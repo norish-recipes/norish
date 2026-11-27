@@ -19,7 +19,7 @@ import { getTodayString, shouldBeActive } from "@norish/shared/lib/recurrence/ca
 import type { CreatedGroceries } from "./groceries";
 import type { MutationOutcome } from "./mutation-outcomes";
 import { createGroceries } from "./groceries";
-import { onTheList } from "./grocery-on-list";
+import { listedGrocery, onTheList } from "./grocery-on-list";
 import { assertOwnReferences, householdRow, ownRowIds } from "./household-rows";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 
@@ -209,7 +209,7 @@ export async function updateRecurringGroceryWithGrocery(
       const [groceryRow] = await trx
         .update(groceries)
         .set({ ...(groceryUpdate.data as any), version: sql`${groceries.version} + 1` })
-        .where(householdRow(groceries, householdId, groceryRef.id, groceryRef.version))
+        .where(listedGrocery(householdId, groceryRef.id, groceryRef.version))
         .returning();
 
       if (!groceryRow) throw new StaleWriteError();
@@ -277,7 +277,7 @@ export async function detachRecurringGrocery(
       const [row] = await trx
         .update(groceries)
         .set({ ...(groceryUpdate.data as any), version: sql`${groceries.version} + 1` })
-        .where(householdRow(groceries, householdId, input.grocery.id, input.grocery.version))
+        .where(listedGrocery(householdId, input.grocery.id, input.grocery.version))
         .returning();
 
       if (!row) throw new StaleWriteError();
@@ -315,7 +315,7 @@ export async function checkRecurringGrocery(input: {
       const [groceryRow] = await trx
         .update(groceries)
         .set({ isDone: input.isDone, version: sql`${groceries.version} + 1` })
-        .where(householdRow(groceries, input.householdId, input.groceryId, input.groceryVersion))
+        .where(listedGrocery(input.householdId, input.groceryId, input.groceryVersion))
         .returning();
 
       if (!groceryRow) throw new StaleWriteError();
@@ -515,7 +515,7 @@ export async function uncheckGrocery(groceryId: string, householdId: string): Pr
   await db
     .update(groceries)
     .set({ isDone: false, version: sql`${groceries.version} + 1` })
-    .where(householdRow(groceries, householdId, groceryId));
+    .where(listedGrocery(householdId, groceryId));
 }
 
 /** The household a recurring grocery belongs to, for the household guard. */

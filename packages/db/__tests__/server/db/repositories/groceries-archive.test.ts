@@ -134,4 +134,55 @@ describe("archived groceries", () => {
     expect(await updateGroceries([{ id: row.id, amount: 5 }], householdId)).toEqual([]);
     expect(await stored(row.id)).toEqual(archived);
   });
+
+  it("lets no write reopen or change an archived row, even at its current version", async () => {
+    const row = await insert("Milk", { isDone: true });
+
+    await archiveDoneInStore(householdId, storeId, [row]);
+    const archived = (await stored(row.id))!;
+    const current = { id: row.id, version: archived.version };
+
+    expect(await reorderGroceriesInStore([{ ...current, sortOrder: 3 }], householdId)).toEqual([]);
+    expect(await markAllDoneInStore(householdId, storeId, [current])).toEqual([]);
+    expect(await assignGroceryToStore(row.id, null, householdId, archived.version)).toBeNull();
+    await uncheckGrocery(row.id, householdId);
+
+    expect(await stored(row.id)).toEqual(archived);
+  });
+
+  it("lets no recurring write reopen or change an archived row", async () => {
+    const [recurring] = await getTestDb()
+      .insert(recurringGroceries)
+      .values({
+        householdId: testHouseholdOf(userId),
+        userId,
+        name: "Milk",
+        recurrenceRule: "week",
+        recurrenceInterval: 1,
+        nextPlannedFor: "2020-01-01",
+      })
+      .returning();
+    const row = await insert("Milk", { isDone: true, recurringGroceryId: recurring!.id });
+
+    await archiveDoneInStore(householdId, storeId, [row]);
+    const archived = (await stored(row.id))!;
+
+    expect(archived.isArchived).toBe(true);
+    const checked = await checkRecurringGrocery({
+      householdId,
+      groceryId: archived.id,
+      groceryVersion: archived.version,
+      isDone: false,
+      recurringUpdate: null,
+    });
+    const edited = await updateRecurringGroceryWithGrocery(
+      householdId,
+      { id: recurring!.id, version: recurring!.version, name: "Oat milk" },
+      { id: archived.id, version: archived.version }
+    );
+
+    expect(checked.stale).toBe(true);
+    expect(edited.stale).toBe(true);
+    expect(await stored(archived.id)).toEqual(archived);
+  });
 });

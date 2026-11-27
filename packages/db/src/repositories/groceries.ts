@@ -407,7 +407,7 @@ export async function reorderGroceriesInStore(
       const [row] = await trx
         .update(groceries)
         .set({ ...updateData, version: sql`${groceries.version} + 1` })
-        .where(householdRow(groceries, householdId, id, version))
+        .where(listedGrocery(householdId, id, version))
         .returning(columns);
 
       if (row) {
@@ -550,7 +550,7 @@ export async function assignGroceryToStore(
   const [updated] = await db
     .update(groceries)
     .set({ storeId: newStoreId, updatedAt: new Date(), version: sql`${groceries.version} + 1` })
-    .where(householdRow(groceries, householdId, groceryId, version))
+    .where(listedGrocery(householdId, groceryId, version))
     .returning(await readerColumns(householdId));
 
   if (!updated) return null;
