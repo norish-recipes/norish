@@ -48,3 +48,13 @@ Fix round 1 (b8b69636f..33ccb4d27): S1, P1, P4 fixed. S3 left: folding the two b
 - R4 fix: `realtime.e2e.ts` starts its 30 s response wait before the code is made; start it right before the join.
 - R5 reject: an expired code for the caller's own household reads "already a member" and is not counted; it tells the caller nothing about another household.
 - R6 reject: a join that throws keeps its try (fails closed), and a duplicated give-back needs the server's own Valkey connection to drop mid-reply, which a guesser cannot cause.
+
+Fix round 2 (7c428a38a..963afb09b): R1-R4 fixed. Gates green at 963afb09b.
+
+### Re-review of fix round 2
+
+- Q1 fix: counting and the limit refusal's give-back are two commands, so a third request arriving between them is refused while the count is about to drop. Take the slot in one script: increment, and take it back in the same script when it is over the limit.
+- Q2 reject: an increment replayed after the server's Valkey connection drops counts one try twice; a guesser cannot cause it and it errs towards refusing.
+- Q3 fix, by Q1: the limit refusal no longer waits on a second command, so a stalled give-back cannot delay or replace it.
+
+This is the last fix round on the limiter inside this ticket; anything further goes to the whole-branch review.
