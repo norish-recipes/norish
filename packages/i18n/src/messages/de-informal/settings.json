@@ -366,6 +366,7 @@
         "confirm": "Freigabe beenden"
       },
       "invite": {
+        "title": "Haushaltsfreigabe",
         "wantsToShare": "möchte mit {name} teilen",
         "forUntil": "{duration}, bis {date}",
         "onlyAdmin": "Nur {name}, der Admin deines Haushalts, kann annehmen.",

@@ -366,6 +366,7 @@
         "confirm": "إنهاء المشاركة"
       },
       "invite": {
+        "title": "مشاركة بين المنازل",
         "wantsToShare": "يريدون المشاركة مع {name}",
         "forUntil": "{duration}، حتى {date}",
         "onlyAdmin": "فقط {name}، مسؤول منزلك، يمكنه القبول.",

@@ -366,6 +366,7 @@
         "confirm": "Dejar de compartir"
       },
       "invite": {
+        "title": "Compartir entre hogares",
         "wantsToShare": "quiere compartir con {name}",
         "forUntil": "{duration}, hasta el {date}",
         "onlyAdmin": "Solo {name}, quien administra tu hogar, puede aceptar.",

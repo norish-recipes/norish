@@ -366,6 +366,7 @@
         "confirm": "Delen stoppen"
       },
       "invite": {
+        "title": "Delen tussen huishoudens",
         "wantsToShare": "wil delen met {name}",
         "forUntil": "{duration}, tot {date}",
         "onlyAdmin": "Alleen {name}, de beheerder van je huishouden, kan accepteren.",

@@ -366,6 +366,7 @@
         "confirm": "Stop deling"
       },
       "invite": {
+        "title": "Husstandsdeling",
         "wantsToShare": "vil dele med {name}",
         "forUntil": "{duration}, indtil {date}",
         "onlyAdmin": "Kun {name}, husstandens administrator, kan acceptere.",

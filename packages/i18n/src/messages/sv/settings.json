@@ -366,6 +366,7 @@
         "confirm": "Avsluta delning"
       },
       "invite": {
+        "title": "Hushållsdelning",
         "wantsToShare": "vill dela med {name}",
         "forUntil": "{duration}, till {date}",
         "onlyAdmin": "Bara {name}, hushållets administratör, kan godkänna.",

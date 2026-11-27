@@ -366,6 +366,7 @@
         "confirm": "Zakończ udostępnianie"
       },
       "invite": {
+        "title": "Udostępnianie między gospodarstwami",
         "wantsToShare": "chce udostępnić gospodarstwu {name}",
         "forUntil": "{duration}, do {date}",
         "onlyAdmin": "Tylko {name}, administrator waszego gospodarstwa, może zaakceptować.",

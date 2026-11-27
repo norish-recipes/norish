@@ -366,6 +366,7 @@
         "confirm": "Lopeta jako"
       },
       "invite": {
+        "title": "Kotitalouksien jako",
         "wantsToShare": "haluaa jakaa kotitaloudelle {name}",
         "forUntil": "{duration}, {date} asti",
         "onlyAdmin": "Vain {name}, kotitaloutesi ylläpitäjä, voi hyväksyä.",

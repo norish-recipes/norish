@@ -366,6 +366,7 @@
         "confirm": "End share"
       },
       "invite": {
+        "title": "Household share",
         "wantsToShare": "want to share with {name}",
         "forUntil": "{duration}, until {date}",
         "onlyAdmin": "Only {name}, your household’s admin, can accept.",

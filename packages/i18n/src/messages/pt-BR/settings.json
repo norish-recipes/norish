@@ -366,6 +366,7 @@
         "confirm": "Encerrar compartilhamento"
       },
       "invite": {
+        "title": "Compartilhamento entre casas",
         "wantsToShare": "quer compartilhar com {name}",
         "forUntil": "{duration}, até {date}",
         "onlyAdmin": "Só {name}, quem administra sua casa, pode aceitar.",

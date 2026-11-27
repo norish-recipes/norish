@@ -366,6 +366,7 @@
         "confirm": "Arrêter le partage"
       },
       "invite": {
+        "title": "Partage entre foyers",
         "wantsToShare": "souhaite partager avec {name}",
         "forUntil": "{duration}, jusqu’au {date}",
         "onlyAdmin": "Seul {name}, l’administrateur de votre foyer, peut accepter.",
