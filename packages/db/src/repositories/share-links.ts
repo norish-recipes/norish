@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import type { SQL } from "drizzle-orm";
+import type { PgColumn, PgSelect } from "drizzle-orm/pg-core";
 import { and, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 
 import type {
@@ -14,6 +15,7 @@ import type {
   ShareLinkTargetDto,
   UpdateShareLinkInputDto,
 } from "@norish/shared/contracts/dto/share-links";
+import type { PlanPlace } from "@norish/shared/contracts/zod/planned-items";
 import { decrypt, encrypt, hashToken } from "@norish/config/crypto";
 import { policyAllows } from "@norish/config/zod/server-config";
 import { db } from "@norish/db/drizzle";
@@ -32,8 +34,6 @@ import {
   ShareLinkSelectSchema,
   UpdateShareLinkInputSchema,
 } from "@norish/shared/contracts/zod/share-links";
-
-import type { PlanPlace } from "@norish/shared/contracts/zod/planned-items";
 
 import type { MutationOutcome } from "./mutation-outcomes";
 import { currentHouseholdIdSql } from "./household-members";
@@ -169,21 +169,21 @@ export async function getShareLinkInventoryByUserId(
     accountViewCondition(userId, recipes.householdId),
     accountViewCondition(userId, cookbooks.householdId),
   ]);
-  const rows = await db
-    .select({ share: shareLinks, recipeName: recipes.name, cookbookTitle: cookbooks.title })
-    .from(shareLinks)
-    .leftJoin(plannedItems, eq(shareLinks.plannedItemId, plannedItems.id))
-    .leftJoin(recipes, sharedRecipeJoin)
-    .leftJoin(cookbooks, eq(shareLinks.cookbookId, cookbooks.id))
+  const rows = await joinTargets(
+    db
+      .select({ share: shareLinks, recipeName: recipes.name, cookbookTitle: cookbooks.title })
+      .from(shareLinks)
+      .$dynamic()
+  )
     // What the maker may no longer view is left out until they may again.
     .where(
       and(
         eq(shareLinks.userId, userId),
         or(
-          and(isNotNull(shareLinks.recipeId), recipeView),
-          and(isNotNull(shareLinks.cookbookId), cookbookView),
-          and(
-            isNotNull(shareLinks.plannedItemId),
+          targetArm(shareLinks.recipeId, recipeView),
+          targetArm(shareLinks.cookbookId, cookbookView),
+          targetArm(
+            shareLinks.plannedItemId,
             isNotNull(recipes.id),
             recipeView,
             inArray(plannedItems.householdId, currentHouseholdIdSql(userId))
@@ -201,32 +201,46 @@ export async function getShareLinkInventoryByUserId(
   );
 }
 
-/** The recipe a link names: its own, or a planned recipe's while that item is still a recipe. */
-const sharedRecipeJoin = or(
-  eq(shareLinks.recipeId, recipes.id),
-  and(eq(plannedItems.recipeId, recipes.id), eq(plannedItems.itemType, "recipe"))
-);
+/** The rows a link names: its planned item, its recipe (its own, or a planned recipe's while that
+ * item is still a recipe) and its cookbook. */
+function joinTargets<T extends PgSelect>(query: T) {
+  return query
+    .leftJoin(plannedItems, eq(shareLinks.plannedItemId, plannedItems.id))
+    .leftJoin(
+      recipes,
+      or(
+        eq(shareLinks.recipeId, recipes.id),
+        and(eq(plannedItems.recipeId, recipes.id), eq(plannedItems.itemType, "recipe"))
+      )
+    )
+    .leftJoin(cookbooks, eq(shareLinks.cookbookId, cookbooks.id));
+}
+
+/** The links of the kind `column` holds, while every condition does. */
+function targetArm(column: PgColumn, ...conditions: Array<SQL | undefined>) {
+  return and(isNotNull(column), ...conditions);
+}
 
 /** Every account's share links, for admin moderation across households. */
 export async function getShareLinkInventoryForAdmin(): Promise<AdminShareLinkInventoryDto[]> {
   const [policy, rows] = await Promise.all([
     getRecipePermissionPolicy(),
-    db
-      .select({
-        share: shareLinks,
-        recipeName: recipes.name,
-        recipeHouseholdId: recipes.householdId,
-        cookbookTitle: cookbooks.title,
-        cookbookHouseholdId: cookbooks.householdId,
-        ownerId: users.id,
-        ownerName: users.name,
-        makerHouseholdId: householdUsers.householdId,
-        planHouseholdId: plannedItems.householdId,
-      })
-      .from(shareLinks)
-      .leftJoin(plannedItems, eq(shareLinks.plannedItemId, plannedItems.id))
-      .leftJoin(recipes, sharedRecipeJoin)
-      .leftJoin(cookbooks, eq(shareLinks.cookbookId, cookbooks.id))
+    joinTargets(
+      db
+        .select({
+          share: shareLinks,
+          recipeName: recipes.name,
+          recipeHouseholdId: recipes.householdId,
+          cookbookTitle: cookbooks.title,
+          cookbookHouseholdId: cookbooks.householdId,
+          ownerId: users.id,
+          ownerName: users.name,
+          makerHouseholdId: householdUsers.householdId,
+          planHouseholdId: plannedItems.householdId,
+        })
+        .from(shareLinks)
+        .$dynamic()
+    )
       .innerJoin(users, eq(shareLinks.userId, users.id))
       .leftJoin(householdUsers, eq(householdUsers.userId, shareLinks.userId))
       .orderBy(desc(shareLinks.createdAt)),
