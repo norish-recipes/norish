@@ -134,7 +134,7 @@ export default function ShareLinksTableCard({
       render: (share: ShareRow) => (
         <div className="flex flex-col items-start gap-1">
           <span>{share.name}</span>
-          <span className="text-muted flex items-center gap-2 text-sm sm:hidden">
+          <span className="text-muted flex flex-wrap items-center gap-x-2 gap-y-1 text-sm sm:hidden">
             {status(share)}
             {tKinds(share.target.kind)}
           </span>
