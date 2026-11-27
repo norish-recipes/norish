@@ -232,6 +232,40 @@ describe("households", () => {
       expect(await householdOf(member.id)).toBe(householdId);
     });
 
+    it("by code expires the code a minute after it was made", async () => {
+      const admin = await createTestUser();
+      const household = await householdOf(admin.id);
+      const before = Date.now();
+      const { value } = await regenerateJoinCode(household);
+      const expiresAt = value!.joinCodeExpiresAt!.getTime();
+
+      expect(expiresAt).toBeGreaterThanOrEqual(before + 60_000);
+      expect(expiresAt).toBeLessThanOrEqual(Date.now() + 60_000);
+
+      await getTestDb()
+        .update(households)
+        .set({ joinCodeExpiresAt: new Date(Date.now() - 1) })
+        .where(eq(households.id, household));
+
+      expect(
+        await joinHousehold((await createTestUser()).id, { joinCode: value!.joinCode! })
+      ).toEqual({ refused: "expired" });
+    });
+
+    it("by code works once: a second join with it is refused as expired", async () => {
+      const admin = await createTestUser();
+      const household = await householdOf(admin.id);
+      const { value } = await regenerateJoinCode(household);
+      const joinCode = value!.joinCode!;
+
+      expect(await joinHousehold((await createTestUser()).id, { joinCode })).toHaveProperty(
+        "joined"
+      );
+      expect(await joinHousehold((await createTestUser()).id, { joinCode })).toEqual({
+        refused: "expired",
+      });
+    });
+
     it("is refused into the household the account is already in", async () => {
       const user = await createTestUser();
 
@@ -345,6 +379,27 @@ describe("households", () => {
         fulfilled({ refused: "gone" }),
       ]);
       expect(await householdOf(joiner.id)).toBe(own);
+      await expectEveryAccountHoused();
+    });
+
+    it("with another join on the same code admits only one", async () => {
+      const admin = await createTestUser();
+      const first = await createTestUser();
+      const second = await createTestUser();
+      const household = await householdOf(admin.id);
+      const { value } = await regenerateJoinCode(household);
+      const joinCode = value!.joinCode!;
+
+      const settled = await raceBehindLock(household, [
+        () => joinHousehold(first.id, { joinCode }),
+        () => joinHousehold(second.id, { joinCode }),
+      ]);
+
+      expect(settled).toEqual([
+        fulfilled(expect.objectContaining({ memberIds: [admin.id] })),
+        fulfilled({ refused: "expired" }),
+      ]);
+      expect(await householdOf(second.id)).not.toBe(household);
       await expectEveryAccountHoused();
     });
 

@@ -45,7 +45,7 @@ export async function getUsersByHouseholdId(householdId: string): Promise<Househ
 /** What the sign-up trigger names a household of one (migration 0088), and what claim instances keep. */
 export const NEW_HOUSEHOLD_NAME = "My household";
 
-const JOIN_CODE_LIFETIME_MS = 10 * 60 * 1000;
+const JOIN_CODE_LIFETIME_MS = 60 * 1000;
 
 /** The account's household; null only for an account that no longer exists. */
 export async function getHouseholdIdForUser(userId: string): Promise<string | null> {
@@ -344,7 +344,7 @@ async function joinOnce(
       }
       if ("joinCode" in target) {
         if (household.joinCode !== target.joinCode) return { refused: "gone" };
-        if (household.joinCodeExpiresAt && household.joinCodeExpiresAt < new Date()) {
+        if (household.joinCodeExpiresAt && household.joinCodeExpiresAt <= new Date()) {
           return { refused: "expired" };
         }
       }
@@ -360,6 +360,13 @@ async function joinOnce(
       // The triggers moved the recipes and cookbooks; the rest goes before the emptied household.
       await mergeHouseholdTx(tx, current, householdId);
       await tx.delete(households).where(eq(households.id, current));
+      // A code works once: expired with the join, under the lock a racing join waits on.
+      if ("joinCode" in target) {
+        await tx
+          .update(households)
+          .set({ joinCodeExpiresAt: new Date() })
+          .where(eq(households.id, householdId));
+      }
 
       return {
         joined: HouseholdUserSelectBaseSchema.parse(row),
@@ -390,7 +397,7 @@ async function householdIdIn(tx: DbTransaction, userId: string): Promise<string 
 }
 
 /**
- * Regenerates the join code for a household with a new 10-minute expiration
+ * Regenerates the join code for a household with a new one-minute expiration
  */
 export async function regenerateJoinCode(
   householdId: string,
