@@ -10,6 +10,7 @@ import {
   getCookbookRow,
 } from "@norish/db/repositories/cookbooks";
 import { createShareLink } from "@norish/db/repositories/share-links";
+import { recipes as recipesTable } from "@norish/db/schema";
 
 import {
   createTestRecipe,
@@ -230,5 +231,34 @@ describe("copying a shared recipe into a household", () => {
 
     expect(deleteRecipeImagesDir).toHaveBeenCalledWith(mintedId);
     expect(await recipeCount(reader.householdId)).toBe(0);
+  });
+
+  it("carries no more than the Share Link page shows", async () => {
+    const source = await createTestRecipe(sharerId, { name: "Tagine", url: null });
+
+    await getTestDb()
+      .update(recipesTable)
+      .set({
+        notes: "Shown on the page",
+        originCountry: "MA",
+        originCountryName: "Morocco",
+        originRegion: "Fez",
+        provenanceNote: "Grandmother's",
+      })
+      .where(eq(recipesTable.id, source.id));
+    const shareLinkId = await linkTo({ kind: "recipe", id: source.id });
+
+    const [copy] = await copyRecipesToHousehold(reader, [
+      { recipeId: source.id, savedFrom: { shareLinkId, recipeId: source.id } },
+    ]);
+
+    expect(await getRecipeFull(copy!.recipeId)).toMatchObject({
+      notes: "Shown on the page",
+      originCountry: null,
+      originCountryName: null,
+      originRegion: null,
+      provenanceNote: null,
+      cuisines: [],
+    });
   });
 });
