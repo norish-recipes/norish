@@ -14,7 +14,6 @@ import { plannedItems } from "../schema/planned-items";
 import { shareLinks } from "../schema/share-links";
 
 export type ShareLinkStatus = "active" | "expired" | "revoked";
-export type ShareLinkExpiryPolicy = "1day" | "1week" | "1month" | "1year" | "forever";
 
 export function getShareLinkStatus(
   share: Pick<ShareLinkDto, "expiresAt" | "revokedAt">
@@ -75,34 +74,6 @@ export async function deletePlannedItemShareLinks(
     ...share,
     target: { kind: "plannedRecipe" as const, id: itemId },
   }));
-}
-
-export function resolveShareLinkExpiresAt(
-  policy: ShareLinkExpiryPolicy,
-  now = new Date()
-): Date | null {
-  const expiresAt = new Date(now);
-
-  switch (policy) {
-    case "1day":
-      expiresAt.setDate(expiresAt.getDate() + 1);
-
-      return expiresAt;
-    case "1week":
-      expiresAt.setDate(expiresAt.getDate() + 7);
-
-      return expiresAt;
-    case "1month":
-      expiresAt.setMonth(expiresAt.getMonth() + 1);
-
-      return expiresAt;
-    case "1year":
-      expiresAt.setFullYear(expiresAt.getFullYear() + 1);
-
-      return expiresAt;
-    case "forever":
-      return null;
-  }
 }
 
 /** Where a shared recipe is read: the link itself, or a recipe of the cookbook it names. */

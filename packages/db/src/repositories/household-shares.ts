@@ -7,6 +7,7 @@ import type {
   HouseholdShareDto,
   HouseholdSharesDto,
 } from "@norish/shared/contracts/dto/household-shares";
+import type { ExpiryPolicy } from "@norish/shared/lib/expiry-policies";
 import type { ShareInviteRefusal } from "@norish/shared/lib/household-shares";
 import { db } from "@norish/db/drizzle";
 import { households, householdShares, users } from "@norish/db/schema";
@@ -15,9 +16,9 @@ import {
   ShareInviteViewSchema,
 } from "@norish/shared/contracts/zod/household-shares";
 import { ShareLinkExpiryPolicySchema } from "@norish/shared/contracts/zod/share-links";
+import { resolveExpiresAt } from "@norish/shared/lib/expiry-policies";
 import { SHARE_INVITE_LIFETIME_MS } from "@norish/shared/lib/household-shares";
 
-import type { ShareLinkExpiryPolicy } from "./share-link-helpers";
 import {
   householdIdIn,
   lockHouseholdOf,
@@ -25,7 +26,6 @@ import {
   MOVED,
   retryWhileMoved,
 } from "./household-locks";
-import { resolveShareLinkExpiresAt } from "./share-link-helpers";
 
 export type HouseholdShareRow = typeof householdShares.$inferSelect;
 
@@ -139,7 +139,7 @@ const written = (rows: HouseholdShareRow[]): ShareWritten | ShareWriteRefusal =>
 /** The caller's household offers `what` for `expiresIn`; answers the invite's token once. */
 export async function createHouseholdShare(
   userId: string,
-  what: { recipes: boolean; mealPlan: boolean; expiresIn: ShareLinkExpiryPolicy }
+  what: { recipes: boolean; mealPlan: boolean; expiresIn: ExpiryPolicy }
 ): Promise<Required<ShareWritten> | ShareWriteRefusal> {
   return await asHouseholdAdmin(userId, async (tx, householdId) => {
     const invite = newInvite();
@@ -205,7 +205,7 @@ export async function changeHouseholdShare(
 export async function extendHouseholdShare(
   userId: string,
   ref: { id: string; version: number },
-  expiresIn: ShareLinkExpiryPolicy
+  expiresIn: ExpiryPolicy
 ): Promise<ShareWritten | ShareWriteRefusal> {
   return await asHouseholdAdmin(userId, async (tx, householdId) => {
     const now = new Date();
@@ -215,7 +215,7 @@ export async function extendHouseholdShare(
         .update(householdShares)
         .set({
           expiryPolicy: expiresIn,
-          expiresAt: resolveShareLinkExpiresAt(expiresIn, now),
+          expiresAt: resolveExpiresAt(expiresIn, now),
           ...bumped(ref),
         })
         .where(
@@ -388,10 +388,7 @@ export async function acceptHouseholdShare(
       .set({
         receivingHouseholdId: current,
         acceptedAt: now,
-        expiresAt: resolveShareLinkExpiresAt(
-          ShareLinkExpiryPolicySchema.parse(share.expiryPolicy),
-          now
-        ),
+        expiresAt: resolveExpiresAt(ShareLinkExpiryPolicySchema.parse(share.expiryPolicy), now),
         ...bumped(share),
       })
       .where(eq(householdShares.id, share.id))

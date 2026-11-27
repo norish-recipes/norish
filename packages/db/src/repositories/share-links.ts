@@ -36,6 +36,7 @@ import {
   ShareLinkSummarySchema,
   UpdateShareLinkInputSchema,
 } from "@norish/shared/contracts/zod/share-links";
+import { resolveExpiresAt } from "@norish/shared/lib/expiry-policies";
 
 import type { MutationOutcome } from "./mutation-outcomes";
 import { currentHouseholdIdSql } from "./household-members";
@@ -53,7 +54,6 @@ import {
   getShareLinkStatus,
   hasKeptLink,
   mapRecipeToPublicRecipeView,
-  resolveShareLinkExpiresAt,
   sharedRecipePath,
   toSharedCoverUrl,
   toSharedMediaUrl,
@@ -172,7 +172,7 @@ export async function createShareLink(
       [SHARE_TARGETS[validated.target.kind].field]: validated.target.id,
       tokenHash: hashToken(token),
       tokenEnc: encrypt(token),
-      expiresAt: resolveShareLinkExpiresAt(validated.expiresIn),
+      expiresAt: resolveExpiresAt(validated.expiresIn),
     })
     .returning();
 
@@ -349,7 +349,7 @@ export async function updateShareLink(
   const [row] = await db
     .update(shareLinks)
     .set({
-      expiresAt: resolveShareLinkExpiresAt(validated.expiresIn),
+      expiresAt: resolveExpiresAt(validated.expiresIn),
       updatedAt: new Date(),
       version: sql`${shareLinks.version} + 1`,
     })
@@ -590,10 +590,4 @@ export async function getPublicCookbookView(
   });
 }
 
-export {
-  sharedRecipePath,
-  getShareLinkStatus,
-  hasKeptLink,
-  mapRecipeToPublicRecipeView,
-  resolveShareLinkExpiresAt,
-};
+export { sharedRecipePath, getShareLinkStatus, hasKeptLink, mapRecipeToPublicRecipeView };
