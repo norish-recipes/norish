@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { completionsFor } from "@norish/shared/lib/completions";
+import { completionsFor, rankCompletions } from "@norish/shared/lib/completions";
 
 const texts = (typed: string, candidates: string[]) =>
   completionsFor(typed, candidates).offered.map((completion) => completion.text);
@@ -147,5 +147,24 @@ describe("completionsFor", () => {
     expect(completionsFor("cre", ["Crème fraîche"]).offered[0]!.fill).toBe("creme fraîche");
     expect(texts("fraiche", ["Crème fraîche"])).toEqual(["Crème fraîche"]);
     expect(texts("huile", ["L'huile d'olive"])).toEqual(["L'huile d'olive"]);
+  });
+
+  it("ranks every match with its position, uncapped and without merging same names", () => {
+    const rows = ["Basil", "Pasta", "basil", "Basil oil", "Basilica", "Rice basil"];
+    const ranked = rankCompletions("bas", rows);
+
+    expect(ranked.map((r) => [r.text, r.position])).toEqual([
+      ["Basil", 0],
+      ["basil", 2],
+      ["Basil oil", 3],
+      ["Basilica", 4],
+      ["Rice basil", 5],
+    ]);
+    expect(completionsFor("bas", rows).offered.map((c) => c.text)).toEqual([
+      "Basil",
+      "Basil oil",
+      "Basilica",
+    ]);
+    expect(rankCompletions("", rows)).toEqual([]);
   });
 });

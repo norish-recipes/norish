@@ -7,6 +7,13 @@ export interface Completion {
   fill: string;
 }
 
+/** A Completion with where its candidate stands in the input, and whether it may be ghost text. */
+export interface Ranked extends Completion {
+  position: number;
+  /** The fill is the typed text plus a suffix. */
+  continues: boolean;
+}
+
 export interface Completions {
   /** At most three, higher tiers first, candidate order kept within a tier. */
   offered: Completion[];
@@ -60,51 +67,49 @@ function wordStartFill(
 }
 
 /**
- * The Completions for `typed` among `candidates` (best first), and the ghost text. Matching ignores
- * case and diacritics; a result is only for the exact `typed` it was computed from.
+ * Every candidate that matches `typed`, in rule order, none dropped or merged: what a caller with
+ * its own rows (the same name twice) orders them by, through `position`.
  */
-export function completionsFor(typed: string, candidates: readonly string[]): Completions {
+export function rankCompletions(typed: string, candidates: readonly string[]): Ranked[] {
   const typedFold = foldName(typed);
 
-  if (typedFold === "") return { offered: [], ghost: null };
+  if (typedFold === "") return [];
 
   const letters = typedFold.replaceAll(" ", "");
   const finished = foldName([...typed].at(-1)) === "";
-  const wordStart: (Completion & { continues: boolean })[] = [];
-  const slips: { text: string; tail: string; prefix: string }[] = [];
-  const inside: Completion[] = [];
+  const wordStart: Ranked[] = [];
+  const slips: { position: number; text: string; tail: string; prefix: string }[] = [];
+  const inside: Ranked[] = [];
   const { min, max } = slipLengths(typedFold);
 
-  for (const candidate of candidates) {
+  candidates.forEach((candidate, position) => {
     const text = candidate.normalize("NFC");
     const fold = foldName(text);
 
-    if (fold === typedFold) continue;
+    if (fold === typedFold) return;
 
     const words = wordsOf(text);
     const tails = words.map((word) => ({
       tail: text.slice(word.start),
       fold: word.start === 0 ? fold : foldName(text.slice(word.start)),
     }));
-    let started = false;
 
     for (const { tail, fold: tailFold } of tails) {
       const filled =
         tailFold.startsWith(typedFold) && wordStartFill(typed, finished, typedFold, tail, text);
 
       if (filled) {
-        wordStart.push({ text, ...filled });
-        started = true;
-        break;
+        wordStart.push({ text, position, ...filled });
+        return;
       }
     }
 
-    if (started || finished) continue;
+    if (finished) return;
 
     if (mayBeASlip(letters)) {
       for (const { tail, fold: tailFold } of tails) {
         for (let length = min; length <= max && length <= tailFold.length; length += 1) {
-          slips.push({ text, tail, prefix: tailFold.slice(0, length) });
+          slips.push({ position, text, tail, prefix: tailFold.slice(0, length) });
         }
       }
     }
@@ -121,24 +126,33 @@ export function completionsFor(typed: string, candidates: readonly string[]): Co
         wordFoldIndex += word.fold.length + 1;
       }
 
-      inside.push({ text, fill: text.slice(matched.start) });
+      inside.push({ text, position, fill: text.slice(matched.start), continues: false });
     }
-  }
+  });
 
   const slipped = slipsNear(
     typedFold,
     slips,
     (item) => item.prefix,
-    (item) => item.text
-  ).map(({ item }) => ({ text: item.text, fill: item.tail }));
+    (item) => String(item.position)
+  ).map(({ item }) => ({ ...item, fill: item.tail, continues: false }));
 
-  const slippedTexts = new Set(slipped.map((completion) => completion.text));
-  const fills = new Set<string>();
-  const offered = [
+  const slippedPositions = new Set(slipped.map((completion) => completion.position));
+
+  return [
     ...wordStart,
-    ...slipped,
-    ...inside.filter((completion) => !slippedTexts.has(completion.text)),
-  ]
+    ...slipped.map(({ text, position, fill, continues }) => ({ text, position, fill, continues })),
+    ...inside.filter((completion) => !slippedPositions.has(completion.position)),
+  ];
+}
+
+/**
+ * The Completions for `typed` among `candidates` (best first), and the ghost text. Matching ignores
+ * case and diacritics; a result is only for the exact `typed` it was computed from.
+ */
+export function completionsFor(typed: string, candidates: readonly string[]): Completions {
+  const fills = new Set<string>();
+  const ranked = rankCompletions(typed, candidates)
     .filter((completion) => {
       const fillFold = foldName(completion.fill);
 
@@ -146,18 +160,14 @@ export function completionsFor(typed: string, candidates: readonly string[]): Co
     })
     .slice(0, OFFERED);
 
-  const ghostable = offered.filter(
-    (completion) => "continues" in completion && completion.continues
-  );
+  const ghostable = ranked.filter((completion) => completion.continues);
   const best = ghostable[0];
   const ghost = best
     ? ghostable
         .filter((other) => foldName(best.fill).startsWith(foldName(other.fill)))
         .reduce((short, other) => (other.fill.length < short.fill.length ? other : short), best)
     : null;
+  const plain = ({ text, fill }: Completion) => ({ text, fill });
 
-  return {
-    offered: offered.map(({ text, fill }) => ({ text, fill })),
-    ghost: ghost && { text: ghost.text, fill: ghost.fill },
-  };
+  return { offered: ranked.map(plain), ghost: ghost && plain(ghost) };
 }
