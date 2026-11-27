@@ -135,3 +135,45 @@ test("another household adds a shared planned recipe and finds it on that day an
     await removePlans(aiStack.baseURL, aiStack.ownerCookies, fromSource);
   }
 });
+
+test("a calendar on a far day goes back to today and follows each day it is sent to", async ({
+  page,
+}) => {
+  const today = new Date().toLocaleDateString("en-CA");
+  const after = (days: number) => {
+    const day = parseDateKey(today);
+
+    day.setDate(day.getDate() + days);
+
+    return dateKey(day);
+  };
+  // A year ahead, then twelve days on: in that day's range, out of view from it.
+  const [first, second] = [after(365), after(377)];
+  const dayCard = (key: string) => page.locator(`[data-day-key="${key}"]`);
+  const push = (href: string) =>
+    page.evaluate((to) => {
+      (window as unknown as { next: { router: { push: (href: string) => void } } }).next.router.push(
+        to
+      );
+    }, href);
+
+  await page.goto(`/calendar?day=${first}`);
+  await expect(dayCard(first)).toBeInViewport();
+  await expect(dayCard(today)).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Go to today" }).click();
+  await expect(page).toHaveURL(/\/calendar$/);
+  await expect(dayCard(today)).toBeInViewport();
+
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/calendar\\?day=${first}$`));
+  await expect(dayCard(first)).toBeInViewport();
+
+  await push(`/calendar?day=${second}`);
+  await expect(page).toHaveURL(new RegExp(`/calendar\\?day=${second}$`));
+  await expect(dayCard(second)).toBeInViewport();
+
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/calendar\\?day=${first}$`));
+  await expect(dayCard(first)).toBeInViewport();
+});

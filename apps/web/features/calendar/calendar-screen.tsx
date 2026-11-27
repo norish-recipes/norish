@@ -159,7 +159,7 @@ function CalendarScreenContent({ day }: { day?: string }) {
   );
 }
 
-/** The calendar, opening on today, or on `day` (`YYYY-MM-DD`) with today still in its range. */
+/** The calendar, opening on today, or on the weeks around `day` (`YYYY-MM-DD`). */
 export function CalendarScreen({ day }: { day?: string }) {
   // The server's reading of today while hydrating, so the range asked for is the seeded one.
   const today = useReaderToday();
@@ -167,7 +167,8 @@ export function CalendarScreen({ day }: { day?: string }) {
   useCalendarSubscription();
 
   return (
-    <CalendarRangeProvider landOn={day} today={today}>
+    // Keyed on the day, so a new `?day=` opens a fresh range and lands again.
+    <CalendarRangeProvider key={day ?? ""} landOn={day} today={today}>
       <CalendarScreenContent day={day} />
     </CalendarRangeProvider>
   );
