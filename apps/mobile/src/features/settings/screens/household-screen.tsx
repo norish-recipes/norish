@@ -53,29 +53,29 @@ export function HouseholdScreen() {
   };
 
   // Only the name; the admin opens the rename from it.
-  const nameRow = (name: string) => (
+  const nameRow = household ? (
     <SettingsGroup className="pt-1">
       <SettingsRow
         icon="home-outline"
         testID="settings-household-name"
-        title={name}
+        title={household.name}
         onPress={canRename ? () => router.push("/settings/household-name") : undefined}
       />
     </SettingsGroup>
-  );
+  ) : null;
 
   return (
     <SettingsPage testID="settings-household-screen" title={text("settings.tabs.household")}>
       <ReadBody empty={null} name="settings-household" state={page} onRetry={invalidate}>
         {household && household.users.length === 1 ? (
           <>
-            {nameRow(household.name)}
+            {nameRow}
             {admin ? <JoinCodeCard household={admin} /> : null}
             <JoinHouseholdForm />
           </>
         ) : household ? (
           <>
-            {nameRow(household.name)}
+            {nameRow}
             <MembersList currentUserId={currentUserId} household={household} isAdmin={isAdmin} />
             {admin ? <JoinCodeCard household={admin} /> : null}
             <SettingsGroup className="pt-[30px]">
