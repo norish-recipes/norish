@@ -8,6 +8,7 @@ import {
   addRecipesToCookbook,
   createCookbook,
   getCookbookRow,
+  removeRecipeFromCookbook,
 } from "@norish/db/repositories/cookbooks";
 import { cuisinesForNames } from "@norish/db/repositories/cuisines";
 import { createShareLink } from "@norish/db/repositories/share-links";
@@ -194,26 +195,26 @@ describe("copying a shared recipe into a household", () => {
     expect(await cookbookMembers(second.cookbookId)).toEqual([second.recipes[0]!.recipeId]);
   });
 
-  it("adds a recipe the sharing cookbook gained since to the existing copy", async () => {
-    const first = await createTestRecipe(sharerId, { name: "Pho", url: null });
+  it("leaves a held cookbook copy untouched when its link is saved again", async () => {
+    const kept = await createTestRecipe(sharerId, { name: "Pho", url: null });
+    const removed = await createTestRecipe(sharerId, { name: "Ramen", url: null });
     const later = await createTestRecipe(sharerId, { name: "Laksa", url: null });
     const cookbook = await createCookbook({ userId: sharerId, title: "Noodles" });
 
-    await addRecipesToCookbook(cookbook.id, [first.id]);
+    await addRecipesToCookbook(cookbook.id, [kept.id, removed.id]);
     const shareLinkId = await linkTo({ kind: "cookbook", id: cookbook.id });
     const save = (ids: string[]) =>
       copyCookbookToHousehold(reader, { ...cookbook, image: null }, shareLinkId, ids);
 
-    const before = await save([first.id]);
-    const after = await save([first.id, later.id]);
+    const before = await save([kept.id, removed.id]);
+    const keptCopy = before.recipes.find((recipe) => recipe.sourceId === kept.id)!;
+    const removedCopy = before.recipes.find((recipe) => recipe.sourceId === removed.id)!;
 
-    expect(after).toMatchObject({ cookbookId: before.cookbookId, created: false });
-    expect(await cookbookMembers(before.cookbookId)).toEqual(
-      after.recipes.map((recipe) => recipe.recipeId).sort()
-    );
-    expect(after.recipes.find((recipe) => recipe.sourceId === first.id)!.recipeId).toBe(
-      before.recipes[0]!.recipeId
-    );
+    await removeRecipeFromCookbook(before.cookbookId, removedCopy.recipeId);
+    const after = await save([kept.id, removed.id, later.id]);
+
+    expect(after).toEqual({ cookbookId: before.cookbookId, created: false, recipes: [] });
+    expect(await cookbookMembers(before.cookbookId)).toEqual([keptCopy.recipeId]);
     expect(await recipeCount(reader.householdId)).toBe(2);
   });
 

@@ -309,8 +309,8 @@ export async function createCookbook(input: {
   return toCookbookSummary(row, undefined);
 }
 
-/** A household's cookbook saved from a Share Link, holding `recipeIds`: the one saved from it
- * before, else a new one that remembers the link. One transaction, under the household's lock. */
+/** A household's cookbook saved from a Share Link: the one saved from it before, untouched, else
+ * a new one holding `recipeIds` that remembers the link. One transaction, under the household's lock. */
 export async function createCookbookCopy(input: {
   id: string;
   userId: string;
@@ -323,21 +323,18 @@ export async function createCookbookCopy(input: {
   return db.transaction(async (tx) => {
     await lockHouseholdCopiesTx(tx, input.householdId);
     const saved = await findCookbookCopy(input.householdId, input.shareLinkId, tx);
-    let cookbookId = saved;
 
-    if (!cookbookId) {
-      const [row] = await tx
-        .insert(cookbooks)
-        .values({ id: input.id, userId: input.userId, title: input.title, image: input.image })
-        .returning({ id: cookbooks.id });
+    if (saved) return { cookbookId: saved, created: false };
+    const [row] = await tx
+      .insert(cookbooks)
+      .values({ id: input.id, userId: input.userId, title: input.title, image: input.image })
+      .returning({ id: cookbooks.id });
 
-      if (!row) throw new Error("Failed to create cookbook");
-      cookbookId = row.id;
-      await rememberCookbookCopyTx(tx, cookbookId, input.shareLinkId);
-    }
-    await insertCookbookRecipes(tx, cookbookId, input.recipeIds);
+    if (!row) throw new Error("Failed to create cookbook");
+    await rememberCookbookCopyTx(tx, row.id, input.shareLinkId);
+    await insertCookbookRecipes(tx, row.id, input.recipeIds);
 
-    return { cookbookId, created: saved === null };
+    return { cookbookId: row.id, created: true };
   });
 }
 

@@ -58,12 +58,12 @@ export async function saveCookbookCopy(
   const copy = await copyCookbookToHousehold(viewerOf(ctx), cookbook, shareLinkId, recipeIds);
 
   await announceCopies(ctx, copy.recipes);
+  if (!copy.created) return copy.cookbookId;
   await afterCommit(ctx, "announcing a saved cookbook", async () => {
     const audience = await policyAudience(ctx.householdId);
     const summary = await getCookbookForViewer(viewerOf(ctx), copy.cookbookId);
 
-    if (copy.created && summary)
-      await emitCookbookEvent(audience, "created", { cookbook: summary });
+    if (summary) await emitCookbookEvent(audience, "created", { cookbook: summary });
     await emitCookbookEvent(audience, "membershipChanged", {
       cookbookId: copy.cookbookId,
       recipeIds: copy.recipes.map((recipe) => recipe.recipeId),

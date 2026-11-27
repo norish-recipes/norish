@@ -10,6 +10,7 @@ import type { FullRecipeDTO } from "@norish/shared/contracts";
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { createCookbookCopy } from "@norish/db/repositories/cookbooks";
 import { getRecipeFull, recipeCopyState } from "@norish/db/repositories/recipes";
+import { findCookbookCopy } from "@norish/db/repositories/share-link-copies";
 import { serverLogger as log } from "@norish/shared-server/logger";
 import {
   deleteRecipeImagesDir,
@@ -136,13 +137,16 @@ async function copyCookbookCover(
 export type CopiedCookbook = { cookbookId: string; created: boolean; recipes: CopiedRecipe[] };
 
 /** The reader's household's copy of a cookbook its Share Link names, holding the copy of each
- * recipe it shows now; saving the link again adds what the copy lacks. */
+ * recipe it shows now. A copy never follows the original: one already held is returned untouched. */
 export async function copyCookbookToHousehold(
   reader: CopyReader,
   cookbook: { id: string; title: string; image: string | null },
   shareLinkId: string,
   recipeIds: string[]
 ): Promise<CopiedCookbook> {
+  const saved = await findCookbookCopy(reader.householdId, shareLinkId);
+
+  if (saved) return { cookbookId: saved, created: false, recipes: [] };
   const held: CopiedRecipe[] = [];
   const toCopy: RecipeToCopy[] = [];
 

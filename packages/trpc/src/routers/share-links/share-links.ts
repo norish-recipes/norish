@@ -140,7 +140,7 @@ const SHARE_TARGETS = {
       return shown ? { kind: "recipe", id: shown } : null;
     },
     state: cookbookCopyState,
-    // Saved again, a cookbook's copy gains what it lacks: a recipe added since, or one that failed.
+    // A cookbook the household holds is returned as it is; a copy never follows the original.
     save: async (ctx, share, id) => {
       const cookbook = await getCookbookRow(id);
 

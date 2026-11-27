@@ -462,7 +462,7 @@ describe("recipe share procedures", () => {
       );
     });
 
-    it("saves a cookbook again into its copy, so the copy gains what it lacks", async () => {
+    it("answers the household's cookbook copy when the link is saved again", async () => {
       const caller = shareLinksProcedures.createCaller(authedCtx as never);
       const cookbookId = "123e4567-e89b-12d3-a456-426614174021";
 
