@@ -175,6 +175,39 @@ test("grocery create, update and delete reach the other browser without a reload
   await expect(rowFor(pageB, "realtime-melk-hernoemd")).toHaveCount(0);
 });
 
+test("Delete done clears the done groceries off both browsers' lists and keeps them", async () => {
+  const name = "realtime-afgeruimd";
+  const unsorted = (page: Page) => page.getByTestId("store-card").filter({ hasText: "Unsorted" });
+
+  await addGrocery(pageA, name);
+  const added = (await readGrocery(stack, name))!;
+  const toggled = await callMutation(pageA, stack.baseURL, "groceries.toggle", {
+    groceries: [{ id: added.id, version: added.version }],
+    isDone: true,
+  });
+
+  expect(toggled.ok).toBe(true);
+  for (const page of [pageA, pageB]) {
+    await expect(unsorted(page).getByTestId("done-heading")).toBeVisible();
+  }
+
+  await unsorted(pageA).locator("button[aria-haspopup]").click();
+  await pageA.getByRole("menuitem", { name: "Delete done" }).click();
+
+  for (const page of [pageA, pageB]) {
+    await expect(unsorted(page).getByTestId("done-heading")).toHaveCount(0);
+  }
+  // Archived, not deleted: the row is kept, and a fresh read of the list leaves it out.
+  expect(await readGrocery(stack, name)).not.toBeNull();
+  const listed = await callQuery<{ groceries: Array<{ id: string }> }>(
+    pageB,
+    stack.baseURL,
+    "groceries.list"
+  );
+
+  expect(listed.groceries.map((grocery) => grocery.id)).not.toContain(added.id);
+});
+
 test("a change made before a fresh screen's subscriptions are live shows once they are", async () => {
   // Random: a Playwright timeout skips the `finally`, and a fixed name would fail the retry.
   const name = `realtime-in-de-kloof-${randomUUID().slice(0, 8)}`;
