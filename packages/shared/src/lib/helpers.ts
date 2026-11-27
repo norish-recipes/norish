@@ -636,18 +636,33 @@ export function addWeeks(date: Date, weeks: number): Date {
 /** The first and last day of a calendar read, as date keys. */
 export type CalendarRange = { startISO: string; endISO: string };
 
-/** The range a calendar opens on around `today` (`YYYY-MM-DD`), the reader's date by default. */
+/**
+ * The range a calendar opens on around `today` (`YYYY-MM-DD`), the reader's date by default,
+ * stretched to the weeks around `landOn`, the day a link opens it on.
+ */
 export function getInitialCalendarRange(
   mode: "desktop" | "mobile",
-  today: string = dateKey(new Date())
+  today: string = dateKey(new Date()),
+  landOn?: string
 ): CalendarRange {
-  const now = parseDateKey(today);
-  const [start, end] =
-    mode === "desktop"
-      ? [getWeekStart(now), getWeekEnd(now)]
-      : [getWeekStart(addWeeks(now, -2)), getWeekEnd(addWeeks(now, 2))];
+  const around = (day: string): CalendarRange => {
+    const now = parseDateKey(day);
+    const [start, end] =
+      mode === "desktop"
+        ? [getWeekStart(now), getWeekEnd(now)]
+        : [getWeekStart(addWeeks(now, -2)), getWeekEnd(addWeeks(now, 2))];
 
-  return { startISO: dateKey(start), endISO: dateKey(end) };
+    return { startISO: dateKey(start), endISO: dateKey(end) };
+  };
+  const range = around(today);
+
+  if (!landOn) return range;
+  const linked = around(landOn);
+
+  return {
+    startISO: linked.startISO < range.startISO ? linked.startISO : range.startISO,
+    endISO: linked.endISO > range.endISO ? linked.endISO : range.endISO,
+  };
 }
 
 export function buildAvatarFilename(
