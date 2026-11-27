@@ -6,6 +6,7 @@ import { configRouter } from "./routers/config";
 import { cookbooksRouter } from "./routers/cookbooks";
 import { favoritesRouter } from "./routers/favorites";
 import { groceriesRouter } from "./routers/groceries";
+import { householdSharesRouter } from "./routers/household-shares";
 import { householdsAppRouter } from "./routers/households";
 import { ingredientsRouter } from "./routers/ingredients";
 import { libraryRouter } from "./routers/library";
@@ -30,6 +31,7 @@ export const appRouter = router({
   permissions: permissionsRouter,
   admin: adminRouter,
   households: householdsAppRouter,
+  householdShares: householdSharesRouter,
   user: userRouter,
   caldav: caldavRouter,
   caldavSubscriptions: caldavSubscriptions,

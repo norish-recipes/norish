@@ -14,6 +14,7 @@ export const householdSubscriptionsRouter = router({
   onAdminTransferred: realtimeSubscription(households, "adminTransferred"),
   onJoinCodeRegenerated: realtimeSubscription(households, "joinCodeRegenerated"),
   onRenamed: realtimeSubscription(households, "renamed"),
+  onShareChanged: realtimeSubscription(households, "shareChanged"),
   onAllergiesUpdated: realtimeSubscription(households, "allergiesUpdated"),
   onMemberProfileUpdated: realtimeSubscription(households, "memberProfileUpdated"),
 });

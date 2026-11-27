@@ -25,6 +25,7 @@ import {
   HouseholdUserKickedEventSchema,
   HouseholdUserLeftEventSchema,
 } from "@norish/shared/contracts/zod/household";
+import { HouseholdShareEventSchema } from "@norish/shared/contracts/zod/household-shares";
 
 import { defineRealtimeCatalogue } from "./catalogue";
 
@@ -45,6 +46,8 @@ export const householdsRealtime = defineRealtimeCatalogue("household", {
   renamed: { scope: "household", payload: HouseholdRenamedEventSchema },
   allergiesUpdated: { scope: "household", payload: HouseholdAllergiesUpdatedEventSchema },
   memberProfileUpdated: { scope: "household", payload: HouseholdMemberProfileUpdatedEventSchema },
+  /** A Household Share given or received changed; each side hears it on its own channel. */
+  shareChanged: { scope: "household", payload: HouseholdShareEventSchema },
   failed: { scope: "user", payload: HouseholdFailedEventSchema },
 });
 

@@ -132,6 +132,7 @@ describe("household mutations announce before they restart the socket", () => {
       joined: { householdId, version: 1 },
       leftHouseholdId: "own-household",
       memberIds: [memberId],
+      removedShares: [],
     });
 
     await householdsRouter.createCaller(ctx as never).join({ code: "123456" });
@@ -147,6 +148,31 @@ describe("household mutations announce before they restart the socket", () => {
     ]);
     expect(households.published[1]!.channel).toBe(
       `norish:household:household:${householdId}:userJoined`
+    );
+  });
+
+  it("join: tells the other side of each share the merged household gave or received", async () => {
+    const shareId = crypto.randomUUID();
+    const smiths = crypto.randomUUID();
+
+    householdDb.joinHousehold.mockResolvedValue({
+      joined: { householdId, version: 1 },
+      leftHouseholdId: "own-household",
+      memberIds: [memberId],
+      removedShares: [
+        { id: shareId, sharingHouseholdId: "own-household", receivingHouseholdId: smiths },
+      ],
+    });
+
+    await householdsRouter.createCaller(ctx as never).join({ code: "123456" });
+    await settled();
+
+    expect(timeline()).toContain("household:shareChanged");
+    expect(households.published.map((event) => event.channel)).toContain(
+      `norish:household:household:${smiths}:shareChanged`
+    );
+    expect(households.published.map((event) => event.channel)).not.toContain(
+      "norish:household:household:own-household:shareChanged"
     );
   });
 
@@ -224,6 +250,7 @@ describe("household mutations announce before they restart the socket", () => {
         joined: { householdId, version: 1 },
         leftHouseholdId: "own-household",
         memberIds: [memberId],
+        removedShares: [],
       });
       await caller().join({ code: "123456" });
       householdDb.getHouseholdForUser.mockResolvedValue({ ...household, adminUserId: memberId });
@@ -240,6 +267,7 @@ describe("household mutations announce before they restart the socket", () => {
         joined: { householdId, version: 1 },
         leftHouseholdId: "own-household",
         memberIds: [memberId],
+        removedShares: [],
       });
       joinTries.returnJoinCodeTry.mockReturnValueOnce(new Promise(() => undefined));
 
@@ -363,6 +391,7 @@ describe("household mutations announce before they restart the socket", () => {
         joined: { householdId, version: 1 },
         leftHouseholdId: "x",
         memberIds: [memberId],
+        removedShares: [],
       });
 
       await householdsRouter.createCaller(ctx as never).join({ code: "123456" });

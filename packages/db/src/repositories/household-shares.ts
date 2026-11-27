@@ -73,7 +73,10 @@ function newInvite() {
 
 const bumped = (row: { version: number }) => ({ version: row.version + 1, updatedAt: new Date() });
 
-function toDto(row: HouseholdShareRow, householdName: string | null): HouseholdShareDto {
+export function householdShareDto(
+  row: HouseholdShareRow,
+  householdName: string | null
+): HouseholdShareDto {
   return HouseholdShareSchema.parse({ ...row, householdName });
 }
 
@@ -104,8 +107,8 @@ export async function listHouseholdShares(householdId: string): Promise<Househol
     .orderBy(asc(householdShares.createdAt));
 
   return {
-    given: given.map((row) => toDto(row.share, row.name)),
-    received: received.map((row) => toDto(row.share, row.name)),
+    given: given.map((row) => householdShareDto(row.share, row.name)),
+    received: received.map((row) => householdShareDto(row.share, row.name)),
   };
 }
 

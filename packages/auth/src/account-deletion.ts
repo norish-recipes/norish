@@ -10,6 +10,7 @@ import { publishCalendarItemEvent } from "@norish/shared-server/realtime/calenda
 import { ACCOUNT_DELETED } from "@norish/shared-server/realtime/connection";
 import { cookbooks } from "@norish/shared-server/realtime/cookbooks";
 import { announceMembershipChange } from "@norish/shared-server/realtime/household-membership";
+import { announceHouseholdShare } from "@norish/shared-server/realtime/household-shares";
 import { households } from "@norish/shared-server/realtime/households";
 import { recipes } from "@norish/shared-server/realtime/recipes";
 import { announceRemovedShareLinks } from "@norish/shared-server/realtime/share-link-events";
@@ -144,6 +145,13 @@ function announcements(userId: string, deletion: AccountDeletion): Step[] {
           { item: PlannedItemWithRecipePayloadSchema.parse(item) },
           note.householdId
         ),
+    ]);
+  }
+
+  for (const share of deletion.removedShares) {
+    steps.push([
+      "tell the other side of a share it ended",
+      () => announceHouseholdShare(share, "ended", { except: householdId }),
     ]);
   }
 

@@ -117,6 +117,7 @@ const DELETION: AccountDeletion = {
       householdId: "elsewhere",
     },
   ],
+  removedShares: [],
 };
 
 describe("deleteUserAccount", () => {
@@ -194,6 +195,27 @@ describe("deleteUserAccount", () => {
     expect(mocks.recipesPublish).toHaveBeenCalledOnce();
     expect(mocks.cookbooksPublish).toHaveBeenCalledOnce();
     expect(mocks.emitConnectionInvalidation).toHaveBeenCalledWith("gone", "account-deleted");
+  });
+
+  it("tells the household on the other side of an erased household's share", async () => {
+    const share = { id: "hs-1", sharingHouseholdId: "home", receivingHouseholdId: "smiths" };
+
+    mocks.deleteAccount.mockResolvedValue({
+      ...DELETION,
+      householdErased: true,
+      successorId: null,
+      memberIds: [],
+      notes: [],
+      removedShares: [share],
+    });
+
+    await deleteUserAccount("gone", mocks.removeJobs);
+
+    expect(mocks.householdsPublish).toHaveBeenCalledExactlyOnceWith(
+      "shareChanged",
+      { householdId: "smiths", shareId: "hs-1", kind: "ended" },
+      { householdId: "smiths" }
+    );
   });
 
   it("reports the committed deletion and runs every later step when one fails", async () => {
