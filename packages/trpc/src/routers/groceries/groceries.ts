@@ -34,11 +34,11 @@ import { assertStoreAccess } from "../stores/stores-helpers";
 import {
   assignGroceryToStoreData,
   createGroceriesData,
-  removeGroceriesData,
   groceriesOfHousehold,
   listGroceriesData,
   otherFoods,
   rememberStorePreference,
+  removeGroceriesData,
   toggleGroceriesData,
 } from "./groceries-helpers";
 import {

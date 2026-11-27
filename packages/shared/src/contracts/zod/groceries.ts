@@ -142,4 +142,3 @@ export const MarkAllDoneGroceriesInputSchema = z.object({
   storeId: z.uuid().nullable(),
   groceries: z.array(GroceryVersionInputSchema),
 });
-
