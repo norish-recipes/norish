@@ -11,7 +11,11 @@ import { MobileTimeline } from "@/features/calendar/components/timeline/mobile-t
 import { useIsMobile } from "@/hooks/use-is-mobile";
 
 import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
-import { CalendarRangeProvider, useCalendarSubscription } from "@norish/shared-react/calendar";
+import {
+  CalendarRangeProvider,
+  useCalendarSubscription,
+  usePlannedRecipe,
+} from "@norish/shared-react/calendar";
 import { useShareLinkSubscription } from "@norish/shared-react/recipes";
 import { parseDateKey } from "@norish/shared/lib/helpers";
 
@@ -27,11 +31,12 @@ function CalendarScreenContent() {
 
   // Recipe editing state
   const [editingRecipe, setEditingRecipe] = useState<PlannedItemFromQuery | null>(null);
-  const [sharingRecipe, setSharingRecipe] = useState<PlannedItemFromQuery | null>(null);
-  const shareTarget = sharingRecipe
-    ? { kind: "plannedRecipe" as const, id: sharingRecipe.id }
-    : null;
+  const [sharingId, setSharingId] = useState<string | null>(null);
+  // The item as the plan holds it now; its share panel closes once it is deleted or a note.
+  const { planned: sharingRecipe, gone: sharingGone } = usePlannedRecipe(sharingId);
+  const shareTarget = sharingId ? { kind: "plannedRecipe" as const, id: sharingId } : null;
 
+  if (sharingId && sharingGone) setSharingId(null);
   useShareLinkSubscription(shareTarget);
 
   const isDesktop = !useIsMobile();
@@ -134,7 +139,7 @@ function CalendarScreenContent() {
           }}
           onShare={() => {
             setEditingRecipe(null);
-            setSharingRecipe(editingRecipe);
+            setSharingId(editingRecipe.id);
           }}
         />
       )}
@@ -145,7 +150,7 @@ function CalendarScreenContent() {
           name={sharingRecipe.recipeName ?? ""}
           target={shareTarget}
           onOpenChange={(open) => {
-            if (!open) setSharingRecipe(null);
+            if (!open) setSharingId(null);
           }}
         />
       )}

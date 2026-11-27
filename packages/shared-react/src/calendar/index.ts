@@ -19,6 +19,7 @@ export { usePlannedItemText } from "./use-planned-item-text";
 export { useSlotPlanning } from "./use-slot-planning";
 export { miniCalendarRange, useMiniCalendar } from "./use-mini-calendar";
 export { usePlanOnDay } from "./use-plan-on-day";
+export { usePlannedRecipe } from "./use-planned-recipe";
 export { afterPlanningStep, plannedServings, useAfterPlanning } from "./after-planning";
 export type { Planned } from "./after-planning";
 export { dayDropTarget } from "./day-drop-target";
