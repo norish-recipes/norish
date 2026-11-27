@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Panel, { PanelPortal } from "@/components/Panel/Panel";
+import Panel from "@/components/Panel/Panel";
 import ShareLinkStatusChip from "@/components/recipes/share-link-status-chip";
 import { EmptyState } from "@/components/shared/empty-state";
+import { ExpirySelect } from "@/components/shared/expiry-select";
 import { LinkField, shareLinkAddress, ShareLinkField } from "@/components/shared/link-field";
 import { Section } from "@/components/shared/section";
 import { LinkIcon, PauseIcon, PlayIcon, TrashIcon } from "@heroicons/react/24/outline";
-import { Button, Card, Label, ListBox, Select, Spinner } from "@heroui/react";
+import { Button, Card, Spinner } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import type { CreateShareLinkInputDto, ShareLinkTargetDto } from "@norish/shared/contracts";
+import type { ShareLinkTargetDto } from "@norish/shared/contracts";
+import type { ExpiryPolicy } from "@norish/shared/lib/expiry-policies";
 import {
   shareLinkActions,
   useShareLinkMutations,
@@ -24,14 +26,6 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
-const expiryOptions: Array<CreateShareLinkInputDto["expiresIn"]> = [
-  "1day",
-  "1week",
-  "1month",
-  "1year",
-  "forever",
-];
-
 const PANEL_TITLES = {
   recipe: "title",
   cookbook: "cookbookTitle",
@@ -62,7 +56,7 @@ export default function ShareLinkPanel({ target, name, open, onOpenChange }: Pro
     isReactivating: isReactivatingShare,
     isDeleting: isDeletingShare,
   } = useShareLinkMutations(target);
-  const [expiresIn, setExpiresIn] = useState<CreateShareLinkInputDto["expiresIn"]>("forever");
+  const [expiresIn, setExpiresIn] = useState<ExpiryPolicy>("forever");
   const [created, setCreated] = useState<{ id: string; url: string } | null>(null);
   const openRef = useRef(open);
 
@@ -97,7 +91,12 @@ export default function ShareLinkPanel({ target, name, open, onOpenChange }: Pro
               <LinkField data-testid="share-link-url" label={t("copyLink")} url={created.url} />
             ) : null}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-              <ExpirySelect expiresIn={expiresIn} onSelectExpiry={setExpiresIn} />
+              <ExpirySelect
+                label={t("expiryLabel")}
+                optionLabel={(policy) => t(`expiryOptions.${policy}`)}
+                value={expiresIn}
+                onChange={setExpiresIn}
+              />
               <Button onPress={create} variant="primary" isPending={isCreating}>
                 {<LinkIcon className="h-4 w-4" />}
                 {t("createLink")}
@@ -194,54 +193,5 @@ export default function ShareLinkPanel({ target, name, open, onOpenChange }: Pro
         </Section>
       </Panel.Body>
     </Panel>
-  );
-}
-
-/**
- * Its own component so the portal container is read from inside the Panel — a
- * hook called in the Panel's parent sees no panel at all.
- */
-function ExpirySelect({
-  expiresIn,
-  onSelectExpiry,
-}: {
-  expiresIn: CreateShareLinkInputDto["expiresIn"];
-  onSelectExpiry: (value: CreateShareLinkInputDto["expiresIn"]) => void;
-}) {
-  const t = useTranslations("recipes.sharePanel");
-
-  return (
-    <Select
-      className="flex-1"
-      placeholder={t("expiryLabel")}
-      value={expiresIn}
-      onChange={(selected) => {
-        if (typeof selected === "string") {
-          onSelectExpiry(selected as CreateShareLinkInputDto["expiresIn"]);
-        }
-      }}
-    >
-      <Label>{t("expiryLabel")}</Label>
-      <Select.Trigger className="min-h-10">
-        <Select.Value />
-        <Select.Indicator />
-      </Select.Trigger>
-      <PanelPortal>
-        <Select.Popover>
-          <ListBox>
-            {expiryOptions.map((option) => {
-              const label = t(`expiryOptions.${option}`);
-
-              return (
-                <ListBox.Item key={option} id={option} textValue={label}>
-                  <Label>{label}</Label>
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              );
-            })}
-          </ListBox>
-        </Select.Popover>
-      </PanelPortal>
-    </Select>
   );
 }

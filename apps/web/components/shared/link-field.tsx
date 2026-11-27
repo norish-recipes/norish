@@ -35,15 +35,17 @@ export function useCopyLink() {
   };
 }
 
-/** A link to hand on: one read-only field with copy, share (where the browser can) and open, as
- * quiet buttons inside it. */
+/** A link to hand on: one read-only field with copy, share (where the browser can) and, unless
+ * it is an invite, open, as quiet buttons inside it. */
 export function LinkField({
   url,
   label,
+  openable = true,
   "data-testid": testId,
 }: {
   url: string;
   label: string;
+  openable?: boolean;
   "data-testid"?: string;
 }) {
   const t = useTranslations("recipes.sharePanel");
@@ -80,20 +82,22 @@ export function LinkField({
               onPress={() => void navigator.share({ url }).catch(() => {})}
             />
           ) : null}
-          <a
-            aria-label={t("openLink")}
-            className={buttonVariants({
-              isIconOnly: true,
-              size: "sm",
-              variant: "ghost",
-              className: QUIET,
-            })}
-            href={url}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            <ArrowTopRightOnSquareIcon className="size-4" />
-          </a>
+          {openable ? (
+            <a
+              aria-label={t("openLink")}
+              className={buttonVariants({
+                isIconOnly: true,
+                size: "sm",
+                variant: "ghost",
+                className: QUIET,
+              })}
+              href={url}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <ArrowTopRightOnSquareIcon className="size-4" />
+            </a>
+          ) : null}
         </InputGroup.Suffix>
       </InputGroup>
     </TextField>
