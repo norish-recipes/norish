@@ -23,6 +23,7 @@ import { keepOpenAIChangesOf } from "@norish/db/repositories/ingredient-ai-chang
 import { findLocaleNames } from "@norish/db/repositories/ingredient-aliases";
 import {
   addSpellingUnlessKnown,
+  countCatalogueIngredients,
   deleteCatalogueAlias,
   deleteCatalogueIngredient,
   findCatalogueAliasOwner,
@@ -180,6 +181,29 @@ export async function listIngredients(
     ),
     nextOffset: rows.length > INGREDIENT_PAGE_SIZE ? offset + INGREDIENT_PAGE_SIZE : null,
   };
+}
+
+/** How many foods the Ingredients page lists for a search and filters; with neither, the whole list. */
+export async function countIngredients(
+  actor: CatalogueActor,
+  query: {
+    search?: string;
+    match?: IngredientSearchMatch;
+    fields?: IngredientSearchField[];
+    flaggedOnly?: boolean;
+    standaloneOnly?: boolean;
+  } = {}
+): Promise<number> {
+  return countCatalogueIngredients({
+    householdId: actor.householdId,
+    search: parseIngredientSearch(query.search?.trim() ?? "", {
+      match: query.match,
+      fields: query.fields,
+    }),
+    flaggedOnly: query.flaggedOnly ?? false,
+    standaloneOnly: query.standaloneOnly ?? false,
+    listedOnly: true,
+  });
 }
 
 /** Every spelling of one Ingredient, for the row that asked for more than the viewer's. */

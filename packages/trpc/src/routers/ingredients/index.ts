@@ -12,7 +12,6 @@ import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { findIngredientDisplayNames } from "@norish/db/repositories/ingredient-aliases";
 import {
   countIngredientUses,
-  countListedIngredients,
   listIngredientRecipes,
   listIngredientUses,
 } from "@norish/db/repositories/ingredient-catalogue";
@@ -30,6 +29,7 @@ import {
   addAlias as addCatalogueAlias,
   addIngredient,
   CatalogueEditError,
+  countIngredients,
   deleteIngredient,
   listIngredients,
   listSpellings,
@@ -161,8 +161,21 @@ const list = authedProcedure
     return { items: page.items, nextCursor: page.nextOffset };
   });
 
-/** How many foods the Ingredients page lists with no search or filter, for its heading and picker. */
-const count = authedProcedure.query(({ ctx }) => countListedIngredients(ctx.householdId));
+/** How many foods the Ingredients page lists, for its heading and picker: all of them, or what a
+ * search and filters find. */
+const count = authedProcedure
+  .input(
+    z
+      .object({
+        search: z.string().max(300).optional(),
+        match: z.enum(INGREDIENT_SEARCH_MATCHES).optional(),
+        fields: z.array(z.enum(INGREDIENT_SEARCH_FIELDS)).min(1).max(3).optional(),
+        flaggedOnly: z.boolean().optional(),
+        standaloneOnly: z.boolean().optional(),
+      })
+      .optional()
+  )
+  .query(({ ctx, input }) => countIngredients(actorOf(ctx), input));
 
 /** The Ingredients that are kinds of one, as the page's tree folds them out under it. */
 const kinds = authedProcedure

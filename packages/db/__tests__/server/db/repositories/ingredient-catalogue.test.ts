@@ -6,8 +6,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { withTransaction } from "@norish/db/drizzle";
 import {
   catalogueIngredientsPageQuery,
+  countCatalogueIngredients,
   countIngredientUses,
-  countListedIngredients,
   deleteCatalogueAlias,
   forEachCatalogue,
   keepIngredientDistinct,
@@ -292,7 +292,7 @@ describe("listCatalogueIngredients search", () => {
   });
 });
 
-describe("countListedIngredients", () => {
+describe("countCatalogueIngredients", () => {
   const testBase = new RepositoryTestBase("test_ingredient_count");
 
   beforeAll(async () => {
@@ -308,7 +308,14 @@ describe("countListedIngredients", () => {
     const mine = testHouseholdOf(user.id);
     const theirs = testHouseholdOf((await createTestUser()).id);
     const db = getTestDb();
-    const before = await countListedIngredients(mine);
+    const listed = (householdId: string) =>
+      countCatalogueIngredients({
+        householdId,
+        search: null,
+        flaggedOnly: false,
+        listedOnly: true,
+      });
+    const before = await listed(mine);
 
     await db.insert(schema.ingredients).values([
       { name: "Leek", offId: "en:leek" },
@@ -318,8 +325,32 @@ describe("countListedIngredients", () => {
       { name: "Theirs", householdId: theirs, addedByHand: true },
     ]);
 
-    expect(await countListedIngredients(mine)).toBe(before + 3);
-    expect(await countListedIngredients(theirs)).toBe(before + 2);
+    expect(await listed(mine)).toBe(before + 3);
+    expect(await listed(theirs)).toBe(before + 2);
+  });
+
+  it("counts what a search finds, as the list pages through it", async () => {
+    const [user] = await testBase.beforeEachTest();
+    const mine = testHouseholdOf(user.id);
+
+    await getTestDb()
+      .insert(schema.ingredients)
+      .values([
+        { name: "Zzleek", householdId: mine, addedByHand: true },
+        { name: "Zzleek greens", householdId: mine, addedByHand: true, flagged: true },
+        { name: "Onion", householdId: mine, addedByHand: true },
+      ]);
+
+    const found = (flaggedOnly: boolean) =>
+      countCatalogueIngredients({
+        householdId: mine,
+        search: parseIngredientSearch("zzleek"),
+        flaggedOnly,
+        listedOnly: true,
+      });
+
+    expect(await found(false)).toBe(2);
+    expect(await found(true)).toBe(1);
   });
 });
 

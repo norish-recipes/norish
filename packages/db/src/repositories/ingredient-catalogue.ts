@@ -217,13 +217,11 @@ function searchRank(
   return sql`least(case when ${exact(searchedName.column)} then 0 when ${wordStart(searchedName.column)} then 1 else 2 end, case when ${translated(exact)} then 0 when ${translated(wordStart)} then 1 else 2 end)`;
 }
 
-/** What a page of the catalogue lists. */
-interface CatalogueIngredientsQuery {
-  /** The reader's household: the page lists the seed and its own foods. */
+/** Which foods of the catalogue a list or a count is of. */
+interface CatalogueIngredientsFilter {
+  /** The reader's household: the seed and its own foods. */
   householdId: string;
   search: IngredientSearch | null;
-  /** The reader's catalogue languages, whose translations rank a search (every one still matches). */
-  languages: readonly string[];
   flaggedOnly: boolean;
   /** Only the Ingredients filed under this one (null: the ones filed under none); undefined for every one. */
   parentId?: string | null;
@@ -233,17 +231,18 @@ interface CatalogueIngredientsQuery {
   id?: string;
   /** Only the foods the Ingredients page lists (`listedFood`), and only their kinds counted. */
   listedOnly?: boolean;
+}
+
+/** What a page of the catalogue lists. */
+interface CatalogueIngredientsQuery extends CatalogueIngredientsFilter {
+  /** The reader's catalogue languages, whose translations rank a search (every one still matches). */
+  languages: readonly string[];
   limit: number;
   offset: number;
 }
 
-/** {@link listCatalogueIngredients}' page of foods, unrun, so its SQL can be read. */
-export function catalogueIngredientsPageQuery(query: CatalogueIngredientsQuery) {
-  const parents = alias(ingredients, "parent");
-  const matchesSearch = query.search
-    ? matchingSearch(query.search, query.householdId, parents)
-    : undefined;
-  const ranks = query.search ? [searchRank(query.search, query.languages, query.householdId)] : [];
+/** A food's kinds in the reader's catalogue, only the listed ones under `listedOnly`, selecting `fields`. */
+function kindsOfFood(query: CatalogueIngredientsFilter) {
   const listedKind = query.listedOnly
     ? listedFood({
         id: withTableName(kind.id),
@@ -251,7 +250,8 @@ export function catalogueIngredientsPageQuery(query: CatalogueIngredientsQuery) 
         addedByHand: withTableName(kind.addedByHand),
       })
     : undefined;
-  const kindsOf = (fields: { n: SQL | AnyPgColumn }) =>
+
+  return (fields: { n: SQL | AnyPgColumn }) =>
     qb
       .select(fields)
       .from(kind)
@@ -262,6 +262,35 @@ export function catalogueIngredientsPageQuery(query: CatalogueIngredientsQuery) 
           listedKind
         )
       );
+}
+
+/** The foods a filter keeps, as a list's and a count's `where`; `parents` is each food's joined parent. */
+function catalogueFilter(
+  query: CatalogueIngredientsFilter,
+  parents: { id: AnyPgColumn; name: AnyPgColumn }
+) {
+  return and(
+    inCatalogue(ingredients.householdId, query.householdId),
+    query.id === undefined ? undefined : eq(ingredients.id, query.id),
+    query.listedOnly ? ingredientIsListed() : undefined,
+    query.flaggedOnly ? eq(ingredients.flagged, true) : undefined,
+    query.parentId === undefined
+      ? undefined
+      : query.parentId === null
+        ? isNull(ingredients.parentId)
+        : eq(ingredients.parentId, query.parentId),
+    query.standaloneOnly
+      ? and(isNull(ingredients.parentId), notExists(kindsOfFood(query)({ n: kind.id })))
+      : undefined,
+    query.search ? matchingSearch(query.search, query.householdId, parents) : undefined
+  );
+}
+
+/** {@link listCatalogueIngredients}' page of foods, unrun, so its SQL can be read. */
+export function catalogueIngredientsPageQuery(query: CatalogueIngredientsQuery) {
+  const parents = alias(ingredients, "parent");
+  const ranks = query.search ? [searchRank(query.search, query.languages, query.householdId)] : [];
+  const kindsOf = kindsOfFood(query);
 
   const page = db
     .select({
@@ -280,23 +309,7 @@ export function catalogueIngredientsPageQuery(query: CatalogueIngredientsQuery) 
     .$dynamic();
 
   return (query.search ? page.crossJoinLateral(searchedName.lateral) : page)
-    .where(
-      and(
-        inCatalogue(ingredients.householdId, query.householdId),
-        query.id === undefined ? undefined : eq(ingredients.id, query.id),
-        query.listedOnly ? ingredientIsListed() : undefined,
-        query.flaggedOnly ? eq(ingredients.flagged, true) : undefined,
-        query.parentId === undefined
-          ? undefined
-          : query.parentId === null
-            ? isNull(ingredients.parentId)
-            : eq(ingredients.parentId, query.parentId),
-        query.standaloneOnly
-          ? and(isNull(ingredients.parentId), notExists(kindsOf({ n: kind.id })))
-          : undefined,
-        matchesSearch
-      )
-    )
+    .where(catalogueFilter(query, parents))
     .orderBy(
       ...ranks,
       desc(ingredients.flagged),
@@ -305,6 +318,20 @@ export function catalogueIngredientsPageQuery(query: CatalogueIngredientsQuery) 
     )
     .limit(query.limit)
     .offset(query.offset);
+}
+
+/** How many foods a filter keeps: the whole of what {@link listCatalogueIngredients} pages through. */
+export async function countCatalogueIngredients(
+  query: CatalogueIngredientsFilter
+): Promise<number> {
+  const parents = alias(ingredients, "parent");
+  const [row] = await db
+    .select({ total: count() })
+    .from(ingredients)
+    .leftJoin(parents, eq(parents.id, ingredients.parentId))
+    .where(catalogueFilter(query, parents));
+
+  return row?.total ?? 0;
 }
 
 /** A page of the catalogue (all, the flagged, or what a search finds by name or spelling): the
@@ -344,16 +371,6 @@ export async function listCatalogueIngredients(
       .filter((alias) => alias.ingredientId === row.id)
       .map(({ ingredientId: _ingredientId, ...alias }) => alias),
   }));
-}
-
-/** How many foods the Ingredients page lists with no search or filter: the household's own and the seed's. */
-export async function countListedIngredients(householdId: string): Promise<number> {
-  const [row] = await db
-    .select({ total: count() })
-    .from(ingredients)
-    .where(and(inCatalogue(ingredients.householdId, householdId), ingredientIsListed()));
-
-  return row?.total ?? 0;
 }
 
 /** Every spelling the household knows one of its or a seeded Ingredient by, oldest first. */
