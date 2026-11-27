@@ -106,7 +106,8 @@
     "code": "404",
     "title": "Nora ist verwirrt.",
     "message": "Sie schnüffelt herum, um herauszufinden, wohin du wolltest.",
-    "imageAlt": "Nora schaut verwirrt"
+    "imageAlt": "Nora schaut verwirrt",
+    "shareLink": "Dieser Link funktioniert nicht mehr."
   },
   "errorPage": {
     "title": "Etwas ist schiefgelaufen.",

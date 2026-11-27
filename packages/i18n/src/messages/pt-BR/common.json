@@ -106,7 +106,8 @@
     "code": "404",
     "title": "A Nora está confusa.",
     "message": "Ela está farejando por aí para descobrir aonde você queria ir.",
-    "imageAlt": "Nora com cara de confusa"
+    "imageAlt": "Nora com cara de confusa",
+    "shareLink": "Este link não funciona mais."
   },
   "errorPage": {
     "title": "Algo deu errado.",

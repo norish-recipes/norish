@@ -106,7 +106,8 @@
     "code": "404",
     "title": "Nora est perdue.",
     "message": "Elle renifle partout pour retrouver où vous vouliez aller.",
-    "imageAlt": "Nora a l'air perdue"
+    "imageAlt": "Nora a l'air perdue",
+    "shareLink": "Ce lien ne fonctionne plus."
   },
   "errorPage": {
     "title": "Une erreur s'est produite.",

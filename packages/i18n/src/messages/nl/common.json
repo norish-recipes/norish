@@ -106,7 +106,8 @@
     "code": "404",
     "title": "Nora is in de war.",
     "message": "Ze snuffelt rond om te vinden waar je naartoe wilde.",
-    "imageAlt": "Nora kijkt verward"
+    "imageAlt": "Nora kijkt verward",
+    "shareLink": "Deze link werkt niet meer."
   },
   "errorPage": {
     "title": "Er ging iets mis.",

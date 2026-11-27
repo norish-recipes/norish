@@ -18,13 +18,14 @@ import { isNotFoundError } from "@norish/shared-react/trpc";
 
 function SharedLinkContent({ token, recipeId }: { token: string; recipeId: string | null }) {
   const { view, isLoading, error } = useSharedViewQuery(token, recipeId);
-  const t = useTranslations("recipes.detail");
+  const t = useTranslations("common.notFound");
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
   if (!view && !isLoading && isNotFoundError(error)) {
-    return <NotFoundView message={t("notFoundMessage")} title={t("notFound")} />;
+    // A dead link's kind is unknown, so its one line fits every kind.
+    return <NotFoundView title={t("shareLink")} />;
   }
   if (!view) {
     // Only a cookbook's recipe is known to be a recipe before it is read.

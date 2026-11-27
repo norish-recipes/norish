@@ -51,8 +51,8 @@ test("a cookbook's link opens signed out, opens its recipes under the same link,
   await expect(row).toContainText("Revoked");
 
   await shared.reload();
-  await expect(shared.getByText("Recipe Not Found")).toBeVisible();
+  await expect(shared.getByText("This link no longer works.")).toBeVisible();
   await shared.goto(url);
-  await expect(shared.getByText("Recipe Not Found")).toBeVisible();
+  await expect(shared.getByText("This link no longer works.")).toBeVisible();
   await reader.close();
 });

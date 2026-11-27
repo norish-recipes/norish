@@ -100,7 +100,8 @@
     "code": "404",
     "title": "Nora está confundida.",
     "message": "Está olfateando para encontrar adónde querías ir.",
-    "imageAlt": "Nora con cara de confusión"
+    "imageAlt": "Nora con cara de confusión",
+    "shareLink": "Este enlace ya no funciona."
   },
   "errorPage": {
     "title": "Algo salió mal.",

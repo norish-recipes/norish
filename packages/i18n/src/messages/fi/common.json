@@ -106,7 +106,8 @@
     "code": "404",
     "title": "Nora on ymmällään.",
     "message": "Hän nuuskii ympäriinsä löytääkseen, minne halusit mennä.",
-    "imageAlt": "Nora näyttää hämmentyneeltä"
+    "imageAlt": "Nora näyttää hämmentyneeltä",
+    "shareLink": "Tämä linkki ei enää toimi."
   },
   "errorPage": {
     "title": "Jokin meni pieleen.",

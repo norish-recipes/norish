@@ -106,7 +106,8 @@
     "code": "404",
     "title": "Nora är förvirrad.",
     "message": "Hon nosar runt för att hitta dit du ville gå.",
-    "imageAlt": "Nora ser förvirrad ut"
+    "imageAlt": "Nora ser förvirrad ut",
+    "shareLink": "Den här länken fungerar inte längre."
   },
   "errorPage": {
     "title": "Något gick fel.",

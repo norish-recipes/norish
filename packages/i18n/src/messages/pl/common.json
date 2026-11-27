@@ -106,7 +106,8 @@
     "code": "404",
     "title": "Nora jest zdezorientowana.",
     "message": "Węszy dookoła, żeby znaleźć stronę, której szukasz.",
-    "imageAlt": "Zdezorientowana Nora"
+    "imageAlt": "Zdezorientowana Nora",
+    "shareLink": "Ten link już nie działa."
   },
   "errorPage": {
     "title": "Coś poszło nie tak.",

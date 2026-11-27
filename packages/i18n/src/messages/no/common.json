@@ -106,7 +106,8 @@
     "code": "404",
     "title": "Nora er forvirret.",
     "message": "Hun snuser rundt for å finne ut hvor du skulle.",
-    "imageAlt": "Nora ser forvirret ut"
+    "imageAlt": "Nora ser forvirret ut",
+    "shareLink": "Denne lenken fungerer ikke lenger."
   },
   "errorPage": {
     "title": "Noe gikk galt.",
