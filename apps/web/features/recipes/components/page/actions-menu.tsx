@@ -1,5 +1,6 @@
 "use client";
 
+import type { PillMenuItemProps } from "@/components/shared/pill-menu-item";
 import React from "react";
 import { useRouter } from "next/navigation";
 import { CookbookIconSolid } from "@/components/cookbooks/cookbook-icon";
@@ -8,6 +9,7 @@ import MiniCookbooks from "@/components/Panel/consumers/mini-cookbooks";
 import MiniGroceries from "@/components/Panel/consumers/mini-groceries";
 import ShareLinkPanel from "@/components/share-link-panel";
 import { DeleteRecipeModal } from "@/components/shared/delete-recipe-modal";
+import { PillMenuItem } from "@/components/shared/pill-menu-item";
 import { useRecipeEnrichment } from "@/features/recipes/hooks/use-recipe-enrichment";
 import { useRecipesMutations } from "@/hooks/use-recipes-mutations";
 import {
@@ -21,7 +23,7 @@ import {
   SparklesIcon,
   TrashIcon,
 } from "@heroicons/react/16/solid";
-import { Button, Dropdown, Label, useOverlayState } from "@heroui/react";
+import { Button, Dropdown, useOverlayState } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { twMerge } from "tailwind-merge";
 
@@ -32,12 +34,7 @@ import {
   useRecipePermissions,
 } from "@norish/shared-react/reader";
 import { useLoadedPageRecipe } from "@norish/shared-react/recipes";
-import {
-  cssAIGradientText,
-  cssAIIconColor,
-  cssButtonPill,
-  cssButtonPillDanger,
-} from "@norish/web/config/css-tokens";
+import { cssAIGradientText, cssAIIconColor } from "@norish/web/config/css-tokens";
 
 import { usePageWakeLock } from "./page-wake-lock";
 
@@ -47,19 +44,7 @@ type Props = {
   /** Lets a caller draw the trigger as chrome floating on the recipe photo. */
   buttonClassName?: string;
 };
-type MenuItem = {
-  key: string;
-  label: string;
-  icon: React.ReactNode;
-  onPress: () => void;
-  className?: string;
-  labelClassName?: string;
-  iconClassName?: string;
-  isDisabled?: boolean;
-  /** Secondary line under the label, e.g. a quiet enrichment failure. */
-  description?: string;
-  descriptionClassName?: string;
-};
+type MenuItem = Omit<PillMenuItemProps, "id"> & { key: string };
 export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
   const [isDropdownOpen, setIsDropdownOpen] = React.useState(false);
   const [openCalendar, setOpenCalendar] = React.useState(false);
@@ -240,9 +225,7 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
       label: t("delete"),
       icon: <TrashIcon className="size-4" />,
       onPress: handleDeleteClick,
-      className: cssButtonPillDanger,
-      labelClassName: "text-danger",
-      iconClassName: "text-danger",
+      danger: true,
     });
   }
   return (
@@ -265,43 +248,21 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
             items={menuItems}
           >
             {(item: MenuItem) => (
-              <Dropdown.Item
+              <PillMenuItem
+                danger={item.danger}
+                description={item.description}
+                descriptionClassName={item.descriptionClassName}
+                icon={item.icon}
+                iconClassName={item.iconClassName}
                 id={item.key}
-                key={item.key}
-                className="py-1 data-[focus=true]:bg-transparent data-[hovered=true]:bg-transparent"
-                textValue={item.label}
-              >
-                <Button
-                  className={twMerge(
-                    "w-full justify-start bg-transparent",
-                    cssButtonPill,
-                    // An item's own pill wins over the neutral one — a danger
-                    // row hovers danger, not surface.
-                    item.className
-                  )}
-                  isDisabled={item.isDisabled}
-                  size="md"
-                  onPress={() => {
-                    setIsDropdownOpen(false);
-                    item.onPress();
-                  }}
-                  variant="tertiary"
-                >
-                  {<span className={item.iconClassName ?? "text-muted"}>{item.icon}</span>}
-                  <span className="flex flex-col items-start">
-                    {/* The class goes on the Label itself: `.label` sets its own
-                        colour, so a colour inherited from a wrapper never lands. */}
-                    <Label className={twMerge("text-sm font-medium", item.labelClassName)}>
-                      {item.label}
-                    </Label>
-                    {item.description && (
-                      <span className={`${item.descriptionClassName ?? "text-muted"} text-xs`}>
-                        {item.description}
-                      </span>
-                    )}
-                  </span>
-                </Button>
-              </Dropdown.Item>
+                isDisabled={item.isDisabled}
+                label={item.label}
+                labelClassName={item.labelClassName}
+                onPress={() => {
+                  setIsDropdownOpen(false);
+                  item.onPress();
+                }}
+              />
             )}
           </Dropdown.Menu>
         </Dropdown.Popover>

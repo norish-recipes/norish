@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import ShareLinkPanel from "@/components/share-link-panel";
 import { NotFoundView } from "@/components/shared/not-found-view";
+import { PillMenuItem } from "@/components/shared/pill-menu-item";
 import CookbookMembers from "@/features/library/components/grid/cookbook-members";
 import { RecipeViewModeTabs } from "@/features/library/components/header";
 import CookbookHeader, {
@@ -23,9 +24,8 @@ import {
   ShareIcon,
   TrashIcon,
 } from "@heroicons/react/16/solid";
-import { Button, Dropdown, Label, Tabs } from "@heroui/react";
+import { Button, Dropdown, Tabs } from "@heroui/react";
 import { useTranslations } from "next-intl";
-import { twMerge } from "tailwind-merge";
 
 import { useRecipePermissions } from "@norish/shared-react/reader";
 import {
@@ -33,12 +33,7 @@ import {
   useCookbooksMutations,
   useShareLinkSubscription,
 } from "@norish/shared-react/recipes";
-import {
-  cssButtonPill,
-  cssButtonPillDanger,
-  cssHeaderIcon,
-  cssHeaderIconControl,
-} from "@norish/web/config/css-tokens";
+import { cssHeaderIcon, cssHeaderIconControl } from "@norish/web/config/css-tokens";
 
 /**
  * A cookbook's own page: its own address, so it can be linked, bookmarked and
@@ -100,96 +95,52 @@ export function CookbookScreen({ cookbookId }: { cookbookId: string }) {
                 </Button>
                 <Dropdown.Popover className="bg-overlay z-[500]" placement="bottom end">
                   <Dropdown.Menu aria-label={t("options")}>
+                    {/* The menu closes before the action runs, so its items cannot rebuild
+                        mid-exit and steal focus from the panel the action opens. */}
                     {canEdit ? (
-                      <Dropdown.Item
-                        key="add"
-                        className="py-1 data-[focus=true]:bg-transparent data-[hovered=true]:bg-transparent"
+                      <PillMenuItem
+                        icon={<PlusIcon className="size-4" />}
                         id="add"
-                        textValue={t("addRecipes")}
-                      >
-                        <Button
-                          className={twMerge("w-full justify-start bg-transparent", cssButtonPill)}
-                          size="md"
-                          variant="tertiary"
-                          onPress={() => {
-                            setMenuOpen(false);
-                            setAddOpen(true);
-                          }}
-                        >
-                          <PlusIcon className="text-muted size-4" />
-                          <Label className="text-sm font-medium">{t("addRecipes")}</Label>
-                        </Button>
-                      </Dropdown.Item>
+                        label={t("addRecipes")}
+                        onPress={() => {
+                          setMenuOpen(false);
+                          setAddOpen(true);
+                        }}
+                      />
                     ) : null}
                     {canEdit ? (
-                      <Dropdown.Item
-                        key="edit"
-                        className="py-1 data-[focus=true]:bg-transparent data-[hovered=true]:bg-transparent"
+                      <PillMenuItem
+                        icon={<PencilSquareIcon className="size-4" />}
                         id="edit"
-                        textValue={t("editTitle")}
-                      >
-                        <Button
-                          className={twMerge("w-full justify-start bg-transparent", cssButtonPill)}
-                          size="md"
-                          variant="tertiary"
-                          // The menu closes before the action runs, so its items cannot rebuild
-                          // mid-exit and steal focus from the panel the action opens.
-                          onPress={() => {
-                            setMenuOpen(false);
-                            setEditOpen(true);
-                          }}
-                        >
-                          <PencilSquareIcon className="text-muted size-4" />
-                          <Label className="text-sm font-medium">{t("editTitle")}</Label>
-                        </Button>
-                      </Dropdown.Item>
+                        label={t("editTitle")}
+                        onPress={() => {
+                          setMenuOpen(false);
+                          setEditOpen(true);
+                        }}
+                      />
                     ) : null}
                     {canEdit ? (
-                      <Dropdown.Item
-                        key="share"
-                        className="py-1 data-[focus=true]:bg-transparent data-[hovered=true]:bg-transparent"
+                      <PillMenuItem
+                        icon={<ShareIcon className="size-4" />}
                         id="share"
-                        textValue={tActions("share")}
-                      >
-                        <Button
-                          className={twMerge("w-full justify-start bg-transparent", cssButtonPill)}
-                          size="md"
-                          variant="tertiary"
-                          onPress={() => {
-                            setMenuOpen(false);
-                            setShareOpen(true);
-                          }}
-                        >
-                          <ShareIcon className="text-muted size-4" />
-                          <Label className="text-sm font-medium">{tActions("share")}</Label>
-                        </Button>
-                      </Dropdown.Item>
+                        label={tActions("share")}
+                        onPress={() => {
+                          setMenuOpen(false);
+                          setShareOpen(true);
+                        }}
+                      />
                     ) : null}
                     {canDelete ? (
-                      <Dropdown.Item
-                        key="delete"
-                        className="py-1 data-[focus=true]:bg-transparent data-[hovered=true]:bg-transparent"
+                      <PillMenuItem
+                        danger
+                        icon={<TrashIcon className="size-4" />}
                         id="delete"
-                        textValue={t("deleteTitle")}
-                      >
-                        <Button
-                          className={twMerge(
-                            "w-full justify-start bg-transparent",
-                            cssButtonPillDanger
-                          )}
-                          size="md"
-                          variant="tertiary"
-                          onPress={() => {
-                            setMenuOpen(false);
-                            setDeleteOpen(true);
-                          }}
-                        >
-                          <TrashIcon className="text-danger size-4" />
-                          <Label className="text-danger text-sm font-medium">
-                            {t("deleteTitle")}
-                          </Label>
-                        </Button>
-                      </Dropdown.Item>
+                        label={t("deleteTitle")}
+                        onPress={() => {
+                          setMenuOpen(false);
+                          setDeleteOpen(true);
+                        }}
+                      />
                     ) : null}
                   </Dropdown.Menu>
                 </Dropdown.Popover>
