@@ -394,7 +394,9 @@ describe("recipe share procedures", () => {
       const caller = shareLinksProcedures.createCaller(authedCtx as never);
 
       recipeCopyStateMock.mockResolvedValueOnce({ own: false, id: null });
-      await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({ copy: { saved: null } });
+      await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({
+        copy: { saved: null },
+      });
       expect(recipeCopyStateMock).toHaveBeenCalledWith(household.id, recipeId, shareId);
 
       recipeCopyStateMock.mockResolvedValueOnce({ own: false, id: copyId });
