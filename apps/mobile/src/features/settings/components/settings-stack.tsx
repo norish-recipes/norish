@@ -20,6 +20,7 @@ export function SettingsStack() {
         <Stack.Screen name="index" />
         <Stack.Screen name="password" options={FIT_SHEET_OPTIONS} />
         <Stack.Screen name="token-new" options={FIT_SHEET_OPTIONS} />
+        <Stack.Screen name="household-name" options={FIT_SHEET_OPTIONS} />
         <Stack.Screen name="content-add" options={FIT_SHEET_OPTIONS} />
         <Stack.Screen name="content-entry" options={FIT_SHEET_OPTIONS} />
         <Stack.Screen name="ingredient" options={FIT_SHEET_OPTIONS} />

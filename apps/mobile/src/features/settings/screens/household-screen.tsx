@@ -1,5 +1,6 @@
 import React from "react";
 import { useText } from "@/lib/i18n/use-text";
+import { useRouter } from "expo-router";
 
 import {
   adminViewOf,
@@ -24,7 +25,8 @@ import { readState } from "../utils/read-state";
 export function HouseholdScreen() {
   const text = useText();
   const confirmedWrite = useConfirmedWrite();
-  const { household, currentUserId, isAdmin, isLoading, error } = useHousehold();
+  const router = useRouter();
+  const { household, currentUserId, isAdmin, canRename, isLoading, error } = useHousehold();
   const { invalidate } = useHouseholdCacheHelpers();
   const { leaveHousehold } = useHouseholdMutations();
   // currentUserId comes with every answer, so it marks a read that succeeded.
@@ -50,36 +52,30 @@ export function HouseholdScreen() {
     });
   };
 
+  // Only the name; the admin opens the rename from it.
+  const nameRow = (name: string) => (
+    <SettingsGroup className="pt-1">
+      <SettingsRow
+        icon="home-outline"
+        testID="settings-household-name"
+        title={name}
+        onPress={canRename ? () => router.push("/settings/household-name") : undefined}
+      />
+    </SettingsGroup>
+  );
+
   return (
     <SettingsPage testID="settings-household-screen" title={text("settings.tabs.household")}>
       <ReadBody empty={null} name="settings-household" state={page} onRetry={invalidate}>
         {household && household.users.length === 1 ? (
           <>
-            <SettingsGroup className="pt-1">
-              <SettingsRow
-                icon="home-outline"
-                testID="settings-household-name"
-                title={household.name}
-                value={text("settings.household.info.justYou")}
-              />
-            </SettingsGroup>
+            {nameRow(household.name)}
             {admin ? <JoinCodeCard household={admin} /> : null}
             <JoinHouseholdForm />
           </>
         ) : household ? (
           <>
-            <SettingsGroup className="pt-1">
-              <SettingsRow
-                icon="home-outline"
-                testID="settings-household-name"
-                title={household.name}
-                value={
-                  isAdmin
-                    ? text("settings.household.info.admin")
-                    : text("settings.household.info.member")
-                }
-              />
-            </SettingsGroup>
+            {nameRow(household.name)}
             <MembersList currentUserId={currentUserId} household={household} isAdmin={isAdmin} />
             {admin ? <JoinCodeCard household={admin} /> : null}
             <SettingsGroup className="pt-[30px]">
