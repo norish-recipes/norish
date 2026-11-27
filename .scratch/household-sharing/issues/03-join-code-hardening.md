@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] `JOIN_CODE_LIFETIME_MS` becomes 1 minute. Web and mobile countdowns follow it.
 - [x] A successful join clears the household's code, so a second join with it is refused like an expired one.
@@ -58,3 +58,5 @@ Fix round 2 (7c428a38a..963afb09b): R1-R4 fixed. Gates green at 963afb09b.
 - Q3 fix, by Q1: the limit refusal no longer waits on a second command, so a stalled give-back cannot delay or replace it.
 
 This is the last fix round on the limiter inside this ticket; anything further goes to the whole-branch review.
+
+Fix round 3 (6fb3e51f6): Q1 and Q3 fixed. Gates green at 6fb3e51f6. Open for Mike: the countdown uses the device clock (P2). Not yet seen on a device: the mobile join refusal and countdown get a simulator pass together with tickets 02 and 04.
