@@ -23,18 +23,13 @@ export function SharedCookbookPage({
   cookbook: PublicCookbookViewDTO;
 }) {
   const t = useTranslations("recipes.cookbooks");
-  const images = cookbook.recipes.flatMap((recipe) =>
-    recipe.image ? [addBasePath(recipe.image)] : []
-  );
+  // CookbookCover prefixes the base path itself.
+  const images = cookbook.recipes.flatMap((recipe) => (recipe.image ? [recipe.image] : []));
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-4 pb-10 md:px-6 md:pt-6">
       <div className="bg-surface-secondary h-48 overflow-hidden rounded-2xl shadow-md md:h-72">
-        <CookbookCover
-          image={cookbook.image ? addBasePath(cookbook.image) : null}
-          images={images}
-          title={cookbook.title}
-        />
+        <CookbookCover image={cookbook.image} images={images} title={cookbook.title} />
       </div>
 
       <div className="flex flex-wrap items-start justify-between gap-3">
