@@ -1,5 +1,6 @@
 import { getCookbookRow } from "@norish/db/repositories/cookbooks";
 import { getHouseholdIdForUser } from "@norish/db/repositories/households";
+import { getPlannedItemHouseholdId } from "@norish/db/repositories/planned-items";
 import { getRecipeHouseholdIds } from "@norish/db/repositories/recipes";
 import { getRecipePermissionPolicy } from "@norish/shared-server/config/server-config-loader";
 
@@ -22,6 +23,13 @@ export async function cookbookAudience(cookbookId: string): Promise<PolicyTarget
   const householdId = (await getCookbookRow(cookbookId))?.householdId;
 
   return householdId ? policyAudience(householdId) : null;
+}
+
+/** A plan entry's audience: only the household whose plan it is on, whatever the policy. */
+export async function plannedItemAudience(itemId: string): Promise<PolicyTarget | null> {
+  const householdId = await getPlannedItemHouseholdId(itemId);
+
+  return householdId ? { viewPolicy: "household", householdId } : null;
 }
 
 /** For an account's event about nothing stored yet (an import pending or failed): its household now. */

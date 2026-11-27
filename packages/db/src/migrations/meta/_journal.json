@@ -673,6 +673,13 @@
       "when": 1795799575646,
       "tag": "0095_share_link_targets",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1795804406822,
+      "tag": "0096_planned_recipe_share_links",
+      "breakpoints": true
     }
   ]
 }

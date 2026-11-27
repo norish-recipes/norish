@@ -3,6 +3,7 @@ import { check, index, pgTable, text, timestamp, unique, uuid } from "drizzle-or
 
 import { users } from "./auth";
 import { cookbooks } from "./cookbooks";
+import { plannedItems } from "./planned-items";
 import { recipes } from "./recipes";
 import { mutableRowColumns } from "./shared";
 
@@ -17,6 +18,9 @@ export const shareLinks = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     recipeId: uuid("recipe_id").references(() => recipes.id, { onDelete: "cascade" }),
     cookbookId: uuid("cookbook_id").references(() => cookbooks.id, { onDelete: "cascade" }),
+    plannedItemId: uuid("planned_item_id").references(() => plannedItems.id, {
+      onDelete: "cascade",
+    }),
     tokenHash: text("token_hash").notNull(),
     tokenEnc: text("token_enc"),
     expiresAt: timestamp("expires_at", { withTimezone: true }),
@@ -28,7 +32,11 @@ export const shareLinks = pgTable(
     index("idx_share_links_user_id").on(t.userId),
     index("idx_share_links_recipe_id").on(t.recipeId),
     index("idx_share_links_cookbook_id").on(t.cookbookId),
+    index("idx_share_links_planned_item_id").on(t.plannedItemId),
     unique("uq_share_links_token_hash").on(t.tokenHash),
-    check("ck_share_links_one_target", sql`num_nonnulls(${t.recipeId}, ${t.cookbookId}) = 1`),
+    check(
+      "ck_share_links_one_target",
+      sql`num_nonnulls(${t.recipeId}, ${t.cookbookId}, ${t.plannedItemId}) = 1`
+    ),
   ]
 );

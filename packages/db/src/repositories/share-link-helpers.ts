@@ -43,17 +43,24 @@ export const keptNoLink = or(isNull(shareLinks.tokenEnc), eq(shareLinks.tokenEnc
 
 /** What the link names; the table's check keeps exactly one target column set. */
 export function shareLinkTarget(
-  share: Pick<ShareLinkDto, "recipeId" | "cookbookId">
+  share: Pick<ShareLinkDto, "recipeId" | "cookbookId" | "plannedItemId">
 ): ShareLinkTargetDto {
   if (share.recipeId) return { kind: "recipe", id: share.recipeId };
   if (share.cookbookId) return { kind: "cookbook", id: share.cookbookId };
+  if (share.plannedItemId) return { kind: "plannedRecipe", id: share.plannedItemId };
 
   throw new Error("Share link names no target");
 }
 
+const TARGET_COLUMNS = {
+  recipe: shareLinks.recipeId,
+  cookbook: shareLinks.cookbookId,
+  plannedRecipe: shareLinks.plannedItemId,
+} as const;
+
 /** The target's own column, to write or match a link by. */
 export function shareLinkTargetColumn(target: ShareLinkTargetDto) {
-  return target.kind === "recipe" ? shareLinks.recipeId : shareLinks.cookbookId;
+  return TARGET_COLUMNS[target.kind];
 }
 
 export function toShareLinkSummary(share: ShareLinkDto): ShareLinkSummaryDto {

@@ -10,14 +10,21 @@ import {
   deleteCookbookById,
   removeRecipeFromCookbook,
 } from "@norish/db/repositories/cookbooks";
+import {
+  createPlannedItem,
+  deletePlannedItem,
+  moveItem,
+} from "@norish/db/repositories/planned-items";
 import { setConfig } from "@norish/db/repositories/server-config";
 import { hasKeptLink, keptNoLink } from "@norish/db/repositories/share-link-helpers";
 import {
   createShareLink,
   deleteShareLink,
   getActiveShareLinkByToken,
+  getHouseholdPlannedRecipe,
   getPublicCookbookView,
   getPublicRecipeView,
+  getSharedPlannedRecipe,
   getShareLinkById,
   getShareLinkByToken,
   getShareLinkInventoryByUserId,
@@ -40,6 +47,7 @@ import {
   createTestUser,
   getTestDb,
   joinTestHousehold,
+  testHouseholdOf,
 } from "../../../helpers/db-test-helpers";
 import { RepositoryTestBase } from "../../../helpers/repository-test-base";
 
@@ -484,6 +492,124 @@ describe("recipe share repository", () => {
       await deleteCookbookById(cookbook.id, cookbook.version);
 
       expect(await getShareLinkById(created.id)).toBeNull();
+    });
+  });
+
+  describe("a planned recipe's link", () => {
+    const plan = (itemType: "recipe" | "note" = "recipe") =>
+      createPlannedItem({
+        householdId: testHouseholdOf(testUserId),
+        userId: testUserId,
+        date: "2026-11-30",
+        slot: "Dinner",
+        itemType,
+        recipeId: testRecipeId,
+        title: itemType === "note" ? "Leftovers" : null,
+      });
+    const share = async (itemId: string, userId = testUserId) => {
+      const created = await createShareLink(userId, {
+        target: { kind: "plannedRecipe", id: itemId },
+        expiresIn: "forever",
+      });
+
+      return { created, token: created.url.replace("/share/", "") };
+    };
+
+    it("names exactly one target, so a row naming a recipe and a planned item is refused", async () => {
+      const item = await plan();
+
+      await expect(
+        getTestDb()
+          .insert(schema.shareLinks)
+          .values({
+            userId: testUserId,
+            tokenHash: `hash-${Math.random()}`,
+            recipeId: testRecipeId,
+            plannedItemId: item.id,
+          })
+      ).rejects.toThrow();
+    });
+
+    it("is offered for a planned recipe on the household's own plan, never a note", async () => {
+      const item = await plan();
+      const note = await plan("note");
+      const other = await createTestUser({ name: "Other" });
+
+      expect(await getHouseholdPlannedRecipe(testHouseholdOf(testUserId), item.id)).toEqual({
+        recipeId: testRecipeId,
+        date: "2026-11-30",
+        slot: "Dinner",
+      });
+      expect(await getHouseholdPlannedRecipe(testHouseholdOf(testUserId), note.id)).toBeNull();
+      expect(await getHouseholdPlannedRecipe(testHouseholdOf(other!.id), item.id)).toBeNull();
+    });
+
+    it("opens its recipe where the item is now, and only that recipe", async () => {
+      const item = await plan();
+      const { created, token } = await share(item.id);
+      const active = (await getActiveShareLinkByToken(token))!;
+
+      expect(created.target).toEqual({ kind: "plannedRecipe", id: item.id });
+      expect(await resolveSharedRecipeId(active, null)).toBe(testRecipeId);
+      expect(await resolveSharedRecipeId(active, testRecipeId)).toBeNull();
+
+      await moveItem(testHouseholdOf(testUserId), item.id, "2026-12-02", "Lunch", undefined);
+
+      expect(await getSharedPlannedRecipe(active)).toEqual({
+        recipeId: testRecipeId,
+        date: "2026-12-02",
+        slot: "Lunch",
+      });
+    });
+
+    it("stops working once the item is a note, and goes with the item", async () => {
+      const item = await plan();
+      const { created, token } = await share(item.id);
+
+      await getTestDb()
+        .update(schema.plannedItems)
+        .set({ itemType: "note", recipeId: null, title: "Stew" })
+        .where(eq(schema.plannedItems.id, item.id));
+      expect(await getActiveShareLinkByToken(token)).toBeNull();
+      expect(await getShareLinkInventoryByUserId(testUserId)).toEqual([]);
+
+      const again = await plan();
+      const second = await share(again.id);
+
+      await deletePlannedItem(again.id, testHouseholdOf(testUserId));
+      expect(await getShareLinkByToken(second.token)).toBeNull();
+      expect(await getShareLinkById(created.id)).not.toBeNull();
+    });
+
+    it("shows in the inventory by the recipe's name, and is inactive once its maker leaves", async () => {
+      const bob = (await createTestUser({ name: "Bob" }))!.id;
+      const elsewhere = (await createTestUser({ name: "Elsewhere" }))!.id;
+
+      await joinTestHousehold(bob, testUserId);
+      const item = await plan();
+      const { created, token } = await share(item.id, bob);
+      const [{ name: recipeName }] = await getTestDb()
+        .select({ name: schema.recipes.name })
+        .from(schema.recipes)
+        .where(eq(schema.recipes.id, testRecipeId));
+
+      expect(
+        (await getShareLinkInventoryByUserId(bob)).map((s) => [s.name, s.target.kind])
+      ).toEqual([[recipeName, "plannedRecipe"]]);
+      expect(
+        (await getShareLinkInventoryForAdmin()).find((s) => s.id === created.id)?.makerMayView
+      ).toBe(true);
+
+      await getTestDb()
+        .update(schema.householdUsers)
+        .set({ householdId: testHouseholdOf(elsewhere) })
+        .where(eq(schema.householdUsers.userId, bob));
+
+      expect(await getActiveShareLinkByToken(token)).toBeNull();
+      expect(await getShareLinkInventoryByUserId(bob)).toEqual([]);
+      expect(
+        (await getShareLinkInventoryForAdmin()).find((s) => s.id === created.id)?.makerMayView
+      ).toBe(false);
     });
   });
 });

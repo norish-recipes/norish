@@ -1,11 +1,13 @@
 import crypto from "node:crypto";
-import { and, desc, eq, isNotNull, or, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 
 import type {
   AdminShareLinkInventoryDto,
   CreateShareLinkInputDto,
   PublicCookbookViewDTO,
   PublicRecipeViewDTO,
+  PublicSharedViewDTO,
   ShareLinkCreatedDto,
   ShareLinkDto,
   ShareLinkInventoryDto,
@@ -19,6 +21,7 @@ import { db } from "@norish/db/drizzle";
 import { users } from "@norish/db/schema/auth";
 import { cookbookRecipes, cookbooks } from "@norish/db/schema/cookbooks";
 import { householdUsers } from "@norish/db/schema/household-users";
+import { plannedItems } from "@norish/db/schema/planned-items";
 import { recipes } from "@norish/db/schema/recipes";
 import { shareLinks } from "@norish/db/schema/share-links";
 import {
@@ -32,9 +35,15 @@ import {
 } from "@norish/shared/contracts/zod/share-links";
 
 import type { MutationOutcome } from "./mutation-outcomes";
+import { currentHouseholdIdSql } from "./household-members";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
-import { accountCanViewRecipe, accountViewCondition, getRecipeFull } from "./recipes";
+import {
+  accountCanViewRecipe,
+  accountViewCondition,
+  buildPolicyCondition,
+  getRecipeFull,
+} from "./recipes";
 import { getRecipePermissionPolicy } from "./server-config";
 import {
   coverFilename,
@@ -87,6 +96,7 @@ export async function createShareLink(
       userId,
       recipeId: validated.target.kind === "recipe" ? validated.target.id : null,
       cookbookId: validated.target.kind === "cookbook" ? validated.target.id : null,
+      plannedItemId: validated.target.kind === "plannedRecipe" ? validated.target.id : null,
       tokenHash: hashToken(token),
       tokenEnc: encrypt(token),
       expiresAt: resolveShareLinkExpiresAt(validated.expiresIn),
@@ -161,7 +171,8 @@ export async function getShareLinkInventoryByUserId(
   const rows = await db
     .select({ share: shareLinks, recipeName: recipes.name, cookbookTitle: cookbooks.title })
     .from(shareLinks)
-    .leftJoin(recipes, eq(shareLinks.recipeId, recipes.id))
+    .leftJoin(plannedItems, eq(shareLinks.plannedItemId, plannedItems.id))
+    .leftJoin(recipes, sharedRecipeJoin)
     .leftJoin(cookbooks, eq(shareLinks.cookbookId, cookbooks.id))
     // What the maker may no longer view is left out until they may again.
     .where(
@@ -169,7 +180,13 @@ export async function getShareLinkInventoryByUserId(
         eq(shareLinks.userId, userId),
         or(
           and(isNotNull(shareLinks.recipeId), recipeView),
-          and(isNotNull(shareLinks.cookbookId), cookbookView)
+          and(isNotNull(shareLinks.cookbookId), cookbookView),
+          and(
+            isNotNull(shareLinks.plannedItemId),
+            isNotNull(recipes.id),
+            recipeView,
+            inArray(plannedItems.householdId, currentHouseholdIdSql(userId))
+          )
         )
       )
     )
@@ -182,6 +199,12 @@ export async function getShareLinkInventoryByUserId(
     })
   );
 }
+
+/** The recipe a link names: its own, or a planned recipe's while that item is still a recipe. */
+const sharedRecipeJoin = or(
+  eq(shareLinks.recipeId, recipes.id),
+  and(eq(plannedItems.recipeId, recipes.id), eq(plannedItems.itemType, "recipe"))
+);
 
 /** Every account's share links, for admin moderation across households. */
 export async function getShareLinkInventoryForAdmin(): Promise<AdminShareLinkInventoryDto[]> {
@@ -197,9 +220,11 @@ export async function getShareLinkInventoryForAdmin(): Promise<AdminShareLinkInv
         ownerId: users.id,
         ownerName: users.name,
         makerHouseholdId: householdUsers.householdId,
+        planHouseholdId: plannedItems.householdId,
       })
       .from(shareLinks)
-      .leftJoin(recipes, eq(shareLinks.recipeId, recipes.id))
+      .leftJoin(plannedItems, eq(shareLinks.plannedItemId, plannedItems.id))
+      .leftJoin(recipes, sharedRecipeJoin)
       .leftJoin(cookbooks, eq(shareLinks.cookbookId, cookbooks.id))
       .innerJoin(users, eq(shareLinks.userId, users.id))
       .leftJoin(householdUsers, eq(householdUsers.userId, shareLinks.userId))
@@ -218,7 +243,8 @@ export async function getShareLinkInventoryForAdmin(): Promise<AdminShareLinkInv
       makerMayView:
         row.makerHouseholdId !== null &&
         targetHouseholdId !== null &&
-        policyAllows(policy, "view", row.makerHouseholdId, targetHouseholdId),
+        policyAllows(policy, "view", row.makerHouseholdId, targetHouseholdId) &&
+        (row.share.plannedItemId === null || row.planHouseholdId === row.makerHouseholdId),
     });
   });
 }
@@ -324,6 +350,7 @@ async function makerMayViewTarget(share: ShareLinkDto): Promise<boolean> {
   const target = shareLinkTarget(share);
 
   if (target.kind === "recipe") return accountCanViewRecipe(share.userId, target.id);
+  if (target.kind === "plannedRecipe") return (await getSharedPlannedRecipe(share)) !== null;
 
   const [row] = await db
     .select({ id: cookbooks.id })
@@ -336,6 +363,50 @@ async function makerMayViewTarget(share: ShareLinkDto): Promise<boolean> {
     );
 
   return row !== undefined;
+}
+
+type PlannedRecipe = Pick<
+  Extract<PublicSharedViewDTO, { kind: "plannedRecipe" }>,
+  "date" | "slot"
+> & { recipeId: string };
+
+/** A planned recipe (never a note) on a plan `onPlan` names, whose recipe `viewable` allows. */
+async function selectPlannedRecipe(
+  itemId: string,
+  onPlan: SQL,
+  viewable: SQL | undefined
+): Promise<PlannedRecipe | null> {
+  const [row] = await db
+    .select({ recipeId: recipes.id, date: plannedItems.date, slot: plannedItems.slot })
+    .from(plannedItems)
+    .innerJoin(recipes, eq(recipes.id, plannedItems.recipeId))
+    .where(and(eq(plannedItems.id, itemId), eq(plannedItems.itemType, "recipe"), onPlan, viewable))
+    .limit(1);
+
+  return row ?? null;
+}
+
+/** A planned recipe on the household's own plan whose recipe it may view; a note is none. */
+export async function getHouseholdPlannedRecipe(
+  householdId: string,
+  itemId: string
+): Promise<PlannedRecipe | null> {
+  return selectPlannedRecipe(
+    itemId,
+    eq(plannedItems.householdId, householdId),
+    await buildPolicyCondition({ householdId }, recipes.householdId)
+  );
+}
+
+/** What a planned recipe's link shows now: where the item is, while its maker's household plans it. */
+export async function getSharedPlannedRecipe(share: ShareLinkDto): Promise<PlannedRecipe | null> {
+  if (!share.plannedItemId) return null;
+
+  return selectPlannedRecipe(
+    share.plannedItemId,
+    inArray(plannedItems.householdId, currentHouseholdIdSql(share.userId)),
+    await accountViewCondition(share.userId, recipes.householdId)
+  );
 }
 
 /** A cookbook's recipes its link shows now: those in it its maker may view. */
@@ -355,6 +426,9 @@ export async function resolveSharedRecipeId(
   recipeId: string | null
 ): Promise<string | null> {
   if (share.recipeId) return recipeId === null ? share.recipeId : null;
+  if (share.plannedItemId) {
+    return recipeId === null ? ((await getSharedPlannedRecipe(share))?.recipeId ?? null) : null;
+  }
   if (recipeId === null || !share.cookbookId) return null;
 
   const [row] = await db

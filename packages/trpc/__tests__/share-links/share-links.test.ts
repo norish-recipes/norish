@@ -33,6 +33,8 @@ const updateShareLinkMock = vi.hoisted(() => vi.fn());
 const getCachedHouseholdForUserMock = vi.hoisted(() => vi.fn());
 const isUserServerAdminMock = vi.hoisted(() => vi.fn());
 const ingredientIconAddressesMock = vi.hoisted(() => vi.fn());
+const getHouseholdPlannedRecipeMock = vi.hoisted(() => vi.fn());
+const getSharedPlannedRecipeMock = vi.hoisted(() => vi.fn());
 
 vi.mock("../../src/routers/recipes/helpers", () => ({
   assertRecipeAccess: assertRecipeAccessMock,
@@ -44,6 +46,10 @@ vi.mock("../../src/routers/cookbooks/helpers", () => ({
 
 vi.mock("@norish/db/repositories/cookbooks", () => ({
   getCookbookRow: vi.fn(async (id: string) => ({ id, householdId: "test-household-id" })),
+}));
+
+vi.mock("@norish/db/repositories/planned-items", () => ({
+  getPlannedItemHouseholdId: vi.fn(async () => "test-household-id"),
 }));
 
 vi.mock(
@@ -61,6 +67,8 @@ vi.mock("@norish/shared-server/config/server-config-loader", () => ({
 vi.mock("@norish/db/repositories/share-links", async () => ({
   ...(await import("@norish/db/repositories/share-link-helpers")),
   getPublicCookbookView: getPublicCookbookViewMock,
+  getHouseholdPlannedRecipe: getHouseholdPlannedRecipeMock,
+  getSharedPlannedRecipe: getSharedPlannedRecipeMock,
   resolveSharedRecipeId: resolveSharedRecipeIdMock,
   createShareLink: createShareLinkMock,
   deleteShareLink: deleteShareLinkMock,
@@ -324,6 +332,109 @@ describe("recipe share procedures", () => {
       resolveSharedRecipeIdMock.mockResolvedValueOnce(null);
 
       await expect(caller.getShared({ token: "book-token", recipeId })).rejects.toMatchObject({
+        code: "NOT_FOUND",
+      });
+      expect(getPublicRecipeViewMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a planned recipe's link", () => {
+    const itemId = "123e4567-e89b-12d3-a456-426614174010";
+    const plannedTarget = { kind: "plannedRecipe" as const, id: itemId };
+    const plannedShare = {
+      id: shareId,
+      userId: user.id,
+      recipeId: null,
+      cookbookId: null,
+      plannedItemId: itemId,
+      tokenHash: "hashed",
+      tokenEnc: "sealed",
+      expiresAt: null,
+      revokedAt: null,
+      lastAccessedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      version: 1,
+    };
+    const planned = { recipeId, date: "2026-11-30", slot: "Dinner" as const };
+
+    it("is made by a member of the plan's household, announced to that household only", async () => {
+      const caller = shareLinksProcedures.createCaller(authedCtx as never);
+      const { tokenHash: _, tokenEnc: __, plannedItemId: ___, ...row } = plannedShare;
+
+      getRecipePermissionPolicyMock.mockResolvedValue({ view: "everyone" });
+      getHouseholdPlannedRecipeMock.mockResolvedValue(planned);
+      createShareLinkMock.mockResolvedValue({
+        ...row,
+        target: plannedTarget,
+        status: "active",
+        hasLink: true,
+        url: "/share/token-3",
+      });
+
+      await caller.create({ target: plannedTarget, expiresIn: "1week" });
+
+      expect(getHouseholdPlannedRecipeMock).toHaveBeenCalledWith(authedCtx.householdId, itemId);
+      expect(assertRecipeAccessMock).not.toHaveBeenCalled();
+      expect(shareLinks.publish).toHaveBeenCalledWith(
+        "event",
+        {
+          kind: "created",
+          share: { type: "created", target: plannedTarget, shareId, version: 1 },
+        },
+        { viewPolicy: "household", householdId: "test-household-id" }
+      );
+    });
+
+    it("refuses a note, or an item on another household's plan", async () => {
+      const caller = shareLinksProcedures.createCaller(authedCtx as never);
+
+      getHouseholdPlannedRecipeMock.mockResolvedValue(null);
+
+      await expect(caller.create({ target: plannedTarget })).rejects.toMatchObject({
+        code: "NOT_FOUND",
+      });
+      expect(createShareLinkMock).not.toHaveBeenCalled();
+    });
+
+    it("opens the recipe headed by the day and slot the item is on now", async () => {
+      const caller = shareLinksProcedures.createCaller(publicCtx as never);
+      const recipe = (
+        await import("@norish/db/repositories/share-link-helpers")
+      ).mapRecipeToPublicRecipeView(
+        createMockFullRecipe({ id: recipeId }),
+        "/share/plan-token",
+        new Map()
+      );
+
+      getActiveShareLinkByTokenMock.mockResolvedValue(plannedShare);
+      getSharedPlannedRecipeMock.mockResolvedValue(planned);
+      getPublicRecipeViewMock.mockResolvedValue(recipe);
+
+      await expect(caller.getShared({ token: "plan-token" })).resolves.toEqual({
+        kind: "plannedRecipe",
+        date: "2026-11-30",
+        slot: "Dinner",
+        recipe,
+      });
+      expect(getPublicRecipeViewMock).toHaveBeenCalledWith(
+        recipeId,
+        "/share/plan-token",
+        ingredientIconAddressesMock
+      );
+      // Nothing else is reachable under its token.
+      await expect(caller.getShared({ token: "plan-token", recipeId })).rejects.toMatchObject({
+        code: "NOT_FOUND",
+      });
+    });
+
+    it("answers NOT_FOUND once the item is gone or no longer a recipe", async () => {
+      const caller = shareLinksProcedures.createCaller(publicCtx as never);
+
+      getActiveShareLinkByTokenMock.mockResolvedValue(plannedShare);
+      getSharedPlannedRecipeMock.mockResolvedValue(null);
+
+      await expect(caller.getShared({ token: "plan-token" })).rejects.toMatchObject({
         code: "NOT_FOUND",
       });
       expect(getPublicRecipeViewMock).not.toHaveBeenCalled();

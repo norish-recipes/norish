@@ -12,8 +12,10 @@ import {
   createShareLink,
   deleteShareLink,
   getActiveShareLinkByToken,
+  getHouseholdPlannedRecipe,
   getPublicCookbookView,
   getPublicRecipeView,
+  getSharedPlannedRecipe,
   getShareLinkById,
   getShareLinkInventoryByUserId,
   getShareLinkInventoryForAdmin,
@@ -35,7 +37,11 @@ import {
 } from "@norish/shared-server/config/server-config-loader";
 import { ingredientIconAddresses } from "@norish/shared-server/ingredients/icons";
 import { trpcLogger as log } from "@norish/shared-server/logger";
-import { cookbookAudience, recipeAudience } from "@norish/shared-server/realtime/audience";
+import {
+  cookbookAudience,
+  plannedItemAudience,
+  recipeAudience,
+} from "@norish/shared-server/realtime/audience";
 import { shareLinks } from "@norish/shared-server/realtime/share-links";
 import {
   AdminShareLinkInventorySchema,
@@ -80,6 +86,8 @@ function toShareLinkLifecycleEvent(
 
 /** Whoever may see what the link names, as its household is now; null once it is gone. */
 function targetAudience(target: ShareLinkTargetDto) {
+  if (target.kind === "plannedRecipe") return plannedItemAudience(target.id);
+
   return target.kind === "recipe" ? recipeAudience(target.id) : cookbookAudience(target.id);
 }
 
@@ -98,14 +106,18 @@ async function emitShareLinkEvent(share: AnnouncedShare, type: ShareLinkLifecycl
   await shareLinks.publish("myEvent", { kind: type, shareId: share.id }, { userId: share.userId });
 }
 
-/** A link's maker must still be able to edit what it names to manage it. */
+/** A link's maker must still be able to edit what it names to manage it; a planned recipe's, be a
+ * member of the household whose plan it is on. A note on the plan is never shared. */
 async function assertTargetAccess(
   ctx: AuthedProcedureContext,
   target: ShareLinkTargetDto,
   action: PermissionAction
 ) {
   if (target.kind === "recipe") await assertRecipeAccess(ctx, target.id, action);
-  else await assertCookbookAccess(ctx, target.id, action);
+  else if (target.kind === "cookbook") await assertCookbookAccess(ctx, target.id, action);
+  else if (!(await getHouseholdPlannedRecipe(ctx.householdId, target.id))) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "Planned recipe not found" });
+  }
 }
 
 /** The caller's own link, while they may still edit what it names. */
@@ -280,6 +292,8 @@ const removeAdmin = adminProcedure
     return deleteShare(await getShareOrThrow(input.id), input.version);
   });
 
+const sharedNotFound = () => new TRPCError({ code: "NOT_FOUND", message: "Share link not found" });
+
 // A link opens what it names; a cookbook's link also opens each recipe in it now, under its token.
 const getShared = publicProcedure
   .input(ResolveSharedViewInputSchema)
@@ -294,6 +308,22 @@ const getShared = publicProcedure
       if (cookbook) return { kind: "cookbook" as const, cookbook };
     }
 
+    if (share?.plannedItemId) {
+      // Where the item is now: a move shows its new day and slot.
+      const planned = recipeId === null ? await getSharedPlannedRecipe(share) : null;
+      const recipe = planned
+        ? await getPublicRecipeView(
+            planned.recipeId,
+            sharedRecipePath(input.token, null),
+            ingredientIconAddresses
+          )
+        : null;
+
+      if (!planned || !recipe) throw sharedNotFound();
+
+      return { kind: "plannedRecipe" as const, date: planned.date, slot: planned.slot, recipe };
+    }
+
     const sharedRecipeId = share ? await resolveSharedRecipeId(share, recipeId) : null;
     const recipe = sharedRecipeId
       ? await getPublicRecipeView(
@@ -304,7 +334,7 @@ const getShared = publicProcedure
         )
       : null;
 
-    if (!recipe) throw new TRPCError({ code: "NOT_FOUND", message: "Share link not found" });
+    if (!recipe) throw sharedNotFound();
 
     return { kind: "recipe" as const, recipe };
   });

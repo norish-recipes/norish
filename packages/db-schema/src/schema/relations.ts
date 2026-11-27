@@ -7,6 +7,7 @@ import { groceries } from "./groceries";
 import { householdUsers } from "./household-users";
 import { households } from "./households";
 import { ingredientAliases, ingredients } from "./ingredients";
+import { plannedItems } from "./planned-items";
 import { recipeCuisines } from "./recipe-cuisines";
 import { recipeImages } from "./recipe-images";
 import { recipeIngredientFoods, recipeIngredients } from "./recipe-ingredients";
@@ -267,6 +268,10 @@ export const shareLinksRelations = relations(shareLinks, ({ one }) => ({
   cookbook: one(cookbooks, {
     fields: [shareLinks.cookbookId],
     references: [cookbooks.id],
+  }),
+  plannedItem: one(plannedItems, {
+    fields: [shareLinks.plannedItemId],
+    references: [plannedItems.id],
   }),
 }));
 

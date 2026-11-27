@@ -418,7 +418,17 @@ export async function editPlannedItem(
   });
 }
 
-/** The household a plan entry belongs to, for the household guard. */
+/** The household whose plan the entry is on; null once it is gone. */
+export async function getPlannedItemHouseholdId(itemId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ householdId: plannedItems.householdId })
+    .from(plannedItems)
+    .where(eq(plannedItems.id, itemId))
+    .limit(1);
+
+  return row?.householdId ?? null;
+}
+
 /** Whether the household's plan entry exists; another household's is refused. */
 export async function ownPlannedItemExists(householdId: string, itemId: string): Promise<boolean> {
   return (await ownRowIds(plannedItems, householdId, [itemId])).size > 0;

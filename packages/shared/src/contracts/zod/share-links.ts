@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { DateStringSchema } from "../../lib/validation/schemas";
+import { slotSchema } from "./planned-items";
 import { measurementSystems } from "./recipe";
 import { StepIngredientOutputSchema } from "./step-ingredients";
 
@@ -13,7 +15,7 @@ export const shareLinkLifecycleEventTypes = [
   "deleted",
 ] as const;
 
-export const shareLinkKinds = ["recipe", "cookbook"] as const;
+export const shareLinkKinds = ["recipe", "cookbook", "plannedRecipe"] as const;
 
 /** What a Share Link names: exactly one thing, of one kind. */
 export const ShareLinkTargetSchema = z.object({
@@ -26,6 +28,7 @@ export const ShareLinkSelectSchema = z.object({
   userId: z.string(),
   recipeId: z.uuid().nullable(),
   cookbookId: z.uuid().nullable(),
+  plannedItemId: z.uuid().nullable(),
   tokenHash: z.string(),
   tokenEnc: z.string().nullable(),
   expiresAt: z.date().nullable(),
@@ -42,6 +45,7 @@ export const ShareLinkLifecycleEventTypeSchema = z.enum(shareLinkLifecycleEventT
 const ShareLinkManagementBaseSchema = ShareLinkSelectSchema.omit({
   recipeId: true,
   cookbookId: true,
+  plannedItemId: true,
   tokenHash: true,
   tokenEnc: true,
 });
@@ -53,7 +57,7 @@ export const ShareLinkSummarySchema = ShareLinkManagementBaseSchema.extend({
 });
 
 export const ShareLinkInventorySchema = ShareLinkSummarySchema.extend({
-  /** The recipe's name or the cookbook's title. */
+  /** The recipe's name (a planned recipe's too) or the cookbook's title. */
   name: z.string(),
 });
 
@@ -215,4 +219,11 @@ export const PublicCookbookViewSchema = z.object({
 export const PublicSharedViewSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("recipe"), recipe: PublicRecipeViewSchema }),
   z.object({ kind: z.literal("cookbook"), cookbook: PublicCookbookViewSchema }),
+  /** A planned recipe: the day the plan holds (no time zone), its slot, and the recipe. */
+  z.object({
+    kind: z.literal("plannedRecipe"),
+    date: DateStringSchema,
+    slot: slotSchema,
+    recipe: PublicRecipeViewSchema,
+  }),
 ]);
