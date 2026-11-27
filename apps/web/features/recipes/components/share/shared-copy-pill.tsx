@@ -11,7 +11,10 @@ import { useTranslations } from "next-intl";
 
 import type { SavedCopyDto } from "@norish/shared/contracts";
 import { useSharedCopy } from "@norish/shared-react/recipes";
-import { cssFloatingDockPill } from "@norish/web/config/css-tokens";
+import {
+  cssFloatingDockPill,
+  cssFloatingPillContentClearance,
+} from "@norish/web/config/css-tokens";
 
 /** Where the household's copy opens: a plan entry on its day. */
 function copyPath(copy: SavedCopyDto) {
@@ -37,7 +40,7 @@ export function SharedCopyPill({ token, recipeId }: { token: string; recipeId: s
   return (
     <>
       {/* Room at the end of the page, so the pill never covers its last line. */}
-      <div aria-hidden className="h-14 shrink-0" />
+      <div aria-hidden className="shrink-0" style={{ height: cssFloatingPillContentClearance }} />
       <div className="pointer-events-none fixed start-4 bottom-[max(env(safe-area-inset-bottom),1rem)] z-50">
         <Button
           className={`pointer-events-auto shadow-xl ${cssFloatingDockPill}`}

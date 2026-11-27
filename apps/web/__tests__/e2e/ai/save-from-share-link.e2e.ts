@@ -41,6 +41,25 @@ test("another household saves a shared recipe, then the link opens its copy", as
     await expect(open).toBeVisible();
     await expect(shared.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
 
+    // On a phone the page's end scrolls clear of the pill.
+    const viewport = shared.viewportSize();
+
+    await shared.setViewportSize({ width: 390, height: 844 });
+    await shared.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect
+      .poll(() =>
+        open.evaluate((pill) => {
+          const ends = [...document.querySelectorAll('main [data-slot="card"]')]
+            .map((card) => card.getBoundingClientRect())
+            .filter((rect) => rect.height > 0)
+            .map((rect) => rect.bottom);
+
+          return pill.getBoundingClientRect().top - Math.max(...ends);
+        })
+      )
+      .toBeGreaterThan(0);
+    if (viewport) await shared.setViewportSize(viewport);
+
     await open.click();
     await expect(shared).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
     copyId = shared.url().split("/").pop() ?? null;
