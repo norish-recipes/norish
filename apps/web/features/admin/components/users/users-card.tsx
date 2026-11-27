@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import DataTable from "@/components/settings/data-table";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { IconActionButton } from "@/components/shared/action-button";
 import { EmptyState } from "@/components/shared/empty-state";
 import UserAvatar from "@/components/shared/user-avatar";
-import DataTable from "@/features/admin/components/data-table";
 import {
   ShieldCheckIcon as ShieldCheckIconSolid,
   UserGroupIcon as UserGroupIconSolid,
