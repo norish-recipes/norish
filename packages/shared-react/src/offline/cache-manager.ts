@@ -63,6 +63,8 @@ const NEVER_PERSISTED = [
   keys.shareLinks.listAdmin.pathKey(),
   // A Share Link's link opens what it names to anyone holding it.
   keys.shareLinks.url.pathKey(),
+  // Keyed by a Household Share's invite token.
+  keys.householdShares.invite.pathKey(),
   keys.caldav.getPassword.pathKey(),
   keys.caldav.checkConnection.pathKey(),
   // Keyed by what is typed in Search, which is never kept (CONTEXT.md: Recent Search).

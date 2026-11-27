@@ -34,6 +34,20 @@ export {
 } from "./use-household";
 export { useHouseholdMutations } from "./use-household-mutations";
 export { useHouseholdSubscription } from "./use-household-subscription";
+export {
+  householdShareFacts,
+  householdShareTag,
+  SHARE_EXPIRY_POLICIES,
+  SHARE_INVITE_REFUSAL_COPY,
+  useCanShareRecipes,
+  useHouseholdShareMutations,
+  useHouseholdShares,
+  useShareClock,
+  useShareInviteQuery,
+  type HouseholdShareView,
+  type ShareExpiryPolicy,
+  type ShareMessage,
+} from "./use-household-shares";
 export { useReader, useSeededSession } from "./use-reader";
 export { expireSession, useSessionExpiry, useSignOut } from "./session-end";
 export {

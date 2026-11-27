@@ -118,6 +118,22 @@ describe("createOutboxLink", () => {
     expect(enqueue).toHaveBeenCalledTimes(4);
   });
 
+  it("excludes every Household Share write, which needs the server", async () => {
+    const failure = new TypeError("Failed to fetch");
+
+    for (const path of [
+      "householdShares.create",
+      "householdShares.renewInvite",
+      "householdShares.accept",
+      "householdShares.change",
+      "householdShares.extend",
+      "householdShares.end",
+    ]) {
+      await runLink(mutationOp({ path, input: { id: "x" } }), errorWith(failure));
+    }
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
   it("excludes the admin share moderation, not the maker's own share writes", async () => {
     const failure = new TypeError("Failed to fetch");
 

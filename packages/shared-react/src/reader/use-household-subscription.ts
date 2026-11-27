@@ -238,6 +238,17 @@ export function useHouseholdSubscription() {
     },
   });
 
+  // A share given or received changed; only this household's own channel's word counts.
+  useRealtimeSubscription<Payload<"shareChanged">>(trpc.households.onShareChanged, {
+    liveQueryKeys: [trpc.householdShares.list.queryKey()],
+    onEvent: (payload) => {
+      const held = queryClient.getQueryData<HouseholdData>(trpc.households.get.queryKey());
+
+      if (held?.household?.id !== payload.householdId) return;
+      void queryClient.invalidateQueries({ queryKey: trpc.householdShares.list.queryKey() });
+    },
+  });
+
   useRealtimeSubscription<Payload<"allergiesUpdated">>(trpc.households.onAllergiesUpdated, {
     ...live,
     onEvent: (payload) => {

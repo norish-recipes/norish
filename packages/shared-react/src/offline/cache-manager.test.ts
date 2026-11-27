@@ -647,6 +647,31 @@ describe("createCacheManager", () => {
     expect(JSON.stringify(stored)).not.toContain("secret-token");
   });
 
+  it("never persists a Household Share invite's read, keyed by its token", async () => {
+    const manager = createManager();
+    const trpc = createTRPCOptionsProxy<AppRouter>({
+      client: createTRPCClient<AppRouter>({ links: [] }),
+      queryClient: manager.queryClient,
+    });
+    const kept = trpc.householdShares.list.queryKey();
+
+    await manager.reconcileIdentity({ sessionUserId: "u1", isOffline: false });
+    manager.queryClient.setQueryData(
+      trpc.householdShares.invite.queryKey({ token: "secret-token" }),
+      {
+        state: "refused",
+        refusal: "gone",
+      }
+    );
+    manager.queryClient.setQueryData(kept, { given: [], received: [] });
+    await manager.flush();
+
+    const stored = await persisted(storage, "u1");
+
+    expect(stored.map((query) => query.queryKey)).toContainEqual(kept);
+    expect(JSON.stringify(stored)).not.toContain("secret-token");
+  });
+
   it("never persists Search's text-keyed reads, and keeps the Library's and Discover as before", async () => {
     const manager = createManager();
     const trpc = createTRPCOptionsProxy<AppRouter>({

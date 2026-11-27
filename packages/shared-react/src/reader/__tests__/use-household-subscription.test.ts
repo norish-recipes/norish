@@ -111,6 +111,16 @@ vi.mock("../../trpc", () => ({
           return { enabled: true, subscribe: () => ({ unsubscribe: () => undefined }) };
         }),
       },
+      onShareChanged: {
+        subscriptionOptions: vi.fn((_, options) => {
+          subscriptionCallbacks.onShareChanged = options?.onData;
+
+          return { enabled: true, subscribe: () => ({ unsubscribe: () => undefined }) };
+        }),
+      },
+    },
+    householdShares: {
+      list: { queryKey: () => [["householdShares", "list"], { type: "query" }] },
     },
     recipes: {
       pathKey: () => [["recipes"]],
@@ -516,6 +526,28 @@ describe("useHouseholdSubscription", () => {
       expect(
         queryClient.getQueryData<{ household: object }>(householdQueryKey)?.household
       ).toMatchObject({ name: "Ours", version: 3 });
+    });
+
+    it.each([
+      ["rereads the shares on word from its own household", "h-1", true],
+      ["ignores word naming another household", "h-2", false],
+    ])("onShareChanged %s", (_case, householdId, reread) => {
+      const sharesKey = [["householdShares", "list"], { type: "query" }];
+
+      queryClient.setQueryData(
+        householdQueryKey,
+        createMockHouseholdData(createMockHouseholdSettings({ id: "h-1" }), "user-1")
+      );
+      queryClient.setQueryData(sharesKey, { given: [], received: [] });
+      renderHook(() => useHouseholdSubscription(), { wrapper: readerWrapper(queryClient) });
+
+      act(() => {
+        subscriptionCallbacks.onShareChanged?.(
+          trackedEvent({ householdId, shareId: "s-1", kind: "ended" })
+        );
+      });
+
+      expect(queryClient.getQueryState(sharesKey)?.isInvalidated).toBe(reread);
     });
 
     it("updates household version on join code regeneration", async () => {
