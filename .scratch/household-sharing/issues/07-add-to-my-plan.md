@@ -58,3 +58,5 @@ Fix round 1 (25e2cb268..c7bf49524): S2, S3, P5, U2-U5 fixed. U1 is not a defect:
 - R4 reject: the offline shell opens `/calendar?day=` on today; Open plan re-reads the copy over the network before it navigates, so that path is never offline.
 
 This is the last fix round inside this ticket; anything further goes to the whole-branch review.
+
+Fix round 2 (790186394, 4f3db2475, 4305b3f8a): R1-R3 fixed. The first-paint regression from ticket 04 is fixed in 1d5e22a68 (the selector only; the date never left the first frame). Gates green; E2E: every calendar spec, `add-to-plan-from-share-link`, `first-paint`, `offline` 97/97, realtime 20/20. Open for Mike: the mobile entry point.
