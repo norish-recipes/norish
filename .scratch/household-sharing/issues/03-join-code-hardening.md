@@ -37,3 +37,14 @@ Spec:
 - P2 verify: the countdown compares the server's expiry with the device clock; with a 60 s code a skewed clock misleads. Use a server-clock offset only if the client already keeps one; otherwise leave it and report.
 - P3 reject: a join that loses to a regenerate reads "invalid", which is true of a replaced code; the spec asks for the expired wording only after a successful join.
 - P4 fix: `realtime.e2e.ts` makes its code in `beforeAll` and joins much later; make the code right before the join.
+
+Fix round 1 (b8b69636f..33ccb4d27): S1, P1, P4 fixed. S3 left: folding the two blocks would expire the code on a refused join. P2 left: the client keeps no server-clock offset; open for Mike.
+
+### Re-review of fix round 1 (the try give-back)
+
+- R1 fix: a give-back can land on the next window's counter, and a counter given back to zero restarts the window on the next try. Name the counter after its 15-minute slot so a count and its give-back always hit the same window.
+- R2 fix: a request refused for being over the limit keeps its increment, so a later give-back leaves the account blocked with fewer than five wrong codes. A refusal for the limit gives its own increment back.
+- R3 fix: the give-back is awaited before the join's cache and socket updates; run it after them.
+- R4 fix: `realtime.e2e.ts` starts its 30 s response wait before the code is made; start it right before the join.
+- R5 reject: an expired code for the caller's own household reads "already a member" and is not counted; it tells the caller nothing about another household.
+- R6 reject: a join that throws keeps its try (fails closed), and a duplicated give-back needs the server's own Valkey connection to drop mid-reply, which a guesser cannot cause.
