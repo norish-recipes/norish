@@ -35,4 +35,4 @@
 
 - Bulk actions found: web store and recipe-section Clear all, the header's Clear list, Delete done; mobile section Clear all (store and recipe), Clear list, Delete done; deleting a Store with its groceries on both. Neither app has a grocery selection mode. `groceries.deleteDone` is replaced by `groceries.archive` (no store or done filter; versions guard it), and `groceries.delete` stays for one grocery and a Pantry add's undo.
 - A recurring grocery cleared in bulk was deleted, leaving its recurring row unreferenced and never due again. Now the grocery is archived instead; the due check skips archived rows, so it still never returns, and the recurring row stays unreferenced as before until its grocery ages out.
-- Upgrade: a `deleteDone` queued offline before the upgrade replays as an unknown procedure, is dropped as deterministic, and its rows come back on the list; a queued multi-row `delete` still hard-deletes.
+- Upgrade: a `deleteDone` queued offline before the upgrade replays against a procedure that no longer exists, is parked as a failed write the reader can discard, and its rows come back on the list; a queued multi-row `delete` still hard-deletes.
