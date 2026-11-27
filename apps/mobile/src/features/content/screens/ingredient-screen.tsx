@@ -171,6 +171,16 @@ function FoodSheet({ item }: { item: IngredientItem }) {
       secondary={
         item.canEdit
           ? [
+              // With a parent the header holds a menu: Remove parent, then Delete.
+              ...(draft.parent
+                ? [
+                    {
+                      label: t("clearParent"),
+                      symbol: "arrow.up.to.line" as const,
+                      onPress: () => draft.setParent(null),
+                    },
+                  ]
+                : []),
               {
                 ...destructiveAction(text("common.actions.delete"), confirmDelete),
                 disabled: !counts || isOffline,
@@ -234,13 +244,6 @@ function FoodSheet({ item }: { item: IngredientItem }) {
           value={parentName}
           onPress={item.canEdit ? () => draft.setRelocation({ kind: "parent" }) : undefined}
         />
-        {draft.parent && item.canEdit ? (
-          <CardRow
-            label={t("clearParent")}
-            testID="food-clear-parent"
-            onPress={() => draft.setParent(null)}
-          />
-        ) : null}
         <CardRow
           label={text("settings.ingredients.nutrition.section")}
           testID="food-nutrition"

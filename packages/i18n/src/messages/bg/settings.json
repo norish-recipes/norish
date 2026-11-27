@@ -489,7 +489,6 @@
       },
       "correct": "Коригирай",
       "correctTitle": "Коригиране на {name}",
-      "correctIntro": "Корекциите важат само за вашето домакинство.",
       "facts": {
         "numbers": "На 100 г",
         "pieceWeight": "Едно парче"
@@ -1357,7 +1356,6 @@
     "sections": {
       "ownCuisines": "Вашите кухни",
       "ownCategories": "Вашите категории",
-      "server": "От вашия сървър",
       "builtIn": "Вградени"
     },
     "help": {

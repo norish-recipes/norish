@@ -217,9 +217,20 @@ describe("IngredientScreen", () => {
     expect(screen.getByTestId("step-correction").getAttribute("data-spoon")).toBe("true");
   });
 
-  it("shows no dash for a food with no parent", () => {
+  it("shows no dash for a food with no parent, and offers no removing one", () => {
     render(<IngredientScreen />);
     expect(screen.getByTestId("food-parent").textContent).not.toContain("-");
+    expect(screen.queryByTestId("sheet-secondary-settings.ingredients.clearParent")).toBeNull();
+  });
+
+  it("removes the parent from the header's actions, beside Delete", () => {
+    const setParent = vi.fn();
+
+    held.draft = { parent: { id: "sauce", name: "Sauce", localeNames: {} }, setParent };
+    render(<IngredientScreen />);
+    fireEvent.click(screen.getByTestId("sheet-secondary-settings.ingredients.clearParent"));
+    expect(setParent).toHaveBeenCalledWith(null);
+    expect(screen.getByTestId("sheet-secondary-common.actions.delete")).toBeTruthy();
   });
 
   it("draws the picker while a relocation is asked", () => {

@@ -521,7 +521,6 @@
         "unknown": "Etwas ist schiefgelaufen. Versuch es erneut."
       },
       "none": "Norish hat noch keine Nährwerte für diese Zutat. Korrigiere sie, um welche einzutragen.",
-      "correctIntro": "Korrekturen gelten nur für deinen Haushalt.",
       "searchFood": "In den Datensätzen suchen (Englisch), etwa milk semi-skimmed",
       "foodHint": "Gib ein paar Wörter des Namens ein",
       "remove": "Unsere Korrektur entfernen",
@@ -1357,7 +1356,6 @@
     "sections": {
       "ownCuisines": "Deine Küchen",
       "ownCategories": "Deine Kategorien",
-      "server": "Von deinem Server",
       "builtIn": "Eingebaut"
     },
     "help": {

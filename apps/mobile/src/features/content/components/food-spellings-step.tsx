@@ -1,21 +1,32 @@
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
+import { AddField } from "@/components/add-field";
 import { CardSlice } from "@/components/card-slice";
 import { CountRow } from "@/components/count-row";
 import { IconButton } from "@/components/icon-button";
 import { FitSheet } from "@/components/sheet";
-import { SheetInput } from "@/components/sheet-input";
+import { SheetNote } from "@/components/sheet-note";
 import { useCancelButton } from "@/hooks/use-cancel-button";
 import { edgeAt } from "@/lib/card-edges";
 import { useText } from "@/lib/i18n/use-text";
 
 import type { IngredientItem, Spelling } from "@norish/shared-react/ingredients";
 import { useIngredientDraft, useIngredientSpellingsQuery } from "@norish/shared-react/ingredients";
+import { useConnectivity } from "@norish/shared-react/offline/react";
+import { cleanSpelling } from "@norish/shared/lib/spelling-keys";
 
 type Draft = ReturnType<typeof useIngredientDraft>;
 
-/** Every spelling a food goes by, as its own page of the food's sheet: tap one to move it, minus to
- * remove it (asking whether it names no food), plus in the header to add. All of it is the draft. */
+/** The spellings with those in `added` first, the last added on top; the rest keep their order. */
+export function newestFirst(spellings: Spelling[], added: string[]): Spelling[] {
+  const rank = (spelling: Spelling) => added.lastIndexOf(cleanSpelling(spelling.text));
+
+  return [...spellings].sort((a, b) => rank(b) - rank(a));
+}
+
+/** Every spelling a food goes by, as its own page of the food's sheet: the field above adds one,
+ * tap one to move it, minus to remove it (asking whether it names no food). Each is saved here, at
+ * once, apart from the food sheet's Save. */
 export function FoodSpellingsStep({
   item,
   draft,
@@ -27,10 +38,25 @@ export function FoodSpellingsStep({
 }) {
   const text = useText();
   const cancel = useCancelButton();
-  const [adding, setAdding] = useState(false);
+  const { isOffline } = useConnectivity();
+  const [typed, setTyped] = useState("");
+  // Spellings added on this page, newest last, shown first: the end of a long list is out of sight.
+  const [added, setAdded] = useState<string[]>([]);
   // The server sends the viewer's and the household's spellings; the rest are read once asked for.
   const held = useIngredientSpellingsQuery(item.id);
-  const aliases = draft.hiddenSpellings > 0 ? (held ?? item.aliases) : item.aliases;
+  const aliases = newestFirst(
+    draft.hiddenSpellings > 0 ? (held ?? item.aliases) : item.aliases,
+    added
+  );
+  const add = () => {
+    const sent = typed;
+
+    void draft.addSpelling(sent).then((went) => {
+      if (!went) return;
+      setTyped((now) => (now === sent ? "" : now));
+      setAdded((now) => [...now, cleanSpelling(sent.trim())]);
+    });
+  };
   const askJunk = (spelling: Spelling) =>
     Alert.alert(
       text("settings.ingredients.junkTitle", { alias: spelling.text }),
@@ -39,95 +65,68 @@ export function FoodSpellingsStep({
         cancel,
         {
           text: text("settings.ingredients.junkRemove"),
-          onPress: () => draft.toggleRemoval(spelling, false),
+          onPress: () => void draft.removeSpelling(spelling, false),
         },
         {
           text: text("settings.ingredients.junkMark"),
           style: "destructive",
-          onPress: () => draft.toggleRemoval(spelling, true),
+          onPress: () => void draft.removeSpelling(spelling, true),
         },
       ]
     );
-  const rows = [
-    ...aliases.map((spelling) => ({ key: spelling.id, name: spelling.text, spelling })),
-    ...draft.added.map((added) => ({ key: `new-${added}`, name: added, spelling: null })),
-  ];
 
   return (
     <FitSheet
       back
       name="food-spellings"
-      secondary={[
-        {
-          label: text("settings.ingredients.addAlias"),
-          symbol: "plus",
-          // A typed spelling is added, as Return adds it; else the field opens.
-          onPress: () => (adding && draft.alias.trim() ? draft.stageAlias() : setAdding(true)),
-        },
-      ]}
       title={text("settings.ingredients.spellingsSection")}
       onClose={onBack}
     >
-      {adding ? (
-        <SheetInput
-          autoCapitalize="none"
-          placeholder={text("settings.ingredients.addAlias")}
-          returnKeyType="done"
-          // The keyboard stays up for the next spelling.
-          submitBehavior="submit"
-          testID="food-spelling-input"
-          value={draft.alias}
-          onChangeText={draft.setAlias}
-          onSubmitEditing={() => draft.stageAlias()}
-        />
-      ) : null}
+      <AddField
+        addLabel={text("settings.ingredients.addAlias")}
+        addTestID="food-spelling-add"
+        autoCapitalize="none"
+        canAdd={!isOffline && typed.trim() !== ""}
+        placeholder={text("settings.ingredients.addAlias")}
+        testID="food-spelling-input"
+        value={typed}
+        onAdd={add}
+        onChangeText={setTyped}
+      />
+      {isOffline ? <SheetNote>{text("settings.ingredients.offline")}</SheetNote> : null}
       {/* One card: the sheet's body would gap its slices apart. */}
       <View>
-        {rows.map(({ key, name, spelling }, index) => {
-          const pending = spelling ? draft.removed.has(spelling.id) : false;
-          const movable = spelling?.canRemove === true && !pending;
-
-          return (
-            <CardSlice key={key} edge={edgeAt(index, rows.length)}>
-              <CountRow
-                name={name}
-                struck={pending}
-                testID={`food-spelling-${name}`}
-                trailing={
-                  !spelling || spelling.canRemove ? (
-                    <IconButton
-                      icon={pending ? "arrow-undo-outline" : "remove-circle-outline"}
-                      label={text(
-                        pending
-                          ? "settings.ingredients.keepAlias"
-                          : "settings.ingredients.removeAlias",
-                        { alias: name }
-                      )}
-                      small
-                      testID={`food-spelling-remove-${name}`}
-                      tone={pending ? "default" : "danger"}
-                      onPress={() => {
-                        if (!spelling) draft.unstage(name);
-                        else if (pending) draft.toggleRemoval(spelling);
-                        else askJunk(spelling);
-                      }}
-                    />
-                  ) : undefined
-                }
-                onPress={
-                  movable && spelling
-                    ? () =>
-                        draft.setRelocation({
-                          kind: "move",
-                          aliasId: spelling.id,
-                          text: spelling.text,
-                        })
-                    : undefined
-                }
-              />
-            </CardSlice>
-          );
-        })}
+        {aliases.map((spelling, index) => (
+          <CardSlice key={spelling.id} edge={edgeAt(index, aliases.length)}>
+            <CountRow
+              name={spelling.text}
+              testID={`food-spelling-${spelling.text}`}
+              trailing={
+                spelling.canRemove ? (
+                  <IconButton
+                    disabled={isOffline}
+                    icon="remove-circle-outline"
+                    label={text("settings.ingredients.removeAlias", { alias: spelling.text })}
+                    small
+                    testID={`food-spelling-remove-${spelling.text}`}
+                    tone="danger"
+                    onPress={() => askJunk(spelling)}
+                  />
+                ) : undefined
+              }
+              onPress={
+                spelling.canRemove
+                  ? () =>
+                      draft.setRelocation({
+                        kind: "move",
+                        aliasId: spelling.id,
+                        text: spelling.text,
+                      })
+                  : undefined
+              }
+            />
+          </CardSlice>
+        ))}
       </View>
     </FitSheet>
   );

@@ -489,7 +489,6 @@
       },
       "correct": "Rätta",
       "correctTitle": "Rätta {name}",
-      "correctIntro": "Rättelser gäller bara för ditt hushåll.",
       "facts": {
         "numbers": "Per 100 g",
         "pieceWeight": "Ett styck"
@@ -1357,7 +1356,6 @@
     "sections": {
       "ownCuisines": "Dina matkulturer",
       "ownCategories": "Dina kategorier",
-      "server": "Från din server",
       "builtIn": "Inbyggda"
     },
     "help": {

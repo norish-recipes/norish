@@ -489,7 +489,6 @@
       },
       "correct": "Ret",
       "correctTitle": "Ret {name}",
-      "correctIntro": "Rettelser gælder kun for din husstand.",
       "facts": {
         "numbers": "Pr. 100 g",
         "pieceWeight": "Ét stk."
@@ -1357,7 +1356,6 @@
     "sections": {
       "ownCuisines": "Dine køkkener",
       "ownCategories": "Dine kategorier",
-      "server": "Fra din server",
       "builtIn": "Indbygget"
     },
     "help": {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { alert } from "../../../../__tests__/mocks/content-setup";
@@ -16,9 +16,15 @@ vi.mock("@norish/shared-react/offline/react", () => ({
   useConnectivity: () => ({ isOffline: held.offline }),
 }));
 vi.mock("@/components/icon-button", () => ({
-  IconButton: ({ testID, onPress }: { testID: string; onPress: () => void }) => (
-    <button data-testid={testID} onClick={onPress} />
-  ),
+  IconButton: ({
+    testID,
+    disabled,
+    onPress,
+  }: {
+    testID: string;
+    disabled?: boolean;
+    onPress: () => void;
+  }) => <button data-testid={testID} disabled={disabled} onClick={onPress} />,
 }));
 vi.mock("@/components/slice-row", () => ({ SliceHairline: () => null }));
 vi.mock("@/components/card", () => ({
@@ -68,34 +74,35 @@ const item = {
 };
 const draftOf = (over: Record<string, unknown> = {}) =>
   ({
-    alias: "",
-    setAlias: vi.fn(),
-    stageAlias: vi.fn(),
-    added: ["ketjap"],
-    unstage: vi.fn(),
-    removed: new Set<string>(),
-    toggleRemoval: vi.fn(),
+    addSpelling: vi.fn().mockResolvedValue(true),
+    removeSpelling: vi.fn().mockResolvedValue(true),
     setRelocation: vi.fn(),
     hiddenSpellings: 0,
     ...over,
   }) as never;
+type Spy = ReturnType<typeof vi.fn>;
+const spy = (draft: unknown, name: "addSpelling" | "removeSpelling" | "setRelocation") =>
+  (draft as Record<string, Spy>)[name]!;
 
 describe("FoodSpellingsStep", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    held.offline = false;
+  });
 
-  it("is a page with Back to the food, and lists the spellings with the staged ones", () => {
+  it("is a page with Back to the food, and lists the spellings", () => {
     const onBack = vi.fn();
 
     render(<FoodSpellingsStep draft={draftOf()} item={item as never} onBack={onBack} />);
     expect(screen.getByTestId("food-spellings-sheet").getAttribute("data-back")).toBe("yes");
     fireEvent.click(screen.getByTestId("sheet-back"));
     expect(onBack).toHaveBeenCalled();
-    for (const name of ["sojasaus", "shoyu", "ketjap"]) {
+    for (const name of ["sojasaus", "shoyu"]) {
       expect(screen.getByTestId(`food-spelling-${name}`)).toBeTruthy();
     }
   });
 
-  it("asks whether a removed spelling names no food, and stages its removal either way", () => {
+  it("asks whether a removed spelling names no food, and removes it at once either way", () => {
     const draft = draftOf();
 
     render(<FoodSpellingsStep draft={draft} item={item as never} onBack={vi.fn()} />);
@@ -105,43 +112,83 @@ describe("FoodSpellingsStep", () => {
 
     buttons[1]?.onPress?.();
     buttons[2]?.onPress?.();
-    expect((draft as { toggleRemoval: ReturnType<typeof vi.fn> }).toggleRemoval.mock.calls).toEqual(
-      [
-        [item.aliases[0], false],
-        [item.aliases[0], true],
-      ]
-    );
+    expect(spy(draft, "removeSpelling").mock.calls).toEqual([
+      [item.aliases[0], false],
+      [item.aliases[0], true],
+    ]);
   });
 
-  it("moves a spelling the reader may edit, unstages a typed one, and gives a seeded one no minus", () => {
+  it("gives a seeded spelling no minus, and moves one the reader may edit", () => {
     const draft = draftOf();
 
     render(<FoodSpellingsStep draft={draft} item={item as never} onBack={vi.fn()} />);
     expect(screen.queryByTestId("food-spelling-remove-shoyu")).toBeNull();
-    fireEvent.click(screen.getByTestId("food-spelling-remove-ketjap"));
-    expect((draft as { unstage: ReturnType<typeof vi.fn> }).unstage).toHaveBeenCalledWith("ketjap");
+    fireEvent.click(screen.getByTestId("food-spelling-sojasaus"));
+    expect(spy(draft, "setRelocation")).toHaveBeenCalledWith({
+      kind: "move",
+      aliasId: "a1",
+      text: "sojasaus",
+    });
   });
 
-  it("types a spelling into the draft from the header's plus", () => {
+  it("always shows the field, whose button saves the spelling there and clears the field", async () => {
     const draft = draftOf();
 
     render(<FoodSpellingsStep draft={draft} item={item as never} onBack={vi.fn()} />);
-    expect(screen.queryByTestId("food-spelling-input")).toBeNull();
-    fireEvent.click(screen.getByTestId("sheet-secondary-settings.ingredients.addAlias"));
-    fireEvent.change(screen.getByTestId("food-spelling-input"), { target: { value: "x" } });
-    expect((draft as { setAlias: ReturnType<typeof vi.fn> }).setAlias).toHaveBeenCalledWith("x");
+    expect((screen.getByTestId("food-spelling-add") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByTestId("food-spelling-input"), { target: { value: "ketjap" } });
+    fireEvent.click(screen.getByTestId("food-spelling-add"));
+    expect(spy(draft, "addSpelling")).toHaveBeenCalledWith("ketjap");
+    await waitFor(() =>
+      expect((screen.getByTestId("food-spelling-input") as HTMLInputElement).value).toBe("")
+    );
   });
 
-  it("adds the typed spelling on Return, and on the header's plus", () => {
-    const draft = draftOf({ alias: "shoyu" });
-    const { stageAlias } = draft as { stageAlias: ReturnType<typeof vi.fn> };
+  it("lists a spelling added here first, so it shows by the field", async () => {
+    const draft = draftOf();
+    const { rerender } = render(
+      <FoodSpellingsStep draft={draft} item={item as never} onBack={vi.fn()} />
+    );
+
+    fireEvent.change(screen.getByTestId("food-spelling-input"), { target: { value: "ketjap" } });
+    fireEvent.click(screen.getByTestId("food-spelling-add"));
+    await waitFor(() =>
+      expect((screen.getByTestId("food-spelling-input") as HTMLInputElement).value).toBe("")
+    );
+    const answered = {
+      ...item,
+      aliases: [...item.aliases, { id: "a3", text: "ketjap", canRemove: true }],
+    };
+
+    rerender(<FoodSpellingsStep draft={draft} item={answered as never} onBack={vi.fn()} />);
+    const rows = screen.getAllByTestId(/^food-spelling-(?!remove|input|add)/);
+
+    expect(rows.map((row) => row.getAttribute("data-testid"))).toEqual([
+      "food-spelling-ketjap",
+      "food-spelling-sojasaus",
+      "food-spelling-shoyu",
+    ]);
+  });
+
+  it("keeps the typed spelling when the server refuses it", async () => {
+    const draft = draftOf({ addSpelling: vi.fn().mockResolvedValue(false) });
 
     render(<FoodSpellingsStep draft={draft} item={item as never} onBack={vi.fn()} />);
-    fireEvent.click(screen.getByTestId("sheet-secondary-settings.ingredients.addAlias"));
-    fireEvent.keyDown(screen.getByTestId("food-spelling-input"), { key: "Enter" });
-    expect(stageAlias).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByTestId("sheet-secondary-settings.ingredients.addAlias"));
-    expect(stageAlias).toHaveBeenCalledTimes(2);
+    fireEvent.change(screen.getByTestId("food-spelling-input"), { target: { value: "ketjap" } });
+    fireEvent.click(screen.getByTestId("food-spelling-add"));
+    await waitFor(() => expect(spy(draft, "addSpelling")).toHaveBeenCalled());
+    expect((screen.getByTestId("food-spelling-input") as HTMLInputElement).value).toBe("ketjap");
+  });
+
+  it("cannot add or remove offline, and says so", () => {
+    held.offline = true;
+    render(<FoodSpellingsStep draft={draftOf()} item={item as never} onBack={vi.fn()} />);
+    fireEvent.change(screen.getByTestId("food-spelling-input"), { target: { value: "ketjap" } });
+    expect((screen.getByTestId("food-spelling-add") as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (screen.getByTestId("food-spelling-remove-sojasaus") as HTMLButtonElement).disabled
+    ).toBe(true);
+    expect(screen.getByText("settings.ingredients.offline")).toBeTruthy();
   });
 });
 

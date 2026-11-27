@@ -90,7 +90,6 @@ export function NutritionCorrectionStep({
       title={t("correctTitle", { name })}
       onClose={onClose}
     >
-      <SheetNote>{t("correctIntro")}</SheetNote>
       {isOffline ? <SheetNote>{text("settings.ingredients.offline")}</SheetNote> : null}
       {facts.map((fact) => (
         <FactEditor

@@ -84,14 +84,13 @@ const section = (over: Partial<ContentSection>): ContentSection => ({
 const show = (
   list: Record<string, unknown>,
   onOpen = vi.fn(),
-  onAdd = vi.fn(),
   which: "tags" | "cuisines" = "cuisines",
   onUses = vi.fn()
 ) => {
   held.list = list;
-  render(<EntryList list={which} onAdd={onAdd} onOpen={onOpen} onUses={onUses} />);
+  render(<EntryList list={which} onOpen={onOpen} onUses={onUses} />);
 
-  return { onOpen, onAdd };
+  return { onOpen };
 };
 
 describe("EntryList", () => {
@@ -108,17 +107,13 @@ describe("EntryList", () => {
     expect(held.retry).toHaveBeenCalled();
   });
 
-  it("offers Add when the list has nothing", () => {
-    const { onAdd } = show({ loaded: true, failed: false, view: { sections: [], state: "empty" } });
+  it("says the list has nothing, with no Add button (the header's plus adds)", () => {
+    show({ loaded: true, failed: false, view: { sections: [], state: "empty" } });
 
     expect(screen.getByTestId("content-empty").textContent).toContain(
       "settings.content.empty.cuisines"
     );
-    expect(screen.getByTestId("content-add").textContent).toBe(
-      "settings.content.panel.addTitle.cuisine"
-    );
-    fireEvent.click(screen.getByTestId("content-add"));
-    expect(onAdd).toHaveBeenCalled();
+    expect(screen.queryByTestId("content-add")).toBeNull();
   });
 
   it("lists the household's entries and the server's under their own headings, the server's read-only", () => {
@@ -131,7 +126,7 @@ describe("EntryList", () => {
           section({ title: "ownCuisines", entries: [entry("Manado")] }),
           section({
             scope: "instance",
-            title: "server",
+            title: "builtIn",
             help: "server",
             entries: [entry("Italian", { instance: true, editable: false })],
           }),
@@ -143,7 +138,7 @@ describe("EntryList", () => {
       "settings.content.sections.ownCuisines"
     );
     expect(screen.getByTestId("heading-instance").textContent).toContain(
-      "settings.content.sections.server"
+      "settings.content.sections.builtIn"
     );
     expect(screen.getByTestId("content-entry-Manado").textContent).toContain(
       'settings.content.countCell{"count":3}'
@@ -190,7 +185,6 @@ describe("EntryList", () => {
         },
       },
       vi.fn(),
-      vi.fn(),
       "tags"
     );
     expect(screen.getByTestId("heading-household").textContent).toBe(
@@ -206,7 +200,6 @@ describe("EntryList", () => {
         search: "a",
         view: { state: "list", count: 3, sections: [section({ entries: [entry("a")] })] },
       },
-      vi.fn(),
       vi.fn(),
       "tags"
     );
@@ -228,7 +221,6 @@ describe("EntryList", () => {
         },
       },
       vi.fn(),
-      vi.fn(),
       "tags"
     );
     expect(screen.getByTestId("heading-household").textContent).toBe(
@@ -248,7 +240,7 @@ describe("EntryList", () => {
       const onOpen = vi.fn();
       const onUses = vi.fn();
 
-      show(listed([entry("Diner")]), onOpen, vi.fn(), "tags", onUses);
+      show(listed([entry("Diner")]), onOpen, "tags", onUses);
       fireEvent.click(screen.getByTestId("content-entry-Diner-menu-uses"));
       expect(onUses).toHaveBeenCalledWith("Diner");
       fireEvent.click(screen.getByTestId("content-entry-Diner-menu-rename"));
@@ -276,7 +268,7 @@ describe("EntryList", () => {
 
       held.impact.mockResolvedValue({ recipes: 97, scope: "household" });
       held.remove.mockResolvedValue("deleted");
-      show(listed([entry("Diner", { recipeCount: 97 })]), onOpen, vi.fn(), "tags");
+      show(listed([entry("Diner", { recipeCount: 97 })]), onOpen, "tags");
       await act(async () => fireEvent.click(screen.getByTestId("content-entry-Diner-menu-delete")));
 
       const [title, body, buttons] = alert.mock.calls[0] as [
@@ -296,7 +288,7 @@ describe("EntryList", () => {
 
     it("says the count failed, asks nothing and deletes nothing", async () => {
       held.impact.mockResolvedValue(null);
-      show(listed([entry("Italian", { instance: true })]), vi.fn(), vi.fn(), "cuisines");
+      show(listed([entry("Italian", { instance: true })]), vi.fn(), "cuisines");
       await act(async () =>
         fireEvent.click(screen.getByTestId("content-entry-Italian-menu-delete"))
       );

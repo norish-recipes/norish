@@ -1,15 +1,16 @@
 import type * as ImagePicker from "expo-image-picker";
 import type { ReactNode } from "react";
 import React from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Card } from "@/components/card";
-import { ChipRow } from "@/components/chip-row";
+import { Ionicons } from "@/components/icon";
 import { PillButton } from "@/components/pill-button";
 import { ServerImage } from "@/components/server-image";
 import { SideBySide, Stack } from "@/components/stack";
 import { usePhotoSourceSheet } from "@/hooks/use-photo-source-sheet";
 import { useText } from "@/lib/i18n/use-text";
 import { File } from "expo-file-system";
+import { useThemeColor } from "heroui-native";
 
 import type { IconDraft, IngredientItem } from "@norish/shared-react/ingredients";
 import { useIngredientIconMutations } from "@norish/shared-react/ingredients";
@@ -27,8 +28,8 @@ const PICKER: ImagePicker.ImagePickerOptions = {
 const TILE = 76;
 const PICTURE = 56;
 
-/** The food's icon beside its name field (`children`), with Upload, Generate and Remove under it,
- * all staged in the draft. A reader who hid icons gets the name alone. */
+/** The food's icon beside its name field (`children`): a tap on it picks or removes the picture,
+ * Generate sits under the name, all staged in the draft. A reader who hid icons gets the name alone. */
 export function FoodIconField({
   item,
   icons,
@@ -46,73 +47,64 @@ export function FoodIconField({
   const { showIngredientIcons } = useHiddenItemVisibility();
   const { isOffline } = useConnectivity();
   const pick = usePhotoSourceSheet(text("settings.ingredients.icon.change"));
+  const [muted] = useThemeColor(["muted"] as const);
 
   if (!showIngredientIcons) return children;
 
-  const picture = (
-    <Card>
-      <View
-        className="items-center justify-center"
-        style={{ width: TILE, height: TILE }}
-        testID="food-icon"
-      >
-        {icons.shown ? (
-          <ServerImage
-            accessibilityElementsHidden
-            contentFit="contain"
-            path={icons.shown}
-            style={{ width: PICTURE, height: PICTURE }}
-          />
-        ) : null}
-      </View>
-    </Card>
-  );
-
-  const upload = () =>
-    pick(PICKER, async ([asset]) => {
-      const stored = await mutations.upload(new File(asset!.uri));
-
-      if (stored) onDraftChange(stored);
-    });
   const generate = async () => {
     const drawn = await mutations.generate();
 
     if (drawn) onDraftChange(drawn);
   };
+  const change = () =>
+    pick(
+      PICKER,
+      async ([asset]) => {
+        const stored = await mutations.upload(new File(asset!.uri));
+
+        if (stored) onDraftChange(stored);
+      },
+      icons.hasOwn
+        ? { label: text("settings.ingredients.icon.remove"), onPress: icons.remove }
+        : undefined
+    );
+  const changeable = item.canEdit && !mutations.isPending && !isOffline;
 
   return (
     <SideBySide testID="food-icon-field">
-      {picture}
+      <Pressable
+        accessibilityLabel={text("settings.ingredients.icon.change")}
+        accessibilityRole={item.canEdit ? "button" : "image"}
+        disabled={!changeable}
+        testID="food-icon"
+        onPress={change}
+      >
+        <Card>
+          <View className="items-center justify-center" style={{ width: TILE, height: TILE }}>
+            {icons.shown ? (
+              <ServerImage
+                accessibilityElementsHidden
+                contentFit="contain"
+                path={icons.shown}
+                style={{ width: PICTURE, height: PICTURE }}
+              />
+            ) : item.canEdit ? (
+              <Ionicons color={muted} name="image-outline" size={26} />
+            ) : null}
+          </View>
+        </Card>
+      </Pressable>
       <Stack fill>
         {children}
-        {item.canEdit && !mutations.isPending ? (
-          <ChipRow>
-            <PillButton
-              disabled={isOffline}
-              icon="cloud-upload-outline"
-              label={text("settings.ingredients.icon.upload")}
-              testID="food-icon-upload"
-              onPress={upload}
-            />
-            {canDrawImages ? (
-              <PillButton
-                disabled={isOffline}
-                icon="sparkles-outline"
-                label={text("settings.ingredients.icon.generate")}
-                testID="food-icon-generate"
-                onPress={() => void generate()}
-              />
-            ) : null}
-            {icons.hasOwn ? (
-              <PillButton
-                disabled={isOffline}
-                label={text("settings.ingredients.icon.remove")}
-                testID="food-icon-remove"
-                tone="danger"
-                onPress={icons.remove}
-              />
-            ) : null}
-          </ChipRow>
+        {item.canEdit && canDrawImages && !mutations.isPending ? (
+          <PillButton
+            fill
+            disabled={isOffline}
+            icon="sparkles-outline"
+            label={text("settings.ingredients.icon.generate")}
+            testID="food-icon-generate"
+            onPress={() => void generate()}
+          />
         ) : null}
       </Stack>
     </SideBySide>

@@ -489,7 +489,6 @@
       },
       "correct": "Correct",
       "correctTitle": "Correct {name}",
-      "correctIntro": "Corrections are scoped to your household.",
       "facts": {
         "numbers": "Per 100 g",
         "pieceWeight": "One piece"
@@ -1357,12 +1356,11 @@
     "sections": {
       "ownCuisines": "Your cuisines",
       "ownCategories": "Your categories",
-      "server": "From your server",
       "builtIn": "Built in"
     },
     "help": {
-      "server": "Your server admin keeps these for every household",
-      "serverAdmin": "Every household on this server is offered these. As an admin you keep them.",
+      "server": "Your server admin manages these for every household",
+      "serverAdmin": "Every household on this server is offered these. As an admin you manage them.",
       "builtIn": "Built-in categories are the same on every server and can't be changed"
     },
     "readOnly": "Read only",
@@ -1401,7 +1399,7 @@
       "addTo": "Add to",
       "toHousehold": "Your household",
       "toServer": "Every household on this server",
-      "serverReadOnly": "Your server admin keeps this cuisine for every household.",
+      "serverReadOnly": "Your server admin manages this cuisine for every household.",
       "serverEditable": "Every household on this server is offered this cuisine.",
       "merge": "“{target}” already exists. Merging {count, plural, =0 {removes {name}} one {moves {name}'s # recipe onto it} other {moves {name}'s # recipes onto it}}.",
       "mergeAction": "Merge",

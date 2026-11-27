@@ -489,7 +489,6 @@
       },
       "correct": "Виправити",
       "correctTitle": "Виправити {name}",
-      "correctIntro": "Виправлення діють лише у вашому домогосподарстві.",
       "facts": {
         "numbers": "На 100 г",
         "pieceWeight": "Одна штука"
@@ -1357,7 +1356,6 @@
     "sections": {
       "ownCuisines": "Ваші кухні",
       "ownCategories": "Ваші категорії",
-      "server": "З вашого сервера",
       "builtIn": "Вбудовані"
     },
     "help": {

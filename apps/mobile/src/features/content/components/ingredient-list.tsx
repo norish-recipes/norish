@@ -28,6 +28,8 @@ export function IngredientList() {
   const { locale } = useIntl();
   const filters = useIngredientFiltersStore((state) => state.filters);
   const [search, setSearch] = React.useState("");
+  // The list follows the typing at a lower priority, so the field never waits for its rows.
+  const listed = React.useDeferredValue(search);
 
   useIngredientsSubscription();
 
@@ -42,12 +44,15 @@ export function IngredientList() {
     fetchNextPage,
     treeMode,
     tree,
-  } = useIngredientList(search, filters, locale);
-  const total = useIngredientCount();
+  } = useIngredientList(listed, filters, locale);
+  const { tree: _asTree, ...narrowing } = filters;
+  // How many the list holds: all of them, or what the search and filters find.
+  const total = useIngredientCount(
+    listed || hasIngredientFilters({ ...filters, tree: true })
+      ? { search: listed || undefined, ...narrowing }
+      : undefined
+  );
   const rows = tree.rows.map((row) => ({ ...row, foodId: row.item.id }));
-  // The total is of the whole list, so a search or filter leaves the heading off.
-  const headed =
-    total !== undefined && !search && !hasIngredientFilters({ ...filters, tree: true });
   const data = rows.map((row, index) => ({ key: row.item.id, row, index }));
 
   useIngredientIcons(rows.map((row) => row.foodId));
@@ -59,7 +64,11 @@ export function IngredientList() {
         data={data}
         failed={failed ? { title: text("settings.content.loadFailed"), onRetry: retry } : undefined}
         footer={<DataSources />}
-        heading={headed ? text("settings.content.count.ingredient", { count: total ?? 0 }) : null}
+        heading={
+          total !== undefined && rows.length > 0
+            ? text("settings.content.count.ingredient", { count: total })
+            : null
+        }
         keyExtractor={(each) => each.key}
         loading={isLoading || (isPlaceholderData && items.length === 0 && !isPaused)}
         nothing={

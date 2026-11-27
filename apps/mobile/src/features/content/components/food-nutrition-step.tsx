@@ -1,9 +1,8 @@
 import React from "react";
-import { View } from "react-native";
 import { Card, CardRow } from "@/components/card";
 import { EmptyCard } from "@/components/empty-card";
+import { Section } from "@/components/section";
 import { FitSheet } from "@/components/sheet";
-import { SheetNote } from "@/components/sheet-note";
 import { useText } from "@/lib/i18n/use-text";
 import { useIntl } from "react-intl";
 
@@ -62,57 +61,69 @@ export function FoodNutritionStep({
           title={t("none")}
         />
       ) : (
-        <Card testID="food-nutrition-facts">
+        <>
           {facts?.numbers ? (
-            <>
-              {fact(
-                t("calories"),
-                t("kcal", { value: number(facts.numbers.value.kcal) }),
-                facts.numbers,
-                true
-              )}
-              {fact(t("fat"), t("grams", { value: number(facts.numbers.value.fat) }), null, false)}
-              {fact(
-                t("carbs"),
-                t("grams", { value: number(facts.numbers.value.carbs) }),
-                null,
-                false
-              )}
-              {fact(
-                t("protein"),
-                t("grams", { value: number(facts.numbers.value.protein) }),
-                null,
-                false
-              )}
-            </>
+            <Section title={t("per100g")}>
+              <Card testID="food-nutrition-facts">
+                {fact(
+                  t("calories"),
+                  t("kcal", { value: number(facts.numbers.value.kcal) }),
+                  facts.numbers,
+                  true
+                )}
+                {fact(
+                  t("fat"),
+                  t("grams", { value: number(facts.numbers.value.fat) }),
+                  null,
+                  false
+                )}
+                {fact(
+                  t("carbs"),
+                  t("grams", { value: number(facts.numbers.value.carbs) }),
+                  null,
+                  false
+                )}
+                {fact(
+                  t("protein"),
+                  t("grams", { value: number(facts.numbers.value.protein) }),
+                  null,
+                  false
+                )}
+              </Card>
+            </Section>
           ) : (
-            <CardRow first label={t("noNumbers")} />
+            <Card testID="food-nutrition-facts">
+              <CardRow first label={t("noNumbers")} />
+            </Card>
           )}
-          {facts?.pieceWeight ? (
-            <CardRow
-              hint={factSourceText(text, facts.pieceWeight)}
-              label={t("onePieceLabel")}
-              value={t("grams", { value: number(facts.pieceWeight.value) })}
-            />
+          {facts?.pieceWeight || measure ? (
+            <Card testID="food-nutrition-measures">
+              {facts?.pieceWeight ? (
+                <CardRow
+                  first
+                  hint={factSourceText(text, facts.pieceWeight)}
+                  label={t("onePieceLabel")}
+                  value={t("grams", { value: number(facts.pieceWeight.value) })}
+                />
+              ) : null}
+              {measure ? (
+                <CardRow
+                  first={!facts?.pieceWeight}
+                  hint={facts?.density ? factSourceText(text, facts.density) : t("currentNone")}
+                  label={t(`spoon.${spoonKey(measure)}`)}
+                  testID="food-nutrition-spoon"
+                  value={
+                    facts?.density
+                      ? t("grams", { value: number(spoonWeight(facts.density.value, measure)) })
+                      : t("spoonAsk")
+                  }
+                  onPress={facts?.density ? undefined : () => onCorrect(true)}
+                />
+              ) : null}
+            </Card>
           ) : null}
-          {measure ? (
-            <CardRow
-              hint={facts?.density ? factSourceText(text, facts.density) : t("currentNone")}
-              label={t(`spoon.${spoonKey(measure)}`)}
-              testID="food-nutrition-spoon"
-              value={
-                facts?.density
-                  ? t("grams", { value: number(spoonWeight(facts.density.value, measure)) })
-                  : t("spoonAsk")
-              }
-              onPress={facts?.density ? undefined : () => onCorrect(true)}
-            />
-          ) : null}
-        </Card>
+        </>
       )}
-      <View>
-        <SheetNote>{t("per100g")}</SheetNote>
-      </View>
     </FitSheet>
   );
 }

@@ -489,7 +489,6 @@
       },
       "correct": "Rett",
       "correctTitle": "Rett {name}",
-      "correctIntro": "Rettelser gjelder bare for din husstand.",
       "facts": {
         "numbers": "Per 100 g",
         "pieceWeight": "Én bit"
@@ -1357,7 +1356,6 @@
     "sections": {
       "ownCuisines": "Dine kjøkken",
       "ownCategories": "Dine kategorier",
-      "server": "Fra serveren din",
       "builtIn": "Innebygd"
     },
     "help": {

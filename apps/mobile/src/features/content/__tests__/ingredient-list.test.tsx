@@ -14,6 +14,7 @@ const held = vi.hoisted(() => ({
   retry: vi.fn(),
   filters: {} as object,
   total: undefined as number | undefined,
+  counted: undefined as unknown,
   offline: false,
 }));
 
@@ -58,7 +59,11 @@ vi.mock("../components/ai-changes-row", () => ({
 }));
 vi.mock("@norish/shared-react/lists", async (importActual) => ({
   ...(await importActual<object>()),
-  useIngredientCount: () => held.total,
+  useIngredientCount: (narrowing: unknown) => {
+    held.counted = narrowing;
+
+    return held.total;
+  },
 }));
 vi.mock("@norish/shared-react/offline/react", () => ({
   useConnectivity: () => ({ isOffline: held.offline }),
@@ -145,18 +150,26 @@ describe("IngredientList", () => {
     );
   });
 
-  it("drops the heading under a filter, which narrows the total", () => {
-    held.total = 1204;
+  it("heads a filtered list with how many the filter finds", () => {
+    held.total = 12;
     held.filters = { ...DEFAULT_INGREDIENT_FILTERS, flaggedOnly: true };
     render(<IngredientList />);
-    expect(screen.queryByTestId("content-heading")).toBeNull();
+    expect(held.counted).toMatchObject({ search: undefined, flaggedOnly: true });
+    expect(held.counted).not.toHaveProperty("tree");
+    expect(screen.getByTestId("content-heading").textContent).toBe(
+      'settings.content.count.ingredient{"count":12}'
+    );
   });
 
-  it("drops the heading while a search is typed", () => {
-    held.total = 1204;
+  it("heads a search with how many it finds", async () => {
+    held.total = 3;
     render(<IngredientList />);
+    expect(held.counted).toBeUndefined();
     fireEvent.change(screen.getByTestId("search"), { target: { value: "rice" } });
-    expect(screen.queryByTestId("content-heading")).toBeNull();
+    await vi.waitFor(() => expect(held.counted).toMatchObject({ search: "rice" }));
+    expect(screen.getByTestId("content-heading").textContent).toBe(
+      'settings.content.count.ingredient{"count":3}'
+    );
   });
 
   it("draws no heading before the count is read", () => {

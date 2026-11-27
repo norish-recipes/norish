@@ -489,7 +489,6 @@
       },
       "correct": "수정",
       "correctTitle": "{name} 수정",
-      "correctIntro": "수정은 내 가구에만 적용됩니다.",
       "facts": {
         "numbers": "100 g당",
         "pieceWeight": "한 개"
@@ -1357,7 +1356,6 @@
     "sections": {
       "ownCuisines": "내 요리",
       "ownCategories": "내 카테고리",
-      "server": "내 서버 제공",
       "builtIn": "기본 제공"
     },
     "help": {

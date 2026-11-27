@@ -489,7 +489,6 @@
       },
       "correct": "Corrigeren",
       "correctTitle": "{name} corrigeren",
-      "correctIntro": "Correcties gelden alleen voor je huishouden.",
       "facts": {
         "numbers": "Per 100 g",
         "pieceWeight": "Eén stuk"
@@ -1357,7 +1356,6 @@
     "sections": {
       "ownCuisines": "Je keukens",
       "ownCategories": "Je categorieën",
-      "server": "Van je server",
       "builtIn": "Ingebouwd"
     },
     "help": {

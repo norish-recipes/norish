@@ -489,7 +489,6 @@
       },
       "correct": "Correggi",
       "correctTitle": "Correggi {name}",
-      "correctIntro": "Le correzioni valgono solo per la tua famiglia.",
       "facts": {
         "numbers": "Per 100 g",
         "pieceWeight": "Un pezzo"
@@ -1357,7 +1356,6 @@
     "sections": {
       "ownCuisines": "Le tue cucine",
       "ownCategories": "Le tue categorie",
-      "server": "Dal tuo server",
       "builtIn": "Integrate"
     },
     "help": {

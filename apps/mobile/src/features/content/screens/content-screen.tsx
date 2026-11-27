@@ -22,17 +22,16 @@ type ListScreen = {
   one: PickerKind | "ingredient";
   /** Where the plus goes. */
   add: Href;
-  body: (go: (href: Href) => void, add: () => void) => ReactNode;
+  body: (go: (href: Href) => void) => ReactNode;
 };
 
 const entries = (list: EntryContentList): ListScreen => ({
   one: ENTRY_KINDS[list],
   add: { pathname: "/settings/content-add", params: { kind: ENTRY_KINDS[list] } },
-  body: (go, add) => (
+  body: (go) => (
     <EntryList
       key={list}
       list={list}
-      onAdd={add}
       onOpen={(id) =>
         go({ pathname: "/settings/content-entry", params: { kind: ENTRY_KINDS[list], id } })
       }
@@ -106,7 +105,7 @@ export function ContentScreen() {
             onChange={setList}
           />
         </PageControls>
-        {shown.body((href) => router.push(href), add)}
+        {shown.body((href) => router.push(href))}
       </View>
     </>
   );

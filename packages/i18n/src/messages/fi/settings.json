@@ -489,7 +489,6 @@
       },
       "correct": "Korjaa",
       "correctTitle": "Korjaa {name}",
-      "correctIntro": "Korjaukset koskevat vain omaa talouttasi.",
       "facts": {
         "numbers": "100 g:ssa",
         "pieceWeight": "Yksi kappale"
@@ -1357,7 +1356,6 @@
     "sections": {
       "ownCuisines": "Omat ruokakulttuurisi",
       "ownCategories": "Omat luokkasi",
-      "server": "Palvelimeltasi",
       "builtIn": "Sisäänrakennetut"
     },
     "help": {

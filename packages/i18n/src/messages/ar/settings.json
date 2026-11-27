@@ -489,7 +489,6 @@
       },
       "correct": "تصحيح",
       "correctTitle": "تصحيح {name}",
-      "correctIntro": "التصحيحات خاصة بمنزلك فقط.",
       "facts": {
         "numbers": "لكل 100 غ",
         "pieceWeight": "حبة واحدة"
@@ -1357,7 +1356,6 @@
     "sections": {
       "ownCuisines": "مطابخك",
       "ownCategories": "فئاتك",
-      "server": "من خادمك",
       "builtIn": "مدمجة"
     },
     "help": {

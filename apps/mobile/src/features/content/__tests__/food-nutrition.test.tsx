@@ -15,6 +15,7 @@ const held = vi.hoisted(() => ({
   canDrawImages: true,
   pickFile: vi.fn(),
   offline: false,
+  sheetRemove: undefined as { label: string; onPress: () => void } | undefined,
 }));
 
 vi.mock("@norish/shared-react/offline/react", () => ({
@@ -22,8 +23,16 @@ vi.mock("@norish/shared-react/offline/react", () => ({
 }));
 vi.mock("@/components/server-image", () => ({ ServerImage: () => <i data-testid="picture" /> }));
 vi.mock("@/hooks/use-photo-source-sheet", () => ({
-  usePhotoSourceSheet: () => (_options: unknown, onPicked: (assets: { uri: string }[]) => void) =>
-    onPicked([{ uri: "file:///icon.png" }]),
+  usePhotoSourceSheet:
+    () =>
+    (
+      _options: unknown,
+      onPicked: (assets: { uri: string }[]) => void,
+      remove?: { label: string; onPress: () => void }
+    ) => {
+      held.sheetRemove = remove;
+      onPicked([{ uri: "file:///icon.png" }]);
+    },
 }));
 vi.mock("expo-file-system", () => ({
   File: class {
@@ -206,7 +215,7 @@ describe("FoodIconField", () => {
     held.icons.isPending = false;
   });
 
-  it("makes an uploaded or generated icon part of the draft", async () => {
+  it("makes an uploaded or generated icon part of the draft, and removes its own from the picture's sheet", async () => {
     const onDraftChange = vi.fn();
 
     held.icons.upload.mockResolvedValue({ file: "f1", address: "/a1.png" });
@@ -218,10 +227,10 @@ describe("FoodIconField", () => {
     );
     const column = screen.getByTestId("name").parentElement;
 
-    // The pills sit under the name, in its column, not under the picture.
-    expect(column?.contains(screen.getByTestId("food-icon-upload"))).toBe(true);
+    // Generate sits under the name, in its column; the picture is the upload.
+    expect(column?.contains(screen.getByTestId("food-icon-generate"))).toBe(true);
     expect(column?.contains(screen.getByTestId("food-icon"))).toBe(false);
-    fireEvent.click(screen.getByTestId("food-icon-upload"));
+    fireEvent.click(screen.getByTestId("food-icon"));
     await vi.waitFor(() =>
       expect(onDraftChange).toHaveBeenCalledWith({ file: "f1", address: "/a1.png" })
     );
@@ -229,18 +238,19 @@ describe("FoodIconField", () => {
     await vi.waitFor(() =>
       expect(onDraftChange).toHaveBeenCalledWith({ file: "f2", address: "/a2.png" })
     );
-    fireEvent.click(screen.getByTestId("food-icon-remove"));
+    expect(held.sheetRemove?.label).toBe("settings.ingredients.icon.remove");
+    held.sheetRemove?.onPress();
     expect(icons.remove).toHaveBeenCalled();
   });
 
-  it("cannot upload, generate or remove an icon offline", () => {
+  it("cannot change or generate an icon offline", () => {
     held.offline = true;
     render(
       <FoodIconField icons={icons} item={item} onDraftChange={vi.fn()}>
         <i data-testid="name" />
       </FoodIconField>
     );
-    for (const id of ["food-icon-upload", "food-icon-generate", "food-icon-remove"]) {
+    for (const id of ["food-icon", "food-icon-generate"]) {
       expect((screen.getByTestId(id) as HTMLButtonElement).disabled, id).toBe(true);
     }
   });
@@ -253,10 +263,11 @@ describe("FoodIconField", () => {
       </FoodIconField>
     );
     expect(screen.queryByTestId("food-icon-generate")).toBeNull();
-    expect(screen.queryByTestId("food-icon-remove")).toBeNull();
+    fireEvent.click(screen.getByTestId("food-icon"));
+    expect(held.sheetRemove).toBeUndefined();
   });
 
-  it("shows the icon and name, with no pills, for a food the reader may not edit", () => {
+  it("shows the icon and name, and changes neither, for a food the reader may not edit", () => {
     render(
       <FoodIconField
         icons={icons}
@@ -266,8 +277,8 @@ describe("FoodIconField", () => {
         <i data-testid="name" />
       </FoodIconField>
     );
-    expect(screen.queryByTestId("food-icon-upload")).toBeNull();
+    expect(screen.queryByTestId("food-icon-generate")).toBeNull();
     expect(screen.getByTestId("name")).toBeTruthy();
-    expect(screen.getByTestId("food-icon")).toBeTruthy();
+    expect((screen.getByTestId("food-icon") as HTMLButtonElement).disabled).toBe(true);
   });
 });

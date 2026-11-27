@@ -489,7 +489,6 @@
       },
       "correct": "Исправить",
       "correctTitle": "Исправить {name}",
-      "correctIntro": "Исправления действуют только для вашей семьи.",
       "facts": {
         "numbers": "На 100 г",
         "pieceWeight": "Одна штука"
@@ -1357,7 +1356,6 @@
     "sections": {
       "ownCuisines": "Ваши кухни",
       "ownCategories": "Ваши категории",
-      "server": "С вашего сервера",
       "builtIn": "Встроенные"
     },
     "help": {

@@ -489,7 +489,6 @@
       },
       "correct": "Popraw",
       "correctTitle": "Popraw {name}",
-      "correctIntro": "Poprawki dotyczą tylko Twojego gospodarstwa.",
       "facts": {
         "numbers": "Na 100 g",
         "pieceWeight": "Jedna sztuka"
@@ -1357,7 +1356,6 @@
     "sections": {
       "ownCuisines": "Twoje kuchnie",
       "ownCategories": "Twoje kategorie",
-      "server": "Z Twojego serwera",
       "builtIn": "Wbudowane"
     },
     "help": {

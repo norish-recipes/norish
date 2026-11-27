@@ -19,12 +19,10 @@ export function EntryList({
   list,
   onOpen,
   onUses,
-  onAdd,
 }: {
   list: EntryContentList;
   onOpen: (id: string) => void;
   onUses: (id: string) => void;
-  onAdd: () => void;
 }) {
   const text = useText();
   const kind = ENTRY_KINDS[list];
@@ -47,12 +45,6 @@ export function EntryList({
       blank={
         view.state === "empty"
           ? {
-              action: {
-                label: text(`settings.content.panel.addTitle.${kind}`),
-                icon: "add",
-                testID: "content-add",
-                onPress: onAdd,
-              },
               icon,
               testID: "content-empty",
               title: text(`settings.content.empty.${list}`),
