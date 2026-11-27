@@ -7,7 +7,7 @@ export const delayedDeliveryEligibleMutations = [
   "groceries.assignToStore",
   "groceries.reorderInStore",
   "groceries.markAllDone",
-  "groceries.deleteDone",
+  "groceries.archive",
   "recurringGroceries.updateRecurring",
   "recurringGroceries.detachRecurring",
   "recurringGroceries.deleteRecurring",

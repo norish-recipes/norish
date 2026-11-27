@@ -24,7 +24,7 @@ import {
 } from "@norish/shared/contracts/zod";
 
 import { listAislesByStoreIds, saveStoreAisles } from "./aisles";
-import { listedInStore } from "./grocery-on-list";
+import { archiveWrite, listedInStore } from "./grocery-on-list";
 import { assertOwnReferences, householdRow, ownRowIds } from "./household-rows";
 
 // Fuse.js configuration for ingredient name fuzzy matching
@@ -218,8 +218,8 @@ export async function deleteStore(
     };
 
     const theStore = householdRow(stores, householdId, storeId, version);
-    // The household's lines filed under the Store; another household's never are. Archived ones
-    // stay, losing their Store with it.
+    // The household's lines filed under the Store; another household's never are. Deleting them
+    // with the Store archives them (a bulk removal), and archived ones lose their Store with it.
     const filed = listedInStore(storeId, householdId);
     const [storeRow] = await trx.select({ id: stores.id }).from(stores).where(theStore).limit(1);
 
@@ -231,7 +231,8 @@ export async function deleteStore(
       if (deleteGroceries) {
         for (const grocery of grocerySnapshot) {
           const deleted = await trx
-            .delete(groceries)
+            .update(groceries)
+            .set(archiveWrite())
             .where(and(householdRow(groceries, householdId, grocery.id, grocery.version), filed))
             .returning({ id: groceries.id });
 
@@ -278,13 +279,13 @@ export async function deleteStore(
 
     // Legacy path (no snapshot): process all current groceries
     if (deleteGroceries) {
-      // Get grocery IDs before deleting
-      const groceryRows = await trx.select({ id: groceries.id }).from(groceries).where(filed);
+      const archived = await trx
+        .update(groceries)
+        .set(archiveWrite())
+        .where(filed)
+        .returning({ id: groceries.id });
 
-      deletedGroceryIds = groceryRows.map((g) => g.id);
-
-      // Delete groceries
-      await trx.delete(groceries).where(filed);
+      deletedGroceryIds = archived.map((g) => g.id);
     } else {
       // Set storeId to null for groceries in this store
       keepMoved(

@@ -1,3 +1,4 @@
+import type { SQL } from "drizzle-orm";
 import { and, asc, desc, eq, getTableColumns, inArray, isNull, lte, sql } from "drizzle-orm";
 import z from "zod";
 
@@ -16,7 +17,7 @@ import {
 } from "@norish/shared/contracts/zod";
 
 import type { IngredientRef } from "./ingredient-aliases";
-import { listedGrocery, onTheList } from "./grocery-on-list";
+import { archiveWrite, listedGrocery, onTheList } from "./grocery-on-list";
 import { assertOwnReferences, householdRow, householdRows, ownRowIds } from "./household-rows";
 import { buildPolicyCondition } from "./recipes";
 
@@ -318,34 +319,49 @@ export async function updateGroceries(
   });
 }
 
+type Removed = { removedIds: string[]; staleIds: string[] };
+
+/** Hard-delete the household's groceries at their versions: deleting one grocery. */
 export async function deleteGroceryByIds(
   items: Array<{ id: string; version: number }>,
   householdId: string
-): Promise<{ deletedIds: string[]; staleIds: string[] }> {
-  if (items.length === 0) {
-    return { deletedIds: [], staleIds: [] };
-  }
+): Promise<Removed> {
+  return removeGroceryByIds(items, householdId, (trx, row) =>
+    trx.delete(groceries).where(row).returning({ id: groceries.id })
+  );
+}
+
+/** Archive the household's groceries at their versions, open or done: every bulk removal. They
+ * leave the list and are kept for Completions until the cleanup ages them out. */
+export async function archiveGroceryByIds(
+  items: Array<{ id: string; version: number }>,
+  householdId: string
+): Promise<Removed> {
+  return removeGroceryByIds(items, householdId, (trx, row) =>
+    trx.update(groceries).set(archiveWrite()).where(row).returning({ id: groceries.id })
+  );
+}
+
+async function removeGroceryByIds(
+  items: Array<{ id: string; version: number }>,
+  householdId: string,
+  remove: (trx: DbTransaction, row: SQL | undefined) => Promise<Array<{ id: string }>>
+): Promise<Removed> {
+  if (items.length === 0) return { removedIds: [], staleIds: [] };
 
   return await db.transaction(async (trx) => {
     await lockGroceryList(trx, householdId);
 
-    const deletedIds: string[] = [];
+    const removedIds: string[] = [];
     const staleIds: string[] = [];
 
     for (const item of items) {
-      const deleted = await trx
-        .delete(groceries)
-        .where(householdRow(groceries, householdId, item.id, item.version))
-        .returning({ id: groceries.id });
+      const removed = await remove(trx, listedGrocery(householdId, item.id, item.version));
 
-      if (deleted.length > 0) {
-        deletedIds.push(item.id);
-      } else {
-        staleIds.push(item.id);
-      }
+      (removed.length > 0 ? removedIds : staleIds).push(item.id);
     }
 
-    return { deletedIds, staleIds };
+    return { removedIds, staleIds };
   });
 }
 
@@ -479,59 +495,6 @@ export async function markAllDoneInStore(
     }
 
     return parseRows(updatedRows, "marked groceries");
-  });
-}
-
-/**
- * Archive the done groceries in a store: they leave the list and are kept for Completions until
- * the cleanup ages them out. Returns the archived grocery IDs.
- */
-export async function archiveDoneInStore(
-  householdId: string,
-  storeId: string | null,
-  groceriesToArchive?: Array<{ id: string; version: number }>
-): Promise<string[]> {
-  if (groceriesToArchive && groceriesToArchive.length === 0) return [];
-
-  const doneInStore = and(
-    eq(groceries.householdId, householdId),
-    eq(groceries.isDone, true),
-    onTheList(),
-    storeId ? eq(groceries.storeId, storeId) : isNull(groceries.storeId)
-  );
-  // updatedAt stays: the cleanup ages each row from its own last change.
-  const archive = { isArchived: true, version: sql`${groceries.version} + 1` };
-
-  return await db.transaction(async (trx) => {
-    await lockGroceryList(trx, householdId);
-
-    if (!groceriesToArchive) {
-      const rows = await trx
-        .update(groceries)
-        .set(archive)
-        .where(doneInStore)
-        .returning({ id: groceries.id });
-
-      return rows.map((r) => r.id);
-    }
-
-    const archivedIds: string[] = [];
-
-    for (const grocery of groceriesToArchive) {
-      const archived = await trx
-        .update(groceries)
-        .set(archive)
-        .where(
-          and(doneInStore, eq(groceries.id, grocery.id), eq(groceries.version, grocery.version))
-        )
-        .returning({ id: groceries.id });
-
-      if (archived.length > 0) {
-        archivedIds.push(grocery.id);
-      }
-    }
-
-    return archivedIds;
   });
 }
 

@@ -3,7 +3,6 @@ import { z } from "zod";
 
 import type { GroceryUpdateDto } from "@norish/shared/contracts";
 import {
-  archiveDoneInStore,
   getGroceriesByIds,
   getGroceryRecipeLine,
   GroceryCreateSchema,
@@ -22,7 +21,6 @@ import { trpcLogger as log } from "@norish/shared-server/logger";
 import { groceries } from "@norish/shared-server/realtime/groceries";
 import {
   AssignGroceryToStoreInputSchema,
-  DeleteDoneGroceriesInputSchema,
   MarkAllDoneGroceriesInputSchema,
   ReorderGroceriesInStoreInputSchema,
 } from "@norish/shared/contracts/zod";
@@ -36,7 +34,7 @@ import { assertStoreAccess } from "../stores/stores-helpers";
 import {
   assignGroceryToStoreData,
   createGroceriesData,
-  deleteGroceriesData,
+  removeGroceriesData,
   groceriesOfHousehold,
   listGroceriesData,
   otherFoods,
@@ -195,17 +193,18 @@ const toggle = authedProcedure.input(GroceryToggleSchema).mutation(async ({ ctx,
   }
 });
 
-const deleteGroceries = authedProcedure
-  .input(GroceryDeleteSchema)
-  .mutation(async ({ ctx, input }) => {
+/** `delete` removes the rows: deleting one grocery. `archive` keeps them as Archived Groceries:
+ * every bulk removal (Delete done, Clear all, clearing the list). */
+const removeGroceries = (how: "delete" | "archive") =>
+  authedProcedure.input(GroceryDeleteSchema).mutation(async ({ ctx, input }) => {
     try {
-      const { staleIds } = await deleteGroceriesData(ctx, input);
+      const { staleIds } = await removeGroceriesData(ctx, input, how);
 
       return { success: true, stale: staleIds.length > 0 };
     } catch (err) {
       const groceryIds = input.groceries.map((grocery) => grocery.id);
 
-      log.error({ err, userId: ctx.user.id, groceryIds }, "Failed to delete groceries");
+      log.error({ err, userId: ctx.user.id, groceryIds, how }, "Failed to remove groceries");
       throw err;
     }
   });
@@ -379,9 +378,10 @@ export const deleteGroceryProcedure = authedProcedure
   .output(deleteGroceryOutputSchema)
   .mutation(async ({ ctx, input }) => {
     try {
-      const result = await deleteGroceriesData(
+      const result = await removeGroceriesData(
         ctx,
         { groceries: [{ id: input.id, version: input.version }] },
+        "delete",
         { rejectMissing: true }
       );
 
@@ -621,62 +621,14 @@ const markAllDone = authedProcedure
       });
   });
 
-const deleteDone = authedProcedure
-  .input(DeleteDoneGroceriesInputSchema)
-  .mutation(({ ctx, input }) => {
-    const { storeId, groceries: targets } = input;
-
-    log.info({ userId: ctx.user.id, storeId }, "Archiving done groceries in store");
-
-    // A line already gone or archived was cleared already: skipped, not stale.
-    return groceriesOfHousehold(
-      ctx,
-      targets.map((grocery) => grocery.id)
-    )
-      .then(async (existing) => {
-        const present = targets.filter((grocery) => existing.has(grocery.id));
-        const archivedIds = await archiveDoneInStore(ctx.householdId, storeId, present);
-
-        if (archivedIds.length < present.length) {
-          log.info(
-            { userId: ctx.user.id, requested: targets.length, applied: archivedIds.length },
-            "Stale grocery clear-done mutations; requesting client refresh"
-          );
-          void groceries.publish(
-            "stale",
-            {
-              reason: "Groceries were updated elsewhere",
-            },
-            { householdId: ctx.householdId }
-          );
-        }
-
-        if (archivedIds.length > 0) {
-          log.info({ userId: ctx.user.id, count: archivedIds.length }, "Done groceries archived");
-          // Archived rows leave every member's list exactly as deleted ones do.
-          void groceries.publish(
-            "deleted",
-            { groceryIds: archivedIds },
-            { householdId: ctx.householdId }
-          );
-        }
-
-        return { success: true, stale: archivedIds.length < present.length };
-      })
-      .catch((err) => {
-        log.error({ err, userId: ctx.user.id, storeId }, "Failed to archive done groceries");
-        throw err;
-      });
-  });
-
 export const groceriesProcedures = router({
   list,
   create,
   update,
   toggle,
-  delete: deleteGroceries,
+  delete: removeGroceries("delete"),
   assignToStore,
   reorderInStore,
   markAllDone,
-  deleteDone,
+  archive: removeGroceries("archive"),
 });

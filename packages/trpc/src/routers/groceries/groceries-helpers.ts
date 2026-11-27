@@ -12,6 +12,7 @@ import type { GroceryDto, GroceryUpdateDto } from "@norish/shared/contracts";
 import {
   assignGroceryToStore,
   createGroceries,
+  archiveGroceryByIds,
   deleteGroceryByIds,
   findGroceryFoods,
   getGroceriesByIds,
@@ -578,31 +579,33 @@ export async function toggleGroceriesData(
   return updated;
 }
 
-export async function deleteGroceriesData(
+/** Take groceries off the list: `delete` removes the rows (deleting one grocery), `archive` keeps
+ * them as Archived Groceries (every bulk removal). Either way other members hear `deleted`. */
+export async function removeGroceriesData(
   ctx: GroceryProcedureContext,
   input: z.infer<typeof GroceryDeleteSchema>,
+  how: "delete" | "archive",
   { rejectMissing = false } = {}
 ) {
   const groceryIds = input.groceries.map((grocery) => grocery.id);
 
-  log.info({ userId: ctx.user.id, count: groceryIds.length }, "Deleting groceries");
+  log.info({ userId: ctx.user.id, count: groceryIds.length, how }, "Removing groceries");
 
-  // A line already gone is a delete that already happened: it is skipped, not stale.
+  // A line already gone or archived was removed already: it is skipped, not stale.
   const present = await groceriesOfHousehold(ctx, groceryIds);
 
   if (rejectMissing && present.size !== groceryIds.length) {
     throw new TRPCError({ code: "NOT_FOUND", message: "Some groceries not found" });
   }
 
-  const result = await deleteGroceryByIds(
-    input.groceries.filter((grocery) => present.has(grocery.id)),
-    ctx.householdId
-  );
+  const targets = input.groceries.filter((grocery) => present.has(grocery.id));
+  const remove = how === "delete" ? deleteGroceryByIds : archiveGroceryByIds;
+  const { removedIds, staleIds } = await remove(targets, ctx.householdId);
 
-  if (result.staleIds.length > 0) {
+  if (staleIds.length > 0) {
     log.info(
-      { userId: ctx.user.id, staleGroceryIds: result.staleIds },
-      "Stale grocery delete mutations; requesting client refresh"
+      { userId: ctx.user.id, staleGroceryIds: staleIds, how },
+      "Stale grocery remove mutations; requesting client refresh"
     );
     void groceries.publish(
       "stale",
@@ -613,16 +616,12 @@ export async function deleteGroceriesData(
     );
   }
 
-  if (result.deletedIds.length > 0) {
-    log.info({ userId: ctx.user.id, count: result.deletedIds.length }, "Groceries deleted");
-    void groceries.publish(
-      "deleted",
-      { groceryIds: result.deletedIds },
-      { householdId: ctx.householdId }
-    );
+  if (removedIds.length > 0) {
+    log.info({ userId: ctx.user.id, count: removedIds.length, how }, "Groceries removed");
+    void groceries.publish("deleted", { groceryIds: removedIds }, { householdId: ctx.householdId });
   }
 
-  return result;
+  return { removedIds, staleIds };
 }
 
 export async function assignGroceryToStoreData(
