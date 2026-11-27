@@ -320,7 +320,8 @@
       "expired": "Ten kod dołączenia wygasł. Poproś o nowy.",
       "alreadyMember": "Jesteś już w tym gospodarstwie domowym.",
       "shared": "Najpierw opuść swoje gospodarstwo domowe, aby dołączyć do innego.",
-      "busy": "To gospodarstwo domowe było właśnie zmieniane. Spróbuj ponownie."
+      "busy": "To gospodarstwo domowe było właśnie zmieniane. Spróbuj ponownie.",
+      "tooManyTries": "Wypróbowano zbyt wiele kodów dołączenia. Spróbuj ponownie później."
     }
   },
   "photos": {

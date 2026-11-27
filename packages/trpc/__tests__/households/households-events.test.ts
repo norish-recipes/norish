@@ -26,7 +26,10 @@ const householdCache = vi.hoisted(() => ({
   invalidateHouseholdCacheForUsers: vi.fn(),
 }));
 
+const joinTries = vi.hoisted(() => ({ consumeJoinCodeTry: vi.fn(async () => true) }));
+
 vi.mock("@norish/db", () => householdDb);
+vi.mock("@norish/auth/join-code-rate-limit", () => joinTries);
 vi.mock("../../src/routers/caldav/sync-service", () => caldavSync);
 const viewEpoch = vi.hoisted(() => ({ bumpViewEpoch: vi.fn(async () => undefined) }));
 
@@ -154,6 +157,29 @@ describe("household mutations announce before they restart the socket", () => {
 
     expect(householdDb.joinHousehold).not.toHaveBeenCalled();
   });
+
+  it("join: counts the try before the code, malformed ones included", async () => {
+    joinTries.consumeJoinCodeTry.mockClear();
+
+    await expect(householdsRouter.createCaller(ctx as never).join({ code: "12" })).rejects.toThrow(
+      /Invalid join code/
+    );
+
+    expect(joinTries.consumeJoinCodeTry).toHaveBeenCalledWith(user.id);
+  });
+
+  it.each(["123456", "12", ""])(
+    "join: past the limit refuses %j alike without comparing it",
+    async (code) => {
+      householdDb.joinHousehold.mockClear();
+      joinTries.consumeJoinCodeTry.mockResolvedValueOnce(false);
+
+      await expect(householdsRouter.createCaller(ctx as never).join({ code })).rejects.toMatchObject(
+        { code: "TOO_MANY_REQUESTS", message: "Too many join codes tried. Try again later." }
+      );
+      expect(householdDb.joinHousehold).not.toHaveBeenCalled();
+    }
+  );
 
   it("leave: the leaver gets their household of one and rescopes before the members hear it", async () => {
     const leaver = { ...household, adminUserId: memberId };

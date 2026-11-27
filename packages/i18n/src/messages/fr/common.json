@@ -320,7 +320,8 @@
       "expired": "Ce code d'invitation a expiré. Demandez-en un nouveau.",
       "alreadyMember": "Vous faites déjà partie de ce foyer.",
       "shared": "Quittez d'abord votre foyer pour en rejoindre un autre.",
-      "busy": "Ce foyer était en cours de modification. Réessayez."
+      "busy": "Ce foyer était en cours de modification. Réessayez.",
+      "tooManyTries": "Trop de codes d'invitation essayés. Réessayez plus tard."
     }
   },
   "photos": {

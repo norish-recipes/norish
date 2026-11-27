@@ -320,7 +320,8 @@
       "expired": "Esse código de convite expirou. Peça um novo.",
       "alreadyMember": "Você já está nesta casa.",
       "shared": "Saia primeiro da sua casa para entrar em outra.",
-      "busy": "Essa casa estava sendo alterada naquele momento. Tente novamente."
+      "busy": "Essa casa estava sendo alterada naquele momento. Tente novamente.",
+      "tooManyTries": "Muitas tentativas de código de entrada. Tente novamente mais tarde."
     }
   },
   "photos": {

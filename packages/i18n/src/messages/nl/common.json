@@ -320,7 +320,8 @@
       "expired": "Die join code is verlopen. Vraag om een nieuwe.",
       "alreadyMember": "Je zit al in dit huishouden.",
       "shared": "Verlaat eerst je huishouden om bij een ander te komen.",
-      "busy": "Dat huishouden was net iets aan het wijzigen. Probeer het opnieuw."
+      "busy": "Dat huishouden was net iets aan het wijzigen. Probeer het opnieuw.",
+      "tooManyTries": "Te veel join codes geprobeerd. Probeer het later opnieuw."
     }
   },
   "photos": {

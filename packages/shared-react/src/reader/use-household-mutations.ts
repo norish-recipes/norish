@@ -17,6 +17,7 @@ const JOIN_REFUSAL_COPY: Record<JoinRefusal, string> = {
   "already-member": "common.household.joinRefused.alreadyMember",
   shared: "common.household.joinRefused.shared",
   busy: "common.household.joinRefused.busy",
+  limited: "common.household.joinRefused.tooManyTries",
 };
 
 /** Each action resolves whether its request went through: false when it failed. */

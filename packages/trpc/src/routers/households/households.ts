@@ -6,6 +6,7 @@ import type {
   HouseholdSettingsDto,
 } from "@norish/shared/contracts/dto/household";
 import { claimsNameHouseholds, newHouseholdName } from "@norish/auth/household-name";
+import { consumeJoinCodeTry } from "@norish/auth/join-code-rate-limit";
 import {
   getHouseholdAllergyNames,
   getHouseholdForUser,
@@ -126,6 +127,11 @@ const join = authedProcedure
     const cleaned = input.code.replace(/\D/g, "").slice(0, 6);
 
     log.info({ userId: ctx.user.id }, "Joining household by code");
+
+    // Counted before the code is compared, so past the limit every code is refused alike.
+    if (!(await consumeJoinCodeTry(ctx.user.id))) {
+      throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: JOIN_REFUSALS.limited });
+    }
 
     // A malformed code is refused like an unknown one; a real one is checked under the lock.
     const outcome = JoinCodeSchema.safeParse(cleaned).success

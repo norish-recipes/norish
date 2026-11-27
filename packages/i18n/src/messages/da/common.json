@@ -320,7 +320,8 @@
       "expired": "Den kode er udløbet. Bed om en ny.",
       "alreadyMember": "Du er allerede i denne husstand.",
       "shared": "Forlad først din husstand for at blive medlem af en anden.",
-      "busy": "Den husstand blev ændret lige i det øjeblik. Prøv igen."
+      "busy": "Den husstand blev ændret lige i det øjeblik. Prøv igen.",
+      "tooManyTries": "For mange forsøg med tilmeldingskoder. Prøv igen senere."
     }
   },
   "photos": {

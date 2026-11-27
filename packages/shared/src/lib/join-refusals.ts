@@ -5,6 +5,7 @@ export const JOIN_REFUSALS = {
   gone: "Invalid join code",
   expired: "This join code has expired",
   busy: "The household changed while joining it",
+  limited: "Too many join codes tried. Try again later.",
 } as const;
 
 export type JoinRefusal = keyof typeof JOIN_REFUSALS;

@@ -138,6 +138,7 @@ describe("useHouseholdMutations", () => {
       ["already-member", "alreadyMember"],
       ["shared", "shared"],
       ["busy", "busy"],
+      ["limited", "tooManyTries"],
     ] as const)("tells the reader the %s refusal in their language", async (refusal, copy) => {
       const result = render(createMockHouseholdData(null, "current-user"));
 

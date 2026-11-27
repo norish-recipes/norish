@@ -293,7 +293,7 @@ export async function moveToHouseholdOfOne(
 
 type JoinHouseholdOutcome =
   | { joined: HouseholdUserDto; leftHouseholdId: string; memberIds: string[] }
-  | { refused: JoinRefusal };
+  | { refused: Exclude<JoinRefusal, "limited"> };
 
 /** Moves an account into another household, merging the household of one it leaves into it; with
  * `name`, only while the household still carries it. Refused from a shared household. */

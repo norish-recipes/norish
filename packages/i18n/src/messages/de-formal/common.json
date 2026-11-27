@@ -320,7 +320,8 @@
       "expired": "Dieser Beitrittscode ist abgelaufen. Bitten Sie um einen neuen.",
       "alreadyMember": "Sie sind bereits in diesem Haushalt.",
       "shared": "Verlassen Sie zuerst Ihren Haushalt, um einem anderen beizutreten.",
-      "busy": "Dieser Haushalt wurde gerade geändert. Versuchen Sie es erneut."
+      "busy": "Dieser Haushalt wurde gerade geändert. Versuchen Sie es erneut.",
+      "tooManyTries": "Zu viele Beitrittscodes ausprobiert. Versuchen Sie es später erneut."
     }
   },
   "photos": {

@@ -320,7 +320,8 @@
       "expired": "Liittymiskoodi on vanhentunut. Pyydä uusi.",
       "alreadyMember": "Olet jo tässä kotitaloudessa.",
       "shared": "Poistu ensin kotitaloudestasi liittyäksesi toiseen.",
-      "busy": "Kotitaloutta muutettiin juuri silloin. Yritä uudelleen."
+      "busy": "Kotitaloutta muutettiin juuri silloin. Yritä uudelleen.",
+      "tooManyTries": "Liian monta liittymiskoodiyritystä. Yritä myöhemmin uudelleen."
     }
   },
   "photos": {
