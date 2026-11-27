@@ -21,10 +21,10 @@ describe("createCalendarRangeStore", () => {
     });
   });
 
-  it("opens on a far day with today still in the range, for the way back to it", () => {
-    expect(createCalendarRangeStore(TODAY, "2027-01-20").getState().range).toEqual({
-      startISO: "2026-10-26",
-      endISO: "2027-02-07",
+  it("opens on the weeks around a far day, without the days between it and today", () => {
+    expect(createCalendarRangeStore(TODAY, "2027-11-17").getState().range).toEqual({
+      startISO: "2027-11-01",
+      endISO: "2027-12-05",
     });
   });
 

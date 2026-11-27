@@ -31,7 +31,7 @@ function shiftDays(iso: string, days: number) {
   return dateKey(addDays(parseDateKey(iso), days));
 }
 
-/** The calendar's range, opening two weeks either side of `today` and of `landOn` (`YYYY-MM-DD`). */
+/** The calendar's range, opening two weeks either side of `landOn`, else of `today` (`YYYY-MM-DD`). */
 export function createCalendarRangeStore(today: string, landOn?: string) {
   // Per direction, so a tall screen at both edges grows both ways in one tick.
   const settling = new Set<GrowDirection>();

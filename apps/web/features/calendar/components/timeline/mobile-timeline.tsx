@@ -106,6 +106,7 @@ export function MobileTimeline({
   const { showScrollButton, scrollDirection, scrollToToday } = useTimelineScroll({
     virtualizer,
     keys: dayKeys,
+    today: todayKey,
     todayIndex: todayIndex,
     landingIndex,
     isLoading,

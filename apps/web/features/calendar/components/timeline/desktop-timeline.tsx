@@ -139,6 +139,7 @@ export function DesktopTimeline({
   const { showScrollButton, scrollDirection, scrollToToday } = useTimelineScroll({
     virtualizer,
     keys: rowKeys,
+    today: todayKey,
     todayIndex: todayRowIndex,
     landingIndex: rowOf(landOn ?? todayKey),
     isLoading,
