@@ -5,6 +5,7 @@ import { memo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import CookbookCover from "@/components/cookbooks/cookbook-cover";
 import { CookbookIconSolid } from "@/components/cookbooks/cookbook-icon";
+import { CardFacts } from "@/components/recipes/card-facts";
 import {
   CookbookAddRecipesPanel,
   CookbookEditPanel,
@@ -25,7 +26,6 @@ import type { CookbookSummaryDTO } from "@norish/shared/contracts";
 import { useRecipePermissions } from "@norish/shared-react/reader";
 import { allergenSet, formatMinutesHM, isAllergenTag } from "@norish/shared/lib/helpers";
 
-import { CardFacts } from "./card-facts";
 import {
   CookbookAllergenChips,
   CookbookMetadata,

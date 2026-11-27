@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import MiniCalendar from "@/components/Panel/consumers/mini-calendar";
 import MiniGroceries from "@/components/Panel/consumers/mini-groceries";
+import { CardFact, CardFacts } from "@/components/recipes/card-facts";
 import OriginFlag from "@/components/recipes/origin-flag";
 import { isCheckboxEvent, RoundCheckbox } from "@/components/round-checkbox";
 import { DeleteRecipeModal } from "@/components/shared/delete-recipe-modal";
@@ -39,7 +40,6 @@ import { RECIPE_DASHBOARD_KEYS } from "@norish/shared/contracts/zod";
 import { addBasePath } from "@norish/shared/lib/base-path";
 import { isAllergenTag } from "@norish/shared/lib/helpers";
 
-import { CardFact, CardFacts } from "./card-facts";
 import RecipeMetadata from "./recipe-metadata";
 import RecipeTags from "./recipe-tags";
 import SwipeableRow, { SwipeableRowRef, SwipeAction } from "./swipable-row";
