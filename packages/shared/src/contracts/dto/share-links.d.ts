@@ -9,7 +9,6 @@ import type {
   ReactivateShareLinkInputSchema,
   ResolveSharedViewInputSchema,
   SavedCopySchema,
-  SharedCopySchema,
   ShareLinkCreatedSchema,
   ShareLinkDeleteResultSchema,
   ShareLinkInventorySchema,
@@ -38,5 +37,4 @@ export type ShareLinkKind = ShareLinkTargetDto["kind"];
 export type PublicCookbookViewDTO = z.output<typeof PublicCookbookViewSchema>;
 export type PublicSharedViewDTO = z.output<typeof PublicSharedViewSchema>;
 export type PublicRecipeViewDTO = z.output<typeof PublicRecipeViewSchema>;
-export type SharedCopyDto = z.output<typeof SharedCopySchema>;
 export type SavedCopyDto = z.output<typeof SavedCopySchema>;
