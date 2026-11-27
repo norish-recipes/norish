@@ -47,6 +47,7 @@ import {
   recipeNameColumns,
   recipeNamePage,
 } from "./entry-recipes";
+import { onTheList } from "./grocery-on-list";
 import { inCatalogue, inScope, ownBeforeSeed } from "./household-scope";
 import { ONE_ROW } from "./raw-sql";
 
@@ -1001,7 +1002,7 @@ const groceriesNaming = (householdId: string, ingredientId: string) =>
     eq(groceries.householdId, householdId),
     rowsNaming(ingredientId).groceries,
     isNull(groceries.recurringGroceryId),
-    eq(groceries.isArchived, false)
+    onTheList()
   );
 
 const recurringNaming = (householdId: string, ingredientId: string) =>

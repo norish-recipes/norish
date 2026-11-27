@@ -24,6 +24,7 @@ import {
 } from "@norish/shared/contracts/zod";
 
 import { listAislesByStoreIds, saveStoreAisles } from "./aisles";
+import { listedInStore } from "./grocery-on-list";
 import { assertOwnReferences, householdRow, ownRowIds } from "./household-rows";
 
 // Fuse.js configuration for ingredient name fuzzy matching
@@ -219,11 +220,7 @@ export async function deleteStore(
     const theStore = householdRow(stores, householdId, storeId, version);
     // The household's lines filed under the Store; another household's never are. Archived ones
     // stay, losing their Store with it.
-    const filed = and(
-      eq(groceries.storeId, storeId),
-      eq(groceries.householdId, householdId),
-      eq(groceries.isArchived, false)
-    );
+    const filed = listedInStore(storeId, householdId);
     const [storeRow] = await trx.select({ id: stores.id }).from(stores).where(theStore).limit(1);
 
     if (!storeRow) {
@@ -335,13 +332,7 @@ export async function countGroceriesInStore(storeId: string, householdId: string
   const [row] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(groceries)
-    .where(
-      and(
-        eq(groceries.storeId, storeId),
-        eq(groceries.householdId, householdId),
-        eq(groceries.isArchived, false)
-      )
-    );
+    .where(listedInStore(storeId, householdId));
 
   return row?.count ?? 0;
 }

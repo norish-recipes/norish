@@ -8,6 +8,7 @@ import { db } from "@norish/db/drizzle";
 import { aisleLinks, aisles, groceries, ingredients, recurringGroceries } from "@norish/db/schema";
 import { AisleLinkSelectSchema, AisleSelectSchema } from "@norish/shared/contracts/zod";
 
+import { onTheList } from "./grocery-on-list";
 import { ancestryCte } from "./ingredient-kinds";
 
 const qb = new QueryBuilder();
@@ -177,7 +178,7 @@ export async function listInheritedAisleLinks(
     .where(
       and(
         eq(groceries.householdId, householdId),
-        eq(groceries.isArchived, false),
+        onTheList(),
         isNotNull(groceries.ingredientId)
       )
     )

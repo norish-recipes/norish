@@ -16,6 +16,7 @@ import {
 } from "@norish/shared/contracts/zod";
 
 import type { IngredientRef } from "./ingredient-aliases";
+import { onTheList } from "./grocery-on-list";
 import { assertOwnReferences, householdRow, householdRows, ownRowIds } from "./household-rows";
 import { buildPolicyCondition } from "./recipes";
 
@@ -82,7 +83,7 @@ export async function getGroceriesByIds(ids: string[], householdId: string): Pro
   const rows = await db
     .select(await readerColumns(householdId))
     .from(groceries)
-    .where(and(householdRows(groceries, householdId, ids), eq(groceries.isArchived, false)));
+    .where(and(householdRows(groceries, householdId, ids), onTheList()));
 
   const parsed = z.array(GrocerySelectBaseSchema).safeParse(rows);
 
@@ -142,7 +143,7 @@ export async function listGroceriesByHousehold(
   options?: { includeDone?: boolean }
 ): Promise<GroceryDto[]> {
   const includeDone = options?.includeDone ?? true;
-  const listed = and(eq(groceries.householdId, householdId), eq(groceries.isArchived, false));
+  const listed = and(eq(groceries.householdId, householdId), onTheList());
 
   const rows = await db
     .select(await readerColumns(householdId))
@@ -369,7 +370,7 @@ export async function ownGroceryIds(
   householdId: string,
   groceryIds: string[]
 ): Promise<Set<string>> {
-  return ownRowIds(groceries, householdId, groceryIds, db, eq(groceries.isArchived, false));
+  return ownRowIds(groceries, householdId, groceryIds, db, onTheList());
 }
 
 /**
@@ -495,7 +496,7 @@ export async function archiveDoneInStore(
   const doneInStore = and(
     eq(groceries.householdId, householdId),
     eq(groceries.isDone, true),
-    eq(groceries.isArchived, false),
+    onTheList(),
     storeId ? eq(groceries.storeId, storeId) : isNull(groceries.storeId)
   );
   const archive = {
