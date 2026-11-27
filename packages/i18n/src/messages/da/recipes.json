@@ -607,6 +607,8 @@
   "savedCopy": {
     "save": "Gem",
     "saveCookbook": "Gem kogebog",
-    "open": "Åbn kopi"
+    "open": "Åbn kopi",
+    "notSaved": "Opskriften blev ikke gemt.",
+    "cookbookNotSaved": "Kogebogen blev ikke gemt."
   }
 }

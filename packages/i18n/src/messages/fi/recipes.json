@@ -607,6 +607,8 @@
   "savedCopy": {
     "save": "Tallenna",
     "saveCookbook": "Tallenna keittokirja",
-    "open": "Avaa kopio"
+    "open": "Avaa kopio",
+    "notSaved": "Reseptiä ei tallennettu.",
+    "cookbookNotSaved": "Keittokirjaa ei tallennettu."
   }
 }

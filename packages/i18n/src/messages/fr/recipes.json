@@ -607,6 +607,8 @@
   "savedCopy": {
     "save": "Enregistrer",
     "saveCookbook": "Enregistrer le livre",
-    "open": "Ouvrir la copie"
+    "open": "Ouvrir la copie",
+    "notSaved": "La recette n'a pas été enregistrée.",
+    "cookbookNotSaved": "Le livre n'a pas été enregistré."
   }
 }

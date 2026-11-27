@@ -607,6 +607,8 @@
   "savedCopy": {
     "save": "Opslaan",
     "saveCookbook": "Kookboek opslaan",
-    "open": "Kopie openen"
+    "open": "Kopie openen",
+    "notSaved": "Het recept is niet opgeslagen.",
+    "cookbookNotSaved": "Het kookboek is niet opgeslagen."
   }
 }

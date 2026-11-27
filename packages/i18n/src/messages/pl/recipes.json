@@ -607,6 +607,8 @@
   "savedCopy": {
     "save": "Zapisz",
     "saveCookbook": "Zapisz książkę kucharską",
-    "open": "Otwórz kopię"
+    "open": "Otwórz kopię",
+    "notSaved": "Przepis nie został zapisany.",
+    "cookbookNotSaved": "Książka kucharska nie została zapisana."
   }
 }

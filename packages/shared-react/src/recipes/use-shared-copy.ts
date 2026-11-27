@@ -8,16 +8,16 @@ import { usePlatform } from "../platform";
 import { useTRPC } from "../trpc";
 import { sharedViewInput, useSharedViewQuery } from "./use-shared-view-query";
 
-/**
- * A Share Link page's one action for a signed-in reader from another household: Save, or once
- * their household has it, the copy to open. `available` is false for everyone else.
- */
+/** A Share Link page's one action for a signed-in reader from another household: Save, or Open
+ * the household's copy. `available` is false for everyone else. */
 export function useSharedCopy(token: string, recipeId: string | null = null) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const { showError } = usePlatform();
+  const { toast } = usePlatform();
   const { view } = useSharedViewQuery(token, recipeId);
   const input = sharedViewInput(token, recipeId);
+  const copy = view && "copy" in view ? view.copy : null;
+  const kind: SavedCopyDto["kind"] = view?.kind === "cookbook" ? "cookbook" : "recipe";
   // Saving needs the server: no optimistic copy, and the Outbox never queues it.
   const { mutate, isPending } = useMutation(
     trpc.shareLinks.save.mutationOptions({
@@ -26,11 +26,17 @@ export function useSharedCopy(token: string, recipeId: string | null = null) {
           trpc.shareLinks.getShared.queryKey(input),
           (old) => (old && "copy" in old ? { ...old, copy: { id: saved.id } } : old)
         ),
-      onError: (error) => showError(error, "share-link:save"),
+      onError: () =>
+        toast.show({
+          severity: "danger",
+          title: toast.translate(
+            kind === "cookbook"
+              ? "recipes.savedCopy.cookbookNotSaved"
+              : "recipes.savedCopy.notSaved"
+          ),
+        }),
     })
   );
-  const copy = view && "copy" in view ? view.copy : null;
-  const kind: SavedCopyDto["kind"] = view?.kind === "cookbook" ? "cookbook" : "recipe";
 
   return {
     available: copy !== null,

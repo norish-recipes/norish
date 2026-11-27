@@ -607,6 +607,8 @@
   "savedCopy": {
     "save": "저장",
     "saveCookbook": "요리책 저장",
-    "open": "사본 열기"
+    "open": "사본 열기",
+    "notSaved": "레시피가 저장되지 않았습니다.",
+    "cookbookNotSaved": "요리책이 저장되지 않았습니다."
   }
 }

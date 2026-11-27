@@ -607,6 +607,8 @@
   "savedCopy": {
     "save": "Spara",
     "saveCookbook": "Spara kokbok",
-    "open": "Öppna kopia"
+    "open": "Öppna kopia",
+    "notSaved": "Receptet sparades inte.",
+    "cookbookNotSaved": "Kokboken sparades inte."
   }
 }
