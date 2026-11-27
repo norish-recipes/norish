@@ -17,8 +17,10 @@ import {
   kickUserFromHousehold,
   MOVED_ATTEMPTS,
   moveToHouseholdOfOne,
+  nameDefaultHouseholds,
   NEW_HOUSEHOLD_NAME,
   regenerateJoinCode,
+  renameHousehold,
   renameHouseholdOfOne,
   transferHouseholdAdmin,
 } from "@norish/db/repositories/households";
@@ -531,6 +533,32 @@ describe("households", () => {
 
       await expect(kickUserFromHousehold(householdId, admin.id, member.id)).rejects.toThrow();
       expect(await householdOf(admin.id)).toBe(householdId);
+    });
+  });
+
+  describe("naming", () => {
+    it("names only the households still carrying the default", async () => {
+      const unnamed = await createTestUser();
+      const renamed = await createTestUser();
+
+      await renameHouseholdOfOne(renamed.id, "The Smiths");
+
+      expect(await nameDefaultHouseholds(() => "Cosy Kettle")).toBeGreaterThanOrEqual(1);
+      expect((await getHouseholdForUser(unnamed.id))?.name).toBe("Cosy Kettle");
+      expect((await getHouseholdForUser(renamed.id))?.name).toBe("The Smiths");
+      expect(await nameDefaultHouseholds(() => "Cosy Kettle")).toBe(0);
+    });
+
+    it("lets only the admin rename, at the version they saw", async () => {
+      const { admin, member, householdId } = await sharedHousehold();
+      const { version } = (await getHouseholdForUser(admin.id))!;
+
+      expect((await renameHousehold(householdId, member.id, "Ours", version)).stale).toBe(true);
+      expect((await renameHousehold(householdId, admin.id, "Ours", version)).value?.name).toBe(
+        "Ours"
+      );
+      expect((await renameHousehold(householdId, admin.id, "Again", version)).stale).toBe(true);
+      expect((await getHouseholdForUser(member.id))?.name).toBe("Ours");
     });
   });
 });

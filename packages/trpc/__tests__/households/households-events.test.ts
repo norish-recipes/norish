@@ -166,7 +166,13 @@ describe("household mutations announce before they restart the socket", () => {
     await householdsRouter.createCaller(ctx as never).leave({ householdId, version: 3 });
     await settled();
 
-    expect(householdDb.moveToHouseholdOfOne).toHaveBeenCalledWith(householdId, user.id, 3);
+    expect(householdDb.moveToHouseholdOfOne).toHaveBeenCalledWith(
+      householdId,
+      user.id,
+      3,
+      undefined,
+      expect.any(String)
+    );
     expect(timeline()).toEqual([
       "cache:drop",
       "epoch:bump",

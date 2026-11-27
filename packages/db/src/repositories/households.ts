@@ -42,7 +42,7 @@ export async function getUsersByHouseholdId(householdId: string): Promise<Househ
   return rows;
 }
 
-/** What sign-up, the upgrade and leaving name a new household of one (migration 0088). */
+/** What the sign-up trigger names a household of one (migration 0088), and what claim instances keep. */
 export const NEW_HOUSEHOLD_NAME = "My household";
 
 const JOIN_CODE_LIFETIME_MS = 10 * 60 * 1000;
@@ -139,12 +139,13 @@ export async function getHouseholdForUser(
   return parsed.data;
 }
 
-async function insertHouseholdOfOne(tx: DbTransaction, userId: string): Promise<HouseholdDto> {
+async function insertHouseholdOfOne(
+  tx: DbTransaction,
+  userId: string,
+  name: string
+): Promise<HouseholdDto> {
   // No join code, as sign-up makes one: generating it here would query the pool under the lock.
-  const [row] = await tx
-    .insert(households)
-    .values({ name: NEW_HOUSEHOLD_NAME, adminUserId: userId })
-    .returning();
+  const [row] = await tx.insert(households).values({ name, adminUserId: userId }).returning();
 
   await tx.insert(householdUsers).values({ householdId: row!.id, userId });
 
@@ -244,7 +245,8 @@ export async function moveToHouseholdOfOne(
   householdId: string,
   userId: string,
   version?: number,
-  removedBy?: string
+  removedBy?: string,
+  name = NEW_HOUSEHOLD_NAME
 ): Promise<MovedOutcome> {
   return await lockedTransaction(async (tx) => {
     const [household] = await lockHouseholds(tx, [householdId]);
@@ -280,7 +282,7 @@ export async function moveToHouseholdOfOne(
       return staleOutcome();
     }
 
-    const ofOne = await insertHouseholdOfOne(tx, userId);
+    const ofOne = await insertHouseholdOfOne(tx, userId, name);
 
     // The triggers moved the recipes and cookbooks; what they carry of the old household follows.
     await carryRecipeEntriesTx(tx, ofOne.id);
@@ -440,9 +442,10 @@ export async function kickUserFromHousehold(
   householdId: string,
   userIdToKick: string,
   adminUserId: string,
-  version?: number
+  version?: number,
+  name?: string
 ): Promise<MovedOutcome> {
-  return await moveToHouseholdOfOne(householdId, userIdToKick, version, adminUserId);
+  return await moveToHouseholdOfOne(householdId, userIdToKick, version, adminUserId, name);
 }
 
 /** Hands the admin role to another member, checked under the household's lock. */
@@ -520,6 +523,44 @@ export async function renameHouseholdOfOne(userId: string, name: string): Promis
 
     return household.id;
   });
+}
+
+/** The admin names the household; the version guards a rename over one the admin has not seen. */
+export async function renameHousehold(
+  householdId: string,
+  adminUserId: string,
+  name: string,
+  version?: number
+): Promise<MutationOutcome<HouseholdDto>> {
+  const whereConditions = [eq(households.id, householdId), eq(households.adminUserId, adminUserId)];
+
+  if (version) whereConditions.push(eq(households.version, version));
+
+  const [row] = await db
+    .update(households)
+    .set({ name, updatedAt: new Date(), version: sql`${households.version} + 1` })
+    .where(and(...whereConditions))
+    .returning();
+
+  return row ? appliedOutcome(HouseholdSelectBaseSchema.parse(row)) : staleOutcome();
+}
+
+/** Gives every household still carrying the sign-up default a random name; how many it renamed. */
+export async function nameDefaultHouseholds(name: () => string): Promise<number> {
+  const unnamed = await db
+    .select({ id: households.id })
+    .from(households)
+    .where(eq(households.name, NEW_HOUSEHOLD_NAME));
+
+  for (const { id } of unnamed) {
+    // Guarded again, so a rename since the read stands.
+    await db
+      .update(households)
+      .set({ name: name(), updatedAt: new Date(), version: sql`${households.version} + 1` })
+      .where(and(eq(households.id, id), eq(households.name, NEW_HOUSEHOLD_NAME)));
+  }
+
+  return unnamed.length;
 }
 
 /** What one account deletion did, for the work that runs once it committed. */

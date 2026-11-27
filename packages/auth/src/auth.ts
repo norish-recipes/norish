@@ -14,6 +14,7 @@ import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { ServerConfigKeys } from "@norish/config/zod/server-config";
 import { db } from "@norish/db/drizzle";
 import { setApiKeyAuthService } from "@norish/db/repositories/api-keys";
+import { renameHouseholdOfOne } from "@norish/db/repositories/households";
 import { setConfig } from "@norish/db/repositories/server-config";
 import { countUsers, getAdapterUserById } from "@norish/db/repositories/users";
 import * as schema from "@norish/db/schema/auth";
@@ -22,6 +23,7 @@ import { authLogger } from "@norish/shared-server/logger";
 import { keepsOfferedSignInMethod, LAST_SIGN_IN_METHOD } from "@norish/shared/contracts/dto/auth";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@norish/shared/lib/auth/password";
 import { addBasePath } from "@norish/shared/lib/base-path";
+import { randomHouseholdName } from "@norish/shared/lib/household-names";
 
 import { consumeApiKeyRequest } from "./api-key-rate-limit";
 import {
@@ -31,6 +33,7 @@ import {
   storeOIDCProfile,
 } from "./claim-processor";
 import { API_KEY_HEADERS } from "./credentials";
+import { claimsNameHouseholds } from "./household-name";
 import {
   getCachedGitHubProvider,
   getCachedGoogleProvider,
@@ -433,6 +436,11 @@ function createBetterAuth() {
             return result;
           },
           after: async (user) => {
+            // The sign-up trigger names the household the default; only a claim may name it then.
+            if (!claimsNameHouseholds()) {
+              await renameHouseholdOfOne(user.id, randomHouseholdName());
+            }
+
             // If this was the first user, disable registration
             const userCount = await countUsers();
 

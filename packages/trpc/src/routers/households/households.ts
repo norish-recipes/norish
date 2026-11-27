@@ -5,6 +5,7 @@ import type {
   HouseholdAdminSettingsDto,
   HouseholdSettingsDto,
 } from "@norish/shared/contracts/dto/household";
+import { claimsNameHouseholds, newHouseholdName } from "@norish/auth/household-name";
 import {
   getHouseholdAllergyNames,
   getHouseholdForUser,
@@ -13,6 +14,7 @@ import {
   kickUserFromHousehold,
   moveToHouseholdOfOne,
   regenerateJoinCode,
+  renameHousehold,
   transferHouseholdAdmin,
 } from "@norish/db";
 import { trpcLogger as log } from "@norish/shared-server/logger";
@@ -25,6 +27,7 @@ import {
   KickHouseholdUserInputSchema,
   LeaveHouseholdInputSchema,
   RegenerateHouseholdJoinCodeInputSchema,
+  RenameHouseholdInputSchema,
   TransferHouseholdAdminInputSchema,
 } from "@norish/shared/contracts/zod";
 import { JOIN_REFUSALS } from "@norish/shared/lib/join-refusals";
@@ -113,7 +116,7 @@ const get = authedProcedure.query(async ({ ctx }) => {
     throw new TRPCError({ code: "NOT_FOUND", message: "Household not found" });
   }
 
-  return { household, currentUserId: ctx.user.id };
+  return { household, currentUserId: ctx.user.id, claimsNameHouseholds: claimsNameHouseholds() };
 });
 
 const join = authedProcedure
@@ -193,7 +196,7 @@ const leave = authedProcedure.input(LeaveHouseholdInputSchema).mutation(async ({
   }
 
   // Remove user async and emit events - fire and forget
-  void moveToHouseholdOfOne(householdId, ctx.user.id, version)
+  void moveToHouseholdOfOne(householdId, ctx.user.id, version, undefined, newHouseholdName())
     .then(async (result) => {
       if (result.stale) {
         log.info(
@@ -280,7 +283,7 @@ const kick = authedProcedure
     }
 
     // Kick user async and emit events
-    void kickUserFromHousehold(householdId, userIdToKick, ctx.user.id, version)
+    void kickUserFromHousehold(householdId, userIdToKick, ctx.user.id, version, newHouseholdName())
       .then(async (result) => {
         if (result.stale) {
           log.info(
@@ -396,6 +399,38 @@ const regenerateCode = authedProcedure
     return { success: true };
   });
 
+const rename = authedProcedure
+  .input(RenameHouseholdInputSchema)
+  .mutation(async ({ ctx, input }) => {
+    const { householdId, name, version } = input;
+
+    if (claimsNameHouseholds()) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "Sign-in claims name the households" });
+    }
+    if (!(await isUserHouseholdAdmin(householdId, ctx.user.id))) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Only the household admin can rename the household",
+      });
+    }
+
+    const result = await renameHousehold(householdId, ctx.user.id, name, version);
+
+    if (result.stale || !result.value) {
+      log.info({ userId: ctx.user.id, householdId, version }, "Refused a stale household rename");
+      throw new TRPCError({ code: "CONFLICT", message: "Household not renamed" });
+    }
+
+    log.info({ userId: ctx.user.id, householdId }, "Household renamed");
+    void households.publish(
+      "renamed",
+      { name: result.value.name, version: result.value.version },
+      { householdId }
+    );
+
+    return { success: true };
+  });
+
 const transferAdmin = authedProcedure
   .input(TransferHouseholdAdminInputSchema)
   .mutation(async ({ ctx, input }) => {
@@ -467,5 +502,6 @@ export const householdsRouter = router({
   leave,
   kick,
   regenerateCode,
+  rename,
   transferAdmin,
 });
