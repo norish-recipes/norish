@@ -1,8 +1,8 @@
+import type { RemovedShareLink } from "@norish/db/repositories/share-link-helpers";
 import type {
   ShareLinkLifecycleEventDto,
   ShareLinkSummaryDto,
 } from "@norish/shared/contracts/dto/share-links";
-import type { RemovedShareLink } from "@norish/db/repositories/share-link-helpers";
 import { ShareLinkLifecycleEventSchema } from "@norish/shared/contracts/zod/share-links";
 
 import type { PolicyTarget } from "./domain";
