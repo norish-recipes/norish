@@ -307,6 +307,72 @@
       "codeLabel": "Code d’invitation",
       "codePlaceholder": "Code à 6 chiffres",
       "submitButton": "Rejoindre le foyer"
+    },
+    "shares": {
+      "given": {
+        "title": "Partagé avec",
+        "description": "Les foyers qui peuvent voir vos recettes ou votre planning de repas.",
+        "empty": "Partagé avec aucun foyer"
+      },
+      "received": {
+        "title": "Partagé avec nous",
+        "description": "Les foyers dont vous pouvez voir les recettes ou le planning de repas.",
+        "empty": "Aucun foyer ne partage avec vous"
+      },
+      "share": "Partager",
+      "shareWithHousehold": "Partager avec un foyer",
+      "inviteLink": "Lien d’invitation",
+      "hoursLeft": "{hours} h restantes",
+      "expired": "Expiré",
+      "until": "Jusqu’au {date, date, medium}",
+      "since": "Depuis le {date, date, medium}",
+      "what": {
+        "recipes": "Recettes",
+        "mealPlan": "Planning de repas"
+      },
+      "recipesAndCookbooks": "Recettes et livres de cuisine",
+      "everyoneSeesRecipes": "Tout le monde sur ce serveur les voit déjà",
+      "durations": {
+        "1day": "1 jour",
+        "1week": "1 semaine",
+        "1month": "1 mois",
+        "1year": "1 an",
+        "forever": "Pour toujours"
+      },
+      "shareLabel": "Partager",
+      "sharedLabel": "Partagé",
+      "sharesLabel": "Partage",
+      "theyShare": "Ils partagent",
+      "for": "Durée",
+      "ends": "Se termine",
+      "never": "Jamais",
+      "extendFor": "Prolonger de",
+      "linkWorks": "Le lien fonctionne",
+      "onceFor24Hours": "Une fois, pendant 24 heures",
+      "newShare": "Nouveau partage",
+      "createInvite": "Créer l’invitation",
+      "newInviteLink": "Nouveau lien d’invitation",
+      "save": "Enregistrer",
+      "extend": "Prolonger",
+      "change": "Modifier",
+      "endShare": "Arrêter le partage",
+      "endModal": {
+        "givenTitle": "Arrêter de partager avec {name} ?",
+        "givenMessage": "Ils perdent l’accès immédiatement. Les copies qu’ils ont enregistrées restent les leurs.",
+        "receivedTitle": "Arrêter le partage de {name} ?",
+        "receivedMessage": "Vous perdez l’accès immédiatement. Les copies que vous avez enregistrées restent les vôtres.",
+        "inviteTitle": "Arrêter cette invitation ?",
+        "inviteMessage": "Son lien ne fonctionnera plus.",
+        "confirm": "Arrêter le partage"
+      },
+      "invite": {
+        "wantsToShare": "souhaite partager avec {name}",
+        "forUntil": "{duration}, jusqu’au {date}",
+        "onlyAdmin": "Seul {name}, l’administrateur de votre foyer, peut accepter.",
+        "onlyAdminUnnamed": "Seul l’administrateur de votre foyer peut accepter.",
+        "accept": "Accepter",
+        "decline": "Refuser"
+      }
     }
   },
   "caldav": {

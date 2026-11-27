@@ -323,6 +323,25 @@
       "shared": "Leave your household first to join another one.",
       "busy": "That household was changing just then. Try again.",
       "tooManyTries": "Too many join codes tried. Try again later."
+    },
+    "shares": {
+      "accepted": "Share accepted",
+      "refused": {
+        "gone": "This invite no longer works.",
+        "used": "This invite has already been used.",
+        "expired": "This invite has expired.",
+        "own": "This invite is from your own household.",
+        "already": "This household already shares with you.",
+        "notAdmin": "Only your household’s admin can accept."
+      },
+      "failed": {
+        "create": "The share was not created.",
+        "invite": "No new invite link was made.",
+        "change": "The share was not changed.",
+        "extend": "The share was not extended.",
+        "end": "The share was not ended.",
+        "accept": "The share was not accepted."
+      }
     }
   },
   "photos": {

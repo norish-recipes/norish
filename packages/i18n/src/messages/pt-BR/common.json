@@ -323,6 +323,25 @@
       "shared": "Saia primeiro da sua casa para entrar em outra.",
       "busy": "Essa casa estava sendo alterada naquele momento. Tente novamente.",
       "tooManyTries": "Muitas tentativas de código de entrada. Tente novamente mais tarde."
+    },
+    "shares": {
+      "accepted": "Compartilhamento aceito",
+      "refused": {
+        "gone": "Este convite não funciona mais.",
+        "used": "Este convite já foi usado.",
+        "expired": "Este convite expirou.",
+        "own": "Este convite é da sua própria casa.",
+        "already": "Esta casa já compartilha com você.",
+        "notAdmin": "Só quem administra sua casa pode aceitar."
+      },
+      "failed": {
+        "create": "O compartilhamento não foi criado.",
+        "invite": "Nenhum novo link de convite foi criado.",
+        "change": "O compartilhamento não foi alterado.",
+        "extend": "O compartilhamento não foi estendido.",
+        "end": "O compartilhamento não foi encerrado.",
+        "accept": "O compartilhamento não foi aceito."
+      }
     }
   },
   "photos": {

@@ -307,6 +307,72 @@
       "codeLabel": "Código de unión",
       "codePlaceholder": "Código de 6 dígitos",
       "submitButton": "Unirse al hogar"
+    },
+    "shares": {
+      "given": {
+        "title": "Compartido con",
+        "description": "Hogares que pueden ver tus recetas o tu plan de comidas.",
+        "empty": "No compartido con ningún hogar"
+      },
+      "received": {
+        "title": "Compartido con nosotros",
+        "description": "Hogares cuyas recetas o plan de comidas puedes ver.",
+        "empty": "Ningún hogar comparte contigo"
+      },
+      "share": "Compartir",
+      "shareWithHousehold": "Compartir con un hogar",
+      "inviteLink": "Enlace de invitación",
+      "hoursLeft": "Quedan {hours} h",
+      "expired": "Caducado",
+      "until": "Hasta el {date, date, medium}",
+      "since": "Desde el {date, date, medium}",
+      "what": {
+        "recipes": "Recetas",
+        "mealPlan": "Plan de comidas"
+      },
+      "recipesAndCookbooks": "Recetas y recetarios",
+      "everyoneSeesRecipes": "Todos en este servidor ya las ven",
+      "durations": {
+        "1day": "1 día",
+        "1week": "1 semana",
+        "1month": "1 mes",
+        "1year": "1 año",
+        "forever": "Para siempre"
+      },
+      "shareLabel": "Compartir",
+      "sharedLabel": "Compartido",
+      "sharesLabel": "Comparte",
+      "theyShare": "Comparten",
+      "for": "Durante",
+      "ends": "Termina",
+      "never": "Nunca",
+      "extendFor": "Ampliar",
+      "linkWorks": "El enlace funciona",
+      "onceFor24Hours": "Una vez, durante 24 horas",
+      "newShare": "Nuevo compartido",
+      "createInvite": "Crear invitación",
+      "newInviteLink": "Nuevo enlace de invitación",
+      "save": "Guardar",
+      "extend": "Ampliar",
+      "change": "Cambiar",
+      "endShare": "Dejar de compartir",
+      "endModal": {
+        "givenTitle": "¿Dejar de compartir con {name}?",
+        "givenMessage": "Pierden el acceso de inmediato. Las copias que guardaron siguen siendo suyas.",
+        "receivedTitle": "¿Terminar lo que comparte {name}?",
+        "receivedMessage": "Pierdes el acceso de inmediato. Las copias que guardaste siguen siendo tuyas.",
+        "inviteTitle": "¿Terminar esta invitación?",
+        "inviteMessage": "Su enlace dejará de funcionar.",
+        "confirm": "Dejar de compartir"
+      },
+      "invite": {
+        "wantsToShare": "quiere compartir con {name}",
+        "forUntil": "{duration}, hasta el {date}",
+        "onlyAdmin": "Solo {name}, quien administra tu hogar, puede aceptar.",
+        "onlyAdminUnnamed": "Solo quien administra tu hogar puede aceptar.",
+        "accept": "Aceptar",
+        "decline": "Rechazar"
+      }
     }
   },
   "caldav": {

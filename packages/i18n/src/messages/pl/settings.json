@@ -307,6 +307,72 @@
       "codeLabel": "Kod dołączenia",
       "codePlaceholder": "6-cyfrowy kod",
       "submitButton": "Dołącz do gospodarstwa domowego"
+    },
+    "shares": {
+      "given": {
+        "title": "Udostępnione dla",
+        "description": "Gospodarstwa domowe, które widzą wasze przepisy lub plan posiłków.",
+        "empty": "Nieudostępnione żadnemu gospodarstwu"
+      },
+      "received": {
+        "title": "Udostępnione nam",
+        "description": "Gospodarstwa domowe, których przepisy lub plan posiłków widzicie.",
+        "empty": "Żadne gospodarstwo nic wam nie udostępnia"
+      },
+      "share": "Udostępnij",
+      "shareWithHousehold": "Udostępnij gospodarstwu domowemu",
+      "inviteLink": "Link z zaproszeniem",
+      "hoursLeft": "Zostało {hours} godz.",
+      "expired": "Wygasło",
+      "until": "Do {date, date, medium}",
+      "since": "Od {date, date, medium}",
+      "what": {
+        "recipes": "Przepisy",
+        "mealPlan": "Plan posiłków"
+      },
+      "recipesAndCookbooks": "Przepisy i książki kucharskie",
+      "everyoneSeesRecipes": "Wszyscy na tym serwerze już je widzą",
+      "durations": {
+        "1day": "1 dzień",
+        "1week": "1 tydzień",
+        "1month": "1 miesiąc",
+        "1year": "1 rok",
+        "forever": "Na zawsze"
+      },
+      "shareLabel": "Udostępnij",
+      "sharedLabel": "Udostępnione",
+      "sharesLabel": "Udostępnia",
+      "theyShare": "Udostępniają",
+      "for": "Na",
+      "ends": "Kończy się",
+      "never": "Nigdy",
+      "extendFor": "Przedłuż o",
+      "linkWorks": "Link działa",
+      "onceFor24Hours": "Raz, przez 24 godziny",
+      "newShare": "Nowe udostępnienie",
+      "createInvite": "Utwórz zaproszenie",
+      "newInviteLink": "Nowy link z zaproszeniem",
+      "save": "Zapisz",
+      "extend": "Przedłuż",
+      "change": "Zmień",
+      "endShare": "Zakończ udostępnianie",
+      "endModal": {
+        "givenTitle": "Zakończyć udostępnianie dla {name}?",
+        "givenMessage": "Od razu tracą dostęp. Zapisane przez nich kopie zostają u nich.",
+        "receivedTitle": "Zakończyć udostępnianie od {name}?",
+        "receivedMessage": "Od razu tracicie dostęp. Zapisane przez was kopie zostają u was.",
+        "inviteTitle": "Zakończyć to zaproszenie?",
+        "inviteMessage": "Jego link przestanie działać.",
+        "confirm": "Zakończ udostępnianie"
+      },
+      "invite": {
+        "wantsToShare": "chce udostępnić gospodarstwu {name}",
+        "forUntil": "{duration}, do {date}",
+        "onlyAdmin": "Tylko {name}, administrator waszego gospodarstwa, może zaakceptować.",
+        "onlyAdminUnnamed": "Tylko administrator waszego gospodarstwa może zaakceptować.",
+        "accept": "Akceptuj",
+        "decline": "Odrzuć"
+      }
     }
   },
   "caldav": {

@@ -323,6 +323,25 @@
       "shared": "Verlassen Sie zuerst Ihren Haushalt, um einem anderen beizutreten.",
       "busy": "Dieser Haushalt wurde gerade geändert. Versuchen Sie es erneut.",
       "tooManyTries": "Zu viele Beitrittscodes ausprobiert. Versuchen Sie es später erneut."
+    },
+    "shares": {
+      "accepted": "Freigabe angenommen",
+      "refused": {
+        "gone": "Diese Einladung funktioniert nicht mehr.",
+        "used": "Diese Einladung wurde bereits verwendet.",
+        "expired": "Diese Einladung ist abgelaufen.",
+        "own": "Diese Einladung stammt aus Ihrem eigenen Haushalt.",
+        "already": "Dieser Haushalt teilt bereits mit Ihnen.",
+        "notAdmin": "Nur der Admin Ihres Haushalts kann annehmen."
+      },
+      "failed": {
+        "create": "Die Freigabe wurde nicht erstellt.",
+        "invite": "Es wurde kein neuer Einladungslink erstellt.",
+        "change": "Die Freigabe wurde nicht geändert.",
+        "extend": "Die Freigabe wurde nicht verlängert.",
+        "end": "Die Freigabe wurde nicht beendet.",
+        "accept": "Die Freigabe wurde nicht angenommen."
+      }
     }
   },
   "photos": {

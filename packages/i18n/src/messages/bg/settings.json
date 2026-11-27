@@ -307,6 +307,72 @@
       "codeLabel": "Код за присъединяване",
       "codePlaceholder": "6-цифрен код",
       "submitButton": "Присъедини се към домакинството"
+    },
+    "shares": {
+      "given": {
+        "title": "Споделено с",
+        "description": "Домакинства, които виждат вашите рецепти или хранителен план.",
+        "empty": "Не е споделено с никое домакинство"
+      },
+      "received": {
+        "title": "Споделено с нас",
+        "description": "Домакинства, чиито рецепти или хранителен план виждате.",
+        "empty": "Никое домакинство не споделя с вас"
+      },
+      "share": "Сподели",
+      "shareWithHousehold": "Сподели с домакинство",
+      "inviteLink": "Линк за покана",
+      "hoursLeft": "Остават {hours} ч",
+      "expired": "Изтекло",
+      "until": "До {date, date, medium}",
+      "since": "От {date, date, medium}",
+      "what": {
+        "recipes": "Рецепти",
+        "mealPlan": "Хранителен план"
+      },
+      "recipesAndCookbooks": "Рецепти и готварски книги",
+      "everyoneSeesRecipes": "Всички на този сървър вече ги виждат",
+      "durations": {
+        "1day": "1 ден",
+        "1week": "1 седмица",
+        "1month": "1 месец",
+        "1year": "1 година",
+        "forever": "Завинаги"
+      },
+      "shareLabel": "Сподели",
+      "sharedLabel": "Споделено",
+      "sharesLabel": "Споделя",
+      "theyShare": "Те споделят",
+      "for": "За",
+      "ends": "Приключва",
+      "never": "Никога",
+      "extendFor": "Удължи с",
+      "linkWorks": "Линкът работи",
+      "onceFor24Hours": "Веднъж, за 24 часа",
+      "newShare": "Ново споделяне",
+      "createInvite": "Създай покана",
+      "newInviteLink": "Нов линк за покана",
+      "save": "Запази",
+      "extend": "Удължи",
+      "change": "Промени",
+      "endShare": "Спри споделянето",
+      "endModal": {
+        "givenTitle": "Да спре ли споделянето с {name}?",
+        "givenMessage": "Те губят достъп веднага. Запазените от тях копия остават техни.",
+        "receivedTitle": "Да спре ли споделянето от {name}?",
+        "receivedMessage": "Губите достъп веднага. Запазените от вас копия остават ваши.",
+        "inviteTitle": "Да спре ли тази покана?",
+        "inviteMessage": "Линкът ѝ спира да работи.",
+        "confirm": "Спри споделянето"
+      },
+      "invite": {
+        "wantsToShare": "искат да споделят с {name}",
+        "forUntil": "{duration}, до {date}",
+        "onlyAdmin": "Само {name}, администраторът на домакинството ви, може да приеме.",
+        "onlyAdminUnnamed": "Само администраторът на домакинството ви може да приеме.",
+        "accept": "Приеми",
+        "decline": "Откажи"
+      }
     }
   },
   "caldav": {

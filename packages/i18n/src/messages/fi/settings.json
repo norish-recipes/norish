@@ -307,6 +307,72 @@
       "codeLabel": "Liittymiskoodi",
       "codePlaceholder": "6-numeroinen koodi",
       "submitButton": "Liity kotitalouteen"
+    },
+    "shares": {
+      "given": {
+        "title": "Jaettu",
+        "description": "Kotitaloudet, jotka näkevät reseptisi tai ateriasuunnitelmasi.",
+        "empty": "Ei jaettu yhdellekään kotitaloudelle"
+      },
+      "received": {
+        "title": "Jaettu meille",
+        "description": "Kotitaloudet, joiden reseptit tai ateriasuunnitelman näet.",
+        "empty": "Mikään kotitalous ei jaa kanssanne"
+      },
+      "share": "Jaa",
+      "shareWithHousehold": "Jaa kotitaloudelle",
+      "inviteLink": "Kutsulinkki",
+      "hoursLeft": "{hours} t jäljellä",
+      "expired": "Vanhentunut",
+      "until": "{date, date, medium} asti",
+      "since": "{date, date, medium} alkaen",
+      "what": {
+        "recipes": "Reseptit",
+        "mealPlan": "Ateriasuunnitelma"
+      },
+      "recipesAndCookbooks": "Reseptit ja keittokirjat",
+      "everyoneSeesRecipes": "Kaikki tällä palvelimella näkevät ne jo",
+      "durations": {
+        "1day": "1 päivä",
+        "1week": "1 viikko",
+        "1month": "1 kuukausi",
+        "1year": "1 vuosi",
+        "forever": "Ikuisesti"
+      },
+      "shareLabel": "Jaa",
+      "sharedLabel": "Jaettu",
+      "sharesLabel": "Jakaa",
+      "theyShare": "He jakavat",
+      "for": "Kesto",
+      "ends": "Päättyy",
+      "never": "Ei koskaan",
+      "extendFor": "Jatka ajalla",
+      "linkWorks": "Linkki toimii",
+      "onceFor24Hours": "Kerran, 24 tunnin ajan",
+      "newShare": "Uusi jako",
+      "createInvite": "Luo kutsu",
+      "newInviteLink": "Uusi kutsulinkki",
+      "save": "Tallenna",
+      "extend": "Jatka",
+      "change": "Muuta",
+      "endShare": "Lopeta jako",
+      "endModal": {
+        "givenTitle": "Lopetetaanko jakaminen kotitaloudelle {name}?",
+        "givenMessage": "He menettävät pääsyn heti. Heidän tallentamansa kopiot jäävät heille.",
+        "receivedTitle": "Lopetetaanko kotitalouden {name} jako?",
+        "receivedMessage": "Menetät pääsyn heti. Tallentamasi kopiot jäävät sinulle.",
+        "inviteTitle": "Lopetetaanko tämä kutsu?",
+        "inviteMessage": "Sen linkki lakkaa toimimasta.",
+        "confirm": "Lopeta jako"
+      },
+      "invite": {
+        "wantsToShare": "haluaa jakaa kotitaloudelle {name}",
+        "forUntil": "{duration}, {date} asti",
+        "onlyAdmin": "Vain {name}, kotitaloutesi ylläpitäjä, voi hyväksyä.",
+        "onlyAdminUnnamed": "Vain kotitaloutesi ylläpitäjä voi hyväksyä.",
+        "accept": "Hyväksy",
+        "decline": "Hylkää"
+      }
     }
   },
   "caldav": {

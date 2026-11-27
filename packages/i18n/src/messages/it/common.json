@@ -323,6 +323,25 @@
       "shared": "Lascia prima la tua famiglia per unirti a un'altra.",
       "busy": "Quella famiglia era in fase di modifica. Riprova.",
       "tooManyTries": "Troppi codici di accesso provati. Riprova più tardi."
+    },
+    "shares": {
+      "accepted": "Condivisione accettata",
+      "refused": {
+        "gone": "Questo invito non funziona più.",
+        "used": "Questo invito è già stato usato.",
+        "expired": "Questo invito è scaduto.",
+        "own": "Questo invito viene dalla tua famiglia.",
+        "already": "Questa famiglia condivide già con te.",
+        "notAdmin": "Solo l’amministratore della tua famiglia può accettare."
+      },
+      "failed": {
+        "create": "La condivisione non è stata creata.",
+        "invite": "Non è stato creato nessun nuovo link d’invito.",
+        "change": "La condivisione non è stata modificata.",
+        "extend": "La condivisione non è stata estesa.",
+        "end": "La condivisione non è stata terminata.",
+        "accept": "La condivisione non è stata accettata."
+      }
     }
   },
   "photos": {

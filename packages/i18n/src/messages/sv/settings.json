@@ -307,6 +307,72 @@
       "codeLabel": "Inbjudningskod",
       "codePlaceholder": "Kod med 6 siffror",
       "submitButton": "Gå med i hushåll"
+    },
+    "shares": {
+      "given": {
+        "title": "Delat med",
+        "description": "Hushåll som kan se era recept eller er måltidsplan.",
+        "empty": "Inte delat med något hushåll"
+      },
+      "received": {
+        "title": "Delat med oss",
+        "description": "Hushåll vars recept eller måltidsplan ni kan se.",
+        "empty": "Inget hushåll delar med er"
+      },
+      "share": "Dela",
+      "shareWithHousehold": "Dela med ett hushåll",
+      "inviteLink": "Inbjudningslänk",
+      "hoursLeft": "{hours} h kvar",
+      "expired": "Utgånget",
+      "until": "Till {date, date, medium}",
+      "since": "Sedan {date, date, medium}",
+      "what": {
+        "recipes": "Recept",
+        "mealPlan": "Måltidsplan"
+      },
+      "recipesAndCookbooks": "Recept och kokböcker",
+      "everyoneSeesRecipes": "Alla på den här servern ser dem redan",
+      "durations": {
+        "1day": "1 dag",
+        "1week": "1 vecka",
+        "1month": "1 månad",
+        "1year": "1 år",
+        "forever": "För alltid"
+      },
+      "shareLabel": "Dela",
+      "sharedLabel": "Delat",
+      "sharesLabel": "Delar",
+      "theyShare": "De delar",
+      "for": "I",
+      "ends": "Slutar",
+      "never": "Aldrig",
+      "extendFor": "Förläng med",
+      "linkWorks": "Länken fungerar",
+      "onceFor24Hours": "En gång, i 24 timmar",
+      "newShare": "Ny delning",
+      "createInvite": "Skapa inbjudan",
+      "newInviteLink": "Ny inbjudningslänk",
+      "save": "Spara",
+      "extend": "Förläng",
+      "change": "Ändra",
+      "endShare": "Avsluta delning",
+      "endModal": {
+        "givenTitle": "Sluta dela med {name}?",
+        "givenMessage": "De förlorar åtkomsten direkt. Kopior de har sparat förblir deras.",
+        "receivedTitle": "Avsluta delningen från {name}?",
+        "receivedMessage": "Ni förlorar åtkomsten direkt. Kopior ni har sparat förblir era.",
+        "inviteTitle": "Avsluta den här inbjudan?",
+        "inviteMessage": "Länken slutar fungera.",
+        "confirm": "Avsluta delning"
+      },
+      "invite": {
+        "wantsToShare": "vill dela med {name}",
+        "forUntil": "{duration}, till {date}",
+        "onlyAdmin": "Bara {name}, hushållets administratör, kan godkänna.",
+        "onlyAdminUnnamed": "Bara hushållets administratör kan godkänna.",
+        "accept": "Godkänn",
+        "decline": "Avböj"
+      }
     }
   },
   "caldav": {

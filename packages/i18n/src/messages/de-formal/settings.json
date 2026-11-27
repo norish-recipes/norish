@@ -307,6 +307,72 @@
       "codeLabel": "Beitrittscode",
       "codePlaceholder": "6-stelliger Code",
       "submitButton": "Haushalt beitreten"
+    },
+    "shares": {
+      "given": {
+        "title": "Geteilt mit",
+        "description": "Haushalte, die Ihre Rezepte oder Ihren Essensplan sehen können.",
+        "empty": "Mit keinem Haushalt geteilt"
+      },
+      "received": {
+        "title": "Mit uns geteilt",
+        "description": "Haushalte, deren Rezepte oder Essensplan Sie sehen können.",
+        "empty": "Kein Haushalt teilt mit Ihnen"
+      },
+      "share": "Teilen",
+      "shareWithHousehold": "Mit einem Haushalt teilen",
+      "inviteLink": "Einladungslink",
+      "hoursLeft": "Noch {hours} Std.",
+      "expired": "Abgelaufen",
+      "until": "Bis {date, date, medium}",
+      "since": "Seit {date, date, medium}",
+      "what": {
+        "recipes": "Rezepte",
+        "mealPlan": "Essensplan"
+      },
+      "recipesAndCookbooks": "Rezepte und Kochbücher",
+      "everyoneSeesRecipes": "Alle auf diesem Server sehen sie bereits",
+      "durations": {
+        "1day": "1 Tag",
+        "1week": "1 Woche",
+        "1month": "1 Monat",
+        "1year": "1 Jahr",
+        "forever": "Für immer"
+      },
+      "shareLabel": "Teilen",
+      "sharedLabel": "Geteilt",
+      "sharesLabel": "Teilt",
+      "theyShare": "Sie teilen",
+      "for": "Für",
+      "ends": "Endet",
+      "never": "Nie",
+      "extendFor": "Verlängern um",
+      "linkWorks": "Link gilt",
+      "onceFor24Hours": "Einmal, 24 Stunden lang",
+      "newShare": "Neue Freigabe",
+      "createInvite": "Einladung erstellen",
+      "newInviteLink": "Neuer Einladungslink",
+      "save": "Speichern",
+      "extend": "Verlängern",
+      "change": "Ändern",
+      "endShare": "Freigabe beenden",
+      "endModal": {
+        "givenTitle": "Teilen mit {name} beenden?",
+        "givenMessage": "Sie verlieren sofort den Zugriff. Gespeicherte Kopien bleiben ihre.",
+        "receivedTitle": "Freigabe von {name} beenden?",
+        "receivedMessage": "Sie verlieren sofort den Zugriff. Gespeicherte Kopien bleiben Ihre.",
+        "inviteTitle": "Diese Einladung beenden?",
+        "inviteMessage": "Ihr Link funktioniert dann nicht mehr.",
+        "confirm": "Freigabe beenden"
+      },
+      "invite": {
+        "wantsToShare": "möchte mit {name} teilen",
+        "forUntil": "{duration}, bis {date}",
+        "onlyAdmin": "Nur {name}, der Admin Ihres Haushalts, kann annehmen.",
+        "onlyAdminUnnamed": "Nur der Admin Ihres Haushalts kann annehmen.",
+        "accept": "Annehmen",
+        "decline": "Ablehnen"
+      }
     }
   },
   "caldav": {

@@ -323,6 +323,25 @@
       "shared": "Quittez d'abord votre foyer pour en rejoindre un autre.",
       "busy": "Ce foyer était en cours de modification. Réessayez.",
       "tooManyTries": "Trop de codes d'invitation essayés. Réessayez plus tard."
+    },
+    "shares": {
+      "accepted": "Partage accepté",
+      "refused": {
+        "gone": "Cette invitation ne fonctionne plus.",
+        "used": "Cette invitation a déjà été utilisée.",
+        "expired": "Cette invitation a expiré.",
+        "own": "Cette invitation vient de votre propre foyer.",
+        "already": "Ce foyer partage déjà avec vous.",
+        "notAdmin": "Seul l’administrateur de votre foyer peut accepter."
+      },
+      "failed": {
+        "create": "Le partage n’a pas été créé.",
+        "invite": "Aucun nouveau lien d’invitation n’a été créé.",
+        "change": "Le partage n’a pas été modifié.",
+        "extend": "Le partage n’a pas été prolongé.",
+        "end": "Le partage n’a pas été arrêté.",
+        "accept": "Le partage n’a pas été accepté."
+      }
     }
   },
   "photos": {

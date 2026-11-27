@@ -307,6 +307,72 @@
       "codeLabel": "Код приглашения",
       "codePlaceholder": "6-значный код",
       "submitButton": "Присоединиться"
+    },
+    "shares": {
+      "given": {
+        "title": "Общий доступ для",
+        "description": "Семейные группы, которые видят ваши рецепты или план питания.",
+        "empty": "Ни с одной семейной группой не поделились"
+      },
+      "received": {
+        "title": "Поделились с нами",
+        "description": "Семейные группы, чьи рецепты или план питания вы видите.",
+        "empty": "С вами никто не делится"
+      },
+      "share": "Поделиться",
+      "shareWithHousehold": "Поделиться с семейной группой",
+      "inviteLink": "Ссылка-приглашение",
+      "hoursLeft": "Осталось {hours} ч",
+      "expired": "Истёк",
+      "until": "До {date, date, medium}",
+      "since": "С {date, date, medium}",
+      "what": {
+        "recipes": "Рецепты",
+        "mealPlan": "План питания"
+      },
+      "recipesAndCookbooks": "Рецепты и кулинарные книги",
+      "everyoneSeesRecipes": "Все на этом сервере их уже видят",
+      "durations": {
+        "1day": "1 день",
+        "1week": "1 неделя",
+        "1month": "1 месяц",
+        "1year": "1 год",
+        "forever": "Навсегда"
+      },
+      "shareLabel": "Поделиться",
+      "sharedLabel": "Открыто",
+      "sharesLabel": "Открывает",
+      "theyShare": "Они делятся",
+      "for": "Срок",
+      "ends": "Заканчивается",
+      "never": "Никогда",
+      "extendFor": "Продлить на",
+      "linkWorks": "Ссылка работает",
+      "onceFor24Hours": "Один раз, 24 часа",
+      "newShare": "Новый доступ",
+      "createInvite": "Создать приглашение",
+      "newInviteLink": "Новая ссылка-приглашение",
+      "save": "Сохранить",
+      "extend": "Продлить",
+      "change": "Изменить",
+      "endShare": "Закрыть доступ",
+      "endModal": {
+        "givenTitle": "Закрыть доступ для {name}?",
+        "givenMessage": "Они сразу потеряют доступ. Сохранённые ими копии останутся у них.",
+        "receivedTitle": "Закрыть доступ от {name}?",
+        "receivedMessage": "Вы сразу потеряете доступ. Сохранённые вами копии останутся у вас.",
+        "inviteTitle": "Отменить это приглашение?",
+        "inviteMessage": "Его ссылка перестанет работать.",
+        "confirm": "Закрыть доступ"
+      },
+      "invite": {
+        "wantsToShare": "хочет поделиться с {name}",
+        "forUntil": "{duration}, до {date}",
+        "onlyAdmin": "Принять может только {name}, администратор вашей семейной группы.",
+        "onlyAdminUnnamed": "Принять может только администратор вашей семейной группы.",
+        "accept": "Принять",
+        "decline": "Отклонить"
+      }
     }
   },
   "caldav": {

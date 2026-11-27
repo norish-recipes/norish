@@ -323,6 +323,25 @@
       "shared": "Lämna ditt hushåll först för att gå med i ett annat.",
       "busy": "Det hushållet ändrades just då. Försök igen.",
       "tooManyTries": "För många försök med inbjudningskoder. Försök igen senare."
+    },
+    "shares": {
+      "accepted": "Delning godkänd",
+      "refused": {
+        "gone": "Den här inbjudan fungerar inte längre.",
+        "used": "Den här inbjudan har redan använts.",
+        "expired": "Den här inbjudan har gått ut.",
+        "own": "Den här inbjudan kommer från ert eget hushåll.",
+        "already": "Det här hushållet delar redan med er.",
+        "notAdmin": "Bara hushållets administratör kan godkänna."
+      },
+      "failed": {
+        "create": "Delningen skapades inte.",
+        "invite": "Ingen ny inbjudningslänk skapades.",
+        "change": "Delningen ändrades inte.",
+        "extend": "Delningen förlängdes inte.",
+        "end": "Delningen avslutades inte.",
+        "accept": "Delningen godkändes inte."
+      }
     }
   },
   "photos": {

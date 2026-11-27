@@ -323,6 +323,25 @@
       "shared": "Verlaat eerst je huishouden om bij een ander te komen.",
       "busy": "Dat huishouden was net iets aan het wijzigen. Probeer het opnieuw.",
       "tooManyTries": "Te veel join codes geprobeerd. Probeer het later opnieuw."
+    },
+    "shares": {
+      "accepted": "Deling geaccepteerd",
+      "refused": {
+        "gone": "Deze uitnodiging werkt niet meer.",
+        "used": "Deze uitnodiging is al gebruikt.",
+        "expired": "Deze uitnodiging is verlopen.",
+        "own": "Deze uitnodiging komt van je eigen huishouden.",
+        "already": "Dit huishouden deelt al met jullie.",
+        "notAdmin": "Alleen de beheerder van je huishouden kan accepteren."
+      },
+      "failed": {
+        "create": "De deling is niet gemaakt.",
+        "invite": "Er is geen nieuwe uitnodigingslink gemaakt.",
+        "change": "De deling is niet gewijzigd.",
+        "extend": "De deling is niet verlengd.",
+        "end": "De deling is niet gestopt.",
+        "accept": "De deling is niet geaccepteerd."
+      }
     }
   },
   "photos": {

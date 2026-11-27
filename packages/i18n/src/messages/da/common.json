@@ -323,6 +323,25 @@
       "shared": "Forlad først din husstand for at blive medlem af en anden.",
       "busy": "Den husstand blev ændret lige i det øjeblik. Prøv igen.",
       "tooManyTries": "For mange forsøg med tilmeldingskoder. Prøv igen senere."
+    },
+    "shares": {
+      "accepted": "Deling accepteret",
+      "refused": {
+        "gone": "Denne invitation virker ikke længere.",
+        "used": "Denne invitation er allerede brugt.",
+        "expired": "Denne invitation er udløbet.",
+        "own": "Denne invitation er fra jeres egen husstand.",
+        "already": "Denne husstand deler allerede med jer.",
+        "notAdmin": "Kun husstandens administrator kan acceptere."
+      },
+      "failed": {
+        "create": "Delingen blev ikke oprettet.",
+        "invite": "Der blev ikke lavet et nyt invitationslink.",
+        "change": "Delingen blev ikke ændret.",
+        "extend": "Delingen blev ikke forlænget.",
+        "end": "Delingen blev ikke stoppet.",
+        "accept": "Delingen blev ikke accepteret."
+      }
     }
   },
   "photos": {

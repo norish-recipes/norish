@@ -307,6 +307,72 @@
       "codeLabel": "Tilmeldingskode",
       "codePlaceholder": "6-cifret kode",
       "submitButton": "Tilmeld husstand"
+    },
+    "shares": {
+      "given": {
+        "title": "Delt med",
+        "description": "Husstande, der kan se jeres opskrifter eller madplan.",
+        "empty": "Ikke delt med nogen husstand"
+      },
+      "received": {
+        "title": "Delt med os",
+        "description": "Husstande, hvis opskrifter eller madplan I kan se.",
+        "empty": "Ingen husstand deler med jer"
+      },
+      "share": "Del",
+      "shareWithHousehold": "Del med en husstand",
+      "inviteLink": "Invitationslink",
+      "hoursLeft": "{hours} t tilbage",
+      "expired": "Udløbet",
+      "until": "Indtil {date, date, medium}",
+      "since": "Siden {date, date, medium}",
+      "what": {
+        "recipes": "Opskrifter",
+        "mealPlan": "Madplan"
+      },
+      "recipesAndCookbooks": "Opskrifter og kogebøger",
+      "everyoneSeesRecipes": "Alle på denne server kan allerede se dem",
+      "durations": {
+        "1day": "1 dag",
+        "1week": "1 uge",
+        "1month": "1 måned",
+        "1year": "1 år",
+        "forever": "For altid"
+      },
+      "shareLabel": "Del",
+      "sharedLabel": "Delt",
+      "sharesLabel": "Deler",
+      "theyShare": "De deler",
+      "for": "I",
+      "ends": "Slutter",
+      "never": "Aldrig",
+      "extendFor": "Forlæng med",
+      "linkWorks": "Linket virker",
+      "onceFor24Hours": "Én gang, i 24 timer",
+      "newShare": "Ny deling",
+      "createInvite": "Opret invitation",
+      "newInviteLink": "Nyt invitationslink",
+      "save": "Gem",
+      "extend": "Forlæng",
+      "change": "Skift",
+      "endShare": "Stop deling",
+      "endModal": {
+        "givenTitle": "Stop med at dele med {name}?",
+        "givenMessage": "De mister adgangen med det samme. Kopier, de har gemt, forbliver deres.",
+        "receivedTitle": "Stop delingen fra {name}?",
+        "receivedMessage": "I mister adgangen med det samme. Kopier, I har gemt, forbliver jeres.",
+        "inviteTitle": "Stop denne invitation?",
+        "inviteMessage": "Linket holder op med at virke.",
+        "confirm": "Stop deling"
+      },
+      "invite": {
+        "wantsToShare": "vil dele med {name}",
+        "forUntil": "{duration}, indtil {date}",
+        "onlyAdmin": "Kun {name}, husstandens administrator, kan acceptere.",
+        "onlyAdminUnnamed": "Kun husstandens administrator kan acceptere.",
+        "accept": "Acceptér",
+        "decline": "Afvis"
+      }
     }
   },
   "caldav": {

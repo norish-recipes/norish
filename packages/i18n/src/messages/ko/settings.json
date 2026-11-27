@@ -307,6 +307,72 @@
       "codeLabel": "참여 코드",
       "codePlaceholder": "6자리 코드",
       "submitButton": "가구 참여"
+    },
+    "shares": {
+      "given": {
+        "title": "공유 중인 가구",
+        "description": "레시피나 식단을 볼 수 있는 가구입니다.",
+        "empty": "공유 중인 가구가 없습니다"
+      },
+      "received": {
+        "title": "우리와 공유",
+        "description": "레시피나 식단을 볼 수 있게 해 준 가구입니다.",
+        "empty": "우리와 공유하는 가구가 없습니다"
+      },
+      "share": "공유",
+      "shareWithHousehold": "가구와 공유",
+      "inviteLink": "초대 링크",
+      "hoursLeft": "{hours}시간 남음",
+      "expired": "만료됨",
+      "until": "{date, date, medium}까지",
+      "since": "{date, date, medium}부터",
+      "what": {
+        "recipes": "레시피",
+        "mealPlan": "식단"
+      },
+      "recipesAndCookbooks": "레시피와 요리책",
+      "everyoneSeesRecipes": "이 서버의 모든 사람이 이미 볼 수 있습니다",
+      "durations": {
+        "1day": "1일",
+        "1week": "1주",
+        "1month": "1개월",
+        "1year": "1년",
+        "forever": "영구"
+      },
+      "shareLabel": "공유",
+      "sharedLabel": "공유 항목",
+      "sharesLabel": "공유 항목",
+      "theyShare": "공유하는 항목",
+      "for": "기간",
+      "ends": "종료",
+      "never": "없음",
+      "extendFor": "연장 기간",
+      "linkWorks": "링크 사용",
+      "onceFor24Hours": "한 번, 24시간 동안",
+      "newShare": "새 공유",
+      "createInvite": "초대 만들기",
+      "newInviteLink": "새 초대 링크",
+      "save": "저장",
+      "extend": "연장",
+      "change": "변경",
+      "endShare": "공유 종료",
+      "endModal": {
+        "givenTitle": "{name}과의 공유를 종료할까요?",
+        "givenMessage": "즉시 접근 권한을 잃습니다. 그쪽에서 저장한 사본은 그대로 남습니다.",
+        "receivedTitle": "{name}의 공유를 종료할까요?",
+        "receivedMessage": "즉시 접근 권한을 잃습니다. 저장한 사본은 그대로 남습니다.",
+        "inviteTitle": "이 초대를 종료할까요?",
+        "inviteMessage": "초대 링크가 더 이상 작동하지 않습니다.",
+        "confirm": "공유 종료"
+      },
+      "invite": {
+        "wantsToShare": "{name}과 공유하려고 합니다",
+        "forUntil": "{duration}, {date}까지",
+        "onlyAdmin": "가구 관리자인 {name}만 수락할 수 있습니다.",
+        "onlyAdminUnnamed": "가구 관리자만 수락할 수 있습니다.",
+        "accept": "수락",
+        "decline": "거절"
+      }
     }
   },
   "caldav": {

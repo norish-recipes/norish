@@ -307,6 +307,72 @@
       "codeLabel": "Invitasjonskode",
       "codePlaceholder": "6-sifret kode",
       "submitButton": "Bli med i husstand"
+    },
+    "shares": {
+      "given": {
+        "title": "Delt med",
+        "description": "Husstander som kan se oppskriftene eller måltidsplanen deres.",
+        "empty": "Ikke delt med noen husstand"
+      },
+      "received": {
+        "title": "Delt med oss",
+        "description": "Husstander dere kan se oppskriftene eller måltidsplanen til.",
+        "empty": "Ingen husstand deler med dere"
+      },
+      "share": "Del",
+      "shareWithHousehold": "Del med en husstand",
+      "inviteLink": "Invitasjonslenke",
+      "hoursLeft": "{hours} t igjen",
+      "expired": "Utløpt",
+      "until": "Til {date, date, medium}",
+      "since": "Siden {date, date, medium}",
+      "what": {
+        "recipes": "Oppskrifter",
+        "mealPlan": "Måltidsplan"
+      },
+      "recipesAndCookbooks": "Oppskrifter og kokebøker",
+      "everyoneSeesRecipes": "Alle på denne serveren ser dem allerede",
+      "durations": {
+        "1day": "1 dag",
+        "1week": "1 uke",
+        "1month": "1 måned",
+        "1year": "1 år",
+        "forever": "For alltid"
+      },
+      "shareLabel": "Del",
+      "sharedLabel": "Delt",
+      "sharesLabel": "Deler",
+      "theyShare": "De deler",
+      "for": "I",
+      "ends": "Slutter",
+      "never": "Aldri",
+      "extendFor": "Forleng med",
+      "linkWorks": "Lenken virker",
+      "onceFor24Hours": "Én gang, i 24 timer",
+      "newShare": "Ny deling",
+      "createInvite": "Lag invitasjon",
+      "newInviteLink": "Ny invitasjonslenke",
+      "save": "Lagre",
+      "extend": "Forleng",
+      "change": "Endre",
+      "endShare": "Avslutt deling",
+      "endModal": {
+        "givenTitle": "Slutte å dele med {name}?",
+        "givenMessage": "De mister tilgangen med en gang. Kopier de har lagret, forblir deres.",
+        "receivedTitle": "Avslutte delingen fra {name}?",
+        "receivedMessage": "Dere mister tilgangen med en gang. Kopier dere har lagret, forblir deres egne.",
+        "inviteTitle": "Avslutte denne invitasjonen?",
+        "inviteMessage": "Lenken slutter å virke.",
+        "confirm": "Avslutt deling"
+      },
+      "invite": {
+        "wantsToShare": "vil dele med {name}",
+        "forUntil": "{duration}, til {date}",
+        "onlyAdmin": "Bare {name}, husstandens administrator, kan godta.",
+        "onlyAdminUnnamed": "Bare husstandens administrator kan godta.",
+        "accept": "Godta",
+        "decline": "Avslå"
+      }
     }
   },
   "caldav": {

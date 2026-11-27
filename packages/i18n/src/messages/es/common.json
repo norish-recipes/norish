@@ -323,6 +323,25 @@
       "shared": "Sal primero de tu hogar para unirte a otro.",
       "busy": "Ese hogar se estaba modificando en ese momento. Inténtalo de nuevo.",
       "tooManyTries": "Demasiados intentos con códigos de unión. Inténtalo de nuevo más tarde."
+    },
+    "shares": {
+      "accepted": "Compartido aceptado",
+      "refused": {
+        "gone": "Esta invitación ya no funciona.",
+        "used": "Esta invitación ya se usó.",
+        "expired": "Esta invitación ha caducado.",
+        "own": "Esta invitación es de tu propio hogar.",
+        "already": "Este hogar ya comparte contigo.",
+        "notAdmin": "Solo quien administra tu hogar puede aceptar."
+      },
+      "failed": {
+        "create": "No se creó el compartido.",
+        "invite": "No se creó ningún enlace de invitación nuevo.",
+        "change": "No se cambió el compartido.",
+        "extend": "No se amplió el compartido.",
+        "end": "No se terminó el compartido.",
+        "accept": "No se aceptó el compartido."
+      }
     }
   },
   "photos": {

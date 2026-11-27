@@ -323,6 +323,25 @@
       "shared": "Najpierw opuść swoje gospodarstwo domowe, aby dołączyć do innego.",
       "busy": "To gospodarstwo domowe było właśnie zmieniane. Spróbuj ponownie.",
       "tooManyTries": "Wypróbowano zbyt wiele kodów dołączenia. Spróbuj ponownie później."
+    },
+    "shares": {
+      "accepted": "Udostępnienie zaakceptowane",
+      "refused": {
+        "gone": "To zaproszenie już nie działa.",
+        "used": "To zaproszenie zostało już użyte.",
+        "expired": "To zaproszenie wygasło.",
+        "own": "To zaproszenie pochodzi z waszego gospodarstwa.",
+        "already": "To gospodarstwo już wam udostępnia.",
+        "notAdmin": "Tylko administrator waszego gospodarstwa może zaakceptować."
+      },
+      "failed": {
+        "create": "Nie utworzono udostępnienia.",
+        "invite": "Nie utworzono nowego linku z zaproszeniem.",
+        "change": "Nie zmieniono udostępnienia.",
+        "extend": "Nie przedłużono udostępnienia.",
+        "end": "Nie zakończono udostępnienia.",
+        "accept": "Nie zaakceptowano udostępnienia."
+      }
     }
   },
   "photos": {

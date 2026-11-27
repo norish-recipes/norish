@@ -307,6 +307,72 @@
       "codeLabel": "Join code",
       "codePlaceholder": "6-digit code",
       "submitButton": "Join household"
+    },
+    "shares": {
+      "given": {
+        "title": "Shared with",
+        "description": "Households that can see your recipes or meal plan.",
+        "empty": "Not shared with any household"
+      },
+      "received": {
+        "title": "Shared with us",
+        "description": "Households whose recipes or meal plan you can see.",
+        "empty": "No household shares with you"
+      },
+      "share": "Share",
+      "shareWithHousehold": "Share with a household",
+      "inviteLink": "Invite link",
+      "hoursLeft": "{hours} h left",
+      "expired": "Expired",
+      "until": "Until {date, date, medium}",
+      "since": "Since {date, date, medium}",
+      "what": {
+        "recipes": "Recipes",
+        "mealPlan": "Meal plan"
+      },
+      "recipesAndCookbooks": "Recipes and cookbooks",
+      "everyoneSeesRecipes": "Everyone on this server sees them already",
+      "durations": {
+        "1day": "1 day",
+        "1week": "1 week",
+        "1month": "1 month",
+        "1year": "1 year",
+        "forever": "Forever"
+      },
+      "shareLabel": "Share",
+      "sharedLabel": "Shared",
+      "sharesLabel": "Shares",
+      "theyShare": "They share",
+      "for": "For",
+      "ends": "Ends",
+      "never": "Never",
+      "extendFor": "Extend for",
+      "linkWorks": "Link works",
+      "onceFor24Hours": "Once, for 24 hours",
+      "newShare": "New share",
+      "createInvite": "Create invite",
+      "newInviteLink": "New invite link",
+      "save": "Save",
+      "extend": "Extend",
+      "change": "Change",
+      "endShare": "End share",
+      "endModal": {
+        "givenTitle": "End sharing with {name}?",
+        "givenMessage": "They lose access right away. Copies they saved stay theirs.",
+        "receivedTitle": "End the share from {name}?",
+        "receivedMessage": "You lose access right away. Copies you saved stay yours.",
+        "inviteTitle": "End this invite?",
+        "inviteMessage": "Its link stops working.",
+        "confirm": "End share"
+      },
+      "invite": {
+        "wantsToShare": "want to share with {name}",
+        "forUntil": "{duration}, until {date}",
+        "onlyAdmin": "Only {name}, your household’s admin, can accept.",
+        "onlyAdminUnnamed": "Only your household’s admin can accept.",
+        "accept": "Accept",
+        "decline": "Decline"
+      }
     }
   },
   "caldav": {

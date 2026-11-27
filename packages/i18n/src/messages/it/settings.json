@@ -307,6 +307,72 @@
       "codeLabel": "Codice di accesso",
       "codePlaceholder": "Codice di 6 cifre",
       "submitButton": "Unisciti al nucleo familiare"
+    },
+    "shares": {
+      "given": {
+        "title": "Condiviso con",
+        "description": "Le famiglie che possono vedere le tue ricette o il tuo piano pasti.",
+        "empty": "Non condiviso con nessuna famiglia"
+      },
+      "received": {
+        "title": "Condiviso con noi",
+        "description": "Le famiglie di cui puoi vedere le ricette o il piano pasti.",
+        "empty": "Nessuna famiglia condivide con te"
+      },
+      "share": "Condividi",
+      "shareWithHousehold": "Condividi con una famiglia",
+      "inviteLink": "Link d’invito",
+      "hoursLeft": "Ancora {hours} h",
+      "expired": "Scaduta",
+      "until": "Fino al {date, date, medium}",
+      "since": "Dal {date, date, medium}",
+      "what": {
+        "recipes": "Ricette",
+        "mealPlan": "Piano pasti"
+      },
+      "recipesAndCookbooks": "Ricette e ricettari",
+      "everyoneSeesRecipes": "Tutti su questo server le vedono già",
+      "durations": {
+        "1day": "1 giorno",
+        "1week": "1 settimana",
+        "1month": "1 mese",
+        "1year": "1 anno",
+        "forever": "Per sempre"
+      },
+      "shareLabel": "Condividi",
+      "sharedLabel": "Condiviso",
+      "sharesLabel": "Condivide",
+      "theyShare": "Condividono",
+      "for": "Durata",
+      "ends": "Termina",
+      "never": "Mai",
+      "extendFor": "Estendi di",
+      "linkWorks": "Il link funziona",
+      "onceFor24Hours": "Una volta, per 24 ore",
+      "newShare": "Nuova condivisione",
+      "createInvite": "Crea invito",
+      "newInviteLink": "Nuovo link d’invito",
+      "save": "Salva",
+      "extend": "Estendi",
+      "change": "Modifica",
+      "endShare": "Termina condivisione",
+      "endModal": {
+        "givenTitle": "Smettere di condividere con {name}?",
+        "givenMessage": "Perdono subito l’accesso. Le copie che hanno salvato restano loro.",
+        "receivedTitle": "Terminare la condivisione di {name}?",
+        "receivedMessage": "Perdi subito l’accesso. Le copie che hai salvato restano tue.",
+        "inviteTitle": "Terminare questo invito?",
+        "inviteMessage": "Il suo link smetterà di funzionare.",
+        "confirm": "Termina condivisione"
+      },
+      "invite": {
+        "wantsToShare": "vuole condividere con {name}",
+        "forUntil": "{duration}, fino al {date}",
+        "onlyAdmin": "Solo {name}, l’amministratore della tua famiglia, può accettare.",
+        "onlyAdminUnnamed": "Solo l’amministratore della tua famiglia può accettare.",
+        "accept": "Accetta",
+        "decline": "Rifiuta"
+      }
     }
   },
   "caldav": {

@@ -307,6 +307,72 @@
       "codeLabel": "رمز الانضمام",
       "codePlaceholder": "رمز من 6 أرقام",
       "submitButton": "الانضمام إلى المنزل"
+    },
+    "shares": {
+      "given": {
+        "title": "مُشارَك مع",
+        "description": "المنازل التي يمكنها رؤية وصفاتك أو خطة وجباتك.",
+        "empty": "لا مشاركة مع أي منزل"
+      },
+      "received": {
+        "title": "مُشارَك معنا",
+        "description": "المنازل التي يمكنك رؤية وصفاتها أو خطة وجباتها.",
+        "empty": "لا يشارك أي منزل معكم"
+      },
+      "share": "مشاركة",
+      "shareWithHousehold": "المشاركة مع منزل",
+      "inviteLink": "رابط الدعوة",
+      "hoursLeft": "متبقٍ {hours} س",
+      "expired": "منتهية",
+      "until": "حتى {date, date, medium}",
+      "since": "منذ {date, date, medium}",
+      "what": {
+        "recipes": "الوصفات",
+        "mealPlan": "خطة الوجبات"
+      },
+      "recipesAndCookbooks": "الوصفات وكتب الطبخ",
+      "everyoneSeesRecipes": "يراها الجميع على هذا الخادم بالفعل",
+      "durations": {
+        "1day": "يوم واحد",
+        "1week": "أسبوع واحد",
+        "1month": "شهر واحد",
+        "1year": "سنة واحدة",
+        "forever": "للأبد"
+      },
+      "shareLabel": "مشاركة",
+      "sharedLabel": "مُشارَك",
+      "sharesLabel": "يشارك",
+      "theyShare": "يشاركون",
+      "for": "المدة",
+      "ends": "تنتهي",
+      "never": "أبدًا",
+      "extendFor": "التمديد لمدة",
+      "linkWorks": "الرابط يعمل",
+      "onceFor24Hours": "مرة واحدة، لمدة 24 ساعة",
+      "newShare": "مشاركة جديدة",
+      "createInvite": "إنشاء دعوة",
+      "newInviteLink": "رابط دعوة جديد",
+      "save": "حفظ",
+      "extend": "تمديد",
+      "change": "تغيير",
+      "endShare": "إنهاء المشاركة",
+      "endModal": {
+        "givenTitle": "إنهاء المشاركة مع {name}؟",
+        "givenMessage": "سيفقدون الوصول فورًا. تبقى النسخ التي حفظوها ملكًا لهم.",
+        "receivedTitle": "إنهاء مشاركة {name}؟",
+        "receivedMessage": "ستفقدون الوصول فورًا. تبقى النسخ التي حفظتموها ملكًا لكم.",
+        "inviteTitle": "إنهاء هذه الدعوة؟",
+        "inviteMessage": "سيتوقف رابطها عن العمل.",
+        "confirm": "إنهاء المشاركة"
+      },
+      "invite": {
+        "wantsToShare": "يريدون المشاركة مع {name}",
+        "forUntil": "{duration}، حتى {date}",
+        "onlyAdmin": "فقط {name}، مسؤول منزلك، يمكنه القبول.",
+        "onlyAdminUnnamed": "فقط مسؤول منزلك يمكنه القبول.",
+        "accept": "قبول",
+        "decline": "رفض"
+      }
     }
   },
   "caldav": {

@@ -323,6 +323,25 @@
       "shared": "Poistu ensin kotitaloudestasi liittyäksesi toiseen.",
       "busy": "Kotitaloutta muutettiin juuri silloin. Yritä uudelleen.",
       "tooManyTries": "Liian monta liittymiskoodiyritystä. Yritä myöhemmin uudelleen."
+    },
+    "shares": {
+      "accepted": "Jako hyväksytty",
+      "refused": {
+        "gone": "Tämä kutsu ei enää toimi.",
+        "used": "Tämä kutsu on jo käytetty.",
+        "expired": "Tämä kutsu on vanhentunut.",
+        "own": "Tämä kutsu on omasta kotitaloudestasi.",
+        "already": "Tämä kotitalous jakaa jo kanssanne.",
+        "notAdmin": "Vain kotitaloutesi ylläpitäjä voi hyväksyä."
+      },
+      "failed": {
+        "create": "Jakoa ei luotu.",
+        "invite": "Uutta kutsulinkkiä ei luotu.",
+        "change": "Jakoa ei muutettu.",
+        "extend": "Jakoa ei jatkettu.",
+        "end": "Jakoa ei lopetettu.",
+        "accept": "Jakoa ei hyväksytty."
+      }
     }
   },
   "photos": {
