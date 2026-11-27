@@ -53,6 +53,8 @@ export const groceries = pgTable(
     amount: numeric("amount", { precision: 10, scale: 3 }),
     purchaseAmount: numeric("purchase_amount", { precision: 10, scale: 3 }),
     isDone: boolean("is_done").notNull().default(false),
+    /** Cleared off the list: nobody sees it again, and it is kept only for Completions. */
+    isArchived: boolean("is_archived").notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

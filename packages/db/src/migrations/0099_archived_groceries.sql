@@ -1,0 +1,1 @@
+ALTER TABLE "groceries" ADD COLUMN "is_archived" boolean DEFAULT false NOT NULL;

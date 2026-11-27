@@ -17,6 +17,7 @@ export const GrocerySelectBaseSchema = createSelectSchema(groceries)
     storeId: true,
     createdAt: true,
     updatedAt: true,
+    isArchived: true,
   })
   .extend({
     amount: z.coerce.number().nullable(),
