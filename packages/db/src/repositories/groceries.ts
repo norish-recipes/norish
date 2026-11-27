@@ -16,7 +16,7 @@ import {
 } from "@norish/shared/contracts/zod";
 
 import type { IngredientRef } from "./ingredient-aliases";
-import { onTheList } from "./grocery-on-list";
+import { listedGrocery, onTheList } from "./grocery-on-list";
 import { assertOwnReferences, householdRow, householdRows, ownRowIds } from "./household-rows";
 import { buildPolicyCondition } from "./recipes";
 
@@ -301,7 +301,7 @@ export async function updateGroceries(
       const [row] = await trx
         .update(groceries)
         .set({ ...(g as any), version: sql`${groceries.version} + 1` })
-        .where(householdRow(groceries, householdId, g.id, g.version))
+        .where(listedGrocery(householdId, g.id, g.version))
         .returning(columns);
 
       if (row) {

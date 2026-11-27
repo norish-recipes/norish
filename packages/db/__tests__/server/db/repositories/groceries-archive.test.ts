@@ -5,14 +5,25 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import {
   archiveDoneInStore,
+  assignGroceryToStore,
   deleteDoneGroceriesBefore,
   deleteGroceryByIds,
+  findStoreGroceryFood,
   getGroceriesByIds,
   listGroceriesByHousehold,
+  markAllDoneInStore,
   ownGroceryIds,
+  reorderGroceriesInStore,
+  updateGroceries,
 } from "@norish/db/repositories/groceries";
+import { insertSeededIngredient } from "@norish/db/repositories/ingredient-seed";
+import {
+  checkRecurringGrocery,
+  uncheckGrocery,
+  updateRecurringGroceryWithGrocery,
+} from "@norish/db/repositories/recurring-groceries";
 import { countGroceriesInStore, createStore, deleteStore } from "@norish/db/repositories/stores";
-import { groceries } from "@norish/db/schema";
+import { groceries, recurringGroceries } from "@norish/db/schema";
 
 import { getTestDb, householdIdOf, testHouseholdOf } from "../../../helpers/db-test-helpers";
 import { RepositoryTestBase } from "../../../helpers/repository-test-base";
@@ -109,5 +120,18 @@ describe("archived groceries", () => {
     expect(await deleteDoneGroceriesBefore("2021-01-01")).toBe(1);
     expect(await stored(old.id)).toBeUndefined();
     expect(await stored(recent.id)).toBeDefined();
+  });
+
+  it("lets no edit or merge write an archived row, with or without its version", async () => {
+    const row = await insert("Milk", { isDone: true });
+
+    await archiveDoneInStore(householdId, storeId, [row]);
+    const archived = (await stored(row.id))!;
+
+    expect(
+      await updateGroceries([{ id: row.id, version: archived.version, amount: 5 }], householdId)
+    ).toEqual([]);
+    expect(await updateGroceries([{ id: row.id, amount: 5 }], householdId)).toEqual([]);
+    expect(await stored(row.id)).toEqual(archived);
   });
 });

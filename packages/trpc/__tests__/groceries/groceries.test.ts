@@ -22,6 +22,7 @@ import {
   assignGroceryToStore,
   createGroceries,
   deleteGroceryByIds,
+  findGroceryFoods,
   getGroceriesByIds,
   getGroceryRecipeLine,
   getRecipeInfoForGroceries,
@@ -706,10 +707,10 @@ describe("grocery names through Ingredient Aliases", () => {
   });
 
   it("merges a same-unit add into the line already there, as before", async () => {
-    listGroceriesByHousehold.mockResolvedValue([
-      createMockGrocery({ id: "g1", name: "Milk", unit: "l", amount: 1 }),
-    ]);
-    updateGroceries.mockResolvedValue([]);
+    const line = createMockGrocery({ id: "g1", name: "Milk", unit: "l", amount: 1 });
+
+    listGroceriesByHousehold.mockResolvedValue([line]);
+    updateGroceries.mockResolvedValue([{ ...line, amount: 3 }]);
 
     await createGroceriesData(ctx, [
       { id: crypto.randomUUID(), name: "milk", unit: "l", amount: 2, isDone: false },
@@ -721,6 +722,65 @@ describe("grocery names through Ingredient Aliases", () => {
       ctx.householdId,
       TX
     );
+  });
+
+  it("merges a repeated name into the line the same add makes", async () => {
+    listGroceriesByHousehold.mockResolvedValue([]);
+
+    await createGroceriesData(ctx, [
+      { name: "Milk", unit: "l", amount: 1, isDone: false },
+      { name: "milk", unit: "l", amount: 2, isDone: false },
+    ]);
+
+    expect(updateGroceries).not.toHaveBeenCalled();
+    expect(createGroceries).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          groceries: expect.objectContaining({ name: "Milk", amount: 3 }),
+        }),
+      ],
+      ctx.householdId,
+      TX
+    );
+  });
+
+  it("adds a merge its line left the list for meanwhile as a line of its own", async () => {
+    const id = crypto.randomUUID();
+    const food = { aliasId: crypto.randomUUID(), ingredientId: crypto.randomUUID() };
+
+    listGroceriesByHousehold.mockResolvedValue([
+      createMockGrocery({ id: "g1", name: "Milk", unit: "l", amount: 1, storeId: "s1" }),
+    ]);
+    // Another member cleared g1 before the transaction: the merge wrote nothing.
+    updateGroceries.mockResolvedValue([]);
+    findGroceryFoods.mockResolvedValue(new Map([["g1", { name: "Milk", food }]]));
+    createGroceries.mockImplementation(async (items: Array<{ id: string }>) => ({
+      created: items.map(({ id }) => createMockGrocery({ id, name: "milk" })),
+      shifted: [],
+    }));
+
+    const result = await createGroceriesData(ctx, [
+      { id, name: "milk", unit: "l", amount: 2, isDone: false },
+    ]);
+
+    expect(createGroceries).toHaveBeenCalledWith(
+      [
+        {
+          id,
+          groceries: expect.objectContaining({
+            name: "milk",
+            amount: 2,
+            unit: "l",
+            storeId: "s1",
+            ingredientAliasId: food.aliasId,
+            ingredientId: food.ingredientId,
+          }),
+        },
+      ],
+      ctx.householdId,
+      TX
+    );
+    expect(result.ids).toEqual([id]);
   });
 
   it("adds a grocery per food a typed name joins, each announced like any created grocery", async () => {
@@ -767,10 +827,10 @@ describe("grocery names through Ingredient Aliases", () => {
   });
 
   it("merges each food of a typed name into its own line already there", async () => {
-    listGroceriesByHousehold.mockResolvedValue([
-      createMockGrocery({ id: "g1", name: "Zout", unit: null, amount: 1 }),
-    ]);
-    updateGroceries.mockResolvedValue([]);
+    const zout = createMockGrocery({ id: "g1", name: "Zout", unit: null, amount: 1 });
+
+    listGroceriesByHousehold.mockResolvedValue([zout]);
+    updateGroceries.mockResolvedValue([{ ...zout, amount: 2 }]);
 
     await createGroceriesData(ctx, [
       { id: crypto.randomUUID(), name: "zout en peper", unit: null, amount: 1, isDone: false },
