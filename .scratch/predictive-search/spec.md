@@ -44,7 +44,9 @@ One pure function, used by every field. Matching ignores case.
 
 - The top three across the tiers are offered, higher tiers first.
 - **Ghost text** is the best tier-1 Completion. Where one tier-1 candidate continues another ("tikka", "tikka masala"), the shorter one is the ghost text; the longer stays in the list. Otherwise the order below decides.
-- **What fills:** the typed characters keep the typed casing; the rest comes from the candidate from the matched word on ("tik" → "tikka masala").
+- **What fills:** the typed characters keep the typed casing; the rest comes from the candidate from the matched word on ("tik" → "tikka masala"). A tier-1 fill is always the typed text as typed plus a suffix; where that cannot hold the candidate is not a tier-1 Completion.
+- **Finished words:** a trailing space ends the word, so "tik " does not find "Tikka" and "tikka " finds "tikka masala" and "Tikka-masala" but not "Tikkas"; a finished text matches word starts only. Double spaces stay as typed, and a typed space matches a hyphen.
+- **A Completion changes the field:** where the matched word would add nothing to the typed text ("masala" in "Chicken tikka masala"), the whole candidate fills and is never ghost text. Completions with the same fill are offered once, the first in order. Letter minimums count letters and digits, not spaces or punctuation.
 - **Stale answers never show:** a Completion shows only while it still matches what is in the field now.
 
 ### Candidates and order
