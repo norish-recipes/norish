@@ -9,6 +9,7 @@ import type { SavedFrom } from "@norish/db/repositories/share-link-copies";
 import type { FullRecipeDTO } from "@norish/shared/contracts";
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { createCookbookCopy } from "@norish/db/repositories/cookbooks";
+import { recipeHouseholdId } from "@norish/db/repositories/list-entries";
 import { getRecipeFull, recipeCopyState } from "@norish/db/repositories/recipes";
 import { findCookbookCopy } from "@norish/db/repositories/share-link-copies";
 import { serverLogger as log } from "@norish/shared-server/logger";
@@ -106,7 +107,8 @@ async function writeCopy(
   write: () => Promise<CreateRecipeResult | null>
 ): Promise<CreateRecipeResult | null> {
   const created = await write().catch(async (err: unknown) => {
-    await deleteRecipeImagesDir(mintedId);
+    // A step after the commit can throw too; the committed recipe keeps its media.
+    if ((await recipeHouseholdId(mintedId)) === null) await deleteRecipeImagesDir(mintedId);
     throw err;
   });
 

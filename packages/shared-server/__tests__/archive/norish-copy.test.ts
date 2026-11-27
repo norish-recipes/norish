@@ -235,6 +235,28 @@ describe("copying a shared recipe into a household", () => {
     expect(await recipeCount(reader.householdId)).toBe(0);
   });
 
+  it("keeps the media of a copy that committed before a later step threw", async () => {
+    const source = await createTestRecipe(sharerId, { name: "Biryani", url: null });
+    const shareLinkId = await linkTo({ kind: "recipe", id: source.id });
+    const { createImportedRecipe: actual } = await vi.importActual<
+      typeof import("@norish/shared-server/recipes/imported-recipe")
+    >("@norish/shared-server/recipes/imported-recipe");
+
+    vi.mocked(deleteRecipeImagesDir).mockClear();
+    vi.mocked(createImportedRecipe).mockImplementationOnce(async (...args) => {
+      await actual(...args);
+      throw new Error("announce failed");
+    });
+    await expect(
+      copyRecipesToHousehold(reader, [
+        { recipeId: source.id, savedFrom: { shareLinkId, recipeId: source.id } },
+      ])
+    ).rejects.toThrow("announce failed");
+
+    expect(await recipeCount(reader.householdId)).toBe(1);
+    expect(deleteRecipeImagesDir).not.toHaveBeenCalled();
+  });
+
   it("carries the recipe's Cuisines and origin, but not its provenance note", async () => {
     const source = await createTestRecipe(sharerId, { name: "Tagine", url: null });
     const [moroccan] = await cuisinesForNames(testHouseholdOf(sharerId), ["Moroccan"], {
