@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { clientMintedId } from "@norish/shared/contracts/zod";
+import { DateStringSchema } from "@norish/shared/lib/validation/schemas";
 
 export const slotSchema = z.enum(["Breakfast", "Lunch", "Dinner", "Snack"]);
 export const itemTypeSchema = z.enum(["recipe", "note"]);
@@ -43,17 +44,9 @@ export const listPlannedRecipesInput = z.object({
 });
 
 const MAX_RANGE_DAYS = 366;
-const dayKey = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD")
-  .refine((v) => {
-    const date = new Date(`${v}T00:00:00Z`);
-
-    return !isNaN(date.getTime()) && date.toISOString().startsWith(v);
-  }, "Not a real date");
 
 export const listPlannedRecipesRangeInput = z
-  .object({ start: dayKey, end: dayKey, include: z.enum(["notes"]).optional() })
+  .object({ start: DateStringSchema, end: DateStringSchema, include: z.enum(["notes"]).optional() })
   .refine((v) => v.end >= v.start, { message: "end must not be before start" })
   .refine((v) => (Date.parse(v.end) - Date.parse(v.start)) / 86_400_000 < MAX_RANGE_DAYS, {
     message: `The range may span at most ${MAX_RANGE_DAYS} days`,
