@@ -41,6 +41,34 @@ describe("useIngredientListQuery", () => {
   });
 });
 
+describe("useIngredientListQuery under a new search", () => {
+  it("keeps the old rows, loading only once the next read is slow", async () => {
+    let hold = false;
+
+    serveTRPC(async () => {
+      if (hold) return new Promise(() => {});
+
+      return { items: [{ id: "i1" }], nextCursor: null };
+    });
+
+    const { result, rerender } = renderHook(
+      ({ search }) => useIngredientListQuery({ locale: "en", search }),
+      {
+        initialProps: { search: "" },
+        wrapper: createTestWrapper(createTestQueryClient(), fakePlatformAdapter()),
+      }
+    );
+
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    hold = true;
+    rerender({ search: "ol" });
+
+    expect(result.current.items).toHaveLength(1);
+    expect(result.current.isLoading).toBe(false);
+    await waitFor(() => expect(result.current.isLoading).toBe(true), { timeout: 1000 });
+  });
+});
+
 describe("useFoodRecipes", () => {
   const wrapper = () => createTestWrapper(createTestQueryClient(), fakePlatformAdapter());
 

@@ -2,7 +2,7 @@
 
 import type { QueryKey } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 
 import type {
   RecipeCategory,
@@ -12,6 +12,7 @@ import type {
 } from "@norish/shared/contracts";
 
 import type { InfiniteRecipeData } from "./library-cache";
+import { useSlowLoad } from "../slow-load";
 import { useTRPC } from "../trpc";
 import { usePendingRecipesQuery } from "./use-pending-recipes-query";
 import { useRecipesCacheHelpers } from "./use-recipes-cache";
@@ -32,6 +33,8 @@ type RecipesQueryResult = {
   recipes: RecipeDashboardDTO[];
   total: number;
   isLoading: boolean;
+  /** The rows are the previous list's while this one is read. */
+  isPlaceholderData: boolean;
   hasMore: boolean;
   error: unknown;
   queryKey: QueryKey;
@@ -82,6 +85,7 @@ export function useRecipesQuery(filters: RecipeFilters = {}): RecipesQueryResult
     },
     {
       getNextPageParam: (lastPage) => lastPage.nextCursor,
+      placeholderData: keepPreviousData,
     }
   );
 
@@ -89,8 +93,10 @@ export function useRecipesQuery(filters: RecipeFilters = {}): RecipesQueryResult
   const recipesBaseKey = trpc.recipes.list.queryKey({});
   const recipesPath = useMemo(() => [recipesBaseKey[0]], [recipesBaseKey]);
 
-  const { data, error, isLoading, isFetching, hasNextPage, fetchNextPage } =
+  const { data, error, isLoading, isFetching, isPlaceholderData, hasNextPage, fetchNextPage } =
     useInfiniteQuery(infiniteQueryOptions);
+  // The old rows stay while the next read runs; only a slow one brings the skeleton back.
+  const slow = useSlowLoad(isPlaceholderData && isFetching);
 
   const pages = data?.pages;
   const recipes = useMemo(() => {
@@ -135,7 +141,8 @@ export function useRecipesQuery(filters: RecipeFilters = {}): RecipesQueryResult
   return {
     recipes,
     total,
-    isLoading,
+    isLoading: isLoading || slow,
+    isPlaceholderData,
     hasMore,
     error,
     queryKey,

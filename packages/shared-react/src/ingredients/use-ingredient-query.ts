@@ -10,6 +10,7 @@ import {
 import type { AppRouter } from "@norish/trpc/client";
 import { byNextCursor } from "@norish/shared/contracts/list-queries";
 
+import { useSlowLoad } from "../slow-load";
 import { useTRPC } from "../trpc";
 import { isNotFoundError } from "../trpc/not-found";
 
@@ -25,9 +26,14 @@ export function useIngredientListQuery(input: IngredientListInput) {
     })
   );
 
+  const slow = useSlowLoad(
+    query.isPlaceholderData && query.isFetching && query.fetchStatus !== "paused"
+  );
+
   return {
     items: query.data?.pages.flatMap((page) => page.items) ?? [],
-    isLoading: query.isLoading,
+    // The old rows stay while the next read runs; only a slow one brings the skeleton back.
+    isLoading: query.isLoading || slow,
     /** The first read failed: no rows to show for it. */
     failed: query.isError && query.data === undefined,
     retry: () => void query.refetch(),
@@ -40,18 +46,31 @@ export function useIngredientListQuery(input: IngredientListInput) {
   };
 }
 
-/** The first page of foods a search finds; `null` reads nothing. `listedOnly: false` adds unlisted foods. */
+/** The first page of foods a search finds; `null` reads nothing. `listedOnly: false` adds unlisted foods;
+ * `keepPrevious` holds the last answer's foods while the next search is read. */
 export function useIngredientSearchQuery(
   search: string | null,
   locale: string,
-  options: Pick<IngredientListInput, "listedOnly"> = {}
+  {
+    keepPrevious,
+    ...options
+  }: Pick<IngredientListInput, "listedOnly"> & { keepPrevious?: boolean } = {}
 ) {
   const trpc = useTRPC();
-  const { data, isFetching, isLoading } = useQuery(
-    trpc.ingredients.list.queryOptions(search === null ? skipToken : { search, locale, ...options })
-  );
+  const { data, isFetching, isLoading, isPlaceholderData } = useQuery({
+    ...trpc.ingredients.list.queryOptions(
+      search === null ? skipToken : { search, locale, ...options }
+    ),
+    placeholderData: keepPrevious ? keepPreviousData : undefined,
+  });
 
-  return { items: data?.items ?? [], isFetching, isLoading };
+  return {
+    items: data?.items ?? [],
+    hasData: data !== undefined,
+    isFetching,
+    isLoading,
+    isPlaceholderData,
+  };
 }
 
 /** The kinds filed under each parent, read as each is asked for, in the order asked. */

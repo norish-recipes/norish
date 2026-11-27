@@ -1,7 +1,10 @@
 "use client";
 
+import type { inferRouterInputs } from "@trpc/server";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+
+import type { AppRouter } from "@norish/trpc/client";
 
 import type { PickerKind } from "./entry-matching";
 import { useConnectivity } from "../offline/react";
@@ -33,10 +36,17 @@ export function useContentList(kind: PickerKind) {
   };
 }
 
-/** How many foods the Ingredients list shows with no search or filter, once read. */
-export function useIngredientCount() {
+type IngredientCountInput = inferRouterInputs<AppRouter>["ingredients"]["count"];
+
+/** How many foods the Ingredients list holds, once read: all of them, or what `narrowing` finds.
+ * The last count stays while the next is read. */
+export function useIngredientCount(narrowing?: IngredientCountInput) {
   const trpc = useTRPC();
-  const { data } = useQuery({ ...trpc.ingredients.count.queryOptions(), staleTime: 5 * 60 * 1000 });
+  const { data } = useQuery({
+    ...trpc.ingredients.count.queryOptions(narrowing),
+    staleTime: 5 * 60 * 1000,
+    placeholderData: keepPreviousData,
+  });
 
   return data;
 }

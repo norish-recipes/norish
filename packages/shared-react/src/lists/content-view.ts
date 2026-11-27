@@ -46,7 +46,7 @@ export function entryDetail(kind: PickerKind, entry: ContentEntry) {
   };
 }
 
-export type SectionTitle = "ownCuisines" | "ownCategories" | "builtIn" | "server";
+export type SectionTitle = "ownCuisines" | "ownCategories" | "builtIn";
 export type SectionHelp = "builtIn" | "server" | "serverAdmin";
 
 export interface ContentSection {
@@ -76,7 +76,7 @@ export function contentListView(
   const admin = entries.some((entry) => entry.instance && entry.editable);
   const titles = {
     household: kind === "cuisine" ? "ownCuisines" : kind === "category" ? "ownCategories" : null,
-    instance: kind === "category" ? "builtIn" : "server",
+    instance: "builtIn",
   } as const;
   const helps = {
     household: null,

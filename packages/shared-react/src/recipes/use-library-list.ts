@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import type { LibraryMatchDTO } from "@norish/shared/contracts";
 import type { CanonicalRecipeFilters } from "@norish/shared/contracts/filter-contract";
 import { toRecipesQueryFilters } from "@norish/shared/contracts/filter-contract";
@@ -30,6 +32,16 @@ export function useLibraryQueryFilters(override?: CanonicalRecipeFilters) {
   return { filters, queryFilters: toRecipesQueryFilters(filters), isHydrated };
 }
 
+/** Whether the first read under the stored filters is over. The rows held before it were read
+ * unfiltered, so until then a placeholder counts as loading rather than as the old rows to keep. */
+function useFirstReadDone(isHydrated: boolean, reading: boolean) {
+  const [done, setDone] = useState(false);
+
+  if (isHydrated && !reading && !done) setDone(true);
+
+  return done;
+}
+
 /** The Library under `filters` (else the reader's), in grid order, loading until they apply; with
  * `withMatch`, `matches` holds each recipe's match by id, and `enabled: false` reads nothing. */
 export function useLibraryList({
@@ -51,9 +63,11 @@ export function useLibraryList({
     { enabled: isHydrated && enabled }
   );
 
+  const done = useFirstReadDone(isHydrated, library.isPlaceholderData);
+
   return {
     ...library,
-    isLoading: library.isLoading || !isHydrated,
+    isLoading: library.isLoading || !isHydrated || !done,
     recipes: library.items.flatMap((item) => (item.kind === "recipe" ? [item.recipe] : [])),
     matches: Object.fromEntries(
       library.items.flatMap((item) =>
@@ -68,7 +82,9 @@ export function useCookbookList(cookbookId: string) {
   const { queryFilters, isHydrated } = useLibraryQueryFilters();
   const members = useCookbookRecipesQuery(cookbookId, queryFilters, { enabled: isHydrated });
 
-  return { ...members, isLoading: members.isLoading || !isHydrated };
+  const done = useFirstReadDone(isHydrated, members.isPlaceholderData);
+
+  return { ...members, isLoading: members.isLoading || !isHydrated || !done };
 }
 
 /** What a Library card is drawn and acted on with: favourites, the reader's allergies, delete. */

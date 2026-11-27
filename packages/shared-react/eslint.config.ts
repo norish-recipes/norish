@@ -22,6 +22,7 @@ export default defineConfig(
       "realtime",
       "page-store",
       "lists",
+      "slow-load",
     ],
   })
 );

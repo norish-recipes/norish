@@ -125,7 +125,7 @@ describe("useIngredientMutations", () => {
       flagged: false,
       icon: "/ingredient-icons/f1.webp",
       ownIcon: true,
-      aliases: [{ id: "draft:ui", text: "ui", canRemove: true }],
+      aliases: [{ id: "draft:ui", text: "ui", canRemove: false }],
     });
   });
 });

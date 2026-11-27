@@ -67,6 +67,27 @@ describe("the library never paints unfiltered", () => {
     expect(result.current.list.isLoading).toBe(false);
   });
 
+  it("counts old rows as loading until the first read under the stored filters ends, then keeps them", () => {
+    const held = (isPlaceholderData: boolean) =>
+      vi.mocked(useLibraryQuery).mockReturnValue({
+        items: UNFILTERED,
+        total: UNFILTERED.length,
+        isLoading: false,
+        isPlaceholderData,
+      } as never);
+
+    held(true);
+    const { result, rerender } = renderList(DEFAULT_PERSISTED_RECIPE_FILTERS);
+
+    expect(result.current.list.isLoading).toBe(true);
+    held(false);
+    rerender();
+    expect(result.current.list.isLoading).toBe(false);
+    held(true);
+    rerender();
+    expect(result.current.list.isLoading).toBe(false);
+  });
+
   it("renders straight through under the cookie's filters, its recipes in grid order", () => {
     const { result } = renderList(DEFAULT_PERSISTED_RECIPE_FILTERS);
 

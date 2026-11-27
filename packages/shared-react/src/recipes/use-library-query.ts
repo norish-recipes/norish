@@ -2,13 +2,14 @@
 
 import type { QueryKey } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { hashKey, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { hashKey, keepPreviousData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { LibraryItemDTO, LibraryTypeFilter } from "@norish/shared/contracts";
 import { byNextCursor, libraryListInput } from "@norish/shared/contracts/list-queries";
 
 import type { RecipeFilters } from "./use-recipes-query";
 import { useConnectivity } from "../offline/react";
+import { useSlowLoad } from "../slow-load";
 import { useTRPC } from "../trpc";
 
 type LibraryFilters = RecipeFilters & {
@@ -24,6 +25,8 @@ type LibraryQueryResult = {
   /** Counts both kinds. Nothing may read this as a recipe count. */
   total: number;
   isLoading: boolean;
+  /** The rows are the previous list's while this one is read. */
+  isPlaceholderData: boolean;
   /** Some read of this exact list is held, loaded Live or from the Offline Cache (an empty one counts). */
   held: boolean;
   /** Any read of the list, the next page or a reread of the pages showing. */
@@ -62,12 +65,16 @@ export function useLibraryQuery(
     isLoading,
     isFetching,
     isFetchingNextPage,
+    isPlaceholderData,
     hasNextPage,
     fetchNextPage,
   } = useInfiniteQuery({
     ...infiniteQueryOptions,
     enabled,
+    placeholderData: keepPreviousData,
   });
+  // The old rows stay while the next read runs; only a slow one brings the skeleton back.
+  const slow = useSlowLoad(isPlaceholderData && isFetching);
 
   const items = useMemo(() => data?.pages?.flatMap((page) => page.items) ?? [], [data?.pages]);
   const hasMore = hasNextPage ?? false;
@@ -93,8 +100,9 @@ export function useLibraryQuery(
     items,
     queryKey,
     total: data?.pages?.[0]?.total ?? 0,
-    isLoading,
-    held: data !== undefined,
+    isLoading: isLoading || slow,
+    isPlaceholderData,
+    held: data !== undefined && !isPlaceholderData,
     isFetching,
     isFetchingNextPage,
     hasMore,

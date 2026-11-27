@@ -57,6 +57,32 @@ describe("useIngredientDraft", () => {
     expect(result.current.added).toEqual([]);
   });
 
+  it("sends a spelling added or removed on the Spellings page at once, leaving the draft clean", async () => {
+    const { result } = setUp();
+
+    await act(async () => {
+      await result.current.addSpelling("  Ketjap ");
+    });
+    expect(edits.saveDraft).toHaveBeenLastCalledWith({
+      ingredientId: "soy",
+      add: ["Ketjap"],
+      remove: [],
+      junk: [],
+    });
+    await act(async () => {
+      await result.current.removeSpelling(item.aliases[0]!, true);
+    });
+    expect(edits.saveDraft).toHaveBeenLastCalledWith({
+      ingredientId: "soy",
+      add: [],
+      remove: ["a1"],
+      junk: ["a1"],
+    });
+    expect(result.current.dirty).toBe(false);
+    expect(await result.current.addSpelling("   ")).toBe(false);
+    expect(edits.saveDraft).toHaveBeenCalledTimes(2);
+  });
+
   it("gives a refused draft back as it was typed", async () => {
     edits.saveDraft.mockResolvedValue(false);
     const { result } = setUp();

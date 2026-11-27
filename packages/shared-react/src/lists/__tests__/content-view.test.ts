@@ -71,7 +71,7 @@ describe("contentListView", () => {
     expect(sections("tag", mine)).toEqual([[null, null]]);
     expect(sections("cuisine")).toEqual([
       ["ownCuisines", null],
-      ["server", "server"],
+      ["builtIn", "server"],
     ]);
     expect(sections("category")).toEqual([
       ["builtIn", "builtIn"],

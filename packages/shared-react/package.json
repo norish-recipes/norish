@@ -17,6 +17,7 @@
     "./reader": "./src/reader/index.ts",
     "./page-store": "./src/page-store/index.tsx",
     "./settled-text": "./src/settled-text/index.ts",
+    "./slow-load": "./src/slow-load/index.ts",
     "./recipes": "./src/recipes/index.ts",
     "./recipes/timers": "./src/recipes/timers.ts",
     "./realtime": "./src/realtime/index.ts",

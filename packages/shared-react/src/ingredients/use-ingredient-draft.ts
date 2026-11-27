@@ -117,6 +117,24 @@ export function useIngredientDraft(
     setAlias("");
   };
 
+  /** The Spellings page's own add: a spelling goes to the server at once, apart from the draft. */
+  const addSpelling = (typed: string): Promise<boolean> => {
+    const text = cleanSpelling(typed.trim());
+
+    if (!text) return Promise.resolve(false);
+
+    return edits.saveDraft({ ingredientId: item.id, add: [text], remove: [], junk: [] });
+  };
+
+  /** The Spellings page's own removal, onto the junk pile when `asJunk`, sent at once. */
+  const removeSpelling = (spelling: Spelling, asJunk: boolean): Promise<boolean> =>
+    edits.saveDraft({
+      ingredientId: item.id,
+      add: [],
+      remove: [spelling.id],
+      junk: asJunk ? [spelling.id] : [],
+    });
+
   /** Stage a spelling's removal, onto the junk pile when `asJunk`; staged again, it is kept. */
   const toggleRemoval = (spelling: Spelling, asJunk = false) => {
     const pending = removed.has(spelling.id);
@@ -186,6 +204,8 @@ export function useIngredientDraft(
     alias,
     setAlias,
     stageAlias,
+    addSpelling,
+    removeSpelling,
     spellingCount,
     hiddenSpellings,
     relocation,
