@@ -122,6 +122,17 @@ describe("archived groceries", () => {
     expect(await stored(recent.id)).toBeDefined();
   });
 
+  it("leaves an archived row's food unknown to a queued Store lookup, as a deleted one's", async () => {
+    const kaas = await insertSeededIngredient({ name: "kaas", offId: "en:kaas" }, [
+      { text: "kaas", fold: "kaas", locale: null },
+    ]);
+    const row = await insert("Kaas", { isDone: true, ingredientId: kaas });
+
+    await archiveDoneInStore(householdId, storeId, [row]);
+
+    await expect(findStoreGroceryFood(storeId, row.id)).resolves.toBeNull();
+  });
+
   it("lets no edit or merge write an archived row, with or without its version", async () => {
     const row = await insert("Milk", { isDone: true });
 

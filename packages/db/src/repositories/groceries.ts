@@ -57,7 +57,7 @@ export async function findStoreGroceryFood(
   const [row] = await db
     .select({ ingredientId: groceries.ingredientId })
     .from(groceries)
-    .where(and(eq(groceries.id, groceryId), eq(groceries.storeId, storeId)));
+    .where(and(eq(groceries.id, groceryId), eq(groceries.storeId, storeId), onTheList()));
 
   return row?.ingredientId ?? null;
 }
