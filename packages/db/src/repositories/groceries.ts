@@ -82,7 +82,7 @@ export async function getGroceriesByIds(ids: string[], householdId: string): Pro
   const rows = await db
     .select(await readerColumns(householdId))
     .from(groceries)
-    .where(householdRows(groceries, householdId, ids));
+    .where(and(householdRows(groceries, householdId, ids), eq(groceries.isArchived, false)));
 
   const parsed = z.array(GrocerySelectBaseSchema).safeParse(rows);
 
@@ -142,12 +142,12 @@ export async function listGroceriesByHousehold(
   options?: { includeDone?: boolean }
 ): Promise<GroceryDto[]> {
   const includeDone = options?.includeDone ?? true;
-  const household = eq(groceries.householdId, householdId);
+  const listed = and(eq(groceries.householdId, householdId), eq(groceries.isArchived, false));
 
   const rows = await db
     .select(await readerColumns(householdId))
     .from(groceries)
-    .where(includeDone ? household : and(household, eq(groceries.isDone, false)))
+    .where(includeDone ? listed : and(listed, eq(groceries.isDone, false)))
     .orderBy(...LIST_ORDER);
 
   return parseRows(rows, "groceries");
@@ -363,13 +363,13 @@ export async function deleteDoneGroceriesBefore(beforeDate: string): Promise<num
   return result.rowCount ?? 0;
 }
 
-/** The household each grocery belongs to, by id, for the household guard. */
-/** The household's groceries among these that still exist; another household's is refused. */
+/** The household's groceries among these still on its list; another household's is refused. An
+ * Archived Grocery answers as a deleted one, so no write reaches it. */
 export async function ownGroceryIds(
   householdId: string,
   groceryIds: string[]
 ): Promise<Set<string>> {
-  return ownRowIds(groceries, householdId, groceryIds);
+  return ownRowIds(groceries, householdId, groceryIds, db, eq(groceries.isArchived, false));
 }
 
 /**
@@ -482,56 +482,58 @@ export async function markAllDoneInStore(
 }
 
 /**
- * Delete all done groceries in a store
- * Returns the deleted grocery IDs
+ * Archive the done groceries in a store: they leave the list and are kept for Completions until
+ * the cleanup ages them out. Returns the archived grocery IDs.
  */
-export async function deleteDoneInStore(
+export async function archiveDoneInStore(
   householdId: string,
   storeId: string | null,
-  groceriesToDelete?: Array<{ id: string; version: number }>
+  groceriesToArchive?: Array<{ id: string; version: number }>
 ): Promise<string[]> {
-  if (groceriesToDelete && groceriesToDelete.length === 0) return [];
+  if (groceriesToArchive && groceriesToArchive.length === 0) return [];
+
+  const doneInStore = and(
+    eq(groceries.householdId, householdId),
+    eq(groceries.isDone, true),
+    eq(groceries.isArchived, false),
+    storeId ? eq(groceries.storeId, storeId) : isNull(groceries.storeId)
+  );
+  const archive = {
+    isArchived: true,
+    updatedAt: new Date(),
+    version: sql`${groceries.version} + 1`,
+  };
 
   return await db.transaction(async (trx) => {
     await lockGroceryList(trx, householdId);
 
-    if (!groceriesToDelete) {
-      const whereConditions = [
-        eq(groceries.householdId, householdId),
-        eq(groceries.isDone, true),
-        storeId ? eq(groceries.storeId, storeId) : isNull(groceries.storeId),
-      ];
-
+    if (!groceriesToArchive) {
       const rows = await trx
-        .delete(groceries)
-        .where(and(...whereConditions))
+        .update(groceries)
+        .set(archive)
+        .where(doneInStore)
         .returning({ id: groceries.id });
 
       return rows.map((r) => r.id);
     }
 
-    const deletedIds: string[] = [];
+    const archivedIds: string[] = [];
 
-    for (const grocery of groceriesToDelete) {
-      const whereConditions = [
-        eq(groceries.householdId, householdId),
-        eq(groceries.id, grocery.id),
-        eq(groceries.version, grocery.version),
-        eq(groceries.isDone, true),
-        storeId ? eq(groceries.storeId, storeId) : isNull(groceries.storeId),
-      ];
-
-      const deleted = await trx
-        .delete(groceries)
-        .where(and(...whereConditions))
+    for (const grocery of groceriesToArchive) {
+      const archived = await trx
+        .update(groceries)
+        .set(archive)
+        .where(
+          and(doneInStore, eq(groceries.id, grocery.id), eq(groceries.version, grocery.version))
+        )
         .returning({ id: groceries.id });
 
-      if (deleted.length > 0) {
-        deletedIds.push(grocery.id);
+      if (archived.length > 0) {
+        archivedIds.push(grocery.id);
       }
     }
 
-    return deletedIds;
+    return archivedIds;
   });
 }
 

@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import type { GroceryUpdateDto } from "@norish/shared/contracts";
 import {
-  deleteDoneInStore,
+  archiveDoneInStore,
   getGroceriesByIds,
   getGroceryRecipeLine,
   GroceryCreateSchema,
@@ -626,21 +626,21 @@ const deleteDone = authedProcedure
   .mutation(({ ctx, input }) => {
     const { storeId, groceries: targets } = input;
 
-    log.info({ userId: ctx.user.id, storeId }, "Deleting done groceries in store");
+    log.info({ userId: ctx.user.id, storeId }, "Archiving done groceries in store");
 
-    // A line already gone is a delete that already happened: skipped, not stale.
+    // A line already gone or archived was cleared already: skipped, not stale.
     return groceriesOfHousehold(
       ctx,
       targets.map((grocery) => grocery.id)
     )
       .then(async (existing) => {
         const present = targets.filter((grocery) => existing.has(grocery.id));
-        const deletedIds = await deleteDoneInStore(ctx.householdId, storeId, present);
+        const archivedIds = await archiveDoneInStore(ctx.householdId, storeId, present);
 
-        if (deletedIds.length < present.length) {
+        if (archivedIds.length < present.length) {
           log.info(
-            { userId: ctx.user.id, requested: targets.length, applied: deletedIds.length },
-            "Stale grocery delete-done mutations; requesting client refresh"
+            { userId: ctx.user.id, requested: targets.length, applied: archivedIds.length },
+            "Stale grocery clear-done mutations; requesting client refresh"
           );
           void groceries.publish(
             "stale",
@@ -651,19 +651,20 @@ const deleteDone = authedProcedure
           );
         }
 
-        if (deletedIds.length > 0) {
-          log.info({ userId: ctx.user.id, count: deletedIds.length }, "Done groceries deleted");
+        if (archivedIds.length > 0) {
+          log.info({ userId: ctx.user.id, count: archivedIds.length }, "Done groceries archived");
+          // Archived rows leave every member's list exactly as deleted ones do.
           void groceries.publish(
             "deleted",
-            { groceryIds: deletedIds },
+            { groceryIds: archivedIds },
             { householdId: ctx.householdId }
           );
         }
 
-        return { success: true, stale: deletedIds.length < present.length };
+        return { success: true, stale: archivedIds.length < present.length };
       })
       .catch((err) => {
-        log.error({ err, userId: ctx.user.id, storeId }, "Failed to delete done groceries");
+        log.error({ err, userId: ctx.user.id, storeId }, "Failed to archive done groceries");
         throw err;
       });
   });

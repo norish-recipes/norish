@@ -994,12 +994,14 @@ const linesNaming = (ingredientId: string) =>
     .from(recipeIngredientFoods)
     .where(rowsNaming(ingredientId).lineFoods);
 
-/** A repeating grocery's copy on the list is listed and counted once, as the repeat. */
+/** A repeating grocery's copy on the list is listed and counted once, as the repeat; an archived
+ * one is off the list. */
 const groceriesNaming = (householdId: string, ingredientId: string) =>
   and(
     eq(groceries.householdId, householdId),
     rowsNaming(ingredientId).groceries,
-    isNull(groceries.recurringGroceryId)
+    isNull(groceries.recurringGroceryId),
+    eq(groceries.isArchived, false)
   );
 
 const recurringNaming = (householdId: string, ingredientId: string) =>

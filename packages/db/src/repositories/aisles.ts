@@ -174,7 +174,13 @@ export async function listInheritedAisleLinks(
   const listed = qb
     .select({ ingredientId: groceries.ingredientId })
     .from(groceries)
-    .where(and(eq(groceries.householdId, householdId), isNotNull(groceries.ingredientId)))
+    .where(
+      and(
+        eq(groceries.householdId, householdId),
+        eq(groceries.isArchived, false),
+        isNotNull(groceries.ingredientId)
+      )
+    )
     .union(
       qb
         .select({ ingredientId: recurringGroceries.ingredientId })

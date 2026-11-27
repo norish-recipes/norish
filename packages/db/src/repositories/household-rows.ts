@@ -56,14 +56,15 @@ type Ids = ReadonlyArray<string | null | undefined>;
 const named = (ids: Ids = []) => [...new Set(ids.filter((id): id is string => !!id))];
 
 /**
- * The ids among these that exist, refusing any another household holds: a reference to another
- * household's row answers like a missing one (ADR-0041).
+ * The ids among these that exist (and match `kept`), refusing any another household holds: a
+ * reference to another household's row answers like a missing one (ADR-0041).
  */
 export async function ownRowIds(
   table: PgTable & Pick<HouseholdTable, "id" | "householdId">,
   householdId: string,
   ids: Ids = [],
-  tx: Db = db
+  tx: Db = db,
+  kept?: SQL
 ): Promise<Set<string>> {
   const wanted = named(ids);
 
@@ -71,7 +72,7 @@ export async function ownRowIds(
   const rows = await tx
     .select({ id: table.id, householdId: table.householdId })
     .from(table)
-    .where(isAnyOf(table.id, wanted, "uuid"));
+    .where(and(isAnyOf(table.id, wanted, "uuid"), kept));
 
   if (rows.some((row) => row.householdId !== householdId)) {
     throw new ForeignHouseholdReferenceError();

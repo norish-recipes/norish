@@ -467,7 +467,8 @@ export async function getDueRecurringGroceries(): Promise<DueRecurringGrocery[]>
       .where(
         and(
           eq(groceries.recurringGroceryId, recurringRow.id),
-          eq(groceries.householdId, recurringRow.householdId)
+          eq(groceries.householdId, recurringRow.householdId),
+          eq(groceries.isArchived, false)
         )
       )
       .limit(1);

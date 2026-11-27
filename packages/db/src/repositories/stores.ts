@@ -217,8 +217,13 @@ export async function deleteStore(
     };
 
     const theStore = householdRow(stores, householdId, storeId, version);
-    // The household's lines filed under the Store; another household's never are.
-    const filed = and(eq(groceries.storeId, storeId), eq(groceries.householdId, householdId));
+    // The household's lines filed under the Store; another household's never are. Archived ones
+    // stay, losing their Store with it.
+    const filed = and(
+      eq(groceries.storeId, storeId),
+      eq(groceries.householdId, householdId),
+      eq(groceries.isArchived, false)
+    );
     const [storeRow] = await trx.select({ id: stores.id }).from(stores).where(theStore).limit(1);
 
     if (!storeRow) {
@@ -330,7 +335,13 @@ export async function countGroceriesInStore(storeId: string, householdId: string
   const [row] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(groceries)
-    .where(and(eq(groceries.storeId, storeId), eq(groceries.householdId, householdId)));
+    .where(
+      and(
+        eq(groceries.storeId, storeId),
+        eq(groceries.householdId, householdId),
+        eq(groceries.isArchived, false)
+      )
+    );
 
   return row?.count ?? 0;
 }
