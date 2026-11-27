@@ -12,6 +12,11 @@ import { cookbookRecipes, cookbooks, recipes, recipeTags, tags } from "../schema
 import { COOKBOOK_DESCRIPTION_TITLE_LIMIT, CookbookSummarySchema } from "../zodSchemas";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 import { buildPolicyCondition, PRIMARY_IMAGE_SQL } from "./recipes";
+import {
+  findCookbookCopy,
+  lockHouseholdCopiesTx,
+  rememberCookbookCopyTx,
+} from "./share-link-copies";
 
 /** How many member images the derived cover mosaic asks for. */
 const COVER_TILE_COUNT = 4;
@@ -301,6 +306,35 @@ export async function createCookbook(input: {
   if (!row) throw new Error("Failed to create cookbook");
 
   return toCookbookSummary(row, undefined);
+}
+
+/**
+ * A household's cookbook saved from a Share Link: the one saved from it before, else a new one
+ * that remembers the link. Decided under the household's lock, as a recipe copy is.
+ */
+export async function createCookbookCopy(input: {
+  id: string;
+  userId: string;
+  householdId: string;
+  title: string;
+  image: string | null;
+  shareLinkId: string;
+}): Promise<{ cookbookId: string; created: boolean }> {
+  return db.transaction(async (tx) => {
+    await lockHouseholdCopiesTx(tx, input.householdId);
+    const saved = await findCookbookCopy(input.householdId, input.shareLinkId, tx);
+
+    if (saved) return { cookbookId: saved, created: false };
+    const [row] = await tx
+      .insert(cookbooks)
+      .values({ id: input.id, userId: input.userId, title: input.title, image: input.image })
+      .returning({ id: cookbooks.id });
+
+    if (!row) throw new Error("Failed to create cookbook");
+    await rememberCookbookCopyTx(tx, row.id, input.shareLinkId);
+
+    return { cookbookId: row.id, created: true };
+  });
 }
 
 /** Retitle a cookbook, and set or clear its image when `image` is given. */

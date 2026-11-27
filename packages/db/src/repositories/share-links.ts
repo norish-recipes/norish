@@ -489,6 +489,18 @@ async function sharedMembersCondition(share: ShareLinkDto, cookbookId: string) {
   );
 }
 
+/** The recipes a cookbook's link shows now, by id. */
+export async function getSharedCookbookRecipeIds(share: ShareLinkDto): Promise<string[]> {
+  if (!share.cookbookId) return [];
+  const rows = await db
+    .select({ id: cookbookRecipes.recipeId })
+    .from(cookbookRecipes)
+    .innerJoin(recipes, eq(recipes.id, cookbookRecipes.recipeId))
+    .where(await sharedMembersCondition(share, share.cookbookId));
+
+  return rows.map((row) => row.id);
+}
+
 /**
  * The recipe an active link opens: its own recipe or planned recipe's, or with `recipeId` a recipe
  * of the cookbook it names while that recipe is in it now; null otherwise.

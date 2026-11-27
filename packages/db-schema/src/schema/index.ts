@@ -32,6 +32,7 @@ export * from "./recipe-favorites";
 export * from "./cookbooks";
 export * from "./recipe-ratings";
 export * from "./share-links";
+export * from "./share-link-copies";
 export * from "./user-allergies";
 export * from "./site-auth-tokens";
 export * from "./store-products";

@@ -45,6 +45,7 @@ import { normalizeUnit } from "@norish/shared/lib/unit-localization";
 import type { IngredientResolutions, LineFoods, NewRecipeLine } from "./ingredients";
 import type { EntryWriteOptions } from "./list-entries";
 import type { MutationOutcome } from "./mutation-outcomes";
+import type { RecipeCopy } from "./share-link-copies";
 import type { RemovedShareLink } from "./share-link-helpers";
 import type { StepInsertWithImages } from "./steps";
 import {
@@ -94,6 +95,12 @@ import { pantryCoverageSql } from "./pantry-coverage";
 import { assertOwnRecipeMedia } from "./recipe-media-references";
 import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
 import { getRecipePermissionPolicy } from "./server-config";
+import {
+  findRecipeByUrl,
+  findRecipeCopy,
+  lockHouseholdCopiesTx,
+  rememberRecipeCopyTx,
+} from "./share-link-copies";
 import { deletePlannedItemShareLinks } from "./share-link-helpers";
 import {
   createManyRecipeStepsTx,
@@ -230,17 +237,12 @@ export async function findExistingRecipe(
   const trimmedUrl = url?.trim();
 
   // First try to find by URL if provided (most reliable)
-  if (trimmedUrl) {
-    const byUrl = await db.query.recipes.findFirst({
-      where: and(eq(recipes.householdId, householdId), eq(recipes.url, trimmedUrl)),
-      columns: { id: true },
-    });
+  const byUrl = await findRecipeByUrl(householdId, trimmedUrl);
 
-    if (byUrl) {
-      dbLogger.debug({ url, recipeId: byUrl.id }, "Found existing recipe by URL");
+  if (byUrl) {
+    dbLogger.debug({ url, recipeId: byUrl }, "Found existing recipe by URL");
 
-      return byUrl.id;
-    }
+    return byUrl;
   }
 
   // Fall back to exact title match (case-insensitive)
@@ -857,7 +859,8 @@ export async function createRecipeWithRefs(
   recipeId: string,
   userId: string,
   input: WithIngredientResolutions<FullRecipeInsertDTO>,
-  entryOptions: EntryWriteOptions = {}
+  entryOptions: EntryWriteOptions = {},
+  copy?: RecipeCopy
 ): Promise<CreateRecipeResult | null> {
   const resolutions = input.ingredientResolutions;
   const parsed = FullRecipeInsertSchema.safeParse(input);
@@ -899,6 +902,14 @@ export async function createRecipeWithRefs(
   };
 
   const result = await db.transaction(async (tx): Promise<CreateRecipeResult> => {
+    if (copy) {
+      // Decided under the household's lock, so of two saves at once the second finds the first.
+      await lockHouseholdCopiesTx(tx, copy.householdId);
+      const reused = await findRecipeCopy(copy, toInsert.url, tx);
+
+      if (reused) return { status: "existing", recipeId: reused };
+    }
+
     const [inserted] = await tx
       .insert(recipes)
       .values(toInsert)
@@ -932,6 +943,7 @@ export async function createRecipeWithRefs(
 
     const rid = inserted.id;
 
+    if (copy?.savedFrom) await rememberRecipeCopyTx(tx, rid, copy.savedFrom);
     await lockRecipeHouseholdsTx(tx, { recipeIds: [rid] });
     await lockRecipeEntryFoldsTx(tx, payload, entryOptions);
     if (payload.tags.length) {
