@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 04
 
-**Status:** ready-for-agent
+**Status:** done on the server and web; the mobile checkbox waits on Mike (how a Share Link opens in the app)
 
 **Canvas:** `.scratch/household-sharing/canvas.md` holds the design decisions; the boards are at https://claude.ai/artifact/EWsUTHkbYYyDgBTMASSecc.
 
@@ -57,3 +57,5 @@ Fix round 1 (8554a591d..2f3e6446a): S1-S5, P2 fixed; the three verifies held and
 - R5 verify: the save's own error handler may have replaced the default handling of an expired session.
 
 This is the last fix round inside this ticket; anything further goes to the whole-branch review.
+
+Fix round 2 (145e1e591, 0b1f3faf0, 71053d88d): R1-R4 fixed. R5 does not hold: the default handler only toasts, and an expired session is handled by the tRPC link whatever handler a save passes. Gates green; E2E `save-from-share-link` and `cookbook-share-links` pass. Open for Mike: the mobile entry point; Save under the Everyone policy; whether the provenance note should travel.
