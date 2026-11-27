@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Canvas:** `.scratch/household-sharing/canvas.md` holds the design decisions; the boards are at https://claude.ai/artifact/EWsUTHkbYYyDgBTMASSecc.
+
 - [ ] **Read:** the calendar read for a range also returns, read-only, the planned items of households with a live meal plan share to the reader's household, notes included, each marked with its household.
 - [ ] **Recipes:** a planned recipe from a shared plan opens read-only even without a recipe share, with "Save to my recipes" and "Add to my plan".
 - [ ] **One entry:** a reader's planned item that came from a shared one (ticket 07) shows with it as one entry marked "you and the Smiths".

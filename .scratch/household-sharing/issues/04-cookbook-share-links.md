@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Canvas:** `.scratch/household-sharing/canvas.md` holds the design decisions; the boards are at https://claude.ai/artifact/EWsUTHkbYYyDgBTMASSecc.
+
 - [ ] **Schema:** a Share Link names exactly one target: a recipe, a cookbook, or later a planned recipe (ticket 05). The existing `recipe_shares` rows carry over unchanged.
 - [ ] **Create:** from a cookbook, by whoever can edit it, with the same expiry policies. Revoking, reactivating and deleting work as they do for recipes.
 - [ ] **Page:** the public cookbook page shows title, cover and the cookbook's current recipes. Each recipe opens the read-only recipe view under the same token, never a token of its own.

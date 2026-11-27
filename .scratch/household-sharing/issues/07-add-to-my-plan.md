@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Canvas:** `.scratch/household-sharing/canvas.md` holds the design decisions; the boards are at https://claude.ai/artifact/EWsUTHkbYYyDgBTMASSecc.
+
 - [ ] Under the Everyone policy it plans the original recipe. Otherwise it saves a copy first, through ticket 06's save and reuse.
 - [ ] The new planned item remembers which planned item it came from (ticket 10 shows the two as one entry).
 - [ ] Web and mobile.

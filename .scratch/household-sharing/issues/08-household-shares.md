@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Canvas:** `.scratch/household-sharing/canvas.md` holds the design decisions; the boards are at https://claude.ai/artifact/EWsUTHkbYYyDgBTMASSecc.
+
 - [ ] **Schema:** the sharing household, the receiving household, recipes and/or meal plan, the expiry policy and when it expires, the invite token's hash and when it expires, accepted and ended. A pair of households has at most one live share in each direction.
 - [ ] **Invite:** the sharing household's admin creates the share and gets a link. The token is long and random, stored hashed, works once and is valid for 24 hours. Only the receiving household's admin can accept; a household can't accept its own invite. The expiry is counted from acceptance.
 - [ ] **Under the Everyone policy** only the meal plan can be chosen.

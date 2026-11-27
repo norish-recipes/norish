@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Canvas:** `.scratch/household-sharing/canvas.md` holds the design decisions; the boards are at https://claude.ai/artifact/EWsUTHkbYYyDgBTMASSecc.
+
 - [ ] **Copy:** written along the Norish Recipe Archive path (`norish-export.ts` → `norish-writer.ts`) into the reader's household, owned by the reader. Saving a cookbook copies the cookbook and its recipes.
 - [ ] **Reuse:** a recipe the household already has by URL (`findExistingRecipe`) is reused. A copied recipe without a URL remembers the Share Link it came from and is reused when that link is saved again. A cookbook save reuses recipes the same way.
 - [ ] **Button:** "Save to my recipes" turns into "Open your copy" once the household has it. It isn't shown signed out or to the sharing household itself.

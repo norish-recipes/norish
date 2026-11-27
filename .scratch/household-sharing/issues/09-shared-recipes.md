@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Canvas:** `.scratch/household-sharing/canvas.md` holds the design decisions; the boards are at https://claude.ai/artifact/EWsUTHkbYYyDgBTMASSecc.
+
 - [ ] **View reach:** the policy's view condition (`buildPolicyCondition`, `policyReach`) also reaches households with a live recipe share to the reader's household. Edit and delete reach never change.
 - [ ] **No passing on:** only recipes and cookbooks the sharing household owns show, never what is shared with it.
 - [ ] **Read-only:** on a shared recipe or cookbook, favouriting, rating, planning, adding to a cookbook and making a Share Link are absent. "Save to my recipes" from ticket 06 is offered instead.
