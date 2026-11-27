@@ -114,6 +114,7 @@
   "sharePanel": {
     "title": "Jaa resepti",
     "cookbookTitle": "Jaa keittokirja",
+    "plannedRecipeTitle": "Jaa suunniteltu resepti",
     "description": "Luo ja hallinnoi julkisia linkkejä: {name}.",
     "expiryLabel": "Linkin voimassaolo",
     "createLink": "Luo linkki",
@@ -164,7 +165,8 @@
     "linkCreated": "Luotu {date}",
     "kinds": {
       "recipe": "Resepti",
-      "cookbook": "Keittokirja"
+      "cookbook": "Keittokirja",
+      "plannedRecipe": "Suunniteltu resepti"
     }
   },
   "convert": {

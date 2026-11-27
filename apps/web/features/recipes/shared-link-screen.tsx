@@ -5,6 +5,7 @@ import { AuthLanguageSelector } from "@/components/shared/auth-language-selector
 import { NotFoundView } from "@/components/shared/not-found-view";
 import { TimerTicker } from "@/components/timer-dock";
 import RecipePageTint from "@/features/recipes/components/read-only/recipe-page-tint";
+import { PlannedForHeading } from "@/features/recipes/components/share/planned-for-heading";
 import { SharedCookbookPage } from "@/features/recipes/components/share/shared-cookbook-page";
 import { SharedRecipePageDesktop } from "@/features/recipes/components/share/shared-recipe-page-desktop";
 import { SharedRecipePageMobile } from "@/features/recipes/components/share/shared-recipe-page-mobile";
@@ -35,21 +36,25 @@ function SharedLinkContent({ token, recipeId }: { token: string; recipeId: strin
     return <SharedCookbookPage cookbook={view.cookbook} token={token} />;
   }
 
+  const heading =
+    view.kind === "plannedRecipe" ? <PlannedForHeading date={view.date} slot={view.slot} /> : null;
+
   return (
     <SharedRecipeLoaded recipe={view.recipe}>
       <TimerTicker />
-      <div className="hidden justify-end pt-4 md:flex md:px-6">
+      <div className="hidden items-center justify-end gap-4 pt-4 md:flex md:px-6">
+        {heading ? <div className="me-auto min-w-0">{heading}</div> : null}
         <AuthLanguageSelector />
       </div>
       <RecipePageTint dishColor={view.recipe.dishColor}>
         <SharedRecipePageDesktop />
-        <SharedRecipePageMobile />
+        <SharedRecipePageMobile heading={heading} />
       </RecipePageTint>
     </SharedRecipeLoaded>
   );
 }
 
-/** A Share Link's page: the recipe or cookbook it names, or a recipe of that cookbook. */
+/** A Share Link's page: the recipe, cookbook or planned recipe it names, or a cookbook's recipe. */
 export function SharedLinkScreen({ token, recipeId }: { token: string; recipeId: string | null }) {
   return (
     <SharePageProvider recipeId={recipeId} token={token}>

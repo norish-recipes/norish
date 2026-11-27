@@ -23,8 +23,15 @@ type EditPlannedRecipePanelProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   item: PlannedItemFromQuery;
+  /** Opens the planned recipe's Share Links in place of this panel. */
+  onShare: () => void;
 };
-export function EditPlannedRecipePanel({ open, onOpenChange, item }: EditPlannedRecipePanelProps) {
+export function EditPlannedRecipePanel({
+  open,
+  onOpenChange,
+  item,
+  onShare,
+}: EditPlannedRecipePanelProps) {
   const { id: itemId, date, slot } = item;
   const recipeName = item.recipeName ?? "";
   const recipeId = isRecipeItem(item) ? item.recipeId : null;
@@ -36,6 +43,7 @@ export function EditPlannedRecipePanel({ open, onOpenChange, item }: EditPlanned
   const tSlots = useTranslations("common.slots");
   const tActions = useTranslations("common.actions");
   const tTimeline = useTranslations("calendar.timeline");
+  const tRecipeActions = useTranslations("recipes.actions");
 
   if (seededFrom.open !== open || seededFrom.date !== date || seededFrom.slot !== slot) {
     setSeededFrom({ open, date, slot });
@@ -113,6 +121,11 @@ export function EditPlannedRecipePanel({ open, onOpenChange, item }: EditPlanned
             </ActionButton>
           }
         >
+          {recipeId ? (
+            <ActionButton action="share" onPress={onShare}>
+              {tRecipeActions("share")}
+            </ActionButton>
+          ) : null}
           {recipeId ? (
             <ActionButton action="duplicate" onPress={() => handleDuplicate(recipeId)}>
               {tActions("duplicate")}

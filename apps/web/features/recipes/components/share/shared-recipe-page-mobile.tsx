@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { AuthLanguageSelector } from "@/components/shared/auth-language-selector";
 import CookingTimeCard from "@/features/recipes/components/read-only/cooking-time-card";
 import { ReadonlyNutritionCard } from "@/features/recipes/components/read-only/readonly-nutrition";
@@ -27,7 +28,7 @@ import { ShareRecipeSteps } from "./share-recipe-steps";
  * no favourites, rating, provenance, actions menu or cook button. There are
  * no Hidden Items either, so everything the recipe stores is shown.
  */
-export function SharedRecipePageMobile() {
+export function SharedRecipePageMobile({ heading }: { heading?: ReactNode }) {
   const t = useTranslations("recipes.detail");
   const recipe = useSharedRecipe();
 
@@ -59,6 +60,7 @@ export function SharedRecipePageMobile() {
       <div className="relative z-10 -mt-24 flex flex-col gap-4 px-4 pb-6">
         {/* The Glance Bar restates what the sections render, so it reads the
             servings the ingredients are actually scaled to. */}
+        {heading}
         <ShareRecipeHeader />
 
         <Card className="rounded-2xl">

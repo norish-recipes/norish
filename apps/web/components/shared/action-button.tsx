@@ -14,6 +14,7 @@ import {
   MinusIcon,
   PencilIcon,
   PlusIcon,
+  ShareIcon,
   TrashIcon,
   XMarkIcon,
 } from "@heroicons/react/16/solid";
@@ -43,6 +44,7 @@ type ActionKind =
   | "remove"
   | "reset"
   | "save"
+  | "share"
   | "test"
   | "undo";
 
@@ -73,6 +75,7 @@ const ACTION_CONFIG: Record<ActionKind, ActionConfig> = {
   remove: { icon: XMarkIcon, variant: "danger-soft" },
   reset: { icon: ArrowPathIcon, variant: "tertiary", className: WARNING_SOFT },
   save: { icon: CheckIcon, variant: "primary" },
+  share: { icon: ShareIcon, variant: "tertiary" },
   test: { icon: BeakerIcon, variant: "tertiary" },
   undo: { icon: ArrowUturnLeftIcon, variant: "danger-soft" },
 };

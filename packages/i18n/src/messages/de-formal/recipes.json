@@ -114,6 +114,7 @@
   "sharePanel": {
     "title": "Rezept teilen",
     "cookbookTitle": "Kochbuch teilen",
+    "plannedRecipeTitle": "Geplantes Rezept teilen",
     "description": "Erstellen und verwalten Sie öffentliche Links für {name}.",
     "expiryLabel": "Link-Ablauf",
     "createLink": "Link erstellen",
@@ -164,7 +165,8 @@
     "linkCreated": "Erstellt am {date}",
     "kinds": {
       "recipe": "Rezept",
-      "cookbook": "Kochbuch"
+      "cookbook": "Kochbuch",
+      "plannedRecipe": "Geplantes Rezept"
     }
   },
   "convert": {

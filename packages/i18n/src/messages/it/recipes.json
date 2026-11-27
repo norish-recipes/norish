@@ -114,6 +114,7 @@
   "sharePanel": {
     "title": "Condividi ricetta",
     "cookbookTitle": "Condividi libro di cucina",
+    "plannedRecipeTitle": "Condividi ricetta pianificata",
     "description": "Crea e gestisci link pubblici per {name}.",
     "expiryLabel": "Scadenza del link",
     "createLink": "Crea link",
@@ -164,7 +165,8 @@
     "linkCreated": "Creato il {date}",
     "kinds": {
       "recipe": "Ricetta",
-      "cookbook": "Libro di cucina"
+      "cookbook": "Libro di cucina",
+      "plannedRecipe": "Ricetta pianificata"
     }
   },
   "convert": {

@@ -114,6 +114,7 @@
   "sharePanel": {
     "title": "Сподели рецепта",
     "cookbookTitle": "Сподели готварската книга",
+    "plannedRecipeTitle": "Сподели планираната рецепта",
     "description": "Създай и управлявай публични връзки за {name}.",
     "expiryLabel": "Изтичане на връзката",
     "createLink": "Създай връзка",
@@ -164,7 +165,8 @@
     "linkCreated": "Създадена на {date}",
     "kinds": {
       "recipe": "Рецепта",
-      "cookbook": "Готварска книга"
+      "cookbook": "Готварска книга",
+      "plannedRecipe": "Планирана рецепта"
     }
   },
   "convert": {

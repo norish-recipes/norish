@@ -114,6 +114,7 @@
   "sharePanel": {
     "title": "Recept delen",
     "cookbookTitle": "Kookboek delen",
+    "plannedRecipeTitle": "Gepland recept delen",
     "description": "Maak en beheer publieke links voor {name}.",
     "expiryLabel": "Linkverval",
     "createLink": "Link aanmaken",
@@ -164,7 +165,8 @@
     "linkCreated": "Gemaakt {date}",
     "kinds": {
       "recipe": "Recept",
-      "cookbook": "Kookboek"
+      "cookbook": "Kookboek",
+      "plannedRecipe": "Gepland recept"
     }
   },
   "convert": {

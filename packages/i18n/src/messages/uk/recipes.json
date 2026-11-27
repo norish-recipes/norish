@@ -114,6 +114,7 @@
   "sharePanel": {
     "title": "Поділитися рецептом",
     "cookbookTitle": "Поділитися кулінарною книгою",
+    "plannedRecipeTitle": "Поділитися запланованим рецептом",
     "description": "Створюйте публічні посилання на «{name}» і керуйте ними.",
     "expiryLabel": "Термін дії посилання",
     "createLink": "Створити посилання",
@@ -164,7 +165,8 @@
     "linkCreated": "Створено {date}",
     "kinds": {
       "recipe": "Рецепт",
-      "cookbook": "Кулінарна книга"
+      "cookbook": "Кулінарна книга",
+      "plannedRecipe": "Запланований рецепт"
     }
   },
   "convert": {

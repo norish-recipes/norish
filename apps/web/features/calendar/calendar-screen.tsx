@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import MiniRecipes from "@/components/Panel/consumers/mini-recipes";
 import { useReaderToday } from "@/components/reader-today";
+import ShareLinkPanel from "@/components/share-link-panel";
 import { EditNotePanel } from "@/features/calendar/components/panels/edit-note-panel";
 import { EditPlannedRecipePanel } from "@/features/calendar/components/panels/edit-planned-recipe-panel";
 import { DesktopTimeline } from "@/features/calendar/components/timeline/desktop-timeline";
@@ -11,6 +12,7 @@ import { useIsMobile } from "@/hooks/use-is-mobile";
 
 import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
 import { CalendarRangeProvider, useCalendarSubscription } from "@norish/shared-react/calendar";
+import { useShareLinkSubscription } from "@norish/shared-react/recipes";
 import { parseDateKey } from "@norish/shared/lib/helpers";
 
 function CalendarScreenContent() {
@@ -25,6 +27,12 @@ function CalendarScreenContent() {
 
   // Recipe editing state
   const [editingRecipe, setEditingRecipe] = useState<PlannedItemFromQuery | null>(null);
+  const [sharingRecipe, setSharingRecipe] = useState<PlannedItemFromQuery | null>(null);
+  const shareTarget = sharingRecipe
+    ? { kind: "plannedRecipe" as const, id: sharingRecipe.id }
+    : null;
+
+  useShareLinkSubscription(shareTarget);
 
   const isDesktop = !useIsMobile();
 
@@ -123,6 +131,21 @@ function CalendarScreenContent() {
           open={!!editingRecipe}
           onOpenChange={(open) => {
             if (!open) setEditingRecipe(null);
+          }}
+          onShare={() => {
+            setEditingRecipe(null);
+            setSharingRecipe(editingRecipe);
+          }}
+        />
+      )}
+
+      {sharingRecipe && shareTarget && (
+        <ShareLinkPanel
+          open
+          name={sharingRecipe.recipeName ?? ""}
+          target={shareTarget}
+          onOpenChange={(open) => {
+            if (!open) setSharingRecipe(null);
           }}
         />
       )}

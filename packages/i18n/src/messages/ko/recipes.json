@@ -114,6 +114,7 @@
   "sharePanel": {
     "title": "레시피 공유",
     "cookbookTitle": "요리책 공유",
+    "plannedRecipeTitle": "계획된 레시피 공유",
     "description": "{name}의 공개 링크를 만들고 관리합니다.",
     "expiryLabel": "링크 만료",
     "createLink": "링크 만들기",
@@ -164,7 +165,8 @@
     "linkCreated": "{date} 생성",
     "kinds": {
       "recipe": "레시피",
-      "cookbook": "요리책"
+      "cookbook": "요리책",
+      "plannedRecipe": "계획된 레시피"
     }
   },
   "convert": {

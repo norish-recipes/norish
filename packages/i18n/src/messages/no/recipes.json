@@ -114,6 +114,7 @@
   "sharePanel": {
     "title": "Del oppskrift",
     "cookbookTitle": "Del kokebok",
+    "plannedRecipeTitle": "Del planlagt oppskrift",
     "description": "Opprett og administrer offentlige lenker til {name}.",
     "expiryLabel": "Lenkeutløp",
     "createLink": "Opprett lenke",
@@ -164,7 +165,8 @@
     "linkCreated": "Opprettet {date}",
     "kinds": {
       "recipe": "Oppskrift",
-      "cookbook": "Kokebok"
+      "cookbook": "Kokebok",
+      "plannedRecipe": "Planlagt oppskrift"
     }
   },
   "convert": {

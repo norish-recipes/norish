@@ -19,7 +19,7 @@ import {
 
 type Props = {
   target: ShareLinkTargetDto;
-  /** The recipe's name or the cookbook's title. */
+  /** The recipe's name (a planned recipe's too) or the cookbook's title. */
   name: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -31,6 +31,12 @@ const expiryOptions: Array<CreateShareLinkInputDto["expiresIn"]> = [
   "1year",
   "forever",
 ];
+
+const PANEL_TITLES = {
+  recipe: "title",
+  cookbook: "cookbookTitle",
+  plannedRecipe: "plannedRecipeTitle",
+} as const;
 
 function formatDate(date: Date | null) {
   if (!date) {
@@ -80,11 +86,7 @@ export default function ShareLinkPanel({ target, name, open, onOpenChange }: Pro
   const shareRows = shares.slice().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
   return (
-    <Panel
-      open={open}
-      title={t(target.kind === "cookbook" ? "cookbookTitle" : "title")}
-      onOpenChange={changeOpen}
-    >
+    <Panel open={open} title={t(PANEL_TITLES[target.kind])} onOpenChange={changeOpen}>
       <Panel.Body sections>
         <p className="text-muted text-sm">{t("description", { name })}</p>
 

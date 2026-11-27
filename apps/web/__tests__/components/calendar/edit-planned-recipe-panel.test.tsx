@@ -37,7 +37,7 @@ vi.mock("@/components/shared/action-button", () => ({
   ),
 }));
 
-const props = { open: true, onOpenChange: vi.fn() };
+const props = { open: true, onOpenChange: vi.fn(), onShare: vi.fn() };
 const item = (recipeId: string | null) =>
   ({
     id: "item-1",
@@ -58,12 +58,20 @@ describe("EditPlannedRecipePanel", () => {
     expect(held.planRecipe).toHaveBeenCalledWith("2026-11-12", "Dinner", "r1");
   });
 
+  it("offers a share for a recipe the household may view", () => {
+    render(<EditPlannedRecipePanel {...props} item={item("r1")} />);
+
+    fireEvent.click(screen.getByText("share"));
+    expect(props.onShare).toHaveBeenCalled();
+  });
+
   it("shows a recipe out of view by its title alone, with nothing to open or plan again", () => {
     render(<EditPlannedRecipePanel {...props} item={item(null)} />);
 
     expect(screen.getByTestId("planned-recipe-title-only").textContent).toContain("Stew");
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.queryByText("duplicate")).toBeNull();
+    expect(screen.queryByText("share")).toBeNull();
     expect(screen.getByText("delete")).toBeTruthy();
   });
 });

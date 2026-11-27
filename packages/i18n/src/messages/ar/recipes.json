@@ -114,6 +114,7 @@
   "sharePanel": {
     "title": "مشاركة الوصفة",
     "cookbookTitle": "مشاركة كتاب الطبخ",
+    "plannedRecipeTitle": "مشاركة الوصفة المخططة",
     "description": "أنشئ روابط عامة لـ {name} وأدرها.",
     "expiryLabel": "انتهاء صلاحية الرابط",
     "createLink": "إنشاء رابط",
@@ -164,7 +165,8 @@
     "linkCreated": "أُنشئ {date}",
     "kinds": {
       "recipe": "وصفة",
-      "cookbook": "كتاب طبخ"
+      "cookbook": "كتاب طبخ",
+      "plannedRecipe": "وصفة مخططة"
     }
   },
   "convert": {

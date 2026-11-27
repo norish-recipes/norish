@@ -114,6 +114,7 @@
   "sharePanel": {
     "title": "Dela recept",
     "cookbookTitle": "Dela kokbok",
+    "plannedRecipeTitle": "Dela planerat recept",
     "description": "Skapa och hantera offentliga länkar till {name}.",
     "expiryLabel": "Länkens giltighetstid",
     "createLink": "Skapa länk",
@@ -164,7 +165,8 @@
     "linkCreated": "Skapad {date}",
     "kinds": {
       "recipe": "Recept",
-      "cookbook": "Kokbok"
+      "cookbook": "Kokbok",
+      "plannedRecipe": "Planerat recept"
     }
   },
   "convert": {
