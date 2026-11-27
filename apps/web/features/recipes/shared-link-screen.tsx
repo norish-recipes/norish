@@ -9,6 +9,7 @@ import { SharedCookbookPage } from "@/features/recipes/components/share/shared-c
 import { SharedRecipePageDesktop } from "@/features/recipes/components/share/shared-recipe-page-desktop";
 import { SharedRecipePageMobile } from "@/features/recipes/components/share/shared-recipe-page-mobile";
 import RecipeSkeleton from "@/features/recipes/components/skeleton/recipe-skeleton";
+import SharedLinkSkeleton from "@/features/recipes/components/skeleton/shared-link-skeleton";
 import { SharedRecipeLoaded, SharePageProvider } from "@/features/recipes/lib/share-page-store";
 import { useTranslations } from "next-intl";
 
@@ -26,7 +27,8 @@ function SharedLinkContent({ token, recipeId }: { token: string; recipeId: strin
     return <NotFoundView message={t("notFoundMessage")} title={t("notFound")} />;
   }
   if (!view) {
-    return <RecipeSkeleton shared />;
+    // Only a cookbook's recipe is known to be a recipe before it is read.
+    return recipeId === null ? <SharedLinkSkeleton /> : <RecipeSkeleton shared />;
   }
   if (view.kind === "cookbook") {
     return <SharedCookbookPage cookbook={view.cookbook} token={token} />;
