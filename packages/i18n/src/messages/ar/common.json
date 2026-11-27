@@ -314,6 +314,7 @@
     "unknownMember": "غير معروف",
     "removedTitle": "تمت إزالتك من الأسرة",
     "removedDescription": "أزالك أحد المسؤولين من الأسرة.",
+    "renameRefused": "لم تتم إعادة تسمية الأسرة.",
     "joinRefused": {
       "invalidCode": "رمز الانضمام هذا غير صالح.",
       "expired": "انتهت صلاحية رمز الانضمام هذا. اطلب رمزًا جديدًا.",

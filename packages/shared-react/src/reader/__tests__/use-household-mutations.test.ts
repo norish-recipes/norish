@@ -157,6 +157,28 @@ describe("useHouseholdMutations", () => {
     });
   });
 
+  describe("a refused rename", () => {
+    it("tells the reader only that the name stayed, in their language, and rereads", async () => {
+      const result = render(household());
+
+      await act(async () => void result.current.renameHousehold("h1", "The Burrow"));
+      await act(async () =>
+        trpcCalls["households.rename"]![0]!.deferred.reject(
+          new Error("Only the household admin can rename the household")
+        )
+      );
+
+      await waitFor(() =>
+        expect(adapter.toast.show).toHaveBeenCalledExactlyOnceWith({
+          severity: "danger",
+          title: "common.household.renameRefused",
+        })
+      );
+      expect(adapter.showError).not.toHaveBeenCalled();
+      expect(isInvalidated()).toBe(true);
+    });
+  });
+
   describe("leaveHousehold", () => {
     it("sends the membership version and waits for the new household to arrive", async () => {
       const result = render(household());

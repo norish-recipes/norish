@@ -314,6 +314,7 @@
     "unknownMember": "Nieznany",
     "removedTitle": "Usunięto z gospodarstwa domowego",
     "removedDescription": "Administrator usunął Cię z gospodarstwa domowego.",
+    "renameRefused": "Nazwa gospodarstwa domowego nie została zmieniona.",
     "joinRefused": {
       "invalidCode": "Ten kod dołączenia jest nieprawidłowy.",
       "expired": "Ten kod dołączenia wygasł. Poproś o nowy.",

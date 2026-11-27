@@ -314,6 +314,7 @@
     "unknownMember": "Desconhecido",
     "removedTitle": "Removido da casa",
     "removedDescription": "Um administrador removeu você da casa.",
+    "renameRefused": "A casa não foi renomeada.",
     "joinRefused": {
       "invalidCode": "Esse código de convite não é válido.",
       "expired": "Esse código de convite expirou. Peça um novo.",

@@ -314,6 +314,7 @@
     "unknownMember": "Okänd",
     "removedTitle": "Borttagen från hushållet",
     "removedDescription": "En administratör har tagit bort dig från hushållet.",
+    "renameRefused": "Hushållet döptes inte om.",
     "joinRefused": {
       "invalidCode": "Den koden är inte giltig.",
       "expired": "Den koden har gått ut. Be om en ny.",

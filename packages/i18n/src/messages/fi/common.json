@@ -314,6 +314,7 @@
     "unknownMember": "Tuntematon",
     "removedTitle": "Poistettu kotitaloudesta",
     "removedDescription": "Ylläpitäjä poisti sinut kotitaloudesta.",
+    "renameRefused": "Kotitaloutta ei nimetty uudelleen.",
     "joinRefused": {
       "invalidCode": "Liittymiskoodi ei ole kelvollinen.",
       "expired": "Liittymiskoodi on vanhentunut. Pyydä uusi.",

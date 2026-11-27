@@ -314,6 +314,7 @@
     "unknownMember": "Sconosciuto",
     "removedTitle": "Rimosso dalla famiglia",
     "removedDescription": "Un amministratore ti ha rimosso dalla famiglia.",
+    "renameRefused": "La famiglia non è stata rinominata.",
     "joinRefused": {
       "invalidCode": "Questo codice di invito non è valido.",
       "expired": "Questo codice di invito è scaduto. Chiedine uno nuovo.",

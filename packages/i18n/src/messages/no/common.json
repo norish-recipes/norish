@@ -314,6 +314,7 @@
     "unknownMember": "Ukjent",
     "removedTitle": "Fjernet fra husstanden",
     "removedDescription": "En administrator har fjernet deg fra husstanden.",
+    "renameRefused": "Husstanden ble ikke gitt nytt navn.",
     "joinRefused": {
       "invalidCode": "Den koden er ikke gyldig.",
       "expired": "Den koden har utløpt. Be om en ny.",

@@ -314,6 +314,7 @@
     "unknownMember": "Onbekend",
     "removedTitle": "Verwijderd uit huishouden",
     "removedDescription": "Een admin heeft je uit het huishouden verwijderd.",
+    "renameRefused": "Het huishouden is niet hernoemd.",
     "joinRefused": {
       "invalidCode": "Die join code is niet geldig.",
       "expired": "Die join code is verlopen. Vraag om een nieuwe.",

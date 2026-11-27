@@ -314,6 +314,7 @@
     "unknownMember": "Unbekannt",
     "removedTitle": "Aus dem Haushalt entfernt",
     "removedDescription": "Ein Admin hat dich aus dem Haushalt entfernt.",
+    "renameRefused": "Der Haushalt wurde nicht umbenannt.",
     "joinRefused": {
       "invalidCode": "Dieser Beitrittscode ist ungültig.",
       "expired": "Dieser Beitrittscode ist abgelaufen. Bitte um einen neuen.",

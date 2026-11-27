@@ -314,6 +314,7 @@
     "unknownMember": "Unknown",
     "removedTitle": "Removed from household",
     "removedDescription": "An admin removed you from the household.",
+    "renameRefused": "The household was not renamed.",
     "joinRefused": {
       "invalidCode": "That join code is not valid.",
       "expired": "That join code has expired. Ask for a new one.",

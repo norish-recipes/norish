@@ -314,6 +314,7 @@
     "unknownMember": "Desconocido",
     "removedTitle": "Eliminado del hogar",
     "removedDescription": "Un administrador te ha eliminado del hogar.",
+    "renameRefused": "No se cambió el nombre del hogar.",
     "joinRefused": {
       "invalidCode": "Ese código de unión no es válido.",
       "expired": "Ese código de unión ha caducado. Pide uno nuevo.",

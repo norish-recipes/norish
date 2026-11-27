@@ -114,9 +114,17 @@ export function useHouseholdMutations(): HouseholdMutationsResult {
     })
   );
 
-  // The new name arrives through the subscription.
+  // The new name arrives through the subscription; a refusal says only that it was refused.
   const { mutateAsync: mutateRename, isPending: isRenaming } = useMutation(
-    trpc.households.rename.mutationOptions({ onError: onError("rename") })
+    trpc.households.rename.mutationOptions({
+      onError: () => {
+        void invalidate();
+        toast.show({
+          severity: "danger",
+          title: toast.translate("common.household.renameRefused"),
+        });
+      },
+    })
   );
 
   const joinHousehold = (code: string): Promise<boolean> => {

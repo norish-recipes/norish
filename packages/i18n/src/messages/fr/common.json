@@ -314,6 +314,7 @@
     "unknownMember": "Inconnu",
     "removedTitle": "Retiré du foyer",
     "removedDescription": "Un administrateur vous a retiré du foyer.",
+    "renameRefused": "Le foyer n'a pas été renommé.",
     "joinRefused": {
       "invalidCode": "Ce code d'invitation n'est pas valide.",
       "expired": "Ce code d'invitation a expiré. Demandez-en un nouveau.",
