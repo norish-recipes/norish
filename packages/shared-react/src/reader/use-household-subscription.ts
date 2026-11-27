@@ -45,6 +45,7 @@ export function useHouseholdSubscription() {
       setHouseholdData((prev) => ({
         household: payload.household,
         currentUserId: prev?.currentUserId ?? currentUserId ?? "",
+        // The event can beat the first read; until that read says otherwise, offer no rename.
         claimsNameHouseholds: prev?.claimsNameHouseholds ?? true,
       }));
       // Another household: nearly every read answers for the household, so all go again.
