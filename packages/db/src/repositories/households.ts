@@ -508,6 +508,13 @@ export async function findHouseholdByName(name: string): Promise<HouseholdDto | 
   return parsed.success ? parsed.data : null;
 }
 
+/** The write of a household's new name. */
+const renamedTo = (name: string) => ({
+  name,
+  updatedAt: new Date(),
+  version: sql`${households.version} + 1`,
+});
+
 /** Names the account's household while it is a household of one; null once it is shared. */
 export async function renameHouseholdOfOne(userId: string, name: string): Promise<string | null> {
   return await retryWhileMoved(null, async (tx) => {
@@ -516,10 +523,7 @@ export async function renameHouseholdOfOne(userId: string, name: string): Promis
     if (household === MOVED) return MOVED;
     if (!household || (await memberIdsIn(tx, household.id)).length > 1) return null;
 
-    await tx
-      .update(households)
-      .set({ name: name.trim(), updatedAt: new Date(), version: sql`${households.version} + 1` })
-      .where(eq(households.id, household.id));
+    await tx.update(households).set(renamedTo(name.trim())).where(eq(households.id, household.id));
 
     return household.id;
   });
@@ -530,16 +534,18 @@ export async function renameHousehold(
   householdId: string,
   adminUserId: string,
   name: string,
-  version?: number
+  version: number
 ): Promise<MutationOutcome<HouseholdDto>> {
-  const whereConditions = [eq(households.id, householdId), eq(households.adminUserId, adminUserId)];
-
-  if (version) whereConditions.push(eq(households.version, version));
-
   const [row] = await db
     .update(households)
-    .set({ name, updatedAt: new Date(), version: sql`${households.version} + 1` })
-    .where(and(...whereConditions))
+    .set(renamedTo(name))
+    .where(
+      and(
+        eq(households.id, householdId),
+        eq(households.adminUserId, adminUserId),
+        eq(households.version, version)
+      )
+    )
     .returning();
 
   return row ? appliedOutcome(HouseholdSelectBaseSchema.parse(row)) : staleOutcome();
@@ -556,7 +562,7 @@ export async function nameDefaultHouseholds(name: () => string): Promise<number>
     // Guarded again, so a rename since the read stands.
     await db
       .update(households)
-      .set({ name: name(), updatedAt: new Date(), version: sql`${households.version} + 1` })
+      .set(renamedTo(name()))
       .where(and(eq(households.id, id), eq(households.name, NEW_HOUSEHOLD_NAME)));
   }
 
