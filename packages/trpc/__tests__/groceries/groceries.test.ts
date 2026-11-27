@@ -18,9 +18,9 @@ import { router } from "../../src/trpc";
 import { createMockCallerContext } from "../calendar/test-utils";
 // Import mocks for assertions
 import {
+  archiveDoneInStore,
   assignGroceryToStore,
   createGroceries,
-  deleteDoneInStore,
   deleteGroceryByIds,
   getGroceriesByIds,
   getGroceryRecipeLine,
@@ -976,7 +976,7 @@ describe("a grocery write answers whether it was refused as stale", () => {
     ],
     [
       "deleteDone",
-      (applied) => deleteDoneInStore.mockResolvedValue(applied ? [id] : []),
+      (applied) => archiveDoneInStore.mockResolvedValue(applied ? [id] : []),
       () => caller().deleteDone({ storeId: null, groceries: [{ id, version: 1 }] }),
     ],
   ];
@@ -999,7 +999,7 @@ describe("a grocery write answers whether it was refused as stale", () => {
       answer(true);
       ownGroceryIds.mockRejectedValue(new Error("database down"));
       markAllDoneInStore.mockRejectedValue(new Error("database down"));
-      deleteDoneInStore.mockRejectedValue(new Error("database down"));
+      archiveDoneInStore.mockRejectedValue(new Error("database down"));
 
       await expect(write()).rejects.toThrow();
       // The app's own client toasts the rejection; a `failed` event would toast it twice.
@@ -1051,4 +1051,29 @@ describe("a grocery write answers whether it was refused as stale", () => {
       await expect(write()).resolves.toEqual({ success: true, stale: false });
     }
   );
+});
+
+describe("clearing done groceries", () => {
+  const id = crypto.randomUUID();
+  let ctx: ReturnType<typeof createMockAuthedContext>;
+
+  beforeEach(() => {
+    ctx = createMockAuthedContext(createMockUser(), createMockHousehold());
+    ownGroceryIds.mockResolvedValue(new Set([id]));
+    archiveDoneInStore.mockResolvedValue([id]);
+  });
+
+  it("archives them and tells every member they left, as a delete does", async () => {
+    const caller = groceriesProcedures.createCaller(createMockCallerContext(ctx));
+
+    await caller.deleteDone({ storeId: null, groceries: [{ id, version: 1 }] });
+
+    expect(archiveDoneInStore).toHaveBeenCalledWith(ctx.householdId, null, [{ id, version: 1 }]);
+    expect(deleteGroceryByIds).not.toHaveBeenCalled();
+    expect(groceries.publish).toHaveBeenCalledWith(
+      "deleted",
+      { groceryIds: [id] },
+      { householdId: ctx.householdId }
+    );
+  });
 });
