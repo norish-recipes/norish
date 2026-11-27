@@ -111,6 +111,22 @@ describe("consumeJoinCodeTry", () => {
     expect(await tries("a", 2)).toEqual([true, false]);
   });
 
+  it("refuses no try while a refused one is still being given back", async () => {
+    await tries("a", 4);
+    const valid = await consumeJoinCodeTry("a");
+
+    // One connection runs these in order: the refused try's give-back must not trail the valid one's.
+    const [refused, , allowed] = await Promise.all([
+      consumeJoinCodeTry("a"),
+      returnJoinCodeTry(valid!),
+      consumeJoinCodeTry("a"),
+    ]);
+
+    expect(refused).toBeNull();
+    expect(allowed).not.toBeNull();
+    expect(await valkey.get(allowed!)).toBe("5");
+  });
+
   it("lets at most five of ten parallel tries through", async () => {
     const results = await Promise.all(Array.from({ length: 10 }, () => consumeJoinCodeTry("a")));
 

@@ -5,12 +5,20 @@ import { getPublisherClient } from "@norish/shared-server/valkey/client";
 
 // The expiry is set only by the increment that creates the counter, so a window
 // runs a fixed length from its first request. One script, so no request can
-// slip in between the two commands.
+// slip in between the two commands. A count past an optional cap is taken back in the same script.
 const INCREMENT_SCRIPT = `
 local count = redis.call("INCR", KEYS[1])
 if count == 1 then redis.call("EXPIRE", KEYS[1], ARGV[1]) end
+if ARGV[2] and count > tonumber(ARGV[2]) then redis.call("DECR", KEYS[1]) end
 return count
 `;
+
+/** Counts one use of `key` like `increment`, but only while within `max`; false, and uncounted, past it. */
+export async function incrementWithin(key: string, ttl: number, max: number): Promise<boolean> {
+  const valkey = await getPublisherClient();
+
+  return Number(await valkey.eval(INCREMENT_SCRIPT, 1, key, ttl, max)) <= max;
+}
 
 /** Where Better Auth keeps sessions, verification values and rate-limit counters. */
 export const valkeySecondaryStorage: SecondaryStorage = {
