@@ -176,11 +176,7 @@ export async function listInheritedAisleLinks(
     .select({ ingredientId: groceries.ingredientId })
     .from(groceries)
     .where(
-      and(
-        eq(groceries.householdId, householdId),
-        onTheList(),
-        isNotNull(groceries.ingredientId)
-      )
+      and(eq(groceries.householdId, householdId), onTheList(), isNotNull(groceries.ingredientId))
     )
     .union(
       qb
