@@ -96,7 +96,7 @@ export default function DataTable<Row>({
                 {...rowProps?.(row)}
               >
                 {columns.map((column) => (
-                  <Table.Cell key={column.key} className={columnClass(column)}>
+                  <Table.Cell key={column.key} className={columnClass(column)} data-column={column.key}>
                     {column.render(row)}
                   </Table.Cell>
                 ))}

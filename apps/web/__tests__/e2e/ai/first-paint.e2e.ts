@@ -1150,7 +1150,7 @@ test("the user settings tab draws a date the way the server sent it, in any brow
   await callApi("shareLinks.create", { target: { kind: "recipe", id } });
   // CSS, not roles: without JavaScript the streamed tab stays in a hidden container.
   const created = (page: Page) =>
-    page.locator("tr", { hasText: "Dated Share Recipe" }).locator('td[data-key$=":created"]');
+    page.locator("tr", { hasText: "Dated Share Recipe" }).locator('td[data-column="created"]');
   const served = await openStatic(browser, "phone");
   const live = await browser.newContext({
     baseURL: stack.baseURL,
