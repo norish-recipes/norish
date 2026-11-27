@@ -45,3 +45,15 @@ Spec:
 - P6 reject: under the Everyone policy every new recipe is announced to everyone; the copy is no different.
 
 Open for Mike: under the Everyone policy Save is offered as under any policy, although the reader can already see the original.
+
+Fix round 1 (8554a591d..2f3e6446a): S1-S5, P2 fixed; the three verifies held and were fixed (leftover media, the generic failure toast, a stale Open copy). The "copy only what the page shows" fix dropped cuisines and origin too; corrected in 2f3e6446a: a copy carries cuisines and origin (mapped as the archive import maps them), not the provenance note. Gates green at 2f3e6446a on an independent run; E2E `save-from-share-link`, `cookbook-share-links`, `recipe-archive` pass.
+
+### Re-review of fix round 1
+
+- R1 fix, differently: round 1 made a repeated cookbook save add what the copy lacks, which the UI never reaches and which contradicts "a copy never follows the original". Remove it: once the household holds the cookbook copy, a save returns it. A recipe that cannot be copied is skipped as an archive import skips it (rejected: failing the whole cookbook for one recipe).
+- R2 fix (bug): the media cleanup also runs when a step after the commit throws, deleting the files of a recipe that was written.
+- R3 fix, by R1: no repeated filing, so a recipe the reader removed from the copy stays removed.
+- R4 fix: two quick taps on Open copy navigate twice.
+- R5 verify: the save's own error handler may have replaced the default handling of an expired session.
+
+This is the last fix round inside this ticket; anything further goes to the whole-branch review.
