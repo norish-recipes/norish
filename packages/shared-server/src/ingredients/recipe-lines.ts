@@ -6,6 +6,7 @@ import type {
   CreateRecipeResult,
   WithIngredientResolutions,
 } from "@norish/db/repositories/recipes";
+import type { RecipeCopy } from "@norish/db/repositories/share-link-copies";
 import type { FullRecipeInsertDTO, FullRecipeUpdateDTO } from "@norish/shared/contracts";
 import type { LineJoin } from "@norish/shared/lib/line-foods";
 import { getHouseholdIdForUser } from "@norish/db/repositories/households";
@@ -143,12 +144,13 @@ export function createResolvedRecipe(
   userId: string,
   payload: FullRecipeInsertDTO,
   actor: LineActor,
-  entryOptions?: EntryWriteOptions
+  entryOptions?: EntryWriteOptions,
+  copy?: RecipeCopy
 ): Promise<CreateRecipeResult | null> {
   return writeResolved(
     async () =>
       withResolvedIngredients(payload, { ...actor, householdId: await lineHousehold(userId) }),
-    (resolved) => createRecipeWithRefs(recipeId, userId, resolved, entryOptions)
+    (resolved) => createRecipeWithRefs(recipeId, userId, resolved, entryOptions, copy)
   ).then(async (created) => {
     // Its Tags, Cuisines and Categories may be new entries, and count one recipe more.
     if (created?.status === "inserted") await announceRecipeListsChanged(created.recipeId);

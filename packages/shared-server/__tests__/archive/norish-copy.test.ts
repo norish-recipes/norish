@@ -1,0 +1,144 @@
+// @vitest-environment node
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { getRecipeFull } from "@norish/db";
+import {
+  addRecipesToCookbook,
+  createCookbook,
+  getCookbookRow,
+} from "@norish/db/repositories/cookbooks";
+import { createShareLink } from "@norish/db/repositories/share-links";
+
+import {
+  createTestRecipe,
+  createTestUser,
+  getTestDb,
+  testHouseholdOf,
+} from "../../../db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
+
+vi.mock("@norish/shared-server/media/storage", () => ({
+  saveImageBytes: vi.fn(),
+  saveStepImageBytes: vi.fn(),
+  saveVideoBytes: vi.fn(),
+  saveCookbookImageBytes: vi.fn(),
+  sweepCookbookImages: vi.fn(),
+  deleteRecipeImagesDir: vi.fn(),
+}));
+
+const { copyCookbookToHousehold, copyRecipesToHousehold } =
+  await import("@norish/shared-server/archive/norish-copy");
+
+/** Saving from a Share Link writes the reader's household's own copy, never a second one. */
+describe("copying a shared recipe into a household", () => {
+  const testBase = new RepositoryTestBase("test_norish_copy");
+
+  let sharerId: string;
+  let reader: { userId: string; householdId: string };
+
+  beforeAll(async () => {
+    await testBase.setup();
+  });
+
+  beforeEach(async () => {
+    const [user] = await testBase.beforeEachTest();
+
+    sharerId = user.id;
+    const readerId = (await createTestUser()).id;
+
+    reader = { userId: readerId, householdId: testHouseholdOf(readerId) };
+  });
+
+  afterAll(async () => {
+    await testBase.teardown();
+  });
+
+  async function linkTo(target: { kind: "recipe" | "cookbook"; id: string }) {
+    return (await createShareLink(sharerId, { target })).id;
+  }
+
+  async function recipeCount(householdId: string) {
+    return (await getTestDb().query.recipes.findMany({ columns: { householdId: true } })).filter(
+      (row) => row.householdId === householdId
+    ).length;
+  }
+
+  it("writes a copy owned by the reader, and reuses it when the same link is saved again", async () => {
+    const source = await createTestRecipe(sharerId, { name: "Shakshuka", url: null });
+    const shareLinkId = await linkTo({ kind: "recipe", id: source.id });
+    const savedFrom = { shareLinkId, recipeId: source.id };
+
+    const [first] = await copyRecipesToHousehold(reader, [{ recipeId: source.id, savedFrom }]);
+    const copy = await getRecipeFull(first!.recipeId);
+
+    expect(first!.inserted?.status).toBe("inserted");
+    expect(copy).toMatchObject({ name: "Shakshuka", userId: reader.userId });
+    expect(copy!.householdId).toBe(reader.householdId);
+
+    const [again] = await copyRecipesToHousehold(reader, [{ recipeId: source.id, savedFrom }]);
+
+    expect(again).toEqual({ sourceId: source.id, recipeId: first!.recipeId });
+    expect(await recipeCount(reader.householdId)).toBe(1);
+  });
+
+  it("reuses the household's recipe with the same URL", async () => {
+    const source = await createTestRecipe(sharerId, { url: "https://a.example/curry" });
+    const own = await createTestRecipe(reader.userId, { url: "https://a.example/curry" });
+    const shareLinkId = await linkTo({ kind: "recipe", id: source.id });
+
+    const [copy] = await copyRecipesToHousehold(reader, [
+      { recipeId: source.id, savedFrom: { shareLinkId, recipeId: source.id } },
+    ]);
+
+    expect(copy).toEqual({ sourceId: source.id, recipeId: own.id });
+    expect(await recipeCount(reader.householdId)).toBe(1);
+  });
+
+  it("ends two saves of one link at once with one copy", async () => {
+    const source = await createTestRecipe(sharerId, { name: "Dal", url: null });
+    const shareLinkId = await linkTo({ kind: "recipe", id: source.id });
+    const sources = [{ recipeId: source.id, savedFrom: { shareLinkId, recipeId: source.id } }];
+
+    const [[a], [b]] = await Promise.all([
+      copyRecipesToHousehold(reader, sources),
+      copyRecipesToHousehold(reader, sources),
+    ]);
+
+    expect(a!.recipeId).toBe(b!.recipeId);
+    expect(await recipeCount(reader.householdId)).toBe(1);
+  });
+
+  it("copies a cookbook, reusing a recipe the household already has, and the cookbook again", async () => {
+    const known = await createTestRecipe(sharerId, { url: "https://a.example/known" });
+    const fresh = await createTestRecipe(sharerId, { name: "Ribollita", url: null });
+    const own = await createTestRecipe(reader.userId, { url: "https://a.example/known" });
+    const cookbook = await createCookbook({ userId: sharerId, title: "Winter" });
+
+    await addRecipesToCookbook(cookbook.id, [known.id, fresh.id]);
+    const shareLinkId = await linkTo({ kind: "cookbook", id: cookbook.id });
+    const save = () =>
+      copyCookbookToHousehold(reader, { ...cookbook, image: null }, shareLinkId, [
+        known.id,
+        fresh.id,
+      ]);
+
+    const first = await save();
+    const copied = await getCookbookRow(first.cookbookId);
+    const members = (
+      await getTestDb().query.cookbookRecipes.findMany({
+        where: (row, { eq }) => eq(row.cookbookId, first.cookbookId),
+      })
+    ).map((row) => row.recipeId);
+    const freshCopy = first.recipes.find((recipe) => recipe.sourceId === fresh.id)!;
+
+    expect(first.created).toBe(true);
+    expect(copied).toMatchObject({ title: "Winter", householdId: reader.householdId });
+    expect(members.sort()).toEqual([own.id, freshCopy.recipeId].sort());
+    expect(await recipeCount(reader.householdId)).toBe(2);
+
+    const again = await save();
+
+    expect(again).toMatchObject({ cookbookId: first.cookbookId, created: false });
+    expect(await recipeCount(reader.householdId)).toBe(2);
+  });
+});

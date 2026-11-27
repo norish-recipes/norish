@@ -86,6 +86,11 @@ async function collectExistingMedia(recipe: FullRecipeDTO): Promise<NorishArchiv
   return media;
 }
 
+/** A recipe as an archive record with the media it has on disk, and nobody's marks. */
+export async function archiveRecordOf(recipe: FullRecipeDTO): Promise<NorishArchiveRecord> {
+  return { recipe, media: await collectExistingMedia(recipe) };
+}
+
 /**
  * Load each visible recipe in turn, yielding it the moment it is ready.
  *

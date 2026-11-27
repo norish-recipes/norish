@@ -471,7 +471,9 @@ describe("recipes procedures", () => {
           images: [{ image: recipeImage, order: 0 }],
           dishColor: EXTRACTED_DISH_COLOR,
         }),
-        { createEntries: false }
+        { createEntries: false },
+        // A recipe made by hand is no household's copy of another.
+        undefined
       );
     });
 

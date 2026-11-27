@@ -561,7 +561,7 @@ export async function importRecipeItems(
 }
 
 /** The importing household's Cuisines and the instance's, by folded name. */
-async function loadCuisineVocabulary(householdId: string): Promise<Map<string, string>> {
+export async function loadCuisineVocabulary(householdId: string): Promise<Map<string, string>> {
   const vocabulary = await listEntryRows("cuisine", householdId);
 
   return new Map(vocabulary.map((cuisine) => [entryFold(cuisine.name), cuisine.id]));

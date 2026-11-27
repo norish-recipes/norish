@@ -20,6 +20,7 @@
     "./recipes/imported-tags": "./src/recipes/imported-tags.ts",
     "./config/defaults": "./src/config/defaults.ts",
     "./archive/parser": "./src/archive/parser.ts",
+    "./archive/norish-copy": "./src/archive/norish-copy.ts",
     "./archive/norish-export": "./src/archive/norish-export.ts",
     "./archive/norish-format": "./src/archive/norish-format.ts",
     "./archive/norish-parser": "./src/archive/norish-parser.ts",
