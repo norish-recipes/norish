@@ -17,7 +17,7 @@ A roadmap from today to the hosted Norish service taking its first paying custom
 1. **Household boundary** (in flight, `.scratch/household-boundary`). Nothing one household makes is seen by another.
 2. **AI budgets per Account.** The admin sets a monthly spend in euros per Account; the person sees only a percentage meter. Cost = tokens x model price, recorded per call in Postgres (today's model-use ledger lives only in BullMQ progress and is lost). Every AI call, background enrichment included, is charged to the Account that triggered it. When spent: AI features say so and when it renews; imports fall back to the non-AI parser; nothing queues for next month.
 3. **Abuse hardening.** One Valkey limiter (reusing the API-key fixed window) caps writes and expensive work per Account per hour, plus a loose per-IP read limit. Fixes found by the audit:
-   - throttle household join codes (6 digits, no attempt limit: brute-forceable)
+   - [x] throttle household join codes (done in `.scratch/household-sharing` ticket 03: a code lasts one minute and works once; five tries per account per 15 minutes)
    - zip-bomb limits on archive import (size, entries, uncompressed bytes)
    - one egress proxy applying the private-address guard, used by yt-dlp, Chromium (subresources) and Obscura; CalDAV gets the guard; hosted also blocks private ranges at the network
    - video import limited to known sites on public instances
