@@ -7,6 +7,7 @@ import { households, plannedItems, recipes } from "@norish/db/schema";
 import { plannedItemEditTarget } from "@norish/shared/contracts/zod";
 
 import type { MutationOutcome } from "./mutation-outcomes";
+import type { HouseholdCopy } from "./share-link-copies";
 import type { RemovedShareLink } from "./share-link-helpers";
 import { currentHouseholdIdSql } from "./household-members";
 import { householdRow, ownRowIds } from "./household-rows";
@@ -20,7 +21,7 @@ type PlannedItemInsert = typeof plannedItems.$inferInsert;
 type PlannedItemSlot = PlannedItem["slot"];
 
 /** A plan entry as screens read it; its household is the reader's own. */
-export type PlannedItemWithRecipe = Omit<PlannedItem, "householdId"> & {
+export type PlannedItemWithRecipe = Omit<PlannedItem, "householdId" | "sourcePlannedItemId"> & {
   recipeName: string | null;
   recipeImage: string | null;
   servings: number | null;
@@ -160,33 +161,89 @@ export async function getPlannedItemById(
   return row ?? null;
 }
 
+/** Inserts the item last in its slot, under the household lock. */
+async function insertLastTx(trx: Transaction, input: PlannedItemInsert): Promise<PlannedItem> {
+  const [last] = await trx
+    .select({ sortOrder: plannedItems.sortOrder })
+    .from(plannedItems)
+    .where(
+      and(
+        eq(plannedItems.householdId, input.householdId),
+        eq(plannedItems.date, input.date),
+        eq(plannedItems.slot, input.slot)
+      )
+    )
+    .orderBy(desc(plannedItems.sortOrder))
+    .limit(1);
+
+  const [row] = await trx
+    .insert(plannedItems)
+    .values({ ...input, sortOrder: (last?.sortOrder ?? -1) + 1 })
+    .returning();
+
+  if (!row) {
+    throw new Error("Failed to create planned item");
+  }
+
+  return row;
+}
+
 export async function createPlannedItem(input: PlannedItemInsert): Promise<PlannedItem> {
   return await db.transaction(async (trx) => {
     await lockHousehold(trx, input.householdId);
-    const [last] = await trx
-      .select({ sortOrder: plannedItems.sortOrder })
-      .from(plannedItems)
-      .where(
-        and(
-          eq(plannedItems.householdId, input.householdId),
-          eq(plannedItems.date, input.date),
-          eq(plannedItems.slot, input.slot)
-        )
-      )
-      .orderBy(desc(plannedItems.sortOrder))
-      .limit(1);
 
-    const [row] = await trx
-      .insert(plannedItems)
-      .values({ ...input, sortOrder: (last?.sortOrder ?? -1) + 1 })
-      .returning();
-
-    if (!row) {
-      throw new Error("Failed to create planned item");
-    }
-
-    return row;
+    return insertLastTx(trx, input);
   });
+}
+
+/** The household's entry added from another household's planned item; null when it has none. */
+async function findPlannedItemFrom(
+  householdId: string,
+  sourceId: string,
+  conn: Transaction | typeof db = db
+): Promise<PlannedItem | null> {
+  const [row] = await conn
+    .select()
+    .from(plannedItems)
+    .where(
+      and(eq(plannedItems.householdId, householdId), eq(plannedItems.sourcePlannedItemId, sourceId))
+    )
+    .limit(1);
+
+  return row ?? null;
+}
+
+/** Plans an item added from another household's planned item once per household: a second add,
+ * however close, finds the first under the household lock; `created` says which happened. */
+export async function createPlannedItemFrom(
+  input: PlannedItemInsert & { sourcePlannedItemId: string }
+): Promise<{ item: PlannedItem; created: boolean }> {
+  return await db.transaction(async (trx) => {
+    await lockHousehold(trx, input.householdId);
+    const held = await findPlannedItemFrom(input.householdId, input.sourcePlannedItemId, trx);
+
+    return held
+      ? { item: held, created: false }
+      : { item: await insertLastTx(trx, input), created: true };
+  });
+}
+
+/** What the household holds of another household's planned item: its own entry from it, and on
+ * which day; `own` when the item is on the household's own plan. Null once the item is gone. */
+export async function plannedItemCopyState(
+  householdId: string,
+  itemId: string
+): Promise<HouseholdCopy | null> {
+  const [source] = await db
+    .select({ householdId: plannedItems.householdId })
+    .from(plannedItems)
+    .where(eq(plannedItems.id, itemId));
+
+  if (!source) return null;
+  if (source.householdId === householdId) return { own: true, id: itemId };
+  const added = await findPlannedItemFrom(householdId, itemId);
+
+  return { own: false, id: added?.id ?? null, date: added?.date };
 }
 
 export async function deletePlannedItem(

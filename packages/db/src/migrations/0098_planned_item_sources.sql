@@ -1,0 +1,3 @@
+ALTER TABLE "planned_items" ADD COLUMN "source_planned_item_id" uuid;--> statement-breakpoint
+ALTER TABLE "planned_items" ADD CONSTRAINT "planned_items_source_planned_item_id_planned_items_id_fk" FOREIGN KEY ("source_planned_item_id") REFERENCES "public"."planned_items"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "idx_planned_items_source" ON "planned_items" USING btree ("source_planned_item_id");

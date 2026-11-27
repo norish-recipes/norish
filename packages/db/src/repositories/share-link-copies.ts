@@ -12,8 +12,8 @@ export type SavedFrom = { shareLinkId: string; recipeId: string };
 export type RecipeCopy = { householdId: string; savedFrom?: SavedFrom };
 
 /** What a household holds of a shared thing: `own` when it is the household's itself; `id` is
- * the household's recipe or cookbook for it (itself, or its copy), null when it has none. */
-export type HouseholdCopy = { own: boolean; id: string | null };
+ * the household's own for it (itself, or its copy), null when none; `date`, a plan entry's day. */
+export type HouseholdCopy = { own: boolean; id: string | null; date?: string };
 
 /** The household's recipe or cookbook a remembered copy matching `where` points at. */
 async function findCopied(

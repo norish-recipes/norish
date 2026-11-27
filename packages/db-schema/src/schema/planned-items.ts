@@ -1,3 +1,4 @@
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { date, index, integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { users } from "./auth";
@@ -29,6 +30,12 @@ export const plannedItems = pgTable(
     // Note-specific (NULL for recipes, optional for notes with linked recipe)
     title: text("title"),
 
+    /** The shared planned item this one was added from ("Add to plan"); null once that one goes. */
+    sourcePlannedItemId: uuid("source_planned_item_id").references(
+      (): AnyPgColumn => plannedItems.id,
+      { onDelete: "set null" }
+    ),
+
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     ...versionColumn,
@@ -38,5 +45,6 @@ export const plannedItems = pgTable(
     index("idx_planned_items_user").on(t.userId),
     index("idx_planned_items_date_slot_order").on(t.date, t.slot, t.sortOrder),
     index("idx_planned_items_recipe").on(t.recipeId),
+    index("idx_planned_items_source").on(t.sourcePlannedItemId),
   ]
 );
