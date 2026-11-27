@@ -19,7 +19,8 @@ vi.mock("next-intl", () => ({
       "settings.user.shareLinks.table.actions": "Actions",
       "settings.user.shareLinks.table.created": "Created",
       "settings.user.shareLinks.table.expires": "Expires",
-      "settings.user.shareLinks.table.recipe": "Recipe",
+      "settings.user.shareLinks.table.name": "Name",
+      "settings.user.shareLinks.table.kind": "Kind",
       "settings.user.shareLinks.table.status": "Status",
       "settings.user.shareLinks.deleteModal.title": "Delete link",
       "settings.user.shareLinks.reactivateModal.title": "Reactivate link",
@@ -27,14 +28,17 @@ vi.mock("next-intl", () => ({
       "settings.user.shareLinks.revokeModal.message": "Stops until reactivated",
       "settings.user.shareLinks.revokeModal.finalMessage": "Stops for good",
       "settings.user.shareLinks.revokeModal.confirm": "Revoke",
-      "settings.admin.shareLinks.title": "Recipe share moderation",
+      "settings.admin.shareLinks.title": "Share link moderation",
       "settings.admin.shareLinks.inactive": "Inactive",
       "settings.admin.shareLinks.table.owner": "Owner",
-      "settings.admin.shareLinks.table.recipe": "Recipe",
+      "settings.admin.shareLinks.table.name": "Name",
+      "settings.admin.shareLinks.table.kind": "Kind",
       "settings.admin.shareLinks.revokeModal.title": "Revoke link",
-      "settings.admin.shareLinks.revokeModal.message": "Revoke {recipeName}",
+      "settings.admin.shareLinks.revokeModal.message": "Revoke {name}",
       "settings.admin.shareLinks.revokeModal.confirm": "Revoke",
       "recipes.sharePanel.status.active": "Active",
+      "recipes.sharePanel.kinds.recipe": "Recipe",
+      "recipes.sharePanel.kinds.cookbook": "Cookbook",
     };
 
     return (key: string) => translations[namespace ? `${namespace}.${key}` : key] ?? key;
@@ -73,8 +77,8 @@ describe("ShareLinksTableCard", () => {
   const pasta: ShareLinkInventoryDto = {
     id: "share-1",
     userId: "user-1",
-    recipeId: "recipe-1",
-    recipeName: "Pasta",
+    target: { kind: "recipe", id: "recipe-1" },
+    name: "Pasta",
     createdAt: new Date("2026-01-01T00:00:00Z"),
     updatedAt: new Date("2026-01-01T00:00:00Z"),
     expiresAt: null,
@@ -85,17 +89,25 @@ describe("ShareLinksTableCard", () => {
     version: 1,
   };
 
-  it("renders populated rows with HeroUI table collections", () => {
+  it("renders populated rows, each saying its kind", () => {
+    const weeknights: ShareLinkInventoryDto = {
+      ...pasta,
+      id: "share-2",
+      target: { kind: "cookbook", id: "cookbook-1" },
+      name: "Weeknights",
+    };
+
     render(
       <ShareLinksTableCard
         isLoading={false}
         mutations={mutations}
         namespace="settings.user.shareLinks"
-        shares={[pasta]}
+        shares={[pasta, weeknights]}
       />
     );
 
-    expect(screen.getByText("Pasta")).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Pasta/ })).toHaveTextContent("Recipe");
+    expect(screen.getByRole("row", { name: /Weeknights/ })).toHaveTextContent("Cookbook");
     expect(screen.getByRole("grid", { name: "Share links" })).toBeInTheDocument();
   });
 
@@ -135,8 +147,8 @@ describe("ShareLinksTableCard", () => {
     const share = (id: string, ownerName: string, makerMayView: boolean) => ({
       id,
       userId: `user-${id}`,
-      recipeId: `recipe-${id}`,
-      recipeName: `Soup ${id}`,
+      target: { kind: "recipe" as const, id: `recipe-${id}` },
+      name: `Soup ${id}`,
       ownerId: `user-${id}`,
       ownerName,
       makerMayView,

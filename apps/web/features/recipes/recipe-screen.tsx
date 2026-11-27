@@ -30,7 +30,7 @@ import {
 /** What the page draws kept current, cooking mode included; mounted once for the page. */
 function RecipeSubscriptions({ recipeId }: { recipeId: string }) {
   useRecipeSubscription(recipeId);
-  useShareLinkSubscription(recipeId);
+  useShareLinkSubscription({ kind: "recipe", id: recipeId });
   useRecipeEnrichmentSubscription(recipeId);
   useRatingsSubscription();
   useCookbooksSubscription();

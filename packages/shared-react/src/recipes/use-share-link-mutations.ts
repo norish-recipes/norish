@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import type {
   CreateShareLinkInputDto,
   ShareLinkCreatedDto,
+  ShareLinkTargetDto,
   UpdateShareLinkInputDto,
 } from "@norish/shared/contracts";
 
@@ -36,7 +37,8 @@ type ShareLinkMutationsResult = ShareLinkMutations & {
   isUpdating: boolean;
 };
 
-export function useShareLinkMutations(recipeId: string | null): ShareLinkMutationsResult {
+/** Writes on the links to `target`; null, for a list across targets, makes none. */
+export function useShareLinkMutations(target: ShareLinkTargetDto | null): ShareLinkMutationsResult {
   const trpc = useTRPC();
   const { toast, showError } = usePlatform();
   const refuseStale = useStaleRefusal();
@@ -48,18 +50,15 @@ export function useShareLinkMutations(recipeId: string | null): ShareLinkMutatio
     removeShareLink,
   } = useShareLinkCacheHelpers();
 
-  const invalidateShareCollections = (shareId: string, recipeIdForList?: string | null) => {
-    if (recipeIdForList) {
-      invalidateShareLinks(recipeIdForList);
-    }
-
+  const invalidateShareCollections = (share: { id: string; target: ShareLinkTargetDto }) => {
+    invalidateShareLinks(share.target);
     invalidateMyShareLinks();
     invalidateAdminShareLinks();
-    invalidateShareLink(shareId);
+    invalidateShareLink(share.id);
   };
-  // A failed action rereads the lists: a share whose recipe was deleted elsewhere answers NOT_FOUND.
+  // A failed action rereads the lists: a share whose target was deleted elsewhere answers NOT_FOUND.
   const failed = (context: string) => (error: unknown) => {
-    invalidateShareLinks(recipeId);
+    invalidateShareLinks(target);
     invalidateMyShareLinks();
     invalidateAdminShareLinks();
     showError(error, context);
@@ -69,13 +68,13 @@ export function useShareLinkMutations(recipeId: string | null): ShareLinkMutatio
     trpc.shareLinks.create.mutationOptions({
       ...SECRET_ANSWER,
       onSuccess: (data) => {
-        invalidateShareCollections(data.id, data.recipeId);
+        invalidateShareCollections(data);
         toast.show({
           severity: "success",
           title: toast.translate("recipes.sharePanel.createSuccess"),
         });
       },
-      onError: (error) => showError(error, "recipe-share-panel:create"),
+      onError: (error) => showError(error, "share-link-panel:create"),
     })
   );
   const { mutateAsync: mutateCreateAsync, reset: resetCreate } = createMutation;
@@ -83,7 +82,7 @@ export function useShareLinkMutations(recipeId: string | null): ShareLinkMutatio
   const updateMutation = useMutation(
     trpc.shareLinks.update.mutationOptions({
       onSuccess: (data) => {
-        invalidateShareCollections(data.id, data.recipeId);
+        invalidateShareCollections(data);
       },
     })
   );
@@ -92,10 +91,10 @@ export function useShareLinkMutations(recipeId: string | null): ShareLinkMutatio
   const revokeMutation = useMutation(
     trpc.shareLinks.revoke.mutationOptions({
       onSuccess: (data) => {
-        if (data.stale) refuseStale("recipe-share-panel:revoke");
-        invalidateShareCollections(data.id, data.recipeId);
+        if (data.stale) refuseStale("share-link-panel:revoke");
+        invalidateShareCollections(data);
       },
-      onError: failed("recipe-share-panel:revoke"),
+      onError: failed("share-link-panel:revoke"),
     })
   );
   const { mutateAsync: mutateRevoke } = revokeMutation;
@@ -103,10 +102,10 @@ export function useShareLinkMutations(recipeId: string | null): ShareLinkMutatio
   const reactivateMutation = useMutation(
     trpc.shareLinks.reactivate.mutationOptions({
       onSuccess: (data) => {
-        if (data.stale) refuseStale("recipe-share-panel:reactivate");
-        invalidateShareCollections(data.id, data.recipeId);
+        if (data.stale) refuseStale("share-link-panel:reactivate");
+        invalidateShareCollections(data);
       },
-      onError: failed("recipe-share-panel:reactivate"),
+      onError: failed("share-link-panel:reactivate"),
     })
   );
   const { mutateAsync: mutateReactivate } = reactivateMutation;
@@ -114,24 +113,24 @@ export function useShareLinkMutations(recipeId: string | null): ShareLinkMutatio
   const deleteMutation = useMutation(
     trpc.shareLinks.delete.mutationOptions({
       onSuccess: ({ stale }, variables) => {
-        invalidateShareLinks(recipeId);
+        invalidateShareLinks(target);
         invalidateMyShareLinks();
         invalidateAdminShareLinks();
-        if (stale) refuseStale("recipe-share-panel:delete");
+        if (stale) refuseStale("share-link-panel:delete");
         else removeShareLink(variables.id);
       },
-      onError: failed("recipe-share-panel:delete"),
+      onError: failed("share-link-panel:delete"),
     })
   );
   const { mutateAsync: mutateDelete } = deleteMutation;
 
   return {
     createShare: async (expiresIn = "forever") => {
-      if (!recipeId) {
+      if (!target) {
         return null;
       }
 
-      return answered(mutateCreateAsync({ recipeId, expiresIn }));
+      return answered(mutateCreateAsync({ target, expiresIn }));
     },
     forgetCreatedShare: () => resetCreate(),
     updateShare: (input) => {

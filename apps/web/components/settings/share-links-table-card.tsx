@@ -32,7 +32,7 @@ type Props = {
   mutations: ShareLinkMutations;
   showOwner?: boolean;
 };
-type ColumnKey = "recipe" | "owner" | "status" | "created" | "expires" | "actions";
+type ColumnKey = "name" | "kind" | "owner" | "status" | "created" | "expires" | "actions";
 /** toLocaleString's fields, in the locale and zone next-intl gives server and browser alike. */
 const DATE_AND_TIME = {
   year: "numeric",
@@ -59,6 +59,7 @@ export default function ShareLinksTableCard({
   showOwner = false,
 }: Props) {
   const t = useTranslations(namespace);
+  const tKinds = useTranslations("recipes.sharePanel.kinds");
   const tActions = useTranslations("common.actions");
   const format = useFormatter();
   const formatDate = (date: Date | null) =>
@@ -81,8 +82,12 @@ export default function ShareLinksTableCard({
     label: string;
   }> = [
     {
-      key: "recipe",
-      label: t("table.recipe"),
+      key: "name",
+      label: t("table.name"),
+    },
+    {
+      key: "kind",
+      label: t("table.kind"),
     },
     ...(showOwner
       ? [
@@ -111,12 +116,14 @@ export default function ShareLinksTableCard({
   ];
   const renderCell = (share: ShareRow, columnKey: ColumnKey) => {
     switch (columnKey) {
-      case "recipe":
-        return share.recipeName;
+      case "name":
+        return share.name;
+      case "kind":
+        return tKinds(share.target.kind);
       case "owner":
         return hasOwnerFields(share) ? (share.ownerName ?? share.ownerId) : "-";
       case "status":
-        // An active link whose maker may no longer view the recipe does not open.
+        // An active link whose maker may no longer view what it names does not open.
         return hasOwnerFields(share) && share.status === "active" && !share.makerMayView ? (
           <Chip size="sm" variant="soft">
             {t("inactive")}
@@ -199,7 +206,7 @@ export default function ShareLinksTableCard({
                     <Table.Column
                       key={column.key}
                       id={column.key}
-                      isRowHeader={column.key === "recipe"}
+                      isRowHeader={column.key === "name"}
                     >
                       {column.label}
                     </Table.Column>
@@ -240,7 +247,7 @@ export default function ShareLinksTableCard({
                   ? "revokeModal.finalMessage"
                   : `${confirmAction.type}Modal.message`,
                 {
-                  recipeName: confirmAction.share.recipeName,
+                  name: confirmAction.share.name,
                 }
               )
             : ""}

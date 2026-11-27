@@ -67,11 +67,12 @@ describe("cookbookPageActions", () => {
       "addRecipes",
       "rename",
       "changeCover",
+      "share",
       "delete",
     ]);
   });
 
-  it("offers filing, renaming and the cover only to a reader who may edit", () => {
+  it("offers filing, renaming, the cover and sharing only to a reader who may edit", () => {
     expect(cookbookPageActions({ canEdit: false, canDelete: true })).toEqual(["delete"]);
   });
 
@@ -80,6 +81,7 @@ describe("cookbookPageActions", () => {
       "addRecipes",
       "rename",
       "changeCover",
+      "share",
     ]);
   });
 

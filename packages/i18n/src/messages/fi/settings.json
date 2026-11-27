@@ -217,11 +217,12 @@
       }
     },
     "shareLinks": {
-      "title": "Reseptien jakolinkit",
-      "description": "Tarkastele ja hallinnoi kaikkia luomiasi julkisia reseptilinkkejä.",
+      "title": "Jakolinkit",
+      "description": "Tarkastele ja hallinnoi kaikkia luomiasi julkisia linkkejä.",
       "empty": "Jakolinkkejä ei löytynyt.",
       "table": {
-        "recipe": "RESEPTI",
+        "name": "NIMI",
+        "kind": "TYYPPI",
         "status": "TILA",
         "created": "LUOTU",
         "expires": "VANHENEE",
@@ -229,18 +230,18 @@
       },
       "revokeModal": {
         "title": "Mitätöi linkki",
-        "message": "Tämä reseptin {recipeName} linkki lakkaa toimimasta, kunnes otat sen uudelleen käyttöön.",
-        "finalMessage": "Tämä reseptin {recipeName} linkki lakkaa toimimasta, etkä voi ottaa sitä uudelleen käyttöön.",
+        "message": "Tämä reseptin {name} linkki lakkaa toimimasta, kunnes otat sen uudelleen käyttöön.",
+        "finalMessage": "Tämä reseptin {name} linkki lakkaa toimimasta, etkä voi ottaa sitä uudelleen käyttöön.",
         "confirm": "Mitätöi"
       },
       "reactivateModal": {
         "title": "Ota linkki uudelleen käyttöön",
-        "message": "Tämä reseptin {recipeName} linkki aktivoituu uudelleen.",
+        "message": "Tämä reseptin {name} linkki aktivoituu uudelleen.",
         "confirm": "Ota käyttöön"
       },
       "deleteModal": {
         "title": "Poista linkki",
-        "message": "Poistetaanko tämä reseptin {recipeName} jakolinkki? Tätä ei voi kumota.",
+        "message": "Poistetaanko tämä reseptin {name} jakolinkki? Tätä ei voi kumota.",
         "confirm": "Poista linkki"
       }
     }
@@ -606,12 +607,13 @@
   },
   "admin": {
     "shareLinks": {
-      "title": "Reseptien jakojen valvonta",
-      "description": "Tarkastele palvelimen julkisia reseptilinkkejä ja valvo niiden elinkaarta.",
+      "title": "Jakolinkkien valvonta",
+      "description": "Tarkastele palvelimen julkisia linkkejä ja valvo niiden elinkaarta.",
       "empty": "Jakolinkkejä ei löytynyt.",
       "inactive": "Ei käytössä",
       "table": {
-        "recipe": "RESEPTI",
+        "name": "NIMI",
+        "kind": "TYYPPI",
         "owner": "OMISTAJA",
         "status": "TILA",
         "created": "LUOTU",
@@ -620,18 +622,18 @@
       },
       "revokeModal": {
         "title": "Mitätöi linkki",
-        "message": "Tämä reseptin {recipeName} linkki lakkaa toimimasta, kunnes se otetaan uudelleen käyttöön.",
-        "finalMessage": "Tämä reseptin {recipeName} linkki lakkaa toimimasta, eikä sitä voi ottaa uudelleen käyttöön.",
+        "message": "Tämä reseptin {name} linkki lakkaa toimimasta, kunnes se otetaan uudelleen käyttöön.",
+        "finalMessage": "Tämä reseptin {name} linkki lakkaa toimimasta, eikä sitä voi ottaa uudelleen käyttöön.",
         "confirm": "Mitätöi"
       },
       "reactivateModal": {
         "title": "Ota linkki uudelleen käyttöön",
-        "message": "Tämä reseptin {recipeName} linkki aktivoituu uudelleen.",
+        "message": "Tämä reseptin {name} linkki aktivoituu uudelleen.",
         "confirm": "Ota käyttöön"
       },
       "deleteModal": {
         "title": "Poista linkki",
-        "message": "Poistetaanko tämä reseptin {recipeName} jakolinkki? Tätä ei voi kumota.",
+        "message": "Poistetaanko tämä reseptin {name} jakolinkki? Tätä ei voi kumota.",
         "confirm": "Poista linkki"
       }
     },

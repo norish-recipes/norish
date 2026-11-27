@@ -217,11 +217,12 @@
       }
     },
     "shareLinks": {
-      "title": "Rezept-Freigabe-Links",
-      "description": "Überprüfen und verwalten Sie alle von Ihnen erstellten öffentlichen Rezept-Links.",
+      "title": "Freigabe-Links",
+      "description": "Überprüfen und verwalten Sie alle von Ihnen erstellten öffentlichen Links.",
       "empty": "Keine Freigabe-Links gefunden.",
       "table": {
-        "recipe": "REZEPT",
+        "name": "NAME",
+        "kind": "ART",
         "status": "STATUS",
         "created": "ERSTELLT",
         "expires": "LÄUFT AB",
@@ -229,18 +230,18 @@
       },
       "revokeModal": {
         "title": "Link widerrufen",
-        "message": "Dieser Link für {recipeName} funktioniert nicht mehr, bis Sie ihn reaktivieren.",
-        "finalMessage": "Dieser Link für {recipeName} funktioniert nicht mehr, und Sie können ihn nicht reaktivieren.",
+        "message": "Dieser Link für {name} funktioniert nicht mehr, bis Sie ihn reaktivieren.",
+        "finalMessage": "Dieser Link für {name} funktioniert nicht mehr, und Sie können ihn nicht reaktivieren.",
         "confirm": "Widerrufen"
       },
       "reactivateModal": {
         "title": "Link reaktivieren",
-        "message": "Dieser Link für {recipeName} wird wieder aktiv.",
+        "message": "Dieser Link für {name} wird wieder aktiv.",
         "confirm": "Reaktivieren"
       },
       "deleteModal": {
         "title": "Link löschen",
-        "message": "Diesen Freigabe-Link für {recipeName} löschen? Dies kann nicht rückgängig gemacht werden.",
+        "message": "Diesen Freigabe-Link für {name} löschen? Dies kann nicht rückgängig gemacht werden.",
         "confirm": "Link löschen"
       }
     }
@@ -606,12 +607,13 @@
   },
   "admin": {
     "shareLinks": {
-      "title": "Moderation von Rezept-Freigaben",
-      "description": "Überprüfen Sie öffentliche Rezept-Links der gesamten Instanz und moderieren Sie deren Lebenszyklus.",
+      "title": "Moderation von Freigabe-Links",
+      "description": "Überprüfen Sie öffentliche Links der gesamten Instanz und moderieren Sie deren Lebenszyklus.",
       "empty": "Keine Freigabe-Links gefunden.",
       "inactive": "Inaktiv",
       "table": {
-        "recipe": "REZEPT",
+        "name": "NAME",
+        "kind": "ART",
         "owner": "EIGENTÜMER",
         "status": "STATUS",
         "created": "ERSTELLT",
@@ -620,18 +622,18 @@
       },
       "revokeModal": {
         "title": "Link widerrufen",
-        "message": "Dieser Link für {recipeName} funktioniert nicht mehr, bis er reaktiviert wird.",
-        "finalMessage": "Dieser Link für {recipeName} funktioniert nicht mehr und kann nicht reaktiviert werden.",
+        "message": "Dieser Link für {name} funktioniert nicht mehr, bis er reaktiviert wird.",
+        "finalMessage": "Dieser Link für {name} funktioniert nicht mehr und kann nicht reaktiviert werden.",
         "confirm": "Widerrufen"
       },
       "reactivateModal": {
         "title": "Link reaktivieren",
-        "message": "Dieser Link für {recipeName} wird wieder aktiv.",
+        "message": "Dieser Link für {name} wird wieder aktiv.",
         "confirm": "Reaktivieren"
       },
       "deleteModal": {
         "title": "Link löschen",
-        "message": "Diesen Freigabe-Link für {recipeName} löschen? Dies kann nicht rückgängig gemacht werden.",
+        "message": "Diesen Freigabe-Link für {name} löschen? Dies kann nicht rückgängig gemacht werden.",
         "confirm": "Link löschen"
       }
     },

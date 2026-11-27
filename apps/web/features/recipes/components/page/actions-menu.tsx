@@ -6,6 +6,7 @@ import { CookbookIconSolid } from "@/components/cookbooks/cookbook-icon";
 import MiniCalendar from "@/components/Panel/consumers/mini-calendar";
 import MiniCookbooks from "@/components/Panel/consumers/mini-cookbooks";
 import MiniGroceries from "@/components/Panel/consumers/mini-groceries";
+import ShareLinkPanel from "@/components/share-link-panel";
 import { DeleteRecipeModal } from "@/components/shared/delete-recipe-modal";
 import { useRecipeEnrichment } from "@/features/recipes/hooks/use-recipe-enrichment";
 import { useRecipesMutations } from "@/hooks/use-recipes-mutations";
@@ -39,7 +40,6 @@ import {
 } from "@norish/web/config/css-tokens";
 
 import { usePageWakeLock } from "./page-wake-lock";
-import ShareLinkPanel from "./recipe-share-panel";
 
 type Props = {
   id: string;
@@ -313,7 +313,12 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
 
       <MiniCookbooks open={openCookbooks} recipeIds={[id]} onOpenChange={setOpenCookbooks} />
 
-      <ShareLinkPanel open={openSharePanel} onOpenChange={setOpenSharePanel} />
+      <ShareLinkPanel
+        name={recipe.name}
+        open={openSharePanel}
+        target={{ kind: "recipe", id: recipe.id }}
+        onOpenChange={setOpenSharePanel}
+      />
 
       <DeleteRecipeModal
         isOpen={isDeleteModalOpen}

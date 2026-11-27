@@ -25,7 +25,15 @@ vi.mock("react-intl", () => ({ useIntl: () => ({ formatDate: () => "" }) }));
 vi.mock("@norish/shared-react/recipes", () => ({
   shareLinkActions: () => ["copy"],
   useMyShareLinksQuery: () => ({
-    shares: [{ id: "s1", recipeName: "Soup", version: 1, status: "active" }],
+    shares: [
+      {
+        id: "s1",
+        name: "Soup",
+        target: { kind: "recipe", id: "r1" },
+        version: 1,
+        status: "active",
+      },
+    ],
     invalidate: state.invalidate,
   }),
   useShareLinkMutations: () => ({}),

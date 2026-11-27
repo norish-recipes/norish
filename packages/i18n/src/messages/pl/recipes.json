@@ -113,14 +113,15 @@
   },
   "sharePanel": {
     "title": "Udostępnij przepis",
-    "description": "Twórz i zarządzaj publicznymi linkami dla {recipeName}.",
+    "cookbookTitle": "Udostępnij książkę kucharską",
+    "description": "Twórz i zarządzaj publicznymi linkami dla {name}.",
     "expiryLabel": "Wygaśnięcie linku",
     "createLink": "Utwórz link",
-    "latestLink": "Najnowszy link",
     "currentLinks": "Aktualne linki",
     "empty": "Brak linków do udostępniania.",
     "createSuccess": "Link do udostępniania utworzony",
     "copySuccess": "Link skopiowany",
+    "copyFailed": "Nie skopiowano linku",
     "copyLink": "Kopiuj",
     "openLink": "Otwórz",
     "createdAt": "Utworzono: {value}",
@@ -141,17 +142,17 @@
     },
     "revokeModal": {
       "title": "Odwołaj link",
-      "message": "Ten link do {recipeName} przestanie działać do momentu reaktywacji.",
+      "message": "Ten link do {name} przestanie działać do momentu reaktywacji.",
       "confirm": "Odwołaj"
     },
     "reactivateModal": {
       "title": "Reaktywuj link",
-      "message": "Ten link do {recipeName} znowu stanie się aktywny.",
+      "message": "Ten link do {name} znowu stanie się aktywny.",
       "confirm": "Reaktywuj"
     },
     "deleteModal": {
       "title": "Usuń link",
-      "message": "Usunąć ten link do {recipeName}? Tej operacji nie można cofnąć.",
+      "message": "Usunąć ten link do {name}? Tej operacji nie można cofnąć.",
       "confirm": "Usuń link"
     },
     "expiresAfter": "Wygasa po",
@@ -160,7 +161,11 @@
     "revokedOn": "Odwołany {date}",
     "lastOpenedOn": "Ostatnio otwarto {date}",
     "neverExpires": "Nigdy nie wygasa",
-    "linkCreated": "Utworzono {date}"
+    "linkCreated": "Utworzono {date}",
+    "kinds": {
+      "recipe": "Przepis",
+      "cookbook": "Książka kucharska"
+    }
   },
   "convert": {
     "ariaLabel": "Przelicz system miar",

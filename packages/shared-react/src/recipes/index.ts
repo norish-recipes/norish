@@ -63,7 +63,7 @@ export {
 } from "./use-share-links-query";
 export { useShareLink } from "./use-share-link";
 export { useSharePublicConfigQuery } from "./use-share-public-config-query";
-export { useSharedRecipeQuery } from "./use-shared-recipe-query";
+export { useSharedViewQuery } from "./use-shared-view-query";
 export { useWorkedOutNutrition } from "./use-worked-out-nutrition";
 export { useLineReadings } from "./use-line-readings";
 export { useCookbookAddRecipes } from "./use-cookbook-add-recipes";

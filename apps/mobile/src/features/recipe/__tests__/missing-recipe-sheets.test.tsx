@@ -68,12 +68,12 @@ vi.mock("@norish/shared-react/recipes", async () => {
 });
 
 const { RecipeServingsScreen } = await import("../screens/recipe-servings-screen");
-const { ShareLinkScreen } = await import("../screens/recipe-share-screen");
+const { RecipeShareScreen } = await import("../screens/recipe-share-screen");
 
 describe("a recipe's sheets opened on a recipe that is gone", () => {
   it.each([
     ["Servings", RecipeServingsScreen],
-    ["Share", ShareLinkScreen],
+    ["Share", RecipeShareScreen],
   ])("%s shows the not-found state instead of throwing", (_, Screen) => {
     render(<Screen />);
 

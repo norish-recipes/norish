@@ -115,15 +115,15 @@ describe("liveQueryKeys", () => {
     check();
   });
 
-  it("recipe shares: the recipe's shares, each share, and the reader's and admin's inventories", () => {
+  it("share links: a target.s links, each share, and the reader's and admin's inventories", () => {
     const check = expectReread([
-      [["shareLinks", "list"], { input: { recipeId: "r1" }, type: "query" }],
+      [["shareLinks", "list"], { input: { target: { kind: "recipe", id: "r1" } }, type: "query" }],
       [["shareLinks", "get"], { input: { id: "s1" }, type: "query" }],
       read(["shareLinks", "listMine"]),
       read(["shareLinks", "listAdmin"]),
     ]);
 
-    goLive(() => useShareLinkSubscription("r1"));
+    goLive(() => useShareLinkSubscription({ kind: "recipe", id: "r1" }));
     check();
   });
 

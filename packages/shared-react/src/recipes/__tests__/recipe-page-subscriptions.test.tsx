@@ -10,8 +10,8 @@ import { createTestQueryClient } from "@norish/shared-react/platform/testing";
 import { renderHookWithClient } from "../../../__tests__/hooks/render-hook";
 import { isKeptCurrent } from "../../realtime/kept-current";
 import { useRecipeEnrichmentSubscription } from "../use-recipe-enrichment";
-import { useShareLinkSubscription } from "../use-share-link-subscription";
 import { useRecipeSubscription } from "../use-recipe-subscription";
+import { useShareLinkSubscription } from "../use-share-link-subscription";
 
 vi.mock("../../realtime/use-realtime-subscription", () => ({
   useRealtimeSubscription: () => undefined,
@@ -58,13 +58,18 @@ describe("the recipe page's subscriptions", () => {
   it("keep the recipe, its enrichment status and its shares current while mounted", () => {
     ({ unmount } = renderHookWithClient(createTestQueryClient(), () => {
       useRecipeSubscription("recipe-1");
-      useShareLinkSubscription("recipe-1");
+      useShareLinkSubscription({ kind: "recipe", id: "recipe-1" });
       useRecipeEnrichmentSubscription("recipe-1");
     }));
 
     expect(isKeptCurrent(key("get", { id: "recipe-1" }), Date.now())).toBe(true);
     expect(isKeptCurrent(key("enrichmentStatus", { recipeId: "recipe-1" }), Date.now())).toBe(true);
-    expect(isKeptCurrent(key("list", { recipeId: "recipe-1" }, "shareLinks"), Date.now())).toBe(true);
+    expect(
+      isKeptCurrent(
+        key("list", { target: { kind: "recipe", id: "recipe-1" } }, "shareLinks"),
+        Date.now()
+      )
+    ).toBe(true);
     expect(isKeptCurrent(key("get", { id: "recipe-2" }), Date.now())).toBe(false);
   });
 });

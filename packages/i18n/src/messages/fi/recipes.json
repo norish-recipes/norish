@@ -113,14 +113,15 @@
   },
   "sharePanel": {
     "title": "Jaa resepti",
-    "description": "Luo ja hallinnoi julkisia linkkejä reseptille {recipeName}.",
+    "cookbookTitle": "Jaa keittokirja",
+    "description": "Luo ja hallinnoi julkisia linkkejä: {name}.",
     "expiryLabel": "Linkin voimassaolo",
     "createLink": "Luo linkki",
-    "latestLink": "Viimeisin linkki",
     "currentLinks": "Nykyiset linkit",
     "empty": "Ei vielä jakolinkkejä.",
     "createSuccess": "Jakolinkki luotu",
     "copySuccess": "Linkki kopioitu",
+    "copyFailed": "Linkkiä ei kopioitu",
     "copyLink": "Kopioi",
     "openLink": "Avaa",
     "createdAt": "Luotu: {value}",
@@ -141,17 +142,17 @@
     },
     "revokeModal": {
       "title": "Mitätöi linkki",
-      "message": "Tämä reseptin {recipeName} linkki lakkaa toimimasta, kunnes otat sen uudelleen käyttöön.",
+      "message": "Tämä reseptin {name} linkki lakkaa toimimasta, kunnes otat sen uudelleen käyttöön.",
       "confirm": "Mitätöi"
     },
     "reactivateModal": {
       "title": "Ota linkki uudelleen käyttöön",
-      "message": "Tämä reseptin {recipeName} linkki aktivoituu uudelleen.",
+      "message": "Tämä reseptin {name} linkki aktivoituu uudelleen.",
       "confirm": "Ota käyttöön"
     },
     "deleteModal": {
       "title": "Poista linkki",
-      "message": "Poistetaanko tämä reseptin {recipeName} jakolinkki? Tätä ei voi kumota.",
+      "message": "Poistetaanko tämä reseptin {name} jakolinkki? Tätä ei voi kumota.",
       "confirm": "Poista linkki"
     },
     "expiresAfter": "Vanhenee kuluttua",
@@ -160,7 +161,11 @@
     "revokedOn": "Mitätöity {date}",
     "lastOpenedOn": "Viimeksi avattu {date}",
     "neverExpires": "Ei vanhene koskaan",
-    "linkCreated": "Luotu {date}"
+    "linkCreated": "Luotu {date}",
+    "kinds": {
+      "recipe": "Resepti",
+      "cookbook": "Keittokirja"
+    }
   },
   "convert": {
     "ariaLabel": "Muunna mittajärjestelmä",

@@ -217,11 +217,12 @@
       }
     },
     "shareLinks": {
-      "title": "Linki do udostępniania przepisów",
-      "description": "Przeglądaj i zarządzaj wszystkimi publicznymi linkami do przepisów, które utworzyłeś.",
+      "title": "Linki do udostępniania",
+      "description": "Przeglądaj i zarządzaj wszystkimi utworzonymi publicznymi linkami.",
       "empty": "Nie znaleziono linków do udostępniania.",
       "table": {
-        "recipe": "PRZEPIS",
+        "name": "NAZWA",
+        "kind": "RODZAJ",
         "status": "STATUS",
         "created": "UTWORZONO",
         "expires": "WYGASA",
@@ -229,18 +230,18 @@
       },
       "revokeModal": {
         "title": "Odwołaj link",
-        "message": "Ten link do {recipeName} przestanie działać do momentu reaktywacji.",
-        "finalMessage": "Ten link do {recipeName} przestanie działać i nie będzie można go reaktywować.",
+        "message": "Ten link do {name} przestanie działać do momentu reaktywacji.",
+        "finalMessage": "Ten link do {name} przestanie działać i nie będzie można go reaktywować.",
         "confirm": "Odwołaj"
       },
       "reactivateModal": {
         "title": "Reaktywuj link",
-        "message": "Ten link do {recipeName} znowu stanie się aktywny.",
+        "message": "Ten link do {name} znowu stanie się aktywny.",
         "confirm": "Reaktywuj"
       },
       "deleteModal": {
         "title": "Usuń link",
-        "message": "Usunąć ten link do {recipeName}? Tej operacji nie można cofnąć.",
+        "message": "Usunąć ten link do {name}? Tej operacji nie można cofnąć.",
         "confirm": "Usuń link"
       }
     }
@@ -606,12 +607,13 @@
   },
   "admin": {
     "shareLinks": {
-      "title": "Moderacja udostępniania przepisów",
-      "description": "Przeglądaj publiczne linki do przepisów w całej instancji i moderuj ich cykl życia.",
+      "title": "Moderacja linków do udostępniania",
+      "description": "Przeglądaj publiczne linki w całej instancji i moderuj ich cykl życia.",
       "empty": "Nie znaleziono linków do udostępniania.",
       "inactive": "Nieaktywny",
       "table": {
-        "recipe": "PRZEPIS",
+        "name": "NAZWA",
+        "kind": "RODZAJ",
         "owner": "WŁAŚCICIEL",
         "status": "STATUS",
         "created": "UTWORZONO",
@@ -620,18 +622,18 @@
       },
       "revokeModal": {
         "title": "Odwołaj link",
-        "message": "Ten link do {recipeName} przestanie działać do momentu reaktywacji.",
-        "finalMessage": "Ten link do {recipeName} przestanie działać i nie będzie można go reaktywować.",
+        "message": "Ten link do {name} przestanie działać do momentu reaktywacji.",
+        "finalMessage": "Ten link do {name} przestanie działać i nie będzie można go reaktywować.",
         "confirm": "Odwołaj"
       },
       "reactivateModal": {
         "title": "Reaktywuj link",
-        "message": "Ten link do {recipeName} znowu stanie się aktywny.",
+        "message": "Ten link do {name} znowu stanie się aktywny.",
         "confirm": "Reaktywuj"
       },
       "deleteModal": {
         "title": "Usuń link",
-        "message": "Usunąć ten link do {recipeName}? Tej operacji nie można cofnąć.",
+        "message": "Usunąć ten link do {name}? Tej operacji nie można cofnąć.",
         "confirm": "Usuń link"
       }
     },

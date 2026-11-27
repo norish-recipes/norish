@@ -113,14 +113,15 @@
   },
   "sharePanel": {
     "title": "Share recipe",
-    "description": "Create and manage public links for {recipeName}.",
+    "cookbookTitle": "Share cookbook",
+    "description": "Create and manage public links for {name}.",
     "expiryLabel": "Link expiration",
     "createLink": "Create link",
-    "latestLink": "Latest link",
     "currentLinks": "Current links",
     "empty": "No share links yet.",
     "createSuccess": "Share link created",
     "copySuccess": "Link copied",
+    "copyFailed": "Link not copied",
     "copyLink": "Copy",
     "openLink": "Open",
     "createdAt": "Created: {value}",
@@ -141,17 +142,17 @@
     },
     "revokeModal": {
       "title": "Revoke link",
-      "message": "This link for {recipeName} will stop working until you reactivate it.",
+      "message": "This link for {name} will stop working until you reactivate it.",
       "confirm": "Revoke"
     },
     "reactivateModal": {
       "title": "Reactivate link",
-      "message": "This link for {recipeName} will become active again.",
+      "message": "This link for {name} will become active again.",
       "confirm": "Reactivate"
     },
     "deleteModal": {
       "title": "Delete link",
-      "message": "Delete this share link for {recipeName}? This cannot be undone.",
+      "message": "Delete this share link for {name}? This cannot be undone.",
       "confirm": "Delete link"
     },
     "expiresAfter": "Expires after",
@@ -160,7 +161,11 @@
     "revokedOn": "Revoked {date}",
     "lastOpenedOn": "Last opened {date}",
     "neverExpires": "Never expires",
-    "linkCreated": "Created {date}"
+    "linkCreated": "Created {date}",
+    "kinds": {
+      "recipe": "Recipe",
+      "cookbook": "Cookbook"
+    }
   },
   "convert": {
     "ariaLabel": "Convert measurement system",

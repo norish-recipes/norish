@@ -217,11 +217,12 @@
       }
     },
     "shareLinks": {
-      "title": "Delningslänkar till recept",
-      "description": "Granska och hantera alla offentliga receptlänkar du har skapat.",
+      "title": "Delningslänkar",
+      "description": "Granska och hantera alla offentliga länkar du har skapat.",
       "empty": "Inga delningslänkar hittades.",
       "table": {
-        "recipe": "RECEPT",
+        "name": "NAMN",
+        "kind": "TYP",
         "status": "STATUS",
         "created": "SKAPAD",
         "expires": "UPPHÖR",
@@ -229,18 +230,18 @@
       },
       "revokeModal": {
         "title": "Återkalla länk",
-        "message": "Den här länken till {recipeName} slutar fungera tills du aktiverar den igen.",
-        "finalMessage": "Den här länken till {recipeName} slutar fungera och du kan inte aktivera den igen.",
+        "message": "Den här länken till {name} slutar fungera tills du aktiverar den igen.",
+        "finalMessage": "Den här länken till {name} slutar fungera och du kan inte aktivera den igen.",
         "confirm": "Återkalla"
       },
       "reactivateModal": {
         "title": "Aktivera länken igen",
-        "message": "Den här länken till {recipeName} blir aktiv igen.",
+        "message": "Den här länken till {name} blir aktiv igen.",
         "confirm": "Aktivera igen"
       },
       "deleteModal": {
         "title": "Ta bort länk",
-        "message": "Ta bort den här delningslänken till {recipeName}? Det går inte att ångra.",
+        "message": "Ta bort den här delningslänken till {name}? Det går inte att ångra.",
         "confirm": "Ta bort länk"
       }
     }
@@ -606,12 +607,13 @@
   },
   "admin": {
     "shareLinks": {
-      "title": "Moderering av receptdelning",
-      "description": "Granska offentliga receptlänkar på servern och hantera deras giltighet.",
+      "title": "Moderering av delningslänkar",
+      "description": "Granska offentliga länkar på servern och hantera deras giltighet.",
       "empty": "Inga delningslänkar hittades.",
       "inactive": "Inaktiv",
       "table": {
-        "recipe": "RECEPT",
+        "name": "NAMN",
+        "kind": "TYP",
         "owner": "ÄGARE",
         "status": "STATUS",
         "created": "SKAPAD",
@@ -620,18 +622,18 @@
       },
       "revokeModal": {
         "title": "Återkalla länk",
-        "message": "Den här länken till {recipeName} slutar fungera tills den aktiveras igen.",
-        "finalMessage": "Den här länken till {recipeName} slutar fungera och kan inte aktiveras igen.",
+        "message": "Den här länken till {name} slutar fungera tills den aktiveras igen.",
+        "finalMessage": "Den här länken till {name} slutar fungera och kan inte aktiveras igen.",
         "confirm": "Återkalla"
       },
       "reactivateModal": {
         "title": "Aktivera länken igen",
-        "message": "Den här länken till {recipeName} blir aktiv igen.",
+        "message": "Den här länken till {name} blir aktiv igen.",
         "confirm": "Aktivera igen"
       },
       "deleteModal": {
         "title": "Ta bort länk",
-        "message": "Ta bort den här delningslänken till {recipeName}? Det går inte att ångra.",
+        "message": "Ta bort den här delningslänken till {name}? Det går inte att ångra.",
         "confirm": "Ta bort länk"
       }
     },

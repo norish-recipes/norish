@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import ShareLinkPanel from "@/components/share-link-panel";
 import { NotFoundView } from "@/components/shared/not-found-view";
 import CookbookMembers from "@/features/library/components/grid/cookbook-members";
 import { RecipeViewModeTabs } from "@/features/library/components/header";
@@ -19,6 +20,7 @@ import {
   EllipsisHorizontalIcon,
   PencilSquareIcon,
   PlusIcon,
+  ShareIcon,
   TrashIcon,
 } from "@heroicons/react/16/solid";
 import { Button, Dropdown, Label, Tabs } from "@heroui/react";
@@ -26,7 +28,11 @@ import { useTranslations } from "next-intl";
 import { twMerge } from "tailwind-merge";
 
 import { useRecipePermissions } from "@norish/shared-react/reader";
-import { useCookbookQuery, useCookbooksMutations } from "@norish/shared-react/recipes";
+import {
+  useCookbookQuery,
+  useCookbooksMutations,
+  useShareLinkSubscription,
+} from "@norish/shared-react/recipes";
 import {
   cssButtonPill,
   cssButtonPillDanger,
@@ -47,6 +53,7 @@ import {
 export function CookbookScreen({ cookbookId }: { cookbookId: string }) {
   const router = useRouter();
   const t = useTranslations("recipes.cookbooks");
+  const tActions = useTranslations("recipes.actions");
   const { cookbook, isNotFound } = useCookbookQuery(cookbookId);
   const { deleteCookbook } = useCookbooksMutations();
   const { canEditRecipe, canDeleteRecipe } = useRecipePermissions();
@@ -54,6 +61,9 @@ export function CookbookScreen({ cookbookId }: { cookbookId: string }) {
   const [editOpen, setEditOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+
+  useShareLinkSubscription({ kind: "cookbook", id: cookbookId });
 
   const handleDelete = () => {
     if (!cookbook) return;
@@ -134,6 +144,27 @@ export function CookbookScreen({ cookbookId }: { cookbookId: string }) {
                         </Button>
                       </Dropdown.Item>
                     ) : null}
+                    {canEdit ? (
+                      <Dropdown.Item
+                        key="share"
+                        className="py-1 data-[focus=true]:bg-transparent data-[hovered=true]:bg-transparent"
+                        id="share"
+                        textValue={tActions("share")}
+                      >
+                        <Button
+                          className={twMerge("w-full justify-start bg-transparent", cssButtonPill)}
+                          size="md"
+                          variant="tertiary"
+                          onPress={() => {
+                            setMenuOpen(false);
+                            setShareOpen(true);
+                          }}
+                        >
+                          <ShareIcon className="text-muted size-4" />
+                          <Label className="text-sm font-medium">{tActions("share")}</Label>
+                        </Button>
+                      </Dropdown.Item>
+                    ) : null}
                     {canDelete ? (
                       <Dropdown.Item
                         key="delete"
@@ -180,6 +211,13 @@ export function CookbookScreen({ cookbookId }: { cookbookId: string }) {
       <CookbookEditPanel cookbook={cookbook} open={editOpen} onOpenChange={setEditOpen} />
 
       <CookbookAddRecipesPanel cookbook={cookbook} open={addOpen} onOpenChange={setAddOpen} />
+
+      <ShareLinkPanel
+        name={cookbook.title}
+        open={shareOpen}
+        target={{ kind: "cookbook", id: cookbook.id }}
+        onOpenChange={setShareOpen}
+      />
 
       <DeleteCookbookModal
         isOpen={deleteOpen}

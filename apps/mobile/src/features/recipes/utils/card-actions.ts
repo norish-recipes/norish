@@ -57,9 +57,9 @@ export function cookbookMenuActions({
   ];
 }
 
-export type CookbookPageAction = CookbookMenuAction | "changeCover";
+export type CookbookPageAction = CookbookMenuAction | "changeCover" | "share";
 
-/** The cookbook page's header menu: the card's, with Change cover among the edits. */
+/** The cookbook page's header menu: the card's, with Change cover and Share link among the edits. */
 export function cookbookPageActions({
   canEdit,
   canDelete,
@@ -68,7 +68,7 @@ export function cookbookPageActions({
   canDelete: boolean;
 }): CookbookPageAction[] {
   return [
-    ...(canEdit ? (["addRecipes", "rename", "changeCover"] as const) : []),
+    ...(canEdit ? (["addRecipes", "rename", "changeCover", "share"] as const) : []),
     ...(canDelete ? (["delete"] as const) : []),
   ];
 }
@@ -103,5 +103,6 @@ export const COOKBOOK_ACTION_DEFINITIONS: Record<CookbookPageAction, ActionDefin
   addRecipes: { labelId: "recipes.cookbooks.addRecipes", icon: "plus" },
   rename: { labelId: "recipes.cookbooks.rename", icon: "pencil" },
   changeCover: { labelId: "recipes.cookbooks.changeCover", icon: "photo" },
+  share: { labelId: "recipes.actions.shareLink", icon: "link" },
   delete: DELETE,
 };

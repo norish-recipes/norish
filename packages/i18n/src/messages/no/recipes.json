@@ -113,14 +113,15 @@
   },
   "sharePanel": {
     "title": "Del oppskrift",
-    "description": "Opprett og administrer offentlige lenker til {recipeName}.",
+    "cookbookTitle": "Del kokebok",
+    "description": "Opprett og administrer offentlige lenker til {name}.",
     "expiryLabel": "Lenkeutløp",
     "createLink": "Opprett lenke",
-    "latestLink": "Siste lenke",
     "currentLinks": "Aktuelle lenker",
     "empty": "Ingen delelenker ennå.",
     "createSuccess": "Delelenke opprettet",
     "copySuccess": "Lenke kopiert",
+    "copyFailed": "Lenken ble ikke kopiert",
     "copyLink": "Kopier",
     "openLink": "Åpne",
     "createdAt": "Opprettet: {value}",
@@ -141,17 +142,17 @@
     },
     "revokeModal": {
       "title": "Tilbakekall lenke",
-      "message": "Denne lenken til {recipeName} slutter å virke inntil du gjenaktiverer den.",
+      "message": "Denne lenken til {name} slutter å virke inntil du gjenaktiverer den.",
       "confirm": "Tilbakekall"
     },
     "reactivateModal": {
       "title": "Gjenaktiver lenke",
-      "message": "Denne lenken til {recipeName} blir aktiv igjen.",
+      "message": "Denne lenken til {name} blir aktiv igjen.",
       "confirm": "Gjenaktiver"
     },
     "deleteModal": {
       "title": "Slett lenke",
-      "message": "Slett denne delelenken til {recipeName}? Dette kan ikke angres.",
+      "message": "Slett denne delelenken til {name}? Dette kan ikke angres.",
       "confirm": "Slett lenke"
     },
     "expiresAfter": "Utløper etter",
@@ -160,7 +161,11 @@
     "revokedOn": "Tilbakekalt {date}",
     "lastOpenedOn": "Sist åpnet {date}",
     "neverExpires": "Utløper aldri",
-    "linkCreated": "Opprettet {date}"
+    "linkCreated": "Opprettet {date}",
+    "kinds": {
+      "recipe": "Oppskrift",
+      "cookbook": "Kokebok"
+    }
   },
   "convert": {
     "ariaLabel": "Konverter målesystem",

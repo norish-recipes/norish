@@ -13,6 +13,7 @@ import {
   useCookbookList,
   useCookbookQuery,
   useCookbookTitleEdit,
+  useShareLinkSubscription,
 } from "@norish/shared-react/recipes";
 
 import { CookbookHero, CookbookHeroSkeleton } from "../components/cookbook-hero";
@@ -73,6 +74,8 @@ function useCookbookMenu(cookbook: CookbookSummaryDTO) {
       addRecipes: () => actions.addRecipes(cookbook),
       rename: () => actions.renameCookbook(cookbook),
       changeCover: saveCover,
+      share: () =>
+        router.push({ pathname: "/cookbook-share", params: { cookbookId: cookbook.id } }),
       delete: () => actions.deleteCookbook(cookbook, () => router.back()),
     }
   );
@@ -102,6 +105,8 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
   const { recipes, isLoading, isFetchingNextPage, loadMore } = useCookbookList(cookbook.id);
   const menu = useCookbookMenu(cookbook);
   const scroll = useTabScroll();
+
+  useShareLinkSubscription({ kind: "cookbook", id: cookbook.id });
 
   return (
     <LibraryCards

@@ -217,11 +217,12 @@
       }
     },
     "shareLinks": {
-      "title": "Liens de partage de recettes",
-      "description": "Consultez et gérez tous les liens publics de recettes que vous avez créés.",
+      "title": "Liens de partage",
+      "description": "Consultez et gérez tous les liens publics que vous avez créés.",
       "empty": "Aucun lien de partage trouvé.",
       "table": {
-        "recipe": "RECETTE",
+        "name": "NOM",
+        "kind": "TYPE",
         "status": "STATUT",
         "created": "CRÉÉ",
         "expires": "EXPIRE",
@@ -229,18 +230,18 @@
       },
       "revokeModal": {
         "title": "Révoquer le lien",
-        "message": "Ce lien pour {recipeName} cessera de fonctionner jusqu'à ce que vous le réactiviez.",
-        "finalMessage": "Ce lien pour {recipeName} cessera de fonctionner et vous ne pourrez pas le réactiver.",
+        "message": "Ce lien pour {name} cessera de fonctionner jusqu'à ce que vous le réactiviez.",
+        "finalMessage": "Ce lien pour {name} cessera de fonctionner et vous ne pourrez pas le réactiver.",
         "confirm": "Révoquer"
       },
       "reactivateModal": {
         "title": "Réactiver le lien",
-        "message": "Ce lien pour {recipeName} redeviendra actif.",
+        "message": "Ce lien pour {name} redeviendra actif.",
         "confirm": "Réactiver"
       },
       "deleteModal": {
         "title": "Supprimer le lien",
-        "message": "Supprimer ce lien de partage pour {recipeName} ? Cette action est irréversible.",
+        "message": "Supprimer ce lien de partage pour {name} ? Cette action est irréversible.",
         "confirm": "Supprimer le lien"
       }
     }
@@ -606,12 +607,13 @@
   },
   "admin": {
     "shareLinks": {
-      "title": "Modération du partage de recettes",
-      "description": "Consultez les liens publics de recettes sur toute l'instance et modérez leur cycle de vie.",
+      "title": "Modération des liens de partage",
+      "description": "Consultez les liens publics sur toute l'instance et modérez leur cycle de vie.",
       "empty": "Aucun lien de partage trouvé.",
       "inactive": "Inactif",
       "table": {
-        "recipe": "RECETTE",
+        "name": "NOM",
+        "kind": "TYPE",
         "owner": "PROPRIÉTAIRE",
         "status": "STATUT",
         "created": "CRÉÉ",
@@ -620,18 +622,18 @@
       },
       "revokeModal": {
         "title": "Révoquer le lien",
-        "message": "Ce lien pour {recipeName} cessera de fonctionner jusqu'à ce qu'il soit réactivé.",
-        "finalMessage": "Ce lien pour {recipeName} cessera de fonctionner et ne pourra pas être réactivé.",
+        "message": "Ce lien pour {name} cessera de fonctionner jusqu'à ce qu'il soit réactivé.",
+        "finalMessage": "Ce lien pour {name} cessera de fonctionner et ne pourra pas être réactivé.",
         "confirm": "Révoquer"
       },
       "reactivateModal": {
         "title": "Réactiver le lien",
-        "message": "Ce lien pour {recipeName} redeviendra actif.",
+        "message": "Ce lien pour {name} redeviendra actif.",
         "confirm": "Réactiver"
       },
       "deleteModal": {
         "title": "Supprimer le lien",
-        "message": "Supprimer ce lien de partage pour {recipeName} ? Cette action est irréversible.",
+        "message": "Supprimer ce lien de partage pour {name} ? Cette action est irréversible.",
         "confirm": "Supprimer le lien"
       }
     },

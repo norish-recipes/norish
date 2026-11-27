@@ -5,39 +5,40 @@ import { AuthLanguageSelector } from "@/components/shared/auth-language-selector
 import { NotFoundView } from "@/components/shared/not-found-view";
 import { TimerTicker } from "@/components/timer-dock";
 import RecipePageTint from "@/features/recipes/components/read-only/recipe-page-tint";
+import { SharedCookbookPage } from "@/features/recipes/components/share/shared-cookbook-page";
 import { SharedRecipePageDesktop } from "@/features/recipes/components/share/shared-recipe-page-desktop";
 import { SharedRecipePageMobile } from "@/features/recipes/components/share/shared-recipe-page-mobile";
 import RecipeSkeleton from "@/features/recipes/components/skeleton/recipe-skeleton";
 import { SharedRecipeLoaded, SharePageProvider } from "@/features/recipes/lib/share-page-store";
 import { useTranslations } from "next-intl";
 
-import { useSharedRecipeQuery } from "@norish/shared-react/recipes";
+import { useSharedViewQuery } from "@norish/shared-react/recipes";
 import { isNotFoundError } from "@norish/shared-react/trpc";
 
-function SharedRecipePageContent({ token }: { token: string }) {
-  const { recipe, isLoading, error } = useSharedRecipeQuery(token);
+function SharedLinkContent({ token, recipeId }: { token: string; recipeId: string | null }) {
+  const { view, isLoading, error } = useSharedViewQuery(token, recipeId);
   const t = useTranslations("recipes.detail");
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
-  if (isLoading) {
-    return <RecipeSkeleton shared />;
-  }
-  if (!recipe && isNotFoundError(error)) {
+  if (!view && !isLoading && isNotFoundError(error)) {
     return <NotFoundView message={t("notFoundMessage")} title={t("notFound")} />;
   }
-  if (!recipe) {
+  if (!view) {
     return <RecipeSkeleton shared />;
+  }
+  if (view.kind === "cookbook") {
+    return <SharedCookbookPage cookbook={view.cookbook} token={token} />;
   }
 
   return (
-    <SharedRecipeLoaded recipe={recipe}>
+    <SharedRecipeLoaded recipe={view.recipe}>
       <TimerTicker />
       <div className="hidden justify-end pt-4 md:flex md:px-6">
         <AuthLanguageSelector />
       </div>
-      <RecipePageTint dishColor={recipe.dishColor}>
+      <RecipePageTint dishColor={view.recipe.dishColor}>
         <SharedRecipePageDesktop />
         <SharedRecipePageMobile />
       </RecipePageTint>
@@ -45,10 +46,11 @@ function SharedRecipePageContent({ token }: { token: string }) {
   );
 }
 
-export function SharedRecipeScreen({ token }: { token: string }) {
+/** A Share Link's page: the recipe or cookbook it names, or a recipe of that cookbook. */
+export function SharedLinkScreen({ token, recipeId }: { token: string; recipeId: string | null }) {
   return (
-    <SharePageProvider token={token}>
-      <SharedRecipePageContent token={token} />
+    <SharePageProvider recipeId={recipeId} token={token}>
+      <SharedLinkContent recipeId={recipeId} token={token} />
     </SharePageProvider>
   );
 }

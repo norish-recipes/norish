@@ -217,11 +217,12 @@
       }
     },
     "shareLinks": {
-      "title": "Oppskriftdelelenker",
-      "description": "Bla gjennom og administrer alle offentlige oppskriftlenker du har opprettet.",
+      "title": "Delelenker",
+      "description": "Bla gjennom og administrer alle offentlige lenker du har opprettet.",
       "empty": "Ingen delelenker funnet.",
       "table": {
-        "recipe": "OPPSKRIFT",
+        "name": "NAVN",
+        "kind": "TYPE",
         "status": "STATUS",
         "created": "OPPRETTET",
         "expires": "UTLØPER",
@@ -229,18 +230,18 @@
       },
       "revokeModal": {
         "title": "Tilbakekall lenke",
-        "message": "Denne lenken til {recipeName} slutter å virke inntil du gjenaktiverer den.",
-        "finalMessage": "Denne lenken til {recipeName} slutter å virke, og du kan ikke gjenaktivere den.",
+        "message": "Denne lenken til {name} slutter å virke inntil du gjenaktiverer den.",
+        "finalMessage": "Denne lenken til {name} slutter å virke, og du kan ikke gjenaktivere den.",
         "confirm": "Tilbakekall"
       },
       "reactivateModal": {
         "title": "Gjenaktiver lenke",
-        "message": "Denne lenken til {recipeName} blir aktiv igjen.",
+        "message": "Denne lenken til {name} blir aktiv igjen.",
         "confirm": "Gjenaktiver"
       },
       "deleteModal": {
         "title": "Slett lenke",
-        "message": "Slett denne delelenken til {recipeName}? Dette kan ikke angres.",
+        "message": "Slett denne delelenken til {name}? Dette kan ikke angres.",
         "confirm": "Slett lenke"
       }
     }
@@ -606,12 +607,13 @@
   },
   "admin": {
     "shareLinks": {
-      "title": "Moderering av oppskriftdeling",
-      "description": "Bla gjennom offentlige oppskriftlenker på tvers av instansen og moderer livssyklusen deres.",
+      "title": "Moderering av delelenker",
+      "description": "Bla gjennom offentlige lenker på tvers av instansen og moderer livssyklusen deres.",
       "empty": "Ingen delelenker funnet.",
       "inactive": "Inaktiv",
       "table": {
-        "recipe": "OPPSKRIFT",
+        "name": "NAVN",
+        "kind": "TYPE",
         "owner": "EIER",
         "status": "STATUS",
         "created": "OPPRETTET",
@@ -620,18 +622,18 @@
       },
       "revokeModal": {
         "title": "Tilbakekall lenke",
-        "message": "Denne lenken til {recipeName} slutter å virke inntil den gjenaktiveres.",
-        "finalMessage": "Denne lenken til {recipeName} slutter å virke og kan ikke gjenaktiveres.",
+        "message": "Denne lenken til {name} slutter å virke inntil den gjenaktiveres.",
+        "finalMessage": "Denne lenken til {name} slutter å virke og kan ikke gjenaktiveres.",
         "confirm": "Tilbakekall"
       },
       "reactivateModal": {
         "title": "Gjenaktiver lenke",
-        "message": "Denne lenken til {recipeName} blir aktiv igjen.",
+        "message": "Denne lenken til {name} blir aktiv igjen.",
         "confirm": "Gjenaktiver"
       },
       "deleteModal": {
         "title": "Slett lenke",
-        "message": "Slett denne delelenken til {recipeName}? Dette kan ikke angres.",
+        "message": "Slett denne delelenken til {name}? Dette kan ikke angres.",
         "confirm": "Slett lenke"
       }
     },

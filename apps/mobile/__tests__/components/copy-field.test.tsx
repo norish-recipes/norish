@@ -8,6 +8,7 @@ const spies = vi.hoisted(() => ({
   announce: vi.fn(),
   haptic: vi.fn(),
   toast: vi.fn(),
+  share: vi.fn(),
 }));
 
 vi.mock("react-native", () => ({
@@ -26,6 +27,7 @@ vi.mock("react-native", () => ({
     </button>
   ),
   AccessibilityInfo: { announceForAccessibility: spies.announce },
+  Share: { share: spies.share },
 }));
 vi.mock("react-native-reanimated", () => ({
   default: { View: ({ children }: { children?: ReactNode }) => <div>{children}</div> },
@@ -38,7 +40,12 @@ vi.mock("@/hooks/use-token-color", () => ({ useTokenColor: () => "grey" }));
 vi.mock("@/components/icon", () => ({
   Ionicons: ({ name }: { name: string }) => <i data-testid="glyph" data-name={name} />,
 }));
-vi.mock("@/components/icon-button", () => ({ iconCircle: () => "" }));
+vi.mock("@/components/icon-button", () => ({
+  iconCircle: () => "",
+  IconButton: ({ testID, onPress }: { testID: string; onPress: () => void }) => (
+    <button data-testid={testID} type="button" onClick={onPress} />
+  ),
+}));
 vi.mock("@/components/sheet-input", () => ({
   SheetInput: ({ value, testID }: { value: string; testID: string }) => (
     <input readOnly data-testid={testID} value={value} />
@@ -91,5 +98,17 @@ describe("CopyField", () => {
     });
     expect(spies.announce).not.toHaveBeenCalled();
     expect(glyph()).toBe("copy-outline");
+  });
+
+  it("offers sharing a link beside the copy, and nothing more for a value that is not one", () => {
+    render(
+      <CopyField link copied="done.copied" label="Copy link" testID="url" value="https://x/s/t" />
+    );
+
+    fireEvent.click(screen.getByTestId("url-share"));
+    expect(spies.share).toHaveBeenCalledWith({ url: "https://x/s/t" });
+
+    render(field());
+    expect(screen.queryByTestId("key-share")).toBeNull();
   });
 });

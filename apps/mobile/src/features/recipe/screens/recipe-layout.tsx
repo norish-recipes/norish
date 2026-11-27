@@ -9,8 +9,8 @@ import {
   RecipePageProvider,
   RecipePageStores,
   useRecipeEnrichmentSubscription,
-  useShareLinkSubscription,
   useRecipeSubscription,
+  useShareLinkSubscription,
 } from "@norish/shared-react/recipes";
 
 import { ScreenKeepAwake } from "../components/screen-keep-awake";
@@ -18,7 +18,7 @@ import { ScreenKeepAwake } from "../components/screen-keep-awake";
 /** What the page keeps current: the recipe, its shares, its enrichment and the foods' icons. */
 function RecipeSubscriptions({ recipeId }: { recipeId: string }) {
   useRecipeSubscription(recipeId);
-  useShareLinkSubscription(recipeId);
+  useShareLinkSubscription({ kind: "recipe", id: recipeId });
   useRecipeEnrichmentSubscription(recipeId);
   useIngredientsSubscription();
 

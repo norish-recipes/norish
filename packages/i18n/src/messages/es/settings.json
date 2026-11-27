@@ -217,11 +217,12 @@
       }
     },
     "shareLinks": {
-      "title": "Enlaces para compartir recetas",
-      "description": "Revisa y gestiona todos los enlaces públicos de recetas que has creado.",
+      "title": "Enlaces para compartir",
+      "description": "Revisa y gestiona todos los enlaces públicos que has creado.",
       "empty": "No se encontraron enlaces para compartir.",
       "table": {
-        "recipe": "RECETA",
+        "name": "NOMBRE",
+        "kind": "TIPO",
         "status": "ESTADO",
         "created": "CREADO",
         "expires": "EXPIRA",
@@ -229,18 +230,18 @@
       },
       "revokeModal": {
         "title": "Revocar enlace",
-        "message": "Este enlace para {recipeName} dejará de funcionar hasta que lo reactives.",
-        "finalMessage": "Este enlace para {recipeName} dejará de funcionar y no podrás reactivarlo.",
+        "message": "Este enlace para {name} dejará de funcionar hasta que lo reactives.",
+        "finalMessage": "Este enlace para {name} dejará de funcionar y no podrás reactivarlo.",
         "confirm": "Revocar"
       },
       "reactivateModal": {
         "title": "Reactivar enlace",
-        "message": "Este enlace para {recipeName} volverá a estar activo.",
+        "message": "Este enlace para {name} volverá a estar activo.",
         "confirm": "Reactivar"
       },
       "deleteModal": {
         "title": "Eliminar enlace",
-        "message": "¿Eliminar este enlace para compartir {recipeName}? Esta acción no se puede deshacer.",
+        "message": "¿Eliminar este enlace para compartir {name}? Esta acción no se puede deshacer.",
         "confirm": "Eliminar enlace"
       }
     }
@@ -606,12 +607,13 @@
   },
   "admin": {
     "shareLinks": {
-      "title": "Moderación de compartición de recetas",
-      "description": "Revisa los enlaces públicos de recetas en toda la instancia y modera su ciclo de vida.",
+      "title": "Moderación de enlaces para compartir",
+      "description": "Revisa los enlaces públicos en toda la instancia y modera su ciclo de vida.",
       "empty": "No se encontraron enlaces para compartir.",
       "inactive": "Inactivo",
       "table": {
-        "recipe": "RECETA",
+        "name": "NOMBRE",
+        "kind": "TIPO",
         "owner": "PROPIETARIO",
         "status": "ESTADO",
         "created": "CREADO",
@@ -620,18 +622,18 @@
       },
       "revokeModal": {
         "title": "Revocar enlace",
-        "message": "Este enlace para {recipeName} dejará de funcionar hasta que sea reactivado.",
-        "finalMessage": "Este enlace para {recipeName} dejará de funcionar y no se podrá reactivar.",
+        "message": "Este enlace para {name} dejará de funcionar hasta que sea reactivado.",
+        "finalMessage": "Este enlace para {name} dejará de funcionar y no se podrá reactivar.",
         "confirm": "Revocar"
       },
       "reactivateModal": {
         "title": "Reactivar enlace",
-        "message": "Este enlace para {recipeName} volverá a estar activo.",
+        "message": "Este enlace para {name} volverá a estar activo.",
         "confirm": "Reactivar"
       },
       "deleteModal": {
         "title": "Eliminar enlace",
-        "message": "¿Eliminar este enlace para compartir {recipeName}? Esta acción no se puede deshacer.",
+        "message": "¿Eliminar este enlace para compartir {name}? Esta acción no se puede deshacer.",
         "confirm": "Eliminar enlace"
       }
     },

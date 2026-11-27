@@ -1,41 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Panel, { PanelPortal } from "@/components/Panel/Panel";
 import ShareLinkStatusChip from "@/components/recipes/share-link-status-chip";
 import { EmptyState } from "@/components/shared/empty-state";
+import { LinkField } from "@/components/shared/link-field";
 import { Section } from "@/components/shared/section";
-import {
-  ArrowTopRightOnSquareIcon,
-  ClipboardDocumentIcon,
-  LinkIcon,
-  PauseIcon,
-  PlayIcon,
-  TrashIcon,
-} from "@heroicons/react/24/outline";
-import {
-  Button,
-  buttonVariants,
-  Card,
-  Input,
-  Label,
-  ListBox,
-  Select,
-  Spinner,
-  toast,
-} from "@heroui/react";
+import { LinkIcon, PauseIcon, PlayIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { Button, Card, Label, ListBox, Select, Spinner } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import type { CreateShareLinkInputDto } from "@norish/shared/contracts";
+import type { CreateShareLinkInputDto, ShareLinkTargetDto } from "@norish/shared/contracts";
 import {
   shareLinkActions,
-  useLoadedPageRecipe,
   useShareLinkMutations,
   useShareLinksQuery,
 } from "@norish/shared-react/recipes";
 import { addBasePath } from "@norish/shared/lib/base-path";
 
 type Props = {
+  target: ShareLinkTargetDto;
+  /** The recipe's name or the cookbook's title. */
+  name: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -54,10 +40,11 @@ function formatDate(date: Date | null) {
 
   return new Date(date).toLocaleString();
 }
-export default function ShareLinkPanel({ open, onOpenChange }: Props) {
+
+/** Make and manage the Share Links of one recipe or cookbook: the new link above, then the rest. */
+export default function ShareLinkPanel({ target, name, open, onOpenChange }: Props) {
   const t = useTranslations("recipes.sharePanel");
-  const recipe = useLoadedPageRecipe();
-  const { shares, isLoading: isLoadingShares } = useShareLinksQuery(recipe.id);
+  const { shares, isLoading: isLoadingShares } = useShareLinksQuery(target);
   const {
     createShare,
     forgetCreatedShare,
@@ -68,7 +55,7 @@ export default function ShareLinkPanel({ open, onOpenChange }: Props) {
     isRevoking: isRevokingShare,
     isReactivating: isReactivatingShare,
     isDeleting: isDeletingShare,
-  } = useShareLinkMutations(recipe.id);
+  } = useShareLinkMutations(target);
   const [expiresIn, setExpiresIn] = useState<CreateShareLinkInputDto["expiresIn"]>("forever");
   const [latestCreatedUrl, setLatestCreatedUrl] = useState<string | null>(null);
   const openRef = useRef(open);
@@ -93,31 +80,27 @@ export default function ShareLinkPanel({ open, onOpenChange }: Props) {
       setLatestCreatedUrl(new URL(addBasePath(share.url), window.location.origin).toString());
     }
   };
-  const shareRows = useMemo(
-    () => shares.slice().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
-    [shares]
-  );
-  const handleCopy = async () => {
-    if (!latestCreatedUrl) {
-      return;
-    }
-    await navigator.clipboard.writeText(latestCreatedUrl);
-    toast(t("copySuccess"), {
-      variant: "success",
-    });
-  };
+  const shareRows = shares.slice().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
   return (
-    <Panel open={open} title={t("title")} onOpenChange={changeOpen}>
+    <Panel
+      open={open}
+      title={t(target.kind === "cookbook" ? "cookbookTitle" : "title")}
+      onOpenChange={changeOpen}
+    >
       <Panel.Body sections>
-        <p className="text-muted text-sm">
-          {t("description", {
-            recipeName: recipe.name,
-          })}
-        </p>
+        <p className="text-muted text-sm">{t("description", { name })}</p>
 
         <Card className="bg-surface-secondary/40 border-border border">
           <Card.Content className="gap-3">
+            {latestCreatedUrl ? (
+              <LinkField
+                openable
+                data-testid="share-link-url"
+                label={t("copyLink")}
+                url={latestCreatedUrl}
+              />
+            ) : null}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <ExpirySelect expiresIn={expiresIn} onSelectExpiry={setExpiresIn} />
               <Button onPress={create} variant="primary" isPending={isCreating}>
@@ -125,34 +108,6 @@ export default function ShareLinkPanel({ open, onOpenChange }: Props) {
                 {t("createLink")}
               </Button>
             </div>
-
-            {latestCreatedUrl && (
-              <div className="border-success/30 bg-success/10 rounded-2xl border p-3">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <p className="text-sm font-medium">{t("latestLink")}</p>
-                  <div className="flex gap-2">
-                    <Button size="sm" onPress={handleCopy} variant="tertiary" className="min-w-16">
-                      {<ClipboardDocumentIcon className="h-4 w-4" />}
-                      {t("copyLink")}
-                    </Button>
-                    <a
-                      className={buttonVariants({
-                        size: "sm",
-                        variant: "tertiary",
-                        className: "min-w-16",
-                      })}
-                      href={latestCreatedUrl}
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      {<ArrowTopRightOnSquareIcon className="h-4 w-4" />}
-                      {t("openLink")}
-                    </a>
-                  </div>
-                </div>
-                <Input readOnly value={latestCreatedUrl} />
-              </div>
-            )}
           </Card.Content>
         </Card>
 
@@ -198,6 +153,7 @@ export default function ShareLinkPanel({ open, onOpenChange }: Props) {
                         {share.status === "active" && (
                           <Button
                             isIconOnly
+                            aria-label={t("revokeModal.confirm")}
                             size="sm"
                             onPress={() => revokeShare(share.id, share.version)}
                             variant="tertiary"
@@ -209,6 +165,7 @@ export default function ShareLinkPanel({ open, onOpenChange }: Props) {
                         {shareLinkActions(share).includes("reactivate") && (
                           <Button
                             isIconOnly
+                            aria-label={t("reactivateModal.confirm")}
                             size="sm"
                             onPress={() => reactivateShare(share.id, share.version)}
                             variant="tertiary"
@@ -219,6 +176,7 @@ export default function ShareLinkPanel({ open, onOpenChange }: Props) {
                         )}
                         <Button
                           isIconOnly
+                          aria-label={t("deleteModal.confirm")}
                           size="sm"
                           onPress={() => deleteShare(share.id, share.version)}
                           variant="danger-soft"

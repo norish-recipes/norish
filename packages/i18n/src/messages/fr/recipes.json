@@ -113,14 +113,15 @@
   },
   "sharePanel": {
     "title": "Partager la recette",
-    "description": "Créez et gérez des liens publics pour {recipeName}.",
+    "cookbookTitle": "Partager le livre de cuisine",
+    "description": "Créez et gérez des liens publics pour {name}.",
     "expiryLabel": "Expiration du lien",
     "createLink": "Créer un lien",
-    "latestLink": "Dernier lien",
     "currentLinks": "Liens actuels",
     "empty": "Aucun lien de partage pour l'instant.",
     "createSuccess": "Lien de partage créé",
     "copySuccess": "Lien copié",
+    "copyFailed": "Lien non copié",
     "copyLink": "Copier",
     "openLink": "Ouvrir",
     "createdAt": "Créé : {value}",
@@ -141,17 +142,17 @@
     },
     "revokeModal": {
       "title": "Révoquer le lien",
-      "message": "Ce lien pour {recipeName} cessera de fonctionner jusqu'à ce que vous le réactiviez.",
+      "message": "Ce lien pour {name} cessera de fonctionner jusqu'à ce que vous le réactiviez.",
       "confirm": "Révoquer"
     },
     "reactivateModal": {
       "title": "Réactiver le lien",
-      "message": "Ce lien pour {recipeName} redeviendra actif.",
+      "message": "Ce lien pour {name} redeviendra actif.",
       "confirm": "Réactiver"
     },
     "deleteModal": {
       "title": "Supprimer le lien",
-      "message": "Supprimer ce lien de partage pour {recipeName} ? Cette action est irréversible.",
+      "message": "Supprimer ce lien de partage pour {name} ? Cette action est irréversible.",
       "confirm": "Supprimer le lien"
     },
     "expiresAfter": "Expire après",
@@ -160,7 +161,11 @@
     "revokedOn": "Révoqué le {date}",
     "lastOpenedOn": "Dernière ouverture {date}",
     "neverExpires": "N'expire jamais",
-    "linkCreated": "Créé le {date}"
+    "linkCreated": "Créé le {date}",
+    "kinds": {
+      "recipe": "Recette",
+      "cookbook": "Livre de cuisine"
+    }
   },
   "convert": {
     "ariaLabel": "Convertir le système de mesure",

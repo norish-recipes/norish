@@ -217,11 +217,12 @@
       }
     },
     "shareLinks": {
-      "title": "Recipe share links",
-      "description": "Review and manage every public recipe link you have created.",
+      "title": "Share links",
+      "description": "Review and manage every public link you have created.",
       "empty": "No share links found.",
       "table": {
-        "recipe": "RECIPE",
+        "name": "NAME",
+        "kind": "KIND",
         "status": "STATUS",
         "created": "CREATED",
         "expires": "EXPIRES",
@@ -229,18 +230,18 @@
       },
       "revokeModal": {
         "title": "Revoke link",
-        "message": "This link for {recipeName} will stop working until you reactivate it.",
-        "finalMessage": "This link for {recipeName} will stop working, and you cannot reactivate it.",
+        "message": "This link for {name} will stop working until you reactivate it.",
+        "finalMessage": "This link for {name} will stop working, and you cannot reactivate it.",
         "confirm": "Revoke"
       },
       "reactivateModal": {
         "title": "Reactivate link",
-        "message": "This link for {recipeName} will become active again.",
+        "message": "This link for {name} will become active again.",
         "confirm": "Reactivate"
       },
       "deleteModal": {
         "title": "Delete link",
-        "message": "Delete this share link for {recipeName}? This cannot be undone.",
+        "message": "Delete this share link for {name}? This cannot be undone.",
         "confirm": "Delete link"
       }
     }
@@ -606,12 +607,13 @@
   },
   "admin": {
     "shareLinks": {
-      "title": "Recipe share moderation",
-      "description": "Review public recipe links across the instance and moderate their lifecycle.",
+      "title": "Share link moderation",
+      "description": "Review public links across the instance and moderate their lifecycle.",
       "empty": "No share links found.",
       "inactive": "Inactive",
       "table": {
-        "recipe": "RECIPE",
+        "name": "NAME",
+        "kind": "KIND",
         "owner": "OWNER",
         "status": "STATUS",
         "created": "CREATED",
@@ -620,18 +622,18 @@
       },
       "revokeModal": {
         "title": "Revoke link",
-        "message": "This link for {recipeName} will stop working until it is reactivated.",
-        "finalMessage": "This link for {recipeName} will stop working and cannot be reactivated.",
+        "message": "This link for {name} will stop working until it is reactivated.",
+        "finalMessage": "This link for {name} will stop working and cannot be reactivated.",
         "confirm": "Revoke"
       },
       "reactivateModal": {
         "title": "Reactivate link",
-        "message": "This link for {recipeName} will become active again.",
+        "message": "This link for {name} will become active again.",
         "confirm": "Reactivate"
       },
       "deleteModal": {
         "title": "Delete link",
-        "message": "Delete this share link for {recipeName}? This cannot be undone.",
+        "message": "Delete this share link for {name}? This cannot be undone.",
         "confirm": "Delete link"
       }
     },

@@ -113,14 +113,15 @@
   },
   "sharePanel": {
     "title": "Compartilhar receita",
-    "description": "Crie e gerencie links públicos para {recipeName}.",
+    "cookbookTitle": "Compartilhar livro de receitas",
+    "description": "Crie e gerencie links públicos para {name}.",
     "expiryLabel": "Expiração do link",
     "createLink": "Criar link",
-    "latestLink": "Link mais recente",
     "currentLinks": "Links atuais",
     "empty": "Ainda não há links de compartilhamento.",
     "createSuccess": "Link de compartilhamento criado",
     "copySuccess": "Link copiado",
+    "copyFailed": "Link não copiado",
     "copyLink": "Copiar",
     "openLink": "Abrir",
     "createdAt": "Criado: {value}",
@@ -141,17 +142,17 @@
     },
     "revokeModal": {
       "title": "Revogar link",
-      "message": "Este link para {recipeName} deixará de funcionar até que você o reative.",
+      "message": "Este link para {name} deixará de funcionar até que você o reative.",
       "confirm": "Revogar"
     },
     "reactivateModal": {
       "title": "Reativar link",
-      "message": "Este link para {recipeName} ficará ativo novamente.",
+      "message": "Este link para {name} ficará ativo novamente.",
       "confirm": "Reativar"
     },
     "deleteModal": {
       "title": "Excluir link",
-      "message": "Excluir este link de compartilhamento para {recipeName}? Isso não pode ser desfeito.",
+      "message": "Excluir este link de compartilhamento para {name}? Isso não pode ser desfeito.",
       "confirm": "Excluir link"
     },
     "expiresAfter": "Expira após",
@@ -160,7 +161,11 @@
     "revokedOn": "Revogado em {date}",
     "lastOpenedOn": "Última abertura {date}",
     "neverExpires": "Nunca expira",
-    "linkCreated": "Criado em {date}"
+    "linkCreated": "Criado em {date}",
+    "kinds": {
+      "recipe": "Receita",
+      "cookbook": "Livro de receitas"
+    }
   },
   "convert": {
     "ariaLabel": "Converter sistema de medidas",

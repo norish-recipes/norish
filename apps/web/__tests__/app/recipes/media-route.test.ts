@@ -1,13 +1,16 @@
 // @vitest-environment node
 
 import { GET as getRecipeMedia } from "@/app/(app)/recipes/[id]/[filename]/route";
+import { GET as getSharedCoverMedia } from "@/app/share/[token]/cover/[filename]/route";
 import { GET as getSharedRecipeMedia } from "@/app/share/[token]/media/[filename]/route";
+import { GET as getSharedCookbookRecipeMedia } from "@/app/share/[token]/recipes/[recipeId]/media/[filename]/route";
 import { GET as getSharedStepMedia } from "@/app/share/[token]/steps/[filename]/route";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const statMock = vi.hoisted(() => vi.fn());
 const readFileMock = vi.hoisted(() => vi.fn());
 const getActiveShareLinkByTokenMock = vi.hoisted(() => vi.fn());
+const resolveSharedRecipeIdMock = vi.hoisted(() => vi.fn());
 const readSessionPrincipal = vi.hoisted(() => vi.fn());
 const recipeHousehold = vi.hoisted(() => vi.fn());
 const canAccessResource = vi.hoisted(() => vi.fn());
@@ -31,6 +34,7 @@ vi.mock("node:fs/promises", () => ({
 
 vi.mock("@norish/db/repositories/share-links", () => ({
   getActiveShareLinkByToken: getActiveShareLinkByTokenMock,
+  resolveSharedRecipeId: resolveSharedRecipeIdMock,
 }));
 
 describe("recipe media share access", () => {
@@ -39,6 +43,10 @@ describe("recipe media share access", () => {
   beforeEach(() => {
     statMock.mockResolvedValue({ size: 12 });
     readFileMock.mockResolvedValue(Buffer.from("file-bytes"));
+    resolveSharedRecipeIdMock.mockImplementation(
+      async (share: { recipeId: string | null }, asked: string | null) =>
+        asked === null ? share.recipeId : null
+    );
   });
 
   it("serves shared recipe media anonymously with no-store cache headers", async () => {
@@ -79,6 +87,54 @@ describe("recipe media share access", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
+  });
+});
+
+describe("a cookbook link's media", () => {
+  const cookbookShare = { id: "share-2", recipeId: null, cookbookId: "cookbook-1" };
+  const recipeId = "123e4567-e89b-12d3-a456-426614174002";
+  const recipeMedia = () =>
+    getSharedCookbookRecipeMedia(
+      new Request(`http://localhost/share/book-token/recipes/${recipeId}/media/cover.jpg`),
+      { params: Promise.resolve({ token: "book-token", recipeId, filename: "cover.jpg" }) }
+    );
+
+  beforeEach(() => {
+    statMock.mockResolvedValue({ size: 12 });
+    readFileMock.mockResolvedValue(Buffer.from("file-bytes"));
+    getActiveShareLinkByTokenMock.mockResolvedValue(cookbookShare);
+  });
+
+  it("serves a recipe in the cookbook now, asked by its id", async () => {
+    resolveSharedRecipeIdMock.mockResolvedValueOnce(recipeId);
+
+    const response = await recipeMedia();
+
+    expect(response.status).toBe(200);
+    expect(resolveSharedRecipeIdMock).toHaveBeenCalledWith(cookbookShare, recipeId);
+  });
+
+  it("is not found for a recipe the cookbook no longer holds", async () => {
+    resolveSharedRecipeIdMock.mockResolvedValueOnce(null);
+
+    expect((await recipeMedia()).status).toBe(404);
+  });
+
+  it("serves the cookbook's cover, and none through a recipe's link", async () => {
+    const cover = () =>
+      getSharedCoverMedia(new Request("http://localhost/share/book-token/cover/cover.jpg"), {
+        params: Promise.resolve({ token: "book-token", filename: "cover.jpg" }),
+      });
+
+    expect((await cover()).status).toBe(200);
+
+    getActiveShareLinkByTokenMock.mockResolvedValueOnce({
+      id: "share-1",
+      recipeId,
+      cookbookId: null,
+    });
+
+    expect((await cover()).status).toBe(404);
   });
 });
 

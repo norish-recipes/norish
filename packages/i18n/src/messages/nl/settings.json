@@ -217,11 +217,12 @@
       }
     },
     "shareLinks": {
-      "title": "Receptdeellinks",
-      "description": "Bekijk en beheer alle publieke receptlinks die je hebt aangemaakt.",
+      "title": "Deellinks",
+      "description": "Bekijk en beheer alle publieke links die je hebt aangemaakt.",
       "empty": "Geen deellinks gevonden.",
       "table": {
-        "recipe": "RECEPT",
+        "name": "NAAM",
+        "kind": "SOORT",
         "status": "STATUS",
         "created": "AANGEMAAKT",
         "expires": "VERLOOPDATUM",
@@ -229,18 +230,18 @@
       },
       "revokeModal": {
         "title": "Link intrekken",
-        "message": "Deze link voor {recipeName} werkt niet meer totdat je hem opnieuw activeert.",
-        "finalMessage": "Deze link voor {recipeName} werkt niet meer en je kunt hem niet opnieuw activeren.",
+        "message": "Deze link voor {name} werkt niet meer totdat je hem opnieuw activeert.",
+        "finalMessage": "Deze link voor {name} werkt niet meer en je kunt hem niet opnieuw activeren.",
         "confirm": "Intrekken"
       },
       "reactivateModal": {
         "title": "Link opnieuw activeren",
-        "message": "Deze link voor {recipeName} wordt weer actief.",
+        "message": "Deze link voor {name} wordt weer actief.",
         "confirm": "Opnieuw activeren"
       },
       "deleteModal": {
         "title": "Link verwijderen",
-        "message": "Deze deellink voor {recipeName} verwijderen? Dit kan niet ongedaan worden gemaakt.",
+        "message": "Deze deellink voor {name} verwijderen? Dit kan niet ongedaan worden gemaakt.",
         "confirm": "Link verwijderen"
       }
     }
@@ -606,12 +607,13 @@
   },
   "admin": {
     "shareLinks": {
-      "title": "Moderatie van receptdeling",
-      "description": "Bekijk publieke receptlinks in de hele instantie en beheer hun levenscyclus.",
+      "title": "Moderatie van deellinks",
+      "description": "Bekijk publieke links in de hele instantie en beheer hun levenscyclus.",
       "empty": "Geen deellinks gevonden.",
       "inactive": "Inactief",
       "table": {
-        "recipe": "RECEPT",
+        "name": "NAAM",
+        "kind": "SOORT",
         "owner": "EIGENAAR",
         "status": "STATUS",
         "created": "AANGEMAAKT",
@@ -620,18 +622,18 @@
       },
       "revokeModal": {
         "title": "Link intrekken",
-        "message": "Deze link voor {recipeName} werkt niet meer totdat hij opnieuw wordt geactiveerd.",
-        "finalMessage": "Deze link voor {recipeName} werkt niet meer en kan niet opnieuw worden geactiveerd.",
+        "message": "Deze link voor {name} werkt niet meer totdat hij opnieuw wordt geactiveerd.",
+        "finalMessage": "Deze link voor {name} werkt niet meer en kan niet opnieuw worden geactiveerd.",
         "confirm": "Intrekken"
       },
       "reactivateModal": {
         "title": "Link opnieuw activeren",
-        "message": "Deze link voor {recipeName} wordt weer actief.",
+        "message": "Deze link voor {name} wordt weer actief.",
         "confirm": "Opnieuw activeren"
       },
       "deleteModal": {
         "title": "Link verwijderen",
-        "message": "Deze deellink voor {recipeName} verwijderen? Dit kan niet ongedaan worden gemaakt.",
+        "message": "Deze deellink voor {name} verwijderen? Dit kan niet ongedaan worden gemaakt.",
         "confirm": "Link verwijderen"
       }
     },

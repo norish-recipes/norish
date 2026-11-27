@@ -10,8 +10,8 @@ import {
   revokeIsFinal,
   shareLinkActions,
   useMyShareLinksQuery,
-  useShareLinkMutations,
   useShareLink,
+  useShareLinkMutations,
 } from "@norish/shared-react/recipes";
 
 import { ConnectionList } from "../components/connection-list";
@@ -20,7 +20,7 @@ import { SettingsPage } from "../components/settings-page";
 import { SettingsRow } from "../components/settings-row";
 import { useConfirmedWrite } from "../hooks/use-confirmed-write";
 
-/** Share links: the Reader's public recipe links with their status; Copy link, confirmed in the
+/** Share links: the Reader's public links, each saying what kind of thing it names, with its status; Copy link, confirmed in the
  * row, where the server kept it, and Revoke, Reactivate and Delete each behind a confirm. */
 export function ShareLinksScreen() {
   const text = useText();
@@ -92,7 +92,7 @@ export function ShareLinksScreen() {
                       action === "revoke" && revokeIsFinal(share)
                         ? `${modal}.finalMessage`
                         : `${modal}.message`,
-                      { recipeName: share.recipeName }
+                      { name: share.name }
                     ),
                     confirmLabelId: `${modal}.confirm`,
                     destructive: action === "delete",
@@ -102,14 +102,15 @@ export function ShareLinksScreen() {
                 };
               })}
               icon="link-outline"
-              menuLabel={share.recipeName}
-              subtitle={shareEnding(
-                share,
-                (id, values) => text(`recipes.sharePanel.${id}`, values),
-                date
-              )}
+              menuLabel={share.name}
+              subtitle={[
+                text(`recipes.sharePanel.kinds.${share.target.kind}`),
+                shareEnding(share, (id, values) => text(`recipes.sharePanel.${id}`, values), date),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
               testID={`settings-share-links-item-${share.id}`}
-              title={share.recipeName}
+              title={share.name}
               // The row has no link to animate: it says Link copied in place of its status for a moment.
               value={
                 copied === share.id

@@ -1,13 +1,13 @@
 "use client";
 
 import type { QueryKey } from "@tanstack/react-query";
-import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type {
   AdminShareLinkInventoryDto,
   ShareLinkInventoryDto,
   ShareLinkSummaryDto,
+  ShareLinkTargetDto,
 } from "@norish/shared/contracts/dto/share-links";
 
 import type { ReadStatus } from "../trpc/read-status";
@@ -35,35 +35,24 @@ type ShareInventoryQueryResult<TShare> = ReadStatus & {
 type MyShareLinksQueryResult = ShareInventoryQueryResult<ShareLinkInventoryDto>;
 type AdminShareLinksQueryResult = ShareInventoryQueryResult<AdminShareLinkInventoryDto>;
 
-export function useShareLinksQuery(recipeId: string | null): ShareLinksQueryResult {
+/** The caller's links to one recipe or cookbook; null reads nothing. */
+export function useShareLinksQuery(target: ShareLinkTargetDto | null): ShareLinksQueryResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const queryKey = trpc.shareLinks.list.queryKey({ recipeId: recipeId ?? "" });
-  const query = useQuery({
-    ...trpc.shareLinks.list.queryOptions({ recipeId: recipeId ?? "" }),
-    enabled: !!recipeId,
-  });
-
-  const setSharesData = useCallback(
-    (
-      updater: (prev: ShareLinkSummaryDto[] | undefined) => ShareLinkSummaryDto[] | undefined
-    ) => {
-      queryClient.setQueryData<ShareLinkSummaryDto[]>(queryKey, updater);
-    },
-    [queryClient, queryKey]
-  );
-
-  const invalidate = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey });
-  }, [queryClient, queryKey]);
+  // An unread target still needs a key; `enabled` keeps it from being asked.
+  const input = { target: target ?? { kind: "recipe" as const, id: "" } };
+  const queryKey = trpc.shareLinks.list.queryKey(input);
+  const query = useQuery({ ...trpc.shareLinks.list.queryOptions(input), enabled: !!target });
 
   return {
     shares: query.data ?? [],
     isLoading: query.isLoading,
     error: query.error,
     queryKey,
-    setSharesData,
-    invalidate,
+    setSharesData: (updater) => {
+      queryClient.setQueryData<ShareLinkSummaryDto[]>(queryKey, updater);
+    },
+    invalidate: () => void queryClient.invalidateQueries({ queryKey }),
   };
 }
 
@@ -79,15 +68,11 @@ export function useMyShareLinksQuery(): MyShareLinksQueryResult {
     liveQueryKeys: [queryKey],
   });
 
-  const invalidate = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey });
-  }, [queryClient, queryKey]);
-
   return {
     shares: query.data ?? [],
     ...readStatus(query),
     queryKey,
-    invalidate,
+    invalidate: () => void queryClient.invalidateQueries({ queryKey }),
   };
 }
 

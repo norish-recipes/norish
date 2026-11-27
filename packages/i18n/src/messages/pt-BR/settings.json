@@ -217,11 +217,12 @@
       }
     },
     "shareLinks": {
-      "title": "Links de compartilhamento de receitas",
-      "description": "Revise e gerencie todos os links públicos de receitas que você criou.",
+      "title": "Links de compartilhamento",
+      "description": "Revise e gerencie todos os links públicos que você criou.",
       "empty": "Nenhum link de compartilhamento encontrado.",
       "table": {
-        "recipe": "RECEITA",
+        "name": "NOME",
+        "kind": "TIPO",
         "status": "STATUS",
         "created": "CRIADO",
         "expires": "EXPIRA",
@@ -229,18 +230,18 @@
       },
       "revokeModal": {
         "title": "Revogar link",
-        "message": "Este link para {recipeName} deixará de funcionar até que você o reative.",
-        "finalMessage": "Este link para {recipeName} deixará de funcionar e você não poderá reativá-lo.",
+        "message": "Este link para {name} deixará de funcionar até que você o reative.",
+        "finalMessage": "Este link para {name} deixará de funcionar e você não poderá reativá-lo.",
         "confirm": "Revogar"
       },
       "reactivateModal": {
         "title": "Reativar link",
-        "message": "Este link para {recipeName} ficará ativo novamente.",
+        "message": "Este link para {name} ficará ativo novamente.",
         "confirm": "Reativar"
       },
       "deleteModal": {
         "title": "Excluir link",
-        "message": "Excluir este link de compartilhamento para {recipeName}? Isso não pode ser desfeito.",
+        "message": "Excluir este link de compartilhamento para {name}? Isso não pode ser desfeito.",
         "confirm": "Excluir link"
       }
     }
@@ -606,12 +607,13 @@
   },
   "admin": {
     "shareLinks": {
-      "title": "Moderação de compartilhamento de receitas",
-      "description": "Revise links públicos de receitas em toda a instância e modere seu ciclo de vida.",
+      "title": "Moderação de links de compartilhamento",
+      "description": "Revise links públicos em toda a instância e modere seu ciclo de vida.",
       "empty": "Nenhum link de compartilhamento encontrado.",
       "inactive": "Inativo",
       "table": {
-        "recipe": "RECEITA",
+        "name": "NOME",
+        "kind": "TIPO",
         "owner": "PROPRIETÁRIO",
         "status": "STATUS",
         "created": "CRIADO",
@@ -620,18 +622,18 @@
       },
       "revokeModal": {
         "title": "Revogar link",
-        "message": "Este link para {recipeName} deixará de funcionar até que seja reativado.",
-        "finalMessage": "Este link para {recipeName} deixará de funcionar e não poderá ser reativado.",
+        "message": "Este link para {name} deixará de funcionar até que seja reativado.",
+        "finalMessage": "Este link para {name} deixará de funcionar e não poderá ser reativado.",
         "confirm": "Revogar"
       },
       "reactivateModal": {
         "title": "Reativar link",
-        "message": "Este link para {recipeName} ficará ativo novamente.",
+        "message": "Este link para {name} ficará ativo novamente.",
         "confirm": "Reativar"
       },
       "deleteModal": {
         "title": "Excluir link",
-        "message": "Excluir este link de compartilhamento para {recipeName}? Isso não pode ser desfeito.",
+        "message": "Excluir este link de compartilhamento para {name}? Isso não pode ser desfeito.",
         "confirm": "Excluir link"
       }
     },

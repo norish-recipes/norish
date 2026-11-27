@@ -113,14 +113,15 @@
   },
   "sharePanel": {
     "title": "مشاركة الوصفة",
-    "description": "أنشئ روابط عامة لـ {recipeName} وأدرها.",
+    "cookbookTitle": "مشاركة كتاب الطبخ",
+    "description": "أنشئ روابط عامة لـ {name} وأدرها.",
     "expiryLabel": "انتهاء صلاحية الرابط",
     "createLink": "إنشاء رابط",
-    "latestLink": "أحدث رابط",
     "currentLinks": "الروابط الحالية",
     "empty": "لا توجد روابط مشاركة بعد.",
     "createSuccess": "تم إنشاء رابط المشاركة",
     "copySuccess": "تم نسخ الرابط",
+    "copyFailed": "لم يُنسخ الرابط",
     "copyLink": "نسخ",
     "openLink": "فتح",
     "createdAt": "أُنشئ: {value}",
@@ -141,17 +142,17 @@
     },
     "revokeModal": {
       "title": "إلغاء الرابط",
-      "message": "سيتوقف هذا الرابط لـ {recipeName} عن العمل حتى تعيد تفعيله.",
+      "message": "سيتوقف هذا الرابط لـ {name} عن العمل حتى تعيد تفعيله.",
       "confirm": "إلغاء الرابط"
     },
     "reactivateModal": {
       "title": "إعادة تفعيل الرابط",
-      "message": "سيعود هذا الرابط لـ {recipeName} إلى العمل.",
+      "message": "سيعود هذا الرابط لـ {name} إلى العمل.",
       "confirm": "إعادة التفعيل"
     },
     "deleteModal": {
       "title": "حذف الرابط",
-      "message": "هل تريد حذف رابط المشاركة هذا لـ {recipeName}؟ لا يمكن التراجع عن ذلك.",
+      "message": "هل تريد حذف رابط المشاركة هذا لـ {name}؟ لا يمكن التراجع عن ذلك.",
       "confirm": "حذف الرابط"
     },
     "expiresAfter": "ينتهي بعد",
@@ -160,7 +161,11 @@
     "revokedOn": "أُلغي {date}",
     "lastOpenedOn": "آخر فتح {date}",
     "neverExpires": "لا ينتهي أبدًا",
-    "linkCreated": "أُنشئ {date}"
+    "linkCreated": "أُنشئ {date}",
+    "kinds": {
+      "recipe": "وصفة",
+      "cookbook": "كتاب طبخ"
+    }
   },
   "convert": {
     "ariaLabel": "تحويل نظام القياس",

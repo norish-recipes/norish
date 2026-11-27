@@ -113,14 +113,15 @@
   },
   "sharePanel": {
     "title": "Recept delen",
-    "description": "Maak en beheer publieke links voor {recipeName}.",
+    "cookbookTitle": "Kookboek delen",
+    "description": "Maak en beheer publieke links voor {name}.",
     "expiryLabel": "Linkverval",
     "createLink": "Link aanmaken",
-    "latestLink": "Laatste link",
     "currentLinks": "Huidige links",
     "empty": "Nog geen deellinks.",
     "createSuccess": "Deellink aangemaakt",
     "copySuccess": "Link gekopieerd",
+    "copyFailed": "Link niet gekopieerd",
     "copyLink": "Kopiëren",
     "openLink": "Openen",
     "createdAt": "Aangemaakt: {value}",
@@ -141,17 +142,17 @@
     },
     "revokeModal": {
       "title": "Link intrekken",
-      "message": "Deze link voor {recipeName} werkt niet meer totdat je hem opnieuw activeert.",
+      "message": "Deze link voor {name} werkt niet meer totdat je hem opnieuw activeert.",
       "confirm": "Intrekken"
     },
     "reactivateModal": {
       "title": "Link opnieuw activeren",
-      "message": "Deze link voor {recipeName} wordt weer actief.",
+      "message": "Deze link voor {name} wordt weer actief.",
       "confirm": "Opnieuw activeren"
     },
     "deleteModal": {
       "title": "Link verwijderen",
-      "message": "Deze deellink voor {recipeName} verwijderen? Dit kan niet ongedaan worden gemaakt.",
+      "message": "Deze deellink voor {name} verwijderen? Dit kan niet ongedaan worden gemaakt.",
       "confirm": "Link verwijderen"
     },
     "expiresAfter": "Verloopt na",
@@ -160,7 +161,11 @@
     "revokedOn": "Ingetrokken {date}",
     "lastOpenedOn": "Laatst geopend {date}",
     "neverExpires": "Verloopt nooit",
-    "linkCreated": "Gemaakt {date}"
+    "linkCreated": "Gemaakt {date}",
+    "kinds": {
+      "recipe": "Recept",
+      "cookbook": "Kookboek"
+    }
   },
   "convert": {
     "ariaLabel": "Converteer meetsysteem",

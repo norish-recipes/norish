@@ -2,13 +2,15 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 
+import type { ShareLinkTargetDto } from "@norish/shared/contracts";
+
 import { useTRPC } from "../trpc";
 import { rereadAfterWrite } from "../trpc/read-status";
 
 /** Each reread starts after the write: a first read under way predates it (`rereadAfterWrite`). */
 type ShareLinkCacheHelpers = {
-  /** Null rereads every recipe's list, for an action whose recipe the caller does not know. */
-  invalidateShareLinks: (recipeId: string | null) => void;
+  /** Null rereads every target's list, for an action whose target the caller does not know. */
+  invalidateShareLinks: (target: ShareLinkTargetDto | null) => void;
   invalidateMyShareLinks: () => void;
   invalidateAdminShareLinks: () => void;
   invalidateShareLink: (shareId: string) => void;
@@ -20,10 +22,10 @@ export function useShareLinkCacheHelpers(): ShareLinkCacheHelpers {
   const queryClient = useQueryClient();
 
   return {
-    invalidateShareLinks: (recipeId) => {
+    invalidateShareLinks: (target) => {
       void rereadAfterWrite(
         queryClient,
-        recipeId ? trpc.shareLinks.list.queryKey({ recipeId }) : trpc.shareLinks.list.pathKey()
+        target ? trpc.shareLinks.list.queryKey({ target }) : trpc.shareLinks.list.pathKey()
       );
     },
     invalidateMyShareLinks: () => {
