@@ -18,7 +18,9 @@ vi.mock("@norish/shared-react/trpc", async () =>
   (await import("@/__tests__/helpers/trpc-fake")).mockTRPC()
 );
 vi.mock("next-intl", () => ({
-  useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
+  useTranslations: (namespace?: string) => (key: string) =>
+    namespace ? `${namespace}.${key}` : key,
+  useFormatter: () => ({ dateTime: (date: Date) => date.toISOString() }),
 }));
 
 const ADMIN = { id: "ada", name: "Ada", isAdmin: true, version: 1 };
@@ -128,6 +130,43 @@ describe("HouseholdScreen", () => {
     renderScreen("admin", { household, currentUserId: ADMIN.id, claimsNameHouseholds: true });
 
     expect(screen.queryByTestId("household-name-input")).not.toBeInTheDocument();
+  });
+
+  it("lists the shares given and received, with Share for the admin only", () => {
+    const share = {
+      version: 1,
+      recipes: true,
+      mealPlan: false,
+      expiryPolicy: "forever" as const,
+      expiresAt: null,
+      inviteExpiresAt: new Date(Date.now() + 3_600_000),
+      createdAt: new Date(),
+    };
+    const household = {
+      id: "h1",
+      name: "The Burrow",
+      version: 1,
+      users: [ADMIN, MEMBER],
+      allergies: [],
+    };
+
+    queryClient.setQueryData(fakeProcedure("householdShares.list").queryKey(), {
+      given: [{ ...share, id: "s1", householdName: "Oma & Opa", acceptedAt: new Date() }],
+      received: [{ ...share, id: "s2", householdName: "The Smiths", acceptedAt: new Date() }],
+    });
+    const { unmount } = renderScreen("member", {
+      household,
+      currentUserId: MEMBER.id,
+      claimsNameHouseholds: false,
+    });
+
+    expect(screen.getByText("Oma & Opa")).toBeInTheDocument();
+    expect(screen.getByText("The Smiths")).toBeInTheDocument();
+    expect(screen.queryByTestId("household-share-create")).not.toBeInTheDocument();
+    unmount();
+    renderScreen("admin", { household, currentUserId: ADMIN.id, claimsNameHouseholds: false });
+
+    expect(screen.getByTestId("household-share-create")).toBeInTheDocument();
   });
 
   it("draws the tab's skeleton while the household read is pending", () => {
