@@ -64,8 +64,8 @@ vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   isTimersEnabled: isTimersEnabledMock,
 }));
 
-vi.mock("@norish/db/repositories/share-links", async () => ({
-  ...(await import("@norish/db/repositories/share-link-helpers")),
+vi.mock("@norish/db/repositories/share-links", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@norish/db/repositories/share-links")>()),
   getPublicCookbookView: getPublicCookbookViewMock,
   getHouseholdPlannedRecipe: getHouseholdPlannedRecipeMock,
   getSharedPlannedRecipe: getSharedPlannedRecipeMock,

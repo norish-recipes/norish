@@ -31,7 +31,9 @@ import {
   PublicCookbookViewSchema,
   ShareLinkCreatedSchema,
   ShareLinkInventorySchema,
+  shareLinkKinds,
   ShareLinkSelectSchema,
+  ShareLinkSummarySchema,
   UpdateShareLinkInputSchema,
 } from "@norish/shared/contracts/zod/share-links";
 
@@ -53,16 +55,88 @@ import {
   mapRecipeToPublicRecipeView,
   resolveShareLinkExpiresAt,
   sharedRecipePath,
-  shareLinkTarget,
-  shareLinkTargetColumn,
   toSharedCoverUrl,
   toSharedMediaUrl,
-  toShareLinkSummary,
 } from "./share-link-helpers";
 
 type ActiveShareOptions = {
   touchLastAccessedAt?: boolean;
 };
+
+/** What a link of one kind needs here; the table's check keeps exactly one target column set. */
+type ShareTargetKind = {
+  /** The link's own column for it. */
+  field: "recipeId" | "cookbookId" | "plannedItemId";
+  /** Whether the link's maker may view it now; the link is inactive while not. */
+  makerMayView: (share: ShareLinkDto, id: string) => Promise<boolean>;
+  /** The recipe the link opens, or with `recipeId` one inside it now; null when none. */
+  openRecipe: (share: ShareLinkDto, id: string, recipeId: string | null) => Promise<string | null>;
+};
+
+const SHARE_TARGETS: Record<ShareLinkTargetDto["kind"], ShareTargetKind> = {
+  recipe: {
+    field: "recipeId",
+    makerMayView: (share, id) => accountCanViewRecipe(share.userId, id),
+    openRecipe: async (_share, id, recipeId) => (recipeId === null ? id : null),
+  },
+  cookbook: {
+    field: "cookbookId",
+    makerMayView: async (share, id) => {
+      const [row] = await db
+        .select({ id: cookbooks.id })
+        .from(cookbooks)
+        .where(
+          and(eq(cookbooks.id, id), await accountViewCondition(share.userId, cookbooks.householdId))
+        );
+
+      return row !== undefined;
+    },
+    openRecipe: async (share, id, recipeId) => {
+      if (recipeId === null) return null;
+      const [row] = await db
+        .select({ id: cookbookRecipes.recipeId })
+        .from(cookbookRecipes)
+        .innerJoin(recipes, eq(recipes.id, cookbookRecipes.recipeId))
+        .where(and(eq(cookbookRecipes.recipeId, recipeId), await sharedMembersCondition(share, id)))
+        .limit(1);
+
+      return row?.id ?? null;
+    },
+  },
+  plannedRecipe: {
+    field: "plannedItemId",
+    makerMayView: async (share) => (await getSharedPlannedRecipe(share)) !== null,
+    openRecipe: async (share, _id, recipeId) =>
+      recipeId === null ? ((await getSharedPlannedRecipe(share))?.recipeId ?? null) : null,
+  },
+};
+
+/** What the link names. */
+export function shareLinkTarget(
+  share: Pick<ShareLinkDto, "recipeId" | "cookbookId" | "plannedItemId">
+): ShareLinkTargetDto {
+  for (const kind of shareLinkKinds) {
+    const id = share[SHARE_TARGETS[kind].field];
+
+    if (id) return { kind, id };
+  }
+
+  throw new Error("Share link names no target");
+}
+
+/** The target's own column, to write or match a link by. */
+export function shareLinkTargetColumn(target: ShareLinkTargetDto) {
+  return shareLinks[SHARE_TARGETS[target.kind].field];
+}
+
+export function toShareLinkSummary(share: ShareLinkDto): ShareLinkSummaryDto {
+  return ShareLinkSummarySchema.parse({
+    ...share,
+    target: shareLinkTarget(share),
+    status: getShareLinkStatus(share),
+    hasLink: hasKeptLink(share),
+  });
+}
 
 async function touchShareLinkLastAccessed(share: ShareLinkDto): Promise<ShareLinkDto> {
   const [updated] = await db
@@ -95,9 +169,7 @@ export async function createShareLink(
     .insert(shareLinks)
     .values({
       userId,
-      recipeId: validated.target.kind === "recipe" ? validated.target.id : null,
-      cookbookId: validated.target.kind === "cookbook" ? validated.target.id : null,
-      plannedItemId: validated.target.kind === "plannedRecipe" ? validated.target.id : null,
+      [SHARE_TARGETS[validated.target.kind].field]: validated.target.id,
       tokenHash: hashToken(token),
       tokenEnc: encrypt(token),
       expiresAt: resolveShareLinkExpiresAt(validated.expiresIn),
@@ -352,32 +424,15 @@ export async function getActiveShareLinkByToken(
   }
 
   // Inactive while its maker may not view what it names; it works again once they may.
-  if (!(await makerMayViewTarget(share))) return null;
+  const target = shareLinkTarget(share);
+
+  if (!(await SHARE_TARGETS[target.kind].makerMayView(share, target.id))) return null;
 
   if (!options.touchLastAccessedAt) {
     return share;
   }
 
   return touchShareLinkLastAccessed(share);
-}
-
-async function makerMayViewTarget(share: ShareLinkDto): Promise<boolean> {
-  const target = shareLinkTarget(share);
-
-  if (target.kind === "recipe") return accountCanViewRecipe(share.userId, target.id);
-  if (target.kind === "plannedRecipe") return (await getSharedPlannedRecipe(share)) !== null;
-
-  const [row] = await db
-    .select({ id: cookbooks.id })
-    .from(cookbooks)
-    .where(
-      and(
-        eq(cookbooks.id, target.id),
-        await accountViewCondition(share.userId, cookbooks.householdId)
-      )
-    );
-
-  return row !== undefined;
 }
 
 type PlannedRecipe = { recipeId: string; place: PlanPlace };
@@ -430,32 +485,16 @@ async function sharedMembersCondition(share: ShareLinkDto, cookbookId: string) {
 }
 
 /**
- * The recipe an active link opens: its own recipe, or with `recipeId` a recipe of the cookbook it
- * names while that recipe is in it now; null otherwise.
+ * The recipe an active link opens: its own recipe or planned recipe's, or with `recipeId` a recipe
+ * of the cookbook it names while that recipe is in it now; null otherwise.
  */
 export async function resolveSharedRecipeId(
   share: ShareLinkDto,
   recipeId: string | null
 ): Promise<string | null> {
-  if (share.recipeId) return recipeId === null ? share.recipeId : null;
-  if (share.plannedItemId) {
-    return recipeId === null ? ((await getSharedPlannedRecipe(share))?.recipeId ?? null) : null;
-  }
-  if (recipeId === null || !share.cookbookId) return null;
+  const target = shareLinkTarget(share);
 
-  const [row] = await db
-    .select({ id: cookbookRecipes.recipeId })
-    .from(cookbookRecipes)
-    .innerJoin(recipes, eq(recipes.id, cookbookRecipes.recipeId))
-    .where(
-      and(
-        eq(cookbookRecipes.recipeId, recipeId),
-        await sharedMembersCondition(share, share.cookbookId)
-      )
-    )
-    .limit(1);
-
-  return row?.id ?? null;
+  return SHARE_TARGETS[target.kind].openRecipe(share, target.id, recipeId);
 }
 
 /**
@@ -536,10 +575,8 @@ export async function getPublicCookbookView(
 
 export {
   sharedRecipePath,
-  shareLinkTarget,
   getShareLinkStatus,
   hasKeptLink,
   mapRecipeToPublicRecipeView,
   resolveShareLinkExpiresAt,
-  toShareLinkSummary,
 };

@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import type { PermissionAction } from "@norish/auth/permissions";
+import type { PolicyTarget } from "@norish/shared-server/realtime/domain";
 import type { AnnouncedShare } from "@norish/shared-server/realtime/share-link-events";
 import type {
   ShareLinkLifecycleEventDto,
@@ -70,29 +71,45 @@ import { publicProcedure, router } from "../../trpc";
 import { assertCookbookAccess } from "../cookbooks/helpers";
 import { assertRecipeAccess } from "../recipes/helpers";
 
-/** Whoever may see what the link names, as its household is now; null once it is gone. */
-function targetAudience(target: ShareLinkTargetDto) {
-  if (target.kind === "plannedRecipe") return plannedItemAudience(target.id);
+/** What a link of one kind needs here. */
+type ShareTargetKind = {
+  /** Whoever may see it, as its household is now; null once it is gone. */
+  audience: (id: string) => Promise<PolicyTarget | null>;
+  /** Refuses a caller who may not manage a link to it. */
+  assertAccess: (
+    ctx: AuthedProcedureContext,
+    id: string,
+    action: PermissionAction
+  ) => Promise<unknown>;
+};
 
-  return target.kind === "recipe" ? recipeAudience(target.id) : cookbookAudience(target.id);
-}
+const SHARE_TARGETS: Record<ShareLinkTargetDto["kind"], ShareTargetKind> = {
+  recipe: { audience: recipeAudience, assertAccess: assertRecipeAccess },
+  cookbook: { audience: cookbookAudience, assertAccess: assertCookbookAccess },
+  plannedRecipe: {
+    audience: plannedItemAudience,
+    // A member of the household whose plan it is on; a note on the plan is never shared.
+    assertAccess: async (ctx, id) => {
+      if (!(await getHouseholdPlannedRecipe(ctx.householdId, id))) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Planned recipe not found" });
+      }
+    },
+  },
+};
 
 async function emitShareLinkEvent(share: AnnouncedShare, type: ShareLinkLifecycleEventDto["type"]) {
-  await publishShareLinkEvent(share, type, await targetAudience(share.target));
+  const { kind, id } = share.target;
+
+  await publishShareLinkEvent(share, type, await SHARE_TARGETS[kind].audience(id));
 }
 
-/** A link's maker must still be able to edit what it names to manage it; a planned recipe's, be a
- * member of the household whose plan it is on. A note on the plan is never shared. */
+/** A link's maker must still be able to edit what it names to manage it. */
 async function assertTargetAccess(
   ctx: AuthedProcedureContext,
   target: ShareLinkTargetDto,
   action: PermissionAction
 ) {
-  if (target.kind === "recipe") await assertRecipeAccess(ctx, target.id, action);
-  else if (target.kind === "cookbook") await assertCookbookAccess(ctx, target.id, action);
-  else if (!(await getHouseholdPlannedRecipe(ctx.householdId, target.id))) {
-    throw new TRPCError({ code: "NOT_FOUND", message: "Planned recipe not found" });
-  }
+  await SHARE_TARGETS[target.kind].assertAccess(ctx, target.id, action);
 }
 
 /** The caller's own link, while they may still edit what it names. */

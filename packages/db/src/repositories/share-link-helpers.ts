@@ -7,13 +7,8 @@ import type {
   PublicRecipeViewDTO,
   ShareLinkDto,
   ShareLinkSummaryDto,
-  ShareLinkTargetDto,
 } from "@norish/shared/contracts/dto/share-links";
-import {
-  PublicRecipeViewSchema,
-  ShareLinkSelectSchema,
-  ShareLinkSummarySchema,
-} from "@norish/shared/contracts/zod/share-links";
+import { PublicRecipeViewSchema } from "@norish/shared/contracts/zod/share-links";
 
 import { plannedItems } from "../schema/planned-items";
 import { shareLinks } from "../schema/share-links";
@@ -45,39 +40,10 @@ export function hasKeptLink<T extends Pick<ShareLinkDto, "tokenEnc">>(
 /** The shares that kept no link, as `hasKeptLink` tells them, as a query condition. */
 export const keptNoLink = or(isNull(shareLinks.tokenEnc), eq(shareLinks.tokenEnc, ""));
 
-/** What the link names; the table's check keeps exactly one target column set. */
-export function shareLinkTarget(
-  share: Pick<ShareLinkDto, "recipeId" | "cookbookId" | "plannedItemId">
-): ShareLinkTargetDto {
-  if (share.recipeId) return { kind: "recipe", id: share.recipeId };
-  if (share.cookbookId) return { kind: "cookbook", id: share.cookbookId };
-  if (share.plannedItemId) return { kind: "plannedRecipe", id: share.plannedItemId };
-
-  throw new Error("Share link names no target");
-}
-
-const TARGET_COLUMNS = {
-  recipe: shareLinks.recipeId,
-  cookbook: shareLinks.cookbookId,
-  plannedRecipe: shareLinks.plannedItemId,
-} as const;
-
-/** The target's own column, to write or match a link by. */
-export function shareLinkTargetColumn(target: ShareLinkTargetDto) {
-  return TARGET_COLUMNS[target.kind];
-}
-
-export function toShareLinkSummary(share: ShareLinkDto): ShareLinkSummaryDto {
-  return ShareLinkSummarySchema.parse({
-    ...share,
-    target: shareLinkTarget(share),
-    status: getShareLinkStatus(share),
-    hasLink: hasKeptLink(share),
-  });
-}
-
-/** A link a planned item took along, with the household whose plan the item was on. */
-export type RemovedShareLink = ShareLinkSummaryDto & { householdId: string };
+/** A link a planned item took along, as it is announced, with the household whose plan it was on. */
+export type RemovedShareLink = Pick<ShareLinkSummaryDto, "id" | "target" | "version" | "userId"> & {
+  householdId: string;
+};
 
 /** Deletes the links of the planned items `items` names, in the caller's transaction, before the
  * item goes or becomes a note (a note has none), and answers them to be announced. */
@@ -86,7 +52,13 @@ export async function deletePlannedItemShareLinks(
   items: SQL | undefined
 ): Promise<RemovedShareLink[]> {
   const rows = await trx
-    .select({ share: shareLinks, householdId: plannedItems.householdId })
+    .select({
+      id: shareLinks.id,
+      userId: shareLinks.userId,
+      version: shareLinks.version,
+      itemId: plannedItems.id,
+      householdId: plannedItems.householdId,
+    })
     .from(shareLinks)
     .innerJoin(plannedItems, eq(shareLinks.plannedItemId, plannedItems.id))
     .where(items);
@@ -95,13 +67,13 @@ export async function deletePlannedItemShareLinks(
   await trx.delete(shareLinks).where(
     inArray(
       shareLinks.id,
-      rows.map((row) => row.share.id)
+      rows.map((row) => row.id)
     )
   );
 
-  return rows.map(({ share, householdId }) => ({
-    ...toShareLinkSummary(ShareLinkSelectSchema.parse(share)),
-    householdId,
+  return rows.map(({ itemId, ...share }) => ({
+    ...share,
+    target: { kind: "plannedRecipe" as const, id: itemId },
   }));
 }
 
