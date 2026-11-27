@@ -626,6 +626,27 @@ describe("createCacheManager", () => {
     expect(JSON.stringify(stored)).not.toContain("Other household's soup");
   });
 
+  it("never persists a Share Link's link, which opens what it names", async () => {
+    const manager = createManager();
+    const trpc = createTRPCOptionsProxy<AppRouter>({
+      client: createTRPCClient<AppRouter>({ links: [] }),
+      queryClient: manager.queryClient,
+    });
+    const kept = trpc.shareLinks.listMine.queryKey();
+
+    await manager.reconcileIdentity({ sessionUserId: "u1", isOffline: false });
+    manager.queryClient.setQueryData(trpc.shareLinks.url.queryKey({ id: "s1" }), {
+      url: "/share/secret-token",
+    });
+    manager.queryClient.setQueryData(kept, []);
+    await manager.flush();
+
+    const stored = await persisted(storage, "u1");
+
+    expect(stored.map((query) => query.queryKey)).toContainEqual(kept);
+    expect(JSON.stringify(stored)).not.toContain("secret-token");
+  });
+
   it("never persists Search's text-keyed reads, and keeps the Library's and Discover as before", async () => {
     const manager = createManager();
     const trpc = createTRPCOptionsProxy<AppRouter>({

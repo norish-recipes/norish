@@ -61,6 +61,8 @@ const NEVER_PERSISTED = [
   keys.admin.pathKey(),
   // Every account's links, across households: recipe names and makers.
   keys.shareLinks.listAdmin.pathKey(),
+  // A Share Link's link opens what it names to anyone holding it.
+  keys.shareLinks.url.pathKey(),
   keys.caldav.getPassword.pathKey(),
   keys.caldav.checkConnection.pathKey(),
   // Keyed by what is typed in Search, which is never kept (CONTEXT.md: Recent Search).

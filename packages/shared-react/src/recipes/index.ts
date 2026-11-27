@@ -61,7 +61,7 @@ export {
   useMyShareLinksQuery,
   useShareLinksQuery,
 } from "./use-share-links-query";
-export { useShareLink } from "./use-share-link";
+export { useShareLink, useShareLinkUrl } from "./use-share-link";
 export { useSharePublicConfigQuery } from "./use-share-public-config-query";
 export { useSharedViewQuery } from "./use-shared-view-query";
 export { useWorkedOutNutrition } from "./use-worked-out-nutrition";
