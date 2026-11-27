@@ -223,8 +223,9 @@ export function useHouseholdSubscription() {
   useRealtimeSubscription<Payload<"renamed">>(trpc.households.onRenamed, {
     ...live,
     onEvent: (payload) => {
+      // A late rename, or one of the household the reader left, changes nothing.
       setHouseholdData((prev) =>
-        prev?.household
+        prev?.household?.id === payload.householdId && payload.version > prev.household.version
           ? {
               ...prev,
               household: { ...prev.household, name: payload.name, version: payload.version },

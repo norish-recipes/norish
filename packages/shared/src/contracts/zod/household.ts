@@ -89,6 +89,7 @@ export const RenameHouseholdInputSchema = z.object({
 });
 
 export const HouseholdRenamedEventSchema = z.object({
+  householdId: z.uuid(),
   name: z.string(),
   version: z.number().int().positive(),
 });

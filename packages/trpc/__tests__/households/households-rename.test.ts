@@ -65,7 +65,7 @@ describe("household rename", () => {
     expect(householdDb.renameHousehold).toHaveBeenCalledWith(householdId, user.id, "The Burrow", 1);
     expect(households.publish).toHaveBeenCalledWith(
       "renamed",
-      { name: "The Burrow", version: 2 },
+      { householdId, name: "The Burrow", version: 2 },
       { householdId }
     );
   });

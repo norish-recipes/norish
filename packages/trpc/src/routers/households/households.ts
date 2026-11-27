@@ -424,7 +424,7 @@ const rename = authedProcedure
     log.info({ userId: ctx.user.id, householdId }, "Household renamed");
     void households.publish(
       "renamed",
-      { name: result.value.name, version: result.value.version },
+      { householdId, name: result.value.name, version: result.value.version },
       { householdId }
     );
 

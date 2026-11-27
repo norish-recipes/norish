@@ -456,12 +456,14 @@ describe("useHouseholdSubscription", () => {
     it("takes a rename's name and version", async () => {
       queryClient.setQueryData(
         householdQueryKey,
-        createMockHouseholdData(createMockHouseholdSettings({ version: 1 }), "user-1")
+        createMockHouseholdData(createMockHouseholdSettings({ id: "h-1", version: 1 }), "user-1")
       );
       renderHook(() => useHouseholdSubscription(), { wrapper: readerWrapper(queryClient) });
 
       act(() => {
-        subscriptionCallbacks.onRenamed?.(trackedEvent({ name: "The Burrow", version: 2 }));
+        subscriptionCallbacks.onRenamed?.(
+          trackedEvent({ householdId: "h-1", name: "The Burrow", version: 2 })
+        );
       });
 
       await waitFor(() =>
@@ -469,6 +471,28 @@ describe("useHouseholdSubscription", () => {
           queryClient.getQueryData<{ household: object }>(householdQueryKey)?.household
         ).toMatchObject({ name: "The Burrow", version: 2 })
       );
+    });
+
+    it.each([
+      ["an older version", { householdId: "h-1", name: "Old Name", version: 2 }],
+      ["another household", { householdId: "h-2", name: "Their Name", version: 9 }],
+    ])("ignores a rename from %s", (_case, payload) => {
+      queryClient.setQueryData(
+        householdQueryKey,
+        createMockHouseholdData(
+          createMockHouseholdSettings({ id: "h-1", name: "Ours", version: 3 }),
+          "user-1"
+        )
+      );
+      renderHook(() => useHouseholdSubscription(), { wrapper: readerWrapper(queryClient) });
+
+      act(() => {
+        subscriptionCallbacks.onRenamed?.(trackedEvent(payload));
+      });
+
+      expect(
+        queryClient.getQueryData<{ household: object }>(householdQueryKey)?.household
+      ).toMatchObject({ name: "Ours", version: 3 });
     });
 
     it("updates household version on join code regeneration", async () => {
