@@ -432,8 +432,24 @@ An identity change — household created, joined or left, member kicked, account
 ### Households & Permissions
 
 **Household**:
-The people who cook, shop and plan together, and the boundary between one group of people on a server and the next. Every account belongs to exactly one: signing up makes a household of one, leaving a household (or being removed from it) starts a new one, and a household of one whose member joins another household is merged into it. A household's Stores, Groceries, Pantry, meal plan, Ingredients and lists of Tags, Cuisines and Categories belong to it and stay when a member leaves; a recipe or cookbook belongs to its Owner and leaves with them, taking copies of the household's names and foods it uses. Deleting an account erases what it owns, its recipes and cookbooks included, and a household whose last member deletes their account goes with everything in it; nothing is ever left without an owner. Under a Household Permission Policy nothing one household makes is seen, matched against or changed by another, and anything wider is an administrator opening it on purpose.
+The people who cook, shop and plan together, and the boundary between one group of people on a server and the next. Every account belongs to exactly one: signing up makes a household of one, leaving a household (or being removed from it) starts a new one, and a household of one whose member joins another household is merged into it. A household's Stores, Groceries, Pantry, meal plan, Ingredients and lists of Tags, Cuisines and Categories belong to it and stay when a member leaves; a recipe or cookbook belongs to its Owner and leaves with them, taking copies of the household's names and foods it uses. Deleting an account erases what it owns, its recipes and cookbooks included, and a household whose last member deletes their account goes with everything in it; nothing is ever left without an owner. Under a Household Permission Policy nothing one household makes is seen, matched against or changed by another, and anything wider is an administrator opening it on purpose or the household opening itself to another with a Household Share.
 _Avoid_: Tenant, Family, Group
+
+**Household Name**:
+What a household is called. A new household gets a random human-readable name, and its admin may rename it later. On an instance whose sign-in claims place people in households, the claim decides the name and nobody renames it.
+_Avoid_: Title, Label
+
+**Join Code**:
+A short code a household's admin gives someone so they can join that household. It lasts one minute, works once, and an account that gets too many codes wrong is made to wait before trying again.
+_Avoid_: Invite, Password
+
+**Share Link**:
+A link that lets anyone who has it read one recipe, one cookbook or one planned recipe, without an account, until it expires (after a day, a week, a month or a year, or never) or is revoked. A cookbook's Share Link shows whichever recipes are in the cookbook when it is opened; a planned recipe's shows the recipe with the day and slot it is planned for. A reader signed in from another household can save their own copy from it, or put a planned recipe on their own plan, and once saved the copy never follows the original; a reader whose household already has the recipe is led to that one instead of saving another.
+_Avoid_: Public link, Household Share (a standing share between two households)
+
+**Household Share**:
+One household letting another see its recipes, its meal plan, or both, live and only to look at (favouriting, rating, planning or filing one in a cookbook takes a saved copy), for a day, a week, a month, a year or for good. It runs one way: the receiving household shares nothing back unless it makes a Household Share of its own. It is between households rather than people, so whoever is a member on either side at the time is covered, and it carries only what the sharing household itself has, never what is shared with it. Either side may end it at any time.
+_Avoid_: Household link, Linked household (suggests both sides share alike), Share Link (a link anyone may open)
 
 **Owner**:
 The member a recipe or cookbook belongs to: whoever added it. It goes wherever its Owner goes, so leaving a household takes it out of that household, and deleting the Owner's account erases it.
