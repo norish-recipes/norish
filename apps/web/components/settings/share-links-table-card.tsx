@@ -115,13 +115,28 @@ export default function ShareLinksTableCard({
       />
     </div>
   );
-  // Name, status and actions fit a phone; the rest waits for a wider screen.
+  // An active link whose maker may no longer view what it names does not open.
+  const status = (share: ShareRow) =>
+    hasOwnerFields(share) && share.status === "active" && !share.makerMayView ? (
+      <Chip size="sm" variant="soft">
+        {t("inactive")}
+      </Chip>
+    ) : (
+      <ShareLinkStatusChip status={share.status} />
+    );
+  // A phone keeps the name and the actions, the status moving under the name; the rest waits
+  // for a wider screen.
   const columns = [
     {
       key: "name",
       label: t("table.name"),
       isRowHeader: true,
-      render: (share: ShareRow) => share.name,
+      render: (share: ShareRow) => (
+        <div className="flex flex-col items-start gap-1">
+          <span>{share.name}</span>
+          <span className="sm:hidden">{status(share)}</span>
+        </div>
+      ),
     },
     {
       key: "kind",
@@ -140,19 +155,7 @@ export default function ShareLinksTableCard({
           },
         ]
       : []),
-    {
-      key: "status",
-      label: t("table.status"),
-      // An active link whose maker may no longer view what it names does not open.
-      render: (share: ShareRow) =>
-        hasOwnerFields(share) && share.status === "active" && !share.makerMayView ? (
-          <Chip size="sm" variant="soft">
-            {t("inactive")}
-          </Chip>
-        ) : (
-          <ShareLinkStatusChip status={share.status} />
-        ),
-    },
+    { key: "status", label: t("table.status"), hideOnNarrow: true, render: status },
     {
       key: "created",
       label: t("table.created"),

@@ -188,8 +188,13 @@ describe("ShareLinksTableCard", () => {
     expect(screen.getByRole("columnheader", { name: "Owner" })).toBeInTheDocument();
     expect(screen.getByText("Ann")).toBeInTheDocument();
     expect(screen.getByText("Bob")).toBeInTheDocument();
-    expect(within(screen.getByRole("row", { name: /Soup a/ })).getByText("Active")).toBeVisible();
-    expect(within(screen.getByRole("row", { name: /Soup b/ })).getByText("Inactive")).toBeVisible();
+    // Each row says its status twice: in its column, and under the name for a phone.
+    expect(within(screen.getByRole("row", { name: /Soup a/ })).getAllByText("Active")).toHaveLength(
+      2
+    );
+    expect(
+      within(screen.getByRole("row", { name: /Soup b/ })).getAllByText("Inactive")
+    ).toHaveLength(2);
 
     fireEvent.click(
       within(screen.getByRole("row", { name: /Soup b/ })).getByRole("button", {
@@ -229,7 +234,7 @@ describe("ShareLinksTableCard", () => {
     expect(readLink).not.toHaveBeenCalledWith("share-3");
   });
 
-  it("keeps name, status and actions at phone width and drops the rest", () => {
+  it("keeps the name and actions at phone width, the status under the name", () => {
     render(
       <ShareLinksTableCard
         isLoading={false}
@@ -242,7 +247,12 @@ describe("ShareLinksTableCard", () => {
     const narrow = (name: string) =>
       screen.getByRole("columnheader", { name }).className.includes("hidden sm:table-cell");
 
-    expect(["Kind", "Created", "Expires"].every(narrow)).toBe(true);
-    expect(["Name", "Status", "Actions"].some(narrow)).toBe(false);
+    expect(["Kind", "Status", "Created", "Expires"].every(narrow)).toBe(true);
+    expect(["Name", "Actions"].some(narrow)).toBe(false);
+    expect(
+      within(screen.getByRole("rowheader", { name: /Pasta/ }))
+        .getByText("Active")
+        .closest(".sm\\:hidden")
+    ).not.toBeNull();
   });
 });

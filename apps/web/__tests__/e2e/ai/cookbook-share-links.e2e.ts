@@ -54,6 +54,22 @@ test("a cookbook's link opens signed out, opens its recipes under the same link,
 
   await expect(row).toContainText("Cookbook");
   await expect(row.getByRole("button", { name: "Open" })).toBeVisible();
+  // At phone width the row keeps its actions in view, with no sideways scroll.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(row.getByRole("button", { name: "Delete link" })).toBeVisible();
+  expect(
+    await row.evaluate((element) => {
+      const frame = element.closest("table")?.parentElement;
+      const actions = element.querySelector("td:last-child button:last-child");
+
+      if (!frame || !actions) return "missing";
+      const overflow = frame.scrollWidth - frame.clientWidth;
+      const clipped =
+        actions.getBoundingClientRect().right > frame.getBoundingClientRect().right + 0.5;
+
+      return { overflow, clipped };
+    })
+  ).toEqual({ overflow: 0, clipped: false });
   await row.getByRole("button", { name: "Revoke link" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Revoke" }).click();
   await expect(row).toContainText("Revoked");
