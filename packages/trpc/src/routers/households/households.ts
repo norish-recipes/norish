@@ -144,13 +144,13 @@ const join = authedProcedure
       "refused" in outcome && (outcome.refused === "gone" || outcome.refused === "expired");
 
     // Only a wrong code keeps its try; the up-front count is what stops parallel guesses.
-    if (!badCode) {
-      await returnJoinCodeTry(tryKey).catch((err: unknown) => {
+    const giveBack = () =>
+      void returnJoinCodeTry(tryKey).catch((err: unknown) => {
         log.warn({ err, userId: ctx.user.id }, "Could not give a join try back");
       });
-    }
 
     if ("refused" in outcome) {
+      if (!badCode) giveBack();
       throw new TRPCError({
         code: badCode ? "BAD_REQUEST" : "CONFLICT",
         message: JOIN_REFUSALS[outcome.refused],
@@ -177,6 +177,7 @@ const join = authedProcedure
     ).catch((err) => {
       log.error({ err, userId: ctx.user.id }, "Failed to announce household join");
     });
+    giveBack();
 
     return { householdId };
   });

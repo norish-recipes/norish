@@ -235,6 +235,17 @@ describe("household mutations announce before they restart the socket", () => {
       await expect(caller().join({ code: "123456" })).rejects.toMatchObject(limited);
     });
 
+    it("does not wait on the give-back to finish a join", async () => {
+      householdDb.joinHousehold.mockResolvedValue({
+        joined: { householdId, version: 1 },
+        leftHouseholdId: "own-household",
+        memberIds: [memberId],
+      });
+      joinTries.returnJoinCodeTry.mockReturnValueOnce(new Promise(() => undefined));
+
+      await expect(caller().join({ code: "123456" })).resolves.toEqual({ householdId });
+    });
+
     it.each(["busy", "already-member", "shared"] as const)(
       "gives a %s refusal's try back",
       async (refused) => {
