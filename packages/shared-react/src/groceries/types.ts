@@ -70,7 +70,10 @@ export type GroceriesMutationsResult = {
     storeId?: string | null,
     purchaseAmount?: number | null
   ) => void;
+  /** Deleting one grocery: the row is gone. */
   deleteGroceries: (ids: string[]) => void;
+  /** Every bulk removal: the rows leave the list as Archived Groceries. */
+  archiveGroceries: (ids: string[]) => void;
   deleteRecurringGrocery: (recurringGroceryId: string) => void;
   assignGroceryToStore: (
     groceryId: string,
@@ -81,7 +84,7 @@ export type GroceriesMutationsResult = {
     updates: { id: string; sortOrder: number; storeId?: string | null }[]
   ) => void;
   markAllDoneInStore: (storeId: string | null) => void;
-  deleteDoneInStore: (storeId: string | null) => void;
+  archiveDoneInStore: (storeId: string | null) => void;
 };
 
 export type StoresData = StoreDto[];

@@ -527,9 +527,10 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
       }));
     },
   });
-  const deleteOptions = trpc.groceries.delete.mutationOptions({
+  // Deleting and archiving both take the rows off the list.
+  const offTheList = {
     ...inOrder,
-    onMutate: ({ groceries: rows }) => {
+    onMutate: ({ groceries: rows }: { groceries: Array<{ id: string }> }) => {
       const ids = new Set(rows.map((row) => row.id));
 
       return writeOver((prev) => ({
@@ -537,7 +538,9 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
         groceries: prev.groceries.filter((g) => !ids.has(g.id)),
       }));
     },
-  });
+  };
+  const deleteOptions = trpc.groceries.delete.mutationOptions(offTheList);
+  const archiveOptions = trpc.groceries.archive.mutationOptions(offTheList);
   const deleteRecurringOptions = trpc.groceries.deleteRecurring.mutationOptions({
     ...inOrder,
     onMutate: ({ recurringGroceryId }) =>
@@ -591,14 +594,6 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
         ),
       })),
   });
-  const deleteDoneOptions = trpc.groceries.deleteDone.mutationOptions({
-    ...inOrder,
-    onMutate: ({ storeId }) =>
-      writeOver((prev) => ({
-        ...prev,
-        groceries: prev.groceries.filter((g) => !(g.storeId === storeId && g.isDone)),
-      })),
-  });
 
   const { mutate: mutateCreate } = useMutation(createOptions);
   const { mutateAsync: mutateCreateMany } = useMutation(createManyOptions);
@@ -609,11 +604,11 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const { mutate: mutateUpdateRecurring } = useMutation(updateRecurringOptions);
   const { mutate: mutateDetachRecurring } = useMutation(detachRecurringOptions);
   const { mutate: mutateDelete } = useMutation(deleteOptions);
+  const { mutate: mutateArchive } = useMutation(archiveOptions);
   const { mutate: mutateDeleteRecurring } = useMutation(deleteRecurringOptions);
   const { mutate: mutateAssignToStore } = useMutation(assignToStoreOptions);
   const { mutate: mutateReorder } = useMutation(reorderOptions);
   const { mutate: mutateMarkAllDone } = useMutation(markAllDoneOptions);
-  const { mutate: mutateDeleteDone } = useMutation(deleteDoneOptions);
 
   const createGrocery = (raw: string, storeId?: string | null, purchaseAmount?: number | null) => {
     const { name, amount, unit } = parse(raw);
@@ -744,6 +739,8 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
 
   const deleteGroceries = (ids: string[]) => mutateDelete({ groceries: withVersions(ids) });
 
+  const archiveGroceries = (ids: string[]) => mutateArchive({ groceries: withVersions(ids) });
+
   const deleteRecurringGrocery = (recurringGroceryId: string) =>
     mutateDeleteRecurring({ recurringGroceryId, version: recurringVersion(recurringGroceryId) });
 
@@ -767,8 +764,8 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const markAllDoneInStore = (storeId: string | null) =>
     mutateMarkAllDone({ storeId, groceries: inStore(storeId, false) });
 
-  const deleteDoneInStore = (storeId: string | null) =>
-    mutateDeleteDone({ storeId, groceries: inStore(storeId, true) });
+  const archiveDoneInStore = (storeId: string | null) =>
+    mutateArchive({ groceries: inStore(storeId, true) });
 
   return {
     createGrocery,
@@ -779,10 +776,11 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
     updateGrocery,
     updateRecurringGrocery,
     deleteGroceries,
+    archiveGroceries,
     deleteRecurringGrocery,
     assignGroceryToStore,
     reorderGroceriesInStore,
     markAllDoneInStore,
-    deleteDoneInStore,
+    archiveDoneInStore,
   };
 }
