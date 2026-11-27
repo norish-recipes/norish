@@ -22,3 +22,37 @@
 - `shareLinks.getShared` answers a `kind`-tagged view (recipe or cookbook) so one seed and one query serve both pages; `useSharedRecipeQuery` became `useSharedViewQuery`.
 - Deviation: the `/share/[token]` loading state is still the recipe skeleton for both kinds (the route can't know the kind before it reads). The mobile sheets and Copy field (link icon + share circle) are not yet seen on a device; the web panel's icon buttons gained labels.
 - Docs writer: Settings → "Share links" (renamed, a Kind column on web, kind in the mobile subtitle); cookbook pages get Share (web menu, mobile header menu); the public cookbook page with banner cover; the moderation card is "Share link moderation".
+
+### Review round 1 (2026-11-27, range 9a3af1c37..9870aa7b7)
+
+Standards (no hard violations):
+
+- S1 verify: mobile's typed routes come from the gitignored `.expo/types`; confirm typecheck passes from a clean checkout and with freshly generated types.
+- S2 reject: web `LinkField` and mobile `CopyField` are each app's UI; the strings are already shared.
+- S3 reject: one `link` prop on `CopyField` is the smaller design, and the canvas names `CopyField` as the link row.
+- S4 verify: `LinkField`'s `openable` flag; inline it if only one value is ever passed.
+- S5 reject: `use-shared-view-query` is a shared-react read hook like the others both apps use.
+- S6 fix: the web cookbook menu builds the same `Dropdown.Item` block three times.
+
+Spec:
+
+- P1 reject, note for Mike: the service worker serves images and share pages a browser already cached after a revoke; same as recipe links today, and it replays only what that browser was served.
+- P2 reject: a read that passed the active check before a revoke committed is a read before the revoke.
+- P3 fix (bug): the public cover route serves any file name in the cookbook's folder, not only the current cover.
+- P4 fix (bug): covers on the public page get the base path twice.
+- P5 reject, note for Mike: offline writes queued under the old `recipes.share*` names fail after the upgrade; mapping them would be a legacy shim.
+- P6 fix (bug): Android's share button sends no link (`Share.share({ url })` is iOS only).
+- P7 fix: the share route's loading fallback is the recipe skeleton for cookbook links too.
+
+UI pass (simulator and browser, tickets 02-04):
+
+- U1 fix: a revoked cookbook link reads "Recipe not found"; a dead Share Link needs wording that fits every kind.
+- U2 verify, fix: the web share panel lists a link by its record id and shows no link row.
+- U3 verify (diagnose): on web the household card did not update after a rename or a new join code until reload, with the socket closed. Reproduce on a fresh server, fix what is real, and cover it with an E2E check.
+- U4 fix: the Share links table hides its actions at phone width.
+- U5 verify: Share links table rows have no copy or open; add them only if an existing link's URL can be rebuilt.
+- U6 fix: the mobile share sheet's empty state is plain text, not `EmptyCard`.
+- U7 fix: the public cookbook banner without a cover shows an icon on desktop and a bare block at phone width.
+- U8 verify: iOS join refusals show a generic "Operation failed" title above the outcome.
+- U9 verify: the cookbook's share action is labelled "Share link" on iOS and "Share" on web; match the recipe's share action on each platform. The other wording notes are older copy outside these tickets: rejected.
+- U10 reject: recipe images 404 on the public page because this dev database has no upload files.
