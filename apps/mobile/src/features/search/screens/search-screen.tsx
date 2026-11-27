@@ -39,7 +39,7 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
   const chips = filterChips(filters);
   const setFilters = useLibraryFilters((state) => state.setFilters);
   const clearFilters = useLibraryFilters((state) => state.clearFilters);
-  const { list, view, loading } = useSearchResults({
+  const { list, view, loading, pending } = useSearchResults({
     text: field.text,
     confirmed,
     hasChips: chips.length > 0,
@@ -110,13 +110,15 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
           header={
             <View className="pt-2">
               <ChipRow chips={chips} />
-              {view === "results" && !loading ? <RecipeCount count={list.total} /> : null}
+              {view === "results" && !loading && !pending ? (
+                <RecipeCount count={list.total} />
+              ) : null}
             </View>
           }
           isFetchingNextPage={list.isFetchingNextPage}
           isLoading={loading}
           matches={{ byId: list.matches, search: filters.rawInput.trim() }}
-          noResults={noResults}
+          noResults={pending ? <View /> : noResults}
           recipes={list.recipes}
           scroll={scroll}
           testID="search-results"

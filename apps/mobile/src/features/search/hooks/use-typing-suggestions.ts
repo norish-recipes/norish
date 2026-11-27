@@ -30,8 +30,8 @@ export function useTypingSuggestions(text: string, typing: boolean) {
 
   return {
     asked,
-    // Still typing ahead of what was asked, or a read has not answered.
-    loading: asked !== wanted || recipes.isLoading || narrow.isLoading,
+    // Typed ahead of the first ask, or a first or slow read: the last suggestions stay otherwise.
+    loading: (asked === "" && wanted !== "") || recipes.isLoading || narrow.isLoading,
     recipes: asked === "" ? [] : recipes.recipes,
     narrow: asked === "" ? undefined : narrow.data,
   };
