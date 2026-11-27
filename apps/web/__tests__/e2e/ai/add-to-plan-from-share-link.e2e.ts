@@ -6,6 +6,7 @@ import { dateKey, parseDateKey } from "@norish/shared/lib/helpers";
 
 import type { Plan } from "../harness/plans";
 import { signedInContext, signIn } from "../harness/auth";
+import { DESKTOP_USER_AGENT, IPHONE_USER_AGENT } from "../harness/device-preferences";
 import { removePlans } from "../harness/plans";
 import { readRecipe } from "../harness/recipes";
 import { callTrpc, queryTrpc } from "../harness/trpc";
@@ -68,6 +69,49 @@ test("another household adds a shared planned recipe and finds it on that day an
     await open.click();
     await expect(shared).toHaveURL(new RegExp(`/calendar\\?day=${date}$`));
     await expect(shared.getByText(name).first()).toBeInViewport();
+
+    // A full load opens on the planned day from the document's own data, never showing today first.
+    const today = new Date().toLocaleDateString("en-CA");
+
+    for (const [width, userAgent] of [
+      [1280, DESKTOP_USER_AGENT],
+      [390, IPHONE_USER_AGENT],
+    ] as const) {
+      const device = await signedInContext(browser, aiStack.baseURL, MEMBER, {
+        viewport: { width, height: 844 },
+        userAgent,
+        serviceWorkers: "block",
+      });
+
+      try {
+        const calendar = await device.newPage();
+
+        // Held, so only the document's seed can draw the planned day.
+        await calendar.route(/calendar\.listItems/, () => {});
+        await calendar.addInitScript((todayKey) => {
+          const seen = window as unknown as { __sawToday: boolean };
+          const watch = () => {
+            const rect = document
+              .querySelector(`[data-day-key="${todayKey}"]`)
+              ?.getBoundingClientRect();
+
+            if (rect && rect.bottom > 0 && rect.top < window.innerHeight) seen.__sawToday = true;
+            requestAnimationFrame(watch);
+          };
+
+          seen.__sawToday = false;
+          requestAnimationFrame(watch);
+        }, today);
+        await calendar.goto(`/calendar?day=${date}`);
+        await expect(calendar.getByText(name).first()).toBeInViewport();
+        expect(
+          await calendar.evaluate(() => (window as unknown as { __sawToday: boolean }).__sawToday),
+          `today at ${width}px`
+        ).toBe(false);
+      } finally {
+        await device.close();
+      }
+    }
   } finally {
     await reader.close();
     const plans = await queryTrpc<Plan[]>(aiStack.baseURL, readerCookies, "calendar.listItems", {
