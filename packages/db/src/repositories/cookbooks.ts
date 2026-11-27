@@ -1,6 +1,7 @@
 import type { SQL } from "drizzle-orm";
 import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 
+import type { Db } from "@norish/db/drizzle";
 import type { CookbookSummaryDTO } from "@norish/shared/contracts";
 import type { SortOrder } from "@norish/shared/contracts/store-types";
 import { db } from "@norish/db/drizzle";
@@ -308,10 +309,8 @@ export async function createCookbook(input: {
   return toCookbookSummary(row, undefined);
 }
 
-/**
- * A household's cookbook saved from a Share Link: the one saved from it before, else a new one
- * that remembers the link. Decided under the household's lock, as a recipe copy is.
- */
+/** A household's cookbook saved from a Share Link, holding `recipeIds`: the one saved from it
+ * before, else a new one that remembers the link. One transaction, under the household's lock. */
 export async function createCookbookCopy(input: {
   id: string;
   userId: string;
@@ -319,21 +318,26 @@ export async function createCookbookCopy(input: {
   title: string;
   image: string | null;
   shareLinkId: string;
+  recipeIds: string[];
 }): Promise<{ cookbookId: string; created: boolean }> {
   return db.transaction(async (tx) => {
     await lockHouseholdCopiesTx(tx, input.householdId);
     const saved = await findCookbookCopy(input.householdId, input.shareLinkId, tx);
+    let cookbookId = saved;
 
-    if (saved) return { cookbookId: saved, created: false };
-    const [row] = await tx
-      .insert(cookbooks)
-      .values({ id: input.id, userId: input.userId, title: input.title, image: input.image })
-      .returning({ id: cookbooks.id });
+    if (!cookbookId) {
+      const [row] = await tx
+        .insert(cookbooks)
+        .values({ id: input.id, userId: input.userId, title: input.title, image: input.image })
+        .returning({ id: cookbooks.id });
 
-    if (!row) throw new Error("Failed to create cookbook");
-    await rememberCookbookCopyTx(tx, row.id, input.shareLinkId);
+      if (!row) throw new Error("Failed to create cookbook");
+      cookbookId = row.id;
+      await rememberCookbookCopyTx(tx, cookbookId, input.shareLinkId);
+    }
+    await insertCookbookRecipes(tx, cookbookId, input.recipeIds);
 
-    return { cookbookId: row.id, created: true };
+    return { cookbookId, created: saved === null };
   });
 }
 
@@ -551,9 +555,13 @@ export async function addRecipeToCookbook(cookbookId: string, recipeId: string):
 
 /** File recipes into a cookbook; ones already in it stay as they are. */
 export async function addRecipesToCookbook(cookbookId: string, recipeIds: string[]): Promise<void> {
+  await insertCookbookRecipes(db, cookbookId, recipeIds);
+}
+
+async function insertCookbookRecipes(conn: Db, cookbookId: string, recipeIds: string[]) {
   if (recipeIds.length === 0) return;
 
-  await db
+  await conn
     .insert(cookbookRecipes)
     .values(recipeIds.map((recipeId) => ({ cookbookId, recipeId })))
     .onConflictDoNothing();

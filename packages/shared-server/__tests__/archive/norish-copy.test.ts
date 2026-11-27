@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getRecipeFull } from "@norish/db";
@@ -26,6 +28,14 @@ vi.mock("@norish/shared-server/media/storage", () => ({
   deleteRecipeImagesDir: vi.fn(),
 }));
 
+vi.mock("@norish/shared-server/recipes/imported-recipe", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@norish/shared-server/recipes/imported-recipe")>();
+
+  return { createImportedRecipe: vi.fn(actual.createImportedRecipe) };
+});
+
+const { createImportedRecipe } = await import("@norish/shared-server/recipes/imported-recipe");
 const { copyCookbookToHousehold, copyRecipesToHousehold } =
   await import("@norish/shared-server/archive/norish-copy");
 
@@ -55,6 +65,22 @@ describe("copying a shared recipe into a household", () => {
 
   async function linkTo(target: { kind: "recipe" | "cookbook"; id: string }) {
     return (await createShareLink(sharerId, { target })).id;
+  }
+
+  async function cookbookMembers(cookbookId: string) {
+    return (
+      await getTestDb().query.cookbookRecipes.findMany({
+        where: (row, { eq }) => eq(row.cookbookId, cookbookId),
+      })
+    )
+      .map((row) => row.recipeId)
+      .sort();
+  }
+
+  async function cookbookCount(householdId: string) {
+    return (await getTestDb().query.cookbooks.findMany({ columns: { householdId: true } })).filter(
+      (row) => row.householdId === householdId
+    ).length;
   }
 
   async function recipeCount(householdId: string) {
@@ -139,6 +165,52 @@ describe("copying a shared recipe into a household", () => {
     const again = await save();
 
     expect(again).toMatchObject({ cookbookId: first.cookbookId, created: false });
+    expect(await recipeCount(reader.householdId)).toBe(2);
+  });
+
+  it("leaves no cookbook copy when filing its recipes fails, and a second save completes it", async () => {
+    const recipe = await createTestRecipe(sharerId, { name: "Minestrone", url: null });
+    const cookbook = await createCookbook({ userId: sharerId, title: "Soups" });
+
+    await addRecipesToCookbook(cookbook.id, [recipe.id]);
+    const shareLinkId = await linkTo({ kind: "cookbook", id: cookbook.id });
+    const save = () =>
+      copyCookbookToHousehold(reader, { ...cookbook, image: null }, shareLinkId, [recipe.id]);
+
+    // A recipe that is not there cannot be filed: the membership insert fails.
+    vi.mocked(createImportedRecipe).mockResolvedValueOnce({
+      status: "existing",
+      recipeId: randomUUID(),
+    });
+    await expect(save()).rejects.toThrow();
+    expect(await cookbookCount(reader.householdId)).toBe(0);
+
+    const second = await save();
+
+    expect(second.created).toBe(true);
+    expect(await cookbookMembers(second.cookbookId)).toEqual([second.recipes[0]!.recipeId]);
+  });
+
+  it("adds a recipe the sharing cookbook gained since to the existing copy", async () => {
+    const first = await createTestRecipe(sharerId, { name: "Pho", url: null });
+    const later = await createTestRecipe(sharerId, { name: "Laksa", url: null });
+    const cookbook = await createCookbook({ userId: sharerId, title: "Noodles" });
+
+    await addRecipesToCookbook(cookbook.id, [first.id]);
+    const shareLinkId = await linkTo({ kind: "cookbook", id: cookbook.id });
+    const save = (ids: string[]) =>
+      copyCookbookToHousehold(reader, { ...cookbook, image: null }, shareLinkId, ids);
+
+    const before = await save([first.id]);
+    const after = await save([first.id, later.id]);
+
+    expect(after).toMatchObject({ cookbookId: before.cookbookId, created: false });
+    expect(await cookbookMembers(before.cookbookId)).toEqual(
+      after.recipes.map((recipe) => recipe.recipeId).sort()
+    );
+    expect(after.recipes.find((recipe) => recipe.sourceId === first.id)!.recipeId).toBe(
+      before.recipes[0]!.recipeId
+    );
     expect(await recipeCount(reader.householdId)).toBe(2);
   });
 });

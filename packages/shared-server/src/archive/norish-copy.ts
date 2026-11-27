@@ -7,25 +7,20 @@ import JSZip from "jszip";
 import type { CreateRecipeResult } from "@norish/db/repositories/recipes";
 import type { SavedFrom } from "@norish/db/repositories/share-link-copies";
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
-import { listCategoryNamesForHousehold } from "@norish/db/repositories/categories";
-import { addRecipesToCookbook, createCookbookCopy } from "@norish/db/repositories/cookbooks";
-import { getRecipeFull } from "@norish/db/repositories/recipes";
-import { findRecipeCopy } from "@norish/db/repositories/share-link-copies";
-import { createResolvedRecipe } from "@norish/shared-server/ingredients/recipe-lines";
+import { createCookbookCopy } from "@norish/db/repositories/cookbooks";
+import { getRecipeFull, recipeCopyState } from "@norish/db/repositories/recipes";
 import { serverLogger as log } from "@norish/shared-server/logger";
-import { withDishColor } from "@norish/shared-server/media/dish-color";
 import {
   deleteRecipeImagesDir,
   saveCookbookImageBytes,
   sweepCookbookImages,
 } from "@norish/shared-server/media/storage";
-import { matchImportedTags } from "@norish/shared-server/recipes/imported-tags";
-import { FullRecipeDTO } from "@norish/shared/contracts";
+import { createImportedRecipe } from "@norish/shared-server/recipes/imported-recipe";
 
 import { archiveRecordOf } from "./norish-export";
 import { extractNorishRecipes, parseNorishRecipeToDTO } from "./norish-parser";
 import { streamNorishArchive } from "./norish-writer";
-import { loadCuisineVocabulary } from "./parser";
+import { loadArchiveVocabulary } from "./parser";
 
 /** Who saves the copy: it is theirs, in their household. */
 export type CopyReader = { userId: string; householdId: string };
@@ -36,78 +31,58 @@ export type RecipeToCopy = { recipeId: string; savedFrom?: SavedFrom };
 /** The reader's household's recipe for a source; `inserted` when this save wrote it. */
 export type CopiedRecipe = { sourceId: string; recipeId: string; inserted?: CreateRecipeResult };
 
-/**
- * The reader's household's copy of each recipe, written along the Recipe Archive path, so tags,
- * categories and foods map into the household as an archive import maps them and the media is
- * copied. One the household has already (its own, one by URL, or one saved from the same link)
- * is reused, and the write itself decides that again under the household's lock.
- */
+/** The reader's household's copy of each recipe, mapped in as a Recipe Archive import maps it.
+ * The write reuses one the household already has, decided under the household's lock. */
 export async function copyRecipesToHousehold(
   reader: CopyReader,
   sources: RecipeToCopy[]
 ): Promise<CopiedRecipe[]> {
-  const copied: CopiedRecipe[] = [];
-  const toWrite: Array<{ source: RecipeToCopy; recipe: FullRecipeDTO }> = [];
+  const loaded = await Promise.all(sources.map((source) => getRecipeFull(source.recipeId)));
+  const recipes = loaded.flatMap((recipe) => (recipe ? [recipe] : []));
 
-  for (const source of sources) {
-    const recipe = await getRecipeFull(source.recipeId);
-
-    if (!recipe) continue;
-    const reused =
-      recipe.householdId === reader.householdId
-        ? recipe.id
-        : await findRecipeCopy({ householdId: reader.householdId, ...source }, recipe.url);
-
-    if (reused) copied.push({ sourceId: recipe.id, recipeId: reused });
-    else toWrite.push({ source, recipe });
-  }
-
-  if (toWrite.length === 0) return copied;
+  if (recipes.length === 0) return [];
 
   // ponytail: the whole set is zipped in memory; stream entries if cookbooks grow very large.
   const zip = await JSZip.loadAsync(
     await buffer(
       streamNorishArchive({
         records: (async function* () {
-          for (const { recipe } of toWrite) yield await archiveRecordOf(recipe);
+          for (const recipe of recipes) yield await archiveRecordOf(recipe);
         })(),
         exporter: { name: null, origin: SERVER_CONFIG.AUTH_URL },
         exportedAt: new Date(),
-        recipeCount: toWrite.length,
+        recipeCount: recipes.length,
       })
     )
   );
-  const [cuisines, categories, entries] = await Promise.all([
-    loadCuisineVocabulary(reader.householdId),
-    listCategoryNamesForHousehold(reader.householdId),
+  const [vocabulary, entries] = await Promise.all([
+    loadArchiveVocabulary(reader.householdId),
     extractNorishRecipes(zip),
   ]);
-  const sourceById = new Map(toWrite.map(({ source }) => [source.recipeId, source]));
+  const sourceById = new Map(sources.map((source) => [source.recipeId, source]));
+  const copied: CopiedRecipe[] = [];
 
   for (const entry of entries) {
     const source = sourceById.get(entry.folderKey);
 
     if (!source || entry.parseError !== undefined) continue;
     const mintedId = randomUUID();
-    const { dto } = await parseNorishRecipeToDTO(
-      entry.json,
-      mintedId,
-      cuisines,
-      zip.folder(entry.folderKey),
-      categories
-    );
-    const created = await createResolvedRecipe(
-      mintedId,
-      reader.userId,
-      await withDishColor(await matchImportedTags(reader.householdId, dto)),
-      { userId: reader.userId },
-      undefined,
-      { householdId: reader.householdId, savedFrom: source.savedFrom }
-    );
+    const created = await writeCopy(mintedId, async () => {
+      const { dto } = await parseNorishRecipeToDTO(
+        entry.json,
+        mintedId,
+        vocabulary.cuisines,
+        zip.folder(entry.folderKey),
+        vocabulary.categories
+      );
+
+      return createImportedRecipe(mintedId, reader.userId, reader.householdId, dto, {
+        householdId: reader.householdId,
+        savedFrom: source.savedFrom,
+      });
+    });
 
     if (!created) continue;
-    // A save that lost the race to another reuses its copy; the media it wrote goes.
-    if (created.recipeId !== mintedId) await deleteRecipeImagesDir(mintedId);
     copied.push({
       sourceId: entry.folderKey,
       recipeId: created.recipeId,
@@ -116,6 +91,18 @@ export async function copyRecipesToHousehold(
   }
 
   return copied;
+}
+
+/** A copy's write; the media written under `mintedId` goes unless that recipe now exists. */
+async function writeCopy(
+  mintedId: string,
+  write: () => Promise<CreateRecipeResult | null>
+): Promise<CreateRecipeResult | null> {
+  const created = await write();
+
+  if (created?.recipeId !== mintedId) await deleteRecipeImagesDir(mintedId);
+
+  return created;
 }
 
 /** The cover a cookbook uploaded, copied into the new cookbook's folder; null when none. */
@@ -139,20 +126,24 @@ async function copyCookbookCover(
 
 export type CopiedCookbook = { cookbookId: string; created: boolean; recipes: CopiedRecipe[] };
 
-/**
- * The reader's household's copy of a cookbook its Share Link names, holding the copy of each
- * recipe it shows now; saving the link again reuses the cookbook and its recipes.
- */
+/** The reader's household's copy of a cookbook its Share Link names, holding the copy of each
+ * recipe it shows now; saving the link again adds what the copy lacks. */
 export async function copyCookbookToHousehold(
   reader: CopyReader,
   cookbook: { id: string; title: string; image: string | null },
   shareLinkId: string,
   recipeIds: string[]
 ): Promise<CopiedCookbook> {
-  const recipes = await copyRecipesToHousehold(
-    reader,
-    recipeIds.map((recipeId) => ({ recipeId, savedFrom: { shareLinkId, recipeId } }))
-  );
+  const held: CopiedRecipe[] = [];
+  const toCopy: RecipeToCopy[] = [];
+
+  for (const recipeId of recipeIds) {
+    const state = await recipeCopyState(reader.householdId, recipeId, shareLinkId);
+
+    if (state?.id) held.push({ sourceId: recipeId, recipeId: state.id });
+    else if (state) toCopy.push({ recipeId, savedFrom: { shareLinkId, recipeId } });
+  }
+  const recipes = [...held, ...(await copyRecipesToHousehold(reader, toCopy))];
   const mintedId = randomUUID();
   const copy = await createCookbookCopy({
     id: mintedId,
@@ -161,13 +152,13 @@ export async function copyCookbookToHousehold(
     title: cookbook.title,
     image: await copyCookbookCover(cookbook.image, cookbook.id, mintedId),
     shareLinkId,
+    recipeIds: recipes.map((recipe) => recipe.recipeId),
+  }).catch(async (err: unknown) => {
+    await sweepCookbookImages(mintedId);
+    throw err;
   });
 
   if (!copy.created) await sweepCookbookImages(mintedId);
-  await addRecipesToCookbook(
-    copy.cookbookId,
-    recipes.map((recipe) => recipe.recipeId)
-  );
 
   return { ...copy, recipes };
 }
