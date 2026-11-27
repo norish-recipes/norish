@@ -29,39 +29,79 @@ interface Word {
   fold: string;
 }
 
+/** The fold with a final sigma as any other, so a slice folds as it does inside the whole text. */
+function fold(text: string | undefined): string {
+  return foldName(text).replaceAll("\u03C2", "\u03C3");
+}
+
 /** The words of a candidate: where each starts in its NFC text, and its fold. */
 function wordsOf(text: string): Word[] {
   return wordSpans(text)
-    .map((span) => ({ start: span.start, fold: foldName(span.word) }))
+    .map((span) => ({ start: span.start, fold: fold(span.word) }))
     .filter((word) => word.fold !== "");
 }
 
+/** The characters between two offsets of a text. */
+function charsBetween(text: string, from: number, to: number): number {
+  return [...text.slice(from, to)].length;
+}
+
 /**
- * What a word-start match fills: the typed text as typed, then the candidate after the characters
- * it covered. Null where that cannot hold ("tik " is not "Tikka"); `continues` is false when
- * nothing would be added, and the whole candidate fills instead.
+ * What a word-start match fills: the typed text as typed, then the candidate right after what the
+ * typed words covered (a typed space stands for one separator). Null where that cannot hold
+ * ("tik " is not "Tikka"); `continues` is false when nothing would be added, and the whole
+ * candidate fills instead.
  */
 function wordStartFill(
   typed: string,
   finished: boolean,
-  typedFold: string,
   tail: string,
   text: string
 ): { fill: string; continues: boolean } | null {
-  let used = 0;
+  const own = typed.normalize("NFC");
+  const mine = wordSpans(own);
+  const theirs = wordSpans(tail);
+  let end = 0;
 
-  while (used < tail.length && foldName(tail.slice(0, used)).length < typedFold.length) used += 1;
+  for (const [at, word] of mine.entries()) {
+    const other = theirs[at];
 
-  if (foldName(tail.slice(0, used)) !== typedFold) return null;
+    if (!other) return null;
 
-  const rest = tail.slice(used);
-  const next = wordSpans(rest)[0]?.start;
+    if (at === mine.length - 1 && !finished) {
+      const want = fold(word.word);
+      let used = 0;
 
-  if (finished && next === 0) return null;
+      while (used < other.word.length && fold(other.word.slice(0, used)).length < want.length) {
+        used += String.fromCodePoint(other.word.codePointAt(used)!).length;
+      }
 
-  const suffix = finished ? rest.slice(next ?? rest.length) : rest;
+      if (fold(other.word.slice(0, used)) !== want) return null;
 
-  return foldName(suffix) === ""
+      end = other.start + used;
+      break;
+    }
+
+    if (fold(word.word) !== fold(other.word)) return null;
+
+    const wordEnd = other.start + other.word.length;
+    const theirRun = charsBetween(tail, wordEnd, theirs[at + 1]?.start ?? tail.length);
+    const myRun = charsBetween(
+      own,
+      word.start + word.word.length,
+      mine[at + 1]?.start ?? own.length
+    );
+
+    if (at < mine.length - 1 && theirRun > myRun) return null;
+
+    const taken = [...tail.slice(wordEnd)].slice(0, Math.min(myRun, theirRun)).join("");
+
+    end = wordEnd + taken.length;
+  }
+
+  const suffix = tail.slice(end);
+
+  return fold(suffix) === ""
     ? { fill: text, continues: false }
     : { fill: typed + suffix, continues: true };
 }
@@ -71,12 +111,12 @@ function wordStartFill(
  * its own rows (the same name twice) orders them by, through `position`.
  */
 export function rankCompletions(typed: string, candidates: readonly string[]): Ranked[] {
-  const typedFold = foldName(typed);
+  const typedFold = fold(typed);
 
   if (typedFold === "") return [];
 
   const letters = typedFold.replaceAll(" ", "");
-  const finished = foldName([...typed].at(-1)) === "";
+  const finished = fold([...typed.normalize("NFC")].at(-1)) === "";
   const wordStart: Ranked[] = [];
   const slips: { position: number; text: string; tail: string; prefix: string }[] = [];
   const inside: Ranked[] = [];
@@ -84,19 +124,18 @@ export function rankCompletions(typed: string, candidates: readonly string[]): R
 
   candidates.forEach((candidate, position) => {
     const text = candidate.normalize("NFC");
-    const fold = foldName(text);
+    const textFold = fold(text);
 
-    if (fold === typedFold) return;
+    if (textFold === typedFold) return;
 
     const words = wordsOf(text);
     const tails = words.map((word) => ({
       tail: text.slice(word.start),
-      fold: word.start === 0 ? fold : foldName(text.slice(word.start)),
+      fold: word.start === 0 ? textFold : fold(text.slice(word.start)),
     }));
 
     for (const { tail, fold: tailFold } of tails) {
-      const filled =
-        tailFold.startsWith(typedFold) && wordStartFill(typed, finished, typedFold, tail, text);
+      const filled = tailFold.startsWith(typedFold) && wordStartFill(typed, finished, tail, text);
 
       if (filled) {
         wordStart.push({ text, position, ...filled });
@@ -114,9 +153,9 @@ export function rankCompletions(typed: string, candidates: readonly string[]): R
       }
     }
 
-    const foldIndex = fold.indexOf(typedFold);
+    const foldIndex = textFold.indexOf(typedFold);
 
-    if (letters.length >= SHORTEST_INSIDE && foldIndex >= 0) {
+    if ([...letters].length >= SHORTEST_INSIDE && foldIndex >= 0) {
       let wordFoldIndex = 0;
       let matched = words[0]!;
 
@@ -154,7 +193,7 @@ export function completionsFor(typed: string, candidates: readonly string[]): Co
   const fills = new Set<string>();
   const ranked = rankCompletions(typed, candidates)
     .filter((completion) => {
-      const fillFold = foldName(completion.fill);
+      const fillFold = fold(completion.fill);
 
       return !fills.has(fillFold) && fills.add(fillFold);
     })
@@ -164,7 +203,7 @@ export function completionsFor(typed: string, candidates: readonly string[]): Co
   const best = ghostable[0];
   const ghost = best
     ? ghostable
-        .filter((other) => foldName(best.fill).startsWith(foldName(other.fill)))
+        .filter((other) => fold(best.fill).startsWith(fold(other.fill)))
         .reduce((short, other) => (other.fill.length < short.fill.length ? other : short), best)
     : null;
   const plain = ({ text, fill }: Completion) => ({ text, fill });

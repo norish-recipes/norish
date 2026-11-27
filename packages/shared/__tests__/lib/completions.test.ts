@@ -132,10 +132,59 @@ describe("completionsFor", () => {
     expect(completionsFor("tikka m", ["Tikka-masala"]).offered[0]!.fill).toBe("tikka masala");
   });
 
-  it("only ever ghosts the typed text plus a suffix", () => {
-    const candidates = ["Tikka masala", "Tikka-masala", "Tikkas", "Crème fraîche", "Masala dosa"];
+  it("does not depend on how the keyboard encodes an accent", () => {
+    for (const typed of ["caf\u00e9", "cafe\u0301"]) {
+      const { offered, ghost } = completionsFor(typed, ["Caf\u00e9teria"]);
 
-    for (const typed of ["tik", "TiK", "tikka ", "tikka  ", "tikka m", "cre", "crème ", "masala"]) {
+      expect(offered[0]!.fill).toBe(`${typed}teria`);
+      expect(ghost?.fill).toBe(`${typed}teria`);
+    }
+  });
+
+  it("keeps every candidate character after a trailing or inner separator", () => {
+    expect(completionsFor("tikka ", ["Tikka (masala)"]).offered[0]!.fill).toBe("tikka (masala)");
+    expect(completionsFor("tikka ", ["Tikka (masala)"]).ghost?.fill).toBe("tikka (masala)");
+    expect(completionsFor("tikka ", ["Tikka-masala"]).offered[0]!.fill).toBe("tikka masala");
+    expect(completionsFor("tikka m", ["Tikka-masala"]).offered[0]!.fill).toBe("tikka masala");
+    expect(completionsFor("tikka m", ["Tikka (masala)"]).ghost).toBeNull();
+    expect(completionsFor("tikka m", ["Tikka (masala)"]).offered[0]!.fill).toBe("Tikka (masala)");
+  });
+
+  it("matches Greek case-insensitively, final sigma included", () => {
+    expect(
+      completionsFor("\u03bf\u03c3", ["\u039f\u03a3\u03a4\u03a1\u0391\u039a\u039f"]).ghost?.fill
+    ).toBe("\u03bf\u03c3\u03a4\u03a1\u0391\u039a\u039f");
+  });
+
+  it("counts code points against the letter minimums", () => {
+    expect(texts("\u{20bb7}\u91ce", ["\u65b0\u{20bb7}\u91ce\u5bb6"])).toEqual([]);
+    expect(texts("\u{20bb7}\u91ce\u5c4bx", ["\u{20bb7}\u91ce\u5c4b\u53f0"])).toEqual([]);
+  });
+
+  it("only ever ghosts the typed text plus a suffix", () => {
+    const candidates = [
+      "Tikka masala",
+      "Tikka-masala",
+      "Tikkas",
+      "Crème fraîche",
+      "Masala dosa",
+      "Tikka (masala)",
+      "Caf\u00e9teria",
+      "\u039f\u03a3\u03a4\u03a1\u0391\u039a\u039f",
+    ];
+
+    for (const typed of [
+      "tik",
+      "TiK",
+      "tikka ",
+      "tikka  ",
+      "tikka m",
+      "cre",
+      "crème ",
+      "masala",
+      "cafe\u0301",
+      "\u03bf\u03c3",
+    ]) {
       const { ghost } = completionsFor(typed, candidates);
 
       if (ghost) expect(ghost.fill.startsWith(typed)).toBe(true);
