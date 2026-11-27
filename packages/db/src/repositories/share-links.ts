@@ -251,15 +251,10 @@ export async function getShareLinkInventoryByUserId(
     .where(
       and(
         eq(shareLinks.userId, userId),
-        or(
-          targetArm(shareLinks.recipeId, recipeView),
-          targetArm(shareLinks.cookbookId, cookbookView),
-          targetArm(
-            shareLinks.plannedItemId,
-            isNotNull(recipes.id),
-            recipeView,
-            inArray(plannedItems.householdId, currentHouseholdIdSql(userId))
-          )
+        targetsPresent(
+          recipeView,
+          cookbookView,
+          inArray(plannedItems.householdId, currentHouseholdIdSql(userId))
         )
       )
     )
@@ -293,6 +288,15 @@ function targetArm(column: PgColumn, ...conditions: Array<SQL | undefined>) {
   return and(isNotNull(column), ...conditions);
 }
 
+/** Links whose target `joinTargets` still finds, each kind also under its view condition. */
+function targetsPresent(recipeView?: SQL, cookbookView?: SQL, planView?: SQL) {
+  return or(
+    targetArm(shareLinks.recipeId, isNotNull(recipes.id), recipeView),
+    targetArm(shareLinks.cookbookId, isNotNull(cookbooks.id), cookbookView),
+    targetArm(shareLinks.plannedItemId, isNotNull(recipes.id), recipeView, planView)
+  );
+}
+
 /** Every account's share links, for admin moderation across households. */
 export async function getShareLinkInventoryForAdmin(): Promise<AdminShareLinkInventoryDto[]> {
   const [policy, rows] = await Promise.all([
@@ -315,6 +319,7 @@ export async function getShareLinkInventoryForAdmin(): Promise<AdminShareLinkInv
     )
       .innerJoin(users, eq(shareLinks.userId, users.id))
       .leftJoin(householdUsers, eq(householdUsers.userId, shareLinks.userId))
+      .where(targetsPresent())
       .orderBy(desc(shareLinks.createdAt)),
   ]);
 

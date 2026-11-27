@@ -581,6 +581,16 @@ describe("recipe share repository", () => {
       expect(await getShareLinkById(created.id)).not.toBeNull();
     });
 
+    it("leaves a link to a note out of the admin list, which still loads", async () => {
+      const note = await plan("note");
+      const [row] = await getTestDb()
+        .insert(schema.shareLinks)
+        .values({ userId: testUserId, tokenHash: `hash-${Math.random()}`, plannedItemId: note.id })
+        .returning();
+
+      expect((await getShareLinkInventoryForAdmin()).map((s) => s.id)).not.toContain(row!.id);
+    });
+
     it("goes when the item becomes a note, so the admin list still loads", async () => {
       const bob = (await createTestUser({ name: "Bob" }))!.id;
 
