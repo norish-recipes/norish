@@ -45,7 +45,7 @@ import { normalizeUnit } from "@norish/shared/lib/unit-localization";
 import type { IngredientResolutions, LineFoods, NewRecipeLine } from "./ingredients";
 import type { EntryWriteOptions } from "./list-entries";
 import type { MutationOutcome } from "./mutation-outcomes";
-import type { RecipeCopy } from "./share-link-copies";
+import type { HouseholdCopy, RecipeCopy } from "./share-link-copies";
 import type { RemovedShareLink } from "./share-link-helpers";
 import type { StepInsertWithImages } from "./steps";
 import {
@@ -96,8 +96,8 @@ import { assertOwnRecipeMedia } from "./recipe-media-references";
 import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
 import { getRecipePermissionPolicy } from "./server-config";
 import {
-  findRecipeByUrl,
-  findRecipeCopy,
+  findSavedRecipe,
+  householdCopy,
   lockHouseholdCopiesTx,
   rememberRecipeCopyTx,
 } from "./share-link-copies";
@@ -217,6 +217,54 @@ export async function getRecipeByUrl(url: string): Promise<FullRecipeDTO | null>
   const recipe = await getRecipeFull(rows.id);
 
   return FullRecipeSchema.parse(recipe);
+}
+
+/** The household's recipe with this URL, the way imports find one. */
+export async function findRecipeByUrl(
+  householdId: string,
+  url: string | null | undefined,
+  conn: Db = db
+): Promise<string | null> {
+  const trimmed = url?.trim();
+
+  if (!trimmed) return null;
+  const [row] = await conn
+    .select({ id: recipes.id })
+    .from(recipes)
+    .where(and(eq(recipes.householdId, householdId), eq(recipes.url, trimmed)))
+    .limit(1);
+
+  return row?.id ?? null;
+}
+
+/** The household's recipe a copy reuses: the one saved from the same link, else one by URL.
+ * No title fallback as `findExistingRecipe` has: a recipe without a URL is known by its link. */
+export async function findRecipeCopy(
+  copy: RecipeCopy,
+  url: string | null | undefined,
+  conn: Db = db
+): Promise<string | null> {
+  const saved = copy.savedFrom
+    ? await findSavedRecipe(copy.householdId, copy.savedFrom, conn)
+    : null;
+
+  return saved ?? (await findRecipeByUrl(copy.householdId, url, conn));
+}
+
+/** What the household holds of a recipe, read through a Share Link; null once it is gone. */
+export async function recipeCopyState(
+  householdId: string,
+  recipeId: string,
+  shareLinkId: string
+): Promise<HouseholdCopy | null> {
+  const [row] = await db
+    .select({ householdId: recipes.householdId, url: recipes.url })
+    .from(recipes)
+    .where(eq(recipes.id, recipeId));
+
+  return householdCopy(row, householdId, recipeId, () =>
+    findRecipeCopy({ householdId, savedFrom: { shareLinkId, recipeId } }, row?.url)
+  );
 }
 
 /**
