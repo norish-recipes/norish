@@ -18,6 +18,7 @@
     "./recipes/measurement-conversion": "./src/recipes/measurement-conversion.ts",
     "./recipes/randomizer": "./src/recipes/randomizer.ts",
     "./recipes/imported-tags": "./src/recipes/imported-tags.ts",
+    "./recipes/imported-recipe": "./src/recipes/imported-recipe.ts",
     "./config/defaults": "./src/config/defaults.ts",
     "./archive/parser": "./src/archive/parser.ts",
     "./archive/norish-copy": "./src/archive/norish-copy.ts",

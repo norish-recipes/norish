@@ -15,12 +15,10 @@ import {
 import { addFavorite } from "@norish/db/repositories/favorites";
 import { listEntryRows } from "@norish/db/repositories/list-entries";
 import { rateRecipe } from "@norish/db/repositories/ratings";
-import {
-  createResolvedRecipe,
-  updateResolvedRecipe,
-} from "@norish/shared-server/ingredients/recipe-lines";
+import { updateResolvedRecipe } from "@norish/shared-server/ingredients/recipe-lines";
 import { serverLogger as log } from "@norish/shared-server/logger";
-import { withDishColor, withDishColorForUpdate } from "@norish/shared-server/media/dish-color";
+import { withDishColorForUpdate } from "@norish/shared-server/media/dish-color";
+import { createImportedRecipe } from "@norish/shared-server/recipes/imported-recipe";
 import { matchImportedTags } from "@norish/shared-server/recipes/imported-tags";
 import {
   CookbookSummaryDTO,
@@ -523,12 +521,7 @@ export async function importRecipeItems(
         throw new Error("Archive recipe missing preallocated recipe ID");
       }
 
-      const created = await createResolvedRecipe(
-        recipeId,
-        userId,
-        await withDishColor(await matchImportedTags(householdId, dto)),
-        { userId }
-      );
+      const created = await createImportedRecipe(recipeId, userId, householdId, dto);
 
       let filings: CookbookFiling[] = [];
 
@@ -560,11 +553,20 @@ export async function importRecipeItems(
   return { imported, errors, notes };
 }
 
-/** The importing household's Cuisines and the instance's, by folded name. */
-export async function loadCuisineVocabulary(householdId: string): Promise<Map<string, string>> {
-  const vocabulary = await listEntryRows("cuisine", householdId);
+/** What an archive's recipes map into: the household's Cuisines (and the instance's) by folded
+ * name, and its Category list. */
+export type ArchiveVocabulary = { cuisines: Map<string, string>; categories: string[] };
 
-  return new Map(vocabulary.map((cuisine) => [entryFold(cuisine.name), cuisine.id]));
+export async function loadArchiveVocabulary(householdId: string): Promise<ArchiveVocabulary> {
+  const [cuisines, categories] = await Promise.all([
+    listEntryRows("cuisine", householdId),
+    listCategoryNamesForHousehold(householdId),
+  ]);
+
+  return {
+    cuisines: new Map(cuisines.map((cuisine) => [entryFold(cuisine.name), cuisine.id])),
+    categories,
+  };
 }
 
 function droppedCuisinesNote(
@@ -581,14 +583,11 @@ function droppedCuisinesNote(
  */
 async function* generateNorishRecipes(
   zip: JSZip,
-  householdId: string,
-  householdCategories: readonly string[]
+  vocabulary: ArchiveVocabulary
 ): AsyncGenerator<RecipeImportItemOrError, void, unknown> {
   const manifest = await readNorishManifest(zip);
 
   assertSupportedNorishFormatVersion(manifest);
-
-  const cuisineIdsByName = await loadCuisineVocabulary(householdId);
 
   const entries = await extractNorishRecipes(zip);
 
@@ -603,9 +602,9 @@ async function* generateNorishRecipes(
         await parseNorishRecipeToDTO(
           entry.json,
           createArchiveRecipeId(),
-          cuisineIdsByName,
+          vocabulary.cuisines,
           zip.folder(entry.folderKey),
-          householdCategories
+          vocabulary.categories
         );
 
       const fileName = `recipe_${dto.name}`;
@@ -656,13 +655,12 @@ async function* generateMelaRecipes(
 async function* generateMealieRecipes(
   zip: JSZip,
   household: readonly string[],
-  householdId: string
+  cuisineIdsByName: ReadonlyMap<string, string>
 ): AsyncGenerator<RecipeImportItemOrError, void, unknown> {
   const { recipes, database } = await parseMealieArchive(zip);
 
   // Build lookup maps once for efficient resolution
   const lookups = buildMealieLookups(database);
-  const cuisineIdsByName = await loadCuisineVocabulary(householdId);
 
   for (const mealieRecipe of recipes) {
     const recipeName = mealieRecipe.name || mealieRecipe.id;
@@ -867,17 +865,18 @@ export async function importArchive(
   // Select generator based on format
   let generator: AsyncGenerator<RecipeImportItemOrError, void, unknown>;
   // An archive's categories match the importing household's list.
-  const household = await listCategoryNamesForHousehold(importer.householdId);
+  const vocabulary = await loadArchiveVocabulary(importer.householdId);
+  const household = vocabulary.categories;
 
   switch (format) {
     case ArchiveFormat.NORISH:
-      generator = generateNorishRecipes(zip, importer.householdId, household);
+      generator = generateNorishRecipes(zip, vocabulary);
       break;
     case ArchiveFormat.MELA:
       generator = generateMelaRecipes(zip, household);
       break;
     case ArchiveFormat.MEALIE:
-      generator = generateMealieRecipes(zip, household, importer.householdId);
+      generator = generateMealieRecipes(zip, household, vocabulary.cuisines);
       break;
     case ArchiveFormat.MEALIE_LEGACY:
       generator = generateMealieLegacyRecipes(zip, household);

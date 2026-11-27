@@ -11,12 +11,10 @@ import { dashboardRecipe, findRecipeIdByUrlForAccount } from "@norish/db";
 import { listCategoryNamesForHousehold } from "@norish/db/repositories/categories";
 import { getDecryptedTokensByUserId } from "@norish/db/repositories/site-auth-tokens";
 import { requireQueueApiHandler } from "@norish/queue/api-handlers";
-import { createResolvedRecipe } from "@norish/shared-server/ingredients/recipe-lines";
 import { createLogger } from "@norish/shared-server/logger";
-import { withDishColor } from "@norish/shared-server/media/dish-color";
 import { accountAudience, policyAudience } from "@norish/shared-server/realtime/audience";
 import { recipes } from "@norish/shared-server/realtime/recipes";
-import { matchImportedTags } from "@norish/shared-server/recipes/imported-tags";
+import { createImportedRecipe } from "@norish/shared-server/recipes/imported-recipe";
 import {
   NOT_A_RECIPE_REASON,
   PRIVATE_ADDRESS_REASON,
@@ -143,12 +141,7 @@ async function processImportJob(job: Job<RecipeImportJobData>): Promise<string> 
 
   await reportStep(job, "saving");
   // The Dish Colour is taken from the image the import just stored.
-  const created = await createResolvedRecipe(
-    recipeId,
-    userId,
-    await withDishColor(await matchImportedTags(householdId, parseResult.recipe)),
-    { userId }
-  );
+  const created = await createImportedRecipe(recipeId, userId, householdId, parseResult.recipe);
   const createdId = created?.recipeId;
 
   if (!createdId) {

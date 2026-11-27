@@ -18,12 +18,10 @@ import { listCategoryNamesForHousehold } from "@norish/db/repositories/categorie
 import { getAverageRating, rateRecipe } from "@norish/db/repositories/ratings";
 import { requireQueueApiHandler } from "@norish/queue/api-handlers";
 import { isAIEnabled } from "@norish/shared-server/config/server-config-loader";
-import { createResolvedRecipe } from "@norish/shared-server/ingredients/recipe-lines";
 import { createLogger } from "@norish/shared-server/logger";
-import { withDishColor } from "@norish/shared-server/media/dish-color";
 import { accountAudience, policyAudience } from "@norish/shared-server/realtime/audience";
 import { recipes } from "@norish/shared-server/realtime/recipes";
-import { matchImportedTags } from "@norish/shared-server/recipes/imported-tags";
+import { createImportedRecipe } from "@norish/shared-server/recipes/imported-recipe";
 import { MAX_RECIPE_PASTE_CHARS } from "@norish/shared/contracts/uploads";
 import { FullRecipeInsertSchema } from "@norish/shared/contracts/zod";
 import { hasRecipeNameIngredientsAndSteps } from "@norish/shared/lib/helpers";
@@ -126,11 +124,11 @@ async function createStructuredRecipe(
     return null;
   }
 
-  const created = await createResolvedRecipe(
+  const created = await createImportedRecipe(
     structuredRecipe.recipeId,
     userId,
-    await withDishColor(await matchImportedTags(householdId, parsed.data)),
-    { userId }
+    householdId,
+    parsed.data
   );
 
   if (!created) {
@@ -195,11 +193,11 @@ export async function processPasteImportJob(
     );
 
     await reportStep(job, "saving");
-    const textResult = await createResolvedRecipe(
+    const textResult = await createImportedRecipe(
       recipeId,
       userId,
-      await withDishColor(await matchImportedTags(householdId, parseResult.recipe)),
-      { userId }
+      householdId,
+      parseResult.recipe
     );
 
     if (!textResult) {

@@ -265,7 +265,7 @@ async function applyRecipeCreate(
       ctx.user.id,
       await withDishColor(input),
       { userId: ctx.user.id },
-      entryOptions
+      { entryOptions }
     );
   }).catch((err: unknown) => {
     log.error({ err, userId: ctx.user.id, recipeId }, "Failed to create recipe");

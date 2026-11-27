@@ -144,13 +144,13 @@ export function createResolvedRecipe(
   userId: string,
   payload: FullRecipeInsertDTO,
   actor: LineActor,
-  entryOptions?: EntryWriteOptions,
-  copy?: RecipeCopy
+  options: { entryOptions?: EntryWriteOptions; copy?: RecipeCopy } = {}
 ): Promise<CreateRecipeResult | null> {
   return writeResolved(
     async () =>
       withResolvedIngredients(payload, { ...actor, householdId: await lineHousehold(userId) }),
-    (resolved) => createRecipeWithRefs(recipeId, userId, resolved, entryOptions, copy)
+    (resolved) =>
+      createRecipeWithRefs(recipeId, userId, resolved, options.entryOptions, options.copy)
   ).then(async (created) => {
     // Its Tags, Cuisines and Categories may be new entries, and count one recipe more.
     if (created?.status === "inserted") await announceRecipeListsChanged(created.recipeId);
