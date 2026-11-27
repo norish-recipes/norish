@@ -1,4 +1,4 @@
-import { foldName } from "./fold-name";
+import { foldName, wordSpans } from "./fold-name";
 import { mayBeASlip, slipLengths, slipsNear } from "./name-slips";
 
 /** A name to offer, and the text choosing it puts in the field. */
@@ -24,8 +24,8 @@ interface Word {
 
 /** The words of a candidate: where each starts in its NFC text, and its fold. */
 function wordsOf(text: string): Word[] {
-  return [...text.matchAll(/[\p{L}\p{N}]+/gu)]
-    .map((match) => ({ at: match.index, fold: foldName(match[0]) }))
+  return wordSpans(text)
+    .map((span) => ({ at: span.start, fold: foldName(span.word) }))
     .filter((word) => word.fold !== "");
 }
 
@@ -64,7 +64,7 @@ export function completionsFor(typed: string, candidates: readonly string[]): Co
     const words = wordsOf(text);
     const tails = words.map((word) => ({
       tail: text.slice(word.at),
-      fold: foldName(text.slice(word.at)),
+      fold: word.at === 0 ? fold : foldName(text.slice(word.at)),
     }));
     const start = tails.find((tail) => tail.fold.startsWith(typedFold));
 
