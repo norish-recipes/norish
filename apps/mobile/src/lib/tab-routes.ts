@@ -28,6 +28,7 @@ export const TAB_ROUTES = {
     item: "/calendar/item",
     planRecipe: "/calendar/plan-recipe",
     addToGroceries: "/calendar/add-to-groceries",
+    share: "/calendar/share",
   },
 } as const;
 

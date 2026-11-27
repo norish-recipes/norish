@@ -21,7 +21,7 @@ import { isRecipeItem, isRecipeOutOfView } from "@norish/shared-react/calendar/t
 import { usePlatform } from "@norish/shared-react/platform";
 
 /** A planned item's sheet: a draft of its note's text, day and slot that Save writes as one change
- * and Close drops, its recipe, its groceries, and Remove after a confirm. */
+ * and Close drops, its recipe, its groceries, its Share Links, and Remove after a confirm. */
 export function PlannedItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { calendarData, isRead } = useCalendarRangeQuery();
@@ -65,6 +65,12 @@ function PlannedItemSheet({ item, sheet }: { item: PlannedItemFromQuery; sheet: 
                     pathname: TAB_ROUTES.calendar.addToGroceries,
                     params: { recipeId },
                   }),
+              } as const,
+              {
+                label: intl.formatMessage({ id: "recipes.actions.shareLink" }),
+                symbol: "link",
+                onPress: () =>
+                  router.replace({ pathname: TAB_ROUTES.calendar.share, params: { id: item.id } }),
               } as const,
             ]
           : []),

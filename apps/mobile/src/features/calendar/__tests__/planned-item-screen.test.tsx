@@ -13,6 +13,7 @@ const held = vi.hoisted(() => ({
   deleteItem: vi.fn(),
   confirm: vi.fn(),
   back: vi.fn(),
+  replace: vi.fn(),
   toRecipe: vi.fn(),
 }));
 
@@ -57,7 +58,7 @@ vi.mock(
 );
 vi.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ id: "note-1" }),
-  useRouter: () => ({ back: held.back, replace: vi.fn() }),
+  useRouter: () => ({ back: held.back, replace: held.replace }),
   useIsFocused: () => true,
 }));
 vi.mock("@norish/shared-react/platform", () => ({
@@ -240,5 +241,21 @@ describe("PlannedItemScreen", () => {
     render(<PlannedItemScreen />);
 
     expect(screen.queryByTestId("planned-item-recipe")).toBeNull();
+  });
+
+  it("opens a planned recipe's Share Links in its place; a note has none", () => {
+    const { unmount } = render(<PlannedItemScreen />);
+
+    expect(screen.queryByTestId("planned-item-action-recipes.actions.shareLink")).toBeNull();
+    unmount();
+
+    held.items = [{ ...note, itemType: "recipe", recipeId: "r1" }];
+    render(<PlannedItemScreen />);
+    fireEvent.click(screen.getByTestId("planned-item-action-recipes.actions.shareLink"));
+
+    expect(held.replace).toHaveBeenCalledWith({
+      pathname: "/calendar/share",
+      params: { id: "note-1" },
+    });
   });
 });
