@@ -36,15 +36,19 @@ describe("childEnv", () => {
     expect(env).not.toHaveProperty("OIDC_CLIENT_SECRET");
   });
 
-  it("passes the locale and proxy settings through, in either case", () => {
+  it("passes the locale, proxy and CA bundle settings through, in either case", () => {
     vi.stubEnv("LC_ALL", "en_US.UTF-8");
     vi.stubEnv("HTTPS_PROXY", "http://proxy:3128");
+    vi.stubEnv("all_proxy", "socks5://proxy:1080");
     vi.stubEnv("no_proxy", "localhost");
+    vi.stubEnv("SSL_CERT_FILE", "/certs/bundle.pem");
 
     expect(childEnv()).toMatchObject({
       LC_ALL: "en_US.UTF-8",
       HTTPS_PROXY: "http://proxy:3128",
+      all_proxy: "socks5://proxy:1080",
       no_proxy: "localhost",
+      SSL_CERT_FILE: "/certs/bundle.pem",
     });
   });
 });

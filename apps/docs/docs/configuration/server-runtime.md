@@ -151,10 +151,14 @@ services:
       - ./my-ca.pem:/certs/my-ca.pem:ro
 ```
 
-Norish passes only `PATH`, `HOME`, `LANG`, `LC_*`, `TZ`, `TMPDIR`,
-`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` and the lower-case proxy forms to
-yt-dlp, ffmpeg, ffprobe and the embedded parser. Other variables, including CA
-bundle variables, do not reach those processes.
+Norish passes only these variables to yt-dlp, ffmpeg, ffprobe and the embedded
+parser:
+
+- `PATH`, `HOME`, `LANG`, `LC_*`, `TZ` and `TMPDIR`
+- `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` and their lower-case forms
+- `SSL_CERT_FILE`, `SSL_CERT_DIR`, `REQUESTS_CA_BUNDLE` and `CURL_CA_BUNDLE`
+
+Other variables do not reach those processes.
 
 ## Base path
 
