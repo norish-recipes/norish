@@ -1014,6 +1014,7 @@ describe("deleting an account", () => {
       cookbookIds: [],
       notes: [],
       removedShareLinks: [],
+      removedShares: [],
     });
   });
 });

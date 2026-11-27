@@ -41,3 +41,4 @@ export * from "./pantry";
 export * from "./ingredient-nutrition";
 export * from "./recipe-nutrition-estimates";
 export * from "./upgrades";
+export * from "./household-shares";

@@ -1,0 +1,91 @@
+import { z } from "zod";
+
+import { SHARE_INVITE_REFUSALS } from "../../lib/household-shares";
+import { ShareLinkExpiryPolicySchema } from "./share-links";
+
+/** A Household Share opens at least one of the two. */
+const SHARES_SOMETHING = [
+  (what: { recipes: boolean; mealPlan: boolean }) => what.recipes || what.mealPlan,
+  { message: "Share something" },
+] as const;
+
+/** A share as one side's list shows it: `householdName` is the other household, none until accepted. */
+export const HouseholdShareSchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().positive(),
+  householdName: z.string().nullable(),
+  recipes: z.boolean(),
+  mealPlan: z.boolean(),
+  expiryPolicy: ShareLinkExpiryPolicySchema,
+  expiresAt: z.date().nullable(),
+  inviteExpiresAt: z.date(),
+  acceptedAt: z.date().nullable(),
+  createdAt: z.date(),
+});
+
+export const HouseholdSharesSchema = z.object({
+  given: z.array(HouseholdShareSchema),
+  received: z.array(HouseholdShareSchema),
+});
+
+export const CreateHouseholdShareInputSchema = z
+  .object({ recipes: z.boolean(), mealPlan: z.boolean(), expiresIn: ShareLinkExpiryPolicySchema })
+  .refine(...SHARES_SOMETHING);
+
+/** A new invite: its link is answered once and can't be read again. */
+export const HouseholdShareInviteSchema = z.object({
+  share: HouseholdShareSchema,
+  url: z.string(),
+});
+
+export const HouseholdShareRefInputSchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().positive(),
+});
+export const ChangeHouseholdShareInputSchema = HouseholdShareRefInputSchema.extend({
+  recipes: z.boolean(),
+  mealPlan: z.boolean(),
+}).refine(...SHARES_SOMETHING);
+export const ExtendHouseholdShareInputSchema = HouseholdShareRefInputSchema.extend({
+  expiresIn: ShareLinkExpiryPolicySchema,
+});
+
+export const HouseholdShareTokenInputSchema = z.object({ token: z.string().min(1).max(200) });
+
+const ShareInviteRefusalSchema = z.enum(
+  Object.keys(SHARE_INVITE_REFUSALS) as [
+    keyof typeof SHARE_INVITE_REFUSALS,
+    ...(keyof typeof SHARE_INVITE_REFUSALS)[],
+  ]
+);
+
+/** What an invite's page shows: who shares what, or why it can't be accepted. */
+export const ShareInviteViewSchema = z.discriminatedUnion("state", [
+  z.object({
+    state: z.literal("open"),
+    sharingHouseholdName: z.string(),
+    receivingHouseholdName: z.string(),
+    recipes: z.boolean(),
+    mealPlan: z.boolean(),
+    expiryPolicy: ShareLinkExpiryPolicySchema,
+    /** The reader's household admin, who alone can accept; null when that is the reader. */
+    adminName: z.string().nullable(),
+  }),
+  z.object({ state: z.literal("refused"), refusal: ShareInviteRefusalSchema }),
+]);
+
+export const householdShareEventKinds = [
+  "created",
+  "invited",
+  "accepted",
+  "changed",
+  "extended",
+  "ended",
+] as const;
+
+/** A share changed: heard on each household's channel, naming that household. No token. */
+export const HouseholdShareEventSchema = z.object({
+  householdId: z.uuid(),
+  shareId: z.uuid(),
+  kind: z.enum(householdShareEventKinds),
+});

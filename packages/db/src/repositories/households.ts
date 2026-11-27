@@ -23,6 +23,7 @@ import {
   HouseholdWithUsersNamesSchema,
 } from "@norish/shared/contracts/zod/household";
 
+import type { HouseholdShareRow } from "./household-shares";
 import type { MutationOutcome } from "./mutation-outcomes";
 import type { RemovedShareLink } from "./share-link-helpers";
 import { isConstraintViolation } from "./constraint-violation";
@@ -36,6 +37,7 @@ import {
   retryWhileMoved,
 } from "./household-locks";
 import { mergeHouseholdTx } from "./household-merge";
+import { removeHouseholdSharesTx } from "./household-shares";
 import { listHouseholdIconFiles } from "./ingredient-icons";
 import { carryRecipeEntriesTx } from "./list-entries";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
@@ -230,7 +232,13 @@ export async function moveToHouseholdOfOne(
 }
 
 type JoinHouseholdOutcome =
-  | { joined: HouseholdUserDto; leftHouseholdId: string; memberIds: string[] }
+  | {
+      joined: HouseholdUserDto;
+      leftHouseholdId: string;
+      memberIds: string[];
+      /** The shares the merged household gave or received, gone with it. */
+      removedShares: HouseholdShareRow[];
+    }
   | { refused: Exclude<JoinRefusal, "limited"> };
 
 /** Moves an account into another household, merging the household of one it leaves into it; with
@@ -297,6 +305,8 @@ async function joinOnce(
 
       // The triggers moved the recipes and cookbooks; the rest goes before the emptied household.
       await mergeHouseholdTx(tx, current, householdId);
+      const removedShares = await removeHouseholdSharesTx(tx, current);
+
       await tx.delete(households).where(eq(households.id, current));
       // A code works once: expired with the join, under the lock a racing join waits on.
       if ("joinCode" in target) {
@@ -310,6 +320,7 @@ async function joinOnce(
         joined: HouseholdUserSelectBaseSchema.parse(row),
         leftHouseholdId: current,
         memberIds,
+        removedShares,
       };
     },
     { retryUnique: true }
@@ -524,6 +535,8 @@ export interface AccountDeletion {
   notes: Array<typeof plannedItems.$inferSelect>;
   /** The links those entries had, gone as they became notes. */
   removedShareLinks: RemovedShareLink[];
+  /** The Household Shares an erased household gave or received. */
+  removedShares: HouseholdShareRow[];
 }
 
 /** Deletes an account under its household's lock, handing the admin role on or taking a last
@@ -553,6 +566,8 @@ export async function deleteAccount(userId: string): Promise<AccountDeletion> {
     const { notes, removedShareLinks } = await turnPlannedRecipesIntoNotes(tx, recipeIds, erased);
     const iconFiles = erased ? await listHouseholdIconFiles(tx, erased) : [];
 
+    const removedShares = erased ? await removeHouseholdSharesTx(tx, erased) : [];
+
     if (erased) {
       await tx.delete(households).where(eq(households.id, erased));
     } else if (household && successorId) {
@@ -578,6 +593,7 @@ export async function deleteAccount(userId: string): Promise<AccountDeletion> {
       iconFiles,
       notes,
       removedShareLinks,
+      removedShares,
     };
   });
 

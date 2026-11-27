@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { eq, inArray } from "drizzle-orm";
 
-import type { DbTransaction } from "@norish/db/drizzle";
+import type { Db, DbTransaction } from "@norish/db/drizzle";
 import { db } from "@norish/db/drizzle";
 import { households, householdUsers } from "@norish/db/schema";
 
@@ -23,7 +23,7 @@ export async function lockHouseholds(tx: DbTransaction, ids: string[]) {
     .for("update");
 }
 
-export async function householdIdIn(tx: DbTransaction, userId: string): Promise<string | null> {
+export async function householdIdIn(tx: Db, userId: string): Promise<string | null> {
   const [row] = await tx
     .select({ householdId: householdUsers.householdId })
     .from(householdUsers)

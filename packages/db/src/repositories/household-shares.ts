@@ -1,0 +1,418 @@
+/** Household Shares (ADR-0045): one household opening its recipes and/or meal plan to another. */
+import { createHash, randomBytes } from "node:crypto";
+import { aliasedTable, and, asc, eq, gt, isNotNull, isNull, lte, or } from "drizzle-orm";
+
+import type { Db, DbTransaction } from "@norish/db/drizzle";
+import type {
+  HouseholdShareDto,
+  HouseholdSharesDto,
+} from "@norish/shared/contracts/dto/household-shares";
+import type { ShareInviteRefusal } from "@norish/shared/lib/household-shares";
+import { db } from "@norish/db/drizzle";
+import { households, householdShares, users } from "@norish/db/schema";
+import {
+  HouseholdShareSchema,
+  ShareInviteViewSchema,
+} from "@norish/shared/contracts/zod/household-shares";
+import { ShareLinkExpiryPolicySchema } from "@norish/shared/contracts/zod/share-links";
+import { SHARE_INVITE_LIFETIME_MS } from "@norish/shared/lib/household-shares";
+
+import type { ShareLinkExpiryPolicy } from "./share-link-helpers";
+import {
+  householdIdIn,
+  lockHouseholdOf,
+  lockHouseholds,
+  MOVED,
+  retryWhileMoved,
+} from "./household-locks";
+import { resolveShareLinkExpiresAt } from "./share-link-helpers";
+
+export type HouseholdShareRow = typeof householdShares.$inferSelect;
+
+/** Accepted, not ended and not past its expiry: the one rule, as `householdShareStatus` is for clients. */
+export const liveHouseholdShare = (now = new Date()) =>
+  and(
+    isNotNull(householdShares.acceptedAt),
+    isNull(householdShares.endedAt),
+    or(isNull(householdShares.expiresAt), gt(householdShares.expiresAt, now))
+  );
+
+/** The households with a live share of `what` to `householdId` now. */
+export async function getHouseholdsSharingWith(
+  householdId: string,
+  what: "recipes" | "mealPlan"
+): Promise<string[]> {
+  const rows = await db
+    .select({ id: householdShares.sharingHouseholdId })
+    .from(householdShares)
+    .where(
+      and(
+        eq(householdShares.receivingHouseholdId, householdId),
+        eq(householdShares[what], true),
+        liveHouseholdShare()
+      )
+    );
+
+  return rows.map((row) => row.id);
+}
+
+const hashInviteToken = (token: string) => createHash("sha256").update(token).digest("base64url");
+
+/** A fresh invite: 256 random bits, kept only as a hash, working for 24 hours. */
+function newInvite() {
+  const token = randomBytes(32).toString("base64url");
+
+  return {
+    token,
+    columns: {
+      inviteTokenHash: hashInviteToken(token),
+      inviteExpiresAt: new Date(Date.now() + SHARE_INVITE_LIFETIME_MS),
+    },
+  };
+}
+
+const bumped = (row: { version: number }) => ({ version: row.version + 1, updatedAt: new Date() });
+
+function toDto(row: HouseholdShareRow, householdName: string | null): HouseholdShareDto {
+  return HouseholdShareSchema.parse({ ...row, householdName });
+}
+
+const otherHousehold = aliasedTable(households, "other_household");
+
+/** A household's shares not ended: those it gives (invites still working too) and those it receives. */
+export async function listHouseholdShares(householdId: string): Promise<HouseholdSharesDto> {
+  const now = new Date();
+  const given = await db
+    .select({ share: householdShares, name: otherHousehold.name })
+    .from(householdShares)
+    .leftJoin(otherHousehold, eq(otherHousehold.id, householdShares.receivingHouseholdId))
+    .where(
+      and(
+        eq(householdShares.sharingHouseholdId, householdId),
+        isNull(householdShares.endedAt),
+        or(isNotNull(householdShares.acceptedAt), gt(householdShares.inviteExpiresAt, now))
+      )
+    )
+    .orderBy(asc(householdShares.createdAt));
+  const received = await db
+    .select({ share: householdShares, name: otherHousehold.name })
+    .from(householdShares)
+    .innerJoin(otherHousehold, eq(otherHousehold.id, householdShares.sharingHouseholdId))
+    .where(
+      and(eq(householdShares.receivingHouseholdId, householdId), isNull(householdShares.endedAt))
+    )
+    .orderBy(asc(householdShares.createdAt));
+
+  return {
+    given: given.map((row) => toDto(row.share, row.name)),
+    received: received.map((row) => toDto(row.share, row.name)),
+  };
+}
+
+/** Why an admin's write on a share did nothing: not the admin, or not the share as last read. */
+export type ShareWriteRefusal = { refused: "forbidden" | "stale" };
+
+/** Runs `work` under the lock of the caller's household while the caller administers it. */
+async function asHouseholdAdmin<T>(
+  userId: string,
+  work: (tx: DbTransaction, householdId: string) => Promise<T>
+): Promise<T | ShareWriteRefusal> {
+  return await retryWhileMoved({ refused: "forbidden" } as const, async (tx) => {
+    const household = await lockHouseholdOf(tx, userId);
+
+    if (household === MOVED) return MOVED;
+    if (household?.adminUserId !== userId) return { refused: "forbidden" } as const;
+
+    return await work(tx, household.id);
+  });
+}
+
+/** A share an admin's write changed, with the invite's token when it made one. */
+export type ShareWritten = { share: HouseholdShareRow; token?: string };
+
+const written = (rows: HouseholdShareRow[]): ShareWritten | ShareWriteRefusal =>
+  rows[0] ? { share: rows[0] } : { refused: "stale" };
+
+/** The caller's household offers `what` for `expiresIn`; answers the invite's token once. */
+export async function createHouseholdShare(
+  userId: string,
+  what: { recipes: boolean; mealPlan: boolean; expiresIn: ShareLinkExpiryPolicy }
+): Promise<Required<ShareWritten> | ShareWriteRefusal> {
+  return await asHouseholdAdmin(userId, async (tx, householdId) => {
+    const invite = newInvite();
+    const [share] = await tx
+      .insert(householdShares)
+      .values({
+        sharingHouseholdId: householdId,
+        recipes: what.recipes,
+        mealPlan: what.mealPlan,
+        expiryPolicy: what.expiresIn,
+        ...invite.columns,
+      })
+      .returning();
+
+    return { share: share!, token: invite.token };
+  });
+}
+
+/** A share the caller's household gives, as last read, not ended. */
+const givenShare = (householdId: string, ref: { id: string; version: number }) =>
+  and(
+    eq(householdShares.id, ref.id),
+    eq(householdShares.version, ref.version),
+    eq(householdShares.sharingHouseholdId, householdId),
+    isNull(householdShares.endedAt)
+  );
+
+/** A new link for an invite not yet accepted; the old one stops working. */
+export async function renewHouseholdShareInvite(
+  userId: string,
+  ref: { id: string; version: number }
+): Promise<Required<ShareWritten> | ShareWriteRefusal> {
+  return await asHouseholdAdmin(userId, async (tx, householdId) => {
+    const invite = newInvite();
+    const [share] = await tx
+      .update(householdShares)
+      .set({ ...invite.columns, ...bumped(ref) })
+      .where(and(givenShare(householdId, ref), isNull(householdShares.acceptedAt)))
+      .returning();
+
+    return share ? { share, token: invite.token } : ({ refused: "stale" } as const);
+  });
+}
+
+/** Changes what a share the caller's household gives opens. */
+export async function changeHouseholdShare(
+  userId: string,
+  ref: { id: string; version: number },
+  what: { recipes: boolean; mealPlan: boolean }
+): Promise<ShareWritten | ShareWriteRefusal> {
+  return await asHouseholdAdmin(userId, async (tx, householdId) =>
+    written(
+      await tx
+        .update(householdShares)
+        .set({ recipes: what.recipes, mealPlan: what.mealPlan, ...bumped(ref) })
+        .where(givenShare(householdId, ref))
+        .returning()
+    )
+  );
+}
+
+/** Runs an expired share again for `expiresIn` from now, without a new acceptance. */
+export async function extendHouseholdShare(
+  userId: string,
+  ref: { id: string; version: number },
+  expiresIn: ShareLinkExpiryPolicy
+): Promise<ShareWritten | ShareWriteRefusal> {
+  return await asHouseholdAdmin(userId, async (tx, householdId) => {
+    const now = new Date();
+
+    return written(
+      await tx
+        .update(householdShares)
+        .set({
+          expiryPolicy: expiresIn,
+          expiresAt: resolveShareLinkExpiresAt(expiresIn, now),
+          ...bumped(ref),
+        })
+        .where(
+          and(
+            givenShare(householdId, ref),
+            isNotNull(householdShares.acceptedAt),
+            lte(householdShares.expiresAt, now)
+          )
+        )
+        .returning()
+    );
+  });
+}
+
+/** Ends a share the caller's household gives or receives, for both sides. */
+export async function endHouseholdShare(
+  userId: string,
+  ref: { id: string; version: number }
+): Promise<ShareWritten | ShareWriteRefusal> {
+  return await asHouseholdAdmin(userId, async (tx, householdId) =>
+    written(
+      await tx
+        .update(householdShares)
+        .set({ endedAt: new Date(), ...bumped(ref) })
+        .where(
+          and(
+            eq(householdShares.id, ref.id),
+            eq(householdShares.version, ref.version),
+            isNull(householdShares.endedAt),
+            or(
+              eq(householdShares.sharingHouseholdId, householdId),
+              eq(householdShares.receivingHouseholdId, householdId)
+            )
+          )
+        )
+        .returning()
+    )
+  );
+}
+
+/** Why an invite can't be taken as it stands, checked in the order a reader learns it. */
+function inviteRefusal(
+  share: HouseholdShareRow | undefined,
+  readerHouseholdId: string,
+  now: Date
+): ShareInviteRefusal | null {
+  if (!share || share.endedAt) return "gone";
+  if (share.acceptedAt) return "used";
+  if (share.inviteExpiresAt <= now) return "expired";
+  if (share.sharingHouseholdId === readerHouseholdId) return "own";
+
+  return null;
+}
+
+/** The share the sharing household already gives the reader's, not ended. */
+async function standingShareTo(tx: Db, from: string, to: string) {
+  const [row] = await tx
+    .select()
+    .from(householdShares)
+    .where(
+      and(
+        eq(householdShares.sharingHouseholdId, from),
+        eq(householdShares.receivingHouseholdId, to),
+        isNull(householdShares.endedAt)
+      )
+    );
+
+  return row;
+}
+
+const isLive = (share: HouseholdShareRow, now: Date) =>
+  share.expiresAt === null || share.expiresAt > now;
+
+/** What an invite's page shows the reader: always one lookup by the token's hash. */
+export async function viewHouseholdShareInvite(userId: string, token: string) {
+  const now = new Date();
+  const [share] = await db
+    .select()
+    .from(householdShares)
+    .where(eq(householdShares.inviteTokenHash, hashInviteToken(token)));
+  const readerHouseholdId = await householdIdIn(db, userId);
+
+  if (!readerHouseholdId) throw new Error("Account has no household");
+  const [reader] = await db
+    .select({ id: households.id, name: households.name, adminUserId: households.adminUserId })
+    .from(households)
+    .where(eq(households.id, readerHouseholdId));
+
+  if (!reader) throw new Error("Account has no household");
+  const refusal = inviteRefusal(share, reader.id, now);
+
+  if (refusal || !share)
+    return ShareInviteViewSchema.parse({ state: "refused", refusal: refusal ?? "gone" });
+  const standing = await standingShareTo(db, share.sharingHouseholdId, reader.id);
+
+  if (standing && isLive(standing, now)) {
+    return ShareInviteViewSchema.parse({ state: "refused", refusal: "already" });
+  }
+  const [sharing] = await db
+    .select({ name: households.name })
+    .from(households)
+    .where(eq(households.id, share.sharingHouseholdId));
+  const [admin] = await db
+    .select({ name: users.name })
+    .from(users)
+    .where(eq(users.id, reader.adminUserId));
+
+  return ShareInviteViewSchema.parse({
+    state: "open",
+    sharingHouseholdName: sharing?.name ?? "",
+    receivingHouseholdName: reader.name,
+    recipes: share.recipes,
+    mealPlan: share.mealPlan,
+    expiryPolicy: share.expiryPolicy,
+    adminName: reader.adminUserId === userId ? null : (admin?.name ?? null),
+  });
+}
+
+/** An accepted invite, with the expired share from the same household it ended, if any. */
+export type ShareAccepted = { share: HouseholdShareRow; ended: HouseholdShareRow | null };
+
+/** The caller's household, through its admin, takes the invite; one transaction under both
+ * households' locks. An expired share from the same household is ended in its place. */
+export async function acceptHouseholdShare(
+  userId: string,
+  token: string
+): Promise<ShareAccepted | { refused: ShareInviteRefusal }> {
+  const tokenHash = hashInviteToken(token);
+
+  return await retryWhileMoved({ refused: "gone" } as const, async (tx) => {
+    const current = await householdIdIn(tx, userId);
+
+    if (!current) throw new Error("Account has no household");
+    const [found] = await tx
+      .select({ sharingHouseholdId: householdShares.sharingHouseholdId })
+      .from(householdShares)
+      .where(eq(householdShares.inviteTokenHash, tokenHash));
+
+    if (!found) return { refused: "gone" } as const;
+    const locked = await lockHouseholds(tx, [...new Set([current, found.sharingHouseholdId])]);
+
+    if ((await householdIdIn(tx, userId)) !== current) return MOVED;
+    const now = new Date();
+    const [share] = await tx
+      .select()
+      .from(householdShares)
+      .where(eq(householdShares.inviteTokenHash, tokenHash))
+      .for("update");
+    const refusal = inviteRefusal(share, current, now);
+
+    if (refusal || !share) return { refused: refusal ?? "gone" } as const;
+    if (!locked.some((household) => household.id === share.sharingHouseholdId)) {
+      return { refused: "gone" } as const;
+    }
+    if (locked.find((household) => household.id === current)?.adminUserId !== userId) {
+      return { refused: "not-admin" } as const;
+    }
+    const standing = await standingShareTo(tx, share.sharingHouseholdId, current);
+
+    if (standing && isLive(standing, now)) return { refused: "already" } as const;
+    const [ended] = standing
+      ? await tx
+          .update(householdShares)
+          .set({ endedAt: now, ...bumped(standing) })
+          .where(eq(householdShares.id, standing.id))
+          .returning()
+      : [];
+    const [accepted] = await tx
+      .update(householdShares)
+      .set({
+        receivingHouseholdId: current,
+        acceptedAt: now,
+        expiresAt: resolveShareLinkExpiresAt(
+          ShareLinkExpiryPolicySchema.parse(share.expiryPolicy),
+          now
+        ),
+        ...bumped(share),
+      })
+      .where(eq(householdShares.id, share.id))
+      .returning();
+
+    return { share: accepted!, ended: ended ?? null };
+  });
+}
+
+/** Removes every share a household gives or receives, in the caller's transaction, before the
+ * household goes; answers those not ended, to be announced to the other side. */
+export async function removeHouseholdSharesTx(
+  tx: DbTransaction,
+  householdId: string
+): Promise<HouseholdShareRow[]> {
+  const removed = await tx
+    .delete(householdShares)
+    .where(
+      or(
+        eq(householdShares.sharingHouseholdId, householdId),
+        eq(householdShares.receivingHouseholdId, householdId)
+      )
+    )
+    .returning();
+
+  return removed.filter((share) => share.endedAt === null);
+}

@@ -21,6 +21,7 @@ export type * from "./dto/admin-jobs";
 export type * from "./dto/admin-users";
 export type * from "./dto/favorites";
 export type * from "./dto/share-links";
+export type * from "./dto/household-shares";
 export type * from "./dto/cookbook";
 export * from "./optimistic";
 export * from "./uploads";
