@@ -111,20 +111,6 @@ describe("TagPicker chips", () => {
     expect(screen.getByTestId("tags")).toHaveTextContent(/^Café$/);
   });
 
-  it("removes the last Tag on Backspace in the empty field, and nothing while text is there", async () => {
-    const user = userEvent.setup();
-
-    render(<Tags initial={["BBQ", "Café"]} />);
-
-    const field = screen.getByRole("combobox", { name: "addTag" });
-
-    await user.type(field, "x{Backspace}");
-    expect(screen.getByTestId("tags")).toHaveTextContent("BBQ|Café");
-
-    await user.keyboard("{Backspace}");
-    expect(screen.getByTestId("tags")).toHaveTextContent(/^BBQ$/);
-  });
-
   it("says the list could not be read, with a way to read it again", async () => {
     const user = userEvent.setup();
 

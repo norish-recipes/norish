@@ -248,33 +248,54 @@ describe("RecipeForm categories", () => {
     videos: [],
   };
 
-  it("offers the recipe's household's list and the recipe's own, labelling only built-ins", async () => {
-    renderEditor(<RecipeEditorScreen initialData={mojito} mode="edit" />);
+  /** Opens the Category field's list, which shows once the household's list is read. */
+  async function openCategories(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole("combobox", { name: "addCategory" }));
+    await screen.findByRole("option", { name: "Breakfast" });
+  }
 
-    expect(await screen.findByRole("button", { name: "Breakfast" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Puddings" })).toHaveAttribute(
-      "aria-pressed",
-      "false"
-    );
-    expect(screen.getByRole("button", { name: "Cocktails" })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
+  /** The list is read: opened once, and shut again. */
+  async function categoriesRead(user: ReturnType<typeof userEvent.setup>) {
+    await openCategories(user);
+    await user.keyboard("{Escape}");
+  }
+
+  /** The Categories the recipe carries, by their chips' crosses. */
+  function carried() {
+    return screen
+      .getAllByRole("button", { name: /^removeNamed /, hidden: true })
+      .map((cross) => cross.getAttribute("aria-label")?.replace("removeNamed ", ""))
+      .sort();
+  }
+
+  it("offers the recipe's household's list and carries the recipe's own, labelling only built-ins", async () => {
+    const user = userEvent.setup();
+
+    renderEditor(<RecipeEditorScreen initialData={mojito} mode="edit" />);
+    await openCategories(user);
+
+    expect(screen.getByRole("option", { name: "Puddings" })).toBeInTheDocument();
+    // What the recipe carries is a chip, and is not offered again.
+    expect(screen.queryByRole("option", { name: "Cocktails" })).not.toBeInTheDocument();
+    expect(carried()).toEqual(["Cocktails"]);
   });
 
   it("reads the list of another household's recipe being edited, not the editor's", async () => {
     renderEditor(<RecipeEditorScreen initialData={mojito} mode="edit" />);
 
-    await screen.findByRole("button", { name: "Breakfast" });
-    expect(sentReads).toHaveBeenCalledWith("lists.list", { kind: "category", recipeId: mojito.id });
+    await waitFor(() =>
+      expect(sentReads).toHaveBeenCalledWith("lists.list", {
+        kind: "category",
+        recipeId: mojito.id,
+      })
+    );
   });
 
   it("reads the household's own list for a recipe of the reader's household, as the cache has it", async () => {
     mocks.readerHousehold = "household-1";
     renderEditor(<RecipeEditorScreen initialData={mojito} mode="edit" />);
 
-    await screen.findByRole("button", { name: "Breakfast" });
-    expect(sentReads).toHaveBeenCalledWith("lists.list", { kind: "category" });
+    await waitFor(() => expect(sentReads).toHaveBeenCalledWith("lists.list", { kind: "category" }));
     expect(sentReads).not.toHaveBeenCalledWith(
       "lists.list",
       expect.objectContaining({ recipeId: mojito.id })
@@ -285,24 +306,17 @@ describe("RecipeForm categories", () => {
     await user.type(screen.getByRole("combobox", { name: "addCategory" }), text);
   }
 
-  function pressedChips() {
-    return screen
-      .getAllByRole("button", { pressed: true, hidden: true })
-      .map((chip) => chip.textContent)
-      .sort();
-  }
-
-  it("selects the existing chip for another casing, without creating anything", async () => {
+  it("picks the existing Category for another casing, without creating anything", async () => {
     const user = userEvent.setup();
 
     renderEditor(<RecipeEditorScreen initialData={mojito} mode="edit" />);
-    await screen.findByRole("button", { name: "Puddings" });
+    await categoriesRead(user);
     await typeCategory(user, "puddings");
 
     expect(screen.queryByRole("option", { name: /^create/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole("option", { name: "Puddings" }));
 
-    await waitFor(() => expect(pressedChips()).toEqual(["Cocktails", "Puddings"]));
+    await waitFor(() => expect(carried()).toEqual(["Cocktails", "Puddings"]));
     expect(sentWrites).not.toHaveBeenCalledWith("lists.add", expect.anything());
   });
 
@@ -310,11 +324,11 @@ describe("RecipeForm categories", () => {
     const user = userEvent.setup();
 
     renderEditor(<RecipeEditorScreen initialData={mojito} mode="edit" />);
-    await screen.findByRole("button", { name: "Puddings" });
+    await categoriesRead(user);
     await typeCategory(user, "  Long   drinks ");
     await user.click(screen.getByRole("option", { name: "create Long drinks" }));
 
-    await waitFor(() => expect(pressedChips()).toEqual(["Cocktails", "Long drinks"]));
+    await waitFor(() => expect(carried()).toEqual(["Cocktails", "Long drinks"]));
     expect(sentWrites).toHaveBeenCalledWith("lists.add", {
       kind: "category",
       name: "Long drinks",
@@ -328,13 +342,13 @@ describe("RecipeForm categories", () => {
       const user = userEvent.setup();
 
       renderEditor(<RecipeEditorScreen initialData={mojito} mode="edit" />);
-      await screen.findByRole("button", { name: "Puddings" });
+      await categoriesRead(user);
       await typeCategory(user, typed);
 
       expect(screen.queryByRole("option", { name: /^create/ })).not.toBeInTheDocument();
       await user.click(screen.getByRole("option", { name: "Breakfast" }));
 
-      await waitFor(() => expect(pressedChips()).toEqual(["Breakfast", "Cocktails"]));
+      await waitFor(() => expect(carried()).toEqual(["Breakfast", "Cocktails"]));
     }
   );
 
@@ -342,7 +356,7 @@ describe("RecipeForm categories", () => {
     const user = userEvent.setup();
 
     renderEditor(<RecipeEditorScreen initialData={mojito} mode="edit" />);
-    await screen.findByRole("button", { name: "Puddings" });
+    await categoriesRead(user);
     await typeCategory(user, "x".repeat(41));
 
     expect(screen.queryByRole("option", { name: /^create/ })).not.toBeInTheDocument();
@@ -353,9 +367,9 @@ describe("RecipeForm categories", () => {
     const user = userEvent.setup();
 
     renderEditor(<RecipeEditorScreen mode="create" />);
-    await screen.findByRole("button", { name: "Breakfast" });
+    await openCategories(user);
+    await user.click(screen.getByRole("option", { name: "Breakfast" }));
     fillRequiredFields();
-    fireEvent.click(screen.getByRole("button", { name: "Breakfast" }));
     await typeCategory(user, "Typed but never created");
     await user.keyboard("{Escape}");
     fireEvent.click(await screen.findByRole("button", { name: "createRecipe" }));
@@ -373,13 +387,13 @@ describe("RecipeForm categories", () => {
     const user = userEvent.setup();
 
     renderEditor(<RecipeEditorScreen mode="create" />);
-    await screen.findByRole("button", { name: "Breakfast" });
+    await categoriesRead(user);
     fillRequiredFields();
     await typeCategory(user, "Ontbijt");
     await user.click(screen.getByRole("option", { name: "Breakfast" }));
-    await waitFor(() => expect(pressedChips()).toEqual(["Breakfast"]));
+    await waitFor(() => expect(carried()).toEqual(["Breakfast"]));
 
-    fireEvent.click(screen.getByRole("button", { name: "Breakfast" }));
+    fireEvent.click(screen.getByRole("button", { name: "removeNamed Breakfast" }));
     fireEvent.click(screen.getByRole("button", { name: "createRecipe" }));
 
     await waitFor(() =>

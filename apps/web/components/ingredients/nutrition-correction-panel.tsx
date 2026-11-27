@@ -94,7 +94,6 @@ export function NutritionCorrectionPanel({
       }}
     >
       <Panel.Body data-testid="nutrition-correction" sections>
-        <p className="text-muted text-sm">{t("correctIntro")}</p>
         {facts.map((fact) => (
           <FactEditor
             key={fact}

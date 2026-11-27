@@ -16,4 +16,10 @@ describe("Note", () => {
     expect(screen.getByTestId("merge")).toBeInTheDocument();
     expect(container.querySelectorAll("svg")).toHaveLength(1);
   });
+
+  it("draws the status's own icon when given neither a lock nor an icon", () => {
+    const { container } = render(<Note>Every household is offered this.</Note>);
+
+    expect(container.querySelectorAll("svg")).toHaveLength(1);
+  });
 });

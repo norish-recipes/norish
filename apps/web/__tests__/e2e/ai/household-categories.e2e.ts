@@ -84,10 +84,7 @@ test("a household adds Drinks from the form and filters by it; another is never 
     // A new Category is made by the Create row, never by typing it and saving.
     await a.page.getByRole("combobox", { name: "Add a category" }).fill("Drinks");
     await a.page.getByRole("option", { name: 'Create "Drinks"' }).click();
-    await expect(a.page.getByRole("button", { name: "Drinks", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
+    await expect(a.page.getByRole("button", { name: "Remove Drinks" })).toBeVisible();
     await a.page.getByRole("button", { name: "Save Changes" }).click();
     await waitForRecipe(aiStack.baseURL, aCookies, mojitoId, (recipe) =>
       recipe.categories.includes("Drinks")
@@ -110,8 +107,9 @@ test("a household adds Drinks from the form and filters by it; another is never 
 
   try {
     await b.page.goto(`/recipes/edit/${bRecipeId}`);
-    await expect(b.page.getByRole("button", { name: "Breakfast", exact: true })).toBeVisible();
-    await expect(b.page.getByRole("button", { name: "Drinks", exact: true })).toHaveCount(0);
+    await b.page.getByRole("combobox", { name: "Add a category" }).click();
+    await expect(b.page.getByRole("option", { name: "Breakfast", exact: true })).toBeVisible();
+    await expect(b.page.getByRole("option", { name: "Drinks", exact: true })).toHaveCount(0);
 
     await b.page.goto("/");
     const filters = await openFilters(b.page);

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PanelComboBoxPopover } from "@/components/Panel/Panel";
+import { ComboBoxTrigger } from "@/components/shared/combo-box";
 import { SalePrice } from "@/features/groceries/components/list/sale-price";
 import { usePackSizeWords } from "@/features/groceries/hooks/use-pack-size-words";
 import { FIELD_CLASS, FIELD_STYLE } from "@/features/groceries/lib/grocery-field";
@@ -228,7 +229,7 @@ export function GroceryProductField({
             style={FIELD_STYLE}
             onFocus={field.ask}
           />
-          <ComboBox.Trigger />
+          <ComboBoxTrigger />
         </ComboBox.InputGroup>
         <PanelComboBoxPopover>
           <ListBox renderEmptyState={() => null}>

@@ -20,14 +20,17 @@ vi.mock("@norish/shared-react/lists", async (importOriginal) => ({
 
 /** The picker's own behaviour is tested with it; here it stands for picking a row of the list. */
 vi.mock("@/components/shared/entry-combo-box", () => ({
-  EntryComboBox: ({
+  EntryField: ({
+    chips,
     isSelected,
     onSelect,
   }: {
+    chips: React.ReactNode;
     isSelected: (entry: { id: string; name: string }) => boolean;
     onSelect: (entry: { id: string; name: string }) => void;
   }) => (
     <div>
+      {chips}
       {mocks.cuisines
         .filter((cuisine) => !isSelected(cuisine))
         .map((cuisine) => (
@@ -37,20 +40,9 @@ vi.mock("@/components/shared/entry-combo-box", () => ({
         ))}
     </div>
   ),
-}));
-
-vi.mock("@/components/shared/chip-button", () => ({
-  ChipButton: ({
-    children,
-    onClick,
-    "aria-label": label,
-  }: {
-    children?: React.ReactNode;
-    onClick?: () => void;
-    "aria-label"?: string;
-  }) => (
-    <button aria-label={label} onClick={onClick}>
-      {children}
+  EntryChip: ({ label, onRemove }: { label: string; onRemove: () => void }) => (
+    <button aria-label={`removeNamed ${label}`} onClick={onRemove}>
+      {label}
     </button>
   ),
 }));

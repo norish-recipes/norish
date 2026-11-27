@@ -20,12 +20,14 @@ interface NoteProps {
  * them: an icon that says what kind of note it is, so its words need no
  * "Note:" in front. One shape for every note in a card or a dialog.
  */
-export function Note({ status = "default", title, locked, icon: Icon, children }: NoteProps) {
+export function Note({ status = "default", title, locked, icon, children }: NoteProps) {
+  const Icon = icon ?? (locked ? LockClosedIcon : undefined);
+
   return (
     <Alert className="bg-surface-secondary rounded-2xl shadow-none" status={status}>
+      {/* No child at all leaves the indicator its status's own icon; an empty one drew a gap. */}
       <Alert.Indicator>
-        {Icon ? <Icon aria-hidden className="size-5" /> : null}
-        {locked && !Icon ? <LockClosedIcon aria-hidden className="size-5" /> : null}
+        {Icon ? <Icon aria-hidden className="size-5" /> : undefined}
       </Alert.Indicator>
       <Alert.Content className="gap-1">
         {title ? <Alert.Title>{title}</Alert.Title> : null}

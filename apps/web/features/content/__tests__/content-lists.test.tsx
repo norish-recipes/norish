@@ -153,7 +153,7 @@ describe("the list", () => {
     await renderList("cuisine");
 
     expect(screen.getByText("sections.ownCuisines")).toBeInTheDocument();
-    expect(screen.getByText("sections.server")).toBeInTheDocument();
+    expect(screen.getByText("sections.builtIn")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "help.server" })).toBeInTheDocument();
     expect(rows()).toEqual(["Manado", "Italian"]);
     expect(screen.getByRole("button", { name: /^Manado/ })).toHaveTextContent("recipes count=2");

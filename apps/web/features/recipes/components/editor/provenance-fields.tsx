@@ -1,7 +1,7 @@
 "use client";
 
-import { ChipButton } from "@/components/shared/chip-button";
-import { EntryComboBox } from "@/components/shared/entry-combo-box";
+import { ComboBoxPopover, ComboBoxTrigger } from "@/components/shared/combo-box";
+import { EntryChip, EntryField } from "@/components/shared/entry-combo-box";
 import { ComboBox, Input, Label, ListBox, TextArea, TextField } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -53,7 +53,6 @@ export default function ProvenanceFields({
 }: ProvenanceFieldsProps) {
   const locale = useLocale();
   const t = useTranslations("recipes.form");
-  const tEditor = useTranslations("recipes.editor");
   const { entries: cuisines } = useListEntries("cuisine", recipeId);
   const countries = listCountryOptions(locale);
 
@@ -87,9 +86,9 @@ export default function ProvenanceFields({
           <Label>{t("originCountry")}</Label>
           <ComboBox.InputGroup>
             <Input placeholder={t("originCountryPlaceholder")} />
-            <ComboBox.Trigger />
+            <ComboBoxTrigger />
           </ComboBox.InputGroup>
-          <ComboBox.Popover>
+          <ComboBoxPopover>
             <ListBox>
               {/* The same words as the placeholder, because picking this row and
                   never having picked anything leave the field in one state. */}
@@ -102,7 +101,7 @@ export default function ProvenanceFields({
                 </ListBox.Item>
               ))}
             </ListBox>
-          </ComboBox.Popover>
+          </ComboBoxPopover>
         </ComboBox>
 
         <TextField
@@ -118,26 +117,21 @@ export default function ProvenanceFields({
       <div className="flex flex-col gap-2">
         <span className="text-sm font-medium">{t("cuisines")}</span>
         <p className="text-muted text-sm">{t("cuisinesHelp")}</p>
-        {chosen.length > 0 ? (
-          <div className="flex flex-wrap gap-2">
-            {chosen.map((cuisine) => (
-              <ChipButton
-                key={cuisine.id}
-                aria-label={tEditor("removeNamed", { name: cuisine.name })}
-                className="h-8 cursor-pointer rounded-full px-3 text-sm"
-                color="accent"
-                variant="primary"
-                onClick={() =>
-                  patch({ cuisineIds: value.cuisineIds.filter((id) => id !== cuisine.id) })
-                }
-              >
-                {cuisine.name}
-              </ChipButton>
-            ))}
-          </div>
-        ) : null}
-        <EntryComboBox
+        <EntryField
           opensOnFocus
+          chips={
+            chosen.length > 0
+              ? chosen.map((cuisine) => (
+                  <EntryChip
+                    key={cuisine.id}
+                    label={cuisine.name}
+                    onRemove={() =>
+                      patch({ cuisineIds: value.cuisineIds.filter((id) => id !== cuisine.id) })
+                    }
+                  />
+                ))
+              : null
+          }
           kind="cuisine"
           label={t("cuisines")}
           placeholder={t("cuisines")}

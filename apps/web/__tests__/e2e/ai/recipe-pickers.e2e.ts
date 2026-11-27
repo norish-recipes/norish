@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import { userIdOf } from "../harness/accounts";
 import { signedInContext, signIn } from "../harness/auth";
 import { seedRecipe, waitForRecipe } from "../harness/recipes";
+import { settled } from "../harness/settled";
 import { callTrpc, queryTrpc } from "../harness/trpc";
 import { expect, MEMBER, test } from "./fixture";
 
@@ -219,3 +220,99 @@ for (const view of ["everyone", "household"] as const) {
     }
   });
 }
+
+test("opening the Country list never scrolls the page, which would close it again", async ({
+  browser,
+  aiStack,
+}) => {
+  const word = `Open${Date.now().toString(36)}`;
+  const recipeName = `${word} Stew`;
+  // A country deep in the list, so its row is scrolled into view inside the list.
+  const recipeId = await seedRecipe(await userIdOf(MEMBER), recipeName, ["leek"], {
+    steps: [{ step: "Stir", systemUsed: "metric", order: 0 }],
+    originCountry: "VN",
+    originCountryName: "Vietnam",
+  });
+  const context = await signedInContext(browser, aiStack.baseURL, MEMBER, {
+    viewport: { width: 1280, height: 800 },
+  });
+
+  try {
+    const page = await context.newPage();
+
+    await openEditor(page, recipeId, recipeName);
+    const country = page.getByRole("combobox", { name: "Country" });
+    const chevron = country
+      .locator("xpath=ancestor::*[@data-slot='combo-box'][1]")
+      .getByRole("button");
+
+    await expect(country).toHaveValue("Vietnam");
+
+    /** Puts the field's top `top` px into the window, closed and unfocused, and returns scrollY. */
+    const place = async (top: number) => {
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await expect(country).toHaveAttribute("aria-expanded", "false");
+      await country.evaluate((field, top) => {
+        window.scrollTo(0, window.scrollY + field.getBoundingClientRect().top - top);
+      }, top);
+
+      return settled(page, () => page.evaluate(() => window.scrollY));
+    };
+    /** The list is still open once its enter animation is over, and the page never moved. */
+    const staysOpen = async (scrollY: number) => {
+      await expect(page.getByRole("listbox")).toBeVisible();
+      await expect(page.locator("[data-slot='combo-box-popover']")).not.toHaveAttribute(
+        "data-entering"
+      );
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+      await expect(country).toHaveAttribute("aria-expanded", "true");
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+    };
+
+    /** Holds the list's animations on their first frame, or plays them out, after two frames. */
+    const animations = async (to: "hold" | "finish") => {
+      await page.evaluate(async (to) => {
+        const popover = document.querySelector("[data-slot='combo-box-popover']");
+
+        for (const animation of popover?.getAnimations() ?? []) {
+          if (to === "hold") {
+            animation.pause();
+            animation.currentTime = 0;
+          } else {
+            animation.finish();
+          }
+        }
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }, to);
+    };
+
+    // By keyboard, with the field in full view.
+    const middle = await place(400);
+
+    // Tabbing back from Region, as a keyboard user reaches it.
+    await page
+      .getByRole("textbox", { name: "Region" })
+      .evaluate((region) => (region as HTMLInputElement).focus({ preventScroll: true }));
+    await page.keyboard.press("Shift+Tab");
+    await expect(country).toBeFocused();
+    // Focus opens the list; held on its first enter frame, ArrowDown scrolls the next row into view.
+    await expect(page.getByRole("listbox")).toBeVisible();
+    await animations("hold");
+    await page.keyboard.press("ArrowDown");
+    await animations("finish");
+    await staysOpen(middle);
+    await expect(
+      page.locator(`[id="${await country.getAttribute("aria-activedescendant")}"]`)
+    ).toBeInViewport();
+
+    // By the chevron of a field half below the window: focusing it would scroll it into view.
+    const edge = await place(800 - 28);
+    const box = await chevron.boundingBox();
+
+    if (!box) throw new Error("The Country chevron has no box");
+    await page.mouse.click(box.x + box.width / 2, Math.min(box.y + box.height / 2, 800 - 4));
+    await staysOpen(edge);
+  } finally {
+    await context.close();
+  }
+});

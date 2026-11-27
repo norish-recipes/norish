@@ -136,7 +136,9 @@ test("a member sees a server Cuisine read only, and an admin edits and deletes i
 
     const panel = asMember.page.getByRole("dialog", { name: basque });
 
-    await expect(panel).toContainText("Your server admin keeps this cuisine for every household.");
+    await expect(panel).toContainText(
+      "Your server admin manages this cuisine for every household."
+    );
     await expect(panel.getByTestId("content-entry-name")).toHaveAttribute("readonly", "");
     await expect(panel.getByTestId("content-delete")).toHaveCount(0);
     await expect(panel.getByTestId("content-save")).toHaveCount(0);

@@ -1,6 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { use, useEffect, useRef, useState } from "react";
+import { ComboBoxPopover } from "@/components/shared/combo-box";
+import { CARRIED_CHIP, ChipCross } from "@/components/shared/sortable-tag-chips";
 import { Button, ComboBox, Input, Label, ListBox } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { ComboBoxStateContext } from "react-aria-components";
@@ -24,24 +27,29 @@ interface EntryComboBoxProps {
   entryLabel?: (name: string) => string;
   /** Open on focus and list everything, for a short list; else only once something is typed. */
   opensOnFocus?: boolean;
-  /** Backspace in the empty field, for a field that holds chips. */
-  onBackspaceEmpty?: () => void;
-  className?: string;
-  inputClassName?: string;
-  inputVariant?: "primary" | "secondary";
 }
 
 /**
  * Opens the list once it has rows for the text in the focused field. React Aria opens only when
  * the text changes and its rows catch up a render later, so a paste into an empty list stayed shut.
+ * `closesEmpty` shuts it again once the text is gone, as a pick leaves it.
  */
-function OpenOnRows({ rows, typed }: { rows: number; typed: string }) {
+function ListFollowsText({
+  rows,
+  typed,
+  closesEmpty,
+}: {
+  rows: number;
+  typed: string;
+  closesEmpty: boolean;
+}) {
   const state = use(ComboBoxStateContext);
 
   useEffect(() => {
-    if (state?.isFocused && !state.isOpen && rows > 0 && typed.trim() !== "")
-      state.open(null, "input");
-  }, [state, rows, typed]);
+    if (!state?.isFocused) return;
+    if (!state.isOpen && rows > 0 && typed.trim() !== "") state.open(null, "input");
+    else if (state.isOpen && closesEmpty && typed === "") state.close();
+  }, [state, rows, typed, closesEmpty]);
 
   return null;
 }
@@ -59,10 +67,6 @@ export function EntryComboBox({
   placeholder,
   entryLabel,
   opensOnFocus = false,
-  onBackspaceEmpty,
-  className,
-  inputClassName,
-  inputVariant = "secondary",
 }: EntryComboBoxProps) {
   const t = useTranslations("recipes.picker");
   const tActions = useTranslations("common.actions");
@@ -101,7 +105,7 @@ export function EntryComboBox({
   const problemId = `${label}-problem`;
 
   return (
-    <div ref={fieldRef} className={className}>
+    <div ref={fieldRef}>
       <ComboBox
         allowsEmptyCollection={offer.kind === "tooLong"}
         className="w-full"
@@ -110,7 +114,7 @@ export function EntryComboBox({
         items={items}
         menuTrigger={opensOnFocus ? "focus" : "input"}
         value={picked}
-        variant={inputVariant}
+        variant="secondary"
         onChange={(key) => {
           // Leaving the field commits "nothing": the typed text goes. A list the page scrolled shut
           // commits it too, in a field still typed in, so the text stays and the list comes back.
@@ -132,20 +136,18 @@ export function EntryComboBox({
         }}
         onInputChange={setTyped}
       >
-        <OpenOnRows rows={items.length} typed={typed} />
+        <ListFollowsText closesEmpty={!opensOnFocus} rows={items.length} typed={typed} />
         <Label className="sr-only">{label}</Label>
         <Input
           aria-describedby={problem ? problemId : undefined}
-          className={inputClassName}
           placeholder={placeholder}
           style={{ fontSize: "16px" }}
-          variant={inputVariant}
+          variant="secondary"
           onKeyDown={(event) => {
-            if (event.key === "Backspace" && typed === "") onBackspaceEmpty?.();
             if (event.key === "Escape") setTyped("");
           }}
         />
-        <ComboBox.Popover>
+        <ComboBoxPopover>
           {/* Say why in the list itself: an open list hides the field below from a screen reader. */}
           <ListBox
             renderEmptyState={() => (
@@ -164,7 +166,7 @@ export function EntryComboBox({
               </ListBox.Item>
             )}
           </ListBox>
-        </ComboBox.Popover>
+        </ComboBoxPopover>
       </ComboBox>
       {problem ? (
         <div className="text-danger mt-1 text-sm" id={problemId} role="alert">
@@ -177,5 +179,27 @@ export function EntryComboBox({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** What a recipe carries from a list as `chips`, over the field that adds one. */
+export function EntryField({ chips, ...field }: EntryComboBoxProps & { chips: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2">
+      {chips ? <div className="flex flex-wrap gap-2">{chips}</div> : null}
+      <EntryComboBox {...field} />
+    </div>
+  );
+}
+
+/** A carried entry's chip, as a Tag's: its cross takes it off the recipe. */
+export function EntryChip({ label, onRemove }: { label: string; onRemove: () => void }) {
+  const t = useTranslations("recipes.editor");
+
+  return (
+    <span className={CARRIED_CHIP}>
+      {label}
+      <ChipCross label={t("removeNamed", { name: label })} onRemove={onRemove} />
+    </span>
   );
 }

@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChipButton } from "@/components/shared/chip-button";
-import { EntryComboBox } from "@/components/shared/entry-combo-box";
+import { EntryChip, EntryField } from "@/components/shared/entry-combo-box";
 import TagPicker from "@/components/shared/tag-picker";
 import IngredientInput from "@/features/recipes/components/editor/ingredient-input";
 import MeasurementSystemSelector from "@/features/recipes/components/editor/measurement-system-selector";
@@ -270,35 +269,27 @@ export function RecipeEditorScreen({ mode, initialData }: RecipeEditorScreenProp
             </div>
             <div>
               <p className="text-muted mb-3 text-base">{t("categoriesHelp")}</p>
-              <div className="flex flex-wrap gap-2">
-                {editor.categoryOptions.map((category) => {
-                  const active = hasName(form.categories, category);
-
-                  return (
-                    <ChipButton
-                      key={category}
-                      aria-pressed={active}
-                      className="chip--on-ground h-8 cursor-pointer rounded-full px-3 text-sm"
-                      color={active ? "accent" : "default"}
-                      variant={active ? "primary" : "tertiary"}
-                      onClick={() => editor.toggleCategory(category)}
-                    >
-                      {categoryLabel(category)}
-                    </ChipButton>
-                  );
-                })}
-                <EntryComboBox
-                  className="w-44"
-                  entryLabel={categoryLabel}
-                  inputClassName="h-8 rounded-full px-3 text-sm"
-                  kind="category"
-                  label={t("addCategory")}
-                  placeholder={t("addCategory")}
-                  recipeId={editor.listRecipeId}
-                  isSelected={(entry) => hasName(form.categories, entry.name)}
-                  onSelect={(entry) => editor.addCategory(entry.name)}
-                />
-              </div>
+              <EntryField
+                opensOnFocus
+                chips={
+                  form.categories.length > 0
+                    ? form.categories.map((category) => (
+                        <EntryChip
+                          key={category}
+                          label={categoryLabel(category)}
+                          onRemove={() => editor.toggleCategory(category)}
+                        />
+                      ))
+                    : null
+                }
+                entryLabel={categoryLabel}
+                kind="category"
+                label={t("addCategory")}
+                placeholder={t("addCategory")}
+                recipeId={editor.listRecipeId}
+                isSelected={(entry) => hasName(form.categories, entry.name)}
+                onSelect={(entry) => editor.addCategory(entry.name)}
+              />
             </div>
           </div>
         </section>

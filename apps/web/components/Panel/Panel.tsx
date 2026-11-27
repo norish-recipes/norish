@@ -1,8 +1,9 @@
 "use client";
 
 import React, { createContext, ReactNode, use, useCallback, useState } from "react";
+import { ComboBoxPopover } from "@/components/shared/combo-box";
 import { useIsMobile } from "@/hooks/use-is-mobile";
-import { CloseButton, ComboBox } from "@heroui/react";
+import { CloseButton } from "@heroui/react";
 import { UNSAFE_PortalProvider } from "react-aria";
 import { twMerge } from "tailwind-merge";
 import { Drawer } from "vaul";
@@ -77,12 +78,12 @@ export function PanelComboBoxPopover({ children }: { children: ReactNode }) {
 
   return (
     <PanelPortal>
-      <ComboBox.Popover
+      <ComboBoxPopover
         maxHeight={phone ? PHONE_RESULTS_MAX_HEIGHT : undefined}
         placement={phone ? "top" : undefined}
       >
         {children}
-      </ComboBox.Popover>
+      </ComboBoxPopover>
     </PanelPortal>
   );
 }

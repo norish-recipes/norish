@@ -29,6 +29,24 @@ interface TagRemoval {
   onRemove: (tag: string) => void;
 }
 
+/** A chip of something the recipe carries: the accent pill, with room at its end for a cross. */
+export const CARRIED_CHIP =
+  "bg-accent text-accent-foreground inline-flex items-center gap-1 rounded-full py-1.5 pr-1.5 pl-3 text-xs font-medium";
+
+/** The cross at a chip's end that takes it off. */
+export function ChipCross({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <button
+      aria-label={label}
+      className="hover:bg-accent-foreground/20 inline-flex size-4 cursor-pointer items-center justify-center rounded-full transition-colors"
+      type="button"
+      onClick={onRemove}
+    >
+      <XMarkIcon aria-hidden className="size-3" />
+    </button>
+  );
+}
+
 interface SortableTagItemProps {
   tag: string;
   removal?: TagRemoval;
@@ -49,11 +67,7 @@ function SortableTagItem({ tag, removal, onActivate }: SortableTagItemProps) {
   return (
     // A Tag on the recipe is an active chip, filled like a selected filter chip. The name is the
     // drag handle and does what `onActivate` says; the cross, when there is one, removes it.
-    <span
-      ref={setNodeRef}
-      className="bg-accent text-accent-foreground inline-flex items-center gap-1 rounded-full py-1.5 pr-1.5 pl-3 text-xs font-medium"
-      style={style}
-    >
+    <span ref={setNodeRef} className={CARRIED_CHIP} style={style}>
       <button
         className="cursor-grab touch-none active:cursor-grabbing"
         type="button"
@@ -64,14 +78,7 @@ function SortableTagItem({ tag, removal, onActivate }: SortableTagItemProps) {
         {tag}
       </button>
       {removal ? (
-        <button
-          aria-label={removal.label(tag)}
-          className="hover:bg-accent-foreground/20 inline-flex size-4 cursor-pointer items-center justify-center rounded-full transition-colors"
-          type="button"
-          onClick={() => removal.onRemove(tag)}
-        >
-          <XMarkIcon aria-hidden className="size-3" />
-        </button>
+        <ChipCross label={removal.label(tag)} onRemove={() => removal.onRemove(tag)} />
       ) : null}
     </span>
   );
