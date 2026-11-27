@@ -234,7 +234,7 @@ describe("ShareLinksTableCard", () => {
     expect(readLink).not.toHaveBeenCalledWith("share-3");
   });
 
-  it("keeps the name and actions at phone width, the status under the name", () => {
+  it("keeps the name and actions at phone width, the status and kind under the name", () => {
     render(
       <ShareLinksTableCard
         isLoading={false}
@@ -253,6 +253,6 @@ describe("ShareLinksTableCard", () => {
       within(screen.getByRole("rowheader", { name: /Pasta/ }))
         .getByText("Active")
         .closest(".sm\\:hidden")
-    ).not.toBeNull();
+    ).toHaveTextContent("Recipe");
   });
 });

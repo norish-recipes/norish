@@ -124,8 +124,8 @@ export default function ShareLinksTableCard({
     ) : (
       <ShareLinkStatusChip status={share.status} />
     );
-  // A phone keeps the name and the actions, the status moving under the name; the rest waits
-  // for a wider screen.
+  // A phone keeps the name and the actions, the status and kind moving under the name; the rest
+  // waits for a wider screen.
   const columns = [
     {
       key: "name",
@@ -134,7 +134,10 @@ export default function ShareLinksTableCard({
       render: (share: ShareRow) => (
         <div className="flex flex-col items-start gap-1">
           <span>{share.name}</span>
-          <span className="sm:hidden">{status(share)}</span>
+          <span className="text-muted flex items-center gap-2 text-sm sm:hidden">
+            {status(share)}
+            {tKinds(share.target.kind)}
+          </span>
         </div>
       ),
     },
