@@ -50,7 +50,8 @@ export function useHouseholdMutations(): HouseholdMutationsResult {
     showError(error, `household:${action}`);
   };
 
-  // A refused join is told in the reader's language; any other failure as the server gave it.
+  // A refused join says only its outcome, in the reader's language; any other failure as the
+  // server gave it.
   const onJoinError = (error: unknown) => {
     const refusal = error instanceof Error ? joinRefusalOf(error.message) : undefined;
 
@@ -58,8 +59,7 @@ export function useHouseholdMutations(): HouseholdMutationsResult {
     void invalidate();
     toast.show({
       severity: "danger",
-      title: toast.translate("common.errors.operationFailed"),
-      description: toast.translate(JOIN_REFUSAL_COPY[refusal]),
+      title: toast.translate(JOIN_REFUSAL_COPY[refusal]),
     });
   };
 

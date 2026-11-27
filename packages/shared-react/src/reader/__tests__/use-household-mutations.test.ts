@@ -150,8 +150,7 @@ describe("useHouseholdMutations", () => {
       await waitFor(() =>
         expect(adapter.toast.show).toHaveBeenCalledExactlyOnceWith({
           severity: "danger",
-          title: "common.errors.operationFailed",
-          description: `common.household.joinRefused.${copy}`,
+          title: `common.household.joinRefused.${copy}`,
         })
       );
       expect(adapter.showError).not.toHaveBeenCalled();
