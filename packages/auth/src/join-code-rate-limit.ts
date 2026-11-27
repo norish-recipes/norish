@@ -1,4 +1,4 @@
-import { valkeySecondaryStorage } from "./secondary-storage";
+import { consumeFixedWindow } from "./fixed-window";
 
 export const JOIN_CODE_TRIES = 5;
 export const JOIN_CODE_WINDOW_SECONDS = 15 * 60;
@@ -8,10 +8,5 @@ export const JOIN_CODE_WINDOW_SECONDS = 15 * 60;
  * uses; false past the fifth. Throws when Valkey is unreachable, so no try goes uncounted.
  */
 export async function consumeJoinCodeTry(userId: string): Promise<boolean> {
-  const count = await valkeySecondaryStorage.increment(
-    `join-code-tries:${userId}`,
-    JOIN_CODE_WINDOW_SECONDS
-  );
-
-  return count <= JOIN_CODE_TRIES;
+  return consumeFixedWindow(`join-code-tries:${userId}`, JOIN_CODE_WINDOW_SECONDS, JOIN_CODE_TRIES);
 }
