@@ -1,12 +1,12 @@
 // @vitest-environment node
-/** Clearing done archives: the rows stay, off the list, until the cleanup ages them out. */
+/** Bulk removals archive: the rows stay, off the list, until the cleanup ages them out. */
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import {
-  archiveDoneInStore,
+  archiveGroceryByIds,
   assignGroceryToStore,
-  deleteDoneGroceriesBefore,
+  deleteAgedOutGroceriesBefore,
   deleteGroceryByIds,
   findStoreGroceryFood,
   getGroceriesByIds,
@@ -67,33 +67,52 @@ describe("archived groceries", () => {
   const stored = async (id: string) =>
     (await getTestDb().select().from(groceries).where(eq(groceries.id, id)))[0];
 
-  it("keeps the cleared rows but leaves them off the list, done or not", async () => {
+  it("keeps the cleared rows but leaves them off the list, done or open", async () => {
     const done = await insert("Milk", { isDone: true });
     const open = await insert("Bread");
+    const kept = await insert("Eggs");
 
-    expect(await archiveDoneInStore(householdId, storeId, [done])).toEqual([done.id]);
+    expect(await archiveGroceryByIds([done, open], householdId)).toEqual({
+      removedIds: [done.id, open.id],
+      staleIds: [],
+    });
 
     expect(await stored(done.id)).toMatchObject({ isArchived: true, version: done.version + 1 });
+    expect(await stored(open.id)).toMatchObject({ isArchived: true, isDone: false });
     // Pricing reads the list with done rows included.
     const listed = await listGroceriesByHousehold(householdId, { includeDone: true });
 
-    expect(listed.map((g) => g.id)).toEqual([open.id]);
-    expect(await getGroceriesByIds([done.id], householdId)).toEqual([]);
-    expect(await ownGroceryIds(householdId, [done.id, open.id])).toEqual(new Set([open.id]));
+    expect(listed.map((g) => g.id)).toEqual([kept.id]);
+    expect(await getGroceriesByIds([done.id, open.id], householdId)).toEqual([]);
+    expect(await ownGroceryIds(householdId, [done.id, kept.id])).toEqual(new Set([kept.id]));
     expect(await countGroceriesInStore(storeId, householdId)).toBe(1);
   });
 
-  it("archives every done row of the Store when no snapshot is given, once", async () => {
-    const done = await insert("Milk", { isDone: true });
+  it("archives a row once, and answers stale for an older version", async () => {
+    const row = await insert("Milk");
 
-    expect(await archiveDoneInStore(householdId, storeId)).toEqual([done.id]);
-    expect(await archiveDoneInStore(householdId, storeId)).toEqual([]);
+    await archiveGroceryByIds([row], householdId);
+
+    expect(await archiveGroceryByIds([row], householdId)).toEqual({
+      removedIds: [],
+      staleIds: [row.id],
+    });
+  });
+
+  it("archives the Store's groceries when it is deleted with them", async () => {
+    const open = await insert("Bread");
+    const done = await insert("Milk", { isDone: true });
+    const result = await deleteStore(householdId, storeId, storeVersion, true, [open, done]);
+
+    expect(result).toMatchObject({ storeDeleted: true, deletedGroceryIds: [open.id, done.id] });
+    expect(await stored(open.id)).toMatchObject({ isArchived: true, storeId: null });
+    expect(await stored(done.id)).toMatchObject({ isArchived: true, storeId: null });
   });
 
   it("lets a Store with only archived rows be deleted, keeping them", async () => {
     const done = await insert("Milk", { isDone: true });
 
-    await archiveDoneInStore(householdId, storeId, [done]);
+    await archiveGroceryByIds([done], householdId);
     const result = await deleteStore(householdId, storeId, storeVersion, true, []);
 
     expect(result).toMatchObject({ storeDeleted: true, deletedGroceryIds: [] });
@@ -108,26 +127,54 @@ describe("archived groceries", () => {
     expect(await stored(row.id)).toBeUndefined();
   });
 
-  it("ages out an old archived row and keeps a recent one", async () => {
-    const old = await insert("Milk", { isDone: true, isArchived: true });
+  it("ages out old archived rows, open or recurring, and keeps recent and open listed ones", async () => {
+    const [recurring] = await getTestDb()
+      .insert(recurringGroceries)
+      .values({
+        householdId: testHouseholdOf(userId),
+        userId,
+        name: "Eggs",
+        recurrenceRule: "week",
+        recurrenceInterval: 1,
+        nextPlannedFor: "2020-01-01",
+      })
+      .returning();
+    const old = { updatedAt: new Date("2020-01-01") };
+    const oldOpen = await insert("Milk", { ...old, isArchived: true });
+    const oldRecurring = await insert("Eggs", {
+      ...old,
+      isArchived: true,
+      recurringGroceryId: recurring!.id,
+    });
     const recent = await insert("Bread", { isDone: true, isArchived: true });
+    const listedOpen = await insert("Butter", old);
+    const listedRecurring = await insert("Eggs", {
+      ...old,
+      isDone: true,
+      recurringGroceryId: recurring!.id,
+    });
 
-    await getTestDb()
-      .update(groceries)
-      .set({ updatedAt: new Date("2020-01-01") })
-      .where(eq(groceries.id, old.id));
-
-    expect(await deleteDoneGroceriesBefore("2021-01-01")).toBe(1);
-    expect(await stored(old.id)).toBeUndefined();
+    expect(await deleteAgedOutGroceriesBefore("2021-01-01")).toBe(2);
+    expect(await stored(oldOpen.id)).toBeUndefined();
+    expect(await stored(oldRecurring.id)).toBeUndefined();
     expect(await stored(recent.id)).toBeDefined();
+    expect(await stored(listedOpen.id)).toBeDefined();
+    expect(await stored(listedRecurring.id)).toBeDefined();
+  });
+
+  it("still ages out an old done non-recurring row on the list", async () => {
+    const row = await insert("Milk", { isDone: true, updatedAt: new Date("2020-01-01") });
+
+    expect(await deleteAgedOutGroceriesBefore("2021-01-01")).toBe(1);
+    expect(await stored(row.id)).toBeUndefined();
   });
 
   it("ages a cleared row by when it was last changed, not when it was cleared", async () => {
-    const old = await insert("Milk", { isDone: true, updatedAt: new Date("2020-01-01") });
+    const old = await insert("Milk", { updatedAt: new Date("2020-01-01") });
 
-    await archiveDoneInStore(householdId, storeId, [old]);
+    await archiveGroceryByIds([old], householdId);
 
-    expect(await deleteDoneGroceriesBefore("2021-01-01")).toBe(1);
+    expect(await deleteAgedOutGroceriesBefore("2021-01-01")).toBe(1);
     expect(await stored(old.id)).toBeUndefined();
   });
 
@@ -137,7 +184,7 @@ describe("archived groceries", () => {
     ]);
     const row = await insert("Kaas", { isDone: true, ingredientId: kaas });
 
-    await archiveDoneInStore(householdId, storeId, [row]);
+    await archiveGroceryByIds([row], householdId);
 
     await expect(findStoreGroceryFood(storeId, row.id)).resolves.toBeNull();
   });
@@ -145,7 +192,7 @@ describe("archived groceries", () => {
   it("lets no edit or merge write an archived row, with or without its version", async () => {
     const row = await insert("Milk", { isDone: true });
 
-    await archiveDoneInStore(householdId, storeId, [row]);
+    await archiveGroceryByIds([row], householdId);
     const archived = (await stored(row.id))!;
 
     expect(
@@ -158,7 +205,7 @@ describe("archived groceries", () => {
   it("lets no write reopen or change an archived row, even at its current version", async () => {
     const row = await insert("Milk", { isDone: true });
 
-    await archiveDoneInStore(householdId, storeId, [row]);
+    await archiveGroceryByIds([row], householdId);
     const archived = (await stored(row.id))!;
     const current = { id: row.id, version: archived.version };
 
@@ -184,7 +231,7 @@ describe("archived groceries", () => {
       .returning();
     const row = await insert("Milk", { isDone: true, recurringGroceryId: recurring!.id });
 
-    await archiveDoneInStore(householdId, storeId, [row]);
+    await archiveGroceryByIds([row], householdId);
     const archived = (await stored(row.id))!;
 
     expect(archived.isArchived).toBe(true);

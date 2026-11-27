@@ -27,6 +27,8 @@ const sends = vi.hoisted(() => ({
   create: vi.fn(),
   toggle: vi.fn(),
   update: vi.fn(),
+  delete: vi.fn(),
+  archive: vi.fn(),
 }));
 
 const procedure = (mutationFn: (input: unknown) => unknown) => ({
@@ -41,14 +43,14 @@ vi.mock("../../trpc", () => ({
       create: procedure(sends.create),
       toggle: procedure(sends.toggle),
       update: procedure(sends.update),
-      delete: unused,
+      delete: procedure(sends.delete),
+      archive: procedure(sends.archive),
       createRecurring: unused,
       updateRecurring: unused,
       deleteRecurring: unused,
       detachRecurring: unused,
       checkRecurring: unused,
       markAllDone: unused,
-      deleteDone: unused,
       assignToStore: unused,
       reorderInStore: unused,
     },
@@ -72,6 +74,7 @@ type Row = {
   isDone: boolean;
   storeId: string | null;
   sortOrder: number;
+  isArchived?: boolean;
 };
 type M = ReturnType<typeof useGroceriesMutations>;
 
@@ -109,6 +112,24 @@ function serverOf(rows: Record<string, Row>) {
           for (const { id } of current) write(id, { isDone: input.isDone });
 
           return { success: true, stale: current.length < input.groceries.length };
+        },
+      },
+      delete: {
+        mutate: async (input: {
+          groceries: Array<{ id: string; version: number }>;
+        }): Promise<Answers["delete"]> => {
+          for (const { id } of input.groceries) db.delete(id);
+
+          return { success: true, stale: false };
+        },
+      },
+      archive: {
+        mutate: async (input: {
+          groceries: Array<{ id: string; version: number }>;
+        }): Promise<Answers["archive"]> => {
+          for (const { id } of input.groceries) write(id, { isArchived: true });
+
+          return { success: true, stale: false };
         },
       },
       update: {
@@ -206,6 +227,17 @@ describe("grocery writes made offline, replayed", () => {
 
     expect(pass).toMatchObject({ removed: steps.length, parked: 0, conflicted: [] });
     expect(server.db.get("milk")).toMatchObject({ name: "Oat milk", version: 2, sortOrder: 1 });
+  });
+
+  it("replays a queued bulk removal as an archive and a single delete as a delete", async () => {
+    await offline([(m) => m.archiveGroceries(["milk"]), (m) => m.deleteGroceries(["eggs"])]);
+    const server = serverOf(rows());
+
+    const pass = await replay(server.client);
+
+    expect(pass).toMatchObject({ removed: 2, parked: 0, conflicted: [] });
+    expect(server.db.get("milk")).toMatchObject({ isArchived: true, version: 2 });
+    expect(server.db.has("eggs")).toBe(false);
   });
 
   it("parks an edit as Conflicted when another member changed the line meanwhile", async () => {

@@ -8,7 +8,7 @@ export const listGroceriesByHousehold = vi.fn();
 export const createGroceries = vi.fn();
 export const updateGroceries = vi.fn();
 export const deleteGroceryByIds = vi.fn();
-export const archiveDoneInStore = vi.fn();
+export const archiveGroceryByIds = vi.fn();
 export const ownGroceryIds = vi.fn();
 export const getGroceriesByIds = vi.fn();
 export const getGroceryRecipeLine = vi.fn();
@@ -49,7 +49,7 @@ export function resetDbMocks() {
   createGroceries.mockReset();
   updateGroceries.mockReset();
   deleteGroceryByIds.mockReset();
-  archiveDoneInStore.mockReset();
+  archiveGroceryByIds.mockReset();
   ownGroceryIds.mockReset();
   getGroceriesByIds.mockReset();
   getGroceryRecipeLine.mockReset().mockResolvedValue(null);

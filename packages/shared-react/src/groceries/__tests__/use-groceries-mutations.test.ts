@@ -32,7 +32,7 @@ const _mockMutations = {
   assignToStore: vi.fn(),
   reorderInStore: vi.fn(),
   markAllDone: vi.fn(),
-  deleteDone: vi.fn(),
+  archive: vi.fn(),
 };
 
 /** A procedure's mutation options as tRPC builds them: the caller's own, and its send. */
@@ -60,7 +60,7 @@ vi.mock("../../trpc", () => ({
       detachRecurring: procedure(_mockMutations.detachRecurring),
       checkRecurring: procedure(_mockMutations.checkRecurring),
       markAllDone: procedure(_mockMutations.markAllDone),
-      deleteDone: procedure(_mockMutations.deleteDone),
+      archive: procedure(_mockMutations.archive),
       assignToStore: procedure(_mockMutations.assignToStore),
       reorderInStore: procedure(_mockMutations.reorderInStore),
     },
@@ -528,6 +528,7 @@ describe("useGroceriesMutations", () => {
     it.each([
       ["toggle", (m: ReturnType<typeof useGroceriesMutations>) => m.toggleGroceries(["g1"], true)],
       ["delete", (m: ReturnType<typeof useGroceriesMutations>) => m.deleteGroceries(["g1"])],
+      ["archive", (m: ReturnType<typeof useGroceriesMutations>) => m.archiveGroceries(["g1"])],
     ] as const)("a %s the server refused toasts once", async (path, write) => {
       queryClient.setQueryData(
         ["groceries", "list"],
@@ -803,7 +804,36 @@ describe("useGroceriesMutations", () => {
       );
     });
 
-    it("sends an id/version snapshot when deleting done groceries in a store", async () => {
+    it("archives a bulk removal with versions and takes the rows off the list at once", async () => {
+      const groceries = [
+        createMockGrocery({ id: "g1", version: 2 }),
+        createMockGrocery({ id: "g2", version: 5, isDone: true }),
+        createMockGrocery({ id: "g3", version: 8 }),
+      ];
+
+      queryClient.setQueryData(["groceries", "list"], createMockGroceriesData(groceries, []));
+      _mockMutations.archive.mockReturnValueOnce(new Promise(() => undefined));
+
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+
+      act(() => result.current.archiveGroceries(["g1", "g2"]));
+
+      await vi.waitFor(() => expect(list()?.groceries.map((g) => g.id)).toEqual(["g3"]));
+      expect(_mockMutations.archive).toHaveBeenCalledWith(
+        {
+          groceries: [
+            { id: "g1", version: 2 },
+            { id: "g2", version: 5 },
+          ],
+        },
+        expect.any(Object)
+      );
+      expect(_mockMutations.delete).not.toHaveBeenCalled();
+    });
+
+    it("archives the done groceries of a store as a bulk removal", async () => {
       const groceries = [
         createMockGrocery({ id: "g1", version: 2, storeId: "store-1", isDone: true }),
         createMockGrocery({ id: "g2", version: 5, storeId: "store-1", isDone: true }),
@@ -816,11 +846,10 @@ describe("useGroceriesMutations", () => {
         wrapper: createTestWrapper(queryClient, adapter),
       });
 
-      await act(async () => result.current.deleteDoneInStore("store-1"));
+      await act(async () => result.current.archiveDoneInStore("store-1"));
 
-      expect(_mockMutations.deleteDone).toHaveBeenCalledWith(
+      expect(_mockMutations.archive).toHaveBeenCalledWith(
         {
-          storeId: "store-1",
           groceries: [
             { id: "g1", version: 2 },
             { id: "g2", version: 5 },

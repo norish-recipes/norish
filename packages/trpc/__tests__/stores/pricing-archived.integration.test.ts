@@ -79,7 +79,7 @@ describe("pricing the list", () => {
     }
     const clearedRow = created.find((row) => row.ingredientId === cleared.ingredientId)!;
 
-    await repositories.groceries.archiveDoneInStore(household!.id, store.id, [clearedRow]);
+    await repositories.groceries.archiveGroceryByIds([clearedRow], household!.id);
 
     const caller = router.createCaller({
       user,

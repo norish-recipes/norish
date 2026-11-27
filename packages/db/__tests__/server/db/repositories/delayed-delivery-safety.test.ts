@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { setFavorite } from "@norish/db/repositories/favorites";
-import { archiveDoneInStore, updateGroceries } from "@norish/db/repositories/groceries";
+import { archiveGroceryByIds, updateGroceries } from "@norish/db/repositories/groceries";
 import { rateRecipe } from "@norish/db/repositories/ratings";
 import { deleteStore } from "@norish/db/repositories/stores";
 import { groceries, recipeFavorites, recipeRatings, stores } from "@norish/db/schema";
@@ -122,9 +122,10 @@ describe("delayed-delivery repository safety", () => {
       })
       .returning();
 
-    const archivedIds = await archiveDoneInStore(await householdIdOf(testUserId), store.id, [
-      { id: snapshotted.id, version: snapshotted.version },
-    ]);
+    const { removedIds: archivedIds } = await archiveGroceryByIds(
+      [{ id: snapshotted.id, version: snapshotted.version }],
+      await householdIdOf(testUserId)
+    );
     const remainingRows = await db
       .select()
       .from(groceries)
@@ -170,7 +171,10 @@ describe("delayed-delivery repository safety", () => {
       { id: snapshotted.id, version: snapshotted.version },
     ]);
     const [storedStore] = await db.select().from(stores).where(eq(stores.id, store.id)).limit(1);
-    const remainingRows = await db.select().from(groceries).where(eq(groceries.storeId, store.id));
+    const remainingRows = await db
+      .select()
+      .from(groceries)
+      .where(and(eq(groceries.storeId, store.id), eq(groceries.isArchived, false)));
 
     expect(result).toEqual({
       deletedGroceryIds: [snapshotted.id],

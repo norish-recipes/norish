@@ -18,7 +18,7 @@ import { router } from "../../src/trpc";
 import { createMockCallerContext } from "../calendar/test-utils";
 // Import mocks for assertions
 import {
-  archiveDoneInStore,
+  archiveGroceryByIds,
   assignGroceryToStore,
   createGroceries,
   deleteGroceryByIds,
@@ -330,7 +330,7 @@ describe("groceries openapi procedures", () => {
     const groceryId = crypto.randomUUID();
 
     ownGroceryIds.mockResolvedValue(new Set([groceryId]));
-    deleteGroceryByIds.mockResolvedValue({ deletedIds: [], staleIds: [groceryId] });
+    deleteGroceryByIds.mockResolvedValue({ removedIds: [], staleIds: [groceryId] });
 
     const caller = openApiGroceriesRouter.createCaller(createMockCallerContext(ctx));
     const result = await caller.deleteGrocery({ id: groceryId, version: 3 });
@@ -998,6 +998,11 @@ describe("a grocery write answers whether it was refused as stale", () => {
   });
 
   const caller = () => groceriesProcedures.createCaller(createMockCallerContext(ctx));
+  const removed = (applied: boolean) => async (items: Array<{ id: string }>) => {
+    const ids = items.map((item) => item.id);
+
+    return applied ? { removedIds: ids, staleIds: [] } : { removedIds: [], staleIds: ids };
+  };
   const writes: Array<[string, (applied: boolean) => void, () => Promise<unknown>]> = [
     [
       "update",
@@ -1011,13 +1016,13 @@ describe("a grocery write answers whether it was refused as stale", () => {
     ],
     [
       "delete",
-      (applied) =>
-        deleteGroceryByIds.mockImplementation(async (items: Array<{ id: string }>) => {
-          const ids = items.map((item) => item.id);
-
-          return applied ? { deletedIds: ids, staleIds: [] } : { deletedIds: [], staleIds: ids };
-        }),
+      (applied) => deleteGroceryByIds.mockImplementation(removed(applied)),
       () => caller().delete({ groceries: [{ id, version: 1 }] }),
+    ],
+    [
+      "archive",
+      (applied) => archiveGroceryByIds.mockImplementation(removed(applied)),
+      () => caller().archive({ groceries: [{ id, version: 1 }] }),
     ],
     [
       "assignToStore",
@@ -1033,11 +1038,6 @@ describe("a grocery write answers whether it was refused as stale", () => {
       "markAllDone",
       (applied) => markAllDoneInStore.mockResolvedValue(applied ? [row] : []),
       () => caller().markAllDone({ storeId: null, groceries: [{ id, version: 1 }] }),
-    ],
-    [
-      "deleteDone",
-      (applied) => archiveDoneInStore.mockResolvedValue(applied ? [id] : []),
-      () => caller().deleteDone({ storeId: null, groceries: [{ id, version: 1 }] }),
     ],
   ];
 
@@ -1059,7 +1059,6 @@ describe("a grocery write answers whether it was refused as stale", () => {
       answer(true);
       ownGroceryIds.mockRejectedValue(new Error("database down"));
       markAllDoneInStore.mockRejectedValue(new Error("database down"));
-      archiveDoneInStore.mockRejectedValue(new Error("database down"));
 
       await expect(write()).rejects.toThrow();
       // The app's own client toasts the rejection; a `failed` event would toast it twice.
@@ -1088,7 +1087,7 @@ describe("a grocery write answers whether it was refused as stale", () => {
     });
   });
 
-  const deletes = ["delete", "deleteDone"];
+  const deletes = ["delete", "archive"];
 
   it.each(writes.filter(([name]) => !deletes.includes(name)))(
     "%s answers stale: true for a line another member deleted",
@@ -1113,27 +1112,38 @@ describe("a grocery write answers whether it was refused as stale", () => {
   );
 });
 
-describe("clearing done groceries", () => {
+describe("removing groceries", () => {
   const id = crypto.randomUUID();
   let ctx: ReturnType<typeof createMockAuthedContext>;
 
   beforeEach(() => {
     ctx = createMockAuthedContext(createMockUser(), createMockHousehold());
     ownGroceryIds.mockResolvedValue(new Set([id]));
-    archiveDoneInStore.mockResolvedValue([id]);
+    archiveGroceryByIds.mockResolvedValue({ removedIds: [id], staleIds: [] });
+    deleteGroceryByIds.mockResolvedValue({ removedIds: [id], staleIds: [] });
   });
 
-  it("archives them and tells every member they left, as a delete does", async () => {
-    const caller = groceriesProcedures.createCaller(createMockCallerContext(ctx));
-
-    await caller.deleteDone({ storeId: null, groceries: [{ id, version: 1 }] });
-
-    expect(archiveDoneInStore).toHaveBeenCalledWith(ctx.householdId, null, [{ id, version: 1 }]);
-    expect(deleteGroceryByIds).not.toHaveBeenCalled();
+  const caller = () => groceriesProcedures.createCaller(createMockCallerContext(ctx));
+  const left = () =>
     expect(groceries.publish).toHaveBeenCalledWith(
       "deleted",
       { groceryIds: [id] },
       { householdId: ctx.householdId }
     );
+
+  it("archives a bulk removal, even of one row, and tells every member they left", async () => {
+    await caller().archive({ groceries: [{ id, version: 1 }] });
+
+    expect(archiveGroceryByIds).toHaveBeenCalledWith([{ id, version: 1 }], ctx.householdId);
+    expect(deleteGroceryByIds).not.toHaveBeenCalled();
+    left();
+  });
+
+  it("hard-deletes a single delete", async () => {
+    await caller().delete({ groceries: [{ id, version: 1 }] });
+
+    expect(deleteGroceryByIds).toHaveBeenCalledWith([{ id, version: 1 }], ctx.householdId);
+    expect(archiveGroceryByIds).not.toHaveBeenCalled();
+    left();
   });
 });
