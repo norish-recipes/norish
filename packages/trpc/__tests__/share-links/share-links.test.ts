@@ -50,7 +50,6 @@ vi.mock("../../src/routers/cookbooks/helpers", () => ({
 }));
 
 vi.mock("@norish/db/repositories/share-link-copies", () => ({
-  recipeCopyState: recipeCopyStateMock,
   cookbookCopyState: cookbookCopyStateMock,
 }));
 
@@ -101,6 +100,7 @@ vi.mock("@norish/db/repositories/share-links", async (importOriginal) => ({
 
 vi.mock("@norish/db/repositories/recipes", () => ({
   getRecipeFull: getRecipeFullMock,
+  recipeCopyState: recipeCopyStateMock,
   // The shared recipe is the household's own.
   getRecipeHouseholdIds: vi.fn(
     async (ids: string[]) => new Map(ids.map((id) => [id, "test-household-id"]))
@@ -460,6 +460,23 @@ describe("recipe share procedures", () => {
         shareId,
         [recipeId]
       );
+    });
+
+    it("saves a cookbook again into its copy, so the copy gains what it lacks", async () => {
+      const caller = shareLinksProcedures.createCaller(authedCtx as never);
+      const cookbookId = "123e4567-e89b-12d3-a456-426614174021";
+
+      getActiveShareLinkByTokenMock.mockResolvedValue({
+        ...recipeShare,
+        recipeId: null,
+        cookbookId,
+      });
+      cookbookCopyStateMock.mockResolvedValue({ own: false, id: copyId });
+      getSharedCookbookRecipeIdsMock.mockResolvedValue([recipeId]);
+      saveCookbookCopyMock.mockResolvedValue(copyId);
+
+      await expect(caller.save({ token: "t" })).resolves.toEqual({ kind: "cookbook", id: copyId });
+      expect(saveCookbookCopyMock).toHaveBeenCalledOnce();
     });
   });
 

@@ -13,7 +13,8 @@ import type {
 } from "@norish/shared/contracts/dto/share-links";
 import { TimerKeywordsSchema, UnitsMapSchema } from "@norish/config/zod/server-config";
 import { getCookbookRow } from "@norish/db/repositories/cookbooks";
-import { cookbookCopyState, recipeCopyState } from "@norish/db/repositories/share-link-copies";
+import { recipeCopyState } from "@norish/db/repositories/recipes";
+import { cookbookCopyState } from "@norish/db/repositories/share-link-copies";
 import {
   createShareLink,
   deleteShareLink,
@@ -85,6 +86,8 @@ const sharedNotFound = () => new TRPCError({ code: "NOT_FOUND", message: "Share 
 /** What a save from a link's page copies: the recipe it shows, or the cookbook it names. */
 type SaveTarget = { kind: SavedCopyDto["kind"]; id: string };
 
+type SaveContext = Pick<AuthedProcedureContext, "user" | "householdId">;
+
 /** What a link of one kind needs here. */
 type ShareTargetKind = {
   /** Whoever may see it, as its household is now; null once it is gone. */
@@ -103,11 +106,29 @@ type ShareTargetKind = {
   ) => Promise<SaveTarget | null>;
 };
 
-const SHARE_TARGETS: Record<ShareLinkTargetDto["kind"], ShareTargetKind> = {
+/** A kind a page can save: what the household holds of it, and how it saves its copy. */
+type CopyKind = {
+  state: (householdId: string, id: string, shareLinkId: string) => Promise<HouseholdCopy | null>;
+  save: (ctx: SaveContext, share: ShareLinkDto, id: string, held: string | null) => Promise<string>;
+};
+
+const SHARE_TARGETS = {
   recipe: {
     audience: recipeAudience,
     assertAccess: assertRecipeAccess,
     saveTarget: async (_share, id, recipeId) => (recipeId === null ? { kind: "recipe", id } : null),
+    state: recipeCopyState,
+    // A recipe the household holds is its copy whole.
+    save: async (ctx, share, id, held) => {
+      if (held) return held;
+      const [copy] = await saveRecipeCopies(ctx, [
+        { recipeId: id, savedFrom: { shareLinkId: share.id, recipeId: id } },
+      ]);
+
+      if (!copy) throw sharedNotFound();
+
+      return copy.recipeId;
+    },
   },
   cookbook: {
     audience: cookbookAudience,
@@ -117,6 +138,15 @@ const SHARE_TARGETS: Record<ShareLinkTargetDto["kind"], ShareTargetKind> = {
       const shown = await resolveSharedRecipeId(share, recipeId);
 
       return shown ? { kind: "recipe", id: shown } : null;
+    },
+    state: cookbookCopyState,
+    // Saved again, a cookbook's copy gains what it lacks: a recipe added since, or one that failed.
+    save: async (ctx, share, id) => {
+      const cookbook = await getCookbookRow(id);
+
+      if (!cookbook) throw sharedNotFound();
+
+      return saveCookbookCopy(ctx, cookbook, share.id, await getSharedCookbookRecipeIds(share));
     },
   },
   plannedRecipe: {
@@ -129,58 +159,27 @@ const SHARE_TARGETS: Record<ShareLinkTargetDto["kind"], ShareTargetKind> = {
     },
     saveTarget: async () => null,
   },
-};
+} satisfies Record<ShareLinkTargetDto["kind"], ShareTargetKind> &
+  Record<SaveTarget["kind"], ShareTargetKind & CopyKind>;
 
-type SaveContext = Pick<AuthedProcedureContext, "user" | "householdId">;
+/** What a link's page saves and what the household holds of it; null when it saves nothing. */
+async function copyStateOf(householdId: string, share: ShareLinkDto, recipeId: string | null) {
+  const link = shareLinkTarget(share);
+  const target = await SHARE_TARGETS[link.kind].saveTarget(share, link.id, recipeId);
+  const state = target
+    ? await SHARE_TARGETS[target.kind].state(householdId, target.id, share.id)
+    : null;
 
-/** What a household holds of what it can save, and how it saves its own copy. */
-type CopyKind = {
-  state: (householdId: string, id: string, shareLinkId: string) => Promise<HouseholdCopy | null>;
-  save: (ctx: SaveContext, share: ShareLinkDto, id: string) => Promise<string>;
-};
-
-const COPY_KINDS: Record<SaveTarget["kind"], CopyKind> = {
-  recipe: {
-    state: recipeCopyState,
-    save: async (ctx, share, id) => {
-      const [copy] = await saveRecipeCopies(ctx, [
-        { recipeId: id, savedFrom: { shareLinkId: share.id, recipeId: id } },
-      ]);
-
-      if (!copy) throw sharedNotFound();
-
-      return copy.recipeId;
-    },
-  },
-  cookbook: {
-    state: cookbookCopyState,
-    save: async (ctx, share, id) => {
-      const cookbook = await getCookbookRow(id);
-
-      if (!cookbook) throw sharedNotFound();
-
-      return saveCookbookCopy(ctx, cookbook, share.id, await getSharedCookbookRecipeIds(share));
-    },
-  },
-};
-
-/** What a link's page saves, or null when it saves nothing. */
-async function saveTargetOf(share: ShareLinkDto, recipeId: string | null) {
-  const target = shareLinkTarget(share);
-
-  return SHARE_TARGETS[target.kind].saveTarget(share, target.id, recipeId);
+  return target && state ? { target, state } : null;
 }
 
 /** A signed-in reader's Save or Open copy; nothing for anyone signed out or in the sharing household. */
 async function sharedCopy(ctx: Context, share: ShareLinkDto, recipeId: string | null) {
   // The request's context reads a signed-in reader's household; a signed-out one has none.
   const householdId = ctx.household?.id;
-  const target = householdId ? await saveTargetOf(share, recipeId) : null;
+  const copy = householdId ? await copyStateOf(householdId, share, recipeId) : null;
 
-  if (!householdId || !target) return null;
-  const state = await COPY_KINDS[target.kind].state(householdId, target.id, share.id);
-
-  return state && !state.own ? { id: state.id } : null;
+  return copy && !copy.state.own ? { id: copy.state.id } : null;
 }
 
 async function emitShareLinkEvent(share: AnnouncedShare, type: ShareLinkLifecycleEventDto["type"]) {
@@ -425,20 +424,21 @@ const save = authedProcedure
   .output(SavedCopySchema)
   .mutation(async ({ ctx, input }) => {
     const share = await getActiveShareLinkByToken(input.token);
-    const target = share ? await saveTargetOf(share, input.recipeId ?? null) : null;
+    const copy = share ? await copyStateOf(ctx.householdId, share, input.recipeId ?? null) : null;
 
-    if (!share || !target) throw sharedNotFound();
-    const copyKind = COPY_KINDS[target.kind];
-    const state = await copyKind.state(ctx.householdId, target.id, share.id);
+    if (!share || !copy) throw sharedNotFound();
+    const { target, state } = copy;
 
-    if (!state) throw sharedNotFound();
     if (state.own) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "This is already your household's" });
     }
 
     log.info({ userId: ctx.user.id, shareLinkId: share.id, target }, "Saving a shared copy");
 
-    return { kind: target.kind, id: state.id ?? (await copyKind.save(ctx, share, target.id)) };
+    return {
+      kind: target.kind,
+      id: await SHARE_TARGETS[target.kind].save(ctx, share, target.id, state.id),
+    };
   });
 
 const sharePublicConfig = shareLinkProcedure
