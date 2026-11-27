@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 04
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Canvas:** `.scratch/household-sharing/canvas.md` holds the design decisions; the boards are at https://claude.ai/artifact/EWsUTHkbYYyDgBTMASSecc.
 
@@ -50,3 +50,5 @@ Fix round 1 (b1c855c61..8ed4197c2): S1-S5, P1-P3 fixed. Gates green at 8ed4197c2
 - R5 verify: `gone: isRead && !planned` must not close the share UI while the calendar read is still partial or in flight.
 
 This is the last fix round inside this ticket; anything further goes to the whole-branch review.
+
+Fix round 2 (b8745b28d, 7f7a132a4): R1 and R3 fixed. R4 is older behaviour (the calendar subscription never heard a recipe deletion; unchanged since before this ticket): open for Mike. R5 does not hold: `isRead` is false until the first read lands, and the share UI opens only from an item the calendar already shows. Gates green; E2E `planned-recipe-share-links` passes. The mobile share sheet from the calendar gets the next UI pass.
