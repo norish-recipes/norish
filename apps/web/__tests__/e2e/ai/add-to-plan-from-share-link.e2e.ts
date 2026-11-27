@@ -152,9 +152,9 @@ test("a calendar on a far day goes back to today and follows each day it is sent
   const dayCard = (key: string) => page.locator(`[data-day-key="${key}"]`);
   const push = (href: string) =>
     page.evaluate((to) => {
-      (window as unknown as { next: { router: { push: (href: string) => void } } }).next.router.push(
-        to
-      );
+      (
+        window as unknown as { next: { router: { push: (href: string) => void } } }
+      ).next.router.push(to);
     }, href);
 
   await page.goto(`/calendar?day=${first}`);
