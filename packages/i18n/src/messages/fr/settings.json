@@ -259,7 +259,9 @@
         "goesAndStays": "Vos recettes et livres de recettes partent avec vous, avec leurs tags et ingrédients. Les courses, le garde-manger, le planning des repas et les magasins restent au foyer.",
         "adminWarning": "Vous êtes l’admin. Vous devez transférer vos privilèges admin avant de partir.",
         "confirmButton": "Quitter le foyer"
-      }
+      },
+      "nameLabel": "Nom",
+      "renameTitle": "Renommer le foyer"
     },
     "members": {
       "title": "Membres",

@@ -79,5 +79,5 @@ export function createMockHouseholdData(
   household: HouseholdSettingsDto | HouseholdAdminSettingsDto | null = null,
   currentUserId: string = "current-user-id"
 ): HouseholdData {
-  return { household, currentUserId };
+  return { household, currentUserId, claimsNameHouseholds: false };
 }

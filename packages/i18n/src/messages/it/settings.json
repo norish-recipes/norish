@@ -259,7 +259,9 @@
         "goesAndStays": "Le tue ricette e i tuoi ricettari vengono con te, con i loro tag e ingredienti. La spesa, la dispensa, il piano pasti e i negozi restano al nucleo familiare.",
         "adminWarning": "Sei l'amministratore. Devi trasferire i privilegi di amministratore prima di uscire.",
         "confirmButton": "Lascia nucleo familiare"
-      }
+      },
+      "nameLabel": "Nome",
+      "renameTitle": "Rinomina famiglia"
     },
     "members": {
       "title": "Membri",

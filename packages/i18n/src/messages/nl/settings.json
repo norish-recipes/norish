@@ -259,7 +259,9 @@
         "goesAndStays": "Je recepten en kookboeken gaan met je mee, met hun tags en ingrediënten. De boodschappen, voorraadkast, maaltijdplanning en winkels blijven bij het huishouden.",
         "adminWarning": "Je bent de beheerder. Je moet de admin overdragen voordat je vertrekt.",
         "confirmButton": "Verlaat huishouden"
-      }
+      },
+      "nameLabel": "Naam",
+      "renameTitle": "Huishouden hernoemen"
     },
     "members": {
       "title": "Leden",

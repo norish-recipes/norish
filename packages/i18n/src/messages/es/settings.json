@@ -259,7 +259,9 @@
         "goesAndStays": "Tus recetas y recetarios se van contigo, con sus etiquetas e ingredientes. La compra, la despensa, el plan de comidas y las tiendas se quedan en el hogar.",
         "adminWarning": "Eres el administrador. Debes transferir los privilegios de admin antes de salir.",
         "confirmButton": "Abandonar hogar"
-      }
+      },
+      "nameLabel": "Nombre",
+      "renameTitle": "Cambiar nombre del hogar"
     },
     "members": {
       "title": "Miembros",

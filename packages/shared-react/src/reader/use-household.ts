@@ -12,6 +12,8 @@ import { useTRPC } from "../trpc";
 export type HouseholdData = {
   household: HouseholdSettingsDto | HouseholdAdminSettingsDto | null;
   currentUserId: string;
+  /** Sign-in claims name the households, so nobody renames one. */
+  claimsNameHouseholds: boolean;
 };
 
 type HouseholdResult = {
@@ -19,6 +21,8 @@ type HouseholdResult = {
   currentUserId: string | undefined;
   /** Whether the Reader administers their household. */
   isAdmin: boolean;
+  /** Whether the Reader may rename their household: its admin, off a claim instance. */
+  canRename: boolean;
   error: unknown;
   isLoading: boolean;
 };
@@ -37,11 +41,13 @@ export function useHousehold(): HouseholdResult {
   const trpc = useTRPC();
   const { data, error, isLoading } = useQuery(trpc.households.get.queryOptions());
   const household = data?.household ?? null;
+  const isAdmin = household?.users.some((u) => u.id === data?.currentUserId && u.isAdmin) ?? false;
 
   return {
     household,
     currentUserId: data?.currentUserId,
-    isAdmin: household?.users.some((u) => u.id === data?.currentUserId && u.isAdmin) ?? false,
+    isAdmin,
+    canRename: isAdmin && data?.claimsNameHouseholds === false,
     error,
     isLoading,
   };

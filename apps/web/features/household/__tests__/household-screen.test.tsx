@@ -52,6 +52,7 @@ describe("HouseholdScreen", () => {
         joinCodeExpiresAt: new Date(Date.now() + 10 * 60 * 1000),
       },
       currentUserId: ADMIN.id,
+      claimsNameHouseholds: false,
     });
 
     expect(screen.getByText("My household")).toBeInTheDocument();
@@ -76,6 +77,7 @@ describe("HouseholdScreen", () => {
         joinCodeExpiresAt: new Date(Date.now() + 10 * 60 * 1000),
       },
       currentUserId: ADMIN.id,
+      claimsNameHouseholds: false,
     });
 
     expect(screen.getByText("The Burrow")).toBeInTheDocument();
@@ -94,12 +96,38 @@ describe("HouseholdScreen", () => {
         allergies: [],
       },
       currentUserId: MEMBER.id,
+      claimsNameHouseholds: false,
     });
 
     expect(screen.getByText("The Burrow")).toBeInTheDocument();
     expect(screen.getByText("Ada")).toBeInTheDocument();
     expect(screen.getByText("Bob")).toBeInTheDocument();
     expect(screen.queryByText("settings.household.joinCode.title")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("household-name-input")).not.toBeInTheDocument();
+  });
+
+  it("lets the admin rename the household, but not on a claim instance", () => {
+    const household = {
+      id: "h1",
+      name: "The Burrow",
+      version: 1,
+      users: [ADMIN, MEMBER],
+      allergies: [],
+      joinCode: "424242",
+      joinCodeExpiresAt: new Date(Date.now() + 10 * 60 * 1000),
+    };
+    const { unmount } = renderScreen("admin", {
+      household,
+      currentUserId: ADMIN.id,
+      claimsNameHouseholds: false,
+    });
+
+    expect(screen.getByTestId("household-name-input")).toHaveValue("The Burrow");
+    unmount();
+    queryClient = createTestQueryClient();
+    renderScreen("admin", { household, currentUserId: ADMIN.id, claimsNameHouseholds: true });
+
+    expect(screen.queryByTestId("household-name-input")).not.toBeInTheDocument();
   });
 
   it("draws the tab's skeleton while the household read is pending", () => {

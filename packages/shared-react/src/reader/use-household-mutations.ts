@@ -26,8 +26,9 @@ type HouseholdMutationsResult = {
   kickUser: (householdId: string, userId: string) => Promise<boolean>;
   regenerateJoinCode: (householdId: string) => Promise<boolean>;
   transferAdmin: (householdId: string, newAdminId: string) => Promise<boolean>;
+  renameHousehold: (householdId: string, name: string) => Promise<boolean>;
   /** Whether each action's request is in flight, for a caller that must not send it twice. */
-  pending: Record<"join" | "leave" | "kick" | "regenerate" | "transfer", boolean>;
+  pending: Record<"join" | "leave" | "kick" | "regenerate" | "transfer" | "rename", boolean>;
 };
 
 export function useHouseholdMutations(): HouseholdMutationsResult {
@@ -113,6 +114,11 @@ export function useHouseholdMutations(): HouseholdMutationsResult {
     })
   );
 
+  // The new name arrives through the subscription.
+  const { mutateAsync: mutateRename, isPending: isRenaming } = useMutation(
+    trpc.households.rename.mutationOptions({ onError: onError("rename") })
+  );
+
   const joinHousehold = (code: string): Promise<boolean> => {
     if (!code.trim()) {
       throw new Error("Join code cannot be empty");
@@ -149,18 +155,26 @@ export function useHouseholdMutations(): HouseholdMutationsResult {
     );
   };
 
+  const renameHousehold = (householdId: string, name: string): Promise<boolean> => {
+    return wentThrough(
+      mutateRename({ householdId, name, version: getHouseholdVersion(householdId) })
+    );
+  };
+
   return {
     joinHousehold,
     leaveHousehold,
     kickUser,
     regenerateJoinCode,
     transferAdmin,
+    renameHousehold,
     pending: {
       join: isJoining,
       leave: isLeaving,
       kick: isKicking,
       regenerate: isRegenerating,
       transfer: isTransferring,
+      rename: isRenaming,
     },
   };
 }

@@ -259,7 +259,9 @@
         "goesAndStays": "Ihre Rezepte und Kochbücher kommen mit, samt Tags und Zutaten. Einkaufsliste, Vorratskammer, Essensplan und Geschäfte bleiben beim Haushalt.",
         "adminWarning": "Sie sind der Administrator. Sie müssen die Admin-Berechtigung zunächst übertragen.",
         "confirmButton": "Haushalt verlassen"
-      }
+      },
+      "nameLabel": "Name",
+      "renameTitle": "Haushalt umbenennen"
     },
     "members": {
       "title": "Mitglieder",

@@ -259,7 +259,9 @@
         "goesAndStays": "Your recipes and cookbooks go with you, with their tags and ingredients. The groceries, pantry, meal plan and stores stay with the household.",
         "adminWarning": "You are the admin. You must transfer admin privileges before leaving.",
         "confirmButton": "Leave household"
-      }
+      },
+      "nameLabel": "Name",
+      "renameTitle": "Rename household"
     },
     "members": {
       "title": "Members",

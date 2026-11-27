@@ -259,7 +259,9 @@
         "goesAndStays": "Twoje przepisy i książki kucharskie idą z tobą, razem z tagami i składnikami. Zakupy, spiżarnia, plan posiłków i sklepy zostają w gospodarstwie.",
         "adminWarning": "Jesteś administratorem. Przed opuszczeniem musisz przekazać uprawnienia administratora.",
         "confirmButton": "Opuść gospodarstwo domowe"
-      }
+      },
+      "nameLabel": "Nazwa",
+      "renameTitle": "Zmień nazwę gospodarstwa"
     },
     "members": {
       "title": "Członkowie",

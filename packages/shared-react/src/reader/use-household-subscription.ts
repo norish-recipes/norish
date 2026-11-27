@@ -45,6 +45,7 @@ export function useHouseholdSubscription() {
       setHouseholdData((prev) => ({
         household: payload.household,
         currentUserId: prev?.currentUserId ?? currentUserId ?? "",
+        claimsNameHouseholds: prev?.claimsNameHouseholds ?? true,
       }));
       // Another household: nearly every read answers for the household, so all go again.
       void queryClient.invalidateQueries();
@@ -216,6 +217,20 @@ export function useHouseholdSubscription() {
           },
         };
       });
+    },
+  });
+
+  useRealtimeSubscription<Payload<"renamed">>(trpc.households.onRenamed, {
+    ...live,
+    onEvent: (payload) => {
+      setHouseholdData((prev) =>
+        prev?.household
+          ? {
+              ...prev,
+              household: { ...prev.household, name: payload.name, version: payload.version },
+            }
+          : prev
+      );
     },
   });
 

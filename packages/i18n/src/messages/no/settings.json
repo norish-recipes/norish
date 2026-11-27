@@ -259,7 +259,9 @@
         "goesAndStays": "Oppskriftene og kokebøkene dine blir med deg, med tagger og ingredienser. Handlelisten, spiskammeret, måltidsplanen og butikkene blir igjen i husstanden.",
         "adminWarning": "Du er administrator. Du må overføre administratorrettigheter før du forlater.",
         "confirmButton": "Forlat husstand"
-      }
+      },
+      "nameLabel": "Navn",
+      "renameTitle": "Gi husholdningen nytt navn"
     },
     "members": {
       "title": "Medlemmer",

@@ -90,6 +90,13 @@ vi.mock("../../trpc", () => ({
           return { enabled: true, subscribe: () => ({ unsubscribe: () => undefined }) };
         }),
       },
+      onRenamed: {
+        subscriptionOptions: vi.fn((_, options) => {
+          subscriptionCallbacks.onRenamed = options?.onData;
+
+          return { enabled: true, subscribe: () => ({ unsubscribe: () => undefined }) };
+        }),
+      },
       onAllergiesUpdated: {
         subscriptionOptions: vi.fn((_, options) => {
           subscriptionCallbacks.onAllergiesUpdated = options?.onData;
@@ -446,6 +453,24 @@ describe("useHouseholdSubscription", () => {
   });
 
   describe("versioned household events", () => {
+    it("takes a rename's name and version", async () => {
+      queryClient.setQueryData(
+        householdQueryKey,
+        createMockHouseholdData(createMockHouseholdSettings({ version: 1 }), "user-1")
+      );
+      renderHook(() => useHouseholdSubscription(), { wrapper: readerWrapper(queryClient) });
+
+      act(() => {
+        subscriptionCallbacks.onRenamed?.(trackedEvent({ name: "The Burrow", version: 2 }));
+      });
+
+      await waitFor(() =>
+        expect(
+          queryClient.getQueryData<{ household: object }>(householdQueryKey)?.household
+        ).toMatchObject({ name: "The Burrow", version: 2 })
+      );
+    });
+
     it("updates household version on join code regeneration", async () => {
       const initialHousehold = createMockHouseholdAdminSettings({ version: 1 });
       const initialData = createMockHouseholdData(initialHousehold, "current-user");

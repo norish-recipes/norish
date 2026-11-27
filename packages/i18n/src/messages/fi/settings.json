@@ -259,7 +259,9 @@
         "goesAndStays": "Reseptisi ja keittokirjasi lähtevät mukaasi tunnisteineen ja aineksineen. Ostokset, ruokakomero, ateriasuunnitelma ja kaupat jäävät kotitaloudelle.",
         "adminWarning": "Olet ylläpitäjä. Sinun on siirrettävä ylläpito-oikeudet ennen poistumista.",
         "confirmButton": "Poistu kotitaloudesta"
-      }
+      },
+      "nameLabel": "Nimi",
+      "renameTitle": "Nimeä talous uudelleen"
     },
     "members": {
       "title": "Jäsenet",

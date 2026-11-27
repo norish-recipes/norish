@@ -259,7 +259,9 @@
         "goesAndStays": "Suas receitas e livros de receitas vão com você, com suas tags e ingredientes. As compras, a despensa, o plano de refeições e as lojas ficam com a casa.",
         "adminWarning": "Você é o admin. É necessário transferir os privilégios de admin antes de sair.",
         "confirmButton": "Sair da casa"
-      }
+      },
+      "nameLabel": "Nome",
+      "renameTitle": "Renomear casa"
     },
     "members": {
       "title": "Membros",

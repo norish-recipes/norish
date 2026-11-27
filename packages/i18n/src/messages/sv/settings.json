@@ -259,7 +259,9 @@
         "goesAndStays": "Dina recept och kokböcker följer med dig, med sina taggar och ingredienser. Inköpslistan, skafferiet, måltidsplanen och butikerna stannar i hushållet.",
         "adminWarning": "Du är administratör. Du måste överföra administratörsbehörigheten innan du lämnar.",
         "confirmButton": "Lämna hushåll"
-      }
+      },
+      "nameLabel": "Namn",
+      "renameTitle": "Byt namn på hushållet"
     },
     "members": {
       "title": "Medlemmar",
