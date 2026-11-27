@@ -29,7 +29,6 @@ export function CountRow({
   depth = 0,
   fold,
   trailing,
-  struck = false,
   lockLabel,
   menu = [],
   testID,
@@ -52,8 +51,6 @@ export function CountRow({
     onPress: () => void;
   };
   trailing?: ReactNode;
-  /** The name struck through, for an entry about to go. */
-  struck?: boolean;
   /** Set where the entry is read-only: the lock mark's accessibility label. */
   lockLabel?: string;
   /** A long-press menu over the row, which then takes the tap as `onPress`; none, no menu. */
@@ -67,10 +64,7 @@ export function CountRow({
     <>
       {leading}
       <View className="min-w-0 flex-1 flex-row items-center gap-2">
-        <Text
-          className={`text-foreground shrink text-base ${struck ? "line-through opacity-60" : ""}`}
-          numberOfLines={1}
-        >
+        <Text className="text-foreground shrink text-base" numberOfLines={1}>
           {name}
         </Text>
         {tag ? (

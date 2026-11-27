@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import React, { useEffect, useState } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { PixelRatio, Platform, Pressable, Text, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -62,7 +62,9 @@ export function Segmented<Value extends string>({
   const evenLabels = !compact && !iconOnly;
   const [natural, setNatural] = useState<Partial<Record<Value, number>>>({});
   const [labels, setLabels] = useState<Partial<Record<Value, { x: number; width: number }>>>({});
-  const fit = evenLabels ? sharedLabelScale(segments, natural, labels, boxes) : 1;
+  const fit = evenLabels
+    ? sharedLabelScale(segments, natural, labels, boxes, 1 / PixelRatio.get())
+    : 1;
   const fontSize = Math.floor(Math.max(fit, 0.8) * (compact ? 13 : 15) * 2) / 2;
 
   useEffect(() => {

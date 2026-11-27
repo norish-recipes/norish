@@ -17,7 +17,8 @@ export function UserAvatar({
 }) {
   return (
     // HeroUI rounds the root by a fixed radius, which leaves corners on an avatar larger than 64 pt.
-    <Avatar alt={name} className={`rounded-full ${className}`}>
+    // Keyed by whether a photo shows: HeroUI keeps an unmounted image's "loaded" status, which hides the initial.
+    <Avatar key={source ? "photo" : "initial"} alt={name} className={`rounded-full ${className}`}>
       {source ? (
         <Avatar.Image asChild source={source}>
           <Image

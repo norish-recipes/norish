@@ -36,6 +36,7 @@ export function SearchFilterRow({
         <View>
           {filter.items ? (
             <IconMenu
+              field
               icon="funnel-outline"
               items={filter.items}
               label={filter.label}
@@ -43,6 +44,7 @@ export function SearchFilterRow({
             />
           ) : (
             <IconButton
+              field
               icon="funnel-outline"
               label={filter.label}
               testID={filter.testID}
@@ -51,7 +53,7 @@ export function SearchFilterRow({
           )}
           {filter.active ? (
             <View
-              className="bg-accent absolute top-0.5 right-0.5 size-2.5 rounded-full"
+              className="bg-accent absolute top-1 right-1 size-2.5 rounded-full"
               pointerEvents="none"
             />
           ) : null}

@@ -1,23 +1,45 @@
+import { useEffect, useRef, useState } from "react";
+import { AccessibilityInfo } from "react-native";
+import { lightImpact } from "@/lib/haptics";
 import { useText } from "@/lib/i18n/use-text";
 import * as Clipboard from "expo-clipboard";
 
 import { usePlatform } from "@norish/shared-react/platform";
 
-/** Copies `value` and toasts the outcome; a failed copy, or a `value` promise that rejects,
- * toasts `failed` (Operation failed unless given). */
+const COPIED_MS = 1800;
+
+/** The app's one copy: a light haptic, a spoken confirmation and `copied` (the `key` copied) for
+ * a moment, shown inline by the caller. A failed copy, or a `value` promise that rejects, toasts
+ * `failed` (Operation failed unless given). */
 export function useCopyToClipboard() {
   const { toast } = usePlatform();
   const text = useText();
+  const [copied, setCopied] = useState<string | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  return async (
+  useEffect(() => () => clearTimeout(timerRef.current), []);
+
+  const copy = async (
     value: string | Promise<string>,
-    { copied, failed = "common.errors.operationFailed" }: { copied: string; failed?: string }
+    {
+      message,
+      failed = "common.errors.operationFailed",
+      key = "",
+    }: { message: string; failed?: string; key?: string }
   ) => {
     try {
       await Clipboard.setStringAsync(await value);
-      toast.show({ severity: "success", title: text(copied) });
     } catch {
       toast.show({ severity: "danger", title: text(failed) });
+
+      return;
     }
+    lightImpact();
+    AccessibilityInfo.announceForAccessibility(text(message));
+    setCopied(key);
+    clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setCopied(null), COPIED_MS);
   };
+
+  return { copy, copied };
 }

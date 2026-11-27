@@ -1,4 +1,4 @@
-# Creates an API key: the created-key sheet shows it once with Copy, and closes on "I've saved it"
+# Creates an API key: the created-key sheet shows it once in a copy field, and closes on Done
 # with the key listed.
 appId: dev.norish.app
 ---
@@ -21,11 +21,8 @@ appId: dev.norish.app
 # Done drops the keyboard, so the sheet has come to rest before its header is read.
 - pressKey: Enter
 - waitForAnimationToEnd
-# The header's confirm shares its name with the title, so it is found by its place on the sheet's
-# navigation bar (that bar's id is its title).
 - tapOn:
-    id: ^Create key$
-    point: 90%,50%
+    text: ^Create$
 - extendedWaitUntil:
     visible:
       id: settings-api-key-new-value
@@ -36,11 +33,11 @@ appId: dev.norish.app
 - evalScript: ${output.before = json(http.get(NORISH_PROXY_CONTROL_URL + '/clipboard').body).text}
 - assertTrue: ${output.before !== maestro.copiedText}
 - tapOn:
-    id: settings-api-key-new-copy
-# Copy key put the key shown on the pasteboard.
+    id: settings-api-key-new-value-copy
+# The copy button put the key shown on the pasteboard.
 - evalScript: ${output.pasted = json(http.get(NORISH_PROXY_CONTROL_URL + '/clipboard?is=' + encodeURIComponent(maestro.copiedText)).body).text}
 - assertTrue: ${output.pasted.length > 20 && output.pasted === maestro.copiedText}
-- tapOn: I've saved it
+- tapOn: Done
 - extendedWaitUntil:
     visible:
       id: settings-api-keys-item-.*

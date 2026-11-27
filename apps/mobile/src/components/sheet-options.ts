@@ -26,10 +26,12 @@ export const SHEET_OPTIONS = {
   contentStyle: { backgroundColor: "transparent", bottom: 0 },
 } as const satisfies NativeStackNavigationOptions;
 
-/** A list or search sheet: half height, and UIKit's full, opaque height on a drag or while typing. */
+/** A list or search sheet: half height, and UIKit's full, opaque height on a drag of its header or
+ *  while typing. Its list scrolls at either height instead of growing the sheet. */
 export const SEARCH_SHEET_OPTIONS = {
   ...SHEET_OPTIONS,
   sheetAllowedDetents: [0.5, 1],
+  sheetExpandsWhenScrolledToEdge: false,
 } as const satisfies NativeStackNavigationOptions;
 
 /** A sheet as tall as its content, resizing as its content grows or swaps; no detents. */

@@ -99,6 +99,8 @@ describe("ModalHeader", () => {
     expect(declared().unstable_headerRightItems()).toMatchObject([
       { label: "Save", variant: "prominent", disabled: true },
     ]);
+    // The confirm is always written, never a glyph.
+    expect(declared().unstable_headerRightItems()[0]?.icon).toBeUndefined();
 
     rerender(
       <ModalHeader
@@ -236,24 +238,6 @@ describe("ModalHeader", () => {
 
     expect(declared().unstable_headerRightItems()).toMatchObject([
       { type: "button", label: "Delete", icon: { name: "trash" }, tintColor: expect.anything() },
-    ]);
-  });
-
-  it("shows a confirm's symbol instead of its label, which stays its accessibility name", () => {
-    render(
-      <ModalHeader
-        confirm={{ label: "Import with AI", symbol: "checkmark", onPress: vi.fn() }}
-        title="Photos"
-      />
-    );
-
-    expect(declared().unstable_headerRightItems()).toMatchObject([
-      {
-        label: "Import with AI",
-        accessibilityLabel: "Import with AI",
-        icon: { name: "checkmark" },
-        variant: "prominent",
-      },
     ]);
   });
 
