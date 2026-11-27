@@ -25,6 +25,9 @@ vi.mock("@norish/api/startup/upgrades/before-0-20-settings", () => ({
 vi.mock("@norish/api/startup/upgrades/before-0-22-dish-colours", () => ({
   upgradeDishColours: vi.fn(async () => 0),
 }));
+vi.mock("@norish/api/startup/upgrades/before-0-28-household-names", () => ({
+  upgradeHouseholdNames: vi.fn(async () => 0),
+}));
 vi.mock("@norish/api/startup/upgrades/before-0-25-ingredients", () => ({
   upgradeIngredients: mocks.upgradeIngredients,
 }));
