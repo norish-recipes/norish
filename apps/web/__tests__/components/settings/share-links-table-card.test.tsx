@@ -39,6 +39,8 @@ vi.mock("next-intl", () => ({
       "recipes.sharePanel.status.active": "Active",
       "recipes.sharePanel.kinds.recipe": "Recipe",
       "recipes.sharePanel.kinds.cookbook": "Cookbook",
+      "recipes.sharePanel.copyLink": "Copy",
+      "recipes.sharePanel.openLink": "Open",
     };
 
     return (key: string) => translations[namespace ? `${namespace}.${key}` : key] ?? key;
@@ -53,6 +55,13 @@ const mutations = {
   isReactivating: false,
   isDeleting: false,
 };
+
+const readLink = vi.hoisted(() => vi.fn((_id: string): string | null => "/share/token-1"));
+
+vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@norish/shared-react/recipes")>()),
+  useShareLinkUrl: readLink,
+}));
 
 vi.mock("@/components/settings/new-feature-chip", () => ({
   default: () => null,
@@ -190,5 +199,50 @@ describe("ShareLinksTableCard", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Revoke" }));
 
     expect(mutations.revokeShare).toHaveBeenCalledWith("b", 4);
+  });
+
+  it("gives a current link copy and open, and none to a revoked one or an admin's rows", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+
+    render(
+      <ShareLinksTableCard
+        isLoading={false}
+        mutations={mutations}
+        namespace="settings.user.shareLinks"
+        shares={[pasta, { ...pasta, id: "share-3", name: "Stew", status: "revoked" }]}
+      />
+    );
+
+    const current = within(screen.getByRole("row", { name: /Pasta/ }));
+
+    fireEvent.click(current.getByRole("button", { name: "Open" }));
+    expect(open).toHaveBeenCalledWith(
+      "http://localhost:3000/share/token-1",
+      "_blank",
+      "noopener,noreferrer"
+    );
+    expect(current.getByRole("button", { name: "Copy" })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("row", { name: /Stew/ })).queryByRole("button", { name: "Copy" })
+    ).not.toBeInTheDocument();
+    expect(readLink).toHaveBeenCalledWith("share-1");
+    expect(readLink).not.toHaveBeenCalledWith("share-3");
+  });
+
+  it("keeps name, status and actions at phone width and drops the rest", () => {
+    render(
+      <ShareLinksTableCard
+        isLoading={false}
+        mutations={mutations}
+        namespace="settings.user.shareLinks"
+        shares={[pasta]}
+      />
+    );
+
+    const narrow = (name: string) =>
+      screen.getByRole("columnheader", { name }).className.includes("hidden sm:table-cell");
+
+    expect(["Kind", "Created", "Expires"].every(narrow)).toBe(true);
+    expect(["Name", "Status", "Actions"].some(narrow)).toBe(false);
   });
 });

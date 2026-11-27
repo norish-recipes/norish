@@ -25,6 +25,13 @@ test("a cookbook's link opens signed out, opens its recipes under the same link,
   await expect(field).toHaveValue(/\/share\//);
   const url = await field.inputValue();
 
+  // Opened again, the link is a current one: its own link row, never its record id.
+  await page.reload();
+  await page.getByRole("button", { name: "Cookbook options" }).click();
+  await page.getByRole("menuitem", { name: "Share" }).click();
+  await expect(page.getByTestId("share-link-current-url")).toHaveValue(url);
+  await page.keyboard.press("Escape");
+
   // A reader with no session.
   const reader = await browser.newContext({ baseURL: aiStack.baseURL });
   const shared = await reader.newPage();
@@ -46,6 +53,7 @@ test("a cookbook's link opens signed out, opens its recipes under the same link,
   const row = page.getByRole("row", { name: /Shared Weeknights/ });
 
   await expect(row).toContainText("Cookbook");
+  await expect(row.getByRole("button", { name: "Open" })).toBeVisible();
   await row.getByRole("button", { name: "Revoke link" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Revoke" }).click();
   await expect(row).toContainText("Revoked");

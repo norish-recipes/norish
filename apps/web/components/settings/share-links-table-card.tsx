@@ -2,15 +2,22 @@
 
 import { useState } from "react";
 import ShareLinkStatusChip from "@/components/recipes/share-link-status-chip";
+import DataTable from "@/components/settings/data-table";
 import NewFeatureChip from "@/components/settings/new-feature-chip";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SkeletonRows } from "@/components/settings/settings-skeleton";
 import { ActionButton, IconActionButton } from "@/components/shared/action-button";
 import ConfirmModal from "@/components/shared/confirm-modal";
 import { EmptyState } from "@/components/shared/empty-state";
-import { PauseIcon, PlayIcon } from "@heroicons/react/16/solid";
+import { shareLinkAddress, useCopyLink } from "@/components/shared/link-field";
+import {
+  ArrowTopRightOnSquareIcon,
+  ClipboardDocumentIcon,
+  PauseIcon,
+  PlayIcon,
+} from "@heroicons/react/16/solid";
 import { LinkIcon } from "@heroicons/react/24/outline";
-import { Chip, Table } from "@heroui/react";
+import { Chip } from "@heroui/react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { ShareLinkMutations } from "@norish/shared-react/recipes";
@@ -18,7 +25,7 @@ import type {
   AdminShareLinkInventoryDto,
   ShareLinkInventoryDto,
 } from "@norish/shared/contracts/dto/share-links";
-import { revokeIsFinal, shareLinkActions } from "@norish/shared-react/recipes";
+import { revokeIsFinal, shareLinkActions, useShareLinkUrl } from "@norish/shared-react/recipes";
 
 type ShareRow = ShareLinkInventoryDto | AdminShareLinkInventoryDto;
 type ConfirmAction = {
@@ -32,7 +39,6 @@ type Props = {
   mutations: ShareLinkMutations;
   showOwner?: boolean;
 };
-type ColumnKey = "name" | "kind" | "owner" | "status" | "created" | "expires" | "actions";
 /** toLocaleString's fields, in the locale and zone next-intl gives server and browser alike. */
 const DATE_AND_TIME = {
   year: "numeric",
@@ -77,110 +83,90 @@ export default function ShareLinksTableCard({
       deleteShare(confirmAction.share.id, confirmAction.share.version);
     setConfirmAction(null);
   };
-  const columns: Array<{
-    key: ColumnKey;
-    label: string;
-  }> = [
+  const linkActions = (share: ShareRow) => (
+    <div className="flex gap-1">
+      {/* An admin cannot read another account's link; the maker copies and opens their own. */}
+      {!showOwner && share.status === "active" && share.hasLink ? (
+        <StoredLinkActions shareId={share.id} />
+      ) : null}
+      {shareLinkActions(share).includes("revoke") ? (
+        <IconActionButton
+          action="edit"
+          icon={PauseIcon}
+          label={t("revokeModal.title")}
+          size="sm"
+          onPress={() => setConfirmAction({ share, type: "revoke" })}
+        />
+      ) : null}
+      {shareLinkActions(share).includes("reactivate") ? (
+        <IconActionButton
+          action="edit"
+          icon={PlayIcon}
+          label={t("reactivateModal.title")}
+          size="sm"
+          onPress={() => setConfirmAction({ share, type: "reactivate" })}
+        />
+      ) : null}
+      <IconActionButton
+        action="delete"
+        label={t("deleteModal.title")}
+        size="sm"
+        onPress={() => setConfirmAction({ share, type: "delete" })}
+      />
+    </div>
+  );
+  // Name, status and actions fit a phone; the rest waits for a wider screen.
+  const columns = [
     {
       key: "name",
       label: t("table.name"),
+      isRowHeader: true,
+      render: (share: ShareRow) => share.name,
     },
     {
       key: "kind",
       label: t("table.kind"),
+      hideOnNarrow: true,
+      render: (share: ShareRow) => tKinds(share.target.kind),
     },
     ...(showOwner
       ? [
           {
-            key: "owner" as const,
+            key: "owner",
             label: t("table.owner"),
+            hideOnNarrow: true,
+            render: (share: ShareRow) =>
+              hasOwnerFields(share) ? (share.ownerName ?? share.ownerId) : "-",
           },
         ]
       : []),
     {
       key: "status",
       label: t("table.status"),
-    },
-    {
-      key: "created",
-      label: t("table.created"),
-    },
-    {
-      key: "expires",
-      label: t("table.expires"),
-    },
-    {
-      key: "actions",
-      label: t("table.actions"),
-    },
-  ];
-  const renderCell = (share: ShareRow, columnKey: ColumnKey) => {
-    switch (columnKey) {
-      case "name":
-        return share.name;
-      case "kind":
-        return tKinds(share.target.kind);
-      case "owner":
-        return hasOwnerFields(share) ? (share.ownerName ?? share.ownerId) : "-";
-      case "status":
-        // An active link whose maker may no longer view what it names does not open.
-        return hasOwnerFields(share) && share.status === "active" && !share.makerMayView ? (
+      // An active link whose maker may no longer view what it names does not open.
+      render: (share: ShareRow) =>
+        hasOwnerFields(share) && share.status === "active" && !share.makerMayView ? (
           <Chip size="sm" variant="soft">
             {t("inactive")}
           </Chip>
         ) : (
           <ShareLinkStatusChip status={share.status} />
-        );
-      case "created":
-        return formatDate(share.createdAt);
-      case "expires":
-        return formatDate(share.expiresAt);
-      case "actions":
-        return (
-          <div className="flex gap-1">
-            {shareLinkActions(share).includes("revoke") ? (
-              <IconActionButton
-                action="edit"
-                icon={PauseIcon}
-                label={t("revokeModal.title")}
-                size="sm"
-                onPress={() =>
-                  setConfirmAction({
-                    share,
-                    type: "revoke",
-                  })
-                }
-              />
-            ) : null}
-            {shareLinkActions(share).includes("reactivate") ? (
-              <IconActionButton
-                action="edit"
-                icon={PlayIcon}
-                label={t("reactivateModal.title")}
-                size="sm"
-                onPress={() =>
-                  setConfirmAction({
-                    share,
-                    type: "reactivate",
-                  })
-                }
-              />
-            ) : null}
-            <IconActionButton
-              action="delete"
-              label={t("deleteModal.title")}
-              size="sm"
-              onPress={() =>
-                setConfirmAction({
-                  share,
-                  type: "delete",
-                })
-              }
-            />
-          </div>
-        );
-    }
-  };
+        ),
+    },
+    {
+      key: "created",
+      label: t("table.created"),
+      hideOnNarrow: true,
+      render: (share: ShareRow) => formatDate(share.createdAt),
+    },
+    {
+      key: "expires",
+      label: t("table.expires"),
+      hideOnNarrow: true,
+      render: (share: ShareRow) => formatDate(share.expiresAt),
+    },
+    { key: "actions", label: t("table.actions"), render: linkActions },
+  ];
   return (
     <>
       <SettingsCard
@@ -198,32 +184,12 @@ export default function ShareLinksTableCard({
           // The tab skeleton's row for this card.
           <SkeletonRows count={1} />
         ) : (
-          <Table>
-            <Table.ScrollContainer>
-              <Table.Content aria-label={t("title")}>
-                <Table.Header columns={columns}>
-                  {(column) => (
-                    <Table.Column
-                      key={column.key}
-                      id={column.key}
-                      isRowHeader={column.key === "name"}
-                    >
-                      {column.label}
-                    </Table.Column>
-                  )}
-                </Table.Header>
-                <Table.Body items={shares}>
-                  {(share) => (
-                    <Table.Row key={share.id} id={share.id}>
-                      <Table.Collection items={columns}>
-                        {(column) => <Table.Cell>{renderCell(share, column.key)}</Table.Cell>}
-                      </Table.Collection>
-                    </Table.Row>
-                  )}
-                </Table.Body>
-              </Table.Content>
-            </Table.ScrollContainer>
-          </Table>
+          <DataTable
+            aria-label={t("title")}
+            columns={columns}
+            rowKey={(share) => share.id}
+            rows={shares}
+          />
         )}
       </SettingsCard>
       <ConfirmModal
@@ -253,6 +219,35 @@ export default function ShareLinksTableCard({
             : ""}
         </p>
       </ConfirmModal>
+    </>
+  );
+}
+
+/** Copy and open for a current link, once the server has read it back. */
+function StoredLinkActions({ shareId }: { shareId: string }) {
+  const t = useTranslations("recipes.sharePanel");
+  const copy = useCopyLink();
+  const path = useShareLinkUrl(shareId);
+
+  if (!path) return null;
+  const url = shareLinkAddress(path);
+
+  return (
+    <>
+      <IconActionButton
+        action="edit"
+        icon={ClipboardDocumentIcon}
+        label={t("copyLink")}
+        size="sm"
+        onPress={() => void copy(url)}
+      />
+      <IconActionButton
+        action="edit"
+        icon={ArrowTopRightOnSquareIcon}
+        label={t("openLink")}
+        size="sm"
+        onPress={() => window.open(url, "_blank", "noopener,noreferrer")}
+      />
     </>
   );
 }
