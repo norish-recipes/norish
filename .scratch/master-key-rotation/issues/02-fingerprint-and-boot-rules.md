@@ -76,3 +76,5 @@ All eight findings fixed, one commit each (`bdc969fc1`..`f6fc77858`). The commen
 ### Fix round 3 (f6fc77858..b3de6ef9f)
 
 All five findings fixed (`19781c5e3`..`b3de6ef9f`). The key file comes to exist only on a first boot with nothing encrypted, by linking or renaming in a written and flushed temp file; nothing removes it; `writeKeyFile(keys, { replace: true })` is the one replace path and waits for ticket 03. Exit gates 0, master key suites 3/3 clean.
+
+**Answered by Mike, 2026-11-27 (Spec 3):** the API-key `/get-session` response stays as it is. It carries ciphertext only the server can open, and nothing reads those fields.

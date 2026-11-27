@@ -71,7 +71,7 @@ A refusal names which key is missing and says the only way out is restoring `MAS
 
 ### Child processes
 
-One helper builds every child's environment: `PATH`, `HOME`, `LANG`, `LC_*`, `TZ`, `TMPDIR`, `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` (and lower-case forms), plus what the caller names. Call sites: `embedded-parser.ts`, `media/storage.ts` (ffprobe, ffmpeg), `media/ffmpeg.ts`, `ai/runtime/wav-copy.ts`, `video/yt-dlp-version.ts`, `api/src/video/yt-dlp.ts`.
+One helper builds every child's environment: `PATH`, `HOME`, `LANG`, `LC_*`, `TZ`, `TMPDIR`, `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (and lower-case forms), `SSL_CERT_FILE`, `SSL_CERT_DIR`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, plus what the caller names. Call sites: `embedded-parser.ts`, `media/storage.ts` (ffprobe, ffmpeg), `media/ffmpeg.ts`, `ai/runtime/wav-copy.ts`, `video/yt-dlp-version.ts`, `api/src/video/yt-dlp.ts`.
 
 ## Out of scope
 

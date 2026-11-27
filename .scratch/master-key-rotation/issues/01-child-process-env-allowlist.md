@@ -27,3 +27,4 @@
 - **reject** Standards 5 / Spec (c), Windows names (`Path`, `SystemRoot`): Norish ships as a Linux image and the embedded parser already hard-codes `.venv/bin/python`; the spec's list is explicit.
 - **reject** Spec (a), no automated "Still works" test: the ticket's Tests box asks for the spawned-child test only; the flows were run live (above) and the final E2E pass covers imports.
 - **ask** Standards 5 / Spec (d): should the allowlist also carry the CA-bundle variables (`SSL_CERT_FILE`, `SSL_CERT_DIR`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`) and `ALL_PROXY`/`all_proxy`? They used to reach yt-dlp and the parser and now don't. Not in the spec's list; blocks nothing.
+- **Answered by Mike, 2026-11-27:** yes. The allowlist now also carries `ALL_PROXY`/`all_proxy`, `SSL_CERT_FILE`, `SSL_CERT_DIR`, `REQUESTS_CA_BUNDLE` and `CURL_CA_BUNDLE`. `NODE_EXTRA_CA_CERTS` stays out: no child is a Node process.

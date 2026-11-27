@@ -100,3 +100,5 @@ Review of `24fe5eb54` (Sol), four findings:
 On `b12a7ba05`: lint, typecheck, test:run, i18n:check, build, format:check, deps:cycles and the docs build all exit 0. E2E (`CI=1 TZ=UTC`): shards 1-4 pass 80, 75, 79, 75; the base-path shard 10; nothing failed, flaked or was skipped. The rotation spec passes 3 of 3 separate runs, the realtime project 60 of 60 with `--repeat-each 3`. The two stale specs and the three picker timeouts of the earlier run came from the old base and pass since the merge.
 
 Not run: mobile on a device; an upgrade from a real previous-release database (done once by hand on a prod copy before the merge). The tRPC box stays unticked for its Demo Instance clause only.
+
+**Answered by Mike, 2026-11-27:** revoking the share links that kept no token on rotation is right, since they cannot be kept. Moving from `MASTER_KEY` to a generated key file needs no docs page; the release notes are enough.
