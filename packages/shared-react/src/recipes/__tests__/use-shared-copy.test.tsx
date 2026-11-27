@@ -8,10 +8,11 @@ import {
 } from "@norish/shared-react/platform/testing";
 import { useSharedCopy } from "@norish/shared-react/recipes";
 
-import { failCall, keyOf, resetTRPCFake } from "../../trpc/testing";
+import { failCall, keyOf, resetTRPCFake, serveTRPC } from "../../trpc/testing";
 
 vi.mock("../../trpc", async () => (await import("../../trpc/testing")).mockTRPC());
 
+const COPY_ID = "123e4567-e89b-12d3-a456-426614174020";
 const view = (kind: "recipe" | "cookbook", id: string | null) => ({ kind, copy: { id } });
 
 describe("useSharedCopy", () => {
@@ -45,5 +46,21 @@ describe("useSharedCopy", () => {
       })
     );
     expect(adapter.showError).not.toHaveBeenCalled();
+  });
+
+  it("opens the copy only while the server still has it, else offers Save again", async () => {
+    let copyId: string | null = COPY_ID;
+
+    serveTRPC(async () => view("recipe", copyId));
+    const result = render(view("recipe", COPY_ID));
+    const go = vi.fn();
+
+    await act(() => result.current.open(go));
+    expect(go).toHaveBeenCalledWith({ kind: "recipe", id: COPY_ID });
+
+    copyId = null;
+    await act(() => result.current.open(go));
+    expect(go).toHaveBeenCalledOnce();
+    await waitFor(() => expect(result.current.saved).toBeNull());
   });
 });

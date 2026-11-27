@@ -8,12 +8,14 @@ import { usePlatform } from "../platform";
 import { useTRPC } from "../trpc";
 import { sharedViewInput, useSharedViewQuery } from "./use-shared-view-query";
 
+type SavedCopy = { kind: SavedCopyDto["kind"]; id: string };
+
 /** A Share Link page's one action for a signed-in reader from another household: Save, or Open
  * the household's copy. `available` is false for everyone else. */
 export function useSharedCopy(token: string, recipeId: string | null = null) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const { toast } = usePlatform();
+  const { showError, toast } = usePlatform();
   const { view } = useSharedViewQuery(token, recipeId);
   const input = sharedViewInput(token, recipeId);
   const copy = view && "copy" in view ? view.copy : null;
@@ -38,12 +40,22 @@ export function useSharedCopy(token: string, recipeId: string | null = null) {
     })
   );
 
+  // Re-read first: the copy may have been deleted since, and the pill then offers Save again.
+  const open = (go: (saved: SavedCopy) => void) =>
+    queryClient
+      .query({ ...trpc.shareLinks.getShared.queryOptions(input), staleTime: 0 })
+      .then((fresh) => {
+        if ("copy" in fresh && fresh.copy?.id) go({ kind, id: fresh.copy.id });
+      })
+      .catch((error: unknown) => showError(error, "share-link:open"));
+
   return {
     available: copy !== null,
     kind,
     /** The household's copy once it has one. */
     saved: copy?.id ? { kind, id: copy.id } : null,
     save: () => mutate(input),
+    open,
     isSaving: isPending,
   };
 }
