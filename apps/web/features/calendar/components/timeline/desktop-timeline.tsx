@@ -28,9 +28,16 @@ type DesktopTimelineProps = {
   onAddItem: (dateKey: string, slot: Slot) => void;
   onNoteClick?: (item: PlannedItemFromQuery) => void;
   onRecipeClick?: (item: PlannedItemFromQuery) => void;
+  /** The day it opens on (`YYYY-MM-DD`); today when not given. */
+  landOn?: string;
 };
 
-export function DesktopTimeline({ onAddItem, onNoteClick, onRecipeClick }: DesktopTimelineProps) {
+export function DesktopTimeline({
+  onAddItem,
+  onNoteClick,
+  onRecipeClick,
+  landOn,
+}: DesktopTimelineProps) {
   // TanStack Virtual hands back one mutable instance, so compiled memoisation
   // would keep its first rows.
   "use no memo";
@@ -95,11 +102,13 @@ export function DesktopTimeline({ onAddItem, onNoteClick, onRecipeClick }: Deskt
 
   // Today tracking
   const todayKey = useReaderToday();
-  const todayRowIndex = useMemo(() => {
-    const dayIndex = allDays.findIndex((d) => dateKey(d) === todayKey);
+  // A day's row, or -1 when the day is outside the range.
+  const rowOf = (key: string) => {
+    const dayIndex = allDays.findIndex((d) => dateKey(d) === key);
 
     return dayIndex >= 0 ? Math.floor(dayIndex / columnCount) : -1;
-  }, [allDays, todayKey, columnCount]);
+  };
+  const todayRowIndex = rowOf(todayKey);
 
   // Container ref for scroll margin calculation
   const containerRef = useRef<HTMLDivElement>(null);
@@ -131,6 +140,7 @@ export function DesktopTimeline({ onAddItem, onNoteClick, onRecipeClick }: Deskt
     virtualizer,
     keys: rowKeys,
     todayIndex: todayRowIndex,
+    landingIndex: rowOf(landOn ?? todayKey),
     isLoading,
     isGrowing,
     grow,

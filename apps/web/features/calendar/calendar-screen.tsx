@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import MiniRecipes from "@/components/Panel/consumers/mini-recipes";
 import { useReaderToday } from "@/components/reader-today";
 import ShareLinkPanel from "@/components/share-link-panel";
@@ -18,8 +19,9 @@ import {
 } from "@norish/shared-react/calendar";
 import { useShareLinkSubscription } from "@norish/shared-react/recipes";
 import { parseDateKey } from "@norish/shared/lib/helpers";
+import { DateStringSchema } from "@norish/shared/lib/validation/schemas";
 
-function CalendarScreenContent() {
+function CalendarScreenContent({ day }: { day?: string }) {
   const [miniRecipesOpen, setMiniRecipesOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [selectedSlot, setSelectedSlot] = useState<Slot | undefined>(undefined);
@@ -104,6 +106,7 @@ function CalendarScreenContent() {
   return (
     <>
       <TimelineComponent
+        landOn={day}
         onAddItem={handleAddItem}
         onNoteClick={setEditingNote}
         onRecipeClick={setEditingRecipe}
@@ -158,15 +161,17 @@ function CalendarScreenContent() {
   );
 }
 
+/** The calendar, opening on today, or on the day a link names (`?day=YYYY-MM-DD`). */
 export function CalendarScreen() {
   // The server's reading of today while hydrating, so the range asked for is the seeded one.
   const today = useReaderToday();
+  const day = DateStringSchema.safeParse(useSearchParams().get("day")).data;
 
   useCalendarSubscription();
 
   return (
-    <CalendarRangeProvider today={today}>
-      <CalendarScreenContent />
+    <CalendarRangeProvider today={day ?? today}>
+      <CalendarScreenContent day={day} />
     </CalendarRangeProvider>
   );
 }

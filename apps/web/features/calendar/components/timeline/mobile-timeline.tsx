@@ -38,9 +38,16 @@ type MobileTimelineProps = {
   onAddItem: (dateKey: string, slot: Slot) => void;
   onNoteClick?: (item: PlannedItemFromQuery) => void;
   onRecipeClick?: (item: PlannedItemFromQuery) => void;
+  /** The day it opens on (`YYYY-MM-DD`); today when not given. */
+  landOn?: string;
 };
 
-export function MobileTimeline({ onAddItem, onNoteClick, onRecipeClick }: MobileTimelineProps) {
+export function MobileTimeline({
+  onAddItem,
+  onNoteClick,
+  onRecipeClick,
+  landOn,
+}: MobileTimelineProps) {
   // TanStack Virtual hands back one mutable instance, so compiled memoisation
   // would keep its first rows.
   "use no memo";
@@ -59,10 +66,8 @@ export function MobileTimeline({ onAddItem, onNoteClick, onRecipeClick }: Mobile
 
   // Today tracking
   const todayKey = useReaderToday();
-  const todayIndex = useMemo(
-    () => allDays.findIndex((d) => dateKey(d) === todayKey),
-    [allDays, todayKey]
-  );
+  const todayIndex = dayKeys.indexOf(todayKey);
+  const landingIndex = dayKeys.indexOf(landOn ?? todayKey);
 
   // Container ref for scroll margin calculation
   const containerRef = useRef<HTMLDivElement>(null);
@@ -102,6 +107,7 @@ export function MobileTimeline({ onAddItem, onNoteClick, onRecipeClick }: Mobile
     virtualizer,
     keys: dayKeys,
     todayIndex: todayIndex,
+    landingIndex,
     isLoading,
     isGrowing,
     grow,

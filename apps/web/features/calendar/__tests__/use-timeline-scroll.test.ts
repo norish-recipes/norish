@@ -17,7 +17,7 @@ const window_ = (first: number, last: number) =>
     lane: 0,
   }));
 
-function render() {
+function render(landingIndex?: number) {
   let items = window_(0, 4);
   let todayIndex = TODAY;
   const virtualizer = {
@@ -34,6 +34,7 @@ function render() {
       virtualizer,
       keys: KEYS,
       todayIndex,
+      landingIndex,
       isLoading: false,
       isGrowing: false,
       grow,
@@ -110,6 +111,30 @@ describe("useTimelineScroll", () => {
       align: "start",
       behavior: "smooth",
     });
+  });
+});
+
+describe("useTimelineScroll on a link to a day", () => {
+  it("lands on that day, and still scrolls back to today", async () => {
+    const { virtualizer, view } = render(4);
+
+    await waitFor(() =>
+      expect(virtualizer.scrollToIndex).toHaveBeenCalledWith(4, { align: "start" })
+    );
+    act(() => view.result.current.scrollToToday());
+    expect(virtualizer.scrollToIndex).toHaveBeenLastCalledWith(TODAY, {
+      align: "start",
+      behavior: "smooth",
+    });
+  });
+
+  it("grows once the window holds that day, not today", async () => {
+    const { grow, restAt, virtualizer } = render(1);
+
+    await waitFor(() => expect(virtualizer.scrollToIndex).toHaveBeenCalled());
+    restAt(0, 4);
+
+    expect(grow).toHaveBeenCalledWith("past");
   });
 });
 

@@ -18,6 +18,8 @@ type TimelineScrollArgs = {
   keys: string[];
   /** Today's item, or -1 when today is outside the range. */
   todayIndex: number;
+  /** The item the timeline opens on, when not today's (a link to a day). */
+  landingIndex?: number;
   isLoading: boolean;
   isGrowing: boolean;
   grow: (direction: GrowDirection) => void;
@@ -38,13 +40,14 @@ export function hasReachedDay(items: readonly { index: number }[], index: number
 }
 
 /**
- * Lands a timeline on today once, holds its place as the past grows, grows a resting edge,
+ * Lands a timeline on today (or the day it opens on) once, holds its place as the past grows, grows a resting edge,
  * and tracks whether today is in view for the way back to it.
  */
 export function useTimelineScroll({
   virtualizer,
   keys,
   todayIndex,
+  landingIndex = todayIndex,
   isLoading,
   isGrowing,
   grow,
@@ -66,7 +69,7 @@ export function useTimelineScroll({
 
   const landingAskedRef = useRef(false);
 
-  useLandOnDay(virtualizer, todayIndex, isLoading, landingAskedRef);
+  useLandOnDay(virtualizer, landingIndex, isLoading, landingAskedRef);
 
   useEffect(() => {
     if (todayIndex < 0) return;
@@ -116,11 +119,11 @@ export function useTimelineScroll({
     );
   }, [virtualizer, restoreAnchor]);
 
-  // Grows once per approach to an edge, after the landing on today has arrived.
+  // Grows once per approach to an edge, after the landing has arrived.
   useEffect(() => {
     if (virtualItems.length === 0 || !landingAskedRef.current) return;
     if (!hasReachedTodayRef.current) {
-      if (!hasReachedDay(virtualItems, todayIndex)) return;
+      if (!hasReachedDay(virtualItems, landingIndex)) return;
       hasReachedTodayRef.current = true;
     }
 
@@ -162,7 +165,7 @@ export function useTimelineScroll({
     grow,
     virtualizer,
     captureAnchor,
-    todayIndex,
+    landingIndex,
   ]);
 
   const scrollToToday = useCallback(
