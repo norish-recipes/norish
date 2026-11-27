@@ -10,6 +10,7 @@ import {
   useHouseholdMutations,
 } from "@norish/shared-react/reader";
 
+import { HouseholdShares } from "../components/household-shares";
 import { JoinCodeCard } from "../components/join-code-card";
 import { JoinHouseholdForm } from "../components/join-household-form";
 import { MembersList } from "../components/members-list";
@@ -20,8 +21,9 @@ import { SettingsRow } from "../components/settings-row";
 import { useConfirmedWrite } from "../hooks/use-confirmed-write";
 import { readState } from "../utils/read-state";
 
-/** Household: the members, join code and Leave; a household of one shows just you, its join code
- * and a code to join another. Leaving or being removed lands here as a new household of one. */
+/** Household: the members, the shares given and received, join code and Leave; a household of one
+ * shows just you, its shares, its join code and a code to join another. Leaving or being removed
+ * lands here as a new household of one. */
 export function HouseholdScreen() {
   const text = useText();
   const confirmedWrite = useConfirmedWrite();
@@ -70,6 +72,7 @@ export function HouseholdScreen() {
         {household && household.users.length === 1 ? (
           <>
             {nameRow}
+            <HouseholdShares />
             {admin ? <JoinCodeCard household={admin} /> : null}
             <JoinHouseholdForm />
           </>
@@ -77,6 +80,7 @@ export function HouseholdScreen() {
           <>
             {nameRow}
             <MembersList currentUserId={currentUserId} household={household} isAdmin={isAdmin} />
+            <HouseholdShares />
             {admin ? <JoinCodeCard household={admin} /> : null}
             <SettingsGroup className="pt-[30px]">
               <SettingsRow

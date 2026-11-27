@@ -267,7 +267,14 @@ function AuthenticatedEffects() {
 
 /** Sheets the accessory presents over any tab: Add recipe, its imports and the timer list. The
  * editor's choice, a search field over a list, presents over the editor. */
-const FIT_SHEETS = ["add-recipe", "import-link", "import-text", "import-photos", "timers"] as const;
+const FIT_SHEETS = [
+  "add-recipe",
+  "import-link",
+  "import-text",
+  "import-photos",
+  "timers",
+  "invite/[token]",
+] as const;
 
 function RootStack({ signedIn }: { signedIn: boolean }) {
   const sheetExit = useSheetExit();

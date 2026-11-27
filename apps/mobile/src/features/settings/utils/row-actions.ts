@@ -3,7 +3,16 @@ import type { ComponentProps } from "react";
 
 /** What a settings row's long-press action does; each has one colour and icon everywhere. */
 export type SettingsActionKind =
-  "delete" | "kick" | "revoke" | "disable" | "enable" | "reactivate" | "admin" | "copy" | "unlink";
+  | "delete"
+  | "kick"
+  | "revoke"
+  | "disable"
+  | "enable"
+  | "reactivate"
+  | "admin"
+  | "copy"
+  | "unlink"
+  | "change";
 
 /** `danger` is red, `shop` yellow, `accent` green, and `plain` the foreground. */
 export type ActionTone = "danger" | "shop" | "accent" | "plain";
@@ -20,6 +29,7 @@ const LOOKS: Record<SettingsActionKind, Look> = {
   reactivate: { tone: "accent", icon: "play-outline", symbol: "play" },
   admin: { tone: "accent", icon: "shield-checkmark-outline", symbol: "checkmark.shield" },
   copy: { tone: "plain", icon: "copy-outline", symbol: "doc.on.doc" },
+  change: { tone: "plain", icon: "create-outline", symbol: "pencil" },
 };
 
 export type SettingsRowAction = {
