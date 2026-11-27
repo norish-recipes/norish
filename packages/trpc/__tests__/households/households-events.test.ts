@@ -27,15 +27,18 @@ const householdCache = vi.hoisted(() => ({
   invalidateHouseholdCacheForUsers: vi.fn(),
 }));
 
-/** The limiter's counter, kept here: five tries, and a give-back never goes below zero. */
+/** The limiter's counter, kept here: five tries, a refused one given back, never below zero. */
 const joinTries = vi.hoisted(() => {
   const counter = { used: 0 };
 
   return {
     counter,
-    consumeJoinCodeTry: vi.fn(async (_userId: string): Promise<string | null> =>
-      ++counter.used <= 5 ? "join-code-tries" : null
-    ),
+    consumeJoinCodeTry: vi.fn(async (_userId: string): Promise<string | null> => {
+      if (++counter.used <= 5) return "join-code-tries";
+      counter.used -= 1;
+
+      return null;
+    }),
     returnJoinCodeTry: vi.fn(async (_key: string) => {
       counter.used = Math.max(counter.used - 1, 0);
     }),

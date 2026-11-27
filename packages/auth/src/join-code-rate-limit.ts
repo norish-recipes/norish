@@ -7,13 +7,16 @@ export const JOIN_CODE_WINDOW_SECONDS = 15 * 60;
 
 /**
  * Counts an account's join try in its current 15-minute slot; the slot's key, or null past the fifth.
- * Throws when Valkey is unreachable, so no try goes uncounted.
+ * A refused try is given back at once. Throws when Valkey is unreachable, so no try goes uncounted.
  */
 export async function consumeJoinCodeTry(userId: string): Promise<string | null> {
   const slot = Math.floor(Date.now() / 1000 / JOIN_CODE_WINDOW_SECONDS);
   const key = `join-code-tries:${userId}:${slot}`;
 
-  return (await consumeFixedWindow(key, JOIN_CODE_WINDOW_SECONDS, JOIN_CODE_TRIES)) ? key : null;
+  if (await consumeFixedWindow(key, JOIN_CODE_WINDOW_SECONDS, JOIN_CODE_TRIES)) return key;
+  await returnJoinCodeTry(key);
+
+  return null;
 }
 
 // The key names its slot, so a late give-back lands on its own; never below zero, never a new key.

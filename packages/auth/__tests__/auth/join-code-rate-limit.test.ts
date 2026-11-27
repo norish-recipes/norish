@@ -101,6 +101,16 @@ describe("consumeJoinCodeTry", () => {
     expect(await tries("a", 5)).toEqual([true, true, true, true, true]);
   });
 
+  it("gives a refused try back at once, so a valid join beside it leaves one wrong code", async () => {
+    await tries("a", 4);
+
+    const [valid, refused] = await Promise.all([consumeJoinCodeTry("a"), consumeJoinCodeTry("a")]);
+
+    expect(refused).toBeNull();
+    await returnJoinCodeTry(valid!);
+    expect(await tries("a", 2)).toEqual([true, false]);
+  });
+
   it("lets at most five of ten parallel tries through", async () => {
     const results = await Promise.all(Array.from({ length: 10 }, () => consumeJoinCodeTry("a")));
 
