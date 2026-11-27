@@ -20,3 +20,20 @@
 - Valkey unreachable: the increment throws and the join fails (closed), so no try goes uncounted.
 - The refusal is a new `limited` join refusal (`TOO_MANY_REQUESTS`), mapped in `packages/shared-react` to `common.household.joinRefused.tooManyTries` in all 18 locales, so web and mobile share it. Countdowns needed no change: they already read `joinCodeExpiresAt`.
 - `settings-household.e2e.ts` reused one code for three joins; it now generates a fresh one per join. E2E not run here.
+
+### Review round 1 (2026-11-27, range d7a4f8dfb..793eee2b0)
+
+Standards:
+
+- S1 fix: the fixed-window counter is written twice (`join-code-rate-limit.ts`, `api-key-rate-limit.ts`); one helper.
+- S2 reject: docs and release notes are ticket 11.
+- S3 fix: `joinOnce` narrows `"joinCode" in target` in two separate blocks; fold them.
+- S4 reject: the same narrowing in the subscription is ordinary union narrowing in another package.
+- S5 reject: `as never` in the router tests is that file's existing pattern and not a banned escape.
+
+Spec:
+
+- P1 fix (bug): every join uses up a try, so right codes and "already a member" / "busy" refusals count. The spec says 5 wrong codes. Count up front, give the try back when the refusal is not a wrong code.
+- P2 verify: the countdown compares the server's expiry with the device clock; with a 60 s code a skewed clock misleads. Use a server-clock offset only if the client already keeps one; otherwise leave it and report.
+- P3 reject: a join that loses to a regenerate reads "invalid", which is true of a replaced code; the spec asks for the expired wording only after a successful join.
+- P4 fix: `realtime.e2e.ts` makes its code in `beforeAll` and joins much later; make the code right before the join.
