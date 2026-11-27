@@ -37,7 +37,7 @@ function SharedLinkContent({ token, recipeId }: { token: string; recipeId: strin
   }
 
   const heading =
-    view.kind === "plannedRecipe" ? <PlannedForHeading date={view.date} slot={view.slot} /> : null;
+    view.kind === "plannedRecipe" ? <PlannedForHeading place={view.place} /> : null;
 
   return (
     <SharedRecipeLoaded recipe={view.recipe}>

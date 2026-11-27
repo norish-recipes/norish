@@ -7,7 +7,6 @@ import type {
   CreateShareLinkInputDto,
   PublicCookbookViewDTO,
   PublicRecipeViewDTO,
-  PublicSharedViewDTO,
   ShareLinkCreatedDto,
   ShareLinkDto,
   ShareLinkInventoryDto,
@@ -33,6 +32,8 @@ import {
   ShareLinkSelectSchema,
   UpdateShareLinkInputSchema,
 } from "@norish/shared/contracts/zod/share-links";
+
+import type { PlanPlace } from "@norish/shared/contracts/zod/planned-items";
 
 import type { MutationOutcome } from "./mutation-outcomes";
 import { currentHouseholdIdSql } from "./household-members";
@@ -365,10 +366,7 @@ async function makerMayViewTarget(share: ShareLinkDto): Promise<boolean> {
   return row !== undefined;
 }
 
-type PlannedRecipe = Pick<
-  Extract<PublicSharedViewDTO, { kind: "plannedRecipe" }>,
-  "date" | "slot"
-> & { recipeId: string };
+type PlannedRecipe = { recipeId: string; place: PlanPlace };
 
 /** A planned recipe (never a note) on a plan `onPlan` names, whose recipe `viewable` allows. */
 async function selectPlannedRecipe(
@@ -383,7 +381,7 @@ async function selectPlannedRecipe(
     .where(and(eq(plannedItems.id, itemId), eq(plannedItems.itemType, "recipe"), onPlan, viewable))
     .limit(1);
 
-  return row ?? null;
+  return row ? { recipeId: row.recipeId, place: { date: row.date, slot: row.slot } } : null;
 }
 
 /** A planned recipe on the household's own plan whose recipe it may view; a note is none. */

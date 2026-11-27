@@ -11,7 +11,7 @@ describe("a planned recipe's day and slot", () => {
         messages={{ common: { slots: { dinner: "Dinner" } } }}
         timeZone="Pacific/Kiritimati"
       >
-        <PlannedForHeading date="2026-11-30" slot="Dinner" />
+        <PlannedForHeading place={{ date: "2026-11-30", slot: "Dinner" }} />
       </NextIntlClientProvider>
     );
 

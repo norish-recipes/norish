@@ -3,10 +3,10 @@
 import { CalendarDaysIcon } from "@heroicons/react/20/solid";
 import { useLocale, useTranslations } from "next-intl";
 
-import type { Slot } from "@norish/shared/contracts";
+import type { PlanPlace } from "@norish/shared/contracts/zod";
 
 /** A planned recipe's day and slot; the day is the plan's own date, read in no time zone. */
-export function PlannedForHeading({ date, slot }: { date: string; slot: Slot }) {
+export function PlannedForHeading({ place: { date, slot } }: { place: PlanPlace }) {
   const locale = useLocale();
   const tSlots = useTranslations("common.slots");
   const day = new Intl.DateTimeFormat(locale, {

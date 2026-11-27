@@ -296,7 +296,7 @@ const getShared = publicProcedure
 
       if (!planned || !recipe) throw sharedNotFound();
 
-      return { kind: "plannedRecipe" as const, date: planned.date, slot: planned.slot, recipe };
+      return { kind: "plannedRecipe" as const, place: planned.place, recipe };
     }
 
     const sharedRecipeId = share ? await resolveSharedRecipeId(share, recipeId) : null;

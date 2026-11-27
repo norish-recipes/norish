@@ -1,7 +1,6 @@
 import { z } from "zod";
 
-import { DateStringSchema } from "../../lib/validation/schemas";
-import { slotSchema } from "./planned-items";
+import { PlanPlaceSchema } from "./planned-items";
 import { measurementSystems } from "./recipe";
 import { StepIngredientOutputSchema } from "./step-ingredients";
 
@@ -219,11 +218,10 @@ export const PublicCookbookViewSchema = z.object({
 export const PublicSharedViewSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("recipe"), recipe: PublicRecipeViewSchema }),
   z.object({ kind: z.literal("cookbook"), cookbook: PublicCookbookViewSchema }),
-  /** A planned recipe: the day the plan holds (no time zone), its slot, and the recipe. */
+  /** A planned recipe: where the plan holds it now, and the recipe. */
   z.object({
     kind: z.literal("plannedRecipe"),
-    date: DateStringSchema,
-    slot: slotSchema,
+    place: PlanPlaceSchema,
     recipe: PublicRecipeViewSchema,
   }),
 ]);

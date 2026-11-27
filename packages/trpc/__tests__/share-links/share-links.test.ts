@@ -356,7 +356,7 @@ describe("recipe share procedures", () => {
       updatedAt: new Date(),
       version: 1,
     };
-    const planned = { recipeId, date: "2026-11-30", slot: "Dinner" as const };
+    const planned = { recipeId, place: { date: "2026-11-30", slot: "Dinner" as const } };
 
     it("is made by a member of the plan's household, announced to that household only", async () => {
       const caller = shareLinksProcedures.createCaller(authedCtx as never);
@@ -413,8 +413,7 @@ describe("recipe share procedures", () => {
 
       await expect(caller.getShared({ token: "plan-token" })).resolves.toEqual({
         kind: "plannedRecipe",
-        date: "2026-11-30",
-        slot: "Dinner",
+        place: { date: "2026-11-30", slot: "Dinner" },
         recipe,
       });
       expect(getPublicRecipeViewMock).toHaveBeenCalledWith(
