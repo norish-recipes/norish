@@ -174,9 +174,12 @@ describe("household mutations announce before they restart the socket", () => {
       householdDb.joinHousehold.mockClear();
       joinTries.consumeJoinCodeTry.mockResolvedValueOnce(false);
 
-      await expect(householdsRouter.createCaller(ctx as never).join({ code })).rejects.toMatchObject(
-        { code: "TOO_MANY_REQUESTS", message: "Too many join codes tried. Try again later." }
-      );
+      await expect(
+        householdsRouter.createCaller(ctx as never).join({ code })
+      ).rejects.toMatchObject({
+        code: "TOO_MANY_REQUESTS",
+        message: "Too many join codes tried. Try again later.",
+      });
       expect(householdDb.joinHousehold).not.toHaveBeenCalled();
     }
   );
