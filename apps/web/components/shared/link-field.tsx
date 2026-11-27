@@ -9,28 +9,23 @@ import {
 import { buttonVariants, InputGroup, TextField, toast } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
+import { useShareLinkUrl } from "@norish/shared-react/recipes";
+import { addBasePath } from "@norish/shared/lib/base-path";
+
 import { IconActionButton } from "./action-button";
 
 const QUIET = "text-muted hover:text-foreground bg-transparent";
 
-/** A link to hand on: one read-only field with copy, share (where the browser can) and, for a
- * page anyone may open, open, as quiet buttons inside it. */
-export function LinkField({
-  url,
-  label,
-  openable = false,
-  "data-testid": testId,
-}: {
-  url: string;
-  label: string;
-  openable?: boolean;
-  "data-testid"?: string;
-}) {
+/** A Share Link's path as the address a reader opens. */
+export function shareLinkAddress(path: string): string {
+  return new URL(addBasePath(path), window.location.origin).toString();
+}
+
+/** Copies a link, toasting whether it went. */
+export function useCopyLink() {
   const t = useTranslations("recipes.sharePanel");
-  const tActions = useTranslations("recipes.actions");
-  // Drawn only once a link exists, after a press, so no server render compares it.
-  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
-  const copy = async () => {
+
+  return async (url: string) => {
     try {
       await navigator.clipboard.writeText(url);
       toast(t("copySuccess"), { variant: "success" });
@@ -38,6 +33,24 @@ export function LinkField({
       toast(t("copyFailed"), { variant: "danger" });
     }
   };
+}
+
+/** A link to hand on: one read-only field with copy, share (where the browser can) and open, as
+ * quiet buttons inside it. */
+export function LinkField({
+  url,
+  label,
+  "data-testid": testId,
+}: {
+  url: string;
+  label: string;
+  "data-testid"?: string;
+}) {
+  const t = useTranslations("recipes.sharePanel");
+  const tActions = useTranslations("recipes.actions");
+  const copy = useCopyLink();
+  // Drawn only once a link is in the browser, so no server render compares it.
+  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   return (
     <TextField isReadOnly aria-label={label} value={url}>
@@ -54,7 +67,7 @@ export function LinkField({
             label={t("copyLink")}
             size="sm"
             variant="ghost"
-            onPress={copy}
+            onPress={() => void copy(url)}
           />
           {canShare ? (
             <IconActionButton
@@ -67,24 +80,39 @@ export function LinkField({
               onPress={() => void navigator.share({ url }).catch(() => {})}
             />
           ) : null}
-          {openable ? (
-            <a
-              aria-label={t("openLink")}
-              className={buttonVariants({
-                isIconOnly: true,
-                size: "sm",
-                variant: "ghost",
-                className: QUIET,
-              })}
-              href={url}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              <ArrowTopRightOnSquareIcon className="size-4" />
-            </a>
-          ) : null}
+          <a
+            aria-label={t("openLink")}
+            className={buttonVariants({
+              isIconOnly: true,
+              size: "sm",
+              variant: "ghost",
+              className: QUIET,
+            })}
+            href={url}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            <ArrowTopRightOnSquareIcon className="size-4" />
+          </a>
         </InputGroup.Suffix>
       </InputGroup>
     </TextField>
   );
+}
+
+/** A current Share Link's field, its link read from the server; nothing while it has none. */
+export function ShareLinkField({
+  shareId,
+  label,
+  "data-testid": testId,
+}: {
+  shareId: string;
+  label: string;
+  "data-testid"?: string;
+}) {
+  const path = useShareLinkUrl(shareId);
+
+  return path ? (
+    <LinkField data-testid={testId} label={label} url={shareLinkAddress(path)} />
+  ) : null;
 }
