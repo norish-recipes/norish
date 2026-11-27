@@ -458,6 +458,12 @@ export async function turnPlannedRecipesIntoNotes(
 ): Promise<{ notes: PlannedItem[]; removedShareLinks: RemovedShareLink[] }> {
   if (recipeIds.length === 0) return { notes: [], removedShareLinks: [] };
 
+  const entries = and(
+    inArray(plannedItems.recipeId, recipeIds),
+    except ? ne(plannedItems.householdId, except) : undefined
+  );
+  // Links before entries, the order `deletePlannedItem` takes them in, so the two never deadlock.
+  const removedShareLinks = await deletePlannedItemShareLinks(trx, entries);
   const notes = await trx
     .update(plannedItems)
     .set({
@@ -470,24 +476,8 @@ export async function turnPlannedRecipesIntoNotes(
       version: sql`${plannedItems.version} + 1`,
     })
     .from(recipes)
-    .where(
-      and(
-        eq(plannedItems.recipeId, recipes.id),
-        inArray(recipes.id, recipeIds),
-        except ? ne(plannedItems.householdId, except) : undefined
-      )
-    )
+    .where(and(eq(plannedItems.recipeId, recipes.id), entries))
     .returning(getTableColumns(plannedItems));
-  const removedShareLinks =
-    notes.length > 0
-      ? await deletePlannedItemShareLinks(
-          trx,
-          inArray(
-            plannedItems.id,
-            notes.map((note) => note.id)
-          )
-        )
-      : [];
 
   return { notes, removedShareLinks };
 }
