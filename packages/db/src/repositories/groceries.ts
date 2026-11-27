@@ -499,11 +499,8 @@ export async function archiveDoneInStore(
     onTheList(),
     storeId ? eq(groceries.storeId, storeId) : isNull(groceries.storeId)
   );
-  const archive = {
-    isArchived: true,
-    updatedAt: new Date(),
-    version: sql`${groceries.version} + 1`,
-  };
+  // updatedAt stays: the cleanup ages each row from its own last change.
+  const archive = { isArchived: true, version: sql`${groceries.version} + 1` };
 
   return await db.transaction(async (trx) => {
     await lockGroceryList(trx, householdId);

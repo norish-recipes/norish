@@ -122,6 +122,15 @@ describe("archived groceries", () => {
     expect(await stored(recent.id)).toBeDefined();
   });
 
+  it("ages a cleared row by when it was last changed, not when it was cleared", async () => {
+    const old = await insert("Milk", { isDone: true, updatedAt: new Date("2020-01-01") });
+
+    await archiveDoneInStore(householdId, storeId, [old]);
+
+    expect(await deleteDoneGroceriesBefore("2021-01-01")).toBe(1);
+    expect(await stored(old.id)).toBeUndefined();
+  });
+
   it("leaves an archived row's food unknown to a queued Store lookup, as a deleted one's", async () => {
     const kaas = await insertSeededIngredient({ name: "kaas", offId: "en:kaas" }, [
       { text: "kaas", fold: "kaas", locale: null },
