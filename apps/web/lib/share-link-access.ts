@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { serverPackage } from "@/lib/server-package";
 
-const { getActiveShareLinkByToken, resolveSharedRecipeId } = await serverPackage<
-  typeof import("@norish/db/repositories/share-links")
->("@norish/db/repositories/share-links");
+const { getActiveShareLinkByToken, getSharedCoverFilename, resolveSharedRecipeId } =
+  await serverPackage<typeof import("@norish/db/repositories/share-links")>(
+    "@norish/db/repositories/share-links"
+  );
 
 /** The recipe an active link serves media of: its own, or with `recipeId` one in its cookbook now. */
 export async function getSharedRecipeIdByToken(
@@ -15,11 +16,14 @@ export async function getSharedRecipeIdByToken(
   return share ? resolveSharedRecipeId(share, recipeId) : null;
 }
 
-/** The cookbook an active link names, whose cover it serves. */
-export async function getSharedCookbookIdByToken(token: string): Promise<string | null> {
-  return (
-    (await getActiveShareLinkByToken(token, { touchLastAccessedAt: true }))?.cookbookId ?? null
-  );
+/** The cookbook an active link names and the file name of the cover it shows now. */
+export async function getSharedCookbookCoverByToken(
+  token: string
+): Promise<{ cookbookId: string; filename: string } | null> {
+  const share = await getActiveShareLinkByToken(token, { touchLastAccessedAt: true });
+  const filename = share?.cookbookId ? await getSharedCoverFilename(share) : null;
+
+  return share?.cookbookId && filename ? { cookbookId: share.cookbookId, filename } : null;
 }
 
 export function getSharedRecipeMediaCacheControl(): string {

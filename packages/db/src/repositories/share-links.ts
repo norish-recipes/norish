@@ -37,6 +37,7 @@ import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
 import { accountCanViewRecipe, accountViewCondition, getRecipeFull } from "./recipes";
 import { getRecipePermissionPolicy } from "./server-config";
 import {
+  coverFilename,
   getShareLinkStatus,
   hasKeptLink,
   mapRecipeToPublicRecipeView,
@@ -392,6 +393,18 @@ export async function getPublicRecipeView(
   );
 
   return mapRecipeToPublicRecipeView(recipe, sharePath, icons);
+}
+
+/** The file name of the cover a cookbook's link shows now; no other file in its folder is served. */
+export async function getSharedCoverFilename(share: ShareLinkDto): Promise<string | null> {
+  if (!share.cookbookId) return null;
+
+  const [cookbook] = await db
+    .select({ image: cookbooks.image })
+    .from(cookbooks)
+    .where(eq(cookbooks.id, share.cookbookId));
+
+  return coverFilename(cookbook?.image ?? null);
 }
 
 /** A cookbook's public view through its link: its title, cover and the recipes in it now. */

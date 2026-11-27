@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { serveCookbookMedia } from "@/lib/recipe-media";
 import {
-  getSharedCookbookIdByToken,
+  getSharedCookbookCoverByToken,
   getSharedRecipeMediaCacheControl,
 } from "@/lib/share-link-access";
 
@@ -12,9 +12,11 @@ export async function GET(
   { params }: RouteContext<"/share/[token]/cover/[filename]">
 ) {
   const { token, filename } = await params;
-  const cookbookId = token.trim() ? await getSharedCookbookIdByToken(token) : null;
+  const cover = token.trim() ? await getSharedCookbookCoverByToken(token) : null;
 
-  if (!cookbookId) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!cover || cover.filename !== filename) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
 
-  return serveCookbookMedia(req, cookbookId, filename, getSharedRecipeMediaCacheControl());
+  return serveCookbookMedia(req, cover.cookbookId, filename, getSharedRecipeMediaCacheControl());
 }

@@ -126,9 +126,14 @@ export function toSharedMediaUrl(url: string | null | undefined, sharePath: stri
   return url;
 }
 
+/** The file name of a cookbook's uploaded cover, or null when it has none. */
+export function coverFilename(url: string | null): string | null {
+  return url?.match(/^\/cookbooks\/[^/]+\/([^/?]+)/)?.[1] ?? null;
+}
+
 /** A cookbook's uploaded cover as its Share Link serves it. */
 export function toSharedCoverUrl(url: string | null, shareToken: string): string | null {
-  const filename = url?.match(/^\/cookbooks\/[^/]+\/([^/?]+)/)?.[1];
+  const filename = coverFilename(url);
 
   return filename ? `/share/${shareToken}/cover/${filename}` : null;
 }

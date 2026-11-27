@@ -11,6 +11,7 @@ const statMock = vi.hoisted(() => vi.fn());
 const readFileMock = vi.hoisted(() => vi.fn());
 const getActiveShareLinkByTokenMock = vi.hoisted(() => vi.fn());
 const resolveSharedRecipeIdMock = vi.hoisted(() => vi.fn());
+const getSharedCoverFilenameMock = vi.hoisted(() => vi.fn());
 const readSessionPrincipal = vi.hoisted(() => vi.fn());
 const recipeHousehold = vi.hoisted(() => vi.fn());
 const canAccessResource = vi.hoisted(() => vi.fn());
@@ -35,6 +36,7 @@ vi.mock("node:fs/promises", () => ({
 vi.mock("@norish/db/repositories/share-links", () => ({
   getActiveShareLinkByToken: getActiveShareLinkByTokenMock,
   resolveSharedRecipeId: resolveSharedRecipeIdMock,
+  getSharedCoverFilename: getSharedCoverFilenameMock,
 }));
 
 describe("recipe media share access", () => {
@@ -103,6 +105,7 @@ describe("a cookbook link's media", () => {
     statMock.mockResolvedValue({ size: 12 });
     readFileMock.mockResolvedValue(Buffer.from("file-bytes"));
     getActiveShareLinkByTokenMock.mockResolvedValue(cookbookShare);
+    getSharedCoverFilenameMock.mockResolvedValue("cover.jpg");
   });
 
   it("serves a recipe in the cookbook now, asked by its id", async () => {
@@ -135,6 +138,16 @@ describe("a cookbook link's media", () => {
     });
 
     expect((await cover()).status).toBe(404);
+  });
+
+  it("serves only the cover the cookbook shows now, not another file in its folder", async () => {
+    const response = await getSharedCoverMedia(
+      new Request("http://localhost/share/book-token/cover/old-cover.jpg"),
+      { params: Promise.resolve({ token: "book-token", filename: "old-cover.jpg" }) }
+    );
+
+    expect(response.status).toBe(404);
+    expect(getSharedCoverFilenameMock).toHaveBeenCalledWith(cookbookShare);
   });
 });
 
