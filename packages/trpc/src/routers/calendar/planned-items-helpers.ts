@@ -10,6 +10,7 @@ import type {
 } from "@norish/shared/contracts/zod";
 import {
   createPlannedItem,
+  createPlannedItemFrom,
   deletePlannedItem,
   editPlannedItem,
   getPlannedItemById,
@@ -140,13 +141,19 @@ export async function listPlannedRecipesByRange(
   );
 }
 
-export async function createCalendarItem(ctx: CalendarProcedureContext, input: CreateItemInput) {
+/** Plans an item; one added from another household's planned item (`sourcePlannedItemId`) is
+ * planned once, and a second add answers the first unannounced. */
+export async function createCalendarItem(
+  ctx: CalendarProcedureContext,
+  input: CreateItemInput,
+  sourcePlannedItemId?: string
+) {
   const { id, date, slot, itemType, recipeId, title } = input;
 
   // Only a recipe the household may view now; one out of view answers as a gone one.
   if (recipeId) await assertRecipeAccess(ctx, recipeId, "view");
 
-  const newItem = await createPlannedItem({
+  const values = {
     // Client-minted id when supplied; drizzle falls back to its default when undefined (ADR-0003).
     id,
     householdId: ctx.householdId,
@@ -156,7 +163,10 @@ export async function createCalendarItem(ctx: CalendarProcedureContext, input: C
     itemType,
     recipeId: recipeId ?? null,
     title: title ?? null,
-  });
+  };
+  const { item: newItem, created } = sourcePlannedItemId
+    ? await createPlannedItemFrom({ ...values, sourcePlannedItemId })
+    : { item: await createPlannedItem(values), created: true };
 
   const itemWithRecipe = await getPlannedItemWithRecipeById(newItem.id, ctx.householdId);
   const itemPayload = buildPlannedItemPayload({
@@ -175,7 +185,8 @@ export async function createCalendarItem(ctx: CalendarProcedureContext, input: C
     calories: itemWithRecipe?.calories ?? null,
   });
 
-  await publishCalendarItemEvent("itemCreated", { item: itemPayload }, ctx.householdId);
+  if (created)
+    await publishCalendarItemEvent("itemCreated", { item: itemPayload }, ctx.householdId);
 
   // The item rides the response so the actor's own caches converge without
   // waiting on the realtime echo; the REST route's output schema keeps `id`.

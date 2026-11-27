@@ -609,6 +609,9 @@
     "saveCookbook": "Gem kogebog",
     "open": "Åbn kopi",
     "notSaved": "Opskriften blev ikke gemt.",
-    "cookbookNotSaved": "Kogebogen blev ikke gemt."
+    "cookbookNotSaved": "Kogebogen blev ikke gemt.",
+    "addToPlan": "Tilføj til plan",
+    "openPlan": "Åbn plan",
+    "notPlanned": "Opskriften blev ikke føjet til planen."
   }
 }

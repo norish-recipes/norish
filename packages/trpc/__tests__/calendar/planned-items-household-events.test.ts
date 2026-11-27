@@ -2,9 +2,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { plannedItemsProcedures } from "@norish/trpc/routers/calendar/planned-items";
+import { createCalendarItem } from "@norish/trpc/routers/calendar/planned-items-helpers";
 
 import {
   createPlannedItem,
+  createPlannedItemFrom,
   getPlannedItemWithRecipeById,
   listPlannedItemsByHouseholdAndDateRange,
 } from "../mocks/planned-items";
@@ -121,6 +123,38 @@ describe("calendar planned items household events", () => {
           calories: 320,
         }),
       },
+      { householdId: ctx.householdId }
+    );
+  });
+
+  it("announces an entry added from a shared planned item once, and never a second add", async () => {
+    const item = createPlannedItemRow({ userId: ctx.user.id });
+    const sourceId = crypto.randomUUID();
+    const input = {
+      date: "2026-05-22",
+      slot: "Breakfast" as const,
+      itemType: "recipe" as const,
+      recipeId: "11111111-1111-4111-8111-111111111111",
+    };
+
+    getPlannedItemWithRecipeById.mockResolvedValue(item);
+    createPlannedItemFrom.mockResolvedValueOnce({ item, created: true });
+    createPlannedItemFrom.mockResolvedValueOnce({ item, created: false });
+    calendar.publish.mockClear();
+
+    await expect(createCalendarItem(ctx, input, sourceId)).resolves.toMatchObject({ id: item.id });
+    const announced = calendar.publish.mock.calls.length;
+
+    await expect(createCalendarItem(ctx, input, sourceId)).resolves.toMatchObject({ id: item.id });
+
+    expect(createPlannedItemFrom).toHaveBeenCalledWith(
+      expect.objectContaining({ householdId: ctx.householdId, sourcePlannedItemId: sourceId })
+    );
+    expect(createPlannedItem).not.toHaveBeenCalled();
+    expect(calendar.publish).toHaveBeenCalledTimes(announced);
+    expect(calendar.publish).toHaveBeenCalledWith(
+      "itemCreated",
+      { item: expect.objectContaining({ id: item.id }) },
       { householdId: ctx.householdId }
     );
   });

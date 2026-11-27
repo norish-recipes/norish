@@ -13,7 +13,10 @@ import { failCall, keyOf, resetTRPCFake, serveTRPC } from "../../trpc/testing";
 vi.mock("../../trpc", async () => (await import("../../trpc/testing")).mockTRPC());
 
 const COPY_ID = "123e4567-e89b-12d3-a456-426614174020";
-const view = (kind: "recipe" | "cookbook", id: string | null) => ({ kind, copy: { id } });
+const view = (kind: "recipe" | "cookbook" | "plannedRecipe", id: string | null, date?: string) => ({
+  kind,
+  copy: { id, date },
+});
 
 describe("useSharedCopy", () => {
   let queryClient: ReturnType<typeof createTestQueryClient>;
@@ -78,5 +81,29 @@ describe("useSharedCopy", () => {
 
     await waitFor(() => expect(result.current.isPending).toBe(false));
     expect(go).toHaveBeenCalledOnce();
+  });
+
+  it("says only that the recipe was not added to the plan when Add to plan fails", async () => {
+    const result = render(view("plannedRecipe", null));
+
+    expect(result.current.kind).toBe("plannedRecipe");
+    act(() => result.current.save());
+    await failCall("shareLinks.save");
+
+    await waitFor(() =>
+      expect(adapter.toast.show).toHaveBeenCalledWith({
+        severity: "danger",
+        title: "recipes.savedCopy.notPlanned",
+      })
+    );
+  });
+
+  it("opens the plan on the day the household's entry sits on now", async () => {
+    serveTRPC(async () => view("plannedRecipe", COPY_ID, "2026-12-01"));
+    const result = render(view("plannedRecipe", COPY_ID, "2026-11-30"));
+    const go = vi.fn();
+
+    await act(() => result.current.open(go));
+    expect(go).toHaveBeenCalledWith({ kind: "plannedRecipe", id: COPY_ID, date: "2026-12-01" });
   });
 });

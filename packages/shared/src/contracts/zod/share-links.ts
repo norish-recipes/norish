@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { DateStringSchema } from "../../lib/validation/schemas";
 import { PlanPlaceSchema } from "./planned-items";
 import { measurementSystems } from "./recipe";
 import { StepIngredientOutputSchema } from "./step-ingredients";
@@ -215,16 +216,22 @@ export const PublicCookbookViewSchema = z.object({
   recipes: z.array(PublicCookbookRecipeSchema),
 });
 
+/** The day a planned recipe's copy, the reader's household's own plan entry, sits on. */
+const CopyDateSchema = DateStringSchema.optional();
+
 /**
  * What a signed-in reader from another household can do with a page: save it (`id` null) or open
  * the copy their household has. Null for anyone else: signed out, or the sharing household.
  */
-export const SharedCopySchema = z.object({ id: z.uuid().nullable() }).nullable();
+export const SharedCopySchema = z
+  .object({ id: z.uuid().nullable(), date: CopyDateSchema })
+  .nullable();
 
-/** A saved copy: the reader's household's recipe or cookbook. */
+/** A saved copy: the reader's household's recipe, cookbook, or plan entry. */
 export const SavedCopySchema = z.object({
-  kind: z.enum(["recipe", "cookbook"]),
+  kind: z.enum(["recipe", "cookbook", "plannedRecipe"]),
   id: z.uuid(),
+  date: CopyDateSchema,
 });
 
 export const PublicSharedViewSchema = z.discriminatedUnion("kind", [
@@ -239,5 +246,6 @@ export const PublicSharedViewSchema = z.discriminatedUnion("kind", [
     kind: z.literal("plannedRecipe"),
     place: PlanPlaceSchema,
     recipe: PublicRecipeViewSchema,
+    copy: SharedCopySchema,
   }),
 ]);

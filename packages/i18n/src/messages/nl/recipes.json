@@ -609,6 +609,9 @@
     "saveCookbook": "Kookboek opslaan",
     "open": "Kopie openen",
     "notSaved": "Het recept is niet opgeslagen.",
-    "cookbookNotSaved": "Het kookboek is niet opgeslagen."
+    "cookbookNotSaved": "Het kookboek is niet opgeslagen.",
+    "addToPlan": "Aan planning toevoegen",
+    "openPlan": "Planning openen",
+    "notPlanned": "Het recept is niet aan de planning toegevoegd."
   }
 }

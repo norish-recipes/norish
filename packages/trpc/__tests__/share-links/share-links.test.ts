@@ -40,9 +40,17 @@ const cookbookCopyStateMock = vi.hoisted(() => vi.fn());
 const saveRecipeCopiesMock = vi.hoisted(() => vi.fn());
 const saveCookbookCopyMock = vi.hoisted(() => vi.fn());
 const getSharedCookbookRecipeIdsMock = vi.hoisted(() => vi.fn());
+const plannedItemCopyStateMock = vi.hoisted(() => vi.fn());
+const canViewRecipeMock = vi.hoisted(() => vi.fn());
+const createCalendarItemMock = vi.hoisted(() => vi.fn());
 
 vi.mock("../../src/routers/recipes/helpers", () => ({
   assertRecipeAccess: assertRecipeAccessMock,
+  canViewRecipe: canViewRecipeMock,
+}));
+
+vi.mock("../../src/routers/calendar/planned-items-helpers", () => ({
+  createCalendarItem: createCalendarItemMock,
 }));
 
 vi.mock("../../src/routers/cookbooks/helpers", () => ({
@@ -64,6 +72,7 @@ vi.mock("@norish/db/repositories/cookbooks", () => ({
 
 vi.mock("@norish/db/repositories/planned-items", () => ({
   getPlannedItemHouseholdId: vi.fn(async () => "test-household-id"),
+  plannedItemCopyState: plannedItemCopyStateMock,
 }));
 
 vi.mock(
@@ -557,6 +566,7 @@ describe("recipe share procedures", () => {
         kind: "plannedRecipe",
         place: { date: "2026-11-30", slot: "Dinner" },
         recipe,
+        copy: null,
       });
       expect(getPublicRecipeViewMock).toHaveBeenCalledWith(
         recipeId,
@@ -566,6 +576,113 @@ describe("recipe share procedures", () => {
       // Nothing else is reachable under its token.
       await expect(caller.getShared({ token: "plan-token", recipeId })).rejects.toMatchObject({
         code: "NOT_FOUND",
+      });
+    });
+
+    describe("adding it to the reader's plan", () => {
+      const entryId = "123e4567-e89b-12d3-a456-426614174030";
+      const copyId = "123e4567-e89b-12d3-a456-426614174031";
+      const readerShare = { ...plannedShare, userId: "sharer-id" };
+
+      beforeEach(() => {
+        getActiveShareLinkByTokenMock.mockResolvedValue(readerShare);
+        getSharedPlannedRecipeMock.mockResolvedValue(planned);
+        getPublicRecipeViewMock.mockResolvedValue(
+          mapRecipeToPublicRecipeView(createMockFullRecipe({ id: recipeId }), "/share/t", new Map())
+        );
+        createCalendarItemMock.mockImplementation(async (_ctx, input: { date: string }) => ({
+          id: entryId,
+          item: { id: entryId, date: input.date },
+        }));
+      });
+
+      it("tells a reader from another household to add it, then to open their plan on its day", async () => {
+        const caller = shareLinksProcedures.createCaller(authedCtx as never);
+
+        plannedItemCopyStateMock.mockResolvedValueOnce({ own: false, id: null });
+        await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({
+          copy: { id: null },
+        });
+        expect(plannedItemCopyStateMock).toHaveBeenCalledWith(household.id, itemId);
+
+        plannedItemCopyStateMock.mockResolvedValueOnce({
+          own: false,
+          id: entryId,
+          date: "2026-12-01",
+        });
+        await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({
+          copy: { id: entryId, date: "2026-12-01" },
+        });
+
+        plannedItemCopyStateMock.mockResolvedValueOnce({ own: true, id: itemId });
+        await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({ copy: null });
+      });
+
+      it("plans the original on the same day and slot while the household may view it", async () => {
+        const caller = shareLinksProcedures.createCaller(authedCtx as never);
+
+        plannedItemCopyStateMock.mockResolvedValue({ own: false, id: null });
+        canViewRecipeMock.mockResolvedValue(true);
+
+        await expect(caller.save({ token: "t" })).resolves.toEqual({
+          kind: "plannedRecipe",
+          id: entryId,
+          date: "2026-11-30",
+        });
+        expect(saveRecipeCopiesMock).not.toHaveBeenCalled();
+        expect(createCalendarItemMock).toHaveBeenCalledWith(
+          expect.anything(),
+          { date: "2026-11-30", slot: "Dinner", itemType: "recipe", recipeId },
+          itemId
+        );
+      });
+
+      it("plans the household's copy, saved through the link, when it may not view the original", async () => {
+        const caller = shareLinksProcedures.createCaller(authedCtx as never);
+
+        plannedItemCopyStateMock.mockResolvedValue({ own: false, id: null });
+        canViewRecipeMock.mockResolvedValue(false);
+        saveRecipeCopiesMock.mockResolvedValue([{ sourceId: recipeId, recipeId: copyId }]);
+
+        await caller.save({ token: "t" });
+
+        expect(saveRecipeCopiesMock).toHaveBeenCalledWith(expect.anything(), [
+          { recipeId, savedFrom: { shareLinkId: shareId, recipeId } },
+        ]);
+        expect(createCalendarItemMock).toHaveBeenCalledWith(
+          expect.anything(),
+          { date: "2026-11-30", slot: "Dinner", itemType: "recipe", recipeId: copyId },
+          itemId
+        );
+      });
+
+      it("answers the entry the household already added without planning another", async () => {
+        const caller = shareLinksProcedures.createCaller(authedCtx as never);
+
+        plannedItemCopyStateMock.mockResolvedValue({
+          own: false,
+          id: entryId,
+          date: "2026-12-01",
+        });
+
+        await expect(caller.save({ token: "t" })).resolves.toEqual({
+          kind: "plannedRecipe",
+          id: entryId,
+          date: "2026-12-01",
+        });
+        expect(createCalendarItemMock).not.toHaveBeenCalled();
+      });
+
+      it("refuses the sharing household, and an item that is no longer a recipe", async () => {
+        const caller = shareLinksProcedures.createCaller(authedCtx as never);
+
+        plannedItemCopyStateMock.mockResolvedValue({ own: true, id: itemId });
+        await expect(caller.save({ token: "t" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+        plannedItemCopyStateMock.mockResolvedValue({ own: false, id: null });
+        getSharedPlannedRecipeMock.mockResolvedValue(null);
+        await expect(caller.save({ token: "t" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+        expect(createCalendarItemMock).not.toHaveBeenCalled();
       });
     });
 

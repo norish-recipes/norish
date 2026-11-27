@@ -609,6 +609,9 @@
     "saveCookbook": "Tallenna keittokirja",
     "open": "Avaa kopio",
     "notSaved": "Reseptiä ei tallennettu.",
-    "cookbookNotSaved": "Keittokirjaa ei tallennettu."
+    "cookbookNotSaved": "Keittokirjaa ei tallennettu.",
+    "addToPlan": "Lisää suunnitelmaan",
+    "openPlan": "Avaa suunnitelma",
+    "notPlanned": "Reseptiä ei lisätty suunnitelmaan."
   }
 }

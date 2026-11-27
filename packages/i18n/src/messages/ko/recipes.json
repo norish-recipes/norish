@@ -609,6 +609,9 @@
     "saveCookbook": "요리책 저장",
     "open": "사본 열기",
     "notSaved": "레시피가 저장되지 않았습니다.",
-    "cookbookNotSaved": "요리책이 저장되지 않았습니다."
+    "cookbookNotSaved": "요리책이 저장되지 않았습니다.",
+    "addToPlan": "식단에 추가",
+    "openPlan": "식단 열기",
+    "notPlanned": "레시피가 식단에 추가되지 않았습니다."
   }
 }

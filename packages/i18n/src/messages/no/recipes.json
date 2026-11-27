@@ -609,6 +609,9 @@
     "saveCookbook": "Lagre kokebok",
     "open": "Åpne kopi",
     "notSaved": "Oppskriften ble ikke lagret.",
-    "cookbookNotSaved": "Kokeboken ble ikke lagret."
+    "cookbookNotSaved": "Kokeboken ble ikke lagret.",
+    "addToPlan": "Legg til i plan",
+    "openPlan": "Åpne plan",
+    "notPlanned": "Oppskriften ble ikke lagt til i planen."
   }
 }

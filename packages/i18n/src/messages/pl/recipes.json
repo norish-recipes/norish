@@ -609,6 +609,9 @@
     "saveCookbook": "Zapisz książkę kucharską",
     "open": "Otwórz kopię",
     "notSaved": "Przepis nie został zapisany.",
-    "cookbookNotSaved": "Książka kucharska nie została zapisana."
+    "cookbookNotSaved": "Książka kucharska nie została zapisana.",
+    "addToPlan": "Dodaj do planu",
+    "openPlan": "Otwórz plan",
+    "notPlanned": "Przepis nie został dodany do planu."
   }
 }

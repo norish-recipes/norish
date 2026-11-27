@@ -609,6 +609,9 @@
     "saveCookbook": "Enregistrer le livre",
     "open": "Ouvrir la copie",
     "notSaved": "La recette n'a pas été enregistrée.",
-    "cookbookNotSaved": "Le livre n'a pas été enregistré."
+    "cookbookNotSaved": "Le livre n'a pas été enregistré.",
+    "addToPlan": "Ajouter au planning",
+    "openPlan": "Ouvrir le planning",
+    "notPlanned": "La recette n'a pas été ajoutée au planning."
   }
 }

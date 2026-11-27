@@ -609,6 +609,9 @@
     "saveCookbook": "Spara kokbok",
     "open": "Öppna kopia",
     "notSaved": "Receptet sparades inte.",
-    "cookbookNotSaved": "Kokboken sparades inte."
+    "cookbookNotSaved": "Kokboken sparades inte.",
+    "addToPlan": "Lägg till i plan",
+    "openPlan": "Öppna plan",
+    "notPlanned": "Receptet lades inte till i planen."
   }
 }

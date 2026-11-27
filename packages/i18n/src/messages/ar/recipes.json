@@ -609,6 +609,9 @@
     "saveCookbook": "حفظ كتاب الطبخ",
     "open": "فتح النسخة",
     "notSaved": "لم يتم حفظ الوصفة.",
-    "cookbookNotSaved": "لم يتم حفظ كتاب الطبخ."
+    "cookbookNotSaved": "لم يتم حفظ كتاب الطبخ.",
+    "addToPlan": "أضف إلى الخطة",
+    "openPlan": "افتح الخطة",
+    "notPlanned": "لم تتم إضافة الوصفة إلى الخطة."
   }
 }

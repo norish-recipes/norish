@@ -13,6 +13,7 @@ import type {
 } from "@norish/shared/contracts/dto/share-links";
 import { TimerKeywordsSchema, UnitsMapSchema } from "@norish/config/zod/server-config";
 import { getCookbookRow } from "@norish/db/repositories/cookbooks";
+import { plannedItemCopyState } from "@norish/db/repositories/planned-items";
 import { recipeCopyState } from "@norish/db/repositories/recipes";
 import { cookbookCopyState } from "@norish/db/repositories/share-link-copies";
 import {
@@ -77,8 +78,9 @@ import type { AuthedProcedureContext } from "../../middleware";
 import { adminProcedure, authedProcedure, shareLinkProcedure } from "../../middleware";
 import { realtimeSubscription } from "../../realtime-subscription";
 import { publicProcedure, router } from "../../trpc";
+import { createCalendarItem } from "../calendar/planned-items-helpers";
 import { assertCookbookAccess } from "../cookbooks/helpers";
-import { assertRecipeAccess } from "../recipes/helpers";
+import { assertRecipeAccess, canViewRecipe } from "../recipes/helpers";
 import { saveCookbookCopy, saveRecipeCopies } from "./save-copy";
 
 const sharedNotFound = () => new TRPCError({ code: "NOT_FOUND", message: "Share link not found" });
@@ -106,11 +108,30 @@ type ShareTargetKind = {
   ) => Promise<SaveTarget | null>;
 };
 
+/** The household's own copy a save answers: its id, and a plan entry's day. */
+type SavedEntry = Omit<SavedCopyDto, "kind">;
+
 /** A kind a page can save: what the household holds of it, and how it saves its copy. */
 type CopyKind = {
   state: (householdId: string, id: string, shareLinkId: string) => Promise<HouseholdCopy | null>;
-  save: (ctx: SaveContext, share: ShareLinkDto, id: string, held: string | null) => Promise<string>;
+  save: (
+    ctx: SaveContext,
+    share: ShareLinkDto,
+    id: string,
+    held: HouseholdCopy
+  ) => Promise<SavedEntry>;
 };
+
+/** The reader's household's copy of a recipe a link shows: the one it has, or a new one. */
+async function saveSharedRecipe(ctx: SaveContext, share: ShareLinkDto, recipeId: string) {
+  const [copy] = await saveRecipeCopies(ctx, [
+    { recipeId, savedFrom: { shareLinkId: share.id, recipeId } },
+  ]);
+
+  if (!copy) throw sharedNotFound();
+
+  return copy.recipeId;
+}
 
 const SHARE_TARGETS = {
   recipe: {
@@ -119,16 +140,9 @@ const SHARE_TARGETS = {
     saveTarget: async (_share, id, recipeId) => (recipeId === null ? { kind: "recipe", id } : null),
     state: recipeCopyState,
     // A recipe the household holds is its copy whole.
-    save: async (ctx, share, id, held) => {
-      if (held) return held;
-      const [copy] = await saveRecipeCopies(ctx, [
-        { recipeId: id, savedFrom: { shareLinkId: share.id, recipeId: id } },
-      ]);
-
-      if (!copy) throw sharedNotFound();
-
-      return copy.recipeId;
-    },
+    save: async (ctx, share, id, held) => ({
+      id: held.id ?? (await saveSharedRecipe(ctx, share, id)),
+    }),
   },
   cookbook: {
     audience: cookbookAudience,
@@ -146,7 +160,14 @@ const SHARE_TARGETS = {
 
       if (!cookbook) throw sharedNotFound();
 
-      return saveCookbookCopy(ctx, cookbook, share.id, await getSharedCookbookRecipeIds(share));
+      return {
+        id: await saveCookbookCopy(
+          ctx,
+          cookbook,
+          share.id,
+          await getSharedCookbookRecipeIds(share)
+        ),
+      };
     },
   },
   plannedRecipe: {
@@ -157,7 +178,27 @@ const SHARE_TARGETS = {
         throw new TRPCError({ code: "NOT_FOUND", message: "Planned recipe not found" });
       }
     },
-    saveTarget: async () => null,
+    saveTarget: async (_share, id, recipeId) =>
+      recipeId === null ? { kind: "plannedRecipe", id } : null,
+    state: (householdId, id) => plannedItemCopyState(householdId, id),
+    // Plans the recipe on the same day and slot: the original while the household may view it,
+    // else the household's copy of it. The day is the calendar date the item holds.
+    save: async (ctx, share, id, held) => {
+      if (held.id) return { id: held.id, date: held.date };
+      const planned = await getSharedPlannedRecipe(share);
+
+      if (!planned) throw sharedNotFound();
+      const recipeId = (await canViewRecipe(ctx, planned.recipeId))
+        ? planned.recipeId
+        : await saveSharedRecipe(ctx, share, planned.recipeId);
+      const { item } = await createCalendarItem(
+        ctx,
+        { ...planned.place, itemType: "recipe", recipeId },
+        id
+      );
+
+      return { id: item.id, date: item.date };
+    },
   },
 } satisfies Record<ShareLinkTargetDto["kind"], ShareTargetKind> &
   Record<SaveTarget["kind"], ShareTargetKind & CopyKind>;
@@ -179,7 +220,7 @@ async function sharedCopy(ctx: Context, share: ShareLinkDto, recipeId: string | 
   const householdId = ctx.household?.id;
   const copy = householdId ? await copyStateOf(householdId, share, recipeId) : null;
 
-  return copy && !copy.state.own ? { id: copy.state.id } : null;
+  return copy && !copy.state.own ? { id: copy.state.id, date: copy.state.date } : null;
 }
 
 async function emitShareLinkEvent(share: AnnouncedShare, type: ShareLinkLifecycleEventDto["type"]) {
@@ -408,7 +449,12 @@ const getShared = publicProcedure
       if (!planned) throw sharedNotFound();
       const recipe = await readSharedRecipe(input.token, planned.recipeId, false);
 
-      return { kind: "plannedRecipe" as const, place: planned.place, recipe };
+      return {
+        kind: "plannedRecipe" as const,
+        place: planned.place,
+        recipe,
+        copy: await sharedCopy(ctx, share, null),
+      };
     }
 
     const sharedRecipeId = share ? await resolveSharedRecipeId(share, recipeId) : null;
@@ -418,7 +464,8 @@ const getShared = publicProcedure
     return { kind: "recipe" as const, recipe, copy };
   });
 
-// The reader's household's own copy of what a link's page shows, never a second one.
+// The reader's household's own copy of what a link's page shows (a planned recipe's: its plan
+// entry), never a second one.
 const save = authedProcedure
   .input(ResolveSharedViewInputSchema)
   .output(SavedCopySchema)
@@ -437,7 +484,7 @@ const save = authedProcedure
 
     return {
       kind: target.kind,
-      id: await SHARE_TARGETS[target.kind].save(ctx, share, target.id, state.id),
+      ...(await SHARE_TARGETS[target.kind].save(ctx, share, target.id, state)),
     };
   });
 
