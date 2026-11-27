@@ -15,7 +15,7 @@
     "views": "Visualizações de compras"
   },
   "empty": {
-    "title": "Sua lista de compras espera por você",
+    "title": "Nenhum item ainda",
     "manual": "Itens manuais"
   },
   "item": {
@@ -86,7 +86,7 @@
     "aisleDuplicate": "Esta loja já tem um corredor com esse nome"
   },
   "pantry": {
-    "hint": "Ingredientes que você já tem.",
+    "hint": "Itens que você tem em casa.",
     "empty": "Nada na sua despensa ainda",
     "unavailable": "Não foi possível ler sua despensa. Nada mudou; tente de novo quando estiver online.",
     "fieldLabel": "Buscar ou adicionar um alimento",

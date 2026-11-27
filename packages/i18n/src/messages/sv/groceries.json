@@ -15,7 +15,7 @@
     "views": "Vyer för inköpslistan"
   },
   "empty": {
-    "title": "Din inköpslista väntar",
+    "title": "Inga varor ännu",
     "manual": "Manuellt tillagda varor"
   },
   "item": {
@@ -86,7 +86,7 @@
     "aisleDuplicate": "Den här butiken har redan en avdelning med det namnet"
   },
   "pantry": {
-    "hint": "Ingredienser du redan har hemma.",
+    "hint": "Varor du har hemma.",
     "empty": "Skafferiet är tomt än så länge",
     "unavailable": "Det gick inte att läsa ditt skafferi. Inget har ändrats. Försök igen när du är online.",
     "fieldLabel": "Sök efter eller lägg till ett livsmedel",

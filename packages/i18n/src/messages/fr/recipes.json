@@ -40,7 +40,7 @@
     "generic": "Retour"
   },
   "empty": {
-    "title": "Votre bibliothèque vous attend",
+    "title": "Aucune recette pour l’instant",
     "noResults": "Aucune recette trouvée",
     "noCookbooks": "Aucun livre de cuisine pour l’instant"
   },

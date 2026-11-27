@@ -2,6 +2,7 @@ import React, { useDeferredValue, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { CardPhoto } from "@/components/card-photo";
 import { formatDay } from "@/components/day-card";
+import { EmptyCard } from "@/components/empty-card";
 import { Ionicons } from "@/components/icon";
 import { IconButton } from "@/components/icon-button";
 import { Loader } from "@/components/loader";
@@ -43,7 +44,9 @@ export function PlanRecipeScreen() {
   const [slot, setSlot] = useState(() => asSlot(params.slot));
   const [input, setInput] = useState("");
   const search = useDeferredValue(input.trim());
-  const { recipes, isLoading, error, loadMore } = useRecipesQuery({ search: search || undefined });
+  const { recipes, isLoading, isPlaceholderData, error, loadMore } = useRecipesQuery({
+    search: search || undefined,
+  });
   const { getRandomRecipe } = useRandomRecipe();
   const exit = usePlanExit();
   const { isRandomLoading, planRecipe, planRandom, planNote } = useSlotPlanning({
@@ -56,6 +59,9 @@ export function PlanRecipeScreen() {
   useRecipeListSubscription();
 
   const hasNote = input.trim().length > 0;
+  // A household with no recipes has nothing to pick at random, so the sheet says so instead.
+  const noRecipes =
+    !input.trim() && !search && !isLoading && !isPlaceholderData && !error && recipes.length === 0;
   const first = error && recipes.length === 0 ? "rounded-[22px]" : "rounded-t-[22px]";
 
   const header = (
@@ -76,29 +82,38 @@ export function PlanRecipeScreen() {
         onChange={setInput}
       />
 
-      <View className={`bg-sand ${first}`}>
-        {hasNote ? (
-          <ActionRow
-            icon="document-text-outline"
-            label={intl.formatMessage({ id: "calendar.panel.addNote" }, { input: input.trim() })}
-            testID="plan-recipe-note"
-            onPress={() => planNote(input)}
-          />
-        ) : (
-          <ActionRow
-            busy={isRandomLoading}
-            icon="dice-outline"
-            label={intl.formatMessage({ id: "calendar.panel.random" })}
-            testID="plan-recipe-random"
-            onPress={() => void planRandom()}
-          />
-        )}
-        {error ? (
-          <Text className="text-danger border-line border-t p-4 text-base">
-            {intl.formatMessage({ id: "calendar.panel.failedToLoadRecipes" })}
-          </Text>
-        ) : null}
-      </View>
+      {noRecipes ? (
+        <EmptyCard
+          icon="book-outline"
+          placement="sheet"
+          testID="plan-recipe-empty"
+          title={intl.formatMessage({ id: "recipes.empty.title" })}
+        />
+      ) : (
+        <View className={`bg-sand ${first}`}>
+          {hasNote ? (
+            <ActionRow
+              icon="document-text-outline"
+              label={intl.formatMessage({ id: "calendar.panel.addNote" }, { input: input.trim() })}
+              testID="plan-recipe-note"
+              onPress={() => planNote(input)}
+            />
+          ) : (
+            <ActionRow
+              busy={isRandomLoading}
+              icon="dice-outline"
+              label={intl.formatMessage({ id: "calendar.panel.random" })}
+              testID="plan-recipe-random"
+              onPress={() => void planRandom()}
+            />
+          )}
+          {error ? (
+            <Text className="text-danger border-line border-t p-4 text-base">
+              {intl.formatMessage({ id: "calendar.panel.failedToLoadRecipes" })}
+            </Text>
+          ) : null}
+        </View>
+      )}
     </View>
   );
 
@@ -116,7 +131,7 @@ export function PlanRecipeScreen() {
     >
       <SheetList
         ListEmptyComponent={
-          error ? undefined : (
+          error || noRecipes ? undefined : (
             <View className="bg-sand border-line rounded-b-[22px] border-t">
               {isLoading ? (
                 SKELETON_ROWS.map((row) => (

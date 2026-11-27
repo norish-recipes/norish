@@ -7,7 +7,7 @@ const pantry = vi.hoisted(() => ({
   isRead: true,
 }));
 const kept = vi.hoisted(() => [] as unknown[]);
-const catalogue = vi.hoisted(() => ({ searching: false, canAdd: false }));
+const catalogue = vi.hoisted(() => ({ searching: false, loading: false, canAdd: false }));
 const suggestions = vi.hoisted(() => [
   { ingredientId: "i-garlic", name: "Garlic", localeNames: {}, recipeCount: 3 },
 ]);
@@ -112,6 +112,7 @@ vi.mock("@norish/shared-react/ingredients", () => ({
         ? []
         : [{ id: "i-olive-oil", name: "Olive oil", localeNames: {} }],
     searching: catalogue.searching,
+    loading: catalogue.loading,
   }),
 }));
 vi.mock("@norish/shared-react/groceries", async () => {
@@ -141,6 +142,7 @@ describe("Add to pantry's From your recipes", () => {
     pantry.isRead = true;
     kept.length = 0;
     catalogue.searching = false;
+    catalogue.loading = false;
     catalogue.canAdd = false;
     suggestions.splice(1);
   });
@@ -202,12 +204,23 @@ describe("Add to pantry's From your recipes", () => {
 
   it("shows rows to come while the catalogue answers, the text as typed waiting with them", () => {
     catalogue.searching = true;
+    catalogue.loading = true;
     catalogue.canAdd = true;
     render(<PantryAddScreen />);
     fireEvent.change(screen.getByTestId("pantry-add-field"), { target: { value: "oil" } });
 
     expect(screen.queryByTestId("pantry-add-searching")).not.toBeNull();
     expect(screen.queryByTestId("pantry-add-none")).toBeNull();
+    expect(screen.queryByTestId("pantry-add-custom")).toBeNull();
+  });
+
+  it("holds the text as typed, but no skeleton, while a fast read replaces the foods shown", () => {
+    catalogue.searching = true;
+    catalogue.canAdd = true;
+    render(<PantryAddScreen />);
+    fireEvent.change(screen.getByTestId("pantry-add-field"), { target: { value: "oil" } });
+
+    expect(screen.queryByTestId("pantry-add-searching")).toBeNull();
     expect(screen.queryByTestId("pantry-add-custom")).toBeNull();
   });
 });

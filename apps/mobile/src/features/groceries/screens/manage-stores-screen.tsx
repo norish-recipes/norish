@@ -151,7 +151,6 @@ export function ManageStoresScreen() {
     <Sheet
       confirm={{
         label: text("groceries.mobile.addStore"),
-        symbol: "plus",
         onPress: () => setEditing(newEditingStore()),
       }}
       name="manage-stores"

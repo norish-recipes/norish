@@ -1,7 +1,5 @@
 import React from "react";
 import { EmptyCard } from "@/components/empty-card";
-import { TAB_ROUTES } from "@/lib/tab-routes";
-import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
 /** Nothing in the Library yet: the first recipe comes from a link, text or photos. */
@@ -32,19 +30,12 @@ export function CookbookNoRecipes() {
   );
 }
 
-/** The Cookbooks lens with no cookbook: the way to make the first one. */
+/** The Cookbooks lens with no cookbook; the header plus makes the first one. */
 export function CookbooksEmpty() {
   const intl = useIntl();
-  const router = useRouter();
 
   return (
     <EmptyCard
-      action={{
-        label: intl.formatMessage({ id: "recipes.cookbooks.createTitle" }),
-        icon: "add",
-        testID: "library-cookbooks-empty-new",
-        onPress: () => router.push(TAB_ROUTES.recipes.newCookbook),
-      }}
       icon="book-outline"
       placement="screen"
       testID="library-cookbooks-empty"

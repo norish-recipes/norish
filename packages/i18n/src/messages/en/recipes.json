@@ -40,7 +40,7 @@
     "generic": "Back"
   },
   "empty": {
-    "title": "Your library awaits",
+    "title": "No recipes yet",
     "noResults": "No recipes found",
     "noCookbooks": "No cookbooks yet"
   },

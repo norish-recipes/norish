@@ -31,7 +31,7 @@ export function PantryAddScreen() {
   const rules = useSpellingRules();
   const { items, isRead } = usePantryQuery();
   const { draft, setDraft, typed, canAdd, keep } = useKeepingField(items, intl.locale, rules);
-  const { matches, searching } = usePantryCatalogue(
+  const { matches, searching, loading } = usePantryCatalogue(
     typed,
     intl.locale,
     new Set(items.map((item) => item.ingredientId))
@@ -67,7 +67,7 @@ export function PantryAddScreen() {
       <IngredientIconSlots rows={rows}>
         <SheetList
           ListEmptyComponent={
-            searching ? (
+            loading ? (
               // Fades out over the matches fading in, one crossfade.
               <Animated.View exiting={SPRING_FADE_OUT}>
                 <FoodRowsSkeleton rows={3} testID="pantry-add-searching" />

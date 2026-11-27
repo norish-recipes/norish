@@ -15,7 +15,7 @@
     "views": "Vues des courses"
   },
   "empty": {
-    "title": "Votre liste de courses vous attend",
+    "title": "Aucun article pour l’instant",
     "manual": "Articles manuels"
   },
   "item": {
@@ -86,7 +86,7 @@
     "aisleDuplicate": "Ce magasin a déjà un rayon portant ce nom"
   },
   "pantry": {
-    "hint": "Les ingrédients que vous avez déjà.",
+    "hint": "Les articles que vous avez chez vous.",
     "empty": "Rien dans votre garde-manger pour l'instant",
     "unavailable": "Votre garde-manger n'a pas pu être lu. Rien n'a changé ; réessayez une fois de retour en ligne.",
     "fieldLabel": "Chercher ou ajouter un aliment",

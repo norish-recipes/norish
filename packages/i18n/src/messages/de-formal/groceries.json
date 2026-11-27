@@ -15,7 +15,7 @@
     "views": "Einkaufsansichten"
   },
   "empty": {
-    "title": "Ihre Einkaufsliste wartet",
+    "title": "Noch nichts auf der Einkaufsliste",
     "manual": "Manuelle Einträge"
   },
   "item": {
@@ -86,7 +86,7 @@
     "aisleDuplicate": "Dieses Geschäft hat bereits einen Gang mit diesem Namen"
   },
   "pantry": {
-    "hint": "Zutaten, die Sie schon zu Hause haben.",
+    "hint": "Artikel, die Sie zu Hause haben.",
     "empty": "Noch nichts in Ihrer Vorratskammer",
     "unavailable": "Ihre Vorratskammer konnte nicht gelesen werden. Es hat sich nichts geändert; versuchen Sie es erneut, wenn Sie wieder online sind.",
     "fieldLabel": "Lebensmittel suchen oder hinzufügen",

@@ -15,7 +15,7 @@
     "views": "Indkøbsvisninger"
   },
   "empty": {
-    "title": "Din indkøbsliste venter",
+    "title": "Ingen varer endnu",
     "manual": "Manuelle varer"
   },
   "item": {
@@ -86,7 +86,7 @@
     "aisleDuplicate": "Denne butik har allerede en gang med det navn"
   },
   "pantry": {
-    "hint": "Ingredienser, du allerede har.",
+    "hint": "Ting, du har hjemme.",
     "empty": "Intet i dit spisekammer endnu",
     "unavailable": "Spisekammeret kunne ikke læses. Intet er ændret; prøv igen, når du er online.",
     "fieldLabel": "Find eller tilføj en madvare",

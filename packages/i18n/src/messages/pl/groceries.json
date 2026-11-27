@@ -15,7 +15,7 @@
     "views": "Widoki zakupów"
   },
   "empty": {
-    "title": "Twoja lista zakupów czeka",
+    "title": "Brak produktów",
     "manual": "Ręczne produkty"
   },
   "item": {
@@ -86,7 +86,7 @@
     "aisleDuplicate": "Ten sklep ma już alejkę o tej nazwie"
   },
   "pantry": {
-    "hint": "Składniki, które już masz.",
+    "hint": "Produkty, które masz w domu.",
     "empty": "W spiżarni nie ma jeszcze niczego",
     "unavailable": "Nie udało się odczytać spiżarni. Nic się nie zmieniło; spróbuj ponownie po powrocie do sieci.",
     "fieldLabel": "Znajdź lub dodaj produkt",

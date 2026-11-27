@@ -41,7 +41,7 @@ vi.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ id: "gone" }),
   useRouter: () => ({ back: vi.fn() }),
 }));
-vi.mock("expo-clipboard", () => ({}));
+vi.mock("@/components/copy-field", () => ({ CopyField: () => null }));
 vi.mock("@/lib/network/server-url", () => ({ useServerUrl: () => (url: string) => url }));
 vi.mock("@/components/sheet", () => ({
   Sheet: ({ children, name }: Props & { name: string }) => <div data-testid={name}>{children}</div>,

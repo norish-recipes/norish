@@ -15,7 +15,7 @@
     "views": "Viste della spesa"
   },
   "empty": {
-    "title": "La tua lista della spesa ti aspetta",
+    "title": "Ancora nessun articolo",
     "manual": "Articoli manuali"
   },
   "item": {
@@ -86,7 +86,7 @@
     "aisleDuplicate": "Questo negozio ha già una corsia con quel nome"
   },
   "pantry": {
-    "hint": "Ingredienti che hai già.",
+    "hint": "Articoli che hai a casa.",
     "empty": "Ancora niente nella dispensa",
     "unavailable": "Impossibile leggere la dispensa. Non è cambiato nulla; riprova quando torni online.",
     "fieldLabel": "Cerca o aggiungi un alimento",

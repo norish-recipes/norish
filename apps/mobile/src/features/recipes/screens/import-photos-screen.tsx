@@ -101,8 +101,7 @@ export function ImportPhotosScreen() {
   return (
     <Sheet
       confirm={{
-        label: intl.formatMessage({ id: "common.actions.importWithAI" }),
-        symbol: "checkmark",
+        label: intl.formatMessage({ id: "common.actions.import" }),
         disabled: photos.length === 0,
         onPress: startImport(() => importFromImages(photos)),
       }}

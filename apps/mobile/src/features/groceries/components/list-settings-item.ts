@@ -85,7 +85,6 @@ export function listSettingsItem(
         {
           type: "action",
           label: text("groceries.mobile.manageStores"),
-          icon: { type: "sfSymbol", name: "gearshape" },
           onPress: onManageStores,
         },
         ...(canClear ? [clearSection] : []),

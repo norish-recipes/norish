@@ -30,6 +30,13 @@ describe("listSettingsItem", () => {
     expect(items[3]).toMatchObject({ type: "submenu" });
   });
 
+  it("gives no row a leading icon, so every row starts on the same line", () => {
+    const rows = menuOf({}).filter((item) => item.type === "action");
+
+    expect(rows.length).toBeGreaterThan(1);
+    for (const row of rows) expect(row).not.toHaveProperty("icon");
+  });
+
   it("drops grouping by recipe and Clear list on an empty list", () => {
     expect(menuOf({ view: "recipe", canClear: false })).toHaveLength(2);
   });

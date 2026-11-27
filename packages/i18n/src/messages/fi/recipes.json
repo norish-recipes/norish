@@ -40,7 +40,7 @@
     "generic": "Takaisin"
   },
   "empty": {
-    "title": "Kirjastosi odottaa",
+    "title": "Ei vielä reseptejä",
     "noResults": "Reseptejä ei löytynyt",
     "noCookbooks": "Ei vielä keittokirjoja"
   },

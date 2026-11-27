@@ -15,7 +15,7 @@
     "views": "Grocery views"
   },
   "empty": {
-    "title": "Your grocery list awaits",
+    "title": "No groceries yet",
     "manual": "Manual Items"
   },
   "item": {
@@ -86,7 +86,7 @@
     "aisleDuplicate": "This store already has an aisle with that name"
   },
   "pantry": {
-    "hint": "Ingredients you already own.",
+    "hint": "Items you have at home.",
     "empty": "Nothing in your pantry yet",
     "unavailable": "Your pantry could not be read. Nothing has changed; try again when you are back online.",
     "fieldLabel": "Find or add a food",

@@ -2,13 +2,13 @@ import React, { useState } from "react";
 import { Share, Text, View } from "react-native";
 import { Card, CardRow } from "@/components/card";
 import { ChoiceMenu } from "@/components/choice-menu";
+import { CopyField } from "@/components/copy-field";
 import { Ionicons } from "@/components/icon";
 import { Pill } from "@/components/pill";
 import { PillButton } from "@/components/pill-button";
 import { SectionLabel } from "@/components/section-label";
 import { SheetScrollView } from "@/components/sheet";
 import { SliceHairline } from "@/components/slice-row";
-import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { useServerUrl } from "@/lib/network/server-url";
 import { shareSubtitle } from "@/lib/share-subtitle";
@@ -29,7 +29,7 @@ import { RecipeSheetGate } from "../components/recipe-sheet-gate";
 type Expiry = NonNullable<CreateRecipeShareInputDto["expiresIn"]>;
 
 const EXPIRIES: Expiry[] = ["1day", "1week", "1month", "1year", "forever"];
-const STATUS_TONE = { active: "active", expired: "expired", revoked: "default" } as const;
+const STATUS_TONE = { active: "active", expired: "expired", revoked: "warning" } as const;
 
 /** The link made this visit: the one share whose URL the server still gives. */
 type MadeLink = { id: string; url: string };
@@ -53,28 +53,18 @@ function ShareRow({
   first: boolean;
 }) {
   const intl = useIntl();
-  const copyToClipboard = useCopyToClipboard();
   const recipe = useLoadedPageRecipe();
   const { revokeShare, reactivateShare, deleteShare } = useRecipeShareMutations(recipe.id);
   const t = useShareT();
   const date = (value: Date) => intl.formatDate(value, { month: "short", day: "numeric" });
-  const copy = () =>
-    url ? copyToClipboard(url, { copied: "recipes.sharePanel.copySuccess" }) : undefined;
 
   return (
     <View className="gap-2.5 px-4 py-3" testID={`recipe-share-${share.id}`}>
       <SliceHairline first={first} />
       <View className="flex-row items-center gap-2">
         <View className="min-w-0 flex-1 gap-0.5">
-          <Text
-            selectable
-            className="text-foreground text-base font-medium"
-            numberOfLines={1}
-            testID={url ? "recipe-share-url" : undefined}
-          >
-            {url
-              ? url.replace(/^https?:\/\//, "")
-              : t("linkCreated", { date: date(share.createdAt) })}
+          <Text className="text-foreground text-base font-medium" numberOfLines={1}>
+            {t("linkCreated", { date: date(share.createdAt) })}
           </Text>
           <Text className="text-muted text-[13px]" numberOfLines={1}>
             {shareSubtitle(share, t, date)}
@@ -84,16 +74,21 @@ function ShareRow({
           {t(`status.${share.status}`)}
         </Pill>
       </View>
+      {url ? (
+        <CopyField
+          copied="recipes.sharePanel.copySuccess"
+          label={t("copyLink")}
+          testID="recipe-share-url"
+          value={url}
+        />
+      ) : null}
       <View className="flex-row flex-wrap gap-2">
         {url ? (
-          <>
-            <PillButton icon="copy-outline" label={t("copyLink")} onPress={() => void copy()} />
-            <PillButton
-              icon="share-outline"
-              label={intl.formatMessage({ id: "recipes.actions.share" })}
-              onPress={() => void Share.share({ url })}
-            />
-          </>
+          <PillButton
+            icon="share-outline"
+            label={intl.formatMessage({ id: "recipes.actions.share" })}
+            onPress={() => void Share.share({ url })}
+          />
         ) : null}
         {share.status === "active" ? (
           <PillButton
@@ -199,6 +194,7 @@ function ShareRowsSkeleton() {
 }
 
 export function RecipeShareScreen() {
+  const intl = useIntl();
   const t = useShareT();
   const toUrl = useServerUrl();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -211,7 +207,7 @@ export function RecipeShareScreen() {
       subtitle
       actions={{
         confirm: {
-          label: t("createLink"),
+          label: intl.formatMessage({ id: "common.actions.create" }),
           disabled: isCreating,
           onPress: () =>
             createShare(expiresIn).then(

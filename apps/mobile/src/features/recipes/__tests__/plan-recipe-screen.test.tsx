@@ -6,6 +6,7 @@ const held = vi.hoisted(() => ({
   params: {} as { date?: string },
   today: "2026-11-15",
   planned: [] as Date[],
+  recipes: [{ id: "r1", name: "Soup", image: null }],
   planRecipe: vi.fn(),
   pickDate: (_date: Date) => {},
 }));
@@ -101,6 +102,9 @@ vi.mock("@/components/icon-button", async () => {
       }),
   };
 });
+vi.mock("@/components/empty-card", () => ({
+  EmptyCard: ({ testID }: { testID: string }) => <i data-testid={testID} />,
+}));
 vi.mock("@/components/day-card", () => ({ formatDay: () => "day" }));
 vi.mock("@/components/sheet", async () => {
   const { createElement } = await import("react");
@@ -137,8 +141,9 @@ vi.mock("@norish/shared-react/recipes", () => ({
   useRandomRecipe: () => ({ getRandomRecipe: vi.fn() }),
   useRecipeListSubscription: vi.fn(),
   useRecipesQuery: () => ({
-    recipes: [{ id: "r1", name: "Soup", image: null }],
+    recipes: held.recipes,
     isLoading: false,
+    isPlaceholderData: false,
     error: null,
     loadMore: vi.fn(),
   }),
@@ -159,6 +164,7 @@ describe("PlanRecipeScreen", () => {
   beforeEach(() => {
     held.params = {};
     held.planned = [];
+    held.recipes = [{ id: "r1", name: "Soup", image: null }];
     held.planRecipe.mockClear();
     held.today = "2026-11-15";
   });
@@ -222,5 +228,20 @@ describe("PlanRecipeScreen", () => {
     fireEvent.click(screen.getByTestId("plan-recipe-r1"));
 
     expect(held.planRecipe).toHaveBeenCalledTimes(2);
+  });
+
+  it("offers no random recipe, but the empty state, when the household has no recipes", () => {
+    held.recipes = [];
+    render(<PlanRecipeScreen />);
+
+    expect(screen.queryByTestId("plan-recipe-random")).toBeNull();
+    expect(screen.getByTestId("plan-recipe-empty")).toBeTruthy();
+  });
+
+  it("offers the random recipe once there are recipes", () => {
+    render(<PlanRecipeScreen />);
+
+    expect(screen.getByTestId("plan-recipe-random")).toBeTruthy();
+    expect(screen.queryByTestId("plan-recipe-empty")).toBeNull();
   });
 });
