@@ -1,5 +1,5 @@
 import type { SQL } from "drizzle-orm";
-import { and, asc, desc, eq, getTableColumns, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import z from "zod";
 
 import type { Db, DbTransaction } from "@norish/db/drizzle";
@@ -365,15 +365,18 @@ async function removeGroceryByIds(
   });
 }
 
-export async function deleteDoneGroceriesBefore(beforeDate: string): Promise<number> {
-  const beforeDateObj = new Date(beforeDate);
+/** The nightly cleanup: an Archived Grocery older than `beforeDate` whatever it was, and a done,
+ * non-recurring grocery on the list older than it. */
+export async function deleteAgedOutGroceriesBefore(beforeDate: string): Promise<number> {
   const result = await db
     .delete(groceries)
     .where(
       and(
-        eq(groceries.isDone, true),
-        lte(groceries.updatedAt, beforeDateObj),
-        isNull(groceries.recurringGroceryId)
+        lte(groceries.updatedAt, new Date(beforeDate)),
+        or(
+          eq(groceries.isArchived, true),
+          and(eq(groceries.isDone, true), isNull(groceries.recurringGroceryId))
+        )
       )
     );
 

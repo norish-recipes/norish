@@ -3,10 +3,10 @@ import { startOfMonth } from "date-fns/startOfMonth";
 import { subMonths } from "date-fns/subMonths";
 
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
-import { deleteDoneGroceriesBefore } from "@norish/db/repositories/groceries";
+import { deleteAgedOutGroceriesBefore } from "@norish/db/repositories/groceries";
 import { schedulerLogger } from "@norish/shared-server/logger";
 
-// Exludes recurring groceries
+// Archived groceries, and done non-recurring ones on the list, older than the retention period.
 export async function cleanupOldGroceries(): Promise<{ deleted: number }> {
   try {
     // Calculate cutoff date - first day of (currentMonth - X)
@@ -17,11 +17,10 @@ export async function cleanupOldGroceries(): Promise<{ deleted: number }> {
 
     schedulerLogger.info(
       { cutoffDate: cutoffDateString, retentionMonths },
-      "Deleting done groceries"
+      "Deleting aged-out groceries"
     );
 
-    // Delete old done groceries (excludes recurring ones)
-    const deleted = await deleteDoneGroceriesBefore(cutoffDateString);
+    const deleted = await deleteAgedOutGroceriesBefore(cutoffDateString);
 
     schedulerLogger.info({ deleted }, "Old groceries cleanup complete");
 
