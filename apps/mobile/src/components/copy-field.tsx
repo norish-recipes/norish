@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, Share, View } from "react-native";
+import { Platform, Pressable, Share, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { Ionicons } from "@/components/icon";
 import { IconButton, iconCircle } from "@/components/icon-button";
@@ -68,7 +68,10 @@ export function CopyField({
           icon="share-outline"
           label={text("recipes.actions.share")}
           testID={`${testID}-share`}
-          onPress={() => void Share.share({ url: value })}
+          // Android reads only `message`; iOS shares a `url` as a link.
+          onPress={() =>
+            void Share.share(Platform.OS === "ios" ? { url: value } : { message: value })
+          }
         />
       ) : null}
     </View>
