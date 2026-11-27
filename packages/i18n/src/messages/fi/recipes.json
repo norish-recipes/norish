@@ -603,5 +603,10 @@
     "fourAndUp": "4 ja yli",
     "editRecent": "Muokkaa “{text}”",
     "offline": "Haku tarvitsee yhteyden"
+  },
+  "savedCopy": {
+    "save": "Tallenna",
+    "saveCookbook": "Tallenna keittokirja",
+    "open": "Avaa kopio"
   }
 }

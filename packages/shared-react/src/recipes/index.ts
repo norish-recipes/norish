@@ -63,6 +63,7 @@ export {
 } from "./use-share-links-query";
 export { useShareLink, useShareLinkUrl } from "./use-share-link";
 export { useSharePublicConfigQuery } from "./use-share-public-config-query";
+export { useSharedCopy } from "./use-shared-copy";
 export { useSharedViewQuery } from "./use-shared-view-query";
 export { useWorkedOutNutrition } from "./use-worked-out-nutrition";
 export { useLineReadings } from "./use-line-readings";

@@ -603,5 +603,10 @@
     "fourAndUp": "4 and up",
     "editRecent": "Edit “{text}”",
     "offline": "Search needs a connection"
+  },
+  "savedCopy": {
+    "save": "Save",
+    "saveCookbook": "Save cookbook",
+    "open": "Open copy"
   }
 }

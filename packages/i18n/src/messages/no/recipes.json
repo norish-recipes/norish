@@ -603,5 +603,10 @@
     "fourAndUp": "4 og opp",
     "editRecent": "Rediger “{text}”",
     "offline": "Søk krever en tilkobling"
+  },
+  "savedCopy": {
+    "save": "Lagre",
+    "saveCookbook": "Lagre kokebok",
+    "open": "Åpne kopi"
   }
 }

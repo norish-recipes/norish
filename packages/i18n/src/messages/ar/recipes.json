@@ -603,5 +603,10 @@
     "fourAndUp": "4 فأكثر",
     "editRecent": "تعديل «{text}»",
     "offline": "يحتاج البحث إلى اتصال"
+  },
+  "savedCopy": {
+    "save": "حفظ",
+    "saveCookbook": "حفظ كتاب الطبخ",
+    "open": "فتح النسخة"
   }
 }

@@ -603,5 +603,10 @@
     "fourAndUp": "4 och uppåt",
     "editRecent": "Redigera ”{text}”",
     "offline": "Sökning kräver en anslutning"
+  },
+  "savedCopy": {
+    "save": "Spara",
+    "saveCookbook": "Spara kokbok",
+    "open": "Öppna kopia"
   }
 }

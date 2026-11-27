@@ -18,6 +18,8 @@ const UNCAPTURED_PROCEDURES: ReadonlySet<string> = new Set([
   "shareLinks.deleteAdmin",
   // Creating a list entry needs the server: it fails at once rather than waiting in the Outbox.
   "lists.add",
+  // So does saving a copy from a Share Link, which a replay could otherwise save twice.
+  "shareLinks.save",
   ...ONE_TIME_SECRET_PATHS,
 ]);
 

@@ -603,5 +603,10 @@
     "fourAndUp": "4 og op",
     "editRecent": "Rediger “{text}”",
     "offline": "Søgning kræver en forbindelse"
+  },
+  "savedCopy": {
+    "save": "Gem",
+    "saveCookbook": "Gem kogebog",
+    "open": "Åbn kopi"
   }
 }

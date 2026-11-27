@@ -7,6 +7,7 @@ import { TimerTicker } from "@/components/timer-dock";
 import RecipePageTint from "@/features/recipes/components/read-only/recipe-page-tint";
 import { PlannedForHeading } from "@/features/recipes/components/share/planned-for-heading";
 import { SharedCookbookPage } from "@/features/recipes/components/share/shared-cookbook-page";
+import { SharedCopyPill } from "@/features/recipes/components/share/shared-copy-pill";
 import { SharedRecipePageDesktop } from "@/features/recipes/components/share/shared-recipe-page-desktop";
 import { SharedRecipePageMobile } from "@/features/recipes/components/share/shared-recipe-page-mobile";
 import RecipeSkeleton from "@/features/recipes/components/skeleton/recipe-skeleton";
@@ -33,7 +34,12 @@ function SharedLinkContent({ token, recipeId }: { token: string; recipeId: strin
     return recipeId === null ? <SharedLinkSkeleton /> : <RecipeSkeleton shared />;
   }
   if (view.kind === "cookbook") {
-    return <SharedCookbookPage cookbook={view.cookbook} token={token} />;
+    return (
+      <>
+        <SharedCookbookPage cookbook={view.cookbook} token={token} />
+        <SharedCopyPill recipeId={recipeId} token={token} />
+      </>
+    );
   }
 
   const heading = view.kind === "plannedRecipe" ? <PlannedForHeading place={view.place} /> : null;
@@ -49,6 +55,7 @@ function SharedLinkContent({ token, recipeId }: { token: string; recipeId: strin
         <SharedRecipePageDesktop />
         <SharedRecipePageMobile heading={heading} />
       </RecipePageTint>
+      <SharedCopyPill recipeId={recipeId} token={token} />
     </SharedRecipeLoaded>
   );
 }

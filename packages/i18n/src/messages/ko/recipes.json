@@ -603,5 +603,10 @@
     "fourAndUp": "4점 이상",
     "editRecent": "“{text}” 수정",
     "offline": "검색하려면 연결이 필요합니다"
+  },
+  "savedCopy": {
+    "save": "저장",
+    "saveCookbook": "요리책 저장",
+    "open": "사본 열기"
   }
 }

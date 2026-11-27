@@ -603,5 +603,10 @@
     "fourAndUp": "4 e più",
     "editRecent": "Modifica “{text}”",
     "offline": "La ricerca richiede una connessione"
+  },
+  "savedCopy": {
+    "save": "Salva",
+    "saveCookbook": "Salva libro",
+    "open": "Apri copia"
   }
 }
