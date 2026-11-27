@@ -215,9 +215,25 @@ export const PublicCookbookViewSchema = z.object({
   recipes: z.array(PublicCookbookRecipeSchema),
 });
 
+/**
+ * What a signed-in reader from another household can do with a page: save it (`id` null) or open
+ * the copy their household has. Null for anyone else: signed out, or the sharing household.
+ */
+export const SharedCopySchema = z.object({ id: z.uuid().nullable() }).nullable();
+
+/** A saved copy: the reader's household's recipe or cookbook. */
+export const SavedCopySchema = z.object({
+  kind: z.enum(["recipe", "cookbook"]),
+  id: z.uuid(),
+});
+
 export const PublicSharedViewSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("recipe"), recipe: PublicRecipeViewSchema }),
-  z.object({ kind: z.literal("cookbook"), cookbook: PublicCookbookViewSchema }),
+  z.object({ kind: z.literal("recipe"), recipe: PublicRecipeViewSchema, copy: SharedCopySchema }),
+  z.object({
+    kind: z.literal("cookbook"),
+    cookbook: PublicCookbookViewSchema,
+    copy: SharedCopySchema,
+  }),
   /** A planned recipe: where the plan holds it now, and the recipe. */
   z.object({
     kind: z.literal("plannedRecipe"),

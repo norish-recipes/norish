@@ -2,13 +2,18 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import type { PermissionAction } from "@norish/auth/permissions";
+import type { HouseholdCopy } from "@norish/db/repositories/share-link-copies";
 import type { PolicyTarget } from "@norish/shared-server/realtime/domain";
 import type { AnnouncedShare } from "@norish/shared-server/realtime/share-link-events";
 import type {
+  SavedCopyDto,
+  ShareLinkDto,
   ShareLinkLifecycleEventDto,
   ShareLinkTargetDto,
 } from "@norish/shared/contracts/dto/share-links";
 import { TimerKeywordsSchema, UnitsMapSchema } from "@norish/config/zod/server-config";
+import { getCookbookRow } from "@norish/db/repositories/cookbooks";
+import { cookbookCopyState, recipeCopyState } from "@norish/db/repositories/share-link-copies";
 import {
   createShareLink,
   deleteShareLink,
@@ -16,6 +21,7 @@ import {
   getHouseholdPlannedRecipe,
   getPublicCookbookView,
   getPublicRecipeView,
+  getSharedCookbookRecipeIds,
   getSharedPlannedRecipe,
   getShareLinkById,
   getShareLinkInventoryByUserId,
@@ -55,6 +61,7 @@ import {
   ReactivateShareLinkInputSchema,
   ResolveSharedViewInputSchema,
   RevokeShareLinkInputSchema,
+  SavedCopySchema,
   ShareLinkCreatedSchema,
   ShareLinkDeleteResultSchema,
   ShareLinkInventorySchema,
@@ -64,12 +71,19 @@ import {
   UpdateShareLinkInputSchema,
 } from "@norish/shared/contracts/zod/share-links";
 
+import type { Context } from "../../context";
 import type { AuthedProcedureContext } from "../../middleware";
 import { adminProcedure, authedProcedure, shareLinkProcedure } from "../../middleware";
 import { realtimeSubscription } from "../../realtime-subscription";
 import { publicProcedure, router } from "../../trpc";
 import { assertCookbookAccess } from "../cookbooks/helpers";
 import { assertRecipeAccess } from "../recipes/helpers";
+import { saveCookbookCopy, saveRecipeCopies } from "./save-copy";
+
+const sharedNotFound = () => new TRPCError({ code: "NOT_FOUND", message: "Share link not found" });
+
+/** What a save from a link's page copies: the recipe it shows, or the cookbook it names. */
+type SaveTarget = { kind: SavedCopyDto["kind"]; id: string };
 
 /** What a link of one kind needs here. */
 type ShareTargetKind = {
@@ -81,11 +95,30 @@ type ShareTargetKind = {
     id: string,
     action: PermissionAction
   ) => Promise<unknown>;
+  /** What saving its page copies, `recipeId` naming a recipe inside it; null when nothing. */
+  saveTarget: (
+    share: ShareLinkDto,
+    id: string,
+    recipeId: string | null
+  ) => Promise<SaveTarget | null>;
 };
 
 const SHARE_TARGETS: Record<ShareLinkTargetDto["kind"], ShareTargetKind> = {
-  recipe: { audience: recipeAudience, assertAccess: assertRecipeAccess },
-  cookbook: { audience: cookbookAudience, assertAccess: assertCookbookAccess },
+  recipe: {
+    audience: recipeAudience,
+    assertAccess: assertRecipeAccess,
+    saveTarget: async (_share, id, recipeId) => (recipeId === null ? { kind: "recipe", id } : null),
+  },
+  cookbook: {
+    audience: cookbookAudience,
+    assertAccess: assertCookbookAccess,
+    saveTarget: async (share, id, recipeId) => {
+      if (recipeId === null) return { kind: "cookbook", id };
+      const shown = await resolveSharedRecipeId(share, recipeId);
+
+      return shown ? { kind: "recipe", id: shown } : null;
+    },
+  },
   plannedRecipe: {
     audience: plannedItemAudience,
     // A member of the household whose plan it is on; a note on the plan is never shared.
@@ -94,8 +127,61 @@ const SHARE_TARGETS: Record<ShareLinkTargetDto["kind"], ShareTargetKind> = {
         throw new TRPCError({ code: "NOT_FOUND", message: "Planned recipe not found" });
       }
     },
+    saveTarget: async () => null,
   },
 };
+
+type SaveContext = Pick<AuthedProcedureContext, "user" | "householdId">;
+
+/** What a household holds of what it can save, and how it saves its own copy. */
+type CopyKind = {
+  state: (householdId: string, id: string, shareLinkId: string) => Promise<HouseholdCopy | null>;
+  save: (ctx: SaveContext, share: ShareLinkDto, id: string) => Promise<string>;
+};
+
+const COPY_KINDS: Record<SaveTarget["kind"], CopyKind> = {
+  recipe: {
+    state: recipeCopyState,
+    save: async (ctx, share, id) => {
+      const [copy] = await saveRecipeCopies(ctx, [
+        { recipeId: id, savedFrom: { shareLinkId: share.id, recipeId: id } },
+      ]);
+
+      if (!copy) throw sharedNotFound();
+
+      return copy.recipeId;
+    },
+  },
+  cookbook: {
+    state: cookbookCopyState,
+    save: async (ctx, share, id) => {
+      const cookbook = await getCookbookRow(id);
+
+      if (!cookbook) throw sharedNotFound();
+
+      return saveCookbookCopy(ctx, cookbook, share.id, await getSharedCookbookRecipeIds(share));
+    },
+  },
+};
+
+/** What a link's page saves, or null when it saves nothing. */
+async function saveTargetOf(share: ShareLinkDto, recipeId: string | null) {
+  const target = shareLinkTarget(share);
+
+  return SHARE_TARGETS[target.kind].saveTarget(share, target.id, recipeId);
+}
+
+/** A signed-in reader's Save or Open copy; nothing for anyone signed out or in the sharing household. */
+async function sharedCopy(ctx: Context, share: ShareLinkDto, recipeId: string | null) {
+  // The request's context reads a signed-in reader's household; a signed-out one has none.
+  const householdId = ctx.household?.id;
+  const target = householdId ? await saveTargetOf(share, recipeId) : null;
+
+  if (!householdId || !target) return null;
+  const state = await COPY_KINDS[target.kind].state(householdId, target.id, share.id);
+
+  return state && !state.own ? { id: state.id } : null;
+}
 
 async function emitShareLinkEvent(share: AnnouncedShare, type: ShareLinkLifecycleEventDto["type"]) {
   const { kind, id } = share.target;
@@ -284,8 +370,6 @@ const removeAdmin = adminProcedure
     return deleteShare(await getShareOrThrow(input.id), input.version);
   });
 
-const sharedNotFound = () => new TRPCError({ code: "NOT_FOUND", message: "Share link not found" });
-
 /** A shared recipe's public view under the link's token, a cookbook's recipe at its own path. */
 async function readSharedRecipe(token: string, recipeId: string | null, inCookbook: boolean) {
   const recipe = recipeId
@@ -306,14 +390,16 @@ async function readSharedRecipe(token: string, recipeId: string | null, inCookbo
 const getShared = publicProcedure
   .input(ResolveSharedViewInputSchema)
   .output(PublicSharedViewSchema)
-  .query(async ({ input }) => {
+  .query(async ({ ctx, input }) => {
     const share = await getActiveShareLinkByToken(input.token, { touchLastAccessedAt: true });
     const recipeId = input.recipeId ?? null;
 
     if (share?.cookbookId && recipeId === null) {
       const cookbook = await getPublicCookbookView(share, input.token);
 
-      if (cookbook) return { kind: "cookbook" as const, cookbook };
+      if (cookbook) {
+        return { kind: "cookbook" as const, cookbook, copy: await sharedCopy(ctx, share, null) };
+      }
     }
 
     if (share?.plannedItemId) {
@@ -328,8 +414,31 @@ const getShared = publicProcedure
 
     const sharedRecipeId = share ? await resolveSharedRecipeId(share, recipeId) : null;
     const recipe = await readSharedRecipe(input.token, sharedRecipeId, Boolean(share?.cookbookId));
+    const copy = share ? await sharedCopy(ctx, share, recipeId) : null;
 
-    return { kind: "recipe" as const, recipe };
+    return { kind: "recipe" as const, recipe, copy };
+  });
+
+// The reader's household's own copy of what a link's page shows, never a second one.
+const save = authedProcedure
+  .input(ResolveSharedViewInputSchema)
+  .output(SavedCopySchema)
+  .mutation(async ({ ctx, input }) => {
+    const share = await getActiveShareLinkByToken(input.token);
+    const target = share ? await saveTargetOf(share, input.recipeId ?? null) : null;
+
+    if (!share || !target) throw sharedNotFound();
+    const copyKind = COPY_KINDS[target.kind];
+    const state = await copyKind.state(ctx.householdId, target.id, share.id);
+
+    if (!state) throw sharedNotFound();
+    if (state.own) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "This is already your household's" });
+    }
+
+    log.info({ userId: ctx.user.id, shareLinkId: share.id, target }, "Saving a shared copy");
+
+    return { kind: target.kind, id: state.id ?? (await copyKind.save(ctx, share, target.id)) };
   });
 
 const sharePublicConfig = shareLinkProcedure
@@ -369,6 +478,7 @@ export const shareLinksProcedures = router({
   reactivateAdmin,
   deleteAdmin: removeAdmin,
   getShared,
+  save,
   publicConfig: sharePublicConfig,
   onEvent: realtimeSubscription(shareLinks, "event"),
   onMyEvent: realtimeSubscription(shareLinks, "myEvent"),

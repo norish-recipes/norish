@@ -35,6 +35,11 @@ const isUserServerAdminMock = vi.hoisted(() => vi.fn());
 const ingredientIconAddressesMock = vi.hoisted(() => vi.fn());
 const getHouseholdPlannedRecipeMock = vi.hoisted(() => vi.fn());
 const getSharedPlannedRecipeMock = vi.hoisted(() => vi.fn());
+const recipeCopyStateMock = vi.hoisted(() => vi.fn());
+const cookbookCopyStateMock = vi.hoisted(() => vi.fn());
+const saveRecipeCopiesMock = vi.hoisted(() => vi.fn());
+const saveCookbookCopyMock = vi.hoisted(() => vi.fn());
+const getSharedCookbookRecipeIdsMock = vi.hoisted(() => vi.fn());
 
 vi.mock("../../src/routers/recipes/helpers", () => ({
   assertRecipeAccess: assertRecipeAccessMock,
@@ -42,6 +47,16 @@ vi.mock("../../src/routers/recipes/helpers", () => ({
 
 vi.mock("../../src/routers/cookbooks/helpers", () => ({
   assertCookbookAccess: assertCookbookAccessMock,
+}));
+
+vi.mock("@norish/db/repositories/share-link-copies", () => ({
+  recipeCopyState: recipeCopyStateMock,
+  cookbookCopyState: cookbookCopyStateMock,
+}));
+
+vi.mock("../../src/routers/share-links/save-copy", () => ({
+  saveRecipeCopies: saveRecipeCopiesMock,
+  saveCookbookCopy: saveCookbookCopyMock,
 }));
 
 vi.mock("@norish/db/repositories/cookbooks", () => ({
@@ -69,6 +84,7 @@ vi.mock("@norish/db/repositories/share-links", async (importOriginal) => ({
   getPublicCookbookView: getPublicCookbookViewMock,
   getHouseholdPlannedRecipe: getHouseholdPlannedRecipeMock,
   getSharedPlannedRecipe: getSharedPlannedRecipeMock,
+  getSharedCookbookRecipeIds: getSharedCookbookRecipeIdsMock,
   resolveSharedRecipeId: resolveSharedRecipeIdMock,
   createShareLink: createShareLinkMock,
   deleteShareLink: deleteShareLinkMock,
@@ -101,6 +117,7 @@ vi.mock("@norish/db", () => ({
 }));
 
 const { shareLinksProcedures } = await import("../../src/routers/share-links/share-links");
+const { mapRecipeToPublicRecipeView } = await import("@norish/db/repositories/share-link-helpers");
 
 describe("recipe share procedures", () => {
   const user = createMockUser();
@@ -313,6 +330,7 @@ describe("recipe share procedures", () => {
       await expect(caller.getShared({ token: "book-token" })).resolves.toEqual({
         kind: "cookbook",
         cookbook,
+        copy: null,
       });
       await expect(caller.getShared({ token: "book-token", recipeId })).resolves.toMatchObject({
         kind: "recipe",
@@ -335,6 +353,113 @@ describe("recipe share procedures", () => {
         code: "NOT_FOUND",
       });
       expect(getPublicRecipeViewMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("saving a copy", () => {
+    const copyId = "123e4567-e89b-12d3-a456-426614174020";
+    const recipeShare = {
+      id: shareId,
+      userId: "sharer-id",
+      recipeId,
+      cookbookId: null,
+      plannedItemId: null,
+      tokenHash: "hashed",
+      tokenEnc: "sealed",
+      expiresAt: null,
+      revokedAt: null,
+      lastAccessedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      version: 1,
+    };
+
+    beforeEach(() => {
+      getActiveShareLinkByTokenMock.mockResolvedValue(recipeShare);
+      getPublicRecipeViewMock.mockResolvedValue(
+        mapRecipeToPublicRecipeView(createMockFullRecipe({ id: recipeId }), "/share/t", new Map())
+      );
+    });
+
+    it("tells a reader from another household to save, then to open their household's copy", async () => {
+      const caller = shareLinksProcedures.createCaller(authedCtx as never);
+
+      recipeCopyStateMock.mockResolvedValueOnce({ own: false, id: null });
+      await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({ copy: { id: null } });
+      expect(recipeCopyStateMock).toHaveBeenCalledWith(household.id, recipeId, shareId);
+
+      recipeCopyStateMock.mockResolvedValueOnce({ own: false, id: copyId });
+      await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({
+        copy: { id: copyId },
+      });
+    });
+
+    it("offers nothing to the sharing household or a signed-out reader", async () => {
+      recipeCopyStateMock.mockResolvedValue({ own: true, id: recipeId });
+
+      await expect(
+        shareLinksProcedures.createCaller(authedCtx as never).getShared({ token: "t" })
+      ).resolves.toMatchObject({ copy: null });
+      await expect(
+        shareLinksProcedures.createCaller(publicCtx as never).getShared({ token: "t" })
+      ).resolves.toMatchObject({ copy: null });
+    });
+
+    it("saves the recipe, remembering the link it was saved from", async () => {
+      const caller = shareLinksProcedures.createCaller(authedCtx as never);
+
+      recipeCopyStateMock.mockResolvedValue({ own: false, id: null });
+      saveRecipeCopiesMock.mockResolvedValue([{ sourceId: recipeId, recipeId: copyId }]);
+
+      await expect(caller.save({ token: "t" })).resolves.toEqual({ kind: "recipe", id: copyId });
+      expect(saveRecipeCopiesMock).toHaveBeenCalledWith(expect.anything(), [
+        { recipeId, savedFrom: { shareLinkId: shareId, recipeId } },
+      ]);
+    });
+
+    it("answers the household's copy without saving another", async () => {
+      const caller = shareLinksProcedures.createCaller(authedCtx as never);
+
+      recipeCopyStateMock.mockResolvedValue({ own: false, id: copyId });
+
+      await expect(caller.save({ token: "t" })).resolves.toEqual({ kind: "recipe", id: copyId });
+      expect(saveRecipeCopiesMock).not.toHaveBeenCalled();
+    });
+
+    it("refuses the sharing household, a dead link and a signed-out reader", async () => {
+      const caller = shareLinksProcedures.createCaller(authedCtx as never);
+
+      recipeCopyStateMock.mockResolvedValue({ own: true, id: recipeId });
+      await expect(caller.save({ token: "t" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+      getActiveShareLinkByTokenMock.mockResolvedValue(null);
+      await expect(caller.save({ token: "t" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(
+        shareLinksProcedures.createCaller(publicCtx as never).save({ token: "t" })
+      ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+      expect(saveRecipeCopiesMock).not.toHaveBeenCalled();
+    });
+
+    it("saves a cookbook with the recipes its link shows now", async () => {
+      const caller = shareLinksProcedures.createCaller(authedCtx as never);
+      const cookbookId = "123e4567-e89b-12d3-a456-426614174021";
+
+      getActiveShareLinkByTokenMock.mockResolvedValue({
+        ...recipeShare,
+        recipeId: null,
+        cookbookId,
+      });
+      cookbookCopyStateMock.mockResolvedValue({ own: false, id: null });
+      getSharedCookbookRecipeIdsMock.mockResolvedValue([recipeId]);
+      saveCookbookCopyMock.mockResolvedValue(copyId);
+
+      await expect(caller.save({ token: "t" })).resolves.toEqual({ kind: "cookbook", id: copyId });
+      expect(saveCookbookCopyMock).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ id: cookbookId }),
+        shareId,
+        [recipeId]
+      );
     });
   });
 
