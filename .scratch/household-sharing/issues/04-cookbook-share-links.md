@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Canvas:** `.scratch/household-sharing/canvas.md` holds the design decisions; the boards are at https://claude.ai/artifact/EWsUTHkbYYyDgBTMASSecc.
 
@@ -56,3 +56,5 @@ UI pass (simulator and browser, tickets 02-04):
 - U8 verify: iOS join refusals show a generic "Operation failed" title above the outcome.
 - U9 verify: the cookbook's share action is labelled "Share link" on iOS and "Share" on web; match the recipe's share action on each platform. The other wording notes are older copy outside these tickets: rejected.
 - U10 reject: recipe images 404 on the public page because this dev database has no upload files.
+
+Fix round 1 (7895ca6ba..5dd774405): S6, P3, P4, P6, P7, U1, U2, U4, U5, U6, U7, U8 fixed; S4 fixed (the flag is gone). S1, U9 checked: no change needed. U3 was the stale dev server; an E2E check now covers the live rename. The Android fix deleted three copy-field tests; restored in 5dd774405. Re-review of the range by a second model found no defects. All seven gates green at d7f62694d, and format, lint, typecheck and tests at 5dd774405 (a test-only commit; the independent gate run was not repeated). E2E: `cookbook-share-links` and `settings-household` pass. The fixed web and mobile screens get looked at again in the next UI pass.
