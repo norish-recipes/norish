@@ -7,7 +7,11 @@ import type { GroceriesData } from "./types";
 import { usePlatform } from "../platform";
 import { useKeepsCurrent, useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
-import { applyCreatedGroceriesToCache, mergeGroceries } from "./use-groceries-mutations";
+import {
+  applyCreatedGroceriesToCache,
+  mergeGroceries,
+  removeGoneGroceries,
+} from "./use-groceries-mutations";
 
 type Payload<E extends EventName<GroceriesRealtime>> = PayloadOf<GroceriesRealtime, E>;
 
@@ -71,17 +75,7 @@ export function useGroceriesSubscription() {
 
   useRealtimeSubscription<Payload<"deleted">>(trpc.groceries.onDeleted, {
     ...live,
-    onEvent: (payload) => {
-      queryClient.setQueryData<GroceriesData>(listKey, (prev) => {
-        if (!prev) return prev;
-
-        const filtered = prev.groceries.filter((g) => !payload.groceryIds.includes(g.id));
-
-        if (filtered.length === prev.groceries.length) return prev;
-
-        return { ...prev, groceries: filtered };
-      });
-    },
+    onEvent: (payload) => removeGoneGroceries(queryClient, listKey, payload.groceryIds),
   });
 
   useRealtimeSubscription<Payload<"recurringCreated">>(trpc.groceries.onRecurringCreated, {

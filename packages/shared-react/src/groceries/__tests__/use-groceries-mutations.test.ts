@@ -11,6 +11,7 @@ import {
 } from "@norish/shared-react/platform/testing";
 import { isQueuedOutboxSignal, markOutboxAdmissionFailed } from "@norish/shared/lib/trpc-errors";
 
+import { removeGoneGroceries } from "../use-groceries-mutations";
 import {
   createMockGroceriesData,
   createMockGrocery,
@@ -543,6 +544,33 @@ describe("useGroceriesMutations", () => {
       // The server sends no `failed` event for the app's own writes, so this is the only toast.
       expect(adapter.showError).toHaveBeenCalledTimes(1);
       expect(list()?.groceries[0]).toMatchObject({ id: "g1", version: 3 });
+    });
+
+    it("does not put back a row a housemate removed while the failed write was on its way", async () => {
+      queryClient.setQueryData(
+        ["groceries", "list"],
+        createMockGroceriesData(
+          [
+            createMockGrocery({ id: "g1", isDone: false, version: 3 }),
+            createMockGrocery({ id: "g2", isDone: true, version: 5 }),
+          ],
+          []
+        )
+      );
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+      const toggle = answerLater(_mockMutations.toggle);
+
+      act(() => result.current.toggleGroceries(["g1"], true));
+      // The housemate's clear arrives as a `deleted` event.
+      act(() => removeGoneGroceries(queryClient, ["groceries", "list"], ["g2"]));
+      await act(async () => toggle.reject(new Error("database down")));
+      await settled();
+
+      expect(list()?.groceries.map((grocery) => [grocery.id, grocery.isDone])).toEqual([
+        ["g1", false],
+      ]);
     });
 
     it("rolls back two saves that overlap and both fail, in the order they were sent", async () => {

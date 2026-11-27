@@ -1,3 +1,4 @@
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { GroceryDto, RecurringGroceryDto } from "@norish/shared/contracts";
@@ -254,6 +255,22 @@ type Undo = HouseholdMark & {
 
 /** The undos of the list writes still on their way, oldest first. */
 const unsettled = new Set<Undo>();
+
+/** Takes rows the server says are gone off the list, and out of every undo still waiting to run. */
+export function removeGoneGroceries(
+  queryClient: QueryClient,
+  listKey: QueryKey,
+  groceryIds: readonly string[]
+) {
+  const gone = (grocery: GroceryDto) => groceryIds.includes(grocery.id);
+
+  for (const was of unsettled) was.groceries = was.groceries.filter((g) => !gone(g));
+  queryClient.setQueryData<GroceriesData>(listKey, (prev) =>
+    prev?.groceries.some(gone)
+      ? { ...prev, groceries: prev.groceries.filter((g) => !gone(g)) }
+      : prev
+  );
+}
 
 /** Putting back the lists from before this write took back every write begun after it too. */
 function undoneWith(was: Undo) {
