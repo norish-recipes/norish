@@ -1,7 +1,7 @@
 // @vitest-environment node
-/** The join-code limit against a real Valkey: five tries per account in a fixed 15-minute window. */
+/** The join-code limit against a real Valkey: five tries per account in each 15-minute slot. */
 import Valkey from "ioredis";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   consumeJoinCodeTry,
@@ -18,6 +18,9 @@ vi.mock("@norish/shared-server/valkey/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/shared-server/valkey/client")>()),
   getPublisherClient: async () => client.valkey,
 }));
+
+const WINDOW_MS = JOIN_CODE_WINDOW_SECONDS * 1000;
+const SLOT_START = WINDOW_MS * 2_000_000;
 
 describe("consumeJoinCodeTry", () => {
   let server: Awaited<ReturnType<typeof startServer>>;
@@ -36,54 +39,72 @@ describe("consumeJoinCodeTry", () => {
 
   beforeEach(async () => {
     await valkey.flushall();
+    vi.spyOn(Date, "now").mockReturnValue(SLOT_START);
   });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const at = (ms: number) => vi.spyOn(Date, "now").mockReturnValue(SLOT_START + ms);
 
   const tries = async (userId: string, count: number) => {
     const results: boolean[] = [];
 
-    for (let i = 0; i < count; i++) results.push(await consumeJoinCodeTry(userId));
+    for (let i = 0; i < count; i++) results.push((await consumeJoinCodeTry(userId)) !== null);
 
     return results;
   };
 
   it("lets five tries through and refuses the sixth, per account", async () => {
     expect(await tries("a", 6)).toEqual([true, true, true, true, true, false]);
-    await expect(consumeJoinCodeTry("b")).resolves.toBe(true);
+    expect(await tries("b", 1)).toEqual([true]);
   });
 
-  it("counts in a fixed window of 15 minutes from the first try", async () => {
-    await tries("a", 3);
+  it("starts a fresh count in the next 15-minute slot, and the old one expires", async () => {
+    const key = await consumeJoinCodeTry("a");
 
-    const ttl = await valkey.ttl("join-code-tries:a");
-
-    expect(ttl).toBeGreaterThan(JOIN_CODE_WINDOW_SECONDS - 5);
-    expect(ttl).toBeLessThanOrEqual(JOIN_CODE_WINDOW_SECONDS);
-  });
-
-  it("lets the account try again once the window ends", async () => {
-    await tries("a", 6);
-    await valkey.pexpire("join-code-tries:a", 1);
-    await expect.poll(() => valkey.exists("join-code-tries:a")).toBe(0);
-
-    await expect(consumeJoinCodeTry("a")).resolves.toBe(true);
-  });
-
-  it("gives a try back within its window, keeping the window's expiry", async () => {
     await tries("a", 5);
-    await returnJoinCodeTry("a");
+    expect(await valkey.ttl(key!)).toBeGreaterThan(JOIN_CODE_WINDOW_SECONDS - 5);
 
-    expect(await valkey.get("join-code-tries:a")).toBe("4");
-    expect(await valkey.ttl("join-code-tries:a")).toBeGreaterThan(JOIN_CODE_WINDOW_SECONDS - 5);
+    at(WINDOW_MS);
+    expect(await tries("a", 5)).toEqual([true, true, true, true, true]);
+  });
+
+  it("gives a try back within its slot", async () => {
+    await tries("a", 4);
+    const key = await consumeJoinCodeTry("a");
+
+    await returnJoinCodeTry(key!);
     expect(await tries("a", 2)).toEqual([true, false]);
   });
 
-  it("gives nothing back once the window ended, nor below zero", async () => {
-    await returnJoinCodeTry("a");
-    expect(await valkey.exists("join-code-tries:a")).toBe(0);
+  it("gives nothing back to the next slot, nor below zero", async () => {
+    const key = await consumeJoinCodeTry("a");
 
-    await tries("a", 1);
-    await returnJoinCodeTry("a");
-    await returnJoinCodeTry("a");
-    expect(await valkey.get("join-code-tries:a")).toBe("0");
+    at(WINDOW_MS);
+    await tries("a", 4);
+    await valkey.del(key!);
+    await returnJoinCodeTry(key!);
+    expect(await valkey.exists(key!)).toBe(0);
+    expect(await tries("a", 2)).toEqual([true, false]);
+  });
+
+  it("does not move the slot when a counter given back to zero counts again", async () => {
+    await returnJoinCodeTry((await consumeJoinCodeTry("a"))!);
+    await returnJoinCodeTry((await consumeJoinCodeTry("a"))!);
+
+    at(WINDOW_MS - 1000);
+    await tries("a", 4);
+
+    at(WINDOW_MS);
+    expect(await tries("a", 5)).toEqual([true, true, true, true, true]);
+  });
+
+  it("lets at most five of ten parallel tries through", async () => {
+    const results = await Promise.all(Array.from({ length: 10 }, () => consumeJoinCodeTry("a")));
+
+    expect(results.filter((key) => key !== null)).toHaveLength(5);
+    expect(await tries("a", 1)).toEqual([false]);
   });
 });

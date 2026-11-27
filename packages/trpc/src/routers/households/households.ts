@@ -129,7 +129,9 @@ const join = authedProcedure
     log.info({ userId: ctx.user.id }, "Joining household by code");
 
     // Counted before the code is compared, so past the limit every code is refused alike.
-    if (!(await consumeJoinCodeTry(ctx.user.id))) {
+    const tryKey = await consumeJoinCodeTry(ctx.user.id);
+
+    if (!tryKey) {
       throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: JOIN_REFUSALS.limited });
     }
 
@@ -143,7 +145,7 @@ const join = authedProcedure
 
     // Only a wrong code keeps its try; the up-front count is what stops parallel guesses.
     if (!badCode) {
-      await returnJoinCodeTry(ctx.user.id).catch((err: unknown) => {
+      await returnJoinCodeTry(tryKey).catch((err: unknown) => {
         log.warn({ err, userId: ctx.user.id }, "Could not give a join try back");
       });
     }

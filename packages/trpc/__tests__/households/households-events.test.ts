@@ -33,8 +33,10 @@ const joinTries = vi.hoisted(() => {
 
   return {
     counter,
-    consumeJoinCodeTry: vi.fn(async (_userId: string) => ++counter.used <= 5),
-    returnJoinCodeTry: vi.fn(async (_userId: string) => {
+    consumeJoinCodeTry: vi.fn(async (_userId: string): Promise<string | null> =>
+      ++counter.used <= 5 ? "join-code-tries" : null
+    ),
+    returnJoinCodeTry: vi.fn(async (_key: string) => {
       counter.used = Math.max(counter.used - 1, 0);
     }),
   };
@@ -185,7 +187,7 @@ describe("household mutations announce before they restart the socket", () => {
     "join: past the limit refuses %j alike without comparing it",
     async (code) => {
       householdDb.joinHousehold.mockClear();
-      joinTries.consumeJoinCodeTry.mockResolvedValueOnce(false);
+      joinTries.consumeJoinCodeTry.mockResolvedValueOnce(null);
 
       await expect(
         householdsRouter.createCaller(ctx as never).join({ code })

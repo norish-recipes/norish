@@ -6,20 +6,23 @@ export const JOIN_CODE_TRIES = 5;
 export const JOIN_CODE_WINDOW_SECONDS = 15 * 60;
 
 /**
- * Counts an account's join tries in a fixed 15-minute window, on the counter `consumeApiKeyRequest`
- * uses; false past the fifth. Throws when Valkey is unreachable, so no try goes uncounted.
+ * Counts an account's join try in its current 15-minute slot; the slot's key, or null past the fifth.
+ * Throws when Valkey is unreachable, so no try goes uncounted.
  */
-export async function consumeJoinCodeTry(userId: string): Promise<boolean> {
-  return consumeFixedWindow(`join-code-tries:${userId}`, JOIN_CODE_WINDOW_SECONDS, JOIN_CODE_TRIES);
+export async function consumeJoinCodeTry(userId: string): Promise<string | null> {
+  const slot = Math.floor(Date.now() / 1000 / JOIN_CODE_WINDOW_SECONDS);
+  const key = `join-code-tries:${userId}:${slot}`;
+
+  return (await consumeFixedWindow(key, JOIN_CODE_WINDOW_SECONDS, JOIN_CODE_TRIES)) ? key : null;
 }
 
-// Only a live counter above zero goes down: an ended window stays ended, and DECR keeps its expiry.
+// The key names its slot, so a late give-back lands on its own; never below zero, never a new key.
 const GIVE_BACK_SCRIPT = `
 local count = tonumber(redis.call("GET", KEYS[1]) or "0")
 if count > 0 then redis.call("DECR", KEYS[1]) end
 `;
 
-/** Gives back a try whose code was not wrong, so only wrong codes use up the five. */
-export async function returnJoinCodeTry(userId: string): Promise<void> {
-  await (await getPublisherClient()).eval(GIVE_BACK_SCRIPT, 1, `join-code-tries:${userId}`);
+/** Gives back a try, by the key `consumeJoinCodeTry` returned, so only wrong codes use up the five. */
+export async function returnJoinCodeTry(key: string): Promise<void> {
+  await (await getPublisherClient()).eval(GIVE_BACK_SCRIPT, 1, key);
 }
