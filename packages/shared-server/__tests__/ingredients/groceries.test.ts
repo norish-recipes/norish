@@ -325,7 +325,7 @@ describe("grocery names through aliases", () => {
       await joinHousehold(leaver, { householdId: testHouseholdOf(userId) });
       const line = await recipeLine("kapucijners", leaver);
 
-      await moveToHouseholdOfOne(testHouseholdOf(userId), leaver);
+      await moveToHouseholdOfOne(testHouseholdOf(userId), leaver, "Left household");
       const newHousehold = await householdIdOf(leaver);
       const [resolved] = await resolveGroceryNames(
         [{ name: line.ingredientName, recipeIngredientId: line.id }],

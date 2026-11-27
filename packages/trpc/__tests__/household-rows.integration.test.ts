@@ -393,7 +393,8 @@ describe("household rows through their routers", () => {
 
     await repositories.households.moveToHouseholdOfOne(
       helpers.testHouseholdOf(admin.id),
-      housemate.id
+      housemate.id,
+      "Left household"
     );
 
     const left = await as(routers.stores, housemate);

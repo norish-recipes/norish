@@ -196,7 +196,7 @@ const leave = authedProcedure.input(LeaveHouseholdInputSchema).mutation(async ({
   }
 
   // Remove user async and emit events - fire and forget
-  void moveToHouseholdOfOne(householdId, ctx.user.id, version, undefined, newHouseholdName())
+  void moveToHouseholdOfOne(householdId, ctx.user.id, newHouseholdName(), { version })
     .then(async (result) => {
       if (result.stale) {
         log.info(
@@ -283,7 +283,9 @@ const kick = authedProcedure
     }
 
     // Kick user async and emit events
-    void kickUserFromHousehold(householdId, userIdToKick, ctx.user.id, version, newHouseholdName())
+    void kickUserFromHousehold(householdId, userIdToKick, ctx.user.id, newHouseholdName(), {
+      version,
+    })
       .then(async (result) => {
         if (result.stale) {
           log.info(

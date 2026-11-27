@@ -107,7 +107,7 @@ describe("household move races", () => {
 
     // The leave moves the recipe row first, so the save's update waits for it and then sees it moved.
     const settled = await raceBehind(holdRow(recipes, recipe.id), [
-      () => moveToHouseholdOfOne(householdId, member.id),
+      () => moveToHouseholdOfOne(householdId, member.id, "Left household"),
       () => recipeRepository.updateRecipeWithRefs(recipe.id, member.id, resolvedInOld),
     ]);
 
@@ -150,7 +150,7 @@ describe("household move races", () => {
 
     // The leave holds the household and waits on its membership; the conversion comes in behind.
     const settled = await raceBehind(holdMembership, [
-      () => moveToHouseholdOfOne(householdId, member.id),
+      () => moveToHouseholdOfOne(householdId, member.id, "Left household"),
       () =>
         recipeRepository.writeConvertedCopy(
           recipe.id,
@@ -178,7 +178,7 @@ describe("household move races", () => {
     const recipe = await createTestRecipe(member.id);
 
     const settled = await raceBehind(holdRow(households, householdId), [
-      () => moveToHouseholdOfOne(householdId, member.id),
+      () => moveToHouseholdOfOne(householdId, member.id, "Left household"),
       () => appendRecipeTags(recipe.id, ["Spicy"]),
     ]);
 
@@ -198,7 +198,7 @@ describe("household move races", () => {
       findRowsNamingFood(tx, kimchi.ingredientId)
     );
 
-    await moveToHouseholdOfOne(householdId, member.id);
+    await moveToHouseholdOfOne(householdId, member.id, "Left household");
     await resolveAgain(naming, "repoint");
 
     expect(await testLineFoodNames(line.id)).toEqual([expect.objectContaining({ food: "kimchi" })]);
@@ -214,7 +214,7 @@ describe("household move races", () => {
     );
     const fusion = (await addEntry("cuisine", householdId, "Fusion"))!.entry;
 
-    await moveToHouseholdOfOne(householdId, member.id);
+    await moveToHouseholdOfOne(householdId, member.id, "Left household");
     await getTestDb().transaction((tx) =>
       replaceRecipeEntryIdsTx(tx, "cuisine", recipe.id, [fusion.id])
     );
@@ -231,7 +231,7 @@ describe("household move races", () => {
 
       await getTestDb().transaction((tx) => appendRecipeEntriesTx(tx, "tag", recipe.id, ["Spicy"]));
       const spicy = (await addEntry("tag", householdId, "Spicy"))!.entry;
-      const leave = () => moveToHouseholdOfOne(householdId, member.id);
+      const leave = () => moveToHouseholdOfOne(householdId, member.id, "Left household");
       const remove = () => deleteEntry("tag", householdId, spicy);
 
       const settled = await raceBehind(
@@ -257,7 +257,7 @@ describe("household move races", () => {
 
     const settled = await raceBehind(holdRow(tags, spicy.id), [
       () => mergeEntries("tag", householdId, spicy, hot),
-      () => moveToHouseholdOfOne(householdId, member.id),
+      () => moveToHouseholdOfOne(householdId, member.id, "Left household"),
     ]);
 
     expect(settled.map((one) => one.status)).toEqual(["fulfilled", "fulfilled"]);
@@ -275,7 +275,7 @@ describe("household move races", () => {
       const line = await insertTestRecipeLine({ recipeId: recipe.id, name: "soja" }, [
         soja.aliasId,
       ]);
-      const leave = () => moveToHouseholdOfOne(householdId, member.id);
+      const leave = () => moveToHouseholdOfOne(householdId, member.id, "Left household");
       const merge = () =>
         getTestDb().transaction((tx) =>
           mergeCatalogueIngredients(tx, soja.ingredientId, soy.ingredientId)
@@ -346,7 +346,7 @@ describe("household move races", () => {
       ]);
 
       await getTestDb().transaction((tx) => appendRecipeEntriesTx(tx, "tag", recipe.id, ["Spicy"]));
-      const leave = () => moveToHouseholdOfOne(householdId, member.id);
+      const leave = () => moveToHouseholdOfOne(householdId, member.id, "Left household");
       const erase = () => deleteAccount(admin.id);
 
       const settled = await raceBehind(

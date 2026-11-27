@@ -115,7 +115,7 @@ describe("household rows", () => {
   }
 
   it("keeps everything a member added when they leave, and their new household starts empty", async () => {
-    const left = await moveToHouseholdOfOne(household, member);
+    const left = await moveToHouseholdOfOne(household, member, "Left household");
 
     expect(left.stale).toBe(false);
     expect(await held(household)).toEqual({
@@ -153,7 +153,7 @@ describe("household rows", () => {
   });
 
   it("goes with a household whose last member deletes their account", async () => {
-    await moveToHouseholdOfOne(household, member);
+    await moveToHouseholdOfOne(household, member, "Left household");
     // A household of one again: its last member's deletion erases it with all it holds.
     const own = await householdIdOf(member);
 

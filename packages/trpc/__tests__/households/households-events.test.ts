@@ -169,9 +169,8 @@ describe("household mutations announce before they restart the socket", () => {
     expect(householdDb.moveToHouseholdOfOne).toHaveBeenCalledWith(
       householdId,
       user.id,
-      3,
-      undefined,
-      expect.any(String)
+      expect.any(String),
+      { version: 3 }
     );
     expect(timeline()).toEqual([
       "cache:drop",

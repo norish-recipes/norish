@@ -106,11 +106,11 @@ describe("households", () => {
     it("puts the member in a new household of one and keeps the household for who stays", async () => {
       const { admin, member, householdId } = await sharedHousehold();
 
-      const outcome = await moveToHouseholdOfOne(householdId, member.id);
+      const outcome = await moveToHouseholdOfOne(householdId, member.id, "Left household");
 
       expect(outcome.applied).toBe(true);
       expect(outcome.value).toEqual({
-        household: expect.objectContaining({ name: NEW_HOUSEHOLD_NAME, adminUserId: member.id }),
+        household: expect.objectContaining({ name: "Left household", adminUserId: member.id }),
         memberIds: [admin.id],
       });
       expect(await householdOf(member.id)).toBe(outcome.value!.household.id);
@@ -120,7 +120,7 @@ describe("households", () => {
     it("gives the new household no join code until its admin generates one", async () => {
       const { member, householdId } = await sharedHousehold();
 
-      const outcome = await moveToHouseholdOfOne(householdId, member.id);
+      const outcome = await moveToHouseholdOfOne(householdId, member.id, "Left household");
 
       expect(outcome.value?.household).toMatchObject({ joinCode: null, joinCodeExpiresAt: null });
     });
@@ -128,7 +128,12 @@ describe("households", () => {
     it("by the admin's hand, ends the same way", async () => {
       const { admin, member, householdId } = await sharedHousehold();
 
-      const outcome = await kickUserFromHousehold(householdId, member.id, admin.id);
+      const outcome = await kickUserFromHousehold(
+        householdId,
+        member.id,
+        admin.id,
+        "Left household"
+      );
 
       expect(outcome.applied).toBe(true);
       expect(await householdOf(member.id)).toBe(outcome.value!.household.id);
@@ -138,7 +143,9 @@ describe("households", () => {
     it("changes nothing on a stale version, so the member keeps their household", async () => {
       const { member, householdId } = await sharedHousehold();
 
-      const outcome = await moveToHouseholdOfOne(householdId, member.id, 999);
+      const outcome = await moveToHouseholdOfOne(householdId, member.id, "Left household", {
+        version: 999,
+      });
 
       expect(outcome.stale).toBe(true);
       expect(await householdOf(member.id)).toBe(householdId);
@@ -384,7 +391,7 @@ describe("households", () => {
       const { admin, member, householdId } = await sharedHousehold();
 
       const settled = await raceBehindLock(householdId, [
-        () => moveToHouseholdOfOne(householdId, member.id),
+        () => moveToHouseholdOfOne(householdId, member.id, "Left household"),
         () => transferHouseholdAdmin(householdId, admin.id, member.id),
       ]);
 
@@ -479,7 +486,7 @@ describe("households", () => {
 
       const settled = await raceBehindLock(householdId, [
         () => joinHousehold(joiner.id, { householdId }),
-        () => moveToHouseholdOfOne(householdId, member.id),
+        () => moveToHouseholdOfOne(householdId, member.id, "Left household"),
       ]);
 
       expect(settled).toEqual([
@@ -502,7 +509,7 @@ describe("households", () => {
       const renames = Array.from({ length: 9 }, () => () => renameHouseholdOfOne(admin.id, "Ours"));
 
       const settled = await raceBehindLock(householdId, [
-        () => moveToHouseholdOfOne(householdId, member.id),
+        () => moveToHouseholdOfOne(householdId, member.id, "Left household"),
         ...renames,
       ]);
 
@@ -516,7 +523,7 @@ describe("households", () => {
     it("refuses the admin of a household with other members", async () => {
       const { admin, householdId } = await sharedHousehold();
 
-      await expect(moveToHouseholdOfOne(householdId, admin.id)).rejects.toThrow();
+      await expect(moveToHouseholdOfOne(householdId, admin.id, "Left household")).rejects.toThrow();
       expect(await householdOf(admin.id)).toBe(householdId);
     });
 
@@ -524,14 +531,16 @@ describe("households", () => {
       const user = await createTestUser();
       const householdId = await householdOf(user.id);
 
-      await expect(moveToHouseholdOfOne(householdId, user.id)).rejects.toThrow();
+      await expect(moveToHouseholdOfOne(householdId, user.id, "Left household")).rejects.toThrow();
       expect(await householdOf(user.id)).toBe(householdId);
     });
 
     it("refuses a removal by someone who is not the admin", async () => {
       const { admin, member, householdId } = await sharedHousehold();
 
-      await expect(kickUserFromHousehold(householdId, admin.id, member.id)).rejects.toThrow();
+      await expect(
+        kickUserFromHousehold(householdId, admin.id, member.id, "Left household")
+      ).rejects.toThrow();
       expect(await householdOf(admin.id)).toBe(householdId);
     });
   });

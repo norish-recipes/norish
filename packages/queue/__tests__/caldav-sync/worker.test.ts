@@ -153,7 +153,7 @@ describe("the CalDAV sync worker", () => {
     const { entry, run } = await syncJob();
 
     await run();
-    await households.moveToHouseholdOfOne(household, member);
+    await households.moveToHouseholdOfOne(household, member, "Left household");
     await run();
 
     expect(handlers.syncPlannedItem).toHaveBeenCalledOnce();
@@ -165,7 +165,7 @@ describe("the CalDAV sync worker", () => {
     const { entry, run } = await syncJob();
 
     await run();
-    await households.moveToHouseholdOfOne(household, member);
+    await households.moveToHouseholdOfOne(household, member, "Left household");
     await households.joinHousehold(member, { householdId: household });
     // The removal the leave queued runs now, with the entry the account's plan again.
     await run("delete");
@@ -180,7 +180,7 @@ describe("the CalDAV sync worker", () => {
     const { entry, run } = await syncJob();
 
     handlers.syncPlannedItem.mockImplementationOnce(async () => {
-      await households.moveToHouseholdOfOne(household, member);
+      await households.moveToHouseholdOfOne(household, member, "Left household");
 
       return { uid: "event-1" };
     });

@@ -159,8 +159,8 @@ describe("household moves", () => {
 
         const moved =
           how === "leave"
-            ? await moveToHouseholdOfOne(householdId, member.id)
-            : await kickUserFromHousehold(householdId, member.id, admin.id);
+            ? await moveToHouseholdOfOne(householdId, member.id, "Left household")
+            : await kickUserFromHousehold(householdId, member.id, admin.id, "Left household");
         const newHousehold = moved.applied ? moved.value.household.id : "";
 
         expect(await recipeEntryNames("tag", leaving.id)).toEqual(["Spicy", "BBQ"]);
@@ -197,7 +197,7 @@ describe("household moves", () => {
 
       await entryOf("cuisine", null, "Luang");
       await householdTwinOn(householdId, leaving.id, "Luang");
-      const moved = await moveToHouseholdOfOne(householdId, member.id);
+      const moved = await moveToHouseholdOfOne(householdId, member.id, "Left household");
       const newHousehold = moved.applied ? moved.value.household.id : "";
 
       expect(await cuisineRowsOf(leaving.id)).toEqual([{ name: "Luang", householdId: null }]);
@@ -215,7 +215,7 @@ describe("household moves", () => {
       const quick = await entryOf("tag", householdId, "Quick");
       const hot = await entryOf("tag", householdId, "Hot");
 
-      await moveToHouseholdOfOne(householdId, member.id);
+      await moveToHouseholdOfOne(householdId, member.id, "Left household");
 
       expect(await renameEntry("tag", householdId, spicy, "Mild")).toMatchObject({ applied: true });
       expect(
@@ -241,7 +241,7 @@ describe("household moves", () => {
 
       await carry("tag", leaving.id, ["Spicy"]);
       await carry("category", leaving.id, ["Weeknight"]);
-      await moveToHouseholdOfOne(householdId, member.id);
+      await moveToHouseholdOfOne(householdId, member.id, "Left household");
       await deleteAccount(admin.id);
 
       expect(await recipeEntryNames("tag", leaving.id)).toEqual(["Spicy"]);
@@ -368,7 +368,7 @@ describe("household moves", () => {
     it("copies each household food with its spellings, icon and parent, and re-points the lines", async () => {
       const { member, householdId, recipe, lines, theirs, soy, cabbage, gochujang, seedSoy } =
         await leaverWithFoods();
-      const moved = await moveToHouseholdOfOne(householdId, member.id);
+      const moved = await moveToHouseholdOfOne(householdId, member.id, "Left household");
       const home = moved.applied ? moved.value.household.id : "";
 
       const copied = await lineFood(lines.gochujang.id);
@@ -417,7 +417,7 @@ describe("household moves", () => {
         gochugaru.aliasId,
       ]);
 
-      await moveToHouseholdOfOne(householdId, member.id);
+      await moveToHouseholdOfOne(householdId, member.id, "Left household");
 
       expect((await lineFood(line.id)).food).toMatchObject({
         householdId: await householdOf(member.id),
@@ -430,7 +430,7 @@ describe("household moves", () => {
     it("deleting the old household's last member leaves the leaver's lines whole", async () => {
       const { admin, member, householdId, recipe, lines } = await leaverWithFoods();
 
-      await kickUserFromHousehold(householdId, member.id, admin.id);
+      await kickUserFromHousehold(householdId, member.id, admin.id, "Left household");
       const before = await Promise.all(Object.values(lines).map((one) => testLineAliasIds(one.id)));
       const shares = await sharesOf(recipe.id);
 
@@ -454,7 +454,7 @@ describe("household moves", () => {
       const key = (ingredientId: string) =>
         lineKey({ name: "kimchi", amount: 1, unit: null, ingredientId });
 
-      await moveToHouseholdOfOne(householdId, member.id);
+      await moveToHouseholdOfOne(householdId, member.id, "Left household");
       await saveRecipeNutritionEstimate(
         recipe.id,
         {
@@ -1310,7 +1310,7 @@ describe("household moves", () => {
         .insert(groceries)
         .values({ householdId, userId: admin.id, name: "gochujang", recipeIngredientId: line.id });
 
-      await moveToHouseholdOfOne(householdId, member.id);
+      await moveToHouseholdOfOne(householdId, member.id, "Left household");
 
       expect((await testLineFoodNames(line.id)).map((one) => one.food)).toEqual(["gochujang"]);
       expect(await recipeEntryNames("tag", recipe.id)).toEqual(["Spicy"]);
@@ -1359,11 +1359,11 @@ describe("household moves", () => {
       await expectNothingForeign();
       await furnish(person.id, `own ${person.id}`);
     }
-    await moveToHouseholdOfOne(householdId, leaver.id);
+    await moveToHouseholdOfOne(householdId, leaver.id, "Left household");
     await expectNothingForeign();
-    await kickUserFromHousehold(householdId, removed.id, admin.id);
+    await kickUserFromHousehold(householdId, removed.id, admin.id, "Left household");
     await expectNothingForeign();
-    await moveToHouseholdOfOne(householdId, claimer.id);
+    await moveToHouseholdOfOne(householdId, claimer.id, "Left household");
     // The OIDC claim places an account alone in its household by name, through the join.
     await getTestDb()
       .update(households)

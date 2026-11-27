@@ -91,7 +91,7 @@ describe("a recipe's household follows its Owner", () => {
   it("moves with a member who leaves", async () => {
     const { member, householdId, recipe, cookbook } = await memberWithThings();
 
-    const moved = await moveToHouseholdOfOne(householdId, member.id);
+    const moved = await moveToHouseholdOfOne(householdId, member.id, "Left household");
     const now = await householdOf(member.id);
 
     expect(moved.applied && now).not.toBe(householdId);
@@ -102,7 +102,7 @@ describe("a recipe's household follows its Owner", () => {
   it("moves with a member the admin removes", async () => {
     const { admin, member, householdId, recipe, cookbook } = await memberWithThings();
 
-    await kickUserFromHousehold(householdId, member.id, admin.id);
+    await kickUserFromHousehold(householdId, member.id, admin.id, "Left household");
     const now = await householdOf(member.id);
 
     expect(await householdsOf(recipe.id, cookbook.id)).toEqual([now, now]);
@@ -178,7 +178,7 @@ describe("a recipe's household follows its Owner", () => {
 
         recipeId = row!.id;
         // The leave waits on the membership row the write holds, then moves what is committed.
-        leaving = moveToHouseholdOfOne(householdId, member.id);
+        leaving = moveToHouseholdOfOne(householdId, member.id, "Left household");
         leaving.catch(() => undefined);
         await waitForLockWait();
       });
@@ -260,7 +260,7 @@ describe("a recipe's household follows its Owner", () => {
 
       const settled = await raceBehind(holdMembership(member.id), [
         () => createTestRecipe(member.id, { name: "Racing" }),
-        () => moveToHouseholdOfOne(householdId, member.id),
+        () => moveToHouseholdOfOne(householdId, member.id, "Left household"),
       ]);
       const now = await householdOf(member.id);
 
@@ -280,7 +280,7 @@ describe("a recipe's household follows its Owner", () => {
       const { member, householdId } = await memberWithThings();
 
       const settled = await raceBehind(holdHousehold(householdId), [
-        () => moveToHouseholdOfOne(householdId, member.id),
+        () => moveToHouseholdOfOne(householdId, member.id, "Left household"),
         () => createTestRecipe(member.id, { name: "Racing" }),
       ]);
       const now = await householdOf(member.id);
@@ -299,7 +299,7 @@ describe("a recipe's household follows its Owner", () => {
       const { member, householdId } = await memberWithThings();
 
       const settled = await raceBehind(holdHousehold(householdId), [
-        () => moveToHouseholdOfOne(householdId, member.id),
+        () => moveToHouseholdOfOne(householdId, member.id, "Left household"),
         () => createTestRecipe(member.id, { name: "Racing" }),
         () => deleteAccount(member.id),
       ]);
@@ -324,7 +324,7 @@ describe("a recipe's household follows its Owner", () => {
 
       const settled = await raceBehind(holdRecipe(recipe.id), [
         rename(recipe.id, stranger),
-        () => moveToHouseholdOfOne(householdId, member.id),
+        () => moveToHouseholdOfOne(householdId, member.id, "Left household"),
       ]);
 
       expect(settled).toEqual([
@@ -343,7 +343,7 @@ describe("a recipe's household follows its Owner", () => {
       const stranger = await householdOf((await createTestUser()).id);
 
       const settled = await raceBehind(holdRecipe(recipe.id), [
-        () => moveToHouseholdOfOne(householdId, member.id),
+        () => moveToHouseholdOfOne(householdId, member.id, "Left household"),
         rename(recipe.id, stranger),
       ]);
 

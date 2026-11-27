@@ -238,15 +238,14 @@ async function memberIdsIn(tx: DbTransaction, householdId: string): Promise<stri
 type MovedOutcome = MutationOutcome<{ household: HouseholdDto; memberIds: string[] }>;
 
 /**
- * Takes a member out of a household and into a new household of one, in one transaction
- * under the household's lock. `memberIds` are who stays. Pass `removedBy` for the admin's removal.
+ * Takes a member out of a household and into a new household of one called `name`, in one
+ * transaction under the household's lock. `memberIds` are who stays. Pass `removedBy` for the admin's removal.
  */
 export async function moveToHouseholdOfOne(
   householdId: string,
   userId: string,
-  version?: number,
-  removedBy?: string,
-  name = NEW_HOUSEHOLD_NAME
+  name: string,
+  { version, removedBy }: { version?: number; removedBy?: string } = {}
 ): Promise<MovedOutcome> {
   return await lockedTransaction(async (tx) => {
     const [household] = await lockHouseholds(tx, [householdId]);
@@ -442,10 +441,13 @@ export async function kickUserFromHousehold(
   householdId: string,
   userIdToKick: string,
   adminUserId: string,
-  version?: number,
-  name?: string
+  name: string,
+  { version }: { version?: number } = {}
 ): Promise<MovedOutcome> {
-  return await moveToHouseholdOfOne(householdId, userIdToKick, version, adminUserId, name);
+  return await moveToHouseholdOfOne(householdId, userIdToKick, name, {
+    version,
+    removedBy: adminUserId,
+  });
 }
 
 /** Hands the admin role to another member, checked under the household's lock. */

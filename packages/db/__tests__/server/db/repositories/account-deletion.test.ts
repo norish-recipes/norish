@@ -741,7 +741,7 @@ describe("deleting an account", () => {
       await joinTestHousehold(second, admin);
       const settled = await raceBehind(holdHousehold(household), [
         () => deleteAccount(admin),
-        () => moveToHouseholdOfOne(household, first),
+        () => moveToHouseholdOfOne(household, first, "Left household"),
       ]);
 
       expect(settled).toEqual([
@@ -764,7 +764,7 @@ describe("deleting an account", () => {
 
       await joinTestHousehold(second, admin);
       const settled = await raceBehind(holdHousehold(household), [
-        () => moveToHouseholdOfOne(household, first),
+        () => moveToHouseholdOfOne(household, first, "Left household"),
         () => deleteAccount(admin),
       ]);
 

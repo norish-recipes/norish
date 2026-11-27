@@ -86,7 +86,7 @@ describe("CalDAV bulk sync across households", () => {
       errorMessage: null,
       lastSyncAt: new Date(),
     });
-    await households.moveToHouseholdOfOne(household, member);
+    await households.moveToHouseholdOfOne(household, member, "Left household");
     const own = await helpers.householdIdOf(member);
 
     await sync.syncAllFutureItems(member, own);
@@ -118,7 +118,7 @@ describe("CalDAV bulk sync across households", () => {
 
   it("lists and counts a former member none of the household they left", async () => {
     await synced(member, "Soep");
-    await households.moveToHouseholdOfOne(household, member);
+    await households.moveToHouseholdOfOne(household, member, "Left household");
     household = await helpers.householdIdOf(member);
     const mine = await synced(member, "Eigen");
 
@@ -132,7 +132,7 @@ describe("CalDAV bulk sync across households", () => {
   it("on leaving, takes only the left household's synced entries off the calendar", async () => {
     const left = await synced(member, "Soep");
 
-    await households.moveToHouseholdOfOne(household, member);
+    await households.moveToHouseholdOfOne(household, member, "Left household");
     household = await helpers.householdIdOf(member);
     await synced(member, "Eigen");
 

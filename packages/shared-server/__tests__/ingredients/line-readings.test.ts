@@ -155,7 +155,7 @@ describe("lines read through the reader's catalogue", () => {
     await joinHousehold(reader, { householdId: testHouseholdOf(author) });
     const { recipeId } = await recipe(reader, ["kapucijners"]);
 
-    await moveToHouseholdOfOne(testHouseholdOf(author), reader);
+    await moveToHouseholdOfOne(testHouseholdOf(author), reader, "Left household");
 
     await expect(
       lineReadingsOf(await householdIdOf(reader), { of: "recipes", ids: [recipeId] })
