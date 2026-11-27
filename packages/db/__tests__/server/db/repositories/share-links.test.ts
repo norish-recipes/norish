@@ -15,6 +15,7 @@ import {
   deletePlannedItem,
   moveItem,
 } from "@norish/db/repositories/planned-items";
+import { deleteAccount } from "@norish/db/repositories/households";
 import { setConfig } from "@norish/db/repositories/server-config";
 import { hasKeptLink, keptNoLink } from "@norish/db/repositories/share-link-helpers";
 import {
@@ -579,6 +580,24 @@ describe("recipe share repository", () => {
       await deletePlannedItem(again.id, testHouseholdOf(testUserId));
       expect(await getShareLinkByToken(second.token)).toBeNull();
       expect(await getShareLinkById(created.id)).not.toBeNull();
+    });
+
+    it("goes when the item becomes a note, so the admin list still loads", async () => {
+      const bob = (await createTestUser({ name: "Bob" }))!.id;
+
+      await joinTestHousehold(bob, testUserId);
+      const item = await plan();
+      const { created } = await share(item.id, bob);
+
+      // The recipe's maker deletes their account: Bob's plan of it becomes a note.
+      const deletion = await deleteAccount(testUserId);
+
+      expect(deletion.notes.map((note) => note.id)).toEqual([item.id]);
+      expect(await getShareLinkById(created.id)).toBeNull();
+      expect(deletion.removedShareLinks).toEqual([
+        expect.objectContaining({ id: created.id, userId: bob, householdId: item.householdId }),
+      ]);
+      expect((await getShareLinkInventoryForAdmin()).map((s) => s.id)).not.toContain(created.id);
     });
 
     it("shows in the inventory by the recipe's name, and is inactive once its maker leaves", async () => {

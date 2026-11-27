@@ -1,5 +1,7 @@
-import { eq, isNull, or } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
+import { eq, inArray, isNull, or } from "drizzle-orm";
 
+import type { DbTransaction } from "@norish/db/drizzle";
 import type { FullRecipeDTO } from "@norish/shared/contracts";
 import type {
   PublicRecipeViewDTO,
@@ -9,9 +11,11 @@ import type {
 } from "@norish/shared/contracts/dto/share-links";
 import {
   PublicRecipeViewSchema,
+  ShareLinkSelectSchema,
   ShareLinkSummarySchema,
 } from "@norish/shared/contracts/zod/share-links";
 
+import { plannedItems } from "../schema/planned-items";
 import { shareLinks } from "../schema/share-links";
 
 export type ShareLinkStatus = "active" | "expired" | "revoked";
@@ -70,6 +74,35 @@ export function toShareLinkSummary(share: ShareLinkDto): ShareLinkSummaryDto {
     status: getShareLinkStatus(share),
     hasLink: hasKeptLink(share),
   });
+}
+
+/** A link a planned item took along, with the household whose plan the item was on. */
+export type RemovedShareLink = ShareLinkSummaryDto & { householdId: string };
+
+/** Deletes the links of the planned items `items` names, in the caller's transaction, before the
+ * item goes or becomes a note (a note has none), and answers them to be announced. */
+export async function deletePlannedItemShareLinks(
+  trx: DbTransaction,
+  items: SQL | undefined
+): Promise<RemovedShareLink[]> {
+  const rows = await trx
+    .select({ share: shareLinks, householdId: plannedItems.householdId })
+    .from(shareLinks)
+    .innerJoin(plannedItems, eq(shareLinks.plannedItemId, plannedItems.id))
+    .where(items);
+
+  if (rows.length === 0) return [];
+  await trx.delete(shareLinks).where(
+    inArray(
+      shareLinks.id,
+      rows.map((row) => row.share.id)
+    )
+  );
+
+  return rows.map(({ share, householdId }) => ({
+    ...toShareLinkSummary(ShareLinkSelectSchema.parse(share)),
+    householdId,
+  }));
 }
 
 export function resolveShareLinkExpiresAt(

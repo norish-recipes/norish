@@ -10,8 +10,10 @@ import type { MutationOutcome } from "./mutation-outcomes";
 import { currentHouseholdIdSql } from "./household-members";
 import { householdRow, ownRowIds } from "./household-rows";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
+import type { RemovedShareLink } from "./share-link-helpers";
 import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
 import { buildPolicyCondition } from "./recipes";
+import { deletePlannedItemShareLinks } from "./share-link-helpers";
 
 type PlannedItem = typeof plannedItems.$inferSelect;
 type PlannedItemInsert = typeof plannedItems.$inferInsert;
@@ -435,17 +437,17 @@ export async function ownPlannedItemExists(householdId: string, itemId: string):
 }
 
 /**
- * Every plan entry for these recipes, in any household but `except`, becomes a note; the caller
- * holds the recipes' row locks, so none is planned meanwhile.
+ * Every plan entry for these recipes, in any household but `except`, becomes a note and loses its
+ * links; the caller holds the recipes' row locks, so none is planned meanwhile.
  */
 export async function turnPlannedRecipesIntoNotes(
   trx: Transaction,
   recipeIds: string[],
   except: string | null
-): Promise<PlannedItem[]> {
-  if (recipeIds.length === 0) return [];
+): Promise<{ notes: PlannedItem[]; removedShareLinks: RemovedShareLink[] }> {
+  if (recipeIds.length === 0) return { notes: [], removedShareLinks: [] };
 
-  return await trx
+  const notes = await trx
     .update(plannedItems)
     .set({
       itemType: "note",
@@ -465,4 +467,16 @@ export async function turnPlannedRecipesIntoNotes(
       )
     )
     .returning(getTableColumns(plannedItems));
+  const removedShareLinks =
+    notes.length > 0
+      ? await deletePlannedItemShareLinks(
+          trx,
+          inArray(
+            plannedItems.id,
+            notes.map((note) => note.id)
+          )
+        )
+      : [];
+
+  return { notes, removedShareLinks };
 }

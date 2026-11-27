@@ -1013,6 +1013,7 @@ describe("deleting an account", () => {
       recipeIds: [],
       cookbookIds: [],
       notes: [],
+      removedShareLinks: [],
     });
   });
 });

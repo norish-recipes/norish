@@ -25,6 +25,7 @@ import {
 } from "@norish/shared/contracts/zod/household";
 
 import type { MutationOutcome } from "./mutation-outcomes";
+import type { RemovedShareLink } from "./share-link-helpers";
 import { isConstraintViolation, isRetryableConflict } from "./constraint-violation";
 import { carryRecipeFoodsTx } from "./household-catalogue";
 import { mergeHouseholdTx } from "./household-merge";
@@ -593,6 +594,8 @@ export interface AccountDeletion {
   iconFiles: string[];
   /** The plan entries for those recipes that became notes, in households that stay. */
   notes: Array<typeof plannedItems.$inferSelect>;
+  /** The links those entries had, gone as they became notes. */
+  removedShareLinks: RemovedShareLink[];
 }
 
 /** Deletes an account under its household's lock, handing the admin role on or taking a last
@@ -619,7 +622,7 @@ export async function deleteAccount(userId: string): Promise<AccountDeletion> {
       await tx.select({ id: cookbooks.id }).from(cookbooks).where(eq(cookbooks.userId, userId))
     ).map((row) => row.id);
     // An erased household's own plan goes with it, so only the others' entries become notes.
-    const notes = await turnPlannedRecipesIntoNotes(tx, recipeIds, erased);
+    const { notes, removedShareLinks } = await turnPlannedRecipesIntoNotes(tx, recipeIds, erased);
     const iconFiles = erased ? await listHouseholdIconFiles(tx, erased) : [];
 
     if (erased) {
@@ -646,6 +649,7 @@ export async function deleteAccount(userId: string): Promise<AccountDeletion> {
       cookbookIds,
       iconFiles,
       notes,
+      removedShareLinks,
     };
   });
 
