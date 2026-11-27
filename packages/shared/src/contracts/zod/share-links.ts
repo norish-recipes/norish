@@ -216,23 +216,18 @@ export const PublicCookbookViewSchema = z.object({
   recipes: z.array(PublicCookbookRecipeSchema),
 });
 
-/** The day a planned recipe's copy, the reader's household's own plan entry, sits on. */
-const CopyDateSchema = DateStringSchema.optional();
+/** A saved copy: the reader's household's recipe, cookbook, or plan entry and its day. */
+export const SavedCopySchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("recipe"), id: z.uuid() }),
+  z.object({ kind: z.literal("cookbook"), id: z.uuid() }),
+  z.object({ kind: z.literal("plannedRecipe"), id: z.uuid(), date: DateStringSchema }),
+]);
 
 /**
- * What a signed-in reader from another household can do with a page: save it (`id` null) or open
- * the copy their household has. Null for anyone else: signed out, or the sharing household.
+ * What a signed-in reader from another household can do with a page: save it (`saved` null) or
+ * open the copy their household has. Null for anyone else: signed out, or the sharing household.
  */
-export const SharedCopySchema = z
-  .object({ id: z.uuid().nullable(), date: CopyDateSchema })
-  .nullable();
-
-/** A saved copy: the reader's household's recipe, cookbook, or plan entry. */
-export const SavedCopySchema = z.object({
-  kind: z.enum(["recipe", "cookbook", "plannedRecipe"]),
-  id: z.uuid(),
-  date: CopyDateSchema,
-});
+export const SharedCopySchema = z.object({ saved: SavedCopySchema.nullable() }).nullable();
 
 export const PublicSharedViewSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("recipe"), recipe: PublicRecipeViewSchema, copy: SharedCopySchema }),

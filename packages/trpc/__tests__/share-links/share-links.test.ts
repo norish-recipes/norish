@@ -394,12 +394,12 @@ describe("recipe share procedures", () => {
       const caller = shareLinksProcedures.createCaller(authedCtx as never);
 
       recipeCopyStateMock.mockResolvedValueOnce({ own: false, id: null });
-      await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({ copy: { id: null } });
+      await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({ copy: { saved: null } });
       expect(recipeCopyStateMock).toHaveBeenCalledWith(household.id, recipeId, shareId);
 
       recipeCopyStateMock.mockResolvedValueOnce({ own: false, id: copyId });
       await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({
-        copy: { id: copyId },
+        copy: { saved: { kind: "recipe", id: copyId } },
       });
     });
 
@@ -601,9 +601,9 @@ describe("recipe share procedures", () => {
 
         plannedItemCopyStateMock.mockResolvedValueOnce({ own: false, id: null });
         await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({
-          copy: { id: null },
+          copy: { saved: null },
         });
-        expect(plannedItemCopyStateMock).toHaveBeenCalledWith(household.id, itemId);
+        expect(plannedItemCopyStateMock).toHaveBeenCalledWith(household.id, itemId, shareId);
 
         plannedItemCopyStateMock.mockResolvedValueOnce({
           own: false,
@@ -611,7 +611,7 @@ describe("recipe share procedures", () => {
           date: "2026-12-01",
         });
         await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({
-          copy: { id: entryId, date: "2026-12-01" },
+          copy: { saved: { kind: "plannedRecipe", id: entryId, date: "2026-12-01" } },
         });
 
         plannedItemCopyStateMock.mockResolvedValueOnce({ own: true, id: itemId });

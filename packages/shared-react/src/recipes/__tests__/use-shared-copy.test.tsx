@@ -15,7 +15,7 @@ vi.mock("../../trpc", async () => (await import("../../trpc/testing")).mockTRPC(
 const COPY_ID = "123e4567-e89b-12d3-a456-426614174020";
 const view = (kind: "recipe" | "cookbook" | "plannedRecipe", id: string | null, date?: string) => ({
   kind,
-  copy: { id, date },
+  copy: { saved: id ? { kind, id, ...(date && { date }) } : null },
 });
 
 describe("useSharedCopy", () => {

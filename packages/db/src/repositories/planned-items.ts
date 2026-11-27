@@ -14,6 +14,7 @@ import { householdRow, ownRowIds } from "./household-rows";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
 import { buildPolicyCondition } from "./recipes";
+import { householdCopy } from "./share-link-copies";
 import { deletePlannedItemShareLinks } from "./share-link-helpers";
 
 type PlannedItem = typeof plannedItems.$inferSelect;
@@ -233,17 +234,17 @@ export async function createPlannedItemFrom(
 export async function plannedItemCopyState(
   householdId: string,
   itemId: string
-): Promise<HouseholdCopy | null> {
+): Promise<HouseholdCopy<{ id: string; date: string }> | null> {
   const [source] = await db
     .select({ householdId: plannedItems.householdId })
     .from(plannedItems)
     .where(eq(plannedItems.id, itemId));
 
-  if (!source) return null;
-  if (source.householdId === householdId) return { own: true, id: itemId };
-  const added = await findPlannedItemFrom(householdId, itemId);
+  return householdCopy(source, householdId, itemId, async () => {
+    const added = await findPlannedItemFrom(householdId, itemId);
 
-  return { own: false, id: added?.id ?? null, date: added?.date };
+    return added && { id: added.id, date: added.date };
+  });
 }
 
 export async function deletePlannedItem(

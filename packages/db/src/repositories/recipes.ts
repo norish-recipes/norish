@@ -96,6 +96,7 @@ import { assertOwnRecipeMedia } from "./recipe-media-references";
 import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
 import { getRecipePermissionPolicy } from "./server-config";
 import {
+  copyWithId,
   findSavedRecipe,
   householdCopy,
   lockHouseholdCopiesTx,
@@ -262,8 +263,10 @@ export async function recipeCopyState(
     .from(recipes)
     .where(eq(recipes.id, recipeId));
 
-  return householdCopy(row, householdId, recipeId, () =>
-    findRecipeCopy({ householdId, savedFrom: { shareLinkId, recipeId } }, row?.url)
+  return householdCopy(row, householdId, recipeId, async () =>
+    copyWithId(
+      await findRecipeCopy({ householdId, savedFrom: { shareLinkId, recipeId } }, row?.url)
+    )
   );
 }
 

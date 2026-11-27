@@ -12,8 +12,9 @@ export type SavedFrom = { shareLinkId: string; recipeId: string };
 export type RecipeCopy = { householdId: string; savedFrom?: SavedFrom };
 
 /** What a household holds of a shared thing: `own` when it is the household's itself; `id` is
- * the household's own for it (itself, or its copy), null when none; `date`, a plan entry's day. */
-export type HouseholdCopy = { own: boolean; id: string | null; date?: string };
+ * the household's own for it (itself, or its copy), null when none; a copy may carry more (`C`). */
+export type HouseholdCopy<C extends { id: string } = { id: string }> =
+  { own: true; id: string } | { own: false; id: null } | ({ own: false } & C);
 
 /** The household's recipe or cookbook a remembered copy matching `where` points at. */
 async function findCopied(
@@ -57,17 +58,21 @@ export function findCookbookCopy(householdId: string, shareLinkId: string, conn:
 }
 
 /** What the household holds of a thing whose owning household is `owner`; null once it is gone. */
-export async function householdCopy(
+export async function householdCopy<C extends { id: string }>(
   owner: { householdId: string | null } | undefined,
   householdId: string,
   id: string,
-  findCopy: () => Promise<string | null>
-): Promise<HouseholdCopy | null> {
+  findCopy: () => Promise<C | null>
+): Promise<HouseholdCopy<C> | null> {
   if (!owner) return null;
   if (owner.householdId === householdId) return { own: true, id };
+  const copy = await findCopy();
 
-  return { own: false, id: await findCopy() };
+  return copy ? { own: false, ...copy } : { own: false, id: null };
 }
+
+/** A found copy's id as {@link householdCopy} takes it. */
+export const copyWithId = (id: string | null) => (id ? { id } : null);
 
 /** Serialises a household's copies, so two saves at once find each other's copy. */
 export async function lockHouseholdCopiesTx(tx: DbTransaction, householdId: string) {
@@ -99,7 +104,7 @@ export async function cookbookCopyState(
     .from(cookbooks)
     .where(eq(cookbooks.id, cookbookId));
 
-  return householdCopy(row, householdId, cookbookId, () =>
-    findCookbookCopy(householdId, shareLinkId)
+  return householdCopy(row, householdId, cookbookId, async () =>
+    copyWithId(await findCookbookCopy(householdId, shareLinkId))
   );
 }

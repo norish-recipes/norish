@@ -109,16 +109,20 @@ type ShareTargetKind = {
 };
 
 /** The household's own copy a save answers: its id, and a plan entry's day. */
-type SavedEntry = Omit<SavedCopyDto, "kind">;
+type SavedEntry = { id: string; date?: string };
 
 /** A kind a page can save: what the household holds of it, and how it saves its copy. */
 type CopyKind = {
-  state: (householdId: string, id: string, shareLinkId: string) => Promise<HouseholdCopy | null>;
+  state: (
+    householdId: string,
+    id: string,
+    shareLinkId: string
+  ) => Promise<HouseholdCopy<SavedEntry> | null>;
   save: (
     ctx: SaveContext,
     share: ShareLinkDto,
     id: string,
-    held: HouseholdCopy
+    held: Extract<HouseholdCopy<SavedEntry>, { own: false }>
   ) => Promise<SavedEntry>;
 };
 
@@ -180,7 +184,7 @@ const SHARE_TARGETS = {
     },
     saveTarget: async (_share, id, recipeId) =>
       recipeId === null ? { kind: "plannedRecipe", id } : null,
-    state: (householdId, id) => plannedItemCopyState(householdId, id),
+    state: plannedItemCopyState,
     // Plans the recipe on the same day and slot: the original while the household may view it,
     // else the household's copy of it. The day is the calendar date the item holds.
     save: async (ctx, share, id, held) => {
@@ -203,6 +207,11 @@ const SHARE_TARGETS = {
 } satisfies Record<ShareLinkTargetDto["kind"], ShareTargetKind> &
   Record<SaveTarget["kind"], ShareTargetKind & CopyKind>;
 
+/** The household's copy as a page names it; parsed, so a plan entry's is never without its day. */
+function savedCopy(kind: SaveTarget["kind"], entry: SavedEntry): SavedCopyDto {
+  return SavedCopySchema.parse({ kind, ...entry });
+}
+
 /** What a link's page saves and what the household holds of it; null when it saves nothing. */
 async function copyStateOf(householdId: string, share: ShareLinkDto, recipeId: string | null) {
   const link = shareLinkTarget(share);
@@ -220,7 +229,9 @@ async function sharedCopy(ctx: Context, share: ShareLinkDto, recipeId: string | 
   const householdId = ctx.household?.id;
   const copy = householdId ? await copyStateOf(householdId, share, recipeId) : null;
 
-  return copy && !copy.state.own ? { id: copy.state.id, date: copy.state.date } : null;
+  if (!copy || copy.state.own) return null;
+
+  return { saved: copy.state.id ? savedCopy(copy.target.kind, copy.state) : null };
 }
 
 async function emitShareLinkEvent(share: AnnouncedShare, type: ShareLinkLifecycleEventDto["type"]) {
@@ -482,10 +493,10 @@ const save = authedProcedure
 
     log.info({ userId: ctx.user.id, shareLinkId: share.id, target }, "Saving a shared copy");
 
-    return {
-      kind: target.kind,
-      ...(await SHARE_TARGETS[target.kind].save(ctx, share, target.id, state)),
-    };
+    return savedCopy(
+      target.kind,
+      await SHARE_TARGETS[target.kind].save(ctx, share, target.id, state)
+    );
   });
 
 const sharePublicConfig = shareLinkProcedure
