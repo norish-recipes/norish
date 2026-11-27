@@ -10,7 +10,12 @@ import { HomeIcon } from "@heroicons/react/24/outline";
 import { Chip, Input, Label, Separator, TextField } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import { leaveWarns, useHousehold, useHouseholdMutations } from "@norish/shared-react/reader";
+import {
+  leaveWarns,
+  useHousehold,
+  useHouseholdMutations,
+  useHouseholdRenameDraft,
+} from "@norish/shared-react/reader";
 import { HOUSEHOLD_NAME_MAX } from "@norish/shared/lib/household-names";
 
 /** The admin's rename: the field takes the name a housemate's rename brings, unless typed over. */
@@ -26,8 +31,7 @@ function HouseholdNameForm({ id, name }: { id: string; name: string }) {
     setSyncedName(name);
     setDraft(name);
   }
-  const trimmed = draft.trim();
-  const canSave = trimmed.length > 0 && trimmed !== name;
+  const { trimmed, canSave } = useHouseholdRenameDraft(draft);
 
   return (
     <form

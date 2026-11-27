@@ -26,7 +26,12 @@ export {
   useDeviceKind,
   useDevicePreference,
 } from "./use-device-preference";
-export { useHousehold, useHouseholdCacheHelpers, type HouseholdData } from "./use-household";
+export {
+  useHousehold,
+  useHouseholdCacheHelpers,
+  useHouseholdRenameDraft,
+  type HouseholdData,
+} from "./use-household";
 export { useHouseholdMutations } from "./use-household-mutations";
 export { useHouseholdSubscription } from "./use-household-subscription";
 export { useReader, useSeededSession } from "./use-reader";

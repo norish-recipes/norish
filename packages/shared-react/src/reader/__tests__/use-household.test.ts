@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { HouseholdData } from "@norish/shared-react/reader";
 import { createTestQueryClient } from "@norish/shared-react/platform/testing";
-import { useHousehold, useHouseholdCacheHelpers } from "@norish/shared-react/reader";
+import {
+  useHousehold,
+  useHouseholdCacheHelpers,
+  useHouseholdRenameDraft,
+} from "@norish/shared-react/reader";
 
 import { answerRead, failRead, keyOf, resetTRPCFake } from "../../trpc/testing";
 import { createMockHouseholdData, createMockHouseholdSettings, readerWrapper } from "./test-utils";
@@ -174,5 +178,33 @@ describe("useHousehold", () => {
 
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: mockQueryKey });
     });
+  });
+});
+
+describe("useHouseholdRenameDraft", () => {
+  const admin = [{ id: "admin", name: "A", isAdmin: true, version: 1 }];
+
+  it.each([
+    ["a new name from the admin", "  The Burrow ", "admin", false, true],
+    ["an empty name", "   ", "admin", false, false],
+    ["the current name", " Ours ", "admin", false, false],
+    ["a member", "The Burrow", "member", false, false],
+    ["a claim instance", "The Burrow", "admin", true, false],
+  ] as const)("decides Save for %s", (_case, draft, reader, claims, canSave) => {
+    const client = createTestQueryClient();
+
+    client.setQueryData(mockQueryKey, {
+      ...createMockHouseholdData(
+        createMockHouseholdSettings({ name: "Ours", users: admin }),
+        reader
+      ),
+      claimsNameHouseholds: claims,
+    });
+
+    const { result } = renderHook(() => useHouseholdRenameDraft(draft), {
+      wrapper: readerWrapper(client),
+    });
+
+    expect(result.current).toEqual({ trimmed: draft.trim(), canSave });
   });
 });

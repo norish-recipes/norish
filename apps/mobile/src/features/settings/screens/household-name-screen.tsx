@@ -6,7 +6,11 @@ import { useText } from "@/lib/i18n/use-text";
 import { useNavigation, useRouter } from "expo-router";
 
 import { useConnectivity } from "@norish/shared-react/offline/react";
-import { useHousehold, useHouseholdMutations } from "@norish/shared-react/reader";
+import {
+  useHousehold,
+  useHouseholdMutations,
+  useHouseholdRenameDraft,
+} from "@norish/shared-react/reader";
 import { HOUSEHOLD_NAME_MAX } from "@norish/shared/lib/household-names";
 
 import { settingsWrite, tellWentThroughLate } from "../utils/settings-write";
@@ -22,8 +26,7 @@ export function HouseholdNameScreen() {
   const { renameHousehold } = useHouseholdMutations();
   const [name, setName] = useState(household?.name ?? "");
   const [sending, setSending] = useState(false);
-  const trimmed = name.trim();
-  const canSave = household !== null && trimmed.length > 0 && trimmed !== household.name;
+  const { trimmed, canSave } = useHouseholdRenameDraft(name);
 
   useEffect(() => {
     navigation.setOptions({ gestureEnabled: !sending });

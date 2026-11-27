@@ -53,6 +53,17 @@ export function useHousehold(): HouseholdResult {
   };
 }
 
+/** A rename draft: the name it stores, and whether Save may send it while the Reader may rename. */
+export function useHouseholdRenameDraft(draft: string): { trimmed: string; canSave: boolean } {
+  const { household, canRename } = useHousehold();
+  const trimmed = draft.trim();
+
+  return {
+    trimmed,
+    canSave: canRename && household !== null && trimmed.length > 0 && trimmed !== household.name,
+  };
+}
+
 /** Writes to the cached household and what depends on it, without reading it. */
 export function useHouseholdCacheHelpers(): HouseholdCacheHelpers {
   const trpc = useTRPC();
