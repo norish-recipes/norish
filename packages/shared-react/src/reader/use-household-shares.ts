@@ -23,8 +23,8 @@ export type ShareExpiryPolicy = CreateHouseholdShareInputDto["expiresIn"];
 /** The expiry choices, shortest first, as Share Links offer them. */
 export const SHARE_EXPIRY_POLICIES = shareLinkExpiryPolicies;
 
-/** A message and its values, for whichever app renders it. */
-export type ShareMessage = { key: string; values?: Record<string, Date | number | string> };
+/** A message and its values, for whichever app renders it; a date is its timestamp. */
+export type ShareMessage = { key: string; values?: Record<string, number | string> };
 
 const SHARES = "settings.household.shares";
 
@@ -42,7 +42,7 @@ export function householdShareFacts(share: HouseholdShareView): ShareMessage[] {
   return [
     ...what,
     share.expiresAt
-      ? { key: `${SHARES}.until`, values: { date: share.expiresAt } }
+      ? { key: `${SHARES}.until`, values: { date: share.expiresAt.getTime() } }
       : { key: `${SHARES}.durations.forever` },
   ];
 }
@@ -115,6 +115,7 @@ export function useShareInviteQuery(token: string) {
 }
 
 type ShareRef = Pick<HouseholdShareDto, "id" | "version">;
+type SharedWhat = Pick<HouseholdShareDto, "recipes" | "mealPlan">;
 
 /** The admin's writes on the household's shares; each resolves whether it went through. */
 export function useHouseholdShareMutations() {
@@ -176,10 +177,11 @@ export function useHouseholdShareMutations() {
       answered(create.mutateAsync(input)),
     renewInvite: (share: ShareRef): Promise<HouseholdShareInviteDto | null> =>
       answered(renew.mutateAsync({ id: share.id, version: share.version })),
-    changeShare: (share: ShareRef, what: { recipes: boolean; mealPlan: boolean }) =>
+    changeShare: (share: ShareRef, what: SharedWhat) =>
       wentThrough(change.mutateAsync({ id: share.id, version: share.version, ...what })),
-    extendShare: (share: ShareRef, expiresIn: ShareExpiryPolicy) =>
-      wentThrough(extend.mutateAsync({ id: share.id, version: share.version, expiresIn })),
+    /** Runs an expired share again from now, opening `what`. */
+    extendShare: (share: ShareRef, expiresIn: ShareExpiryPolicy, what: SharedWhat) =>
+      wentThrough(extend.mutateAsync({ id: share.id, version: share.version, expiresIn, ...what })),
     endShare: (share: ShareRef) =>
       wentThrough(end.mutateAsync({ id: share.id, version: share.version })),
     acceptInvite: (token: string) => wentThrough(accept.mutateAsync({ token })),

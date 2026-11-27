@@ -48,7 +48,7 @@ describe("a share's row", () => {
     expect(householdShareFacts(share({ expiresAt: until }))).toEqual([
       { key: "settings.household.shares.what.recipes" },
       { key: "settings.household.shares.what.mealPlan" },
-      { key: "settings.household.shares.until", values: { date: until } },
+      { key: "settings.household.shares.until", values: { date: until.getTime() } },
     ]);
     expect(householdShareFacts(share({ recipes: false }))).toEqual([
       { key: "settings.household.shares.what.mealPlan" },

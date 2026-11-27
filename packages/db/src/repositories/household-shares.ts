@@ -201,11 +201,11 @@ export async function changeHouseholdShare(
   );
 }
 
-/** Runs an expired share again for `expiresIn` from now, without a new acceptance. */
+/** Runs an expired share again for `expiresIn` from now, opening `what`, without a new acceptance. */
 export async function extendHouseholdShare(
   userId: string,
   ref: { id: string; version: number },
-  expiresIn: ExpiryPolicy
+  { expiresIn, recipes, mealPlan }: { expiresIn: ExpiryPolicy; recipes: boolean; mealPlan: boolean }
 ): Promise<ShareWritten | ShareWriteRefusal> {
   return await asHouseholdAdmin(userId, async (tx, householdId) => {
     const now = new Date();
@@ -214,6 +214,8 @@ export async function extendHouseholdShare(
       await tx
         .update(householdShares)
         .set({
+          recipes,
+          mealPlan,
           expiryPolicy: expiresIn,
           expiresAt: resolveExpiresAt(expiresIn, now),
           ...bumped(ref),

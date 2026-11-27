@@ -47,8 +47,10 @@ export const ChangeHouseholdShareInputSchema = HouseholdShareRefInputSchema.exte
   mealPlan: z.boolean(),
 }).refine(...SHARES_SOMETHING);
 export const ExtendHouseholdShareInputSchema = HouseholdShareRefInputSchema.extend({
+  recipes: z.boolean(),
+  mealPlan: z.boolean(),
   expiresIn: ShareLinkExpiryPolicySchema,
-});
+}).refine(...SHARES_SOMETHING);
 
 export const HouseholdShareTokenInputSchema = z.object({ token: z.string().min(1).max(200) });
 

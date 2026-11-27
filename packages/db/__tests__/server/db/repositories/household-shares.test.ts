@@ -168,12 +168,22 @@ describe("household shares", () => {
     const { share, sharer, receiver } = await accepted();
     const ref = { id: share.id, version: share.version };
 
-    expect(await extendHouseholdShare(sharer.id, ref, "1day")).toEqual({ refused: "stale" });
+    expect(
+      await extendHouseholdShare(sharer.id, ref, {
+        expiresIn: "1day",
+        recipes: true,
+        mealPlan: true,
+      })
+    ).toEqual({ refused: "stale" });
     await setShare(share.id, { expiresAt: PAST });
     const receivingId = await householdOf(receiver.id);
 
     expect(await getHouseholdsSharingWith(receivingId, "mealPlan")).toEqual([]);
-    const extended = await extendHouseholdShare(sharer.id, ref, "1day");
+    const extended = await extendHouseholdShare(sharer.id, ref, {
+      expiresIn: "1day",
+      recipes: true,
+      mealPlan: true,
+    });
 
     expect(extended).toMatchObject({
       share: { expiryPolicy: "1day", acceptedAt: share.acceptedAt },

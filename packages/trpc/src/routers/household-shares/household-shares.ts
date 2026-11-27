@@ -120,7 +120,8 @@ const change = authedProcedure
 const extend = authedProcedure
   .input(ExtendHouseholdShareInputSchema)
   .mutation(async ({ ctx, input }) => {
-    await announced(await extendHouseholdShare(ctx.user.id, input, input.expiresIn), "extended");
+    await assertSharable(input);
+    await announced(await extendHouseholdShare(ctx.user.id, input, input), "extended");
 
     return { success: true };
   });
