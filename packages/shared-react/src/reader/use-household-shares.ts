@@ -185,11 +185,6 @@ export function useHouseholdShareMutations() {
     endShare: (share: ShareRef) =>
       wentThrough(end.mutateAsync({ id: share.id, version: share.version })),
     acceptInvite: (token: string) => wentThrough(accept.mutateAsync({ token })),
-    /** Drops a new invite's answer, once its link is no longer shown. */
-    forgetInvite: () => {
-      create.reset();
-      renew.reset();
-    },
     pending: {
       create: create.isPending,
       renew: renew.isPending,

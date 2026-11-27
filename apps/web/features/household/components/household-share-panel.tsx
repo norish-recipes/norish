@@ -402,14 +402,13 @@ export default function HouseholdSharePanel({
 }) {
   const t = useTranslations("settings.household.shares");
   const { isAdmin } = useHousehold();
-  const { forgetInvite } = useHouseholdShareMutations();
   const [ending, setEnding] = useState(false);
   const list = open?.kind === "received" ? received : given;
   // A share ended or merged away elsewhere closes its panel.
   const share = open && "id" in open ? list.find((each) => each.id === open.id) : undefined;
   const isOpen = open !== null && (open.kind === "create" || open.kind === "invite" || !!share);
+  // The new link lives only in `open`, so closing forgets it.
   const close = () => {
-    forgetInvite();
     setEnding(false);
     onClose();
   };
