@@ -1,5 +1,5 @@
-// The household settings tab across two readers: a household of one, joined by code, a member
-// removed, left, and admin handed over. Every account is always in exactly one household.
+// The household settings tab across two readers: a household of one, joined by code, renamed, a
+// member removed, left, and admin handed over. Every account is always in exactly one household.
 import { randomUUID } from "node:crypto";
 import type { BrowserContext, Locator, Page } from "@playwright/test";
 
@@ -45,7 +45,7 @@ async function householdIdOf(baseURL: string, cookies: SessionCookies): Promise<
   return household.id;
 }
 
-test("a new account is a household of one, joined by code, removed into a new one, left, and admin handed over", async ({
+test("a new account is a household of one, joined by code, renamed live, removed into a new one, left, and admin handed over", async ({
   browser,
   aiStack,
 }) => {
@@ -92,6 +92,15 @@ test("a new account is a household of one, joined by code, removed into a new on
     await expect(memberRow(memberPage, admin.name)).toBeVisible();
     await expect(memberRow(memberPage, member.name)).toBeVisible();
     await expect(memberRow(adminPage, member.name)).toBeVisible();
+
+    // The admin renames the household: the new name shows without a reload, on the member's
+    // open page too.
+    const renamed = `Kitchen ${tag}`;
+
+    await adminPage.getByTestId("household-name-input").fill(renamed);
+    await adminPage.getByRole("button", { name: "Save" }).click();
+    await expect(adminPage.getByRole("heading", { name: renamed, exact: true })).toBeVisible();
+    await expect(memberPage.getByRole("heading", { name: renamed, exact: true })).toBeVisible();
 
     const shared = await householdIdOf(aiStack.baseURL, memberCookies);
 
