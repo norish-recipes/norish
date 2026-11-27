@@ -19,3 +19,26 @@
 - I wrote the "migration" as a boot upgrade (`startup/upgrades/before-0-28-household-names.ts`, `UPGRADES_VERSION` 2) so it could use the query builder. An instance that is a claim instance when it upgrades never renames its households, even if claims are switched off later.
 - `households.get` now returns `claimsNameHouseholds`, and `useHousehold` exposes it as `canRename`. Renames are versioned: a stale rename is refused with CONFLICT and the reader re-reads. A new `renamed` realtime event updates every member's view.
 - Mobile renames in a new `settings/household-name` fit sheet. The members list already showed each member's role, so nothing else had to move.
+
+### Review round 1 (2026-11-27, range 232e34ea9..f4a3c7032)
+
+Standards:
+
+- S1 fix: the draft/`canSave` rule is written twice (web card, mobile screen); move it into `shared-react`.
+- S2 fix: the rename write (`name`, `updatedAt`, `version + 1`) appears three times in the households repository; one helper.
+- S3 verify: the rename's tRPC error messages state a reason; shorten only if they reach the user.
+- S4 verify: web Save sits below the field; follow whatever the other one-field settings cards do.
+- S5 fix: `moveToHouseholdOfOne` takes five positional parameters and a bare `undefined`; pass the optional ones as an object and make the name required.
+- S6 reject: `newHouseholdName` is the name a new household gets, claim rule included; the name is honest.
+- S7 reject: `claimsNameHouseholds()` is already the one named predicate; its call sites gate different actions.
+- S8 fix: the subscription's `claimsNameHouseholds ?? true` default is load-bearing and unexplained.
+- S9 fix: `renameHousehold`'s optional `version` and `nameRow(name)`'s parameter are never varied; drop the generality.
+
+Spec:
+
+- P1 fix: households made outside Better Auth's hook (the repository's `createUser`, the repository default name) still get "My household".
+- P2 verify: raising `UPGRADES_VERSION` reruns the older passes; the new pass should not depend on them rerunning.
+- P3 verify, else reject: the upgrade's per-row write must carry the name predicate so a second run is harmless. Scale is rejected: an instance has few households and each needs its own random name.
+- P4 fix (bug): the `renamed` realtime handler applies any payload; guard on household id and version.
+- P5 fix: the mobile rename sheet keeps Save enabled after the reader stops being admin.
+- P6 fix (docs, ticket 11): the 0.28.0-beta release notes still say the household name field allows 100 characters; verify no 100 limit is left in code.
