@@ -14,7 +14,7 @@ const COPY_PATHS = { recipe: "/recipes", cookbook: "/cookbooks" } as const;
 export function SharedCopyPill({ token, recipeId }: { token: string; recipeId: string | null }) {
   const t = useTranslations("recipes.savedCopy");
   const router = useRouter();
-  const { available, kind, saved, save, open, isSaving } = useSharedCopy(token, recipeId);
+  const { available, kind, saved, save, open, isPending } = useSharedCopy(token, recipeId);
 
   if (!available) return null;
 
@@ -25,7 +25,7 @@ export function SharedCopyPill({ token, recipeId }: { token: string; recipeId: s
       <div className="pointer-events-none fixed start-4 bottom-[max(env(safe-area-inset-bottom),1rem)] z-50">
         <Button
           className={`pointer-events-auto shadow-xl ${cssFloatingDockPill}`}
-          isPending={isSaving}
+          isPending={isPending}
           variant="primary"
           onPress={() =>
             saved ? void open((copy) => router.push(`${COPY_PATHS[copy.kind]}/${copy.id}`)) : save()

@@ -63,4 +63,20 @@ describe("useSharedCopy", () => {
     expect(go).toHaveBeenCalledOnce();
     await waitFor(() => expect(result.current.saved).toBeNull());
   });
+
+  it("navigates once when Open copy is pressed twice", async () => {
+    let answer: (value: unknown) => void = () => {};
+
+    serveTRPC(() => new Promise((resolve) => (answer = resolve)));
+    const result = render(view("recipe", COPY_ID));
+    const go = vi.fn();
+
+    act(() => void result.current.open(go));
+    expect(result.current.isPending).toBe(true);
+    act(() => void result.current.open(go));
+    await act(async () => answer(view("recipe", COPY_ID)));
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    expect(go).toHaveBeenCalledOnce();
+  });
 });

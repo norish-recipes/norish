@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { PublicSharedViewDTO, SavedCopyDto } from "@norish/shared/contracts";
@@ -40,14 +41,20 @@ export function useSharedCopy(token: string, recipeId: string | null = null) {
     })
   );
 
+  const [isOpening, setOpening] = useState(false);
+
   // Re-read first: the copy may have been deleted since, and the pill then offers Save again.
-  const open = (go: (saved: SavedCopy) => void) =>
-    queryClient
+  const open = async (go: (saved: SavedCopy) => void) => {
+    if (isOpening) return;
+    setOpening(true);
+    await queryClient
       .query({ ...trpc.shareLinks.getShared.queryOptions(input), staleTime: 0 })
       .then((fresh) => {
         if ("copy" in fresh && fresh.copy?.id) go({ kind, id: fresh.copy.id });
       })
-      .catch((error: unknown) => showError(error, "share-link:open"));
+      .catch((error: unknown) => showError(error, "share-link:open"))
+      .finally(() => setOpening(false));
+  };
 
   return {
     available: copy !== null,
@@ -56,6 +63,6 @@ export function useSharedCopy(token: string, recipeId: string | null = null) {
     saved: copy?.id ? { kind, id: copy.id } : null,
     save: () => mutate(input),
     open,
-    isSaving: isPending,
+    isPending: isPending || isOpening,
   };
 }
