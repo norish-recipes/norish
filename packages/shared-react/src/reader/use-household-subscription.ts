@@ -93,6 +93,8 @@ export function useHouseholdSubscription() {
           ...prev,
           household: {
             ...prev.household,
+            // A join uses up the code, so the admin's card stops showing it.
+            ...("joinCode" in prev.household && { joinCode: null, joinCodeExpiresAt: null }),
             users: [
               ...prev.household.users,
               {

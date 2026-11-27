@@ -281,6 +281,29 @@ describe("useHouseholdSubscription", () => {
     });
   });
 
+  describe("onUserJoined in the admin's view", () => {
+    it("drops the join code the joiner used up", async () => {
+      queryClient.setQueryData(
+        householdQueryKey,
+        createMockHouseholdData(createMockHouseholdAdminSettings({ id: "h1" }), "current-user")
+      );
+
+      renderHook(() => useHouseholdSubscription(), { wrapper: readerWrapper(queryClient) });
+
+      act(() => {
+        subscriptionCallbacks.onUserJoined?.(
+          trackedEvent({ user: { id: "joiner", name: "Joiner", isAdmin: false, version: 1 } })
+        );
+      });
+
+      await waitFor(() =>
+        expect(queryClient.getQueryData(householdQueryKey)).toMatchObject({
+          household: { joinCode: null, joinCodeExpiresAt: null, users: expect.any(Array) },
+        })
+      );
+    });
+  });
+
   describe("onUserLeft handler", () => {
     it("removes user from household users list", async () => {
       const user1 = createMockHouseholdUser({ id: "user-1", name: "User 1", isAdmin: true });

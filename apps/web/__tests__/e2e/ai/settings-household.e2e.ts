@@ -25,6 +25,16 @@ async function expectHouseholdOfOne(page: Page): Promise<void> {
   await expect(page.getByRole("button", { name: "Leave household" })).toBeHidden();
 }
 
+/** A fresh code from the admin's card: each one admits a single join. */
+async function generateCode(adminPage: Page): Promise<string> {
+  await card(adminPage, "Join code").getByRole("button", { name: "Generate join code" }).click();
+  const codeField = card(adminPage, "Join code").locator("input");
+
+  await expect(codeField).toHaveValue(/^\d{6}$/);
+
+  return await codeField.inputValue();
+}
+
 async function householdIdOf(baseURL: string, cookies: SessionCookies): Promise<string> {
   const { household } = await callTrpc<{ household: { id: string } }>(
     baseURL,
@@ -69,12 +79,7 @@ test("a new account is a household of one, joined by code, removed into a new on
     // A new account lands in a household of one, whose admin can show its join code.
     await adminPage.goto(HOUSEHOLD_SETTINGS);
     await expectHouseholdOfOne(adminPage);
-    await card(adminPage, "Join code").getByRole("button", { name: "Generate join code" }).click();
-
-    const codeField = card(adminPage, "Join code").locator("input");
-
-    await expect(codeField).toHaveValue(/^\d{6}$/);
-    const code = await codeField.inputValue();
+    const code = await generateCode(adminPage);
 
     // The member opens the tab from the bar, sees their own household of one, and joins.
     await memberPage.goto("/settings/account");
@@ -105,7 +110,7 @@ test("a new account is a household of one, joined by code, removed into a new on
     expect(afterRemoval).not.toBe(ownHousehold);
 
     // A member who leaves lands in a household of one too, and the admin loses them.
-    await joinWithCode(memberPage, code);
+    await joinWithCode(memberPage, await generateCode(adminPage));
     await expect(memberRow(memberPage, admin.name)).toBeVisible();
     await expect(memberRow(adminPage, member.name)).toBeVisible();
     await memberPage.getByRole("button", { name: "Leave household" }).click();
@@ -115,7 +120,7 @@ test("a new account is a household of one, joined by code, removed into a new on
     expect(await householdIdOf(aiStack.baseURL, memberCookies)).not.toBe(shared);
 
     // The admin hands the role to a rejoined member; the toast names them in real text.
-    await joinWithCode(memberPage, code);
+    await joinWithCode(memberPage, await generateCode(adminPage));
     await expect(memberRow(adminPage, member.name)).toBeVisible();
     await memberRow(adminPage, member.name).getByRole("button", { name: "Make admin" }).click();
     await adminPage.getByRole("dialog").getByRole("button", { name: "Transfer admin" }).click();
