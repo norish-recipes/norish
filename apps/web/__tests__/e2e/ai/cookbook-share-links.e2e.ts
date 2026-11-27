@@ -1,0 +1,58 @@
+/**
+ * A cookbook's Share Link, end to end: made from the cookbook page, read signed out with the
+ * recipes in it now, each recipe opened under the same link, listed by kind and revoked.
+ */
+import { seedCookbook, seedRecipe } from "./cookbooks-support";
+import { expect, test } from "./fixture";
+
+test("a cookbook's link opens signed out, opens its recipes under the same link, and stops once revoked", async ({
+  page,
+  aiStack,
+  browser,
+}) => {
+  const inside = await seedRecipe("Shared Cookbook Soup");
+
+  await seedRecipe("Unshared Cookbook Salad");
+  const cookbookId = await seedCookbook(aiStack, "Shared Weeknights", [inside]);
+
+  await page.goto(`/cookbooks/${cookbookId}`);
+  await page.getByRole("button", { name: "Cookbook options" }).click();
+  await page.getByRole("menuitem", { name: "Share" }).click();
+  await page.getByRole("button", { name: "Create link" }).click();
+
+  const field = page.getByTestId("share-link-url");
+
+  await expect(field).toHaveValue(/\/share\//);
+  const url = await field.inputValue();
+
+  // A reader with no session.
+  const reader = await browser.newContext({ baseURL: aiStack.baseURL });
+  const shared = await reader.newPage();
+
+  await shared.goto(url);
+  await expect(shared.getByRole("heading", { name: "Shared Weeknights" })).toBeVisible();
+  const cards = shared.getByTestId("shared-cookbook-recipe");
+
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toHaveText(/Shared Cookbook Soup/);
+
+  await cards.click();
+  await expect(shared).toHaveURL(new RegExp(`/share/[^/]+/recipes/${inside}$`));
+  await expect(shared.getByText("Shared Cookbook Soup").first()).toBeVisible();
+  // Signed out, the page offers no action of its own.
+  await expect(shared.getByRole("button", { name: /^Save/ })).toHaveCount(0);
+
+  await page.goto("/settings/account");
+  const row = page.getByRole("row", { name: /Shared Weeknights/ });
+
+  await expect(row).toContainText("Cookbook");
+  await row.getByRole("button", { name: "Revoke link" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Revoke" }).click();
+  await expect(row).toContainText("Revoked");
+
+  await shared.reload();
+  await expect(shared.getByText("Recipe Not Found")).toBeVisible();
+  await shared.goto(url);
+  await expect(shared.getByText("Recipe Not Found")).toBeVisible();
+  await reader.close();
+});
