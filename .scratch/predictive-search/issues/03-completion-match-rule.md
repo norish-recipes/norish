@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] **Tiers:** word start; one slip from a word start (from 5 letters, never the first, reusing `packages/shared/src/lib/name-slips.ts`); inside a word (from 3 letters). Higher tiers first, top three offered, candidate order kept within a tier.
 - [x] **Ghost text:** the best word-start Completion; where one continues another, the shorter one.
@@ -37,3 +37,8 @@
 2. Fixed in 3e76c593c.
 3. Fixed in 3e76c593c.
 4. Fixed in 3e76c593c (`mayBeASlip` in `name-slips.ts` counts code points too).
+
+### Gatekeeper
+
+- Not fixed, by decision: cost per keystroke on very large lists (fine at a household's hundreds); "strass" not finding "Straße" (the fold is shared with `name-slips.ts`); the slip tier offering "Pastry" for "pasta" (the spec's literal rule).
+- Round 2 had no third review; each fix carries the reviewer's input as a test and the whole-branch review reads the file again. Exit gate green at f5f563402.
