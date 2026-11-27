@@ -286,6 +286,22 @@ const removeAdmin = adminProcedure
 
 const sharedNotFound = () => new TRPCError({ code: "NOT_FOUND", message: "Share link not found" });
 
+/** A shared recipe's public view under the link's token, a cookbook's recipe at its own path. */
+async function readSharedRecipe(token: string, recipeId: string | null, inCookbook: boolean) {
+  const recipe = recipeId
+    ? await getPublicRecipeView(
+        recipeId,
+        sharedRecipePath(token, inCookbook ? recipeId : null),
+        // Each line's icon by address: the public view carries no ids to look one up by.
+        ingredientIconAddresses
+      )
+    : null;
+
+  if (!recipe) throw sharedNotFound();
+
+  return recipe;
+}
+
 // A link opens what it names; a cookbook's link also opens each recipe in it now, under its token.
 const getShared = publicProcedure
   .input(ResolveSharedViewInputSchema)
@@ -303,30 +319,15 @@ const getShared = publicProcedure
     if (share?.plannedItemId) {
       // Where the item is now: a move shows its new day and slot.
       const planned = recipeId === null ? await getSharedPlannedRecipe(share) : null;
-      const recipe = planned
-        ? await getPublicRecipeView(
-            planned.recipeId,
-            sharedRecipePath(input.token, null),
-            ingredientIconAddresses
-          )
-        : null;
 
-      if (!planned || !recipe) throw sharedNotFound();
+      if (!planned) throw sharedNotFound();
+      const recipe = await readSharedRecipe(input.token, planned.recipeId, false);
 
       return { kind: "plannedRecipe" as const, place: planned.place, recipe };
     }
 
     const sharedRecipeId = share ? await resolveSharedRecipeId(share, recipeId) : null;
-    const recipe = sharedRecipeId
-      ? await getPublicRecipeView(
-          sharedRecipeId,
-          sharedRecipePath(input.token, share?.cookbookId ? sharedRecipeId : null),
-          // Each line's icon by address: the public view carries no ids to look one up by.
-          ingredientIconAddresses
-        )
-      : null;
-
-    if (!recipe) throw sharedNotFound();
+    const recipe = await readSharedRecipe(input.token, sharedRecipeId, Boolean(share?.cookbookId));
 
     return { kind: "recipe" as const, recipe };
   });
