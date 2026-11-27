@@ -47,3 +47,14 @@ UI pass 2 (simulator and browser, tickets 04-07):
 - U3 fix: Settings → Share links at phone width does not say each row's kind.
 - U4 fix: on public pages at phone width the pill can cover the end of the content; leave room to scroll clear of it.
 - U5 fix, with P5: Open plan lands on today first and jumps to the day after a second.
+
+Fix round 1 (25e2cb268..c7bf49524): S2, S3, P5, U2-U5 fixed. U1 is not a defect: the pass's iOS user was a Member looking at another member's recipe, which hides Share and Edit by the edit policy (inferred from the logs; the test server was gone). Gates green; E2E add-to-plan, save, planned-recipe and cookbook share links, calendar and offline pass. `first-paint.e2e.ts` "user settings tab draws a date" fails since ticket 04's table rebuild (37ba1463c); fixed separately.
+
+### Re-review of fix round 1 (calendar)
+
+- R1 fix: keeping today in the range of a calendar opened on a far day loads every day in between (a link a year ahead reads 399 days). Load only the linked day's range; the back-to-today control then goes to the plain calendar.
+- R2 fix, with R1: a change of `?day=` on a mounted calendar keeps the first range and does not land; the range follows the parameter.
+- R3 fix: the iOS share sheet asks for link addresses while offline.
+- R4 reject: the offline shell opens `/calendar?day=` on today; Open plan re-reads the copy over the network before it navigates, so that path is never offline.
+
+This is the last fix round inside this ticket; anything further goes to the whole-branch review.
