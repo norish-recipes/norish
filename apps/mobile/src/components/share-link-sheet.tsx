@@ -22,6 +22,7 @@ import {
   shareLinkActions,
   useShareLinkMutations,
   useShareLinksQuery,
+  useShareLinkUrl,
 } from "@norish/shared-react/recipes";
 
 type Expiry = NonNullable<CreateShareLinkInputDto["expiresIn"]>;
@@ -29,7 +30,7 @@ type Expiry = NonNullable<CreateShareLinkInputDto["expiresIn"]>;
 const EXPIRIES: Expiry[] = ["1day", "1week", "1month", "1year", "forever"];
 const STATUS_TONE = { active: "active", expired: "expired", revoked: "warning" } as const;
 
-/** The link made this visit: the one share whose URL the server still gives. */
+/** The link made this visit, whose URL the create answered. */
 type MadeLink = { id: string; url: string };
 
 type ShareT = (id: string, values?: Record<string, string | number>) => string;
@@ -40,19 +41,25 @@ const useShareT = (): ShareT => {
   return (id, values) => intl.formatMessage({ id: `recipes.sharePanel.${id}` }, values);
 };
 
-/** One link: its URL where this visit made it, its status, when it ends, and what it can do. */
+/** One link: its URL while current (read back from the server, or as this visit made it), its
+ * status, when it ends, and what it can do. */
 function ShareRow({
   target,
   share,
-  url,
+  made,
   first,
 }: {
   target: ShareLinkTargetDto;
   share: ReturnType<typeof useShareLinksQuery>["shares"][number];
-  url: string | null;
+  made: string | null;
   first: boolean;
 }) {
   const intl = useIntl();
+  const toUrl = useServerUrl();
+  const current = share.status === "active" && share.hasLink;
+  // Never persisted, so offline the row simply has no link.
+  const stored = useShareLinkUrl(share.id, current && !made);
+  const url = current ? (made ?? (stored ? toUrl(stored) : null)) : null;
   const { revokeShare, reactivateShare, deleteShare } = useShareLinkMutations(target);
   const t = useShareT();
   const date = (value: Date) => intl.formatDate(value, { month: "short", day: "numeric" });
@@ -163,7 +170,7 @@ function ShareBody({
               first={index === 0}
               target={target}
               share={share}
-              url={latest?.id === share.id ? latest.url : null}
+              made={latest?.id === share.id ? latest.url : null}
             />
           ))}
         </Card>
