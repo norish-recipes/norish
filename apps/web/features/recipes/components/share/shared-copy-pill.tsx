@@ -1,20 +1,46 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ArrowTopRightOnSquareIcon, BookmarkIcon } from "@heroicons/react/20/solid";
+import {
+  ArrowTopRightOnSquareIcon,
+  BookmarkIcon,
+  CalendarDaysIcon,
+} from "@heroicons/react/20/solid";
 import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
+import type { SavedCopyDto } from "@norish/shared/contracts";
 import { useSharedCopy } from "@norish/shared-react/recipes";
 import { cssFloatingDockPill } from "@norish/web/config/css-tokens";
 
-const COPY_PATHS = { recipe: "/recipes", cookbook: "/cookbooks" } as const;
+/** Per kind: the pill's words, its save icon, and where the household's copy opens. */
+const ACTIONS = {
+  recipe: {
+    save: "save",
+    open: "open",
+    Icon: BookmarkIcon,
+    path: (copy: SavedCopyDto) => `/recipes/${copy.id}`,
+  },
+  cookbook: {
+    save: "saveCookbook",
+    open: "open",
+    Icon: BookmarkIcon,
+    path: (copy: SavedCopyDto) => `/cookbooks/${copy.id}`,
+  },
+  plannedRecipe: {
+    save: "addToPlan",
+    open: "openPlan",
+    Icon: CalendarDaysIcon,
+    path: (copy: SavedCopyDto) => `/calendar?day=${copy.date ?? ""}`,
+  },
+} as const;
 
-/** A Share Link page's one action, bottom-left: Save, or Open copy once the household has it. */
+/** A Share Link page's one action, bottom-left: Save (or Add to plan), then Open once it has it. */
 export function SharedCopyPill({ token, recipeId }: { token: string; recipeId: string | null }) {
   const t = useTranslations("recipes.savedCopy");
   const router = useRouter();
   const { available, kind, saved, save, open, isPending } = useSharedCopy(token, recipeId);
+  const action = ACTIONS[kind];
 
   if (!available) return null;
 
@@ -28,15 +54,15 @@ export function SharedCopyPill({ token, recipeId }: { token: string; recipeId: s
           isPending={isPending}
           variant="primary"
           onPress={() =>
-            saved ? void open((copy) => router.push(`${COPY_PATHS[copy.kind]}/${copy.id}`)) : save()
+            saved ? void open((copy) => router.push(ACTIONS[copy.kind].path(copy))) : save()
           }
         >
           {saved ? (
             <ArrowTopRightOnSquareIcon className="size-5" />
           ) : (
-            <BookmarkIcon className="size-5" />
+            <action.Icon className="size-5" />
           )}
-          {saved ? t("open") : kind === "cookbook" ? t("saveCookbook") : t("save")}
+          {saved ? t(action.open) : t(action.save)}
         </Button>
       </div>
     </>
