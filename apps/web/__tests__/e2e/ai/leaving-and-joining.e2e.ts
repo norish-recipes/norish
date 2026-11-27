@@ -146,6 +146,9 @@ for (const view of ["everyone", "household"] as const) {
       expect(await ownTags(aiStack.baseURL, admin.cookies)).toEqual([names.tag]);
 
       // Joining back: the join card says the household of one is merged into the one joined.
+      await expect(card(member.page, "Join household")).toContainText(
+        "Your household is merged into it"
+      );
       await callTrpc(aiStack.baseURL, admin.cookies, "households.regenerateCode", {
         householdId,
         version: (await householdOf(aiStack.baseURL, admin.cookies)).version,
@@ -155,9 +158,6 @@ for (const view of ["everyone", "household"] as const) {
         .toMatch(/^\d{6}$/);
       const code = (await householdOf(aiStack.baseURL, admin.cookies)).joinCode!;
 
-      await expect(card(member.page, "Join household")).toContainText(
-        "Your household is merged into it"
-      );
       await joinWithCode(member.page, code);
       await expect
         .poll(async () => (await householdOf(aiStack.baseURL, member.cookies)).id)

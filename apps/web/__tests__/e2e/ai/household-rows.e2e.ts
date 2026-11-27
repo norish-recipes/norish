@@ -103,13 +103,13 @@ for (const view of ["everyone", "household"] as const) {
 
       // The member joins the admin's household by code.
       await adminPage.goto(HOUSEHOLD_SETTINGS);
+      await memberPage.goto(HOUSEHOLD_SETTINGS);
       await card(adminPage, "Join code")
         .getByRole("button", { name: "Generate join code" })
         .click();
       const codeField = card(adminPage, "Join code").locator("input");
 
       await expect(codeField).toHaveValue(/^\d{6}$/);
-      await memberPage.goto(HOUSEHOLD_SETTINGS);
       await joinWithCode(memberPage, await codeField.inputValue());
       await expect(
         card(memberPage, "Members").getByRole("row").filter({ hasText: admin.name })

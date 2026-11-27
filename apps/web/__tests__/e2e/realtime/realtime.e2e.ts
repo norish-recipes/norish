@@ -89,17 +89,6 @@ test.beforeAll(async ({ realtimeStack }) => {
   stack = realtimeStack;
   contextA = await stack.newContext("a");
   pageA = await contextA.newPage();
-
-  // A's household of one gets a join code before either browser opens a socket, so
-  // the join later is the one Scope Change the scenario is about.
-  const own = (await readHousehold(stack, "a"))!;
-  const coded = await callMutation(pageA, stack.baseURL, "households.regenerateCode", {
-    householdId: own.id,
-    version: own.version,
-  });
-
-  expect(coded.ok).toBe(true);
-  await expect.poll(() => readHousehold(stack, "a").then((row) => row?.joinCode)).toBeTruthy();
   household = (await readHousehold(stack, "a"))!;
 
   await openGroceries(pageA);
@@ -123,6 +112,17 @@ test("a household join mid-connection restarts the joining browser's socket and 
     (response) => response.url().includes("groceries.list") && response.ok(),
     { timeout: 30_000 }
   );
+
+  // A code lasts a minute, so it is made just before the join.
+  const own = (await readHousehold(stack, "a"))!;
+  const coded = await callMutation(pageA, stack.baseURL, "households.regenerateCode", {
+    householdId: own.id,
+    version: own.version,
+  });
+
+  expect(coded.ok).toBe(true);
+  await expect.poll(() => readHousehold(stack, "a").then((row) => row?.joinCode)).toBeTruthy();
+  household = (await readHousehold(stack, "a"))!;
 
   stack.server.clearLogs();
   const joined = await callMutation(pageB, stack.baseURL, "households.join", {

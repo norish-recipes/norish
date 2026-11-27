@@ -79,7 +79,6 @@ test("a new account is a household of one, joined by code, removed into a new on
     // A new account lands in a household of one, whose admin can show its join code.
     await adminPage.goto(HOUSEHOLD_SETTINGS);
     await expectHouseholdOfOne(adminPage);
-    const code = await generateCode(adminPage);
 
     // The member opens the tab from the bar, sees their own household of one, and joins.
     await memberPage.goto("/settings/account");
@@ -89,7 +88,7 @@ test("a new account is a household of one, joined by code, removed into a new on
 
     const ownHousehold = await householdIdOf(aiStack.baseURL, memberCookies);
 
-    await joinWithCode(memberPage, code);
+    await joinWithCode(memberPage, await generateCode(adminPage));
     await expect(memberRow(memberPage, admin.name)).toBeVisible();
     await expect(memberRow(memberPage, member.name)).toBeVisible();
     await expect(memberRow(adminPage, member.name)).toBeVisible();
