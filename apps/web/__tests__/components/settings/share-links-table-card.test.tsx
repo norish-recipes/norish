@@ -3,9 +3,9 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import type {
-  AdminRecipeShareInventoryDto,
-  RecipeShareInventoryDto,
-} from "@norish/shared/contracts/dto/recipe-shares";
+  AdminShareLinkInventoryDto,
+  ShareLinkInventoryDto,
+} from "@norish/shared/contracts/dto/share-links";
 
 vi.mock("next-intl", () => ({
   useFormatter: () => ({ dateTime: (date: Date) => date.toISOString() }),
@@ -70,7 +70,7 @@ describe("ShareLinksTableCard", () => {
     });
   });
 
-  const pasta: RecipeShareInventoryDto = {
+  const pasta: ShareLinkInventoryDto = {
     id: "share-1",
     userId: "user-1",
     recipeId: "recipe-1",
@@ -149,7 +149,7 @@ describe("ShareLinksTableCard", () => {
       hasLink: false,
       version: 4,
     });
-    const shares: AdminRecipeShareInventoryDto[] = [
+    const shares: AdminShareLinkInventoryDto[] = [
       share("a", "Ann", true),
       share("b", "Bob", false),
     ];

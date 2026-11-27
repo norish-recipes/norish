@@ -94,7 +94,7 @@ export async function cleanDatabase() {
   await db.delete(schema.recipeCuisines);
   await db.delete(schema.recipeRatings);
   await db.delete(schema.recipeFavorites);
-  await db.delete(schema.recipeShares);
+  await db.delete(schema.shareLinks);
   await db.delete(schema.cookbookRecipes);
   await db.delete(schema.cookbooks);
   await db.delete(schema.recipes);
@@ -585,16 +585,16 @@ export async function createTestRecipe(
   return (await getRecipeFull(recipe.id))!;
 }
 
-export async function createTestRecipeShare(
+export async function createTestShareLink(
   userId: string,
   recipeId: string,
-  overrides: Partial<typeof schema.recipeShares.$inferInsert> & { token?: string } = {}
+  overrides: Partial<typeof schema.shareLinks.$inferInsert> & { token?: string } = {}
 ) {
   const db = getTestDb();
   const token = overrides.token ?? `share-token-${Date.now()}`;
 
   const [share] = await db
-    .insert(schema.recipeShares)
+    .insert(schema.shareLinks)
     .values({
       userId,
       recipeId,

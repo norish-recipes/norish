@@ -3,22 +3,22 @@ import { eq, isNull, or } from "drizzle-orm";
 import type { FullRecipeDTO } from "@norish/shared/contracts";
 import type {
   PublicRecipeViewDTO,
-  RecipeShareDto,
-  RecipeShareSummaryDto,
-} from "@norish/shared/contracts/dto/recipe-shares";
+  ShareLinkDto,
+  ShareLinkSummaryDto,
+} from "@norish/shared/contracts/dto/share-links";
 import {
   PublicRecipeViewSchema,
-  RecipeShareSummarySchema,
-} from "@norish/shared/contracts/zod/recipe-shares";
+  ShareLinkSummarySchema,
+} from "@norish/shared/contracts/zod/share-links";
 
-import { recipeShares } from "../schema/recipe-shares";
+import { shareLinks } from "../schema/share-links";
 
-export type RecipeShareStatus = "active" | "expired" | "revoked";
-export type RecipeShareExpiryPolicy = "1day" | "1week" | "1month" | "1year" | "forever";
+export type ShareLinkStatus = "active" | "expired" | "revoked";
+export type ShareLinkExpiryPolicy = "1day" | "1week" | "1month" | "1year" | "forever";
 
-export function getRecipeShareStatus(
-  share: Pick<RecipeShareDto, "expiresAt" | "revokedAt">
-): RecipeShareStatus {
+export function getShareLinkStatus(
+  share: Pick<ShareLinkDto, "expiresAt" | "revokedAt">
+): ShareLinkStatus {
   if (share.revokedAt) {
     return "revoked";
   }
@@ -31,25 +31,25 @@ export function getRecipeShareStatus(
 }
 
 /** Whether a share kept its link: one made before 0.28 kept no token, and an empty one is none. */
-export function hasKeptLink<T extends Pick<RecipeShareDto, "tokenEnc">>(
+export function hasKeptLink<T extends Pick<ShareLinkDto, "tokenEnc">>(
   share: T
 ): share is T & { tokenEnc: string } {
   return Boolean(share.tokenEnc);
 }
 
 /** The shares that kept no link, as `hasKeptLink` tells them, as a query condition. */
-export const keptNoLink = or(isNull(recipeShares.tokenEnc), eq(recipeShares.tokenEnc, ""));
+export const keptNoLink = or(isNull(shareLinks.tokenEnc), eq(shareLinks.tokenEnc, ""));
 
-export function toRecipeShareSummary(share: RecipeShareDto): RecipeShareSummaryDto {
-  return RecipeShareSummarySchema.parse({
+export function toShareLinkSummary(share: ShareLinkDto): ShareLinkSummaryDto {
+  return ShareLinkSummarySchema.parse({
     ...share,
-    status: getRecipeShareStatus(share),
+    status: getShareLinkStatus(share),
     hasLink: hasKeptLink(share),
   });
 }
 
-export function resolveRecipeShareExpiresAt(
-  policy: RecipeShareExpiryPolicy,
+export function resolveShareLinkExpiresAt(
+  policy: ShareLinkExpiryPolicy,
   now = new Date()
 ): Date | null {
   const expiresAt = new Date(now);

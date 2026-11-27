@@ -73,6 +73,7 @@
     "./realtime/recipe-enrichment": "./src/realtime/recipe-enrichment.ts",
     "./realtime/recipes": "./src/realtime/recipes.ts",
     "./realtime/resume": "./src/realtime/resume.ts",
+    "./realtime/share-links": "./src/realtime/share-links.ts",
     "./realtime/stores": "./src/realtime/stores.ts",
     "./valkey/client": "./src/valkey/client.ts",
     "./valkey/token": "./src/valkey/token.ts",

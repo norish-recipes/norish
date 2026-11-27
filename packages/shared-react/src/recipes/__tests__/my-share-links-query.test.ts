@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createTestQueryClient, createTestWrapper } from "@norish/shared-react/platform/testing";
 
-import { useMyRecipeSharesQuery } from "..";
+import { useMyShareLinksQuery } from "..";
 import { trackedEvent } from "../../../__tests__/realtime/tracked-event";
 import { answerRead, failRead, keyOf, resetTRPCFake } from "../../trpc/testing";
 
@@ -17,9 +17,9 @@ vi.mock("@trpc/tanstack-react-query", async () => ({
 }));
 vi.mock("../../trpc", async () => (await import("../../trpc/testing")).mockTRPC());
 
-describe("useMyRecipeSharesQuery", () => {
+describe("useMyShareLinksQuery", () => {
   const render = () =>
-    renderHook(() => useMyRecipeSharesQuery(), {
+    renderHook(() => useMyShareLinksQuery(), {
       wrapper: createTestWrapper(createTestQueryClient()),
     }).result;
 
@@ -27,7 +27,7 @@ describe("useMyRecipeSharesQuery", () => {
     resetTRPCFake();
     const result = render();
 
-    await act(async () => failRead("recipes.shareListMine"));
+    await act(async () => failRead("shareLinks.listMine"));
     await waitFor(() => expect(result.current.error).toBeTruthy());
 
     expect(result.current).toMatchObject({ shares: [], answered: false });
@@ -37,7 +37,7 @@ describe("useMyRecipeSharesQuery", () => {
     resetTRPCFake();
     const result = render();
 
-    await act(async () => answerRead("recipes.shareListMine", []));
+    await act(async () => answerRead("shareLinks.listMine", []));
 
     await waitFor(() => expect(result.current.answered).toBe(true));
     expect(result.current.shares).toEqual([]);
@@ -49,17 +49,17 @@ describe("useMyRecipeSharesQuery", () => {
     const queryClient = createTestQueryClient();
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
 
-    renderHook(() => useMyRecipeSharesQuery(), { wrapper: createTestWrapper(queryClient) });
+    renderHook(() => useMyShareLinksQuery(), { wrapper: createTestWrapper(queryClient) });
     const options = useSubscriptionMock.mock.calls.at(-1)?.[0] as {
       path: string;
       onData: (event: unknown) => void;
     };
 
-    expect(options.path).toBe("recipes.onMyShareEvent");
+    expect(options.path).toBe("shareLinks.onMyEvent");
     options.onData(trackedEvent({ kind: "revoked", shareId: "share-1" }));
 
     await vi.waitFor(() =>
-      expect(invalidate).toHaveBeenCalledWith({ queryKey: keyOf("recipes.shareListMine") })
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: keyOf("shareLinks.listMine") })
     );
   });
 });

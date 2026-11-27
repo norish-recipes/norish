@@ -28,7 +28,7 @@ test("an administrator rotates the master key, signs in again, and saved tokens 
   const share = await callTrpc<{ url: string }>(
     stack.baseURL,
     ownerCookies,
-    "recipes.shareCreate",
+    "shareLinks.create",
     {
       recipeId,
     }

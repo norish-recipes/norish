@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import RecipeShareStatusChip from "@/components/recipes/recipe-share-status-chip";
+import ShareLinkStatusChip from "@/components/recipes/share-link-status-chip";
 import NewFeatureChip from "@/components/settings/new-feature-chip";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SkeletonRows } from "@/components/settings/settings-skeleton";
@@ -15,12 +15,12 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import type { ShareLinkMutations } from "@norish/shared-react/recipes";
 import type {
-  AdminRecipeShareInventoryDto,
-  RecipeShareInventoryDto,
-} from "@norish/shared/contracts/dto/recipe-shares";
+  AdminShareLinkInventoryDto,
+  ShareLinkInventoryDto,
+} from "@norish/shared/contracts/dto/share-links";
 import { revokeIsFinal, shareLinkActions } from "@norish/shared-react/recipes";
 
-type ShareRow = RecipeShareInventoryDto | AdminRecipeShareInventoryDto;
+type ShareRow = ShareLinkInventoryDto | AdminShareLinkInventoryDto;
 type ConfirmAction = {
   share: ShareRow;
   type: "revoke" | "reactivate" | "delete";
@@ -48,7 +48,7 @@ const CONFIRM_BUTTONS = {
   reactivate: { action: "apply", icon: PlayIcon, variant: "primary" },
   delete: { action: "delete", variant: "danger" },
 } as const;
-function hasOwnerFields(share: ShareRow): share is AdminRecipeShareInventoryDto {
+function hasOwnerFields(share: ShareRow): share is AdminShareLinkInventoryDto {
   return "ownerId" in share;
 }
 export default function ShareLinksTableCard({
@@ -122,7 +122,7 @@ export default function ShareLinksTableCard({
             {t("inactive")}
           </Chip>
         ) : (
-          <RecipeShareStatusChip status={share.status} />
+          <ShareLinkStatusChip status={share.status} />
         );
       case "created":
         return formatDate(share.createdAt);

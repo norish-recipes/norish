@@ -24,11 +24,11 @@ vi.mock("@/lib/share-subtitle", () => ({ shareEnding: () => "" }));
 vi.mock("react-intl", () => ({ useIntl: () => ({ formatDate: () => "" }) }));
 vi.mock("@norish/shared-react/recipes", () => ({
   shareLinkActions: () => ["copy"],
-  useMyRecipeSharesQuery: () => ({
+  useMyShareLinksQuery: () => ({
     shares: [{ id: "s1", recipeName: "Soup", version: 1, status: "active" }],
     invalidate: state.invalidate,
   }),
-  useRecipeShareMutations: () => ({}),
+  useShareLinkMutations: () => ({}),
   useShareLink: () => state.readLink,
 }));
 vi.mock("../components/connection-list", () => ({

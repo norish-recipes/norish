@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import type { RecipeListContext } from "@norish/db";
 import type { CatalogueActor } from "@norish/shared-server/ingredients/catalogue";
 import type { FullRecipeDTO, HouseholdWithUsersNamesDto, User } from "@norish/shared/contracts";
-import type { RecipeShareDto } from "@norish/shared/contracts/dto/recipe-shares";
+import type { ShareLinkDto } from "@norish/shared/contracts/dto/share-links";
 import type { OperationId } from "@norish/shared/contracts/realtime/envelope";
 import { isUserServerAdmin } from "@norish/db";
 import {
@@ -11,11 +11,11 @@ import {
   isRetryableConflict,
 } from "@norish/db/repositories/constraint-violation";
 import { ForeignHouseholdReferenceError } from "@norish/db/repositories/household-rows";
-import { getActiveRecipeShareByToken } from "@norish/db/repositories/recipe-shares";
+import { getActiveShareLinkByToken } from "@norish/db/repositories/share-links";
 import { getRecipeFull } from "@norish/db/repositories/recipes";
 import { getCachedHouseholdForUser } from "@norish/shared-server/cache/household";
 import { runWithOperationContext } from "@norish/shared-server/lib/operation-context";
-import { ResolveSharedRecipeInputSchema } from "@norish/shared/contracts/zod/recipe-shares";
+import { ResolveSharedRecipeInputSchema } from "@norish/shared/contracts/zod/share-links";
 
 import type { Context } from "./context";
 import { assertWriteHousehold } from "./household-write";
@@ -110,7 +110,7 @@ export const signedInProcedure = publicProcedure.use(({ ctx, next }) =>
 
 export type SharedRecipeProcedureContext = Context & {
   sharedRecipe: {
-    share: RecipeShareDto;
+    share: ShareLinkDto;
     token: string;
     recipe: FullRecipeDTO;
   };
@@ -119,7 +119,7 @@ export type SharedRecipeProcedureContext = Context & {
 export const sharedRecipeProcedure = publicProcedure
   .input(ResolveSharedRecipeInputSchema)
   .use(async ({ ctx, input, next }) => {
-    const share = await getActiveRecipeShareByToken(input.token, { touchLastAccessedAt: true });
+    const share = await getActiveShareLinkByToken(input.token, { touchLastAccessedAt: true });
 
     if (!share) {
       throw new TRPCError({ code: "NOT_FOUND", message: "Shared recipe not found" });

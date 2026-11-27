@@ -8,5 +8,5 @@ export function useShareLink() {
   const client = useTRPCClient();
 
   return async (shareId: string): Promise<string | null> =>
-    (await client.recipes.shareUrl.query({ id: shareId })).url;
+    (await client.shareLinks.url.query({ id: shareId })).url;
 }

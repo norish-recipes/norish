@@ -2,11 +2,11 @@
 
 import ShareLinksTableCard from "@/components/settings/share-links-table-card";
 
-import { useMyRecipeSharesQuery, useRecipeShareMutations } from "@norish/shared-react/recipes";
+import { useMyShareLinksQuery, useShareLinkMutations } from "@norish/shared-react/recipes";
 
 export default function ShareLinksCard() {
-  const { shares, isLoading } = useMyRecipeSharesQuery();
-  const mutations = useRecipeShareMutations(null);
+  const { shares, isLoading } = useMyShareLinksQuery();
+  const mutations = useShareLinkMutations(null);
 
   return (
     <ShareLinksTableCard

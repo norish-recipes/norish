@@ -3,7 +3,7 @@ import { serveRecipeMedia } from "@/lib/recipe-media";
 import {
   getSharedRecipeByToken,
   getSharedRecipeMediaCacheControl,
-} from "@/lib/recipe-share-access";
+} from "@/lib/share-link-access";
 
 export const runtime = "nodejs";
 

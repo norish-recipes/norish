@@ -20,9 +20,9 @@ type SharedRecipeQueryResult = {
 export function useSharedRecipeQuery(token: string | null): SharedRecipeQueryResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const queryKey = trpc.recipes.getShared.queryKey({ token: token ?? "" });
+  const queryKey = trpc.shareLinks.getShared.queryKey({ token: token ?? "" });
   const query = useQuery({
-    ...trpc.recipes.getShared.queryOptions({ token: token ?? "" }),
+    ...trpc.shareLinks.getShared.queryOptions({ token: token ?? "" }),
     enabled: !!token,
     retry: retryUnlessNotFound,
   });

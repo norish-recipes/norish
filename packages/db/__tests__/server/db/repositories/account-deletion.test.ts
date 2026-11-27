@@ -38,10 +38,10 @@ import {
   recipeIngredients,
   recipeRatings,
   recipes,
-  recipeShares,
   recipeVideos,
   recurringGroceries,
   sessions,
+  shareLinks,
   siteAuthTokens,
   stepImages,
   steps,
@@ -58,8 +58,8 @@ import {
   addTestStepImage,
   createTestIngredient,
   createTestRecipe,
-  createTestRecipeShare,
   createTestRecipeStep,
+  createTestShareLink,
   createTestUser,
   getTestDb,
   householdIdOf,
@@ -245,7 +245,7 @@ describe("deleting an account", () => {
         db.select().from(recipeFavorites).where(eq(recipeFavorites.userId, userId))
       ),
       ratings: await count(db.select().from(recipeRatings).where(eq(recipeRatings.userId, userId))),
-      shares: await count(db.select().from(recipeShares).where(eq(recipeShares.userId, userId))),
+      shares: await count(db.select().from(shareLinks).where(eq(shareLinks.userId, userId))),
       allergies: await count(
         db.select().from(userAllergies).where(eq(userAllergies.userId, userId))
       ),
@@ -294,7 +294,7 @@ describe("deleting an account", () => {
         .from(recipeFavorites)
         .where(inArray(recipeFavorites.recipeId, recipeIds))),
       ...(await db.select().from(recipeRatings).where(inArray(recipeRatings.recipeId, recipeIds))),
-      ...(await db.select().from(recipeShares).where(inArray(recipeShares.recipeId, recipeIds))),
+      ...(await db.select().from(shareLinks).where(inArray(shareLinks.recipeId, recipeIds))),
       ...(await db
         .select()
         .from(cookbookRecipes)
@@ -356,7 +356,7 @@ describe("deleting an account", () => {
       for (const recipe of [own.recipe, admins.recipe]) {
         await addFavorite(reader, recipe.id);
         await rateRecipe(reader, recipe.id, 4);
-        await createTestRecipeShare(reader, recipe.id, { token: `${reader}-${recipe.id}` });
+        await createTestShareLink(reader, recipe.id, { token: `${reader}-${recipe.id}` });
       }
     }
     await addRecipeToCookbook(admins.cookbook.id, own.recipe.id);

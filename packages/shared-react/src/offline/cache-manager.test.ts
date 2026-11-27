@@ -611,10 +611,10 @@ describe("createCacheManager", () => {
       client: createTRPCClient<AppRouter>({ links: [] }),
       queryClient: manager.queryClient,
     });
-    const kept = trpc.recipes.shareListMine.queryKey();
+    const kept = trpc.shareLinks.listMine.queryKey();
 
     await manager.reconcileIdentity({ sessionUserId: "u1", isOffline: false });
-    manager.queryClient.setQueryData(trpc.recipes.shareListAdmin.queryKey(), [
+    manager.queryClient.setQueryData(trpc.shareLinks.listAdmin.queryKey(), [
       { recipeName: "Other household's soup" },
     ]);
     manager.queryClient.setQueryData(kept, []);

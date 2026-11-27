@@ -8,7 +8,7 @@ import { useShareLink } from "../use-share-link";
 const query = vi.hoisted(() => vi.fn());
 
 vi.mock("../../trpc", () => ({
-  useTRPCClient: () => ({ recipes: { shareUrl: { query } } }),
+  useTRPCClient: () => ({ shareLinks: { url: { query } } }),
 }));
 
 describe("reading a share's link", () => {

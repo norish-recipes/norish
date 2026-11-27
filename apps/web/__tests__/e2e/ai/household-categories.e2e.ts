@@ -128,7 +128,7 @@ test("a household adds Drinks from the form and filters by it; another is never 
   const { url } = await callTrpc<{ url: string }>(
     aiStack.baseURL,
     aCookies,
-    "recipes.shareCreate",
+    "shareLinks.create",
     {
       recipeId: mojitoId,
     }

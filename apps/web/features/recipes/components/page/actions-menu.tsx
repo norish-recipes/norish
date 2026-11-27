@@ -39,7 +39,7 @@ import {
 } from "@norish/web/config/css-tokens";
 
 import { usePageWakeLock } from "./page-wake-lock";
-import RecipeSharePanel from "./recipe-share-panel";
+import ShareLinkPanel from "./recipe-share-panel";
 
 type Props = {
   id: string;
@@ -313,7 +313,7 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
 
       <MiniCookbooks open={openCookbooks} recipeIds={[id]} onOpenChange={setOpenCookbooks} />
 
-      <RecipeSharePanel open={openSharePanel} onOpenChange={setOpenSharePanel} />
+      <ShareLinkPanel open={openSharePanel} onOpenChange={setOpenSharePanel} />
 
       <DeleteRecipeModal
         isOpen={isDeleteModalOpen}

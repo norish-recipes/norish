@@ -31,7 +31,7 @@ export * from "./api-logs";
 export * from "./recipe-favorites";
 export * from "./cookbooks";
 export * from "./recipe-ratings";
-export * from "./recipe-shares";
+export * from "./share-links";
 export * from "./user-allergies";
 export * from "./site-auth-tokens";
 export * from "./store-products";

@@ -8,7 +8,7 @@ export default function AccountSettingsPage() {
       reads={(trpc, client) => [
         client.query(trpc.user.get.queryOptions()),
         client.query(trpc.user.getAllergies.queryOptions()),
-        client.query(trpc.recipes.shareListMine.queryOptions()),
+        client.query(trpc.shareLinks.listMine.queryOptions()),
         client.query(trpc.siteAuthTokens.list.queryOptions()),
         client.query(trpc.config.localeConfig.queryOptions()),
         client.query(trpc.config.timersEnabled.queryOptions()),

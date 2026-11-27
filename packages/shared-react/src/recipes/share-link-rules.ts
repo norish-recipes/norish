@@ -1,4 +1,4 @@
-import type { RecipeShareSummaryDto } from "@norish/shared/contracts/dto/recipe-shares";
+import type { ShareLinkSummaryDto } from "@norish/shared/contracts/dto/share-links";
 
 export type ShareLinkAction = "copy" | "revoke" | "reactivate" | "delete";
 
@@ -7,7 +7,7 @@ export type ShareLinkAction = "copy" | "revoke" | "reactivate" | "delete";
 export function shareLinkActions({
   status,
   hasLink,
-}: Pick<RecipeShareSummaryDto, "status" | "hasLink">): ShareLinkAction[] {
+}: Pick<ShareLinkSummaryDto, "status" | "hasLink">): ShareLinkAction[] {
   switch (status) {
     case "active":
       return hasLink ? ["copy", "revoke", "delete"] : ["revoke", "delete"];
@@ -19,5 +19,5 @@ export function shareLinkActions({
 }
 
 /** Whether revoking a share ends it for good: one whose link was not kept is never reactivated. */
-export const revokeIsFinal = ({ hasLink }: Pick<RecipeShareSummaryDto, "hasLink">) =>
+export const revokeIsFinal = ({ hasLink }: Pick<ShareLinkSummaryDto, "hasLink">) =>
   !shareLinkActions({ status: "revoked", hasLink }).includes("reactivate");

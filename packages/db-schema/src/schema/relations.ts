@@ -11,11 +11,11 @@ import { recipeCuisines } from "./recipe-cuisines";
 import { recipeImages } from "./recipe-images";
 import { recipeIngredientFoods, recipeIngredients } from "./recipe-ingredients";
 import { recipeRatings } from "./recipe-ratings";
-import { recipeShares } from "./recipe-shares";
 import { recipeTags } from "./recipe-tags";
 import { recipeVideos } from "./recipe-videos";
 import { recipes } from "./recipes";
 import { serverConfig } from "./server-config";
+import { shareLinks } from "./share-links";
 import { stepImages } from "./step-images";
 import { stepIngredients } from "./step-ingredients";
 import { steps } from "./steps";
@@ -31,7 +31,7 @@ export const recipesRelations = relations(recipes, ({ many }) => ({
   ratings: many(recipeRatings),
   images: many(recipeImages),
   videos: many(recipeVideos),
-  shares: many(recipeShares),
+  shares: many(shareLinks),
   cookbookMemberships: many(cookbookRecipes),
 }));
 
@@ -58,7 +58,7 @@ export const userRelations = relations(users, ({ many }) => ({
   sessions: many(sessions),
   accounts: many(accounts),
   apiKeys: many(apiKeys),
-  recipeShares: many(recipeShares),
+  shareLinks: many(shareLinks),
 }));
 
 export const sessionRelations = relations(sessions, ({ one }) => ({
@@ -254,13 +254,13 @@ export const recipeRatingsRelations = relations(recipeRatings, ({ one }) => ({
   }),
 }));
 
-export const recipeSharesRelations = relations(recipeShares, ({ one }) => ({
+export const shareLinksRelations = relations(shareLinks, ({ one }) => ({
   user: one(users, {
-    fields: [recipeShares.userId],
+    fields: [shareLinks.userId],
     references: [users.id],
   }),
   recipe: one(recipes, {
-    fields: [recipeShares.recipeId],
+    fields: [shareLinks.recipeId],
     references: [recipes.id],
   }),
 }));

@@ -14,6 +14,7 @@ import { pantryRouter } from "./routers/pantry";
 import { permissionsRouter } from "./routers/permissions";
 import { ratingsRouter } from "./routers/ratings";
 import { recipesRouter } from "./routers/recipes";
+import { shareLinksRouter } from "./routers/share-links";
 import { siteAuthTokensRouter } from "./routers/site-auth-tokens";
 import { storesRouter } from "./routers/stores";
 import { userRouter } from "./routers/user";
@@ -40,6 +41,7 @@ export const appRouter = router({
   pantry: pantryRouter,
   ingredients: ingredientsRouter,
   siteAuthTokens: siteAuthTokensRouter,
+  shareLinks: shareLinksRouter,
 });
 
 // Export type definition of API

@@ -54,7 +54,7 @@ test("a recipe image is served to a signed-in reader and a share link, never wit
   const share = await callTrpc<{ url: string }>(
     aiStack.baseURL,
     aiStack.ownerCookies,
-    "recipes.shareCreate",
+    "shareLinks.create",
     { recipeId: id }
   );
   const signedIn = await request.newContext({
@@ -103,7 +103,7 @@ test("a share link's page shows its images signed out", async ({ browser, aiStac
   const share = await callTrpc<{ url: string }>(
     aiStack.baseURL,
     aiStack.ownerCookies,
-    "recipes.shareCreate",
+    "shareLinks.create",
     { recipeId: id }
   );
   const context = await browser.newContext({ baseURL: aiStack.baseURL });

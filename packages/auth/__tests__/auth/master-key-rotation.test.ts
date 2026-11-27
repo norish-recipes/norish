@@ -12,10 +12,7 @@ import type { StartedValkeyContainer } from "@testcontainers/valkey";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
-import {
-  createRecipeShare,
-  getActiveRecipeShareByToken,
-} from "@norish/db/repositories/recipe-shares";
+import { createShareLink, getActiveShareLinkByToken } from "@norish/db/repositories/share-links";
 import * as schema from "@norish/db/schema";
 import { serverLogger } from "@norish/shared-server/logger";
 import { readKeyFile, resolveMasterKey, writeKeyFile } from "@norish/shared-server/master-key";
@@ -99,7 +96,7 @@ describe("a Master Key rotation at boot, over real Postgres and Valkey", () => {
       body: { userId, name: "Scripts" },
     });
     const recipe = await createTestRecipe(userId);
-    const share = await createRecipeShare(userId, { recipeId: recipe.id, expiresIn: "forever" });
+    const share = await createShareLink(userId, { recipeId: recipe.id, expiresIn: "forever" });
 
     await (
       await first.auth.$context
@@ -213,7 +210,7 @@ describe("a Master Key rotation at boot, over real Postgres and Valkey", () => {
   });
 
   it("opens the share link made before the rotation", async () => {
-    expect(await getActiveRecipeShareByToken(before.shareToken)).toMatchObject({
+    expect(await getActiveShareLinkByToken(before.shareToken)).toMatchObject({
       userId: before.userId,
     });
   });

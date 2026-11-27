@@ -3,9 +3,9 @@ import { z } from "zod";
 import { measurementSystems } from "./recipe";
 import { StepIngredientOutputSchema } from "./step-ingredients";
 
-export const recipeShareExpiryPolicies = ["1day", "1week", "1month", "1year", "forever"] as const;
-export const recipeShareStatuses = ["active", "expired", "revoked"] as const;
-export const recipeShareLifecycleEventTypes = [
+export const shareLinkExpiryPolicies = ["1day", "1week", "1month", "1year", "forever"] as const;
+export const shareLinkStatuses = ["active", "expired", "revoked"] as const;
+export const shareLinkLifecycleEventTypes = [
   "created",
   "updated",
   "revoked",
@@ -13,7 +13,7 @@ export const recipeShareLifecycleEventTypes = [
   "deleted",
 ] as const;
 
-export const RecipeShareSelectSchema = z.object({
+export const ShareLinkSelectSchema = z.object({
   id: z.uuid(),
   userId: z.string(),
   recipeId: z.uuid(),
@@ -26,61 +26,61 @@ export const RecipeShareSelectSchema = z.object({
   updatedAt: z.date(),
   version: z.number().int().positive(),
 });
-export const RecipeShareExpiryPolicySchema = z.enum(recipeShareExpiryPolicies);
-export const RecipeShareStatusSchema = z.enum(recipeShareStatuses);
-export const RecipeShareLifecycleEventTypeSchema = z.enum(recipeShareLifecycleEventTypes);
+export const ShareLinkExpiryPolicySchema = z.enum(shareLinkExpiryPolicies);
+export const ShareLinkStatusSchema = z.enum(shareLinkStatuses);
+export const ShareLinkLifecycleEventTypeSchema = z.enum(shareLinkLifecycleEventTypes);
 
-const RecipeShareManagementBaseSchema = RecipeShareSelectSchema.omit({
+const ShareLinkManagementBaseSchema = ShareLinkSelectSchema.omit({
   tokenHash: true,
   tokenEnc: true,
 });
 
-export const RecipeShareSummarySchema = RecipeShareManagementBaseSchema.extend({
-  status: RecipeShareStatusSchema,
+export const ShareLinkSummarySchema = ShareLinkManagementBaseSchema.extend({
+  status: ShareLinkStatusSchema,
   hasLink: z.boolean(),
 });
 
-export const RecipeShareInventorySchema = RecipeShareSummarySchema.extend({
+export const ShareLinkInventorySchema = ShareLinkSummarySchema.extend({
   recipeName: z.string(),
 });
 
-export const AdminRecipeShareInventorySchema = RecipeShareInventorySchema.extend({
+export const AdminShareLinkInventorySchema = ShareLinkInventorySchema.extend({
   ownerId: z.string(),
   ownerName: z.string().nullable(),
   /** False while the maker may not view the recipe: the link is inactive until they may again. */
   makerMayView: z.boolean(),
 });
 
-export const CreateRecipeShareInputSchema = z.object({
+export const CreateShareLinkInputSchema = z.object({
   recipeId: z.uuid(),
-  expiresIn: RecipeShareExpiryPolicySchema.default("forever"),
+  expiresIn: ShareLinkExpiryPolicySchema.default("forever"),
 });
 
-export const ListRecipeSharesInputSchema = z.object({
+export const ListShareLinksInputSchema = z.object({
   recipeId: z.uuid(),
 });
 
-export const GetRecipeShareInputSchema = z.object({
+export const GetShareLinkInputSchema = z.object({
   id: z.uuid(),
 });
 
-export const UpdateRecipeShareInputSchema = z.object({
-  id: z.uuid(),
-  version: z.number().int().positive(),
-  expiresIn: RecipeShareExpiryPolicySchema,
-});
-
-export const RevokeRecipeShareInputSchema = z.object({
+export const UpdateShareLinkInputSchema = z.object({
   id: z.uuid(),
   version: z.number().int().positive(),
+  expiresIn: ShareLinkExpiryPolicySchema,
 });
 
-export const ReactivateRecipeShareInputSchema = z.object({
+export const RevokeShareLinkInputSchema = z.object({
   id: z.uuid(),
   version: z.number().int().positive(),
 });
 
-export const DeleteRecipeShareInputSchema = z.object({
+export const ReactivateShareLinkInputSchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().positive(),
+});
+
+export const DeleteShareLinkInputSchema = z.object({
   id: z.uuid(),
   version: z.number().int().positive(),
 });
@@ -89,25 +89,25 @@ export const ResolveSharedRecipeInputSchema = z.object({
   token: z.string().trim().min(1),
 });
 
-export const RecipeShareUrlSchema = z.object({
+export const ShareLinkUrlSchema = z.object({
   url: z.string().startsWith("/share/").nullable(),
 });
 
-export const RecipeShareCreatedSchema = RecipeShareSummarySchema.extend({
+export const ShareLinkCreatedSchema = ShareLinkSummarySchema.extend({
   url: z.string().startsWith("/share/"),
 });
 
-export const RecipeShareMutationResultSchema = RecipeShareSummarySchema.extend({
+export const ShareLinkMutationResultSchema = ShareLinkSummarySchema.extend({
   stale: z.boolean(),
 });
 
-export const RecipeShareDeleteResultSchema = z.object({
+export const ShareLinkDeleteResultSchema = z.object({
   success: z.literal(true),
   stale: z.boolean(),
 });
 
-export const RecipeShareLifecycleEventSchema = z.object({
-  type: RecipeShareLifecycleEventTypeSchema,
+export const ShareLinkLifecycleEventSchema = z.object({
+  type: ShareLinkLifecycleEventTypeSchema,
   recipeId: z.uuid(),
   shareId: z.uuid(),
   version: z.number().int().positive(),

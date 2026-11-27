@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { RecipeShareSummaryDto } from "@norish/shared/contracts";
+import type { ShareLinkSummaryDto } from "@norish/shared/contracts";
 import {
   createTestQueryClient,
   createTestWrapper,
@@ -28,7 +28,7 @@ vi.mock("@trpc/tanstack-react-query", async () => {
   };
 });
 
-function createMockShare(overrides: Partial<RecipeShareSummaryDto> = {}): RecipeShareSummaryDto {
+function createMockShare(overrides: Partial<ShareLinkSummaryDto> = {}): ShareLinkSummaryDto {
   const now = new Date();
 
   return {
@@ -83,51 +83,51 @@ function shareWrite(name: string) {
 }
 
 function shareListKey({ recipeId }: { recipeId: string }) {
-  return [["recipes", "shareList"], { input: { recipeId }, type: "query" }];
+  return [["shareLinks", "list"], { input: { recipeId }, type: "query" }];
 }
 
 const trpc = {
-  recipes: {
-    shareList: {
-      pathKey: () => [["recipes", "shareList"]],
+  shareLinks: {
+    list: {
+      pathKey: () => [["shareLinks", "list"]],
       queryKey: shareListKey,
       queryOptions: (input: { recipeId: string }) => ({
         queryKey: shareListKey(input),
         queryFn: () => new Promise(() => {}),
       }),
     },
-    shareListMine: {
-      queryKey: () => [["recipes", "shareListMine"], { type: "query" }],
+    listMine: {
+      queryKey: () => [["shareLinks", "listMine"], { type: "query" }],
     },
-    shareListAdmin: {
-      queryKey: () => [["recipes", "shareListAdmin"], { type: "query" }],
+    listAdmin: {
+      queryKey: () => [["shareLinks", "listAdmin"], { type: "query" }],
     },
-    shareGet: {
-      pathKey: () => [["recipes", "shareGet"]],
+    get: {
+      pathKey: () => [["shareLinks", "get"]],
       queryKey: ({ id }: { id: string }) => [
-        ["recipes", "shareGet"],
+        ["shareLinks", "get"],
         { input: { id }, type: "query" },
       ],
     },
-    onShareEvent: { subscriptionOptions: createSubscriptionOptionsFactory("onShareEvent") },
-    shareCreate: {
+    onEvent: { subscriptionOptions: createSubscriptionOptionsFactory("onEvent") },
+    create: {
       mutationOptions: (options?: object) => ({
         ...options,
         mutationFn: async (input: { recipeId: string }) => {
-          sentShareWrites.push(["shareCreate", input]);
+          sentShareWrites.push(["create", input]);
           if (refuseCreate.current) throw new Error("refused");
 
           return { id: "share-1", recipeId: input.recipeId, url: "/share/token-1" };
         },
       }),
     },
-    shareUpdate: shareWrite("shareUpdate"),
-    shareRevoke: shareWrite("shareRevoke"),
-    shareReactivate: shareWrite("shareReactivate"),
-    shareDelete: shareWrite("shareDelete"),
-    shareRevokeAdmin: shareWrite("shareRevokeAdmin"),
-    shareReactivateAdmin: shareWrite("shareReactivateAdmin"),
-    shareDeleteAdmin: shareWrite("shareDeleteAdmin"),
+    update: shareWrite("update"),
+    revoke: shareWrite("revoke"),
+    reactivate: shareWrite("reactivate"),
+    delete: shareWrite("delete"),
+    revokeAdmin: shareWrite("revokeAdmin"),
+    reactivateAdmin: shareWrite("reactivateAdmin"),
+    deleteAdmin: shareWrite("deleteAdmin"),
   },
 };
 
@@ -154,9 +154,9 @@ describe("recipe share hooks", () => {
     const queryClient = new QueryClient();
     const shares = [createMockShare({ recipeId: "recipe-1" })];
 
-    queryClient.setQueryData(trpc.recipes.shareList.queryKey({ recipeId: "recipe-1" }), shares);
+    queryClient.setQueryData(trpc.shareLinks.list.queryKey({ recipeId: "recipe-1" }), shares);
 
-    const { result } = renderHook(() => recipes.useRecipeSharesQuery("recipe-1"), {
+    const { result } = renderHook(() => recipes.useShareLinksQuery("recipe-1"), {
       wrapper: ({ children }) => (
         <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
       ),
@@ -170,9 +170,9 @@ describe("recipe share hooks", () => {
     const queryClient = new QueryClient();
     const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
     const share = createMockShare({ recipeId: "recipe-1" });
-    const listKey = trpc.recipes.shareList.queryKey({ recipeId: "recipe-1" });
+    const listKey = trpc.shareLinks.list.queryKey({ recipeId: "recipe-1" });
 
-    const { result } = renderHook(() => recipes.useRecipeShareMutations("recipe-1"), {
+    const { result } = renderHook(() => recipes.useShareLinkMutations("recipe-1"), {
       wrapper: createTestWrapper(queryClient),
     });
 
@@ -182,9 +182,9 @@ describe("recipe share hooks", () => {
 
     await vi.waitFor(() => expect(sentShareWrites).toHaveLength(3));
     expect(sentShareWrites).toEqual([
-      ["shareRevoke", { id: share.id, version: share.version }],
-      ["shareReactivate", { id: share.id, version: share.version }],
-      ["shareDelete", { id: share.id, version: share.version }],
+      ["revoke", { id: share.id, version: share.version }],
+      ["reactivate", { id: share.id, version: share.version }],
+      ["delete", { id: share.id, version: share.version }],
     ]);
     await vi.waitFor(() =>
       expect(
@@ -197,8 +197,8 @@ describe("recipe share hooks", () => {
 
   it("moderates any account's share through the admin procedures, then rereads the admin list", async () => {
     const queryClient = createTestQueryClient();
-    const adminKey = trpc.recipes.shareListAdmin.queryKey();
-    const { result } = renderHook(() => recipes.useAdminRecipeShareMutations(), {
+    const adminKey = trpc.shareLinks.listAdmin.queryKey();
+    const { result } = renderHook(() => recipes.useAdminShareLinkMutations(), {
       wrapper: createTestWrapper(queryClient, fakePlatformAdapter()),
     });
     const share = createMockShare();
@@ -214,9 +214,9 @@ describe("recipe share hooks", () => {
     }
 
     expect(sentShareWrites).toEqual([
-      ["shareRevokeAdmin", { id: share.id, version: share.version }],
-      ["shareReactivateAdmin", { id: share.id, version: share.version }],
-      ["shareDeleteAdmin", { id: share.id, version: share.version }],
+      ["revokeAdmin", { id: share.id, version: share.version }],
+      ["reactivateAdmin", { id: share.id, version: share.version }],
+      ["deleteAdmin", { id: share.id, version: share.version }],
     ]);
   });
 
@@ -224,7 +224,7 @@ describe("recipe share hooks", () => {
     failShareWrites.current = true;
     const platform = fakePlatformAdapter();
     const share = createMockShare({ recipeId: "recipe-1" });
-    const { result } = renderHook(() => recipes.useRecipeShareMutations(null), {
+    const { result } = renderHook(() => recipes.useShareLinkMutations(null), {
       wrapper: createTestWrapper(createTestQueryClient(), platform),
     });
 
@@ -244,21 +244,21 @@ describe("recipe share hooks", () => {
     failShareWrites.current = true;
     const queryClient = createTestQueryClient();
     const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
-    const { result } = renderHook(() => recipes.useRecipeShareMutations(null), {
+    const { result } = renderHook(() => recipes.useShareLinkMutations(null), {
       wrapper: createTestWrapper(queryClient, fakePlatformAdapter()),
     });
 
     await act(() => result.current.revokeShare("share-gone", 1));
 
     expect(invalidateQueries).toHaveBeenCalledWith({
-      queryKey: trpc.recipes.shareListMine.queryKey(),
+      queryKey: trpc.shareLinks.listMine.queryKey(),
     });
   });
 
   it("rereads every held recipe's share list when an inventory action failed or was stale", async () => {
     const queryClient = createTestQueryClient();
-    const listKey = trpc.recipes.shareList.queryKey({ recipeId: "recipe-1" });
-    const { result } = renderHook(() => recipes.useRecipeShareMutations(null), {
+    const listKey = trpc.shareLinks.list.queryKey({ recipeId: "recipe-1" });
+    const { result } = renderHook(() => recipes.useShareLinkMutations(null), {
       wrapper: createTestWrapper(queryClient, fakePlatformAdapter()),
     });
     const reread = async (action: () => Promise<boolean>) => {
@@ -280,7 +280,7 @@ describe("recipe share hooks", () => {
     const platform = fakePlatformAdapter();
     const queryClient = createTestQueryClient();
     const removeQueries = vi.spyOn(queryClient, "removeQueries");
-    const { result } = renderHook(() => recipes.useRecipeShareMutations(null), {
+    const { result } = renderHook(() => recipes.useShareLinkMutations(null), {
       wrapper: createTestWrapper(queryClient, platform),
     });
 
@@ -298,14 +298,14 @@ describe("recipe share hooks", () => {
 
   it("creates a share, toasts it and answers the share", async () => {
     const platform = fakePlatformAdapter();
-    const { result } = renderHook(() => recipes.useRecipeShareMutations("recipe-1"), {
+    const { result } = renderHook(() => recipes.useShareLinkMutations("recipe-1"), {
       wrapper: createTestWrapper(createTestQueryClient(), platform),
     });
 
     const share = await act(() => result.current.createShare("1week"));
 
     expect(sentShareWrites).toEqual([
-      ["shareCreate", { recipeId: "recipe-1", expiresIn: "1week" }],
+      ["create", { recipeId: "recipe-1", expiresIn: "1week" }],
     ]);
     expect(share?.url).toBe("/share/token-1");
     expect(platform.toast.show).toHaveBeenCalledWith({
@@ -316,7 +316,7 @@ describe("recipe share hooks", () => {
 
   it("keeps no copy of the new link once the hook is gone", async () => {
     const queryClient = createTestQueryClient();
-    const { result, unmount } = renderHook(() => recipes.useRecipeShareMutations("recipe-1"), {
+    const { result, unmount } = renderHook(() => recipes.useShareLinkMutations("recipe-1"), {
       wrapper: createTestWrapper(queryClient, fakePlatformAdapter()),
     });
     const held = () =>
@@ -334,7 +334,7 @@ describe("recipe share hooks", () => {
 
   it("keeps no copy of the new link once it is forgotten", async () => {
     const queryClient = createTestQueryClient();
-    const { result } = renderHook(() => recipes.useRecipeShareMutations("recipe-1"), {
+    const { result } = renderHook(() => recipes.useShareLinkMutations("recipe-1"), {
       wrapper: createTestWrapper(queryClient, fakePlatformAdapter()),
     });
     const held = () =>
@@ -352,13 +352,13 @@ describe("recipe share hooks", () => {
 
   it("lists a share made while the recipe's first share read was under way, from a read begun after it", async () => {
     const queryClient = createTestQueryClient();
-    const listKey = trpc.recipes.shareList.queryKey({ recipeId: "recipe-1" });
+    const listKey = trpc.shareLinks.list.queryKey({ recipeId: "recipe-1" });
     const reads: ((shares: unknown) => void)[] = [];
     const unsubscribe = new QueryObserver(queryClient, {
       queryKey: listKey,
       queryFn: () => new Promise((resolve) => reads.push(resolve)),
     }).subscribe(() => {});
-    const { result } = renderHook(() => recipes.useRecipeShareMutations("recipe-1"), {
+    const { result } = renderHook(() => recipes.useShareLinkMutations("recipe-1"), {
       wrapper: createTestWrapper(queryClient, fakePlatformAdapter()),
     });
 
@@ -372,7 +372,7 @@ describe("recipe share hooks", () => {
   it("tells the reader a refused share and answers null", async () => {
     refuseCreate.current = true;
     const platform = fakePlatformAdapter();
-    const { result } = renderHook(() => recipes.useRecipeShareMutations("recipe-1"), {
+    const { result } = renderHook(() => recipes.useShareLinkMutations("recipe-1"), {
       wrapper: createTestWrapper(createTestQueryClient(), platform),
     });
 
@@ -389,7 +389,7 @@ describe("recipe share hooks", () => {
     const removeQueries = vi.spyOn(queryClient, "removeQueries");
 
     function TestComponent() {
-      recipes.useRecipeShareSubscription("recipe-1");
+      recipes.useShareLinkSubscription("recipe-1");
       return null;
     }
 
@@ -423,10 +423,10 @@ describe("recipe share hooks", () => {
     // Each reread waits for a cancel first, so it lands a tick later.
     await vi.waitFor(() => {
       expect(invalidateQueries).toHaveBeenCalledWith({
-        queryKey: [["recipes", "shareList"], { input: { recipeId: "recipe-1" }, type: "query" }],
+        queryKey: [["shareLinks", "list"], { input: { recipeId: "recipe-1" }, type: "query" }],
       });
       expect(invalidateQueries).toHaveBeenCalledWith({
-        queryKey: [["recipes", "shareGet"], { input: { id: "share-1" }, type: "query" }],
+        queryKey: [["shareLinks", "get"], { input: { id: "share-1" }, type: "query" }],
       });
     });
 
@@ -438,7 +438,7 @@ describe("recipe share hooks", () => {
     );
 
     expect(removeQueries).toHaveBeenCalledWith({
-      queryKey: [["recipes", "shareGet"], { input: { id: "share-1" }, type: "query" }],
+      queryKey: [["shareLinks", "get"], { input: { id: "share-1" }, type: "query" }],
     });
   });
 });

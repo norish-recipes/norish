@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Panel, { PanelPortal } from "@/components/Panel/Panel";
-import RecipeShareStatusChip from "@/components/recipes/recipe-share-status-chip";
+import ShareLinkStatusChip from "@/components/recipes/share-link-status-chip";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Section } from "@/components/shared/section";
 import {
@@ -26,12 +26,12 @@ import {
 } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import type { CreateRecipeShareInputDto } from "@norish/shared/contracts";
+import type { CreateShareLinkInputDto } from "@norish/shared/contracts";
 import {
   shareLinkActions,
   useLoadedPageRecipe,
-  useRecipeShareMutations,
-  useRecipeSharesQuery,
+  useShareLinkMutations,
+  useShareLinksQuery,
 } from "@norish/shared-react/recipes";
 import { addBasePath } from "@norish/shared/lib/base-path";
 
@@ -39,7 +39,7 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
-const expiryOptions: Array<CreateRecipeShareInputDto["expiresIn"]> = [
+const expiryOptions: Array<CreateShareLinkInputDto["expiresIn"]> = [
   "1day",
   "1week",
   "1month",
@@ -54,10 +54,10 @@ function formatDate(date: Date | null) {
 
   return new Date(date).toLocaleString();
 }
-export default function RecipeSharePanel({ open, onOpenChange }: Props) {
+export default function ShareLinkPanel({ open, onOpenChange }: Props) {
   const t = useTranslations("recipes.sharePanel");
   const recipe = useLoadedPageRecipe();
-  const { shares, isLoading: isLoadingShares } = useRecipeSharesQuery(recipe.id);
+  const { shares, isLoading: isLoadingShares } = useShareLinksQuery(recipe.id);
   const {
     createShare,
     forgetCreatedShare,
@@ -68,8 +68,8 @@ export default function RecipeSharePanel({ open, onOpenChange }: Props) {
     isRevoking: isRevokingShare,
     isReactivating: isReactivatingShare,
     isDeleting: isDeletingShare,
-  } = useRecipeShareMutations(recipe.id);
-  const [expiresIn, setExpiresIn] = useState<CreateRecipeShareInputDto["expiresIn"]>("forever");
+  } = useShareLinkMutations(recipe.id);
+  const [expiresIn, setExpiresIn] = useState<CreateShareLinkInputDto["expiresIn"]>("forever");
   const [latestCreatedUrl, setLatestCreatedUrl] = useState<string | null>(null);
   const openRef = useRef(open);
 
@@ -171,7 +171,7 @@ export default function RecipeSharePanel({ open, onOpenChange }: Props) {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <RecipeShareStatusChip status={share.status} />
+                          <ShareLinkStatusChip status={share.status} />
                           <span className="text-muted truncate text-xs">{share.id}</span>
                         </div>
                         <div className="text-muted mt-2 space-y-1 text-xs">
@@ -247,8 +247,8 @@ function ExpirySelect({
   expiresIn,
   onSelectExpiry,
 }: {
-  expiresIn: CreateRecipeShareInputDto["expiresIn"];
-  onSelectExpiry: (value: CreateRecipeShareInputDto["expiresIn"]) => void;
+  expiresIn: CreateShareLinkInputDto["expiresIn"];
+  onSelectExpiry: (value: CreateShareLinkInputDto["expiresIn"]) => void;
 }) {
   const t = useTranslations("recipes.sharePanel");
 
@@ -259,7 +259,7 @@ function ExpirySelect({
       value={expiresIn}
       onChange={(selected) => {
         if (typeof selected === "string") {
-          onSelectExpiry(selected as CreateRecipeShareInputDto["expiresIn"]);
+          onSelectExpiry(selected as CreateShareLinkInputDto["expiresIn"]);
         }
       }}
     >

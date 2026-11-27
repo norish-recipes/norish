@@ -1,1 +1,1 @@
-export { RecipeShareScreen as default } from "@/features/recipe/screens/recipe-share-screen";
+export { ShareLinkScreen as default } from "@/features/recipe/screens/recipe-share-screen";

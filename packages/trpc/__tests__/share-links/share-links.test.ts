@@ -2,31 +2,31 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { recipes } from "../mocks/realtime/recipes";
+import { shareLinks } from "../mocks/realtime/share-links";
 import {
   createMockAuthedContext,
   createMockFullRecipe,
   createMockHousehold,
   createMockUser,
-} from "./test-utils";
+} from "../recipes/test-utils";
 
 const assertRecipeAccessMock = vi.hoisted(() => vi.fn());
-const createRecipeShareMock = vi.hoisted(() => vi.fn());
-const deleteRecipeShareMock = vi.hoisted(() => vi.fn());
-const getActiveRecipeShareByTokenMock = vi.hoisted(() => vi.fn());
+const createShareLinkMock = vi.hoisted(() => vi.fn());
+const deleteShareLinkMock = vi.hoisted(() => vi.fn());
+const getActiveShareLinkByTokenMock = vi.hoisted(() => vi.fn());
 const getTimerKeywordsMock = vi.hoisted(() => vi.fn());
 const getRecipePermissionPolicyMock = vi.hoisted(() => vi.fn());
 const getPublicRecipeViewMock = vi.hoisted(() => vi.fn());
 const getRecipeFullMock = vi.hoisted(() => vi.fn());
-const getRecipeShareByIdMock = vi.hoisted(() => vi.fn());
-const getRecipeSharesByUserIdMock = vi.hoisted(() => vi.fn());
-const getRecipeShareInventoryForAdminMock = vi.hoisted(() => vi.fn());
-const reactivateRecipeShareMock = vi.hoisted(() => vi.fn());
-const getRecipeShareUrlMock = vi.hoisted(() => vi.fn());
+const getShareLinkByIdMock = vi.hoisted(() => vi.fn());
+const getShareLinksByUserIdMock = vi.hoisted(() => vi.fn());
+const getShareLinkInventoryForAdminMock = vi.hoisted(() => vi.fn());
+const reactivateShareLinkMock = vi.hoisted(() => vi.fn());
+const getShareLinkUrlMock = vi.hoisted(() => vi.fn());
 const getUnitsMock = vi.hoisted(() => vi.fn());
 const isTimersEnabledMock = vi.hoisted(() => vi.fn());
-const revokeRecipeShareMock = vi.hoisted(() => vi.fn());
-const updateRecipeShareMock = vi.hoisted(() => vi.fn());
+const revokeShareLinkMock = vi.hoisted(() => vi.fn());
+const updateShareLinkMock = vi.hoisted(() => vi.fn());
 const getCachedHouseholdForUserMock = vi.hoisted(() => vi.fn());
 const isUserServerAdminMock = vi.hoisted(() => vi.fn());
 const ingredientIconAddressesMock = vi.hoisted(() => vi.fn());
@@ -35,7 +35,7 @@ vi.mock("../../src/routers/recipes/helpers", () => ({
   assertRecipeAccess: assertRecipeAccessMock,
 }));
 
-vi.mock("@norish/shared-server/realtime/recipes", () => import("../mocks/realtime/recipes"));
+vi.mock("@norish/shared-server/realtime/share-links", () => import("../mocks/realtime/share-links"));
 
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   getRecipePermissionPolicy: getRecipePermissionPolicyMock,
@@ -44,21 +44,21 @@ vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   isTimersEnabled: isTimersEnabledMock,
 }));
 
-vi.mock("@norish/db/repositories/recipe-shares", async () => ({
-  hasKeptLink: (await import("@norish/db/repositories/recipe-share-helpers")).hasKeptLink,
-  toRecipeShareSummary: (await import("@norish/db/repositories/recipe-share-helpers"))
-    .toRecipeShareSummary,
-  createRecipeShare: createRecipeShareMock,
-  deleteRecipeShare: deleteRecipeShareMock,
-  getActiveRecipeShareByToken: getActiveRecipeShareByTokenMock,
+vi.mock("@norish/db/repositories/share-links", async () => ({
+  hasKeptLink: (await import("@norish/db/repositories/share-link-helpers")).hasKeptLink,
+  toShareLinkSummary: (await import("@norish/db/repositories/share-link-helpers"))
+    .toShareLinkSummary,
+  createShareLink: createShareLinkMock,
+  deleteShareLink: deleteShareLinkMock,
+  getActiveShareLinkByToken: getActiveShareLinkByTokenMock,
   getPublicRecipeView: getPublicRecipeViewMock,
-  getRecipeShareById: getRecipeShareByIdMock,
-  getRecipeShareUrl: getRecipeShareUrlMock,
-  getRecipeSharesByUserId: getRecipeSharesByUserIdMock,
-  getRecipeShareInventoryForAdmin: getRecipeShareInventoryForAdminMock,
-  reactivateRecipeShare: reactivateRecipeShareMock,
-  revokeRecipeShare: revokeRecipeShareMock,
-  updateRecipeShare: updateRecipeShareMock,
+  getShareLinkById: getShareLinkByIdMock,
+  getShareLinkUrl: getShareLinkUrlMock,
+  getShareLinksByUserId: getShareLinksByUserIdMock,
+  getShareLinkInventoryForAdmin: getShareLinkInventoryForAdminMock,
+  reactivateShareLink: reactivateShareLinkMock,
+  revokeShareLink: revokeShareLinkMock,
+  updateShareLink: updateShareLinkMock,
 }));
 
 vi.mock("@norish/db/repositories/recipes", () => ({
@@ -78,7 +78,7 @@ vi.mock("@norish/db", () => ({
   isUserServerAdmin: isUserServerAdminMock,
 }));
 
-const { recipeSharesProcedures } = await import("../../src/routers/recipes/shares");
+const { shareLinksProcedures } = await import("../../src/routers/share-links/share-links");
 
 describe("recipe share procedures", () => {
   const user = createMockUser();
@@ -113,10 +113,10 @@ describe("recipe share procedures", () => {
   });
 
   it("creates a share after enforcing recipe edit access", async () => {
-    const caller = recipeSharesProcedures.createCaller(authedCtx as never);
+    const caller = shareLinksProcedures.createCaller(authedCtx as never);
 
     assertRecipeAccessMock.mockResolvedValue(undefined);
-    createRecipeShareMock.mockResolvedValue({
+    createShareLinkMock.mockResolvedValue({
       id: shareId,
       userId: user.id,
       recipeId,
@@ -131,15 +131,15 @@ describe("recipe share procedures", () => {
       url: "/share/token-1",
     });
 
-    const result = await caller.shareCreate({ recipeId, expiresIn: "forever" });
+    const result = await caller.create({ recipeId, expiresIn: "forever" });
 
     expect(assertRecipeAccessMock).toHaveBeenCalledWith(authedCtx, recipeId, "edit");
-    expect(createRecipeShareMock).toHaveBeenCalledWith(user.id, {
+    expect(createShareLinkMock).toHaveBeenCalledWith(user.id, {
       recipeId,
       expiresIn: "forever",
     });
-    expect(recipes.publish).toHaveBeenCalledWith(
-      "shareEvent",
+    expect(shareLinks.publish).toHaveBeenCalledWith(
+      "event",
       {
         kind: "created",
         share: {
@@ -155,10 +155,10 @@ describe("recipe share procedures", () => {
   });
 
   it("returns the public recipe for a valid anonymous token", async () => {
-    const caller = recipeSharesProcedures.createCaller(publicCtx as never);
+    const caller = shareLinksProcedures.createCaller(publicCtx as never);
     const recipe = createMockFullRecipe({ id: recipeId });
 
-    getActiveRecipeShareByTokenMock.mockResolvedValue({
+    getActiveShareLinkByTokenMock.mockResolvedValue({
       id: shareId,
       userId: user.id,
       recipeId,
@@ -204,7 +204,7 @@ describe("recipe share procedures", () => {
 
     const result = await caller.getShared({ token: "valid-token" });
 
-    expect(getActiveRecipeShareByTokenMock).toHaveBeenCalledWith("valid-token", {
+    expect(getActiveShareLinkByTokenMock).toHaveBeenCalledWith("valid-token", {
       touchLastAccessedAt: true,
     });
     expect(getRecipeFullMock).toHaveBeenCalledWith(recipeId);
@@ -220,9 +220,9 @@ describe("recipe share procedures", () => {
   });
 
   it("returns the public share config for a valid share token", async () => {
-    const caller = recipeSharesProcedures.createCaller(publicCtx as never);
+    const caller = shareLinksProcedures.createCaller(publicCtx as never);
 
-    getActiveRecipeShareByTokenMock.mockResolvedValue({
+    getActiveShareLinkByTokenMock.mockResolvedValue({
       id: shareId,
       userId: user.id,
       recipeId,
@@ -251,9 +251,9 @@ describe("recipe share procedures", () => {
       isOverridden: true,
     });
 
-    const result = await caller.sharePublicConfig({ token: "valid-token" });
+    const result = await caller.publicConfig({ token: "valid-token" });
 
-    expect(getActiveRecipeShareByTokenMock).toHaveBeenCalledWith("valid-token", {
+    expect(getActiveShareLinkByTokenMock).toHaveBeenCalledWith("valid-token", {
       touchLastAccessedAt: true,
     });
     expect(getUnitsMock).toHaveBeenCalledOnce();
@@ -279,11 +279,11 @@ describe("recipe share procedures", () => {
   });
 
   it("rejects public share config requests for invalid tokens", async () => {
-    const caller = recipeSharesProcedures.createCaller(publicCtx as never);
+    const caller = shareLinksProcedures.createCaller(publicCtx as never);
 
-    getActiveRecipeShareByTokenMock.mockResolvedValue(null);
+    getActiveShareLinkByTokenMock.mockResolvedValue(null);
 
-    await expect(caller.sharePublicConfig({ token: "invalid-token" })).rejects.toMatchObject({
+    await expect(caller.publicConfig({ token: "invalid-token" })).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
 
@@ -293,9 +293,9 @@ describe("recipe share procedures", () => {
   });
 
   it("rejects invalid, expired, and revoked public tokens with the same not-found error", async () => {
-    const caller = recipeSharesProcedures.createCaller(publicCtx as never);
+    const caller = shareLinksProcedures.createCaller(publicCtx as never);
 
-    getActiveRecipeShareByTokenMock.mockResolvedValue(null);
+    getActiveShareLinkByTokenMock.mockResolvedValue(null);
 
     await expect(caller.getShared({ token: "invalid-token" })).rejects.toMatchObject({
       code: "NOT_FOUND",
@@ -309,9 +309,9 @@ describe("recipe share procedures", () => {
   });
 
   it("does not allow a user to manage another user's share", async () => {
-    const caller = recipeSharesProcedures.createCaller(authedCtx as never);
+    const caller = shareLinksProcedures.createCaller(authedCtx as never);
 
-    getRecipeShareByIdMock.mockResolvedValue({
+    getShareLinkByIdMock.mockResolvedValue({
       id: shareId,
       userId: "other-user",
       recipeId,
@@ -324,18 +324,18 @@ describe("recipe share procedures", () => {
       version: 1,
     });
 
-    await expect(caller.shareGet({ id: shareId })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(caller.get({ id: shareId })).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(assertRecipeAccessMock).not.toHaveBeenCalled();
   });
 
   it("gives a server admin no way into another user's share", async () => {
-    const admin = recipeSharesProcedures.createCaller({
+    const admin = shareLinksProcedures.createCaller({
       ...createMockAuthedContext(createMockUser({ isServerAdmin: true }), household),
       connectionId: null,
       operationId: null,
     } as never);
 
-    getRecipeShareByIdMock.mockResolvedValue({
+    getShareLinkByIdMock.mockResolvedValue({
       id: shareId,
       userId: "other-user",
       recipeId,
@@ -349,10 +349,10 @@ describe("recipe share procedures", () => {
     });
 
     for (const attempt of [
-      () => admin.shareUrl({ id: shareId }),
-      () => admin.shareRevoke({ id: shareId, version: 1 }),
-      () => admin.shareReactivate({ id: shareId, version: 1 }),
-      () => admin.shareDelete({ id: shareId, version: 1 }),
+      () => admin.url({ id: shareId }),
+      () => admin.revoke({ id: shareId, version: 1 }),
+      () => admin.reactivate({ id: shareId, version: 1 }),
+      () => admin.delete({ id: shareId, version: 1 }),
     ]) {
       await expect(attempt()).rejects.toMatchObject({ code: "NOT_FOUND" });
     }
@@ -386,30 +386,30 @@ describe("recipe share procedures", () => {
     beforeEach(() => vi.clearAllMocks());
 
     it("is refused to an account that is not a server admin", async () => {
-      const caller = recipeSharesProcedures.createCaller(authedCtx as never);
+      const caller = shareLinksProcedures.createCaller(authedCtx as never);
 
-      getRecipeShareByIdMock.mockResolvedValue(othersShare);
+      getShareLinkByIdMock.mockResolvedValue(othersShare);
 
       for (const attempt of [
-        () => caller.shareListAdmin(),
-        () => caller.shareRevokeAdmin({ id: shareId, version: 1 }),
-        () => caller.shareReactivateAdmin({ id: shareId, version: 1 }),
-        () => caller.shareDeleteAdmin({ id: shareId, version: 1 }),
+        () => caller.listAdmin(),
+        () => caller.revokeAdmin({ id: shareId, version: 1 }),
+        () => caller.reactivateAdmin({ id: shareId, version: 1 }),
+        () => caller.deleteAdmin({ id: shareId, version: 1 }),
       ]) {
         await expect(attempt()).rejects.toMatchObject({ code: "FORBIDDEN" });
       }
-      expect(getRecipeShareInventoryForAdminMock).not.toHaveBeenCalled();
-      expect(revokeRecipeShareMock).not.toHaveBeenCalled();
-      expect(reactivateRecipeShareMock).not.toHaveBeenCalled();
-      expect(deleteRecipeShareMock).not.toHaveBeenCalled();
+      expect(getShareLinkInventoryForAdminMock).not.toHaveBeenCalled();
+      expect(revokeShareLinkMock).not.toHaveBeenCalled();
+      expect(reactivateShareLinkMock).not.toHaveBeenCalled();
+      expect(deleteShareLinkMock).not.toHaveBeenCalled();
     });
 
     it("lets a server admin list and act on another account's share, announced to the recipe's audience", async () => {
       isUserServerAdminMock.mockResolvedValue(true);
-      const admin = recipeSharesProcedures.createCaller(authedCtx as never);
+      const admin = shareLinksProcedures.createCaller(authedCtx as never);
       const listed = [{ ...othersShare, recipeName: "Soup", ownerId: "other-user" }];
 
-      getRecipeShareInventoryForAdminMock.mockResolvedValue(
+      getShareLinkInventoryForAdminMock.mockResolvedValue(
         listed.map((row) => ({
           ...row,
           status: "active",
@@ -418,12 +418,12 @@ describe("recipe share procedures", () => {
           makerMayView: false,
         }))
       );
-      getRecipeShareByIdMock.mockResolvedValue(othersShare);
-      revokeRecipeShareMock.mockResolvedValue(applied(2, new Date()));
-      reactivateRecipeShareMock.mockResolvedValue(applied(3, null));
-      deleteRecipeShareMock.mockResolvedValue({ stale: false });
+      getShareLinkByIdMock.mockResolvedValue(othersShare);
+      revokeShareLinkMock.mockResolvedValue(applied(2, new Date()));
+      reactivateShareLinkMock.mockResolvedValue(applied(3, null));
+      deleteShareLinkMock.mockResolvedValue({ stale: false });
 
-      const list = await admin.shareListAdmin();
+      const list = await admin.listAdmin();
 
       expect(list).toHaveLength(1);
       expect(Object.keys(list[0]!).sort()).toEqual([
@@ -444,15 +444,15 @@ describe("recipe share procedures", () => {
         "version",
       ]);
       expect(list[0]).toMatchObject({ id: shareId, ownerName: "Other", makerMayView: false });
-      await expect(admin.shareRevokeAdmin({ id: shareId, version: 1 })).resolves.toMatchObject({
+      await expect(admin.revokeAdmin({ id: shareId, version: 1 })).resolves.toMatchObject({
         status: "revoked",
         stale: false,
       });
-      await expect(admin.shareReactivateAdmin({ id: shareId, version: 2 })).resolves.toMatchObject({
+      await expect(admin.reactivateAdmin({ id: shareId, version: 2 })).resolves.toMatchObject({
         status: "active",
         stale: false,
       });
-      await expect(admin.shareDeleteAdmin({ id: shareId, version: 3 })).resolves.toEqual({
+      await expect(admin.deleteAdmin({ id: shareId, version: 3 })).resolves.toEqual({
         success: true,
         stale: false,
       });
@@ -463,8 +463,8 @@ describe("recipe share procedures", () => {
         ["reactivated", 3],
         ["deleted", 1],
       ] as const) {
-        expect(recipes.publish).toHaveBeenCalledWith(
-          "shareEvent",
+        expect(shareLinks.publish).toHaveBeenCalledWith(
+          "event",
           { kind, share: { type: kind, recipeId, shareId, version } },
           { viewPolicy: "household", householdId: authedCtx.householdId }
         );
@@ -473,20 +473,20 @@ describe("recipe share procedures", () => {
 
     it("tells the maker's own devices of a moderation, naming the link and kind only", async () => {
       isUserServerAdminMock.mockResolvedValue(true);
-      const admin = recipeSharesProcedures.createCaller(authedCtx as never);
+      const admin = shareLinksProcedures.createCaller(authedCtx as never);
 
-      getRecipeShareByIdMock.mockResolvedValue(othersShare);
-      revokeRecipeShareMock.mockResolvedValue(applied(2, new Date()));
-      reactivateRecipeShareMock.mockResolvedValue(applied(3, null));
-      deleteRecipeShareMock.mockResolvedValue({ stale: false });
+      getShareLinkByIdMock.mockResolvedValue(othersShare);
+      revokeShareLinkMock.mockResolvedValue(applied(2, new Date()));
+      reactivateShareLinkMock.mockResolvedValue(applied(3, null));
+      deleteShareLinkMock.mockResolvedValue({ stale: false });
 
-      await admin.shareRevokeAdmin({ id: shareId, version: 1 });
-      await admin.shareReactivateAdmin({ id: shareId, version: 2 });
-      await admin.shareDeleteAdmin({ id: shareId, version: 3 });
+      await admin.revokeAdmin({ id: shareId, version: 1 });
+      await admin.reactivateAdmin({ id: shareId, version: 2 });
+      await admin.deleteAdmin({ id: shareId, version: 3 });
 
       for (const kind of ["revoked", "reactivated", "deleted"] as const) {
-        expect(recipes.publish).toHaveBeenCalledWith(
-          "myShareEvent",
+        expect(shareLinks.publish).toHaveBeenCalledWith(
+          "myEvent",
           { kind, shareId },
           { userId: "other-user" }
         );
@@ -495,14 +495,14 @@ describe("recipe share procedures", () => {
 
     it("answers NOT_FOUND to an admin for a share that is gone", async () => {
       isUserServerAdminMock.mockResolvedValue(true);
-      const admin = recipeSharesProcedures.createCaller(authedCtx as never);
+      const admin = shareLinksProcedures.createCaller(authedCtx as never);
 
-      getRecipeShareByIdMock.mockResolvedValue(null);
+      getShareLinkByIdMock.mockResolvedValue(null);
 
-      await expect(admin.shareRevokeAdmin({ id: shareId, version: 1 })).rejects.toMatchObject({
+      await expect(admin.revokeAdmin({ id: shareId, version: 1 })).rejects.toMatchObject({
         code: "NOT_FOUND",
       });
-      expect(revokeRecipeShareMock).not.toHaveBeenCalled();
+      expect(revokeShareLinkMock).not.toHaveBeenCalled();
     });
   });
 
@@ -523,15 +523,15 @@ describe("recipe share procedures", () => {
 
     beforeEach(() => {
       assertRecipeAccessMock.mockResolvedValue(undefined);
-      getRecipeShareUrlMock.mockReturnValue("/share/token-1");
+      getShareLinkUrlMock.mockReturnValue("/share/token-1");
     });
 
     it("is given to the share's owner after the revoke check", async () => {
-      const caller = recipeSharesProcedures.createCaller(authedCtx as never);
+      const caller = shareLinksProcedures.createCaller(authedCtx as never);
 
-      getRecipeShareByIdMock.mockResolvedValue(ownShare);
+      getShareLinkByIdMock.mockResolvedValue(ownShare);
 
-      await expect(caller.shareUrl({ id: shareId })).resolves.toEqual({ url: "/share/token-1" });
+      await expect(caller.url({ id: shareId })).resolves.toEqual({ url: "/share/token-1" });
       expect(assertRecipeAccessMock).toHaveBeenCalledWith(
         expect.objectContaining({ user }),
         recipeId,
@@ -540,24 +540,24 @@ describe("recipe share procedures", () => {
     });
 
     it("is null for a share made before links were kept", async () => {
-      const caller = recipeSharesProcedures.createCaller(authedCtx as never);
+      const caller = shareLinksProcedures.createCaller(authedCtx as never);
 
-      getRecipeShareByIdMock.mockResolvedValue({ ...ownShare, tokenEnc: null });
-      getRecipeShareUrlMock.mockReturnValue(null);
+      getShareLinkByIdMock.mockResolvedValue({ ...ownShare, tokenEnc: null });
+      getShareLinkUrlMock.mockReturnValue(null);
 
-      await expect(caller.shareUrl({ id: shareId })).resolves.toEqual({ url: null });
+      await expect(caller.url({ id: shareId })).resolves.toEqual({ url: null });
     });
 
     it("is not given to the owner once they lose edit access to the recipe", async () => {
-      const caller = recipeSharesProcedures.createCaller(authedCtx as never);
+      const caller = shareLinksProcedures.createCaller(authedCtx as never);
 
-      getRecipeShareByIdMock.mockResolvedValue(ownShare);
+      getShareLinkByIdMock.mockResolvedValue(ownShare);
       assertRecipeAccessMock.mockRejectedValue(
         Object.assign(new Error("no"), { code: "FORBIDDEN" })
       );
 
-      await expect(caller.shareUrl({ id: shareId })).rejects.toThrow();
-      expect(getRecipeShareUrlMock).not.toHaveBeenCalled();
+      await expect(caller.url({ id: shareId })).rejects.toThrow();
+      expect(getShareLinkUrlMock).not.toHaveBeenCalled();
     });
 
     it("answers another household member and an outsider as for a missing share", async () => {
@@ -576,26 +576,26 @@ describe("recipe share procedures", () => {
         ),
       };
 
-      getRecipeShareByIdMock.mockResolvedValue(null);
-      const missing = await recipeSharesProcedures
+      getShareLinkByIdMock.mockResolvedValue(null);
+      const missing = await shareLinksProcedures
         .createCaller(authedCtx as never)
-        .shareUrl({ id: shareId })
+        .url({ id: shareId })
         .catch((error: unknown) => error);
 
-      getRecipeShareByIdMock.mockResolvedValue(ownShare);
+      getShareLinkByIdMock.mockResolvedValue(ownShare);
       for (const ctx of [memberCtx, outsiderCtx]) {
         await expect(
-          recipeSharesProcedures.createCaller(ctx as never).shareUrl({ id: shareId })
+          shareLinksProcedures.createCaller(ctx as never).url({ id: shareId })
         ).rejects.toMatchObject({ code: "NOT_FOUND", message: (missing as Error).message });
       }
-      expect(getRecipeShareUrlMock).not.toHaveBeenCalled();
+      expect(getShareLinkUrlMock).not.toHaveBeenCalled();
     });
   });
 
   it("emits a policy-scoped realtime event when a share is updated", async () => {
-    const caller = recipeSharesProcedures.createCaller(authedCtx as never);
+    const caller = shareLinksProcedures.createCaller(authedCtx as never);
 
-    getRecipeShareByIdMock.mockResolvedValue({
+    getShareLinkByIdMock.mockResolvedValue({
       id: shareId,
       userId: user.id,
       recipeId,
@@ -607,7 +607,7 @@ describe("recipe share procedures", () => {
       updatedAt: new Date(),
       version: 1,
     });
-    updateRecipeShareMock.mockResolvedValue({
+    updateShareLinkMock.mockResolvedValue({
       stale: false,
       value: {
         id: shareId,
@@ -624,10 +624,10 @@ describe("recipe share procedures", () => {
       },
     });
 
-    await caller.shareUpdate({ id: shareId, version: 1, expiresIn: "1month" });
+    await caller.update({ id: shareId, version: 1, expiresIn: "1month" });
 
-    expect(recipes.publish).toHaveBeenCalledWith(
-      "shareEvent",
+    expect(shareLinks.publish).toHaveBeenCalledWith(
+      "event",
       {
         kind: "updated",
         share: {
@@ -642,9 +642,9 @@ describe("recipe share procedures", () => {
   });
 
   it("emits a policy-scoped realtime event when a share is revoked", async () => {
-    const caller = recipeSharesProcedures.createCaller(authedCtx as never);
+    const caller = shareLinksProcedures.createCaller(authedCtx as never);
 
-    getRecipeShareByIdMock.mockResolvedValue({
+    getShareLinkByIdMock.mockResolvedValue({
       id: shareId,
       userId: user.id,
       recipeId,
@@ -656,7 +656,7 @@ describe("recipe share procedures", () => {
       updatedAt: new Date(),
       version: 2,
     });
-    revokeRecipeShareMock.mockResolvedValue({
+    revokeShareLinkMock.mockResolvedValue({
       stale: false,
       value: {
         id: shareId,
@@ -673,10 +673,10 @@ describe("recipe share procedures", () => {
       },
     });
 
-    await caller.shareRevoke({ id: shareId, version: 2 });
+    await caller.revoke({ id: shareId, version: 2 });
 
-    expect(recipes.publish).toHaveBeenCalledWith(
-      "shareEvent",
+    expect(shareLinks.publish).toHaveBeenCalledWith(
+      "event",
       {
         kind: "revoked",
         share: {
@@ -707,53 +707,53 @@ describe("recipe share procedures", () => {
 
     beforeEach(() => {
       assertRecipeAccessMock.mockResolvedValue(undefined);
-      reactivateRecipeShareMock.mockReset();
+      reactivateShareLinkMock.mockReset();
     });
 
     it("works again for a share whose link was kept", async () => {
-      const caller = recipeSharesProcedures.createCaller(authedCtx as never);
+      const caller = shareLinksProcedures.createCaller(authedCtx as never);
       const { tokenHash: _, tokenEnc: __, ...summary } = revokedShare;
 
-      getRecipeShareByIdMock.mockResolvedValue(revokedShare);
-      reactivateRecipeShareMock.mockResolvedValue({
+      getShareLinkByIdMock.mockResolvedValue(revokedShare);
+      reactivateShareLinkMock.mockResolvedValue({
         stale: false,
         value: { ...summary, revokedAt: null, version: 3, status: "active", hasLink: true },
       });
 
-      await expect(caller.shareReactivate({ id: shareId, version: 2 })).resolves.toMatchObject({
+      await expect(caller.reactivate({ id: shareId, version: 2 })).resolves.toMatchObject({
         status: "active",
         stale: false,
       });
     });
 
     it("is refused for a share whose link was not kept, which can only be deleted", async () => {
-      const caller = recipeSharesProcedures.createCaller(authedCtx as never);
+      const caller = shareLinksProcedures.createCaller(authedCtx as never);
 
-      getRecipeShareByIdMock.mockResolvedValue({ ...revokedShare, tokenEnc: null });
+      getShareLinkByIdMock.mockResolvedValue({ ...revokedShare, tokenEnc: null });
 
-      await expect(caller.shareReactivate({ id: shareId, version: 2 })).rejects.toMatchObject({
+      await expect(caller.reactivate({ id: shareId, version: 2 })).rejects.toMatchObject({
         code: "PRECONDITION_FAILED",
       });
-      expect(reactivateRecipeShareMock).not.toHaveBeenCalled();
+      expect(reactivateShareLinkMock).not.toHaveBeenCalled();
     });
 
     it("is refused to a server admin too for a share whose link was not kept", async () => {
       isUserServerAdminMock.mockResolvedValue(true);
-      const admin = recipeSharesProcedures.createCaller(authedCtx as never);
+      const admin = shareLinksProcedures.createCaller(authedCtx as never);
 
-      getRecipeShareByIdMock.mockResolvedValue({ ...revokedShare, tokenEnc: null });
+      getShareLinkByIdMock.mockResolvedValue({ ...revokedShare, tokenEnc: null });
 
-      await expect(admin.shareReactivateAdmin({ id: shareId, version: 2 })).rejects.toMatchObject({
+      await expect(admin.reactivateAdmin({ id: shareId, version: 2 })).rejects.toMatchObject({
         code: "PRECONDITION_FAILED",
       });
-      expect(reactivateRecipeShareMock).not.toHaveBeenCalled();
+      expect(reactivateShareLinkMock).not.toHaveBeenCalled();
     });
   });
 
   it("emits a policy-scoped realtime event when a share is deleted", async () => {
-    const caller = recipeSharesProcedures.createCaller(authedCtx as never);
+    const caller = shareLinksProcedures.createCaller(authedCtx as never);
 
-    getRecipeShareByIdMock.mockResolvedValue({
+    getShareLinkByIdMock.mockResolvedValue({
       id: shareId,
       userId: user.id,
       recipeId,
@@ -765,12 +765,12 @@ describe("recipe share procedures", () => {
       updatedAt: new Date(),
       version: 4,
     });
-    deleteRecipeShareMock.mockResolvedValue({ stale: false });
+    deleteShareLinkMock.mockResolvedValue({ stale: false });
 
-    await caller.shareDelete({ id: shareId, version: 4 });
+    await caller.delete({ id: shareId, version: 4 });
 
-    expect(recipes.publish).toHaveBeenCalledWith(
-      "shareEvent",
+    expect(shareLinks.publish).toHaveBeenCalledWith(
+      "event",
       {
         kind: "deleted",
         share: {
@@ -788,7 +788,7 @@ describe("recipe share procedures", () => {
 describe("the public view of a shared recipe", () => {
   it("carries each line's Ingredient Icon by address, and no ids", async () => {
     const { mapRecipeToPublicRecipeView } =
-      await import("@norish/db/repositories/recipe-share-helpers");
+      await import("@norish/db/repositories/share-link-helpers");
     const recipe = createMockFullRecipe();
     const ingredientId = recipe.recipeIngredients[0]!.ingredientId!;
 
@@ -807,7 +807,7 @@ describe("the public view of a shared recipe", () => {
 
   it("gives a line with no icon, or no food, the placeholder", async () => {
     const { mapRecipeToPublicRecipeView } =
-      await import("@norish/db/repositories/recipe-share-helpers");
+      await import("@norish/db/repositories/share-link-helpers");
     const view = mapRecipeToPublicRecipeView(createMockFullRecipe(), "public-token", new Map());
 
     expect(view.recipeIngredients.every((line) => line.icon === null)).toBe(true);

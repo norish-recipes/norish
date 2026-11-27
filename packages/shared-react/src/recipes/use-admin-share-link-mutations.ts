@@ -2,29 +2,29 @@
 
 import { useMutation } from "@tanstack/react-query";
 
-import type { ShareLinkMutations } from "./use-recipe-share-mutations";
+import type { ShareLinkMutations } from "./use-share-link-mutations";
 import { usePlatform } from "../platform/platform";
 import { useStaleRefusal, wentThroughFresh } from "../platform/stale-write";
 import { useTRPC } from "../trpc";
-import { useRecipeShareCacheHelpers } from "./use-recipe-share-cache";
+import { useShareLinkCacheHelpers } from "./use-share-link-cache";
 
 /** Share-link moderation: an admin revokes, reactivates or deletes any account's link. */
-export function useAdminRecipeShareMutations(): ShareLinkMutations {
+export function useAdminShareLinkMutations(): ShareLinkMutations {
   const trpc = useTRPC();
   const { showError } = usePlatform();
   const refuseStale = useStaleRefusal();
   const {
-    invalidateRecipeShares,
-    invalidateMyRecipeShares,
-    invalidateAdminRecipeShares,
-    invalidateRecipeShare,
-    removeRecipeShare,
-  } = useRecipeShareCacheHelpers();
+    invalidateShareLinks,
+    invalidateMyShareLinks,
+    invalidateAdminShareLinks,
+    invalidateShareLink,
+    removeShareLink,
+  } = useShareLinkCacheHelpers();
 
   const reread = () => {
-    invalidateAdminRecipeShares();
-    invalidateMyRecipeShares();
-    invalidateRecipeShares(null);
+    invalidateAdminShareLinks();
+    invalidateMyShareLinks();
+    invalidateShareLinks(null);
   };
   const failed = (context: string) => (error: unknown) => {
     reread();
@@ -33,27 +33,27 @@ export function useAdminRecipeShareMutations(): ShareLinkMutations {
   const settled = (context: string) => (data: { id: string; stale: boolean }) => {
     if (data.stale) refuseStale(context);
     reread();
-    invalidateRecipeShare(data.id);
+    invalidateShareLink(data.id);
   };
 
   const revokeMutation = useMutation(
-    trpc.recipes.shareRevokeAdmin.mutationOptions({
+    trpc.shareLinks.revokeAdmin.mutationOptions({
       onSuccess: settled("admin-share-links:revoke"),
       onError: failed("admin-share-links:revoke"),
     })
   );
   const reactivateMutation = useMutation(
-    trpc.recipes.shareReactivateAdmin.mutationOptions({
+    trpc.shareLinks.reactivateAdmin.mutationOptions({
       onSuccess: settled("admin-share-links:reactivate"),
       onError: failed("admin-share-links:reactivate"),
     })
   );
   const deleteMutation = useMutation(
-    trpc.recipes.shareDeleteAdmin.mutationOptions({
+    trpc.shareLinks.deleteAdmin.mutationOptions({
       onSuccess: ({ stale }, variables) => {
         reread();
         if (stale) refuseStale("admin-share-links:delete");
-        else removeRecipeShare(variables.id);
+        else removeShareLink(variables.id);
       },
       onError: failed("admin-share-links:delete"),
     })

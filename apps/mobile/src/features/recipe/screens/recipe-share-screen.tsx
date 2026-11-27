@@ -16,17 +16,17 @@ import { useLocalSearchParams } from "expo-router";
 import { Skeleton } from "heroui-native";
 import { useIntl } from "react-intl";
 
-import type { CreateRecipeShareInputDto } from "@norish/shared/contracts";
+import type { CreateShareLinkInputDto } from "@norish/shared/contracts";
 import {
   shareLinkActions,
   useLoadedPageRecipe,
-  useRecipeShareMutations,
-  useRecipeSharesQuery,
+  useShareLinkMutations,
+  useShareLinksQuery,
 } from "@norish/shared-react/recipes";
 
 import { RecipeSheetGate } from "../components/recipe-sheet-gate";
 
-type Expiry = NonNullable<CreateRecipeShareInputDto["expiresIn"]>;
+type Expiry = NonNullable<CreateShareLinkInputDto["expiresIn"]>;
 
 const EXPIRIES: Expiry[] = ["1day", "1week", "1month", "1year", "forever"];
 const STATUS_TONE = { active: "active", expired: "expired", revoked: "warning" } as const;
@@ -48,13 +48,13 @@ function ShareRow({
   url,
   first,
 }: {
-  share: ReturnType<typeof useRecipeSharesQuery>["shares"][number];
+  share: ReturnType<typeof useShareLinksQuery>["shares"][number];
   url: string | null;
   first: boolean;
 }) {
   const intl = useIntl();
   const recipe = useLoadedPageRecipe();
-  const { revokeShare, reactivateShare, deleteShare } = useRecipeShareMutations(recipe.id);
+  const { revokeShare, reactivateShare, deleteShare } = useShareLinkMutations(recipe.id);
   const t = useShareT();
   const date = (value: Date) => intl.formatDate(value, { month: "short", day: "numeric" });
 
@@ -128,7 +128,7 @@ function ShareBody({
   latest: MadeLink | null;
 }) {
   const recipe = useLoadedPageRecipe();
-  const { shares, isLoading } = useRecipeSharesQuery(recipe.id);
+  const { shares, isLoading } = useShareLinksQuery(recipe.id);
   const t = useShareT();
   const muted = useTokenColor("muted");
   const rows = shares.slice().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
@@ -193,12 +193,12 @@ function ShareRowsSkeleton() {
   );
 }
 
-export function RecipeShareScreen() {
+export function ShareLinkScreen() {
   const intl = useIntl();
   const t = useShareT();
   const toUrl = useServerUrl();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { createShare, isCreating } = useRecipeShareMutations(id);
+  const { createShare, isCreating } = useShareLinkMutations(id);
   const [expiresIn, setExpiresIn] = useState<Expiry>("forever");
   const [latest, setLatest] = useState<MadeLink | null>(null);
 

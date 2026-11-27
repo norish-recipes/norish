@@ -9,8 +9,8 @@ import type { ShareLinkAction } from "@norish/shared-react/recipes";
 import {
   revokeIsFinal,
   shareLinkActions,
-  useMyRecipeSharesQuery,
-  useRecipeShareMutations,
+  useMyShareLinksQuery,
+  useShareLinkMutations,
   useShareLink,
 } from "@norish/shared-react/recipes";
 
@@ -26,8 +26,8 @@ export function ShareLinksScreen() {
   const text = useText();
   const intl = useIntl();
   const confirmedWrite = useConfirmedWrite();
-  const read = useMyRecipeSharesQuery();
-  const { revokeShare, reactivateShare, deleteShare } = useRecipeShareMutations(null);
+  const read = useMyShareLinksQuery();
+  const { revokeShare, reactivateShare, deleteShare } = useShareLinkMutations(null);
   const date = (value: Date) => intl.formatDate(value, { dateStyle: "medium" });
   const readShareLink = useShareLink();
   const toUrl = useServerUrl();

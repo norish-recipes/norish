@@ -29,8 +29,8 @@ vi.mock("@norish/db/repositories/recipes", () => ({
 vi.mock("@norish/db/repositories/cookbooks", () => ({
   getCookbookRow: async () => ({ householdId: "household-1" }),
 }));
-vi.mock("@norish/db/repositories/recipe-shares", () => ({
-  getActiveRecipeShareByToken: async () => ({ recipeId }),
+vi.mock("@norish/db/repositories/share-links", () => ({
+  getActiveShareLinkByToken: async () => ({ recipeId }),
 }));
 vi.mock("@norish/shared-server/media/pending-recipe-media", () => ({
   pendingRecipeMediaUploader: async () => null,

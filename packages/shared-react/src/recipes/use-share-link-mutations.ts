@@ -3,9 +3,9 @@
 import { useMutation } from "@tanstack/react-query";
 
 import type {
-  CreateRecipeShareInputDto,
-  RecipeShareCreatedDto,
-  UpdateRecipeShareInputDto,
+  CreateShareLinkInputDto,
+  ShareLinkCreatedDto,
+  UpdateShareLinkInputDto,
 } from "@norish/shared/contracts";
 
 import { answered } from "../offline/settled";
@@ -13,7 +13,7 @@ import { usePlatform } from "../platform/platform";
 import { useStaleRefusal, wentThroughFresh } from "../platform/stale-write";
 import { useTRPC } from "../trpc";
 import { SECRET_ANSWER } from "../trpc/one-time-secret";
-import { useRecipeShareCacheHelpers } from "./use-recipe-share-cache";
+import { useShareLinkCacheHelpers } from "./use-share-link-cache";
 
 /** What a share-links table does to a link; each resolves whether its request went through. */
 export type ShareLinkMutations = {
@@ -25,48 +25,48 @@ export type ShareLinkMutations = {
   isDeleting: boolean;
 };
 
-type RecipeShareMutationsResult = ShareLinkMutations & {
+type ShareLinkMutationsResult = ShareLinkMutations & {
   createShare: (
-    expiresIn?: CreateRecipeShareInputDto["expiresIn"]
-  ) => Promise<RecipeShareCreatedDto | null>;
+    expiresIn?: CreateShareLinkInputDto["expiresIn"]
+  ) => Promise<ShareLinkCreatedDto | null>;
   /** Drops the new link from the mutation's result, once its panel closed. */
   forgetCreatedShare: () => void;
-  updateShare: (input: UpdateRecipeShareInputDto) => void;
+  updateShare: (input: UpdateShareLinkInputDto) => void;
   isCreating: boolean;
   isUpdating: boolean;
 };
 
-export function useRecipeShareMutations(recipeId: string | null): RecipeShareMutationsResult {
+export function useShareLinkMutations(recipeId: string | null): ShareLinkMutationsResult {
   const trpc = useTRPC();
   const { toast, showError } = usePlatform();
   const refuseStale = useStaleRefusal();
   const {
-    invalidateRecipeShares,
-    invalidateMyRecipeShares,
-    invalidateAdminRecipeShares,
-    invalidateRecipeShare,
-    removeRecipeShare,
-  } = useRecipeShareCacheHelpers();
+    invalidateShareLinks,
+    invalidateMyShareLinks,
+    invalidateAdminShareLinks,
+    invalidateShareLink,
+    removeShareLink,
+  } = useShareLinkCacheHelpers();
 
   const invalidateShareCollections = (shareId: string, recipeIdForList?: string | null) => {
     if (recipeIdForList) {
-      invalidateRecipeShares(recipeIdForList);
+      invalidateShareLinks(recipeIdForList);
     }
 
-    invalidateMyRecipeShares();
-    invalidateAdminRecipeShares();
-    invalidateRecipeShare(shareId);
+    invalidateMyShareLinks();
+    invalidateAdminShareLinks();
+    invalidateShareLink(shareId);
   };
   // A failed action rereads the lists: a share whose recipe was deleted elsewhere answers NOT_FOUND.
   const failed = (context: string) => (error: unknown) => {
-    invalidateRecipeShares(recipeId);
-    invalidateMyRecipeShares();
-    invalidateAdminRecipeShares();
+    invalidateShareLinks(recipeId);
+    invalidateMyShareLinks();
+    invalidateAdminShareLinks();
     showError(error, context);
   };
 
   const createMutation = useMutation(
-    trpc.recipes.shareCreate.mutationOptions({
+    trpc.shareLinks.create.mutationOptions({
       ...SECRET_ANSWER,
       onSuccess: (data) => {
         invalidateShareCollections(data.id, data.recipeId);
@@ -81,7 +81,7 @@ export function useRecipeShareMutations(recipeId: string | null): RecipeShareMut
   const { mutateAsync: mutateCreateAsync, reset: resetCreate } = createMutation;
 
   const updateMutation = useMutation(
-    trpc.recipes.shareUpdate.mutationOptions({
+    trpc.shareLinks.update.mutationOptions({
       onSuccess: (data) => {
         invalidateShareCollections(data.id, data.recipeId);
       },
@@ -90,7 +90,7 @@ export function useRecipeShareMutations(recipeId: string | null): RecipeShareMut
   const { mutate: mutateUpdate } = updateMutation;
 
   const revokeMutation = useMutation(
-    trpc.recipes.shareRevoke.mutationOptions({
+    trpc.shareLinks.revoke.mutationOptions({
       onSuccess: (data) => {
         if (data.stale) refuseStale("recipe-share-panel:revoke");
         invalidateShareCollections(data.id, data.recipeId);
@@ -101,7 +101,7 @@ export function useRecipeShareMutations(recipeId: string | null): RecipeShareMut
   const { mutateAsync: mutateRevoke } = revokeMutation;
 
   const reactivateMutation = useMutation(
-    trpc.recipes.shareReactivate.mutationOptions({
+    trpc.shareLinks.reactivate.mutationOptions({
       onSuccess: (data) => {
         if (data.stale) refuseStale("recipe-share-panel:reactivate");
         invalidateShareCollections(data.id, data.recipeId);
@@ -112,13 +112,13 @@ export function useRecipeShareMutations(recipeId: string | null): RecipeShareMut
   const { mutateAsync: mutateReactivate } = reactivateMutation;
 
   const deleteMutation = useMutation(
-    trpc.recipes.shareDelete.mutationOptions({
+    trpc.shareLinks.delete.mutationOptions({
       onSuccess: ({ stale }, variables) => {
-        invalidateRecipeShares(recipeId);
-        invalidateMyRecipeShares();
-        invalidateAdminRecipeShares();
+        invalidateShareLinks(recipeId);
+        invalidateMyShareLinks();
+        invalidateAdminShareLinks();
         if (stale) refuseStale("recipe-share-panel:delete");
-        else removeRecipeShare(variables.id);
+        else removeShareLink(variables.id);
       },
       onError: failed("recipe-share-panel:delete"),
     })

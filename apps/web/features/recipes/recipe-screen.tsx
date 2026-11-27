@@ -24,13 +24,13 @@ import {
   useCookbooksSubscription,
   useRatingsSubscription,
   useRecipeQuery,
-  useRecipeShareSubscription,
+  useShareLinkSubscription,
 } from "@norish/shared-react/recipes";
 
 /** What the page draws kept current, cooking mode included; mounted once for the page. */
 function RecipeSubscriptions({ recipeId }: { recipeId: string }) {
   useRecipeSubscription(recipeId);
-  useRecipeShareSubscription(recipeId);
+  useShareLinkSubscription(recipeId);
   useRecipeEnrichmentSubscription(recipeId);
   useRatingsSubscription();
   useCookbooksSubscription();

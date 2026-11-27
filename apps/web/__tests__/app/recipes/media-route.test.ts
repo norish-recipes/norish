@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const statMock = vi.hoisted(() => vi.fn());
 const readFileMock = vi.hoisted(() => vi.fn());
-const getActiveRecipeShareByTokenMock = vi.hoisted(() => vi.fn());
+const getActiveShareLinkByTokenMock = vi.hoisted(() => vi.fn());
 const readSessionPrincipal = vi.hoisted(() => vi.fn());
 const recipeHousehold = vi.hoisted(() => vi.fn());
 const canAccessResource = vi.hoisted(() => vi.fn());
@@ -29,8 +29,8 @@ vi.mock("node:fs/promises", () => ({
   },
 }));
 
-vi.mock("@norish/db/repositories/recipe-shares", () => ({
-  getActiveRecipeShareByToken: getActiveRecipeShareByTokenMock,
+vi.mock("@norish/db/repositories/share-links", () => ({
+  getActiveShareLinkByToken: getActiveShareLinkByTokenMock,
 }));
 
 describe("recipe media share access", () => {
@@ -42,7 +42,7 @@ describe("recipe media share access", () => {
   });
 
   it("serves shared recipe media anonymously with no-store cache headers", async () => {
-    getActiveRecipeShareByTokenMock.mockResolvedValue({ id: "share-1", recipeId });
+    getActiveShareLinkByTokenMock.mockResolvedValue({ id: "share-1", recipeId });
 
     const response = await getSharedRecipeMedia(
       new Request("http://localhost/share/public-token/media/cover.jpg"),
@@ -50,14 +50,14 @@ describe("recipe media share access", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(getActiveRecipeShareByTokenMock).toHaveBeenCalledWith("public-token", {
+    expect(getActiveShareLinkByTokenMock).toHaveBeenCalledWith("public-token", {
       touchLastAccessedAt: true,
     });
     expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 
   it("returns not found for invalid shared media tokens", async () => {
-    getActiveRecipeShareByTokenMock.mockResolvedValue(null);
+    getActiveShareLinkByTokenMock.mockResolvedValue(null);
 
     const response = await getSharedRecipeMedia(
       new Request("http://localhost/share/bad-token/media/cover.jpg"),
@@ -70,7 +70,7 @@ describe("recipe media share access", () => {
   });
 
   it("serves shared step media anonymously with no-store cache headers", async () => {
-    getActiveRecipeShareByTokenMock.mockResolvedValue({ id: "share-1", recipeId });
+    getActiveShareLinkByTokenMock.mockResolvedValue({ id: "share-1", recipeId });
 
     const response = await getSharedStepMedia(
       new Request("http://localhost/share/public-token/steps/step.jpg"),

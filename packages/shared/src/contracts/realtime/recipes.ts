@@ -12,26 +12,8 @@ import type {
   RecipeEnrichmentKind,
   RecipeEnrichmentLifecycleEventDto,
 } from "@norish/shared/lib/recipe-enrichment";
-import { RecipeShareLifecycleEventSchema } from "@norish/shared/contracts/zod/recipe-shares";
 
 import { defineRealtimeCatalogue } from "./catalogue";
-
-export const recipeShareEventKinds = [
-  "created",
-  "updated",
-  "revoked",
-  "reactivated",
-  "deleted",
-] as const;
-
-export type RecipeShareEventKind = (typeof recipeShareEventKinds)[number];
-
-export const RecipeShareEventSchema = z.object({
-  kind: z.enum(recipeShareEventKinds),
-  share: RecipeShareLifecycleEventSchema,
-});
-
-export type RecipeShareEvent = z.infer<typeof RecipeShareEventSchema>;
 
 /** The `failed` reason of an import whose page is clearly not a recipe, which clients translate. */
 export const NOT_A_RECIPE_REASON = "This page doesn't look like a recipe.";
@@ -57,13 +39,6 @@ export const recipesRealtime = defineRealtimeCatalogue("recipe", {
       /** Import triage scored the parse as possibly incomplete */
       incomplete?: boolean;
     }>(),
-  },
-  /** One event for every share lifecycle transition; `kind` says which. */
-  shareEvent: { scope: "policy", payload: RecipeShareEventSchema },
-  /** Tells the maker's devices a link changed, whoever may view its recipe: the link and kind only. */
-  myShareEvent: {
-    scope: "user",
-    payload: z.object({ kind: z.enum(recipeShareEventKinds), shareId: z.string() }),
   },
   // z.custom: FullRecipeDTO has no standalone zod schema yet.
   updated: {

@@ -3,10 +3,10 @@
 import { Chip } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import type { RecipeShareSummaryDto } from "@norish/shared/contracts";
+import type { ShareLinkSummaryDto } from "@norish/shared/contracts";
 
 type Props = {
-  status: RecipeShareSummaryDto["status"];
+  status: ShareLinkSummaryDto["status"];
 };
 
 const statusColors: Record<Props["status"], "success" | "warning" | "default"> = {
@@ -15,7 +15,7 @@ const statusColors: Record<Props["status"], "success" | "warning" | "default"> =
   revoked: "default",
 };
 
-export function RecipeShareStatusChip({ status }: Props) {
+export function ShareLinkStatusChip({ status }: Props) {
   const t = useTranslations("recipes.sharePanel.status");
 
   return (
@@ -25,4 +25,4 @@ export function RecipeShareStatusChip({ status }: Props) {
   );
 }
 
-export default RecipeShareStatusChip;
+export default ShareLinkStatusChip;

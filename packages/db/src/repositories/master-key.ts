@@ -19,12 +19,12 @@ import { db } from "@norish/db/drizzle";
 
 import { sessions, users, verification } from "../schema/auth";
 import { userCaldavConfig } from "../schema/caldav-config";
-import { recipeShares } from "../schema/recipe-shares";
 import { serverConfig } from "../schema/server-config";
+import { shareLinks } from "../schema/share-links";
 import { siteAuthTokens } from "../schema/site-auth-tokens";
 import { ServerConfigKeys } from "../zodSchemas/server-config";
-import { keptNoLink } from "./recipe-share-helpers";
 import { getConfig } from "./server-config";
+import { keptNoLink } from "./share-link-helpers";
 
 const secretSetting = isNotNull(serverConfig.valueEnc);
 const fingerprintRow = eq(serverConfig.key, ServerConfigKeys.MASTER_KEY_FINGERPRINT);
@@ -136,10 +136,10 @@ export const MASTER_KEY_COLUMNS: Sealing[] = [
   { table: siteAuthTokens, key: siteAuthTokens.id, sealed: [siteAuthTokens.valueEnc] },
   { table: serverConfig, key: serverConfig.id, sealed: [serverConfig.valueEnc] },
   {
-    table: recipeShares,
-    key: recipeShares.id,
-    sealed: [recipeShares.tokenEnc],
-    lookup: { hash: recipeShares.tokenHash, of: recipeShares.tokenEnc },
+    table: shareLinks,
+    key: shareLinks.id,
+    sealed: [shareLinks.tokenEnc],
+    lookup: { hash: shareLinks.tokenHash, of: shareLinks.tokenEnc },
   },
 ];
 
@@ -243,17 +243,17 @@ async function revokeSharesWithoutToken(tx: DbTransaction): Promise<number> {
   await forEachRow(
     (after, limit) =>
       tx
-        .select({ id: recipeShares.id, version: recipeShares.version })
-        .from(recipeShares)
-        .where(and(keptNoLink, isNull(recipeShares.revokedAt), after))
-        .orderBy(asc(recipeShares.id))
+        .select({ id: shareLinks.id, version: shareLinks.version })
+        .from(shareLinks)
+        .where(and(keptNoLink, isNull(shareLinks.revokedAt), after))
+        .orderBy(asc(shareLinks.id))
         .limit(limit),
-    (lastRow) => gt(recipeShares.id, lastRow.id),
+    (lastRow) => gt(shareLinks.id, lastRow.id),
     async ({ id, version }) => {
       await tx
-        .update(recipeShares)
+        .update(shareLinks)
         .set({ revokedAt: now, updatedAt: now, version: version + 1 })
-        .where(eq(recipeShares.id, id));
+        .where(eq(shareLinks.id, id));
       revoked += 1;
     }
   );

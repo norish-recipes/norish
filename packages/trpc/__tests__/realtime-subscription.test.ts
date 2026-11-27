@@ -156,7 +156,7 @@ vi.mock("@norish/shared-server/logger", () => ({
   createLogger: () => logged,
 }));
 vi.mock("@norish/db", () => ({ isUserServerAdmin: vi.fn() }));
-vi.mock("@norish/db/repositories/recipe-shares", () => ({ getActiveRecipeShareByToken: vi.fn() }));
+vi.mock("@norish/db/repositories/share-links", () => ({ getActiveShareLinkByToken: vi.fn() }));
 vi.mock("@norish/db/repositories/recipes", () => ({ getRecipeFull: vi.fn() }));
 vi.mock("@norish/shared-server/cache/household", () => ({ getCachedHouseholdForUser: vi.fn() }));
 const { RealtimeLaggedError } = await import("@norish/shared-server/realtime/hub");

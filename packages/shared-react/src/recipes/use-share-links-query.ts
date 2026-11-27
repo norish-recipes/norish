@@ -5,23 +5,23 @@ import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type {
-  AdminRecipeShareInventoryDto,
-  RecipeShareInventoryDto,
-  RecipeShareSummaryDto,
-} from "@norish/shared/contracts/dto/recipe-shares";
+  AdminShareLinkInventoryDto,
+  ShareLinkInventoryDto,
+  ShareLinkSummaryDto,
+} from "@norish/shared/contracts/dto/share-links";
 
 import type { ReadStatus } from "../trpc/read-status";
 import { useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
 import { readStatus, rereadAfterWrite } from "../trpc/read-status";
 
-type RecipeSharesQueryResult = {
-  shares: RecipeShareSummaryDto[];
+type ShareLinksQueryResult = {
+  shares: ShareLinkSummaryDto[];
   isLoading: boolean;
   error: unknown;
   queryKey: QueryKey;
   setSharesData: (
-    updater: (prev: RecipeShareSummaryDto[] | undefined) => RecipeShareSummaryDto[] | undefined
+    updater: (prev: ShareLinkSummaryDto[] | undefined) => ShareLinkSummaryDto[] | undefined
   ) => void;
   invalidate: () => void;
 };
@@ -32,23 +32,23 @@ type ShareInventoryQueryResult<TShare> = ReadStatus & {
   invalidate: () => void;
 };
 
-type MyRecipeSharesQueryResult = ShareInventoryQueryResult<RecipeShareInventoryDto>;
-type AdminRecipeSharesQueryResult = ShareInventoryQueryResult<AdminRecipeShareInventoryDto>;
+type MyShareLinksQueryResult = ShareInventoryQueryResult<ShareLinkInventoryDto>;
+type AdminShareLinksQueryResult = ShareInventoryQueryResult<AdminShareLinkInventoryDto>;
 
-export function useRecipeSharesQuery(recipeId: string | null): RecipeSharesQueryResult {
+export function useShareLinksQuery(recipeId: string | null): ShareLinksQueryResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const queryKey = trpc.recipes.shareList.queryKey({ recipeId: recipeId ?? "" });
+  const queryKey = trpc.shareLinks.list.queryKey({ recipeId: recipeId ?? "" });
   const query = useQuery({
-    ...trpc.recipes.shareList.queryOptions({ recipeId: recipeId ?? "" }),
+    ...trpc.shareLinks.list.queryOptions({ recipeId: recipeId ?? "" }),
     enabled: !!recipeId,
   });
 
   const setSharesData = useCallback(
     (
-      updater: (prev: RecipeShareSummaryDto[] | undefined) => RecipeShareSummaryDto[] | undefined
+      updater: (prev: ShareLinkSummaryDto[] | undefined) => ShareLinkSummaryDto[] | undefined
     ) => {
-      queryClient.setQueryData<RecipeShareSummaryDto[]>(queryKey, updater);
+      queryClient.setQueryData<ShareLinkSummaryDto[]>(queryKey, updater);
     },
     [queryClient, queryKey]
   );
@@ -67,14 +67,14 @@ export function useRecipeSharesQuery(recipeId: string | null): RecipeSharesQuery
   };
 }
 
-export function useMyRecipeSharesQuery(): MyRecipeSharesQueryResult {
+export function useMyShareLinksQuery(): MyShareLinksQueryResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const queryKey = trpc.recipes.shareListMine.queryKey();
-  const query = useQuery(trpc.recipes.shareListMine.queryOptions());
+  const queryKey = trpc.shareLinks.listMine.queryKey();
+  const query = useQuery(trpc.shareLinks.listMine.queryOptions());
 
   // Told on the maker's own channel, so a link the maker may no longer view still rereads.
-  useRealtimeSubscription(trpc.recipes.onMyShareEvent, {
+  useRealtimeSubscription(trpc.shareLinks.onMyEvent, {
     onEvent: () => void rereadAfterWrite(queryClient, queryKey),
     liveQueryKeys: [queryKey],
   });
@@ -91,11 +91,11 @@ export function useMyRecipeSharesQuery(): MyRecipeSharesQueryResult {
   };
 }
 
-export function useAdminRecipeSharesQuery(): AdminRecipeSharesQueryResult {
+export function useAdminShareLinksQuery(): AdminShareLinksQueryResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const queryKey = trpc.recipes.shareListAdmin.queryKey();
-  const query = useQuery(trpc.recipes.shareListAdmin.queryOptions());
+  const queryKey = trpc.shareLinks.listAdmin.queryKey();
+  const query = useQuery(trpc.shareLinks.listAdmin.queryOptions());
 
   return {
     shares: query.data ?? [],

@@ -24,6 +24,6 @@ export * from "./ratings";
 export * from "./user-allergies";
 export * from "./planned-items";
 export * from "./site-auth-tokens";
-export * from "./recipe-shares";
+export * from "./share-links";
 export * from "./cookbook";
 export * from "./pantry";

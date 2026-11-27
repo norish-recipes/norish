@@ -105,7 +105,7 @@ describe("createOutboxLink", () => {
       "siteAuthTokens.create",
       "households.join",
       "user.apiKeys.create",
-      "recipes.shareCreate",
+      "shareLinks.create",
     ]) {
       await runLink(mutationOp({ path, input: { id: "x" } }), errorWith(failure));
     }
@@ -114,7 +114,7 @@ describe("createOutboxLink", () => {
     await runLink(mutationOp({ path: "caldav.deleteConfig" }), errorWith(failure));
     await runLink(mutationOp({ path: "households.leave" }), errorWith(failure));
     await runLink(mutationOp({ path: "user.apiKeys.toggle" }), errorWith(failure));
-    await runLink(mutationOp({ path: "recipes.shareRevoke" }), errorWith(failure));
+    await runLink(mutationOp({ path: "shareLinks.revoke" }), errorWith(failure));
     expect(enqueue).toHaveBeenCalledTimes(4);
   });
 
@@ -122,9 +122,9 @@ describe("createOutboxLink", () => {
     const failure = new TypeError("Failed to fetch");
 
     for (const path of [
-      "recipes.shareRevokeAdmin",
-      "recipes.shareReactivateAdmin",
-      "recipes.shareDeleteAdmin",
+      "shareLinks.revokeAdmin",
+      "shareLinks.reactivateAdmin",
+      "shareLinks.deleteAdmin",
     ]) {
       await runLink(mutationOp({ path, input: { id: "x" } }), errorWith(failure));
     }
@@ -518,7 +518,7 @@ describe("createOutboxLink: a whole edit waits behind its pending save", () => {
     expect(result.value).toEqual({ result: { data: { stale: false, version: 4 } } });
   });
 
-  it.each(["cookbooks.update", "recipes.shareUpdate"])(
+  it.each(["cookbooks.update", "shareLinks.update"])(
     "leaves %s with a top-level { id, version } as it was",
     async (path) => {
       const terminal = vi.fn(unreachable);

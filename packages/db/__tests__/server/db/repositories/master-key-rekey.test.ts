@@ -25,8 +25,8 @@ import {
   MASTER_KEY_COLUMNS,
   rekeyMasterKey,
 } from "@norish/db/repositories/master-key";
-import { createRecipeShare, getRecipeShareByToken } from "@norish/db/repositories/recipe-shares";
 import { getConfig, setConfig } from "@norish/db/repositories/server-config";
+import { createShareLink, getShareLinkByToken } from "@norish/db/repositories/share-links";
 import {
   createSiteAuthToken,
   getDecryptedTokensByUserId,
@@ -37,7 +37,7 @@ import * as schema from "@norish/db/schema";
 import {
   cleanDatabase,
   createTestRecipe,
-  createTestRecipeShare,
+  createTestShareLink,
   createTestUser,
   getTestDb,
 } from "../../../helpers/db-test-helpers";
@@ -159,12 +159,12 @@ describe("re-keying to a new Master Key", () => {
     const recipe = await createTestRecipe(userId);
 
     shareToken = (
-      await createRecipeShare(userId, { recipeId: recipe.id, expiresIn: "forever" })
+      await createShareLink(userId, { recipeId: recipe.id, expiresIn: "forever" })
     ).url.replace("/share/", "");
     tokenless = {
-      active: (await createTestRecipeShare(userId, recipe.id, { token: "old-a" })).share?.id,
+      active: (await createTestShareLink(userId, recipe.id, { token: "old-a" })).share?.id,
       revoked: (
-        await createTestRecipeShare(userId, recipe.id, {
+        await createTestShareLink(userId, recipe.id, {
           token: "old-b",
           revokedAt: new Date("2026-01-01"),
         })
@@ -223,7 +223,7 @@ describe("re-keying to a new Master Key", () => {
     initMasterKey(current);
 
     expect(await getUserByEmail("ada@example.com")).toMatchObject({ id: userId, name: "Ada" });
-    expect(await getRecipeShareByToken(shareToken)).toMatchObject({ userId });
+    expect(await getShareLinkByToken(shareToken)).toMatchObject({ userId });
     expect(await getDecryptedTokensByUserId(userId)).toMatchObject([{ value: "site-cookie" }]);
     expect(await getCaldavConfigDecrypted(userId)).toMatchObject({ password: "dav-password" });
     expect(await getConfig(ServerConfigKeys.IMAGE_GENERATION_CONFIG, true)).toMatchObject({
@@ -243,7 +243,7 @@ describe("re-keying to a new Master Key", () => {
 
   it("revokes the share links that kept no token, and counts them", async () => {
     const shares = async () =>
-      new Map((await getTestDb().select().from(schema.recipeShares)).map((row) => [row.id, row]));
+      new Map((await getTestDb().select().from(schema.shareLinks)).map((row) => [row.id, row]));
     const before = await shares();
 
     const { revokedShares } = await rekeyMasterKey(
@@ -259,7 +259,7 @@ describe("re-keying to a new Master Key", () => {
     });
     expect(after.get(tokenless.revoked ?? "")).toEqual(before.get(tokenless.revoked ?? ""));
     initMasterKey(current);
-    expect(await getRecipeShareByToken(shareToken)).toMatchObject({ revokedAt: null });
+    expect(await getShareLinkByToken(shareToken)).toMatchObject({ revokedAt: null });
   });
 
   it("encrypts a value no key opens as legacy plain text, and counts it", async () => {
@@ -415,10 +415,10 @@ describe("re-keying to a new Master Key", () => {
   });
 
   it("revokes more token-less share links than fit on one page", async () => {
-    const [share] = await getTestDb().select().from(schema.recipeShares).limit(1);
+    const [share] = await getTestDb().select().from(schema.shareLinks).limit(1);
 
     await getTestDb()
-      .insert(schema.recipeShares)
+      .insert(schema.shareLinks)
       .values(
         Array.from({ length: 1_100 }, (_, index) => ({
           userId,
@@ -432,9 +432,9 @@ describe("re-keying to a new Master Key", () => {
       fingerprints
     );
     const tokenless = await getTestDb()
-      .select({ revokedAt: schema.recipeShares.revokedAt })
-      .from(schema.recipeShares)
-      .where(isNull(schema.recipeShares.tokenEnc));
+      .select({ revokedAt: schema.shareLinks.revokedAt })
+      .from(schema.shareLinks)
+      .where(isNull(schema.shareLinks.tokenEnc));
 
     expect(revokedShares).toBe(1_101);
     expect(tokenless.filter(({ revokedAt }) => revokedAt === null)).toEqual([]);

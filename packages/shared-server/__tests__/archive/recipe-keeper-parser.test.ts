@@ -86,7 +86,7 @@ function recipeBlock(block: Block = {}): string {
   return `
     <div class="recipe-details">
         <meta content="${id}" itemprop="recipeId">
-        <meta content="" itemprop="recipeShareId">
+        <meta content="" itemprop="shareLinkId">
         <meta content="${block.favourite ?? "False"}" itemprop="recipeIsFavourite">
         <meta content="${block.rating ?? "0"}" itemprop="recipeRating">
         <table><tr><td>

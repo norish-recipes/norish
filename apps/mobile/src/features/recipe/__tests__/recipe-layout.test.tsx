@@ -40,7 +40,7 @@ vi.mock("@norish/shared-react/config", () => ({ useIngredientsSubscription: vi.f
 vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/shared-react/recipes")>()),
   useRecipeEnrichmentSubscription: vi.fn(),
-  useRecipeShareSubscription: vi.fn(),
+  useShareLinkSubscription: vi.fn(),
   useRecipeSubscription: vi.fn(),
 }));
 vi.mock("../components/screen-keep-awake", () => ({ ScreenKeepAwake: () => null }));

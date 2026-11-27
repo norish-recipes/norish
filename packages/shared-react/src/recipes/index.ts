@@ -52,15 +52,15 @@ export {
 } from "./use-recipes-subscription";
 export type { ShareLinkAction } from "./share-link-rules";
 export { revokeIsFinal, shareLinkActions } from "./share-link-rules";
-export { useAdminRecipeShareMutations } from "./use-admin-recipe-share-mutations";
-export type { ShareLinkMutations } from "./use-recipe-share-mutations";
-export { useRecipeShareMutations } from "./use-recipe-share-mutations";
-export { useRecipeShareSubscription } from "./use-recipe-share-subscription";
+export { useAdminShareLinkMutations } from "./use-admin-share-link-mutations";
+export type { ShareLinkMutations } from "./use-share-link-mutations";
+export { useShareLinkMutations } from "./use-share-link-mutations";
+export { useShareLinkSubscription } from "./use-share-link-subscription";
 export {
-  useAdminRecipeSharesQuery,
-  useMyRecipeSharesQuery,
-  useRecipeSharesQuery,
-} from "./use-recipe-shares-query";
+  useAdminShareLinksQuery,
+  useMyShareLinksQuery,
+  useShareLinksQuery,
+} from "./use-share-links-query";
 export { useShareLink } from "./use-share-link";
 export { useSharePublicConfigQuery } from "./use-share-public-config-query";
 export { useSharedRecipeQuery } from "./use-shared-recipe-query";

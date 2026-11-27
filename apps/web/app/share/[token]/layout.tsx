@@ -18,8 +18,8 @@ export default async function SharedRecipeLayout({
     <QuerySeed
       reads={async (trpc, client) => {
         const recipe = [
-          client.query(trpc.recipes.getShared.queryOptions({ token })),
-          client.query(trpc.recipes.sharePublicConfig.queryOptions({ token })),
+          client.query(trpc.shareLinks.getShared.queryOptions({ token })),
+          client.query(trpc.shareLinks.publicConfig.queryOptions({ token })),
         ];
         const { userId, preferences } = await readRequestProfile();
 

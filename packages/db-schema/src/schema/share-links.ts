@@ -4,8 +4,8 @@ import { users } from "./auth";
 import { recipes } from "./recipes";
 import { mutableRowColumns } from "./shared";
 
-export const recipeShares = pgTable(
-  "recipe_shares",
+export const shareLinks = pgTable(
+  "share_links",
   {
     id: uuid("id").defaultRandom().primaryKey(),
     userId: text("user_id")
@@ -22,8 +22,8 @@ export const recipeShares = pgTable(
     ...mutableRowColumns,
   },
   (t) => [
-    index("idx_recipe_shares_user_id").on(t.userId),
-    index("idx_recipe_shares_recipe_id").on(t.recipeId),
-    unique("uq_recipe_shares_token_hash").on(t.tokenHash),
+    index("idx_share_links_user_id").on(t.userId),
+    index("idx_share_links_recipe_id").on(t.recipeId),
+    unique("uq_share_links_token_hash").on(t.tokenHash),
   ]
 );

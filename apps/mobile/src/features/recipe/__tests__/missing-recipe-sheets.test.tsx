@@ -62,18 +62,18 @@ vi.mock("@norish/shared-react/recipes", async () => {
     },
     usePageServings: () => 1,
     useRecipePageStore: () => vi.fn(),
-    useRecipeShareMutations: () => ({}),
-    useRecipeSharesQuery: () => ({ shares: [], isLoading: false }),
+    useShareLinkMutations: () => ({}),
+    useShareLinksQuery: () => ({ shares: [], isLoading: false }),
   };
 });
 
 const { RecipeServingsScreen } = await import("../screens/recipe-servings-screen");
-const { RecipeShareScreen } = await import("../screens/recipe-share-screen");
+const { ShareLinkScreen } = await import("../screens/recipe-share-screen");
 
 describe("a recipe's sheets opened on a recipe that is gone", () => {
   it.each([
     ["Servings", RecipeServingsScreen],
-    ["Share", RecipeShareScreen],
+    ["Share", ShareLinkScreen],
   ])("%s shows the not-found state instead of throwing", (_, Screen) => {
     render(<Screen />);
 
