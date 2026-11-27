@@ -98,7 +98,10 @@ async function writeCopy(
   mintedId: string,
   write: () => Promise<CreateRecipeResult | null>
 ): Promise<CreateRecipeResult | null> {
-  const created = await write();
+  const created = await write().catch(async (err: unknown) => {
+    await deleteRecipeImagesDir(mintedId);
+    throw err;
+  });
 
   if (created?.recipeId !== mintedId) await deleteRecipeImagesDir(mintedId);
 

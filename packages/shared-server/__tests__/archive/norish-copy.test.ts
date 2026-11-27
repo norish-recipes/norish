@@ -36,6 +36,7 @@ vi.mock("@norish/shared-server/recipes/imported-recipe", async (importOriginal) 
 });
 
 const { createImportedRecipe } = await import("@norish/shared-server/recipes/imported-recipe");
+const { deleteRecipeImagesDir } = await import("@norish/shared-server/media/storage");
 const { copyCookbookToHousehold, copyRecipesToHousehold } =
   await import("@norish/shared-server/archive/norish-copy");
 
@@ -212,5 +213,22 @@ describe("copying a shared recipe into a household", () => {
       before.recipes[0]!.recipeId
     );
     expect(await recipeCount(reader.householdId)).toBe(2);
+  });
+
+  it("removes the media a copy wrote when its write fails", async () => {
+    const source = await createTestRecipe(sharerId, { name: "Pilaf", url: null });
+    const shareLinkId = await linkTo({ kind: "recipe", id: source.id });
+
+    vi.mocked(createImportedRecipe).mockRejectedValueOnce(new Error("write failed"));
+    await expect(
+      copyRecipesToHousehold(reader, [
+        { recipeId: source.id, savedFrom: { shareLinkId, recipeId: source.id } },
+      ])
+    ).rejects.toThrow("write failed");
+
+    const mintedId = vi.mocked(createImportedRecipe).mock.lastCall![0];
+
+    expect(deleteRecipeImagesDir).toHaveBeenCalledWith(mintedId);
+    expect(await recipeCount(reader.householdId)).toBe(0);
   });
 });
