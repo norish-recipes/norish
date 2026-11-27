@@ -8,7 +8,8 @@ import { useKeepsCurrent, useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
 import { useShareLinkCacheHelpers } from "./use-share-link-cache";
 
-/** Keeps a recipe's or cookbook's links, and the inventories, current while mounted. */
+/** Keeps one target's links (a recipe, cookbook or planned recipe), and the inventories, current
+ * while mounted. */
 export function useShareLinkSubscription(target: ShareLinkTargetDto | null) {
   const trpc = useTRPC();
   const {

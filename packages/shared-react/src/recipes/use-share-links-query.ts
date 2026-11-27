@@ -35,7 +35,7 @@ type ShareInventoryQueryResult<TShare> = ReadStatus & {
 type MyShareLinksQueryResult = ShareInventoryQueryResult<ShareLinkInventoryDto>;
 type AdminShareLinksQueryResult = ShareInventoryQueryResult<AdminShareLinkInventoryDto>;
 
-/** The caller's links to one recipe or cookbook; null reads nothing. */
+/** The caller's links to one recipe, cookbook or planned recipe; null reads nothing. */
 export function useShareLinksQuery(target: ShareLinkTargetDto | null): ShareLinksQueryResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();

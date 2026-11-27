@@ -46,7 +46,8 @@ function formatDate(date: Date | null) {
   return new Date(date).toLocaleString();
 }
 
-/** Make and manage the Share Links of one recipe or cookbook: the new link above, then the rest. */
+/** Make and manage the Share Links of one target (a recipe, cookbook or planned recipe): the new
+ * link above, then the rest. */
 export default function ShareLinkPanel({ target, name, open, onOpenChange }: Props) {
   const t = useTranslations("recipes.sharePanel");
   const { shares, isLoading: isLoadingShares } = useShareLinksQuery(target);

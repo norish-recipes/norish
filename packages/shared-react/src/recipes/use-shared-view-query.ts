@@ -7,7 +7,8 @@ import type { PublicSharedViewDTO } from "@norish/shared/contracts";
 import { useTRPC } from "../trpc";
 import { retryUnlessNotFound } from "../trpc/not-found";
 
-/** What a Share Link shows: its recipe or cookbook, or with `recipeId` a recipe of its cookbook. */
+/** What a Share Link shows: its recipe, cookbook or planned recipe, or with `recipeId` a recipe of
+ * its cookbook. */
 export function useSharedViewQuery(
   token: string,
   recipeId: string | null = null

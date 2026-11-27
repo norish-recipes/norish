@@ -81,7 +81,7 @@ export function useSharedRecipe(): PublicRecipeViewDTO {
   const recipeId = useSharePageStore((state) => state.recipeId);
   const held = use(SharedRecipeContext);
   const { view } = useSharedViewQuery(token, recipeId);
-  const recipe = view && view.kind !== "cookbook" ? view.recipe : held;
+  const recipe = view?.kind === "recipe" || view?.kind === "plannedRecipe" ? view.recipe : held;
 
   if (!recipe) throw new Error("Shared recipe not loaded");
 

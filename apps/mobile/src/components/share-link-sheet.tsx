@@ -194,8 +194,8 @@ function ShareRowsSkeleton() {
   );
 }
 
-/** A recipe's or cookbook's Share Links for the screen's own sheet: Create as its confirm action,
- * the expiry and the links as its content. */
+/** One target's Share Links (a recipe, cookbook or planned recipe) for the screen's own sheet:
+ * Create as its confirm action, the expiry and the links as its content. */
 export function useShareLinkSheet(target: ShareLinkTargetDto): {
   actions: SheetActions;
   body: React.ReactNode;
