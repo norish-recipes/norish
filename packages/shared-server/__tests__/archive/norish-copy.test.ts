@@ -9,8 +9,9 @@ import {
   createCookbook,
   getCookbookRow,
 } from "@norish/db/repositories/cookbooks";
+import { cuisinesForNames } from "@norish/db/repositories/cuisines";
 import { createShareLink } from "@norish/db/repositories/share-links";
-import { recipes as recipesTable } from "@norish/db/schema";
+import { recipeCuisines, recipes as recipesTable } from "@norish/db/schema";
 
 import {
   createTestRecipe,
@@ -233,8 +234,12 @@ describe("copying a shared recipe into a household", () => {
     expect(await recipeCount(reader.householdId)).toBe(0);
   });
 
-  it("carries no more than the Share Link page shows", async () => {
+  it("carries the recipe's Cuisines and origin, but not its provenance note", async () => {
     const source = await createTestRecipe(sharerId, { name: "Tagine", url: null });
+    const [moroccan] = await cuisinesForNames(testHouseholdOf(sharerId), ["Moroccan"], {
+      create: false,
+    });
+    const [fassi] = await cuisinesForNames(testHouseholdOf(sharerId), ["Fassi"], { create: true });
 
     await getTestDb()
       .update(recipesTable)
@@ -246,19 +251,26 @@ describe("copying a shared recipe into a household", () => {
         provenanceNote: "Grandmother's",
       })
       .where(eq(recipesTable.id, source.id));
+    await getTestDb()
+      .insert(recipeCuisines)
+      .values([
+        { recipeId: source.id, cuisineId: moroccan!.id, order: 0 },
+        { recipeId: source.id, cuisineId: fassi!.id, order: 1 },
+      ]);
     const shareLinkId = await linkTo({ kind: "recipe", id: source.id });
 
     const [copy] = await copyRecipesToHousehold(reader, [
       { recipeId: source.id, savedFrom: { shareLinkId, recipeId: source.id } },
     ]);
 
+    // The reader's household never used Moroccan; Fassi is the sharer's own, so the import drops it.
     expect(await getRecipeFull(copy!.recipeId)).toMatchObject({
       notes: "Shown on the page",
-      originCountry: null,
-      originCountryName: null,
-      originRegion: null,
+      originCountry: "MA",
+      originCountryName: "Morocco",
+      originRegion: "Fez",
       provenanceNote: null,
-      cuisines: [],
+      cuisines: [expect.objectContaining({ id: moroccan!.id, name: "Moroccan" })],
     });
   });
 });

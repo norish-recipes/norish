@@ -32,16 +32,9 @@ export type RecipeToCopy = { recipeId: string; savedFrom?: SavedFrom };
 /** The reader's household's recipe for a source; `inserted` when this save wrote it. */
 export type CopiedRecipe = { sourceId: string; recipeId: string; inserted?: CreateRecipeResult };
 
-/** A copy carries what the Share Link page shows: no Cuisines, origin or provenance. */
-function asShown(recipe: FullRecipeDTO): FullRecipeDTO {
-  return {
-    ...recipe,
-    cuisines: [],
-    originCountry: null,
-    originCountryName: null,
-    originRegion: null,
-    provenanceNote: null,
-  };
+/** A copy carries the recipe's facts, Cuisines and origin included, but not its provenance note. */
+function asCopied(recipe: FullRecipeDTO): FullRecipeDTO {
+  return { ...recipe, provenanceNote: null };
 }
 
 /** The reader's household's copy of each recipe, mapped in as a Recipe Archive import maps it.
@@ -60,7 +53,7 @@ export async function copyRecipesToHousehold(
     await buffer(
       streamNorishArchive({
         records: (async function* () {
-          for (const recipe of recipes) yield await archiveRecordOf(asShown(recipe));
+          for (const recipe of recipes) yield await archiveRecordOf(asCopied(recipe));
         })(),
         exporter: { name: null, origin: SERVER_CONFIG.AUTH_URL },
         exportedAt: new Date(),
