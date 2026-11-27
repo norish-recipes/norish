@@ -10,6 +10,7 @@ const spies = vi.hoisted(() => ({
   // The links the server reads back, by share; none while offline.
   stored: new Map<string, string>(),
   readLink: vi.fn<(id: string, enabled?: boolean) => string | null>(),
+  connectivity: { isOffline: false },
 }));
 const passThrough = ({ children }: Props) => <div>{children}</div>;
 
@@ -38,6 +39,9 @@ vi.mock("@/components/slice-row", () => ({ SliceHairline: () => null }));
 vi.mock("@/hooks/use-token-color", () => ({ useTokenColor: () => "grey" }));
 vi.mock("@/lib/network/server-url", () => ({
   useServerUrl: () => (path: string) => `https://norish.example${path}`,
+}));
+vi.mock("@norish/shared-react/offline/react", () => ({
+  useConnectivity: () => spies.connectivity,
 }));
 vi.mock("@/lib/share-subtitle", () => ({ shareSubtitle: () => "" }));
 
@@ -71,6 +75,7 @@ describe("useShareLinkSheet", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     spies.stored.clear();
+    spies.connectivity.isOffline = false;
   });
 
   it("gives every current link the reader made its link row, read back from the server", () => {
@@ -95,5 +100,15 @@ describe("useShareLinkSheet", () => {
     render(<Sheet />);
 
     expect(screen.queryByTestId("recipe-share-url")).toBeNull();
+  });
+
+  it("asks the server for no link while offline", () => {
+    spies.connectivity.isOffline = true;
+    spies.stored.set("share-1", "/share/abc");
+    shares.rows = [share("share-1", "active"), share("share-2", "active")];
+    render(<Sheet />);
+
+    expect(screen.queryByTestId("recipe-share-url")).toBeNull();
+    expect(spies.readLink).not.toHaveBeenCalledWith(expect.any(String), true);
   });
 });

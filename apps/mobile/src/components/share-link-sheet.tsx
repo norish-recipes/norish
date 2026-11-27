@@ -18,6 +18,7 @@ import { Skeleton } from "heroui-native";
 import { useIntl } from "react-intl";
 
 import type { CreateShareLinkInputDto, ShareLinkTargetDto } from "@norish/shared/contracts";
+import { useConnectivity } from "@norish/shared-react/offline/react";
 import {
   shareLinkActions,
   useShareLinkMutations,
@@ -57,8 +58,9 @@ function ShareRow({
   const intl = useIntl();
   const toUrl = useServerUrl();
   const current = share.status === "active" && share.hasLink;
-  // Never persisted, so offline the row simply has no link.
-  const stored = useShareLinkUrl(share.id, current && !made);
+  const { isOffline } = useConnectivity();
+  // Never persisted and only the server knows it, so offline the row has no link and asks for none.
+  const stored = useShareLinkUrl(share.id, current && !made && !isOffline);
   const url = current ? (made ?? (stored ? toUrl(stored) : null)) : null;
   const { revokeShare, reactivateShare, deleteShare } = useShareLinkMutations(target);
   const t = useShareT();
