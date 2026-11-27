@@ -38,3 +38,15 @@ Spec:
 - P1 fix: deleting a planned item removes its link (decided: the link goes, since nothing is left to reactivate) but tells nobody; the delete announces the removed links. The old-calendar cleanup stays silent: rejected for that path, nobody watches past dates.
 - P2 fix (bug): a planned recipe turned into a note (its owner deleted their account) keeps its link, and the admin moderation list then fails to load. A note has no link: remove it when the item becomes a note.
 - P3 fix: the web share panel stays open after its item is deleted or becomes a note; mobile closes.
+
+Fix round 1 (b1c855c61..8ed4197c2): S1-S5, P1-P3 fixed. Gates green at 8ed4197c2 on an independent run; E2E `planned-recipe-share-links` and `cookbook-share-links` pass.
+
+### Re-review of fix round 1
+
+- R1 fix: a link made while its item is turning into a note can still slip in, and the moderation list would fail on it. Guard at the read: the moderation query leaves out links whose target is gone, as the maker's inventory does.
+- R2 reject: a link made in the instant between collecting links and the cascade goes unannounced; the inventory corrects itself on its next read.
+- R3 fix: the calendar delete takes links then the planned row, account deletion the other way round; one order for both.
+- R4 verify: after a recipe is deleted, an open calendar (and so the share panel) may keep its planned entries until a reread. Fix only if this ticket caused it; otherwise it is older behaviour to report.
+- R5 verify: `gone: isRead && !planned` must not close the share UI while the calendar read is still partial or in flight.
+
+This is the last fix round inside this ticket; anything further goes to the whole-branch review.
