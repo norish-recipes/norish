@@ -12,7 +12,7 @@ Settled in a `/grill-with-docs` session on 2026-11-25.
 
 ## Problem Statement
 
-Typing a recipe search or a grocery name means typing every letter, even for the name the household writes every week. "Delete done" also throws away the only record of what the household buys, so nothing can offer it back.
+Typing a recipe search or a grocery name means typing every letter, even for the name the household writes every week. Clearing groceries off the list also throws away the only record of what the household buys, so nothing can offer it back.
 
 ## Solution
 
@@ -21,16 +21,16 @@ While typing, Norish offers up to three Completions. Choosing one fills the fiel
 - **Where:** web Library search, mobile Search, the web add-grocery panel and the mobile add-groceries sheet. Pickers (ingredient picker, store-product ComboBox, cookbook pickers, mini-recipes, admin model picker) are out of scope.
 - **Web:** the best Completion that continues the typed text shows as ghost text after it; Tab or → at the end of the text accepts it. Up to three Completions show as plain buttons after the field.
 - **Mobile:** no ghost text. Search's typing-suggestion rows each get a ↖ fill arrow; the add-groceries sheet gets a row of up to three chips under the name field.
-- **Groceries:** clearing done groceries archives them instead of deleting them. Archived Groceries are where grocery Completions come from.
+- **Groceries:** every bulk removal archives the groceries instead of deleting them. Archived Groceries are where grocery Completions come from.
 
 ## Decisions
 
 ### Archived Groceries
 
-- **Clearing done archives.** The per-store and per-recipe-section "Delete done" actions archive the done groceries they clear. Labels in the app stay as they are; the user is not told.
-- **Deleting deletes.** Deleting one grocery, and Delete in selection mode, stay hard deletes. That is also how a typo is forgotten; otherwise it ages out.
+- **Bulk removals archive.** "Delete done", "Clear all", clearing the list and deleting a Store with its groceries archive every grocery they remove, open or done. Labels in the app stay as they are; the user is not told.
+- **Deleting one deletes.** Deleting one grocery is the only hard delete. That is also how a typo is forgotten; otherwise it ages out.
 - **No archive UI.** Nobody sees, browses or restores an Archived Grocery.
-- **Retention stays per row.** The nightly cleanup (`packages/queue/src/scheduler/old-groceries-cleanup.ts`) keeps deleting done, non-recurring rows older than `SCHEDULER_CLEANUP_MONTHS`, archived or not. No new setting.
+- **Retention stays per row.** The nightly cleanup (`packages/queue/src/scheduler/old-groceries-cleanup.ts`) deletes every archived row, and every done, non-recurring row on the list, older than `SCHEDULER_CLEANUP_MONTHS`. No new setting.
 - **No "hit" tracking.** Every add is a row of its own, so a name lives as long as its newest row. Accepting a Completion is an ordinary add.
 - **Archived rows are off the list everywhere:** the list read, pricing (`packages/trpc/src/routers/stores/pricing.ts` reads done rows today) and realtime, which tells other members they left exactly as a delete does today.
 
