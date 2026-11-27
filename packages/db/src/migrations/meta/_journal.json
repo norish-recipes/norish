@@ -666,6 +666,13 @@
       "when": 1795799243881,
       "tag": "0094_share_links_rename",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1795799575646,
+      "tag": "0095_share_link_targets",
+      "breakpoints": true
     }
   ]
 }

@@ -96,7 +96,10 @@ describe("a Master Key rotation at boot, over real Postgres and Valkey", () => {
       body: { userId, name: "Scripts" },
     });
     const recipe = await createTestRecipe(userId);
-    const share = await createShareLink(userId, { recipeId: recipe.id, expiresIn: "forever" });
+    const share = await createShareLink(userId, {
+      target: { kind: "recipe", id: recipe.id },
+      expiresIn: "forever",
+    });
 
     await (
       await first.auth.$context

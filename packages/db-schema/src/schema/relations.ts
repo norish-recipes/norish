@@ -41,6 +41,7 @@ export const cookbooksRelations = relations(cookbooks, ({ one, many }) => ({
     references: [users.id],
   }),
   members: many(cookbookRecipes),
+  shares: many(shareLinks),
 }));
 
 export const cookbookRecipesRelations = relations(cookbookRecipes, ({ one }) => ({
@@ -262,6 +263,10 @@ export const shareLinksRelations = relations(shareLinks, ({ one }) => ({
   recipe: one(recipes, {
     fields: [shareLinks.recipeId],
     references: [recipes.id],
+  }),
+  cookbook: one(cookbooks, {
+    fields: [shareLinks.cookbookId],
+    references: [cookbooks.id],
   }),
 }));
 

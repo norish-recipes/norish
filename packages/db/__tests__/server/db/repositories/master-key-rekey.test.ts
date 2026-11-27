@@ -159,7 +159,10 @@ describe("re-keying to a new Master Key", () => {
     const recipe = await createTestRecipe(userId);
 
     shareToken = (
-      await createShareLink(userId, { recipeId: recipe.id, expiresIn: "forever" })
+      await createShareLink(userId, {
+        target: { kind: "recipe", id: recipe.id },
+        expiresIn: "forever",
+      })
     ).url.replace("/share/", "");
     tokenless = {
       active: (await createTestShareLink(userId, recipe.id, { token: "old-a" })).share?.id,

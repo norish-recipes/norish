@@ -1,14 +1,18 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
+import type { PermissionAction } from "@norish/auth/permissions";
 import type {
-  ShareLinkDto,
   ShareLinkLifecycleEventDto,
+  ShareLinkSummaryDto,
+  ShareLinkTargetDto,
 } from "@norish/shared/contracts/dto/share-links";
 import { TimerKeywordsSchema, UnitsMapSchema } from "@norish/config/zod/server-config";
 import {
   createShareLink,
   deleteShareLink,
+  getActiveShareLinkByToken,
+  getPublicCookbookView,
   getPublicRecipeView,
   getShareLinkById,
   getShareLinkInventoryByUserId,
@@ -17,7 +21,10 @@ import {
   getShareLinkUrl,
   hasKeptLink,
   reactivateShareLink,
+  resolveSharedRecipeId,
   revokeShareLink,
+  sharedRecipePath,
+  shareLinkTarget,
   toShareLinkSummary,
   updateShareLink,
 } from "@norish/db/repositories/share-links";
@@ -28,7 +35,7 @@ import {
 } from "@norish/shared-server/config/server-config-loader";
 import { ingredientIconAddresses } from "@norish/shared-server/ingredients/icons";
 import { trpcLogger as log } from "@norish/shared-server/logger";
-import { recipeAudience } from "@norish/shared-server/realtime/audience";
+import { cookbookAudience, recipeAudience } from "@norish/shared-server/realtime/audience";
 import { shareLinks } from "@norish/shared-server/realtime/share-links";
 import {
   AdminShareLinkInventorySchema,
@@ -36,8 +43,10 @@ import {
   DeleteShareLinkInputSchema,
   GetShareLinkInputSchema,
   ListShareLinksInputSchema,
-  PublicRecipeViewSchema,
+  PublicSharedViewSchema,
   ReactivateShareLinkInputSchema,
+  ResolveSharedViewInputSchema,
+  RevokeShareLinkInputSchema,
   ShareLinkCreatedSchema,
   ShareLinkDeleteResultSchema,
   ShareLinkInventorySchema,
@@ -45,33 +54,38 @@ import {
   ShareLinkMutationResultSchema,
   ShareLinkSummarySchema,
   ShareLinkUrlSchema,
-  RevokeShareLinkInputSchema,
   UpdateShareLinkInputSchema,
 } from "@norish/shared/contracts/zod/share-links";
 
-import { adminProcedure, authedProcedure, sharedRecipeProcedure } from "../../middleware";
+import type { AuthedProcedureContext } from "../../middleware";
+import { adminProcedure, authedProcedure, shareLinkProcedure } from "../../middleware";
 import { realtimeSubscription } from "../../realtime-subscription";
-import { router } from "../../trpc";
+import { publicProcedure, router } from "../../trpc";
+import { assertCookbookAccess } from "../cookbooks/helpers";
 import { assertRecipeAccess } from "../recipes/helpers";
 
+type AnnouncedShare = Pick<ShareLinkSummaryDto, "id" | "target" | "version" | "userId">;
+
 function toShareLinkLifecycleEvent(
-  share: Pick<ShareLinkDto, "id" | "recipeId" | "version">,
+  share: AnnouncedShare,
   type: ShareLinkLifecycleEventDto["type"]
 ) {
   return ShareLinkLifecycleEventSchema.parse({
     type,
-    recipeId: share.recipeId,
+    target: share.target,
     shareId: share.id,
     version: share.version,
   });
 }
 
-/** The recipe's audience hears it, and the maker's own devices whether or not they may view it. */
-async function emitShareLinkEvent(
-  share: Pick<ShareLinkDto, "id" | "recipeId" | "version" | "userId">,
-  type: ShareLinkLifecycleEventDto["type"]
-) {
-  const audience = await recipeAudience(share.recipeId);
+/** Whoever may see what the link names, as its household is now; null once it is gone. */
+function targetAudience(target: ShareLinkTargetDto) {
+  return target.kind === "recipe" ? recipeAudience(target.id) : cookbookAudience(target.id);
+}
+
+/** The target's audience hears it, and the maker's own devices whether or not they may view it. */
+async function emitShareLinkEvent(share: AnnouncedShare, type: ShareLinkLifecycleEventDto["type"]) {
+  const audience = await targetAudience(share.target);
 
   if (audience) {
     await shareLinks.publish(
@@ -81,19 +95,28 @@ async function emitShareLinkEvent(
     );
   }
 
-  await shareLinks.publish(
-    "myEvent",
-    { kind: type, shareId: share.id },
-    { userId: share.userId }
-  );
+  await shareLinks.publish("myEvent", { kind: type, shareId: share.id }, { userId: share.userId });
 }
 
-async function getOwnedShareOrThrow(ctx: { user: { id: string } }, shareId: string) {
+/** A link's maker must still be able to edit what it names to manage it. */
+async function assertTargetAccess(
+  ctx: AuthedProcedureContext,
+  target: ShareLinkTargetDto,
+  action: PermissionAction
+) {
+  if (target.kind === "recipe") await assertRecipeAccess(ctx, target.id, action);
+  else await assertCookbookAccess(ctx, target.id, action);
+}
+
+/** The caller's own link, while they may still edit what it names. */
+async function getManagedShareOrThrow(ctx: AuthedProcedureContext, shareId: string) {
   const share = await getShareLinkById(shareId);
 
   if (!share || share.userId !== ctx.user.id) {
-    throw new TRPCError({ code: "NOT_FOUND", message: "Recipe share not found" });
+    throw new TRPCError({ code: "NOT_FOUND", message: "Share link not found" });
   }
+
+  await assertTargetAccess(ctx, shareLinkTarget(share), "edit");
 
   return share;
 }
@@ -101,7 +124,7 @@ async function getOwnedShareOrThrow(ctx: { user: { id: string } }, shareId: stri
 async function getShareOrThrow(shareId: string) {
   const share = await getShareLinkById(shareId);
 
-  if (!share) throw new TRPCError({ code: "NOT_FOUND", message: "Recipe share not found" });
+  if (!share) throw new TRPCError({ code: "NOT_FOUND", message: "Share link not found" });
 
   return share;
 }
@@ -141,7 +164,7 @@ function reactivateShare(share: ShareRow, version: number) {
 async function deleteShare(share: ShareRow, version: number) {
   const result = await deleteShareLink(share.id, version);
 
-  if (!result.stale) await emitShareLinkEvent(share, "deleted");
+  if (!result.stale) await emitShareLinkEvent(toShareLinkSummary(share), "deleted");
 
   return { success: true as const, stale: result.stale };
 }
@@ -150,9 +173,9 @@ const create = authedProcedure
   .input(CreateShareLinkInputSchema)
   .output(ShareLinkCreatedSchema)
   .mutation(async ({ ctx, input }) => {
-    await assertRecipeAccess(ctx, input.recipeId, "edit");
+    await assertTargetAccess(ctx, input.target, "edit");
 
-    log.info({ userId: ctx.user.id, recipeId: input.recipeId }, "Creating recipe share");
+    log.info({ userId: ctx.user.id, target: input.target }, "Creating share link");
 
     const share = await createShareLink(ctx.user.id, input);
 
@@ -165,9 +188,9 @@ const list = authedProcedure
   .input(ListShareLinksInputSchema)
   .output(z.array(ShareLinkSummarySchema))
   .query(async ({ ctx, input }) => {
-    await assertRecipeAccess(ctx, input.recipeId, "edit");
+    await assertTargetAccess(ctx, input.target, "edit");
 
-    return getShareLinksByUserId(ctx.user.id, input.recipeId);
+    return getShareLinksByUserId(ctx.user.id, input.target);
   });
 
 const listMine = authedProcedure
@@ -178,9 +201,7 @@ const get = authedProcedure
   .input(GetShareLinkInputSchema)
   .output(ShareLinkSummarySchema)
   .query(async ({ ctx, input }) => {
-    const share = await getOwnedShareOrThrow(ctx, input.id);
-
-    await assertRecipeAccess(ctx, share.recipeId, "edit");
+    const share = await getManagedShareOrThrow(ctx, input.id);
 
     return toShareLinkSummary(share);
   });
@@ -189,9 +210,7 @@ const update = authedProcedure
   .input(UpdateShareLinkInputSchema)
   .output(ShareLinkMutationResultSchema)
   .mutation(async ({ ctx, input }) => {
-    const share = await getOwnedShareOrThrow(ctx, input.id);
-
-    await assertRecipeAccess(ctx, share.recipeId, "edit");
+    const share = await getManagedShareOrThrow(ctx, input.id);
 
     return writeShare(share, () => updateShareLink(input), "updated");
   });
@@ -200,9 +219,7 @@ const revoke = authedProcedure
   .input(RevokeShareLinkInputSchema)
   .output(ShareLinkMutationResultSchema)
   .mutation(async ({ ctx, input }) => {
-    const share = await getOwnedShareOrThrow(ctx, input.id);
-
-    await assertRecipeAccess(ctx, share.recipeId, "edit");
+    const share = await getManagedShareOrThrow(ctx, input.id);
 
     return writeShare(share, () => revokeShareLink(input.id, input.version), "revoked");
   });
@@ -211,9 +228,7 @@ const reactivate = authedProcedure
   .input(ReactivateShareLinkInputSchema)
   .output(ShareLinkMutationResultSchema)
   .mutation(async ({ ctx, input }) => {
-    const share = await getOwnedShareOrThrow(ctx, input.id);
-
-    await assertRecipeAccess(ctx, share.recipeId, "edit");
+    const share = await getManagedShareOrThrow(ctx, input.id);
 
     return reactivateShare(share, input.version);
   });
@@ -223,9 +238,7 @@ const url = authedProcedure
   .input(GetShareLinkInputSchema)
   .output(ShareLinkUrlSchema)
   .query(async ({ ctx, input }) => {
-    const share = await getOwnedShareOrThrow(ctx, input.id);
-
-    await assertRecipeAccess(ctx, share.recipeId, "edit");
+    const share = await getManagedShareOrThrow(ctx, input.id);
 
     return { url: getShareLinkUrl(share) };
   });
@@ -234,9 +247,7 @@ const remove = authedProcedure
   .input(DeleteShareLinkInputSchema)
   .output(ShareLinkDeleteResultSchema)
   .mutation(async ({ ctx, input }) => {
-    const share = await getOwnedShareOrThrow(ctx, input.id);
-
-    await assertRecipeAccess(ctx, share.recipeId, "edit");
+    const share = await getManagedShareOrThrow(ctx, input.id);
 
     return deleteShare(share, input.version);
   });
@@ -269,22 +280,36 @@ const removeAdmin = adminProcedure
     return deleteShare(await getShareOrThrow(input.id), input.version);
   });
 
-const getShared = sharedRecipeProcedure.output(PublicRecipeViewSchema).query(async ({ ctx }) => {
-  const publicRecipe = await getPublicRecipeView(
-    ctx.sharedRecipe.share.recipeId,
-    ctx.sharedRecipe.token,
-    // Each line's icon by address: the public view carries no ids to look one up by.
-    ingredientIconAddresses
-  );
+// A link opens what it names; a cookbook's link also opens each recipe in it now, under its token.
+const getShared = publicProcedure
+  .input(ResolveSharedViewInputSchema)
+  .output(PublicSharedViewSchema)
+  .query(async ({ input }) => {
+    const share = await getActiveShareLinkByToken(input.token, { touchLastAccessedAt: true });
+    const recipeId = input.recipeId ?? null;
 
-  if (!publicRecipe) {
-    throw new TRPCError({ code: "NOT_FOUND", message: "Shared recipe not found" });
-  }
+    if (share?.cookbookId && recipeId === null) {
+      const cookbook = await getPublicCookbookView(share, input.token);
 
-  return publicRecipe;
-});
+      if (cookbook) return { kind: "cookbook" as const, cookbook };
+    }
 
-const sharePublicConfig = sharedRecipeProcedure
+    const sharedRecipeId = share ? await resolveSharedRecipeId(share, recipeId) : null;
+    const recipe = sharedRecipeId
+      ? await getPublicRecipeView(
+          sharedRecipeId,
+          sharedRecipePath(input.token, share?.cookbookId ? sharedRecipeId : null),
+          // Each line's icon by address: the public view carries no ids to look one up by.
+          ingredientIconAddresses
+        )
+      : null;
+
+    if (!recipe) throw new TRPCError({ code: "NOT_FOUND", message: "Share link not found" });
+
+    return { kind: "recipe" as const, recipe };
+  });
+
+const sharePublicConfig = shareLinkProcedure
   .output(
     z.object({
       units: UnitsMapSchema,

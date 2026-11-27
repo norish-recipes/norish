@@ -55,7 +55,7 @@ test("a recipe image is served to a signed-in reader and a share link, never wit
     aiStack.baseURL,
     aiStack.ownerCookies,
     "shareLinks.create",
-    { recipeId: id }
+    { target: { kind: "recipe", id } }
   );
   const signedIn = await request.newContext({
     baseURL: aiStack.baseURL,
@@ -104,7 +104,7 @@ test("a share link's page shows its images signed out", async ({ browser, aiStac
     aiStack.baseURL,
     aiStack.ownerCookies,
     "shareLinks.create",
-    { recipeId: id }
+    { target: { kind: "recipe", id } }
   );
   const context = await browser.newContext({ baseURL: aiStack.baseURL });
   const page = await context.newPage();

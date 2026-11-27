@@ -5,6 +5,7 @@ import type {
   PublicRecipeViewDTO,
   ShareLinkDto,
   ShareLinkSummaryDto,
+  ShareLinkTargetDto,
 } from "@norish/shared/contracts/dto/share-links";
 import {
   PublicRecipeViewSchema,
@@ -40,9 +41,25 @@ export function hasKeptLink<T extends Pick<ShareLinkDto, "tokenEnc">>(
 /** The shares that kept no link, as `hasKeptLink` tells them, as a query condition. */
 export const keptNoLink = or(isNull(shareLinks.tokenEnc), eq(shareLinks.tokenEnc, ""));
 
+/** What the link names; the table's check keeps exactly one target column set. */
+export function shareLinkTarget(
+  share: Pick<ShareLinkDto, "recipeId" | "cookbookId">
+): ShareLinkTargetDto {
+  if (share.recipeId) return { kind: "recipe", id: share.recipeId };
+  if (share.cookbookId) return { kind: "cookbook", id: share.cookbookId };
+
+  throw new Error("Share link names no target");
+}
+
+/** The target's own column, to write or match a link by. */
+export function shareLinkTargetColumn(target: ShareLinkTargetDto) {
+  return target.kind === "recipe" ? shareLinks.recipeId : shareLinks.cookbookId;
+}
+
 export function toShareLinkSummary(share: ShareLinkDto): ShareLinkSummaryDto {
   return ShareLinkSummarySchema.parse({
     ...share,
+    target: shareLinkTarget(share),
     status: getShareLinkStatus(share),
     hasLink: hasKeptLink(share),
   });
@@ -76,10 +93,15 @@ export function resolveShareLinkExpiresAt(
   }
 }
 
-export function toSharedMediaUrl(
-  url: string | null | undefined,
-  shareToken: string
-): string | null {
+/** Where a shared recipe is read: the link itself, or a recipe of the cookbook it names. */
+export function sharedRecipePath(shareToken: string, cookbookRecipeId: string | null): string {
+  return cookbookRecipeId
+    ? `/share/${shareToken}/recipes/${cookbookRecipeId}`
+    : `/share/${shareToken}`;
+}
+
+/** A recipe's stored media address as the shared recipe at `sharePath` serves it. */
+export function toSharedMediaUrl(url: string | null | undefined, sharePath: string): string | null {
   if (!url) {
     return null;
   }
@@ -92,26 +114,33 @@ export function toSharedMediaUrl(
   const stepMatch = pathname?.match(/^\/recipes\/[^/]+\/steps\/([^/]+)$/);
 
   if (stepMatch?.[1]) {
-    return `/share/${shareToken}/steps/${stepMatch[1]}`;
+    return `${sharePath}/steps/${stepMatch[1]}`;
   }
 
   const mediaMatch = pathname?.match(/^\/recipes\/[^/]+\/([^/]+)$/);
 
   if (mediaMatch?.[1]) {
-    return `/share/${shareToken}/media/${mediaMatch[1]}`;
+    return `${sharePath}/media/${mediaMatch[1]}`;
   }
 
   return url;
 }
 
+/** A cookbook's uploaded cover as its Share Link serves it. */
+export function toSharedCoverUrl(url: string | null, shareToken: string): string | null {
+  const filename = url?.match(/^\/cookbooks\/[^/]+\/([^/?]+)/)?.[1];
+
+  return filename ? `/share/${shareToken}/cover/${filename}` : null;
+}
+
 /**
  * A recipe as a signed-out reader sees it through a share link: no ids, its
- * media at the share's own addresses, and each line's Ingredient Icon by
+ * media at the shared recipe's own addresses (`sharePath`), and each line's Ingredient Icon by
  * address (`icons`, by Ingredient id), since there is no id to look one up by.
  */
 export function mapRecipeToPublicRecipeView(
   recipe: FullRecipeDTO,
-  shareToken: string,
+  sharePath: string,
   icons: ReadonlyMap<string, string | null>
 ): PublicRecipeViewDTO {
   return PublicRecipeViewSchema.parse({
@@ -146,7 +175,7 @@ export function mapRecipeToPublicRecipeView(
       systemUsed: step.systemUsed,
       order: step.order,
       images: (step.images ?? []).map((image) => ({
-        image: toSharedMediaUrl(image.image, shareToken),
+        image: toSharedMediaUrl(image.image, sharePath),
         order: image.order,
       })),
       stepIngredients: step.stepIngredients ?? [],
@@ -158,12 +187,12 @@ export function mapRecipeToPublicRecipeView(
         }
       : null,
     images: (recipe.images ?? []).map((image) => ({
-      image: toSharedMediaUrl(image.image, shareToken),
+      image: toSharedMediaUrl(image.image, sharePath),
       order: image.order,
     })),
     videos: (recipe.videos ?? []).map((video) => ({
-      video: toSharedMediaUrl(video.video, shareToken),
-      thumbnail: toSharedMediaUrl(video.thumbnail ?? null, shareToken),
+      video: toSharedMediaUrl(video.video, sharePath),
+      thumbnail: toSharedMediaUrl(video.thumbnail ?? null, sharePath),
       duration: video.duration ?? null,
       order: video.order,
     })),

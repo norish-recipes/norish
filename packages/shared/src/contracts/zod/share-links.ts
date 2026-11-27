@@ -13,10 +13,19 @@ export const shareLinkLifecycleEventTypes = [
   "deleted",
 ] as const;
 
+export const shareLinkKinds = ["recipe", "cookbook"] as const;
+
+/** What a Share Link names: exactly one thing, of one kind. */
+export const ShareLinkTargetSchema = z.object({
+  kind: z.enum(shareLinkKinds),
+  id: z.uuid(),
+});
+
 export const ShareLinkSelectSchema = z.object({
   id: z.uuid(),
   userId: z.string(),
-  recipeId: z.uuid(),
+  recipeId: z.uuid().nullable(),
+  cookbookId: z.uuid().nullable(),
   tokenHash: z.string(),
   tokenEnc: z.string().nullable(),
   expiresAt: z.date().nullable(),
@@ -31,33 +40,37 @@ export const ShareLinkStatusSchema = z.enum(shareLinkStatuses);
 export const ShareLinkLifecycleEventTypeSchema = z.enum(shareLinkLifecycleEventTypes);
 
 const ShareLinkManagementBaseSchema = ShareLinkSelectSchema.omit({
+  recipeId: true,
+  cookbookId: true,
   tokenHash: true,
   tokenEnc: true,
 });
 
 export const ShareLinkSummarySchema = ShareLinkManagementBaseSchema.extend({
+  target: ShareLinkTargetSchema,
   status: ShareLinkStatusSchema,
   hasLink: z.boolean(),
 });
 
 export const ShareLinkInventorySchema = ShareLinkSummarySchema.extend({
-  recipeName: z.string(),
+  /** The recipe's name or the cookbook's title. */
+  name: z.string(),
 });
 
 export const AdminShareLinkInventorySchema = ShareLinkInventorySchema.extend({
   ownerId: z.string(),
   ownerName: z.string().nullable(),
-  /** False while the maker may not view the recipe: the link is inactive until they may again. */
+  /** False while the maker may not view what it names: the link is inactive until they may again. */
   makerMayView: z.boolean(),
 });
 
 export const CreateShareLinkInputSchema = z.object({
-  recipeId: z.uuid(),
+  target: ShareLinkTargetSchema,
   expiresIn: ShareLinkExpiryPolicySchema.default("forever"),
 });
 
 export const ListShareLinksInputSchema = z.object({
-  recipeId: z.uuid(),
+  target: ShareLinkTargetSchema,
 });
 
 export const GetShareLinkInputSchema = z.object({
@@ -85,8 +98,13 @@ export const DeleteShareLinkInputSchema = z.object({
   version: z.number().int().positive(),
 });
 
-export const ResolveSharedRecipeInputSchema = z.object({
+export const ResolveShareLinkInputSchema = z.object({
   token: z.string().trim().min(1),
+});
+
+/** A shared page: the link's own target, or with `recipeId` a recipe of the cookbook it names. */
+export const ResolveSharedViewInputSchema = ResolveShareLinkInputSchema.extend({
+  recipeId: z.uuid().optional(),
 });
 
 export const ShareLinkUrlSchema = z.object({
@@ -108,7 +126,7 @@ export const ShareLinkDeleteResultSchema = z.object({
 
 export const ShareLinkLifecycleEventSchema = z.object({
   type: ShareLinkLifecycleEventTypeSchema,
-  recipeId: z.uuid(),
+  target: ShareLinkTargetSchema,
   shareId: z.uuid(),
   version: z.number().int().positive(),
 });
@@ -178,3 +196,23 @@ export const PublicRecipeViewSchema = z.object({
   images: z.array(PublicRecipeImageSchema).default([]),
   videos: z.array(PublicRecipeVideoSchema).default([]),
 });
+
+/** A recipe as a cookbook's Share Link lists it; `id` opens it under the same link. */
+export const PublicCookbookRecipeSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  image: z.string().nullable(),
+  totalMinutes: z.number().int().nullable(),
+  servings: z.number().int().positive(),
+});
+
+export const PublicCookbookViewSchema = z.object({
+  title: z.string(),
+  image: z.string().nullable(),
+  recipes: z.array(PublicCookbookRecipeSchema),
+});
+
+export const PublicSharedViewSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("recipe"), recipe: PublicRecipeViewSchema }),
+  z.object({ kind: z.literal("cookbook"), cookbook: PublicCookbookViewSchema }),
+]);

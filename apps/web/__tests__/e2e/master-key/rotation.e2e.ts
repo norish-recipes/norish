@@ -25,14 +25,9 @@ test("an administrator rotates the master key, signs in again, and saved tokens 
   const ownerCookies = await signIn(stack.baseURL, OWNER);
   const memberCookies = await signIn(stack.baseURL, MEMBER);
   const recipeId = await createRecipe(stack.baseURL, ownerCookies, RECIPE, ["500 g rye flour"]);
-  const share = await callTrpc<{ url: string }>(
-    stack.baseURL,
-    ownerCookies,
-    "shareLinks.create",
-    {
-      recipeId,
-    }
-  );
+  const share = await callTrpc<{ url: string }>(stack.baseURL, ownerCookies, "shareLinks.create", {
+    target: { kind: "recipe", id: recipeId },
+  });
 
   await callTrpc(stack.baseURL, ownerCookies, "siteAuthTokens.create", {
     ...TOKEN,

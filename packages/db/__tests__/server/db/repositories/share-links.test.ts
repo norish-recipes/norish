@@ -4,11 +4,19 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { ServerConfigKeys } from "@norish/config/zod/server-config";
+import {
+  addRecipeToCookbook,
+  createCookbook,
+  deleteCookbookById,
+  removeRecipeFromCookbook,
+} from "@norish/db/repositories/cookbooks";
+import { setConfig } from "@norish/db/repositories/server-config";
 import { hasKeptLink, keptNoLink } from "@norish/db/repositories/share-link-helpers";
 import {
   createShareLink,
   deleteShareLink,
   getActiveShareLinkByToken,
+  getPublicCookbookView,
   getPublicRecipeView,
   getShareLinkById,
   getShareLinkByToken,
@@ -17,18 +25,18 @@ import {
   getShareLinksByUserId,
   getShareLinkUrl,
   reactivateShareLink,
+  resolveSharedRecipeId,
   revokeShareLink,
   updateShareLink,
 } from "@norish/db/repositories/share-links";
-import { setConfig } from "@norish/db/repositories/server-config";
 import * as schema from "@norish/db/schema";
 
 import {
   createTestIngredient,
   createTestRecipe,
   createTestRecipeIngredients,
-  createTestShareLink,
   createTestRecipeStep,
+  createTestShareLink,
   createTestUser,
   getTestDb,
   joinTestHousehold,
@@ -57,7 +65,7 @@ describe("recipe share repository", () => {
 
   it("hashes tokens at rest and resolves shares by raw token", async () => {
     const created = await createShareLink(testUserId, {
-      recipeId: testRecipeId,
+      target: { kind: "recipe", id: testRecipeId },
       expiresIn: "1week",
     });
 
@@ -80,7 +88,7 @@ describe("recipe share repository", () => {
 
   it("keeps a new share's token encrypted and reads its link back", async () => {
     const created = await createShareLink(testUserId, {
-      recipeId: testRecipeId,
+      target: { kind: "recipe", id: testRecipeId },
       expiresIn: "forever",
     });
     const token = created.url.replace("/share/", "");
@@ -99,7 +107,7 @@ describe("recipe share repository", () => {
 
   it("has no link once a share is revoked or expired", async () => {
     const created = await createShareLink(testUserId, {
-      recipeId: testRecipeId,
+      target: { kind: "recipe", id: testRecipeId },
       expiresIn: "forever",
     });
     const fetched = await getShareLinkById(created.id);
@@ -112,7 +120,7 @@ describe("recipe share repository", () => {
 
   it("has no link when the kept token cannot be decrypted", async () => {
     const created = await createShareLink(testUserId, {
-      recipeId: testRecipeId,
+      target: { kind: "recipe", id: testRecipeId },
       expiresIn: "forever",
     });
     const fetched = await getShareLinkById(created.id);
@@ -124,7 +132,7 @@ describe("recipe share repository", () => {
 
   it("tells the shares that kept no link alike in a query and on a row", async () => {
     const kept = await createShareLink(testUserId, {
-      recipeId: testRecipeId,
+      target: { kind: "recipe", id: testRecipeId },
       expiresIn: "forever",
     });
     const { share: none } = await createTestShareLink(testUserId, testRecipeId, { token: "a" });
@@ -155,7 +163,7 @@ describe("recipe share repository", () => {
   it("has no link for a share made before tokens were kept", async () => {
     const { share } = await createTestShareLink(testUserId, testRecipeId);
     const fetched = await getShareLinkById(share.id);
-    const [listed] = await getShareLinksByUserId(testUserId, testRecipeId);
+    const [listed] = await getShareLinksByUserId(testUserId, { kind: "recipe", id: testRecipeId });
 
     expect(fetched && getShareLinkUrl(fetched)).toBeNull();
     expect(listed?.hasLink).toBe(false);
@@ -163,11 +171,11 @@ describe("recipe share repository", () => {
 
   it("handles list, get, update, revoke, delete, and global list flows", async () => {
     const created = await createShareLink(testUserId, {
-      recipeId: testRecipeId,
+      target: { kind: "recipe", id: testRecipeId },
       expiresIn: "forever",
     });
 
-    const listed = await getShareLinksByUserId(testUserId, testRecipeId);
+    const listed = await getShareLinksByUserId(testUserId, { kind: "recipe", id: testRecipeId });
     const fetched = await getShareLinkById(created.id);
 
     expect(listed).toHaveLength(1);
@@ -254,7 +262,11 @@ describe("recipe share repository", () => {
       order: "0",
     });
 
-    const publicRecipe = await getPublicRecipeView(testRecipeId, token, async () => new Map());
+    const publicRecipe = await getPublicRecipeView(
+      testRecipeId,
+      `/share/${token}`,
+      async () => new Map()
+    );
 
     expect(publicRecipe).not.toBeNull();
     expect(publicRecipe).not.toHaveProperty("id");
@@ -291,7 +303,11 @@ describe("recipe share repository", () => {
       order: "0",
     });
 
-    const publicRecipe = await getPublicRecipeView(testRecipeId, token, async () => new Map());
+    const publicRecipe = await getPublicRecipeView(
+      testRecipeId,
+      `/share/${token}`,
+      async () => new Map()
+    );
 
     // The reference resolves by line order within the system — the recipient
     // derives 25 ml at display time, and no row id crosses the boundary.
@@ -314,13 +330,13 @@ describe("recipe share repository", () => {
 
     await setView("everyone");
     const created = await createShareLink(testUserId, {
-      recipeId: other.id,
+      target: { kind: "recipe", id: other.id },
       expiresIn: "forever",
     });
     const token = created.url.replace("/share/", "");
 
     expect(await getActiveShareLinkByToken(token)).not.toBeNull();
-    expect((await getShareLinkInventoryByUserId(testUserId)).map((s) => s.recipeName)).toEqual([
+    expect((await getShareLinkInventoryByUserId(testUserId)).map((s) => s.name)).toEqual([
       "Their soup",
     ]);
 
@@ -346,9 +362,12 @@ describe("recipe share repository", () => {
 
     await joinTestHousehold(admin, testUserId);
     const stew = await createTestRecipe(bob, { name: "Stew" });
-    const bobs = await createShareLink(bob, { recipeId: stew.id, expiresIn: "forever" });
+    const bobs = await createShareLink(bob, {
+      target: { kind: "recipe", id: stew.id },
+      expiresIn: "forever",
+    });
     const crossed = await createShareLink(testUserId, {
-      recipeId: stew.id,
+      target: { kind: "recipe", id: stew.id },
       expiresIn: "forever",
     });
 
@@ -367,17 +386,17 @@ describe("recipe share repository", () => {
       "id",
       "lastAccessedAt",
       "makerMayView",
+      "name",
       "ownerId",
       "ownerName",
-      "recipeId",
-      "recipeName",
       "revokedAt",
       "status",
+      "target",
       "updatedAt",
       "userId",
       "version",
     ]);
-    expect(listed.map((s) => [s.id, s.recipeName, s.ownerName, s.status, s.makerMayView])).toEqual([
+    expect(listed.map((s) => [s.id, s.name, s.ownerName, s.status, s.makerMayView])).toEqual([
       [crossed.id, "Stew", "Test User", "active", false],
       [bobs.id, "Stew", "Bob", "active", true],
     ]);
@@ -400,5 +419,71 @@ describe("recipe share repository", () => {
 
     expect(on.value?.status).toBe("active");
     expect(await getActiveShareLinkByToken(crossedToken)).toBeNull();
+  });
+
+  describe("a cookbook's link", () => {
+    it("names exactly one target, so a row naming both or neither is refused", async () => {
+      const cookbook = await createCookbook({ userId: testUserId, title: "Weeknights" });
+      const row = (target: { recipeId?: string; cookbookId?: string }) =>
+        getTestDb()
+          .insert(schema.shareLinks)
+          .values({ userId: testUserId, tokenHash: `hash-${Math.random()}`, ...target });
+
+      await expect(row({})).rejects.toThrow();
+      await expect(row({ recipeId: testRecipeId, cookbookId: cookbook.id })).rejects.toThrow();
+    });
+
+    it("lists the recipes in the cookbook now, and opens only those under its token", async () => {
+      const cookbook = await createCookbook({ userId: testUserId, title: "Weeknights" });
+      const later = await createTestRecipe(testUserId, { name: "Later" });
+
+      await addRecipeToCookbook(cookbook.id, testRecipeId);
+
+      const created = await createShareLink(testUserId, {
+        target: { kind: "cookbook", id: cookbook.id },
+        expiresIn: "forever",
+      });
+      const token = created.url.replace("/share/", "");
+      const share = (await getActiveShareLinkByToken(token))!;
+
+      expect(created.target).toEqual({ kind: "cookbook", id: cookbook.id });
+      expect((await getPublicCookbookView(share, token))?.recipes.map((r) => r.id)).toEqual([
+        testRecipeId,
+      ]);
+      expect(await resolveSharedRecipeId(share, testRecipeId)).toBe(testRecipeId);
+      expect(await resolveSharedRecipeId(share, later.id)).toBeNull();
+      // A cookbook's link names no recipe of its own.
+      expect(await resolveSharedRecipeId(share, null)).toBeNull();
+
+      await addRecipeToCookbook(cookbook.id, later.id);
+      await removeRecipeFromCookbook(cookbook.id, testRecipeId);
+
+      expect((await getPublicCookbookView(share, token))?.recipes.map((r) => r.id)).toEqual([
+        later.id,
+      ]);
+      expect(await resolveSharedRecipeId(share, testRecipeId)).toBeNull();
+      expect(await resolveSharedRecipeId(share, later.id)).toBe(later.id);
+    });
+
+    it("shows in the inventory by the cookbook's title, and goes with the cookbook", async () => {
+      const cookbook = await createCookbook({ userId: testUserId, title: "Weeknights" });
+      const created = await createShareLink(testUserId, {
+        target: { kind: "cookbook", id: cookbook.id },
+        expiresIn: "1week",
+      });
+
+      expect(
+        (await getShareLinkInventoryByUserId(testUserId)).map((s) => [s.name, s.target.kind])
+      ).toEqual([["Weeknights", "cookbook"]]);
+      expect(
+        (await getShareLinksByUserId(testUserId, { kind: "cookbook", id: cookbook.id })).map(
+          (s) => s.id
+        )
+      ).toEqual([created.id]);
+
+      await deleteCookbookById(cookbook.id, cookbook.version);
+
+      expect(await getShareLinkById(created.id)).toBeNull();
+    });
   });
 });

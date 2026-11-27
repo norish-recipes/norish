@@ -125,14 +125,9 @@ test("a household adds Drinks from the form and filters by it; another is never 
   }
 
   // The public share view shows it verbatim too.
-  const { url } = await callTrpc<{ url: string }>(
-    aiStack.baseURL,
-    aCookies,
-    "shareLinks.create",
-    {
-      recipeId: mojitoId,
-    }
-  );
+  const { url } = await callTrpc<{ url: string }>(aiStack.baseURL, aCookies, "shareLinks.create", {
+    target: { kind: "recipe", id: mojitoId },
+  });
   const visitor = await openPage(browser, aiStack, null);
 
   try {

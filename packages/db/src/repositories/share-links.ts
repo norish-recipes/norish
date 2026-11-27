@@ -1,26 +1,30 @@
 import crypto from "node:crypto";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, or, sql } from "drizzle-orm";
 
 import type {
   AdminShareLinkInventoryDto,
   CreateShareLinkInputDto,
+  PublicCookbookViewDTO,
   PublicRecipeViewDTO,
   ShareLinkCreatedDto,
   ShareLinkDto,
   ShareLinkInventoryDto,
   ShareLinkSummaryDto,
+  ShareLinkTargetDto,
   UpdateShareLinkInputDto,
 } from "@norish/shared/contracts/dto/share-links";
 import { decrypt, encrypt, hashToken } from "@norish/config/crypto";
 import { policyAllows } from "@norish/config/zod/server-config";
 import { db } from "@norish/db/drizzle";
 import { users } from "@norish/db/schema/auth";
+import { cookbookRecipes, cookbooks } from "@norish/db/schema/cookbooks";
 import { householdUsers } from "@norish/db/schema/household-users";
-import { shareLinks } from "@norish/db/schema/share-links";
 import { recipes } from "@norish/db/schema/recipes";
+import { shareLinks } from "@norish/db/schema/share-links";
 import {
   AdminShareLinkInventorySchema,
   CreateShareLinkInputSchema,
+  PublicCookbookViewSchema,
   ShareLinkCreatedSchema,
   ShareLinkInventorySchema,
   ShareLinkSelectSchema,
@@ -29,15 +33,21 @@ import {
 
 import type { MutationOutcome } from "./mutation-outcomes";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
+import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
+import { accountCanViewRecipe, accountViewCondition, getRecipeFull } from "./recipes";
+import { getRecipePermissionPolicy } from "./server-config";
 import {
   getShareLinkStatus,
   hasKeptLink,
   mapRecipeToPublicRecipeView,
   resolveShareLinkExpiresAt,
+  sharedRecipePath,
+  shareLinkTarget,
+  shareLinkTargetColumn,
+  toSharedCoverUrl,
+  toSharedMediaUrl,
   toShareLinkSummary,
 } from "./share-link-helpers";
-import { accountCanViewRecipe, accountViewCondition, getRecipeFull } from "./recipes";
-import { getRecipePermissionPolicy } from "./server-config";
 
 type ActiveShareOptions = {
   touchLastAccessedAt?: boolean;
@@ -74,7 +84,8 @@ export async function createShareLink(
     .insert(shareLinks)
     .values({
       userId,
-      recipeId: validated.recipeId,
+      recipeId: validated.target.kind === "recipe" ? validated.target.id : null,
+      cookbookId: validated.target.kind === "cookbook" ? validated.target.id : null,
       tokenHash: hashToken(token),
       tokenEnc: encrypt(token),
       expiresAt: resolveShareLinkExpiresAt(validated.expiresIn),
@@ -125,20 +136,15 @@ export async function getShareLinkByToken(token: string): Promise<ShareLinkDto |
   return ShareLinkSelectSchema.parse(row);
 }
 
+/** The account's links to one target. */
 export async function getShareLinksByUserId(
   userId: string,
-  recipeId?: string
+  target: ShareLinkTargetDto
 ): Promise<ShareLinkSummaryDto[]> {
-  const whereConditions = [eq(shareLinks.userId, userId)];
-
-  if (recipeId) {
-    whereConditions.push(eq(shareLinks.recipeId, recipeId));
-  }
-
   const rows = await db
     .select()
     .from(shareLinks)
-    .where(and(...whereConditions))
+    .where(and(eq(shareLinks.userId, userId), eq(shareLinkTargetColumn(target), target.id)))
     .orderBy(desc(shareLinks.createdAt));
 
   return rows.map((row) => toShareLinkSummary(ShareLinkSelectSchema.parse(row)));
@@ -147,23 +153,31 @@ export async function getShareLinksByUserId(
 export async function getShareLinkInventoryByUserId(
   userId: string
 ): Promise<ShareLinkInventoryDto[]> {
+  const [recipeView, cookbookView] = await Promise.all([
+    accountViewCondition(userId, recipes.householdId),
+    accountViewCondition(userId, cookbooks.householdId),
+  ]);
   const rows = await db
-    .select({
-      share: shareLinks,
-      recipeName: recipes.name,
-    })
+    .select({ share: shareLinks, recipeName: recipes.name, cookbookTitle: cookbooks.title })
     .from(shareLinks)
-    .innerJoin(recipes, eq(shareLinks.recipeId, recipes.id))
-    // A recipe the maker may no longer view is left out until they may again.
+    .leftJoin(recipes, eq(shareLinks.recipeId, recipes.id))
+    .leftJoin(cookbooks, eq(shareLinks.cookbookId, cookbooks.id))
+    // What the maker may no longer view is left out until they may again.
     .where(
-      and(eq(shareLinks.userId, userId), await accountViewCondition(userId, recipes.householdId))
+      and(
+        eq(shareLinks.userId, userId),
+        or(
+          and(isNotNull(shareLinks.recipeId), recipeView),
+          and(isNotNull(shareLinks.cookbookId), cookbookView)
+        )
+      )
     )
     .orderBy(desc(shareLinks.createdAt));
 
-  return rows.map(({ share, recipeName }) =>
+  return rows.map(({ share, recipeName, cookbookTitle }) =>
     ShareLinkInventorySchema.parse({
       ...toShareLinkSummary(ShareLinkSelectSchema.parse(share)),
-      recipeName,
+      name: recipeName ?? cookbookTitle,
     })
   );
 }
@@ -177,30 +191,35 @@ export async function getShareLinkInventoryForAdmin(): Promise<AdminShareLinkInv
         share: shareLinks,
         recipeName: recipes.name,
         recipeHouseholdId: recipes.householdId,
+        cookbookTitle: cookbooks.title,
+        cookbookHouseholdId: cookbooks.householdId,
         ownerId: users.id,
         ownerName: users.name,
         makerHouseholdId: householdUsers.householdId,
       })
       .from(shareLinks)
-      .innerJoin(recipes, eq(shareLinks.recipeId, recipes.id))
+      .leftJoin(recipes, eq(shareLinks.recipeId, recipes.id))
+      .leftJoin(cookbooks, eq(shareLinks.cookbookId, cookbooks.id))
       .innerJoin(users, eq(shareLinks.userId, users.id))
       .leftJoin(householdUsers, eq(householdUsers.userId, shareLinks.userId))
       .orderBy(desc(shareLinks.createdAt)),
   ]);
 
-  return rows.map(
-    ({ share, recipeName, recipeHouseholdId, ownerId, ownerName, makerHouseholdId }) =>
-      AdminShareLinkInventorySchema.parse({
-        ...toShareLinkSummary(ShareLinkSelectSchema.parse(share)),
-        recipeName,
-        ownerId,
-        ownerName: ownerName ? decrypt(ownerName) : null,
-        // The same rule as `accountCanViewRecipe`, read once for the whole list.
-        makerMayView:
-          makerHouseholdId !== null &&
-          policyAllows(policy, "view", makerHouseholdId, recipeHouseholdId),
-      })
-  );
+  return rows.map((row) => {
+    const targetHouseholdId = row.recipeHouseholdId ?? row.cookbookHouseholdId;
+
+    return AdminShareLinkInventorySchema.parse({
+      ...toShareLinkSummary(ShareLinkSelectSchema.parse(row.share)),
+      name: row.recipeName ?? row.cookbookTitle,
+      ownerId: row.ownerId,
+      ownerName: row.ownerName ? decrypt(row.ownerName) : null,
+      // The same rule as `makerMayViewTarget`, read once for the whole list.
+      makerMayView:
+        row.makerHouseholdId !== null &&
+        targetHouseholdId !== null &&
+        policyAllows(policy, "view", row.makerHouseholdId, targetHouseholdId),
+    });
+  });
 }
 
 export async function updateShareLink(
@@ -267,10 +286,7 @@ export async function reactivateShareLink(
   return appliedOutcome(toShareLinkSummary(ShareLinkSelectSchema.parse(row)));
 }
 
-export async function deleteShareLink(
-  id: string,
-  version: number
-): Promise<MutationOutcome<void>> {
+export async function deleteShareLink(id: string, version: number): Promise<MutationOutcome<void>> {
   const deleted = await db
     .delete(shareLinks)
     .where(and(eq(shareLinks.id, id), eq(shareLinks.version, version)))
@@ -293,8 +309,8 @@ export async function getActiveShareLinkByToken(
     return null;
   }
 
-  // Inactive while its maker may not view the recipe; it works again once they may.
-  if (!(await accountCanViewRecipe(share.userId, share.recipeId))) return null;
+  // Inactive while its maker may not view what it names; it works again once they may.
+  if (!(await makerMayViewTarget(share))) return null;
 
   if (!options.touchLastAccessedAt) {
     return share;
@@ -303,13 +319,66 @@ export async function getActiveShareLinkByToken(
   return touchShareLinkLastAccessed(share);
 }
 
+async function makerMayViewTarget(share: ShareLinkDto): Promise<boolean> {
+  const target = shareLinkTarget(share);
+
+  if (target.kind === "recipe") return accountCanViewRecipe(share.userId, target.id);
+
+  const [row] = await db
+    .select({ id: cookbooks.id })
+    .from(cookbooks)
+    .where(
+      and(
+        eq(cookbooks.id, target.id),
+        await accountViewCondition(share.userId, cookbooks.householdId)
+      )
+    );
+
+  return row !== undefined;
+}
+
+/** A cookbook's recipes its link shows now: those in it its maker may view. */
+async function sharedMembersCondition(share: ShareLinkDto, cookbookId: string) {
+  return and(
+    eq(cookbookRecipes.cookbookId, cookbookId),
+    await accountViewCondition(share.userId, recipes.householdId)
+  );
+}
+
+/**
+ * The recipe an active link opens: its own recipe, or with `recipeId` a recipe of the cookbook it
+ * names while that recipe is in it now; null otherwise.
+ */
+export async function resolveSharedRecipeId(
+  share: ShareLinkDto,
+  recipeId: string | null
+): Promise<string | null> {
+  if (share.recipeId) return recipeId === null ? share.recipeId : null;
+  if (recipeId === null || !share.cookbookId) return null;
+
+  const [row] = await db
+    .select({ id: cookbookRecipes.recipeId })
+    .from(cookbookRecipes)
+    .innerJoin(recipes, eq(recipes.id, cookbookRecipes.recipeId))
+    .where(
+      and(
+        eq(cookbookRecipes.recipeId, recipeId),
+        await sharedMembersCondition(share, share.cookbookId)
+      )
+    )
+    .limit(1);
+
+  return row?.id ?? null;
+}
+
 /**
  * A shared recipe's public view, with each line's Ingredient Icon read by
  * `iconsFor` (which icon a food shows is the ingredient module's to say).
+ * `sharePath` is where the recipe is read, its media served under it.
  */
 export async function getPublicRecipeView(
   recipeId: string,
-  shareToken: string,
+  sharePath: string,
   iconsFor: (ingredientIds: string[]) => Promise<ReadonlyMap<string, string | null>>
 ): Promise<PublicRecipeViewDTO | null> {
   const recipe = await getRecipeFull(recipeId);
@@ -322,10 +391,53 @@ export async function getPublicRecipeView(
     recipe.recipeIngredients.flatMap((line) => (line.ingredientId ? [line.ingredientId] : []))
   );
 
-  return mapRecipeToPublicRecipeView(recipe, shareToken, icons);
+  return mapRecipeToPublicRecipeView(recipe, sharePath, icons);
+}
+
+/** A cookbook's public view through its link: its title, cover and the recipes in it now. */
+export async function getPublicCookbookView(
+  share: ShareLinkDto,
+  shareToken: string
+): Promise<PublicCookbookViewDTO | null> {
+  if (!share.cookbookId) return null;
+
+  const [cookbook] = await db
+    .select({ title: cookbooks.title, image: cookbooks.image })
+    .from(cookbooks)
+    .where(eq(cookbooks.id, share.cookbookId));
+
+  if (!cookbook) return null;
+
+  const members = await db
+    .select({
+      id: recipes.id,
+      name: recipes.name,
+      image: PRIMARY_IMAGE_SQL,
+      totalMinutes: recipes.totalMinutes,
+      prepMinutes: recipes.prepMinutes,
+      cookMinutes: recipes.cookMinutes,
+      servings: recipes.servings,
+    })
+    .from(cookbookRecipes)
+    .innerJoin(recipes, eq(recipes.id, cookbookRecipes.recipeId))
+    .where(await sharedMembersCondition(share, share.cookbookId))
+    .orderBy(desc(cookbookRecipes.createdAt));
+
+  return PublicCookbookViewSchema.parse({
+    title: cookbook.title,
+    image: toSharedCoverUrl(cookbook.image, shareToken),
+    recipes: members.map(({ prepMinutes, cookMinutes, ...member }) => ({
+      ...member,
+      // The time a card shows: the stated total, else prep and cook added up.
+      totalMinutes: member.totalMinutes ?? ((prepMinutes ?? 0) + (cookMinutes ?? 0) || null),
+      image: toSharedMediaUrl(member.image, sharedRecipePath(shareToken, member.id)),
+    })),
+  });
 }
 
 export {
+  sharedRecipePath,
+  shareLinkTarget,
   getShareLinkStatus,
   hasKeptLink,
   mapRecipeToPublicRecipeView,

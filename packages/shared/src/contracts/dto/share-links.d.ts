@@ -3,8 +3,11 @@ import type { z } from "zod";
 import type {
   AdminShareLinkInventorySchema,
   CreateShareLinkInputSchema,
+  PublicCookbookViewSchema,
   PublicRecipeViewSchema,
+  PublicSharedViewSchema,
   ReactivateShareLinkInputSchema,
+  ResolveSharedViewInputSchema,
   ShareLinkCreatedSchema,
   ShareLinkDeleteResultSchema,
   ShareLinkInventorySchema,
@@ -12,7 +15,7 @@ import type {
   ShareLinkMutationResultSchema,
   ShareLinkSelectSchema,
   ShareLinkSummarySchema,
-  ResolveSharedRecipeInputSchema,
+  ShareLinkTargetSchema,
   UpdateShareLinkInputSchema,
 } from "@norish/shared/contracts/zod/share-links";
 
@@ -27,5 +30,9 @@ export type ShareLinkLifecycleEventDto = z.output<typeof ShareLinkLifecycleEvent
 export type CreateShareLinkInputDto = z.input<typeof CreateShareLinkInputSchema>;
 export type UpdateShareLinkInputDto = z.input<typeof UpdateShareLinkInputSchema>;
 export type ReactivateShareLinkInputDto = z.input<typeof ReactivateShareLinkInputSchema>;
-export type ResolveSharedRecipeInputDto = z.input<typeof ResolveSharedRecipeInputSchema>;
+export type ResolveSharedViewInputDto = z.input<typeof ResolveSharedViewInputSchema>;
+export type ShareLinkTargetDto = z.output<typeof ShareLinkTargetSchema>;
+export type ShareLinkKind = ShareLinkTargetDto["kind"];
+export type PublicCookbookViewDTO = z.output<typeof PublicCookbookViewSchema>;
+export type PublicSharedViewDTO = z.output<typeof PublicSharedViewSchema>;
 export type PublicRecipeViewDTO = z.output<typeof PublicRecipeViewSchema>;

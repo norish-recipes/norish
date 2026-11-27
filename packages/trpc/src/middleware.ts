@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 
 import type { RecipeListContext } from "@norish/db";
 import type { CatalogueActor } from "@norish/shared-server/ingredients/catalogue";
-import type { FullRecipeDTO, HouseholdWithUsersNamesDto, User } from "@norish/shared/contracts";
+import type { HouseholdWithUsersNamesDto, User } from "@norish/shared/contracts";
 import type { ShareLinkDto } from "@norish/shared/contracts/dto/share-links";
 import type { OperationId } from "@norish/shared/contracts/realtime/envelope";
 import { isUserServerAdmin } from "@norish/db";
@@ -12,10 +12,9 @@ import {
 } from "@norish/db/repositories/constraint-violation";
 import { ForeignHouseholdReferenceError } from "@norish/db/repositories/household-rows";
 import { getActiveShareLinkByToken } from "@norish/db/repositories/share-links";
-import { getRecipeFull } from "@norish/db/repositories/recipes";
 import { getCachedHouseholdForUser } from "@norish/shared-server/cache/household";
 import { runWithOperationContext } from "@norish/shared-server/lib/operation-context";
-import { ResolveSharedRecipeInputSchema } from "@norish/shared/contracts/zod/share-links";
+import { ResolveShareLinkInputSchema } from "@norish/shared/contracts/zod/share-links";
 
 import type { Context } from "./context";
 import { assertWriteHousehold } from "./household-write";
@@ -108,38 +107,22 @@ export const signedInProcedure = publicProcedure.use(({ ctx, next }) =>
   next({ ctx: { ...ctx, user: signedInUser(ctx) } })
 );
 
-export type SharedRecipeProcedureContext = Context & {
-  sharedRecipe: {
-    share: ShareLinkDto;
-    token: string;
-    recipe: FullRecipeDTO;
-  };
+export type ShareLinkProcedureContext = Context & {
+  shareLink: { share: ShareLinkDto; token: string };
 };
 
-export const sharedRecipeProcedure = publicProcedure
-  .input(ResolveSharedRecipeInputSchema)
+/** A reader of an active Share Link, signed in or not; any other token answers NOT_FOUND. */
+export const shareLinkProcedure = publicProcedure
+  .input(ResolveShareLinkInputSchema)
   .use(async ({ ctx, input, next }) => {
     const share = await getActiveShareLinkByToken(input.token, { touchLastAccessedAt: true });
 
     if (!share) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "Shared recipe not found" });
-    }
-
-    const recipe = await getRecipeFull(share.recipeId);
-
-    if (!recipe) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "Shared recipe not found" });
+      throw new TRPCError({ code: "NOT_FOUND", message: "Share link not found" });
     }
 
     return next({
-      ctx: {
-        ...ctx,
-        sharedRecipe: {
-          share,
-          token: input.token,
-          recipe,
-        },
-      } as SharedRecipeProcedureContext,
+      ctx: { ...ctx, shareLink: { share, token: input.token } } as ShareLinkProcedureContext,
     });
   });
 

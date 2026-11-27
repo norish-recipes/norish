@@ -533,7 +533,9 @@ test("a full load of a shared recipe carries the recipe in the server's markup",
   browser,
 }) => {
   const id = await ensureRecipe();
-  const share = await callApi<{ url: string }>("shareLinks.create", { recipeId: id });
+  const share = await callApi<{ url: string }>("shareLinks.create", {
+    target: { kind: "recipe", id },
+  });
   // Signed out, as a shared link is mostly read.
   const context = await browser.newContext({ baseURL: stack.baseURL, javaScriptEnabled: false });
 
@@ -733,7 +735,9 @@ test("a shared recipe shows a signed-in reader their own format and a signed-out
   browser,
 }) => {
   const id = await ensureRecipe();
-  const share = await callApi<{ url: string }>("shareLinks.create", { recipeId: id });
+  const share = await callApi<{ url: string }>("shareLinks.create", {
+    target: { kind: "recipe", id },
+  });
 
   await seed("phone", { amountDisplay: "decimal" });
 
@@ -1143,7 +1147,7 @@ test("the user settings tab draws a date the way the server sent it, in any brow
 }) => {
   const id = await createRecipe("Dated Share Recipe");
 
-  await callApi("shareLinks.create", { recipeId: id });
+  await callApi("shareLinks.create", { target: { kind: "recipe", id } });
   // CSS, not roles: without JavaScript the streamed tab stays in a hidden container.
   const created = (page: Page) =>
     page.locator("tr", { hasText: "Dated Share Recipe" }).locator('td[data-key$=":created"]');
