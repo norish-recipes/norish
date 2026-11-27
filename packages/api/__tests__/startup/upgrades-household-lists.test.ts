@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   oncePerVersion: vi.fn(),
   upgradeIngredients: vi.fn(),
+  upgradeHouseholdNames: vi.fn(async () => 0),
   foldPendingListEntries: vi.fn(),
 }));
 
@@ -26,7 +27,7 @@ vi.mock("@norish/api/startup/upgrades/before-0-22-dish-colours", () => ({
   upgradeDishColours: vi.fn(async () => 0),
 }));
 vi.mock("@norish/api/startup/upgrades/before-0-28-household-names", () => ({
-  upgradeHouseholdNames: vi.fn(async () => 0),
+  upgradeHouseholdNames: mocks.upgradeHouseholdNames,
 }));
 vi.mock("@norish/api/startup/upgrades/before-0-25-ingredients", () => ({
   upgradeIngredients: mocks.upgradeIngredients,
@@ -59,5 +60,25 @@ describe("the 0.28 list fold at boot", () => {
 
     await expect(upgradeDataFromOlderReleases()).resolves.toBeUndefined();
     expect(mocks.foldPendingListEntries).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the data upgrades by version", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.foldPendingListEntries.mockResolvedValue(0);
+    mocks.upgradeIngredients.mockResolvedValue({ rows: 0, links: 0 });
+  });
+
+  it.each([
+    ["below 1 runs every pass", 0, true],
+    ["at 1 runs only the household names", 1, false],
+  ])("an instance %s", async (_case, from, older) => {
+    mocks.oncePerVersion.mockImplementation(async (_key, _version, { pass }) => await pass(from));
+
+    await upgradeDataFromOlderReleases();
+
+    expect(mocks.upgradeIngredients).toHaveBeenCalledTimes(older ? 1 : 0);
+    expect(mocks.upgradeHouseholdNames).toHaveBeenCalledOnce();
   });
 });

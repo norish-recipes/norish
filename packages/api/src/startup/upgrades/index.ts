@@ -13,7 +13,7 @@ import { upgradeOAuthTokens } from "./before-0-26-oauth-tokens";
 import { upgradeHouseholdLists } from "./before-0-28-household-lists";
 import { upgradeHouseholdNames } from "./before-0-28-household-names";
 
-/** Raised when a release adds an upgrade, so every instance runs the data upgrades once more. */
+/** Raised when a release adds an upgrade; an instance runs only the passes newer than its own. */
 export const UPGRADES_VERSION = 2;
 
 /** Settings in an older shape, before the config sync drops the fields it does not know. */
@@ -22,21 +22,27 @@ export async function upgradeSettingsFromOlderReleases(): Promise<void> {
   await upgradePromptCopies();
 }
 
+/** The passes `UPGRADES_VERSION` 1 brought. */
+async function upgradeBefore028() {
+  const pictures = await upgradeRecipeImageLayout();
+  const dishColours = await upgradeDishColours();
+  const ingredients = await upgradeIngredients();
+  const oauthTokens = await upgradeOAuthTokens();
+
+  return { pictures, dishColours, oauthTokens, ...ingredients };
+}
+
 /** Older releases' files and rows, once per `UPGRADES_VERSION`, after the first catalogue seed;
  * the 0.28 list fold at every boot until it is done. */
 export async function upgradeDataFromOlderReleases(): Promise<void> {
   await runOnBoot(
     () =>
       oncePerVersion("upgradesVersion", UPGRADES_VERSION, {
-        pass: async () => {
-          const pictures = await upgradeRecipeImageLayout();
-          const dishColours = await upgradeDishColours();
-          const ingredients = await upgradeIngredients();
-          const oauthTokens = await upgradeOAuthTokens();
-          const householdNames = await upgradeHouseholdNames();
-
-          return { pictures, dishColours, oauthTokens, householdNames, ...ingredients };
-        },
+        // Each pass runs once, on an instance below the version that added it.
+        pass: async (from) => ({
+          ...(from < 1 ? await upgradeBefore028() : { rows: 0, links: 0 }),
+          householdNames: await upgradeHouseholdNames(),
+        }),
         changed: ({ rows, links }) => rows + links > 0,
         done: "Upgraded data from older releases",
       }),
