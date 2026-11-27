@@ -4,6 +4,7 @@ import { Text, View } from "react-native";
 import { Card, CardRow } from "@/components/card";
 import { ChoiceMenu } from "@/components/choice-menu";
 import { CopyField } from "@/components/copy-field";
+import { EmptyCard } from "@/components/empty-card";
 import { Ionicons } from "@/components/icon";
 import { Pill } from "@/components/pill";
 import { PillButton } from "@/components/pill-button";
@@ -148,7 +149,12 @@ function ShareBody({
       {isLoading ? (
         <ShareRowsSkeleton />
       ) : rows.length === 0 ? (
-        <Text className="text-muted py-10 text-center text-base">{t("empty")}</Text>
+        <EmptyCard
+          icon="link-outline"
+          placement="sheet"
+          testID="share-link-sheet-empty"
+          title={t("empty")}
+        />
       ) : (
         <Card>
           {rows.map((share, index) => (
