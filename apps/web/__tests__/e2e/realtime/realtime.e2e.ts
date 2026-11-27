@@ -108,10 +108,6 @@ test("a household join mid-connection restarts the joining browser's socket and 
   await addGrocery(pageA, "voor-toetreden");
   await expect(rowFor(pageB, "voor-toetreden")).toHaveCount(0);
   const before = await socketLedger(pageB);
-  const refetched = pageB.waitForResponse(
-    (response) => response.url().includes("groceries.list") && response.ok(),
-    { timeout: 30_000 }
-  );
 
   // A code lasts a minute, so it is made just before the join.
   const own = (await readHousehold(stack, "a"))!;
@@ -125,6 +121,10 @@ test("a household join mid-connection restarts the joining browser's socket and 
   household = (await readHousehold(stack, "a"))!;
 
   stack.server.clearLogs();
+  const refetched = pageB.waitForResponse(
+    (response) => response.url().includes("groceries.list") && response.ok(),
+    { timeout: 30_000 }
+  );
   const joined = await callMutation(pageB, stack.baseURL, "households.join", {
     code: household.joinCode,
   });
