@@ -20,8 +20,8 @@ import { SettingsPage } from "../components/settings-page";
 import { SettingsRow } from "../components/settings-row";
 import { useConfirmedWrite } from "../hooks/use-confirmed-write";
 
-/** Share links: the Reader's public recipe links with their status; Copy link where the server
- * kept it, and Revoke, Reactivate and Delete each behind a confirm. */
+/** Share links: the Reader's public recipe links with their status; Copy link, confirmed in the
+ * row, where the server kept it, and Revoke, Reactivate and Delete each behind a confirm. */
 export function ShareLinksScreen() {
   const text = useText();
   const intl = useIntl();
@@ -31,11 +31,11 @@ export function ShareLinksScreen() {
   const date = (value: Date) => intl.formatDate(value, { dateStyle: "medium" });
   const readShareLink = useShareLink();
   const toUrl = useServerUrl();
-  const copyToClipboard = useCopyToClipboard();
+  const { copy, copied } = useCopyToClipboard();
   // The link is read at the press and lives only until the clipboard has it. No link, or a share
   // gone since the list loaded, rereads the list.
   const copyLink = (shareId: string) =>
-    copyToClipboard(
+    copy(
       readShareLink(shareId)
         .then((path) => {
           if (path === null) throw new Error("No share link");
@@ -46,7 +46,7 @@ export function ShareLinksScreen() {
           read.invalidate();
           throw error;
         }),
-      { copied: "recipes.sharePanel.copySuccess" }
+      { message: "recipes.sharePanel.copySuccess", key: shareId }
     );
   const sendAction: Record<
     Exclude<ShareLinkAction, "copy">,
@@ -110,7 +110,12 @@ export function ShareLinksScreen() {
               )}
               testID={`settings-share-links-item-${share.id}`}
               title={share.recipeName}
-              value={text(`recipes.sharePanel.status.${share.status}`)}
+              // The row has no link to animate: it says Link copied in place of its status for a moment.
+              value={
+                copied === share.id
+                  ? text("recipes.sharePanel.copySuccess")
+                  : text(`recipes.sharePanel.status.${share.status}`)
+              }
             />
           ))}
         </SettingsGroup>

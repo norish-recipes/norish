@@ -32,9 +32,15 @@ vi.mock("@/components/sheet", async () => {
 });
 vi.mock("@/components/offline-capsule", () => ({ OfflineCapsule: () => null }));
 vi.mock("@/components/hint-button", () => ({ LabelWithHint: () => null }));
-vi.mock("@/components/pill-button", () => ({ PillButton: () => null }));
+vi.mock("@/components/copy-field", async () => {
+  const { createElement } = await import("react");
+
+  return {
+    CopyField: ({ value, testID }: { value: string; testID: string }) =>
+      createElement("span", { "data-testid": testID }, value),
+  };
+});
 vi.mock("@/components/sheet-input", () => ({ SheetInput: () => null }));
-vi.mock("@/hooks/use-copy-to-clipboard", () => ({ useCopyToClipboard: () => vi.fn() }));
 vi.mock("@/lib/offline/offline-now", () => ({ isOfflineNow: () => false }));
 vi.mock("heroui-native", () => ({
   TextField: ({ children }: { children: ReactNode }) => children,

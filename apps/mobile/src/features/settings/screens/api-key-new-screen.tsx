@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { Text } from "react-native";
+import { CopyField } from "@/components/copy-field";
 import { OfflineCapsule } from "@/components/offline-capsule";
-import { PillButton } from "@/components/pill-button";
 import { Sheet, SheetBody } from "@/components/sheet";
-import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useText } from "@/lib/i18n/use-text";
 import { useNavigation, useRouter } from "expo-router";
 import { FormattedMessage } from "react-intl";
@@ -18,13 +17,12 @@ import {
 import { SettingsField } from "../components/settings-form";
 import { settingsWrite, tellWentThroughLate } from "../utils/settings-write";
 
-/** The create key sheet. Once made, the key is shown here only, with Copy; from Create until the
+/** The create key sheet. Once made, the key is shown here only, in a copy field; from Create until the
  * reader saved it the sheet cannot be closed, and closing it drops the key for good. */
 export function ApiKeyNewScreen() {
   const text = useText();
   const router = useRouter();
   const navigation = useNavigation();
-  const copyToClipboard = useCopyToClipboard();
   const { isOffline } = useConnectivity();
   const { createApiKey, forgetCreatedKey } = useApiKeyMutations();
   const [name, setName] = useState("");
@@ -68,8 +66,7 @@ export function ApiKeyNewScreen() {
     return (
       <Sheet
         confirm={{
-          label: text("settings.user.apiKeys.generatedModal.confirmButton"),
-          symbol: "checkmark",
+          label: text("common.actions.done"),
           onPress: saved,
         }}
         closable={false}
@@ -81,24 +78,11 @@ export function ApiKeyNewScreen() {
           <Text className="text-warning-ink text-base">
             {text("settings.user.apiKeys.generatedModal.warning")}
           </Text>
-          <View className="bg-sand border-stroke rounded-[22px] border-[0.5px] px-4 py-3.5">
-            <Text
-              selectable
-              className="text-foreground font-mono text-[13px]"
-              testID="settings-api-key-new-value"
-            >
-              {created}
-            </Text>
-          </View>
-          <PillButton
-            icon="copy-outline"
+          <CopyField
+            copied="settings.user.apiKeys.generatedModal.copied"
             label={text("settings.user.apiKeys.generatedModal.copyButton")}
-            testID="settings-api-key-new-copy"
-            onPress={() =>
-              void copyToClipboard(created, {
-                copied: "settings.user.apiKeys.generatedModal.copied",
-              })
-            }
+            testID="settings-api-key-new-value"
+            value={created}
           />
           <Text className="text-muted text-sm">
             <FormattedMessage
@@ -115,8 +99,7 @@ export function ApiKeyNewScreen() {
     <Sheet
       closable={!locked}
       confirm={{
-        label: text("settings.user.apiKeys.createKey"),
-        symbol: "plus",
+        label: text("common.actions.create"),
         disabled: isOffline,
         onPress: () => void create(),
       }}

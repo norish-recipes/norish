@@ -7,6 +7,9 @@ const state = vi.hoisted(() => ({
   answers: [] as ((went: boolean) => void)[],
   updateName: vi.fn(),
   uploadAvatar: vi.fn(),
+  deleteAvatar: vi.fn(),
+  image: null as string | null,
+  sheetRemove: undefined as { label: string; onPress: () => void } | undefined,
 }));
 const pending = () => new Promise<boolean>((resolve) => state.answers.push(resolve));
 
@@ -29,8 +32,17 @@ vi.mock("react-native", async () => {
 });
 vi.mock("@/components/user-avatar", () => ({ UserAvatar: () => null }));
 vi.mock("@/hooks/use-photo-source-sheet", () => ({
-  usePhotoSourceSheet: () => (_options: unknown, pick: (assets: { uri: string }[]) => void) =>
-    pick([{ uri: "file:///photo.jpg" }]),
+  usePhotoSourceSheet:
+    () =>
+    (
+      _options: unknown,
+      pick: (assets: { uri: string }[]) => void,
+      remove?: { label: string; onPress: () => void }
+    ) => {
+      state.sheetRemove = remove;
+      // A reader with a saved photo is here to remove it; one without picks a new one.
+      if (!remove) pick([{ uri: "file:///photo.jpg" }]);
+    },
 }));
 vi.mock("@/lib/i18n/use-text", () => ({ useText: () => (id: string) => id }));
 vi.mock("@/lib/network/server-url", () => ({ useServerImage: () => (uri: string) => ({ uri }) }));
@@ -44,11 +56,11 @@ vi.mock("@norish/shared-react/offline/react", () => ({
   useConnectivity: () => ({ isOffline: false }),
 }));
 vi.mock("@norish/shared-react/reader", () => ({
-  useProfileQuery: () => ({ user: { name: "Ann", email: "ann@example.com", image: null } }),
+  useProfileQuery: () => ({ user: { name: "Ann", email: "ann@example.com", image: state.image } }),
   useProfileMutations: () => ({
     updateName: state.updateName,
     uploadAvatar: state.uploadAvatar,
-    deleteAvatar: vi.fn(),
+    deleteAvatar: state.deleteAvatar,
   }),
 }));
 vi.mock("../components/settings-form", async () => {
@@ -102,5 +114,23 @@ describe("the profile form", () => {
     await act(async () => state.answers[0]?.(true));
     expect(field().value).toBe("Bea");
     await act(async () => state.answers[1]?.(true));
+  });
+
+  it("deletes the saved photo from the sheet the photo opens, and offers it only with a photo", async () => {
+    state.image = null;
+    const without = render(<ProfileForm />);
+
+    fireEvent.click(screen.getByTestId("settings-profile-avatar"));
+    expect(state.sheetRemove).toBeUndefined();
+    without.unmount();
+
+    state.image = "/avatars/ann.jpg";
+    state.deleteAvatar.mockResolvedValue(true);
+    render(<ProfileForm />);
+    fireEvent.click(screen.getByTestId("settings-profile-avatar"));
+    expect(state.sheetRemove?.label).toBe("settings.user.profile.deleteAvatar");
+    await act(async () => state.sheetRemove?.onPress());
+    expect(state.deleteAvatar).toHaveBeenCalledOnce();
+    state.image = null;
   });
 });

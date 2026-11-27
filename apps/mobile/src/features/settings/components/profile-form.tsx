@@ -1,6 +1,6 @@
 import type * as ImagePicker from "expo-image-picker";
 import React, { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { UserAvatar } from "@/components/user-avatar";
 import { usePhotoSourceSheet } from "@/hooks/use-photo-source-sheet";
 import { useText } from "@/lib/i18n/use-text";
@@ -73,9 +73,18 @@ export function ProfileForm() {
           disabled={isOffline || deleting}
           testID="settings-profile-avatar"
           onPress={() =>
-            openPhotoSources(PICKER, ([asset]) => {
-              if (asset) setPhoto(new File(asset.uri));
-            })
+            openPhotoSources(
+              PICKER,
+              ([asset]) => {
+                if (asset) setPhoto(new File(asset.uri));
+              },
+              image && !name.saving
+                ? {
+                    label: text("settings.user.profile.deleteAvatar"),
+                    onPress: () => void discardOrDeletePhoto(),
+                  }
+                : undefined
+            )
           }
         >
           <UserAvatar
@@ -85,20 +94,6 @@ export function ProfileForm() {
             source={image}
           />
         </Pressable>
-        {image ? (
-          <Pressable
-            accessibilityRole="button"
-            className={isOffline ? "opacity-40" : ""}
-            disabled={isOffline || deleting || name.saving}
-            hitSlop={8}
-            testID="settings-profile-avatar-remove"
-            onPress={() => void discardOrDeletePhoto()}
-          >
-            <Text className="text-danger text-[15px] font-medium">
-              {text("settings.user.profile.deleteAvatar")}
-            </Text>
-          </Pressable>
-        ) : null}
       </View>
       <View className="pt-5">
         <SettingsField

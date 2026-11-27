@@ -60,8 +60,7 @@ export function TokenNewScreen() {
     <Sheet
       closable={!sending}
       confirm={{
-        label: text("settings.user.siteAuthTokens.addButton"),
-        symbol: "plus",
+        label: text("common.actions.add"),
         disabled: !form.valid || isOffline || sending,
         onPress: () => void add(),
       }}

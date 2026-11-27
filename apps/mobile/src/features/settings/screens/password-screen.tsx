@@ -84,8 +84,7 @@ export function PasswordScreen() {
     <Sheet
       closable={!sending}
       confirm={{
-        label: text("settings.user.signInMethods.changePassword"),
-        symbol: "key",
+        label: text("common.actions.save"),
         disabled: !checks.valid || isOffline || sending,
         onPress: () => void change(),
       }}

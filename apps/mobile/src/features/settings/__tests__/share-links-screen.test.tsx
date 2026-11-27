@@ -9,11 +9,14 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks/use-copy-to-clipboard", () => ({
-  useCopyToClipboard: () => (link: Promise<string>) =>
-    link.then(
-      () => undefined,
-      () => undefined
-    ),
+  useCopyToClipboard: () => ({
+    copied: null,
+    copy: (link: Promise<string>) =>
+      link.then(
+        () => undefined,
+        () => undefined
+      ),
+  }),
 }));
 vi.mock("@/lib/i18n/use-text", () => ({ useText: () => (id: string) => id }));
 vi.mock("@/lib/network/server-url", () => ({ useServerUrl: () => (path: string) => path }));
