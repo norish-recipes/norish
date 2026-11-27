@@ -38,6 +38,13 @@ describe("completionsFor", () => {
     expect(texts("t", ["Tikka"])).toEqual(["Tikka"]);
   });
 
+  it("counts letters and digits, not spaces or punctuation, against the minimums", () => {
+    expect(texts("a m", ["Tikka masala"])).toEqual([]);
+    expect(texts("a-m", ["Tikka masala"])).toEqual([]);
+    expect(texts("c h i k", ["Chicken"])).toEqual([]);
+    expect(texts("a ma", ["Tikka masala"])).toEqual(["Tikka masala"]);
+  });
+
   it("never takes a slip in the first letter", () => {
     expect(texts("rwaps", ["Wraps"])).toEqual([]);
   });
@@ -49,7 +56,26 @@ describe("completionsFor", () => {
     expect(completionsFor("tikka M", ["Chicken tikka masala"]).offered[0]!.fill).toBe(
       "tikka Masala"
     );
-    expect(completionsFor("masala", ["Chicken tikka masala"]).offered[0]!.fill).toBe("masala");
+  });
+
+  it("fills the whole candidate where the matched word would add nothing, never as ghost text", () => {
+    const masala = ["Chicken tikka masala", "Paneer masala", "Veg masala", "Masala dosa"];
+
+    expect(completionsFor("masala", masala).offered.map((c) => c.fill)).toEqual([
+      "Chicken tikka masala",
+      "Paneer masala",
+      "Veg masala",
+    ]);
+    expect(completionsFor("masala", masala).ghost).toBeNull();
+    expect(completionsFor("oil", ["Olive oil"]).offered[0]!.fill).toBe("Olive oil");
+    expect(completionsFor("oil", ["Olive oil"]).ghost).toBeNull();
+  });
+
+  it("offers Completions whose fills fold the same once, the first", () => {
+    expect(texts("tik", ["Chicken tikka", "Tikka", "Tikka masala"])).toEqual([
+      "Chicken tikka",
+      "Tikka masala",
+    ]);
   });
 
   it("fills a slip or inside match with the candidate from the matched word on", () => {
@@ -89,10 +115,31 @@ describe("completionsFor", () => {
     expect(texts("Tikka", ["tikka", "Tikka masala"])).toEqual(["Tikka masala"]);
   });
 
-  it("ignores a trailing space but fills without it doubled", () => {
-    const [first] = completionsFor("tikka ", ["Tikka masala"]).offered;
+  it("treats a trailing space as a finished word and keeps the typed text in the fill", () => {
+    expect(texts("tik ", ["Tikka"])).toEqual([]);
+    expect(texts("tikka ", ["Tikka masala", "Tikkas"])).toEqual(["Tikka masala"]);
+    expect(completionsFor("tikka ", ["Tikka masala"]).offered[0]!.fill).toBe("tikka masala");
+    expect(completionsFor("tikka m ", ["Tikka masala"]).offered).toEqual([]);
+    expect(completionsFor("tikka ", ["Tikka-masala"]).offered[0]).toEqual({
+      text: "Tikka-masala",
+      fill: "tikka masala",
+    });
+  });
 
-    expect(first!.fill).toBe("tikka masala");
+  it("keeps double spaces as typed and takes a typed space for a hyphen", () => {
+    expect(completionsFor("tikka  ", ["Tikka masala"]).offered[0]!.fill).toBe("tikka  masala");
+    expect(completionsFor("tikka  m", ["Tikka masala"]).offered[0]!.fill).toBe("tikka  masala");
+    expect(completionsFor("tikka m", ["Tikka-masala"]).offered[0]!.fill).toBe("tikka masala");
+  });
+
+  it("only ever ghosts the typed text plus a suffix", () => {
+    const candidates = ["Tikka masala", "Tikka-masala", "Tikkas", "Crème fraîche", "Masala dosa"];
+
+    for (const typed of ["tik", "TiK", "tikka ", "tikka  ", "tikka m", "cre", "crème ", "masala"]) {
+      const { ghost } = completionsFor(typed, candidates);
+
+      if (ghost) expect(ghost.fill.startsWith(typed)).toBe(true);
+    }
   });
 
   it("ignores diacritics and punctuation", () => {

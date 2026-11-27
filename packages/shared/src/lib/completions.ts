@@ -18,24 +18,45 @@ const OFFERED = 3;
 const SHORTEST_INSIDE = 3;
 
 interface Word {
-  at: number;
+  start: number;
   fold: string;
 }
 
 /** The words of a candidate: where each starts in its NFC text, and its fold. */
 function wordsOf(text: string): Word[] {
   return wordSpans(text)
-    .map((span) => ({ at: span.start, fold: foldName(span.word) }))
+    .map((span) => ({ start: span.start, fold: foldName(span.word) }))
     .filter((word) => word.fold !== "");
 }
 
-/** What a tier-1 match fills: the typed text, then the candidate after the characters it covered. */
-function fillAfterTyped(typed: string, tail: string, typedFold: string): string {
+/**
+ * What a word-start match fills: the typed text as typed, then the candidate after the characters
+ * it covered. Null where that cannot hold ("tik " is not "Tikka"); `continues` is false when
+ * nothing would be added, and the whole candidate fills instead.
+ */
+function wordStartFill(
+  typed: string,
+  finished: boolean,
+  typedFold: string,
+  tail: string,
+  text: string
+): { fill: string; continues: boolean } | null {
   let used = 0;
 
-  while (foldName(tail.slice(0, used)).length < typedFold.length) used += 1;
+  while (used < tail.length && foldName(tail.slice(0, used)).length < typedFold.length) used += 1;
 
-  return typed.trimEnd() + tail.slice(used);
+  if (foldName(tail.slice(0, used)) !== typedFold) return null;
+
+  const rest = tail.slice(used);
+  const next = wordSpans(rest)[0]?.start;
+
+  if (finished && next === 0) return null;
+
+  const suffix = finished ? rest.slice(next ?? rest.length) : rest;
+
+  return foldName(suffix) === ""
+    ? { fill: text, continues: false }
+    : { fill: typed + suffix, continues: true };
 }
 
 /**
@@ -44,13 +65,13 @@ function fillAfterTyped(typed: string, tail: string, typedFold: string): string 
  */
 export function completionsFor(typed: string, candidates: readonly string[]): Completions {
   const typedFold = foldName(typed);
-  const none: Completions = { offered: [], ghost: null };
 
-  if (typedFold === "") return none;
+  if (typedFold === "") return { offered: [], ghost: null };
 
-  const seen = new Set<string>([typedFold]);
-  const wordStart: Completion[] = [];
-  const slips: { text: string; tail: string; prefix: string; index: number }[] = [];
+  const letters = typedFold.replaceAll(" ", "");
+  const finished = foldName([...typed].at(-1)) === "";
+  const wordStart: (Completion & { continues: boolean })[] = [];
+  const slips: { text: string; tail: string; prefix: string }[] = [];
   const inside: Completion[] = [];
   const { min, max } = slipLengths(typedFold);
 
@@ -58,42 +79,49 @@ export function completionsFor(typed: string, candidates: readonly string[]): Co
     const text = candidate.normalize("NFC");
     const fold = foldName(text);
 
-    if (seen.has(fold)) continue;
-    seen.add(fold);
+    if (fold === typedFold) continue;
 
     const words = wordsOf(text);
     const tails = words.map((word) => ({
-      tail: text.slice(word.at),
-      fold: word.at === 0 ? fold : foldName(text.slice(word.at)),
+      tail: text.slice(word.start),
+      fold: word.start === 0 ? fold : foldName(text.slice(word.start)),
     }));
-    const start = tails.find((tail) => tail.fold.startsWith(typedFold));
+    let started = false;
 
-    if (start) {
-      wordStart.push({ text, fill: fillAfterTyped(typed, start.tail, typedFold) });
-      continue;
+    for (const { tail, fold: tailFold } of tails) {
+      const filled =
+        tailFold.startsWith(typedFold) && wordStartFill(typed, finished, typedFold, tail, text);
+
+      if (filled) {
+        wordStart.push({ text, ...filled });
+        started = true;
+        break;
+      }
     }
 
-    if (mayBeASlip(typedFold)) {
+    if (started || finished) continue;
+
+    if (mayBeASlip(letters)) {
       for (const { tail, fold: tailFold } of tails) {
         for (let length = min; length <= max && length <= tailFold.length; length += 1) {
-          slips.push({ text, tail, prefix: tailFold.slice(0, length), index: slips.length });
+          slips.push({ text, tail, prefix: tailFold.slice(0, length) });
         }
       }
     }
 
-    const at = fold.indexOf(typedFold);
+    const foldIndex = fold.indexOf(typedFold);
 
-    if (typedFold.length >= SHORTEST_INSIDE && at >= 0) {
-      let offset = 0;
+    if (letters.length >= SHORTEST_INSIDE && foldIndex >= 0) {
+      let wordFoldIndex = 0;
       let matched = words[0]!;
 
       for (const word of words) {
-        if (offset > at) break;
+        if (wordFoldIndex > foldIndex) break;
         matched = word;
-        offset += word.fold.length + 1;
+        wordFoldIndex += word.fold.length + 1;
       }
 
-      inside.push({ text, fill: text.slice(matched.at) });
+      inside.push({ text, fill: text.slice(matched.start) });
     }
   }
 
@@ -105,15 +133,22 @@ export function completionsFor(typed: string, candidates: readonly string[]): Co
   ).map(({ item }) => ({ text: item.text, fill: item.tail }));
 
   const slippedTexts = new Set(slipped.map((completion) => completion.text));
+  const fills = new Set<string>();
   const offered = [
     ...wordStart,
     ...slipped,
     ...inside.filter((completion) => !slippedTexts.has(completion.text)),
-  ].slice(0, OFFERED);
+  ]
+    .filter((completion) => {
+      const fillFold = foldName(completion.fill);
 
-  const ghostable = offered
-    .filter((completion) => wordStart.includes(completion))
-    .filter((completion) => foldName(completion.fill).length > typedFold.length);
+      return !fills.has(fillFold) && fills.add(fillFold);
+    })
+    .slice(0, OFFERED);
+
+  const ghostable = offered.filter(
+    (completion) => "continues" in completion && completion.continues
+  );
   const best = ghostable[0];
   const ghost = best
     ? ghostable
@@ -121,5 +156,8 @@ export function completionsFor(typed: string, candidates: readonly string[]): Co
         .reduce((short, other) => (other.fill.length < short.fill.length ? other : short), best)
     : null;
 
-  return { offered, ghost };
+  return {
+    offered: offered.map(({ text, fill }) => ({ text, fill })),
+    ghost: ghost && { text: ghost.text, fill: ghost.fill },
+  };
 }
