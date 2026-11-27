@@ -6,7 +6,7 @@ import type {
   HouseholdSettingsDto,
 } from "@norish/shared/contracts/dto/household";
 import { claimsNameHouseholds, newHouseholdName } from "@norish/auth/household-name";
-import { consumeJoinCodeTry } from "@norish/auth/join-code-rate-limit";
+import { consumeJoinCodeTry, returnJoinCodeTry } from "@norish/auth/join-code-rate-limit";
 import {
   getHouseholdAllergyNames,
   getHouseholdForUser,
@@ -138,9 +138,17 @@ const join = authedProcedure
       ? await joinHousehold(ctx.user.id, { joinCode: cleaned })
       : ({ refused: "gone" } as const);
 
-    if ("refused" in outcome) {
-      const badCode = outcome.refused === "gone" || outcome.refused === "expired";
+    const badCode =
+      "refused" in outcome && (outcome.refused === "gone" || outcome.refused === "expired");
 
+    // Only a wrong code keeps its try; the up-front count is what stops parallel guesses.
+    if (!badCode) {
+      await returnJoinCodeTry(ctx.user.id).catch((err: unknown) => {
+        log.warn({ err, userId: ctx.user.id }, "Could not give a join try back");
+      });
+    }
+
+    if ("refused" in outcome) {
       throw new TRPCError({
         code: badCode ? "BAD_REQUEST" : "CONFLICT",
         message: JOIN_REFUSALS[outcome.refused],

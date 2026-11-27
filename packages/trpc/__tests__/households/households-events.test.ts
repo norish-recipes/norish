@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { JOIN_REFUSALS } from "@norish/shared/lib/join-refusals";
 import { householdsRouter } from "@norish/trpc/routers/households/households";
 
 import {
@@ -26,7 +27,18 @@ const householdCache = vi.hoisted(() => ({
   invalidateHouseholdCacheForUsers: vi.fn(),
 }));
 
-const joinTries = vi.hoisted(() => ({ consumeJoinCodeTry: vi.fn(async () => true) }));
+/** The limiter's counter, kept here: five tries, and a give-back never goes below zero. */
+const joinTries = vi.hoisted(() => {
+  const counter = { used: 0 };
+
+  return {
+    counter,
+    consumeJoinCodeTry: vi.fn(async (_userId: string) => ++counter.used <= 5),
+    returnJoinCodeTry: vi.fn(async (_userId: string) => {
+      counter.used = Math.max(counter.used - 1, 0);
+    }),
+  };
+});
 
 vi.mock("@norish/db", () => householdDb);
 vi.mock("@norish/auth/join-code-rate-limit", () => joinTries);
@@ -107,6 +119,7 @@ describe("household mutations announce before they restart the socket", () => {
     householdDb.getHouseholdAllergyNames.mockResolvedValue([]);
     householdDb.getHouseholdForUser.mockResolvedValue(household);
     householdDb.isUserHouseholdAdmin.mockResolvedValue(true);
+    joinTries.counter.used = 0;
   });
 
   it("join: drops the cache, tells the joiner, rescopes them, then tells the household", async () => {
@@ -183,6 +196,61 @@ describe("household mutations announce before they restart the socket", () => {
       expect(householdDb.joinHousehold).not.toHaveBeenCalled();
     }
   );
+
+  describe("join tries count only wrong codes", () => {
+    const caller = () => householdsRouter.createCaller(ctx as never);
+    const wrong = async (times: number) => {
+      householdDb.joinHousehold.mockResolvedValue({ refused: "gone" });
+      for (let i = 0; i < times; i++) {
+        await expect(caller().join({ code: "123456" })).rejects.toThrow(/Invalid join code/);
+      }
+    };
+    const limited = { code: "TOO_MANY_REQUESTS", message: JOIN_REFUSALS.limited };
+
+    it("refuses the try after five wrong codes", async () => {
+      await wrong(5);
+
+      await expect(caller().join({ code: "123456" })).rejects.toMatchObject(limited);
+    });
+
+    it("gives a successful join's try back without forgiving the wrong ones", async () => {
+      await wrong(4);
+      householdDb.joinHousehold.mockResolvedValue({
+        joined: { householdId, version: 1 },
+        leftHouseholdId: "own-household",
+        memberIds: [memberId],
+      });
+      await caller().join({ code: "123456" });
+      householdDb.getHouseholdForUser.mockResolvedValue({ ...household, adminUserId: memberId });
+      householdDb.moveToHouseholdOfOne.mockResolvedValue(moved([memberId]));
+      await caller().leave({ householdId, version: 3 });
+      await settled();
+
+      await wrong(1);
+      await expect(caller().join({ code: "123456" })).rejects.toMatchObject(limited);
+    });
+
+    it.each(["busy", "already-member", "shared"] as const)(
+      "gives a %s refusal's try back",
+      async (refused) => {
+        await wrong(4);
+        householdDb.joinHousehold.mockResolvedValue({ refused });
+        await expect(caller().join({ code: "123456" })).rejects.toThrow(JOIN_REFUSALS[refused]);
+
+        await wrong(1);
+        await expect(caller().join({ code: "123456" })).rejects.toMatchObject(limited);
+      }
+    );
+
+    it("keeps an expired or malformed code's try", async () => {
+      await wrong(3);
+      householdDb.joinHousehold.mockResolvedValue({ refused: "expired" });
+      await expect(caller().join({ code: "123456" })).rejects.toThrow(JOIN_REFUSALS.expired);
+      await expect(caller().join({ code: "12" })).rejects.toThrow(JOIN_REFUSALS.gone);
+
+      await expect(caller().join({ code: "123456" })).rejects.toMatchObject(limited);
+    });
+  });
 
   it("leave: the leaver gets their household of one and rescopes before the members hear it", async () => {
     const leaver = { ...household, adminUserId: memberId };

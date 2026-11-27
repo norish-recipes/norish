@@ -3,7 +3,11 @@
 import Valkey from "ioredis";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { consumeJoinCodeTry, JOIN_CODE_WINDOW_SECONDS } from "@norish/auth/join-code-rate-limit";
+import {
+  consumeJoinCodeTry,
+  JOIN_CODE_WINDOW_SECONDS,
+  returnJoinCodeTry,
+} from "@norish/auth/join-code-rate-limit";
 import { getValkeyConnectionOptions } from "@norish/shared-server/valkey/client";
 
 import { startServer, VALKEY_IMAGE } from "../../../shared-server/__tests__/helpers/valkey";
@@ -62,5 +66,24 @@ describe("consumeJoinCodeTry", () => {
     await expect.poll(() => valkey.exists("join-code-tries:a")).toBe(0);
 
     await expect(consumeJoinCodeTry("a")).resolves.toBe(true);
+  });
+
+  it("gives a try back within its window, keeping the window's expiry", async () => {
+    await tries("a", 5);
+    await returnJoinCodeTry("a");
+
+    expect(await valkey.get("join-code-tries:a")).toBe("4");
+    expect(await valkey.ttl("join-code-tries:a")).toBeGreaterThan(JOIN_CODE_WINDOW_SECONDS - 5);
+    expect(await tries("a", 2)).toEqual([true, false]);
+  });
+
+  it("gives nothing back once the window ended, nor below zero", async () => {
+    await returnJoinCodeTry("a");
+    expect(await valkey.exists("join-code-tries:a")).toBe(0);
+
+    await tries("a", 1);
+    await returnJoinCodeTry("a");
+    await returnJoinCodeTry("a");
+    expect(await valkey.get("join-code-tries:a")).toBe("0");
   });
 });
