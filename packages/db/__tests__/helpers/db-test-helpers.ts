@@ -165,6 +165,7 @@ export async function createTestUser(overrides: Partial<typeof schema.users.$inf
       id: overrides.id ?? `test-user-${Date.now()}-${Math.random()}`,
       name: encrypt(overrides.name ?? "Test User"),
       email: encrypt(overrides.email ?? `test-${Date.now()}@example.com`),
+      emailHmac: overrides.emailHmac,
       emailVerified: overrides.emailVerified ?? false,
       image: overrides.image ?? null,
       createdAt: overrides.createdAt ?? new Date(),

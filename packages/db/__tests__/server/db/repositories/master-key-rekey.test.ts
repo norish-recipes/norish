@@ -10,6 +10,7 @@ import type { MasterKeyRotation } from "@norish/config/crypto";
 import {
   decrypt,
   encrypt,
+  hmacIndex,
   initMasterKey,
   masterKeyFingerprint,
   masterKeyOpens,
@@ -30,13 +31,14 @@ import {
   createSiteAuthToken,
   getDecryptedTokensByUserId,
 } from "@norish/db/repositories/site-auth-tokens";
-import { createUser, getUserByEmail } from "@norish/db/repositories/users";
+import { getUserByEmail } from "@norish/db/repositories/users";
 import * as schema from "@norish/db/schema";
 
 import {
   cleanDatabase,
   createTestRecipe,
   createTestRecipeShare,
+  createTestUser,
   getTestDb,
 } from "../../../helpers/db-test-helpers";
 import { RepositoryTestBase } from "../../../helpers/repository-test-base";
@@ -120,15 +122,14 @@ describe("re-keying to a new Master Key", () => {
       await getTestDb().delete(table);
     }
     initMasterKey(previous);
-    userId = (
-      await createUser({
-        id: "ada",
-        email: "ada@example.com",
-        name: "Ada",
-        image: "/avatars/ada.png",
-        emailVerified: true,
-      })
-    ).id;
+    userId = (await createTestUser({
+      id: "ada",
+      email: "ada@example.com",
+      emailHmac: hmacIndex("ada@example.com"),
+      name: "Ada",
+      image: encrypt("/avatars/ada.png"),
+      emailVerified: true,
+    }))!.id;
     await saveCaldavConfig(userId, {
       serverUrl: "https://dav.example.com/",
       calendarUrl: "https://dav.example.com/ada/meals/",

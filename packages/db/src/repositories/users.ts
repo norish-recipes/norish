@@ -15,9 +15,7 @@ import type { MutationOutcome } from "./mutation-outcomes";
 import { accounts, users } from "../schema/auth";
 import { householdUsers } from "../schema/household-users";
 import { households } from "../schema/households";
-import { ServerConfigKeys } from "../zodSchemas/server-config";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
-import { setConfig } from "./server-config";
 
 export type VersionedUser = User & { version: number };
 
@@ -29,50 +27,6 @@ export interface AdapterUser {
   name: string | null;
   image: string | null;
   emailVerified: boolean;
-}
-
-export async function createUser(
-  user: Partial<AdapterUser> & { id: string }
-): Promise<AdapterUser> {
-  if (!user.id || !user.email || user.name === undefined) {
-    throw new Error("User must have an id, email, and name");
-  }
-
-  // Check if this will be the first user BEFORE inserting
-  const isFirstUser = (await countUsers()) === 0;
-
-  const payload = {
-    id: user.id,
-    email: encrypt(user.email),
-    emailHmac: hmacIndex(user.email),
-    name: encrypt(user.name ?? ""),
-    image: user.image ? encrypt(user.image) : null,
-    emailVerified: user.emailVerified ?? false,
-    // Set owner/admin flags for first user
-    isServerOwner: isFirstUser,
-    isServerAdmin: isFirstUser,
-  };
-
-  const [inserted] = await db.insert(users).values(payload).returning();
-
-  if (!inserted) {
-    throw new Error("Failed to create user");
-  }
-
-  // If first user, disable registration
-  if (isFirstUser) {
-    authLogger.info({ email: user.email }, "First user registered, set as server owner/admin");
-    authLogger.info("Disabling registration after first user");
-    await setConfig(ServerConfigKeys.REGISTRATION_ENABLED, false, user.id, false);
-  }
-
-  return {
-    id: inserted.id,
-    email: decrypt(inserted.email),
-    name: inserted.name ? decrypt(inserted.name) : null,
-    image: inserted.image ? decrypt(inserted.image) : null,
-    emailVerified: inserted.emailVerified,
-  };
 }
 
 export async function updateUser(
