@@ -21,6 +21,7 @@ import {
 } from "@norish/db/repositories/planned-items";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { publishCalendarItemEvent } from "@norish/shared-server/realtime/calendar-items";
+import { announceRemovedShareLinks } from "@norish/shared-server/realtime/share-link-events";
 import { plannedItemEditTarget } from "@norish/shared/contracts/zod";
 
 import type { CreateItemInput, PlannedRecipeListItem } from "./planned-items-openapi-types";
@@ -218,6 +219,7 @@ export async function deleteCalendarItem(
     { itemId, date: item.date, slot: item.slot },
     ctx.householdId
   );
+  await announceRemovedShareLinks(deleteResult.value?.removedShareLinks ?? []);
 
   return { success: true, stale: false };
 }

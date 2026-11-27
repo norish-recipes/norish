@@ -2,9 +2,9 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import type { PermissionAction } from "@norish/auth/permissions";
+import type { AnnouncedShare } from "@norish/shared-server/realtime/share-link-events";
 import type {
   ShareLinkLifecycleEventDto,
-  ShareLinkSummaryDto,
   ShareLinkTargetDto,
 } from "@norish/shared/contracts/dto/share-links";
 import { TimerKeywordsSchema, UnitsMapSchema } from "@norish/config/zod/server-config";
@@ -42,6 +42,7 @@ import {
   plannedItemAudience,
   recipeAudience,
 } from "@norish/shared-server/realtime/audience";
+import { publishShareLinkEvent } from "@norish/shared-server/realtime/share-link-events";
 import { shareLinks } from "@norish/shared-server/realtime/share-links";
 import {
   AdminShareLinkInventorySchema,
@@ -56,7 +57,6 @@ import {
   ShareLinkCreatedSchema,
   ShareLinkDeleteResultSchema,
   ShareLinkInventorySchema,
-  ShareLinkLifecycleEventSchema,
   ShareLinkMutationResultSchema,
   ShareLinkSummarySchema,
   ShareLinkUrlSchema,
@@ -70,20 +70,6 @@ import { publicProcedure, router } from "../../trpc";
 import { assertCookbookAccess } from "../cookbooks/helpers";
 import { assertRecipeAccess } from "../recipes/helpers";
 
-type AnnouncedShare = Pick<ShareLinkSummaryDto, "id" | "target" | "version" | "userId">;
-
-function toShareLinkLifecycleEvent(
-  share: AnnouncedShare,
-  type: ShareLinkLifecycleEventDto["type"]
-) {
-  return ShareLinkLifecycleEventSchema.parse({
-    type,
-    target: share.target,
-    shareId: share.id,
-    version: share.version,
-  });
-}
-
 /** Whoever may see what the link names, as its household is now; null once it is gone. */
 function targetAudience(target: ShareLinkTargetDto) {
   if (target.kind === "plannedRecipe") return plannedItemAudience(target.id);
@@ -91,19 +77,8 @@ function targetAudience(target: ShareLinkTargetDto) {
   return target.kind === "recipe" ? recipeAudience(target.id) : cookbookAudience(target.id);
 }
 
-/** The target's audience hears it, and the maker's own devices whether or not they may view it. */
 async function emitShareLinkEvent(share: AnnouncedShare, type: ShareLinkLifecycleEventDto["type"]) {
-  const audience = await targetAudience(share.target);
-
-  if (audience) {
-    await shareLinks.publish(
-      "event",
-      { kind: type, share: toShareLinkLifecycleEvent(share, type) },
-      audience
-    );
-  }
-
-  await shareLinks.publish("myEvent", { kind: type, shareId: share.id }, { userId: share.userId });
+  await publishShareLinkEvent(share, type, await targetAudience(share.target));
 }
 
 /** A link's maker must still be able to edit what it names to manage it; a planned recipe's, be a

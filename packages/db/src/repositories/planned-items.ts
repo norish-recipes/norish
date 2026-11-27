@@ -193,10 +193,21 @@ export async function deletePlannedItem(
   id: string,
   householdId: string,
   version?: number
-): Promise<MutationOutcome<{ deletedItem: PlannedItem; reindexedItems: PlannedItem[] }>> {
+): Promise<
+  MutationOutcome<{
+    deletedItem: PlannedItem;
+    reindexedItems: PlannedItem[];
+    removedShareLinks: RemovedShareLink[];
+  }>
+> {
   return await db.transaction(async (trx) => {
     await lockHousehold(trx, householdId);
 
+    // Under the household lock, so the links are the item's exactly when it is deleted below.
+    const removedShareLinks = await deletePlannedItemShareLinks(
+      trx,
+      householdRow(plannedItems, householdId, id, version)
+    );
     const [deletedItem] = await trx
       .delete(plannedItems)
       .where(householdRow(plannedItems, householdId, id, version))
@@ -233,7 +244,7 @@ export async function deletePlannedItem(
       if (row) updated.push(row);
     }
 
-    return appliedOutcome({ deletedItem, reindexedItems: updated });
+    return appliedOutcome({ deletedItem, reindexedItems: updated, removedShareLinks });
   });
 }
 

@@ -16,6 +16,7 @@ import {
   moveItem,
 } from "@norish/db/repositories/planned-items";
 import { deleteAccount } from "@norish/db/repositories/households";
+import { deleteRecipesByIds } from "@norish/db/repositories/recipes";
 import { setConfig } from "@norish/db/repositories/server-config";
 import { hasKeptLink, keptNoLink } from "@norish/db/repositories/share-link-helpers";
 import {
@@ -598,6 +599,29 @@ describe("recipe share repository", () => {
         expect.objectContaining({ id: created.id, userId: bob, householdId: item.householdId }),
       ]);
       expect((await getShareLinkInventoryForAdmin()).map((s) => s.id)).not.toContain(created.id);
+    });
+
+    it("answers the links a deleted item or recipe took along", async () => {
+      const item = await plan();
+      const { created } = await share(item.id);
+      const deleted = await deletePlannedItem(item.id, testHouseholdOf(testUserId));
+
+      expect(deleted.value?.removedShareLinks).toEqual([
+        expect.objectContaining({ id: created.id, householdId: item.householdId }),
+      ]);
+
+      const again = await plan();
+      const second = await share(again.id);
+      const [recipe] = await getTestDb()
+        .select({ version: schema.recipes.version })
+        .from(schema.recipes)
+        .where(eq(schema.recipes.id, testRecipeId));
+      const removed = await deleteRecipesByIds([{ id: testRecipeId, version: recipe!.version }]);
+
+      expect(removed.removedShareLinks).toEqual([
+        expect.objectContaining({ id: second.created.id, householdId: again.householdId }),
+      ]);
+      expect(await getShareLinkById(second.created.id)).toBeNull();
     });
 
     it("shows in the inventory by the recipe's name, and is inactive once its maker leaves", async () => {

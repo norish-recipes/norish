@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { policy, resetPermissionsMocks } from "../mocks/permissions";
 import { recipes } from "../mocks/realtime/recipes";
+import { shareLinks } from "../mocks/realtime/share-links";
 import { createMockHousehold, createMockUser } from "./test-utils";
 
 const mocks = vi.hoisted(() => ({
@@ -25,6 +26,10 @@ vi.mock("@norish/db", async (importOriginal) => ({
 }));
 vi.mock("@norish/auth/permissions", () => import("../mocks/permissions"));
 vi.mock("@norish/shared-server/realtime/recipes", () => import("../mocks/realtime/recipes"));
+vi.mock(
+  "@norish/shared-server/realtime/share-links",
+  () => import("../mocks/realtime/share-links")
+);
 vi.mock("@norish/shared-server/config/server-config-loader", () => import("../mocks/config"));
 vi.mock("@norish/shared-server/media/storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/shared-server/media/storage")>()),
@@ -71,6 +76,7 @@ describe("recipes.delete", () => {
     mocks.deleteRecipesByIds.mockImplementation(async (items: Array<{ id: string }>) => ({
       deletedIds: items.map((item) => item.id).filter((id) => id !== EDITED),
       staleIds: items.some((item) => item.id === EDITED) ? [EDITED] : [],
+      removedShareLinks: [],
     }));
   });
 
@@ -148,9 +154,41 @@ describe("recipes.delete", () => {
     );
   });
 
+  it("announces the links of the plan entries that went with the recipe", async () => {
+    const share = {
+      id: "55555555-5555-4555-8555-555555555555",
+      userId: "member",
+      target: { kind: "plannedRecipe" as const, id: "66666666-6666-4666-8666-666666666666" },
+      version: 3,
+      householdId: "test-household-id",
+    };
+
+    mocks.deleteRecipesByIds.mockResolvedValue({
+      deletedIds: [MINE],
+      staleIds: [],
+      removedShareLinks: [share],
+    });
+    await caller().recipes.delete({ recipes: [{ id: MINE, version: 1 }] });
+
+    expect(shareLinks.publish).toHaveBeenCalledWith(
+      "event",
+      {
+        kind: "deleted",
+        share: { type: "deleted", target: share.target, shareId: share.id, version: 3 },
+      },
+      { viewPolicy: "household", householdId: "test-household-id" }
+    );
+    expect(shareLinks.publish).toHaveBeenCalledWith(
+      "myEvent",
+      { kind: "deleted", shareId: share.id },
+      { userId: "member" }
+    );
+  });
+
   it("announces nothing when nothing was deleted or kept", async () => {
     await caller().recipes.delete({ recipes: [{ id: THEIRS, version: 1 }] });
 
     expect(recipes.publish).not.toHaveBeenCalled();
+    expect(shareLinks.publish).not.toHaveBeenCalled();
   });
 });

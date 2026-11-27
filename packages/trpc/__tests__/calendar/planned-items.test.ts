@@ -19,6 +19,7 @@ import {
   listPlannedItemsByHouseholdAndDateRange,
   ownPlannedItemExists,
 } from "../mocks/planned-items";
+import { shareLinks } from "../mocks/realtime/share-links";
 import { everyRecipeIn } from "../mocks/recipes-repository";
 import {
   createMockAuthedContext,
@@ -34,6 +35,10 @@ vi.mock("@norish/db", async (importOriginal) => ({
   getRecipeHouseholdIds: (await import("../mocks/recipes-repository")).getRecipeHouseholdIds,
 }));
 vi.mock("@norish/shared-server/realtime/calendar", () => import("../mocks/realtime/calendar"));
+vi.mock(
+  "@norish/shared-server/realtime/share-links",
+  () => import("../mocks/realtime/share-links")
+);
 vi.mock("@norish/shared-server/config/server-config-loader", () => import("../mocks/config"));
 
 // Every recipe a test plans is the household's own, which the policy always lets it view.
@@ -440,6 +445,50 @@ describe("calendar planned recipe openapi procedures", () => {
     const result = await caller.deletePlannedRecipe({ itemId, version: 2 });
 
     expect(result).toEqual({ success: true, stale: false });
+  });
+
+  it("announces the links a deleted planned recipe took along, to its household", async () => {
+    const itemId = crypto.randomUUID();
+    const share = {
+      id: crypto.randomUUID(),
+      userId: "member",
+      target: { kind: "plannedRecipe" as const, id: itemId },
+      version: 2,
+      householdId: ctx.householdId,
+    };
+
+    getPlannedItemById.mockResolvedValue({
+      id: itemId,
+      userId: ctx.user.id,
+      date: "2025-01-20",
+      slot: "Dinner",
+      sortOrder: 0,
+      itemType: "recipe",
+      recipeId: crypto.randomUUID(),
+      title: null,
+      version: 2,
+    });
+    ownPlannedItemExists.mockResolvedValue(true);
+    deletePlannedItem.mockResolvedValue({ stale: false, value: { removedShareLinks: [share] } });
+    shareLinks.publish.mockClear();
+
+    await openApiCalendarRouter
+      .createCaller(createMockCallerContext(ctx))
+      .deletePlannedRecipe({ itemId, version: 2 });
+
+    expect(shareLinks.publish).toHaveBeenCalledWith(
+      "event",
+      {
+        kind: "deleted",
+        share: { type: "deleted", target: share.target, shareId: share.id, version: 2 },
+      },
+      { viewPolicy: "household", householdId: ctx.householdId }
+    );
+    expect(shareLinks.publish).toHaveBeenCalledWith(
+      "myEvent",
+      { kind: "deleted", shareId: share.id },
+      { userId: "member" }
+    );
   });
 
   it("answers 404 for a planned recipe that does not exist", async () => {

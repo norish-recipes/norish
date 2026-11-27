@@ -25,11 +25,16 @@ export async function cookbookAudience(cookbookId: string): Promise<PolicyTarget
   return householdId ? policyAudience(householdId) : null;
 }
 
-/** A plan entry's audience: only the household whose plan it is on, whatever the policy. */
+/** A plan's audience: only the household whose plan it is, whatever the policy. */
+export function planAudience(householdId: string): PolicyTarget {
+  return { viewPolicy: "household", householdId };
+}
+
+/** A plan entry's audience, from the household its row is in now; null once it is gone. */
 export async function plannedItemAudience(itemId: string): Promise<PolicyTarget | null> {
   const householdId = await getPlannedItemHouseholdId(itemId);
 
-  return householdId ? { viewPolicy: "household", householdId } : null;
+  return householdId ? planAudience(householdId) : null;
 }
 
 /** For an account's event about nothing stored yet (an import pending or failed): its household now. */

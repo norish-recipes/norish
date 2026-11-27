@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   removeJobs: vi.fn(),
   sweepPendingUploadsOf: vi.fn(),
   deleteUnusedIngredientIcons: vi.fn(),
+  announceRemovedShareLinks: vi.fn(),
 }));
 
 vi.mock("@norish/auth/auth", () => ({
@@ -70,6 +71,9 @@ vi.mock("@norish/shared-server/realtime/cookbooks", () => ({
 vi.mock("@norish/shared-server/realtime/calendar-items", () => ({
   publishCalendarItemEvent: mocks.publishCalendarItemEvent,
 }));
+vi.mock("@norish/shared-server/realtime/share-link-events", () => ({
+  announceRemovedShareLinks: mocks.announceRemovedShareLinks,
+}));
 vi.mock("@norish/shared-server/realtime/audience", () => ({
   policyAudience: async (householdId: string) => ({ viewPolicy: "everyone", householdId }),
 }));
@@ -104,6 +108,22 @@ const DELETION: AccountDeletion = {
   cookbookIds: ["cookbook-1"],
   iconFiles: ["0123456789abcdef0123456789abcdef.webp"],
   notes: [NOTE],
+  removedShareLinks: [
+    {
+      id: "share-1",
+      userId: "stranger",
+      target: { kind: "plannedRecipe", id: "plan-1" },
+      version: 1,
+      status: "active",
+      hasLink: true,
+      expiresAt: null,
+      revokedAt: null,
+      lastAccessedAt: null,
+      createdAt: new Date(0),
+      updatedAt: new Date(0),
+      householdId: "elsewhere",
+    },
+  ],
 };
 
 describe("deleteUserAccount", () => {
@@ -156,6 +176,7 @@ describe("deleteUserAccount", () => {
         },
         "elsewhere",
       ])}`,
+      `announceRemovedShareLinks ${JSON.stringify([DELETION.removedShareLinks])}`,
       'removeJobs ["gone",["recipe-1"]]',
       'sweepPendingUploadsOf ["gone"]',
       'sweepUserAvatars ["gone"]',

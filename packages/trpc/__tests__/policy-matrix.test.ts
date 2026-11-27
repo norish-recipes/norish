@@ -129,6 +129,7 @@ beforeEach(() => {
   repos.deleteRecipesByIds.mockImplementation(async (items: Array<{ id: string }>) => ({
     deletedIds: items.map((item) => item.id),
     staleIds: [],
+    removedShareLinks: [],
   }));
   repos.getCookbookRow.mockImplementation(async (id: string) =>
     id !== COOKBOOK

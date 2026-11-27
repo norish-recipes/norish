@@ -45,10 +45,12 @@ import { normalizeUnit } from "@norish/shared/lib/unit-localization";
 import type { IngredientResolutions, LineFoods, NewRecipeLine } from "./ingredients";
 import type { EntryWriteOptions } from "./list-entries";
 import type { MutationOutcome } from "./mutation-outcomes";
+import type { RemovedShareLink } from "./share-link-helpers";
 import type { StepInsertWithImages } from "./steps";
 import {
   cookbookRecipes,
   measurementSystemEnum,
+  plannedItems,
   recipeFavorites,
   recipeImages,
   recipeIngredients,
@@ -92,6 +94,7 @@ import { pantryCoverageSql } from "./pantry-coverage";
 import { assertOwnRecipeMedia } from "./recipe-media-references";
 import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
 import { getRecipePermissionPolicy } from "./server-config";
+import { deletePlannedItemShareLinks } from "./share-link-helpers";
 import {
   createManyRecipeStepsTx,
   loadIngredientLineIdsByOrderTx,
@@ -146,18 +149,29 @@ export async function deleteRecipeById(
 /**
  * Delete each recipe whose version still matches. One edited since is kept
  * (stale); one already gone counts as deleted, so a replayed delete succeeds.
+ * Answers the links of the plan entries that went with them.
  */
 export async function deleteRecipesByIds(
   items: Array<{ id: string; version: number }>
-): Promise<{ deletedIds: string[]; staleIds: string[] }> {
-  if (items.length === 0) return { deletedIds: [], staleIds: [] };
+): Promise<{ deletedIds: string[]; staleIds: string[]; removedShareLinks: RemovedShareLink[] }> {
+  if (items.length === 0) return { deletedIds: [], staleIds: [], removedShareLinks: [] };
 
-  const deleted = await db
-    .delete(recipes)
-    .where(
-      or(...items.map((item) => and(eq(recipes.id, item.id), eq(recipes.version, item.version))))
-    )
-    .returning({ id: recipes.id });
+  const matching = or(
+    ...items.map((item) => and(eq(recipes.id, item.id), eq(recipes.version, item.version)))
+  );
+  const { deleted, removedShareLinks } = await db.transaction(async (trx) => {
+    // Locked first, so the entries' links go exactly with the recipes deleted below.
+    const locked = (
+      await trx.select({ id: recipes.id }).from(recipes).where(matching).for("update")
+    ).map((row) => row.id);
+    const links =
+      locked.length > 0
+        ? await deletePlannedItemShareLinks(trx, inArray(plannedItems.recipeId, locked))
+        : [];
+    const rows = await trx.delete(recipes).where(matching).returning({ id: recipes.id });
+
+    return { deleted: rows, removedShareLinks: links };
+  });
   const deletedSet = new Set(deleted.map((row) => row.id));
   const rest = items.map((item) => item.id).filter((id) => !deletedSet.has(id));
   const surviving =
@@ -170,6 +184,7 @@ export async function deleteRecipesByIds(
   return {
     deletedIds: items.map((item) => item.id).filter((id) => !staleSet.has(id)),
     staleIds,
+    removedShareLinks,
   };
 }
 

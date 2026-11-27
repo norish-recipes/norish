@@ -12,6 +12,7 @@ import { cookbooks } from "@norish/shared-server/realtime/cookbooks";
 import { announceMembershipChange } from "@norish/shared-server/realtime/household-membership";
 import { households } from "@norish/shared-server/realtime/households";
 import { recipes } from "@norish/shared-server/realtime/recipes";
+import { announceRemovedShareLinks } from "@norish/shared-server/realtime/share-link-events";
 import { PlannedItemWithRecipePayloadSchema } from "@norish/shared/contracts/zod/planned-items";
 
 import { auth } from "./auth";
@@ -143,6 +144,13 @@ function announcements(userId: string, deletion: AccountDeletion): Step[] {
           { item: PlannedItemWithRecipePayloadSchema.parse(item) },
           note.householdId
         ),
+    ]);
+  }
+
+  if (deletion.removedShareLinks.length > 0) {
+    steps.push([
+      "announce the links of the entries that became notes",
+      () => announceRemovedShareLinks(deletion.removedShareLinks),
     ]);
   }
 

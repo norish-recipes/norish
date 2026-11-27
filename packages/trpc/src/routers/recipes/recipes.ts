@@ -57,6 +57,7 @@ import { deleteRecipeImagesDir } from "@norish/shared-server/media/storage";
 import { policyAudience } from "@norish/shared-server/realtime/audience";
 import { announceListsChanged } from "@norish/shared-server/realtime/list-changes";
 import { recipes } from "@norish/shared-server/realtime/recipes";
+import { announceRemovedShareLinks } from "@norish/shared-server/realtime/share-link-events";
 import { convertRecipeMeasurements } from "@norish/shared-server/recipes/measurement-conversion";
 import { selectWeightedRandomRecipe } from "@norish/shared-server/recipes/randomizer";
 import { FilterMode, SortOrder } from "@norish/shared/contracts";
@@ -419,7 +420,11 @@ const deleteProcedure = authedProcedure
     const absent = input.recipes.filter((recipe) => !access.has(recipe.id)).map(({ id }) => id);
 
     const households = await getRecipeHouseholdIds(permitted.map(({ id }) => id));
-    const { deletedIds: removed, staleIds } = await deleteRecipesByIds(permitted);
+    const {
+      deletedIds: removed,
+      staleIds,
+      removedShareLinks,
+    } = await deleteRecipesByIds(permitted);
 
     // Only once the rows are gone: a kept recipe still needs its images.
     await Promise.all(removed.map((id) => deleteRecipeImagesDir(id)));
@@ -437,6 +442,9 @@ const deleteProcedure = authedProcedure
       // Its entries count one recipe fewer.
       await announceListsChanged(householdId);
     }
+
+    // Their plan entries went too, and the links those had.
+    await announceRemovedShareLinks(removedShareLinks);
 
     if (staleIds.length > 0) {
       log.info({ userId: ctx.user.id, recipeIds: staleIds }, "Kept recipes edited elsewhere");
