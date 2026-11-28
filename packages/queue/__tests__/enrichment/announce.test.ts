@@ -9,6 +9,9 @@ const mocks = vi.hoisted(() => ({
   publishLists: vi.fn(async () => undefined),
 }));
 
+vi.mock("@norish/db/repositories/household-shares", () => ({
+  getHouseholdsSharedTo: vi.fn(async () => []),
+}));
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   getRecipePermissionPolicy: vi.fn().mockResolvedValue({ view: "household" }),
 }));

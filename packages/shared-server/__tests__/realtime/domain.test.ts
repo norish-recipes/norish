@@ -162,6 +162,34 @@ describe("publish", () => {
     expect(new Date(envelope.meta.occurredAt).toISOString()).toBe(envelope.meta.occurredAt);
   });
 
+  it("publishes a household's recipe event on each household its recipes are shared with", async () => {
+    await domain.publish(
+      "imported",
+      { recipeId: "r-1" },
+      { viewPolicy: "household", householdId: "hh-1", sharedWith: ["hh-2", "hh-3"] }
+    );
+
+    const channels = (valkey.realtimePublish?.mock.calls ?? []).map((call) => call[1]);
+
+    expect(channels).toEqual([
+      "norish:grocery:household:hh-1:imported",
+      "norish:grocery:household:hh-2:imported",
+      "norish:grocery:household:hh-3:imported",
+    ]);
+  });
+
+  it("broadcasts once under the Everyone policy, whatever is shared", async () => {
+    await domain.publish(
+      "imported",
+      { recipeId: "r-1" },
+      { viewPolicy: "everyone", householdId: "hh-1", sharedWith: ["hh-2"] }
+    );
+
+    expect((valkey.realtimePublish?.mock.calls ?? []).map((call) => call[1])).toEqual([
+      "norish:grocery:broadcast:imported",
+    ]);
+  });
+
   it("stamps the operationId from the operation context", async () => {
     await runWithOperationContext({ operationId: "op-1" as never }, () =>
       domain.publish("created", { ids: ["g-1"] }, { householdId: "hh-1" })

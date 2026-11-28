@@ -33,6 +33,9 @@ const withDishColor = vi.fn();
 /** Which errors read as a rate limit; the reading itself is pinned in errors.test.ts. */
 const rateLimitWaitMs = vi.hoisted(() => vi.fn((_error: unknown): number | null => null));
 
+vi.mock("@norish/db/repositories/household-shares", () => ({
+  getHouseholdsSharedTo: vi.fn(async () => []),
+}));
 vi.mock("@norish/shared-server/ai/runtime/errors", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/shared-server/ai/runtime/errors")>()),
   rateLimitWaitMs,

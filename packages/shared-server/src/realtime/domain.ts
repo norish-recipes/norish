@@ -44,8 +44,13 @@ const log = createLogger("realtime");
 /** The placeholder the Lua script replaces with the stream entry id. */
 export const EVENT_ID_PLACEHOLDER = "$ID$";
 
-/** A policy-scoped event reaches the household of the recipe or cookbook it is about, or everyone. */
-export type PolicyTarget = { viewPolicy: PermissionLevel; householdId: string };
+/** A policy-scoped event reaches the household of the recipe or cookbook it is about, and those it
+ * shares its recipes with (`sharedWith`, ADR-0045), or everyone. */
+export type PolicyTarget = {
+  viewPolicy: PermissionLevel;
+  householdId: string;
+  sharedWith?: readonly string[];
+};
 
 export type TargetFor<S extends RealtimeScope> = S extends "household"
   ? { householdId: string }
@@ -75,6 +80,28 @@ export class RealtimePayloadError extends Error {
 }
 
 type ResolvedChannel = { scope: RealtimeEventScope; channel: string };
+
+/** Every channel an event is published on: one about a household's recipes reaches each household
+ * its `policyAudience` names. */
+function resolveChannels(
+  namespace: string,
+  event: string,
+  scope: RealtimeScope,
+  target: unknown
+): ResolvedChannel[] {
+  const first = resolveChannel(namespace, event, scope, target);
+  const sharedWith = (target as Partial<PolicyTarget> | undefined)?.sharedWith ?? [];
+
+  if (first.scope !== "household") return [first];
+
+  return [
+    first,
+    ...sharedWith.map((id) => ({
+      scope: "household" as const,
+      channel: buildChannel({ namespace, scope: "household", id, event }),
+    })),
+  ];
+}
 
 function resolveChannel(
   namespace: string,
@@ -171,7 +198,12 @@ export function defineRealtimeDomain<C extends RealtimeCatalogue>(catalogue: C):
       return;
     }
 
-    const resolved = resolveChannel(namespace, event, spec.scope, target);
+    for (const resolved of resolveChannels(namespace, event, spec.scope, target)) {
+      await publishOn(resolved, event, parsed.data);
+    }
+  }
+
+  async function publishOn(resolved: ResolvedChannel, event: string, payload: unknown) {
     const operationId = getCurrentOperationId();
     const meta: RealtimeEventMeta = {
       version: ENVELOPE_VERSION,
@@ -183,7 +215,7 @@ export function defineRealtimeDomain<C extends RealtimeCatalogue>(catalogue: C):
       channel: resolved.channel,
       occurredAt: new Date().toISOString(),
     };
-    const envelope: RealtimeEventEnvelope = { meta, payload: parsed.data };
+    const envelope: RealtimeEventEnvelope = { meta, payload };
     const message = superjson.stringify(envelope);
 
     try {
