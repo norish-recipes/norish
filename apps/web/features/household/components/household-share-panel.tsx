@@ -106,6 +106,53 @@ function WhatSwitches({ what, onChange }: { what: What; onChange: (what: What) =
 
 const sharesSomething = (what: What) => what.recipes || what.mealPlan;
 
+/** Every share sheet: its sections over a footer, `start` on the left and `end` on the right. */
+function SheetLayout({
+  children,
+  start,
+  end,
+}: {
+  children: ReactNode;
+  start?: ReactNode;
+  end: ReactNode;
+}) {
+  return (
+    <>
+      <Panel.Body sections>{children}</Panel.Body>
+      <Panel.Footer>
+        {start}
+        <span className="flex-1" />
+        {end}
+      </Panel.Footer>
+    </>
+  );
+}
+
+function EndShareButton({ onPress }: { onPress: () => void }) {
+  const t = useTranslations(SHARE_SETTINGS);
+
+  return (
+    <ActionButton
+      action="remove"
+      data-testid="household-share-end"
+      icon={LinkSlashIcon}
+      onPress={onPress}
+    >
+      {t("endShare")}
+    </ActionButton>
+  );
+}
+
+function DoneButton({ onPress }: { onPress: () => void }) {
+  const tActions = useTranslations("common.actions");
+
+  return (
+    <ActionButton action="done" onPress={onPress}>
+      {tActions("done")}
+    </ActionButton>
+  );
+}
+
 function CreateBody({
   onCreated,
   onCancel,
@@ -126,21 +173,8 @@ function CreateBody({
   };
 
   return (
-    <>
-      <Panel.Body sections>
-        <Section placement="panel" title={t("shareLabel")}>
-          <WhatSwitches what={what} onChange={setWhat} />
-        </Section>
-        <ExpirySelect
-          label={t("for")}
-          optionLabel={(policy) => tw(`durations.${policy}`)}
-          value={expiresIn}
-          onChange={setExpiresIn}
-        />
-      </Panel.Body>
-      <Panel.Footer>
-        <CancelButton onPress={onCancel} />
-        <span className="flex-1" />
+    <SheetLayout
+      end={
         <ActionButton
           action="create"
           data-testid="household-share-create-invite"
@@ -150,8 +184,19 @@ function CreateBody({
         >
           {t("createInvite")}
         </ActionButton>
-      </Panel.Footer>
-    </>
+      }
+      start={<CancelButton onPress={onCancel} />}
+    >
+      <Section placement="panel" title={t("shareLabel")}>
+        <WhatSwitches what={what} onChange={setWhat} />
+      </Section>
+      <ExpirySelect
+        label={t("for")}
+        optionLabel={(policy) => tw(`durations.${policy}`)}
+        value={expiresIn}
+        onChange={setExpiresIn}
+      />
+    </SheetLayout>
   );
 }
 
@@ -212,38 +257,36 @@ function ManageBody({
   };
 
   return (
-    <>
-      <Panel.Body sections>
-        <Section placement="panel" title={t("sharedLabel")}>
-          <WhatSwitches what={what} onChange={setWhat} />
-        </Section>
-        <EndsFact share={share} />
-        {expired ? (
-          <ExpirySelect
-            label={t("extendFor")}
-            optionLabel={(policy) => tw(`durations.${policy}`)}
-            value={extendFor}
-            onChange={setExtendFor}
-          />
-        ) : null}
-      </Panel.Body>
-      <Panel.Footer>
-        <ActionButton action="remove" icon={LinkSlashIcon} onPress={onEnd}>
-          {t("endShare")}
-        </ActionButton>
-        <span className="flex-1" />
-        <CancelButton onPress={onDone} />
-        <ActionButton
-          action="save"
-          data-testid="household-share-save"
-          isDisabled={!sharesSomething(what) || (!expired && !changed)}
-          isPending={pending.change || pending.extend}
-          onPress={() => void save()}
-        >
-          {expired ? t("extend") : t("save")}
-        </ActionButton>
-      </Panel.Footer>
-    </>
+    <SheetLayout
+      end={
+        <>
+          <CancelButton onPress={onDone} />
+          <ActionButton
+            action="save"
+            data-testid="household-share-save"
+            isDisabled={!sharesSomething(what) || (!expired && !changed)}
+            isPending={pending.change || pending.extend}
+            onPress={() => void save()}
+          >
+            {expired ? t("extend") : t("save")}
+          </ActionButton>
+        </>
+      }
+      start={<EndShareButton onPress={onEnd} />}
+    >
+      <Section placement="panel" title={t("sharedLabel")}>
+        <WhatSwitches what={what} onChange={setWhat} />
+      </Section>
+      <EndsFact share={share} />
+      {expired ? (
+        <ExpirySelect
+          label={t("extendFor")}
+          optionLabel={(policy) => tw(`durations.${policy}`)}
+          value={extendFor}
+          onChange={setExtendFor}
+        />
+      ) : null}
+    </SheetLayout>
   );
 }
 
@@ -263,36 +306,20 @@ function DetailsBody({
 }) {
   const t = useTranslations(SHARE_SETTINGS);
   const tw = useTranslations(SHARE_WORDS);
-  const tActions = useTranslations("common.actions");
 
   return (
-    <>
-      <Panel.Body sections>
-        <Section placement="panel" title={side === "received" ? t("theyShare") : t("sharedLabel")}>
-          <ListFrame>
-            {share.recipes ? <Checked label={t("recipesAndCookbooks")} /> : null}
-            {share.mealPlan ? <Checked label={tw("what.mealPlan")} /> : null}
-          </ListFrame>
-        </Section>
-        <EndsFact share={share} />
-      </Panel.Body>
-      <Panel.Footer>
-        {canEnd ? (
-          <ActionButton
-            action="remove"
-            data-testid="household-share-end"
-            icon={LinkSlashIcon}
-            onPress={onEnd}
-          >
-            {t("endShare")}
-          </ActionButton>
-        ) : null}
-        <span className="flex-1" />
-        <ActionButton action="done" onPress={onDone}>
-          {tActions("done")}
-        </ActionButton>
-      </Panel.Footer>
-    </>
+    <SheetLayout
+      end={<DoneButton onPress={onDone} />}
+      start={canEnd ? <EndShareButton onPress={onEnd} /> : null}
+    >
+      <Section placement="panel" title={side === "received" ? t("theyShare") : t("sharedLabel")}>
+        <ListFrame>
+          {share.recipes ? <Checked label={t("recipesAndCookbooks")} /> : null}
+          {share.mealPlan ? <Checked label={tw("what.mealPlan")} /> : null}
+        </ListFrame>
+      </Section>
+      <EndsFact share={share} />
+    </SheetLayout>
   );
 }
 
@@ -313,35 +340,18 @@ function InviteBody({
   onDone: () => void;
 }) {
   const t = useTranslations(SHARE_SETTINGS);
-  const tActions = useTranslations("common.actions");
   const { renewInvite, pending } = useHouseholdShareMutations();
   const renew = async () => {
     const answer = await renewInvite(share);
 
     if (answer) onRenewed(shareLinkAddress(answer.url), answer.share);
   };
+  const renewable = isAdmin && !url;
 
   return (
-    <>
-      <Panel.Body sections>
-        {url ? (
-          <LinkField
-            data-testid="household-share-invite-url"
-            label={t("inviteLink")}
-            openable={false}
-            url={url}
-          />
-        ) : null}
-        <InviteFacts share={share} />
-      </Panel.Body>
-      <Panel.Footer>
-        {isAdmin && !url ? (
-          <ActionButton action="remove" icon={LinkSlashIcon} onPress={onEnd}>
-            {t("endShare")}
-          </ActionButton>
-        ) : null}
-        <span className="flex-1" />
-        {isAdmin && !url ? (
+    <SheetLayout
+      end={
+        renewable ? (
           <ActionButton
             action="share"
             isPending={pending.renew}
@@ -351,12 +361,21 @@ function InviteBody({
             {t("newInviteLink")}
           </ActionButton>
         ) : (
-          <ActionButton action="done" onPress={onDone}>
-            {tActions("done")}
-          </ActionButton>
-        )}
-      </Panel.Footer>
-    </>
+          <DoneButton onPress={onDone} />
+        )
+      }
+      start={renewable ? <EndShareButton onPress={onEnd} /> : null}
+    >
+      {url ? (
+        <LinkField
+          data-testid="household-share-invite-url"
+          label={t("inviteLink")}
+          openable={false}
+          url={url}
+        />
+      ) : null}
+      <InviteFacts share={share} />
+    </SheetLayout>
   );
 }
 
@@ -431,10 +450,16 @@ export default function HouseholdSharePanel({
     onClose();
   };
   const side = open?.kind === "received" ? "received" : "given";
+  const invite =
+    open?.kind === "invite"
+      ? { share: open.share, url: open.url }
+      : share?.status === "invited"
+        ? { share, url: null }
+        : null;
   const title =
     open?.kind === "create"
       ? t("newShare")
-      : open?.kind === "invite" || share?.status === "invited"
+      : invite
         ? t("inviteLink")
         : (share?.householdName ?? "");
   const since = share?.acceptedAt ? (
@@ -458,20 +483,11 @@ export default function HouseholdSharePanel({
           onCancel={close}
           onCreated={(url, created) => onOpen({ kind: "invite", url, share: created })}
         />
-      ) : open?.kind === "invite" ? (
+      ) : invite ? (
         <InviteBody
           isAdmin={isAdmin}
-          share={open.share}
-          url={open.url}
-          onDone={close}
-          onEnd={() => setEnding(true)}
-          onRenewed={(url, renewed) => onOpen({ kind: "invite", url, share: renewed })}
-        />
-      ) : share?.status === "invited" ? (
-        <InviteBody
-          isAdmin={isAdmin}
-          share={share}
-          url={null}
+          share={invite.share}
+          url={invite.url}
           onDone={close}
           onEnd={() => setEnding(true)}
           onRenewed={(url, renewed) => onOpen({ kind: "invite", url, share: renewed })}
