@@ -137,7 +137,7 @@ export function GroceryListSection({
     toggleDone: (key) => setDoneOpen(flipped(doneOpen, key)),
     toggleGroup: (group) => setOpenGroups(toggledGroup(openGroups, group, groceries)),
     markAllDone: markAllDoneInStore,
-    deleteDone: archiveDoneInStore,
+    archiveDone: archiveDoneInStore,
     clear: (name, ids) =>
       clear(name || intl.formatMessage({ id: "groceries.store.unsorted" }), ids),
   };
