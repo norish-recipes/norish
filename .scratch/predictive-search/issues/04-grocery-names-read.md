@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] **Read:** a `groceries.names` query through the groceries repository: every grocery the household still has, across the list (done and open, however it was added) and its Archived Groceries, one entry per folded name with its newest spelling, ordered by how many of the household's kept groceries carry the name, then by the newest of them.
 - [x] **Open names:** names still open on the list are left out on the client, from the list it already holds, so the read is not refetched on every tick.
@@ -34,3 +34,9 @@
 
 1. The names are read when needed, not kept fresh by events. The names invalidations, the rename rule and the names key in the live lists are gone. Tests: one read when a name is started, none per letter, one more after clearing, none for list changes with no name typed, cached names offline, the names in the warm set.
 2. The hook no longer rewrites typed text. The name must be the literal end of the field text; one the parser normalised ("2,5% mi") offers nothing. Test: "2 2,5% mi", and every fill starts with the text as typed.
+
+### Gatekeeper
+
+- Decided by the gatekeeper after two review passes on event-driven freshness: the names are read each time the user starts typing a name, with no realtime wiring. The checkbox was reworded to match.
+- Rejected: reading both tables in one snapshot (a clear landing between the two reads skews one response and the next read corrects it); "2 l" offering "2 lemon" (the user may be typing "2 lemons"); names staying offered after the nightly cleanup; the `as User` / `as never` casts in the trpc test.
+- Round 2 had no third review; the whole-branch review reads it again. Exit gate green at e31d7197e.
