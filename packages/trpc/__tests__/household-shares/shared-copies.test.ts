@@ -102,6 +102,7 @@ describe("saving what a Household Share shows", () => {
     await expect(caller().save({ kind: "recipe", id: RECIPE })).resolves.toEqual({
       kind: "recipe",
       id: COPY,
+      original: false,
     });
     expect(repos.saveRecipeCopies).toHaveBeenCalledWith(expect.anything(), [
       { recipeId: RECIPE, savedFrom: { source: { via: "householdShare" }, recipeId: RECIPE } },
@@ -112,11 +113,12 @@ describe("saving what a Household Share shows", () => {
     repos.recipeCopyState.mockResolvedValue({ own: false, id: COPY });
 
     await expect(caller().copy({ kind: "recipe", id: RECIPE })).resolves.toEqual({
-      saved: { kind: "recipe", id: COPY },
+      saved: { kind: "recipe", id: COPY, original: false },
     });
     await expect(caller().save({ kind: "recipe", id: RECIPE })).resolves.toEqual({
       kind: "recipe",
       id: COPY,
+      original: false,
     });
     expect(repos.saveRecipeCopies).not.toHaveBeenCalled();
   });
@@ -128,6 +130,7 @@ describe("saving what a Household Share shows", () => {
     await expect(caller().save({ kind: "cookbook", id: COOKBOOK })).resolves.toEqual({
       kind: "cookbook",
       id: COPY,
+      original: false,
     });
     expect(repos.saveCookbookCopy).toHaveBeenCalledWith(
       expect.anything(),

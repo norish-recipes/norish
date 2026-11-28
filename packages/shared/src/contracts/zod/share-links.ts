@@ -217,10 +217,13 @@ export const PublicCookbookViewSchema = z.object({
   recipes: z.array(PublicCookbookRecipeSchema),
 });
 
+/** True when `id` is the original itself, which the reader may already use: it opens, never saves. */
+const OriginalSchema = z.boolean().default(false);
+
 /** A saved copy: the reader's household's recipe, cookbook, or plan entry and its day. */
 export const SavedCopySchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("recipe"), id: z.uuid() }),
-  z.object({ kind: z.literal("cookbook"), id: z.uuid() }),
+  z.object({ kind: z.literal("recipe"), id: z.uuid(), original: OriginalSchema }),
+  z.object({ kind: z.literal("cookbook"), id: z.uuid(), original: OriginalSchema }),
   z.object({ kind: z.literal("plannedRecipe"), id: z.uuid(), date: DateStringSchema }),
 ]);
 

@@ -79,8 +79,8 @@ import { adminProcedure, authedProcedure, shareLinkProcedure } from "../../middl
 import { realtimeSubscription } from "../../realtime-subscription";
 import { publicProcedure, router } from "../../trpc";
 import { planFromEntry } from "../calendar/plan-from-entry";
-import { assertCookbookAccess } from "../cookbooks/helpers";
-import { assertRecipeAccess } from "../recipes/helpers";
+import { assertCookbookAccess, canUseCookbook } from "../cookbooks/helpers";
+import { assertRecipeAccess, canUseRecipe } from "../recipes/helpers";
 import { saveCookbookCopy, saveRecipeCopies } from "./save-copy";
 
 const sharedNotFound = () => new TRPCError({ code: "NOT_FOUND", message: "Share link not found" });
@@ -108,8 +108,9 @@ type ShareTargetKind = {
   ) => Promise<SaveTarget | null>;
 };
 
-/** The household's own copy a save answers: its id, and a plan entry's day. */
-type SavedEntry = { id: string; date?: string };
+/** The household's own copy a save answers: its id, and a plan entry's day; or the original
+ * itself, which the reader may already use. */
+type SavedEntry = { id: string; date?: string; original?: true };
 
 /** A kind a page can save: what the household holds of it, and how it saves its copy. */
 type CopyKind = {
@@ -124,6 +125,8 @@ type CopyKind = {
     id: string,
     held: Extract<HouseholdCopy<SavedEntry>, { own: false }>
   ) => Promise<SavedEntry>;
+  /** Whether the reader may use the original as it is, so the page opens it instead of saving. */
+  usable?: (ctx: { householdId: string }, id: string) => Promise<boolean>;
 };
 
 /** A copy saved through this Share Link. */
@@ -146,6 +149,7 @@ const SHARE_TARGETS = {
     assertAccess: assertRecipeAccess,
     saveTarget: async (_share, id, recipeId) => (recipeId === null ? { kind: "recipe", id } : null),
     state: recipeCopyState,
+    usable: canUseRecipe,
     // A recipe the household holds is its copy whole.
     save: async (ctx, share, id, held) => ({
       id: held.id ?? (await saveSharedRecipe(ctx, share, id)),
@@ -161,6 +165,7 @@ const SHARE_TARGETS = {
       return shown ? { kind: "recipe", id: shown } : null;
     },
     state: cookbookCopyState,
+    usable: canUseCookbook,
     // A cookbook the household holds is returned as it is; a copy never follows the original.
     save: async (ctx, share, id) => {
       const cookbook = await getCookbookRow(id);
@@ -209,15 +214,20 @@ function savedCopy(kind: SaveTarget["kind"], entry: SavedEntry): SavedCopyDto {
   return SavedCopySchema.parse({ kind, ...entry });
 }
 
-/** What a link's page saves and what the household holds of it; null when it saves nothing. */
+/** What a link's page saves and what the household holds of it, the original when the reader
+ * may use it; null when it saves nothing. */
 async function copyStateOf(householdId: string, share: ShareLinkDto, recipeId: string | null) {
   const link = shareLinkTarget(share);
   const target = await SHARE_TARGETS[link.kind].saveTarget(share, link.id, recipeId);
-  const state = target
-    ? await SHARE_TARGETS[target.kind].state(householdId, target.id, viaLink(share))
-    : null;
+  const kind: (ShareTargetKind & CopyKind) | null = target ? SHARE_TARGETS[target.kind] : null;
+  const state = target && kind ? await kind.state(householdId, target.id, viaLink(share)) : null;
 
-  return target && state ? { target, state } : null;
+  if (!target || !kind || !state) return null;
+  if (!state.own && (await kind.usable?.({ householdId }, target.id))) {
+    return { target, state: { own: false as const, id: target.id, original: true as const } };
+  }
+
+  return { target, state };
 }
 
 /** A signed-in reader's Save or Open copy; nothing for anyone signed out or in the sharing household. */
@@ -487,6 +497,8 @@ const save = authedProcedure
     if (state.own) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "This is already your household's" });
     }
+    // The reader may use the original: nothing is copied, and the page opens it.
+    if ("original" in state && state.original) return savedCopy(target.kind, state);
 
     log.info({ userId: ctx.user.id, shareLinkId: share.id, target }, "Saving a shared copy");
 

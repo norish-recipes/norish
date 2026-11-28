@@ -30,6 +30,15 @@ export async function assertCookbookAccess(
   return cookbook;
 }
 
+/** Whether the reader's own data may point at the cookbook, as `canUseRecipe` asks of a recipe. */
+export async function canUseCookbook(ctx: CookbookUserContext, cookbookId: string) {
+  const cookbook = await getCookbookRow(cookbookId);
+
+  return cookbook
+    ? (await resourceAccess("use", ctx.householdId, cookbook.householdId)) === true
+    : false;
+}
+
 /** Broadcast a cookbook event to its audience, read at publish (`cookbookAudience`); none, none hear. */
 export async function emitCookbookEvent<E extends ClientEventName<CookbooksRealtime>>(
   audience: PolicyTarget | null,

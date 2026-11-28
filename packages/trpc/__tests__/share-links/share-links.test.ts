@@ -42,6 +42,7 @@ const saveCookbookCopyMock = vi.hoisted(() => vi.fn());
 const getSharedCookbookRecipeIdsMock = vi.hoisted(() => vi.fn());
 const plannedItemCopyStateMock = vi.hoisted(() => vi.fn());
 const canUseRecipeMock = vi.hoisted(() => vi.fn());
+const canUseCookbookMock = vi.hoisted(() => vi.fn());
 const createCalendarItemMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@norish/db/repositories/household-shares", () => import("../mocks/household-shares"));
@@ -56,6 +57,7 @@ vi.mock("../../src/routers/calendar/planned-items-helpers", () => ({
 
 vi.mock("../../src/routers/cookbooks/helpers", () => ({
   assertCookbookAccess: assertCookbookAccessMock,
+  canUseCookbook: canUseCookbookMock,
 }));
 
 vi.mock("@norish/db/repositories/share-link-copies", () => ({
@@ -427,7 +429,11 @@ describe("recipe share procedures", () => {
       recipeCopyStateMock.mockResolvedValue({ own: false, id: null });
       saveRecipeCopiesMock.mockResolvedValue([{ sourceId: recipeId, recipeId: copyId }]);
 
-      await expect(caller.save({ token: "t" })).resolves.toEqual({ kind: "recipe", id: copyId });
+      await expect(caller.save({ token: "t" })).resolves.toEqual({
+        kind: "recipe",
+        id: copyId,
+        original: false,
+      });
       expect(saveRecipeCopiesMock).toHaveBeenCalledWith(expect.anything(), [
         { recipeId, savedFrom: { source: { via: "shareLink", shareLinkId: shareId }, recipeId } },
       ]);
@@ -438,7 +444,11 @@ describe("recipe share procedures", () => {
 
       recipeCopyStateMock.mockResolvedValue({ own: false, id: copyId });
 
-      await expect(caller.save({ token: "t" })).resolves.toEqual({ kind: "recipe", id: copyId });
+      await expect(caller.save({ token: "t" })).resolves.toEqual({
+        kind: "recipe",
+        id: copyId,
+        original: false,
+      });
       expect(saveRecipeCopiesMock).not.toHaveBeenCalled();
     });
 
@@ -456,6 +466,43 @@ describe("recipe share procedures", () => {
       expect(saveRecipeCopiesMock).not.toHaveBeenCalled();
     });
 
+    it("opens the original instead of saving while the reader may use it", async () => {
+      const caller = shareLinksProcedures.createCaller(authedCtx as never);
+      const original = { kind: "recipe", id: recipeId, original: true };
+
+      recipeCopyStateMock.mockResolvedValue({ own: false, id: copyId });
+      canUseRecipeMock.mockResolvedValue(true);
+
+      await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({
+        copy: { saved: original },
+      });
+      await expect(caller.save({ token: "t" })).resolves.toEqual(original);
+      expect(canUseRecipeMock).toHaveBeenCalledWith({ householdId: household.id }, recipeId);
+      expect(saveRecipeCopiesMock).not.toHaveBeenCalled();
+      canUseRecipeMock.mockReset();
+    });
+
+    it("opens a cookbook the reader may use, copying nothing", async () => {
+      const caller = shareLinksProcedures.createCaller(authedCtx as never);
+      const cookbookId = "123e4567-e89b-12d3-a456-426614174021";
+
+      getActiveShareLinkByTokenMock.mockResolvedValue({
+        ...recipeShare,
+        recipeId: null,
+        cookbookId,
+      });
+      cookbookCopyStateMock.mockResolvedValue({ own: false, id: null });
+      canUseCookbookMock.mockResolvedValue(true);
+
+      await expect(caller.save({ token: "t" })).resolves.toEqual({
+        kind: "cookbook",
+        id: cookbookId,
+        original: true,
+      });
+      expect(saveCookbookCopyMock).not.toHaveBeenCalled();
+      canUseCookbookMock.mockReset();
+    });
+
     it("saves a cookbook with the recipes its link shows now", async () => {
       const caller = shareLinksProcedures.createCaller(authedCtx as never);
       const cookbookId = "123e4567-e89b-12d3-a456-426614174021";
@@ -469,7 +516,11 @@ describe("recipe share procedures", () => {
       getSharedCookbookRecipeIdsMock.mockResolvedValue([recipeId]);
       saveCookbookCopyMock.mockResolvedValue(copyId);
 
-      await expect(caller.save({ token: "t" })).resolves.toEqual({ kind: "cookbook", id: copyId });
+      await expect(caller.save({ token: "t" })).resolves.toEqual({
+        kind: "cookbook",
+        id: copyId,
+        original: false,
+      });
       expect(saveCookbookCopyMock).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({ id: cookbookId }),
@@ -491,7 +542,11 @@ describe("recipe share procedures", () => {
       getSharedCookbookRecipeIdsMock.mockResolvedValue([recipeId]);
       saveCookbookCopyMock.mockResolvedValue(copyId);
 
-      await expect(caller.save({ token: "t" })).resolves.toEqual({ kind: "cookbook", id: copyId });
+      await expect(caller.save({ token: "t" })).resolves.toEqual({
+        kind: "cookbook",
+        id: copyId,
+        original: false,
+      });
       expect(saveCookbookCopyMock).toHaveBeenCalledOnce();
     });
   });
