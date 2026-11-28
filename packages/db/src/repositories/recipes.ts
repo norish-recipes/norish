@@ -1,4 +1,4 @@
-import type { SQL } from "drizzle-orm";
+import type { SQL, SQLWrapper } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import {
   and,
@@ -82,7 +82,7 @@ import {
 import { TakenIdError } from "./constraint-violation";
 import { currentHouseholdIdSql, householdMemberIdsSql } from "./household-members";
 import { lockRecipeHouseholdsTx } from "./household-rows";
-import { getHouseholdsSharingWith } from "./household-shares";
+import { getHouseholdsSharingWith, householdsSharingWithSql } from "./household-shares";
 import {
   attachIngredientsToRecipeByInputTx,
   getUnitsForNormalization,
@@ -407,8 +407,21 @@ export async function sharedEntryNamesRecipe(readerHouseholdId: string) {
   return view && or(view, eq(recipes.householdId, plannedItems.householdId));
 }
 
-/** Which of these recipes the reader opens through a shared plan (`recipeAccessOf`): an entry on the
- * plan of a household sharing it names it, the recipe that household's own (ADR-0045). */
+/** On the `recipes` row: an entry on the plan of one of `sharers`, households sharing their plan
+ * with the reader's, is planned as it, the recipe that household's own (ADR-0045). */
+function onSharedPlan(sharers: readonly string[] | SQLWrapper) {
+  return and(
+    inArray(recipes.householdId, sharers),
+    exists(
+      db
+        .select({ id: plannedItems.id })
+        .from(plannedItems)
+        .where(and(entryNamesRecipe(recipes.id), eq(plannedItems.householdId, recipes.householdId)))
+    )
+  );
+}
+
+/** Which of these recipes the reader opens through a shared plan (`recipeAccessOf`). */
 export async function sharedPlanRecipeIds(
   householdId: string,
   recipeIds: readonly string[]
@@ -422,22 +435,17 @@ export async function sharedPlanRecipeIds(
   const rows = await db
     .select({ id: recipes.id })
     .from(recipes)
-    .where(
-      and(
-        inArray(recipes.id, [...recipeIds]),
-        inArray(recipes.householdId, sharers),
-        exists(
-          db
-            .select({ id: plannedItems.id })
-            .from(plannedItems)
-            .where(
-              and(entryNamesRecipe(recipes.id), eq(plannedItems.householdId, recipes.householdId))
-            )
-        )
-      )
-    );
+    .where(and(inArray(recipes.id, [...recipeIds]), onSharedPlan(sharers)));
 
   return new Set(rows.map((row) => row.id));
+}
+
+/** `recipeAccessOf`'s view as SQL on the `recipes` row, for a recipe page's own reads by id;
+ * everything that lists keeps `buildPolicyCondition`. */
+export async function recipeOpenCondition(householdId: string): Promise<SQL | undefined> {
+  const view = await buildPolicyCondition({ householdId }, recipes.householdId);
+
+  return view && or(view, onSharedPlan(householdsSharingWithSql(householdId, "mealPlan")));
 }
 
 /** What an account read by its id may use, in the household it is in now: never a row it only
