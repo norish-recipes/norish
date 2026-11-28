@@ -76,7 +76,13 @@ it("tells both households' share receivers, with no content, that their shared v
       userId: "u1",
       reason: "household-left",
       affectedUserIds: ["u2"],
-      moved: { from: "old", to: "new", recipeIds: ["stew"], cookbookIds: ["book"], planEntries: false },
+      moved: {
+        from: "old",
+        to: "new",
+        recipeIds: ["stew"],
+        cookbookIds: ["book"],
+        planEntries: false,
+      },
     },
     {}
   );

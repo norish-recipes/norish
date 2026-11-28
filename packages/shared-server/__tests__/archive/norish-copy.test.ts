@@ -128,10 +128,13 @@ describe("copying a shared recipe into a household", () => {
 
     const shared = await copyOf(viaShareFirst.id, null);
 
-    expect(await copyOf(viaShareFirst.id, await linkTo({ kind: "recipe", id: viaShareFirst.id }))).toBe(
-      shared
+    expect(
+      await copyOf(viaShareFirst.id, await linkTo({ kind: "recipe", id: viaShareFirst.id }))
+    ).toBe(shared);
+    const linked = await copyOf(
+      viaLinkFirst.id,
+      await linkTo({ kind: "recipe", id: viaLinkFirst.id })
     );
-    const linked = await copyOf(viaLinkFirst.id, await linkTo({ kind: "recipe", id: viaLinkFirst.id }));
 
     expect(await copyOf(viaLinkFirst.id, null)).toBe(linked);
     expect(await recipeCount(reader.householdId)).toBe(2);
@@ -165,7 +168,10 @@ describe("copying a shared recipe into a household", () => {
 
     const shared = await save(HOUSEHOLD_SHARE);
 
-    expect(await save(viaLink(link.id))).toMatchObject({ cookbookId: shared.cookbookId, created: false });
+    expect(await save(viaLink(link.id))).toMatchObject({
+      cookbookId: shared.cookbookId,
+      created: false,
+    });
     expect((await deleteShareLink(link.id, link.version)).applied).toBe(true);
     expect(await save(viaLink(await linkTo({ kind: "cookbook", id: cookbook.id })))).toMatchObject({
       cookbookId: shared.cookbookId,
@@ -188,7 +194,9 @@ describe("copying a shared recipe into a household", () => {
     );
 
     expect(
-      await copyCookbookToHousehold(reader, { ...cookbook, image: null }, HOUSEHOLD_SHARE, [recipe.id])
+      await copyCookbookToHousehold(reader, { ...cookbook, image: null }, HOUSEHOLD_SHARE, [
+        recipe.id,
+      ])
     ).toMatchObject({ cookbookId: linked.cookbookId, created: false });
     expect(await cookbookCount(reader.householdId)).toBe(1);
   });

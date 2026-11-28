@@ -575,7 +575,10 @@ export async function getRecipeInfoForGroceries(
   if (recipeIngredientIds.length === 0) return new Map();
 
   const reader = { householdId };
-  const [viewable, usable] = await Promise.all([recipeOpenCondition(householdId), usableBy(reader)]);
+  const [viewable, usable] = await Promise.all([
+    recipeOpenCondition(householdId),
+    usableBy(reader),
+  ]);
 
   const rows = await db
     .select({

@@ -24,8 +24,8 @@ import {
   usableRecipeIdsOf,
   withSharers,
 } from "@norish/db/repositories/recipes";
-import { setConfig } from "@norish/db/repositories/server-config";
 import { findCookbookCopy, findSavedRecipe } from "@norish/db/repositories/saved-copies";
+import { setConfig } from "@norish/db/repositories/server-config";
 import { householdShares, recipes, savedCopies } from "@norish/db/schema";
 
 import {
@@ -353,12 +353,8 @@ describe("recipe Household Shares and the view condition", () => {
       ]);
 
     expect(await findSavedRecipe(ours, stew)).toBe(copy);
-    expect(
-      await findCookbookCopy(ours, smithsCookbook)
-    ).toBe(book);
+    expect(await findCookbookCopy(ours, smithsCookbook)).toBe(book);
     // Another household holds no copy of it.
-    expect(
-      await findSavedRecipe(testHouseholdOf(third), stew)
-    ).toBeNull();
+    expect(await findSavedRecipe(testHouseholdOf(third), stew)).toBeNull();
   });
 });

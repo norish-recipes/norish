@@ -11,7 +11,11 @@ import type {
   ShareInviteViewDto,
 } from "@norish/shared/contracts/dto/household-shares";
 import type { HouseholdShareStatus, ShareInviteRefusal } from "@norish/shared/lib/household-shares";
-import { householdShareStatus, SHARE_SETTINGS, SHARE_WORDS } from "@norish/shared/lib/household-shares";
+import {
+  householdShareStatus,
+  SHARE_SETTINGS,
+  SHARE_WORDS,
+} from "@norish/shared/lib/household-shares";
 import { refusalOf } from "@norish/shared/lib/trpc-errors";
 
 import { answered, wentThrough } from "../offline/settled";

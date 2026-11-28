@@ -15,7 +15,6 @@ import type {
   SharedWhatDto as What,
 } from "@norish/shared/contracts/dto/household-shares";
 import type { ExpiryPolicy } from "@norish/shared/lib/expiry-policies";
-import { expiryPolicies } from "@norish/shared/lib/expiry-policies";
 import {
   householdShareTag,
   householdShareWhat,
@@ -25,6 +24,7 @@ import {
   useShareClock,
   SHARE_WORDS as WORDS,
 } from "@norish/shared-react/reader";
+import { expiryPolicies } from "@norish/shared/lib/expiry-policies";
 
 /** The two switches for what a share opens; under the Everyone policy recipes stay as stored. */
 export function WhatSwitches({ what, onChange }: { what: What; onChange: (what: What) => void }) {

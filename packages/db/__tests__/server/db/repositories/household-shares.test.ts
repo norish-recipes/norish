@@ -83,7 +83,11 @@ describe("household shares", () => {
 
   it("lists the accepted shares a household gives or receives, never an invite or an ended one", async () => {
     const { share, sharer, receiver } = await accepted();
-    const back = await createHouseholdShare(receiver.id, { recipes: true, mealPlan: false, expiresIn: "1week" }, OPEN);
+    const back = await createHouseholdShare(
+      receiver.id,
+      { recipes: true, mealPlan: false, expiresIn: "1week" },
+      OPEN
+    );
     const ended = await accepted();
 
     if ("refused" in back) throw new Error(back.refused);

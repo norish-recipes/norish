@@ -1,6 +1,6 @@
 import type { HouseholdShareRow } from "@norish/db/repositories/household-shares";
-import { listAcceptedShares } from "@norish/db/repositories/household-shares";
 import type { HouseholdShareEventDto } from "@norish/shared/contracts/dto/household-shares";
+import { listAcceptedShares } from "@norish/db/repositories/household-shares";
 import { shareAudiences } from "@norish/shared-server/realtime/audience";
 import { households } from "@norish/shared-server/realtime/households";
 

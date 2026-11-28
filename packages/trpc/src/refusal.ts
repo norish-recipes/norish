@@ -12,10 +12,6 @@ export class RefusalError extends Error {
 }
 
 /** A refused action: `message` for whoever reads the API, `refusal` for the apps' own copy. */
-export function refusedError(
-  code: TRPCError["code"],
-  refusal: string,
-  message: string
-): TRPCError {
+export function refusedError(code: TRPCError["code"], refusal: string, message: string): TRPCError {
   return new TRPCError({ code, message, cause: new RefusalError(refusal, message) });
 }

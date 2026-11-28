@@ -100,7 +100,6 @@ import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 import { pantryCoverageSql } from "./pantry-coverage";
 import { assertOwnRecipeMedia } from "./recipe-media-references";
 import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
-import { getRecipePermissionPolicy } from "./server-config";
 import {
   copyWithId,
   findSavedRecipe,
@@ -108,6 +107,7 @@ import {
   lockHouseholdCopiesTx,
   rememberRecipeCopyTx,
 } from "./saved-copies";
+import { getRecipePermissionPolicy } from "./server-config";
 import { deletePlannedItemShareLinks } from "./share-link-helpers";
 import {
   createManyRecipeStepsTx,
