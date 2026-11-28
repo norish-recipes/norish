@@ -37,6 +37,7 @@ import {
   deleteGroceriesData,
   groceriesOfHousehold,
   listGroceriesData,
+  listGroceryNamesData,
   otherFoods,
   rememberStorePreference,
   toggleGroceriesData,
@@ -52,6 +53,8 @@ import {
 const list = authedProcedure.query(async ({ ctx }) => {
   return listGroceriesData(ctx);
 });
+
+const names = authedProcedure.query(({ ctx }) => listGroceryNamesData(ctx));
 
 const create = authedProcedure
   .input(z.array(GroceryCreateSchema))
@@ -622,6 +625,7 @@ const markAllDone = authedProcedure
 
 export const groceriesProcedures = router({
   list,
+  names,
   create,
   update,
   toggle,

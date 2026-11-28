@@ -812,6 +812,13 @@ export async function listTestArchivedGroceries() {
     .orderBy(schema.archivedGroceries.createdAt);
 }
 
+/** An Archived Grocery of the member's household, as a bulk removal leaves it. */
+export async function addTestArchivedGrocery(userId: string, name: string, createdAt: Date) {
+  await getTestDb()
+    .insert(schema.archivedGroceries)
+    .values({ householdId: await householdIdOf(userId), name, createdAt, updatedAt: createdAt });
+}
+
 /** A recurring grocery a member adds, with the grocery it puts on the list unless `alone`. */
 export async function addTestRecurringGrocery(
   userId: string,

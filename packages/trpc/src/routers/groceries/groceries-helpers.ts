@@ -20,11 +20,13 @@ import {
   GroceryToggleSchema,
   GroceryUpdateBaseSchema,
   listGroceriesByHousehold,
+  listGroceryNames,
   lockGroceryList,
   ownGroceryIds,
   updateGroceries,
 } from "@norish/db";
 import { withTransaction } from "@norish/db/drizzle";
+import { listArchivedGroceryNames } from "@norish/db/repositories/archived-groceries";
 import {
   listRecurringGroceriesByHousehold,
   ownRecurringGroceryExists,
@@ -42,6 +44,7 @@ import { writeResolved } from "@norish/shared-server/ingredients/resolver";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { groceries } from "@norish/shared-server/realtime/groceries";
 import { AssignGroceryToStoreInputSchema } from "@norish/shared/contracts/zod";
+import { mergeGroceryNames } from "@norish/shared/lib/grocery-names";
 
 import { afterCommit } from "../../after-commit";
 import { noticeGroceries } from "../stores/pricing";
@@ -128,6 +131,16 @@ export function otherFoods(
 /** The key two list lines are merged under; not the Product Link's folding. */
 function normalizeForMerge(name: string | null): string {
   return (name ?? "").toLowerCase().trim();
+}
+
+/** The household's grocery names, listed and archived, most used first. */
+export async function listGroceryNamesData(ctx: Pick<GroceryProcedureContext, "householdId">) {
+  const [listed, archived] = await Promise.all([
+    listGroceryNames(ctx.householdId),
+    listArchivedGroceryNames(ctx.householdId),
+  ]);
+
+  return mergeGroceryNames([...listed, ...archived]);
 }
 
 export async function listGroceriesData(ctx: GroceryProcedureContext) {
