@@ -378,6 +378,61 @@ export async function buildPolicyCondition(
     : inArray(householdColumn, reach);
 }
 
+/** The recipes a live meal plan share shows the reader: each sharing household's own recipe
+ * that an entry on its plan names (ADR-0045), never one only shared with it. */
+async function sharedPlanRecipes(householdId: string, executor: Db = db) {
+  const sharers = (await getHouseholdsSharingWith(householdId, "mealPlan", executor)).map(
+    (sharer) => sharer.id
+  );
+
+  if (sharers.length === 0) return undefined;
+
+  return and(
+    inArray(recipes.householdId, sharers),
+    exists(
+      executor
+        .select({ id: plannedItems.id })
+        .from(plannedItems)
+        .where(
+          and(
+            eq(plannedItems.recipeId, recipes.id),
+            eq(plannedItems.householdId, recipes.householdId)
+          )
+        )
+    )
+  );
+}
+
+/** Whether the reader may open a recipe, on the `recipes` row: the policy's view, or a planned
+ * recipe of a plan shared with the reader's household. Lists and search keep the policy's. */
+export async function recipeViewCondition(
+  ctx: Pick<RecipeListContext, "householdId" | "sharers">,
+  executor: Db = db
+): Promise<SQL | undefined> {
+  const view = await buildPolicyCondition(ctx, recipes.householdId, "view", executor);
+
+  if (!view) return undefined;
+  const onSharedPlan = await sharedPlanRecipes(ctx.householdId, executor);
+
+  return onSharedPlan ? or(view, onSharedPlan) : view;
+}
+
+/** Which of these recipes the reader opens only through a meal plan shared with its household. */
+export async function sharedPlanRecipeIds(
+  householdId: string,
+  recipeIds: readonly string[]
+): Promise<Set<string>> {
+  const onSharedPlan = recipeIds.length > 0 ? await sharedPlanRecipes(householdId) : undefined;
+
+  if (!onSharedPlan) return new Set();
+  const rows = await db
+    .select({ id: recipes.id })
+    .from(recipes)
+    .where(and(inArray(recipes.id, [...recipeIds]), onSharedPlan));
+
+  return new Set(rows.map((row) => row.id));
+}
+
 /** What an account read by its id may use, in the household it is in now: never a row it only
  * sees through a Household Share. */
 export async function accountUseCondition(userId: string, householdColumn: AnyPgColumn) {

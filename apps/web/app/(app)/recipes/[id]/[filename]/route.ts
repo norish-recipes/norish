@@ -5,7 +5,7 @@ import { serverPackage } from "@/lib/server-package";
 
 import { mediaId } from "@norish/shared/lib/recipe-media";
 
-const { getRecipeHouseholdIds } = await serverPackage<
+const { getRecipeHouseholdIds, sharedPlanRecipeIds } = await serverPackage<
   typeof import("@norish/db/repositories/recipes")
 >("@norish/db/repositories/recipes");
 const { pendingRecipeMediaUploader } = await serverPackage<
@@ -23,7 +23,8 @@ export async function GET(req: Request, { params }: RouteContext<"/recipes/[id]/
   const refused = await refuseUnlessViewer(
     req,
     async () => (await getRecipeHouseholdIds([id])).get(id) ?? null,
-    () => pendingRecipeMediaUploader(id)
+    () => pendingRecipeMediaUploader(id),
+    async (householdId) => (await sharedPlanRecipeIds(householdId, [id])).has(id)
   );
 
   if (refused) return refused;

@@ -6,7 +6,7 @@ import { cookbookRecipes, ingredients, recipeIngredients, recipes } from "@noris
 
 import { isAnyOf } from "./array-params";
 import { lineFoodOutsideCatalogue, withLineFoods } from "./line-foods";
-import { buildPolicyCondition } from "./recipes";
+import { recipeViewCondition } from "./recipes";
 
 /**
  * Which lines to look at, of the recipes the household may view (a line out of view is as missing):
@@ -28,7 +28,7 @@ interface StoredLineText {
 }
 
 async function linesWithin(householdId: string, scope: LineScope): Promise<SQL | undefined> {
-  const viewed = await buildPolicyCondition({ householdId }, recipes.householdId, "view");
+  const viewed = await recipeViewCondition({ householdId });
 
   switch (scope.of) {
     case "lines":
@@ -93,7 +93,7 @@ export async function findRecipeFoodsOutsideCatalogue(
     .innerJoin(recipes, eq(recipes.id, recipeIngredients.recipeId))
     .where(
       and(
-        await buildPolicyCondition({ householdId }, recipes.householdId, "view"),
+        await recipeViewCondition({ householdId }),
         eq(recipeIngredients.recipeId, recipeId),
         isAnyOf(ingredients.id, ingredientIds, "uuid"),
         lineFoodOutsideCatalogue(householdId)

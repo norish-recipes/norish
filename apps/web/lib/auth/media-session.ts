@@ -29,11 +29,13 @@ export async function refuseWithoutSession(req: Request): Promise<Response | nul
 }
 
 /** The check of a recipe or cookbook media route: the reader must be able to view what the file
- * belongs to. A file whose row is missing is served only to the account that uploaded it. */
+ * belongs to, or `shownTo` their household. A file whose row is missing is served only to the
+ * account that uploaded it. */
 export async function refuseUnlessViewer(
   req: Request,
   householdOf: () => Promise<string | null>,
-  uploaderOf: () => Promise<string | null> = async () => null
+  uploaderOf: () => Promise<string | null> = async () => null,
+  shownTo: (householdId: string) => Promise<boolean> = async () => false
 ): Promise<Response | null> {
   const principal = await readSessionPrincipal(req.headers).catch(() => null);
 
@@ -49,5 +51,8 @@ export async function refuseUnlessViewer(
 
   if (!household) return notFound();
 
-  return (await canAccessResource("view", household.id, rowHouseholdId)) ? null : notFound();
+  return (await canAccessResource("view", household.id, rowHouseholdId)) ||
+    (await shownTo(household.id))
+    ? null
+    : notFound();
 }

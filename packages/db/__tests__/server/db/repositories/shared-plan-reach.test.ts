@@ -1,0 +1,191 @@
+// @vitest-environment node
+/** A live meal plan Household Share shows the sharing household's own plan, read-only and with
+ * nothing of who planned it, and opens its planned recipes without listing them (ADR-0045). */
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { ServerConfigKeys } from "@norish/config/zod/server-config";
+import { listLibrary } from "@norish/db/repositories/library";
+import {
+  createPlannedItem,
+  listPlannedItemsByHouseholdAndDateRange,
+  listSharedPlanItems,
+} from "@norish/db/repositories/planned-items";
+import { recipeViewCondition, sharedPlanRecipeIds } from "@norish/db/repositories/recipes";
+import { setConfig } from "@norish/db/repositories/server-config";
+import { householdShares, recipes } from "@norish/db/schema";
+
+import {
+  createTestRecipe,
+  createTestUser,
+  getTestDb,
+  testHouseholdOf,
+} from "../../../helpers/db-test-helpers";
+import { RepositoryTestBase } from "../../../helpers/repository-test-base";
+
+const DAY = "2026-12-01";
+
+async function setView(view: "everyone" | "household") {
+  await setConfig(
+    ServerConfigKeys.RECIPE_PERMISSION_POLICY,
+    { view, edit: "household", delete: "household" },
+    null,
+    false
+  );
+}
+
+/** A share of `from`'s household's meal plan to `to`'s, accepted now. */
+async function sharePlan(
+  from: string,
+  to: string,
+  values: Partial<typeof householdShares.$inferInsert> = {}
+) {
+  await getTestDb()
+    .insert(householdShares)
+    .values({
+      sharingHouseholdId: testHouseholdOf(from),
+      receivingHouseholdId: testHouseholdOf(to),
+      recipes: false,
+      mealPlan: true,
+      expiryPolicy: "forever",
+      inviteTokenHash: crypto.randomUUID(),
+      inviteExpiresAt: new Date(),
+      acceptedAt: new Date(),
+      ...values,
+    });
+}
+
+const plan = (userId: string, values: { recipeId?: string; title?: string }) =>
+  createPlannedItem({
+    householdId: testHouseholdOf(userId),
+    userId,
+    date: DAY,
+    slot: "Dinner",
+    itemType: values.recipeId ? "recipe" : "note",
+    recipeId: values.recipeId ?? null,
+    title: values.title ?? null,
+  });
+
+describe("meal plan Household Shares", () => {
+  const testBase = new RepositoryTestBase("test_shared_plan_reach");
+  let smith: string;
+  let jones: string;
+  let third: string;
+  let stew: string;
+  let unplanned: string;
+  let pie: string;
+
+  const viewable = async (reader: string) => {
+    const rows = await getTestDb()
+      .select({ id: recipes.id })
+      .from(recipes)
+      .where(await recipeViewCondition({ householdId: testHouseholdOf(reader) }));
+
+    return rows
+      .map((row) => row.id)
+      .filter((id) => [stew, unplanned, pie].includes(id))
+      .sort();
+  };
+
+  beforeAll(async () => {
+    await testBase.setup();
+  });
+
+  beforeEach(async () => {
+    const [user] = await testBase.beforeEachTest();
+
+    // The Smiths share their plan with the Joneses; a third household shares its plan with the
+    // Smiths, and the Smiths planned the third household's pie.
+    smith = user.id;
+    jones = (await createTestUser({ name: "Jones" })).id;
+    third = (await createTestUser({ name: "Third" })).id;
+    stew = (await createTestRecipe(smith, { name: "Stew" })).id;
+    unplanned = (await createTestRecipe(smith, { name: "Unplanned" })).id;
+    pie = (await createTestRecipe(third, { name: "Pie" })).id;
+    await plan(smith, { recipeId: stew });
+    await plan(smith, { recipeId: pie });
+    await plan(smith, { title: "Leftovers" });
+    await plan(third, { title: "Third's note" });
+    await sharePlan(third, smith);
+    await setView("household");
+  });
+
+  afterAll(async () => {
+    await testBase.teardown();
+  });
+
+  it("reads a plan's entries with nothing of who planned them or their numbers", async () => {
+    const entries = await listSharedPlanItems([testHouseholdOf(smith)], DAY, DAY);
+    const own = await listPlannedItemsByHouseholdAndDateRange(testHouseholdOf(smith), DAY, DAY);
+
+    expect(entries.map((entry) => entry.id)).toEqual(own.map((entry) => entry.id));
+    for (const entry of entries) {
+      expect(entry).toMatchObject({
+        householdId: testHouseholdOf(smith),
+        userId: null,
+        servings: null,
+        calories: null,
+        sourcePlannedItemId: null,
+      });
+    }
+    expect(
+      entries.map(({ recipeId, recipeName, title }) => ({ recipeId, recipeName, title }))
+    ).toEqual([
+      { recipeId: stew, recipeName: "Stew", title: null },
+      // Another household's recipe on their plan is never passed on: its title only.
+      { recipeId: null, recipeName: "Pie", title: null },
+      { recipeId: null, recipeName: null, title: "Leftovers" },
+    ]);
+  });
+
+  it("reads nothing outside the range or for no household", async () => {
+    expect(await listSharedPlanItems([testHouseholdOf(smith)], "2026-12-02", "2026-12-09")).toEqual(
+      []
+    );
+    expect(await listSharedPlanItems([], DAY, DAY)).toEqual([]);
+  });
+
+  it("opens only the sharing household's own planned recipes while the share is live", async () => {
+    expect(await sharedPlanRecipeIds(testHouseholdOf(jones), [stew, unplanned, pie])).toEqual(
+      new Set()
+    );
+    expect(await viewable(jones)).toEqual([]);
+
+    await sharePlan(smith, jones);
+
+    expect(await sharedPlanRecipeIds(testHouseholdOf(jones), [stew, unplanned, pie])).toEqual(
+      new Set([stew])
+    );
+    expect(await viewable(jones)).toEqual([stew]);
+  });
+
+  it("never lists a recipe it opens through a shared plan", async () => {
+    await sharePlan(smith, jones);
+
+    const library = await listLibrary(
+      { userId: jones, householdId: testHouseholdOf(jones) },
+      { limit: 50 }
+    );
+
+    expect(library.items.some((item) => item.kind === "recipe" && item.recipe.id === stew)).toBe(
+      false
+    );
+  });
+
+  it("opens nothing through an ended, expired or recipes-only share", async () => {
+    await sharePlan(smith, jones, { endedAt: new Date() });
+    await sharePlan(smith, jones, { expiresAt: new Date(Date.now() - 1000) });
+
+    expect(await sharedPlanRecipeIds(testHouseholdOf(jones), [stew])).toEqual(new Set());
+
+    await getTestDb().update(householdShares).set({ endedAt: new Date() });
+    await sharePlan(smith, jones, { mealPlan: false, recipes: true });
+
+    expect(await sharedPlanRecipeIds(testHouseholdOf(jones), [stew])).toEqual(new Set());
+  });
+
+  it("leaves the view as it is under the Everyone policy", async () => {
+    await setView("everyone");
+
+    expect(await recipeViewCondition({ householdId: testHouseholdOf(jones) })).toBeUndefined();
+  });
+});

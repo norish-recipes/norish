@@ -18,6 +18,8 @@ import {
   getRecipeFull,
   getRecipeHouseholdIds,
   resetRecipesMocks,
+  sharedPlanRecipeIds,
+  sharedPlanRecipes,
   updateRecipeWithRefs,
 } from "../mocks/recipes-repository";
 // Import test utilities
@@ -248,6 +250,22 @@ describe("recipes procedures", () => {
       await expect(caller().nutrition({ id: recipeId })).rejects.toMatchObject({
         code: "NOT_FOUND",
       });
+    });
+
+    it("opens a recipe a plan shared with the household names, to read only", async () => {
+      const recipe = createValidFullRecipe({ id: recipeId, userId: "other" });
+
+      getRecipeFull.mockResolvedValue(recipe);
+      readRecipeNutrition.mockResolvedValue(answer);
+      policy.view = "household";
+      everyRecipeIn("other-household");
+      sharedPlanRecipes.add(recipeId);
+
+      await expect(caller().nutrition({ id: recipeId })).resolves.toEqual(answer);
+      await expect(caller().getEditable({ id: recipeId })).rejects.toMatchObject({
+        code: "FORBIDDEN",
+      });
+      expect(sharedPlanRecipeIds).toHaveBeenCalledWith(ctx.householdId, [recipeId]);
     });
   });
 

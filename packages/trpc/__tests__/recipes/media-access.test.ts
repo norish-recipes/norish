@@ -52,6 +52,7 @@ vi.mock("@norish/db/repositories/recipes", () => ({
   deleteRecipeImageById: deleteRecipeImageByIdMock,
   getRecipeImageById: getRecipeImageByIdMock,
   getRecipeHouseholdIds: vi.fn().mockResolvedValue(new Map()),
+  sharedPlanRecipeIds: vi.fn(async () => new Set()),
   addRecipeVideos: vi.fn(),
   countRecipeVideos: vi.fn().mockResolvedValue(0),
   deleteRecipeVideoById: vi.fn(),

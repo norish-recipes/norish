@@ -55,6 +55,7 @@ vi.mock("@norish/shared-server/cache/household", () => ({
 // What the import landed is in the importer's household when it is announced.
 vi.mock("@norish/db/repositories/recipes", () => ({
   getRecipeHouseholdIds: vi.fn(async (ids: string[]) => new Map(ids.map((id) => [id, "house-1"]))),
+  sharedPlanRecipeIds: vi.fn(async () => new Set()),
 }));
 vi.mock("@norish/db/repositories/cookbooks", () => ({
   getCookbookRow: vi.fn(async () => ({ householdId: "house-1" })),

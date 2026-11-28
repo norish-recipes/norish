@@ -20,7 +20,7 @@ import { isAnyOf } from "./array-params";
 import { isConstraintViolation } from "./constraint-violation";
 import { inCatalogue, isInstanceRow, ownBeforeSeed } from "./household-scope";
 import { ingredientIsListed } from "./ingredient-catalogue";
-import { buildPolicyCondition } from "./recipes";
+import { recipeViewCondition } from "./recipes";
 
 /**
  * The Ingredient Alias rows the resolver reads and writes; only the resolver
@@ -591,11 +591,7 @@ export async function findRecipeLineAliases(
         inArray(recipeIngredients.id, unique),
         readerHouseholdId === null
           ? undefined
-          : await buildPolicyCondition(
-              { householdId: readerHouseholdId },
-              recipes.householdId,
-              "view"
-            )
+          : await recipeViewCondition({ householdId: readerHouseholdId })
       )
     )
     .orderBy(asc(recipeIngredientFoods.position));

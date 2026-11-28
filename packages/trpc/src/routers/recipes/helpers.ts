@@ -5,6 +5,7 @@ import type { FullRecipeDTO } from "@norish/shared/contracts";
 import { canAccessResource, resourceAccessOf } from "@norish/auth/permissions";
 import { getRecipeFull, getRecipeHouseholdIds } from "@norish/db";
 import { getHouseholdIdForUser } from "@norish/db/repositories/households";
+import { sharedPlanRecipeIds } from "@norish/db/repositories/recipes";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import {
   mayUsePendingRecipeId,
@@ -82,7 +83,7 @@ export async function announceRecipeUpdated(
 }
 
 /** Whether the reader may do `action` to each recipe; one they may not view is left out, as one
- * that does not exist. */
+ * that does not exist. A recipe seen only on a plan shared with them is viewed and nothing more. */
 export async function recipeAccess(
   ctx: Pick<RecipeUserContext, "householdId">,
   recipeIds: string[],
@@ -91,11 +92,16 @@ export async function recipeAccess(
   const access = new Map<string, boolean>();
   const households = await getRecipeHouseholdIds(recipeIds);
   const byHousehold = await resourceAccessOf(action, ctx.householdId, households.values());
+  const hidden: string[] = [];
 
   for (const [recipeId, householdId] of households) {
     const allowed = byHousehold.get(householdId);
 
-    if (allowed !== undefined) access.set(recipeId, allowed);
+    if (allowed === undefined) hidden.push(recipeId);
+    else access.set(recipeId, allowed);
+  }
+  for (const recipeId of await sharedPlanRecipeIds(ctx.householdId, hidden)) {
+    access.set(recipeId, action === "view");
   }
 
   return access;

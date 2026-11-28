@@ -24,6 +24,10 @@ vi.mock("@norish/db", async (importOriginal) => ({
   getRecipeHouseholdIds: (await import("../mocks/recipes-repository")).getRecipeHouseholdIds,
 }));
 vi.mock("@norish/auth/permissions", () => import("../mocks/permissions"));
+vi.mock("@norish/db/repositories/recipes", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@norish/db/repositories/recipes")>()),
+  sharedPlanRecipeIds: (await import("../mocks/recipes-repository")).sharedPlanRecipeIds,
+}));
 vi.mock("@norish/shared-server/logger", () => ({
   trpcLogger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }),

@@ -59,4 +59,13 @@ describe("refuseUnlessViewer", () => {
     expect((await refuseUnlessViewer(req, missing))?.status).toBe(404);
     expect(canAccessResource).not.toHaveBeenCalled();
   });
+
+  it("serves a recipe's file to a household a shared plan shows it to", async () => {
+    const shownTo = vi.fn(async (householdId: string) => householdId === "household-1");
+
+    expect(await refuseUnlessViewer(req, owner, undefined, shownTo)).toBeNull();
+    expect(shownTo).toHaveBeenCalledWith("household-1");
+    shownTo.mockResolvedValue(false);
+    expect((await refuseUnlessViewer(req, owner, undefined, shownTo))?.status).toBe(404);
+  });
 });
