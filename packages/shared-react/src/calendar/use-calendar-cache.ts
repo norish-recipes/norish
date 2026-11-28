@@ -8,12 +8,12 @@ import type { PlannedItemWithRecipePayload } from "@norish/shared/contracts/zod"
 import { planHouseholds } from "@norish/shared/lib/shared-plan";
 
 import type { CachedCalendarRange, CalendarCacheHelpers } from "./types";
+import { setKeepingReread } from "../offline/write-over-read";
 import { rereadOnceWritesSettle } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
 import {
   applyMoveEchoInRange,
-  calendarPlanOfQueryKey,
-  calendarRangeOfQueryKey,
+  calendarInputOfQueryKey,
   upsertItemInRange,
 } from "./calendar-cache-merge";
 
@@ -27,28 +27,21 @@ export function useCalendarCacheHelpers(): CalendarCacheHelpers {
     queryClient
       .getQueriesData<PlannedItemFromQuery[]>({ queryKey: listKey })
       .flatMap(([key, items]) => {
-        const range = calendarRangeOfQueryKey(key);
+        const input = calendarInputOfQueryKey(key);
 
-        return range && items ? [{ key, range, plan: calendarPlanOfQueryKey(key), items }] : [];
+        return input && items ? [{ key, ...input, items }] : [];
       });
   // The household's own writes and echoes land in the ranges of a plan holding its entries.
   const ownRanges = () => cachedRanges().filter(({ plan }) => planHouseholds(plan, []).own);
 
-  // `setQueryData` clears `isInvalidated`, so flag it again without refetching, or an unshown range
-  // would mount without a read; a never-read range keeps `dataUpdatedAt` 0, so it stays unread.
-  const writeRange = (key: QueryKey, items: PlannedItemFromQuery[]) => {
-    const state = queryClient.getQueryState(key);
-    const wasInvalidated = state?.isInvalidated;
-
-    queryClient.setQueryData<PlannedItemFromQuery[]>(
+  // A never-read range keeps `dataUpdatedAt` 0, so it stays unread.
+  const writeRange = (key: QueryKey, items: PlannedItemFromQuery[]) =>
+    setKeepingReread(
+      queryClient,
       key,
       items,
-      state?.dataUpdatedAt === 0 ? { updatedAt: 0 } : undefined
+      queryClient.getQueryState(key)?.dataUpdatedAt === 0 ? 0 : undefined
     );
-    if (wasInvalidated) {
-      void queryClient.invalidateQueries({ queryKey: key, exact: true, refetchType: "none" });
-    }
-  };
 
   // A layered read leaves out the shared entry an own one stands for: a join that changes rereads it.
   const rereadOnJoinChange = (itemId: string, joined: string | null) => {
@@ -91,7 +84,7 @@ export function useCalendarCacheHelpers(): CalendarCacheHelpers {
 
   const rereadSharedRanges = (householdId: string) => {
     rereadOnceWritesSettle(queryClient, (query) => {
-      const plan = calendarPlanOfQueryKey(query.queryKey);
+      const plan = calendarInputOfQueryKey(query.queryKey)?.plan;
 
       return (
         partialMatchKey(query.queryKey, listKey) &&

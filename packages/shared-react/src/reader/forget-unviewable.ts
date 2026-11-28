@@ -1,11 +1,13 @@
-import type { Query, QueryClient } from "@tanstack/react-query";
+import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 import { partialMatchKey } from "@tanstack/react-query";
 
 import type { PlannedItemFromQuery } from "@norish/shared/contracts";
-import { sharedPlanOf } from "@norish/shared/lib/shared-plan";
+import { calendarInputOf } from "@norish/shared/lib/shared-plan";
 
 import type { useTRPC } from "../trpc";
 import type { RowAccess } from "./permission-selectors";
+import { editCachedReads } from "../offline/write-over-read";
+import { queryInputOf } from "../trpc/query-input";
 import { normalizePermissionsData, selectPlanOnly, selectSees } from "./permission-selectors";
 
 type Row = { id: string; householdId: string };
@@ -63,12 +65,16 @@ function withoutRows(
 }
 
 /** The id a read names, as a recipe's or cookbook's own reads do. */
-function namedId(queryKey: readonly unknown[]) {
-  const input = (queryKey[1] as { input?: Record<string, unknown> } | undefined)?.input;
+function namedId(queryKey: QueryKey) {
+  const input = queryInputOf(queryKey);
 
-  return [input?.id, input?.recipeId, input?.cookbookId].find(
-    (id): id is string => typeof id === "string"
-  );
+  if (typeof input !== "object" || input === null) return undefined;
+
+  return [
+    "id" in input ? input.id : undefined,
+    "recipeId" in input ? input.recipeId : undefined,
+    "cookbookId" in input ? input.cookbookId : undefined,
+  ].find((id): id is string => typeof id === "string");
 }
 
 /**
@@ -89,24 +95,23 @@ export function forgetUnviewable(
   const viewable = ({ id, householdId }: Row) =>
     listed(householdId) || (selectPlanOnly(access, householdId) && planned.has(id));
   const scopes = [trpc.recipes.pathKey(), trpc.cookbooks.pathKey(), trpc.library.pathKey()];
-  const queries = queryClient
-    .getQueryCache()
-    .findAll({ predicate: (query) => scopes.some((key) => partialMatchKey(query.queryKey, key)) });
+  const inScope = {
+    predicate: (query: Query) => scopes.some((key) => partialMatchKey(query.queryKey, key)),
+  };
+  const cache = queryClient.getQueryCache();
   const households = new Map<string, string>();
 
-  for (const query of queries) {
-    const data = query.state.data;
-    const row = isRow(data) ? data : null;
+  editCachedReads<unknown>(queryClient, inScope, (data, queryKey) => {
+    if (!isRow(data)) return withoutRows(data, (kept) => listed(kept.householdId), households);
+    households.set(data.id, data.householdId);
+    const query = cache.find({ queryKey, exact: true });
 
-    if (row) {
-      households.set(row.id, row.householdId);
-      if (!viewable(row)) gone.add(query);
-      continue;
-    }
-    const next = withoutRows(data, (kept) => listed(kept.householdId), households);
+    if (query && !viewable(data)) gone.add(query);
 
-    if (next !== data) queryClient.setQueryData(query.queryKey, next);
-  }
+    return data;
+  });
+  const queries = cache.findAll(inScope);
+
   // What a recipe or cookbook's own reads hold (its members, cookbooks, nutrition) goes with it.
   for (const query of queries) {
     const id = namedId(query.queryKey) ?? "";
@@ -115,7 +120,7 @@ export function forgetUnviewable(
     if (householdId !== undefined && !viewable({ id, householdId })) gone.add(query);
   }
   for (const query of gone) {
-    if (query.getObserversCount() === 0) queryClient.getQueryCache().remove(query);
+    if (query.getObserversCount() === 0) cache.remove(query);
   }
 }
 
@@ -128,35 +133,29 @@ function forgetSharedEntries(
   access: RowAccess,
   gone: Set<Query>
 ): Set<string> {
-  const planned = new Set<string>();
-
   const live = access.planSharers.map((sharer) => sharer.id);
   const shown = (householdId: string) =>
     householdId === access.householdId || live.includes(householdId);
-  const ranges = queryClient
-    .getQueryCache()
-    .findAll({ queryKey: trpc.calendar.listItems.queryKey() });
+  const planned = new Set<string>();
+  const cache = queryClient.getQueryCache();
 
-  for (const query of ranges) {
-    const plan = sharedPlanOf((query.queryKey[1] as { input?: unknown } | undefined)?.input);
-    const items = query.state.data as PlannedItemFromQuery[] | undefined;
-    const kept = items?.filter((item) => shown(item.householdId));
+  editCachedReads<PlannedItemFromQuery[]>(
+    queryClient,
+    { queryKey: trpc.calendar.listItems.queryKey() },
+    (items, queryKey) => {
+      const plan = calendarInputOf(queryInputOf(queryKey))?.plan;
+      const kept = items.filter((item) => shown(item.householdId));
+      const query = cache.find({ queryKey, exact: true });
 
-    if (typeof plan === "object" && !live.includes(plan.householdId)) gone.add(query);
-    else for (const item of kept ?? []) if (item.recipeId) planned.add(item.recipeId);
-    if (!items || !kept || kept.length === items.length) continue;
-    // As written, read or not, and flagged for a reread as it was.
-    const { dataUpdatedAt, isInvalidated } = query.state;
+      if (typeof plan === "object" && !live.includes(plan.householdId)) {
+        if (query) gone.add(query);
+      } else {
+        for (const item of kept) if (item.recipeId) planned.add(item.recipeId);
+      }
 
-    queryClient.setQueryData(query.queryKey, kept, { updatedAt: dataUpdatedAt });
-    if (isInvalidated) {
-      void queryClient.invalidateQueries({
-        queryKey: query.queryKey,
-        exact: true,
-        refetchType: "none",
-      });
+      return kept.length === items.length ? items : kept;
     }
-  }
+  );
 
   return planned;
 }

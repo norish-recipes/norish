@@ -11,7 +11,7 @@ import type { PlannedItemWithRecipePayload } from "@norish/shared/contracts/zod"
 import { renderHookWithClient } from "../../../__tests__/hooks/render-hook";
 import { trackedEvent } from "../../../__tests__/realtime/tracked-event";
 import { householdQueryKey } from "../../offline/household";
-import { calendarRangeOfQueryKey, upsertItemInRange } from "../calendar-cache-merge";
+import { calendarInputOfQueryKey, upsertItemInRange } from "../calendar-cache-merge";
 import { useCalendarMutations } from "../use-calendar-mutations";
 import { useCalendarQuery } from "../use-calendar-query";
 import { useCalendarSubscription } from "../use-calendar-subscription";
@@ -148,15 +148,25 @@ function idsIn(queryClient: QueryClient, range: { startISO: string; endISO: stri
   ).map((item) => item.id);
 }
 
-describe("calendarRangeOfQueryKey", () => {
+describe("calendarInputOfQueryKey", () => {
   it("reads the range a listItems key was made for, and nothing from other shapes", () => {
-    expect(calendarRangeOfQueryKey(rangeKey("2026-09-01", "2026-09-30"))).toEqual({
-      startISO: "2026-09-01",
-      endISO: "2026-09-30",
+    expect(calendarInputOfQueryKey(rangeKey("2026-09-01", "2026-09-30"))).toEqual({
+      range: { startISO: "2026-09-01", endISO: "2026-09-30" },
+      plan: undefined,
     });
-    expect(calendarRangeOfQueryKey([PATH])).toBeNull();
-    expect(calendarRangeOfQueryKey([PATH, { type: "query" }])).toBeNull();
-    expect(calendarRangeOfQueryKey([PATH, { input: { startISO: 1 }, type: "query" }])).toBeNull();
+    expect(calendarInputOfQueryKey([PATH])).toBeNull();
+    expect(calendarInputOfQueryKey([PATH, { type: "query" }])).toBeNull();
+    expect(calendarInputOfQueryKey([PATH, { input: { startISO: 1 }, type: "query" }])).toBeNull();
+  });
+
+  it("reads the plan a listItems key was made for", () => {
+    const keyOf = (plan: unknown) => [PATH, { input: { ...THIS_WEEK, plan }, type: "query" }];
+
+    expect(calendarInputOfQueryKey(keyOf("all"))?.plan).toBe("all");
+    expect(calendarInputOfQueryKey(keyOf({ householdId: "smiths" }))?.plan).toEqual({
+      householdId: "smiths",
+    });
+    expect(calendarInputOfQueryKey(keyOf({ householdId: 1 }))?.plan).toBeUndefined();
   });
 });
 

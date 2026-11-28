@@ -32,11 +32,27 @@ export function livePlan(
   return sharers.includes(selected.householdId) ? selected : undefined;
 }
 
-/** The plan a read's input names, read leniently from a cache; undefined: the reader's own. */
-export function sharedPlanOf(input: unknown): SharedPlan | undefined {
-  const plan = (input as { plan?: { householdId?: unknown } | "all" } | undefined)?.plan;
-
+/** The plan a read's input names; undefined: the reader's own alone. */
+function planOf(plan: unknown): SharedPlan | undefined {
   if (plan === "all") return plan;
 
-  return typeof plan?.householdId === "string" ? { householdId: plan.householdId } : undefined;
+  return typeof plan === "object" &&
+    plan !== null &&
+    "householdId" in plan &&
+    typeof plan.householdId === "string"
+    ? { householdId: plan.householdId }
+    : undefined;
+}
+
+/** The range and plan a calendar read's input names, read from a cache key; null for any other. */
+export function calendarInputOf(
+  input: unknown
+): { range: { startISO: string; endISO: string }; plan: SharedPlan | undefined } | null {
+  if (typeof input !== "object" || input === null) return null;
+  if (!("startISO" in input) || !("endISO" in input)) return null;
+  const { startISO, endISO } = input;
+
+  if (typeof startISO !== "string" || typeof endISO !== "string") return null;
+
+  return { range: { startISO, endISO }, plan: "plan" in input ? planOf(input.plan) : undefined };
 }

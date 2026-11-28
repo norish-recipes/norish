@@ -1,13 +1,16 @@
 // One merge per cached range for the realtime echo and the actor's own result, keyed by
 // item id and placed by date alone, so whichever lands second is a no-op.
 
+import type { QueryKey } from "@tanstack/react-query";
+
 import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
 import type { CalendarRealtime } from "@norish/shared/contracts/realtime/calendar";
 import type { PayloadOf } from "@norish/shared/contracts/realtime/catalogue";
 import type { PlannedItemWithRecipePayload } from "@norish/shared/contracts/zod";
 import type { CalendarRange } from "@norish/shared/lib/helpers";
-import type { SharedPlan } from "@norish/shared/lib/shared-plan";
-import { sharedPlanOf } from "@norish/shared/lib/shared-plan";
+import { calendarInputOf } from "@norish/shared/lib/shared-plan";
+
+import { queryInputOf } from "../trpc/query-input";
 
 /** Whether two entries may be on one household's plan, so one's order moves the other's; an
  * entry whose household is not known yet (an optimistic one) orders with any. */
@@ -117,28 +120,10 @@ export function knownItemsInRange(
   return sortCalendarItems([...known.values()]);
 }
 
-/**
- * The range a `calendar.listItems` query key was made for, or null for a key
- * that is not one — the bare path prefix, or a key shaped differently.
- */
-export function calendarRangeOfQueryKey(queryKey: readonly unknown[]): CalendarRange | null {
-  const options = queryKey[1];
-
-  if (!options || typeof options !== "object" || !("input" in options)) return null;
-
-  const input = (options as { input?: unknown }).input;
-
-  if (!input || typeof input !== "object") return null;
-
-  const { startISO, endISO } = input as Partial<CalendarRange>;
-
-  return typeof startISO === "string" && typeof endISO === "string" ? { startISO, endISO } : null;
-}
-
-/** The plan a `calendar.listItems` key reads: undefined for the reader's own plan alone. */
-export function calendarPlanOfQueryKey(queryKey: readonly unknown[]): SharedPlan | undefined {
-  return sharedPlanOf((queryKey[1] as { input?: unknown } | undefined)?.input);
-}
+/** The range and plan a `calendar.listItems` query key was made for, or null for a key that is not
+ * one: the bare path prefix, or a key shaped differently. */
+export const calendarInputOfQueryKey = (queryKey: QueryKey) =>
+  calendarInputOf(queryInputOf(queryKey));
 
 /**
  * A move as one range sees it: `moved` leaves its slot and lands at `target.sortOrder`, one version up.
