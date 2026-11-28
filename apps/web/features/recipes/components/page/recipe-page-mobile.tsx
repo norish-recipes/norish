@@ -74,7 +74,6 @@ export default function RecipePageMobile({
   const { userRating, averageRating, isLoading: isRatingLoading } = useRatingQuery(recipe.id);
   const { rateRecipe, isRating } = useRatingsMutation();
   const t = useTranslations("recipes.detail");
-  const tCopy = useTranslations("recipes.savedCopy");
   const back = useBackDestination(libraryType);
   const visibility = useHiddenItemVisibility();
   const { showNutrition } = visibility;
@@ -130,12 +129,7 @@ export default function RecipePageMobile({
             }
             topRightContent={
               <>
-                {sharedFrom && (
-                  <SharedFromChip
-                    label={tCopy("sharedBy", { name: sharedFrom.name })}
-                    name={sharedFrom.name}
-                  />
-                )}
+                {sharedFrom && <SharedFromChip household={sharedFrom} />}
                 {showFavorites && (
                   <HeartButton
                     showBackground

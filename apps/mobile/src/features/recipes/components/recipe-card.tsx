@@ -14,6 +14,7 @@ import { plainText } from "@/lib/plain-text";
 import { recipeRoute } from "@/lib/tab-routes";
 import { useIntl } from "react-intl";
 
+import type { SharingHousehold } from "@norish/shared-react/reader";
 import type { RecipeDashboardDTO } from "@norish/shared/contracts";
 import type { RecipeViewMode } from "@norish/shared/contracts/zod/device-preferences";
 import { usePlatform } from "@norish/shared-react/platform";
@@ -122,15 +123,7 @@ export const RecipeCard = memo(function RecipeCard({
             <Card
               facts={facts}
               isFavorite={isFavorite}
-              sharedFrom={
-                sharedFrom && {
-                  name: sharedFrom.name,
-                  label: intl.formatMessage(
-                    { id: "recipes.savedCopy.sharedBy" },
-                    { name: sharedFrom.name }
-                  ),
-                }
-              }
+              sharedFrom={sharedFrom}
               hit={hit}
               photoGesture={doubleTap}
               recipe={recipe}
@@ -149,7 +142,7 @@ type CardProps = {
   /** The double tap the photo owns. */
   photoGesture: ReturnType<typeof useTapGesture>;
   /** The household a shared recipe comes from, marked where the heart would be. */
-  sharedFrom: { name: string; label: string } | null;
+  sharedFrom: SharingHousehold | null;
   hit?: SearchHit;
 };
 
@@ -190,7 +183,7 @@ function PhotoMark({
   sharedFrom,
   size,
 }: Pick<CardProps, "isFavorite" | "sharedFrom"> & { size: number }) {
-  if (sharedFrom) return <SharedFromMark label={sharedFrom.label} name={sharedFrom.name} />;
+  if (sharedFrom) return <SharedFromMark household={sharedFrom} />;
 
   return isFavorite ? <FavouriteMark size={size} /> : null;
 }

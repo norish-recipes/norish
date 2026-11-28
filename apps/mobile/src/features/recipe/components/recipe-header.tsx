@@ -115,7 +115,6 @@ function TimeBar({ recipe }: { recipe: FullRecipeDTO }) {
 
 /** The title block: name, description, glance bar, time bar and tags, on the page ground. */
 export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
-  const intl = useIntl();
   const categoryLabel = useCategoryLabel();
   const servings = usePageServings();
   const { allergies } = useActiveAllergies();
@@ -159,16 +158,7 @@ export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
 
   return (
     <View className="items-center gap-3.5 px-5 pt-1">
-      {sharedFrom ? (
-        <SharedFromMark
-          inline
-          label={intl.formatMessage(
-            { id: "recipes.savedCopy.sharedBy" },
-            { name: sharedFrom.name }
-          )}
-          name={sharedFrom.name}
-        />
-      ) : null}
+      {sharedFrom ? <SharedFromMark inline household={sharedFrom} /> : null}
       <Text
         accessibilityRole="header"
         className="text-foreground text-center text-[32px] leading-[38px] font-semibold tracking-[-0.7px]"

@@ -19,7 +19,7 @@ vi.mock("react-intl", () => ({
 }));
 vi.mock("@/components/card-photo", () => ({ CardPhoto: () => null }));
 vi.mock("@/components/household-mark", () => ({
-  SharedFromMark: ({ name }: { name: string }) => `shared by ${name}`,
+  SharedFromMark: ({ household }: { household: { name: string } }) => `shared by ${household.name}`,
 }));
 vi.mock("@/components/highlighted-text", () => ({ HighlightedText: () => null }));
 vi.mock("@/components/pill", () => ({ Pill: () => null }));

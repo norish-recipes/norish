@@ -56,7 +56,6 @@ export default function RecipePageDesktop({
   const { userRating, averageRating, isLoading: isRatingLoading } = useRatingQuery(recipe.id);
   const { rateRecipe, isRating } = useRatingsMutation();
   const t = useTranslations("recipes.detail");
-  const tCopy = useTranslations("recipes.savedCopy");
   const back = useBackDestination(libraryType);
   const visibility = useHiddenItemVisibility();
   const { canUse, sharedFrom } = useRights().of(recipe);
@@ -146,10 +145,7 @@ export default function RecipePageDesktop({
               }
               topRightContent={
                 sharedFrom ? (
-                  <SharedFromChip
-                    label={tCopy("sharedBy", { name: sharedFrom.name })}
-                    name={sharedFrom.name}
-                  />
+                  <SharedFromChip household={sharedFrom} />
                 ) : showFavorites ? (
                   <HeartButton
                     showBackground

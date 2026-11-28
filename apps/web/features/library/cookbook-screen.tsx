@@ -54,7 +54,6 @@ export function CookbookScreen({ cookbookId }: { cookbookId: string }) {
   const { cookbook, isNotFound } = useCookbookQuery(cookbookId);
   const { deleteCookbook } = useCookbooksMutations();
   const rights = useRights();
-  const tCopy = useTranslations("recipes.savedCopy");
   const [menuOpen, setMenuOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -85,10 +84,7 @@ export function CookbookScreen({ cookbookId }: { cookbookId: string }) {
         <CookbookHeader
           actions={
             sharedFrom ? (
-              <SharedFromChip
-                label={tCopy("sharedBy", { name: sharedFrom.name })}
-                name={sharedFrom.name}
-              />
+              <SharedFromChip household={sharedFrom} />
             ) : (
               (canEdit || canDelete) && (
                 <Dropdown isOpen={menuOpen} onOpenChange={setMenuOpen}>

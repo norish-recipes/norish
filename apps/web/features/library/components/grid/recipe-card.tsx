@@ -133,7 +133,6 @@ function RecipeCardComponent({
   } = useOverlayState();
   const t = useTranslations("recipes.card");
   const tCookbooks = useTranslations("recipes.cookbooks");
-  const tCopy = useTranslations("recipes.savedCopy");
   const format = useFormatter();
   const { showRatings, showFavorites: favoritesShown } = useHiddenItemVisibility();
   const showFavorites = favoritesShown && canUse;
@@ -292,6 +291,13 @@ function RecipeCardComponent({
     </div>
   );
 
+  // Where the heart would be: the household a shared recipe comes from, on either card.
+  const sharedMark = sharedFrom && (
+    <div className="absolute top-2 left-2 z-20">
+      <SharedFromChip household={sharedFrom} />
+    </div>
+  );
+
   const recipeImage = (
     iconClassName = "h-12 w-12",
     hoverScaleClass = "group-hover/row:scale-105"
@@ -442,14 +448,7 @@ function RecipeCardComponent({
                   onSingleTap={handleNavigate}
                 >
                   {recipeImage("h-8 w-8")}
-                  {sharedFrom && (
-                    <div className="absolute top-2 left-2 z-20">
-                      <SharedFromChip
-                        label={tCopy("sharedBy", { name: sharedFrom.name })}
-                        name={sharedFrom.name}
-                      />
-                    </div>
-                  )}
+                  {sharedMark}
                   {showFavorites && (
                     <div className="pointer-events-auto absolute top-2 left-2 z-20">
                       <HeartButton
@@ -539,9 +538,9 @@ function RecipeCardComponent({
                         else rowRef.current?.openRow();
                       }
                 }
-                sharedFrom={sharedFrom?.name}
                 onToggleFavorite={showFavorites ? handleToggleFavorite : undefined}
               />
+              {sharedMark}
 
               {allTags.length > 0 && <RecipeTags allergies={allergies} tags={allTags} />}
             </DoubleTapContainer>

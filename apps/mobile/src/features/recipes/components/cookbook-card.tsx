@@ -35,12 +35,7 @@ export const CookbookCard = memo(function CookbookCard({
   // Another household's cookbook, marked where a recipe's heart would be.
   const rights = actions.rights(cookbook);
   const { sharedFrom } = rights;
-  const sharedMark = sharedFrom ? (
-    <SharedFromMark
-      label={intl.formatMessage({ id: "recipes.savedCopy.sharedBy" }, { name: sharedFrom.name })}
-      name={sharedFrom.name}
-    />
-  ) : null;
+  const sharedMark = sharedFrom ? <SharedFromMark household={sharedFrom} /> : null;
   const router = useRouter();
   const [accent] = useThemeColor(["accent"] as const);
   const allergySet = allergenSet(allergies);

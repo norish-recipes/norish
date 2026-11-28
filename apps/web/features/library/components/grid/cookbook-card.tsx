@@ -70,7 +70,6 @@ function CookbookCardComponent({
   const t = useTranslations("recipes.cookbooks");
   // Cookbooks answer to the recipe permission policy (ADR-0027).
   const { canEdit, canDelete, sharedFrom } = useRights().of(cookbook);
-  const tCopy = useTranslations("recipes.savedCopy");
   const [rowOpen, setRowOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   // The edit panel reads this cookbook's members, and cards are virtualized:
@@ -227,7 +226,7 @@ function CookbookCardComponent({
   // Another household's cookbook, marked where a recipe's heart would be.
   const sharedMark = sharedFrom ? (
     <div className="absolute top-2 left-2 z-20">
-      <SharedFromChip label={tCopy("sharedBy", { name: sharedFrom.name })} name={sharedFrom.name} />
+      <SharedFromChip household={sharedFrom} />
     </div>
   ) : null;
 
