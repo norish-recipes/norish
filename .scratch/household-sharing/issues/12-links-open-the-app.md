@@ -49,3 +49,22 @@ Spec:
 - P7 fix: the app reuses a Share Link read for five minutes, so a revoked link can show again; a "not found" answer waits for cached data to clear; card actions in a shared cookbook run above the no-rights context.
 
 Fix round 1 (0993bd531..fa68e402e): S1-S3, P1, P2, P4-P7 fixed. P3 needs no change here: every header action in the app (heart, menu, these) uses the iOS-only `unstable_headerRightItems`, so Android has none of them; an app-wide gap for Mike to know. Run without Docker (the disk had filled and Docker stopped answering): lint, typecheck, build and the web, mobile, shared and shared-react tests pass; the db, api, auth, queue, shared-server and trpc tests and all E2E specs wait for Docker. Still unseen on a device.
+
+### UI passes 6 and 7 (2026-11-28, simulator and its Safari)
+
+Pass 6 could not enter the app: the Release build crashed at launch (`useMobileSession` handed the callable auth client to a state setter; in since `102ea5489`). Fixed in `d424df0cc`, with `6f24805d4` (a signed-out share page asked for permissions and got a 401) and `575aa1271` (the ingredient controls ran past the card at phone width). Pass 7, at `575aa1271`:
+
+- U1 fix (bug): a recipe card in a shared cookbook opens the normal recipe route and says "Recipe Not Found".
+- U2 fix (bug): a used invite opens as new from the cached answer; only Accept says it was used.
+- U3 reject: a link with no `server` says "This link no longer works." Only a hand-made link lacks it; it reads as any malformed link does.
+- U4 fix: a path the app does not know shows Expo Router's "Unmatched Route" page with its Sitemap link.
+- U5 no change: the household that made a link gets no button, as the canvas says.
+- U6 fix: an open share screen keeps "Open recipe" after the policy took the original away.
+- U7 verify: a hold with no movement moved a plan entry four days.
+- U8 fix: "Open copy" and "Open plan" show the same icon side by side.
+- U9 reject: the shared view leaves out the origin card. The share page shows no provenance on web either; the copy carries it.
+- U10 fix: "Open copy" on a cookbook replaces the stack, so there is no way back.
+- U11 verify: an empty round control at the top right of the sign-in card reached from an invite.
+- U12 verify: entries of the other household's plan show an empty square where own entries show the photo placeholder.
+
+Seen working: all three link kinds with Save, Open copy, Add to plan and Open plan; "Open recipe" under the Everyone policy; the read-only recipe screen; the held link and invite across sign-in and a wrong password; another server's link; the dropped link after a server change; the invite sheet and its refusals; "Open in app" from Safari into the app; the plan switch; a share ending while its recipe is open. Not reached: step images on a shared recipe, an expired invite.
