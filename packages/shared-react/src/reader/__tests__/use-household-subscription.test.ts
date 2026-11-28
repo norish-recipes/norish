@@ -24,6 +24,9 @@ const subscriptionCallbacks: Record<string, ((data: unknown) => void) | undefine
 // Define query keys to match mock format
 const householdQueryKey = [["households", "get"], { type: "query" }];
 
+// What a share change rereads first: the Reader's permissions, with whoever shares recipes now.
+const permissionsRead = vi.hoisted(() => vi.fn(async () => null));
+
 vi.mock("../../trpc", () => ({
   useTRPC: () => ({
     households: {
@@ -132,7 +135,15 @@ vi.mock("../../trpc", () => ({
         queryKey: () => [["calendar", "listRecipes"], { type: "query" }],
       },
     },
-    permissions: { get: { queryKey: () => [["permissions", "get"], { type: "query" }] } },
+    permissions: {
+      get: {
+        queryKey: () => [["permissions", "get"], { type: "query" }],
+        queryOptions: () => ({
+          queryKey: [["permissions", "get"], { type: "query" }],
+          queryFn: permissionsRead,
+        }),
+      },
+    },
     cookbooks: { pathKey: () => [["cookbooks"]] },
     library: { pathKey: () => [["library"]] },
     favorites: { pathKey: () => [["favorites"]] },
@@ -548,6 +559,8 @@ describe("useHouseholdSubscription", () => {
       });
 
       expect(queryClient.getQueryState(sharesKey)?.isInvalidated).toBe(reread);
+      expect(permissionsRead).toHaveBeenCalledTimes(reread ? 1 : 0);
+      permissionsRead.mockClear();
     });
 
     it("updates household version on join code regeneration", async () => {
