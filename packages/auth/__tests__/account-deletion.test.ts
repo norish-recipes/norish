@@ -82,6 +82,7 @@ vi.mock("@norish/shared-server/ingredients/icon-drafts", () => ({
 }));
 vi.mock("@norish/shared-server/logger", () => ({
   authLogger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }));
 
 const NOTE = {
