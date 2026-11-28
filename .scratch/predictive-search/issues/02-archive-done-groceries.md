@@ -45,3 +45,11 @@
 ### History
 
 - The first version kept Archived Groceries as `groceries` rows behind an `is_archived` flag. Three review rounds kept finding reads and writes that missed the flag, so on 2026-11-28 they moved to their own table and the flag went.
+
+### Gatekeeper
+
+- Decided by Mike on 2026-11-27: every bulk removal remembers, deleting one grocery is the only hard delete. Neither app has a selection mode for groceries.
+- Decided by the gatekeeper after three review passes on the flag design: Archived Groceries live in their own table; the groceries table holds only what is on the list.
+- Rejected: restricting `groceries.delete` to one id (Pantry undo deletes the rows one add made); renaming the `deleted` event and `deletedGroceryIds`; the `as User` / `as never` casts in the trpc tests (no shoehorn there).
+- Open for Mike: older installed clients and a `groceries.deleteDone` queued before the upgrade (parked, no shim); the race older than this ticket where an add merges into a line another member deletes at that moment and is lost (wants its own ticket: plan the merge inside the transaction); a delayed create response re-inserting a row after its removal event.
+- Exit gate green at 275a69b1a, the four realtime E2E tests included.
