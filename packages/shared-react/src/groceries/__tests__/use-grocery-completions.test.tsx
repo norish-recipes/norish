@@ -1,5 +1,6 @@
-import { renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { onlineManager } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import units from "@norish/config/units.default.json";
 import { useGroceryCompletions } from "@norish/shared-react/groceries";
@@ -7,11 +8,13 @@ import { createTestQueryClient, createTestWrapper } from "@norish/shared-react/p
 
 import { createMockGroceriesData, createMockGrocery } from "./test-utils";
 
+const fetchNames = vi.hoisted(() => vi.fn());
+
 vi.mock("../../trpc", () => ({
   useTRPC: () => ({
     groceries: {
       names: {
-        queryOptions: () => ({ queryKey: ["groceries", "names"], queryFn: async () => [] }),
+        queryOptions: () => ({ queryKey: ["groceries", "names"], queryFn: fetchNames }),
       },
       list: {
         queryOptions: () => ({ queryKey: ["groceries", "list"], queryFn: async () => ({}) }),
@@ -21,9 +24,10 @@ vi.mock("../../trpc", () => ({
 }));
 vi.mock("../../config", () => ({ useUnitsQuery: () => ({ units }) }));
 
-function complete(raw: string, names: string[], listed: Array<[string, boolean]> = []) {
+function client(names: string[], listed: Array<[string, boolean]> = []) {
   const queryClient = createTestQueryClient();
 
+  fetchNames.mockReset().mockResolvedValue(names);
   queryClient.setQueryData(["groceries", "names"], names);
   queryClient.setQueryData(
     ["groceries", "list"],
@@ -33,10 +37,26 @@ function complete(raw: string, names: string[], listed: Array<[string, boolean]>
     )
   );
 
+  return queryClient;
+}
+
+function complete(raw: string, names: string[], listed: Array<[string, boolean]> = []) {
   return renderHook(() => useGroceryCompletions(raw), {
-    wrapper: createTestWrapper(queryClient),
+    wrapper: createTestWrapper(client(names, listed)),
   }).result.current;
 }
+
+function typing(names: string[]) {
+  const queryClient = client(names);
+  const view = renderHook(({ raw }) => useGroceryCompletions(raw), {
+    initialProps: { raw: "" },
+    wrapper: createTestWrapper(queryClient),
+  });
+
+  return { queryClient, ...view };
+}
+
+afterEach(() => onlineManager.setOnline(true));
 
 describe("useGroceryCompletions", () => {
   it("fills the whole field, keeping the typed amount", () => {
@@ -82,5 +102,79 @@ describe("useGroceryCompletions", () => {
     );
 
     expect(offered.map(({ text }) => text)).toEqual(["Butter", "Beans"]);
+  });
+
+  it("offers nothing for text the parser normalised, and keeps what was typed", () => {
+    expect(complete("2 2,5% mi", ["2.5% milk", "Milk"])).toEqual({ offered: [], ghost: null });
+  });
+
+  it("starts every fill with the text as typed", () => {
+    const names = ["Milk", "Oat milk", "Mint"];
+
+    for (const [raw, amount] of [
+      ["mi", ""],
+      ["2 mi", "2 "],
+      ["2 Mi", "2 "],
+      ["2 l mi", "2 l "],
+      ["2  mi ", "2  "],
+      ["2 mi milk", "2 "],
+    ]) {
+      const { offered, ghost } = complete(raw!, names);
+
+      for (const { fill } of offered) expect(fill.startsWith(amount!)).toBe(true);
+      if (ghost) expect(ghost.fill.startsWith(raw!)).toBe(true);
+    }
+  });
+
+  describe("reading the names", () => {
+    it("reads once when a name is started, not per letter, and again after clearing", async () => {
+      const { rerender } = typing(["Milk"]);
+      const type = async (raw: string) => {
+        rerender({ raw });
+        await act(() => Promise.resolve());
+      };
+
+      await type("");
+      await type("2");
+      expect(fetchNames).not.toHaveBeenCalled();
+
+      await type("2 m");
+      await waitFor(() => expect(fetchNames).toHaveBeenCalledTimes(1));
+      await type("2 mi");
+      await type("2 mil");
+      expect(fetchNames).toHaveBeenCalledTimes(1);
+
+      await type("");
+      await type("m");
+      await waitFor(() => expect(fetchNames).toHaveBeenCalledTimes(2));
+    });
+
+    it("reads on mount when the field already holds a name", async () => {
+      const queryClient = client(["Milk"]);
+
+      renderHook(() => useGroceryCompletions("mi"), { wrapper: createTestWrapper(queryClient) });
+
+      await waitFor(() => expect(fetchNames).toHaveBeenCalledTimes(1));
+    });
+
+    it("is not read by a tick, an add or any list change while no name is typed", async () => {
+      const { queryClient } = typing(["Milk"]);
+
+      await act(async () => {
+        queryClient.setQueryData(
+          ["groceries", "list"],
+          createMockGroceriesData([createMockGrocery({ name: "Bread", isDone: true })], [])
+        );
+        await queryClient.invalidateQueries({ queryKey: ["groceries", "list"] });
+      });
+
+      expect(fetchNames).not.toHaveBeenCalled();
+    });
+
+    it("answers from the cached names offline", () => {
+      onlineManager.setOnline(false);
+
+      expect(complete("mi", ["Milk"]).ghost).toEqual({ text: "Milk", fill: "milk" });
+    });
   });
 });
