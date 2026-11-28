@@ -4,7 +4,7 @@
 
 **Blocked by:** 06, 08
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Canvas:** `.scratch/household-sharing/canvas.md` holds the design decisions; the boards are at https://claude.ai/artifact/EWsUTHkbYYyDgBTMASSecc.
 
@@ -86,3 +86,7 @@ Clients:
 - U1 fix: the invite sheet goes to the household screen (or home) when there is nothing to go back to.
 
 This is the last fix round inside this ticket; anything further goes to the whole-branch review.
+
+Fix round 2 (a78d915ed..728560102): R2, R3, R5 (delete included), R7, R8, R10, U1 fixed. R9 rejected: the From filter is never stored (`persistedRecipeFilters` strips it), so server and client seed the same page. Gates green at 728560102; E2E: Library and share specs 58/58, realtime 20/20. Not yet seen on a device: the invite sheet leaving for home when it is the first screen.
+
+Open, for the final pass: the realtime test "a browser back from a network gap" failed once under load and did not reproduce in 180 runs (suspect: no timeout on opening the socket); the realtime test "a revoked session ends at the sign-in page" fails about one run in four under load because it expects exactly one 4401 close while a 401 on a data request can reach sign-in first.
