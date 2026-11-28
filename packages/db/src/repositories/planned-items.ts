@@ -121,11 +121,8 @@ export async function listPlannedItemsByHouseholdAndDateRange(
 /** A plan entry as a household its plan is shared with reads it: what it shows, nothing more. */
 export type SharedPlanEntry = Omit<PlannedItemWithRecipe, "createdAt" | "updatedAt">;
 
-/**
- * The entries of these households' plans in the range, as `readerHouseholdId` reads them: day,
- * slot, order, the note or the recipe it names (`sharedEntryNamesRecipe`), else a nameless entry.
- * `besideOwn`: read with the reader's own, which leave out one their own entry stands for.
- */
+/** These households' entries in the range as the reader reads them: the note, the recipe it names
+ * (`sharedEntryNamesRecipe`) or nothing; `besideOwn` leaves out one an own entry stands for. */
 export async function listSharedPlanItems(
   readerHouseholdId: string,
   householdIds: readonly string[],

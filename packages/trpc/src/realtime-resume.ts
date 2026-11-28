@@ -188,7 +188,7 @@ async function* mergeLive(
 /**
  * Replay the buffer after the cursor, then continue live. The cursor object
  * is advanced in place before each yield, so `encodeCursor(cursor)` at yield
- * time is the id to resume from. A replayed entry `replayable` refuses ends Lagged.
+ * time is the id to resume from.
  */
 export async function* resumeThenLive(
   channels: string[],

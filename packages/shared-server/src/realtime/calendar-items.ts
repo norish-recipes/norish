@@ -24,13 +24,8 @@ const publishInternal = calendar.publish as <E extends CalendarItemEvent>(
   target: undefined
 ) => Promise<void>;
 
-/**
- * Announce a planned-item change to its household and, beside it, to the
- * server-internal listeners (the CalDAV sync) on the event's `internal`
- * companion. Both carry the same payload; a household channel cannot be
- * listened to without knowing the household, which is why the companion exists.
- * The households its plan is shared with hear only that it changed (ADR-0045).
- */
+/** A planned-item change, to its household, to the CalDAV sync on the `internal` companion (it
+ * cannot know every household channel), and as a bare change to the plan's receivers (ADR-0045). */
 export async function publishCalendarItemEvent<E extends CalendarItemEvent>(
   event: E,
   payload: CalendarItemPayload<E>,

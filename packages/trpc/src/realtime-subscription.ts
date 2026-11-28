@@ -9,8 +9,7 @@
  * that never saw an event is resumable too.
  *
  * Every way a subscription can fall out of order — a read Valkey does not
- * answer and a buffered event it cannot read included — ends it with
- * `PRECONDITION_FAILED` / `REALTIME_LAGGED`;
+ * answer included — ends it with `PRECONDITION_FAILED` / `REALTIME_LAGGED`;
  * the client refetches and resubscribes (ADR-0032, ADR-0034).
  */
 
