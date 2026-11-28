@@ -1,7 +1,8 @@
 import type { SQL } from "drizzle-orm";
-import { and, eq, lte } from "drizzle-orm";
+import { and, count, eq, lte, max } from "drizzle-orm";
 
 import type { DbTransaction } from "@norish/db/drizzle";
+import type { GroceryNameCount } from "@norish/shared/lib/grocery-names";
 import { db } from "@norish/db/drizzle";
 import { archivedGroceries, groceries } from "@norish/db/schema";
 
@@ -78,4 +79,19 @@ export async function countArchivedGroceriesNamed(
     archivedGroceries,
     and(eq(archivedGroceries.householdId, householdId), eq(archivedGroceries.name, name))
   );
+}
+
+/** The household's Archived Groceries by written name, with how many and the newest created. */
+export async function listArchivedGroceryNames(householdId: string): Promise<GroceryNameCount[]> {
+  const rows = await db
+    .select({
+      name: archivedGroceries.name,
+      count: count(),
+      newest: max(archivedGroceries.createdAt),
+    })
+    .from(archivedGroceries)
+    .where(eq(archivedGroceries.householdId, householdId))
+    .groupBy(archivedGroceries.name);
+
+  return rows.flatMap(({ name, count, newest }) => (newest ? [{ name, count, newest }] : []));
 }

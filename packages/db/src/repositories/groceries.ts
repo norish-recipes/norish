@@ -1,4 +1,17 @@
-import { and, asc, desc, eq, getTableColumns, inArray, isNull, lte, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  max,
+  sql,
+} from "drizzle-orm";
 import z from "zod";
 
 import type { Db, DbTransaction } from "@norish/db/drizzle";
@@ -7,6 +20,7 @@ import type {
   GroceryInsertDto,
   GroceryUpdateDto,
 } from "@norish/shared/contracts/dto/groceries";
+import type { GroceryNameCount } from "@norish/shared/lib/grocery-names";
 import { db, holdLock } from "@norish/db/drizzle";
 import { groceries, recipeIngredients, recipes } from "@norish/db/schema";
 import {
@@ -152,6 +166,19 @@ export async function listGroceriesByHousehold(
     .orderBy(...LIST_ORDER);
 
   return parseRows(rows, "groceries");
+}
+
+/** The household's named groceries on the list, done or open, by written name. */
+export async function listGroceryNames(householdId: string): Promise<GroceryNameCount[]> {
+  const rows = await db
+    .select({ name: groceries.name, count: count(), newest: max(groceries.createdAt) })
+    .from(groceries)
+    .where(and(eq(groceries.householdId, householdId), isNotNull(groceries.name)))
+    .groupBy(groceries.name);
+
+  return rows.flatMap(({ name, count, newest }) =>
+    name && newest ? [{ name, count, newest }] : []
+  );
 }
 
 /**
