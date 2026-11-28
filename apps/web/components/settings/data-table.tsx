@@ -96,7 +96,12 @@ export default function DataTable<Row>({
                 {...rowProps?.(row)}
               >
                 {columns.map((column) => (
-                  <Table.Cell key={column.key} className={columnClass(column)}>
+                  // The `row:column` key a dynamic collection gives a cell, not a generated one.
+                  <Table.Cell
+                    key={column.key}
+                    className={columnClass(column)}
+                    id={`${rowKey(row)}:${column.key}`}
+                  >
                     {column.render(row)}
                   </Table.Cell>
                 ))}
