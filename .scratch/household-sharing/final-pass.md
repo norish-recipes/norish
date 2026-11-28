@@ -57,3 +57,21 @@ Full gates; ticket 12's UI pass on the simulator; the whole E2E suite (`CI=1 TZ=
 2. UI pass for ticket 12 (in-app Share Link screens, "Open in app" in the simulator's Safari, the invite on a signed-out phone) and the unseen ticket 10 iOS fixes. The UI pass builds iOS into one folder and deletes it afterwards.
 3. The whole E2E suite with `CI=1 TZ=UTC`: four shards, then base-path with its own build; a failing spec is rerun alone with repeats.
 4. Prune `.turbo/cache` by age before the E2E run.
+
+## Closing run (2026-11-28/29, Docker back)
+
+- A database test that had never run built its own fixture wrongly (`d527f818a`). After it, all 14 test tasks pass.
+- The simulator pass found the app crashing at launch since `102ea5489` (`d424df0cc`), then twelve items inside the app; ticket 12's "UI passes 6 and 7" lists them with the fix round (`a49973341..c0d4e8570`) and its review (`279227873`, `c47632a72`, `ef86a7324`).
+- At `924525b69`: `deps:cycles`, `format:check`, `i18n:check`, `lint`, `typecheck`, `test:run` and `build` exit 0. E2E with `CI=1 TZ=UTC`: four shards 322 of 322 with no retries, base-path 10 of 10.
+- Not seen running: the web sign-in card's language picker after `279227873` (unit-tested), step images on a shared recipe, an expired invite's refusal in the app, anything on Android (no SDK on this machine).
+
+Open for Mike:
+
+- Android draws no header action anywhere in the app (the heart, the menu, Save, Add to plan): every one uses the iOS-only `unstable_headerRightItems`.
+- A write of account A that fails after B became the applied owner can be queued in the Outbox under B (`outbox-link.ts`, `replay.ts`); older than this branch.
+- A plan entry held near either end of the calendar list moves by itself as the list scrolls under it; the drag has worked so since `ebcc3a4c2`.
+- Whether the upgrade notes should say that mobile writes queued offline under the old `recipes.share*` names fail after the upgrade.
+- The screenshots to retake (ticket 11).
+- `feat/predictive-search`'s `6a6a7967f` fixes the same table cell as this branch's `1d5e22a68`, differently.
+- The join-code countdown reads the device clock (ticket 03).
+- The dev database holds the passes' test data: users `ui6-b@norish.test` and `ui6-c@norish.test` with their households, copies, plan entries, three Share Links and Household Shares of Desk Five.

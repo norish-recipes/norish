@@ -4,7 +4,7 @@
 
 **Blocked by:** 10
 
-**Status:** done; not yet seen on a device
+**Status:** done
 
 Decisions (Mike, 2026-11-28):
 
