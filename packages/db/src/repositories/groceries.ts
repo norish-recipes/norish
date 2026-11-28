@@ -6,7 +6,6 @@ import {
   eq,
   getTableColumns,
   inArray,
-  isNotNull,
   isNull,
   lte,
   max,
@@ -22,7 +21,7 @@ import type {
 } from "@norish/shared/contracts/dto/groceries";
 import type { GroceryNameCount } from "@norish/shared/lib/grocery-names";
 import { db, holdLock } from "@norish/db/drizzle";
-import { groceries, recipeIngredients, recipes } from "@norish/db/schema";
+import { archivedGroceries, groceries, recipeIngredients, recipes } from "@norish/db/schema";
 import {
   GroceryInsertBaseSchema,
   GrocerySelectBaseSchema,
@@ -168,17 +167,27 @@ export async function listGroceriesByHousehold(
   return parseRows(rows, "groceries");
 }
 
-/** The household's named groceries on the list, done or open, by written name. */
+/** The household's groceries on the list, done or open, and its Archived Groceries, by written name. */
 export async function listGroceryNames(householdId: string): Promise<GroceryNameCount[]> {
-  const rows = await db
-    .select({ name: groceries.name, count: count(), newest: max(groceries.createdAt) })
-    .from(groceries)
-    .where(and(eq(groceries.householdId, householdId), isNotNull(groceries.name)))
-    .groupBy(groceries.name);
+  const [listed, archived] = await Promise.all([
+    countNames(groceries, householdId),
+    countNames(archivedGroceries, householdId),
+  ]);
 
-  return rows.flatMap(({ name, count, newest }) =>
-    name && newest ? [{ name, count, newest }] : []
-  );
+  return [...listed, ...archived];
+}
+
+async function countNames(
+  table: typeof groceries | typeof archivedGroceries,
+  householdId: string
+): Promise<GroceryNameCount[]> {
+  const rows = await db
+    .select({ name: table.name, count: count(), newest: max(table.createdAt) })
+    .from(table)
+    .where(eq(table.householdId, householdId))
+    .groupBy(table.name);
+
+  return rows.flatMap(({ name, count, newest }) => (name && newest ? [{ name, count, newest }] : []));
 }
 
 /**

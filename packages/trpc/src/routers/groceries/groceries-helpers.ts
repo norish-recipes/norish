@@ -26,7 +26,6 @@ import {
   updateGroceries,
 } from "@norish/db";
 import { withTransaction } from "@norish/db/drizzle";
-import { listArchivedGroceryNames } from "@norish/db/repositories/archived-groceries";
 import {
   listRecurringGroceriesByHousehold,
   ownRecurringGroceryExists,
@@ -134,13 +133,10 @@ function normalizeForMerge(name: string | null): string {
 }
 
 /** The household's grocery names, listed and archived, most used first. */
-export async function listGroceryNamesData(ctx: Pick<GroceryProcedureContext, "householdId">) {
-  const [listed, archived] = await Promise.all([
-    listGroceryNames(ctx.householdId),
-    listArchivedGroceryNames(ctx.householdId),
-  ]);
+export async function listGroceryNamesData(ctx: GroceryProcedureContext) {
+  log.debug({ userId: ctx.user.id }, "Listing grocery names");
 
-  return mergeGroceryNames([...listed, ...archived]);
+  return mergeGroceryNames(await listGroceryNames(ctx.householdId));
 }
 
 export async function listGroceriesData(ctx: GroceryProcedureContext) {
