@@ -19,6 +19,7 @@ import {
   updateCookbook,
   withMemberSummaries,
 } from "../mocks/cookbooks-repository";
+import { resetHouseholdSharesMocks, sharedTo } from "../mocks/household-shares";
 import { canAccessResource, policy, resetPermissionsMocks } from "../mocks/permissions";
 import { cookbooks } from "../mocks/realtime/cookbooks";
 import { createMockHousehold, createMockUser } from "../recipes/test-utils";
@@ -77,7 +78,10 @@ function cookbookSummary(overrides: Record<string, unknown> = {}) {
 }
 
 describe("cookbook procedures", () => {
-  beforeEach(() => resetPermissionsMocks());
+  beforeEach(() => {
+    resetPermissionsMocks();
+    resetHouseholdSharesMocks();
+  });
 
   describe("create", () => {
     it("stores a title against the caller and echoes the new cookbook", async () => {
@@ -165,6 +169,26 @@ describe("cookbook procedures", () => {
         "another-household"
       );
       expect(result?.title).toBe("Christmas baking");
+    });
+
+    it("announces the row, not the actor's view of its members, across the household's shares", async () => {
+      const row = cookbookRow({ householdId: "test-household-id" });
+      const renamed = { ...row, title: "Weeknights", version: 2 };
+
+      sharedTo.push("joneses");
+      getCookbookRow.mockResolvedValue(row);
+      updateCookbook.mockResolvedValue({ applied: true, stale: false, value: renamed });
+      withMemberSummaries.mockResolvedValue([
+        cookbookSummary({ title: "Weeknights", version: 2, memberTitles: ["A shared stew"] }),
+      ]);
+
+      await callerFor().caller.cookbooks.update({ id: row.id, version: 1, title: "Weeknights" });
+
+      expect(cookbooks.publish).toHaveBeenCalledWith(
+        "updated",
+        { cookbook: renamed },
+        { viewPolicy: "household", householdId: "test-household-id", sharedWith: ["joneses"] }
+      );
     });
 
     it("refuses a reader the policy will not let edit", async () => {

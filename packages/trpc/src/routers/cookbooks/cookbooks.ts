@@ -121,8 +121,7 @@ const update = authedProcedure
       return null;
     }
 
-    // The member summaries are viewer-scoped, so the echo carries the actor's
-    // own view of the updated cookbook rather than a bare row.
+    // The reply is the actor's view of the members; the event carries the row, the same for all.
     const [cookbook] = await withMemberSummaries(viewerOf(ctx), [outcome.value]);
 
     if (!cookbook) return null;
@@ -131,7 +130,7 @@ const update = authedProcedure
 
     log.info({ userId: ctx.user.id, cookbookId: cookbook.id }, "Cookbook updated");
     await emitCookbookEvent(await acrossShares(await cookbookAudience(cookbook.id)), "updated", {
-      cookbook,
+      cookbook: outcome.value,
     });
 
     return cookbook;

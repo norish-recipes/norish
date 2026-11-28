@@ -60,6 +60,19 @@ export const CookbookSummarySchema = z.object({
   minServings: z.number().int().positive().nullable().default(null),
 });
 
+/** A cookbook as stored, nothing read for a reader: what a cookbook event carries, the same for
+ * every household that hears it. */
+export const CookbookRowSchema = CookbookSummarySchema.pick({
+  id: true,
+  userId: true,
+  householdId: true,
+  title: true,
+  createdAt: true,
+  updatedAt: true,
+  version: true,
+  image: true,
+});
+
 export const CookbookCreateInputSchema = z.object({
   // Client-minted so that filing queued behind an Offline create still points
   // at the right cookbook once replayed (ADR-0003).
