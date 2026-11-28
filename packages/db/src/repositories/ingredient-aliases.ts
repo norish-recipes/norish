@@ -20,7 +20,7 @@ import { isAnyOf } from "./array-params";
 import { isConstraintViolation } from "./constraint-violation";
 import { inCatalogue, isInstanceRow, ownBeforeSeed } from "./household-scope";
 import { ingredientIsListed } from "./ingredient-catalogue";
-import { buildPolicyCondition } from "./recipes";
+import { recipeOpenCondition } from "./recipes";
 
 /**
  * The Ingredient Alias rows the resolver reads and writes; only the resolver
@@ -558,7 +558,7 @@ export interface RecipeLineAlias extends LineResolution {
 
 /**
  * Recipe lines' texts and the foods they resolved to, by line id; a line naming no food has none.
- * Asked for a reader's household, a line of a recipe it may not view is as missing; null, any line.
+ * Asked for a reader's household, a line of a recipe it may not open is as missing; null, any line.
  */
 export async function findRecipeLineAliases(
   recipeIngredientIds: readonly string[],
@@ -589,13 +589,7 @@ export async function findRecipeLineAliases(
     .where(
       and(
         inArray(recipeIngredients.id, unique),
-        readerHouseholdId === null
-          ? undefined
-          : await buildPolicyCondition(
-              { householdId: readerHouseholdId },
-              recipes.householdId,
-              "view"
-            )
+        readerHouseholdId === null ? undefined : await recipeOpenCondition(readerHouseholdId)
       )
     )
     .orderBy(asc(recipeIngredientFoods.position));

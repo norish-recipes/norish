@@ -4,6 +4,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { ServerConfigKeys } from "@norish/config/zod/server-config";
+import { getRecipeInfoForGroceries } from "@norish/db/repositories/groceries";
 import { findRecipeLineAliases } from "@norish/db/repositories/ingredient-aliases";
 import { listLibrary } from "@norish/db/repositories/library";
 import {
@@ -332,7 +333,31 @@ describe("meal plan Household Shares", () => {
       [salt!.id]
     );
     expect(await ids({ of: "visible" })).toEqual([]);
-    expect((await findRecipeLineAliases([line.id], testHouseholdOf(jones))).size).toBe(0);
+    expect((await findRecipeLineAliases([line.id], testHouseholdOf(jones))).get(line.id)).toEqual(
+      expect.objectContaining({ recipeId: stew })
+    );
+  });
+
+  it("adds a plan-only or recipe-shared recipe's lines to groceries as hand-added, an own one's linked", async () => {
+    const salt = await createTestIngredient({ householdId: testHouseholdOf(smith), name: "Salt" });
+    const line = await createTestRecipeIngredients(stew, salt!.id, "metric");
+    const own = await createTestRecipeIngredients(
+      (await createTestRecipe(jones, { name: "Soup" })).id,
+      salt!.id,
+      "metric"
+    );
+    const info = (lineId: string) =>
+      getRecipeInfoForGroceries([lineId], testHouseholdOf(jones)).then((map) => map.get(lineId));
+
+    expect(await info(line.id)).toBeUndefined();
+
+    await sharePlan(smith, jones);
+    expect(await info(line.id)).toEqual({ recipeId: stew, recipeName: "Stew", usable: false });
+
+    await getTestDb().update(householdShares).set({ endedAt: new Date() });
+    await sharePlan(smith, jones, { mealPlan: false, recipes: true });
+    expect(await info(line.id)).toEqual({ recipeId: stew, recipeName: "Stew", usable: false });
+    expect(await info(own.id)).toMatchObject({ recipeName: "Soup", usable: true });
   });
 
   it("opens nothing through an ended, expired or recipes-only share", async () => {

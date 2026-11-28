@@ -17,7 +17,7 @@ import {
 
 import type { IngredientRef } from "./ingredient-aliases";
 import { assertOwnReferences, householdRow, householdRows, ownRowIds } from "./household-rows";
-import { buildPolicyCondition, usableBy } from "./recipes";
+import { buildPolicyCondition, recipeOpenCondition, usableBy } from "./recipes";
 
 /** A grocery as its household reads it: its recipe line only while the household may use that
  * recipe, so a line from one out of reach (or only shared with it) carries no reference to it. */
@@ -566,7 +566,7 @@ export type GroceryRecipeInfo = { recipeId: string; recipeName: string; usable: 
 
 /**
  * The recipe of each grocery line a recipe added, by recipe line id, for the recipes the
- * household may view now. A line of one out of view is left out: it lists with the hand-added.
+ * household may open now (`recipeOpenCondition`). One out of view lists with the hand-added.
  */
 export async function getRecipeInfoForGroceries(
   recipeIngredientIds: string[],
@@ -575,10 +575,7 @@ export async function getRecipeInfoForGroceries(
   if (recipeIngredientIds.length === 0) return new Map();
 
   const reader = { householdId };
-  const [viewable, usable] = await Promise.all([
-    buildPolicyCondition(reader, recipes.householdId, "view"),
-    usableBy(reader),
-  ]);
+  const [viewable, usable] = await Promise.all([recipeOpenCondition(householdId), usableBy(reader)]);
 
   const rows = await db
     .select({
