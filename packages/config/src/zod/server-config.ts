@@ -536,10 +536,17 @@ export const DEFAULT_YT_DLP_VERSION = "2026.10.26";
 /** Bytes. A default, so the boot backfill can fill a block saved before the field existed. */
 export const DEFAULT_MAX_VIDEO_FILE_SIZE = 100 * 1024 * 1024;
 
+export const VIDEO_NORMALIZATION_MODES = ["recommended", "original", "custom"] as const;
+export const VIDEO_NORMALIZATION_CODECS = ["h264", "hevc", "vp8", "vp9", "av1", "other"] as const;
+
 export const VideoConfigSchema = z.object({
   enabled: z.boolean(),
   maxLengthSeconds: z.number().int().positive(),
   maxVideoFileSize: z.number().int().positive().default(DEFAULT_MAX_VIDEO_FILE_SIZE),
+  normalizationMode: z.enum(VIDEO_NORMALIZATION_MODES).default("recommended"),
+  codecsToNormalize: z
+    .array(z.enum(VIDEO_NORMALIZATION_CODECS))
+    .default([...VIDEO_NORMALIZATION_CODECS]),
   ytDlpProxy: z.string().optional(),
   // Transcription settings (required for video processing)
   transcriptionProvider: TranscriptionProviderSchema,

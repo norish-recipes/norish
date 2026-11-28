@@ -103,6 +103,20 @@ describe("a signed-in reader's recipe media", () => {
     expect(response.headers.get("Cache-Control")).toBe("private, max-age=31536000, immutable");
   });
 
+  it("serves an original M4V file as a video", async () => {
+    readSessionPrincipal.mockResolvedValueOnce({ userId: "user-1", token: "token" });
+    canAccessResource.mockResolvedValueOnce(true);
+
+    const response = await getRecipeMedia(
+      new Request(`http://localhost/recipes/${recipeId}/video-1.m4v`),
+      { params: Promise.resolve({ id: recipeId, filename: "video-1.m4v" }) }
+    );
+
+    expect(response.headers.get("Content-Type")).toBe("video/mp4");
+    expect(response.headers.get("Accept-Ranges")).toBe("bytes");
+    expect(await response.text()).toBe("file-bytes");
+  });
+
   it("is answered like a missing file to a signed-in reader who may not open the recipe", async () => {
     readSessionPrincipal.mockResolvedValueOnce({ userId: "user-2", token: "token" });
     canAccessResource.mockResolvedValueOnce(false);

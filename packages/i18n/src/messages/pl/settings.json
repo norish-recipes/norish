@@ -1012,6 +1012,24 @@
       "unreachable": "Nie można połączyć się z {provider}. Sprawdź punkt końcowy."
     },
     "videoConfig": {
+      "preparation": {
+        "title": "Przygotuj importowane filmy",
+        "recommended": {
+          "label": "Zalecane",
+          "description": "Przygotowuje filmy w razie potrzeby, aby działały w większej liczbie przeglądarek. Import może potrwać dłużej."
+        },
+        "original": {
+          "label": "Zachowaj oryginalny plik",
+          "description": "Zapisuje pobrany film bez zmian. Oszczędza to czas, jeśli Norish musiałby przekonwertować film. Niektóre urządzenia mogą nie odtworzyć oryginalnego pliku."
+        },
+        "originalTip": "Zaimportuj film z TikToka lub Instagrama i odtwórz go na urządzeniach, których zwykle używasz. Jeśli nie działa, wybierz Zalecane i zaimportuj go ponownie.",
+        "custom": {
+          "label": "Niestandardowe",
+          "description": "Wybierz formaty wideo, które Norish może przygotować do odtwarzania. Pozostałe zostaną zapisane w pobranej postaci."
+        },
+        "codecs": "Formaty do przygotowania do odtwarzania",
+        "otherCodec": "Inne lub nieznane formaty"
+      },
       "enableVideo": "Włącz parsowanie wideo",
       "enableVideoDescription": "Wyciągaj przepisy z TikToka, Instagrama, YouTube Shorts, Facebooka, Pinteresta i innych",
       "configureWarning": "Skonfiguruj poniżej dostawcę transkrypcji, aby włączyć przetwarzanie wideo.",

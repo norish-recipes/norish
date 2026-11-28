@@ -1012,6 +1012,24 @@
       "unreachable": "{provider}에 연결할 수 없습니다. 엔드포인트를 확인하세요."
     },
     "videoConfig": {
+      "preparation": {
+        "title": "가져온 동영상 준비",
+        "recommended": {
+          "label": "권장",
+          "description": "필요한 경우 더 많은 브라우저에서 재생할 수 있도록 동영상을 변환합니다. 가져오기에 시간이 더 걸릴 수 있습니다."
+        },
+        "original": {
+          "label": "원본 파일 유지",
+          "description": "다운로드한 동영상을 그대로 저장합니다. Norish에서 변환이 필요한 경우 가져오기 시간을 줄일 수 있습니다. 일부 기기에서는 원본 파일이 재생되지 않을 수 있습니다."
+        },
+        "originalTip": "TikTok이나 Instagram 동영상을 하나 가져와 평소 사용하는 기기에서 재생해 보세요. 재생되지 않으면 권장을 선택하고 다시 가져오세요.",
+        "custom": {
+          "label": "사용자 지정",
+          "description": "재생할 수 있도록 Norish가 준비할 동영상 형식을 선택하세요. 나머지는 다운로드한 그대로 저장됩니다."
+        },
+        "codecs": "재생을 위해 준비할 형식",
+        "otherCodec": "기타 또는 알 수 없는 형식"
+      },
       "enableVideo": "비디오 구문 분석 활성화",
       "enableVideoDescription": "TikTok, Instagram, YouTube Shorts, Facebook, Pinterest 등에서 레시피 추출",
       "configureWarning": "비디오 처리를 활성화하려면 아래에서 음성 변환 제공업체를 구성하세요.",

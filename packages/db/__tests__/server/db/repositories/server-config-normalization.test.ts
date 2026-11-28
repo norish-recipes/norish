@@ -73,7 +73,7 @@ describe("server config normalization", () => {
     expect(persisted?.value).toEqual(result);
   });
 
-  it("fills a video block saved before maxVideoFileSize existed, keeping its key", async () => {
+  it("backfills video settings while keeping the transcription key", async () => {
     const db = getTestDb();
     const rawValue = {
       enabled: true,
@@ -97,7 +97,12 @@ describe("server config normalization", () => {
     const result = await getConfig<Record<string, unknown>>(ServerConfigKeys.VIDEO_CONFIG, true);
 
     expect(changed).toBe(true);
-    expect(result).toEqual({ ...rawValue, maxVideoFileSize: 100 * 1024 * 1024 });
+    expect(result).toEqual({
+      ...rawValue,
+      maxVideoFileSize: 100 * 1024 * 1024,
+      normalizationMode: "recommended",
+      codecsToNormalize: ["h264", "hevc", "vp8", "vp9", "av1", "other"],
+    });
   });
 
   it("normalizes and persists sensitive configs without overwriting secrets", async () => {
