@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom";
 
 vi.mock("@/components/shared/auth-language-selector", () => ({ AuthLanguageSelector: () => null }));
+vi.mock("@/components/shared/open-in-app", () => ({ OpenInApp: () => null }));
 
 describe("a cookbook read through its Share Link", () => {
   afterEach(() => vi.unstubAllEnvs());
