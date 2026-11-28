@@ -38,6 +38,7 @@ vi.mock("../../trpc", () => ({
       get: procedure("get"),
       enrichmentStatus: procedure("enrichmentStatus"),
     },
+    permissions: { get: procedure("get", "permissions") },
     shareLinks: {
       list: procedure("list", "shareLinks"),
       get: procedure("get", "shareLinks"),

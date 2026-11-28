@@ -6,7 +6,6 @@ import { Sheet } from "@/components/sheet";
 import { useLocalSearchParams } from "expo-router";
 
 import { LoadedPageRecipe, useRecipeQuery } from "@norish/shared-react/recipes";
-import { isNotFoundError } from "@norish/shared-react/trpc";
 
 import { RecipeNotFound } from "./recipe-not-found";
 
@@ -27,7 +26,7 @@ export function RecipeSheetGate({
   children: ReactNode;
 }) {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { recipe, error } = useRecipeQuery(id);
+  const { recipe, state } = useRecipeQuery(id);
 
   return (
     <Sheet
@@ -38,7 +37,7 @@ export function RecipeSheetGate({
     >
       {recipe ? (
         <LoadedPageRecipe recipe={recipe}>{children}</LoadedPageRecipe>
-      ) : isNotFoundError(error) ? (
+      ) : state === "not-found" ? (
         // A fit sheet is as tall as its content, which a centred state has none of.
         <View className="h-64">
           <RecipeNotFound />

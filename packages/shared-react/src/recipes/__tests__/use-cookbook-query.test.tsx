@@ -19,8 +19,8 @@ const trpcError = (code: string, httpStatus: number) =>
 const render = (error: unknown) => {
   let reads = 0;
 
-  serveTRPC(() => {
-    reads++;
+  serveTRPC((path) => {
+    if (path === "cookbooks.get") reads++;
 
     return Promise.reject(error);
   });

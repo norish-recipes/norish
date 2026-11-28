@@ -70,6 +70,8 @@ export function selectAllows(permissions: RowAccess, action: PolicyAction, rowHo
 
 /** What the Reader may do with one recipe or cookbook; while the server hasn't said, nothing. */
 export type Rights = {
+  /** Open it at all: listed, or named by a shared plan; a page of a row it may not shows gone. */
+  canView: boolean;
   /** Favourite, rate, plan or file it: the Reader's to use, not only seen through a share. */
   canUse: boolean;
   /** Change it or share it by link; a cookbook's recipes are added and taken out by this too. */
@@ -97,6 +99,9 @@ export function selectRights(access: RowAccess | undefined, rowHouseholdId: stri
   const canUse = allows("use");
 
   return {
+    canView:
+      access !== undefined &&
+      (selectSees(access, rowHouseholdId) || selectPlanOnly(access, rowHouseholdId)),
     canUse,
     canEdit: allows("edit"),
     canDelete: allows("delete"),

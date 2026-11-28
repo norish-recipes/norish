@@ -50,13 +50,11 @@ vi.mock("@/components/sheet", () => ({
   SheetScrollView: ({ children }: Props) => <div>{children}</div>,
 }));
 vi.mock("@norish/shared-react/platform", () => ({ usePlatform: () => ({ toast: {} }) }));
-vi.mock("@norish/shared-react/recipes", async () => {
-  const { TRPCClientError } = await import("@trpc/client");
-
+vi.mock("@norish/shared-react/recipes", () => {
   return {
     servingsDown: (servings: number) => servings,
     servingsUp: (servings: number) => servings,
-    useRecipeQuery: () => ({ recipe: null, error: new TRPCClientError("") }),
+    useRecipeQuery: () => ({ recipe: null, state: "not-found" }),
     // As the real hook: it throws without a recipe.
     useLoadedPageRecipe: () => {
       throw new Error("Recipe not loaded");

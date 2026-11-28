@@ -56,6 +56,8 @@ export function useRights(): {
   isLoading: boolean;
   of: (row: HouseholdRow) => Rights;
   ofEntry: (entry: HouseholdRow) => EntryRights;
+  /** A held row the permissions now say the Reader may not open; while they are unread, none. */
+  outOfView: (row: HouseholdRow) => boolean;
 } {
   const trpc = useTRPC();
   const none = use(NoRightsContext);
@@ -69,14 +71,16 @@ export function useRights(): {
     },
   });
   const access = none ? undefined : data;
+  const of = (row: HouseholdRow): Rights =>
+    none
+      ? { ...selectRights(undefined, row.householdId), canView: true, readOnly: true }
+      : selectRights(access, row.householdId);
 
   return {
     isLoading,
-    of: (row) =>
-      none
-        ? { ...selectRights(undefined, row.householdId), readOnly: true }
-        : selectRights(access, row.householdId),
+    of,
     ofEntry: (entry) => selectEntryRights(access, entry.householdId),
+    outOfView: (row) => access?.householdId != null && !of(row).canView,
   };
 }
 

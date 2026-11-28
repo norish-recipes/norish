@@ -18,7 +18,7 @@ vi.mock("../../trpc", async () => (await import("../../trpc/testing")).mockTRPC(
 beforeEach(() => resetTRPCFake());
 
 const RECIPE_KEY = useTRPC().recipes.get.queryKey({ id: "r-1" });
-const RECIPE = { id: "r-1", name: "Pasta", servings: 2 };
+const RECIPE = { id: "r-1", name: "Pasta", servings: 2, householdId: "h-1" };
 
 let pickServings: (servings: number) => void = () => undefined;
 
@@ -53,6 +53,7 @@ describe("a recipe page whose recipe leaves the cache", () => {
     const queryClient = createTestQueryClient();
     const Wrapper = createTestWrapper(queryClient);
 
+    queryClient.setQueryData(useTRPC().permissions.get.queryKey(), { householdId: "h-1" });
     queryClient.setQueryData(RECIPE_KEY, RECIPE);
     render(
       <Wrapper>

@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { FullRecipeDTO } from "@norish/shared/contracts";
 
 import { useConnectivity } from "../offline/react/connectivity";
+import { useRights } from "../reader/use-permissions";
 import { useTRPC } from "../trpc";
 import { isNotFoundError } from "../trpc/not-found";
 
@@ -46,6 +47,7 @@ export function useRecipeQuery(id: string | null): RecipeQueryResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { isOffline } = useConnectivity();
+  const { outOfView } = useRights();
 
   const queryKey = trpc.recipes.get.queryKey({ id: id ?? "" });
 
@@ -65,13 +67,17 @@ export function useRecipeQuery(id: string | null): RecipeQueryResult {
     queryClient.invalidateQueries({ queryKey });
   }, [queryClient, queryKey]);
 
+  // Held but no longer the Reader's to view: gone, whatever the cache still has.
+  const gone = !!data && outOfView(data);
+  const recipe = gone ? null : (data ?? null);
+
   return {
-    recipe: data ?? null,
+    recipe,
     isLoading,
     isFetching,
     error,
     queryKey,
-    state: recipeReadState({ recipe: data ?? null, error, isFetching, isOffline }),
+    state: gone ? "not-found" : recipeReadState({ recipe, error, isFetching, isOffline }),
     retry: () => void refetch(),
     setRecipeData,
     invalidate,

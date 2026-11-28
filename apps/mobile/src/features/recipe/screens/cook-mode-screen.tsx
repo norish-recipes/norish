@@ -36,7 +36,6 @@ import {
   useRecipePageStore,
   useRecipeQuery,
 } from "@norish/shared-react/recipes";
-import { isNotFoundError } from "@norish/shared-react/trpc";
 import { formatMinutesHM } from "@norish/shared/lib/helpers";
 import { primaryRecipeImage } from "@norish/shared/lib/recipe-media";
 
@@ -236,7 +235,7 @@ function useNoHostBackSwipe() {
 export function CookModeScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { recipe, error } = useRecipeQuery(id);
+  const { recipe, state } = useRecipeQuery(id);
   const { top } = useSafeAreaInsets();
 
   useNoHostBackSwipe();
@@ -252,7 +251,7 @@ export function CookModeScreen() {
 
   return (
     <View className="bg-background flex-1" testID="cook-mode-loading">
-      {isNotFoundError(error) ? <RecipeNotFound /> : null}
+      {state === "not-found" ? <RecipeNotFound /> : null}
       <View className="absolute right-4" style={{ top: top + 6 }}>
         <GlassCloseButton testID="cook-close" onPress={() => router.back()} />
       </View>
