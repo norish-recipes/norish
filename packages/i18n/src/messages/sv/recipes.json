@@ -612,6 +612,7 @@
     "cookbookNotSaved": "Kokboken sparades inte.",
     "addToPlan": "Lägg till i plan",
     "openPlan": "Öppna plan",
-    "notPlanned": "Receptet lades inte till i planen."
+    "notPlanned": "Receptet lades inte till i planen.",
+    "sharedBy": "Delat av {name}"
   }
 }

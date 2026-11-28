@@ -612,6 +612,7 @@
     "cookbookNotSaved": "Le livre n'a pas été enregistré.",
     "addToPlan": "Ajouter au planning",
     "openPlan": "Ouvrir le planning",
-    "notPlanned": "La recette n'a pas été ajoutée au planning."
+    "notPlanned": "La recette n'a pas été ajoutée au planning.",
+    "sharedBy": "Partagé par {name}"
   }
 }

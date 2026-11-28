@@ -64,6 +64,7 @@
     "cookingTimeUnder30": "<30 min",
     "cookingTimeUnder60": "<60 min",
     "cookingTimeUnder120": "<120 min",
+    "from": "De",
     "categories": "Catégories",
     "sortByTitle": "Titre",
     "sortByDate": "Date",

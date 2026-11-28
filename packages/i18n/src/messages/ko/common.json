@@ -64,6 +64,7 @@
     "cookingTimeUnder30": "30분 미만",
     "cookingTimeUnder60": "60분 미만",
     "cookingTimeUnder120": "120분 미만",
+    "from": "출처",
     "categories": "카테고리",
     "sortByTitle": "제목",
     "sortByDate": "날짜",

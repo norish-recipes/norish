@@ -612,6 +612,7 @@
     "cookbookNotSaved": "Kogebogen blev ikke gemt.",
     "addToPlan": "Tilføj til plan",
     "openPlan": "Åbn plan",
-    "notPlanned": "Opskriften blev ikke føjet til planen."
+    "notPlanned": "Opskriften blev ikke føjet til planen.",
+    "sharedBy": "Delt af {name}"
   }
 }

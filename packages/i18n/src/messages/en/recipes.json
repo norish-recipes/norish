@@ -612,6 +612,7 @@
     "cookbookNotSaved": "The cookbook was not saved.",
     "addToPlan": "Add to plan",
     "openPlan": "Open plan",
-    "notPlanned": "The recipe was not added to the plan."
+    "notPlanned": "The recipe was not added to the plan.",
+    "sharedBy": "Shared by {name}"
   }
 }
