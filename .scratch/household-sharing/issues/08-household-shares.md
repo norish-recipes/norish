@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Canvas:** `.scratch/household-sharing/canvas.md` holds the design decisions; the boards are at https://claude.ai/artifact/EWsUTHkbYYyDgBTMASSecc.
 
@@ -72,3 +72,5 @@ Fix round 1 (908cf5c25..d8f4dec37): S1-S5, P4-P8, U1-U4, U7, U9 fixed, plus test
 - R3 fix: a change or extend that would leave a share opening nothing answers "stale", not the declared "empty".
 
 This is the last fix round inside this ticket; anything further goes to the whole-branch review.
+
+Fix round 2 (a9a89cd6e, a4163a69a, 810e4bc7a): R1-R3 fixed. A held invite lives only while the sign-in screen it was opened for is showing. Gates green; E2E `household-shares` and `leaving-and-joining` pass. Open for Mike: how an invite link opens the app from a server URL (same question as Share Links).
