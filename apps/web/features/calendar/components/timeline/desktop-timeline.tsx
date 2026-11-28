@@ -52,7 +52,7 @@ export function DesktopTimeline({
 
   // Responsive column count: 3 for lg+, 2 for md
   const columnCount = useViewport((width) => (width >= 1024 ? 3 : 2));
-  const { height: windowHeight } = useWindowSize();
+  const { width: windowWidth, height: windowHeight } = useWindowSize();
 
   // Every day in the range, padded to fill complete rows
   const allDays = useMemo(() => {
@@ -117,22 +117,8 @@ export function DesktopTimeline({
   // Container ref for scroll margin calculation
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // The container's offset is measured on a resize and when the plan switch above it comes or
-  // goes, the things that move it; until then the timeline counts from the top of the page.
+  // Until the container is measured the timeline counts from the top of the page.
   const [scrollMargin, setScrollMargin] = useState(0);
-  const measuredHeightRef = useRef(windowHeight);
-  const measuredSwitchRef = useRef(false);
-
-  useLayoutEffect(() => {
-    if (windowHeight === measuredHeightRef.current && hasSwitch === measuredSwitchRef.current) {
-      return;
-    }
-    measuredHeightRef.current = windowHeight;
-    measuredSwitchRef.current = hasSwitch;
-    setScrollMargin(
-      containerRef.current ? containerRef.current.getBoundingClientRect().top + window.scrollY : 0
-    );
-  }, [windowHeight, hasSwitch]);
 
   // Window virtualizer (like mobile/recipe grid)
   const virtualizer = useWindowVirtualizer({
@@ -141,6 +127,8 @@ export function DesktopTimeline({
     estimateSize: () => ESTIMATED_ROW_HEIGHT,
     overscan: 2,
     scrollMargin,
+    // A landed day sits where the first one does with the page at its top: below the plan band.
+    scrollPaddingStart: scrollMargin,
     onChange: settleLanding,
   });
 
@@ -158,6 +146,14 @@ export function DesktopTimeline({
   });
 
   const virtualItems = virtualizer.getVirtualItems();
+  const isShown = !isLoading && virtualItems.length > 0;
+
+  // The container's offset, once it replaces the skeleton, on a resize and when the plan band
+  // above it comes or goes: the things that move it.
+  useLayoutEffect(() => {
+    if (!containerRef.current) return;
+    setScrollMargin(containerRef.current.getBoundingClientRect().top + window.scrollY);
+  }, [isShown, windowWidth, windowHeight, hasSwitch]);
 
   // Drag and drop
   const pointerSensor = useSensor(PointerSensor, {
@@ -172,7 +168,7 @@ export function DesktopTimeline({
 
   // Also before the window is measured, which the server and the hydrating render never are: with
   // a seeded range the days draw on the first measured frame, without a request.
-  if (isLoading || virtualItems.length === 0) {
+  if (!isShown) {
     return <CalendarSkeletonDesktop />;
   }
 

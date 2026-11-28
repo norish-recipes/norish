@@ -77,15 +77,36 @@ const band = (page: Page, day: string) =>
     };
   }, day);
 
+/** Whether day `day`'s header starts below the plan band, the way a landed day sits. */
+const headerBelowBand = (page: Page, day: string) =>
+  page.evaluate((key) => {
+    const strip = document.querySelector("[data-testid=calendar-plan-band]");
+    const landed = document.querySelector(`[data-day-key="${key}"]`);
+
+    return (
+      !!strip &&
+      !!landed &&
+      landed.getBoundingClientRect().top >= strip.getBoundingClientRect().bottom - 1
+    );
+  }, day);
+
 /** At `width`, landed on `day`, the toggle meets no day; scrolled into the days it keeps a band of
- * its own that hides what passes under it. */
-async function expectToggleClear(page: Page, width: number, day: string) {
+ * its own that hides what passes under it. After a resize, Go to today and `?day=` land clear. */
+async function expectToggleClear(page: Page, width: number, day: string, today: string) {
   await page.setViewportSize({ width, height: 844 });
   await page.goto(`/calendar?day=${day}`);
   await expect(page.locator(`[data-day-key="${day}"]`)).toBeVisible();
   await expect.poll(() => band(page, day)).toEqual({ meetsDay: false, solid: true });
   await page.evaluate(() => window.scrollBy(0, 600));
   await expect.poll(async () => (await band(page, day)).solid).toBe(true);
+
+  await page.setViewportSize({ width: width - 20, height: 760 });
+  await page.evaluate(() => window.scrollBy(0, 4000));
+  await page.getByRole("button", { name: "Go to today" }).click();
+  await expect.poll(() => headerBelowBand(page, today)).toBe(true);
+  await page.goto(`/calendar?day=${day}`);
+  await expect(page.locator(`[data-day-key="${day}"]`)).toBeVisible();
+  await expect.poll(() => headerBelowBand(page, day)).toBe(true);
 }
 
 test("a shared plan's entry shows in the receiving calendar, opens its recipe, and goes when the share ends", async ({
@@ -163,8 +184,8 @@ test("a shared plan's entry shows in the receiving calendar, opens its recipe, a
     await expect(receiver.page.getByRole("button", { name: "Add item" }).first()).toBeVisible();
 
     // The toggle sits in the page's header, over no day, on a desktop and on a phone.
-    await expectToggleClear(receiver.page, 1280, day);
-    await expectToggleClear(receiver.page, 390, day);
+    await expectToggleClear(receiver.page, 1280, day, dayAhead(0));
+    await expectToggleClear(receiver.page, 390, day, dayAhead(0));
     await receiver.page.setViewportSize({ width: 1280, height: 720 });
     await receiver.page.goto(`/calendar?day=${day}`);
     await receiver.page.getByTestId("calendar-plan-all").click();

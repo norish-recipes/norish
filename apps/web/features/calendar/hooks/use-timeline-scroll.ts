@@ -73,6 +73,8 @@ export function useTimelineScroll({
   const { past: pastBuffer, future: futureBuffer } = todayBuffer;
 
   const landingAskedRef = useRef(false);
+  // The way back to today: growing the past mid-scroll would stop it short, so that waits.
+  const seekingTodayRef = useRef(false);
 
   useLandOnDay(virtualizer, landingIndex, isLoading, landingAskedRef);
 
@@ -127,6 +129,10 @@ export function useTimelineScroll({
   // Grows once per approach to an edge, after the landing has arrived.
   useEffect(() => {
     if (virtualItems.length === 0 || !landingAskedRef.current) return;
+    if (seekingTodayRef.current) {
+      if (virtualizer.isScrolling) return;
+      seekingTodayRef.current = false;
+    }
     if (!hasReachedTodayRef.current) {
       if (!hasReachedDay(virtualItems, landingIndex)) return;
       hasReachedTodayRef.current = true;
@@ -169,14 +175,15 @@ export function useTimelineScroll({
     isGrowing,
     grow,
     virtualizer,
+    virtualizer.isScrolling,
     captureAnchor,
     landingIndex,
   ]);
 
-  const scrollToToday = useCallback(
-    () => virtualizer.scrollToIndex(todayIndex, { align: "start", behavior: "smooth" }),
-    [virtualizer, todayIndex]
-  );
+  const scrollToToday = useCallback(() => {
+    seekingTodayRef.current = true;
+    virtualizer.scrollToIndex(todayIndex, { align: "start", behavior: "smooth" });
+  }, [virtualizer, todayIndex]);
 
   // Opened on a far day: the way back to today opens the plain calendar, which lands on it.
   if (todayIndex < 0 && keys[0]) {
