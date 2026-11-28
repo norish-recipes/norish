@@ -8,6 +8,7 @@ import { FitSheet } from "@/components/sheet";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { openAfterSheet, useSheetPresenting } from "@/lib/after-sheet";
 import { useText } from "@/lib/i18n/use-text";
+import { useLinkElsewhere } from "@/lib/network/link-elsewhere";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Skeleton } from "heroui-native";
 import { useIntl } from "react-intl";
@@ -27,16 +28,43 @@ import { resolveExpiresAt } from "@norish/shared/lib/expiry-policies";
 
 import { CheckedWhat } from "../components/share-facts";
 
-/** A Household Share invite opened in the app: who shares what and for how long. Only the admin
- * accepts; closing the sheet declines, and a refused invite says why. */
+/** The sheet's one outcome line: a refused or gone invite, or one of another server. */
+function InviteOutcome({ title }: { title: string }) {
+  const text = useText();
+  const muted = useTokenColor("muted");
+
+  return (
+    <FitSheet name="share-invite" title={text(`${SHARES}.invite.title`)}>
+      <Card>
+        <View className="flex-row items-center gap-3 px-4.5 py-4" testID="share-invite-refused">
+          <Ionicons color={muted} name="unlink-outline" size={24} />
+          <Text className="text-foreground flex-1 text-base font-medium">{title}</Text>
+        </View>
+      </Card>
+    </FitSheet>
+  );
+}
+
+/** A Household Share invite opened in the app; one of another server is never asked for here. */
 export function ShareInviteScreen() {
+  const text = useText();
+
+  return useLinkElsewhere() ? (
+    <InviteOutcome title={text("common.links.otherServer")} />
+  ) : (
+    <ShareInvite />
+  );
+}
+
+/** Who shares what and for how long. Only the admin accepts; closing the sheet declines, and a
+ * refused invite says why. */
+function ShareInvite() {
   const { token } = useLocalSearchParams<{ token: string }>();
   const text = useText();
   const intl = useIntl();
   const router = useRouter();
   const sheet = useSheetPresenting();
   const now = useShareClock();
-  const muted = useTokenColor("muted");
   const { isOffline } = useConnectivity();
   const { data: view, isError } = useShareInviteQuery(token);
   const { acceptInvite, pending } = useHouseholdShareMutations();
@@ -46,16 +74,9 @@ export function ShareInviteScreen() {
 
   if (isError || view?.state === "refused") {
     return (
-      <FitSheet name="share-invite" title={title}>
-        <Card>
-          <View className="flex-row items-center gap-3 px-4.5 py-4" testID="share-invite-refused">
-            <Ionicons color={muted} name="unlink-outline" size={24} />
-            <Text className="text-foreground flex-1 text-base font-medium">
-              {text(SHARE_INVITE_REFUSAL_COPY[view?.state === "refused" ? view.refusal : "gone"])}
-            </Text>
-          </View>
-        </Card>
-      </FitSheet>
+      <InviteOutcome
+        title={text(SHARE_INVITE_REFUSAL_COPY[view?.state === "refused" ? view.refusal : "gone"])}
+      />
     );
   }
 

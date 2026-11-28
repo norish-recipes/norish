@@ -1,13 +1,12 @@
 import type { ComponentProps } from "react";
-import React, { use } from "react";
+import React from "react";
 import { Text, View } from "react-native";
 import { EmptyCard } from "@/components/empty-card";
 import { Ionicons } from "@/components/icon";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { closeSheet } from "@/lib/after-sheet";
 import { useText } from "@/lib/i18n/use-text";
-import { ServerAddressContext } from "@/lib/network/server-address";
-import { isOnServer } from "@/lib/network/server-url";
+import { useLinkElsewhere } from "@/lib/network/link-elsewhere";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useIntl } from "react-intl";
 
@@ -131,13 +130,8 @@ function SharedLinkView({
  * is never asked for. */
 export function SharedLinkScreen({ Cookbook }: { Cookbook: SharedCookbook }) {
   const text = useText();
-  const address = use(ServerAddressContext);
-  const { token, recipeId, server } = useLocalSearchParams<{
-    token: string;
-    recipeId?: string;
-    server?: string;
-  }>();
-  const elsewhere = server !== undefined && !isOnServer(address, server);
+  const { token, recipeId } = useLocalSearchParams<{ token: string; recipeId?: string }>();
+  const elsewhere = useLinkElsewhere();
 
   return (
     <>
