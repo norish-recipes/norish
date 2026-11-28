@@ -90,7 +90,9 @@ export { useUnitFormatter } from "./use-unit-formatter";
 export {
   createRecipePageStore,
   LoadedPageRecipe,
+  lineIconKey,
   ShownPageRecipe,
+  type RecipePageAbilities,
   type ShownLink,
   RecipePageProvider,
   RecipePageStores,
@@ -99,12 +101,13 @@ export {
 } from "./recipe-page-store";
 export {
   useLoadedPageRecipe,
+  usePageAbilities,
   usePageEnrichment,
+  usePageIconOf,
   usePageIngredients,
   usePageRecipe,
   usePageServings,
   useRecipeConversion,
-  useShownLink,
 } from "./use-recipe-page";
 export { sharedCookbookAsPage, sharedRecipeAsPage } from "./shared-recipe-as-page";
 export {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 
 import type { PublicSharedViewDTO } from "@norish/shared/contracts";
 
@@ -16,14 +16,16 @@ export const sharedViewInput = (token: string, recipeId: string | null) =>
 export const SHARED_VIEW_FRESHNESS = { retry: retryUnlessNotFound, staleTime: 0, gcTime: 0 };
 
 /** What a Share Link shows: its recipe, cookbook or planned recipe, or with `recipeId` a recipe of
- * its cookbook. */
+ * its cookbook; a null `token` asks nothing. */
 export function useSharedViewQuery(
-  token: string,
+  token: string | null,
   recipeId: string | null = null
 ): { view: PublicSharedViewDTO | null; isLoading: boolean; error: unknown } {
   const trpc = useTRPC();
   const query = useQuery({
-    ...trpc.shareLinks.getShared.queryOptions(sharedViewInput(token, recipeId)),
+    ...trpc.shareLinks.getShared.queryOptions(
+      token === null ? skipToken : sharedViewInput(token, recipeId)
+    ),
     ...SHARED_VIEW_FRESHNESS,
   });
 

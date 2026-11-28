@@ -79,6 +79,8 @@ export type Rights = {
   sharedFrom: SharingHousehold | null;
   /** In the Reader's Library and search: not a recipe only a shared plan shows. */
   listed: boolean;
+  /** Seen through a Share Link: nothing to do with it but read it, groceries included. */
+  readOnly: boolean;
 };
 
 /** The household sharing `householdId`'s recipes or plan with the Reader's; null for any other. */
@@ -100,6 +102,7 @@ export function selectRights(access: RowAccess | undefined, rowHouseholdId: stri
     canDelete: allows("delete"),
     sharedFrom: canUse ? null : sharerOf(access, rowHouseholdId),
     listed: access !== undefined && selectSees(access, rowHouseholdId),
+    readOnly: false,
   };
 }
 

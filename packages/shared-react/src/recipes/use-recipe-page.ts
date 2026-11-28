@@ -13,8 +13,9 @@ import type {
 import type { RecipeEnrichmentResult } from "./use-recipe-enrichment";
 import { useTRPC } from "../trpc";
 import {
+  lineIconKey,
   LoadedRecipeContext,
-  ShownRecipeContext,
+  RecipePageAbilitiesContext,
   useRecipePageStore,
   useRecipePageStoreApi,
 } from "./recipe-page-store";
@@ -28,16 +29,24 @@ import { useRecipeEnrichment } from "./use-recipe-enrichment";
 export function usePageRecipe(): FullRecipeDTO | null {
   const trpc = useTRPC();
   const recipeId = useRecipePageStore((state) => state.recipeId);
-  const shown = use(ShownRecipeContext) !== null;
+  const shown = use(RecipePageAbilitiesContext).link !== null;
   const held = use(LoadedRecipeContext);
   const { data } = useQuery(trpc.recipes.get.queryOptions(shown ? skipToken : { id: recipeId }));
 
   return shown ? held : (data ?? null);
 }
 
-/** The Share Link the page's recipe was shown from; null for a recipe read by its id. */
-export function useShownLink() {
-  return use(ShownRecipeContext);
+/** What the page offers, and where what it shows comes from. */
+export function usePageAbilities() {
+  return use(RecipePageAbilitiesContext);
+}
+
+/** A line's icon address as the page's read supplied it; undefined where each food's is read. */
+export function usePageIconOf() {
+  const { icons } = usePageAbilities();
+
+  return (line: { systemUsed: string; order: number }) =>
+    icons ? (icons.get(lineIconKey(line)) ?? null) : undefined;
 }
 
 /** The page's recipe, for the pieces drawn inside `LoadedPageRecipe`. */
@@ -72,7 +81,7 @@ export function usePageIngredients(): RecipeIngredientsDto[] {
 export function usePageEnrichment(): RecipeEnrichmentResult {
   const recipeId = useRecipePageStore((state) => state.recipeId);
 
-  return useRecipeEnrichment(useShownLink() ? null : recipeId);
+  return useRecipeEnrichment(usePageAbilities().link ? null : recipeId);
 }
 
 type RecipeConversionResult = {

@@ -49,14 +49,17 @@ vi.mock("@norish/shared-react/trpc", () => ({
   isNotFoundError: (error: unknown) => error === "not-found",
 }));
 vi.mock("@norish/shared-react/recipes", () => ({
-  RecipePageProvider: ({ children }: { children?: ReactNode }) => children,
   ShownPageRecipe: ({ link, children }: { link: unknown; children?: ReactNode }) => (
     held.shown(link),
     children
   ),
-  sharedRecipeAsPage: (_view: unknown, id: string) => ({ id }),
-  useSharedViewQuery: (...input: unknown[]) => (held.asked(...input), held.read),
+  // A null token asks the server nothing.
+  useSharedViewQuery: (token: string | null, recipeId: string | null) => (
+    token !== null && held.asked(token, recipeId),
+    held.read
+  ),
 }));
+vi.mock("../components/screen-keep-awake", () => ({ ScreenKeepAwake: () => null }));
 vi.mock("../screens/recipe-screen", () => ({
   RecipePage: ({ heading }: { heading?: ReactNode }) => (
     <main data-testid="recipe-page">{heading}</main>
@@ -99,7 +102,11 @@ describe("SharedLinkScreen", () => {
 
     expect(held.asked).toHaveBeenCalledWith(TOKEN, null);
     expect(screen.queryByTestId("recipe-page")).not.toBeNull();
-    expect(held.shown).toHaveBeenCalledWith({ token: TOKEN, recipeId: null });
+    expect(held.shown).toHaveBeenCalledWith({
+      token: TOKEN,
+      recipeId: null,
+      server: "https://norish.example/",
+    });
   });
 
   it("opens a link naming no server, or a token this server never issues, as a dead link", () => {
@@ -137,7 +144,7 @@ describe("SharedLinkScreen", () => {
     held.read = { view: recipeView, error: null };
     render(<SharedLinkScreen />).unmount();
     expect(held.asked).toHaveBeenCalledWith(TOKEN, RECIPE);
-    expect(held.shown).toHaveBeenCalledWith({ token: TOKEN, recipeId: RECIPE });
+    expect(held.shown).toHaveBeenCalledWith({ ...HERE, recipeId: RECIPE });
 
     held.params = HERE;
     held.read = {

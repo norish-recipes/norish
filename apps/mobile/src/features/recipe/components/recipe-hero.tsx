@@ -18,9 +18,9 @@ import { useIntl } from "react-intl";
 import { useResolveClassNames } from "uniwind";
 
 import type { FullRecipeDTO } from "@norish/shared/contracts";
-import { useShownLink } from "@norish/shared-react/recipes";
 
 import type { Item } from "../utils/hero-items";
+import { usePageRoutes } from "../hooks/use-page-routes";
 import { useServerVideoPlayer } from "../hooks/use-server-video-player";
 import { heroItems } from "../utils/hero-items";
 import { pageAt } from "../utils/viewer-pages";
@@ -244,11 +244,10 @@ export function RecipeHero({
       onDoubleTap();
     },
   });
-  // A Share Link's recipe has no viewer route of its own.
+  const routes = usePageRoutes();
   const tap = useTapGesture({
     runOnJS: true,
-    enabled: useShownLink() === null,
-    onActivate: () => router.push(mediaViewerRoute(recipe.id, page)),
+    onActivate: () => router.push(routes.viewer(page)),
   });
   // A single tap waits for a second one to fail, so a favourite never opens the viewer.
   const gesture = useExclusiveGestures(doubleTap, tap);

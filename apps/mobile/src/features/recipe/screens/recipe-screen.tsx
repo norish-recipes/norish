@@ -18,8 +18,8 @@ import {
   useAutoConversion,
   useFavoritesMutation,
   useLoadedPageRecipe,
+  usePageAbilities,
   useRecipeQuery,
-  useShownLink,
 } from "@norish/shared-react/recipes";
 
 import { CookbooksSection } from "../components/cookbooks-section";
@@ -70,17 +70,18 @@ export function RecipePage({ heading }: { heading?: React.ReactNode }) {
   const [background] = useThemeColor(["background"] as const);
   const headerItems = useRecipeHeaderItems();
   const tint = colorMode === "dish" ? dishTint(recipe.dishColor, scheme) : null;
-  // A Share Link's recipe is read as its Owner keeps it.
-  const shown = useShownLink() !== null;
+  const { conversion, icons } = usePageAbilities();
 
   return (
     <TintContext value={tint}>
-      {shown ? null : <AutoConversion />}
+      {conversion ? <AutoConversion /> : null}
       {/* The page's lines and the steps' chips name the same foods, so one read covers them. */}
-      <PrefetchIngredientIcons
-        ids={recipe.recipeIngredients.map((line) => line.ingredientId)}
-        recipeId={recipe.id}
-      />
+      {icons ? null : (
+        <PrefetchIngredientIcons
+          ids={recipe.recipeIngredients.map((line) => line.ingredientId)}
+          recipeId={recipe.id}
+        />
+      )}
       <Stack.Screen
         options={{
           // The header floats over the photo: its items stay pinned, with no bar or title behind

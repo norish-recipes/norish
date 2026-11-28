@@ -72,7 +72,10 @@ export function useRights(): {
 
   return {
     isLoading,
-    of: (row) => selectRights(access, row.householdId),
+    of: (row) =>
+      none
+        ? { ...selectRights(undefined, row.householdId), readOnly: true }
+        : selectRights(access, row.householdId),
     ofEntry: (entry) => selectEntryRights(access, entry.householdId),
   };
 }

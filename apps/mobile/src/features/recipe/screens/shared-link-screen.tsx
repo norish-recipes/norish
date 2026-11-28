@@ -6,21 +6,17 @@ import { Ionicons } from "@/components/icon";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { closeSheet } from "@/lib/after-sheet";
 import { useText } from "@/lib/i18n/use-text";
-import { useLinkPlace } from "@/lib/network/link-place";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Stack } from "expo-router";
 import { useIntl } from "react-intl";
 
 import type { PublicCookbookViewDTO } from "@norish/shared/contracts";
 import type { PlanPlace } from "@norish/shared/contracts/zod";
 import { useConnectivity } from "@norish/shared-react/offline/react";
-import {
-  RecipePageProvider,
-  sharedRecipeAsPage,
-  ShownPageRecipe,
-  useSharedViewQuery,
-} from "@norish/shared-react/recipes";
+import { ShownPageRecipe } from "@norish/shared-react/recipes";
 import { isNotFoundError } from "@norish/shared-react/trpc";
 
+import { ScreenKeepAwake } from "../components/screen-keep-awake";
+import { useSharedLink } from "../hooks/use-shared-link";
 import { RecipePage, RecipeSkeleton } from "./recipe-screen";
 
 /** The screen's one outcome line, when it shows nothing of the link. */
@@ -77,21 +73,22 @@ export type SharedCookbook = React.ComponentType<{
   cookbook: PublicCookbookViewDTO;
 }>;
 
-/** What the link shows, read from this server; nothing of it is kept offline. */
-function SharedLinkView({
-  token,
-  recipeId,
-  Cookbook,
-}: {
-  token: string;
-  recipeId: string | null;
-  Cookbook: SharedCookbook;
-}) {
+/** What the link shows, or why it shows nothing. */
+function SharedLinkView({ Cookbook }: { Cookbook: SharedCookbook }) {
   const text = useText();
-  const { view, error } = useSharedViewQuery(token, recipeId);
+  const { place, view, error, link, key } = useSharedLink();
   const { isOffline } = useConnectivity();
 
-  if (!view && isNotFoundError(error)) return <LinkGone />;
+  if (place === "elsewhere") {
+    return (
+      <LinkOutcome
+        icon="server-outline"
+        testID="share-link-other-server"
+        title={text("common.links.otherServer")}
+      />
+    );
+  }
+  if (place === "refused" || (!view && isNotFoundError(error))) return <LinkGone />;
   if (!view && isOffline) {
     return (
       <LinkOutcome
@@ -112,32 +109,25 @@ function SharedLinkView({
   }
   if (!view) return <RecipeSkeleton />;
 
-  const key = recipeId ? `share:${token}/${recipeId}` : `share:${token}`;
-
   if (view.kind === "cookbook") {
-    return <Cookbook key={key} cookbook={view.cookbook} id={key} token={token} />;
+    return <Cookbook key={key} cookbook={view.cookbook} id={key} token={link.token} />;
   }
 
   return (
-    <RecipePageProvider recipeId={key}>
-      <ShownPageRecipe link={{ token, recipeId }} recipe={sharedRecipeAsPage(view.recipe, key)}>
-        <RecipePage
-          key={key}
-          heading={view.kind === "plannedRecipe" ? <PlannedFor place={view.place} /> : undefined}
-        />
-      </ShownPageRecipe>
-    </RecipePageProvider>
+    <ShownPageRecipe id={key} link={link} view={view.recipe}>
+      <ScreenKeepAwake />
+      <RecipePage
+        key={key}
+        heading={view.kind === "plannedRecipe" ? <PlannedFor place={view.place} /> : undefined}
+      />
+    </ShownPageRecipe>
   );
 }
 
-/** A Share Link opened in the app (`norish://share/<token>`, a recipe of its cookbook under
- * `/recipes/<id>`): read-only. A link of another server names a token this one never made, so it
- * is never asked for. */
+/** A Share Link opened in the app (`norish://share/<token>?server=…`, a recipe of its cookbook
+ * under `/recipes/<id>`): read-only. A link of another server names a token this one never made,
+ * so it is never asked for; one naming no server opens as a dead link. */
 export function SharedLinkScreen({ Cookbook }: { Cookbook: SharedCookbook }) {
-  const text = useText();
-  const { token, recipeId } = useLocalSearchParams<{ token: string; recipeId?: string }>();
-  const place = useLinkPlace("share");
-
   return (
     <>
       <Stack.Screen
@@ -154,17 +144,7 @@ export function SharedLinkScreen({ Cookbook }: { Cookbook: SharedCookbook }) {
           ],
         }}
       />
-      {place === "elsewhere" ? (
-        <LinkOutcome
-          icon="server-outline"
-          testID="share-link-other-server"
-          title={text("common.links.otherServer")}
-        />
-      ) : place === "refused" ? (
-        <LinkGone />
-      ) : (
-        <SharedLinkView Cookbook={Cookbook} recipeId={recipeId ?? null} token={token} />
-      )}
+      <SharedLinkView Cookbook={Cookbook} />
     </>
   );
 }

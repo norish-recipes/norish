@@ -49,3 +49,13 @@ export const FIXED_SHEET_OPTIONS = {
   sheetAllowedDetents: [0.62],
   sheetExpandsWhenScrolledToEdge: false,
 } as const satisfies NativeStackNavigationOptions;
+
+/** The full-screen media viewer: no header, faded in over the page, closed only by its button. */
+export const VIEWER_OPTIONS = {
+  headerShown: false,
+  presentation: "fullScreenModal",
+  animation: "fade",
+  gestureEnabled: false,
+  statusBarStyle: "light",
+  contentStyle: { backgroundColor: "transparent" },
+} as const satisfies NativeStackNavigationOptions;

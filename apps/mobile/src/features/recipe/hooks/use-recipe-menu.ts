@@ -20,10 +20,10 @@ import {
 import {
   useFavoritesQuery,
   useLoadedPageRecipe,
+  usePageAbilities,
   usePageEnrichment,
   usePageServings,
   useRecipePageStore,
-  useShownLink,
 } from "@norish/shared-react/recipes";
 
 /** The AI actions a reader who may edit can ask for, in the order web's menu lists them. */
@@ -50,9 +50,9 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
   const keepAwake = useRecipePageStore((state) => state.wakeLock !== "off");
   const setWakeLock = useRecipePageStore((state) => state.setWakeLock);
   const { isFavorite } = useFavoritesQuery();
-  const { canUse, canEdit, canDelete, sharedFrom } = useRights().of(recipe);
+  const { canUse, canEdit, canDelete, sharedFrom, readOnly } = useRights().of(recipe);
   const showFavorites = useHiddenItemVisibility().showFavorites && canUse;
-  const link = useShownLink();
+  const { link } = usePageAbilities();
   const copyItem = useCopyHeaderItem(
     link ?? (sharedFrom ? { kind: "recipe", id: recipe.id } : null)
   );
@@ -108,8 +108,7 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
           },
         ]
       : []),
-    // Groceries take a recipe the server knows by id; a Share Link's has none.
-    ...(link
+    ...(readOnly
       ? []
       : [
           {

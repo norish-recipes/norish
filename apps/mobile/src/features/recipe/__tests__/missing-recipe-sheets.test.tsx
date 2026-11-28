@@ -42,6 +42,7 @@ vi.mock("expo-router", () => ({
   useRouter: () => ({ back: vi.fn() }),
 }));
 vi.mock("@/components/copy-field", () => ({ CopyField: () => null }));
+vi.mock("../hooks/use-shared-link", () => ({ useSharedLink: () => ({ view: null }) }));
 vi.mock("@/lib/network/server-url", () => ({ useServerUrl: () => (url: string) => url }));
 vi.mock("@/components/sheet", () => ({
   Sheet: ({ children, name }: Props & { name: string }) => <div data-testid={name}>{children}</div>,

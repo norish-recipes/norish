@@ -12,26 +12,27 @@ import { useCardActions } from "@/hooks/use-card-actions";
 import { lightImpact } from "@/lib/haptics";
 import { useFadeTo } from "@/lib/motion/fade-to";
 import { plainText } from "@/lib/plain-text";
-import { recipeRoute } from "@/lib/tab-routes";
 import { useRouter } from "expo-router";
 import { Button, useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
+import { useRights } from "@norish/shared-react/reader";
 import {
   formatServings,
   servingsDown,
   servingsUp,
   useAmountDisplayPreference,
   useLoadedPageRecipe,
+  usePageIconOf,
   usePageIngredients,
   usePageServings,
   useRecipePageStore,
-  useShownLink,
   useSystemConversion,
   useUnitFormatter,
 } from "@norish/shared-react/recipes";
 import { formatAmount } from "@norish/shared/lib/format-amount";
 
+import { usePageRoutes } from "../hooks/use-page-routes";
 import { ingredientRows } from "../utils/recipe-rows";
 import { InlineMarkdown } from "./inline-markdown";
 import { SectionCard } from "./tint";
@@ -40,12 +41,10 @@ import { SectionCard } from "./tint";
 export function ServingsControl() {
   const intl = useIntl();
   const router = useRouter();
-  const recipe = useLoadedPageRecipe();
+  const routes = usePageRoutes();
   const servings = usePageServings();
   const setServings = useRecipePageStore((state) => state.setServings);
   const stepper = useServingsStepper(servings);
-  // A Share Link's recipe has no Servings sheet: the stepper alone sets them.
-  const shown = useShownLink() !== null;
 
   return (
     <Stepper
@@ -61,9 +60,8 @@ export function ServingsControl() {
         )}
         accessibilityRole="button"
         className="min-w-8 items-center py-2"
-        disabled={shown}
         testID="recipe-servings-value"
-        onPress={() => router.push(recipeRoute(recipe.id, "servings"))}
+        onPress={() => router.push(routes.servings)}
       >
         <AnimatedNumber
           className="text-foreground text-base font-semibold"
@@ -119,6 +117,7 @@ export function Line({
   unit,
   name,
   foodId,
+  icon,
   checked,
   onToggle,
   large = false,
@@ -128,6 +127,8 @@ export function Line({
   unit: string;
   name: string;
   foodId: string | null;
+  /** The icon address the page's read supplied; undefined reads the food's. */
+  icon?: string | null;
   checked: boolean;
   onToggle: (index: number) => void;
   large?: boolean;
@@ -151,7 +152,7 @@ export function Line({
         style={fade}
       >
         <Tick selected={checked} />
-        <IngredientIcon ingredientId={foodId} size={large ? 34 : undefined} />
+        <IngredientIcon icon={icon} ingredientId={foodId} size={large ? 34 : undefined} />
         <View className="min-w-0 flex-1 flex-row items-baseline gap-1">
           {amount ? (
             <AnimatedNumber
@@ -178,12 +179,15 @@ export function IngredientsSection() {
   const recipe = useLoadedPageRecipe();
   const servings = usePageServings();
   const display = usePageIngredients();
-  const shown = useShownLink() !== null;
+  const { readOnly } = useRights().of(recipe);
+  const iconOf = usePageIconOf();
   const { mode } = useAmountDisplayPreference();
   const { formatUnitOnly } = useUnitFormatter(intl.locale);
   const [checked, setChecked] = useState<ReadonlySet<number>>(() => new Set());
   const [accentForeground] = useThemeColor(["accent-foreground"] as const);
-  const rows = ingredientRows(display, recipe.systemUsed);
+  const rows = ingredientRows(display, recipe.systemUsed).map((row) =>
+    row.kind === "line" ? { ...row, icon: iconOf(row.line) } : row
+  );
   const toggle = (index: number) => {
     const next = new Set(checked);
 
@@ -217,6 +221,7 @@ export function IngredientsSection() {
               amount={formatAmount(row.line.amount, mode, row.line.unit)}
               checked={checked.has(row.index)}
               foodId={row.foodId}
+              icon={row.icon}
               index={row.index}
               name={row.line.ingredientName}
               unit={row.line.unit ? formatUnitOnly(row.line.unit, row.line.amount) : ""}
@@ -224,8 +229,7 @@ export function IngredientsSection() {
             />
           )
         )}
-        {/* Groceries take a recipe the server knows by id; a Share Link's has none. */}
-        {shown ? null : (
+        {readOnly ? null : (
           <Button
             className="mt-3 rounded-full"
             testID="recipe-add-to-groceries"

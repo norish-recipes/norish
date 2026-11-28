@@ -151,7 +151,14 @@ describe("rights", () => {
     recipePolicy: { view: "household", edit: "household", delete: "household" },
     recipeSharers: [{ id: "smiths", name: "The Smiths", expiresAt: null }],
   };
-  const NONE = { canUse: false, canEdit: false, canDelete: false, sharedFrom: null, listed: false };
+  const NONE = {
+    canUse: false,
+    canEdit: false,
+    canDelete: false,
+    sharedFrom: null,
+    listed: false,
+    readOnly: false,
+  };
 
   it("allows nothing while the permissions are not read", () => {
     expect(selectRights(undefined, "readers-household")).toEqual(NONE);
@@ -168,6 +175,7 @@ describe("rights", () => {
       canDelete: true,
       sharedFrom: null,
       listed: true,
+      readOnly: false,
     });
   });
 

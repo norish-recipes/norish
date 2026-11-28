@@ -5,6 +5,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const query = vi.hoisted(() => ({ recipe: null as object | null, isLoading: false }));
+const shared = vi.hoisted(() => ({ view: null as object | null }));
 const params = vi.hoisted(() => ({ current: { id: "r1" } as Record<string, string> }));
 const back = vi.hoisted(() => vi.fn());
 
@@ -36,12 +37,17 @@ vi.mock("@norish/shared-react/recipes", () => ({
     return query.recipe;
   },
   resolveCookingModeSteps: () => [],
+  sharedRecipeAsPage: (recipe: object) => recipe,
+}));
+vi.mock("../hooks/use-shared-link", () => ({
+  useSharedLink: () => ({ view: shared.view, error: null, place: "here", key: "share:t" }),
 }));
 vi.mock("../components/media-viewer", () => ({
   MediaViewer: () => <div data-testid="media-viewer" />,
 }));
 
-const { MediaViewerScreen } = await import("../screens/media-viewer-screen");
+const { MediaViewerScreen, SharedMediaViewerScreen } =
+  await import("../screens/media-viewer-screen");
 
 const recipe = {
   name: "Soup",
@@ -94,5 +100,16 @@ describe("the media viewer route", () => {
 
     expect(screen.getByTestId("media-viewer-close")).toBeTruthy();
     expect(back).not.toHaveBeenCalled();
+  });
+
+  it("shows a Share Link's photos from the recipe its link reads", () => {
+    shared.view = { kind: "recipe", recipe };
+    render(<SharedMediaViewerScreen />);
+
+    expect(screen.getByTestId("media-viewer")).toBeTruthy();
+
+    shared.view = { kind: "cookbook", cookbook: {} };
+    render(<SharedMediaViewerScreen />);
+    expect(back).toHaveBeenCalledOnce();
   });
 });

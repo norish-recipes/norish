@@ -4,10 +4,15 @@ import type { ReactNode } from "react";
 import { createContext } from "react";
 import { createStore } from "zustand";
 
-import type { FullRecipeDTO, RecipeConversion } from "@norish/shared/contracts";
+import type {
+  FullRecipeDTO,
+  PublicRecipeViewDTO,
+  RecipeConversion,
+} from "@norish/shared/contracts";
 
 import { createPageStoreContext } from "../page-store";
 import { NoRightsContext } from "../reader/use-permissions";
+import { sharedRecipeAsPage } from "./shared-recipe-as-page";
 
 /** Whether two conversions ask the same of the same recipe version. */
 export const sameConversion = (a: RecipeConversion, b: RecipeConversion) =>
@@ -87,28 +92,54 @@ export function LoadedPageRecipe({
   return <LoadedRecipeContext value={recipe}>{children}</LoadedRecipeContext>;
 }
 
-/** The Share Link a page's recipe was shown from (`recipeId` a recipe of its cookbook). */
-export type ShownLink = { token: string; recipeId: string | null };
+/** The Share Link a page's recipe was shown from (`recipeId` a recipe of its cookbook), and the
+ * server it names. */
+export type ShownLink = { token: string; recipeId: string | null; server: string };
 
-/** The link of a recipe shown from a Share Link's view; null for one read by its id. */
-export const ShownRecipeContext = createContext<ShownLink | null>(null);
+/** What a recipe page offers, and where what it shows comes from. */
+export type RecipePageAbilities = {
+  /** The Share Link that handed the page its recipe, whose Save the header offers; null for a
+   * recipe the page reads by its id. */
+  link: ShownLink | null;
+  /** Step timers, which the device keeps, and notifies of, under the recipe's id. */
+  timers: boolean;
+  /** Converting the measurements, which rewrites the recipe. */
+  conversion: boolean;
+  /** Each line's icon address by `lineIconKey`, as the read supplied them; null reads each food's. */
+  icons: ReadonlyMap<string, string | null> | null;
+};
 
-/** A recipe page drawn from a Share Link's view: the page asks the server nothing about the recipe,
- * and the reader may do nothing with it but read it. */
+export const RecipePageAbilitiesContext = createContext<RecipePageAbilities>({
+  link: null,
+  timers: true,
+  conversion: true,
+  icons: null,
+});
+
+/** The key a line's icon address is kept under. */
+export const lineIconKey = (line: { systemUsed: string; order: number }) =>
+  `${line.systemUsed}:${line.order}`;
+
+/** A recipe page drawn from a Share Link's view under `id`, the page's key: the page asks the
+ * server nothing about the recipe, shows the icons the view names, and offers only reading it. */
 export function ShownPageRecipe({
-  recipe,
+  view,
+  id,
   link,
   children,
 }: {
-  recipe: FullRecipeDTO;
+  view: PublicRecipeViewDTO;
+  id: string;
   link: ShownLink;
   children: ReactNode;
 }) {
+  const icons = new Map(view.recipeIngredients.map((line) => [lineIconKey(line), line.icon]));
+
   return (
-    <ShownRecipeContext value={link}>
+    <RecipePageAbilitiesContext value={{ link, timers: false, conversion: false, icons }}>
       <NoRightsContext value>
-        <LoadedPageRecipe recipe={recipe}>{children}</LoadedPageRecipe>
+        <LoadedPageRecipe recipe={sharedRecipeAsPage(view, id)}>{children}</LoadedPageRecipe>
       </NoRightsContext>
-    </ShownRecipeContext>
+    </RecipePageAbilitiesContext>
   );
 }

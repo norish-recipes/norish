@@ -12,11 +12,11 @@ import { useRights } from "@norish/shared-react/reader";
 import {
   RecipePageProvider,
   sharedCookbookAsPage,
-  sharedRecipeAsPage,
   ShownPageRecipe,
+  usePageAbilities,
+  usePageIconOf,
   usePageIngredients,
   usePageRecipe,
-  useShownLink,
 } from "@norish/shared-react/recipes";
 
 import { keyOf, resetTRPCFake } from "../../trpc/testing";
@@ -47,7 +47,7 @@ const view: PublicRecipeViewDTO = {
       unit: "g",
       systemUsed: "metric",
       order: 0,
-      icon: null,
+      icon: "/ingredient-icons/lamb.png",
     },
   ],
   steps: [],
@@ -55,6 +55,8 @@ const view: PublicRecipeViewDTO = {
   images: [{ image: "/share/abc/media/a.jpg", order: 0 }],
   videos: [],
 };
+
+const LINK = { token: "abc", recipeId: null, server: "https://norish.example" };
 
 describe("a recipe shown from a Share Link", () => {
   let queryClient: ReturnType<typeof createTestQueryClient>;
@@ -71,14 +73,13 @@ describe("a recipe shown from a Share Link", () => {
 
   const onPage = <T,>(hook: () => T, shown: boolean) => {
     const Wrapper = createTestWrapper(queryClient, fakePlatformAdapter());
-    const recipe = sharedRecipeAsPage(view, "share:abc");
 
     return renderHook(hook, {
       wrapper: ({ children }: { children: ReactNode }) => (
         <Wrapper>
           <RecipePageProvider recipeId="share:abc">
             {shown ? (
-              <ShownPageRecipe link={{ token: "abc", recipeId: null }} recipe={recipe}>
+              <ShownPageRecipe id="share:abc" link={LINK} view={view}>
                 {children}
               </ShownPageRecipe>
             ) : (
@@ -92,14 +93,28 @@ describe("a recipe shown from a Share Link", () => {
 
   it("is the recipe it was handed, never read by id", () => {
     const result = onPage(
-      () => ({ recipe: usePageRecipe(), lines: usePageIngredients(), link: useShownLink() }),
+      () => ({ recipe: usePageRecipe(), lines: usePageIngredients(), page: usePageAbilities() }),
       true
     );
 
     expect(result.current.recipe).toMatchObject({ name: "Tagine", notes: "Shown" });
     expect(result.current.lines.map((line) => line.ingredientName)).toEqual(["Lamb"]);
-    expect(result.current.link).toEqual({ token: "abc", recipeId: null });
+    expect(result.current.page.link).toEqual(LINK);
     expect(queryClient.getQueryCache().find({ queryKey: [["recipes", "get"]] })).toBeUndefined();
+  });
+
+  it("offers no timers or conversion, and shows the icons the view names", () => {
+    const shown = onPage(() => ({ page: usePageAbilities(), iconOf: usePageIconOf() }), true);
+    const line = { systemUsed: "metric", order: 0 };
+
+    expect(shown.current.page).toMatchObject({ timers: false, conversion: false });
+    expect(shown.current.iconOf(line)).toBe("/ingredient-icons/lamb.png");
+    expect(shown.current.iconOf({ ...line, order: 1 })).toBeNull();
+
+    const own = onPage(() => ({ page: usePageAbilities(), iconOf: usePageIconOf() }), false);
+
+    expect(own.current.page).toMatchObject({ link: null, timers: true, conversion: true });
+    expect(own.current.iconOf(line)).toBeUndefined();
   });
 
   it("gives the reader no rights on it, whatever the policy allows elsewhere", () => {
@@ -111,6 +126,7 @@ describe("a recipe shown from a Share Link", () => {
       canEdit: false,
       canDelete: false,
       sharedFrom: null,
+      readOnly: true,
     });
   });
 });

@@ -1,5 +1,10 @@
 import React from "react";
-import { EDITOR_OPTIONS, FIT_SHEET_OPTIONS, SHEET_OPTIONS } from "@/components/sheet-options";
+import {
+  EDITOR_OPTIONS,
+  FIT_SHEET_OPTIONS,
+  SHEET_OPTIONS,
+  VIEWER_OPTIONS,
+} from "@/components/sheet-options";
 import { HEADER_TITLE_STYLE } from "@/lib/header-title";
 import { useMarkRecipeShown } from "@/lib/shown-recipe";
 import { Stack, useLocalSearchParams } from "expo-router";
@@ -60,17 +65,7 @@ export function RecipeLayout() {
           <Stack.Screen name="servings" options={FIT_SHEET_OPTIONS} />
           <Stack.Screen name="share" options={SHEET_OPTIONS} />
           <Stack.Screen name="edit" options={EDITOR_OPTIONS} />
-          <Stack.Screen
-            name="viewer"
-            options={{
-              headerShown: false,
-              presentation: "fullScreenModal",
-              animation: "fade",
-              gestureEnabled: false,
-              statusBarStyle: "light",
-              contentStyle: { backgroundColor: "transparent" },
-            }}
-          />
+          <Stack.Screen name="viewer" options={VIEWER_OPTIONS} />
           <Stack.Screen
             name="cook"
             options={{ headerShown: false, presentation: "fullScreenModal" }}

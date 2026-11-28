@@ -2,7 +2,7 @@ import React from "react";
 import { View } from "react-native";
 import { SectionLabel } from "@/components/section-label";
 import { useServingsStepper } from "@/components/servings-stepper";
-import { SheetBody } from "@/components/sheet";
+import { Sheet, SheetBody } from "@/components/sheet";
 import { Stepper } from "@/components/stepper";
 import { ToggleChip } from "@/components/toggle-chip";
 import { useRouter } from "expo-router";
@@ -11,6 +11,7 @@ import { useIntl } from "react-intl";
 import {
   servingsDown,
   servingsUp,
+  ShownPageRecipe,
   useLoadedPageRecipe,
   usePageServings,
   useRecipePageStore,
@@ -18,6 +19,7 @@ import {
 
 import { RecipeSheetGate } from "../components/recipe-sheet-gate";
 import { TypedServings } from "../components/typed-servings";
+import { useSharedLink } from "../hooks/use-shared-link";
 
 const MULTIPLIERS = [0.5, 1, 2, 3, 4];
 
@@ -73,5 +75,21 @@ export function RecipeServingsScreen() {
     >
       <ServingsBody />
     </RecipeSheetGate>
+  );
+}
+
+/** The Servings sheet of a Share Link's recipe, read under its link; empty until it is. */
+export function SharedServingsScreen() {
+  const intl = useIntl();
+  const { view, link, key } = useSharedLink();
+
+  return (
+    <Sheet name="recipe-servings" title={intl.formatMessage({ id: "recipes.form.servings" })}>
+      {view && view.kind !== "cookbook" ? (
+        <ShownPageRecipe id={key} link={link} view={view.recipe}>
+          <ServingsBody />
+        </ShownPageRecipe>
+      ) : null}
+    </Sheet>
   );
 }
