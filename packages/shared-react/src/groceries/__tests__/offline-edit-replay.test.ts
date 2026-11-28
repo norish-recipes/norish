@@ -91,7 +91,7 @@ function serverOf(rows: Record<string, Row>) {
 
     Object.assign(row, change, { version: row.version + 1 });
   };
-  const archived: Array<{ id: string; version: number }> = [];
+  const archived: Array<ReturnType<typeof GroceryDeleteSchema.parse>> = [];
   const client = {
     groceries: {
       create: {
@@ -128,7 +128,7 @@ function serverOf(rows: Record<string, Row>) {
       },
       archive: {
         mutate: async (input: unknown): Promise<Answers["archive"]> => {
-          archived.push(...GroceryDeleteSchema.parse(input).groceries);
+          archived.push(GroceryDeleteSchema.parse(input));
 
           return client.groceries.delete.mutate(input);
         },
@@ -237,8 +237,19 @@ describe("grocery writes made offline, replayed", () => {
     const pass = await replay(server.client);
 
     expect(pass).toMatchObject({ removed: 2, parked: 0, conflicted: [] });
-    expect(server.archived).toEqual([{ id: MILK, version: 1 }]);
+    expect(server.archived).toEqual([{ groceries: [{ id: MILK, version: 1 }] }]);
     expect([server.db.has(MILK), server.db.has(EGGS)]).toEqual([false, false]);
+  });
+
+  it("replays a queued Delete done with its condition, for the server to check", async () => {
+    await offline([tickOther, (m) => m.archiveDoneInStore(null)]);
+    const server = serverOf(rows());
+
+    await replay(server.client);
+
+    expect(server.archived).toEqual([
+      { groceries: [{ id: EGGS, version: 2 }], done: { storeId: null } },
+    ]);
   });
 
   it("parks an edit as Conflicted when another member changed the line meanwhile", async () => {

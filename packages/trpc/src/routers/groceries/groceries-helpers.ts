@@ -611,7 +611,7 @@ export async function deleteGroceriesData(
   const result = await deleteGroceryByIds(
     input.groceries.filter((grocery) => present.has(grocery.id)),
     ctx.householdId,
-    { archive }
+    { archive, doneIn: input.done }
   );
 
   if (result.staleIds.length > 0) {

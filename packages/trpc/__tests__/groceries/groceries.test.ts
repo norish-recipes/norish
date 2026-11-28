@@ -1133,6 +1133,7 @@ describe("removing groceries", () => {
 
       expect(deleteGroceryByIds).toHaveBeenCalledWith([{ id, version: 1 }], ctx.householdId, {
         archive,
+        doneIn: undefined,
       });
       expect(groceries.publish).toHaveBeenCalledWith(
         "deleted",

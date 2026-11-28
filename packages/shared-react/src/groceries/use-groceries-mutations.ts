@@ -770,7 +770,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
     mutateMarkAllDone({ storeId, groceries: inStore(storeId, false) });
 
   const archiveDoneInStore = (storeId: string | null) =>
-    mutateArchive({ groceries: inStore(storeId, true) });
+    mutateArchive({ groceries: inStore(storeId, true), done: { storeId } });
 
   return {
     createGrocery,

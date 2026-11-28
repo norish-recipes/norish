@@ -854,6 +854,7 @@ describe("useGroceriesMutations", () => {
             { id: "g1", version: 2 },
             { id: "g2", version: 5 },
           ],
+          done: { storeId: "store-1" },
         },
         expect.any(Object)
       );

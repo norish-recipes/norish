@@ -144,6 +144,21 @@ describe("bulk removals", () => {
     );
   });
 
+  it("Delete done removes a line only while it is done and in that Store", async () => {
+    const [{ id: storeId }, other] = [await store(), await store()];
+    const [done] = await add(storeId, [{ name: "Milk", isDone: true }]);
+    // At the versions the client predicted, but a housemate's edit reopened or moved them.
+    const [reopened] = await add(storeId, [{ name: "Bread" }]);
+    const [moved] = await add(other.id, [{ name: "Eggs", isDone: true }]);
+
+    await (
+      await groceriesAs(user)
+    ).archive({ groceries: [done!, reopened!, moved!], done: { storeId } });
+
+    expect((await listedBy(housemate)).sort()).toEqual([reopened!.id, moved!.id].sort());
+    expect((await archived()).map((row) => row.name)).toEqual(["Milk"]);
+  });
+
   it("prices a done line but not one a bulk removal took", async () => {
     const { id: storeId } = await store();
     const foods = [
