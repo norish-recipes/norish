@@ -353,7 +353,7 @@
       },
       "invite": {
         "title": "가구 공유",
-        "wantsToShare": "{name}과 공유하려고 합니다",
+        "wantsToShare": "{name}과(와) 공유하려고 합니다",
         "forUntil": "{duration}, {date}까지",
         "onlyAdmin": "가구 관리자인 {name}만 수락할 수 있습니다.",
         "onlyAdminUnnamed": "가구 관리자만 수락할 수 있습니다.",

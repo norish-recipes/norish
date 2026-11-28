@@ -119,7 +119,7 @@ test("one household invites, the other's admin accepts, both see the share, and 
     // The admin accepts; every open household page hears it.
     await receiver.page.goto(url);
     await expect(receiver.page.getByTestId("share-invite")).toContainText(
-      `want to share with ${receivingName}`
+      `wants to share with ${receivingName}`
     );
     await receiver.page.getByTestId("share-invite-accept").click();
     await expect(receiver.page).toHaveURL(new RegExp(`${HOUSEHOLD_SETTINGS}$`));
