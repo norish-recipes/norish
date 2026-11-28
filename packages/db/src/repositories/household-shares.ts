@@ -1,5 +1,6 @@
 /** Household Shares (ADR-0045): one household opening its recipes and/or meal plan to another. */
 import { createHash, randomBytes } from "node:crypto";
+import type { SQL } from "drizzle-orm";
 import { aliasedTable, and, asc, eq, gt, isNotNull, isNull, lte, or } from "drizzle-orm";
 
 import type { Db, DbTransaction } from "@norish/db/drizzle";
@@ -153,6 +154,27 @@ export type ShareWritten = { share: HouseholdShareRow; token?: string };
 const written = (rows: HouseholdShareRow[]): ShareWritten | ShareWriteRefusal =>
   rows[0] ? { share: rows[0] } : { refused: "stale" };
 
+/** Writes an accepted share where `where` holds and it would still open something; refused
+ * "empty" when only the latter stopped it. */
+async function writtenOpening(
+  tx: DbTransaction,
+  where: SQL | undefined,
+  opensSomething: SQL | undefined,
+  set: Partial<typeof householdShares.$inferInsert>
+): Promise<ShareWritten | ShareWriteRefusal> {
+  const rows = await tx
+    .update(householdShares)
+    .set(set)
+    .where(and(where, opensSomething))
+    .returning();
+
+  if (rows[0] || !opensSomething) return written(rows);
+
+  const [found] = await tx.select({ id: householdShares.id }).from(householdShares).where(where);
+
+  return { refused: found ? "empty" : "stale" };
+}
+
 /** The caller's household offers `what` for `expiresIn`; answers the invite's token once. Under
  * the Everyone policy (`recipesFixed`) a new share stores recipes off. */
 export async function createHouseholdShare(
@@ -217,14 +239,11 @@ export async function changeHouseholdShare(
   const { set, opensSomething } = opening(what, recipesFixed);
 
   return await asHouseholdAdmin(userId, async (tx, householdId) =>
-    written(
-      await tx
-        .update(householdShares)
-        .set({ ...set, ...bumped(ref) })
-        .where(
-          and(givenShare(householdId, ref), isNotNull(householdShares.acceptedAt), opensSomething)
-        )
-        .returning()
+    writtenOpening(
+      tx,
+      and(givenShare(householdId, ref), isNotNull(householdShares.acceptedAt)),
+      opensSomething,
+      { ...set, ...bumped(ref) }
     )
   );
 }
@@ -241,24 +260,20 @@ export async function extendHouseholdShare(
   return await asHouseholdAdmin(userId, async (tx, householdId) => {
     const now = new Date();
 
-    return written(
-      await tx
-        .update(householdShares)
-        .set({
-          ...set,
-          expiryPolicy: expiresIn,
-          expiresAt: resolveExpiresAt(expiresIn, now),
-          ...bumped(ref),
-        })
-        .where(
-          and(
-            givenShare(householdId, ref),
-            isNotNull(householdShares.acceptedAt),
-            lte(householdShares.expiresAt, now),
-            opensSomething
-          )
-        )
-        .returning()
+    return writtenOpening(
+      tx,
+      and(
+        givenShare(householdId, ref),
+        isNotNull(householdShares.acceptedAt),
+        lte(householdShares.expiresAt, now)
+      ),
+      opensSomething,
+      {
+        ...set,
+        expiryPolicy: expiresIn,
+        expiresAt: resolveExpiresAt(expiresIn, now),
+        ...bumped(ref),
+      }
     );
   });
 }

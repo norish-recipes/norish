@@ -272,6 +272,14 @@ describe("household shares", () => {
 
     expect(
       await changeHouseholdShare(sharer.id, ref, { recipes: true, mealPlan: false }, EVERYONE)
+    ).toEqual({ refused: "empty" });
+    expect(
+      await changeHouseholdShare(
+        sharer.id,
+        { ...ref, version: ref.version + 1 },
+        { recipes: true, mealPlan: false },
+        EVERYONE
+      )
     ).toEqual({ refused: "stale" });
     expect(
       await changeHouseholdShare(sharer.id, ref, { recipes: true, mealPlan: true }, EVERYONE)
