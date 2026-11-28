@@ -38,12 +38,12 @@ export const MOVED = Symbol("moved");
 /** How many fresh transactions an operation tries on an account that keeps moving. */
 export const MOVED_ATTEMPTS = 3;
 
-/** How many times a locked membership write runs again after losing a deadlock to a household write. */
+/** How often a locked membership write runs again after losing a deadlock. */
 const DEADLOCK_ATTEMPTS = 3;
 const DEADLOCK_BACKOFF_MS = 50;
 
-/** Runs a locked membership write afresh when Postgres picks it as a deadlock victim or a merge
- * met a name a housemate gave a food meanwhile (`retryUnique`), which no row lock covers. */
+/** Runs a locked membership write afresh after a deadlock, or with `retryUnique` after a merge met
+ * a food name a housemate gave meanwhile. */
 export async function lockedTransaction<T>(
   work: (tx: DbTransaction) => Promise<T>,
   { retryUnique = false }: { retryUnique?: boolean } = {}

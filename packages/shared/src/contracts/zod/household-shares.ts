@@ -12,7 +12,7 @@ const SHARES_SOMETHING = [
   { message: "Share something" },
 ] as const;
 
-/** A share as one side's list shows it: `householdName` is the other household, none until accepted. */
+/** A share as one side's list shows it; `householdName` is the other side, none until accepted. */
 export const HouseholdShareSchema = z.object({
   id: z.uuid(),
   version: z.number().int().positive(),

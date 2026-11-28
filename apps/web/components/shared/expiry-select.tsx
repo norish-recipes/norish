@@ -9,10 +9,8 @@ import { shareLinkExpiryPolicies } from "@norish/shared/contracts/zod/share-link
 const isPolicy = (value: unknown): value is ExpiryPolicy =>
   shareLinkExpiryPolicies.some((policy) => policy === value);
 
-/**
- * How long a link or a share runs, inside a Panel. Its own component so the portal container is
- * read from inside the Panel: a hook called in the Panel's parent sees no panel at all.
- */
+/** How long a link or a share runs, inside a Panel; its own component so the portal container is
+ * read inside the Panel, as a hook in the Panel's parent sees no panel. */
 export function ExpirySelect({
   label,
   value,

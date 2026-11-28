@@ -21,7 +21,7 @@ export const SHARE_INVITE_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
 export type HouseholdShareStatus = "invited" | "inviteExpired" | "live" | "expired";
 
-/** Where a share not yet ended stands at `now`; the server's `liveHouseholdShare` is the same rule. */
+/** Where a share not yet ended stands at `now`; `liveHouseholdShare` is its query form. */
 export function householdShareStatus(
   share: { acceptedAt: Date | null; expiresAt: Date | null; inviteExpiresAt: Date },
   now: number = Date.now()

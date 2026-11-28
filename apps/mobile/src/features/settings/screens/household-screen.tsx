@@ -21,9 +21,8 @@ import { SettingsRow } from "../components/settings-row";
 import { useConfirmedWrite } from "../hooks/use-confirmed-write";
 import { readState } from "../utils/read-state";
 
-/** Household: the members, the shares given and received, join code and Leave; a household of one
- * shows just you, its shares, its join code and a code to join another. Leaving or being removed
- * lands here as a new household of one. */
+/** Household: members, shares, join code and Leave; a household of one shows just you, its shares,
+ * its join code and a code to join another. */
 export function HouseholdScreen() {
   const text = useText();
   const confirmedWrite = useConfirmedWrite();

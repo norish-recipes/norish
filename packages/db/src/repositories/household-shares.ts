@@ -87,7 +87,7 @@ export function householdShareDto(
 
 const otherHousehold = aliasedTable(households, "other_household");
 
-/** A household's shares not ended: those it gives (invites still working too) and those it receives. */
+/** A household's shares not ended: those it gives, working invites too, and those it receives. */
 export async function listHouseholdShares(householdId: string): Promise<HouseholdSharesDto> {
   const now = new Date();
   const given = await db
@@ -207,7 +207,7 @@ export async function renewHouseholdShareInvite(
   });
 }
 
-/** Changes what an accepted share the caller's household gives opens; an invite's terms are fixed. */
+/** Changes what an accepted share the caller's household gives opens; an invite's are fixed. */
 export async function changeHouseholdShare(
   userId: string,
   ref: { id: string; version: number },
@@ -229,7 +229,7 @@ export async function changeHouseholdShare(
   );
 }
 
-/** Runs an expired share again for `expiresIn` from now, opening `what`, without a new acceptance. */
+/** Runs an expired share again for `expiresIn` from now, opening `what`; no new acceptance. */
 export async function extendHouseholdShare(
   userId: string,
   ref: { id: string; version: number },
