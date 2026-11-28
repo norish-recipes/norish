@@ -251,6 +251,15 @@ export function useHouseholdSubscription() {
     },
   });
 
+  // What it views through a share moved or was renamed; the word carries nothing, so all is reread.
+  useRealtimeSubscription<Payload<"sharedViewChanged">>(trpc.households.onSharedViewChanged, {
+    onEvent: (payload) => {
+      const held = queryClient.getQueryData<HouseholdData>(trpc.households.get.queryKey());
+
+      if (held?.household?.id === payload.householdId) void rereadShares(queryClient, trpc);
+    },
+  });
+
   useRealtimeSubscription<Payload<"allergiesUpdated">>(trpc.households.onAllergiesUpdated, {
     ...live,
     onEvent: (payload) => {

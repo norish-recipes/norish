@@ -93,6 +93,9 @@ export const HouseholdShareEventSchema = z.object({
   kind: z.enum(householdShareEventKinds),
 });
 
+/** What a household views through its received shares changed; it names only that household. */
+export const SharedViewChangedEventSchema = z.object({ householdId: z.uuid() });
+
 /** A recipe or cookbook the reader views through a Household Share, to save or open the copy of. */
 export const SharedThingInputSchema = z.object({
   kind: z.enum(["recipe", "cookbook"]),

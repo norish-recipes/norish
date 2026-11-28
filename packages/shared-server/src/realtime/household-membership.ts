@@ -1,16 +1,14 @@
 import type { HouseholdShareRow } from "@norish/db/repositories/household-shares";
 import type { MovedContent } from "@norish/db/repositories/households";
 import type { HouseholdUserInfo } from "@norish/shared/contracts/realtime/households";
-import { getCookbookRow } from "@norish/db/repositories/cookbooks";
-import { listDashboardRecipesByIds } from "@norish/db/repositories/recipes";
 import { invalidateHouseholdCacheForUsers } from "@norish/shared-server/cache/household";
 import { createLogger } from "@norish/shared-server/logger";
-import { shareAudiences, sharedCard } from "@norish/shared-server/realtime/audience";
 import { emitConnectionInvalidation } from "@norish/shared-server/realtime/connection";
-import { cookbooks } from "@norish/shared-server/realtime/cookbooks";
-import { announceHouseholdShare } from "@norish/shared-server/realtime/household-shares";
+import {
+  announceHouseholdShare,
+  announceSharedViewChanged,
+} from "@norish/shared-server/realtime/household-shares";
 import { households } from "@norish/shared-server/realtime/households";
-import { recipes } from "@norish/shared-server/realtime/recipes";
 import { bumpViewEpoch } from "@norish/shared-server/realtime/resume";
 
 const log = createLogger("realtime:household-membership");
@@ -21,30 +19,11 @@ interface MembershipAnnouncements {
   toOthers?: () => Promise<void>;
 }
 
-/** What went with its Owner: households the old household shares recipes with hear it gone, and
- * those the new one shares with hear it arrive (ADR-0045). */
+/** What went with its Owner: households either side shares recipes with hear, with no content,
+ * that their shared view changed (ADR-0045); the household's own members hear it as before. */
 export async function announceMovedContent(moved: MovedContent): Promise<void> {
-  const { recipeIds, cookbookIds } = moved;
-
-  for (const audience of await shareAudiences(moved.from)) {
-    if (recipeIds.length > 0) await recipes.publish("deleted", { ids: recipeIds }, audience);
-    for (const id of cookbookIds) await cookbooks.publish("deleted", { id }, audience);
-  }
-
-  const arriving = await shareAudiences(moved.to);
-
-  if (arriving.length === 0) return;
-  const cards = (await listDashboardRecipesByIds(recipeIds, { householdId: moved.to })).map(
-    sharedCard
-  );
-  const rows = (await Promise.all(cookbookIds.map(getCookbookRow))).flatMap((row) =>
-    row ? [row] : []
-  );
-
-  for (const audience of arriving) {
-    if (cards.length > 0) await recipes.publish("recipeBatchCreated", { recipes: cards }, audience);
-    for (const cookbook of rows) await cookbooks.publish("created", { cookbook }, audience);
-  }
+  if (moved.recipeIds.length === 0 && moved.cookbookIds.length === 0) return;
+  await announceSharedViewChanged([moved.from, moved.to]);
 }
 
 /** Drops the household cache and older cursors, tells the mover, its Scope Change (ADR-0033),

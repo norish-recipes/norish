@@ -121,6 +121,13 @@ vi.mock("../../trpc", () => ({
           return { enabled: true, subscribe: () => ({ unsubscribe: () => undefined }) };
         }),
       },
+      onSharedViewChanged: {
+        subscriptionOptions: vi.fn((_, options) => {
+          subscriptionCallbacks.onSharedViewChanged = options?.onData;
+
+          return { enabled: true, subscribe: () => ({ unsubscribe: () => undefined }) };
+        }),
+      },
     },
     householdShares: {
       list: { queryKey: () => [["householdShares", "list"], { type: "query" }] },
@@ -559,6 +566,24 @@ describe("useHouseholdSubscription", () => {
       });
 
       expect(queryClient.getQueryState(sharesKey)?.isInvalidated).toBe(reread);
+      expect(permissionsRead).toHaveBeenCalledTimes(reread ? 1 : 0);
+      permissionsRead.mockClear();
+    });
+
+    it.each([
+      ["rereads the shared recipes and cookbooks on word naming its own household", "h-1", true],
+      ["ignores word naming another household", "h-2", false],
+    ])("onSharedViewChanged %s", (_case, householdId, reread) => {
+      queryClient.setQueryData(
+        householdQueryKey,
+        createMockHouseholdData(createMockHouseholdSettings({ id: "h-1" }), "user-1")
+      );
+      renderHook(() => useHouseholdSubscription(), { wrapper: readerWrapper(queryClient) });
+
+      act(() => {
+        subscriptionCallbacks.onSharedViewChanged?.(trackedEvent({ householdId }));
+      });
+
       expect(permissionsRead).toHaveBeenCalledTimes(reread ? 1 : 0);
       permissionsRead.mockClear();
     });
