@@ -64,6 +64,14 @@ export function usePlanSwitch() {
   };
 }
 
+/** Before the calendar opens on a day to show the Reader's own entry: a plan that shows it, the
+ * own one unless both plans are layered. */
+export function showOwnPlan() {
+  const held = planStore.getState();
+
+  if (held.plan !== "all") planStore.setState({ ...held, plan: undefined });
+}
+
 /** Whether two plans are the same plan. */
 export function samePlan(a: SharedPlan | undefined, b: SharedPlan | undefined): boolean {
   if (a === undefined || b === undefined || a === "all" || b === "all") return a === b;

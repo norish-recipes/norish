@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { usePlanSwitch } from "../plan-switch";
+import { showOwnPlan, usePlanSwitch } from "../plan-switch";
 
 const SMITHS = { id: "11111111-1111-4111-8111-111111111111", name: "The Smiths", expiresAt: null };
 const reader = vi.hoisted(() => ({
@@ -60,5 +60,17 @@ describe("the calendar's plan switch", () => {
     reader.householdId = "another";
     rerender();
     expect(result.current.plan).toBeUndefined();
+  });
+
+  it("opens on a plan showing the Reader's own entry for a day link", () => {
+    const { result } = renderHook(() => usePlanSwitch());
+
+    act(() => result.current.select({ householdId: SMITHS.id }));
+    act(() => showOwnPlan());
+    expect(result.current.plan).toBeUndefined();
+
+    act(() => result.current.select("all"));
+    act(() => showOwnPlan());
+    expect(result.current.plan).toBe("all");
   });
 });

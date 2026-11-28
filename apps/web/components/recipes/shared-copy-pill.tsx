@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 
 import type { SharedCopy } from "@norish/shared-react/recipes";
 import type { SavedCopyDto } from "@norish/shared/contracts";
+import { showOwnPlan } from "@norish/shared-react/calendar";
 import { useSharedCopy } from "@norish/shared-react/recipes";
 import {
   cssFloatingDockPill,
@@ -44,7 +45,13 @@ function CopyPillButton({ action, className }: { action: SharedCopy; className: 
       className={`shadow-xl ${cssFloatingDockPill} ${className}`}
       isPending={isPending}
       variant="primary"
-      onPress={() => press((copy) => router.push(copyPath(copy)))}
+      onPress={() =>
+        press((copy) => {
+          // The reader's new entry is on their own plan, not on the one it came from.
+          if (copy.kind === "plannedRecipe") showOwnPlan();
+          router.push(copyPath(copy));
+        })
+      }
     >
       {saved ? <ArrowTopRightOnSquareIcon className="size-5" /> : <SaveIcon className="size-5" />}
       {saved ? t(words.open) : t(words.save)}

@@ -4,6 +4,7 @@ import { calendarDayRoute, cookbookRoute, recipeRoute } from "@/lib/tab-routes";
 import { useRouter } from "expo-router";
 
 import type { SavedCopyDto } from "@norish/shared/contracts";
+import { showOwnPlan } from "@norish/shared-react/calendar";
 import { useSharedCopy } from "@norish/shared-react/recipes";
 
 /** Where the household's copy opens: a plan entry on its day in the calendar. */
@@ -40,7 +41,12 @@ export function useCopyHeaderItem(
       },
       identifier: `${kind}-saved-copy`,
       disabled: isPending,
-      onPress: () => press((copy) => router.push(copyRoute(copy))),
+      onPress: () =>
+        press((copy) => {
+          // The reader's new entry is on their own plan, not on the one it came from.
+          if (copy.kind === "plannedRecipe") showOwnPlan();
+          router.push(copyRoute(copy));
+        }),
     },
   ];
 }
