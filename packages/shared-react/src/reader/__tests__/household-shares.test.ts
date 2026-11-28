@@ -73,3 +73,21 @@ describe("a share's row", () => {
     expect(householdShareTag(share({}), now)).toBeNull();
   });
 });
+
+describe("an invite's time left", () => {
+  const hoursLeft = (left: number) =>
+    householdShareTag(share({ acceptedAt: null, inviteExpiresAt: new Date(now + left) }), now)
+      ?.values?.hours;
+
+  it("never reads more than the 24 hours an invite works, on a clock read to the minute", () => {
+    expect(hoursLeft(24 * hour)).toBe(24);
+    expect(hoursLeft(24 * hour - 1000)).toBe(24);
+    // The clock is floored to the minute, so a fresh invite reads up to a minute more.
+    expect(hoursLeft(24 * hour + 59_000)).toBe(24);
+  });
+
+  it("reads one hour under an hour", () => {
+    expect(hoursLeft(59 * 60_000)).toBe(1);
+    expect(hoursLeft(60_000)).toBe(1);
+  });
+});

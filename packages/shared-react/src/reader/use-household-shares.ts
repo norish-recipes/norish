@@ -54,7 +54,8 @@ export function householdShareTag(share: HouseholdShareView, now: number): Share
   if (share.status === "expired") return { key: `${WORDS}.expired` };
   if (share.status !== "invited") return null;
 
-  const hours = Math.max(1, Math.ceil((share.inviteExpiresAt.getTime() - now) / 3_600_000));
+  // Rounded, as the clock runs up to a minute behind: a fresh invite reads 24 h, never 25.
+  const hours = Math.max(1, Math.round((share.inviteExpiresAt.getTime() - now) / 3_600_000));
 
   return { key: `${WORDS}.hoursLeft`, values: { hours } };
 }
