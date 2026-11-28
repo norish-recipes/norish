@@ -18,6 +18,11 @@ const mocks = vi.hoisted(() => ({
   deleteRecipesByIds: vi.fn(),
   getRecipeHouseholdIds: vi.fn(),
   deleteRecipeImagesDir: vi.fn(),
+  announceSharedPlansChanged: vi.fn(),
+}));
+
+vi.mock("@norish/shared-server/realtime/calendar-items", () => ({
+  announceSharedPlansChanged: mocks.announceSharedPlansChanged,
 }));
 
 vi.mock("@norish/db/repositories/household-shares", () => import("../mocks/household-shares"));
@@ -80,7 +85,14 @@ describe("recipes.delete", () => {
       deletedIds: items.map((item) => item.id).filter((id) => id !== EDITED),
       staleIds: items.some((item) => item.id === EDITED) ? [EDITED] : [],
       removedShareLinks: [],
+      changedPlans: items.some((item) => item.id === MINE) ? ["plan-of-mine"] : [],
     }));
+  });
+
+  it("tells the households a plan that lost entries with the recipes is shared with", async () => {
+    await caller().recipes.delete({ recipes: [{ id: MINE, version: 1 }] });
+
+    expect(mocks.announceSharedPlansChanged).toHaveBeenCalledWith(["plan-of-mine"]);
   });
 
   it("keeps the images of a recipe whose delete was stale", async () => {

@@ -160,26 +160,41 @@ export async function deleteRecipeById(
  * (stale); one already gone counts as deleted, so a replayed delete succeeds.
  * Answers the links of the plan entries that went with them.
  */
-export async function deleteRecipesByIds(
-  items: Array<{ id: string; version: number }>
-): Promise<{ deletedIds: string[]; staleIds: string[]; removedShareLinks: RemovedShareLink[] }> {
-  if (items.length === 0) return { deletedIds: [], staleIds: [], removedShareLinks: [] };
+export async function deleteRecipesByIds(items: Array<{ id: string; version: number }>): Promise<{
+  deletedIds: string[];
+  staleIds: string[];
+  removedShareLinks: RemovedShareLink[];
+  /** The households whose plan lost the entries that went with the recipes. */
+  changedPlans: string[];
+}> {
+  if (items.length === 0) {
+    return { deletedIds: [], staleIds: [], removedShareLinks: [], changedPlans: [] };
+  }
 
   const matching = or(
     ...items.map((item) => and(eq(recipes.id, item.id), eq(recipes.version, item.version)))
   );
-  const { deleted, removedShareLinks } = await db.transaction(async (trx) => {
-    // Locked first, so the entries' links go exactly with the recipes deleted below.
+  const { deleted, removedShareLinks, changedPlans } = await db.transaction(async (trx) => {
+    // Locked first, so the entries and their links go exactly with the recipes deleted below.
     const locked = (
       await trx.select({ id: recipes.id }).from(recipes).where(matching).for("update")
     ).map((row) => row.id);
-    const links =
+    const entries = inArray(plannedItems.recipeId, locked);
+    const links = locked.length > 0 ? await deletePlannedItemShareLinks(trx, entries) : [];
+    const plans =
       locked.length > 0
-        ? await deletePlannedItemShareLinks(trx, inArray(plannedItems.recipeId, locked))
+        ? await trx
+            .selectDistinct({ householdId: plannedItems.householdId })
+            .from(plannedItems)
+            .where(entries)
         : [];
     const rows = await trx.delete(recipes).where(matching).returning({ id: recipes.id });
 
-    return { deleted: rows, removedShareLinks: links };
+    return {
+      deleted: rows,
+      removedShareLinks: links,
+      changedPlans: plans.map((plan) => plan.householdId),
+    };
   });
   const deletedSet = new Set(deleted.map((row) => row.id));
   const rest = items.map((item) => item.id).filter((id) => !deletedSet.has(id));
@@ -194,6 +209,7 @@ export async function deleteRecipesByIds(
     deletedIds: items.map((item) => item.id).filter((id) => !staleSet.has(id)),
     staleIds,
     removedShareLinks,
+    changedPlans,
   };
 }
 

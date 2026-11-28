@@ -20,6 +20,7 @@ import {
   recipeAudience,
   shareAudiences,
 } from "@norish/shared-server/realtime/audience";
+import { announcePlannedRecipesChanged } from "@norish/shared-server/realtime/calendar-items";
 import { announceRecipeListsChanged } from "@norish/shared-server/realtime/list-changes";
 import { recipeEnrichment } from "@norish/shared-server/realtime/recipe-enrichment";
 import { recipes } from "@norish/shared-server/realtime/recipes";
@@ -116,4 +117,6 @@ export async function publishEnrichmentRecipeUpdated(
   for (const shared of await shareAudiences(audience.householdId)) {
     await recipes.publish("updated", { recipe }, shared);
   }
+  // A new picture shows on the shared plans planning it; no other enrichment changes what they show.
+  if (data.kind === "image-generation") await announcePlannedRecipesChanged([recipe.id]);
 }

@@ -59,6 +59,7 @@ import {
   policyAudience,
   shareAudiences,
 } from "@norish/shared-server/realtime/audience";
+import { announceSharedPlansChanged } from "@norish/shared-server/realtime/calendar-items";
 import { announceListsChanged } from "@norish/shared-server/realtime/list-changes";
 import { recipes } from "@norish/shared-server/realtime/recipes";
 import { announceRemovedShareLinks } from "@norish/shared-server/realtime/share-link-events";
@@ -428,6 +429,7 @@ const deleteProcedure = authedProcedure
       deletedIds: removed,
       staleIds,
       removedShareLinks,
+      changedPlans,
     } = await deleteRecipesByIds(permitted);
 
     // Only once the rows are gone: a kept recipe still needs its images.
@@ -449,6 +451,7 @@ const deleteProcedure = authedProcedure
 
     // Their plan entries went too, and the links those had.
     await announceRemovedShareLinks(removedShareLinks);
+    await announceSharedPlansChanged(changedPlans);
 
     if (staleIds.length > 0) {
       log.info({ userId: ctx.user.id, recipeIds: staleIds }, "Kept recipes edited elsewhere");

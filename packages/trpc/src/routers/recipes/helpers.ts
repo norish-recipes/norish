@@ -15,6 +15,7 @@ import {
   acrossShares,
   policyAudience,
 } from "@norish/shared-server/realtime/audience";
+import { announcePlannedRecipesChanged } from "@norish/shared-server/realtime/calendar-items";
 import { recipes } from "@norish/shared-server/realtime/recipes";
 import { mediaId } from "@norish/shared/lib/recipe-media";
 
@@ -65,7 +66,8 @@ export function handleRecipeError(
   void emitRecipeFailure(ctx, error.message || `Failed to ${operation}`, meta);
 }
 
-/** Announce a recipe as stored now to everyone who may view it, and return it. */
+/** Announce a recipe as stored now to everyone who may view it and to the shared plans naming it,
+ * and return it. */
 export async function announceRecipeUpdated(
   ctx: Pick<RecipeUserContext, "user" | "householdId">,
   recipeId: string
@@ -76,6 +78,9 @@ export async function announceRecipeUpdated(
     const audience = await acrossShares(await policyAudience(stored.householdId));
 
     void recipes.publish("updated", { recipe: stored }, audience);
+    void announcePlannedRecipesChanged([recipeId]).catch((err: unknown) =>
+      log.warn({ err, recipeId }, "Shared plans not told of a recipe change")
+    );
   }
 
   return stored;

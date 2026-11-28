@@ -56,6 +56,9 @@ vi.mock("@norish/db", async (importOriginal) => {
 });
 vi.mock("@norish/db/repositories/recipes", () => import("../mocks/recipes-repository"));
 vi.mock("@norish/auth/permissions", () => import("../mocks/permissions"));
+const announcePlannedRecipesChanged = vi.hoisted(() => vi.fn(async () => undefined));
+
+vi.mock("@norish/shared-server/realtime/calendar-items", () => ({ announcePlannedRecipesChanged }));
 vi.mock("@norish/shared-server/realtime/recipes", () => import("../mocks/realtime/recipes"));
 vi.mock("@norish/shared-server/realtime/lists", () => import("../mocks/realtime/lists"));
 // The household a recipe is in as its list change is announced.
@@ -382,6 +385,8 @@ describe("recipes procedures", () => {
         { recipe: edited },
         expect.anything()
       );
+      // A renamed recipe reads anew on the shared plans planning it.
+      expect(announcePlannedRecipesChanged).toHaveBeenCalledWith([recipeId]);
     });
 
     it("reports a stale version without publishing", async () => {

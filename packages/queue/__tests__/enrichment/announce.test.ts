@@ -10,6 +10,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const getHouseholdsSharedTo = vi.hoisted(() => vi.fn(async (): Promise<string[]> => []));
+const announcePlannedRecipesChanged = vi.hoisted(() => vi.fn(async () => undefined));
+
+vi.mock("@norish/shared-server/realtime/calendar-items", () => ({ announcePlannedRecipesChanged }));
 
 vi.mock("@norish/db/repositories/household-shares", () => ({ getHouseholdsSharedTo }));
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
@@ -105,6 +108,17 @@ describe("publishEnrichmentRecipeUpdated", () => {
 });
 
 describe("enrichment events and Household Shares", () => {
+  it("tells the shared plans planning the recipe of a new picture, and of no other enrichment", async () => {
+    const recipe = { id: "recipe-1", householdId: "owners-household" } as FullRecipeDTO;
+
+    announcePlannedRecipesChanged.mockClear();
+    await publishEnrichmentRecipeUpdated(data, recipe);
+    expect(announcePlannedRecipesChanged).not.toHaveBeenCalled();
+
+    await publishEnrichmentRecipeUpdated({ ...data, kind: "image-generation" }, recipe);
+    expect(announcePlannedRecipesChanged).toHaveBeenCalledWith(["recipe-1"]);
+  });
+
   it("keeps the run's status, its requester included, to the recipe's household", async () => {
     getHouseholdsSharedTo.mockResolvedValueOnce(["joneses"]);
     mocks.publishRecipe.mockClear();

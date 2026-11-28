@@ -4,6 +4,7 @@ import type {
 } from "@norish/shared/contracts/realtime/calendar";
 import type { PayloadOf } from "@norish/shared/contracts/realtime/catalogue";
 import { getHouseholdsSharedTo } from "@norish/db/repositories/household-shares";
+import { listPlansNaming } from "@norish/db/repositories/planned-items";
 import { calendar } from "@norish/shared-server/realtime/calendar";
 import { calendarInternalCompanion } from "@norish/shared/contracts/realtime/calendar";
 
@@ -37,7 +38,19 @@ export async function publishCalendarItemEvent<E extends CalendarItemEvent>(
 ): Promise<void> {
   await publishToHousehold(event, payload, { householdId });
   await publishInternal(calendarInternalCompanion[event], payload, undefined);
-  for (const receiver of await getHouseholdsSharedTo(householdId, "mealPlan")) {
-    await calendar.publish("sharedPlanChanged", { householdId }, { householdId: receiver });
+  await announceSharedPlansChanged([householdId]);
+}
+
+/** Tells the households each of these plans is shared with, with no content, that it changed. */
+export async function announceSharedPlansChanged(householdIds: Iterable<string>): Promise<void> {
+  for (const householdId of new Set(householdIds)) {
+    for (const receiver of await getHouseholdsSharedTo(householdId, "mealPlan")) {
+      await calendar.publish("sharedPlanChanged", { householdId }, { householdId: receiver });
+    }
   }
+}
+
+/** A change to what these recipes show (title, image) changes the shared plans planning them. */
+export async function announcePlannedRecipesChanged(recipeIds: string[]): Promise<void> {
+  await announceSharedPlansChanged(await listPlansNaming(recipeIds));
 }

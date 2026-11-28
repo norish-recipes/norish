@@ -15,10 +15,15 @@ import {
   createPlannedItemFrom,
   getPlannedItemById,
   listPlannedItemsByHouseholdAndDateRange,
+  listPlansNaming,
   listSharedPlanItems,
   moveItem,
 } from "@norish/db/repositories/planned-items";
-import { buildPolicyCondition, sharedPlanRecipeIds } from "@norish/db/repositories/recipes";
+import {
+  buildPolicyCondition,
+  deleteRecipesByIds,
+  sharedPlanRecipeIds,
+} from "@norish/db/repositories/recipes";
 import { setConfig } from "@norish/db/repositories/server-config";
 import { getSharedPlanEntryRecipe } from "@norish/db/repositories/share-links";
 import { householdShares, recipes } from "@norish/db/schema";
@@ -244,6 +249,16 @@ describe("meal plan Household Shares", () => {
 
       expect(await joined()).toEqual([null]);
     });
+  });
+
+  it("names the plans a recipe's change or deletion reaches", async () => {
+    await plan(jones, { itemType: "note", recipeId: stew, title: "Their stew" });
+
+    // A note that links a recipe shows its text alone: only its deletion changes it.
+    expect(await listPlansNaming([stew, pie])).toEqual([testHouseholdOf(smith)]);
+    const { changedPlans } = await deleteRecipesByIds([{ id: stew, version: 1 }]);
+
+    expect(changedPlans.sort()).toEqual([testHouseholdOf(smith), testHouseholdOf(jones)].sort());
   });
 
   it("reads nothing outside the range or for no household", async () => {

@@ -40,6 +40,10 @@ vi.mock("@norish/shared-server/realtime/households", () => ({
   },
 }));
 vi.mock("@norish/shared-server/realtime/resume", () => ({ bumpViewEpoch: async () => {} }));
+vi.mock("@norish/shared-server/realtime/calendar-items", () => ({
+  announceSharedPlansChanged: async (households: string[]) =>
+    void published.push(["plans", ...households]),
+}));
 
 it("tells every later household a share ended when one announcement fails, and still joins", async () => {
   const shares = [{ id: "s1" }, { id: "s2" }] as unknown as HouseholdShareRow[];
@@ -78,14 +82,32 @@ it("tells both households' share receivers, with no content, that their shared v
   );
 
   // One signal a receiving household, naming only it: no recipe, no cookbook, no id of either.
-  expect(published).toEqual(
-    ["joneses", "browns", "greens"].map((householdId) => [
+  expect(published).toEqual([
+    ...["joneses", "browns", "greens"].map((householdId) => [
       "household",
       "sharedViewChanged",
       { householdId },
       { householdId },
-    ])
+    ]),
+    // The plans either side shares hear their moved recipes changed what they name.
+    ["plans", "old", "new"],
+  ]);
+});
+
+it("tells no shared plan of moved cookbooks alone", async () => {
+  published.length = 0;
+
+  await announceMembershipChange(
+    {
+      userId: "u1",
+      reason: "household-left",
+      affectedUserIds: [],
+      moved: { from: "old", to: "new", recipeIds: [], cookbookIds: ["book"] },
+    },
+    {}
   );
+
+  expect(published.some(([kind]) => kind === "plans")).toBe(false);
 });
 
 it("announces nothing across shares when nothing moved", async () => {

@@ -595,6 +595,17 @@ export async function editPlannedItem(
   });
 }
 
+/** The households whose plan has an entry planned as one of these recipes. */
+export async function listPlansNaming(recipeIds: string[]): Promise<string[]> {
+  if (recipeIds.length === 0) return [];
+  const rows = await db
+    .selectDistinct({ householdId: plannedItems.householdId })
+    .from(plannedItems)
+    .where(and(eq(plannedItems.itemType, "recipe"), inArray(plannedItems.recipeId, recipeIds)));
+
+  return rows.map((row) => row.householdId);
+}
+
 /** The household whose plan the entry is on; null once it is gone. */
 export async function getPlannedItemHouseholdId(itemId: string): Promise<string | null> {
   const [row] = await db

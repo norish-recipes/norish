@@ -3,6 +3,7 @@ import type { MovedContent } from "@norish/db/repositories/households";
 import type { HouseholdUserInfo } from "@norish/shared/contracts/realtime/households";
 import { invalidateHouseholdCacheForUsers } from "@norish/shared-server/cache/household";
 import { createLogger } from "@norish/shared-server/logger";
+import { announceSharedPlansChanged } from "@norish/shared-server/realtime/calendar-items";
 import { emitConnectionInvalidation } from "@norish/shared-server/realtime/connection";
 import {
   announceHouseholdShare,
@@ -19,11 +20,13 @@ interface MembershipAnnouncements {
   toOthers?: () => Promise<void>;
 }
 
-/** What went with its Owner: households either side shares recipes with hear, with no content,
- * that their shared view changed (ADR-0045); the household's own members hear it as before. */
+/** What went with its Owner: households either side shares recipes or its plan with hear, with no
+ * content, that what they view changed (ADR-0045); the household's own members hear it as before. */
 export async function announceMovedContent(moved: MovedContent): Promise<void> {
   if (moved.recipeIds.length === 0 && moved.cookbookIds.length === 0) return;
   await announceSharedViewChanged([moved.from, moved.to]);
+  // A moved recipe is no longer the old household's own, which its shared plan names by.
+  if (moved.recipeIds.length > 0) await announceSharedPlansChanged([moved.from, moved.to]);
 }
 
 /** Drops the household cache and older cursors, tells the mover, its Scope Change (ADR-0033),
