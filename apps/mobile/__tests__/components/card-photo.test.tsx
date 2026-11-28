@@ -16,7 +16,7 @@ vi.mock("@/components/on-sheet", () => ({ useGroupedFill: () => "bg-surface" }))
 vi.mock("@/components/server-image", () => ({
   ServerImage: ({ path, onError }: { path: string; onError: () => void }) => (
     (held.fail = onError),
-    <img alt="" data-testid="photo" src={path} />
+    (<img alt="" data-testid="photo" src={path} />)
   ),
 }));
 
