@@ -11,13 +11,27 @@ import { retryUnlessNotFound } from "../trpc/not-found";
 import { queryInputOf } from "../trpc/query-input";
 import { sharedViewInput } from "./use-shared-view-query";
 
-/** Per kind, under `recipes.savedCopy`: the button's Save and Open, and what a failed save says
- * (only that it did not happen). */
+/** Per kind, under `recipes.savedCopy`: the button's Save, Open copy and Open of an original the
+ * reader may use, and what a failed save says (only that it did not happen). */
 const WORDS = {
-  recipe: { save: "save", open: "open", notSaved: "notSaved" },
-  cookbook: { save: "saveCookbook", open: "open", notSaved: "cookbookNotSaved" },
-  plannedRecipe: { save: "addToPlan", open: "openPlan", notSaved: "notPlanned" },
-} as const satisfies Record<SavedCopyDto["kind"], Record<"save" | "open" | "notSaved", string>>;
+  recipe: { save: "save", open: "open", openOriginal: "openRecipe", notSaved: "notSaved" },
+  cookbook: {
+    save: "saveCookbook",
+    open: "open",
+    openOriginal: "openCookbook",
+    notSaved: "cookbookNotSaved",
+  },
+  // A plan entry is always the reader's own; an original is planned, never opened.
+  plannedRecipe: {
+    save: "addToPlan",
+    open: "openPlan",
+    openOriginal: "openPlan",
+    notSaved: "notPlanned",
+  },
+} as const satisfies Record<
+  SavedCopyDto["kind"],
+  Record<"save" | "open" | "openOriginal" | "notSaved", string>
+>;
 
 /** Where a copy is saved from: a Share Link (`recipeId` a recipe of its cookbook), or something seen
  * only through a Household Share; a planned recipe's copy is an own entry (Add to plan). */
@@ -25,14 +39,15 @@ export type CopySource =
   | { token: string; recipeId?: string | null }
   | { kind: "recipe" | "cookbook" | "plannedRecipe"; id: string };
 
-/** A page's Save (a planned recipe's: Add to plan), then Open copy once the household has one. */
+/** A page's Save (a planned recipe's: Add to plan), then Open copy once the household has one;
+ * Open recipe (or cookbook) from the start when the reader may use the original. */
 export type SharedCopy = {
   /** False for anyone the source offers no copy to: the Owner's household, or signed out. */
   available: boolean;
   kind: SavedCopyDto["kind"];
-  /** The button's words for this kind, under `recipes.savedCopy`. */
-  words: (typeof WORDS)[SavedCopyDto["kind"]];
-  /** The household's copy once it has one. */
+  /** The button's words now, under `recipes.savedCopy`. */
+  label: string;
+  /** The household's copy once it has one, or the original the reader may use. */
   saved: SavedCopyDto | null;
   isPending: boolean;
   /** Saves, or opens the copy with `go` after a reread: it may have been deleted since, and Save
@@ -108,14 +123,22 @@ export function useSharedCopy(source: CopySource | null): SharedCopy {
       .finally(() => setIsOpening(false));
   };
 
+  const saved = copy?.saved ?? null;
+  const words = WORDS[kind];
+
   return {
     available: Boolean(copy),
     kind,
-    words: WORDS[kind],
-    saved: copy?.saved ?? null,
+    label:
+      saved?.kind !== "plannedRecipe" && saved?.original
+        ? words.openOriginal
+        : saved
+          ? words.open
+          : words.save,
+    saved,
     isPending: linkSave.isPending || thingSave.isPending || isOpening,
     press: (go) => {
-      if (copy?.saved) void open(go);
+      if (saved) void open(go);
       else if (link) linkSave.mutate(link);
       else if (thing) thingSave.mutate(thing);
     },

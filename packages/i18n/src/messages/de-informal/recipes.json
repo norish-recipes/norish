@@ -608,6 +608,8 @@
     "save": "Speichern",
     "saveCookbook": "Kochbuch speichern",
     "open": "Kopie öffnen",
+    "openRecipe": "Rezept öffnen",
+    "openCookbook": "Kochbuch öffnen",
     "notSaved": "Das Rezept wurde nicht gespeichert.",
     "cookbookNotSaved": "Das Kochbuch wurde nicht gespeichert.",
     "addToPlan": "Zum Plan hinzufügen",

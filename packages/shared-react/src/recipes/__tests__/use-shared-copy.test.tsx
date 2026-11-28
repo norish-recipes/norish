@@ -84,6 +84,32 @@ describe("useSharedCopy", () => {
     expect(go).toHaveBeenCalledOnce();
   });
 
+  it("reads Save, then Open copy, and Open recipe or cookbook for an original the reader may use", () => {
+    expect(render(view("recipe", null)).current.label).toBe("save");
+    expect(render(view("recipe", COPY_ID)).current.label).toBe("open");
+    expect(render(view("cookbook", null)).current.label).toBe("saveCookbook");
+
+    for (const kind of ["recipe", "cookbook"] as const) {
+      const original = { kind, copy: { saved: { kind, id: COPY_ID, original: true } } };
+
+      expect(render(original).current.label).toBe(
+        kind === "recipe" ? "openRecipe" : "openCookbook"
+      );
+    }
+  });
+
+  it("opens the original it was handed rather than saving one", async () => {
+    const original = { kind: "recipe", id: COPY_ID, original: true };
+
+    serveTRPC(async () => ({ kind: "recipe", copy: { saved: original } }));
+    const result = render({ kind: "recipe", copy: { saved: original } });
+    const go = vi.fn();
+
+    act(() => result.current.press(go));
+    await waitFor(() => expect(go).toHaveBeenCalledWith(original));
+    expect(queryClient.isMutating()).toBe(0);
+  });
+
   it("says only that the recipe was not added to the plan when Add to plan fails", async () => {
     const result = render(view("plannedRecipe", null));
 

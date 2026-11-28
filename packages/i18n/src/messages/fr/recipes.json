@@ -608,6 +608,8 @@
     "save": "Enregistrer",
     "saveCookbook": "Enregistrer le livre",
     "open": "Ouvrir la copie",
+    "openRecipe": "Ouvrir la recette",
+    "openCookbook": "Ouvrir le livre",
     "notSaved": "La recette n'a pas été enregistrée.",
     "cookbookNotSaved": "Le livre n'a pas été enregistré.",
     "addToPlan": "Ajouter au planning",

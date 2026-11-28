@@ -608,6 +608,8 @@
     "save": "Spara",
     "saveCookbook": "Spara kokbok",
     "open": "Öppna kopia",
+    "openRecipe": "Öppna recept",
+    "openCookbook": "Öppna kokbok",
     "notSaved": "Receptet sparades inte.",
     "cookbookNotSaved": "Kokboken sparades inte.",
     "addToPlan": "Lägg till i plan",

@@ -608,6 +608,8 @@
     "save": "Zapisz",
     "saveCookbook": "Zapisz książkę kucharską",
     "open": "Otwórz kopię",
+    "openRecipe": "Otwórz przepis",
+    "openCookbook": "Otwórz książkę kucharską",
     "notSaved": "Przepis nie został zapisany.",
     "cookbookNotSaved": "Książka kucharska nie została zapisana.",
     "addToPlan": "Dodaj do planu",

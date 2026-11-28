@@ -37,7 +37,7 @@ function copyPath(copy: SavedCopyDto) {
 function CopyPillButton({ action, className }: { action: SharedCopy; className: string }) {
   const t = useTranslations("recipes.savedCopy");
   const router = useRouter();
-  const { kind, words, saved, press, isPending } = action;
+  const { kind, label, saved, press, isPending } = action;
   const SaveIcon = kind === "plannedRecipe" ? CalendarDaysIcon : BookmarkIcon;
 
   return (
@@ -54,7 +54,7 @@ function CopyPillButton({ action, className }: { action: SharedCopy; className: 
       }
     >
       {saved ? <ArrowTopRightOnSquareIcon className="size-5" /> : <SaveIcon className="size-5" />}
-      {saved ? t(words.open) : t(words.save)}
+      {t(label)}
     </Button>
   );
 }

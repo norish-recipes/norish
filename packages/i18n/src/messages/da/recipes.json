@@ -608,6 +608,8 @@
     "save": "Gem",
     "saveCookbook": "Gem kogebog",
     "open": "Åbn kopi",
+    "openRecipe": "Åbn opskrift",
+    "openCookbook": "Åbn kogebog",
     "notSaved": "Opskriften blev ikke gemt.",
     "cookbookNotSaved": "Kogebogen blev ikke gemt.",
     "addToPlan": "Tilføj til plan",

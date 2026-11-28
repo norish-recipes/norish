@@ -608,6 +608,8 @@
     "save": "Tallenna",
     "saveCookbook": "Tallenna keittokirja",
     "open": "Avaa kopio",
+    "openRecipe": "Avaa resepti",
+    "openCookbook": "Avaa keittokirja",
     "notSaved": "Reseptiä ei tallennettu.",
     "cookbookNotSaved": "Keittokirjaa ei tallennettu.",
     "addToPlan": "Lisää suunnitelmaan",

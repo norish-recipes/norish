@@ -608,6 +608,8 @@
     "save": "Opslaan",
     "saveCookbook": "Kookboek opslaan",
     "open": "Kopie openen",
+    "openRecipe": "Recept openen",
+    "openCookbook": "Kookboek openen",
     "notSaved": "Het recept is niet opgeslagen.",
     "cookbookNotSaved": "Het kookboek is niet opgeslagen.",
     "addToPlan": "Aan planning toevoegen",

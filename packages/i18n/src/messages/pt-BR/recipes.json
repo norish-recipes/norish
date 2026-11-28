@@ -608,6 +608,8 @@
     "save": "Salvar",
     "saveCookbook": "Salvar livro",
     "open": "Abrir cópia",
+    "openRecipe": "Abrir receita",
+    "openCookbook": "Abrir livro",
     "notSaved": "A receita não foi salva.",
     "cookbookNotSaved": "O livro não foi salvo.",
     "addToPlan": "Adicionar ao plano",

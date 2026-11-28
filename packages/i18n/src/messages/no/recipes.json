@@ -608,6 +608,8 @@
     "save": "Lagre",
     "saveCookbook": "Lagre kokebok",
     "open": "Åpne kopi",
+    "openRecipe": "Åpne oppskrift",
+    "openCookbook": "Åpne kokebok",
     "notSaved": "Oppskriften ble ikke lagret.",
     "cookbookNotSaved": "Kokeboken ble ikke lagret.",
     "addToPlan": "Legg til i plan",
