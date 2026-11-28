@@ -244,12 +244,15 @@ async function planAdds(
       const mergedAmount = existingAmount + newAmount;
 
       const mergedStoreId = grocery.storeId ?? existing.storeId;
+      // A repeat of a line this batch creates adds to that line before it is inserted.
+      const pending = groceriesToCreate.find((created) => created.id === existing.id);
 
-      groceriesToUpdate.push({
-        id: existing.id,
-        amount: mergedAmount,
-        storeId: mergedStoreId,
-      });
+      if (pending) {
+        pending.groceries.amount = mergedAmount;
+        pending.groceries.storeId = mergedStoreId;
+      } else {
+        groceriesToUpdate.push({ id: existing.id, amount: mergedAmount, storeId: mergedStoreId });
+      }
       returnIds.push(existing.id);
       existingByKey.set(lookupKey!, {
         ...existing,
