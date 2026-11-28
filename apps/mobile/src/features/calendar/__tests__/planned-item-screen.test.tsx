@@ -84,7 +84,7 @@ const { useSheetExit } = await import("@/lib/after-sheet");
 const note: PlannedItemFromQuery = {
   id: "note-1",
   householdId: "household",
-  sourcePlannedItemId: null,
+  joinedHouseholdId: null,
   userId: "u1",
   date: "2026-11-12",
   slot: "Lunch",

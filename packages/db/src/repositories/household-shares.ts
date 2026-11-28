@@ -71,6 +71,20 @@ export async function getHouseholdsSharingWith(
     .orderBy(asc(households.name));
 }
 
+/** The households with a live share of `what` to `householdId` now, as a subquery. */
+export function householdsSharingWithSql(householdId: string, what: "recipes" | "mealPlan") {
+  return db
+    .select({ id: householdShares.sharingHouseholdId })
+    .from(householdShares)
+    .where(
+      and(
+        eq(householdShares.receivingHouseholdId, householdId),
+        eq(householdShares[what], true),
+        liveHouseholdShare()
+      )
+    );
+}
+
 /** The households `householdId` shares `what` with through a live share now. */
 export async function getHouseholdsSharedTo(
   householdId: string,

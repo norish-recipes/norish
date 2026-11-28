@@ -1,5 +1,18 @@
 import type { AnyColumn, SQL } from "drizzle-orm";
-import { and, asc, desc, eq, getTableColumns, gte, inArray, lte, ne, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getTableColumns,
+  gte,
+  inArray,
+  lte,
+  ne,
+  notExists,
+  sql,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import type { PlannedItemEdit } from "@norish/shared/contracts/zod";
 import { db } from "@norish/db/drizzle";
@@ -11,6 +24,7 @@ import type { HouseholdCopy } from "./share-link-copies";
 import type { RemovedShareLink } from "./share-link-helpers";
 import { currentHouseholdIdSql } from "./household-members";
 import { householdRow, ownRowIds } from "./household-rows";
+import { householdsSharingWithSql } from "./household-shares";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
 import { buildPolicyCondition, entryNamesRecipe, sharedEntryNamesRecipe } from "./recipes";
@@ -21,8 +35,10 @@ type PlannedItem = typeof plannedItems.$inferSelect;
 type PlannedItemInsert = typeof plannedItems.$inferInsert;
 type PlannedItemSlot = PlannedItem["slot"];
 
-/** A plan entry as screens read it, on the plan of `householdId`. */
-export type PlannedItemWithRecipe = PlannedItem & {
+/** A plan entry as screens read it, on the plan of `householdId`. `joinedHouseholdId`: the
+ * household of the shared entry it was added from, while that one is in view on its day and slot. */
+export type PlannedItemWithRecipe = Omit<PlannedItem, "sourcePlannedItemId"> & {
+  joinedHouseholdId: string | null;
   recipeName: string | null;
   recipeImage: string | null;
   servings: number | null;
@@ -30,6 +46,25 @@ export type PlannedItemWithRecipe = PlannedItem & {
 };
 
 const PLAN_ORDER = [asc(plannedItems.date), asc(plannedItems.slot), asc(plannedItems.sortOrder)];
+
+/** The other of two entries that read as one: the source of an own entry, or the reverse. */
+const otherEntry = alias(plannedItems, "other_entry");
+
+/** Whether `added` was added from `source` on its day and slot, `source` on a plan shared with
+ * `householdId` now: the two read as one entry (ADR-0045). */
+type EntryColumns = Record<
+  "id" | "sourcePlannedItemId" | "date" | "slot" | "householdId",
+  AnyColumn
+>;
+
+function joinedOn(added: EntryColumns, source: EntryColumns, householdId: string): SQL | undefined {
+  return and(
+    eq(source.id, added.sourcePlannedItemId),
+    eq(source.date, added.date),
+    eq(source.slot, added.slot),
+    inArray(source.householdId, householdsSharingWithSql(householdId, "mealPlan"))
+  );
+}
 
 /**
  * Every read of plan entries as screens show them, of the household's entries `where` names.
@@ -49,7 +84,7 @@ async function selectWithRecipe(
     .select({
       id: plannedItems.id,
       householdId: plannedItems.householdId,
-      sourcePlannedItemId: plannedItems.sourcePlannedItemId,
+      joinedHouseholdId: otherEntry.householdId,
       userId: plannedItems.userId,
       date: plannedItems.date,
       slot: plannedItems.slot,
@@ -67,6 +102,7 @@ async function selectWithRecipe(
     })
     .from(plannedItems)
     .leftJoin(recipes, eq(plannedItems.recipeId, recipes.id))
+    .leftJoin(otherEntry, joinedOn(plannedItems, otherEntry, householdId))
     .where(and(eq(plannedItems.householdId, householdId), where))
     .orderBy(...orderBy);
 }
@@ -88,12 +124,14 @@ export type SharedPlanEntry = Omit<PlannedItemWithRecipe, "createdAt" | "updated
 /**
  * The entries of these households' plans in the range, as `readerHouseholdId` reads them: day,
  * slot, order, the note or the recipe it names (`sharedEntryNamesRecipe`), else a nameless entry.
+ * `besideOwn`: read with the reader's own, which leave out one their own entry stands for.
  */
 export async function listSharedPlanItems(
   readerHouseholdId: string,
   householdIds: readonly string[],
   startDate: string,
-  endDate: string
+  endDate: string,
+  besideOwn = false
 ): Promise<SharedPlanEntry[]> {
   if (householdIds.length === 0) return [];
   const names = await sharedEntryNamesRecipe(readerHouseholdId);
@@ -121,14 +159,27 @@ export async function listSharedPlanItems(
       and(
         inArray(plannedItems.householdId, [...householdIds]),
         gte(plannedItems.date, startDate),
-        lte(plannedItems.date, endDate)
+        lte(plannedItems.date, endDate),
+        besideOwn
+          ? notExists(
+              db
+                .select({ id: otherEntry.id })
+                .from(otherEntry)
+                .where(
+                  and(
+                    eq(otherEntry.householdId, readerHouseholdId),
+                    joinedOn(otherEntry, plannedItems, readerHouseholdId)
+                  )
+                )
+            )
+          : undefined
       )
     )
     .orderBy(...PLAN_ORDER);
 
   return rows.map((row) => ({
     ...row,
-    sourcePlannedItemId: null,
+    joinedHouseholdId: null,
     userId: null,
     servings: null,
     calories: null,

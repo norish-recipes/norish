@@ -43,7 +43,7 @@ describe("TimelinePlannedItem", () => {
         item={{
           id: "item-1",
           householdId: "household-1",
-          sourcePlannedItemId: null,
+          joinedHouseholdId: null,
           date: "2026-02-11",
           slot: "Lunch",
           sortOrder: 0,
@@ -71,7 +71,7 @@ describe("TimelinePlannedItem", () => {
   const shared = {
     id: "entry-1",
     householdId: "smiths",
-    sourcePlannedItemId: null,
+    joinedHouseholdId: null,
     date: "2026-02-11",
     slot: "Lunch" as const,
     sortOrder: 0,

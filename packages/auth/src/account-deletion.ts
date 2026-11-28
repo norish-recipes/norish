@@ -137,7 +137,14 @@ function announcements(userId: string, deletion: AccountDeletion): Step[] {
   }
   // As an edit: the household sees the note, and CalDAV retitles an event it synced (no link).
   for (const note of deletion.notes) {
-    const item = { ...note, recipeName: null, recipeImage: null, servings: null, calories: null };
+    const item = {
+      ...note,
+      joinedHouseholdId: null,
+      recipeName: null,
+      recipeImage: null,
+      servings: null,
+      calories: null,
+    };
 
     steps.push([
       "announce a note",

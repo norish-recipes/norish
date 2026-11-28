@@ -159,7 +159,6 @@ describe("deleteUserAccount", () => {
           item: {
             id: "plan-1",
             householdId: "elsewhere",
-            sourcePlannedItemId: null,
             date: "2031-05-06",
             slot: "Dinner",
             sortOrder: 0,
@@ -168,6 +167,7 @@ describe("deleteUserAccount", () => {
             title: "Soep",
             userId: "stranger",
             version: 2,
+            joinedHouseholdId: null,
             recipeName: null,
             recipeImage: null,
             servings: null,

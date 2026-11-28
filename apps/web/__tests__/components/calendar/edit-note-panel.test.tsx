@@ -87,7 +87,7 @@ vi.mock("@heroui/react", () => ({
 const note: PlannedItemFromQuery = {
   id: "n1",
   householdId: "h1",
-  sourcePlannedItemId: null,
+  joinedHouseholdId: null,
   userId: "u1",
   date: "2026-11-12",
   slot: "Lunch",

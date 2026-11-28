@@ -12,10 +12,14 @@ import { planEntries } from "./plan-entries";
 import { samePlan } from "./plan-switch";
 import { useCalendarCacheHelpers } from "./use-calendar-cache";
 
-function groupItemsByDate(items: PlannedItemFromQuery[], readerHouseholdId: string | null) {
+function groupItemsByDate(
+  items: PlannedItemFromQuery[],
+  readerHouseholdId: string | null,
+  layered: boolean
+) {
   const grouped: CalendarData = {};
 
-  for (const item of planEntries(items, readerHouseholdId)) {
+  for (const item of planEntries(items, readerHouseholdId, layered)) {
     (grouped[item.date] ??= []).push(item);
   }
 
@@ -51,7 +55,7 @@ export function useCalendarQuery(range: CalendarRange, plan?: SharedPlan): Calen
   });
 
   return {
-    calendarData: groupItemsByDate(data ?? [], readerHouseholdId),
+    calendarData: groupItemsByDate(data ?? [], readerHouseholdId, plan === "all"),
     isLoading,
     isRead: data !== undefined,
   };

@@ -111,7 +111,7 @@ function createPlannedItem(
   return {
     id: "planned-1",
     householdId: "household-1",
-    sourcePlannedItemId: null,
+    joinedHouseholdId: null,
     userId: "user-1",
     date,
     slot: "Dinner",

@@ -12,8 +12,11 @@ import {
 } from "@norish/db/repositories/line-readings";
 import {
   createPlannedItem,
+  createPlannedItemFrom,
+  getPlannedItemById,
   listPlannedItemsByHouseholdAndDateRange,
   listSharedPlanItems,
+  moveItem,
 } from "@norish/db/repositories/planned-items";
 import { buildPolicyCondition, sharedPlanRecipeIds } from "@norish/db/repositories/recipes";
 import { setConfig } from "@norish/db/repositories/server-config";
@@ -145,9 +148,9 @@ describe("meal plan Household Shares", () => {
         userId: null,
         servings: null,
         calories: null,
-        sourcePlannedItemId: null,
+        joinedHouseholdId: null,
       });
-      for (const key of ["createdAt", "updatedAt"]) {
+      for (const key of ["sourcePlannedItemId", "createdAt", "updatedAt"]) {
         expect(entry).not.toHaveProperty(key);
       }
     }
@@ -172,6 +175,75 @@ describe("meal plan Household Shares", () => {
 
     expect(everyonePie).toMatchObject({ recipeId: pie, recipeName: "Pie" });
     expect(await addable(pieEntry!.id)).toBe(pie);
+  });
+
+  describe("an own entry added from another household's", () => {
+    /** The Joneses add the Smiths' stew to their plan, from `source` (the Smiths' entry if none). */
+    const addStew = async (source?: string) => {
+      const stewEntry = (await readByJones())[0]!;
+      const { item } = await createPlannedItemFrom({
+        householdId: testHouseholdOf(jones),
+        userId: jones,
+        date: DAY,
+        slot: "Dinner",
+        itemType: "recipe",
+        recipeId: stew,
+        sourcePlannedItemId: source ?? stewEntry.id,
+      });
+
+      return { added: item, stewEntry };
+    };
+    const joined = async () => {
+      const own = await listPlannedItemsByHouseholdAndDateRange(testHouseholdOf(jones), DAY, DAY);
+
+      for (const entry of own) expect(entry).not.toHaveProperty("sourcePlannedItemId");
+
+      return own.map((entry) => entry.joinedHouseholdId);
+    };
+
+    it("is joined with that household while its entry shows there on its day and slot", async () => {
+      await sharePlan(smith, jones);
+      const { stewEntry } = await addStew();
+
+      expect(await joined()).toEqual([testHouseholdOf(smith)]);
+      const layered = await listSharedPlanItems(
+        testHouseholdOf(jones),
+        [testHouseholdOf(smith)],
+        DAY,
+        DAY,
+        true
+      );
+
+      expect(layered.map((entry) => entry.id)).not.toContain(stewEntry.id);
+      expect((await readByJones()).map((entry) => entry.id)).toContain(stewEntry.id);
+    });
+
+    it("is joined with nothing once the share ends or the source moves", async () => {
+      await sharePlan(smith, jones);
+      const { stewEntry } = await addStew();
+
+      await getTestDb().update(householdShares).set({ endedAt: new Date() });
+      expect(await joined()).toEqual([null]);
+
+      await sharePlan(smith, jones);
+      const source = await getPlannedItemById(stewEntry.id, testHouseholdOf(smith));
+
+      await moveItem(testHouseholdOf(smith), stewEntry.id, DAY, "Lunch", 0, source!.version);
+      expect(await joined()).toEqual([null]);
+    });
+
+    it("is joined with nothing when added from a Share Link of a plan not shared", async () => {
+      const [thirdNote] = await listPlannedItemsByHouseholdAndDateRange(
+        testHouseholdOf(third),
+        DAY,
+        DAY
+      );
+
+      await sharePlan(smith, jones);
+      await addStew(thirdNote!.id);
+
+      expect(await joined()).toEqual([null]);
+    });
   });
 
   it("reads nothing outside the range or for no household", async () => {

@@ -13,7 +13,13 @@ export const getPlannedItemWithRecipeById = vi.fn();
 export const listPlannedItemsWithRecipeBySlot = vi.fn();
 /** A shared plan's entries; none unless a test says. */
 export const listSharedPlanItems = vi.fn(
-  async (_ids: readonly string[], _start: string, _end: string): Promise<unknown[]> => []
+  async (
+    _reader: string,
+    _ids: readonly string[],
+    _start: string,
+    _end: string,
+    _besideOwn?: boolean
+  ): Promise<unknown[]> => []
 );
 
 export function resetPlannedItemsMocks() {

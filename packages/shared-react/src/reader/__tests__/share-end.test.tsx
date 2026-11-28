@@ -168,7 +168,7 @@ describe("a meal plan share's end", () => {
   const entry = (id: string, householdId: string) => ({
     id,
     householdId,
-    sourcePlannedItemId: null,
+    joinedHouseholdId: null,
     date: "2026-12-02",
     slot: "Dinner",
     sortOrder: 0,

@@ -136,7 +136,7 @@ export function useCalendarMutations(): CalendarMutationsResult {
                 {
                   id,
                   householdId,
-                  sourcePlannedItemId: null,
+                  joinedHouseholdId: null,
                   userId,
                   date,
                   slot,

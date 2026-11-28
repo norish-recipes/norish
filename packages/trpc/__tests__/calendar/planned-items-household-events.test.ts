@@ -162,6 +162,10 @@ describe("calendar planned items household events", () => {
       expect.objectContaining({ householdId: ctx.householdId, sourcePlannedItemId: sourceId })
     );
     expect(createPlannedItem).not.toHaveBeenCalled();
+    // The source's id never leaves the server; the read answers the household it joins.
+    for (const [, payload] of calendar.publish.mock.calls) {
+      expect((payload as { item?: object }).item).not.toHaveProperty("sourcePlannedItemId");
+    }
     expect(calendar.publish).toHaveBeenCalledTimes(announced);
     expect(calendar.publish).toHaveBeenCalledWith(
       "itemCreated",
@@ -194,7 +198,8 @@ describe("calendar planned items household events", () => {
         ctx.householdId,
         [],
         range.startISO,
-        range.endISO
+        range.endISO,
+        true
       );
     });
 
@@ -209,7 +214,8 @@ describe("calendar planned items household events", () => {
         ctx.householdId,
         [SMITHS],
         range.startISO,
-        range.endISO
+        range.endISO,
+        true
       );
     });
 
@@ -225,7 +231,8 @@ describe("calendar planned items household events", () => {
         ctx.householdId,
         [],
         range.startISO,
-        range.endISO
+        range.endISO,
+        false
       );
     });
 

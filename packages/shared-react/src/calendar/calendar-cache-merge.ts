@@ -46,7 +46,7 @@ function toPlannedItemFromPayload(
   return {
     id: item.id,
     householdId: item.householdId,
-    sourcePlannedItemId: item.sourcePlannedItemId,
+    joinedHouseholdId: item.joinedHouseholdId,
     userId: item.userId,
     date: item.date,
     slot: item.slot,

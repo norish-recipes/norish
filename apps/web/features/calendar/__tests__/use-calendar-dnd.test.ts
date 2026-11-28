@@ -21,7 +21,7 @@ const RANGE_KEY = fakeProcedure("calendar.listItems").queryKey({
 const item = (id: string, date: string, slot: "Lunch" | "Dinner"): PlannedItemFromQuery => ({
   id,
   householdId: "household-1",
-  sourcePlannedItemId: null,
+  joinedHouseholdId: null,
   userId: "user-1",
   date,
   slot,

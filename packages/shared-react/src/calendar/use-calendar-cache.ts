@@ -50,13 +50,26 @@ export function useCalendarCacheHelpers(): CalendarCacheHelpers {
     }
   };
 
+  // A layered read leaves out the shared entry an own one stands for: a join that changes rereads it.
+  const rereadOnJoinChange = (itemId: string, joined: string | null) => {
+    const cached = ownRanges()
+      .flatMap(({ items }) => items)
+      .find((item) => item.id === itemId);
+    const before = cached?.joinedHouseholdId ?? null;
+
+    if (before === joined) return;
+    for (const householdId of [before, joined]) if (householdId) rereadSharedRanges(householdId);
+  };
+
   const upsertItemAcrossRanges = (item: PlannedItemWithRecipePayload) => {
+    rereadOnJoinChange(item.id, item.joinedHouseholdId);
     for (const { key, range, items } of ownRanges()) {
       writeRange(key, upsertItemInRange(items, item, range));
     }
   };
 
   const removeItemAcrossRanges = (itemId: string) => {
+    rereadOnJoinChange(itemId, null);
     for (const { key, items } of ownRanges()) {
       writeRange(
         key,
@@ -66,6 +79,7 @@ export function useCalendarCacheHelpers(): CalendarCacheHelpers {
   };
 
   const applyMoveEchoAcrossRanges = (payload: PayloadOf<CalendarRealtime, "itemMoved">) => {
+    rereadOnJoinChange(payload.item.id, payload.item.joinedHouseholdId);
     for (const { key, range, items } of ownRanges()) {
       writeRange(key, applyMoveEchoInRange(items, payload, range));
     }

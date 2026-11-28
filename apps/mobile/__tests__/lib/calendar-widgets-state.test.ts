@@ -40,7 +40,7 @@ function recipe(date: string, slot: Slot, name: string, sortOrder = 0): PlannedI
   return {
     id: `item-${ids}`,
     householdId: "household",
-    sourcePlannedItemId: null,
+    joinedHouseholdId: null,
     userId: "user",
     date,
     slot,

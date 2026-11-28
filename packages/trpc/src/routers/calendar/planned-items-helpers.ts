@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { TRPCError } from "@trpc/server";
 
+import type { SharedPlanEntry } from "@norish/db/repositories/planned-items";
 import type { Slot } from "@norish/shared/contracts";
 import type {
   PlannedItemDeleteInputSchema,
@@ -8,7 +9,6 @@ import type {
   PlannedItemMoveInputSchema,
   PlannedItemWithRecipePayload,
 } from "@norish/shared/contracts/zod";
-import type { SharedPlanEntry } from "@norish/db/repositories/planned-items";
 import type { SharedPlan } from "@norish/shared/lib/shared-plan";
 import { getHouseholdsSharingWith } from "@norish/db/repositories/household-shares";
 import {
@@ -47,7 +47,7 @@ export function buildPlannedItemPayload(
     PlannedItemWithRecipePayload,
     | "id"
     | "householdId"
-    | "sourcePlannedItemId"
+    | "joinedHouseholdId"
     | "date"
     | "slot"
     | "sortOrder"
@@ -65,7 +65,7 @@ export function buildPlannedItemPayload(
   return {
     id: item.id,
     householdId: item.householdId,
-    sourcePlannedItemId: item.sourcePlannedItemId,
+    joinedHouseholdId: item.joinedHouseholdId,
     date: item.date,
     slot: item.slot,
     sortOrder: item.sortOrder,
@@ -141,7 +141,7 @@ export async function listItemsByRange(
   const { own, shared } = planHouseholds(plan, sharers);
   const [ownItems, sharedItems] = await Promise.all([
     own ? listPlannedItemsByHouseholdAndDateRange(ctx.householdId, startISO, endISO) : [],
-    listSharedPlanItems(ctx.householdId, shared, startISO, endISO),
+    listSharedPlanItems(ctx.householdId, shared, startISO, endISO, own),
   ]);
 
   return [...ownItems, ...sharedItems];
@@ -195,7 +195,7 @@ export async function createCalendarItem(
   const itemPayload = buildPlannedItemPayload({
     id: newItem.id,
     householdId: newItem.householdId,
-    sourcePlannedItemId: newItem.sourcePlannedItemId,
+    joinedHouseholdId: itemWithRecipe?.joinedHouseholdId ?? null,
     date: newItem.date,
     slot: newItem.slot,
     sortOrder: newItem.sortOrder,

@@ -111,6 +111,7 @@ function payload(
 ): PlannedItemWithRecipePayload {
   return {
     id: "item-1",
+    joinedHouseholdId: null,
     userId: "user-1",
     date: "2026-09-23",
     slot: "Dinner",
@@ -233,6 +234,26 @@ describe("calendar cache convergence across ranges", () => {
     expect(queryClient.getQueryState(theirs)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(others)?.isInvalidated).toBe(false);
     expect(queryClient.getQueryState(rangeKeyOf(THIS_WEEK))?.isInvalidated).toBe(false);
+  });
+
+  it("rereads a shared plan's ranges when an own entry joins one of its entries or leaves it", () => {
+    const both = [PATH, { input: { ...THIS_WEEK, plan: "all" }, type: "query" }];
+    const rereads = () => queryClient.getQueryState(both)?.isInvalidated;
+
+    queryClient.setQueryData(both, [cachedItem()]);
+    mountSubscription();
+
+    act(() => handler("onItemUpdated")(trackedEvent({ item: payload({ id: "item-0" }) })));
+    expect(rereads()).toBe(false);
+
+    const joined = payload({ id: "item-0", version: 2, joinedHouseholdId: "smiths" });
+
+    act(() => handler("onItemUpdated")(trackedEvent({ item: joined })));
+    expect(rereads()).toBe(true);
+
+    queryClient.setQueryData(both, [cachedItem({ joinedHouseholdId: "smiths", version: 2 })]);
+    act(() => handler("onItemDeleted")(trackedEvent({ itemId: "item-0" })));
+    expect(rereads()).toBe(true);
   });
 
   it("places an echoed create in every cached range its date falls in", () => {

@@ -20,7 +20,7 @@ function planned(id: string, date: string, slot: Slot, sortOrder = 0): PlannedIt
   return {
     id,
     householdId: "household",
-    sourcePlannedItemId: null,
+    joinedHouseholdId: null,
     userId: "u",
     date,
     slot,

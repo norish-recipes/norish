@@ -51,8 +51,6 @@ export const PlannedItemEventPayloadSchema = z.object({
   id: z.string(),
   /** The household whose plan the entry is on. */
   householdId: z.string(),
-  /** Another household's entry it was added from (ticket 07); null for one planned here. */
-  sourcePlannedItemId: z.string().nullable(),
   date: z.string(),
   slot: slotSchema,
   sortOrder: z.number(),
@@ -64,6 +62,8 @@ export const PlannedItemEventPayloadSchema = z.object({
 });
 
 export const PlannedItemWithRecipePayloadSchema = PlannedItemEventPayloadSchema.extend({
+  /** The household of the shared entry it reads as one with, as the plan read answers it. */
+  joinedHouseholdId: z.string().nullable(),
   recipeName: z.string().nullable(),
   recipeImage: z.string().nullable(),
   servings: z.number().nullable(),

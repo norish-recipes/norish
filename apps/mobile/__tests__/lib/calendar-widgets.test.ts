@@ -106,7 +106,7 @@ function planned(
   return {
     id: name,
     householdId: "household",
-    sourcePlannedItemId: null,
+    joinedHouseholdId: null,
     userId: "user",
     date: key,
     slot,

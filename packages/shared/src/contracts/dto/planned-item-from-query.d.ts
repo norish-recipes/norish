@@ -4,8 +4,9 @@ export type PlannedItemFromQuery = {
   id: string;
   /** The household whose plan it is on: the reader's own, or one sharing its plan with it. */
   householdId: string;
-  /** Another household's entry it was added from; null for one planned here. */
-  sourcePlannedItemId: string | null;
+  /** An own entry's: the household of the shared entry it was added from, while that one shows
+   * on its day and slot through a live share; else null. */
+  joinedHouseholdId: string | null;
   userId: string | null;
   date: string;
   slot: Slot;
