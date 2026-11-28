@@ -41,7 +41,6 @@ vi.mock("../../trpc", () => ({
   useTRPC: () => ({
     groceries: {
       list: { queryKey: () => ["groceries", "list"] },
-      names: { queryKey: () => ["groceries", "names"] },
       create: procedure(sends.create),
       toggle: procedure(sends.toggle),
       update: procedure(sends.update),

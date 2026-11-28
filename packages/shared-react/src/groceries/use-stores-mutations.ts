@@ -110,7 +110,6 @@ export function useStoresMutations(): StoresMutationsResult {
     onError: invalidateUnlessQueued,
   });
   const groceriesKey = trpc.groceries.list.queryKey();
-  const namesKey = trpc.groceries.names.queryKey();
   const deleteOptions = trpc.stores.delete.mutationOptions({
     scope: inOrder,
     // The Store's lines go with it, or to Unsorted at the version the server's move leaves.
@@ -153,10 +152,8 @@ export function useStoresMutations(): StoresMutationsResult {
       }
       invalidate();
     },
-    onSettled: (_data, _error, { deleteGroceries }, was) => {
+    onSettled: (_data, _error, _input, was) => {
       if (was?.groceries) heldForRollback.delete(was.groceries);
-      // A Store deleted with its groceries archives them: the names count them there now.
-      if (deleteGroceries) void queryClient.invalidateQueries({ queryKey: namesKey });
     },
   });
   const reorderOptions = trpc.stores.reorder.mutationOptions({

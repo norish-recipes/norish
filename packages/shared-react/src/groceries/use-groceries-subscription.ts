@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { GroceryDto } from "@norish/shared/contracts";
 import type { EventName, PayloadOf } from "@norish/shared/contracts/realtime/catalogue";
 import type { GroceriesRealtime } from "@norish/shared/contracts/realtime/groceries";
+import { foldName } from "@norish/shared/lib/fold-name";
 
 import type { GroceriesData } from "./types";
 import { usePlatform } from "../platform";
@@ -28,11 +29,16 @@ export function useGroceriesSubscription() {
   // A fresh or lagged subscription refetches the list and the names drawn from it.
   const live = { liveQueryKeys: [listKey, namesKey] };
   const invalidateNames = () => void queryClient.invalidateQueries({ queryKey: namesKey });
-  // A rename changes the names; a tick or a reorder does not.
+  // A rename changes the names; a tick or a reorder does not. This member's own edit is already
+  // in the list by now, so a name the names do not hold counts as one too.
   const renames = (changed: readonly GroceryDto[]) => {
     const held = queryClient.getQueryData<GroceriesData>(listKey)?.groceries ?? [];
+    const known = (queryClient.getQueryData<string[]>(namesKey) ?? []).map(foldName);
 
-    return changed.some((g) => held.find((row) => row.id === g.id)?.name !== g.name);
+    return changed.some(
+      (g) =>
+        held.find((row) => row.id === g.id)?.name !== g.name || !known.includes(foldName(g.name))
+    );
   };
 
   useRealtimeSubscription<Payload<"created">>(trpc.groceries.onCreated, {

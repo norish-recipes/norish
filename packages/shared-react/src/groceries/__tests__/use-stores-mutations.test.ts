@@ -23,10 +23,7 @@ vi.mock("../../trpc", () => {
 
   return {
     useTRPC: () => ({
-      groceries: {
-        list: { queryKey: () => ["groceries", "list"] },
-        names: { queryKey: () => ["groceries", "names"] },
-      },
+      groceries: { list: { queryKey: () => ["groceries", "list"] } },
       stores: {
         list: { queryKey: () => ["stores", "list"] },
         create: procedure(sent.create),
