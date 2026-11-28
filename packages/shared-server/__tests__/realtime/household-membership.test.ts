@@ -59,7 +59,7 @@ it("tells every later household a share ended when one announcement fails, and s
       reason: "household-joined",
       leftHouseholdId: "h0",
       removedShares: shares,
-      moved: { from: "h0", to: "h1", recipeIds: [], cookbookIds: [] },
+      moved: { from: "h0", to: "h1", recipeIds: [], cookbookIds: [], planEntries: false },
     })
   ).resolves.toBeUndefined();
   await vi.waitFor(() => expect(announceHouseholdShare).toHaveBeenCalledTimes(2));
@@ -76,7 +76,7 @@ it("tells both households' share receivers, with no content, that their shared v
       userId: "u1",
       reason: "household-left",
       affectedUserIds: ["u2"],
-      moved: { from: "old", to: "new", recipeIds: ["stew"], cookbookIds: ["book"] },
+      moved: { from: "old", to: "new", recipeIds: ["stew"], cookbookIds: ["book"], planEntries: false },
     },
     {}
   );
@@ -102,12 +102,30 @@ it("tells no shared plan of moved cookbooks alone", async () => {
       userId: "u1",
       reason: "household-left",
       affectedUserIds: [],
-      moved: { from: "old", to: "new", recipeIds: [], cookbookIds: ["book"] },
+      moved: { from: "old", to: "new", recipeIds: [], cookbookIds: ["book"], planEntries: false },
     },
     {}
   );
 
   expect(published.some(([kind]) => kind === "plans")).toBe(false);
+});
+
+it("tells the shared plans either side when only plan entries moved", async () => {
+  receivers.set("old", ["joneses"]);
+  published.length = 0;
+
+  await announceMembershipChange(
+    {
+      userId: "u1",
+      reason: "household-joined",
+      affectedUserIds: [],
+      moved: { from: "old", to: "new", recipeIds: [], cookbookIds: [], planEntries: true },
+    },
+    {}
+  );
+
+  // Nothing they view through a recipe share changed.
+  expect(published).toEqual([["plans", "old", "new"]]);
 });
 
 it("announces nothing across shares when nothing moved", async () => {
@@ -119,7 +137,7 @@ it("announces nothing across shares when nothing moved", async () => {
       userId: "u1",
       reason: "household-left",
       affectedUserIds: [],
-      moved: { from: "old", to: "new", recipeIds: [], cookbookIds: [] },
+      moved: { from: "old", to: "new", recipeIds: [], cookbookIds: [], planEntries: false },
     },
     {}
   );

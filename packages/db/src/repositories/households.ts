@@ -175,17 +175,33 @@ async function memberIdsIn(tx: DbTransaction, householdId: string): Promise<stri
   return rows.map((row) => row.userId);
 }
 
-/** The recipes and cookbooks a move took from one household to another. */
-export type MovedContent = { from: string; to: string; recipeIds: string[]; cookbookIds: string[] };
+/** The recipes and cookbooks a move took from one household to another, and whether plan entries
+ * went too (a merge moves them). */
+export type MovedContent = {
+  from: string;
+  to: string;
+  recipeIds: string[];
+  cookbookIds: string[];
+  planEntries: boolean;
+};
 
 /** What `householdId` holds now: after a move, what the move brought it. */
 async function contentIn(tx: DbTransaction, householdId: string) {
-  const [recipeRows, cookbookRows] = await Promise.all([
+  const [recipeRows, cookbookRows, planRows] = await Promise.all([
     tx.select({ id: recipes.id }).from(recipes).where(eq(recipes.householdId, householdId)),
     tx.select({ id: cookbooks.id }).from(cookbooks).where(eq(cookbooks.householdId, householdId)),
+    tx
+      .select({ id: plannedItems.id })
+      .from(plannedItems)
+      .where(eq(plannedItems.householdId, householdId))
+      .limit(1),
   ]);
 
-  return { recipeIds: recipeRows.map((r) => r.id), cookbookIds: cookbookRows.map((c) => c.id) };
+  return {
+    recipeIds: recipeRows.map((r) => r.id),
+    cookbookIds: cookbookRows.map((c) => c.id),
+    planEntries: planRows.length > 0,
+  };
 }
 
 type MovedOutcome = MutationOutcome<{

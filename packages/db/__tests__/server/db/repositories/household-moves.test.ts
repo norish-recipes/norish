@@ -31,7 +31,10 @@ import {
   recipeEntryNames,
   renameEntry,
 } from "@norish/db/repositories/list-entries";
-import { listPlannedItemsByHouseholdAndDateRange } from "@norish/db/repositories/planned-items";
+import {
+  createPlannedItem,
+  listPlannedItemsByHouseholdAndDateRange,
+} from "@norish/db/repositories/planned-items";
 import { saveRecipeNutritionEstimate } from "@norish/db/repositories/recipe-enrichment";
 import { getRecipeFull } from "@norish/db/repositories/recipes";
 import { deleteConfig, setConfig } from "@norish/db/repositories/server-config";
@@ -163,6 +166,7 @@ describe("household moves", () => {
           to: outcome.applied ? outcome.value.household.id : "",
           recipeIds: [leaving.id],
           cookbookIds: [book.id],
+          planEntries: false,
         });
       }
     );
@@ -183,6 +187,33 @@ describe("household moves", () => {
         to: householdId,
         recipeIds: [curry.id],
         cookbookIds: [book.id],
+        planEntries: false,
+      });
+    });
+
+    it("names plan entries a merged household of one brought, though it held nothing else", async () => {
+      const admin = await createTestUser();
+      const joiner = await createTestUser();
+      const householdId = await householdOf(admin.id);
+      const left = await householdOf(joiner.id);
+
+      await createPlannedItem({
+        householdId: left,
+        userId: joiner.id,
+        date: "2026-12-01",
+        slot: "Dinner",
+        itemType: "note",
+        recipeId: null,
+        title: "Leftovers",
+      });
+      const outcome = await joinHousehold(joiner.id, { householdId });
+
+      expect("moved" in outcome && outcome.moved).toEqual({
+        from: left,
+        to: householdId,
+        recipeIds: [],
+        cookbookIds: [],
+        planEntries: true,
       });
     });
   });

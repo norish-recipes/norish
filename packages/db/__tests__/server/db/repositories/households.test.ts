@@ -117,6 +117,7 @@ describe("households", () => {
           to: outcome.value!.household.id,
           recipeIds: [],
           cookbookIds: [],
+          planEntries: false,
         },
       });
       expect(await householdOf(member.id)).toBe(outcome.value!.household.id);
