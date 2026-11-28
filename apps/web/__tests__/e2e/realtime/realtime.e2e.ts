@@ -870,10 +870,22 @@ test("a removed browser holds none of the former household's groceries or plan, 
 test("a revoked session ends at the sign-in page, not in a reconnect loop", async () => {
   await revokeSessions(stack, "b");
   // The live socket was authenticated at its upgrade; the next reconnect is
-  // what presents the cookie again and is told 4401.
-  await dropSocket(pageB);
+  // what presents the cookie again and is told 4401. A data request told 401
+  // can send the page to sign-in first, and then there is nothing to drop.
+  await dropSocket(pageB).catch((error: unknown) => {
+    if (!String(error).includes("Execution context was destroyed")) throw error;
+  });
 
   await expect(pageB).toHaveURL(/\/login\?callbackUrl=%2Fgroceries/, { timeout: 30_000 });
-  // The ledger survives the navigation: the socket was told 4401, once.
-  expect((await socketLedger(pageB)).closes.filter((close) => close.code === 4401)).toHaveLength(1);
+
+  // Either path ends here: at most one 4401, then no new socket and no further close.
+  const atSignIn = await socketLedger(pageB);
+
+  await delay(5_000);
+
+  const later = await socketLedger(pageB);
+
+  expect(later.closes.filter((close) => close.code === 4401).length).toBeLessThanOrEqual(1);
+  expect(later.opens).toBe(atSignIn.opens);
+  expect(later.closes.length).toBe(atSignIn.closes.length);
 });
