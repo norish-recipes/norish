@@ -5,7 +5,7 @@ import type { StoreDto } from "@norish/shared/contracts";
 import { useStoresMutations } from "@norish/shared-react/groceries";
 import { createTestQueryClient, createTestWrapper } from "@norish/shared-react/platform/testing";
 
-import { removeGoneGroceries } from "../use-groceries-mutations";
+import { markGone, removeGoneGroceries } from "../use-groceries-mutations";
 
 /** What each procedure is sent; a test answers or refuses it by its implementation. */
 const sent = vi.hoisted(() => ({
@@ -124,6 +124,25 @@ describe("useStoresMutations", () => {
 
     expect(answers).toEqual(["lidl", "butcher"]);
     expect(names()).toEqual(["store-1", "store-2", "Lidl", "Butcher"]);
+  });
+
+  it("does not list a Store a deleted event removed while its create was on its way", async () => {
+    const { result } = render();
+    const answer = answerLater(sent.create);
+
+    act(() => {
+      void result.current.createStore({ name: "Lidl", color: "primary" });
+    });
+    await act(async () => {
+      await vi.waitFor(() => expect(sent.create).toHaveBeenCalledOnce());
+    });
+    const id = (sent.create.mock.calls[0]?.[0] as { id: string }).id;
+
+    act(() => markGone([id]));
+    await act(async () => answer.resolve(id));
+    await settled();
+
+    expect(names()).toEqual(["store-1", "store-2"]);
   });
 
   it("keeps a create Queued in the Outbox on the list, under the id it was sent with", async () => {

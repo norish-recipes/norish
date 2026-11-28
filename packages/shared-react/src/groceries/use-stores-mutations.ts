@@ -18,7 +18,7 @@ import {
   shouldPreserveOptimisticUpdate,
 } from "../offline/optimistic-updates";
 import { useTRPC } from "../trpc";
-import { heldForRollback } from "./use-groceries-mutations";
+import { awaitAnswer, heldForRollback, stopAwaiting } from "./use-groceries-mutations";
 
 /**
  * The aisles as the Store will carry them once the save lands: a known aisle's
@@ -58,7 +58,9 @@ export function useStoresMutations(): StoresMutationsResult {
   const invalidateUnlessQueued = invalidateUnlessPreserved(invalidate);
 
   /** The new Store on the list, once, under the id it is stored with. */
-  const insertCreated = (storeId: string, data: StoreCreateDto) => {
+  const insertCreated = (storeId: string, data: StoreCreateDto, gone: Set<string>) => {
+    if (gone.has(storeId)) return;
+
     const newStore: StoreDto = {
       id: storeId,
       userId: "",
@@ -82,19 +84,22 @@ export function useStoresMutations(): StoresMutationsResult {
   // Each answer is handled in useMutation's own options, which run whatever is mounted: a `mutate`
   // call's own callbacks are dropped once its observer mutates again.
   const createOptions = trpc.stores.create.mutationOptions({
-    onMutate: () => markHousehold(queryClient),
+    onMutate: () => ({ ...markHousehold(queryClient), gone: awaitAnswer() }),
     onSuccess: (storeId, data, made) => {
-      if (mayRestore(queryClient, made)) insertCreated(storeId, data);
+      if (mayRestore(queryClient, made)) insertCreated(storeId, data, made.gone);
     },
     onError: (error, data, made) => {
       // Queued: the row goes in under the client-minted id the server honours on Replay
       // (ADR-0003), a tentative success rather than a failure.
       if (shouldPreserveOptimisticUpdate(error)) {
-        if (data.id && mayRestore(queryClient, made)) insertCreated(data.id, data);
+        if (data.id && made && mayRestore(queryClient, made)) insertCreated(data.id, data, made.gone);
 
         return;
       }
       invalidate();
+    },
+    onSettled: (_id, _error, _data, made) => {
+      if (made) stopAwaiting(made.gone);
     },
   });
   // A refused write leaves the optimistic row ahead of the server's: read it again.
