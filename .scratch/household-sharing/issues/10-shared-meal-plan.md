@@ -65,3 +65,22 @@ UI pass 5 (simulator and browser):
 - U5 fix: shared entries on web cannot be reached by keyboard.
 - U6 verify: on iOS, Back from a shared entry's recipe lands on Recipes, not the calendar; match own entries.
 - U7 fix: "Back to library" on a recipe that is not in the Library; a read-only cookbook's search field says "Search or add recipe…".
+
+Fix round 1, server (4e095c7ac..014e6ac38): S3, P1, P2, P4-P6, P9 fixed; P10 confirmed and fixed (a replayed event the server cannot read ends the replay so the client rereads). An own entry carries `joinedHouseholdId`, never a source id. `recipeAccessOf` is the one by-id answer; a plan-only recipe opens by id and lists nowhere. Fix round 1, clients (014e6ac38..53e911024): S1, S2, S4, S6, C1-C3, U1, U3-U5, U7 fixed. U2 was real: a session re-read replaced the sign-in screen with the loader and dropped the held invite. U6 needs no change: own entries open under the Recipes tab too. The plan toggle sits on a sticky band; the app shell's `overflow-x-hidden` became `overflow-x-clip`. Gates green; E2E: calendar and share specs 11/11, offline 20/20, realtime 19/20 (the known "revoked session" test).
+
+### Re-review of fix round 1
+
+Server:
+
+- R1 reject: an entry added through a planned recipe Share Link joins its source once that household shares its plan; the spec asks exactly that.
+- R2 fix (bug): deleting a joined entry leaves the shared entry it stood for hidden until a reread.
+- R3 fix: under the Everyone policy a shared note still carries the id of a recipe it links.
+- R4 reject: a combined read can miss both entries when a second member adds between its two queries; the add's own event lands the entry right after.
+- R5 fix: the reread announcements after a recipe delete and an image generation are awaited and can delay or fail a write that succeeded.
+
+Clients:
+
+- R6 fix: on desktop, after a window resize, Back to today puts the day under the toggle's band (`scrollPaddingStart` missing; the margin is measured before the timeline exists).
+- R7 fix: in the installed web app at phone width the band counts the safe area twice.
+
+This is the last fix round inside this ticket; anything further goes to the whole-branch review.
