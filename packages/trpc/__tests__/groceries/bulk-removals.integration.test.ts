@@ -156,7 +156,8 @@ describe("bulk removals", () => {
     for (const food of foods) {
       await repositories.products.upsertProductLink(storeId, food.ingredientId, null);
     }
-    await (await groceriesAs(user)).clear({ groceries: [cleared!] });
+    // Delete done on that Store, as a member takes it.
+    await (await groceriesAs(user)).clear({ groceries: [cleared!], done: { storeId } });
     const prices = await (await storesAs(housemate)).groceryPrices();
 
     expect(prices.map((link) => link.ingredientId)).toEqual([foods[0]!.ingredientId]);
