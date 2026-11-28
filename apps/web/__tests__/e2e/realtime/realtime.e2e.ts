@@ -929,12 +929,30 @@ test("a removed browser holds none of the former household's groceries or plan, 
 });
 
 test("a revoked session ends at the sign-in page, not in a reconnect loop", async () => {
-  await revokeSessions(stack, "b");
-  // The live socket was authenticated at its upgrade; the next reconnect is
-  // what presents the cookie again and is told 4401.
-  await dropSocket(pageB);
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const holdsRead = (url: URL) => url.pathname.startsWith("/api/trpc");
 
-  await expect(pageB).toHaveURL(/\/login\?callbackUrl=%2Fgroceries/, { timeout: 30_000 });
+  // A read answered 401 also ends the session, and the kick's reconnect may still be refetching:
+  // held, only the socket can learn of the revoke.
+  await pageB.route(holdsRead, async (route) => {
+    await released;
+    await route.continue().catch(() => undefined);
+  });
+
+  try {
+    await revokeSessions(stack, "b");
+    // The live socket was authenticated at its upgrade; the next reconnect is
+    // what presents the cookie again and is told 4401.
+    await dropSocket(pageB);
+
+    await expect(pageB).toHaveURL(/\/login\?callbackUrl=%2Fgroceries/, { timeout: 30_000 });
+  } finally {
+    release();
+    await pageB.unroute(holdsRead);
+  }
   // The ledger survives the navigation: the socket was told 4401, once.
   expect((await socketLedger(pageB)).closes.filter((close) => close.code === 4401)).toHaveLength(1);
 });
