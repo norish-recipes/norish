@@ -19,11 +19,11 @@ const WORDS = {
 } as const satisfies Record<SavedCopyDto["kind"], Record<"save" | "open" | "notSaved", string>>;
 
 /** Where a copy is saved from: a Share Link (its token, with `recipeId` a recipe of its cookbook),
- * or a recipe, cookbook or planned recipe the reader views only through a Household Share
- * (`shared`); a planned recipe's copy is the reader's own entry, Add to plan. */
+ * or a recipe, cookbook or planned recipe the reader views only through a Household Share; a
+ * planned recipe's copy is the reader's own entry, Add to plan. */
 export type CopySource =
   | { token: string; recipeId?: string | null }
-  | { kind: "recipe" | "cookbook" | "plannedRecipe"; id: string; shared: boolean };
+  | { kind: "recipe" | "cookbook" | "plannedRecipe"; id: string };
 
 /** A page's Save (a planned recipe's: Add to plan), then Open copy once the household has one. */
 export type SharedCopy = {
@@ -40,29 +40,32 @@ export type SharedCopy = {
   press: (go: (saved: SavedCopyDto) => void) => void;
 };
 
-/** The one Save action of a Share Link page, or of a recipe or cookbook shared with the household. */
-export function useSharedCopy(source: CopySource): SharedCopy {
+/** The one Save action of a Share Link page, or of a recipe or cookbook shared with the household;
+ * none without a source. */
+export function useSharedCopy(source: CopySource | null): SharedCopy {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { showError, toast } = usePlatform();
-  const link = "token" in source ? sharedViewInput(source.token, source.recipeId ?? null) : null;
-  const thing = "token" in source || !source.shared ? null : { kind: source.kind, id: source.id };
+  const link =
+    source && "token" in source ? sharedViewInput(source.token, source.recipeId ?? null) : null;
+  const thing = source && "kind" in source ? source : null;
   const linkRead = trpc.shareLinks.getShared.queryOptions(link ?? skipToken);
   const thingRead = trpc.householdShares.copy.queryOptions(thing ?? skipToken);
   const { data: view } = useQuery({ ...linkRead, retry: retryUnlessNotFound });
   const { data: held } = useQuery(thingRead);
   const copy = link ? view?.copy : held;
-  const kind = "token" in source ? (view?.kind ?? "recipe") : source.kind;
+  const kind = thing?.kind ?? view?.kind ?? "recipe";
   const [isOpening, setIsOpening] = useState(false);
 
   const answered = {
-    onSuccess: (saved: SavedCopyDto) =>
-      link
-        ? queryClient.setQueryData<PublicSharedViewDTO>(
-            linkRead.queryKey,
-            (old) => old && { ...old, copy: { saved } }
-          )
-        : queryClient.setQueryData(thingRead.queryKey, () => ({ saved })),
+    onSuccess: (saved: SavedCopyDto) => {
+      if (link) {
+        queryClient.setQueryData<PublicSharedViewDTO>(
+          linkRead.queryKey,
+          (old) => old && { ...old, copy: { saved } }
+        );
+      } else queryClient.setQueryData(thingRead.queryKey, () => ({ saved }));
+    },
     onError: () =>
       toast.show({
         severity: "danger",

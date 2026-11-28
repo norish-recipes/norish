@@ -83,8 +83,8 @@ export function HouseholdCopyPill({
   shared: boolean;
   entryId?: string;
 }) {
-  const action = useSharedCopy({ kind, id, shared });
-  const plan = useSharedCopy({ kind: "plannedRecipe", id: entryId ?? "", shared: !!entryId });
+  const action = useSharedCopy(shared ? { kind, id } : null);
+  const plan = useSharedCopy(entryId ? { kind: "plannedRecipe", id: entryId } : null);
   const dock = useFloatingDock({ align: useIsMobile() ? "start" : "end", hideWithNav: true });
   const shown = [action, plan].filter((copy) => copy.available);
 

@@ -103,7 +103,7 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
   const { recipes, isLoading, isFetchingNextPage, loadMore } = useCookbookList(cookbook.id);
   const menu = useCookbookMenu(cookbook);
   const shared = useCardActions().rights(cookbook).sharedFrom !== null;
-  const copyItem = useCopyHeaderItem("cookbook", cookbook.id, shared);
+  const copyItem = useCopyHeaderItem(shared ? { kind: "cookbook", id: cookbook.id } : null);
   const scroll = useTabScroll();
 
   useShareLinkSubscription({ kind: "cookbook", id: cookbook.id });

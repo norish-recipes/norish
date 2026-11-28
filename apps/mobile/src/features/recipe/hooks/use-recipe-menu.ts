@@ -50,10 +50,10 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
   const { isFavorite } = useFavoritesQuery();
   const { canUse, canEdit, canDelete, sharedFrom } = useRights().of(recipe);
   const showFavorites = useHiddenItemVisibility().showFavorites && canUse;
-  const copyItem = useCopyHeaderItem("recipe", recipe.id, sharedFrom !== null);
+  const copyItem = useCopyHeaderItem(sharedFrom ? { kind: "recipe", id: recipe.id } : null);
   // Opened from a shared plan's entry: Add to plan from it, beside Save.
   const { entry } = useLocalSearchParams<{ entry?: string }>();
-  const planItem = useCopyHeaderItem("plannedRecipe", entry ?? "", !!entry);
+  const planItem = useCopyHeaderItem(entry ? { kind: "plannedRecipe", id: entry } : null);
   const { allergies } = useActiveAllergies();
   const isAIEnabled = usePermissions((p) => p.isAIEnabled);
   const label = useText();

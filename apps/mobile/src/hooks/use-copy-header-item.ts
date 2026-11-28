@@ -18,13 +18,11 @@ const copyRoute = (copy: SavedCopyDto) =>
  * cookbook the household views only through a Household Share; Add to plan, or Open plan, for a
  * shared plan's entry. None on anything else. */
 export function useCopyHeaderItem(
-  kind: "recipe" | "cookbook" | "plannedRecipe",
-  id: string,
-  shared: boolean
+  source: { kind: "recipe" | "cookbook" | "plannedRecipe"; id: string } | null
 ): NativeStackHeaderItem[] {
   const router = useRouter();
   const label = useText();
-  const { available, words, saved, press, isPending } = useSharedCopy({ kind, id, shared });
+  const { available, kind, words, saved, press, isPending } = useSharedCopy(source);
 
   if (!available) return [];
 

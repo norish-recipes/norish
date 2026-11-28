@@ -117,7 +117,7 @@ describe("useSharedCopy from a Household Share", () => {
   let adapter: ReturnType<typeof fakePlatformAdapter>;
 
   const render = (shared: boolean) =>
-    renderHook(() => useSharedCopy({ kind: "recipe", id: RECIPE, shared }), {
+    renderHook(() => useSharedCopy(shared ? { kind: "recipe", id: RECIPE } : null), {
       wrapper: createTestWrapper(queryClient, adapter),
     }).result;
 
@@ -146,6 +146,22 @@ describe("useSharedCopy from a Household Share", () => {
     act(() => result.current.press(vi.fn()));
 
     await waitFor(() => expect(result.current.saved).toEqual({ kind: "recipe", id: COPY_ID }));
+  });
+
+  it("is inert without a source", () => {
+    const { result } = renderHook(() => useSharedCopy(null), {
+      wrapper: createTestWrapper(queryClient, adapter),
+    });
+
+    expect(result.current.available).toBe(false);
+    act(() => result.current.press(vi.fn()));
+    expect(
+      queryClient
+        .getQueryCache()
+        .findAll()
+        .map((query) => query.state.fetchStatus)
+    ).not.toContain("fetching");
+    expect(queryClient.isMutating()).toBe(0);
   });
 
   it("says only that the recipe was not saved when a save fails", async () => {
