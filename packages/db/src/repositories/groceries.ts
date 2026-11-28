@@ -153,13 +153,14 @@ const LIST_ORDER = [
 
 export async function listGroceriesByHousehold(
   householdId: string,
-  options?: { includeDone?: boolean }
+  options?: { includeDone?: boolean },
+  tx: Db = db
 ): Promise<GroceryDto[]> {
   const includeDone = options?.includeDone ?? true;
   const household = eq(groceries.householdId, householdId);
 
-  const rows = await db
-    .select(await readerColumns(householdId))
+  const rows = await tx
+    .select(await readerColumns(householdId, tx))
     .from(groceries)
     .where(includeDone ? household : and(household, eq(groceries.isDone, false)))
     .orderBy(...LIST_ORDER);
@@ -381,6 +382,8 @@ export async function deleteGroceryByIds(
   });
 }
 
+/** The nightly cleanup. It takes no list lock: it deletes only done lines, and an add merges only
+ * into lines it read open under the lock, which nothing marks done until the add commits. */
 export async function deleteDoneGroceriesBefore(beforeDate: string): Promise<number> {
   const beforeDateObj = new Date(beforeDate);
   const result = await db

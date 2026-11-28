@@ -682,7 +682,7 @@ describe("grocery names through Ingredient Aliases", () => {
     // A line from a recipe is resolved knowing which line it came from.
     expect(resolveGroceryNames).toHaveBeenCalledWith(
       [
-        expect.objectContaining({ name: "Uien", recipeIngredientId: null }),
+        expect.objectContaining({ name: "Uien" }),
         expect.objectContaining({ name: "onions, diced", recipeIngredientId }),
       ],
       { userId: ctx.user.id, householdId: ctx.householdId }
