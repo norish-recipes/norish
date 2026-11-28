@@ -304,10 +304,11 @@ async function planAdds(
   // A line added without a Store goes where the household sends its food.
   for (const { groceries: grocery } of groceriesToCreate) {
     if (!grocery.storeId && grocery.ingredientId && grocery.name) {
-      const match = await findBestIngredientStorePreference(ctx.householdId, {
-        id: grocery.ingredientId,
-        name: grocery.name,
-      });
+      const match = await findBestIngredientStorePreference(
+        ctx.householdId,
+        { id: grocery.ingredientId, name: grocery.name },
+        tx
+      );
 
       grocery.storeId = match?.preference.storeId ?? null;
     }

@@ -14,6 +14,7 @@ const race = vi.hoisted(() => ({
   beforeLock: null as null | (() => Promise<unknown>),
   afterRead: null as null | (() => Promise<unknown>),
   late: [] as Promise<unknown>[],
+  locks: 0,
 }));
 
 vi.mock("@norish/db", async (importOriginal) => {
@@ -30,6 +31,7 @@ vi.mock("@norish/db", async (importOriginal) => {
     ...original,
     lockGroceryList: async (...args: Parameters<typeof original.lockGroceryList>) => {
       await take("beforeLock");
+      race.locks += 1;
 
       return original.lockGroceryList(...args);
     },
@@ -124,6 +126,40 @@ describe("an add merging into a line that changes meanwhile", () => {
 
     return { id, answer, rows: await Promise.all(answer.ids.map(helpers.readTestGrocery)) };
   }
+
+  it("finishes more adds at once than the pool has connections", async () => {
+    const caller = await groceriesAs(user);
+    const { withTransaction } = await import("@norish/db/drizzle");
+    let release = () => {};
+    let locked = () => {};
+    const holding = new Promise<void>((resolve) => (locked = resolve));
+    // The list is held until every other pool connection is an add waiting for it.
+    const held = withTransaction(async (tx) => {
+      await repositories.groceries.lockGroceryList(tx, householdId);
+      locked();
+      await new Promise<void>((resolve) => (release = resolve));
+    });
+
+    await holding;
+    race.locks = 0;
+    const adds = Promise.all(
+      Array.from({ length: 12 }, () =>
+        caller.create([
+          { id: crypto.randomUUID(), name: "milk", unit: null, amount: 1, isDone: false },
+        ])
+      )
+    );
+
+    await vi.waitFor(() => expect(race.locks).toBe(9), { timeout: 5_000 });
+    release();
+    await held;
+    const answers = await adds;
+
+    expect(await helpers.readTestGrocery(answers[0]!.ids[0]!)).toMatchObject({
+      amount: "12.000",
+      ingredientId: expect.any(String),
+    });
+  }, 15_000);
 
   it("adds as its own line when its line was deleted meanwhile", async () => {
     const line = await helpers.addTestGrocery(user.id, { name: "Milk", amount: 1 });

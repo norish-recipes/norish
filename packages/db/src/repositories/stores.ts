@@ -366,8 +366,8 @@ export async function getIngredientStorePreference(
 type NamedPreference = IngredientStorePreferenceDto & { ingredientName: string };
 
 /** The household's store preferences, each with its Ingredient's name. */
-async function listNamedPreferences(householdId: string): Promise<NamedPreference[]> {
-  const rows = await db
+async function listNamedPreferences(householdId: string, tx: Db = db): Promise<NamedPreference[]> {
+  const rows = await tx
     .select({ preference: ingredientStorePreferences, ingredientName: ingredients.name })
     .from(ingredientStorePreferences)
     .innerJoin(ingredients, eq(ingredients.id, ingredientStorePreferences.ingredientId))
@@ -435,11 +435,12 @@ export interface FuzzyPreferenceMatch {
  */
 export async function findBestIngredientStorePreference(
   householdId: string,
-  ingredient: { id: string; name: string }
+  ingredient: { id: string; name: string },
+  tx: Db = db
 ): Promise<FuzzyPreferenceMatch | null> {
   if (!ingredient.name.trim()) return null;
 
-  const allPreferences = await listNamedPreferences(householdId);
+  const allPreferences = await listNamedPreferences(householdId, tx);
 
   if (allPreferences.length === 0) return null;
 
