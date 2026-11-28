@@ -9,6 +9,7 @@ import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
 import type { CookbookSummaryDTO, PublicCookbookViewDTO } from "@norish/shared/contracts";
+import { PlatformProvider, usePlatform } from "@norish/shared-react/platform";
 import { NoRightsContext, useDevicePreference } from "@norish/shared-react/reader";
 import {
   sharedCookbookAsPage,
@@ -159,17 +160,31 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
   );
 }
 
-/** A Share Link's cookbook (`id` the page's key): its cover, title and recipes as they are now,
- * each opening under the same link; Save cookbook, Open copy or Open cookbook in the header. */
-export function SharedCookbookPage({
-  token,
-  id,
-  cookbook: view,
-}: {
-  token: string;
-  id: string;
-  cookbook: PublicCookbookViewDTO;
-}) {
+type SharedCookbookProps = { token: string; id: string; cookbook: PublicCookbookViewDTO };
+
+/** A Share Link's cookbook (`id` the page's key): its cover, title and recipes as they are now;
+ * Save cookbook, Open copy or Open cookbook in the header. Below it the reader holds no rights,
+ * and a recipe opens under the same link and server. */
+export function SharedCookbookPage(props: SharedCookbookProps) {
+  const platform = usePlatform();
+  const router = useRouter();
+  const { server } = useLocalSearchParams<{ server: string }>();
+  const toRecipe = (recipeId: string) =>
+    router.push({
+      pathname: "/share/[token]/recipes/[recipeId]",
+      params: { token: props.token, recipeId, server },
+    });
+
+  return (
+    <NoRightsContext value>
+      <PlatformProvider adapter={{ ...platform, navigation: { ...platform.navigation, toRecipe } }}>
+        <SharedCookbookCards {...props} />
+      </PlatformProvider>
+    </NoRightsContext>
+  );
+}
+
+function SharedCookbookCards({ token, id, cookbook: view }: SharedCookbookProps) {
   const { cookbook, recipes } = sharedCookbookAsPage(view, id);
   const [variant] = useDevicePreference("recipeViewMode");
   const actions = useCardActions();
@@ -177,39 +192,31 @@ export function SharedCookbookPage({
   const scroll = useTabScroll();
 
   return (
-    <NoRightsContext value>
-      <CardList
-        empty={<CookbookNoRecipes />}
-        fadeHeight={COOKBOOK_FADE_HEIGHT}
-        header={
-          <>
-            <Stack.Screen options={{ unstable_headerRightItems: () => copyItem }} />
-            <CookbookHero cookbook={cookbook} />
-          </>
-        }
-        isFetchingNextPage={false}
-        query={id}
-        renderCard={(recipe, shown) => (
-          <RecipeCard
-            actions={actions}
-            allergies={[]}
-            href={{
-              pathname: "/share/[token]/recipes/[recipeId]",
-              params: { token, recipeId: recipe.id },
-            }}
-            isFavorite={false}
-            recipe={recipe}
-            variant={shown}
-          />
-        )}
-        rowKey={(recipe) => recipe.id}
-        rows={recipes}
-        scroll={scroll}
-        testID="shared-cookbook-screen"
-        variant={variant}
-        onEndReached={() => {}}
-      />
-    </NoRightsContext>
+    <CardList
+      empty={<CookbookNoRecipes />}
+      fadeHeight={COOKBOOK_FADE_HEIGHT}
+      header={
+        <>
+          <Stack.Screen options={{ unstable_headerRightItems: () => copyItem }} />
+          <CookbookHero cookbook={cookbook} />
+        </>
+      }
+      query={id}
+      renderCard={(recipe, shown) => (
+        <RecipeCard
+          actions={actions}
+          allergies={[]}
+          isFavorite={false}
+          recipe={recipe}
+          variant={shown}
+        />
+      )}
+      rowKey={(recipe) => recipe.id}
+      rows={recipes}
+      scroll={scroll}
+      testID="shared-cookbook-screen"
+      variant={variant}
+    />
   );
 }
 

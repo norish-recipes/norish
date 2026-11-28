@@ -1,6 +1,5 @@
 import type { CardActions } from "@/hooks/use-card-actions";
 import type { SearchHit } from "@/lib/recipe-results-props";
-import type { Href } from "expo-router";
 import type { ReactNode } from "react";
 import React, { memo, useRef } from "react";
 import { Text, View } from "react-native";
@@ -13,7 +12,6 @@ import { PressTap } from "@/components/press-tap";
 import { lightImpact } from "@/lib/haptics";
 import { plainText } from "@/lib/plain-text";
 import { recipeRoute } from "@/lib/tab-routes";
-import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
 import type { SharingHousehold } from "@norish/shared-react/reader";
@@ -44,13 +42,10 @@ type Props = {
   actions: CardActions;
   /** While searching: why the recipe matched, shown in place of its description. */
   hit?: SearchHit;
-  /** Where it opens instead of its own page, with no actions: a recipe of a shared cookbook's
-   * Share Link opens under that link. */
-  href?: Href;
 };
 
-/** A recipe in the Library as a row or grid card; its photo double-tap favourites, swipe and long press offer actions.
- * Memoised: a page or refetch redraws the list's cells, and an unchanged card skips its gestures and menu. */
+/** A recipe in the Library as a row or grid card; its photo double-tap favourites, swipe and long
+ * press offer what the rights allow, and it opens where the navigation says. Memoised: a page or refetch redraws the list's cells, and an unchanged card skips its gestures and menu. */
 export const RecipeCard = memo(function RecipeCard({
   recipe,
   variant,
@@ -58,7 +53,6 @@ export const RecipeCard = memo(function RecipeCard({
   allergies,
   actions,
   hit,
-  href,
 }: Props) {
   const intl = useIntl();
   const { navigation } = usePlatform();
@@ -78,13 +72,11 @@ export const RecipeCard = memo(function RecipeCard({
   const definition = (key: RecipeMenuAction) =>
     RECIPE_ACTION_DEFINITIONS[key === "favourite" && isFavorite ? "unfavourite" : key];
   const { items, accessibilityProps } = useCardActionMenu(
-    href
-      ? []
-      : recipeMenuActions({ ...rights, canRemoveFromCookbook: actions.canRemoveFromCookbook }),
+    recipeMenuActions({ ...rights, canRemoveFromCookbook: actions.canRemoveFromCookbook }),
     definition,
     handlers
   );
-  const swipe: SwipeAction[] = (href ? [] : recipeSwipeActions(rights)).map((key) => {
+  const swipe: SwipeAction[] = recipeSwipeActions(rights).map((key) => {
     const { labelId, swipeLabelId } = definition(key);
 
     return {
@@ -94,8 +86,7 @@ export const RecipeCard = memo(function RecipeCard({
       testID: `recipe-swipe-${key}-${recipe.id}`,
     };
   });
-  const router = useRouter();
-  const open = () => (href ? router.push(href) : navigation.toRecipe(recipe.id));
+  const open = () => navigation.toRecipe(recipe.id);
   // The single tap waits on the double tap, which only the photo owns.
   const doubleTap = useTapGesture({
     numberOfTaps: 2,
@@ -123,7 +114,7 @@ export const RecipeCard = memo(function RecipeCard({
         testID={`recipe-card-${recipe.id}`}
         onAccessibilityTap={open}
       >
-        <CardMenu href={href ?? recipeRoute(recipe.id)} items={items}>
+        <CardMenu href={recipeRoute(recipe.id)} items={items}>
           <PressTap
             className={variant === "grid" ? "flex-1" : undefined}
             requireToFail={doubleTap}

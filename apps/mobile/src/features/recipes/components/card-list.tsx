@@ -59,7 +59,7 @@ export function CardList<Row>({
   variant,
   header,
   empty,
-  isFetchingNextPage,
+  isFetchingNextPage = false,
   rowKey,
   renderCard,
   onEndReached,
@@ -73,11 +73,12 @@ export function CardList<Row>({
   variant: RecipeViewMode;
   header: ReactElement;
   empty?: ReactElement;
-  isFetchingNextPage: boolean;
+  /** Paging, for a list read in pages; a list read whole has none. */
+  isFetchingNextPage?: boolean;
   rowKey: (row: Row) => string;
   /** The card in `variant`, the view its cell is drawn in. */
   renderCard: (row: Row, variant: RecipeViewMode) => ReactElement;
-  onEndReached: () => void;
+  onEndReached?: () => void;
   fadeHeight: FadeHeight;
   /** `automatic` for the tab's own list, under the bar whose title hides as it scrolls. */
   insets?: "automatic" | "never";

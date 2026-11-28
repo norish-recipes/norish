@@ -4,9 +4,13 @@ import type { ComponentProps } from "react";
 import type { Rights } from "@norish/shared-react/reader";
 
 /** What a recipe card's swipe offers, left to right; one the reader may not use is never planned. */
-export function recipeSwipeActions({ canUse, canDelete }: Pick<Rights, "canUse" | "canDelete">) {
+export function recipeSwipeActions({
+  canUse,
+  canDelete,
+  readOnly,
+}: Pick<Rights, "canUse" | "canDelete" | "readOnly">) {
   return [
-    "groceries" as const,
+    ...(readOnly ? [] : (["groceries"] as const)),
     ...(canUse ? (["plan"] as const) : []),
     ...(canDelete ? (["delete"] as const) : []),
   ];
@@ -35,10 +39,13 @@ export function recipeMenuActions({
   canUse,
   canDelete,
   canRemoveFromCookbook,
-}: Pick<Rights, "canUse" | "canDelete"> & { canRemoveFromCookbook: boolean }): RecipeMenuAction[] {
+  readOnly,
+}: Pick<Rights, "canUse" | "canDelete" | "readOnly"> & {
+  canRemoveFromCookbook: boolean;
+}): RecipeMenuAction[] {
   return [
     ...(canUse ? (["favourite"] as const) : []),
-    "groceries",
+    ...(readOnly ? [] : (["groceries"] as const)),
     ...(canUse ? (["plan", "addToCookbook"] as const) : []),
     ...(canRemoveFromCookbook ? (["removeFromCookbook"] as const) : []),
     ...(canDelete ? (["delete"] as const) : []),

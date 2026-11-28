@@ -8,41 +8,81 @@ import { describe, expect, it } from "vitest";
 
 describe("recipeSwipeActions", () => {
   it("offers Delete only to a reader who may delete", () => {
-    expect(recipeSwipeActions({ canUse: true, canDelete: true })).toEqual([
+    expect(recipeSwipeActions({ canUse: true, canDelete: true, readOnly: false })).toEqual([
       "groceries",
       "plan",
       "delete",
     ]);
-    expect(recipeSwipeActions({ canUse: true, canDelete: false })).toEqual(["groceries", "plan"]);
+    expect(recipeSwipeActions({ canUse: true, canDelete: false, readOnly: false })).toEqual([
+      "groceries",
+      "plan",
+    ]);
   });
 
   it("never plans a recipe only shared with the household", () => {
-    expect(recipeSwipeActions({ canUse: false, canDelete: false })).toEqual(["groceries"]);
+    expect(recipeSwipeActions({ canUse: false, canDelete: false, readOnly: false })).toEqual([
+      "groceries",
+    ]);
+  });
+
+  it("offers nothing on a recipe seen through a Share Link", () => {
+    expect(recipeSwipeActions({ canUse: false, canDelete: false, readOnly: true })).toEqual([]);
   });
 });
 
 describe("recipeMenuActions", () => {
   it("lists the board's menu with Delete last", () => {
     expect(
-      recipeMenuActions({ canUse: true, canDelete: true, canRemoveFromCookbook: false })
+      recipeMenuActions({
+        canUse: true,
+        canDelete: true,
+        canRemoveFromCookbook: false,
+        readOnly: false,
+      })
     ).toEqual(["favourite", "groceries", "plan", "addToCookbook", "delete"]);
   });
 
   it("puts Remove from cookbook before Delete inside a cookbook", () => {
     expect(
-      recipeMenuActions({ canUse: true, canDelete: true, canRemoveFromCookbook: true })
+      recipeMenuActions({
+        canUse: true,
+        canDelete: true,
+        canRemoveFromCookbook: true,
+        readOnly: false,
+      })
     ).toEqual(["favourite", "groceries", "plan", "addToCookbook", "removeFromCookbook", "delete"]);
   });
 
   it("offers only groceries on a recipe only shared with the household", () => {
     expect(
-      recipeMenuActions({ canUse: false, canDelete: false, canRemoveFromCookbook: false })
+      recipeMenuActions({
+        canUse: false,
+        canDelete: false,
+        canRemoveFromCookbook: false,
+        readOnly: false,
+      })
     ).toEqual(["groceries"]);
+  });
+
+  it("offers nothing on a recipe seen through a Share Link", () => {
+    expect(
+      recipeMenuActions({
+        canUse: false,
+        canDelete: false,
+        canRemoveFromCookbook: false,
+        readOnly: true,
+      })
+    ).toEqual([]);
   });
 
   it("drops what the reader may not do", () => {
     expect(
-      recipeMenuActions({ canUse: true, canDelete: false, canRemoveFromCookbook: false })
+      recipeMenuActions({
+        canUse: true,
+        canDelete: false,
+        canRemoveFromCookbook: false,
+        readOnly: false,
+      })
     ).toEqual(["favourite", "groceries", "plan", "addToCookbook"]);
   });
 });
