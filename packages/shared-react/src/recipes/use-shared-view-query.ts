@@ -6,6 +6,7 @@ import type { PublicSharedViewDTO } from "@norish/shared/contracts";
 
 import { useTRPC } from "../trpc";
 import { retryUnlessNotFound } from "../trpc/not-found";
+import { READ_AT_EACH_OPENING } from "../trpc/read-status";
 
 /** The read of a Share Link's page: the link's own target, or with `recipeId` a recipe of its cookbook. */
 export const sharedViewInput = (token: string, recipeId: string | null) =>
@@ -13,7 +14,7 @@ export const sharedViewInput = (token: string, recipeId: string | null) =>
 
 /** How every screen reads a Share Link: the server's answer of now, read at each opening and
  * dropped once no screen shows it, since the link can be revoked at any time. */
-export const SHARED_VIEW_FRESHNESS = { retry: retryUnlessNotFound, staleTime: 0, gcTime: 0 };
+export const SHARED_VIEW_FRESHNESS = { retry: retryUnlessNotFound, ...READ_AT_EACH_OPENING };
 
 /** What a Share Link shows: its recipe, cookbook or planned recipe, or with `recipeId` a recipe of
  * its cookbook; a null `token` asks nothing. */

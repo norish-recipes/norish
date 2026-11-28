@@ -22,6 +22,7 @@ import { answered, wentThrough } from "../offline/settled";
 import { usePlatform } from "../platform";
 import { useTRPC } from "../trpc";
 import { SECRET_ANSWER } from "../trpc/one-time-secret";
+import { READ_AT_EACH_OPENING } from "../trpc/read-status";
 import { usePermissions } from "./use-permissions";
 
 export type ShareExpiryPolicy = CreateHouseholdShareInputDto["expiresIn"];
@@ -167,11 +168,16 @@ export function useNewShareWhat() {
   return [{ ...what, recipes: what.recipes && canShare }, setWhat] as const;
 }
 
-/** What an invite link's page shows the signed-in reader. */
+/** What an invite link's page shows the signed-in reader, read at each opening: a used or ended
+ * invite says so at once. */
 export function useShareInviteQuery(token: string) {
   const trpc = useTRPC();
 
-  return useQuery({ ...trpc.householdShares.invite.queryOptions({ token }), retry: false });
+  return useQuery({
+    ...trpc.householdShares.invite.queryOptions({ token }),
+    ...READ_AT_EACH_OPENING,
+    retry: false,
+  });
 }
 
 type ShareRef = Pick<HouseholdShareDto, "id" | "version">;

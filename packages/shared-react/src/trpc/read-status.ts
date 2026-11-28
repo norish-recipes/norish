@@ -35,3 +35,7 @@ export const rereadAfterWrite = async (queryClient: QueryClient, queryKey: Query
   });
   await queryClient.invalidateQueries({ queryKey });
 };
+
+/** A read that is the server's answer of now: asked at each opening and dropped once no screen
+ * shows it, for a link whose answer can change at any time. */
+export const READ_AT_EACH_OPENING = { staleTime: 0, gcTime: 0 } as const;
