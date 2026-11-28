@@ -13,13 +13,11 @@ type Payload<E extends EventName<CalendarRealtime>> = PayloadOf<CalendarRealtime
 
 export function useCalendarSubscription() {
   const trpc = useTRPC();
-  const queryClient = useQueryClient();
   const {
     upsertItemAcrossRanges,
     removeItemAcrossRanges,
     applyMoveEchoAcrossRanges,
     rereadAllRanges,
-    rereadSharedRanges,
   } = useCalendarCacheHelpers();
 
   // Every cached range: the item events merge into each, an edited recipe rereads each.
@@ -55,16 +53,6 @@ export function useCalendarSubscription() {
     },
   });
 
-  // A plan shared with the household changed: the word carries nothing, so its ranges are reread,
-  // and the recipes seen only through it, one of whose entries may be gone.
-  useRealtimeSubscription<Payload<"sharedPlanChanged">>(trpc.calendar.onSharedPlanChanged, {
-    ...live,
-    onEvent: ({ householdId }) => {
-      rereadSharedRanges(householdId);
-      rereadPlanOnlyRecipes(queryClient, trpc, householdId);
-    },
-  });
-
   // A planned recipe shows its recipe's name and image in every cached range; an
   // enrichment changes neither.
   useRealtimeSubscription<PayloadOf<RecipesRealtime, "updated">>(trpc.recipes.onUpdated, {
@@ -72,6 +60,22 @@ export function useCalendarSubscription() {
     onEvent: ({ source }) => {
       if (source === "enrichment") return;
       rereadAllRanges();
+    },
+  });
+}
+
+/** A plan shared with the household changed: its ranges are reread, and the recipes seen only
+ * through it, one of whose entries may be gone. The shell mounts it once, as an open page hears it. */
+export function useSharedPlanSubscription() {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const { rereadSharedRanges } = useCalendarCacheHelpers();
+
+  useRealtimeSubscription<Payload<"sharedPlanChanged">>(trpc.calendar.onSharedPlanChanged, {
+    liveQueryKeys: [trpc.calendar.listItems.pathKey()],
+    onEvent: ({ householdId }) => {
+      rereadSharedRanges(householdId);
+      rereadPlanOnlyRecipes(queryClient, trpc, householdId);
     },
   });
 }

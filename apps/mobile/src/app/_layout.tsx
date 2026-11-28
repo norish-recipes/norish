@@ -52,7 +52,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { HeroUINativeProvider, useThemeColor } from "heroui-native";
 import { PortalHost } from "heroui-native/portal";
 
-import { useCalendarSubscription } from "@norish/shared-react/calendar";
+import { useCalendarSubscription, useSharedPlanSubscription } from "@norish/shared-react/calendar";
 import { useConfigSubscription } from "@norish/shared-react/config";
 import { usePantrySubscription } from "@norish/shared-react/groceries";
 import { usePlatform } from "@norish/shared-react/platform";
@@ -262,6 +262,7 @@ function AuthenticatedEffects() {
   useCookbooksSubscription();
   usePantrySubscription();
   useCalendarSubscription();
+  useSharedPlanSubscription();
   // The Home Screen widgets show only what the app hands them while it runs.
   useCalendarWidgets();
 

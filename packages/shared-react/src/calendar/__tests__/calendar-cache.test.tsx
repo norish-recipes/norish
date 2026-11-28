@@ -14,7 +14,7 @@ import { householdQueryKey } from "../../offline/household";
 import { calendarInputOfQueryKey, upsertItemInRange } from "../calendar-cache-merge";
 import { useCalendarMutations } from "../use-calendar-mutations";
 import { useCalendarQuery } from "../use-calendar-query";
-import { useCalendarSubscription } from "../use-calendar-subscription";
+import { useCalendarSubscription, useSharedPlanSubscription } from "../use-calendar-subscription";
 
 const useSubscriptionMock = vi.hoisted(() => vi.fn());
 const createItemMutate = vi.hoisted(() => vi.fn());
@@ -195,7 +195,10 @@ describe("calendar cache convergence across ranges", () => {
   });
 
   function mountSubscription() {
-    ({ unmount } = renderHookWithClient(queryClient, () => useCalendarSubscription()));
+    ({ unmount } = renderHookWithClient(queryClient, () => {
+      useCalendarSubscription();
+      useSharedPlanSubscription();
+    }));
   }
 
   function handler(name: string) {

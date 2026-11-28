@@ -7,7 +7,7 @@ export { samePlan, showOwnPlan, usePlanSwitch, type PlanChoice } from "./plan-sw
 export { usePlanRights, type EntryMark, type PlannedEntryRights } from "./plan-rights";
 export { useCalendarRangeRead } from "./use-calendar-range-read";
 export { useCalendarRangeQuery } from "./use-calendar-range-query";
-export { useCalendarSubscription } from "./use-calendar-subscription";
+export { useCalendarSubscription, useSharedPlanSubscription } from "./use-calendar-subscription";
 export { useCaldavMutations } from "./use-caldav-mutations";
 export {
   useCaldavConfigQuery,
