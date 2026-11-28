@@ -109,6 +109,36 @@ async function expectToggleClear(page: Page, width: number, day: string, today: 
   await expect.poll(() => headerBelowBand(page, day)).toBe(true);
 }
 
+/** In the installed app at phone width, the toggle sits one status bar down, at rest and stuck. */
+async function expectInsetCountedOnce(page: Page, day: string) {
+  const inset = 47;
+  const cdp = await page.context().newCDPSession(page);
+
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: inset } });
+  await page.goto(`/calendar?day=${day}`);
+  await expect(page.locator(`[data-day-key="${day}"]`)).toBeVisible();
+  const toggleTop = (scrollY: number) =>
+    page.evaluate((y) => {
+      window.scrollTo(0, y);
+
+      return document.querySelector("[data-testid=calendar-plan-toggle]")!.getBoundingClientRect()
+        .top;
+    }, scrollY);
+  // The override reaches the page: the main column pads the status bar.
+  const mainPad = await page.evaluate(
+    () => getComputedStyle(document.querySelector("main")!).paddingTop
+  );
+
+  expect(mainPad).toBe(`${24 + inset}px`);
+  const atRest = await toggleTop(0);
+
+  expect(atRest).toBeGreaterThanOrEqual(inset);
+  expect(atRest).toBeLessThan(2 * inset);
+  await expect.poll(() => toggleTop(800)).toBe(atRest);
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: {} });
+  await cdp.detach();
+}
+
 test("a shared plan's entry shows in the receiving calendar, opens its recipe, and goes when the share ends", async ({
   browser,
   aiStack,
@@ -186,6 +216,7 @@ test("a shared plan's entry shows in the receiving calendar, opens its recipe, a
     // The toggle sits in the page's header, over no day, on a desktop and on a phone.
     await expectToggleClear(receiver.page, 1280, day, dayAhead(0));
     await expectToggleClear(receiver.page, 390, day, dayAhead(0));
+    await expectInsetCountedOnce(receiver.page, day);
     await receiver.page.setViewportSize({ width: 1280, height: 720 });
     await receiver.page.goto(`/calendar?day=${day}`);
     await receiver.page.getByTestId("calendar-plan-all").click();

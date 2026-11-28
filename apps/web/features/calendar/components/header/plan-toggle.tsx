@@ -16,7 +16,7 @@ export function PlanToggle() {
 
   return (
     <div
-      className="bg-background sticky top-0 z-30 -mx-4 mb-2 flex shrink-0 justify-center px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2 md:-mx-6 md:-mt-24 md:px-6 md:pt-24"
+      className="bg-background sticky top-0 z-30 -mx-4 -mt-[calc(1.5rem+env(safe-area-inset-top))] mb-2 flex shrink-0 justify-center px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-2 md:-mx-6 md:-mt-24 md:px-6 md:pt-24"
       data-testid="calendar-plan-band"
     >
       <ToggleButtonGroup
