@@ -179,7 +179,7 @@ A line on the household's shopping list: a name as written, optionally an amount
 _Avoid_: Item, Product (a Store Product is the shop's, a Grocery is the household's)
 
 **Archived Grocery**:
-A Grocery the household cleared off the list along with others, done or not. It is no longer on the list and nobody sees it again; it is kept only as a memory of what the household writes down, which is where the Completions for a new grocery's name come from, and it is gone once it is older than the instance's retention period. Every add is a Grocery of its own, so a name the household keeps buying stays remembered through its newest one, and how often a name was added counts only the ones still kept. Deleting a single Grocery removes it outright and leaves no memory behind.
+What is left of a Grocery the household cleared off the list along with others, done or not. The Grocery is deleted and nobody sees it again; only its name and dates are kept, as a memory of what the household writes down, which is where the Completions for a new grocery's name come from, and it is gone once it is older than the instance's retention period. Every add is a Grocery of its own, so a name the household keeps buying stays remembered through its newest one, and how often a name was added counts only the ones still kept. Deleting a single Grocery removes it outright and leaves no memory behind.
 _Avoid_: Deleted (clearing keeps it), History (suggests a page to browse; there is none), Restorable
 
 **Store**:
