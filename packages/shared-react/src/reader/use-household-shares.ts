@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type {
@@ -150,9 +150,21 @@ export function useHouseholdShares() {
   };
 }
 
-/** Whether a new share may open recipes: not under the Everyone policy, where all see them. */
-export function useCanShareRecipes(): boolean {
-  return usePermissions((permissions) => permissions.recipePolicy.view !== "everyone");
+/** Whether a share may open recipes: not under the Everyone policy (`everyoneSees`), where all
+ * see them; neither until the policy is read. */
+export function useRecipeSharing(): { canShare: boolean; everyoneSees: boolean } {
+  const known = usePermissions((permissions) => permissions.householdId !== null);
+  const everyone = usePermissions((permissions) => permissions.recipePolicy.view === "everyone");
+
+  return { canShare: known && !everyone, everyoneSees: known && everyone };
+}
+
+/** A new share's choice of what it opens: recipes too, once they may be shared. */
+export function useNewShareWhat() {
+  const { canShare } = useRecipeSharing();
+  const [what, setWhat] = useState<SharedWhat>({ recipes: true, mealPlan: true });
+
+  return [{ ...what, recipes: what.recipes && canShare }, setWhat] as const;
 }
 
 /** What an invite link's page shows the signed-in reader. */

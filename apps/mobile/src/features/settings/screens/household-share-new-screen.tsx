@@ -8,16 +8,13 @@ import { useText } from "@/lib/i18n/use-text";
 import { useServerUrl } from "@/lib/network/server-url";
 import { useRouter } from "expo-router";
 
-import type {
-  HouseholdShareDto,
-  SharedWhatDto as What,
-} from "@norish/shared/contracts/dto/household-shares";
+import type { HouseholdShareDto } from "@norish/shared/contracts/dto/household-shares";
 import type { ExpiryPolicy } from "@norish/shared/lib/expiry-policies";
 import { useConnectivity } from "@norish/shared-react/offline/react";
 import {
   SHARE_SETTINGS as SHARES,
-  useCanShareRecipes,
   useHouseholdShareMutations,
+  useNewShareWhat,
 } from "@norish/shared-react/reader";
 
 import { DurationRow, InviteFacts, WhatSwitches } from "../components/share-facts";
@@ -47,9 +44,8 @@ export function HouseholdShareNewScreen() {
   const router = useRouter();
   const toUrl = useServerUrl();
   const { isOffline } = useConnectivity();
-  const canShareRecipes = useCanShareRecipes();
   const { createShare, pending } = useHouseholdShareMutations();
-  const [what, setWhat] = useState<What>({ recipes: canShareRecipes, mealPlan: true });
+  const [what, setWhat] = useNewShareWhat();
   const [expiresIn, setExpiresIn] = useState<ExpiryPolicy>("1month");
   const [invite, setInvite] = useState<{ url: string; share: HouseholdShareDto } | null>(null);
   const create = async () => {

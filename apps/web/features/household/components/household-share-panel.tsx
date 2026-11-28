@@ -27,9 +27,10 @@ import {
   SHARE_SETTINGS,
   SHARE_WORDS,
   shareText,
-  useCanShareRecipes,
   useHousehold,
   useHouseholdShareMutations,
+  useNewShareWhat,
+  useRecipeSharing,
   useShareClock,
 } from "@norish/shared-react/reader";
 
@@ -74,20 +75,20 @@ function Checked({ label }: { label: string }) {
 function WhatSwitches({ what, onChange }: { what: What; onChange: (what: What) => void }) {
   const t = useTranslations(SHARE_SETTINGS);
   const tw = useTranslations(SHARE_WORDS);
-  const canShareRecipes = useCanShareRecipes();
+  const { canShare, everyoneSees } = useRecipeSharing();
 
   return (
     <ListFrame>
       <li className="flex min-h-14 items-center gap-3 px-4 py-2">
         <span className="flex min-w-0 flex-1 flex-col">
           <span>{t("recipesAndCookbooks")}</span>
-          {canShareRecipes ? null : (
+          {everyoneSees ? (
             <span className="text-muted text-sm">{t("everyoneSeesRecipes")}</span>
-          )}
+          ) : null}
         </span>
         <UiSwitch
           aria-label={t("recipesAndCookbooks")}
-          isDisabled={!canShareRecipes}
+          isDisabled={!canShare}
           isSelected={what.recipes}
           onValueChange={(recipes) => onChange({ ...what, recipes })}
         />
@@ -162,9 +163,8 @@ function CreateBody({
 }) {
   const t = useTranslations(SHARE_SETTINGS);
   const tw = useTranslations(SHARE_WORDS);
-  const canShareRecipes = useCanShareRecipes();
   const { createShare, pending } = useHouseholdShareMutations();
-  const [what, setWhat] = useState<What>({ recipes: canShareRecipes, mealPlan: true });
+  const [what, setWhat] = useNewShareWhat();
   const [expiresIn, setExpiresIn] = useState<ExpiryPolicy>("1month");
   const create = async () => {
     const answer = await createShare({ ...what, expiresIn });

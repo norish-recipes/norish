@@ -20,7 +20,7 @@ import {
   householdShareWhat,
   SHARE_SETTINGS as SHARES,
   shareText,
-  useCanShareRecipes,
+  useRecipeSharing,
   useShareClock,
   SHARE_WORDS as WORDS,
 } from "@norish/shared-react/reader";
@@ -29,19 +29,19 @@ import { expiryPolicies } from "@norish/shared/lib/expiry-policies";
 /** The two switches for what a share opens; under the Everyone policy recipes stay as stored. */
 export function WhatSwitches({ what, onChange }: { what: What; onChange: (what: What) => void }) {
   const text = useText();
-  const canShareRecipes = useCanShareRecipes();
+  const { canShare, everyoneSees } = useRecipeSharing();
 
   return (
     <Card>
       <CardRow
         first
-        disabled={!canShareRecipes}
-        hint={canShareRecipes ? undefined : text(`${SHARES}.everyoneSeesRecipes`)}
+        disabled={!canShare}
+        hint={everyoneSees ? text(`${SHARES}.everyoneSeesRecipes`) : undefined}
         label={text(`${SHARES}.recipesAndCookbooks`)}
       >
         <Switch
           accessibilityLabel={text(`${SHARES}.recipesAndCookbooks`)}
-          disabled={!canShareRecipes}
+          disabled={!canShare}
           isSelected={what.recipes}
           testID="household-share-recipes"
           onSelectedChange={(recipes) => onChange({ ...what, recipes })}
