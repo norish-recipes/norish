@@ -111,6 +111,7 @@ vi.mock("@norish/db/repositories/share-links", async (importOriginal) => ({
 vi.mock("@norish/db/repositories/recipes", () => ({
   getRecipeFull: getRecipeFullMock,
   recipeCopyState: recipeCopyStateMock,
+  sharedPlanRecipeIds: vi.fn(async () => new Set()),
   // The shared recipe is the household's own.
   getRecipeHouseholdIds: vi.fn(
     async (ids: string[]) => new Map(ids.map((id) => [id, "test-household-id"]))

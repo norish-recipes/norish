@@ -78,9 +78,9 @@ import type { AuthedProcedureContext } from "../../middleware";
 import { adminProcedure, authedProcedure, shareLinkProcedure } from "../../middleware";
 import { realtimeSubscription } from "../../realtime-subscription";
 import { publicProcedure, router } from "../../trpc";
-import { createCalendarItem } from "../calendar/planned-items-helpers";
+import { planFromEntry } from "../calendar/plan-from-entry";
 import { assertCookbookAccess } from "../cookbooks/helpers";
-import { assertRecipeAccess, canUseRecipe } from "../recipes/helpers";
+import { assertRecipeAccess } from "../recipes/helpers";
 import { saveCookbookCopy, saveRecipeCopies } from "./save-copy";
 
 const sharedNotFound = () => new TRPCError({ code: "NOT_FOUND", message: "Share link not found" });
@@ -195,16 +195,10 @@ const SHARE_TARGETS = {
       const planned = await getSharedPlannedRecipe(share);
 
       if (!planned) throw sharedNotFound();
-      const recipeId = (await canUseRecipe(ctx, planned.recipeId))
-        ? planned.recipeId
-        : await saveSharedRecipe(ctx, share, planned.recipeId);
-      const { item } = await createCalendarItem(
-        ctx,
-        { ...planned.place, itemType: "recipe", recipeId },
-        id
-      );
 
-      return { id: item.id, date: item.date };
+      return planFromEntry(ctx, { id, ...planned }, () =>
+        saveSharedRecipe(ctx, share, planned.recipeId)
+      );
     },
   },
 } satisfies Record<ShareLinkTargetDto["kind"], ShareTargetKind> &
