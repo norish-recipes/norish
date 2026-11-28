@@ -17,7 +17,10 @@ import {
 } from "@norish/shared/contracts/zod/household-shares";
 import { ShareLinkExpiryPolicySchema } from "@norish/shared/contracts/zod/share-links";
 import { resolveExpiresAt } from "@norish/shared/lib/expiry-policies";
-import { SHARE_INVITE_LIFETIME_MS } from "@norish/shared/lib/household-shares";
+import {
+  householdShareStatus,
+  SHARE_INVITE_LIFETIME_MS,
+} from "@norish/shared/lib/household-shares";
 
 import {
   householdIdIn,
@@ -30,7 +33,7 @@ import { getUsersByIds } from "./users";
 
 export type HouseholdShareRow = typeof householdShares.$inferSelect;
 
-/** Accepted, not ended and not past its expiry: the one rule, as `householdShareStatus` is for clients. */
+/** `householdShareStatus`'s "live" as a query filter, for shares not ended. */
 export const liveHouseholdShare = (now = new Date()) =>
   and(
     isNotNull(householdShares.acceptedAt),
@@ -295,7 +298,7 @@ function inviteRefusal(
 ): ShareInviteRefusal | null {
   if (!share || share.endedAt) return "gone";
   if (share.acceptedAt) return "used";
-  if (share.inviteExpiresAt <= now) return "expired";
+  if (householdShareStatus(share, now.getTime()) === "inviteExpired") return "expired";
   if (share.sharingHouseholdId === readerHouseholdId) return "own";
 
   return null;
@@ -316,9 +319,6 @@ async function standingShareTo(tx: Db, from: string, to: string) {
 
   return row;
 }
-
-const isLive = (share: HouseholdShareRow, now: Date) =>
-  share.expiresAt === null || share.expiresAt > now;
 
 /** What an invite's page shows the reader: always one lookup by the token's hash. */
 export async function viewHouseholdShareInvite(userId: string, token: string) {
@@ -342,7 +342,7 @@ export async function viewHouseholdShareInvite(userId: string, token: string) {
     return ShareInviteViewSchema.parse({ state: "refused", refusal: refusal ?? "gone" });
   const standing = await standingShareTo(db, share.sharingHouseholdId, reader.id);
 
-  if (standing && isLive(standing, now)) {
+  if (standing && householdShareStatus(standing, now.getTime()) === "live") {
     return ShareInviteViewSchema.parse({ state: "refused", refusal: "already" });
   }
   const [sharing] = await db
@@ -404,7 +404,8 @@ export async function acceptHouseholdShare(
     }
     const standing = await standingShareTo(tx, share.sharingHouseholdId, current);
 
-    if (standing && isLive(standing, now)) return { refused: "already" } as const;
+    if (standing && householdShareStatus(standing, now.getTime()) === "live")
+      return { refused: "already" } as const;
     const [ended] = standing
       ? await tx
           .update(householdShares)
