@@ -31,5 +31,9 @@ describe("CardPhoto", () => {
 
     rerender(<CardPhoto className="" image="/next.jpg" />);
     expect(screen.queryByTestId("photo")).not.toBeNull();
+
+    // The cell recycled back to the first photo tries it again.
+    rerender(<CardPhoto className="" image="/gone.jpg" />);
+    expect(screen.queryByTestId("photo")).not.toBeNull();
   });
 });

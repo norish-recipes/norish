@@ -13,6 +13,9 @@ export function CardPhoto({ image, className }: { image: string | null; classNam
   // The photo that failed, so a recycled cell's next photo still loads.
   const [failed, setFailed] = useState<string | null>(null);
 
+  // Another photo in the cell forgets the failure, so the first one is tried again later.
+  if (failed && image !== failed) setFailed(null);
+
   if (!image || failed === image) {
     return (
       <View className={`${ground} items-center justify-center ${className}`}>
