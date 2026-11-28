@@ -187,7 +187,9 @@ async function countNames(
     .where(eq(table.householdId, householdId))
     .groupBy(table.name);
 
-  return rows.flatMap(({ name, count, newest }) => (name && newest ? [{ name, count, newest }] : []));
+  return rows.flatMap(({ name, count, newest }) =>
+    name && newest ? [{ name, count, newest }] : []
+  );
 }
 
 /**
