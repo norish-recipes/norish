@@ -2,10 +2,11 @@
 import { publishSignedIn, publishSignedOut } from "@/lib/auth/auth-session-sync";
 import { showGroceriesSection, useGroceriesSection } from "@/lib/groceries-section";
 import {
+  heldLinkOf,
   redirectLink,
-  takeHeldInvite,
-  useHeldInviteForSignIn,
-  useOpenHeldInvite,
+  takeHeldLink,
+  useHeldLinkForSignIn,
+  useOpenHeldLink,
 } from "@/lib/redirect-link";
 import { useMarkSheetOpen } from "@/lib/tab-bar-visibility";
 import { act, renderHook } from "@testing-library/react";
@@ -98,64 +99,113 @@ describe("redirectLink", () => {
   });
 });
 
-describe("an invite opened signed out", () => {
+const INVITE = { pathname: "/invite/[token]", params: { token: "abc", server: undefined } };
+
+describe("heldLinkOf", () => {
+  it("opens an invite, a Share Link and a recipe of a shared cookbook, naming their server", () => {
+    const server = encodeURIComponent("https://norish.example");
+
+    expect(heldLinkOf(`/invite/abc?server=${server}`)).toEqual({
+      pathname: "/invite/[token]",
+      params: { token: "abc", server: "https://norish.example" },
+    });
+    expect(heldLinkOf(`/share/abc?server=${server}`)).toEqual({
+      pathname: "/share/[token]",
+      params: { token: "abc", server: "https://norish.example" },
+    });
+    expect(heldLinkOf("/share/abc/recipes/r1")).toEqual({
+      pathname: "/share/[token]/recipes/[recipeId]",
+      params: { token: "abc", recipeId: "r1", server: undefined },
+    });
+  });
+
+  it("holds no other link", () => {
+    for (const path of ["/recipe/b", "/recipe/b/share", "/share", "/invite/abc/recipes/r1"]) {
+      expect(heldLinkOf(path)).toBeNull();
+    }
+  });
+});
+
+describe("an invite or Share Link opened signed out", () => {
   beforeEach(() => navigate.mockClear());
   afterEach(() => {
     publishSignedOut(null);
-    takeHeldInvite();
+    takeHeldLink();
   });
 
   it("is held for the sign-in it waits on, once", async () => {
     await redirectLink({ path: "norish://invite/abc", initial: true });
 
-    expect(takeHeldInvite()).toBe("abc");
-    expect(takeHeldInvite()).toBeNull();
+    expect(takeHeldLink()).toEqual(INVITE);
+    expect(takeHeldLink()).toBeNull();
+
+    await redirectLink({ path: "norish://share/abc/recipes/r1", initial: true });
+    expect(takeHeldLink()).toEqual({
+      pathname: "/share/[token]/recipes/[recipeId]",
+      params: { token: "abc", recipeId: "r1", server: undefined },
+    });
   });
 
   it("is not held while signed in, nor is any other link", async () => {
     await redirectLink({ path: "norish://recipe/b", initial: true });
-    expect(takeHeldInvite()).toBeNull();
+    expect(takeHeldLink()).toBeNull();
 
     publishSignedIn("user-1");
     await redirectLink({ path: "norish://invite/abc", initial: false });
-    expect(takeHeldInvite()).toBeNull();
+    expect(takeHeldLink()).toBeNull();
   });
 
   it("is dropped when its sign-in screen is left, so a later sign-in opens no invite", async () => {
     await redirectLink({ path: "norish://invite/abc", initial: true });
-    renderHook(() => useHeldInviteForSignIn()).unmount();
+    renderHook(() => useHeldLinkForSignIn()).unmount();
     await Promise.resolve();
 
     publishSignedIn("user-1");
-    renderHook(() => useOpenHeldInvite());
+    renderHook(() => useOpenHeldLink());
     expect(navigate).not.toHaveBeenCalled();
   });
 
   it("opens once at a sign-in from its sign-in screen", async () => {
     await redirectLink({ path: "norish://invite/abc", initial: true });
-    const signIn = renderHook(() => useHeldInviteForSignIn());
+    const signIn = renderHook(() => useHeldLinkForSignIn());
 
     act(() => {
       publishSignedIn("user-1");
       signIn.unmount();
     });
     await Promise.resolve();
-    renderHook(() => useOpenHeldInvite()).unmount();
-    renderHook(() => useOpenHeldInvite());
+    renderHook(() => useOpenHeldLink()).unmount();
+    renderHook(() => useOpenHeldLink());
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith(INVITE);
+  });
+
+  it("opens a Share Link once at the sign-in it waited on", async () => {
+    await redirectLink({ path: "norish://share/abc", initial: true });
+    const signIn = renderHook(() => useHeldLinkForSignIn());
+
+    act(() => {
+      publishSignedIn("user-1");
+      signIn.unmount();
+    });
+    await Promise.resolve();
+    renderHook(() => useOpenHeldLink()).unmount();
+    renderHook(() => useOpenHeldLink());
 
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith({
-      pathname: "/invite/[token]",
-      params: { token: "abc" },
+      pathname: "/share/[token]",
+      params: { token: "abc", server: undefined },
     });
   });
 
   it("opens once at a cold start that restores a session, and holds nothing", async () => {
     await redirectLink({ path: "norish://invite/abc", initial: true });
     publishSignedIn("user-1");
-    renderHook(() => useOpenHeldInvite());
+    renderHook(() => useOpenHeldLink());
 
     expect(navigate).toHaveBeenCalledTimes(1);
-    expect(takeHeldInvite()).toBeNull();
+    expect(takeHeldLink()).toBeNull();
   });
 });

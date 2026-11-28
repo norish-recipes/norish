@@ -13,7 +13,7 @@ import { useAuthAttempt } from "@/features/auth/hooks/use-auth-attempt";
 import { redirectTargetOf } from "@/features/auth/utils/redirect";
 import { resolveSignInMethods } from "@/features/auth/utils/sign-in-methods";
 import { ServerAddressContext } from "@/lib/network/server-address";
-import { useHeldInviteForSignIn } from "@/lib/redirect-link";
+import { useHeldLinkForSignIn } from "@/lib/redirect-link";
 import { useLocalSearchParams } from "expo-router";
 import { Separator } from "heroui-native";
 import { useIntl } from "react-intl";
@@ -96,7 +96,7 @@ export function LoginScreen({ fadeIn = false }: { fadeIn?: boolean }) {
   const redirectTo = redirectTargetOf(params.redirectTo);
   const [mode, setMode] = useState<AuthMode>("sign-in");
 
-  useHeldInviteForSignIn();
+  useHeldLinkForSignIn();
 
   return (
     <AuthGate

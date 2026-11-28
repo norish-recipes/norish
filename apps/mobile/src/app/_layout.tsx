@@ -37,7 +37,7 @@ import {
   AppearancePreferenceProvider,
   useAppearancePreference,
 } from "@/lib/preferences/appearance-preference-context";
-import { useOpenHeldInvite } from "@/lib/redirect-link";
+import { useOpenHeldLink } from "@/lib/redirect-link";
 import { TrpcProvider } from "@/lib/trpc/trpc-provider";
 import { FiraCode_400Regular } from "@expo-google-fonts/fira-code/400Regular";
 import { Fraunces_500Medium } from "@expo-google-fonts/fraunces/500Medium";
@@ -246,8 +246,8 @@ function AuthenticatedProviders({ children }: { children: React.ReactNode }) {
 /** Effects every signed-in tab leans on: the realtime subscriptions. */
 function AuthenticatedEffects() {
   useSignOutBeforeServerChange();
-  // An invite opened signed out opens now.
-  useOpenHeldInvite();
+  // An invite or Share Link opened signed out opens now.
+  useOpenHeldLink();
   useHouseholdSubscription();
   usePermissionsSubscription();
   useConfigSubscription();

@@ -1,6 +1,9 @@
+import type { Href } from "expo-router";
 import { useEffect, useEffectEvent } from "react";
 import { getAuthTransportSnapshot } from "@/lib/auth/auth-session-sync";
 import { router, useRootNavigationState } from "expo-router";
+
+import { APP_LINK_SERVER } from "@norish/shared/lib/app-links";
 
 import { showGroceriesSection } from "./groceries-section";
 import { isSheetOpen } from "./tab-bar-visibility";
@@ -18,23 +21,36 @@ const APP_PATH = /^(?:[a-z][\w+.-]*:\/\/[^/?#]*\/--|[a-z][\w+.-]*:\/)(\/.*)?$/i;
 // Today and the recipe and cookbook pages, which Recipes' and Search's stacks share.
 const SHARED_PAGE = /^\/+((?:recipe|cookbook)\/[^?#]*)?([?#].*)?$/;
 
-// A Household Share invite's page, naming its token.
-const INVITE = /^\/invite\/([^/?#]+)$/;
+// An invite's or a Share Link's page (a recipe of a shared cookbook too), and its query.
+const HELD_LINK = /^\/(invite|share)\/([^/?#]+)(?:\/recipes\/([^/?#]+))?\/?(?:\?([^#]*))?(?:#.*)?$/;
 
-// The token of an invite opened signed out, held until the sign-in it waits on opens it or is left.
-let held: string | null = null;
+/** The screen an invite or Share Link opens, its server's origin kept; null for any other link. */
+export function heldLinkOf(appPath: string): Href | null {
+  const [, kind, token, recipeId, query] = HELD_LINK.exec(appPath) ?? [];
+  const server = new URLSearchParams(query).get(APP_LINK_SERVER) ?? undefined;
 
-/** The invite token held across sign-in, once; null when none waits. */
-export function takeHeldInvite(): string | null {
-  const token = held;
+  if (!token || (kind === "invite" && recipeId)) return null;
+  if (kind === "invite") return { pathname: "/invite/[token]", params: { token, server } };
+
+  return recipeId
+    ? { pathname: "/share/[token]/recipes/[recipeId]", params: { token, recipeId, server } }
+    : { pathname: "/share/[token]", params: { token, server } };
+}
+
+// The invite or Share Link opened signed out, held until the sign-in it waits on opens it or is left.
+let held: Href | null = null;
+
+/** The link held across sign-in, once; null when none waits. */
+export function takeHeldLink(): Href | null {
+  const link = held;
 
   held = null;
 
-  return token;
+  return link;
 }
 
-/** On a sign-in screen: leaving it without a session drops the invite held for that sign-in. */
-export function useHeldInviteForSignIn(): void {
+/** On a sign-in screen: leaving it without a session drops the link held for that sign-in. */
+export function useHeldLinkForSignIn(): void {
   useEffect(
     () => () =>
       // A sign-in unmounts this in the commit that publishes the session, so check after it.
@@ -45,14 +61,14 @@ export function useHeldInviteForSignIn(): void {
   );
 }
 
-/** At sign-in, opens the invite held for it once the signed-in stack can navigate; `navigate`
- * leaves an invite already showing as it is. */
-export function useOpenHeldInvite(): void {
+/** At sign-in, opens the link held for it once the signed-in stack can navigate; `navigate`
+ * leaves one already showing as it is. */
+export function useOpenHeldLink(): void {
   const ready = useRootNavigationState()?.key !== undefined;
   const open = useEffectEvent(() => {
-    const token = takeHeldInvite();
+    const link = takeHeldLink();
 
-    if (token) router.navigate({ pathname: "/invite/[token]", params: { token } });
+    if (link) router.navigate(link);
   });
 
   useEffect(() => {
@@ -80,9 +96,9 @@ export async function redirectLink({
 }): Promise<string> {
   const appPath = APP_PATH.exec(path)?.[1] ?? path;
 
-  const invite = INVITE.exec(appPath)?.[1];
+  const link = heldLinkOf(appPath);
 
-  if (invite && !getAuthTransportSnapshot().hasActiveSession) held = invite;
+  if (link && !getAuthTransportSnapshot().hasActiveSession) held = link;
   if (!initial && isSheetOpen()) {
     router.dismissAll();
     await new Promise((resolve) => setTimeout(resolve, DISMISS_MS));
