@@ -39,7 +39,7 @@ interface GroceryListProps {
     updates: { id: string; sortOrder: number; storeId?: string | null }[]
   ) => void;
   onMarkAllDoneInStore?: (storeId: string | null) => void;
-  onDeleteDoneInStore?: (storeId: string | null) => void;
+  onArchiveDoneInStore?: (storeId: string | null) => void;
   onClearAllInStore?: (storeId: string | null, storeName: string) => void;
   getRecipeNameForGrocery?: (grocery: GroceryDto) => string | null;
   /** Whether to group similar ingredients together */
@@ -63,7 +63,7 @@ function GroceryListContent({
   onDelete,
   onReorderInStore,
   onMarkAllDoneInStore,
-  onDeleteDoneInStore,
+  onArchiveDoneInStore,
   onClearAllInStore,
   getRecipeNameForGrocery,
   groupSimilarIngredients = false,
@@ -137,7 +137,7 @@ function GroceryListContent({
                 store={null}
                 onClearAllInStore={onClearAllInStore}
                 onDelete={onDelete}
-                onDeleteDoneInStore={onDeleteDoneInStore}
+                onArchiveDoneInStore={onArchiveDoneInStore}
                 onEdit={onEdit}
                 onMarkAllDoneInStore={onMarkAllDoneInStore}
                 onToggle={onToggle}
@@ -167,7 +167,7 @@ function GroceryListContent({
                   store={store}
                   onClearAllInStore={onClearAllInStore}
                   onDelete={onDelete}
-                  onDeleteDoneInStore={onDeleteDoneInStore}
+                  onArchiveDoneInStore={onArchiveDoneInStore}
                   onEdit={onEdit}
                   onMarkAllDoneInStore={onMarkAllDoneInStore}
                   onToggle={onToggle}
@@ -211,7 +211,7 @@ function GroceryListContent({
               store={null}
               onClearAllInStore={onClearAllInStore}
               onDelete={onDelete}
-              onDeleteDoneInStore={onDeleteDoneInStore}
+              onArchiveDoneInStore={onArchiveDoneInStore}
               onEdit={onEdit}
               onMarkAllDoneInStore={onMarkAllDoneInStore}
               onToggle={onToggle}
@@ -237,7 +237,7 @@ function GroceryListContent({
               store={store}
               onClearAllInStore={onClearAllInStore}
               onDelete={onDelete}
-              onDeleteDoneInStore={onDeleteDoneInStore}
+              onArchiveDoneInStore={onArchiveDoneInStore}
               onEdit={onEdit}
               onMarkAllDoneInStore={onMarkAllDoneInStore}
               onToggle={onToggle}

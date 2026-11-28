@@ -114,7 +114,7 @@ export function GroceriesListScreen() {
               stores={stores}
               onClearAllInStore={handleClearAllInStore}
               onDelete={handleDelete}
-              onDeleteDoneInStore={archiveDoneInStore}
+              onArchiveDoneInStore={archiveDoneInStore}
               onEdit={handleEdit}
               onMarkAllDoneInStore={markAllDoneInStore}
               onReorderInStore={reorderGroceriesInStore}

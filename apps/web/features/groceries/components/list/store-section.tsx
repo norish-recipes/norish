@@ -39,7 +39,7 @@ interface StoreSectionProps {
   defaultExpanded?: boolean;
   // Every Store gets the same three, so a Store whose rows did not change does not render.
   onMarkAllDoneInStore?: (storeId: string | null) => void;
-  onDeleteDoneInStore?: (storeId: string | null) => void;
+  onArchiveDoneInStore?: (storeId: string | null) => void;
   onClearAllInStore?: (storeId: string | null, storeName: string) => void;
   getRecipeNameForGrocery?: (grocery: GroceryDto) => string | null;
 }
@@ -59,7 +59,7 @@ function StoreSectionComponent({
   onDelete,
   defaultExpanded = true,
   onMarkAllDoneInStore,
-  onDeleteDoneInStore,
+  onArchiveDoneInStore,
   onClearAllInStore,
   getRecipeNameForGrocery,
 }: StoreSectionProps) {
@@ -193,7 +193,7 @@ function StoreSectionComponent({
 
   const actions = {
     onMarkAllDone: onMarkAllDoneInStore && (() => onMarkAllDoneInStore(storeId)),
-    onDeleteDone: onDeleteDoneInStore && (() => onDeleteDoneInStore(storeId)),
+    onDeleteDone: onArchiveDoneInStore && (() => onArchiveDoneInStore(storeId)),
     onClearAll: onClearAllInStore && (() => onClearAllInStore(storeId, name)),
   };
 
