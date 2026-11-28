@@ -42,3 +42,18 @@ Rejected:
 ## Still to run (needs Docker)
 
 Full gates; ticket 12's UI pass on the simulator; the whole E2E suite (`CI=1 TZ=UTC`, four shards, then base-path).
+
+## Fix round (2026-11-28, without Docker)
+
+- Server (`0885166df..0e234306b`): F1-F10 fixed. The "busy" error string is older than the run and was left. Migration 0101 renames `share_link_copies` to `saved_copies`.
+- Clients (`0e234306b..5e0beada2`): F11-F16 fixed, plus the rollback of a refused cookbook change and recipe links in text shown only where the reader may view them.
+- Docs (`f82604e6f`): F17 fixed; the format check and the docs build pass.
+- Ran green at `5e0beada2`: `deps:cycles`, `format:check`, `i18n:check`, `lint`, `typecheck`, `build`, and the web, mobile, shared and shared-react tests.
+- Never run since ticket 12's fix round (Docker down): the db, trpc, api, shared-server, auth and queue tests, including the new tests of F1-F4 and F6; every E2E spec; ticket 12's UI pass on the simulator.
+
+## To resume when Docker answers
+
+1. Full gates on HEAD.
+2. UI pass for ticket 12 (in-app Share Link screens, "Open in app" in the simulator's Safari, the invite on a signed-out phone) and the unseen ticket 10 iOS fixes. The UI pass builds iOS into one folder and deletes it afterwards.
+3. The whole E2E suite with `CI=1 TZ=UTC`: four shards, then base-path with its own build; a failing spec is rerun alone with repeats.
+4. Prune `.turbo/cache` by age before the E2E run.
