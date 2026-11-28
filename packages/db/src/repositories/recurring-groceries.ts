@@ -18,7 +18,7 @@ import { getTodayString, shouldBeActive } from "@norish/shared/lib/recurrence/ca
 
 import type { CreatedGroceries } from "./groceries";
 import type { MutationOutcome } from "./mutation-outcomes";
-import { createGroceries } from "./groceries";
+import { createGroceries, lockGroceryList } from "./groceries";
 import { assertOwnReferences, householdRow, ownRowIds } from "./household-rows";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 
@@ -311,6 +311,9 @@ export async function checkRecurringGrocery(input: {
 > {
   try {
     const result = await db.transaction(async (trx) => {
+      // A line done between an add's read of the list and its write would be merged into.
+      await lockGroceryList(trx, input.householdId);
+
       const [groceryRow] = await trx
         .update(groceries)
         .set({ isDone: input.isDone, version: sql`${groceries.version} + 1` })
@@ -369,6 +372,9 @@ export async function deleteRecurringGroceryById(
   version?: number
 ): Promise<{ stale: boolean; deletedGroceryIds: string[] }> {
   return await db.transaction(async (trx) => {
+    // Its lines go too, so it waits for an add planning a merge into one.
+    await lockGroceryList(trx, householdId);
+
     // Capture linked grocery ids before the delete: the FK ON DELETE SET NULL
     // would clear recurringGroceryId, making them unfindable afterwards.
     const linked = await trx

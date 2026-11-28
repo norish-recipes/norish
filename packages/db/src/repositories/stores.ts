@@ -25,6 +25,7 @@ import {
 
 import { listAislesByStoreIds, saveStoreAisles } from "./aisles";
 import { deleteGroceriesAt } from "./archived-groceries";
+import { lockGroceryList } from "./groceries";
 import { assertOwnReferences, householdRow, ownRowIds } from "./household-rows";
 
 // Fuse.js configuration for ingredient name fuzzy matching
@@ -211,6 +212,9 @@ export async function deleteStore(
   stale: boolean;
 }> {
   return await db.transaction(async (trx) => {
+    // It removes or moves several of the list's lines, so it waits for an add planning its merges.
+    await lockGroceryList(trx, householdId);
+
     let deletedGroceryIds: string[] = [];
     const movedGroceries: GroceryDto[] = [];
     const keepMoved = (rows: unknown[]) => {
