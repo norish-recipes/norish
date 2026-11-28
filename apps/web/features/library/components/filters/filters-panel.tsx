@@ -21,7 +21,7 @@ import { useTranslations } from "next-intl";
 
 import type { FilterMode } from "@norish/shared/contracts";
 import { useCategoriesQuery, useTagsQuery } from "@norish/shared-react/config";
-import { useHiddenItemVisibility } from "@norish/shared-react/reader";
+import { useFromChoices, useHiddenItemVisibility } from "@norish/shared-react/reader";
 import { COOKING_TIME_OPTIONS, useFiltersDraft } from "@norish/shared-react/recipes";
 import StarRating from "@norish/ui/star-rating";
 
@@ -92,12 +92,14 @@ function FiltersContent({ onOpenChange }: Omit<FiltersPanelProps, "open">) {
     draft,
     update,
     toggleTag,
+    toggleFrom,
     toggleCategory,
     toggleCookingTime,
     decideSortOrder,
     reset,
     apply,
   } = useFiltersDraft();
+  const fromChoices = useFromChoices();
   const { categories: householdCategories } = useCategoriesQuery();
   const categoryLabel = useCategoryLabel();
   // A stored filter stays visible, so it can be cleared, even once the list drops it.
@@ -277,6 +279,30 @@ function FiltersContent({ onOpenChange }: Omit<FiltersPanelProps, "open">) {
             })}
           </div>
         </Section>
+
+        {/* From: whose recipes, while another household shares its own (ADR-0045). */}
+        {fromChoices.length > 0 && (
+          <Section placement="panel" title={t("from")}>
+            <div className="flex flex-wrap gap-1">
+              {fromChoices.map((household) => {
+                const active = draft.from.includes(household.id);
+
+                return (
+                  <ChipButton
+                    key={household.id}
+                    aria-pressed={active}
+                    className="h-7 cursor-pointer px-2 text-[11px]"
+                    color={active ? "accent" : "default"}
+                    variant={active ? "primary" : "tertiary"}
+                    onClick={() => toggleFrom(household.id)}
+                  >
+                    {household.name}
+                  </ChipButton>
+                );
+              })}
+            </div>
+          </Section>
+        )}
 
         {/* Categories */}
         <Section placement="panel" title={t("categories")}>

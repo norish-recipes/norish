@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { OfflineUnavailable } from "@/app/~offline/offline-unavailable";
+import { HouseholdCopyPill } from "@/components/recipes/shared-copy-pill";
 import { ErrorView } from "@/components/shared/error-view";
 import { NotFoundView } from "@/components/shared/not-found-view";
 import { ScreenWakeLock } from "@/features/recipes/components/page/page-wake-lock";
@@ -17,6 +18,7 @@ import { useTranslations } from "next-intl";
 import type { LibraryTypeFilter } from "@norish/shared/contracts";
 import { useIngredientsSubscription } from "@norish/shared-react/config";
 import { useIngredientIcons } from "@norish/shared-react/ingredients";
+import { useRecipePermissions } from "@norish/shared-react/reader";
 import {
   LoadedPageRecipe,
   RecipePageProvider,
@@ -43,6 +45,7 @@ function RecipePageContent({ recipeId, libraryType }: RecipeScreenProps) {
   const { recipe, state, retry } = useRecipeQuery(recipeId);
   const t = useTranslations("recipes.detail");
   const [printOpen, setPrintOpen] = useState(false);
+  const { sharedFrom } = useRecipePermissions();
 
   useAutoConversion();
   // Every surface of the page names the recipe's foods: its lines, cooking mode, the steps' chips.
@@ -77,6 +80,11 @@ function RecipePageContent({ recipeId, libraryType }: RecipeScreenProps) {
           <RecipePageMobile libraryType={libraryType} onPrint={() => setPrintOpen(true)} />
         </div>
         <RecipePrint open={printOpen} onOpenChange={setPrintOpen} />
+        <HouseholdCopyPill
+          id={recipe.id}
+          kind="recipe"
+          shared={sharedFrom(recipe.householdId) !== null}
+        />
       </RecipePageTint>
     </LoadedPageRecipe>
   );

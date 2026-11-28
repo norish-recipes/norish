@@ -59,7 +59,7 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
   } = useOverlayState();
   const router = useRouter();
 
-  const { canEditRecipe, canDeleteRecipe } = useRecipePermissions();
+  const { canEditRecipe, canDeleteRecipe, sharedFrom } = useRecipePermissions();
   const isAIEnabled = usePermissions((p) => p.isAIEnabled);
   const { deleteRecipes } = useRecipesMutations();
   const recipe = useLoadedPageRecipe();
@@ -84,27 +84,37 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
     router.push("/");
   };
 
+  // A recipe only shared with the household is read and saved, never planned or filed.
+  const usable = !sharedFrom(recipe.householdId);
   const menuItems: MenuItem[] = [
-    {
-      key: "plan",
-      label: t("plan"),
-      icon: <CalendarDaysIcon className="size-4" />,
-      onPress: () => setOpenCalendar(true),
-    },
+    ...(usable
+      ? [
+          {
+            key: "plan",
+            label: t("plan"),
+            icon: <CalendarDaysIcon className="size-4" />,
+            onPress: () => setOpenCalendar(true),
+          },
+        ]
+      : []),
     {
       key: "groceries",
       label: t("groceries"),
       icon: <ShoppingCartIcon className="size-4" />,
       onPress: () => setOpenGroceries(true),
     },
-    {
-      // Filing needs only view on the recipe and edit on the cookbook, so
-      // this is offered to every reader who can see the page (ADR-0027).
-      key: "cookbooks",
-      label: t("cookbooks"),
-      icon: <CookbookIconSolid className="size-4" />,
-      onPress: () => setOpenCookbooks(true),
-    },
+    ...(usable
+      ? [
+          {
+            // Filing needs only use of the recipe and edit on the cookbook, so
+            // this is offered to every reader who may use it (ADR-0027).
+            key: "cookbooks",
+            label: t("cookbooks"),
+            icon: <CookbookIconSolid className="size-4" />,
+            onPress: () => setOpenCookbooks(true),
+          },
+        ]
+      : []),
   ];
   if (canEdit) {
     menuItems.push({

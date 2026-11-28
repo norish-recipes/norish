@@ -56,6 +56,7 @@ export type MockReader = {
 export async function mockReader(read: () => MockReader = () => ({})) {
   const {
     normalizePermissionsData,
+    selectSharedFrom,
     hiddenItemVisibility,
     HIDDEN_ITEMS,
     partitionHiddenItems,
@@ -107,7 +108,15 @@ export async function mockReader(read: () => MockReader = () => ({})) {
       canViewRecipe: () => true,
       canEditRecipe: read().canEditRecipe ?? (() => true),
       canDeleteRecipe: read().canDeleteRecipe ?? (() => true),
+      sharedFrom: (householdId: string) => selectSharedFrom(permissions(), householdId),
     }),
+    useFromChoices: () => {
+      const { householdId, recipeSharers } = permissions();
+
+      return householdId && recipeSharers.length > 0
+        ? [{ id: householdId, name: "Ours" }, ...recipeSharers]
+        : [];
+    },
     useActiveAllergies: () => {
       const allergies = read().allergies ?? [];
 

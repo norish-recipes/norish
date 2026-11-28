@@ -39,7 +39,7 @@ export default function RecipeSelectionBar({
   const tActions = useTranslations("common.actions");
   const tToasts = useTranslations("recipes.toasts");
   const router = useRouter();
-  const { canDeleteRecipe, canEditRecipe } = useRecipePermissions();
+  const { canDeleteRecipe, canEditRecipe, sharedFrom } = useRecipePermissions();
   const { deleteRecipes } = useRecipesMutations();
   const { setMembership } = useCookbooksMutations();
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -77,6 +77,8 @@ export default function RecipeSelectionBar({
 
   const deletable = selected.filter((recipe) => canDeleteRecipe(recipe.householdId));
   const recipeIds = selected.map((recipe) => recipe.id);
+  // A recipe only shared with the household is never filed.
+  const filable = selected.filter((recipe) => !sharedFrom(recipe.householdId)).map(({ id }) => id);
   // Cookbooks answer to the recipe permission policy (ADR-0027).
   const canRemove = cookbook ? canEditRecipe(cookbook.householdId) : false;
 
@@ -121,15 +123,17 @@ export default function RecipeSelectionBar({
           {t("count", { count: shownCount })}
         </ActionBar.Prefix>
         <ActionBar.Content>
-          <Button
-            className={actionBarButtonClassName}
-            size="sm"
-            variant="ghost"
-            onPress={() => setCookbooksOpen(true)}
-          >
-            <BookOpenIcon className="size-4" />
-            <ActionBar.Label>{t("addToCookbook")}</ActionBar.Label>
-          </Button>
+          {filable.length > 0 && (
+            <Button
+              className={actionBarButtonClassName}
+              size="sm"
+              variant="ghost"
+              onPress={() => setCookbooksOpen(true)}
+            >
+              <BookOpenIcon className="size-4" />
+              <ActionBar.Label>{t("addToCookbook")}</ActionBar.Label>
+            </Button>
+          )}
           {canRemove && (
             <Button
               className={twMerge(actionBarButtonClassName, "text-warning")}
@@ -177,11 +181,11 @@ export default function RecipeSelectionBar({
       <MiniCookbooks
         excludeCookbookId={cookbook?.id}
         open={cookbooksOpen}
-        recipeIds={recipeIds}
+        recipeIds={filable}
         onOpenChange={setCookbooksOpen}
         onSaved={(filed) => {
           clear();
-          announceFiled(filed, recipeIds.length);
+          announceFiled(filed, filable.length);
         }}
       />
     </>

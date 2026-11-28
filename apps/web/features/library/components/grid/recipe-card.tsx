@@ -12,6 +12,7 @@ import { isCheckboxEvent, RoundCheckbox } from "@/components/round-checkbox";
 import { DeleteRecipeModal } from "@/components/shared/delete-recipe-modal";
 import DoubleTapContainer from "@/components/shared/double-tap-container";
 import HeartButton from "@/components/shared/heart-button";
+import { SharedFromChip } from "@/components/shared/household-mark";
 import SmartMarkdownRenderer from "@/components/shared/smart-markdown-renderer";
 import { useRecipeLeaving } from "@/features/library/components/selection";
 import { useMountedOnceOpened } from "@/features/library/hooks";
@@ -118,7 +119,8 @@ function RecipeCardComponent({
   // is standing is what the recipe's back link should offer.
   const pathname = usePathname();
   const rowRef = useRef<SwipeableRowRef>(null);
-  const { canDeleteRecipe } = useRecipePermissions();
+  const { canDeleteRecipe, sharedFrom: sharedFromOf } = useRecipePermissions();
+  const sharedFrom = sharedFromOf(recipe.householdId);
   const [open, setOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [groceriesOpen, setGroceriesOpen] = useState(false);
@@ -132,8 +134,11 @@ function RecipeCardComponent({
   } = useOverlayState();
   const t = useTranslations("recipes.card");
   const tCookbooks = useTranslations("recipes.cookbooks");
+  const tCopy = useTranslations("recipes.savedCopy");
   const format = useFormatter();
-  const { showRatings, showFavorites } = useHiddenItemVisibility();
+  const { showRatings, showFavorites: favoritesShown } = useHiddenItemVisibility();
+  // A recipe only shared with the reader's household can't be favourited or planned.
+  const showFavorites = favoritesShown && !sharedFrom;
 
   // Automatically prefetch recipe when card enters viewport
   const cardRef = useRecipePrefetch<HTMLAnchorElement>(recipe.id);
@@ -235,13 +240,17 @@ function RecipeCardComponent({
       onPress: () => setGroceriesOpen(true),
       label: t("viewGroceries"),
     },
-    {
-      key: "calendar",
-      icon: CalendarDaysIcon,
-      color: "warning",
-      onPress: () => setCalendarOpen(true),
-      label: t("addToCalendar"),
-    },
+    ...(sharedFrom
+      ? []
+      : [
+          {
+            key: "calendar",
+            icon: CalendarDaysIcon,
+            color: "warning",
+            onPress: () => setCalendarOpen(true),
+            label: t("addToCalendar"),
+          } satisfies SwipeAction,
+        ]),
   ];
 
   if (onRemoveFromCookbook) {
@@ -437,6 +446,14 @@ function RecipeCardComponent({
                   onSingleTap={handleNavigate}
                 >
                   {recipeImage("h-8 w-8")}
+                  {sharedFrom && (
+                    <div className="absolute top-2 left-2 z-20">
+                      <SharedFromChip
+                        label={tCopy("sharedBy", { name: sharedFrom.name })}
+                        name={sharedFrom.name}
+                      />
+                    </div>
+                  )}
                   {showFavorites && (
                     <div className="pointer-events-auto absolute top-2 left-2 z-20">
                       <HeartButton
@@ -526,6 +543,7 @@ function RecipeCardComponent({
                         else rowRef.current?.openRow();
                       }
                 }
+                sharedFrom={sharedFrom?.name}
                 onToggleFavorite={showFavorites ? handleToggleFavorite : undefined}
               />
 

@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
+import { SharedCopyPill } from "@/components/recipes/shared-copy-pill";
 import { AuthLanguageSelector } from "@/components/shared/auth-language-selector";
 import { NotFoundView } from "@/components/shared/not-found-view";
 import { TimerTicker } from "@/components/timer-dock";
 import RecipePageTint from "@/features/recipes/components/read-only/recipe-page-tint";
 import { PlannedForHeading } from "@/features/recipes/components/share/planned-for-heading";
 import { SharedCookbookPage } from "@/features/recipes/components/share/shared-cookbook-page";
-import { SharedCopyPill } from "@/features/recipes/components/share/shared-copy-pill";
 import { SharedRecipePageDesktop } from "@/features/recipes/components/share/shared-recipe-page-desktop";
 import { SharedRecipePageMobile } from "@/features/recipes/components/share/shared-recipe-page-mobile";
 import RecipeSkeleton from "@/features/recipes/components/skeleton/recipe-skeleton";

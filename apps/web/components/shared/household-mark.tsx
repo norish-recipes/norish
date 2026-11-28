@@ -27,3 +27,18 @@ export function HouseholdMark({
     </span>
   );
 }
+
+/** What another household shares, marked in place: its name on the same clay, where the heart
+ * would be (a shared recipe or cookbook can't be favourited). */
+export function SharedFromChip({ name, label }: { name: string; label: string }) {
+  return (
+    <span
+      aria-label={label}
+      className="bg-household text-household-foreground inline-flex h-6 max-w-40 items-center gap-1 rounded-full px-2 text-xs font-medium shadow-md"
+      role="img"
+    >
+      <UserGroupIcon aria-hidden className="size-3.5 shrink-0" />
+      <span className="truncate">{name}</span>
+    </span>
+  );
+}

@@ -41,6 +41,8 @@ type CookingModeProps = {
    * for is never scrolled off screen and never covers a running timer.
    */
   floating?: boolean;
+  /** Which corner the floating pill keeps. */
+  align?: "start" | "end";
 };
 
 const SWIPE_THRESHOLD = 56;
@@ -49,6 +51,7 @@ export default function CookingMode({
   className = "",
   fullWidth = false,
   floating = false,
+  align = "start",
 }: CookingModeProps) {
   const recipe = useLoadedPageRecipe();
   const displayIngredients = usePageIngredients();
@@ -63,7 +66,7 @@ export default function CookingMode({
   const isDesktop = !useIsMobile();
   // The cook pill leaves with the nav rather than shrinking with it: a reader
   // scrolling the recipe is reading, and it is one gesture away when they stop.
-  const floatingDock = useFloatingDock({ align: "start", hideWithNav: true });
+  const floatingDock = useFloatingDock({ align, hideWithNav: true });
   const [isOpen, setIsOpen] = useState(false);
   const [activeView, setActiveView] = useState<CookingModeView>("steps");
   const [activeStep, setActiveStep] = useState(0);

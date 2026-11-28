@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import CookbookCover from "@/components/cookbooks/cookbook-cover";
 import { CookbookIconSolid } from "@/components/cookbooks/cookbook-icon";
 import { CardFacts } from "@/components/recipes/card-facts";
+import { SharedFromChip } from "@/components/shared/household-mark";
 import {
   CookbookAddRecipesPanel,
   CookbookEditPanel,
@@ -67,7 +68,9 @@ function CookbookCardComponent({
   const pathname = usePathname();
   const rowRef = useRef<SwipeableRowRef>(null);
   const t = useTranslations("recipes.cookbooks");
-  const { canEditRecipe, canDeleteRecipe } = useRecipePermissions();
+  const { canEditRecipe, canDeleteRecipe, sharedFrom: sharedFromOf } = useRecipePermissions();
+  const sharedFrom = sharedFromOf(cookbook.householdId);
+  const tCopy = useTranslations("recipes.savedCopy");
   const [rowOpen, setRowOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   // The edit panel reads this cookbook's members, and cards are virtualized:
@@ -226,6 +229,13 @@ function CookbookCardComponent({
     </div>
   );
 
+  // Another household's cookbook, marked where a recipe's heart would be.
+  const sharedMark = sharedFrom ? (
+    <div className="absolute top-2 left-2 z-20">
+      <SharedFromChip label={tCopy("sharedBy", { name: sharedFrom.name })} name={sharedFrom.name} />
+    </div>
+  ) : null;
+
   /**
    * The mark that says this row is a cookbook rather than a recipe.
    *
@@ -269,6 +279,7 @@ function CookbookCardComponent({
                   images={cookbook.coverImages}
                   title={cookbook.title}
                 />
+                {sharedMark}
               </div>
 
               <Card.Content className="relative flex h-full min-w-0 flex-1 flex-col justify-center py-3 pr-4 pl-4 md:pr-12">
@@ -321,6 +332,7 @@ function CookbookCardComponent({
                 title={cookbook.title}
               />
               {coverMetadata}
+              {sharedMark}
               {allergens.length > 0 && (
                 <div className="absolute inset-x-0 bottom-0 z-30 flex flex-wrap gap-2 overflow-hidden p-2">
                   <CookbookAllergenChips allergens={allergens} chipClassName="shadow-md" />

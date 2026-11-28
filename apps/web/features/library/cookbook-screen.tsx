@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { HouseholdCopyPill } from "@/components/recipes/shared-copy-pill";
 import ShareLinkPanel from "@/components/share-link-panel";
+import { SharedFromChip } from "@/components/shared/household-mark";
 import { NotFoundView } from "@/components/shared/not-found-view";
 import { PillMenuItem } from "@/components/shared/pill-menu-item";
 import CookbookMembers from "@/features/library/components/grid/cookbook-members";
@@ -51,7 +53,8 @@ export function CookbookScreen({ cookbookId }: { cookbookId: string }) {
   const tActions = useTranslations("recipes.actions");
   const { cookbook, isNotFound } = useCookbookQuery(cookbookId);
   const { deleteCookbook } = useCookbooksMutations();
-  const { canEditRecipe, canDeleteRecipe } = useRecipePermissions();
+  const { canEditRecipe, canDeleteRecipe, sharedFrom: sharedFromOf } = useRecipePermissions();
+  const tCopy = useTranslations("recipes.savedCopy");
   const [menuOpen, setMenuOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -76,75 +79,83 @@ export function CookbookScreen({ cookbookId }: { cookbookId: string }) {
   // Cookbooks answer to the recipe permission policy (ADR-0027).
   const canEdit = canEditRecipe(cookbook.householdId);
   const canDelete = canDeleteRecipe(cookbook.householdId);
+  const sharedFrom = sharedFromOf(cookbook.householdId);
 
   return (
     <section aria-labelledby={COOKBOOK_HEADING_ID} className="flex min-h-0 flex-1 flex-col">
       <RecipeViewModeTabs>
         <CookbookHeader
           actions={
-            (canEdit || canDelete) && (
-              <Dropdown isOpen={menuOpen} onOpenChange={setMenuOpen}>
-                <Button
-                  isIconOnly
-                  aria-label={t("options")}
-                  className={`transition active:scale-95 ${cssHeaderIconControl}`}
-                  size="md"
-                  variant="tertiary"
-                >
-                  <EllipsisHorizontalIcon className={cssHeaderIcon} />
-                </Button>
-                <Dropdown.Popover className="bg-overlay z-[500]" placement="bottom end">
-                  <Dropdown.Menu aria-label={t("options")}>
-                    {/* The menu closes before the action runs, so its items cannot rebuild
+            sharedFrom ? (
+              <SharedFromChip
+                label={tCopy("sharedBy", { name: sharedFrom.name })}
+                name={sharedFrom.name}
+              />
+            ) : (
+              (canEdit || canDelete) && (
+                <Dropdown isOpen={menuOpen} onOpenChange={setMenuOpen}>
+                  <Button
+                    isIconOnly
+                    aria-label={t("options")}
+                    className={`transition active:scale-95 ${cssHeaderIconControl}`}
+                    size="md"
+                    variant="tertiary"
+                  >
+                    <EllipsisHorizontalIcon className={cssHeaderIcon} />
+                  </Button>
+                  <Dropdown.Popover className="bg-overlay z-[500]" placement="bottom end">
+                    <Dropdown.Menu aria-label={t("options")}>
+                      {/* The menu closes before the action runs, so its items cannot rebuild
                         mid-exit and steal focus from the panel the action opens. */}
-                    {canEdit ? (
-                      <PillMenuItem
-                        icon={<PlusIcon className="size-4" />}
-                        id="add"
-                        label={t("addRecipes")}
-                        onPress={() => {
-                          setMenuOpen(false);
-                          setAddOpen(true);
-                        }}
-                      />
-                    ) : null}
-                    {canEdit ? (
-                      <PillMenuItem
-                        icon={<PencilSquareIcon className="size-4" />}
-                        id="edit"
-                        label={t("editTitle")}
-                        onPress={() => {
-                          setMenuOpen(false);
-                          setEditOpen(true);
-                        }}
-                      />
-                    ) : null}
-                    {canEdit ? (
-                      <PillMenuItem
-                        icon={<ShareIcon className="size-4" />}
-                        id="share"
-                        label={tActions("share")}
-                        onPress={() => {
-                          setMenuOpen(false);
-                          setShareOpen(true);
-                        }}
-                      />
-                    ) : null}
-                    {canDelete ? (
-                      <PillMenuItem
-                        danger
-                        icon={<TrashIcon className="size-4" />}
-                        id="delete"
-                        label={t("deleteTitle")}
-                        onPress={() => {
-                          setMenuOpen(false);
-                          setDeleteOpen(true);
-                        }}
-                      />
-                    ) : null}
-                  </Dropdown.Menu>
-                </Dropdown.Popover>
-              </Dropdown>
+                      {canEdit ? (
+                        <PillMenuItem
+                          icon={<PlusIcon className="size-4" />}
+                          id="add"
+                          label={t("addRecipes")}
+                          onPress={() => {
+                            setMenuOpen(false);
+                            setAddOpen(true);
+                          }}
+                        />
+                      ) : null}
+                      {canEdit ? (
+                        <PillMenuItem
+                          icon={<PencilSquareIcon className="size-4" />}
+                          id="edit"
+                          label={t("editTitle")}
+                          onPress={() => {
+                            setMenuOpen(false);
+                            setEditOpen(true);
+                          }}
+                        />
+                      ) : null}
+                      {canEdit ? (
+                        <PillMenuItem
+                          icon={<ShareIcon className="size-4" />}
+                          id="share"
+                          label={tActions("share")}
+                          onPress={() => {
+                            setMenuOpen(false);
+                            setShareOpen(true);
+                          }}
+                        />
+                      ) : null}
+                      {canDelete ? (
+                        <PillMenuItem
+                          danger
+                          icon={<TrashIcon className="size-4" />}
+                          id="delete"
+                          label={t("deleteTitle")}
+                          onPress={() => {
+                            setMenuOpen(false);
+                            setDeleteOpen(true);
+                          }}
+                        />
+                      ) : null}
+                    </Dropdown.Menu>
+                  </Dropdown.Popover>
+                </Dropdown>
+              )
             )
           }
           cookbook={cookbook}
@@ -169,6 +180,8 @@ export function CookbookScreen({ cookbookId }: { cookbookId: string }) {
         target={{ kind: "cookbook", id: cookbook.id }}
         onOpenChange={setShareOpen}
       />
+
+      <HouseholdCopyPill id={cookbook.id} kind="cookbook" shared={sharedFrom !== null} />
 
       <DeleteCookbookModal
         isOpen={deleteOpen}
