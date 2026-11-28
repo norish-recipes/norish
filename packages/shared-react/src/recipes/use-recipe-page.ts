@@ -1,7 +1,7 @@
 "use client";
 
 import { use, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 
 import type {
   FullRecipeDTO,
@@ -14,6 +14,7 @@ import type { RecipeEnrichmentResult } from "./use-recipe-enrichment";
 import { useTRPC } from "../trpc";
 import {
   LoadedRecipeContext,
+  ShownRecipeContext,
   useRecipePageStore,
   useRecipePageStoreApi,
 } from "./recipe-page-store";
@@ -22,13 +23,21 @@ import { servingsShown } from "./servings";
 import { useConvertMutation } from "./use-convert-mutation";
 import { useRecipeEnrichment } from "./use-recipe-enrichment";
 
-/** The page's recipe from the Query cache; renders on its data only. */
+/** The page's recipe from the Query cache, renders on its data only; one shown from a Share Link
+ * is the one it was handed. */
 export function usePageRecipe(): FullRecipeDTO | null {
   const trpc = useTRPC();
   const recipeId = useRecipePageStore((state) => state.recipeId);
-  const { data } = useQuery(trpc.recipes.get.queryOptions({ id: recipeId }));
+  const shown = use(ShownRecipeContext) !== null;
+  const held = use(LoadedRecipeContext);
+  const { data } = useQuery(trpc.recipes.get.queryOptions(shown ? skipToken : { id: recipeId }));
 
-  return data ?? null;
+  return shown ? held : (data ?? null);
+}
+
+/** The Share Link the page's recipe was shown from; null for a recipe read by its id. */
+export function useShownLink() {
+  return use(ShownRecipeContext);
 }
 
 /** The page's recipe, for the pieces drawn inside `LoadedPageRecipe`. */
@@ -63,7 +72,7 @@ export function usePageIngredients(): RecipeIngredientsDto[] {
 export function usePageEnrichment(): RecipeEnrichmentResult {
   const recipeId = useRecipePageStore((state) => state.recipeId);
 
-  return useRecipeEnrichment(recipeId);
+  return useRecipeEnrichment(useShownLink() ? null : recipeId);
 }
 
 type RecipeConversionResult = {

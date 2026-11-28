@@ -90,6 +90,8 @@ export { useUnitFormatter } from "./use-unit-formatter";
 export {
   createRecipePageStore,
   LoadedPageRecipe,
+  ShownPageRecipe,
+  type ShownLink,
   RecipePageProvider,
   RecipePageStores,
   useRecipePageStore,
@@ -102,7 +104,9 @@ export {
   usePageRecipe,
   usePageServings,
   useRecipeConversion,
+  useShownLink,
 } from "./use-recipe-page";
+export { sharedCookbookAsPage, sharedRecipeAsPage } from "./shared-recipe-as-page";
 export {
   COOKING_TIME_OPTIONS,
   nextSortOrder,

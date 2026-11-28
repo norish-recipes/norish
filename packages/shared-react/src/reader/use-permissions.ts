@@ -1,7 +1,7 @@
 "use client";
 
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { createContext, use, useEffect } from "react";
 import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { PayloadOf } from "@norish/shared/contracts/realtime/catalogue";
@@ -46,6 +46,10 @@ export function useReaderOwner(): { userId: string; householdId: string } | null
 
 type HouseholdRow = { householdId: string };
 
+/** True below a page showing what a Share Link gives: the reader holds nothing on it, so may do
+ * nothing with it, whatever the policy says of its household. */
+export const NoRightsContext = createContext(false);
+
 /** The one answer to what the Reader may do with a recipe or cookbook (`of`) or a plan entry
  * (`ofEntry`), from the server's permissions: until they are read, nothing. */
 export function useRights(): {
@@ -54,7 +58,8 @@ export function useRights(): {
   ofEntry: (entry: HouseholdRow) => EntryRights;
 } {
   const trpc = useTRPC();
-  const { data: access, isLoading } = useQuery({
+  const none = use(NoRightsContext);
+  const { data, isLoading } = useQuery({
     ...trpc.permissions.get.queryOptions(),
     select: (permissions) => {
       const { recipePolicy, householdId, recipeSharers, planSharers } =
@@ -63,6 +68,7 @@ export function useRights(): {
       return { recipePolicy, householdId, recipeSharers, planSharers };
     },
   });
+  const access = none ? undefined : data;
 
   return {
     isLoading,

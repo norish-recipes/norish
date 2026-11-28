@@ -19,7 +19,7 @@ import {
 import { useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
 import { sameConversion, useRecipePageStore, useRecipePageStoreApi } from "./recipe-page-store";
-import { useLoadedPageRecipe, useRecipeConversion } from "./use-recipe-page";
+import { useLoadedPageRecipe, useRecipeConversion, useShownLink } from "./use-recipe-page";
 import { useRecipeQuery } from "./use-recipe-query";
 
 /** The `recipes.convert` message each option is written with. */
@@ -51,6 +51,7 @@ export function useSystemConversion(): SystemConversion {
   const { convertingTo, startConversion } = useRecipeConversion();
   const { showConversion } = useHiddenItemVisibility();
   const isAIEnabled = usePermissions((p) => p.isAIEnabled);
+  const shown = useShownLink() !== null;
 
   const original = recipe.originalSystem ?? recipe.systemUsed;
   const other: MeasurementSystem = original === "metric" ? "us" : "metric";
@@ -80,8 +81,8 @@ export function useSystemConversion(): SystemConversion {
   const currentSystem: MeasurementSystem = convertingTo != null ? convertingTo : recipe.systemUsed;
 
   return {
-    // A recipe with no lines has nothing to convert.
-    isAvailable: showConversion && recipe.recipeIngredients.length > 0,
+    // A recipe with no lines has nothing to convert; a Share Link's is converted only by its Owner.
+    isAvailable: showConversion && recipe.recipeIngredients.length > 0 && !shown,
     options,
     currentSystem,
     isConverting: convertingTo != null,

@@ -7,6 +7,7 @@ import { createStore } from "zustand";
 import type { FullRecipeDTO, RecipeConversion } from "@norish/shared/contracts";
 
 import { createPageStoreContext } from "../page-store";
+import { NoRightsContext } from "../reader/use-permissions";
 
 /** Whether two conversions ask the same of the same recipe version. */
 export const sameConversion = (a: RecipeConversion, b: RecipeConversion) =>
@@ -84,4 +85,30 @@ export function LoadedPageRecipe({
   children: ReactNode;
 }) {
   return <LoadedRecipeContext value={recipe}>{children}</LoadedRecipeContext>;
+}
+
+/** The Share Link a page's recipe was shown from (`recipeId` a recipe of its cookbook). */
+export type ShownLink = { token: string; recipeId: string | null };
+
+/** The link of a recipe shown from a Share Link's view; null for one read by its id. */
+export const ShownRecipeContext = createContext<ShownLink | null>(null);
+
+/** A recipe page drawn from a Share Link's view: the page asks the server nothing about the recipe,
+ * and the reader may do nothing with it but read it. */
+export function ShownPageRecipe({
+  recipe,
+  link,
+  children,
+}: {
+  recipe: FullRecipeDTO;
+  link: ShownLink;
+  children: ReactNode;
+}) {
+  return (
+    <ShownRecipeContext value={link}>
+      <NoRightsContext value>
+        <LoadedPageRecipe recipe={recipe}>{children}</LoadedPageRecipe>
+      </NoRightsContext>
+    </ShownRecipeContext>
+  );
 }
