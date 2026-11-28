@@ -256,6 +256,9 @@ type Undo = HouseholdMark & {
 /** The undos of the list writes still on their way, oldest first. */
 const unsettled = new Set<Undo>();
 
+/** Lists other writes hold for a rollback while on their way, such as a Store delete's. */
+export const heldForRollback = new Set<{ groceries: GroceryDto[] }>();
+
 /** Takes rows the server says are gone off the list, and out of every undo still waiting to run. */
 export function removeGoneGroceries(
   queryClient: QueryClient,
@@ -264,7 +267,9 @@ export function removeGoneGroceries(
 ) {
   const gone = (grocery: GroceryDto) => groceryIds.includes(grocery.id);
 
-  for (const was of unsettled) was.groceries = was.groceries.filter((g) => !gone(g));
+  for (const was of [...unsettled, ...heldForRollback]) {
+    was.groceries = was.groceries.filter((g) => !gone(g));
+  }
   queryClient.setQueryData<GroceriesData>(listKey, (prev) =>
     prev?.groceries.some(gone)
       ? { ...prev, groceries: prev.groceries.filter((g) => !gone(g)) }

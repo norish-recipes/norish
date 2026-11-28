@@ -18,6 +18,7 @@ import {
   shouldPreserveOptimisticUpdate,
 } from "../offline/optimistic-updates";
 import { useTRPC } from "../trpc";
+import { heldForRollback } from "./use-groceries-mutations";
 
 /**
  * The aisles as the Store will carry them once the save lands: a known aisle's
@@ -113,11 +114,15 @@ export function useStoresMutations(): StoresMutationsResult {
     scope: inOrder,
     // The Store's lines go with it, or to Unsorted at the version the server's move leaves.
     onMutate: ({ storeId, deleteGroceries }) => {
+      const list = queryClient.getQueryData<GroceriesData>(groceriesKey);
       const was = {
         stores: queryClient.getQueryData<StoresData>(storesKey),
-        groceries: queryClient.getQueryData<GroceriesData>(groceriesKey),
+        groceries: list && { ...list },
         ...markHousehold(queryClient),
       };
+
+      // A `deleted` event meanwhile prunes it, so a rollback never puts a removed row back.
+      if (was.groceries) heldForRollback.add(was.groceries);
 
       setStoresData((prev) => prev?.filter((s) => s.id !== storeId));
       queryClient.setQueryData<GroceriesData>(groceriesKey, (prev) => {
@@ -146,6 +151,9 @@ export function useStoresMutations(): StoresMutationsResult {
         queryClient.setQueryData(groceriesKey, was.groceries);
       }
       invalidate();
+    },
+    onSettled: (_data, _error, _input, was) => {
+      if (was?.groceries) heldForRollback.delete(was.groceries);
     },
   });
   const reorderOptions = trpc.stores.reorder.mutationOptions({
