@@ -31,7 +31,7 @@ While typing, Norish offers up to three Completions. Choosing one fills the fiel
 - **Deleting one deletes.** Deleting one grocery is the only hard delete. That is also how a typo is forgotten; otherwise it ages out.
 - **No archive UI.** Nobody sees, browses or restores an Archived Grocery.
 - **Retention stays per row.** The nightly cleanup (`packages/queue/src/scheduler/old-groceries-cleanup.ts`) deletes every Archived Grocery, and every done, non-recurring grocery on the list, older than `SCHEDULER_CLEANUP_MONTHS`. No new setting.
-- **No "hit" tracking.** Every add is a row of its own, so a name lives as long as its newest row. Accepting a Completion is an ordinary add.
+- **No "hit" tracking.** A name is remembered through the groceries the household still has under it, on the list or archived. How often counts those groceries. An add can merge into an open line of the same name, so it does not always make a grocery of its own. Accepting a Completion is an ordinary add.
 - **Their own table.** A bulk removal deletes the groceries and remembers each as an Archived Grocery in its own table: the household, the name and the grocery's dates. The list, pricing and realtime behave as for any delete.
 
 ### Matching (`packages/shared`)
