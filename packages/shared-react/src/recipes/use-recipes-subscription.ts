@@ -86,11 +86,8 @@ function prependRecipes(recipes: RecipeDashboardDTO[]) {
 const heldAccess = (queryClient: QueryClient, trpc: ReturnType<typeof useTRPC>) =>
   normalizePermissionsData(queryClient.getQueryData(trpc.permissions.get.queryKey()));
 
-/**
- * Puts recipes that came into being at the top of every list whose filters hold them and whose
- * reader may view them now: a page's From and a picker's use are judged, other filters are reread,
- * and while the permissions are not read every list is. One the reader may not view is dropped.
- */
+/** Puts new recipes the reader may view at the top of each list whose From and use hold them; other
+ * filters, and every list while permissions are unread, are reread. */
 function addToLists(
   queryClient: QueryClient,
   trpc: ReturnType<typeof useTRPC>,

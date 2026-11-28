@@ -121,11 +121,8 @@ export function toSharedCoverUrl(url: string | null, shareToken: string): string
   return filename ? `/share/${shareToken}/cover/${filename}` : null;
 }
 
-/**
- * A recipe as a signed-out reader sees it through a share link: no ids, its
- * media at the shared recipe's own addresses (`sharePath`), and each line's Ingredient Icon by
- * address (`icons`, by Ingredient id), since there is no id to look one up by.
- */
+/** A recipe as a signed-out reader sees it through a Share Link: no ids, its media under
+ * `sharePath`, and each line's Ingredient Icon by address (`icons`, by Ingredient id). */
 export function mapRecipeToPublicRecipeView(
   recipe: FullRecipeDTO,
   sharePath: string,

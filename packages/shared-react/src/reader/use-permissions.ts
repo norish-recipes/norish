@@ -115,9 +115,8 @@ const forgetByHeld = (queryClient: QueryClient, trpc: ReturnType<typeof useTRPC>
     normalizePermissionsData(queryClient.getQueryData(trpc.permissions.get.queryKey()))
   );
 
-/** Rereads what the Reader's Household Shares decide, once one changed or ran out, first dropping
- * what is held of a household no longer in view. The server's list decides; only when it can't be
- * reached does a share past its expiry by the device clock end. */
+/** Rereads what the Reader's Household Shares decide once one changed or ran out, dropping what is
+ * held of a household out of view; offline, a share ends by the device clock. */
 export async function rereadShares(queryClient: QueryClient, trpc: ReturnType<typeof useTRPC>) {
   // Offline, a read waits for the network rather than failing.
   const reached =
