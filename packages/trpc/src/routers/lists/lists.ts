@@ -19,6 +19,7 @@ import {
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { config } from "@norish/shared-server/realtime/config";
 import {
+  announceEntryAcrossShares,
   announceListsChanged,
   announceTakenOverLists,
 } from "@norish/shared-server/realtime/list-changes";
@@ -154,6 +155,7 @@ const rename = authedProcedure
 
     log.info({ userId: ctx.user.id, kind: input.kind, merged }, "List entry renamed");
     await announce(input.kind, scope, renamed.value.households);
+    if (scope !== null) await announceEntryAcrossShares(input.kind, scope, entry.id);
 
     return {
       stale: false,
@@ -174,6 +176,7 @@ const merge = authedProcedure
 
     log.info({ userId: ctx.user.id, kind: input.kind }, "List entries merged");
     await announce(input.kind, scope);
+    if (scope !== null) await announceEntryAcrossShares(input.kind, scope, merged.value.id);
 
     return {
       stale: false,

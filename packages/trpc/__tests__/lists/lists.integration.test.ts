@@ -12,6 +12,7 @@ import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-tes
 vi.mock("@norish/db/repositories/household-shares", () => import("../mocks/household-shares"));
 vi.mock("@norish/shared-server/realtime/lists", () => import("../mocks/realtime/lists"));
 vi.mock("@norish/shared-server/realtime/config", () => import("../mocks/realtime/config"));
+vi.mock("@norish/shared-server/realtime/households", () => import("../mocks/realtime/households"));
 
 describe("the lists router", () => {
   const testBase = new RepositoryTestBase("test_lists_router");
@@ -133,6 +134,47 @@ describe("the lists router", () => {
         { viewPolicy: "household", householdId: helpers.testHouseholdOf(member.id) },
       ])
     );
+  });
+
+  it("tells the households its shares reach, with no content, when a renamed entry is on recipes", async () => {
+    const shares = await import("../mocks/household-shares");
+    const { households: householdEvents } = await import("../mocks/realtime/households");
+    const receiver = crypto.randomUUID();
+
+    await serverConfig.setConfig(
+      "recipe_permission_policy",
+      { view: "household", edit: "household", delete: "household" },
+      null,
+      false
+    );
+    shares.sharedTo.push(receiver);
+    householdEvents.reset();
+
+    const mine = await as(member);
+    const { entry: unused } = await mine.add({ kind: "tag", name: "Unused" });
+    const { entry: soja } = await mine.add({ kind: "tag", name: "Soja" });
+    const { entry: soy } = await mine.add({ kind: "tag", name: "Soy" });
+    const recipe = await helpers.createTestRecipe(member.id, { name: "Soup" });
+    const { replaceRecipeEntryIdsTx } = await import("@norish/db/repositories/list-entries");
+
+    await helpers
+      .getTestDb()
+      .transaction((tx) => replaceRecipeEntryIdsTx(tx, "tag", recipe.id, [soja.id]));
+    await mine.rename({ kind: "tag", id: unused.id, version: 1, name: "Still unused" });
+    expect(householdEvents.published).toEqual([]);
+
+    await mine.rename({ kind: "tag", id: soja.id, version: 1, name: "Soja saus" });
+    await mine.merge({
+      kind: "tag",
+      source: { id: soy.id, version: 1 },
+      target: { id: soja.id, version: 2 },
+    });
+    expect(
+      householdEvents.published.map(({ event, payload, target }) => [event, payload, target])
+    ).toEqual(
+      Array(2).fill(["sharedViewChanged", { householdId: receiver }, { householdId: receiver }])
+    );
+    shares.resetHouseholdSharesMocks();
   });
 
   it("takes a name under the bound its recipes take it", async () => {
