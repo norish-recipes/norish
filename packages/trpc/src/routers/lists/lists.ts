@@ -155,7 +155,9 @@ const rename = authedProcedure
 
     log.info({ userId: ctx.user.id, kind: input.kind, merged }, "List entry renamed");
     await announce(input.kind, scope, renamed.value.households);
-    if (scope !== null) await announceEntryAcrossShares(input.kind, scope, entry.id);
+    if (scope !== null) {
+      await announceEntryAcrossShares(scope, await countEntryRecipes(input.kind, entry.id));
+    }
 
     return {
       stale: false,
@@ -176,7 +178,9 @@ const merge = authedProcedure
 
     log.info({ userId: ctx.user.id, kind: input.kind }, "List entries merged");
     await announce(input.kind, scope);
-    if (scope !== null) await announceEntryAcrossShares(input.kind, scope, merged.value.id);
+    if (scope !== null) {
+      await announceEntryAcrossShares(scope, await countEntryRecipes(input.kind, merged.value.id));
+    }
 
     return {
       stale: false,
@@ -196,6 +200,7 @@ const remove = authedProcedure
 
     log.info({ userId: ctx.user.id, kind: input.kind, ...deleted.value }, "List entry deleted");
     await announce(input.kind, scope);
+    if (scope !== null) await announceEntryAcrossShares(scope, deleted.value.detached);
 
     return { stale: false, ...deleted.value };
   });

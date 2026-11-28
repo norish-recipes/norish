@@ -177,6 +177,39 @@ describe("the lists router", () => {
     shares.resetHouseholdSharesMocks();
   });
 
+  it("tells the households its shares reach, with no content, when a deleted entry was on recipes", async () => {
+    const shares = await import("../mocks/household-shares");
+    const { households: householdEvents } = await import("../mocks/realtime/households");
+    const receiver = crypto.randomUUID();
+
+    await serverConfig.setConfig(
+      "recipe_permission_policy",
+      { view: "household", edit: "household", delete: "household" },
+      null,
+      false
+    );
+    shares.sharedTo.push(receiver);
+    householdEvents.reset();
+
+    const mine = await as(member);
+    const { entry: unused } = await mine.add({ kind: "tag", name: "Gone unused" });
+    const { entry: spicy } = await mine.add({ kind: "tag", name: "Spicy" });
+    const recipe = await helpers.createTestRecipe(member.id, { name: "Curry" });
+    const { replaceRecipeEntryIdsTx } = await import("@norish/db/repositories/list-entries");
+
+    await helpers
+      .getTestDb()
+      .transaction((tx) => replaceRecipeEntryIdsTx(tx, "tag", recipe.id, [spicy.id]));
+    await mine.delete({ kind: "tag", id: unused.id, version: 1 });
+    expect(householdEvents.published).toEqual([]);
+
+    await mine.delete({ kind: "tag", id: spicy.id, version: 1 });
+    expect(
+      householdEvents.published.map(({ event, payload, target }) => [event, payload, target])
+    ).toEqual([["sharedViewChanged", { householdId: receiver }, { householdId: receiver }]]);
+    shares.resetHouseholdSharesMocks();
+  });
+
   it("takes a name under the bound its recipes take it", async () => {
     const mine = await as(member);
     const { entry } = await mine.add({ kind: "category", name: "Brunch" });
