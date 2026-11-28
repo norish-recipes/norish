@@ -38,7 +38,8 @@ export function useMobileSession(): PlatformSession & { ended: boolean } {
   // not pending: signed out, the loader would unmount the sign-in screen and what it holds.
   const [settled, setSettled] = useState<AuthClient | null>(null);
 
-  if (!isPending && settled !== authClient) setSettled(authClient);
+  // The client is callable: handed over bare, React would run it as an updater.
+  if (!isPending && settled !== authClient) setSettled(() => authClient);
   const pending = isPending && settled !== authClient;
   const readsPersisted = !data && error?.status !== 401 && (pending || !!error || isOffline);
   const persistedUser = persisted?.client === authClient ? persisted.user : undefined;

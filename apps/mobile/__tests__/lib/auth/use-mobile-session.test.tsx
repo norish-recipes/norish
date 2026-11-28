@@ -23,7 +23,10 @@ const atom = vi.hoisted(() => {
     },
   };
 });
-const client = vi.hoisted(() => ({ $store: { atoms: { session: atom } } }));
+// Callable, as better-auth's client is: React would run it as a state updater.
+const client = vi.hoisted(() =>
+  Object.assign(() => ({}), { $store: { atoms: { session: atom } } })
+);
 
 vi.mock("@/lib/auth/use-auth-client", () => ({ useAuthClient: () => client }));
 // The stored session is read slower than the server answers.
