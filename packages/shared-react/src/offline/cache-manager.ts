@@ -85,6 +85,10 @@ const ACCOUNT_OWN = [
 const isAccountOwn = (query: Pick<Query, "queryKey">) =>
   ACCOUNT_OWN.some((key) => partialMatchKey(query.queryKey, key));
 
+/** What the server answers anyone, signed in or not, so it is no account's to clear. */
+const isServerOwn = (query: Pick<Query, "queryKey">) =>
+  partialMatchKey(query.queryKey, keys.config.localeConfig.pathKey());
+
 const isHouseholdRead = (queryKey: readonly unknown[]) =>
   partialMatchKey(queryKey, householdQueryKey());
 
@@ -374,24 +378,20 @@ export function createCacheManager({
     };
   }
 
-  /** Empties the client. A shown read keeps its query, emptied, and asks again: removed, it would
-   * wait for good on a query that is gone, as the sign-in page's languages did. */
-  async function clearClient(): Promise<void> {
+  /** Empties the client of every account's reads. The server's own stay: a clear would leave the
+   * page showing one waiting for good, as the sign-in page's languages did. */
+  function clearClient(): void {
     unsubscribe?.();
     unsubscribe = null;
     openOwnerData(null);
     const cache = queryClient.getQueryCache();
 
-    // A read sent before the clear would answer for whoever held the cache.
-    await queryClient.cancelQueries();
-    for (const query of cache.getAll()) {
-      if (query.getObserversCount() > 0) query.reset();
-      else cache.remove(query);
+    for (const query of cache.findAll({ predicate: (held) => !isServerOwn(held) })) {
+      cache.remove(query);
     }
     queryClient.getMutationCache().clear();
     household = null;
     onClear?.();
-    void queryClient.refetchQueries({ type: "active" });
   }
 
   /** What an account switch does to the reads, sparing the account's own; the shown ones read again. */
@@ -555,7 +555,7 @@ export function createCacheManager({
     // in-memory client. The departed user's Outbox is deliberately untouched —
     // it stays dormant under its owner (ADR-0009).
     if (knownOwner && knownOwner !== nextOwner) {
-      await clearClient();
+      clearClient();
 
       await Promise.all([
         clearOwnerReadArtifacts(knownOwner),
@@ -597,7 +597,7 @@ export function createCacheManager({
         async () => {
           const owner = appliedOwner ?? bootOwner;
 
-          await clearClient();
+          clearClient();
 
           if (owner) {
             await clearOwnerReadArtifacts(owner);

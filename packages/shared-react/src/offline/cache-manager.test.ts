@@ -81,24 +81,20 @@ describe("createCacheManager", () => {
     vi.useRealTimers();
   });
 
-  it("lets a read still shown through a clear answer, dropping what it held and its late answer", async () => {
+  it("leaves the server's language list to the page showing it through a clear", async () => {
     const manager = createManager();
-    const answers = ["personal", "public"];
-    let first!: (value: string) => void;
+    let answer!: (value: string) => void;
     const observer = new QueryObserver(manager.queryClient, {
-      queryKey: ["languages"],
-      queryFn: () =>
-        answers.length === 2
-          ? (answers.shift(), new Promise<string>((resolve) => (first = resolve)))
-          : Promise.resolve(answers.shift()),
+      queryKey: [["config", "localeConfig"], { type: "query" }],
+      queryFn: () => new Promise<string>((resolve) => (answer = resolve)),
     });
     const unsubscribe = observer.subscribe(() => {});
 
     manager.queryClient.setQueryData(["held"], "old");
     await manager.resetOfflineCopy("sign-out");
-    first("personal");
+    answer("languages");
 
-    await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe("public"));
+    await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe("languages"));
     expect(manager.queryClient.getQueryData(["held"])).toBeUndefined();
     unsubscribe();
   });
