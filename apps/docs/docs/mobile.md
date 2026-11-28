@@ -71,9 +71,12 @@ Set the app language in iPhone settings for use before signing in.
 
 Under **Household**, see members or leave your household. Admins can remove
 members, make another member admin, and copy, share or regenerate the join code.
+Here you can also see your household's name and shares; an admin can rename the household and manage shares.
 Every account starts in a household of one. Leave a shared household to start a new household of one, then join another with a code. Your recipes and cookbooks go with you, along with copies of the Tags, Cuisines, Categories and foods your recipes use. Groceries, pantry, stores and the meal plan stay behind. A household admin hands over the role before leaving. Joining brings your groceries, pantry, stores, meal plan, lists and foods into the household you join. See [Households](/households).
 
 ![Household members and join code](/img/screenshots/mobile-settings-household.png)
+
+Open a cookbook's or planned recipe's menu and tap **Share link** to make a link. On a shared recipe, **Save** is beside the menu. In **Calendar**, the plan switch beside your avatar selects a shared plan or **Both plans**. When you open a share or invite page in your phone's browser, tap **Open in app**.
 
 Use [Content](/content) to manage your household's lists and ingredients.
 
