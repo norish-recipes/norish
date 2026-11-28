@@ -1,8 +1,11 @@
+import type { SQL } from "drizzle-orm";
 import { and, eq, lte } from "drizzle-orm";
 
 import type { DbTransaction } from "@norish/db/drizzle";
 import { db } from "@norish/db/drizzle";
 import { archivedGroceries, groceries } from "@norish/db/schema";
+
+import { householdRow } from "./household-rows";
 
 /** What a deleted grocery returns for an Archived Grocery to remember. */
 export const REMEMBERED = {
@@ -24,6 +27,37 @@ export async function rememberArchivedGroceries(
   );
 
   if (named.length > 0) await tx.insert(archivedGroceries).values(named);
+}
+
+/** Deletes the household's groceries at their versions where `condition` holds; `remember` keeps
+ * each as an Archived Grocery in the same transaction. */
+export async function deleteGroceriesAt(
+  tx: DbTransaction,
+  householdId: string,
+  items: Array<{ id: string; version: number }>,
+  { condition, remember }: { condition?: SQL; remember: boolean }
+): Promise<{ deletedIds: string[]; staleIds: string[] }> {
+  const deletedIds: string[] = [];
+  const staleIds: string[] = [];
+  const removed: RemovedGrocery[] = [];
+
+  for (const item of items) {
+    const [deleted] = await tx
+      .delete(groceries)
+      .where(and(householdRow(groceries, householdId, item.id, item.version), condition))
+      .returning(REMEMBERED);
+
+    if (deleted) {
+      deletedIds.push(item.id);
+      removed.push(deleted);
+    } else {
+      staleIds.push(item.id);
+    }
+  }
+
+  if (remember) await rememberArchivedGroceries(tx, householdId, removed);
+
+  return { deletedIds, staleIds };
 }
 
 /** The nightly cleanup: Archived Groceries last changed before `beforeDate`. */

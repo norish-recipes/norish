@@ -23,9 +23,8 @@ import {
   StoreUpdateBaseSchema,
 } from "@norish/shared/contracts/zod";
 
-import type { RemovedGrocery } from "./archived-groceries";
 import { listAislesByStoreIds, saveStoreAisles } from "./aisles";
-import { rememberArchivedGroceries, REMEMBERED } from "./archived-groceries";
+import { deleteGroceriesAt, rememberArchivedGroceries, REMEMBERED } from "./archived-groceries";
 import { assertOwnReferences, householdRow, ownRowIds } from "./household-rows";
 
 // Fuse.js configuration for ingredient name fuzzy matching
@@ -229,20 +228,12 @@ export async function deleteStore(
 
     if (grocerySnapshot && grocerySnapshot.length > 0) {
       if (deleteGroceries) {
-        const removed: RemovedGrocery[] = [];
-
-        for (const grocery of grocerySnapshot) {
-          const [deleted] = await trx
-            .delete(groceries)
-            .where(and(householdRow(groceries, householdId, grocery.id, grocery.version), filed))
-            .returning(REMEMBERED);
-
-          if (deleted) {
-            deletedGroceryIds.push(grocery.id);
-            removed.push(deleted);
-          }
-        }
-        await rememberArchivedGroceries(trx, householdId, removed);
+        ({ deletedIds: deletedGroceryIds } = await deleteGroceriesAt(
+          trx,
+          householdId,
+          grocerySnapshot,
+          { condition: filed, remember: true }
+        ));
       } else {
         for (const grocery of grocerySnapshot) {
           const moved = await trx

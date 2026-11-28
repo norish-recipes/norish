@@ -15,9 +15,8 @@ import {
   GroceryUpdateBaseSchema,
 } from "@norish/shared/contracts/zod";
 
-import type { RemovedGrocery } from "./archived-groceries";
 import type { IngredientRef } from "./ingredient-aliases";
-import { rememberArchivedGroceries, REMEMBERED } from "./archived-groceries";
+import { deleteGroceriesAt } from "./archived-groceries";
 import { assertOwnReferences, householdRow, householdRows, ownRowIds } from "./household-rows";
 import { buildPolicyCondition } from "./recipes";
 
@@ -333,9 +332,6 @@ export async function deleteGroceryByIds(
   return await db.transaction(async (trx) => {
     await lockGroceryList(trx, householdId);
 
-    const deletedIds: string[] = [];
-    const staleIds: string[] = [];
-    const removed: RemovedGrocery[] = [];
     const done =
       doneIn &&
       and(
@@ -343,23 +339,7 @@ export async function deleteGroceryByIds(
         doneIn.storeId ? eq(groceries.storeId, doneIn.storeId) : isNull(groceries.storeId)
       );
 
-    for (const item of items) {
-      const [deleted] = await trx
-        .delete(groceries)
-        .where(and(householdRow(groceries, householdId, item.id, item.version), done))
-        .returning(REMEMBERED);
-
-      if (deleted) {
-        deletedIds.push(item.id);
-        removed.push(deleted);
-      } else {
-        staleIds.push(item.id);
-      }
-    }
-
-    if (archive) await rememberArchivedGroceries(trx, householdId, removed);
-
-    return { deletedIds, staleIds };
+    return deleteGroceriesAt(trx, householdId, items, { condition: done, remember: archive });
   });
 }
 
