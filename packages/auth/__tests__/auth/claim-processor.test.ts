@@ -276,6 +276,7 @@ describe("processClaimsForUser", () => {
       joined: { householdId: "household-456", userId, version: 1 },
       leftHouseholdId: HOUSEHOLD_OF_ONE.id,
       memberIds: ["housemate"],
+      removedShares: [],
     });
     mockRenameHouseholdOfOne.mockResolvedValue(HOUSEHOLD_OF_ONE.id);
     mockSetUserAdminStatus.mockResolvedValue(undefined);
@@ -378,6 +379,29 @@ describe("processClaimsForUser", () => {
         name: "smiths",
       });
       expect(mockRenameHouseholdOfOne).not.toHaveBeenCalled();
+    });
+
+    it("tells the other side of each share the joiner's household gave up", async () => {
+      mockFindHouseholdByName.mockResolvedValue({ id: "hh-123", name: "smiths" });
+      mockJoinHousehold.mockResolvedValue({
+        joined: { householdId: "hh-123", userId, version: 1 },
+        leftHouseholdId: HOUSEHOLD_OF_ONE.id,
+        memberIds: ["housemate"],
+        removedShares: [
+          { id: "share-1", sharingHouseholdId: HOUSEHOLD_OF_ONE.id, receivingHouseholdId: "other" },
+        ],
+      });
+
+      await processClaimsForUser(userId, { groups: ["norish_household_smiths"] }, enabledConfig);
+
+      expect(mockPublish).toHaveBeenCalledWith(
+        "shareChanged",
+        { householdId: "other", shareId: "share-1", kind: "ended" },
+        { householdId: "other" }
+      );
+      expect(mockPublish).not.toHaveBeenCalledWith("shareChanged", expect.anything(), {
+        householdId: HOUSEHOLD_OF_ONE.id,
+      });
     });
 
     it("names a household of one after the claim when no household has that name", async () => {

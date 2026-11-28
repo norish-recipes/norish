@@ -23,7 +23,6 @@ import {
   announceHouseholdJoin,
   announceMembershipChange,
 } from "@norish/shared-server/realtime/household-membership";
-import { announceHouseholdShare } from "@norish/shared-server/realtime/household-shares";
 import { households } from "@norish/shared-server/realtime/households";
 import {
   KickHouseholdUserInputSchema,
@@ -162,13 +161,6 @@ const join = authedProcedure
 
     log.info({ userId: ctx.user.id, householdId }, "User joined household");
 
-    // The merged household's shares went with it; the households on their other side hear so.
-    for (const share of outcome.removedShares) {
-      void announceHouseholdShare(share, "ended", { except: outcome.leftHouseholdId }).catch(
-        (err: unknown) => log.warn({ err, shareId: share.id }, "Could not announce an ended share")
-      );
-    }
-
     void announceHouseholdJoin(
       {
         householdId,
@@ -179,6 +171,8 @@ const join = authedProcedure
         },
         memberIds: outcome.memberIds,
         reason: "household-joined",
+        leftHouseholdId: outcome.leftHouseholdId,
+        removedShares: outcome.removedShares,
       },
       // The joiner's view receives the household before its socket closes.
       () => publishHouseholdTo(ctx.user.id)

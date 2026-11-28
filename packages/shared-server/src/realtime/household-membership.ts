@@ -1,6 +1,8 @@
+import type { HouseholdShareRow } from "@norish/db/repositories/household-shares";
 import type { HouseholdUserInfo } from "@norish/shared/contracts/realtime/households";
 import { invalidateHouseholdCacheForUsers } from "@norish/shared-server/cache/household";
 import { emitConnectionInvalidation } from "@norish/shared-server/realtime/connection";
+import { announceHouseholdShare } from "@norish/shared-server/realtime/household-shares";
 import { households } from "@norish/shared-server/realtime/households";
 import { bumpViewEpoch } from "@norish/shared-server/realtime/resume";
 
@@ -36,13 +38,16 @@ export async function announceMembershipChange(
   }
 }
 
-/** An account joined a household: the joiner rescopes, then its members hear who. */
+/** An account joined a household: the joiner rescopes, its members hear who, then the other side
+ * of each share its merged household gave up hears it ended. */
 export async function announceHouseholdJoin(
   join: {
     householdId: string;
     user: { id: string; name: () => Promise<string | null>; version: number };
     memberIds: string[];
     reason: string;
+    leftHouseholdId: string;
+    removedShares: HouseholdShareRow[];
   },
   toJoiner?: () => Promise<void>
 ): Promise<void> {
@@ -51,14 +56,20 @@ export async function announceHouseholdJoin(
     {
       toMover: toJoiner,
       toOthers: async () => {
-        const user: HouseholdUserInfo = {
-          id: join.user.id,
-          name: await join.user.name(),
-          version: join.user.version,
-          isAdmin: false,
-        };
+        try {
+          const user: HouseholdUserInfo = {
+            id: join.user.id,
+            name: await join.user.name(),
+            version: join.user.version,
+            isAdmin: false,
+          };
 
-        await households.publish("userJoined", { user }, { householdId: join.householdId });
+          await households.publish("userJoined", { user }, { householdId: join.householdId });
+        } finally {
+          for (const share of join.removedShares) {
+            await announceHouseholdShare(share, "ended", { except: join.leftHouseholdId });
+          }
+        }
       },
     }
   );
