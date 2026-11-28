@@ -81,6 +81,28 @@ describe("createCacheManager", () => {
     vi.useRealTimers();
   });
 
+  it("lets a read still shown through a clear answer, dropping what it held and its late answer", async () => {
+    const manager = createManager();
+    const answers = ["personal", "public"];
+    let first!: (value: string) => void;
+    const observer = new QueryObserver(manager.queryClient, {
+      queryKey: ["languages"],
+      queryFn: () =>
+        answers.length === 2
+          ? (answers.shift(), new Promise<string>((resolve) => (first = resolve)))
+          : Promise.resolve(answers.shift()),
+    });
+    const unsubscribe = observer.subscribe(() => {});
+
+    manager.queryClient.setQueryData(["held"], "old");
+    await manager.resetOfflineCopy("sign-out");
+    first("personal");
+
+    await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe("public"));
+    expect(manager.queryClient.getQueryData(["held"])).toBeUndefined();
+    unsubscribe();
+  });
+
   it("does nothing while the online session is still unresolved", async () => {
     const manager = createManager();
 

@@ -374,13 +374,24 @@ export function createCacheManager({
     };
   }
 
-  function clearClient(): void {
+  /** Empties the client. A shown read keeps its query, emptied, and asks again: removed, it would
+   * wait for good on a query that is gone, as the sign-in page's languages did. */
+  async function clearClient(): Promise<void> {
     unsubscribe?.();
     unsubscribe = null;
     openOwnerData(null);
-    queryClient.clear();
+    const cache = queryClient.getQueryCache();
+
+    // A read sent before the clear would answer for whoever held the cache.
+    await queryClient.cancelQueries();
+    for (const query of cache.getAll()) {
+      if (query.getObserversCount() > 0) query.reset();
+      else cache.remove(query);
+    }
+    queryClient.getMutationCache().clear();
     household = null;
     onClear?.();
+    void queryClient.refetchQueries({ type: "active" });
   }
 
   /** What an account switch does to the reads, sparing the account's own; the shown ones read again. */
@@ -544,7 +555,7 @@ export function createCacheManager({
     // in-memory client. The departed user's Outbox is deliberately untouched —
     // it stays dormant under its owner (ADR-0009).
     if (knownOwner && knownOwner !== nextOwner) {
-      clearClient();
+      await clearClient();
 
       await Promise.all([
         clearOwnerReadArtifacts(knownOwner),
@@ -586,7 +597,7 @@ export function createCacheManager({
         async () => {
           const owner = appliedOwner ?? bootOwner;
 
-          clearClient();
+          await clearClient();
 
           if (owner) {
             await clearOwnerReadArtifacts(owner);
