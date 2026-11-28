@@ -74,5 +74,11 @@
     "signIn": "Avaa Norish kirjautuaksesi",
     "open": "Avaa Norish",
     "more": "+{count} lisää"
+  },
+  "plans": {
+    "label": "Suunnitelma",
+    "both": "Molemmat suunnitelmat",
+    "all": "Kaikki suunnitelmat",
+    "withHousehold": "Sinä ja {name}"
   }
 }

@@ -74,5 +74,11 @@
     "signIn": "Откройте Norish, чтобы войти",
     "open": "Открыть Norish",
     "more": "ещё +{count}"
+  },
+  "plans": {
+    "label": "План",
+    "both": "Оба плана",
+    "all": "Все планы",
+    "withHousehold": "Вы и {name}"
   }
 }

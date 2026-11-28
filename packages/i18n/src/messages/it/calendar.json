@@ -74,5 +74,11 @@
     "signIn": "Apri Norish per accedere",
     "open": "Apri Norish",
     "more": "+{count} altri"
+  },
+  "plans": {
+    "label": "Piano",
+    "both": "Entrambi i piani",
+    "all": "Tutti i piani",
+    "withHousehold": "Tu e {name}"
   }
 }
