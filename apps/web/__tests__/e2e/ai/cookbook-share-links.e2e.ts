@@ -35,7 +35,11 @@ test("a cookbook's link opens signed out, opens its recipes under the same link,
   // A reader with no session.
   const reader = await browser.newContext({ baseURL: aiStack.baseURL });
   const shared = await reader.newPage();
+  const refused: string[] = [];
 
+  shared.on("response", (response) => {
+    if (response.status() === 401) refused.push(new URL(response.url()).pathname);
+  });
   await shared.goto(url);
   await expect(shared.getByRole("heading", { name: "Shared Weeknights" })).toBeVisible();
   const cards = shared.getByTestId("shared-cookbook-recipe");
@@ -46,8 +50,9 @@ test("a cookbook's link opens signed out, opens its recipes under the same link,
   await cards.click();
   await expect(shared).toHaveURL(new RegExp(`/share/[^/]+/recipes/${inside}$`));
   await expect(shared.getByText("Shared Cookbook Soup").first()).toBeVisible();
-  // Signed out, the page offers no action of its own.
+  // Signed out, the page offers no action of its own and asks for nothing it would be refused.
   await expect(shared.getByRole("button", { name: /^Save/ })).toHaveCount(0);
+  expect(refused).toEqual([]);
 
   await page.goto("/settings/account");
   const row = page.getByRole("row", { name: /Shared Weeknights/ });

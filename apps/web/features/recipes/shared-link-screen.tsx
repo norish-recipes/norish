@@ -15,6 +15,7 @@ import SharedLinkSkeleton from "@/features/recipes/components/skeleton/shared-li
 import { SharedRecipeLoaded, SharePageProvider } from "@/features/recipes/lib/share-page-store";
 import { useTranslations } from "next-intl";
 
+import { NoRightsContext } from "@norish/shared-react/reader";
 import { useSharedViewQuery } from "@norish/shared-react/recipes";
 import { isNotFoundError } from "@norish/shared-react/trpc";
 
@@ -63,8 +64,10 @@ function SharedLinkContent({ token, recipeId }: { token: string; recipeId: strin
 /** A Share Link's page: the recipe, cookbook or planned recipe it names, or a cookbook's recipe. */
 export function SharedLinkScreen({ token, recipeId }: { token: string; recipeId: string | null }) {
   return (
-    <SharePageProvider recipeId={recipeId} token={token}>
-      <SharedLinkContent recipeId={recipeId} token={token} />
-    </SharePageProvider>
+    <NoRightsContext value>
+      <SharePageProvider recipeId={recipeId} token={token}>
+        <SharedLinkContent recipeId={recipeId} token={token} />
+      </SharePageProvider>
+    </NoRightsContext>
   );
 }

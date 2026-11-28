@@ -63,6 +63,8 @@ export function useRights(): {
   const none = use(NoRightsContext);
   const { data, isLoading } = useQuery({
     ...trpc.permissions.get.queryOptions(),
+    // A Share Link's page is also read signed out, where this read is refused.
+    enabled: !none,
     select: (permissions) => {
       const { recipePolicy, householdId, recipeSharers, planSharers } =
         normalizePermissionsData(permissions);
