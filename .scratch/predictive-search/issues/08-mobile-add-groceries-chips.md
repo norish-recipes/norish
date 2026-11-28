@@ -11,4 +11,4 @@
 - [ ] **Glass:** no solid strip behind the chips.
 - [ ] **Tests:** a component test for the fill and the amount; device check on the iOS Simulator.
 
-A grocery added and then cleared while offline is not offered as a Completion until the app reconnects, because the names read is not updated optimistically (accepted).
+Offline, a grocery added and cleared since the last read is not offered until the names are read again online (accepted).
