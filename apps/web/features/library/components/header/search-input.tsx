@@ -10,7 +10,9 @@ import { useDebounceValue } from "usehooks-ts";
 import { useImportRecipe, useLibraryFilters } from "@norish/shared-react/recipes";
 import { isUrl } from "@norish/shared/lib/helpers";
 
-export default function SearchInput() {
+/** The Library's search; a pasted link imports a recipe. Where nothing may be added (`canAdd`
+ * false: a cookbook the reader may not edit) it says only Search. */
+export default function SearchInput({ canAdd = true }: { canAdd?: boolean }) {
   const t = useTranslations("recipes.dashboard");
   const rawInput = useLibraryFilters((state) => state.filters.rawInput);
   const hasTags = useLibraryFilters((state) => state.filters.searchTags.length > 0);
@@ -72,7 +74,7 @@ export default function SearchInput() {
           fullWidth
           className="bg-field shadow-field focus-visible:border-accent/60 focus-visible:ring-accent/20 h-12 rounded-full border border-transparent px-11 text-[15px] transition-colors outline-none focus-visible:ring-2"
           id="search-input"
-          placeholder={t("searchPlaceholder")}
+          placeholder={t(canAdd ? "searchPlaceholder" : "searchRecipesPlaceholder")}
           style={{
             fontSize: "16px",
             paddingLeft: "2.75rem",

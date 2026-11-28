@@ -74,10 +74,10 @@ export default function RecipePageMobile({
   const { userRating, averageRating, isLoading: isRatingLoading } = useRatingQuery(recipe.id);
   const { rateRecipe, isRating } = useRatingsMutation();
   const t = useTranslations("recipes.detail");
-  const back = useBackDestination(libraryType);
   const visibility = useHiddenItemVisibility();
   const { showNutrition } = visibility;
-  const { canUse, sharedFrom } = useRights().of(recipe);
+  const { canUse, sharedFrom, listed } = useRights().of(recipe);
+  const back = useBackDestination(libraryType, listed);
   const showRatings = visibility.showRatings && canUse;
   const showFavorites = visibility.showFavorites && canUse;
 

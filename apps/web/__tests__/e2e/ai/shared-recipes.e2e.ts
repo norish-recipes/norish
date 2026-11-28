@@ -158,6 +158,7 @@ test("a shared recipe shows in the receiving Library, is saved, and goes when th
     await expect(recipeCards(cookbookPage, name)).toHaveCount(1);
     await expect(cookbookPage.getByRole("img", { name: sharedBy }).first()).toBeVisible();
     await expect(cookbookPage.getByText("Remove from cookbook")).toHaveCount(0);
+    await expect(cookbookPage.getByPlaceholder("Search recipes...")).toBeVisible();
 
     // An open page of the shared recipe beside it, as another tab.
     const sharedPage = await receiver.page.context().newPage();

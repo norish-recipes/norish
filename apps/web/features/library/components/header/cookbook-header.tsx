@@ -8,6 +8,7 @@ import { Skeleton } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { CookbookQueryResult } from "@norish/shared-react/recipes";
+import { useRights } from "@norish/shared-react/reader";
 import { useLibraryFilters } from "@norish/shared-react/recipes";
 
 import RecipeViewModeToggle from "./recipe-view-mode-toggle";
@@ -29,6 +30,7 @@ export default function CookbookHeader({
   const t = useTranslations("recipes.cookbooks");
   const libraryType = useLibraryFilters((state) => state.filters.libraryType);
   const back = useBackDestination(libraryType);
+  const rights = useRights();
 
   return (
     <div className="flex shrink-0 flex-col gap-4">
@@ -73,7 +75,7 @@ export default function CookbookHeader({
       </div>
 
       <div className="min-w-0">
-        <SearchInput />
+        <SearchInput canAdd={!!cookbook && rights.of(cookbook).canEdit} />
       </div>
     </div>
   );

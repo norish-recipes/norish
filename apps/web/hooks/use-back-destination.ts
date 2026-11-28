@@ -19,8 +19,9 @@ type BackDestination = { href: string; label: string };
  *
  * With no origin the answer is the Library, named by `libraryType`, the lens the
  * reader left lit: that is genuinely where "/" lands them, so the label is not a guess.
+ * A page the Library does not list (`listed` false: a shared plan's recipe) is just "Back".
  */
-export function useBackDestination(libraryType: LibraryTypeFilter): BackDestination {
+export function useBackDestination(libraryType: LibraryTypeFilter, listed = true): BackDestination {
   const t = useTranslations("recipes.back");
   const from = safeOrigin(useSearchParams().get("from"));
 
@@ -53,5 +54,5 @@ export function useBackDestination(libraryType: LibraryTypeFilter): BackDestinat
   }
 
   // Named by the lens rather than by the page, because that is what "/" shows.
-  return { href: "/", label: t(libraryType) };
+  return { href: "/", label: listed ? t(libraryType) : t("generic") };
 }
