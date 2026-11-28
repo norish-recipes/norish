@@ -98,7 +98,7 @@ export function useFromChoices(): Array<{ id: string; name: string }> {
 }
 
 /** Every read the Permission Policy or the household's members decide: recipes, cookbooks and
- * what refers to them (Library, favourites, ratings, plan, groceries, Tags), and the policy. */
+ * what refers to them (Library, favourites, ratings, plan, groceries, Tags, a Share Link's Open). */
 export function readerScopedKeys(trpc: ReturnType<typeof useTRPC>): QueryKey[] {
   return [
     trpc.permissions.get.queryKey(),
@@ -110,6 +110,7 @@ export function readerScopedKeys(trpc: ReturnType<typeof useTRPC>): QueryKey[] {
     trpc.calendar.pathKey(),
     trpc.groceries.pathKey(),
     trpc.config.tags.queryKey(),
+    trpc.shareLinks.getShared.pathKey(),
   ];
 }
 

@@ -49,6 +49,8 @@ function listKeys() {
     trpc.calendar.listItems.queryKey({ startISO: "2026-01-01", endISO: "2026-01-07" }),
     trpc.groceries.list.queryKey(),
     trpc.config.tags.queryKey(),
+    // Whether a Share Link offers its original to open.
+    trpc.shareLinks.getShared.queryKey({ token: "t" }),
   ];
 }
 

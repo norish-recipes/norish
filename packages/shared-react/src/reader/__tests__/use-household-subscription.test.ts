@@ -160,6 +160,7 @@ vi.mock("../../trpc", () => ({
     ingredients: { pathKey: () => [["ingredients"]] },
     stores: { pathKey: () => [["stores"]] },
     pantry: { pathKey: () => [["pantry"]] },
+    shareLinks: { getShared: { pathKey: () => [["shareLinks", "getShared"]] } },
     config: { tags: { queryKey: () => [["config", "tags"], { type: "query" }] } },
     user: {
       get: {
@@ -406,6 +407,8 @@ describe("useHouseholdSubscription", () => {
         for (const key of ["recipes", "calendar", "groceries", "lists", "ingredients", "pantry"]) {
           expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: [[key]] });
         }
+        // What a Share Link offers depends on who is in the household.
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: [["shareLinks", "getShared"]] });
         expect(invalidateSpy).not.toHaveBeenCalledWith();
       }
     });
