@@ -5,12 +5,21 @@ import type { Db, DbTransaction } from "@norish/db/drizzle";
 import { db, holdLock } from "@norish/db/drizzle";
 import { cookbooks, recipes, shareLinkCopies } from "@norish/db/schema";
 
-/** Where a recipe copy is saved from: a Share Link, or a Household Share (null), and the recipe it
- * showed. */
-export type SavedFrom = { shareLinkId: string | null; recipeId: string };
+/** What a copy was saved through: a Share Link, or a Household Share. */
+export type CopySource = { via: "shareLink"; shareLinkId: string } | { via: "householdShare" };
 
-/** Where a cookbook copy is saved from, as {@link SavedFrom} says it of a recipe. */
-export type CookbookSavedFrom = { shareLinkId: string | null; cookbookId: string };
+/** A copy saved through a Household Share. */
+export const HOUSEHOLD_SHARE: CopySource = { via: "householdShare" };
+
+/** The Share Link a copy was saved through, as the row stores it: none for a Household Share. */
+const shareLinkIdOf = (source: CopySource) =>
+  source.via === "shareLink" ? source.shareLinkId : null;
+
+/** Where a recipe copy is saved from: what it was saved through, and the recipe it showed. */
+export type SavedFrom = { source: CopySource; recipeId: string };
+
+/** Where a cookbook copy is saved from: what it was saved through, and the cookbook. */
+export type CookbookSavedFrom = { source: CopySource; cookbookId: string };
 
 /** A recipe write that is a household's copy: it reuses one the household has instead. */
 export type RecipeCopy = { householdId: string; savedFrom?: SavedFrom };
@@ -41,11 +50,13 @@ async function findCopied(
 /** The household's copy saved before from the same link and recipe; from a Household Share, any
  * copy of the recipe, whatever it was saved through. */
 export function findSavedRecipe(householdId: string, savedFrom: SavedFrom, conn: Db = db) {
+  const { source } = savedFrom;
+
   return findCopied(
     recipes,
     householdId,
     and(
-      savedFrom.shareLinkId ? eq(shareLinkCopies.shareLinkId, savedFrom.shareLinkId) : undefined,
+      source.via === "shareLink" ? eq(shareLinkCopies.shareLinkId, source.shareLinkId) : undefined,
       eq(shareLinkCopies.sourceRecipeId, savedFrom.recipeId)
     ),
     conn
@@ -55,12 +66,14 @@ export function findSavedRecipe(householdId: string, savedFrom: SavedFrom, conn:
 /** The household's cookbook saved before from this link; from a Household Share, any copy of the
  * cookbook. */
 export function findCookbookCopy(householdId: string, from: CookbookSavedFrom, conn: Db = db) {
+  const { source } = from;
+
   return findCopied(
     cookbooks,
     householdId,
-    from.shareLinkId
+    source.via === "shareLink"
       ? and(
-          eq(shareLinkCopies.shareLinkId, from.shareLinkId),
+          eq(shareLinkCopies.shareLinkId, source.shareLinkId),
           isNull(shareLinkCopies.sourceRecipeId)
         )
       : eq(shareLinkCopies.sourceCookbookId, from.cookbookId),
@@ -93,7 +106,7 @@ export async function lockHouseholdCopiesTx(tx: DbTransaction, householdId: stri
 export async function rememberRecipeCopyTx(tx: DbTransaction, recipeId: string, from: SavedFrom) {
   await tx
     .insert(shareLinkCopies)
-    .values({ shareLinkId: from.shareLinkId, sourceRecipeId: from.recipeId, recipeId });
+    .values({ shareLinkId: shareLinkIdOf(from.source), sourceRecipeId: from.recipeId, recipeId });
 }
 
 export async function rememberCookbookCopyTx(
@@ -101,17 +114,18 @@ export async function rememberCookbookCopyTx(
   cookbookId: string,
   from: CookbookSavedFrom
 ) {
-  await tx
-    .insert(shareLinkCopies)
-    .values({ shareLinkId: from.shareLinkId, sourceCookbookId: from.cookbookId, cookbookId });
+  await tx.insert(shareLinkCopies).values({
+    shareLinkId: shareLinkIdOf(from.source),
+    sourceCookbookId: from.cookbookId,
+    cookbookId,
+  });
 }
 
-/** What the household holds of a cookbook, read through a Share Link or a Household Share (null);
- * null once it is gone. */
+/** What the household holds of a cookbook read through `source`; null once it is gone. */
 export async function cookbookCopyState(
   householdId: string,
   cookbookId: string,
-  shareLinkId: string | null
+  source: CopySource
 ): Promise<HouseholdCopy | null> {
   const [row] = await db
     .select({ householdId: cookbooks.householdId })
@@ -119,6 +133,6 @@ export async function cookbookCopyState(
     .where(eq(cookbooks.id, cookbookId));
 
   return householdCopy(row, householdId, cookbookId, async () =>
-    copyWithId(await findCookbookCopy(householdId, { shareLinkId, cookbookId }))
+    copyWithId(await findCookbookCopy(householdId, { source, cookbookId }))
   );
 }

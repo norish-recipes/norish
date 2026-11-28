@@ -1,3 +1,4 @@
+import type { CopySource } from "@norish/db/repositories/share-link-copies";
 import type { CopiedRecipe, RecipeToCopy } from "@norish/shared-server/archive/norish-copy";
 import { getCookbookForViewer } from "@norish/db/repositories/cookbooks";
 import { dashboardRecipe } from "@norish/db/repositories/recipes";
@@ -48,15 +49,14 @@ export async function saveRecipeCopies(
   return copied;
 }
 
-/** Saves the reader's household's copy of a cookbook a Share Link names, or a Household Share
- * shows (`shareLinkId` null), with its recipes now. */
+/** Saves the reader's household's copy of a cookbook read through `source`, with its recipes now. */
 export async function saveCookbookCopy(
   ctx: SaveContext,
   cookbook: { id: string; title: string; image: string | null },
-  shareLinkId: string | null,
+  source: CopySource,
   recipeIds: string[]
 ): Promise<string> {
-  const copy = await copyCookbookToHousehold(viewerOf(ctx), cookbook, shareLinkId, recipeIds);
+  const copy = await copyCookbookToHousehold(viewerOf(ctx), cookbook, source, recipeIds);
 
   await announceCopies(ctx, copy.recipes);
   if (!copy.created) return copy.cookbookId;

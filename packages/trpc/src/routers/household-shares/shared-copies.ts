@@ -5,7 +5,7 @@ import type { HouseholdCopy } from "@norish/db/repositories/share-link-copies";
 import { resourceAccess } from "@norish/auth/permissions";
 import { getCookbookRow, listCookbookMemberIds } from "@norish/db/repositories/cookbooks";
 import { getRecipeHouseholdIds, recipeCopyState } from "@norish/db/repositories/recipes";
-import { cookbookCopyState } from "@norish/db/repositories/share-link-copies";
+import { cookbookCopyState, HOUSEHOLD_SHARE } from "@norish/db/repositories/share-link-copies";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { SharedThingInputSchema } from "@norish/shared/contracts/zod/household-shares";
 import { SavedCopySchema, SharedCopySchema } from "@norish/shared/contracts/zod/share-links";
@@ -24,7 +24,7 @@ const KINDS = {
     state: recipeCopyState,
     save: async (ctx: Ctx, id: string) => {
       const [copy] = await saveRecipeCopies(ctx, [
-        { recipeId: id, savedFrom: { shareLinkId: null, recipeId: id } },
+        { recipeId: id, savedFrom: { source: HOUSEHOLD_SHARE, recipeId: id } },
       ]);
 
       if (!copy) throw notFoundError("recipe");
@@ -40,7 +40,9 @@ const KINDS = {
 
       if (!cookbook) throw notFoundError("cookbook");
 
-      return saveCookbookCopy(ctx, cookbook, null, await listCookbookMemberIds(viewerOf(ctx), id));
+      const recipeIds = await listCookbookMemberIds(viewerOf(ctx), id);
+
+      return saveCookbookCopy(ctx, cookbook, HOUSEHOLD_SHARE, recipeIds);
     },
   },
 };
@@ -55,7 +57,7 @@ async function sharedState(ctx: Ctx, thing: Thing): Promise<HouseholdCopy | null
   if (usable === undefined) throw notFoundError(thing.kind);
   if (usable) return null;
 
-  return KINDS[thing.kind].state(ctx.householdId, thing.id, null);
+  return KINDS[thing.kind].state(ctx.householdId, thing.id, HOUSEHOLD_SHARE);
 }
 
 /** Save, or Open copy once the household has one; null when the thing is the reader's to use. */

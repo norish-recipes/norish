@@ -38,6 +38,7 @@ vi.mock("@norish/shared-server/recipes/imported-recipe", async (importOriginal) 
   return { createImportedRecipe: vi.fn(actual.createImportedRecipe) };
 });
 
+const viaLink = (shareLinkId: string) => ({ via: "shareLink" as const, shareLinkId });
 const { createImportedRecipe } = await import("@norish/shared-server/recipes/imported-recipe");
 const { deleteRecipeImagesDir } = await import("@norish/shared-server/media/storage");
 const { copyCookbookToHousehold, copyRecipesToHousehold } =
@@ -96,7 +97,7 @@ describe("copying a shared recipe into a household", () => {
   it("writes a copy owned by the reader, and reuses it when the same link is saved again", async () => {
     const source = await createTestRecipe(sharerId, { name: "Shakshuka", url: null });
     const shareLinkId = await linkTo({ kind: "recipe", id: source.id });
-    const savedFrom = { shareLinkId, recipeId: source.id };
+    const savedFrom = { source: viaLink(shareLinkId), recipeId: source.id };
 
     const [first] = await copyRecipesToHousehold(reader, [{ recipeId: source.id, savedFrom }]);
     const copy = await getRecipeFull(first!.recipeId);
@@ -117,7 +118,7 @@ describe("copying a shared recipe into a household", () => {
     const shareLinkId = await linkTo({ kind: "recipe", id: source.id });
 
     const [copy] = await copyRecipesToHousehold(reader, [
-      { recipeId: source.id, savedFrom: { shareLinkId, recipeId: source.id } },
+      { recipeId: source.id, savedFrom: { source: viaLink(shareLinkId), recipeId: source.id } },
     ]);
 
     expect(copy).toEqual({ sourceId: source.id, recipeId: own.id });
@@ -127,7 +128,9 @@ describe("copying a shared recipe into a household", () => {
   it("ends two saves of one link at once with one copy", async () => {
     const source = await createTestRecipe(sharerId, { name: "Dal", url: null });
     const shareLinkId = await linkTo({ kind: "recipe", id: source.id });
-    const sources = [{ recipeId: source.id, savedFrom: { shareLinkId, recipeId: source.id } }];
+    const sources = [
+      { recipeId: source.id, savedFrom: { source: viaLink(shareLinkId), recipeId: source.id } },
+    ];
 
     const [[a], [b]] = await Promise.all([
       copyRecipesToHousehold(reader, sources),
@@ -147,7 +150,7 @@ describe("copying a shared recipe into a household", () => {
     await addRecipesToCookbook(cookbook.id, [known.id, fresh.id]);
     const shareLinkId = await linkTo({ kind: "cookbook", id: cookbook.id });
     const save = () =>
-      copyCookbookToHousehold(reader, { ...cookbook, image: null }, shareLinkId, [
+      copyCookbookToHousehold(reader, { ...cookbook, image: null }, viaLink(shareLinkId), [
         known.id,
         fresh.id,
       ]);
@@ -179,7 +182,9 @@ describe("copying a shared recipe into a household", () => {
     await addRecipesToCookbook(cookbook.id, [recipe.id]);
     const shareLinkId = await linkTo({ kind: "cookbook", id: cookbook.id });
     const save = () =>
-      copyCookbookToHousehold(reader, { ...cookbook, image: null }, shareLinkId, [recipe.id]);
+      copyCookbookToHousehold(reader, { ...cookbook, image: null }, viaLink(shareLinkId), [
+        recipe.id,
+      ]);
 
     // A recipe that is not there cannot be filed: the membership insert fails.
     vi.mocked(createImportedRecipe).mockResolvedValueOnce({
@@ -204,7 +209,7 @@ describe("copying a shared recipe into a household", () => {
     await addRecipesToCookbook(cookbook.id, [kept.id, removed.id]);
     const shareLinkId = await linkTo({ kind: "cookbook", id: cookbook.id });
     const save = (ids: string[]) =>
-      copyCookbookToHousehold(reader, { ...cookbook, image: null }, shareLinkId, ids);
+      copyCookbookToHousehold(reader, { ...cookbook, image: null }, viaLink(shareLinkId), ids);
 
     const before = await save([kept.id, removed.id]);
     const keptCopy = before.recipes.find((recipe) => recipe.sourceId === kept.id)!;
@@ -225,7 +230,7 @@ describe("copying a shared recipe into a household", () => {
     vi.mocked(createImportedRecipe).mockRejectedValueOnce(new Error("write failed"));
     await expect(
       copyRecipesToHousehold(reader, [
-        { recipeId: source.id, savedFrom: { shareLinkId, recipeId: source.id } },
+        { recipeId: source.id, savedFrom: { source: viaLink(shareLinkId), recipeId: source.id } },
       ])
     ).rejects.toThrow("write failed");
 
@@ -249,7 +254,7 @@ describe("copying a shared recipe into a household", () => {
     });
     await expect(
       copyRecipesToHousehold(reader, [
-        { recipeId: source.id, savedFrom: { shareLinkId, recipeId: source.id } },
+        { recipeId: source.id, savedFrom: { source: viaLink(shareLinkId), recipeId: source.id } },
       ])
     ).rejects.toThrow("announce failed");
 
@@ -283,7 +288,7 @@ describe("copying a shared recipe into a household", () => {
     const shareLinkId = await linkTo({ kind: "recipe", id: source.id });
 
     const [copy] = await copyRecipesToHousehold(reader, [
-      { recipeId: source.id, savedFrom: { shareLinkId, recipeId: source.id } },
+      { recipeId: source.id, savedFrom: { source: viaLink(shareLinkId), recipeId: source.id } },
     ]);
 
     // The reader's household never used Moroccan; Fassi is the sharer's own, so the import drops it.

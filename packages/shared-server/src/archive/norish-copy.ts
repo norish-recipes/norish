@@ -5,7 +5,7 @@ import { buffer } from "node:stream/consumers";
 import JSZip from "jszip";
 
 import type { CreateRecipeResult } from "@norish/db/repositories/recipes";
-import type { SavedFrom } from "@norish/db/repositories/share-link-copies";
+import type { CopySource, SavedFrom } from "@norish/db/repositories/share-link-copies";
 import type { FullRecipeDTO } from "@norish/shared/contracts";
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { createCookbookCopy } from "@norish/db/repositories/cookbooks";
@@ -138,16 +138,15 @@ async function copyCookbookCover(
 
 export type CopiedCookbook = { cookbookId: string; created: boolean; recipes: CopiedRecipe[] };
 
-/** The reader's household's copy of a cookbook its Share Link names, or a Household Share shows
- * (`shareLinkId` null), holding the copy of each recipe it shows now. A copy never follows the
- * original: one already held is returned untouched. */
+/** The reader's household's copy of a cookbook read through `source`, holding the copy of each
+ * recipe it shows now. A copy never follows the original: one already held is kept untouched. */
 export async function copyCookbookToHousehold(
   reader: CopyReader,
   cookbook: { id: string; title: string; image: string | null },
-  shareLinkId: string | null,
+  source: CopySource,
   recipeIds: string[]
 ): Promise<CopiedCookbook> {
-  const savedFrom = { shareLinkId, cookbookId: cookbook.id };
+  const savedFrom = { source, cookbookId: cookbook.id };
   const saved = await findCookbookCopy(reader.householdId, savedFrom);
 
   if (saved) return { cookbookId: saved, created: false, recipes: [] };
@@ -155,10 +154,10 @@ export async function copyCookbookToHousehold(
   const toCopy: RecipeToCopy[] = [];
 
   for (const recipeId of recipeIds) {
-    const state = await recipeCopyState(reader.householdId, recipeId, shareLinkId);
+    const state = await recipeCopyState(reader.householdId, recipeId, source);
 
     if (state?.id) held.push({ sourceId: recipeId, recipeId: state.id });
-    else if (state) toCopy.push({ recipeId, savedFrom: { shareLinkId, recipeId } });
+    else if (state) toCopy.push({ recipeId, savedFrom: { source, recipeId } });
   }
   const recipes = [...held, ...(await copyRecipesToHousehold(reader, toCopy))];
   const mintedId = randomUUID();

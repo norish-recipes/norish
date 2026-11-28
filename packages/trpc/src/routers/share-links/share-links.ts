@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import type { PermissionAction } from "@norish/auth/permissions";
-import type { HouseholdCopy } from "@norish/db/repositories/share-link-copies";
+import type { CopySource, HouseholdCopy } from "@norish/db/repositories/share-link-copies";
 import type { PolicyTarget } from "@norish/shared-server/realtime/domain";
 import type { AnnouncedShare } from "@norish/shared-server/realtime/share-link-events";
 import type {
@@ -116,7 +116,7 @@ type CopyKind = {
   state: (
     householdId: string,
     id: string,
-    shareLinkId: string
+    source: CopySource
   ) => Promise<HouseholdCopy<SavedEntry> | null>;
   save: (
     ctx: SaveContext,
@@ -126,10 +126,13 @@ type CopyKind = {
   ) => Promise<SavedEntry>;
 };
 
+/** A copy saved through this Share Link. */
+const viaLink = (share: ShareLinkDto): CopySource => ({ via: "shareLink", shareLinkId: share.id });
+
 /** The reader's household's copy of a recipe a link shows: the one it has, or a new one. */
 async function saveSharedRecipe(ctx: SaveContext, share: ShareLinkDto, recipeId: string) {
   const [copy] = await saveRecipeCopies(ctx, [
-    { recipeId, savedFrom: { shareLinkId: share.id, recipeId } },
+    { recipeId, savedFrom: { source: viaLink(share), recipeId } },
   ]);
 
   if (!copy) throw sharedNotFound();
@@ -168,7 +171,7 @@ const SHARE_TARGETS = {
         id: await saveCookbookCopy(
           ctx,
           cookbook,
-          share.id,
+          viaLink(share),
           await getSharedCookbookRecipeIds(share)
         ),
       };
@@ -217,7 +220,7 @@ async function copyStateOf(householdId: string, share: ShareLinkDto, recipeId: s
   const link = shareLinkTarget(share);
   const target = await SHARE_TARGETS[link.kind].saveTarget(share, link.id, recipeId);
   const state = target
-    ? await SHARE_TARGETS[target.kind].state(householdId, target.id, share.id)
+    ? await SHARE_TARGETS[target.kind].state(householdId, target.id, viaLink(share))
     : null;
 
   return target && state ? { target, state } : null;

@@ -39,6 +39,7 @@ vi.mock("@norish/db/repositories/cookbooks", () => ({
 }));
 vi.mock("@norish/db/repositories/share-link-copies", () => ({
   cookbookCopyState: repos.cookbookCopyState,
+  HOUSEHOLD_SHARE: { via: "householdShare" },
 }));
 vi.mock("../../src/routers/share-links/save-copy", () => ({
   saveRecipeCopies: repos.saveRecipeCopies,
@@ -70,7 +71,9 @@ describe("saving what a Household Share shows", () => {
 
   it("offers Save on a shared recipe, read by the share and no link", async () => {
     await expect(caller().copy({ kind: "recipe", id: RECIPE })).resolves.toEqual({ saved: null });
-    expect(repos.recipeCopyState).toHaveBeenCalledWith(household.id, RECIPE, null);
+    expect(repos.recipeCopyState).toHaveBeenCalledWith(household.id, RECIPE, {
+      via: "householdShare",
+    });
   });
 
   it("saves the copy as from a Share Link, remembered by the recipe it came from", async () => {
@@ -81,7 +84,7 @@ describe("saving what a Household Share shows", () => {
       id: COPY,
     });
     expect(repos.saveRecipeCopies).toHaveBeenCalledWith(expect.anything(), [
-      { recipeId: RECIPE, savedFrom: { shareLinkId: null, recipeId: RECIPE } },
+      { recipeId: RECIPE, savedFrom: { source: { via: "householdShare" }, recipeId: RECIPE } },
     ]);
   });
 
@@ -109,7 +112,7 @@ describe("saving what a Household Share shows", () => {
     expect(repos.saveCookbookCopy).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ id: COOKBOOK }),
-      null,
+      { via: "householdShare" },
       [RECIPE]
     );
   });

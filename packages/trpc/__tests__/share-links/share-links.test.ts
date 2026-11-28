@@ -398,7 +398,10 @@ describe("recipe share procedures", () => {
       await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({
         copy: { saved: null },
       });
-      expect(recipeCopyStateMock).toHaveBeenCalledWith(household.id, recipeId, shareId);
+      expect(recipeCopyStateMock).toHaveBeenCalledWith(household.id, recipeId, {
+        via: "shareLink",
+        shareLinkId: shareId,
+      });
 
       recipeCopyStateMock.mockResolvedValueOnce({ own: false, id: copyId });
       await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({
@@ -425,7 +428,7 @@ describe("recipe share procedures", () => {
 
       await expect(caller.save({ token: "t" })).resolves.toEqual({ kind: "recipe", id: copyId });
       expect(saveRecipeCopiesMock).toHaveBeenCalledWith(expect.anything(), [
-        { recipeId, savedFrom: { shareLinkId: shareId, recipeId } },
+        { recipeId, savedFrom: { source: { via: "shareLink", shareLinkId: shareId }, recipeId } },
       ]);
     });
 
@@ -469,7 +472,7 @@ describe("recipe share procedures", () => {
       expect(saveCookbookCopyMock).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({ id: cookbookId }),
-        shareId,
+        { via: "shareLink", shareLinkId: shareId },
         [recipeId]
       );
     });
@@ -606,7 +609,10 @@ describe("recipe share procedures", () => {
         await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({
           copy: { saved: null },
         });
-        expect(plannedItemCopyStateMock).toHaveBeenCalledWith(household.id, itemId, shareId);
+        expect(plannedItemCopyStateMock).toHaveBeenCalledWith(household.id, itemId, {
+          via: "shareLink",
+          shareLinkId: shareId,
+        });
 
         plannedItemCopyStateMock.mockResolvedValueOnce({
           own: false,
@@ -650,7 +656,7 @@ describe("recipe share procedures", () => {
         await caller.save({ token: "t" });
 
         expect(saveRecipeCopiesMock).toHaveBeenCalledWith(expect.anything(), [
-          { recipeId, savedFrom: { shareLinkId: shareId, recipeId } },
+          { recipeId, savedFrom: { source: { via: "shareLink", shareLinkId: shareId }, recipeId } },
         ]);
         expect(createCalendarItemMock).toHaveBeenCalledWith(
           expect.anything(),
