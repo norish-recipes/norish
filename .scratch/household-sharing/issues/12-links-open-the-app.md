@@ -47,3 +47,5 @@ Spec:
 - P5 fix: a link without a server skips the server check; a base path breaks the hand-over and is ignored by the comparison; token shapes are unchecked. Rejected: tokens in debug request logs (as decided for ticket 08) and the origin coming from the page's own address.
 - P6 fix: a held link survives a change of server address on the sign-in screen.
 - P7 fix: the app reuses a Share Link read for five minutes, so a revoked link can show again; a "not found" answer waits for cached data to clear; card actions in a shared cookbook run above the no-rights context.
+
+Fix round 1 (0993bd531..fa68e402e): S1-S3, P1, P2, P4-P7 fixed. P3 needs no change here: every header action in the app (heart, menu, these) uses the iOS-only `unstable_headerRightItems`, so Android has none of them; an app-wide gap for Mike to know. Run without Docker (the disk had filled and Docker stopped answering): lint, typecheck, build and the web, mobile, shared and shared-react tests pass; the db, api, auth, queue, shared-server and trpc tests and all E2E specs wait for Docker. Still unseen on a device.
