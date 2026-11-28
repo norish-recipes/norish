@@ -41,6 +41,25 @@ describe("useCopyHeaderItem", () => {
     expect(held.push).toHaveBeenCalledWith(cookbookRoute("original-1"));
   });
 
+  it("shows the plan's icon on Add to plan and Open plan, apart from an Open copy's", () => {
+    const icon = (copy: Record<string, unknown>) => {
+      held.copy = copy;
+
+      return renderHook(() => useCopyHeaderItem({ token: "abc" })).result.current[0];
+    };
+    const plan = { available: true, kind: "plannedRecipe", isPending: false, press: vi.fn() };
+
+    expect(icon({ ...plan, label: "addToPlan", saved: null })).toMatchObject({
+      icon: { name: "calendar" },
+    });
+    expect(icon({ ...plan, label: "openPlan", saved: { kind: "plannedRecipe" } })).toMatchObject({
+      icon: { name: "calendar" },
+    });
+    expect(icon(original("recipe", "openCopy"))).toMatchObject({
+      icon: { name: "arrow.up.right.square" },
+    });
+  });
+
   it("offers nothing to the sharing household", () => {
     held.copy = { available: false };
 

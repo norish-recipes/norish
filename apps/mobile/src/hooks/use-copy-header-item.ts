@@ -31,11 +31,8 @@ export function useCopyHeaderItem(source: CopySource | null): NativeStackHeaderI
       label: text(`recipes.savedCopy.${label}`),
       icon: {
         type: "sfSymbol",
-        name: saved
-          ? "arrow.up.right.square"
-          : kind === "plannedRecipe"
-            ? "calendar.badge.plus"
-            : "bookmark",
+        // The plan's own icon, so Open plan reads apart from an Open copy beside it.
+        name: kind === "plannedRecipe" ? "calendar" : saved ? "arrow.up.right.square" : "bookmark",
       },
       identifier: `${kind}-saved-copy`,
       disabled: isPending,
