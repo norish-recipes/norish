@@ -54,13 +54,16 @@ async function sharePlan(
     });
 }
 
-const plan = (userId: string, values: { recipeId?: string; title?: string }) =>
+const plan = (
+  userId: string,
+  values: { recipeId?: string; title?: string; itemType?: "recipe" | "note" }
+) =>
   createPlannedItem({
     householdId: testHouseholdOf(userId),
     userId,
     date: DAY,
     slot: "Dinner",
-    itemType: values.recipeId ? "recipe" : "note",
+    itemType: values.itemType ?? (values.recipeId ? "recipe" : "note"),
     recipeId: values.recipeId ?? null,
     title: values.title ?? null,
   });
@@ -156,6 +159,20 @@ describe("meal plan Household Shares", () => {
       new Set([stew])
     );
     expect(await viewable(jones)).toEqual([stew]);
+  });
+
+  it("opens no recipe a note links: a shared note shows its text alone", async () => {
+    const note = await plan(smith, { itemType: "note", recipeId: unplanned, title: "Try this" });
+
+    await sharePlan(smith, jones);
+
+    expect(await sharedPlanRecipeIds(testHouseholdOf(jones), [unplanned])).toEqual(new Set());
+    expect(await viewable(jones)).toEqual([stew]);
+    const [shared] = (await listSharedPlanItems([testHouseholdOf(smith)], DAY, DAY)).filter(
+      (entry) => entry.id === note.id
+    );
+
+    expect(shared).toMatchObject({ recipeId: null, recipeName: null, title: "Try this" });
   });
 
   it("never lists a recipe it opens through a shared plan", async () => {

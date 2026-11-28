@@ -46,6 +46,7 @@ import {
   accountCanUseRecipe,
   accountUseCondition,
   buildPolicyCondition,
+  entryNamesRecipe,
   getRecipeFull,
 } from "./recipes";
 import { getRecipePermissionPolicy } from "./server-config";
@@ -451,8 +452,8 @@ async function selectPlannedRecipe(
   const [row] = await db
     .select({ recipeId: recipes.id, date: plannedItems.date, slot: plannedItems.slot })
     .from(plannedItems)
-    .innerJoin(recipes, eq(recipes.id, plannedItems.recipeId))
-    .where(and(eq(plannedItems.id, itemId), eq(plannedItems.itemType, "recipe"), onPlan, viewable))
+    .innerJoin(recipes, entryNamesRecipe(recipes.id))
+    .where(and(eq(plannedItems.id, itemId), onPlan, viewable))
     .limit(1);
 
   return row ? { recipeId: row.recipeId, place: { date: row.date, slot: row.slot } } : null;

@@ -378,6 +378,11 @@ export async function buildPolicyCondition(
     : inArray(householdColumn, reach);
 }
 
+/** A plan entry planned as this recipe: a note that links a recipe names none. */
+export function entryNamesRecipe(recipeId: AnyPgColumn) {
+  return and(eq(plannedItems.itemType, "recipe"), eq(plannedItems.recipeId, recipeId));
+}
+
 /** The recipes a live meal plan share shows the reader: each sharing household's own recipe
  * that an entry on its plan names (ADR-0045), never one only shared with it. */
 async function sharedPlanRecipes(householdId: string, executor: Db = db) {
@@ -393,12 +398,7 @@ async function sharedPlanRecipes(householdId: string, executor: Db = db) {
       executor
         .select({ id: plannedItems.id })
         .from(plannedItems)
-        .where(
-          and(
-            eq(plannedItems.recipeId, recipes.id),
-            eq(plannedItems.householdId, recipes.householdId)
-          )
-        )
+        .where(and(entryNamesRecipe(recipes.id), eq(plannedItems.householdId, recipes.householdId)))
     )
   );
 }

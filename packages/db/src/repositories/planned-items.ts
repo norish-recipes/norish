@@ -13,7 +13,7 @@ import { currentHouseholdIdSql } from "./household-members";
 import { householdRow, ownRowIds } from "./household-rows";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
-import { buildPolicyCondition } from "./recipes";
+import { buildPolicyCondition, entryNamesRecipe } from "./recipes";
 import { householdCopy } from "./share-link-copies";
 import { deletePlannedItemShareLinks } from "./share-link-helpers";
 
@@ -114,7 +114,7 @@ export async function listSharedPlanItems(
       recipeImage: ifTheirs<string>(PRIMARY_IMAGE_SQL).as("recipeImage"),
     })
     .from(plannedItems)
-    .leftJoin(recipes, eq(plannedItems.recipeId, recipes.id))
+    .leftJoin(recipes, entryNamesRecipe(recipes.id))
     .where(
       and(
         inArray(plannedItems.householdId, [...householdIds]),
