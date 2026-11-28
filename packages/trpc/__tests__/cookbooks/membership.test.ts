@@ -120,32 +120,63 @@ describe("cookbook membership", () => {
     expectNoRecipeWrites();
   });
 
-  it("leaves out a recipe only shared with the household: seen, never filed", async () => {
+  it("refuses filing a recipe only shared with the household, and files nothing", async () => {
+    policy.view = "household";
+    sharers.push("another-household");
+
+    await expect(
+      callerFor().cookbooks.setMembership({
+        cookbookId: COOKBOOK_ID,
+        recipeIds: [RECIPE_ID, HIDDEN_ID],
+        isMember: true,
+      })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(addRecipesToCookbook).not.toHaveBeenCalled();
+    expectNoRecipeWrites();
+  });
+
+  it("refuses filing a recipe the reader cannot see or that is gone, and files nothing", async () => {
+    policy.view = "household";
+
+    for (const missing of [HIDDEN_ID, GONE_ID]) {
+      await expect(
+        callerFor().cookbooks.setMembership({
+          cookbookId: COOKBOOK_ID,
+          recipeIds: [RECIPE_ID, missing],
+          isMember: true,
+        })
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    }
+    expect(addRecipesToCookbook).not.toHaveBeenCalled();
+  });
+
+  it("takes out of the household's own cookbook a recipe it may no longer use or see", async () => {
     policy.view = "household";
     sharers.push("another-household");
 
     const result = await callerFor().cookbooks.setMembership({
       cookbookId: COOKBOOK_ID,
-      recipeIds: [RECIPE_ID, HIDDEN_ID],
-      isMember: true,
+      recipeIds: [HIDDEN_ID, GONE_ID],
+      isMember: false,
     });
 
-    expect(addRecipesToCookbook).toHaveBeenCalledWith(COOKBOOK_ID, [RECIPE_ID]);
-    expect(result.recipeIds).toEqual([RECIPE_ID]);
-    expectNoRecipeWrites();
+    expect(removeRecipesFromCookbook).toHaveBeenCalledWith(COOKBOOK_ID, [HIDDEN_ID, GONE_ID]);
+    expect(result.recipeIds).toEqual([HIDDEN_ID, GONE_ID]);
+    // Taking out asks only edit of the cookbook.
+    expect(canAccessResource.mock.calls.map((call) => call[0])).toEqual(["view", "edit"]);
   });
 
-  it("files many in one call, leaving out what the reader cannot see or what is gone", async () => {
-    policy.view = "household";
+  it("refuses taking out of a cookbook the reader may not edit", async () => {
+    getCookbookRow.mockResolvedValue(cookbookRow({ householdId: "another-household" }));
 
-    const result = await callerFor().cookbooks.setMembership({
-      cookbookId: COOKBOOK_ID,
-      recipeIds: [RECIPE_ID, HIDDEN_ID, GONE_ID],
-      isMember: true,
-    });
-
-    expect(addRecipesToCookbook).toHaveBeenCalledWith(COOKBOOK_ID, [RECIPE_ID]);
-    expect(result.recipeIds).toEqual([RECIPE_ID]);
+    await expect(
+      callerFor().cookbooks.setMembership({
+        cookbookId: COOKBOOK_ID,
+        recipeIds: [RECIPE_ID],
+        isMember: false,
+      })
+    ).rejects.toThrow(TRPCError);
+    expect(removeRecipesFromCookbook).not.toHaveBeenCalled();
   });
 
   it("refuses a reader who cannot edit the cookbook", async () => {

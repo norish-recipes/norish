@@ -23,13 +23,13 @@ import {
 
 import { authedProcedure, viewerOf } from "../../middleware";
 import { router } from "../../trpc";
-import { assertRecipeAccess, recipeAccess } from "../recipes/helpers";
+import { assertRecipeAccess, recipeAccess, refuseUnlessAllowed } from "../recipes/helpers";
 import { assertCookbookAccess, emitCookbookEvent } from "./helpers";
 
 /**
  * File recipes into a cookbook, or take them out again, in one call.
  *
- * The rule is view on the recipe and edit on the cookbook, and it looks like
+ * The rule is use of the recipe and edit on the cookbook, and it looks like
  * a permission bug until you know it was chosen: membership is a fact about
  * the cookbook, not about the recipe, so a reader can collect a recipe they
  * could not edit. Requiring edit on both would leave someone browsing
@@ -42,13 +42,14 @@ import { assertCookbookAccess, emitCookbookEvent } from "./helpers";
 const setMembership = authedProcedure
   .input(CookbookMembershipInputSchema)
   .mutation(async ({ ctx, input }) => {
-    const access = await recipeAccess(ctx, input.recipeIds, "use");
+    // Filing needs use of each recipe, or nothing is filed; taking out needs only the cookbook.
+    if (input.isMember) {
+      const access = await recipeAccess(ctx, input.recipeIds, "use");
 
+      for (const recipeId of input.recipeIds) refuseUnlessAllowed(access.get(recipeId), "recipe");
+    }
     await assertCookbookAccess(ctx, input.cookbookId, "edit");
-
-    // A recipe gone, unseen or only shared by the time a queued call replays is left out,
-    // so the rest still land.
-    const recipeIds = input.recipeIds.filter((recipeId) => access.get(recipeId) === true);
+    const { recipeIds } = input;
 
     if (input.isMember) {
       // Idempotent by the unique pair, so a double tap changes nothing.
