@@ -92,7 +92,8 @@ export function useStoresMutations(): StoresMutationsResult {
       // Queued: the row goes in under the client-minted id the server honours on Replay
       // (ADR-0003), a tentative success rather than a failure.
       if (shouldPreserveOptimisticUpdate(error)) {
-        if (data.id && made && mayRestore(queryClient, made)) insertCreated(data.id, data, made.gone);
+        if (data.id && made && mayRestore(queryClient, made))
+          insertCreated(data.id, data, made.gone);
 
         return;
       }
