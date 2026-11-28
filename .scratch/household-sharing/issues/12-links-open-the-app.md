@@ -68,3 +68,15 @@ Pass 6 could not enter the app: the Release build crashed at launch (`useMobileS
 - U12 verify: entries of the other household's plan show an empty square where own entries show the photo placeholder.
 
 Seen working: all three link kinds with Save, Open copy, Add to plan and Open plan; "Open recipe" under the Everyone policy; the read-only recipe screen; the held link and invite across sign-in and a wrong password; another server's link; the dropped link after a server change; the invite sheet and its refusals; "Open in app" from Safari into the app; the plan switch; a share ending while its recipe is open. Not reached: step images on a shared recipe, an expired invite.
+
+UI fix round (`a49973341..c0d4e8570`): U1, U2, U4, U6, U8, U10, U11, U12 fixed; U1, U2, U4, U6, U8, U10 and U12 seen working on the simulator. U7 needs no change: a lifted entry near either end of the list moves because the list scrolls under it, as the drag has worked since `ebcc3a4c2` (2026-11-17).
+
+### Review of the UI fix round (second model, `d527f818a..c0d4e8570`)
+
+- V1-V3 fix: U11's fix made every cache clear cancel, reset and reread the shown reads. A reset brings a calendar range's seeded entries back, a read answering during the disk wipe is never saved, and a sign-out rereads protected reads signed out. Replaced in `279227873`: a clear removes every account's reads as before and leaves the server's public language list alone.
+- V4 reject: an open web Share Link page keeps "Open recipe" after the policy changes. The page is outside the app and holds no live connection; the tap rereads, so nothing wrong opens.
+- V5 fix: a recycled cell remembers a photo's failure (`c47632a72`).
+- V6 fix in part: the header Back had no spoken label (`ef86a7324`). The cookbook keeps its own Back on every push, as the recipe page has since the mobile redesign.
+- V7 open for Mike (older than this branch): a write of account A that fails after B became the applied owner can be queued in the Outbox under B (`outbox-link.ts`, `replay.ts`).
+
+Nothing found in the callable state setter, the card menu, the invite read's lifetime, or the Share Link read under `readerScopedKeys`.
