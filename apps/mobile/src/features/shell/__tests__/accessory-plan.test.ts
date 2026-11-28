@@ -27,6 +27,15 @@ describe("accessoryPlan", () => {
     expect(holds("/calendar", false)).toEqual({ add: "plan-recipe-accessory", capsule: false });
   });
 
+  it("plans nothing while the calendar shows a plan that takes no new entry", () => {
+    const plan = accessoryPlan({ path: "/calendar" }, true, "all", null, "list", false);
+
+    expect(plan).toEqual({ add: null, capsule: true });
+    expect(
+      accessoryPlan({ path: "/groceries" }, false, "all", null, "list", false).add
+    ).toMatchObject({ testID: "add-grocery" });
+  });
+
   it("adds the timer capsule on every tab while a timer exists", () => {
     expect(holds("/", true)).toEqual({ add: "add-recipe", capsule: true });
     expect(holds("/groceries/stores", true)).toEqual({ add: "add-grocery", capsule: true });

@@ -123,13 +123,15 @@ export function accessoryScreen(
 }
 
 /** The accessory for `screen`: Cook on a recipe, Add to pantry while the Groceries page shows the
- * Pantry (`groceries`, sheets too), else the tab's own; `editableCookbook` is one the Reader may edit. */
+ * Pantry (`groceries`, sheets too), else the tab's own; `editableCookbook` is one the Reader may edit,
+ * `calendarAdds` whether the plan the calendar shows takes a new entry. */
 export function accessoryPlan(
   { path, recipeId, search }: AccessoryScreen,
   hasTimers: boolean,
   lens: LibraryTypeFilter,
   editableCookbook: string | null = null,
-  groceries: GroceriesSection = "list"
+  groceries: GroceriesSection = "list",
+  calendarAdds = true
 ): AccessoryPlan {
   const tab = tabOf(path);
   const add = recipeId
@@ -138,9 +140,11 @@ export function accessoryPlan(
       ? null
       : tab === "groceries" && groceries === "pantry"
         ? ADD_TO_PANTRY
-        : tab
-          ? TAB_ACTIONS[tab]
-          : recipesAdd(path, lens, editableCookbook);
+        : tab === "calendar" && !calendarAdds
+          ? null
+          : tab
+            ? TAB_ACTIONS[tab]
+            : recipesAdd(path, lens, editableCookbook);
 
   return { add, capsule: hasTimers };
 }

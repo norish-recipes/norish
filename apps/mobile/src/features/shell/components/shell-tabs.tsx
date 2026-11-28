@@ -17,6 +17,7 @@ import { usePathname, useSegments } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { useIntl } from "react-intl";
 
+import { usePlanRights } from "@norish/shared-react/calendar";
 import { useRights } from "@norish/shared-react/reader";
 import { useCookbookQuery, useRecipeQuery } from "@norish/shared-react/recipes";
 import { useTimerStore } from "@norish/shared-react/recipes/timers";
@@ -60,12 +61,15 @@ export function ShellTabs() {
   );
   const { cookbook } = useCookbookQuery(cookbookIdOf(screen.path) ?? "");
   const rights = useRights();
+  // Nothing is planned on another household's plan.
+  const calendarAdds = usePlanRights().canAdd;
   const plan = accessoryPlan(
     screen,
     hasTimers,
     lens,
     cookbook && rights.of(cookbook).canEdit ? cookbook.id : null,
-    groceries
+    groceries,
+    calendarAdds
   );
   const tab = shellTab(page, inSearch);
   // UIKit keeps one minimised state for every tab: a switch holds the bar expanded through the
