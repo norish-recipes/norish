@@ -10,7 +10,10 @@ import { useServerUrl } from "@/lib/network/server-url";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 
 import type { HouseholdShareView } from "@norish/shared-react/reader";
-import type { HouseholdShareDto } from "@norish/shared/contracts/dto/household-shares";
+import type {
+  HouseholdShareDto,
+  SharedWhatDto as What,
+} from "@norish/shared/contracts/dto/household-shares";
 import type { ExpiryPolicy } from "@norish/shared/lib/expiry-policies";
 import { useConnectivity } from "@norish/shared-react/offline/react";
 import {
@@ -19,7 +22,6 @@ import {
   useHouseholdShares,
 } from "@norish/shared-react/reader";
 
-import type { What } from "../components/share-facts";
 import { endCopy } from "../components/household-shares";
 import {
   CheckedWhat,

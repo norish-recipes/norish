@@ -7,6 +7,7 @@ import type {
   CreateHouseholdShareInputDto,
   HouseholdShareDto,
   HouseholdShareInviteDto,
+  SharedWhatDto as SharedWhat,
 } from "@norish/shared/contracts/dto/household-shares";
 import type { HouseholdShareStatus, ShareInviteRefusal } from "@norish/shared/lib/household-shares";
 import { shareLinkExpiryPolicies } from "@norish/shared/contracts/zod/share-links";
@@ -116,7 +117,6 @@ export function useShareInviteQuery(token: string) {
 }
 
 type ShareRef = Pick<HouseholdShareDto, "id" | "version">;
-type SharedWhat = Pick<HouseholdShareDto, "recipes" | "mealPlan">;
 
 /** The admin's writes on the household's shares; each resolves whether it went through. */
 export function useHouseholdShareMutations() {

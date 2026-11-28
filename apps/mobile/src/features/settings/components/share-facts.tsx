@@ -10,14 +10,15 @@ import { useText } from "@/lib/i18n/use-text";
 import { useIntl } from "react-intl";
 
 import type { HouseholdShareView } from "@norish/shared-react/reader";
-import type { HouseholdShareDto } from "@norish/shared/contracts/dto/household-shares";
+import type {
+  HouseholdShareDto,
+  SharedWhatDto as What,
+} from "@norish/shared/contracts/dto/household-shares";
 import type { ExpiryPolicy } from "@norish/shared/lib/expiry-policies";
 import { SHARE_EXPIRY_POLICIES, useCanShareRecipes } from "@norish/shared-react/reader";
 
 const SHARES = "settings.household.shares";
 const WORDS = "common.household.shares";
-
-export type What = { recipes: boolean; mealPlan: boolean };
 
 /** The two switches for what a share opens; under the Everyone policy recipes stay as stored. */
 export function WhatSwitches({ what, onChange }: { what: What; onChange: (what: What) => void }) {

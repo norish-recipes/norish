@@ -1,5 +1,7 @@
-/** How long a Share Link or a Household Share runs. */
-export type ExpiryPolicy = "1day" | "1week" | "1month" | "1year" | "forever";
+/** How long a Share Link or a Household Share runs, shortest first. */
+export const expiryPolicies = ["1day", "1week", "1month", "1year", "forever"] as const;
+
+export type ExpiryPolicy = (typeof expiryPolicies)[number];
 
 /** When something running by `policy` from `now` stops; null runs forever. */
 export function resolveExpiresAt(policy: ExpiryPolicy, now = new Date()): Date | null {

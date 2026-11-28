@@ -8,12 +8,14 @@ import { useText } from "@/lib/i18n/use-text";
 import { useServerUrl } from "@/lib/network/server-url";
 import { useRouter } from "expo-router";
 
-import type { HouseholdShareDto } from "@norish/shared/contracts/dto/household-shares";
+import type {
+  HouseholdShareDto,
+  SharedWhatDto as What,
+} from "@norish/shared/contracts/dto/household-shares";
 import type { ExpiryPolicy } from "@norish/shared/lib/expiry-policies";
 import { useConnectivity } from "@norish/shared-react/offline/react";
 import { useCanShareRecipes, useHouseholdShareMutations } from "@norish/shared-react/reader";
 
-import type { What } from "../components/share-facts";
 import { DurationRow, InviteFacts, WhatSwitches } from "../components/share-facts";
 
 const SHARES = "settings.household.shares";

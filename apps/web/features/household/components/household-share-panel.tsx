@@ -15,7 +15,10 @@ import { Chip } from "@heroui/react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { HouseholdShareView } from "@norish/shared-react/reader";
-import type { HouseholdShareDto } from "@norish/shared/contracts/dto/household-shares";
+import type {
+  HouseholdShareDto,
+  SharedWhatDto as What,
+} from "@norish/shared/contracts/dto/household-shares";
 import type { ExpiryPolicy } from "@norish/shared/lib/expiry-policies";
 import {
   useCanShareRecipes,
@@ -28,8 +31,6 @@ export type SharePanelOpen =
   | { kind: "create" }
   | { kind: "invite"; url: string; share: HouseholdShareDto }
   | { kind: "given" | "received"; id: string };
-
-type What = { recipes: boolean; mealPlan: boolean };
 
 /** One line of a panel's list: a label, then its value or a check. */
 function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {

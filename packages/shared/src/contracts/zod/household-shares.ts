@@ -3,9 +3,12 @@ import { z } from "zod";
 import { SHARE_INVITE_REFUSALS } from "../../lib/household-shares";
 import { ShareLinkExpiryPolicySchema } from "./share-links";
 
+/** What a Household Share opens. */
+export const SharedWhatSchema = z.object({ recipes: z.boolean(), mealPlan: z.boolean() });
+
 /** A Household Share opens at least one of the two. */
 const SHARES_SOMETHING = [
-  (what: { recipes: boolean; mealPlan: boolean }) => what.recipes || what.mealPlan,
+  (what: z.output<typeof SharedWhatSchema>) => what.recipes || what.mealPlan,
   { message: "Share something" },
 ] as const;
 
@@ -28,9 +31,9 @@ export const HouseholdSharesSchema = z.object({
   received: z.array(HouseholdShareSchema),
 });
 
-export const CreateHouseholdShareInputSchema = z
-  .object({ recipes: z.boolean(), mealPlan: z.boolean(), expiresIn: ShareLinkExpiryPolicySchema })
-  .refine(...SHARES_SOMETHING);
+export const CreateHouseholdShareInputSchema = SharedWhatSchema.extend({
+  expiresIn: ShareLinkExpiryPolicySchema,
+}).refine(...SHARES_SOMETHING);
 
 /** A new invite: its link is answered once and can't be read again. */
 export const HouseholdShareInviteSchema = z.object({
@@ -42,13 +45,11 @@ export const HouseholdShareRefInputSchema = z.object({
   id: z.uuid(),
   version: z.number().int().positive(),
 });
-export const ChangeHouseholdShareInputSchema = HouseholdShareRefInputSchema.extend({
-  recipes: z.boolean(),
-  mealPlan: z.boolean(),
-}).refine(...SHARES_SOMETHING);
+export const ChangeHouseholdShareInputSchema = HouseholdShareRefInputSchema.extend(
+  SharedWhatSchema.shape
+).refine(...SHARES_SOMETHING);
 export const ExtendHouseholdShareInputSchema = HouseholdShareRefInputSchema.extend({
-  recipes: z.boolean(),
-  mealPlan: z.boolean(),
+  ...SharedWhatSchema.shape,
   expiresIn: ShareLinkExpiryPolicySchema,
 }).refine(...SHARES_SOMETHING);
 

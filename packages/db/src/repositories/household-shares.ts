@@ -6,6 +6,7 @@ import type { Db, DbTransaction } from "@norish/db/drizzle";
 import type {
   HouseholdShareDto,
   HouseholdSharesDto,
+  SharedWhatDto as What,
 } from "@norish/shared/contracts/dto/household-shares";
 import type { ExpiryPolicy } from "@norish/shared/lib/expiry-policies";
 import type { ShareInviteRefusal } from "@norish/shared/lib/household-shares";
@@ -119,8 +120,6 @@ export async function listHouseholdShares(householdId: string): Promise<Househol
 /** Why an admin's write on a share did nothing: not the admin, not the share as last read, or it
  * would open nothing. */
 export type ShareWriteRefusal = { refused: "forbidden" | "stale" | "empty" };
-
-type What = { recipes: boolean; mealPlan: boolean };
 
 /** What a write sets under the Everyone policy (`recipesFixed`): recipes stay as stored, and a
  * share whose plan goes off must still open them. */

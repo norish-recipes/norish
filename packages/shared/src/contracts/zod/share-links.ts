@@ -1,11 +1,12 @@
 import { z } from "zod";
 
+import { expiryPolicies } from "../../lib/expiry-policies";
 import { DateStringSchema } from "../../lib/validation/schemas";
 import { PlanPlaceSchema } from "./planned-items";
 import { measurementSystems } from "./recipe";
 import { StepIngredientOutputSchema } from "./step-ingredients";
 
-export const shareLinkExpiryPolicies = ["1day", "1week", "1month", "1year", "forever"] as const;
+export const shareLinkExpiryPolicies = expiryPolicies;
 export const shareLinkStatuses = ["active", "expired", "revoked"] as const;
 export const shareLinkLifecycleEventTypes = [
   "created",
