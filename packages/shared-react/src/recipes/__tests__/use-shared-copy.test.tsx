@@ -148,6 +148,35 @@ describe("useSharedCopy from a Household Share", () => {
     await waitFor(() => expect(result.current.saved).toEqual({ kind: "recipe", id: COPY_ID }));
   });
 
+  it("offers Open copy on the recipe once Add to plan saved its copy", async () => {
+    const ENTRY = "123e4567-e89b-12d3-a456-426614174022";
+    let recipeCopy: { kind: "recipe"; id: string } | null = null;
+
+    serveTRPC(async (path, input) => {
+      if (path === "householdShares.save") {
+        recipeCopy = { kind: "recipe", id: COPY_ID };
+
+        return { kind: "plannedRecipe", id: "own-entry", date: "2026-12-01" };
+      }
+
+      return (input as { kind: string }).kind === "recipe"
+        ? { saved: recipeCopy }
+        : { saved: null };
+    });
+    const { result } = renderHook(
+      () => ({
+        save: useSharedCopy({ kind: "recipe", id: RECIPE }),
+        plan: useSharedCopy({ kind: "plannedRecipe", id: ENTRY }),
+      }),
+      { wrapper: createTestWrapper(queryClient, adapter) }
+    );
+
+    await waitFor(() => expect(result.current.plan.available).toBe(true));
+    act(() => result.current.plan.press(vi.fn()));
+
+    await waitFor(() => expect(result.current.save.saved).toEqual({ kind: "recipe", id: COPY_ID }));
+  });
+
   it("is inert without a source", () => {
     const { result } = renderHook(() => useSharedCopy(null), {
       wrapper: createTestWrapper(queryClient, adapter),

@@ -8,6 +8,7 @@ import type { PublicSharedViewDTO, SavedCopyDto } from "@norish/shared/contracts
 import { usePlatform } from "../platform";
 import { useTRPC } from "../trpc";
 import { retryUnlessNotFound } from "../trpc/not-found";
+import { queryInputOf } from "../trpc/query-input";
 import { sharedViewInput } from "./use-shared-view-query";
 
 /** Per kind, under `recipes.savedCopy`: the button's Save and Open, and what a failed save says
@@ -65,6 +66,22 @@ export function useSharedCopy(source: CopySource | null): SharedCopy {
           (old) => old && { ...old, copy: { saved } }
         );
       } else queryClient.setQueryData(thingRead.queryKey, () => ({ saved }));
+      // Add to plan can save the recipe's copy too, which its Save then opens.
+      if (saved.kind === "plannedRecipe") {
+        void queryClient.invalidateQueries({
+          queryKey: trpc.householdShares.copy.pathKey(),
+          predicate: (query) => {
+            const input = queryInputOf(query.queryKey);
+
+            return (
+              typeof input === "object" &&
+              input !== null &&
+              "kind" in input &&
+              input.kind === "recipe"
+            );
+          },
+        });
+      }
     },
     onError: () =>
       toast.show({
