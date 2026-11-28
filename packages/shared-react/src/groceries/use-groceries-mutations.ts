@@ -18,6 +18,7 @@ import {
   mayRestore,
   shouldPreserveOptimisticUpdate,
 } from "../offline/optimistic-updates";
+import { olderThanHeld } from "../offline/version-order";
 import { writeOverRead } from "../offline/write-over-read";
 import { usePlatform } from "../platform";
 import { useTRPC } from "../trpc";
@@ -155,7 +156,7 @@ export function mergeServerRows<T extends { id: string; version: number }>(
   return rows.map((row) => {
     const next = byId.get(row.id);
 
-    return next && next.version >= row.version ? { ...row, ...next } : row;
+    return next && !olderThanHeld(next.version, row.version) ? { ...row, ...next } : row;
   });
 }
 
