@@ -6,6 +6,7 @@ import { createTestQueryClient } from "@norish/shared-react/platform/testing";
 import {
   normalizePermissionsData,
   selectAllows,
+  selectSharedFrom,
   usePermissions,
   useRecipePermissions,
 } from "@norish/shared-react/reader";
@@ -22,6 +23,7 @@ const HOUSEHOLD_POLICY: PermissionsData = {
   isAIEnabled: true,
   canDrawImages: false,
   householdId: "readers-household",
+  recipeSharers: [],
   isServerAdmin: false,
 };
 
@@ -32,6 +34,7 @@ describe("permission selectors", () => {
       isAIEnabled: false,
       canDrawImages: false,
       householdId: null,
+      recipeSharers: [],
       isServerAdmin: false,
     });
   });
@@ -54,6 +57,28 @@ describe("permission selectors", () => {
     const permissions = normalizePermissionsData({ ...HOUSEHOLD_POLICY, householdId: null });
 
     expect(selectAllows(permissions, "delete", "readers-household")).toBe(false);
+  });
+
+  it("views a sharing household's rows, and marks them shared from it", () => {
+    const smiths = { id: "smiths", name: "The Smiths", expiresAt: null };
+    const permissions = normalizePermissionsData({
+      ...HOUSEHOLD_POLICY,
+      recipePolicy: { view: "household", edit: "household", delete: "household" },
+      recipeSharers: [smiths],
+    });
+
+    expect(selectAllows(permissions, "view", "smiths")).toBe(true);
+    expect(selectAllows(permissions, "use", "smiths")).toBe(false);
+    expect(selectAllows(permissions, "edit", "smiths")).toBe(false);
+    expect(selectSharedFrom(permissions, "smiths")).toEqual(smiths);
+    expect(selectSharedFrom(permissions, "readers-household")).toBeNull();
+    expect(selectSharedFrom(permissions, "another-household")).toBeNull();
+  });
+
+  it("marks nothing shared under the Everyone policy", () => {
+    const permissions = normalizePermissionsData(HOUSEHOLD_POLICY);
+
+    expect(selectSharedFrom(permissions, "another-household")).toBeNull();
   });
 
   it("gives a server admin nothing past the policy", () => {

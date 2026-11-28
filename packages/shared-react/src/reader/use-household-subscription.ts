@@ -11,7 +11,7 @@ import { usePlatform } from "../platform";
 import { useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
 import { useHouseholdCacheHelpers } from "./use-household";
-import { readerScopedKeys } from "./use-permissions";
+import { readerScopedKeys, rereadShares } from "./use-permissions";
 import { useReader } from "./use-reader";
 
 type Payload<E extends EventName<HouseholdsRealtime>> = PayloadOf<HouseholdsRealtime, E>;
@@ -246,6 +246,8 @@ export function useHouseholdSubscription() {
 
       if (held?.household?.id !== payload.householdId) return;
       void queryClient.invalidateQueries({ queryKey: trpc.householdShares.list.queryKey() });
+      // A received share's recipes come or go with it.
+      void rereadShares(queryClient, trpc);
     },
   });
 

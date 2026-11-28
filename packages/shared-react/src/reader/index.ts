@@ -59,8 +59,10 @@ export { expireSession, useSessionExpiry, useSignOut } from "./session-end";
 export {
   normalizePermissionsData,
   selectAllows,
+  selectSharedFrom,
   type PermissionsData,
   type ReaderPermissions,
+  type SharingHousehold,
 } from "./permission-selectors";
 export { useSessionReader, type SessionUser } from "./session";
 export {
@@ -68,6 +70,7 @@ export {
   usePermissionsSubscription,
   useReaderOwner,
   useRecipePermissions,
+  useFromChoices,
 } from "./use-permissions";
 export {
   useDeleteAccountMutation,
