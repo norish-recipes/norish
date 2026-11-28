@@ -100,9 +100,22 @@ export function selectRights(access: RowAccess | undefined, rowHouseholdId: stri
   };
 }
 
-/** Whether the Reader views rows of `householdId`: by the policy, or through a live share. */
+/** Whether the Reader views and lists rows of `householdId`: by the policy, or through a live
+ * recipe share. A household sharing only its plan is not one (`selectPlanOnly`). */
 export function selectSees(access: RowAccess, householdId: string): boolean {
-  return selectAllows(access, "view", householdId) || sharerOf(access, householdId) !== null;
+  return (
+    selectAllows(access, "view", householdId) ||
+    access.recipeSharers.some((sharer) => sharer.id === householdId)
+  );
+}
+
+/** Whether `householdId`'s recipes reach the Reader only through its shared plan: each opens by id
+ * while an entry on that plan names it, and lists nowhere. */
+export function selectPlanOnly(access: RowAccess, householdId: string): boolean {
+  return (
+    !selectSees(access, householdId) &&
+    access.planSharers.some((sharer) => sharer.id === householdId)
+  );
 }
 
 /** What the Reader may do with a plan entry, whatever the policy: change, move, delete or plan it

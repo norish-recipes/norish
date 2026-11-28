@@ -6,7 +6,7 @@ import { sharedPlanOf } from "@norish/shared/lib/shared-plan";
 
 import type { useTRPC } from "../trpc";
 import type { RowAccess } from "./permission-selectors";
-import { selectSees } from "./permission-selectors";
+import { normalizePermissionsData, selectPlanOnly, selectSees } from "./permission-selectors";
 
 type Row = { id: string; householdId: string };
 
@@ -74,7 +74,8 @@ function namedId(queryKey: readonly unknown[]) {
 /**
  * Takes out of every cached read what `access` no longer lets the Reader view: an ended or expired
  * share's recipes and cookbooks, or a left household's. Lists lose the rows; a read of one goes,
- * unless a page shows it, which then rereads it gone. Unknown permissions change nothing.
+ * unless a page shows it, which then rereads it gone. Unknown permissions change nothing. A recipe
+ * of a household sharing only its plan stays in its own reads while a cached entry names it.
  */
 export function forgetUnviewable(
   queryClient: QueryClient,
@@ -82,13 +83,16 @@ export function forgetUnviewable(
   access: RowAccess
 ) {
   if (access.householdId === null) return;
-  const viewable = (householdId: string) => selectSees(access, householdId);
+  const gone = new Set<Query>();
+  const planned = forgetSharedEntries(queryClient, trpc, access, gone);
+  const listed = (householdId: string) => selectSees(access, householdId);
+  const viewable = ({ id, householdId }: Row) =>
+    listed(householdId) || (selectPlanOnly(access, householdId) && planned.has(id));
   const scopes = [trpc.recipes.pathKey(), trpc.cookbooks.pathKey(), trpc.library.pathKey()];
   const queries = queryClient
     .getQueryCache()
     .findAll({ predicate: (query) => scopes.some((key) => partialMatchKey(query.queryKey, key)) });
   const households = new Map<string, string>();
-  const gone = new Set<Query>();
 
   for (const query of queries) {
     const data = query.state.data;
@@ -96,33 +100,36 @@ export function forgetUnviewable(
 
     if (row) {
       households.set(row.id, row.householdId);
-      if (!viewable(row.householdId)) gone.add(query);
+      if (!viewable(row)) gone.add(query);
       continue;
     }
-    const next = withoutRows(data, (kept) => viewable(kept.householdId), households);
+    const next = withoutRows(data, (kept) => listed(kept.householdId), households);
 
     if (next !== data) queryClient.setQueryData(query.queryKey, next);
   }
   // What a recipe or cookbook's own reads hold (its members, cookbooks, nutrition) goes with it.
   for (const query of queries) {
-    const household = households.get(namedId(query.queryKey) ?? "");
+    const id = namedId(query.queryKey) ?? "";
+    const householdId = households.get(id);
 
-    if (household !== undefined && !viewable(household)) gone.add(query);
+    if (householdId !== undefined && !viewable({ id, householdId })) gone.add(query);
   }
-  forgetSharedEntries(queryClient, trpc, access, gone);
   for (const query of gone) {
     if (query.getObserversCount() === 0) queryClient.getQueryCache().remove(query);
   }
 }
 
 /** A plan's entries go with its share: from every cached range, those of a household neither the
- * Reader's nor sharing its plan now, and the ranges of a plan not shared now go whole (`gone`). */
+ * Reader's nor sharing its plan now, and the ranges of a plan not shared now go whole (`gone`).
+ * Answers the recipes the entries left name. */
 function forgetSharedEntries(
   queryClient: QueryClient,
   trpc: ReturnType<typeof useTRPC>,
   access: RowAccess,
   gone: Set<Query>
-) {
+): Set<string> {
+  const planned = new Set<string>();
+
   const live = access.planSharers.map((sharer) => sharer.id);
   const shown = (householdId: string) =>
     householdId === access.householdId || live.includes(householdId);
@@ -136,6 +143,7 @@ function forgetSharedEntries(
     const kept = items?.filter((item) => shown(item.householdId));
 
     if (typeof plan === "object" && !live.includes(plan.householdId)) gone.add(query);
+    else for (const item of kept ?? []) if (item.recipeId) planned.add(item.recipeId);
     if (!items || !kept || kept.length === items.length) continue;
     // As written, read or not, and flagged for a reread as it was.
     const { dataUpdatedAt, isInvalidated } = query.state;
@@ -149,4 +157,34 @@ function forgetSharedEntries(
       });
     }
   }
+
+  return planned;
+}
+
+/** Rereads every read of a recipe of `householdId` the Reader sees only through its shared plan, once
+ * that plan changed: one whose entry is gone answers gone. */
+export function rereadPlanOnlyRecipes(
+  queryClient: QueryClient,
+  trpc: ReturnType<typeof useTRPC>,
+  householdId: string
+) {
+  const access = normalizePermissionsData(
+    queryClient.getQueryData(trpc.permissions.get.queryKey())
+  );
+
+  if (access.householdId === null || !selectPlanOnly(access, householdId)) return;
+  const scope = trpc.recipes.pathKey();
+  const ids = new Set(
+    queryClient
+      .getQueryCache()
+      .findAll({ queryKey: scope })
+      .flatMap(({ state: { data } }) =>
+        isRow(data) && data.householdId === householdId ? [data.id] : []
+      )
+  );
+
+  void queryClient.invalidateQueries({
+    queryKey: scope,
+    predicate: (query) => ids.has(namedId(query.queryKey) ?? ""),
+  });
 }

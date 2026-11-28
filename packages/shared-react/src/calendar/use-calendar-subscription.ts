@@ -1,7 +1,10 @@
+import { useQueryClient } from "@tanstack/react-query";
+
 import type { CalendarRealtime } from "@norish/shared/contracts/realtime/calendar";
 import type { EventName, PayloadOf } from "@norish/shared/contracts/realtime/catalogue";
 import type { RecipesRealtime } from "@norish/shared/contracts/realtime/recipes";
 
+import { rereadPlanOnlyRecipes } from "../reader/forget-unviewable";
 import { useRealtimeSubscription } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
 import { useCalendarCacheHelpers } from "./use-calendar-cache";
@@ -10,6 +13,7 @@ type Payload<E extends EventName<CalendarRealtime>> = PayloadOf<CalendarRealtime
 
 export function useCalendarSubscription() {
   const trpc = useTRPC();
+  const queryClient = useQueryClient();
   const {
     upsertItemAcrossRanges,
     removeItemAcrossRanges,
@@ -51,11 +55,13 @@ export function useCalendarSubscription() {
     },
   });
 
-  // A plan shared with the household changed: the word carries nothing, its ranges are reread.
+  // A plan shared with the household changed: the word carries nothing, so its ranges are reread,
+  // and the recipes seen only through it, one of whose entries may be gone.
   useRealtimeSubscription<Payload<"sharedPlanChanged">>(trpc.calendar.onSharedPlanChanged, {
     ...live,
     onEvent: ({ householdId }) => {
       rereadSharedRanges(householdId);
+      rereadPlanOnlyRecipes(queryClient, trpc, householdId);
     },
   });
 

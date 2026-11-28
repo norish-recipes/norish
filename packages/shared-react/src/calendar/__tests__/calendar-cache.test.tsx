@@ -74,6 +74,7 @@ const trpc = {
     onSharedPlanChanged: procedure("onSharedPlanChanged"),
   },
   recipes: {
+    pathKey: () => [["recipes"]],
     onUpdated: procedure("recipes.onUpdated"),
     list: { pathKey: () => [["recipes", "list"]] },
     get: { queryKey: (input: { id: string }) => [["recipes", "get"], { input, type: "query" }] },
@@ -237,6 +238,34 @@ describe("calendar cache convergence across ranges", () => {
     expect(queryClient.getQueryState(theirs)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(others)?.isInvalidated).toBe(false);
     expect(queryClient.getQueryState(rangeKeyOf(THIS_WEEK))?.isInvalidated).toBe(false);
+  });
+
+  it("rereads the pages of a plan's recipes the Reader sees only through it, and no other", () => {
+    const page = (id: string) => [["recipes", "get"], { input: { id }, type: "query" }];
+    const nutrition = [["recipes", "nutrition"], { input: { recipeId: "stew" }, type: "query" }];
+
+    queryClient.setQueryData([["permissions", "get"], { type: "query" }], {
+      householdId: "ours",
+      recipeSharers: [{ id: "jones", name: "The Joneses", expiresAt: null }],
+      planSharers: [
+        { id: "smiths", name: "The Smiths", expiresAt: null },
+        { id: "jones", name: "The Joneses", expiresAt: null },
+      ],
+    });
+    queryClient.setQueryData(page("stew"), { id: "stew", householdId: "smiths" });
+    queryClient.setQueryData(nutrition, { calories: 300 });
+    queryClient.setQueryData(page("soup"), { id: "soup", householdId: "ours" });
+    queryClient.setQueryData(page("pie"), { id: "pie", householdId: "jones" });
+    mountSubscription();
+
+    act(() => handler("onSharedPlanChanged")(trackedEvent({ householdId: "smiths" })));
+    act(() => handler("onSharedPlanChanged")(trackedEvent({ householdId: "jones" })));
+
+    expect(queryClient.getQueryState(page("stew"))?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(nutrition)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(page("soup"))?.isInvalidated).toBe(false);
+    // A recipe share shows the Joneses' Pie whatever their plan holds.
+    expect(queryClient.getQueryState(page("pie"))?.isInvalidated).toBe(false);
   });
 
   it("rereads a shared plan's ranges when an own entry joins one of its entries or leaves it", () => {

@@ -4,7 +4,7 @@
  */
 
 import { act } from "react";
-import { QueryClient } from "@tanstack/react-query";
+import { hashKey, onlineManager, partialMatchKey, QueryClient } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { createTRPCClient } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
@@ -122,7 +122,10 @@ beforeEach(() => {
   proxy.current = trpc;
 });
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  onlineManager.setOnline(true);
+});
 
 describe("rereadShares", () => {
   it("takes an ended share's recipes and cookbooks out of every cached read", async () => {
@@ -165,13 +168,15 @@ describe("rereadShares", () => {
 
 describe("a meal plan share's end", () => {
   const WEEK = { startISO: "2026-12-01", endISO: "2026-12-07" };
-  const entry = (id: string, householdId: string) => ({
+  const entry = (id: string, householdId: string, recipeId: string | null = null) => ({
     id,
     householdId,
     joinedHouseholdId: null,
     date: "2026-12-02",
     slot: "Dinner",
     sortOrder: 0,
+    itemType: recipeId ? "recipe" : "note",
+    recipeId,
   });
   const ranges = () => ({
     own: trpc.calendar.listItems.queryKey(WEEK),
@@ -182,10 +187,21 @@ describe("a meal plan share's end", () => {
     const r = ranges();
 
     queryClient.setQueryData(r.own, [entry("ours-1", OURS)]);
-    queryClient.setQueryData(r.both, [entry("ours-1", OURS), entry("smiths-1", SMITHS)]);
-    queryClient.setQueryData(r.theirs, [entry("smiths-1", SMITHS)]);
+    queryClient.setQueryData(r.both, [entry("ours-1", OURS), entry("smiths-1", SMITHS, "stew")]);
+    queryClient.setQueryData(r.theirs, [entry("smiths-1", SMITHS, "stew")]);
     queryClient.setQueryData(keys().stew, recipe("stew", SMITHS));
   };
+  // The Smiths' Pie, opened once from their plan, whose entry is gone.
+  const pieKey = () => trpc.recipes.get.queryKey({ id: "pie" });
+  /** Whether a list, search or cookbook read still holds the Smiths' Stew. */
+  const listsStew = () =>
+    queryClient
+      .getQueryCache()
+      .findAll()
+      .filter((query) => query.queryHash !== hashKey(keys().stew))
+      .filter((query) => query.queryKey[0] !== trpc.permissions.get.pathKey()[0])
+      .filter((query) => !partialMatchKey(query.queryKey, trpc.calendar.pathKey()))
+      .some((query) => /"stew"/.test(JSON.stringify(query.state.data ?? null)));
 
   it("keeps the shared plan's entries and its recipes while the share is live", async () => {
     answer = () => permissions([], [smiths()]);
@@ -208,6 +224,21 @@ describe("a meal plan share's end", () => {
     expect(queryClient.getQueryData(ranges().both)).toEqual([entry("ours-1", OURS)]);
     expect(queryClient.getQueryData(ranges().theirs)).toBeUndefined();
     expect(holdsTheSmiths()).toBe(false);
+  });
+
+  it("keeps a plan-only recipe in its own reads only, while an entry names it", async () => {
+    queryClient.setQueryData(trpc.permissions.get.queryKey(), permissions([smiths()], [smiths()]));
+    answer = () => permissions([], [smiths()]);
+    seed();
+    seedPlans();
+    queryClient.setQueryData(pieKey(), recipe("pie", SMITHS));
+
+    await rereadShares(queryClient, trpc);
+
+    expect(listsStew()).toBe(false);
+    expect(queryClient.getQueryData(keys().book)).toBeUndefined();
+    expect(queryClient.getQueryData(keys().stew)).toEqual(recipe("stew", SMITHS));
+    expect(queryClient.getQueryData(pieKey())).toBeUndefined();
   });
 
   it("takes another household's entries out once the reader's household changed", async () => {
@@ -251,6 +282,35 @@ describe("usePermissionsSubscription", () => {
     });
 
     await waitFor(() => expect(holdsTheSmiths()).toBe(false));
+  });
+
+  it("cleans a restored cache whose recipe share ran out while the plan share stays", async () => {
+    queryClient.setQueryData(
+      trpc.permissions.get.queryKey(),
+      permissions([smiths(new Date(Date.now() - 1000))], [smiths()])
+    );
+    onlineManager.setOnline(false);
+    seed();
+    queryClient.setQueryData(
+      trpc.calendar.listItems.queryKey({
+        startISO: "2026-12-01",
+        endISO: "2026-12-07",
+        plan: { householdId: SMITHS },
+      }),
+      [{ id: "smiths-1", householdId: SMITHS, itemType: "recipe", recipeId: "stew" }]
+    );
+    queryClient.setQueryData(trpc.recipes.get.queryKey({ id: "pie" }), recipe("pie", SMITHS));
+
+    mount();
+
+    await waitFor(() =>
+      expect(queryClient.getQueryData(trpc.recipes.get.queryKey({ id: "pie" }))).toBeUndefined()
+    );
+    expect(queryClient.getQueryData(keys().library)).toMatchObject({
+      pages: [{ items: [{ recipe: { id: "soup" } }] }],
+    });
+    expect(queryClient.getQueryData(keys().members)).toBeUndefined();
+    expect(queryClient.getQueryData(keys().stew)).toEqual(recipe("stew", SMITHS));
   });
 
   it("hides nothing of a live share on a device whose clock runs two days ahead", async () => {
