@@ -144,7 +144,7 @@ export async function listSharedPlanItems(
       slot: plannedItems.slot,
       sortOrder: plannedItems.sortOrder,
       itemType: plannedItems.itemType,
-      recipeId: ifNamed<string>(plannedItems.recipeId).as("recipeId"),
+      recipeId: ifNamed<string>(recipes.id).as("recipeId"),
       title: plannedItems.title,
       version: plannedItems.version,
       recipeName: ifNamed<string>(recipes.name).as("recipeName"),

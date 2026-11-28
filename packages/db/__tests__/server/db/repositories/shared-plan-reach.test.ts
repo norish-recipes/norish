@@ -299,6 +299,11 @@ describe("meal plan Household Shares", () => {
 
     expect(shared).toMatchObject({ recipeId: null, recipeName: null, title: "Try this" });
     expect(await addable(note.id)).toBeNull();
+
+    await setView("everyone");
+    const [underEveryone] = (await readByJones()).filter((entry) => entry.id === note.id);
+
+    expect(underEveryone).toMatchObject({ recipeId: null, recipeName: null });
   });
 
   it("never lists a recipe it opens through a shared plan", async () => {
