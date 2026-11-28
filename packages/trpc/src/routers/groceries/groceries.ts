@@ -34,11 +34,11 @@ import { assertStoreAccess } from "../stores/stores-helpers";
 import {
   assignGroceryToStoreData,
   createGroceriesData,
+  deleteGroceriesData,
   groceriesOfHousehold,
   listGroceriesData,
   otherFoods,
   rememberStorePreference,
-  removeGroceriesData,
   toggleGroceriesData,
 } from "./groceries-helpers";
 import {
@@ -193,18 +193,18 @@ const toggle = authedProcedure.input(GroceryToggleSchema).mutation(async ({ ctx,
   }
 });
 
-/** `delete` removes the rows: deleting one grocery. `archive` keeps them as Archived Groceries:
- * every bulk removal (Delete done, Clear all, clearing the list). */
-const removeGroceries = (how: "delete" | "archive") =>
+/** `delete` deletes one grocery. `archive` is every bulk removal (Delete done, Clear all, clearing
+ * the list): it deletes the groceries and remembers them as Archived Groceries. */
+const removeGroceries = (archive: boolean) =>
   authedProcedure.input(GroceryDeleteSchema).mutation(async ({ ctx, input }) => {
     try {
-      const { staleIds } = await removeGroceriesData(ctx, input, how);
+      const { staleIds } = await deleteGroceriesData(ctx, input, { archive });
 
       return { success: true, stale: staleIds.length > 0 };
     } catch (err) {
       const groceryIds = input.groceries.map((grocery) => grocery.id);
 
-      log.error({ err, userId: ctx.user.id, groceryIds, how }, "Failed to remove groceries");
+      log.error({ err, userId: ctx.user.id, groceryIds, archive }, "Failed to remove groceries");
       throw err;
     }
   });
@@ -378,10 +378,9 @@ export const deleteGroceryProcedure = authedProcedure
   .output(deleteGroceryOutputSchema)
   .mutation(async ({ ctx, input }) => {
     try {
-      const result = await removeGroceriesData(
+      const result = await deleteGroceriesData(
         ctx,
         { groceries: [{ id: input.id, version: input.version }] },
-        "delete",
         { rejectMissing: true }
       );
 
@@ -626,9 +625,9 @@ export const groceriesProcedures = router({
   create,
   update,
   toggle,
-  delete: removeGroceries("delete"),
+  delete: removeGroceries(false),
   assignToStore,
   reorderInStore,
   markAllDone,
-  archive: removeGroceries("archive"),
+  archive: removeGroceries(true),
 });

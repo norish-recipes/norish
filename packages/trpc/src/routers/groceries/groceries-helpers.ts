@@ -10,7 +10,6 @@ import type {
 } from "@norish/shared-server/ingredients/groceries";
 import type { GroceryDto, GroceryUpdateDto } from "@norish/shared/contracts";
 import {
-  archiveGroceryByIds,
   assignGroceryToStore,
   createGroceries,
   deleteGroceryByIds,
@@ -33,6 +32,7 @@ import {
 } from "@norish/db/repositories/recurring-groceries";
 import {
   findBestIngredientStorePreference,
+  ownStoreExists,
   upsertIngredientStorePreference,
 } from "@norish/db/repositories/stores";
 import {
@@ -340,14 +340,14 @@ export async function createGroceriesData(
     }
   };
 
-  // A merge whose line left the list before the write is added as its own line, under that food.
-  const linesForLostMerges = async (merged: GroceryDto[]) => {
+  // A merge whose line is deleted before the write is added as its own line, under that food.
+  const linesForLostMerges = async (
+    merged: GroceryDto[],
+    foods: Awaited<ReturnType<typeof findGroceryFoods>>,
+    tx: DbTransaction
+  ) => {
     const written = new Set(merged.map((grocery) => grocery.id));
     const lost = groceriesToUpdate.filter((update) => !written.has(update.id));
-    const foods = await findGroceryFoods(
-      lost.map((update) => update.id),
-      ctx.householdId
-    );
     const lines: typeof groceriesToCreate = [];
     const readded = new Map<string, string>();
 
@@ -357,6 +357,11 @@ export async function createGroceriesData(
 
       if (!first) continue;
       const food = foods.get(update.id)?.food;
+      // The Store may have been deleted with the line.
+      const storeId =
+        update.storeId && (await ownStoreExists(ctx.householdId, update.storeId, tx))
+          ? update.storeId
+          : null;
 
       lines.push({
         id: first.id,
@@ -374,7 +379,7 @@ export async function createGroceriesData(
           isDone: false,
           recipeIngredientId: first.recipeIngredientId ?? null,
           recurringGroceryId: first.recurringGroceryId ?? null,
-          storeId: update.storeId ?? null,
+          storeId,
         },
       });
       readded.set(update.id, first.id);
@@ -382,6 +387,11 @@ export async function createGroceriesData(
 
     return { lines, readded };
   };
+  // Read before the write: a line deleted meanwhile no longer names its food.
+  const mergedFoods = await findGroceryFoods(
+    groceriesToUpdate.map((update) => update.id),
+    ctx.householdId
+  );
 
   // One transaction writes the edit, the merges and the new lines, the list locked first.
   const written = await writeResolved(
@@ -413,7 +423,7 @@ export async function createGroceriesData(
           groceriesToUpdate.length > 0
             ? await updateGroceries(groceriesToUpdate, ctx.householdId, tx)
             : [];
-        const unmerged = await linesForLostMerges(merged);
+        const unmerged = await linesForLostMerges(merged, mergedFoods, tx);
         const creating = [...groceriesToCreate, ...unmerged.lines];
 
         return {
@@ -428,7 +438,8 @@ export async function createGroceriesData(
   );
   const { edited, merged, readded, made } = written;
 
-  for (const [index, id] of returnIds.entries()) returnIds[index] = readded.get(id) ?? id;
+  // A lost merge answers with the line added in its place.
+  const ids = returnIds.map((id) => readded.get(id) ?? id);
   const editedRows = edited ? [edited] : [];
   let updatedGroceries: GroceryDto[] = [...editedRows, ...merged];
   const createdGroceries: GroceryDto[] = made.created;
@@ -483,7 +494,7 @@ export async function createGroceriesData(
     groceriesById.set(grocery.id, grocery);
   }
 
-  const returnedGroceries = returnIds
+  const returnedGroceries = ids
     .map((id) => groceriesById.get(id))
     .filter((grocery): grocery is GroceryDto => grocery !== undefined);
 
@@ -497,7 +508,7 @@ export async function createGroceriesData(
 
   return {
     edited,
-    ids: returnIds,
+    ids,
     createdGroceries,
     updatedGroceries,
     returnedGroceries,
@@ -579,33 +590,34 @@ export async function toggleGroceriesData(
   return updated;
 }
 
-/** Take groceries off the list: `delete` removes the rows (deleting one grocery), `archive` keeps
- * them as Archived Groceries (every bulk removal). Either way other members hear `deleted`. */
-export async function removeGroceriesData(
+/** Deletes groceries; a bulk removal passes `archive` to remember them as Archived Groceries.
+ * Either way other members hear `deleted`. */
+export async function deleteGroceriesData(
   ctx: GroceryProcedureContext,
   input: z.infer<typeof GroceryDeleteSchema>,
-  how: "delete" | "archive",
-  { rejectMissing = false } = {}
+  { archive = false, rejectMissing = false } = {}
 ) {
   const groceryIds = input.groceries.map((grocery) => grocery.id);
 
-  log.info({ userId: ctx.user.id, count: groceryIds.length, how }, "Removing groceries");
+  log.info({ userId: ctx.user.id, count: groceryIds.length }, "Deleting groceries");
 
-  // A line already gone or archived was removed already: it is skipped, not stale.
+  // A line already gone is a delete that already happened: it is skipped, not stale.
   const present = await groceriesOfHousehold(ctx, groceryIds);
 
   if (rejectMissing && present.size !== groceryIds.length) {
     throw new TRPCError({ code: "NOT_FOUND", message: "Some groceries not found" });
   }
 
-  const targets = input.groceries.filter((grocery) => present.has(grocery.id));
-  const remove = how === "delete" ? deleteGroceryByIds : archiveGroceryByIds;
-  const { removedIds, staleIds } = await remove(targets, ctx.householdId);
+  const result = await deleteGroceryByIds(
+    input.groceries.filter((grocery) => present.has(grocery.id)),
+    ctx.householdId,
+    { archive }
+  );
 
-  if (staleIds.length > 0) {
+  if (result.staleIds.length > 0) {
     log.info(
-      { userId: ctx.user.id, staleGroceryIds: staleIds, how },
-      "Stale grocery remove mutations; requesting client refresh"
+      { userId: ctx.user.id, staleGroceryIds: result.staleIds },
+      "Stale grocery delete mutations; requesting client refresh"
     );
     void groceries.publish(
       "stale",
@@ -616,12 +628,16 @@ export async function removeGroceriesData(
     );
   }
 
-  if (removedIds.length > 0) {
-    log.info({ userId: ctx.user.id, count: removedIds.length, how }, "Groceries removed");
-    void groceries.publish("deleted", { groceryIds: removedIds }, { householdId: ctx.householdId });
+  if (result.deletedIds.length > 0) {
+    log.info({ userId: ctx.user.id, count: result.deletedIds.length }, "Groceries deleted");
+    void groceries.publish(
+      "deleted",
+      { groceryIds: result.deletedIds },
+      { householdId: ctx.householdId }
+    );
   }
 
-  return { removedIds, staleIds };
+  return result;
 }
 
 export async function assignGroceryToStoreData(
