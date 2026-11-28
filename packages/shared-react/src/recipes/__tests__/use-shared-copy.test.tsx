@@ -6,7 +6,7 @@ import {
   createTestWrapper,
   fakePlatformAdapter,
 } from "@norish/shared-react/platform/testing";
-import { useSharedCopy } from "@norish/shared-react/recipes";
+import { useHouseholdSharedCopy, useSharedCopy } from "@norish/shared-react/recipes";
 
 import { failCall, keyOf, resetTRPCFake, serveTRPC } from "../../trpc/testing";
 
@@ -105,5 +105,62 @@ describe("useSharedCopy", () => {
 
     await act(() => result.current.open(go));
     expect(go).toHaveBeenCalledWith({ kind: "plannedRecipe", id: COPY_ID, date: "2026-12-01" });
+  });
+});
+
+describe("useHouseholdSharedCopy", () => {
+  const RECIPE = "123e4567-e89b-12d3-a456-426614174021";
+  let queryClient: ReturnType<typeof createTestQueryClient>;
+  let adapter: ReturnType<typeof fakePlatformAdapter>;
+
+  const render = (shared: boolean) =>
+    renderHook(() => useHouseholdSharedCopy("recipe", RECIPE, shared), {
+      wrapper: createTestWrapper(queryClient, adapter),
+    }).result;
+
+  beforeEach(() => {
+    resetTRPCFake();
+    queryClient = createTestQueryClient();
+    adapter = fakePlatformAdapter();
+  });
+
+  it("offers nothing on a recipe the household may use, and never asks", () => {
+    const result = render(false);
+
+    expect(result.current.available).toBe(false);
+    expect(queryClient.getQueryCache().findAll()[0]?.state.fetchStatus).toBe("idle");
+  });
+
+  it("offers Save, then Open copy once the save answers the copy", async () => {
+    serveTRPC(async (path) =>
+      path === "householdShares.save" ? { kind: "recipe", id: COPY_ID } : { saved: null }
+    );
+    const result = render(true);
+
+    await waitFor(() => expect(result.current.available).toBe(true));
+    expect(result.current.saved).toBeNull();
+
+    act(() => result.current.save());
+
+    await waitFor(() => expect(result.current.saved).toEqual({ kind: "recipe", id: COPY_ID }));
+  });
+
+  it("says only that the recipe was not saved when a save fails", async () => {
+    serveTRPC(async (path) => {
+      if (path === "householdShares.save") throw new Error("offline");
+
+      return { saved: null };
+    });
+    const result = render(true);
+
+    await waitFor(() => expect(result.current.available).toBe(true));
+    act(() => result.current.save());
+
+    await waitFor(() =>
+      expect(adapter.toast.show).toHaveBeenCalledWith({
+        severity: "danger",
+        title: "recipes.savedCopy.notSaved",
+      })
+    );
   });
 });
