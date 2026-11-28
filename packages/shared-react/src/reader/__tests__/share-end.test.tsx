@@ -4,7 +4,13 @@
  */
 
 import { act } from "react";
-import { hashKey, onlineManager, partialMatchKey, QueryClient } from "@tanstack/react-query";
+import {
+  dehydrate,
+  hashKey,
+  onlineManager,
+  partialMatchKey,
+  QueryClient,
+} from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { createTRPCClient } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
@@ -14,7 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppRouter } from "@norish/trpc/client";
 import { createTestWrapper, fakePlatformAdapter } from "@norish/shared-react/platform/testing";
 
-import { rereadShares, usePermissionsSubscription } from "../use-permissions";
+import { rereadSharedView, rereadShares, usePermissionsSubscription } from "../use-permissions";
 
 const proxy = vi.hoisted(() => ({ current: undefined as unknown }));
 
@@ -163,6 +169,21 @@ describe("rereadShares", () => {
     await rereadShares(queryClient, trpc);
 
     expect(queryClient.getQueryData(keys().stew)).toEqual(recipe("stew", SMITHS));
+  });
+});
+
+describe("rereadSharedView", () => {
+  it("drops every row seen through a share that still stands, held or persisted", async () => {
+    // The Stew's Owner left the Smiths, who still share: its cached rows still name them.
+    queryClient.setQueryData(trpc.permissions.get.queryKey(), permissions([smiths()]));
+    answer = () => permissions([smiths()]);
+    seed();
+
+    await rereadSharedView(queryClient, trpc);
+
+    expect(holdsTheSmiths()).toBe(false);
+    expect(JSON.stringify(dehydrate(queryClient).queries)).not.toMatch(/stew|smiths-book/);
+    expect(queryClient.getQueryData(keys().soup)).toEqual(recipe("soup", OURS));
   });
 });
 

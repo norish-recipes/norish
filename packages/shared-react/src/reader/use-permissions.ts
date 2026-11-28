@@ -145,6 +145,15 @@ export async function rereadShares(queryClient: QueryClient, trpc: ReturnType<ty
   for (const key of readerScopedKeys(trpc)) void queryClient.invalidateQueries({ queryKey: key });
 }
 
+/** What a household shares with the Reader's changed: no held copy of a row seen through a
+ * recipe share is trusted, so each is dropped before the reread. */
+export async function rereadSharedView(queryClient: QueryClient, trpc: ReturnType<typeof useTRPC>) {
+  const held = normalizePermissionsData(queryClient.getQueryData(trpc.permissions.get.queryKey()));
+
+  forgetUnviewable(queryClient, trpc, { ...held, recipeSharers: [] });
+  await rereadShares(queryClient, trpc);
+}
+
 /** The next moment a share the Reader views recipes or a plan through runs out; null when none does. */
 const nextShareExpiry = (permissions: ReaderPermissions) =>
   [...permissions.recipeSharers, ...permissions.planSharers].reduce<number | null>(

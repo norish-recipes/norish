@@ -11,7 +11,7 @@ import { usePlatform } from "../platform";
 import { useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
 import { useHouseholdCacheHelpers } from "./use-household";
-import { readerScopedKeys, rereadShares } from "./use-permissions";
+import { readerScopedKeys, rereadSharedView, rereadShares } from "./use-permissions";
 import { useReader } from "./use-reader";
 
 type Payload<E extends EventName<HouseholdsRealtime>> = PayloadOf<HouseholdsRealtime, E>;
@@ -251,12 +251,12 @@ export function useHouseholdSubscription() {
     },
   });
 
-  // What it views through a share moved or was renamed; the word carries nothing, so all is reread.
+  // What it views through a share moved or was renamed; the word names no sharer, so all is reread.
   useRealtimeSubscription<Payload<"sharedViewChanged">>(trpc.households.onSharedViewChanged, {
     onEvent: (payload) => {
       const held = queryClient.getQueryData<HouseholdData>(trpc.households.get.queryKey());
 
-      if (held?.household?.id === payload.householdId) void rereadShares(queryClient, trpc);
+      if (held?.household?.id === payload.householdId) void rereadSharedView(queryClient, trpc);
     },
   });
 
