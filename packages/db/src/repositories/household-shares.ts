@@ -18,6 +18,7 @@ import {
   ShareInviteViewSchema,
 } from "@norish/shared/contracts/zod/household-shares";
 import { ShareLinkExpiryPolicySchema } from "@norish/shared/contracts/zod/share-links";
+import { INVITE_TOKEN_BYTES } from "@norish/shared/lib/app-links";
 import { resolveExpiresAt } from "@norish/shared/lib/expiry-policies";
 import {
   householdShareStatus,
@@ -108,7 +109,7 @@ const hashInviteToken = (token: string) => createHash("sha256").update(token).di
 
 /** A fresh invite: 256 random bits, kept only as a hash, working for 24 hours. */
 function newInvite() {
-  const token = randomBytes(32).toString("base64url");
+  const token = randomBytes(INVITE_TOKEN_BYTES).toString("base64url");
 
   return {
     token,

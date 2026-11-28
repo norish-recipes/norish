@@ -2,10 +2,14 @@
 import type { ReactNode } from "react";
 import React from "react";
 import { render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const TOKEN = "a".repeat(32);
+const RECIPE = "123e4567-e89b-12d3-a456-426614174000";
+const HERE = { token: TOKEN, server: "https://norish.example" };
 
 const held = vi.hoisted(() => ({
-  params: { token: "abc" } as Record<string, string>,
+  params: {} as Record<string, string>,
   read: { view: null, error: null } as { view: unknown; error: unknown },
   offline: false,
   asked: vi.fn(),
@@ -68,8 +72,10 @@ const SharedLinkScreen = () => <Screen Cookbook={Cookbook} />;
 const recipeView = { kind: "recipe", recipe: {}, copy: null };
 
 describe("SharedLinkScreen", () => {
+  beforeEach(() => {
+    held.params = HERE;
+  });
   afterEach(() => {
-    held.params = { token: "abc" };
     held.read = { view: null, error: null };
     held.offline = false;
     held.asked.mockClear();
@@ -77,7 +83,7 @@ describe("SharedLinkScreen", () => {
   });
 
   it("says a link of another server is not this one's, and never asks for it", () => {
-    held.params = { token: "abc", server: "https://elsewhere.example" };
+    held.params = { token: TOKEN, server: "https://elsewhere.example" };
     render(<SharedLinkScreen />);
 
     expect(screen.getByTestId("share-link-other-server").textContent).toBe(
@@ -87,13 +93,29 @@ describe("SharedLinkScreen", () => {
   });
 
   it("opens a link of this server", () => {
-    held.params = { token: "abc", server: "https://norish.example" };
+    held.params = { token: TOKEN, server: "https://norish.example/" };
     held.read = { view: recipeView, error: null };
     render(<SharedLinkScreen />);
 
-    expect(held.asked).toHaveBeenCalledWith("abc", null);
+    expect(held.asked).toHaveBeenCalledWith(TOKEN, null);
     expect(screen.queryByTestId("recipe-page")).not.toBeNull();
-    expect(held.shown).toHaveBeenCalledWith({ token: "abc", recipeId: null });
+    expect(held.shown).toHaveBeenCalledWith({ token: TOKEN, recipeId: null });
+  });
+
+  it("opens a link naming no server, or a token this server never issues, as a dead link", () => {
+    for (const params of [
+      { token: TOKEN },
+      { ...HERE, token: "abc" },
+      { ...HERE, recipeId: "r1" },
+    ]) {
+      held.params = params;
+      render(<SharedLinkScreen />).unmount();
+    }
+    held.params = { token: TOKEN };
+    render(<SharedLinkScreen />);
+
+    expect(screen.getByTestId("share-link-gone").textContent).toBe("common.notFound.shareLink");
+    expect(held.asked).not.toHaveBeenCalled();
   });
 
   it("says a dead link no longer works", () => {
@@ -111,13 +133,13 @@ describe("SharedLinkScreen", () => {
   });
 
   it("shows a cookbook's recipe under the same link, and a planned recipe under its day", () => {
-    held.params = { token: "abc", recipeId: "r1" };
+    held.params = { ...HERE, recipeId: RECIPE };
     held.read = { view: recipeView, error: null };
     render(<SharedLinkScreen />).unmount();
-    expect(held.asked).toHaveBeenCalledWith("abc", "r1");
-    expect(held.shown).toHaveBeenCalledWith({ token: "abc", recipeId: "r1" });
+    expect(held.asked).toHaveBeenCalledWith(TOKEN, RECIPE);
+    expect(held.shown).toHaveBeenCalledWith({ token: TOKEN, recipeId: RECIPE });
 
-    held.params = { token: "abc" };
+    held.params = HERE;
     held.read = {
       view: { kind: "plannedRecipe", place: { date: "2026-12-01", slot: "Dinner" }, recipe: {} },
       error: null,
@@ -132,6 +154,6 @@ describe("SharedLinkScreen", () => {
     held.read = { view: { kind: "cookbook", cookbook: {}, copy: null }, error: null };
     render(<SharedLinkScreen />);
 
-    expect(screen.queryByTestId("cookbook-abc")).not.toBeNull();
+    expect(screen.queryByTestId(`cookbook-${TOKEN}`)).not.toBeNull();
   });
 });

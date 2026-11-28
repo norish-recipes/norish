@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent } from "react";
 import { getAuthTransportSnapshot } from "@/lib/auth/auth-session-sync";
 import { router, useRootNavigationState } from "expo-router";
 
-import { APP_LINK_SERVER } from "@norish/shared/lib/app-links";
+import { appLinkFromPath } from "@norish/shared/lib/app-links";
 
 import { showGroceriesSection } from "./groceries-section";
 import { isSheetOpen } from "./tab-bar-visibility";
@@ -21,16 +21,16 @@ const APP_PATH = /^(?:[a-z][\w+.-]*:\/\/[^/?#]*\/--|[a-z][\w+.-]*:\/)(\/.*)?$/i;
 // Today and the recipe and cookbook pages, which Recipes' and Search's stacks share.
 const SHARED_PAGE = /^\/+((?:recipe|cookbook)\/[^?#]*)?([?#].*)?$/;
 
-// An invite's or a Share Link's page (a recipe of a shared cookbook too), and its query.
-const HELD_LINK = /^\/(invite|share)\/([^/?#]+)(?:\/recipes\/([^/?#]+))?\/?(?:\?([^#]*))?(?:#.*)?$/;
-
-/** The screen an invite or Share Link opens, its server's origin kept; null for any other link. */
+/** The screen an invite or Share Link opens, its server kept; null for any other link. */
 export function heldLinkOf(appPath: string): Href | null {
-  const [, kind, token, recipeId, query] = HELD_LINK.exec(appPath) ?? [];
-  const server = new URLSearchParams(query).get(APP_LINK_SERVER) ?? undefined;
+  const link = appLinkFromPath(appPath);
 
-  if (!token || (kind === "invite" && recipeId)) return null;
-  if (kind === "invite") return { pathname: "/invite/[token]", params: { token, server } };
+  if (!link) return null;
+
+  const { token, recipeId } = link;
+  const server = link.server ?? undefined;
+
+  if (link.kind === "invite") return { pathname: "/invite/[token]", params: { token, server } };
 
   return recipeId
     ? { pathname: "/share/[token]/recipes/[recipeId]", params: { token, recipeId, server } }

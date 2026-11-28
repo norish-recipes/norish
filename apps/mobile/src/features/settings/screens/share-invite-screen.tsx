@@ -8,7 +8,7 @@ import { FitSheet } from "@/components/sheet";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { openAfterSheet, useSheetPresenting } from "@/lib/after-sheet";
 import { useText } from "@/lib/i18n/use-text";
-import { useLinkElsewhere } from "@/lib/network/link-elsewhere";
+import { useLinkPlace } from "@/lib/network/link-place";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Skeleton } from "heroui-native";
 import { useIntl } from "react-intl";
@@ -45,15 +45,16 @@ function InviteOutcome({ title }: { title: string }) {
   );
 }
 
-/** A Household Share invite opened in the app; one of another server is never asked for here. */
+/** A Household Share invite opened in the app; one of another server, or naming none, is never
+ * asked for here. */
 export function ShareInviteScreen() {
   const text = useText();
+  const place = useLinkPlace("invite");
 
-  return useLinkElsewhere() ? (
-    <InviteOutcome title={text("common.links.otherServer")} />
-  ) : (
-    <ShareInvite />
-  );
+  if (place === "elsewhere") return <InviteOutcome title={text("common.links.otherServer")} />;
+  if (place === "refused") return <InviteOutcome title={text(SHARE_INVITE_REFUSAL_COPY.gone)} />;
+
+  return <ShareInvite />;
 }
 
 /** Who shares what and for how long. Only the admin accepts; closing the sheet declines, and a

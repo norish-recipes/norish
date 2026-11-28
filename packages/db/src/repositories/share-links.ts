@@ -36,6 +36,7 @@ import {
   ShareLinkSummarySchema,
   UpdateShareLinkInputSchema,
 } from "@norish/shared/contracts/zod/share-links";
+import { SHARE_LINK_TOKEN_BYTES } from "@norish/shared/lib/app-links";
 import { resolveExpiresAt } from "@norish/shared/lib/expiry-policies";
 
 import type { MutationOutcome } from "./mutation-outcomes";
@@ -165,7 +166,7 @@ export async function createShareLink(
   input: CreateShareLinkInputDto
 ): Promise<ShareLinkCreatedDto> {
   const validated = CreateShareLinkInputSchema.parse(input);
-  const token = crypto.randomBytes(24).toString("base64url");
+  const token = crypto.randomBytes(SHARE_LINK_TOKEN_BYTES).toString("base64url");
 
   const [row] = await db
     .insert(shareLinks)

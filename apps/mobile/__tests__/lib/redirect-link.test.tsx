@@ -99,28 +99,31 @@ describe("redirectLink", () => {
   });
 });
 
-const INVITE = { pathname: "/invite/[token]", params: { token: "abc", server: undefined } };
+const T = "a".repeat(43);
+const S = "s".repeat(32);
+const R = "123e4567-e89b-12d3-a456-426614174000";
+const INVITE = { pathname: "/invite/[token]", params: { token: T, server: undefined } };
 
 describe("heldLinkOf", () => {
   it("opens an invite, a Share Link and a recipe of a shared cookbook, naming their server", () => {
     const server = encodeURIComponent("https://norish.example");
 
-    expect(heldLinkOf(`/invite/abc?server=${server}`)).toEqual({
+    expect(heldLinkOf(`/invite/${T}?server=${server}`)).toEqual({
       pathname: "/invite/[token]",
-      params: { token: "abc", server: "https://norish.example" },
+      params: { token: T, server: "https://norish.example" },
     });
-    expect(heldLinkOf(`/share/abc?server=${server}`)).toEqual({
+    expect(heldLinkOf(`/share/${S}?server=${server}`)).toEqual({
       pathname: "/share/[token]",
-      params: { token: "abc", server: "https://norish.example" },
+      params: { token: S, server: "https://norish.example" },
     });
-    expect(heldLinkOf("/share/abc/recipes/r1")).toEqual({
+    expect(heldLinkOf(`/share/${S}/recipes/${R}`)).toEqual({
       pathname: "/share/[token]/recipes/[recipeId]",
-      params: { token: "abc", recipeId: "r1", server: undefined },
+      params: { token: S, recipeId: R, server: undefined },
     });
   });
 
   it("holds no other link", () => {
-    for (const path of ["/recipe/b", "/recipe/b/share", "/share", "/invite/abc/recipes/r1"]) {
+    for (const path of ["/recipe/b", "/recipe/b/share", "/share", `/invite/${T}/recipes/${R}`]) {
       expect(heldLinkOf(path)).toBeNull();
     }
   });
@@ -134,15 +137,15 @@ describe("an invite or Share Link opened signed out", () => {
   });
 
   it("is held for the sign-in it waits on, once", async () => {
-    await redirectLink({ path: "norish://invite/abc", initial: true });
+    await redirectLink({ path: `norish://invite/${T}`, initial: true });
 
     expect(takeHeldLink()).toEqual(INVITE);
     expect(takeHeldLink()).toBeNull();
 
-    await redirectLink({ path: "norish://share/abc/recipes/r1", initial: true });
+    await redirectLink({ path: `norish://share/${S}/recipes/${R}`, initial: true });
     expect(takeHeldLink()).toEqual({
       pathname: "/share/[token]/recipes/[recipeId]",
-      params: { token: "abc", recipeId: "r1", server: undefined },
+      params: { token: S, recipeId: R, server: undefined },
     });
   });
 
@@ -151,12 +154,12 @@ describe("an invite or Share Link opened signed out", () => {
     expect(takeHeldLink()).toBeNull();
 
     publishSignedIn("user-1");
-    await redirectLink({ path: "norish://invite/abc", initial: false });
+    await redirectLink({ path: `norish://invite/${T}`, initial: false });
     expect(takeHeldLink()).toBeNull();
   });
 
   it("is dropped when its sign-in screen is left, so a later sign-in opens no invite", async () => {
-    await redirectLink({ path: "norish://invite/abc", initial: true });
+    await redirectLink({ path: `norish://invite/${T}`, initial: true });
     renderHook(() => useHeldLinkForSignIn()).unmount();
     await Promise.resolve();
 
@@ -166,7 +169,7 @@ describe("an invite or Share Link opened signed out", () => {
   });
 
   it("opens once at a sign-in from its sign-in screen", async () => {
-    await redirectLink({ path: "norish://invite/abc", initial: true });
+    await redirectLink({ path: `norish://invite/${T}`, initial: true });
     const signIn = renderHook(() => useHeldLinkForSignIn());
 
     act(() => {
@@ -182,7 +185,7 @@ describe("an invite or Share Link opened signed out", () => {
   });
 
   it("opens a Share Link once at the sign-in it waited on", async () => {
-    await redirectLink({ path: "norish://share/abc", initial: true });
+    await redirectLink({ path: `norish://share/${S}`, initial: true });
     const signIn = renderHook(() => useHeldLinkForSignIn());
 
     act(() => {
@@ -196,12 +199,12 @@ describe("an invite or Share Link opened signed out", () => {
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith({
       pathname: "/share/[token]",
-      params: { token: "abc", server: undefined },
+      params: { token: S, server: undefined },
     });
   });
 
   it("opens once at a cold start that restores a session, and holds nothing", async () => {
-    await redirectLink({ path: "norish://invite/abc", initial: true });
+    await redirectLink({ path: `norish://invite/${T}`, initial: true });
     publishSignedIn("user-1");
     renderHook(() => useOpenHeldLink());
 

@@ -6,7 +6,7 @@ import { Ionicons } from "@/components/icon";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { closeSheet } from "@/lib/after-sheet";
 import { useText } from "@/lib/i18n/use-text";
-import { useLinkElsewhere } from "@/lib/network/link-elsewhere";
+import { useLinkPlace } from "@/lib/network/link-place";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useIntl } from "react-intl";
 
@@ -33,6 +33,19 @@ function LinkOutcome(props: {
     <View className="bg-background flex-1 justify-center">
       <EmptyCard placement="screen" {...props} />
     </View>
+  );
+}
+
+/** A link that no longer works, or never did: said the same either way. */
+function LinkGone() {
+  const text = useText();
+
+  return (
+    <LinkOutcome
+      icon="unlink-outline"
+      testID="share-link-gone"
+      title={text("common.notFound.shareLink")}
+    />
   );
 }
 
@@ -78,15 +91,7 @@ function SharedLinkView({
   const { view, error } = useSharedViewQuery(token, recipeId);
   const { isOffline } = useConnectivity();
 
-  if (!view && isNotFoundError(error)) {
-    return (
-      <LinkOutcome
-        icon="unlink-outline"
-        testID="share-link-gone"
-        title={text("common.notFound.shareLink")}
-      />
-    );
-  }
+  if (!view && isNotFoundError(error)) return <LinkGone />;
   if (!view && isOffline) {
     return (
       <LinkOutcome
@@ -131,7 +136,7 @@ function SharedLinkView({
 export function SharedLinkScreen({ Cookbook }: { Cookbook: SharedCookbook }) {
   const text = useText();
   const { token, recipeId } = useLocalSearchParams<{ token: string; recipeId?: string }>();
-  const elsewhere = useLinkElsewhere();
+  const place = useLinkPlace("share");
 
   return (
     <>
@@ -149,12 +154,14 @@ export function SharedLinkScreen({ Cookbook }: { Cookbook: SharedCookbook }) {
           ],
         }}
       />
-      {elsewhere ? (
+      {place === "elsewhere" ? (
         <LinkOutcome
           icon="server-outline"
           testID="share-link-other-server"
           title={text("common.links.otherServer")}
         />
+      ) : place === "refused" ? (
+        <LinkGone />
       ) : (
         <SharedLinkView Cookbook={Cookbook} recipeId={recipeId ?? null} token={token} />
       )}
