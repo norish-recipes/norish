@@ -11,7 +11,7 @@ const NONE: Completions = { offered: [], ghost: null };
 
 /**
  * The Completions for a new grocery's field text, from the names the household keeps that are not
- * open on the list. The typed amount stays: each fill is the whole field text ("2 mi" → "2 milk").
+ * open on the list. The typed amount stays: each fill is the whole field text: "2 mi" fills as "2 milk".
  */
 export function useGroceryCompletions(raw: string): Completions {
   const trpc = useTRPC();
@@ -23,8 +23,11 @@ export function useGroceryCompletions(raw: string): Completions {
   });
   const text = raw.trimEnd();
 
-  // The name is the end of the text; a name the parser moved elsewhere ("milk 2") offers nothing.
-  if (name === "" || !text.toLowerCase().endsWith(name.toLowerCase())) return NONE;
+  // Nothing until a name is typed ("2" is only an amount). The name is the end of the text; one
+  // the parser moved elsewhere ("milk 2") offers nothing.
+  if (!/\p{L}/u.test(name) || foldName(text.slice(text.length - name.length)) !== foldName(name)) {
+    return NONE;
+  }
 
   const lead = text.slice(0, text.length - name.length);
   const typed = name + raw.slice(text.length);

@@ -46,6 +46,26 @@ describe("useGroceryCompletions", () => {
     expect(ghost).toEqual({ text: "Milk", fill: "2 milk" });
   });
 
+  it("keeps the typed casing, the ghost fill being the field text plus a suffix", () => {
+    const { ghost } = complete("2 Mi", ["milk"]);
+
+    expect(ghost).toEqual({ text: "milk", fill: "2 Milk" });
+    expect(ghost!.fill.startsWith("2 Mi")).toBe(true);
+  });
+
+  it("keeps an amount with a unit", () => {
+    expect(complete("2 l mi", ["Milk"]).ghost).toEqual({ text: "Milk", fill: "2 l milk" });
+  });
+
+  it("offers nothing wrong after an amount glued to an x", () => {
+    // The parser reads "2x mi" as the name "x mi", which no name starts with.
+    expect(complete("2x mi", ["Milk", "Xmas cake"])).toEqual({ offered: [], ghost: null });
+  });
+
+  it("offers nothing while the field holds only an amount", () => {
+    expect(complete("2", ["2 % milk", "Milk"])).toEqual({ offered: [], ghost: null });
+  });
+
   it("offers nothing for an empty name", () => {
     expect(complete("", ["Milk"])).toEqual({ offered: [], ghost: null });
     expect(complete("  ", ["Milk"])).toEqual({ offered: [], ghost: null });
