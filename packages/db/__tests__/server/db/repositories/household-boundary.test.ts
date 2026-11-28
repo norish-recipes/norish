@@ -120,7 +120,7 @@ describe("the household boundary", () => {
       await reorderGroceriesInStore([{ id: grocery.id, version: grocery.version, sortOrder: 9 }], b)
     ).toEqual([]);
     expect(await assignGroceryToStore(grocery.id, own.id, b, grocery.version)).toBeNull();
-    expect((await deleteGroceryByIds([grocery], b)).removedIds).toEqual([]);
+    expect((await deleteGroceryByIds([grocery], b)).deletedIds).toEqual([]);
     await uncheckGrocery(grocery.id, b);
 
     expect(await row(groceries, grocery.id)).toMatchObject({

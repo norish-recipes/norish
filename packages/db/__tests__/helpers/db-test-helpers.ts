@@ -794,6 +794,24 @@ export async function addTestGrocery(
   return created[0]!;
 }
 
+/** One grocery as stored, or null once it is gone. */
+export async function readTestGrocery(id: string) {
+  const [row] = await getTestDb()
+    .select()
+    .from(schema.groceries)
+    .where(eq(schema.groceries.id, id));
+
+  return row ?? null;
+}
+
+/** Every Archived Grocery, oldest first. */
+export async function listTestArchivedGroceries() {
+  return await getTestDb()
+    .select()
+    .from(schema.archivedGroceries)
+    .orderBy(schema.archivedGroceries.createdAt);
+}
+
 /** A recurring grocery a member adds, with the grocery it puts on the list unless `alone`. */
 export async function addTestRecurringGrocery(
   userId: string,

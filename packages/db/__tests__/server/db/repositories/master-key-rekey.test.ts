@@ -494,6 +494,7 @@ const PLAIN_COLUMNS: Record<string, string[]> = {
     "password",
   ],
   aisles: ["name"],
+  archived_groceries: ["name"],
   // `key` is Better Auth's unkeyed SHA-256 of the API key.
   apikey: ["id", "configId", "name", "start", "prefix", "key", "permissions", "metadata"],
   api_logs: ["id", "procedure", "type", "success", "error_code", "error_message", "meta"],

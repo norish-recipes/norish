@@ -1,10 +1,10 @@
 // @vitest-environment node
 
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { setFavorite } from "@norish/db/repositories/favorites";
-import { archiveGroceryByIds, updateGroceries } from "@norish/db/repositories/groceries";
+import { deleteGroceryByIds, updateGroceries } from "@norish/db/repositories/groceries";
 import { rateRecipe } from "@norish/db/repositories/ratings";
 import { deleteStore } from "@norish/db/repositories/stores";
 import { groceries, recipeFavorites, recipeRatings, stores } from "@norish/db/schema";
@@ -122,16 +122,14 @@ describe("delayed-delivery repository safety", () => {
       })
       .returning();
 
-    const { removedIds: archivedIds } = await archiveGroceryByIds(
+    const { deletedIds } = await deleteGroceryByIds(
       [{ id: snapshotted.id, version: snapshotted.version }],
-      await householdIdOf(testUserId)
+      await householdIdOf(testUserId),
+      { archive: true }
     );
-    const remainingRows = await db
-      .select()
-      .from(groceries)
-      .where(and(eq(groceries.storeId, store.id), eq(groceries.isArchived, false)));
+    const remainingRows = await db.select().from(groceries).where(eq(groceries.storeId, store.id));
 
-    expect(archivedIds).toEqual([snapshotted.id]);
+    expect(deletedIds).toEqual([snapshotted.id]);
     expect(remainingRows.map((row) => row.id)).toEqual([laterAdded.id]);
   });
 
@@ -171,10 +169,7 @@ describe("delayed-delivery repository safety", () => {
       { id: snapshotted.id, version: snapshotted.version },
     ]);
     const [storedStore] = await db.select().from(stores).where(eq(stores.id, store.id)).limit(1);
-    const remainingRows = await db
-      .select()
-      .from(groceries)
-      .where(and(eq(groceries.storeId, store.id), eq(groceries.isArchived, false)));
+    const remainingRows = await db.select().from(groceries).where(eq(groceries.storeId, store.id));
 
     expect(result).toEqual({
       deletedGroceryIds: [snapshotted.id],
