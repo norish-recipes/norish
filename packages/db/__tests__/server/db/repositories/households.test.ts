@@ -112,6 +112,12 @@ describe("households", () => {
       expect(outcome.value).toEqual({
         household: expect.objectContaining({ name: "Left household", adminUserId: member.id }),
         memberIds: [admin.id],
+        moved: {
+          from: householdId,
+          to: outcome.value!.household.id,
+          recipeIds: [],
+          cookbookIds: [],
+        },
       });
       expect(await householdOf(member.id)).toBe(outcome.value!.household.id);
       expect(await getHouseholdMemberIdsByHouseholdId(householdId)).toEqual([admin.id]);
