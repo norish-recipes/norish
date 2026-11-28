@@ -34,7 +34,7 @@ import { Button, Card, Chip, Tooltip, useOverlayState } from "@heroui/react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useLongPress } from "react-aria";
 
-import { useHiddenItemVisibility, useRecipePermissions } from "@norish/shared-react/reader";
+import { useHiddenItemVisibility, useRights } from "@norish/shared-react/reader";
 import { recipeCardFacts, useRecipeSelection } from "@norish/shared-react/recipes";
 import { RecipeDashboardDTO } from "@norish/shared/contracts";
 import { RECIPE_DASHBOARD_KEYS } from "@norish/shared/contracts/zod";
@@ -119,8 +119,7 @@ function RecipeCardComponent({
   // is standing is what the recipe's back link should offer.
   const pathname = usePathname();
   const rowRef = useRef<SwipeableRowRef>(null);
-  const { canDeleteRecipe, sharedFrom: sharedFromOf } = useRecipePermissions();
-  const sharedFrom = sharedFromOf(recipe.householdId);
+  const { canUse, canDelete, sharedFrom } = useRights().of(recipe);
   const [open, setOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [groceriesOpen, setGroceriesOpen] = useState(false);
@@ -137,8 +136,7 @@ function RecipeCardComponent({
   const tCopy = useTranslations("recipes.savedCopy");
   const format = useFormatter();
   const { showRatings, showFavorites: favoritesShown } = useHiddenItemVisibility();
-  // A recipe only shared with the reader's household can't be favourited or planned.
-  const showFavorites = favoritesShown && !sharedFrom;
+  const showFavorites = favoritesShown && canUse;
 
   // Automatically prefetch recipe when card enters viewport
   const cardRef = useRecipePrefetch<HTMLAnchorElement>(recipe.id);
@@ -230,8 +228,6 @@ function RecipeCardComponent({
     });
   };
 
-  const showDeleteAction = canDeleteRecipe(recipe.householdId);
-
   const actions: SwipeAction[] = [
     {
       key: "groceries",
@@ -240,9 +236,8 @@ function RecipeCardComponent({
       onPress: () => setGroceriesOpen(true),
       label: t("viewGroceries"),
     },
-    ...(sharedFrom
-      ? []
-      : [
+    ...(canUse
+      ? [
           {
             key: "calendar",
             icon: CalendarDaysIcon,
@@ -250,7 +245,8 @@ function RecipeCardComponent({
             onPress: () => setCalendarOpen(true),
             label: t("addToCalendar"),
           } satisfies SwipeAction,
-        ]),
+        ]
+      : []),
   ];
 
   if (onRemoveFromCookbook) {
@@ -263,7 +259,7 @@ function RecipeCardComponent({
       onPress: () => onRemoveFromCookbook(recipe.id),
       label: tCookbooks("removeFromCookbook"),
     });
-  } else if (showDeleteAction) {
+  } else if (canDelete) {
     actions.push({
       key: "delete",
       icon: TrashIcon,

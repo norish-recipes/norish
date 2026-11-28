@@ -13,7 +13,7 @@ import type { FullRecipeDTO } from "@norish/shared/contracts";
 import {
   useActiveAllergies,
   useHiddenItemVisibility,
-  useRecipePermissions,
+  useRights,
 } from "@norish/shared-react/reader";
 import {
   formatServings,
@@ -129,7 +129,7 @@ export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
   const plainTags = facts.tagNames.filter((tag) => !isAllergenTag(tag, facts.allergySet));
   const allergens = facts.tagNames.filter((tag) => isAllergenTag(tag, facts.allergySet));
   const shown = [...categories, ...tagsBesideCategories(plainTags, recipe.categories)].join(", ");
-  const sharedFrom = useRecipePermissions().sharedFrom(recipe.householdId);
+  const { sharedFrom } = useRights().of(recipe);
 
   const glance = [
     recipe.totalMinutes || facts.timeLabel

@@ -15,7 +15,7 @@ import {
   useActiveAllergies,
   useHiddenItemVisibility,
   usePermissions,
-  useRecipePermissions,
+  useRights,
 } from "@norish/shared-react/reader";
 import {
   useFavoritesQuery,
@@ -48,15 +48,13 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
   const keepAwake = useRecipePageStore((state) => state.wakeLock !== "off");
   const setWakeLock = useRecipePageStore((state) => state.setWakeLock);
   const { isFavorite } = useFavoritesQuery();
-  const { canEditRecipe, sharedFrom } = useRecipePermissions();
-  const shared = sharedFrom(recipe.householdId) !== null;
-  const showFavorites = useHiddenItemVisibility().showFavorites && !shared;
-  const copyItem = useCopyHeaderItem("recipe", recipe.id, shared);
+  const { canUse, canEdit, canDelete, sharedFrom } = useRights().of(recipe);
+  const showFavorites = useHiddenItemVisibility().showFavorites && canUse;
+  const copyItem = useCopyHeaderItem("recipe", recipe.id, sharedFrom !== null);
   const { allergies } = useActiveAllergies();
   const isAIEnabled = usePermissions((p) => p.isAIEnabled);
   const label = useText();
   const favourite = isFavorite(recipe.id);
-  const canEdit = canEditRecipe(recipe.householdId);
 
   const ai = AI_ACTIONS.filter(
     ([kind]) => kind !== "allergy-detection" || allergies.length > 0
@@ -86,9 +84,8 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
         ]
       : []),
     // Filing and planning point the household's own data at the recipe: never a shared one.
-    ...(shared
-      ? []
-      : [
+    ...(canUse
+      ? [
           {
             type: "action" as const,
             label: label("recipes.selection.addToCookbook"),
@@ -101,7 +98,8 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
             icon: { type: "sfSymbol" as const, name: "calendar" as const },
             onPress: () => actions.plan(recipe),
           },
-        ]),
+        ]
+      : []),
     {
       type: "action" as const,
       label: label("recipes.detail.addToGroceries"),
@@ -135,7 +133,7 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
           },
         ]
       : []),
-    ...(actions.canDelete(recipe)
+    ...(canDelete
       ? [
           {
             type: "action" as const,

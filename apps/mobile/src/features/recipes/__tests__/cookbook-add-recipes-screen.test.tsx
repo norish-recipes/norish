@@ -35,10 +35,7 @@ vi.mock("@norish/shared-react/recipes", () => ({
   },
 }));
 vi.mock("@norish/shared-react/reader", () => ({
-  useRecipePermissions: () => ({
-    canEditRecipe: () => state.canEdit,
-    canDeleteRecipe: () => state.canEdit,
-  }),
+  useRights: () => ({ of: () => ({ canEdit: state.canEdit, canDelete: state.canEdit }) }),
 }));
 
 const { CookbookAddRecipesScreen } =

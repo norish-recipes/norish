@@ -59,9 +59,8 @@ vi.mock("@/features/recipes/components/tag-chips", () => ({ TAG_GAP: 4, TagChips
 const { RecipeCard } = await import("@/features/recipes/components/recipe-card");
 
 const actions = {
-  canDelete: () => false,
+  rights: () => ({ canUse: true, canEdit: false, canDelete: false, sharedFrom: null }),
   canRemoveFromCookbook: false,
-  sharedFrom: () => null,
 } as never;
 
 describe("RecipeCard description", () => {
@@ -93,9 +92,13 @@ describe("RecipeCard description", () => {
         <RecipeCard
           actions={
             {
-              canDelete: () => false,
+              rights: () => ({
+                canUse: false,
+                canEdit: false,
+                canDelete: false,
+                sharedFrom: { id: "smiths", name: "The Smiths", expiresAt: null },
+              }),
               canRemoveFromCookbook: false,
-              sharedFrom: () => ({ id: "smiths", name: "The Smiths", expiresAt: null }),
             } as never
           }
           allergies={[]}

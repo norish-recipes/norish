@@ -39,9 +39,9 @@ vi.mock("@trpc/client", () => ({
   },
 }));
 vi.mock("@norish/shared-react/reader", () => ({
-  useRecipePermissions: () => ({
+  useRights: () => ({
     isLoading: state.permissionsLoading,
-    canEditRecipe: () => state.mayEdit,
+    of: () => ({ canEdit: state.mayEdit }),
   }),
 }));
 vi.mock("@norish/shared-react/recipes", () => ({

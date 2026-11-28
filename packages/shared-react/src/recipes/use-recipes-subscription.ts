@@ -16,7 +16,7 @@ import { patchDashboardRecipeFromFull } from "@norish/shared/contracts/zod";
 import type { InfiniteRecipeData } from "./library-cache";
 import { olderThanHeld } from "../offline/version-order";
 import { usePlatform } from "../platform/platform";
-import { normalizePermissionsData, selectSharedFrom } from "../reader";
+import { normalizePermissionsData, selectRights } from "../reader";
 import { rereadInWindow, useRealtimeSubscription } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
 import { useRecipeSelection } from "./selection-store";
@@ -112,10 +112,10 @@ export function useRecipeOutcomesSubscription() {
   const { toast, navigation } = usePlatform();
   // Read at the event, so a subscription made before the permissions arrived still knows them.
   const sharedFrom = (householdId: string) =>
-    selectSharedFrom(
+    selectRights(
       normalizePermissionsData(queryClient.getQueryData(trpc.permissions.get.queryKey())),
       householdId
-    );
+    ).sharedFrom;
   const {
     setAllRecipesData,
     invalidate,

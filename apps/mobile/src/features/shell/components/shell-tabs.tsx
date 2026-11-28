@@ -7,7 +7,6 @@ import {
   tabPage,
 } from "@/features/shell/utils/accessory-plan";
 import { useAccentTextColor } from "@/hooks/use-accent-text-color";
-import { useHouseholdRights } from "@/hooks/use-household-rights";
 import { useGroceriesSection } from "@/lib/groceries-section";
 import { useLibraryLens } from "@/lib/library-lens";
 import { useShownRecipe } from "@/lib/shown-recipe";
@@ -18,6 +17,7 @@ import { usePathname, useSegments } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { useIntl } from "react-intl";
 
+import { useRights } from "@norish/shared-react/reader";
 import { useCookbookQuery, useRecipeQuery } from "@norish/shared-react/recipes";
 import { useTimerStore } from "@norish/shared-react/recipes/timers";
 
@@ -59,12 +59,12 @@ export function ShellTabs() {
     inSearch
   );
   const { cookbook } = useCookbookQuery(cookbookIdOf(screen.path) ?? "");
-  const { canEdit } = useHouseholdRights();
+  const rights = useRights();
   const plan = accessoryPlan(
     screen,
     hasTimers,
     lens,
-    cookbook && canEdit(cookbook) ? cookbook.id : null,
+    cookbook && rights.of(cookbook).canEdit ? cookbook.id : null,
     groceries
   );
   const tab = shellTab(page, inSearch);

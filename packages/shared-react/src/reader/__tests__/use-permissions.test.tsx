@@ -6,9 +6,9 @@ import { createTestQueryClient } from "@norish/shared-react/platform/testing";
 import {
   normalizePermissionsData,
   selectAllows,
-  selectSharedFrom,
+  selectRights,
   usePermissions,
-  useRecipePermissions,
+  useRights,
 } from "@norish/shared-react/reader";
 
 import { answerRead, keyOf, resetTRPCFake } from "../../trpc/testing";
@@ -70,15 +70,15 @@ describe("permission selectors", () => {
     expect(selectAllows(permissions, "view", "smiths")).toBe(true);
     expect(selectAllows(permissions, "use", "smiths")).toBe(false);
     expect(selectAllows(permissions, "edit", "smiths")).toBe(false);
-    expect(selectSharedFrom(permissions, "smiths")).toEqual(smiths);
-    expect(selectSharedFrom(permissions, "readers-household")).toBeNull();
-    expect(selectSharedFrom(permissions, "another-household")).toBeNull();
+    expect(selectRights(permissions, "smiths").sharedFrom).toEqual(smiths);
+    expect(selectRights(permissions, "readers-household").sharedFrom).toBeNull();
+    expect(selectRights(permissions, "another-household").sharedFrom).toBeNull();
   });
 
   it("marks nothing shared under the Everyone policy", () => {
     const permissions = normalizePermissionsData(HOUSEHOLD_POLICY);
 
-    expect(selectSharedFrom(permissions, "another-household")).toBeNull();
+    expect(selectRights(permissions, "another-household").sharedFrom).toBeNull();
   });
 
   it("gives a server admin nothing past the policy", () => {
@@ -128,20 +128,53 @@ describe("usePermissions", () => {
   });
 });
 
-describe("useRecipePermissions", () => {
+describe("rights", () => {
+  const SHARED: PermissionsData = {
+    ...HOUSEHOLD_POLICY,
+    recipePolicy: { view: "household", edit: "household", delete: "household" },
+    recipeSharers: [{ id: "smiths", name: "The Smiths", expiresAt: null }],
+  };
+  const NONE = { canUse: false, canEdit: false, canDelete: false, sharedFrom: null };
+
+  it("allows nothing while the permissions are not read", () => {
+    expect(selectRights(undefined, "readers-household")).toEqual(NONE);
+  });
+
+  it("never takes a household missing from the sharers for the reader's own", () => {
+    expect(selectRights(normalizePermissionsData(SHARED), "joneses")).toEqual(NONE);
+  });
+
+  it("gives the reader's own recipe every right", () => {
+    expect(selectRights(normalizePermissionsData(SHARED), "readers-household")).toEqual({
+      canUse: true,
+      canEdit: true,
+      canDelete: true,
+      sharedFrom: null,
+    });
+  });
+
+  it("reads a shared recipe and names its household, nothing more", () => {
+    expect(selectRights(normalizePermissionsData(SHARED), "smiths")).toEqual({
+      ...NONE,
+      sharedFrom: SHARED.recipeSharers[0],
+    });
+  });
+});
+
+describe("useRights", () => {
   it("decides by the policy and the row's household", async () => {
-    const { result } = renderHook(() => useRecipePermissions(), {
+    const { result } = renderHook(() => useRights(), {
       wrapper: readerWrapper(createTestQueryClient()),
     });
 
     expect(result.current.isLoading).toBe(true);
-    expect(result.current.canViewRecipe("readers-household")).toBe(false);
+    expect(result.current.of({ householdId: "readers-household" }).canUse).toBe(false);
 
     act(() => answerRead("permissions.get", HOUSEHOLD_POLICY));
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.canViewRecipe("another-household")).toBe(true);
-    expect(result.current.canEditRecipe("another-household")).toBe(false);
-    expect(result.current.canDeleteRecipe("readers-household")).toBe(true);
+    expect(result.current.of({ householdId: "another-household" }).canUse).toBe(true);
+    expect(result.current.of({ householdId: "another-household" }).canEdit).toBe(false);
+    expect(result.current.of({ householdId: "readers-household" }).canDelete).toBe(true);
   });
 });

@@ -14,7 +14,7 @@ import {
   usePreferencesSaving,
   usePreferencesUnconfirmed,
   useProfileQuery,
-  useRecipePermissions,
+  useRights,
 } from "../reader";
 import { useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
@@ -102,7 +102,9 @@ export function useAutoConversion() {
   const { recipe, isFetching } = useRecipeQuery(recipeId);
   const { convertingTo, startConversion } = useRecipeConversion();
   const { user } = useProfileQuery();
-  const { canEditRecipe, isLoading } = useRecipePermissions();
+  const rights = useRights();
+  const { isLoading } = rights;
+  const canEdit = recipe ? rights.of(recipe).canEdit : false;
   const isAIEnabled = usePermissions((p) => p.isAIEnabled);
   const choice = getMeasurementSystemPreference(user);
   const doneForRef = useRef<string | null>(null);
@@ -154,7 +156,7 @@ export function useAutoConversion() {
       return;
     }
     if (recipe.recipeIngredients.length === 0) return;
-    if (!canEditRecipe(recipe.householdId)) return;
+    if (!canEdit) return;
 
     doneForRef.current = doneFor;
     if (recipe.systemUsed === target.system) return;
@@ -172,7 +174,7 @@ export function useAutoConversion() {
     convertingTo,
     manual,
     store,
-    canEditRecipe,
+    canEdit,
     isAIEnabled,
     startConversion,
   ]);

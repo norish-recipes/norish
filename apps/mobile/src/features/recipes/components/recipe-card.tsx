@@ -57,10 +57,8 @@ export const RecipeCard = memo(function RecipeCard({
   const { navigation } = usePlatform();
   const facts = recipeCardFacts(recipe, allergies);
   const Card = variant === "grid" ? GridCard : RowCard;
-  const canDelete = actions.canDelete(recipe);
-  // Only shared with the household: never favourited, planned or filed.
-  const sharedFrom = actions.sharedFrom(recipe);
-  const usable = sharedFrom === null;
+  const rights = actions.rights(recipe);
+  const { canUse, sharedFrom } = rights;
   const swipeRef = useRef<SwipeActionsHandle>(null);
   const handlers: Record<RecipeMenuAction, () => void> = {
     favourite: () => actions.toggleFavourite(recipe),
@@ -73,15 +71,11 @@ export const RecipeCard = memo(function RecipeCard({
   const definition = (key: RecipeMenuAction) =>
     RECIPE_ACTION_DEFINITIONS[key === "favourite" && isFavorite ? "unfavourite" : key];
   const { items, accessibilityProps } = useCardActionMenu(
-    recipeMenuActions({
-      canDelete,
-      canRemoveFromCookbook: actions.canRemoveFromCookbook,
-      usable,
-    }),
+    recipeMenuActions({ ...rights, canRemoveFromCookbook: actions.canRemoveFromCookbook }),
     definition,
     handlers
   );
-  const swipe: SwipeAction[] = recipeSwipeActions(canDelete, usable).map((key) => {
+  const swipe: SwipeAction[] = recipeSwipeActions(rights).map((key) => {
     const { labelId, swipeLabelId } = definition(key);
 
     return {
@@ -97,7 +91,7 @@ export const RecipeCard = memo(function RecipeCard({
     numberOfTaps: 2,
     maxDelay: 250,
     runOnJS: true,
-    enabled: usable,
+    enabled: canUse,
     onActivate: () => {
       lightImpact();
       handlers.favourite();

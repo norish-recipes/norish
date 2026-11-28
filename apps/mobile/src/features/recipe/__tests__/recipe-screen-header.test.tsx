@@ -30,7 +30,7 @@ vi.mock("@/lib/tab-bar-placement", () => ({ tabListBottomInset: () => 0 }));
 vi.mock("@norish/shared-react/reader", () => ({
   useDevicePreference: () => ["theme"],
   useHiddenItemVisibility: () => ({ showFavorites: true }),
-  useRecipePermissions: () => ({ sharedFrom: () => null }),
+  useRights: () => ({ of: () => ({ canUse: true, sharedFrom: null }) }),
 }));
 vi.mock("@norish/shared-react/recipes", () => ({
   LoadedPageRecipe: ({ children }: { children?: ReactNode }) => children,

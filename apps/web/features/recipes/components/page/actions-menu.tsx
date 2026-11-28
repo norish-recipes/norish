@@ -28,11 +28,7 @@ import { useTranslations } from "next-intl";
 import { twMerge } from "tailwind-merge";
 
 import type { RecipeEnrichmentKind } from "@norish/shared/lib/recipe-enrichment";
-import {
-  useActiveAllergies,
-  usePermissions,
-  useRecipePermissions,
-} from "@norish/shared-react/reader";
+import { useActiveAllergies, usePermissions, useRights } from "@norish/shared-react/reader";
 import { useLoadedPageRecipe } from "@norish/shared-react/recipes";
 import { cssAIGradientText, cssAIIconColor } from "@norish/web/config/css-tokens";
 
@@ -59,10 +55,10 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
   } = useOverlayState();
   const router = useRouter();
 
-  const { canEditRecipe, canDeleteRecipe, sharedFrom } = useRecipePermissions();
   const isAIEnabled = usePermissions((p) => p.isAIEnabled);
   const { deleteRecipes } = useRecipesMutations();
   const recipe = useLoadedPageRecipe();
+  const { canUse, canEdit, canDelete } = useRights().of(recipe);
   const enrichment = useRecipeEnrichment(id);
 
   const { allergies } = useActiveAllergies();
@@ -71,8 +67,6 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
   const t = useTranslations("recipes.actions");
   const tPrint = useTranslations("recipes.print");
   const tEnrichment = useTranslations("recipes.enrichment");
-  const canEdit = canEditRecipe(recipe.householdId);
-  const canDelete = canDeleteRecipe(recipe.householdId);
 
   const handleDeleteClick = () => {
     onDeleteModalOpen();
@@ -84,10 +78,8 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
     router.push("/");
   };
 
-  // A recipe only shared with the household is read and saved, never planned or filed.
-  const usable = !sharedFrom(recipe.householdId);
   const menuItems: MenuItem[] = [
-    ...(usable
+    ...(canUse
       ? [
           {
             key: "plan",
@@ -103,7 +95,7 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
       icon: <ShoppingCartIcon className="size-4" />,
       onPress: () => setOpenGroceries(true),
     },
-    ...(usable
+    ...(canUse
       ? [
           {
             // Filing needs only use of the recipe and edit on the cookbook, so

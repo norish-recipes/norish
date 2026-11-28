@@ -29,7 +29,7 @@ import {
 import { Button, Dropdown, Tabs } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import { useRecipePermissions } from "@norish/shared-react/reader";
+import { useRights } from "@norish/shared-react/reader";
 import {
   useCookbookQuery,
   useCookbooksMutations,
@@ -53,7 +53,7 @@ export function CookbookScreen({ cookbookId }: { cookbookId: string }) {
   const tActions = useTranslations("recipes.actions");
   const { cookbook, isNotFound } = useCookbookQuery(cookbookId);
   const { deleteCookbook } = useCookbooksMutations();
-  const { canEditRecipe, canDeleteRecipe, sharedFrom: sharedFromOf } = useRecipePermissions();
+  const rights = useRights();
   const tCopy = useTranslations("recipes.savedCopy");
   const [menuOpen, setMenuOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -77,9 +77,7 @@ export function CookbookScreen({ cookbookId }: { cookbookId: string }) {
   if (!cookbook) return <CookbookSkeleton />;
 
   // Cookbooks answer to the recipe permission policy (ADR-0027).
-  const canEdit = canEditRecipe(cookbook.householdId);
-  const canDelete = canDeleteRecipe(cookbook.householdId);
-  const sharedFrom = sharedFromOf(cookbook.householdId);
+  const { canEdit, canDelete, sharedFrom } = rights.of(cookbook);
 
   return (
     <section aria-labelledby={COOKBOOK_HEADING_ID} className="flex min-h-0 flex-1 flex-col">
@@ -162,10 +160,10 @@ export function CookbookScreen({ cookbookId }: { cookbookId: string }) {
         />
 
         <Tabs.Panel className="mt-0 min-h-0 flex-1 p-0" id="grid">
-          <CookbookMembers cookbookId={cookbookId} variant="grid" />
+          <CookbookMembers canRemove={canEdit} cookbookId={cookbookId} variant="grid" />
         </Tabs.Panel>
         <Tabs.Panel className="mt-0 min-h-0 flex-1 p-0" id="list">
-          <CookbookMembers cookbookId={cookbookId} variant="list" />
+          <CookbookMembers canRemove={canEdit} cookbookId={cookbookId} variant="list" />
         </Tabs.Panel>
       </RecipeViewModeTabs>
       <CookbookSelectionBar cookbook={cookbook} />

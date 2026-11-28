@@ -19,7 +19,7 @@ import type { LibraryTypeFilter } from "@norish/shared/contracts";
 import {
   useActiveAllergies,
   useHiddenItemVisibility,
-  useRecipePermissions,
+  useRights,
 } from "@norish/shared-react/reader";
 import {
   useFavoritesMutation,
@@ -59,10 +59,9 @@ export default function RecipePageDesktop({
   const tCopy = useTranslations("recipes.savedCopy");
   const back = useBackDestination(libraryType);
   const visibility = useHiddenItemVisibility();
-  // Only shared with the household: read and saved, never favourited, rated or filed.
-  const sharedFrom = useRecipePermissions().sharedFrom(recipe.householdId);
-  const showRatings = visibility.showRatings && !sharedFrom;
-  const showFavorites = visibility.showFavorites && !sharedFrom;
+  const { canUse, sharedFrom } = useRights().of(recipe);
+  const showRatings = visibility.showRatings && canUse;
+  const showFavorites = visibility.showFavorites && canUse;
 
   const isFavorite = checkFavorite(recipe.id);
   const handleToggleFavorite = () => toggleFavorite(recipe.id);
@@ -194,7 +193,7 @@ export default function RecipePageDesktop({
           </Card>
 
           {/* The cookbooks this recipe is filed into, last on the page. */}
-          {!sharedFrom && <CookbooksCard />}
+          {canUse && <CookbooksCard />}
         </div>
       </div>
     </div>

@@ -32,9 +32,12 @@ import RecipeCard from "./recipe-card";
  */
 export default function CookbookMembers({
   cookbookId,
+  canRemove,
   variant,
 }: {
   cookbookId: string;
+  /** The reader may edit the cookbook, so a card can be taken out of it. */
+  canRemove: boolean;
   variant: RecipeViewMode;
 }) {
   const t = useTranslations("recipes.cookbooks");
@@ -70,7 +73,7 @@ export default function CookbookMembers({
         recipe={item.recipe}
         variant={variant}
         onDelete={deleteRecipes}
-        onRemoveFromCookbook={removeFromCookbook}
+        onRemoveFromCookbook={canRemove ? removeFromCookbook : undefined}
         onSelectRange={selectRangeTo}
         onToggleFavorite={toggleFavorite}
       />

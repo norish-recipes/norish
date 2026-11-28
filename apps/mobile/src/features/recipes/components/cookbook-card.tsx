@@ -33,7 +33,8 @@ export const CookbookCard = memo(function CookbookCard({
 }) {
   const intl = useIntl();
   // Another household's cookbook, marked where a recipe's heart would be.
-  const sharedFrom = actions.sharedFrom(cookbook);
+  const rights = actions.rights(cookbook);
+  const { sharedFrom } = rights;
   const sharedMark = sharedFrom ? (
     <SharedFromMark
       label={intl.formatMessage({ id: "recipes.savedCopy.sharedBy" }, { name: sharedFrom.name })}
@@ -88,10 +89,7 @@ export const CookbookCard = memo(function CookbookCard({
     delete: () => actions.deleteCookbook(cookbook),
   };
   const { items, accessibilityProps } = useCardActionMenu(
-    cookbookMenuActions({
-      canEdit: actions.canEdit(cookbook),
-      canDelete: actions.canDelete(cookbook),
-    }),
+    cookbookMenuActions(rights),
     (key) => COOKBOOK_ACTION_DEFINITIONS[key],
     handlers
   );

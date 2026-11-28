@@ -18,7 +18,7 @@ import { useTranslations } from "next-intl";
 import type { LibraryTypeFilter } from "@norish/shared/contracts";
 import { useIngredientsSubscription } from "@norish/shared-react/config";
 import { useIngredientIcons } from "@norish/shared-react/ingredients";
-import { useRecipePermissions } from "@norish/shared-react/reader";
+import { useRights } from "@norish/shared-react/reader";
 import {
   LoadedPageRecipe,
   RecipePageProvider,
@@ -45,7 +45,7 @@ function RecipePageContent({ recipeId, libraryType }: RecipeScreenProps) {
   const { recipe, state, retry } = useRecipeQuery(recipeId);
   const t = useTranslations("recipes.detail");
   const [printOpen, setPrintOpen] = useState(false);
-  const { sharedFrom } = useRecipePermissions();
+  const rights = useRights();
 
   useAutoConversion();
   // Every surface of the page names the recipe's foods: its lines, cooking mode, the steps' chips.
@@ -83,7 +83,7 @@ function RecipePageContent({ recipeId, libraryType }: RecipeScreenProps) {
         <HouseholdCopyPill
           id={recipe.id}
           kind="recipe"
-          shared={sharedFrom(recipe.householdId) !== null}
+          shared={rights.of(recipe).sharedFrom !== null}
         />
       </RecipePageTint>
     </LoadedPageRecipe>

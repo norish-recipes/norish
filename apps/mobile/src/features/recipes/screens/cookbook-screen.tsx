@@ -66,10 +66,7 @@ function useCookbookMenu(cookbook: CookbookSummaryDTO) {
   const actions = useCardActions();
   const { saveCover, coverDisabled } = useCookbookCover(cookbook);
   const { items } = useCardActionMenu(
-    cookbookPageActions({
-      canEdit: actions.canEdit(cookbook),
-      canDelete: actions.canDelete(cookbook),
-    }),
+    cookbookPageActions(actions.rights(cookbook)),
     (key) => COOKBOOK_ACTION_DEFINITIONS[key],
     {
       addRecipes: () => actions.addRecipes(cookbook),
@@ -105,7 +102,7 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
   const intl = useIntl();
   const { recipes, isLoading, isFetchingNextPage, loadMore } = useCookbookList(cookbook.id);
   const menu = useCookbookMenu(cookbook);
-  const shared = useCardActions().sharedFrom(cookbook) !== null;
+  const shared = useCardActions().rights(cookbook).sharedFrom !== null;
   const copyItem = useCopyHeaderItem("cookbook", cookbook.id, shared);
   const scroll = useTabScroll();
 

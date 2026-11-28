@@ -58,15 +58,29 @@ export function selectAllows(permissions: RowAccess, action: PolicyAction, rowHo
   );
 }
 
-/** The household a row of `rowHouseholdId` is shared from: one the Reader views only through a
- * Household Share, so reads and may save, never favourite, rate, plan, file or link. */
-export function selectSharedFrom(
-  permissions: RowAccess,
-  rowHouseholdId: string
-): SharingHousehold | null {
-  if (permissions.householdId === null || selectAllows(permissions, "use", rowHouseholdId)) {
-    return null;
-  }
+/** What the Reader may do with one recipe or cookbook; while the server hasn't said, nothing. */
+export type Rights = {
+  /** Favourite, rate, plan or file it: the Reader's to use, not only seen through a share. */
+  canUse: boolean;
+  /** Change it or share it by link; a cookbook's recipes are added and taken out by this too. */
+  canEdit: boolean;
+  canDelete: boolean;
+  /** The household sharing it with the Reader's, for its mark; null for anything else. */
+  sharedFrom: SharingHousehold | null;
+};
 
-  return permissions.recipeSharers.find((sharer) => sharer.id === rowHouseholdId) ?? null;
+/** The Reader's rights over a row of `rowHouseholdId`; `access` undefined (not loaded) is none. */
+export function selectRights(access: RowAccess | undefined, rowHouseholdId: string): Rights {
+  const allows = (action: PolicyAction) =>
+    access !== undefined && selectAllows(access, action, rowHouseholdId);
+  const canUse = allows("use");
+
+  return {
+    canUse,
+    canEdit: allows("edit"),
+    canDelete: allows("delete"),
+    sharedFrom: canUse
+      ? null
+      : (access?.recipeSharers.find((sharer) => sharer.id === rowHouseholdId) ?? null),
+  };
 }

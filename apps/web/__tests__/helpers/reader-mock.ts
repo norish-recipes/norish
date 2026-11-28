@@ -56,7 +56,7 @@ export type MockReader = {
 export async function mockReader(read: () => MockReader = () => ({})) {
   const {
     normalizePermissionsData,
-    selectSharedFrom,
+    selectRights,
     hiddenItemVisibility,
     HIDDEN_ITEMS,
     partitionHiddenItems,
@@ -103,12 +103,18 @@ export async function mockReader(read: () => MockReader = () => ({})) {
 
       return userId && householdId ? { userId, householdId } : null;
     },
-    useRecipePermissions: () => ({
+    // Permissions with a household decide as the app does; without, every right but the share mark.
+    useRights: () => ({
       isLoading: false,
-      canViewRecipe: () => true,
-      canEditRecipe: read().canEditRecipe ?? (() => true),
-      canDeleteRecipe: read().canDeleteRecipe ?? (() => true),
-      sharedFrom: (householdId: string) => selectSharedFrom(permissions(), householdId),
+      of: ({ householdId }: { householdId: string }) =>
+        permissions().householdId === null
+          ? {
+              canUse: true,
+              canEdit: read().canEditRecipe?.(householdId) ?? true,
+              canDelete: read().canDeleteRecipe?.(householdId) ?? true,
+              sharedFrom: null,
+            }
+          : selectRights(permissions(), householdId),
     }),
     useFromChoices: () => {
       const { householdId, recipeSharers } = permissions();

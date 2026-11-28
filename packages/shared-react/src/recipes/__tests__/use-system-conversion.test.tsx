@@ -45,7 +45,7 @@ vi.mock("../../reader", async () => ({
   usePermissions: <T,>(select: (p: { isAIEnabled: boolean }) => T) =>
     select({ isAIEnabled: mocks.isAIEnabled }),
   useHiddenItemVisibility: () => ({ showConversion: mocks.showConversion }),
-  useRecipePermissions: () => ({ isLoading: false, canEditRecipe: () => mocks.canEdit }),
+  useRights: () => ({ isLoading: false, of: () => ({ canEdit: mocks.canEdit }) }),
 }));
 
 const RECIPE_KEY = keyOf("recipes.get", { id: "r1" });

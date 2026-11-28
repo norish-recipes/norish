@@ -7,10 +7,10 @@ import { partialMatchKey, useQuery, useQueryClient } from "@tanstack/react-query
 import type { PayloadOf } from "@norish/shared/contracts/realtime/catalogue";
 import type { PermissionsRealtime } from "@norish/shared/contracts/realtime/permissions";
 
-import type { ReaderPermissions, SharingHousehold } from "./permission-selectors";
+import type { ReaderPermissions, Rights } from "./permission-selectors";
 import { useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
-import { normalizePermissionsData, selectAllows, selectSharedFrom } from "./permission-selectors";
+import { normalizePermissionsData, selectAllows, selectRights } from "./permission-selectors";
 import { useHousehold } from "./use-household";
 import { useReader } from "./use-reader";
 
@@ -38,19 +38,11 @@ export function useReaderOwner(): { userId: string; householdId: string } | null
   return userId && householdId ? { userId, householdId } : null;
 }
 
-type RecipePermissions = {
-  /** Until the server has answered, every check below says no. */
-  isLoading: boolean;
-  canViewRecipe: (householdId: string) => boolean;
-  canEditRecipe: (householdId: string) => boolean;
-  canDeleteRecipe: (householdId: string) => boolean;
-  /** The household a recipe or cookbook of `householdId` is shared from; null when it is the
-   * Reader's to use. */
-  sharedFrom: (householdId: string) => SharingHousehold | null;
-};
+type HouseholdRow = { householdId: string };
 
-/** Whether the Reader may view, edit or delete a recipe or cookbook of `householdId`. */
-export function useRecipePermissions(): RecipePermissions {
+/** The one answer to what the Reader may do with a recipe or cookbook (`of`), from the server's
+ * permissions: until they are read, nothing. */
+export function useRights(): { isLoading: boolean; of: (row: HouseholdRow) => Rights } {
   const trpc = useTRPC();
   const { data: access, isLoading } = useQuery({
     ...trpc.permissions.get.queryOptions(),
@@ -61,13 +53,7 @@ export function useRecipePermissions(): RecipePermissions {
     },
   });
 
-  return {
-    isLoading,
-    canViewRecipe: (householdId) => !!access && selectAllows(access, "view", householdId),
-    canEditRecipe: (householdId) => !!access && selectAllows(access, "edit", householdId),
-    canDeleteRecipe: (householdId) => !!access && selectAllows(access, "delete", householdId),
-    sharedFrom: (householdId) => (access ? selectSharedFrom(access, householdId) : null),
-  };
+  return { isLoading, of: (row) => selectRights(access, row.householdId) };
 }
 
 /** The Library's From filter: the Reader's household, then each sharing its recipes with it now,

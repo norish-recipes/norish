@@ -11,7 +11,7 @@ import { Skeleton, useThemeColor } from "heroui-native";
 import {
   useDevicePreference,
   useHiddenItemVisibility,
-  useRecipePermissions,
+  useRights,
 } from "@norish/shared-react/reader";
 import {
   LoadedPageRecipe,
@@ -55,9 +55,8 @@ function RecipePage() {
   const recipe = useLoadedPageRecipe();
   const scheme = useResolvedColorScheme();
   const [colorMode] = useDevicePreference("recipePageColor");
-  // Only shared with the household: read and saved, never favourited, rated or filed.
-  const shared = useRecipePermissions().sharedFrom(recipe.householdId) !== null;
-  const showFavorites = useHiddenItemVisibility().showFavorites && !shared;
+  const { canUse } = useRights().of(recipe);
+  const showFavorites = useHiddenItemVisibility().showFavorites && canUse;
   const { toggleFavorite } = useFavoritesMutation();
   const [background] = useThemeColor(["background"] as const);
   const headerItems = useRecipeHeaderItems();
@@ -97,8 +96,8 @@ function RecipePage() {
             <NotesSection />
             <IngredientsSection />
             <StepsSection />
-            {shared ? null : <RatingSection />}
-            {shared ? null : <CookbooksSection />}
+            {canUse ? <RatingSection /> : null}
+            {canUse ? <CookbooksSection /> : null}
             <NutritionSection />
             <ProvenanceSection />
             <SourceSection />

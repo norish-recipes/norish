@@ -24,7 +24,7 @@ import { Button, Card, Tooltip } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { CookbookSummaryDTO } from "@norish/shared/contracts";
-import { useRecipePermissions } from "@norish/shared-react/reader";
+import { useRights } from "@norish/shared-react/reader";
 import { allergenSet, formatMinutesHM, isAllergenTag } from "@norish/shared/lib/helpers";
 
 import {
@@ -68,8 +68,8 @@ function CookbookCardComponent({
   const pathname = usePathname();
   const rowRef = useRef<SwipeableRowRef>(null);
   const t = useTranslations("recipes.cookbooks");
-  const { canEditRecipe, canDeleteRecipe, sharedFrom: sharedFromOf } = useRecipePermissions();
-  const sharedFrom = sharedFromOf(cookbook.householdId);
+  // Cookbooks answer to the recipe permission policy (ADR-0027).
+  const { canEdit, canDelete, sharedFrom } = useRights().of(cookbook);
   const tCopy = useTranslations("recipes.savedCopy");
   const [rowOpen, setRowOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -80,11 +80,6 @@ function CookbookCardComponent({
   const [addOpen, setAddOpen] = useState(false);
   const addMounted = useMountedOnceOpened(addOpen);
   const [deleteOpen, setDeleteOpen] = useState(false);
-
-  // Cookbooks answer to the recipe permission policy, so the same two
-  // predicates the recipe card uses decide the menu here (ADR-0027).
-  const canEdit = canEditRecipe(cookbook.householdId);
-  const canDelete = canDeleteRecipe(cookbook.householdId);
 
   const open = () => {
     if (!rowOpen) router.push(withOrigin(`/cookbooks/${cookbook.id}`, pathname));

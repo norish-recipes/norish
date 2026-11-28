@@ -8,50 +8,42 @@ import { describe, expect, it } from "vitest";
 
 describe("recipeSwipeActions", () => {
   it("offers Delete only to a reader who may delete", () => {
-    expect(recipeSwipeActions(true)).toEqual(["groceries", "plan", "delete"]);
-    expect(recipeSwipeActions(false)).toEqual(["groceries", "plan"]);
+    expect(recipeSwipeActions({ canUse: true, canDelete: true })).toEqual([
+      "groceries",
+      "plan",
+      "delete",
+    ]);
+    expect(recipeSwipeActions({ canUse: true, canDelete: false })).toEqual(["groceries", "plan"]);
   });
 
   it("never plans a recipe only shared with the household", () => {
-    expect(recipeSwipeActions(false, false)).toEqual(["groceries"]);
+    expect(recipeSwipeActions({ canUse: false, canDelete: false })).toEqual(["groceries"]);
   });
 });
 
 describe("recipeMenuActions", () => {
   it("lists the board's menu with Delete last", () => {
-    expect(recipeMenuActions({ canDelete: true, canRemoveFromCookbook: false })).toEqual([
-      "favourite",
-      "groceries",
-      "plan",
-      "addToCookbook",
-      "delete",
-    ]);
+    expect(
+      recipeMenuActions({ canUse: true, canDelete: true, canRemoveFromCookbook: false })
+    ).toEqual(["favourite", "groceries", "plan", "addToCookbook", "delete"]);
   });
 
   it("puts Remove from cookbook before Delete inside a cookbook", () => {
-    expect(recipeMenuActions({ canDelete: true, canRemoveFromCookbook: true })).toEqual([
-      "favourite",
-      "groceries",
-      "plan",
-      "addToCookbook",
-      "removeFromCookbook",
-      "delete",
-    ]);
+    expect(
+      recipeMenuActions({ canUse: true, canDelete: true, canRemoveFromCookbook: true })
+    ).toEqual(["favourite", "groceries", "plan", "addToCookbook", "removeFromCookbook", "delete"]);
   });
 
   it("offers only groceries on a recipe only shared with the household", () => {
     expect(
-      recipeMenuActions({ canDelete: false, canRemoveFromCookbook: false, usable: false })
+      recipeMenuActions({ canUse: false, canDelete: false, canRemoveFromCookbook: false })
     ).toEqual(["groceries"]);
   });
 
   it("drops what the reader may not do", () => {
-    expect(recipeMenuActions({ canDelete: false, canRemoveFromCookbook: false })).toEqual([
-      "favourite",
-      "groceries",
-      "plan",
-      "addToCookbook",
-    ]);
+    expect(
+      recipeMenuActions({ canUse: true, canDelete: false, canRemoveFromCookbook: false })
+    ).toEqual(["favourite", "groceries", "plan", "addToCookbook"]);
   });
 });
 

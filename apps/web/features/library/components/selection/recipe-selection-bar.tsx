@@ -13,7 +13,7 @@ import { twMerge } from "tailwind-merge";
 
 import type { SelectedRecipe } from "@norish/shared-react/recipes";
 import type { CookbookSummaryDTO } from "@norish/shared/contracts";
-import { useRecipePermissions } from "@norish/shared-react/reader";
+import { useRights } from "@norish/shared-react/reader";
 import { useCookbooksMutations, useRecipeSelection } from "@norish/shared-react/recipes";
 
 import { ActionBar, actionBarButtonClassName } from "./action-bar";
@@ -39,7 +39,7 @@ export default function RecipeSelectionBar({
   const tActions = useTranslations("common.actions");
   const tToasts = useTranslations("recipes.toasts");
   const router = useRouter();
-  const { canDeleteRecipe, canEditRecipe, sharedFrom } = useRecipePermissions();
+  const rights = useRights();
   const { deleteRecipes } = useRecipesMutations();
   const { setMembership } = useCookbooksMutations();
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -75,12 +75,11 @@ export default function RecipeSelectionBar({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [isSelecting, clear]);
 
-  const deletable = selected.filter((recipe) => canDeleteRecipe(recipe.householdId));
+  const deletable = selected.filter((recipe) => rights.of(recipe).canDelete);
   const recipeIds = selected.map((recipe) => recipe.id);
-  // A recipe only shared with the household is never filed.
-  const filable = selected.filter((recipe) => !sharedFrom(recipe.householdId)).map(({ id }) => id);
+  const filable = selected.filter((recipe) => rights.of(recipe).canUse).map(({ id }) => id);
   // Cookbooks answer to the recipe permission policy (ADR-0027).
-  const canRemove = cookbook ? canEditRecipe(cookbook.householdId) : false;
+  const canRemove = cookbook ? rights.of(cookbook).canEdit : false;
 
   const confirmDelete = () => {
     setDeleteOpen(false);
