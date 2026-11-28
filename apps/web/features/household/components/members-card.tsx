@@ -28,6 +28,7 @@ export default function MembersCard() {
   const [showTransferModal, setShowTransferModal] = useState(false);
   const [userToKick, setUserToKick] = useState<ChosenMember | null>(null);
   const [userToTransfer, setUserToTransfer] = useState<ChosenMember | null>(null);
+
   if (!household) return null;
 
   const handleKickUser = () => {
