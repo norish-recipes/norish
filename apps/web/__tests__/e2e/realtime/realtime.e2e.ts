@@ -33,6 +33,7 @@ import {
   addGrocery,
   callMutation,
   callQuery,
+  countArchived,
   rawSocket,
   readGrocery,
   readHousehold,
@@ -175,9 +176,10 @@ test("grocery create, update and delete reach the other browser without a reload
   await expect(rowFor(pageB, "realtime-melk-hernoemd")).toHaveCount(0);
 });
 
-test("Delete done clears the done groceries off both browsers' lists and keeps them", async () => {
+test("Delete done clears the done groceries off both browsers' lists and remembers them", async () => {
   const name = "realtime-afgeruimd";
   const unsorted = (page: Page) => page.getByTestId("store-card").filter({ hasText: "Unsorted" });
+  const archivedBefore = await countArchived(stack, name);
 
   await addGrocery(pageA, name);
   const added = (await readGrocery(stack, name))!;
@@ -197,20 +199,15 @@ test("Delete done clears the done groceries off both browsers' lists and keeps t
   for (const page of [pageA, pageB]) {
     await expect(unsorted(page).getByTestId("done-heading")).toHaveCount(0);
   }
-  // Archived, not deleted: the row is kept, and a fresh read of the list leaves it out.
-  expect(await readGrocery(stack, name)).not.toBeNull();
-  const listed = await callQuery<{ groceries: Array<{ id: string }> }>(
-    pageB,
-    stack.baseURL,
-    "groceries.list"
-  );
-
-  expect(listed.groceries.map((grocery) => grocery.id)).not.toContain(added.id);
+  // Deleted, and remembered as an Archived Grocery.
+  await expect.poll(() => countArchived(stack, name)).toBe(archivedBefore + 1);
+  expect(await readGrocery(stack, name)).toBeNull();
 });
 
-test("Clear all archives a Store's open and done groceries off both browsers' lists", async () => {
+test("Clear all clears a Store's open and done groceries off both browsers' lists and remembers them", async () => {
   const names = ["realtime-gewist-open", "realtime-gewist-klaar"];
   const unsorted = (page: Page) => page.getByTestId("store-card").filter({ hasText: "Unsorted" });
+  const archivedBefore = await Promise.all(names.map((name) => countArchived(stack, name)));
 
   for (const name of names) await addGrocery(pageA, name);
   const done = (await readGrocery(stack, names[1]!))!;
@@ -232,18 +229,11 @@ test("Clear all archives a Store's open and done groceries off both browsers' li
   for (const page of [pageA, pageB]) {
     for (const name of names) await expect(rowFor(page, name)).toHaveCount(0);
   }
-  // Archived, not deleted: both rows are kept, and a fresh read of the list leaves them out.
-  const kept = await Promise.all(names.map((name) => readGrocery(stack, name)));
-  const listed = await callQuery<{ groceries: Array<{ id: string }> }>(
-    pageB,
-    stack.baseURL,
-    "groceries.list"
-  );
-
-  expect(kept).not.toContain(null);
-  for (const row of kept) {
-    expect(listed.groceries.map((grocery) => grocery.id)).not.toContain(row!.id);
-  }
+  // Deleted, and each remembered as an Archived Grocery.
+  await expect
+    .poll(() => Promise.all(names.map((name) => countArchived(stack, name))))
+    .toEqual(archivedBefore.map((count) => count + 1));
+  for (const name of names) expect(await readGrocery(stack, name)).toBeNull();
 });
 
 test("a change made before a fresh screen's subscriptions are live shows once they are", async () => {

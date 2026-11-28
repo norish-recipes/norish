@@ -2,6 +2,7 @@ import type { Page, WebSocket as PageSocket } from "@playwright/test";
 import { expect, request } from "@playwright/test";
 import { WebSocket as RawSocket } from "ws";
 
+import { countArchivedGroceriesNamed } from "@norish/db/repositories/archived-groceries";
 import { findNewestGroceryNamed } from "@norish/db/repositories/groceries";
 import { getHouseholdForUser } from "@norish/db/repositories/households";
 
@@ -70,6 +71,13 @@ export async function readGrocery(
   const grocery = household ? await findNewestGroceryNamed(household.id, name) : null;
 
   return grocery ? { id: grocery.id, version: grocery.version, isDone: grocery.isDone } : null;
+}
+
+/** How many Archived Groceries by this name A's household holds; a rerun's stay, so compare. */
+export async function countArchived(stack: RealtimeStack, name: string): Promise<number> {
+  const household = await getHouseholdForUser(stack.userIds.a);
+
+  return household ? await countArchivedGroceriesNamed(household.id, name) : 0;
 }
 
 /**
