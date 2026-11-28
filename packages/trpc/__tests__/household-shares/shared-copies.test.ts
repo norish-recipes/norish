@@ -28,7 +28,7 @@ const repos = vi.hoisted(() => ({
   getHouseholdsSharingWith: vi.fn(),
   getPlannedItemHouseholdId: vi.fn(),
   plannedItemCopyState: vi.fn(),
-  getHouseholdPlannedRecipe: vi.fn(),
+  getSharedPlanEntryRecipe: vi.fn(),
   planFromEntry: vi.fn(),
   sharedPlanRecipeIds: vi.fn(),
 }));
@@ -42,7 +42,7 @@ vi.mock("@norish/db/repositories/planned-items", () => ({
   plannedItemCopyState: repos.plannedItemCopyState,
 }));
 vi.mock("@norish/db/repositories/share-links", () => ({
-  getHouseholdPlannedRecipe: repos.getHouseholdPlannedRecipe,
+  getSharedPlanEntryRecipe: repos.getSharedPlanEntryRecipe,
 }));
 vi.mock("../../src/routers/calendar/plan-from-entry", () => ({
   planFromEntry: repos.planFromEntry,
@@ -170,7 +170,7 @@ describe("saving what a Household Share shows", () => {
         { id: SHARER, name: "The Smiths", expiresAt: null },
       ]);
       repos.getPlannedItemHouseholdId.mockResolvedValue(SHARER);
-      repos.getHouseholdPlannedRecipe.mockResolvedValue({ recipeId: RECIPE, place });
+      repos.getSharedPlanEntryRecipe.mockResolvedValue({ recipeId: RECIPE, place });
       repos.sharedPlanRecipeIds.mockResolvedValue(new Set([RECIPE]));
       repos.plannedItemCopyState.mockResolvedValue({ own: false, id: null });
     });
@@ -183,7 +183,7 @@ describe("saving what a Household Share shows", () => {
       await expect(caller().copy({ kind: "plannedRecipe", id: ENTRY })).resolves.toEqual({
         saved: null,
       });
-      expect(repos.getHouseholdPlannedRecipe).toHaveBeenCalledWith(SHARER, ENTRY);
+      expect(repos.getSharedPlanEntryRecipe).toHaveBeenCalledWith(household.id, [SHARER], ENTRY);
 
       repos.plannedItemCopyState.mockResolvedValue({ own: false, id: COPY, date: place.date });
       await expect(caller().copy({ kind: "plannedRecipe", id: ENTRY })).resolves.toEqual({
@@ -216,6 +216,7 @@ describe("saving what a Household Share shows", () => {
 
     it("answers an entry of a plan not shared now, or a note, as gone", async () => {
       repos.getHouseholdsSharingWith.mockResolvedValue([]);
+      repos.getSharedPlanEntryRecipe.mockResolvedValue(null);
       await expect(caller().copy({ kind: "plannedRecipe", id: ENTRY })).rejects.toMatchObject({
         code: "NOT_FOUND",
       });
@@ -223,7 +224,6 @@ describe("saving what a Household Share shows", () => {
       repos.getHouseholdsSharingWith.mockResolvedValue([
         { id: SHARER, name: "The Smiths", expiresAt: null },
       ]);
-      repos.getHouseholdPlannedRecipe.mockResolvedValue(null);
       await expect(caller().save({ kind: "plannedRecipe", id: ENTRY })).rejects.toMatchObject({
         code: "NOT_FOUND",
       });

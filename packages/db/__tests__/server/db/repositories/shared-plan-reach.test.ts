@@ -17,6 +17,7 @@ import {
 } from "@norish/db/repositories/planned-items";
 import { buildPolicyCondition, sharedPlanRecipeIds } from "@norish/db/repositories/recipes";
 import { setConfig } from "@norish/db/repositories/server-config";
+import { getSharedPlanEntryRecipe } from "@norish/db/repositories/share-links";
 import { householdShares, recipes } from "@norish/db/schema";
 
 import {
@@ -126,8 +127,15 @@ describe("meal plan Household Shares", () => {
     await testBase.teardown();
   });
 
-  it("reads a plan's entries with nothing of who planned them or their numbers", async () => {
-    const entries = await listSharedPlanItems([testHouseholdOf(smith)], DAY, DAY);
+  /** The Smiths' entries as the Joneses read them, and Add to plan's lookup of each. */
+  const readByJones = () =>
+    listSharedPlanItems(testHouseholdOf(jones), [testHouseholdOf(smith)], DAY, DAY);
+  const addable = async (entryId: string) =>
+    (await getSharedPlanEntryRecipe(testHouseholdOf(jones), [testHouseholdOf(smith)], entryId))
+      ?.recipeId ?? null;
+
+  it("reads a plan's entries with nothing of who planned them, their numbers or their times", async () => {
+    const entries = await readByJones();
     const own = await listPlannedItemsByHouseholdAndDateRange(testHouseholdOf(smith), DAY, DAY);
 
     expect(entries.map((entry) => entry.id)).toEqual(own.map((entry) => entry.id));
@@ -139,22 +147,43 @@ describe("meal plan Household Shares", () => {
         calories: null,
         sourcePlannedItemId: null,
       });
+      for (const key of ["createdAt", "updatedAt"]) {
+        expect(entry).not.toHaveProperty(key);
+      }
     }
     expect(
       entries.map(({ recipeId, recipeName, title }) => ({ recipeId, recipeName, title }))
     ).toEqual([
       { recipeId: stew, recipeName: "Stew", title: null },
-      // Another household's recipe on their plan is never passed on: its title only.
-      { recipeId: null, recipeName: "Pie", title: null },
+      // Another household's recipe the reader may not view: planned, naming nothing.
+      { recipeId: null, recipeName: null, title: null },
       { recipeId: null, recipeName: null, title: "Leftovers" },
     ]);
   });
 
+  it("names another household's recipe while the reader may view it, and adds only what it names", async () => {
+    const [stewEntry, pieEntry] = await readByJones();
+
+    expect(await addable(stewEntry!.id)).toBe(stew);
+    expect(await addable(pieEntry!.id)).toBeNull();
+
+    await setView("everyone");
+    const [, everyonePie] = await readByJones();
+
+    expect(everyonePie).toMatchObject({ recipeId: pie, recipeName: "Pie" });
+    expect(await addable(pieEntry!.id)).toBe(pie);
+  });
+
   it("reads nothing outside the range or for no household", async () => {
-    expect(await listSharedPlanItems([testHouseholdOf(smith)], "2026-12-02", "2026-12-09")).toEqual(
-      []
-    );
-    expect(await listSharedPlanItems([], DAY, DAY)).toEqual([]);
+    expect(
+      await listSharedPlanItems(
+        testHouseholdOf(jones),
+        [testHouseholdOf(smith)],
+        "2026-12-02",
+        "2026-12-09"
+      )
+    ).toEqual([]);
+    expect(await listSharedPlanItems(testHouseholdOf(jones), [], DAY, DAY)).toEqual([]);
   });
 
   it("opens only the sharing household's own planned recipes while the share is live", async () => {
@@ -179,11 +208,10 @@ describe("meal plan Household Shares", () => {
     expect(await sharedPlanRecipeIds(testHouseholdOf(jones), [stew, unplanned])).toEqual(
       new Set([stew])
     );
-    const [shared] = (await listSharedPlanItems([testHouseholdOf(smith)], DAY, DAY)).filter(
-      (entry) => entry.id === note.id
-    );
+    const [shared] = (await readByJones()).filter((entry) => entry.id === note.id);
 
     expect(shared).toMatchObject({ recipeId: null, recipeName: null, title: "Try this" });
+    expect(await addable(note.id)).toBeNull();
   });
 
   it("never lists a recipe it opens through a shared plan", async () => {

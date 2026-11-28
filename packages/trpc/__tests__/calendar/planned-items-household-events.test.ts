@@ -182,13 +182,20 @@ describe("calendar planned items household events", () => {
       listPlannedItemsByHouseholdAndDateRange.mockReset().mockResolvedValue([own]);
       listSharedPlanItems
         .mockReset()
-        .mockImplementation(async (ids: string[]) => (ids.length > 0 ? [theirs] : []));
+        .mockImplementation(async (_reader: string, ids: string[]) =>
+          ids.length > 0 ? [theirs] : []
+        );
     });
 
     it("reads the household's own plan alone, without asking for shares, by default", async () => {
       await expect(createCaller().listItems(range)).resolves.toEqual([own]);
       expect(getHouseholdsSharingWith).not.toHaveBeenCalled();
-      expect(listSharedPlanItems).toHaveBeenCalledWith([], range.startISO, range.endISO);
+      expect(listSharedPlanItems).toHaveBeenCalledWith(
+        ctx.householdId,
+        [],
+        range.startISO,
+        range.endISO
+      );
     });
 
     it("layers every sharing household's plan into the own one for both plans", async () => {
@@ -198,7 +205,12 @@ describe("calendar planned items household events", () => {
       ]);
       expect(getHouseholdsSharingWith).toHaveBeenCalledTimes(1);
       expect(getHouseholdsSharingWith).toHaveBeenCalledWith(ctx.householdId, "mealPlan");
-      expect(listSharedPlanItems).toHaveBeenCalledWith([SMITHS], range.startISO, range.endISO);
+      expect(listSharedPlanItems).toHaveBeenCalledWith(
+        ctx.householdId,
+        [SMITHS],
+        range.startISO,
+        range.endISO
+      );
     });
 
     it("reads one sharing household's plan alone, and nothing of one not sharing now", async () => {
@@ -209,7 +221,12 @@ describe("calendar planned items household events", () => {
 
       listSharedPlanItems.mockClear();
       await createCaller().listItems({ ...range, plan: { householdId: OTHERS } });
-      expect(listSharedPlanItems).toHaveBeenCalledWith([], range.startISO, range.endISO);
+      expect(listSharedPlanItems).toHaveBeenCalledWith(
+        ctx.householdId,
+        [],
+        range.startISO,
+        range.endISO
+      );
     });
 
     it("tells the households its plan is shared with only that it changed", async () => {

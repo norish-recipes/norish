@@ -48,6 +48,7 @@ import {
   buildPolicyCondition,
   entryNamesRecipe,
   getRecipeFull,
+  sharedEntryNamesRecipe,
 } from "./recipes";
 import { getRecipePermissionPolicy } from "./server-config";
 import {
@@ -468,6 +469,22 @@ export async function getHouseholdPlannedRecipe(
     itemId,
     eq(plannedItems.householdId, householdId),
     await buildPolicyCondition({ householdId }, recipes.householdId, "use")
+  );
+}
+
+/** A planned recipe on a plan of `sharers`, households sharing their plan with the reader's, while
+ * it names its recipe to the reader (`sharedEntryNamesRecipe`); else null, as a gone one. */
+export async function getSharedPlanEntryRecipe(
+  readerHouseholdId: string,
+  sharers: readonly string[],
+  itemId: string
+): Promise<PlannedRecipe | null> {
+  if (sharers.length === 0) return null;
+
+  return selectPlannedRecipe(
+    itemId,
+    inArray(plannedItems.householdId, [...sharers]),
+    await sharedEntryNamesRecipe(readerHouseholdId)
   );
 }
 

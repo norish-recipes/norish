@@ -383,6 +383,14 @@ export function entryNamesRecipe(recipeId: AnyPgColumn) {
   return and(eq(plannedItems.itemType, "recipe"), eq(plannedItems.recipeId, recipeId));
 }
 
+/** Whether a shared plan's entry names its recipe to the reader, on an entry joined to its recipe:
+ * one the reader may view on its own, or the sharing household's own (ADR-0045). */
+export async function sharedEntryNamesRecipe(readerHouseholdId: string) {
+  const view = await buildPolicyCondition({ householdId: readerHouseholdId }, recipes.householdId);
+
+  return view && or(view, eq(recipes.householdId, plannedItems.householdId));
+}
+
 /** Which of these recipes the reader opens through a shared plan (`recipeAccessOf`): an entry on the
  * plan of a household sharing it names it, the recipe that household's own (ADR-0045). */
 export async function sharedPlanRecipeIds(

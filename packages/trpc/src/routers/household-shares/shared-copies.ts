@@ -11,7 +11,7 @@ import {
 } from "@norish/db/repositories/planned-items";
 import { recipeCopyState } from "@norish/db/repositories/recipes";
 import { cookbookCopyState, HOUSEHOLD_SHARE } from "@norish/db/repositories/share-link-copies";
-import { getHouseholdPlannedRecipe } from "@norish/db/repositories/share-links";
+import { getSharedPlanEntryRecipe } from "@norish/db/repositories/share-links";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { SharedThingInputSchema } from "@norish/shared/contracts/zod/household-shares";
 import { SavedCopySchema, SharedCopySchema } from "@norish/shared/contracts/zod/share-links";
@@ -19,7 +19,7 @@ import { SavedCopySchema, SharedCopySchema } from "@norish/shared/contracts/zod/
 import type { AuthedProcedureContext } from "../../middleware";
 import { authedProcedure, viewerOf } from "../../middleware";
 import { planFromEntry } from "../calendar/plan-from-entry";
-import { canViewRecipe, notFoundError, recipeAccess } from "../recipes/helpers";
+import { notFoundError, recipeAccess } from "../recipes/helpers";
 import { saveCookbookCopy, saveRecipeCopies } from "../share-links/save-copy";
 
 type Thing = z.infer<typeof SharedThingInputSchema>;
@@ -38,17 +38,16 @@ async function saveRecipe(ctx: Ctx, id: string) {
   return copy.recipeId;
 }
 
-/** A planned recipe on the plan of a household sharing its plan with the reader's, with its
- * recipe in view; null for anything else. */
+/** A planned recipe on the plan of a household sharing its plan with the reader's, while it names
+ * its recipe to the reader, as the plan shows it; null for anything else. */
 async function sharedPlannedRecipe(ctx: Ctx, id: string) {
   const sharers = await getHouseholdsSharingWith(ctx.householdId, "mealPlan");
-  const owner = await getPlannedItemHouseholdId(id);
-  const planned =
-    owner && sharers.some((sharer) => sharer.id === owner)
-      ? await getHouseholdPlannedRecipe(owner, id)
-      : null;
 
-  return planned && (await canViewRecipe(ctx, planned.recipeId)) ? planned : null;
+  return getSharedPlanEntryRecipe(
+    ctx.householdId,
+    sharers.map((sharer) => sharer.id),
+    id
+  );
 }
 
 /** Per kind: whether the reader may use the thing (undefined out of view), what the household

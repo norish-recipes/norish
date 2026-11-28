@@ -18,6 +18,7 @@ export type PlannedItemFromQuery = {
   servings: number | null;
   calories: number | null;
   version: number;
-  createdAt: Date;
-  updatedAt: Date;
+  /** Only the reader's own entries carry these: a shared plan's carry what they show. */
+  createdAt?: Date;
+  updatedAt?: Date;
 };

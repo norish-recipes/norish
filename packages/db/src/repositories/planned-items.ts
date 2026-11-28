@@ -13,7 +13,7 @@ import { currentHouseholdIdSql } from "./household-members";
 import { householdRow, ownRowIds } from "./household-rows";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
-import { buildPolicyCondition, entryNamesRecipe } from "./recipes";
+import { buildPolicyCondition, entryNamesRecipe, sharedEntryNamesRecipe } from "./recipes";
 import { householdCopy } from "./share-link-copies";
 import { deletePlannedItemShareLinks } from "./share-link-helpers";
 
@@ -82,20 +82,24 @@ export async function listPlannedItemsByHouseholdAndDateRange(
   );
 }
 
+/** A plan entry as a household its plan is shared with reads it: what it shows, nothing more. */
+export type SharedPlanEntry = Omit<PlannedItemWithRecipe, "createdAt" | "updatedAt">;
+
 /**
- * The entries of these households' plans in the range, as a household they share their plan with
- * reads them: day, slot, order and the recipe's title, or the note. The picture and the recipe's id
- * only for a recipe of that household's own; nothing of who planned it, its numbers or its source.
+ * The entries of these households' plans in the range, as `readerHouseholdId` reads them: day,
+ * slot, order, the note or the recipe it names (`sharedEntryNamesRecipe`), else a nameless entry.
  */
 export async function listSharedPlanItems(
+  readerHouseholdId: string,
   householdIds: readonly string[],
   startDate: string,
   endDate: string
-): Promise<PlannedItemWithRecipe[]> {
+): Promise<SharedPlanEntry[]> {
   if (householdIds.length === 0) return [];
-  const theirs = eq(recipes.householdId, plannedItems.householdId);
-  const ifTheirs = <T>(value: SQL<unknown> | AnyColumn) =>
-    sql<T | null>`CASE WHEN ${theirs} THEN ${value} END`;
+  const names = await sharedEntryNamesRecipe(readerHouseholdId);
+  const named = names ? sql`(${names})` : sql`true`;
+  const ifNamed = <T>(value: SQL<unknown> | AnyColumn) =>
+    sql<T | null>`CASE WHEN ${named} THEN ${value} END`;
 
   const rows = await db
     .select({
@@ -105,13 +109,11 @@ export async function listSharedPlanItems(
       slot: plannedItems.slot,
       sortOrder: plannedItems.sortOrder,
       itemType: plannedItems.itemType,
-      recipeId: ifTheirs<string>(plannedItems.recipeId).as("recipeId"),
+      recipeId: ifNamed<string>(plannedItems.recipeId).as("recipeId"),
       title: plannedItems.title,
       version: plannedItems.version,
-      createdAt: plannedItems.createdAt,
-      updatedAt: plannedItems.updatedAt,
-      recipeName: recipes.name,
-      recipeImage: ifTheirs<string>(PRIMARY_IMAGE_SQL).as("recipeImage"),
+      recipeName: ifNamed<string>(recipes.name).as("recipeName"),
+      recipeImage: ifNamed<string>(PRIMARY_IMAGE_SQL).as("recipeImage"),
     })
     .from(plannedItems)
     .leftJoin(recipes, entryNamesRecipe(recipes.id))

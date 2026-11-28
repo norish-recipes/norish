@@ -8,6 +8,7 @@ import type {
   PlannedItemMoveInputSchema,
   PlannedItemWithRecipePayload,
 } from "@norish/shared/contracts/zod";
+import type { SharedPlanEntry } from "@norish/db/repositories/planned-items";
 import type { SharedPlan } from "@norish/shared/lib/shared-plan";
 import { getHouseholdsSharingWith } from "@norish/db/repositories/household-shares";
 import {
@@ -80,7 +81,9 @@ export function buildPlannedItemPayload(
   };
 }
 
-export function toPlannedRecipeListItem(item: PlannedItemWithRecipeRow): PlannedRecipeListItem {
+export function toPlannedRecipeListItem(
+  item: Omit<PlannedItemWithRecipeRow, "createdAt" | "updatedAt">
+): PlannedRecipeListItem {
   return {
     id: item.id,
     date: item.date,
@@ -131,14 +134,14 @@ export async function listItemsByRange(
   startISO: string,
   endISO: string,
   plan?: SharedPlan
-) {
+): Promise<SharedPlanEntry[]> {
   const sharers = plan
     ? (await getHouseholdsSharingWith(ctx.householdId, "mealPlan")).map((sharer) => sharer.id)
     : [];
   const { own, shared } = planHouseholds(plan, sharers);
   const [ownItems, sharedItems] = await Promise.all([
     own ? listPlannedItemsByHouseholdAndDateRange(ctx.householdId, startISO, endISO) : [],
-    listSharedPlanItems(shared, startISO, endISO),
+    listSharedPlanItems(ctx.householdId, shared, startISO, endISO),
   ]);
 
   return [...ownItems, ...sharedItems];
