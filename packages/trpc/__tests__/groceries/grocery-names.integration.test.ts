@@ -54,9 +54,9 @@ describe("groceries.names", () => {
   };
 
   it("orders by how many groceries carry the name, then by the newest", async () => {
-    await add(user, "Bread", "Milk", "Eggs", "Milk", "Bread", "Butter");
+    await add(user, "Milk", "Bread", "Eggs", "Bread", "Milk", "Yogurt");
 
-    expect(await namesOf(user)).toEqual(["Bread", "Milk", "Butter", "Eggs"]);
+    expect(await namesOf(user)).toEqual(["Milk", "Bread", "Yogurt", "Eggs"]);
   });
 
   it("counts done and open groceries and Archived Groceries, one entry per fold", async () => {
