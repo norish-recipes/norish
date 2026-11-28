@@ -1,25 +1,25 @@
 // @vitest-environment jsdom
+import type { HeaderItem, MenuItem } from "@/lib/header-item";
 import type { ReactNode } from "react";
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { GroceryDto } from "@norish/shared/contracts";
-import { useGroceryEdit } from "@norish/shared-react/groceries";
 import { createTestQueryClient, createTestWrapper } from "@norish/shared-react/platform/testing";
 
-import type { ListActions } from "../components/groceries-list";
 import type { ListRow } from "../utils/list-rows";
 import { useTabScroll } from "../../../../__tests__/mocks/use-tab-scroll";
 
 /** Each procedure the list's actions send, by path. */
 const sent = vi.hoisted(() => vi.fn((_path: string, _input: unknown) => new Promise(() => {})));
 const view = vi.hoisted(() => ({ mode: "store" }));
-// The gear menu's settings, as the list hands them over.
-const gear = vi.hoisted(() => ({ onClear: () => {} }));
 
 vi.mock("@norish/shared-react/trpc", () => {
   const procedure = (path: string) => ({
     queryKey: () => [path],
+    mutationKey: () => [path],
+    queryFilter: () => ({ queryKey: [path] }),
+    pathFilter: () => ({ queryKey: [path] }),
     queryOptions: () => ({ queryKey: [path], queryFn: () => new Promise(() => {}) }),
     mutationOptions: (options?: object) => ({
       ...options,
@@ -28,78 +28,152 @@ vi.mock("@norish/shared-react/trpc", () => {
   });
   const router = (name: string) =>
     new Proxy({}, { get: (_, key) => procedure(`${name}.${String(key)}`) });
-  const trpc = {
-    groceries: router("groceries"),
-    stores: router("stores"),
-    config: router("config"),
-  };
+  const trpc = new Proxy({}, { get: (_, key) => router(String(key)) });
 
   return { useTRPC: () => trpc };
 });
-vi.mock("@norish/shared-react/reader", () => ({
+vi.mock("@norish/shared-react/reader", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useDevicePreference: (key: string) => [key === "groceryViewMode" ? view.mode : false, vi.fn()],
 }));
 vi.mock("react-native", async () => {
   const { createElement } = await import("react");
+  const tag =
+    (name: string) =>
+    ({ children, onPress }: { children?: ReactNode; onPress?: () => void }) =>
+      createElement(name, { onClick: onPress }, children);
+
+  // The native alert, answered with its destructive button.
+  const Alert = {
+    alert: (_t: string, _m: string, buttons: { style?: string; onPress?: () => void }[]) =>
+      buttons.find((button) => button.style === "destructive")?.onPress?.(),
+  };
+
+  return { View: tag("div"), Text: tag("span"), Pressable: tag("button"), Alert };
+});
+// The iOS menu is a native view: its entries are drawn here as buttons inside the named menu.
+vi.mock("expo", async () => {
+  const { createElement } = await import("react");
 
   return {
-    Text: ({ children }: { children: ReactNode }) => createElement("span", null, children),
-    View: ({ children }: { children: ReactNode }) => createElement("div", null, children),
+    requireNativeView:
+      () =>
+      ({
+        identifier,
+        items,
+        onSelect,
+      }: {
+        identifier: string;
+        items: { id: string; title: string }[];
+        onSelect: (event: { nativeEvent: { id: string } }) => void;
+      }) =>
+        createElement(
+          "div",
+          { "data-testid": identifier },
+          items.map((item) =>
+            createElement(
+              "button",
+              { key: item.id, onClick: () => onSelect({ nativeEvent: { id: item.id } }) },
+              item.title
+            )
+          )
+        ),
   };
 });
-vi.mock("@/lib/haptics", () => ({ lightImpact: () => {} }));
-// The confirm sheet, accepted at once.
-vi.mock("@/hooks/use-confirm", () => ({
-  useConfirm: () => (options: { onConfirm: () => void }) => options.onConfirm(),
-}));
-vi.mock("expo-router", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("react-intl", () => ({
-  useIntl: () => ({ formatMessage: ({ id }: { id: string }) => id }),
-}));
-vi.mock("@/components/tab-root-header", () => ({
-  TabRootHeader: () => null,
-}));
-vi.mock("../components/list-settings-item", () => ({
-  listSettingsItem: (_intl: unknown, settings: { onClear: () => void }) => {
-    gear.onClear = settings.onClear;
+// The list virtualises and drags natively; here it draws every heading and row in order.
+vi.mock("@/components/drag-list/drag-list", async () => {
+  const { createElement, Fragment } = await import("react");
 
-    return settings;
-  },
+  return {
+    useIsLifted: () => false,
+    useIsCarried: () => false,
+    useDragCard: () => undefined,
+    DragList: ({
+      rows,
+      renderHeading,
+      renderItem,
+    }: {
+      rows: ListRow[];
+      renderHeading: (heading: unknown, index: number) => ReactNode;
+      renderItem: (item: unknown) => ReactNode;
+    }) =>
+      rows.map((row, index) =>
+        createElement(
+          Fragment,
+          { key: row.key },
+          row.kind === "heading" ? renderHeading(row.value, index) : renderItem(row.value)
+        )
+      ),
+  };
+});
+// The bar's items go to the native navigation bar; here its menu actions are buttons.
+vi.mock("@/components/tab-root-header", async () => {
+  const { createElement } = await import("react");
+  const actions = (items: MenuItem[]): MenuItem[] =>
+    items.flatMap((item) => (item.type === "submenu" ? actions(item.items) : [item]));
+
+  return {
+    TabRootHeader: ({ items = [] }: { items?: HeaderItem[] }) =>
+      items.flatMap((item) =>
+        item.type === "menu"
+          ? actions(item.menu.items).map((action) =>
+              createElement(
+                "button",
+                { key: action.label, onClick: () => action.type === "action" && action.onPress() },
+                action.label
+              )
+            )
+          : []
+      ),
+  };
+});
+// The sheet's header is the native bar; here its secondary actions are buttons.
+vi.mock("../components/grocery-sheet", async () => {
+  const { createElement } = await import("react");
+
+  return {
+    GrocerySheet: ({
+      actions,
+    }: {
+      actions: { secondary?: { label: string; onPress: () => void }[] };
+    }) =>
+      (actions.secondary ?? []).map((action) =>
+        createElement("button", { key: action.label, onClick: action.onPress }, action.label)
+      ),
+  };
+});
+vi.mock("@/components/sheet", () => ({ Sheet: () => null, SheetBody: () => null }));
+vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
+vi.mock("react-native-worklets", () => ({ scheduleOnRN: () => {} }));
+vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
+vi.mock(
+  "@/components/tab-list-marker",
+  () => import("../../../../__tests__/mocks/tab-list-marker")
+);
+vi.mock("heroui-native", () => ({ useThemeColor: () => ["grey"], Skeleton: () => null }));
+vi.mock("uniwind", () => ({ useCSSVariable: () => "grey" }));
+vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
+vi.mock("@/lib/haptics", () => ({ lightImpact: () => {} }));
+vi.mock("@/lib/home-indicator", () => ({ homeIndicator: 0 }));
+vi.mock("@/hooks/use-resolved-color-scheme", () => ({ useResolvedColorScheme: () => "light" }));
+vi.mock("expo-router", () => ({
+  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
+  useLocalSearchParams: () => ({ id: "g2" }),
+}));
+vi.mock("react-intl", () => ({
+  useIntl: () => ({ locale: "en", formatMessage: ({ id }: { id: string }) => id }),
 }));
 vi.mock("../components/list-switch", () => ({ ListSwitchSpace: () => null }));
 vi.mock("../components/groceries-states", () => ({
   GroceriesEmpty: () => null,
   GroceriesSkeleton: () => null,
 }));
-// Each section heading's menu, wired as the list wires it.
-vi.mock("../components/groceries-list", () => ({
-  GroceriesList: ({ rows, actions }: { rows: ListRow[]; actions: ListActions }) =>
-    rows.map((row) => {
-      if (row.kind !== "heading") return null;
-      const heading = row.value;
-
-      if (heading.type === "recipe") {
-        return (
-          <button key={row.key} onClick={() => actions.clear(heading.name, heading.ids)}>
-            clear {heading.name}
-          </button>
-        );
-      }
-      if (heading.type !== "store") return null;
-      const storeId = heading.store?.id ?? null;
-
-      return (
-        <div key={row.key}>
-          <button onClick={() => actions.clearDone(storeId)}>delete done {storeId}</button>
-          <button onClick={() => actions.clear(heading.store?.name ?? "", heading.ids)}>
-            clear {storeId}
-          </button>
-        </div>
-      );
-    }),
-}));
+// The item rows are not the actions under test.
+vi.mock("../components/grocery-row", () => ({ GroceryRow: () => null }));
+vi.mock("../components/group-row", () => ({ GroupRow: () => null }));
 
 const { GroceryListSection } = await import("../components/grocery-list-section");
+const { EditGroceryScreen } = await import("../screens/edit-grocery-screen");
 
 const grocery = (
   id: string,
@@ -136,7 +210,9 @@ const LIST = {
     ri2: { recipeId: "r1", recipeName: "Pasta" },
   },
 };
-const STORES = [{ id: "s1", name: "Markt", sortOrder: 0, version: 1, color: null, icon: null }];
+const STORES = [
+  { id: "s1", name: "Markt", sortOrder: 0, version: 1, color: null, icon: null, aisles: [] },
+];
 const state = {
   doneOpen: new Set<string>(),
   setDoneOpen: vi.fn(),
@@ -147,18 +223,18 @@ const state = {
 };
 const scroll = useTabScroll();
 
-function wrapper() {
+function renderWithList(ui: ReactNode) {
   const queryClient = createTestQueryClient();
 
   queryClient.setQueryData(["groceries.list"], LIST);
   queryClient.setQueryData(["stores.list"], STORES);
   queryClient.setQueryData(["stores.aisleLinks"], []);
-
-  return createTestWrapper(queryClient);
+  render(ui, { wrapper: createTestWrapper(queryClient) });
 }
-const renderList = () =>
-  render(<GroceryListSection scroll={scroll} state={state} />, { wrapper: wrapper() });
-const click = (name: string) => fireEvent.click(screen.getByText(name));
+const renderList = () => renderWithList(<GroceryListSection scroll={scroll} state={state} />);
+/** Picks `item` in the section menu named `menu`. */
+const pick = (menu: string, item: string) =>
+  fireEvent.click(within(screen.getByTestId(menu)).getByText(item));
 const sentWith = (path: string, input: unknown) =>
   vi.waitFor(() => expect(sent).toHaveBeenCalledWith(path, input));
 
@@ -170,7 +246,7 @@ describe("the grocery list's bulk actions", () => {
 
   it("Delete done clears the Store's done rows, naming the Store for the server to check", async () => {
     renderList();
-    click("delete done s1");
+    pick("store-actions-s1", "groceries.store.deleteDone");
 
     await sentWith("groceries.clear", {
       groceries: [
@@ -183,7 +259,7 @@ describe("the grocery list's bulk actions", () => {
 
   it("Clear all on a Store section clears every row in that Store", async () => {
     renderList();
-    click("clear s1");
+    pick("store-actions-s1", "groceries.store.clearAll");
 
     await sentWith("groceries.clear", {
       groceries: [
@@ -197,7 +273,7 @@ describe("the grocery list's bulk actions", () => {
   it("Clear all on a recipe section clears that recipe's rows", async () => {
     view.mode = "recipe";
     renderList();
-    click("clear Pasta");
+    pick("recipe-actions-r1", "groceries.store.clearAll");
 
     await sentWith("groceries.clear", {
       groceries: [
@@ -209,21 +285,18 @@ describe("the grocery list's bulk actions", () => {
 
   it("Clear list clears every row", async () => {
     renderList();
-    act(() => gear.onClear());
+    fireEvent.click(screen.getByText("groceries.page.clearList"));
 
     await sentWith("groceries.clear", {
       groceries: LIST.groceries.map(({ id, version }) => ({ id, version })),
     });
   });
 
-  it("deleting one grocery deletes it", async () => {
-    const { result } = renderHook(() => useGroceryEdit(LIST.groceries[0]!, null), {
-      wrapper: wrapper(),
-    });
+  it("deleting one grocery from its edit sheet deletes it", async () => {
+    renderWithList(<EditGroceryScreen />);
+    fireEvent.click(await screen.findByText("common.actions.delete"));
 
-    act(() => result.current.remove());
-
-    await sentWith("groceries.delete", { groceries: [{ id: "g1", version: 2 }] });
+    await sentWith("groceries.delete", { groceries: [{ id: "g2", version: 3 }] });
     expect(sent).not.toHaveBeenCalledWith("groceries.clear", expect.anything());
   });
 });
