@@ -56,6 +56,7 @@ describe("an add merging into a line that changes meanwhile", () => {
   let groceriesRouter: typeof import("../../src/routers/groceries").groceriesRouter;
   let realtime: typeof import("../mocks/realtime/groceries").groceries;
   let repositories: {
+    groceries: typeof import("@norish/db/repositories/groceries");
     households: typeof import("@norish/db/repositories/households");
     recurring: typeof import("@norish/db/repositories/recurring-groceries");
     stores: typeof import("@norish/db/repositories/stores");
@@ -70,6 +71,7 @@ describe("an add merging into a line that changes meanwhile", () => {
     groceriesRouter = (await import("../../src/routers/groceries")).groceriesRouter;
     realtime = (await import("../mocks/realtime/groceries")).groceries;
     repositories = {
+      groceries: await import("@norish/db/repositories/groceries"),
       households: await import("@norish/db/repositories/households"),
       recurring: await import("@norish/db/repositories/recurring-groceries"),
       stores: await import("@norish/db/repositories/stores"),
@@ -228,6 +230,31 @@ describe("an add merging into a line that changes meanwhile", () => {
     const { rows } = await addMilk(2);
 
     expect(rows).toEqual([expect.objectContaining({ id: line.id, amount: "3.000", storeId })]);
+  });
+
+  it("keeps a Store move that comes once it has read the list", async () => {
+    const [markt, bakker] = await Promise.all(
+      ["Markt", "Bakker"].map((name) =>
+        repositories.stores.createStore(crypto.randomUUID(), {
+          householdId,
+          userId: user.id,
+          name,
+        })
+      )
+    );
+    const line = await helpers.addTestGrocery(user.id, {
+      name: "Milk",
+      amount: 1,
+      storeId: markt.id,
+    });
+
+    race.afterRead = () =>
+      repositories.groceries.assignGroceryToStore(line.id, bakker.id, householdId);
+    const { rows } = await addMilk(2);
+
+    expect(rows).toEqual([
+      expect.objectContaining({ id: line.id, amount: "3.000", storeId: bakker.id }),
+    ]);
   });
 
   it("is not added to a done line by a recurring check that comes once it has read the list", async () => {

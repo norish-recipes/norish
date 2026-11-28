@@ -524,13 +524,17 @@ export async function assignGroceryToStore(
   householdId: string,
   version?: number
 ): Promise<GroceryDto | null> {
-  await assertOwnReferences(householdId, { storeIds: [newStoreId] });
+  const [updated] = await db.transaction(async (trx) => {
+    // A merge writes the Store it read under the lock, so a move waits for it.
+    await lockGroceryList(trx, householdId);
+    await assertOwnReferences(householdId, { storeIds: [newStoreId] }, trx);
 
-  const [updated] = await db
-    .update(groceries)
-    .set({ storeId: newStoreId, updatedAt: new Date(), version: sql`${groceries.version} + 1` })
-    .where(householdRow(groceries, householdId, groceryId, version))
-    .returning(await readerColumns(householdId));
+    return trx
+      .update(groceries)
+      .set({ storeId: newStoreId, updatedAt: new Date(), version: sql`${groceries.version} + 1` })
+      .where(householdRow(groceries, householdId, groceryId, version))
+      .returning(await readerColumns(householdId, trx));
+  });
 
   if (!updated) return null;
 
