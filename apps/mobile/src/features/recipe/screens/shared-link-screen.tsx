@@ -124,9 +124,8 @@ function SharedLinkView({ Cookbook }: { Cookbook: SharedCookbook }) {
   );
 }
 
-/** A Share Link opened in the app (`norish://share/<token>?server=…`, a recipe of its cookbook
- * under `/recipes/<id>`): read-only. A link of another server names a token this one never made,
- * so it is never asked for; one naming no server opens as a dead link. */
+/** A Share Link opened in the app (`norish://share/<token>?server=…`), read-only; another server's
+ * token is never asked for here, and one naming no server opens as a dead link. */
 export function SharedLinkScreen({ Cookbook }: { Cookbook: SharedCookbook }) {
   return (
     <>

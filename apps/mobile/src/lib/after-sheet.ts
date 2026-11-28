@@ -61,9 +61,8 @@ export function closeSheet() {
   else router.replace("/");
 }
 
-/** Closes `sheet` once it has finished presenting, and runs `open` once it has gone; false, doing
- * nothing, while a tap already waits. The stack's first screen has nothing to wait on: home, then
- * `open`. */
+/** Closes `sheet` once presented and runs `open` once it has gone (on the stack's first screen,
+ * home then `open`); false, doing nothing, while a tap already waits. */
 export function openAfterSheet(sheet: string, open: () => void): boolean {
   if (waiting) return false;
   if (!router.canGoBack()) {

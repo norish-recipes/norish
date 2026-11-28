@@ -15,9 +15,8 @@ const pageKeyOf = (params: object | undefined) =>
       : undefined
   );
 
-/** A Share Link's pages, opened from the link: the header floats over the photo or cover, as on a
- * recipe's and a cookbook's own page. A recipe's page and the viewer and Servings sheet it presents
- * share one page store, so the sheet changes the servings the page shows. */
+/** A Share Link's pages: the header floats over the photo or cover; a recipe's page and its viewer
+ * and Servings sheet share one page store, so the sheet changes the servings the page shows. */
 export default function ShareLinkLayout() {
   return (
     <RecipePageStores>

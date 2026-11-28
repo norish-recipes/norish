@@ -1,8 +1,5 @@
-/**
- * A planned recipe's Share Link, end to end: made from the calendar, read signed out headed by
- * its day and slot, listed by kind, and dead once the planned item is deleted: the open panel
- * closes and the open inventory drops the link as it goes.
- */
+/** A planned recipe's Share Link: made from the calendar, read signed out under its day and slot,
+ * listed by kind, and dead once the entry is deleted, the open panel and inventory following. */
 import { planForTonight, removePlans } from "../harness/plans";
 import { seedRecipe } from "./cookbooks-support";
 import { expect, test } from "./fixture";

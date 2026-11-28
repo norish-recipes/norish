@@ -9,9 +9,8 @@ import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 /** Whether another food of the list has an icon, so a food without one keeps an empty slot. */
 const IconSlotContext = createContext(false);
 
-/** Wraps a list of rows: each row's `foodId` is its food's Ingredient id, whose icon (or the `icon`
- * address the row already has) says whether the list has slots; `always` keeps them, for a list
- * whose rows change under a search. */
+/** Wraps a list of rows whose food icons (or a row's own `icon`) say whether it has slots; `always`
+ * keeps them, for a list whose rows change under a search. */
 export function IngredientIconSlots({
   rows,
   always = false,

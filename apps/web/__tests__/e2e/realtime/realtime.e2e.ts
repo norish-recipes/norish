@@ -869,9 +869,8 @@ test("a removed browser holds none of the former household's groceries or plan, 
 
 test("a revoked session ends at the sign-in page, not in a reconnect loop", async () => {
   await revokeSessions(stack, "b");
-  // The live socket was authenticated at its upgrade; the next reconnect is
-  // what presents the cookie again and is told 4401. A data request told 401
-  // can send the page to sign-in first, and then there is nothing to drop.
+  // Only the next reconnect presents the cookie and is told 4401; a data request told 401 may
+  // send the page to sign-in first, leaving nothing to drop.
   await dropSocket(pageB).catch((error: unknown) => {
     if (!String(error).includes("Execution context was destroyed")) throw error;
   });

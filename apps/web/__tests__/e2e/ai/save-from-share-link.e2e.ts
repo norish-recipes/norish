@@ -1,8 +1,5 @@
-/**
- * Saving from a Share Link, end to end: a reader signed in from another household saves the
- * shared recipe, then the same link opens their household's copy, also after a fresh load. A
- * reader who may already use the original opens it instead, and a phone hands the page to the app.
- */
+/** Saving from a Share Link: another household saves it and the link then opens its copy, after a
+ * reload too; a reader who may use the original opens that, and a phone hands off to the app. */
 import { devices } from "@playwright/test";
 
 import { signedInContext, signIn } from "../harness/auth";

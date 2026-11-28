@@ -9,10 +9,8 @@ import { useTokenColor } from "@/hooks/use-token-color";
 import { useText } from "@/lib/i18n/use-text";
 import { usePopOnChange } from "@/lib/motion/pop-on-change";
 
-/** A value you copy: the read-only sheet field with its copy circle beside it, as a search field
- * has its filter. The circle's icon becomes a check for a moment and the copy is spoken, so no
- * toast confirms it. `label` names the copy button, `copied` is the message spoken. A `link` gets
- * the link icon in its field and a share circle after the copy one. */
+/** A read-only field with a copy circle (`label`) whose check and spoken `copied` stand in for a
+ * toast; a `link` gets the link icon and a share circle after the copy one. */
 export function CopyField({
   value,
   label,

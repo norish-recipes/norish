@@ -1,7 +1,5 @@
-// A recipe Household Share under the Household policy (ADR-0045): the receiving household finds the
-// sharing household's recipe in its Library marked with that household's name, saves its own
-// copy from the recipe page, and the shared recipe leaves live when the share ends: from every
-// Library page it was held on and the way back to one, and a shared cookbook can't be changed.
+// A recipe Household Share (ADR-0045): the shared recipe shows marked in the Library, saves as a
+// copy, leaves every page live when the share ends, and a shared cookbook can't be changed.
 import { randomUUID } from "node:crypto";
 import type { BrowserContext, Page } from "@playwright/test";
 

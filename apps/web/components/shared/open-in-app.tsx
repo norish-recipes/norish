@@ -20,9 +20,8 @@ function readAppLink(path: string | undefined): string | null {
   return phone && !installed ? appLinkOf(phone, page) : null;
 }
 
-/** "Open in app" at phone width, for this page or the server page `path` (with its base path),
- * under `hint` where given. Chrome opens an intent only from a tap, so Android gets this too; iOS
- * has no universal link for a self-hosted domain. */
+/** "Open in app" at phone width for this page or `path`, under `hint`: Chrome opens an intent only
+ * from a tap, and iOS has no universal link for a self-hosted domain. */
 export function OpenInApp({ path, hint }: { path?: string; hint?: string }) {
   const t = useTranslations("common.links");
   const narrow = useIsMobile();

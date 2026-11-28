@@ -162,9 +162,8 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
 
 type SharedCookbookProps = { token: string; id: string; cookbook: PublicCookbookViewDTO };
 
-/** A Share Link's cookbook (`id` the page's key): its cover, title and recipes as they are now;
- * Save cookbook, Open copy or Open cookbook in the header. Below it the reader holds no rights,
- * and a recipe opens under the same link and server. */
+/** A Share Link's cookbook as it is now, Save, Open copy or Open cookbook in its header; below it
+ * the reader holds no rights, and a recipe opens under the same link and server. */
 export function SharedCookbookPage(props: SharedCookbookProps) {
   const platform = usePlatform();
   const router = useRouter();

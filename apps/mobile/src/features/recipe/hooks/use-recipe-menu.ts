@@ -37,9 +37,8 @@ const AI_ACTIONS = [
   ["image-generation", "generateImage", "generatingImage"],
 ] as const satisfies readonly (readonly [RecipeEnrichmentKind, string, string])[];
 
-/** The header's two items: the favourite heart and the actions menu; the heart is a Hidden Item.
- * A recipe only shared with the household, or shown from a Share Link, gets Save (or Open copy,
- * Open recipe, Add to plan) in the heart's place. */
+/** The header's heart (a Hidden Item) and actions menu; a recipe only shared or shown from a Share
+ * Link gets Save, Open copy, Open recipe or Add to plan in the heart's place. */
 export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
   const router = useRouter();
   const [danger] = useThemeColor(["danger"] as const);
