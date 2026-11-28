@@ -1,7 +1,5 @@
-// A meal plan Household Share under the Household policy (ADR-0045): the receiving calendar
-// switches to both plans and finds the sharing household's entries marked with its name, opens a
-// planned recipe read-only and adds it to its own plan, hears the sharing plan change live, and
-// loses the shared entries, and the switch, the moment the share ends.
+// A meal plan Household Share (ADR-0045): the receiving calendar shows, opens and adds from the
+// sharing household's entries, hears its plan change live, and loses them when the share ends.
 import { randomUUID } from "node:crypto";
 import type { BrowserContext, Page } from "@playwright/test";
 
@@ -55,6 +53,40 @@ function dayAhead(days: number): string {
 }
 
 const entry = (page: Page, id: string) => page.getByTestId(`calendar-entry-${id}`);
+
+/** Whether the day `day` meets the plan toggle's band, and whether every point across the band
+ * shows the band itself, so a day scrolled under it is hidden rather than covered in part. */
+const band = (page: Page, day: string) =>
+  page.evaluate((key) => {
+    const strip = document.querySelector("[data-testid=calendar-plan-band]");
+    const toggle = strip?.firstElementChild;
+    const landed = document.querySelector(`[data-day-key="${key}"]`);
+
+    if (!strip || !toggle) throw new Error("no plan band");
+    const b = strip.getBoundingClientRect();
+    const d = landed?.getBoundingClientRect();
+    // The toggle's row: above it, on a desktop, the bar sits over the band.
+    const t = toggle.getBoundingClientRect();
+    const y = t.top + t.height / 2;
+
+    return {
+      meetsDay: d !== undefined && d.bottom > b.top && d.top < b.bottom,
+      solid: [b.left + 4, b.left + b.width / 2, b.right - 4].every((x) =>
+        strip.contains(document.elementFromPoint(x, y))
+      ),
+    };
+  }, day);
+
+/** At `width`, landed on `day`, the toggle meets no day; scrolled into the days it keeps a band of
+ * its own that hides what passes under it. */
+async function expectToggleClear(page: Page, width: number, day: string) {
+  await page.setViewportSize({ width, height: 844 });
+  await page.goto(`/calendar?day=${day}`);
+  await expect(page.locator(`[data-day-key="${day}"]`)).toBeVisible();
+  await expect.poll(() => band(page, day)).toEqual({ meetsDay: false, solid: true });
+  await page.evaluate(() => window.scrollBy(0, 600));
+  await expect.poll(async () => (await band(page, day)).solid).toBe(true);
+}
 
 test("a shared plan's entry shows in the receiving calendar, opens its recipe, and goes when the share ends", async ({
   browser,
@@ -130,6 +162,14 @@ test("a shared plan's entry shows in the receiving calendar, opens its recipe, a
     ).toBeVisible();
     await expect(receiver.page.getByRole("button", { name: "Add item" }).first()).toBeVisible();
 
+    // The toggle sits in the page's header, over no day, on a desktop and on a phone.
+    await expectToggleClear(receiver.page, 1280, day);
+    await expectToggleClear(receiver.page, 390, day);
+    await receiver.page.setViewportSize({ width: 1280, height: 720 });
+    await receiver.page.goto(`/calendar?day=${day}`);
+    await receiver.page.getByTestId("calendar-plan-all").click();
+    await expect(entry(receiver.page, planned)).toBeVisible();
+
     // The sharing household plans again: it reaches the receiving calendar live.
     const later = await plan(aiStack.baseURL, sharer.cookies, day, { title: `Soup ${tag}` });
 
@@ -141,9 +181,27 @@ test("a shared plan's entry shows in the receiving calendar, opens its recipe, a
     await expect(receiver.page.getByRole("heading", { name }).first()).toBeVisible();
     await expect(receiver.page.getByRole("button", { name: "Add to favorites" })).toHaveCount(0);
     await expect(receiver.page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+
+    // From their plan alone, by keyboard: the entry names whose plan it is from.
+    await receiver.page.goBack();
+    await receiver.page.getByTestId("calendar-plan-household").click();
+    const opener = receiver.page.getByRole("button", { name: `${name}, Shared by ${sharingName}` });
+
+    await opener.focus();
+    await receiver.page.keyboard.press("Enter");
+    await expect(receiver.page).toHaveURL(new RegExp(`/recipes/${recipeId}\\?entry=${planned}`));
+    // Not a Library recipe: the way back is plain Back.
+    await expect(receiver.page.getByRole("link", { name: "Back", exact: true })).toBeVisible();
     await receiver.page.getByRole("button", { name: "Add to plan" }).click();
     await receiver.page.getByRole("button", { name: "Open plan" }).click();
     await expect(receiver.page).toHaveURL(new RegExp(`/calendar\\?day=${day}`));
+
+    // Open plan lands on the household's own plan, which shows the new entry.
+    await expect(receiver.page.getByTestId("calendar-plan-own")).toHaveAttribute(
+      "data-selected",
+      "true"
+    );
+    await expect(receiver.page.locator(`[data-day-key="${day}"]`).getByText(name)).toHaveCount(1);
 
     // In both plans the household's entry and the one it came from show as one.
     await receiver.page.getByTestId("calendar-plan-all").click();
@@ -152,6 +210,18 @@ test("a shared plan's entry shows in the receiving calendar, opens its recipe, a
     await expect(day$.getByText(`You and ${sharingName}`)).toBeVisible();
     await expect(day$.getByText(name)).toHaveCount(1);
     await expect(entry(receiver.page, planned)).toHaveCount(0);
+
+    // The sharing household removes the entry while the share stays: its recipe's page goes live.
+    await receiver.page.goto(`/recipes/${recipeId}?entry=${planned}`);
+    await expect(receiver.page.getByRole("heading", { name }).first()).toBeVisible();
+    await callTrpc(aiStack.baseURL, sharer.cookies, "calendar.deleteItem", {
+      itemId: planned,
+      version: 1,
+    });
+    await expect(receiver.page.getByText("Recipe Not Found")).toBeVisible();
+    await receiver.page.goto(`/calendar?day=${day}`);
+    await receiver.page.getByTestId("calendar-plan-all").click();
+    await expect(entry(receiver.page, noted)).toContainText(note);
 
     // The sharing admin ends the share: its entries and the switch leave live; the own entry stays.
     await callTrpc(aiStack.baseURL, sharer.cookies, "householdShares.end", {
