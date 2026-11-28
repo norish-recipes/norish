@@ -23,6 +23,7 @@ import {
   announceHouseholdJoin,
   announceMembershipChange,
 } from "@norish/shared-server/realtime/household-membership";
+import { announceHouseholdRenamed } from "@norish/shared-server/realtime/household-shares";
 import { households } from "@norish/shared-server/realtime/households";
 import {
   KickHouseholdUserInputSchema,
@@ -34,6 +35,7 @@ import {
 import { JOIN_REFUSALS } from "@norish/shared/lib/join-refusals";
 import { JoinCodeSchema } from "@norish/shared/lib/validation/schemas";
 
+import { afterCommit } from "../../after-commit";
 import { authedProcedure } from "../../middleware";
 import { router } from "../../trpc";
 import { chaseLeftBehindEvents } from "../caldav/sync-service";
@@ -449,6 +451,9 @@ const rename = authedProcedure
       "renamed",
       { householdId, name: result.value.name, version: result.value.version },
       { householdId }
+    );
+    void afterCommit(ctx, "announcing the rename to share partners", () =>
+      announceHouseholdRenamed(householdId)
     );
 
     return { success: true };

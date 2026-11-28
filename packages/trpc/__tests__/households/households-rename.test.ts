@@ -21,6 +21,7 @@ const householdDb = vi.hoisted(() => ({
   renameHousehold: vi.fn(),
   transferHouseholdAdmin: vi.fn(),
 }));
+const announceHouseholdRenamed = vi.hoisted(() => vi.fn());
 const naming = vi.hoisted(() => ({
   claimsNameHouseholds: vi.fn(() => false),
   newHouseholdName: vi.fn(() => "Cosy Kettle"),
@@ -32,6 +33,7 @@ vi.mock("../../src/routers/caldav/sync-service", () => ({ chaseLeftBehindEvents:
 vi.mock("@norish/shared-server/cache/household", () => ({
   invalidateHouseholdCacheForUsers: vi.fn(),
 }));
+vi.mock("@norish/shared-server/realtime/household-shares", () => ({ announceHouseholdRenamed }));
 vi.mock("@norish/shared-server/realtime/households", () => import("../mocks/realtime/households"));
 vi.mock("@norish/shared-server/realtime/connection", () => import("../mocks/realtime/connection"));
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
@@ -70,6 +72,12 @@ describe("household rename", () => {
     );
   });
 
+  it("tells the households it shares with, either way, that their shares changed", async () => {
+    await caller().rename({ householdId, name: "The Burrow", version: 1 });
+
+    expect(announceHouseholdRenamed).toHaveBeenCalledWith(householdId);
+  });
+
   it("refuses a member", async () => {
     householdDb.isUserHouseholdAdmin.mockResolvedValue(false);
 
@@ -105,6 +113,7 @@ describe("household rename", () => {
       code: "CONFLICT",
     });
     expect(households.publish).not.toHaveBeenCalled();
+    expect(announceHouseholdRenamed).not.toHaveBeenCalled();
   });
 
   it("tells the reader whether claims name the households", async () => {

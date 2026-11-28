@@ -10,6 +10,7 @@ import {
   endHouseholdShare,
   extendHouseholdShare,
   getHouseholdsSharingWith,
+  listAcceptedShares,
   listHouseholdShares,
   renewHouseholdShareInvite,
   viewHouseholdShareInvite,
@@ -78,6 +79,21 @@ describe("household shares", () => {
     expect(share.inviteTokenHash).not.toContain(token);
     expect(share.receivingHouseholdId).toBeNull();
     expect(share.inviteExpiresAt.getTime() - Date.now()).toBeGreaterThan(23 * 3600 * 1000);
+  });
+
+  it("lists the accepted shares a household gives or receives, never an invite or an ended one", async () => {
+    const { share, sharer, receiver } = await accepted();
+    const back = await createHouseholdShare(receiver.id, { recipes: true, mealPlan: false, expiresIn: "1week" }, OPEN);
+    const ended = await accepted();
+
+    if ("refused" in back) throw new Error(back.refused);
+    await setShare(ended.share.id, { endedAt: new Date() });
+    const ids = async (userId: string) =>
+      (await listAcceptedShares(await householdOf(userId))).map((row) => row.id);
+
+    expect(await ids(sharer.id)).toEqual([share.id]);
+    expect(await ids(receiver.id)).toEqual([share.id]);
+    expect(await ids(ended.receiver.id)).toEqual([]);
   });
 
   it("refuses a member making a share", async () => {

@@ -161,6 +161,30 @@ export async function listHouseholdShares(householdId: string): Promise<Househol
   };
 }
 
+/** The accepted shares not ended that `householdId` gives or receives: each shows its name to the
+ * other side. */
+export async function listAcceptedShares(
+  householdId: string
+): Promise<Pick<HouseholdShareRow, "id" | "sharingHouseholdId" | "receivingHouseholdId">[]> {
+  return await db
+    .select({
+      id: householdShares.id,
+      sharingHouseholdId: householdShares.sharingHouseholdId,
+      receivingHouseholdId: householdShares.receivingHouseholdId,
+    })
+    .from(householdShares)
+    .where(
+      and(
+        or(
+          eq(householdShares.sharingHouseholdId, householdId),
+          eq(householdShares.receivingHouseholdId, householdId)
+        ),
+        isNotNull(householdShares.acceptedAt),
+        isNull(householdShares.endedAt)
+      )
+    );
+}
+
 /** Why an admin's write on a share did nothing: not the admin, not the share as last read, or it
  * would open nothing. */
 export type ShareWriteRefusal = { refused: "forbidden" | "stale" | "empty" };
