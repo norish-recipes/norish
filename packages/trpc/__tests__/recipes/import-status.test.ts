@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { importStatusProcedure } from "@norish/trpc/routers/recipes/recipes";
 
-import { canAccessResource, policy, resetPermissionsMocks } from "../mocks/permissions";
+import { canAccessResource, policy, resetPermissionsMocks, sharers } from "../mocks/permissions";
 import {
   createMockAuthedContext,
   createMockHousehold,
@@ -14,11 +14,13 @@ import {
   createMockUser,
 } from "./test-utils";
 
+const SHARED_ID = "323e4567-e89b-42d3-a456-426614174000";
+
 const mocks = vi.hoisted(() => ({
   getJob: vi.fn(),
   getRecipePermissionPolicy: vi.fn(),
   dashboardRecipe: vi.fn(),
-  findRecipeForViewer: vi.fn(),
+  getRecipeFull: vi.fn(),
 }));
 
 vi.mock("@norish/queue/registry", () => ({
@@ -47,17 +49,10 @@ vi.mock("@norish/db", async (importOriginal) => {
   return {
     ...actual,
     dashboardRecipe: mocks.dashboardRecipe,
-    // Every imported recipe is the importer's household's own.
+    getRecipeFull: mocks.getRecipeFull,
+    // Every imported recipe is the importer's household's own, but the shared one.
     getRecipeHouseholdIds: async (ids: string[]) =>
-      new Map(ids.map((id) => [id, "test-household-id"])),
-  };
-});
-
-vi.mock("@norish/trpc/routers/recipes/helpers", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@norish/trpc/routers/recipes/helpers")>();
-  return {
-    ...actual,
-    findRecipeForViewer: mocks.findRecipeForViewer,
+      new Map(ids.map((id) => [id, id === SHARED_ID ? "sharer-household" : "test-household-id"])),
   };
 });
 
@@ -215,7 +210,7 @@ describe("importStatusProcedure", () => {
       },
       getState: vi.fn().mockResolvedValue("active"),
     });
-    mocks.findRecipeForViewer.mockResolvedValue(null);
+    mocks.getRecipeFull.mockResolvedValue(null);
 
     await expect(caller().importStatus({ recipeId: RECIPE_ID })).rejects.toThrow(
       "Import job or recipe not found"
@@ -251,7 +246,7 @@ describe("importStatusProcedure", () => {
     });
 
     mocks.getJob.mockResolvedValue(null);
-    mocks.findRecipeForViewer.mockResolvedValue({
+    mocks.getRecipeFull.mockResolvedValue({
       id: RECIPE_ID,
       url: "https://example.com/recipe",
     });
@@ -269,9 +264,21 @@ describe("importStatusProcedure", () => {
     });
   });
 
+  it("names no recipe seen only through a Household Share", async () => {
+    policy.view = "household";
+    sharers.push("sharer-household");
+    mocks.getJob.mockResolvedValue(null);
+    mocks.getRecipeFull.mockResolvedValue({ id: SHARED_ID, url: "https://example.com/recipe" });
+    mocks.dashboardRecipe.mockResolvedValue(createMockRecipeDashboard({ id: SHARED_ID }));
+
+    await expect(caller().importStatus({ recipeId: SHARED_ID })).rejects.toThrow(
+      "Import job or recipe not found"
+    );
+  });
+
   it("throws NOT_FOUND when job is not in queue and recipe not in database", async () => {
     mocks.getJob.mockResolvedValue(null);
-    mocks.findRecipeForViewer.mockResolvedValue(null);
+    mocks.getRecipeFull.mockResolvedValue(null);
 
     await expect(caller().importStatus({ recipeId: RECIPE_ID })).rejects.toThrow(
       "Import job or recipe not found"
@@ -333,7 +340,7 @@ describe("importStatusProcedure", () => {
         getState: vi.fn().mockResolvedValue("active"),
       })
       .mockResolvedValue(undefined);
-    mocks.findRecipeForViewer.mockResolvedValue({
+    mocks.getRecipeFull.mockResolvedValue({
       id: RECIPE_ID,
       url: "https://example.com/recipe",
     });

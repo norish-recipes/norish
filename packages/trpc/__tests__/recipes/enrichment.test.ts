@@ -12,6 +12,7 @@ import {
   isAIEnabled,
   policy,
   resetPermissionsMocks,
+  sharers,
 } from "../mocks/permissions";
 import { everyRecipeIn, getRecipeFull } from "../mocks/recipes-repository";
 import {
@@ -189,5 +190,16 @@ describe("enrichmentStatus", () => {
       code: "NOT_FOUND",
     });
     expect(getRecipeEnrichmentStatus).not.toHaveBeenCalled();
+  });
+
+  it("reads every kind idle for a recipe seen only through a Household Share", async () => {
+    policy.view = "household";
+    everyRecipeIn("sharer-household");
+    sharers.push("sharer-household");
+
+    const status = await caller().enrichmentStatus({ recipeId: RECIPE_ID });
+
+    expect(getRecipeEnrichmentStatus).not.toHaveBeenCalled();
+    expect(status.kinds.every((kind) => kind.state === "idle" && kind.runId === null)).toBe(true);
   });
 });

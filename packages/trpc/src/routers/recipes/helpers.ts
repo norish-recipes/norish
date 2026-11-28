@@ -187,10 +187,14 @@ export async function canViewImportOf(
   return householdId !== null && (await canAccessResource("use", ctx.householdId, householdId));
 }
 
-/** The recipe, or null when there is none or the reader may not view it. */
+/** The recipe, or null when there is none or the reader may not view it (or, with "use", use it). */
 export async function findRecipeForViewer(
   ctx: Pick<RecipeUserContext, "householdId">,
-  recipeId: string
+  recipeId: string,
+  action: "view" | "use" = "view"
 ): Promise<FullRecipeDTO | null> {
-  return (await canViewRecipe(ctx, recipeId)) ? getRecipeFull(recipeId) : null;
+  const allowed =
+    action === "view" ? await canViewRecipe(ctx, recipeId) : await canUseRecipe(ctx, recipeId);
+
+  return allowed ? getRecipeFull(recipeId) : null;
 }

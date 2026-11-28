@@ -78,8 +78,8 @@ import { router } from "../../trpc";
 import {
   announceRecipeUpdated,
   assertRecipeAccess,
+  canUseRecipe,
   canViewImportOf,
-  canViewRecipe,
   findRecipeForViewer,
   handleRecipeError,
   recipeAccess,
@@ -586,8 +586,8 @@ export const importStatusProcedure = authedProcedure
         if (state === "completed") {
           // A URL already in the library ends the import on that recipe.
           const importedId = typeof job.returnvalue === "string" ? job.returnvalue : input.recipeId;
-          // A recipe gone out of view since the import ended is not named.
-          const viewable = await canViewRecipe(ctx, importedId);
+          // A recipe gone out of view, or seen only through a share, is not named.
+          const viewable = await canUseRecipe(ctx, importedId);
 
           return {
             ...status,
@@ -603,8 +603,8 @@ export const importStatusProcedure = authedProcedure
       }
     }
 
-    // Jobs leave the queue's history, so a finished import is read from its recipe.
-    const accessibleRecipe = await findRecipeForViewer(ctx, input.recipeId);
+    // Jobs leave the queue's history, so a finished import is read from its own recipe.
+    const accessibleRecipe = await findRecipeForViewer(ctx, input.recipeId, "use");
 
     if (accessibleRecipe) {
       return {
@@ -988,6 +988,19 @@ const enrichmentStatus = authedProcedure
   .query(async ({ ctx, input }) => {
     // Permission-aware: status must not disclose a recipe the caller cannot see.
     await assertRecipeAccess(ctx, input.recipeId, "view");
+    // A shared recipe's runs are its owners' own: every kind reads idle.
+    if (!(await canUseRecipe(ctx, input.recipeId))) {
+      return {
+        recipeId: input.recipeId,
+        kinds: ENRICHMENT_KINDS.map((kind) => ({
+          kind,
+          state: "idle" as const,
+          origin: null,
+          runId: null,
+          runSequence: null,
+        })),
+      };
+    }
 
     return await getRecipeEnrichmentStatus(input.recipeId);
   });
