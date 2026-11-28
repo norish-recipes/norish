@@ -92,3 +92,9 @@ export const HouseholdShareEventSchema = z.object({
   shareId: z.uuid(),
   kind: z.enum(householdShareEventKinds),
 });
+
+/** A recipe or cookbook the reader views through a Household Share, to save or open the copy of. */
+export const SharedThingInputSchema = z.object({
+  kind: z.enum(["recipe", "cookbook"]),
+  id: z.uuid(),
+});

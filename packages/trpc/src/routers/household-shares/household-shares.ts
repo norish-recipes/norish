@@ -34,6 +34,7 @@ import { SHARE_INVITE_REFUSALS } from "@norish/shared/lib/household-shares";
 
 import { authedProcedure } from "../../middleware";
 import { router } from "../../trpc";
+import { sharedCopyProcedures } from "./shared-copies";
 
 /** Under the Everyone policy every household sees the recipes already, so no write changes them. */
 const recipePolicy = async () => ({
@@ -150,4 +151,5 @@ export const householdSharesRouter = router({
   change,
   extend,
   end,
+  ...sharedCopyProcedures,
 });
