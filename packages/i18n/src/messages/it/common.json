@@ -365,5 +365,10 @@
     "cameraDeniedTitle": "L’accesso alla fotocamera è disattivato",
     "cameraDeniedMessage": "Consenti l’accesso alla fotocamera nelle Impostazioni per scattare una foto.",
     "openSettings": "Apri impostazioni"
+  },
+  "links": {
+    "openInApp": "Apri nell'app",
+    "otherServer": "Questo link appartiene a un altro server.",
+    "offline": "Questo link richiede una connessione"
   }
 }

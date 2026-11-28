@@ -365,5 +365,10 @@
     "cameraDeniedTitle": "Kameran käyttö on pois päältä",
     "cameraDeniedMessage": "Salli kameran käyttö Asetuksissa, jotta voit ottaa kuvan.",
     "openSettings": "Avaa asetukset"
+  },
+  "links": {
+    "openInApp": "Avaa sovelluksessa",
+    "otherServer": "Tämä linkki kuuluu toiselle palvelimelle.",
+    "offline": "Tämä linkki tarvitsee yhteyden"
   }
 }

@@ -365,5 +365,10 @@
     "cameraDeniedTitle": "Kameraåtkomst är avstängd",
     "cameraDeniedMessage": "Tillåt kameraåtkomst i Inställningar för att ta ett foto.",
     "openSettings": "Öppna inställningar"
+  },
+  "links": {
+    "openInApp": "Öppna i appen",
+    "otherServer": "Den här länken hör till en annan server.",
+    "offline": "Den här länken behöver en anslutning"
   }
 }

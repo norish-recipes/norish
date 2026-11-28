@@ -365,5 +365,10 @@
     "cameraDeniedTitle": "Camera access is off",
     "cameraDeniedMessage": "Allow camera access in Settings to take a photo.",
     "openSettings": "Open settings"
+  },
+  "links": {
+    "openInApp": "Open in app",
+    "otherServer": "This link is for another server.",
+    "offline": "This link needs a connection"
   }
 }

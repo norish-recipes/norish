@@ -365,5 +365,10 @@
     "cameraDeniedTitle": "Kamerazugriff ist ausgeschaltet",
     "cameraDeniedMessage": "Erlauben Sie den Kamerazugriff in den Einstellungen, um ein Foto aufzunehmen.",
     "openSettings": "Einstellungen öffnen"
+  },
+  "links": {
+    "openInApp": "In der App öffnen",
+    "otherServer": "Dieser Link gehört zu einem anderen Server.",
+    "offline": "Dieser Link braucht eine Verbindung"
   }
 }

@@ -365,5 +365,10 @@
     "cameraDeniedTitle": "O acesso à câmera está desativado",
     "cameraDeniedMessage": "Permita o acesso à câmera nos Ajustes para tirar uma foto.",
     "openSettings": "Abrir ajustes"
+  },
+  "links": {
+    "openInApp": "Abrir no app",
+    "otherServer": "Este link é de outro servidor.",
+    "offline": "Este link precisa de conexão"
   }
 }

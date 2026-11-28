@@ -365,5 +365,10 @@
     "cameraDeniedTitle": "Cameratoegang staat uit",
     "cameraDeniedMessage": "Sta cameratoegang toe in Instellingen om een foto te maken.",
     "openSettings": "Instellingen openen"
+  },
+  "links": {
+    "openInApp": "Openen in app",
+    "otherServer": "Deze link hoort bij een andere server.",
+    "offline": "Deze link heeft een verbinding nodig"
   }
 }

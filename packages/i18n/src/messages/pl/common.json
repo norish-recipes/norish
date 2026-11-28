@@ -365,5 +365,10 @@
     "cameraDeniedTitle": "Dostęp do aparatu jest wyłączony",
     "cameraDeniedMessage": "Zezwól na dostęp do aparatu w Ustawieniach, aby zrobić zdjęcie.",
     "openSettings": "Otwórz ustawienia"
+  },
+  "links": {
+    "openInApp": "Otwórz w aplikacji",
+    "otherServer": "Ten link należy do innego serwera.",
+    "offline": "Ten link wymaga połączenia"
   }
 }

@@ -365,5 +365,10 @@
     "cameraDeniedTitle": "Adgang til kameraet er slået fra",
     "cameraDeniedMessage": "Tillad adgang til kameraet i Indstillinger for at tage et foto.",
     "openSettings": "Åbn indstillinger"
+  },
+  "links": {
+    "openInApp": "Åbn i appen",
+    "otherServer": "Dette link hører til en anden server.",
+    "offline": "Dette link kræver forbindelse"
   }
 }

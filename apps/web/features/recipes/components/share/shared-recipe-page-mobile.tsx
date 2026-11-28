@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { AuthLanguageSelector } from "@/components/shared/auth-language-selector";
+import { OpenInApp } from "@/components/shared/open-in-app";
 import CookingTimeCard from "@/features/recipes/components/read-only/cooking-time-card";
 import { ReadonlyNutritionCard } from "@/features/recipes/components/read-only/readonly-nutrition";
 import {
@@ -46,7 +47,12 @@ export function SharedRecipePageMobile({ heading }: { heading?: ReactNode }) {
           recipe={recipe}
           rounded={false}
           showAuthorFallback={false}
-          topRightContent={<AuthLanguageSelector />}
+          topRightContent={
+            <div className="flex items-center gap-2">
+              <OpenInApp />
+              <AuthLanguageSelector />
+            </div>
+          }
         />
 
         {/* The same dissolve the app's page draws: the photo runs out into

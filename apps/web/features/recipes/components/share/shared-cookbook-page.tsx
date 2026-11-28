@@ -5,6 +5,7 @@ import CookbookCover from "@/components/cookbooks/cookbook-cover";
 import { CardFact } from "@/components/recipes/card-facts";
 import { AuthLanguageSelector } from "@/components/shared/auth-language-selector";
 import { EmptyState } from "@/components/shared/empty-state";
+import { OpenInApp } from "@/components/shared/open-in-app";
 import { ClockIcon, UserGroupIcon } from "@heroicons/react/20/solid";
 import { BookOpenIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import { Card } from "@heroui/react";
@@ -41,7 +42,10 @@ export function SharedCookbookPage({
             {t("recipeCount", { count: cookbook.recipes.length })}
           </p>
         </div>
-        <AuthLanguageSelector />
+        <div className="flex items-center gap-2">
+          <OpenInApp />
+          <AuthLanguageSelector />
+        </div>
       </div>
 
       {cookbook.recipes.length === 0 ? (

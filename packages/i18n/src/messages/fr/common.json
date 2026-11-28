@@ -365,5 +365,10 @@
     "cameraDeniedTitle": "L’accès à l’appareil photo est désactivé",
     "cameraDeniedMessage": "Autorisez l’accès à l’appareil photo dans les Réglages pour prendre une photo.",
     "openSettings": "Ouvrir les réglages"
+  },
+  "links": {
+    "openInApp": "Ouvrir dans l'app",
+    "otherServer": "Ce lien appartient à un autre serveur.",
+    "offline": "Ce lien nécessite une connexion"
   }
 }

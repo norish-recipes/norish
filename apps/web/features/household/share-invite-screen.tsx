@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { EmptyState } from "@/components/shared/empty-state";
 import { HouseholdMark } from "@/components/shared/household-mark";
 import { ListFrame } from "@/components/shared/list-row";
+import { OpenInApp } from "@/components/shared/open-in-app";
 import { CheckIcon, InformationCircleIcon, LinkSlashIcon } from "@heroicons/react/24/outline";
 import { Button, Card, Skeleton } from "@heroui/react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -58,7 +59,7 @@ export function ShareInviteScreen({ token }: { token: string }) {
   const ends = view ? resolveExpiresAt(view.expiryPolicy, new Date(now)) : null;
 
   return (
-    <div className="flex justify-center px-4 py-12 md:py-20">
+    <div className="flex flex-col items-center gap-4 px-4 py-12 md:py-20">
       <Card className="w-full max-w-md" data-testid="share-invite">
         <Card.Content className="gap-5 p-3">
           <div className="flex flex-col items-center gap-1.5 text-center">
@@ -118,6 +119,7 @@ export function ShareInviteScreen({ token }: { token: string }) {
           </div>
         </Card.Content>
       </Card>
+      <OpenInApp />
     </div>
   );
 }

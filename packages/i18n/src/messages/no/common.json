@@ -365,5 +365,10 @@
     "cameraDeniedTitle": "Kameratilgang er slått av",
     "cameraDeniedMessage": "Tillat kameratilgang i Innstillinger for å ta et bilde.",
     "openSettings": "Åpne innstillinger"
+  },
+  "links": {
+    "openInApp": "Åpne i appen",
+    "otherServer": "Denne lenken hører til en annen server.",
+    "offline": "Denne lenken trenger tilkobling"
   }
 }
