@@ -10,7 +10,6 @@ import { Ionicons } from "@/components/icon";
 import { ServerImage } from "@/components/server-image";
 import { lightImpact } from "@/lib/haptics";
 import { sprung } from "@/lib/motion/spring";
-import { mediaViewerRoute } from "@/lib/tab-routes";
 import { useRouter } from "expo-router";
 import { VideoView } from "expo-video";
 import { useThemeColor } from "heroui-native";
