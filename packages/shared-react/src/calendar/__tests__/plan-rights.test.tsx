@@ -44,8 +44,7 @@ const entry = (fields: Partial<CalendarEntry>): CalendarEntry => ({
   ...fields,
 });
 
-const render = () =>
-  renderHook(() => ({ rights: usePlanRights(), plans: usePlanSwitch() })).result;
+const render = () => renderHook(() => ({ rights: usePlanRights(), plans: usePlanSwitch() })).result;
 
 describe("the calendar's rights answer", () => {
   beforeEach(() => {

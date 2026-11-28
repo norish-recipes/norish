@@ -15,11 +15,7 @@ import { useWindowSize } from "usehooks-ts";
 
 import type { CalendarEntry } from "@norish/shared-react/calendar";
 import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
-import {
-  useCalendarRangeQuery,
-  usePlanRights,
-  usePlanSwitch,
-} from "@norish/shared-react/calendar";
+import { useCalendarRangeQuery, usePlanRights, usePlanSwitch } from "@norish/shared-react/calendar";
 import { dateKey, eachDayOfInterval, parseDateKey } from "@norish/shared/lib/helpers";
 
 import { DesktopDayCard } from "./desktop-day-card";

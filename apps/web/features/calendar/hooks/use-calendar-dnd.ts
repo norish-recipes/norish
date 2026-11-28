@@ -8,8 +8,8 @@ import { useState } from "react";
 import { dateKeyOfDrop } from "@/components/calendar/day-drop-id";
 import { pointerWithin, rectIntersection } from "@dnd-kit/core";
 
-import type { PlannedItemFromQuery } from "@norish/shared/contracts";
 import type { CalendarEntry } from "@norish/shared-react/calendar";
+import type { PlannedItemFromQuery } from "@norish/shared/contracts";
 import { dayDropTarget, useCalendarMutations, usePlanRights } from "@norish/shared-react/calendar";
 
 const collisionDetection: CollisionDetection = (args) => {
