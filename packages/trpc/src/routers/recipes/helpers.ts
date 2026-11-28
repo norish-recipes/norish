@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 
 import type { PermissionAction } from "@norish/auth/permissions";
 import type { FullRecipeDTO } from "@norish/shared/contracts";
-import { canAccessResource, resourceAccess } from "@norish/auth/permissions";
+import { canAccessResource, resourceAccessOf } from "@norish/auth/permissions";
 import { getRecipeFull, getRecipeHouseholdIds } from "@norish/db";
 import { getHouseholdIdForUser } from "@norish/db/repositories/households";
 import { trpcLogger as log } from "@norish/shared-server/logger";
@@ -89,9 +89,11 @@ export async function recipeAccess(
   action: PermissionAction
 ): Promise<Map<string, boolean>> {
   const access = new Map<string, boolean>();
+  const households = await getRecipeHouseholdIds(recipeIds);
+  const byHousehold = await resourceAccessOf(action, ctx.householdId, households.values());
 
-  for (const [recipeId, householdId] of await getRecipeHouseholdIds(recipeIds)) {
-    const allowed = await resourceAccess(action, ctx.householdId, householdId);
+  for (const [recipeId, householdId] of households) {
+    const allowed = byHousehold.get(householdId);
 
     if (allowed !== undefined) access.set(recipeId, allowed);
   }

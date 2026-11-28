@@ -20,6 +20,16 @@ export const resourceAccess = vi.fn(async (action: PolicyAction, reader: string,
 
   return action === "view" || (await canAccessResource(action, reader, row));
 });
+export const resourceAccessOf = vi.fn(
+  async (action: PolicyAction, reader: string, rows: Iterable<string>) =>
+    new Map(
+      await Promise.all(
+        [...new Set(rows)].map(
+          async (row) => [row, await resourceAccess(action, reader, row)] as const
+        )
+      )
+    )
+);
 export const isAIEnabled = vi.fn().mockResolvedValue(true);
 /** Refuses as the real one does, by what `isAIEnabled` is set to answer. */
 export const assertAIEnabled = vi.fn(async () => {

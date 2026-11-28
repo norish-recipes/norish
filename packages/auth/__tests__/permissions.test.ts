@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { canAccessResource } from "@norish/auth/permissions";
+import { canAccessResource, resourceAccessOf } from "@norish/auth/permissions";
+import { recipeSharers } from "@norish/db/repositories/recipes";
 
 const stored = vi.hoisted(() => ({
   policy: {} as Record<string, string>,
@@ -10,9 +11,17 @@ const stored = vi.hoisted(() => ({
 vi.mock("@norish/db/repositories/server-config", () => ({
   getRecipePermissionPolicy: vi.fn(async () => stored.policy),
 }));
-vi.mock("@norish/db/repositories/recipes", () => ({
-  recipeSharers: vi.fn(async () => stored.sharers),
-}));
+vi.mock("@norish/db/repositories/recipes", async () => {
+  const recipeSharers = vi.fn(async () => stored.sharers);
+
+  return {
+    recipeSharers,
+    withSharers: async (ctx: { householdId: string }) => ({
+      ...ctx,
+      sharers: (await recipeSharers()).map((sharer) => sharer.id),
+    }),
+  };
+});
 
 describe("canAccessResource", () => {
   beforeEach(() => {
@@ -47,5 +56,29 @@ describe("canAccessResource", () => {
     expect(await canAccessResource("use", "household3", "household1")).toBe(false);
     expect(await canAccessResource("edit", "household3", "household1")).toBe(false);
     expect(await canAccessResource("delete", "household3", "household1")).toBe(false);
+  });
+});
+
+describe("resourceAccessOf", () => {
+  it("reads the reader's shares once for every household asked about", async () => {
+    stored.policy = { view: "household", edit: "household", delete: "household" };
+    stored.sharers = [{ id: "household1", name: "The Smiths", expiresAt: null }];
+    vi.mocked(recipeSharers).mockClear();
+
+    const access = await resourceAccessOf("edit", "household3", [
+      "household1",
+      "household2",
+      "household3",
+      "household1",
+    ]);
+
+    expect(access).toEqual(
+      new Map([
+        ["household1", false],
+        ["household2", undefined],
+        ["household3", true],
+      ])
+    );
+    expect(recipeSharers).toHaveBeenCalledTimes(1);
   });
 });
