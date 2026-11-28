@@ -5,8 +5,8 @@ import { useTranslations } from "next-intl";
 
 import { usePlanSwitch } from "@norish/shared-react/calendar";
 
-/** The calendar's header: the plan toggle, shown only while a meal plan is shared with the
- * household. It sits in the page's flow, as Groceries' switch does, so it never covers a day. */
+/** The calendar's header, while a meal plan is shared: the plan toggle on a band of its own, the
+ * bar's room included, that stays at the top as the days scroll under it, never over a day. */
 export function PlanToggle() {
   const t = useTranslations("calendar.plans");
   const { choices, isSelected, select } = usePlanSwitch();
@@ -15,7 +15,10 @@ export function PlanToggle() {
   const selected = choices.find(isSelected)?.key ?? "own";
 
   return (
-    <div className="mb-4 flex min-h-10 shrink-0 items-center justify-end px-4">
+    <div
+      className="bg-background sticky top-0 z-30 -mx-4 mb-2 flex shrink-0 justify-center px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2 md:-mx-6 md:-mt-24 md:px-6 md:pt-24"
+      data-testid="calendar-plan-band"
+    >
       <ToggleButtonGroup
         className="bg-surface rounded-full"
         data-testid="calendar-plan-toggle"

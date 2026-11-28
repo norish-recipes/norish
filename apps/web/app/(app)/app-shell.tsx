@@ -43,7 +43,7 @@ export function AppShell({ children, seed }: { children: React.ReactNode; seed?:
         {/* Above the providers reading these queries, so their first render has them. */}
         <QuerySeedBoundary state={seed?.queries}>
           <OfflineCacheController seededUserId={seed?.reader.id}>
-            <div data-app-container className="relative flex min-h-dvh flex-col overflow-x-hidden">
+            <div data-app-container className="relative flex min-h-dvh flex-col overflow-x-clip">
               {/* The installed app draws under the status bar (viewport-fit:
                   cover): a background fade masks it, phones only, below the nav. */}
               <div
