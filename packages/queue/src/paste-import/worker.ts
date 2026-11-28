@@ -19,13 +19,14 @@ import { getAverageRating, rateRecipe } from "@norish/db/repositories/ratings";
 import { requireQueueApiHandler } from "@norish/queue/api-handlers";
 import { isAIEnabled } from "@norish/shared-server/config/server-config-loader";
 import { createLogger } from "@norish/shared-server/logger";
-import { accountAudience, policyAudience } from "@norish/shared-server/realtime/audience";
+import { accountAudience } from "@norish/shared-server/realtime/audience";
 import { recipes } from "@norish/shared-server/realtime/recipes";
 import { createImportedRecipe } from "@norish/shared-server/recipes/imported-recipe";
 import { MAX_RECIPE_PASTE_CHARS } from "@norish/shared/contracts/uploads";
 import { FullRecipeInsertSchema } from "@norish/shared/contracts/zod";
 import { hasRecipeNameIngredientsAndSteps } from "@norish/shared/lib/helpers";
 
+import { publishImported } from "../announce-import";
 import { createWorker, isFinalFailure } from "../create-worker";
 import { announceUsableRecipe } from "../enrichment/announce";
 import { deleteUnstoredRecipeMedia } from "../import-cleanup";
@@ -220,15 +221,7 @@ export async function processPasteImportJob(
     log.info({ jobId: job.id, recipeId: result.recipeId }, "Pasted recipe imported successfully");
 
     // Import success is terminal here regardless of what enrichment does next.
-    void recipes.publish(
-      "imported",
-      {
-        recipe: dashboardDto,
-        pendingRecipeId: result.recipeId,
-        toast: "imported",
-      },
-      await policyAudience(dashboardDto.householdId)
-    );
+    await publishImported(dashboardDto, { pendingRecipeId: result.recipeId });
 
     await announceUsableRecipe(result, { userId, householdId });
   }

@@ -11,7 +11,7 @@ import {
 import { listRecipes } from "@norish/db/repositories/recipes";
 import { lineReadingsOf } from "@norish/shared-server/ingredients/line-readings";
 import { trpcLogger as log } from "@norish/shared-server/logger";
-import { cookbookAudience } from "@norish/shared-server/realtime/audience";
+import { acrossShares, cookbookAudience } from "@norish/shared-server/realtime/audience";
 import {
   CookbookForRecipeInputSchema,
   CookbookMemberIdsInputSchema,
@@ -68,7 +68,9 @@ const setMembership = authedProcedure
     );
 
     if (recipeIds.length > 0) {
-      await emitCookbookEvent(await cookbookAudience(input.cookbookId), "membershipChanged", {
+      const audience = await acrossShares(await cookbookAudience(input.cookbookId));
+
+      await emitCookbookEvent(audience, "membershipChanged", {
         cookbookId: input.cookbookId,
         recipeIds,
         isMember: input.isMember,

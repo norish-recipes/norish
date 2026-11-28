@@ -23,6 +23,7 @@ import { ErrorWithDetail } from "@norish/shared/lib/error-extensions";
 import { credentialSetsForUrl, rotateCredentialSet } from "@norish/shared/lib/site-auth-tokens";
 import { withTimeout } from "@norish/shared/lib/with-timeout";
 
+import { publishImported } from "../announce-import";
 import { RECIPE_IMPORT_PROCESSING_TIMEOUT_MS } from "../config";
 import {
   createWorker,
@@ -131,7 +132,7 @@ async function processImportJob(job: Job<RecipeImportJobData>): Promise<string> 
     throw new Error("Failed to parse recipe from URL");
   }
 
-  const incomplete = parseResult.incomplete ? { incomplete: true } : {};
+  const incomplete = parseResult.incomplete ? { incomplete: true as const } : {};
 
   await completeStep(job, {
     usedAI: parseResult.usedAI,
@@ -158,16 +159,7 @@ async function processImportJob(job: Job<RecipeImportJobData>): Promise<string> 
 
     // Import success is terminal here: enrichment is enrolled independently and
     // cannot roll it back, delay it, or change the toast the user sees.
-    void recipes.publish(
-      "imported",
-      {
-        recipe: dashboardDto,
-        pendingRecipeId: recipeId,
-        toast: "imported",
-        ...incomplete,
-      },
-      await policyAudience(dashboardDto.householdId)
-    );
+    await publishImported(dashboardDto, { pendingRecipeId: recipeId, ...incomplete });
   }
 
   await announceUsableRecipe(created, { userId, householdId });

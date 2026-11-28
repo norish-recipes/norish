@@ -54,7 +54,11 @@ import { trpcLogger as log } from "@norish/shared-server/logger";
 import { withDishColor, withDishColorForUpdate } from "@norish/shared-server/media/dish-color";
 import { mayUsePendingRecipeId } from "@norish/shared-server/media/pending-recipe-media";
 import { deleteRecipeImagesDir } from "@norish/shared-server/media/storage";
-import { policyAudience } from "@norish/shared-server/realtime/audience";
+import {
+  acrossShares,
+  policyAudience,
+  shareAudiences,
+} from "@norish/shared-server/realtime/audience";
 import { announceListsChanged } from "@norish/shared-server/realtime/list-changes";
 import { recipes } from "@norish/shared-server/realtime/recipes";
 import { announceRemovedShareLinks } from "@norish/shared-server/realtime/share-link-events";
@@ -282,11 +286,9 @@ async function applyRecipeCreate(
 
     if (dashboardDto) {
       log.info({ userId: ctx.user.id, recipeId: created.recipeId }, "Recipe created");
-      void recipes.publish(
-        "created",
-        { recipe: dashboardDto },
-        await policyAudience(dashboardDto.householdId)
-      );
+      const audience = await acrossShares(await policyAudience(dashboardDto.householdId));
+
+      void recipes.publish("created", { recipe: dashboardDto }, audience);
     }
 
     // A manually created recipe enters the same automatic flow as an
@@ -437,7 +439,7 @@ const deleteProcedure = authedProcedure
       void recipes.publish(
         "deleted",
         { ids: removed.filter((id) => households.get(id) === householdId) },
-        await policyAudience(householdId)
+        await acrossShares(await policyAudience(householdId))
       );
       // Its entries count one recipe fewer.
       await announceListsChanged(householdId);
@@ -646,6 +648,10 @@ const convertMeasurements = authedProcedure
         { recipe, conversion: { target: targetSystem, withAI, version }, stale },
         await policyAudience(recipe.householdId)
       );
+      // A conversion asked is the household's own: a receiving household hears only the recipe.
+      for (const shared of await shareAudiences(recipe.householdId)) {
+        void recipes.publish("updated", { recipe }, shared);
+      }
     };
 
     (withAI ? checkAIEnabled() : Promise.resolve(true))

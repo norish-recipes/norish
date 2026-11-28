@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setActiveSystemForRecipe, writeConvertedCopy } from "@norish/db";
 
 import { recipesRouter } from "../../src/routers/recipes";
+import { resetHouseholdSharesMocks, sharedTo } from "../mocks/household-shares";
 import { resetPermissionsMocks } from "../mocks/permissions";
 import { recipes } from "../mocks/realtime/recipes";
 import { everyRecipeIn, getRecipeFull } from "../mocks/recipes-repository";
@@ -64,6 +65,7 @@ describe("convertMeasurements", () => {
 
   beforeEach(() => {
     resetPermissionsMocks();
+    resetHouseholdSharesMocks();
     everyRecipeIn(ctx.householdId);
     getRecipeFull.mockResolvedValue(recipe);
     vi.mocked(writeConvertedCopy).mockResolvedValue({ applied: false, stale: true });
@@ -98,4 +100,24 @@ describe("convertMeasurements", () => {
       }
     }
   );
+
+  it("keeps the conversion to the household and hands a receiving household the recipe", async () => {
+    sharedTo.push("joneses");
+    vi.mocked(recipes.publish).mockClear();
+
+    await convert("metric", false);
+
+    await vi.waitFor(() =>
+      expect(recipes.publish).toHaveBeenCalledWith(
+        "updated",
+        { recipe },
+        { viewPolicy: "household", householdId: "joneses" }
+      )
+    );
+    expect(recipes.publish).toHaveBeenCalledWith(
+      "converted",
+      expect.anything(),
+      expect.not.objectContaining({ sharedWith: expect.anything() })
+    );
+  });
 });

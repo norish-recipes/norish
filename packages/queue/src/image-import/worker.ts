@@ -15,10 +15,11 @@ import { createResolvedRecipe } from "@norish/shared-server/ingredients/recipe-l
 import { createLogger } from "@norish/shared-server/logger";
 import { dishColorForImageUrl } from "@norish/shared-server/media/dish-color";
 import { deleteUnreferencedRecipeFile, saveImageBytes } from "@norish/shared-server/media/storage";
-import { accountAudience, policyAudience } from "@norish/shared-server/realtime/audience";
+import { accountAudience } from "@norish/shared-server/realtime/audience";
 import { recipes } from "@norish/shared-server/realtime/recipes";
 import { matchImportedTags } from "@norish/shared-server/recipes/imported-tags";
 
+import { publishImported } from "../announce-import";
 import { createWorker } from "../create-worker";
 import { announceUsableRecipe } from "../enrichment/announce";
 import { deleteUnstoredRecipeMedia } from "../import-cleanup";
@@ -105,15 +106,7 @@ export async function processImageImportJob(job: Job<ImageImportJobData>): Promi
 
     // Emit imported event (replaces skeleton with actual recipe)
     // Image import is always AI-based, so no processing will follow - show imported toast
-    void recipes.publish(
-      "imported",
-      {
-        recipe: dashboardDto,
-        pendingRecipeId: recipeId,
-        toast: "imported",
-      },
-      await policyAudience(dashboardDto.householdId)
-    );
+    await publishImported(dashboardDto, { pendingRecipeId: recipeId });
   }
 
   // Vision parsing is a reader, not an inference step: an image import enters

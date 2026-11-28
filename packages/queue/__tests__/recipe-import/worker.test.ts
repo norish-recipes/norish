@@ -33,9 +33,9 @@ const withDishColor = vi.fn();
 /** Which errors read as a rate limit; the reading itself is pinned in errors.test.ts. */
 const rateLimitWaitMs = vi.hoisted(() => vi.fn((_error: unknown): number | null => null));
 
-vi.mock("@norish/db/repositories/household-shares", () => ({
-  getHouseholdsSharedTo: vi.fn(async () => []),
-}));
+const getHouseholdsSharedTo = vi.hoisted(() => vi.fn(async (): Promise<string[]> => []));
+
+vi.mock("@norish/db/repositories/household-shares", () => ({ getHouseholdsSharedTo }));
 vi.mock("@norish/shared-server/ai/runtime/errors", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/shared-server/ai/runtime/errors")>()),
   rateLimitWaitMs,
@@ -117,6 +117,7 @@ const PARSED_RECIPE = {
 
 describe("processImportJob", () => {
   beforeEach(() => {
+    getHouseholdsSharedTo.mockResolvedValue([]);
     getRecipePermissionPolicy.mockResolvedValue({ view: "everyone" });
     findRecipeIdByUrlForAccount.mockResolvedValue(null);
     getDecryptedTokensByUserId.mockResolvedValue([]);
@@ -217,6 +218,42 @@ describe("processImportJob", () => {
     expect(publishRecipe).toHaveBeenCalledWith("imported", expect.anything(), {
       viewPolicy: "household",
       householdId: "household-1",
+    });
+  });
+
+  it("keeps the import, its toast and placeholder to its household; a share hears a new recipe", async () => {
+    const { processRecipeImportJob } = await import("../../src/recipe-import/worker");
+
+    getRecipePermissionPolicy.mockResolvedValue({ view: "household" });
+    getHouseholdsSharedTo.mockResolvedValue(["joneses"]);
+    dashboardRecipe.mockResolvedValue({
+      id: "recipe-77",
+      householdId: "household-1",
+      averageRating: null,
+      ratingCount: 0,
+    });
+
+    await processRecipeImportJob({
+      id: "job-1",
+      attemptsMade: 0,
+      opts: {},
+      data: {
+        url: "https://example.com/stew",
+        recipeId: "recipe-77",
+        userId: "user-1",
+        householdId: "household-1",
+      },
+    } as unknown as Job<RecipeImportJobData>);
+
+    const sent = publishRecipe.mock.calls as unknown as Array<[string, object, object]>;
+
+    expect(sent.map(([event, , target]) => [event, target])).toEqual([
+      ["importStarted", { viewPolicy: "household", householdId: "household-1" }],
+      ["imported", { viewPolicy: "household", householdId: "household-1" }],
+      ["created", { viewPolicy: "household", householdId: "joneses" }],
+    ]);
+    expect(sent[2]?.[1]).toEqual({
+      recipe: { id: "recipe-77", householdId: "household-1", averageRating: null, ratingCount: 0 },
     });
   });
 

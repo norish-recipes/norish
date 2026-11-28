@@ -6,7 +6,7 @@ import {
   copyCookbookToHousehold,
   copyRecipesToHousehold,
 } from "@norish/shared-server/archive/norish-copy";
-import { policyAudience } from "@norish/shared-server/realtime/audience";
+import { acrossShares, policyAudience } from "@norish/shared-server/realtime/audience";
 import { recipes } from "@norish/shared-server/realtime/recipes";
 
 import type { AuthedProcedureContext } from "../../middleware";
@@ -28,7 +28,7 @@ async function announceCopies(ctx: SaveContext, copied: CopiedRecipe[]) {
     void recipes.publish(
       "recipeBatchCreated",
       { recipes: landed.flatMap((recipe) => (recipe ? [recipe] : [])) },
-      await policyAudience(ctx.householdId)
+      await acrossShares(await policyAudience(ctx.householdId))
     );
     for (const created of inserted) {
       await announceUsableRecipe(created, { userId: ctx.user.id, householdId: ctx.householdId });
@@ -61,7 +61,7 @@ export async function saveCookbookCopy(
   await announceCopies(ctx, copy.recipes);
   if (!copy.created) return copy.cookbookId;
   await afterCommit(ctx, "announcing a saved cookbook", async () => {
-    const audience = await policyAudience(ctx.householdId);
+    const audience = await acrossShares(await policyAudience(ctx.householdId));
     const summary = await getCookbookForViewer(viewerOf(ctx), copy.cookbookId);
 
     if (summary) await emitCookbookEvent(audience, "created", { cookbook: summary });

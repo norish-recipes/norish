@@ -14,7 +14,13 @@ import {
 } from "@norish/shared-server/archive/parser";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { archive } from "@norish/shared-server/realtime/archive";
-import { cookbookAudience, policyAudience } from "@norish/shared-server/realtime/audience";
+import {
+  acrossShares,
+  cookbookAudience,
+  policyAudience,
+  shareAudiences,
+  sharedCard,
+} from "@norish/shared-server/realtime/audience";
 import { cookbooks } from "@norish/shared-server/realtime/cookbooks";
 import { recipes } from "@norish/shared-server/realtime/recipes";
 
@@ -154,15 +160,21 @@ async function runArchiveImportAsync(
     const households = await getRecipeHouseholdIds(landed.map(({ id }) => id));
 
     for (const household of new Set(households.values())) {
+      const batch = landed.filter(({ id }) => households.get(id) === household);
+
       void recipes.publish(
         "recipeBatchCreated",
-        { recipes: landed.filter(({ id }) => households.get(id) === household) },
+        { recipes: batch },
         await policyAudience(household)
       );
+      // The imported ratings are the household's own: a receiving household's cards carry none.
+      for (const shared of await shareAudiences(household)) {
+        void recipes.publish("recipeBatchCreated", { recipes: batch.map(sharedCard) }, shared);
+      }
     }
 
     for (const { recipeId, filing } of filings) {
-      const audience = await cookbookAudience(filing.cookbookId);
+      const audience = await acrossShares(await cookbookAudience(filing.cookbookId));
 
       if (!audience) continue;
       if (filing.created) void cookbooks.publish("created", { cookbook: filing.created }, audience);

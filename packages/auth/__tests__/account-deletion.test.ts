@@ -75,7 +75,9 @@ vi.mock("@norish/shared-server/realtime/share-link-events", () => ({
   announceRemovedShareLinks: mocks.announceRemovedShareLinks,
 }));
 vi.mock("@norish/shared-server/realtime/audience", () => ({
-  policyAudience: async (householdId: string) => ({ viewPolicy: "everyone", householdId }),
+  policyAudience: async (householdId: string) => ({ viewPolicy: "household", householdId }),
+  // Erased recipes and cookbooks are content, so they cross the household's shares.
+  acrossShares: async (audience: object) => ({ ...audience, sharedWith: ["neighbours"] }),
 }));
 vi.mock("@norish/shared-server/ingredients/icon-drafts", () => ({
   deleteUnusedIngredientIcons: mocks.deleteUnusedIngredientIcons,
@@ -148,8 +150,8 @@ describe("deleteUserAccount", () => {
       'emitConnectionInvalidation ["gone","account-deleted"]',
       'householdsPublish ["memberRemoved",{"userId":"gone"},{"householdId":"home"}]',
       'householdsPublish ["adminTransferred",{"oldAdminId":"gone","newAdminId":"member","version":7},{"householdId":"home"}]',
-      'recipesPublish ["deleted",{"ids":["recipe-1"]},{"viewPolicy":"everyone","householdId":"home"}]',
-      'cookbooksPublish ["deleted",{"id":"cookbook-1"},{"viewPolicy":"everyone","householdId":"home"}]',
+      'recipesPublish ["deleted",{"ids":["recipe-1"]},{"viewPolicy":"household","householdId":"home","sharedWith":["neighbours"]}]',
+      'cookbooksPublish ["deleted",{"id":"cookbook-1"},{"viewPolicy":"household","householdId":"home","sharedWith":["neighbours"]}]',
       `publishCalendarItemEvent ${JSON.stringify([
         "itemUpdated",
         {

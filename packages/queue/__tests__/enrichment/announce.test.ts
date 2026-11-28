@@ -9,9 +9,9 @@ const mocks = vi.hoisted(() => ({
   publishLists: vi.fn(async () => undefined),
 }));
 
-vi.mock("@norish/db/repositories/household-shares", () => ({
-  getHouseholdsSharedTo: vi.fn(async () => []),
-}));
+const getHouseholdsSharedTo = vi.hoisted(() => vi.fn(async (): Promise<string[]> => []));
+
+vi.mock("@norish/db/repositories/household-shares", () => ({ getHouseholdsSharedTo }));
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   getRecipePermissionPolicy: vi.fn().mockResolvedValue({ view: "household" }),
 }));
@@ -101,6 +101,39 @@ describe("publishEnrichmentRecipeUpdated", () => {
       { kinds: ["tag"] },
       { viewPolicy: "household", householdId: "owners-household" }
     );
+  });
+});
+
+describe("enrichment events and Household Shares", () => {
+  it("keeps the run's status, its requester included, to the recipe's household", async () => {
+    getHouseholdsSharedTo.mockResolvedValueOnce(["joneses"]);
+    mocks.publishRecipe.mockClear();
+
+    await publishEnrichmentLifecycle(data, "failed");
+
+    expect(mocks.publishRecipe).toHaveBeenCalledOnce();
+    expect(mocks.publishRecipe.mock.calls[0]?.[2]).toEqual({
+      viewPolicy: "household",
+      householdId: "owners-household",
+    });
+  });
+
+  it("hands a receiving household the recipe, never which enrichment ran", async () => {
+    const recipe = { id: "recipe-1", householdId: "owners-household" } as FullRecipeDTO;
+
+    getHouseholdsSharedTo.mockResolvedValueOnce(["joneses"]);
+    mocks.publishRecipe.mockClear();
+
+    await publishEnrichmentRecipeUpdated(data, recipe);
+
+    expect(mocks.publishRecipe.mock.calls).toEqual([
+      [
+        "updated",
+        { recipe, source: "enrichment", kind: data.kind },
+        { viewPolicy: "household", householdId: "owners-household" },
+      ],
+      ["updated", { recipe }, { viewPolicy: "household", householdId: "joneses" }],
+    ]);
   });
 });
 

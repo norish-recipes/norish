@@ -8,6 +8,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { resetHouseholdSharesMocks, sharedTo } from "../mocks/household-shares";
 import { policy, resetPermissionsMocks } from "../mocks/permissions";
 import { recipes } from "../mocks/realtime/recipes";
 import { shareLinks } from "../mocks/realtime/share-links";
@@ -65,6 +66,7 @@ describe("recipes.delete", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetPermissionsMocks();
+    resetHouseholdSharesMocks();
     mocks.getRecipeHouseholdIds.mockImplementation(async (ids: string[]) => {
       const stored = new Map([
         [MINE, "test-household-id"],
@@ -152,6 +154,18 @@ describe("recipes.delete", () => {
       "deleteKept",
       { ids: [EDITED] },
       { userId: "test-user-id" }
+    );
+  });
+
+  it("tells the households the recipes were shared with that they are gone", async () => {
+    sharedTo.push("joneses");
+
+    await caller().recipes.delete({ recipes: [{ id: MINE, version: 1 }] });
+
+    expect(recipes.publish).toHaveBeenCalledWith(
+      "deleted",
+      { ids: [MINE] },
+      { viewPolicy: "household", householdId: "test-household-id", sharedWith: ["joneses"] }
     );
   });
 

@@ -79,7 +79,7 @@ import {
 import { TakenIdError } from "./constraint-violation";
 import { currentHouseholdIdSql, householdMemberIdsSql } from "./household-members";
 import { lockRecipeHouseholdsTx } from "./household-rows";
-import { getHouseholdsSharedTo, getHouseholdsSharingWith } from "./household-shares";
+import { getHouseholdsSharingWith } from "./household-shares";
 import {
   attachIngredientsToRecipeByInputTx,
   getUnitsForNormalization,
@@ -342,13 +342,6 @@ export async function recipeSharers(
 ): Promise<SharingHousehold[]> {
   return recipeSharesWiden(await getRecipePermissionPolicy(executor))
     ? await getHouseholdsSharingWith(householdId, "recipes", executor)
-    : [];
-}
-
-/** The households `householdId`'s live recipe shares reach: `recipeSharers` from the other side. */
-export async function recipeShareReceivers(householdId: string): Promise<string[]> {
-  return recipeSharesWiden(await getRecipePermissionPolicy())
-    ? await getHouseholdsSharedTo(householdId, "recipes")
     : [];
 }
 

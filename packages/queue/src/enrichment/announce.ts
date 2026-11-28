@@ -15,7 +15,11 @@ import type {
   RecipeEnrichmentLifecycleState,
 } from "@norish/shared/lib/recipe-enrichment";
 import { createLogger } from "@norish/shared-server/logger";
-import { accountAudience, recipeAudience } from "@norish/shared-server/realtime/audience";
+import {
+  accountAudience,
+  recipeAudience,
+  shareAudiences,
+} from "@norish/shared-server/realtime/audience";
 import { announceRecipeListsChanged } from "@norish/shared-server/realtime/list-changes";
 import { recipeEnrichment } from "@norish/shared-server/realtime/recipe-enrichment";
 import { recipes } from "@norish/shared-server/realtime/recipes";
@@ -108,4 +112,8 @@ export async function publishEnrichmentRecipeUpdated(
     },
     audience
   );
+  // Which enrichment ran is the household's own: a receiving household hears only the recipe.
+  for (const shared of await shareAudiences(audience.householdId)) {
+    await recipes.publish("updated", { recipe }, shared);
+  }
 }

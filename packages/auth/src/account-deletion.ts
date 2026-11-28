@@ -1,11 +1,12 @@
 import type { AccountDeletion } from "@norish/db/repositories/households";
+import type { PolicyTarget } from "@norish/shared-server/realtime/domain";
 import { deleteAccount, getHouseholdById } from "@norish/db/repositories/households";
 import { deleteUnusedIngredientIcons } from "@norish/shared-server/ingredients/icon-drafts";
 import { authLogger as log } from "@norish/shared-server/logger";
 import { sweepUserAvatars } from "@norish/shared-server/media/avatar-cleanup";
 import { sweepPendingUploadsOf } from "@norish/shared-server/media/pending-recipe-media";
 import { deleteRecipeImagesDir, sweepCookbookImages } from "@norish/shared-server/media/storage";
-import { policyAudience } from "@norish/shared-server/realtime/audience";
+import { acrossShares, policyAudience } from "@norish/shared-server/realtime/audience";
 import { publishCalendarItemEvent } from "@norish/shared-server/realtime/calendar-items";
 import { ACCOUNT_DELETED } from "@norish/shared-server/realtime/connection";
 import { cookbooks } from "@norish/shared-server/realtime/cookbooks";
@@ -96,8 +97,9 @@ function announcements(userId: string, deletion: AccountDeletion): Step[] {
 
   if (!householdId) return [];
 
-  let audience: ReturnType<typeof policyAudience> | undefined;
-  const readers = () => (audience ??= policyAudience(householdId));
+  // Erased recipes and cookbooks are content: the households they were shared with hear it too.
+  let audience: Promise<PolicyTarget> | undefined;
+  const readers = () => (audience ??= policyAudience(householdId).then((own) => acrossShares(own)));
   const steps: Step[] = [];
 
   if (!deletion.householdErased) {

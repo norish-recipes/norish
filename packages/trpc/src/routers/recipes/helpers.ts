@@ -10,7 +10,11 @@ import {
   mayUsePendingRecipeId,
   releasePendingRecipeId,
 } from "@norish/shared-server/media/pending-recipe-media";
-import { accountAudience, policyAudience } from "@norish/shared-server/realtime/audience";
+import {
+  accountAudience,
+  acrossShares,
+  policyAudience,
+} from "@norish/shared-server/realtime/audience";
 import { recipes } from "@norish/shared-server/realtime/recipes";
 import { mediaId } from "@norish/shared/lib/recipe-media";
 
@@ -68,8 +72,11 @@ export async function announceRecipeUpdated(
 ): Promise<FullRecipeDTO | null> {
   const stored = await getRecipeFull(recipeId);
 
-  if (stored)
-    void recipes.publish("updated", { recipe: stored }, await policyAudience(stored.householdId));
+  if (stored) {
+    const audience = await acrossShares(await policyAudience(stored.householdId));
+
+    void recipes.publish("updated", { recipe: stored }, audience);
+  }
 
   return stored;
 }
