@@ -9,6 +9,9 @@ const reader = vi.hoisted(() => ({
   planSharers: [] as Array<{ id: string; name: string; expiresAt: Date | null }>,
 }));
 
+vi.mock("../../reader/use-household", () => ({
+  useHousehold: () => ({ household: { name: "Snug Bowl" } }),
+}));
 vi.mock("../../reader/use-permissions", () => ({
   usePermissions: <T,>(select: (permissions: typeof reader) => T) => select(reader),
 }));

@@ -5,6 +5,7 @@ import { createStore, useStore } from "zustand";
 import type { SharedPlan } from "@norish/shared/lib/shared-plan";
 import { livePlan, planHouseholds } from "@norish/shared/lib/shared-plan";
 
+import { useHousehold } from "../reader/use-household";
 import { usePermissions } from "../reader/use-permissions";
 
 type Held = { householdId: string | null; plan: SharedPlan | undefined };
@@ -12,11 +13,13 @@ type Held = { householdId: string | null; plan: SharedPlan | undefined };
 // The device's choice for this run of the app, kept with the household it was made in.
 const planStore = createStore<Held>(() => ({ householdId: null, plan: undefined }));
 
-/** One choice of the plan switch: the Reader's own plan, one sharing household's, or all. */
-export type PlanChoice =
-  | { kind: "own"; plan: undefined }
-  | { kind: "household"; plan: SharedPlan; name: string }
-  | { kind: "all"; plan: SharedPlan; households: number };
+/** One choice of the plan switch, by a key unique among them: the Reader's own plan, one sharing
+ * household's, or all of them layered into the own one. */
+export type PlanChoice = { key: string; plan: SharedPlan | undefined } & (
+  | { kind: "own"; name: string }
+  | { kind: "household"; name: string }
+  | { kind: "all"; households: number }
+);
 
 /**
  * The calendar's plan switch: the plan shown, its choices (none while no meal plan is shared with
@@ -28,19 +31,21 @@ export function usePlanSwitch() {
     householdId,
     planSharers,
   }));
+  const { household } = useHousehold();
   const held = useStore(planStore);
   const sharerIds = planSharers.map((sharer) => sharer.id);
   const plan = held.householdId === householdId ? livePlan(held.plan, sharerIds) : undefined;
   const choices: PlanChoice[] =
     householdId && planSharers.length > 0
       ? [
-          { kind: "own", plan: undefined },
+          { key: "own", kind: "own", plan: undefined, name: household?.name ?? "" },
           ...planSharers.map((sharer) => ({
+            key: sharer.id,
             kind: "household" as const,
             plan: { householdId: sharer.id },
             name: sharer.name,
           })),
-          { kind: "all", plan: "all", households: planSharers.length },
+          { key: "all", kind: "all", plan: "all", households: planSharers.length },
         ]
       : [];
 
