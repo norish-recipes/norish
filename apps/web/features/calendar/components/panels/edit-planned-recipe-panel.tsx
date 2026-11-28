@@ -13,7 +13,7 @@ import { parseDate } from "@internationalized/date";
 import { useTranslations } from "next-intl";
 
 import type { PlannedItemFromQuery } from "@norish/shared/contracts";
-import { useCalendarMutations } from "@norish/shared-react/calendar";
+import { useCalendarMutations, usePlannedRecipeUse } from "@norish/shared-react/calendar";
 import { isRecipeItem, isRecipeOutOfView } from "@norish/shared-react/calendar/todays-meals";
 import { Slot } from "@norish/shared/contracts";
 
@@ -36,6 +36,8 @@ export function EditPlannedRecipePanel({
   const recipeName = item.recipeName ?? "";
   const recipeId = isRecipeItem(item) ? item.recipeId : null;
   const { planRecipe, deleteItem, moveItem } = useCalendarMutations();
+  // A Share Link and a new entry need use of the recipe; a view-only one is still moved.
+  const usable = usePlannedRecipeUse(recipeId) ? recipeId : null;
   const [selectedDate, setSelectedDate] = useState<DateValue>(() => parseDate(date));
   const [selectedSlot, setSelectedSlot] = useState<Slot>(slot);
   const [seededFrom, setSeededFrom] = useState({ open, date, slot });
@@ -121,13 +123,13 @@ export function EditPlannedRecipePanel({
             </ActionButton>
           }
         >
-          {recipeId ? (
+          {usable ? (
             <ActionButton action="share" onPress={onShare}>
               {tRecipeActions("share")}
             </ActionButton>
           ) : null}
-          {recipeId ? (
-            <ActionButton action="duplicate" onPress={() => handleDuplicate(recipeId)}>
+          {usable ? (
+            <ActionButton action="duplicate" onPress={() => handleDuplicate(usable)}>
               {tActions("duplicate")}
             </ActionButton>
           ) : null}

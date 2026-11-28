@@ -3,6 +3,7 @@
 import type { EntryRights, SharingHousehold } from "../reader/permission-selectors";
 import type { CalendarEntry } from "./plan-entries";
 import { usePermissions, useRights } from "../reader/use-permissions";
+import { useRecipeQuery } from "../recipes/use-recipe-query";
 import { usePlanSwitch } from "./plan-switch";
 
 /** An entry's chip: the household an own entry is joined with ("You and the Smiths"), or, with
@@ -55,4 +56,13 @@ export function usePlanRights(): {
       };
     },
   };
+}
+
+/** Whether the Reader may use an entry's recipe (share it by link, plan it again), not only view
+ * it; no until the recipe is read. Moving or removing an own entry needs none of it. */
+export function usePlannedRecipeUse(recipeId: string | null): boolean {
+  const { recipe } = useRecipeQuery(recipeId);
+  const rights = useRights();
+
+  return recipe !== null && rights.of(recipe).canUse;
 }

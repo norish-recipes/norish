@@ -17,6 +17,8 @@ const held = vi.hoisted(() => ({
   toRecipe: vi.fn(),
   // The Reader's household; another's entry is on a shared plan.
   household: "household",
+  // Whether the Reader may use the entry's recipe, not only view it.
+  mayUse: true,
 }));
 
 vi.mock(
@@ -78,6 +80,7 @@ vi.mock("@norish/shared-react/calendar", async (importOriginal) => ({
     range: { startISO: "2026-10-29", endISO: "2026-11-26" },
   }),
   usePlannedItemText: () => (item: PlannedItemFromQuery) => ({ title: item.title, subtitle: null }),
+  usePlannedRecipeUse: () => held.mayUse,
   usePlanRights: () => ({
     isLoading: false,
     ofEntry: (item: PlannedItemFromQuery) => ({ canChange: item.householdId === held.household }),
@@ -111,6 +114,7 @@ describe("PlannedItemScreen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     held.items = [note];
+    held.mayUse = true;
   });
 
   it("saves a note's text, day and slot as one change, and writes nothing before Save", () => {
@@ -212,6 +216,16 @@ describe("PlannedItemScreen", () => {
     }
     expect(screen.queryByTestId("planned-item-confirm")).toBeNull();
     expect(held.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no Share link once its recipe is only viewed, and still moves and removes", () => {
+    held.mayUse = false;
+    held.items = [{ ...note, itemType: "recipe", recipeId: "r1" }];
+    render(<PlannedItemScreen />);
+
+    expect(screen.queryByTestId("planned-item-action-recipes.actions.shareLink")).toBeNull();
+    expect(screen.getByTestId("planned-item-action-common.actions.remove")).toBeTruthy();
+    expect(screen.getByTestId("planned-item-recipe")).toBeTruthy();
   });
 
   it("removes only once the confirm is accepted", () => {

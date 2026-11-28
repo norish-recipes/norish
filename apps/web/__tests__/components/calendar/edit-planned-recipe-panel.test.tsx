@@ -2,14 +2,22 @@
 import type { ReactNode } from "react";
 import { EditPlannedRecipePanel } from "@/features/calendar/components/panels/edit-planned-recipe-panel";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PlannedItemFromQuery } from "@norish/shared/contracts";
 
-const held = vi.hoisted(() => ({ planRecipe: vi.fn(), moveItem: vi.fn(), deleteItem: vi.fn() }));
+const held = vi.hoisted(() => ({
+  planRecipe: vi.fn(),
+  moveItem: vi.fn(),
+  deleteItem: vi.fn(),
+  mayUse: true,
+}));
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
-vi.mock("@norish/shared-react/calendar", () => ({ useCalendarMutations: () => held }));
+vi.mock("@norish/shared-react/calendar", () => ({
+  useCalendarMutations: () => held,
+  usePlannedRecipeUse: () => held.mayUse,
+}));
 vi.mock("next/link", () => ({
   default: ({ children, href }: { children: ReactNode; href: string }) => (
     <a href={href}>{children}</a>
@@ -50,6 +58,21 @@ const item = (recipeId: string | null) =>
   }) as PlannedItemFromQuery;
 
 describe("EditPlannedRecipePanel", () => {
+  beforeEach(() => {
+    held.mayUse = true;
+  });
+
+  it("offers no share or duplicate once its recipe is only viewed, and still moves and deletes", () => {
+    held.mayUse = false;
+    render(<EditPlannedRecipePanel {...props} item={item("r1")} />);
+
+    expect(screen.getByRole("link").getAttribute("href")).toBe("/recipes/r1");
+    expect(screen.queryByText("share")).toBeNull();
+    expect(screen.queryByText("duplicate")).toBeNull();
+    expect(screen.getByText("save")).toBeTruthy();
+    expect(screen.getByText("delete")).toBeTruthy();
+  });
+
   it("links to a recipe the household may view, and plans it again", () => {
     render(<EditPlannedRecipePanel {...props} item={item("r1")} />);
 

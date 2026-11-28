@@ -19,6 +19,7 @@ import type { PlannedItemFromQuery } from "@norish/shared/contracts";
 import {
   useCalendarRangeQuery,
   usePlannedItemText,
+  usePlannedRecipeUse,
   usePlanRights,
 } from "@norish/shared-react/calendar";
 import { isRecipeItem, isRecipeOutOfView } from "@norish/shared-react/calendar/todays-meals";
@@ -55,6 +56,8 @@ function PlannedItemSheet({ item, sheet }: { item: PlannedItemFromQuery; sheet: 
   const { draft, changes, setTitle, saveAndClose, confirm, fields } = usePlannedItemSheet(item);
   const recipeId = isRecipeItem(item) ? item.recipeId : null;
   const outOfView = isRecipeOutOfView(item);
+  // A Share Link needs use of the recipe; a view-only one is still moved and removed.
+  const usable = usePlannedRecipeUse(recipeId);
 
   return (
     <Sheet
@@ -72,12 +75,19 @@ function PlannedItemSheet({ item, sheet }: { item: PlannedItemFromQuery; sheet: 
                     params: { recipeId },
                   }),
               } as const,
-              {
-                label: intl.formatMessage({ id: "recipes.actions.shareLink" }),
-                symbol: "link",
-                onPress: () =>
-                  router.replace({ pathname: TAB_ROUTES.calendar.share, params: { id: item.id } }),
-              } as const,
+              ...(usable
+                ? [
+                    {
+                      label: intl.formatMessage({ id: "recipes.actions.shareLink" }),
+                      symbol: "link",
+                      onPress: () =>
+                        router.replace({
+                          pathname: TAB_ROUTES.calendar.share,
+                          params: { id: item.id },
+                        }),
+                    } as const,
+                  ]
+                : []),
             ]
           : []),
         destructiveAction(intl.formatMessage({ id: "common.actions.remove" }), () =>
