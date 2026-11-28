@@ -8,6 +8,7 @@ import type {
   HouseholdShareDto,
   HouseholdShareInviteDto,
   SharedWhatDto as SharedWhat,
+  ShareInviteViewDto,
 } from "@norish/shared/contracts/dto/household-shares";
 import type { HouseholdShareStatus, ShareInviteRefusal } from "@norish/shared/lib/household-shares";
 import { shareLinkExpiryPolicies } from "@norish/shared/contracts/zod/share-links";
@@ -28,48 +29,97 @@ export const SHARE_EXPIRY_POLICIES = shareLinkExpiryPolicies;
 export type ShareMessage = { key: string; values?: Record<string, number | string> };
 
 /** The share words every page speaks, which ship outside the settings route too. */
-const WORDS = "common.household.shares";
+export const SHARE_WORDS = "common.household.shares";
+/** The share words of the household settings. */
+export const SHARE_SETTINGS = "settings.household.shares";
+
+/** What a share opens, in a list's words. */
+export const householdShareWhat = (share: SharedWhat): ShareMessage[] => [
+  ...(share.recipes ? [{ key: `${SHARE_WORDS}.what.recipes` }] : []),
+  ...(share.mealPlan ? [{ key: `${SHARE_WORDS}.what.mealPlan` }] : []),
+];
 
 /** A row's facts: what the share opens, then how long it runs. */
 export function householdShareFacts(share: HouseholdShareView): ShareMessage[] {
-  const what = [
-    ...(share.recipes ? [{ key: `${WORDS}.what.recipes` }] : []),
-    ...(share.mealPlan ? [{ key: `${WORDS}.what.mealPlan` }] : []),
-  ];
+  const what = householdShareWhat(share);
 
   if (share.status === "invited")
-    return [...what, { key: `${WORDS}.durations.${share.expiryPolicy}` }];
+    return [...what, { key: `${SHARE_WORDS}.durations.${share.expiryPolicy}` }];
   if (share.status !== "live") return what;
 
   return [
     ...what,
     share.expiresAt
-      ? { key: `${WORDS}.until`, values: { date: share.expiresAt.getTime() } }
-      : { key: `${WORDS}.durations.forever` },
+      ? { key: `${SHARE_WORDS}.until`, values: { date: share.expiresAt.getTime() } }
+      : { key: `${SHARE_WORDS}.durations.forever` },
   ];
 }
 
-/** A row's tag: an invite's hours left, or that the share expired; none while it runs. */
-export function householdShareTag(share: HouseholdShareView, now: number): ShareMessage | null {
-  if (share.status === "expired") return { key: `${WORDS}.expired` };
+/** A share's tag: an invite's hours left, or that the share expired, which warns. */
+export type ShareTag = ShareMessage & { expired: boolean };
+
+/** A share's tag at `now`; none while it runs. */
+export function householdShareTag(share: HouseholdShareView, now: number): ShareTag | null {
+  if (share.status === "expired") return { key: `${SHARE_WORDS}.expired`, expired: true };
   if (share.status !== "invited") return null;
 
   // Rounded, as the clock runs up to a minute behind: a fresh invite reads 24 h, never 25.
   const hours = Math.max(1, Math.round((share.inviteExpiresAt.getTime() - now) / 3_600_000));
 
-  return { key: `${WORDS}.hoursLeft`, values: { hours } };
+  return { key: `${SHARE_WORDS}.hoursLeft`, values: { hours }, expired: false };
+}
+
+/** The End share confirm's title and message for a share on `side`. */
+export function householdShareEndCopy(
+  share: HouseholdShareView,
+  side: "given" | "received"
+): { title: ShareMessage; message: ShareMessage } {
+  const copy = `${SHARE_SETTINGS}.endModal.${share.status === "invited" ? "invite" : side}`;
+
+  return {
+    title: { key: `${copy}Title`, values: { name: share.householdName ?? "" } },
+    message: { key: `${copy}Message` },
+  };
+}
+
+/** Whether the reader may accept an invite, which only its household's admin can, and the note
+ * telling anyone else who to ask. */
+export function shareInviteAcceptance(view: ShareInviteViewDto | undefined): {
+  canAccept: boolean;
+  onlyAdmin: ShareMessage | null;
+} {
+  if (view?.state !== "open") return { canAccept: false, onlyAdmin: null };
+  if (view.adminName === null) return { canAccept: true, onlyAdmin: null };
+
+  return {
+    canAccept: false,
+    onlyAdmin: view.adminName
+      ? { key: `${SHARE_SETTINGS}.invite.onlyAdmin`, values: { name: view.adminName } }
+      : { key: `${SHARE_SETTINGS}.invite.onlyAdminUnnamed` },
+  };
+}
+
+/** A shared message in the reader's language, and a share's facts as one line. */
+export function useShareText() {
+  const { toast } = usePlatform();
+  const say = (message: ShareMessage) => toast.translate(message.key, message.values);
+
+  return {
+    say,
+    facts: (share: HouseholdShareView) => householdShareFacts(share).map(say).join(" · "),
+  };
 }
 
 /** A share as a list shows it, with where it stands now. */
 export type HouseholdShareView = HouseholdShareDto & { status: HouseholdShareStatus };
 
 export const SHARE_INVITE_REFUSAL_COPY: Record<ShareInviteRefusal, string> = {
-  gone: "common.household.shares.refused.gone",
-  used: "common.household.shares.refused.used",
-  expired: "common.household.shares.refused.expired",
-  own: "common.household.shares.refused.own",
-  already: "common.household.shares.refused.already",
-  "not-admin": "common.household.shares.refused.notAdmin",
+  gone: `${SHARE_WORDS}.refused.gone`,
+  used: `${SHARE_WORDS}.refused.used`,
+  expired: `${SHARE_WORDS}.refused.expired`,
+  own: `${SHARE_WORDS}.refused.own`,
+  already: `${SHARE_WORDS}.refused.already`,
+  "not-admin": `${SHARE_WORDS}.refused.notAdmin`,
 };
 
 // Statuses turn with the clock; a minute is as fine as any list shows them.
@@ -136,23 +186,23 @@ export function useHouseholdShareMutations() {
   const create = useMutation(
     trpc.householdShares.create.mutationOptions({
       ...SECRET_ANSWER,
-      ...options("common.household.shares.failed.create"),
+      ...options(`${SHARE_WORDS}.failed.create`),
     })
   );
   const renew = useMutation(
     trpc.householdShares.renewInvite.mutationOptions({
       ...SECRET_ANSWER,
-      ...options("common.household.shares.failed.invite"),
+      ...options(`${SHARE_WORDS}.failed.invite`),
     })
   );
   const change = useMutation(
-    trpc.householdShares.change.mutationOptions(options("common.household.shares.failed.change"))
+    trpc.householdShares.change.mutationOptions(options(`${SHARE_WORDS}.failed.change`))
   );
   const extend = useMutation(
-    trpc.householdShares.extend.mutationOptions(options("common.household.shares.failed.extend"))
+    trpc.householdShares.extend.mutationOptions(options(`${SHARE_WORDS}.failed.extend`))
   );
   const end = useMutation(
-    trpc.householdShares.end.mutationOptions(options("common.household.shares.failed.end"))
+    trpc.householdShares.end.mutationOptions(options(`${SHARE_WORDS}.failed.end`))
   );
   const accept = useMutation(
     trpc.householdShares.accept.mutationOptions({
@@ -160,15 +210,13 @@ export function useHouseholdShareMutations() {
         reread();
         toast.show({
           severity: "success",
-          title: toast.translate("common.household.shares.accepted"),
+          title: toast.translate(`${SHARE_WORDS}.accepted`),
         });
       },
       onError: (error) => {
         const refusal = shareInviteRefusalOf(error.message);
 
-        failed(
-          refusal ? SHARE_INVITE_REFUSAL_COPY[refusal] : "common.household.shares.failed.accept"
-        )();
+        failed(refusal ? SHARE_INVITE_REFUSAL_COPY[refusal] : `${SHARE_WORDS}.failed.accept`)();
         void queryClient.invalidateQueries({ queryKey: trpc.householdShares.invite.pathKey() });
       },
     })

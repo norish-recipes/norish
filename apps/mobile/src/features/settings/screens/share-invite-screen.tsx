@@ -14,16 +14,17 @@ import { useIntl } from "react-intl";
 import { useConnectivity } from "@norish/shared-react/offline/react";
 import {
   SHARE_INVITE_REFUSAL_COPY,
+  shareInviteAcceptance,
+  SHARE_SETTINGS as SHARES,
   useHouseholdShareMutations,
   useShareClock,
   useShareInviteQuery,
+  useShareText,
+  SHARE_WORDS as WORDS,
 } from "@norish/shared-react/reader";
 import { resolveExpiresAt } from "@norish/shared/lib/expiry-policies";
 
 import { CheckedWhat } from "../components/share-facts";
-
-const SHARES = "settings.household.shares";
-const WORDS = "common.household.shares";
 
 /** A Household Share invite opened in the app: who shares what and for how long. Only the admin
  * accepts; closing the sheet declines, and a refused invite says why. */
@@ -37,6 +38,8 @@ export function ShareInviteScreen() {
   const { isOffline } = useConnectivity();
   const { data: view, isError } = useShareInviteQuery(token);
   const { acceptInvite, pending } = useHouseholdShareMutations();
+  const { say } = useShareText();
+  const { canAccept, onlyAdmin } = shareInviteAcceptance(view);
   const title = text(`${SHARES}.invite.title`);
 
   if (isError || view?.state === "refused") {
@@ -55,7 +58,6 @@ export function ShareInviteScreen() {
   }
 
   const ends = view ? resolveExpiresAt(view.expiryPolicy, new Date(now)) : null;
-  const canAccept = view !== undefined && view.adminName === null;
 
   return (
     <FitSheet
@@ -101,11 +103,9 @@ export function ShareInviteScreen() {
           />
         </Card>
       ) : null}
-      {view && view.adminName !== null ? (
+      {onlyAdmin ? (
         <Text className="text-muted text-center text-[15px]" testID="share-invite-admin-only">
-          {view.adminName
-            ? text(`${SHARES}.invite.onlyAdmin`, { name: view.adminName })
-            : text(`${SHARES}.invite.onlyAdminUnnamed`)}
+          {say(onlyAdmin)}
         </Text>
       ) : null}
     </FitSheet>

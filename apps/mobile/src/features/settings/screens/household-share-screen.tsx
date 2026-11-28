@@ -17,12 +17,14 @@ import type {
 import type { ExpiryPolicy } from "@norish/shared/lib/expiry-policies";
 import { useConnectivity } from "@norish/shared-react/offline/react";
 import {
+  householdShareEndCopy,
+  SHARE_SETTINGS as SHARES,
   useHousehold,
   useHouseholdShareMutations,
   useHouseholdShares,
+  useShareText,
 } from "@norish/shared-react/reader";
 
-import { endCopy } from "../components/household-shares";
 import {
   CheckedWhat,
   DurationRow,
@@ -31,8 +33,6 @@ import {
   WhatSwitches,
 } from "../components/share-facts";
 import { InviteLinkBody } from "./household-share-new-screen";
-
-const SHARES = "settings.household.shares";
 
 type Side = "given" | "received";
 
@@ -66,11 +66,12 @@ function ShareSheet({ share, side }: { share: HouseholdShareView; side: Side }) 
   const [what, setWhat] = useState<What>({ recipes: share.recipes, mealPlan: share.mealPlan });
   const [extendFor, setExtendFor] = useState<ExpiryPolicy>(share.expiryPolicy);
   const [invite, setInvite] = useState<{ url: string; share: HouseholdShareDto } | null>(null);
-  const copy = endCopy(share, side);
+  const { say } = useShareText();
+  const copy = householdShareEndCopy(share, side);
   const end = destructiveAction(text(`${SHARES}.endShare`), () =>
     confirm({
-      title: text(`${SHARES}.endModal.${copy}Title`, { name: share.householdName ?? "" }),
-      message: text(`${SHARES}.endModal.${copy}Message`),
+      title: say(copy.title),
+      message: say(copy.message),
       confirmLabelId: `${SHARES}.endModal.confirm`,
       onConfirm: () => void endShare(share),
     })

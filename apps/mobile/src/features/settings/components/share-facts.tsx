@@ -15,10 +15,16 @@ import type {
   SharedWhatDto as What,
 } from "@norish/shared/contracts/dto/household-shares";
 import type { ExpiryPolicy } from "@norish/shared/lib/expiry-policies";
-import { SHARE_EXPIRY_POLICIES, useCanShareRecipes } from "@norish/shared-react/reader";
-
-const SHARES = "settings.household.shares";
-const WORDS = "common.household.shares";
+import {
+  householdShareTag,
+  householdShareWhat,
+  SHARE_EXPIRY_POLICIES,
+  SHARE_SETTINGS as SHARES,
+  useCanShareRecipes,
+  useShareClock,
+  useShareText,
+  SHARE_WORDS as WORDS,
+} from "@norish/shared-react/reader";
 
 /** The two switches for what a share opens; under the Everyone policy recipes stay as stored. */
 export function WhatSwitches({ what, onChange }: { what: What; onChange: (what: What) => void }) {
@@ -109,10 +115,8 @@ export function CheckedWhat({ share }: { share: What }) {
 /** An invite's facts: what it shares, for how long, and that its link works once. */
 export function InviteFacts({ share }: { share: HouseholdShareDto }) {
   const text = useText();
-  const shared = [
-    ...(share.recipes ? [text(`${WORDS}.what.recipes`)] : []),
-    ...(share.mealPlan ? [text(`${WORDS}.what.mealPlan`)] : []),
-  ];
+  const { say } = useShareText();
+  const shared = householdShareWhat(share).map(say);
 
   return (
     <Card>
@@ -124,6 +128,20 @@ export function InviteFacts({ share }: { share: HouseholdShareDto }) {
       <CardRow label={text(`${SHARES}.linkWorks`)} value={text(`${SHARES}.onceFor24Hours`)} />
     </Card>
   );
+}
+
+/** A share's tag: an invite's hours left, or Expired; nothing while it runs. */
+export function ShareTagPill({ share }: { share: HouseholdShareView }) {
+  const { say } = useShareText();
+  const tag = householdShareTag(share, useShareClock());
+
+  return tag ? (
+    <View>
+      <Pill size="tag" tone={tag.expired ? "expired" : "default"}>
+        {say(tag)}
+      </Pill>
+    </View>
+  ) : null;
 }
 
 /** When a share ends, with the Expired tag once it has. */
@@ -141,13 +159,7 @@ export function EndsRow({ share, first = false }: { share: HouseholdShareView; f
           : text(`${SHARES}.never`)
       }
     >
-      {share.status === "expired" ? (
-        <View>
-          <Pill size="tag" tone="expired">
-            {text(`${WORDS}.expired`)}
-          </Pill>
-        </View>
-      ) : null}
+      <ShareTagPill share={share} />
     </CardRow>
   );
 }

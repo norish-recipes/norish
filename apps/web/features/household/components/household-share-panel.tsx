@@ -21,9 +21,16 @@ import type {
 } from "@norish/shared/contracts/dto/household-shares";
 import type { ExpiryPolicy } from "@norish/shared/lib/expiry-policies";
 import {
+  householdShareEndCopy,
+  householdShareTag,
+  householdShareWhat,
+  SHARE_SETTINGS,
+  SHARE_WORDS,
   useCanShareRecipes,
   useHousehold,
   useHouseholdShareMutations,
+  useShareClock,
+  useShareText,
 } from "@norish/shared-react/reader";
 
 /** What the panel shows: the create form, a new invite's link, or one share of either list. */
@@ -42,6 +49,18 @@ function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
   );
 }
 
+/** A share's tag: an invite's hours left, or Expired; nothing while it runs. */
+export function ShareTagChip({ share }: { share: HouseholdShareView }) {
+  const { say } = useShareText();
+  const tag = householdShareTag(share, useShareClock());
+
+  return tag ? (
+    <Chip color={tag.expired ? "warning" : "default"} size="sm" variant="soft">
+      {say(tag)}
+    </Chip>
+  ) : null;
+}
+
 function Checked({ label }: { label: string }) {
   return (
     <li className="flex min-h-11 items-center gap-3 px-4">
@@ -53,8 +72,8 @@ function Checked({ label }: { label: string }) {
 
 /** The two switches for what a share opens; under the Everyone policy recipes stay as stored. */
 function WhatSwitches({ what, onChange }: { what: What; onChange: (what: What) => void }) {
-  const t = useTranslations("settings.household.shares");
-  const tw = useTranslations("common.household.shares");
+  const t = useTranslations(SHARE_SETTINGS);
+  const tw = useTranslations(SHARE_WORDS);
   const canShareRecipes = useCanShareRecipes();
 
   return (
@@ -94,8 +113,8 @@ function CreateBody({
   onCreated: (url: string, share: HouseholdShareDto) => void;
   onCancel: () => void;
 }) {
-  const t = useTranslations("settings.household.shares");
-  const tw = useTranslations("common.household.shares");
+  const t = useTranslations(SHARE_SETTINGS);
+  const tw = useTranslations(SHARE_WORDS);
   const canShareRecipes = useCanShareRecipes();
   const { createShare, pending } = useHouseholdShareMutations();
   const [what, setWhat] = useState<What>({ recipes: canShareRecipes, mealPlan: true });
@@ -138,12 +157,10 @@ function CreateBody({
 
 /** What an invite shares, for how long, and that its link works once. */
 function InviteFacts({ share }: { share: HouseholdShareDto }) {
-  const t = useTranslations("settings.household.shares");
-  const tw = useTranslations("common.household.shares");
-  const shared = [
-    ...(share.recipes ? [tw("what.recipes")] : []),
-    ...(share.mealPlan ? [tw("what.mealPlan")] : []),
-  ];
+  const t = useTranslations(SHARE_SETTINGS);
+  const tw = useTranslations(SHARE_WORDS);
+  const { say } = useShareText();
+  const shared = householdShareWhat(share).map(say);
 
   return (
     <ListFrame>
@@ -155,8 +172,7 @@ function InviteFacts({ share }: { share: HouseholdShareDto }) {
 }
 
 function EndsFact({ share }: { share: HouseholdShareView }) {
-  const t = useTranslations("settings.household.shares");
-  const tw = useTranslations("common.household.shares");
+  const t = useTranslations(SHARE_SETTINGS);
   const format = useFormatter();
 
   return (
@@ -165,11 +181,7 @@ function EndsFact({ share }: { share: HouseholdShareView }) {
         <span className="flex-1">
           {share.expiresAt ? format.dateTime(share.expiresAt, { dateStyle: "medium" }) : t("never")}
         </span>
-        {share.status === "expired" ? (
-          <Chip color="warning" size="sm" variant="soft">
-            {tw("expired")}
-          </Chip>
-        ) : null}
+        <ShareTagChip share={share} />
       </div>
     </Section>
   );
@@ -184,8 +196,8 @@ function ManageBody({
   onEnd: () => void;
   onDone: () => void;
 }) {
-  const t = useTranslations("settings.household.shares");
-  const tw = useTranslations("common.household.shares");
+  const t = useTranslations(SHARE_SETTINGS);
+  const tw = useTranslations(SHARE_WORDS);
   const { changeShare, extendShare, pending } = useHouseholdShareMutations();
   const [what, setWhat] = useState<What>({ recipes: share.recipes, mealPlan: share.mealPlan });
   const [extendFor, setExtendFor] = useState<ExpiryPolicy>(share.expiryPolicy);
@@ -249,8 +261,8 @@ function DetailsBody({
   onEnd: () => void;
   onDone: () => void;
 }) {
-  const t = useTranslations("settings.household.shares");
-  const tw = useTranslations("common.household.shares");
+  const t = useTranslations(SHARE_SETTINGS);
+  const tw = useTranslations(SHARE_WORDS);
   const tActions = useTranslations("common.actions");
 
   return (
@@ -300,7 +312,7 @@ function InviteBody({
   onEnd: () => void;
   onDone: () => void;
 }) {
-  const t = useTranslations("settings.household.shares");
+  const t = useTranslations(SHARE_SETTINGS);
   const tActions = useTranslations("common.actions");
   const { renewInvite, pending } = useHouseholdShareMutations();
   const renew = async () => {
@@ -361,10 +373,10 @@ function EndModal({
   onOpenChange: (open: boolean) => void;
   onEnded: () => void;
 }) {
-  const t = useTranslations("settings.household.shares.endModal");
+  const t = useTranslations(`${SHARE_SETTINGS}.endModal`);
+  const { say } = useShareText();
   const { endShare, pending } = useHouseholdShareMutations();
-  const name = share.householdName ?? "";
-  const copy = share.status === "invited" ? "invite" : side === "given" ? "given" : "received";
+  const copy = householdShareEndCopy(share, side);
 
   return (
     <ConfirmModal
@@ -384,10 +396,10 @@ function EndModal({
         </ActionButton>
       }
       isOpen={isOpen}
-      title={t(`${copy}Title`, { name })}
+      title={say(copy.title)}
       onOpenChange={onOpenChange}
     >
-      <p>{t(`${copy}Message`)}</p>
+      <p>{say(copy.message)}</p>
     </ConfirmModal>
   );
 }
@@ -406,8 +418,7 @@ export default function HouseholdSharePanel({
   onOpen: (open: SharePanelOpen) => void;
   onClose: () => void;
 }) {
-  const t = useTranslations("settings.household.shares");
-  const tw = useTranslations("common.household.shares");
+  const t = useTranslations(SHARE_SETTINGS);
   const { isAdmin } = useHousehold();
   const [ending, setEnding] = useState(false);
   const list = open?.kind === "received" ? received : given;
@@ -429,11 +440,7 @@ export default function HouseholdSharePanel({
   const since = share?.acceptedAt ? (
     <>
       <span className="text-muted text-sm">{t("since", { date: share.acceptedAt.getTime() })}</span>
-      {share.status === "expired" ? (
-        <Chip color="warning" size="sm" variant="soft">
-          {tw("expired")}
-        </Chip>
-      ) : null}
+      <ShareTagChip share={share} />
     </>
   ) : null;
 

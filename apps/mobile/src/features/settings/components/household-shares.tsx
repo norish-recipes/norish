@@ -2,60 +2,56 @@ import React from "react";
 import { View } from "react-native";
 import { EmptyCard } from "@/components/empty-card";
 import { HouseholdMark } from "@/components/household-mark";
-import { Pill } from "@/components/pill";
 import { SectionLabel } from "@/components/section-label";
+import { useText } from "@/lib/i18n/use-text";
 import { useRouter } from "expo-router";
 
 import type { HouseholdShareView } from "@norish/shared-react/reader";
 import {
-  householdShareTag,
+  householdShareEndCopy,
+  SHARE_SETTINGS,
   useHousehold,
   useHouseholdShareMutations,
   useHouseholdShares,
+  useShareText,
 } from "@norish/shared-react/reader";
 
 import type { SettingsRowAction } from "../utils/row-actions";
 import { useConfirmedWrite } from "../hooks/use-confirmed-write";
-import { useShareText } from "../hooks/use-share-text";
 import { SettingsGroup } from "./settings-group";
 import { SettingsRow } from "./settings-row";
+import { ShareTagPill } from "./share-facts";
 
 type Side = "given" | "received";
 
-const END = "settings.household.shares.endModal";
-
-/** The End share confirm's copy for a share on `side`: an invite, a share given or received. */
-export const endCopy = (share: HouseholdShareView, side: Side) =>
-  share.status === "invited" ? "invite" : side;
-
-function ShareRow({ share, side, now }: { share: HouseholdShareView; side: Side; now: number }) {
+function ShareRow({ share, side }: { share: HouseholdShareView; side: Side }) {
   const router = useRouter();
-  const { text, say, facts } = useShareText();
+  const text = useText();
+  const { say, facts } = useShareText();
   const { isAdmin } = useHousehold();
   const { endShare } = useHouseholdShareMutations();
   const confirmedWrite = useConfirmedWrite();
-  const tag = householdShareTag(share, now);
   const open = () =>
     router.push({ pathname: "/settings/household-share", params: { id: share.id, side } });
-  const copy = endCopy(share, side);
+  const copy = householdShareEndCopy(share, side);
   const actions: SettingsRowAction[] = isAdmin
     ? [
         ...(side === "given" && share.status !== "invited"
           ? [
               {
                 kind: "change" as const,
-                label: text("settings.household.shares.change"),
+                label: text(`${SHARE_SETTINGS}.change`),
                 onPress: open,
               },
             ]
           : []),
         {
           kind: "unlink",
-          label: text("settings.household.shares.endShare"),
+          label: text(`${SHARE_SETTINGS}.endShare`),
           onPress: confirmedWrite({
-            title: text(`${END}.${copy}Title`, { name: share.householdName ?? "" }),
-            message: text(`${END}.${copy}Message`),
-            confirmLabelId: `${END}.confirm`,
+            title: say(copy.title),
+            message: say(copy.message),
+            confirmLabelId: `${SHARE_SETTINGS}.endModal.confirm`,
             send: () => endShare(share),
             key: `end:${share.id}`,
           }),
@@ -68,17 +64,11 @@ function ShareRow({ share, side, now }: { share: HouseholdShareView; side: Side;
       accessory="chevron"
       actions={actions}
       leading={<HouseholdMark invite={share.status === "invited"} />}
-      menuLabel={share.householdName ?? text("settings.household.shares.inviteLink")}
+      menuLabel={share.householdName ?? text(`${SHARE_SETTINGS}.inviteLink`)}
       subtitle={facts(share)}
       testID={`settings-household-share-${side}`}
-      title={share.householdName ?? text("settings.household.shares.inviteLink")}
-      trailing={
-        tag ? (
-          <Pill size="tag" tone={share.status === "expired" ? "expired" : "default"}>
-            {say(tag)}
-          </Pill>
-        ) : undefined
-      }
+      title={share.householdName ?? text(`${SHARE_SETTINGS}.inviteLink`)}
+      trailing={<ShareTagPill share={share} />}
       onPress={open}
     />
   );
@@ -90,14 +80,12 @@ function ShareList({
   empty,
   side,
   shares,
-  now,
   children,
 }: {
   title: string;
   empty: string;
   side: Side;
   shares: HouseholdShareView[];
-  now: number;
   children?: React.ReactNode;
 }) {
   if (shares.length === 0 && !children) {
@@ -117,7 +105,7 @@ function ShareList({
   return (
     <SettingsGroup title={title}>
       {shares.map((share) => (
-        <ShareRow key={share.id} now={now} share={share} side={side} />
+        <ShareRow key={share.id} share={share} side={side} />
       ))}
       {children}
     </SettingsGroup>
@@ -127,35 +115,33 @@ function ShareList({
 /** "Shared with" and "Shared with us": members see both, only the admin acts. */
 export function HouseholdShares() {
   const router = useRouter();
-  const { text } = useShareText();
+  const text = useText();
   const { isAdmin } = useHousehold();
-  const { given, received, now } = useHouseholdShares();
+  const { given, received } = useHouseholdShares();
 
   return (
     <>
       <ShareList
-        empty={text("settings.household.shares.given.empty")}
-        now={now}
+        empty={text(`${SHARE_SETTINGS}.given.empty`)}
         shares={given}
         side="given"
-        title={text("settings.household.shares.given.title")}
+        title={text(`${SHARE_SETTINGS}.given.title`)}
       >
         {isAdmin ? (
           <SettingsRow
             write
             icon="add"
             testID="settings-household-share-create"
-            title={text("settings.household.shares.shareWithHousehold")}
+            title={text(`${SHARE_SETTINGS}.shareWithHousehold`)}
             onPress={() => router.push("/settings/household-share-new")}
           />
         ) : null}
       </ShareList>
       <ShareList
-        empty={text("settings.household.shares.received.empty")}
-        now={now}
+        empty={text(`${SHARE_SETTINGS}.received.empty`)}
         shares={received}
         side="received"
-        title={text("settings.household.shares.received.title")}
+        title={text(`${SHARE_SETTINGS}.received.title`)}
       />
     </>
   );

@@ -14,11 +14,13 @@ import type {
 } from "@norish/shared/contracts/dto/household-shares";
 import type { ExpiryPolicy } from "@norish/shared/lib/expiry-policies";
 import { useConnectivity } from "@norish/shared-react/offline/react";
-import { useCanShareRecipes, useHouseholdShareMutations } from "@norish/shared-react/reader";
+import {
+  SHARE_SETTINGS as SHARES,
+  useCanShareRecipes,
+  useHouseholdShareMutations,
+} from "@norish/shared-react/reader";
 
 import { DurationRow, InviteFacts, WhatSwitches } from "../components/share-facts";
-
-const SHARES = "settings.household.shares";
 
 /** A new invite's link and facts; the link is shown only here, once. */
 export function InviteLinkBody({ url, share }: { url: string; share: HouseholdShareDto }) {

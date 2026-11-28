@@ -8,67 +8,54 @@ import { HouseholdMark } from "@/components/shared/household-mark";
 import { ListFrame, ListRow } from "@/components/shared/list-row";
 import { PlusIcon } from "@heroicons/react/16/solid";
 import { InboxArrowDownIcon, ShareIcon } from "@heroicons/react/24/outline";
-import { Chip } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { HouseholdShareView } from "@norish/shared-react/reader";
-import { householdShareTag, useHousehold, useHouseholdShares } from "@norish/shared-react/reader";
+import {
+  SHARE_SETTINGS,
+  useHousehold,
+  useHouseholdShares,
+  useShareText,
+} from "@norish/shared-react/reader";
 
 import type { SharePanelOpen } from "./household-share-panel";
-import HouseholdSharePanel from "./household-share-panel";
-import { useShareText } from "./use-share-text";
+import HouseholdSharePanel, { ShareTagChip } from "./household-share-panel";
 
 function ShareRows({
   shares,
-  now,
   side,
   onOpen,
 }: {
   shares: HouseholdShareView[];
-  now: number;
   side: "given" | "received";
   onOpen: (share: HouseholdShareView) => void;
 }) {
-  const t = useTranslations("settings.household.shares");
-  const { text, facts } = useShareText();
+  const t = useTranslations(SHARE_SETTINGS);
+  const { facts } = useShareText();
 
   return (
     <ListFrame>
-      {shares.map((share) => {
-        const tag = householdShareTag(share, now);
-
-        return (
-          <ListRow
-            key={share.id}
-            chevron
-            badge={
-              tag ? (
-                <Chip
-                  color={share.status === "expired" ? "warning" : "default"}
-                  size="sm"
-                  variant="soft"
-                >
-                  {text(tag)}
-                </Chip>
-              ) : null
-            }
-            data-testid={`household-share-${side}`}
-            detail={facts(share)}
-            leading={<HouseholdMark invite={share.status === "invited"} />}
-            name={share.householdName ?? t("inviteLink")}
-            onPress={() => onOpen(share)}
-          />
-        );
-      })}
+      {shares.map((share) => (
+        <ListRow
+          key={share.id}
+          chevron
+          badge={<ShareTagChip share={share} />}
+          data-testid={`household-share-${side}`}
+          detail={facts(share)}
+          leading={<HouseholdMark invite={share.status === "invited"} />}
+          name={share.householdName ?? t("inviteLink")}
+          onPress={() => onOpen(share)}
+        />
+      ))}
     </ListFrame>
   );
 }
 
 /** "Shared with" and "Shared with us": every member sees both, only the admin acts. */
 export default function HouseholdSharesCards() {
-  const t = useTranslations("settings.household.shares");
+  const t = useTranslations(SHARE_SETTINGS);
   const { isAdmin } = useHousehold();
-  const { given, received, now } = useHouseholdShares();
+  const { given, received } = useHouseholdShares();
   const [open, setOpen] = useState<SharePanelOpen | null>(null);
 
   return (
@@ -95,7 +82,6 @@ export default function HouseholdSharesCards() {
           <EmptyState icon={ShareIcon} title={t("given.empty")} variant="row" />
         ) : (
           <ShareRows
-            now={now}
             shares={given}
             side="given"
             onOpen={(share) => setOpen({ kind: "given", id: share.id })}
@@ -111,7 +97,6 @@ export default function HouseholdSharesCards() {
           <EmptyState icon={InboxArrowDownIcon} title={t("received.empty")} variant="row" />
         ) : (
           <ShareRows
-            now={now}
             shares={received}
             side="received"
             onOpen={(share) => setOpen({ kind: "received", id: share.id })}

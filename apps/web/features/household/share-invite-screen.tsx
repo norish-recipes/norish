@@ -10,9 +10,13 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import {
   SHARE_INVITE_REFUSAL_COPY,
+  SHARE_SETTINGS,
+  SHARE_WORDS,
+  shareInviteAcceptance,
   useHouseholdShareMutations,
   useShareClock,
   useShareInviteQuery,
+  useShareText,
 } from "@norish/shared-react/reader";
 import { resolveExpiresAt } from "@norish/shared/lib/expiry-policies";
 
@@ -28,14 +32,16 @@ function Checked({ label }: { label: string }) {
 /** A Household Share invite: who shares what and for how long; only the admin can accept, and
  * leaving the page declines. */
 export function ShareInviteScreen({ token }: { token: string }) {
-  const t = useTranslations("settings.household.shares");
-  const tw = useTranslations("common.household.shares");
+  const t = useTranslations(SHARE_SETTINGS);
+  const tw = useTranslations(SHARE_WORDS);
+  const { say } = useShareText();
   const tAll = useTranslations();
   const format = useFormatter();
   const router = useRouter();
   const now = useShareClock();
   const { data: view, isError } = useShareInviteQuery(token);
   const { acceptInvite, pending } = useHouseholdShareMutations();
+  const { canAccept, onlyAdmin } = shareInviteAcceptance(view);
   const toHousehold = () => router.push("/settings/household");
 
   if (isError || view?.state === "refused") {
@@ -85,14 +91,10 @@ export function ShareInviteScreen({ token }: { token: string }) {
               </li>
             </ListFrame>
           ) : null}
-          {view?.state === "open" && view.adminName !== null ? (
+          {onlyAdmin ? (
             <p className="bg-surface-secondary text-muted flex items-start gap-2.5 rounded-2xl px-3.5 py-3 text-sm">
               <InformationCircleIcon aria-hidden className="size-4.5 shrink-0" />
-              <span data-testid="share-invite-admin-only">
-                {view.adminName
-                  ? t("invite.onlyAdmin", { name: view.adminName })
-                  : t("invite.onlyAdminUnnamed")}
-              </span>
+              <span data-testid="share-invite-admin-only">{say(onlyAdmin)}</span>
             </p>
           ) : null}
           <div className="flex gap-2">
@@ -102,7 +104,7 @@ export function ShareInviteScreen({ token }: { token: string }) {
             <span className="flex-1" />
             <Button
               data-testid="share-invite-accept"
-              isDisabled={!view || view.adminName !== null}
+              isDisabled={!canAccept}
               isPending={pending.accept}
               size="lg"
               variant="primary"
