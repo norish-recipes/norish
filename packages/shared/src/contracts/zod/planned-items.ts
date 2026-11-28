@@ -49,6 +49,10 @@ export function plannedItemEditTarget(item: PlanPlace, edit: PlannedItemEdit) {
 
 export const PlannedItemEventPayloadSchema = z.object({
   id: z.string(),
+  /** The household whose plan the entry is on. */
+  householdId: z.string(),
+  /** Another household's entry it was added from (ticket 07); null for one planned here. */
+  sourcePlannedItemId: z.string().nullable(),
   date: z.string(),
   slot: slotSchema,
   sortOrder: z.number(),

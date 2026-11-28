@@ -21,8 +21,8 @@ type PlannedItem = typeof plannedItems.$inferSelect;
 type PlannedItemInsert = typeof plannedItems.$inferInsert;
 type PlannedItemSlot = PlannedItem["slot"];
 
-/** A plan entry as screens read it; its household is the reader's own. */
-export type PlannedItemWithRecipe = Omit<PlannedItem, "householdId" | "sourcePlannedItemId"> & {
+/** A plan entry as screens read it, on the plan of `householdId`. */
+export type PlannedItemWithRecipe = PlannedItem & {
   recipeName: string | null;
   recipeImage: string | null;
   servings: number | null;
@@ -48,6 +48,8 @@ async function selectWithRecipe(
   return await db
     .select({
       id: plannedItems.id,
+      householdId: plannedItems.householdId,
+      sourcePlannedItemId: plannedItems.sourcePlannedItemId,
       userId: plannedItems.userId,
       date: plannedItems.date,
       slot: plannedItems.slot,
@@ -78,6 +80,57 @@ export async function listPlannedItemsByHouseholdAndDateRange(
     householdId,
     and(gte(plannedItems.date, startDate), lte(plannedItems.date, endDate))
   );
+}
+
+/**
+ * The entries of these households' plans in the range, as a household they share their plan with
+ * reads them: day, slot, order and the recipe's title, or the note. The picture and the recipe's id
+ * only for a recipe of that household's own; nothing of who planned it, its numbers or its source.
+ */
+export async function listSharedPlanItems(
+  householdIds: readonly string[],
+  startDate: string,
+  endDate: string
+): Promise<PlannedItemWithRecipe[]> {
+  if (householdIds.length === 0) return [];
+  const theirs = eq(recipes.householdId, plannedItems.householdId);
+  const ifTheirs = <T>(value: SQL<unknown> | AnyColumn) =>
+    sql<T | null>`CASE WHEN ${theirs} THEN ${value} END`;
+
+  const rows = await db
+    .select({
+      id: plannedItems.id,
+      householdId: plannedItems.householdId,
+      date: plannedItems.date,
+      slot: plannedItems.slot,
+      sortOrder: plannedItems.sortOrder,
+      itemType: plannedItems.itemType,
+      recipeId: ifTheirs<string>(plannedItems.recipeId).as("recipeId"),
+      title: plannedItems.title,
+      version: plannedItems.version,
+      createdAt: plannedItems.createdAt,
+      updatedAt: plannedItems.updatedAt,
+      recipeName: recipes.name,
+      recipeImage: ifTheirs<string>(PRIMARY_IMAGE_SQL).as("recipeImage"),
+    })
+    .from(plannedItems)
+    .leftJoin(recipes, eq(plannedItems.recipeId, recipes.id))
+    .where(
+      and(
+        inArray(plannedItems.householdId, [...householdIds]),
+        gte(plannedItems.date, startDate),
+        lte(plannedItems.date, endDate)
+      )
+    )
+    .orderBy(...PLAN_ORDER);
+
+  return rows.map((row) => ({
+    ...row,
+    sourcePlannedItemId: null,
+    userId: null,
+    servings: null,
+    calories: null,
+  }));
 }
 
 /** The household's entries a member added, from `fromDate` on: what their calendar carries. */

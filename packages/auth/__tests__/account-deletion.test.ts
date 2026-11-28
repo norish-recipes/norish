@@ -90,6 +90,7 @@ vi.mock("@norish/shared-server/logger", () => ({
 const NOTE = {
   id: "plan-1",
   householdId: "elsewhere",
+  sourcePlannedItemId: null,
   userId: "stranger",
   date: "2031-05-06",
   slot: "Dinner",
@@ -157,6 +158,8 @@ describe("deleteUserAccount", () => {
         {
           item: {
             id: "plan-1",
+            householdId: "elsewhere",
+            sourcePlannedItemId: null,
             date: "2031-05-06",
             slot: "Dinner",
             sortOrder: 0,

@@ -8,6 +8,8 @@ import type {
   PlannedItemMoveInputSchema,
   PlannedItemWithRecipePayload,
 } from "@norish/shared/contracts/zod";
+import type { SharedPlan } from "@norish/shared/lib/shared-plan";
+import { getHouseholdsSharingWith } from "@norish/db/repositories/household-shares";
 import {
   createPlannedItem,
   createPlannedItemFrom,
@@ -17,6 +19,7 @@ import {
   getPlannedItemWithRecipeById,
   listPlannedItemsByHouseholdAndDateRange,
   listPlannedItemsWithRecipeBySlot,
+  listSharedPlanItems,
   moveItem,
   ownPlannedItemExists,
 } from "@norish/db/repositories/planned-items";
@@ -24,6 +27,7 @@ import { trpcLogger as log } from "@norish/shared-server/logger";
 import { publishCalendarItemEvent } from "@norish/shared-server/realtime/calendar-items";
 import { announceRemovedShareLinks } from "@norish/shared-server/realtime/share-link-events";
 import { plannedItemEditTarget } from "@norish/shared/contracts/zod";
+import { planHouseholds } from "@norish/shared/lib/shared-plan";
 
 import type { CreateItemInput, PlannedRecipeListItem } from "./planned-items-openapi-types";
 import { assertRecipeAccess } from "../recipes/helpers";
@@ -41,6 +45,8 @@ export function buildPlannedItemPayload(
   item: Pick<
     PlannedItemWithRecipePayload,
     | "id"
+    | "householdId"
+    | "sourcePlannedItemId"
     | "date"
     | "slot"
     | "sortOrder"
@@ -57,6 +63,8 @@ export function buildPlannedItemPayload(
 ): PlannedItemWithRecipePayload {
   return {
     id: item.id,
+    householdId: item.householdId,
+    sourcePlannedItemId: item.sourcePlannedItemId,
     date: item.date,
     slot: item.slot,
     sortOrder: item.sortOrder,
@@ -117,12 +125,23 @@ export function endOfServerWeek(date: Date) {
   return end;
 }
 
+/** The range of the reader's plan, or of `plan`: never a plan shared with a sharing household. */
 export async function listItemsByRange(
   ctx: CalendarProcedureContext,
   startISO: string,
-  endISO: string
+  endISO: string,
+  plan?: SharedPlan
 ) {
-  return listPlannedItemsByHouseholdAndDateRange(ctx.householdId, startISO, endISO);
+  const sharers = plan
+    ? (await getHouseholdsSharingWith(ctx.householdId, "mealPlan")).map((sharer) => sharer.id)
+    : [];
+  const { own, shared } = planHouseholds(plan, sharers);
+  const [ownItems, sharedItems] = await Promise.all([
+    own ? listPlannedItemsByHouseholdAndDateRange(ctx.householdId, startISO, endISO) : [],
+    listSharedPlanItems(shared, startISO, endISO),
+  ]);
+
+  return [...ownItems, ...sharedItems];
 }
 
 export async function listPlannedRecipesByRange(
@@ -172,6 +191,8 @@ export async function createCalendarItem(
   const itemWithRecipe = await getPlannedItemWithRecipeById(newItem.id, ctx.householdId);
   const itemPayload = buildPlannedItemPayload({
     id: newItem.id,
+    householdId: newItem.householdId,
+    sourcePlannedItemId: newItem.sourcePlannedItemId,
     date: newItem.date,
     slot: newItem.slot,
     sortOrder: newItem.sortOrder,

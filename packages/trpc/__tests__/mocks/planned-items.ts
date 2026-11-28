@@ -11,6 +11,10 @@ export const ownPlannedItemExists = vi.fn();
 export const getPlannedItemById = vi.fn();
 export const getPlannedItemWithRecipeById = vi.fn();
 export const listPlannedItemsWithRecipeBySlot = vi.fn();
+/** A shared plan's entries; none unless a test says. */
+export const listSharedPlanItems = vi.fn(
+  async (_ids: readonly string[], _start: string, _end: string): Promise<unknown[]> => []
+);
 
 export function resetPlannedItemsMocks() {
   listPlannedItemsByHouseholdAndDateRange.mockReset();
@@ -24,4 +28,5 @@ export function resetPlannedItemsMocks() {
   getPlannedItemById.mockReset();
   getPlannedItemWithRecipeById.mockReset();
   listPlannedItemsWithRecipeBySlot.mockReset();
+  listSharedPlanItems.mockReset().mockResolvedValue([]);
 }

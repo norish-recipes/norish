@@ -94,6 +94,8 @@ function envelope(channel: string, payload: unknown): RealtimeEventEnvelope {
 
 const item = {
   id: "item-1",
+  householdId: "household-1",
+  sourcePlannedItemId: null,
   date: "2026-09-18",
   slot: "Dinner" as const,
   sortOrder: 0,

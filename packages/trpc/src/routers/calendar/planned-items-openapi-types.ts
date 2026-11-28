@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { clientMintedId } from "@norish/shared/contracts/zod";
+import { SharedPlanSchema } from "@norish/shared/lib/shared-plan";
 import { DateStringSchema } from "@norish/shared/lib/validation/schemas";
 
 export const slotSchema = z.enum(["Breakfast", "Lunch", "Dinner", "Snack"]);
@@ -9,6 +10,8 @@ export const itemTypeSchema = z.enum(["recipe", "note"]);
 export const listItemsInput = z.object({
   startISO: z.string(),
   endISO: z.string(),
+  /** Omitted: the reader's own plan alone. */
+  plan: SharedPlanSchema.optional(),
 });
 
 // Explicit boundary types keep the emitted declarations portable: inferring

@@ -181,9 +181,9 @@ export const deletePlannedRecipeProcedure = authedProcedure
 
 export const plannedItemsProcedures = router({
   listItems: authedProcedure.input(listItemsInput).query(async ({ ctx, input }) => {
-    const { startISO, endISO } = input;
+    const { startISO, endISO, plan } = input;
 
-    return listItemsByRange(ctx, startISO, endISO);
+    return listItemsByRange(ctx, startISO, endISO, plan);
   }),
 
   moveItem: authedProcedure

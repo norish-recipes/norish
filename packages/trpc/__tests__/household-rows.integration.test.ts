@@ -6,6 +6,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { User } from "@norish/shared/contracts";
+import { householdShares } from "@norish/db/schema";
 
 import { RepositoryTestBase } from "../../db/__tests__/helpers/repository-test-base";
 
@@ -277,6 +278,59 @@ describe("household rows through their routers", () => {
         (row) => [row.id, row.slot]
       )
     ).toEqual([[entry.id, "Dinner"]]);
+  });
+
+  it("a household the plan is shared with reads its entries and writes none of them", async () => {
+    const entry = await repositories.planned.createPlannedItem({
+      householdId: helpers.testHouseholdOf(admin.id),
+      userId: housemate.id,
+      date: DAY,
+      slot: "Dinner",
+      itemType: "note",
+      title: "Soep",
+    });
+
+    await helpers
+      .getTestDb()
+      .insert(householdShares)
+      .values({
+        sharingHouseholdId: helpers.testHouseholdOf(admin.id),
+        receivingHouseholdId: helpers.testHouseholdOf(stranger.id),
+        recipes: false,
+        mealPlan: true,
+        expiryPolicy: "forever",
+        inviteTokenHash: crypto.randomUUID(),
+        inviteExpiresAt: new Date(),
+        acceptedAt: new Date(),
+      });
+    const calendarOf = await as(routers.calendar, stranger);
+
+    expect(
+      (await calendarOf.listItems({ startISO: DAY, endISO: DAY, plan: "all" })).map((row) => [
+        row.id,
+        row.userId,
+        row.title,
+      ])
+    ).toEqual([[entry.id, null, "Soep"]]);
+    await expect(
+      calendarOf.moveItem({
+        itemId: entry.id,
+        version: entry.version,
+        targetDate: DAY,
+        targetSlot: "Lunch",
+      })
+    ).rejects.toMatchObject(NOT_FOUND);
+    await expect(
+      calendarOf.editItem({ itemId: entry.id, version: entry.version, title: "Mine" })
+    ).rejects.toMatchObject(NOT_FOUND);
+    await expect(
+      calendarOf.deleteItem({ itemId: entry.id, version: entry.version })
+    ).rejects.toMatchObject(NOT_FOUND);
+    expect(
+      (await (await as(routers.calendar, admin)).listItems({ startISO: DAY, endISO: DAY })).map(
+        (row) => [row.id, row.slot, row.title, row.version]
+      )
+    ).toEqual([[entry.id, "Dinner", "Soep", entry.version]]);
   });
 
   it("plan: a household moves, edits and deletes a housemate's entry", async () => {

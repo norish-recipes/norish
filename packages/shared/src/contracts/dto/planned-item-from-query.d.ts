@@ -2,6 +2,10 @@ import type { Slot } from "./planned-item";
 
 export type PlannedItemFromQuery = {
   id: string;
+  /** The household whose plan it is on: the reader's own, or one sharing its plan with it. */
+  householdId: string;
+  /** Another household's entry it was added from; null for one planned here. */
+  sourcePlannedItemId: string | null;
   userId: string | null;
   date: string;
   slot: Slot;
