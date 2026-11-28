@@ -11,7 +11,7 @@ import {
 } from "@norish/shared-react/platform/testing";
 import { isQueuedOutboxSignal, markOutboxAdmissionFailed } from "@norish/shared/lib/trpc-errors";
 
-import { removeGoneGroceries } from "../use-groceries-mutations";
+import { markGone, removeGoneGroceries } from "../use-groceries-mutations";
 import {
   createMockGroceriesData,
   createMockGrocery,
@@ -656,6 +656,26 @@ describe("useGroceriesMutations", () => {
 
       expect(list()?.groceries.map((grocery) => grocery.id)).toEqual(["milk"]);
     });
+  });
+
+  it("does not put a recurring definition back after its recurringDeleted event", async () => {
+    queryClient.setQueryData(
+      ["groceries", "list"],
+      createMockGroceriesData([createMockGrocery({ id: "milk", name: "Milk" })], [])
+    );
+    const { result } = renderHook(() => useGroceriesMutations(), {
+      wrapper: createTestWrapper(queryClient, adapter),
+    });
+    const answer = answerLater(_mockMutations.createRecurring);
+    const line = createMockGrocery({ id: "bread-line", name: "Bread" });
+    const recurring = createMockRecurringGrocery({ id: "bread" });
+
+    act(() => result.current.createRecurringGrocery("Bread", { rule: "week", interval: 1 }));
+    act(() => markGone([recurring.id]));
+    await act(async () => answer.resolve({ recurringGrocery: recurring, grocery: line }));
+    await settled();
+
+    expect(list()?.recurringGroceries).toEqual([]);
   });
 
   describe("a list read already under way", () => {

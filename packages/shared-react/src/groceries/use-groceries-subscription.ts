@@ -9,6 +9,7 @@ import { useKeepsCurrent, useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
 import {
   applyCreatedGroceriesToCache,
+  markGone,
   mergeGroceries,
   removeGoneGroceries,
 } from "./use-groceries-mutations";
@@ -125,6 +126,7 @@ export function useGroceriesSubscription() {
   useRealtimeSubscription<Payload<"recurringDeleted">>(trpc.groceries.onRecurringDeleted, {
     ...live,
     onEvent: (payload) => {
+      markGone([payload.recurringGroceryId]);
       queryClient.setQueryData<GroceriesData>(listKey, (prev) => {
         if (!prev) return prev;
 

@@ -211,6 +211,13 @@ function applyRecurringCreatedToCache(
   const existingRecurring = prev.recurringGroceries.some(
     (existing) => existing.id === recurringGrocery.id
   );
+  const definitions = gone.has(recurringGrocery.id)
+    ? prev.recurringGroceries
+    : existingRecurring
+      ? prev.recurringGroceries.map((existing) =>
+          existing.id === recurringGrocery.id ? recurringGrocery : existing
+        )
+      : [recurringGrocery, ...prev.recurringGroceries];
 
   return {
     ...prev,
@@ -225,11 +232,7 @@ function applyRecurringCreatedToCache(
           ),
       result.shifted ?? []
     ),
-    recurringGroceries: existingRecurring
-      ? prev.recurringGroceries.map((existing) =>
-          existing.id === recurringGrocery.id ? recurringGrocery : existing
-        )
-      : [recurringGrocery, ...prev.recurringGroceries],
+    recurringGroceries: definitions,
   };
 }
 
@@ -254,7 +257,7 @@ type Undo = HouseholdMark & {
   groceries: GroceryDto[];
   recurringGroceries: RecurringGroceryDto[];
   created: GroceryDto[];
-  /** Rows a `deleted` event named while this write was on its way: its answer adds none of them. */
+  /** Ids a `deleted` event named while this write was on its way: its answer adds none of them. */
   gone: Set<string>;
   /** An earlier write's undo already put back lists from before this one. */
   undone: boolean;
@@ -266,8 +269,26 @@ const unsettled = new Set<Undo>();
 /** Lists other writes hold for a rollback while on their way, such as a Store delete's. */
 export const heldForRollback = new Set<{ groceries: GroceryDto[] }>();
 
-/** Takes rows the server says are gone off the list, out of every waiting undo, and out of every
- * answer still to come. */
+/** The `gone` sets of the creates still on their way, grocery and Store alike. */
+const awaitingAnswer = new Set<Set<string>>();
+
+/** An id (grocery, recurring definition or Store) a `deleted` event named: no waiting answer adds it. */
+export function markGone(ids: readonly string[]) {
+  for (const gone of awaitingAnswer) ids.forEach((id) => gone.add(id));
+}
+
+/** A create's `gone` set, kept up to date until `stopAwaiting` is called with it. */
+export function awaitAnswer(): Set<string> {
+  const gone = new Set<string>();
+
+  awaitingAnswer.add(gone);
+
+  return gone;
+}
+
+export const stopAwaiting = (gone: Set<string>) => awaitingAnswer.delete(gone);
+
+/** Takes rows the server says are gone off the list and out of every waiting undo, and marks them gone. */
 export function removeGoneGroceries(
   queryClient: QueryClient,
   listKey: QueryKey,
@@ -278,7 +299,7 @@ export function removeGoneGroceries(
   for (const was of [...unsettled, ...heldForRollback]) {
     was.groceries = was.groceries.filter((g) => !gone(g));
   }
-  for (const was of unsettled) groceryIds.forEach((id) => was.gone.add(id));
+  markGone(groceryIds);
   queryClient.setQueryData<GroceriesData>(listKey, (prev) =>
     prev?.groceries.some(gone)
       ? { ...prev, groceries: prev.groceries.filter((g) => !gone(g)) }
@@ -328,7 +349,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
       groceries: held()?.groceries ?? [],
       recurringGroceries: held()?.recurringGroceries ?? [],
       created,
-      gone: new Set<string>(),
+      gone: awaitAnswer(),
       undone: false,
       ...markHousehold(queryClient),
     };
@@ -370,7 +391,9 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const settles = {
     onError: (error: unknown, _input: unknown, was: Undo | undefined) => rejected(error, was),
     onSettled: (_r: unknown, _e: unknown, _i: unknown, was: Undo | undefined) => {
-      if (was) unsettled.delete(was);
+      if (!was) return;
+      unsettled.delete(was);
+      stopAwaiting(was.gone);
     },
   };
   // Versioned writes go one at a time, in the order made: each is sent at the version the one
