@@ -29,6 +29,7 @@ import {
 import { Button, Dropdown, Tabs } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
+import type { Rights } from "@norish/shared-react/reader";
 import { useRights } from "@norish/shared-react/reader";
 import {
   useCookbookQuery,
@@ -36,6 +37,84 @@ import {
   useShareLinkSubscription,
 } from "@norish/shared-react/recipes";
 import { cssHeaderIcon, cssHeaderIconControl } from "@norish/web/config/css-tokens";
+
+type CookbookPanel = "add" | "edit" | "share" | "delete";
+
+/** Beside the title: the menu of what the reader may do with the cookbook, or for one shared with
+ * the household, the household it comes from. */
+function CookbookActions({
+  rights,
+  onOpen,
+}: {
+  rights: Rights;
+  onOpen: (panel: CookbookPanel) => void;
+}) {
+  const t = useTranslations("recipes.cookbooks");
+  const tActions = useTranslations("recipes.actions");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { canEdit, canDelete, sharedFrom } = rights;
+
+  if (sharedFrom) return <SharedFromChip household={sharedFrom} />;
+  if (!canEdit && !canDelete) return null;
+
+  // The menu closes before the action runs, so its items cannot rebuild mid-exit and steal focus
+  // from the panel the action opens.
+  const pick = (panel: CookbookPanel) => () => {
+    setMenuOpen(false);
+    onOpen(panel);
+  };
+
+  return (
+    <Dropdown isOpen={menuOpen} onOpenChange={setMenuOpen}>
+      <Button
+        isIconOnly
+        aria-label={t("options")}
+        className={`transition active:scale-95 ${cssHeaderIconControl}`}
+        size="md"
+        variant="tertiary"
+      >
+        <EllipsisHorizontalIcon className={cssHeaderIcon} />
+      </Button>
+      <Dropdown.Popover className="bg-overlay z-[500]" placement="bottom end">
+        <Dropdown.Menu aria-label={t("options")}>
+          {canEdit ? (
+            <PillMenuItem
+              icon={<PlusIcon className="size-4" />}
+              id="add"
+              label={t("addRecipes")}
+              onPress={pick("add")}
+            />
+          ) : null}
+          {canEdit ? (
+            <PillMenuItem
+              icon={<PencilSquareIcon className="size-4" />}
+              id="edit"
+              label={t("editTitle")}
+              onPress={pick("edit")}
+            />
+          ) : null}
+          {canEdit ? (
+            <PillMenuItem
+              icon={<ShareIcon className="size-4" />}
+              id="share"
+              label={tActions("share")}
+              onPress={pick("share")}
+            />
+          ) : null}
+          {canDelete ? (
+            <PillMenuItem
+              danger
+              icon={<TrashIcon className="size-4" />}
+              id="delete"
+              label={t("deleteTitle")}
+              onPress={pick("delete")}
+            />
+          ) : null}
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
+  );
+}
 
 /**
  * A cookbook's own page: its own address, so it can be linked, bookmarked and
@@ -50,11 +129,9 @@ import { cssHeaderIcon, cssHeaderIconControl } from "@norish/web/config/css-toke
 export function CookbookScreen({ cookbookId }: { cookbookId: string }) {
   const router = useRouter();
   const t = useTranslations("recipes.cookbooks");
-  const tActions = useTranslations("recipes.actions");
   const { cookbook, isNotFound } = useCookbookQuery(cookbookId);
   const { deleteCookbook } = useCookbooksMutations();
   const rights = useRights();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -76,81 +153,23 @@ export function CookbookScreen({ cookbookId }: { cookbookId: string }) {
   if (!cookbook) return <CookbookSkeleton />;
 
   // Cookbooks answer to the recipe permission policy (ADR-0027).
-  const { canEdit, canDelete, sharedFrom } = rights.of(cookbook);
+  const { canEdit, sharedFrom } = rights.of(cookbook);
+  const openers = {
+    add: setAddOpen,
+    edit: setEditOpen,
+    share: setShareOpen,
+    delete: setDeleteOpen,
+  };
 
   return (
     <section aria-labelledby={COOKBOOK_HEADING_ID} className="flex min-h-0 flex-1 flex-col">
       <RecipeViewModeTabs>
         <CookbookHeader
           actions={
-            sharedFrom ? (
-              <SharedFromChip household={sharedFrom} />
-            ) : (
-              (canEdit || canDelete) && (
-                <Dropdown isOpen={menuOpen} onOpenChange={setMenuOpen}>
-                  <Button
-                    isIconOnly
-                    aria-label={t("options")}
-                    className={`transition active:scale-95 ${cssHeaderIconControl}`}
-                    size="md"
-                    variant="tertiary"
-                  >
-                    <EllipsisHorizontalIcon className={cssHeaderIcon} />
-                  </Button>
-                  <Dropdown.Popover className="bg-overlay z-[500]" placement="bottom end">
-                    <Dropdown.Menu aria-label={t("options")}>
-                      {/* The menu closes before the action runs, so its items cannot rebuild
-                        mid-exit and steal focus from the panel the action opens. */}
-                      {canEdit ? (
-                        <PillMenuItem
-                          icon={<PlusIcon className="size-4" />}
-                          id="add"
-                          label={t("addRecipes")}
-                          onPress={() => {
-                            setMenuOpen(false);
-                            setAddOpen(true);
-                          }}
-                        />
-                      ) : null}
-                      {canEdit ? (
-                        <PillMenuItem
-                          icon={<PencilSquareIcon className="size-4" />}
-                          id="edit"
-                          label={t("editTitle")}
-                          onPress={() => {
-                            setMenuOpen(false);
-                            setEditOpen(true);
-                          }}
-                        />
-                      ) : null}
-                      {canEdit ? (
-                        <PillMenuItem
-                          icon={<ShareIcon className="size-4" />}
-                          id="share"
-                          label={tActions("share")}
-                          onPress={() => {
-                            setMenuOpen(false);
-                            setShareOpen(true);
-                          }}
-                        />
-                      ) : null}
-                      {canDelete ? (
-                        <PillMenuItem
-                          danger
-                          icon={<TrashIcon className="size-4" />}
-                          id="delete"
-                          label={t("deleteTitle")}
-                          onPress={() => {
-                            setMenuOpen(false);
-                            setDeleteOpen(true);
-                          }}
-                        />
-                      ) : null}
-                    </Dropdown.Menu>
-                  </Dropdown.Popover>
-                </Dropdown>
-              )
-            )
+            <CookbookActions
+              rights={rights.of(cookbook)}
+              onOpen={(panel) => openers[panel](true)}
+            />
           }
           cookbook={cookbook}
         />
