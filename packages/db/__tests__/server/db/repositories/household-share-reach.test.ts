@@ -245,6 +245,29 @@ describe("recipe Household Shares and the view condition", () => {
     expect((await inCookbook(jones, 4)).recipes).toEqual([]);
   });
 
+  it("filters by rating before paging, so newer shared recipes leave no page short", async () => {
+    await rateRecipe(jones, soup, 5);
+    await share(smith, jones);
+    for (const name of ["Newer", "Newest"]) {
+      await createTestRecipe(smith, { name, createdAt: new Date(Date.now() + 60_000) });
+    }
+
+    const firstPage = await listRecipes(
+      viewer(jones),
+      1,
+      0,
+      undefined,
+      undefined,
+      undefined,
+      "OR",
+      "dateDesc",
+      4
+    );
+
+    expect(firstPage.recipes.map((r) => r.id)).toEqual([soup]);
+    expect(firstPage.total).toBe(1);
+  });
+
   it("keeps a favourite left on a recipe that is now only shared out of the cookbook's favourites", async () => {
     await setView("everyone");
     await setFavorite(jones, stew, true);

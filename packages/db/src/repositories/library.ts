@@ -3,7 +3,6 @@ import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import {
   and,
   asc,
-  avg,
   count,
   countDistinct,
   desc,
@@ -47,7 +46,6 @@ import {
   recipeFavorites,
   recipeIngredientFoods,
   recipeIngredients,
-  recipeRatings,
   recipes,
   recipeTags,
   tags as tagsTable,
@@ -64,6 +62,7 @@ import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
 import {
   buildPolicyCondition,
   listDashboardRecipesByIds,
+  ratedAtLeastSql,
   recipeSearchSql,
   withSharers,
 } from "./recipes";
@@ -244,15 +243,7 @@ export async function listLibrary(
       )`);
     }
 
-    if (minRating !== undefined) {
-      // In SQL rather than post-fetch, so a page of the union has no gaps.
-      const rating = qb
-        .select({ rating: avg(recipeRatings.rating) })
-        .from(recipeRatings)
-        .where(eq(recipeRatings.recipeId, recipes.id));
-
-      conditions.push(sql`COALESCE(${rating}, -1) >= ${minRating}`);
-    }
+    if (minRating !== undefined) conditions.push(ratedAtLeastSql(minRating));
 
     if (favoritesOnly) {
       conditions.push(

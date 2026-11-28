@@ -1,7 +1,9 @@
+import type { SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import {
   and,
   asc,
+  avg,
   desc,
   eq,
   exists,
@@ -58,6 +60,7 @@ import {
   recipeImages,
   recipeIngredients,
   recipeNutritionEstimates,
+  recipeRatings,
   recipes,
   recipeTags,
   recipeVideos,
@@ -667,12 +670,16 @@ export async function listRecipes(
     whereConditions.push(policyCondition);
   }
 
-  if (options?.favoritesOnly) {
-    // Same clauses the Library union applies, so the favourites toggle means
-    // the same thing inside a cookbook as it does on the Library.
+  // Favourites and ratings are the reader's own, as on the Library: never of a shared recipe.
+  if (options?.favoritesOnly || minRating !== undefined) {
     const usable = await buildPolicyCondition(ctx, recipes.householdId, "use");
 
     if (usable) whereConditions.push(usable);
+  }
+
+  if (minRating !== undefined) whereConditions.push(ratedAtLeastSql(minRating));
+
+  if (options?.favoritesOnly) {
     whereConditions.push(
       exists(
         qb
@@ -788,19 +795,17 @@ export async function listRecipes(
 
   if (!parsed.success) throw new Error("RecipeDashboardDTO parse failed");
 
-  // Filter by minimum rating if specified (post-fetch since rating is computed)
-  let filteredRecipes = parsed.data;
+  return { recipes: parsed.data, total: Number(totalCount?.[0]?.count ?? 0) };
+}
 
-  if (minRating !== undefined) {
-    filteredRecipes = parsed.data.filter(
-      (r) => r.averageRating != null && r.averageRating >= minRating
-    );
-  }
+/** A recipe whose ratings average at least `minRating`; in SQL, so a page has no gaps. */
+export function ratedAtLeastSql(minRating: number): SQL {
+  const rating = qb
+    .select({ rating: avg(recipeRatings.rating) })
+    .from(recipeRatings)
+    .where(eq(recipeRatings.recipeId, recipes.id));
 
-  return {
-    recipes: filteredRecipes,
-    total: minRating !== undefined ? filteredRecipes.length : Number(totalCount?.[0]?.count ?? 0),
-  };
+  return sql`COALESCE(${rating}, -1) >= ${minRating}`;
 }
 
 /**
@@ -2024,7 +2029,6 @@ export async function getRandomRecipeCandidates(
   const recipeIds = rows.map((r) => r.id);
 
   const { recipeFavorites } = await import("../schema/recipe-favorites");
-  const { recipeRatings } = await import("../schema/recipe-ratings");
 
   const [favoriteCounts, ratingAverages] = await Promise.all([
     db
