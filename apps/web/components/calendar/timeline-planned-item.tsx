@@ -89,8 +89,8 @@ export const TimelinePlannedItem = memo(function TimelinePlannedItem({
       ref={setNodeRef}
       className={`touch-pan-y py-1.5 ${canChange ? (isDragging ? "cursor-grabbing opacity-40" : "cursor-grab") : ""} ${layered && sharedFrom ? "ring-household rounded-xl px-1.5 ring-2" : ""}`}
       data-testid={`calendar-entry-${item.id}`}
-      {...attributes}
-      {...listeners}
+      // A shared entry is no drag handle: dnd-kit would mark it disabled, inside its open button.
+      {...(canChange ? { ...attributes, ...listeners } : {})}
     >
       <PlannedItemContent item={item} mark={mark} />
     </div>
