@@ -13,7 +13,7 @@ import type { CookbookSavedFrom } from "./share-link-copies";
 import { cookbookRecipes, cookbooks, recipes, recipeTags, tags } from "../schema";
 import { COOKBOOK_DESCRIPTION_TITLE_LIMIT, CookbookSummarySchema } from "../zodSchemas";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
-import { buildPolicyCondition, PRIMARY_IMAGE_SQL } from "./recipes";
+import { buildPolicyCondition, PRIMARY_IMAGE_SQL, withSharers } from "./recipes";
 import {
   findCookbookCopy,
   lockHouseholdCopiesTx,
@@ -278,9 +278,10 @@ export async function getCookbookRow(id: string): Promise<CookbookRow | null> {
 
 /** One cookbook, as its own page reads it, or null when out of view. */
 export async function getCookbookForViewer(
-  ctx: RecipeListContext,
+  reader: RecipeListContext,
   id: string
 ): Promise<CookbookSummaryDTO | null> {
+  const ctx = await withSharers(reader);
   const policyCondition = await buildPolicyCondition(ctx, cookbooks.householdId, "view");
   const [row] = await db
     .select(COOKBOOK_COLUMNS)
@@ -387,7 +388,7 @@ export async function listCookbookCovers(): Promise<Array<{ id: string; image: s
 
 /** Every cookbook this reader may see, under the active sort. */
 export async function listCookbooks(
-  ctx: RecipeListContext,
+  reader: RecipeListContext,
   {
     limit,
     offset = 0,
@@ -395,6 +396,7 @@ export async function listCookbooks(
     sortMode = "dateDesc",
   }: { limit: number; offset?: number; search?: string; sortMode?: SortOrder }
 ): Promise<{ cookbooks: CookbookSummaryDTO[]; total: number }> {
+  const ctx = await withSharers(reader);
   const conditions: SQL[] = [];
   const policyCondition = await buildPolicyCondition(ctx, cookbooks.householdId, "view");
 
@@ -430,11 +432,12 @@ export async function listCookbooks(
 
 /** A known set of cookbooks, in the order the caller asked for them. */
 export async function listCookbooksByIds(
-  ctx: RecipeListContext,
+  reader: RecipeListContext,
   ids: string[]
 ): Promise<CookbookSummaryDTO[]> {
   if (ids.length === 0) return [];
 
+  const ctx = await withSharers(reader);
   const policyCondition = await buildPolicyCondition(ctx, cookbooks.householdId, "view");
   const idCondition = inArray(cookbooks.id, ids);
 
@@ -455,9 +458,10 @@ export async function listCookbooksByIds(
 
 /** The cookbooks holding a recipe, as its own page lists them. */
 export async function listCookbooksForRecipe(
-  ctx: RecipeListContext,
+  reader: RecipeListContext,
   recipeId: string
 ): Promise<CookbookSummaryDTO[]> {
+  const ctx = await withSharers(reader);
   const policyCondition = await buildPolicyCondition(ctx, cookbooks.householdId, "view");
   const membership = eq(cookbookRecipes.recipeId, recipeId);
 

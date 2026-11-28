@@ -33,7 +33,7 @@ import type {
 import type { StepDto, StepInsertDto } from "@norish/shared/contracts/dto/steps";
 import type { FilterMode, SearchField, SortOrder } from "@norish/shared/contracts/store-types";
 import type { LineJoin, LineReadings } from "@norish/shared/lib/line-foods";
-import { policyReach } from "@norish/config/zod/server-config";
+import { policyReach, recipeSharesWiden } from "@norish/config/zod/server-config";
 import { db } from "@norish/db/drizzle";
 import { dbLogger } from "@norish/db/logger";
 import { entryFold } from "@norish/shared/lib/fold-name";
@@ -79,7 +79,7 @@ import {
 import { TakenIdError } from "./constraint-violation";
 import { currentHouseholdIdSql, householdMemberIdsSql } from "./household-members";
 import { lockRecipeHouseholdsTx } from "./household-rows";
-import { getHouseholdsSharingWith } from "./household-shares";
+import { getHouseholdsSharedTo, getHouseholdsSharingWith } from "./household-shares";
 import {
   attachIngredientsToRecipeByInputTx,
   getUnitsForNormalization,
@@ -331,34 +331,50 @@ export async function findExistingRecipe(
 export interface RecipeListContext {
   userId: string;
   householdId: string;
+  /** The households sharing recipes with the reader's, read once for a request (`withSharers`). */
+  sharers?: readonly string[];
 }
 
-/** The households whose recipes and cookbooks the reader views through a live recipe share;
- * none under the Everyone policy, where a share's recipes setting is inert (ADR-0045). */
+/** The households whose recipes and cookbooks the reader views through a live recipe share. */
 export async function recipeSharers(
   householdId: string,
   executor: Db = db
 ): Promise<SharingHousehold[]> {
-  const policy = await getRecipePermissionPolicy(executor);
+  return recipeSharesWiden(await getRecipePermissionPolicy(executor))
+    ? await getHouseholdsSharingWith(householdId, "recipes", executor)
+    : [];
+}
 
-  return policy.view === "everyone"
-    ? []
-    : await getHouseholdsSharingWith(householdId, "recipes", executor);
+/** The households `householdId`'s live recipe shares reach: `recipeSharers` from the other side. */
+export async function recipeShareReceivers(householdId: string): Promise<string[]> {
+  return recipeSharesWiden(await getRecipePermissionPolicy())
+    ? await getHouseholdsSharedTo(householdId, "recipes")
+    : [];
+}
+
+/** The reader with its sharers read, so every view condition of one request shares one read. */
+export async function withSharers<C extends Pick<RecipeListContext, "householdId" | "sharers">>(
+  ctx: C,
+  executor: Db = db
+): Promise<C & { sharers: readonly string[] }> {
+  if (ctx.sharers) return { ...ctx, sharers: ctx.sharers };
+
+  return { ...ctx, sharers: (await recipeSharers(ctx.householdId, executor)).map((s) => s.id) };
 }
 
 /** The Permission Policy's rule (`policyReach`) as SQL on a recipe's or cookbook's household
  * column (ADR-0027); a hidden row reads as a missing one. The shares are read once, not per row. */
 export async function buildPolicyCondition(
-  ctx: Pick<RecipeListContext, "householdId">,
+  ctx: Pick<RecipeListContext, "householdId" | "sharers">,
   householdColumn: AnyPgColumn,
   action: PolicyAction = "view",
   executor: Db = db
 ) {
   const policy = await getRecipePermissionPolicy(executor);
-  // Under the Everyone policy view reaches every household: no share to read.
   const sharers =
-    action === "view" && policy.view !== "everyone"
-      ? (await getHouseholdsSharingWith(ctx.householdId, "recipes", executor)).map((s) => s.id)
+    action === "view" && recipeSharesWiden(policy)
+      ? (ctx.sharers ??
+        (await getHouseholdsSharingWith(ctx.householdId, "recipes", executor)).map((s) => s.id))
       : [];
   const reach = policyReach(policy, action, ctx.householdId, sharers);
 

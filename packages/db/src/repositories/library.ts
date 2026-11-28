@@ -61,7 +61,12 @@ import { recipeCarriesFoldsSql } from "./list-entries";
 import { pantryCoverageSql } from "./pantry-coverage";
 import { recipeIngredientMatches, recipeSearchMatches } from "./recipe-matches";
 import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
-import { buildPolicyCondition, listDashboardRecipesByIds, recipeSearchSql } from "./recipes";
+import {
+  buildPolicyCondition,
+  listDashboardRecipesByIds,
+  recipeSearchSql,
+  withSharers,
+} from "./recipes";
 
 const qb = new QueryBuilder();
 const filterLine = alias(recipeIngredients, "filter_line");
@@ -166,9 +171,11 @@ function hasRecipeOnlyFilter(params: LibraryListParams): boolean {
  * drop cookbooks out the same way a recipe missing that data drops out.
  */
 export async function listLibrary(
-  ctx: RecipeListContext,
+  reader: RecipeListContext,
   params: LibraryListParams
 ): Promise<{ items: LibraryListItem[]; total: number }> {
+  // Both branches and the cookbook cards read the reader's shares: once, here.
+  const ctx = await withSharers(reader);
   const {
     limit,
     offset = 0,

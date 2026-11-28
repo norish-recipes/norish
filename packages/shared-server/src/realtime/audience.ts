@@ -1,8 +1,7 @@
 import { getCookbookRow } from "@norish/db/repositories/cookbooks";
-import { getHouseholdsSharedTo } from "@norish/db/repositories/household-shares";
 import { getHouseholdIdForUser } from "@norish/db/repositories/households";
 import { getPlannedItemHouseholdId } from "@norish/db/repositories/planned-items";
-import { getRecipeHouseholdIds } from "@norish/db/repositories/recipes";
+import { getRecipeHouseholdIds, recipeShareReceivers } from "@norish/db/repositories/recipes";
 import { getRecipePermissionPolicy } from "@norish/shared-server/config/server-config-loader";
 
 import type { PolicyTarget } from "./domain";
@@ -11,9 +10,7 @@ import type { PolicyTarget } from "./domain";
  * the households its live recipe shares reach too, as they view it (`buildPolicyCondition`). */
 export async function policyAudience(householdId: string): Promise<PolicyTarget> {
   const viewPolicy = (await getRecipePermissionPolicy()).view;
-
-  const sharedWith =
-    viewPolicy === "everyone" ? [] : await getHouseholdsSharedTo(householdId, "recipes");
+  const sharedWith = await recipeShareReceivers(householdId);
 
   return { viewPolicy, householdId, ...(sharedWith.length > 0 ? { sharedWith } : {}) };
 }

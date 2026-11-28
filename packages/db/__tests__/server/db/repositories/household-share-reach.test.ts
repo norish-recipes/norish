@@ -9,7 +9,12 @@ import { addRecipeToCookbook, createCookbook } from "@norish/db/repositories/coo
 import { setFavorite } from "@norish/db/repositories/favorites";
 import { getHouseholdsSharedTo } from "@norish/db/repositories/household-shares";
 import { listLibrary } from "@norish/db/repositories/library";
-import { buildPolicyCondition, recipeSharers } from "@norish/db/repositories/recipes";
+import {
+  buildPolicyCondition,
+  recipeShareReceivers,
+  recipeSharers,
+  withSharers,
+} from "@norish/db/repositories/recipes";
 import { setConfig } from "@norish/db/repositories/server-config";
 import { findCookbookCopy, findSavedRecipe } from "@norish/db/repositories/share-link-copies";
 import { householdShares, recipes, shareLinkCopies } from "@norish/db/schema";
@@ -129,6 +134,20 @@ describe("recipe Household Shares and the view condition", () => {
     expect(await getHouseholdsSharedTo(testHouseholdOf(smith), "recipes")).toEqual([
       testHouseholdOf(jones),
     ]);
+    expect(await recipeShareReceivers(testHouseholdOf(smith))).toEqual([testHouseholdOf(jones)]);
+  });
+
+  it("builds every view condition of a request from the shares read once for it", async () => {
+    await share(smith, jones);
+    const reader = await withSharers(viewer(jones));
+
+    await getTestDb().delete(householdShares);
+    const rows = await getTestDb()
+      .select({ id: recipes.id })
+      .from(recipes)
+      .where(await buildPolicyCondition(reader, recipes.householdId, "view"));
+
+    expect(rows.map((row) => row.id).filter((id) => id === stew)).toEqual([stew]);
   });
 
   it("never widens edit, delete or use", async () => {
@@ -165,6 +184,7 @@ describe("recipe Household Shares and the view condition", () => {
     await setView("everyone");
 
     expect(await recipeSharers(testHouseholdOf(jones))).toEqual([]);
+    expect(await recipeShareReceivers(testHouseholdOf(smith))).toEqual([]);
     expect(await readable(jones, "edit")).toEqual([soup]);
   });
 

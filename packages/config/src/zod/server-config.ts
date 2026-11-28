@@ -923,6 +923,12 @@ export function policyReach(
   return action === "view" ? [readerHouseholdId, ...sharers] : [readerHouseholdId];
 }
 
+/** Whether a live recipe Household Share widens view: always, except under the Everyone policy,
+ * where every household's recipes show already and a share's recipes setting is inert (ADR-0045). */
+export function recipeSharesWiden(policy: RecipePermissionPolicy): boolean {
+  return policy.view !== "everyone";
+}
+
 /** Whether a reader in `readerHouseholdId` may act on a recipe or cookbook of `rowHouseholdId`. */
 export function policyAllows(
   policy: RecipePermissionPolicy,
