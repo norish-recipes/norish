@@ -8,16 +8,22 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
 }));
 
-// The reader's household is household-1; no plan is shared with it.
-vi.mock("@norish/shared-react/reader", () => ({
-  useRights: () => ({
-    ofEntry: (entry: { householdId: string }) => ({
-      canChange: entry.householdId === "household-1",
-      sharedFrom: null,
-    }),
+// The reader's household is household-1; the Smiths share their plan with it.
+vi.mock("@norish/shared-react/calendar", () => ({
+  usePlanRights: () => ({
+    ofEntry: (entry: { householdId: string; itemType: string; recipeId: string | null }) => {
+      const canChange = entry.householdId === "household-1";
+
+      return {
+        canChange,
+        sharedFrom: null,
+        opens: canChange ? "entry" : entry.recipeId ? "recipe" : null,
+        mark: null,
+        ringed: false,
+      };
+    },
   }),
 }));
-vi.mock("@norish/shared-react/calendar", () => ({ usePlanSwitch: () => ({ plan: undefined }) }));
 
 vi.mock("@/hooks/use-recipe-prefetch", () => ({
   useRecipePrefetch: () => vi.fn(),

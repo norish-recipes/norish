@@ -15,7 +15,11 @@ import { useWindowSize } from "usehooks-ts";
 
 import type { CalendarEntry } from "@norish/shared-react/calendar";
 import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
-import { useCalendarRangeQuery, usePlanSwitch } from "@norish/shared-react/calendar";
+import {
+  useCalendarRangeQuery,
+  usePlanRights,
+  usePlanSwitch,
+} from "@norish/shared-react/calendar";
 import { dateKey, eachDayOfInterval, parseDateKey } from "@norish/shared/lib/helpers";
 
 import { DesktopDayCard } from "./desktop-day-card";
@@ -46,7 +50,8 @@ export function DesktopTimeline({
   const locale = useLocale();
 
   const { range, isGrowing, grow, calendarData, isLoading } = useCalendarRangeQuery();
-  const { showsOwn, choices } = usePlanSwitch();
+  const { choices } = usePlanSwitch();
+  const { canAdd } = usePlanRights();
   const hasSwitch = choices.length > 0;
 
   // Responsive column count: 3 for lg+, 2 for md
@@ -229,7 +234,7 @@ export function DesktopTimeline({
                           items={items}
                           monthFormatter={monthFormatter}
                           weekdayFormatter={weekdayFormatter}
-                          canAdd={showsOwn}
+                          canAdd={canAdd}
                           onAddItem={onAddItem}
                           onNoteClick={onNoteClick}
                           onRecipeClick={onRecipeClick}

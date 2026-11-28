@@ -15,6 +15,8 @@ const held = vi.hoisted(() => ({
   back: vi.fn(),
   replace: vi.fn(),
   toRecipe: vi.fn(),
+  // The Reader's household; another's entry is on a shared plan.
+  household: "household",
 }));
 
 vi.mock(
@@ -76,6 +78,10 @@ vi.mock("@norish/shared-react/calendar", async (importOriginal) => ({
     range: { startISO: "2026-10-29", endISO: "2026-11-26" },
   }),
   usePlannedItemText: () => (item: PlannedItemFromQuery) => ({ title: item.title, subtitle: null }),
+  usePlanRights: () => ({
+    isLoading: false,
+    ofEntry: (item: PlannedItemFromQuery) => ({ canChange: item.householdId === held.household }),
+  }),
 }));
 
 const { PlannedItemScreen } = await import("../screens/planned-item-screen");
@@ -191,6 +197,21 @@ describe("PlannedItemScreen", () => {
     fireEvent.click(screen.getByTestId("planned-item-confirm"));
 
     expect(held.saveItem).toHaveBeenCalledExactlyOnceWith("note-1", { date: "2026-11-13" });
+  });
+
+  it("offers nothing for a shared plan's entry, and closes", () => {
+    held.items = [{ ...note, householdId: "smiths", itemType: "recipe", recipeId: "r1" }];
+    render(<PlannedItemScreen />);
+
+    for (const action of [
+      "common.actions.remove",
+      "recipes.actions.shareLink",
+      "navbar.nav.groceries",
+    ]) {
+      expect(screen.queryByTestId(`planned-item-action-${action}`)).toBeNull();
+    }
+    expect(screen.queryByTestId("planned-item-confirm")).toBeNull();
+    expect(held.back).toHaveBeenCalledTimes(1);
   });
 
   it("removes only once the confirm is accepted", () => {

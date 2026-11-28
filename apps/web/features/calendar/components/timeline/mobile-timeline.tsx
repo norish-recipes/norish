@@ -22,7 +22,11 @@ import { useWindowSize } from "usehooks-ts";
 
 import type { CalendarEntry } from "@norish/shared-react/calendar";
 import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
-import { useCalendarRangeQuery, usePlanSwitch } from "@norish/shared-react/calendar";
+import {
+  useCalendarRangeQuery,
+  usePlanRights,
+  usePlanSwitch,
+} from "@norish/shared-react/calendar";
 import { dateKey } from "@norish/shared/lib/helpers";
 
 import { TimelineScrollToToday } from "./timeline-scroll-to-today";
@@ -56,7 +60,8 @@ export function MobileTimeline({
   const locale = useLocale();
 
   const { days: allDays, isGrowing, grow, calendarData, isLoading } = useCalendarRangeQuery();
-  const { showsOwn, choices } = usePlanSwitch();
+  const { choices } = usePlanSwitch();
+  const { canAdd } = usePlanRights();
   const hasSwitch = choices.length > 0;
 
   const dayKeys = useMemo(() => allDays.map((d) => dateKey(d)), [allDays]);
@@ -198,7 +203,7 @@ export function MobileTimeline({
                     isDragOver={dragOverDateKey === key}
                     isToday={isToday}
                     items={items}
-                    canAdd={showsOwn}
+                    canAdd={canAdd}
                     onAddItem={onAddItem}
                     onNoteClick={onNoteClick}
                     onRecipeClick={onRecipeClick}

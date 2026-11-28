@@ -16,24 +16,31 @@ import { TextField } from "heroui-native";
 import { useIntl } from "react-intl";
 
 import type { PlannedItemFromQuery } from "@norish/shared/contracts";
-import { useCalendarRangeQuery, usePlannedItemText } from "@norish/shared-react/calendar";
+import {
+  useCalendarRangeQuery,
+  usePlannedItemText,
+  usePlanRights,
+} from "@norish/shared-react/calendar";
 import { isRecipeItem, isRecipeOutOfView } from "@norish/shared-react/calendar/todays-meals";
 import { usePlatform } from "@norish/shared-react/platform";
 
 /** A planned item's sheet: a draft of its note's text, day and slot that Save writes as one change
- * and Close drops, its recipe, its groceries, its Share Links, and Remove after a confirm. */
+ * and Close drops, its recipe, its groceries, its Share Links, and Remove after a confirm. Only the
+ * Reader's own entry has one: a shared plan's closes, offering nothing. */
 export function PlannedItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { calendarData, isRead } = useCalendarRangeQuery();
   const items = Object.values(calendarData).flat();
   const item = items.find((candidate) => candidate.id === id);
-  const gone = isRead && !item;
+  const rights = usePlanRights();
+  const mine = item !== undefined && rights.ofEntry(item).canChange;
+  const gone = isRead && !rights.isLoading && !mine;
 
   const sheet = useSheetPresenting();
 
   useCloseWhenGone(gone);
 
-  return item ? (
+  return item && mine ? (
     <PlannedItemSheet item={item} sheet={sheet} />
   ) : (
     <PlannedItemSkeleton name="planned-item" />

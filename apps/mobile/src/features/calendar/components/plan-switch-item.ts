@@ -4,13 +4,10 @@ import type { IntlShape } from "react-intl";
 import type { PlanChoice, usePlanSwitch } from "@norish/shared-react/calendar";
 
 /** A choice's name: a household's, or both (all) plans layered. */
-function choiceLabel(intl: IntlShape, choice: PlanChoice) {
-  if (choice.kind !== "all") return choice.name;
-
-  return intl.formatMessage({
-    id: choice.households > 1 ? "calendar.plans.all" : "calendar.plans.both",
-  });
-}
+const choiceLabel = (intl: IntlShape, choice: PlanChoice) =>
+  choice.kind === "all"
+    ? intl.formatMessage({ id: `calendar.plans.${choice.message}` })
+    : choice.name;
 
 /** The plan switch as a glass bar menu beside the avatar: the own plan, each sharing household's,
  * or both; none while no meal plan is shared with the household. */

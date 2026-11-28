@@ -14,11 +14,11 @@ type Held = { householdId: string | null; plan: SharedPlan | undefined };
 const planStore = createStore<Held>(() => ({ householdId: null, plan: undefined }));
 
 /** One choice of the plan switch, by a key unique among them: the Reader's own plan, one sharing
- * household's, or all of them layered into the own one. */
+ * household's by `name`, or all layered into the own one, `message` "both" for one sharer. */
 export type PlanChoice = { key: string; plan: SharedPlan | undefined } & (
   | { kind: "own"; name: string }
   | { kind: "household"; name: string }
-  | { kind: "all"; households: number }
+  | { kind: "all"; message: "both" | "all" }
 );
 
 /**
@@ -45,7 +45,12 @@ export function usePlanSwitch() {
             plan: { householdId: sharer.id },
             name: sharer.name,
           })),
-          { key: "all", kind: "all", plan: "all", households: planSharers.length },
+          {
+            key: "all",
+            kind: "all",
+            plan: "all",
+            message: planSharers.length > 1 ? "all" : "both",
+          },
         ]
       : [];
 

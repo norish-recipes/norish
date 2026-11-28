@@ -21,9 +21,10 @@ import type { CalendarEntry } from "@norish/shared-react/calendar";
 import {
   useCalendarMutations,
   useCalendarRangeQuery,
+  usePlanRights,
   usePlanSwitch,
 } from "@norish/shared-react/calendar";
-import { useRights, useToday } from "@norish/shared-react/reader";
+import { useToday } from "@norish/shared-react/reader";
 import { dateKey } from "@norish/shared/lib/helpers";
 
 import type { TimelineRow } from "../utils/timeline-rows";
@@ -66,7 +67,7 @@ export function CalendarScreen() {
   const { days, grow, calendarData, isRead } = useCalendarRangeQuery();
   const { moveItem } = useCalendarMutations();
   const planSwitch = usePlanSwitch();
-  const rights = useRights();
+  const rights = usePlanRights();
   const listRef = useRef<DragListHandle>(null);
   // What the list shows, which a held drop keeps apart from `rows`.
   const shownRowsRef = useRef<TimelineRow[]>([]);
@@ -139,16 +140,16 @@ export function CalendarScreen() {
 
   // An own entry opens its sheet; a shared plan's recipe its page, read-only; its note nothing.
   const openEntry = (item: CalendarEntry) => {
-    if (rights.ofEntry(item).canChange) {
+    const opens = rights.ofEntry(item).opens;
+    const recipeId = item.recipeId;
+
+    if (opens === "entry") {
       return () => router.push({ pathname: TAB_ROUTES.calendar.item, params: { id: item.id } });
     }
-    if (item.itemType === "recipe" && item.recipeId) {
-      const recipeId = item.recipeId;
 
-      return () => router.push(sharedEntryRoute(recipeId, item.id));
-    }
-
-    return undefined;
+    return opens === "recipe" && recipeId
+      ? () => router.push(sharedEntryRoute(recipeId, item.id))
+      : undefined;
   };
 
   // The tab pressed again while the Calendar shows returns to today.
@@ -199,8 +200,8 @@ export function CalendarScreen() {
           edgeInsets={{ top: barBottom, bottom: tabListBottomInset(homeIndicator) }}
           // The rows the list shows, which a held row keeps still while `rows` moves on.
           getItemLayout={(shown, index) => ({ ...rowLayout(shown ?? [], index, fontScale), index })}
-          // Only the reader's own entries lift; a shared plan's stay where they are.
-          canLift={(item) => rights.ofEntry(item.item).canChange}
+          // Only the reader's own entries lift, on a plan that takes a drop; a shared plan's stay put.
+          canLift={(item) => rights.canAdd && rights.ofEntry(item.item).canChange}
           initialNumToRender={12}
           initialScrollIndex={openIndex < 0 ? undefined : openIndex}
           // As web: a drop lands on its day by the rule, which outlines the day and draws no line.
@@ -218,7 +219,7 @@ export function CalendarScreen() {
                   heading={heading}
                   // Nothing is added to another household's plan.
                   onAdd={
-                    planSwitch.showsOwn
+                    rights.canAdd
                       ? () =>
                           router.push({
                             pathname: TAB_ROUTES.calendar.planRecipe,
@@ -237,11 +238,7 @@ export function CalendarScreen() {
               entering={fresh.has(row) ? SPRING_FADE_IN : undefined}
               exiting={SPRING_FADE_OUT}
             >
-              <PlannedItemRow
-                layered={planSwitch.plan === "all"}
-                row={row}
-                onOpen={openEntry(row.item)}
-              />
+              <PlannedItemRow row={row} onOpen={openEntry(row.item)} />
             </Animated.View>
           )}
           rows={rows}
@@ -253,7 +250,7 @@ export function CalendarScreen() {
           onDrop={(drop) => {
             const plan = planTimelineDrop(drop, calendarData);
 
-            if (!plan) return false;
+            if (!plan || !rights.canAdd) return false;
             moveItem(plan.itemId, plan.date, plan.slot, plan.index);
 
             return true;

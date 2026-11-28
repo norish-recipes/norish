@@ -39,7 +39,7 @@ export function PlanToggle() {
               id={choice.key}
             >
               {index > 0 && <ToggleButtonGroup.Separator />}
-              {choice.kind === "all" ? t(choice.households > 1 ? "all" : "both") : choice.name}
+              {choice.kind === "all" ? t(choice.message) : choice.name}
             </ToggleButton>
           ))}
         </ToggleButtonGroup>

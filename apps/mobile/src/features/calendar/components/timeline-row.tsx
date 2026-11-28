@@ -12,9 +12,9 @@ import { spokenLabel } from "@/lib/spoken-label";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
-import { usePlannedItemText } from "@norish/shared-react/calendar";
+import type { EntryMark } from "@norish/shared-react/calendar";
+import { usePlannedItemText, usePlanRights } from "@norish/shared-react/calendar";
 import { slotTranslationKeys } from "@norish/shared-react/calendar/todays-meals";
-import { useRights } from "@norish/shared-react/reader";
 
 import type { TimelineHeading, TimelineItem } from "../utils/timeline-rows";
 import {
@@ -109,44 +109,30 @@ export function SlotLabelRow({ heading }: { heading: Extract<TimelineHeading, { 
   );
 }
 
-/** An own entry added from a shared one stands for both: a solid accent chip names them. */
-function JoinedChip({ name }: { name: string }) {
+/** An entry's chip: a solid accent one naming both households for an own entry joined with a
+ * shared one, else the shared plan's household. */
+function EntryChip({ mark }: { mark: EntryMark }) {
   const intl = useIntl();
+
+  if (mark.kind === "shared") return <SharedFromMark inline household={mark.household} />;
 
   return (
     <View className="bg-accent h-6 max-w-40 flex-row items-center rounded-full px-2">
       <Text className="text-accent-foreground text-xs font-medium" numberOfLines={1}>
-        {intl.formatMessage({ id: "calendar.plans.withHousehold" }, { name })}
+        {intl.formatMessage({ id: "calendar.plans.withHousehold" }, { name: mark.household.name })}
       </Text>
     </View>
   );
 }
 
 /** A planned item: its photo or a note's tile, its name and details; a tap opens it (`onOpen`), a
- * hold lifts the reader's own. With both plans `layered`, a shared plan's entry wears its
- * household's chip and a ring. */
-export function PlannedItemRow({
-  row,
-  onOpen,
-  layered = false,
-}: {
-  row: TimelineItem;
-  onOpen?: () => void;
-  layered?: boolean;
-}) {
+ * hold lifts the reader's own. Its chip and ring come from the calendar's rights answer. */
+export function PlannedItemRow({ row, onOpen }: { row: TimelineItem; onOpen?: () => void }) {
   const { fontScale } = useWindowDimensions();
   const { title, subtitle } = usePlannedItemText()(row.item);
-  const rights = useRights();
-  const { sharedFrom } = rights.ofEntry(row.item);
-  const joined = row.item.joinedWith
-    ? rights.ofEntry({ householdId: row.item.joinedWith }).sharedFrom
-    : null;
-  const ringed = layered && sharedFrom !== null;
-  const mark = joined ? (
-    <JoinedChip name={joined.name} />
-  ) : ringed ? (
-    <SharedFromMark inline household={sharedFrom} />
-  ) : null;
+  const { mark, ringed } = usePlanRights().ofEntry(row.item);
+  const chip = mark ? <EntryChip mark={mark} /> : null;
+
   const lifted = useIsLifted();
   const carried = useIsCarried();
   const edge = { top: false, bottom: row.lastOfDay };
@@ -167,7 +153,7 @@ export function PlannedItemRow({
         testID={`calendar-item-${row.item.id}`}
         onPress={onOpen}
       >
-        <PlannedItemLine height={line} mark={mark} subtitle={subtitle} title={title}>
+        <PlannedItemLine height={line} mark={chip} subtitle={subtitle} title={title}>
           <PlannedThumb
             className={`size-[52px] rounded-[14px] ${ringed ? "border-household border-2" : ""}`}
             item={row.item}

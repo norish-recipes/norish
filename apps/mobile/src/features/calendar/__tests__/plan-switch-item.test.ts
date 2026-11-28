@@ -9,7 +9,7 @@ const SMITHS = "11111111-1111-4111-8111-111111111111";
 const CHOICES: PlanChoice[] = [
   { key: "own", kind: "own", plan: undefined, name: "Snug Bowl" },
   { key: SMITHS, kind: "household", plan: { householdId: SMITHS }, name: "The Smiths" },
-  { key: "all", kind: "all", plan: "all", households: 1 },
+  { key: "all", kind: "all", plan: "all", message: "both" },
 ];
 
 const switchOf = (choices: PlanChoice[], selected = "own") => ({

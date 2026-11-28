@@ -7,10 +7,9 @@ import { useRecipePrefetch } from "@/hooks/use-recipe-prefetch";
 import { useDraggable } from "@dnd-kit/core";
 import { useTranslations } from "next-intl";
 
-import type { CalendarEntry } from "@norish/shared-react/calendar";
+import type { CalendarEntry, EntryMark } from "@norish/shared-react/calendar";
 import type { PlannedItemFromQuery } from "@norish/shared/contracts";
-import { usePlanSwitch } from "@norish/shared-react/calendar";
-import { useRights } from "@norish/shared-react/reader";
+import { usePlanRights } from "@norish/shared-react/calendar";
 
 import { PlannedItemContent } from "./planned-item-content";
 
@@ -24,13 +23,16 @@ type TimelinePlannedItemProps = {
 export const sharedEntryPath = (item: PlannedItemFromQuery) =>
   `/recipes/${item.recipeId}?entry=${item.id}`;
 
-/** An own entry added from a shared one stands for both: a solid accent chip names them. */
-function JoinedChip({ name }: { name: string }) {
+/** An entry's chip: a solid accent one naming both households for an own entry joined with a
+ * shared one, else the shared plan's household. */
+function EntryChip({ mark }: { mark: EntryMark }) {
   const t = useTranslations("calendar.plans");
+
+  if (mark.kind === "shared") return <SharedFromChip household={mark.household} />;
 
   return (
     <span className="bg-accent text-accent-foreground inline-flex h-6 max-w-40 shrink-0 items-center rounded-full px-2 text-xs font-medium">
-      <span className="truncate">{t("withHousehold", { name })}</span>
+      <span className="truncate">{t("withHousehold", { name: mark.household.name })}</span>
     </span>
   );
 }
@@ -41,12 +43,7 @@ export const TimelinePlannedItem = memo(function TimelinePlannedItem({
   onRecipeClick,
 }: TimelinePlannedItemProps) {
   const router = useRouter();
-  const rights = useRights();
-  const { canChange, sharedFrom } = rights.ofEntry(item);
-  const joined = item.joinedWith
-    ? rights.ofEntry({ householdId: item.joinedWith }).sharedFrom
-    : null;
-  const layered = usePlanSwitch().plan === "all";
+  const { canChange, opens, mark, ringed } = usePlanRights().ofEntry(item);
 
   const { setNodeRef, attributes, listeners, isDragging } = useDraggable({
     id: item.id,
@@ -63,41 +60,33 @@ export const TimelinePlannedItem = memo(function TimelinePlannedItem({
   // Prefetch recipe data when item enters viewport
   const prefetchRef = useRecipePrefetch(item.recipeId ?? "", isRecipe && !!item.recipeId);
 
-  const opensShared = !canChange && isRecipe && !!item.recipeId;
-
   const handleClick = () => {
-    if (opensShared) router.push(sharedEntryPath(item));
-    else if (!canChange) return;
+    if (opens === "recipe") router.push(sharedEntryPath(item));
+    else if (opens !== "entry") return;
     else if (isRecipe && onRecipeClick) onRecipeClick(item);
     else if (!isRecipe && onNoteClick) onNoteClick(item);
   };
 
   const handleDoubleClick = () => {
-    if (canChange && isRecipe && item.recipeId) {
+    if (opens === "entry" && isRecipe && item.recipeId) {
       router.push(`/recipes/${item.recipeId}`);
     }
   };
 
-  const mark = joined ? (
-    <JoinedChip name={joined.name} />
-  ) : layered && sharedFrom ? (
-    <SharedFromChip household={sharedFrom} />
-  ) : null;
-
   const content = (
     <div
       ref={setNodeRef}
-      className={`touch-pan-y py-1.5 ${canChange ? (isDragging ? "cursor-grabbing opacity-40" : "cursor-grab") : ""} ${layered && sharedFrom ? "ring-household rounded-xl px-1.5 ring-2" : ""}`}
+      className={`touch-pan-y py-1.5 ${canChange ? (isDragging ? "cursor-grabbing opacity-40" : "cursor-grab") : ""} ${ringed ? "ring-household rounded-xl px-1.5 ring-2" : ""}`}
       data-testid={`calendar-entry-${item.id}`}
       // A shared entry is no drag handle: dnd-kit would mark it disabled, inside its open button.
       {...(canChange ? { ...attributes, ...listeners } : {})}
     >
-      <PlannedItemContent item={item} mark={mark} />
+      <PlannedItemContent item={item} mark={mark ? <EntryChip mark={mark} /> : null} />
     </div>
   );
 
   // Wrap in button for click handling: an own entry opens its panel, a shared recipe its page.
-  if (opensShared || (canChange && (onRecipeClick || onNoteClick))) {
+  if (opens === "recipe" || (opens === "entry" && (onRecipeClick || onNoteClick))) {
     return (
       <div ref={prefetchRef}>
         <button

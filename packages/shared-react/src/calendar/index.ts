@@ -4,6 +4,7 @@ export { useCalendarMutations } from "./use-calendar-mutations";
 export { calendarInput, useCalendarQuery } from "./use-calendar-query";
 export { byPlanOrder, planEntries, type CalendarEntry } from "./plan-entries";
 export { samePlan, usePlanSwitch, type PlanChoice } from "./plan-switch";
+export { usePlanRights, type EntryMark, type PlannedEntryRights } from "./plan-rights";
 export { useCalendarRangeRead } from "./use-calendar-range-read";
 export { useCalendarRangeQuery } from "./use-calendar-range-query";
 export { useCalendarSubscription } from "./use-calendar-subscription";
