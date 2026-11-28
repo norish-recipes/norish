@@ -2,7 +2,7 @@
 
 **What to build:** The 0.28.0-beta release notes and the docs pages for household sharing. Terra writes them, following `docs/agents/feature-docs.md`.
 
-**Blocked by:** 02–10
+**Blocked by:** 02–10, 12
 
 **Status:** ready-for-agent
 
