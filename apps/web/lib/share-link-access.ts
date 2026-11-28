@@ -26,10 +26,6 @@ export async function getSharedCookbookCoverByToken(
   return share?.cookbookId && filename ? { cookbookId: share.cookbookId, filename } : null;
 }
 
-export function getSharedRecipeMediaCacheControl(): string {
-  return "no-store";
-}
-
 /** A refusal or the media a shared recipe serves; each route names its own serving. */
 export async function serveSharedRecipeMedia(
   token: string | undefined,
@@ -40,5 +36,5 @@ export async function serveSharedRecipeMedia(
 
   if (!sharedRecipeId) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  return serve(sharedRecipeId, getSharedRecipeMediaCacheControl());
+  return serve(sharedRecipeId, "no-store");
 }

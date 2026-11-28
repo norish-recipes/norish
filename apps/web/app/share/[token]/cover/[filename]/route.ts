@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
 import { serveCookbookMedia } from "@/lib/recipe-media";
-import {
-  getSharedCookbookCoverByToken,
-  getSharedRecipeMediaCacheControl,
-} from "@/lib/share-link-access";
+import { getSharedCookbookCoverByToken } from "@/lib/share-link-access";
 
 export const runtime = "nodejs";
 
@@ -18,5 +15,5 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  return serveCookbookMedia(req, cover.cookbookId, filename, getSharedRecipeMediaCacheControl());
+  return serveCookbookMedia(req, cover.cookbookId, filename, "no-store");
 }
