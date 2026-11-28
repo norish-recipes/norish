@@ -43,8 +43,8 @@ import { currentHouseholdIdSql } from "./household-members";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
 import {
-  accountCanViewRecipe,
-  accountViewCondition,
+  accountCanUseRecipe,
+  accountUseCondition,
   buildPolicyCondition,
   getRecipeFull,
 } from "./recipes";
@@ -76,7 +76,7 @@ type ShareTargetKind = {
 const SHARE_TARGETS: Record<ShareLinkTargetDto["kind"], ShareTargetKind> = {
   recipe: {
     field: "recipeId",
-    makerMayView: (share, id) => accountCanViewRecipe(share.userId, id, "use"),
+    makerMayView: (share, id) => accountCanUseRecipe(share.userId, id),
     openRecipe: async (_share, id, recipeId) => (recipeId === null ? id : null),
   },
   cookbook: {
@@ -86,10 +86,7 @@ const SHARE_TARGETS: Record<ShareLinkTargetDto["kind"], ShareTargetKind> = {
         .select({ id: cookbooks.id })
         .from(cookbooks)
         .where(
-          and(
-            eq(cookbooks.id, id),
-            await accountViewCondition(share.userId, cookbooks.householdId, "use")
-          )
+          and(eq(cookbooks.id, id), await accountUseCondition(share.userId, cookbooks.householdId))
         );
 
       return row !== undefined;
@@ -241,8 +238,8 @@ export async function getShareLinkInventoryByUserId(
   userId: string
 ): Promise<ShareLinkInventoryDto[]> {
   const [recipeView, cookbookView] = await Promise.all([
-    accountViewCondition(userId, recipes.householdId, "use"),
-    accountViewCondition(userId, cookbooks.householdId, "use"),
+    accountUseCondition(userId, recipes.householdId),
+    accountUseCondition(userId, cookbooks.householdId),
   ]);
   const rows = await joinTargets(
     db
@@ -480,7 +477,7 @@ export async function getSharedPlannedRecipe(share: ShareLinkDto): Promise<Plann
   return selectPlannedRecipe(
     share.plannedItemId,
     inArray(plannedItems.householdId, currentHouseholdIdSql(share.userId)),
-    await accountViewCondition(share.userId, recipes.householdId, "use")
+    await accountUseCondition(share.userId, recipes.householdId)
   );
 }
 
@@ -488,7 +485,7 @@ export async function getSharedPlannedRecipe(share: ShareLinkDto): Promise<Plann
 async function sharedMembersCondition(share: ShareLinkDto, cookbookId: string) {
   return and(
     eq(cookbookRecipes.cookbookId, cookbookId),
-    await accountViewCondition(share.userId, recipes.householdId, "use")
+    await accountUseCondition(share.userId, recipes.householdId)
   );
 }
 

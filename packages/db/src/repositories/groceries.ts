@@ -17,7 +17,7 @@ import {
 
 import type { IngredientRef } from "./ingredient-aliases";
 import { assertOwnReferences, householdRow, householdRows, ownRowIds } from "./household-rows";
-import { buildPolicyCondition } from "./recipes";
+import { buildPolicyCondition, usableBy } from "./recipes";
 
 /** A grocery as its household reads it: its recipe line only while the household may use that
  * recipe, so a line from one out of reach (or only shared with it) carries no reference to it. */
@@ -561,31 +561,40 @@ export async function assignGroceryToStore(
   return validatedUpdate.data;
 }
 
+/** A recipe line's recipe, and whether the household may use it or only views it through a share. */
+export type GroceryRecipeInfo = { recipeId: string; recipeName: string; usable: boolean };
+
 /**
  * The recipe of each grocery line a recipe added, by recipe line id, for the recipes the
- * household may use (or `view`) now. A line of one out of reach is left out: it lists with the
- * hand-added.
+ * household may view now. A line of one out of view is left out: it lists with the hand-added.
  */
 export async function getRecipeInfoForGroceries(
   recipeIngredientIds: string[],
-  householdId: string,
-  action: "view" | "use" = "use"
-): Promise<Map<string, { recipeId: string; recipeName: string }>> {
+  householdId: string
+): Promise<Map<string, GroceryRecipeInfo>> {
   if (recipeIngredientIds.length === 0) return new Map();
 
-  const viewable = await buildPolicyCondition({ householdId }, recipes.householdId, action);
+  const reader = { householdId };
+  const [viewable, usable] = await Promise.all([
+    buildPolicyCondition(reader, recipes.householdId, "view"),
+    usableBy(reader),
+  ]);
 
   const rows = await db
     .select({
       recipeIngredientId: recipeIngredients.id,
       recipeId: recipes.id,
       recipeName: recipes.name,
+      householdId: recipes.householdId,
     })
     .from(recipeIngredients)
     .innerJoin(recipes, eq(recipeIngredients.recipeId, recipes.id))
     .where(and(inArray(recipeIngredients.id, recipeIngredientIds), viewable));
 
   return new Map(
-    rows.map((r) => [r.recipeIngredientId, { recipeId: r.recipeId, recipeName: r.recipeName }])
+    rows.map((r) => [
+      r.recipeIngredientId,
+      { recipeId: r.recipeId, recipeName: r.recipeName, usable: usable(r.householdId) },
+    ])
   );
 }

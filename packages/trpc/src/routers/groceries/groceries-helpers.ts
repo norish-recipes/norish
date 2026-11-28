@@ -145,8 +145,9 @@ export async function listGroceriesData(ctx: GroceryProcedureContext) {
   const recipeInfoMap = await getRecipeInfoForGroceries(recipeIngredientIds, ctx.householdId);
   const recipeMap: Record<string, { recipeId: string; recipeName: string }> = {};
 
-  for (const [key, value] of recipeInfoMap) {
-    recipeMap[key] = value;
+  // A line of a recipe only shared with the household names none.
+  for (const [key, { recipeId, recipeName, usable }] of recipeInfoMap) {
+    if (usable) recipeMap[key] = { recipeId, recipeName };
   }
 
   log.debug(
@@ -177,16 +178,14 @@ export async function createGroceriesData(
       )
     ),
   ];
-  const viewable = await getRecipeInfoForGroceries(fromRecipes, ctx.householdId, "view");
+  const lines = await getRecipeInfoForGroceries(fromRecipes, ctx.householdId);
 
-  if (fromRecipes.some((lineId) => !viewable.has(lineId))) {
+  if (fromRecipes.some((lineId) => !lines.has(lineId))) {
     throw new TRPCError({ code: "NOT_FOUND", message: "Recipe not found" });
   }
   // A line from a recipe only shared with the household lists as hand-added: no reference to it.
-  const usable = await getRecipeInfoForGroceries(fromRecipes, ctx.householdId);
-
   const input = asked.map((g) =>
-    g.recipeIngredientId && viewable.has(g.recipeIngredientId) && !usable.has(g.recipeIngredientId)
+    g.recipeIngredientId && lines.get(g.recipeIngredientId)?.usable === false
       ? { ...g, recipeIngredientId: null }
       : g
   );

@@ -659,18 +659,16 @@ describe("grocery names through Ingredient Aliases", () => {
         },
       ])
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
-    expect(getRecipeInfoForGroceries).toHaveBeenCalledWith(
-      expect.any(Array),
-      ctx.householdId,
-      "view"
-    );
+    expect(getRecipeInfoForGroceries).toHaveBeenCalledWith(expect.any(Array), ctx.householdId);
   });
 
   it("stores a new grocery with the alias its name resolved to, and its text as written", async () => {
     const recipeIngredientId = crypto.randomUUID();
 
     getRecipeInfoForGroceries.mockResolvedValue(
-      new Map([[recipeIngredientId, { recipeId: crypto.randomUUID(), recipeName: "Soup" }]])
+      new Map([
+        [recipeIngredientId, { recipeId: crypto.randomUUID(), recipeName: "Soup", usable: true }],
+      ])
     );
 
     await createGroceriesData(ctx, [
@@ -707,6 +705,33 @@ describe("grocery names through Ingredient Aliases", () => {
       ],
       expect.anything(),
       TX
+    );
+  });
+
+  it("adds a line from a recipe only shared with the household as hand-added, in one read", async () => {
+    const recipeIngredientId = crypto.randomUUID();
+
+    getRecipeInfoForGroceries.mockResolvedValue(
+      new Map([
+        [recipeIngredientId, { recipeId: crypto.randomUUID(), recipeName: "Soup", usable: false }],
+      ])
+    );
+
+    await createGroceriesData(ctx, [
+      {
+        id: crypto.randomUUID(),
+        name: "onions",
+        unit: null,
+        amount: 2,
+        isDone: false,
+        recipeIngredientId,
+      },
+    ]);
+
+    expect(getRecipeInfoForGroceries).toHaveBeenCalledOnce();
+    expect(resolveGroceryNames).toHaveBeenCalledWith(
+      [expect.objectContaining({ name: "onions", recipeIngredientId: null })],
+      expect.anything()
     );
   });
 

@@ -378,19 +378,15 @@ export async function buildPolicyCondition(
     : inArray(householdColumn, reach);
 }
 
-/** The condition for an account read by its id, in the household it is in now. */
-export async function accountViewCondition(
-  userId: string,
-  householdColumn: AnyPgColumn,
-  action: PolicyAction = "view"
-) {
+/** What an account read by its id may use, in the household it is in now: never a row it only
+ * sees through a Household Share. */
+export async function accountUseCondition(userId: string, householdColumn: AnyPgColumn) {
   const [current] = await currentHouseholdIdSql(userId);
 
-  return current ? buildPolicyCondition(current, householdColumn, action) : sql`false`;
+  return current ? buildPolicyCondition(current, householdColumn, "use") : sql`false`;
 }
 
-/** A recipe with this URL the account may use now, for an import to end on instead; never one it
- * sees only through a Household Share. */
+/** A recipe with this URL the account may use now, for an import to end on instead. */
 export async function findRecipeIdByUrlForAccount(
   url: string,
   userId: string
@@ -398,26 +394,18 @@ export async function findRecipeIdByUrlForAccount(
   const [row] = await db
     .select({ id: recipes.id })
     .from(recipes)
-    .where(
-      and(eq(recipes.url, url), await accountViewCondition(userId, recipes.householdId, "use"))
-    )
+    .where(and(eq(recipes.url, url), await accountUseCondition(userId, recipes.householdId)))
     .limit(1);
 
   return row?.id ?? null;
 }
 
-/** Whether the account, in its household now, may view (or `use`) the recipe. */
-export async function accountCanViewRecipe(
-  userId: string,
-  recipeId: string,
-  action: "view" | "use" = "view"
-): Promise<boolean> {
+/** Whether the account, in its household now, may use the recipe. */
+export async function accountCanUseRecipe(userId: string, recipeId: string): Promise<boolean> {
   const [row] = await db
     .select({ id: recipes.id })
     .from(recipes)
-    .where(
-      and(eq(recipes.id, recipeId), await accountViewCondition(userId, recipes.householdId, action))
-    );
+    .where(and(eq(recipes.id, recipeId), await accountUseCondition(userId, recipes.householdId)));
 
   return row !== undefined;
 }
@@ -598,7 +586,7 @@ type DashboardRow = {
 
 /** Whether a reader may use a row of a household: one it only views through a Household Share
  * carries none of that household's ratings or favourites. */
-async function usableBy(reader: Pick<RecipeListContext, "householdId">) {
+export async function usableBy(reader: Pick<RecipeListContext, "householdId">) {
   const reach = policyReach(await getRecipePermissionPolicy(), "use", reader.householdId);
 
   return (householdId: string) => reach === null || reach.includes(householdId);

@@ -244,7 +244,7 @@ describe("the Permission Policy over two households", () => {
 
     await setView("everyone");
     expect(await getRecipeInfoForGroceries([line.id], testHouseholdOf(ann))).toEqual(
-      new Map([[line.id, { recipeId: stew, recipeName: "Stew" }]])
+      new Map([[line.id, { recipeId: stew, recipeName: "Stew", usable: true }]])
     );
   });
 
