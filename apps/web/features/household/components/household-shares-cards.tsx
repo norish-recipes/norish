@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SettingsCard } from "@/components/settings/settings-card";
+import { SkeletonRows } from "@/components/settings/settings-skeleton";
 import { ActionButton } from "@/components/shared/action-button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { HouseholdMark } from "@/components/shared/household-mark";
@@ -55,7 +56,7 @@ function ShareRows({
 export default function HouseholdSharesCards() {
   const t = useTranslations(SHARE_SETTINGS);
   const { isAdmin } = useHousehold();
-  const { given, received } = useHouseholdShares();
+  const { given, received, isRead } = useHouseholdShares();
   const [open, setOpen] = useState<SharePanelOpen | null>(null);
 
   return (
@@ -78,7 +79,9 @@ export default function HouseholdSharesCards() {
         icon={ShareIcon}
         title={t("given.title")}
       >
-        {given.length === 0 ? (
+        {!isRead ? (
+          <SkeletonRows count={1} />
+        ) : given.length === 0 ? (
           <EmptyState icon={ShareIcon} title={t("given.empty")} variant="row" />
         ) : (
           <ShareRows
@@ -93,7 +96,9 @@ export default function HouseholdSharesCards() {
         icon={InboxArrowDownIcon}
         title={t("received.title")}
       >
-        {received.length === 0 ? (
+        {!isRead ? (
+          <SkeletonRows count={1} />
+        ) : received.length === 0 ? (
           <EmptyState icon={InboxArrowDownIcon} title={t("received.empty")} variant="row" />
         ) : (
           <ShareRows

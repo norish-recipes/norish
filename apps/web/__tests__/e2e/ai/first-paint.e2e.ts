@@ -1142,6 +1142,27 @@ test("a full load of the user settings tab draws the reader's name in its field"
   }
 });
 
+test("a full load of the household page draws its shares in the server's markup, never an empty list first", async ({
+  browser,
+}) => {
+  const { share } = await callApi<{ share: { id: string; version: number } }>(
+    "householdShares.create",
+    { recipes: false, mealPlan: true, expiresIn: "1day" }
+  );
+  const { context, page } = await openStatic(browser, "desktop");
+
+  try {
+    await page.goto("/settings/household");
+    // CSS, not roles: without JavaScript the streamed tab stays in a hidden container.
+    await expect(page.locator('[data-testid="household-share-given"]')).toBeAttached();
+    await expect(page.getByText("Not shared with any household")).toHaveCount(0);
+    await expect(page.getByText("No household shares with you")).toBeAttached();
+  } finally {
+    await context.close();
+    await callApi("householdShares.end", { id: share.id, version: share.version });
+  }
+});
+
 test("the user settings tab draws a date the way the server sent it, in any browser language and zone", async ({
   browser,
 }) => {
