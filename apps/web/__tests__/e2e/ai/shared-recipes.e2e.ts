@@ -1,0 +1,147 @@
+// A recipe Household Share under the Household policy (ADR-0045): the receiving household finds the
+// sharing household's recipe in its Library marked with that household's name, saves its own
+// copy from the recipe page, and the shared recipe leaves live when the share ends.
+import { randomUUID } from "node:crypto";
+import type { BrowserContext, Page } from "@playwright/test";
+
+import type { SessionCookies } from "../harness/auth";
+import type { ThrowawayUser } from "./admin-users-support";
+import { closeAndDelete } from "../harness/accounts";
+import { signedInContext, signIn } from "../harness/auth";
+import { createRecipe } from "../harness/recipes";
+import { callTrpc } from "../harness/trpc";
+import { signUpThrowawayUser } from "./admin-users-support";
+import { expect, test } from "./fixture";
+
+const DEFAULT_POLICY = { view: "everyone", edit: "household", delete: "household" };
+
+type Share = { id: string; version: number };
+
+async function householdNameOf(baseURL: string, cookies: SessionCookies): Promise<string> {
+  const { household } = await callTrpc<{ household: { name: string } }>(
+    baseURL,
+    cookies,
+    "households.get"
+  );
+
+  return household.name;
+}
+
+/** The Library searched for `word`, as its reader sees it. */
+async function library(page: Page, word: string): Promise<void> {
+  await page.goto("/");
+  await page.locator("#search-input").fill(word);
+}
+
+const recipeCards = (page: Page, name: string) =>
+  page.locator("[data-recipe-card]").filter({ hasText: name });
+
+test("a shared recipe shows in the receiving Library, is saved, and goes when the share ends", async ({
+  browser,
+  aiStack,
+}) => {
+  const tag = randomUUID().slice(0, 8);
+  const word = `Shared${tag}`;
+  const name = `${word} Goulash`;
+  const users: ThrowawayUser[] = [];
+  const contexts: BrowserContext[] = [];
+  const household = async (role: string) => {
+    const user = await signUpThrowawayUser(aiStack, {
+      email: `shared-${role}-${tag}@norish.test`,
+      password: `shared-${role}-${tag}-password`,
+      name: `Shared ${role} ${tag}`,
+    });
+
+    users.push(user);
+    const context = await signedInContext(browser, aiStack.baseURL, user);
+
+    contexts.push(context);
+
+    return { page: await context.newPage(), cookies: await signIn(aiStack.baseURL, user) };
+  };
+
+  try {
+    await callTrpc(aiStack.baseURL, aiStack.ownerCookies, "admin.updateRecipePermissionPolicy", {
+      ...DEFAULT_POLICY,
+      view: "household",
+    });
+    const sharer = await household("sharer");
+    const receiver = await household("receiver");
+    const sharingName = await householdNameOf(aiStack.baseURL, sharer.cookies);
+    const sharedBy = `Shared by ${sharingName}`;
+
+    await createRecipe(aiStack.baseURL, sharer.cookies, name, ["paprika"]);
+    await createRecipe(aiStack.baseURL, receiver.cookies, `${word} Ours`, ["leek"]);
+
+    // Without a share the Household policy shows the receiving household only its own.
+    await library(receiver.page, word);
+    await expect(recipeCards(receiver.page, `${word} Ours`)).toBeVisible();
+    await expect(recipeCards(receiver.page, name)).toHaveCount(0);
+
+    const { url } = await callTrpc<{ url: string }>(
+      aiStack.baseURL,
+      sharer.cookies,
+      "householdShares.create",
+      { recipes: true, mealPlan: false, expiresIn: "1week" }
+    );
+
+    await callTrpc(aiStack.baseURL, receiver.cookies, "householdShares.accept", {
+      token: url.split("/").at(-1),
+    });
+    const {
+      given: [share],
+    } = await callTrpc<{ given: Share[] }>(aiStack.baseURL, sharer.cookies, "householdShares.list");
+
+    // The shared recipe shows in place, marked with the sharing household's name.
+    await library(receiver.page, word);
+    const shared = recipeCards(receiver.page, name);
+
+    await expect(shared).toHaveCount(1);
+    await expect(shared.getByRole("img", { name: sharedBy })).toBeVisible();
+
+    // Its page is read-only: no heart, no rating; Save gives the household its own copy.
+    await shared.click();
+    await expect(receiver.page).toHaveURL(/\/recipes\/[\w-]+/);
+    const originalUrl = receiver.page.url();
+
+    await expect(receiver.page.getByRole("img", { name: sharedBy }).first()).toBeVisible();
+    await expect(receiver.page.getByRole("button", { name: "Add to favorites" })).toHaveCount(0);
+    await receiver.page.getByRole("button", { name: "Save", exact: true }).click();
+    const open = receiver.page.getByRole("button", { name: "Open copy" });
+
+    await expect(open).toBeVisible();
+    await receiver.page.reload();
+    await expect(open).toBeVisible();
+    await open.click();
+    await expect(receiver.page).not.toHaveURL(originalUrl);
+    await expect(receiver.page.getByRole("heading", { name }).first()).toBeVisible();
+    await expect(receiver.page.getByRole("img", { name: sharedBy })).toHaveCount(0);
+
+    // The Library holds both: the shared recipe and the household's own copy.
+    await library(receiver.page, word);
+    await expect(recipeCards(receiver.page, name)).toHaveCount(2);
+
+    // An open page of the shared recipe beside it, as another tab.
+    const sharedPage = await receiver.page.context().newPage();
+
+    await sharedPage.goto(originalUrl);
+    await expect(sharedPage.getByRole("img", { name: sharedBy }).first()).toBeVisible();
+
+    // The sharing admin ends the share: the shared recipe leaves live; the copy stays.
+    await callTrpc(aiStack.baseURL, sharer.cookies, "householdShares.end", {
+      id: share!.id,
+      version: share!.version,
+    });
+    await expect(recipeCards(receiver.page, name)).toHaveCount(1);
+    await expect(receiver.page.getByRole("img", { name: sharedBy })).toHaveCount(0);
+    await expect(sharedPage.getByText("Recipe Not Found")).toBeVisible();
+  } finally {
+    await callTrpc(
+      aiStack.baseURL,
+      aiStack.ownerCookies,
+      "admin.updateRecipePermissionPolicy",
+      DEFAULT_POLICY
+    );
+    await closeAndDelete(contexts, users);
+  }
+});
