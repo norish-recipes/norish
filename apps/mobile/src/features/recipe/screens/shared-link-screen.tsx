@@ -5,6 +5,7 @@ import { EmptyCard } from "@/components/empty-card";
 import { Ionicons } from "@/components/icon";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { closeSheet } from "@/lib/after-sheet";
+import { backHeaderItem } from "@/lib/back-header-item";
 import { useText } from "@/lib/i18n/use-text";
 import { Stack, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
@@ -145,16 +146,8 @@ export function SharedLinkScreen({ Cookbook }: { Cookbook: SharedCookbook }) {
     <>
       <Stack.Screen
         options={{
-          unstable_headerLeftItems: () => [
-            {
-              type: "button",
-              label: "",
-              icon: { type: "sfSymbol", name: "chevron.left" },
-              identifier: "share-link-back",
-              // Opened as the first screen, it leaves for home.
-              onPress: closeSheet,
-            },
-          ],
+          // Opened as the first screen, it leaves for home.
+          unstable_headerLeftItems: () => [backHeaderItem("share-link-back", closeSheet)],
         }}
       />
       <SharedLinkView Cookbook={Cookbook} />
