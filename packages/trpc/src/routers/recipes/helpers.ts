@@ -176,7 +176,8 @@ export async function canViewImportOf(
 ): Promise<boolean> {
   const householdId = await getHouseholdIdForUser(userId);
 
-  return householdId !== null && (await canAccessResource("view", ctx.householdId, householdId));
+  // An import is its household's own, never seen through a Household Share.
+  return householdId !== null && (await canAccessResource("use", ctx.householdId, householdId));
 }
 
 /** The recipe, or null when there is none or the reader may not view it. */

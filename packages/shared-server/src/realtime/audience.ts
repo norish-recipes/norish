@@ -48,5 +48,6 @@ export async function plannedItemAudience(itemId: string): Promise<PolicyTarget 
 export async function accountAudience(userId: string): Promise<PolicyTarget | null> {
   const householdId = await getHouseholdIdForUser(userId);
 
-  return householdId ? policyAudience(householdId) : null;
+  // Nothing stored yet is nothing a Household Share opens: no household it shares with hears.
+  return householdId ? { viewPolicy: (await getRecipePermissionPolicy()).view, householdId } : null;
 }

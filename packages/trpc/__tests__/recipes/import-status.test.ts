@@ -220,7 +220,7 @@ describe("importStatusProcedure", () => {
     await expect(caller().importStatus({ recipeId: RECIPE_ID })).rejects.toThrow(
       "Import job or recipe not found"
     );
-    expect(canAccessResource).toHaveBeenCalledWith("view", ctx.householdId, "other-household");
+    expect(canAccessResource).toHaveBeenCalledWith("use", ctx.householdId, "other-household");
   });
 
   it("answers with the existing recipe when the URL was already imported", async () => {
