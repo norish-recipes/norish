@@ -71,7 +71,7 @@ export function SharedRecipePageMobile({ heading }: { heading?: ReactNode }) {
 
         <Card className="rounded-2xl">
           <Card.Content className="space-y-4 p-5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold">{t("ingredients")}</h2>
               <div className="flex shrink-0 items-center gap-2">
                 <ShareRecipeControls />
