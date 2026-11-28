@@ -470,6 +470,25 @@ export async function findRecipeIdByUrlForAccount(
   return row?.id ?? null;
 }
 
+/** Which of these recipes a household may use: what its own recipes may link to. */
+export async function usableRecipeIdsOf(
+  householdId: string,
+  recipeIds: readonly string[]
+): Promise<Set<string>> {
+  if (recipeIds.length === 0) return new Set();
+  const rows = await db
+    .select({ id: recipes.id })
+    .from(recipes)
+    .where(
+      and(
+        inArray(recipes.id, [...recipeIds]),
+        await buildPolicyCondition({ householdId }, recipes.householdId, "use")
+      )
+    );
+
+  return new Set(rows.map((row) => row.id));
+}
+
 /** Whether the account, in its household now, may use the recipe. */
 export async function accountCanUseRecipe(userId: string, recipeId: string): Promise<boolean> {
   const [row] = await db
@@ -2137,25 +2156,21 @@ export async function getRandomRecipeCandidates(
   }));
 }
 
+/** The recipes an editor may link to by name: only those the reader may use. */
 export async function searchRecipesByName(
   ctx: RecipeListContext,
   query: string,
   limit: number = 10
 ): Promise<{ id: string; name: string; image: string | null }[]> {
-  const whereConditions: any[] = [];
-
-  const policyCondition = await buildViewPolicyCondition(ctx);
-
-  if (policyCondition) {
-    whereConditions.push(policyCondition);
-  }
-
-  whereConditions.push(ilike(recipes.name, `%${query}%`));
-  const whereClause = whereConditions.length ? and(...whereConditions) : undefined;
   const rows = await db
     .select({ id: recipes.id, name: recipes.name, image: PRIMARY_IMAGE_SQL })
     .from(recipes)
-    .where(whereClause)
+    .where(
+      and(
+        await buildPolicyCondition(ctx, recipes.householdId, "use"),
+        ilike(recipes.name, `%${query}%`)
+      )
+    )
     .orderBy(asc(recipes.name))
     .limit(limit);
 

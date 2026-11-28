@@ -18,6 +18,7 @@ import { recipeHouseholdId } from "@norish/db/repositories/list-entries";
 import { createRecipeWithRefs, updateRecipeWithRefs } from "@norish/db/repositories/recipes";
 import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { announceRecipeListsChanged } from "@norish/shared-server/realtime/list-changes";
+import { withUsableRecipeLinks } from "@norish/shared-server/ingredients/recipe-links";
 import { lineFoodText, lineNamesNoFood } from "@norish/shared/lib/ingredient-text";
 import { distinctFoods, joinOf } from "@norish/shared/lib/line-foods";
 
@@ -147,8 +148,14 @@ export function createResolvedRecipe(
   options: { entryOptions?: EntryWriteOptions; copy?: RecipeCopy } = {}
 ): Promise<CreateRecipeResult | null> {
   return writeResolved(
-    async () =>
-      withResolvedIngredients(payload, { ...actor, householdId: await lineHousehold(userId) }),
+    async () => {
+      const householdId = await lineHousehold(userId);
+
+      return withResolvedIngredients(await withUsableRecipeLinks(payload, householdId), {
+        ...actor,
+        householdId,
+      });
+    },
     (resolved) =>
       createRecipeWithRefs(recipeId, userId, resolved, options.entryOptions, options.copy)
   ).then(async (created) => {
@@ -169,12 +176,15 @@ export function updateResolvedRecipe(
   entryOptions?: EntryWriteOptions
 ): Promise<MutationOutcome<number | null>> {
   return writeResolved(
-    async () =>
-      withResolvedIngredients(
-        payload,
-        { ...actor, householdId: await lineHousehold(userId, recipeId) },
+    async () => {
+      const householdId = await lineHousehold(userId, recipeId);
+
+      return withResolvedIngredients(
+        await withUsableRecipeLinks(payload, householdId),
+        { ...actor, householdId },
         recipeId
-      ),
+      );
+    },
     (resolved) => updateRecipeWithRefs(recipeId, userId, resolved, version, entryOptions)
   ).then(async (updated) => {
     if (updated.applied) await announceRecipeListsChanged(recipeId);

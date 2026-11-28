@@ -20,6 +20,8 @@ import {
   listRecipes,
   listUsableRecipeIds,
   recipeSharers,
+  searchRecipesByName,
+  usableRecipeIdsOf,
   withSharers,
 } from "@norish/db/repositories/recipes";
 import { setConfig } from "@norish/db/repositories/server-config";
@@ -299,6 +301,18 @@ describe("recipe Household Shares and the view condition", () => {
     expect((await getRandomRecipeCandidates(viewer(jones))).map((r) => r.id)).toEqual([soup]);
     expect(await listUsableRecipeIds(viewer(jones))).toEqual([soup]);
     expect(await listCookbookTitlesByRecipeIds(viewer(jones), [soup, stew])).toEqual(new Map());
+  });
+
+  it("offers the editor's recipe links only the recipes the reader may use", async () => {
+    await share(smith, jones);
+    const names = async (query: string) =>
+      (await searchRecipesByName(viewer(jones), query)).map((r) => r.id);
+
+    expect(await names("Stew")).toEqual([]);
+    expect(await names("Soup")).toEqual([soup]);
+    expect(await usableRecipeIdsOf(testHouseholdOf(jones), [stew, soup, pie])).toEqual(
+      new Set([soup])
+    );
   });
 
   it("lists a picker only the recipes the reader may use", async () => {
