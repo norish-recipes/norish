@@ -144,7 +144,10 @@ describe("an invite opened signed out", () => {
     renderHook(() => useOpenHeldInvite());
 
     expect(navigate).toHaveBeenCalledTimes(1);
-    expect(navigate).toHaveBeenCalledWith({ pathname: "/invite/[token]", params: { token: "abc" } });
+    expect(navigate).toHaveBeenCalledWith({
+      pathname: "/invite/[token]",
+      params: { token: "abc" },
+    });
   });
 
   it("opens once at a cold start that restores a session, and holds nothing", async () => {
@@ -155,5 +158,4 @@ describe("an invite opened signed out", () => {
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(takeHeldInvite()).toBeNull();
   });
-
 });
