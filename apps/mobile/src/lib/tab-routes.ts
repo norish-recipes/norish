@@ -36,6 +36,14 @@ export const TAB_ROUTES = {
 export type AddToGroceriesRoute =
   typeof TAB_ROUTES.recipes.addToGroceries | typeof TAB_ROUTES.calendar.addToGroceries;
 
+/** A shared plan's recipe, read-only, opened from its entry for Add to plan. */
+export const sharedEntryRoute = (recipeId: string, entryId: string) =>
+  ({ pathname: TAB_ROUTES.recipes.recipe, params: { id: recipeId, entry: entryId } }) as const;
+
+/** The calendar opened on a day (`YYYY-MM-DD`). */
+export const calendarDayRoute = (day: string) =>
+  ({ pathname: TAB_ROUTES.calendar.root, params: { day } }) as const;
+
 /** A recipe's page, or one of the routes its own stack presents. */
 export const recipeRoute = (
   id: string,

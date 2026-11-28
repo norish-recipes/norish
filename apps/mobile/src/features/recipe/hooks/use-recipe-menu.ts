@@ -7,7 +7,7 @@ import { useCardActions } from "@/hooks/use-card-actions";
 import { useCopyHeaderItem } from "@/hooks/use-copy-header-item";
 import { useText } from "@/lib/i18n/use-text";
 import { recipeRoute } from "@/lib/tab-routes";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
 
 import type { RecipeEnrichmentKind } from "@norish/shared/lib/recipe-enrichment";
@@ -51,6 +51,9 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
   const { canUse, canEdit, canDelete, sharedFrom } = useRights().of(recipe);
   const showFavorites = useHiddenItemVisibility().showFavorites && canUse;
   const copyItem = useCopyHeaderItem("recipe", recipe.id, sharedFrom !== null);
+  // Opened from a shared plan's entry: Add to plan from it, beside Save.
+  const { entry } = useLocalSearchParams<{ entry?: string }>();
+  const planItem = useCopyHeaderItem("plannedRecipe", entry ?? "", !!entry);
   const { allergies } = useActiveAllergies();
   const isAIEnabled = usePermissions((p) => p.isAIEnabled);
   const label = useText();
@@ -148,6 +151,7 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
 
   return [
     ...copyItem,
+    ...planItem,
     ...(showFavorites
       ? [
           {

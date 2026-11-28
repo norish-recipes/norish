@@ -11,17 +11,23 @@ import { useFreshRows } from "@/hooks/use-fresh-rows";
 import { homeIndicator } from "@/lib/home-indicator";
 import { SPRING_FADE_IN, SPRING_FADE_OUT } from "@/lib/motion/layout";
 import { tabListBottomInset } from "@/lib/tab-bar-placement";
-import { TAB_ROUTES } from "@/lib/tab-routes";
+import { sharedEntryRoute, TAB_ROUTES } from "@/lib/tab-routes";
 import { useTabReselect } from "@/lib/use-tab-reselect";
 import { useTabScroll } from "@/lib/use-tab-scroll";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
-import { useCalendarMutations, useCalendarRangeQuery } from "@norish/shared-react/calendar";
-import { useToday } from "@norish/shared-react/reader";
+import type { CalendarEntry } from "@norish/shared-react/calendar";
+import {
+  useCalendarMutations,
+  useCalendarRangeQuery,
+  usePlanSwitch,
+} from "@norish/shared-react/calendar";
+import { useRights, useToday } from "@norish/shared-react/reader";
 import { dateKey } from "@norish/shared/lib/helpers";
 
 import type { TimelineRow } from "../utils/timeline-rows";
+import { planSwitchItems } from "../components/plan-switch-item";
 import { DayHeadingRow, PlannedItemRow, SlotLabelRow } from "../components/timeline-row";
 import { TodayControl } from "../components/today-control";
 import { useCalendarLinkArrivals } from "../hooks/use-calendar-link-arrivals";
@@ -59,6 +65,8 @@ export function CalendarScreen() {
   const todayKey = useToday();
   const { days, grow, calendarData, isRead } = useCalendarRangeQuery();
   const { moveItem } = useCalendarMutations();
+  const planSwitch = usePlanSwitch();
+  const rights = useRights();
   const listRef = useRef<DragListHandle>(null);
   // What the list shows, which a held drop keeps apart from `rows`.
   const shownRowsRef = useRef<TimelineRow[]>([]);
@@ -129,11 +137,31 @@ export function CalendarScreen() {
     if (index >= 0) scrollToRow(index, true);
   };
 
+  // An own entry opens its sheet; a shared plan's recipe its page, read-only; its note nothing.
+  const openEntry = (item: CalendarEntry) => {
+    if (rights.ofEntry(item).canChange) {
+      return () => router.push({ pathname: TAB_ROUTES.calendar.item, params: { id: item.id } });
+    }
+    if (item.itemType === "recipe" && item.recipeId) {
+      const recipeId = item.recipeId;
+
+      return () => router.push(sharedEntryRoute(recipeId, item.id));
+    }
+
+    return undefined;
+  };
+
   // The tab pressed again while the Calendar shows returns to today.
   useTabReselect(scrollToToday);
 
+  // No title drawn: the bar holds the plan switch beside the avatar (canvas).
   const header = (
-    <TabRootHeader offset={bar.offset} title={intl.formatMessage({ id: "calendar.page.title" })} />
+    <TabRootHeader
+      drawsTitle={false}
+      items={planSwitchItems(intl, planSwitch)}
+      offset={bar.offset}
+      title={intl.formatMessage({ id: "calendar.page.title" })}
+    />
   );
 
   // Until a read holds data an empty day is unknown, not empty: a failed first read stays a skeleton.
@@ -171,6 +199,8 @@ export function CalendarScreen() {
           edgeInsets={{ top: barBottom, bottom: tabListBottomInset(homeIndicator) }}
           // The rows the list shows, which a held row keeps still while `rows` moves on.
           getItemLayout={(shown, index) => ({ ...rowLayout(shown ?? [], index, fontScale), index })}
+          // Only the reader's own entries lift; a shared plan's stay where they are.
+          canLift={(item) => rights.ofEntry(item.item).canChange}
           initialNumToRender={12}
           initialScrollIndex={openIndex < 0 ? undefined : openIndex}
           // As web: a drop lands on its day by the rule, which outlines the day and draws no line.
@@ -186,11 +216,15 @@ export function CalendarScreen() {
               {heading.type === "day" ? (
                 <DayHeadingRow
                   heading={heading}
-                  onAdd={() =>
-                    router.push({
-                      pathname: TAB_ROUTES.calendar.planRecipe,
-                      params: { date: heading.dayKey },
-                    })
+                  // Nothing is added to another household's plan.
+                  onAdd={
+                    planSwitch.showsOwn
+                      ? () =>
+                          router.push({
+                            pathname: TAB_ROUTES.calendar.planRecipe,
+                            params: { date: heading.dayKey },
+                          })
+                      : undefined
                   }
                 />
               ) : (
@@ -204,13 +238,9 @@ export function CalendarScreen() {
               exiting={SPRING_FADE_OUT}
             >
               <PlannedItemRow
+                layered={planSwitch.plan === "all"}
                 row={row}
-                onOpen={() =>
-                  router.push({
-                    pathname: TAB_ROUTES.calendar.item,
-                    params: { id: row.item.id },
-                  })
-                }
+                onOpen={openEntry(row.item)}
               />
             </Animated.View>
           )}

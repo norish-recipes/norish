@@ -1,6 +1,7 @@
 import type { DragRow, Drop } from "@/components/drag-list/resolve-drop";
 
-import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
+import type { CalendarEntry } from "@norish/shared-react/calendar";
+import type { Slot } from "@norish/shared/contracts";
 import { dayDropTarget } from "@norish/shared-react/calendar";
 import {
   groupTodayItemsBySlot,
@@ -9,7 +10,7 @@ import {
 import { dateKey } from "@norish/shared/lib/helpers";
 
 /** What is planned, by day key. */
-type CalendarData = Record<string, PlannedItemFromQuery[]>;
+type CalendarData = Record<string, CalendarEntry[]>;
 
 /** A day card's top (its date and add) or one of its slot labels; a drop lands on its day. */
 export type TimelineHeading = {
@@ -28,7 +29,7 @@ export type TimelineHeading = {
 
 /** A planned item's row; the first in its slot sits under the label, the last ends its card. */
 export type TimelineItem = {
-  item: PlannedItemFromQuery;
+  item: CalendarEntry;
   isToday: boolean;
   firstInSlot: boolean;
   lastOfDay: boolean;
