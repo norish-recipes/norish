@@ -78,7 +78,7 @@ Every account starts in a household of one. Leave a shared household to start a 
 Use [Content](/content) to manage your household's lists and ingredients.
 
 Under **Connections**, manage site authentication tokens, API keys and recipe
-share links. Copy a new API key when it appears. For an active recipe share link
+share links. Copy a new API key when it appears. For an active share link
 created in 0.28 or later, touch and hold its row and choose **Copy link**.
 
 ![API keys with Create key and existing keys](/img/screenshots/mobile-settings-api-keys.png)

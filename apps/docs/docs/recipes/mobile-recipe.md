@@ -31,7 +31,7 @@ import from another app, share a link, text or up to 10 photos and choose
 
 To send someone a public link, choose **Share link** in the recipe menu,
 set an expiry, then tap **Create link**. Use **Current links** to copy or
-revoke a link.
+revoke a link. See [Share links](/households#share-links) for cookbooks, planned recipes and saving from a link.
 
 ## Edit and scale a recipe
 
