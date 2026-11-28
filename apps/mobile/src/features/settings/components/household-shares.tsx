@@ -5,6 +5,7 @@ import { HouseholdMark } from "@/components/household-mark";
 import { SectionLabel } from "@/components/section-label";
 import { useText } from "@/lib/i18n/use-text";
 import { useRouter } from "expo-router";
+import { Skeleton } from "heroui-native";
 
 import type { HouseholdShareView } from "@norish/shared-react/reader";
 import {
@@ -117,7 +118,16 @@ export function HouseholdShares() {
   const router = useRouter();
   const text = useText();
   const { isAdmin } = useHousehold();
-  const { given, received } = useHouseholdShares();
+  const { given, received, isRead, isLoading } = useHouseholdShares();
+
+  // Nothing is known before the first read: the loading skeleton, as the page's own read shows.
+  if (!isRead) {
+    return isLoading ? (
+      <View className="gap-1.5 pt-4" testID="settings-household-shares-loading">
+        <Skeleton className="h-[150px] rounded-[22px]" />
+      </View>
+    ) : null;
+  }
 
   return (
     <>
