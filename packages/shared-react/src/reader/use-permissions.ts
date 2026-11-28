@@ -2,7 +2,7 @@
 
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { partialMatchKey, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { PayloadOf } from "@norish/shared/contracts/realtime/catalogue";
 import type { PermissionsRealtime } from "@norish/shared/contracts/realtime/permissions";
@@ -10,7 +10,8 @@ import type { PermissionsRealtime } from "@norish/shared/contracts/realtime/perm
 import type { ReaderPermissions, Rights } from "./permission-selectors";
 import { useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
-import { normalizePermissionsData, selectAllows, selectRights } from "./permission-selectors";
+import { forgetUnviewable } from "./forget-unviewable";
+import { normalizePermissionsData, selectRights } from "./permission-selectors";
 import { useHousehold } from "./use-household";
 import { useReader } from "./use-reader";
 
@@ -83,33 +84,22 @@ export function readerScopedKeys(trpc: ReturnType<typeof useTRPC>): QueryKey[] {
   ];
 }
 
-/** Rereads what the Reader's Household Shares decide, once one changed or ran out: a recipe or
- * cookbook held of a household no longer in view goes, its Offline copy too, unless a page shows
- * it, which rereads and so draws it gone. */
+/** Takes out of the cache what the permissions held now no longer show: a share past its expiry
+ * is over by the clock, server or not. */
+const forgetByHeld = (queryClient: QueryClient, trpc: ReturnType<typeof useTRPC>) =>
+  forgetUnviewable(
+    queryClient,
+    trpc,
+    normalizePermissionsData(queryClient.getQueryData(trpc.permissions.get.queryKey()))
+  );
+
+/** Rereads what the Reader's Household Shares decide, once one changed or ran out, first dropping
+ * what is held of a household no longer in view; by the held permissions if the server can't say. */
 export async function rereadShares(queryClient: QueryClient, trpc: ReturnType<typeof useTRPC>) {
-  const fresh = await queryClient
+  await queryClient
     .query({ ...trpc.permissions.get.queryOptions(), staleTime: 0 })
-    .catch(() => null);
-
-  if (fresh) {
-    const access = normalizePermissionsData(fresh);
-
-    queryClient.removeQueries({
-      predicate: (query) => {
-        const householdId = (query.state.data as { householdId?: unknown } | undefined)
-          ?.householdId;
-
-        return (
-          query.getObserversCount() === 0 &&
-          [trpc.recipes.get.pathKey(), trpc.cookbooks.get.pathKey()].some((key) =>
-            partialMatchKey(query.queryKey, key)
-          ) &&
-          typeof householdId === "string" &&
-          !selectAllows(access, "view", householdId)
-        );
-      },
-    });
-  }
+    .catch(() => undefined);
+  forgetByHeld(queryClient, trpc);
   for (const key of readerScopedKeys(trpc)) void queryClient.invalidateQueries({ queryKey: key });
 }
 
@@ -135,11 +125,18 @@ export function usePermissionsSubscription() {
     select: (permissions) => nextShareExpiry(normalizePermissionsData(permissions)),
   });
 
-  // The server stops showing an expired share's recipes at once; the clock tells the client.
+  // On every permissions read, fresh or restored with the cache.
+  useEffect(() => forgetByHeld(queryClient, trpc), [dataUpdatedAt, queryClient, trpc]);
+
+  // The server stops showing an expired share's recipes at once; the clock tells the client, which
+  // hides them before asking, as a read Offline waits for the network.
   useEffect(() => {
     if (expiry === null || expiry === undefined) return;
     const timer = setTimeout(
-      () => void rereadShares(queryClient, trpc),
+      () => {
+        forgetByHeld(queryClient, trpc);
+        void rereadShares(queryClient, trpc);
+      },
       Math.min(Math.max(expiry - Date.now(), 0) + 1000, MAX_TIMER_MS)
     );
 

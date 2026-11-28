@@ -81,6 +81,20 @@ describe("permission selectors", () => {
     expect(selectRights(permissions, "another-household").sharedFrom).toBeNull();
   });
 
+  it("ends a share past its known expiry without asking the server", () => {
+    const permissions = normalizePermissionsData({
+      ...HOUSEHOLD_POLICY,
+      recipePolicy: { view: "household", edit: "household", delete: "household" },
+      recipeSharers: [
+        { id: "smiths", name: "The Smiths", expiresAt: new Date(Date.now() - 1000) },
+        { id: "joneses", name: "The Joneses", expiresAt: new Date(Date.now() + 60_000) },
+      ],
+    });
+
+    expect(permissions.recipeSharers.map((sharer) => sharer.id)).toEqual(["joneses"]);
+    expect(selectAllows(permissions, "view", "smiths")).toBe(false);
+  });
+
   it("gives a server admin nothing past the policy", () => {
     const permissions = normalizePermissionsData({ ...HOUSEHOLD_POLICY, isServerAdmin: true });
 

@@ -23,13 +23,17 @@ export type ReaderPermissions = {
 };
 
 /** What a recipe or cookbook permission is decided by. */
-type RowAccess = Pick<ReaderPermissions, "recipePolicy" | "householdId" | "recipeSharers">;
+export type RowAccess = Pick<ReaderPermissions, "recipePolicy" | "householdId" | "recipeSharers">;
 
 const DEFAULT_RECIPE_POLICY: RecipePermissionPolicy = {
   view: "household",
   edit: "household",
   delete: "household",
 };
+
+/** The sharers whose share still runs: one past its known expiry is over, server or not. */
+const liveSharers = (sharers: SharingHousehold[], now = Date.now()) =>
+  sharers.filter((sharer) => sharer.expiresAt === null || sharer.expiresAt.getTime() > now);
 
 export function normalizePermissionsData(
   input: PermissionsData | null | undefined
@@ -39,7 +43,7 @@ export function normalizePermissionsData(
     isAIEnabled: input?.isAIEnabled ?? false,
     canDrawImages: input?.canDrawImages ?? false,
     householdId: input?.householdId ?? null,
-    recipeSharers: input?.recipeSharers ?? [],
+    recipeSharers: liveSharers(input?.recipeSharers ?? []),
     isServerAdmin: input?.isServerAdmin ?? false,
   };
 }

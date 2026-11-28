@@ -1,0 +1,214 @@
+/**
+ * A share that ends, runs out or leaves with a household change takes its recipes and cookbooks
+ * out of every cached read, at the next permissions the client knows, the server's or its clock's.
+ */
+
+import { act } from "react";
+import { QueryClient } from "@tanstack/react-query";
+import { renderHook, waitFor } from "@testing-library/react";
+import { createTRPCClient } from "@trpc/client";
+import { observable } from "@trpc/server/observable";
+import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { AppRouter } from "@norish/trpc/client";
+import { createTestWrapper, fakePlatformAdapter } from "@norish/shared-react/platform/testing";
+
+import { rereadShares, usePermissionsSubscription } from "../use-permissions";
+
+const proxy = vi.hoisted(() => ({ current: undefined as unknown }));
+
+vi.mock("@trpc/tanstack-react-query", async () => ({
+  ...(await vi.importActual<typeof import("@trpc/tanstack-react-query")>(
+    "@trpc/tanstack-react-query"
+  )),
+  useSubscription: vi.fn(),
+}));
+vi.mock("../../trpc", () => ({ useTRPC: () => proxy.current }));
+
+const OURS = "ours";
+const SMITHS = "smiths";
+const smiths = (expiresAt: Date | null = null) => ({ id: SMITHS, name: "The Smiths", expiresAt });
+const permissions = (recipeSharers: ReturnType<typeof smiths>[]) => ({
+  recipePolicy: { view: "household", edit: "household", delete: "household" },
+  isAIEnabled: false,
+  canDrawImages: false,
+  householdId: OURS,
+  recipeSharers,
+  isServerAdmin: false,
+});
+
+const recipe = (id: string, householdId: string) => ({ id, householdId, name: id });
+const cookbook = (id: string, householdId: string) => ({ id, householdId, title: id });
+const pages = <T,>(key: string, rows: T[]) => ({
+  pageParams: [0],
+  pages: [{ [key]: rows, total: rows.length, nextCursor: null }],
+});
+
+let queryClient: QueryClient;
+let trpc: ReturnType<typeof createTRPCOptionsProxy<AppRouter>>;
+let answer: () => unknown;
+
+/** Every read that can hold the Smiths' Stew or their cookbook, beside the reader's own Soup. */
+function keys() {
+  return {
+    library: trpc.library.list.infiniteQueryOptions({ type: "all" }).queryKey,
+    libraryFiltered: trpc.library.list.infiniteQueryOptions({ type: "recipes", tags: ["Hearty"] })
+      .queryKey,
+    pickable: trpc.recipes.list.infiniteQueryOptions({}).queryKey,
+    members: trpc.cookbooks.recipes.infiniteQueryOptions({ cookbookId: "smiths-book" }).queryKey,
+    memberIds: trpc.cookbooks.memberIds.queryKey({ cookbookId: "smiths-book" }),
+    forStew: trpc.cookbooks.forRecipe.queryKey({ recipeId: "stew" }),
+    stew: trpc.recipes.get.queryKey({ id: "stew" }),
+    soup: trpc.recipes.get.queryKey({ id: "soup" }),
+    book: trpc.cookbooks.get.queryKey({ id: "smiths-book" }),
+  };
+}
+
+function seed() {
+  const k = keys();
+  const items = [
+    { kind: "recipe", recipe: recipe("soup", OURS) },
+    { kind: "recipe", recipe: recipe("stew", SMITHS) },
+    { kind: "cookbook", cookbook: cookbook("smiths-book", SMITHS) },
+  ];
+
+  queryClient.setQueryData(k.library, pages("items", items));
+  queryClient.setQueryData(k.libraryFiltered, pages("items", items.slice(0, 2)));
+  queryClient.setQueryData(k.pickable, pages("recipes", [recipe("soup", OURS)]));
+  queryClient.setQueryData(k.members, pages("recipes", [recipe("stew", SMITHS)]));
+  queryClient.setQueryData(k.memberIds, ["stew"]);
+  queryClient.setQueryData(k.forStew, [cookbook("smiths-book", SMITHS)]);
+  queryClient.setQueryData(k.stew, recipe("stew", SMITHS));
+  queryClient.setQueryData(k.soup, recipe("soup", OURS));
+  queryClient.setQueryData(k.book, cookbook("smiths-book", SMITHS));
+}
+
+/** Whether any cached read still holds the Smiths' recipe or cookbook. */
+const holdsTheSmiths = () =>
+  queryClient
+    .getQueryCache()
+    .findAll()
+    .filter((query) => query.queryKey[0] !== trpc.permissions.get.pathKey()[0])
+    .some((query) => /stew|smiths-book/.test(JSON.stringify(query.state.data ?? null)));
+
+beforeEach(() => {
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  answer = () => permissions([]);
+  trpc = createTRPCOptionsProxy<AppRouter>({
+    client: createTRPCClient<AppRouter>({
+      links: [
+        () =>
+          ({ op }) =>
+            observable((observer) => {
+              if (op.path !== "permissions.get") return () => undefined;
+              try {
+                observer.next({ result: { type: "data", data: answer() } });
+                observer.complete();
+              } catch (error) {
+                observer.error(error as never);
+              }
+
+              return () => undefined;
+            }),
+      ],
+    }),
+    queryClient,
+  });
+  proxy.current = trpc;
+});
+
+afterEach(() => vi.useRealTimers());
+
+describe("rereadShares", () => {
+  it("takes an ended share's recipes and cookbooks out of every cached read", async () => {
+    queryClient.setQueryData(trpc.permissions.get.queryKey(), permissions([smiths()]));
+    seed();
+
+    await rereadShares(queryClient, trpc);
+
+    expect(holdsTheSmiths()).toBe(false);
+    expect(queryClient.getQueryData(keys().soup)).toEqual(recipe("soup", OURS));
+    expect(queryClient.getQueryData(keys().library)).toMatchObject({
+      pages: [{ items: [{ recipe: { id: "soup" } }] }],
+    });
+  });
+
+  it("ends an expired share by its clock when the server can't be asked", async () => {
+    queryClient.setQueryData(
+      trpc.permissions.get.queryKey(),
+      permissions([smiths(new Date(Date.now() - 1000))])
+    );
+    answer = () => {
+      throw new Error("offline");
+    };
+    seed();
+
+    await rereadShares(queryClient, trpc);
+
+    expect(holdsTheSmiths()).toBe(false);
+  });
+
+  it("keeps a live share's recipes", async () => {
+    answer = () => permissions([smiths()]);
+    seed();
+
+    await rereadShares(queryClient, trpc);
+
+    expect(queryClient.getQueryData(keys().stew)).toEqual(recipe("stew", SMITHS));
+  });
+});
+
+describe("usePermissionsSubscription", () => {
+  const mount = () =>
+    renderHook(() => usePermissionsSubscription(), {
+      wrapper: createTestWrapper(queryClient, fakePlatformAdapter()),
+    });
+
+  it("cleans a cache restored with a share that ran out while the app was closed", async () => {
+    queryClient.setQueryData(
+      trpc.permissions.get.queryKey(),
+      permissions([smiths(new Date(Date.now() - 1000))])
+    );
+    seed();
+
+    mount();
+
+    await waitFor(() => expect(holdsTheSmiths()).toBe(false));
+  });
+
+  it("cleans the cache once fresh permissions no longer name the sharer", async () => {
+    queryClient.setQueryData(trpc.permissions.get.queryKey(), permissions([smiths()]));
+    seed();
+    mount();
+    await act(async () => undefined);
+
+    expect(holdsTheSmiths()).toBe(true);
+
+    await act(async () => {
+      queryClient.setQueryData(trpc.permissions.get.queryKey(), permissions([]));
+    });
+
+    await waitFor(() => expect(holdsTheSmiths()).toBe(false));
+  });
+
+  it("hides a share's recipes at its expiry, Offline too", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    queryClient.setQueryData(
+      trpc.permissions.get.queryKey(),
+      permissions([smiths(new Date(Date.now() + 60_000))])
+    );
+    answer = () => {
+      throw new Error("offline");
+    };
+    seed();
+    mount();
+    await act(async () => undefined);
+
+    expect(holdsTheSmiths()).toBe(true);
+
+    await act(async () => vi.advanceTimersByTimeAsync(62_000));
+
+    expect(holdsTheSmiths()).toBe(false);
+  });
+});
