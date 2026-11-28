@@ -19,11 +19,11 @@ import type { PlannedItemFromQuery } from "@norish/shared/contracts";
 import {
   useCalendarRangeQuery,
   usePlannedItemText,
-  usePlannedRecipeUse,
   usePlanRights,
 } from "@norish/shared-react/calendar";
 import { isRecipeItem, isRecipeOutOfView } from "@norish/shared-react/calendar/todays-meals";
 import { usePlatform } from "@norish/shared-react/platform";
+import { useMayUseRecipe } from "@norish/shared-react/recipes";
 
 /** An own entry's sheet: a draft of its text, day and slot that Save writes as one change, its
  * recipe, groceries, Share Links and Remove. A shared plan's entry closes it, offering nothing. */
@@ -57,7 +57,7 @@ function PlannedItemSheet({ item, sheet }: { item: PlannedItemFromQuery; sheet: 
   const recipeId = isRecipeItem(item) ? item.recipeId : null;
   const outOfView = isRecipeOutOfView(item);
   // A Share Link needs use of the recipe; a view-only one is still moved and removed.
-  const usable = usePlannedRecipeUse(recipeId);
+  const usable = useMayUseRecipe(recipeId);
 
   return (
     <Sheet

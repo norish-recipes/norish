@@ -13,8 +13,9 @@ import { parseDate } from "@internationalized/date";
 import { useTranslations } from "next-intl";
 
 import type { PlannedItemFromQuery } from "@norish/shared/contracts";
-import { useCalendarMutations, usePlannedRecipeUse } from "@norish/shared-react/calendar";
+import { useCalendarMutations } from "@norish/shared-react/calendar";
 import { isRecipeItem, isRecipeOutOfView } from "@norish/shared-react/calendar/todays-meals";
+import { useMayUseRecipe } from "@norish/shared-react/recipes";
 import { Slot } from "@norish/shared/contracts";
 
 const SLOTS: Slot[] = ["Breakfast", "Lunch", "Dinner", "Snack"];
@@ -37,7 +38,7 @@ export function EditPlannedRecipePanel({
   const recipeId = isRecipeItem(item) ? item.recipeId : null;
   const { planRecipe, deleteItem, moveItem } = useCalendarMutations();
   // A Share Link and a new entry need use of the recipe; a view-only one is still moved.
-  const usable = usePlannedRecipeUse(recipeId) ? recipeId : null;
+  const usable = useMayUseRecipe(recipeId) ? recipeId : null;
   const [selectedDate, setSelectedDate] = useState<DateValue>(() => parseDate(date));
   const [selectedSlot, setSelectedSlot] = useState<Slot>(slot);
   const [seededFrom, setSeededFrom] = useState({ open, date, slot });

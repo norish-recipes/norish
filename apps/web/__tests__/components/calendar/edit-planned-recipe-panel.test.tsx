@@ -14,10 +14,8 @@ const held = vi.hoisted(() => ({
 }));
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
-vi.mock("@norish/shared-react/calendar", () => ({
-  useCalendarMutations: () => held,
-  usePlannedRecipeUse: () => held.mayUse,
-}));
+vi.mock("@norish/shared-react/calendar", () => ({ useCalendarMutations: () => held }));
+vi.mock("@norish/shared-react/recipes", () => ({ useMayUseRecipe: () => held.mayUse }));
 vi.mock("next/link", () => ({
   default: ({ children, href }: { children: ReactNode; href: string }) => (
     <a href={href}>{children}</a>

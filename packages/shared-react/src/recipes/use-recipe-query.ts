@@ -83,3 +83,12 @@ export function useRecipeQuery(id: string | null): RecipeQueryResult {
     invalidate,
   };
 }
+
+/** Whether the Reader may use a recipe (share it by link, plan it again), not only view it; no
+ * until it is read. */
+export function useMayUseRecipe(recipeId: string | null): boolean {
+  const { recipe } = useRecipeQuery(recipeId);
+  const rights = useRights();
+
+  return recipe !== null && rights.of(recipe).canUse;
+}

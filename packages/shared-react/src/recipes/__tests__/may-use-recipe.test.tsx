@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestQueryClient, createTestWrapper } from "@norish/shared-react/platform/testing";
 
+import { useMayUseRecipe } from "../../recipes/use-recipe-query";
 import { keyOf, resetTRPCFake } from "../../trpc/testing";
-import { usePlannedRecipeUse } from "../plan-rights";
 
 vi.mock("../../trpc", async () => (await import("../../trpc/testing")).mockTRPC());
 
@@ -23,12 +23,12 @@ const render = (recipeHousehold: string | null) => {
     });
   }
 
-  return renderHook(() => usePlannedRecipeUse("stew"), {
+  return renderHook(() => useMayUseRecipe("stew"), {
     wrapper: createTestWrapper(queryClient),
   }).result;
 };
 
-describe("usePlannedRecipeUse", () => {
+describe("useMayUseRecipe", () => {
   beforeEach(() => resetTRPCFake());
 
   it("lets the Reader use their own household's recipe", async () => {

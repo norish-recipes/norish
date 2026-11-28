@@ -70,6 +70,7 @@ vi.mock("@norish/shared-react/platform", () => ({
   usePlatform: () => ({ navigation: { toRecipe: held.toRecipe } }),
 }));
 vi.mock("@norish/shared-react/reader", () => ({ useToday: () => "2026-11-12" }));
+vi.mock("@norish/shared-react/recipes", () => ({ useMayUseRecipe: () => held.mayUse }));
 // The draft is the real one; only the writes it hands to are held.
 vi.mock("@norish/shared-react/calendar", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/shared-react/calendar")>()),
@@ -80,7 +81,6 @@ vi.mock("@norish/shared-react/calendar", async (importOriginal) => ({
     range: { startISO: "2026-10-29", endISO: "2026-11-26" },
   }),
   usePlannedItemText: () => (item: PlannedItemFromQuery) => ({ title: item.title, subtitle: null }),
-  usePlannedRecipeUse: () => held.mayUse,
   usePlanRights: () => ({
     isLoading: false,
     ofEntry: (item: PlannedItemFromQuery) => ({ canChange: item.householdId === held.household }),
