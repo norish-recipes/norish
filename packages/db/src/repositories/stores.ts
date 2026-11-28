@@ -328,12 +328,8 @@ export async function getStoreHouseholdId(storeId: string): Promise<string | nul
 }
 
 /** Whether the household's Store exists; another household's is refused. */
-export async function ownStoreExists(
-  householdId: string,
-  storeId: string,
-  tx: Db = db
-): Promise<boolean> {
-  return (await ownRowIds(stores, householdId, [storeId], tx)).size > 0;
+export async function ownStoreExists(householdId: string, storeId: string): Promise<boolean> {
+  return (await ownRowIds(stores, householdId, [storeId])).size > 0;
 }
 
 export async function countGroceriesInStore(storeId: string, householdId: string): Promise<number> {

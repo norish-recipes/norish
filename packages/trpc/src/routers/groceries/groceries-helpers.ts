@@ -13,7 +13,6 @@ import {
   assignGroceryToStore,
   createGroceries,
   deleteGroceryByIds,
-  findGroceryFoods,
   getGroceriesByIds,
   getRecipeInfoForGroceries,
   GroceryCreateSchema,
@@ -32,7 +31,6 @@ import {
 } from "@norish/db/repositories/recurring-groceries";
 import {
   findBestIngredientStorePreference,
-  ownStoreExists,
   upsertIngredientStorePreference,
 } from "@norish/db/repositories/stores";
 import {
@@ -226,8 +224,6 @@ export async function createGroceriesData(
   const groceriesToUpdate: Array<{ id: string; amount: number | null; storeId?: string | null }> =
     [];
   const returnIds: string[] = [];
-  // The adds merged into each line, so one another member clears meanwhile is added on its own.
-  const mergedAdds = new Map<string, Array<z.infer<typeof GroceryCreateSchema> & { id: string }>>();
 
   // A Store the client files a grocery under is the household's own; the
   // grocery is priced through it, and another household's Store is not a
@@ -260,25 +256,18 @@ export async function createGroceriesData(
       const mergedAmount = existingAmount + newAmount;
 
       const mergedStoreId = grocery.storeId ?? existing.storeId;
-      const planned = groceriesToCreate.find((line) => line.id === existing.id);
 
-      existingByKey.set(lookupKey!, { ...existing, amount: mergedAmount, storeId: mergedStoreId });
-      returnIds.push(existing.id);
-      // A line this same add makes takes the amount itself.
-      if (planned) {
-        planned.groceries.amount = mergedAmount;
-        planned.groceries.storeId = mergedStoreId;
-        continue;
-      }
       groceriesToUpdate.push({
         id: existing.id,
         amount: mergedAmount,
         storeId: mergedStoreId,
       });
-      mergedAdds.set(existing.id, [
-        ...(mergedAdds.get(existing.id) ?? []),
-        { ...grocery, id: grocery.id ?? crypto.randomUUID() },
-      ]);
+      returnIds.push(existing.id);
+      existingByKey.set(lookupKey!, {
+        ...existing,
+        amount: mergedAmount,
+        storeId: mergedStoreId,
+      });
       continue;
     }
 
@@ -340,59 +329,6 @@ export async function createGroceriesData(
     }
   };
 
-  // A merge whose line is deleted before the write is added as its own line, under that food.
-  const linesForLostMerges = async (
-    merged: GroceryDto[],
-    foods: Awaited<ReturnType<typeof findGroceryFoods>>,
-    tx: DbTransaction
-  ) => {
-    const written = new Set(merged.map((grocery) => grocery.id));
-    const lost = groceriesToUpdate.filter((update) => !written.has(update.id));
-    const lines: typeof groceriesToCreate = [];
-    const readded = new Map<string, string>();
-
-    for (const update of new Map(lost.map((update) => [update.id, update])).values()) {
-      const adds = mergedAdds.get(update.id) ?? [];
-      const first = adds[0];
-
-      if (!first) continue;
-      const food = foods.get(update.id)?.food;
-      // The Store may have been deleted with the line.
-      const storeId =
-        update.storeId && (await ownStoreExists(ctx.householdId, update.storeId, tx))
-          ? update.storeId
-          : null;
-
-      lines.push({
-        id: first.id,
-        groceries: {
-          householdId: ctx.householdId,
-          userId: ctx.user.id,
-          name: first.name,
-          ingredientAliasId: food?.aliasId ?? null,
-          ingredientId: food?.ingredientId ?? null,
-          unit: first.unit,
-          amount:
-            adds.length === 1
-              ? first.amount
-              : adds.reduce((sum, add) => sum + (add.amount ?? 1), 0),
-          isDone: false,
-          recipeIngredientId: first.recipeIngredientId ?? null,
-          recurringGroceryId: first.recurringGroceryId ?? null,
-          storeId,
-        },
-      });
-      readded.set(update.id, first.id);
-    }
-
-    return { lines, readded };
-  };
-  // Read before the write: a line deleted meanwhile no longer names its food.
-  const mergedFoods = await findGroceryFoods(
-    groceriesToUpdate.map((update) => update.id),
-    ctx.householdId
-  );
-
   // One transaction writes the edit, the merges and the new lines, the list locked first.
   const written = await writeResolved(
     () =>
@@ -417,29 +353,23 @@ export async function createGroceriesData(
         const noneMade: CreatedGroceries = { created: [], shifted: [] };
 
         // A stale edit wrote nothing, and its other foods are not written either.
-        if (edited === null) return { edited, merged: [], readded: new Map(), made: noneMade };
-
-        const merged =
-          groceriesToUpdate.length > 0
-            ? await updateGroceries(groceriesToUpdate, ctx.householdId, tx)
-            : [];
-        const unmerged = await linesForLostMerges(merged, mergedFoods, tx);
-        const creating = [...groceriesToCreate, ...unmerged.lines];
+        if (edited === null) return { edited, merged: [], made: noneMade };
 
         return {
           edited,
-          merged,
-          readded: unmerged.readded,
+          merged:
+            groceriesToUpdate.length > 0
+              ? await updateGroceries(groceriesToUpdate, ctx.householdId, tx)
+              : [],
           made:
-            creating.length > 0 ? await createGroceries(creating, ctx.householdId, tx) : noneMade,
+            groceriesToCreate.length > 0
+              ? await createGroceries(groceriesToCreate, ctx.householdId, tx)
+              : noneMade,
         };
       });
     }
   );
-  const { edited, merged, readded, made } = written;
-
-  // A lost merge answers with the line added in its place.
-  const ids = returnIds.map((id) => readded.get(id) ?? id);
+  const { edited, merged, made } = written;
   const editedRows = edited ? [edited] : [];
   let updatedGroceries: GroceryDto[] = [...editedRows, ...merged];
   const createdGroceries: GroceryDto[] = made.created;
@@ -494,7 +424,7 @@ export async function createGroceriesData(
     groceriesById.set(grocery.id, grocery);
   }
 
-  const returnedGroceries = ids
+  const returnedGroceries = returnIds
     .map((id) => groceriesById.get(id))
     .filter((grocery): grocery is GroceryDto => grocery !== undefined);
 
@@ -508,7 +438,7 @@ export async function createGroceriesData(
 
   return {
     edited,
-    ids,
+    ids: returnIds,
     createdGroceries,
     updatedGroceries,
     returnedGroceries,

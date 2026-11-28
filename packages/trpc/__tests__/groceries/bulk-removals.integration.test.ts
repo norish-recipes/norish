@@ -9,28 +9,6 @@ import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-tes
 vi.mock("@norish/shared-server/realtime/groceries", () => import("../mocks/realtime/groceries"));
 vi.mock("@norish/shared-server/realtime/stores", () => import("../mocks/realtime/stores"));
 
-// Runs once the next add has read the list, before it writes: another member's change in between.
-const race = vi.hoisted(() => ({ afterListing: null as null | (() => Promise<unknown>) }));
-
-vi.mock("@norish/db/repositories/groceries", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@norish/db/repositories/groceries")>();
-
-  return {
-    ...original,
-    listGroceriesByHousehold: async (
-      ...args: Parameters<typeof original.listGroceriesByHousehold>
-    ) => {
-      const listed = await original.listGroceriesByHousehold(...args);
-      const meanwhile = race.afterListing;
-
-      race.afterListing = null;
-      await meanwhile?.();
-
-      return listed;
-    },
-  };
-});
-
 describe("bulk removals", () => {
   const testBase = new RepositoryTestBase("test_bulk_removals");
   let helpers: typeof import("../../../db/__tests__/helpers/db-test-helpers");
@@ -38,7 +16,6 @@ describe("bulk removals", () => {
   let storesRouter: typeof import("../../src/routers/stores").storesRouter;
   let realtime: typeof import("../mocks/realtime/groceries").groceries;
   let repositories: {
-    groceries: typeof import("@norish/db/repositories/groceries");
     households: typeof import("@norish/db/repositories/households");
     products: typeof import("@norish/db/repositories/store-products");
     stores: typeof import("@norish/db/repositories/stores");
@@ -54,7 +31,6 @@ describe("bulk removals", () => {
     storesRouter = (await import("../../src/routers/stores")).storesRouter;
     realtime = (await import("../mocks/realtime/groceries")).groceries;
     repositories = {
-      groceries: await import("@norish/db/repositories/groceries"),
       households: await import("@norish/db/repositories/households"),
       products: await import("@norish/db/repositories/store-products"),
       stores: await import("@norish/db/repositories/stores"),
@@ -225,20 +201,5 @@ describe("bulk removals", () => {
 
     expect(await listedBy(housemate)).toEqual([]);
     expect(await archived()).toEqual([]);
-  });
-
-  it("adds a merge whose Store was deleted with its line meanwhile as a line without a Store", async () => {
-    const { id: storeId, version } = await store();
-    const [line] = await add(storeId, [{ name: "Milk" }]);
-
-    race.afterListing = () =>
-      repositories.stores.deleteStore(householdId, storeId, version, true, [line!]);
-    const { ids } = await (
-      await groceriesAs(user)
-    ).create([{ id: crypto.randomUUID(), name: "milk", unit: null, amount: 2, isDone: false }]);
-
-    const added = await helpers.readTestGrocery(ids[0]!);
-
-    expect(added).toMatchObject({ name: "milk", amount: "2.000", storeId: null });
   });
 });
