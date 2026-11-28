@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { publishSignedIn, publishSignedOut } from "@/lib/auth/auth-session-sync";
 import { showGroceriesSection, useGroceriesSection } from "@/lib/groceries-section";
+import { saveServerAddress } from "@/lib/network/server-address";
 import {
   heldLinkOf,
   redirectLink,
@@ -11,6 +12,18 @@ import {
 import { useMarkSheetOpen } from "@/lib/tab-bar-visibility";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const store = vi.hoisted(() => new Map<string, string>());
+
+vi.mock("@/lib/auth/auth-client", () => ({ resetAuthClientStorage: () => Promise.resolve() }));
+vi.mock("@/lib/auth/auth-storage", () => ({ AUTH_STORAGE_KEYS: [] }));
+vi.mock("@/lib/auth/app-keychain", () => ({
+  appKeychain: {
+    getItemAsync: (key: string) => Promise.resolve(store.get(key) ?? null),
+    setItemAsync: (key: string, value: string) => Promise.resolve(void store.set(key, value)),
+  },
+}));
+vi.mock("@/lib/auth/shared-keychain", () => ({ moveToSharedKeychain: () => Promise.resolve() }));
 
 const dismissAll = vi.fn();
 const navigate = vi.fn();
@@ -201,6 +214,14 @@ describe("an invite or Share Link opened signed out", () => {
       pathname: "/share/[token]",
       params: { token: S, server: undefined },
     });
+  });
+
+  it("is dropped by a change of Server Address made from its sign-in screen", async () => {
+    await redirectLink({ path: `norish://invite/${T}`, initial: true });
+    renderHook(() => useHeldLinkForSignIn());
+    await saveServerAddress("https://other.example");
+
+    expect(takeHeldLink()).toBeNull();
   });
 
   it("opens once at a cold start that restores a session, and holds nothing", async () => {

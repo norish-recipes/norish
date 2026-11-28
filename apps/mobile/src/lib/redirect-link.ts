@@ -1,6 +1,7 @@
 import type { Href } from "expo-router";
 import { useEffect, useEffectEvent } from "react";
 import { getAuthTransportSnapshot } from "@/lib/auth/auth-session-sync";
+import { subscribeServerAddressChange } from "@/lib/network/server-address";
 import { router, useRootNavigationState } from "expo-router";
 
 import { appLinkFromPath } from "@norish/shared/lib/app-links";
@@ -37,8 +38,13 @@ export function heldLinkOf(appPath: string): Href | null {
     : { pathname: "/share/[token]", params: { token, server } };
 }
 
-// The invite or Share Link opened signed out, held until the sign-in it waits on opens it or is left.
+// The invite or Share Link opened signed out, held until the sign-in it waits on opens it or is
+// left; another Server Address is another server's sign-in, so a change drops it.
 let held: Href | null = null;
+
+subscribeServerAddressChange(() => {
+  held = null;
+});
 
 /** The link held across sign-in, once; null when none waits. */
 export function takeHeldLink(): Href | null {
