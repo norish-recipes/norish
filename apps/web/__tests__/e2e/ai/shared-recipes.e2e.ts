@@ -11,12 +11,31 @@ import { closeAndDelete } from "../harness/accounts";
 import { signedInContext, signIn } from "../harness/auth";
 import { createRecipe } from "../harness/recipes";
 import { callTrpc } from "../harness/trpc";
-import { signUpThrowawayUser } from "./admin-users-support";
+import { seedHousehold, signUpThrowawayUser } from "./admin-users-support";
 import { expect, test } from "./fixture";
 
 const DEFAULT_POLICY = { view: "everyone", edit: "household", delete: "household" };
 
 type Share = { id: string; version: number };
+
+async function householdOf(baseURL: string, cookies: SessionCookies) {
+  const { household } = await callTrpc<{
+    household: { id: string; version: number; joinCode?: string | null };
+  }>(baseURL, cookies, "households.get");
+
+  return household;
+}
+
+/** `from`'s household shares its recipes with `to`'s, accepted by `to`. */
+async function shareRecipes(baseURL: string, from: SessionCookies, to: SessionCookies) {
+  const { url } = await callTrpc<{ url: string }>(baseURL, from, "householdShares.create", {
+    recipes: true,
+    mealPlan: false,
+    expiresIn: "1week",
+  });
+
+  await callTrpc(baseURL, to, "householdShares.accept", { token: url.split("/").at(-1) });
+}
 
 async function householdNameOf(baseURL: string, cookies: SessionCookies): Promise<string> {
   const { household } = await callTrpc<{ household: { name: string } }>(
@@ -165,6 +184,111 @@ test("a shared recipe shows in the receiving Library, is saved, and goes when th
     await receiver.page.goBack();
     await expect(recipeCards(receiver.page, name)).toHaveCount(1);
     await expect(receiver.page.getByRole("img", { name: sharedBy })).toHaveCount(0);
+  } finally {
+    await callTrpc(
+      aiStack.baseURL,
+      aiStack.ownerCookies,
+      "admin.updateRecipePermissionPolicy",
+      DEFAULT_POLICY
+    );
+    await closeAndDelete(contexts, users);
+  }
+});
+
+test("recipes that move with their Owner leave a household that sees only the old one, and stay for one seeing both", async ({
+  browser,
+  aiStack,
+}) => {
+  const tag = randomUUID().slice(0, 8);
+  const word = `Moved${tag}`;
+  const name = `${word} Stew`;
+  const users: ThrowawayUser[] = [];
+  const contexts: BrowserContext[] = [];
+  const account = async (role: string) => {
+    const user = await signUpThrowawayUser(aiStack, {
+      email: `moved-${role}-${tag}@norish.test`,
+      password: `moved-${role}-${tag}-password`,
+      name: `Moved ${role} ${tag}`,
+    });
+
+    users.push(user);
+    const context = await signedInContext(browser, aiStack.baseURL, user);
+
+    contexts.push(context);
+
+    return { user, page: await context.newPage(), cookies: await signIn(aiStack.baseURL, user) };
+  };
+
+  try {
+    await callTrpc(aiStack.baseURL, aiStack.ownerCookies, "admin.updateRecipePermissionPolicy", {
+      ...DEFAULT_POLICY,
+      view: "household",
+    });
+    const admin = await account("admin");
+    const owner = await account("owner");
+    const oldOnly = await account("old-only");
+    const both = await account("both");
+    const joined = await account("joined");
+
+    // The Owner's household shares with one reader's; they leave, taking their recipe and cookbook.
+    await seedHousehold(`Moved ${tag}`, admin.user.id, [admin.user.id, owner.user.id]);
+    await shareRecipes(aiStack.baseURL, admin.cookies, oldOnly.cookies);
+    await createRecipe(aiStack.baseURL, owner.cookies, name, ["leek"]);
+    const { id: cookbookId } = await callTrpc<{ id: string }>(
+      aiStack.baseURL,
+      owner.cookies,
+      "cookbooks.create",
+      { id: randomUUID(), title: `${word} Book`, recipeIds: [] }
+    );
+
+    await library(oldOnly.page, word);
+    await expect(recipeCards(oldOnly.page, name)).toHaveCount(1);
+    const cookbookPage = await oldOnly.page.context().newPage();
+
+    await cookbookPage.goto(`/cookbooks/${cookbookId}`);
+    await expect(cookbookPage.getByText(`${word} Book`).first()).toBeVisible();
+
+    const { household: left } = await callTrpc<{
+      household: { id: string; users: { id: string; version: number }[] };
+    }>(aiStack.baseURL, owner.cookies, "households.get");
+
+    // A leave names the member's own version.
+    await callTrpc(aiStack.baseURL, owner.cookies, "households.leave", {
+      householdId: left.id,
+      version: left.users.find((user) => user.id === owner.user.id)!.version,
+    });
+    // The leave runs after its answer.
+    await expect
+      .poll(async () => (await householdOf(aiStack.baseURL, owner.cookies)).id)
+      .not.toBe(left.id);
+    await expect(recipeCards(oldOnly.page, name)).toHaveCount(0);
+    await expect(cookbookPage.getByText(`${word} Book`)).toHaveCount(0);
+
+    // Now alone, the Owner shares with a reader who also receives the household they then join.
+    await shareRecipes(aiStack.baseURL, owner.cookies, both.cookies);
+    await shareRecipes(aiStack.baseURL, joined.cookies, both.cookies);
+    await library(both.page, word);
+    await expect(recipeCards(both.page, name)).toHaveCount(1);
+
+    const target = await householdOf(aiStack.baseURL, joined.cookies);
+
+    await callTrpc(aiStack.baseURL, joined.cookies, "households.regenerateCode", {
+      householdId: target.id,
+      version: target.version,
+    });
+    const code = (await householdOf(aiStack.baseURL, joined.cookies)).joinCode!;
+
+    await callTrpc(aiStack.baseURL, owner.cookies, "households.join", { code });
+    await expect
+      .poll(async () => (await householdOf(aiStack.baseURL, owner.cookies)).id)
+      .toBe(target.id);
+    // Once the merge has landed the recipe stays, marked now with the joined household's name.
+    const sharedBy = `Shared by ${await householdNameOf(aiStack.baseURL, joined.cookies)}`;
+
+    await expect(recipeCards(both.page, name).getByRole("img", { name: sharedBy })).toBeVisible();
+    await expect(recipeCards(both.page, name)).toHaveCount(1);
+    await both.page.reload();
+    await expect(recipeCards(both.page, name)).toHaveCount(1);
   } finally {
     await callTrpc(
       aiStack.baseURL,
