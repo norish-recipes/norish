@@ -4,7 +4,7 @@
 
 **Blocked by:** 07, 08
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Canvas:** `.scratch/household-sharing/canvas.md` holds the design decisions; the boards are at https://claude.ai/artifact/EWsUTHkbYYyDgBTMASSecc.
 
@@ -84,3 +84,5 @@ Clients:
 - R7 fix: in the installed web app at phone width the band counts the safe area twice.
 
 This is the last fix round inside this ticket; anything further goes to the whole-branch review.
+
+Fix round 2 (c6942a982..80bda705b): R2, R3, R5, R6, R7 fixed. Gates green; E2E: shared meal plan, calendar, add to plan and first paint 43/43, realtime 20/20 (the "revoked session" test was a test race, fixed in a0b04a800: 60 of 60 under load). Not seen on a device after the fixes: the iOS plan switch with "Plan recipe" hidden on the other plan, and dragging an own entry on iOS.
