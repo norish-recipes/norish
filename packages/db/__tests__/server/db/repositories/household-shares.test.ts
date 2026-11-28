@@ -102,15 +102,16 @@ describe("household shares", () => {
 
   it("refuses a member accepting", async () => {
     const { token } = await invite();
-    const admin = await createTestUser();
+    const admin = await createTestUser({ name: "Ada" });
     const member = await createTestUser();
 
     await joinHousehold(member.id, { householdId: await householdOf(admin.id) });
 
     expect(await acceptHouseholdShare(member.id, token)).toEqual({ refused: "not-admin" });
+    // The member reads the admin's name as people see it, never as it is stored.
     expect(await viewHouseholdShareInvite(member.id, token)).toMatchObject({
       state: "open",
-      adminName: admin.name,
+      adminName: "Ada",
     });
   });
 

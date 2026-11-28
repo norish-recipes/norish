@@ -26,6 +26,7 @@ import {
   MOVED,
   retryWhileMoved,
 } from "./household-locks";
+import { getUsersByIds } from "./users";
 
 export type HouseholdShareRow = typeof householdShares.$inferSelect;
 
@@ -320,10 +321,8 @@ export async function viewHouseholdShareInvite(userId: string, token: string) {
     .select({ name: households.name })
     .from(households)
     .where(eq(households.id, share.sharingHouseholdId));
-  const [admin] = await db
-    .select({ name: users.name })
-    .from(users)
-    .where(eq(users.id, reader.adminUserId));
+  // Names are stored encrypted; this read opens them.
+  const [admin] = await getUsersByIds([reader.adminUserId]);
 
   return ShareInviteViewSchema.parse({
     state: "open",
