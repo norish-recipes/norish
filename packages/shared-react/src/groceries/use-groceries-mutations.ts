@@ -293,6 +293,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const { units } = useUnitsQuery();
   const { showError } = usePlatform();
   const listKey = trpc.groceries.list.queryKey();
+  const namesKey = trpc.groceries.names.queryKey();
   const parse = (raw: string) => {
     const parsed = parseIngredientWithDefaults(raw, units)[0]!;
 
@@ -363,9 +364,18 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
       if (was) unsettled.delete(was);
     },
   };
+  // A write that adds, removes or renames a grocery changes the names, once the server has it.
+  const changesNames = {
+    ...settles,
+    onSettled: (r: unknown, e: unknown, i: unknown, was: Undo | undefined) => {
+      settles.onSettled(r, e, i, was);
+      void queryClient.invalidateQueries({ queryKey: namesKey });
+    },
+  };
   // Versioned writes go one at a time, in the order made: each is sent at the version the one
   // before it bumped in the cache, so one sent ahead would be refused as stale.
   const inOrder = { ...settles, scope: { id: "grocery-writes" } };
+  const inOrderChangingNames = { ...changesNames, scope: inOrder.scope };
   const reconcileCreated = (result: CreateGroceriesResult, was: Undo) =>
     mayRestore(queryClient, was) &&
     setGroceriesData(
@@ -382,7 +392,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   // Built before the first useMutation: options passed to trpc between hooks would keep the React
   // Compiler from memoising anything they capture, and every action would be new each render.
   const createOptions = trpc.groceries.create.mutationOptions({
-    ...settles,
+    ...changesNames,
     onMutate: (rows) => {
       const groceries = held()?.groceries ?? [];
       // The id the row was sent with; a server-side duplicate merge may still answer another.
@@ -410,7 +420,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   });
   // The same create, from rows already worked out: they go on top as they are.
   const createManyOptions = trpc.groceries.create.mutationOptions({
-    onSettled: settles.onSettled,
+    onSettled: changesNames.onSettled,
     onMutate: (rows) => {
       const optimistic = rows.map((row) =>
         createOptimisticGrocery({
@@ -434,7 +444,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
       rejected(error, was, "The groceries were not saved. Please try again."),
   });
   const createRecurringOptions = trpc.groceries.createRecurring.mutationOptions({
-    ...settles,
+    ...changesNames,
     // Nothing is written before the answer, which says where the new line goes.
     onMutate: () => hold(),
     onSuccess: (result: CreateRecurringResult, _input, was) =>
@@ -489,7 +499,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
       }),
   });
   const updateOptions = trpc.groceries.update.mutationOptions({
-    ...inOrder,
+    ...inOrderChangingNames,
     onMutate: ({ groceryId, raw, storeId, purchaseAmount }) => {
       const edit = parse(raw);
 
@@ -502,7 +512,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
     },
   });
   const updateRecurringOptions = trpc.groceries.updateRecurring.mutationOptions({
-    ...inOrder,
+    ...inOrderChangingNames,
     onMutate: ({ recurringGroceryId, groceryId, storeId, purchaseAmount, data }) =>
       writeOver((prev) => ({
         ...prev,
@@ -517,7 +527,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   // One atomic write: deleting the recurring row and the grocery's edit commit together, instead
   // of racing two version-guarded writes against the same rows.
   const detachRecurringOptions = trpc.groceries.detachRecurring.mutationOptions({
-    ...inOrder,
+    ...inOrderChangingNames,
     onMutate: ({ recurringGroceryId, groceryId, raw, storeId, purchaseAmount }) => {
       const edit = parse(raw);
 
@@ -534,7 +544,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   });
   // Deleting and archiving both take the rows off the list.
   const offTheList = {
-    ...inOrder,
+    ...inOrderChangingNames,
     onMutate: ({ groceries: rows }: { groceries: Array<{ id: string }> }) => {
       const ids = new Set(rows.map((row) => row.id));
 
@@ -547,7 +557,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const deleteOptions = trpc.groceries.delete.mutationOptions(offTheList);
   const clearOptions = trpc.groceries.clear.mutationOptions(offTheList);
   const deleteRecurringOptions = trpc.groceries.deleteRecurring.mutationOptions({
-    ...inOrder,
+    ...inOrderChangingNames,
     onMutate: ({ recurringGroceryId }) =>
       writeOver((prev) => ({
         ...prev,

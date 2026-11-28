@@ -36,7 +36,10 @@ const procedure = (mutationFn: (input: unknown) => unknown) => ({
 
 vi.mock("../../trpc", () => ({
   useTRPC: () => ({
-    groceries: { list: { queryKey: () => ["groceries", "list"] } },
+    groceries: {
+      list: { queryKey: () => ["groceries", "list"] },
+      names: { queryKey: () => ["groceries", "names"] },
+    },
     stores: {
       list: { queryKey: () => ["stores", "list"] },
       create: procedure(sends.create),

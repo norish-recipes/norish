@@ -221,6 +221,8 @@ async function warmLists(
   const results = await Promise.allSettled([
     queryClient.query(withWarmGcTime(trpc.groceries.list.queryOptions())),
     queryClient.query(withWarmGcTime(trpc.stores.list.queryOptions())),
+    // What a new grocery's name completes to; Offline the field still offers them.
+    queryClient.query(withWarmGcTime(trpc.groceries.names.queryOptions())),
     // Where each Store files each name; without it an offline list is one flat
     // block per Store.
     queryClient.query(withWarmGcTime(trpc.stores.aisleLinks.queryOptions())),

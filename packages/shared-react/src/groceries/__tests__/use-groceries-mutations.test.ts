@@ -50,6 +50,7 @@ vi.mock("../../trpc", () => ({
           queryFn: async () => createMockGroceriesData(),
         }),
       },
+      names: { queryKey: () => ["groceries", "names"] },
       create: procedure(_mockMutations.create),
       toggle: procedure(_mockMutations.toggle),
       update: procedure(_mockMutations.update),
@@ -150,6 +151,45 @@ describe("useGroceriesMutations", () => {
     });
   const list = () =>
     queryClient.getQueryData<ReturnType<typeof createMockGroceriesData>>(["groceries", "list"]);
+
+  describe("the grocery names", () => {
+    const stale = () => queryClient.getQueryState(["groceries", "names"])?.isInvalidated;
+
+    async function change(act_: (mutations: ReturnType<typeof useGroceriesMutations>) => void) {
+      queryClient.setQueryData(
+        ["groceries", "list"],
+        createMockGroceriesData([createMockGrocery({ id: "g1", name: "Milk" })], [])
+      );
+      queryClient.setQueryData(["groceries", "names"], ["Milk"]);
+
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+
+      act(() => act_(result.current));
+      await vi.waitFor(() => expect(queryClient.isMutating()).toBe(0));
+    }
+
+    it("are read again once an add is saved", async () => {
+      await change((mutations) => mutations.createGrocery("Bread"));
+
+      expect(stale()).toBe(true);
+    });
+
+    it("are read again once a clear is saved", async () => {
+      _mockMutations.clear.mockResolvedValue({ success: true });
+      await change((mutations) => mutations.clearGroceries(["g1"]));
+
+      expect(stale()).toBe(true);
+    });
+
+    it("are not read again for a tick", async () => {
+      _mockMutations.toggle.mockResolvedValue({ success: true });
+      await change((mutations) => mutations.toggleGroceries([{ id: "g1", isDone: true }]));
+
+      expect(stale()).toBe(false);
+    });
+  });
 
   describe("reorders", () => {
     it("sends a second quick drop only once the first is answered", async () => {
