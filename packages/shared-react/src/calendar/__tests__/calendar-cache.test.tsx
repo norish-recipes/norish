@@ -298,6 +298,27 @@ describe("calendar cache convergence across ranges", () => {
     expect(rereads()).toBe(true);
   });
 
+  it("rereads a shared plan's ranges when another member moves a joined entry away", () => {
+    const both = [PATH, { input: { ...THIS_WEEK, plan: "all" }, type: "query" }];
+
+    for (const key of [both, rangeKeyOf(THIS_WEEK), rangeKeyOf(CALENDAR_PAGE)]) {
+      queryClient.setQueryData(key, [cachedItem({ joinedHouseholdId: "smiths", version: 2 })]);
+    }
+    mountSubscription();
+
+    const moved = payload({ id: "item-0", date: "2026-09-24", version: 3 });
+
+    act(() => handler("onItemMoved")(trackedEvent({
+          item: moved,
+          targetSlotItems: [],
+          sourceSlotItems: null,
+          oldDate: "2026-09-22",
+          oldSlot: "Dinner",
+          oldSortOrder: 0,
+        })));
+    expect(queryClient.getQueryState(both)?.isInvalidated).toBe(true);
+  });
+
   it("places an echoed create in every cached range its date falls in", () => {
     mountSubscription();
 
@@ -736,6 +757,31 @@ describe("a delete, move or edit with no range", () => {
       ]);
     }
   });
+
+  it.each(["delete", "move"] as const)(
+    "rereads the plan a joined entry stood for once the Reader's %s of it lands",
+    async (write) => {
+      const both = [PATH, { input: { ...THIS_WEEK, plan: "all" }, type: "query" }];
+      const joined = cachedItem({ id: "item-0", version: 2, joinedHouseholdId: "smiths" });
+
+      for (const key of [both, rangeKeyOf(THIS_WEEK), rangeKeyOf(CALENDAR_PAGE)]) {
+        queryClient.setQueryData(key, [joined]);
+      }
+      mount(
+        write === "delete"
+          ? { success: true, stale: false }
+          : { item: { ...joined, date: "2026-09-24", version: 3, joinedHouseholdId: null } }
+      );
+      act(() =>
+        write === "delete"
+          ? mutations.deleteItem("item-0")
+          : mutations.moveItem("item-0", "2026-09-24", "Dinner", 0)
+      );
+      await settle();
+
+      expect(queryClient.getQueryState(both)?.isInvalidated).toBe(true);
+    }
+  );
 
   it("rereads both ranges after rolling back a failed delete", async () => {
     mount(new Error("refused"));

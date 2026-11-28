@@ -41,6 +41,7 @@ export function useCalendarMutations(): CalendarMutationsResult {
     upsertItemAcrossRanges,
     removeItemAcrossRanges,
     rereadAllRanges,
+    rereadSharedRanges,
   } = useCalendarCacheHelpers();
   // What the Reader may write, as the server last said; until it has, nothing.
   const access = () =>
@@ -174,8 +175,14 @@ export function useCalendarMutations(): CalendarMutationsResult {
 
   const { mutate: mutateDelete } = useMutation(
     trpc.calendar.deleteItem.mutationOptions({
-      onMutate: ({ itemId }) =>
-        writeAcrossRanges((items) => items.filter((item) => item.id !== itemId)),
+      // The shared entry a joined one stood for shows again once the delete settles.
+      onMutate: ({ itemId }) => {
+        const joined = findItem(itemId)?.joinedHouseholdId;
+
+        if (joined) rereadSharedRanges(joined);
+
+        return writeAcrossRanges((items) => items.filter((item) => item.id !== itemId));
+      },
       // Stale: the server kept the plan. Otherwise remove it again, over an earlier
       // move's answer or echo that put it back after the optimistic delete (ADR-0011).
       onSuccess: (result, { itemId }) => {
