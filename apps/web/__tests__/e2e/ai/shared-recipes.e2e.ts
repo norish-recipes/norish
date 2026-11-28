@@ -1,6 +1,7 @@
 // A recipe Household Share under the Household policy (ADR-0045): the receiving household finds the
 // sharing household's recipe in its Library marked with that household's name, saves its own
-// copy from the recipe page, and the shared recipe leaves live when the share ends.
+// copy from the recipe page, and the shared recipe leaves live when the share ends: from every
+// Library page it was held on and the way back to one, and a shared cookbook can't be changed.
 import { randomUUID } from "node:crypto";
 import type { BrowserContext, Page } from "@playwright/test";
 
@@ -70,7 +71,13 @@ test("a shared recipe shows in the receiving Library, is saved, and goes when th
     const sharingName = await householdNameOf(aiStack.baseURL, sharer.cookies);
     const sharedBy = `Shared by ${sharingName}`;
 
-    await createRecipe(aiStack.baseURL, sharer.cookies, name, ["paprika"]);
+    const recipeId = await createRecipe(aiStack.baseURL, sharer.cookies, name, ["paprika"]);
+    const { id: cookbookId } = await callTrpc<{ id: string }>(
+      aiStack.baseURL,
+      sharer.cookies,
+      "cookbooks.create",
+      { id: randomUUID(), title: `${word} Roasts`, recipeIds: [recipeId] }
+    );
     await createRecipe(aiStack.baseURL, receiver.cookies, `${word} Ours`, ["leek"]);
 
     // Without a share the Household policy shows the receiving household only its own.
@@ -117,9 +124,21 @@ test("a shared recipe shows in the receiving Library, is saved, and goes when th
     await expect(receiver.page.getByRole("heading", { name }).first()).toBeVisible();
     await expect(receiver.page.getByRole("img", { name: sharedBy })).toHaveCount(0);
 
-    // The Library holds both: the shared recipe and the household's own copy.
+    // The Library holds both: the shared recipe and the household's own copy, searched and not.
     await library(receiver.page, word);
     await expect(recipeCards(receiver.page, name)).toHaveCount(2);
+    await receiver.page.locator("#search-input").fill("");
+    await expect(recipeCards(receiver.page, name)).toHaveCount(2);
+    await receiver.page.locator("#search-input").fill(word);
+    await expect(recipeCards(receiver.page, name)).toHaveCount(2);
+
+    // The shared cookbook names its household and offers nothing that changes it.
+    const cookbookPage = await receiver.page.context().newPage();
+
+    await cookbookPage.goto(`/cookbooks/${cookbookId}`);
+    await expect(recipeCards(cookbookPage, name)).toHaveCount(1);
+    await expect(cookbookPage.getByRole("img", { name: sharedBy }).first()).toBeVisible();
+    await expect(cookbookPage.getByText("Remove from cookbook")).toHaveCount(0);
 
     // An open page of the shared recipe beside it, as another tab.
     const sharedPage = await receiver.page.context().newPage();
@@ -135,6 +154,17 @@ test("a shared recipe shows in the receiving Library, is saved, and goes when th
     await expect(recipeCards(receiver.page, name)).toHaveCount(1);
     await expect(receiver.page.getByRole("img", { name: sharedBy })).toHaveCount(0);
     await expect(sharedPage.getByText("Recipe Not Found")).toBeVisible();
+    await expect(recipeCards(cookbookPage, name)).toHaveCount(0);
+
+    // The unsearched Library held before the end, and the way back to it, show none of it.
+    await receiver.page.locator("#search-input").fill("");
+    await expect(recipeCards(receiver.page, name)).toHaveCount(1);
+    await expect(receiver.page.getByRole("img", { name: sharedBy })).toHaveCount(0);
+    await recipeCards(receiver.page, name).click();
+    await expect(receiver.page).toHaveURL(/\/recipes\/[\w-]+/);
+    await receiver.page.goBack();
+    await expect(recipeCards(receiver.page, name)).toHaveCount(1);
+    await expect(receiver.page.getByRole("img", { name: sharedBy })).toHaveCount(0);
   } finally {
     await callTrpc(
       aiStack.baseURL,
