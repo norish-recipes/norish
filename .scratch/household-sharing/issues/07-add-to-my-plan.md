@@ -4,13 +4,13 @@
 
 **Blocked by:** 05, 06
 
-**Status:** done on the server and web; the mobile checkbox waits on Mike (how a Share Link opens in the app)
+**Status:** done (mobile in ticket 12)
 
 **Canvas:** `.scratch/household-sharing/canvas.md` holds the design decisions; the boards are at https://claude.ai/artifact/EWsUTHkbYYyDgBTMASSecc.
 
 - [x] Under the Everyone policy it plans the original recipe. Otherwise it saves a copy first, through ticket 06's save and reuse.
 - [x] The new planned item remembers which planned item it came from (ticket 10 shows the two as one entry).
-- [ ] Web and mobile.
+- [x] Web and mobile.
 - [x] **E2E:** a second household adds a shared planned recipe and finds it on that day and slot.
 
 ## Comments
@@ -60,3 +60,5 @@ Fix round 1 (25e2cb268..c7bf49524): S2, S3, P5, U2-U5 fixed. U1 is not a defect:
 This is the last fix round inside this ticket; anything further goes to the whole-branch review.
 
 Fix round 2 (790186394, 4f3db2475, 4305b3f8a): R1-R3 fixed. The first-paint regression from ticket 04 is fixed in 1d5e22a68 (the selector only; the date never left the first frame). Gates green; E2E: every calendar spec, `add-to-plan-from-share-link`, `first-paint`, `offline` 97/97, realtime 20/20. Open for Mike: the mobile entry point.
+
+Mobile (2026-11-28): done in ticket 12, where Share Links open in the app.

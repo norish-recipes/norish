@@ -4,14 +4,14 @@
 
 **Blocked by:** 01, 04
 
-**Status:** done on the server and web; the mobile checkbox waits on Mike (how a Share Link opens in the app)
+**Status:** done (mobile in ticket 12)
 
 **Canvas:** `.scratch/household-sharing/canvas.md` holds the design decisions; the boards are at https://claude.ai/artifact/EWsUTHkbYYyDgBTMASSecc.
 
 - [x] **Copy:** written along the Norish Recipe Archive path (`norish-export.ts` → `norish-writer.ts`) into the reader's household, owned by the reader. Saving a cookbook copies the cookbook and its recipes.
 - [x] **Reuse:** a recipe the household already has by URL (`findExistingRecipe`) is reused. A copied recipe without a URL remembers the Share Link it came from and is reused when that link is saved again. A cookbook save reuses recipes the same way.
 - [x] **Button:** "Save to my recipes" turns into "Open your copy" once the household has it. It isn't shown signed out or to the sharing household itself.
-- [ ] **Web and mobile.** On mobile the Share Link opens in the app when signed in.
+- [x] **Web and mobile.** On mobile the Share Link opens in the app when signed in.
 - [x] **Tests:** URL reuse, no-URL reuse through the remembered link, a cookbook with one recipe the household already has.
 - [x] **E2E:** a second household saves a shared recipe, then sees "Open your copy" on the same link.
 
@@ -59,3 +59,5 @@ Fix round 1 (8554a591d..2f3e6446a): S1-S5, P2 fixed; the three verifies held and
 This is the last fix round inside this ticket; anything further goes to the whole-branch review.
 
 Fix round 2 (145e1e591, 0b1f3faf0, 71053d88d): R1-R4 fixed. R5 does not hold: the default handler only toasts, and an expired session is handled by the tRPC link whatever handler a save passes. Gates green; E2E `save-from-share-link` and `cookbook-share-links` pass. Open for Mike: the mobile entry point; Save under the Everyone policy; whether the provenance note should travel.
+
+Mobile (2026-11-28): done in ticket 12, where Share Links open in the app.
