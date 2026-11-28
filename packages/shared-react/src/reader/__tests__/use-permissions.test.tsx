@@ -81,7 +81,7 @@ describe("permission selectors", () => {
     expect(selectRights(permissions, "another-household").sharedFrom).toBeNull();
   });
 
-  it("ends a share past its known expiry without asking the server", () => {
+  it("keeps every sharer the server listed, whatever the device clock says", () => {
     const permissions = normalizePermissionsData({
       ...HOUSEHOLD_POLICY,
       recipePolicy: { view: "household", edit: "household", delete: "household" },
@@ -91,8 +91,8 @@ describe("permission selectors", () => {
       ],
     });
 
-    expect(permissions.recipeSharers.map((sharer) => sharer.id)).toEqual(["joneses"]);
-    expect(selectAllows(permissions, "view", "smiths")).toBe(false);
+    expect(permissions.recipeSharers.map((sharer) => sharer.id)).toEqual(["smiths", "joneses"]);
+    expect(selectAllows(permissions, "view", "smiths")).toBe(true);
   });
 
   it("gives a server admin nothing past the policy", () => {

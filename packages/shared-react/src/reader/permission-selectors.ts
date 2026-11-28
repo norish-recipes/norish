@@ -31,8 +31,8 @@ const DEFAULT_RECIPE_POLICY: RecipePermissionPolicy = {
   delete: "household",
 };
 
-/** The sharers whose share still runs: one past its known expiry is over, server or not. */
-const liveSharers = (sharers: SharingHousehold[], now = Date.now()) =>
+/** The sharers whose share runs by the device clock: only for when the server can't be asked. */
+export const liveByClock = (sharers: SharingHousehold[], now = Date.now()) =>
   sharers.filter((sharer) => sharer.expiresAt === null || sharer.expiresAt.getTime() > now);
 
 export function normalizePermissionsData(
@@ -43,7 +43,7 @@ export function normalizePermissionsData(
     isAIEnabled: input?.isAIEnabled ?? false,
     canDrawImages: input?.canDrawImages ?? false,
     householdId: input?.householdId ?? null,
-    recipeSharers: liveSharers(input?.recipeSharers ?? []),
+    recipeSharers: input?.recipeSharers ?? [],
     isServerAdmin: input?.isServerAdmin ?? false,
   };
 }

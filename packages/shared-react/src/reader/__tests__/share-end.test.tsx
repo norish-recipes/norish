@@ -192,6 +192,51 @@ describe("usePermissionsSubscription", () => {
     await waitFor(() => expect(holdsTheSmiths()).toBe(false));
   });
 
+  it("hides nothing of a live share on a device whose clock runs two days ahead", async () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const serverNow = Date.now();
+
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    vi.setSystemTime(serverNow + 2 * DAY);
+    answer = () => permissions([smiths(new Date(serverNow + DAY))]);
+    queryClient.setQueryData(trpc.permissions.get.queryKey(), answer());
+    seed();
+    mount();
+    // Past one reread, short of the cache dropping unwatched reads.
+    await act(async () => vi.advanceTimersByTimeAsync(3 * 60_000));
+
+    expect(holdsTheSmiths()).toBe(true);
+  });
+
+  it("ends a share Offline past its expiry, and stays clean once the server says it ended", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    queryClient.setQueryData(
+      trpc.permissions.get.queryKey(),
+      permissions([smiths(new Date(Date.now() + 60_000))])
+    );
+    answer = () => {
+      throw new Error("offline");
+    };
+    seed();
+    mount();
+    await act(async () => vi.advanceTimersByTimeAsync(62_000));
+
+    expect(holdsTheSmiths()).toBe(false);
+
+    // Back online, a read held from before the end, then the server's word that it ended.
+    vi.useRealTimers();
+    answer = () => permissions([]);
+    seed();
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: trpc.permissions.get.queryKey() });
+    });
+
+    await waitFor(() => expect(holdsTheSmiths()).toBe(false));
+    expect(queryClient.getQueryData(trpc.permissions.get.queryKey())).toMatchObject({
+      recipeSharers: [],
+    });
+  });
+
   it("hides a share's recipes at its expiry, Offline too", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     queryClient.setQueryData(

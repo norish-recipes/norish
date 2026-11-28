@@ -2,7 +2,7 @@
 
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { PayloadOf } from "@norish/shared/contracts/realtime/catalogue";
 import type { PermissionsRealtime } from "@norish/shared/contracts/realtime/permissions";
@@ -11,7 +11,7 @@ import type { ReaderPermissions, Rights } from "./permission-selectors";
 import { useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
 import { forgetUnviewable } from "./forget-unviewable";
-import { normalizePermissionsData, selectRights } from "./permission-selectors";
+import { liveByClock, normalizePermissionsData, selectRights } from "./permission-selectors";
 import { useHousehold } from "./use-household";
 import { useReader } from "./use-reader";
 
@@ -84,8 +84,7 @@ export function readerScopedKeys(trpc: ReturnType<typeof useTRPC>): QueryKey[] {
   ];
 }
 
-/** Takes out of the cache what the permissions held now no longer show: a share past its expiry
- * is over by the clock, server or not. */
+/** Takes out of the cache what the permissions held now no longer show. */
 const forgetByHeld = (queryClient: QueryClient, trpc: ReturnType<typeof useTRPC>) =>
   forgetUnviewable(
     queryClient,
@@ -94,11 +93,22 @@ const forgetByHeld = (queryClient: QueryClient, trpc: ReturnType<typeof useTRPC>
   );
 
 /** Rereads what the Reader's Household Shares decide, once one changed or ran out, first dropping
- * what is held of a household no longer in view; by the held permissions if the server can't say. */
+ * what is held of a household no longer in view. The server's list decides; only when it can't be
+ * reached does a share past its expiry by the device clock end. */
 export async function rereadShares(queryClient: QueryClient, trpc: ReturnType<typeof useTRPC>) {
-  await queryClient
-    .query({ ...trpc.permissions.get.queryOptions(), staleTime: 0 })
-    .catch(() => undefined);
+  // Offline, a read waits for the network rather than failing.
+  const reached =
+    onlineManager.isOnline() &&
+    (await queryClient.query({ ...trpc.permissions.get.queryOptions(), staleTime: 0 }).then(
+      () => true,
+      () => false
+    ));
+
+  if (!reached) {
+    queryClient.setQueryData(trpc.permissions.get.queryKey(), (held) =>
+      held ? { ...held, recipeSharers: liveByClock(held.recipeSharers) } : held
+    );
+  }
   forgetByHeld(queryClient, trpc);
   for (const key of readerScopedKeys(trpc)) void queryClient.invalidateQueries({ queryKey: key });
 }
@@ -113,6 +123,8 @@ const nextShareExpiry = (permissions: ReaderPermissions) =>
 
 // setTimeout's longest delay; a later expiry is looked at again then.
 const MAX_TIMER_MS = 2 ** 31 - 1;
+// ponytail: a fixed retry while the device clock reads past a share the server still lists.
+const CLOCK_AHEAD_RETRY_MS = 60_000;
 
 /** Rereads what a policy change can alter, and what a share running out takes away; the shell
  * mounts it once. */
@@ -128,16 +140,15 @@ export function usePermissionsSubscription() {
   // On every permissions read, fresh or restored with the cache.
   useEffect(() => forgetByHeld(queryClient, trpc), [dataUpdatedAt, queryClient, trpc]);
 
-  // The server stops showing an expired share's recipes at once; the clock tells the client, which
-  // hides them before asking, as a read Offline waits for the network.
+  // The server stops showing an expired share's recipes at once; the clock says when to ask. Past
+  // it already while the server still lists the share, the clock runs ahead: ask again later.
   useEffect(() => {
     if (expiry === null || expiry === undefined) return;
+    const left = expiry - Date.now();
+    const delay = left > 0 ? left + 1000 : onlineManager.isOnline() ? CLOCK_AHEAD_RETRY_MS : 0;
     const timer = setTimeout(
-      () => {
-        forgetByHeld(queryClient, trpc);
-        void rereadShares(queryClient, trpc);
-      },
-      Math.min(Math.max(expiry - Date.now(), 0) + 1000, MAX_TIMER_MS)
+      () => void rereadShares(queryClient, trpc),
+      Math.min(delay, MAX_TIMER_MS)
     );
 
     return () => clearTimeout(timer);
