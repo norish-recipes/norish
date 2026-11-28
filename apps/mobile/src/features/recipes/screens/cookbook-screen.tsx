@@ -8,15 +8,17 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
-import type { CookbookSummaryDTO } from "@norish/shared/contracts";
-import { useDevicePreference } from "@norish/shared-react/reader";
+import type { CookbookSummaryDTO, PublicCookbookViewDTO } from "@norish/shared/contracts";
+import { NoRightsContext, useDevicePreference } from "@norish/shared-react/reader";
 import {
+  sharedCookbookAsPage,
   useCookbookList,
   useCookbookQuery,
   useCookbookTitleEdit,
   useShareLinkSubscription,
 } from "@norish/shared-react/recipes";
 
+import { CardList } from "../components/card-list";
 import { CookbookHero, CookbookHeroSkeleton } from "../components/cookbook-hero";
 import { LibraryCards } from "../components/library-cards";
 import { LibraryHeader } from "../components/library-header";
@@ -154,6 +156,60 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
       testID="cookbook-screen"
       onEndReached={loadMore}
     />
+  );
+}
+
+/** A Share Link's cookbook (`id` the page's key): its cover, title and recipes as they are now,
+ * each opening under the same link; Save cookbook, Open copy or Open cookbook in the header. */
+export function SharedCookbookPage({
+  token,
+  id,
+  cookbook: view,
+}: {
+  token: string;
+  id: string;
+  cookbook: PublicCookbookViewDTO;
+}) {
+  const { cookbook, recipes } = sharedCookbookAsPage(view, id);
+  const [variant] = useDevicePreference("recipeViewMode");
+  const actions = useCardActions();
+  const copyItem = useCopyHeaderItem({ token, recipeId: null });
+  const scroll = useTabScroll();
+
+  return (
+    <NoRightsContext value>
+      <CardList
+        empty={<CookbookNoRecipes />}
+        fadeHeight={COOKBOOK_FADE_HEIGHT}
+        header={
+          <>
+            <Stack.Screen options={{ unstable_headerRightItems: () => copyItem }} />
+            <CookbookHero cookbook={cookbook} />
+          </>
+        }
+        isFetchingNextPage={false}
+        query={id}
+        renderCard={(recipe, shown) => (
+          <RecipeCard
+            actions={actions}
+            allergies={[]}
+            href={{
+              pathname: "/share/[token]/recipes/[recipeId]",
+              params: { token, recipeId: recipe.id },
+            }}
+            isFavorite={false}
+            recipe={recipe}
+            variant={shown}
+          />
+        )}
+        rowKey={(recipe) => recipe.id}
+        rows={recipes}
+        scroll={scroll}
+        testID="shared-cookbook-screen"
+        variant={variant}
+        onEndReached={() => {}}
+      />
+    </NoRightsContext>
   );
 }
 

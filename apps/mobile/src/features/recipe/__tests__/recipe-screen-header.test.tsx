@@ -38,6 +38,7 @@ vi.mock("@norish/shared-react/recipes", () => ({
   useFavoritesMutation: () => ({ toggleFavorite: vi.fn() }),
   useLoadedPageRecipe: () => ({ id: "recipe-1", recipeIngredients: [], dishColor: null }),
   useRecipeQuery: () => ({ recipe: held.recipe, state: held.state, retry: vi.fn() }),
+  useShownLink: () => null,
 }));
 vi.mock("../hooks/use-recipe-menu", () => ({ useRecipeHeaderItems: () => ["favourite", "menu"] }));
 vi.mock("../components/recipe-not-found", () => ({ RecipeNotFound: () => null }));

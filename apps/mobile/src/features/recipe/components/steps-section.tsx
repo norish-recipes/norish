@@ -20,6 +20,7 @@ import {
   useAmountDisplayPreference,
   useLoadedPageRecipe,
   usePageIngredients,
+  useShownLink,
   useUnitFormatter,
 } from "@norish/shared-react/recipes";
 import { formatAmount } from "@norish/shared/lib/format-amount";
@@ -49,6 +50,7 @@ export function StepPhotos({
 }) {
   const router = useRouter();
   const { id } = useLoadedPageRecipe();
+  const shown = useShownLink() !== null;
 
   return (
     <View className="flex-row flex-wrap gap-2">
@@ -57,6 +59,7 @@ export function StepPhotos({
           key={item.key}
           accessibilityLabel={`${label} ${index + 1}`}
           accessibilityRole="button"
+          disabled={shown}
           onPress={() => router.push(mediaViewerRoute(id, index, step))}
         >
           <ServerImage

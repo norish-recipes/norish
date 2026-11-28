@@ -18,6 +18,7 @@ import { useIntl } from "react-intl";
 import { useResolveClassNames } from "uniwind";
 
 import type { FullRecipeDTO } from "@norish/shared/contracts";
+import { useShownLink } from "@norish/shared-react/recipes";
 
 import type { Item } from "../utils/hero-items";
 import { useServerVideoPlayer } from "../hooks/use-server-video-player";
@@ -243,8 +244,10 @@ export function RecipeHero({
       onDoubleTap();
     },
   });
+  // A Share Link's recipe has no viewer route of its own.
   const tap = useTapGesture({
     runOnJS: true,
+    enabled: useShownLink() === null,
     onActivate: () => router.push(mediaViewerRoute(recipe.id, page)),
   });
   // A single tap waits for a second one to fail, so a favourite never opens the viewer.

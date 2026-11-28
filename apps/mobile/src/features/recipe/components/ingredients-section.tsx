@@ -26,6 +26,7 @@ import {
   usePageIngredients,
   usePageServings,
   useRecipePageStore,
+  useShownLink,
   useSystemConversion,
   useUnitFormatter,
 } from "@norish/shared-react/recipes";
@@ -43,6 +44,8 @@ export function ServingsControl() {
   const servings = usePageServings();
   const setServings = useRecipePageStore((state) => state.setServings);
   const stepper = useServingsStepper(servings);
+  // A Share Link's recipe has no Servings sheet: the stepper alone sets them.
+  const shown = useShownLink() !== null;
 
   return (
     <Stepper
@@ -58,6 +61,7 @@ export function ServingsControl() {
         )}
         accessibilityRole="button"
         className="min-w-8 items-center py-2"
+        disabled={shown}
         testID="recipe-servings-value"
         onPress={() => router.push(recipeRoute(recipe.id, "servings"))}
       >
@@ -174,6 +178,7 @@ export function IngredientsSection() {
   const recipe = useLoadedPageRecipe();
   const servings = usePageServings();
   const display = usePageIngredients();
+  const shown = useShownLink() !== null;
   const { mode } = useAmountDisplayPreference();
   const { formatUnitOnly } = useUnitFormatter(intl.locale);
   const [checked, setChecked] = useState<ReadonlySet<number>>(() => new Set());
@@ -219,15 +224,20 @@ export function IngredientsSection() {
             />
           )
         )}
-        <Button
-          className="mt-3 rounded-full"
-          testID="recipe-add-to-groceries"
-          variant="primary"
-          onPress={() => actions.addToGroceries(recipe, servings)}
-        >
-          <Ionicons color={accentForeground} name="bag-outline" size={18} />
-          <Button.Label>{intl.formatMessage({ id: "recipes.detail.addToGroceries" })}</Button.Label>
-        </Button>
+        {/* Groceries take a recipe the server knows by id; a Share Link's has none. */}
+        {shown ? null : (
+          <Button
+            className="mt-3 rounded-full"
+            testID="recipe-add-to-groceries"
+            variant="primary"
+            onPress={() => actions.addToGroceries(recipe, servings)}
+          >
+            <Ionicons color={accentForeground} name="bag-outline" size={18} />
+            <Button.Label>
+              {intl.formatMessage({ id: "recipes.detail.addToGroceries" })}
+            </Button.Label>
+          </Button>
+        )}
       </SectionCard>
     </IngredientIconSlots>
   );

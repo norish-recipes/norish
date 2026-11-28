@@ -23,6 +23,7 @@ import {
   usePageEnrichment,
   usePageServings,
   useRecipePageStore,
+  useShownLink,
 } from "@norish/shared-react/recipes";
 
 /** The AI actions a reader who may edit can ask for, in the order web's menu lists them. */
@@ -37,7 +38,8 @@ const AI_ACTIONS = [
 ] as const satisfies readonly (readonly [RecipeEnrichmentKind, string, string])[];
 
 /** The header's two items: the favourite heart and the actions menu; the heart is a Hidden Item.
- * A recipe only shared with the household gets Save (or Open copy) in the heart's place. */
+ * A recipe only shared with the household, or shown from a Share Link, gets Save (or Open copy,
+ * Open recipe, Add to plan) in the heart's place. */
 export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
   const router = useRouter();
   const [danger] = useThemeColor(["danger"] as const);
@@ -50,7 +52,10 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
   const { isFavorite } = useFavoritesQuery();
   const { canUse, canEdit, canDelete, sharedFrom } = useRights().of(recipe);
   const showFavorites = useHiddenItemVisibility().showFavorites && canUse;
-  const copyItem = useCopyHeaderItem(sharedFrom ? { kind: "recipe", id: recipe.id } : null);
+  const link = useShownLink();
+  const copyItem = useCopyHeaderItem(
+    link ?? (sharedFrom ? { kind: "recipe", id: recipe.id } : null)
+  );
   // Opened from a shared plan's entry: Add to plan from it, beside Save.
   const { entry } = useLocalSearchParams<{ entry?: string }>();
   const planItem = useCopyHeaderItem(entry ? { kind: "plannedRecipe", id: entry } : null);
@@ -103,12 +108,17 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
           },
         ]
       : []),
-    {
-      type: "action" as const,
-      label: label("recipes.detail.addToGroceries"),
-      icon: { type: "sfSymbol" as const, name: "bag" as const },
-      onPress: () => actions.addToGroceries(recipe, servings),
-    },
+    // Groceries take a recipe the server knows by id; a Share Link's has none.
+    ...(link
+      ? []
+      : [
+          {
+            type: "action" as const,
+            label: label("recipes.detail.addToGroceries"),
+            icon: { type: "sfSymbol" as const, name: "bag" as const },
+            onPress: () => actions.addToGroceries(recipe, servings),
+          },
+        ]),
     ...(canEdit
       ? [
           {

@@ -19,6 +19,7 @@ import {
   useFavoritesMutation,
   useLoadedPageRecipe,
   useRecipeQuery,
+  useShownLink,
 } from "@norish/shared-react/recipes";
 
 import { CookbooksSection } from "../components/cookbooks-section";
@@ -37,7 +38,7 @@ import { TintContext } from "../components/tint";
 import { useRecipeHeaderItems } from "../hooks/use-recipe-menu";
 import { dishTint } from "../utils/dish-tint";
 
-function RecipeSkeleton() {
+export function RecipeSkeleton() {
   return (
     <View className="bg-background flex-1" testID="recipe-skeleton">
       <Skeleton className="w-full rounded-none" style={{ height: HERO_HEIGHT - 48 }} />
@@ -50,8 +51,16 @@ function RecipeSkeleton() {
   );
 }
 
-/** The recipe read from the Warm Set or the server, sections in the order the board sets. */
-function RecipePage() {
+/** Converts the page's recipe to the reader's system, as the reader's choice asks. */
+function AutoConversion() {
+  useAutoConversion();
+
+  return null;
+}
+
+/** The recipe read from the Warm Set or the server, or shown from a Share Link (headed by
+ * `heading`), sections in the order the board sets. */
+export function RecipePage({ heading }: { heading?: React.ReactNode }) {
   const recipe = useLoadedPageRecipe();
   const scheme = useResolvedColorScheme();
   const [colorMode] = useDevicePreference("recipePageColor");
@@ -61,11 +70,12 @@ function RecipePage() {
   const [background] = useThemeColor(["background"] as const);
   const headerItems = useRecipeHeaderItems();
   const tint = colorMode === "dish" ? dishTint(recipe.dishColor, scheme) : null;
-
-  useAutoConversion();
+  // A Share Link's recipe is read as its Owner keeps it.
+  const shown = useShownLink() !== null;
 
   return (
     <TintContext value={tint}>
+      {shown ? null : <AutoConversion />}
       {/* The page's lines and the steps' chips name the same foods, so one read covers them. */}
       <PrefetchIngredientIcons
         ids={recipe.recipeIngredients.map((line) => line.ingredientId)}
@@ -91,6 +101,7 @@ function RecipePage() {
           onDoubleTap={showFavorites ? () => toggleFavorite(recipe.id) : undefined}
         />
         <View className="-mt-12 gap-4" style={{ paddingBottom: tabListBottomInset(homeIndicator) }}>
+          {heading}
           <RecipeHeader recipe={recipe} />
           <View className="gap-4 px-5">
             <NotesSection />

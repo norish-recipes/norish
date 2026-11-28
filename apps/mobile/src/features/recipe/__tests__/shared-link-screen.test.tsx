@@ -1,0 +1,137 @@
+// @vitest-environment jsdom
+import type { ReactNode } from "react";
+import React from "react";
+import { render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const held = vi.hoisted(() => ({
+  params: { token: "abc" } as Record<string, string>,
+  read: { view: null, error: null } as { view: unknown; error: unknown },
+  offline: false,
+  asked: vi.fn(),
+  shown: vi.fn(),
+}));
+
+vi.mock("react-native", () => ({
+  View: ({ children, testID }: { children?: ReactNode; testID?: string }) => (
+    <div data-testid={testID}>{children}</div>
+  ),
+  Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
+}));
+vi.mock("expo-router", () => ({
+  Stack: { Screen: () => null },
+  useLocalSearchParams: () => held.params,
+}));
+vi.mock("react-intl", () => ({
+  useIntl: () => ({ formatDate: () => "Monday", formatMessage: ({ id }: { id: string }) => id }),
+}));
+vi.mock("@/components/empty-card", () => ({
+  EmptyCard: ({ title, testID }: { title: string; testID: string }) => (
+    <p data-testid={testID}>{title}</p>
+  ),
+}));
+vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
+vi.mock("@/hooks/use-token-color", () => ({ useTokenColor: () => "grey" }));
+vi.mock("@/lib/after-sheet", () => ({ closeSheet: vi.fn() }));
+vi.mock("@/lib/i18n/use-text", () => ({ useText: () => (id: string) => id }));
+vi.mock("@/lib/auth/auth-headers", () => ({ authHeaders: () => ({}) }));
+vi.mock("@/lib/network/server-address", async () => ({
+  ServerAddressContext: (await import("react")).createContext("https://norish.example"),
+}));
+vi.mock("@norish/shared-react/offline/react", () => ({
+  useConnectivity: () => ({ isOffline: held.offline }),
+}));
+vi.mock("@norish/shared-react/trpc", () => ({
+  isNotFoundError: (error: unknown) => error === "not-found",
+}));
+vi.mock("@norish/shared-react/recipes", () => ({
+  RecipePageProvider: ({ children }: { children?: ReactNode }) => children,
+  ShownPageRecipe: ({ link, children }: { link: unknown; children?: ReactNode }) => (
+    held.shown(link),
+    children
+  ),
+  sharedRecipeAsPage: (_view: unknown, id: string) => ({ id }),
+  useSharedViewQuery: (...input: unknown[]) => (held.asked(...input), held.read),
+}));
+vi.mock("../screens/recipe-screen", () => ({
+  RecipePage: ({ heading }: { heading?: ReactNode }) => (
+    <main data-testid="recipe-page">{heading}</main>
+  ),
+  RecipeSkeleton: () => <p data-testid="recipe-skeleton" />,
+}));
+
+const { SharedLinkScreen: Screen } = await import("../screens/shared-link-screen");
+
+const Cookbook = ({ token }: { token: string }) => <p data-testid={`cookbook-${token}`} />;
+const SharedLinkScreen = () => <Screen Cookbook={Cookbook} />;
+
+const recipeView = { kind: "recipe", recipe: {}, copy: null };
+
+describe("SharedLinkScreen", () => {
+  afterEach(() => {
+    held.params = { token: "abc" };
+    held.read = { view: null, error: null };
+    held.offline = false;
+    held.asked.mockClear();
+    held.shown.mockClear();
+  });
+
+  it("says a link of another server is not this one's, and never asks for it", () => {
+    held.params = { token: "abc", server: "https://elsewhere.example" };
+    render(<SharedLinkScreen />);
+
+    expect(screen.getByTestId("share-link-other-server").textContent).toBe(
+      "common.links.otherServer"
+    );
+    expect(held.asked).not.toHaveBeenCalled();
+  });
+
+  it("opens a link of this server", () => {
+    held.params = { token: "abc", server: "https://norish.example" };
+    held.read = { view: recipeView, error: null };
+    render(<SharedLinkScreen />);
+
+    expect(held.asked).toHaveBeenCalledWith("abc", null);
+    expect(screen.queryByTestId("recipe-page")).not.toBeNull();
+    expect(held.shown).toHaveBeenCalledWith({ token: "abc", recipeId: null });
+  });
+
+  it("says a dead link no longer works", () => {
+    held.read = { view: null, error: "not-found" };
+    render(<SharedLinkScreen />);
+
+    expect(screen.getByTestId("share-link-gone").textContent).toBe("common.notFound.shareLink");
+  });
+
+  it("says it needs a connection offline", () => {
+    held.offline = true;
+    render(<SharedLinkScreen />);
+
+    expect(screen.getByTestId("share-link-offline").textContent).toBe("common.links.offline");
+  });
+
+  it("shows a cookbook's recipe under the same link, and a planned recipe under its day", () => {
+    held.params = { token: "abc", recipeId: "r1" };
+    held.read = { view: recipeView, error: null };
+    render(<SharedLinkScreen />).unmount();
+    expect(held.asked).toHaveBeenCalledWith("abc", "r1");
+    expect(held.shown).toHaveBeenCalledWith({ token: "abc", recipeId: "r1" });
+
+    held.params = { token: "abc" };
+    held.read = {
+      view: { kind: "plannedRecipe", place: { date: "2026-12-01", slot: "Dinner" }, recipe: {} },
+      error: null,
+    };
+    render(<SharedLinkScreen />);
+    expect(screen.getByTestId("shared-planned-for").textContent).toBe(
+      "Monday · common.slots.dinner"
+    );
+  });
+
+  it("opens a cookbook's link on the cookbook page", () => {
+    held.read = { view: { kind: "cookbook", cookbook: {}, copy: null }, error: null };
+    render(<SharedLinkScreen />);
+
+    expect(screen.queryByTestId("cookbook-abc")).not.toBeNull();
+  });
+});

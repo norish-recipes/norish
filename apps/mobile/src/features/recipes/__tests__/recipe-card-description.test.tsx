@@ -25,6 +25,7 @@ vi.mock("@/components/highlighted-text", () => ({ HighlightedText: () => null })
 vi.mock("@/components/pill", () => ({ Pill: () => null }));
 vi.mock("@/components/press-tap", () => ({ PressTap: ({ children }: Kids) => children }));
 vi.mock("@/lib/haptics", () => ({ lightImpact: () => {} }));
+vi.mock("expo-router", () => ({ useRouter: () => ({ push: () => {} }) }));
 vi.mock("@/lib/tab-routes", () => ({ recipeRoute: () => "/" }));
 vi.mock("@norish/shared-react/platform", () => ({
   usePlatform: () => ({ navigation: { toRecipe: () => {} } }),
