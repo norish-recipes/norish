@@ -262,7 +262,7 @@ describe("copying a shared recipe into a household", () => {
     expect(deleteRecipeImagesDir).not.toHaveBeenCalled();
   });
 
-  it("carries the recipe's Cuisines and origin, but not its provenance note", async () => {
+  it("carries the recipe's Cuisines, origin and provenance note", async () => {
     const source = await createTestRecipe(sharerId, { name: "Tagine", url: null });
     const [moroccan] = await cuisinesForNames(testHouseholdOf(sharerId), ["Moroccan"], {
       create: false,
@@ -297,7 +297,7 @@ describe("copying a shared recipe into a household", () => {
       originCountry: "MA",
       originCountryName: "Morocco",
       originRegion: "Fez",
-      provenanceNote: null,
+      provenanceNote: "Grandmother's",
       cuisines: [expect.objectContaining({ id: moroccan!.id, name: "Moroccan" })],
     });
   });

@@ -6,7 +6,6 @@ import JSZip from "jszip";
 
 import type { CreateRecipeResult } from "@norish/db/repositories/recipes";
 import type { CopySource, SavedFrom } from "@norish/db/repositories/share-link-copies";
-import type { FullRecipeDTO } from "@norish/shared/contracts";
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { createCookbookCopy } from "@norish/db/repositories/cookbooks";
 import { recipeHouseholdId } from "@norish/db/repositories/list-entries";
@@ -34,11 +33,6 @@ export type RecipeToCopy = { recipeId: string; savedFrom?: SavedFrom };
 /** The reader's household's recipe for a source; `inserted` when this save wrote it. */
 export type CopiedRecipe = { sourceId: string; recipeId: string; inserted?: CreateRecipeResult };
 
-/** A copy carries the recipe's facts, Cuisines and origin included, but not its provenance note. */
-function asCopied(recipe: FullRecipeDTO): FullRecipeDTO {
-  return { ...recipe, provenanceNote: null };
-}
-
 /** The reader's household's copy of each recipe, mapped in as a Recipe Archive import maps it.
  * The write reuses one the household already has, decided under the household's lock. */
 export async function copyRecipesToHousehold(
@@ -55,7 +49,7 @@ export async function copyRecipesToHousehold(
     await buffer(
       streamNorishArchive({
         records: (async function* () {
-          for (const recipe of recipes) yield await archiveRecordOf(asCopied(recipe));
+          for (const recipe of recipes) yield await archiveRecordOf(recipe);
         })(),
         exporter: { name: null, origin: SERVER_CONFIG.AUTH_URL },
         exportedAt: new Date(),
