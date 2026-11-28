@@ -21,7 +21,7 @@ const SHARED_PAGE = /^\/+((?:recipe|cookbook)\/[^?#]*)?([?#].*)?$/;
 // A Household Share invite's page, naming its token.
 const INVITE = /^\/invite\/([^/?#]+)$/;
 
-// The token of an invite opened signed out, held until the sign-in it waits on opens it.
+// The token of an invite opened signed out, held until the sign-in it waits on opens it or is left.
 let held: string | null = null;
 
 /** The invite token held across sign-in, once; null when none waits. */
@@ -31,6 +31,18 @@ export function takeHeldInvite(): string | null {
   held = null;
 
   return token;
+}
+
+/** On a sign-in screen: leaving it without a session drops the invite held for that sign-in. */
+export function useHeldInviteForSignIn(): void {
+  useEffect(
+    () => () =>
+      // A sign-in unmounts this in the commit that publishes the session, so check after it.
+      queueMicrotask(() => {
+        if (!getAuthTransportSnapshot().hasActiveSession) held = null;
+      }),
+    []
+  );
 }
 
 /** At sign-in, opens the invite held for it once the signed-in stack can navigate; `navigate`

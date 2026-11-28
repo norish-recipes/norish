@@ -1,15 +1,22 @@
 // @vitest-environment jsdom
 import { publishSignedIn, publishSignedOut } from "@/lib/auth/auth-session-sync";
 import { showGroceriesSection, useGroceriesSection } from "@/lib/groceries-section";
-import { redirectLink, takeHeldInvite } from "@/lib/redirect-link";
+import {
+  redirectLink,
+  takeHeldInvite,
+  useHeldInviteForSignIn,
+  useOpenHeldInvite,
+} from "@/lib/redirect-link";
 import { useMarkSheetOpen } from "@/lib/tab-bar-visibility";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const dismissAll = vi.fn();
+const navigate = vi.fn();
 
 vi.mock("expo-router", () => ({
-  router: { dismissAll: () => dismissAll() },
+  router: { dismissAll: () => dismissAll(), navigate: (to: unknown) => navigate(to) },
+  useRootNavigationState: () => ({ key: "root" }),
   useIsFocused: () => true,
   useNavigation: () => ({ addListener: () => () => {} }),
 }));
@@ -92,6 +99,7 @@ describe("redirectLink", () => {
 });
 
 describe("an invite opened signed out", () => {
+  beforeEach(() => navigate.mockClear());
   afterEach(() => {
     publishSignedOut(null);
     takeHeldInvite();
@@ -112,4 +120,40 @@ describe("an invite opened signed out", () => {
     await redirectLink({ path: "norish://invite/abc", initial: false });
     expect(takeHeldInvite()).toBeNull();
   });
+
+  it("is dropped when its sign-in screen is left, so a later sign-in opens no invite", async () => {
+    await redirectLink({ path: "norish://invite/abc", initial: true });
+    renderHook(() => useHeldInviteForSignIn()).unmount();
+    await Promise.resolve();
+
+    publishSignedIn("user-1");
+    renderHook(() => useOpenHeldInvite());
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("opens once at a sign-in from its sign-in screen", async () => {
+    await redirectLink({ path: "norish://invite/abc", initial: true });
+    const signIn = renderHook(() => useHeldInviteForSignIn());
+
+    act(() => {
+      publishSignedIn("user-1");
+      signIn.unmount();
+    });
+    await Promise.resolve();
+    renderHook(() => useOpenHeldInvite()).unmount();
+    renderHook(() => useOpenHeldInvite());
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith({ pathname: "/invite/[token]", params: { token: "abc" } });
+  });
+
+  it("opens once at a cold start that restores a session, and holds nothing", async () => {
+    await redirectLink({ path: "norish://invite/abc", initial: true });
+    publishSignedIn("user-1");
+    renderHook(() => useOpenHeldInvite());
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(takeHeldInvite()).toBeNull();
+  });
+
 });
