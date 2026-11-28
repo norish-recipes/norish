@@ -8,7 +8,7 @@ import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { listCookbookTitlesByRecipeIds } from "@norish/db/repositories/cookbooks";
 import { getFavoritesByRecipeIds } from "@norish/db/repositories/favorites";
 import { getUserRatingsByRecipeIds } from "@norish/db/repositories/ratings";
-import { getRecipeFull, listVisibleRecipeIds } from "@norish/db/repositories/recipes";
+import { getRecipeFull, listUsableRecipeIds } from "@norish/db/repositories/recipes";
 import { serverLogger as log } from "@norish/shared-server/logger";
 import { FullRecipeDTO } from "@norish/shared/contracts";
 
@@ -136,7 +136,7 @@ async function* loadExportRecords(
 export async function buildNorishArchiveForViewer(
   input: NorishExportInput
 ): Promise<NorishExportResult> {
-  const recipeIds = await listVisibleRecipeIds(input.ctx);
+  const recipeIds = await listUsableRecipeIds(input.ctx);
 
   // Only the exporter's own marks travel — never any other user's — and
   // only the cookbooks the exporter can see

@@ -86,7 +86,7 @@ async function processCaldavSyncJob(job: Job<CaldavSyncJobData>): Promise<void> 
   const { date, slot } = job.data;
   // Linked only to a recipe the account may view now; one out of view syncs as its title.
   const recipeId =
-    job.data.recipeId && (await accountCanViewRecipe(userId, job.data.recipeId))
+    job.data.recipeId && (await accountCanViewRecipe(userId, job.data.recipeId, "use"))
       ? job.data.recipeId
       : undefined;
 

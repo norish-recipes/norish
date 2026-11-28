@@ -520,7 +520,7 @@ export async function findOwnCookbookIdByTitle(
 }
 
 /**
- * The titles of the cookbooks this reader can see that hold each recipe:
+ * The titles of the cookbooks this reader may use that hold each recipe:
  * what a Recipe Archive says a recipe is filed under.
  */
 export async function listCookbookTitlesByRecipeIds(
@@ -531,7 +531,7 @@ export async function listCookbookTitlesByRecipeIds(
 
   if (recipeIds.length === 0) return titles;
 
-  const policyCondition = await buildPolicyCondition(ctx, cookbooks.householdId, "view");
+  const policyCondition = await buildPolicyCondition(ctx, cookbooks.householdId, "use");
   const membership = inArray(cookbookRecipes.recipeId, recipeIds);
 
   const rows = await db

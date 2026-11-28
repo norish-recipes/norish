@@ -37,7 +37,7 @@ import {
   getRandomRecipeCandidates,
   getRecipeHouseholdIds,
   listRecipes,
-  listVisibleRecipeIds,
+  listUsableRecipeIds,
   searchRecipesByName,
 } from "@norish/db/repositories/recipes";
 import { setConfig } from "@norish/db/repositories/server-config";
@@ -121,7 +121,7 @@ describe("the Permission Policy over two households", () => {
   it("lists every household's recipes under view Everyone", async () => {
     expect(await listed(bob)).toEqual([soup, stew].sort());
     expect(await listed(admin)).toEqual([soup, stew].sort());
-    expect(ours(await listVisibleRecipeIds(viewer(bob)))).toEqual([soup, stew].sort());
+    expect(ours(await listUsableRecipeIds(viewer(bob)))).toEqual([soup, stew].sort());
     expect((await searchRecipesByName(viewer(bob), "Soup")).map((r) => r.id)).toEqual([soup]);
     expect(await findRecipeIdByUrlForAccount("https://a.example/soup", bob)).toBe(soup);
   });

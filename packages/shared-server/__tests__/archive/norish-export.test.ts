@@ -12,7 +12,7 @@ const mockGetFavoritesByRecipeIds = vi.fn();
 const mockListCookbookTitlesByRecipeIds = vi.fn();
 
 vi.mock("@norish/db/repositories/recipes", () => ({
-  listVisibleRecipeIds: mockListVisibleRecipeIds,
+  listUsableRecipeIds: mockListVisibleRecipeIds,
   getRecipeFull: mockGetRecipeFull,
 }));
 

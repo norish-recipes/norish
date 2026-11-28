@@ -427,11 +427,10 @@ async function buildViewPolicyCondition(ctx: RecipeListContext) {
   return buildPolicyCondition(ctx, recipes.householdId, "view");
 }
 
-/**
- * Every recipe id the viewer can see under the deployment's view policy.
- */
-export async function listVisibleRecipeIds(ctx: RecipeListContext): Promise<string[]> {
-  const policyCondition = await buildViewPolicyCondition(ctx);
+/** Every recipe id the reader may use, as a Recipe Archive carries them: never one it only views
+ * through a Household Share. */
+export async function listUsableRecipeIds(ctx: RecipeListContext): Promise<string[]> {
+  const policyCondition = await buildPolicyCondition(ctx, recipes.householdId, "use");
 
   const rows = await db
     .select({ id: recipes.id })
@@ -2006,7 +2005,8 @@ export async function getRandomRecipeCandidates(
 ): Promise<RandomRecipeCandidate[]> {
   const whereConditions: any[] = [];
 
-  const policyCondition = await buildViewPolicyCondition(ctx);
+  // A plan picks from what the household may use, never what it only sees through a share.
+  const policyCondition = await buildPolicyCondition(ctx, recipes.householdId, "use");
 
   if (policyCondition) {
     whereConditions.push(policyCondition);

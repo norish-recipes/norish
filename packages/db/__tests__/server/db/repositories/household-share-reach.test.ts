@@ -5,14 +5,20 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { RecipeListContext } from "@norish/db/repositories/recipes";
 import { ServerConfigKeys } from "@norish/config/zod/server-config";
-import { addRecipeToCookbook, createCookbook } from "@norish/db/repositories/cookbooks";
+import {
+  addRecipeToCookbook,
+  createCookbook,
+  listCookbookTitlesByRecipeIds,
+} from "@norish/db/repositories/cookbooks";
 import { setFavorite } from "@norish/db/repositories/favorites";
 import { getHouseholdsSharedTo } from "@norish/db/repositories/household-shares";
 import { listLibrary } from "@norish/db/repositories/library";
 import { rateRecipe } from "@norish/db/repositories/ratings";
 import {
   buildPolicyCondition,
+  getRandomRecipeCandidates,
   listRecipes,
+  listUsableRecipeIds,
   recipeSharers,
   withSharers,
 } from "@norish/db/repositories/recipes";
@@ -257,6 +263,15 @@ describe("recipe Household Shares and the view condition", () => {
     );
 
     expect(favourites.recipes).toEqual([]);
+  });
+
+  it("offers a random recipe, and exports, only what the reader may use", async () => {
+    await share(smith, jones);
+    await addRecipeToCookbook(smithsCookbook, soup);
+
+    expect((await getRandomRecipeCandidates(viewer(jones))).map((r) => r.id)).toEqual([soup]);
+    expect(await listUsableRecipeIds(viewer(jones))).toEqual([soup]);
+    expect(await listCookbookTitlesByRecipeIds(viewer(jones), [soup, stew])).toEqual(new Map());
   });
 
   it("knows a copy saved from the share by the recipe or cookbook it came from", async () => {
