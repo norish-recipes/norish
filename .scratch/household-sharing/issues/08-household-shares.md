@@ -25,3 +25,40 @@
 - Decided: Extend also saves what is shared (the expired sheet shows the switches); an unaccepted invite whose link expired drops out of "Shared with"; refusal "already" names no household. The expiry rule moved to `packages/shared/src/lib/expiry-policies.ts`; the share vocabulary (what, durations, until, expired) lives under `common.household.shares` so it ships outside settings for ticket 09.
 - Mobile entry point: the accept sheet is the root route `/invite/[token]` (`norish://invite/<token>`), matching the web path `/invite/<token>`; nothing opens it from a server link yet (pending decision). Mobile was typechecked only, not seen on a device. All share writes are uncaptured (`householdShares` router), so offline they fail at once; the invite read is never persisted.
 - The E2E stack runs the Everyone policy, so the spec shares only the meal plan; recipe sharing under the Household policy is covered by unit and repository tests.
+
+### Review round 1 (2026-11-28, range d189a29b1..9e70bae99)
+
+Standards:
+
+- S1 fix: "live" is written three times on the server and again for the clients; one in-memory rule and one query filter.
+- S2 fix: the status tag, the "only the admin can accept" test and `useShareText` are each written for web and for mobile; once in shared-react. The `WORDS`/`SHARES` key prefixes are repeated and then hard-coded again.
+- S3 fix: comments over two lines (`household-locks.ts`, `household-shares.ts`).
+- S4 fix: three input schemas repeat `recipes`, `mealPlan`; the expiry policy is a union, a list and a switch.
+- S5 fix: the web panel repeats one body and footer layout for create, manage, extend and the invite.
+- S6 reject: the mobile effect that closes a sheet whose share is gone is a navigation effect, not state copied from props.
+- S7 reject: matching a refusal by its message is how join refusals already work (`joinRefusalOf`).
+- S8 reject: the lock extraction in `households.ts` was its own commit.
+
+Spec:
+
+- P1 reject: the invite page's own URL carries the token through any proxy log; it works once and for 24 hours.
+- P2 reject: the service worker cache holding the invite page is on the device that was given the link.
+- P3 reject: telling "used" or "expired" from "gone" needs the 128-bit token; the canvas asks for those messages.
+- P4 fix (bug): after a policy switch, changing or extending an existing recipes share fails, and an invite made before the switch is accepted with recipes. Rule: under the Everyone policy the server never changes a share's recipes setting (a new share stores it off; change, extend and accept keep what is stored).
+- P5 fix (bug): a household joining through sign-in claims drops its shares without telling the other households.
+- P6 fix (bug): on mobile a renewed invite link is lost when the sheet remounts.
+- P7 fix: a pending invite's terms can be changed after the other admin saw them; change is refused until accepted.
+- P8 fix: the web household page shows empty lists while the shares load; seed them on the server.
+
+UI pass 3 (simulator and browser):
+
+- U1 fix: iOS does not return to an invite after signing in.
+- U2 fix: a new invite reads "25 h left".
+- U3 verify, fix: the members table clips its actions at phone width.
+- U4 fix: End share on iOS is an unlabelled icon.
+- U5 verify: the web invite link row showed no share button (headless Chromium cannot share).
+- U6 fix: web empty lists are an inline row, not `EmptyState`.
+- U7 fix: after accepting, iOS lands on Recipes; web lands on the household page.
+- U8 reject: two pending invites are two invites, each for a household not yet known.
+- U9 fix: "Snug Bowl want to share" (grammar). The wrapped "For" value at phone width: rejected.
+- Not seen running: the expired state and Extend; covered by tests in the fix round.
