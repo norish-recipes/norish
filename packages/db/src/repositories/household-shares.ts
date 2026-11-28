@@ -10,7 +10,7 @@ import type {
 import type { ExpiryPolicy } from "@norish/shared/lib/expiry-policies";
 import type { ShareInviteRefusal } from "@norish/shared/lib/household-shares";
 import { db } from "@norish/db/drizzle";
-import { households, householdShares, users } from "@norish/db/schema";
+import { households, householdShares } from "@norish/db/schema";
 import {
   HouseholdShareSchema,
   ShareInviteViewSchema,
