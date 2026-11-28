@@ -62,3 +62,13 @@ UI pass 3 (simulator and browser):
 - U8 reject: two pending invites are two invites, each for a household not yet known.
 - U9 fix: "Snug Bowl want to share" (grammar). The wrapped "For" value at phone width: rejected.
 - Not seen running: the expired state and Extend; covered by tests in the fix round.
+
+Fix round 1 (908cf5c25..d8f4dec37): S1-S5, P4-P8, U1-U4, U7, U9 fixed, plus tests for the expired state and a member's view. U5 holds as built (the link row shows share wherever the browser can share). U6 rejected after a second look: the share cards already use the inline `EmptyState` every settings card uses; the page card is for whole pages. The members table clipped at phone width before this ticket too; fixed. Mobile lists no longer show an empty state before the first read (d8f4dec37). Gates green; E2E `household-shares`, `settings-household`, `leaving-and-joining`, `first-paint` 41/41. The mobile return-to-invite and landing fixes are unit-tested, not yet seen on a device.
+
+### Re-review of fix round 1
+
+- R1 fix: an invite held across sign-in is never dropped when sign-in is cancelled or the reader signs out, and is held even when a session exists at cold start.
+- R2 fix: one failed share announcement on a join stops the rest; catch each on its own.
+- R3 fix: a change or extend that would leave a share opening nothing answers "stale", not the declared "empty".
+
+This is the last fix round inside this ticket; anything further goes to the whole-branch review.
