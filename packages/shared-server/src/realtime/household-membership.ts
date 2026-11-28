@@ -1,10 +1,13 @@
 import type { HouseholdShareRow } from "@norish/db/repositories/household-shares";
 import type { HouseholdUserInfo } from "@norish/shared/contracts/realtime/households";
 import { invalidateHouseholdCacheForUsers } from "@norish/shared-server/cache/household";
+import { createLogger } from "@norish/shared-server/logger";
 import { emitConnectionInvalidation } from "@norish/shared-server/realtime/connection";
 import { announceHouseholdShare } from "@norish/shared-server/realtime/household-shares";
 import { households } from "@norish/shared-server/realtime/households";
 import { bumpViewEpoch } from "@norish/shared-server/realtime/resume";
+
+const log = createLogger("realtime:household-membership");
 
 /** Who hears a committed membership change: the account that moved, then those who stay. */
 interface MembershipAnnouncements {
@@ -66,8 +69,11 @@ export async function announceHouseholdJoin(
 
           await households.publish("userJoined", { user }, { householdId: join.householdId });
         } finally {
+          // Unawaited and caught per share, so one failure neither stops the rest nor holds the join.
           for (const share of join.removedShares) {
-            await announceHouseholdShare(share, "ended", { except: join.leftHouseholdId });
+            announceHouseholdShare(share, "ended", { except: join.leftHouseholdId }).catch(
+              (error: unknown) => log.error({ error, shareId: share.id }, "Share end not announced")
+            );
           }
         }
       },
