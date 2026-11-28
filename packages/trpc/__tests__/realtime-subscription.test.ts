@@ -582,6 +582,25 @@ describe("resume", () => {
     controller.abort();
   });
 
+  it("is Lagged payload-invalid when a replayed entry fails its schema, so the client rereads", async () => {
+    seedStream(CREATED, [
+      [id(1), { ids: ["g-1"] }],
+      [id(2), { ids: "written before an upgrade" }],
+      [id(3), { ids: ["g-3"] }],
+    ]);
+
+    const { iterator, controller } = await subscribe("onCreated", {
+      lastEventId: cursorOn([CREATED], id(1)),
+    });
+
+    await take(iterator);
+
+    const cause = laggedCause(await failure(iterator.next()));
+
+    expect(cause).toMatchObject({ channel: CREATED, reason: "payload-invalid" });
+    controller.abort();
+  });
+
   it("is Lagged cursor-trimmed when the stream's first id is past the cursor", async () => {
     seedStream(CREATED, [
       [id(5), { ids: ["g-5"] }],

@@ -188,13 +188,14 @@ async function* mergeLive(
 /**
  * Replay the buffer after the cursor, then continue live. The cursor object
  * is advanced in place before each yield, so `encodeCursor(cursor)` at yield
- * time is the id to resume from.
+ * time is the id to resume from. A replayed entry `replayable` refuses ends Lagged.
  */
 export async function* resumeThenLive(
   channels: string[],
   opened: OpenedCursor,
   live: AsyncIterable<RealtimeEventEnvelope>[],
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  replayable: (envelope: RealtimeEventEnvelope) => boolean = () => true
 ): AsyncGenerator<RealtimeEventEnvelope> {
   const { cursor } = opened;
 
@@ -202,6 +203,9 @@ export async function* resumeThenLive(
     for (const { index, id, envelope } of await replayBuffer(channels, cursor)) {
       if (signal?.aborted) return;
       if (compareStreamIds(id, cursor.ids[index]!) <= 0) continue;
+      // An entry the subscription cannot read (one buffered before an upgrade) is a gap.
+      if (!replayable(envelope))
+        throw new RealtimeLaggedError(channels[index]!, "payload-invalid", 1);
 
       cursor.ids[index] = id;
       yield envelope;

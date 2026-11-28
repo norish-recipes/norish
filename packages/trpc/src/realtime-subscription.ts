@@ -9,7 +9,8 @@
  * that never saw an event is resumable too.
  *
  * Every way a subscription can fall out of order — a read Valkey does not
- * answer included — ends it with `PRECONDITION_FAILED` / `REALTIME_LAGGED`;
+ * answer and a buffered event it cannot read included — ends it with
+ * `PRECONDITION_FAILED` / `REALTIME_LAGGED`;
  * the client refetches and resubscribes (ADR-0032, ADR-0034).
  */
 
@@ -139,7 +140,9 @@ export function realtimeSubscription<C extends RealtimeCatalogue, E extends Clie
       );
 
       // 4. Replay the buffer after the cursor, then live.
-      for await (const item of resumeThenLive(channels, opened, live, signal)) {
+      const readable = (item: { payload: unknown }) => schema.safeParse(item.payload).success;
+
+      for await (const item of resumeThenLive(channels, opened, live, signal, readable)) {
         const parsed = schema.safeParse(item.payload);
 
         if (!parsed.success) {

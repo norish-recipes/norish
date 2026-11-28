@@ -37,6 +37,7 @@ export type RealtimeLaggedReason =
   | "cursor-expired"
   | "cursor-trimmed"
   | "identity-changed"
+  | "payload-invalid"
   | "unavailable";
 
 export class RealtimeLaggedError extends Error {
