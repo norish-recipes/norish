@@ -64,3 +64,25 @@ UI pass 4 (simulator and browser):
 - U2 fix: a shared cookbook offers "Remove from cookbook" (web swipe) and "Add recipe" (iOS).
 - U3 fix: the iOS shared cookbook page does not name the sharing household.
 - U4 fix: the household chip is low contrast in dark mode on web.
+
+Fix round 1, server (ab5ca4a67..f94be8d07): S1, S6, P1-P3, P5-P7 fixed. Crossing a share is opt-in (`acrossShares`, `shareAudiences`): only recipe and cookbook content events cross. The page-local `minRating` total is older than this ticket (2026-08-25). Fix round 1, clients (f94be8d07..7be92423f): S2, S3, S5, C1-C7, U2-U4 fixed. One `useRights().of(row)` answers what a reader may do, and "unknown" means no. U1 (the iOS invite sheet freezing after Accept) not confirmed without a device; likely cause: Accept and Close call `router.back()` on a sheet that is the stack's root after sign-in. Gates green; E2E: Library and share specs 34, offline 20, realtime 20.
+
+### Re-review of fix round 1
+
+Server:
+
+- R1 reject: an edit published while the share was live can be replayed to a reader who reconnects after it ended; the reader was entitled when it was published, and the client drops it.
+- R2 fix: the import status fallback returns rating averages for a shared recipe; `enrichmentStatus` gives a receiving household job details.
+- R3 fix: recipes that move with their Owner are announced with every card in one payload, read by id after the move. Announce a content-free reread instead; this also settles the order problem for a reader of both households (R4).
+- R5 fix: renaming a tag in the sharing household does not refresh the receiving household's recipes.
+- R6 reject: a plan entry made while a recipe was the household's own keeps opening it read-only after its Owner leaves and shares it back.
+- R7 fix: the rating filter on recipe lists runs after paging; with shared rows a page can come back empty. Filter before paging (this also fixes the older total).
+- R8 fix: `recipeAccess` looks the shares up once per recipe.
+
+Clients:
+
+- R9 fix: the web Library's server-seeded first page uses the untrimmed From, so the seed is wasted after a share ends.
+- R10 fix: a device clock set ahead hides a live share. The local clock ends a share only while the server cannot be reached.
+- U1 fix: the invite sheet goes to the household screen (or home) when there is nothing to go back to.
+
+This is the last fix round inside this ticket; anything further goes to the whole-branch review.
