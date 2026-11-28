@@ -1,5 +1,4 @@
-import type { SQL } from "drizzle-orm";
-import { and, asc, desc, eq, getTableColumns, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, isNull, lte, sql } from "drizzle-orm";
 import z from "zod";
 
 import type { Db, DbTransaction } from "@norish/db/drizzle";
@@ -16,8 +15,9 @@ import {
   GroceryUpdateBaseSchema,
 } from "@norish/shared/contracts/zod";
 
+import type { RemovedGrocery } from "./archived-groceries";
 import type { IngredientRef } from "./ingredient-aliases";
-import { archiveWrite, listedGrocery, onTheList } from "./grocery-on-list";
+import { rememberArchivedGroceries, REMEMBERED } from "./archived-groceries";
 import { assertOwnReferences, householdRow, householdRows, ownRowIds } from "./household-rows";
 import { buildPolicyCondition } from "./recipes";
 
@@ -58,7 +58,7 @@ export async function findStoreGroceryFood(
   const [row] = await db
     .select({ ingredientId: groceries.ingredientId })
     .from(groceries)
-    .where(and(eq(groceries.id, groceryId), eq(groceries.storeId, storeId), onTheList()));
+    .where(and(eq(groceries.id, groceryId), eq(groceries.storeId, storeId)));
 
   return row?.ingredientId ?? null;
 }
@@ -84,7 +84,7 @@ export async function getGroceriesByIds(ids: string[], householdId: string): Pro
   const rows = await db
     .select(await readerColumns(householdId))
     .from(groceries)
-    .where(and(householdRows(groceries, householdId, ids), onTheList()));
+    .where(householdRows(groceries, householdId, ids));
 
   const parsed = z.array(GrocerySelectBaseSchema).safeParse(rows);
 
@@ -144,12 +144,12 @@ export async function listGroceriesByHousehold(
   options?: { includeDone?: boolean }
 ): Promise<GroceryDto[]> {
   const includeDone = options?.includeDone ?? true;
-  const listed = and(eq(groceries.householdId, householdId), onTheList());
+  const household = eq(groceries.householdId, householdId);
 
   const rows = await db
     .select(await readerColumns(householdId))
     .from(groceries)
-    .where(includeDone ? listed : and(listed, eq(groceries.isDone, false)))
+    .where(includeDone ? household : and(household, eq(groceries.isDone, false)))
     .orderBy(...LIST_ORDER);
 
   return parseRows(rows, "groceries");
@@ -302,7 +302,7 @@ export async function updateGroceries(
       const [row] = await trx
         .update(groceries)
         .set({ ...(g as any), version: sql`${groceries.version} + 1` })
-        .where(listedGrocery(householdId, g.id, g.version))
+        .where(householdRow(groceries, householdId, g.id, g.version))
         .returning(columns);
 
       if (row) {
@@ -319,77 +319,66 @@ export async function updateGroceries(
   });
 }
 
-type Removed = { removedIds: string[]; staleIds: string[] };
-
-/** Hard-delete the household's groceries at their versions: deleting one grocery. */
+/** Hard-deletes the household's groceries at their versions. A bulk removal passes `archive`, which
+ * remembers them as Archived Groceries in the same transaction. */
 export async function deleteGroceryByIds(
   items: Array<{ id: string; version: number }>,
-  householdId: string
-): Promise<Removed> {
-  return removeGroceryByIds(items, householdId, (trx, row) =>
-    trx.delete(groceries).where(row).returning({ id: groceries.id })
-  );
-}
-
-/** Archive the household's groceries at their versions, open or done: every bulk removal. They
- * leave the list and are kept for Completions until the cleanup ages them out. */
-export async function archiveGroceryByIds(
-  items: Array<{ id: string; version: number }>,
-  householdId: string
-): Promise<Removed> {
-  return removeGroceryByIds(items, householdId, (trx, row) =>
-    trx.update(groceries).set(archiveWrite()).where(row).returning({ id: groceries.id })
-  );
-}
-
-async function removeGroceryByIds(
-  items: Array<{ id: string; version: number }>,
   householdId: string,
-  remove: (trx: DbTransaction, row: SQL | undefined) => Promise<Array<{ id: string }>>
-): Promise<Removed> {
-  if (items.length === 0) return { removedIds: [], staleIds: [] };
+  { archive = false } = {}
+): Promise<{ deletedIds: string[]; staleIds: string[] }> {
+  if (items.length === 0) {
+    return { deletedIds: [], staleIds: [] };
+  }
 
   return await db.transaction(async (trx) => {
     await lockGroceryList(trx, householdId);
 
-    const removedIds: string[] = [];
+    const deletedIds: string[] = [];
     const staleIds: string[] = [];
+    const removed: RemovedGrocery[] = [];
 
     for (const item of items) {
-      const removed = await remove(trx, listedGrocery(householdId, item.id, item.version));
+      const [deleted] = await trx
+        .delete(groceries)
+        .where(householdRow(groceries, householdId, item.id, item.version))
+        .returning(REMEMBERED);
 
-      (removed.length > 0 ? removedIds : staleIds).push(item.id);
+      if (deleted) {
+        deletedIds.push(item.id);
+        removed.push(deleted);
+      } else {
+        staleIds.push(item.id);
+      }
     }
 
-    return { removedIds, staleIds };
+    if (archive) await rememberArchivedGroceries(trx, householdId, removed);
+
+    return { deletedIds, staleIds };
   });
 }
 
-/** The nightly cleanup: an Archived Grocery older than `beforeDate` whatever it was, and a done,
- * non-recurring grocery on the list older than it. */
-export async function deleteAgedOutGroceriesBefore(beforeDate: string): Promise<number> {
+export async function deleteDoneGroceriesBefore(beforeDate: string): Promise<number> {
+  const beforeDateObj = new Date(beforeDate);
   const result = await db
     .delete(groceries)
     .where(
       and(
-        lte(groceries.updatedAt, new Date(beforeDate)),
-        or(
-          eq(groceries.isArchived, true),
-          and(eq(groceries.isDone, true), isNull(groceries.recurringGroceryId))
-        )
+        eq(groceries.isDone, true),
+        lte(groceries.updatedAt, beforeDateObj),
+        isNull(groceries.recurringGroceryId)
       )
     );
 
   return result.rowCount ?? 0;
 }
 
-/** The household's groceries among these still on its list; another household's is refused. An
- * Archived Grocery answers as a deleted one, so no write reaches it. */
+/** The household each grocery belongs to, by id, for the household guard. */
+/** The household's groceries among these that still exist; another household's is refused. */
 export async function ownGroceryIds(
   householdId: string,
   groceryIds: string[]
 ): Promise<Set<string>> {
-  return ownRowIds(groceries, householdId, groceryIds, db, onTheList());
+  return ownRowIds(groceries, householdId, groceryIds);
 }
 
 /**
@@ -426,7 +415,7 @@ export async function reorderGroceriesInStore(
       const [row] = await trx
         .update(groceries)
         .set({ ...updateData, version: sql`${groceries.version} + 1` })
-        .where(listedGrocery(householdId, id, version))
+        .where(householdRow(groceries, householdId, id, version))
         .returning(columns);
 
       if (row) {
@@ -513,7 +502,7 @@ export async function assignGroceryToStore(
   const [updated] = await db
     .update(groceries)
     .set({ storeId: newStoreId, updatedAt: new Date(), version: sql`${groceries.version} + 1` })
-    .where(listedGrocery(householdId, groceryId, version))
+    .where(householdRow(groceries, householdId, groceryId, version))
     .returning(await readerColumns(householdId));
 
   if (!updated) return null;

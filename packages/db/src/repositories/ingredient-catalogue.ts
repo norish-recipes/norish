@@ -47,7 +47,6 @@ import {
   recipeNameColumns,
   recipeNamePage,
 } from "./entry-recipes";
-import { onTheList } from "./grocery-on-list";
 import { inCatalogue, inScope, ownBeforeSeed } from "./household-scope";
 import { ONE_ROW } from "./raw-sql";
 
@@ -995,14 +994,12 @@ const linesNaming = (ingredientId: string) =>
     .from(recipeIngredientFoods)
     .where(rowsNaming(ingredientId).lineFoods);
 
-/** A repeating grocery's copy on the list is listed and counted once, as the repeat; an archived
- * one is off the list. */
+/** A repeating grocery's copy on the list is listed and counted once, as the repeat. */
 const groceriesNaming = (householdId: string, ingredientId: string) =>
   and(
     eq(groceries.householdId, householdId),
     rowsNaming(ingredientId).groceries,
-    isNull(groceries.recurringGroceryId),
-    onTheList()
+    isNull(groceries.recurringGroceryId)
   );
 
 const recurringNaming = (householdId: string, ingredientId: string) =>

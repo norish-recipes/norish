@@ -23,8 +23,9 @@ import {
   StoreUpdateBaseSchema,
 } from "@norish/shared/contracts/zod";
 
+import type { RemovedGrocery } from "./archived-groceries";
 import { listAislesByStoreIds, saveStoreAisles } from "./aisles";
-import { archiveWrite, listedInStore } from "./grocery-on-list";
+import { rememberArchivedGroceries, REMEMBERED } from "./archived-groceries";
 import { assertOwnReferences, householdRow, ownRowIds } from "./household-rows";
 
 // Fuse.js configuration for ingredient name fuzzy matching
@@ -218,9 +219,8 @@ export async function deleteStore(
     };
 
     const theStore = householdRow(stores, householdId, storeId, version);
-    // The household's lines filed under the Store; another household's never are. Deleting them
-    // with the Store archives them (a bulk removal), and archived ones lose their Store with it.
-    const filed = listedInStore(storeId, householdId);
+    // The household's lines filed under the Store; another household's never are.
+    const filed = and(eq(groceries.storeId, storeId), eq(groceries.householdId, householdId));
     const [storeRow] = await trx.select({ id: stores.id }).from(stores).where(theStore).limit(1);
 
     if (!storeRow) {
@@ -229,17 +229,20 @@ export async function deleteStore(
 
     if (grocerySnapshot && grocerySnapshot.length > 0) {
       if (deleteGroceries) {
-        for (const grocery of grocerySnapshot) {
-          const deleted = await trx
-            .update(groceries)
-            .set(archiveWrite())
-            .where(and(householdRow(groceries, householdId, grocery.id, grocery.version), filed))
-            .returning({ id: groceries.id });
+        const removed: RemovedGrocery[] = [];
 
-          if (deleted.length > 0) {
+        for (const grocery of grocerySnapshot) {
+          const [deleted] = await trx
+            .delete(groceries)
+            .where(and(householdRow(groceries, householdId, grocery.id, grocery.version), filed))
+            .returning(REMEMBERED);
+
+          if (deleted) {
             deletedGroceryIds.push(grocery.id);
+            removed.push(deleted);
           }
         }
+        await rememberArchivedGroceries(trx, householdId, removed);
       } else {
         for (const grocery of grocerySnapshot) {
           const moved = await trx
@@ -279,13 +282,13 @@ export async function deleteStore(
 
     // Legacy path (no snapshot): process all current groceries
     if (deleteGroceries) {
-      const archived = await trx
-        .update(groceries)
-        .set(archiveWrite())
+      const deleted = await trx
+        .delete(groceries)
         .where(filed)
-        .returning({ id: groceries.id });
+        .returning({ id: groceries.id, ...REMEMBERED });
 
-      deletedGroceryIds = archived.map((g) => g.id);
+      deletedGroceryIds = deleted.map((g) => g.id);
+      await rememberArchivedGroceries(trx, householdId, deleted);
     } else {
       // Set storeId to null for groceries in this store
       keepMoved(
@@ -325,15 +328,19 @@ export async function getStoreHouseholdId(storeId: string): Promise<string | nul
 }
 
 /** Whether the household's Store exists; another household's is refused. */
-export async function ownStoreExists(householdId: string, storeId: string): Promise<boolean> {
-  return (await ownRowIds(stores, householdId, [storeId])).size > 0;
+export async function ownStoreExists(
+  householdId: string,
+  storeId: string,
+  tx: Db = db
+): Promise<boolean> {
+  return (await ownRowIds(stores, householdId, [storeId], tx)).size > 0;
 }
 
 export async function countGroceriesInStore(storeId: string, householdId: string): Promise<number> {
   const [row] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(groceries)
-    .where(listedInStore(storeId, householdId));
+    .where(and(eq(groceries.storeId, storeId), eq(groceries.householdId, householdId)));
 
   return row?.count ?? 0;
 }

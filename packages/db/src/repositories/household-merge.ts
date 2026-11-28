@@ -5,6 +5,7 @@ import { QueryBuilder } from "drizzle-orm/pg-core";
 
 import type { DbTransaction } from "@norish/db/drizzle";
 import {
+  archivedGroceries,
   groceries,
   ingredientNutritionCorrections,
   ingredientStorePreferences,
@@ -19,8 +20,8 @@ import { mergeHouseholdEntriesTx } from "./list-entries";
 
 const qb = new QueryBuilder();
 
-/** Moved as they are: groceries and plans; Stores too, with their aisles, products and links. */
-const MOVED_WHOLE = [groceries, recurringGroceries, plannedItems] as const;
+/** Moved as they are: groceries, Archived Groceries and plans; Stores too, with their aisles, products and links. */
+const MOVED_WHOLE = [groceries, archivedGroceries, recurringGroceries, plannedItems] as const;
 
 /** One per household and food: where both hold one, the joined household's stays, as its members
  * set it and see it; the joiner's goes. */
