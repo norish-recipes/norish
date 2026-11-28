@@ -5,16 +5,24 @@ import { plannedItemsProcedures } from "@norish/trpc/routers/calendar/planned-it
 import { createCalendarItem } from "@norish/trpc/routers/calendar/planned-items-helpers";
 
 import {
+  getHouseholdsSharingWith,
+  resetHouseholdSharesMocks,
+  sharedTo,
+  sharingWith,
+} from "../mocks/household-shares";
+import {
   createPlannedItem,
   createPlannedItemFrom,
   getPlannedItemWithRecipeById,
   listPlannedItemsByHouseholdAndDateRange,
+  listSharedPlanItems,
 } from "../mocks/planned-items";
 import { calendar } from "../mocks/realtime/calendar";
 import { everyRecipeIn } from "../mocks/recipes-repository";
 import { createMockAuthedContext, createMockHousehold, createMockUser } from "./test-utils";
 
 vi.mock("@norish/db/repositories/planned-items", () => import("../mocks/planned-items"));
+vi.mock("@norish/db/repositories/household-shares", () => import("../mocks/household-shares"));
 vi.mock("@norish/auth/permissions", () => import("../mocks/permissions"));
 vi.mock("@norish/db", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/db")>()),
@@ -27,7 +35,10 @@ vi.mock("@norish/shared-server/logger", () => ({
 }));
 
 // Every recipe a test plans is the household's own, which the policy always lets it view.
-beforeEach(() => everyRecipeIn("test-household-id"));
+beforeEach(() => {
+  everyRecipeIn("test-household-id");
+  resetHouseholdSharesMocks();
+});
 
 function createPlannedItemRow(overrides: Record<string, unknown> = {}) {
   return {
@@ -157,5 +168,77 @@ describe("calendar planned items household events", () => {
       { item: expect.objectContaining({ id: item.id }) },
       { householdId: ctx.householdId }
     );
+  });
+
+  describe("a plan shared with the household", () => {
+    const SMITHS = "22222222-2222-4222-8222-222222222222";
+    const OTHERS = "33333333-3333-4333-8333-333333333333";
+    const range = { startISO: "2026-05-22", endISO: "2026-05-28" };
+    const own = createPlannedItemRow({ householdId: "test-household-id" });
+    const theirs = createPlannedItemRow({ householdId: SMITHS, userId: null, servings: null });
+
+    beforeEach(() => {
+      sharingWith.push({ id: SMITHS, name: "The Smiths", expiresAt: null });
+      listPlannedItemsByHouseholdAndDateRange.mockReset().mockResolvedValue([own]);
+      listSharedPlanItems
+        .mockReset()
+        .mockImplementation(async (ids: string[]) => (ids.length > 0 ? [theirs] : []));
+    });
+
+    it("reads the household's own plan alone, without asking for shares, by default", async () => {
+      await expect(createCaller().listItems(range)).resolves.toEqual([own]);
+      expect(getHouseholdsSharingWith).not.toHaveBeenCalled();
+      expect(listSharedPlanItems).toHaveBeenCalledWith([], range.startISO, range.endISO);
+    });
+
+    it("layers every sharing household's plan into the own one for both plans", async () => {
+      await expect(createCaller().listItems({ ...range, plan: "all" })).resolves.toEqual([
+        own,
+        theirs,
+      ]);
+      expect(getHouseholdsSharingWith).toHaveBeenCalledTimes(1);
+      expect(getHouseholdsSharingWith).toHaveBeenCalledWith(ctx.householdId, "mealPlan");
+      expect(listSharedPlanItems).toHaveBeenCalledWith([SMITHS], range.startISO, range.endISO);
+    });
+
+    it("reads one sharing household's plan alone, and nothing of one not sharing now", async () => {
+      await expect(
+        createCaller().listItems({ ...range, plan: { householdId: SMITHS } })
+      ).resolves.toEqual([theirs]);
+      expect(listPlannedItemsByHouseholdAndDateRange).not.toHaveBeenCalled();
+
+      listSharedPlanItems.mockClear();
+      await createCaller().listItems({ ...range, plan: { householdId: OTHERS } });
+      expect(listSharedPlanItems).toHaveBeenCalledWith([], range.startISO, range.endISO);
+    });
+
+    it("tells the households its plan is shared with only that it changed", async () => {
+      const item = createPlannedItemRow({ userId: ctx.user.id });
+
+      sharedTo.push(SMITHS);
+      createPlannedItem.mockResolvedValue(item);
+      getPlannedItemWithRecipeById.mockResolvedValue(item);
+      calendar.publish.mockClear();
+
+      await createCaller().createItem({
+        date: "2026-05-22",
+        slot: "Breakfast",
+        itemType: "note",
+        title: "Soup",
+      });
+
+      expect(calendar.publish).toHaveBeenCalledWith(
+        "sharedPlanChanged",
+        { householdId: ctx.householdId },
+        { householdId: SMITHS }
+      );
+      expect(
+        calendar.publish.mock.calls.filter(([, , target]) => {
+          const { householdId } = (target ?? {}) as { householdId?: string };
+
+          return householdId === SMITHS;
+        })
+      ).toHaveLength(1);
+    });
   });
 });

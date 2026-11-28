@@ -3,6 +3,7 @@ import type {
   CalendarRealtime,
 } from "@norish/shared/contracts/realtime/calendar";
 import type { PayloadOf } from "@norish/shared/contracts/realtime/catalogue";
+import { getHouseholdsSharedTo } from "@norish/db/repositories/household-shares";
 import { calendar } from "@norish/shared-server/realtime/calendar";
 import { calendarInternalCompanion } from "@norish/shared/contracts/realtime/calendar";
 
@@ -27,6 +28,7 @@ const publishInternal = calendar.publish as <E extends CalendarItemEvent>(
  * server-internal listeners (the CalDAV sync) on the event's `internal`
  * companion. Both carry the same payload; a household channel cannot be
  * listened to without knowing the household, which is why the companion exists.
+ * The households its plan is shared with hear only that it changed (ADR-0045).
  */
 export async function publishCalendarItemEvent<E extends CalendarItemEvent>(
   event: E,
@@ -35,4 +37,7 @@ export async function publishCalendarItemEvent<E extends CalendarItemEvent>(
 ): Promise<void> {
   await publishToHousehold(event, payload, { householdId });
   await publishInternal(calendarInternalCompanion[event], payload, undefined);
+  for (const receiver of await getHouseholdsSharedTo(householdId, "mealPlan")) {
+    await calendar.publish("sharedPlanChanged", { householdId }, { householdId: receiver });
+  }
 }
