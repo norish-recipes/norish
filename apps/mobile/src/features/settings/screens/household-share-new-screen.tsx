@@ -48,9 +48,8 @@ export function HouseholdShareNewScreen() {
   const [what, setWhat] = useState<What>({ recipes: canShareRecipes, mealPlan: true });
   const [expiresIn, setExpiresIn] = useState<ExpiryPolicy>("1month");
   const [invite, setInvite] = useState<{ url: string; share: HouseholdShareDto } | null>(null);
-  const sent = { recipes: what.recipes && canShareRecipes, mealPlan: what.mealPlan };
   const create = async () => {
-    const answer = await createShare({ ...sent, expiresIn });
+    const answer = await createShare({ ...what, expiresIn });
 
     if (answer) setInvite({ url: toUrl(answer.url), share: answer.share });
   };
@@ -72,7 +71,7 @@ export function HouseholdShareNewScreen() {
       closable={!pending.create}
       confirm={{
         label: text(`${SHARES}.createInvite`),
-        disabled: isOffline || pending.create || !(sent.recipes || sent.mealPlan),
+        disabled: isOffline || pending.create || !(what.recipes || what.mealPlan),
         onPress: create,
       }}
       name="settings-household-share-new"

@@ -87,17 +87,53 @@ describe("household shares router", () => {
     expect(JSON.stringify(vi.mocked(households.publish).mock.calls)).not.toContain("secret-token");
   });
 
-  it("offers only the meal plan under the Everyone policy", async () => {
+  it("fixes recipes for every write under the Everyone policy, and only then", async () => {
     policy.getRecipePermissionPolicy.mockResolvedValue({ view: "everyone" });
+    shareDb.createHouseholdShare.mockResolvedValue({ share: row(), token: "t" });
+    shareDb.changeHouseholdShare.mockResolvedValue({ share: row() });
+    shareDb.extendHouseholdShare.mockResolvedValue({ share: row() });
+    shareDb.acceptHouseholdShare.mockResolvedValue({ share: row(), ended: null });
+    const ref = { id: crypto.randomUUID(), version: 1 };
+    const what = { recipes: true, mealPlan: true };
+
+    await caller().create({ ...what, expiresIn: "1day" });
+    await caller().change({ ...ref, ...what });
+    await caller().extend({ ...ref, ...what, expiresIn: "1day" });
+    await caller().accept({ token: "t" });
+
+    expect(shareDb.createHouseholdShare).toHaveBeenCalledWith(user.id, expect.anything(), {
+      recipesFixed: true,
+    });
+    expect(shareDb.changeHouseholdShare).toHaveBeenCalledWith(
+      user.id,
+      expect.anything(),
+      expect.anything(),
+      { recipesFixed: true }
+    );
+    expect(shareDb.extendHouseholdShare).toHaveBeenCalledWith(
+      user.id,
+      expect.anything(),
+      expect.anything(),
+      { recipesFixed: true }
+    );
+    expect(shareDb.acceptHouseholdShare).toHaveBeenCalledWith(user.id, "t");
+
+    policy.getRecipePermissionPolicy.mockResolvedValue({ view: "household" });
+    await caller().change({ ...ref, ...what });
+    expect(shareDb.changeHouseholdShare).toHaveBeenLastCalledWith(
+      user.id,
+      expect.anything(),
+      expect.anything(),
+      { recipesFixed: false }
+    );
+  });
+
+  it("refuses a write that would open nothing once recipes are fixed", async () => {
+    shareDb.createHouseholdShare.mockResolvedValue({ refused: "empty" });
 
     await expect(
-      caller().create({ recipes: true, mealPlan: true, expiresIn: "1day" })
+      caller().create({ recipes: true, mealPlan: false, expiresIn: "1day" })
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    await expect(
-      caller().change({ id: crypto.randomUUID(), version: 1, recipes: true, mealPlan: false })
-    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    expect(shareDb.createHouseholdShare).not.toHaveBeenCalled();
-    expect(shareDb.changeHouseholdShare).not.toHaveBeenCalled();
   });
 
   it("refuses a share of nothing", async () => {

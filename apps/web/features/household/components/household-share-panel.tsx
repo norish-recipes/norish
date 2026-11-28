@@ -50,7 +50,7 @@ function Checked({ label }: { label: string }) {
   );
 }
 
-/** The two switches for what a share opens; recipes are off and fixed under the Everyone policy. */
+/** The two switches for what a share opens; under the Everyone policy recipes stay as stored. */
 function WhatSwitches({ what, onChange }: { what: What; onChange: (what: What) => void }) {
   const t = useTranslations("settings.household.shares");
   const tw = useTranslations("common.household.shares");
@@ -68,7 +68,7 @@ function WhatSwitches({ what, onChange }: { what: What; onChange: (what: What) =
         <UiSwitch
           aria-label={t("recipesAndCookbooks")}
           isDisabled={!canShareRecipes}
-          isSelected={what.recipes && canShareRecipes}
+          isSelected={what.recipes}
           onValueChange={(recipes) => onChange({ ...what, recipes })}
         />
       </li>
@@ -99,9 +99,8 @@ function CreateBody({
   const { createShare, pending } = useHouseholdShareMutations();
   const [what, setWhat] = useState<What>({ recipes: canShareRecipes, mealPlan: true });
   const [expiresIn, setExpiresIn] = useState<ExpiryPolicy>("1month");
-  const sent = { recipes: what.recipes && canShareRecipes, mealPlan: what.mealPlan };
   const create = async () => {
-    const answer = await createShare({ ...sent, expiresIn });
+    const answer = await createShare({ ...what, expiresIn });
 
     if (answer) onCreated(shareLinkAddress(answer.url), answer.share);
   };
@@ -125,7 +124,7 @@ function CreateBody({
         <ActionButton
           action="create"
           data-testid="household-share-create-invite"
-          isDisabled={!sharesSomething(sent)}
+          isDisabled={!sharesSomething(what)}
           isPending={pending.create}
           onPress={() => void create()}
         >

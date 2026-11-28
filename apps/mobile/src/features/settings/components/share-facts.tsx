@@ -19,7 +19,7 @@ const WORDS = "common.household.shares";
 
 export type What = { recipes: boolean; mealPlan: boolean };
 
-/** The two switches for what a share opens; recipes are off and fixed under the Everyone policy. */
+/** The two switches for what a share opens; under the Everyone policy recipes stay as stored. */
 export function WhatSwitches({ what, onChange }: { what: What; onChange: (what: What) => void }) {
   const text = useText();
   const canShareRecipes = useCanShareRecipes();
@@ -35,7 +35,7 @@ export function WhatSwitches({ what, onChange }: { what: What; onChange: (what: 
         <Switch
           accessibilityLabel={text(`${SHARES}.recipesAndCookbooks`)}
           disabled={!canShareRecipes}
-          isSelected={what.recipes && canShareRecipes}
+          isSelected={what.recipes}
           testID="household-share-recipes"
           onSelectedChange={(recipes) => onChange({ ...what, recipes })}
         />

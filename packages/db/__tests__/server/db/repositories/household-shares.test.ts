@@ -26,6 +26,8 @@ import { createTestUser, getTestDb } from "../../../helpers/db-test-helpers";
 import { RepositoryTestBase } from "../../../helpers/repository-test-base";
 
 const PAST = new Date(Date.now() - 1000);
+const OPEN = { recipesFixed: false };
+const EVERYONE = { recipesFixed: true };
 
 describe("household shares", () => {
   const testBase = new RepositoryTestBase("test_household_shares");
@@ -49,7 +51,7 @@ describe("household shares", () => {
   /** An invite from a new household's admin, with its token. */
   async function invite(what = { recipes: true, mealPlan: true, expiresIn: "1week" as const }) {
     const sharer = await createTestUser();
-    const made = await createHouseholdShare(sharer.id, what);
+    const made = await createHouseholdShare(sharer.id, what, OPEN);
 
     if ("refused" in made) throw new Error(made.refused);
 
@@ -85,7 +87,11 @@ describe("household shares", () => {
     await joinHousehold(member.id, { householdId: await householdOf(admin.id) });
 
     expect(
-      await createHouseholdShare(member.id, { recipes: true, mealPlan: false, expiresIn: "1day" })
+      await createHouseholdShare(
+        member.id,
+        { recipes: true, mealPlan: false, expiresIn: "1day" },
+        OPEN
+      )
     ).toEqual({ refused: "forbidden" });
   });
 
@@ -138,11 +144,15 @@ describe("household shares", () => {
 
   it("refuses a second live share in the same direction", async () => {
     const { sharer, receiver } = await accepted();
-    const again = await createHouseholdShare(sharer.id, {
-      recipes: false,
-      mealPlan: true,
-      expiresIn: "forever",
-    });
+    const again = await createHouseholdShare(
+      sharer.id,
+      {
+        recipes: false,
+        mealPlan: true,
+        expiresIn: "forever",
+      },
+      OPEN
+    );
 
     if ("refused" in again) throw new Error(again.refused);
     expect(await acceptHouseholdShare(receiver.id, again.token)).toEqual({ refused: "already" });
@@ -152,11 +162,15 @@ describe("household shares", () => {
     const { share, sharer, receiver } = await accepted();
 
     await setShare(share.id, { expiresAt: PAST });
-    const again = await createHouseholdShare(sharer.id, {
-      recipes: true,
-      mealPlan: false,
-      expiresIn: "forever",
-    });
+    const again = await createHouseholdShare(
+      sharer.id,
+      {
+        recipes: true,
+        mealPlan: false,
+        expiresIn: "forever",
+      },
+      OPEN
+    );
 
     if ("refused" in again) throw new Error(again.refused);
     const outcome = await acceptHouseholdShare(receiver.id, again.token);
@@ -170,21 +184,31 @@ describe("household shares", () => {
     const ref = { id: share.id, version: share.version };
 
     expect(
-      await extendHouseholdShare(sharer.id, ref, {
-        expiresIn: "1day",
-        recipes: true,
-        mealPlan: true,
-      })
+      await extendHouseholdShare(
+        sharer.id,
+        ref,
+        {
+          expiresIn: "1day",
+          recipes: true,
+          mealPlan: true,
+        },
+        OPEN
+      )
     ).toEqual({ refused: "stale" });
     await setShare(share.id, { expiresAt: PAST });
     const receivingId = await householdOf(receiver.id);
 
     expect(await getHouseholdsSharingWith(receivingId, "mealPlan")).toEqual([]);
-    const extended = await extendHouseholdShare(sharer.id, ref, {
-      expiresIn: "1day",
-      recipes: true,
-      mealPlan: true,
-    });
+    const extended = await extendHouseholdShare(
+      sharer.id,
+      ref,
+      {
+        expiresIn: "1day",
+        recipes: true,
+        mealPlan: true,
+      },
+      OPEN
+    );
 
     expect(extended).toMatchObject({
       share: { expiryPolicy: "1day", acceptedAt: share.acceptedAt },
@@ -197,7 +221,8 @@ describe("household shares", () => {
     const changed = await changeHouseholdShare(
       sharer.id,
       { id: share.id, version: share.version },
-      { recipes: false, mealPlan: true }
+      { recipes: false, mealPlan: true },
+      OPEN
     );
 
     if ("refused" in changed) throw new Error(changed.refused);
@@ -208,7 +233,8 @@ describe("household shares", () => {
       await changeHouseholdShare(
         receiver.id,
         { id: share.id, version: changed.share.version },
-        { recipes: true, mealPlan: true }
+        { recipes: true, mealPlan: true },
+        OPEN
       )
     ).toEqual({ refused: "stale" });
     expect(
@@ -219,6 +245,74 @@ describe("household shares", () => {
       given: [],
       received: [],
     });
+  });
+
+  it("never changes recipes under the Everyone policy, and still opens something", async () => {
+    const sharer = await createTestUser();
+    const made = await createHouseholdShare(
+      sharer.id,
+      { recipes: true, mealPlan: true, expiresIn: "1week" },
+      EVERYONE
+    );
+
+    expect(made).toMatchObject({ share: { recipes: false, mealPlan: true } });
+    expect(
+      await createHouseholdShare(
+        sharer.id,
+        { recipes: true, mealPlan: false, expiresIn: "1week" },
+        EVERYONE
+      )
+    ).toEqual({ refused: "empty" });
+    if ("refused" in made) throw new Error(made.refused);
+    const receiver = await createTestUser();
+    const outcome = await acceptHouseholdShare(receiver.id, made.token);
+
+    if ("refused" in outcome) throw new Error(outcome.refused);
+    const ref = { id: made.share.id, version: outcome.share.version };
+
+    expect(
+      await changeHouseholdShare(sharer.id, ref, { recipes: true, mealPlan: false }, EVERYONE)
+    ).toEqual({ refused: "stale" });
+    expect(
+      await changeHouseholdShare(sharer.id, ref, { recipes: true, mealPlan: true }, EVERYONE)
+    ).toMatchObject({ share: { recipes: false, mealPlan: true } });
+  });
+
+  it("accepts an invite with recipes made before a switch to Everyone as it was made", async () => {
+    const { share } = await accepted();
+
+    expect(share).toMatchObject({ recipes: true, mealPlan: true });
+  });
+
+  it("keeps a stored recipes share's recipes under Everyone, and lets them change after", async () => {
+    const { share, sharer } = await accepted();
+    const changed = await changeHouseholdShare(
+      sharer.id,
+      { id: share.id, version: share.version },
+      { recipes: false, mealPlan: false },
+      EVERYONE
+    );
+
+    expect(changed).toMatchObject({ share: { recipes: true, mealPlan: false } });
+    if ("refused" in changed) throw new Error(changed.refused);
+    await setShare(share.id, { expiresAt: PAST });
+    const extended = await extendHouseholdShare(
+      sharer.id,
+      { id: share.id, version: changed.share.version },
+      { expiresIn: "1day", recipes: false, mealPlan: true },
+      EVERYONE
+    );
+
+    expect(extended).toMatchObject({ share: { recipes: true, mealPlan: true } });
+    if ("refused" in extended) throw new Error(extended.refused);
+    expect(
+      await changeHouseholdShare(
+        sharer.id,
+        { id: share.id, version: extended.share.version },
+        { recipes: false, mealPlan: true },
+        OPEN
+      )
+    ).toMatchObject({ share: { recipes: false, mealPlan: true } });
   });
 
   it("renews an invite: the old link stops working", async () => {

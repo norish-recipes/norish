@@ -113,8 +113,22 @@ export async function listHouseholdShares(householdId: string): Promise<Househol
   };
 }
 
-/** Why an admin's write on a share did nothing: not the admin, or not the share as last read. */
-export type ShareWriteRefusal = { refused: "forbidden" | "stale" };
+/** Why an admin's write on a share did nothing: not the admin, not the share as last read, or it
+ * would open nothing. */
+export type ShareWriteRefusal = { refused: "forbidden" | "stale" | "empty" };
+
+type What = { recipes: boolean; mealPlan: boolean };
+
+/** What a write sets under the Everyone policy (`recipesFixed`): recipes stay as stored, and a
+ * share whose plan goes off must still open them. */
+function opening(what: What, recipesFixed: boolean) {
+  if (!recipesFixed) return { set: what, opensSomething: undefined };
+
+  return {
+    set: { mealPlan: what.mealPlan },
+    opensSomething: what.mealPlan ? undefined : eq(householdShares.recipes, true),
+  };
+}
 
 /** Runs `work` under the lock of the caller's household while the caller administers it. */
 async function asHouseholdAdmin<T>(
@@ -137,18 +151,24 @@ export type ShareWritten = { share: HouseholdShareRow; token?: string };
 const written = (rows: HouseholdShareRow[]): ShareWritten | ShareWriteRefusal =>
   rows[0] ? { share: rows[0] } : { refused: "stale" };
 
-/** The caller's household offers `what` for `expiresIn`; answers the invite's token once. */
+/** The caller's household offers `what` for `expiresIn`; answers the invite's token once. Under
+ * the Everyone policy (`recipesFixed`) a new share stores recipes off. */
 export async function createHouseholdShare(
   userId: string,
-  what: { recipes: boolean; mealPlan: boolean; expiresIn: ExpiryPolicy }
+  what: What & { expiresIn: ExpiryPolicy },
+  { recipesFixed }: { recipesFixed: boolean }
 ): Promise<Required<ShareWritten> | ShareWriteRefusal> {
+  const recipes = what.recipes && !recipesFixed;
+
+  if (!recipes && !what.mealPlan) return { refused: "empty" };
+
   return await asHouseholdAdmin(userId, async (tx, householdId) => {
     const invite = newInvite();
     const [share] = await tx
       .insert(householdShares)
       .values({
         sharingHouseholdId: householdId,
-        recipes: what.recipes,
+        recipes,
         mealPlan: what.mealPlan,
         expiryPolicy: what.expiresIn,
         ...invite.columns,
@@ -189,14 +209,17 @@ export async function renewHouseholdShareInvite(
 export async function changeHouseholdShare(
   userId: string,
   ref: { id: string; version: number },
-  what: { recipes: boolean; mealPlan: boolean }
+  what: What,
+  { recipesFixed }: { recipesFixed: boolean }
 ): Promise<ShareWritten | ShareWriteRefusal> {
+  const { set, opensSomething } = opening(what, recipesFixed);
+
   return await asHouseholdAdmin(userId, async (tx, householdId) =>
     written(
       await tx
         .update(householdShares)
-        .set({ recipes: what.recipes, mealPlan: what.mealPlan, ...bumped(ref) })
-        .where(givenShare(householdId, ref))
+        .set({ ...set, ...bumped(ref) })
+        .where(and(givenShare(householdId, ref), opensSomething))
         .returning()
     )
   );
@@ -206,8 +229,11 @@ export async function changeHouseholdShare(
 export async function extendHouseholdShare(
   userId: string,
   ref: { id: string; version: number },
-  { expiresIn, recipes, mealPlan }: { expiresIn: ExpiryPolicy; recipes: boolean; mealPlan: boolean }
+  { expiresIn, ...what }: What & { expiresIn: ExpiryPolicy },
+  { recipesFixed }: { recipesFixed: boolean }
 ): Promise<ShareWritten | ShareWriteRefusal> {
+  const { set, opensSomething } = opening(what, recipesFixed);
+
   return await asHouseholdAdmin(userId, async (tx, householdId) => {
     const now = new Date();
 
@@ -215,8 +241,7 @@ export async function extendHouseholdShare(
       await tx
         .update(householdShares)
         .set({
-          recipes,
-          mealPlan,
+          ...set,
           expiryPolicy: expiresIn,
           expiresAt: resolveExpiresAt(expiresIn, now),
           ...bumped(ref),
@@ -225,7 +250,8 @@ export async function extendHouseholdShare(
           and(
             givenShare(householdId, ref),
             isNotNull(householdShares.acceptedAt),
-            lte(householdShares.expiresAt, now)
+            lte(householdShares.expiresAt, now),
+            opensSomething
           )
         )
         .returning()

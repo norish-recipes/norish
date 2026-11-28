@@ -35,12 +35,10 @@ import { SHARE_INVITE_REFUSALS } from "@norish/shared/lib/household-shares";
 import { authedProcedure } from "../../middleware";
 import { router } from "../../trpc";
 
-/** Under the Everyone policy every household sees the recipes already, so only the plan is shared. */
-async function assertSharable(what: { recipes: boolean }) {
-  if (what.recipes && (await getRecipePermissionPolicy()).view === "everyone") {
-    throw new TRPCError({ code: "BAD_REQUEST", message: "Recipes are shared with everyone" });
-  }
-}
+/** Under the Everyone policy every household sees the recipes already, so no write changes them. */
+const recipePolicy = async () => ({
+  recipesFixed: (await getRecipePermissionPolicy()).view === "everyone",
+});
 
 /** An admin's write: refused, or announced to both households. */
 async function announced<T extends ShareWritten>(
@@ -50,7 +48,9 @@ async function announced<T extends ShareWritten>(
   if ("refused" in outcome) {
     throw outcome.refused === "forbidden"
       ? new TRPCError({ code: "FORBIDDEN", message: "Only the household admin can do this" })
-      : new TRPCError({ code: "CONFLICT", message: "Share not changed" });
+      : outcome.refused === "empty"
+        ? new TRPCError({ code: "BAD_REQUEST", message: "Share something" })
+        : new TRPCError({ code: "CONFLICT", message: "Share not changed" });
   }
   await announceHouseholdShare(outcome.share, kind);
 
@@ -72,10 +72,14 @@ const create = authedProcedure
   .input(CreateHouseholdShareInputSchema)
   .output(HouseholdShareInviteSchema)
   .mutation(async ({ ctx, input }) => {
-    await assertSharable(input);
     log.info({ userId: ctx.user.id }, "Creating household share");
 
-    return inviteAnswer(await announced(await createHouseholdShare(ctx.user.id, input), "created"));
+    return inviteAnswer(
+      await announced(
+        await createHouseholdShare(ctx.user.id, input, await recipePolicy()),
+        "created"
+      )
+    );
   });
 
 const renewInvite = authedProcedure
@@ -111,8 +115,10 @@ const accept = authedProcedure
 const change = authedProcedure
   .input(ChangeHouseholdShareInputSchema)
   .mutation(async ({ ctx, input }) => {
-    await assertSharable(input);
-    await announced(await changeHouseholdShare(ctx.user.id, input, input), "changed");
+    await announced(
+      await changeHouseholdShare(ctx.user.id, input, input, await recipePolicy()),
+      "changed"
+    );
 
     return { success: true };
   });
@@ -120,8 +126,10 @@ const change = authedProcedure
 const extend = authedProcedure
   .input(ExtendHouseholdShareInputSchema)
   .mutation(async ({ ctx, input }) => {
-    await assertSharable(input);
-    await announced(await extendHouseholdShare(ctx.user.id, input, input), "extended");
+    await announced(
+      await extendHouseholdShare(ctx.user.id, input, input, await recipePolicy()),
+      "extended"
+    );
 
     return { success: true };
   });
