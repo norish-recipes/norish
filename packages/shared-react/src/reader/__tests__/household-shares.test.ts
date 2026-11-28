@@ -46,13 +46,13 @@ describe("a share's row", () => {
     const until = new Date(now + 5 * 24 * hour);
 
     expect(householdShareFacts(share({ expiresAt: until }))).toEqual([
-      { key: "settings.household.shares.what.recipes" },
-      { key: "settings.household.shares.what.mealPlan" },
-      { key: "settings.household.shares.until", values: { date: until.getTime() } },
+      { key: "common.household.shares.what.recipes" },
+      { key: "common.household.shares.what.mealPlan" },
+      { key: "common.household.shares.until", values: { date: until.getTime() } },
     ]);
     expect(householdShareFacts(share({ recipes: false }))).toEqual([
-      { key: "settings.household.shares.what.mealPlan" },
-      { key: "settings.household.shares.durations.forever" },
+      { key: "common.household.shares.what.mealPlan" },
+      { key: "common.household.shares.durations.forever" },
     ]);
   });
 
@@ -60,15 +60,15 @@ describe("a share's row", () => {
     const invited = share({ acceptedAt: null, mealPlan: false });
 
     expect(householdShareFacts(invited)).toEqual([
-      { key: "settings.household.shares.what.recipes" },
-      { key: "settings.household.shares.durations.1week" },
+      { key: "common.household.shares.what.recipes" },
+      { key: "common.household.shares.durations.1week" },
     ]);
     expect(householdShareTag(invited, now)).toEqual({
-      key: "settings.household.shares.hoursLeft",
+      key: "common.household.shares.hoursLeft",
       values: { hours: 21 },
     });
     expect(householdShareTag(share({ expiresAt: new Date(now - 1) }), now)).toEqual({
-      key: "settings.household.shares.expired",
+      key: "common.household.shares.expired",
     });
     expect(householdShareTag(share({}), now)).toBeNull();
   });

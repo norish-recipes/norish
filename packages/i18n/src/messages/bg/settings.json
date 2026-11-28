@@ -322,23 +322,9 @@
       "share": "Сподели",
       "shareWithHousehold": "Сподели с домакинство",
       "inviteLink": "Линк за покана",
-      "hoursLeft": "Остават {hours} ч",
-      "expired": "Изтекло",
-      "until": "До {date, date, medium}",
       "since": "От {date, date, medium}",
-      "what": {
-        "recipes": "Рецепти",
-        "mealPlan": "Хранителен план"
-      },
       "recipesAndCookbooks": "Рецепти и готварски книги",
       "everyoneSeesRecipes": "Всички на този сървър вече ги виждат",
-      "durations": {
-        "1day": "1 ден",
-        "1week": "1 седмица",
-        "1month": "1 месец",
-        "1year": "1 година",
-        "forever": "Завинаги"
-      },
       "shareLabel": "Сподели",
       "sharedLabel": "Споделено",
       "sharesLabel": "Споделя",

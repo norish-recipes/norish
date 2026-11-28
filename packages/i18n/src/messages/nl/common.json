@@ -341,7 +341,21 @@
         "extend": "De deling is niet verlengd.",
         "end": "De deling is niet gestopt.",
         "accept": "De deling is niet geaccepteerd."
-      }
+      },
+      "what": {
+        "recipes": "Recepten",
+        "mealPlan": "Maaltijdplanning"
+      },
+      "durations": {
+        "1day": "1 dag",
+        "1week": "1 week",
+        "1month": "1 maand",
+        "1year": "1 jaar",
+        "forever": "Voor altijd"
+      },
+      "until": "Tot {date, date, medium}",
+      "hoursLeft": "Nog {hours} u",
+      "expired": "Verlopen"
     }
   },
   "photos": {

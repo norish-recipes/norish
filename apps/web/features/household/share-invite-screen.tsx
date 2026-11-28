@@ -29,6 +29,7 @@ function Checked({ label }: { label: string }) {
  * leaving the page declines. */
 export function ShareInviteScreen({ token }: { token: string }) {
   const t = useTranslations("settings.household.shares");
+  const tw = useTranslations("common.household.shares");
   const tAll = useTranslations();
   const format = useFormatter();
   const router = useRouter();
@@ -70,16 +71,16 @@ export function ShareInviteScreen({ token }: { token: string }) {
           {view ? (
             <ListFrame>
               {view.recipes ? <Checked label={t("recipesAndCookbooks")} /> : null}
-              {view.mealPlan ? <Checked label={t("what.mealPlan")} /> : null}
+              {view.mealPlan ? <Checked label={tw("what.mealPlan")} /> : null}
               <li className="flex min-h-12 items-center gap-3 px-4">
                 <span className="text-muted flex-1">{t("for")}</span>
                 <span>
                   {ends
                     ? t("invite.forUntil", {
-                        duration: t(`durations.${view.expiryPolicy}`),
+                        duration: tw(`durations.${view.expiryPolicy}`),
                         date: format.dateTime(ends, { dateStyle: "medium" }),
                       })
-                    : t("durations.forever")}
+                    : tw("durations.forever")}
                 </span>
               </li>
             </ListFrame>

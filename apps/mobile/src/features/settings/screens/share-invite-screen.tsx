@@ -23,6 +23,7 @@ import { resolveExpiresAt } from "@norish/shared/lib/expiry-policies";
 import { CheckedWhat } from "../components/share-facts";
 
 const SHARES = "settings.household.shares";
+const WORDS = "common.household.shares";
 
 /** A Household Share invite opened in the app: who shares what and for how long. Only the admin
  * accepts; closing the sheet declines, and a refused invite says why. */
@@ -92,10 +93,10 @@ export function ShareInviteScreen() {
             value={
               ends
                 ? text(`${SHARES}.invite.forUntil`, {
-                    duration: text(`${SHARES}.durations.${view.expiryPolicy}`),
+                    duration: text(`${WORDS}.durations.${view.expiryPolicy}`),
                     date: intl.formatDate(ends, { dateStyle: "medium" }),
                   })
-                : text(`${SHARES}.durations.forever`)
+                : text(`${WORDS}.durations.forever`)
             }
           />
         </Card>

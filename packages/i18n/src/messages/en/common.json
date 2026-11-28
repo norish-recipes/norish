@@ -341,7 +341,21 @@
         "extend": "The share was not extended.",
         "end": "The share was not ended.",
         "accept": "The share was not accepted."
-      }
+      },
+      "what": {
+        "recipes": "Recipes",
+        "mealPlan": "Meal plan"
+      },
+      "durations": {
+        "1day": "1 day",
+        "1week": "1 week",
+        "1month": "1 month",
+        "1year": "1 year",
+        "forever": "Forever"
+      },
+      "until": "Until {date, date, medium}",
+      "hoursLeft": "{hours} h left",
+      "expired": "Expired"
     }
   },
   "photos": {

@@ -341,7 +341,21 @@
         "extend": "공유를 연장하지 못했습니다.",
         "end": "공유를 종료하지 못했습니다.",
         "accept": "공유를 수락하지 못했습니다."
-      }
+      },
+      "what": {
+        "recipes": "레시피",
+        "mealPlan": "식단"
+      },
+      "durations": {
+        "1day": "1일",
+        "1week": "1주",
+        "1month": "1개월",
+        "1year": "1년",
+        "forever": "영구"
+      },
+      "until": "{date, date, medium}까지",
+      "hoursLeft": "{hours}시간 남음",
+      "expired": "만료됨"
     }
   },
   "photos": {

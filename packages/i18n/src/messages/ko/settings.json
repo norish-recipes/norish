@@ -322,23 +322,9 @@
       "share": "공유",
       "shareWithHousehold": "가구와 공유",
       "inviteLink": "초대 링크",
-      "hoursLeft": "{hours}시간 남음",
-      "expired": "만료됨",
-      "until": "{date, date, medium}까지",
       "since": "{date, date, medium}부터",
-      "what": {
-        "recipes": "레시피",
-        "mealPlan": "식단"
-      },
       "recipesAndCookbooks": "레시피와 요리책",
       "everyoneSeesRecipes": "이 서버의 모든 사람이 이미 볼 수 있습니다",
-      "durations": {
-        "1day": "1일",
-        "1week": "1주",
-        "1month": "1개월",
-        "1year": "1년",
-        "forever": "영구"
-      },
       "shareLabel": "공유",
       "sharedLabel": "공유 항목",
       "sharesLabel": "공유 항목",

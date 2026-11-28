@@ -322,23 +322,9 @@
       "share": "Поділитися",
       "shareWithHousehold": "Поділитися з домогосподарством",
       "inviteLink": "Посилання-запрошення",
-      "hoursLeft": "Залишилось {hours} год",
-      "expired": "Минув",
-      "until": "До {date, date, medium}",
       "since": "З {date, date, medium}",
-      "what": {
-        "recipes": "Рецепти",
-        "mealPlan": "План харчування"
-      },
       "recipesAndCookbooks": "Рецепти й кулінарні книги",
       "everyoneSeesRecipes": "Усі на цьому сервері вже їх бачать",
-      "durations": {
-        "1day": "1 день",
-        "1week": "1 тиждень",
-        "1month": "1 місяць",
-        "1year": "1 рік",
-        "forever": "Назавжди"
-      },
       "shareLabel": "Поділитися",
       "sharedLabel": "Відкрито",
       "sharesLabel": "Відкриває",

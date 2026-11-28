@@ -322,23 +322,9 @@
       "share": "مشاركة",
       "shareWithHousehold": "المشاركة مع منزل",
       "inviteLink": "رابط الدعوة",
-      "hoursLeft": "متبقٍ {hours} س",
-      "expired": "منتهية",
-      "until": "حتى {date, date, medium}",
       "since": "منذ {date, date, medium}",
-      "what": {
-        "recipes": "الوصفات",
-        "mealPlan": "خطة الوجبات"
-      },
       "recipesAndCookbooks": "الوصفات وكتب الطبخ",
       "everyoneSeesRecipes": "يراها الجميع على هذا الخادم بالفعل",
-      "durations": {
-        "1day": "يوم واحد",
-        "1week": "أسبوع واحد",
-        "1month": "شهر واحد",
-        "1year": "سنة واحدة",
-        "forever": "للأبد"
-      },
       "shareLabel": "مشاركة",
       "sharedLabel": "مُشارَك",
       "sharesLabel": "يشارك",

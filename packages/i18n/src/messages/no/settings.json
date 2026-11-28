@@ -322,23 +322,9 @@
       "share": "Del",
       "shareWithHousehold": "Del med en husstand",
       "inviteLink": "Invitasjonslenke",
-      "hoursLeft": "{hours} t igjen",
-      "expired": "Utløpt",
-      "until": "Til {date, date, medium}",
       "since": "Siden {date, date, medium}",
-      "what": {
-        "recipes": "Oppskrifter",
-        "mealPlan": "Måltidsplan"
-      },
       "recipesAndCookbooks": "Oppskrifter og kokebøker",
       "everyoneSeesRecipes": "Alle på denne serveren ser dem allerede",
-      "durations": {
-        "1day": "1 dag",
-        "1week": "1 uke",
-        "1month": "1 måned",
-        "1year": "1 år",
-        "forever": "For alltid"
-      },
       "shareLabel": "Del",
       "sharedLabel": "Delt",
       "sharesLabel": "Deler",

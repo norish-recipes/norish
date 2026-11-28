@@ -322,23 +322,9 @@
       "share": "Jaa",
       "shareWithHousehold": "Jaa kotitaloudelle",
       "inviteLink": "Kutsulinkki",
-      "hoursLeft": "{hours} t jäljellä",
-      "expired": "Vanhentunut",
-      "until": "{date, date, medium} asti",
       "since": "{date, date, medium} alkaen",
-      "what": {
-        "recipes": "Reseptit",
-        "mealPlan": "Ateriasuunnitelma"
-      },
       "recipesAndCookbooks": "Reseptit ja keittokirjat",
       "everyoneSeesRecipes": "Kaikki tällä palvelimella näkevät ne jo",
-      "durations": {
-        "1day": "1 päivä",
-        "1week": "1 viikko",
-        "1month": "1 kuukausi",
-        "1year": "1 vuosi",
-        "forever": "Ikuisesti"
-      },
       "shareLabel": "Jaa",
       "sharedLabel": "Jaettu",
       "sharesLabel": "Jakaa",

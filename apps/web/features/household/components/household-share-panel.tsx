@@ -53,6 +53,7 @@ function Checked({ label }: { label: string }) {
 /** The two switches for what a share opens; recipes are off and fixed under the Everyone policy. */
 function WhatSwitches({ what, onChange }: { what: What; onChange: (what: What) => void }) {
   const t = useTranslations("settings.household.shares");
+  const tw = useTranslations("common.household.shares");
   const canShareRecipes = useCanShareRecipes();
 
   return (
@@ -72,9 +73,9 @@ function WhatSwitches({ what, onChange }: { what: What; onChange: (what: What) =
         />
       </li>
       <li className="flex min-h-14 items-center gap-3 px-4 py-2">
-        <span className="flex-1">{t("what.mealPlan")}</span>
+        <span className="flex-1">{tw("what.mealPlan")}</span>
         <UiSwitch
-          aria-label={t("what.mealPlan")}
+          aria-label={tw("what.mealPlan")}
           isSelected={what.mealPlan}
           onValueChange={(mealPlan) => onChange({ ...what, mealPlan })}
         />
@@ -93,6 +94,7 @@ function CreateBody({
   onCancel: () => void;
 }) {
   const t = useTranslations("settings.household.shares");
+  const tw = useTranslations("common.household.shares");
   const canShareRecipes = useCanShareRecipes();
   const { createShare, pending } = useHouseholdShareMutations();
   const [what, setWhat] = useState<What>({ recipes: canShareRecipes, mealPlan: true });
@@ -112,7 +114,7 @@ function CreateBody({
         </Section>
         <ExpirySelect
           label={t("for")}
-          optionLabel={(policy) => t(`durations.${policy}`)}
+          optionLabel={(policy) => tw(`durations.${policy}`)}
           value={expiresIn}
           onChange={setExpiresIn}
         />
@@ -137,15 +139,16 @@ function CreateBody({
 /** What an invite shares, for how long, and that its link works once. */
 function InviteFacts({ share }: { share: HouseholdShareDto }) {
   const t = useTranslations("settings.household.shares");
+  const tw = useTranslations("common.household.shares");
   const shared = [
-    ...(share.recipes ? [t("what.recipes")] : []),
-    ...(share.mealPlan ? [t("what.mealPlan")] : []),
+    ...(share.recipes ? [tw("what.recipes")] : []),
+    ...(share.mealPlan ? [tw("what.mealPlan")] : []),
   ];
 
   return (
     <ListFrame>
       <Fact label={t("sharesLabel")}>{shared.join(", ")}</Fact>
-      <Fact label={t("for")}>{t(`durations.${share.expiryPolicy}`)}</Fact>
+      <Fact label={t("for")}>{tw(`durations.${share.expiryPolicy}`)}</Fact>
       <Fact label={t("linkWorks")}>{t("onceFor24Hours")}</Fact>
     </ListFrame>
   );
@@ -153,6 +156,7 @@ function InviteFacts({ share }: { share: HouseholdShareDto }) {
 
 function EndsFact({ share }: { share: HouseholdShareView }) {
   const t = useTranslations("settings.household.shares");
+  const tw = useTranslations("common.household.shares");
   const format = useFormatter();
 
   return (
@@ -163,7 +167,7 @@ function EndsFact({ share }: { share: HouseholdShareView }) {
         </span>
         {share.status === "expired" ? (
           <Chip color="warning" size="sm" variant="soft">
-            {t("expired")}
+            {tw("expired")}
           </Chip>
         ) : null}
       </div>
@@ -181,6 +185,7 @@ function ManageBody({
   onDone: () => void;
 }) {
   const t = useTranslations("settings.household.shares");
+  const tw = useTranslations("common.household.shares");
   const { changeShare, extendShare, pending } = useHouseholdShareMutations();
   const [what, setWhat] = useState<What>({ recipes: share.recipes, mealPlan: share.mealPlan });
   const [extendFor, setExtendFor] = useState<ExpiryPolicy>(share.expiryPolicy);
@@ -204,7 +209,7 @@ function ManageBody({
         {expired ? (
           <ExpirySelect
             label={t("extendFor")}
-            optionLabel={(policy) => t(`durations.${policy}`)}
+            optionLabel={(policy) => tw(`durations.${policy}`)}
             value={extendFor}
             onChange={setExtendFor}
           />
@@ -245,6 +250,7 @@ function DetailsBody({
   onDone: () => void;
 }) {
   const t = useTranslations("settings.household.shares");
+  const tw = useTranslations("common.household.shares");
   const tActions = useTranslations("common.actions");
 
   return (
@@ -253,7 +259,7 @@ function DetailsBody({
         <Section placement="panel" title={side === "received" ? t("theyShare") : t("sharedLabel")}>
           <ListFrame>
             {share.recipes ? <Checked label={t("recipesAndCookbooks")} /> : null}
-            {share.mealPlan ? <Checked label={t("what.mealPlan")} /> : null}
+            {share.mealPlan ? <Checked label={tw("what.mealPlan")} /> : null}
           </ListFrame>
         </Section>
         <EndsFact share={share} />
@@ -401,6 +407,7 @@ export default function HouseholdSharePanel({
   onClose: () => void;
 }) {
   const t = useTranslations("settings.household.shares");
+  const tw = useTranslations("common.household.shares");
   const { isAdmin } = useHousehold();
   const [ending, setEnding] = useState(false);
   const list = open?.kind === "received" ? received : given;
@@ -424,7 +431,7 @@ export default function HouseholdSharePanel({
       <span className="text-muted text-sm">{t("since", { date: share.acceptedAt.getTime() })}</span>
       {share.status === "expired" ? (
         <Chip color="warning" size="sm" variant="soft">
-          {t("expired")}
+          {tw("expired")}
         </Chip>
       ) : null}
     </>

@@ -341,7 +341,21 @@
         "extend": "Jakoa ei jatkettu.",
         "end": "Jakoa ei lopetettu.",
         "accept": "Jakoa ei hyväksytty."
-      }
+      },
+      "what": {
+        "recipes": "Reseptit",
+        "mealPlan": "Ateriasuunnitelma"
+      },
+      "durations": {
+        "1day": "1 päivä",
+        "1week": "1 viikko",
+        "1month": "1 kuukausi",
+        "1year": "1 vuosi",
+        "forever": "Ikuisesti"
+      },
+      "until": "{date, date, medium} asti",
+      "hoursLeft": "{hours} t jäljellä",
+      "expired": "Vanhentunut"
     }
   },
   "photos": {

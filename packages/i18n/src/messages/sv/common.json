@@ -341,7 +341,21 @@
         "extend": "Delningen förlängdes inte.",
         "end": "Delningen avslutades inte.",
         "accept": "Delningen godkändes inte."
-      }
+      },
+      "what": {
+        "recipes": "Recept",
+        "mealPlan": "Måltidsplan"
+      },
+      "durations": {
+        "1day": "1 dag",
+        "1week": "1 vecka",
+        "1month": "1 månad",
+        "1year": "1 år",
+        "forever": "För alltid"
+      },
+      "until": "Till {date, date, medium}",
+      "hoursLeft": "{hours} h kvar",
+      "expired": "Utgånget"
     }
   },
   "photos": {

@@ -341,7 +341,21 @@
         "extend": "Le partage n’a pas été prolongé.",
         "end": "Le partage n’a pas été arrêté.",
         "accept": "Le partage n’a pas été accepté."
-      }
+      },
+      "what": {
+        "recipes": "Recettes",
+        "mealPlan": "Planning de repas"
+      },
+      "durations": {
+        "1day": "1 jour",
+        "1week": "1 semaine",
+        "1month": "1 mois",
+        "1year": "1 an",
+        "forever": "Pour toujours"
+      },
+      "until": "Jusqu’au {date, date, medium}",
+      "hoursLeft": "{hours} h restantes",
+      "expired": "Expiré"
     }
   },
   "photos": {

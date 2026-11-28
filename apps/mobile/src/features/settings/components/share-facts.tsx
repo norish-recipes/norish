@@ -15,6 +15,7 @@ import type { ExpiryPolicy } from "@norish/shared/lib/expiry-policies";
 import { SHARE_EXPIRY_POLICIES, useCanShareRecipes } from "@norish/shared-react/reader";
 
 const SHARES = "settings.household.shares";
+const WORDS = "common.household.shares";
 
 export type What = { recipes: boolean; mealPlan: boolean };
 
@@ -39,9 +40,9 @@ export function WhatSwitches({ what, onChange }: { what: What; onChange: (what: 
           onSelectedChange={(recipes) => onChange({ ...what, recipes })}
         />
       </CardRow>
-      <CardRow label={text(`${SHARES}.what.mealPlan`)}>
+      <CardRow label={text(`${WORDS}.what.mealPlan`)}>
         <Switch
-          accessibilityLabel={text(`${SHARES}.what.mealPlan`)}
+          accessibilityLabel={text(`${WORDS}.what.mealPlan`)}
           isSelected={what.mealPlan}
           testID="household-share-meal-plan"
           onSelectedChange={(mealPlan) => onChange({ ...what, mealPlan })}
@@ -71,13 +72,13 @@ export function DurationRow({
   return (
     <ChoiceMenu
       label={label}
-      optionLabel={(policy) => text(`${SHARES}.durations.${policy}`)}
+      optionLabel={(policy) => text(`${WORDS}.durations.${policy}`)}
       options={SHARE_EXPIRY_POLICIES}
       testID={testID}
       value={value}
       onChange={onChange}
     >
-      <CardRow first={first} label={label} value={text(`${SHARES}.durations.${value}`)}>
+      <CardRow first={first} label={label} value={text(`${WORDS}.durations.${value}`)}>
         <Ionicons color={muted} name="chevron-expand" size={16} />
       </CardRow>
     </ChoiceMenu>
@@ -90,7 +91,7 @@ export function CheckedWhat({ share }: { share: What }) {
   const accent = useTokenColor("accent-text");
   const rows = [
     ...(share.recipes ? [text(`${SHARES}.recipesAndCookbooks`)] : []),
-    ...(share.mealPlan ? [text(`${SHARES}.what.mealPlan`)] : []),
+    ...(share.mealPlan ? [text(`${WORDS}.what.mealPlan`)] : []),
   ];
 
   return (
@@ -108,8 +109,8 @@ export function CheckedWhat({ share }: { share: What }) {
 export function InviteFacts({ share }: { share: HouseholdShareDto }) {
   const text = useText();
   const shared = [
-    ...(share.recipes ? [text(`${SHARES}.what.recipes`)] : []),
-    ...(share.mealPlan ? [text(`${SHARES}.what.mealPlan`)] : []),
+    ...(share.recipes ? [text(`${WORDS}.what.recipes`)] : []),
+    ...(share.mealPlan ? [text(`${WORDS}.what.mealPlan`)] : []),
   ];
 
   return (
@@ -117,7 +118,7 @@ export function InviteFacts({ share }: { share: HouseholdShareDto }) {
       <CardRow first label={text(`${SHARES}.sharesLabel`)} value={shared.join(", ")} />
       <CardRow
         label={text(`${SHARES}.for`)}
-        value={text(`${SHARES}.durations.${share.expiryPolicy}`)}
+        value={text(`${WORDS}.durations.${share.expiryPolicy}`)}
       />
       <CardRow label={text(`${SHARES}.linkWorks`)} value={text(`${SHARES}.onceFor24Hours`)} />
     </Card>
@@ -142,7 +143,7 @@ export function EndsRow({ share, first = false }: { share: HouseholdShareView; f
       {share.status === "expired" ? (
         <View>
           <Pill size="tag" tone="expired">
-            {text(`${SHARES}.expired`)}
+            {text(`${WORDS}.expired`)}
           </Pill>
         </View>
       ) : null}

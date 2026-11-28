@@ -341,7 +341,21 @@
         "extend": "Доступ не продлён.",
         "end": "Доступ не закрыт.",
         "accept": "Доступ не принят."
-      }
+      },
+      "what": {
+        "recipes": "Рецепты",
+        "mealPlan": "План питания"
+      },
+      "durations": {
+        "1day": "1 день",
+        "1week": "1 неделя",
+        "1month": "1 месяц",
+        "1year": "1 год",
+        "forever": "Навсегда"
+      },
+      "until": "До {date, date, medium}",
+      "hoursLeft": "Осталось {hours} ч",
+      "expired": "Истёк"
     }
   },
   "photos": {

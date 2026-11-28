@@ -341,7 +341,21 @@
         "extend": "Nie przedłużono udostępnienia.",
         "end": "Nie zakończono udostępnienia.",
         "accept": "Nie zaakceptowano udostępnienia."
-      }
+      },
+      "what": {
+        "recipes": "Przepisy",
+        "mealPlan": "Plan posiłków"
+      },
+      "durations": {
+        "1day": "1 dzień",
+        "1week": "1 tydzień",
+        "1month": "1 miesiąc",
+        "1year": "1 rok",
+        "forever": "Na zawsze"
+      },
+      "until": "Do {date, date, medium}",
+      "hoursLeft": "Zostało {hours} godz.",
+      "expired": "Wygasło"
     }
   },
   "photos": {

@@ -341,7 +341,21 @@
         "extend": "Die Freigabe wurde nicht verlängert.",
         "end": "Die Freigabe wurde nicht beendet.",
         "accept": "Die Freigabe wurde nicht angenommen."
-      }
+      },
+      "what": {
+        "recipes": "Rezepte",
+        "mealPlan": "Essensplan"
+      },
+      "durations": {
+        "1day": "1 Tag",
+        "1week": "1 Woche",
+        "1month": "1 Monat",
+        "1year": "1 Jahr",
+        "forever": "Für immer"
+      },
+      "until": "Bis {date, date, medium}",
+      "hoursLeft": "Noch {hours} Std.",
+      "expired": "Abgelaufen"
     }
   },
   "photos": {

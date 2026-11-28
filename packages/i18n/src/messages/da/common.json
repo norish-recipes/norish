@@ -341,7 +341,21 @@
         "extend": "Delingen blev ikke forlænget.",
         "end": "Delingen blev ikke stoppet.",
         "accept": "Delingen blev ikke accepteret."
-      }
+      },
+      "what": {
+        "recipes": "Opskrifter",
+        "mealPlan": "Madplan"
+      },
+      "durations": {
+        "1day": "1 dag",
+        "1week": "1 uge",
+        "1month": "1 måned",
+        "1year": "1 år",
+        "forever": "For altid"
+      },
+      "until": "Indtil {date, date, medium}",
+      "hoursLeft": "{hours} t tilbage",
+      "expired": "Udløbet"
     }
   },
   "photos": {

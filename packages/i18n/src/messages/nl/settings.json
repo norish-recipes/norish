@@ -322,23 +322,9 @@
       "share": "Delen",
       "shareWithHousehold": "Delen met een huishouden",
       "inviteLink": "Uitnodigingslink",
-      "hoursLeft": "Nog {hours} u",
-      "expired": "Verlopen",
-      "until": "Tot {date, date, medium}",
       "since": "Sinds {date, date, medium}",
-      "what": {
-        "recipes": "Recepten",
-        "mealPlan": "Maaltijdplanning"
-      },
       "recipesAndCookbooks": "Recepten en kookboeken",
       "everyoneSeesRecipes": "Iedereen op deze server ziet ze al",
-      "durations": {
-        "1day": "1 dag",
-        "1week": "1 week",
-        "1month": "1 maand",
-        "1year": "1 jaar",
-        "forever": "Voor altijd"
-      },
       "shareLabel": "Delen",
       "sharedLabel": "Gedeeld",
       "sharesLabel": "Deelt",

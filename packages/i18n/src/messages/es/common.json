@@ -341,7 +341,21 @@
         "extend": "No se amplió el compartido.",
         "end": "No se terminó el compartido.",
         "accept": "No se aceptó el compartido."
-      }
+      },
+      "what": {
+        "recipes": "Recetas",
+        "mealPlan": "Plan de comidas"
+      },
+      "durations": {
+        "1day": "1 día",
+        "1week": "1 semana",
+        "1month": "1 mes",
+        "1year": "1 año",
+        "forever": "Para siempre"
+      },
+      "until": "Hasta el {date, date, medium}",
+      "hoursLeft": "Quedan {hours} h",
+      "expired": "Caducado"
     }
   },
   "photos": {

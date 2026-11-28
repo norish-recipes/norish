@@ -322,23 +322,9 @@
       "share": "Compartir",
       "shareWithHousehold": "Compartir con un hogar",
       "inviteLink": "Enlace de invitación",
-      "hoursLeft": "Quedan {hours} h",
-      "expired": "Caducado",
-      "until": "Hasta el {date, date, medium}",
       "since": "Desde el {date, date, medium}",
-      "what": {
-        "recipes": "Recetas",
-        "mealPlan": "Plan de comidas"
-      },
       "recipesAndCookbooks": "Recetas y recetarios",
       "everyoneSeesRecipes": "Todos en este servidor ya las ven",
-      "durations": {
-        "1day": "1 día",
-        "1week": "1 semana",
-        "1month": "1 mes",
-        "1year": "1 año",
-        "forever": "Para siempre"
-      },
       "shareLabel": "Compartir",
       "sharedLabel": "Compartido",
       "sharesLabel": "Comparte",

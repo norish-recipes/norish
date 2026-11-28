@@ -26,35 +26,36 @@ export const SHARE_EXPIRY_POLICIES = shareLinkExpiryPolicies;
 /** A message and its values, for whichever app renders it; a date is its timestamp. */
 export type ShareMessage = { key: string; values?: Record<string, number | string> };
 
-const SHARES = "settings.household.shares";
+/** The share words every page speaks, which ship outside the settings route too. */
+const WORDS = "common.household.shares";
 
 /** A row's facts: what the share opens, then how long it runs. */
 export function householdShareFacts(share: HouseholdShareView): ShareMessage[] {
   const what = [
-    ...(share.recipes ? [{ key: `${SHARES}.what.recipes` }] : []),
-    ...(share.mealPlan ? [{ key: `${SHARES}.what.mealPlan` }] : []),
+    ...(share.recipes ? [{ key: `${WORDS}.what.recipes` }] : []),
+    ...(share.mealPlan ? [{ key: `${WORDS}.what.mealPlan` }] : []),
   ];
 
   if (share.status === "invited")
-    return [...what, { key: `${SHARES}.durations.${share.expiryPolicy}` }];
+    return [...what, { key: `${WORDS}.durations.${share.expiryPolicy}` }];
   if (share.status !== "live") return what;
 
   return [
     ...what,
     share.expiresAt
-      ? { key: `${SHARES}.until`, values: { date: share.expiresAt.getTime() } }
-      : { key: `${SHARES}.durations.forever` },
+      ? { key: `${WORDS}.until`, values: { date: share.expiresAt.getTime() } }
+      : { key: `${WORDS}.durations.forever` },
   ];
 }
 
 /** A row's tag: an invite's hours left, or that the share expired; none while it runs. */
 export function householdShareTag(share: HouseholdShareView, now: number): ShareMessage | null {
-  if (share.status === "expired") return { key: `${SHARES}.expired` };
+  if (share.status === "expired") return { key: `${WORDS}.expired` };
   if (share.status !== "invited") return null;
 
   const hours = Math.max(1, Math.ceil((share.inviteExpiresAt.getTime() - now) / 3_600_000));
 
-  return { key: `${SHARES}.hoursLeft`, values: { hours } };
+  return { key: `${WORDS}.hoursLeft`, values: { hours } };
 }
 
 /** A share as a list shows it, with where it stands now. */

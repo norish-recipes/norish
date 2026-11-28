@@ -322,23 +322,9 @@
       "share": "Поделиться",
       "shareWithHousehold": "Поделиться с семейной группой",
       "inviteLink": "Ссылка-приглашение",
-      "hoursLeft": "Осталось {hours} ч",
-      "expired": "Истёк",
-      "until": "До {date, date, medium}",
       "since": "С {date, date, medium}",
-      "what": {
-        "recipes": "Рецепты",
-        "mealPlan": "План питания"
-      },
       "recipesAndCookbooks": "Рецепты и кулинарные книги",
       "everyoneSeesRecipes": "Все на этом сервере их уже видят",
-      "durations": {
-        "1day": "1 день",
-        "1week": "1 неделя",
-        "1month": "1 месяц",
-        "1year": "1 год",
-        "forever": "Навсегда"
-      },
       "shareLabel": "Поделиться",
       "sharedLabel": "Открыто",
       "sharesLabel": "Открывает",
