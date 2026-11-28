@@ -108,6 +108,7 @@ export {
   usePageRecipe,
   usePageServings,
   useRecipeConversion,
+  useRecipeLinksOpen,
 } from "./use-recipe-page";
 export { sharedCookbookAsPage, sharedRecipeAsPage } from "./shared-recipe-as-page";
 export {

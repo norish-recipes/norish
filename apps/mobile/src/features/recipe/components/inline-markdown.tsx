@@ -2,6 +2,7 @@ import React from "react";
 import { Linking, Text } from "react-native";
 
 import { usePlatform } from "@norish/shared-react/platform";
+import { useRecipeLinksOpen } from "@norish/shared-react/recipes";
 import { TIMER_HREF_PREFIX } from "@norish/shared/lib/timer-parser";
 
 import type { InlineNode } from "../utils/inline-markdown";
@@ -18,6 +19,7 @@ export function InlineMarkdown({
   renderTimer?: (index: number) => React.ReactNode;
 }) {
   const { navigation } = usePlatform();
+  const recipeLinks = useRecipeLinksOpen();
 
   const render = (nodes: InlineNode[]): React.ReactNode[] =>
     nodes.map((node, index) => {
@@ -33,7 +35,9 @@ export function InlineMarkdown({
       }
 
       if (node.kind === "link") {
-        const target = disableLinks ? null : linkTarget(node.href);
+        const linked = disableLinks ? null : linkTarget(node.href);
+        // A recipe link the reader may not open reads as its name.
+        const target = linked?.to === "recipe" && !recipeLinks ? null : linked;
 
         return target ? (
           <Text

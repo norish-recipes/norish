@@ -11,6 +11,7 @@ import type {
 } from "@norish/shared/contracts";
 
 import type { RecipeEnrichmentResult } from "./use-recipe-enrichment";
+import { useRights } from "../reader/use-permissions";
 import { useTRPC } from "../trpc";
 import {
   lineIconKey,
@@ -57,6 +58,15 @@ export function useLoadedPageRecipe(): FullRecipeDTO {
   if (!recipe) throw new Error("Recipe not loaded");
 
   return recipe;
+}
+
+/** Whether a recipe link in the page recipe's text opens: it names a recipe its household may use,
+ * which the Reader views only where they list that household's rows; outside a page, no. */
+export function useRecipeLinksOpen(): boolean {
+  const recipe = use(LoadedRecipeContext);
+  const rights = useRights();
+
+  return recipe !== null && rights.of(recipe).listed;
 }
 
 /** The servings the page shows: the reader's pick, else the recipe's own. */

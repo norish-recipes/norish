@@ -2,9 +2,15 @@ import type { RecipePrintCardProps } from "@/features/recipes/components/page/re
 import RecipePrintCard from "@/features/recipes/components/page/recipe-print-card";
 import { render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import recipes from "@norish/i18n/messages/en/recipes.json";
+
+// The page's rights decide recipe links; these tests are about the text around them.
+vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@norish/shared-react/recipes")>()),
+  useRecipeLinksOpen: () => true,
+}));
 
 const props: RecipePrintCardProps = {
   recipe: {

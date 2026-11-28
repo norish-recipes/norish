@@ -1,15 +1,30 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
 
 import SmartMarkdownRenderer from "@/components/shared/smart-markdown-renderer";
 
+const links = vi.hoisted(() => ({ open: true }));
+
+vi.mock("@norish/shared-react/recipes", () => ({ useRecipeLinksOpen: () => links.open }));
 vi.mock("@/components/timer-chip", () => ({
   TimerChip: ({ originalText }: { originalText: string }) => <span>timer:{originalText}</span>,
 }));
 
 describe("SmartMarkdownRenderer", () => {
+  beforeEach(() => {
+    links.open = true;
+  });
+
+  it("keeps a recipe reference as text where the reader may not open the recipes it names", () => {
+    links.open = false;
+    render(<SmartMarkdownRenderer text="See [Sauce](id:recipe-123)." />);
+
+    expect(screen.getByText(/Sauce/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Sauce" })).toBeNull();
+  });
+
   it("renders legacy @ tokens as the literal text they always were", () => {
     // Inline linkification is retired outright: Step Ingredients carry the
     // links now, and stored text renders exactly as written.

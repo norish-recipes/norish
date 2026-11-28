@@ -5,6 +5,11 @@ import "@testing-library/jest-dom";
 
 import { SmartInstruction } from "@/features/recipes/components/read-only/smart-instruction";
 
+// The page's rights decide recipe links; these tests are about the text around them.
+vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@norish/shared-react/recipes")>()),
+  useRecipeLinksOpen: () => true,
+}));
 vi.mock("@norish/shared/lib/logger", () => ({
   createClientLogger: () => () => ({ warn: () => {} }),
 }));
