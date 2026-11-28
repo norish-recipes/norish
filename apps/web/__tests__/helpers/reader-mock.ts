@@ -56,6 +56,7 @@ export type MockReader = {
 export async function mockReader(read: () => MockReader = () => ({})) {
   const {
     normalizePermissionsData,
+    selectAllows,
     selectRights,
     hiddenItemVisibility,
     HIDDEN_ITEMS,
@@ -72,6 +73,9 @@ export async function mockReader(read: () => MockReader = () => ({})) {
   });
 
   return {
+    normalizePermissionsData,
+    selectAllows,
+    selectRights,
     HIDDEN_ITEMS,
     hiddenItemVisibility,
     partitionHiddenItems,

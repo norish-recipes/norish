@@ -33,6 +33,20 @@ export function libraryQueryHolds(queryKey: readonly unknown[], kind: LibraryKin
   return lensHoldsKind(params?.input?.type ?? "all", kind);
 }
 
+/** Whether a Library input narrows past its lens and From to filters an event can't judge. */
+export function libraryInputNarrows(input: Partial<LibraryListInput> | undefined): boolean {
+  return Boolean(
+    input?.search ||
+    input?.tags?.length ||
+    input?.categories?.length ||
+    input?.ingredientIds?.length ||
+    input?.favoritesOnly ||
+    input?.pantryOnly ||
+    input?.minRating ||
+    input?.maxCookingTime
+  );
+}
+
 /** Search's own reads: a patch would drop their match lines and ignore their text, so they are
  * reread instead. */
 export function isSearchRead(queryKey: readonly unknown[]): boolean {

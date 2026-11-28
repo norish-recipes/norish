@@ -93,7 +93,7 @@ const PANELS: Array<{
     subscriptions: ["recipes.onCreated", "recipes.onDeleted"],
     event: {
       path: "recipes.onCreated",
-      payload: { recipe: { id: "r-new", name: "soup" } },
+      payload: { recipe: { id: "r-new", name: "soup", householdId: "ours" } },
       read: "recipes.list",
       marker: "r-new",
     },
@@ -150,6 +150,13 @@ describe.each(PANELS)("$name", ({ panel, reads, subscriptions, event }) => {
 
   it("applies a housemate's change while open", () => {
     const { queryClient } = renderPanel(panel, true);
+
+    // An event is judged by the reader's permissions: the housemate's recipe is the household's.
+    queryClient.setQueryData(key("permissions.get"), {
+      recipePolicy: { view: "household", edit: "household", delete: "household" },
+      householdId: "ours",
+      recipeSharers: [],
+    });
 
     act(() => deliver(event.path, event.payload));
 
