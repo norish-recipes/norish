@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
-import type { HouseholdCopy } from "@norish/db/repositories/share-link-copies";
+import type { HouseholdCopy } from "@norish/db/repositories/saved-copies";
 import { resourceAccess } from "@norish/auth/permissions";
 import { getCookbookRow, listCookbookMemberIds } from "@norish/db/repositories/cookbooks";
 import { getHouseholdsSharingWith } from "@norish/db/repositories/household-shares";
@@ -10,7 +10,7 @@ import {
   plannedItemCopyState,
 } from "@norish/db/repositories/planned-items";
 import { recipeCopyState } from "@norish/db/repositories/recipes";
-import { cookbookCopyState, HOUSEHOLD_SHARE } from "@norish/db/repositories/share-link-copies";
+import { cookbookCopyState, HOUSEHOLD_SHARE } from "@norish/db/repositories/saved-copies";
 import { getSharedPlanEntryRecipe } from "@norish/db/repositories/share-links";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { SharedThingInputSchema } from "@norish/shared/contracts/zod/household-shares";
@@ -55,7 +55,7 @@ async function sharedPlannedRecipe(ctx: Ctx, id: string) {
 const KINDS = {
   recipe: {
     usable: async (ctx: Ctx, id: string) => (await recipeAccess(ctx, [id], "use")).get(id),
-    state: (householdId: string, id: string) => recipeCopyState(householdId, id, HOUSEHOLD_SHARE),
+    state: recipeCopyState,
     save: async (ctx: Ctx, id: string) => ({ id: await saveRecipe(ctx, id) }),
   },
   cookbook: {
@@ -64,7 +64,7 @@ const KINDS = {
 
       return owner === undefined ? undefined : resourceAccess("use", ctx.householdId, owner);
     },
-    state: (householdId: string, id: string) => cookbookCopyState(householdId, id, HOUSEHOLD_SHARE),
+    state: cookbookCopyState,
     save: async (ctx: Ctx, id: string) => {
       const cookbook = await getCookbookRow(id);
 

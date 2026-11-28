@@ -1,4 +1,4 @@
-import type { RecipeCopy } from "@norish/db/repositories/share-link-copies";
+import type { RecipeCopy } from "@norish/db/repositories/saved-copies";
 import type { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { createResolvedRecipe } from "@norish/shared-server/ingredients/recipe-lines";
 import { withDishColor } from "@norish/shared-server/media/dish-color";

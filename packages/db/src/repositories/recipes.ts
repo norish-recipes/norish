@@ -49,7 +49,7 @@ import type { SharingHousehold } from "./household-shares";
 import type { IngredientResolutions, LineFoods, NewRecipeLine } from "./ingredients";
 import type { EntryWriteOptions } from "./list-entries";
 import type { MutationOutcome } from "./mutation-outcomes";
-import type { CopySource, HouseholdCopy, RecipeCopy } from "./share-link-copies";
+import type { HouseholdCopy, RecipeCopy } from "./saved-copies";
 import type { RemovedShareLink } from "./share-link-helpers";
 import type { StepInsertWithImages } from "./steps";
 import {
@@ -107,7 +107,7 @@ import {
   householdCopy,
   lockHouseholdCopiesTx,
   rememberRecipeCopyTx,
-} from "./share-link-copies";
+} from "./saved-copies";
 import { deletePlannedItemShareLinks } from "./share-link-helpers";
 import {
   createManyRecipeStepsTx,
@@ -255,25 +255,25 @@ export async function findRecipeByUrl(
   return row?.id ?? null;
 }
 
-/** The household's recipe a copy reuses: the one saved the same way, else one by URL. No title
- * fallback as `findExistingRecipe` has: a recipe without a URL is known by where it came from. */
-export async function findRecipeCopy(
-  copy: RecipeCopy,
+/** The household's recipe a copy of `sourceRecipeId` reuses: one by URL, else its copy however
+ * saved. No title fallback as `findExistingRecipe` has. */
+async function findRecipeCopy(
+  householdId: string,
+  sourceRecipeId: string | undefined,
   url: string | null | undefined,
   conn: Db = db
 ): Promise<string | null> {
-  const saved = copy.savedFrom
-    ? await findSavedRecipe(copy.householdId, copy.savedFrom, conn)
-    : null;
+  const byUrl = await findRecipeByUrl(householdId, url, conn);
 
-  return saved ?? (await findRecipeByUrl(copy.householdId, url, conn));
+  if (byUrl || !sourceRecipeId) return byUrl;
+
+  return findSavedRecipe(householdId, sourceRecipeId, conn);
 }
 
-/** What the household holds of a recipe read through `source`; null once it is gone. */
+/** What the household holds of a recipe; null once it is gone. */
 export async function recipeCopyState(
   householdId: string,
-  recipeId: string,
-  source: CopySource
+  recipeId: string
 ): Promise<HouseholdCopy | null> {
   const [row] = await db
     .select({ householdId: recipes.householdId, url: recipes.url })
@@ -281,7 +281,7 @@ export async function recipeCopyState(
     .where(eq(recipes.id, recipeId));
 
   return householdCopy(row, householdId, recipeId, async () =>
-    copyWithId(await findRecipeCopy({ householdId, savedFrom: { source, recipeId } }, row?.url))
+    copyWithId(await findRecipeCopy(householdId, recipeId, row?.url))
   );
 }
 
@@ -1104,7 +1104,12 @@ export async function createRecipeWithRefs(
     if (copy) {
       // Decided under the household's lock, so of two saves at once the second finds the first.
       await lockHouseholdCopiesTx(tx, copy.householdId);
-      const reused = await findRecipeCopy(copy, toInsert.url, tx);
+      const reused = await findRecipeCopy(
+        copy.householdId,
+        copy.savedFrom?.recipeId,
+        toInsert.url,
+        tx
+      );
 
       if (reused) return { status: "existing", recipeId: reused };
     }

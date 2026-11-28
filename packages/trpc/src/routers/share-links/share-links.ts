@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import type { PermissionAction } from "@norish/auth/permissions";
-import type { CopySource, HouseholdCopy } from "@norish/db/repositories/share-link-copies";
+import type { CopySource, HouseholdCopy } from "@norish/db/repositories/saved-copies";
 import type { PolicyTarget } from "@norish/shared-server/realtime/domain";
 import type { AnnouncedShare } from "@norish/shared-server/realtime/share-link-events";
 import type {
@@ -15,7 +15,7 @@ import { TimerKeywordsSchema, UnitsMapSchema } from "@norish/config/zod/server-c
 import { getCookbookRow } from "@norish/db/repositories/cookbooks";
 import { plannedItemCopyState } from "@norish/db/repositories/planned-items";
 import { recipeCopyState } from "@norish/db/repositories/recipes";
-import { cookbookCopyState } from "@norish/db/repositories/share-link-copies";
+import { cookbookCopyState } from "@norish/db/repositories/saved-copies";
 import {
   createShareLink,
   deleteShareLink,
@@ -114,11 +114,7 @@ type SavedEntry = { id: string; date?: string; original?: true };
 
 /** A kind a page can save: what the household holds of it, and how it saves its copy. */
 type CopyKind = {
-  state: (
-    householdId: string,
-    id: string,
-    source: CopySource
-  ) => Promise<HouseholdCopy<SavedEntry> | null>;
+  state: (householdId: string, id: string) => Promise<HouseholdCopy<SavedEntry> | null>;
   save: (
     ctx: SaveContext,
     share: ShareLinkDto,
@@ -220,7 +216,7 @@ async function copyStateOf(householdId: string, share: ShareLinkDto, recipeId: s
   const link = shareLinkTarget(share);
   const target = await SHARE_TARGETS[link.kind].saveTarget(share, link.id, recipeId);
   const kind: (ShareTargetKind & CopyKind) | null = target ? SHARE_TARGETS[target.kind] : null;
-  const state = target && kind ? await kind.state(householdId, target.id, viaLink(share)) : null;
+  const state = target && kind ? await kind.state(householdId, target.id) : null;
 
   if (!target || !kind || !state) return null;
   if (!state.own && (await kind.usable?.({ householdId }, target.id))) {

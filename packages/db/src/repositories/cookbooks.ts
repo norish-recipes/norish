@@ -9,7 +9,7 @@ import { SEARCH_WORDS_MAX } from "@norish/shared/lib/search-terms";
 
 import type { MutationOutcome } from "./mutation-outcomes";
 import type { RecipeListContext } from "./recipes";
-import type { CookbookSavedFrom } from "./share-link-copies";
+import type { CookbookSavedFrom } from "./saved-copies";
 import { cookbookRecipes, cookbooks, recipes, recipeTags, tags } from "../schema";
 import { COOKBOOK_DESCRIPTION_TITLE_LIMIT, CookbookSummarySchema } from "../zodSchemas";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
@@ -18,7 +18,7 @@ import {
   findCookbookCopy,
   lockHouseholdCopiesTx,
   rememberCookbookCopyTx,
-} from "./share-link-copies";
+} from "./saved-copies";
 
 /** How many member images the derived cover mosaic asks for. */
 const COVER_TILE_COUNT = 4;
@@ -324,7 +324,7 @@ export async function createCookbookCopy(input: {
 }): Promise<{ cookbookId: string; created: boolean }> {
   return db.transaction(async (tx) => {
     await lockHouseholdCopiesTx(tx, input.householdId);
-    const saved = await findCookbookCopy(input.householdId, input.savedFrom, tx);
+    const saved = await findCookbookCopy(input.householdId, input.savedFrom.cookbookId, tx);
 
     if (saved) return { cookbookId: saved, created: false };
     const [row] = await tx

@@ -60,7 +60,7 @@ vi.mock("../../src/routers/cookbooks/helpers", () => ({
   canUseCookbook: canUseCookbookMock,
 }));
 
-vi.mock("@norish/db/repositories/share-link-copies", () => ({
+vi.mock("@norish/db/repositories/saved-copies", () => ({
   cookbookCopyState: cookbookCopyStateMock,
 }));
 
@@ -401,10 +401,8 @@ describe("recipe share procedures", () => {
       await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({
         copy: { saved: null },
       });
-      expect(recipeCopyStateMock).toHaveBeenCalledWith(household.id, recipeId, {
-        via: "shareLink",
-        shareLinkId: shareId,
-      });
+      // Found by the recipe it came from, however it was saved.
+      expect(recipeCopyStateMock).toHaveBeenCalledWith(household.id, recipeId);
 
       recipeCopyStateMock.mockResolvedValueOnce({ own: false, id: copyId });
       await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({
@@ -665,10 +663,7 @@ describe("recipe share procedures", () => {
         await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({
           copy: { saved: null },
         });
-        expect(plannedItemCopyStateMock).toHaveBeenCalledWith(household.id, itemId, {
-          via: "shareLink",
-          shareLinkId: shareId,
-        });
+        expect(plannedItemCopyStateMock).toHaveBeenCalledWith(household.id, itemId);
 
         plannedItemCopyStateMock.mockResolvedValueOnce({
           own: false,

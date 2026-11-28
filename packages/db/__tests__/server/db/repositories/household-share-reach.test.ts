@@ -25,12 +25,8 @@ import {
   withSharers,
 } from "@norish/db/repositories/recipes";
 import { setConfig } from "@norish/db/repositories/server-config";
-import {
-  findCookbookCopy,
-  findSavedRecipe,
-  HOUSEHOLD_SHARE,
-} from "@norish/db/repositories/share-link-copies";
-import { householdShares, recipes, shareLinkCopies } from "@norish/db/schema";
+import { findCookbookCopy, findSavedRecipe } from "@norish/db/repositories/saved-copies";
+import { householdShares, recipes, savedCopies } from "@norish/db/schema";
 
 import {
   createTestRecipe,
@@ -348,21 +344,21 @@ describe("recipe Household Shares and the view condition", () => {
     const book = (await createCookbook({ userId: jones, title: "Smiths'" })).id;
     const ours = testHouseholdOf(jones);
 
-    expect(await findSavedRecipe(ours, { source: HOUSEHOLD_SHARE, recipeId: stew })).toBeNull();
+    expect(await findSavedRecipe(ours, stew)).toBeNull();
     await getTestDb()
-      .insert(shareLinkCopies)
+      .insert(savedCopies)
       .values([
         { shareLinkId: null, sourceRecipeId: stew, recipeId: copy },
         { shareLinkId: null, sourceCookbookId: smithsCookbook, cookbookId: book },
       ]);
 
-    expect(await findSavedRecipe(ours, { source: HOUSEHOLD_SHARE, recipeId: stew })).toBe(copy);
+    expect(await findSavedRecipe(ours, stew)).toBe(copy);
     expect(
-      await findCookbookCopy(ours, { source: HOUSEHOLD_SHARE, cookbookId: smithsCookbook })
+      await findCookbookCopy(ours, smithsCookbook)
     ).toBe(book);
     // Another household holds no copy of it.
     expect(
-      await findSavedRecipe(testHouseholdOf(third), { source: HOUSEHOLD_SHARE, recipeId: stew })
+      await findSavedRecipe(testHouseholdOf(third), stew)
     ).toBeNull();
   });
 });

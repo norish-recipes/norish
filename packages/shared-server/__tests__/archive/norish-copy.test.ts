@@ -11,7 +11,7 @@ import {
   removeRecipeFromCookbook,
 } from "@norish/db/repositories/cookbooks";
 import { cuisinesForNames } from "@norish/db/repositories/cuisines";
-import { createShareLink } from "@norish/db/repositories/share-links";
+import { createShareLink, deleteShareLink } from "@norish/db/repositories/share-links";
 import { recipeCuisines, recipes as recipesTable } from "@norish/db/schema";
 
 import {
@@ -39,6 +39,7 @@ vi.mock("@norish/shared-server/recipes/imported-recipe", async (importOriginal) 
 });
 
 const viaLink = (shareLinkId: string) => ({ via: "shareLink" as const, shareLinkId });
+const HOUSEHOLD_SHARE = { via: "householdShare" as const };
 const { createImportedRecipe } = await import("@norish/shared-server/recipes/imported-recipe");
 const { deleteRecipeImagesDir } = await import("@norish/shared-server/media/storage");
 const { copyCookbookToHousehold, copyRecipesToHousehold } =
@@ -110,6 +111,86 @@ describe("copying a shared recipe into a household", () => {
 
     expect(again).toEqual({ sourceId: source.id, recipeId: first!.recipeId });
     expect(await recipeCount(reader.householdId)).toBe(1);
+  });
+
+  it("finds one recipe copy however it was saved, either way round", async () => {
+    const viaShareFirst = await createTestRecipe(sharerId, { name: "Tagine", url: null });
+    const viaLinkFirst = await createTestRecipe(sharerId, { name: "Paella", url: null });
+    const copyOf = async (recipeId: string, source: Parameters<typeof viaLink>[0] | null) =>
+      (
+        await copyRecipesToHousehold(reader, [
+          {
+            recipeId,
+            savedFrom: { source: source ? viaLink(source) : HOUSEHOLD_SHARE, recipeId },
+          },
+        ])
+      )[0]!.recipeId;
+
+    const shared = await copyOf(viaShareFirst.id, null);
+
+    expect(await copyOf(viaShareFirst.id, await linkTo({ kind: "recipe", id: viaShareFirst.id }))).toBe(
+      shared
+    );
+    const linked = await copyOf(viaLinkFirst.id, await linkTo({ kind: "recipe", id: viaLinkFirst.id }));
+
+    expect(await copyOf(viaLinkFirst.id, null)).toBe(linked);
+    expect(await recipeCount(reader.householdId)).toBe(2);
+  });
+
+  it("still finds a recipe copy once the link it was saved through is deleted", async () => {
+    const source = await createTestRecipe(sharerId, { name: "Gumbo", url: null });
+    const link = await createShareLink(sharerId, { target: { kind: "recipe", id: source.id } });
+    const [first] = await copyRecipesToHousehold(reader, [
+      { recipeId: source.id, savedFrom: { source: viaLink(link.id), recipeId: source.id } },
+    ]);
+
+    expect((await deleteShareLink(link.id, link.version)).applied).toBe(true);
+    const relinked = await linkTo({ kind: "recipe", id: source.id });
+    const [again] = await copyRecipesToHousehold(reader, [
+      { recipeId: source.id, savedFrom: { source: viaLink(relinked), recipeId: source.id } },
+    ]);
+
+    expect(again!.recipeId).toBe(first!.recipeId);
+    expect(await recipeCount(reader.householdId)).toBe(1);
+  });
+
+  it("finds one cookbook copy however it was saved, and once its link is deleted", async () => {
+    const recipe = await createTestRecipe(sharerId, { name: "Borscht", url: null });
+    const cookbook = await createCookbook({ userId: sharerId, title: "Beets" });
+
+    await addRecipesToCookbook(cookbook.id, [recipe.id]);
+    const link = await createShareLink(sharerId, { target: { kind: "cookbook", id: cookbook.id } });
+    const save = (source: Parameters<typeof copyCookbookToHousehold>[2]) =>
+      copyCookbookToHousehold(reader, { ...cookbook, image: null }, source, [recipe.id]);
+
+    const shared = await save(HOUSEHOLD_SHARE);
+
+    expect(await save(viaLink(link.id))).toMatchObject({ cookbookId: shared.cookbookId, created: false });
+    expect((await deleteShareLink(link.id, link.version)).applied).toBe(true);
+    expect(await save(viaLink(await linkTo({ kind: "cookbook", id: cookbook.id })))).toMatchObject({
+      cookbookId: shared.cookbookId,
+      created: false,
+    });
+    expect(await save(HOUSEHOLD_SHARE)).toMatchObject({ cookbookId: shared.cookbookId });
+    expect(await cookbookCount(reader.householdId)).toBe(1);
+  });
+
+  it("finds a cookbook copy saved through a link from the Household Share", async () => {
+    const recipe = await createTestRecipe(sharerId, { name: "Kimchi", url: null });
+    const cookbook = await createCookbook({ userId: sharerId, title: "Ferments" });
+
+    await addRecipesToCookbook(cookbook.id, [recipe.id]);
+    const linked = await copyCookbookToHousehold(
+      reader,
+      { ...cookbook, image: null },
+      viaLink(await linkTo({ kind: "cookbook", id: cookbook.id })),
+      [recipe.id]
+    );
+
+    expect(
+      await copyCookbookToHousehold(reader, { ...cookbook, image: null }, HOUSEHOLD_SHARE, [recipe.id])
+    ).toMatchObject({ cookbookId: linked.cookbookId, created: false });
+    expect(await cookbookCount(reader.householdId)).toBe(1);
   });
 
   it("reuses the household's recipe with the same URL", async () => {

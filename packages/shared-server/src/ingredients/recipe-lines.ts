@@ -6,7 +6,7 @@ import type {
   CreateRecipeResult,
   WithIngredientResolutions,
 } from "@norish/db/repositories/recipes";
-import type { RecipeCopy } from "@norish/db/repositories/share-link-copies";
+import type { RecipeCopy } from "@norish/db/repositories/saved-copies";
 import type { FullRecipeInsertDTO, FullRecipeUpdateDTO } from "@norish/shared/contracts";
 import type { LineJoin } from "@norish/shared/lib/line-foods";
 import { getHouseholdIdForUser } from "@norish/db/repositories/households";

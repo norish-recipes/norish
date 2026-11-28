@@ -20,7 +20,7 @@ import { households, plannedItems, recipes } from "@norish/db/schema";
 import { plannedItemEditTarget } from "@norish/shared/contracts/zod";
 
 import type { MutationOutcome } from "./mutation-outcomes";
-import type { HouseholdCopy } from "./share-link-copies";
+import type { HouseholdCopy } from "./saved-copies";
 import type { RemovedShareLink } from "./share-link-helpers";
 import { currentHouseholdIdSql } from "./household-members";
 import { householdRow, ownRowIds } from "./household-rows";
@@ -28,7 +28,7 @@ import { householdsSharingWithSql } from "./household-shares";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
 import { buildPolicyCondition, entryNamesRecipe, sharedEntryNamesRecipe } from "./recipes";
-import { householdCopy } from "./share-link-copies";
+import { householdCopy } from "./saved-copies";
 import { deletePlannedItemShareLinks } from "./share-link-helpers";
 
 type PlannedItem = typeof plannedItems.$inferSelect;

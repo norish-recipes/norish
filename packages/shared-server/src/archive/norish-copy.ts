@@ -5,12 +5,12 @@ import { buffer } from "node:stream/consumers";
 import JSZip from "jszip";
 
 import type { CreateRecipeResult } from "@norish/db/repositories/recipes";
-import type { CopySource, SavedFrom } from "@norish/db/repositories/share-link-copies";
+import type { CopySource, SavedFrom } from "@norish/db/repositories/saved-copies";
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { createCookbookCopy } from "@norish/db/repositories/cookbooks";
 import { recipeHouseholdId } from "@norish/db/repositories/list-entries";
 import { getRecipeFull, recipeCopyState } from "@norish/db/repositories/recipes";
-import { findCookbookCopy } from "@norish/db/repositories/share-link-copies";
+import { findCookbookCopy } from "@norish/db/repositories/saved-copies";
 import { serverLogger as log } from "@norish/shared-server/logger";
 import {
   deleteRecipeImagesDir,
@@ -141,14 +141,14 @@ export async function copyCookbookToHousehold(
   recipeIds: string[]
 ): Promise<CopiedCookbook> {
   const savedFrom = { source, cookbookId: cookbook.id };
-  const saved = await findCookbookCopy(reader.householdId, savedFrom);
+  const saved = await findCookbookCopy(reader.householdId, cookbook.id);
 
   if (saved) return { cookbookId: saved, created: false, recipes: [] };
   const held: CopiedRecipe[] = [];
   const toCopy: RecipeToCopy[] = [];
 
   for (const recipeId of recipeIds) {
-    const state = await recipeCopyState(reader.householdId, recipeId, source);
+    const state = await recipeCopyState(reader.householdId, recipeId);
 
     if (state?.id) held.push({ sourceId: recipeId, recipeId: state.id });
     else if (state) toCopy.push({ recipeId, savedFrom: { source, recipeId } });

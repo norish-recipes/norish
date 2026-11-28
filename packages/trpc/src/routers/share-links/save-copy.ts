@@ -1,4 +1,4 @@
-import type { CopySource } from "@norish/db/repositories/share-link-copies";
+import type { CopySource } from "@norish/db/repositories/saved-copies";
 import type { CopiedRecipe, RecipeToCopy } from "@norish/shared-server/archive/norish-copy";
 import { getCookbookForViewer } from "@norish/db/repositories/cookbooks";
 import { dashboardRecipe } from "@norish/db/repositories/recipes";

@@ -56,7 +56,7 @@ vi.mock("@norish/db/repositories/cookbooks", () => ({
   getCookbookRow: repos.getCookbookRow,
   listCookbookMemberIds: repos.listCookbookMemberIds,
 }));
-vi.mock("@norish/db/repositories/share-link-copies", () => ({
+vi.mock("@norish/db/repositories/saved-copies", () => ({
   cookbookCopyState: repos.cookbookCopyState,
   HOUSEHOLD_SHARE: { via: "householdShare" },
 }));
@@ -91,9 +91,7 @@ describe("saving what a Household Share shows", () => {
 
   it("offers Save on a shared recipe, read by the share and no link", async () => {
     await expect(caller().copy({ kind: "recipe", id: RECIPE })).resolves.toEqual({ saved: null });
-    expect(repos.recipeCopyState).toHaveBeenCalledWith(household.id, RECIPE, {
-      via: "householdShare",
-    });
+    expect(repos.recipeCopyState).toHaveBeenCalledWith(household.id, RECIPE);
   });
 
   it("saves the copy as from a Share Link, remembered by the recipe it came from", async () => {
