@@ -144,7 +144,7 @@ describe("TagPicker", () => {
     await user.click(screen.getByRole("option", { name: "BBQ" }));
 
     expect(screen.getByTestId("tags")).toHaveTextContent("BBQ");
-    expect(screen.getByRole("combobox", { name: "addTag" })).toHaveValue("");
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "addTag" })).toHaveValue(""));
     await waitFor(() =>
       expect(screen.getByRole("combobox", { name: "addTag" })).toHaveAttribute(
         "aria-expanded",
@@ -176,7 +176,7 @@ describe("TagPicker", () => {
 
     expect(mocks.created).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("tags")).toHaveTextContent("Grill");
-    expect(screen.getByRole("combobox", { name: "addTag" })).toHaveValue("");
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "addTag" })).toHaveValue(""));
   });
 
   it("creates with the keyboard: Enter on the focused Create row", async () => {
@@ -290,6 +290,10 @@ describe("Category picker", () => {
     await user.type(screen.getByRole("combobox", { name: "addCategory" }), "DINNER");
     await user.click(screen.getByRole("option", { name: "Dinner" }));
     expect(screen.getByTestId("picked")).toHaveTextContent("Dinner");
+    // The pick clears the field a task later; typing before that would add to "Dinner".
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "addCategory" })).toHaveValue("")
+    );
 
     await user.type(screen.getByRole("combobox", { name: "addCategory" }), "Brunch");
     await user.click(screen.getByRole("option", { name: "create Brunch" }));
