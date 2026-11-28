@@ -193,18 +193,18 @@ const toggle = authedProcedure.input(GroceryToggleSchema).mutation(async ({ ctx,
   }
 });
 
-/** `delete` deletes one grocery. `archive` is every bulk removal (Delete done, Clear all, clearing
+/** `delete` deletes one grocery. `clear` is every bulk removal (Delete done, Clear all, clearing
  * the list): it deletes the groceries and remembers them as Archived Groceries. */
-const removeGroceries = (archive: boolean) =>
+const removeGroceries = (remember: boolean) =>
   authedProcedure.input(GroceryDeleteSchema).mutation(async ({ ctx, input }) => {
     try {
-      const { staleIds } = await deleteGroceriesData(ctx, input, { archive });
+      const { staleIds } = await deleteGroceriesData(ctx, input, { remember });
 
       return { success: true, stale: staleIds.length > 0 };
     } catch (err) {
       const groceryIds = input.groceries.map((grocery) => grocery.id);
 
-      log.error({ err, userId: ctx.user.id, groceryIds, archive }, "Failed to remove groceries");
+      log.error({ err, userId: ctx.user.id, groceryIds, remember }, "Failed to remove groceries");
       throw err;
     }
   });
@@ -629,5 +629,5 @@ export const groceriesProcedures = router({
   assignToStore,
   reorderInStore,
   markAllDone,
-  archive: removeGroceries(true),
+  clear: removeGroceries(true),
 });

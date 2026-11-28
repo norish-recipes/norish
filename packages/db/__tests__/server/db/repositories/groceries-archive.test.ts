@@ -45,11 +45,11 @@ describe("Archived Groceries", () => {
   const names = async () => (await listTestArchivedGroceries()).map((row) => row.name);
   const store = () => createStore(crypto.randomUUID(), { householdId, userId, name: "Markt" });
 
-  it("archiving deletes the groceries and remembers each with its name and dates", async () => {
+  it("a clear deletes the groceries and remembers each with its name and dates", async () => {
     const milk = await addTestGrocery(userId, { name: "Milk", isDone: true });
     const stored = (await readTestGrocery(milk.id))!;
 
-    expect(await deleteGroceryByIds([milk], householdId, { archive: true })).toEqual({
+    expect(await deleteGroceryByIds([milk], householdId, { remember: true })).toEqual({
       deletedIds: [milk.id],
       staleIds: [],
     });
@@ -70,7 +70,7 @@ describe("Archived Groceries", () => {
 
     expect(
       await deleteGroceryByIds([{ id: milk.id, version: milk.version + 1 }], householdId, {
-        archive: true,
+        remember: true,
       })
     ).toEqual({ deletedIds: [], staleIds: [milk.id] });
     await deleteGroceryByIds([bread], householdId);
@@ -97,7 +97,7 @@ describe("Archived Groceries", () => {
     const other = await createTestUser();
     const theirs = await addTestGrocery(other.id, { name: "Kaas" });
 
-    expect(await deleteGroceryByIds([theirs], householdId, { archive: true })).toEqual({
+    expect(await deleteGroceryByIds([theirs], householdId, { remember: true })).toEqual({
       deletedIds: [],
       staleIds: [theirs.id],
     });

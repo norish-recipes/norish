@@ -29,7 +29,7 @@ const sends = vi.hoisted(() => ({
   toggle: vi.fn(),
   update: vi.fn(),
   delete: vi.fn(),
-  archive: vi.fn(),
+  clear: vi.fn(),
 }));
 
 const procedure = (mutationFn: (input: unknown) => unknown) => ({
@@ -45,7 +45,7 @@ vi.mock("../../trpc", () => ({
       toggle: procedure(sends.toggle),
       update: procedure(sends.update),
       delete: procedure(sends.delete),
-      archive: procedure(sends.archive),
+      clear: procedure(sends.clear),
       createRecurring: unused,
       updateRecurring: unused,
       deleteRecurring: unused,
@@ -126,8 +126,8 @@ function serverOf(rows: Record<string, Row>) {
           return { success: true, stale: false };
         },
       },
-      archive: {
-        mutate: async (input: unknown): Promise<Answers["archive"]> => {
+      clear: {
+        mutate: async (input: unknown): Promise<Answers["clear"]> => {
           archived.push(GroceryDeleteSchema.parse(input));
 
           return client.groceries.delete.mutate(input);
@@ -230,8 +230,8 @@ describe("grocery writes made offline, replayed", () => {
     expect(server.db.get(MILK)).toMatchObject({ name: "Oat milk", version: 2, sortOrder: 1 });
   });
 
-  it("replays a queued bulk removal as an archive and a single delete as a delete", async () => {
-    await offline([(m) => m.archiveGroceries([MILK]), (m) => m.deleteGroceries([EGGS])]);
+  it("replays a queued bulk removal as a clear and a single delete as a delete", async () => {
+    await offline([(m) => m.clearGroceries([MILK]), (m) => m.deleteGroceries([EGGS])]);
     const server = serverOf(rows());
 
     const pass = await replay(server.client);
@@ -242,7 +242,7 @@ describe("grocery writes made offline, replayed", () => {
   });
 
   it("replays a queued Delete done with its condition, for the server to check", async () => {
-    await offline([tickOther, (m) => m.archiveDoneInStore(null)]);
+    await offline([tickOther, (m) => m.clearDoneInStore(null)]);
     const server = serverOf(rows());
 
     await replay(server.client);

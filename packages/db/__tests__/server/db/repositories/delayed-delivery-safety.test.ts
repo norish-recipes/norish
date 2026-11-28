@@ -90,7 +90,7 @@ describe("delayed-delivery repository safety", () => {
     expect(stored?.version).toBe(1);
   });
 
-  it("archives only the requested done-grocery snapshot", async () => {
+  it("clears only the requested done-grocery snapshot", async () => {
     const db = getTestDb();
     const [store] = await db
       .insert(stores)
@@ -125,7 +125,7 @@ describe("delayed-delivery repository safety", () => {
     const { deletedIds } = await deleteGroceryByIds(
       [{ id: snapshotted.id, version: snapshotted.version }],
       await householdIdOf(testUserId),
-      { archive: true }
+      { remember: true }
     );
     const remainingRows = await db.select().from(groceries).where(eq(groceries.storeId, store.id));
 

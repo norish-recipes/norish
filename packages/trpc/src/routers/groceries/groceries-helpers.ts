@@ -520,12 +520,12 @@ export async function toggleGroceriesData(
   return updated;
 }
 
-/** Deletes groceries; a bulk removal passes `archive` to remember them as Archived Groceries.
+/** Deletes groceries; a bulk removal passes `remember` to keep them as Archived Groceries.
  * Either way other members hear `deleted`. */
 export async function deleteGroceriesData(
   ctx: GroceryProcedureContext,
   input: z.infer<typeof GroceryDeleteSchema>,
-  { archive = false, rejectMissing = false } = {}
+  { remember = false, rejectMissing = false } = {}
 ) {
   const groceryIds = input.groceries.map((grocery) => grocery.id);
 
@@ -541,7 +541,7 @@ export async function deleteGroceriesData(
   const result = await deleteGroceryByIds(
     input.groceries.filter((grocery) => present.has(grocery.id)),
     ctx.householdId,
-    { archive, doneIn: input.done }
+    { remember, doneIn: input.done }
   );
 
   if (result.staleIds.length > 0) {

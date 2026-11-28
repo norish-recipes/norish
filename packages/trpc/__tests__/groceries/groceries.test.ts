@@ -959,9 +959,9 @@ describe("a grocery write answers whether it was refused as stale", () => {
       () => caller().delete({ groceries: [{ id, version: 1 }] }),
     ],
     [
-      "archive",
+      "clear",
       (applied) => deleteGroceryByIds.mockImplementation(removed(applied)),
-      () => caller().archive({ groceries: [{ id, version: 1 }] }),
+      () => caller().clear({ groceries: [{ id, version: 1 }] }),
     ],
     [
       "assignToStore",
@@ -1026,7 +1026,7 @@ describe("a grocery write answers whether it was refused as stale", () => {
     });
   });
 
-  const deletes = ["delete", "archive"];
+  const deletes = ["delete", "clear"];
 
   it.each(writes.filter(([name]) => !deletes.includes(name)))(
     "%s answers stale: true for a line another member deleted",
@@ -1064,15 +1064,15 @@ describe("removing groceries", () => {
   const caller = () => groceriesProcedures.createCaller(createMockCallerContext(ctx));
 
   it.each([
-    ["archive", true],
+    ["clear", true],
     ["delete", false],
   ] as const)(
     "%s deletes, remembering only a bulk removal, and tells every member",
-    async (path, archive) => {
+    async (path, remember) => {
       await caller()[path]({ groceries: [{ id, version: 1 }] });
 
       expect(deleteGroceryByIds).toHaveBeenCalledWith([{ id, version: 1 }], ctx.householdId, {
-        archive,
+        remember,
         doneIn: undefined,
       });
       expect(groceries.publish).toHaveBeenCalledWith(

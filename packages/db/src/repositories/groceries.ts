@@ -319,11 +319,11 @@ export async function updateGroceries(
 }
 
 /** Hard-deletes the household's groceries at their versions, only done ones in `doneIn`'s Store if
- * given. A bulk removal passes `archive` to remember them as Archived Groceries. */
+ * given. A bulk removal passes `remember` to keep them as Archived Groceries. */
 export async function deleteGroceryByIds(
   items: Array<{ id: string; version: number }>,
   householdId: string,
-  { archive = false, doneIn }: { archive?: boolean; doneIn?: { storeId: string | null } } = {}
+  { remember = false, doneIn }: { remember?: boolean; doneIn?: { storeId: string | null } } = {}
 ): Promise<{ deletedIds: string[]; staleIds: string[] }> {
   if (items.length === 0) {
     return { deletedIds: [], staleIds: [] };
@@ -339,7 +339,7 @@ export async function deleteGroceryByIds(
         doneIn.storeId ? eq(groceries.storeId, doneIn.storeId) : isNull(groceries.storeId)
       );
 
-    return deleteGroceriesAt(trx, householdId, items, { condition: done, remember: archive });
+    return deleteGroceriesAt(trx, householdId, items, { condition: done, remember });
   });
 }
 

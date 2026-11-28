@@ -88,7 +88,7 @@ describe("bulk removals", () => {
   const listedBy = async (member: User) =>
     (await (await groceriesAs(member)).list()).groceries.map((grocery) => grocery.id);
 
-  it("archive deletes the groceries for every member and remembers each with its dates", async () => {
+  it("clear deletes the groceries for every member and remembers each with its dates", async () => {
     const { id: storeId } = await store();
     const [done, open, kept] = await add(storeId, [
       { name: "Milk", isDone: true },
@@ -98,7 +98,7 @@ describe("bulk removals", () => {
     const doneRow = await helpers.readTestGrocery(done!.id);
     const openRow = await helpers.readTestGrocery(open!.id);
 
-    await (await groceriesAs(user)).archive({ groceries: [done!, open!] });
+    await (await groceriesAs(user)).clear({ groceries: [done!, open!] });
 
     expect(await listedBy(housemate)).toEqual([kept!.id]);
     expect(await helpers.readTestGrocery(done!.id)).toBeNull();
@@ -129,7 +129,7 @@ describe("bulk removals", () => {
 
     await (
       await groceriesAs(user)
-    ).archive({ groceries: [done!, reopened!, moved!], done: { storeId } });
+    ).clear({ groceries: [done!, reopened!, moved!], done: { storeId } });
 
     expect((await listedBy(housemate)).sort()).toEqual([reopened!.id, moved!.id].sort());
     expect((await archived()).map((row) => row.name)).toEqual(["Milk"]);
@@ -156,7 +156,7 @@ describe("bulk removals", () => {
     for (const food of foods) {
       await repositories.products.upsertProductLink(storeId, food.ingredientId, null);
     }
-    await (await groceriesAs(user)).archive({ groceries: [cleared!] });
+    await (await groceriesAs(user)).clear({ groceries: [cleared!] });
     const prices = await (await storesAs(housemate)).groceryPrices();
 
     expect(prices.map((link) => link.ingredientId)).toEqual([foods[0]!.ingredientId]);

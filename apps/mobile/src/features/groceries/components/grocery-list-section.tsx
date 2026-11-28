@@ -61,9 +61,9 @@ export function GroceryListSection({
   const { units } = useUnitsQuery();
   const {
     toggleGroceries,
-    archiveGroceries,
+    clearGroceries,
     markAllDoneInStore,
-    archiveDoneInStore,
+    clearDoneInStore,
     reorderGroceriesInStore,
   } = useGroceriesMutations();
   const fileGroceryName = useFileGroceryName();
@@ -125,7 +125,7 @@ export function GroceryListSection({
         { name, count: ids.length }
       ),
       confirmLabelId: "groceries.clearConfirm.confirm",
-      onConfirm: () => archiveGroceries(ids),
+      onConfirm: () => clearGroceries(ids),
     });
   const actions: ListActions = {
     toggle: (ids, isDone) => {
@@ -137,7 +137,7 @@ export function GroceryListSection({
     toggleDone: (key) => setDoneOpen(flipped(doneOpen, key)),
     toggleGroup: (group) => setOpenGroups(toggledGroup(openGroups, group, groceries)),
     markAllDone: markAllDoneInStore,
-    archiveDone: archiveDoneInStore,
+    clearDone: clearDoneInStore,
     clear: (name, ids) =>
       clear(name || intl.formatMessage({ id: "groceries.store.unsorted" }), ids),
   };

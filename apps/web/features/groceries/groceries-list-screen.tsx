@@ -34,12 +34,12 @@ export function GroceriesListScreen() {
   const {
     toggleGroceries,
     deleteGroceries,
-    archiveGroceries,
+    clearGroceries,
     createGrocery,
     createRecurringGrocery,
     reorderGroceriesInStore,
     markAllDoneInStore,
-    archiveDoneInStore,
+    clearDoneInStore,
   } = useGroceriesMutations();
   const { stores, isLoading: storesLoading } = useStoresQuery();
   const aislesLoading = useAisleLinksLoading();
@@ -60,7 +60,7 @@ export function GroceriesListScreen() {
         ? groceries.filter((g) => g.storeId === clearScope.storeId).map((g) => g.id)
         : clearScope.ids;
   const handleClearConfirm = () => {
-    if (clearIds.length > 0) archiveGroceries(clearIds);
+    if (clearIds.length > 0) clearGroceries(clearIds);
   };
   const handleToggle = (id: string, isDone: boolean) => {
     toggleGroceries([id], isDone);
@@ -114,7 +114,7 @@ export function GroceriesListScreen() {
               stores={stores}
               onClearAllInStore={handleClearAllInStore}
               onDelete={handleDelete}
-              onArchiveDoneInStore={archiveDoneInStore}
+              onClearDoneInStore={clearDoneInStore}
               onEdit={handleEdit}
               onMarkAllDoneInStore={markAllDoneInStore}
               onReorderInStore={reorderGroceriesInStore}

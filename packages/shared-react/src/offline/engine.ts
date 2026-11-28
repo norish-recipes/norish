@@ -38,7 +38,7 @@ const SCOPED_WRITES = [
   "groceries.assignToStore",
   "groceries.reorderInStore",
   "groceries.markAllDone",
-  "groceries.archive",
+  "groceries.clear",
   "stores.update",
   "stores.delete",
   "stores.reorder",
