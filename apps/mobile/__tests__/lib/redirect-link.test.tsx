@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import { publishSignedIn, publishSignedOut } from "@/lib/auth/auth-session-sync";
 import { showGroceriesSection, useGroceriesSection } from "@/lib/groceries-section";
-import { redirectLink } from "@/lib/redirect-link";
+import { redirectLink, takeHeldInvite } from "@/lib/redirect-link";
 import { useMarkSheetOpen } from "@/lib/tab-bar-visibility";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -87,5 +88,28 @@ describe("redirectLink", () => {
     for (const [path, opened] of cases) {
       await expect(redirectLink({ path: path!, initial: true })).resolves.toBe(opened);
     }
+  });
+});
+
+describe("an invite opened signed out", () => {
+  afterEach(() => {
+    publishSignedOut(null);
+    takeHeldInvite();
+  });
+
+  it("is held for the sign-in it waits on, once", async () => {
+    await redirectLink({ path: "norish://invite/abc", initial: true });
+
+    expect(takeHeldInvite()).toBe("abc");
+    expect(takeHeldInvite()).toBeNull();
+  });
+
+  it("is not held while signed in, nor is any other link", async () => {
+    await redirectLink({ path: "norish://recipe/b", initial: true });
+    expect(takeHeldInvite()).toBeNull();
+
+    publishSignedIn("user-1");
+    await redirectLink({ path: "norish://invite/abc", initial: false });
+    expect(takeHeldInvite()).toBeNull();
   });
 });
