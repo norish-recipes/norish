@@ -7,7 +7,13 @@ import type { CanonicalRecipeFilters } from "@norish/shared/contracts/filter-con
 import { toRecipesQueryFilters } from "@norish/shared/contracts/filter-contract";
 
 import type { RecipesMutationErrorHandler } from "./recipes-mutation-error";
-import { useActiveAllergies, useHiddenItemVisibility, withoutHiddenFilters } from "../reader";
+import {
+  useActiveAllergies,
+  useFromChoices,
+  useHiddenItemVisibility,
+  usePermissions,
+  withoutHiddenFilters,
+} from "../reader";
 import { useLibraryFilters } from "./library-filters-store";
 import { useCookbookRecipesQuery } from "./use-cookbook-recipes-query";
 import { useFavoritesMutation } from "./use-favorites-mutation";
@@ -15,18 +21,31 @@ import { useFavoritesQuery } from "./use-favorites-query";
 import { useLibraryQuery } from "./use-library-query";
 import { useRecipesMutations } from "./use-recipes-mutations";
 
+/** Keeps From to the households it still offers: an ended share's, or a left household's, drops
+ * out wherever the filters are read. Until the permissions are read, it stands. */
+export function useChoosableFrom() {
+  const known = usePermissions((permissions) => permissions.householdId !== null);
+  const choices = new Set(useFromChoices().map((choice) => choice.id));
+
+  return <T extends Pick<CanonicalRecipeFilters, "from">>(filters: T): T =>
+    !known || filters.from.every((id) => choices.has(id))
+      ? filters
+      : { ...filters, from: filters.from.filter((id) => choices.has(id)) };
+}
+
 /** The reader's applied Library filters: what every list, badge and empty state reads. */
 export function useAppliedLibraryFilters() {
   const stored = useLibraryFilters((state) => state.filters);
 
-  return withoutHiddenFilters(stored, useHiddenItemVisibility());
+  return withoutHiddenFilters(useChoosableFrom()(stored), useHiddenItemVisibility());
 }
 
 /** The Library's filters, as a list query takes them, and whether the stored ones are applied. */
 export function useLibraryQueryFilters(override?: CanonicalRecipeFilters) {
   const applied = useAppliedLibraryFilters();
   const visibility = useHiddenItemVisibility();
-  const filters = override ? withoutHiddenFilters(override, visibility) : applied;
+  const choosable = useChoosableFrom();
+  const filters = override ? withoutHiddenFilters(choosable(override), visibility) : applied;
   const isHydrated = useLibraryFilters((state) => state.hydrated);
 
   return { filters, queryFilters: toRecipesQueryFilters(filters), isHydrated };

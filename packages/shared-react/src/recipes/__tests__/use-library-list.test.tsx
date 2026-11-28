@@ -24,10 +24,18 @@ function renderList(cookie: PersistedRecipeFilters | undefined) {
 vi.mock("../use-library-query", () => ({ useLibraryQuery: vi.fn() }));
 
 const visibility = vi.hoisted(() => ({ showRatings: true, showFavorites: true }));
+// Whose recipes From can still choose; a null household is permissions not read yet.
+const reader = vi.hoisted(() => ({
+  householdId: null as string | null,
+  choices: [] as { id: string; name: string }[],
+}));
 
 vi.mock("../../reader", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useHiddenItemVisibility: () => visibility,
+  usePermissions: <T,>(select: (permissions: { householdId: string | null }) => T) =>
+    select({ householdId: reader.householdId }),
+  useFromChoices: () => reader.choices,
 }));
 
 const UNFILTERED = [
@@ -177,5 +185,46 @@ describe("a filter on a Hidden Item", () => {
     Object.assign(visibility, { showRatings: true });
     rerender();
     expect(result.current.minRating).toBe(4);
+  });
+});
+
+describe("a From household that is no longer a choice", () => {
+  beforeEach(() => {
+    vi.mocked(useLibraryQuery)
+      .mockReset()
+      .mockReturnValue({ items: [], total: 0, isLoading: false } as never);
+  });
+  afterEach(() => Object.assign(reader, { householdId: null, choices: [] }));
+
+  const fromAsked = () => vi.mocked(useLibraryQuery).mock.lastCall?.[0].from;
+
+  it("drops out of the list's filter once the share ends or the household changes", () => {
+    Object.assign(reader, {
+      householdId: "ours",
+      choices: [
+        { id: "ours", name: "Ours" },
+        { id: "smiths", name: "The Smiths" },
+      ],
+    });
+    const { result, rerender } = renderList(DEFAULT_PERSISTED_RECIPE_FILTERS);
+
+    act(() => result.current.store.getState().setFilters({ from: ["smiths"] }));
+    expect(fromAsked()).toEqual(["smiths"]);
+
+    Object.assign(reader, { choices: [] });
+    rerender();
+    expect(fromAsked()).toBeUndefined();
+
+    Object.assign(reader, { householdId: "theirs" });
+    rerender();
+    expect(fromAsked()).toBeUndefined();
+  });
+
+  it("stands while the permissions are not read", () => {
+    const { result } = renderList(DEFAULT_PERSISTED_RECIPE_FILTERS);
+
+    act(() => result.current.store.getState().setFilters({ from: ["smiths"] }));
+
+    expect(fromAsked()).toEqual(["smiths"]);
   });
 });

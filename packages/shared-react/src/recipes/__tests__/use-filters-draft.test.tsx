@@ -1,11 +1,19 @@
 import type { ReactNode } from "react";
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_PERSISTED_RECIPE_FILTERS } from "@norish/shared/contracts/filter-contract";
 
 import { LibraryFiltersProvider, useLibraryFilters } from "../library-filters-store";
 import { nextSortOrder, useFiltersDraft } from "../use-filters-draft";
+
+// Permissions not read: From stands as stored.
+vi.mock("../../reader", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  usePermissions: <T,>(select: (permissions: { householdId: null }) => T) =>
+    select({ householdId: null }),
+  useFromChoices: () => [],
+}));
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <LibraryFiltersProvider initial={DEFAULT_PERSISTED_RECIPE_FILTERS}>

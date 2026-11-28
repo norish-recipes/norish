@@ -7,6 +7,7 @@ import type { CanonicalRecipeFilters } from "@norish/shared/contracts/filter-con
 import { DEFAULT_RECIPE_FILTERS } from "@norish/shared/contracts/filter-contract";
 
 import { useLibraryFilters } from "./library-filters-store";
+import { useChoosableFrom } from "./use-library-list";
 
 /** The cooking-time limits a filter offers, with the `common.filters` key of each label. */
 export const COOKING_TIME_OPTIONS = [
@@ -45,7 +46,7 @@ export function nextSortOrder(current: SortOrder, type: "title" | "date"): SortO
 /** The Filters panel's draft of the applied filters until `apply`; `reset` clears the applied ones
  * too. Mount it while the panel is open, so each opening starts fresh. */
 export function useFiltersDraft() {
-  const filters = useLibraryFilters((state) => state.filters);
+  const filters = useChoosableFrom()(useLibraryFilters((state) => state.filters));
   const setFilters = useLibraryFilters((state) => state.setFilters);
   const clearFilters = useLibraryFilters((state) => state.clearFilters);
   const [draft, setDraft] = useState(() => draftOf(filters));

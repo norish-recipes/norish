@@ -31,7 +31,14 @@ vi.mock("@norish/shared-react/offline/react", async () => ({
 vi.mock("@norish/shared-react/reader", async (importOriginal) => {
   const reader = await importOriginal<typeof import("@norish/shared-react/reader")>();
 
-  return { ...reader, useHiddenItemVisibility: () => reader.hiddenItemVisibility([]) };
+  // Permissions not read: the From filter stands as stored.
+  return {
+    ...reader,
+    useHiddenItemVisibility: () => reader.hiddenItemVisibility([]),
+    usePermissions: <T,>(select: (permissions: { householdId: null }) => T) =>
+      select({ householdId: null }),
+    useFromChoices: () => [],
+  };
 });
 vi.mock("@norish/shared-react/trpc", () => ({
   useTRPC: () => ({
