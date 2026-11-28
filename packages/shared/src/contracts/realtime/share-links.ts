@@ -17,14 +17,10 @@ export const shareLinkEventKinds = [
   "deleted",
 ] as const;
 
-export type ShareLinkEventKind = (typeof shareLinkEventKinds)[number];
-
 export const ShareLinkEventSchema = z.object({
   kind: z.enum(shareLinkEventKinds),
   share: ShareLinkLifecycleEventSchema,
 });
-
-export type ShareLinkEvent = z.infer<typeof ShareLinkEventSchema>;
 
 export const shareLinksRealtime = defineRealtimeCatalogue("share-link", {
   /** One event for every share lifecycle transition; `kind` says which. */
