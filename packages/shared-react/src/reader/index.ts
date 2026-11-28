@@ -41,20 +41,19 @@ export {
   householdShareWhat,
   SHARE_EXPIRY_POLICIES,
   SHARE_INVITE_REFUSAL_COPY,
-  SHARE_SETTINGS,
-  SHARE_WORDS,
   shareInviteAcceptance,
+  shareText,
   useCanShareRecipes,
   useHouseholdShareMutations,
   useHouseholdShares,
   useShareClock,
   useShareInviteQuery,
-  useShareText,
   type HouseholdShareView,
   type ShareExpiryPolicy,
   type ShareMessage,
   type ShareTag,
 } from "./use-household-shares";
+export { SHARE_SETTINGS, SHARE_WORDS } from "@norish/shared/lib/household-shares";
 export { useReader, useSeededSession } from "./use-reader";
 export { expireSession, useSessionExpiry, useSignOut } from "./session-end";
 export {

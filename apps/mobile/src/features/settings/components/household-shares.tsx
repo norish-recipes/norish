@@ -10,10 +10,10 @@ import type { HouseholdShareView } from "@norish/shared-react/reader";
 import {
   householdShareEndCopy,
   SHARE_SETTINGS,
+  shareText,
   useHousehold,
   useHouseholdShareMutations,
   useHouseholdShares,
-  useShareText,
 } from "@norish/shared-react/reader";
 
 import type { SettingsRowAction } from "../utils/row-actions";
@@ -27,7 +27,7 @@ type Side = "given" | "received";
 function ShareRow({ share, side }: { share: HouseholdShareView; side: Side }) {
   const router = useRouter();
   const text = useText();
-  const { say, facts } = useShareText();
+  const { say, facts } = shareText(useText());
   const { isAdmin } = useHousehold();
   const { endShare } = useHouseholdShareMutations();
   const confirmedWrite = useConfirmedWrite();

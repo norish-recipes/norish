@@ -14,9 +14,9 @@ import { useTranslations } from "next-intl";
 import type { HouseholdShareView } from "@norish/shared-react/reader";
 import {
   SHARE_SETTINGS,
+  shareText,
   useHousehold,
   useHouseholdShares,
-  useShareText,
 } from "@norish/shared-react/reader";
 
 import type { SharePanelOpen } from "./household-share-panel";
@@ -32,7 +32,7 @@ function ShareRows({
   onOpen: (share: HouseholdShareView) => void;
 }) {
   const t = useTranslations(SHARE_SETTINGS);
-  const { facts } = useShareText();
+  const { facts } = shareText(useTranslations());
 
   return (
     <ListFrame>

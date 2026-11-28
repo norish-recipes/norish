@@ -20,9 +20,9 @@ import {
   householdShareWhat,
   SHARE_EXPIRY_POLICIES,
   SHARE_SETTINGS as SHARES,
+  shareText,
   useCanShareRecipes,
   useShareClock,
-  useShareText,
   SHARE_WORDS as WORDS,
 } from "@norish/shared-react/reader";
 
@@ -115,7 +115,7 @@ export function CheckedWhat({ share }: { share: What }) {
 /** An invite's facts: what it shares, for how long, and that its link works once. */
 export function InviteFacts({ share }: { share: HouseholdShareDto }) {
   const text = useText();
-  const { say } = useShareText();
+  const { say } = shareText(useText());
   const shared = householdShareWhat(share).map(say);
 
   return (
@@ -132,7 +132,7 @@ export function InviteFacts({ share }: { share: HouseholdShareDto }) {
 
 /** A share's tag: an invite's hours left, or Expired; nothing while it runs. */
 export function ShareTagPill({ share }: { share: HouseholdShareView }) {
-  const { say } = useShareText();
+  const { say } = shareText(useText());
   const tag = householdShareTag(share, useShareClock());
 
   return tag ? (

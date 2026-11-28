@@ -13,10 +13,10 @@ import {
   SHARE_SETTINGS,
   SHARE_WORDS,
   shareInviteAcceptance,
+  shareText,
   useHouseholdShareMutations,
   useShareClock,
   useShareInviteQuery,
-  useShareText,
 } from "@norish/shared-react/reader";
 import { resolveExpiresAt } from "@norish/shared/lib/expiry-policies";
 
@@ -34,7 +34,7 @@ function Checked({ label }: { label: string }) {
 export function ShareInviteScreen({ token }: { token: string }) {
   const t = useTranslations(SHARE_SETTINGS);
   const tw = useTranslations(SHARE_WORDS);
-  const { say } = useShareText();
+  const { say } = shareText(useTranslations());
   const tAll = useTranslations();
   const format = useFormatter();
   const router = useRouter();

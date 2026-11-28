@@ -78,7 +78,7 @@ vi.mock("@norish/shared-react/offline/react", () => ({
 vi.mock("@norish/shared-react/reader", () => ({
   SHARE_SETTINGS: "settings.household.shares",
   householdShareEndCopy: () => ({ title: { key: "title" }, message: { key: "message" } }),
-  useShareText: () => ({ say: (message: { key: string }) => message.key }),
+  shareText: () => ({ say: (message: { key: string }) => message.key }),
   useHousehold: () => ({ isAdmin: state.isAdmin }),
   useHouseholdShares: () => ({ given: state.given, received: state.received, isRead: true }),
   useHouseholdShareMutations: () => ({

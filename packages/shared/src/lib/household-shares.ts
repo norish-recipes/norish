@@ -16,6 +16,11 @@ export const shareInviteRefusalOf = (message: string): ShareInviteRefusal | unde
     (key) => SHARE_INVITE_REFUSALS[key] === message
   );
 
+/** The share words every page speaks, which ship outside the settings route too. */
+export const SHARE_WORDS = "common.household.shares";
+/** The share words of the household settings and the invite page. */
+export const SHARE_SETTINGS = "settings.household.shares";
+
 /** How long an invite link works. */
 export const SHARE_INVITE_LIFETIME_MS = 24 * 60 * 60 * 1000;
 

@@ -17,10 +17,10 @@ import {
   SHARE_INVITE_REFUSAL_COPY,
   shareInviteAcceptance,
   SHARE_SETTINGS as SHARES,
+  shareText,
   useHouseholdShareMutations,
   useShareClock,
   useShareInviteQuery,
-  useShareText,
   SHARE_WORDS as WORDS,
 } from "@norish/shared-react/reader";
 import { resolveExpiresAt } from "@norish/shared/lib/expiry-policies";
@@ -40,7 +40,7 @@ export function ShareInviteScreen() {
   const { isOffline } = useConnectivity();
   const { data: view, isError } = useShareInviteQuery(token);
   const { acceptInvite, pending } = useHouseholdShareMutations();
-  const { say } = useShareText();
+  const { say } = shareText(useText());
   const { canAccept, onlyAdmin } = shareInviteAcceptance(view);
   const title = text(`${SHARES}.invite.title`);
 

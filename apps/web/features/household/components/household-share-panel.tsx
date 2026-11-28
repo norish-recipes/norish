@@ -26,11 +26,11 @@ import {
   householdShareWhat,
   SHARE_SETTINGS,
   SHARE_WORDS,
+  shareText,
   useCanShareRecipes,
   useHousehold,
   useHouseholdShareMutations,
   useShareClock,
-  useShareText,
 } from "@norish/shared-react/reader";
 
 /** What the panel shows: the create form, a new invite's link, or one share of either list. */
@@ -51,7 +51,7 @@ function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
 
 /** A share's tag: an invite's hours left, or Expired; nothing while it runs. */
 export function ShareTagChip({ share }: { share: HouseholdShareView }) {
-  const { say } = useShareText();
+  const { say } = shareText(useTranslations());
   const tag = householdShareTag(share, useShareClock());
 
   return tag ? (
@@ -204,7 +204,7 @@ function CreateBody({
 function InviteFacts({ share }: { share: HouseholdShareDto }) {
   const t = useTranslations(SHARE_SETTINGS);
   const tw = useTranslations(SHARE_WORDS);
-  const { say } = useShareText();
+  const { say } = shareText(useTranslations());
   const shared = householdShareWhat(share).map(say);
 
   return (
@@ -393,7 +393,7 @@ function EndModal({
   onEnded: () => void;
 }) {
   const t = useTranslations(`${SHARE_SETTINGS}.endModal`);
-  const { say } = useShareText();
+  const { say } = shareText(useTranslations());
   const { endShare, pending } = useHouseholdShareMutations();
   const copy = householdShareEndCopy(share, side);
 

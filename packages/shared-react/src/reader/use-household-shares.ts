@@ -12,7 +12,12 @@ import type {
 } from "@norish/shared/contracts/dto/household-shares";
 import type { HouseholdShareStatus, ShareInviteRefusal } from "@norish/shared/lib/household-shares";
 import { shareLinkExpiryPolicies } from "@norish/shared/contracts/zod/share-links";
-import { householdShareStatus, shareInviteRefusalOf } from "@norish/shared/lib/household-shares";
+import {
+  householdShareStatus,
+  SHARE_SETTINGS,
+  SHARE_WORDS,
+  shareInviteRefusalOf,
+} from "@norish/shared/lib/household-shares";
 
 import { answered, wentThrough } from "../offline/settled";
 import { usePlatform } from "../platform";
@@ -27,11 +32,6 @@ export const SHARE_EXPIRY_POLICIES = shareLinkExpiryPolicies;
 
 /** A message and its values, for whichever app renders it; a date is its timestamp. */
 export type ShareMessage = { key: string; values?: Record<string, number | string> };
-
-/** The share words every page speaks, which ship outside the settings route too. */
-export const SHARE_WORDS = "common.household.shares";
-/** The share words of the household settings. */
-export const SHARE_SETTINGS = "settings.household.shares";
 
 /** What a share opens, in a list's words. */
 export const householdShareWhat = (share: SharedWhat): ShareMessage[] => [
@@ -99,10 +99,9 @@ export function shareInviteAcceptance(view: ShareInviteViewDto | undefined): {
   };
 }
 
-/** A shared message in the reader's language, and a share's facts as one line. */
-export function useShareText() {
-  const { toast } = usePlatform();
-  const say = (message: ShareMessage) => toast.translate(message.key, message.values);
+/** A shared message through the page's own `translate`, and a share's facts as one line. */
+export function shareText(translate: (key: string, values?: ShareMessage["values"]) => string) {
+  const say = (message: ShareMessage) => translate(message.key, message.values);
 
   return {
     say,

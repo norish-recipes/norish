@@ -18,10 +18,10 @@ import { useConnectivity } from "@norish/shared-react/offline/react";
 import {
   householdShareEndCopy,
   SHARE_SETTINGS as SHARES,
+  shareText,
   useHousehold,
   useHouseholdShareMutations,
   useHouseholdShares,
-  useShareText,
 } from "@norish/shared-react/reader";
 
 import { SettingsGroup } from "../components/settings-group";
@@ -87,7 +87,7 @@ function ShareSheet({
   const { renewInvite, changeShare, extendShare, endShare, pending } = useHouseholdShareMutations();
   const [what, setWhat] = useState<What>({ recipes: share.recipes, mealPlan: share.mealPlan });
   const [extendFor, setExtendFor] = useState<ExpiryPolicy>(share.expiryPolicy);
-  const { say } = useShareText();
+  const { say } = shareText(useText());
   const copy = householdShareEndCopy(share, side);
   // Written out at the sheet's foot, as Leave household is on the household screen.
   const end =
