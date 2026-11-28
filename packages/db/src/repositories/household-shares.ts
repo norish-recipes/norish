@@ -205,7 +205,7 @@ export async function renewHouseholdShareInvite(
   });
 }
 
-/** Changes what a share the caller's household gives opens. */
+/** Changes what an accepted share the caller's household gives opens; an invite's terms are fixed. */
 export async function changeHouseholdShare(
   userId: string,
   ref: { id: string; version: number },
@@ -219,7 +219,9 @@ export async function changeHouseholdShare(
       await tx
         .update(householdShares)
         .set({ ...set, ...bumped(ref) })
-        .where(and(givenShare(householdId, ref), opensSomething))
+        .where(
+          and(givenShare(householdId, ref), isNotNull(householdShares.acceptedAt), opensSomething)
+        )
         .returning()
     )
   );

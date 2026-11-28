@@ -315,6 +315,28 @@ describe("household shares", () => {
     ).toMatchObject({ share: { recipes: false, mealPlan: true } });
   });
 
+  it("refuses changing or extending an invite nobody accepted yet", async () => {
+    const { share, sharer, token } = await invite();
+    const ref = { id: share.id, version: share.version };
+
+    expect(
+      await changeHouseholdShare(sharer.id, ref, { recipes: false, mealPlan: true }, OPEN)
+    ).toEqual({ refused: "stale" });
+    expect(
+      await extendHouseholdShare(
+        sharer.id,
+        ref,
+        { expiresIn: "1day", recipes: false, mealPlan: true },
+        OPEN
+      )
+    ).toEqual({ refused: "stale" });
+    const reader = await createTestUser();
+
+    expect(await acceptHouseholdShare(reader.id, token)).toMatchObject({
+      share: { recipes: true, mealPlan: true },
+    });
+  });
+
   it("renews an invite: the old link stops working", async () => {
     const { share, sharer, token } = await invite();
     const renewed = await renewHouseholdShareInvite(sharer.id, {
