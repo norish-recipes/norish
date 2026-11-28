@@ -25,7 +25,7 @@ type Options = {
 };
 
 vi.mock("expo-router", () => ({
-  useRouter: () => ({ back: header.back }),
+  router: { back: header.back, canGoBack: () => true },
   Stack: {
     Screen: ({ options }: { options: Record<string, unknown> }) => {
       header.options = options;

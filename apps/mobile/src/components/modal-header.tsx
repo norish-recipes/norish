@@ -1,12 +1,13 @@
 import type { HeaderItem } from "@/lib/header-item";
 import React, { useEffect, useRef } from "react";
 import { Text, View } from "react-native";
+import { closeSheet } from "@/lib/after-sheet";
 import {
   HEADER_SUBTITLE_SIZE,
   HEADER_TITLE_MAX_WIDTH,
   HEADER_TITLE_STYLE,
 } from "@/lib/header-title";
-import { Stack, useRouter } from "expo-router";
+import { Stack } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
@@ -69,7 +70,6 @@ export function ModalHeader({
   secondary?: HeaderAction[];
 }) {
   const intl = useIntl();
-  const router = useRouter();
   const [danger, accent, foreground, muted] = useThemeColor([
     "danger",
     "accent",
@@ -167,7 +167,7 @@ export function ModalHeader({
             accessibilityLabel: leftLabel,
             icon: { type: "sfSymbol", name: back ? "chevron.backward" : "xmark" },
             disabled: !closable,
-            onPress: onClose ?? (() => router.back()),
+            onPress: onClose ?? closeSheet,
           },
         ],
         unstable_headerRightItems: () => [

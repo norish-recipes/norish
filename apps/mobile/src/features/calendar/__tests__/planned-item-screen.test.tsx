@@ -59,6 +59,7 @@ vi.mock(
 vi.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ id: "note-1" }),
   useRouter: () => ({ back: held.back, replace: held.replace }),
+  router: { back: held.back, replace: held.replace, canGoBack: () => true },
   useIsFocused: () => true,
 }));
 vi.mock("@norish/shared-react/platform", () => ({

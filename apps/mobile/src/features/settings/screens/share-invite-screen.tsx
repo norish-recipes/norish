@@ -69,11 +69,7 @@ export function ShareInviteScreen() {
         onPress: async () => {
           // The household screen, where the share now shows.
           if (await acceptInvite(token)) {
-            openAfterSheet(
-              sheet,
-              () => router.back(),
-              () => router.navigate("/settings/household")
-            );
+            openAfterSheet(sheet, () => router.navigate("/settings/household"));
           }
         },
       }}

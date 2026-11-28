@@ -94,11 +94,7 @@ function PlannedItemSheet({ item, sheet }: { item: PlannedItemFromQuery; sheet: 
               media={<PlannedThumb className="size-10 rounded-xl" item={item} />}
               testID="planned-item-recipe"
               onPress={() => {
-                openAfterSheet(
-                  sheet,
-                  () => router.back(),
-                  () => navigation.toRecipe(recipeId)
-                );
+                openAfterSheet(sheet, () => navigation.toRecipe(recipeId));
               }}
             />
           </Card>
