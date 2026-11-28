@@ -173,6 +173,7 @@ const join = authedProcedure
         reason: "household-joined",
         leftHouseholdId: outcome.leftHouseholdId,
         removedShares: outcome.removedShares,
+        moved: outcome.moved,
       },
       // The joiner's view receives the household before its socket closes.
       () => publishHouseholdTo(ctx.user.id)
@@ -228,11 +229,11 @@ const leave = authedProcedure.input(LeaveHouseholdInputSchema).mutation(async ({
 
       log.info({ userId: ctx.user.id, householdId }, "User left household");
 
-      const { memberIds } = result.value;
+      const { memberIds, moved } = result.value;
 
       try {
         await announceMembershipChange(
-          { userId: ctx.user.id, reason: "household-left", affectedUserIds: memberIds },
+          { userId: ctx.user.id, reason: "household-left", affectedUserIds: memberIds, moved },
           {
             // The leaver's view gets its household of one before its socket restarts.
             toMover: () => publishHouseholdTo(ctx.user.id),
@@ -323,6 +324,7 @@ const kick = authedProcedure
               userId: userIdToKick,
               reason: "household-kicked",
               affectedUserIds: result.value.memberIds,
+              moved: result.value.moved,
             },
             {
               // The kicked user gets their household of one and hears why before the socket

@@ -357,6 +357,7 @@ export async function processClaimsForUser(
       reason: "household-joined-via-oidc",
       leftHouseholdId: outcome.leftHouseholdId,
       removedShares: outcome.removedShares,
+      moved: outcome.moved,
     });
   }
 }

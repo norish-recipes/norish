@@ -175,7 +175,24 @@ async function memberIdsIn(tx: DbTransaction, householdId: string): Promise<stri
   return rows.map((row) => row.userId);
 }
 
-type MovedOutcome = MutationOutcome<{ household: HouseholdDto; memberIds: string[] }>;
+/** The recipes and cookbooks a move took from one household to another. */
+export type MovedContent = { from: string; to: string; recipeIds: string[]; cookbookIds: string[] };
+
+/** What `householdId` holds now: after a move, what the move brought it. */
+async function contentIn(tx: DbTransaction, householdId: string) {
+  const [recipeRows, cookbookRows] = await Promise.all([
+    tx.select({ id: recipes.id }).from(recipes).where(eq(recipes.householdId, householdId)),
+    tx.select({ id: cookbooks.id }).from(cookbooks).where(eq(cookbooks.householdId, householdId)),
+  ]);
+
+  return { recipeIds: recipeRows.map((r) => r.id), cookbookIds: cookbookRows.map((c) => c.id) };
+}
+
+type MovedOutcome = MutationOutcome<{
+  household: HouseholdDto;
+  memberIds: string[];
+  moved: MovedContent;
+}>;
 
 /**
  * Takes a member out of a household and into a new household of one called `name`, in one
@@ -226,8 +243,9 @@ export async function moveToHouseholdOfOne(
     // The triggers moved the recipes and cookbooks; what they carry of the old household follows.
     await carryRecipeEntriesTx(tx, ofOne.id);
     await carryRecipeFoodsTx(tx, ofOne.id);
+    const moved = { from: householdId, to: ofOne.id, ...(await contentIn(tx, ofOne.id)) };
 
-    return appliedOutcome({ household: ofOne, memberIds });
+    return appliedOutcome({ household: ofOne, memberIds, moved });
   });
 }
 
@@ -238,6 +256,7 @@ type JoinHouseholdOutcome =
       memberIds: string[];
       /** The shares the merged household gave or received, gone with it. */
       removedShares: HouseholdShareRow[];
+      moved: MovedContent;
     }
   | { refused: Exclude<JoinRefusal, "limited"> };
 
@@ -299,6 +318,7 @@ async function joinOnce(
       if ((await memberIdsIn(tx, current)).length > 1) return { refused: "shared" };
 
       const memberIds = await memberIdsIn(tx, householdId);
+      const moved = { from: current, to: householdId, ...(await contentIn(tx, current)) };
 
       await tx.delete(householdUsers).where(eq(householdUsers.userId, userId));
       const [row] = await tx.insert(householdUsers).values({ householdId, userId }).returning();
@@ -321,6 +341,7 @@ async function joinOnce(
         leftHouseholdId: current,
         memberIds,
         removedShares,
+        moved,
       };
     },
     { retryUnique: true }

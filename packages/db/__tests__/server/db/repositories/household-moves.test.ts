@@ -8,6 +8,7 @@ import { alias, PgTable } from "drizzle-orm/pg-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { ServerConfigKeys } from "@norish/config/zod/server-config";
+import { createCookbook } from "@norish/db/repositories/cookbooks";
 import { listGroceriesByHousehold } from "@norish/db/repositories/groceries";
 import { mergeHouseholdRowsTx, mergeHouseholdTx } from "@norish/db/repositories/household-merge";
 import {
@@ -142,6 +143,49 @@ describe("household moves", () => {
       .from(recipeCuisines)
       .innerJoin(cuisines, eq(cuisines.id, recipeCuisines.cuisineId))
       .where(eq(recipeCuisines.recipeId, recipeId));
+
+  describe("what went with its Owner", () => {
+    it.each(["leave", "remove"] as const)(
+      "%s: names the recipes and cookbooks taken to the household of one",
+      async (how) => {
+        const { admin, member, householdId } = await sharedHousehold();
+        const leaving = await createTestRecipe(member.id, { name: "Curry" });
+        const book = await createCookbook({ userId: member.id, title: "Mine" });
+
+        await createTestRecipe(admin.id, { name: "Stew" });
+        const outcome =
+          how === "leave"
+            ? await moveToHouseholdOfOne(householdId, member.id, "Left household")
+            : await kickUserFromHousehold(householdId, member.id, admin.id, "Left household");
+
+        expect(outcome.applied && outcome.value.moved).toEqual({
+          from: householdId,
+          to: outcome.applied ? outcome.value.household.id : "",
+          recipeIds: [leaving.id],
+          cookbookIds: [book.id],
+        });
+      }
+    );
+
+    it("names what a merged household of one brought to the household it joined", async () => {
+      const admin = await createTestUser();
+      const joiner = await createTestUser();
+      const householdId = await householdOf(admin.id);
+      const left = await householdOf(joiner.id);
+      const curry = await createTestRecipe(joiner.id, { name: "Curry" });
+      const book = await createCookbook({ userId: joiner.id, title: "Mine" });
+
+      await createTestRecipe(admin.id, { name: "Stew" });
+      const outcome = await joinHousehold(joiner.id, { householdId });
+
+      expect("moved" in outcome && outcome.moved).toEqual({
+        from: left,
+        to: householdId,
+        recipeIds: [curry.id],
+        cookbookIds: [book.id],
+      });
+    });
+  });
 
   describe("leaving keeps the recipes' lists", () => {
     it.each(["leave", "remove"] as const)(
