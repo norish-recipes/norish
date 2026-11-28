@@ -51,6 +51,7 @@ export function libraryListInput(filters: ListQueryFilters = {}) {
     type: filters.type ?? "all",
     // Left out unless set, so every other caller's input and cache key stay as they were.
     ...(filters.ingredientIds?.length ? { ingredientIds: filters.ingredientIds } : {}),
+    ...(filters.from?.length ? { from: filters.from } : {}),
     ...(filters.sortBeatsRank ? { sortBeatsRank: true } : {}),
     ...(filters.withMatch ? { withMatch: true } : {}),
   };

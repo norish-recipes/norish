@@ -58,6 +58,8 @@ export function useFiltersDraft() {
     update,
     toggleTag: (tag: string) =>
       setDraft((previous) => ({ ...previous, searchTags: toggled(previous.searchTags, tag) })),
+    toggleFrom: (householdId: string) =>
+      setDraft((previous) => ({ ...previous, from: toggled(previous.from, householdId) })),
     toggleCategory: (category: RecipeCategory) =>
       setDraft((previous) => ({ ...previous, categories: toggled(previous.categories, category) })),
     toggleCookingTime: (value: number) =>

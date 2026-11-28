@@ -10,6 +10,7 @@ import {
   eq,
   exists,
   gt,
+  inArray,
   notInArray,
   or,
   sql,
@@ -73,6 +74,8 @@ export type LibraryListParams = {
   tags?: string[];
   /** Ingredient ids: a recipe needs a line naming each (or one, under Any) or a kind of it. */
   ingredientIds?: string[];
+  /** Household ids: only what these own, within what the reader may view. */
+  from?: string[];
   filterMode?: FilterMode;
   sortMode?: SortOrder;
   minRating?: number;
@@ -180,6 +183,7 @@ export async function listLibrary(
     favoritesOnly,
     pantryOnly,
     type = "all",
+    from,
     sortBeatsRank = false,
     withMatch = false,
   } = params;
@@ -209,6 +213,13 @@ export async function listLibrary(
     const policyCondition = await buildPolicyCondition(ctx, recipes.householdId, "view");
 
     if (policyCondition) conditions.push(policyCondition as SQL);
+    if (from?.length) conditions.push(inArray(recipes.householdId, from));
+    // Favourites and ratings are the reader's own: never of a recipe only shared with them.
+    if (favoritesOnly || minRating !== undefined) {
+      const usable = await buildPolicyCondition(ctx, recipes.householdId, "use");
+
+      if (usable) conditions.push(usable);
+    }
     if (searchSql) conditions.push(searchSql.match);
 
     if (categories?.length) {
@@ -303,6 +314,7 @@ export async function listLibrary(
     const policyCondition = await buildPolicyCondition(ctx, cookbooks.householdId, "view");
 
     if (policyCondition) conditions.push(policyCondition as SQL);
+    if (from?.length) conditions.push(inArray(cookbooks.householdId, from));
     if (cookbookTitleCondition) conditions.push(sql`(${cookbookTitleCondition})`);
 
     branches.push(

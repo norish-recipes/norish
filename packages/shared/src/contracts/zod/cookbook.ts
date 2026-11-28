@@ -215,6 +215,13 @@ export const LibraryListInputSchema = RecipeListInputSchema.extend({
     .max(MAX_FILTER_INGREDIENTS)
     .optional()
     .describe("Keep recipes with a line naming each Ingredient, or a kind of it. Recipes only."),
+  from: z
+    .array(z.uuid())
+    .max(50)
+    .optional()
+    .describe(
+      "Keep what these households own: the caller's own, or one with a live recipe share to it."
+    ),
   sortBeatsRank: z
     .boolean()
     .default(false)

@@ -13,7 +13,7 @@ describe("createLibraryFiltersStore", () => {
   it("starts on the cookie's filters, applied", () => {
     const { filters, hydrated } = createLibraryFiltersStore(TITLE_SORTED).getState();
 
-    expect(filters).toEqual({ ...TITLE_SORTED, rawInput: "", ingredients: [] });
+    expect(filters).toEqual({ ...TITLE_SORTED, rawInput: "", ingredients: [], from: [] });
     expect(hydrated).toBe(true);
   });
 

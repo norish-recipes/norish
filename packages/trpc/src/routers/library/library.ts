@@ -35,6 +35,7 @@ const list = authedProcedure
       searchFields: input.searchFields,
       tags: input.tags,
       ingredientIds: input.ingredientIds,
+      from: input.from,
       filterMode: input.filterMode,
       sortMode: input.sortMode,
       minRating: input.minRating,
