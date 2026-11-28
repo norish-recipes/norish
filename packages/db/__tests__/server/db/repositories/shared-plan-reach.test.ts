@@ -341,9 +341,13 @@ describe("meal plan Household Shares", () => {
   it("adds a plan-only or recipe-shared recipe's lines to groceries as hand-added, an own one's linked", async () => {
     const salt = await createTestIngredient({ householdId: testHouseholdOf(smith), name: "Salt" });
     const line = await createTestRecipeIngredients(stew, salt!.id, "metric");
+    const pepper = await createTestIngredient({
+      householdId: testHouseholdOf(jones),
+      name: "Pepper",
+    });
     const own = await createTestRecipeIngredients(
       (await createTestRecipe(jones, { name: "Soup" })).id,
-      salt!.id,
+      pepper!.id,
       "metric"
     );
     const info = (lineId: string) =>
