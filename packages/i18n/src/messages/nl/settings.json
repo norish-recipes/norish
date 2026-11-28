@@ -355,8 +355,8 @@
         "title": "Delen tussen huishoudens",
         "wantsToShare": "wil delen met {name}",
         "forUntil": "{duration}, tot {date}",
-        "onlyAdmin": "Alleen {name}, de beheerder van je huishouden, kan accepteren.",
-        "onlyAdminUnnamed": "Alleen de beheerder van je huishouden kan accepteren.",
+        "onlyAdmin": "Alleen {name}, de beheerder van het huishouden, kan accepteren.",
+        "onlyAdminUnnamed": "Alleen de beheerder van het huishouden kan accepteren.",
         "accept": "Accepteren",
         "decline": "Weigeren"
       }

@@ -331,9 +331,9 @@
         "gone": "Esta invitación ya no funciona.",
         "used": "Esta invitación ya se usó.",
         "expired": "Esta invitación ha caducado.",
-        "own": "Esta invitación es de tu propio hogar.",
+        "own": "Esta invitación es de este hogar.",
         "already": "Este hogar ya comparte contigo.",
-        "notAdmin": "Solo quien administra tu hogar puede aceptar."
+        "notAdmin": "Solo quien administra el hogar puede aceptar."
       },
       "failed": {
         "create": "No se creó el compartido.",

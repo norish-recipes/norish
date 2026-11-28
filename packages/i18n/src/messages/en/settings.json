@@ -355,8 +355,8 @@
         "title": "Household share",
         "wantsToShare": "wants to share with {name}",
         "forUntil": "{duration}, until {date}",
-        "onlyAdmin": "Only {name}, your household’s admin, can accept.",
-        "onlyAdminUnnamed": "Only your household’s admin can accept.",
+        "onlyAdmin": "Only {name}, the household admin, can accept.",
+        "onlyAdminUnnamed": "Only the household admin can accept.",
         "accept": "Accept",
         "decline": "Decline"
       }

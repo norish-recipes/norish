@@ -331,9 +331,9 @@
         "gone": "Questo invito non funziona più.",
         "used": "Questo invito è già stato usato.",
         "expired": "Questo invito è scaduto.",
-        "own": "Questo invito viene dalla tua famiglia.",
+        "own": "Questo invito viene da questa famiglia.",
         "already": "Questa famiglia condivide già con te.",
-        "notAdmin": "Solo l’amministratore della tua famiglia può accettare."
+        "notAdmin": "Solo l’amministratore della famiglia può accettare."
       },
       "failed": {
         "create": "La condivisione non è stata creata.",

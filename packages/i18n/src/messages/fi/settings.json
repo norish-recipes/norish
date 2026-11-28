@@ -355,8 +355,8 @@
         "title": "Kotitalouksien jako",
         "wantsToShare": "haluaa jakaa kotitaloudelle {name}",
         "forUntil": "{duration}, {date} asti",
-        "onlyAdmin": "Vain {name}, kotitaloutesi ylläpitäjä, voi hyväksyä.",
-        "onlyAdminUnnamed": "Vain kotitaloutesi ylläpitäjä voi hyväksyä.",
+        "onlyAdmin": "Vain {name}, kotitalouden ylläpitäjä, voi hyväksyä.",
+        "onlyAdminUnnamed": "Vain kotitalouden ylläpitäjä voi hyväksyä.",
         "accept": "Hyväksy",
         "decline": "Hylkää"
       }

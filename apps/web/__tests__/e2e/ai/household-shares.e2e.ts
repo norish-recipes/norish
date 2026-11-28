@@ -130,7 +130,7 @@ test("one household invites, the other's admin accepts, both see the share, and 
 
     await own.goto(url);
     await expect(own.getByTestId("share-invite-refused")).toHaveText(
-      "This invite is from your own household."
+      "This invite is from this household."
     );
     await own.close();
 

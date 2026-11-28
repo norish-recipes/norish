@@ -331,9 +331,9 @@
         "gone": "Tämä kutsu ei enää toimi.",
         "used": "Tämä kutsu on jo käytetty.",
         "expired": "Tämä kutsu on vanhentunut.",
-        "own": "Tämä kutsu on omasta kotitaloudestasi.",
+        "own": "Tämä kutsu on tästä kotitaloudesta.",
         "already": "Tämä kotitalous jakaa jo kanssanne.",
-        "notAdmin": "Vain kotitaloutesi ylläpitäjä voi hyväksyä."
+        "notAdmin": "Vain kotitalouden ylläpitäjä voi hyväksyä."
       },
       "failed": {
         "create": "Jakoa ei luotu.",

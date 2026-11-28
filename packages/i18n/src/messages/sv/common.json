@@ -331,7 +331,7 @@
         "gone": "Den här inbjudan fungerar inte längre.",
         "used": "Den här inbjudan har redan använts.",
         "expired": "Den här inbjudan har gått ut.",
-        "own": "Den här inbjudan kommer från ert eget hushåll.",
+        "own": "Den här inbjudan kommer från det här hushållet.",
         "already": "Det här hushållet delar redan med er.",
         "notAdmin": "Bara hushållets administratör kan godkänna."
       },

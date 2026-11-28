@@ -331,9 +331,9 @@
         "gone": "Cette invitation ne fonctionne plus.",
         "used": "Cette invitation a déjà été utilisée.",
         "expired": "Cette invitation a expiré.",
-        "own": "Cette invitation vient de votre propre foyer.",
+        "own": "Cette invitation vient de ce foyer.",
         "already": "Ce foyer partage déjà avec vous.",
-        "notAdmin": "Seul l’administrateur de votre foyer peut accepter."
+        "notAdmin": "Seul l’administrateur du foyer peut accepter."
       },
       "failed": {
         "create": "Le partage n’a pas été créé.",

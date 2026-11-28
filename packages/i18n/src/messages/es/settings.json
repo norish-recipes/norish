@@ -355,8 +355,8 @@
         "title": "Compartir entre hogares",
         "wantsToShare": "quiere compartir con {name}",
         "forUntil": "{duration}, hasta el {date}",
-        "onlyAdmin": "Solo {name}, quien administra tu hogar, puede aceptar.",
-        "onlyAdminUnnamed": "Solo quien administra tu hogar puede aceptar.",
+        "onlyAdmin": "Solo {name}, quien administra el hogar, puede aceptar.",
+        "onlyAdminUnnamed": "Solo quien administra el hogar puede aceptar.",
         "accept": "Aceptar",
         "decline": "Rechazar"
       }

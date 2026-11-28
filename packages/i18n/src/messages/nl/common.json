@@ -331,9 +331,9 @@
         "gone": "Deze uitnodiging werkt niet meer.",
         "used": "Deze uitnodiging is al gebruikt.",
         "expired": "Deze uitnodiging is verlopen.",
-        "own": "Deze uitnodiging komt van je eigen huishouden.",
+        "own": "Deze uitnodiging komt van dit huishouden.",
         "already": "Dit huishouden deelt al met jullie.",
-        "notAdmin": "Alleen de beheerder van je huishouden kan accepteren."
+        "notAdmin": "Alleen de beheerder van het huishouden kan accepteren."
       },
       "failed": {
         "create": "De deling is niet gemaakt.",

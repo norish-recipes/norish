@@ -355,8 +355,8 @@
         "title": "Condivisione tra famiglie",
         "wantsToShare": "vuole condividere con {name}",
         "forUntil": "{duration}, fino al {date}",
-        "onlyAdmin": "Solo {name}, l’amministratore della tua famiglia, può accettare.",
-        "onlyAdminUnnamed": "Solo l’amministratore della tua famiglia può accettare.",
+        "onlyAdmin": "Solo {name}, l’amministratore della famiglia, può accettare.",
+        "onlyAdminUnnamed": "Solo l’amministratore della famiglia può accettare.",
         "accept": "Accetta",
         "decline": "Rifiuta"
       }

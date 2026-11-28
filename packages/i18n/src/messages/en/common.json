@@ -331,9 +331,9 @@
         "gone": "This invite no longer works.",
         "used": "This invite has already been used.",
         "expired": "This invite has expired.",
-        "own": "This invite is from your own household.",
+        "own": "This invite is from this household.",
         "already": "This household already shares with you.",
-        "notAdmin": "Only your household’s admin can accept."
+        "notAdmin": "Only the household admin can accept."
       },
       "failed": {
         "create": "The share was not created.",

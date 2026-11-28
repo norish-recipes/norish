@@ -331,9 +331,9 @@
         "gone": "Este convite não funciona mais.",
         "used": "Este convite já foi usado.",
         "expired": "Este convite expirou.",
-        "own": "Este convite é da sua própria casa.",
+        "own": "Este convite é desta casa.",
         "already": "Esta casa já compartilha com você.",
-        "notAdmin": "Só quem administra sua casa pode aceitar."
+        "notAdmin": "Só quem administra a casa pode aceitar."
       },
       "failed": {
         "create": "O compartilhamento não foi criado.",

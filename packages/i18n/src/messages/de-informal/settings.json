@@ -355,8 +355,8 @@
         "title": "Haushaltsfreigabe",
         "wantsToShare": "möchte mit {name} teilen",
         "forUntil": "{duration}, bis {date}",
-        "onlyAdmin": "Nur {name}, der Admin deines Haushalts, kann annehmen.",
-        "onlyAdminUnnamed": "Nur der Admin deines Haushalts kann annehmen.",
+        "onlyAdmin": "Nur {name}, der Admin des Haushalts, kann annehmen.",
+        "onlyAdminUnnamed": "Nur der Admin des Haushalts kann annehmen.",
         "accept": "Annehmen",
         "decline": "Ablehnen"
       }

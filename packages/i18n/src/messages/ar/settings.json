@@ -355,8 +355,8 @@
         "title": "مشاركة بين المنازل",
         "wantsToShare": "يريد المشاركة مع {name}",
         "forUntil": "{duration}، حتى {date}",
-        "onlyAdmin": "فقط {name}، مسؤول منزلك، يمكنه القبول.",
-        "onlyAdminUnnamed": "فقط مسؤول منزلك يمكنه القبول.",
+        "onlyAdmin": "فقط {name}، مسؤول المنزل، يمكنه القبول.",
+        "onlyAdminUnnamed": "فقط مسؤول المنزل يمكنه القبول.",
         "accept": "قبول",
         "decline": "رفض"
       }

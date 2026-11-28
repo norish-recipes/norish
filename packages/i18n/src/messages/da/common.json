@@ -331,7 +331,7 @@
         "gone": "Denne invitation virker ikke længere.",
         "used": "Denne invitation er allerede brugt.",
         "expired": "Denne invitation er udløbet.",
-        "own": "Denne invitation er fra jeres egen husstand.",
+        "own": "Denne invitation er fra denne husstand.",
         "already": "Denne husstand deler allerede med jer.",
         "notAdmin": "Kun husstandens administrator kan acceptere."
       },

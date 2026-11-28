@@ -331,9 +331,9 @@
         "gone": "To zaproszenie już nie działa.",
         "used": "To zaproszenie zostało już użyte.",
         "expired": "To zaproszenie wygasło.",
-        "own": "To zaproszenie pochodzi z waszego gospodarstwa.",
+        "own": "To zaproszenie pochodzi z tego gospodarstwa.",
         "already": "To gospodarstwo już wam udostępnia.",
-        "notAdmin": "Tylko administrator waszego gospodarstwa może zaakceptować."
+        "notAdmin": "Tylko administrator gospodarstwa może zaakceptować."
       },
       "failed": {
         "create": "Nie utworzono udostępnienia.",

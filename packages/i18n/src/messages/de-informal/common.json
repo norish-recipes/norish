@@ -331,9 +331,9 @@
         "gone": "Diese Einladung funktioniert nicht mehr.",
         "used": "Diese Einladung wurde bereits verwendet.",
         "expired": "Diese Einladung ist abgelaufen.",
-        "own": "Diese Einladung stammt aus deinem eigenen Haushalt.",
+        "own": "Diese Einladung stammt aus diesem Haushalt.",
         "already": "Dieser Haushalt teilt bereits mit dir.",
-        "notAdmin": "Nur der Admin deines Haushalts kann annehmen."
+        "notAdmin": "Nur der Admin des Haushalts kann annehmen."
       },
       "failed": {
         "create": "Die Freigabe wurde nicht erstellt.",

@@ -355,8 +355,8 @@
         "title": "Udostępnianie między gospodarstwami",
         "wantsToShare": "chce udostępnić gospodarstwu {name}",
         "forUntil": "{duration}, do {date}",
-        "onlyAdmin": "Tylko {name}, administrator waszego gospodarstwa, może zaakceptować.",
-        "onlyAdminUnnamed": "Tylko administrator waszego gospodarstwa może zaakceptować.",
+        "onlyAdmin": "Tylko {name}, administrator gospodarstwa, może zaakceptować.",
+        "onlyAdminUnnamed": "Tylko administrator gospodarstwa może zaakceptować.",
         "accept": "Akceptuj",
         "decline": "Odrzuć"
       }
