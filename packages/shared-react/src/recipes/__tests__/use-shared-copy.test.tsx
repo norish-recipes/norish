@@ -6,7 +6,7 @@ import {
   createTestWrapper,
   fakePlatformAdapter,
 } from "@norish/shared-react/platform/testing";
-import { useHouseholdSharedCopy, useSharedCopy } from "@norish/shared-react/recipes";
+import { useSharedCopy } from "@norish/shared-react/recipes";
 
 import { failCall, keyOf, resetTRPCFake, serveTRPC } from "../../trpc/testing";
 
@@ -25,7 +25,7 @@ describe("useSharedCopy", () => {
   const render = (cached: unknown) => {
     queryClient.setQueryData(keyOf("shareLinks.getShared", { token: "t" }), cached);
 
-    return renderHook(() => useSharedCopy("t"), {
+    return renderHook(() => useSharedCopy({ token: "t" }), {
       wrapper: createTestWrapper(queryClient, adapter),
     }).result;
   };
@@ -39,7 +39,7 @@ describe("useSharedCopy", () => {
   it("says only that the cookbook was not saved when a save fails", async () => {
     const result = render(view("cookbook", null));
 
-    act(() => result.current.save());
+    act(() => result.current.press(vi.fn()));
     await failCall("shareLinks.save");
 
     await waitFor(() =>
@@ -58,13 +58,14 @@ describe("useSharedCopy", () => {
     const result = render(view("recipe", COPY_ID));
     const go = vi.fn();
 
-    await act(() => result.current.open(go));
-    expect(go).toHaveBeenCalledWith({ kind: "recipe", id: COPY_ID });
+    act(() => result.current.press(go));
+    await waitFor(() => expect(go).toHaveBeenCalledWith({ kind: "recipe", id: COPY_ID }));
+    await waitFor(() => expect(result.current.isPending).toBe(false));
 
     copyId = null;
-    await act(() => result.current.open(go));
-    expect(go).toHaveBeenCalledOnce();
+    act(() => result.current.press(go));
     await waitFor(() => expect(result.current.saved).toBeNull());
+    expect(go).toHaveBeenCalledOnce();
   });
 
   it("navigates once when Open copy is pressed twice", async () => {
@@ -74,9 +75,9 @@ describe("useSharedCopy", () => {
     const result = render(view("recipe", COPY_ID));
     const go = vi.fn();
 
-    act(() => void result.current.open(go));
+    act(() => result.current.press(go));
     expect(result.current.isPending).toBe(true);
-    act(() => void result.current.open(go));
+    act(() => result.current.press(go));
     await act(async () => answer(view("recipe", COPY_ID)));
 
     await waitFor(() => expect(result.current.isPending).toBe(false));
@@ -87,7 +88,7 @@ describe("useSharedCopy", () => {
     const result = render(view("plannedRecipe", null));
 
     expect(result.current.kind).toBe("plannedRecipe");
-    act(() => result.current.save());
+    act(() => result.current.press(vi.fn()));
     await failCall("shareLinks.save");
 
     await waitFor(() =>
@@ -103,18 +104,20 @@ describe("useSharedCopy", () => {
     const result = render(view("plannedRecipe", COPY_ID, "2026-11-30"));
     const go = vi.fn();
 
-    await act(() => result.current.open(go));
-    expect(go).toHaveBeenCalledWith({ kind: "plannedRecipe", id: COPY_ID, date: "2026-12-01" });
+    act(() => result.current.press(go));
+    await waitFor(() =>
+      expect(go).toHaveBeenCalledWith({ kind: "plannedRecipe", id: COPY_ID, date: "2026-12-01" })
+    );
   });
 });
 
-describe("useHouseholdSharedCopy", () => {
+describe("useSharedCopy from a Household Share", () => {
   const RECIPE = "123e4567-e89b-12d3-a456-426614174021";
   let queryClient: ReturnType<typeof createTestQueryClient>;
   let adapter: ReturnType<typeof fakePlatformAdapter>;
 
   const render = (shared: boolean) =>
-    renderHook(() => useHouseholdSharedCopy("recipe", RECIPE, shared), {
+    renderHook(() => useSharedCopy({ kind: "recipe", id: RECIPE, shared }), {
       wrapper: createTestWrapper(queryClient, adapter),
     }).result;
 
@@ -140,7 +143,7 @@ describe("useHouseholdSharedCopy", () => {
     await waitFor(() => expect(result.current.available).toBe(true));
     expect(result.current.saved).toBeNull();
 
-    act(() => result.current.save());
+    act(() => result.current.press(vi.fn()));
 
     await waitFor(() => expect(result.current.saved).toEqual({ kind: "recipe", id: COPY_ID }));
   });
@@ -154,7 +157,7 @@ describe("useHouseholdSharedCopy", () => {
     const result = render(true);
 
     await waitFor(() => expect(result.current.available).toBe(true));
-    act(() => result.current.save());
+    act(() => result.current.press(vi.fn()));
 
     await waitFor(() =>
       expect(adapter.toast.show).toHaveBeenCalledWith({

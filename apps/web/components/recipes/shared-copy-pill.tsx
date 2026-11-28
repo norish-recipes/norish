@@ -12,9 +12,9 @@ import { Button } from "@heroui/react";
 import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
 
-import type { SharedCopyAction } from "@norish/shared-react/recipes";
+import type { SharedCopy } from "@norish/shared-react/recipes";
 import type { SavedCopyDto } from "@norish/shared/contracts";
-import { useHouseholdSharedCopy, useSharedCopy } from "@norish/shared-react/recipes";
+import { useSharedCopy } from "@norish/shared-react/recipes";
 import {
   cssFloatingDockPill,
   cssFloatingPillContentClearance,
@@ -33,10 +33,10 @@ function copyPath(copy: SavedCopyDto) {
 }
 
 /** The pill itself: Save (or Add to plan), then Open once the household has its copy. */
-function CopyPillButton({ action, className }: { action: SharedCopyAction; className: string }) {
+function CopyPillButton({ action, className }: { action: SharedCopy; className: string }) {
   const t = useTranslations("recipes.savedCopy");
   const router = useRouter();
-  const { kind, words, saved, save, open, isPending } = action;
+  const { kind, words, saved, press, isPending } = action;
   const SaveIcon = kind === "plannedRecipe" ? CalendarDaysIcon : BookmarkIcon;
 
   return (
@@ -44,7 +44,7 @@ function CopyPillButton({ action, className }: { action: SharedCopyAction; class
       className={`shadow-xl ${cssFloatingDockPill} ${className}`}
       isPending={isPending}
       variant="primary"
-      onPress={() => (saved ? void open((copy) => router.push(copyPath(copy))) : save())}
+      onPress={() => press((copy) => router.push(copyPath(copy)))}
     >
       {saved ? <ArrowTopRightOnSquareIcon className="size-5" /> : <SaveIcon className="size-5" />}
       {saved ? t(words.open) : t(words.save)}
@@ -54,7 +54,7 @@ function CopyPillButton({ action, className }: { action: SharedCopyAction; class
 
 /** A Share Link page's one action, bottom-left. */
 export function SharedCopyPill({ token, recipeId }: { token: string; recipeId: string | null }) {
-  const action = useSharedCopy(token, recipeId);
+  const action = useSharedCopy({ token, recipeId });
 
   if (!action.available) return null;
 
@@ -80,7 +80,7 @@ export function HouseholdCopyPill({
   id: string;
   shared: boolean;
 }) {
-  const action = useHouseholdSharedCopy(kind, id, shared);
+  const action = useSharedCopy({ kind, id, shared });
   const dock = useFloatingDock({ align: useIsMobile() ? "start" : "end", hideWithNav: true });
 
   if (!action.available) return null;

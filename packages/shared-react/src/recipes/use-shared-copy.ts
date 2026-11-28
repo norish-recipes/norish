@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { PublicSharedViewDTO, SavedCopyDto } from "@norish/shared/contracts";
 
 import { usePlatform } from "../platform";
 import { useTRPC } from "../trpc";
-import { sharedViewInput, useSharedViewQuery } from "./use-shared-view-query";
+import { retryUnlessNotFound } from "../trpc/not-found";
+import { sharedViewInput } from "./use-shared-view-query";
 
 /** Per kind, under `recipes.savedCopy`: the button's Save and Open, and what a failed save says
  * (only that it did not happen). */
@@ -17,118 +18,86 @@ const WORDS = {
   plannedRecipe: { save: "addToPlan", open: "openPlan", notSaved: "notPlanned" },
 } as const satisfies Record<SavedCopyDto["kind"], Record<"save" | "open" | "notSaved", string>>;
 
-/** Open copy, after a re-read: the copy may have been deleted since, and Save is offered again. */
-function useOpenCopy(
-  reread: () => Promise<SavedCopyDto | null | undefined>,
-  showError: (error: unknown, context: string) => void
-) {
-  const [isOpening, setOpening] = useState(false);
+/** Where a copy is saved from: a Share Link (its token, with `recipeId` a recipe of its cookbook),
+ * or a recipe or cookbook the reader views only through a Household Share (`shared`). */
+export type CopySource =
+  | { token: string; recipeId?: string | null }
+  | { kind: "recipe" | "cookbook"; id: string; shared: boolean };
+
+/** A page's Save (a planned recipe's: Add to plan), then Open copy once the household has one. */
+export type SharedCopy = {
+  /** False for anyone the source offers no copy to: the Owner's household, or signed out. */
+  available: boolean;
+  kind: SavedCopyDto["kind"];
+  /** The button's words for this kind, under `recipes.savedCopy`. */
+  words: (typeof WORDS)[SavedCopyDto["kind"]];
+  /** The household's copy once it has one. */
+  saved: SavedCopyDto | null;
+  isPending: boolean;
+  /** Saves, or opens the copy with `go` after a reread: it may have been deleted since, and Save
+   * is then offered again. */
+  press: (go: (saved: SavedCopyDto) => void) => void;
+};
+
+/** The one Save action of a Share Link page, or of a recipe or cookbook shared with the household. */
+export function useSharedCopy(source: CopySource): SharedCopy {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const { showError, toast } = usePlatform();
+  const link = "token" in source ? sharedViewInput(source.token, source.recipeId ?? null) : null;
+  const thing = "token" in source || !source.shared ? null : { kind: source.kind, id: source.id };
+  const linkRead = trpc.shareLinks.getShared.queryOptions(link ?? skipToken);
+  const thingRead = trpc.householdShares.copy.queryOptions(thing ?? skipToken);
+  const { data: view } = useQuery({ ...linkRead, retry: retryUnlessNotFound });
+  const { data: held } = useQuery(thingRead);
+  const copy = link ? view?.copy : held;
+  const kind = "token" in source ? (view?.kind ?? "recipe") : source.kind;
+  const [isOpening, setIsOpening] = useState(false);
+
+  const answered = {
+    onSuccess: (saved: SavedCopyDto) =>
+      link
+        ? queryClient.setQueryData<PublicSharedViewDTO>(
+            linkRead.queryKey,
+            (old) => old && { ...old, copy: { saved } }
+          )
+        : queryClient.setQueryData(thingRead.queryKey, () => ({ saved })),
+    onError: () =>
+      toast.show({
+        severity: "danger",
+        title: toast.translate(`recipes.savedCopy.${WORDS[kind].notSaved}`),
+      }),
+  };
+  // Saving needs the server: no optimistic copy, and the Outbox never queues it.
+  const linkSave = useMutation(trpc.shareLinks.save.mutationOptions(answered));
+  const thingSave = useMutation(trpc.householdShares.save.mutationOptions(answered));
+
+  const reread = async () =>
+    link
+      ? (await queryClient.query({ ...linkRead, staleTime: 0 })).copy?.saved
+      : (await queryClient.query({ ...thingRead, staleTime: 0 }))?.saved;
+
+  const open = async (go: (saved: SavedCopyDto) => void) => {
+    if (isOpening) return;
+    setIsOpening(true);
+    await reread()
+      .then((saved) => {
+        if (saved) go(saved);
+      })
+      .catch((error: unknown) => showError(error, "shared-copy:open"))
+      .finally(() => setIsOpening(false));
+  };
 
   return {
-    isOpening,
-    open: async (go: (saved: SavedCopyDto) => void) => {
-      if (isOpening) return;
-      setOpening(true);
-      await reread()
-        .then((saved) => {
-          if (saved) go(saved);
-        })
-        .catch((error: unknown) => showError(error, "shared-copy:open"))
-        .finally(() => setOpening(false));
+    available: Boolean(copy),
+    kind,
+    words: WORDS[kind],
+    saved: copy?.saved ?? null,
+    isPending: linkSave.isPending || thingSave.isPending || isOpening,
+    press: (go) => {
+      if (copy?.saved) void open(go);
+      else if (link) linkSave.mutate(link);
+      else if (thing) thingSave.mutate(thing);
     },
   };
 }
-
-/** A Share Link page's one action for a signed-in reader from another household: Save (a planned
- * recipe's: Add to plan), or Open the household's copy. `available` is false for everyone else. */
-export function useSharedCopy(token: string, recipeId: string | null = null) {
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
-  const { showError, toast } = usePlatform();
-  const { view } = useSharedViewQuery(token, recipeId);
-  const input = sharedViewInput(token, recipeId);
-  const kind: SavedCopyDto["kind"] = view?.kind ?? "recipe";
-  // Saving needs the server: no optimistic copy, and the Outbox never queues it.
-  const { mutate, isPending } = useMutation(
-    trpc.shareLinks.save.mutationOptions({
-      onSuccess: (saved) =>
-        queryClient.setQueryData<PublicSharedViewDTO>(
-          trpc.shareLinks.getShared.queryKey(input),
-          (old) => old && { ...old, copy: { saved } }
-        ),
-      onError: () =>
-        toast.show({
-          severity: "danger",
-          title: toast.translate(`recipes.savedCopy.${WORDS[kind].notSaved}`),
-        }),
-    })
-  );
-
-  const { open, isOpening } = useOpenCopy(
-    async () =>
-      (await queryClient.query({ ...trpc.shareLinks.getShared.queryOptions(input), staleTime: 0 }))
-        .copy?.saved,
-    showError
-  );
-
-  return {
-    available: Boolean(view?.copy),
-    kind,
-    /** The button's words for this kind, under `recipes.savedCopy`. */
-    words: WORDS[kind],
-    /** The household's copy once it has one. */
-    saved: view?.copy?.saved ?? null,
-    save: () => mutate(input),
-    open,
-    isPending: isPending || isOpening,
-  };
-}
-
-/** A recipe or cookbook page's Save, or Open copy, while the reader views it only through a
- * Household Share (`shared`); `available` is false for anything the reader may use. */
-export function useHouseholdSharedCopy(kind: "recipe" | "cookbook", id: string, shared: boolean) {
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
-  const { showError, toast } = usePlatform();
-  const input = { kind, id };
-  const { data: copy } = useQuery({
-    ...trpc.householdShares.copy.queryOptions(input),
-    enabled: shared,
-  });
-  // Saving needs the server: no optimistic copy, and the Outbox never queues it.
-  const { mutate, isPending } = useMutation(
-    trpc.householdShares.save.mutationOptions({
-      onSuccess: (saved) =>
-        queryClient.setQueryData(trpc.householdShares.copy.queryKey(input), () => ({ saved })),
-      onError: () =>
-        toast.show({
-          severity: "danger",
-          title: toast.translate(`recipes.savedCopy.${WORDS[kind].notSaved}`),
-        }),
-    })
-  );
-  const { open, isOpening } = useOpenCopy(
-    async () =>
-      (
-        await queryClient.query({
-          ...trpc.householdShares.copy.queryOptions(input),
-          staleTime: 0,
-        })
-      )?.saved,
-    showError
-  );
-
-  return {
-    available: shared && Boolean(copy),
-    kind,
-    /** The button's words for this kind, under `recipes.savedCopy`. */
-    words: WORDS[kind],
-    saved: copy?.saved ?? null,
-    save: () => mutate(input),
-    open,
-    isPending: isPending || isOpening,
-  };
-}
-
-/** What a page's Save action draws, from a Share Link or a Household Share. */
-export type SharedCopyAction = ReturnType<typeof useSharedCopy>;
