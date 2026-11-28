@@ -69,30 +69,37 @@ export function SharedCopyPill({ token, recipeId }: { token: string; recipeId: s
   );
 }
 
-/** Save on a recipe or cookbook the reader's household views through a Household Share: over the
- * nav on a phone, bottom-left beside Cook; bottom-right from tablet width up. */
+/** Save on a recipe or cookbook the reader's household views through a Household Share, and Add
+ * to plan beside it on a recipe opened from a shared plan's entry (`entryId`): over the nav on a
+ * phone, bottom-left beside Cook; bottom-right from tablet width up. */
 export function HouseholdCopyPill({
   kind,
   id,
   shared,
+  entryId,
 }: {
   kind: "recipe" | "cookbook";
   id: string;
   shared: boolean;
+  entryId?: string;
 }) {
   const action = useSharedCopy({ kind, id, shared });
+  const plan = useSharedCopy({ kind: "plannedRecipe", id: entryId ?? "", shared: !!entryId });
   const dock = useFloatingDock({ align: useIsMobile() ? "start" : "end", hideWithNav: true });
+  const shown = [action, plan].filter((copy) => copy.available);
 
-  if (!action.available) return null;
+  if (shown.length === 0) return null;
 
   return (
     <motion.div
       animate={dock.animate}
-      className={`${dock.className} z-50`}
+      className={`${dock.className} z-50 gap-2`}
       style={dock.style}
       transition={dock.transition}
     >
-      <CopyPillButton action={action} className={dock.pillClassName} />
+      {shown.map((copy) => (
+        <CopyPillButton key={copy.kind} action={copy} className={dock.pillClassName} />
+      ))}
     </motion.div>
   );
 }

@@ -20,8 +20,9 @@ import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useLocale } from "next-intl";
 import { useWindowSize } from "usehooks-ts";
 
+import type { CalendarEntry } from "@norish/shared-react/calendar";
 import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
-import { useCalendarRangeQuery } from "@norish/shared-react/calendar";
+import { useCalendarRangeQuery, usePlanSwitch } from "@norish/shared-react/calendar";
 import { dateKey } from "@norish/shared/lib/helpers";
 
 import { TimelineScrollToToday } from "./timeline-scroll-to-today";
@@ -32,7 +33,7 @@ const mobileDragTolerancePx = 10;
 // An empty day, which most days are
 const ESTIMATED_DAY_HEIGHT = 64;
 // One array for every empty day, so its memoised card skips the re-render.
-const NO_ITEMS: PlannedItemFromQuery[] = [];
+const NO_ITEMS: CalendarEntry[] = [];
 
 type MobileTimelineProps = {
   onAddItem: (dateKey: string, slot: Slot) => void;
@@ -55,6 +56,8 @@ export function MobileTimeline({
   const locale = useLocale();
 
   const { days: allDays, isGrowing, grow, calendarData, isLoading } = useCalendarRangeQuery();
+  const { showsOwn, choices } = usePlanSwitch();
+  const hasSwitch = choices.length > 0;
 
   const dayKeys = useMemo(() => allDays.map((d) => dateKey(d)), [allDays]);
 
@@ -88,7 +91,8 @@ export function MobileTimeline({
     const rect = containerRef.current.getBoundingClientRect();
 
     setScrollMargin(rect.top + window.scrollY);
-  }, [windowHeight]);
+    // The plan switch above the timeline moves it too.
+  }, [windowHeight, hasSwitch]);
 
   // Window virtualizer (like recipe grid)
   const virtualizer = useWindowVirtualizer({
@@ -194,6 +198,7 @@ export function MobileTimeline({
                     isDragOver={dragOverDateKey === key}
                     isToday={isToday}
                     items={items}
+                    canAdd={showsOwn}
                     onAddItem={onAddItem}
                     onNoteClick={onNoteClick}
                     onRecipeClick={onRecipeClick}

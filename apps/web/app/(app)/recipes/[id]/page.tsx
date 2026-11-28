@@ -1,12 +1,22 @@
 import { RecipeScreen } from "@/features/recipes/recipe-screen";
 import { readRecipeFilters } from "@/lib/recipe-filters-server";
+import { z } from "zod";
 
 import { DEFAULT_LIBRARY_TYPE_FILTER } from "@norish/shared/contracts";
 
-export default async function RecipePage({ params }: PageProps<"/recipes/[id]">) {
-  const [{ id }, filters] = await Promise.all([params, readRecipeFilters()]);
+/** A recipe; opened from a shared plan's entry (`?entry=`), it offers Add to plan from it. */
+export default async function RecipePage({ params, searchParams }: PageProps<"/recipes/[id]">) {
+  const [{ id }, { entry }, filters] = await Promise.all([
+    params,
+    searchParams,
+    readRecipeFilters(),
+  ]);
 
   return (
-    <RecipeScreen libraryType={filters?.libraryType ?? DEFAULT_LIBRARY_TYPE_FILTER} recipeId={id} />
+    <RecipeScreen
+      entryId={z.uuid().safeParse(entry).data}
+      libraryType={filters?.libraryType ?? DEFAULT_LIBRARY_TYPE_FILTER}
+      recipeId={id}
+    />
   );
 }

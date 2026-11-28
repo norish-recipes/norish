@@ -13,8 +13,9 @@ import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useLocale } from "next-intl";
 import { useWindowSize } from "usehooks-ts";
 
+import type { CalendarEntry } from "@norish/shared-react/calendar";
 import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
-import { useCalendarRangeQuery } from "@norish/shared-react/calendar";
+import { useCalendarRangeQuery, usePlanSwitch } from "@norish/shared-react/calendar";
 import { dateKey, eachDayOfInterval, parseDateKey } from "@norish/shared/lib/helpers";
 
 import { DesktopDayCard } from "./desktop-day-card";
@@ -22,7 +23,7 @@ import { DesktopScrollToToday } from "./desktop-scroll-to-today";
 
 const ESTIMATED_ROW_HEIGHT = 420; // Card height (400) + gap (20)
 // One array for every empty day, so its memoised card skips the re-render.
-const NO_ITEMS: PlannedItemFromQuery[] = [];
+const NO_ITEMS: CalendarEntry[] = [];
 
 type DesktopTimelineProps = {
   onAddItem: (dateKey: string, slot: Slot) => void;
@@ -45,6 +46,8 @@ export function DesktopTimeline({
   const locale = useLocale();
 
   const { range, isGrowing, grow, calendarData, isLoading } = useCalendarRangeQuery();
+  const { showsOwn, choices } = usePlanSwitch();
+  const hasSwitch = choices.length > 0;
 
   // Responsive column count: 3 for lg+, 2 for md
   const columnCount = useViewport((width) => (width >= 1024 ? 3 : 2));
@@ -113,18 +116,22 @@ export function DesktopTimeline({
   // Container ref for scroll margin calculation
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // The container's offset is measured on a resize, the one thing that moves it;
-  // until then the timeline counts from the top of the page.
+  // The container's offset is measured on a resize and when the plan switch above it comes or
+  // goes, the things that move it; until then the timeline counts from the top of the page.
   const [scrollMargin, setScrollMargin] = useState(0);
   const measuredHeightRef = useRef(windowHeight);
+  const measuredSwitchRef = useRef(false);
 
   useLayoutEffect(() => {
-    if (windowHeight === measuredHeightRef.current) return;
+    if (windowHeight === measuredHeightRef.current && hasSwitch === measuredSwitchRef.current) {
+      return;
+    }
     measuredHeightRef.current = windowHeight;
+    measuredSwitchRef.current = hasSwitch;
     setScrollMargin(
       containerRef.current ? containerRef.current.getBoundingClientRect().top + window.scrollY : 0
     );
-  }, [windowHeight]);
+  }, [windowHeight, hasSwitch]);
 
   // Window virtualizer (like mobile/recipe grid)
   const virtualizer = useWindowVirtualizer({
@@ -222,6 +229,7 @@ export function DesktopTimeline({
                           items={items}
                           monthFormatter={monthFormatter}
                           weekdayFormatter={weekdayFormatter}
+                          canAdd={showsOwn}
                           onAddItem={onAddItem}
                           onNoteClick={onNoteClick}
                           onRecipeClick={onRecipeClick}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import MiniRecipes from "@/components/Panel/consumers/mini-recipes";
 import { useReaderToday } from "@/components/reader-today";
 import ShareLinkPanel from "@/components/share-link-panel";
+import { PlanToggle } from "@/features/calendar/components/header/plan-toggle";
 import { EditNotePanel } from "@/features/calendar/components/panels/edit-note-panel";
 import { EditPlannedRecipePanel } from "@/features/calendar/components/panels/edit-planned-recipe-panel";
 import { DesktopTimeline } from "@/features/calendar/components/timeline/desktop-timeline";
@@ -103,6 +104,7 @@ function CalendarScreenContent({ day }: { day?: string }) {
 
   return (
     <>
+      <PlanToggle />
       <TimelineComponent
         landOn={day}
         onAddItem={handleAddItem}

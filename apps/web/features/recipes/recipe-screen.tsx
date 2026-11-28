@@ -41,7 +41,7 @@ function RecipeSubscriptions({ recipeId }: { recipeId: string }) {
   return null;
 }
 
-function RecipePageContent({ recipeId, libraryType }: RecipeScreenProps) {
+function RecipePageContent({ recipeId, libraryType, entryId }: RecipeScreenProps) {
   const { recipe, state, retry } = useRecipeQuery(recipeId);
   const t = useTranslations("recipes.detail");
   const [printOpen, setPrintOpen] = useState(false);
@@ -81,6 +81,7 @@ function RecipePageContent({ recipeId, libraryType }: RecipeScreenProps) {
         </div>
         <RecipePrint open={printOpen} onOpenChange={setPrintOpen} />
         <HouseholdCopyPill
+          entryId={entryId}
           id={recipe.id}
           kind="recipe"
           shared={rights.of(recipe).sharedFrom !== null}
@@ -92,17 +93,19 @@ function RecipePageContent({ recipeId, libraryType }: RecipeScreenProps) {
 
 type RecipeScreenProps = {
   recipeId: string;
+  /** The shared plan's entry it was opened from, whose Add to plan it offers. */
+  entryId?: string;
   /** The Library's lens, which names the way back to it. */
   libraryType: LibraryTypeFilter;
 };
 
 /** The recipe page, from the live route or the offline bootstrap for a Warm Set recipe. */
-export function RecipeScreen({ recipeId, libraryType }: RecipeScreenProps) {
+export function RecipeScreen({ recipeId, libraryType, entryId }: RecipeScreenProps) {
   return (
     <RecipePageProvider recipeId={recipeId}>
       <RecipeSubscriptions recipeId={recipeId} />
       <ScreenWakeLock />
-      <RecipePageContent libraryType={libraryType} recipeId={recipeId} />
+      <RecipePageContent entryId={entryId} libraryType={libraryType} recipeId={recipeId} />
     </RecipePageProvider>
   );
 }

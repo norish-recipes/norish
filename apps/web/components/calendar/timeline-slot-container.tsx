@@ -2,13 +2,14 @@
 
 import { memo } from "react";
 
+import type { CalendarEntry } from "@norish/shared-react/calendar";
 import type { PlannedItemFromQuery } from "@norish/shared/contracts";
 
 import { TimelinePlannedItem } from "./timeline-planned-item";
 
 type TimelineSlotContainerProps = {
   slotLabel: string;
-  items: PlannedItemFromQuery[];
+  items: CalendarEntry[];
   onNoteClick?: (item: PlannedItemFromQuery) => void;
   onRecipeClick?: (item: PlannedItemFromQuery) => void;
 };
