@@ -26,3 +26,24 @@ Decisions (Mike, 2026-11-28):
 - App screens reuse the recipe page and cookbook hero/cards: `sharedRecipeAsPage`/`sharedCookbookAsPage` adapt the public view, and `ShownPageRecipe` makes the page read nothing by id, convert nothing and grant no rights (`NoRightsContext`). The route hands the cookbook page in (features may not import each other). `shareLinks.getShared`/`publicConfig` are never persisted.
 - Deviations: a link's recipe shows placeholder ingredient icons (the public view carries icon addresses, the app's icon takes a food id), and its photo, step images and servings number open no sheet; signed out, the web invite page redirects to sign-in before it can offer the app.
 - Not done: nothing seen on a simulator or a phone (typechecked and unit-tested only); no Smart App Banner (no App Store id; a comment marks the place).
+
+### Review round 1 (2026-11-28, range 25ef961c7..2a79a79e0)
+
+The UI pass did not run: the disk filled (80 GB of build cache plus iOS build folders) and Docker stopped answering. It is repeated once Docker is back.
+
+Standards:
+
+- S1 fix: the recipe page asks "is this a Share Link view" in seven places; one capability on the shown context.
+- S2 fix: the shared cookbook page rebuilds part of the cookbook page; `RecipeCard` takes an `href` that switches most of it off; no-op list props.
+- S3 fix: the held-link pattern is one long regular expression; parse the link as a URL.
+- S4 reject: the never-persisted key list is hand-kept by design.
+
+Spec:
+
+- P1 fix: the invite page redirects to web sign-in before it can offer "Open in app".
+- P2 fix: in the app a shared recipe drops its ingredient icons; its photo, step images and servings sheet are switched off.
+- P3 verify: Save, Add to plan and Open render through an iOS-only header mechanism; Android gets none.
+- P4 fix: a timer started on a shared recipe stores the link's token in the timers store and in notification data.
+- P5 fix: a link without a server skips the server check; a base path breaks the hand-over and is ignored by the comparison; token shapes are unchecked. Rejected: tokens in debug request logs (as decided for ticket 08) and the origin coming from the page's own address.
+- P6 fix: a held link survives a change of server address on the sign-in screen.
+- P7 fix: the app reuses a Share Link read for five minutes, so a revoked link can show again; a "not found" answer waits for cached data to clear; card actions in a shared cookbook run above the no-rights context.
