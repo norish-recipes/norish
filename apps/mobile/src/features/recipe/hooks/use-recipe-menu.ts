@@ -4,6 +4,7 @@ import type {
   NativeStackHeaderItemMenuSubmenu,
 } from "expo-router/native-stack";
 import { useCardActions } from "@/hooks/use-card-actions";
+import { useCopyHeaderItem } from "@/hooks/use-copy-header-item";
 import { useText } from "@/lib/i18n/use-text";
 import { recipeRoute } from "@/lib/tab-routes";
 import { useRouter } from "expo-router";
@@ -35,7 +36,8 @@ const AI_ACTIONS = [
   ["image-generation", "generateImage", "generatingImage"],
 ] as const satisfies readonly (readonly [RecipeEnrichmentKind, string, string])[];
 
-/** The header's two items: the favourite heart and the actions menu; the heart is a Hidden Item. */
+/** The header's two items: the favourite heart and the actions menu; the heart is a Hidden Item.
+ * A recipe only shared with the household gets Save (or Open copy) in the heart's place. */
 export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
   const router = useRouter();
   const [danger] = useThemeColor(["danger"] as const);
@@ -46,8 +48,10 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
   const keepAwake = useRecipePageStore((state) => state.wakeLock !== "off");
   const setWakeLock = useRecipePageStore((state) => state.setWakeLock);
   const { isFavorite } = useFavoritesQuery();
-  const { canEditRecipe } = useRecipePermissions();
-  const { showFavorites } = useHiddenItemVisibility();
+  const { canEditRecipe, sharedFrom } = useRecipePermissions();
+  const shared = sharedFrom(recipe.householdId) !== null;
+  const showFavorites = useHiddenItemVisibility().showFavorites && !shared;
+  const copyItem = useCopyHeaderItem("recipe", recipe.id, shared);
   const { allergies } = useActiveAllergies();
   const isAIEnabled = usePermissions((p) => p.isAIEnabled);
   const label = useText();
@@ -81,18 +85,23 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
           },
         ]
       : []),
-    {
-      type: "action" as const,
-      label: label("recipes.selection.addToCookbook"),
-      icon: { type: "sfSymbol" as const, name: "book" as const },
-      onPress: () => actions.addToCookbook(recipe),
-    },
-    {
-      type: "action" as const,
-      label: label("recipes.actions.plan"),
-      icon: { type: "sfSymbol" as const, name: "calendar" as const },
-      onPress: () => actions.plan(recipe),
-    },
+    // Filing and planning point the household's own data at the recipe: never a shared one.
+    ...(shared
+      ? []
+      : [
+          {
+            type: "action" as const,
+            label: label("recipes.selection.addToCookbook"),
+            icon: { type: "sfSymbol" as const, name: "book" as const },
+            onPress: () => actions.addToCookbook(recipe),
+          },
+          {
+            type: "action" as const,
+            label: label("recipes.actions.plan"),
+            icon: { type: "sfSymbol" as const, name: "calendar" as const },
+            onPress: () => actions.plan(recipe),
+          },
+        ]),
     {
       type: "action" as const,
       label: label("recipes.detail.addToGroceries"),
@@ -140,6 +149,7 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
   ];
 
   return [
+    ...copyItem,
     ...(showFavorites
       ? [
           {

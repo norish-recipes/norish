@@ -1,9 +1,14 @@
 import type { Link } from "expo-router";
 import type { ComponentProps } from "react";
 
-/** What a recipe card's swipe offers, left to right. */
-export function recipeSwipeActions(canDelete: boolean) {
-  return canDelete ? (["groceries", "plan", "delete"] as const) : (["groceries", "plan"] as const);
+/** What a recipe card's swipe offers, left to right; one only shared with the household
+ * (`usable` false) is never planned. */
+export function recipeSwipeActions(canDelete: boolean, usable = true) {
+  return [
+    "groceries" as const,
+    ...(usable ? (["plan"] as const) : []),
+    ...(canDelete ? (["delete"] as const) : []),
+  ];
 }
 
 export type RecipeSwipeAction = ReturnType<typeof recipeSwipeActions>[number];
@@ -23,19 +28,21 @@ export type ActionDefinition = {
 export type RecipeMenuAction =
   "favourite" | "groceries" | "plan" | "addToCookbook" | "removeFromCookbook" | "delete";
 
-/** A recipe card's long-press menu; Remove from cookbook only inside a cookbook the reader may edit. */
+/** A recipe card's long-press menu; Remove from cookbook only inside a cookbook the reader may edit.
+ * One only shared with the household (`usable` false) is never favourited, planned or filed. */
 export function recipeMenuActions({
   canDelete,
   canRemoveFromCookbook,
+  usable = true,
 }: {
   canDelete: boolean;
   canRemoveFromCookbook: boolean;
+  usable?: boolean;
 }): RecipeMenuAction[] {
   return [
-    "favourite",
+    ...(usable ? (["favourite"] as const) : []),
     "groceries",
-    "plan",
-    "addToCookbook",
+    ...(usable ? (["plan", "addToCookbook"] as const) : []),
     ...(canRemoveFromCookbook ? (["removeFromCookbook"] as const) : []),
     ...(canDelete ? (["delete"] as const) : []),
   ];

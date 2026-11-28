@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { AnimatedNumber } from "@/components/animated-number";
+import { SharedFromMark } from "@/components/household-mark";
 import { Ionicons } from "@/components/icon";
 import { useCategoryLabel } from "@/hooks/use-category-label";
 import { useTokenColor } from "@/hooks/use-token-color";
@@ -9,7 +10,11 @@ import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
 import type { FullRecipeDTO } from "@norish/shared/contracts";
-import { useActiveAllergies, useHiddenItemVisibility } from "@norish/shared-react/reader";
+import {
+  useActiveAllergies,
+  useHiddenItemVisibility,
+  useRecipePermissions,
+} from "@norish/shared-react/reader";
 import {
   formatServings,
   recipeCardFacts,
@@ -110,6 +115,7 @@ function TimeBar({ recipe }: { recipe: FullRecipeDTO }) {
 
 /** The title block: name, description, glance bar, time bar and tags, on the page ground. */
 export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
+  const intl = useIntl();
   const categoryLabel = useCategoryLabel();
   const servings = usePageServings();
   const { allergies } = useActiveAllergies();
@@ -123,6 +129,7 @@ export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
   const plainTags = facts.tagNames.filter((tag) => !isAllergenTag(tag, facts.allergySet));
   const allergens = facts.tagNames.filter((tag) => isAllergenTag(tag, facts.allergySet));
   const shown = [...categories, ...tagsBesideCategories(plainTags, recipe.categories)].join(", ");
+  const sharedFrom = useRecipePermissions().sharedFrom(recipe.householdId);
 
   const glance = [
     recipe.totalMinutes || facts.timeLabel
@@ -152,6 +159,16 @@ export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
 
   return (
     <View className="items-center gap-3.5 px-5 pt-1">
+      {sharedFrom ? (
+        <SharedFromMark
+          inline
+          label={intl.formatMessage(
+            { id: "recipes.savedCopy.sharedBy" },
+            { name: sharedFrom.name }
+          )}
+          name={sharedFrom.name}
+        />
+      ) : null}
       <Text
         accessibilityRole="header"
         className="text-foreground text-center text-[32px] leading-[38px] font-semibold tracking-[-0.7px]"

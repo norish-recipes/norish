@@ -6,6 +6,7 @@ import { Text, View } from "react-native";
 import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
 import { CardPhoto } from "@/components/card-photo";
 import { HighlightedText } from "@/components/highlighted-text";
+import { SharedFromMark } from "@/components/household-mark";
 import { Pill } from "@/components/pill";
 import { PressTap } from "@/components/press-tap";
 import { lightImpact } from "@/lib/haptics";
@@ -57,6 +58,9 @@ export const RecipeCard = memo(function RecipeCard({
   const facts = recipeCardFacts(recipe, allergies);
   const Card = variant === "grid" ? GridCard : RowCard;
   const canDelete = actions.canDelete(recipe);
+  // Only shared with the household: never favourited, planned or filed.
+  const sharedFrom = actions.sharedFrom(recipe);
+  const usable = sharedFrom === null;
   const swipeRef = useRef<SwipeActionsHandle>(null);
   const handlers: Record<RecipeMenuAction, () => void> = {
     favourite: () => actions.toggleFavourite(recipe),
@@ -72,11 +76,12 @@ export const RecipeCard = memo(function RecipeCard({
     recipeMenuActions({
       canDelete,
       canRemoveFromCookbook: actions.canRemoveFromCookbook,
+      usable,
     }),
     definition,
     handlers
   );
-  const swipe: SwipeAction[] = recipeSwipeActions(canDelete).map((key) => {
+  const swipe: SwipeAction[] = recipeSwipeActions(canDelete, usable).map((key) => {
     const { labelId, swipeLabelId } = definition(key);
 
     return {
@@ -92,6 +97,7 @@ export const RecipeCard = memo(function RecipeCard({
     numberOfTaps: 2,
     maxDelay: 250,
     runOnJS: true,
+    enabled: usable,
     onActivate: () => {
       lightImpact();
       handlers.favourite();
@@ -122,6 +128,15 @@ export const RecipeCard = memo(function RecipeCard({
             <Card
               facts={facts}
               isFavorite={isFavorite}
+              sharedFrom={
+                sharedFrom && {
+                  name: sharedFrom.name,
+                  label: intl.formatMessage(
+                    { id: "recipes.savedCopy.sharedBy" },
+                    { name: sharedFrom.name }
+                  ),
+                }
+              }
               hit={hit}
               photoGesture={doubleTap}
               recipe={recipe}
@@ -139,6 +154,8 @@ type CardProps = {
   isFavorite: boolean;
   /** The double tap the photo owns. */
   photoGesture: ReturnType<typeof useTapGesture>;
+  /** The household a shared recipe comes from, marked where the heart would be. */
+  sharedFrom: { name: string; label: string } | null;
   hit?: SearchHit;
 };
 
@@ -173,8 +190,19 @@ function DoubleTapPhoto({
   );
 }
 
+/** The photo's corner: the sharing household's name, else the heart of a favourite. */
+function PhotoMark({
+  isFavorite,
+  sharedFrom,
+  size,
+}: Pick<CardProps, "isFavorite" | "sharedFrom"> & { size: number }) {
+  if (sharedFrom) return <SharedFromMark label={sharedFrom.label} name={sharedFrom.name} />;
+
+  return isFavorite ? <FavouriteMark size={size} /> : null;
+}
+
 function RowCard(props: CardProps) {
-  const { recipe, facts, isFavorite, photoGesture } = props;
+  const { recipe, facts, isFavorite, photoGesture, sharedFrom } = props;
   const { tagNames, allergySet, timeLabel, servings } = facts;
   const { title, line } = titleAndLine(props);
 
@@ -182,7 +210,7 @@ function RowCard(props: CardProps) {
     <View className="bg-surface h-[116px] flex-row overflow-hidden rounded-[20px]">
       <DoubleTapPhoto className="h-[116px] w-[108px]" gesture={photoGesture}>
         <CardPhoto className="h-[116px] w-[108px]" image={recipe.image} />
-        {isFavorite ? <FavouriteMark size={28} /> : null}
+        <PhotoMark isFavorite={isFavorite} sharedFrom={sharedFrom} size={28} />
       </DoubleTapPhoto>
       <View className="min-w-0 flex-1 gap-[3px] px-3.5 py-3">
         <Text
@@ -219,7 +247,7 @@ function RowCard(props: CardProps) {
 }
 
 function GridCard(props: CardProps) {
-  const { recipe, facts, isFavorite, photoGesture } = props;
+  const { recipe, facts, isFavorite, photoGesture, sharedFrom } = props;
   const { tagNames, allergySet, timeLabel, servings } = facts;
   const { title, line } = titleAndLine(props);
 
@@ -227,7 +255,7 @@ function GridCard(props: CardProps) {
     <View className="bg-surface border-border h-[286px] overflow-hidden rounded-3xl border">
       <DoubleTapPhoto className="h-40" gesture={photoGesture}>
         <CardPhoto className="h-40 w-full" image={recipe.image} />
-        {isFavorite ? <FavouriteMark size={32} /> : null}
+        <PhotoMark isFavorite={isFavorite} sharedFrom={sharedFrom} size={32} />
         <TagChips
           allergySet={allergySet}
           look="photo"

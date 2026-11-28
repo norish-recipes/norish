@@ -11,6 +11,10 @@ describe("recipeSwipeActions", () => {
     expect(recipeSwipeActions(true)).toEqual(["groceries", "plan", "delete"]);
     expect(recipeSwipeActions(false)).toEqual(["groceries", "plan"]);
   });
+
+  it("never plans a recipe only shared with the household", () => {
+    expect(recipeSwipeActions(false, false)).toEqual(["groceries"]);
+  });
 });
 
 describe("recipeMenuActions", () => {
@@ -33,6 +37,12 @@ describe("recipeMenuActions", () => {
       "removeFromCookbook",
       "delete",
     ]);
+  });
+
+  it("offers only groceries on a recipe only shared with the household", () => {
+    expect(
+      recipeMenuActions({ canDelete: false, canRemoveFromCookbook: false, usable: false })
+    ).toEqual(["groceries"]);
   });
 
   it("drops what the reader may not do", () => {

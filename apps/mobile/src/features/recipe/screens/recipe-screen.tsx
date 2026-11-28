@@ -8,7 +8,11 @@ import { tabListBottomInset } from "@/lib/tab-bar-placement";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Skeleton, useThemeColor } from "heroui-native";
 
-import { useDevicePreference, useHiddenItemVisibility } from "@norish/shared-react/reader";
+import {
+  useDevicePreference,
+  useHiddenItemVisibility,
+  useRecipePermissions,
+} from "@norish/shared-react/reader";
 import {
   LoadedPageRecipe,
   useAutoConversion,
@@ -51,7 +55,9 @@ function RecipePage() {
   const recipe = useLoadedPageRecipe();
   const scheme = useResolvedColorScheme();
   const [colorMode] = useDevicePreference("recipePageColor");
-  const { showFavorites } = useHiddenItemVisibility();
+  // Only shared with the household: read and saved, never favourited, rated or filed.
+  const shared = useRecipePermissions().sharedFrom(recipe.householdId) !== null;
+  const showFavorites = useHiddenItemVisibility().showFavorites && !shared;
   const { toggleFavorite } = useFavoritesMutation();
   const [background] = useThemeColor(["background"] as const);
   const headerItems = useRecipeHeaderItems();
@@ -91,8 +97,8 @@ function RecipePage() {
             <NotesSection />
             <IngredientsSection />
             <StepsSection />
-            <RatingSection />
-            <CookbooksSection />
+            {shared ? null : <RatingSection />}
+            {shared ? null : <CookbooksSection />}
             <NutritionSection />
             <ProvenanceSection />
             <SourceSection />

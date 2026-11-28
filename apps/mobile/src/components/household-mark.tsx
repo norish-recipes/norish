@@ -1,5 +1,5 @@
 import React from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
 import { useTokenColor } from "@/hooks/use-token-color";
 
@@ -24,6 +24,35 @@ export function HouseholdMark({
         name={invite ? "link-outline" : "people-outline"}
         size={hero ? 30 : 18}
       />
+    </View>
+  );
+}
+
+/** What another household shares, marked in place on a photo: its name on the same clay, where
+ * the heart would be (a shared recipe or cookbook can't be favourited). */
+export function SharedFromMark({
+  name,
+  label,
+  inline = false,
+}: {
+  name: string;
+  label: string;
+  /** In the flow, as a page's header shows it, rather than on a photo's corner. */
+  inline?: boolean;
+}) {
+  const ink = useTokenColor("household-foreground");
+
+  return (
+    <View
+      accessible
+      accessibilityLabel={label}
+      className={`bg-household h-6 flex-row items-center gap-1 rounded-full px-2 ${inline ? "max-w-60" : "absolute top-2 left-2 max-w-36"}`}
+      testID="shared-from-mark"
+    >
+      <Ionicons color={ink} name="people-outline" size={13} />
+      <Text className="text-household-foreground text-xs font-medium" numberOfLines={1}>
+        {name}
+      </Text>
     </View>
   );
 }

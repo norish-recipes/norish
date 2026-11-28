@@ -2,6 +2,7 @@ import React from "react";
 import { Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
 import { useCardActions } from "@/hooks/use-card-actions";
+import { useCopyHeaderItem } from "@/hooks/use-copy-header-item";
 import { useTabScroll } from "@/lib/use-tab-scroll";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
@@ -104,6 +105,8 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
   const intl = useIntl();
   const { recipes, isLoading, isFetchingNextPage, loadMore } = useCookbookList(cookbook.id);
   const menu = useCookbookMenu(cookbook);
+  const shared = useCardActions().sharedFrom(cookbook) !== null;
+  const copyItem = useCopyHeaderItem("cookbook", cookbook.id, shared);
   const scroll = useTabScroll();
 
   useShareLinkSubscription({ kind: "cookbook", id: cookbook.id });
@@ -117,18 +120,20 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
         <>
           <Stack.Screen
             options={{
-              unstable_headerRightItems: () =>
-                menu.length === 0
+              unstable_headerRightItems: () => [
+                ...copyItem,
+                ...(menu.length === 0
                   ? []
                   : [
                       {
-                        type: "menu",
+                        type: "menu" as const,
                         label: intl.formatMessage({ id: "recipes.cookbooks.options" }),
-                        icon: { type: "sfSymbol", name: "ellipsis" },
+                        icon: { type: "sfSymbol" as const, name: "ellipsis" as const },
                         identifier: "cookbook-menu",
                         menu: { items: menu },
                       },
-                    ],
+                    ]),
+              ],
             }}
           />
           <CookbookHero cookbook={cookbook} />

@@ -26,7 +26,7 @@ export function useCardActions(cookbook?: CookbookSummaryDTO) {
   const { toggleFavorite } = useFavoritesMutation();
   const { deleteRecipes } = useRecipesMutations(useRecipeMutationErrorToast());
   const { setMembership, deleteCookbook } = useCookbooksMutations();
-  const { canEdit, canDelete } = useHouseholdRights();
+  const { canEdit, canDelete, sharedFrom } = useHouseholdRights();
   // The page's member list is this cookbook's own read, so a removal drops the card now rather
   // than waiting for a refetch that Offline never comes.
   const { removeMember } = useCookbookRecipesQuery(cookbook?.id ?? "", {}, { enabled: false });
@@ -36,6 +36,7 @@ export function useCardActions(cookbook?: CookbookSummaryDTO) {
   return {
     canDelete,
     canEdit,
+    sharedFrom,
     toggleFavourite: (recipe: Recipe) => toggleFavorite(recipe.id),
     addToGroceries: (recipe: Recipe, servings?: number) =>
       router.push(addToGroceriesRoute(recipe.id, servings)),
