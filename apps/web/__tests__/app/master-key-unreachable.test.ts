@@ -25,6 +25,7 @@ vi.mock("@norish/shared-server/cache/household", () => ({
 }));
 vi.mock("@norish/db/repositories/recipes", () => ({
   getRecipeHouseholdIds: async (ids: string[]) => new Map(ids.map((id) => [id, "household-1"])),
+  sharedPlanRecipeIds: async () => new Set(),
 }));
 vi.mock("@norish/db/repositories/cookbooks", () => ({
   getCookbookRow: async () => ({ householdId: "household-1" }),

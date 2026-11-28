@@ -21,6 +21,7 @@ vi.mock("@norish/auth/permissions", () => ({ canAccessResource }));
 vi.mock("@norish/db/repositories/recipes", () => ({
   getRecipeHouseholdIds: async (ids: string[]) =>
     new Map(ids.map((id) => [id, recipeHousehold()] as const)),
+  sharedPlanRecipeIds: async () => new Set(),
 }));
 vi.mock("@norish/shared-server/cache/household", () => ({
   getCachedHouseholdForUser: async () => ({ id: "household-1", users: [] }),
