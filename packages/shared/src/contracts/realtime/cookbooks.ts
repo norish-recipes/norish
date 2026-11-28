@@ -1,11 +1,5 @@
-/**
- * Cookbook realtime catalogue.
- *
- * Cookbooks answer to the recipe permission policy (ADR-0027), so every
- * event is routed by `policy`. A cookbook's member count and derived cover
- * are read per reader, so an event carries the row alone (the schema strips
- * the rest) and each reader rereads its own view of the members.
- */
+/** Cookbook realtime catalogue: routed by `policy` (ADR-0027). Members are read per reader, so an
+ * event carries the row alone (the schema strips the rest) and each reader rereads its view. */
 
 import { z } from "zod";
 

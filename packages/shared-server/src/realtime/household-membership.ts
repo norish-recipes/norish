@@ -47,11 +47,8 @@ export async function announceMovedContent(moved: MovedContent): Promise<void> {
   }
 }
 
-/**
- * Drops the household cache and older cursors, tells the mover, then its Scope Change (ADR-0033)
- * without waiting on those who stay, who hear next, then the shares of what moved with it. Each
- * step runs even when an earlier one throws.
- */
+/** Drops the household cache and older cursors, tells the mover, its Scope Change (ADR-0033),
+ * those who stay, then the shares of what moved; each step runs even when an earlier one throws. */
 export async function announceMembershipChange(
   change: { userId: string; reason: string; affectedUserIds: string[]; moved?: MovedContent },
   announce: MembershipAnnouncements

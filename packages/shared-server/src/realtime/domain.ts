@@ -44,8 +44,8 @@ const log = createLogger("realtime");
 /** The placeholder the Lua script replaces with the stream entry id. */
 export const EVENT_ID_PLACEHOLDER = "$ID$";
 
-/** A policy-scoped event reaches the household of the recipe or cookbook it is about, and those it
- * shares its recipes with (`sharedWith`, ADR-0045), or everyone. */
+/** A policy-scoped event reaches the household of the recipe or cookbook it is about, or everyone;
+ * opted in by `acrossShares`, also the households it shares recipes with (`sharedWith`). */
 export type PolicyTarget = {
   viewPolicy: PermissionLevel;
   householdId: string;
@@ -81,8 +81,8 @@ export class RealtimePayloadError extends Error {
 
 type ResolvedChannel = { scope: RealtimeEventScope; channel: string };
 
-/** Every channel an event is published on: one about a household's recipes reaches each household
- * its `policyAudience` names. */
+/** Every channel an event is published on: a household one, then one more for each household
+ * `sharedWith` names (`acrossShares`). */
 function resolveChannels(
   namespace: string,
   event: string,

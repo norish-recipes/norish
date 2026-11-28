@@ -909,9 +909,8 @@ export const DEFAULT_RECIPE_PERMISSION_POLICY: RecipePermissionPolicy = {
  * reader's own data may point at (favourite, rate, plan, file, link). */
 export type PolicyAction = keyof RecipePermissionPolicy | "use";
 
-/** The one rule: whose recipes and cookbooks a reader of `readerHouseholdId` reaches with
- * `action`, every household's (null) or the listed ones. Only view reaches `sharers`, the
- * households with a live recipe share to the reader's (ADR-0045). No role reaches past it. */
+/** Whose recipes and cookbooks a reader reaches with `action`: every household's (null) or those
+ * listed. Only view reaches `sharers`, with a live recipe share to the reader's (ADR-0045). */
 export function policyReach(
   policy: RecipePermissionPolicy,
   action: PolicyAction,

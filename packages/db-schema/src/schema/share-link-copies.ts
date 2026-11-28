@@ -5,10 +5,8 @@ import { cookbooks } from "./cookbooks";
 import { recipes } from "./recipes";
 import { shareLinks } from "./share-links";
 
-/**
- * A copy saved from a Share Link, or from a Household Share (no link), so saving it again opens it
- * instead of saving another. It goes with the link or the copy; the copy never depends on it.
- */
+/** A copy saved from a Share Link or a Household Share, so saving it again opens it instead; it
+ * goes with the link or the copy, and the copy never depends on it. */
 export const shareLinkCopies = pgTable(
   "share_link_copies",
   {

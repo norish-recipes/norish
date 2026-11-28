@@ -311,9 +311,8 @@ export async function createCookbook(input: {
   return toCookbookSummary(row, undefined);
 }
 
-/** A household's cookbook saved from a Share Link or a Household Share: the one saved from it
- * before, untouched, else a new one holding `recipeIds` that remembers where it came from. One
- * transaction, under the household's lock. */
+/** A household's cookbook copy: the one saved the same way before, untouched, else a new one
+ * holding `recipeIds` that remembers its source. One transaction, under the household's lock. */
 export async function createCookbookCopy(input: {
   id: string;
   userId: string;
@@ -519,10 +518,8 @@ export async function findOwnCookbookIdByTitle(
   return row?.id ?? null;
 }
 
-/**
- * The titles of the cookbooks this reader may use that hold each recipe:
- * what a Recipe Archive says a recipe is filed under.
- */
+/** The titles of the cookbooks this reader may use that hold each recipe: what a Recipe Archive
+ * says a recipe is filed under. */
 export async function listCookbookTitlesByRecipeIds(
   ctx: RecipeListContext,
   recipeIds: string[]

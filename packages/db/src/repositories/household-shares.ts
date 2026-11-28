@@ -71,7 +71,7 @@ export async function getHouseholdsSharingWith(
     .orderBy(asc(households.name));
 }
 
-/** The households `householdId` has a live share of `what` to now. */
+/** The households `householdId` shares `what` with through a live share now. */
 export async function getHouseholdsSharedTo(
   householdId: string,
   what: "recipes" | "mealPlan"
