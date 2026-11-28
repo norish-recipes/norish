@@ -93,6 +93,28 @@ test("a new account is a household of one, joined by code, renamed live, removed
     await expect(memberRow(memberPage, member.name)).toBeVisible();
     await expect(memberRow(adminPage, member.name)).toBeVisible();
 
+    // At phone width the members table fits, its actions in reach without scrolling sideways.
+    const desktop = adminPage.viewportSize();
+
+    await adminPage.setViewportSize({ width: 390, height: 844 });
+    const kick = memberRow(adminPage, member.name).getByRole("button", { name: "Kick" });
+
+    await kick.scrollIntoViewIfNeeded();
+    await expect(kick).toBeInViewport({ ratio: 1 });
+    expect(
+      await card(adminPage, "Members")
+        .locator("table")
+        .evaluate((table) => {
+          const frame = table.parentElement ?? table;
+
+          return [
+            frame.scrollWidth - frame.clientWidth,
+            document.documentElement.scrollWidth - innerWidth,
+          ];
+        })
+    ).toEqual([0, 0]);
+    if (desktop) await adminPage.setViewportSize(desktop);
+
     // The admin renames the household: the new name shows without a reload, on the member's
     // open page too.
     const renamed = `Kitchen ${tag}`;
