@@ -123,10 +123,11 @@ export function applyCreatedGroceriesToCache(
   if (createdGroceries.length === 0) return groceries;
 
   const createdIds = new Set(createdGroceries.map((grocery) => grocery.id));
+  const listed = new Set(groceries.map((grocery) => grocery.id));
   const createdCountByStore = new Map<string, number>();
 
   for (const grocery of createdGroceries) {
-    if (grocery.isDone) continue;
+    if (grocery.isDone || listed.has(grocery.id)) continue;
 
     const storeKey = getStoreKey(grocery.storeId);
 
@@ -141,18 +142,31 @@ export function applyCreatedGroceriesToCache(
     return createdCount > 0 ? { ...grocery, sortOrder: grocery.sortOrder + createdCount } : grocery;
   });
 
-  return [...createdGroceries, ...shifted.filter((grocery) => !createdIds.has(grocery.id))];
+  return upsertServerRows(shifted, createdGroceries);
 }
 
-/** Each row the server sent, merged over the row the list holds; the rest stay as they are. */
-export function mergeGroceries(groceries: GroceryDto[], changed: readonly GroceryDto[]) {
-  const byId = new Map(changed.map((grocery) => [grocery.id, grocery]));
+/** Each row the server sent, merged over the row the list holds unless that one is newer. */
+export function mergeServerRows<T extends { id: string; version: number }>(
+  rows: T[],
+  changed: readonly T[]
+): T[] {
+  const byId = new Map(changed.map((row) => [row.id, row]));
 
-  return groceries.map((grocery) => {
-    const next = byId.get(grocery.id);
+  return rows.map((row) => {
+    const next = byId.get(row.id);
 
-    return next ? { ...grocery, ...next } : grocery;
+    return next && next.version >= row.version ? { ...row, ...next } : row;
   });
+}
+
+/** The rows the server sent: one the list holds is merged over, the rest go on top. */
+export function upsertServerRows<T extends { id: string; version: number }>(
+  rows: T[],
+  incoming: readonly T[]
+): T[] {
+  const held = new Set(rows.map((row) => row.id));
+
+  return [...incoming.filter((row) => !held.has(row.id)), ...mergeServerRows(rows, incoming)];
 }
 
 function reconcileCreatedGroceries(prev: GroceriesData, result: CreateGroceriesResult, was: Undo) {
@@ -162,8 +176,11 @@ function reconcileCreatedGroceries(prev: GroceriesData, result: CreateGroceriesR
   const returnedById = new Map(returnedGroceries.map((grocery) => [grocery.id, grocery]));
   const createdById = new Map(createdGroceries.map((grocery) => [grocery.id, grocery]));
   const updatedById = new Map(updatedGroceries.map((grocery) => [grocery.id, grocery]));
+  // An optimistic row the server created stays, for its answer to merge over by version.
   let groceries = prev.groceries.filter(
-    (grocery) => !optimisticGroceries.some((optimistic) => optimistic.id === grocery.id)
+    (grocery) =>
+      createdById.has(grocery.id) ||
+      !optimisticGroceries.some((optimistic) => optimistic.id === grocery.id)
   );
 
   const createdToInsert: GroceryDto[] = [];
@@ -178,14 +195,11 @@ function reconcileCreatedGroceries(prev: GroceriesData, result: CreateGroceriesR
     if (!grocery || was.gone.has(id)) return;
 
     const created = createdById.get(id);
-    const existingIndex = groceries.findIndex((existing) => existing.id === id);
 
     if (created) {
       createdToInsert.push(created);
-    } else if (existingIndex >= 0) {
-      groceries = groceries.map((existing, currentIndex) =>
-        currentIndex === existingIndex ? { ...existing, ...grocery } : existing
-      );
+    } else if (groceries.some((existing) => existing.id === id)) {
+      groceries = mergeServerRows(groceries, [grocery]);
     } else if (!updatedById.has(id)) {
       createdToInsert.push(grocery);
     }
@@ -194,7 +208,7 @@ function reconcileCreatedGroceries(prev: GroceriesData, result: CreateGroceriesR
   // The rows the new ones moved down come back as the server left them, over the shift guessed here.
   return {
     ...prev,
-    groceries: mergeGroceries(
+    groceries: mergeServerRows(
       applyCreatedGroceriesToCache(groceries, createdToInsert),
       updatedGroceries
     ),
@@ -207,32 +221,18 @@ function applyRecurringCreatedToCache(
   gone: Set<string>
 ) {
   const { grocery, recurringGrocery } = result;
-  const existingGrocery = prev.groceries.some((existing) => existing.id === grocery.id);
-  const existingRecurring = prev.recurringGroceries.some(
-    (existing) => existing.id === recurringGrocery.id
-  );
-  const definitions = gone.has(recurringGrocery.id)
-    ? prev.recurringGroceries
-    : existingRecurring
-      ? prev.recurringGroceries.map((existing) =>
-          existing.id === recurringGrocery.id ? recurringGrocery : existing
-        )
-      : [recurringGrocery, ...prev.recurringGroceries];
 
   return {
     ...prev,
     // The siblings the new line shifted down: what the server says they are
     // now replaces the shift guessed here.
-    groceries: mergeGroceries(
-      existingGrocery
-        ? prev.groceries.map((existing) => (existing.id === grocery.id ? grocery : existing))
-        : applyCreatedGroceriesToCache(
-            prev.groceries,
-            [grocery].filter((g) => !gone.has(g.id))
-          ),
+    groceries: mergeServerRows(
+      applyCreatedGroceriesToCache(prev.groceries, gone.has(grocery.id) ? [] : [grocery]),
       result.shifted ?? []
     ),
-    recurringGroceries: definitions,
+    recurringGroceries: gone.has(recurringGrocery.id)
+      ? prev.recurringGroceries
+      : upsertServerRows(prev.recurringGroceries, [recurringGrocery]),
   };
 }
 

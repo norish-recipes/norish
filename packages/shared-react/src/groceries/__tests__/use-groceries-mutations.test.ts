@@ -658,6 +658,75 @@ describe("useGroceriesMutations", () => {
     });
   });
 
+  describe("a create answered after a housemate changed its row", () => {
+    const listKey = ["groceries", "list"];
+    const render = () => {
+      queryClient.setQueryData(listKey, createMockGroceriesData([], []));
+
+      return renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      }).result;
+    };
+    /** The housemate's rename, already on the list at a version the answer is behind. */
+    const renamed = (row: ReturnType<typeof createMockGrocery>) =>
+      queryClient.setQueryData<ReturnType<typeof createMockGroceriesData>>(
+        listKey,
+        (prev) => prev && { ...prev, groceries: [{ ...row, name: "Rye", version: 2 }] }
+      );
+
+    it.each(["createGrocery", "createGroceriesFromData"] as const)(
+      "keeps the newer row through %s",
+      async (action) => {
+        const result = render();
+        const answer = answerLater(_mockMutations.create);
+
+        act(() => {
+          if (action === "createGrocery") result.current.createGrocery("Bread");
+          else void result.current.createGroceriesFromData([{ name: "Bread" }]);
+        });
+        await act(async () => {
+          await vi.waitFor(() => expect(_mockMutations.create).toHaveBeenCalledOnce());
+        });
+        const id = (_mockMutations.create.mock.calls[0]?.[0] as Array<{ id: string }>)[0]!.id;
+        const bread = createMockGrocery({ id, name: "Bread", version: 1 });
+
+        act(() => renamed(bread));
+        await act(async () =>
+          answer.resolve({ ids: [id], createdGroceries: [bread], returnedGroceries: [bread] })
+        );
+        await settled();
+
+        expect(list()?.groceries).toEqual([
+          expect.objectContaining({ id, name: "Rye", version: 2 }),
+        ]);
+      }
+    );
+
+    it("keeps the newer line and definition through a recurring create", async () => {
+      const result = render();
+      const answer = answerLater(_mockMutations.createRecurring);
+      const line = createMockGrocery({ id: "bread-line", name: "Bread", version: 1 });
+      const recurring = createMockRecurringGrocery({ id: "bread", version: 1 });
+
+      act(() => result.current.createRecurringGrocery("Bread", { rule: "week", interval: 1 }));
+      act(() => {
+        renamed(line);
+        queryClient.setQueryData<ReturnType<typeof createMockGroceriesData>>(
+          listKey,
+          (prev) =>
+            prev && { ...prev, recurringGroceries: [{ ...recurring, name: "Rye", version: 2 }] }
+        );
+      });
+      await act(async () => answer.resolve({ recurringGrocery: recurring, grocery: line }));
+      await settled();
+
+      expect(list()?.groceries).toEqual([expect.objectContaining({ name: "Rye", version: 2 })]);
+      expect(list()?.recurringGroceries).toEqual([
+        expect.objectContaining({ name: "Rye", version: 2 }),
+      ]);
+    });
+  });
+
   it("does not put a recurring definition back after its recurringDeleted event", async () => {
     queryClient.setQueryData(
       ["groceries", "list"],

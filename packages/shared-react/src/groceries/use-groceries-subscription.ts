@@ -10,8 +10,9 @@ import { useTRPC } from "../trpc";
 import {
   applyCreatedGroceriesToCache,
   markGone,
-  mergeGroceries,
+  mergeServerRows,
   removeGoneGroceries,
+  upsertServerRows,
 } from "./use-groceries-mutations";
 
 type Payload<E extends EventName<GroceriesRealtime>> = PayloadOf<GroceriesRealtime, E>;
@@ -33,25 +34,10 @@ export function useGroceriesSubscription() {
       queryClient.setQueryData<GroceriesData>(listKey, (prev) => {
         if (!prev) return prev;
 
-        const existing = prev.groceries ?? [];
-        const incoming = new Map(payload.groceries.map((g) => [g.id, g]));
         // A held row no newer than the server's is the server's: an offline add whose name split.
-        const held = existing.map((g) => {
-          const server = incoming.get(g.id);
-
-          return server && server.version >= g.version ? server : g;
-        });
-        const newGroceries = payload.groceries.filter(
-          (g) => !existing.some((eg) => eg.id === g.id)
-        );
-
-        if (newGroceries.length === 0 && held.every((g, index) => g === existing[index])) {
-          return prev;
-        }
-
         return {
           ...prev,
-          groceries: applyCreatedGroceriesToCache(held, newGroceries),
+          groceries: applyCreatedGroceriesToCache(prev.groceries, payload.groceries),
         };
       });
     },
@@ -64,12 +50,7 @@ export function useGroceriesSubscription() {
         if (!prev) return prev;
 
         // An echo older than the cached row is a write this client already went past.
-        const cached = new Map(prev.groceries.map((g) => [g.id, g.version]));
-        const changed = payload.changedGroceries.filter(
-          (g) => g.version >= (cached.get(g.id) ?? g.version)
-        );
-
-        return { ...prev, groceries: mergeGroceries(prev.groceries, changed) };
+        return { ...prev, groceries: mergeServerRows(prev.groceries, payload.changedGroceries) };
       });
     },
   });
@@ -87,15 +68,11 @@ export function useGroceriesSubscription() {
 
         const { grocery: newGrocery, recurringGrocery: newRecurring } = payload;
 
-        const groceries = prev.groceries.some((g) => g.id === newGrocery.id)
-          ? prev.groceries.map((g) => (g.id === newGrocery.id ? newGrocery : g))
-          : applyCreatedGroceriesToCache(prev.groceries, [newGrocery]);
-
-        const recurringGroceries = prev.recurringGroceries.some((r) => r.id === newRecurring.id)
-          ? prev.recurringGroceries.map((r) => (r.id === newRecurring.id ? newRecurring : r))
-          : [newRecurring, ...prev.recurringGroceries];
-
-        return { ...prev, groceries, recurringGroceries };
+        return {
+          ...prev,
+          groceries: applyCreatedGroceriesToCache(prev.groceries, [newGrocery]),
+          recurringGroceries: upsertServerRows(prev.recurringGroceries, [newRecurring]),
+        };
       });
     },
   });
@@ -110,10 +87,8 @@ export function useGroceriesSubscription() {
 
         return {
           ...prev,
-          groceries: prev.groceries.map((g) => (g.id === updatedGrocery.id ? updatedGrocery : g)),
-          recurringGroceries: prev.recurringGroceries.map((r) =>
-            r.id === updatedRecurring.id ? updatedRecurring : r
-          ),
+          groceries: mergeServerRows(prev.groceries, [updatedGrocery]),
+          recurringGroceries: mergeServerRows(prev.recurringGroceries, [updatedRecurring]),
         };
       });
     },
