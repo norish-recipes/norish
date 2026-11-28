@@ -9,6 +9,9 @@ export const CookbookTitleSchema = z.string().trim().min(1).max(120);
 /** How many Ingredients one Library search can be narrowed to. */
 export const MAX_FILTER_INGREDIENTS = 20;
 
+/** How many households the Library's From filter can name at once. */
+export const MAX_FILTER_HOUSEHOLDS = 50;
+
 /** How many member titles a cookbook's derived description names. */
 export const COOKBOOK_DESCRIPTION_TITLE_LIMIT = 6;
 
@@ -230,7 +233,7 @@ export const LibraryListInputSchema = RecipeListInputSchema.extend({
     .describe("Keep recipes with a line naming each Ingredient, or a kind of it. Recipes only."),
   from: z
     .array(z.uuid())
-    .max(50)
+    .max(MAX_FILTER_HOUSEHOLDS)
     .optional()
     .describe(
       "Keep what these households own: the caller's own, or one with a live recipe share to it."
