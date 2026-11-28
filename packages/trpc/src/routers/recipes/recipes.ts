@@ -451,7 +451,7 @@ const deleteProcedure = authedProcedure
 
     // Their plan entries went too, and the links those had.
     await announceRemovedShareLinks(removedShareLinks);
-    await announceSharedPlansChanged(changedPlans);
+    announceSharedPlansChanged(changedPlans);
 
     if (staleIds.length > 0) {
       log.info({ userId: ctx.user.id, recipeIds: staleIds }, "Kept recipes edited elsewhere");

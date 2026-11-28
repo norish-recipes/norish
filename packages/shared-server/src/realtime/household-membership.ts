@@ -26,7 +26,7 @@ export async function announceMovedContent(moved: MovedContent): Promise<void> {
   if (moved.recipeIds.length === 0 && moved.cookbookIds.length === 0) return;
   await announceSharedViewChanged([moved.from, moved.to]);
   // A moved recipe is no longer the old household's own, which its shared plan names by.
-  if (moved.recipeIds.length > 0) await announceSharedPlansChanged([moved.from, moved.to]);
+  if (moved.recipeIds.length > 0) announceSharedPlansChanged([moved.from, moved.to]);
 }
 
 /** Drops the household cache and older cursors, tells the mover, its Scope Change (ADR-0033),

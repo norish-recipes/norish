@@ -118,5 +118,5 @@ export async function publishEnrichmentRecipeUpdated(
     await recipes.publish("updated", { recipe }, shared);
   }
   // A new picture shows on the shared plans planning it; no other enrichment changes what they show.
-  if (data.kind === "image-generation") await announcePlannedRecipesChanged([recipe.id]);
+  if (data.kind === "image-generation") announcePlannedRecipesChanged([recipe.id]);
 }

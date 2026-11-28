@@ -78,9 +78,7 @@ export async function announceRecipeUpdated(
     const audience = await acrossShares(await policyAudience(stored.householdId));
 
     void recipes.publish("updated", { recipe: stored }, audience);
-    void announcePlannedRecipesChanged([recipeId]).catch((err: unknown) =>
-      log.warn({ err, recipeId }, "Shared plans not told of a recipe change")
-    );
+    announcePlannedRecipesChanged([recipeId]);
   }
 
   return stored;
