@@ -7,9 +7,8 @@ import type { PublicSharedViewDTO, SavedCopyDto } from "@norish/shared/contracts
 
 import { usePlatform } from "../platform";
 import { useTRPC } from "../trpc";
-import { retryUnlessNotFound } from "../trpc/not-found";
 import { queryInputOf } from "../trpc/query-input";
-import { sharedViewInput } from "./use-shared-view-query";
+import { SHARED_VIEW_FRESHNESS, sharedViewInput } from "./use-shared-view-query";
 
 /** Per kind, under `recipes.savedCopy`: the button's Save, Open copy and Open of an original the
  * reader may use, and what a failed save says (only that it did not happen). */
@@ -64,9 +63,12 @@ export function useSharedCopy(source: CopySource | null): SharedCopy {
   const link =
     source && "token" in source ? sharedViewInput(source.token, source.recipeId ?? null) : null;
   const thing = source && "kind" in source ? source : null;
-  const linkRead = trpc.shareLinks.getShared.queryOptions(link ?? skipToken);
+  const linkRead = {
+    ...trpc.shareLinks.getShared.queryOptions(link ?? skipToken),
+    ...SHARED_VIEW_FRESHNESS,
+  };
   const thingRead = trpc.householdShares.copy.queryOptions(thing ?? skipToken);
-  const { data: view } = useQuery({ ...linkRead, retry: retryUnlessNotFound });
+  const { data: view } = useQuery(linkRead);
   const { data: held } = useQuery(thingRead);
   const copy = link ? view?.copy : held;
   const kind = thing?.kind ?? view?.kind ?? "recipe";

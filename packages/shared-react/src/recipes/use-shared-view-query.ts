@@ -11,6 +11,10 @@ import { retryUnlessNotFound } from "../trpc/not-found";
 export const sharedViewInput = (token: string, recipeId: string | null) =>
   recipeId ? { token, recipeId } : { token };
 
+/** How every screen reads a Share Link: the server's answer of now, read at each opening and
+ * dropped once no screen shows it, since the link can be revoked at any time. */
+export const SHARED_VIEW_FRESHNESS = { retry: retryUnlessNotFound, staleTime: 0, gcTime: 0 };
+
 /** What a Share Link shows: its recipe, cookbook or planned recipe, or with `recipeId` a recipe of
  * its cookbook. */
 export function useSharedViewQuery(
@@ -20,7 +24,7 @@ export function useSharedViewQuery(
   const trpc = useTRPC();
   const query = useQuery({
     ...trpc.shareLinks.getShared.queryOptions(sharedViewInput(token, recipeId)),
-    retry: retryUnlessNotFound,
+    ...SHARED_VIEW_FRESHNESS,
   });
 
   return { view: query.data ?? null, isLoading: query.isLoading, error: query.error };
