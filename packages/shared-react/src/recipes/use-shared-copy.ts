@@ -19,9 +19,8 @@ const WORDS = {
   plannedRecipe: { save: "addToPlan", open: "openPlan", notSaved: "notPlanned" },
 } as const satisfies Record<SavedCopyDto["kind"], Record<"save" | "open" | "notSaved", string>>;
 
-/** Where a copy is saved from: a Share Link (its token, with `recipeId` a recipe of its cookbook),
- * or a recipe, cookbook or planned recipe the reader views only through a Household Share; a
- * planned recipe's copy is the reader's own entry, Add to plan. */
+/** Where a copy is saved from: a Share Link (`recipeId` a recipe of its cookbook), or something seen
+ * only through a Household Share; a planned recipe's copy is an own entry (Add to plan). */
 export type CopySource =
   | { token: string; recipeId?: string | null }
   | { kind: "recipe" | "cookbook" | "plannedRecipe"; id: string };

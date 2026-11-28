@@ -15,9 +15,8 @@ const copyRoute = (copy: SavedCopyDto) =>
       ? calendarDayRoute(copy.date)
       : recipeRoute(copy.id);
 
-/** Save, or Open copy, as an icon-only glass header button where the heart goes, on a recipe or
- * cookbook the household views only through a Household Share; Add to plan, or Open plan, for a
- * shared plan's entry. None on anything else. */
+/** Save or Open copy as a glass header button in the heart's place, for a `source` seen only
+ * through a Household Share; Add to plan or Open plan for a shared plan's entry. */
 export function useCopyHeaderItem(
   source: { kind: "recipe" | "cookbook" | "plannedRecipe"; id: string } | null
 ): NativeStackHeaderItem[] {

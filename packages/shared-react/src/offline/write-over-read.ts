@@ -34,10 +34,8 @@ export function writeOverReads<TData>(
   }
 }
 
-/**
- * Sets a read's data, dated `updatedAt` (now by default), still marked for a reread when it was:
- * `setQueryData` clears `isInvalidated`, and a read not shown then would mount without one.
- */
+/** Sets a read's data, dated `updatedAt` (now by default), still marked for a reread when it was:
+ * `setQueryData` clears `isInvalidated`, and a read not shown then would mount without one. */
 export function setKeepingReread<TData>(
   queryClient: QueryClient,
   queryKey: QueryKey,

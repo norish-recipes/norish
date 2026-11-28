@@ -11,9 +11,8 @@ const TITLE_FADE = 28;
 /** How far the list scrolls before it counts as scrolled, for what changes at rest and away. */
 export const SCROLLED_PAST = 8;
 
-/** A tab root's title on the bar's line, left (App Store style), moving up and fading with the
- * list's `offset`; its bar items beside the avatar menu, always last. `drawsTitle` false keeps
- * the title for VoiceOver alone. */
+/** A tab root's title, left on the bar's line, fading up with the list's `offset`; its items sit
+ * beside the avatar menu, last. `drawsTitle` false keeps the title for VoiceOver alone. */
 export function TabRootHeader({
   title,
   items = [],

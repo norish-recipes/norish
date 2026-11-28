@@ -122,9 +122,8 @@ export function accessoryScreen(
   return { path: tabOf(lastNonRecipePath) ? TAB_ROUTES.recipes.root : lastNonRecipePath };
 }
 
-/** The accessory for `screen`: Cook on a recipe, Add to pantry while the Groceries page shows the
- * Pantry (`groceries`, sheets too), else the tab's own; `editableCookbook` is one the Reader may edit,
- * `calendarAdds` whether the plan the calendar shows takes a new entry. */
+/** The accessory for `screen`: Cook on a recipe, Add to pantry on the Pantry, else the tab's own;
+ * none on a cookbook the Reader may not edit, nor on a calendar plan that takes no entry. */
 export function accessoryPlan(
   { path, recipeId, search }: AccessoryScreen,
   hasTimers: boolean,

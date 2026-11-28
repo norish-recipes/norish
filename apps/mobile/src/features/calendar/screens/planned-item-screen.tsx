@@ -24,9 +24,8 @@ import {
 import { isRecipeItem, isRecipeOutOfView } from "@norish/shared-react/calendar/todays-meals";
 import { usePlatform } from "@norish/shared-react/platform";
 
-/** A planned item's sheet: a draft of its note's text, day and slot that Save writes as one change
- * and Close drops, its recipe, its groceries, its Share Links, and Remove after a confirm. Only the
- * Reader's own entry has one: a shared plan's closes, offering nothing. */
+/** An own entry's sheet: a draft of its text, day and slot that Save writes as one change, its
+ * recipe, groceries, Share Links and Remove. A shared plan's entry closes it, offering nothing. */
 export function PlannedItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { calendarData, isRead } = useCalendarRangeQuery();

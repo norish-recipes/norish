@@ -21,11 +21,8 @@ export type PlanChoice = { key: string; plan: SharedPlan | undefined } & (
   | { kind: "all"; message: "both" | "all" }
 );
 
-/**
- * The calendar's plan switch: the plan shown, its choices (none while no meal plan is shared with
- * the Reader's household) and the select. A plan whose share ended, or one chosen in another
- * household, falls back to the Reader's own.
- */
+/** The calendar's plan switch: the plan shown, its choices (none while no plan is shared) and the
+ * select. A plan whose share ended, or one chosen in another household, falls back to the own. */
 export function usePlanSwitch() {
   const { householdId, planSharers } = usePermissions(({ householdId, planSharers }) => ({
     householdId,

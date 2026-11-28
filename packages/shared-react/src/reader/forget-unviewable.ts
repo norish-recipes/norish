@@ -77,12 +77,8 @@ function namedId(queryKey: QueryKey) {
   ].find((id): id is string => typeof id === "string");
 }
 
-/**
- * Takes out of every cached read what `access` no longer lets the Reader view: an ended or expired
- * share's recipes and cookbooks, or a left household's. Lists lose the rows; a read of one goes,
- * unless a page shows it, which then rereads it gone. Unknown permissions change nothing. A recipe
- * of a household sharing only its plan stays in its own reads while a cached entry names it.
- */
+/** Takes out of every cached read what `access` no longer shows (unknown: nothing); a recipe seen
+ * only through a shared plan stays in its own reads while a cached entry names it. */
 export function forgetUnviewable(
   queryClient: QueryClient,
   trpc: ReturnType<typeof useTRPC>,
@@ -124,9 +120,8 @@ export function forgetUnviewable(
   }
 }
 
-/** A plan's entries go with its share: from every cached range, those of a household neither the
- * Reader's nor sharing its plan now, and the ranges of a plan not shared now go whole (`gone`).
- * Answers the recipes the entries left name. */
+/** Strips every cached range of entries whose plan is not shown now, a range of an ended plan
+ * going whole (`gone`); answers the recipes the entries left name. */
 function forgetSharedEntries(
   queryClient: QueryClient,
   trpc: ReturnType<typeof useTRPC>,

@@ -76,9 +76,8 @@ export function SharedCopyPill({ token, recipeId }: { token: string; recipeId: s
   );
 }
 
-/** Save on a recipe or cookbook the reader's household views through a Household Share, and Add
- * to plan beside it on a recipe opened from a shared plan's entry (`entryId`): over the nav on a
- * phone, bottom-left beside Cook; bottom-right from tablet width up. */
+/** Save on a recipe or cookbook seen through a Household Share, and Add to plan beside it from a
+ * shared plan's entry (`entryId`): bottom-left over the nav on a phone, bottom-right wider. */
 export function HouseholdCopyPill({
   kind,
   id,
