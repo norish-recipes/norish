@@ -225,6 +225,12 @@ export const RecipeListInputSchema = z.object({
     .min(1)
     .optional()
     .describe("Optional maximum cooking time in minutes."),
+  usable: z
+    .boolean()
+    .optional()
+    .describe(
+      "Only recipes the caller may plan, favourite or file, leaving out those it only sees through a Household Share."
+    ),
 });
 
 export const RecipeListResultSchema = z.object({

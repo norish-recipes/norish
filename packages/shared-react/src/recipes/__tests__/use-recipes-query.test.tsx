@@ -76,6 +76,14 @@ describe("useRecipesQuery", () => {
     server.getPending.mockReset().mockResolvedValue([]);
   });
 
+  it("asks only for the recipes the reader may use, which a picker plans or files", async () => {
+    server.list.mockResolvedValue({ recipes: [SOUP], total: 1, nextCursor: null });
+    const result = render();
+
+    await waitFor(() => expect(result.current.recipes).toEqual([SOUP]));
+    expect(server.list).toHaveBeenCalledWith(expect.objectContaining({ usable: true }));
+  });
+
   it("reads the recipes and their total", async () => {
     const recipes = [recipe("r1", "Pasta"), recipe("r2", "Pizza")];
 

@@ -2550,6 +2550,10 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 9007199254740991
+                  },
+                  "usable": {
+                    "description": "Only recipes the caller may plan, favourite or file, leaving out those it only sees through a Household Share.",
+                    "type": "boolean"
                   }
                 }
               }

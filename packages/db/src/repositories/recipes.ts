@@ -652,12 +652,16 @@ export async function listRecipes(
     pantryOnly?: boolean;
     /** With `pantryOnly`, the lines read through the reader's catalogue (`lineReadingsOf`). */
     lineReadings?: LineReadings;
+    /** Only what the reader may use, as a picker that plans or files offers: no shared recipe. */
+    usable?: boolean;
   }
 ): Promise<{ recipes: RecipeDashboardDTO[]; total: number }> {
   const whereConditions: any[] = [];
 
   // Apply view policy filtering
-  const policyCondition = await buildViewPolicyCondition(ctx);
+  const policyCondition = options?.usable
+    ? await buildPolicyCondition(ctx, recipes.householdId, "use")
+    : await buildViewPolicyCondition(ctx);
 
   if (policyCondition) {
     whereConditions.push(policyCondition);

@@ -124,6 +124,7 @@ export const listProcedure = authedProcedure
       minRating,
       maxCookingTime,
       categories,
+      usable,
     } = input;
 
     log.debug({ userId: ctx.user.id, cursor, limit }, "Listing recipes");
@@ -141,7 +142,8 @@ export const listProcedure = authedProcedure
       sortMode as SortOrder,
       minRating,
       maxCookingTime,
-      categories
+      categories,
+      { usable }
     );
 
     log.debug({ count: result.recipes.length, total: result.total }, "Listed recipes");

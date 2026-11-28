@@ -51,6 +51,7 @@ type RecipesQueryResult = {
   invalidate: () => Promise<void>;
 };
 
+/** The recipes a picker offers to plan or file: only those the reader may use. */
 export function useRecipesQuery(filters: RecipeFilters = {}): RecipesQueryResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -82,6 +83,8 @@ export function useRecipesQuery(filters: RecipeFilters = {}): RecipesQueryResult
       sortMode,
       minRating,
       maxCookingTime,
+      // Every caller picks what to plan or file, which a recipe only shared can't be.
+      usable: true,
     },
     {
       getNextPageParam: (lastPage) => lastPage.nextCursor,

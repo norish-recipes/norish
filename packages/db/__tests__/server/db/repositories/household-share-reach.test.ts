@@ -278,6 +278,34 @@ describe("recipe Household Shares and the view condition", () => {
     expect(await listCookbookTitlesByRecipeIds(viewer(jones), [soup, stew])).toEqual(new Map());
   });
 
+  it("lists a picker only the recipes the reader may use", async () => {
+    await share(smith, jones);
+    const list = (usable: boolean) =>
+      listRecipes(
+        viewer(jones),
+        50,
+        0,
+        undefined,
+        undefined,
+        undefined,
+        "OR",
+        "dateDesc",
+        undefined,
+        undefined,
+        undefined,
+        { usable }
+      );
+
+    const ids = async (usable: boolean) =>
+      (await list(usable)).recipes
+        .map((r) => r.id)
+        .filter((id) => [stew, soup, pie].includes(id))
+        .sort();
+
+    expect(await ids(false)).toEqual([soup, stew].sort());
+    expect(await ids(true)).toEqual([soup]);
+  });
+
   it("knows a copy saved from the share by the recipe or cookbook it came from", async () => {
     const copy = (await createTestRecipe(jones, { name: "Stew" })).id;
     const book = (await createCookbook({ userId: jones, title: "Smiths'" })).id;
