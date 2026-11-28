@@ -151,7 +151,7 @@ describe("rights", () => {
     recipePolicy: { view: "household", edit: "household", delete: "household" },
     recipeSharers: [{ id: "smiths", name: "The Smiths", expiresAt: null }],
   };
-  const NONE = { canUse: false, canEdit: false, canDelete: false, sharedFrom: null };
+  const NONE = { canUse: false, canEdit: false, canDelete: false, sharedFrom: null, listed: false };
 
   it("allows nothing while the permissions are not read", () => {
     expect(selectRights(undefined, "readers-household")).toEqual(NONE);
@@ -167,6 +167,7 @@ describe("rights", () => {
       canEdit: true,
       canDelete: true,
       sharedFrom: null,
+      listed: true,
     });
   });
 
@@ -174,6 +175,7 @@ describe("rights", () => {
     expect(selectRights(normalizePermissionsData(SHARED), "smiths")).toEqual({
       ...NONE,
       sharedFrom: SHARED.recipeSharers[0],
+      listed: true,
     });
   });
 
@@ -181,6 +183,7 @@ describe("rights", () => {
     const joneses = { id: "joneses", name: "The Joneses", expiresAt: null };
     const plan = normalizePermissionsData({ ...SHARED, planSharers: [joneses] });
 
+    // A recipe only a shared plan shows lists nowhere.
     expect(selectRights(plan, "joneses")).toEqual({ ...NONE, sharedFrom: joneses });
   });
 });
