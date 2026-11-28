@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
 import { useCardActions } from "@/hooks/use-card-actions";
 import { useCopyHeaderItem } from "@/hooks/use-copy-header-item";
+import { backHeaderItem } from "@/lib/back-header-item";
 import { useTabScroll } from "@/lib/use-tab-scroll";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
@@ -221,14 +222,26 @@ function SharedCookbookCards({ token, id, cookbook: view }: SharedCookbookProps)
 
 /** A cookbook's page: the Library scoped to it, under its cover and title. */
 export function CookbookScreen() {
+  const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { cookbook, isNotFound } = useCookbookQuery(id ?? "");
-
-  if (isNotFound) return <CookbookNotFound />;
-
-  return cookbook ? (
+  const page = isNotFound ? (
+    <CookbookNotFound />
+  ) : cookbook ? (
     <CookbookPage key={cookbook.id} cookbook={cookbook} />
   ) : (
     <CookbookPageSkeleton />
+  );
+
+  // Back in every state: a copy opened from a link is the first screen of its stack.
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          unstable_headerLeftItems: () => [backHeaderItem("cookbook-back", () => router.back())],
+        }}
+      />
+      {page}
+    </>
   );
 }
