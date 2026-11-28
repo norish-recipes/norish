@@ -10,3 +10,5 @@
 - [ ] **Fill only:** the typed amount stays, nothing is added until the user adds it, the keyboard stays up.
 - [ ] **Glass:** no solid strip behind the chips.
 - [ ] **Tests:** a component test for the fill and the amount; device check on the iOS Simulator.
+
+A grocery added and then cleared while offline is not offered as a Completion until the app reconnects, because the names read is not updated optimistically (accepted).
