@@ -16,6 +16,7 @@ import { patchDashboardRecipeFromFull } from "@norish/shared/contracts/zod";
 import type { InfiniteRecipeData } from "./library-cache";
 import { olderThanHeld } from "../offline/version-order";
 import { usePlatform } from "../platform/platform";
+import { normalizePermissionsData, selectSharedFrom } from "../reader";
 import { rereadInWindow, useRealtimeSubscription } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
 import { useRecipeSelection } from "./selection-store";
@@ -109,6 +110,12 @@ export function useRecipeOutcomesSubscription() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { toast, navigation } = usePlatform();
+  // Read at the event, so a subscription made before the permissions arrived still knows them.
+  const sharedFrom = (householdId: string) =>
+    selectSharedFrom(
+      normalizePermissionsData(queryClient.getQueryData(trpc.permissions.get.queryKey())),
+      householdId
+    );
   const {
     setAllRecipesData,
     invalidate,
@@ -136,6 +143,8 @@ export function useRecipeOutcomesSubscription() {
       removePendingRecipe(pendingId);
       setAllRecipesData(prependRecipes([payload.recipe]));
       rereadDiscover(queryClient, trpc);
+      // A Household Share notifies nobody: another household's import just appears.
+      if (sharedFrom(payload.recipe.householdId)) return;
       toast.show({
         severity: payload.incomplete ? "warning" : "success",
         title: toast.translate("recipes.toasts.imported"),

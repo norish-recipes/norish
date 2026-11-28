@@ -89,6 +89,7 @@ vi.mock("../../trpc", () => ({
       },
     },
     cookbooks: { recipes: { pathKey: () => [["cookbooks", "recipes"]] } },
+    permissions: { get: { queryKey: () => [["permissions", "get"], { type: "query" }] } },
     config: {
       categories: { queryKey: () => CATEGORIES_KEY },
       tags: { queryKey: () => [["config", "tags"]] },
@@ -509,6 +510,19 @@ describe("the recipe list events and recipe outcomes", () => {
     );
     vi.mocked(platform.toast.show).mock.calls[0]![0].onActionPress?.();
     expect(platform.navigation.toRecipe).toHaveBeenCalledWith("recipe-2");
+  });
+
+  it("lists another household's import, shared with the reader's, without a toast", () => {
+    const shared = {
+      recipePolicy: { view: "household", edit: "household", delete: "household" },
+      householdId: "readers-household",
+      recipeSharers: [{ id: "smiths", name: "The Smiths", expiresAt: null }],
+    };
+
+    queryClient.setQueryData([["permissions", "get"], { type: "query" }], shared);
+    emit("onImported", { recipe: dashboardRecipe({ id: "recipe-2", householdId: "smiths" }) });
+
+    expect(platform.toast.show).not.toHaveBeenCalled();
   });
 
   it("confirms a complete import without a warning, naming the recipe", () => {
