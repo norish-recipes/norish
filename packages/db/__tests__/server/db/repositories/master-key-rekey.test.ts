@@ -504,6 +504,8 @@ const PLAIN_COLUMNS: Record<string, string[]> = {
   cuisines: ["name", "name_fold"],
   groceries: ["name", "unit"],
   households: ["name", "join_code"],
+  // An invite's token is kept as its unkeyed SHA-256: no key re-keys it.
+  household_shares: ["expiry_policy", "invite_token_hash"],
   ingredient_ai_changes: ["kind", "undo"],
   ingredient_aliases: ["text", "fold", "locale"],
   ingredient_junk_pile: ["fold", "reason"],
