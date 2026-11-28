@@ -61,16 +61,25 @@ export function useCookbooksMutations(): CookbooksMutationsResult {
     })
   );
   const { mutate: mutateDelete } = deleteMutation;
+  // Every read the tentative patch touched; the lists too, as it cleared derived fields only the
+  // server can answer.
+  const rereadMembership = ({
+    cookbookId,
+    recipeIds,
+  }: {
+    cookbookId: string;
+    recipeIds: string[];
+  }) => {
+    for (const recipeId of recipeIds) invalidateMembership(recipeId);
+    invalidateCookbook(cookbookId);
+    invalidate();
+  };
   const membershipMutation = useMutation(
     trpc.cookbooks.setMembership.mutationOptions({
-      onSuccess: (_data, { cookbookId, recipeIds }) => {
-        for (const recipeId of recipeIds) invalidateMembership(recipeId);
-        invalidateCookbook(cookbookId);
-        // Refetch the lists too: the patch cleared derived fields only the server can answer.
-        invalidate();
-      },
-      onError: (error) => {
-        invalidateUnlessQueued(error);
+      onSuccess: (_data, input) => rereadMembership(input),
+      // Refused whole (a recipe it may not use): the patch goes back with the reread.
+      onError: (error, input) => {
+        if (!shouldPreserveOptimisticUpdate(error)) rereadMembership(input);
         tellRefusal("membership")(error);
       },
     })

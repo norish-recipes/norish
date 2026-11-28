@@ -25,6 +25,17 @@ describe("recipeSwipeActions", () => {
     ]);
   });
 
+  it("takes a shared-back recipe out of the household's own cookbook, by the cookbook's rights", () => {
+    expect(
+      recipeMenuActions({
+        canUse: false,
+        canDelete: false,
+        canRemoveFromCookbook: true,
+        readOnly: false,
+      })
+    ).toEqual(["groceries", "removeFromCookbook"]);
+  });
+
   it("offers nothing on a recipe seen through a Share Link", () => {
     expect(recipeSwipeActions({ canUse: false, canDelete: false, readOnly: true })).toEqual([]);
   });
