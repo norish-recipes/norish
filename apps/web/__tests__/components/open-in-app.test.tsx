@@ -59,4 +59,16 @@ describe("OpenInApp", () => {
     onPage(IPHONE);
     expect(screen.queryByTestId("open-in-app")).not.toBeInTheDocument();
   });
+
+  it("opens another server page in the app under its hint, as an invite's sign-in does", () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(IPHONE);
+    window.history.replaceState(null, "", "/login?callbackUrl=%2Finvite%2Fabc");
+    render(<OpenInApp hint="hint" path="/invite/abc" />);
+
+    expect(screen.getByTestId("open-in-app")).toHaveAttribute(
+      "href",
+      `norish://invite/abc?server=${encodeURIComponent(window.location.origin)}`
+    );
+    expect(screen.getByText("hint")).toBeInTheDocument();
+  });
 });

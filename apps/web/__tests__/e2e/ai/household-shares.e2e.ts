@@ -2,6 +2,7 @@
 // only their admin can accept, the admin accepts, both households see it live, and either ends it.
 import { randomUUID } from "node:crypto";
 import type { BrowserContext, Page } from "@playwright/test";
+import { devices } from "@playwright/test";
 
 import type { SessionCookies } from "../harness/auth";
 import type { ThrowawayUser } from "./admin-users-support";
@@ -97,6 +98,23 @@ test("one household invites, the other's admin accepts, both see the share, and 
 
     await strangerPage.goto(url);
     await expect(strangerPage).toHaveURL(/\/login/);
+    await expect(strangerPage.getByTestId("open-in-app")).toHaveCount(0);
+
+    // A phone signed out on the web gets the app at the sign-in, and nothing of the invite.
+    const phone = await browser.newContext({ ...devices["iPhone 13"], baseURL: aiStack.baseURL });
+
+    contexts.push(phone);
+    const phonePage = await phone.newPage();
+    const invitePath = new URL(url).pathname.slice(1);
+
+    await phonePage.goto(url);
+    await expect(phonePage).toHaveURL(/\/login/);
+    await expect(phonePage.getByTestId("open-in-app")).toHaveAttribute(
+      "href",
+      `norish://${invitePath}?server=${encodeURIComponent(new URL(aiStack.baseURL).origin)}`
+    );
+    await expect(phonePage.getByText("Sign in to open this invite")).toBeVisible();
+    await expect(phonePage.getByText(sharingName)).toHaveCount(0);
 
     // A member sees who shares what, and that only their admin can accept.
     await member.page.goto(url);

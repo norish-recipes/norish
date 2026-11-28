@@ -1,5 +1,6 @@
 "use client";
 
+import { OpenInApp } from "@/components/shared/open-in-app";
 import { Separator } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
@@ -20,6 +21,8 @@ interface LoginScreenProps {
   registrationEnabled?: boolean;
   /** Sent here from a signed-in page whose session the server no longer knows. */
   sessionEnded?: boolean;
+  /** Signing in to open an invite: a phone is offered the app too, which shows nothing of it. */
+  invite?: boolean;
 }
 
 export function LoginScreen({
@@ -28,6 +31,7 @@ export function LoginScreen({
   autoSignInProvider,
   registrationEnabled = false,
   sessionEnded = false,
+  invite = false,
 }: LoginScreenProps) {
   const t = useTranslations("auth.login");
 
@@ -52,6 +56,7 @@ export function LoginScreen({
       subtitle={t("subtitle")}
       title={t("heading")}
     >
+      {invite ? <OpenInApp hint={t("inviteInApp")} path={callbackUrl} /> : null}
       {hasCredential && (
         <EmailPasswordForm callbackUrl={callbackUrl} registrationEnabled={registrationEnabled} />
       )}
