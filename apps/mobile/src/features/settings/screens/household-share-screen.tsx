@@ -36,6 +36,9 @@ import { InviteLinkBody } from "./household-share-new-screen";
 
 type Side = "given" | "received";
 
+/** A renewed invite's link, shown once until the sheet closes. */
+type Invite = { url: string; share: HouseholdShareDto };
+
 /** One share's sheet: an invite, the admin's manage or extend form, or a share only looked at. */
 export function HouseholdShareScreen() {
   const { id, side: sideParam } = useLocalSearchParams<{ id: string; side: string }>();
@@ -44,6 +47,8 @@ export function HouseholdShareScreen() {
   const navigation = useNavigation();
   const { given, received, isRead } = useHouseholdShares();
   const share = (side === "received" ? received : given).find((each) => each.id === id);
+  // Held here, as the renewal's new version remounts the sheet below.
+  const [invite, setInvite] = useState<Invite | null>(null);
 
   // Ended elsewhere, or gone with a merge: the sheet closes.
   useEffect(() => {
@@ -51,11 +56,27 @@ export function HouseholdShareScreen() {
   }, [isRead, share, navigation, router]);
 
   return share ? (
-    <ShareSheet key={`${share.id}:${share.version}`} share={share} side={side} />
+    <ShareSheet
+      key={`${share.id}:${share.version}`}
+      invite={invite}
+      share={share}
+      side={side}
+      onInvite={setInvite}
+    />
   ) : null;
 }
 
-function ShareSheet({ share, side }: { share: HouseholdShareView; side: Side }) {
+function ShareSheet({
+  share,
+  side,
+  invite,
+  onInvite,
+}: {
+  share: HouseholdShareView;
+  side: Side;
+  invite: Invite | null;
+  onInvite: (invite: Invite) => void;
+}) {
   const text = useText();
   const router = useRouter();
   const toUrl = useServerUrl();
@@ -65,7 +86,6 @@ function ShareSheet({ share, side }: { share: HouseholdShareView; side: Side }) 
   const { renewInvite, changeShare, extendShare, endShare, pending } = useHouseholdShareMutations();
   const [what, setWhat] = useState<What>({ recipes: share.recipes, mealPlan: share.mealPlan });
   const [extendFor, setExtendFor] = useState<ExpiryPolicy>(share.expiryPolicy);
-  const [invite, setInvite] = useState<{ url: string; share: HouseholdShareDto } | null>(null);
   const { say } = useShareText();
   const copy = householdShareEndCopy(share, side);
   const end = destructiveAction(text(`${SHARES}.endShare`), () =>
@@ -94,7 +114,7 @@ function ShareSheet({ share, side }: { share: HouseholdShareView; side: Side }) 
                 onPress: async () => {
                   const answer = await renewInvite(share);
 
-                  if (answer) setInvite({ url: toUrl(answer.url), share: answer.share });
+                  if (answer) onInvite({ url: toUrl(answer.url), share: answer.share });
                 },
               }
             : { label: text("common.actions.done"), onPress: done }
