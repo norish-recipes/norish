@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 
 import type { HouseholdSettingsDto } from "@norish/shared/contracts/dto/household";
 import type { JoinRefusal } from "@norish/shared/lib/join-refusals";
-import { joinRefusalOf } from "@norish/shared/lib/join-refusals";
+import { refusalOf } from "@norish/shared/lib/trpc-errors";
 
 import { wentThrough } from "../offline/settled";
 import { usePlatform } from "../platform";
@@ -53,7 +53,7 @@ export function useHouseholdMutations(): HouseholdMutationsResult {
   // A refused join says only its outcome, in the reader's language; any other failure as the
   // server gave it.
   const onJoinError = (error: unknown) => {
-    const refusal = error instanceof Error ? joinRefusalOf(error.message) : undefined;
+    const refusal = refusalOf(error, JOIN_REFUSAL_COPY);
 
     if (!refusal) return onError("join")(error);
     void invalidate();

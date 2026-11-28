@@ -8,7 +8,6 @@ import {
   fakePlatformAdapter,
 } from "@norish/shared-react/platform/testing";
 import { useActiveAllergies, useHouseholdMutations } from "@norish/shared-react/reader";
-import { JOIN_REFUSALS } from "@norish/shared/lib/join-refusals";
 
 import { keyOf, resetTRPCFake, trpcCalls } from "../../trpc/testing";
 import {
@@ -144,7 +143,10 @@ describe("useHouseholdMutations", () => {
 
       await act(async () => void result.current.joinHousehold("123456"));
       await act(async () =>
-        trpcCalls["households.join"]![0]!.deferred.reject(new Error(JOIN_REFUSALS[refusal]))
+        trpcCalls["households.join"]![0]!.deferred.reject(
+          // Read by its code, whatever the server's sentence says.
+          Object.assign(new Error("Reworded"), { data: { refusal } })
+        )
       );
 
       await waitFor(() =>

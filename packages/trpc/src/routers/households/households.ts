@@ -37,6 +37,7 @@ import { JoinCodeSchema } from "@norish/shared/lib/validation/schemas";
 
 import { afterCommit } from "../../after-commit";
 import { authedProcedure } from "../../middleware";
+import { refusedError } from "../../refusal";
 import { router } from "../../trpc";
 import { chaseLeftBehindEvents } from "../caldav/sync-service";
 
@@ -134,7 +135,7 @@ const join = authedProcedure
     const tryKey = await consumeJoinCodeTry(ctx.user.id);
 
     if (!tryKey) {
-      throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: JOIN_REFUSALS.limited });
+      throw refusedError("TOO_MANY_REQUESTS", "limited", JOIN_REFUSALS.limited);
     }
 
     // A malformed code is refused like an unknown one; a real one is checked under the lock.
@@ -153,10 +154,11 @@ const join = authedProcedure
 
     if ("refused" in outcome) {
       if (!badCode) giveBack();
-      throw new TRPCError({
-        code: badCode ? "BAD_REQUEST" : "CONFLICT",
-        message: JOIN_REFUSALS[outcome.refused],
-      });
+      throw refusedError(
+        badCode ? "BAD_REQUEST" : "CONFLICT",
+        outcome.refused,
+        JOIN_REFUSALS[outcome.refused]
+      );
     }
 
     const { householdId } = outcome.joined;

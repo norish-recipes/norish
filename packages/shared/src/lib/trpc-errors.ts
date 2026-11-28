@@ -75,6 +75,24 @@ export function httpStatusOf(error: unknown): number | null {
 /** The header a household-scoped write names the household it was made for in. */
 export const HOUSEHOLD_HEADER = "x-household-id";
 
+/** The refusal code a failed call carries in `data.refusal`, if it is one of `refusals`'. */
+export function refusalOf<R extends string>(
+  error: unknown,
+  refusals: Readonly<Record<R, unknown>>
+): R | undefined {
+  const { data, shape } =
+    (error as
+      | { data?: { refusal?: unknown }; shape?: { data?: { refusal?: unknown } } }
+      | null
+      | undefined) ?? {};
+  const refusal = data?.refusal ?? shape?.data?.refusal;
+
+  return isKeyOf(refusal, refusals) ? refusal : undefined;
+}
+
+const isKeyOf = <R extends string>(key: unknown, record: Readonly<Record<R, unknown>>): key is R =>
+  typeof key === "string" && Object.hasOwn(record, key);
+
 /** The server refused a write made for another household than the caller is in now. */
 export function isOtherHouseholdError(error: unknown): boolean {
   const { data, shape } =

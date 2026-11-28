@@ -33,6 +33,7 @@ import {
 import { SHARE_INVITE_REFUSALS } from "@norish/shared/lib/household-shares";
 
 import { authedProcedure } from "../../middleware";
+import { refusedError } from "../../refusal";
 import { router } from "../../trpc";
 import { sharedCopyProcedures } from "./shared-copies";
 
@@ -101,10 +102,11 @@ const accept = authedProcedure
     const outcome = await acceptHouseholdShare(ctx.user.id, input.token);
 
     if ("refused" in outcome) {
-      throw new TRPCError({
-        code: outcome.refused === "not-admin" ? "FORBIDDEN" : "BAD_REQUEST",
-        message: SHARE_INVITE_REFUSALS[outcome.refused],
-      });
+      throw refusedError(
+        outcome.refused === "not-admin" ? "FORBIDDEN" : "BAD_REQUEST",
+        outcome.refused,
+        SHARE_INVITE_REFUSALS[outcome.refused]
+      );
     }
     log.info({ userId: ctx.user.id, shareId: outcome.share.id }, "Household share accepted");
     if (outcome.ended) await announceHouseholdShare(outcome.ended, "ended");

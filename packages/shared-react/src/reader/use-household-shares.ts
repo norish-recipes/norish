@@ -12,12 +12,8 @@ import type {
 } from "@norish/shared/contracts/dto/household-shares";
 import type { HouseholdShareStatus, ShareInviteRefusal } from "@norish/shared/lib/household-shares";
 import { shareLinkExpiryPolicies } from "@norish/shared/contracts/zod/share-links";
-import {
-  householdShareStatus,
-  SHARE_SETTINGS,
-  SHARE_WORDS,
-  shareInviteRefusalOf,
-} from "@norish/shared/lib/household-shares";
+import { householdShareStatus, SHARE_SETTINGS, SHARE_WORDS } from "@norish/shared/lib/household-shares";
+import { refusalOf } from "@norish/shared/lib/trpc-errors";
 
 import { answered, wentThrough } from "../offline/settled";
 import { usePlatform } from "../platform";
@@ -213,7 +209,7 @@ export function useHouseholdShareMutations() {
         });
       },
       onError: (error) => {
-        const refusal = shareInviteRefusalOf(error.message);
+        const refusal = refusalOf(error, SHARE_INVITE_REFUSAL_COPY);
 
         failed(refusal ? SHARE_INVITE_REFUSAL_COPY[refusal] : `${SHARE_WORDS}.failed.accept`)();
         void queryClient.invalidateQueries({ queryKey: trpc.householdShares.invite.pathKey() });

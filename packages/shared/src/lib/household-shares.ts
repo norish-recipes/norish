@@ -1,20 +1,14 @@
-/** The server's reason for each refused invite; each client shows its own copy for it. */
+/** The server's sentence for each refused invite, for API readers; the apps read its code. */
 export const SHARE_INVITE_REFUSALS = {
   gone: "This invite no longer works",
   used: "This invite has already been used",
   expired: "This invite has expired",
-  own: "This invite is from your own household",
-  already: "This household already shares with yours",
+  own: "This invite is from the same household",
+  already: "These households already share",
   "not-admin": "Only the household admin can accept",
 } as const;
 
 export type ShareInviteRefusal = keyof typeof SHARE_INVITE_REFUSALS;
-
-/** The refusal a failed accept's message names, if it is one. */
-export const shareInviteRefusalOf = (message: string): ShareInviteRefusal | undefined =>
-  (Object.keys(SHARE_INVITE_REFUSALS) as ShareInviteRefusal[]).find(
-    (key) => SHARE_INVITE_REFUSALS[key] === message
-  );
 
 /** The share words every page speaks, which ship outside the settings route too. */
 export const SHARE_WORDS = "common.household.shares";
