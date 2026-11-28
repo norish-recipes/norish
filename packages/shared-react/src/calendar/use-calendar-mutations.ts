@@ -16,6 +16,7 @@ import {
   shouldPreserveOptimisticUpdate,
 } from "../offline/optimistic-updates";
 import { usePlatform } from "../platform/platform";
+import { normalizePermissionsData, selectEntryRights } from "../reader/permission-selectors";
 import { rereadOnceWritesSettle } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
 import { moveItemInRange, moveTargetIndex, upsertItemInRange } from "./calendar-cache-merge";
@@ -33,11 +34,17 @@ export function useCalendarMutations(): CalendarMutationsResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { session, showError } = usePlatform();
-  const { ownRanges, writeRange, upsertItemAcrossRanges, removeItemAcrossRanges, rereadAllRanges } =
-    useCalendarCacheHelpers();
-  // The household whose plan the Reader writes; null until the server has said.
-  const ownHousehold = () =>
-    queryClient.getQueryData(trpc.permissions.get.queryKey())?.householdId ?? null;
+  const {
+    cachedRanges,
+    ownRanges,
+    writeRange,
+    upsertItemAcrossRanges,
+    removeItemAcrossRanges,
+    rereadAllRanges,
+  } = useCalendarCacheHelpers();
+  // What the Reader may write, as the server last said; until it has, nothing.
+  const access = () =>
+    normalizePermissionsData(queryClient.getQueryData(trpc.permissions.get.queryKey()));
 
   // Synchronous, so a second write in the same tick reads this one; a manual write
   // during a cancelled read becomes the state that read reverts to.
@@ -88,9 +95,10 @@ export function useCalendarMutations(): CalendarMutationsResult {
     else if (mayRestore(queryClient, context)) upsertItemAcrossRanges(result.item);
   };
 
-  // The newest copy: a range left behind (narrower, or after a reconnect) can hold an older one.
+  // The newest copy in any plan's range: one left behind (narrower, or after a reconnect) can hold
+  // an older one.
   const findItem = (itemId: string) =>
-    ownRanges()
+    cachedRanges()
       .flatMap(({ items }) => items)
       .filter((item) => item.id === itemId)
       .reduce<PlannedItemFromQuery | undefined>(
@@ -127,10 +135,10 @@ export function useCalendarMutations(): CalendarMutationsResult {
       onMutate: ({ id, date, slot, itemType, recipeId, title }) => {
         const recipe = recipeId ? cachedRecipe(recipeId) : null;
         const userId = session.user?.id ?? "";
-        const householdId = ownHousehold() ?? "";
+        const { householdId } = access();
 
         return writeAcrossRanges((items, range) =>
-          id
+          id && householdId
             ? upsertItemInRange(
                 items,
                 {
@@ -235,31 +243,32 @@ export function useCalendarMutations(): CalendarMutationsResult {
   );
 
   const versionOf = (itemId: string) => findItem(itemId)?.version ?? 1;
-  // An entry known to be on another household's plan is never written, queued or shown changed.
-  const isForeign = (itemId: string) => {
+  // A write the rights answer refuses (unknown, not cached, another plan's) is never sent or shown.
+  const mayChange = (itemId: string) => {
     const found = findItem(itemId);
-    const own = ownHousehold();
 
-    return found?.householdId !== undefined && own !== null && found.householdId !== own;
+    return found !== undefined && selectEntryRights(access(), found.householdId).canChange;
   };
+  const mayPlan = () => access().householdId !== null;
 
   return {
     planRecipe: (date, slot, recipeId) => {
       // Client-minted id, honoured on insert (ADR-0003).
-      mutateCreate({ id: createClientId(), date, slot, itemType: "recipe", recipeId });
+      if (mayPlan())
+        mutateCreate({ id: createClientId(), date, slot, itemType: "recipe", recipeId });
     },
     planNote: (date, slot, title) => {
-      mutateCreate({ id: createClientId(), date, slot, itemType: "note", title });
+      if (mayPlan()) mutateCreate({ id: createClientId(), date, slot, itemType: "note", title });
     },
     deleteItem: (itemId) => {
-      if (!isForeign(itemId)) mutateDelete({ itemId, version: versionOf(itemId) });
+      if (mayChange(itemId)) mutateDelete({ itemId, version: versionOf(itemId) });
     },
     moveItem: (itemId: string, targetDate: string, targetSlot: Slot, targetIndex?: number) => {
-      if (isForeign(itemId)) return;
+      if (!mayChange(itemId)) return;
       mutateMove({ itemId, version: versionOf(itemId), targetDate, targetSlot, targetIndex });
     },
     saveItem: (itemId, changes) => {
-      if (!isForeign(itemId)) mutateEdit({ itemId, version: versionOf(itemId), ...changes });
+      if (mayChange(itemId)) mutateEdit({ itemId, version: versionOf(itemId), ...changes });
     },
   };
 }

@@ -65,6 +65,7 @@ vi.mock("../../trpc", () => ({
 
 type PlannedItemFromQuery = {
   id: string;
+  householdId: string;
   userId: string;
   date: string;
   slot: "Breakfast" | "Lunch" | "Dinner" | "Snack";
@@ -81,9 +82,14 @@ type PlannedItemFromQuery = {
   updatedAt: Date;
 };
 
+const OWN = "household-own";
+const SMITHS = "household-smiths";
+const PERMISSIONS_KEY = [["permissions", "get"], { type: "query" }];
+
 function createMockItem(overrides: Partial<PlannedItemFromQuery> = {}): PlannedItemFromQuery {
   return {
     id: `item-${Math.random().toString(36).slice(2)}`,
+    householdId: OWN,
     userId: "user-1",
     date: "2025-01-15",
     slot: "Breakfast",
@@ -109,11 +115,108 @@ describe("useCalendarMutations", () => {
 
   beforeEach(() => {
     queryClient = createTestQueryClient();
+    queryClient.setQueryData(PERMISSIONS_KEY, {
+      householdId: OWN,
+      recipeSharers: [],
+      planSharers: [{ id: SMITHS, name: "The Smiths", expiresAt: null }],
+    });
   });
 
   function getQueryKey() {
     return [["calendar", "listItems"], { input: { startISO, endISO }, type: "query" }];
   }
+
+  describe("a write the Reader may not make", () => {
+    type Writes = ReturnType<typeof useCalendarMutations>;
+    const theirsKey = [
+      ["calendar", "listItems"],
+      { input: { startISO, endISO, plan: { householdId: SMITHS } }, type: "query" },
+    ];
+    const writes: [string, ReturnType<typeof vi.fn>, (w: Writes) => void][] = [
+      ["a remove", mockDeleteItemMutate, (w) => w.deleteItem("item-1")],
+      ["a move", mockMoveItemMutate, (w) => w.moveItem("item-1", "2025-01-16", "Lunch")],
+      ["a save", mockEditItemMutate, (w) => w.saveItem("item-1", { slot: "Lunch" })],
+    ];
+    const render = () =>
+      renderHook(() => useCalendarMutations(), { wrapper: createTestWrapper(queryClient) });
+    // A scoped write reaches its mutation function a tick later.
+    const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
+    beforeEach(() => {
+      for (const mutation of [mockCreateItemMutate, ...writes.map(([, m]) => m)]) {
+        mutation.mockReset();
+        mutation.mockReturnValue(new Promise(() => {}));
+      }
+    });
+
+    it.each(writes)(
+      "%s waits for the server to say whose plan it is",
+      async (_, mutation, write) => {
+        queryClient.removeQueries({ queryKey: PERMISSIONS_KEY });
+        const held = [createMockItem({ id: "item-1" })];
+
+        queryClient.setQueryData(getQueryKey(), held);
+        const { result } = render();
+
+        act(() => write(result.current));
+        await settle();
+
+        expect(mutation).not.toHaveBeenCalled();
+        expect(queryClient.getQueryData(getQueryKey())).toBe(held);
+      }
+    );
+
+    it("a plan waits for the server to say whose plan it is", async () => {
+      queryClient.removeQueries({ queryKey: PERMISSIONS_KEY });
+      queryClient.setQueryData(getQueryKey(), []);
+      const { result } = render();
+
+      act(() => result.current.planNote("2025-01-15", "Lunch", "Soup"));
+      await settle();
+
+      expect(mockCreateItemMutate).not.toHaveBeenCalled();
+      expect(queryClient.getQueryData(getQueryKey())).toEqual([]);
+    });
+
+    it.each(writes)(
+      "%s of an entry on the other household's plan is never sent",
+      async (_, mutation, write) => {
+        const held = [createMockItem({ id: "item-1", householdId: SMITHS })];
+
+        queryClient.setQueryData(theirsKey, held);
+        const { result } = render();
+
+        act(() => write(result.current));
+        await settle();
+
+        expect(mutation).not.toHaveBeenCalled();
+        expect(queryClient.getQueryData(theirsKey)).toBe(held);
+      }
+    );
+
+    it.each(writes)(
+      "%s of an entry no cached plan holds is never sent",
+      async (_, mutation, write) => {
+        queryClient.setQueryData(getQueryKey(), []);
+        const { result } = render();
+
+        act(() => write(result.current));
+        await settle();
+
+        expect(mutation).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each(writes)("%s of an own entry is sent", async (_, mutation, write) => {
+      queryClient.setQueryData(getQueryKey(), [createMockItem({ id: "item-1" })]);
+      const { result } = render();
+
+      act(() => write(result.current));
+      await settle();
+
+      expect(mutation).toHaveBeenCalledTimes(1);
+    });
+  });
 
   describe("planRecipe and planNote", () => {
     it("calls mutation with correct parameters", async () => {

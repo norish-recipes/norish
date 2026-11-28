@@ -111,6 +111,7 @@ function payload(
 ): PlannedItemWithRecipePayload {
   return {
     id: "item-1",
+    householdId: "ours",
     joinedHouseholdId: null,
     userId: "user-1",
     date: "2026-09-23",
@@ -164,6 +165,8 @@ describe("calendar cache convergence across ranges", () => {
 
   beforeEach(() => {
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    // The Reader's household is known, so its own entries may be written.
+    queryClient.setQueryData([["permissions", "get"], { type: "query" }], { householdId: "ours" });
     useSubscriptionMock.mockReset();
     createItemMutate.mockReset();
     // The dashboard's week and the calendar page's range are both cached; a
@@ -569,6 +572,8 @@ describe("a delete, move or edit with no range", () => {
 
   beforeEach(() => {
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    // The Reader's household is known, so its own entries may be written.
+    queryClient.setQueryData([["permissions", "get"], { type: "query" }], { householdId: "ours" });
     sent.mockReset();
     queryClient.setQueryData(rangeKey(THIS_WEEK.startISO, THIS_WEEK.endISO), WEEK_ITEMS);
     queryClient.setQueryData(rangeKey(CALENDAR_PAGE.startISO, CALENDAR_PAGE.endISO), PAGE_ITEMS);
@@ -673,6 +678,7 @@ describe("a delete, move or edit with no range", () => {
   it.each(WRITES)("sends the newest cached copy's version with a %s", async (write) => {
     // A narrower range left behind holds an older copy, and was cached first.
     queryClient.clear();
+    queryClient.setQueryData([["permissions", "get"], { type: "query" }], { householdId: "ours" });
     queryClient.setQueryData(rangeKey(THIS_WEEK.startISO, THIS_WEEK.endISO), [
       cachedItem({ id: "item-0", date: "2026-09-22", version: 1 }),
     ]);

@@ -251,6 +251,7 @@ const rows = (): Record<string, Row> => ({
 const cached = (): PlannedItemFromQuery[] =>
   Object.entries(rows()).map(([id, row]) => ({
     id,
+    householdId: "h1",
     ...row,
     itemType: "note",
     recipeId: null,
@@ -292,6 +293,8 @@ describe("plan writes made offline, replayed", () => {
   /** Each step on the cache the last left; resolves to what the range then shows. */
   async function offline(steps: Array<(m: M, shown: PlannedItemFromQuery[]) => void>) {
     const queryClient = createTestQueryClient();
+    // The Reader's household is known, so its own entries may be written.
+    queryClient.setQueryData([["permissions", "get"], { type: "query" }], { householdId: "h1" });
     const shown = () => queryClient.getQueryData<PlannedItemFromQuery[]>(RANGE_KEY) ?? [];
 
     queryClient.setQueryData(RANGE_KEY, cached());
@@ -475,10 +478,16 @@ describe("plan writes made offline, replayed", () => {
   });
 
   it("parks a move behind its refused create, never sending it", async () => {
-    await offline([(m) => m.planRecipe("2026-11-11", "Lunch", "gone-recipe")]);
-    const id = await plannedId();
-
-    await offline([(m) => m.moveItem(id, "2026-11-12", "Lunch")]);
+    // The move finds the plan where the create left it in the cache.
+    await offline([
+      (m) => m.planRecipe("2026-11-11", "Lunch", "gone-recipe"),
+      (m, shown) =>
+        m.moveItem(
+          shown.find((item) => item.recipeId === "gone-recipe")!.id,
+          "2026-11-12",
+          "Lunch"
+        ),
+    ]);
     const server = serverOf(rows(), { deletedRecipes: new Set(["gone-recipe"]) });
 
     expect(await replay(server.client)).toMatchObject({ removed: 0, parked: 2, conflicted: [] });
