@@ -6,6 +6,7 @@ import { Ionicons } from "@/components/icon";
 import { OfflineCapsule } from "@/components/offline-capsule";
 import { FitSheet } from "@/components/sheet";
 import { useTokenColor } from "@/hooks/use-token-color";
+import { openAfterSheet, useSheetPresenting } from "@/lib/after-sheet";
 import { useText } from "@/lib/i18n/use-text";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Skeleton } from "heroui-native";
@@ -33,6 +34,7 @@ export function ShareInviteScreen() {
   const text = useText();
   const intl = useIntl();
   const router = useRouter();
+  const sheet = useSheetPresenting();
   const now = useShareClock();
   const muted = useTokenColor("muted");
   const { isOffline } = useConnectivity();
@@ -65,7 +67,14 @@ export function ShareInviteScreen() {
         label: text(`${SHARES}.invite.accept`),
         disabled: !canAccept || isOffline || pending.accept,
         onPress: async () => {
-          if (await acceptInvite(token)) router.back();
+          // The household screen, where the share now shows.
+          if (await acceptInvite(token)) {
+            openAfterSheet(
+              sheet,
+              () => router.back(),
+              () => router.navigate("/settings/household")
+            );
+          }
         },
       }}
       name="share-invite"
