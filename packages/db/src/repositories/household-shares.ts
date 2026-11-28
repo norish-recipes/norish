@@ -1,7 +1,8 @@
 /** Household Shares (ADR-0045): one household opening its recipes and/or meal plan to another. */
 import { createHash, randomBytes } from "node:crypto";
 import type { SQL } from "drizzle-orm";
-import { aliasedTable, and, asc, eq, gt, isNotNull, isNull, lte, or } from "drizzle-orm";
+import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
+import { aliasedTable, and, asc, eq, gt, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 
 import type { Db, DbTransaction } from "@norish/db/drizzle";
 import type {
@@ -120,7 +121,8 @@ function newInvite() {
   };
 }
 
-const bumped = (row: { version: number }) => ({ version: row.version + 1, updatedAt: new Date() });
+/** A write's next version, counted in the query so no write is lost to one read before it. */
+const bumped = () => ({ version: sql`${householdShares.version} + 1`, updatedAt: new Date() });
 
 export function householdShareDto(
   row: HouseholdShareRow,
@@ -227,7 +229,7 @@ async function writtenOpening(
   tx: DbTransaction,
   where: SQL | undefined,
   opensSomething: SQL | undefined,
-  set: Partial<typeof householdShares.$inferInsert>
+  set: PgUpdateSetSource<typeof householdShares>
 ): Promise<ShareWritten | ShareWriteRefusal> {
   const rows = await tx
     .update(householdShares)
@@ -288,7 +290,7 @@ export async function renewHouseholdShareInvite(
     const invite = newInvite();
     const [share] = await tx
       .update(householdShares)
-      .set({ ...invite.columns, ...bumped(ref) })
+      .set({ ...invite.columns, ...bumped() })
       .where(and(givenShare(householdId, ref), isNull(householdShares.acceptedAt)))
       .returning();
 
@@ -310,7 +312,7 @@ export async function changeHouseholdShare(
       tx,
       and(givenShare(householdId, ref), isNotNull(householdShares.acceptedAt)),
       opensSomething,
-      { ...set, ...bumped(ref) }
+      { ...set, ...bumped() }
     )
   );
 }
@@ -339,7 +341,7 @@ export async function extendHouseholdShare(
         ...set,
         expiryPolicy: expiresIn,
         expiresAt: resolveExpiresAt(expiresIn, now),
-        ...bumped(ref),
+        ...bumped(),
       }
     );
   });
@@ -354,7 +356,7 @@ export async function endHouseholdShare(
     written(
       await tx
         .update(householdShares)
-        .set({ endedAt: new Date(), ...bumped(ref) })
+        .set({ endedAt: new Date(), ...bumped() })
         .where(
           and(
             eq(householdShares.id, ref.id),
@@ -490,7 +492,7 @@ export async function acceptHouseholdShare(
     const [ended] = standing
       ? await tx
           .update(householdShares)
-          .set({ endedAt: now, ...bumped(standing) })
+          .set({ endedAt: now, ...bumped() })
           .where(eq(householdShares.id, standing.id))
           .returning()
       : [];
@@ -500,7 +502,7 @@ export async function acceptHouseholdShare(
         receivingHouseholdId: current,
         acceptedAt: now,
         expiresAt: resolveExpiresAt(ShareLinkExpiryPolicySchema.parse(share.expiryPolicy), now),
-        ...bumped(share),
+        ...bumped(),
       })
       .where(eq(householdShares.id, share.id))
       .returning();
