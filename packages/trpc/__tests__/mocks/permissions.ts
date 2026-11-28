@@ -6,6 +6,7 @@ import { vi } from "vitest";
 
 import type { PolicyAction, RecipePermissionPolicy } from "@norish/config/zod/server-config";
 import { DEFAULT_RECIPE_PERMISSION_POLICY, policyAllows } from "@norish/config/zod/server-config";
+import { sharedPlanRecipeIds } from "@norish/db/repositories/recipes";
 
 export const policy: RecipePermissionPolicy = { ...DEFAULT_RECIPE_PERMISSION_POLICY };
 /** The households with a live recipe share to every reader, which view reaches. */
@@ -29,6 +30,26 @@ export const resourceAccessOf = vi.fn(
         )
       )
     )
+);
+/** The real rule over this mock's `resourceAccessOf` and the test's `sharedPlanRecipeIds`. */
+export const recipeAccessOf = vi.fn(
+  async (action: PolicyAction, reader: string, households: ReadonlyMap<string, string>) => {
+    const byHousehold = await resourceAccessOf(action, reader, households.values());
+    const access = new Map<string, boolean>();
+    const hidden: string[] = [];
+
+    for (const [recipeId, householdId] of households) {
+      const allowed = byHousehold.get(householdId);
+
+      if (allowed === undefined) hidden.push(recipeId);
+      else access.set(recipeId, allowed);
+    }
+    for (const recipeId of await sharedPlanRecipeIds(reader, hidden)) {
+      access.set(recipeId, action === "view");
+    }
+
+    return access;
+  }
 );
 export const isAIEnabled = vi.fn().mockResolvedValue(true);
 /** Refuses as the real one does, by what `isAIEnabled` is set to answer. */

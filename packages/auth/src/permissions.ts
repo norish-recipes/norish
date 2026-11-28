@@ -1,6 +1,6 @@
 import type { AIConfig, PolicyAction } from "@norish/config/zod/server-config";
 import { policyAllows, ServerConfigKeys } from "@norish/config/zod/server-config";
-import { recipeSharers, withSharers } from "@norish/db/repositories/recipes";
+import { recipeSharers, sharedPlanRecipeIds, withSharers } from "@norish/db/repositories/recipes";
 import { getConfig, getRecipePermissionPolicy } from "@norish/db/repositories/server-config";
 
 export { getRecipePermissionPolicy };
@@ -68,6 +68,30 @@ export async function resourceAccessOf(
       )
     )
   );
+}
+
+/** What a reader may do to each recipe by its id, of `households` (recipe id to its household): one
+ * they may not view is left out. A shared plan's entry views its recipe and nothing more. */
+export async function recipeAccessOf(
+  action: PermissionAction,
+  readerHouseholdId: string,
+  households: ReadonlyMap<string, string>
+): Promise<Map<string, boolean>> {
+  const access = new Map<string, boolean>();
+  const byHousehold = await resourceAccessOf(action, readerHouseholdId, households.values());
+  const hidden: string[] = [];
+
+  for (const [recipeId, householdId] of households) {
+    const allowed = byHousehold.get(householdId);
+
+    if (allowed === undefined) hidden.push(recipeId);
+    else access.set(recipeId, allowed);
+  }
+  for (const recipeId of await sharedPlanRecipeIds(readerHouseholdId, hidden)) {
+    access.set(recipeId, action === "view");
+  }
+
+  return access;
 }
 
 export async function assertAIEnabled(): Promise<void> {

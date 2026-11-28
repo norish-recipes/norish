@@ -17,11 +17,23 @@ const recipeHousehold = vi.hoisted(() => vi.fn());
 const canAccessResource = vi.hoisted(() => vi.fn());
 
 vi.mock("@norish/auth/session", () => ({ readSessionPrincipal }));
-vi.mock("@norish/auth/permissions", () => ({ canAccessResource }));
+vi.mock("@norish/auth/permissions", () => ({
+  canAccessResource,
+  // The real rule's view, over `canAccessResource`: a recipe it refuses is left out.
+  recipeAccessOf: async (action: string, reader: string, households: Map<string, string>) =>
+    new Map(
+      (
+        await Promise.all(
+          [...households].map(
+            async ([id, row]) => [id, await canAccessResource(action, reader, row)] as const
+          )
+        )
+      ).filter(([, allowed]) => allowed)
+    ),
+}));
 vi.mock("@norish/db/repositories/recipes", () => ({
   getRecipeHouseholdIds: async (ids: string[]) =>
     new Map(ids.map((id) => [id, recipeHousehold()] as const)),
-  sharedPlanRecipeIds: async () => new Set(),
 }));
 vi.mock("@norish/shared-server/cache/household", () => ({
   getCachedHouseholdForUser: async () => ({ id: "household-1", users: [] }),

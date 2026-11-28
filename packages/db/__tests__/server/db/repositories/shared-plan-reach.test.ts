@@ -4,18 +4,25 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { ServerConfigKeys } from "@norish/config/zod/server-config";
+import { findRecipeLineAliases } from "@norish/db/repositories/ingredient-aliases";
 import { listLibrary } from "@norish/db/repositories/library";
+import {
+  findLinesOutsideCatalogue,
+  findRecipeFoodsOutsideCatalogue,
+} from "@norish/db/repositories/line-readings";
 import {
   createPlannedItem,
   listPlannedItemsByHouseholdAndDateRange,
   listSharedPlanItems,
 } from "@norish/db/repositories/planned-items";
-import { recipeViewCondition, sharedPlanRecipeIds } from "@norish/db/repositories/recipes";
+import { buildPolicyCondition, sharedPlanRecipeIds } from "@norish/db/repositories/recipes";
 import { setConfig } from "@norish/db/repositories/server-config";
 import { householdShares, recipes } from "@norish/db/schema";
 
 import {
+  createTestIngredient,
   createTestRecipe,
+  createTestRecipeIngredients,
   createTestUser,
   getTestDb,
   testHouseholdOf,
@@ -77,11 +84,14 @@ describe("meal plan Household Shares", () => {
   let unplanned: string;
   let pie: string;
 
-  const viewable = async (reader: string) => {
+  /** What lists and every computation over the reader's recipes reach: never a plan-only one. */
+  const listed = async (reader: string) => {
     const rows = await getTestDb()
       .select({ id: recipes.id })
       .from(recipes)
-      .where(await recipeViewCondition({ householdId: testHouseholdOf(reader) }));
+      .where(
+        await buildPolicyCondition({ householdId: testHouseholdOf(reader) }, recipes.householdId)
+      );
 
     return rows
       .map((row) => row.id)
@@ -151,14 +161,14 @@ describe("meal plan Household Shares", () => {
     expect(await sharedPlanRecipeIds(testHouseholdOf(jones), [stew, unplanned, pie])).toEqual(
       new Set()
     );
-    expect(await viewable(jones)).toEqual([]);
+    expect(await listed(jones)).toEqual([]);
 
     await sharePlan(smith, jones);
 
     expect(await sharedPlanRecipeIds(testHouseholdOf(jones), [stew, unplanned, pie])).toEqual(
       new Set([stew])
     );
-    expect(await viewable(jones)).toEqual([stew]);
+    expect(await listed(jones)).toEqual([]);
   });
 
   it("opens no recipe a note links: a shared note shows its text alone", async () => {
@@ -166,8 +176,9 @@ describe("meal plan Household Shares", () => {
 
     await sharePlan(smith, jones);
 
-    expect(await sharedPlanRecipeIds(testHouseholdOf(jones), [unplanned])).toEqual(new Set());
-    expect(await viewable(jones)).toEqual([stew]);
+    expect(await sharedPlanRecipeIds(testHouseholdOf(jones), [stew, unplanned])).toEqual(
+      new Set([stew])
+    );
     const [shared] = (await listSharedPlanItems([testHouseholdOf(smith)], DAY, DAY)).filter(
       (entry) => entry.id === note.id
     );
@@ -188,6 +199,22 @@ describe("meal plan Household Shares", () => {
     );
   });
 
+  it("reads a plan-only recipe's lines for its page, never in the pantry, list or Library", async () => {
+    const salt = await createTestIngredient({ householdId: testHouseholdOf(smith), name: "Salt" });
+    const line = await createTestRecipeIngredients(stew, salt!.id, "metric");
+    const ids = async (scope: Parameters<typeof findLinesOutsideCatalogue>[1]) =>
+      (await findLinesOutsideCatalogue(testHouseholdOf(jones), scope)).map((row) => row.id);
+
+    await sharePlan(smith, jones);
+
+    expect(await ids({ of: "recipes", ids: [stew] })).toEqual([line.id]);
+    expect(await findRecipeFoodsOutsideCatalogue(testHouseholdOf(jones), stew, [salt!.id])).toEqual(
+      [salt!.id]
+    );
+    expect(await ids({ of: "visible" })).toEqual([]);
+    expect((await findRecipeLineAliases([line.id], testHouseholdOf(jones))).size).toBe(0);
+  });
+
   it("opens nothing through an ended, expired or recipes-only share", async () => {
     await sharePlan(smith, jones, { endedAt: new Date() });
     await sharePlan(smith, jones, { expiresAt: new Date(Date.now() - 1000) });
@@ -203,6 +230,8 @@ describe("meal plan Household Shares", () => {
   it("leaves the view as it is under the Everyone policy", async () => {
     await setView("everyone");
 
-    expect(await recipeViewCondition({ householdId: testHouseholdOf(jones) })).toBeUndefined();
+    expect(
+      await buildPolicyCondition({ householdId: testHouseholdOf(jones) }, recipes.householdId)
+    ).toBeUndefined();
   });
 });

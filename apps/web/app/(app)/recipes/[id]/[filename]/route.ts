@@ -5,9 +5,12 @@ import { serverPackage } from "@/lib/server-package";
 
 import { mediaId } from "@norish/shared/lib/recipe-media";
 
-const { getRecipeHouseholdIds, sharedPlanRecipeIds } = await serverPackage<
+const { getRecipeHouseholdIds } = await serverPackage<
   typeof import("@norish/db/repositories/recipes")
 >("@norish/db/repositories/recipes");
+const { recipeAccessOf } = await serverPackage<typeof import("@norish/auth/permissions")>(
+  "@norish/auth/permissions"
+);
 const { pendingRecipeMediaUploader } = await serverPackage<
   typeof import("@norish/shared-server/media/pending-recipe-media")
 >("@norish/shared-server/media/pending-recipe-media");
@@ -24,7 +27,7 @@ export async function GET(req: Request, { params }: RouteContext<"/recipes/[id]/
     req,
     async () => (await getRecipeHouseholdIds([id])).get(id) ?? null,
     () => pendingRecipeMediaUploader(id),
-    async (householdId) => (await sharedPlanRecipeIds(householdId, [id])).has(id)
+    async (reader, row) => (await recipeAccessOf("view", reader, new Map([[id, row]]))).has(id)
   );
 
   if (refused) return refused;

@@ -19,13 +19,16 @@ vi.mock("@norish/config/env-config-server", async (importOriginal) => {
 vi.mock("@norish/auth/session", () => ({
   readSessionPrincipal: async () => ({ userId: "user-1", token: "token" }),
 }));
-vi.mock("@norish/auth/permissions", () => ({ canAccessResource: async () => true }));
+vi.mock("@norish/auth/permissions", () => ({
+  canAccessResource: async () => true,
+  recipeAccessOf: async (_action: string, _reader: string, households: Map<string, string>) =>
+    new Map([...households.keys()].map((id) => [id, true])),
+}));
 vi.mock("@norish/shared-server/cache/household", () => ({
   getCachedHouseholdForUser: async () => ({ id: "household-1", users: [] }),
 }));
 vi.mock("@norish/db/repositories/recipes", () => ({
   getRecipeHouseholdIds: async (ids: string[]) => new Map(ids.map((id) => [id, "household-1"])),
-  sharedPlanRecipeIds: async () => new Set(),
 }));
 vi.mock("@norish/db/repositories/cookbooks", () => ({
   getCookbookRow: async () => ({ householdId: "household-1" }),

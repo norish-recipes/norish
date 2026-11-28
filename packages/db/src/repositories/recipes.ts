@@ -383,52 +383,35 @@ export function entryNamesRecipe(recipeId: AnyPgColumn) {
   return and(eq(plannedItems.itemType, "recipe"), eq(plannedItems.recipeId, recipeId));
 }
 
-/** The recipes a live meal plan share shows the reader: each sharing household's own recipe
- * that an entry on its plan names (ADR-0045), never one only shared with it. */
-async function sharedPlanRecipes(householdId: string, executor: Db = db) {
-  const sharers = (await getHouseholdsSharingWith(householdId, "mealPlan", executor)).map(
-    (sharer) => sharer.id
-  );
-
-  if (sharers.length === 0) return undefined;
-
-  return and(
-    inArray(recipes.householdId, sharers),
-    exists(
-      executor
-        .select({ id: plannedItems.id })
-        .from(plannedItems)
-        .where(and(entryNamesRecipe(recipes.id), eq(plannedItems.householdId, recipes.householdId)))
-    )
-  );
-}
-
-/** Whether the reader may open a recipe, on the `recipes` row: the policy's view, or a planned
- * recipe of a plan shared with the reader's household. Lists and search keep the policy's. */
-export async function recipeViewCondition(
-  ctx: Pick<RecipeListContext, "householdId" | "sharers">,
-  executor: Db = db
-): Promise<SQL | undefined> {
-  const view = await buildPolicyCondition(ctx, recipes.householdId, "view", executor);
-
-  if (!view) return undefined;
-  const onSharedPlan = await sharedPlanRecipes(ctx.householdId, executor);
-
-  return onSharedPlan ? or(view, onSharedPlan) : view;
-}
-
-/** Which of these recipes the reader opens only through a meal plan shared with its household. */
+/** Which of these recipes the reader opens through a shared plan (`recipeAccessOf`): an entry on the
+ * plan of a household sharing it names it, the recipe that household's own (ADR-0045). */
 export async function sharedPlanRecipeIds(
   householdId: string,
   recipeIds: readonly string[]
 ): Promise<Set<string>> {
-  const onSharedPlan = recipeIds.length > 0 ? await sharedPlanRecipes(householdId) : undefined;
+  const sharers =
+    recipeIds.length > 0
+      ? (await getHouseholdsSharingWith(householdId, "mealPlan")).map((sharer) => sharer.id)
+      : [];
 
-  if (!onSharedPlan) return new Set();
+  if (sharers.length === 0) return new Set();
   const rows = await db
     .select({ id: recipes.id })
     .from(recipes)
-    .where(and(inArray(recipes.id, [...recipeIds]), onSharedPlan));
+    .where(
+      and(
+        inArray(recipes.id, [...recipeIds]),
+        inArray(recipes.householdId, sharers),
+        exists(
+          db
+            .select({ id: plannedItems.id })
+            .from(plannedItems)
+            .where(
+              and(entryNamesRecipe(recipes.id), eq(plannedItems.householdId, recipes.householdId))
+            )
+        )
+      )
+    );
 
   return new Set(rows.map((row) => row.id));
 }

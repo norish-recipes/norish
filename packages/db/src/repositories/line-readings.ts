@@ -6,11 +6,11 @@ import { cookbookRecipes, ingredients, recipeIngredients, recipes } from "@noris
 
 import { isAnyOf } from "./array-params";
 import { lineFoodOutsideCatalogue, withLineFoods } from "./line-foods";
-import { recipeViewCondition } from "./recipes";
+import { buildPolicyCondition } from "./recipes";
 
 /**
- * Which lines to look at, of the recipes the household may view (a line out of view is as missing):
- * these, these recipes', a cookbook's or all.
+ * Which lines to look at: these, or these recipes', that the caller checked the household may open
+ * (`recipeAccessOf`); or a cookbook's or all, of the recipes it lists (a line out of view is missing).
  */
 export type LineScope =
   | { of: "lines"; ids: readonly string[] }
@@ -28,16 +28,16 @@ interface StoredLineText {
 }
 
 async function linesWithin(householdId: string, scope: LineScope): Promise<SQL | undefined> {
-  const viewed = await recipeViewCondition({ householdId });
+  const listed = () => buildPolicyCondition({ householdId }, recipes.householdId, "view");
 
   switch (scope.of) {
     case "lines":
-      return and(viewed, isAnyOf(recipeIngredients.id, scope.ids, "uuid"));
+      return isAnyOf(recipeIngredients.id, scope.ids, "uuid");
     case "recipes":
-      return and(viewed, isAnyOf(recipeIngredients.recipeId, scope.ids, "uuid"));
+      return isAnyOf(recipeIngredients.recipeId, scope.ids, "uuid");
     case "cookbook":
       return and(
-        viewed,
+        await listed(),
         inArray(
           recipeIngredients.recipeId,
           db
@@ -47,7 +47,7 @@ async function linesWithin(householdId: string, scope: LineScope): Promise<SQL |
         )
       );
     case "visible":
-      return viewed;
+      return listed();
   }
 }
 
@@ -79,8 +79,8 @@ export async function findLinesOutsideCatalogue(
     .where(and(lineFoodOutsideCatalogue(householdId), within));
 }
 
-/** Which of these foods the recipe's own lines name outside the household's catalogue, none where
- * the household may not view the recipe. */
+/** Which of these foods the recipe's own lines name outside the household's catalogue: a recipe the
+ * caller checked the household may open. */
 export async function findRecipeFoodsOutsideCatalogue(
   householdId: string,
   recipeId: string,
@@ -93,7 +93,6 @@ export async function findRecipeFoodsOutsideCatalogue(
     .innerJoin(recipes, eq(recipes.id, recipeIngredients.recipeId))
     .where(
       and(
-        await recipeViewCondition({ householdId }),
         eq(recipeIngredients.recipeId, recipeId),
         isAnyOf(ingredients.id, ingredientIds, "uuid"),
         lineFoodOutsideCatalogue(householdId)
