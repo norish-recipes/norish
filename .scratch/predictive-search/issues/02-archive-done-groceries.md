@@ -8,9 +8,9 @@
 
 - [x] **Table:** `archived_groceries` (`packages/db-schema/src/schema/archived-groceries.ts`, migration 0099) holds the household, the name and the grocery's `createdAt` and `updatedAt`. It cascades with the household and moves with it on a join.
 - [x] **Clear:** `groceries.clear` takes every bulk removal: Delete done, Clear all, clearing the list. Delete done names its Store, and the server removes a line only while it is done and in that Store. Deleting a Store with its groceries remembers them too. Labels stay as they are.
-- [x] **One path:** `deleteGroceriesAt` deletes at the given versions under a condition and remembers what it deleted, in the same transaction. `deleteGroceryByIds(..., { remember: true })` and `deleteStore` both use it.
+- [x] **One path:** `deleteGroceriesAt` deletes at the given versions under a condition and remembers what it deleted, in the same transaction. `deleteGroceryByIds(..., { remember: true })` and both branches of `deleteStore` use it. A Store delete without a snapshot, or with an empty one, deletes every grocery now in the Store, as at 5861b6307.
 - [x] **Deleting one deletes:** `groceries.delete` remembers nothing. It deletes one grocery from its delete action. The undo of a Pantry add also calls it, for every row that add made.
-- [x] **Offline:** a queued bulk removal replays as `groceries.clear`, with Delete done's Store condition.
+- [x] **Offline:** a clear queued by this version replays as `groceries.clear`, with Delete done's Store condition. A `groceries.deleteDone` queued before the upgrade has no procedure any more, so it is parked and its groceries stay on the list until the user clears again (open with the maintainer; no shim).
 - [x] **Cleanup:** done, non-recurring groceries older than `SCHEDULER_CLEANUP_MONTHS` by `updatedAt`, as before, and Archived Groceries older than the same cutoff.
 - [x] **Tests:** each bulk action removes the groceries for every member and from pricing, and writes Archived Groceries with the right name and dates; single delete writes none; offline replay; the cleanup; another household; household deletion and joins; the migration on a database at 0098. Each bulk action and a single delete through its own entry point on web and mobile. E2E: Delete done and Clear all on web.
 
@@ -35,6 +35,12 @@
 5. `deleteGroceriesAt` is the one delete-and-remember loop, for clears and Store deletes.
 6. Tests for each bulk action and a single delete through their entry points, web and mobile. The pricing test goes through Delete done.
 7. Docs: the Pantry undo, and how a name is remembered and counted.
+
+### Review round 4
+
+1. `deleteStore` without a snapshot deletes through `deleteGroceriesAt` too. An empty snapshot still means "every grocery in the Store", as at the base, so it stays.
+2. The entry-point tests press the real section menus, confirm modal, edit panel or sheet and Store delete modal. Stubbed only where native: mobile's iOS menu view, drag list, navigation bar and sheet header.
+3. Offline wording: a clear queued by this version replays as `groceries.clear`; a pre-upgrade `groceries.deleteDone` is parked.
 
 ### History
 
