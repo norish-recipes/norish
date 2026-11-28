@@ -191,4 +191,12 @@ describe("a household share's sheet", () => {
     expect(screen.queryByText(END)).toBeNull();
     expect(screen.getByTestId("header-confirm").textContent).toBe("common.actions.done");
   });
+
+  it("writes out End share in the sheet for the admin", () => {
+    state.params = { id: "share-1", side: "received" };
+    state.received = [share({})];
+    render(<HouseholdShareScreen />);
+
+    expect(screen.getByTestId("household-share-end").textContent).toBe(END);
+  });
 });

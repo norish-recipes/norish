@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { Card } from "@/components/card";
-import { destructiveAction } from "@/components/modal-header";
 import { OfflineCapsule } from "@/components/offline-capsule";
 import { SectionLabel } from "@/components/section-label";
 import { FitSheet } from "@/components/sheet";
@@ -25,6 +24,8 @@ import {
   useShareText,
 } from "@norish/shared-react/reader";
 
+import { SettingsGroup } from "../components/settings-group";
+import { SettingsRow } from "../components/settings-row";
 import {
   CheckedWhat,
   DurationRow,
@@ -88,15 +89,28 @@ function ShareSheet({
   const [extendFor, setExtendFor] = useState<ExpiryPolicy>(share.expiryPolicy);
   const { say } = useShareText();
   const copy = householdShareEndCopy(share, side);
-  const end = destructiveAction(text(`${SHARES}.endShare`), () =>
-    confirm({
-      title: say(copy.title),
-      message: say(copy.message),
-      confirmLabelId: `${SHARES}.endModal.confirm`,
-      onConfirm: () => void endShare(share),
-    })
-  );
-  const secondary = isAdmin && !isOffline ? [{ ...end, symbol: "link" as const }] : [];
+  // Written out at the sheet's foot, as Leave household is on the household screen.
+  const end =
+    isAdmin && !isOffline ? (
+      <SettingsGroup className="pt-[30px]">
+        <SettingsRow
+          centred
+          danger
+          write
+          icon="unlink-outline"
+          testID="household-share-end"
+          title={text(`${SHARES}.endShare`)}
+          onPress={() =>
+            confirm({
+              title: say(copy.title),
+              message: say(copy.message),
+              confirmLabelId: `${SHARES}.endModal.confirm`,
+              onConfirm: () => void endShare(share),
+            })
+          }
+        />
+      </SettingsGroup>
+    ) : null;
   const done = () => router.back();
   const subtitle = share.acceptedAt
     ? text(`${SHARES}.since`, { date: share.acceptedAt.getTime() })
@@ -120,14 +134,16 @@ function ShareSheet({
             : { label: text("common.actions.done"), onPress: done }
         }
         name="settings-household-share"
-        secondary={invite ? [] : secondary}
         title={title}
       >
         <OfflineCapsule />
         {invite ? (
           <InviteLinkBody share={invite.share} url={invite.url} />
         ) : (
-          <InviteFacts share={share} />
+          <>
+            <InviteFacts share={share} />
+            {end}
+          </>
         )}
       </FitSheet>
     );
@@ -157,7 +173,6 @@ function ShareSheet({
           onPress: save,
         }}
         name="settings-household-share"
-        secondary={secondary}
         subtitle={subtitle}
         title={title}
       >
@@ -175,6 +190,7 @@ function ShareSheet({
             />
           ) : null}
         </Card>
+        {end}
       </FitSheet>
     );
   }
@@ -183,7 +199,6 @@ function ShareSheet({
     <FitSheet
       confirm={{ label: text("common.actions.done"), onPress: done }}
       name="settings-household-share"
-      secondary={secondary}
       subtitle={subtitle}
       title={title}
     >
@@ -196,6 +211,7 @@ function ShareSheet({
       <Card>
         <EndsRow first share={share} />
       </Card>
+      {end}
     </FitSheet>
   );
 }
