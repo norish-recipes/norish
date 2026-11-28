@@ -7,11 +7,16 @@ import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { PayloadOf } from "@norish/shared/contracts/realtime/catalogue";
 import type { PermissionsRealtime } from "@norish/shared/contracts/realtime/permissions";
 
-import type { ReaderPermissions, Rights } from "./permission-selectors";
+import type { EntryRights, ReaderPermissions, Rights } from "./permission-selectors";
 import { useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
 import { forgetUnviewable } from "./forget-unviewable";
-import { liveByClock, normalizePermissionsData, selectRights } from "./permission-selectors";
+import {
+  liveByClock,
+  normalizePermissionsData,
+  selectEntryRights,
+  selectRights,
+} from "./permission-selectors";
 import { useHousehold } from "./use-household";
 import { useReader } from "./use-reader";
 
@@ -41,20 +46,29 @@ export function useReaderOwner(): { userId: string; householdId: string } | null
 
 type HouseholdRow = { householdId: string };
 
-/** The one answer to what the Reader may do with a recipe or cookbook (`of`), from the server's
- * permissions: until they are read, nothing. */
-export function useRights(): { isLoading: boolean; of: (row: HouseholdRow) => Rights } {
+/** The one answer to what the Reader may do with a recipe or cookbook (`of`) or a plan entry
+ * (`ofEntry`), from the server's permissions: until they are read, nothing. */
+export function useRights(): {
+  isLoading: boolean;
+  of: (row: HouseholdRow) => Rights;
+  ofEntry: (entry: HouseholdRow) => EntryRights;
+} {
   const trpc = useTRPC();
   const { data: access, isLoading } = useQuery({
     ...trpc.permissions.get.queryOptions(),
     select: (permissions) => {
-      const { recipePolicy, householdId, recipeSharers } = normalizePermissionsData(permissions);
+      const { recipePolicy, householdId, recipeSharers, planSharers } =
+        normalizePermissionsData(permissions);
 
-      return { recipePolicy, householdId, recipeSharers };
+      return { recipePolicy, householdId, recipeSharers, planSharers };
     },
   });
 
-  return { isLoading, of: (row) => selectRights(access, row.householdId) };
+  return {
+    isLoading,
+    of: (row) => selectRights(access, row.householdId),
+    ofEntry: (entry) => selectEntryRights(access, entry.householdId),
+  };
 }
 
 /** The Library's From filter: the Reader's household, then each sharing its recipes with it now,
@@ -106,20 +120,29 @@ export async function rereadShares(queryClient: QueryClient, trpc: ReturnType<ty
 
   if (!reached) {
     queryClient.setQueryData(trpc.permissions.get.queryKey(), (held) =>
-      held ? { ...held, recipeSharers: liveByClock(held.recipeSharers) } : held
+      held
+        ? {
+            ...held,
+            recipeSharers: liveByClock(held.recipeSharers),
+            planSharers: liveByClock(held.planSharers),
+          }
+        : held
     );
   }
   forgetByHeld(queryClient, trpc);
   for (const key of readerScopedKeys(trpc)) void queryClient.invalidateQueries({ queryKey: key });
 }
 
-/** The next moment a share the Reader views recipes through runs out; null when none does. */
+/** The next moment a share the Reader views recipes or a plan through runs out; null when none does. */
 const nextShareExpiry = (permissions: ReaderPermissions) =>
-  permissions.recipeSharers.reduce<number | null>((soonest, sharer) => {
-    const at = sharer.expiresAt?.getTime() ?? null;
+  [...permissions.recipeSharers, ...permissions.planSharers].reduce<number | null>(
+    (soonest, sharer) => {
+      const at = sharer.expiresAt?.getTime() ?? null;
 
-    return at !== null && (soonest === null || at < soonest) ? at : soonest;
-  }, null);
+      return at !== null && (soonest === null || at < soonest) ? at : soonest;
+    },
+    null
+  );
 
 // setTimeout's longest delay; a later expiry is looked at again then.
 const MAX_TIMER_MS = 2 ** 31 - 1;

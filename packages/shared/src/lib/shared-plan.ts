@@ -31,3 +31,12 @@ export function livePlan(
 
   return sharers.includes(selected.householdId) ? selected : undefined;
 }
+
+/** The plan a read's input names, read leniently from a cache; undefined: the reader's own. */
+export function sharedPlanOf(input: unknown): SharedPlan | undefined {
+  const plan = (input as { plan?: { householdId?: unknown } | "all" } | undefined)?.plan;
+
+  if (plan === "all") return plan;
+
+  return typeof plan?.householdId === "string" ? { householdId: plan.householdId } : undefined;
+}

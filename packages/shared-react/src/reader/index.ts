@@ -59,7 +59,9 @@ export { expireSession, useSessionExpiry, useSignOut } from "./session-end";
 export {
   normalizePermissionsData,
   selectAllows,
+  selectEntryRights,
   selectRights,
+  type EntryRights,
   type PermissionsData,
   type ReaderPermissions,
   type Rights,

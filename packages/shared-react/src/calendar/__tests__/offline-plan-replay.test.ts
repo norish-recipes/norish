@@ -39,12 +39,18 @@ const procedure = (mutationFn: (input: unknown) => unknown) => ({
   mutationOptions: (options?: object) => ({ ...options, mutationFn }),
 });
 
+// The Reader's household is not read yet, and no plan is shared with it.
+vi.mock("../../reader/use-permissions", () => ({
+  usePermissions: <T>(select: (permissions: { householdId: null; planSharers: [] }) => T) =>
+    select({ householdId: null, planSharers: [] }),
+}));
 vi.mock("../../trpc", () => ({
   useTRPC: () => ({
     recipes: {
       list: { pathKey: () => [["recipes", "list"]] },
       get: { queryKey: (input: { id: string }) => [["recipes", "get"], { input, type: "query" }] },
     },
+    permissions: { get: { queryKey: () => [["permissions", "get"], { type: "query" }] } },
     calendar: {
       listItems: {
         queryKey: (input?: { startISO: string; endISO: string }) =>
@@ -90,6 +96,7 @@ function serverOf(rows: Record<string, Row>, { deletedRecipes = new Set<string>(
     entries.forEach(([, row], index) => (row.sortOrder = index));
 
   const client = {
+    permissions: { get: { queryKey: () => [["permissions", "get"], { type: "query" }] } },
     calendar: {
       createItem: {
         mutate: vi.fn(

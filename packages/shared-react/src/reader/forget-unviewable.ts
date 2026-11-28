@@ -1,9 +1,12 @@
 import type { Query, QueryClient } from "@tanstack/react-query";
 import { partialMatchKey } from "@tanstack/react-query";
 
+import type { PlannedItemFromQuery } from "@norish/shared/contracts";
+import { sharedPlanOf } from "@norish/shared/lib/shared-plan";
+
 import type { useTRPC } from "../trpc";
 import type { RowAccess } from "./permission-selectors";
-import { selectAllows } from "./permission-selectors";
+import { selectSees } from "./permission-selectors";
 
 type Row = { id: string; householdId: string };
 
@@ -79,7 +82,7 @@ export function forgetUnviewable(
   access: RowAccess
 ) {
   if (access.householdId === null) return;
-  const viewable = (householdId: string) => selectAllows(access, "view", householdId);
+  const viewable = (householdId: string) => selectSees(access, householdId);
   const scopes = [trpc.recipes.pathKey(), trpc.cookbooks.pathKey(), trpc.library.pathKey()];
   const queries = queryClient
     .getQueryCache()
@@ -106,7 +109,44 @@ export function forgetUnviewable(
 
     if (household !== undefined && !viewable(household)) gone.add(query);
   }
+  forgetSharedEntries(queryClient, trpc, access, gone);
   for (const query of gone) {
     if (query.getObserversCount() === 0) queryClient.getQueryCache().remove(query);
+  }
+}
+
+/** A plan's entries go with its share: from every cached range, those of a household neither the
+ * Reader's nor sharing its plan now, and the ranges of a plan not shared now go whole (`gone`). */
+function forgetSharedEntries(
+  queryClient: QueryClient,
+  trpc: ReturnType<typeof useTRPC>,
+  access: RowAccess,
+  gone: Set<Query>
+) {
+  const live = access.planSharers.map((sharer) => sharer.id);
+  const shown = (householdId: string) =>
+    householdId === access.householdId || live.includes(householdId);
+  const ranges = queryClient
+    .getQueryCache()
+    .findAll({ queryKey: trpc.calendar.listItems.queryKey() });
+
+  for (const query of ranges) {
+    const plan = sharedPlanOf((query.queryKey[1] as { input?: unknown } | undefined)?.input);
+    const items = query.state.data as PlannedItemFromQuery[] | undefined;
+    const kept = items?.filter((item) => shown(item.householdId));
+
+    if (typeof plan === "object" && !live.includes(plan.householdId)) gone.add(query);
+    if (!items || !kept || kept.length === items.length) continue;
+    // As written, read or not, and flagged for a reread as it was.
+    const { dataUpdatedAt, isInvalidated } = query.state;
+
+    queryClient.setQueryData(query.queryKey, kept, { updatedAt: dataUpdatedAt });
+    if (isInvalidated) {
+      void queryClient.invalidateQueries({
+        queryKey: query.queryKey,
+        exact: true,
+        refetchType: "none",
+      });
+    }
   }
 }

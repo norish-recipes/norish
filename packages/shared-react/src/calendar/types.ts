@@ -12,18 +12,25 @@ import type { CalendarRealtime } from "@norish/shared/contracts/realtime/calenda
 import type { PayloadOf } from "@norish/shared/contracts/realtime/catalogue";
 import type { PlannedItemEdit, PlannedItemWithRecipePayload } from "@norish/shared/contracts/zod";
 import type { CalendarRange } from "@norish/shared/lib/helpers";
+import type { SharedPlan } from "@norish/shared/lib/shared-plan";
 
-export type CalendarData = Record<string, PlannedItemFromQuery[]>;
+import type { CalendarEntry } from "./plan-entries";
 
-/** A cached `calendar.listItems` range that holds data, with its key. */
+export type CalendarData = Record<string, CalendarEntry[]>;
+
+/** A cached `calendar.listItems` range that holds data, with its key and plan. */
 export type CachedCalendarRange = {
   key: QueryKey;
   range: CalendarRange;
+  /** Undefined: the Reader's own plan alone. */
+  plan: SharedPlan | undefined;
   items: PlannedItemFromQuery[];
 };
 
 export type CalendarCacheHelpers = {
   cachedRanges: () => CachedCalendarRange[];
+  /** The cached ranges of a plan that holds the Reader's own entries. */
+  ownRanges: () => CachedCalendarRange[];
   /** Place an item, by its date, in every cached range — a no-op where it already is. */
   upsertItemAcrossRanges: (item: PlannedItemWithRecipePayload) => void;
   /** Drop an item from every cached range. */
@@ -34,6 +41,8 @@ export type CalendarCacheHelpers = {
   writeRange: (key: QueryKey, items: PlannedItemFromQuery[]) => void;
   /** Reread every range once no write is pending. */
   rereadAllRanges: () => void;
+  /** Reread the ranges of every plan that shows `householdId`'s shared entries. */
+  rereadSharedRanges: (householdId: string) => void;
 };
 
 export type CalendarQueryResult = {

@@ -15,12 +15,18 @@ const mockDeleteItemMutate = vi.fn();
 const mockMoveItemMutate = vi.fn();
 const mockEditItemMutate = vi.fn();
 
+// The Reader's household is not read yet, and no plan is shared with it.
+vi.mock("../../reader/use-permissions", () => ({
+  usePermissions: <T>(select: (permissions: { householdId: null; planSharers: [] }) => T) =>
+    select({ householdId: null, planSharers: [] }),
+}));
 vi.mock("../../trpc", () => ({
   useTRPC: () => ({
     recipes: {
       list: { pathKey: () => [["recipes", "list"]] },
       get: { queryKey: (input: { id: string }) => [["recipes", "get"], { input, type: "query" }] },
     },
+    permissions: { get: { queryKey: () => [["permissions", "get"], { type: "query" }] } },
     calendar: {
       listItems: {
         // The shape tRPC mints, which the cross-range writes read the range back from.

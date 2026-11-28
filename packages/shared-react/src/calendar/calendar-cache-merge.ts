@@ -6,16 +6,24 @@ import type { CalendarRealtime } from "@norish/shared/contracts/realtime/calenda
 import type { PayloadOf } from "@norish/shared/contracts/realtime/catalogue";
 import type { PlannedItemWithRecipePayload } from "@norish/shared/contracts/zod";
 import type { CalendarRange } from "@norish/shared/lib/helpers";
+import type { SharedPlan } from "@norish/shared/lib/shared-plan";
+import { sharedPlanOf } from "@norish/shared/lib/shared-plan";
+
+/** Whether two entries may be on one household's plan, so one's order moves the other's; an
+ * entry whose household is not known yet (an optimistic one) orders with any. */
+const samePlanAs = (a: Pick<PlannedItemFromQuery, "householdId">) => (b: PlannedItemFromQuery) =>
+  !a.householdId || !b.householdId || a.householdId === b.householdId;
 
 /** Where a moved item lands in its new slot: after the household's plans there, as the server orders. */
 export function moveTargetIndex(
   items: PlannedItemFromQuery[],
-  moved: Pick<PlannedItemFromQuery, "id">,
+  moved: Pick<PlannedItemFromQuery, "id" | "householdId">,
   dayKey: string,
   slot: Slot
 ) {
-  return items.filter((item) => item.id !== moved.id && item.date === dayKey && item.slot === slot)
-    .length;
+  return items
+    .filter(samePlanAs(moved))
+    .filter((item) => item.id !== moved.id && item.date === dayKey && item.slot === slot).length;
 }
 
 function isDateInRange(date: string, { startISO, endISO }: CalendarRange) {
@@ -37,6 +45,8 @@ function toPlannedItemFromPayload(
 ): PlannedItemFromQuery {
   return {
     id: item.id,
+    householdId: item.householdId,
+    sourcePlannedItemId: item.sourcePlannedItemId,
     userId: item.userId,
     date: item.date,
     slot: item.slot,
@@ -125,6 +135,11 @@ export function calendarRangeOfQueryKey(queryKey: readonly unknown[]): CalendarR
   return typeof startISO === "string" && typeof endISO === "string" ? { startISO, endISO } : null;
 }
 
+/** The plan a `calendar.listItems` key reads: undefined for the reader's own plan alone. */
+export function calendarPlanOfQueryKey(queryKey: readonly unknown[]): SharedPlan | undefined {
+  return sharedPlanOf((queryKey[1] as { input?: unknown } | undefined)?.input);
+}
+
 /**
  * A move as one range sees it: `moved` leaves its slot and lands at `target.sortOrder`, one version up.
  * A range that held it keeps it past its edge, so a grown range can seed from it (its read drops it).
@@ -140,8 +155,10 @@ export function moveItemInRange(
   if (!keepsItem && !isDateInRange(moved.date, range)) return prev;
 
   const isSameSlot = moved.date === target.date && moved.slot === target.slot;
+  const onItsPlan = samePlanAs(moved);
   const shifted = prev.flatMap((item) => {
     if (item.id === moved.id) return [];
+    if (!onItsPlan(item)) return [item];
 
     if (item.date === target.date && item.slot === target.slot) {
       if (isSameSlot) {

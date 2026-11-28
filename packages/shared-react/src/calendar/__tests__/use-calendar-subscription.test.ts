@@ -13,8 +13,14 @@ vi.mock("@trpc/tanstack-react-query", () => ({
   useSubscription: vi.fn(),
 }));
 
+// The Reader's household is not read yet, and no plan is shared with it.
+vi.mock("../../reader/use-permissions", () => ({
+  usePermissions: <T>(select: (permissions: { householdId: null; planSharers: [] }) => T) =>
+    select({ householdId: null, planSharers: [] }),
+}));
 vi.mock("../../trpc", () => ({
   useTRPC: () => ({
+    permissions: { get: { queryKey: () => [["permissions", "get"], { type: "query" }] } },
     calendar: {
       listItems: {
         pathKey: () => [["calendar", "listItems"]],
@@ -49,6 +55,13 @@ vi.mock("../../trpc", () => ({
       onItemUpdated: {
         subscriptionOptions: (_input: unknown, options: { onData: SubscriptionCallback }) => {
           subscriptionCallbacks["onItemUpdated"] = options?.onData;
+
+          return { enabled: true };
+        },
+      },
+      onSharedPlanChanged: {
+        subscriptionOptions: (_input: unknown, options: { onData: SubscriptionCallback }) => {
+          subscriptionCallbacks["onSharedPlanChanged"] = options?.onData;
 
           return { enabled: true };
         },

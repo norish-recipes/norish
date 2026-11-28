@@ -43,6 +43,7 @@ function procedure(name: string) {
 }
 
 const trpc = {
+  permissions: { get: { queryKey: () => [["permissions", "get"], { type: "query" }] } },
   calendar: {
     listItems: {
       pathKey: () => [PATH],
@@ -70,6 +71,7 @@ const trpc = {
     onItemDeleted: procedure("onItemDeleted"),
     onItemMoved: procedure("onItemMoved"),
     onItemUpdated: procedure("onItemUpdated"),
+    onSharedPlanChanged: procedure("onSharedPlanChanged"),
   },
   recipes: {
     onUpdated: procedure("recipes.onUpdated"),
@@ -78,6 +80,11 @@ const trpc = {
   },
 };
 
+// The Reader's household is not read yet, and no plan is shared with it.
+vi.mock("../../reader/use-permissions", () => ({
+  usePermissions: <T,>(select: (permissions: { householdId: null; planSharers: [] }) => T) =>
+    select({ householdId: null, planSharers: [] }),
+}));
 vi.mock("../../trpc", () => ({ useTRPC: () => trpc }));
 
 beforeEach(() => {
@@ -185,6 +192,48 @@ describe("calendar cache convergence across ranges", () => {
 
     return (call[0] as { onData: (data: unknown) => void }).onData;
   }
+
+  it("lands the household's own echoes in its plan's ranges, never in another household's plan", () => {
+    const both = [PATH, { input: { ...THIS_WEEK, plan: "all" }, type: "query" }];
+    const theirs = [
+      PATH,
+      { input: { ...THIS_WEEK, plan: { householdId: "smiths" } }, type: "query" },
+    ];
+    const ids = (key: unknown[]) =>
+      queryClient.getQueryData<PlannedItemFromQuery[]>(key)?.map((item) => item.id);
+
+    queryClient.setQueryData(both, [cachedItem()]);
+    queryClient.setQueryData(theirs, [cachedItem({ id: "smiths-0", householdId: "smiths" })]);
+    mountSubscription();
+
+    act(() => handler("onItemCreated")(trackedEvent({ item: payload() })));
+    act(() => handler("onItemDeleted")(trackedEvent({ itemId: "smiths-0" })));
+
+    expect(ids(both)).toEqual(["item-0", "item-1"]);
+    expect(ids(theirs)).toEqual(["smiths-0"]);
+  });
+
+  it("rereads the ranges of each plan showing a shared plan that changed, and no other", () => {
+    const both = [PATH, { input: { ...THIS_WEEK, plan: "all" }, type: "query" }];
+    const theirs = [
+      PATH,
+      { input: { ...THIS_WEEK, plan: { householdId: "smiths" } }, type: "query" },
+    ];
+    const others = [
+      PATH,
+      { input: { ...THIS_WEEK, plan: { householdId: "jones" } }, type: "query" },
+    ];
+
+    for (const key of [both, theirs, others]) queryClient.setQueryData(key, []);
+    mountSubscription();
+
+    act(() => handler("onSharedPlanChanged")(trackedEvent({ householdId: "smiths" })));
+
+    expect(queryClient.getQueryState(both)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(theirs)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(others)?.isInvalidated).toBe(false);
+    expect(queryClient.getQueryState(rangeKeyOf(THIS_WEEK))?.isInvalidated).toBe(false);
+  });
 
   it("places an echoed create in every cached range its date falls in", () => {
     mountSubscription();
@@ -436,6 +485,25 @@ describe("a delete, move or edit with no range", () => {
   function itemsIn(range: { startISO: string; endISO: string }) {
     return queryClient.getQueryData<PlannedItemFromQuery[]>(rangeKey(range.startISO, range.endISO));
   }
+
+  it("never writes, queues or shows changed an entry of another household's plan", async () => {
+    const both = [PATH, { input: { ...THIS_WEEK, plan: "all" }, type: "query" }];
+    const theirs = cachedItem({ id: "smiths-0", householdId: "smiths" });
+
+    queryClient.setQueryData([["permissions", "get"], { type: "query" }], { householdId: "ours" });
+    queryClient.setQueryData(both, [theirs]);
+    mount({ success: true, stale: false });
+
+    act(() => {
+      mutations.deleteItem("smiths-0");
+      mutations.moveItem("smiths-0", "2026-09-23", "Lunch");
+      mutations.saveItem("smiths-0", { title: "Mine" });
+    });
+    await settle();
+
+    expect(sent).not.toHaveBeenCalled();
+    expect(queryClient.getQueryData(both)).toEqual([theirs]);
+  });
 
   const writes = {
     delete: () => mutations.deleteItem("item-0"),

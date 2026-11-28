@@ -1,7 +1,9 @@
 export type { GrowDirection } from "./calendar-range-store";
 export { CalendarRangeProvider } from "./calendar-range-store";
 export { useCalendarMutations } from "./use-calendar-mutations";
-export { useCalendarQuery } from "./use-calendar-query";
+export { calendarInput, useCalendarQuery } from "./use-calendar-query";
+export { byPlanOrder, planEntries, type CalendarEntry } from "./plan-entries";
+export { samePlan, usePlanSwitch, type PlanChoice } from "./plan-switch";
 export { useCalendarRangeRead } from "./use-calendar-range-read";
 export { useCalendarRangeQuery } from "./use-calendar-range-query";
 export { useCalendarSubscription } from "./use-calendar-subscription";

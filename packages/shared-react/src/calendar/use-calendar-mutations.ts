@@ -33,18 +33,16 @@ export function useCalendarMutations(): CalendarMutationsResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { session, showError } = usePlatform();
-  const {
-    cachedRanges,
-    writeRange,
-    upsertItemAcrossRanges,
-    removeItemAcrossRanges,
-    rereadAllRanges,
-  } = useCalendarCacheHelpers();
+  const { ownRanges, writeRange, upsertItemAcrossRanges, removeItemAcrossRanges, rereadAllRanges } =
+    useCalendarCacheHelpers();
+  // The household whose plan the Reader writes; null until the server has said.
+  const ownHousehold = () =>
+    queryClient.getQueryData(trpc.permissions.get.queryKey())?.householdId ?? null;
 
   // Synchronous, so a second write in the same tick reads this one; a manual write
   // during a cancelled read becomes the state that read reverts to.
   const writeAcrossRanges = (update: RangeUpdate) => {
-    const held = cachedRanges();
+    const held = ownRanges();
     const cancelled: Query[] = [];
 
     for (const { key, range, items } of held) {
@@ -92,7 +90,7 @@ export function useCalendarMutations(): CalendarMutationsResult {
 
   // The newest copy: a range left behind (narrower, or after a reconnect) can hold an older one.
   const findItem = (itemId: string) =>
-    cachedRanges()
+    ownRanges()
       .flatMap(({ items }) => items)
       .filter((item) => item.id === itemId)
       .reduce<PlannedItemFromQuery | undefined>(
@@ -129,6 +127,7 @@ export function useCalendarMutations(): CalendarMutationsResult {
       onMutate: ({ id, date, slot, itemType, recipeId, title }) => {
         const recipe = recipeId ? cachedRecipe(recipeId) : null;
         const userId = session.user?.id ?? "";
+        const householdId = ownHousehold() ?? "";
 
         return writeAcrossRanges((items, range) =>
           id
@@ -136,10 +135,12 @@ export function useCalendarMutations(): CalendarMutationsResult {
                 items,
                 {
                   id,
+                  householdId,
+                  sourcePlannedItemId: null,
                   userId,
                   date,
                   slot,
-                  sortOrder: moveTargetIndex(items, { id }, date, slot),
+                  sortOrder: moveTargetIndex(items, { id, householdId }, date, slot),
                   itemType,
                   recipeId: recipeId ?? null,
                   title: title ?? null,
@@ -234,6 +235,13 @@ export function useCalendarMutations(): CalendarMutationsResult {
   );
 
   const versionOf = (itemId: string) => findItem(itemId)?.version ?? 1;
+  // An entry known to be on another household's plan is never written, queued or shown changed.
+  const isForeign = (itemId: string) => {
+    const found = findItem(itemId);
+    const own = ownHousehold();
+
+    return found?.householdId !== undefined && own !== null && found.householdId !== own;
+  };
 
   return {
     planRecipe: (date, slot, recipeId) => {
@@ -244,13 +252,14 @@ export function useCalendarMutations(): CalendarMutationsResult {
       mutateCreate({ id: createClientId(), date, slot, itemType: "note", title });
     },
     deleteItem: (itemId) => {
-      mutateDelete({ itemId, version: versionOf(itemId) });
+      if (!isForeign(itemId)) mutateDelete({ itemId, version: versionOf(itemId) });
     },
     moveItem: (itemId: string, targetDate: string, targetSlot: Slot, targetIndex?: number) => {
+      if (isForeign(itemId)) return;
       mutateMove({ itemId, version: versionOf(itemId), targetDate, targetSlot, targetIndex });
     },
     saveItem: (itemId, changes) => {
-      mutateEdit({ itemId, version: versionOf(itemId), ...changes });
+      if (!isForeign(itemId)) mutateEdit({ itemId, version: versionOf(itemId), ...changes });
     },
   };
 }

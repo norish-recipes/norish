@@ -29,12 +29,16 @@ vi.mock("../../trpc", () => ({ useTRPC: () => proxy.current }));
 const OURS = "ours";
 const SMITHS = "smiths";
 const smiths = (expiresAt: Date | null = null) => ({ id: SMITHS, name: "The Smiths", expiresAt });
-const permissions = (recipeSharers: ReturnType<typeof smiths>[]) => ({
+const permissions = (
+  recipeSharers: ReturnType<typeof smiths>[],
+  planSharers: ReturnType<typeof smiths>[] = []
+) => ({
   recipePolicy: { view: "household", edit: "household", delete: "household" },
   isAIEnabled: false,
   canDrawImages: false,
   householdId: OURS,
   recipeSharers,
+  planSharers,
   isServerAdmin: false,
 });
 
@@ -156,6 +160,63 @@ describe("rereadShares", () => {
     await rereadShares(queryClient, trpc);
 
     expect(queryClient.getQueryData(keys().stew)).toEqual(recipe("stew", SMITHS));
+  });
+});
+
+describe("a meal plan share's end", () => {
+  const WEEK = { startISO: "2026-12-01", endISO: "2026-12-07" };
+  const entry = (id: string, householdId: string) => ({
+    id,
+    householdId,
+    sourcePlannedItemId: null,
+    date: "2026-12-02",
+    slot: "Dinner",
+    sortOrder: 0,
+  });
+  const ranges = () => ({
+    own: trpc.calendar.listItems.queryKey(WEEK),
+    both: trpc.calendar.listItems.queryKey({ ...WEEK, plan: "all" }),
+    theirs: trpc.calendar.listItems.queryKey({ ...WEEK, plan: { householdId: SMITHS } }),
+  });
+  const seedPlans = () => {
+    const r = ranges();
+
+    queryClient.setQueryData(r.own, [entry("ours-1", OURS)]);
+    queryClient.setQueryData(r.both, [entry("ours-1", OURS), entry("smiths-1", SMITHS)]);
+    queryClient.setQueryData(r.theirs, [entry("smiths-1", SMITHS)]);
+    queryClient.setQueryData(keys().stew, recipe("stew", SMITHS));
+  };
+
+  it("keeps the shared plan's entries and its recipes while the share is live", async () => {
+    answer = () => permissions([], [smiths()]);
+    seedPlans();
+
+    await rereadShares(queryClient, trpc);
+
+    expect(queryClient.getQueryData(ranges().both)).toHaveLength(2);
+    expect(queryClient.getQueryData(ranges().theirs)).toHaveLength(1);
+    expect(queryClient.getQueryData(keys().stew)).toEqual(recipe("stew", SMITHS));
+  });
+
+  it("takes the plan's entries out of every range of every plan, and its recipes", async () => {
+    queryClient.setQueryData(trpc.permissions.get.queryKey(), permissions([], [smiths()]));
+    seedPlans();
+
+    await rereadShares(queryClient, trpc);
+
+    expect(queryClient.getQueryData(ranges().own)).toEqual([entry("ours-1", OURS)]);
+    expect(queryClient.getQueryData(ranges().both)).toEqual([entry("ours-1", OURS)]);
+    expect(queryClient.getQueryData(ranges().theirs)).toBeUndefined();
+    expect(holdsTheSmiths()).toBe(false);
+  });
+
+  it("takes another household's entries out once the reader's household changed", async () => {
+    answer = () => ({ ...permissions([], []), householdId: "new-household" });
+    seedPlans();
+
+    await rereadShares(queryClient, trpc);
+
+    expect(queryClient.getQueryData(ranges().own)).toEqual([]);
   });
 });
 

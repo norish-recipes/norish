@@ -12,8 +12,14 @@ const listKey = (input?: CalendarRange) =>
   input ? [["calendar", "listItems"], { input, type: "query" }] : [["calendar", "listItems"]];
 const fetchRange = vi.fn<(input: CalendarRange) => Promise<unknown[]>>();
 
+// The Reader's household is not read yet, and no plan is shared with it.
+vi.mock("../../reader/use-permissions", () => ({
+  usePermissions: <T>(select: (permissions: { householdId: null; planSharers: [] }) => T) =>
+    select({ householdId: null, planSharers: [] }),
+}));
 vi.mock("../../trpc", () => ({
   useTRPC: () => ({
+    permissions: { get: { queryKey: () => [["permissions", "get"], { type: "query" }] } },
     calendar: {
       listItems: {
         queryKey: listKey,

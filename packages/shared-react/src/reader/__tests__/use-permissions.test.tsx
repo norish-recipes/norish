@@ -6,6 +6,7 @@ import { createTestQueryClient } from "@norish/shared-react/platform/testing";
 import {
   normalizePermissionsData,
   selectAllows,
+  selectEntryRights,
   selectRights,
   usePermissions,
   useRights,
@@ -24,6 +25,7 @@ const HOUSEHOLD_POLICY: PermissionsData = {
   canDrawImages: false,
   householdId: "readers-household",
   recipeSharers: [],
+  planSharers: [],
   isServerAdmin: false,
 };
 
@@ -35,6 +37,7 @@ describe("permission selectors", () => {
       canDrawImages: false,
       householdId: null,
       recipeSharers: [],
+      planSharers: [],
       isServerAdmin: false,
     });
   });
@@ -172,6 +175,39 @@ describe("rights", () => {
       ...NONE,
       sharedFrom: SHARED.recipeSharers[0],
     });
+  });
+
+  it("names the household of a shared plan on its recipes, nothing more", () => {
+    const joneses = { id: "joneses", name: "The Joneses", expiresAt: null };
+    const plan = normalizePermissionsData({ ...SHARED, planSharers: [joneses] });
+
+    expect(selectRights(plan, "joneses")).toEqual({ ...NONE, sharedFrom: joneses });
+  });
+});
+
+describe("plan entry rights", () => {
+  const joneses = { id: "joneses", name: "The Joneses", expiresAt: null };
+  const access = normalizePermissionsData({
+    ...HOUSEHOLD_POLICY,
+    // Even the Everyone policy never opens another household's plan to changes.
+    recipePolicy: { view: "everyone", edit: "everyone", delete: "everyone" },
+    planSharers: [joneses],
+  });
+
+  it("changes nothing while the permissions are not read", () => {
+    expect(selectEntryRights(undefined, "readers-household")).toEqual({
+      canChange: false,
+      sharedFrom: null,
+    });
+  });
+
+  it("changes the reader's own entries only, and names a shared plan's household", () => {
+    expect(selectEntryRights(access, "readers-household")).toEqual({
+      canChange: true,
+      sharedFrom: null,
+    });
+    expect(selectEntryRights(access, "joneses")).toEqual({ canChange: false, sharedFrom: joneses });
+    expect(selectEntryRights(access, "strangers")).toEqual({ canChange: false, sharedFrom: null });
   });
 });
 

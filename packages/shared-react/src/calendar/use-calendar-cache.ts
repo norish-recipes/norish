@@ -5,12 +5,14 @@ import type { PlannedItemFromQuery } from "@norish/shared/contracts";
 import type { CalendarRealtime } from "@norish/shared/contracts/realtime/calendar";
 import type { PayloadOf } from "@norish/shared/contracts/realtime/catalogue";
 import type { PlannedItemWithRecipePayload } from "@norish/shared/contracts/zod";
+import { planHouseholds } from "@norish/shared/lib/shared-plan";
 
 import type { CachedCalendarRange, CalendarCacheHelpers } from "./types";
 import { rereadOnceWritesSettle } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
 import {
   applyMoveEchoInRange,
+  calendarPlanOfQueryKey,
   calendarRangeOfQueryKey,
   upsertItemInRange,
 } from "./calendar-cache-merge";
@@ -27,8 +29,10 @@ export function useCalendarCacheHelpers(): CalendarCacheHelpers {
       .flatMap(([key, items]) => {
         const range = calendarRangeOfQueryKey(key);
 
-        return range && items ? [{ key, range, items }] : [];
+        return range && items ? [{ key, range, plan: calendarPlanOfQueryKey(key), items }] : [];
       });
+  // The household's own writes and echoes land in the ranges of a plan holding its entries.
+  const ownRanges = () => cachedRanges().filter(({ plan }) => planHouseholds(plan, []).own);
 
   // `setQueryData` clears `isInvalidated`, so flag it again without refetching, or an unshown range
   // would mount without a read; a never-read range keeps `dataUpdatedAt` 0, so it stays unread.
@@ -47,13 +51,13 @@ export function useCalendarCacheHelpers(): CalendarCacheHelpers {
   };
 
   const upsertItemAcrossRanges = (item: PlannedItemWithRecipePayload) => {
-    for (const { key, range, items } of cachedRanges()) {
+    for (const { key, range, items } of ownRanges()) {
       writeRange(key, upsertItemInRange(items, item, range));
     }
   };
 
   const removeItemAcrossRanges = (itemId: string) => {
-    for (const { key, items } of cachedRanges()) {
+    for (const { key, items } of ownRanges()) {
       writeRange(
         key,
         items.filter((item) => item.id !== itemId)
@@ -62,7 +66,7 @@ export function useCalendarCacheHelpers(): CalendarCacheHelpers {
   };
 
   const applyMoveEchoAcrossRanges = (payload: PayloadOf<CalendarRealtime, "itemMoved">) => {
-    for (const { key, range, items } of cachedRanges()) {
+    for (const { key, range, items } of ownRanges()) {
       writeRange(key, applyMoveEchoInRange(items, payload, range));
     }
   };
@@ -71,8 +75,21 @@ export function useCalendarCacheHelpers(): CalendarCacheHelpers {
     rereadOnceWritesSettle(queryClient, (query) => partialMatchKey(query.queryKey, listKey));
   };
 
+  const rereadSharedRanges = (householdId: string) => {
+    rereadOnceWritesSettle(queryClient, (query) => {
+      const plan = calendarPlanOfQueryKey(query.queryKey);
+
+      return (
+        partialMatchKey(query.queryKey, listKey) &&
+        planHouseholds(plan, [householdId]).shared.includes(householdId)
+      );
+    });
+  };
+
   return {
     cachedRanges,
+    ownRanges,
+    rereadSharedRanges,
     writeRange,
     upsertItemAcrossRanges,
     removeItemAcrossRanges,

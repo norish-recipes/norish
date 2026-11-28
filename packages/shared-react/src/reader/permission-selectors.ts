@@ -19,11 +19,16 @@ export type ReaderPermissions = {
   householdId: string | null;
   /** The households sharing their recipes with the Reader's, by name. */
   recipeSharers: SharingHousehold[];
+  /** The households sharing their meal plan with the Reader's, by name. */
+  planSharers: SharingHousehold[];
   isServerAdmin: boolean;
 };
 
-/** What a recipe or cookbook permission is decided by. */
-export type RowAccess = Pick<ReaderPermissions, "recipePolicy" | "householdId" | "recipeSharers">;
+/** What a recipe, cookbook or plan entry permission is decided by. */
+export type RowAccess = Pick<
+  ReaderPermissions,
+  "recipePolicy" | "householdId" | "recipeSharers" | "planSharers"
+>;
 
 const DEFAULT_RECIPE_POLICY: RecipePermissionPolicy = {
   view: "household",
@@ -44,6 +49,7 @@ export function normalizePermissionsData(
     canDrawImages: input?.canDrawImages ?? false,
     householdId: input?.householdId ?? null,
     recipeSharers: input?.recipeSharers ?? [],
+    planSharers: input?.planSharers ?? [],
     isServerAdmin: input?.isServerAdmin ?? false,
   };
 }
@@ -73,7 +79,14 @@ export type Rights = {
   sharedFrom: SharingHousehold | null;
 };
 
-/** The Reader's rights over a row of `rowHouseholdId`; `access` undefined (not loaded) is none. */
+/** The household sharing `householdId`'s recipes or plan with the Reader's; null for any other. */
+const sharerOf = (access: RowAccess | undefined, householdId: string) =>
+  [...(access?.recipeSharers ?? []), ...(access?.planSharers ?? [])].find(
+    (sharer) => sharer.id === householdId
+  ) ?? null;
+
+/** The Reader's rights over a row of `rowHouseholdId`; `access` undefined (not loaded) is none.
+ * A recipe a shared plan shows is marked with that plan's household. */
 export function selectRights(access: RowAccess | undefined, rowHouseholdId: string): Rights {
   const allows = (action: PolicyAction) =>
     access !== undefined && selectAllows(access, action, rowHouseholdId);
@@ -83,8 +96,31 @@ export function selectRights(access: RowAccess | undefined, rowHouseholdId: stri
     canUse,
     canEdit: allows("edit"),
     canDelete: allows("delete"),
-    sharedFrom: canUse
-      ? null
-      : (access?.recipeSharers.find((sharer) => sharer.id === rowHouseholdId) ?? null),
+    sharedFrom: canUse ? null : sharerOf(access, rowHouseholdId),
+  };
+}
+
+/** Whether the Reader views rows of `householdId`: by the policy, or through a live share. */
+export function selectSees(access: RowAccess, householdId: string): boolean {
+  return selectAllows(access, "view", householdId) || sharerOf(access, householdId) !== null;
+}
+
+/** What the Reader may do with a plan entry, whatever the policy: change, move, delete or plan it
+ * again only on their own household's plan. While the server hasn't said, nothing. */
+export type EntryRights = {
+  canChange: boolean;
+  /** The household whose shared plan it is on, for its mark; null for the Reader's own. */
+  sharedFrom: SharingHousehold | null;
+};
+
+export function selectEntryRights(
+  access: RowAccess | undefined,
+  entryHouseholdId: string
+): EntryRights {
+  const own = access?.householdId != null && access.householdId === entryHouseholdId;
+
+  return {
+    canChange: own,
+    sharedFrom: own ? null : (access?.planSharers.find((s) => s.id === entryHouseholdId) ?? null),
   };
 }

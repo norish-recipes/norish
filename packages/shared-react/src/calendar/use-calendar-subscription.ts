@@ -15,6 +15,7 @@ export function useCalendarSubscription() {
     removeItemAcrossRanges,
     applyMoveEchoAcrossRanges,
     rereadAllRanges,
+    rereadSharedRanges,
   } = useCalendarCacheHelpers();
 
   // Every cached range: the item events merge into each, an edited recipe rereads each.
@@ -47,6 +48,14 @@ export function useCalendarSubscription() {
     ...live,
     onEvent: (payload) => {
       upsertItemAcrossRanges(payload.item);
+    },
+  });
+
+  // A plan shared with the household changed: the word carries nothing, its ranges are reread.
+  useRealtimeSubscription<Payload<"sharedPlanChanged">>(trpc.calendar.onSharedPlanChanged, {
+    ...live,
+    onEvent: ({ householdId }) => {
+      rereadSharedRanges(householdId);
     },
   });
 

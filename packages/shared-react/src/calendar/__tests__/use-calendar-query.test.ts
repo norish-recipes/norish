@@ -24,8 +24,14 @@ type PlannedItemFromQuery = {
 
 const mockItemsQueryOptions = vi.fn();
 
+// The Reader's household is not read yet, and no plan is shared with it.
+vi.mock("../../reader/use-permissions", () => ({
+  usePermissions: <T>(select: (permissions: { householdId: null; planSharers: [] }) => T) =>
+    select({ householdId: null, planSharers: [] }),
+}));
 vi.mock("../../trpc", () => ({
   useTRPC: () => ({
+    permissions: { get: { queryKey: () => [["permissions", "get"], { type: "query" }] } },
     calendar: {
       listItems: {
         queryKey: (input: { startISO: string; endISO: string }) => ["calendar", "listItems", input],

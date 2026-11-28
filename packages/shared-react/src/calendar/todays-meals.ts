@@ -1,5 +1,8 @@
 import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
 
+import type { CalendarEntry } from "./plan-entries";
+import { byPlanOrder } from "./plan-entries";
+
 export const TODAY_MEAL_SLOTS: Slot[] = ["Breakfast", "Lunch", "Dinner", "Snack"];
 
 export const slotTranslationKeys: Record<Slot, "breakfast" | "lunch" | "dinner" | "snack"> = {
@@ -50,8 +53,9 @@ export function buildPlannedItemSubtitle(
   return details.length > 0 ? details.join(" / ") : null;
 }
 
-export function groupTodayItemsBySlot(items: PlannedItemFromQuery[]) {
-  const grouped: Record<Slot, PlannedItemFromQuery[]> = {
+/** Each slot's entries in the order a plan holds them, the Reader's own before a shared plan's. */
+export function groupTodayItemsBySlot<T extends CalendarEntry>(items: T[]) {
+  const grouped: Record<Slot, T[]> = {
     Breakfast: [],
     Lunch: [],
     Dinner: [],
@@ -63,7 +67,7 @@ export function groupTodayItemsBySlot(items: PlannedItemFromQuery[]) {
   }
 
   for (const slot of TODAY_MEAL_SLOTS) {
-    grouped[slot].sort((a, b) => a.sortOrder - b.sortOrder);
+    grouped[slot].sort(byPlanOrder);
   }
 
   return grouped;
