@@ -1,6 +1,6 @@
 import { getPublisherClient } from "@norish/shared-server/valkey/client";
 
-import { incrementWithin } from "./secondary-storage";
+import { consumeFixedWindow } from "./secondary-storage";
 
 export const JOIN_CODE_TRIES = 5;
 export const JOIN_CODE_WINDOW_SECONDS = 15 * 60;
@@ -13,7 +13,7 @@ export async function consumeJoinCodeTry(userId: string): Promise<string | null>
   const slot = Math.floor(Date.now() / 1000 / JOIN_CODE_WINDOW_SECONDS);
   const key = `join-code-tries:${userId}:${slot}`;
 
-  return (await incrementWithin(key, JOIN_CODE_WINDOW_SECONDS, JOIN_CODE_TRIES)) ? key : null;
+  return (await consumeFixedWindow(key, JOIN_CODE_WINDOW_SECONDS, JOIN_CODE_TRIES)) ? key : null;
 }
 
 // The key names its slot, so a late give-back lands on its own; never below zero, never a new key.

@@ -4,7 +4,7 @@ import { APIError } from "better-auth/api";
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { getPublisherClient } from "@norish/shared-server/valkey/client";
 
-import { consumeFixedWindow } from "./fixed-window";
+import { consumeFixedWindow } from "./secondary-storage";
 
 export function apiKeyRateLimited(retryAfterSeconds: number): APIError {
   return new APIError(

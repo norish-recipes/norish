@@ -13,11 +13,16 @@ if ARGV[2] and count > tonumber(ARGV[2]) then redis.call("DECR", KEYS[1]) end
 return count
 `;
 
-/** Counts one use of `key` like `increment`, but only while within `max`; false, and uncounted, past it. */
-export async function incrementWithin(key: string, ttl: number, max: number): Promise<boolean> {
+/** Counts one use of `key` in a fixed window from its first use, only while within `max`; false,
+ * and uncounted, past it. */
+export async function consumeFixedWindow(
+  key: string,
+  windowSeconds: number,
+  max: number
+): Promise<boolean> {
   const valkey = await getPublisherClient();
 
-  return Number(await valkey.eval(INCREMENT_SCRIPT, 1, key, ttl, max)) <= max;
+  return Number(await valkey.eval(INCREMENT_SCRIPT, 1, key, windowSeconds, max)) <= max;
 }
 
 /** Where Better Auth keeps sessions, verification values and rate-limit counters. */
