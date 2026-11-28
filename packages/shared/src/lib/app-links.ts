@@ -32,7 +32,11 @@ export function serverKey(address: string): string | null {
   if (url.protocol !== "http:" && url.protocol !== "https:") return null;
   if (url.username || url.password || url.search || url.hash) return null;
 
-  return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
+  let path = url.pathname;
+
+  while (path.endsWith("/")) path = path.slice(0, -1);
+
+  return `${url.origin}${path}`;
 }
 
 /** An invite or Share Link the app opens (`recipeId` a recipe of a shared cookbook). */
