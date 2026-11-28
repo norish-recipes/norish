@@ -182,12 +182,16 @@ export function useRecipeOutcomesSubscription() {
     ...live,
     onEvent: (payload) => {
       const pendingId = payload.pendingRecipeId ?? payload.recipe.id;
-      replaceOldestOptimisticPendingRecipe(pendingId);
-      removePendingRecipe(pendingId);
+      // Read at the event; only the reader's own household's import is its placeholder and toast.
+      const own = heldAccess(queryClient, trpc).householdId === payload.recipe.householdId;
+
+      if (own) {
+        replaceOldestOptimisticPendingRecipe(pendingId);
+        removePendingRecipe(pendingId);
+      }
       addToLists(queryClient, trpc, [payload.recipe]);
       rereadDiscover(queryClient, trpc);
-      // A Household Share notifies nobody: another household's import just appears.
-      if (heldAccess(queryClient, trpc).householdId !== payload.recipe.householdId) return;
+      if (!own) return;
       toast.show({
         severity: payload.incomplete ? "warning" : "success",
         title: toast.translate("recipes.toasts.imported"),

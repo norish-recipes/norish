@@ -528,6 +528,18 @@ describe("the recipe list events and recipe outcomes", () => {
     expect(platform.toast.show).not.toHaveBeenCalled();
   });
 
+  it("leaves the reader's own import placeholder to the reader's own import", () => {
+    const placeholder = { recipeId: "recipe-2", url: "https://example.com/stew", addedAt: 1 };
+
+    queryClient.setQueryData(PENDING_KEY, [placeholder]);
+    emit("onImported", {
+      recipe: dashboardRecipe({ id: "recipe-2", householdId: "smiths" }),
+      pendingRecipeId: "recipe-2",
+    });
+
+    expect(queryClient.getQueryData(PENDING_KEY)).toEqual([placeholder]);
+  });
+
   it("confirms a complete import without a warning, naming the recipe", () => {
     emit("onImported", { recipe: dashboardRecipe({ id: "recipe-2", name: "Pad thai" }) });
 
