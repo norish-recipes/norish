@@ -8,16 +8,16 @@ import { archivedGroceries, groceries } from "@norish/db/schema";
 import { householdRow } from "./household-rows";
 
 /** What a deleted grocery returns for an Archived Grocery to remember. */
-export const REMEMBERED = {
+const REMEMBERED = {
   name: groceries.name,
   createdAt: groceries.createdAt,
   updatedAt: groceries.updatedAt,
 };
 
-export type RemovedGrocery = { name: string | null; createdAt: Date; updatedAt: Date };
+type RemovedGrocery = { name: string | null; createdAt: Date; updatedAt: Date };
 
 /** Remembers groceries a bulk removal deleted as Archived Groceries, in the deleting transaction. */
-export async function rememberArchivedGroceries(
+async function rememberArchivedGroceries(
   tx: DbTransaction,
   householdId: string,
   removed: RemovedGrocery[]

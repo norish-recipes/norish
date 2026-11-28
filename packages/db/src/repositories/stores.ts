@@ -24,7 +24,7 @@ import {
 } from "@norish/shared/contracts/zod";
 
 import { listAislesByStoreIds, saveStoreAisles } from "./aisles";
-import { deleteGroceriesAt, rememberArchivedGroceries, REMEMBERED } from "./archived-groceries";
+import { deleteGroceriesAt } from "./archived-groceries";
 import { assertOwnReferences, householdRow, ownRowIds } from "./household-rows";
 
 // Fuse.js configuration for ingredient name fuzzy matching
@@ -273,13 +273,15 @@ export async function deleteStore(
 
     // Legacy path (no snapshot): process all current groceries
     if (deleteGroceries) {
-      const deleted = await trx
-        .delete(groceries)
-        .where(filed)
-        .returning({ id: groceries.id, ...REMEMBERED });
+      const current = await trx
+        .select({ id: groceries.id, version: groceries.version })
+        .from(groceries)
+        .where(filed);
 
-      deletedGroceryIds = deleted.map((g) => g.id);
-      await rememberArchivedGroceries(trx, householdId, deleted);
+      ({ deletedIds: deletedGroceryIds } = await deleteGroceriesAt(trx, householdId, current, {
+        condition: filed,
+        remember: true,
+      }));
     } else {
       // Set storeId to null for groceries in this store
       keepMoved(
