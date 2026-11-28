@@ -308,14 +308,18 @@ describe("calendar cache convergence across ranges", () => {
 
     const moved = payload({ id: "item-0", date: "2026-09-24", version: 3 });
 
-    act(() => handler("onItemMoved")(trackedEvent({
+    act(() =>
+      handler("onItemMoved")(
+        trackedEvent({
           item: moved,
           targetSlotItems: [],
           sourceSlotItems: null,
           oldDate: "2026-09-22",
           oldSlot: "Dinner",
           oldSortOrder: 0,
-        })));
+        })
+      )
+    );
     expect(queryClient.getQueryState(both)?.isInvalidated).toBe(true);
   });
 
