@@ -26,3 +26,41 @@
 - Ticket 10: `canAccessResource("view")` and `buildPolicyCondition` are the seams to widen for planned recipes of a shared plan; `useHouseholdSharedCopy` and `HouseholdCopyPill` / `useCopyHeaderItem` give Save on such a page.
 - Not seen on a device or in a real browser beyond the E2E; mobile is typechecked and unit-tested only.
 
+
+### Review round 1 (2026-11-28, range c8dcc312f..fbc0e35d2)
+
+Standards (no hard violations; duplication):
+
+- S1 fix: "a live recipe share widens view, except under Everyone" is written in `buildPolicyCondition`, `recipeSharers` and the realtime audience; `canAccessResource` asks `policyAllows` twice; `accountAudience` re-inlines `policyAudience`.
+- S2 fix: read-only is decided per button in about ten files (`!sharedFrom(...)`); one per-recipe and per-cookbook answer from shared-react.
+- S3 fix: `useHouseholdSharedCopy` repeats `useSharedCopy` around a different query and mutation.
+- S4 reject: the From chips are markup per app over a shared list and toggle.
+- S5 fix: the "shared by" label is built at every call site, and the card renders the chip twice over.
+- S6 fix: `getRecipeInfoForGroceries` runs twice; a null `shareLinkId` means "Household Share" in five signatures; `usable`, `shared` and `sharedFrom` name one fact; the `from` filter's `.max(50)` is unnamed; unclear comments.
+
+Server:
+
+- P1 fix (bug): events that are a household's own cross a share: import progress and the "imported" toast, enrichment status with the requester's id, Share Link events, list activity. Only recipe and cookbook content events cross.
+- P2 fix: when a recipe's Owner leaves the sharing household the receiving households hear nothing. Replay of buffered events after a share ended: fixed on the client (C4).
+- P3 fix (bug): a cookbook event carries member summaries computed for the acting user; with A→B→C, C can receive A's recipe title and cover through B's cookbook.
+- P4 reject: a save whose check passed an instant before the share ended still completes; it is a read before the end.
+- P5 fix: a shared recipe's rating average counts the sharing household's ratings, and rating filters act on them. `minRating` applied after paging: verify whether it is older than this ticket.
+- P6 verify: the share lookup may run more than once per request.
+- P7 fix: the archive export includes the sharing household's recipes; export covers what the household can use. Rejected: `expiresAt` on the permissions read, which the clients need to drop shared recipes on time.
+
+Client state:
+
+- C1 fix (bug): "not known to be shared" reads as "own", so a shared recipe shows own-recipe actions while permissions load or lag. Gate on "may use".
+- C2 fix (bug): an ended share's recipes stay in inactive Library pages, recipe lists and cookbook caches, in memory and on disk.
+- C3 fix (bug): a share that expires while offline or while the app is closed is never cleaned up.
+- C4 fix: realtime inserts ignore the From filter and whether the share is still live.
+- C5 fix (bug): a sharer's import event takes over and removes the reader's own import placeholder.
+- C6 fix: the From selection outlives the share and the household, leaving an empty Library with no chip to clear.
+- C7 fix: the plan and add-to-cookbook pickers offer shared recipes, which the server refuses; offline the write is queued and parked.
+
+UI pass 4 (simulator and browser):
+
+- U1 verify (diagnose): on iOS the invite sheet froze after Accept in the sign-in-then-return flow (seen once).
+- U2 fix: a shared cookbook offers "Remove from cookbook" (web swipe) and "Add recipe" (iOS).
+- U3 fix: the iOS shared cookbook page does not name the sharing household.
+- U4 fix: the household chip is low contrast in dark mode on web.
