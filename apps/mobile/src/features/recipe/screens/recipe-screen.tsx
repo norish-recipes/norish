@@ -2,7 +2,7 @@ import React from "react";
 import { ScrollView, View } from "react-native";
 import { EmptyCard } from "@/components/empty-card";
 import { useResolvedColorScheme } from "@/hooks/use-resolved-color-scheme";
-import { backHeaderItem } from "@/lib/back-header-item";
+import { useBackHeaderItem } from "@/lib/back-header-item";
 import { homeIndicator } from "@/lib/home-indicator";
 import { useText } from "@/lib/i18n/use-text";
 import { tabListBottomInset } from "@/lib/tab-bar-placement";
@@ -125,6 +125,7 @@ export function RecipeScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const text = useText();
+  const back = useBackHeaderItem("recipe-back", () => router.back());
   const { recipe, state, retry } = useRecipeQuery(id);
   const page =
     state === "not-found" ? (
@@ -168,7 +169,7 @@ export function RecipeScreen() {
       <Stack.Screen
         options={{
           ...(state === "ready" ? {} : { unstable_headerRightItems: () => [] }),
-          unstable_headerLeftItems: () => [backHeaderItem("recipe-back", () => router.back())],
+          unstable_headerLeftItems: () => [back],
         }}
       />
       {page}

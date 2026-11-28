@@ -5,7 +5,7 @@ import { EmptyCard } from "@/components/empty-card";
 import { Ionicons } from "@/components/icon";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { closeSheet } from "@/lib/after-sheet";
-import { backHeaderItem } from "@/lib/back-header-item";
+import { useBackHeaderItem } from "@/lib/back-header-item";
 import { useText } from "@/lib/i18n/use-text";
 import { Stack, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
@@ -142,12 +142,14 @@ function SharedLinkView({ Cookbook }: { Cookbook: SharedCookbook }) {
 /** A Share Link opened in the app (`norish://share/<token>?server=…`), read-only; another server's
  * token is never asked for here, and one naming no server opens as a dead link. */
 export function SharedLinkScreen({ Cookbook }: { Cookbook: SharedCookbook }) {
+  const back = useBackHeaderItem("share-link-back", closeSheet);
+
   return (
     <>
       <Stack.Screen
         options={{
           // Opened as the first screen, it leaves for home.
-          unstable_headerLeftItems: () => [backHeaderItem("share-link-back", closeSheet)],
+          unstable_headerLeftItems: () => [back],
         }}
       />
       <SharedLinkView Cookbook={Cookbook} />

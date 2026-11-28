@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
 import { useCardActions } from "@/hooks/use-card-actions";
 import { useCopyHeaderItem } from "@/hooks/use-copy-header-item";
-import { backHeaderItem } from "@/lib/back-header-item";
+import { useBackHeaderItem } from "@/lib/back-header-item";
 import { useTabScroll } from "@/lib/use-tab-scroll";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
@@ -224,6 +224,7 @@ function SharedCookbookCards({ token, id, cookbook: view }: SharedCookbookProps)
 export function CookbookScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const back = useBackHeaderItem("cookbook-back", () => router.back());
   const { cookbook, isNotFound } = useCookbookQuery(id ?? "");
   const page = isNotFound ? (
     <CookbookNotFound />
@@ -238,7 +239,7 @@ export function CookbookScreen() {
     <>
       <Stack.Screen
         options={{
-          unstable_headerLeftItems: () => [backHeaderItem("cookbook-back", () => router.back())],
+          unstable_headerLeftItems: () => [back],
         }}
       />
       {page}
