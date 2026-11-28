@@ -34,7 +34,9 @@ export async function announceMovedContent(moved: MovedContent): Promise<void> {
   const arriving = await shareAudiences(moved.to);
 
   if (arriving.length === 0) return;
-  const cards = (await listDashboardRecipesByIds(recipeIds)).map(sharedCard);
+  const cards = (await listDashboardRecipesByIds(recipeIds, { householdId: moved.to })).map(
+    sharedCard
+  );
   const rows = (await Promise.all(cookbookIds.map(getCookbookRow))).flatMap((row) =>
     row ? [row] : []
   );

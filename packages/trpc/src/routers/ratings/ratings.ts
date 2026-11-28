@@ -10,7 +10,7 @@ import { RatingGetInputSchema, RatingInputSchema } from "@norish/shared/contract
 
 import { authedProcedure } from "../../middleware";
 import { router } from "../../trpc";
-import { assertRecipeAccess, canViewRecipe } from "../recipes/helpers";
+import { assertRecipeAccess, canUseRecipe } from "../recipes/helpers";
 
 interface UserContext {
   user: { id: string };
@@ -69,9 +69,9 @@ const rate = authedProcedure.input(RatingInputSchema).mutation(async ({ ctx, inp
 const getUserRatingProcedure = authedProcedure
   .input(RatingGetInputSchema)
   .query(async ({ ctx, input }) => {
-    // A recipe out of view answers as one never rated, as a gone one does.
-    const viewable = await canViewRecipe(ctx, input.recipeId);
-    const rating = viewable
+    // A recipe out of reach, or only shared, answers as one never rated, as a gone one does.
+    const usable = await canUseRecipe(ctx, input.recipeId);
+    const rating = usable
       ? await getUserRatingWithVersion(ctx.user.id, input.recipeId)
       : { rating: null, version: null };
 
@@ -79,8 +79,9 @@ const getUserRatingProcedure = authedProcedure
   });
 
 const getAverage = authedProcedure.input(RatingGetInputSchema).query(async ({ ctx, input }) => {
-  const viewable = await canViewRecipe(ctx, input.recipeId);
-  const stats = viewable
+  // A shared recipe's ratings are the sharing household's own.
+  const usable = await canUseRecipe(ctx, input.recipeId);
+  const stats = usable
     ? await getAverageRating(input.recipeId)
     : { averageRating: null, ratingCount: 0 };
 

@@ -370,7 +370,7 @@ export async function listLibrary(
 
   const pageRecipeIds = page.filter((row) => row.kind === "recipe").map((row) => row.id);
   const [recipeCards, cookbookCards, matches] = await Promise.all([
-    listDashboardRecipesByIds(pageRecipeIds),
+    listDashboardRecipesByIds(pageRecipeIds, ctx),
     listCookbooksByIds(
       ctx,
       page.filter((row) => row.kind === "cookbook").map((row) => row.id)

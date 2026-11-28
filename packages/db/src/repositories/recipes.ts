@@ -597,9 +597,19 @@ type DashboardRow = {
   ratings?: { rating: number }[];
 };
 
-/** One projected row as the cards read it, ratings averaged. */
-function toDashboardRecipe(r: DashboardRow) {
-  const ratingValues = (r.ratings ?? []).map((rating) => rating.rating);
+/** Whether a reader may use a row of a household: one it only views through a Household Share
+ * carries none of that household's ratings or favourites. */
+async function usableBy(reader: Pick<RecipeListContext, "householdId">) {
+  const reach = policyReach(await getRecipePermissionPolicy(), "use", reader.householdId);
+
+  return (householdId: string) => reach === null || reach.includes(householdId);
+}
+
+/** One projected row as the cards read it, ratings averaged; none on a row the reader may not use. */
+function toDashboardRecipe(r: DashboardRow, usable: (householdId: string) => boolean) {
+  const ratingValues = usable(r.householdId)
+    ? (r.ratings ?? []).map((rating) => rating.rating)
+    : [];
   const ratingCount = ratingValues.length;
 
   return {
@@ -670,8 +680,11 @@ export async function listRecipes(
   }
 
   if (options?.favoritesOnly) {
-    // Same clause the Library union applies, so the favourites toggle means
+    // Same clauses the Library union applies, so the favourites toggle means
     // the same thing inside a cookbook as it does on the Library.
+    const usable = await buildPolicyCondition(ctx, recipes.householdId, "use");
+
+    if (usable) whereConditions.push(usable);
     whereConditions.push(
       exists(
         qb
@@ -780,7 +793,10 @@ export async function listRecipes(
       .where(whereClause),
   ]);
 
-  const parsed = z.array(RecipeDashboardSchema).safeParse(rows.map(toDashboardRecipe));
+  const usable = await usableBy(ctx);
+  const parsed = z
+    .array(RecipeDashboardSchema)
+    .safeParse(rows.map((row) => toDashboardRecipe(row, usable)));
 
   if (!parsed.success) throw new Error("RecipeDashboardDTO parse failed");
 
@@ -815,7 +831,10 @@ export async function listRecipes(
  * how a page of mixed rows gets its recipe halves without the union having to
  * carry every card field through it.
  */
-export async function listDashboardRecipesByIds(ids: string[]): Promise<RecipeDashboardDTO[]> {
+export async function listDashboardRecipesByIds(
+  ids: string[],
+  reader: Pick<RecipeListContext, "householdId">
+): Promise<RecipeDashboardDTO[]> {
   if (ids.length === 0) return [];
 
   const rows = await db.query.recipes.findMany({
@@ -828,7 +847,10 @@ export async function listDashboardRecipesByIds(ids: string[]): Promise<RecipeDa
     with: DASHBOARD_WITH,
   });
 
-  const parsed = z.array(RecipeDashboardSchema).safeParse(rows.map(toDashboardRecipe));
+  const usable = await usableBy(reader);
+  const parsed = z
+    .array(RecipeDashboardSchema)
+    .safeParse(rows.map((row) => toDashboardRecipe(row, usable)));
 
   if (!parsed.success) throw new Error("RecipeDashboardDTO parse failed");
 

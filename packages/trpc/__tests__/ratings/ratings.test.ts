@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { trpcLogger } from "@norish/shared-server/logger";
 import { ratingsProcedures } from "@norish/trpc/routers/ratings/ratings";
 
-import { policy, resetPermissionsMocks } from "../mocks/permissions";
+import { policy, resetPermissionsMocks, sharers } from "../mocks/permissions";
 import {
   getAverageRating,
   getUserRatingWithVersion,
@@ -122,6 +122,27 @@ describe("ratings procedures", () => {
       });
       expect(getAverageRating).not.toHaveBeenCalled();
     });
+  });
+
+  it("reads a recipe only shared with the household as never rated, its ratings the sharer's", async () => {
+    const recipeId = crypto.randomUUID();
+
+    policy.view = "household";
+    sharers.push("another-household");
+    getAverageRating.mockClear();
+    getUserRatingWithVersion.mockResolvedValue({ rating: 4, version: 2 });
+
+    await expect(caller().getUserRating({ recipeId })).resolves.toEqual({
+      recipeId,
+      userRating: null,
+      version: null,
+    });
+    await expect(caller().getAverage({ recipeId })).resolves.toEqual({
+      recipeId,
+      averageRating: null,
+      ratingCount: 0,
+    });
+    expect(getAverageRating).not.toHaveBeenCalled();
   });
 
   describe("rate", () => {

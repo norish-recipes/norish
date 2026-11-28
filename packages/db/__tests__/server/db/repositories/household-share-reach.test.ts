@@ -9,7 +9,13 @@ import { addRecipeToCookbook, createCookbook } from "@norish/db/repositories/coo
 import { setFavorite } from "@norish/db/repositories/favorites";
 import { getHouseholdsSharedTo } from "@norish/db/repositories/household-shares";
 import { listLibrary } from "@norish/db/repositories/library";
-import { buildPolicyCondition, recipeSharers, withSharers } from "@norish/db/repositories/recipes";
+import { rateRecipe } from "@norish/db/repositories/ratings";
+import {
+  buildPolicyCondition,
+  listRecipes,
+  recipeSharers,
+  withSharers,
+} from "@norish/db/repositories/recipes";
 import { setConfig } from "@norish/db/repositories/server-config";
 import { findCookbookCopy, findSavedRecipe } from "@norish/db/repositories/share-link-copies";
 import { householdShares, recipes, shareLinkCopies } from "@norish/db/schema";
@@ -194,6 +200,63 @@ describe("recipe Household Shares and the view condition", () => {
     await setFavorite(jones, stew, true);
     await setView("household");
     expect(await libraryOf(jones, { limit: 50, favoritesOnly: true })).toEqual([]);
+  });
+
+  it("shows a shared recipe without the sharing household's ratings, so no rating filter keeps it", async () => {
+    await rateRecipe(smith, stew, 5);
+    await share(smith, jones);
+
+    const card = async (reader: string) =>
+      (await listLibrary(viewer(reader), { limit: 50 })).items.flatMap((item) =>
+        item.kind === "recipe" && item.recipe.id === stew ? [item.recipe] : []
+      )[0];
+
+    expect(await card(smith)).toMatchObject({ averageRating: 5, ratingCount: 1 });
+    expect(await card(jones)).toMatchObject({ averageRating: null, ratingCount: 0 });
+
+    const inCookbook = (reader: string, minRating?: number) =>
+      listRecipes(
+        viewer(reader),
+        50,
+        0,
+        undefined,
+        undefined,
+        undefined,
+        "OR",
+        "dateDesc",
+        minRating,
+        undefined,
+        undefined,
+        { cookbookId: smithsCookbook }
+      );
+
+    expect((await inCookbook(jones)).recipes[0]).toMatchObject({ averageRating: null });
+    expect((await inCookbook(smith, 4)).recipes.map((r) => r.id)).toEqual([stew]);
+    expect((await inCookbook(jones, 4)).recipes).toEqual([]);
+  });
+
+  it("keeps a favourite left on a recipe that is now only shared out of the cookbook's favourites", async () => {
+    await setView("everyone");
+    await setFavorite(jones, stew, true);
+    await setView("household");
+    await share(smith, jones);
+
+    const favourites = await listRecipes(
+      viewer(jones),
+      50,
+      0,
+      undefined,
+      undefined,
+      undefined,
+      "OR",
+      "dateDesc",
+      undefined,
+      undefined,
+      undefined,
+      { cookbookId: smithsCookbook, favoritesOnly: true }
+    );
+
+    expect(favourites.recipes).toEqual([]);
   });
 
   it("knows a copy saved from the share by the recipe or cookbook it came from", async () => {
