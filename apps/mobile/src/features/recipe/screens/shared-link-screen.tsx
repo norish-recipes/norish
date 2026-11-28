@@ -6,7 +6,7 @@ import { Ionicons } from "@/components/icon";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { closeSheet } from "@/lib/after-sheet";
 import { useText } from "@/lib/i18n/use-text";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
 import type { PublicCookbookViewDTO } from "@norish/shared/contracts";
@@ -20,11 +20,7 @@ import { useSharedLink } from "../hooks/use-shared-link";
 import { RecipePage, RecipeSkeleton } from "./recipe-screen";
 
 /** The screen's one outcome line, when it shows nothing of the link. */
-function LinkOutcome(props: {
-  icon: ComponentProps<typeof Ionicons>["name"];
-  title: string;
-  testID: string;
-}) {
+function LinkOutcome(props: Omit<ComponentProps<typeof EmptyCard>, "placement">) {
   return (
     <View className="bg-background flex-1 justify-center">
       <EmptyCard placement="screen" {...props} />
@@ -33,14 +29,32 @@ function LinkOutcome(props: {
 }
 
 /** A link that no longer works, or never did: said the same either way. */
-function LinkGone() {
+function LinkGone({ action }: Pick<ComponentProps<typeof EmptyCard>, "action">) {
   const text = useText();
 
   return (
     <LinkOutcome
+      action={action}
       icon="unlink-outline"
       testID="share-link-gone"
       title={text("common.notFound.shareLink")}
+    />
+  );
+}
+
+/** A path the app does not know, said as a dead link is, with the way home. */
+export function UnknownLinkScreen() {
+  const text = useText();
+  const router = useRouter();
+
+  return (
+    <LinkGone
+      action={{
+        label: text("common.actions.goHome"),
+        icon: "home-outline",
+        testID: "unknown-link-home",
+        onPress: () => router.replace("/"),
+      }}
     />
   );
 }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const TOKEN = "a".repeat(32);
@@ -14,6 +14,7 @@ const held = vi.hoisted(() => ({
   offline: false,
   asked: vi.fn(),
   shown: vi.fn(),
+  replaced: vi.fn(),
 }));
 
 vi.mock("react-native", () => ({
@@ -25,13 +26,29 @@ vi.mock("react-native", () => ({
 vi.mock("expo-router", () => ({
   Stack: { Screen: () => null },
   useLocalSearchParams: () => held.params,
+  useRouter: () => ({ replace: held.replaced }),
 }));
 vi.mock("react-intl", () => ({
   useIntl: () => ({ formatDate: () => "Monday", formatMessage: ({ id }: { id: string }) => id }),
 }));
 vi.mock("@/components/empty-card", () => ({
-  EmptyCard: ({ title, testID }: { title: string; testID: string }) => (
-    <p data-testid={testID}>{title}</p>
+  EmptyCard: ({
+    title,
+    testID,
+    action,
+  }: {
+    title: string;
+    testID: string;
+    action?: { label: string; testID: string; onPress: () => void };
+  }) => (
+    <>
+      <p data-testid={testID}>{title}</p>
+      {action ? (
+        <button data-testid={action.testID} onClick={action.onPress}>
+          {action.label}
+        </button>
+      ) : null}
+    </>
   ),
 }));
 vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
@@ -68,6 +85,7 @@ vi.mock("../screens/recipe-screen", () => ({
 }));
 
 const { SharedLinkScreen: Screen } = await import("../screens/shared-link-screen");
+const { default: NotFoundRoute } = await import("@/app/+not-found");
 
 const Cookbook = ({ token }: { token: string }) => <p data-testid={`cookbook-${token}`} />;
 const SharedLinkScreen = () => <Screen Cookbook={Cookbook} />;
@@ -130,6 +148,14 @@ describe("SharedLinkScreen", () => {
     render(<SharedLinkScreen />);
 
     expect(screen.getByTestId("share-link-gone").textContent).toBe("common.notFound.shareLink");
+  });
+
+  it("answers a path the app does not know as a dead link, with the way home", () => {
+    render(<NotFoundRoute />);
+
+    expect(screen.getByTestId("share-link-gone").textContent).toBe("common.notFound.shareLink");
+    fireEvent.click(screen.getByTestId("unknown-link-home"));
+    expect(held.replaced).toHaveBeenCalledWith("/");
   });
 
   it("says it needs a connection offline", () => {
