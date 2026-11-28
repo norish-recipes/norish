@@ -68,13 +68,15 @@ const addRecipesTo = (cookbookId: string): Action => ({
 });
 
 /** What the Recipes tab adds: a cookbook on the Cookbooks lens at the root, recipes to a cookbook
- * the Reader may edit on its page, else a recipe. */
+ * the Reader may edit on its page (nothing on any other cookbook's), else a recipe. */
 const recipesAdd = (path: string, lens: LibraryTypeFilter, editableCookbook: string | null) => {
   if (path === TAB_ROUTES.recipes.root && lens === "cookbooks") return ADD_COOKBOOK;
 
-  return editableCookbook && cookbookIdOf(path) === editableCookbook
-    ? addRecipesTo(editableCookbook)
-    : ADD_RECIPE;
+  const cookbookId = cookbookIdOf(path);
+
+  if (cookbookId === undefined) return ADD_RECIPE;
+
+  return cookbookId === editableCookbook ? addRecipesTo(cookbookId) : null;
 };
 
 const cookAction = (recipeId: string): Action => ({
