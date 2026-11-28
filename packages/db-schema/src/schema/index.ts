@@ -21,6 +21,7 @@ export * from "./planned-items";
 export * from "./categories";
 export * from "./recipe-categories";
 export * from "./groceries";
+export * from "./archived-groceries";
 export * from "./recurring-groceries";
 export * from "./stores";
 export * from "./auth";
