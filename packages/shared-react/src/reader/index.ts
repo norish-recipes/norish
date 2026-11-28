@@ -39,7 +39,6 @@ export {
   householdShareFacts,
   householdShareTag,
   householdShareWhat,
-  SHARE_EXPIRY_POLICIES,
   SHARE_INVITE_REFUSAL_COPY,
   shareInviteAcceptance,
   shareText,

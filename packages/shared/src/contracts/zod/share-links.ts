@@ -6,7 +6,6 @@ import { PlanPlaceSchema } from "./planned-items";
 import { measurementSystems } from "./recipe";
 import { StepIngredientOutputSchema } from "./step-ingredients";
 
-export const shareLinkExpiryPolicies = expiryPolicies;
 export const shareLinkStatuses = ["active", "expired", "revoked"] as const;
 export const shareLinkLifecycleEventTypes = [
   "created",
@@ -39,7 +38,7 @@ export const ShareLinkSelectSchema = z.object({
   updatedAt: z.date(),
   version: z.number().int().positive(),
 });
-export const ShareLinkExpiryPolicySchema = z.enum(shareLinkExpiryPolicies);
+export const ShareLinkExpiryPolicySchema = z.enum(expiryPolicies);
 export const ShareLinkStatusSchema = z.enum(shareLinkStatuses);
 export const ShareLinkLifecycleEventTypeSchema = z.enum(shareLinkLifecycleEventTypes);
 

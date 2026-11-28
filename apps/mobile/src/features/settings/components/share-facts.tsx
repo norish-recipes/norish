@@ -15,10 +15,10 @@ import type {
   SharedWhatDto as What,
 } from "@norish/shared/contracts/dto/household-shares";
 import type { ExpiryPolicy } from "@norish/shared/lib/expiry-policies";
+import { expiryPolicies } from "@norish/shared/lib/expiry-policies";
 import {
   householdShareTag,
   householdShareWhat,
-  SHARE_EXPIRY_POLICIES,
   SHARE_SETTINGS as SHARES,
   shareText,
   useCanShareRecipes,
@@ -80,7 +80,7 @@ export function DurationRow({
     <ChoiceMenu
       label={label}
       optionLabel={(policy) => text(`${WORDS}.durations.${policy}`)}
-      options={SHARE_EXPIRY_POLICIES}
+      options={expiryPolicies}
       testID={testID}
       value={value}
       onChange={onChange}

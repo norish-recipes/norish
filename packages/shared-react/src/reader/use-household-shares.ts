@@ -11,7 +11,6 @@ import type {
   ShareInviteViewDto,
 } from "@norish/shared/contracts/dto/household-shares";
 import type { HouseholdShareStatus, ShareInviteRefusal } from "@norish/shared/lib/household-shares";
-import { shareLinkExpiryPolicies } from "@norish/shared/contracts/zod/share-links";
 import { householdShareStatus, SHARE_SETTINGS, SHARE_WORDS } from "@norish/shared/lib/household-shares";
 import { refusalOf } from "@norish/shared/lib/trpc-errors";
 
@@ -22,9 +21,6 @@ import { SECRET_ANSWER } from "../trpc/one-time-secret";
 import { usePermissions } from "./use-permissions";
 
 export type ShareExpiryPolicy = CreateHouseholdShareInputDto["expiresIn"];
-
-/** The expiry choices, shortest first, as Share Links offer them. */
-export const SHARE_EXPIRY_POLICIES = shareLinkExpiryPolicies;
 
 /** A message and its values, for whichever app renders it; a date is its timestamp. */
 export type ShareMessage = { key: string; values?: Record<string, number | string> };

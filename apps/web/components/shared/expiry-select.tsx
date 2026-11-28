@@ -4,10 +4,10 @@ import { PanelPortal } from "@/components/Panel/Panel";
 import { Label, ListBox, Select } from "@heroui/react";
 
 import type { ExpiryPolicy } from "@norish/shared/lib/expiry-policies";
-import { shareLinkExpiryPolicies } from "@norish/shared/contracts/zod/share-links";
+import { expiryPolicies } from "@norish/shared/lib/expiry-policies";
 
 const isPolicy = (value: unknown): value is ExpiryPolicy =>
-  shareLinkExpiryPolicies.some((policy) => policy === value);
+  expiryPolicies.some((policy) => policy === value);
 
 /** How long a link or a share runs, inside a Panel; its own component so the portal container is
  * read inside the Panel, as a hook in the Panel's parent sees no panel. */
@@ -39,7 +39,7 @@ export function ExpirySelect({
       <PanelPortal>
         <Select.Popover>
           <ListBox>
-            {shareLinkExpiryPolicies.map((policy) => (
+            {expiryPolicies.map((policy) => (
               <ListBox.Item key={policy} id={policy} textValue={optionLabel(policy)}>
                 <Label>{optionLabel(policy)}</Label>
                 <ListBox.ItemIndicator />
