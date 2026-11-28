@@ -138,15 +138,17 @@ async function copyCookbookCover(
 
 export type CopiedCookbook = { cookbookId: string; created: boolean; recipes: CopiedRecipe[] };
 
-/** The reader's household's copy of a cookbook its Share Link names, holding the copy of each
- * recipe it shows now. A copy never follows the original: one already held is returned untouched. */
+/** The reader's household's copy of a cookbook its Share Link names, or a Household Share shows
+ * (`shareLinkId` null), holding the copy of each recipe it shows now. A copy never follows the
+ * original: one already held is returned untouched. */
 export async function copyCookbookToHousehold(
   reader: CopyReader,
   cookbook: { id: string; title: string; image: string | null },
-  shareLinkId: string,
+  shareLinkId: string | null,
   recipeIds: string[]
 ): Promise<CopiedCookbook> {
-  const saved = await findCookbookCopy(reader.householdId, shareLinkId);
+  const savedFrom = { shareLinkId, cookbookId: cookbook.id };
+  const saved = await findCookbookCopy(reader.householdId, savedFrom);
 
   if (saved) return { cookbookId: saved, created: false, recipes: [] };
   const held: CopiedRecipe[] = [];
@@ -166,7 +168,7 @@ export async function copyCookbookToHousehold(
     householdId: reader.householdId,
     title: cookbook.title,
     image: await copyCookbookCover(cookbook.image, cookbook.id, mintedId),
-    shareLinkId,
+    savedFrom,
     recipeIds: recipes.map((recipe) => recipe.recipeId),
   }).catch(async (err: unknown) => {
     await sweepCookbookImages(mintedId);

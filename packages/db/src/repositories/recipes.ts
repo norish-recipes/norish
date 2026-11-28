@@ -236,8 +236,8 @@ export async function findRecipeByUrl(
   return row?.id ?? null;
 }
 
-/** The household's recipe a copy reuses: the one saved from the same link, else one by URL.
- * No title fallback as `findExistingRecipe` has: a recipe without a URL is known by its link. */
+/** The household's recipe a copy reuses: the one saved from the same link (or share), else one by
+ * URL. No title fallback as `findExistingRecipe` has: a recipe without a URL is known by its link. */
 export async function findRecipeCopy(
   copy: RecipeCopy,
   url: string | null | undefined,
@@ -250,11 +250,12 @@ export async function findRecipeCopy(
   return saved ?? (await findRecipeByUrl(copy.householdId, url, conn));
 }
 
-/** What the household holds of a recipe, read through a Share Link; null once it is gone. */
+/** What the household holds of a recipe, read through a Share Link or a Household Share (null);
+ * null once it is gone. */
 export async function recipeCopyState(
   householdId: string,
   recipeId: string,
-  shareLinkId: string
+  shareLinkId: string | null
 ): Promise<HouseholdCopy | null> {
   const [row] = await db
     .select({ householdId: recipes.householdId, url: recipes.url })

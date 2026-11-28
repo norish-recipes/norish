@@ -48,11 +48,12 @@ export async function saveRecipeCopies(
   return copied;
 }
 
-/** Saves the reader's household's copy of a cookbook a Share Link names, with its recipes now. */
+/** Saves the reader's household's copy of a cookbook a Share Link names, or a Household Share
+ * shows (`shareLinkId` null), with its recipes now. */
 export async function saveCookbookCopy(
   ctx: SaveContext,
   cookbook: { id: string; title: string; image: string | null },
-  shareLinkId: string,
+  shareLinkId: string | null,
   recipeIds: string[]
 ): Promise<string> {
   const copy = await copyCookbookToHousehold(viewerOf(ctx), cookbook, shareLinkId, recipeIds);

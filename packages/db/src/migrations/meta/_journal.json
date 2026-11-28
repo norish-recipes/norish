@@ -701,6 +701,13 @@
       "when": 1795822140237,
       "tag": "0099_household_shares",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1795830786345,
+      "tag": "0100_household_share_copies",
+      "breakpoints": true
     }
   ]
 }

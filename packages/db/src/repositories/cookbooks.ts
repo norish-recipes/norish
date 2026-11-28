@@ -9,6 +9,7 @@ import { SEARCH_WORDS_MAX } from "@norish/shared/lib/search-terms";
 
 import type { MutationOutcome } from "./mutation-outcomes";
 import type { RecipeListContext } from "./recipes";
+import type { CookbookSavedFrom } from "./share-link-copies";
 import { cookbookRecipes, cookbooks, recipes, recipeTags, tags } from "../schema";
 import { COOKBOOK_DESCRIPTION_TITLE_LIMIT, CookbookSummarySchema } from "../zodSchemas";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
@@ -309,20 +310,21 @@ export async function createCookbook(input: {
   return toCookbookSummary(row, undefined);
 }
 
-/** A household's cookbook saved from a Share Link: the one saved from it before, untouched, else
- * a new one holding `recipeIds` that remembers the link. One transaction, under the household's lock. */
+/** A household's cookbook saved from a Share Link or a Household Share: the one saved from it
+ * before, untouched, else a new one holding `recipeIds` that remembers where it came from. One
+ * transaction, under the household's lock. */
 export async function createCookbookCopy(input: {
   id: string;
   userId: string;
   householdId: string;
   title: string;
   image: string | null;
-  shareLinkId: string;
+  savedFrom: CookbookSavedFrom;
   recipeIds: string[];
 }): Promise<{ cookbookId: string; created: boolean }> {
   return db.transaction(async (tx) => {
     await lockHouseholdCopiesTx(tx, input.householdId);
-    const saved = await findCookbookCopy(input.householdId, input.shareLinkId, tx);
+    const saved = await findCookbookCopy(input.householdId, input.savedFrom, tx);
 
     if (saved) return { cookbookId: saved, created: false };
     const [row] = await tx
@@ -331,7 +333,7 @@ export async function createCookbookCopy(input: {
       .returning({ id: cookbooks.id });
 
     if (!row) throw new Error("Failed to create cookbook");
-    await rememberCookbookCopyTx(tx, row.id, input.shareLinkId);
+    await rememberCookbookCopyTx(tx, row.id, input.savedFrom);
     await insertCookbookRecipes(tx, row.id, input.recipeIds);
 
     return { cookbookId: row.id, created: true };
