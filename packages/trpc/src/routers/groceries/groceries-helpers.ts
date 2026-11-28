@@ -193,7 +193,7 @@ async function planAdds(
     const normalizedName = normalizeForMerge(grocery.name);
 
     // The grocery an edit renames is not merged into under the name it is losing.
-    if (normalizedName && !grocery.isDone && grocery.id !== edit?.name.groceryId) {
+    if (normalizedName && grocery.id !== edit?.name.groceryId) {
       const recipeKey = grocery.recipeIngredientId ?? "manual";
       const recurringKey = grocery.recurringGroceryId ?? "none";
       const key = `${normalizedName}|${recipeKey}|${recurringKey}`;
@@ -234,6 +234,7 @@ async function planAdds(
 
     const shouldMerge =
       existing &&
+      !existing.isDone &&
       existing.purchaseAmount == null &&
       grocery.purchaseAmount == null &&
       (existing.unit === grocery.unit || (!existing.unit && !grocery.unit));
@@ -292,7 +293,7 @@ async function planAdds(
         unit: grocery.unit,
         amount: grocery.amount,
         purchaseAmount: grocery.purchaseAmount,
-        isDone: false,
+        isDone: grocery.isDone ?? false,
         recipeIngredientId: grocery.recipeIngredientId ?? null,
         recurringGroceryId: null,
         storeId,

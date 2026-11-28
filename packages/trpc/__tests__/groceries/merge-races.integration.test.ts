@@ -253,6 +253,20 @@ describe("an add merging into a line that changes meanwhile", () => {
     expect(answer.returnedGroceries.map(({ amount }) => amount)).toEqual([3, 3]);
   });
 
+  it("adds a repeat of a food the same batch adds done as its own line", async () => {
+    const ids = [crypto.randomUUID(), crypto.randomUUID()];
+    const answer = await (
+      await groceriesAs(user)
+    ).create([
+      { id: ids[0], name: "Bread", unit: null, amount: 1, isDone: true },
+      { id: ids[1], name: "bread", unit: null, amount: 2, isDone: false },
+    ]);
+
+    expect(answer.ids).toEqual(ids);
+    expect(await helpers.readTestGrocery(ids[0])).toMatchObject({ amount: "1.000", isDone: true });
+    expect(await helpers.readTestGrocery(ids[1])).toMatchObject({ amount: "2.000", isDone: false });
+  });
+
   it("is not lost to a Store delete that comes once it has read the list", async () => {
     const { id: storeId, version } = await repositories.stores.createStore(crypto.randomUUID(), {
       householdId,
