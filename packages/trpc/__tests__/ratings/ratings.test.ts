@@ -14,6 +14,7 @@ import { ratings } from "../mocks/realtime/ratings";
 import { everyRecipeIn, resetRecipesMocks } from "../mocks/recipes-repository";
 import { createMockAuthedContext, createMockHousehold, createMockUser } from "./test-utils";
 
+vi.mock("@norish/db/repositories/household-shares", () => import("../mocks/household-shares"));
 vi.mock("@norish/db/repositories/ratings", () => import("../mocks/ratings-repository"));
 vi.mock("@norish/db", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/db")>()),

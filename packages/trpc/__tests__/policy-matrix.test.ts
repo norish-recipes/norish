@@ -2,11 +2,12 @@
 /** The Permission Policy through the real procedures and access check: view, edit and delete of
  * recipes and cookbooks under Everyone and Household; another household's admin is an ordinary reader. */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RecipePermissionPolicy } from "@norish/config/zod/server-config";
 import { ServerConfigKeys } from "@norish/config/zod/server-config";
 
+import { resetHouseholdSharesMocks, sharingWith } from "./mocks/household-shares";
 import { createMockFullRecipe, createMockHousehold, createMockUser } from "./recipes/test-utils";
 
 const RECIPE = "11111111-1111-4111-8111-111111111111";
@@ -23,6 +24,7 @@ const repos = vi.hoisted(() => ({
   deleteCookbookById: vi.fn(),
 }));
 
+vi.mock("@norish/db/repositories/household-shares", () => import("./mocks/household-shares"));
 vi.mock("@norish/db/repositories/server-config", () => ({
   getConfig: vi.fn(async (key: string) =>
     key === ServerConfigKeys.RECIPE_PERMISSION_POLICY ? stored.policy : null
@@ -212,4 +214,35 @@ it("answers a missing recipe exactly as a hidden one", async () => {
   const missing = await outcome(() => readerIn("reader-household").recipes.get({ id: RECIPE }));
 
   expect([hidden, missing]).toEqual(["NOT_FOUND", "NOT_FOUND"]);
+});
+
+describe("a household the row's household shares its recipes with (ADR-0045)", () => {
+  beforeEach(() => {
+    stored.policy = { view: "household", edit: "household", delete: "household" };
+    sharingWith.push({ id: ROW_HOUSEHOLD, name: "The Smiths", expiresAt: null });
+  });
+  afterEach(() => resetHouseholdSharesMocks());
+
+  it("views the recipe and never edits or deletes it", async () => {
+    const reader = readerIn("reader-household");
+
+    expect(await outcome(() => reader.recipes.get({ id: RECIPE }))).toBe("allowed");
+    expect(await outcome(() => reader.recipes.getEditable({ id: RECIPE }))).toBe("FORBIDDEN");
+    await reader.recipes.delete({ recipes: [{ id: RECIPE, version: 1 }] });
+    expect(repos.deleteRecipesByIds).toHaveBeenCalledWith([]);
+    expect(
+      await outcome(() => reader.cookbooks.update({ id: COOKBOOK, title: "Renamed", version: 1 }))
+    ).toBe("FORBIDDEN");
+    expect(await outcome(() => reader.cookbooks.remove({ id: COOKBOOK, version: 1 }))).toBe(
+      "FORBIDDEN"
+    );
+  });
+
+  it("sees nothing once the share is not live", async () => {
+    resetHouseholdSharesMocks();
+
+    expect(await outcome(() => readerIn("reader-household").recipes.get({ id: RECIPE }))).toBe(
+      "NOT_FOUND"
+    );
+  });
 });

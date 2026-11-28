@@ -41,12 +41,13 @@ const saveRecipeCopiesMock = vi.hoisted(() => vi.fn());
 const saveCookbookCopyMock = vi.hoisted(() => vi.fn());
 const getSharedCookbookRecipeIdsMock = vi.hoisted(() => vi.fn());
 const plannedItemCopyStateMock = vi.hoisted(() => vi.fn());
-const canViewRecipeMock = vi.hoisted(() => vi.fn());
+const canUseRecipeMock = vi.hoisted(() => vi.fn());
 const createCalendarItemMock = vi.hoisted(() => vi.fn());
 
+vi.mock("@norish/db/repositories/household-shares", () => import("../mocks/household-shares"));
 vi.mock("../../src/routers/recipes/helpers", () => ({
   assertRecipeAccess: assertRecipeAccessMock,
-  canViewRecipe: canViewRecipeMock,
+  canUseRecipe: canUseRecipeMock,
 }));
 
 vi.mock("../../src/routers/calendar/planned-items-helpers", () => ({
@@ -624,7 +625,7 @@ describe("recipe share procedures", () => {
         const caller = shareLinksProcedures.createCaller(authedCtx as never);
 
         plannedItemCopyStateMock.mockResolvedValue({ own: false, id: null });
-        canViewRecipeMock.mockResolvedValue(true);
+        canUseRecipeMock.mockResolvedValue(true);
 
         await expect(caller.save({ token: "t" })).resolves.toEqual({
           kind: "plannedRecipe",
@@ -643,7 +644,7 @@ describe("recipe share procedures", () => {
         const caller = shareLinksProcedures.createCaller(authedCtx as never);
 
         plannedItemCopyStateMock.mockResolvedValue({ own: false, id: null });
-        canViewRecipeMock.mockResolvedValue(false);
+        canUseRecipeMock.mockResolvedValue(false);
         saveRecipeCopiesMock.mockResolvedValue([{ sourceId: recipeId, recipeId: copyId }]);
 
         await caller.save({ token: "t" });

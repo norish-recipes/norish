@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   deleteRecipeImagesDir: vi.fn(),
 }));
 
+vi.mock("@norish/db/repositories/household-shares", () => import("../mocks/household-shares"));
 vi.mock("@norish/db", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/db")>()),
   deleteRecipesByIds: mocks.deleteRecipesByIds,

@@ -905,26 +905,35 @@ export const DEFAULT_RECIPE_PERMISSION_POLICY: RecipePermissionPolicy = {
   delete: "household",
 };
 
+/** What a reader does to a recipe or cookbook. `use` is view without Household Shares: what the
+ * reader's own data may point at (favourite, rate, plan, file, link). */
+export type PolicyAction = keyof RecipePermissionPolicy | "use";
+
 /** The one rule: whose recipes and cookbooks a reader of `readerHouseholdId` reaches with
- * `action`, every household's (null) or their own household's alone. No role reaches past it. */
+ * `action`, every household's (null) or the listed ones. Only view reaches `sharers`, the
+ * households with a live recipe share to the reader's (ADR-0045). No role reaches past it. */
 export function policyReach(
   policy: RecipePermissionPolicy,
-  action: keyof RecipePermissionPolicy,
-  readerHouseholdId: string
-): string | null {
-  return policy[action] === "everyone" ? null : readerHouseholdId;
+  action: PolicyAction,
+  readerHouseholdId: string,
+  sharers: readonly string[] = []
+): string[] | null {
+  if (policy[action === "use" ? "view" : action] === "everyone") return null;
+
+  return action === "view" ? [readerHouseholdId, ...sharers] : [readerHouseholdId];
 }
 
 /** Whether a reader in `readerHouseholdId` may act on a recipe or cookbook of `rowHouseholdId`. */
 export function policyAllows(
   policy: RecipePermissionPolicy,
-  action: keyof RecipePermissionPolicy,
+  action: PolicyAction,
   readerHouseholdId: string,
-  rowHouseholdId: string
+  rowHouseholdId: string,
+  sharers: readonly string[] = []
 ): boolean {
-  const reach = policyReach(policy, action, readerHouseholdId);
+  const reach = policyReach(policy, action, readerHouseholdId, sharers);
 
-  return reach === null || reach === rowHouseholdId;
+  return reach === null || reach.includes(rowHouseholdId);
 }
 
 /**

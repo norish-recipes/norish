@@ -26,9 +26,10 @@ export function recipeImportDeduplicationId(
   policy: RecipePermissionPolicy
 ): string {
   const sanitized = sanitizeUrlForJobId(url);
-  const reach = policyReach(policy, "view", householdId);
+  // An import ends on a recipe the household may use, never one only shared with it.
+  const reach = policyReach(policy, "use", householdId);
 
-  return reach ? `import_${reach}_${sanitized}` : `import_${sanitized}`;
+  return reach ? `import_${householdId}_${sanitized}` : `import_${sanitized}`;
 }
 
 /**

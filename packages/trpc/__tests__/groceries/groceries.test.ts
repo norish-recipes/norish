@@ -65,6 +65,7 @@ const storeProductsRepository = vi.hoisted(() => ({
 }));
 
 // Setup mocks before any imports that use them
+vi.mock("@norish/db/repositories/household-shares", () => import("../mocks/household-shares"));
 vi.mock("@norish/db", () => import("../mocks/db"));
 vi.mock("@norish/db/drizzle", () => import("../mocks/drizzle"));
 vi.mock("@norish/db/repositories/stores", () => storesRepository);
@@ -658,7 +659,11 @@ describe("grocery names through Ingredient Aliases", () => {
         },
       ])
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
-    expect(getRecipeInfoForGroceries).toHaveBeenCalledWith(expect.any(Array), ctx.householdId);
+    expect(getRecipeInfoForGroceries).toHaveBeenCalledWith(
+      expect.any(Array),
+      ctx.householdId,
+      "view"
+    );
   });
 
   it("stores a new grocery with the alias its name resolved to, and its text as written", async () => {

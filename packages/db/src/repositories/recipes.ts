@@ -16,6 +16,7 @@ import {
 import { alias, QueryBuilder } from "drizzle-orm/pg-core";
 import z from "zod";
 
+import type { PolicyAction } from "@norish/config/zod/server-config";
 import type { Db, DbTransaction } from "@norish/db/drizzle";
 import type {
   FullRecipeDTO,
@@ -42,6 +43,7 @@ import { normalizeOriginCountry } from "@norish/shared/lib/recipe-enrichment";
 import { hasSearchText, searchTerms } from "@norish/shared/lib/search-terms";
 import { normalizeUnit } from "@norish/shared/lib/unit-localization";
 
+import type { SharingHousehold } from "./household-shares";
 import type { IngredientResolutions, LineFoods, NewRecipeLine } from "./ingredients";
 import type { EntryWriteOptions } from "./list-entries";
 import type { MutationOutcome } from "./mutation-outcomes";
@@ -77,6 +79,7 @@ import {
 import { TakenIdError } from "./constraint-violation";
 import { currentHouseholdIdSql, householdMemberIdsSql } from "./household-members";
 import { lockRecipeHouseholdsTx } from "./household-rows";
+import { getHouseholdsSharingWith } from "./household-shares";
 import {
   attachIngredientsToRecipeByInputTx,
   getUnitsForNormalization,
@@ -115,12 +118,7 @@ const searchTag = alias(tags, "search_tag");
 const searchLine = alias(recipeIngredients, "search_ri");
 const searchStep = alias(stepsTable, "search_step");
 
-/**
- * Which of the recipe permission policy's three levels a query is asking
- * about. Spelled out here rather than imported from `@norish/auth`, which
- * depends on this package.
- */
-export type PolicyAction = "view" | "edit" | "delete";
+export type { PolicyAction };
 
 function nonEmpty(s: string | null | undefined): s is string {
   return typeof s === "string" && s.trim().length > 0;
@@ -334,27 +332,55 @@ export interface RecipeListContext {
   householdId: string;
 }
 
+/** The households whose recipes and cookbooks the reader views through a live recipe share;
+ * none under the Everyone policy, where a share's recipes setting is inert (ADR-0045). */
+export async function recipeSharers(
+  householdId: string,
+  executor: Db = db
+): Promise<SharingHousehold[]> {
+  const policy = await getRecipePermissionPolicy(executor);
+
+  return policy.view === "everyone"
+    ? []
+    : await getHouseholdsSharingWith(householdId, "recipes", executor);
+}
+
 /** The Permission Policy's rule (`policyReach`) as SQL on a recipe's or cookbook's household
- * column (ADR-0027); a hidden row reads as a missing one. */
+ * column (ADR-0027); a hidden row reads as a missing one. The shares are read once, not per row. */
 export async function buildPolicyCondition(
   ctx: Pick<RecipeListContext, "householdId">,
   householdColumn: AnyPgColumn,
   action: PolicyAction = "view",
   executor: Db = db
 ) {
-  const reach = policyReach(await getRecipePermissionPolicy(executor), action, ctx.householdId);
+  const policy = await getRecipePermissionPolicy(executor);
+  // Under the Everyone policy view reaches every household: no share to read.
+  const sharers =
+    action === "view" && policy.view !== "everyone"
+      ? (await getHouseholdsSharingWith(ctx.householdId, "recipes", executor)).map((s) => s.id)
+      : [];
+  const reach = policyReach(policy, action, ctx.householdId, sharers);
 
-  return reach === null ? undefined : eq(householdColumn, reach);
+  if (reach === null) return undefined;
+
+  return reach.length === 1
+    ? eq(householdColumn, ctx.householdId)
+    : inArray(householdColumn, reach);
 }
 
-/** The view condition for an account read by its id, in the household it is in now. */
-export async function accountViewCondition(userId: string, householdColumn: AnyPgColumn) {
+/** The condition for an account read by its id, in the household it is in now. */
+export async function accountViewCondition(
+  userId: string,
+  householdColumn: AnyPgColumn,
+  action: PolicyAction = "view"
+) {
   const [current] = await currentHouseholdIdSql(userId);
 
-  return current ? buildPolicyCondition(current, householdColumn) : sql`false`;
+  return current ? buildPolicyCondition(current, householdColumn, action) : sql`false`;
 }
 
-/** A recipe with this URL the account may view now, for an import to end on instead. */
+/** A recipe with this URL the account may use now, for an import to end on instead; never one it
+ * sees only through a Household Share. */
 export async function findRecipeIdByUrlForAccount(
   url: string,
   userId: string
@@ -362,18 +388,26 @@ export async function findRecipeIdByUrlForAccount(
   const [row] = await db
     .select({ id: recipes.id })
     .from(recipes)
-    .where(and(eq(recipes.url, url), await accountViewCondition(userId, recipes.householdId)))
+    .where(
+      and(eq(recipes.url, url), await accountViewCondition(userId, recipes.householdId, "use"))
+    )
     .limit(1);
 
   return row?.id ?? null;
 }
 
-/** Whether the account, in its household now, may view the recipe. */
-export async function accountCanViewRecipe(userId: string, recipeId: string): Promise<boolean> {
+/** Whether the account, in its household now, may view (or `use`) the recipe. */
+export async function accountCanViewRecipe(
+  userId: string,
+  recipeId: string,
+  action: "view" | "use" = "view"
+): Promise<boolean> {
   const [row] = await db
     .select({ id: recipes.id })
     .from(recipes)
-    .where(and(eq(recipes.id, recipeId), await accountViewCondition(userId, recipes.householdId)));
+    .where(
+      and(eq(recipes.id, recipeId), await accountViewCondition(userId, recipes.householdId, action))
+    );
 
   return row !== undefined;
 }

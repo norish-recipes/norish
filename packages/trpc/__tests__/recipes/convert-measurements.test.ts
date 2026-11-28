@@ -9,6 +9,7 @@ import { recipes } from "../mocks/realtime/recipes";
 import { everyRecipeIn, getRecipeFull } from "../mocks/recipes-repository";
 import { createMockAuthedContext, createMockFullRecipe, createMockUser } from "./test-utils";
 
+vi.mock("@norish/db/repositories/household-shares", () => import("../mocks/household-shares"));
 vi.mock("@norish/db", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/db")>()),
   getRecipeFull: (await import("../mocks/recipes-repository")).getRecipeFull,

@@ -42,11 +42,11 @@ import { assertCookbookAccess, emitCookbookEvent } from "./helpers";
 const setMembership = authedProcedure
   .input(CookbookMembershipInputSchema)
   .mutation(async ({ ctx, input }) => {
-    const access = await recipeAccess(ctx, input.recipeIds, "view");
+    const access = await recipeAccess(ctx, input.recipeIds, "use");
 
     await assertCookbookAccess(ctx, input.cookbookId, "edit");
 
-    // A recipe gone or unseen by the time a queued call replays is left out,
+    // A recipe gone, unseen or only shared by the time a queued call replays is left out,
     // so the rest still land.
     const recipeIds = input.recipeIds.filter((recipeId) => access.get(recipeId) === true);
 

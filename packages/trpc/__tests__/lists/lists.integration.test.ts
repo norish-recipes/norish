@@ -9,6 +9,7 @@ import type { listsRealtime } from "@norish/shared/contracts/realtime/lists";
 import type { FakeRealtimeDomain } from "../mocks/realtime";
 import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 
+vi.mock("@norish/db/repositories/household-shares", () => import("../mocks/household-shares"));
 vi.mock("@norish/shared-server/realtime/lists", () => import("../mocks/realtime/lists"));
 vi.mock("@norish/shared-server/realtime/config", () => import("../mocks/realtime/config"));
 

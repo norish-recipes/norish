@@ -100,6 +100,15 @@ export async function canViewRecipe(
   return (await recipeAccess(ctx, [recipeId], "view")).has(recipeId);
 }
 
+/** Whether the reader's own data may point at the recipe: viewed, and not only through a
+ * Household Share. */
+export async function canUseRecipe(
+  ctx: Pick<RecipeUserContext, "householdId">,
+  recipeId: string
+): Promise<boolean> {
+  return (await recipeAccess(ctx, [recipeId], "use")).get(recipeId) === true;
+}
+
 /** A recipe or cookbook the reader may not view, or that is gone: the two read the same. */
 export function notFoundError(what: "recipe" | "cookbook") {
   return new TRPCError({

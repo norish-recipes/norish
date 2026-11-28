@@ -43,23 +43,51 @@ export const liveHouseholdShare = (now = new Date()) =>
     or(isNull(householdShares.expiresAt), gt(householdShares.expiresAt, now))
   );
 
+/** A household that shares something with the reader's, by its name, and when that share ends
+ * on its own (null: never). */
+export type SharingHousehold = { id: string; name: string; expiresAt: Date | null };
+
 /** The households with a live share of `what` to `householdId` now. */
 export async function getHouseholdsSharingWith(
   householdId: string,
-  what: "recipes" | "mealPlan"
-): Promise<string[]> {
-  const rows = await db
-    .select({ id: householdShares.sharingHouseholdId })
+  what: "recipes" | "mealPlan",
+  executor: Db = db
+): Promise<SharingHousehold[]> {
+  return await executor
+    .select({
+      id: householdShares.sharingHouseholdId,
+      name: households.name,
+      expiresAt: householdShares.expiresAt,
+    })
     .from(householdShares)
+    .innerJoin(households, eq(households.id, householdShares.sharingHouseholdId))
     .where(
       and(
         eq(householdShares.receivingHouseholdId, householdId),
         eq(householdShares[what], true),
         liveHouseholdShare()
       )
+    )
+    .orderBy(asc(households.name));
+}
+
+/** The households `householdId` has a live share of `what` to now. */
+export async function getHouseholdsSharedTo(
+  householdId: string,
+  what: "recipes" | "mealPlan"
+): Promise<string[]> {
+  const rows = await db
+    .select({ id: householdShares.receivingHouseholdId })
+    .from(householdShares)
+    .where(
+      and(
+        eq(householdShares.sharingHouseholdId, householdId),
+        eq(householdShares[what], true),
+        liveHouseholdShare()
+      )
     );
 
-  return rows.map((row) => row.id);
+  return rows.flatMap((row) => (row.id ? [row.id] : []));
 }
 
 const hashInviteToken = (token: string) => createHash("sha256").update(token).digest("base64url");

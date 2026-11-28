@@ -19,11 +19,12 @@ import {
   listEditableCookbooks,
   removeRecipesFromCookbook,
 } from "../mocks/cookbooks-repository";
-import { canAccessResource, policy, resetPermissionsMocks } from "../mocks/permissions";
+import { canAccessResource, policy, resetPermissionsMocks, sharers } from "../mocks/permissions";
 import { cookbooks } from "../mocks/realtime/cookbooks";
 import * as recipesRepository from "../mocks/recipes-repository";
 import { createMockHousehold, createMockUser } from "../recipes/test-utils";
 
+vi.mock("@norish/db/repositories/household-shares", () => import("../mocks/household-shares"));
 vi.mock("@norish/db/repositories/cookbooks", () => import("../mocks/cookbooks-repository"));
 vi.mock("@norish/db/repositories/recipes", () => import("../mocks/recipes-repository"));
 vi.mock("@norish/db", () => import("../mocks/recipes-repository"));
@@ -109,7 +110,28 @@ describe("cookbook membership", () => {
     ).resolves.toMatchObject({ isMember: true });
 
     expect(addRecipesToCookbook).toHaveBeenCalledWith(COOKBOOK_ID, [HIDDEN_ID]);
-    expect(canAccessResource.mock.calls.map((call) => call[0])).toEqual(["view", "view", "edit"]);
+    // Filing asks use of the recipe (view, then use) and edit of the cookbook.
+    expect(canAccessResource.mock.calls.map((call) => call[0])).toEqual([
+      "view",
+      "use",
+      "view",
+      "edit",
+    ]);
+    expectNoRecipeWrites();
+  });
+
+  it("leaves out a recipe only shared with the household: seen, never filed", async () => {
+    policy.view = "household";
+    sharers.push("another-household");
+
+    const result = await callerFor().cookbooks.setMembership({
+      cookbookId: COOKBOOK_ID,
+      recipeIds: [RECIPE_ID, HIDDEN_ID],
+      isMember: true,
+    });
+
+    expect(addRecipesToCookbook).toHaveBeenCalledWith(COOKBOOK_ID, [RECIPE_ID]);
+    expect(result.recipeIds).toEqual([RECIPE_ID]);
     expectNoRecipeWrites();
   });
 

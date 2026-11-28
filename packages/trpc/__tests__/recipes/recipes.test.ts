@@ -30,6 +30,7 @@ import {
 } from "./test-utils";
 
 // Setup mocks before any imports that use them
+vi.mock("@norish/db/repositories/household-shares", () => import("../mocks/household-shares"));
 vi.mock("@norish/db", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@norish/db")>();
   const recipes = await import("../mocks/recipes-repository");

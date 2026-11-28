@@ -54,7 +54,7 @@ export async function setFavorite(
   return appliedOutcome({ isFavorite: false });
 }
 
-/** The reader's favourites they may view now; one out of view comes back when the policy widens. */
+/** The reader's favourites they may use now; one out of reach comes back when the policy widens. */
 export async function getFavoriteRecipesWithVersions(
   ctx: RecipeListContext
 ): Promise<Array<{ recipeId: string; version: number }>> {
@@ -65,12 +65,12 @@ export async function getFavoriteRecipesWithVersions(
     .where(
       and(
         eq(recipeFavorites.userId, ctx.userId),
-        await buildPolicyCondition(ctx, recipes.householdId, "view")
+        await buildPolicyCondition(ctx, recipes.householdId, "use")
       )
     );
 }
 
-/** Which of these recipes the reader favourited and may view now. */
+/** Which of these recipes the reader favourited and may use now. */
 export async function getFavoritesByRecipeIds(
   ctx: RecipeListContext,
   recipeIds: string[]
@@ -85,7 +85,7 @@ export async function getFavoritesByRecipeIds(
       and(
         eq(recipeFavorites.userId, ctx.userId),
         inArray(recipeFavorites.recipeId, recipeIds),
-        await buildPolicyCondition(ctx, recipes.householdId, "view")
+        await buildPolicyCondition(ctx, recipes.householdId, "use")
       )
     );
 

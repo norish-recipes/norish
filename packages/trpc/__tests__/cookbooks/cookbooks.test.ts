@@ -23,6 +23,7 @@ import { canAccessResource, policy, resetPermissionsMocks } from "../mocks/permi
 import { cookbooks } from "../mocks/realtime/cookbooks";
 import { createMockHousehold, createMockUser } from "../recipes/test-utils";
 
+vi.mock("@norish/db/repositories/household-shares", () => import("../mocks/household-shares"));
 vi.mock("@norish/db/repositories/cookbooks", () => import("../mocks/cookbooks-repository"));
 vi.mock("@norish/auth/permissions", () => import("../mocks/permissions"));
 vi.mock("@norish/shared-server/realtime/cookbooks", () => import("../mocks/realtime/cookbooks"));

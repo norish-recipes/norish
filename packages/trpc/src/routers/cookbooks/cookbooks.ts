@@ -65,9 +65,9 @@ const create = authedProcedure
   .input(CookbookCreateInputSchema)
   .output(CookbookSummarySchema)
   .mutation(async ({ ctx, input }) => {
-    // View rights on each recipe suffice and no recipe is written (ADR-0027); one gone or
-    // unseen by the time a queued create replays is left out, and the cookbook still lands.
-    const access = await recipeAccess(ctx, input.recipeIds, "view");
+    // Use rights on each recipe suffice and no recipe is written (ADR-0027); one gone, unseen or
+    // only shared by the time a queued create replays is left out, and the cookbook still lands.
+    const access = await recipeAccess(ctx, input.recipeIds, "use");
     const recipeIds = input.recipeIds.filter((recipeId) => access.get(recipeId) === true);
 
     const created = await createCookbook({

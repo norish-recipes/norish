@@ -102,7 +102,7 @@ describe("household shares", () => {
     expect(week).toBe(7 * 24 * 3600 * 1000);
     expect(share.receivingHouseholdId).toBe(await householdOf(receiver.id));
     expect(await getHouseholdsSharingWith(await householdOf(receiver.id), "recipes")).toEqual([
-      await householdOf(sharer.id),
+      { id: await householdOf(sharer.id), name: expect.any(String), expiresAt: share.expiresAt },
     ]);
   });
 

@@ -25,7 +25,7 @@ const rate = authedProcedure.input(RatingInputSchema).mutation(async ({ ctx, inp
   const { recipeId, rating, version } = input;
 
   log.debug({ userId: ctx.user.id, recipeId, rating }, "Rating recipe");
-  await assertRecipeAccess(ctx, recipeId, "view");
+  await assertRecipeAccess(ctx, recipeId, "use");
 
   rateRecipe(ctx.user.id, recipeId, rating, version)
     .then(async (result) => {

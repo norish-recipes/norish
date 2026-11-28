@@ -164,24 +164,32 @@ export async function listGroceriesData(ctx: GroceryProcedureContext) {
 
 export async function createGroceriesData(
   ctx: GroceryProcedureContext,
-  input: Array<z.infer<typeof GroceryCreateSchema>>,
+  asked: Array<z.infer<typeof GroceryCreateSchema>>,
   edit?: GroceryEdit
 ) {
   // A new line from a recipe only while the household may view it; else as if it were gone.
   const fromRecipes = [
     ...new Set(
-      input.flatMap((g) =>
+      asked.flatMap((g) =>
         g.recipeIngredientId && g.recipeIngredientId !== edit?.keptRecipeLine
           ? [g.recipeIngredientId]
           : []
       )
     ),
   ];
-  const viewable = await getRecipeInfoForGroceries(fromRecipes, ctx.householdId);
+  const viewable = await getRecipeInfoForGroceries(fromRecipes, ctx.householdId, "view");
 
   if (fromRecipes.some((lineId) => !viewable.has(lineId))) {
     throw new TRPCError({ code: "NOT_FOUND", message: "Recipe not found" });
   }
+  // A line from a recipe only shared with the household lists as hand-added: no reference to it.
+  const usable = await getRecipeInfoForGroceries(fromRecipes, ctx.householdId);
+
+  const input = asked.map((g) =>
+    g.recipeIngredientId && viewable.has(g.recipeIngredientId) && !usable.has(g.recipeIngredientId)
+      ? { ...g, recipeIngredientId: null }
+      : g
+  );
 
   // An edit with no other foods has nothing to merge into.
   const existingGroceries =

@@ -150,8 +150,9 @@ export async function createCalendarItem(
 ) {
   const { id, date, slot, itemType, recipeId, title } = input;
 
-  // Only a recipe the household may view now; one out of view answers as a gone one.
-  if (recipeId) await assertRecipeAccess(ctx, recipeId, "view");
+  // Only a recipe the household may use now; one out of view answers as a gone one, one only
+  // shared with it is refused.
+  if (recipeId) await assertRecipeAccess(ctx, recipeId, "use");
 
   const values = {
     // Client-minted id when supplied; drizzle falls back to its default when undefined (ADR-0003).

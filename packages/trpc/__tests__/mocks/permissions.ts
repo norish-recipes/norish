@@ -4,23 +4,22 @@
  */
 import { vi } from "vitest";
 
-import type { RecipePermissionPolicy } from "@norish/config/zod/server-config";
+import type { PolicyAction, RecipePermissionPolicy } from "@norish/config/zod/server-config";
 import { DEFAULT_RECIPE_PERMISSION_POLICY, policyAllows } from "@norish/config/zod/server-config";
 
 export const policy: RecipePermissionPolicy = { ...DEFAULT_RECIPE_PERMISSION_POLICY };
+/** The households with a live recipe share to every reader, which view reaches. */
+export const sharers: string[] = [];
 
-export const canAccessResource = vi.fn(
-  async (action: keyof RecipePermissionPolicy, reader: string, row: string) =>
-    policyAllows(policy, action, reader, row)
+export const canAccessResource = vi.fn(async (action: PolicyAction, reader: string, row: string) =>
+  policyAllows(policy, action, reader, row, sharers)
 );
 export const getRecipePermissionPolicy = vi.fn(async () => ({ ...policy }));
-export const resourceAccess = vi.fn(
-  async (action: keyof RecipePermissionPolicy, reader: string, row: string) => {
-    if (!(await canAccessResource("view", reader, row))) return undefined;
+export const resourceAccess = vi.fn(async (action: PolicyAction, reader: string, row: string) => {
+  if (!(await canAccessResource("view", reader, row))) return undefined;
 
-    return action === "view" || (await canAccessResource(action, reader, row));
-  }
-);
+  return action === "view" || (await canAccessResource(action, reader, row));
+});
 export const isAIEnabled = vi.fn().mockResolvedValue(true);
 /** Refuses as the real one does, by what `isAIEnabled` is set to answer. */
 export const assertAIEnabled = vi.fn(async () => {
@@ -29,6 +28,7 @@ export const assertAIEnabled = vi.fn(async () => {
 
 export function resetPermissionsMocks() {
   Object.assign(policy, DEFAULT_RECIPE_PERMISSION_POLICY);
+  sharers.length = 0;
   canAccessResource.mockClear();
   isAIEnabled.mockReset().mockResolvedValue(true);
 }

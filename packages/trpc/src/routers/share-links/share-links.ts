@@ -80,7 +80,7 @@ import { realtimeSubscription } from "../../realtime-subscription";
 import { publicProcedure, router } from "../../trpc";
 import { createCalendarItem } from "../calendar/planned-items-helpers";
 import { assertCookbookAccess } from "../cookbooks/helpers";
-import { assertRecipeAccess, canViewRecipe } from "../recipes/helpers";
+import { assertRecipeAccess, canUseRecipe } from "../recipes/helpers";
 import { saveCookbookCopy, saveRecipeCopies } from "./save-copy";
 
 const sharedNotFound = () => new TRPCError({ code: "NOT_FOUND", message: "Share link not found" });
@@ -192,7 +192,7 @@ const SHARE_TARGETS = {
       const planned = await getSharedPlannedRecipe(share);
 
       if (!planned) throw sharedNotFound();
-      const recipeId = (await canViewRecipe(ctx, planned.recipeId))
+      const recipeId = (await canUseRecipe(ctx, planned.recipeId))
         ? planned.recipeId
         : await saveSharedRecipe(ctx, share, planned.recipeId);
       const { item } = await createCalendarItem(

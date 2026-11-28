@@ -19,8 +19,9 @@ const toggle = authedProcedure.input(FavoriteSetInputSchema).mutation(async ({ c
 
   log.debug({ userId: ctx.user.id, recipeId, isFavorite: desiredState }, "Setting recipe favorite");
 
-  // Only what the reader may view; one out of view answers as one that is gone.
-  await assertRecipeAccess(ctx, recipeId, "view");
+  // Only what the reader may use; one out of view answers as one that is gone, one only shared
+  // with them is refused.
+  await assertRecipeAccess(ctx, recipeId, "use");
 
   const result = await setFavorite(ctx.user.id, recipeId, desiredState, version);
 
