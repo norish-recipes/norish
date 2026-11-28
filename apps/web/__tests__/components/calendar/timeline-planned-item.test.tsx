@@ -9,14 +9,24 @@ vi.mock("next/navigation", () => ({
 }));
 
 // The reader's household is household-1; the Smiths share their plan with it.
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string, values?: { name: string }) =>
+    key === "sharedBy" ? `Shared by ${values?.name}` : key,
+}));
 vi.mock("@norish/shared-react/calendar", () => ({
+  usePlannedItemText: () => (item: { recipeName: string | null }) => ({
+    title: item.recipeName ?? "",
+    subtitle: null,
+  }),
   usePlanRights: () => ({
     ofEntry: (entry: { householdId: string; itemType: string; recipeId: string | null }) => {
       const canChange = entry.householdId === "household-1";
 
       return {
         canChange,
-        sharedFrom: null,
+        sharedFrom: canChange
+          ? null
+          : { id: entry.householdId, name: "The Smiths", expiresAt: null },
         opens: canChange ? "entry" : entry.recipeId ? "recipe" : null,
         mark: null,
         ringed: false,
@@ -102,6 +112,16 @@ describe("TimelinePlannedItem", () => {
 
     expect(push).toHaveBeenCalledWith("/recipes/recipe-1?entry=entry-1");
     expect(onRecipeClick).not.toHaveBeenCalled();
+  });
+
+  it("names a shared plan's entry with its household, and opens it from the keyboard", () => {
+    render(<TimelinePlannedItem item={shared} />);
+    const opener = screen.getByRole("button", { name: "Stew, Shared by The Smiths" });
+
+    opener.focus();
+    expect(opener).toHaveFocus();
+    fireEvent.click(opener);
+    expect(push).toHaveBeenCalledWith("/recipes/recipe-1?entry=entry-1");
   });
 
   it("offers nothing on a shared plan's note", () => {

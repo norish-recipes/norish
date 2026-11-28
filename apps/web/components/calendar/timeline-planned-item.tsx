@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 
 import type { CalendarEntry, EntryMark } from "@norish/shared-react/calendar";
 import type { PlannedItemFromQuery } from "@norish/shared/contracts";
-import { usePlanRights } from "@norish/shared-react/calendar";
+import { usePlannedItemText, usePlanRights } from "@norish/shared-react/calendar";
 
 import { PlannedItemContent } from "./planned-item-content";
 
@@ -43,7 +43,9 @@ export const TimelinePlannedItem = memo(function TimelinePlannedItem({
   onRecipeClick,
 }: TimelinePlannedItemProps) {
   const router = useRouter();
-  const { canChange, opens, mark, ringed } = usePlanRights().ofEntry(item);
+  const tShared = useTranslations("recipes.savedCopy");
+  const { title } = usePlannedItemText()(item);
+  const { canChange, opens, mark, ringed, sharedFrom } = usePlanRights().ofEntry(item);
 
   const { setNodeRef, attributes, listeners, isDragging } = useDraggable({
     id: item.id,
@@ -90,7 +92,11 @@ export const TimelinePlannedItem = memo(function TimelinePlannedItem({
     return (
       <div ref={prefetchRef}>
         <button
-          className="block w-full text-left focus:outline-none"
+          // A shared plan's entry says whose plan it is on, chip or not.
+          aria-label={
+            sharedFrom ? `${title}, ${tShared("sharedBy", { name: sharedFrom.name })}` : undefined
+          }
+          className="focus-visible:ring-focus block w-full rounded-xl text-left focus:outline-none focus-visible:ring-2"
           type="button"
           onClick={handleClick}
           onDoubleClick={handleDoubleClick}
