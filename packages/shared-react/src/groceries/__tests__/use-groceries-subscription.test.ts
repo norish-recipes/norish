@@ -42,7 +42,6 @@ vi.mock("@trpc/tanstack-react-query", () => ({
 
 // Mock the query key
 const mockQueryKey = ["groceries", "list"];
-const namesKey = ["groceries", "names"];
 
 vi.mock("../../trpc", () => ({
   useTRPC: () => ({
@@ -54,7 +53,6 @@ vi.mock("../../trpc", () => ({
           queryFn: async () => createMockGroceriesData(),
         }),
       },
-      names: { queryKey: () => namesKey },
       onCreated: {
         subscriptionOptions: (input: unknown, options: { onData: (data: unknown) => void }) => {
           subscriptionCallbacks.onCreated = options.onData;
@@ -145,60 +143,6 @@ describe("useGroceriesSubscription", () => {
       expect(subscriptionCallbacks.onRecurringDeleted).toBeDefined();
       expect(subscriptionCallbacks.onFailed).toBeDefined();
       expect(subscriptionCallbacks.onStale).toBeDefined();
-    });
-  });
-
-  describe("the grocery names", () => {
-    const stale = () => queryClient.getQueryState(namesKey)?.isInvalidated;
-
-    beforeEach(() => {
-      queryClient.setQueryData(
-        mockQueryKey,
-        createMockGroceriesData([createMockGrocery({ id: "g1", name: "Milk" })], [])
-      );
-      queryClient.setQueryData(namesKey, ["Milk"]);
-      renderHook(() => useGroceriesSubscription(), { wrapper: createTestWrapper(queryClient) });
-    });
-
-    it("are read again when another member adds or removes a grocery", () => {
-      act(() => {
-        subscriptionCallbacks.onCreated!(
-          emitPayload({ groceries: [createMockGrocery({ id: "g2", name: "Bread" })] })
-        );
-      });
-      expect(stale()).toBe(true);
-
-      queryClient.setQueryData(namesKey, ["Milk"]);
-      act(() => {
-        subscriptionCallbacks.onDeleted!(emitPayload({ groceryIds: ["g1"] }));
-      });
-      expect(stale()).toBe(true);
-    });
-
-    it("are read again when a grocery is renamed", () => {
-      act(() => {
-        subscriptionCallbacks.onUpdated!(
-          emitPayload({
-            changedGroceries: [createMockGrocery({ id: "g1", name: "Oat milk", version: 2 })],
-          })
-        );
-      });
-
-      expect(stale()).toBe(true);
-    });
-
-    it("are not read again when a grocery is ticked", () => {
-      act(() => {
-        subscriptionCallbacks.onUpdated!(
-          emitPayload({
-            changedGroceries: [
-              createMockGrocery({ id: "g1", name: "Milk", isDone: true, version: 2 }),
-            ],
-          })
-        );
-      });
-
-      expect(stale()).toBe(false);
     });
   });
 

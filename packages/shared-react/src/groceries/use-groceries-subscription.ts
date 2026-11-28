@@ -1,9 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 
-import type { GroceryDto } from "@norish/shared/contracts";
 import type { EventName, PayloadOf } from "@norish/shared/contracts/realtime/catalogue";
 import type { GroceriesRealtime } from "@norish/shared/contracts/realtime/groceries";
-import { foldName } from "@norish/shared/lib/fold-name";
 
 import type { GroceriesData } from "./types";
 import { usePlatform } from "../platform";
@@ -22,29 +20,15 @@ export function useGroceriesSubscription() {
   const queryClient = useQueryClient();
   const { showError } = usePlatform();
   const listKey = trpc.groceries.list.queryKey();
-  const namesKey = trpc.groceries.names.queryKey();
 
-  useKeepsCurrent([listKey, namesKey]);
+  useKeepsCurrent([listKey]);
 
-  // A fresh or lagged subscription refetches the list and the names drawn from it.
-  const live = { liveQueryKeys: [listKey, namesKey] };
-  const invalidateNames = () => void queryClient.invalidateQueries({ queryKey: namesKey });
-  // A rename changes the names; a tick or a reorder does not. This member's own edit is already
-  // in the list by now, so a name the names do not hold counts as one too.
-  const renames = (changed: readonly GroceryDto[]) => {
-    const held = queryClient.getQueryData<GroceriesData>(listKey)?.groceries ?? [];
-    const known = (queryClient.getQueryData<string[]>(namesKey) ?? []).map(foldName);
-
-    return changed.some(
-      (g) =>
-        held.find((row) => row.id === g.id)?.name !== g.name || !known.includes(foldName(g.name))
-    );
-  };
+  // A fresh or lagged subscription refetches the list: the one domain these events touch.
+  const live = { liveQueryKeys: [listKey] };
 
   useRealtimeSubscription<Payload<"created">>(trpc.groceries.onCreated, {
     ...live,
     onEvent: (payload) => {
-      invalidateNames();
       queryClient.setQueryData<GroceriesData>(listKey, (prev) => {
         if (!prev) return prev;
 
@@ -75,8 +59,6 @@ export function useGroceriesSubscription() {
   useRealtimeSubscription<Payload<"updated">>(trpc.groceries.onUpdated, {
     ...live,
     onEvent: (payload) => {
-      if (renames(payload.changedGroceries)) invalidateNames();
-
       queryClient.setQueryData<GroceriesData>(listKey, (prev) => {
         if (!prev) return prev;
 
@@ -93,16 +75,12 @@ export function useGroceriesSubscription() {
 
   useRealtimeSubscription<Payload<"deleted">>(trpc.groceries.onDeleted, {
     ...live,
-    onEvent: (payload) => {
-      invalidateNames();
-      removeGoneGroceries(queryClient, listKey, payload.groceryIds);
-    },
+    onEvent: (payload) => removeGoneGroceries(queryClient, listKey, payload.groceryIds),
   });
 
   useRealtimeSubscription<Payload<"recurringCreated">>(trpc.groceries.onRecurringCreated, {
     ...live,
     onEvent: (payload) => {
-      invalidateNames();
       queryClient.setQueryData<GroceriesData>(listKey, (prev) => {
         if (!prev) return prev;
 
@@ -124,8 +102,6 @@ export function useGroceriesSubscription() {
   useRealtimeSubscription<Payload<"recurringUpdated">>(trpc.groceries.onRecurringUpdated, {
     ...live,
     onEvent: (payload) => {
-      if (renames([payload.grocery])) invalidateNames();
-
       queryClient.setQueryData<GroceriesData>(listKey, (prev) => {
         if (!prev) return prev;
 
