@@ -250,4 +250,11 @@ describe("ordering typing suggestions by the match rule", () => {
       "Korean Fried Chicken Wings",
     ]);
   });
+
+  it("names a row as typed by the match rule's fold, a final sigma as any other", () => {
+    expect(byMatch("σάλτσασ", ["σάλτσας με ρύζι", "σάλτσας"], same)).toEqual([
+      "σάλτσας",
+      "σάλτσας με ρύζι",
+    ]);
+  });
 });

@@ -18,3 +18,6 @@
 - The ↖ is `CardRow`'s new `after` slot, beside the pressable row: inside it, iOS VoiceOver merged it into the row's label and could not reach it. The Recent Search ↖ moved there too (shared `FillArrow`). Labels reuse `common.completions.fill` ("Fill chicken"), so no new strings.
 - Fill reuses `field.edit` (typed event, `setText`, focus): no Recent Search, no chip, keyboard stays.
 - Device check on iPhone 18 Pro, light and dark: recipe and Narrow-to fills, labels in the snapshot. Screenshots: `t07-typing.png`, `t07-filled.png`, `t07-dark.png` in the session scratchpad.
+- Review fixes: the ↖ is a 44 pt square with no hitSlop, the `after` wrapper's padding down to 2 pt so the icon stays put; a tap anywhere at the row's end fills (device check: a corner tap filled, `t07b-typing.png`).
+- `byMatch` names a row as typed through the match rule's own `namedAsTyped` (its fold, final sigma included); `rankCompletions` uses the same.
+- The app mirrors in Arabic (`ar` is in `CFBundleLocalizations`, RN allows RTL by default), so the arrow turns to top-right when `I18nManager.isRTL`. A test on the real `CardRow` keeps `after` outside the row's button.

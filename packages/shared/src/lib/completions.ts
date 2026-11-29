@@ -34,6 +34,11 @@ function fold(text: string | undefined): string {
   return foldName(text).replaceAll("\u03C2", "\u03C3");
 }
 
+/** A candidate named exactly as typed, which the rule leaves out: it would fill nothing. */
+export function namedAsTyped(typed: string, candidate: string): boolean {
+  return fold(typed) === fold(candidate.normalize("NFC"));
+}
+
 /** The words of a candidate: where each starts in its NFC text, and its fold. */
 function wordsOf(text: string): Word[] {
   return wordSpans(text)
@@ -126,7 +131,7 @@ export function rankCompletions(typed: string, candidates: readonly string[]): R
     const text = candidate.normalize("NFC");
     const textFold = fold(text);
 
-    if (textFold === typedFold) return;
+    if (namedAsTyped(typed, text)) return;
 
     const words = wordsOf(text);
     const tails = words.map((word) => ({

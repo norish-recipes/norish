@@ -2,7 +2,7 @@ import type { LibrarySuggestionsDTO } from "@norish/shared/contracts";
 import type { CanonicalRecipeFilters } from "@norish/shared/contracts/filter-contract";
 import type { FoodName } from "@norish/shared/lib/ingredient-names";
 import { MAX_FILTER_INGREDIENTS } from "@norish/shared/contracts/zod";
-import { rankCompletions } from "@norish/shared/lib/completions";
+import { namedAsTyped, rankCompletions } from "@norish/shared/lib/completions";
 import { foldName } from "@norish/shared/lib/fold-name";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import { hasSearchText } from "@norish/shared/lib/search-terms";
@@ -117,7 +117,7 @@ export const narrowRowName = (row: NarrowRow) => (row.kind === "category" ? row.
 export function byMatch<T>(typed: string, rows: readonly T[], name: (row: T) => string): T[] {
   const names = rows.map(name);
   const ranked = rankCompletions(typed, names).map(({ position }) => position);
-  const exact = names.flatMap((text, index) => (foldName(text) === foldName(typed) ? [index] : []));
+  const exact = names.flatMap((text, index) => (namedAsTyped(typed, text) ? [index] : []));
   const order = [...new Set([...exact, ...ranked, ...rows.keys()])];
 
   return order.map((index) => rows[index]!);
