@@ -23,6 +23,7 @@ import {
   narrowRowKey,
   narrowRowName,
   RECIPE_SUGGESTIONS,
+  suggestionText,
 } from "../utils/search-suggestions";
 import { FillArrow } from "./fill-arrow";
 import { SearchScroll } from "./search-scroll";
@@ -77,14 +78,14 @@ function SuggestionSection({
 function RecipeRow({
   recipe,
   search,
-  typed,
+  fillable,
   first,
   onFill,
 }: {
   recipe: RecipeDashboardDTO;
   search: string;
-  /** The field's text now: a row it no longer matches has no arrow. */
-  typed: string;
+  /** Whether a row of this name gets the ↖ for the field's text now. */
+  fillable: (name: string) => boolean;
   first: boolean;
   onFill: (text: string) => void;
 }) {
@@ -104,7 +105,7 @@ function RecipeRow({
       media={<CardPhoto className="size-10 overflow-hidden rounded-xl" image={recipe.image} />}
       testID={`search-suggestion-recipe-${recipe.id}`}
       after={
-        matchesTyped(typed, recipe.name) ? (
+        fillable(recipe.name) ? (
           <FillArrow
             label={intl.formatMessage({ id: "common.completions.fill" }, { text: recipe.name })}
             testID={`search-fill-recipe-${recipe.id}`}
@@ -121,14 +122,14 @@ function RecipeRow({
 function NarrowRowView({
   row,
   search,
-  typed,
+  fillable,
   first,
   onNarrow,
   onFill,
 }: {
   row: NarrowRow;
   search: string;
-  typed: string;
+  fillable: (name: string) => boolean;
   first: boolean;
   onNarrow: (row: NarrowRow) => void;
   onFill: (text: string) => void;
@@ -140,7 +141,7 @@ function NarrowRowView({
   return (
     <CardRow
       after={
-        matchesTyped(typed, name) ? (
+        fillable(name) ? (
           <FillArrow
             label={intl.formatMessage({ id: "common.completions.fill" }, { text: name })}
             testID={`search-fill-${narrowRowKey(row)}`}
@@ -200,6 +201,9 @@ export function TypingSuggestions({
 }) {
   const intl = useIntl();
   const accent = useTokenColor("accent-text");
+  // Rows asked for the field's text all fill; rows left from older text only when they still match.
+  const fillable = (name: string) =>
+    searchWords === suggestionText(text) || matchesTyped(text, name);
 
   // No other surface has read these foods' icons yet.
   useIngredientIcons(narrowRows.flatMap((row) => (row.kind === "ingredient" ? [row.id] : [])));
@@ -233,7 +237,7 @@ export function TypingSuggestions({
               first={index === 0}
               recipe={recipe}
               search={searchWords}
-              typed={text}
+              fillable={fillable}
               onFill={onFill}
             />
           ))}
@@ -255,7 +259,7 @@ export function TypingSuggestions({
                 first={index === 0}
                 row={row}
                 search={searchWords}
-                typed={text}
+                fillable={fillable}
                 onFill={onFill}
                 onNarrow={onNarrow}
               />

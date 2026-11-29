@@ -135,6 +135,21 @@ describe("the typing state", () => {
     expect(mocks.open).toHaveBeenCalledWith("r1");
   });
 
+  it("keeps the arrow on a row asked for the field's text that does not match it by name", () => {
+    const found = { id: "r2", name: "Hoisin Stir-fry", image: null } as RecipeDashboardDTO;
+
+    render(<TypingSuggestions {...base} recipes={[found]} />);
+
+    expect(screen.getByTestId("search-fill-recipe-r2")).toBeTruthy();
+  });
+
+  it("keeps the arrow on a row from older text that still matches the field's text", () => {
+    render(<TypingSuggestions {...base} text="chicke" />);
+
+    expect(screen.getByTestId("search-fill-recipe-r1")).toBeTruthy();
+    expect(screen.getByTestId("search-fill-tag-chicken")).toBeTruthy();
+  });
+
   it("shows a Category by its label and narrows by its stored name", () => {
     const onNarrow = vi.fn();
 
