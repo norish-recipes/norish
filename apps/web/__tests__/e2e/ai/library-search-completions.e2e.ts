@@ -1,54 +1,66 @@
 /**
- * Completions in the Library search: ghost text that → accepts, and buttons that fill the field,
- * in a real browser against the production-like stack.
+ * Completions in the Library search: ghost text the forward arrow accepts, and buttons that fill
+ * the field, in a real browser against the production-like stack.
  */
 import { signedInContext } from "../harness/auth";
 import { seedRecipe } from "./cookbooks-support";
 import { expect, OWNER, test } from "./fixture";
 
 const TITLE = "Chicken tikka masala";
+// "tik" finds it by an ingredient; "tikka masala" does not.
+const OTHER = "Lamb skewers";
 const SHOTS = process.env.SEARCH_COMPLETIONS_SHOTS;
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test(`"tik" then → fills the title and searches for it (${colorScheme})`, async ({
+const CASES = [
+  { name: "light", colorScheme: "light", locale: "en", accept: "ArrowRight" },
+  { name: "dark", colorScheme: "dark", locale: "en", accept: "ArrowRight" },
+  { name: "rtl", colorScheme: "light", locale: "ar", accept: "ArrowLeft" },
+] as const;
+
+for (const { name, colorScheme, locale, accept } of CASES) {
+  test(`"tik" then ${accept} fills the title and searches for it (${name})`, async ({
     browser,
     aiStack,
   }) => {
     await seedRecipe(TITLE);
+    await seedRecipe(OTHER, ["1 tsp tikil spice"]);
     const context = await signedInContext(browser, aiStack.baseURL, OWNER, {
       viewport: { width: 1280, height: 760 },
       colorScheme,
     });
-    const page = await context.newPage();
 
-    await page.goto(`${aiStack.baseURL}/`);
-    const field = page.locator("#search-input");
+    // The owner saves no language, so the cookie picks one.
+    await context.addCookies([{ name: "NEXT_LOCALE", value: locale, url: aiStack.baseURL }]);
 
-    await field.click();
-    await field.pressSequentially("tik");
+    try {
+      const page = await context.newPage();
+      const cards = page.locator("[data-recipe-card]");
+      const field = page.locator("#search-input");
+      const ghost = page.getByTestId("search-ghost");
 
-    const completions = page.getByRole("group", { name: "Completions" });
+      await page.goto(`${aiStack.baseURL}/`);
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
+      await field.click();
+      await field.pressSequentially("tik");
 
-    await expect(completions.getByRole("button", { name: "Fill tikka masala" })).toBeVisible();
-    await expect(page.getByTestId("search-ghost")).toHaveText(/ka masala/);
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/t05-${colorScheme}.png` });
+      await expect(
+        page.getByRole("group").getByRole("button", { name: /tikka masala/ })
+      ).toBeVisible();
+      await expect(ghost).toHaveText(new RegExp(`ka masala${accept === "ArrowLeft" ? "←" : "→"}$`));
+      await expect(cards.filter({ hasText: TITLE })).not.toHaveCount(0);
+      await expect(cards.filter({ hasText: OTHER })).not.toHaveCount(0);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/t05b-${name}.png` });
 
-    await field.press("ArrowRight");
-    await expect(field).toHaveValue("tikka masala");
-    await expect(page.getByTestId("search-ghost")).toBeHidden();
+      await field.press(accept);
+      await expect(field).toHaveValue("tikka masala");
+      await expect(ghost).toBeHidden();
 
-    // The search runs as if typed: the cards follow the filled text.
-    await expect(
-      page.locator("[data-recipe-card]").filter({ hasText: TITLE }).first()
-    ).toBeVisible();
-    await expect
-      .poll(async () => {
-        const cards = await page.locator("[data-recipe-card]").allInnerTexts();
-
-        return cards.length > 0 && cards.every((text) => /tikka masala/i.test(text));
-      })
-      .toBe(true);
-
-    await context.close();
+      // The search runs as if typed: the recipe only "tik" found drops out.
+      await expect(cards.filter({ hasText: OTHER })).toHaveCount(0);
+      await expect(cards.filter({ hasText: TITLE })).not.toHaveCount(0);
+    } finally {
+      await context.close();
+    }
   });
 }
