@@ -42,6 +42,7 @@ import * as schema from "@norish/db/schema";
 import {
   aisleLinks,
   aisles,
+  archivedGroceries,
   categories,
   cuisines,
   groceries,
@@ -692,6 +693,11 @@ describe("household moves", () => {
       .insert(groceries)
       .values({ householdId, userId, name: `${store} grocery`, storeId: shop!.id })
       .returning();
+    const now = new Date();
+
+    await db
+      .insert(archivedGroceries)
+      .values({ householdId, name: `${store} milk`, createdAt: now, updatedAt: now });
     const [recurring] = await db
       .insert(recurringGroceries)
       .values({
@@ -1518,6 +1524,7 @@ describe("household moves", () => {
 
       // A new household table fails here until the join says what happens to its rows.
       expect(householdTables.map(({ name }) => name).sort()).toEqual([
+        "archivedGroceries",
         "categories",
         "cookbooks",
         "cuisines",

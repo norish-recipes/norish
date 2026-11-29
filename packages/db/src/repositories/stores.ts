@@ -24,6 +24,8 @@ import {
 } from "@norish/shared/contracts/zod";
 
 import { listAislesByStoreIds, saveStoreAisles } from "./aisles";
+import { deleteGroceriesAt } from "./archived-groceries";
+import { lockGroceryList } from "./groceries";
 import { assertOwnReferences, householdRow, ownRowIds } from "./household-rows";
 
 // Fuse.js configuration for ingredient name fuzzy matching
@@ -210,6 +212,9 @@ export async function deleteStore(
   stale: boolean;
 }> {
   return await db.transaction(async (trx) => {
+    // It removes or moves several of the list's lines, so it waits for an add planning its merges.
+    await lockGroceryList(trx, householdId);
+
     let deletedGroceryIds: string[] = [];
     const movedGroceries: GroceryDto[] = [];
     const keepMoved = (rows: unknown[]) => {
@@ -227,16 +232,12 @@ export async function deleteStore(
 
     if (grocerySnapshot && grocerySnapshot.length > 0) {
       if (deleteGroceries) {
-        for (const grocery of grocerySnapshot) {
-          const deleted = await trx
-            .delete(groceries)
-            .where(and(householdRow(groceries, householdId, grocery.id, grocery.version), filed))
-            .returning({ id: groceries.id });
-
-          if (deleted.length > 0) {
-            deletedGroceryIds.push(grocery.id);
-          }
-        }
+        ({ deletedIds: deletedGroceryIds } = await deleteGroceriesAt(
+          trx,
+          householdId,
+          grocerySnapshot,
+          { condition: filed, remember: true }
+        ));
       } else {
         for (const grocery of grocerySnapshot) {
           const moved = await trx
@@ -276,13 +277,15 @@ export async function deleteStore(
 
     // Legacy path (no snapshot): process all current groceries
     if (deleteGroceries) {
-      // Get grocery IDs before deleting
-      const groceryRows = await trx.select({ id: groceries.id }).from(groceries).where(filed);
+      const current = await trx
+        .select({ id: groceries.id, version: groceries.version })
+        .from(groceries)
+        .where(filed);
 
-      deletedGroceryIds = groceryRows.map((g) => g.id);
-
-      // Delete groceries
-      await trx.delete(groceries).where(filed);
+      ({ deletedIds: deletedGroceryIds } = await deleteGroceriesAt(trx, householdId, current, {
+        condition: filed,
+        remember: true,
+      }));
     } else {
       // Set storeId to null for groceries in this store
       keepMoved(
@@ -363,8 +366,8 @@ export async function getIngredientStorePreference(
 type NamedPreference = IngredientStorePreferenceDto & { ingredientName: string };
 
 /** The household's store preferences, each with its Ingredient's name. */
-async function listNamedPreferences(householdId: string): Promise<NamedPreference[]> {
-  const rows = await db
+async function listNamedPreferences(householdId: string, tx: Db = db): Promise<NamedPreference[]> {
+  const rows = await tx
     .select({ preference: ingredientStorePreferences, ingredientName: ingredients.name })
     .from(ingredientStorePreferences)
     .innerJoin(ingredients, eq(ingredients.id, ingredientStorePreferences.ingredientId))
@@ -432,11 +435,12 @@ export interface FuzzyPreferenceMatch {
  */
 export async function findBestIngredientStorePreference(
   householdId: string,
-  ingredient: { id: string; name: string }
+  ingredient: { id: string; name: string },
+  tx: Db = db
 ): Promise<FuzzyPreferenceMatch | null> {
   if (!ingredient.name.trim()) return null;
 
-  const allPreferences = await listNamedPreferences(householdId);
+  const allPreferences = await listNamedPreferences(householdId, tx);
 
   if (allPreferences.length === 0) return null;
 

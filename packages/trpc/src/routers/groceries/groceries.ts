@@ -3,7 +3,6 @@ import { z } from "zod";
 
 import type { GroceryUpdateDto } from "@norish/shared/contracts";
 import {
-  deleteDoneInStore,
   getGroceriesByIds,
   getGroceryRecipeLine,
   GroceryCreateSchema,
@@ -22,7 +21,6 @@ import { trpcLogger as log } from "@norish/shared-server/logger";
 import { groceries } from "@norish/shared-server/realtime/groceries";
 import {
   AssignGroceryToStoreInputSchema,
-  DeleteDoneGroceriesInputSchema,
   MarkAllDoneGroceriesInputSchema,
   ReorderGroceriesInStoreInputSchema,
 } from "@norish/shared/contracts/zod";
@@ -39,6 +37,7 @@ import {
   deleteGroceriesData,
   groceriesOfHousehold,
   listGroceriesData,
+  listGroceryNamesData,
   otherFoods,
   rememberStorePreference,
   toggleGroceriesData,
@@ -54,6 +53,8 @@ import {
 const list = authedProcedure.query(async ({ ctx }) => {
   return listGroceriesData(ctx);
 });
+
+const names = authedProcedure.query(({ ctx }) => listGroceryNamesData(ctx));
 
 const create = authedProcedure
   .input(z.array(GroceryCreateSchema))
@@ -195,17 +196,18 @@ const toggle = authedProcedure.input(GroceryToggleSchema).mutation(async ({ ctx,
   }
 });
 
-const deleteGroceries = authedProcedure
-  .input(GroceryDeleteSchema)
-  .mutation(async ({ ctx, input }) => {
+/** `delete` deletes one grocery. `clear` is every bulk removal (Delete done, Clear all, clearing
+ * the list): it deletes the groceries and remembers them as Archived Groceries. */
+const removeGroceries = (remember: boolean) =>
+  authedProcedure.input(GroceryDeleteSchema).mutation(async ({ ctx, input }) => {
     try {
-      const { staleIds } = await deleteGroceriesData(ctx, input);
+      const { staleIds } = await deleteGroceriesData(ctx, input, { remember });
 
       return { success: true, stale: staleIds.length > 0 };
     } catch (err) {
       const groceryIds = input.groceries.map((grocery) => grocery.id);
 
-      log.error({ err, userId: ctx.user.id, groceryIds }, "Failed to delete groceries");
+      log.error({ err, userId: ctx.user.id, groceryIds, remember }, "Failed to remove groceries");
       throw err;
     }
   });
@@ -621,61 +623,15 @@ const markAllDone = authedProcedure
       });
   });
 
-const deleteDone = authedProcedure
-  .input(DeleteDoneGroceriesInputSchema)
-  .mutation(({ ctx, input }) => {
-    const { storeId, groceries: targets } = input;
-
-    log.info({ userId: ctx.user.id, storeId }, "Deleting done groceries in store");
-
-    // A line already gone is a delete that already happened: skipped, not stale.
-    return groceriesOfHousehold(
-      ctx,
-      targets.map((grocery) => grocery.id)
-    )
-      .then(async (existing) => {
-        const present = targets.filter((grocery) => existing.has(grocery.id));
-        const deletedIds = await deleteDoneInStore(ctx.householdId, storeId, present);
-
-        if (deletedIds.length < present.length) {
-          log.info(
-            { userId: ctx.user.id, requested: targets.length, applied: deletedIds.length },
-            "Stale grocery delete-done mutations; requesting client refresh"
-          );
-          void groceries.publish(
-            "stale",
-            {
-              reason: "Groceries were updated elsewhere",
-            },
-            { householdId: ctx.householdId }
-          );
-        }
-
-        if (deletedIds.length > 0) {
-          log.info({ userId: ctx.user.id, count: deletedIds.length }, "Done groceries deleted");
-          void groceries.publish(
-            "deleted",
-            { groceryIds: deletedIds },
-            { householdId: ctx.householdId }
-          );
-        }
-
-        return { success: true, stale: deletedIds.length < present.length };
-      })
-      .catch((err) => {
-        log.error({ err, userId: ctx.user.id, storeId }, "Failed to delete done groceries");
-        throw err;
-      });
-  });
-
 export const groceriesProcedures = router({
   list,
+  names,
   create,
   update,
   toggle,
-  delete: deleteGroceries,
+  delete: removeGroceries(false),
   assignToStore,
   reorderInStore,
   markAllDone,
-  deleteDone,
+  clear: removeGroceries(true),
 });

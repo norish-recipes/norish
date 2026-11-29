@@ -179,8 +179,8 @@ A line on the household's shopping list: a name as written, optionally an amount
 _Avoid_: Item, Product (a Store Product is the shop's, a Grocery is the household's)
 
 **Archived Grocery**:
-A done Grocery the household cleared off the list. It is no longer on the list and nobody sees it again; it is kept only as a memory of what the household writes down, which is where the Completions for a new grocery's name come from, and it is gone once it is older than the instance's retention period. Every add is a Grocery of its own, so a name the household keeps buying stays remembered through its newest one, and how often a name was added counts only the ones still kept. Deleting a single Grocery removes it outright and leaves no memory behind.
-_Avoid_: Deleted (clearing done keeps it), History (suggests a page to browse; there is none), Restorable
+What is left of a Grocery the household cleared off the list along with others, done or not. The Grocery is deleted and nobody sees it again; only its name and dates are kept, as a memory of what the household writes down, which is where the Completions for a new grocery's name come from, and it is gone once it is older than the instance's retention period. A name stays remembered through the Groceries the household still has under it, on the list or archived, and how often counts those Groceries. An add can merge into an open line of the same name, so it is not always a Grocery of its own. Deleting a single Grocery removes it outright and leaves no memory behind.
+_Avoid_: Deleted (clearing keeps it), History (suggests a page to browse; there is none), Restorable
 
 **Store**:
 A place the household shops, named, coloured and ordered by them, that groceries are grouped under. A Store may additionally point at a real shop's website, which is what lets it carry a Search Address and Store Products. A Store without a website is an ordinary Store and always was: pricing is something a Store gains, never something it requires.

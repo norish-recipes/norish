@@ -81,18 +81,24 @@ let nextHostPort = 20_000 + Number(process.env.TEST_PARALLEL_INDEX ?? 0) * 1_000
  * side, or beside a dev server, never share (or kill) each other's ports.
  */
 export async function freeHostPort(): Promise<number> {
-  while (!(await canListen(nextHostPort))) nextHostPort++;
+  while (
+    !(await canListen(nextHostPort, "127.0.0.1")) ||
+    !(await canListen(nextHostPort, "0.0.0.0"))
+  )
+    nextHostPort++;
 
   return nextHostPort++;
 }
 
-function canListen(port: number): Promise<boolean> {
+// Both addresses: a loopback bind passes beside Docker's 0.0.0.0 binding, such as
+// another checkout's Valkey, and a wildcard bind passes beside a loopback listener.
+function canListen(port: number, host: string): Promise<boolean> {
   return new Promise((resolve) => {
     const probe = net.createServer();
 
     probe.unref();
     probe.once("error", () => resolve(false));
-    probe.listen(port, "127.0.0.1", () => probe.close(() => resolve(true)));
+    probe.listen(port, host, () => probe.close(() => resolve(true)));
   });
 }
 

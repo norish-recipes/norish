@@ -33,6 +33,7 @@ import {
   addGrocery,
   callMutation,
   callQuery,
+  countArchived,
   rawSocket,
   readGrocery,
   readHousehold,
@@ -173,6 +174,66 @@ test("grocery create, update and delete reach the other browser without a reload
 
   expect(deleted.ok).toBe(true);
   await expect(rowFor(pageB, "realtime-melk-hernoemd")).toHaveCount(0);
+});
+
+test("Delete done clears the done groceries off both browsers' lists and remembers them", async () => {
+  const name = "realtime-afgeruimd";
+  const unsorted = (page: Page) => page.getByTestId("store-card").filter({ hasText: "Unsorted" });
+  const archivedBefore = await countArchived(stack, name);
+
+  await addGrocery(pageA, name);
+  const added = (await readGrocery(stack, name))!;
+  const toggled = await callMutation(pageA, stack.baseURL, "groceries.toggle", {
+    groceries: [{ id: added.id, version: added.version }],
+    isDone: true,
+  });
+
+  expect(toggled.ok).toBe(true);
+  for (const page of [pageA, pageB]) {
+    await expect(unsorted(page).getByTestId("done-heading")).toBeVisible();
+  }
+
+  await unsorted(pageA).locator("button[aria-haspopup]").click();
+  await pageA.getByRole("menuitem", { name: "Delete done" }).click();
+
+  for (const page of [pageA, pageB]) {
+    await expect(unsorted(page).getByTestId("done-heading")).toHaveCount(0);
+  }
+  // Deleted, and remembered as an Archived Grocery.
+  await expect.poll(() => countArchived(stack, name)).toBe(archivedBefore + 1);
+  expect(await readGrocery(stack, name)).toBeNull();
+});
+
+test("Clear all clears a Store's open and done groceries off both browsers' lists and remembers them", async () => {
+  const names = ["realtime-gewist-open", "realtime-gewist-klaar"];
+  const unsorted = (page: Page) => page.getByTestId("store-card").filter({ hasText: "Unsorted" });
+  const archivedBefore = await Promise.all(names.map((name) => countArchived(stack, name)));
+
+  for (const name of names) await addGrocery(pageA, name);
+  const done = (await readGrocery(stack, names[1]!))!;
+
+  expect(
+    (
+      await callMutation(pageA, stack.baseURL, "groceries.toggle", {
+        groceries: [{ id: done.id, version: done.version }],
+        isDone: true,
+      })
+    ).ok
+  ).toBe(true);
+  await expect(rowFor(pageB, names[0]!)).toBeVisible();
+
+  await unsorted(pageA).locator("button[aria-haspopup]").click();
+  await pageA.getByRole("menuitem", { name: "Clear all" }).click();
+  await pageA.getByRole("dialog").getByRole("button", { name: "Clear" }).click();
+
+  for (const page of [pageA, pageB]) {
+    for (const name of names) await expect(rowFor(page, name)).toHaveCount(0);
+  }
+  // Deleted, and each remembered as an Archived Grocery.
+  await expect
+    .poll(() => Promise.all(names.map((name) => countArchived(stack, name))))
+    .toEqual(archivedBefore.map((count) => count + 1));
+  for (const name of names) expect(await readGrocery(stack, name)).toBeNull();
 });
 
 test("a change made before a fresh screen's subscriptions are live shows once they are", async () => {

@@ -1,4 +1,16 @@
-import { and, asc, desc, eq, getTableColumns, inArray, isNull, lte, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  isNull,
+  lte,
+  max,
+  sql,
+} from "drizzle-orm";
 import z from "zod";
 
 import type { Db, DbTransaction } from "@norish/db/drizzle";
@@ -7,8 +19,9 @@ import type {
   GroceryInsertDto,
   GroceryUpdateDto,
 } from "@norish/shared/contracts/dto/groceries";
+import type { GroceryNameCount } from "@norish/shared/lib/grocery-names";
 import { db, holdLock } from "@norish/db/drizzle";
-import { groceries, recipeIngredients, recipes } from "@norish/db/schema";
+import { archivedGroceries, groceries, recipeIngredients, recipes } from "@norish/db/schema";
 import {
   GroceryInsertBaseSchema,
   GrocerySelectBaseSchema,
@@ -16,6 +29,7 @@ import {
 } from "@norish/shared/contracts/zod";
 
 import type { IngredientRef } from "./ingredient-aliases";
+import { deleteGroceriesAt } from "./archived-groceries";
 import { assertOwnReferences, householdRow, householdRows, ownRowIds } from "./household-rows";
 import { buildPolicyCondition, recipeOpenCondition, usableBy } from "./recipes";
 
@@ -139,18 +153,44 @@ const LIST_ORDER = [
 
 export async function listGroceriesByHousehold(
   householdId: string,
-  options?: { includeDone?: boolean }
+  options?: { includeDone?: boolean },
+  tx: Db = db
 ): Promise<GroceryDto[]> {
   const includeDone = options?.includeDone ?? true;
   const household = eq(groceries.householdId, householdId);
 
-  const rows = await db
-    .select(await readerColumns(householdId))
+  const rows = await tx
+    .select(await readerColumns(householdId, tx))
     .from(groceries)
     .where(includeDone ? household : and(household, eq(groceries.isDone, false)))
     .orderBy(...LIST_ORDER);
 
   return parseRows(rows, "groceries");
+}
+
+/** The household's groceries on the list, done or open, and its Archived Groceries, by written name. */
+export async function listGroceryNames(householdId: string): Promise<GroceryNameCount[]> {
+  const [listed, archived] = await Promise.all([
+    countNames(groceries, householdId),
+    countNames(archivedGroceries, householdId),
+  ]);
+
+  return [...listed, ...archived];
+}
+
+async function countNames(
+  table: typeof groceries | typeof archivedGroceries,
+  householdId: string
+): Promise<GroceryNameCount[]> {
+  const rows = await db
+    .select({ name: table.name, count: count(), newest: max(table.createdAt) })
+    .from(table)
+    .where(eq(table.householdId, householdId))
+    .groupBy(table.name);
+
+  return rows.flatMap(({ name, count, newest }) =>
+    name && newest ? [{ name, count, newest }] : []
+  );
 }
 
 /**
@@ -317,9 +357,12 @@ export async function updateGroceries(
   });
 }
 
+/** Hard-deletes the household's groceries at their versions, only done ones in `doneIn`'s Store if
+ * given. A bulk removal passes `remember` to keep them as Archived Groceries. */
 export async function deleteGroceryByIds(
   items: Array<{ id: string; version: number }>,
-  householdId: string
+  householdId: string,
+  { remember = false, doneIn }: { remember?: boolean; doneIn?: { storeId: string | null } } = {}
 ): Promise<{ deletedIds: string[]; staleIds: string[] }> {
   if (items.length === 0) {
     return { deletedIds: [], staleIds: [] };
@@ -328,26 +371,19 @@ export async function deleteGroceryByIds(
   return await db.transaction(async (trx) => {
     await lockGroceryList(trx, householdId);
 
-    const deletedIds: string[] = [];
-    const staleIds: string[] = [];
+    const done =
+      doneIn &&
+      and(
+        eq(groceries.isDone, true),
+        doneIn.storeId ? eq(groceries.storeId, doneIn.storeId) : isNull(groceries.storeId)
+      );
 
-    for (const item of items) {
-      const deleted = await trx
-        .delete(groceries)
-        .where(householdRow(groceries, householdId, item.id, item.version))
-        .returning({ id: groceries.id });
-
-      if (deleted.length > 0) {
-        deletedIds.push(item.id);
-      } else {
-        staleIds.push(item.id);
-      }
-    }
-
-    return { deletedIds, staleIds };
+    return deleteGroceriesAt(trx, householdId, items, { condition: done, remember });
   });
 }
 
+/** The nightly cleanup. It takes no list lock: it deletes only done lines, and an add merges only
+ * into lines it read open under the lock, which nothing marks done until the add commits. */
 export async function deleteDoneGroceriesBefore(beforeDate: string): Promise<number> {
   const beforeDateObj = new Date(beforeDate);
   const result = await db
@@ -481,60 +517,6 @@ export async function markAllDoneInStore(
   });
 }
 
-/**
- * Delete all done groceries in a store
- * Returns the deleted grocery IDs
- */
-export async function deleteDoneInStore(
-  householdId: string,
-  storeId: string | null,
-  groceriesToDelete?: Array<{ id: string; version: number }>
-): Promise<string[]> {
-  if (groceriesToDelete && groceriesToDelete.length === 0) return [];
-
-  return await db.transaction(async (trx) => {
-    await lockGroceryList(trx, householdId);
-
-    if (!groceriesToDelete) {
-      const whereConditions = [
-        eq(groceries.householdId, householdId),
-        eq(groceries.isDone, true),
-        storeId ? eq(groceries.storeId, storeId) : isNull(groceries.storeId),
-      ];
-
-      const rows = await trx
-        .delete(groceries)
-        .where(and(...whereConditions))
-        .returning({ id: groceries.id });
-
-      return rows.map((r) => r.id);
-    }
-
-    const deletedIds: string[] = [];
-
-    for (const grocery of groceriesToDelete) {
-      const whereConditions = [
-        eq(groceries.householdId, householdId),
-        eq(groceries.id, grocery.id),
-        eq(groceries.version, grocery.version),
-        eq(groceries.isDone, true),
-        storeId ? eq(groceries.storeId, storeId) : isNull(groceries.storeId),
-      ];
-
-      const deleted = await trx
-        .delete(groceries)
-        .where(and(...whereConditions))
-        .returning({ id: groceries.id });
-
-      if (deleted.length > 0) {
-        deletedIds.push(grocery.id);
-      }
-    }
-
-    return deletedIds;
-  });
-}
-
 /** File the household's grocery under one of its Stores, or none. */
 export async function assignGroceryToStore(
   groceryId: string,
@@ -542,13 +524,17 @@ export async function assignGroceryToStore(
   householdId: string,
   version?: number
 ): Promise<GroceryDto | null> {
-  await assertOwnReferences(householdId, { storeIds: [newStoreId] });
+  const [updated] = await db.transaction(async (trx) => {
+    // A merge writes the Store it read under the lock, so a move waits for it.
+    await lockGroceryList(trx, householdId);
+    await assertOwnReferences(householdId, { storeIds: [newStoreId] }, trx);
 
-  const [updated] = await db
-    .update(groceries)
-    .set({ storeId: newStoreId, updatedAt: new Date(), version: sql`${groceries.version} + 1` })
-    .where(householdRow(groceries, householdId, groceryId, version))
-    .returning(await readerColumns(householdId));
+    return trx
+      .update(groceries)
+      .set({ storeId: newStoreId, updatedAt: new Date(), version: sql`${groceries.version} + 1` })
+      .where(householdRow(groceries, householdId, groceryId, version))
+      .returning(await readerColumns(householdId, trx));
+  });
 
   if (!updated) return null;
 

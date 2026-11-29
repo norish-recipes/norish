@@ -8,6 +8,7 @@ import type { StoresData } from "./types";
 import type { StoreAislesData } from "./use-store-aisles";
 import { useKeepsCurrent, useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
+import { markGone } from "./use-groceries-mutations";
 
 type Payload<E extends EventName<StoresRealtime>> = PayloadOf<StoresRealtime, E>;
 
@@ -69,6 +70,7 @@ export function useStoresSubscription() {
   useRealtimeSubscription<Payload<"deleted">>(trpc.stores.onDeleted, {
     ...live,
     onEvent: ({ storeId }) => {
+      markGone([storeId]);
       queryClient.setQueryData<StoresData>(storesKey, (prev) => {
         if (!prev) return prev;
 

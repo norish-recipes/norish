@@ -123,6 +123,8 @@ export const GroceryToggleSchema = z.object({
 
 export const GroceryDeleteSchema = z.object({
   groceries: z.array(GroceryVersionInputSchema),
+  /** Delete done: only the lines still done in this Store are removed. */
+  done: z.object({ storeId: z.uuid().nullable() }).optional(),
 });
 
 export const AssignGroceryToStoreInputSchema = z.object({
@@ -138,11 +140,6 @@ export const ReorderGroceriesInStoreInputSchema = z.object({
 });
 
 export const MarkAllDoneGroceriesInputSchema = z.object({
-  storeId: z.uuid().nullable(),
-  groceries: z.array(GroceryVersionInputSchema),
-});
-
-export const DeleteDoneGroceriesInputSchema = z.object({
   storeId: z.uuid().nullable(),
   groceries: z.array(GroceryVersionInputSchema),
 });

@@ -49,6 +49,7 @@ function answers(): Record<string, Answer> {
     "cookbooks.forRecipe": () => [{ id: "c1", title: "Cookbook c1" }],
     "recipes.get": ({ id }) => ({ id }),
     "groceries.list": () => ({ groceries: [{ id: "g1" }] }),
+    "groceries.names": () => ["Milk"],
     "stores.list": () => [],
     "stores.aisleLinks": () => [],
     "pantry.list": () => [],
@@ -131,6 +132,7 @@ describe("WarmSet", () => {
     expect(queryClient.getQueryData([["groceries", "list"], { type: "query" }])).toEqual({
       groceries: [{ id: "g1" }],
     });
+    expect(queryClient.getQueryData([["groceries", "names"], { type: "query" }])).toEqual(["Milk"]);
     expect(queryClient.getQueryData([["stores", "list"], { type: "query" }])).toEqual([]);
     // The reader's Device Preferences, so Offline start-up draws them.
     expect(

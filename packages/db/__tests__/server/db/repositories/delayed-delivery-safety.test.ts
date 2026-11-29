@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { setFavorite } from "@norish/db/repositories/favorites";
-import { deleteDoneInStore, updateGroceries } from "@norish/db/repositories/groceries";
+import { deleteGroceryByIds, updateGroceries } from "@norish/db/repositories/groceries";
 import { rateRecipe } from "@norish/db/repositories/ratings";
 import { deleteStore } from "@norish/db/repositories/stores";
 import { groceries, recipeFavorites, recipeRatings, stores } from "@norish/db/schema";
@@ -90,7 +90,7 @@ describe("delayed-delivery repository safety", () => {
     expect(stored?.version).toBe(1);
   });
 
-  it("deletes only the requested done-grocery snapshot", async () => {
+  it("clears only the requested done-grocery snapshot", async () => {
     const db = getTestDb();
     const [store] = await db
       .insert(stores)
@@ -122,9 +122,11 @@ describe("delayed-delivery repository safety", () => {
       })
       .returning();
 
-    const deletedIds = await deleteDoneInStore(await householdIdOf(testUserId), store.id, [
-      { id: snapshotted.id, version: snapshotted.version },
-    ]);
+    const { deletedIds } = await deleteGroceryByIds(
+      [{ id: snapshotted.id, version: snapshotted.version }],
+      await householdIdOf(testUserId),
+      { remember: true }
+    );
     const remainingRows = await db.select().from(groceries).where(eq(groceries.storeId, store.id));
 
     expect(deletedIds).toEqual([snapshotted.id]);
