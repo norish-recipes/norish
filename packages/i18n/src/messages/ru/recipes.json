@@ -5,8 +5,6 @@
     "cookbooksTitle": "Ваши кулинарные книги",
     "searchPlaceholder": "Найдите или добавьте рецепт...",
     "searchRecipesPlaceholder": "Поиск рецептов...",
-    "completions": "Подсказки",
-    "fillCompletion": "Вставить {text}",
     "clearSearch": "Очистить поиск",
     "libraryCount": "{count, plural, one {# запись} other {# записей}}",
     "addRecipe": "Добавить рецепт",

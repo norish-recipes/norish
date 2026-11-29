@@ -370,5 +370,9 @@
     "openInApp": "Avaa sovelluksessa",
     "otherServer": "Tämä linkki kuuluu toiselle palvelimelle.",
     "offline": "Tämä linkki tarvitsee yhteyden"
+  },
+  "completions": {
+    "label": "Täydennykset",
+    "fill": "Täydennä {text}"
   }
 }

@@ -370,5 +370,9 @@
     "openInApp": "Öppna i appen",
     "otherServer": "Den här länken hör till en annan server.",
     "offline": "Den här länken behöver en anslutning"
+  },
+  "completions": {
+    "label": "Kompletteringar",
+    "fill": "Fyll i {text}"
   }
 }

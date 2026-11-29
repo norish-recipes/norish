@@ -370,5 +370,9 @@
     "openInApp": "Openen in app",
     "otherServer": "Deze link hoort bij een andere server.",
     "offline": "Deze link heeft een verbinding nodig"
+  },
+  "completions": {
+    "label": "Aanvullingen",
+    "fill": "Vul {text} in"
   }
 }

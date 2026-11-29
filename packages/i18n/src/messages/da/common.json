@@ -370,5 +370,9 @@
     "openInApp": "Åbn i appen",
     "otherServer": "Dette link hører til en anden server.",
     "offline": "Dette link kræver forbindelse"
+  },
+  "completions": {
+    "label": "Forslag",
+    "fill": "Udfyld {text}"
   }
 }

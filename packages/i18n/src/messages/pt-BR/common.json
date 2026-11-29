@@ -370,5 +370,9 @@
     "openInApp": "Abrir no app",
     "otherServer": "Este link é de outro servidor.",
     "offline": "Este link precisa de conexão"
+  },
+  "completions": {
+    "label": "Sugestões",
+    "fill": "Preencher com {text}"
   }
 }

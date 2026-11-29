@@ -68,7 +68,7 @@ function renderSearch() {
 }
 
 const ghost = () => screen.queryByTestId("search-ghost");
-const completions = () => screen.queryByRole("group", { name: "completions" });
+const completions = () => screen.queryByRole("group", { name: "label" });
 
 describe("Library search Completions", () => {
   beforeEach(() => {
@@ -216,7 +216,7 @@ describe("Library search Completions", () => {
     expect(field).toHaveValue("tik");
 
     await user.tab();
-    expect(screen.getByRole("button", { name: "fillCompletion tikka masala" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "fill tikka masala" })).toHaveFocus();
     expect(field).toHaveValue("tik");
   });
 
@@ -227,7 +227,7 @@ describe("Library search Completions", () => {
     const { field } = renderSearch();
 
     await user.type(field, "tik");
-    await user.click(screen.getByRole("button", { name: "fillCompletion tikka" }));
+    await user.click(screen.getByRole("button", { name: "fill tikka" }));
 
     expect(field).toHaveValue("tikka");
     expect(field).toHaveFocus();

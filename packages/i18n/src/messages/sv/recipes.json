@@ -5,8 +5,6 @@
     "cookbooksTitle": "Dina kokböcker",
     "searchPlaceholder": "Sök efter eller lägg till recept...",
     "searchRecipesPlaceholder": "Sök efter recept...",
-    "completions": "Kompletteringar",
-    "fillCompletion": "Fyll i {text}",
     "clearSearch": "Rensa sökning",
     "libraryCount": "{count, plural, one {# objekt} other {# objekt}}",
     "addRecipe": "Lägg till recept",

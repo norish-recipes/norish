@@ -370,5 +370,9 @@
     "openInApp": "In der App öffnen",
     "otherServer": "Dieser Link gehört zu einem anderen Server.",
     "offline": "Dieser Link braucht eine Verbindung"
+  },
+  "completions": {
+    "label": "Vervollständigungen",
+    "fill": "{text} einsetzen"
   }
 }

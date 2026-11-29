@@ -5,8 +5,6 @@
     "cookbooksTitle": "Dine kogebøger",
     "searchPlaceholder": "Søg eller tilføj opskrift...",
     "searchRecipesPlaceholder": "Søg opskrifter...",
-    "completions": "Forslag",
-    "fillCompletion": "Udfyld {text}",
     "clearSearch": "Ryd søgning",
     "libraryCount": "{count, plural, one {# post} other {# poster}}",
     "addRecipe": "Tilføj opskrift",

@@ -5,8 +5,6 @@
     "cookbooksTitle": "Ваші кулінарні книги",
     "searchPlaceholder": "Шукайте або додайте рецепт...",
     "searchRecipesPlaceholder": "Шукати рецепти...",
-    "completions": "Підказки",
-    "fillCompletion": "Вставити {text}",
     "clearSearch": "Очистити пошук",
     "libraryCount": "{count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}}",
     "addRecipe": "Додати рецепт",

@@ -5,8 +5,6 @@
     "cookbooksTitle": "Kokebøkene dine",
     "searchPlaceholder": "Søk eller legg til oppskrift...",
     "searchRecipesPlaceholder": "Søk oppskrifter...",
-    "completions": "Forslag",
-    "fillCompletion": "Fyll inn {text}",
     "clearSearch": "Tøm søk",
     "libraryCount": "{count, plural, one {# element} other {# elementer}}",
     "addRecipe": "Legg til oppskrift",

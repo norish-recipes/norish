@@ -1,21 +1,20 @@
 "use client";
 
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
-import { ChipButton } from "@/components/shared/chip-button";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  CompletionButtons,
+  GhostText,
+  useCompletionField,
+} from "@/components/shared/completion-field";
 import { Filters } from "@/features/library/components/filters";
 import { useSearchCompletions } from "@/features/library/hooks/use-search-completions";
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/16/solid";
-import { Input, Kbd } from "@heroui/react";
-import { useLocale, useTranslations } from "next-intl";
+import { Input } from "@heroui/react";
+import { useTranslations } from "next-intl";
 import { useDebounceValue } from "usehooks-ts";
 
-import { getLocaleDirection } from "@norish/i18n/config";
 import { useImportRecipe, useLibraryFilters } from "@norish/shared-react/recipes";
 import { isUrl } from "@norish/shared/lib/helpers";
-
-// Direction of the first letter: Hebrew, Arabic and their presentation forms run right to left.
-const startsRtl = (text: string) =>
-  /^[^\p{L}]*[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u.test(text);
 
 /** The Library's search; a pasted link imports a recipe, and `canAdd` false says only Search. With
  * `completions`, ghost text the forward arrow accepts and buttons under the field that fill it. */
@@ -34,34 +33,8 @@ export default function SearchInput({
   const [inputValue, setInputValue] = useState(rawInput);
   const [debouncedValue] = useDebounceValue(inputValue, 300);
   const [syncedRawInput, setSyncedRawInput] = useState(rawInput);
-  const [focused, setFocused] = useState(false);
-  const [caretAtEnd, setCaretAtEnd] = useState(true);
-  const [composing, setComposing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const ghostRef = useRef<HTMLDivElement>(null);
-  const rtl = getLocaleDirection(useLocale()) === "rtl";
   const completed = useSearchCompletions(inputValue, completions);
-  const offered = composing ? [] : completed.offered;
-  // Text running against the field's direction would put its ghost on the wrong side: none.
-  const ghost =
-    focused && caretAtEnd && !composing && startsRtl(inputValue) === rtl ? completed.ghost : null;
-  // The ghost fill always starts with the text as typed (the match rule's promise).
-  const ghostSuffix = ghost ? ghost.fill.slice(inputValue.length) : "";
-  // Laid out from the field's start, the ghost shows only while the text and it fit unscrolled.
-  const ghostFits = () => {
-    const overlay = ghostRef.current;
-
-    return overlay !== null && overlay.scrollWidth <= overlay.clientWidth;
-  };
-
-  useLayoutEffect(() => {
-    if (ghostRef.current) ghostRef.current.style.visibility = ghostFits() ? "" : "hidden";
-  });
-
-  const trackCaret = (input: HTMLInputElement) =>
-    setCaretAtEnd(
-      input.selectionStart === input.value.length && input.selectionEnd === input.value.length
-    );
 
   // Sync external filter changes to input (e.g., from clear button elsewhere).
   // Only a change to the filter from elsewhere syncs in; typing must not.
@@ -86,8 +59,7 @@ export default function SearchInput({
     applyDebouncedValue(debouncedValue.trim());
   }, [debouncedValue]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const rawValue = e.target.value;
+  const handleChange = (rawValue: string) => {
     const trimmedValue = rawValue.trim();
 
     // Handle URL imports immediately (no debounce)
@@ -98,26 +70,14 @@ export default function SearchInput({
     } else {
       // Regular text - just update input, debounce handles filter sync
       setInputValue(rawValue);
-      trackCaret(e.target);
     }
   };
-
-  // The forward arrow (← right to left) takes the shown ghost; Tab and Enter keep their meaning.
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    const accept = rtl ? "ArrowLeft" : "ArrowRight";
-
-    if (e.key !== accept || e.shiftKey || e.nativeEvent.isComposing || !ghost || !ghostFits()) {
-      return;
-    }
-
-    e.preventDefault();
-    setInputValue(ghost.fill);
-  };
-
-  const fill = (text: string) => {
-    setInputValue(text);
-    inputRef.current?.focus();
-  };
+  const field = useCompletionField({
+    value: inputValue,
+    completions: completed,
+    onValueChange: handleChange,
+    inputRef,
+  });
 
   const hasFilters = rawInput.trim().length > 0 || hasTags;
 
@@ -144,46 +104,11 @@ export default function SearchInput({
             ref={inputRef}
             value={inputValue}
             variant="primary"
-            onBlur={() => setFocused(false)}
-            onChange={handleChange}
-            onCompositionEnd={() => setComposing(false)}
-            onCompositionStart={() => setComposing(true)}
-            onFocus={() => setFocused(true)}
-            onKeyDown={handleKeyDown}
-            onSelect={(e) => trackCaret(e.currentTarget)}
+            {...field.inputProps}
           />
-          {ghostSuffix && (
-            <div
-              ref={ghostRef}
-              aria-hidden
-              className="pointer-events-none absolute inset-x-[calc(2.75rem+1px)] inset-y-0 flex items-center overflow-hidden text-base whitespace-pre"
-              data-testid="search-ghost"
-            >
-              <span className="invisible">{inputValue}</span>
-              <span className="text-muted">{ghostSuffix}</span>
-              <Kbd className="ms-2 shrink-0">
-                <Kbd.Abbr keyValue={rtl ? "left" : "right"} />
-              </Kbd>
-            </div>
-          )}
+          <GhostText field={field} testId="search-ghost" />
         </div>
-        {offered.length > 0 && (
-          <div aria-label={t("completions")} className="flex flex-wrap gap-2 px-1" role="group">
-            {offered.map((completion) => (
-              <ChipButton
-                key={completion.fill}
-                aria-label={t("fillCompletion", { text: completion.fill })}
-                className="chip--on-ground border-border hover:border-accent cursor-pointer rounded-full border"
-                size="lg"
-                variant="secondary"
-                onClick={() => fill(completion.fill)}
-                onMouseDown={(e) => e.preventDefault()}
-              >
-                {completion.fill}
-              </ChipButton>
-            ))}
-          </div>
-        )}
+        <CompletionButtons className="px-1" field={field} shows="fill" />
         {inputValue.length > 0 && (
           <button
             aria-label={t("clearSearch")}

@@ -370,5 +370,9 @@
     "openInApp": "앱에서 열기",
     "otherServer": "이 링크는 다른 서버의 링크입니다.",
     "offline": "이 링크는 연결이 필요합니다"
+  },
+  "completions": {
+    "label": "자동 완성",
+    "fill": "{text} 입력"
   }
 }

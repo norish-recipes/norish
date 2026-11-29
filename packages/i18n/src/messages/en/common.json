@@ -370,5 +370,9 @@
     "openInApp": "Open in app",
     "otherServer": "This link is for another server.",
     "offline": "This link needs a connection"
+  },
+  "completions": {
+    "label": "Completions",
+    "fill": "Fill {text}"
   }
 }
