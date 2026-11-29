@@ -7,6 +7,7 @@
     "searchRecipesPlaceholder": "Zoek recepten...",
     "completions": "Aanvullingen",
     "fillCompletion": "Vul {text} in",
+    "clearSearch": "Zoekopdracht wissen",
     "libraryCount": "{count, plural, one {# item} other {# items}}",
     "addRecipe": "Recept toevoegen",
     "importFromUrl": "URL",

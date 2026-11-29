@@ -7,6 +7,7 @@
     "searchRecipesPlaceholder": "레시피 검색...",
     "completions": "자동 완성",
     "fillCompletion": "{text} 입력",
+    "clearSearch": "검색 지우기",
     "libraryCount": "{count}개",
     "addRecipe": "레시피 추가",
     "importFromUrl": "URL",

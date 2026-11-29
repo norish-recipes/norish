@@ -7,6 +7,7 @@
     "searchRecipesPlaceholder": "Search recipes...",
     "completions": "Completions",
     "fillCompletion": "Fill {text}",
+    "clearSearch": "Clear search",
     "libraryCount": "{count, plural, one {# item} other {# items}}",
     "addRecipe": "Add recipe",
     "importFromUrl": "URL",

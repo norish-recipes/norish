@@ -7,6 +7,7 @@
     "searchRecipesPlaceholder": "Sök efter recept...",
     "completions": "Kompletteringar",
     "fillCompletion": "Fyll i {text}",
+    "clearSearch": "Rensa sökning",
     "libraryCount": "{count, plural, one {# objekt} other {# objekt}}",
     "addRecipe": "Lägg till recept",
     "importFromUrl": "Webbadress",
