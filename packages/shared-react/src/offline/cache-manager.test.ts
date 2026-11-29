@@ -764,7 +764,7 @@ describe("createCacheManager", () => {
     expect(query?.gcTime).toBe(CACHE_MAX_AGE_MS);
   });
 
-  it("holds a recipe, a cookbook, the groceries list's reads and the Library past the default gcTime (ADR-0008)", async () => {
+  it("holds a recipe, a cookbook, the groceries list's reads, the Library and the Warm Set past the default gcTime (ADR-0008)", async () => {
     useFakeTimers();
 
     const { queryClient } = createManager();
@@ -785,6 +785,17 @@ describe("createCacheManager", () => {
       trpc.ingredients.icons.queryKey({ ids: ["i1"] }),
       // Unobserved while the reader cooks from a recipe.
       trpc.library.list.infiniteQueryKey({ search: "soup" }),
+      // The rest of the Warm Set, first read by a page or the add field rather than the top-up.
+      trpc.groceries.names.queryKey(),
+      trpc.pantry.list.queryKey(),
+      trpc.user.getDevicePreferences.queryKey(),
+      trpc.lists.list.queryKey({ kind: "tag" }),
+      trpc.calendar.listItems.queryKey({ startISO: "2026-11-02", endISO: "2026-11-08" }),
+      trpc.cookbooks.list.infiniteQueryKey({ limit: 20, sortMode: "dateDesc" }),
+      trpc.cookbooks.editable.queryKey(),
+      trpc.cookbooks.memberIds.queryKey({ cookbookId: "c1" }),
+      trpc.cookbooks.recipes.infiniteQueryKey({ cookbookId: "c1" }),
+      trpc.cookbooks.forRecipe.queryKey({ recipeId: "r1" }),
     ];
     const elsewhere = trpc.pantry.suggestions.queryKey();
 

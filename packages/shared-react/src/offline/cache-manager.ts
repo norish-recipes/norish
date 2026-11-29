@@ -184,6 +184,17 @@ export function createOfflineQueryClient({
     keys.library.list.pathKey(),
     // And Search's Categories and Tags, which show Offline.
     keys.library.discover.pathKey(),
+    // And the rest of the Warm Set, which a page or the add field may read first (typing a name).
+    keys.cookbooks.list.pathKey(),
+    keys.cookbooks.editable.pathKey(),
+    keys.cookbooks.memberIds.pathKey(),
+    keys.cookbooks.recipes.pathKey(),
+    keys.cookbooks.forRecipe.pathKey(),
+    keys.groceries.names.pathKey(),
+    keys.pantry.list.pathKey(),
+    keys.user.getDevicePreferences.pathKey(),
+    keys.lists.list.pathKey(),
+    keys.calendar.listItems.pathKey(),
   ]) {
     queryClient.setQueryDefaults(pathKey, { gcTime: CACHE_MAX_AGE_MS });
   }
