@@ -316,8 +316,7 @@
       },
       "received": {
         "title": "우리와 공유",
-        "description": "레시피나 식단을 볼 수 있게 해 준 가구입니다.",
-        "empty": "우리와 공유하는 가구가 없습니다"
+        "description": "레시피나 식단을 볼 수 있게 해 준 가구입니다."
       },
       "share": "공유",
       "shareWithHousehold": "가구와 공유",

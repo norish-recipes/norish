@@ -316,8 +316,7 @@
       },
       "received": {
         "title": "Compartido con nosotros",
-        "description": "Hogares cuyas recetas o plan de comidas puedes ver.",
-        "empty": "Ningún hogar comparte contigo"
+        "description": "Hogares cuyas recetas o plan de comidas puedes ver."
       },
       "share": "Compartir",
       "shareWithHousehold": "Compartir con un hogar",

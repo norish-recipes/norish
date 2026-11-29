@@ -316,8 +316,7 @@
       },
       "received": {
         "title": "Delat med oss",
-        "description": "Hushåll vars recept eller måltidsplan ni kan se.",
-        "empty": "Inget hushåll delar med er"
+        "description": "Hushåll vars recept eller måltidsplan ni kan se."
       },
       "share": "Dela",
       "shareWithHousehold": "Dela med ett hushåll",

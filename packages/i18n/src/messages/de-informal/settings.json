@@ -316,8 +316,7 @@
       },
       "received": {
         "title": "Mit uns geteilt",
-        "description": "Haushalte, deren Rezepte oder Essensplan du sehen kannst.",
-        "empty": "Kein Haushalt teilt mit dir"
+        "description": "Haushalte, deren Rezepte oder Essensplan du sehen kannst."
       },
       "share": "Teilen",
       "shareWithHousehold": "Mit einem Haushalt teilen",

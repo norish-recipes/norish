@@ -316,8 +316,7 @@
       },
       "received": {
         "title": "Condiviso con noi",
-        "description": "Le famiglie di cui puoi vedere le ricette o il piano pasti.",
-        "empty": "Nessuna famiglia condivide con te"
+        "description": "Le famiglie di cui puoi vedere le ricette o il piano pasti."
       },
       "share": "Condividi",
       "shareWithHousehold": "Condividi con una famiglia",

@@ -316,8 +316,7 @@
       },
       "received": {
         "title": "Gedeeld met ons",
-        "description": "Huishoudens van wie je de recepten of maaltijdplanning kunt zien.",
-        "empty": "Geen huishouden deelt met jullie"
+        "description": "Huishoudens van wie je de recepten of maaltijdplanning kunt zien."
       },
       "share": "Delen",
       "shareWithHousehold": "Delen met een huishouden",

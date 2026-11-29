@@ -316,8 +316,7 @@
       },
       "received": {
         "title": "Udostępnione nam",
-        "description": "Gospodarstwa domowe, których przepisy lub plan posiłków widzicie.",
-        "empty": "Żadne gospodarstwo nic wam nie udostępnia"
+        "description": "Gospodarstwa domowe, których przepisy lub plan posiłków widzicie."
       },
       "share": "Udostępnij",
       "shareWithHousehold": "Udostępnij gospodarstwu domowemu",

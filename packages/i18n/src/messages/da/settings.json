@@ -316,8 +316,7 @@
       },
       "received": {
         "title": "Delt med os",
-        "description": "Husstande, hvis opskrifter eller madplan I kan se.",
-        "empty": "Ingen husstand deler med jer"
+        "description": "Husstande, hvis opskrifter eller madplan I kan se."
       },
       "share": "Del",
       "shareWithHousehold": "Del med en husstand",

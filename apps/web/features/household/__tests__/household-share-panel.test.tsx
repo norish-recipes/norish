@@ -56,7 +56,7 @@ function openShare(reader: typeof ADMIN, given: HouseholdShareDto) {
     given: [given],
     received: [],
   });
-  render(<HouseholdSharesCards />, {
+  render(<HouseholdSharesCards className="" />, {
     wrapper: createTestWrapper(queryClient, fakePlatformAdapter()),
   });
   fireEvent.click(screen.getByTestId("household-share-given"));

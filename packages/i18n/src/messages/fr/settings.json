@@ -316,8 +316,7 @@
       },
       "received": {
         "title": "Partagé avec nous",
-        "description": "Les foyers dont vous pouvez voir les recettes ou le planning de repas.",
-        "empty": "Aucun foyer ne partage avec vous"
+        "description": "Les foyers dont vous pouvez voir les recettes ou le planning de repas."
       },
       "share": "Partager",
       "shareWithHousehold": "Partager avec un foyer",

@@ -1156,7 +1156,7 @@ test("a full load of the household page draws its shares in the server's markup,
     // CSS, not roles: without JavaScript the streamed tab stays in a hidden container.
     await expect(page.locator('[data-testid="household-share-given"]')).toBeAttached();
     await expect(page.getByText("Not shared with any household")).toHaveCount(0);
-    await expect(page.getByText("No household shares with you")).toBeAttached();
+    await expect(page.getByText("Shared with us")).toHaveCount(0);
   } finally {
     await context.close();
     await callApi("householdShares.end", { id: share.id, version: share.version });

@@ -316,8 +316,7 @@
       },
       "received": {
         "title": "Jaettu meille",
-        "description": "Kotitaloudet, joiden reseptit tai ateriasuunnitelman näet.",
-        "empty": "Mikään kotitalous ei jaa kanssanne"
+        "description": "Kotitaloudet, joiden reseptit tai ateriasuunnitelman näet."
       },
       "share": "Jaa",
       "shareWithHousehold": "Jaa kotitaloudelle",

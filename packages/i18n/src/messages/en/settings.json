@@ -316,8 +316,7 @@
       },
       "received": {
         "title": "Shared with us",
-        "description": "Households whose recipes or meal plan you can see.",
-        "empty": "No household shares with you"
+        "description": "Households whose recipes or meal plan you can see."
       },
       "share": "Share",
       "shareWithHousehold": "Share with a household",

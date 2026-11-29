@@ -166,8 +166,8 @@ test("one household invites, the other's admin accepts, both see the share, and 
     await receiver.page.getByTestId("household-share-received").click();
     await receiver.page.getByTestId("household-share-end").click();
     await receiver.page.getByTestId("household-share-end-confirm").click();
-    await expect(sharedWithUs(receiver.page)).toContainText("No household shares with you");
-    await expect(sharedWithUs(member.page)).toContainText("No household shares with you");
+    await expect(sharedWithUs(receiver.page)).toHaveCount(0);
+    await expect(sharedWithUs(member.page)).toHaveCount(0);
     await expect(sharedWith(sharer.page)).toContainText("Not shared with any household");
 
     // A second share, ended this time by the sharing admin.
@@ -180,7 +180,7 @@ test("one household invites, the other's admin accepts, both see the share, and 
     await sharer.page.getByRole("button", { name: "End share" }).click();
     await sharer.page.getByTestId("household-share-end-confirm").click();
     await expect(sharedWith(sharer.page)).toContainText("Not shared with any household");
-    await expect(sharedWithUs(receiver.page)).toContainText("No household shares with you");
+    await expect(sharedWithUs(receiver.page)).toHaveCount(0);
   } finally {
     await closeAndDelete(contexts, users);
   }

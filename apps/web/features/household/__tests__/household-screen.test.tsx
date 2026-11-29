@@ -169,6 +169,57 @@ describe("HouseholdScreen", () => {
     expect(screen.getByTestId("household-share-create")).toBeInTheDocument();
   });
 
+  it("hides a share list no household is on, keeping the admin's for its Share button", () => {
+    const household = {
+      id: "h1",
+      name: "The Burrow",
+      version: 1,
+      users: [ADMIN, MEMBER],
+      allergies: [],
+    };
+
+    queryClient.setQueryData(fakeProcedure("householdShares.list").queryKey(), {
+      given: [],
+      received: [],
+    });
+    const { unmount } = renderScreen("member", {
+      household,
+      currentUserId: MEMBER.id,
+      claimsNameHouseholds: false,
+    });
+
+    expect(screen.queryByText("settings.household.shares.given.title")).not.toBeInTheDocument();
+    expect(screen.queryByText("settings.household.shares.received.title")).not.toBeInTheDocument();
+    unmount();
+    renderScreen("admin", { household, currentUserId: ADMIN.id, claimsNameHouseholds: false });
+
+    expect(screen.getByText("settings.household.shares.given.title")).toBeInTheDocument();
+    expect(screen.getByText("settings.household.shares.given.empty")).toBeInTheDocument();
+    expect(screen.queryByText("settings.household.shares.received.title")).not.toBeInTheDocument();
+  });
+
+  it("orders the page as the app does: household, members, shares, join code", () => {
+    renderScreen("admin", {
+      household: {
+        id: "h1",
+        name: "The Burrow",
+        version: 1,
+        users: [ADMIN, MEMBER],
+        allergies: [],
+        joinCode: "424242",
+        joinCodeExpiresAt: new Date(Date.now() + 10 * 60 * 1000),
+      },
+      currentUserId: ADMIN.id,
+      claimsNameHouseholds: false,
+    });
+    const titles = ["members", "shares.given", "joinCode"].map((section) =>
+      screen.getByText(`settings.household.${section}.title`)
+    );
+
+    expect(titles[0]!.compareDocumentPosition(titles[1]!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(titles[1]!.compareDocumentPosition(titles[2]!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it("draws the tab's skeleton while the household read is pending", () => {
     const { container } = renderScreen("admin");
 

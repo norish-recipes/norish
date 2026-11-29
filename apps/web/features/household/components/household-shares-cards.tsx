@@ -52,62 +52,66 @@ function ShareRows({
   );
 }
 
-/** "Shared with" and "Shared with us": every member sees both, only the admin acts. */
-export default function HouseholdSharesCards() {
+/** "Shared with" and "Shared with us", each shown once it lists a household; the admin always
+ * gets the first, for its Share button. Only the admin acts. */
+export default function HouseholdSharesCards({ className }: { className: string }) {
   const t = useTranslations(SHARE_SETTINGS);
   const { isAdmin } = useHousehold();
   const { given, received, isRead } = useHouseholdShares();
   const [open, setOpen] = useState<SharePanelOpen | null>(null);
+  const showsGiven = isAdmin || given.length > 0;
 
   return (
     <>
-      <SettingsCard
-        actions={
-          isAdmin ? (
-            <ActionButton
-              action="create"
-              data-testid="household-share-create"
-              icon={PlusIcon}
-              size="sm"
-              onPress={() => setOpen({ kind: "create" })}
+      {showsGiven || received.length > 0 ? (
+        <div className={`flex min-w-0 flex-col gap-6 ${className}`}>
+          {showsGiven ? (
+            <SettingsCard
+              actions={
+                isAdmin ? (
+                  <ActionButton
+                    action="create"
+                    data-testid="household-share-create"
+                    icon={PlusIcon}
+                    size="sm"
+                    onPress={() => setOpen({ kind: "create" })}
+                  >
+                    {t("share")}
+                  </ActionButton>
+                ) : undefined
+              }
+              description={t("given.description")}
+              icon={ShareIcon}
+              title={t("given.title")}
             >
-              {t("share")}
-            </ActionButton>
-          ) : undefined
-        }
-        description={t("given.description")}
-        icon={ShareIcon}
-        title={t("given.title")}
-      >
-        {!isRead ? (
-          <SkeletonRows count={1} />
-        ) : given.length === 0 ? (
-          <EmptyState icon={ShareIcon} title={t("given.empty")} variant="row" />
-        ) : (
-          <ShareRows
-            shares={given}
-            side="given"
-            onOpen={(share) => setOpen({ kind: "given", id: share.id })}
-          />
-        )}
-      </SettingsCard>
-      <SettingsCard
-        description={t("received.description")}
-        icon={InboxArrowDownIcon}
-        title={t("received.title")}
-      >
-        {!isRead ? (
-          <SkeletonRows count={1} />
-        ) : received.length === 0 ? (
-          <EmptyState icon={InboxArrowDownIcon} title={t("received.empty")} variant="row" />
-        ) : (
-          <ShareRows
-            shares={received}
-            side="received"
-            onOpen={(share) => setOpen({ kind: "received", id: share.id })}
-          />
-        )}
-      </SettingsCard>
+              {!isRead ? (
+                <SkeletonRows count={1} />
+              ) : given.length === 0 ? (
+                <EmptyState icon={ShareIcon} title={t("given.empty")} variant="row" />
+              ) : (
+                <ShareRows
+                  shares={given}
+                  side="given"
+                  onOpen={(share) => setOpen({ kind: "given", id: share.id })}
+                />
+              )}
+            </SettingsCard>
+          ) : null}
+          {received.length > 0 ? (
+            <SettingsCard
+              description={t("received.description")}
+              icon={InboxArrowDownIcon}
+              title={t("received.title")}
+            >
+              <ShareRows
+                shares={received}
+                side="received"
+                onOpen={(share) => setOpen({ kind: "received", id: share.id })}
+              />
+            </SettingsCard>
+          ) : null}
+        </div>
+      ) : null}
       <HouseholdSharePanel
         given={given}
         open={open}

@@ -316,8 +316,7 @@
       },
       "received": {
         "title": "Delt med oss",
-        "description": "Husstander dere kan se oppskriftene eller måltidsplanen til.",
-        "empty": "Ingen husstand deler med dere"
+        "description": "Husstander dere kan se oppskriftene eller måltidsplanen til."
       },
       "share": "Del",
       "shareWithHousehold": "Del med en husstand",
