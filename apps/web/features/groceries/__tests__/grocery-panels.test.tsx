@@ -51,6 +51,11 @@ const ingredientOf = (name: string) => `i-${name.trim().toLowerCase()}`;
  */
 vi.mock("@norish/shared-react/trpc", () => ({
   useTRPC: () => ({
+    // No names kept, so the add panel offers no Completions here.
+    groceries: {
+      names: { queryOptions: () => ({ queryKey: ["groceries.names"], data: [] }) },
+      list: { queryOptions: () => ({ queryKey: ["groceries.list"], data: { groceries: [] } }) },
+    },
     ingredients: {
       find: {
         queryOptions: (input: { name: string }) => ({
