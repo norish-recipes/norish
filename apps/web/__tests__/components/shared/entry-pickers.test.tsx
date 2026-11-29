@@ -19,6 +19,9 @@ const mocks = vi.hoisted(() => ({
   failedName: null as string | null,
   retry: vi.fn(),
   readFor: vi.fn(),
+  // When set, a create answers once it resolves rather than at once.
+  answer: null as Promise<void> | null,
+  loaded: true,
 }));
 
 vi.mock("next-intl", () => ({
@@ -49,8 +52,8 @@ vi.mock("@norish/shared-react/lists", async (importOriginal) => {
 
       const view = actual.entryPickerView({
         kind,
-        entries: mocks.entries,
-        loaded: true,
+        entries: mocks.loaded ? mocks.entries : [],
+        loaded: mocks.loaded,
         listFailed: mocks.listFailed,
         typed,
         isSelected,
@@ -66,6 +69,7 @@ vi.mock("@norish/shared-react/lists", async (importOriginal) => {
         createAndSelect: async () => {
           if (view.offer.kind !== "create" || mocks.offline) return;
           mocks.created(view.offer.name);
+          if (mocks.answer) await mocks.answer;
           onSelect({ id: `new-${view.offer.name}`, name: view.offer.name });
         },
       };
@@ -97,6 +101,8 @@ beforeEach(() => {
   mocks.listFailed = false;
   mocks.failedName = null;
   mocks.retry.mockClear();
+  mocks.answer = null;
+  mocks.loaded = true;
 });
 
 describe("TagPicker chips", () => {
@@ -266,12 +272,13 @@ describe("TagPicker", () => {
 });
 
 describe("Category picker", () => {
-  function Categories() {
+  function Categories({ opensOnFocus }: { opensOnFocus?: boolean }) {
     const [picked, setPicked] = useState<string[]>([]);
 
     return (
       <>
         <EntryComboBox
+          opensOnFocus={opensOnFocus}
           kind="category"
           label="addCategory"
           isSelected={(entry) => picked.includes(entry.name)}
@@ -310,6 +317,33 @@ describe("Category picker", () => {
 
     expect(screen.queryByRole("option", { name: /^create/ })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getAllByText("tooLong 40").length).toBeGreaterThan(0));
+  });
+
+  it("leaves the list shut after a create, when the list was still loading as the name was typed", async () => {
+    mocks.entries = [{ id: "1", name: "Dinner" }];
+    mocks.loaded = false;
+    let answer = () => {};
+
+    mocks.answer = new Promise((resolve) => (answer = resolve));
+    const user = userEvent.setup();
+    const { rerender } = render(<Categories opensOnFocus />);
+
+    await user.type(screen.getByRole("combobox", { name: "addCategory" }), "Drinks");
+    mocks.loaded = true;
+    rerender(<Categories opensOnFocus />);
+    await user.click(screen.getByRole("option", { name: "create Drinks" }));
+    // The list's realtime event lands before the create's own answer.
+    mocks.entries = [...mocks.entries, { id: "new-Drinks", name: "Drinks" }];
+    rerender(<Categories opensOnFocus />);
+    await act(async () => answer());
+
+    expect(screen.getByTestId("picked")).toHaveTextContent("Drinks");
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "addCategory" })).toHaveValue("")
+    );
+    // React Aria reopened it here, over the chips, from the empty list it shut while loading.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 });
 

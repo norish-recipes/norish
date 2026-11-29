@@ -44,10 +44,15 @@ function ListFollowsText({
   closesEmpty: boolean;
 }) {
   const state = use(ComboBoxStateContext);
+  const lastRows = useRef(0);
 
   useEffect(() => {
+    // Opened before React Aria has the rows, a list it shut for being empty reopens after a pick.
+    const caughtUp = lastRows.current > 0;
+
+    lastRows.current = rows;
     if (!state?.isFocused) return;
-    if (!state.isOpen && rows > 0 && typed.trim() !== "") state.open(null, "input");
+    if (!state.isOpen && rows > 0 && caughtUp && typed.trim() !== "") state.open(null, "input");
     else if (state.isOpen && closesEmpty && typed === "") state.close();
   }, [state, rows, typed, closesEmpty]);
 
