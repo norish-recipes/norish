@@ -20,3 +20,6 @@
 - Completions are on in the Library only (`<SearchInput completions />`); the cookbook page's search has none, since its results are the cookbook's members, not the Library's.
 - So Tab from the field reaches the Completions first, they follow the field in the DOM under it and Clear comes after them; Filters sits beside the field row. Ghost text shows only while the field has focus.
 - Clicking a Completion fills the field, returns focus to it, and the 300 ms debounce runs the search as typing does.
+- Review fixes: the ghost and its hint show only when the accept key takes them (focus, caret at the end, no selection, text and ghost fit unscrolled), and nothing shows or accepts while an IME composes. Right to left (`getLocaleDirection`), ← accepts and the hint shows ←; the ghost sits at the paragraph's logical end, so a Latin query in Arabic reads "ka masalatik".
+- `suggestionsExcept` moved into `useLibrarySuggestions`, which now takes the applied filters, so neither app offers an applied chip back. Clear's label is `recipes.dashboard.clearSearch`.
+- The E2E seeds a recipe only "tik" finds and checks it drops after the fill, in light, dark and Arabic; the harness enables every locale, since a developer's `ENABLED_LOCALES` leaked into it.
