@@ -35,13 +35,11 @@ export type NarrowSource = {
   categoryLabel: (name: string) => string;
 };
 
-/** The Categories whose shown label has a word starting with the text, folded, leaving out the
- * `applied` ones (lowercased) before the cap; at most three. */
+/** The Categories whose shown label has a word starting with the text, folded; at most three. */
 export function matchingCategories(
   names: readonly string[],
   text: string,
-  categoryLabel: (name: string) => string,
-  applied: ReadonlySet<string> = new Set()
+  categoryLabel: (name: string) => string
 ): string[] {
   const typed = foldName(text);
 
@@ -49,8 +47,6 @@ export function matchingCategories(
 
   return names
     .filter((name) => {
-      if (applied.has(name.toLowerCase())) return false;
-
       const label = foldName(categoryLabel(name));
 
       return label.startsWith(typed) || label.includes(` ${typed}`);
@@ -60,35 +56,25 @@ export function matchingCategories(
 
 type Applied = Pick<CanonicalRecipeFilters, "ingredients" | "searchTags" | "categories">;
 
-/** The rows to narrow to, Ingredients then Tags then Categories; one already a chip is not offered
- * again, and no Ingredient is at the limit of Ingredient chips. */
+/** The rows to narrow to, Ingredients then Tags then Categories, from suggestions that already
+ * leave out the applied chips; no Ingredient is at the limit of Ingredient chips. */
 export function narrowRows(
   { suggestions, locale, text, categoryLabel }: NarrowSource,
-  applied: Applied
+  applied: Pick<Applied, "ingredients">
 ): NarrowRow[] {
   if (!suggestions) return [];
 
-  const lowered = (names: readonly string[]) => new Set(names.map((name) => name.toLowerCase()));
-  const tags = lowered(applied.searchTags);
-  const categories = lowered(applied.categories);
-
   return [
-    ...suggestions.ingredients
-      .filter(
-        (food) =>
-          applied.ingredients.length < MAX_FILTER_INGREDIENTS &&
-          !applied.ingredients.includes(food.id)
-      )
-      .map(({ id, name, localeNames }) => ({
+    ...(applied.ingredients.length < MAX_FILTER_INGREDIENTS ? suggestions.ingredients : []).map(
+      ({ id, name, localeNames }) => ({
         kind: "ingredient" as const,
         id,
         name: ingredientDisplayName({ name, localeNames }, locale),
         food: { name, localeNames },
-      })),
-    ...suggestions.tags
-      .filter((name) => !tags.has(name.toLowerCase()))
-      .map((name) => ({ kind: "tag" as const, name })),
-    ...matchingCategories(suggestions.categories, text, categoryLabel, categories).map((name) => ({
+      })
+    ),
+    ...suggestions.tags.map((name) => ({ kind: "tag" as const, name })),
+    ...matchingCategories(suggestions.categories, text, categoryLabel).map((name) => ({
       kind: "category" as const,
       name,
       label: categoryLabel(name),

@@ -73,24 +73,6 @@ describe("the rows to narrow to", () => {
     expect(rows(none, { suggestions: undefined })).toEqual([]);
   });
 
-  it("leaves out an entry that is already a chip, whatever its case", () => {
-    const left = rows({
-      ingredients: ["chicken"],
-      searchTags: ["Chicken"],
-      categories: ["chicken DINNER"],
-    });
-
-    expect(left).toEqual([
-      {
-        kind: "ingredient",
-        id: "chickpea",
-        name: "Chickpea",
-        food: { name: "Chickpea", localeNames: {} },
-      },
-      { kind: "tag", name: "Chicken curry" },
-    ]);
-  });
-
   it("offers no Ingredient at the limit of Ingredient chips, and still Tags and Categories", () => {
     const full = Array.from({ length: MAX_FILTER_INGREDIENTS }, (_, i) => `food-${i}`);
 
@@ -213,18 +195,6 @@ describe("matching Categories by their shown label", () => {
 
   it("matches nothing for text with no word", () => {
     expect(matchingCategories(names, "  ", label)).toEqual([]);
-  });
-
-  it("takes out an applied Category before the cap, so a fourth match fills its row", () => {
-    const four = { ...suggestions, categories: ["Dinner", "Dessert", "Drinks", "Dips"] };
-    const shown = (applied: string[]) =>
-      rows(
-        { ...none, categories: applied },
-        { suggestions: four, text: "d", categoryLabel: (n) => n }
-      ).flatMap((row) => (row.kind === "category" ? [row.name] : []));
-
-    expect(shown([])).toEqual(["Dinner", "Dessert", "Drinks"]);
-    expect(shown(["dessert"])).toEqual(["Dinner", "Drinks", "Dips"]);
   });
 });
 

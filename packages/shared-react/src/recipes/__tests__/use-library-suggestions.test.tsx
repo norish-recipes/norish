@@ -48,6 +48,44 @@ describe("useLibrarySuggestions", () => {
 });
 
 describe("what the suggestions leave out", () => {
+  beforeEach(() => resetTRPCFake());
+
+  it("leaves a chip applied since out of the rows held while its read is on its way", async () => {
+    let answered = false;
+
+    serveTRPC(() => {
+      if (answered) return new Promise(() => {});
+      answered = true;
+
+      return Promise.resolve({
+        ingredients: [
+          { id: "chicken", name: "chicken", localeNames: {} },
+          { id: "chickpea", name: "chickpea", localeNames: {} },
+        ],
+        tags: ["chicken", "Chicken curry"],
+        categories: ["Chicken dinner", "Dessert"],
+      });
+    });
+    const { result, rerender } = renderHook(
+      (applied: Parameters<typeof useLibrarySuggestions>[2]) =>
+        useLibrarySuggestions("chick", true, applied),
+      {
+        wrapper: createTestWrapper(new QueryClient()),
+        initialProps: { ingredients: [], searchTags: [], categories: [] },
+      }
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    rerender({ ingredients: ["chicken"], searchTags: ["Chicken"], categories: ["chicken DINNER"] });
+
+    expect(result.current.isPlaceholderData).toBe(true);
+    expect(result.current.data).toEqual({
+      ingredients: [{ id: "chickpea", name: "chickpea", localeNames: {} }],
+      tags: ["Chicken curry"],
+      categories: ["Dessert"],
+    });
+  });
+
   it("names the applied Ingredients and Tags, so the server caps what is left", () => {
     expect(suggestionsExcept({ ingredients: ["chicken"], searchTags: ["Soup"] })).toEqual({
       exceptIngredientIds: ["chicken"],
