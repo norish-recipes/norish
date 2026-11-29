@@ -6,9 +6,16 @@
 
 **Blocked by:** 01, 03, 04
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] **Candidates:** the household's grocery names (ticket 04) for the name part of the text; "2 mi" completes to "2 milk".
-- [ ] **Keys:** as ticket 05. Enter adds exactly what was typed.
-- [ ] **Fill only:** a Completion fills the name; amount, unit and store are not copied from old rows.
-- [ ] **Tests:** jsdom for keys and the amount; E2E: add "milk", clear done, type "mi", →, Enter adds "milk".
+- [x] **Candidates:** the household's grocery names (ticket 04) for the name part of the text; "2 mi" completes to "2 milk".
+- [x] **Keys:** as ticket 05. Enter adds exactly what was typed.
+- [x] **Fill only:** a Completion fills the name; amount, unit and store are not copied from old rows.
+- [x] **Tests:** jsdom for keys and the amount; E2E: add "milk", clear done, type "mi", →, Enter adds "milk".
+
+## Comments
+
+- The ghost, its accept rule and the Completion buttons live once in `apps/web/components/shared/completion-field.tsx` (`useCompletionField`, `GhostText`, `CompletionButtons`); the Library search uses it too. The overlay copies the input's font and inset, so neither field hard-codes padding.
+- Their strings moved from `recipes.dashboard` to `common.completions` (`label`, `fill`) for both fields.
+- Grocery buttons show the name ("milk") and are labelled with the fill ("Fill 2 milk"); the Library's still show the fill. They sit right under the field, before recurrence, so Tab reaches them first.
+- The E2E picks its own Store and clears with that Store's "Delete done", so it leaves the shared household as it found it. Nothing left undone.
