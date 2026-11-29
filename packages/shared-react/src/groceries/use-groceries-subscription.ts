@@ -9,9 +9,8 @@ import { useKeepsCurrent, useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
 import {
   applyCreatedGroceriesToCache,
-  markGone,
   mergeServerRows,
-  removeGoneGroceries,
+  removeGone,
   upsertServerRows,
 } from "./use-groceries-mutations";
 
@@ -57,7 +56,7 @@ export function useGroceriesSubscription() {
 
   useRealtimeSubscription<Payload<"deleted">>(trpc.groceries.onDeleted, {
     ...live,
-    onEvent: (payload) => removeGoneGroceries(queryClient, listKey, payload.groceryIds),
+    onEvent: (payload) => removeGone(queryClient, listKey, { groceryIds: payload.groceryIds }),
   });
 
   useRealtimeSubscription<Payload<"recurringCreated">>(trpc.groceries.onRecurringCreated, {
@@ -94,25 +93,12 @@ export function useGroceriesSubscription() {
     },
   });
 
-  // Only the recurring definition is removed here. When linked groceries are
-  // deleted along with it, the server emits a separate "deleted" event; when
-  // the recurring is merely detached, the groceries live on and arrive via
-  // "updated" with recurringGroceryId cleared.
+  // The definition and the lines' links to it go; linked groceries deleted along with it
+  // come in their own "deleted" event.
   useRealtimeSubscription<Payload<"recurringDeleted">>(trpc.groceries.onRecurringDeleted, {
     ...live,
-    onEvent: (payload) => {
-      markGone([payload.recurringGroceryId]);
-      queryClient.setQueryData<GroceriesData>(listKey, (prev) => {
-        if (!prev) return prev;
-
-        return {
-          ...prev,
-          recurringGroceries: prev.recurringGroceries.filter(
-            (r) => r.id !== payload.recurringGroceryId
-          ),
-        };
-      });
-    },
+    onEvent: (payload) =>
+      removeGone(queryClient, listKey, { recurringIds: [payload.recurringGroceryId] }),
   });
 
   // A write of this member that failed outside the app, such as through the API (scope `user`).

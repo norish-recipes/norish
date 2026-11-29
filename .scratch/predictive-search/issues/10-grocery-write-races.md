@@ -47,3 +47,4 @@ In `packages/shared-react/src/groceries/use-groceries-mutations.ts` a create's a
 - Rejected: scoping the gone registry by kind or household. Ids are client-minted UUIDs, so a grocery and a Store do not share one.
 - Not fixed, older and outside groceries: text typed into a tag field while a Create is saving is wiped when the answer lands (`use-entry-picker.ts`). `1dd6afe20` only makes three TagPicker tests wait for the field's deferred clear.
 - Exit: gates green, whole E2E 316 of 316 at `1dd6afe20`.
+- Final review: a failed write's rollback no longer brings back a recurring definition (or a line's link to it) that a `recurringDeleted` event removed: `removeGoneGroceries` became `removeGone`, which strips gone groceries and recurring definitions from every waiting undo.

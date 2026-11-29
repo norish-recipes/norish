@@ -289,22 +289,41 @@ export function awaitAnswer(): Set<string> {
 
 export const stopAwaiting = (gone: Set<string>) => awaitingAnswer.delete(gone);
 
-/** Takes rows the server says are gone off the list and out of every waiting undo, and marks them gone. */
-export function removeGoneGroceries(
+/** Takes what the server says is gone off the list and out of every waiting undo, and marks it gone:
+ * groceries, and recurring definitions with the lines' links to them. */
+export function removeGone(
   queryClient: QueryClient,
   listKey: QueryKey,
-  groceryIds: readonly string[]
+  {
+    groceryIds = [],
+    recurringIds = [],
+  }: { groceryIds?: readonly string[]; recurringIds?: readonly string[] }
 ) {
-  const gone = (grocery: GroceryDto) => groceryIds.includes(grocery.id);
+  const without = (groceries: GroceryDto[]) =>
+    groceries
+      .filter((g) => !groceryIds.includes(g.id))
+      .map((g) =>
+        g.recurringGroceryId && recurringIds.includes(g.recurringGroceryId)
+          ? { ...g, recurringGroceryId: null }
+          : g
+      );
+  const withoutRecurring = (recurring: RecurringGroceryDto[]) =>
+    recurring.filter((r) => !recurringIds.includes(r.id));
 
-  for (const was of [...unsettled, ...heldForRollback]) {
-    was.groceries = was.groceries.filter((g) => !gone(g));
+  for (const was of heldForRollback) was.groceries = without(was.groceries);
+  for (const was of unsettled) {
+    was.groceries = without(was.groceries);
+    was.recurringGroceries = withoutRecurring(was.recurringGroceries);
   }
-  markGone(groceryIds);
-  queryClient.setQueryData<GroceriesData>(listKey, (prev) =>
-    prev?.groceries.some(gone)
-      ? { ...prev, groceries: prev.groceries.filter((g) => !gone(g)) }
-      : prev
+  markGone([...groceryIds, ...recurringIds]);
+  queryClient.setQueryData<GroceriesData>(
+    listKey,
+    (prev) =>
+      prev && {
+        ...prev,
+        groceries: without(prev.groceries),
+        recurringGroceries: withoutRecurring(prev.recurringGroceries),
+      }
   );
 }
 

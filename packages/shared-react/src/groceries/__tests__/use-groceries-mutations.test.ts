@@ -11,7 +11,7 @@ import {
 } from "@norish/shared-react/platform/testing";
 import { isQueuedOutboxSignal, markOutboxAdmissionFailed } from "@norish/shared/lib/trpc-errors";
 
-import { markGone, removeGoneGroceries } from "../use-groceries-mutations";
+import { markGone, removeGone } from "../use-groceries-mutations";
 import {
   createMockGroceriesData,
   createMockGrocery,
@@ -565,13 +565,35 @@ describe("useGroceriesMutations", () => {
 
       act(() => result.current.toggleGroceries(["g1"], true));
       // The housemate's clear arrives as a `deleted` event.
-      act(() => removeGoneGroceries(queryClient, ["groceries", "list"], ["g2"]));
+      act(() => removeGone(queryClient, ["groceries", "list"], { groceryIds: ["g2"] }));
       await act(async () => toggle.reject(new Error("database down")));
       await settled();
 
       expect(list()?.groceries.map((grocery) => [grocery.id, grocery.isDone])).toEqual([
         ["g1", false],
       ]);
+    });
+
+    it("does not put back a recurring definition deleted while the failed write was on its way", async () => {
+      queryClient.setQueryData(
+        ["groceries", "list"],
+        createMockGroceriesData(
+          [createMockGrocery({ id: "g1", recurringGroceryId: "bread", version: 3 })],
+          [createMockRecurringGrocery({ id: "bread" })]
+        )
+      );
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+      const toggle = answerLater(_mockMutations.toggle);
+
+      act(() => result.current.toggleGroceries(["g1"], true));
+      act(() => removeGone(queryClient, ["groceries", "list"], { recurringIds: ["bread"] }));
+      await act(async () => toggle.reject(new Error("database down")));
+      await settled();
+
+      expect(list()?.recurringGroceries).toEqual([]);
+      expect(list()?.groceries[0]).toMatchObject({ id: "g1", recurringGroceryId: null });
     });
 
     it("rolls back two saves that overlap and both fail, in the order they were sent", async () => {
@@ -633,7 +655,7 @@ describe("useGroceriesMutations", () => {
         const id = sentId(_mockMutations.create);
         const apples = createMockGrocery({ id, name: "Apples" });
 
-        act(() => removeGoneGroceries(queryClient, ["groceries", "list"], [id]));
+        act(() => removeGone(queryClient, ["groceries", "list"], { groceryIds: [id] }));
         await act(async () =>
           answer.resolve({ ids: [id], createdGroceries: [apples], returnedGroceries: [apples] })
         );
@@ -650,7 +672,7 @@ describe("useGroceriesMutations", () => {
       const recurring = createMockRecurringGrocery({ id: "bread" });
 
       act(() => result.current.createRecurringGrocery("Bread", { rule: "week", interval: 1 }));
-      act(() => removeGoneGroceries(queryClient, ["groceries", "list"], [line.id]));
+      act(() => removeGone(queryClient, ["groceries", "list"], { groceryIds: [line.id] }));
       await act(async () => answer.resolve({ recurringGrocery: recurring, grocery: line }));
       await settled();
 

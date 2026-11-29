@@ -5,7 +5,7 @@ import type { StoreDto } from "@norish/shared/contracts";
 import { useStoresMutations } from "@norish/shared-react/groceries";
 import { createTestQueryClient, createTestWrapper } from "@norish/shared-react/platform/testing";
 
-import { markGone, removeGoneGroceries } from "../use-groceries-mutations";
+import { markGone, removeGone } from "../use-groceries-mutations";
 
 /** What each procedure is sent; a test answers or refuses it by its implementation. */
 const sent = vi.hoisted(() => ({
@@ -218,7 +218,7 @@ describe("useStoresMutations", () => {
 
     act(() => result.current.deleteStore("store-1", true));
     // The housemate's clear arrives as a `deleted` event.
-    act(() => removeGoneGroceries(queryClient, ["groceries", "list"], ["g2"]));
+    act(() => removeGone(queryClient, ["groceries", "list"], { groceryIds: ["g2"] }));
     await act(async () => answer.reject(new Error("Server error")));
     await settled();
 
