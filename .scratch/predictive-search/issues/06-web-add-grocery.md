@@ -19,3 +19,4 @@
 - Their strings moved from `recipes.dashboard` to `common.completions` (`label`, `fill`) for both fields.
 - Grocery buttons show the name ("milk") and are labelled with the fill ("Fill 2 milk"); the Library's still show the fill. They sit right under the field, before recurrence, so Tab reaches them first.
 - The E2E picks its own Store and clears with that Store's "Delete done", so it leaves the shared household as it found it. Nothing left undone.
+- Review fixes: the → hint is now a bordered key chip (`border-border bg-background`) readable on this field's fill, and the accept key and fit re-check follow ticket 05's fixes. The E2E asserts the ghost shows before → is pressed.

@@ -24,3 +24,4 @@
 - `suggestionsExcept` moved into `useLibrarySuggestions`, which now takes the applied filters, so neither app offers an applied chip back. Clear's label is `recipes.dashboard.clearSearch`.
 - The E2E seeds a recipe only "tik" finds and checks it drops after the fill, in light, dark and Arabic; the harness enables every locale, since a developer's `ENABLED_LOCALES` leaked into it.
 - RTL mix fix: no ghost, hint or accept key when the text's first strong letter runs against the field's direction (Latin in Arabic, Arabic in Latin); Completion buttons stay. The magnifier (left) and × (right) sit on the same physical sides as before 80a6c30ff, so unchanged.
+- Review fixes: the accept key acts only with no modifier (Alt+← is Back, not a fill); a `ResizeObserver` on the field re-checks the ghost's fit on resize. The hint is a bordered key chip. The Arabic E2E case now seeds a recipe the typed prefix finds and checks it drops after the fill.
