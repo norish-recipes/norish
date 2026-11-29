@@ -18,7 +18,8 @@ import { usePlatform } from "@norish/shared-react/platform";
 import { recipeCardFacts } from "@norish/shared-react/recipes";
 
 import type { NarrowRow } from "../utils/search-suggestions";
-import { narrowRowKey, RECIPE_SUGGESTIONS } from "../utils/search-suggestions";
+import { narrowRowKey, narrowRowName, RECIPE_SUGGESTIONS } from "../utils/search-suggestions";
+import { FillArrow } from "./fill-arrow";
 import { SearchScroll } from "./search-scroll";
 
 const TYPE_LABELS = {
@@ -72,10 +73,12 @@ function RecipeRow({
   recipe,
   search,
   first,
+  onFill,
 }: {
   recipe: RecipeDashboardDTO;
   search: string;
   first: boolean;
+  onFill: (text: string) => void;
 }) {
   const intl = useIntl();
   const { navigation } = usePlatform();
@@ -92,6 +95,13 @@ function RecipeRow({
       label={<HighlightedText search={search} text={recipe.name} />}
       media={<CardPhoto className="size-10 overflow-hidden rounded-xl" image={recipe.image} />}
       testID={`search-suggestion-recipe-${recipe.id}`}
+      after={
+        <FillArrow
+          label={intl.formatMessage({ id: "common.completions.fill" }, { text: recipe.name })}
+          testID={`search-fill-recipe-${recipe.id}`}
+          onPress={() => onFill(recipe.name)}
+        />
+      }
       chevron={false}
       onPress={() => navigation.toRecipe(recipe.id)}
     />
@@ -103,23 +113,31 @@ function NarrowRowView({
   search,
   first,
   onNarrow,
+  onFill,
 }: {
   row: NarrowRow;
   search: string;
   first: boolean;
   onNarrow: (row: NarrowRow) => void;
+  onFill: (text: string) => void;
 }) {
   const intl = useIntl();
   const muted = useTokenColor("muted");
+  const name = narrowRowName(row);
 
   return (
     <CardRow
+      after={
+        <FillArrow
+          label={intl.formatMessage({ id: "common.completions.fill" }, { text: name })}
+          testID={`search-fill-${narrowRowKey(row)}`}
+          onPress={() => onFill(name)}
+        />
+      }
       chevron={false}
       first={first}
       hint={intl.formatMessage({ id: TYPE_LABELS[row.kind] })}
-      label={
-        <HighlightedText search={search} text={row.kind === "category" ? row.label : row.name} />
-      }
+      label={<HighlightedText search={search} text={name} />}
       leading={
         row.kind === "ingredient" ? (
           <IngredientIcon ingredientId={row.id} size={28} />
@@ -151,6 +169,7 @@ export function TypingSuggestions({
   searchWords,
   scroll,
   onConfirm,
+  onFill,
   onNarrow,
 }: {
   text: string;
@@ -161,6 +180,8 @@ export function TypingSuggestions({
   searchWords: string;
   scroll: TabScroll;
   onConfirm: () => void;
+  /** The ↖ on a row: its whole text goes in the field, nothing searched or added. */
+  onFill: (text: string) => void;
   onNarrow: (row: NarrowRow) => void;
 }) {
   const intl = useIntl();
@@ -193,7 +214,13 @@ export function TypingSuggestions({
       >
         <Card surface>
           {recipes.map((recipe, index) => (
-            <RecipeRow key={recipe.id} first={index === 0} recipe={recipe} search={searchWords} />
+            <RecipeRow
+              key={recipe.id}
+              first={index === 0}
+              recipe={recipe}
+              search={searchWords}
+              onFill={onFill}
+            />
           ))}
         </Card>
       </SuggestionSection>
@@ -213,6 +240,7 @@ export function TypingSuggestions({
                 first={index === 0}
                 row={row}
                 search={searchWords}
+                onFill={onFill}
                 onNarrow={onNarrow}
               />
             ))}

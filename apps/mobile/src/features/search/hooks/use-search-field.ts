@@ -75,7 +75,7 @@ export function useSearchField() {
       barRef.current?.setText(recent);
       barRef.current?.blur();
     },
-    // The ↖ button puts a Recent Search in the field to edit, unconfirmed.
+    // The ↖ button puts a Recent Search or a suggestion in the field to edit, unconfirmed.
     edit: (recent: string) => {
       send({ type: "typed", text: recent });
       barRef.current?.setText(recent);

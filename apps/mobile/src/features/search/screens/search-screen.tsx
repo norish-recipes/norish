@@ -5,7 +5,6 @@ import React from "react";
 import { View } from "react-native";
 import { FiltersButton } from "@/components/filters-button";
 import { TabRootHeader } from "@/components/tab-root-header";
-import { useCategoryLabel } from "@/hooks/use-category-label";
 import { useSearchConfirmed } from "@/lib/search-session";
 import { useTabScroll } from "@/lib/use-tab-scroll";
 import { Stack } from "expo-router";
@@ -26,7 +25,6 @@ import { useTypingSuggestions } from "../hooks/use-typing-suggestions";
 import { filterChips } from "../utils/search-chips";
 import { ALL_SCOPE, isScopeNarrowed } from "../utils/search-scope";
 import { noResultsVariant, showsScope } from "../utils/search-state";
-import { narrowRows } from "../utils/search-suggestions";
 
 /** Search: the field in the tab bar, its Search Scope while it is focused or has text, and Results once confirmed.
  * `Results` is the Recipes feature's card list, which the route file hands in. */
@@ -46,11 +44,6 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
     focused: field.focused,
   });
   const typing = useTypingSuggestions(field.text, view === "typing");
-  const categoryLabel = useCategoryLabel();
-  const rows = narrowRows(
-    { suggestions: typing.narrow, locale: intl.locale, text: typing.asked, categoryLabel },
-    filters
-  );
   const narrowTo = useNarrowTo(field.narrowed);
   const chipCount = chips.length;
   const funnel: HeaderItem = {
@@ -127,12 +120,13 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
       ) : view === "typing" ? (
         <TypingSuggestions
           loading={typing.loading}
-          narrowRows={rows}
+          narrowRows={typing.narrowRows}
           recipes={typing.recipes}
           scroll={scroll}
           searchWords={typing.asked}
           text={field.text}
           onConfirm={field.confirm}
+          onFill={field.edit}
           onNarrow={narrowTo}
         />
       ) : (

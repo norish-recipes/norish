@@ -7,6 +7,7 @@ import type { FieldState } from "../utils/search-field";
 import { fieldStep, FRESH_FIELD } from "../utils/search-field";
 import { searchView, showsResults } from "../utils/search-state";
 import {
+  byMatch,
   matchingCategories,
   narrowPatch,
   narrowRows,
@@ -224,5 +225,29 @@ describe("matching Categories by their shown label", () => {
 
     expect(shown([])).toEqual(["Dinner", "Dessert", "Drinks"]);
     expect(shown(["dessert"])).toEqual(["Dinner", "Drinks", "Dips"]);
+  });
+});
+
+describe("ordering typing suggestions by the match rule", () => {
+  const same = (text: string) => text;
+
+  it("puts word starts before slips and inside matches, and rows it does not match last", () => {
+    const rows = ["Spicy wings", "Bachicken", "Chicken thighs", "Korean Fried Chicken"];
+
+    expect(byMatch("chick", rows, same)).toEqual([
+      "Chicken thighs",
+      "Korean Fried Chicken",
+      "Bachicken",
+      "Spicy wings",
+    ]);
+  });
+
+  it("puts the row named as typed first, so a filled row leads", () => {
+    const rows = ["Korean Fried Chicken Wings", "korean fried chicken"];
+
+    expect(byMatch("Korean Fried Chicken", rows, same)).toEqual([
+      "korean fried chicken",
+      "Korean Fried Chicken Wings",
+    ]);
   });
 });

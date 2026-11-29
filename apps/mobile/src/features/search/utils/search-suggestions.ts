@@ -2,6 +2,7 @@ import type { LibrarySuggestionsDTO } from "@norish/shared/contracts";
 import type { CanonicalRecipeFilters } from "@norish/shared/contracts/filter-contract";
 import type { FoodName } from "@norish/shared/lib/ingredient-names";
 import { MAX_FILTER_INGREDIENTS } from "@norish/shared/contracts/zod";
+import { rankCompletions } from "@norish/shared/lib/completions";
 import { foldName } from "@norish/shared/lib/fold-name";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import { hasSearchText } from "@norish/shared/lib/search-terms";
@@ -107,3 +108,17 @@ export function narrowPatch(
 
 export const narrowRowKey = (row: NarrowRow) =>
   `${row.kind}-${row.kind === "ingredient" ? row.id : row.name}`;
+
+/** The name a Narrow-to row shows: a Category by its label. */
+export const narrowRowName = (row: NarrowRow) => (row.kind === "category" ? row.label : row.name);
+
+/** `rows` in the Completion match rule's order for `typed`: the one named as typed first, rows it
+ * does not match last, each in their own order. */
+export function byMatch<T>(typed: string, rows: readonly T[], name: (row: T) => string): T[] {
+  const names = rows.map(name);
+  const ranked = rankCompletions(typed, names).map(({ position }) => position);
+  const exact = names.flatMap((text, index) => (foldName(text) === foldName(typed) ? [index] : []));
+  const order = [...new Set([...exact, ...ranked, ...rows.keys()])];
+
+  return order.map((index) => rows[index]!);
+}
