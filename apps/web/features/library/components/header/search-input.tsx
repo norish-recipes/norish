@@ -13,6 +13,10 @@ import { getLocaleDirection } from "@norish/i18n/config";
 import { useImportRecipe, useLibraryFilters } from "@norish/shared-react/recipes";
 import { isUrl } from "@norish/shared/lib/helpers";
 
+// Direction of the first letter: Hebrew, Arabic and their presentation forms run right to left.
+const startsRtl = (text: string) =>
+  /^[^\p{L}]*[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u.test(text);
+
 /** The Library's search; a pasted link imports a recipe, and `canAdd` false says only Search. With
  * `completions`, ghost text the forward arrow accepts and buttons under the field that fill it. */
 export default function SearchInput({
@@ -38,7 +42,9 @@ export default function SearchInput({
   const rtl = getLocaleDirection(useLocale()) === "rtl";
   const completed = useSearchCompletions(inputValue, completions);
   const offered = composing ? [] : completed.offered;
-  const ghost = focused && caretAtEnd && !composing ? completed.ghost : null;
+  // Text running against the field's direction would put its ghost on the wrong side: none.
+  const ghost =
+    focused && caretAtEnd && !composing && startsRtl(inputValue) === rtl ? completed.ghost : null;
   // The ghost fill always starts with the text as typed (the match rule's promise).
   const ghostSuffix = ghost ? ghost.fill.slice(inputValue.length) : "";
   // Laid out from the field's start, the ghost shows only while the text and it fit unscrolled.

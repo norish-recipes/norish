@@ -162,17 +162,50 @@ describe("Library search Completions", () => {
 
   it("right to left, ← accepts with a ← hint and → keeps its meaning", async () => {
     reads.locale = "ar";
+    reads.library = ["دجاج تيكا"];
     const user = userEvent.setup();
     const { field } = renderSearch();
 
-    await user.type(field, "tik");
-    expect(ghost()).toHaveTextContent("ka masala←");
+    await user.type(field, "دجا");
+    expect(ghost()).toHaveTextContent("ج تيكا←");
 
     await user.keyboard("{ArrowRight}");
-    expect(field).toHaveValue("tik");
+    expect(field).toHaveValue("دجا");
 
     await user.keyboard("{End}{ArrowLeft}");
-    expect(field).toHaveValue("tikka masala");
+    expect(field).toHaveValue("دجاج تيكا");
+  });
+
+  describe("text running against the field's direction", () => {
+    const run = async (locale: string, title: string, typed: string) => {
+      reads.locale = locale;
+      reads.library = [title];
+      const user = userEvent.setup();
+      const { field } = renderSearch();
+
+      await user.type(field, typed);
+      await waitFor(() => expect(shown()).toEqual([title]));
+
+      return { user, field };
+    };
+
+    it("shows no ghost and leaves the accept key alone for Latin text in a right-to-left field", async () => {
+      const { user, field } = await run("ar", "tikka masala", "tik");
+
+      expect(ghost()).not.toBeInTheDocument();
+      await user.keyboard("{ArrowLeft}");
+      expect(field).toHaveValue("tik");
+      expect(completions()).toBeInTheDocument();
+    });
+
+    it("shows no ghost and leaves the accept key alone for Arabic text in a left-to-right field", async () => {
+      const { user, field } = await run("en", "دجاج تيكا", "دجا");
+
+      expect(ghost()).not.toBeInTheDocument();
+      await user.keyboard("{ArrowRight}");
+      expect(field).toHaveValue("دجا");
+      expect(completions()).toBeInTheDocument();
+    });
   });
 
   it("Tab moves focus to the Completions and Enter keeps the typed text", async () => {
