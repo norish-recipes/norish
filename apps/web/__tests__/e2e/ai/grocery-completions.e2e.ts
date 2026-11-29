@@ -68,6 +68,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
       await field.fill("");
       await field.pressSequentially("mi");
+      await expect(ghost).toHaveText(/^milk→$/);
       await field.press("ArrowRight");
       await expect(field).toHaveValue("milk");
       await expect(ghost).toBeHidden();
