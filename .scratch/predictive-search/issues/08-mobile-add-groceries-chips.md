@@ -8,7 +8,7 @@
 
 **Status:** done
 
-- [x] **The bar:** on the keyboard itself, through `react-native-keyboard-controller`'s `KeyboardExtender` (the field's input accessory on iOS, the keyboard's own background, flush on its top edge): up to three names split by hairlines, each tap target at least 44 pt high (it grows with the text size). Nothing shows in the sheet. iOS has no API for an app's own words in the keyboard's prediction bar, so the name field turns its predictions off (`autoCorrect={false}`, `spellCheck={false}`) and our row stands in for them.
+- [x] **The bar:** on the keyboard itself, through `react-native-keyboard-controller`'s `KeyboardExtender` (the field's input accessory on iOS, where iOS 26 and later draw it as a glass capsule just above the keys): up to three names split by hairlines, each tap target at least 44 pt high (it grows with the text size). Nothing shows in the sheet. iOS has no API for an app's own words in the keyboard's prediction bar, so the name field turns its predictions off (`autoCorrect={false}`, `spellCheck={false}`) and our row stands in for them.
 - [x] **Android:** the same `KeyboardExtender` (there a sticky view on the keyboard's background, fading with the keyboard); nothing platform-specific.
 - [x] **Candidates:** the household's grocery names (ticket 04), shown once a letter is typed; the row is on the keyboard whenever the name field has it, empty or not, so the keyboard and the sheet keep their height as names come and go, and goes with the keyboard. Works offline from the warm set.
 - [x] **Fill only:** the typed amount stays ("2 mi" → "2 milk"), nothing is added until the user adds it, the keyboard stays up.
