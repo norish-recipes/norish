@@ -151,6 +151,27 @@ describe("WarmSet", () => {
     expect(await readLastWarmedAt("owner-1", storage.keyval)).toEqual(expect.any(Number));
   });
 
+  it("gives a fresh read made before the top-up the warm lifetime too", async () => {
+    // Fresh for a minute, as the app's reads are, so the top-up reads nothing again.
+    const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000 } } });
+    const trpc = makeTrpc(queryClient);
+    const warmSet = createWarmSet({
+      queryClient,
+      trpc,
+      owner: () => "owner-1",
+      keyval: storage.keyval,
+      calendarRanges: () => [THIS_WEEK],
+    });
+
+    // The add field's own read, made by typing a name.
+    await queryClient.query(trpc.groceries.names.queryOptions());
+    await expect(warmSet.topUp()).resolves.toBe("complete");
+
+    for (const query of queryClient.getQueryCache().getAll()) {
+      expect(query.gcTime, query.queryHash).toBe(CACHE_MAX_AGE_MS);
+    }
+  });
+
   it("guarantees every cookbook the reader can see, with its membership", async () => {
     const { queryClient, warmSet } = makeWarmSet();
 

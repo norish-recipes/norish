@@ -1,6 +1,6 @@
 /** The Warm Set: top-up and inventory. */
 
-import type { QueryClient } from "@tanstack/react-query";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import type { TRPCOptionsProxy } from "@trpc/tanstack-react-query";
 
 import type { CalendarRange } from "@norish/shared/lib/helpers";
@@ -124,7 +124,12 @@ export function createWarmSet({
   };
 }
 
-function withWarmGcTime<T extends object>(options: T): T {
+function withWarmGcTime<T extends { queryKey: QueryKey }>(queryClient: QueryClient, options: T): T {
+  // A fresh read made elsewhere (typing a name) answers unfetched, so its lifetime is raised here.
+  const query = queryClient.getQueryCache().find({ queryKey: options.queryKey, exact: true });
+
+  query?.setOptions({ ...query.options, gcTime: CACHE_MAX_AGE_MS });
+
   return { ...options, gcTime: CACHE_MAX_AGE_MS };
 }
 
@@ -147,6 +152,7 @@ async function warmLibrary(
   warmImages: (recipes: WarmedRecipe[]) => Promise<boolean>
 ): Promise<boolean> {
   const listOptions = withWarmGcTime(
+    queryClient,
     // The Library's first page under the default filters, as the dashboard asks for it, so the
     // guaranteed floor and the reader's first paint are one cache entry (ADR-0009).
     trpc.library.list.infiniteQueryOptions(
@@ -176,22 +182,23 @@ async function warmLibrary(
   const [detailResults, cookbookResults, imagesComplete] = await Promise.all([
     Promise.allSettled(
       recipes.map(({ id }) =>
-        queryClient.query(withWarmGcTime(trpc.recipes.get.queryOptions({ id })))
+        queryClient.query(withWarmGcTime(queryClient, trpc.recipes.get.queryOptions({ id })))
       )
     ),
     Promise.allSettled([
-      queryClient.query(withWarmGcTime(trpc.cookbooks.editable.queryOptions())),
+      queryClient.query(withWarmGcTime(queryClient, trpc.cookbooks.editable.queryOptions())),
       ...cookbookIds.flatMap((id) => [
-        queryClient.query(withWarmGcTime(trpc.cookbooks.get.queryOptions({ id }))),
+        queryClient.query(withWarmGcTime(queryClient, trpc.cookbooks.get.queryOptions({ id }))),
         // Ids only, and what the bulk-add panel needs to leave out what is
         // already in a cookbook — Offline it would otherwise offer to add
         // every member back.
         queryClient.query(
-          withWarmGcTime(trpc.cookbooks.memberIds.queryOptions({ cookbookId: id }))
+          withWarmGcTime(queryClient, trpc.cookbooks.memberIds.queryOptions({ cookbookId: id }))
         ),
         // The cookbook page's own first page under the default filters, so Offline it reads this.
         queryClient.infiniteQuery(
           withWarmGcTime(
+            queryClient,
             trpc.cookbooks.recipes.infiniteQueryOptions(
               cookbookRecipesInput(id, toRecipesQueryFilters(DEFAULT_RECIPE_FILTERS)),
               byNextCursor
@@ -200,7 +207,9 @@ async function warmLibrary(
         ),
       ]),
       ...recipes.map(({ id }) =>
-        queryClient.query(withWarmGcTime(trpc.cookbooks.forRecipe.queryOptions({ recipeId: id })))
+        queryClient.query(
+          withWarmGcTime(queryClient, trpc.cookbooks.forRecipe.queryOptions({ recipeId: id }))
+        )
       ),
     ]),
     warmImages(recipes),
@@ -219,24 +228,24 @@ async function warmLists(
   calendarRanges: CalendarRange[]
 ): Promise<boolean> {
   const results = await Promise.allSettled([
-    queryClient.query(withWarmGcTime(trpc.groceries.list.queryOptions())),
-    queryClient.query(withWarmGcTime(trpc.stores.list.queryOptions())),
+    queryClient.query(withWarmGcTime(queryClient, trpc.groceries.list.queryOptions())),
+    queryClient.query(withWarmGcTime(queryClient, trpc.stores.list.queryOptions())),
     // What a new grocery's name completes to; Offline the field still offers them.
-    queryClient.query(withWarmGcTime(trpc.groceries.names.queryOptions())),
+    queryClient.query(withWarmGcTime(queryClient, trpc.groceries.names.queryOptions())),
     // Where each Store files each name; without it an offline list is one flat
     // block per Store.
-    queryClient.query(withWarmGcTime(trpc.stores.aisleLinks.queryOptions())),
+    queryClient.query(withWarmGcTime(queryClient, trpc.stores.aisleLinks.queryOptions())),
     // What the household has at home; without it an offline recipe adds every
     // staple to the list.
-    queryClient.query(withWarmGcTime(trpc.pantry.list.queryOptions())),
+    queryClient.query(withWarmGcTime(queryClient, trpc.pantry.list.queryOptions())),
     // The reader's Device Preferences, so Offline start-up draws them.
-    queryClient.query(withWarmGcTime(trpc.user.getDevicePreferences.queryOptions())),
+    queryClient.query(withWarmGcTime(queryClient, trpc.user.getDevicePreferences.queryOptions())),
     // The household's Tags, Cuisines and Categories, so the recipe editor has choices Offline.
     ...(["tag", "cuisine", "category"] as const).map((kind) =>
-      queryClient.query(withWarmGcTime(trpc.lists.list.queryOptions({ kind })))
+      queryClient.query(withWarmGcTime(queryClient, trpc.lists.list.queryOptions({ kind })))
     ),
     ...calendarRanges.map((range) =>
-      queryClient.query(withWarmGcTime(trpc.calendar.listItems.queryOptions(range)))
+      queryClient.query(withWarmGcTime(queryClient, trpc.calendar.listItems.queryOptions(range)))
     ),
   ]);
 
@@ -253,6 +262,7 @@ async function warmedCookbookIds(trpc: WarmSetTRPC, queryClient: QueryClient): P
   try {
     const data = await queryClient.infiniteQuery(
       withWarmGcTime(
+        queryClient,
         trpc.cookbooks.list.infiniteQueryOptions(
           { limit: WARM_COOKBOOK_LIST_LIMIT, sortMode: "dateDesc" },
           { getNextPageParam: (lastPage) => lastPage.nextCursor }

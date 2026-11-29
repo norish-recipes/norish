@@ -40,3 +40,4 @@
 - Decided by the gatekeeper after two review passes on event-driven freshness: the names are read each time the user starts typing a name, with no realtime wiring. The checkbox was reworded to match.
 - Rejected: reading both tables in one snapshot (a clear landing between the two reads skews one response and the next read corrects it); "2 l" offering "2 lemon" (the user may be typing "2 lemons"); names staying offered after the nightly cleanup; the `as User` / `as never` casts in the trpc test.
 - Round 2 had no third review; the whole-branch review reads it again. Exit gate green at e31d7197e.
+- Final review: a Warm Set read keeps the warm lifetime however it was first made: `withWarmGcTime` raises an existing query's `gcTime`, since a fresh one answers unfetched (the names read first made by typing was collected and dropped from disk).
