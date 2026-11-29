@@ -5,6 +5,8 @@
     "cookbooksTitle": "내 요리책",
     "searchPlaceholder": "레시피를 검색하거나 추가...",
     "searchRecipesPlaceholder": "레시피 검색...",
+    "completions": "자동 완성",
+    "fillCompletion": "{text} 입력",
     "libraryCount": "{count}개",
     "addRecipe": "레시피 추가",
     "importFromUrl": "URL",

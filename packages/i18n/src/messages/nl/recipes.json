@@ -5,6 +5,8 @@
     "cookbooksTitle": "Jouw kookboeken",
     "searchPlaceholder": "Zoek of voeg een recept toe...",
     "searchRecipesPlaceholder": "Zoek recepten...",
+    "completions": "Aanvullingen",
+    "fillCompletion": "Vul {text} in",
     "libraryCount": "{count, plural, one {# item} other {# items}}",
     "addRecipe": "Recept toevoegen",
     "importFromUrl": "URL",

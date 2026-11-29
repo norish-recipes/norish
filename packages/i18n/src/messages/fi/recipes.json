@@ -5,6 +5,8 @@
     "cookbooksTitle": "Keittokirjasi",
     "searchPlaceholder": "Hae tai lisää resepti...",
     "searchRecipesPlaceholder": "Hae reseptejä...",
+    "completions": "Täydennykset",
+    "fillCompletion": "Täydennä {text}",
     "libraryCount": "{count, plural, one {# kohde} other {# kohdetta}}",
     "addRecipe": "Lisää resepti",
     "importFromUrl": "Osoite",

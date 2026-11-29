@@ -5,6 +5,8 @@
     "cookbooksTitle": "Seus livros de receitas",
     "searchPlaceholder": "Buscar ou adicionar receita...",
     "searchRecipesPlaceholder": "Buscar receitas...",
+    "completions": "Sugestões",
+    "fillCompletion": "Preencher com {text}",
     "libraryCount": "{count, plural, one {# item} other {# itens}}",
     "addRecipe": "Adicionar receita",
     "importFromUrl": "URL",

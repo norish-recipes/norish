@@ -5,6 +5,8 @@
     "cookbooksTitle": "Your cookbooks",
     "searchPlaceholder": "Search or add recipe...",
     "searchRecipesPlaceholder": "Search recipes...",
+    "completions": "Completions",
+    "fillCompletion": "Fill {text}",
     "libraryCount": "{count, plural, one {# item} other {# items}}",
     "addRecipe": "Add recipe",
     "importFromUrl": "URL",

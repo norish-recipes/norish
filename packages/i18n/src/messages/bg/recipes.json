@@ -5,6 +5,8 @@
     "cookbooksTitle": "Вашите готварски книги",
     "searchPlaceholder": "Търсене или добавяне на рецепта...",
     "searchRecipesPlaceholder": "Търсене на рецепти...",
+    "completions": "Допълвания",
+    "fillCompletion": "Попълни {text}",
     "libraryCount": "{count, plural, one {# запис} other {# записа}}",
     "addRecipe": "Добави рецепта",
     "importFromUrl": "URL",

@@ -5,6 +5,8 @@
     "cookbooksTitle": "كتب الطبخ الخاصة بك",
     "searchPlaceholder": "ابحث أو أضف وصفة...",
     "searchRecipesPlaceholder": "ابحث عن وصفات...",
+    "completions": "الإكمالات",
+    "fillCompletion": "املأ بـ {text}",
     "libraryCount": "{count, plural, zero {لا شيء} one {عنصر واحد} two {عنصران} few {# عناصر} many {# عنصرًا} other {# عنصر}}",
     "addRecipe": "إضافة وصفة",
     "importFromUrl": "رابط",
