@@ -67,7 +67,7 @@ Full gates; ticket 12's UI pass on the simulator; the whole E2E suite (`CI=1 TZ=
 
 Open for Mike:
 
-- Android draws no header action anywhere in the app (the heart, the menu, Save, Add to plan): every one uses the iOS-only `unstable_headerRightItems`.
+- Android draws no header action anywhere in the app (the heart, the menu, Save, Add to plan): every one uses the iOS-only `unstable_headerRightItems`. **Mike, 2026-11-29: accepted, Android is not a target.**
 - A write of account A that fails after B became the applied owner can be queued in the Outbox under B (`outbox-link.ts`, `replay.ts`); older than this branch.
 - A plan entry held near either end of the calendar list moves by itself as the list scrolls under it; the drag has worked so since `ebcc3a4c2`.
 - Whether the upgrade notes should say that mobile writes queued offline under the old `recipes.share*` names fail after the upgrade.
@@ -75,3 +75,4 @@ Open for Mike:
 - `feat/predictive-search`'s `6a6a7967f` fixes the same table cell as this branch's `1d5e22a68`, differently.
 - The join-code countdown reads the device clock (ticket 03).
 - The dev database holds the passes' test data: users `ui6-b@norish.test` and `ui6-c@norish.test` with their households, copies, plan entries, three Share Links and Household Shares of Desk Five.
+- Asked by Mike, 2026-11-29: a Share Link for a whole planned day. Not specced and not built; a link names one planned recipe. Left for later.
