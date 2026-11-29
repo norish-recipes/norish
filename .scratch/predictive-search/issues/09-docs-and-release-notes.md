@@ -12,6 +12,8 @@
 
 ## Comments
 
+Web Library Completions are documented in `apps/docs/docs/recipes/creating-and-editing.md`.
+
 Screenshots to retake or capture:
 
 - Web Library search field with Completions (no existing dedicated screenshot).

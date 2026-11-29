@@ -10,6 +10,10 @@ Choose **Add Recipe**, or **Edit** in a recipe's menu. Enter one ingredient per
 line, such as `200 g spaghetti`. Enter one step per row and drag to reorder.
 Add photos to the recipe or to a step.
 
+## Search the Library
+
+Library search offers Completions below the field and grey text after what you type. Click a Completion or press the forward arrow (→, or ← in right-to-left languages) at the end of the text to fill it. Tab moves focus, and Enter searches what you typed. Library search offers no Completions offline.
+
 ## Categories
 
 Under **Tags & Categories**, type a name in **Add a category** and select **Create**.
