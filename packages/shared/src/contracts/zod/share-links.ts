@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { expiryPolicies } from "../../lib/expiry-policies";
 import { DateStringSchema } from "../../lib/validation/schemas";
+import { YOUTUBE_VIDEO_ID_RE } from "../../lib/youtube";
 import { PlanPlaceSchema } from "./planned-items";
 import { measurementSystems } from "./recipe";
 import { StepIngredientOutputSchema } from "./step-ingredients";
@@ -183,6 +184,8 @@ export const PublicRecipeViewSchema = z.object({
   notes: z.string().nullable(),
   url: z.string().nullable(),
   dishColor: z.string().nullable().default(null),
+  // A YouTube id, not a stored file, so a share link shows it as is.
+  youtubeVideoId: z.string().regex(YOUTUBE_VIDEO_ID_RE).nullable().default(null),
   servings: z.number().int().positive(),
   prepMinutes: z.number().int().nullable(),
   cookMinutes: z.number().int().nullable(),

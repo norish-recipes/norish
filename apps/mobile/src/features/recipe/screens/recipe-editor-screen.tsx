@@ -95,7 +95,7 @@ function Editor({ mode, initialData, recipeId }: EditorProps & { recipeId: strin
   // tap would save twice.
   const busy = editor.isSaving || uploads.isUploading || editor.isCreatingEntry;
   const text = useText();
-  const error = (field: "name" | "ingredients" | "steps" | "servings") => {
+  const error = (field: "name" | "ingredients" | "steps" | "servings" | "youtubeUrl") => {
     const key = editor.errors[field];
 
     return key ? text(`recipes.validation.${key}`) : undefined;
@@ -183,6 +183,24 @@ function Editor({ mode, initialData, recipeId }: EditorProps & { recipeId: strin
               uploads={uploads}
               onChange={(media) => set("media", media)}
             />
+            <SectionCard>
+              <EditorField
+                first
+                error={error("youtubeUrl")}
+                label={text("recipes.form.youtubeVideo")}
+              >
+                <EditorInput
+                  accessibilityLabel={text("recipes.form.youtubeVideo")}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="url"
+                  placeholder={text("recipes.form.youtubeVideoPlaceholder")}
+                  testID="editor-youtube"
+                  value={form.youtubeUrl}
+                  onChangeText={(youtubeUrl) => set("youtubeUrl", youtubeUrl)}
+                />
+              </EditorField>
+            </SectionCard>
             <SectionCard>
               <EditorField first error={error("name")} label={text("recipes.editor.recipeName")}>
                 <EditorInput

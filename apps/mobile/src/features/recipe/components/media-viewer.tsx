@@ -15,6 +15,7 @@ import { VideoView } from "expo-video";
 import type { Item } from "../utils/hero-items";
 import { useServerVideoPlayer } from "../hooks/use-server-video-player";
 import { counterLabel, dismisses, pageAt } from "../utils/viewer-pages";
+import { YouTubePage } from "./youtube-page";
 import { ZoomableImage } from "./zoomable-image";
 
 function ViewerVideo({
@@ -109,7 +110,15 @@ export function MediaViewer({
             }
           >
             {items.map((item, index) =>
-              item.kind === "image" ? (
+              item.kind === "youtube" ? (
+                <YouTubePage
+                  key={item.key}
+                  contentFit="contain"
+                  height={height}
+                  videoId={item.videoId}
+                  width={width}
+                />
+              ) : item.kind === "image" ? (
                 <ZoomableImage
                   key={item.key}
                   label={label}

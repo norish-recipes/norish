@@ -237,6 +237,9 @@
     "optional": "(valfritt)",
     "sourceUrl": "Källans webbadress",
     "sourceUrlPlaceholder": "https://exempel.se/recept",
+    "youtubeVideo": "YouTube-video",
+    "youtubeVideoPlaceholder": "https://www.youtube.com/watch?v=…",
+    "youtubeVideoHelp": "Visas först bland receptets bilder. Den spelas bara upp när någon trycker på spela.",
     "measurementSystemNote": "Vi identifierar måttsystemet utifrån ingredienserna, men du kan ändra det här.",
     "measurementSystemEditNote": " Obs! Detta ändrar måttsystemets etikett men omvandlar inte enheterna. Använd Omvandla efter att du har sparat.",
     "createRecipe": "Skapa recept",
@@ -261,6 +264,10 @@
       "play": "Spela upp",
       "pause": "Pausa"
     },
+    "youtube": {
+      "play": "Spela upp video",
+      "title": "YouTube-video"
+    },
     "recipeImage": "Receptbild",
     "closeViewer": "Stäng bildvisaren",
     "photoOf": "Bild {current} av {total}"
@@ -269,7 +276,8 @@
     "nameRequired": "Receptnamn krävs",
     "ingredientsRequired": "Minst en ingrediens krävs",
     "stepsRequired": "Minst ett steg krävs",
-    "servingsMin": "Antalet portioner måste vara minst 1"
+    "servingsMin": "Antalet portioner måste vara minst 1",
+    "youtubeInvalid": "Det är ingen länk till en YouTube-video"
   },
   "nutrition": {
     "title": "Näringsvärden",

@@ -118,6 +118,7 @@ export function createMockFullRecipe(overrides: Partial<FullRecipeDTO> = {}): Fu
     description: "A test recipe description",
     url: "https://example.com/recipe",
     dishColor: null,
+    youtubeVideoId: null,
     servings: 4,
     prepMinutes: 15,
     cookMinutes: 30,

@@ -237,6 +237,9 @@
     "optional": "(необов’язково)",
     "sourceUrl": "URL джерела",
     "sourceUrlPlaceholder": "https://example.com/recipe",
+    "youtubeVideo": "Відео на YouTube",
+    "youtubeVideoPlaceholder": "https://www.youtube.com/watch?v=…",
+    "youtubeVideoHelp": "Показується першим серед фото рецепта. Відтворюється, лише коли хтось натисне «Відтворити».",
     "measurementSystemNote": "Ми автоматично визначаємо систему мір за інгредієнтами, але тут її можна змінити.",
     "measurementSystemEditNote": " Примітка: це змінює лише позначку системи, але не переводить одиниці. Після збереження скористайтеся дією «Перевести».",
     "createRecipe": "Створити рецепт",
@@ -261,6 +264,10 @@
       "play": "Відтворити",
       "pause": "Пауза"
     },
+    "youtube": {
+      "play": "Відтворити відео",
+      "title": "Відео на YouTube"
+    },
     "recipeImage": "Зображення рецепта",
     "closeViewer": "Закрити перегляд зображення",
     "photoOf": "Фото {current} із {total}"
@@ -269,7 +276,8 @@
     "nameRequired": "Вкажіть назву рецепта",
     "ingredientsRequired": "Потрібен принаймні один інгредієнт",
     "stepsRequired": "Потрібен принаймні один крок",
-    "servingsMin": "Порцій має бути щонайменше 1"
+    "servingsMin": "Порцій має бути щонайменше 1",
+    "youtubeInvalid": "Це не посилання на відео YouTube"
   },
   "nutrition": {
     "title": "Поживна цінність",

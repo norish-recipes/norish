@@ -530,6 +530,7 @@ const PLAIN_COLUMNS: Record<string, string[]> = {
     "origin_region",
     "provenance_note",
     "dish_color",
+    "youtube_video_id",
   ],
   recurring_groceries: ["name", "unit", "recurrence_rule"],
   // `value` holds the fingerprint, which the re-key moves itself.

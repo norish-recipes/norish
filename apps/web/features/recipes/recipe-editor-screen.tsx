@@ -16,7 +16,7 @@ import EditRecipeSkeleton from "@/features/recipes/components/skeleton/edit-reci
 import { useUnsavedNavigationGuard } from "@/features/recipes/hooks/use-unsaved-navigation-guard";
 import { useRecipesMutations } from "@/hooks/use-recipes-mutations";
 import { useCategoryLabel } from "@/lib/category-display";
-import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
+import { Button, Description, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { LineMoves, RecipeFormErrors } from "@norish/shared-react/recipes";
@@ -62,6 +62,7 @@ export function RecipeEditorScreen({ mode, initialData }: RecipeEditorScreenProp
     ingredients: errorText("ingredients"),
     steps: errorText("steps"),
     servings: errorText("servings"),
+    youtubeUrl: errorText("youtubeUrl"),
     submit: editor.errors.submit,
   };
   const [lineMoves, setLineMoves] = useState<LineMoves | null>(null);
@@ -154,6 +155,23 @@ export function RecipeEditorScreen({ mode, initialData }: RecipeEditorScreenProp
                 onChange={(media) => set("media", media)}
               />
             )}
+            <TextField
+              className="mt-4"
+              isInvalid={!!errors.youtubeUrl}
+              type="url"
+              value={form.youtubeUrl}
+              onChange={(value) => set("youtubeUrl", value)}
+            >
+              <Label>
+                {t("youtubeVideo")} <span className="text-muted font-normal">{t("optional")}</span>
+              </Label>
+              <Input placeholder={t("youtubeVideoPlaceholder")} />
+              {errors.youtubeUrl ? (
+                <FieldError>{errors.youtubeUrl}</FieldError>
+              ) : (
+                <Description>{t("youtubeVideoHelp")}</Description>
+              )}
+            </TextField>
           </div>
         </section>
 

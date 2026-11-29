@@ -237,6 +237,9 @@
     "optional": "(valgfrit)",
     "sourceUrl": "Kilde-URL",
     "sourceUrlPlaceholder": "https://eksempel.dk/opskrift",
+    "youtubeVideo": "YouTube-video",
+    "youtubeVideoPlaceholder": "https://www.youtube.com/watch?v=…",
+    "youtubeVideoHelp": "Vises først sammen med opskriftens billeder. Den afspilles kun, når nogen trykker på afspil.",
     "measurementSystemNote": "Vi registrerer automatisk målesystemet fra dine ingredienser, men du kan tilsidesætte det her.",
     "measurementSystemEditNote": " Bemærk: Dette opdaterer systemlabelen, men konverterer ikke enheder. Brug handlingen Konverter efter at gemme.",
     "createRecipe": "Opret opskrift",
@@ -261,6 +264,10 @@
       "play": "Afspil",
       "pause": "Pause"
     },
+    "youtube": {
+      "play": "Afspil video",
+      "title": "YouTube-video"
+    },
     "recipeImage": "Opskriftsbillede",
     "closeViewer": "Luk billedfremviser",
     "photoOf": "Billede {current} af {total}"
@@ -269,7 +276,8 @@
     "nameRequired": "Opskriftsnavn er påkrævet",
     "ingredientsRequired": "Mindst én ingrediens er påkrævet",
     "stepsRequired": "Mindst ét trin er påkrævet",
-    "servingsMin": "Portioner skal være mindst 1"
+    "servingsMin": "Portioner skal være mindst 1",
+    "youtubeInvalid": "Det er ikke et link til en YouTube-video"
   },
   "nutrition": {
     "title": "Næring",

@@ -1079,6 +1079,7 @@ export async function createRecipeWithRefs(
     notes: payload.notes ?? null,
     url: payload.url ?? null,
     dishColor: payload.dishColor ?? null,
+    youtubeVideoId: payload.youtubeVideoId ?? null,
     servings: payload.servings ?? 1,
     systemUsed: payload.systemUsed,
     prepMinutes: payload.prepMinutes ?? null,
@@ -1364,6 +1365,7 @@ export async function getRecipeFull(id: string): Promise<FullRecipeDTO | null> {
       notes: true,
       url: true,
       dishColor: true,
+      youtubeVideoId: true,
       servings: true,
       prepMinutes: true,
       cookMinutes: true,
@@ -1481,6 +1483,7 @@ export async function getRecipeFull(id: string): Promise<FullRecipeDTO | null> {
     notes: full.notes ?? null,
     url: full.url ?? null,
     dishColor: full.dishColor ?? null,
+    youtubeVideoId: full.youtubeVideoId ?? null,
     servings: full.servings ?? 1,
     prepMinutes: full.prepMinutes ?? null,
     cookMinutes: full.cookMinutes ?? null,
@@ -1925,6 +1928,7 @@ export async function updateRecipeWithRefs(
     if (payload.notes !== undefined) updateData.notes = payload.notes;
     if (payload.url !== undefined) updateData.url = payload.url;
     if (payload.dishColor !== undefined) updateData.dishColor = payload.dishColor;
+    if (payload.youtubeVideoId !== undefined) updateData.youtubeVideoId = payload.youtubeVideoId;
     if (payload.servings !== undefined) updateData.servings = payload.servings;
     if (payload.prepMinutes !== undefined) updateData.prepMinutes = payload.prepMinutes;
     if (payload.cookMinutes !== undefined) updateData.cookMinutes = payload.cookMinutes;

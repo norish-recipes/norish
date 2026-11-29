@@ -77,6 +77,7 @@ const stored: FullRecipeDTO = {
   originRegion: "Guangdong",
   provenanceNote: "Cantonese roots.",
   dishColor: null,
+  youtubeVideoId: null,
   cuisines: [{ id: "cuisine-1", name: "Cantonese", version: 1 }],
   createdAt: at,
   updatedAt: at,

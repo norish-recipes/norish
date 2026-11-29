@@ -1,0 +1,1 @@
+ALTER TABLE "recipes" ADD COLUMN IF NOT EXISTS "youtube_video_id" text;

@@ -38,6 +38,7 @@ export function sharedRecipeAsPage(view: PublicRecipeViewDTO, id: string): FullR
     originRegion: null,
     provenanceNote: null,
     dishColor: view.dishColor,
+    youtubeVideoId: view.youtubeVideoId,
     createdAt: at,
     updatedAt: at,
     version: 1,
