@@ -106,8 +106,15 @@ const NOUNS = [
   "Whisk",
 ];
 
-const pick = (words: readonly string[]) =>
-  words[crypto.getRandomValues(new Uint32Array(1))[0]! % words.length]!;
+/** A draw past the last whole multiple of the list's length is taken again, so no word is likelier. */
+const pick = (words: readonly string[]) => {
+  const fair = 2 ** 32 - (2 ** 32 % words.length);
+  let draw = fair;
+
+  while (draw >= fair) draw = crypto.getRandomValues(new Uint32Array(1))[0]!;
+
+  return words[draw % words.length]!;
+};
 
 /** A new household's default name: "Adjective Noun". */
 export const randomHouseholdName = (): string => `${pick(ADJECTIVES)} ${pick(NOUNS)}`;
