@@ -13,6 +13,10 @@ In **Search**, enter a name, ingredient or tag. Tap a recipe to open it,
 **Narrow to** to filter, or **Search for** to see all text matches. Use the
 chips above the field to search specific fields such as **Ingredients**.
 
+Tap the arrow beside a suggestion to complete the search text without running a search or adding a filter.
+
+On web, Library search offers Completions below the field and grey text after what you type. Click a Completion or press the forward arrow (→, or ← in right-to-left languages) at the end of the text to fill it. Tab moves focus, and Enter searches what you typed.
+
 ![Recipe suggestions, Narrow to rows and Search Scope chips](/img/screenshots/mobile-search-typing.png)
 
 Tap × on a chip to clear that filter. Searching needs a connection. Open

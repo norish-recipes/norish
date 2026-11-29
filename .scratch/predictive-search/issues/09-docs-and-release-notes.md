@@ -4,8 +4,17 @@
 
 **Blocked by:** 02, 05–08
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] **Release notes** (`apps/docs/docs/release-notes/0.28.0-beta.md`): Completions while searching recipes and adding groceries, on web and mobile; Tab accepts on web.
-- [ ] **Docs pages:** the search and groceries pages in `apps/docs/docs/` mention Completions and the Tab key. Archiving is not mentioned.
-- [ ] **Screenshots** outdated by tickets 05–08 are listed for Mike.
+- [x] **Release notes** (`apps/docs/docs/release-notes/0.28.0-beta.md`): Completions while searching recipes and adding groceries, on web and mobile; the forward arrow accepts on web.
+- [x] **Docs pages:** the search and groceries pages in `apps/docs/docs/` mention Completions and the forward arrow key. Archiving is not mentioned.
+- [x] **Screenshots** outdated by tickets 05–08 are listed for Mike.
+
+## Comments
+
+Screenshots to retake or capture:
+
+- Web Library search field with Completions (no existing dedicated screenshot).
+- `apps/docs/static/img/screenshots/groceries-picker.png` (web add-grocery panel).
+- `apps/docs/static/img/screenshots/mobile-search-typing.png` (suggestion rows).
+- `apps/docs/static/img/screenshots/mobile-groceries-add.png` (add-groceries sheet with keyboard and Completions).
