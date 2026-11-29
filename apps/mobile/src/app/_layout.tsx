@@ -6,6 +6,7 @@ import "@/lib/i18n/plural-rules";
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { LaunchProvider, LaunchSplash, useLaunchPhase } from "@/components/launch";
 import { Loader } from "@/components/loader";
@@ -81,13 +82,16 @@ const FONTS = {
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
-      <HeroUINativeProvider>
-        <AppearancePreferenceProvider>
-          <LaunchProvider>
-            <RootLayoutContent />
-          </LaunchProvider>
-        </AppearancePreferenceProvider>
-      </HeroUINativeProvider>
+      {/* The grocery names' keyboard row (KeyboardExtender) reads the keyboard from here. */}
+      <KeyboardProvider>
+        <HeroUINativeProvider>
+          <AppearancePreferenceProvider>
+            <LaunchProvider>
+              <RootLayoutContent />
+            </LaunchProvider>
+          </AppearancePreferenceProvider>
+        </HeroUINativeProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }
