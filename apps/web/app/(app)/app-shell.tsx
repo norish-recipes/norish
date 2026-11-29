@@ -2,7 +2,7 @@ import type { DehydratedState } from "@tanstack/react-query";
 import { ShellSubscriptions } from "@/app/(app)/shell-subscriptions";
 import { AuthProviders } from "@/app/providers/auth-providers";
 import { ArrivalScroll } from "@/components/arrival-scroll";
-import { FloatingBarStyleSync } from "@/components/floating-bar-style";
+import { FloatingBarStyleScope } from "@/components/floating-bar-style";
 import ClipboardImportPrompt from "@/components/imports/clipboard-import-prompt";
 import { Navbar } from "@/components/navbar/navbar";
 import { QuerySeedBoundary } from "@/components/query-seed-boundary";
@@ -44,7 +44,10 @@ export function AppShell({ children, seed }: { children: React.ReactNode; seed?:
         {/* Above the providers reading these queries, so their first render has them. */}
         <QuerySeedBoundary state={seed?.queries}>
           <OfflineCacheController seededUserId={seed?.reader.id}>
-            <div data-app-container className="relative flex min-h-dvh flex-col overflow-x-hidden">
+            <FloatingBarStyleScope
+              data-app-container
+              className="relative flex min-h-dvh flex-col overflow-x-hidden"
+            >
               {/* The installed app draws under the status bar (viewport-fit:
                   cover): a background fade masks it, phones only, below the nav. */}
               <div
@@ -64,12 +67,11 @@ export function AppShell({ children, seed }: { children: React.ReactNode; seed?:
                 {children}
               </main>
               <ArrivalScroll />
-            </div>
+            </FloatingBarStyleScope>
             <TimerDock />
             <ClipboardImportPrompt />
             <AIKeyRejectionPrompt />
             <ShellSubscriptions />
-            <FloatingBarStyleSync />
           </OfflineCacheController>
         </QuerySeedBoundary>
       </AuthProviders>

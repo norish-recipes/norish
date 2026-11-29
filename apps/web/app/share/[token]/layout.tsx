@@ -1,4 +1,4 @@
-import { FloatingBarStyleSync } from "@/components/floating-bar-style";
+import { FloatingBarStyleScope } from "@/components/floating-bar-style";
 import { QuerySeed } from "@/components/query-seed";
 import { readRequestProfile } from "@/lib/request-profile";
 
@@ -32,8 +32,7 @@ export default async function SharedRecipeLayout({
       }}
     >
       <DevicePreferencesForVisit>
-        <FloatingBarStyleSync />
-        {children}
+        <FloatingBarStyleScope className="contents">{children}</FloatingBarStyleScope>
       </DevicePreferencesForVisit>
     </QuerySeed>
   );

@@ -1,7 +1,5 @@
-import { FloatingBarStyleSync } from "@/components/floating-bar-style";
-import { FloatingBarStyleScript } from "@/components/floating-bar-style-script";
-import { applyFloatingBarStyle, FLOATING_BAR_ATTRIBUTE } from "@/lib/floating-bar-style";
-import { render } from "@testing-library/react";
+import { FloatingBarStyleScope } from "@/components/floating-bar-style";
+import { render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -15,55 +13,45 @@ vi.mock("@norish/shared-react/reader", async () => ({
   ).mockDevicePreferences(() => ({ floatingBarStyle: preference.style }))),
 }));
 
-const attribute = () => document.documentElement.getAttribute(FLOATING_BAR_ATTRIBUTE);
-
 afterEach(() => {
   preference.style = "contrast";
-  document.documentElement.removeAttribute(FLOATING_BAR_ATTRIBUTE);
 });
 
-describe("floating bar style", () => {
-  it("sets the attribute for match and none for the default contrast", () => {
-    applyFloatingBarStyle("match");
-    expect(attribute()).toBe("match");
-
-    applyFloatingBarStyle("contrast");
-    expect(attribute()).toBeNull();
-  });
-
-  it("puts the reader's style on <html> and takes it off when the page goes", () => {
+describe("floating bar style scope", () => {
+  it("renders the attribute for match in the server's markup, so the first frame has it", () => {
     preference.style = "match";
 
-    const { unmount } = render(<FloatingBarStyleSync />);
+    expect(renderToStaticMarkup(<FloatingBarStyleScope />)).toBe(
+      '<div data-floating-bar="match"></div>'
+    );
+  });
 
-    expect(attribute()).toBe("match");
-
-    unmount();
-
-    expect(attribute()).toBeNull();
+  it("renders no attribute for contrast, the default", () => {
+    expect(renderToStaticMarkup(<FloatingBarStyleScope />)).toBe("<div></div>");
   });
 
   it("follows a change of the preference", () => {
     preference.style = "match";
+    const { rerender } = render(<FloatingBarStyleScope data-testid="scope" />);
 
-    const { rerender } = render(<FloatingBarStyleSync />);
+    expect(screen.getByTestId("scope")).toHaveAttribute("data-floating-bar", "match");
 
     preference.style = "contrast";
-    rerender(<FloatingBarStyleSync />);
+    rerender(<FloatingBarStyleScope data-testid="scope" />);
 
-    expect(attribute()).toBeNull();
+    expect(screen.getByTestId("scope")).not.toHaveAttribute("data-floating-bar");
   });
 
-  it("leaves <html> alone for contrast", () => {
-    render(<FloatingBarStyleSync />);
-
-    expect(attribute()).toBeNull();
-  });
-
-  it("renders the first-paint script for match only", () => {
-    expect(renderToStaticMarkup(<FloatingBarStyleScript style="contrast" />)).toBe("");
-    expect(renderToStaticMarkup(<FloatingBarStyleScript style="match" />)).toContain(
-      `setAttribute("${FLOATING_BAR_ATTRIBUTE}", "match")`
+  it("keeps the div's own props and children", () => {
+    render(
+      <FloatingBarStyleScope data-app-container className="relative">
+        <span>nav</span>
+      </FloatingBarStyleScope>
     );
+
+    const scope = screen.getByText("nav").parentElement;
+
+    expect(scope).toHaveClass("relative");
+    expect(scope).toHaveAttribute("data-app-container");
   });
 });

@@ -280,46 +280,29 @@ test("a hidden Today's meals never reaches the phone's dashboard markup, only th
 });
 
 /**
- * Who first put the Floating Bar Style on `<html>`, and whether the bar's chrome token resolves to
- * the theme's own surface once loaded. The server's inline script runs while the page is parsed,
- * ahead of the shell, so it is the setter when the first frame already has the style; the app's own
- * sync runs only after hydration, from a bundle.
+ * The Floating Bar Style the server's markup carries, with no script run at all, and whether the
+ * bar's chrome token resolves to the theme's own surface there: what the first frame draws.
  */
-async function floatingBarOnLoad(browser: Browser, kind: DeviceKind) {
+async function floatingBarInServerMarkup(browser: Browser, kind: DeviceKind) {
   const context = await browser.newContext({
     baseURL: stack.baseURL,
     storageState: { cookies: stack.ownerCookies, origins: [] },
     userAgent: USER_AGENTS[kind],
     // In the light theme `match` puts the bar on the card's own surface.
     colorScheme: "light",
+    javaScriptEnabled: false,
   });
 
   try {
     const page = await context.newPage();
 
-    await page.addInitScript(() => {
-      const setAttribute = Element.prototype.setAttribute;
-      const record = window as unknown as { floatingBarSetBy?: string };
-
-      Element.prototype.setAttribute = function (name: string, value: string) {
-        if (name === "data-floating-bar" && record.floatingBarSetBy === undefined) {
-          const script = document.currentScript as HTMLScriptElement | null;
-
-          record.floatingBarSetBy = script && !script.src ? "inline script" : "app";
-        }
-
-        return setAttribute.call(this, name, value);
-      };
-    });
     await page.goto("/");
 
-    return await page.evaluate(() => {
-      const root = document.documentElement;
-      const style = getComputedStyle(root);
+    return await page.locator("[data-app-container]").evaluate((container) => {
+      const style = getComputedStyle(container);
 
       return {
-        setBy: (window as unknown as { floatingBarSetBy?: string }).floatingBarSetBy ?? null,
-        attribute: root.getAttribute("data-floating-bar"),
+        attribute: container.getAttribute("data-floating-bar"),
         onSurface:
           style.getPropertyValue("--chrome").trim() ===
           style.getPropertyValue("--untinted-surface").trim(),
@@ -335,13 +318,11 @@ test("a phone set to match the theme has its bar in the theme's colours from the
 }) => {
   await seed("phone", { floatingBarStyle: "match" });
 
-  expect(await floatingBarOnLoad(browser, "phone")).toEqual({
-    setBy: "inline script",
+  expect(await floatingBarInServerMarkup(browser, "phone")).toEqual({
     attribute: "match",
     onSurface: true,
   });
-  expect(await floatingBarOnLoad(browser, "desktop")).toEqual({
-    setBy: null,
+  expect(await floatingBarInServerMarkup(browser, "desktop")).toEqual({
     attribute: null,
     onSurface: false,
   });

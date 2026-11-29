@@ -1,25 +1,17 @@
 "use client";
 
-import { useLayoutEffect } from "react";
-import { applyFloatingBarStyle } from "@/lib/floating-bar-style";
+import type { ComponentPropsWithoutRef } from "react";
 
 import { useDevicePreference } from "@norish/shared-react/reader";
 
 /**
- * Keeps <html> in step with the reader's Floating Bar Style Device Preference, in the app shell
- * and on a shared recipe. The server paints the app's first frame through
- * `FloatingBarStyleScript`; this covers every other path (Offline start-up, a settings change, a
- * profile read that disagrees with what was painted).
+ * A <div> that carries the reader's Floating Bar Style Device Preference to the floating bars
+ * inside it, as `data-floating-bar`, which styles/globals.css keys the `match` tokens on. It is
+ * rendered with the page, from the Device Preferences the server seeded, so the first frame
+ * already has the right bar, and it follows a change of the preference like any other render.
  */
-export function FloatingBarStyleSync() {
+export function FloatingBarStyleScope(props: ComponentPropsWithoutRef<"div">) {
   const [style] = useDevicePreference("floatingBarStyle");
 
-  useLayoutEffect(() => {
-    applyFloatingBarStyle(style);
-
-    // <html> outlives the page: leaving it puts the default back for whatever renders next.
-    return () => applyFloatingBarStyle("contrast");
-  }, [style]);
-
-  return null;
+  return <div {...props} data-floating-bar={style === "match" ? style : undefined} />;
 }
