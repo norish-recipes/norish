@@ -56,11 +56,11 @@ async function search(page: Page, text: string, shows: string) {
   await expect(card(page, shows)).toBeVisible();
 }
 
-/** Hold the mouse on a card until it starts selecting. */
+/** Hold the mouse on a card's title until it starts selecting; its foot can sit under the nav. */
 async function longPress(page: Page, name: string) {
-  const box = await settled(page, () => card(page, name).boundingBox());
+  const box = await settled(page, () => card(page, name).getByRole("heading").boundingBox());
 
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 20);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(800);
   await page.mouse.up();
