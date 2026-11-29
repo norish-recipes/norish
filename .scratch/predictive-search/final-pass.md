@@ -17,7 +17,7 @@ Tickets 01-10 are done on `rc/0.28.0-beta`, merged from `feat/predictive-search`
 
 ## Open for the maintainer
 
-1. **Mobile names bar (ticket 08).** `InputAccessoryView` is deprecated in RN 0.88 and lint rejects it, so the names are the add sheet's bottom row. It reads as loose text and sits about 28pt above the keyboard. Options: an affordance on the row, `InputAccessoryView` with a one-file lint exception, or `react-native-keyboard-controller`.
+1. **Mobile names bar (ticket 08).** Settled: the names are on the keyboard through `react-native-keyboard-controller`.
 2. **Archived Groceries in their own table** instead of an `is_archived` flag (ticket 02).
 3. **Older installed clients** lose Delete done until they update; a `groceries.deleteDone` queued before the upgrade is parked. No shim.
 4. **Offline add then clear.** A duplicate added offline and cleared offline: on replay the add merges into the existing line, the queued clear is stale and that line survives. Replay does not carry the merged line's id and version forward. Older than this work; wants its own ticket.
