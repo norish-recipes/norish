@@ -11,7 +11,7 @@ const TITLE = "Chicken tikka masala";
 const OTHER = "Lamb skewers";
 // A title in the right-to-left field's own direction ("tik" there has no ghost).
 const ARABIC_TITLE = "دجاج تيكا";
-// "دجا" finds it by an ingredient; the filled title does not.
+// "دجا" finds it by an ingredient; no word of the filled title (searched as any word) does.
 const ARABIC_OTHER = "أرز بالخضار";
 const SHOTS = process.env.SEARCH_COMPLETIONS_SHOTS;
 
@@ -30,7 +30,7 @@ for (const { name, colorScheme, locale, accept, typed } of CASES) {
     await seedRecipe(OTHER, ["1 tsp tikil spice"]);
     if (locale === "ar") {
       await seedRecipe(ARABIC_TITLE);
-      await seedRecipe(ARABIC_OTHER, ["1 كوب مرق دجاج"]);
+      await seedRecipe(ARABIC_OTHER, ["1 كوب دجار"]);
     }
     const context = await signedInContext(browser, aiStack.baseURL, OWNER, {
       viewport: { width: 1280, height: 760 },
