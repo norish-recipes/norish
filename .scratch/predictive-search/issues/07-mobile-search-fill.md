@@ -21,3 +21,4 @@
 - Review fixes: the ↖ is a 44 pt square with no hitSlop, the `after` wrapper's padding down to 2 pt so the icon stays put; a tap anywhere at the row's end fills (device check: a corner tap filled, `t07b-typing.png`).
 - `byMatch` names a row as typed through the match rule's own `namedAsTyped` (its fold, final sigma included); `rankCompletions` uses the same.
 - The app mirrors in Arabic (`ar` is in `CFBundleLocalizations`, RN allows RTL by default), so the arrow turns to top-right when `I18nManager.isRTL`. A test on the real `CardRow` keeps `after` outside the row's button.
+- Final review: a row's ↖ shows only while the row matches the field's current text (`matchesTyped`, the match rule or named as typed); a row stale for the new text keeps its own press but has no arrow, so it never overwrites newer text.

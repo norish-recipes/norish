@@ -112,6 +112,10 @@ export const narrowRowKey = (row: NarrowRow) =>
 /** The name a Narrow-to row shows: a Category by its label. */
 export const narrowRowName = (row: NarrowRow) => (row.kind === "category" ? row.label : row.name);
 
+/** Whether a row named `name` matches `typed` by the Completion match rule, named as typed too. */
+export const matchesTyped = (typed: string, name: string) =>
+  namedAsTyped(typed, name) || rankCompletions(typed, [name]).length > 0;
+
 /** `rows` in the Completion match rule's order for `typed`: the one named as typed first, rows it
  * does not match last, each in their own order. */
 export function byMatch<T>(typed: string, rows: readonly T[], name: (row: T) => string): T[] {

@@ -81,7 +81,7 @@ const base = {
   recipes: [recipe],
   narrowRows: [
     { kind: "tag" as const, name: "chicken" },
-    { kind: "category" as const, name: "Dinner", label: "Diner" },
+    { kind: "category" as const, name: "Poultry", label: "Chicken dishes" },
   ],
   searchWords: "chick",
   scroll: useTabScroll(),
@@ -116,12 +116,23 @@ describe("the typing state", () => {
     );
     fireEvent.click(screen.getByLabelText("common.completions.fill(Hoisin Chicken)"));
     fireEvent.click(screen.getByTestId("search-fill-tag-chicken"));
-    fireEvent.click(screen.getByLabelText("common.completions.fill(Diner)"));
+    fireEvent.click(screen.getByLabelText("common.completions.fill(Chicken dishes)"));
 
-    expect(onFill.mock.calls).toEqual([["Hoisin Chicken"], ["chicken"], ["Diner"]]);
+    expect(onFill.mock.calls).toEqual([["Hoisin Chicken"], ["chicken"], ["Chicken dishes"]]);
     expect(mocks.open).not.toHaveBeenCalled();
     expect(onNarrow).not.toHaveBeenCalled();
     expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it("puts no arrow on a row the field's text no longer matches, which still opens", () => {
+    mocks.open.mockClear();
+
+    render(<TypingSuggestions {...base} text="rice" />);
+
+    expect(screen.queryByLabelText("common.completions.fill(Hoisin Chicken)")).toBeNull();
+    expect(screen.queryByTestId("search-fill-tag-chicken")).toBeNull();
+    fireEvent.click(screen.getByTestId("search-suggestion-recipe-r1"));
+    expect(mocks.open).toHaveBeenCalledWith("r1");
   });
 
   it("shows a Category by its label and narrows by its stored name", () => {
@@ -129,11 +140,17 @@ describe("the typing state", () => {
 
     render(<TypingSuggestions {...base} onNarrow={onNarrow} />);
 
-    expect(screen.getByTestId("search-narrow-category-Dinner").textContent).toContain("Diner");
+    expect(screen.getByTestId("search-narrow-category-Poultry").textContent).toContain(
+      "Chicken dishes"
+    );
 
-    fireEvent.click(screen.getByTestId("search-narrow-category-Dinner"));
+    fireEvent.click(screen.getByTestId("search-narrow-category-Poultry"));
 
-    expect(onNarrow).toHaveBeenCalledWith({ kind: "category", name: "Dinner", label: "Diner" });
+    expect(onNarrow).toHaveBeenCalledWith({
+      kind: "category",
+      name: "Poultry",
+      label: "Chicken dishes",
+    });
   });
 
   it("shows the Search for row and skeletons while loading, never an empty area", () => {

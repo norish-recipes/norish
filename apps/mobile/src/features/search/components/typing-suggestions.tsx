@@ -18,7 +18,12 @@ import { usePlatform } from "@norish/shared-react/platform";
 import { recipeCardFacts } from "@norish/shared-react/recipes";
 
 import type { NarrowRow } from "../utils/search-suggestions";
-import { narrowRowKey, narrowRowName, RECIPE_SUGGESTIONS } from "../utils/search-suggestions";
+import {
+  matchesTyped,
+  narrowRowKey,
+  narrowRowName,
+  RECIPE_SUGGESTIONS,
+} from "../utils/search-suggestions";
 import { FillArrow } from "./fill-arrow";
 import { SearchScroll } from "./search-scroll";
 
@@ -72,11 +77,14 @@ function SuggestionSection({
 function RecipeRow({
   recipe,
   search,
+  typed,
   first,
   onFill,
 }: {
   recipe: RecipeDashboardDTO;
   search: string;
+  /** The field's text now: a row it no longer matches has no arrow. */
+  typed: string;
   first: boolean;
   onFill: (text: string) => void;
 }) {
@@ -96,11 +104,13 @@ function RecipeRow({
       media={<CardPhoto className="size-10 overflow-hidden rounded-xl" image={recipe.image} />}
       testID={`search-suggestion-recipe-${recipe.id}`}
       after={
-        <FillArrow
-          label={intl.formatMessage({ id: "common.completions.fill" }, { text: recipe.name })}
-          testID={`search-fill-recipe-${recipe.id}`}
-          onPress={() => onFill(recipe.name)}
-        />
+        matchesTyped(typed, recipe.name) ? (
+          <FillArrow
+            label={intl.formatMessage({ id: "common.completions.fill" }, { text: recipe.name })}
+            testID={`search-fill-recipe-${recipe.id}`}
+            onPress={() => onFill(recipe.name)}
+          />
+        ) : undefined
       }
       chevron={false}
       onPress={() => navigation.toRecipe(recipe.id)}
@@ -111,12 +121,14 @@ function RecipeRow({
 function NarrowRowView({
   row,
   search,
+  typed,
   first,
   onNarrow,
   onFill,
 }: {
   row: NarrowRow;
   search: string;
+  typed: string;
   first: boolean;
   onNarrow: (row: NarrowRow) => void;
   onFill: (text: string) => void;
@@ -128,11 +140,13 @@ function NarrowRowView({
   return (
     <CardRow
       after={
-        <FillArrow
-          label={intl.formatMessage({ id: "common.completions.fill" }, { text: name })}
-          testID={`search-fill-${narrowRowKey(row)}`}
-          onPress={() => onFill(name)}
-        />
+        matchesTyped(typed, name) ? (
+          <FillArrow
+            label={intl.formatMessage({ id: "common.completions.fill" }, { text: name })}
+            testID={`search-fill-${narrowRowKey(row)}`}
+            onPress={() => onFill(name)}
+          />
+        ) : undefined
       }
       chevron={false}
       first={first}
@@ -219,6 +233,7 @@ export function TypingSuggestions({
               first={index === 0}
               recipe={recipe}
               search={searchWords}
+              typed={text}
               onFill={onFill}
             />
           ))}
@@ -240,6 +255,7 @@ export function TypingSuggestions({
                 first={index === 0}
                 row={row}
                 search={searchWords}
+                typed={text}
                 onFill={onFill}
                 onNarrow={onNarrow}
               />
