@@ -29,7 +29,8 @@ export function Card({
 /** A card row: its label, a `value` (with a Store's dot), then a chevron where `onPress` opens a
  * choice, or `children` as the end. An `icon` or a 40 pt `media` picture goes before the label (and
  * a `hint` under it), a `leading` node (a choice's dot) before it at the row's own height; the
- * hairline above all but the `first` starts at the label. */
+ * hairline above all but the `first` starts at the label. An `after` button sits beside the
+ * pressable row, so a screen reader reaches it on its own. */
 export function CardRow({
   label,
   hint,
@@ -47,6 +48,7 @@ export function CardRow({
   testID,
   onPress,
   children,
+  after,
 }: {
   label: ReactNode;
   hint?: ReactNode;
@@ -68,14 +70,16 @@ export function CardRow({
   testID?: string;
   onPress?: () => void;
   children?: ReactNode;
+  after?: ReactNode;
 }) {
   const muted = useTokenColor("muted");
   const accentText = useTokenColor("accent-text");
   const tall = icon || media;
-  const className = `${tall ? "min-h-[60px]" : "min-h-[52px]"} flex-row items-center gap-3 px-4 ${disabled ? "opacity-40" : ""}`;
+  const className = `${tall ? "min-h-[60px]" : "min-h-[52px]"} flex-row items-center gap-3 px-4 ${after ? "flex-1" : ""} ${disabled ? "opacity-40" : ""}`;
+  const hairline = <SliceHairline first={first} tall={Boolean(tall)} />;
   const content = (
     <>
-      <SliceHairline first={first} tall={Boolean(tall)} />
+      {after ? null : hairline}
       {icon ? (
         <View className="size-10 items-center justify-center">
           <Ionicons color={accentText} name={icon} size={23} />
@@ -111,7 +115,7 @@ export function CardRow({
     </>
   );
 
-  return onPress ? (
+  const row = onPress ? (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled, selected }}
@@ -126,5 +130,15 @@ export function CardRow({
     <View className={className} testID={testID}>
       {content}
     </View>
+  );
+
+  return after ? (
+    <View className="flex-row items-center pr-4">
+      {hairline}
+      {row}
+      {after}
+    </View>
+  ) : (
+    row
   );
 }

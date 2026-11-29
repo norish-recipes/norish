@@ -21,6 +21,7 @@ import type { SectionRead } from "../utils/discover";
 import { useRecentSearches } from "../hooks/use-recent-searches";
 import { discoverSections } from "../utils/discover";
 import { quickFilters } from "../utils/search-chips";
+import { FillArrow } from "./fill-arrow";
 import { SearchScroll } from "./search-scroll";
 
 const TILE_COUNT = 4;
@@ -60,28 +61,20 @@ function RecentSection({
         {recents.map((text, index) => (
           <CardRow
             key={text}
+            after={
+              <FillArrow
+                label={intl.formatMessage({ id: "recipes.search.editRecent" }, { text })}
+                testID={`search-recent-edit-${index}`}
+                onPress={() => onEdit(text)}
+              />
+            }
             chevron={false}
             first={index === 0}
             label={text}
             leading={<Ionicons color={muted} name="time-outline" size={18} />}
             testID={`search-recent-${index}`}
             onPress={() => onRun(text)}
-          >
-            <Pressable
-              accessibilityLabel={intl.formatMessage({ id: "recipes.search.editRecent" }, { text })}
-              accessibilityRole="button"
-              hitSlop={10}
-              testID={`search-recent-edit-${index}`}
-              onPress={() => onEdit(text)}
-            >
-              <Ionicons
-                color={muted}
-                name="arrow-up"
-                size={16}
-                style={{ transform: [{ rotate: "-45deg" }] }}
-              />
-            </Pressable>
-          </CardRow>
+          />
         ))}
       </Card>
     </Section>
