@@ -35,6 +35,7 @@ export function AddGroceriesScreen() {
   const [another, setAnother] = useState(true);
   // One per grocery added, so the sheet that stays open starts the next one afresh.
   const [added, setAdded] = useState(0);
+  const [focused, setFocused] = useState(false);
   const fieldRef = useFocusOnMount<ComponentRef<typeof Input>>();
   const { detectedPattern } = useRecurrenceDetection({ itemName: form.itemName });
   const groceryName = useParsedGroceryName(form.itemName);
@@ -80,11 +81,19 @@ export function AddGroceriesScreen() {
           placeholderId="groceries.panel.editPlaceholder"
           testID="add-grocery-field"
           value={form.itemName}
+          onBlur={() => setFocused(false)}
           onChange={form.setItemName}
+          onFocus={() => setFocused(true)}
           onSubmit={submit}
         />
       }
-      keyboardBar={<CompletionBar completions={completions.offered} onFill={form.setItemName} />}
+      keyboardBar={
+        <CompletionBar
+          completions={completions.offered}
+          focused={focused}
+          onFill={form.setItemName}
+        />
+      }
       name="add-grocery"
       noStoreLabelId="groceries.mobile.automatic"
       repeat={form.confirmedPattern}

@@ -7,17 +7,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const createGrocery = vi.hoisted(() => vi.fn());
 
-type Box = { children?: ReactNode; testID?: string };
+type Box = { children?: ReactNode; testID?: string; className?: string };
 
 vi.mock("react-native", () => ({
-  View: ({ children, testID }: Box) => <div data-testid={testID}>{children}</div>,
+  View: ({ children, testID, className }: Box) => (
+    <div className={className} data-testid={testID}>
+      {children}
+    </div>
+  ),
   Text: ({ children }: Box) => <span>{children}</span>,
   Pressable: ({
     children,
     onPress,
     accessibilityLabel,
+    className,
   }: Box & { onPress?: () => void; accessibilityLabel?: string }) => (
-    <button aria-label={accessibilityLabel} onClick={onPress}>
+    <button aria-label={accessibilityLabel} className={className} onClick={onPress}>
       {children}
     </button>
   ),
@@ -63,16 +68,22 @@ vi.mock("../components/form-parts", () => ({
     value,
     completes,
     onChange,
+    onFocus,
+    onBlur,
   }: {
     value: string;
     completes?: boolean;
     onChange: (value: string) => void;
+    onFocus?: () => void;
+    onBlur?: () => void;
   }) => (
     <input
       data-completes={String(completes)}
       data-testid="add-grocery-field"
       value={value}
+      onBlur={onBlur}
       onChange={(event) => onChange(event.target.value)}
+      onFocus={onFocus}
     />
   ),
 }));
@@ -88,6 +99,7 @@ vi.mock("../components/grocery-sheet", () => ({
 const { AddGroceriesScreen } = await import("../screens/add-groceries-screen");
 const field = () => screen.getByTestId<HTMLInputElement>("add-grocery-field");
 const type = (text: string) => fireEvent.change(field(), { target: { value: text } });
+const row = () => screen.queryByTestId("grocery-completions");
 
 describe("AddGroceriesScreen Completions", () => {
   beforeEach(() => {
@@ -96,6 +108,7 @@ describe("AddGroceriesScreen Completions", () => {
 
   it("fills the whole text, amount kept, and adds nothing", () => {
     render(<AddGroceriesScreen />);
+    fireEvent.focus(field());
     type("2 mi");
 
     expect(screen.getByRole("button").textContent).toBe("Milk");
@@ -108,11 +121,43 @@ describe("AddGroceriesScreen Completions", () => {
 
   it("is the sheet's bottom row, with the field's own predictions off, gone when nothing matches", () => {
     render(<AddGroceriesScreen />);
+    fireEvent.focus(field());
 
     expect(field().dataset.completes).toBe("true");
     type("2 mi");
     expect(screen.getByTestId("sheet-bottom").textContent).toBe("Milk");
-    type("2 mil");
-    expect(screen.getByTestId("sheet-bottom").childElementCount).toBe(0);
+  });
+
+  it("keeps its row while the field is focused and nothing matches, so the sheet holds its size", () => {
+    render(<AddGroceriesScreen />);
+    fireEvent.focus(field());
+    type("2 mi");
+    type("2 mix");
+
+    expect(row()).not.toBeNull();
+    expect(row()?.textContent).toBe("");
+  });
+
+  it("shows names only while the field is focused", () => {
+    render(<AddGroceriesScreen />);
+    type("2 mi");
+    expect(row()).toBeNull();
+
+    fireEvent.focus(field());
+    expect(row()?.textContent).toBe("Milk");
+
+    fireEvent.blur(field());
+    expect(row()).toBeNull();
+  });
+
+  it("grows with the text instead of clipping it, each name at least 44 pt", () => {
+    render(<AddGroceriesScreen />);
+    fireEvent.focus(field());
+    type("2 mi");
+
+    for (const element of [row(), screen.getByRole("button")]) {
+      expect(element?.className).toContain("min-h-11");
+      expect(element?.className).not.toMatch(/(^|\s)h-11/);
+    }
   });
 });
