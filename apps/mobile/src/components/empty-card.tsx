@@ -46,7 +46,7 @@ export function EmptyCard({
         <View className="size-6 items-center justify-center">
           <Ionicons color={iconColor} name={icon} size={22} />
         </View>
-        <Text className="text-foreground min-w-0 flex-1 text-lg font-semibold">{title}</Text>
+        <Text className="text-foreground min-w-0 flex-1 text-base">{title}</Text>
       </View>
       {action ? (
         <Button
