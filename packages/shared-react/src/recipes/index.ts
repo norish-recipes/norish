@@ -26,7 +26,7 @@ export { coverMosaicColumns } from "./cover-mosaic";
 export { recipeCardFacts } from "./recipe-card-facts";
 export { useLibraryQuery } from "./use-library-query";
 export { useLibraryDiscover } from "./use-library-discover";
-export { suggestionsExcept, useLibrarySuggestions } from "./use-library-suggestions";
+export { useLibrarySuggestions } from "./use-library-suggestions";
 export {
   useAppliedLibraryFilters,
   useCookbookList,
