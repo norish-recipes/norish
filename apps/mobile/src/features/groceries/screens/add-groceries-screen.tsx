@@ -11,6 +11,7 @@ import {
   GROCERY_LOOKUP_DEBOUNCE_MS,
   useAisleChoice,
   useGroceriesMutations,
+  useGroceryCompletions,
   useGroceryFormState,
   useParsedGroceryName,
   useRecurrenceDetection,
@@ -19,6 +20,7 @@ import {
 import { useIngredientFor } from "@norish/shared-react/ingredients";
 import { useSettledText } from "@norish/shared-react/settled-text";
 
+import { CompletionBar } from "../components/completion-bar";
 import { NameField } from "../components/form-parts";
 import { GrocerySheet } from "../components/grocery-sheet";
 
@@ -43,6 +45,7 @@ export function AddGroceriesScreen() {
   const store = stores.find((candidate) => candidate.id === storeId) ?? null;
   const aisle = useAisleChoice({ groceryName, ingredientId, store, resetOn: added });
   const trimmed = form.itemName.trim();
+  const completions = useGroceryCompletions(form.itemName);
 
   const submit = () => {
     if (!trimmed) return;
@@ -71,6 +74,7 @@ export function AddGroceriesScreen() {
       detected={detectedPattern?.pattern ?? null}
       field={
         <NameField
+          completes
           fieldRef={fieldRef}
           keepsFocus={another}
           placeholderId="groceries.panel.editPlaceholder"
@@ -80,6 +84,7 @@ export function AddGroceriesScreen() {
           onSubmit={submit}
         />
       }
+      keyboardBar={<CompletionBar completions={completions.offered} onFill={form.setItemName} />}
       name="add-grocery"
       noStoreLabelId="groceries.mobile.automatic"
       repeat={form.confirmedPattern}

@@ -1,0 +1,118 @@
+// @vitest-environment jsdom
+/** The add sheet's Completions: the sheet's bottom row, directly above the keyboard. */
+import type { ReactNode } from "react";
+import React from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const createGrocery = vi.hoisted(() => vi.fn());
+
+type Box = { children?: ReactNode; testID?: string };
+
+vi.mock("react-native", () => ({
+  View: ({ children, testID }: Box) => <div data-testid={testID}>{children}</div>,
+  Text: ({ children }: Box) => <span>{children}</span>,
+  Pressable: ({
+    children,
+    onPress,
+    accessibilityLabel,
+  }: Box & { onPress?: () => void; accessibilityLabel?: string }) => (
+    <button aria-label={accessibilityLabel} onClick={onPress}>
+      {children}
+    </button>
+  ),
+}));
+vi.mock("@/lib/i18n/use-text", () => ({
+  useText: () => (id: string, values?: Record<string, string>) =>
+    values ? `${id}(${Object.values(values).join()})` : id,
+}));
+vi.mock("react-intl", () => ({
+  useIntl: () => ({ formatMessage: ({ id }: { id: string }) => id }),
+}));
+vi.mock("expo-router", () => ({ useRouter: () => ({ back: vi.fn() }) }));
+vi.mock("heroui-native", () => ({}));
+vi.mock("@/components/card", () => ({ CardRow: () => null }));
+vi.mock("@/components/switch", () => ({ Switch: () => null }));
+vi.mock("@/hooks/use-focus-on-mount", () => ({ useFocusOnMount: () => ({ current: null }) }));
+vi.mock("@norish/shared-react/ingredients", () => ({ useIngredientFor: () => null }));
+vi.mock("@norish/shared-react/settled-text", () => ({ useSettledText: (text: string) => text }));
+vi.mock("@norish/shared-react/groceries", async () => {
+  const { useState } = await import("react");
+
+  return {
+    GROCERY_LOOKUP_DEBOUNCE_MS: 0,
+    useAisleChoice: () => ({ aisleId: null, aisles: [], commit: vi.fn(), setAisleId: vi.fn() }),
+    useGroceriesMutations: () => ({ createGrocery, createRecurringGrocery: vi.fn() }),
+    useGroceryFormState: () => {
+      const [itemName, setItemName] = useState("");
+
+      return { itemName, setItemName, confirmedPattern: null, reset: () => setItemName("") };
+    },
+    useParsedGroceryName: (raw: string) => raw,
+    useRecurrenceDetection: () => ({ detectedPattern: null }),
+    useStoresQuery: () => ({ stores: [] }),
+    // The hook keeps the typed amount (its own tests); "2 mi" offers "2 milk", "2 mil" none.
+    useGroceryCompletions: (raw: string) => ({
+      offered: raw === "2 mi" ? [{ text: "Milk", fill: "2 milk" }] : [],
+      ghost: null,
+    }),
+  };
+});
+vi.mock("../components/form-parts", () => ({
+  NameField: ({
+    value,
+    completes,
+    onChange,
+  }: {
+    value: string;
+    completes?: boolean;
+    onChange: (value: string) => void;
+  }) => (
+    <input
+      data-completes={String(completes)}
+      data-testid="add-grocery-field"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  ),
+}));
+vi.mock("../components/grocery-sheet", () => ({
+  GrocerySheet: ({ field, keyboardBar }: { field: ReactNode; keyboardBar: ReactNode }) => (
+    <div>
+      {field}
+      <div data-testid="sheet-bottom">{keyboardBar}</div>
+    </div>
+  ),
+}));
+
+const { AddGroceriesScreen } = await import("../screens/add-groceries-screen");
+const field = () => screen.getByTestId<HTMLInputElement>("add-grocery-field");
+const type = (text: string) => fireEvent.change(field(), { target: { value: text } });
+
+describe("AddGroceriesScreen Completions", () => {
+  beforeEach(() => {
+    createGrocery.mockClear();
+  });
+
+  it("fills the whole text, amount kept, and adds nothing", () => {
+    render(<AddGroceriesScreen />);
+    type("2 mi");
+
+    expect(screen.getByRole("button").textContent).toBe("Milk");
+    fireEvent.click(screen.getByLabelText("common.completions.fill(2 milk)"));
+
+    expect(field().value).toBe("2 milk");
+    expect(createGrocery).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("is the sheet's bottom row, with the field's own predictions off, gone when nothing matches", () => {
+    render(<AddGroceriesScreen />);
+
+    expect(field().dataset.completes).toBe("true");
+    type("2 mi");
+    expect(screen.getByTestId("sheet-bottom").textContent).toBe("Milk");
+    type("2 mil");
+    expect(screen.getByTestId("sheet-bottom").childElementCount).toBe(0);
+  });
+});

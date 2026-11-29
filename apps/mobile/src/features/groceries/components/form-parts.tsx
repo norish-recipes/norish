@@ -18,6 +18,7 @@ export function NameField({
   testID,
   fieldRef,
   keepsFocus = false,
+  completes = false,
   onChange,
   onSubmit,
 }: {
@@ -27,6 +28,8 @@ export function NameField({
   fieldRef?: ComponentProps<typeof Input>["ref"];
   /** Return submits with the keyboard left up, for the next one. */
   keepsFocus?: boolean;
+  /** Our names take the keyboard's prediction row, so its own predictions go off. */
+  completes?: boolean;
   onChange: (value: string) => void;
   onSubmit: () => void;
 }) {
@@ -37,8 +40,10 @@ export function NameField({
       <SheetInput
         ref={fieldRef}
         accessibilityLabel={intl.formatMessage({ id: "groceries.mobile.itemLabel" })}
+        autoCorrect={!completes}
         placeholder={intl.formatMessage({ id: placeholderId })}
         returnKeyType="done"
+        spellCheck={!completes}
         submitBehavior={keepsFocus ? "submit" : "blurAndSubmit"}
         testID={testID}
         value={value}

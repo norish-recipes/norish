@@ -42,6 +42,7 @@ export function GrocerySheet({
   onConfirmDetected,
   onRepeat,
   trailingRows,
+  keyboardBar,
   actions,
 }: {
   /** The testID prefix: `<name>-sheet`. */
@@ -68,6 +69,8 @@ export function GrocerySheet({
   onConfirmDetected: () => void;
   onRepeat: (pattern: RecurrencePattern | null) => void;
   trailingRows?: ReactNode;
+  /** The sheet's bottom row, after the body: directly above the keyboard. */
+  keyboardBar?: ReactNode;
   /** The form view's header: its confirm, Save, and any other actions. */
   actions: SheetActions;
 }) {
@@ -146,6 +149,7 @@ export function GrocerySheet({
             {trailingRows}
           </Card>
         </SheetBody>
+        {keyboardBar}
       </Sheet>
     ),
     repeat: (
