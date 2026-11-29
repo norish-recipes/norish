@@ -34,7 +34,7 @@ The server admin sets the Permission Policy under **Settings**, **Admin**, **Per
 
 A household admin can share recipes and cookbooks, the meal plan, or both with another household for a chosen time. Under the Everyone view policy, only the meal plan can be shared this way. Groceries and the pantry are never shared.
 
-Members can see both **Shared with** and **Shared with us** under **Settings**, **Household**. Only household admins can create, change, extend, end or accept a share. On web, choose **Share** in **Shared with**. In the app, choose **Share with a household**. Select what to share and choose 1 day, 1 week, 1 month, 1 year or forever, then choose **Create invite**. The time starts when the other household's admin accepts.
+Under **Settings**, **Household**, members see **Shared with us** when another household shares with theirs. Members see **Shared with** when their household shares with another, and household admins always see it. Only household admins can create, change, extend, end or accept a share. On web, choose **Share** in **Shared with**. In the app, choose **Share with a household**. Select what to share and choose 1 day, 1 week, 1 month, 1 year or forever, then choose **Create invite**. The time starts when the other household's admin accepts.
 
 Send the invite link to the other household's admin, who can open it and choose **Accept**. The link works once and expires after 24 hours. It is shown only when created, so make a new invite link if you lose it. On a phone, choose **Open in app** on the invite page to open it in Norish.
 
