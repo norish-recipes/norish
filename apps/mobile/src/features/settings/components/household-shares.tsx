@@ -1,8 +1,6 @@
 import React from "react";
 import { View } from "react-native";
-import { EmptyCard } from "@/components/empty-card";
 import { HouseholdMark } from "@/components/household-mark";
-import { SectionLabel } from "@/components/section-label";
 import { useText } from "@/lib/i18n/use-text";
 import { useRouter } from "expo-router";
 import { Skeleton } from "heroui-native";
@@ -75,33 +73,19 @@ function ShareRow({ share, side }: { share: HouseholdShareView; side: Side }) {
   );
 }
 
-/** One list under its label: its rows and the admin's Share row, else the empty card. */
+/** One list under its label: its rows and the admin's Share row. With neither, nothing shows. */
 function ShareList({
   title,
-  empty,
   side,
   shares,
   children,
 }: {
   title: string;
-  empty: string;
   side: Side;
   shares: HouseholdShareView[];
   children?: React.ReactNode;
 }) {
-  if (shares.length === 0 && !children) {
-    return (
-      <View className="gap-1.5 pt-4">
-        <SectionLabel>{title}</SectionLabel>
-        <EmptyCard
-          icon={side === "given" ? "share-outline" : "download-outline"}
-          placement="sheet"
-          testID={`settings-household-shares-${side}-empty`}
-          title={empty}
-        />
-      </View>
-    );
-  }
+  if (shares.length === 0 && !children) return null;
 
   return (
     <SettingsGroup title={title}>
@@ -131,12 +115,7 @@ export function HouseholdShares() {
 
   return (
     <>
-      <ShareList
-        empty={text(`${SHARE_SETTINGS}.given.empty`)}
-        shares={given}
-        side="given"
-        title={text(`${SHARE_SETTINGS}.given.title`)}
-      >
+      <ShareList shares={given} side="given" title={text(`${SHARE_SETTINGS}.given.title`)}>
         {isAdmin ? (
           <SettingsRow
             write
@@ -148,7 +127,6 @@ export function HouseholdShares() {
         ) : null}
       </ShareList>
       <ShareList
-        empty={text(`${SHARE_SETTINGS}.received.empty`)}
         shares={received}
         side="received"
         title={text(`${SHARE_SETTINGS}.received.title`)}
