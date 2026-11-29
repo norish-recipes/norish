@@ -1,7 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChipButton } from "@/components/shared/chip-button";
 import { Kbd } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -61,6 +61,20 @@ export function useCompletionField({
     overlay.style.visibility = ghostFits() ? "" : "hidden";
   });
 
+  // The key checks the fit live; a resize re-renders so the shown ghost agrees with it.
+  const [, setSize] = useState(0);
+
+  useEffect(() => {
+    const input = inputRef.current;
+
+    if (!input) return;
+    const observer = new ResizeObserver(() => setSize((n) => n + 1));
+
+    observer.observe(input);
+
+    return () => observer.disconnect();
+  }, [inputRef]);
+
   const trackCaret = (input: HTMLInputElement) =>
     setCaretAtEnd(
       input.selectionStart === input.value.length && input.selectionEnd === input.value.length
@@ -85,7 +99,16 @@ export function useCompletionField({
       onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
         const accept = rtl ? "ArrowLeft" : "ArrowRight";
 
-        if (e.key !== accept || e.shiftKey || e.nativeEvent.isComposing || !ghost || !ghostFits()) {
+        if (
+          e.key !== accept ||
+          e.shiftKey ||
+          e.altKey ||
+          e.ctrlKey ||
+          e.metaKey ||
+          e.nativeEvent.isComposing ||
+          !ghost ||
+          !ghostFits()
+        ) {
           return;
         }
 
@@ -121,7 +144,7 @@ export function GhostText({
     >
       <span className="invisible">{ghost.typed}</span>
       <span className="text-muted">{ghost.suffix}</span>
-      <Kbd className="ms-2 shrink-0">
+      <Kbd className="border-border bg-background ms-2 shrink-0 border">
         <Kbd.Abbr keyValue={ghost.rtl ? "left" : "right"} />
       </Kbd>
     </div>

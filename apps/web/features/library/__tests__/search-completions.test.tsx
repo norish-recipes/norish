@@ -1,5 +1,5 @@
 import SearchInput from "@/features/library/components/header/search-input";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -112,6 +112,44 @@ describe("Library search Completions", () => {
 
     await user.keyboard("{ArrowRight}");
     expect(field).toHaveValue("tik");
+  });
+
+  it.each(["altKey", "ctrlKey", "metaKey"])("leaves → alone with %s held", async (modifier) => {
+    const user = userEvent.setup();
+    const { field } = renderSearch();
+
+    await user.type(field, "tik");
+    fireEvent.keyDown(field, { key: "ArrowRight", [modifier]: true });
+    expect(field).toHaveValue("tik");
+  });
+
+  it("hides the ghost when the field resizes until it no longer fits", async () => {
+    const resized: Array<() => void> = [];
+
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          resized.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+    const user = userEvent.setup();
+    const { field } = renderSearch();
+
+    await user.type(field, "tik");
+    expect(ghost()).toBeVisible();
+
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(500);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(200);
+    act(() => resized.forEach((callback) => callback()));
+    expect(ghost()).not.toBeVisible();
+
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   describe("text too long to fit with its ghost", () => {
