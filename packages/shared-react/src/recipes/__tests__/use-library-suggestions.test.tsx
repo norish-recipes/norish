@@ -3,10 +3,10 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestWrapper } from "@norish/shared-react/platform/testing";
-import { SUGGEST_TEXT_MAX } from "@norish/shared/contracts/zod";
+import { MAX_FILTER_INGREDIENTS, SUGGEST_TEXT_MAX } from "@norish/shared/contracts/zod";
 
 import { resetTRPCFake, serveTRPC } from "../../trpc/testing";
-import { useLibrarySuggestions } from "../use-library-suggestions";
+import { suggestionsExcept, useLibrarySuggestions } from "../use-library-suggestions";
 
 vi.mock("../../trpc", async () => (await import("../../trpc/testing")).mockTRPC());
 
@@ -44,5 +44,24 @@ describe("useLibrarySuggestions", () => {
     expect(asked).toHaveLength(0);
     expect(result.current.isLoading).toBe(false);
     expect(result.current.isError).toBe(false);
+  });
+});
+
+describe("what the suggestions leave out", () => {
+  it("names the applied Ingredients and Tags, so the server caps what is left", () => {
+    expect(suggestionsExcept({ ingredients: ["chicken"], searchTags: ["Soup"] })).toEqual({
+      exceptIngredientIds: ["chicken"],
+      exceptTags: ["Soup"],
+    });
+  });
+
+  it("stays within what the server takes; the rows still drop the rest", () => {
+    const tags = Array.from({ length: MAX_FILTER_INGREDIENTS + 5 }, (_, i) => `tag ${i}`);
+    const except = suggestionsExcept({
+      ingredients: [],
+      searchTags: ["a".repeat(SUGGEST_TEXT_MAX + 1), ...tags],
+    });
+
+    expect(except.exceptTags).toEqual(tags.slice(0, MAX_FILTER_INGREDIENTS));
   });
 });

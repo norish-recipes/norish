@@ -22,9 +22,9 @@ const TOP_RESULTS = 5;
 export function useSearchCompletions(typed: string, enabled: boolean): Completions {
   const locale = useLocale();
   const categoryLabel = useCategoryLabel();
-  const applied = useLibraryFilters((state) => state.filters.rawInput);
+  const filters = useLibraryFilters((state) => state.filters);
   const { recipes } = useLibraryList({ enabled });
-  const { data: names } = useLibrarySuggestions(applied, enabled);
+  const { data: names } = useLibrarySuggestions(filters.rawInput, enabled, filters);
 
   if (!enabled) return { offered: [], ghost: null };
 
