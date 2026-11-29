@@ -6,10 +6,17 @@
 
 **Blocked by:** 01, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] **Candidates:** top-result titles from `useLibraryList`, then ingredient, tag and category names from `useLibrarySuggestions`, through the match rule.
-- [ ] **Keys:** → at the end accepts the ghost text; Tab always moves focus, into the Completion buttons first; Enter never takes the ghost text.
-- [ ] **Fill only:** accepting or clicking a Completion sets the text and the search runs as if typed. An ingredient or tag stays text, never a filter chip.
-- [ ] **Stale:** a Completion shows only while it matches the field's current text.
-- [ ] **Tests:** jsdom for keys and stale answers; E2E: type "tik", →, the field reads the title and the results match.
+- [x] **Candidates:** top-result titles from `useLibraryList`, then ingredient, tag and category names from `useLibrarySuggestions`, through the match rule.
+- [x] **Keys:** → at the end accepts the ghost text; Tab always moves focus, into the Completion buttons first; Enter never takes the ghost text.
+- [x] **Fill only:** accepting or clicking a Completion sets the text and the search runs as if typed. An ingredient or tag stays text, never a filter chip.
+- [x] **Stale:** a Completion shows only while it matches the field's current text.
+- [x] **Tests:** jsdom for keys and stale answers; E2E: type "tik", →, the field reads the title and the results match.
+
+## Comments
+
+- `useSearchCompletions` (web Library hook) feeds `completionsFor` the first five result titles from the grid's own `useLibraryList` read, then ingredient (locale name), tag and Category (shown label) names from `library.suggest` for the applied text; no new read. Buttons show and fill the `fill` ("Fill tikka masala").
+- Completions are on in the Library only (`<SearchInput completions />`); the cookbook page's search has none, since its results are the cookbook's members, not the Library's.
+- So Tab from the field reaches the Completions first, they follow the field in the DOM under it and Clear comes after them; Filters sits beside the field row. Ghost text shows only while the field has focus.
+- Clicking a Completion fills the field, returns focus to it, and the 300 ms debounce runs the search as typing does.
