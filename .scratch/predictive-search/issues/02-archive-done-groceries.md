@@ -49,7 +49,7 @@
 ### Gatekeeper
 
 - Decided by Mike on 2026-11-27: every bulk removal remembers, deleting one grocery is the only hard delete. Neither app has a selection mode for groceries.
-- Decided by the gatekeeper after three review passes on the flag design: Archived Groceries live in their own table; the groceries table holds only what is on the list.
+- Decided by the gatekeeper after three review passes on the flag design: Archived Groceries live in their own table; the groceries table holds only what is on the list. Confirmed by the maintainer on 2026-11-29: the separate table stays.
 - Rejected: restricting `groceries.delete` to one id (Pantry undo deletes the rows one add made); renaming the `deleted` event and `deletedGroceryIds`; the `as User` / `as never` casts in the trpc tests (no shoehorn there).
 - Open for Mike: older installed clients and a `groceries.deleteDone` queued before the upgrade (parked, no shim). The two races found here (an add merging into a line deleted meanwhile; a late create answer re-inserting a removed row) are fixed in ticket 10.
 - Exit gate green at 275a69b1a, the four realtime E2E tests included.
