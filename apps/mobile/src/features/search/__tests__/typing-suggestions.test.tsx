@@ -16,6 +16,7 @@ type RowProps = Box & { label?: ReactNode; after?: ReactNode; onPress?: () => vo
 type Label = { accessibilityLabel?: string };
 
 vi.mock("react-native", () => ({
+  I18nManager: { isRTL: false },
   ScrollView: ({ children, testID }: Box) => <div data-testid={testID}>{children}</div>,
   View: ({ children }: Box) => <div>{children}</div>,
   Text: ({ children }: Box) => <span>{children}</span>,

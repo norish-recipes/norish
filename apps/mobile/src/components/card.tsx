@@ -133,7 +133,7 @@ export function CardRow({
   );
 
   return after ? (
-    <View className="flex-row items-center pr-4">
+    <View className="flex-row items-center pr-0.5">
       {hairline}
       {row}
       {after}

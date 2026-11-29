@@ -1,9 +1,10 @@
 import React from "react";
-import { Pressable } from "react-native";
+import { I18nManager, Pressable } from "react-native";
 import { Ionicons } from "@/components/icon";
 import { useTokenColor } from "@/hooks/use-token-color";
 
-/** The ↖ after a row that puts its text in the search field to edit, without searching. */
+/** The ↖ after a row that puts its text in the search field to edit, without searching. It points
+ * at the field's start, top-right where the layout mirrors. */
 export function FillArrow({
   label,
   testID,
@@ -19,7 +20,7 @@ export function FillArrow({
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
-      hitSlop={10}
+      className="size-11 items-center justify-center"
       testID={testID}
       onPress={onPress}
     >
@@ -27,7 +28,7 @@ export function FillArrow({
         color={muted}
         name="arrow-up"
         size={16}
-        style={{ transform: [{ rotate: "-45deg" }] }}
+        style={{ transform: [{ rotate: I18nManager.isRTL ? "45deg" : "-45deg" }] }}
       />
     </Pressable>
   );
