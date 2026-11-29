@@ -171,6 +171,7 @@ describe("createCacheManager", () => {
     const householdKey = keys.households.get.queryKey();
     const profileKey = keys.user.get.queryKey();
     const recipeKey = keys.recipes.get.queryKey({ id: "r1" });
+    const namesKey = keys.groceries.names.queryKey();
     const inHousehold = (id: string) => ({ household: { id }, currentUserId: "u1" });
     const storedKeys = async () =>
       (await persisted(storage, "u1")).map((query) => JSON.stringify(query.queryKey)).sort();
@@ -184,13 +185,16 @@ describe("createCacheManager", () => {
       client.setQueryData(householdKey, inHousehold("h1"));
       client.setQueryData(profileKey, { name: "Me" } as never);
       client.setQueryData(recipeKey, { id: "r1" } as never);
+      // The grocery names, read only while a name is typed, so inactive at the change.
+      client.setQueryData(namesKey, ["Milk"]);
       await vi.advanceTimersByTimeAsync(SAVED_MS);
-      expect(await storedKeys()).toHaveLength(3);
+      expect(await storedKeys()).toHaveLength(4);
 
       client.setQueryData(householdKey, inHousehold("h2"));
       await vi.advanceTimersByTimeAsync(SAVED_MS);
 
       expect(client.getQueryData(recipeKey)).toBeUndefined();
+      expect(client.getQueryData(namesKey)).toBeUndefined();
       expect(client.getQueryData(profileKey)).toEqual({ name: "Me" });
       expect(await storedKeys()).toEqual(
         [householdKey, profileKey].map((key) => JSON.stringify(key)).sort()
