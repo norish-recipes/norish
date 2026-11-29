@@ -19,8 +19,8 @@ Typing a recipe search or a grocery name means typing every letter, even for the
 While typing, Norish offers up to three Completions. Choosing one fills the field and does nothing else.
 
 - **Where:** web Library search, mobile Search, the web add-grocery panel and the mobile add-groceries sheet. Pickers (ingredient picker, store-product ComboBox, cookbook pickers, mini-recipes, admin model picker) are out of scope.
-- **Web:** the best Completion that continues the typed text shows as ghost text after it; Tab or → at the end of the text accepts it. Up to three Completions show as plain buttons after the field.
-- **Mobile:** no ghost text. Search's typing-suggestion rows each get a ↖ fill arrow; the add-groceries sheet gets a row of up to three chips under the name field.
+- **Web:** the best Completion that continues the typed text shows as ghost text after it; → at the end of the text accepts it. Up to three Completions show as plain buttons after the field.
+- **Mobile:** no ghost text. Search's typing-suggestion rows each get a ↖ fill arrow that fills the row's whole text; the add-groceries sheet shows up to three names in a bar on top of the keyboard (`InputAccessoryView`), where the keyboard's own predictions would be; the name field turns those predictions off.
 - **Groceries:** every bulk removal remembers the groceries it deletes as Archived Groceries. Grocery Completions come from every grocery the household still has, on the list or archived.
 
 ## Decisions
@@ -57,13 +57,13 @@ One pure function, used by every field. Matching ignores case.
 
 ### Keyboard (web)
 
-- Tab or → at the end of the text accepts the ghost text. Tab without ghost text moves focus as usual, into the Completion buttons.
+- → at the end of the text accepts the ghost text. Tab always moves focus as usual, into the Completion buttons first: ghost text is hidden from screen readers, so Tab never accepts it.
 - Enter submits exactly what was typed, never the ghost text.
 - The Completions are plain buttons in tab order. No arrow-key list.
 
 ### Design and accessibility
 
-A new claude.ai Design canvas (ticket 01) settles the look of all four fields and their accessibility before any UI is built. Starting point: ghost text hidden from screen readers, Completions as labelled buttons, no live announcement.
+The canvas (https://claude.ai/artifact/7QoJAYe5UwXTqKx9mv3oxo, ticket 01) settles the look of all four fields and their accessibility; Mike picked direction A on 2026-11-29. Ghost text is hidden from screen readers, Completions are labelled buttons ("Fill 2 milk"), nothing is announced. iOS has no API for an app's own words in the keyboard's prediction bar, so the mobile grocery names take that row in a bar of our own. Sizes on the canvas are indicative: the app's own components and default sizes win.
 
 ## Out of scope
 
