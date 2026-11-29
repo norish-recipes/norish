@@ -4,6 +4,7 @@ import { useCategoryLabel } from "@/lib/category-display";
 import { useLocale } from "next-intl";
 
 import type { Completions } from "@norish/shared/lib/completions";
+import { useConnectivity } from "@norish/shared-react/offline/react";
 import {
   useLibraryFilters,
   useLibraryList,
@@ -17,7 +18,7 @@ const TOP_RESULTS = 5;
 
 /**
  * The Completions for the search field's text: the top results' titles, then the Ingredient, Tag
- * and Category names, from the reads the search already makes for the applied text.
+ * and Category names, from the reads the search already makes for the applied text. None offline.
  */
 export function useSearchCompletions(typed: string, enabled: boolean): Completions {
   const locale = useLocale();
@@ -25,8 +26,9 @@ export function useSearchCompletions(typed: string, enabled: boolean): Completio
   const filters = useLibraryFilters((state) => state.filters);
   const { recipes } = useLibraryList({ enabled });
   const { data: names } = useLibrarySuggestions(filters.rawInput, enabled, filters);
+  const { isOffline } = useConnectivity();
 
-  if (!enabled) return { offered: [], ghost: null };
+  if (!enabled || isOffline) return { offered: [], ghost: null };
 
   return completionsFor(typed, [
     ...recipes.slice(0, TOP_RESULTS).map((recipe) => recipe.name),

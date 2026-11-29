@@ -7,6 +7,7 @@ import { LibraryFiltersProvider, useLibraryList } from "@norish/shared-react/rec
 import { DEFAULT_PERSISTED_RECIPE_FILTERS } from "@norish/shared/contracts/filter-contract";
 
 const reads = vi.hoisted(() => ({
+  offline: false,
   locale: "en",
   library: [] as string[],
   names: { ingredients: [], tags: [] as string[], categories: [] as string[] },
@@ -16,6 +17,11 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key: string, values?: { text: string }) =>
     values ? `${key} ${values.text}` : key,
   useLocale: () => reads.locale,
+}));
+
+vi.mock("@norish/shared-react/offline/react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@norish/shared-react/offline/react")>()),
+  useConnectivity: () => ({ isOffline: reads.offline }),
 }));
 
 vi.mock("@/features/library/components/filters", () => ({ Filters: () => null }));
@@ -72,6 +78,7 @@ const completions = () => screen.queryByRole("group", { name: "label" });
 
 describe("Library search Completions", () => {
   beforeEach(() => {
+    reads.offline = false;
     reads.locale = "en";
     reads.library = ["Chicken tikka masala", "Aloo tikki"];
     reads.names = { ingredients: [], tags: [], categories: [] };
@@ -89,6 +96,16 @@ describe("Library search Completions", () => {
     await user.keyboard("{ArrowRight}");
     expect(field).toHaveValue("tikka masala");
     await waitFor(() => expect(shown()).toEqual(["Chicken tikka masala"]));
+  });
+
+  it("offers nothing offline, from the cached reads either", async () => {
+    reads.offline = true;
+    const user = userEvent.setup();
+    const { field } = renderSearch();
+
+    await user.type(field, "tik");
+    expect(ghost()).not.toBeInTheDocument();
+    expect(completions()).not.toBeInTheDocument();
   });
 
   it("shows no ghost and leaves → alone when the caret is not at the end", async () => {
