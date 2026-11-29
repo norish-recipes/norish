@@ -504,6 +504,8 @@ export class ProductionStack {
       INGREDIENT_CATALOGUE_URL: "",
       // The fake shop and recipe pages answer on loopback.
       ALLOW_PRIVATE_ADDRESSES: "true",
+      // Every bundled language, whatever a developer's own env file enables.
+      ENABLED_LOCALES: "",
       ...this.options.environment,
     };
   }
