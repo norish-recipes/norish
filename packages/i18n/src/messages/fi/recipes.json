@@ -237,6 +237,9 @@
     "optional": "(valinnainen)",
     "sourceUrl": "Lähdeosoite",
     "sourceUrlPlaceholder": "https://example.com/resepti",
+    "youtubeVideo": "YouTube-video",
+    "youtubeVideoPlaceholder": "https://www.youtube.com/watch?v=…",
+    "youtubeVideoHelp": "Näytetään ensimmäisenä reseptin kuvien kanssa. Se toistuu vain, kun joku painaa toistopainiketta.",
     "measurementSystemNote": "Tunnistamme mittajärjestelmän automaattisesti ainesosistasi, mutta voit ohittaa sen tässä.",
     "measurementSystemEditNote": " Huom: Tämä päivittää järjestelmän nimen, mutta ei muunna yksiköitä. Käytä Muunna-toimintoa tallennuksen jälkeen.",
     "createRecipe": "Luo resepti",
@@ -261,6 +264,10 @@
       "play": "Toista",
       "pause": "Tauko"
     },
+    "youtube": {
+      "play": "Toista video",
+      "title": "YouTube-video"
+    },
     "recipeImage": "Reseptin kuva",
     "closeViewer": "Sulje kuvanäkymä",
     "photoOf": "Kuva {current}/{total}"
@@ -269,7 +276,8 @@
     "nameRequired": "Reseptin nimi on pakollinen",
     "ingredientsRequired": "Vähintään yksi ainesosa vaaditaan",
     "stepsRequired": "Vähintään yksi työvaihe vaaditaan",
-    "servingsMin": "Annoksia on oltava vähintään 1"
+    "servingsMin": "Annoksia on oltava vähintään 1",
+    "youtubeInvalid": "Tämä ei ole linkki YouTube-videoon"
   },
   "nutrition": {
     "title": "Ravintosisältö",

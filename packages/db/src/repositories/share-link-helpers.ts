@@ -136,6 +136,7 @@ export function mapRecipeToPublicRecipeView(
     // The Dish Colour travels to the share page so a shared link tints the
     // way the app does (ADR-0023); it stays a colour, never a media URL.
     dishColor: recipe.dishColor ?? null,
+    youtubeVideoId: recipe.youtubeVideoId ?? null,
     servings: recipe.servings,
     prepMinutes: recipe.prepMinutes ?? null,
     cookMinutes: recipe.cookMinutes ?? null,

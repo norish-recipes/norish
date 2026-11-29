@@ -236,6 +236,7 @@ describe("RecipeForm categories", () => {
     originRegion: null,
     provenanceNote: null,
     dishColor: null,
+    youtubeVideoId: null,
     cuisines: [],
     createdAt: new Date("2026-05-01T10:00:00.000Z"),
     updatedAt: new Date("2026-05-01T10:00:00.000Z"),

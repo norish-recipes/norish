@@ -237,6 +237,9 @@
     "optional": "(opcional)",
     "sourceUrl": "URL de origem",
     "sourceUrlPlaceholder": "https://example.com/recipe",
+    "youtubeVideo": "Vídeo do YouTube",
+    "youtubeVideoPlaceholder": "https://www.youtube.com/watch?v=…",
+    "youtubeVideoHelp": "Aparece primeiro junto às fotos da receita. Só é reproduzido quando alguém aperta o play.",
     "measurementSystemNote": "Detectamos automaticamente o sistema de medidas a partir dos ingredientes, mas você pode substituí-lo aqui.",
     "measurementSystemEditNote": " Observação: isso atualiza o rótulo do sistema, mas não converte unidades. Use a ação Converter depois de salvar.",
     "createRecipe": "Criar receita",
@@ -261,6 +264,10 @@
       "play": "Reproduzir",
       "pause": "Pausar"
     },
+    "youtube": {
+      "play": "Reproduzir vídeo",
+      "title": "Vídeo do YouTube"
+    },
     "recipeImage": "Imagem da receita",
     "closeViewer": "Fechar visualizador de imagens",
     "photoOf": "Foto {current} de {total}"
@@ -269,7 +276,8 @@
     "nameRequired": "O nome da receita é obrigatório",
     "ingredientsRequired": "É necessário pelo menos um ingrediente",
     "stepsRequired": "É necessária pelo menos uma etapa",
-    "servingsMin": "As porções devem ser pelo menos 1"
+    "servingsMin": "As porções devem ser pelo menos 1",
+    "youtubeInvalid": "Isso não é um link para um vídeo do YouTube"
   },
   "nutrition": {
     "title": "Nutrição",

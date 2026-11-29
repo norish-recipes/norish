@@ -22,6 +22,7 @@ const view: PublicRecipeViewDTO = {
   notes: null,
   url: null,
   dishColor: null,
+  youtubeVideoId: null,
   servings: 2,
   prepMinutes: null,
   cookMinutes: null,

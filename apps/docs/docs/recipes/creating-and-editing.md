@@ -51,6 +51,17 @@ Choose **Amount…** on the chip to change the quantity. Tap the chip to remove 
 Linked amounts scale with servings. **Link Ingredients to Steps** in the
 recipe menu fills steps that have no links.
 
+## YouTube video
+
+Paste a YouTube link into **YouTube video**, under the recipe's photos. Watch
+links, `youtu.be` links and Shorts all work. The video becomes the first slide of
+the recipe's photos, ahead of everything else. It never plays by itself: on the
+web it starts in place when you press play, and in the mobile app play opens it in
+YouTube. To remove it, clear the field and save. The field is optional, and a
+recipe holds one YouTube video.
+
+![A recipe page whose photos open with its YouTube video](/img/screenshots/recipe-youtube-video.png)
+
 ## Recipe origin
 
 Set the country, region, cuisines and note in the provenance fields. The

@@ -23,6 +23,7 @@ import { usePageRoutes } from "../hooks/use-page-routes";
 import { useServerVideoPlayer } from "../hooks/use-server-video-player";
 import { heroItems } from "../utils/hero-items";
 import { pageAt } from "../utils/viewer-pages";
+import { YouTubePage } from "./youtube-page";
 
 export const HERO_HEIGHT = 430;
 
@@ -223,7 +224,7 @@ export function RecipeHero({
   pageColor,
   onDoubleTap,
 }: {
-  recipe: Pick<FullRecipeDTO, "id" | "images" | "videos" | "name">;
+  recipe: Pick<FullRecipeDTO, "id" | "images" | "videos" | "name" | "youtubeVideoId">;
   pageColor: string;
   onDoubleTap?: () => void;
 }) {
@@ -274,7 +275,17 @@ export function RecipeHero({
           }
         >
           {items.map((item) =>
-            item.kind === "image" ? (
+            item.kind === "youtube" ? (
+              <YouTubePage
+                key={item.key}
+                height={HERO_HEIGHT}
+                playTop={150}
+                videoId={item.videoId}
+                width={width}
+              >
+                <Fade color={pageColor} />
+              </YouTubePage>
+            ) : item.kind === "image" ? (
               <View key={item.key} style={{ width, height: HERO_HEIGHT }}>
                 <ServerImage
                   accessibilityLabel={recipe.name}

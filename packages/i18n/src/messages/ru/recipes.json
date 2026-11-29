@@ -237,6 +237,9 @@
     "optional": "(необязательно)",
     "sourceUrl": "URL источника",
     "sourceUrlPlaceholder": "https://example.com/recipe",
+    "youtubeVideo": "Видео на YouTube",
+    "youtubeVideoPlaceholder": "https://www.youtube.com/watch?v=…",
+    "youtubeVideoHelp": "Показывается первым среди фото рецепта. Воспроизводится, только когда кто-то нажмёт «Воспроизвести».",
     "measurementSystemNote": "Мы автоматически определяем систему мер по ингредиентам, но вы можете изменить её здесь.",
     "measurementSystemEditNote": " Примечание: это меняет только подпись системы и не конвертирует единицы. После сохранения используйте действие «Преобразовать».",
     "createRecipe": "Создать рецепт",
@@ -261,6 +264,10 @@
       "play": "Воспроизвести",
       "pause": "Пауза"
     },
+    "youtube": {
+      "play": "Воспроизвести видео",
+      "title": "Видео на YouTube"
+    },
     "recipeImage": "Изображение рецепта",
     "closeViewer": "Закрыть просмотр изображения",
     "photoOf": "Фото {current} из {total}"
@@ -269,7 +276,8 @@
     "nameRequired": "Название рецепта обязательно",
     "ingredientsRequired": "Нужен хотя бы один ингредиент",
     "stepsRequired": "Нужен хотя бы один шаг",
-    "servingsMin": "Количество порций должно быть не меньше 1"
+    "servingsMin": "Количество порций должно быть не меньше 1",
+    "youtubeInvalid": "Это не ссылка на видео YouTube"
   },
   "nutrition": {
     "title": "Пищевая ценность",

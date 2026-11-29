@@ -11,9 +11,11 @@ import { cssMediaControlBare } from "@norish/web/config/css-tokens";
 
 import ImageLightbox from "./image-lightbox";
 import VideoPlayer from "./video-player";
+import YouTubeEmbed from "./youtube-embed";
 
 export interface MediaItem {
-  type: "image" | "video";
+  /** `youtube` items carry the video id as `src` (ADR-0046). */
+  type: "image" | "video" | "youtube";
   src: string;
   thumbnail?: string | null;
   duration?: number | null;
@@ -23,6 +25,7 @@ export interface MediaItem {
 
 /** Recipe media data shape for buildMediaItems */
 interface RecipeMedia {
+  youtubeVideoId?: string | null;
   videos?: Array<{
     id?: string;
     video: string;
@@ -43,6 +46,11 @@ interface RecipeMedia {
  */
 export function buildMediaItems(recipe: RecipeMedia): MediaItem[] {
   const items: MediaItem[] = [];
+
+  // The YouTube video leads the hero, ahead of every stored photo and video.
+  if (recipe.youtubeVideoId) {
+    items.push({ type: "youtube", src: recipe.youtubeVideoId, order: -1 });
+  }
 
   // Add videos with their order
   if (recipe.videos) {
@@ -120,10 +128,9 @@ function MediaCarouselSlides({
 
     onActiveItemChange?.(activeItem, safeIndex);
 
-    if (activeItem.type !== "video") {
-      onActiveVideoControlsVisibilityChange?.(false);
-      onActiveVideoFullscreenChange?.(null);
-    }
+    if (activeItem.type !== "video") onActiveVideoControlsVisibilityChange?.(false);
+    // A video or YouTube slide reports its own fullscreen; an image has none.
+    if (activeItem.type === "image") onActiveVideoFullscreenChange?.(null);
   }, [
     onActiveItemChange,
     onActiveVideoControlsVisibilityChange,
@@ -144,7 +151,16 @@ function MediaCarouselSlides({
           className="h-full"
         >
           <div className={mediaBoxClassName}>
-            {item.type === "video" ? (
+            {item.type === "youtube" ? (
+              <YouTubeEmbed
+                className="h-full w-full"
+                isActive={index === safeIndex}
+                videoId={item.src}
+                onFullscreenAvailabilityChange={
+                  index === safeIndex ? onActiveVideoFullscreenChange : undefined
+                }
+              />
+            ) : item.type === "video" ? (
               <VideoPlayer
                 className="h-full w-full"
                 duration={item.duration}
@@ -205,9 +221,10 @@ export default function MediaCarousel({
 
   const t = useTranslations("recipes.carousel");
 
-  // Sort items: order ascending, then videos before images
+  // Sort items: the YouTube video first, then order ascending, then videos before images
   const sortedItems = useMemo(() => {
     return [...items].sort((a, b) => {
+      if ((a.type === "youtube") !== (b.type === "youtube")) return a.type === "youtube" ? -1 : 1;
       if (a.order !== b.order) return a.order - b.order;
       if (a.type !== b.type) return a.type === "video" ? -1 : 1;
 
@@ -234,10 +251,9 @@ export default function MediaCarousel({
 
     onActiveItemChange?.(activeItem, 0);
 
-    if (activeItem.type !== "video") {
-      onActiveVideoControlsVisibilityChange?.(false);
-      onActiveVideoFullscreenChange?.(null);
-    }
+    if (activeItem.type !== "video") onActiveVideoControlsVisibilityChange?.(false);
+    // A video or YouTube slide reports its own fullscreen; an image has none.
+    if (activeItem.type === "image") onActiveVideoFullscreenChange?.(null);
   }, [
     onActiveItemChange,
     onActiveVideoControlsVisibilityChange,
@@ -297,7 +313,13 @@ export default function MediaCarousel({
         <div
           className={`relative w-full overflow-hidden ${roundedClass} ${aspectRatioClass} ${className}`}
         >
-          {item.type === "video" ? (
+          {item.type === "youtube" ? (
+            <YouTubeEmbed
+              className="h-full w-full"
+              videoId={item.src}
+              onFullscreenAvailabilityChange={onActiveVideoFullscreenChange}
+            />
+          ) : item.type === "video" ? (
             <VideoPlayer
               className="h-full w-full"
               duration={item.duration}

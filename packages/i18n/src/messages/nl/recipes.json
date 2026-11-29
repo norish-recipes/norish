@@ -237,6 +237,9 @@
     "optional": "(optioneel)",
     "sourceUrl": "Bron URL",
     "sourceUrlPlaceholder": "https://voorbeeld.com/recept",
+    "youtubeVideo": "YouTube-video",
+    "youtubeVideoPlaceholder": "https://www.youtube.com/watch?v=…",
+    "youtubeVideoHelp": "Wordt als eerste bij de foto's van het recept getoond. Speelt pas af als iemand op afspelen drukt.",
     "measurementSystemNote": "We detecteren automatisch het meetsysteem van je ingrediënten, maar je kunt het hier overschrijven.",
     "measurementSystemEditNote": " Opmerking: Dit werkt het systeemlabel bij, maar converteert geen eenheden. Gebruik de Converteer-actie na het opslaan.",
     "createRecipe": "Recept Maken",
@@ -261,6 +264,10 @@
       "play": "Afspelen",
       "pause": "Pauzeren"
     },
+    "youtube": {
+      "play": "Video afspelen",
+      "title": "YouTube-video"
+    },
     "recipeImage": "Receptafbeelding",
     "closeViewer": "Afbeeldingsweergave sluiten",
     "photoOf": "Foto {current} van {total}"
@@ -269,7 +276,8 @@
     "nameRequired": "Receptnaam is verplicht",
     "ingredientsRequired": "Er is minimaal één ingrediënt vereist",
     "stepsRequired": "Er is minimaal één stap vereist",
-    "servingsMin": "Minimaal één portie is vereist"
+    "servingsMin": "Minimaal één portie is vereist",
+    "youtubeInvalid": "Dat is geen link naar een YouTube-video"
   },
   "nutrition": {
     "title": "Voedingswaarden",

@@ -118,8 +118,13 @@ export default withSerwist(
               value: "no-cache, no-store, must-revalidate",
             },
             {
+              // The worker's own fetches answer the page's intercepted
+              // requests, and Serwist's catch-all routes cross-origin ones
+              // through it, so an origin the page loads from must be allowed
+              // here too: YouTube's stills for a recipe's video (ADR-0041).
               key: "Content-Security-Policy",
-              value: "default-src 'self'; script-src 'self'",
+              value:
+                "default-src 'self'; script-src 'self'; connect-src 'self' https://i.ytimg.com",
             },
           ],
         },

@@ -747,6 +747,17 @@
             households may add Cuisines.
           </p>
         </li>
+        <li>
+          <a href="recipes/0046-a-youtube-video-is-a-link-not-a-recipe-video.md"
+            >ADR-0046 &mdash; A YouTube video is a link on the recipe, not a Recipe Video</a
+          >
+          <p>
+            <b>Accepted.</b> One optional YouTube video per recipe, stored as its id on the recipe
+            and shown first in the hero. It never plays by itself. Rejects a
+            <code>recipe_videos</code> row, storing the pasted URL, and an inline mobile player for
+            now.
+          </p>
+        </li>
       </ul>
 
       <h2>Releases</h2>

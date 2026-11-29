@@ -237,6 +237,9 @@
     "optional": "(valgfritt)",
     "sourceUrl": "Kilde-URL",
     "sourceUrlPlaceholder": "https://eksempel.no/oppskrift",
+    "youtubeVideo": "YouTube-video",
+    "youtubeVideoPlaceholder": "https://www.youtube.com/watch?v=…",
+    "youtubeVideoHelp": "Vises først sammen med bildene av oppskriften. Den spilles bare av når noen trykker på spill av.",
     "measurementSystemNote": "Vi registrerer automatisk målesystemet fra ingrediensene dine, men du kan overstyre det her.",
     "measurementSystemEditNote": " Merk: Dette oppdaterer systemlabelen, men konverterer ikke enheter. Bruk handlingen Konverter etter lagring.",
     "createRecipe": "Opprett oppskrift",
@@ -261,6 +264,10 @@
       "play": "Spill av",
       "pause": "Pause"
     },
+    "youtube": {
+      "play": "Spill av video",
+      "title": "YouTube-video"
+    },
     "recipeImage": "Oppskriftsbilde",
     "closeViewer": "Lukk bildevisning",
     "photoOf": "Bilde {current} av {total}"
@@ -269,7 +276,8 @@
     "nameRequired": "Oppskriftnavn er påkrevd",
     "ingredientsRequired": "Minst én ingrediens er påkrevd",
     "stepsRequired": "Minst ett trinn er påkrevd",
-    "servingsMin": "Porsjoner må være minst 1"
+    "servingsMin": "Porsjoner må være minst 1",
+    "youtubeInvalid": "Det er ikke en lenke til en YouTube-video"
   },
   "nutrition": {
     "title": "Næring",

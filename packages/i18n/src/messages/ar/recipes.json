@@ -237,6 +237,9 @@
     "optional": "(اختياري)",
     "sourceUrl": "رابط المصدر",
     "sourceUrlPlaceholder": "https://example.com/recipe",
+    "youtubeVideo": "فيديو يوتيوب",
+    "youtubeVideoPlaceholder": "https://www.youtube.com/watch?v=…",
+    "youtubeVideoHelp": "يظهر أولاً مع صور الوصفة. لا يُشغَّل إلا عند الضغط على زر التشغيل.",
     "measurementSystemNote": "نحدّد نظام القياس تلقائيًا من المكوّنات، ويمكنك تغييره من هنا.",
     "measurementSystemEditNote": " ملاحظة: هذا يغيّر اسم النظام فقط ولا يحوّل الوحدات. استخدم إجراء التحويل بعد الحفظ.",
     "createRecipe": "إنشاء الوصفة",
@@ -261,6 +264,10 @@
       "play": "تشغيل",
       "pause": "إيقاف مؤقت"
     },
+    "youtube": {
+      "play": "تشغيل الفيديو",
+      "title": "فيديو يوتيوب"
+    },
     "recipeImage": "صورة الوصفة",
     "closeViewer": "إغلاق عارض الصور",
     "photoOf": "الصورة {current} من {total}"
@@ -269,7 +276,8 @@
     "nameRequired": "اسم الوصفة مطلوب",
     "ingredientsRequired": "يلزم مكوّن واحد على الأقل",
     "stepsRequired": "تلزم خطوة واحدة على الأقل",
-    "servingsMin": "يجب ألا يقل عدد الحصص عن 1"
+    "servingsMin": "يجب ألا يقل عدد الحصص عن 1",
+    "youtubeInvalid": "هذا ليس رابطًا لفيديو على يوتيوب"
   },
   "nutrition": {
     "title": "القيم الغذائية",

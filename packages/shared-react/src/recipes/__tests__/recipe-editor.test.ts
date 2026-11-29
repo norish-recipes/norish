@@ -150,6 +150,16 @@ describe("the editor's rows round-trip a stored recipe", () => {
     }
   );
 
+  it("opens a stored YouTube video as its link and saves it back as its id, or clears it", () => {
+    const form = initialRecipeForm({ ...stored, youtubeVideoId: "dQw4w9WgXcQ" });
+
+    expect(form.youtubeUrl).toBe("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    expect(
+      valid({ ...seededForm(), youtubeUrl: "https://youtu.be/dQw4w9WgXcQ?t=3" })
+    ).toMatchObject({ youtubeVideoId: "dQw4w9WgXcQ" });
+    expect(valid({ ...seededForm(), youtubeUrl: "" })).toMatchObject({ youtubeVideoId: null });
+  });
+
   it("gives back every line, section, order and reference untouched", () => {
     const form = seededForm();
     const rows = seedIngredientRows(form.ingredients);
@@ -383,6 +393,13 @@ describe("validation and detection", () => {
       servings: "servingsMin",
     });
     expect(validateRecipeForm(seededForm())).toEqual({});
+  });
+
+  it("refuses a YouTube field that names no video, and allows it empty", () => {
+    expect(validateRecipeForm({ ...seededForm(), youtubeUrl: "https://vimeo.com/1" })).toEqual({
+      youtubeUrl: "youtubeInvalid",
+    });
+    expect(validateRecipeForm({ ...seededForm(), youtubeUrl: "  " })).toEqual({});
   });
 
   it("reads a new recipe's system from its lines", () => {

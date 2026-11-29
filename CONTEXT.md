@@ -150,6 +150,14 @@ _Avoid_: Cooking timer (ties it to cooking mode), Step timer (a step may hold se
 One colour taken from a recipe's primary image when that image is stored, and kept with the recipe so a page can be tinted before the photo has even arrived. Only its hue and a clamped amount of its saturation are ever used: lightness always comes from the reader's theme, so a recipe colours its page without ever deciding how readable that page is. A recipe with no image, or one stored before the colour existed, simply has none and renders on the plain theme background. A reader may also decline the tint outright and read every recipe on that plain background, which is a Device Preference and never a change to the recipe. It is derived from the image rather than supplied with the recipe, so it is never Supplied Recipe Data and never travels in a Recipe Archive — a receiving instance takes its own from the image it received.
 _Avoid_: Dominant colour (names the algorithm), Theme colour (collides with the reader's light and dark themes), Accent (that is the app's own, and it never shifts)
 
+**Recipe Video**:
+A video file stored with a recipe in its gallery, uploaded by a person or downloaded by a video import. Norish keeps the file, serves it, and copies it into a Recipe Archive.
+_Avoid_: Using it for a YouTube Video, which is not stored
+
+**YouTube Video**:
+One optional YouTube video a recipe points to, by its video id, shown first in the recipe's hero (ADR-0046). It is a link and nothing more: Norish never downloads or stores it, and it plays only when the reader presses play. It is Supplied Recipe Data and travels in a Recipe Archive.
+_Avoid_: Recipe Video (that is a stored file), Embed (names the mechanism)
+
 ### Library & Cookbooks
 
 **Library**:

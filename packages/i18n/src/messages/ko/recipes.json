@@ -237,6 +237,9 @@
     "optional": "(선택사항)",
     "sourceUrl": "소스 URL",
     "sourceUrlPlaceholder": "https://example.com/recipe",
+    "youtubeVideo": "YouTube 동영상",
+    "youtubeVideoPlaceholder": "https://www.youtube.com/watch?v=…",
+    "youtubeVideoHelp": "레시피 사진과 함께 맨 앞에 표시됩니다. 재생 버튼을 눌러야만 재생됩니다.",
     "measurementSystemNote": "재료에서 측정 시스템을 자동으로 감지하지만 여기에서 직접 변경할 수 있습니다.",
     "measurementSystemEditNote": "참고: 이렇게 하면 시스템 레이블이 수정되지만 단위는 변환되지 않습니다. 저장 후 변환 작업을 사용하세요.",
     "createRecipe": "레시피 만들기",
@@ -261,6 +264,10 @@
       "play": "재생",
       "pause": "일시정지"
     },
+    "youtube": {
+      "play": "동영상 재생",
+      "title": "YouTube 동영상"
+    },
     "recipeImage": "레시피 이미지",
     "closeViewer": "이미지 뷰어 닫기",
     "photoOf": "사진 {current}/{total}"
@@ -269,7 +276,8 @@
     "nameRequired": "레시피 이름은 필수 항목입니다.",
     "ingredientsRequired": "하나 이상의 재료가 필요합니다",
     "stepsRequired": "하나 이상의 단계가 필요합니다.",
-    "servingsMin": "최소 1인분 이상이어야 합니다."
+    "servingsMin": "최소 1인분 이상이어야 합니다.",
+    "youtubeInvalid": "YouTube 동영상 링크가 아닙니다"
   },
   "nutrition": {
     "title": "영양 정보",

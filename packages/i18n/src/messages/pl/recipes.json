@@ -237,6 +237,9 @@
     "optional": "(opcjonalnie)",
     "sourceUrl": "URL źródła",
     "sourceUrlPlaceholder": "https://przykład.pl/przepis",
+    "youtubeVideo": "Film z YouTube",
+    "youtubeVideoPlaceholder": "https://www.youtube.com/watch?v=…",
+    "youtubeVideoHelp": "Wyświetlany jako pierwszy obok zdjęć przepisu. Odtwarza się dopiero po naciśnięciu przycisku odtwarzania.",
     "measurementSystemNote": "Automatycznie wykrywamy system miar ze składników, możesz go zmienić ręcznie.",
     "measurementSystemEditNote": "Uwaga: zmiana etykiety systemu nie konwertuje jednostek. Użyj akcji Przelicz po zapisaniu.",
     "createRecipe": "Utwórz przepis",
@@ -261,6 +264,10 @@
       "play": "Odtwórz",
       "pause": "Wstrzymaj"
     },
+    "youtube": {
+      "play": "Odtwórz film",
+      "title": "Film z YouTube"
+    },
     "recipeImage": "Zdjęcie przepisu",
     "closeViewer": "Zamknij podgląd zdjęcia",
     "photoOf": "Zdjęcie {current} z {total}"
@@ -269,7 +276,8 @@
     "nameRequired": "Nazwa przepisu jest wymagana",
     "ingredientsRequired": "Wymagany jest co najmniej jeden składnik",
     "stepsRequired": "Wymagany jest co najmniej jeden krok",
-    "servingsMin": "Liczba porcji musi wynosić co najmniej 1"
+    "servingsMin": "Liczba porcji musi wynosić co najmniej 1",
+    "youtubeInvalid": "To nie jest link do filmu na YouTube"
   },
   "nutrition": {
     "title": "Wartości odżywcze",

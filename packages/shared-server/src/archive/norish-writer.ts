@@ -178,6 +178,7 @@ function buildArchiveRecipe(record: NorishArchiveRecord): NorishArchiveRecipe {
     name: recipe.name,
     description: recipe.description,
     url: recipe.url,
+    youtubeVideoId: recipe.youtubeVideoId,
     notes: recipe.notes,
     servings: recipe.servings,
     // The system the recipe was written in, whichever one it was showing: an

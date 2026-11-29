@@ -11,6 +11,7 @@ import { inferSystemUsedFromParsed } from "@norish/shared/lib/determine-recipe-s
 import { isDirtyState } from "@norish/shared/lib/dirty-state";
 import { parseIngredientWithDefaults } from "@norish/shared/lib/helpers";
 import { formatUnit } from "@norish/shared/lib/unit-localization";
+import { parseYouTubeVideoId, youtubeWatchUrl } from "@norish/shared/lib/youtube";
 
 /** An ingredient line as the editor holds it; `unit` is the label the reader sees. */
 export interface ParsedIngredient {
@@ -79,6 +80,8 @@ export interface RecipeFormState {
   description: string;
   notes: string;
   url: string;
+  /** The YouTube link as typed; saved as its video id, or cleared when empty. */
+  youtubeUrl: string;
   /** Null while the field is empty, so a count can be cleared and retyped. */
   servings: number | null;
   prepMinutes: number | null;
@@ -102,8 +105,8 @@ export type RecipeEditorMode = "create" | "edit";
 /** The fields a form refuses to save without, each with its `recipes.validation` key. */
 export type RecipeFormErrors = Partial<
   Record<
-    "name" | "ingredients" | "steps" | "servings",
-    "nameRequired" | "ingredientsRequired" | "stepsRequired" | "servingsMin"
+    "name" | "ingredients" | "steps" | "servings" | "youtubeUrl",
+    "nameRequired" | "ingredientsRequired" | "stepsRequired" | "servingsMin" | "youtubeInvalid"
   >
 >;
 
@@ -177,6 +180,7 @@ export function initialRecipeForm(initialData?: FullRecipeDTO): RecipeFormState 
     description: initialData?.description ?? "",
     notes: initialData?.notes ?? "",
     url: initialData?.url ?? "",
+    youtubeUrl: initialData?.youtubeVideoId ? youtubeWatchUrl(initialData.youtubeVideoId) : "",
     servings: initialData?.servings ?? 1,
     prepMinutes: initialData?.prepMinutes ?? null,
     cookMinutes: initialData?.cookMinutes ?? null,
@@ -227,6 +231,9 @@ export function validateRecipeForm(form: RecipeFormState): RecipeFormErrors {
   if (form.ingredients.length === 0) errors.ingredients = "ingredientsRequired";
   if (form.steps.length === 0) errors.steps = "stepsRequired";
   if (form.servings === null || form.servings < 1) errors.servings = "servingsMin";
+  if (form.youtubeUrl.trim() && !parseYouTubeVideoId(form.youtubeUrl)) {
+    errors.youtubeUrl = "youtubeInvalid";
+  }
 
   return errors;
 }
@@ -304,6 +311,7 @@ export function recipeFormPayload(
     ...(edited("description") && { description: form.description.trim() || null }),
     ...(edited("notes") && { notes: form.notes.trim() || null }),
     ...(edited("url") && { url: form.url.trim() || null }),
+    ...(edited("youtubeUrl") && { youtubeVideoId: parseYouTubeVideoId(form.youtubeUrl) }),
     servings: form.servings,
     ...(edited("prepMinutes") && { prepMinutes: form.prepMinutes }),
     ...(edited("cookMinutes") && { cookMinutes: form.cookMinutes }),

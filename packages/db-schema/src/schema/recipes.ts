@@ -64,6 +64,10 @@ export const recipes = pgTable(
     // Derived, never supplied — it does not travel in a Recipe Archive, and
     // a recipe with no image simply has none.
     dishColor: text("dish_color"),
+    // An optional YouTube video shown first in the recipe's hero carousel
+    // (ADR-0046): the 11-character video id, never a URL. It is a link, not a
+    // Recipe Video — nothing is downloaded or stored.
+    youtubeVideoId: text("youtube_video_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     ...versionColumn,
