@@ -10,6 +10,9 @@
     "ios": {
       "bundleIdentifier": "dev.norish.app",
       "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "infoPlist": {
         "CFBundleLocalizations": [
           "en",
