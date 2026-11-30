@@ -2,7 +2,7 @@ import { createOpenApiFetchHandler, generateOpenApiDocument } from "trpc-to-open
 
 import type { OperationId } from "@norish/shared/contracts/realtime/envelope";
 import { apiKeyRetryAfter } from "@norish/auth/api-key-rate-limit";
-import { PEER_ADDRESS_HEADER } from "@norish/auth/client-ip";
+import { CLIENT_IP_HEADERS } from "@norish/auth/client-ip";
 import { isOperationId } from "@norish/shared/lib/operation-helpers";
 
 import { createHttpContextFromHeaders } from "./context";
@@ -72,9 +72,8 @@ function buildOpenApiHeaders(req: Request) {
     "authorization",
     "bearer",
     "x-operation-id",
-    // What the client IP is resolved from.
-    "x-forwarded-for",
-    PEER_ADDRESS_HEADER,
+    // The peer header is trustworthy only because the custom server overwrites it on every request.
+    ...CLIENT_IP_HEADERS,
   ]) {
     const value = req.headers.get(headerName);
 

@@ -28,6 +28,7 @@ import { addBasePath } from "@norish/shared/lib/base-path";
 import { randomHouseholdName } from "@norish/shared/lib/household-names";
 
 import { consumeApiKeyRequest } from "./api-key-rate-limit";
+import { ipAddressOptions } from "./client-ip";
 import {
   getPendingOIDCProfile,
   mergeOIDCTokenClaims,
@@ -356,7 +357,7 @@ function createBetterAuth() {
     ],
     secondaryStorage: valkeySecondaryStorage,
     advanced: {
-      ipAddress: { trustedProxies: SERVER_CONFIG.TRUSTED_PROXIES },
+      ipAddress: ipAddressOptions(),
     },
     // Rate limiting configuration. Values come from the environment so a test
     // harness can lift the ceiling; the defaults are the production ones.
