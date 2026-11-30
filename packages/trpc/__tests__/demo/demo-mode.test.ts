@@ -20,8 +20,39 @@ const { RefusalError } = await import("../../src/refusal");
 
 const paths = Object.keys(appRouter._def.procedures);
 
-SERVER_CONFIG.DEMO_MODE = true;
-const refused = paths.filter(isDemoRefused);
+// Pinned here, not read from the production list, so a dropped entry fails.
+const refused = [
+  "caldav.checkConnection",
+  "caldav.deleteConfig",
+  "caldav.fetchCalendars",
+  "caldav.getConfig",
+  "caldav.getPassword",
+  "caldav.getSummary",
+  "caldav.getSyncStatus",
+  "caldav.saveConfig",
+  "caldav.syncAll",
+  "caldav.testConnection",
+  "caldav.triggerSync",
+  "householdShares.accept",
+  "householdShares.create",
+  "householdShares.renewInvite",
+  "households.join",
+  "households.leave",
+  "households.transferAdmin",
+  "ingredients.generateIcon",
+  "recipes.requestEnrichment",
+  "recipes.uploadGalleryVideo",
+  "siteAuthTokens.create",
+  "siteAuthTokens.remove",
+  "siteAuthTokens.update",
+  "user.apiKeys.create",
+  "user.apiKeys.delete",
+  "user.apiKeys.toggle",
+  "user.deleteAccount",
+  "user.deleteAvatar",
+  "user.updateName",
+  "user.uploadAvatar",
+];
 
 type Call = (input?: unknown) => Promise<unknown>;
 
@@ -55,25 +86,8 @@ describe("a Demo Instance's refusals", () => {
   });
 
   it("cover every procedure of a refused router, and nothing outside the list", () => {
-    expect(refused).toEqual(
-      expect.arrayContaining([
-        "user.apiKeys.create",
-        "caldav.getConfig",
-        "caldav.syncAll",
-        "households.join",
-        "households.transferAdmin",
-        "householdShares.accept",
-      ])
-    );
-    expect(refused).not.toContain("siteAuthTokens.list");
-    expect(refused).not.toContain("recipes.deleteGalleryVideo");
-    expect(refused).not.toContain("recipes.enrichmentStatus");
-    expect(refused).not.toContain("ingredients.uploadIcon");
-    expect(refused).not.toContain("households.kick");
-    expect(refused).not.toContain("households.regenerateCode");
-    expect(refused).not.toContain("user.signInMethods");
-    expect(refused).not.toContain("recipes.importFromUrl");
-    expect(refused).not.toContain("caldavSubscriptions.onSyncEvent");
+    SERVER_CONFIG.DEMO_MODE = true;
+    expect(paths.filter(isDemoRefused).sort()).toEqual([...refused].sort());
   });
 
   it.each(refused)("refuses %s to a member, before reading its input", async (path) => {
