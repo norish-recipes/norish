@@ -1,6 +1,7 @@
 import type { ComponentRef } from "react";
 import React, { useState } from "react";
 import { CardRow } from "@/components/card";
+import { CompletionBar } from "@/components/completion-bar";
 import { Switch } from "@/components/switch";
 import { useFocusOnMount } from "@/hooks/use-focus-on-mount";
 import { useRouter } from "expo-router";
@@ -20,7 +21,6 @@ import {
 import { useIngredientFor } from "@norish/shared-react/ingredients";
 import { useSettledText } from "@norish/shared-react/settled-text";
 
-import { CompletionBar } from "../components/completion-bar";
 import { NameField } from "../components/form-parts";
 import { GrocerySheet } from "../components/grocery-sheet";
 
@@ -89,6 +89,7 @@ export function AddGroceriesScreen() {
       }
       keyboardBar={
         <CompletionBar
+          fit
           completions={completions.offered}
           focused={focused}
           onFill={form.setItemName}

@@ -6,14 +6,17 @@ import { useText } from "@/lib/i18n/use-text";
 
 import type { Completion } from "@norish/shared/lib/completions";
 
-/** The names as glass chips in the sheet's bottom row, on the keyboard's top edge, drawn as Search's
- * scope row. It holds its height while the field is focused, empty or not, so the sheet stays put. */
+/** A sheet's Completions as glass chips in its bottom row, on the keyboard's top edge, drawn as
+ * Search's scope row. It holds its height while the field is focused, so the sheet stays put. */
 export function CompletionBar({
   focused,
+  fit = false,
   completions,
   onFill,
 }: {
   focused: boolean;
+  /** On a fit sheet, which UIKit holds ~29 pt above the keyboard: the row sits down in that gap. */
+  fit?: boolean;
   completions: readonly Completion[];
   onFill: (fill: string) => void;
 }) {
@@ -22,7 +25,10 @@ export function CompletionBar({
   if (!focused) return null;
 
   return (
-    <View className="min-h-12 justify-center" testID="grocery-completions">
+    <View
+      className={`min-h-12 justify-center ${fit ? "-mb-7" : "mb-1"}`}
+      testID="grocery-completions"
+    >
       <ScrollView
         horizontal
         contentContainerClassName="gap-2 px-4 py-1.5"
@@ -34,13 +40,13 @@ export function CompletionBar({
             key={completion.fill}
             accessibilityLabel={text("common.completions.fill", { text: completion.fill })}
             accessibilityRole="button"
-            className="h-9 flex-none flex-row items-center rounded-full px-3.5"
+            className="h-9 max-w-64 flex-none flex-row items-center rounded-full px-3.5"
             // 36 pt like the scope chips, 44 pt to the finger.
             hitSlop={{ top: 4, bottom: 4 }}
             onPress={() => onFill(completion.fill)}
           >
             <GlassSurface radius={18} />
-            <Text className="text-foreground text-[15px] font-medium" numberOfLines={1}>
+            <Text className="text-foreground shrink text-[15px] font-medium" numberOfLines={1}>
               {completion.text}
             </Text>
           </PressableScale>
