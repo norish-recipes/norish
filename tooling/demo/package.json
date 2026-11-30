@@ -1,0 +1,18 @@
+{
+  "name": "@norish/demo-tooling",
+  "version": "0.28.0-beta",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "clean": "git clean -xdf .cache .turbo node_modules",
+    "format": "prettier --check . --ignore-path ../../.gitignore",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@norish/prettier-config": "workspace:*",
+    "@types/node": "catalog:",
+    "prettier": "catalog:",
+    "vitest": "catalog:"
+  },
+  "prettier": "@norish/prettier-config"
+}
