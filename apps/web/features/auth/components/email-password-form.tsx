@@ -7,6 +7,7 @@ import { EnvelopeIcon, LockClosedIcon } from "@heroicons/react/24/outline";
 import { Button, FieldError, InputGroup, Label, Link, TextField } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
+import { DEMO_ACCOUNT } from "@norish/shared/contracts/demo";
 import { signIn } from "@norish/shared/lib/auth/client";
 import { APP_ROOT } from "@norish/shared/lib/base-path";
 
@@ -15,14 +16,17 @@ import { AuthAlert } from "./auth-alert";
 interface EmailPasswordFormProps {
   callbackUrl?: string;
   registrationEnabled?: boolean;
+  /** A Demo Instance: the form starts with the shared account filled in. */
+  demo?: boolean;
 }
 export function EmailPasswordForm({
   callbackUrl = APP_ROOT,
   registrationEnabled = false,
+  demo = false,
 }: EmailPasswordFormProps) {
   const t = useTranslations("auth.emailPassword");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState(demo ? DEMO_ACCOUNT.email : "");
+  const [password, setPassword] = useState(demo ? DEMO_ACCOUNT.password : "");
   const [isLoading, whileLoading] = usePending();
   // Set once signed in, so the button stays busy while the redirect loads the app.
   const [isLeaving, setIsLeaving] = useState(false);
@@ -108,6 +112,8 @@ export function EmailPasswordForm({
         <ArrowRightEndOnRectangleIcon className="size-4" />
         {t("signIn")}
       </Button>
+
+      {demo && <p className="text-muted text-center text-sm">{t("demoNotice")}</p>}
 
       {registrationEnabled && (
         <p className="text-muted text-center text-sm">

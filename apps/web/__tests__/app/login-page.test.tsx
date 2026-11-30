@@ -13,6 +13,7 @@ vi.mock("@norish/auth/providers", () => ({ getAvailableProviders: async () => pr
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   isRegistrationEnabled: async () => false,
 }));
+vi.mock("@norish/config/env-config-server", () => ({ SERVER_CONFIG: { DEMO_MODE: false } }));
 vi.mock("@/lib/request-profile", () => ({
   readRequestProfile: async () => ({ identity: identity.current, kind: kind.current }),
 }));

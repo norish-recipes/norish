@@ -23,6 +23,8 @@ interface LoginScreenProps {
   sessionEnded?: boolean;
   /** Signing in to open an invite: a phone is offered the app too, which shows nothing of it. */
   invite?: boolean;
+  /** A Demo Instance, whose login comes prefilled. */
+  demo?: boolean;
 }
 
 export function LoginScreen({
@@ -32,6 +34,7 @@ export function LoginScreen({
   registrationEnabled = false,
   sessionEnded = false,
   invite = false,
+  demo = false,
 }: LoginScreenProps) {
   const t = useTranslations("auth.login");
 
@@ -58,7 +61,11 @@ export function LoginScreen({
     >
       {invite ? <OpenInApp hint={t("inviteInApp")} path={callbackUrl} /> : null}
       {hasCredential && (
-        <EmailPasswordForm callbackUrl={callbackUrl} registrationEnabled={registrationEnabled} />
+        <EmailPasswordForm
+          callbackUrl={callbackUrl}
+          demo={demo}
+          registrationEnabled={registrationEnabled}
+        />
       )}
 
       {hasCredential && hasOAuth && (

@@ -11,6 +11,10 @@ const { isRegistrationEnabled } = await serverPackage<
   typeof import("@norish/shared-server/config/server-config-loader")
 >("@norish/shared-server/config/server-config-loader");
 
+const { SERVER_CONFIG } = await serverPackage<typeof import("@norish/config/env-config-server")>(
+  "@norish/config/env-config-server"
+);
+
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
@@ -44,6 +48,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <LoginScreen
       autoSignInProvider={autoSignInProvider}
       // A repeated parameter arrives as a list; only a single one is a destination.
+      demo={SERVER_CONFIG.DEMO_MODE}
       callbackUrl={typeof callbackUrl === "string" ? callbackUrl : APP_ROOT}
       invite={invite}
       providers={providers}
