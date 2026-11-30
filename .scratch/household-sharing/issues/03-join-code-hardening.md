@@ -10,7 +10,6 @@
 - [x] A successful join clears the household's code, so a second join with it is refused like an expired one.
 - [x] 5 wrong codes per account per 15 minutes, counted in a Valkey fixed window like `consumeApiKeyRequest`. A malformed code counts as wrong. Past the limit the join is refused with a translated "try again later", whatever the code. A correct code within the limit doesn't reset the count.
 - [x] Web and mobile show the refusal.
-- [x] Tick the join-code bullet in `.scratch/launch-roadmap/map.md` milestone 3.
 - [x] **Tests:** expiry at one minute, single use, the sixth wrong try refused, the window ending lets you try again.
 
 ## Comments

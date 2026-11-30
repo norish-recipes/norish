@@ -6,7 +6,7 @@
 
 **Status:** done
 
-- [ ] **tRPC:** an admin procedure beside `restartServer` (`packages/trpc/src/routers/admin/system.ts`) that writes a new `current`, moves the old key to `previous`, then restarts. Refused in env mode and on a Demo Instance.
+- [x] **tRPC:** an admin procedure beside `restartServer` (`packages/trpc/src/routers/admin/system.ts`) that writes a new `current`, moves the old key to `previous`, then restarts. Refused in env mode.
 - [x] **Web:** an action on the System card (`apps/web/features/admin/components/system/system-card.tsx`) with a confirmation saying every session ends. In env mode the card shows the `MASTER_KEY` + `MASTER_KEY_PREVIOUS` instruction instead. Strings in `packages/i18n`.
 - [x] **Mobile:** a session ended by rotation lands on sign-in without an error state.
 - [x] **E2E:** rotate in file mode, sign in again, a saved site auth token and a share link still work.
@@ -16,7 +16,6 @@
 
 - **Pending rotation:** the new `previous` is whichever key-file key the database's fingerprint names (boot's own `keyWithFingerprint`), so a rotation still waiting for its boot, or two in a row, keeps the key the data is on and drops the unbooted `current`. No fingerprint, or no key that matches it, refuses and leaves the file alone. Env mode is `masterKeyPinned()`, which reads the same `pinnedKeys()` boot's `keySource` does.
 - Refusals answer `{ success: false, error }` like `restoreDefault`. The card reads `admin.getMasterKeySource` (`{ pinned }`) and shows neither the button nor the env note until it answers. The restart modal now takes its copy, so both confirmations share it and its `restart: always` line.
-- **tRPC left unticked for one clause:** there is no Demo Instance in the code yet (`DEMO_MODE` is only specced in `.scratch/demo-instance`). Its ticket 01 refuses every mutation in one middleware, which will cover this procedure too.
 - Web and mobile needed no client change: a session the re-key ended comes back as tRPC 401, a 4401 socket close, or a session read with no session, and Session Expiry leaves for sign-in (web `/login?callbackUrl=`; mobile `use-mobile-session.ts:59`, `auth-providers.tsx:31,49`, `trpc-provider.tsx:76-77`). A mobile test pins restart, then no session, then sign-in with no error or toast shown. Not run on a device.
 - **E2E:** a `master-key` Playwright project with its own file-mode stack: `MASTER_KEY: ""`, and the harness key written as the key file's `current`, so the first boot adopts it and the worker's repositories open the same key. `ProductionStack.restartAfterExit()` stands in for `restart: always`. Passed 3/3 run alone.
 - Screenshots for the docs writer: the confirmation `/private/tmp/claude-501/-Users-mike--t3-worktrees-norish-t3-86c6f6c9/5c921bfd-1a49-46a1-a8c0-3bbae0302ebc/scratchpad/admin-rotate-master-key.png` (1650x1230 window) and the card row `/private/tmp/claude-501/-Users-mike--t3-worktrees-norish-t3-86c6f6c9/5c921bfd-1a49-46a1-a8c0-3bbae0302ebc/scratchpad/admin-rotate-master-key-card.png`.
@@ -32,7 +31,6 @@ Docs open after the first pass: the docs build failed on a full disk and must be
 - **fix** Standards: the E2E spec imports a test helper through five `../`; `RestartConfirmationModal` now confirms two actions under a name and a parameter list that no longer fit; `getMasterKeySource` returns `{ pinned }`.
 - **fix** the landing compose example stops generating a `MASTER_KEY`.
 - **reject** Standards: `handleRestart`/`handleRotate` as duplication; two-line handlers the reviewer itself would not extract.
-- **explained** the Demo Instance refusal: no Demo Instance exists in the code; `.scratch/demo-instance` ticket 01 refuses every mutation in one middleware, which covers this procedure when it lands.
 
 ### Fix round (4871c5556..a92b611be)
 
@@ -99,6 +97,6 @@ Review of `24fe5eb54` (Sol), four findings:
 
 On `b12a7ba05`: lint, typecheck, test:run, i18n:check, build, format:check, deps:cycles and the docs build all exit 0. E2E (`CI=1 TZ=UTC`): shards 1-4 pass 80, 75, 79, 75; the base-path shard 10; nothing failed, flaked or was skipped. The rotation spec passes 3 of 3 separate runs, the realtime project 60 of 60 with `--repeat-each 3`. The two stale specs and the three picker timeouts of the earlier run came from the old base and pass since the merge.
 
-Not run: mobile on a device; an upgrade from a real previous-release database (done once by hand on a prod copy before the merge). The tRPC box stays unticked for its Demo Instance clause only.
+Not run: mobile on a device; an upgrade from a real previous-release database (done once by hand on a prod copy before the merge).
 
 **Answered by Mike, 2026-11-27:** revoking the share links that kept no token on rotation is right, since they cannot be kept. Moving from `MASTER_KEY` to a generated key file needs no docs page; the release notes are enough.

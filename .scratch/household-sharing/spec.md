@@ -34,7 +34,7 @@ Households on one server can't share with each other on purpose. Under the House
 
 - A code lasts **1 minute** (`JOIN_CODE_LIFETIME_MS`, down from 10 minutes) and **works once**: a successful join clears it. It stays 6 digits.
 - An account gets **5 wrong codes per 15 minutes**. After that the join is refused with "try again later" until the window ends.
-- The counter uses the same Valkey fixed-window counter as `packages/auth/src/api-key-rate-limit.ts`. This closes the join-code item in `.scratch/launch-roadmap/map.md` milestone 3.
+- The counter uses the same Valkey fixed-window counter as `packages/auth/src/api-key-rate-limit.ts`.
 
 ### Share Links
 

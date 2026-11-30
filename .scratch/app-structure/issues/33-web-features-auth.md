@@ -18,7 +18,6 @@
 
 - 2026-11-12 (implementer): screens follow the other features' naming: `login-client`/`signup-client` became `login-screen`/`signup-screen` (`LoginScreen`, `SignupScreen`), and auth-error's client body became `auth-error-screen.tsx` with a three-line `page.tsx`. Components sit in `features/auth/components/`.
 - `components/skeleton/login-skeleton.tsx` moved into `features/auth/components/` too, since it draws `AuthCard` and shared code may not import a feature; the two `loading.tsx` import it directly. Both auth tests moved to `features/auth/__tests__/`.
-- Open demo-instance ticket 02 named the old form path, so it now points at the new one (separate commit). Old tickets marked resolved keep their history.
 - Gates green, plus the auth E2E specs (ai: sign-in-methods, auth-gate, page-transitions, 16/16; offline: session-expiry, 1/1). Not done here: the docs box (Terra) and the full E2E/base-path/Maestro box (gatekeeper).
 
 ### Review (Opus high, standards + spec) and dispositions
