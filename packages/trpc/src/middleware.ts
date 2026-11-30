@@ -17,7 +17,7 @@ import { runWithOperationContext } from "@norish/shared-server/lib/operation-con
 import { ResolveShareLinkInputSchema } from "@norish/shared/contracts/zod/share-links";
 
 import type { Context } from "./context";
-import { guardDemo } from "./demo-mode";
+import { guardDemoProcedure } from "./demo-mode";
 import { assertWriteHousehold } from "./household-write";
 import { withIdempotency } from "./idempotency-middleware";
 import { middleware, publicProcedure } from "./trpc";
@@ -85,7 +85,7 @@ export const authedProcedure = publicProcedure
   .use(withIdempotency)
   .use(withAuth)
   .use(async ({ ctx, path, type, next }) => {
-    await guardDemo(path, type, ctx.clientIp, ctx.isServerAdmin);
+    await guardDemoProcedure(path, type, ctx.clientIp, ctx.isServerAdmin);
 
     return next();
   })

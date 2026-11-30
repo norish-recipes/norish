@@ -19,7 +19,7 @@ import { setConfig } from "@norish/db/repositories/server-config";
 import { countUsers, getAdapterUserById } from "@norish/db/repositories/users";
 import * as schema from "@norish/db/schema/auth";
 import { isRegistrationEnabled } from "@norish/shared-server/config/server-config-loader";
-import { isDemoRefused } from "@norish/shared-server/demo-mode";
+import { DEMO_REFUSAL_MESSAGE, isDemoRefused } from "@norish/shared-server/demo-mode";
 import { authLogger } from "@norish/shared-server/logger";
 import { DEMO_REFUSAL } from "@norish/shared/contracts/demo";
 import { keepsOfferedSignInMethod, LAST_SIGN_IN_METHOD } from "@norish/shared/contracts/dto/auth";
@@ -199,14 +199,17 @@ async function guardSignInMethods(ctx: GenericEndpointContext) {
 
 // Only HTTP requests carry `request`; the server's own `auth.api` calls, such as tRPC's API key
 // writes, don't. Over HTTP only a server admin's session gets through, so an API key never does.
-async function guardDemo(ctx: GenericEndpointContext) {
-  if (!ctx.request || !isDemoRefused(ctx.path)) return;
+// The session is read only for an endpoint a member would be refused.
+async function guardDemoAuthEndpoint(ctx: GenericEndpointContext) {
+  if (!ctx.request || !isDemoRefused(ctx.path, false)) return;
 
   const session = await getSessionFromCtx(ctx);
+  const isServerAdmin =
+    !!session && "isServerAdmin" in session.user && session.user.isServerAdmin === true;
 
-  if (session && "isServerAdmin" in session.user && session.user.isServerAdmin === true) return;
-
-  throw new APIError("FORBIDDEN", { code: DEMO_REFUSAL, message: "Not available in the demo" });
+  if (isDemoRefused(ctx.path, isServerAdmin)) {
+    throw new APIError("FORBIDDEN", { code: DEMO_REFUSAL, message: DEMO_REFUSAL_MESSAGE });
+  }
 }
 
 // Build social providers configuration from cached DB values
@@ -572,7 +575,7 @@ function createBetterAuth() {
 
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        await guardDemo(ctx);
+        await guardDemoAuthEndpoint(ctx);
 
         return guardSignInMethods(ctx);
       }),

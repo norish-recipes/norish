@@ -15,7 +15,7 @@ import {
 import { addFavorite } from "@norish/db/repositories/favorites";
 import { listEntryRows } from "@norish/db/repositories/list-entries";
 import { rateRecipe } from "@norish/db/repositories/ratings";
-import { isDemoRefused } from "@norish/shared-server/demo-mode";
+import { archiveKeepsEmbeddedVideos } from "@norish/shared-server/demo-mode";
 import { updateResolvedRecipe } from "@norish/shared-server/ingredients/recipe-lines";
 import { serverLogger as log } from "@norish/shared-server/logger";
 import { withDishColorForUpdate } from "@norish/shared-server/media/dish-color";
@@ -865,11 +865,10 @@ export async function importArchive(
 
   switch (format) {
     case ArchiveFormat.NORISH:
-      // An embedded video is a video file uploaded, which a Demo Instance refuses a member.
       generator = generateNorishRecipes(
         zip,
         vocabulary,
-        importer.isServerAdmin || !isDemoRefused("recipes.uploadGalleryVideo")
+        archiveKeepsEmbeddedVideos(importer.isServerAdmin)
       );
       break;
     case ArchiveFormat.MELA:

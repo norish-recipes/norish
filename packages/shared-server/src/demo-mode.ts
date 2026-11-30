@@ -17,7 +17,7 @@ export const DEMO_REFUSED_PROCEDURES = [
   "householdShares.create",
   "householdShares.renewInvite",
   "householdShares.accept",
-  // An archive import also skips the videos it embeds.
+  // An archive import also skips the videos it embeds (archiveKeepsEmbeddedVideos).
   "recipes.uploadGalleryVideo",
   "recipes.requestEnrichment",
   "ingredients.generateIcon",
@@ -35,12 +35,24 @@ export const DEMO_REFUSED_AUTH_PATHS = [
   "/api-key/",
 ] as const;
 
-const REFUSED: readonly string[] = [...DEMO_REFUSED_PROCEDURES, ...DEMO_REFUSED_AUTH_PATHS];
+const DEMO_REFUSED_PATHS: readonly string[] = [
+  ...DEMO_REFUSED_PROCEDURES,
+  ...DEMO_REFUSED_AUTH_PATHS,
+];
 
-/** Whether this is a Demo Instance that refuses a member `path`, a procedure or an auth endpoint. */
-export const isDemoRefused = (path: string) =>
+export const DEMO_REFUSAL_MESSAGE = "Not available in the demo";
+
+/** Whether a Demo Instance refuses this caller `path`, a procedure or an auth endpoint; never an admin. */
+export const isDemoRefused = (path: string, isServerAdmin: boolean) =>
   SERVER_CONFIG.DEMO_MODE &&
-  REFUSED.some((entry) => (/[./]$/.test(entry) ? path.startsWith(entry) : path === entry));
+  !isServerAdmin &&
+  DEMO_REFUSED_PATHS.some((entry) =>
+    /[./]$/.test(entry) ? path.startsWith(entry) : path === entry
+  );
+
+/** Whether an archive this importer brings in keeps the videos it embeds, an upload in all but name. */
+export const archiveKeepsEmbeddedVideos = (isServerAdmin: boolean) =>
+  !isDemoRefused("recipes.uploadGalleryVideo", isServerAdmin);
 
 /** The imports and uploads a Demo Instance counts in their own window; the REST names come last. */
 export const DEMO_IMPORT_PROCEDURES: readonly string[] = [

@@ -1,5 +1,5 @@
 import { consumeFixedWindow } from "@norish/auth/secondary-storage";
-import { demoLimitOf, isDemoRefused } from "@norish/shared-server/demo-mode";
+import { DEMO_REFUSAL_MESSAGE, demoLimitOf, isDemoRefused } from "@norish/shared-server/demo-mode";
 import { DEMO_RATE_LIMITED, DEMO_REFUSAL } from "@norish/shared/contracts/demo";
 
 import { refusedError } from "./refusal";
@@ -8,16 +8,16 @@ import { refusedError } from "./refusal";
  * A Demo Instance's guard for a member: refuses what it does not allow, then counts a mutation
  * against its client IP's window and throws past it. A refused action is never counted.
  */
-export async function guardDemo(
+export async function guardDemoProcedure(
   path: string,
   type: string,
   clientIp: string | null | undefined,
   isServerAdmin: boolean
 ): Promise<void> {
-  if (isServerAdmin) return;
-  if (isDemoRefused(path)) {
-    throw refusedError("FORBIDDEN", DEMO_REFUSAL, "Not available in the demo");
+  if (isDemoRefused(path, isServerAdmin)) {
+    throw refusedError("FORBIDDEN", DEMO_REFUSAL, DEMO_REFUSAL_MESSAGE);
   }
+  if (isServerAdmin) return;
   const limit = type === "mutation" ? demoLimitOf(path) : null;
 
   if (!limit) return;

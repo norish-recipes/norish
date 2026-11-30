@@ -79,7 +79,7 @@ describe("a Demo Instance's refusals", () => {
     SERVER_CONFIG.DEMO_MODE = true;
     for (const entry of DEMO_REFUSED_PROCEDURES) {
       expect(
-        paths.some((path) => isDemoRefused(path) && path.startsWith(entry)),
+        paths.some((path) => isDemoRefused(path, false) && path.startsWith(entry)),
         entry
       ).toBe(true);
     }
@@ -87,7 +87,7 @@ describe("a Demo Instance's refusals", () => {
 
   it("cover every procedure of a refused router, and nothing outside the list", () => {
     SERVER_CONFIG.DEMO_MODE = true;
-    expect(paths.filter(isDemoRefused).sort()).toEqual([...refused].sort());
+    expect(paths.filter((path) => isDemoRefused(path, false)).sort()).toEqual([...refused].sort());
   });
 
   it.each(refused)("refuses %s to a member, before reading its input", async (path) => {
