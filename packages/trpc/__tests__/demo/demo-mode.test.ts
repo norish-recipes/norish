@@ -56,13 +56,20 @@ describe("a Demo Instance's refusals", () => {
 
   it("cover every procedure of a refused router, and nothing outside the list", () => {
     expect(refused).toEqual(
-      expect.arrayContaining(["user.apiKeys.create", "caldav.getConfig", "caldav.syncAll"])
+      expect.arrayContaining([
+        "user.apiKeys.create",
+        "caldav.getConfig",
+        "caldav.syncAll",
+        "households.join",
+        "households.transferAdmin",
+      ])
     );
     expect(refused).not.toContain("siteAuthTokens.list");
     expect(refused).not.toContain("recipes.deleteGalleryVideo");
     expect(refused).not.toContain("recipes.enrichmentStatus");
     expect(refused).not.toContain("ingredients.uploadIcon");
-    expect(refused).not.toContain("households.join");
+    expect(refused).not.toContain("households.kick");
+    expect(refused).not.toContain("households.regenerateCode");
     expect(refused).not.toContain("user.signInMethods");
     expect(refused).not.toContain("recipes.importFromUrl");
     expect(refused).not.toContain("caldavSubscriptions.onSyncEvent");

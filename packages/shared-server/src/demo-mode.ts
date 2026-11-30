@@ -12,6 +12,8 @@ export const DEMO_REFUSED_PROCEDURES = [
   "siteAuthTokens.remove",
   "caldav.",
   "households.leave",
+  "households.join",
+  "households.transferAdmin",
   "householdShares.create",
   "householdShares.renewInvite",
   // An archive import also skips the videos it embeds.
