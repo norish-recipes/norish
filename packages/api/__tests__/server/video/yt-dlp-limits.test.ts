@@ -1,11 +1,11 @@
 // @vitest-environment node
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { describe, expect, it, vi } from "vitest";
 
-import { downloadVideo, execYtDlp, YT_DLP_TIMEOUT_MS } from "@norish/api/video/yt-dlp";
+import { downloadVideo, downloadVideoAudio, execYtDlp } from "@norish/api/video/yt-dlp";
 
-const fake = vi.hoisted(() => ({ dir: "" }));
+const fake = vi.hoisted(() => ({ dir: "", limit: 52_428_800 }));
 
 // A yt-dlp that records its arguments, then either exits or hangs with a child of its own.
 vi.mock("@norish/config/env-config-server", async (importOriginal) => {
@@ -19,9 +19,20 @@ vi.mock("@norish/config/env-config-server", async (importOriginal) => {
     path.join(fake.dir, "yt-dlp"),
     `#!/bin/sh
 echo "$@" > "${fake.dir}/args"
+echo run >> "${fake.dir}/runs"
+prev=; for a in "$@"; do [ "$prev" = -o ] && out=$a; prev=$a; done
 case "$*" in
   *partial.example*)
-    echo half > "$PWD/\${2%.%(ext)s}.mp4.part" ;;
+    echo half > "$PWD/\${out%.%(ext)s}.mp4.part" ;;
+  *component.example*)
+    echo data > "$PWD/\${out%.%(ext)s}.f137.mp4" ;;
+  *grow.example*)
+    echo $$ > "${fake.dir}/pid"
+    while :; do head -c 100000 /dev/zero >> "$PWD/$out.part"; sleep 0.1; done ;;
+  *flood.example*)
+    head -c 70000000 /dev/zero | tr '\\0' a ;;
+  *fail.example*)
+    exit 1 ;;
   *hang.example*)
     sleep 300 &
     echo $! > "${fake.dir}/child-pid"
@@ -39,7 +50,7 @@ exit 0
 });
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   getVideoConfig: async () => ({}),
-  getMaxVideoFileSize: async () => 52_428_800,
+  getMaxVideoFileSize: async () => fake.limit,
 }));
 vi.mock("@norish/shared-server/media/ffmpeg", () => ({ getFfmpegPath: () => null }));
 
@@ -75,7 +86,48 @@ describe("yt-dlp limits", () => {
     expect(readdirSync(`${fake.dir}/video-temp`)).toEqual([]);
   });
 
-  it("allows a legitimate download ten minutes", () => {
-    expect(YT_DLP_TIMEOUT_MS).toBe(600_000);
+  it("kills a run whose files pass the size limit, even without a reported length", async () => {
+    fake.limit = 300_000;
+
+    try {
+      await expect(downloadVideo("https://grow.example/v")).rejects.toThrow(/size limit/);
+    } finally {
+      fake.limit = 52_428_800;
+    }
+
+    await sleep(100);
+    expect(() => process.kill(Number(readFileSync(`${fake.dir}/pid`, "utf8")), 0)).toThrow();
+    expect(readdirSync(`${fake.dir}/video-temp`)).toEqual([]);
+  });
+
+  it("does not take a per-format component file for the finished video", async () => {
+    await expect(downloadVideo("https://component.example/v")).rejects.toThrow(/not found/);
+    expect(readdirSync(`${fake.dir}/video-temp`)).toEqual([]);
+  });
+
+  it("stops audio extraction at once when a limit kills the run", async () => {
+    fake.limit = 300_000;
+    writeFileSync(`${fake.dir}/runs`, "");
+
+    try {
+      await expect(downloadVideoAudio("https://grow.example/v")).rejects.toThrow(/size limit/);
+    } finally {
+      fake.limit = 52_428_800;
+    }
+
+    expect(readFileSync(`${fake.dir}/runs`, "utf8").trim().split("\n")).toHaveLength(1);
+  });
+
+  it("tries the next audio format after an ordinary failure", async () => {
+    writeFileSync(`${fake.dir}/runs`, "");
+
+    await expect(downloadVideoAudio("https://fail.example/v")).rejects.toThrow();
+    expect(readFileSync(`${fake.dir}/runs`, "utf8").trim().split("\n")).toHaveLength(3);
+  });
+
+  it("rejects with the output bound when a stream overflows", async () => {
+    await expect(execYtDlp("https://flood.example/v", [], fake.dir)).rejects.toThrow(
+      /output passed/
+    );
   });
 });

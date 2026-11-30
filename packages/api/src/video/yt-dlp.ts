@@ -12,6 +12,7 @@ import {
   getVideoConfig,
 } from "@norish/shared-server/config/server-config-loader";
 import { childEnv } from "@norish/shared-server/lib/child-env";
+import { signalProcessGroup } from "@norish/shared-server/lib/signal-process-group";
 import { videoLogger as log } from "@norish/shared-server/logger";
 import { getFfmpegPath } from "@norish/shared-server/media/ffmpeg";
 
@@ -183,22 +184,35 @@ function ytDlpFailure(error: unknown, args: readonly string[]): Error {
  */
 export const YT_DLP_TIMEOUT_MS = 10 * 60 * 1000;
 
-/** The whole process group, so the ffmpeg yt-dlp started dies with it. */
-function killProcessTree(pid: number | undefined): void {
-  if (!pid) return;
+/** A run that was stopped for passing a limit, as opposed to one yt-dlp itself failed. */
+export class YtDlpLimitError extends Error {}
 
-  try {
-    process.kill(process.platform === "win32" ? pid : -pid, "SIGKILL");
-  } catch {
-    // Already gone.
-  }
+/** How often a run's files are measured against the video size limit. */
+const SIZE_CHECK_INTERVAL_MS = 500;
+
+export interface SizeGuard {
+  /** Files in `cwd` that start with this belong to the run. */
+  prefix: string;
+  maxBytes: number;
+}
+
+async function bytesOnDisk(dir: string, prefix: string): Promise<number> {
+  const files = await fs.readdir(dir).catch(() => []);
+  const sizes = await Promise.all(
+    files
+      .filter((f) => f.startsWith(prefix))
+      .map((f) => fs.stat(path.join(dir, f)).then((stats) => stats.size, () => 0))
+  );
+
+  return sizes.reduce((sum, size) => sum + size, 0);
 }
 
 export function execYtDlp(
   url: string,
   options: string[],
   cwd?: string,
-  timeoutMs = YT_DLP_TIMEOUT_MS
+  timeoutMs = YT_DLP_TIMEOUT_MS,
+  sizeGuard?: SizeGuard
 ): Promise<string> {
   const args = ytDlpArgs(url, options);
   // --dump-json prints a whole info dict per media entry, so a long playlist
@@ -206,7 +220,7 @@ export function execYtDlp(
   const maxBuffer = 64 * 1024 * 1024;
 
   return new Promise((resolve, reject) => {
-    // Own process group (execFile cannot do this), so the timeout can end the children too.
+    // Own process group (execFile cannot do this), so a limit can end the children too.
     const child = spawn(ytDlpPath, args, {
       cwd,
       windowsHide: true,
@@ -215,33 +229,62 @@ export function execYtDlp(
     });
     let stdout = "";
     let stderr = "";
-    let timedOut = false;
+    let reason: string | undefined;
+    const stop = (why: string) => {
+      reason ??= why;
+      signalProcessGroup(child, "SIGKILL");
+    };
     const fail = (error: Error & { stdout?: string; stderr?: string }) => {
       error.stdout = stdout;
       error.stderr = stderr;
       reject(ytDlpFailure(error, args));
     };
-    const timer = setTimeout(() => {
-      timedOut = true;
-      killProcessTree(child.pid);
-    }, timeoutMs);
+    const timer = setTimeout(
+      () => stop(`yt-dlp timed out after ${Math.round(timeoutMs / 1000)}s`),
+      timeoutMs
+    );
+    const watcher = sizeGuard
+      ? setInterval(() => {
+          void bytesOnDisk(cwd ?? ".", sizeGuard.prefix).then((total) => {
+            if (total > sizeGuard.maxBytes) {
+              stop(`yt-dlp download passed the size limit of ${sizeGuard.maxBytes} bytes`);
+            }
+          });
+        }, SIZE_CHECK_INTERVAL_MS)
+      : undefined;
+    const done = () => {
+      clearTimeout(timer);
+      clearInterval(watcher);
+    };
+    const collect = (chunk: string, current: string) => {
+      if (reason) return current;
+
+      const next = current + chunk;
+
+      if (next.length > maxBuffer) {
+        stop(`yt-dlp output passed the bound of ${maxBuffer} bytes`);
+
+        return current;
+      }
+
+      return next;
+    };
 
     child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
-      stdout += chunk;
-      if (stdout.length > maxBuffer) killProcessTree(child.pid);
+      stdout = collect(chunk, stdout);
     });
     child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
-      stderr = (stderr + chunk).slice(-maxBuffer);
+      stderr = collect(chunk, stderr);
     });
     child.once("error", (error) => {
-      clearTimeout(timer);
+      done();
       fail(error);
     });
     child.once("close", (code, signal) => {
-      clearTimeout(timer);
+      done();
 
-      if (timedOut) {
-        reject(new Error(`yt-dlp timed out after ${Math.round(timeoutMs / 1000)}s`));
+      if (reason) {
+        reject(new YtDlpLimitError(reason));
       } else if (code === 0) {
         resolve(stdout);
       } else {
@@ -251,9 +294,14 @@ export function execYtDlp(
   });
 }
 
-/** yt-dlp's size cap. It can skip a too-large file and still exit 0, so callers check for the file. */
-async function sizeLimitArgs(): Promise<string[]> {
-  return ["--max-filesize", String(await getMaxVideoFileSize())];
+/**
+ * yt-dlp's size cap, plus a guard for the downloads it cannot bound: it skips the check when the
+ * site reports no length. It can also skip a too-large file and exit 0, so callers check the file.
+ */
+async function sizeLimit(prefix: string): Promise<{ args: string[]; guard: SizeGuard }> {
+  const maxBytes = await getMaxVideoFileSize();
+
+  return { args: ["--max-filesize", String(maxBytes)], guard: { prefix, maxBytes } };
 }
 
 /** Removes every file a download left under `prefix`, partial pieces included. */
@@ -623,6 +671,7 @@ export async function downloadVideoAudio(
 
     log.debug({ ffmpegDir, ffmpegBinary }, "Using ffmpeg for audio extraction");
     const proxyArgs = await getProxyArgs();
+    const limit = await sizeLimit(outputBase);
 
     let lastError: unknown = null;
 
@@ -641,7 +690,7 @@ export async function downloadVideoAudio(
         "youtube:player_client=default", // Suppress JS runtime warning
         ...(auth?.args ?? []),
         ...proxyArgs,
-        ...(await sizeLimitArgs()),
+        ...limit.args,
       ];
 
       // Add ffmpeg location if available
@@ -650,7 +699,7 @@ export async function downloadVideoAudio(
       }
 
       try {
-        await execYtDlp(url, args, outputDir);
+        await execYtDlp(url, args, outputDir, undefined, limit.guard);
 
         const stats = await fs.stat(outputFile);
 
@@ -661,6 +710,9 @@ export async function downloadVideoAudio(
 
         return outputFile;
       } catch (error: unknown) {
+        // Another format would only spend another full limit.
+        if (error instanceof YtDlpLimitError) throw error;
+
         lastError = error;
         await fs.unlink(outputFile).catch(() => {});
 
@@ -887,6 +939,7 @@ export async function downloadVideo(
 
     log.debug({ ffmpegDir, ffmpegBinary }, "Using ffmpeg for video download");
 
+    const limit = await sizeLimit(basePattern);
     const args = [
       "-o",
       outputTemplate,
@@ -897,7 +950,7 @@ export async function downloadVideo(
       "youtube:player_client=default",
       ...(auth?.args ?? []),
       ...(await getProxyArgs()),
-      ...(await sizeLimitArgs()),
+      ...limit.args,
     ];
 
     // Add ffmpeg location if available
@@ -905,12 +958,12 @@ export async function downloadVideo(
       args.push("--ffmpeg-location", ffmpegDir);
     }
 
-    await execYtDlp(url, args, outputDir);
+    await execYtDlp(url, args, outputDir, undefined, limit.guard);
 
-    // Find the actual output file (yt-dlp fills in the extension)
+    // The final file is `<name>.<ext>`; `<name>.f137.mp4` is one stream and `.part` is unfinished.
     const files = await fs.readdir(outputDir);
     const downloadedFile = files.find(
-      (f) => f.startsWith(basePattern) && !/\.(part|ytdl)$/.test(f)
+      (f) => f.startsWith(`${basePattern}.`) && !f.slice(basePattern.length + 1).includes(".")
     );
 
     if (!downloadedFile) {
