@@ -7,7 +7,9 @@ module.exports = (config, { localNetworkPermission }) =>
 
     plist.NSLocalNetworkUsageDescription = localNetworkPermission;
     if (process.env.EAS_BUILD_PROFILE === "production") {
-      const services = (plist.NSBonjourServices ?? []).filter((service) => service !== "_expo._tcp");
+      const services = (plist.NSBonjourServices ?? []).filter(
+        (service) => service !== "_expo._tcp"
+      );
 
       if (services.length > 0) plist.NSBonjourServices = services;
       else delete plist.NSBonjourServices;
