@@ -79,8 +79,9 @@ describe("App Store build config", () => {
     );
     expect(plist.NSAppTransportSecurity).toMatchObject({ NSAllowsLocalNetworking: true });
     expect(plist.NSFaceIDUsageDescription).toBeUndefined();
+    expect(config.version).toBe(read("package.json").version);
     expect(plist.CFBundleShortVersionString).toMatch(/^\d+(\.\d+){0,2}$/);
-    expect(config.version).toMatch(new RegExp(`^${plist.CFBundleShortVersionString}`));
+    expect(plist.CFBundleShortVersionString).toBe(config.version.replace(/-.*$/, ""));
     expect(config.ios.privacyManifests).toMatchObject({
       NSPrivacyAccessedAPITypes: [
         {
