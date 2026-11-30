@@ -31,7 +31,7 @@ vi.mock("@norish/auth/session", () => ({ readSessionPrincipal: async () => null 
 
 const { appRouter } = await import("../../src/router");
 const { createCallerFactory } = await import("../../src/trpc");
-const { createHttpContextFromHeaders } = await import("../../src/context");
+const { createHttpContextFromHeaders, createWsContext } = await import("../../src/context");
 const { PEER_ADDRESS_HEADER } = await import("@norish/auth/client-ip");
 const { closeValkeyConnections, getPublisherClient } =
   await import("@norish/shared-server/valkey/client");
@@ -47,6 +47,16 @@ async function ipOf(peer: string, forwardedFor?: string) {
   if (forwardedFor) headers.set("x-forwarded-for", forwardedFor);
 
   return (await createHttpContextFromHeaders(headers, null)).clientIp ?? null;
+}
+
+/** The IP a WebSocket's context resolves from its upgrade request's socket peer and headers. */
+async function wsIpOf(peer: string, forwardedFor?: string) {
+  const req = {
+    headers: forwardedFor ? { "x-forwarded-for": forwardedFor } : {},
+    socket: { remoteAddress: peer },
+  };
+
+  return (await createWsContext({ req, res: {}, info: {} } as never)).clientIp ?? null;
 }
 
 function procedureAt(path: string, clientIp: string | null, isServerAdmin = false): Call {
@@ -166,6 +176,15 @@ describe("a Demo Instance's rate limits", () => {
     expect(last(await codes("groceries.toggle", await ipOf(PROXY, "7.7.7.7"), 1))).toBe(
       "BAD_REQUEST"
     );
+  });
+
+  it("counts a write over the WebSocket in the same window as HTTP from that address", async () => {
+    await codes("groceries.toggle", await ipOf(PROXY, "13.13.13.13"), 300);
+
+    expect(await wsIpOf(PROXY, "13.13.13.13")).toBe("13.13.13.13");
+    expect(await codes("groceries.toggle", await wsIpOf(PROXY, "13.13.13.13"), 1)).toEqual([
+      "LIMITED",
+    ]);
   });
 
   it("ignores a forwarded header an untrusted peer sends", async () => {

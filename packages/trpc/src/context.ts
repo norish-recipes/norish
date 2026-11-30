@@ -5,7 +5,7 @@ import { TRPCError } from "@trpc/server";
 import type { User } from "@norish/shared/contracts";
 import type { OperationId } from "@norish/shared/contracts/realtime/envelope";
 import { apiKeyRetryAfter } from "@norish/auth/api-key-rate-limit";
-import { clientIpOf } from "@norish/auth/client-ip";
+import { CLIENT_IP_HEADERS, clientIpOf, PEER_ADDRESS_HEADER } from "@norish/auth/client-ip";
 import { readSessionPrincipal, verifySessionPrincipal } from "@norish/auth/session";
 import { getHouseholdForUser } from "@norish/db";
 import { trpcLogger as log } from "@norish/shared-server/logger";
@@ -44,7 +44,7 @@ export type Context = {
   operationId?: OperationId | null;
   /** The household an app's write was made for (HTTP only); none for REST and API-key clients. */
   writeHousehold?: string | null;
-  /** The client's IP through `TRUSTED_PROXIES` (HTTP only), what a Demo Instance counts by. */
+  /** The client's IP through `TRUSTED_PROXIES`, what a Demo Instance counts by. */
   clientIp?: string | null;
 };
 
@@ -141,10 +141,20 @@ export async function createContext(opts: FetchCreateContextFnOptions): Promise<
  */
 export async function createWsContext(opts: CreateWSSContextFnOptions): Promise<Context> {
   const { req } = opts;
+  const headers = new Headers();
+
+  for (const name of CLIENT_IP_HEADERS) {
+    const value = req.headers[name];
+
+    if (typeof value === "string") headers.set(name, value);
+  }
+  // The upgrade skips the HTTP handler, so the peer is written here over any client value.
+  headers.set(PEER_ADDRESS_HEADER, req.socket.remoteAddress ?? "");
 
   return {
     user: req.realtimeIdentity ?? null,
     household: null,
     connectionId: req.connectionId ?? null,
+    clientIp: clientIpOf(headers),
   };
 }

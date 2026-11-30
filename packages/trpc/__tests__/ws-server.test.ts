@@ -161,10 +161,17 @@ describe("upgrade", () => {
     const req = {
       realtimeIdentity: identity,
       connectionId: "conn-1",
+      headers: {},
+      socket: { remoteAddress: "127.0.0.1" },
     } as unknown as http.IncomingMessage;
     const ctx = await createWsContext({ req, res: ws, info: {} } as never);
 
-    expect(ctx).toEqual({ user: identity, household: null, connectionId: "conn-1" });
+    expect(ctx).toEqual({
+      user: identity,
+      household: null,
+      connectionId: "conn-1",
+      clientIp: "127.0.0.1",
+    });
     expect("operationId" in ctx).toBe(false);
     expect(getVerifiedSession).toHaveBeenCalledTimes(1);
 
