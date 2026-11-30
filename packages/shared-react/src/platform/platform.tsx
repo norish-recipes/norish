@@ -6,7 +6,7 @@ import { createContext, use } from "react";
 import type { CompatibleMessageTranslator } from "@norish/i18n";
 import type { User } from "@norish/shared/contracts";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
-import { DEMO_REFUSAL } from "@norish/shared/contracts/demo";
+import { DEMO_RATE_LIMITED, DEMO_REFUSAL } from "@norish/shared/contracts/demo";
 import { refusalOf } from "@norish/shared/lib/trpc-errors";
 
 import type { OfflineEngine } from "../offline/engine";
@@ -70,20 +70,31 @@ export function showRefusal(
   showError(answer.error ?? "Unknown error", context);
 }
 
-const DEMO_REFUSALS = { [DEMO_REFUSAL]: true } as const;
+const DEMO_REFUSALS = {
+  [DEMO_REFUSAL]: "common.errors.notInDemo",
+  [DEMO_RATE_LIMITED]: "common.errors.demoRateLimited",
+} as const;
 
-/** Whether a Demo Instance refused it: a tRPC call's `data.refusal`, or a Better Auth error's `code`. */
-export function isDemoRefusal(error: unknown): boolean {
-  return (
-    refusalOf(error, DEMO_REFUSALS) !== undefined ||
-    (typeof error === "object" && error !== null && "code" in error && error.code === DEMO_REFUSAL)
-  );
+/** A Demo Instance's refusal: a tRPC call's `data.refusal`, or a Better Auth error's `code`. */
+function demoRefusalOf(error: unknown): keyof typeof DEMO_REFUSALS | undefined {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === DEMO_REFUSAL
+  ) {
+    return DEMO_REFUSAL;
+  }
+
+  return refusalOf(error, DEMO_REFUSALS);
 }
 
-/** Says "Not available in the demo." for a demo refusal; whether it was one. */
+/** Says why a Demo Instance refused it, an action it does not allow or past its limit; whether it did. */
 export function toastDemoRefusal(toast: ToastAdapter, error: unknown): boolean {
-  if (!isDemoRefusal(error)) return false;
-  toast.show({ severity: "danger", title: toast.translate("common.errors.notInDemo") });
+  const refusal = demoRefusalOf(error);
+
+  if (!refusal) return false;
+  toast.show({ severity: "danger", title: toast.translate(DEMO_REFUSALS[refusal]) });
 
   return true;
 }

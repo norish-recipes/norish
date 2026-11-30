@@ -216,7 +216,8 @@
     "nameCannotBeEmpty": "El nombre no puede estar vacío",
     "technicalDetails": "Algo ha salido mal. Comprueba la consola del navegador para obtener detalles técnicos.",
     "noAnswer": "El servidor no respondió. Inténtalo de nuevo.",
-    "notInDemo": "No disponible en la demo."
+    "notInDemo": "No disponible en la demo.",
+    "demoRateLimited": "Demasiados cambios, inténtalo de nuevo más tarde."
   },
   "timer": {
     "done": "Listo",

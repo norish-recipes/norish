@@ -86,7 +86,8 @@
     "nameCannotBeEmpty": "Navn kan ikke være tomt",
     "technicalDetails": "Noget gik galt. Tjek browserkonsollen for tekniske detaljer.",
     "noAnswer": "Serveren svarede ikke. Prøv igen.",
-    "notInDemo": "Ikke tilgængelig i demoen."
+    "notInDemo": "Ikke tilgængelig i demoen.",
+    "demoRateLimited": "For mange ændringer, prøv igen senere."
   },
   "slots": {
     "breakfast": "Morgenmad",

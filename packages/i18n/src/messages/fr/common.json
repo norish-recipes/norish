@@ -86,7 +86,8 @@
     "nameCannotBeEmpty": "Le nom ne peut pas être vide",
     "technicalDetails": "Une erreur s'est produite. Consultez la console du navigateur pour les détails techniques.",
     "noAnswer": "Le serveur n'a pas répondu. Réessayez.",
-    "notInDemo": "Non disponible dans la démo."
+    "notInDemo": "Non disponible dans la démo.",
+    "demoRateLimited": "Trop de modifications, réessayez plus tard."
   },
   "slots": {
     "breakfast": "Petit déjeuner",

@@ -86,7 +86,8 @@
     "nameCannotBeEmpty": "Namnet får inte vara tomt",
     "technicalDetails": "Något gick fel. Teknisk information finns i webbläsarens konsol.",
     "noAnswer": "Servern svarade inte. Försök igen.",
-    "notInDemo": "Inte tillgängligt i demon."
+    "notInDemo": "Inte tillgängligt i demon.",
+    "demoRateLimited": "För många ändringar, försök igen senare."
   },
   "slots": {
     "breakfast": "Frukost",

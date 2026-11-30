@@ -86,7 +86,8 @@
     "nameCannotBeEmpty": "Nimi ei voi olla tyhjä",
     "technicalDetails": "Jokin meni pieleen. Tekniset tiedot löytyvät selaimen konsolista.",
     "noAnswer": "Palvelin ei vastannut. Yritä uudelleen.",
-    "notInDemo": "Ei käytettävissä demossa."
+    "notInDemo": "Ei käytettävissä demossa.",
+    "demoRateLimited": "Liian monta muutosta, yritä myöhemmin uudelleen."
   },
   "slots": {
     "breakfast": "Aamiainen",

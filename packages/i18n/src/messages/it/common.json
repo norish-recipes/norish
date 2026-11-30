@@ -86,7 +86,8 @@
     "nameCannotBeEmpty": "Il nome non può essere vuoto",
     "technicalDetails": "Qualcosa è andato storto. Controlla la console del browser per i dettagli tecnici.",
     "noAnswer": "Il server non ha risposto. Riprova.",
-    "notInDemo": "Non disponibile nella demo."
+    "notInDemo": "Non disponibile nella demo.",
+    "demoRateLimited": "Troppe modifiche, riprova più tardi."
   },
   "slots": {
     "breakfast": "Colazione",

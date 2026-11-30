@@ -86,7 +86,8 @@
     "nameCannotBeEmpty": "Name darf nicht leer sein",
     "technicalDetails": "Etwas ist schiefgelaufen. Sehen Sie in der Browser-Konsole nach technischen Details.",
     "noAnswer": "Der Server hat nicht geantwortet. Bitte versuchen Sie es erneut.",
-    "notInDemo": "In der Demo nicht verfügbar."
+    "notInDemo": "In der Demo nicht verfügbar.",
+    "demoRateLimited": "Zu viele Änderungen, versuchen Sie es später erneut."
   },
   "slots": {
     "breakfast": "Frühstück",

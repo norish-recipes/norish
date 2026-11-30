@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { PlatformProvider, usePlatform } from "@norish/shared-react/platform";
 import { fakePlatformAdapter } from "@norish/shared-react/platform/testing";
-import { DEMO_REFUSAL } from "@norish/shared/contracts/demo";
+import { DEMO_RATE_LIMITED, DEMO_REFUSAL } from "@norish/shared/contracts/demo";
 
 const adapter = fakePlatformAdapter();
 
@@ -50,6 +50,16 @@ describe("a Demo Instance's refusal", () => {
     expect(demo.toast.show).toHaveBeenCalledExactlyOnceWith({
       severity: "danger",
       title: "common.errors.notInDemo",
+    });
+    expect(demo.showError).not.toHaveBeenCalled();
+  });
+
+  it("is toasted as too many changes, past the demo's limit", () => {
+    const demo = shown({ data: { refusal: DEMO_RATE_LIMITED, code: "TOO_MANY_REQUESTS" } });
+
+    expect(demo.toast.show).toHaveBeenCalledExactlyOnceWith({
+      severity: "danger",
+      title: "common.errors.demoRateLimited",
     });
     expect(demo.showError).not.toHaveBeenCalled();
   });

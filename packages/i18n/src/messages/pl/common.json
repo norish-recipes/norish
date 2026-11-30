@@ -86,7 +86,8 @@
     "nameCannotBeEmpty": "Nazwa nie może być pusta",
     "technicalDetails": "Coś poszło nie tak. Sprawdź konsolę przeglądarki.",
     "noAnswer": "Serwer nie odpowiedział. Spróbuj ponownie.",
-    "notInDemo": "Niedostępne w wersji demonstracyjnej."
+    "notInDemo": "Niedostępne w wersji demonstracyjnej.",
+    "demoRateLimited": "Zbyt wiele zmian, spróbuj ponownie później."
   },
   "slots": {
     "breakfast": "Śniadanie",

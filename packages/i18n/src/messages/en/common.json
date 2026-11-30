@@ -86,7 +86,8 @@
     "nameCannotBeEmpty": "Name cannot be empty",
     "technicalDetails": "Something went wrong. Check the browser console for technical details.",
     "noAnswer": "The server didn't answer. Try again.",
-    "notInDemo": "Not available in the demo."
+    "notInDemo": "Not available in the demo.",
+    "demoRateLimited": "Too many changes, try again later."
   },
   "slots": {
     "breakfast": "Breakfast",
