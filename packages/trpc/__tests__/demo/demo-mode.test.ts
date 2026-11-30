@@ -14,18 +14,20 @@ vi.mock("@norish/shared-server/cache/household", () => ({
 }));
 
 const { appRouter } = await import("../../src/router");
-const { assertAllowedInDemo, DEMO_REFUSED, isDemoRefused } = await import("../../src/demo-mode");
+const { DEMO_REFUSED_PROCEDURES, isDemoRefused } = await import("@norish/shared-server/demo-mode");
 const { createCallerFactory } = await import("../../src/trpc");
 const { RefusalError } = await import("../../src/refusal");
 
 const paths = Object.keys(appRouter._def.procedures);
+
+SERVER_CONFIG.DEMO_MODE = true;
 const refused = paths.filter(isDemoRefused);
 
 type Call = (input?: unknown) => Promise<unknown>;
 
-function procedureAt(path: string): Call {
+function procedureAt(path: string, isServerAdmin = false): Call {
   const caller = createCallerFactory(appRouter)({
-    user: createMockUser(),
+    user: createMockUser({ isServerAdmin }),
     household: createMockHousehold(),
     connectionId: null,
     operationId: null,
@@ -43,7 +45,8 @@ afterEach(() => {
 
 describe("a Demo Instance's refusals", () => {
   it("name procedures that exist", () => {
-    for (const entry of DEMO_REFUSED) {
+    SERVER_CONFIG.DEMO_MODE = true;
+    for (const entry of DEMO_REFUSED_PROCEDURES) {
       expect(
         paths.some((path) => isDemoRefused(path) && path.startsWith(entry)),
         entry
@@ -78,10 +81,21 @@ describe("a Demo Instance's refusals", () => {
     );
   });
 
-  it.each(refused)("lets %s through for an admin, and without the flag", (path) => {
+  // A blank name is answered by the handler itself, before any repository call.
+  const blankName = { name: " ", version: 1 };
+
+  it("lets an admin reach a refused procedure's handler", async () => {
     SERVER_CONFIG.DEMO_MODE = true;
-    expect(() => assertAllowedInDemo(path, true)).not.toThrow();
-    SERVER_CONFIG.DEMO_MODE = false;
-    expect(() => assertAllowedInDemo(path, false)).not.toThrow();
+    expect(await procedureAt("user.updateName", true)(blankName)).toEqual({
+      success: false,
+      error: "Name cannot be empty",
+    });
+  });
+
+  it("lets a member reach a refused procedure's handler without the flag", async () => {
+    expect(await procedureAt("user.updateName")(blankName)).toEqual({
+      success: false,
+      error: "Name cannot be empty",
+    });
   });
 });

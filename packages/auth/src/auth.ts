@@ -19,6 +19,7 @@ import { setConfig } from "@norish/db/repositories/server-config";
 import { countUsers, getAdapterUserById } from "@norish/db/repositories/users";
 import * as schema from "@norish/db/schema/auth";
 import { isRegistrationEnabled } from "@norish/shared-server/config/server-config-loader";
+import { isDemoRefused } from "@norish/shared-server/demo-mode";
 import { authLogger } from "@norish/shared-server/logger";
 import { DEMO_REFUSAL } from "@norish/shared/contracts/demo";
 import { keepsOfferedSignInMethod, LAST_SIGN_IN_METHOD } from "@norish/shared/contracts/dto/auth";
@@ -197,27 +198,9 @@ async function guardSignInMethods(ctx: HookContext) {
   }
 }
 
-/** What a Demo Instance refuses a member here; `/api-key/` is every API key endpoint. */
-export const DEMO_REFUSED_AUTH_PATHS = [
-  "/change-password",
-  "/revoke-session",
-  "/revoke-sessions",
-  "/revoke-other-sessions",
-  "/update-user",
-  "/link-social",
-  "/unlink-account",
-  "/api-key/",
-] as const;
-
 // A server call without a session, such as tRPC's own API key writes, is left to the endpoint.
 async function guardDemo(ctx: HookContext) {
-  if (!SERVER_CONFIG.DEMO_MODE) return;
-  if (
-    !DEMO_REFUSED_AUTH_PATHS.some((path) =>
-      path.endsWith("/") ? ctx.path.startsWith(path) : ctx.path === path
-    )
-  )
-    return;
+  if (!isDemoRefused(ctx.path)) return;
 
   const session = await getSessionFromCtx(ctx);
 

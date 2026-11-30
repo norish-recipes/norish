@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./logger": "./src/logger.ts",
+    "./demo-mode": "./src/demo-mode.ts",
     "./cache/household": "./src/cache/household.ts",
     "./config/server-config-loader": "./src/config/server-config-loader.ts",
     "./embedded-parser": "./src/embedded-parser.ts",

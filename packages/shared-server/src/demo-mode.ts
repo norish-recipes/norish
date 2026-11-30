@@ -1,0 +1,40 @@
+import { SERVER_CONFIG } from "@norish/config/env-config-server";
+
+/** The tRPC procedures a Demo Instance refuses a member; an entry ending in `.` is a whole router. */
+export const DEMO_REFUSED_PROCEDURES = [
+  "user.deleteAccount",
+  "user.updateName",
+  "user.uploadAvatar",
+  "user.deleteAvatar",
+  "user.apiKeys.",
+  "siteAuthTokens.create",
+  "siteAuthTokens.update",
+  "siteAuthTokens.remove",
+  "caldav.",
+  "households.leave",
+  "householdShares.create",
+  "householdShares.renewInvite",
+  // An archive import also skips the videos it embeds.
+  "recipes.uploadGalleryVideo",
+  "recipes.requestEnrichment",
+  "ingredients.generateIcon",
+] as const;
+
+/** The Better Auth endpoints it refuses a member; an entry ending in `/` is every endpoint under it. */
+export const DEMO_REFUSED_AUTH_PATHS = [
+  "/change-password",
+  "/revoke-session",
+  "/revoke-sessions",
+  "/revoke-other-sessions",
+  "/update-user",
+  "/link-social",
+  "/unlink-account",
+  "/api-key/",
+] as const;
+
+const REFUSED: readonly string[] = [...DEMO_REFUSED_PROCEDURES, ...DEMO_REFUSED_AUTH_PATHS];
+
+/** Whether this is a Demo Instance that refuses a member `path`, a procedure or an auth endpoint. */
+export const isDemoRefused = (path: string) =>
+  SERVER_CONFIG.DEMO_MODE &&
+  REFUSED.some((entry) => (/[./]$/.test(entry) ? path.startsWith(entry) : path === entry));
