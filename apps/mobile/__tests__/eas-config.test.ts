@@ -14,7 +14,7 @@ const eas = read("eas.json");
 
 type Introspected = {
   version: string;
-  ios: { infoPlist: Record<string, unknown> };
+  ios: { infoPlist: Record<string, unknown>; privacyManifests?: Record<string, unknown> };
 };
 
 /** The iOS config as `expo config --type introspect` evaluates it, with every plugin's mods run. */
@@ -80,6 +80,14 @@ describe("App Store build config", () => {
     expect(plist.NSAppTransportSecurity).toMatchObject({ NSAllowsLocalNetworking: true });
     expect(plist.CFBundleShortVersionString).toMatch(/^\d+(\.\d+){0,2}$/);
     expect(config.version).toMatch(new RegExp(`^${plist.CFBundleShortVersionString}`));
+    expect(config.ios.privacyManifests).toMatchObject({
+      NSPrivacyAccessedAPITypes: [
+        {
+          NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults",
+          NSPrivacyAccessedAPITypeReasons: ["1C8F.1"],
+        },
+      ],
+    });
   }, 60_000);
 
   it("keeps the dev launcher's Bonjour service in a development build", async () => {

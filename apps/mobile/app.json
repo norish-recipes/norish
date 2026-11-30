@@ -35,6 +35,14 @@
           "ar"
         ]
       },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": ["1C8F.1"]
+          }
+        ]
+      },
       "entitlements": {
         "com.apple.security.application-groups": ["group.dev.norish.app"]
       }
