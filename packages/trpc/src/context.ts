@@ -5,6 +5,7 @@ import { TRPCError } from "@trpc/server";
 import type { User } from "@norish/shared/contracts";
 import type { OperationId } from "@norish/shared/contracts/realtime/envelope";
 import { apiKeyRetryAfter } from "@norish/auth/api-key-rate-limit";
+import { clientIpOf } from "@norish/auth/client-ip";
 import { readSessionPrincipal, verifySessionPrincipal } from "@norish/auth/session";
 import { getHouseholdForUser } from "@norish/db";
 import { trpcLogger as log } from "@norish/shared-server/logger";
@@ -43,6 +44,8 @@ export type Context = {
   operationId?: OperationId | null;
   /** The household an app's write was made for (HTTP only); none for REST and API-key clients. */
   writeHousehold?: string | null;
+  /** The client's IP through `TRUSTED_PROXIES` (HTTP only), what a Demo Instance counts by. */
+  clientIp?: string | null;
 };
 
 export async function createHttpContextFromHeaders(
@@ -50,12 +53,14 @@ export async function createHttpContextFromHeaders(
   operationId: OperationId | null
 ): Promise<Context> {
   const writeHousehold = headers.get(HOUSEHOLD_HEADER);
+  const clientIp = clientIpOf(headers);
   const anonymous: Context = {
     user: null,
     household: null,
     connectionId: null,
     operationId,
     writeHousehold,
+    clientIp,
   };
 
   try {
@@ -96,7 +101,7 @@ export async function createHttpContextFromHeaders(
         }
       : null;
 
-    return { user, household, connectionId: null, operationId, writeHousehold };
+    return { user, household, connectionId: null, operationId, writeHousehold, clientIp };
   } catch (error) {
     // "Slow down" must not read as "your key was revoked" (#670).
     if (apiKeyRetryAfter(error)) {

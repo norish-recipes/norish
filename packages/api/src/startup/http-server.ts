@@ -3,6 +3,7 @@ import http from "node:http";
 import { join } from "node:path";
 import next from "next";
 
+import { PEER_ADDRESS_HEADER } from "@norish/auth/client-ip";
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { resolveExistingWorkspacePath } from "@norish/shared-server/lib/workspace-paths";
 import { serverLogger } from "@norish/shared-server/logger";
@@ -37,6 +38,7 @@ export async function createServer() {
   const server = http.createServer(async (req, res) => {
     try {
       if (!(await capRequestBody(req, res))) return;
+      req.headers[PEER_ADDRESS_HEADER] = req.socket.remoteAddress ?? "";
       // Next parses the URL itself; the WebSocket's upgrade never reaches here.
       await handle(req, res);
     } catch (err) {
