@@ -248,6 +248,12 @@ export const getEditableProcedure = authedProcedure
     return recipe;
   });
 
+async function assertAIEnabled() {
+  if (!(await checkAIEnabled())) {
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "AI features are disabled" });
+  }
+}
+
 /** Store a created recipe and announce it; `entryOptions` says whether its names make entries. */
 async function applyRecipeCreate(
   ctx: RecipeUserContext,
@@ -662,14 +668,9 @@ const convertMeasurements = authedProcedure
       }
     };
 
-    (withAI ? checkAIEnabled() : Promise.resolve(true))
-      .then(async (aiEnabled) => {
-        if (!aiEnabled) {
-          throw new TRPCError({
-            code: "PRECONDITION_FAILED",
-            message: "AI features are disabled",
-          });
-        }
+    Promise.resolve()
+      .then(async () => {
+        if (withAI) await assertAIEnabled();
         await assertRecipeAccess(ctx, recipeId, "edit");
 
         return getRecipeFull(recipeId);
@@ -809,9 +810,7 @@ const getRandomRecipe = authedProcedure
 const importFromImagesProcedure = authedProcedure
   .input(formDataInputSchema)
   .mutation(async ({ ctx, input }) => {
-    if (!(await checkAIEnabled())) {
-      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "AI features are disabled" });
-    }
+    await assertAIEnabled();
 
     const uploads: UploadedFile[] = [];
 
@@ -929,9 +928,7 @@ const requestEnrichment = authedProcedure
 
     log.info({ userId: ctx.user.id, recipeId, kind }, "Requesting Recipe Enrichment");
 
-    if (!(await checkAIEnabled())) {
-      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "AI features are disabled" });
-    }
+    await assertAIEnabled();
 
     const recipe = await getRecipeFull(recipeId);
 
