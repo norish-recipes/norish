@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 
-const script = join(import.meta.dirname, "reset.sh");
+const script = join(import.meta.dirname, "..", "reset.sh");
 
 let work: string;
 let snapshots: string;
