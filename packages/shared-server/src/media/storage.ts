@@ -158,7 +158,7 @@ function uuidFromBytes(bytes: Buffer): string {
   return uuidv5(hashHex, uuidv5.URL);
 }
 
-function isValidImageBuffer(buffer: Buffer): boolean {
+export function isValidImageBuffer(buffer: Buffer): boolean {
   // Minimum viable image size (header + some data)
   if (buffer.length < 100) return false;
 

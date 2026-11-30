@@ -7,6 +7,7 @@ import type { EntryWriteOptions } from "@norish/db/repositories/list-entries";
 import type { LineReadings } from "@norish/shared/lib/line-foods";
 import type { RecipeEnrichmentSkipReason } from "@norish/shared/lib/recipe-enrichment";
 import { isAIEnabled as checkAIEnabled } from "@norish/auth/permissions";
+import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import {
   dashboardRecipe,
   deleteRecipesByIds,
@@ -53,7 +54,7 @@ import { writeResolved } from "@norish/shared-server/ingredients/resolver";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { withDishColor, withDishColorForUpdate } from "@norish/shared-server/media/dish-color";
 import { mayUsePendingRecipeId } from "@norish/shared-server/media/pending-recipe-media";
-import { deleteRecipeImagesDir } from "@norish/shared-server/media/storage";
+import { deleteRecipeImagesDir, isValidImageBuffer } from "@norish/shared-server/media/storage";
 import {
   acrossShares,
   policyAudience,
@@ -66,11 +67,13 @@ import { announceRemovedShareLinks } from "@norish/shared-server/realtime/share-
 import { convertRecipeMeasurements } from "@norish/shared-server/recipes/measurement-conversion";
 import { selectWeightedRandomRecipe } from "@norish/shared-server/recipes/randomizer";
 import { FilterMode, SortOrder } from "@norish/shared/contracts";
+import { MAX_OCR_FILES } from "@norish/shared/contracts/uploads";
 import { FullRecipeSchema, RecipeListResultSchema } from "@norish/shared/contracts/zod";
 import { addBasePath } from "@norish/shared/lib/base-path";
 import { isVideoUrl } from "@norish/shared/lib/helpers";
 import { ENRICHMENT_KINDS } from "@norish/shared/lib/recipe-enrichment";
 
+import type { UploadedFile } from "../../form-data";
 import type { RecipeUserContext } from "./helpers";
 import { afterCommit } from "../../after-commit";
 import { formDataInputSchema, isUploadedFile } from "../../form-data";
@@ -806,30 +809,35 @@ const getRandomRecipe = authedProcedure
 const importFromImagesProcedure = authedProcedure
   .input(formDataInputSchema)
   .mutation(async ({ ctx, input }) => {
-    const files: Array<{ data: string; mimeType: string; filename: string }> = [];
+    if (!(await checkAIEnabled())) {
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "AI features are disabled" });
+    }
 
-    // Process files from FormData
-    const filePromises: Promise<void>[] = [];
+    const uploads: UploadedFile[] = [];
 
     input.forEach((value, key) => {
-      if (!key.startsWith("file") || !isUploadedFile(value)) {
-        return;
-      }
-
-      filePromises.push(
-        value.arrayBuffer().then((arrayBuffer) => {
-          const buffer = Buffer.from(arrayBuffer);
-
-          files.push({
-            data: buffer.toString("base64"),
-            mimeType: value.type,
-            filename: value.name,
-          });
-        })
-      );
+      if (key.startsWith("file") && isUploadedFile(value)) uploads.push(value);
     });
 
-    await Promise.all(filePromises);
+    if (uploads.length > MAX_OCR_FILES) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "Too many files" });
+    }
+
+    if (uploads.some((upload) => upload.size > SERVER_CONFIG.MAX_IMAGE_FILE_SIZE)) {
+      throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "A file is too large" });
+    }
+
+    const files = await Promise.all(
+      uploads.map(async (upload) => {
+        const buffer = Buffer.from(await upload.arrayBuffer());
+
+        if (!isValidImageBuffer(buffer)) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "A file is not an image" });
+        }
+
+        return { data: buffer.toString("base64"), mimeType: upload.type, filename: upload.name };
+      })
+    );
 
     if (files.length === 0) {
       throw new TRPCError({

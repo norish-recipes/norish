@@ -137,6 +137,17 @@ describe("isTrustedWebSocketOrigin", () => {
   });
 });
 
+describe("message size", () => {
+  it("closes a socket that sends a message over 1 MB with 1009", async () => {
+    const ws = await connectAuthenticated();
+    const done = closed(ws);
+
+    ws.send("x".repeat(1024 * 1024 + 1));
+
+    expect((await done).code).toBe(1009);
+  });
+});
+
 describe("upgrade", () => {
   it("verifies the session exactly once per connection and hands the user to the context", async () => {
     const ws = await connectAuthenticated();
