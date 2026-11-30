@@ -45,7 +45,6 @@ case "$*" in *FLUSHALL*) echo "\${FAKE_FLUSH_REPLY:-OK}"; exit 0 ;; esac
 echo data`
   );
   fakeBin("find", `[ -n "$FAKE_FIND_NOOP" ] && exit 0\nexec /usr/bin/find "$@"`);
-  fakeBin("sleep", "exit 0");
 }
 
 function run(command: string, fail = "", extra: Record<string, string> = {}) {
@@ -60,6 +59,8 @@ function run(command: string, fail = "", extra: Record<string, string> = {}) {
       FAKE_LOG: log,
       FAKE_FAIL: fail,
       FAKE_UPLOADS: uploads,
+      // An exported sleep function that advances bash's clock a minute per call.
+      "BASH_FUNC_sleep%%": "() { SECONDS=$((SECONDS + 60)); }",
       ...extra,
     },
   });
@@ -157,6 +158,24 @@ describe("reset.sh", () => {
     expect(status).not.toBe(0);
     expect(stderr).toContain("failed at step: start the app");
     expect(started(calls)).toBe(true);
+  });
+
+  it("stops the app again when it never comes up", () => {
+    expect(run("snapshot").status).toBe(0);
+    const { calls } = run("restore", "exec -T norish node");
+
+    expect(calls.at(-1)).toContain("stop norish");
+    expect(started(calls)).toBe(true);
+  });
+
+  it("gives up on the app by a deadline, not a number of attempts", () => {
+    expect(run("snapshot").status).toBe(0);
+    const { status, calls } = run("restore", "exec -T norish node");
+    const probes = calls.filter((c) => c.includes("exec -T norish node"));
+
+    expect(status).not.toBe(0);
+    expect(probes.length).toBeGreaterThanOrEqual(5);
+    expect(probes.length).toBeLessThanOrEqual(7);
   });
 
   it("refuses to run while a live process holds the lock", () => {

@@ -42,12 +42,12 @@ uploads() { dc run --rm --no-deps -T --user root --entrypoint sh norish -c "$1";
 # Asks the app's own health endpoint from inside its container, for up to 5 minutes.
 wait_for_app() {
   local probe='const p=(process.env.NEXT_PUBLIC_BASE_PATH||"")+"/api/v1/health/live";require("http").get("http://localhost:3000"+p,{timeout:5000},r=>process.exit(r.statusCode===200?0:1)).on("timeout",()=>process.exit(1)).on("error",()=>process.exit(1))'
-  local i
-  for ((i = 0; i < 100; i++)); do
+  local deadline=$((SECONDS + 300))
+  while :; do
     dc exec -T norish node -e "$probe" >/dev/null 2>&1 && return 0
+    [ "$SECONDS" -ge "$deadline" ] && return 1
     sleep 3
   done
-  return 1
 }
 
 snapshot() {
@@ -74,7 +74,8 @@ restore() {
   [ "$(dc exec -T valkey valkey-cli FLUSHALL)" = "OK" ]
   step="start the app"
   dc start norish
-  wait_for_app
+  # A failed start leaves the app stopped, so a crash-looping container does not keep running.
+  wait_for_app || { dc stop norish; exit 1; }
 }
 
 case "${1:-}" in
