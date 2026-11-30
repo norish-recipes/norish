@@ -139,15 +139,15 @@ export async function parsePaprikaRecipeToDTO(
  * Paprika exports contain .paprikarecipe files, each being a GZIP-compressed JSON file
  * (NOT a nested zip - this is a common misconception)
  */
-export async function extractPaprikaRecipes(
+export async function* extractPaprikaRecipes(
   zip: JSZip
-): Promise<Array<{ recipe: PaprikaRecipe; image?: Buffer; fileName: string }>> {
-  const results: Array<{ recipe: PaprikaRecipe; image?: Buffer; fileName: string }> = [];
-
+): AsyncGenerator<{ recipe: PaprikaRecipe; image?: Buffer; fileName: string }> {
   // Find all .paprikarecipe files
   const paprikaFiles = zip.file(/\.paprikarecipe$/i);
 
   for (const paprikaFile of paprikaFiles) {
+    let entry: { recipe: PaprikaRecipe; image?: Buffer; fileName: string };
+
     try {
       // Get the GZIP-compressed data (NOT a zip file!)
       const compressedBuffer = await paprikaFile.async("nodebuffer");
@@ -184,19 +184,16 @@ export async function extractPaprikaRecipes(
         }
       }
 
-      results.push({
-        recipe,
-        image: imageBuffer,
-        fileName: paprikaFile.name,
-      });
+      entry = { recipe, image: imageBuffer, fileName: paprikaFile.name };
     } catch (e: unknown) {
       // Log warning but continue - corrupted files shouldn't stop the entire import
       log.warn(
         { fileName: paprikaFile.name, error: (e as Error)?.message || String(e) },
         "Skipping corrupted .paprikarecipe file"
       );
+      continue;
     }
-  }
 
-  return results;
+    yield entry;
+  }
 }

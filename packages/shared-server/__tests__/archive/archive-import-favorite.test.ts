@@ -236,7 +236,7 @@ describe("archive import loop favourite extra", () => {
     mockFindExistingRecipe.mockResolvedValue(null);
     mockCreateRecipeWithRefs.mockResolvedValue({ status: "inserted", recipeId: "new-recipe-id" });
     mockDashboardRecipe.mockResolvedValue({ id: "new-recipe-id", name: "Marked Soup" });
-    mockParseMelaArchive.mockResolvedValue([
+    mockParseMelaArchive.mockReturnValue([
       { title: "Marked Soup", favorite: true },
       { title: "Plain Soup", favorite: false },
     ]);

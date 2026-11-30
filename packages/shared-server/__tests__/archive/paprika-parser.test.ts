@@ -11,6 +11,8 @@ import {
 } from "@norish/shared-server/archive/paprika-parser";
 import { BUILT_IN_CATEGORIES } from "@norish/shared/lib/categories";
 
+import { collect } from "./collect";
+
 // @vitest-environment node
 
 const gzipAsync = promisify(gzip);
@@ -512,7 +514,7 @@ describe("Paprika Parser", () => {
 
       mainZip.file("recipe_1.paprikarecipe", recipeBuffer);
 
-      const results = await extractPaprikaRecipes(mainZip);
+      const results = await collect(extractPaprikaRecipes(mainZip));
 
       expect(results).toHaveLength(1);
       expect(results[0].recipe.name).toBe("Test Recipe");
@@ -534,7 +536,7 @@ describe("Paprika Parser", () => {
 
       mainZip.file("recipe_with_photo.paprikarecipe", recipeBuffer);
 
-      const results = await extractPaprikaRecipes(mainZip);
+      const results = await collect(extractPaprikaRecipes(mainZip));
 
       expect(results).toHaveLength(1);
       expect(results[0].recipe.name).toBe("Recipe with Photo");
@@ -555,7 +557,7 @@ describe("Paprika Parser", () => {
 
       mainZip.file("recipe_with_photo_data.paprikarecipe", recipeBuffer);
 
-      const results = await extractPaprikaRecipes(mainZip);
+      const results = await collect(extractPaprikaRecipes(mainZip));
 
       expect(results).toHaveLength(1);
       expect(results[0].recipe.name).toBe("Recipe with photo_data");
@@ -575,7 +577,7 @@ describe("Paprika Parser", () => {
 
       mainZip.file("recipe_2.paprikarecipe", buffer2);
 
-      const results = await extractPaprikaRecipes(mainZip);
+      const results = await collect(extractPaprikaRecipes(mainZip));
 
       expect(results).toHaveLength(2);
       expect(results[0].recipe.name).toBe("Recipe 1");
@@ -590,7 +592,7 @@ describe("Paprika Parser", () => {
 
       mainZip.file("empty.paprikarecipe", emptyBuffer);
 
-      const results = await extractPaprikaRecipes(mainZip);
+      const results = await collect(extractPaprikaRecipes(mainZip));
 
       expect(results).toHaveLength(0);
     });
@@ -602,7 +604,7 @@ describe("Paprika Parser", () => {
 
       mainZip.file("invalid.paprikarecipe", invalidBuffer);
 
-      const results = await extractPaprikaRecipes(mainZip);
+      const results = await collect(extractPaprikaRecipes(mainZip));
 
       expect(results).toHaveLength(0);
     });
@@ -614,7 +616,7 @@ describe("Paprika Parser", () => {
 
       mainZip.file("recipe.PAPRIKARECIPE", recipeBuffer);
 
-      const results = await extractPaprikaRecipes(mainZip);
+      const results = await collect(extractPaprikaRecipes(mainZip));
 
       expect(results).toHaveLength(1);
     });
@@ -629,7 +631,7 @@ describe("Paprika Parser", () => {
 
       mainZip.file("recipe.paprikarecipe", recipeBuffer);
 
-      const results = await extractPaprikaRecipes(mainZip);
+      const results = await collect(extractPaprikaRecipes(mainZip));
 
       expect(results).toHaveLength(1);
       expect(results[0].recipe.name).toBe("Recipe with Bad Photo");
@@ -644,7 +646,7 @@ describe("Paprika Parser", () => {
 
       mainZip.file("recipe.paprikarecipe", JSON.stringify({ name: "Test" }));
 
-      const results = await extractPaprikaRecipes(mainZip);
+      const results = await collect(extractPaprikaRecipes(mainZip));
 
       expect(results).toHaveLength(0);
     });

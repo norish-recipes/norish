@@ -636,15 +636,14 @@ async function* generateMelaRecipes(
   zip: JSZip,
   household: readonly string[]
 ): AsyncGenerator<RecipeImportItemOrError, void, unknown> {
-  const melaRecipes = await parseMelaArchive(zip);
+  let i = 0;
 
-  for (let i = 0; i < melaRecipes.length; i++) {
-    const melaRecipe = melaRecipes[i]!;
+  for await (const melaRecipe of parseMelaArchive(zip)) {
     const dto = await parseMelaRecipeToDTO(melaRecipe, createArchiveRecipeId(), household);
 
     yield {
       dto,
-      fileName: `recipe_${i + 1}.melarecipe`,
+      fileName: `recipe_${++i}.melarecipe`,
       importedFavorite: melaRecipe.favorite === true || undefined,
     };
   }
@@ -777,9 +776,7 @@ async function* generateTandoorRecipes(
   zip: JSZip,
   household: readonly string[]
 ): AsyncGenerator<RecipeImportItemOrError, void, unknown> {
-  const tandoorRecipes = await extractTandoorRecipes(zip);
-
-  for (const { recipe, image, fileName } of tandoorRecipes) {
+  for await (const { recipe, image, fileName } of extractTandoorRecipes(zip)) {
     const dto = await parseTandoorRecipeToDTO(recipe, createArchiveRecipeId(), image, household);
 
     yield { dto, fileName };
@@ -793,9 +790,7 @@ async function* generatePaprikaRecipes(
   zip: JSZip,
   household: readonly string[]
 ): AsyncGenerator<RecipeImportItemOrError, void, unknown> {
-  const paprikaRecipes = await extractPaprikaRecipes(zip);
-
-  for (const { recipe, image, fileName } of paprikaRecipes) {
+  for await (const { recipe, image, fileName } of extractPaprikaRecipes(zip)) {
     const dto = await parsePaprikaRecipeToDTO(recipe, createArchiveRecipeId(), image, household);
     const importedRating =
       recipe.rating && Number.isFinite(recipe.rating) && recipe.rating > 0

@@ -9,6 +9,8 @@ import {
 } from "@norish/shared-server/archive/tandoor-parser";
 import { BUILT_IN_CATEGORIES } from "@norish/shared/lib/categories";
 
+import { collect } from "./collect";
+
 // @vitest-environment node
 
 // Mock the server config loader to avoid database calls
@@ -917,7 +919,7 @@ describe("Tandoor Parser", () => {
 
       mainZip.file("recipe_1.zip", nestedZipBuffer);
 
-      const results = await extractTandoorRecipes(mainZip);
+      const results = await collect(extractTandoorRecipes(mainZip));
 
       expect(results).toHaveLength(1);
       expect(results[0].recipe.name).toBe("Test Recipe");
@@ -945,7 +947,7 @@ describe("Tandoor Parser", () => {
 
       mainZip.file("recipe_with_image.zip", nestedZipBuffer);
 
-      const results = await extractTandoorRecipes(mainZip);
+      const results = await collect(extractTandoorRecipes(mainZip));
 
       expect(results).toHaveLength(1);
       expect(results[0].recipe.name).toBe("Recipe with Image");
@@ -972,11 +974,29 @@ describe("Tandoor Parser", () => {
 
       mainZip.file("recipe_2.zip", zip2Buffer);
 
-      const results = await extractTandoorRecipes(mainZip);
+      const results = await collect(extractTandoorRecipes(mainZip));
 
       expect(results).toHaveLength(2);
       expect(results[0].recipe.name).toBe("Recipe 1");
       expect(results[1].recipe.name).toBe("Recipe 2");
+    });
+
+    it("yields the first recipe before reading the second one's archive", async () => {
+      const mainZip = new JSZip();
+
+      for (const name of ["Recipe 1", "Recipe 2"]) {
+        const nested = new JSZip();
+
+        nested.file("recipe.json", JSON.stringify({ name, steps: [] }));
+        nested.file("image.png", Buffer.from(name));
+        mainZip.file(`${name}.zip`, await nested.generateAsync({ type: "nodebuffer" }));
+      }
+
+      const second = vi.spyOn(mainZip.file("Recipe 2.zip")!, "async");
+      const first = await extractTandoorRecipes(mainZip).next();
+
+      expect(first.value?.recipe.name).toBe("Recipe 1");
+      expect(second).not.toHaveBeenCalled();
     });
 
     it("throws on nested zip without recipe.json", async () => {
@@ -990,7 +1010,7 @@ describe("Tandoor Parser", () => {
 
       mainZip.file("bad_recipe.zip", nestedZipBuffer);
 
-      await expect(extractTandoorRecipes(mainZip)).rejects.toThrow(
+      await expect(collect(extractTandoorRecipes(mainZip))).rejects.toThrow(
         "No recipe.json found in nested zip"
       );
     });
@@ -1006,7 +1026,7 @@ describe("Tandoor Parser", () => {
 
       mainZip.file("invalid_recipe.zip", nestedZipBuffer);
 
-      await expect(extractTandoorRecipes(mainZip)).rejects.toThrow("Failed to parse");
+      await expect(collect(extractTandoorRecipes(mainZip))).rejects.toThrow("Failed to parse");
     });
 
     it("finds image with different extensions", async () => {
@@ -1024,7 +1044,7 @@ describe("Tandoor Parser", () => {
 
         mainZip.file("test.zip", nestedZipBuffer);
 
-        const results = await extractTandoorRecipes(mainZip);
+        const results = await collect(extractTandoorRecipes(mainZip));
 
         expect(results[0].image).toBeInstanceOf(Buffer);
       }

@@ -126,7 +126,7 @@ beforeAll(async () => {
 
 describe("archive importer overwrite behavior", () => {
   beforeEach(() => {
-    mockParseMelaArchive.mockResolvedValue([{ id: "raw-1" }]);
+    mockParseMelaArchive.mockReturnValue([{ id: "raw-1" }]);
     mockParseMelaRecipeToDTO.mockImplementation(async (_raw, recipeId) => ({
       id: recipeId,
       name: "Updated Soup",
@@ -149,7 +149,7 @@ describe("archive importer overwrite behavior", () => {
       videos: [],
     }));
 
-    mockExtractPaprikaRecipes.mockResolvedValue([]);
+    mockExtractPaprikaRecipes.mockReturnValue([]);
     mockParsePaprikaRecipeToDTO.mockImplementation(async (_raw, recipeId) => ({
       id: recipeId,
       name: "Paprika Soup",
@@ -236,7 +236,7 @@ describe("archive importer overwrite behavior", () => {
     mockFindExistingRecipe.mockResolvedValue(null);
     mockCreateRecipeWithRefs.mockResolvedValue({ status: "inserted", recipeId: "new-recipe-id" });
     mockDashboardRecipe.mockResolvedValue({ id: "new-recipe-id", name: "Paprika Soup" });
-    mockExtractPaprikaRecipes.mockResolvedValue([
+    mockExtractPaprikaRecipes.mockReturnValue([
       {
         recipe: { name: "Paprika Soup", rating: 5 },
         fileName: "recipe.paprikarecipe",
@@ -261,7 +261,7 @@ describe("archive importer overwrite behavior", () => {
     mockFindExistingRecipe.mockResolvedValue(null);
     mockCreateRecipeWithRefs.mockResolvedValue({ status: "inserted", recipeId: "new-recipe-id" });
     mockDashboardRecipe.mockResolvedValue({ id: "new-recipe-id", name: "Paprika Soup" });
-    mockExtractPaprikaRecipes.mockResolvedValue([
+    mockExtractPaprikaRecipes.mockReturnValue([
       {
         recipe: { name: "Paprika Soup", rating: 0 },
         fileName: "recipe.paprikarecipe",

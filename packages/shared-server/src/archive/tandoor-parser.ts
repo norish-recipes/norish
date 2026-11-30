@@ -359,18 +359,18 @@ export async function parseTandoorRecipeToDTO(
 }
 
 /**
- * Extract all Tandoor recipes from a zip archive
+ * Yield Tandoor recipes one at a time, so only one recipe's image is held.
  * Tandoor exports contain nested zip files, each with a recipe.json and optional image.*
  */
-export async function extractTandoorRecipes(
+export async function* extractTandoorRecipes(
   zip: JSZip
-): Promise<Array<{ recipe: TandoorRecipe; image?: Buffer; fileName: string }>> {
-  const results: Array<{ recipe: TandoorRecipe; image?: Buffer; fileName: string }> = [];
-
+): AsyncGenerator<{ recipe: TandoorRecipe; image?: Buffer; fileName: string }> {
   // Find all nested .zip files in the root
   const nestedZipFiles = zip.file(/\.zip$/i);
 
   for (const zipFile of nestedZipFiles) {
+    let entry: { recipe: TandoorRecipe; image?: Buffer; fileName: string };
+
     try {
       // Load the nested zip
       const nestedZipBuffer = await zipFile.async("arraybuffer");
@@ -401,15 +401,11 @@ export async function extractTandoorRecipes(
         imageBuffer = Buffer.from(imageArrayBuffer);
       }
 
-      results.push({
-        recipe,
-        image: imageBuffer,
-        fileName: zipFile.name,
-      });
+      entry = { recipe, image: imageBuffer, fileName: zipFile.name };
     } catch (e: any) {
       throw new Error(`Failed to parse ${zipFile.name}: ${e?.message || e}`, { cause: e });
     }
-  }
 
-  return results;
+    yield entry;
+  }
 }
