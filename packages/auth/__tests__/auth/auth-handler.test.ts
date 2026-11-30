@@ -782,6 +782,27 @@ describe("a Demo Instance", () => {
     expect(key).toEqual(expect.any(String));
   });
 
+  it("renames an admin, and a member without the flag", async () => {
+    const { countUsers } = await import("@norish/db/repositories/users");
+    const rename = async (cookie: string, name: string) => {
+      const response = await authModule.auth.handler(
+        post("/update-user", { name }, cookie, `198.51.100.${++ip % 250}`)
+      );
+
+      expect(response.status).toBe(200);
+      expect((await sessionFor(cookie))?.user.name).toBe(name);
+    };
+
+    vi.mocked(countUsers).mockResolvedValueOnce(0);
+    const admin = await signUpWithPassword();
+    const member = await signUpWithPassword("grace@norish.test");
+
+    await demo(true);
+    await rename(admin.cookie, "Renamed admin");
+    await demo(false);
+    await rename(member.cookie, "Renamed member");
+  });
+
   it("still signs a member out", async () => {
     const { cookie } = await signUpWithPassword();
 
