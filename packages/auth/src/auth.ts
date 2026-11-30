@@ -1,4 +1,4 @@
-import type { BetterAuthOptions, Where } from "better-auth";
+import type { BetterAuthOptions, GenericEndpointContext, Where } from "better-auth";
 import type { DBAdapter } from "better-auth/adapters";
 import { apiKey } from "@better-auth/api-key";
 import { expo } from "@better-auth/expo";
@@ -164,10 +164,8 @@ async function addPrompt(provider: string): Promise<string | undefined> {
     : "login";
 }
 
-type HookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
-
 // For any client: an add picks its account, and removing never leaves no method the server offers.
-async function guardSignInMethods(ctx: HookContext) {
+async function guardSignInMethods(ctx: GenericEndpointContext) {
   if (ctx.path === "/link-social") {
     const prompt = await addPrompt(ctx.body?.provider);
 
@@ -199,7 +197,7 @@ async function guardSignInMethods(ctx: HookContext) {
 }
 
 // A server call without a session, such as tRPC's own API key writes, is left to the endpoint.
-async function guardDemo(ctx: HookContext) {
+async function guardDemo(ctx: GenericEndpointContext) {
   if (!isDemoRefused(ctx.path)) return;
 
   const session = await getSessionFromCtx(ctx);
