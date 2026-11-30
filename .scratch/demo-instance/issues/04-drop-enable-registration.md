@@ -6,5 +6,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] The declaration is gone, and no current doc or `.env.example` mentions it. Versioned docs stay as they are.
-- [ ] Gates green.
+- [x] The declaration is gone, and no current doc or `.env.example` mentions it. Versioned docs stay as they are.
+- [x] Gates green.
+
+## Comments
+
+Only the declaration existed; the `enableRegistration` E2E helper calls the admin setting and stays.

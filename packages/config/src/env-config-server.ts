@@ -156,8 +156,6 @@ const ServerConfigFields = z.object({
     ? z.url().default("postgresql://build:build@localhost:5432/build")
     : z.url(),
 
-  ENABLE_REGISTRATION: envFlag.default(false),
-
   AI_ENABLED: envFlag.default(false),
 
   // Unset: on when no OAuth provider is configured in the environment.
