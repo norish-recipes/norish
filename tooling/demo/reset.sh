@@ -13,7 +13,7 @@ dc() { docker compose "$@"; }
 
 finish() {
   local rc=$?
-  [ -n "$locked" ] && rmdir "$snapshot_dir/.lock"
+  [ -n "$locked" ] && rm -rf "$snapshot_dir/.lock"
   if [ "$rc" -ne 0 ]; then
     echo "reset.sh: failed at step: $step (exit $rc)" >&2
   fi
@@ -22,11 +22,33 @@ trap finish EXIT
 
 mkdir -p "$snapshot_dir"
 step="lock"
-mkdir "$snapshot_dir/.lock" 2>/dev/null || { echo "reset.sh: another run holds $snapshot_dir/.lock" >&2; exit 1; }
+lock="$snapshot_dir/.lock"
+# A lock whose recorded PID is gone is a dead run's leftover. ponytail: two runs racing to take over one can both win.
+if ! mkdir "$lock" 2>/dev/null; then
+  owner="$(cat "$lock/pid" 2>/dev/null || true)"
+  if [ -n "$owner" ] && kill -0 "$owner" 2>/dev/null; then
+    echo "reset.sh: another run (pid $owner) holds $lock" >&2
+    exit 1
+  fi
+  rm -rf "$lock"
+  mkdir "$lock" 2>/dev/null || { echo "reset.sh: another run holds $lock" >&2; exit 1; }
+fi
 locked=1
+echo $$ >"$lock/pid"
 
 # The app's own service mounts the uploads volume, so a one-off container on it needs no volume name.
 uploads() { dc run --rm --no-deps -T --user root --entrypoint sh norish -c "$1"; }
+
+# Asks the app's own health endpoint from inside its container, for up to 5 minutes.
+wait_for_app() {
+  local probe='const p=(process.env.NEXT_PUBLIC_BASE_PATH||"")+"/api/v1/health/live";require("http").get("http://localhost:3000"+p,{timeout:5000},r=>process.exit(r.statusCode===200?0:1)).on("timeout",()=>process.exit(1)).on("error",()=>process.exit(1))'
+  local i
+  for ((i = 0; i < 100; i++)); do
+    dc exec -T norish node -e "$probe" >/dev/null 2>&1 && return 0
+    sleep 3
+  done
+  return 1
+}
 
 snapshot() {
   step="dump the database"
@@ -47,11 +69,12 @@ restore() {
   step="restore the database"
   dc exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q <"$snapshot_dir/db.sql" >/dev/null
   step="replace the uploads volume"
-  uploads 'find /app/uploads -mindepth 1 -delete && tar -C /app/uploads -xf -' <"$snapshot_dir/uploads.tar"
+  uploads 'find /app/uploads -mindepth 1 -delete; test -z "$(ls -A /app/uploads)" && tar -C /app/uploads -xf -' <"$snapshot_dir/uploads.tar"
   step="flush Valkey"
-  dc exec -T valkey valkey-cli FLUSHALL >/dev/null
+  [ "$(dc exec -T valkey valkey-cli FLUSHALL)" = "OK" ]
   step="start the app"
   dc start norish
+  wait_for_app
 }
 
 case "${1:-}" in
