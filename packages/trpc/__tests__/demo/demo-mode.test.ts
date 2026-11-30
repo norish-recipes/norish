@@ -62,6 +62,7 @@ describe("a Demo Instance's refusals", () => {
         "caldav.syncAll",
         "households.join",
         "households.transferAdmin",
+        "householdShares.accept",
       ])
     );
     expect(refused).not.toContain("siteAuthTokens.list");

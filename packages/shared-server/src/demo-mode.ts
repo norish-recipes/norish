@@ -16,6 +16,7 @@ export const DEMO_REFUSED_PROCEDURES = [
   "households.transferAdmin",
   "householdShares.create",
   "householdShares.renewInvite",
+  "householdShares.accept",
   // An archive import also skips the videos it embeds.
   "recipes.uploadGalleryVideo",
   "recipes.requestEnrichment",
