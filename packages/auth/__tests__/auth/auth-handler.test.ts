@@ -723,16 +723,28 @@ describe("a Demo Instance", () => {
     ["/api-key/list", "GET"],
   ];
   let ip = 0;
-  const call = (path: string, method: string, cookie: string) =>
+  const call = (path: string, method: string, cookie: string, keyId = "none") =>
     authModule.auth.handler(
       method === "GET"
-        ? new Request(`${AUTH_URL}/api/auth${path}?id=none`, {
+        ? new Request(`${AUTH_URL}/api/auth${path}?id=${keyId}`, {
             headers: { cookie, origin: AUTH_URL, "x-forwarded-for": `198.51.100.${++ip % 250}` },
           })
         : post(path, {}, cookie, `198.51.100.${++ip % 250}`)
     );
   const refused = async (response: Response) =>
     response.status === 403 && ((await response.json()) as { code?: string }).code === DEMO_REFUSAL;
+  // An exempt call reaches a real endpoint: not refused, and not a 404 from a mistyped path.
+  const serves = async (
+    path: string,
+    method: string,
+    { cookie, userId }: Awaited<ReturnType<typeof signUpWithPassword>>
+  ) => {
+    const { id } = await authModule.auth.api.createApiKey({ body: { userId, name: "Scripts" } });
+    const response = await call(path, method, cookie, id);
+
+    expect(response.status).not.toBe(404);
+    expect(await refused(response)).toBe(false);
+  };
 
   // The modules `importAuth` loaded, not this file's: it resets the registry.
   const demo = async (on: boolean) => {
@@ -744,12 +756,12 @@ describe("a Demo Instance", () => {
   it.each(ENDPOINTS)(
     "refuses %s to a member, and serves it without the flag",
     async (path, method) => {
-      const { cookie } = await signUpWithPassword();
+      const member = await signUpWithPassword();
 
       await demo(true);
-      expect(await refused(await call(path, method, cookie))).toBe(true);
+      expect(await refused(await call(path, method, member.cookie))).toBe(true);
       await demo(false);
-      expect(await refused(await call(path, method, cookie))).toBe(false);
+      await serves(path, method, member);
     }
   );
 
@@ -757,10 +769,10 @@ describe("a Demo Instance", () => {
     const { countUsers } = await import("@norish/db/repositories/users");
 
     vi.mocked(countUsers).mockResolvedValueOnce(0);
-    const { cookie } = await signUpWithPassword();
+    const admin = await signUpWithPassword();
 
     await demo(true);
-    expect(await refused(await call(path, method, cookie))).toBe(false);
+    await serves(path, method, admin);
   });
 
   it("refuses a refused endpoint to a member's API key without a session", async () => {
