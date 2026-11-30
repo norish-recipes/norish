@@ -7,6 +7,7 @@
 
 import type { Queue } from "bullmq";
 
+import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { createLogger } from "@norish/shared-server/logger";
 
 import type { ScheduledTaskJobData } from "./tasks";
@@ -61,6 +62,13 @@ export async function initializeScheduledJobs(queue: Queue<ScheduledTaskJobData>
     await queue.removeJobScheduler(job.key);
   }
   await removeStrandedTasks(queue);
+
+  // A Demo Instance resets every hour: no nightly job and no catalogue refresh is worth running.
+  if (SERVER_CONFIG.DEMO_MODE) {
+    log.info("Demo Instance: no scheduled tasks registered");
+
+    return;
+  }
 
   for (const taskType of SCHEDULED_TASKS) {
     await queue.upsertJobScheduler(
