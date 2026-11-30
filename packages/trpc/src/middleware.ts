@@ -17,7 +17,7 @@ import { runWithOperationContext } from "@norish/shared-server/lib/operation-con
 import { ResolveShareLinkInputSchema } from "@norish/shared/contracts/zod/share-links";
 
 import type { Context } from "./context";
-import { assertAllowedInDemo } from "./demo-mode";
+import { assertAllowedInDemo, consumeDemoAllowance } from "./demo-mode";
 import { assertWriteHousehold } from "./household-write";
 import { withIdempotency } from "./idempotency-middleware";
 import { middleware, publicProcedure } from "./trpc";
@@ -84,8 +84,10 @@ const withAuth = middleware(async ({ ctx, next }) => {
 export const authedProcedure = publicProcedure
   .use(withIdempotency)
   .use(withAuth)
-  .use(({ ctx, path, next }) => {
+  // A refused action is never counted, and the limit counts only what it lets through.
+  .use(async ({ ctx, path, type, next }) => {
     assertAllowedInDemo(path, ctx.isServerAdmin);
+    if (type === "mutation") await consumeDemoAllowance(path, ctx.clientIp, ctx.isServerAdmin);
 
     return next();
   })

@@ -41,3 +41,30 @@ const REFUSED: readonly string[] = [...DEMO_REFUSED_PROCEDURES, ...DEMO_REFUSED_
 export const isDemoRefused = (path: string) =>
   SERVER_CONFIG.DEMO_MODE &&
   REFUSED.some((entry) => (/[./]$/.test(entry) ? path.startsWith(entry) : path === entry));
+
+/** The imports and uploads a Demo Instance counts in their own window; the REST names come last. */
+export const DEMO_IMPORT_PROCEDURES: readonly string[] = [
+  "recipes.importFromUrl",
+  "recipes.importFromPaste",
+  "recipes.importFromImages",
+  "archive.importArchive",
+  "recipes.uploadImage",
+  "recipes.uploadGalleryImage",
+  "recipes.uploadStepImage",
+  "cookbooks.uploadImage",
+  "ingredients.uploadIcon",
+  "recipeImportUrl",
+  "recipeImportPaste",
+];
+
+const HOUR = 60 * 60;
+
+export const DEMO_IMPORT_LIMIT = { window: "imports", max: 20, seconds: HOUR } as const;
+export const DEMO_MUTATION_LIMIT = { window: "mutations", max: 300, seconds: HOUR } as const;
+
+/** The window a Demo Instance counts mutation `path` in, per client IP; null when it counts none. */
+export const demoLimitOf = (path: string) => {
+  if (!SERVER_CONFIG.DEMO_MODE) return null;
+
+  return DEMO_IMPORT_PROCEDURES.includes(path) ? DEMO_IMPORT_LIMIT : DEMO_MUTATION_LIMIT;
+};
