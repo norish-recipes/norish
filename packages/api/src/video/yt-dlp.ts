@@ -201,7 +201,12 @@ async function bytesOnDisk(dir: string, prefix: string): Promise<number> {
   const sizes = await Promise.all(
     files
       .filter((f) => f.startsWith(prefix))
-      .map((f) => fs.stat(path.join(dir, f)).then((stats) => stats.size, () => 0))
+      .map((f) =>
+        fs.stat(path.join(dir, f)).then(
+          (stats) => stats.size,
+          () => 0
+        )
+      )
   );
 
   return sizes.reduce((sum, size) => sum + size, 0);
