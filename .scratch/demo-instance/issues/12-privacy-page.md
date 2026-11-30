@@ -12,5 +12,11 @@ See the spec, "TestFlight".
 
 **Status:** ready-for-agent
 
-- [ ] Page live at a stable URL on the docs site, in English.
-- [ ] Docs build green.
+- [x] Page live at a stable URL on the docs site, in English.
+- [x] Docs build green.
+
+## Comments
+
+- URL: https://docs.norish.dev/privacy. Live means the page exists in docs source and builds.
+- Checked mobile dependencies, plugins, networking, storage, permissions, fonts, and notifications.
+- External images, sign-in providers, and opened links can contact other sites; the page states this.
