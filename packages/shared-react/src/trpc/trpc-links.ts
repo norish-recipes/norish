@@ -25,8 +25,7 @@ import superjson from "superjson";
 import { BASE_PATH } from "@norish/shared/lib/base-path";
 import { GatewayTimeoutError } from "@norish/shared/lib/trpc-errors";
 
-import { announceDemoRefusal } from "../platform/platform";
-
+import { announceDemoRefusal } from "../platform/demo-refusal";
 import { createOperationIdLink } from "./operation-id-link";
 import { createBatchRequestHeadersResolver, createRequestHeadersResolver } from "./request-headers";
 
