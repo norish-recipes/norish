@@ -228,6 +228,15 @@ describe("a Demo Instance's rate limits", () => {
     ]);
   });
 
+  it("takes a WebSocket's peer from its socket, not from a peer or forwarded header it sent", async () => {
+    const req = {
+      headers: { [PEER_ADDRESS_HEADER]: PROXY, "x-forwarded-for": "9.9.9.9" },
+      socket: { remoteAddress: "8.8.8.8" },
+    };
+
+    expect((await createWsContext({ req, res: {}, info: {} } as never)).clientIp).toBe("8.8.8.8");
+  });
+
   it("trusts no forwarded header without TRUSTED_PROXIES", async () => {
     SERVER_CONFIG.TRUSTED_PROXIES = [];
 
