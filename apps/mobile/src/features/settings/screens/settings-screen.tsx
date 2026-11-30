@@ -7,6 +7,7 @@ import { useText } from "@/lib/i18n/use-text";
 import { hostOf } from "@/lib/network/host-of";
 import { ServerAddressContext } from "@/lib/network/server-address";
 import * as Application from "expo-application";
+import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 
 import { useServerVersionQuery } from "@norish/shared-react/config";
@@ -42,8 +43,9 @@ export function SettingsScreen() {
   const signOut = useConfirmedSignOut();
   const text = useText();
   const open = (path: SettingsPath) => () => router.push(`/settings/${path}`);
+  // The release's own label; iOS gets only its numeric part as the bundle version.
   const version = versionLine(
-    Application.nativeApplicationVersion,
+    Constants.expoConfig?.version ?? null,
     Application.nativeBuildVersion,
     serverVersion ? text("settings.mobile.versionServer", { server: serverVersion }) : null
   );

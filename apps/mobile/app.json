@@ -9,6 +9,7 @@
     "backgroundColor": "#F8F3E7",
     "ios": {
       "bundleIdentifier": "dev.norish.app",
+      "version": "0.28.0",
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false

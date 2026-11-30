@@ -16,13 +16,17 @@
  * detached checkout.
  *
  * Every workspace package moves in lockstep with the root, except the ones in
- * INDEPENDENT, which carry versions of their own.
+ * INDEPENDENT, which carry versions of their own. The mobile app's iOS version
+ * follows too, as the release's numeric part, which is all Apple accepts.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
+
+/** The Expo config whose `ios.version` is the release without its pre-release tag. */
+const IOS_APP_CONFIG = "apps/mobile/app.json";
 
 /** Versioned on its own cadence: the marketing site. */
 const INDEPENDENT = new Set(["apps/landing"]);
@@ -118,6 +122,19 @@ function main() {
     // formatting stay exactly as Prettier left them.
     if (!check) {
       writeFileSync(absolute, source.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${target}"`));
+    }
+  }
+
+  const iosConfig = path.join(repoRoot, IOS_APP_CONFIG);
+  const iosSource = readFileSync(iosConfig, "utf8");
+  const iosVersion = JSON.parse(iosSource).expo.ios.version;
+  const iosTarget = target.split("-")[0];
+
+  if (iosVersion !== iosTarget) {
+    stale.push(`${IOS_APP_CONFIG} ios.version: ${iosVersion}`);
+    // app.json's only "version" key is ios.version.
+    if (!check) {
+      writeFileSync(iosConfig, iosSource.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${iosTarget}"`));
     }
   }
 

@@ -8,7 +8,8 @@ import "../../../../__tests__/mocks/content-setup";
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 
 vi.mock("expo-router", () => ({ useRouter: () => router }));
-vi.mock("expo-application", () => ({ nativeApplicationVersion: "1", nativeBuildVersion: "1" }));
+vi.mock("expo-application", () => ({ nativeBuildVersion: "1" }));
+vi.mock("expo-constants", () => ({ default: { expoConfig: { version: "1" } } }));
 vi.mock("@/hooks/use-change-server-address", () => ({ changeServerAddress: vi.fn() }));
 vi.mock("@/hooks/use-confirmed-sign-out", () => ({ useConfirmedSignOut: () => vi.fn() }));
 vi.mock("@/lib/i18n/mobile-i18n-context", () => ({

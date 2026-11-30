@@ -78,6 +78,8 @@ describe("App Store build config", () => {
       "Norish uses the local network to reach your Norish server when it runs on your network."
     );
     expect(plist.NSAppTransportSecurity).toMatchObject({ NSAllowsLocalNetworking: true });
+    expect(plist.CFBundleShortVersionString).toMatch(/^\d+(\.\d+){0,2}$/);
+    expect(config.version).toMatch(new RegExp(`^${plist.CFBundleShortVersionString}`));
   }, 60_000);
 
   it("keeps the dev launcher's Bonjour service in a development build", async () => {
