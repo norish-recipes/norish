@@ -1,5 +1,7 @@
 import { test as base, expect } from "@playwright/test";
 
+import { DEMO_ACCOUNT } from "@norish/shared/contracts/demo";
+
 import { hydratingBrowser } from "../harness/hydration";
 import { ProductionStack } from "../harness/production-stack";
 
@@ -8,11 +10,7 @@ export const ADMIN = {
   password: "demo-admin-password-1",
   name: "Demo Admin",
 };
-export const MEMBER = {
-  email: "demo-member@norish.test",
-  password: "demo-member-password-1",
-  name: "Demo Member",
-};
+export const MEMBER = { ...DEMO_ACCOUNT, name: "Demo Member" };
 
 /** A Demo Instance of its own: `DEMO_MODE` is read at boot, so no other project shares it. */
 export const test = base.extend<Record<never, never>, { stack: ProductionStack }>({
