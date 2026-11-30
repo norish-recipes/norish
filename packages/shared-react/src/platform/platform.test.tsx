@@ -2,8 +2,12 @@ import type { ReactNode } from "react";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { PlatformProvider, usePlatform } from "@norish/shared-react/platform";
-import { fakePlatformAdapter } from "@norish/shared-react/platform/testing";
+import { PlatformProvider, toastFailure, usePlatform } from "@norish/shared-react/platform";
+import {
+  fakePlatformAdapter,
+  sendAnswered,
+  sendRateLimited,
+} from "@norish/shared-react/platform/testing";
 import { DEMO_RATE_LIMITED, DEMO_REFUSAL } from "@norish/shared/contracts/demo";
 
 const adapter = fakePlatformAdapter();
@@ -70,5 +74,54 @@ describe("a Demo Instance's refusal", () => {
 
     expect(demo.toast.show).not.toHaveBeenCalled();
     expect(demo.showError).toHaveBeenCalledWith(error, "test");
+  });
+});
+
+describe("a Demo Instance's answer to a tRPC write", () => {
+  const mounted = () => {
+    const demo = fakePlatformAdapter();
+    const { result } = renderHook(() => usePlatform(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <PlatformProvider adapter={demo}>{children}</PlatformProvider>
+      ),
+    });
+
+    return { demo, platform: result.current };
+  };
+  const rateLimitedToast = {
+    severity: "danger",
+    title: "common.errors.demoRateLimited",
+  };
+
+  it("is toasted once though the call site swallows the error", async () => {
+    const { demo } = mounted();
+
+    await sendRateLimited("groceries.toggle").catch(() => null);
+
+    expect(demo.toast.show).toHaveBeenCalledExactlyOnceWith(rateLimitedToast);
+  });
+
+  it("is toasted once when the call site hands the error to showError", async () => {
+    const { demo, platform } = mounted();
+    const error = await sendRateLimited("groceries.toggle").catch((caught: unknown) => caught);
+
+    platform.showError(error, "test");
+    toastFailure(platform.toast, error, () => platform.showError("own", "test"));
+
+    expect(demo.toast.show).toHaveBeenCalledExactlyOnceWith(rateLimitedToast);
+    expect(demo.showError).not.toHaveBeenCalled();
+  });
+
+  it("leaves an ordinary error to the call site", async () => {
+    const { demo, platform } = mounted();
+    const error = await sendAnswered("groceries.toggle", {
+      code: "INTERNAL_SERVER_ERROR",
+      httpStatus: 500,
+    }).catch((caught: unknown) => caught);
+
+    platform.showError(error, "test");
+
+    expect(demo.toast.show).not.toHaveBeenCalled();
+    expect(demo.showError).toHaveBeenCalledExactlyOnceWith(error, "test");
   });
 });

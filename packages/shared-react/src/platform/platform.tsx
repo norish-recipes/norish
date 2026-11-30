@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, use } from "react";
+import { createContext, use, useEffect } from "react";
 
 import type { CompatibleMessageTranslator } from "@norish/i18n";
 import type { User } from "@norish/shared/contracts";
@@ -89,11 +89,26 @@ function demoRefusalOf(error: unknown): keyof typeof DEMO_REFUSALS | undefined {
   return refusalOf(error, DEMO_REFUSALS);
 }
 
-/** Says why a Demo Instance refused it, an action it does not allow or past its limit; whether it did. */
+// The mounted platforms' toasts, and the tRPC errors the link already told the reader of.
+const mountedToasts: ToastAdapter[] = [];
+const announced = new WeakSet<object>();
+
+/** The tRPC link's half: says why a Demo Instance refused a write, once, wherever it was sent. */
+export function announceDemoRefusal(error: unknown): void {
+  const toast = mountedToasts.at(-1);
+  const refusal = demoRefusalOf(error);
+
+  if (!toast || !refusal || typeof error !== "object" || error === null) return;
+  announced.add(error);
+  toast.show({ severity: "danger", title: toast.translate(DEMO_REFUSALS[refusal]) });
+}
+
+/** Whether a Demo Instance refused it; says why unless the tRPC link already did. */
 export function toastDemoRefusal(toast: ToastAdapter, error: unknown): boolean {
   const refusal = demoRefusalOf(error);
 
   if (!refusal) return false;
+  if (typeof error === "object" && error !== null && announced.has(error)) return true;
   toast.show({ severity: "danger", title: toast.translate(DEMO_REFUSALS[refusal]) });
 
   return true;
@@ -125,6 +140,12 @@ export function PlatformProvider({
   // Every error the app shows passes here, so a demo refusal says so wherever it happens.
   const showError = (...args: Parameters<PlatformAdapter["showError"]>) =>
     toastFailure(adapter.toast, args[0], () => adapter.showError(...args));
+
+  useEffect(() => {
+    mountedToasts.push(adapter.toast);
+
+    return () => void mountedToasts.splice(mountedToasts.indexOf(adapter.toast), 1);
+  }, [adapter.toast]);
 
   return <PlatformContext value={{ ...adapter, showError }}>{children}</PlatformContext>;
 }

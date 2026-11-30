@@ -20,7 +20,7 @@ import {
 } from "../offline/optimistic-updates";
 import { olderThanHeld } from "../offline/version-order";
 import { writeOverRead } from "../offline/write-over-read";
-import { usePlatform } from "../platform";
+import { toastFailure, usePlatform } from "../platform";
 import { useTRPC } from "../trpc";
 
 const log = createClientLogger("GroceriesMutations");
@@ -341,7 +341,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { units } = useUnitsQuery();
-  const { showError } = usePlatform();
+  const { showError, toast } = usePlatform();
   const listKey = trpc.groceries.list.queryKey();
   const parse = (raw: string) => {
     const parsed = parseIngredientWithDefaults(raw, units)[0]!;
@@ -404,7 +404,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
 
     if (was) undo(was);
     log.error({ error }, "Failed to save grocery change");
-    showError(reason, "groceries-mutations");
+    toastFailure(toast, error, () => showError(reason, "groceries-mutations"));
   };
   // Each write's undo sits in useMutation's own options, which run whatever is mounted: a `mutate`
   // call's own callbacks are dropped once its observer mutates again.

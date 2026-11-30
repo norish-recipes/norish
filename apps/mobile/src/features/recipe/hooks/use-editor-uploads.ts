@@ -6,6 +6,7 @@ import { File } from "expo-file-system";
 
 import type { RecipeGalleryMedia, StepImage } from "@norish/shared-react/recipes";
 import { useConnectivity } from "@norish/shared-react/offline/react";
+import { toastFailure, usePlatform } from "@norish/shared-react/platform";
 import { useRecipeImages, useRecipeVideos } from "@norish/shared-react/recipes";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
@@ -27,12 +28,15 @@ export function useEditorUploads(recipeId: string) {
   const cancelledRef = useRef(new Set<string>());
   const removersRef = useRef(new Map<string, () => void>());
   const text = useText();
+  const { toast } = usePlatform();
 
   const failed = (error: unknown) => {
     log.error({ error }, "Photo upload failed");
-    Alert.alert(
-      text("recipes.gallery.uploadFailed"),
-      error instanceof Error ? error.message : undefined
+    toastFailure(toast, error, () =>
+      Alert.alert(
+        text("recipes.gallery.uploadFailed"),
+        error instanceof Error ? error.message : undefined
+      )
     );
   };
   /** Runs `upload` once per photo, in order, each pending until it lands, fails or is removed. */

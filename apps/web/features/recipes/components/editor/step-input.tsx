@@ -15,6 +15,7 @@ import type {
   StepRow as StepItem,
 } from "@norish/shared-react/recipes";
 import type { MeasurementSystem } from "@norish/shared/contracts";
+import { usePlatform } from "@norish/shared-react/platform";
 import {
   chipLinesOf,
   createStepRow,
@@ -85,6 +86,7 @@ export default function StepInput({
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
   const dragConstraintsRef = useRef<HTMLUListElement>(null);
   const { uploadStepImage, deleteStepImage } = useRecipeImages();
+  const { showError } = usePlatform();
   // Chips derive amounts, so they get the active system's lines only — an
   // entered "100" means 100 in the units the editor is looking at.
   const chipLines = chipLinesOf(ingredients, systemUsed);
@@ -218,6 +220,7 @@ export default function StepInput({
           )
         );
       })
+      .catch((error: unknown) => showError(error, "step-image-upload"))
       .finally(() => setUploadingIndex(null));
   };
   const handleRemoveImage = (stepIndex: number, imageIndex: number) => {

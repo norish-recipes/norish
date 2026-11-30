@@ -8,6 +8,7 @@ import {
   createTestQueryClient,
   createTestWrapper,
   fakePlatformAdapter,
+  sendRateLimited,
 } from "@norish/shared-react/platform/testing";
 import { isQueuedOutboxSignal, markOutboxAdmissionFailed } from "@norish/shared/lib/trpc-errors";
 
@@ -522,6 +523,27 @@ describe("useGroceriesMutations", () => {
         "The grocery change was not saved. Please try again.",
         "groceries-mutations"
       );
+      expect(list()?.groceries[0]).toMatchObject({ id: "g1", isDone: false, version: 3 });
+    });
+
+    it("rolls back a rate-limited tick and says only that the demo's limit is reached", async () => {
+      queryClient.setQueryData(
+        ["groceries", "list"],
+        createMockGroceriesData([createMockGrocery({ id: "g1", isDone: false, version: 3 })], [])
+      );
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+
+      _mockMutations.toggle.mockImplementationOnce(() => sendRateLimited("groceries.toggle"));
+      act(() => result.current.toggleGroceries(["g1"], true));
+      await settled();
+
+      expect(adapter.toast.show).toHaveBeenCalledExactlyOnceWith({
+        severity: "danger",
+        title: "common.errors.demoRateLimited",
+      });
+      expect(adapter.showError).not.toHaveBeenCalled();
       expect(list()?.groceries[0]).toMatchObject({ id: "g1", isDone: false, version: 3 });
     });
 

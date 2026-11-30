@@ -15,7 +15,7 @@ import {
   mayRestore,
   shouldPreserveOptimisticUpdate,
 } from "../offline/optimistic-updates";
-import { usePlatform } from "../platform/platform";
+import { toastFailure, usePlatform } from "../platform/platform";
 import { normalizePermissionsData, selectEntryRights } from "../reader/permission-selectors";
 import { rereadOnceWritesSettle } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
@@ -33,7 +33,7 @@ type RangeUpdate = (items: PlannedItemFromQuery[], range: CalendarRange) => Plan
 export function useCalendarMutations(): CalendarMutationsResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const { session, showError } = usePlatform();
+  const { session, showError, toast } = usePlatform();
   const {
     cachedRanges,
     ownRanges,
@@ -82,7 +82,9 @@ export function useCalendarMutations(): CalendarMutationsResult {
     // The snapshots can predate a later write or event; reread so each range converges.
     rereadAllRanges();
     log.error({ error }, "Failed to save calendar change");
-    showError("The calendar change was not saved. Please try again.", "calendar-mutations");
+    toastFailure(toast, error, () =>
+      showError("The calendar change was not saved. Please try again.", "calendar-mutations")
+    );
   };
 
   // A move or edit answers with its item, new version included: the echo is the fast path (ADR-0011).

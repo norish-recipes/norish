@@ -25,6 +25,8 @@ import superjson from "superjson";
 import { BASE_PATH } from "@norish/shared/lib/base-path";
 import { GatewayTimeoutError } from "@norish/shared/lib/trpc-errors";
 
+import { announceDemoRefusal } from "../platform/platform";
+
 import { createOperationIdLink } from "./operation-id-link";
 import { createBatchRequestHeadersResolver, createRequestHeadersResolver } from "./request-headers";
 
@@ -175,6 +177,24 @@ function createUnauthorizedLink<TRouter extends AnyTRPCRouter>(
       });
     };
   };
+}
+
+/** Every live write's error passes here, so a Demo Instance's refusal is told once; a replay's is not. */
+function createDemoRefusalLink<TRouter extends AnyTRPCRouter>(): TRPCLink<TRouter> {
+  return () =>
+    ({ op, next }) =>
+      observable((observer) =>
+        next(op).subscribe({
+          next: (result) => observer.next(result),
+          error(error) {
+            const replay = (op.context as { skipOutboxCapture?: unknown }).skipOutboxCapture;
+
+            if (op.type === "mutation" && replay !== true) announceDemoRefusal(error);
+            observer.error(error);
+          },
+          complete: () => observer.complete(),
+        })
+      );
 }
 
 /** tRPC parses a proxy's HTML 504 as JSON and loses its status; the error's cause keeps it. */
@@ -349,6 +369,7 @@ export function createTRPCClientLinks<TRouter extends AnyTRPCRouter>({
       : []),
     createOperationIdLink<TRouter>(),
     createUnauthorizedLink<TRouter>(onUnauthorized),
+    createDemoRefusalLink<TRouter>(),
     ...(mutationLink ? [mutationLink] : []),
     ...extraLinks,
     transportLink,
