@@ -152,6 +152,15 @@ export function initTrpcWebSocket(server: Server) {
   globalForWs.trpcHandler = trpcHandler;
 
   const onUpgrade: UpgradeListener = async (req, socket, head) => {
+    // Node reads a declared body as HTTP request data, outside the body cap.
+    const { "content-length": length, "transfer-encoding": transferEncoding } = req.headers;
+
+    if (transferEncoding !== undefined || (length !== undefined && Number(length) !== 0)) {
+      socket.destroy();
+
+      return;
+    }
+
     const host = req.headers.host || "localhost";
     const url = new URL(req.url || "/", `http://${host}`);
 

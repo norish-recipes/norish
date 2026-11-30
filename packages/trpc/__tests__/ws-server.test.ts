@@ -9,7 +9,7 @@
 
 import { once } from "node:events";
 import http from "node:http";
-import type { AddressInfo } from "node:net";
+import net, { type AddressInfo } from "node:net";
 import { initTRPC } from "@trpc/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
@@ -222,6 +222,21 @@ describe("upgrade", () => {
     if (outcome.kind !== "open") return;
 
     await expect(closed(outcome.ws)).resolves.toMatchObject({ code: 4401 });
+  });
+
+  it("destroys the socket of an upgrade that declares a body", async () => {
+    const socket = net.connect(port, "127.0.0.1");
+    const ended = new Promise<void>((resolve) => socket.on("close", () => resolve()));
+
+    socket.on("error", () => {});
+    socket.write(
+      "GET /trpc HTTP/1.1\r\nHost: a\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n" +
+        "Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n" +
+        "Content-Length: 10\r\n\r\n"
+    );
+
+    await ended;
+    expect(getVerifiedSession).not.toHaveBeenCalled();
   });
 
   it("rejects an upgrade on another path", async () => {
