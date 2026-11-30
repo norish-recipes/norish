@@ -134,11 +134,11 @@ const importArchive = authedProcedure
  * The parser detects the format and picks the reader for it.
  */
 async function runArchiveImportAsync(
-  ctx: Pick<AuthedProcedureContext, "user" | "householdId">,
+  ctx: Pick<AuthedProcedureContext, "user" | "householdId" | "isServerAdmin">,
   zip: JSZip,
   total: number
 ): Promise<void> {
-  const { householdId } = ctx;
+  const { householdId, isServerAdmin } = ctx;
   const userId = ctx.user.id;
   const allImported: RecipeDashboardDTO[] = [];
   const allErrors: ArchiveImportError[] = [];
@@ -266,7 +266,7 @@ async function runArchiveImportAsync(
 
   try {
     // Import archive (auto-detects format)
-    const result = await runArchiveImport({ userId, householdId }, zip, onProgress);
+    const result = await runArchiveImport({ userId, householdId, isServerAdmin }, zip, onProgress);
 
     // An archive whose entries outnumber or fall short of its count never
     // reaches the last boundary, so whatever landed since is sent now.

@@ -15,6 +15,7 @@ import {
 import { addFavorite } from "@norish/db/repositories/favorites";
 import { listEntryRows } from "@norish/db/repositories/list-entries";
 import { rateRecipe } from "@norish/db/repositories/ratings";
+import { isDemoRefused } from "@norish/shared-server/demo-mode";
 import { updateResolvedRecipe } from "@norish/shared-server/ingredients/recipe-lines";
 import { serverLogger as log } from "@norish/shared-server/logger";
 import { withDishColorForUpdate } from "@norish/shared-server/media/dish-color";
@@ -584,7 +585,8 @@ function droppedCuisinesNote(
  */
 async function* generateNorishRecipes(
   zip: JSZip,
-  vocabulary: ArchiveVocabulary
+  vocabulary: ArchiveVocabulary,
+  withVideos: boolean
 ): AsyncGenerator<RecipeImportItemOrError, void, unknown> {
   const manifest = await readNorishManifest(zip);
 
@@ -605,7 +607,8 @@ async function* generateNorishRecipes(
           createArchiveRecipeId(),
           vocabulary.cuisines,
           zip.folder(entry.folderKey),
-          vocabulary.categories
+          vocabulary.categories,
+          withVideos
         );
 
       const fileName = `recipe_${dto.name}`;
@@ -842,7 +845,7 @@ async function* generateRecipeKeeperRecipes(
  * Import archive (auto-detects Norish, Mela, Mealie, Paprika, Tandoor, or Recipe Keeper format)
  */
 export async function importArchive(
-  importer: { userId: string; householdId: string },
+  importer: { userId: string; householdId: string; isServerAdmin: boolean },
   archive: Buffer | JSZip,
   onProgress?: ImportProgressListener
 ): Promise<ImportResult> {
@@ -867,7 +870,12 @@ export async function importArchive(
 
   switch (format) {
     case ArchiveFormat.NORISH:
-      generator = generateNorishRecipes(zip, vocabulary);
+      // An embedded video is a video file uploaded, which a Demo Instance refuses a member.
+      generator = generateNorishRecipes(
+        zip,
+        vocabulary,
+        importer.isServerAdmin || !isDemoRefused("recipes.uploadGalleryVideo")
+      );
       break;
     case ArchiveFormat.MELA:
       generator = generateMelaRecipes(zip, household);

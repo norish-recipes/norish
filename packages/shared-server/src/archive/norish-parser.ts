@@ -278,7 +278,8 @@ export async function parseNorishRecipeToDTO(
   recipeId: string,
   cuisineIdsByName: ReadonlyMap<string, string>,
   recipeFolder: JSZip | null = null,
-  householdCategories: readonly string[] = []
+  householdCategories: readonly string[] = [],
+  withVideos = true
 ): Promise<ParsedNorishRecipe> {
   const parsed = NorishArchiveRecipeSchema.safeParse(json);
 
@@ -353,7 +354,7 @@ export async function parseNorishRecipeToDTO(
 
   const videos: FullRecipeInsertDTO["videos"] = [];
 
-  for (const video of wireVideos) {
+  for (const video of withVideos ? wireVideos : []) {
     const savedVideo = await rehomeMediaReference(recipeFolder, video.video, async (bytes) => {
       const saved = await saveVideoBytes(
         bytes,
