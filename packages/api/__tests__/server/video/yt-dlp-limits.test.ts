@@ -29,6 +29,10 @@ case "$*" in
   *grow.example*)
     echo $$ > "${fake.dir}/pid"
     while :; do head -c 100000 /dev/zero >> "$PWD/$out.part"; sleep 0.1; done ;;
+  *merge.example*)
+    head -c 200000 /dev/zero > "$PWD/$out.f137.mp4"
+    head -c 200000 /dev/zero > "$PWD/$out.f140.m4a"
+    sleep 1.5 ;;
   *flood.example*)
     head -c 70000000 /dev/zero | tr '\\0' a ;;
   *fail.example*)
@@ -98,6 +102,14 @@ describe("yt-dlp limits", () => {
     await sleep(100);
     expect(() => process.kill(Number(readFileSync(`${fake.dir}/pid`, "utf8")), 0)).toThrow();
     expect(readdirSync(`${fake.dir}/video-temp`)).toEqual([]);
+  });
+
+  it("lets files that are each under the limit but together over it finish", async () => {
+    const guard = { prefix: "merge-out", maxBytes: 300_000 };
+
+    await expect(
+      execYtDlp("https://merge.example/v", ["-o", "merge-out"], fake.dir, 10_000, guard)
+    ).resolves.toBeDefined();
   });
 
   it("does not take a per-format component file for the finished video", async () => {

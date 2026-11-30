@@ -196,7 +196,8 @@ export interface SizeGuard {
   maxBytes: number;
 }
 
-async function bytesOnDisk(dir: string, prefix: string): Promise<number> {
+// The largest file, not the sum: a merge briefly holds every stream beside the output.
+async function largestFileOnDisk(dir: string, prefix: string): Promise<number> {
   const files = await fs.readdir(dir).catch(() => []);
   const sizes = await Promise.all(
     files
@@ -209,7 +210,7 @@ async function bytesOnDisk(dir: string, prefix: string): Promise<number> {
       )
   );
 
-  return sizes.reduce((sum, size) => sum + size, 0);
+  return Math.max(0, ...sizes);
 }
 
 export function execYtDlp(
@@ -250,8 +251,8 @@ export function execYtDlp(
     );
     const watcher = sizeGuard
       ? setInterval(() => {
-          void bytesOnDisk(cwd ?? ".", sizeGuard.prefix).then((total) => {
-            if (total > sizeGuard.maxBytes) {
+          void largestFileOnDisk(cwd ?? ".", sizeGuard.prefix).then((largest) => {
+            if (largest > sizeGuard.maxBytes) {
               stop(`yt-dlp download passed the size limit of ${sizeGuard.maxBytes} bytes`);
             }
           });
