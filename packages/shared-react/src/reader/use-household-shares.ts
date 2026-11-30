@@ -190,7 +190,7 @@ export function useHouseholdShareMutations() {
   const reread = () =>
     void queryClient.invalidateQueries({ queryKey: trpc.householdShares.list.queryKey() });
   // A refusal says only that the action did not happen.
-  const failed = (copy: string) => (error?: unknown) => {
+  const failed = (copy: string) => (error: unknown) => {
     reread();
     toastFailure(toast, error, () =>
       toast.show({ severity: "danger", title: toast.translate(copy) })
@@ -231,7 +231,9 @@ export function useHouseholdShareMutations() {
       onError: (error) => {
         const refusal = refusalOf(error, SHARE_INVITE_REFUSAL_COPY);
 
-        failed(refusal ? SHARE_INVITE_REFUSAL_COPY[refusal] : `${SHARE_WORDS}.failed.accept`)();
+        failed(refusal ? SHARE_INVITE_REFUSAL_COPY[refusal] : `${SHARE_WORDS}.failed.accept`)(
+          error
+        );
         void queryClient.invalidateQueries({ queryKey: trpc.householdShares.invite.pathKey() });
       },
     })

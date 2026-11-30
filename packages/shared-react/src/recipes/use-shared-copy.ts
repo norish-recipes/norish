@@ -5,7 +5,7 @@ import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/reac
 
 import type { PublicSharedViewDTO, SavedCopyDto } from "@norish/shared/contracts";
 
-import { usePlatform } from "../platform";
+import { toastFailure, usePlatform } from "../platform";
 import { useTRPC } from "../trpc";
 import { queryInputOf } from "../trpc/query-input";
 import { SHARED_VIEW_FRESHNESS, sharedViewInput } from "./use-shared-view-query";
@@ -99,11 +99,13 @@ export function useSharedCopy(source: CopySource | null): SharedCopy {
         });
       }
     },
-    onError: () =>
-      toast.show({
-        severity: "danger",
-        title: toast.translate(`recipes.savedCopy.${WORDS[kind].notSaved}`),
-      }),
+    onError: (error: unknown) =>
+      toastFailure(toast, error, () =>
+        toast.show({
+          severity: "danger",
+          title: toast.translate(`recipes.savedCopy.${WORDS[kind].notSaved}`),
+        })
+      ),
   };
   // Saving needs the server: no optimistic copy, and the Outbox never queues it.
   const linkSave = useMutation(trpc.shareLinks.save.mutationOptions(answered));

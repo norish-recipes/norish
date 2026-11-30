@@ -4,7 +4,7 @@ import { createClientLogger } from "@norish/shared/lib/logger";
 import { isQueuedOutboxSignal } from "@norish/shared/lib/trpc-errors";
 
 import type { RecipesMutationErrorHandler } from "./recipes-mutation-error";
-import { showQueued, usePlatform } from "../platform";
+import { showQueued, toastFailure, usePlatform } from "../platform";
 
 const log = createClientLogger("recipes-mutations");
 
@@ -25,10 +25,12 @@ export function useRecipeMutationErrorToast(
     }
 
     log.error({ error }, `recipes-mutations:${operation}`);
-    toast.show({
-      severity: "default",
-      title: toast.translate(titleId),
-      description: toast.translate("common.errors.technicalDetails"),
-    });
+    toastFailure(toast, error, () =>
+      toast.show({
+        severity: "default",
+        title: toast.translate(titleId),
+        description: toast.translate("common.errors.technicalDetails"),
+      })
+    );
   };
 }

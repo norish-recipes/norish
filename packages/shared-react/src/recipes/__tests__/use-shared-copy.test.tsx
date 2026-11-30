@@ -5,6 +5,7 @@ import {
   createTestQueryClient,
   createTestWrapper,
   fakePlatformAdapter,
+  sendRateLimited,
 } from "@norish/shared-react/platform/testing";
 import { useSharedCopy } from "@norish/shared-react/recipes";
 
@@ -49,6 +50,21 @@ describe("useSharedCopy", () => {
       })
     );
     expect(adapter.showError).not.toHaveBeenCalled();
+  });
+
+  it("says only that the demo's limit is reached when a rate-limited save fails", async () => {
+    serveTRPC(async (path) =>
+      path === "shareLinks.save" ? sendRateLimited(path) : view("cookbook", null)
+    );
+    const result = render(view("cookbook", null));
+
+    act(() => result.current.press(vi.fn()));
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    expect(adapter.toast.show).toHaveBeenCalledExactlyOnceWith({
+      severity: "danger",
+      title: "common.errors.demoRateLimited",
+    });
   });
 
   it("opens the copy only while the server still has it, else offers Save again", async () => {
