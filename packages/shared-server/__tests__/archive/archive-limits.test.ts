@@ -57,6 +57,23 @@ describe("loadArchive", () => {
     await expect(loadArchive(bytes, pieceLimits)).rejects.toBeInstanceOf(ArchiveLimitError);
   });
 
+  it("refuses a plain entry over the per-piece cap", async () => {
+    const bytes = await build((zip) => zip.file("recipe.json", zeros(3 * MB)));
+
+    await expect(loadArchive(bytes, pieceLimits)).rejects.toBeInstanceOf(ArchiveLimitError);
+  });
+
+  it("opens nested zips one level deep only", async () => {
+    const c = await build((zip) => zip.file("data.bin", zeros(1024)));
+    const b = await build((zip) => zip.file("c.zip", c));
+    const a = await build((zip) => zip.file("b.zip", b));
+    const bytes = await build((zip) => zip.file("a.zip", a));
+    const load = vi.spyOn(JSZip, "loadAsync");
+
+    await expect(loadArchive(bytes, limits)).resolves.toBeDefined();
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
   it("does not count folders as entries", async () => {
     const bytes = await build((zip) => {
       for (let i = 0; i < 60; i++) zip.folder(`dir${i}`)?.file("r.txt", "");

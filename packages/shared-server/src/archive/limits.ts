@@ -3,7 +3,7 @@ import JSZip from "jszip";
 
 export const ARCHIVE_MAX_ENTRIES = 10_000;
 export const ARCHIVE_MAX_BYTES = 2 * 1024 * 1024 * 1024;
-/** The most the import holds in memory as one piece: a nested archive or a gunzipped recipe. */
+/** The most one archive entry may inflate to, so no parser reads more than this into memory. */
 export const ARCHIVE_MAX_PIECE_BYTES = 100 * 1024 * 1024;
 
 export type ArchiveLimits = { maxEntries: number; maxBytes: number; maxPieceBytes: number };
@@ -62,12 +62,8 @@ function inflate(entry: JSZip.JSZipObject, onChunk: (chunk: Buffer) => void): Pr
   });
 }
 
-function countEntry(entry: JSZip.JSZipObject, budget: Budget) {
-  return inflate(entry, (chunk) => budget.addBytes(chunk.length));
-}
-
-/** Reads an entry the parser needs whole; past the per-piece cap it is refused mid-stream. */
-async function readPiece(entry: JSZip.JSZipObject, budget: Budget): Promise<Buffer> {
+/** Inflates one entry against the budget and the per-piece cap, keeping its bytes only when asked. */
+async function readEntry(entry: JSZip.JSZipObject, budget: Budget, keep: boolean) {
   const chunks: Buffer[] = [];
   let size = 0;
 
@@ -75,7 +71,7 @@ async function readPiece(entry: JSZip.JSZipObject, budget: Budget): Promise<Buff
     budget.addBytes(chunk.length);
     size += chunk.length;
     if (size > budget.maxPieceBytes) throw new ArchiveLimitError();
-    chunks.push(chunk);
+    if (keep) chunks.push(chunk);
   });
 
   return Buffer.concat(chunks);
@@ -103,19 +99,19 @@ function countGunzip(content: Buffer, budget: Budget): Promise<void> {
   });
 }
 
-async function walk(bytes: Buffer, budget: Budget): Promise<JSZip> {
+async function walk(bytes: Buffer, budget: Budget, nested: boolean): Promise<JSZip> {
   const zip = await JSZip.loadAsync(bytes);
   const files = Object.values(zip.files).filter((entry) => !entry.dir);
 
   budget.addEntries(files.length);
 
   for (const entry of files) {
-    if (/\.zip$/i.test(entry.name)) {
-      await walk(await readPiece(entry, budget), budget);
+    if (!nested && /\.zip$/i.test(entry.name)) {
+      await walk(await readEntry(entry, budget, true), budget, true);
     } else if (/\.paprikarecipe$/i.test(entry.name)) {
-      await countGunzip(await readPiece(entry, budget), budget);
+      await countGunzip(await readEntry(entry, budget, true), budget);
     } else {
-      await countEntry(entry, budget);
+      await readEntry(entry, budget, false);
     }
   }
 
@@ -123,9 +119,9 @@ async function walk(bytes: Buffer, budget: Budget): Promise<JSZip> {
 }
 
 /**
- * Opens an archive for import, inflating every entry (and nested zip or Paprika
- * gzip) once against one budget, so a limit is hit before anything is written.
+ * Opens an archive for import, inflating every entry (and Paprika gzip) once, and
+ * the zips nested one level deep, against one budget, so a limit is hit before anything is written.
  */
 export function loadArchive(bytes: Buffer, limits: ArchiveLimits = DEFAULT_LIMITS): Promise<JSZip> {
-  return walk(bytes, new Budget(limits));
+  return walk(bytes, new Budget(limits), false);
 }
