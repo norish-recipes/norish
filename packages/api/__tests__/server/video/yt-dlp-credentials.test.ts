@@ -33,6 +33,7 @@ vi.mock("@norish/config/env-config-server", async (importOriginal) => {
 });
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   getVideoConfig: async () => ({ ytDlpProxy: `http://norish:${secrets.proxy}@proxy.invalid:8080` }),
+  getMaxVideoFileSize: async () => 100 * 1024 * 1024,
 }));
 vi.mock("@norish/shared-server/media/ffmpeg", () => ({ getFfmpegPath: () => null }));
 vi.mock("@norish/shared-server/logger", () => {

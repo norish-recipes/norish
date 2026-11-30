@@ -47,6 +47,7 @@ async function askYtDlpVersion(): Promise<string | null> {
     const { stdout } = await execFileAsync(ytDlpPath, ["--version"], {
       windowsHide: true,
       env: childEnv(),
+      timeout: 30_000,
     });
 
     return stdout.trim() || null;

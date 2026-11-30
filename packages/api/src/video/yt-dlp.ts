@@ -1,22 +1,22 @@
-import { execFile } from "node:child_process";
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
 import { decode } from "html-entities";
 
 import type { SiteAuthTokenDecryptedDto } from "@norish/shared/contracts/dto/site-auth-tokens";
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
-import { getVideoConfig } from "@norish/shared-server/config/server-config-loader";
+import {
+  getMaxVideoFileSize,
+  getVideoConfig,
+} from "@norish/shared-server/config/server-config-loader";
 import { childEnv } from "@norish/shared-server/lib/child-env";
 import { videoLogger as log } from "@norish/shared-server/logger";
 import { getFfmpegPath } from "@norish/shared-server/media/ffmpeg";
 
 import type { VideoMetadata, VideoStream } from "./types";
 import { MediaUnavailableError } from "./errors";
-
-const execFileAsync = promisify(execFile);
 
 /** A file name no other download picks, under `prefix`. */
 function uniqueName(prefix: string): string {
@@ -177,23 +177,94 @@ function ytDlpFailure(error: unknown, args: readonly string[]): Error {
   return new Error(withoutCredentials(details.join("\n\n"), args));
 }
 
-async function execYtDlp(url: string, options: string[], cwd?: string): Promise<string> {
-  const args = ytDlpArgs(url, options);
+/**
+ * Longest one yt-dlp run may take. A download at the default 100 MB limit needs about three
+ * minutes at 4 Mbit/s and ten at 1.4 Mbit/s, with the metadata probe and a merge on top.
+ */
+export const YT_DLP_TIMEOUT_MS = 10 * 60 * 1000;
+
+/** The whole process group, so the ffmpeg yt-dlp started dies with it. */
+function killProcessTree(pid: number | undefined): void {
+  if (!pid) return;
 
   try {
-    // --dump-json prints a whole info dict per media entry, so a long playlist
-    // answers with several megabytes on stdout.
-    const { stdout } = await execFileAsync(ytDlpPath, args, {
+    process.kill(process.platform === "win32" ? pid : -pid, "SIGKILL");
+  } catch {
+    // Already gone.
+  }
+}
+
+export function execYtDlp(
+  url: string,
+  options: string[],
+  cwd?: string,
+  timeoutMs = YT_DLP_TIMEOUT_MS
+): Promise<string> {
+  const args = ytDlpArgs(url, options);
+  // --dump-json prints a whole info dict per media entry, so a long playlist
+  // answers with several megabytes on stdout.
+  const maxBuffer = 64 * 1024 * 1024;
+
+  return new Promise((resolve, reject) => {
+    // Own process group (execFile cannot do this), so the timeout can end the children too.
+    const child = spawn(ytDlpPath, args, {
       cwd,
       windowsHide: true,
-      maxBuffer: 64 * 1024 * 1024,
       env: childEnv(),
+      detached: process.platform !== "win32",
     });
+    let stdout = "";
+    let stderr = "";
+    let timedOut = false;
+    const fail = (error: Error & { stdout?: string; stderr?: string }) => {
+      error.stdout = stdout;
+      error.stderr = stderr;
+      reject(ytDlpFailure(error, args));
+    };
+    const timer = setTimeout(() => {
+      timedOut = true;
+      killProcessTree(child.pid);
+    }, timeoutMs);
 
-    return stdout;
-  } catch (error: unknown) {
-    throw ytDlpFailure(error, args);
-  }
+    child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
+      stdout += chunk;
+      if (stdout.length > maxBuffer) killProcessTree(child.pid);
+    });
+    child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+      stderr = (stderr + chunk).slice(-maxBuffer);
+    });
+    child.once("error", (error) => {
+      clearTimeout(timer);
+      fail(error);
+    });
+    child.once("close", (code, signal) => {
+      clearTimeout(timer);
+
+      if (timedOut) {
+        reject(new Error(`yt-dlp timed out after ${Math.round(timeoutMs / 1000)}s`));
+      } else if (code === 0) {
+        resolve(stdout);
+      } else {
+        fail(new Error(`Command failed: yt-dlp exited with ${signal ?? `code ${code}`}`));
+      }
+    });
+  });
+}
+
+/** yt-dlp's size cap. It can skip a too-large file and still exit 0, so callers check for the file. */
+async function sizeLimitArgs(): Promise<string[]> {
+  return ["--max-filesize", String(await getMaxVideoFileSize())];
+}
+
+/** Removes every file a download left under `prefix`, partial pieces included. */
+async function removeLeftovers(prefix: string): Promise<void> {
+  const files = await fs.readdir(outputDir).catch(() => []);
+
+  await Promise.all(
+    files
+      .filter((f) => f.startsWith(prefix))
+      .map((f) => fs.unlink(path.join(outputDir, f)).catch(() => {}))
+  );
 }
 
 /**
@@ -542,9 +613,6 @@ export async function downloadVideoAudio(
   await fs.mkdir(outputDir, { recursive: true });
 
   const outputBase = uniqueName("audio");
-  const outputFiles = TRANSCRIPTION_AUDIO_FALLBACKS.map(({ format }) =>
-    path.join(outputDir, `${outputBase}.${format}`)
-  );
 
   const auth = tokens?.length ? await buildAuthArgs(tokens, url) : null;
 
@@ -573,6 +641,7 @@ export async function downloadVideoAudio(
         "youtube:player_client=default", // Suppress JS runtime warning
         ...(auth?.args ?? []),
         ...proxyArgs,
+        ...(await sizeLimitArgs()),
       ];
 
       // Add ffmpeg location if available
@@ -610,12 +679,7 @@ export async function downloadVideoAudio(
   } catch (error: unknown) {
     log.error({ err: error }, "Failed to download video audio");
 
-    // Cleanup on failure
-    try {
-      await Promise.all(outputFiles.map((outputFile) => fs.unlink(outputFile).catch(() => {})));
-    } catch (cleanupErr) {
-      log.error({ err: cleanupErr }, "Failed to cleanup temp file");
-    }
+    await removeLeftovers(outputBase);
 
     throw asMediaUnavailable(error);
   } finally {
@@ -833,6 +897,7 @@ export async function downloadVideo(
       "youtube:player_client=default",
       ...(auth?.args ?? []),
       ...(await getProxyArgs()),
+      ...(await sizeLimitArgs()),
     ];
 
     // Add ffmpeg location if available
@@ -844,7 +909,9 @@ export async function downloadVideo(
 
     // Find the actual output file (yt-dlp fills in the extension)
     const files = await fs.readdir(outputDir);
-    const downloadedFile = files.find((f) => f.startsWith(basePattern));
+    const downloadedFile = files.find(
+      (f) => f.startsWith(basePattern) && !/\.(part|ytdl)$/.test(f)
+    );
 
     if (!downloadedFile) {
       throw new Error("Video file not found after download");
@@ -866,6 +933,7 @@ export async function downloadVideo(
     return { filePath, extension };
   } catch (error: unknown) {
     log.error({ err: error }, "Failed to download video");
+    await removeLeftovers(basePattern);
 
     throw asMediaUnavailable(error);
   } finally {
