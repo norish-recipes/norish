@@ -4,20 +4,21 @@ import { DEMO_RATE_LIMITED, DEMO_REFUSAL } from "@norish/shared/contracts/demo";
 
 import { refusedError } from "./refusal";
 
-/** Throws the demo refusal when a Demo Instance refuses the path and the caller is no admin. */
-export function assertAllowedInDemo(path: string, isServerAdmin: boolean): void {
-  if (!isServerAdmin && isDemoRefused(path)) {
-    throw refusedError("FORBIDDEN", DEMO_REFUSAL, "Not available in the demo");
-  }
-}
-
-/** Counts a member's mutation against its client IP's window on a Demo Instance; throws past it. */
-export async function consumeDemoAllowance(
+/**
+ * A Demo Instance's guard for a member: refuses what it does not allow, then counts a mutation
+ * against its client IP's window and throws past it. A refused action is never counted.
+ */
+export async function guardDemo(
   path: string,
+  type: string,
   clientIp: string | null | undefined,
   isServerAdmin: boolean
 ): Promise<void> {
-  const limit = isServerAdmin ? null : demoLimitOf(path);
+  if (isServerAdmin) return;
+  if (isDemoRefused(path)) {
+    throw refusedError("FORBIDDEN", DEMO_REFUSAL, "Not available in the demo");
+  }
+  const limit = type === "mutation" ? demoLimitOf(path) : null;
 
   if (!limit) return;
   const key = `demo-rate:${limit.window}:${clientIp ?? "unknown"}`;
