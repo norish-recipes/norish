@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] `DEMO_MODE` is an env flag in `packages/config/src/env-config-server.ts`, off by default. It reaches web and mobile through the server config they already read.
 - [x] Under the flag, non-admin accounts are refused with `FORBIDDEN` and a demo-specific code:
@@ -37,3 +37,17 @@
 - Decided: site auth token reads stay open (refusing `list` left an error card on the account page); only CalDAV refuses reads. AI unit conversion (`convertMeasurements` with AI) is not an enrichment and stays open. `caldavSubscriptions.onSyncEvent` is outside `caldav.*` and stays open.
 - Only `requestEnrichment` writes optimistically; its `onError` already rereads the status. The admin and flag-off cases of the tRPC table test the guard function, not the handlers, which need a database.
 - E2E: a `demo` Playwright project with its own stack (`DEMO_MODE=true`), so CI shards pick it up.
+
+### Review (594972e68..c206eff4a)
+
+- fix: the Better Auth guard failed open for a request with no session (an API key); it now refuses HTTP requests unless the session is a server admin's, and lets in-process `auth.api.*` calls through (5135d3f94).
+- fix: both refused lists and the one predicate live in `packages/shared-server/src/demo-mode.ts` (5e2ef89b5).
+- fix: `households.join`, `households.transferAdmin` and `householdShares.accept` are refused (b2458082f, 6b29fe9a9).
+- fix: a member's Norish archive import skips embedded videos and keeps linked ones (6292f7468, 61e2426cd).
+- fix: the demo check lives only in shared-react (`toastDemoRefusal`, `toastFailure`); mobile enrichment and the web CalDAV test now toast (8b2a2689d, 814b88c5f, 2902713a8).
+- fix: tests go through the real router and endpoints, and pin literal refused lists (fa94402eb, 887c90b3e, c206eff4a).
+- reject: `caldavSubscriptions.onSyncEvent`, the CalDAV settings read, CalDAV work queued by calendar edits, `siteAuthTokens.list` and stored site credentials on import. None can exist: the writes are refused. This relies on the demo dump (ticket 09) holding no CalDAV config, API key or site auth token for the demo account.
+- reject: share links and `households.regenerateCode`. Not in the spec's list; the demo login is public and nobody can register to use a join code.
+- reject: a demoted admin's cached session flag (the only admin is the maintainer); a valid body for every Better Auth endpoint in the exemption cases (one guard keyed by path, proven through `/update-user`).
+- reject: `demoMode` unused (ticket 07 reads it); mobile `refusalOf` name (pre-existing).
+- docs: `.env.example`, the configuration page and release notes are ticket 08's.
