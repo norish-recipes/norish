@@ -4,7 +4,7 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] **Imports and uploads**, 20 an hour:
   - every recipe import (URL, paste, images, archive, video)
@@ -30,3 +30,15 @@
 - Admins are not limited, as they are not refused in 05: the spec limits the shared visitors' account, and the only admin is the maintainer.
 - Over the limit: `TOO_MANY_REQUESTS` with refusal `DEMO_RATE_LIMITED`; `toastDemoRefusal` in shared-react maps it to `common.errors.demoRateLimited`, so both apps show it wherever they show a demo refusal. The Outbox already classes a 429 as ambiguous: three backed-off retries (2 s, 4 s), then parked, never dropped.
 - Not covered by a test: the one-line peer header write in `packages/api/src/startup/http-server.ts` (needs a booted Next server; the E2E `demo` project is where it would land).
+
+### Review (f2c3b2eb3..f807cda94)
+
+- decision: a demo answer (refusal or rate limit) is toasted once in the shared tRPC link, which remembers the error; `showError` and `toastFailure` stay silent for it (ae133069f, 27c1a8649). This replaces ticket 05's per-site check for tRPC errors; Better Auth errors keep ticket 05's path.
+- fix: failure handlers that toasted without the error doubled the toast; swept across shared-react, web and mobile (4c769b1f7, 526e025fa). Mobile `useEntryDelete.remove` now returns `{ outcome, error }`.
+- fix: a WebSocket write is counted by the client IP (21bea0d16); the IP options and header names are defined once (18dc8e0d6); one `guardDemo` (56cb12fef).
+- fix: tests for the peer-header overwrite on HTTP and WebSocket and for each import's window (5f9c1f606, 49f0e66ec, f807cda94).
+- fix: a step-photo upload failure only logs again, as before the ticket (bafc62c13).
+- reject: a lost Valkey reply can count one request twice on reconnect. Rare, off by one, and `consumeFixedWindow` is shared with Better Auth.
+- reject: the test re-lists the import procedures. That list is the pin.
+- note: a future handler that toasts without the error shows a generic toast beside the demo one.
+- docs (ticket 08): behind a proxy with `TRUSTED_PROXIES` unset, every visitor shares the proxy's bucket.
