@@ -91,7 +91,7 @@ describe("useGroceryCompletions", () => {
     expect(complete("  ", ["Milk"])).toEqual({ offered: [], ghost: null });
   });
 
-  it("skips a name still open on the list, and offers a done or archived one", () => {
+  it("offers a name on the list, open or done, as well as an archived one", () => {
     const { offered } = complete(
       "b",
       ["Bread", "Butter", "Beans"],
@@ -101,7 +101,7 @@ describe("useGroceryCompletions", () => {
       ]
     );
 
-    expect(offered.map(({ text }) => text)).toEqual(["Butter", "Beans"]);
+    expect(offered.map(({ text }) => text)).toEqual(["Bread", "Butter", "Beans"]);
   });
 
   it("offers nothing for text the parser normalised, and keeps what was typed", () => {

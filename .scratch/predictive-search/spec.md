@@ -52,7 +52,7 @@ One pure function, used by every field. Matching ignores case.
 ### Candidates and order
 
 - **Recipe search:** top-result titles first, then ingredient, tag and category names. It uses the reads search already makes (`useLibraryList`, `library.suggest`); offline there are none, as mobile typing suggestions today. An ingredient or tag Completion fills text, never a filter chip, and the search runs as if typed.
-- **Groceries:** every grocery the household still keeps, however it was added (typed, from a recipe, recurring), except names still open on the list. Most often added first, then most recently added; where the same folded name has several spellings, the newest is shown. A recurring grocery is one row, so it counts once.
+- **Groceries:** every grocery the household still keeps, however it was added (typed, from a recipe, recurring), names on the list included, open or done. Most often added first, then most recently added; where the same folded name has several spellings, the newest is shown. A recurring grocery is one row, so it counts once.
 - **Amount stays:** `useParsedGroceryName` strips the typed amount, so "2 mi" completes the name to "2 milk". Only the name fills; the old row's amount, unit and store are not copied. The Store comes from the store preference as on any add.
 
 ### Keyboard (web)

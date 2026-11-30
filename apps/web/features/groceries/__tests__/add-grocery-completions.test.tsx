@@ -160,11 +160,11 @@ describe("AddGroceryPanel Completions", () => {
     expect(onCreate).toHaveBeenCalledWith("2 mint", "store-a", null);
   });
 
-  it("offers no name still open on the list", async () => {
+  it("offers a name still open on the list", async () => {
     reads.list = [{ name: "Milk", isDone: false }];
     const { user, field } = renderPanel();
 
     await user.type(field, "mi");
-    expect(fills().map(([, shown]) => shown)).toEqual(["mince", "mint"]);
+    expect(fills().map(([, shown]) => shown)).toEqual(["milk", "mince", "mint"]);
   });
 });
