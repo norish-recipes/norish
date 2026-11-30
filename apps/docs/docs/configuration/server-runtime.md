@@ -221,6 +221,9 @@ Set `NEXT_PUBLIC_LOG_LEVEL` to `debug`, `info`, `warn` or `error`. The default i
 | `MAX_IMAGE_FILE_SIZE`  | Max image upload size (bytes)  | `10485760`                                        |
 | `MAX_VIDEO_FILE_SIZE`  | Max video upload size (bytes)  | `104857600`                                       |
 
+Requests, including recipe archive uploads, are limited to the largest configured
+upload limit plus 1 MB.
+
 ## Scheduler
 
 Set `SCHEDULER_CLEANUP_MONTHS` to change the cleanup period. The default is three months.
