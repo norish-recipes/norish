@@ -11,11 +11,12 @@ import type { StartedValkeyContainer } from "@testcontainers/valkey";
 import { ValkeyContainer } from "@testcontainers/valkey";
 import { splitSetCookieHeader } from "better-auth/cookies";
 import Valkey from "ioredis";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { authSecret, initMasterKey } from "@norish/config/crypto";
 import { openBase64MasterKey } from "@norish/config/testing";
 import { getValkeyConnectionOptions } from "@norish/shared-server/valkey/client";
+import { DEMO_REFUSAL } from "@norish/shared/contracts/demo";
 
 import type { Identity } from "../helpers/identity-provider";
 import { VALKEY_IMAGE, valkeyUrl } from "../../../shared-server/__tests__/helpers/valkey";
@@ -703,6 +704,71 @@ describe("API keys", () => {
     });
 
     expect(session?.user.id).toBe(userId);
+  });
+});
+
+describe("a Demo Instance", () => {
+  const ENDPOINTS: [path: string, method: "GET" | "POST"][] = [
+    ["/change-password", "POST"],
+    ["/revoke-session", "POST"],
+    ["/revoke-sessions", "POST"],
+    ["/revoke-other-sessions", "POST"],
+    ["/update-user", "POST"],
+    ["/link-social", "POST"],
+    ["/unlink-account", "POST"],
+    ["/api-key/create", "POST"],
+    ["/api-key/update", "POST"],
+    ["/api-key/delete", "POST"],
+    ["/api-key/get", "GET"],
+    ["/api-key/list", "GET"],
+  ];
+  let ip = 0;
+  const call = (path: string, method: string, cookie: string) =>
+    authModule.auth.handler(
+      method === "GET"
+        ? new Request(`${AUTH_URL}/api/auth${path}?id=none`, {
+            headers: { cookie, origin: AUTH_URL, "x-forwarded-for": `198.51.100.${++ip % 250}` },
+          })
+        : post(path, {}, cookie, `198.51.100.${++ip % 250}`)
+    );
+  const refused = async (response: Response) =>
+    response.status === 403 && ((await response.json()) as { code?: string }).code === DEMO_REFUSAL;
+
+  // The modules `importAuth` loaded, not this file's: it resets the registry.
+  const demo = async (on: boolean) => {
+    (await import("@norish/config/env-config-server")).SERVER_CONFIG.DEMO_MODE = on;
+  };
+
+  afterEach(() => demo(false));
+
+  it.each(ENDPOINTS)(
+    "refuses %s to a member, and serves it without the flag",
+    async (path, method) => {
+      const { cookie } = await signUpWithPassword();
+
+      await demo(true);
+      expect(await refused(await call(path, method, cookie))).toBe(true);
+      await demo(false);
+      expect(await refused(await call(path, method, cookie))).toBe(false);
+    }
+  );
+
+  it.each(ENDPOINTS)("serves %s to an admin", async (path, method) => {
+    const { countUsers } = await import("@norish/db/repositories/users");
+
+    vi.mocked(countUsers).mockResolvedValueOnce(0);
+    const { cookie } = await signUpWithPassword();
+
+    await demo(true);
+    expect(await refused(await call(path, method, cookie))).toBe(false);
+  });
+
+  it("still signs a member out", async () => {
+    const { cookie } = await signUpWithPassword();
+
+    await demo(true);
+    expect((await authModule.auth.handler(post("/sign-out", {}, cookie))).status).toBe(200);
+    expect(await sessionFor(cookie)).toBeNull();
   });
 });
 

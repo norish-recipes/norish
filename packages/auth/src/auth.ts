@@ -20,6 +20,7 @@ import { countUsers, getAdapterUserById } from "@norish/db/repositories/users";
 import * as schema from "@norish/db/schema/auth";
 import { isRegistrationEnabled } from "@norish/shared-server/config/server-config-loader";
 import { authLogger } from "@norish/shared-server/logger";
+import { DEMO_REFUSAL } from "@norish/shared/contracts/demo";
 import { keepsOfferedSignInMethod, LAST_SIGN_IN_METHOD } from "@norish/shared/contracts/dto/auth";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@norish/shared/lib/auth/password";
 import { addBasePath } from "@norish/shared/lib/base-path";
@@ -162,8 +163,10 @@ async function addPrompt(provider: string): Promise<string | undefined> {
     : "login";
 }
 
+type HookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
+
 // For any client: an add picks its account, and removing never leaves no method the server offers.
-const guardSignInMethods = createAuthMiddleware(async (ctx) => {
+async function guardSignInMethods(ctx: HookContext) {
   if (ctx.path === "/link-social") {
     const prompt = await addPrompt(ctx.body?.provider);
 
@@ -192,7 +195,36 @@ const guardSignInMethods = createAuthMiddleware(async (ctx) => {
       message: "This is the last way to sign in",
     });
   }
-});
+}
+
+/** What a Demo Instance refuses a member here; `/api-key/` is every API key endpoint. */
+export const DEMO_REFUSED_AUTH_PATHS = [
+  "/change-password",
+  "/revoke-session",
+  "/revoke-sessions",
+  "/revoke-other-sessions",
+  "/update-user",
+  "/link-social",
+  "/unlink-account",
+  "/api-key/",
+] as const;
+
+// A server call without a session, such as tRPC's own API key writes, is left to the endpoint.
+async function guardDemo(ctx: HookContext) {
+  if (!SERVER_CONFIG.DEMO_MODE) return;
+  if (
+    !DEMO_REFUSED_AUTH_PATHS.some((path) =>
+      path.endsWith("/") ? ctx.path.startsWith(path) : ctx.path === path
+    )
+  )
+    return;
+
+  const session = await getSessionFromCtx(ctx);
+
+  if (!session || ("isServerAdmin" in session.user && session.user.isServerAdmin === true)) return;
+
+  throw new APIError("FORBIDDEN", { code: DEMO_REFUSAL, message: "Not available in the demo" });
+}
 
 // Build social providers configuration from cached DB values
 function buildSocialProviders() {
@@ -556,7 +588,11 @@ function createBetterAuth() {
     ],
 
     hooks: {
-      before: guardSignInMethods,
+      before: createAuthMiddleware(async (ctx) => {
+        await guardDemo(ctx);
+
+        return guardSignInMethods(ctx);
+      }),
       after: createAuthMiddleware(async (ctx) => {
         const returned = ctx.context.returned;
 
