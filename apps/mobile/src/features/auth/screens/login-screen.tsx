@@ -70,6 +70,7 @@ function SignInMethods({
           attempt={signIn}
           authClient={authClient}
           mode={signingUp ? "sign-up" : "sign-in"}
+          demo={config.demoMode}
           signUpOpen={methods.signUp}
           onModeChange={signIn.edit(onModeChange)}
         />

@@ -3,7 +3,7 @@ import type { AuthClient } from "@/lib/auth/auth-client";
 import type { ComponentRef, ReactNode } from "react";
 import type { TextInput } from "react-native";
 import React, { useRef, useState } from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { AuthField } from "@/features/auth/components/auth-field";
 import { AuthFooterLink } from "@/features/auth/components/auth-footer-link";
@@ -18,6 +18,8 @@ import { validateSignUp } from "@/features/auth/utils/validate-sign-up";
 import { SPRING_LAYOUT } from "@/lib/motion/layout";
 import Feather from "@expo/vector-icons/Feather";
 import { useIntl } from "react-intl";
+
+import { DEMO_ACCOUNT } from "@norish/shared/contracts/demo";
 
 export type AuthMode = "sign-in" | "sign-up";
 
@@ -55,6 +57,8 @@ interface PasswordFormProps {
   mode: AuthMode;
   /** Whether the server takes sign-ups, so Sign in links to Sign up. */
   signUpOpen: boolean;
+  /** A Demo Instance: Sign in starts with the shared account filled in. */
+  demo?: boolean;
   onModeChange: (mode: AuthMode) => void;
 }
 
@@ -64,12 +68,13 @@ export function PasswordForm({
   attempt,
   mode,
   signUpOpen,
+  demo = false,
   onModeChange,
 }: PasswordFormProps) {
   const intl = useIntl();
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState(demo ? DEMO_ACCOUNT.email : "");
+  const [password, setPassword] = useState(demo ? DEMO_ACCOUNT.password : "");
   const [confirmPassword, setConfirmPassword] = useState("");
   const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -186,6 +191,12 @@ export function PasswordForm({
       </ModeRow>
       <ModeRow>
         <InlineError error={signingUp ? attempt.failure : signInError} testID={`${ids}-error`} />
+      </ModeRow>
+
+      <ModeRow shown={demo && !signingUp}>
+        <Text className="text-muted text-center text-[15px] leading-5 font-normal">
+          {intl.formatMessage({ id: "auth.emailPassword.demoNotice" })}
+        </Text>
       </ModeRow>
 
       {signUpOpen ? (
