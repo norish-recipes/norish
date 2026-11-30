@@ -8,7 +8,7 @@ import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 import { isUrl } from "@norish/shared/lib/helpers";
 
-import { ARCHIVE_MAX_BYTES } from "./limits";
+import { ARCHIVE_MAX_PIECE_BYTES } from "./limits";
 import {
   base64ToBuffer,
   buildRecipeDTO,
@@ -154,7 +154,7 @@ export async function extractPaprikaRecipes(
 
       // Decompress using Node.js zlib gunzip
       const decompressedBuffer = await gunzipAsync(compressedBuffer, {
-        maxOutputLength: ARCHIVE_MAX_BYTES,
+        maxOutputLength: ARCHIVE_MAX_PIECE_BYTES,
       });
 
       // Parse JSON from decompressed data

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { gzipSync } from "node:zlib";
 import JSZip from "jszip";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   ARCHIVE_MAX_ENTRIES,
@@ -10,7 +10,8 @@ import {
 } from "@norish/shared-server/archive/limits";
 
 const MB = 1024 * 1024;
-const limits = { maxEntries: 100, maxBytes: MB };
+const limits = { maxEntries: 100, maxBytes: MB, maxPieceBytes: 10 * MB };
+const pieceLimits = { maxEntries: 100, maxBytes: 1024 * MB, maxPieceBytes: MB };
 const zeros = (size: number) => Buffer.alloc(size);
 const build = (fill: (zip: JSZip) => void) => {
   const zip = new JSZip();
@@ -21,6 +22,49 @@ const build = (fill: (zip: JSZip) => void) => {
 };
 
 describe("loadArchive", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("refuses a nested zip over the per-piece cap without reading it all", async () => {
+    const bytes = await build((zip) => zip.file("a.zip", zeros(50 * MB)));
+    const load = JSZip.loadAsync.bind(JSZip);
+    let read = 0;
+
+    vi.spyOn(JSZip, "loadAsync").mockImplementation(async (data) => {
+      const loaded = await load(data);
+
+      for (const entry of Object.values(loaded.files)) {
+        const nodeStream = entry.nodeStream.bind(entry);
+
+        entry.nodeStream = ((type: "nodebuffer") => {
+          const stream = nodeStream(type);
+
+          stream.on("data", (chunk: Buffer) => (read += chunk.length));
+
+          return stream;
+        }) as typeof entry.nodeStream;
+      }
+
+      return loaded;
+    });
+
+    await expect(loadArchive(bytes, pieceLimits)).rejects.toBeInstanceOf(ArchiveLimitError);
+    expect(read).toBeLessThan(8 * MB);
+  });
+
+  it("refuses a Paprika gzip over the per-piece cap", async () => {
+    const bytes = await build((zip) => zip.file("a.paprikarecipe", gzipSync(zeros(3 * MB))));
+
+    await expect(loadArchive(bytes, pieceLimits)).rejects.toBeInstanceOf(ArchiveLimitError);
+  });
+
+  it("does not count folders as entries", async () => {
+    const bytes = await build((zip) => {
+      for (let i = 0; i < 60; i++) zip.folder(`dir${i}`)?.file("r.txt", "");
+    });
+
+    await expect(loadArchive(bytes, { ...limits, maxEntries: 70 })).resolves.toBeDefined();
+  });
+
   it("loads a normal archive with a nested zip", async () => {
     const inner = await build((zip) => zip.file("recipe.json", "{}"));
     const bytes = await build((zip) => zip.file("one.zip", inner));
