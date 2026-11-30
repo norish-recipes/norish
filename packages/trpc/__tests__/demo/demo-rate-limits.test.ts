@@ -30,6 +30,7 @@ vi.mock("@norish/db/repositories/api-logs", () => ({ insertApiLog: async () => {
 vi.mock("@norish/auth/session", () => ({ readSessionPrincipal: async () => null }));
 
 const { appRouter } = await import("../../src/router");
+const { openApiRouter } = await import("../../src/openapi");
 const { createCallerFactory } = await import("../../src/trpc");
 const { createHttpContextFromHeaders, createWsContext } = await import("../../src/context");
 const { PEER_ADDRESS_HEADER } = await import("@norish/auth/client-ip");
@@ -37,6 +38,21 @@ const { closeValkeyConnections, getPublisherClient } =
   await import("@norish/shared-server/valkey/client");
 
 const PROXY = "10.0.0.1";
+
+// The pin: each of these draws from the 20-an-hour window; the REST names are undotted.
+const IMPORTS = [
+  "recipes.importFromUrl",
+  "recipes.importFromPaste",
+  "recipes.importFromImages",
+  "archive.importArchive",
+  "recipes.uploadImage",
+  "recipes.uploadGalleryImage",
+  "recipes.uploadStepImage",
+  "cookbooks.uploadImage",
+  "ingredients.uploadIcon",
+  "recipeImportUrl",
+  "recipeImportPaste",
+];
 
 type Call = (input?: unknown) => Promise<unknown>;
 
@@ -60,7 +76,7 @@ async function wsIpOf(peer: string, forwardedFor?: string) {
 }
 
 function procedureAt(path: string, clientIp: string | null, isServerAdmin = false): Call {
-  const caller = createCallerFactory(appRouter)({
+  const caller = createCallerFactory(path.includes(".") ? appRouter : openApiRouter)({
     user: createMockUser({ isServerAdmin }),
     household: createMockHousehold(),
     connectionId: null,
@@ -136,6 +152,22 @@ describe("a Demo Instance's rate limits", () => {
     ]);
   });
 
+  it.each(IMPORTS)("counts %s in the imports window", async (path) => {
+    const ip = await ipOf("14.14.14.14");
+    const filler = path === "recipes.uploadImage" ? "cookbooks.uploadImage" : "recipes.uploadImage";
+
+    await codes(filler, ip, 20);
+    expect(await codes(path, ip, 1)).toEqual(["LIMITED"]);
+  });
+
+  it("counts a mutation off the list in the other window", async () => {
+    const ip = await ipOf("15.15.15.15");
+
+    await codes("groceries.toggle", ip, 300);
+    expect(await codes("recipes.uploadImage", ip, 1)).toEqual(["BAD_REQUEST"]);
+    expect(await codes("recipes.deleteImage", ip, 1)).toEqual(["LIMITED"]);
+  });
+
   it("counts imports apart from every other mutation", async () => {
     const ip = await ipOf("3.3.3.3");
 
@@ -208,6 +240,8 @@ describe("a Demo Instance's rate limits", () => {
     expect(new Set(await codes("recipes.uploadGalleryVideo", ip, 21))).toEqual(
       new Set(["FORBIDDEN"])
     );
+    // Neither window holds a count.
+    expect(await valkey.dbsize()).toBe(0);
     expect(await codes("recipes.uploadImage", ip, 1)).toEqual(["BAD_REQUEST"]);
   });
 
