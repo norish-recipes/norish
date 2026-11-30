@@ -1,16 +1,52 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
-const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
-const { expo } = read("../app.json");
-const eas = read("../eas.json");
+const fromCli = createRequire(
+  createRequire(require.resolve("expo/package.json")).resolve("@expo/cli/package.json")
+);
+const mobile = path.join(__dirname, "..");
+const read = (file: string) => JSON.parse(readFileSync(path.join(mobile, file), "utf8"));
+const { expo } = read("app.json");
+const eas = read("eas.json");
+
+type Introspected = {
+  version: string;
+  ios: { infoPlist: Record<string, unknown> };
+};
+
+/** The iOS config as `expo config --type introspect` evaluates it, with every plugin's mods run. */
+async function introspect(profile?: string): Promise<Introspected> {
+  const { getPrebuildConfigAsync } = fromCli("@expo/prebuild-config");
+  const { compileModsAsync } = fromCli("@expo/config-plugins/build/plugins/mod-compiler.js");
+  const before = process.env.EAS_BUILD_PROFILE;
+
+  if (profile) process.env.EAS_BUILD_PROFILE = profile;
+  else delete process.env.EAS_BUILD_PROFILE;
+  try {
+    const { exp } = await getPrebuildConfigAsync(mobile, { platforms: ["ios"] });
+
+    await compileModsAsync(exp, {
+      projectRoot: mobile,
+      introspect: true,
+      platforms: ["ios"],
+      assertMissingModProviders: false,
+    });
+
+    return exp;
+  } finally {
+    if (before === undefined) delete process.env.EAS_BUILD_PROFILE;
+    else process.env.EAS_BUILD_PROFILE = before;
+  }
+}
 
 describe("App Store build config", () => {
   it("keeps the build number remote and incremented on production", () => {
     expect(eas.cli.appVersionSource).toBe("remote");
     expect(eas.build.production.autoIncrement).toBe(true);
+    expect(eas.build.production.env.EAS_BUILD_PROFILE).toBe("production");
     expect(Object.keys(eas.submit.production.ios)).toEqual(["appleId", "ascAppId", "appleTeamId"]);
   });
 
@@ -33,13 +69,21 @@ describe("App Store build config", () => {
     expect(expo.ios.entitlements["com.apple.security.application-groups"]).toEqual([group]);
   });
 
-  it("strips the dev-launcher local-network keys from non-debug builds", () => {
-    const launcher = require.resolve("expo-dev-launcher/plugin/build/withDevLauncher.js", {
-      paths: [require.resolve("expo-dev-client/package.json")],
-    });
-    const source = readFileSync(launcher, "utf8");
+  it("ships a production plist App Store Connect accepts", async () => {
+    const config = await introspect("production");
+    const plist = config.ios.infoPlist;
 
-    expect(source).toContain("Strip Local Network Keys for Release");
-    expect(source).toContain('"$IS_DEBUG_BUILD" != "1"');
-  });
+    expect(plist.NSBonjourServices).toBeUndefined();
+    expect(plist.NSLocalNetworkUsageDescription).toBe(
+      "Norish uses the local network to reach your Norish server when it runs on your network."
+    );
+    expect(plist.NSAppTransportSecurity).toMatchObject({ NSAllowsLocalNetworking: true });
+  }, 60_000);
+
+  it("keeps the dev launcher's Bonjour service in a development build", async () => {
+    const plist = (await introspect()).ios.infoPlist;
+
+    expect(plist.NSBonjourServices).toEqual(["_expo._tcp"]);
+    expect(plist.NSLocalNetworkUsageDescription).toMatch(/^Norish uses the local network/);
+  }, 60_000);
 });

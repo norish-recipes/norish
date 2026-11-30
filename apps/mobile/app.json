@@ -77,6 +77,12 @@
       "@bacons/apple-targets",
       "./plugins/with-share-strings",
       "./plugins/with-share-limits",
+      [
+        "./plugins/with-local-network",
+        {
+          "localNetworkPermission": "Norish uses the local network to reach your Norish server when it runs on your network."
+        }
+      ],
       "expo-video",
       ["expo-notifications", { "enableRemoteNotifications": false }],
       [
