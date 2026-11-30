@@ -16,6 +16,41 @@ description: Core server settings, the encryption key, health checks, networking
 | `PORT`       | Server port                                                             | `3000`                                 |
 | `VALKEY_URL` | Valkey connection URL (`valkey://` or `valkeys://`) for events and jobs | (required)                             |
 
+## Demo Instance
+
+| Variable    | Description                   | Default |
+| ----------- | ----------------------------- | ------- |
+| `DEMO_MODE` | Enable a public Demo Instance | `false` |
+
+A Demo Instance uses one shared member account, `demo@norish.dev`. The login
+form is prefilled. Everyone except a server admin is refused account and sign-in
+changes, API keys, site auth token changes, CalDAV, leaving or joining a
+household, transferring household administration, household-share invites,
+video file uploads, manually running AI enrichment and drawing a food icon. A
+Norish archive imports without its embedded videos.
+
+Each visitor IP can make 20 imports and uploads and 300 other changes per hour.
+Set `TRUSTED_PROXIES` to your reverse proxy's IP or range so visitors have
+separate allowances. Without it, everyone behind the proxy shares one allowance.
+Nightly jobs and the boot catalogue refresh do not run.
+
+The repository contains `tooling/demo/reset.sh`. Copy it to the host: the Docker
+image does not include it. Run `snapshot` on a running instance to save the
+database and uploads, then run `restore` to restore them and clear Valkey.
+The script keeps `db.sql` and `uploads.tar` in the snapshot directory. If a
+restore fails after stopping the app, the app stays stopped.
+
+The script reads `COMPOSE_FILE` (default `docker/docker-compose.example.yml`
+relative to the repository), `COMPOSE_PROJECT_NAME` (Docker Compose's default),
+and `DEMO_SNAPSHOT_DIR` (default `./demo-snapshot` relative to the working
+directory). Keep the script in the repository layout for the default Compose
+file, or set `COMPOSE_FILE` to its absolute path. For example, after taking a
+snapshot, restore it hourly with cron:
+
+```cron
+0 * * * * cd /opt/norish && /opt/norish/tooling/demo/reset.sh restore
+```
+
 ## Master key
 
 The Master Key protects encrypted data if the database alone is leaked. Norish

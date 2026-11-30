@@ -16,7 +16,7 @@
 
   It fails loudly and leaves the app stopped if any step fails.
 - [x] Under `DEMO_MODE`, boot skips the catalogue refresh, and the scheduler (`packages/queue/src/scheduled-tasks/`) schedules none of the nightly jobs. Migrations and the boot cleanup still run.
-- [ ] **Docs:**
+- [x] **Docs:**
   - `DEMO_MODE` in `.env.example`
   - a few lines on the configuration page: what it refuses, the limits, the reset script, and an example cron line
   - one line in the 0.28.0-beta release notes
