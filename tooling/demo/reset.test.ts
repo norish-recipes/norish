@@ -74,14 +74,17 @@ describe("reset.sh", () => {
     restoreSteps.forEach((step, i) => expect(calls[i]).toContain(step));
   });
 
-  it.each(restoreSteps.slice(0, -1))("stops with an error and never starts when %s fails", (failing) => {
-    expect(run("snapshot").status).toBe(0);
-    const { status, stderr, calls } = run("restore", failing);
+  it.each(restoreSteps.slice(0, -1))(
+    "stops with an error and never starts when %s fails",
+    (failing) => {
+      expect(run("snapshot").status).toBe(0);
+      const { status, stderr, calls } = run("restore", failing);
 
-    expect(status).not.toBe(0);
-    expect(stderr).toContain("failed at step");
-    expect(calls.some((call) => call.includes("start norish"))).toBe(false);
-  });
+      expect(status).not.toBe(0);
+      expect(stderr).toContain("failed at step");
+      expect(calls.some((call) => call.includes("start norish"))).toBe(false);
+    }
+  );
 
   it("does not touch the app when there is no snapshot", () => {
     const { status, calls } = run("restore");
