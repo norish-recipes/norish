@@ -8,9 +8,9 @@ description: Grocery lists, stores, aisles, prices and pantry ingredients.
 
 In **Groceries**, use **View mode** to group the list **By Store** or **By Recipe**.
 
-When you add a grocery, Completions offer names your household has had on its list, including groceries removed with **Delete done**, **Clear all**, **Clear list**, or by deleting a Store with its groceries. Deleting a single grocery forgets it. A typed amount stays, so `2 mi` can become `2 milk`.
+When you add a grocery, Completions offer names your household has had on its list, including open and checked groceries on the list and groceries removed with **Delete done**, **Clear all**, **Clear list**, or by deleting a Store with its groceries. Deleting a single grocery forgets it. A typed amount stays, so `2 mi` can become `2 milk`.
 
-On web, click a Completion below the field or press the forward arrow (→, or ← in right-to-left languages) at the end of the text to accept the grey text. Tab moves focus, and Enter adds what you typed. On mobile, tap a name on the keyboard. A Completion fills the field; add the grocery when you are ready.
+On web, Completions appear in a row below the field that scrolls sideways. Click a Completion, click or tap the arrow after the grey suggestion, or press the forward arrow key (→, or ← in right-to-left languages) at the end of the text to accept it. Tab moves focus, and Enter adds what you typed. On mobile, tap a name chip above the keyboard. A Completion fills the field; add the grocery when you are ready.
 
 ## Add ingredients for planned meals {#add-ingredients-to-groceries}
 
