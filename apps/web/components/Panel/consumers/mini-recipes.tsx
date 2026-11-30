@@ -3,6 +3,11 @@
 import { ChangeEvent, memo, useEffect, useRef, useState, useTransition } from "react";
 import Panel from "@/components/Panel/Panel";
 import { ActionButton } from "@/components/shared/action-button";
+import {
+  CompletionButtons,
+  GhostText,
+  useCompletionField,
+} from "@/components/shared/completion-field";
 import { SlotDropdown } from "@/components/shared/slot-dropdown";
 import MiniRecipeSkeleton from "@/components/skeleton/mini-recipe-skeleton";
 import { Input } from "@heroui/react";
@@ -19,10 +24,13 @@ import {
 } from "@norish/shared-react/recipes";
 import { RecipeDashboardDTO, Slot } from "@norish/shared/contracts";
 import { addBasePath } from "@norish/shared/lib/base-path";
+import { completionsFor } from "@norish/shared/lib/completions";
 
 import { useAfterPlanning } from "./after-planning";
 
 const ESTIMATED_ITEM_HEIGHT = 88; // ~80px image + 8px padding
+// How many of the top results' titles are offered as Completions.
+const TOP_RESULTS = 5;
 
 type MiniRecipesProps = {
   open: boolean;
@@ -211,14 +219,23 @@ function MiniRecipesContent({
   });
 
   useRecipeListSubscription();
-  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-
+  const setText = (value: string) => {
     setRawInput(value);
     startTransition(() => {
       setSearch(value.trim());
     });
   };
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => setText(e.target.value);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const field = useCompletionField({
+    value: rawInput,
+    completions: completionsFor(
+      rawInput,
+      recipes.slice(0, TOP_RESULTS).map((recipe) => recipe.name)
+    ),
+    onValueChange: setText,
+    inputRef,
+  });
   const { isRandomLoading, planRecipe, planRandom, planNote } = useSlotPlanning({
     date,
     slot,
@@ -250,15 +267,21 @@ function MiniRecipesContent({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <Input
-        placeholder={t("searchPlaceholder")}
-        style={{
-          fontSize: "16px",
-        }}
-        variant="secondary"
-        value={rawInput}
-        onChange={handleInputChange}
-      />
+      <div className="relative">
+        <Input
+          ref={inputRef}
+          fullWidth
+          placeholder={t("searchPlaceholder")}
+          style={{
+            fontSize: "16px",
+          }}
+          variant="secondary"
+          value={rawInput}
+          {...field.inputProps}
+        />
+        <GhostText field={field} testId="mini-recipes-ghost" />
+      </div>
+      <CompletionButtons field={field} shows="fill" />
 
       <AnimatePresence mode="wait">
         {showAddNote && (
