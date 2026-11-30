@@ -47,8 +47,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <LoginScreen
       autoSignInProvider={autoSignInProvider}
-      // A repeated parameter arrives as a list; only a single one is a destination.
       demo={SERVER_CONFIG.DEMO_MODE}
+      // A repeated parameter arrives as a list; only a single one is a destination.
       callbackUrl={typeof callbackUrl === "string" ? callbackUrl : APP_ROOT}
       invite={invite}
       providers={providers}
