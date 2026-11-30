@@ -182,7 +182,7 @@ const authProviders = publicProcedure.query(async () => {
     isPasswordAuthEnabled(),
   ]);
 
-  return { providers, registrationEnabled, passwordAuthEnabled };
+  return { providers, registrationEnabled, passwordAuthEnabled, demoMode: SERVER_CONFIG.DEMO_MODE };
 });
 
 /**

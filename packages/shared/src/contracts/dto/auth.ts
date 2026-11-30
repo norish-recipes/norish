@@ -66,6 +66,8 @@ export interface AuthProvidersResponse {
   providers: ProviderInfo[];
   registrationEnabled: boolean;
   passwordAuthEnabled: boolean;
+  /** A Demo Instance, whose shared account is refused some actions. */
+  demoMode: boolean;
 }
 
 export type ApiKeyCreateInput = {

@@ -158,6 +158,9 @@ const ServerConfigFields = z.object({
 
   AI_ENABLED: envFlag.default(false),
 
+  // A Demo Instance: members are refused what would lock the next visitor out or reach beyond it.
+  DEMO_MODE: envFlag.default(false),
+
   // Unset: on when no OAuth provider is configured in the environment.
   PASSWORD_AUTH_ENABLED: envFlag.optional(),
 
