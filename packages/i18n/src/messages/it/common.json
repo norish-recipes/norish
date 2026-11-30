@@ -85,7 +85,8 @@
     "operationFailed": "Operazione non riuscita",
     "nameCannotBeEmpty": "Il nome non può essere vuoto",
     "technicalDetails": "Qualcosa è andato storto. Controlla la console del browser per i dettagli tecnici.",
-    "noAnswer": "Il server non ha risposto. Riprova."
+    "noAnswer": "Il server non ha risposto. Riprova.",
+    "notInDemo": "Non disponibile nella demo."
   },
   "slots": {
     "breakfast": "Colazione",

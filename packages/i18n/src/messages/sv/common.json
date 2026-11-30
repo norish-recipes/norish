@@ -85,7 +85,8 @@
     "operationFailed": "Åtgärden misslyckades",
     "nameCannotBeEmpty": "Namnet får inte vara tomt",
     "technicalDetails": "Något gick fel. Teknisk information finns i webbläsarens konsol.",
-    "noAnswer": "Servern svarade inte. Försök igen."
+    "noAnswer": "Servern svarade inte. Försök igen.",
+    "notInDemo": "Inte tillgängligt i demon."
   },
   "slots": {
     "breakfast": "Frukost",

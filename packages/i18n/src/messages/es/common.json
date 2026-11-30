@@ -215,7 +215,8 @@
     "operationFailed": "La operación ha fallado",
     "nameCannotBeEmpty": "El nombre no puede estar vacío",
     "technicalDetails": "Algo ha salido mal. Comprueba la consola del navegador para obtener detalles técnicos.",
-    "noAnswer": "El servidor no respondió. Inténtalo de nuevo."
+    "noAnswer": "El servidor no respondió. Inténtalo de nuevo.",
+    "notInDemo": "No disponible en la demo."
   },
   "timer": {
     "done": "Listo",

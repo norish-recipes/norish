@@ -2,7 +2,7 @@ import { CATALOGUE_REFUSALS } from "@norish/shared/contracts/ingredient-catalogu
 import { NUTRITION_REFUSALS } from "@norish/shared/contracts/ingredient-nutrition";
 import { createClientLogger } from "@norish/shared/lib/logger";
 
-import { usePlatform } from "../platform/platform";
+import { showDemoRefusal, usePlatform } from "../platform/platform";
 
 const log = createClientLogger("ingredients");
 
@@ -26,6 +26,7 @@ export function useCatalogueFailure() {
     refusals: Refusals = "catalogue"
   ) => {
     log.error({ error }, `ingredients:${context}`);
+    if (showDemoRefusal(toast, error)) return;
     toast.show({
       severity: "danger",
       title: toast.translate(`${REFUSALS[refusals].messages}.title`),

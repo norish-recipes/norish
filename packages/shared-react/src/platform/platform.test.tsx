@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { PlatformProvider, usePlatform } from "@norish/shared-react/platform";
 import { fakePlatformAdapter } from "@norish/shared-react/platform/testing";
+import { DEMO_REFUSAL } from "@norish/shared/contracts/demo";
 
 const adapter = fakePlatformAdapter();
 
@@ -23,5 +24,41 @@ describe("the platform adapter", () => {
 
   it("is missing without a provider", () => {
     expect(() => renderHook(() => usePlatform())).toThrow();
+  });
+});
+
+describe("a Demo Instance's refusal", () => {
+  const shown = (error: unknown) => {
+    const demo = fakePlatformAdapter();
+    const { result } = renderHook(() => usePlatform(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <PlatformProvider adapter={demo}>{children}</PlatformProvider>
+      ),
+    });
+
+    result.current.showError(error, "test");
+
+    return demo;
+  };
+
+  it.each([
+    ["a tRPC refusal", { data: { refusal: DEMO_REFUSAL, code: "FORBIDDEN" } }],
+    ["a Better Auth error", { code: DEMO_REFUSAL, status: 403 }],
+  ])("is toasted as not in the demo, for %s", (_name, error) => {
+    const demo = shown(error);
+
+    expect(demo.toast.show).toHaveBeenCalledWith({
+      severity: "danger",
+      title: "common.errors.notInDemo",
+    });
+    expect(demo.showError).not.toHaveBeenCalled();
+  });
+
+  it("leaves any other error to the app", () => {
+    const error = { data: { code: "FORBIDDEN" } };
+    const demo = shown(error);
+
+    expect(demo.toast.show).not.toHaveBeenCalled();
+    expect(demo.showError).toHaveBeenCalledWith(error, "test");
   });
 });

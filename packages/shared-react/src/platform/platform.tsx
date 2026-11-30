@@ -6,6 +6,8 @@ import { createContext, use } from "react";
 import type { CompatibleMessageTranslator } from "@norish/i18n";
 import type { User } from "@norish/shared/contracts";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
+import { DEMO_REFUSAL } from "@norish/shared/contracts/demo";
+import { refusalOf } from "@norish/shared/lib/trpc-errors";
 
 import type { OfflineEngine } from "../offline/engine";
 
@@ -68,6 +70,24 @@ export function showRefusal(
   showError(answer.error ?? "Unknown error", context);
 }
 
+const DEMO_REFUSALS = { [DEMO_REFUSAL]: true } as const;
+
+/** Whether a Demo Instance refused it: a tRPC call's `data.refusal`, or a Better Auth error's `code`. */
+export function isDemoRefusal(error: unknown): boolean {
+  return (
+    refusalOf(error, DEMO_REFUSALS) !== undefined ||
+    (typeof error === "object" && error !== null && "code" in error && error.code === DEMO_REFUSAL)
+  );
+}
+
+/** Says "Not available in the demo." for a demo refusal; whether it was one. */
+export function showDemoRefusal(toast: ToastAdapter, error: unknown): boolean {
+  if (!isDemoRefusal(error)) return false;
+  toast.show({ severity: "danger", title: toast.translate("common.errors.notInDemo") });
+
+  return true;
+}
+
 /** Tells the reader a write the Outbox queued goes through once the connection is back. */
 export function showQueued(toast: ToastAdapter): void {
   toast.show({
@@ -86,7 +106,12 @@ export function PlatformProvider({
   adapter: PlatformAdapter;
   children: ReactNode;
 }) {
-  return <PlatformContext value={adapter}>{children}</PlatformContext>;
+  // Every error the app shows passes here, so a demo refusal says so wherever it happens.
+  const showError = (...args: Parameters<PlatformAdapter["showError"]>) => {
+    if (!showDemoRefusal(adapter.toast, args[0])) adapter.showError(...args);
+  };
+
+  return <PlatformContext value={{ ...adapter, showError }}>{children}</PlatformContext>;
 }
 
 export function usePlatform(): PlatformAdapter {

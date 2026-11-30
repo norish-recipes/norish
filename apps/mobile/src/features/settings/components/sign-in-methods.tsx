@@ -8,7 +8,7 @@ import { useIntl } from "react-intl";
 
 import type { SignInMethodError } from "@norish/shared/contracts/dto/auth";
 import { useAuthProvidersQuery } from "@norish/shared-react/config";
-import { usePlatform } from "@norish/shared-react/platform";
+import { showDemoRefusal, usePlatform } from "@norish/shared-react/platform";
 import { useProfileQuery, useSignInMethodsQuery } from "@norish/shared-react/reader";
 import {
   addableProviders,
@@ -82,7 +82,7 @@ export function SignInMethods() {
 
     const refusal = await refusalOf(call(authClient));
 
-    if (refusal) {
+    if (refusal && !showDemoRefusal(toast, refusal)) {
       toast.show({
         severity: "danger",
         title: text(

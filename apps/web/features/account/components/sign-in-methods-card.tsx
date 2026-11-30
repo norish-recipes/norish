@@ -12,6 +12,7 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import type { SignInMethodError } from "@norish/shared/contracts/dto/auth";
 import { useAuthProvidersQuery } from "@norish/shared-react/config";
+import { showDemoRefusal, usePlatform } from "@norish/shared-react/platform";
 import { useProfileQuery, useSignInMethodsQuery } from "@norish/shared-react/reader";
 import {
   addableProviders,
@@ -44,8 +45,13 @@ export default function SignInMethodsCard() {
   const { providers: offered } = useAuthProvidersQuery();
   const { signInMethods, refetch } = useSignInMethodsQuery();
 
+  const platform = usePlatform();
+
   const showError = (code: string | undefined, fallback: SignInMethodError) =>
     toast(t(`errors.${signInMethodError(code, fallback)}`), { variant: "danger" });
+  const refused = (fallback: SignInMethodError) => (error: { code?: string }) => {
+    if (!showDemoRefusal(platform.toast, error)) showError(error.code, fallback);
+  };
 
   // A refused add comes back from the provider as `?error=`; a cancelled one changes nothing.
   const linkError = searchParams.get("error");
@@ -71,11 +77,11 @@ export default function SignInMethodsCard() {
           errorCallbackURL: addBasePath(pathname),
         })
       ),
-    onError: (error: { code?: string }) => showError(error.code, "addFailed"),
+    onError: refused("addFailed"),
   });
   const remove = useMutation({
     mutationFn: (accountId: string) => orThrow(authClient.unlinkAccount({ accountId })),
-    onError: (error: { code?: string }) => showError(error.code, "removeFailed"),
+    onError: refused("removeFailed"),
     onSettled: () => refetch(),
   });
 

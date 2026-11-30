@@ -36,6 +36,7 @@ import {
 import { useTranslations } from "next-intl";
 
 import type { RecipeGalleryMedia } from "@norish/shared-react/recipes";
+import { showDemoRefusal, usePlatform } from "@norish/shared-react/platform";
 import { MAX_RECIPE_IMAGES } from "@norish/shared/contracts/zod/recipe-images";
 import { MAX_RECIPE_VIDEOS } from "@norish/shared/contracts/zod/recipe-videos";
 import { addBasePath } from "@norish/shared/lib/base-path";
@@ -189,6 +190,7 @@ export default function MediaGalleryInput({
   const tActions = useTranslations("common.actions");
   const { uploadGalleryImage, deleteGalleryImage } = useRecipeImages();
   const { uploadGalleryVideo, deleteGalleryVideo } = useRecipeVideos();
+  const { toast } = usePlatform();
 
   const [dragActive, setDragActive] = useState(false);
   const [isUploading, whileUploading] = usePending();
@@ -332,6 +334,7 @@ export default function MediaGalleryInput({
       await whileUploading(() =>
         upload().catch((err: unknown) => {
           log.error({ err }, "Failed to upload media");
+          if (showDemoRefusal(toast, err)) return;
           setUploadError(t("uploadFailed"));
           setTimeout(() => setUploadError(null), 3000);
         })
@@ -348,6 +351,7 @@ export default function MediaGalleryInput({
       recipeId,
       onChange,
       t,
+      toast,
       whileUploading,
     ]
   );

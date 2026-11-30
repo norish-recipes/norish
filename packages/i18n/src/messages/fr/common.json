@@ -85,7 +85,8 @@
     "operationFailed": "L'opération a échoué",
     "nameCannotBeEmpty": "Le nom ne peut pas être vide",
     "technicalDetails": "Une erreur s'est produite. Consultez la console du navigateur pour les détails techniques.",
-    "noAnswer": "Le serveur n'a pas répondu. Réessayez."
+    "noAnswer": "Le serveur n'a pas répondu. Réessayez.",
+    "notInDemo": "Non disponible dans la démo."
   },
   "slots": {
     "breakfast": "Petit déjeuner",

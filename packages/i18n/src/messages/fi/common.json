@@ -85,7 +85,8 @@
     "operationFailed": "Toiminto epäonnistui",
     "nameCannotBeEmpty": "Nimi ei voi olla tyhjä",
     "technicalDetails": "Jokin meni pieleen. Tekniset tiedot löytyvät selaimen konsolista.",
-    "noAnswer": "Palvelin ei vastannut. Yritä uudelleen."
+    "noAnswer": "Palvelin ei vastannut. Yritä uudelleen.",
+    "notInDemo": "Ei käytettävissä demossa."
   },
   "slots": {
     "breakfast": "Aamiainen",

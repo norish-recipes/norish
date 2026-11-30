@@ -19,7 +19,7 @@ import {
 import { refusalOf } from "@norish/shared/lib/trpc-errors";
 
 import { answered, wentThrough } from "../offline/settled";
-import { usePlatform } from "../platform";
+import { showDemoRefusal, usePlatform } from "../platform";
 import { useTRPC } from "../trpc";
 import { SECRET_ANSWER } from "../trpc/one-time-secret";
 import { READ_AT_EACH_OPENING } from "../trpc/read-status";
@@ -190,9 +190,10 @@ export function useHouseholdShareMutations() {
   const reread = () =>
     void queryClient.invalidateQueries({ queryKey: trpc.householdShares.list.queryKey() });
   // A refusal says only that the action did not happen.
-  const failed = (copy: string) => () => {
+  const failed = (copy: string) => (error?: unknown) => {
     reread();
-    toast.show({ severity: "danger", title: toast.translate(copy) });
+    if (!showDemoRefusal(toast, error))
+      toast.show({ severity: "danger", title: toast.translate(copy) });
   };
   const options = (copy: string) => ({ onSuccess: reread, onError: failed(copy) });
 

@@ -85,7 +85,8 @@
     "operationFailed": "Operacja nie powiodła się",
     "nameCannotBeEmpty": "Nazwa nie może być pusta",
     "technicalDetails": "Coś poszło nie tak. Sprawdź konsolę przeglądarki.",
-    "noAnswer": "Serwer nie odpowiedział. Spróbuj ponownie."
+    "noAnswer": "Serwer nie odpowiedział. Spróbuj ponownie.",
+    "notInDemo": "Niedostępne w wersji demonstracyjnej."
   },
   "slots": {
     "breakfast": "Śniadanie",

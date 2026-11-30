@@ -85,7 +85,8 @@
     "operationFailed": "Handlingen mislykkedes",
     "nameCannotBeEmpty": "Navn kan ikke være tomt",
     "technicalDetails": "Noget gik galt. Tjek browserkonsollen for tekniske detaljer.",
-    "noAnswer": "Serveren svarede ikke. Prøv igen."
+    "noAnswer": "Serveren svarede ikke. Prøv igen.",
+    "notInDemo": "Ikke tilgængelig i demoen."
   },
   "slots": {
     "breakfast": "Morgenmad",
