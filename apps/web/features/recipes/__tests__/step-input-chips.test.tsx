@@ -27,10 +27,6 @@ vi.mock("@/features/recipes/hooks/use-recipe-images", () => ({
   }),
 }));
 
-vi.mock("@norish/shared-react/platform", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@norish/shared-react/platform")>()),
-  usePlatform: () => ({ showError: vi.fn() }),
-}));
 vi.mock("@/features/recipes/components/editor/smart-text-input", () => ({
   // The mock keeps the real contract's two halves that matter here: the ref
   // reaches the textarea, and a mention hands (suggestion, newValue) up and
