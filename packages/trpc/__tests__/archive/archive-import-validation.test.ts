@@ -24,6 +24,20 @@ const mockArchiveParser = vi.hoisted(() => ({
 
 vi.mock("@norish/shared-server/archive/parser", () => mockArchiveParser);
 
+const mockLoadArchive = vi.hoisted(() => ({ fail: false }));
+
+vi.mock("@norish/shared-server/archive/limits", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@norish/shared-server/archive/limits")>();
+
+  return {
+    ...actual,
+    loadArchive: (...args: Parameters<typeof actual.loadArchive>) =>
+      mockLoadArchive.fail
+        ? Promise.reject(new actual.ArchiveLimitError())
+        : actual.loadArchive(...args),
+  };
+});
+
 const mockAnnounceUsableRecipe = vi.hoisted(() => vi.fn());
 
 vi.mock("@norish/queue/enrichment/announce", () => ({
@@ -97,6 +111,26 @@ describe("archiveRouter.importArchive", () => {
 
     expect(result.success).toBe(true);
     expect(result.total).toBe(1);
+  });
+
+  it("refuses an archive over the limits before anything is imported", async () => {
+    mockLoadArchive.fail = true;
+    mockArchiveParser.importArchive.mockClear();
+
+    const caller = archiveRouter.createCaller({
+      user: { id: "user-1" },
+      userIds: ["user-1"],
+      householdId: "house-1",
+    } as any);
+    const formData = new FormData();
+
+    formData.append("file", new File(["x"], "bomb.zip", { type: "application/zip" }));
+
+    const result = await caller.importArchive(formData);
+
+    mockLoadArchive.fail = false;
+    expect(result).toMatchObject({ success: false, code: "ARCHIVE_LIMIT" });
+    expect(mockArchiveParser.importArchive).not.toHaveBeenCalled();
   });
 
   it("accepts .norishrecipes files", async () => {

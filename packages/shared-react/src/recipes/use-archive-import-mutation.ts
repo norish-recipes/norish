@@ -18,6 +18,16 @@ export function useArchiveImportMutation() {
   const { mutate, isPending } = useMutation(
     trpc.archive.importArchive.mutationOptions({
       onSuccess: (answer) => {
+        if (answer.code === "ARCHIVE_LIMIT") {
+          toast.show({
+            severity: "danger",
+            title: toast.translate("navbar.archiveImporter.toasts.tooLargeTitle"),
+            description: toast.translate("navbar.archiveImporter.toasts.tooLargeDescription"),
+          });
+
+          return;
+        }
+
         if (!answer.success || answer.total === undefined) {
           showRefusal(showError, answer, context);
 

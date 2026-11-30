@@ -8,6 +8,7 @@ import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 import { isUrl } from "@norish/shared/lib/helpers";
 
+import { ARCHIVE_MAX_BYTES } from "./limits";
 import {
   base64ToBuffer,
   buildRecipeDTO,
@@ -152,7 +153,9 @@ export async function extractPaprikaRecipes(
       const compressedBuffer = await paprikaFile.async("nodebuffer");
 
       // Decompress using Node.js zlib gunzip
-      const decompressedBuffer = await gunzipAsync(compressedBuffer);
+      const decompressedBuffer = await gunzipAsync(compressedBuffer, {
+        maxOutputLength: ARCHIVE_MAX_BYTES,
+      });
 
       // Parse JSON from decompressed data
       const recipeJson = decompressedBuffer.toString("utf-8");

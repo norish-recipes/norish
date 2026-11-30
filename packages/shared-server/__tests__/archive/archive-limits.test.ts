@@ -1,0 +1,74 @@
+// @vitest-environment node
+import { gzipSync } from "node:zlib";
+import JSZip from "jszip";
+import { describe, expect, it } from "vitest";
+
+import {
+  ARCHIVE_MAX_ENTRIES,
+  ArchiveLimitError,
+  loadArchive,
+} from "@norish/shared-server/archive/limits";
+
+const MB = 1024 * 1024;
+const limits = { maxEntries: 100, maxBytes: MB };
+const zeros = (size: number) => Buffer.alloc(size);
+const build = (fill: (zip: JSZip) => void) => {
+  const zip = new JSZip();
+
+  fill(zip);
+
+  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+};
+
+describe("loadArchive", () => {
+  it("loads a normal archive with a nested zip", async () => {
+    const inner = await build((zip) => zip.file("recipe.json", "{}"));
+    const bytes = await build((zip) => zip.file("one.zip", inner));
+    const zip = await loadArchive(bytes, limits);
+
+    expect(zip.file("one.zip")).not.toBeNull();
+  });
+
+  it("refuses too many entries by the default limit", async () => {
+    const bytes = await build((zip) => {
+      for (let i = 0; i <= ARCHIVE_MAX_ENTRIES; i++) zip.file(`${i}.txt`, "");
+    });
+
+    await expect(loadArchive(bytes)).rejects.toBeInstanceOf(ArchiveLimitError);
+  });
+
+  it("counts inflated bytes when the header lies about the size", async () => {
+    const bytes = await build((zip) => zip.file("bomb.bin", zeros(3 * MB)));
+
+    // Local header holds the size at 22, the central directory entry at 24.
+    for (let i = 0; i < bytes.length - 28; i++) {
+      if (bytes.readUInt32LE(i) === 0x04034b50) bytes.writeUInt32LE(10, i + 22);
+      if (bytes.readUInt32LE(i) === 0x02014b50) bytes.writeUInt32LE(10, i + 24);
+    }
+
+    await expect(loadArchive(bytes, limits)).rejects.toBeInstanceOf(ArchiveLimitError);
+  });
+
+  it("shares one budget with nested zips", async () => {
+    const half = await build((zip) => zip.file("data.bin", zeros(600 * 1024)));
+    const bytes = await build((zip) => {
+      zip.file("a.zip", half);
+      zip.file("b.zip", half);
+    });
+
+    await expect(loadArchive(await half, limits)).resolves.toBeDefined();
+    await expect(loadArchive(bytes, limits)).rejects.toBeInstanceOf(ArchiveLimitError);
+  });
+
+  it("refuses a Paprika gzip bomb", async () => {
+    const bytes = await build((zip) => zip.file("a.paprikarecipe", gzipSync(zeros(3 * MB))));
+
+    await expect(loadArchive(bytes, limits)).rejects.toBeInstanceOf(ArchiveLimitError);
+  });
+
+  it("leaves a malformed Paprika gzip to its own parse error", async () => {
+    const bytes = await build((zip) => zip.file("a.paprikarecipe", "not gzip"));
+
+    await expect(loadArchive(bytes, limits)).resolves.toBeDefined();
+  });
+});

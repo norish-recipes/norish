@@ -27,6 +27,7 @@ import {
 } from "@norish/shared/contracts";
 import { entryFold } from "@norish/shared/lib/fold-name";
 
+import { loadArchive } from "./limits";
 import {
   detectMealieLegacyArchive,
   extractMealieLegacyImage,
@@ -845,11 +846,7 @@ export async function importArchive(
   zipBytes: Buffer,
   onProgress?: ImportProgressListener
 ): Promise<ImportResult> {
-  const arrayBuffer = zipBytes.buffer.slice(
-    zipBytes.byteOffset,
-    zipBytes.byteOffset + zipBytes.byteLength
-  ) as ArrayBuffer;
-  const rawZip = await JSZip.loadAsync(arrayBuffer);
+  const rawZip = await loadArchive(zipBytes);
 
   // Unwrap single root directory wrapper if present
   const zip = unwrapSingleRootFolder(rawZip);

@@ -6,6 +6,7 @@ import type {
 } from "@norish/shared/contracts";
 import { getRecipeHouseholdIds } from "@norish/db/repositories/recipes";
 import { announceUsableRecipe } from "@norish/queue/enrichment/announce";
+import { ArchiveLimitError, loadArchive } from "@norish/shared-server/archive/limits";
 import {
   ArchiveFormat,
   calculateBatchSize,
@@ -72,12 +73,7 @@ const importArchive = authedProcedure
       // Parse archive and detect format + count using shared function
       const buffer = Buffer.from(await file.arrayBuffer());
 
-      const JSZip = (await import("jszip")).default;
-      const arrayBuffer = buffer.buffer.slice(
-        buffer.byteOffset,
-        buffer.byteOffset + buffer.byteLength
-      ) as ArrayBuffer;
-      const zip = await JSZip.loadAsync(arrayBuffer);
+      const zip = await loadArchive(buffer);
 
       const { format, count: total } = await getArchiveInfo(zip);
 
@@ -116,6 +112,12 @@ const importArchive = authedProcedure
 
       return { success: true, total };
     } catch (error) {
+      if (error instanceof ArchiveLimitError) {
+        log.warn({ userId: ctx.user.id, fileName: file.name }, "Archive import: over the limits");
+
+        return { success: false, error: error.message, code: "ARCHIVE_LIMIT" };
+      }
+
       const message = error instanceof Error ? error.message : "Failed to parse archive";
 
       log.error({ userId: ctx.user.id, error }, "Failed to parse archive");
