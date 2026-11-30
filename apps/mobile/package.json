@@ -63,7 +63,6 @@
     "react-intl": "^12.2.0",
     "react-native": "0.88.1",
     "react-native-gesture-handler": "~3.3.0",
-    "react-native-keyboard-controller": "1.22.7",
     "react-native-mmkv": "^4.3.2",
     "react-native-nitro-modules": "^0.37.2",
     "react-native-reanimated": "4.7.1",
