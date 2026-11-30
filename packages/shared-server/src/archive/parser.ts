@@ -843,10 +843,10 @@ async function* generateRecipeKeeperRecipes(
  */
 export async function importArchive(
   importer: { userId: string; householdId: string },
-  zipBytes: Buffer,
+  archive: Buffer | JSZip,
   onProgress?: ImportProgressListener
 ): Promise<ImportResult> {
-  const rawZip = await loadArchive(zipBytes);
+  const rawZip = Buffer.isBuffer(archive) ? await loadArchive(archive) : archive;
 
   // Unwrap single root directory wrapper if present
   const zip = unwrapSingleRootFolder(rawZip);

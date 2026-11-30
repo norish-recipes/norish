@@ -1,12 +1,14 @@
 // @vitest-environment node
 import JSZip from "jszip";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ARCHIVE_LIMIT_CODE } from "@norish/shared/contracts/uploads";
 import { archiveRouter } from "@norish/trpc/routers/archive/archive";
 
 import { archive } from "../mocks/realtime/archive";
 import { cookbooks } from "../mocks/realtime/cookbooks";
 import { recipes } from "../mocks/realtime/recipes";
+import { createMockHousehold, createMockUser } from "../recipes/test-utils";
 
 const mockArchiveParser = vi.hoisted(() => ({
   importArchive: vi.fn().mockResolvedValue({ imported: [], errors: [], notes: [] }),
@@ -81,15 +83,23 @@ vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   getRecipePermissionPolicy: vi.fn().mockResolvedValue({ view: "everyone" }),
 }));
 
+function caller() {
+  const household = createMockHousehold();
+
+  return archiveRouter.createCaller({
+    user: createMockUser({ id: "user-1" }),
+    household: { id: "house-1", name: household.name, users: household.users },
+    connectionId: null,
+  });
+}
+
 describe("archiveRouter.importArchive", () => {
+  beforeEach(() => {
+    mockLoadArchive.fail = false;
+  });
+
   it("accepts .paprikarecipes files", async () => {
-    const caller = archiveRouter.createCaller({
-      user: {
-        id: "user-1",
-      },
-      userIds: ["user-1"],
-      householdId: "house-1",
-    } as any);
+    const importer = caller();
 
     const formData = new FormData();
     const zip = new JSZip();
@@ -107,7 +117,7 @@ describe("archiveRouter.importArchive", () => {
 
     formData.append("file", file);
 
-    const result = await caller.importArchive(formData);
+    const result = await importer.importArchive(formData);
 
     expect(result.success).toBe(true);
     expect(result.total).toBe(1);
@@ -117,32 +127,21 @@ describe("archiveRouter.importArchive", () => {
     mockLoadArchive.fail = true;
     mockArchiveParser.importArchive.mockClear();
 
-    const caller = archiveRouter.createCaller({
-      user: { id: "user-1" },
-      userIds: ["user-1"],
-      householdId: "house-1",
-    } as any);
+    const importer = caller();
     const formData = new FormData();
 
     formData.append("file", new File(["x"], "bomb.zip", { type: "application/zip" }));
 
-    const result = await caller.importArchive(formData);
+    const result = await importer.importArchive(formData);
 
-    mockLoadArchive.fail = false;
-    expect(result).toMatchObject({ success: false, code: "ARCHIVE_LIMIT" });
+    expect(result).toMatchObject({ success: false, code: ARCHIVE_LIMIT_CODE });
     expect(mockArchiveParser.importArchive).not.toHaveBeenCalled();
   });
 
   it("accepts .norishrecipes files", async () => {
     mockArchiveParser.getArchiveInfo.mockResolvedValue({ format: "norish", count: 2 });
 
-    const caller = archiveRouter.createCaller({
-      user: {
-        id: "user-1",
-      },
-      userIds: ["user-1"],
-      householdId: "house-1",
-    } as any);
+    const importer = caller();
 
     const formData = new FormData();
     const zip = new JSZip();
@@ -160,20 +159,14 @@ describe("archiveRouter.importArchive", () => {
 
     formData.append("file", file);
 
-    const result = await caller.importArchive(formData);
+    const result = await importer.importArchive(formData);
 
     expect(result.success).toBe(true);
     expect(result.total).toBe(2);
   });
 
   it("rejects unsupported file extensions", async () => {
-    const caller = archiveRouter.createCaller({
-      user: {
-        id: "user-1",
-      },
-      userIds: ["user-1"],
-      householdId: "house-1",
-    } as any);
+    const importer = caller();
 
     const formData = new FormData();
     const file = new File([new ArrayBuffer(4)], "recipes.tar.gz", {
@@ -182,7 +175,7 @@ describe("archiveRouter.importArchive", () => {
 
     formData.append("file", file);
 
-    const result = await caller.importArchive(formData);
+    const result = await importer.importArchive(formData);
 
     expect(result.success).toBe(false);
     expect(result.error).toMatch(/\.norishrecipes/);
@@ -204,11 +197,7 @@ describe("archiveRouter.importArchive", () => {
       }
     );
 
-    const caller = archiveRouter.createCaller({
-      user: { id: "user-1" },
-      userIds: ["user-1"],
-      householdId: "house-1",
-    } as any);
+    const importer = caller();
 
     const formData = new FormData();
     const zip = new JSZip();
@@ -225,7 +214,7 @@ describe("archiveRouter.importArchive", () => {
       new File([zipArrayBuffer], "recipes.paprikarecipes", { type: "application/zip" })
     );
 
-    const result = await caller.importArchive(formData);
+    const result = await importer.importArchive(formData);
 
     expect(result.success).toBe(true);
 
@@ -265,11 +254,7 @@ describe("archiveRouter.importArchive", () => {
     );
     mockAnnounceUsableRecipe.mockResolvedValue(undefined);
 
-    const caller = archiveRouter.createCaller({
-      user: { id: "user-1" },
-      userIds: ["user-1"],
-      householdId: "house-1",
-    } as any);
+    const importer = caller();
 
     const formData = new FormData();
     const zip = new JSZip();
@@ -286,7 +271,7 @@ describe("archiveRouter.importArchive", () => {
       new File([zipArrayBuffer], "recipes.paprikarecipes", { type: "application/zip" })
     );
 
-    await caller.importArchive(formData);
+    await importer.importArchive(formData);
 
     // The import runs detached from the mutation; let it settle.
     for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setImmediate(resolve));
@@ -315,11 +300,7 @@ describe("archiveRouter.importArchive", () => {
       }
     );
 
-    const caller = archiveRouter.createCaller({
-      user: { id: "user-1" },
-      userIds: ["user-1"],
-      householdId: "house-1",
-    } as any);
+    const importer = caller();
 
     const formData = new FormData();
     const zip = new JSZip();
@@ -333,7 +314,7 @@ describe("archiveRouter.importArchive", () => {
 
     formData.append("file", new File([zipArrayBuffer], "RecipeKeeper_20260322_174041.zip"));
 
-    await caller.importArchive(formData);
+    await importer.importArchive(formData);
 
     // The import runs detached from the mutation; let it settle.
     for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setImmediate(resolve));
@@ -366,11 +347,7 @@ describe("archiveRouter.importArchive", () => {
       }
     );
 
-    const caller = archiveRouter.createCaller({
-      user: { id: "user-1" },
-      userIds: ["user-1"],
-      householdId: "house-1",
-    } as any);
+    const importer = caller();
 
     const formData = new FormData();
     const zip = new JSZip();
@@ -384,7 +361,7 @@ describe("archiveRouter.importArchive", () => {
 
     formData.append("file", new File([zipArrayBuffer], "mealie.zip"));
 
-    await caller.importArchive(formData);
+    await importer.importArchive(formData);
 
     for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setImmediate(resolve));
 

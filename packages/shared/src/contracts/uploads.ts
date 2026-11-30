@@ -34,6 +34,9 @@ export const IMAGE_MIME_TO_EXTENSION: Record<string, string> = {
   "image/avif": "avif",
 };
 
+/** The answer code for an archive over the import limits. */
+export const ARCHIVE_LIMIT_CODE = "ARCHIVE_LIMIT";
+
 /**
  * Error that occurred during archive import (Mela/Mealie/Tandoor) for a specific file
  */

@@ -1,3 +1,5 @@
+import type JSZip from "jszip";
+
 import type { CookbookFiling, ImportProgressListener } from "@norish/shared-server/archive/parser";
 import type {
   ArchiveImportError,
@@ -24,6 +26,7 @@ import {
 } from "@norish/shared-server/realtime/audience";
 import { cookbooks } from "@norish/shared-server/realtime/cookbooks";
 import { recipes } from "@norish/shared-server/realtime/recipes";
+import { ARCHIVE_LIMIT_CODE } from "@norish/shared/contracts/uploads";
 
 import type { AuthedProcedureContext } from "../../middleware";
 import { formDataInputSchema, getUploadedFile } from "../../form-data";
@@ -101,7 +104,7 @@ const importArchive = authedProcedure
       );
 
       // Run import in background (fire-and-forget)
-      runArchiveImportAsync(ctx, buffer, total).catch((err) => {
+      runArchiveImportAsync(ctx, zip, total).catch((err) => {
         log.error({ err, userId: ctx.user.id }, "Archive import failed");
         void archive.publish(
           "archiveCompleted",
@@ -115,7 +118,7 @@ const importArchive = authedProcedure
       if (error instanceof ArchiveLimitError) {
         log.warn({ userId: ctx.user.id, fileName: file.name }, "Archive import: over the limits");
 
-        return { success: false, error: error.message, code: "ARCHIVE_LIMIT" };
+        return { success: false, error: error.message, code: ARCHIVE_LIMIT_CODE };
       }
 
       const message = error instanceof Error ? error.message : "Failed to parse archive";
@@ -132,7 +135,7 @@ const importArchive = authedProcedure
  */
 async function runArchiveImportAsync(
   ctx: Pick<AuthedProcedureContext, "user" | "householdId">,
-  buffer: Buffer,
+  zip: JSZip,
   total: number
 ): Promise<void> {
   const { householdId } = ctx;
@@ -263,7 +266,7 @@ async function runArchiveImportAsync(
 
   try {
     // Import archive (auto-detects format)
-    const result = await runArchiveImport({ userId, householdId }, buffer, onProgress);
+    const result = await runArchiveImport({ userId, householdId }, zip, onProgress);
 
     // An archive whose entries outnumber or fall short of its count never
     // reaches the last boundary, so whatever landed since is sent now.

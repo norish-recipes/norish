@@ -2,6 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 
+import { ARCHIVE_LIMIT_CODE } from "@norish/shared/contracts/uploads";
 import { uploadForm } from "@norish/shared/lib/upload-form";
 
 import { showRefusal, usePlatform } from "../platform";
@@ -18,7 +19,7 @@ export function useArchiveImportMutation() {
   const { mutate, isPending } = useMutation(
     trpc.archive.importArchive.mutationOptions({
       onSuccess: (answer) => {
-        if (answer.code === "ARCHIVE_LIMIT") {
+        if (answer.code === ARCHIVE_LIMIT_CODE) {
           toast.show({
             severity: "danger",
             title: toast.translate("navbar.archiveImporter.toasts.tooLargeTitle"),
