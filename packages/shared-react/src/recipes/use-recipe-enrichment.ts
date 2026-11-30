@@ -17,6 +17,7 @@ import {
   isRecipeEnrichmentLifecycleEvent,
 } from "@norish/shared/lib/recipe-enrichment";
 
+import { toastFailure, usePlatform } from "../platform";
 import { useReader } from "../reader";
 import { useKeepsCurrent, useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
@@ -217,6 +218,7 @@ export function useRecipeEnrichment(
 ): RecipeEnrichmentResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
+  const { toast } = usePlatform();
 
   const statusOptions = trpc.recipes.enrichmentStatus.queryOptions({
     recipeId: recipeId ?? "",
@@ -271,7 +273,7 @@ export function useRecipeEnrichment(
         // server says it is, so a rejected request cannot leave the action
         // disabled until the next refocus.
         void queryClient.invalidateQueries({ queryKey: statusKey });
-        callbacks.onManualError?.(variables.kind, error);
+        toastFailure(toast, error, () => callbacks.onManualError?.(variables.kind, error));
       },
     })
   );
