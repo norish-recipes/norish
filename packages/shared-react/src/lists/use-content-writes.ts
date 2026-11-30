@@ -7,7 +7,6 @@ import type { AppRouter } from "@norish/trpc/client";
 
 import type { PickerKind } from "./entry-matching";
 import { useConnectivity } from "../offline/react";
-import { answered } from "../offline/settled";
 import { useTRPC } from "../trpc";
 
 type ListsOutput = inferRouterOutputs<AppRouter>["lists"];
@@ -16,7 +15,7 @@ type ListsOutput = inferRouterOutputs<AppRouter>["lists"];
 export type ContentWrite<T> =
   | { status: "saved"; value: T; listed: boolean }
   | { status: "stale" }
-  | { status: "failed" }
+  | { status: "failed"; error: unknown }
   | { status: "offline" };
 
 /** An entry as last read: a write against an older version is refused. */
@@ -56,9 +55,13 @@ export function useContentWrites(kind: PickerKind) {
   ): Promise<ContentWrite<F>> => {
     if (isOffline) return { status: "offline" };
 
-    const answer = await answered(write());
+    let answer: T;
 
-    if (answer === null) return { status: "failed" };
+    try {
+      answer = await write();
+    } catch (error) {
+      return { status: "failed", error };
+    }
 
     // The list is read again before this resolves, so what it answers is on it.
     const listed = await reread();

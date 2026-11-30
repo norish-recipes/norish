@@ -63,12 +63,14 @@ describe("useEntryDelete", () => {
 
     const { result } = renderHook(() => useEntryDelete("tag"), { wrapper: wrapper() });
 
-    expect(await result.current.remove(entry())).toBe("stale");
-    expect(await result.current.remove(entry())).toBe("deleted");
+    expect(await result.current.remove(entry())).toEqual({ outcome: "stale" });
+    expect(await result.current.remove(entry())).toEqual({ outcome: "deleted" });
+    const down = new Error("down");
+
     serveTRPC(async () => {
-      throw new Error("down");
+      throw down;
     });
-    expect(await result.current.remove(entry())).toBe("failed");
+    expect(await result.current.remove(entry())).toEqual({ outcome: "failed", error: down });
     expect(trpcCalls["lists.delete"]).toBeUndefined();
   });
 });

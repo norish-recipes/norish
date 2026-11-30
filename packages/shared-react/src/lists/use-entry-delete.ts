@@ -28,12 +28,14 @@ export function useEntryDelete(kind: PickerKind) {
         return null;
       }
     },
-    remove: async (entry: ContentEntry): Promise<DeleteOutcome> => {
+    /** `error` is why a failed delete failed. */
+    remove: async (entry: ContentEntry): Promise<{ outcome: DeleteOutcome; error?: unknown }> => {
       const result = await writes.remove(entry);
 
-      if (result.status === "saved") return "deleted";
+      if (result.status === "saved") return { outcome: "deleted" };
+      if (result.status === "failed") return { outcome: "failed", error: result.error };
 
-      return result.status === "stale" ? "stale" : "failed";
+      return { outcome: result.status === "stale" ? "stale" : "failed" };
     },
   };
 }

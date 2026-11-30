@@ -9,7 +9,7 @@ import {
   invalidateUnlessPreserved,
   shouldPreserveOptimisticUpdate,
 } from "../offline/optimistic-updates";
-import { usePlatform } from "../platform/platform";
+import { toastFailure, usePlatform } from "../platform/platform";
 import { useTRPC } from "../trpc";
 import { projectedMutation } from "../trpc/projected-mutation";
 import { mergePantryAdded, mergePantryRemoved } from "./pantry-merge";
@@ -42,12 +42,14 @@ export function usePantryMutations(): PantryMutationsResult {
     onError: (error, { shownAs }) =>
       invalidateUnlessPreserved(() => {
         refetch();
-        toast.show({
-          severity: "danger",
-          title: shownAs
-            ? toast.translate("groceries.pantry.keepFailed", { name: shownAs })
-            : toast.translate("groceries.panel.keepFailed"),
-        });
+        toastFailure(toast, error, () =>
+          toast.show({
+            severity: "danger",
+            title: shownAs
+              ? toast.translate("groceries.pantry.keepFailed", { name: shownAs })
+              : toast.translate("groceries.panel.keepFailed"),
+          })
+        );
       })(error),
   });
   const removeOptions = trpc.pantry.remove.mutationOptions({

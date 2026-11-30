@@ -4,14 +4,14 @@ import { useText } from "@/lib/i18n/use-text";
 
 import type { ContentEntry, PickerKind } from "@norish/shared-react/lists";
 import { deleteProblemCopy, useEntryDelete } from "@norish/shared-react/lists";
-import { usePlatform } from "@norish/shared-react/platform";
+import { toastFailure, usePlatform } from "@norish/shared-react/platform";
 
 /** The one delete flow of an entry, from its sheet or its row's menu: read what it comes off,
  * ask in the alert, delete, then `onDeleted`. A failed count asks nothing; a failed delete says so. */
 export function useDeleteEntry(kind: PickerKind) {
   const text = useText();
   const cancel = useCancelButton();
-  const { showError } = usePlatform();
+  const { showError, toast } = usePlatform();
   const deletion = useEntryDelete(kind);
 
   return async (entry: ContentEntry, onDeleted?: () => void) => {
@@ -37,14 +37,16 @@ export function useDeleteEntry(kind: PickerKind) {
           text: text(`settings.content.delete.action.${kind}`),
           style: "destructive",
           onPress: async () => {
-            const outcome = await deletion.remove(entry);
+            const { outcome, error } = await deletion.remove(entry);
 
             if (outcome === "deleted") onDeleted?.();
             else
-              showError(
-                null,
-                "content-delete",
-                text(`settings.content.${deleteProblemCopy(outcome)?.key}`)
+              toastFailure(toast, error, () =>
+                showError(
+                  null,
+                  "content-delete",
+                  text(`settings.content.${deleteProblemCopy(outcome)?.key}`)
+                )
               );
           },
         },

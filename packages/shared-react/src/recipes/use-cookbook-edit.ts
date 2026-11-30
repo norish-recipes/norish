@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CookbookSummaryDTO } from "@norish/shared/contracts";
 
 import { useConnectivity } from "../offline/react";
-import { usePlatform } from "../platform";
+import { toastFailure, usePlatform } from "../platform";
 import { useCookbookRecipesQuery } from "./use-cookbook-recipes-query";
 import { useCookbooksMutations } from "./use-cookbooks-mutations";
 
@@ -71,12 +71,14 @@ export function useCookbookEdit(
 
       try {
         image = await uploadCookbookImage(cookbook.id, cover);
-      } catch {
+      } catch (error) {
         setIsSaving(false);
-        toast.show({
-          severity: "danger",
-          title: toast.translate("recipes.cookbooks.imageUploadFailed"),
-        });
+        toastFailure(toast, error, () =>
+          toast.show({
+            severity: "danger",
+            title: toast.translate("recipes.cookbooks.imageUploadFailed"),
+          })
+        );
 
         return false;
       }

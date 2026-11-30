@@ -16,7 +16,8 @@ const held = vi.hoisted(() => ({
   showError: vi.fn(),
 }));
 
-vi.mock("@norish/shared-react/platform", () => ({
+vi.mock("@norish/shared-react/platform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@norish/shared-react/platform")>()),
   usePlatform: () => ({ showError: held.showError }),
 }));
 
@@ -59,7 +60,7 @@ describe("ContentEntryScreen", () => {
     held.params = { kind: "tag", id: "e1" };
     held.entry = {};
     held.save.mockResolvedValue(true);
-    held.remove.mockResolvedValue("deleted");
+    held.remove.mockResolvedValue({ outcome: "deleted" });
     held.impact.mockResolvedValue({ recipes: 97, scope: "household" });
   });
 
@@ -174,7 +175,7 @@ describe("ContentEntryScreen", () => {
   });
 
   it("says a delete went stale or failed, and stays open", async () => {
-    held.remove.mockResolvedValue("stale");
+    held.remove.mockResolvedValue({ outcome: "stale" });
     render(<ContentEntryScreen />);
     await act(async () =>
       fireEvent.click(screen.getByTestId("sheet-secondary-settings.content.delete.action.tag"))

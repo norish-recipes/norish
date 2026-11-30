@@ -16,7 +16,8 @@ const held = vi.hoisted(() => ({
   showError: vi.fn(),
 }));
 
-vi.mock("@norish/shared-react/platform", () => ({
+vi.mock("@norish/shared-react/platform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@norish/shared-react/platform")>()),
   usePlatform: () => ({ showError: held.showError }),
 }));
 
@@ -267,7 +268,7 @@ describe("EntryList", () => {
       const onOpen = vi.fn();
 
       held.impact.mockResolvedValue({ recipes: 97, scope: "household" });
-      held.remove.mockResolvedValue("deleted");
+      held.remove.mockResolvedValue({ outcome: "deleted" });
       show(listed([entry("Diner", { recipeCount: 97 })]), onOpen, "tags");
       await act(async () => fireEvent.click(screen.getByTestId("content-entry-Diner-menu-delete")));
 

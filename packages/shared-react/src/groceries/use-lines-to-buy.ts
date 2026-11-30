@@ -5,7 +5,7 @@ import type { FoodToBuy } from "@norish/shared/lib/line-foods";
 import { pantryIngredientFor } from "@norish/shared/lib/pantry";
 
 import { useSpellingRules } from "../config";
-import { usePlatform } from "../platform";
+import { toastFailure, usePlatform } from "../platform";
 import { useGroceriesMutations } from "./use-groceries-mutations";
 import { usePantryMutations } from "./use-pantry-mutations";
 import { usePantryQuery } from "./use-pantry-query";
@@ -93,11 +93,13 @@ export function useLinesToBuy<T extends ScaledFood>(
 
         return true;
       })
-      .catch(() => {
-        toast.show({
-          severity: "warning",
-          title: toast.translate("groceries.panel.ingredientsFailed"),
-        });
+      .catch((error: unknown) => {
+        toastFailure(toast, error, () =>
+          toast.show({
+            severity: "warning",
+            title: toast.translate("groceries.panel.ingredientsFailed"),
+          })
+        );
         addingRef.current = false;
         setIsAdding(false);
 

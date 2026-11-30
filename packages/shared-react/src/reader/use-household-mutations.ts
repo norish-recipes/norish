@@ -7,7 +7,7 @@ import type { JoinRefusal } from "@norish/shared/lib/join-refusals";
 import { refusalOf } from "@norish/shared/lib/trpc-errors";
 
 import { wentThrough } from "../offline/settled";
-import { usePlatform } from "../platform";
+import { toastFailure, usePlatform } from "../platform";
 import { useTRPC } from "../trpc";
 import { useHousehold, useHouseholdCacheHelpers } from "./use-household";
 
@@ -118,12 +118,14 @@ export function useHouseholdMutations(): HouseholdMutationsResult {
   // The new name arrives through the subscription; a refusal says only that it was refused.
   const { mutateAsync: mutateRename, isPending: isRenaming } = useMutation(
     trpc.households.rename.mutationOptions({
-      onError: () => {
+      onError: (error) => {
         void invalidate();
-        toast.show({
-          severity: "danger",
-          title: toast.translate("common.household.renameRefused"),
-        });
+        toastFailure(toast, error, () =>
+          toast.show({
+            severity: "danger",
+            title: toast.translate("common.household.renameRefused"),
+          })
+        );
       },
     })
   );
