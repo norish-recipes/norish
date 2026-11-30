@@ -1,7 +1,7 @@
 // @vitest-environment node
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { downloadVideo, downloadVideoAudio, execYtDlp } from "@norish/api/video/yt-dlp";
 
@@ -28,7 +28,7 @@ case "$*" in
     echo data > "$PWD/\${out%.%(ext)s}.f137.mp4" ;;
   *grow.example*)
     echo $$ > "${fake.dir}/pid"
-    while :; do head -c 100000 /dev/zero >> "$PWD/$out.part"; sleep 0.1; done ;;
+    i=0; while [ $i -lt 40 ]; do head -c 100000 /dev/zero >> "$PWD/$out.part"; sleep 0.1; i=$((i+1)); done ;;
   *merge.example*)
     head -c 200000 /dev/zero > "$PWD/$out.f137.mp4"
     head -c 200000 /dev/zero > "$PWD/$out.f140.m4a"
@@ -38,7 +38,7 @@ case "$*" in
   *fail.example*)
     exit 1 ;;
   *hang.example*)
-    sleep 300 &
+    sleep 5 &
     echo $! > "${fake.dir}/child-pid"
     wait ;;
 esac
@@ -59,6 +59,8 @@ vi.mock("@norish/shared-server/config/server-config-loader", () => ({
 vi.mock("@norish/shared-server/media/ffmpeg", () => ({ getFfmpegPath: () => null }));
 
 describe("yt-dlp limits", () => {
+  afterAll(() => rmSync(fake.dir, { recursive: true, force: true }));
+
   it("passes the configured video size as --max-filesize", async () => {
     await expect(downloadVideo("https://ok.example/v")).rejects.toThrow();
 
@@ -77,7 +79,7 @@ describe("yt-dlp limits", () => {
     await expect(execYtDlp("https://hang.example/v", [], fake.dir, 400)).rejects.toThrow(
       "timed out"
     );
-    expect(Date.now() - started).toBeLessThan(5000);
+    expect(Date.now() - started).toBeLessThan(2500);
 
     const child = Number(readFileSync(`${fake.dir}/child-pid`, "utf8"));
 
@@ -93,12 +95,15 @@ describe("yt-dlp limits", () => {
   it("kills a run whose files pass the size limit, even without a reported length", async () => {
     fake.limit = 300_000;
 
+    const started = Date.now();
+
     try {
       await expect(downloadVideo("https://grow.example/v")).rejects.toThrow(/size limit/);
     } finally {
       fake.limit = 52_428_800;
     }
 
+    expect(Date.now() - started).toBeLessThan(3000);
     await sleep(100);
     expect(() => process.kill(Number(readFileSync(`${fake.dir}/pid`, "utf8")), 0)).toThrow();
     expect(readdirSync(`${fake.dir}/video-temp`)).toEqual([]);
