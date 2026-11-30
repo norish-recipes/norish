@@ -28,13 +28,13 @@ import { addBasePath } from "@norish/shared/lib/base-path";
 import { randomHouseholdName } from "@norish/shared/lib/household-names";
 
 import { consumeApiKeyRequest } from "./api-key-rate-limit";
-import { ipAddressOptions } from "./client-ip";
 import {
   getPendingOIDCProfile,
   mergeOIDCTokenClaims,
   processClaimsForUser,
   storeOIDCProfile,
 } from "./claim-processor";
+import { ipAddressOptions } from "./client-ip";
 import { API_KEY_HEADERS } from "./credentials";
 import { claimsNameHouseholds } from "./household-name";
 import {
