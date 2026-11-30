@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 
 import type { CaldavMutationsResult, SaveCaldavConfigInput } from "./types";
 import { wentThrough } from "../offline/settled";
-import { usePlatform } from "../platform/platform";
+import { toastDemoRefusal, usePlatform } from "../platform/platform";
 import { useTRPC } from "../trpc";
 import { useCaldavCacheHelpers } from "./use-caldav-cache";
 
@@ -62,10 +62,11 @@ export function useCaldavMutations(): CaldavMutationsResult {
         mutateSaveConfigAsync({ ...input, version: input.version ?? cachedConfigVersion() })
       ),
     testConnection: (input) =>
-      mutateTestConnectionAsync(input).catch((error: unknown) => ({
-        success: false,
-        message: error instanceof Error ? error.message : String(error),
-      })),
+      mutateTestConnectionAsync(input).catch((error: unknown) =>
+        toastDemoRefusal(toast, error)
+          ? null
+          : { success: false, message: error instanceof Error ? error.message : String(error) }
+      ),
     deleteConfig: (deleteEvents = false) =>
       wentThrough(mutateDeleteConfigAsync({ deleteEvents, version: cachedConfigVersion() })),
     triggerSync: () => mutateTriggerSync(),

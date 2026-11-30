@@ -41,7 +41,7 @@ export function useConnectionTest(
     });
 
     setTestResult(result);
-    const found = result.success ? (result.calendars ?? []) : [];
+    const found = result?.success ? (result.calendars ?? []) : [];
     const [first] = found;
 
     if (!first) return;

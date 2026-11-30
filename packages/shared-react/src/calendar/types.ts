@@ -130,7 +130,8 @@ export type CaldavMutationsResult = {
   /** Resolves whether the config was saved. */
   saveConfig: (input: SaveCaldavConfigInput) => Promise<boolean>;
   /** A request that fails answers as a failed test. */
-  testConnection: (input: TestConnectionInput) => Promise<ConnectionTestResult>;
+  /** Null when the test was refused and a toast said so. */
+  testConnection: (input: TestConnectionInput) => Promise<ConnectionTestResult | null>;
   /** Resolves whether the config was deleted. */
   deleteConfig: (deleteEvents?: boolean) => Promise<boolean>;
   triggerSync: () => void;
