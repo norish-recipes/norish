@@ -763,6 +763,25 @@ describe("a Demo Instance", () => {
     expect(await refused(await call(path, method, cookie))).toBe(false);
   });
 
+  it("refuses a refused endpoint to a member's API key without a session", async () => {
+    const { userId } = await signUpWithPassword();
+    const { key } = await authModule.auth.api.createApiKey({ body: { userId, name: "Scripts" } });
+    const request = post("/update-user", { name: "Renamed" }, "", `198.51.100.${++ip % 250}`);
+
+    request.headers.set("x-api-key", key);
+    await demo(true);
+    expect(await refused(await authModule.auth.handler(request))).toBe(true);
+  });
+
+  it("still serves the server's own API key calls", async () => {
+    const { userId } = await signUpWithPassword();
+
+    await demo(true);
+    const { key } = await authModule.auth.api.createApiKey({ body: { userId, name: "Scripts" } });
+
+    expect(key).toEqual(expect.any(String));
+  });
+
   it("still signs a member out", async () => {
     const { cookie } = await signUpWithPassword();
 

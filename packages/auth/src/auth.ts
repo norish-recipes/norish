@@ -196,13 +196,14 @@ async function guardSignInMethods(ctx: GenericEndpointContext) {
   }
 }
 
-// A server call without a session, such as tRPC's own API key writes, is left to the endpoint.
+// Only HTTP requests carry `request`; the server's own `auth.api` calls, such as tRPC's API key
+// writes, don't. Over HTTP only a server admin's session gets through, so an API key never does.
 async function guardDemo(ctx: GenericEndpointContext) {
-  if (!isDemoRefused(ctx.path)) return;
+  if (!ctx.request || !isDemoRefused(ctx.path)) return;
 
   const session = await getSessionFromCtx(ctx);
 
-  if (!session || ("isServerAdmin" in session.user && session.user.isServerAdmin === true)) return;
+  if (session && "isServerAdmin" in session.user && session.user.isServerAdmin === true) return;
 
   throw new APIError("FORBIDDEN", { code: DEMO_REFUSAL, message: "Not available in the demo" });
 }
