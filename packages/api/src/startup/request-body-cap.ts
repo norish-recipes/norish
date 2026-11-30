@@ -21,7 +21,7 @@ export async function capRequestBody(req: IncomingMessage, res: ServerResponse):
 
   // Counting in push() sees every chunk without starting the stream before Next reads it.
   // It starts before the limit lookup, so bytes arriving meanwhile still count.
-  let limit: number | undefined;
+  let limit = Infinity;
   let received = 0;
   let refused = false;
   const push = req.push.bind(req);
@@ -33,7 +33,7 @@ export async function capRequestBody(req: IncomingMessage, res: ServerResponse):
 
   req.push = (chunk, encoding) => {
     received += chunk?.length ?? 0;
-    if (limit === undefined || received <= limit) return push(chunk, encoding);
+    if (received <= limit) return push(chunk, encoding);
     refuseOnce();
 
     return false;
