@@ -501,6 +501,10 @@ The docs page that describes the Public API. It is generated from the code, neve
 The URL prefix an instance is served under, set at build time with `NEXT_PUBLIC_BASE_PATH`; empty at the domain root. Every absolute URL the app emits carries it: routes, assets, the manifest, the service-worker scope, the tRPC socket and the healthcheck. It is a property of the image, not a per-request rewrite.
 _Avoid_: Subpath (ambiguous with a route), Mount point (a proxy's word, not the app's)
 
+**Demo Instance**:
+An instance whose administrator has switched it to demo: anyone can sign in to its one shared member account and change what a member can, and every hour it returns to a curated set of recipes. Anything that would lock the next visitor out or reach beyond the instance is refused. The public one runs at demo.norish.dev.
+_Avoid_: Sandbox (suggests a private space per visitor), Read-only demo (writes work and are thrown away at the reset)
+
 **Master Key**:
 The one secret an instance's stored secrets, private account details and sign-in signatures all derive from. An administrator can supply it, or the instance creates one at its first start. Rotating it re-encrypts everything under a new key and retires the old one, so the old key opens nothing written afterwards. An instance never makes a new one over data an earlier key wrote.
 _Avoid_: Encryption key (only one of the keys it yields), Auth secret (same)

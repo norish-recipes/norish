@@ -1,0 +1,18 @@
+# 14: First external TestFlight build
+
+**What to build:** the account, the App Store Connect record, and the first build sent to Beta App Review. See the spec, "TestFlight".
+
+**Blocked by:** 09, 12, 13
+
+**Status:** ready-for-human
+
+- [ ] Use the existing Individual membership. Mike's company is an eenmanszaak, which Apple enrolls as an individual, so no conversion.
+- [ ] Expo account and project. App Store Connect app for `dev.norish.app`, with identifiers for `.share` and `.widgets` and the `group.dev.norish.app` App Group.
+- [ ] App Store Connect fields:
+  - privacy policy URL (ticket 12)
+  - support URL: GitHub Issues
+  - feedback email
+  - beta description
+  - App Privacy: no data collected
+- [ ] Review notes: "Enter demo.norish.dev on the connect screen; the login is prefilled (demo@norish.dev / demodemo). The demo resets every hour."
+- [ ] `eas build --local` then `eas submit`. An internal group tests it first, then the external group goes to review.
