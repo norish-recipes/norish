@@ -32,7 +32,7 @@ export interface HarnessUser {
 }
 
 interface ProductionStackOptions {
-  project: "offline" | "ai" | "realtime" | "base-path" | "master-key";
+  project: "offline" | "ai" | "realtime" | "base-path" | "master-key" | "demo";
   databaseName: string;
   users: readonly [HarnessUser, HarnessUser];
   /**

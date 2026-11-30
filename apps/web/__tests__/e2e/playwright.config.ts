@@ -47,5 +47,6 @@ export default defineConfig({
         { name: "ai", testMatch: "ai/**/*.e2e.ts" },
         { name: "realtime", testMatch: "realtime/**/*.e2e.ts" },
         { name: "master-key", testMatch: "master-key/**/*.e2e.ts" },
+        { name: "demo", testMatch: "demo/**/*.e2e.ts" },
       ],
 });
