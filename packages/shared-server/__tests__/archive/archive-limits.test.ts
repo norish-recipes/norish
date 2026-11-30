@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { randomBytes } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import JSZip from "jszip";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -24,10 +25,9 @@ const build = (fill: (zip: JSZip) => void) => {
 describe("loadArchive", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it("refuses a nested zip over the per-piece cap without reading it all", async () => {
-    const bytes = await build((zip) => zip.file("a.zip", zeros(50 * MB)));
+  const countReads = () => {
     const load = JSZip.loadAsync.bind(JSZip);
-    let read = 0;
+    const reads = { bytes: 0 };
 
     vi.spyOn(JSZip, "loadAsync").mockImplementation(async (data) => {
       const loaded = await load(data);
@@ -38,7 +38,7 @@ describe("loadArchive", () => {
         entry.nodeStream = ((type: "nodebuffer") => {
           const stream = nodeStream(type);
 
-          stream.on("data", (chunk: Buffer) => (read += chunk.length));
+          stream.on("data", (chunk: Buffer) => (reads.bytes += chunk.length));
 
           return stream;
         }) as typeof entry.nodeStream;
@@ -47,8 +47,15 @@ describe("loadArchive", () => {
       return loaded;
     });
 
+    return reads;
+  };
+
+  it("refuses a nested zip over the per-piece cap without reading it all", async () => {
+    const bytes = await build((zip) => zip.file("a.zip", zeros(50 * MB)));
+    const reads = countReads();
+
     await expect(loadArchive(bytes, pieceLimits)).rejects.toBeInstanceOf(ArchiveLimitError);
-    expect(read).toBeLessThan(8 * MB);
+    expect(reads.bytes).toBeLessThan(8 * MB);
   });
 
   it("refuses a Paprika gzip over the per-piece cap", async () => {
@@ -57,10 +64,12 @@ describe("loadArchive", () => {
     await expect(loadArchive(bytes, pieceLimits)).rejects.toBeInstanceOf(ArchiveLimitError);
   });
 
-  it("refuses a plain entry over the per-piece cap", async () => {
-    const bytes = await build((zip) => zip.file("recipe.json", zeros(3 * MB)));
+  it("refuses a plain entry over the per-piece cap without inflating it all", async () => {
+    const bytes = await build((zip) => zip.file("recipe.json", zeros(50 * MB)));
+    const reads = countReads();
 
     await expect(loadArchive(bytes, pieceLimits)).rejects.toBeInstanceOf(ArchiveLimitError);
+    expect(reads.bytes).toBeLessThan(8 * MB);
   });
 
   it("opens nested zips one level deep only", async () => {
@@ -72,6 +81,20 @@ describe("loadArchive", () => {
 
     await expect(loadArchive(bytes, limits)).resolves.toBeDefined();
     expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it("counts a zip inside a nested zip against the byte total", async () => {
+    const c = await build((zip) => zip.file("data.bin", randomBytes(4096)));
+    const b = await build((zip) => zip.file("c.zip", c));
+    const a = await build((zip) => zip.file("b.zip", b));
+    const bytes = await build((zip) => zip.file("a.zip", a));
+    const total = a.length + b.length;
+    const budget = { maxEntries: 100, maxPieceBytes: 10 * MB };
+
+    await expect(loadArchive(bytes, { ...budget, maxBytes: total })).resolves.toBeDefined();
+    await expect(loadArchive(bytes, { ...budget, maxBytes: total - 1 })).rejects.toBeInstanceOf(
+      ArchiveLimitError
+    );
   });
 
   it("does not count folders as entries", async () => {
