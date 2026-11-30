@@ -71,7 +71,7 @@ for (const { name, colorScheme, locale, accept, typed } of CASES) {
           ? [ARABIC_TITLE, ARABIC_OTHER, ARABIC_TITLE]
           : [TITLE, OTHER, "tikka masala"];
 
-      await expect(ghost).toHaveText(locale === "ar" ? /ج تيكا←$/ : /ka masala→$/);
+      await expect(ghost).toHaveText(locale === "ar" ? /ج تيكا$/ : /ka masala$/);
       await expect(cards.filter({ hasText: title })).not.toHaveCount(0);
       await expect(cards.filter({ hasText: other })).not.toHaveCount(0);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/t05b-${name}.png` });

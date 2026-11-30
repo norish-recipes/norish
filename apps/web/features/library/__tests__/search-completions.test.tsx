@@ -91,7 +91,7 @@ describe("Library search Completions", () => {
     await user.type(field, "tik");
     await waitFor(() => expect(shown()).toEqual(["Chicken tikka masala", "Aloo tikki"]));
     expect(ghost()).toHaveAttribute("aria-hidden", "true");
-    expect(ghost()).toHaveTextContent("ka masala→");
+    expect(ghost()).toHaveTextContent("ka masala");
 
     await user.keyboard("{ArrowRight}");
     expect(field).toHaveValue("tikka masala");
@@ -215,14 +215,14 @@ describe("Library search Completions", () => {
     expect(ghost()).toBeInTheDocument();
   });
 
-  it("right to left, ← accepts with a ← hint and → keeps its meaning", async () => {
+  it("right to left, ← accepts and → keeps its meaning", async () => {
     reads.locale = "ar";
     reads.library = ["دجاج تيكا"];
     const user = userEvent.setup();
     const { field } = renderSearch();
 
     await user.type(field, "دجا");
-    expect(ghost()).toHaveTextContent("ج تيكا←");
+    expect(ghost()).toHaveTextContent("ج تيكا");
 
     await user.keyboard("{ArrowRight}");
     expect(field).toHaveValue("دجا");

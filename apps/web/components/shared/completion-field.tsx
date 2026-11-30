@@ -3,7 +3,7 @@
 import type { RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChipButton } from "@/components/shared/chip-button";
-import { Kbd } from "@heroui/react";
+import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/16/solid";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { Completion, Completions } from "@norish/shared/lib/completions";
@@ -84,6 +84,7 @@ export function useCompletionField({
     onValueChange(text);
     inputRef.current?.focus();
   };
+  const accept = () => ghost && fill(ghost.fill);
 
   return {
     inputProps: {
@@ -120,17 +121,19 @@ export function useCompletionField({
     ghost: { typed: value, suffix, rtl },
     offered,
     fill,
+    accept,
   };
 }
 
 type Field = ReturnType<typeof useCompletionField>;
 
-/** The ghost text over its field, hidden from screen readers; render it beside the input. */
+/** The ghost text over its field, hidden from screen readers (the buttons offer the same fill), and
+ * its arrow, which a tap or click accepts as the key does; render it beside the input. */
 export function GhostText({
-  field: { ghost, ghostRef },
+  field: { ghost, ghostRef, accept },
   testId,
 }: {
-  field: Pick<Field, "ghost" | "ghostRef">;
+  field: Pick<Field, "ghost" | "ghostRef" | "accept">;
   testId?: string;
 }) {
   if (!ghost.suffix) return null;
@@ -144,14 +147,21 @@ export function GhostText({
     >
       <span className="invisible">{ghost.typed}</span>
       <span className="text-muted">{ghost.suffix}</span>
-      <Kbd className="border-border bg-background ms-2 shrink-0 border">
-        <Kbd.Abbr keyValue={ghost.rtl ? "left" : "right"} />
-      </Kbd>
+      <button
+        className="bg-accent-soft text-accent hover:bg-accent hover:text-accent-foreground pointer-events-auto ms-2 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors"
+        data-testid={testId && `${testId}-accept`}
+        tabIndex={-1}
+        type="button"
+        onClick={accept}
+        onMouseDown={(e) => e.preventDefault()}
+      >
+        {ghost.rtl ? <ArrowLeftIcon className="h-4 w-4" /> : <ArrowRightIcon className="h-4 w-4" />}
+      </button>
     </div>
   );
 }
 
-/** The Completions as buttons in tab order, each labelled with its whole fill. */
+/** The Completions as buttons in tab order, each labelled with its whole fill, in one row that scrolls. */
 export function CompletionButtons({
   field,
   shows,
@@ -167,14 +177,19 @@ export function CompletionButtons({
   if (field.offered.length === 0) return null;
 
   return (
-    <div aria-label={t("label")} className={`flex flex-wrap gap-2 ${className ?? ""}`} role="group">
+    <div
+      aria-label={t("label")}
+      className={`scrollbar-hide flex gap-2 overflow-x-auto ${className ?? ""}`}
+      role="group"
+    >
       {field.offered.map((completion) => (
         <ChipButton
           key={completion.fill}
           aria-label={t("fill", { text: completion.fill })}
-          className="chip--on-ground border-border hover:border-accent cursor-pointer rounded-full border"
+          className="hover:bg-accent hover:text-accent-foreground shrink-0 cursor-pointer rounded-full transition-colors"
+          color="accent"
           size="lg"
-          variant="secondary"
+          variant="soft"
           onClick={() => field.fill(completion.fill)}
           onMouseDown={(e) => e.preventDefault()}
         >

@@ -103,7 +103,7 @@ describe("AddGroceryPanel Completions", () => {
 
     await user.type(field, "2 mi");
     expect(ghost()).toHaveAttribute("aria-hidden", "true");
-    expect(ghost()).toHaveTextContent("lk→");
+    expect(ghost()).toHaveTextContent("lk");
     expect(fills()).toEqual([
       ["fill 2 milk", "milk"],
       ["fill 2 mince", "mince"],
@@ -119,6 +119,15 @@ describe("AddGroceryPanel Completions", () => {
 
     await user.keyboard("{Enter}");
     expect(onCreate).toHaveBeenCalledWith("2 milk", null, null);
+  });
+
+  it("a click on the ghost's arrow takes the ghost text and keeps the field focused", async () => {
+    const { user, field } = renderPanel();
+
+    await user.type(field, "2 mi");
+    await user.click(screen.getByTestId("grocery-ghost-accept"));
+    expect(field).toHaveValue("2 milk");
+    expect(field).toHaveFocus();
   });
 
   it("Enter adds exactly what was typed, never the ghost text", async () => {

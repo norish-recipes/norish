@@ -63,12 +63,12 @@ for (const colorScheme of ["light", "dark"] as const) {
       await openAddPanel(page);
       await field.pressSequentially("2 mi");
       await expect(page.getByRole("button", { name: "Fill 2 milk" })).toHaveText("milk");
-      await expect(ghost).toHaveText(/^2 milk→$/);
+      await expect(ghost).toHaveText(/^2 milk$/);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/t06-${colorScheme}.png` });
 
       await field.fill("");
       await field.pressSequentially("mi");
-      await expect(ghost).toHaveText(/^milk→$/);
+      await expect(ghost).toHaveText(/^milk$/);
       await field.press("ArrowRight");
       await expect(field).toHaveValue("milk");
       await expect(ghost).toBeHidden();
