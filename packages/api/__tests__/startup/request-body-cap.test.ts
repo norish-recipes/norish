@@ -1,10 +1,12 @@
-// @vitest-environment node
-import http, { type IncomingMessage, type ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
+import http from "node:http";
 import { Readable } from "node:stream";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { capRequestBody } from "@norish/api/startup/request-body-cap";
+
+// @vitest-environment node
 
 const LIMIT = 3 * 1024 * 1024; // 1 + 1 + 1 MB margin
 
