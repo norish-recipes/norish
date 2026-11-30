@@ -422,6 +422,7 @@ describe("norish archive rides the shared import loop", () => {
   });
 
   describe("on a Demo Instance", () => {
+    const LINKED_VIDEO = "https://videos.example.com/clip.mp4";
     const importWithVideo = async (isServerAdmin: boolean) => {
       const zip = new JSZip();
 
@@ -430,7 +431,10 @@ describe("norish archive rides the shared import loop", () => {
         `${FOLDER_KEY}/recipe.json`,
         JSON.stringify(
           buildArchiveRecipeJson({
-            videos: [{ video: "videos/clip.mp4", thumbnail: null, duration: 42, order: 0 }],
+            videos: [
+              { video: "videos/clip.mp4", thumbnail: null, duration: 42, order: 0 },
+              { video: LINKED_VIDEO, thumbnail: null, duration: 10, order: 1 },
+            ],
           })
         )
       );
@@ -456,13 +460,15 @@ describe("norish archive rides the shared import loop", () => {
       mockSaveVideoBytes.mockResolvedValue({ video: "/recipes/mock/video.mp4", duration: 42 });
     });
 
-    it("imports a member's recipes without the videos they embed", async () => {
-      expect(await importWithVideo(false)).toEqual([]);
+    it("imports a member's recipes without the videos they embed, keeping linked ones", async () => {
+      expect(await importWithVideo(false)).toEqual([
+        { video: LINKED_VIDEO, thumbnail: null, duration: 10, order: 1 },
+      ]);
       expect(mockSaveVideoBytes).not.toHaveBeenCalled();
     });
 
     it("keeps an admin's embedded videos", async () => {
-      expect(await importWithVideo(true)).toHaveLength(1);
+      expect(await importWithVideo(true)).toHaveLength(2);
       expect(mockSaveVideoBytes).toHaveBeenCalledOnce();
     });
   });

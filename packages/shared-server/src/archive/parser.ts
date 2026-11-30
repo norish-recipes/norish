@@ -586,7 +586,7 @@ function droppedCuisinesNote(
 async function* generateNorishRecipes(
   zip: JSZip,
   vocabulary: ArchiveVocabulary,
-  withVideos: boolean
+  withEmbeddedVideos: boolean
 ): AsyncGenerator<RecipeImportItemOrError, void, unknown> {
   const manifest = await readNorishManifest(zip);
 
@@ -608,7 +608,7 @@ async function* generateNorishRecipes(
           vocabulary.cuisines,
           zip.folder(entry.folderKey),
           vocabulary.categories,
-          withVideos
+          withEmbeddedVideos
         );
 
       const fileName = `recipe_${dto.name}`;
