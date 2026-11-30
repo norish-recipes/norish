@@ -81,11 +81,16 @@ export function isDemoRefusal(error: unknown): boolean {
 }
 
 /** Says "Not available in the demo." for a demo refusal; whether it was one. */
-export function showDemoRefusal(toast: ToastAdapter, error: unknown): boolean {
+export function toastDemoRefusal(toast: ToastAdapter, error: unknown): boolean {
   if (!isDemoRefusal(error)) return false;
   toast.show({ severity: "danger", title: toast.translate("common.errors.notInDemo") });
 
   return true;
+}
+
+/** Runs `own`, the caller's way of telling the reader `error`, unless every app words it alike. */
+export function toastFailure(toast: ToastAdapter, error: unknown, own: () => void): void {
+  if (!toastDemoRefusal(toast, error)) own();
 }
 
 /** Tells the reader a write the Outbox queued goes through once the connection is back. */
@@ -107,9 +112,8 @@ export function PlatformProvider({
   children: ReactNode;
 }) {
   // Every error the app shows passes here, so a demo refusal says so wherever it happens.
-  const showError = (...args: Parameters<PlatformAdapter["showError"]>) => {
-    if (!showDemoRefusal(adapter.toast, args[0])) adapter.showError(...args);
-  };
+  const showError = (...args: Parameters<PlatformAdapter["showError"]>) =>
+    toastFailure(adapter.toast, args[0], () => adapter.showError(...args));
 
   return <PlatformContext value={{ ...adapter, showError }}>{children}</PlatformContext>;
 }

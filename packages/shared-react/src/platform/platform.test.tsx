@@ -47,7 +47,7 @@ describe("a Demo Instance's refusal", () => {
   ])("is toasted as not in the demo, for %s", (_name, error) => {
     const demo = shown(error);
 
-    expect(demo.toast.show).toHaveBeenCalledWith({
+    expect(demo.toast.show).toHaveBeenCalledExactlyOnceWith({
       severity: "danger",
       title: "common.errors.notInDemo",
     });

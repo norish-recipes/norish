@@ -10,11 +10,11 @@ import {
 } from "@/components/shared/confirm-modal";
 import UiSwitch from "@/components/shared/ui-switch";
 import { KeyIcon } from "@heroicons/react/16/solid";
-import { Description, FieldError, Input, Label, Modal, TextField, toast } from "@heroui/react";
+import { Description, FieldError, Input, Label, Modal, TextField } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
-import { showDemoRefusal, usePlatform } from "@norish/shared-react/platform";
+import { toastFailure, usePlatform } from "@norish/shared-react/platform";
 import { authClient } from "@norish/shared/lib/auth/client";
 import { passwordChecks } from "@norish/shared/lib/auth/password";
 
@@ -35,7 +35,7 @@ export function ChangePasswordModal({ isOpen, onOpenChange }: ChangePasswordModa
 function ChangePasswordForm({ close }: { close: () => void }) {
   const t = useTranslations("settings.user.signInMethods");
   const tSignup = useTranslations("auth.signup");
-  const platform = usePlatform();
+  const { toast } = usePlatform();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -59,13 +59,15 @@ function ChangePasswordForm({ close }: { close: () => void }) {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast(t("passwordChanged"), { variant: "success" });
+      toast.show({ severity: "success", title: t("passwordChanged") });
       close();
     },
     onError: (error: { code?: string }) => {
       if (error.code === "INVALID_PASSWORD") setWrongPassword(true);
-      else if (!showDemoRefusal(platform.toast, error))
-        toast(t("errors.changeFailed"), { variant: "danger" });
+      else
+        toastFailure(toast, error, () =>
+          toast.show({ severity: "danger", title: t("errors.changeFailed") })
+        );
     },
   });
 

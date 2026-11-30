@@ -4,7 +4,6 @@ import { toast } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { RecipeEnrichmentKind } from "@norish/shared/lib/recipe-enrichment";
-import { showDemoRefusal, usePlatform } from "@norish/shared-react/platform";
 import {
   useRecipeEnrichment as useSharedRecipeEnrichment,
   useRecipeEnrichmentSubscription as useSharedRecipeEnrichmentSubscription,
@@ -17,10 +16,8 @@ import {
  */
 function useManualErrorToast() {
   const t = useTranslations("recipes.enrichment");
-  const platform = usePlatform();
 
   return (kind: RecipeEnrichmentKind, error: unknown) => {
-    if (showDemoRefusal(platform.toast, error)) return;
     toast(t("failed"), {
       variant: "danger",
       description: error instanceof Error && error.message ? error.message : t(`kinds.${kind}`),

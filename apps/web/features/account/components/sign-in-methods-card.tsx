@@ -6,13 +6,13 @@ import { ProviderIcon } from "@/components/auth/provider-icon";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { KeyIcon, TrashIcon } from "@heroicons/react/16/solid";
 import { FingerPrintIcon } from "@heroicons/react/24/outline";
-import { Button, toast } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { SignInMethodError } from "@norish/shared/contracts/dto/auth";
 import { useAuthProvidersQuery } from "@norish/shared-react/config";
-import { showDemoRefusal, usePlatform } from "@norish/shared-react/platform";
+import { toastFailure, usePlatform } from "@norish/shared-react/platform";
 import { useProfileQuery, useSignInMethodsQuery } from "@norish/shared-react/reader";
 import {
   addableProviders,
@@ -45,13 +45,12 @@ export default function SignInMethodsCard() {
   const { providers: offered } = useAuthProvidersQuery();
   const { signInMethods, refetch } = useSignInMethodsQuery();
 
-  const platform = usePlatform();
+  const { toast } = usePlatform();
 
   const showError = (code: string | undefined, fallback: SignInMethodError) =>
-    toast(t(`errors.${signInMethodError(code, fallback)}`), { variant: "danger" });
-  const refused = (fallback: SignInMethodError) => (error: { code?: string }) => {
-    if (!showDemoRefusal(platform.toast, error)) showError(error.code, fallback);
-  };
+    toast.show({ severity: "danger", title: t(`errors.${signInMethodError(code, fallback)}`) });
+  const refused = (fallback: SignInMethodError) => (error: { code?: string }) =>
+    toastFailure(toast, error, () => showError(error.code, fallback));
 
   // A refused add comes back from the provider as `?error=`; a cancelled one changes nothing.
   const linkError = searchParams.get("error");

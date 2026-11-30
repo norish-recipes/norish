@@ -8,7 +8,7 @@ import { useText } from "@/lib/i18n/use-text";
 import { useNavigation, useRouter } from "expo-router";
 
 import { useConnectivity } from "@norish/shared-react/offline/react";
-import { showDemoRefusal, usePlatform } from "@norish/shared-react/platform";
+import { toastFailure, usePlatform } from "@norish/shared-react/platform";
 import { passwordChecks } from "@norish/shared/lib/auth/password";
 
 import { SettingsField } from "../components/settings-form";
@@ -73,11 +73,13 @@ export function PasswordScreen() {
     if (!refusal) return changed(false);
     if (!navigation.isFocused()) return;
     if (refusal.code === "INVALID_PASSWORD") setWrongPassword(true);
-    else if (!showDemoRefusal(toast, refusal))
-      toast.show({
-        severity: "danger",
-        title: text("settings.user.signInMethods.errors.changeFailed"),
-      });
+    else
+      toastFailure(toast, refusal, () =>
+        toast.show({
+          severity: "danger",
+          title: text("settings.user.signInMethods.errors.changeFailed"),
+        })
+      );
   };
 
   return (
