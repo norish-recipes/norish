@@ -1,6 +1,7 @@
 import React, { useDeferredValue, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { CardPhoto } from "@/components/card-photo";
+import { CompletionBar } from "@/components/completion-bar";
 import { formatDay } from "@/components/day-card";
 import { EmptyCard } from "@/components/empty-card";
 import { Ionicons } from "@/components/icon";
@@ -23,11 +24,14 @@ import {
   useRecipeListSubscription,
   useRecipesQuery,
 } from "@norish/shared-react/recipes";
+import { completionsFor } from "@norish/shared/lib/completions";
 import { parseDateKey } from "@norish/shared/lib/helpers";
 
 import { usePlanExit } from "../hooks/use-plan-exit";
 
 const SKELETON_ROWS = [0, 1, 2, 3];
+// How many of the top results' titles are offered as Completions.
+const TOP_RESULTS = 5;
 
 /** Plan a recipe: a day (strip or date chip), a slot, then a recipe from the search, a random one
  * or a note. Opened on one day (`date`) it is that day's add, without the strip. */
@@ -43,6 +47,7 @@ export function PlanRecipeScreen() {
   const date = day ?? (picked && !stripped ? picked.day : today);
   const [slot, setSlot] = useState(() => asSlot(params.slot));
   const [input, setInput] = useState("");
+  const [focused, setFocused] = useState(false);
   const search = useDeferredValue(input.trim());
   const { recipes, isLoading, isPlaceholderData, error, loadMore } = useRecipesQuery({
     search: search || undefined,
@@ -57,6 +62,11 @@ export function PlanRecipeScreen() {
   });
 
   useRecipeListSubscription();
+
+  const completions = completionsFor(
+    input,
+    recipes.slice(0, TOP_RESULTS).map((recipe) => recipe.name)
+  );
 
   const hasNote = input.trim().length > 0;
   // A household with no recipes has nothing to pick at random, so the sheet says so instead.
@@ -76,10 +86,13 @@ export function PlanRecipeScreen() {
       />
 
       <SheetSearchField
+        completes
         label={intl.formatMessage({ id: "calendar.panel.searchOrAddNote" })}
         testID="plan-recipe-search"
         value={input}
+        onBlur={() => setFocused(false)}
         onChange={setInput}
+        onFocus={() => setFocused(true)}
       />
 
       {noRecipes ? (
@@ -174,6 +187,7 @@ export function PlanRecipeScreen() {
         onEndReached={loadMore}
         onEndReachedThreshold={0.6}
       />
+      <CompletionBar completions={completions.offered} focused={focused} onFill={setInput} />
     </Sheet>
   );
 }
