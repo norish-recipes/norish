@@ -5,21 +5,29 @@ import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { capRequestBody } from "@norish/api/startup/request-body-cap";
+import { MAX_OCR_FILES } from "@norish/shared/contracts/uploads";
 
 // @vitest-environment node
 
-const LIMIT = 3 * 1024 * 1024; // 1 + 1 + 1 MB margin
+const MB = 1024 * 1024;
+// A photo import of MAX_OCR_FILES images is the largest body known from static config.
+const STATIC_LIMIT = MAX_OCR_FILES * MB + MB;
 
 vi.mock("@norish/config/env-config-server", () => ({
   SERVER_CONFIG: { MAX_AVATAR_FILE_SIZE: 1024 * 1024, MAX_IMAGE_FILE_SIZE: 1024 * 1024 },
 }));
-const lookup = vi.hoisted(() => ({ gate: undefined as Promise<void> | undefined }));
+const lookup = vi.hoisted(() => ({
+  gate: undefined as Promise<void> | undefined,
+  video: 2 * 1024 * 1024,
+  calls: 0,
+}));
 
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   getMaxVideoFileSize: async () => {
+    lookup.calls++;
     await lookup.gate;
 
-    return 2 * 1024 * 1024;
+    return lookup.video;
   },
 }));
 
@@ -63,6 +71,8 @@ function post(port: number, chunks: Buffer[], headers: http.OutgoingHttpHeaders)
 
 afterEach(async () => {
   lookup.gate = undefined;
+  lookup.video = 2 * MB;
+  lookup.calls = 0;
   if (server?.listening) await new Promise((resolve) => server.close(resolve));
 });
 
@@ -77,26 +87,57 @@ function fakeRequest() {
 describe("capRequestBody", () => {
   it("answers 413 for an over-limit Content-Length without handling the request", async () => {
     const port = await start();
-    const res = await post(port, [Buffer.alloc(10)], {
-      "Content-Length": LIMIT + 1,
-    });
+    const res = await post(port, [Buffer.alloc(10)], { "Content-Length": STATIC_LIMIT + 1 });
 
     expect(res.status).toBe(413);
     expect(handled).toBe(0);
   });
 
+  it("lets a declared length past the static limit through up to the video limit", async () => {
+    lookup.video = 20 * MB;
+    const port = await start();
+    const res = await post(port, [Buffer.alloc(10)], { "Content-Length": 22 * MB });
+
+    expect(res.status).toBe(413);
+    expect(lookup.calls).toBe(1);
+
+    const chunk = Buffer.alloc(MB);
+    const passed = await post(port, Array(15).fill(chunk), {});
+
+    expect(passed.body).toBe(String(15 * MB));
+  });
+
+  it("passes a full photo import with a video limit below it", async () => {
+    const port = await start();
+    const chunk = Buffer.alloc(MB);
+    const res = await post(port, Array(MAX_OCR_FILES).fill(chunk), {});
+
+    expect(res.body).toBe(String(MAX_OCR_FILES * MB));
+  });
+
+  it("never looks up the video limit for a small body", async () => {
+    const port = await start();
+    const chunk = Buffer.alloc(1024);
+
+    expect((await post(port, [chunk], {})).body).toBe(String(chunk.length));
+    expect((await post(port, [chunk], { "Transfer-Encoding": "chunked" })).body).toBe(
+      String(chunk.length)
+    );
+    expect(lookup.calls).toBe(0);
+  });
+
   it("aborts a chunked body that passes the cap", async () => {
     const port = await start();
-    const chunk = Buffer.alloc(1024 * 1024);
-    const res = await post(port, [chunk, chunk, chunk, chunk], { "Transfer-Encoding": "chunked" });
+    const chunk = Buffer.alloc(MB);
+    const res = await post(port, Array(12).fill(chunk), { "Transfer-Encoding": "chunked" });
 
     expect(res.status === 413 || res.error !== undefined).toBe(true);
-    expect(res.body).not.toBe(String(4 * chunk.length));
+    expect(res.body).not.toBe(String(12 * chunk.length));
   });
 
   it("passes a body under the cap through intact, chunked or not", async () => {
     const port = await start();
-    const chunk = Buffer.alloc(1024 * 1024);
+    const chunk = Buffer.alloc(MB);
 
     expect((await post(port, [chunk], {})).body).toBe(String(chunk.length));
     expect((await post(port, [chunk, chunk], { "Transfer-Encoding": "chunked" })).body).toBe(
@@ -104,19 +145,19 @@ describe("capRequestBody", () => {
     );
   });
 
-  it("counts bytes that arrive while the limit lookup is pending", async () => {
+  it("caps a streamed body past the static limit by the looked-up limit", async () => {
     let release!: () => void;
 
     lookup.gate = new Promise<void>((resolve) => (release = resolve));
     const req = fakeRequest();
     const res = { headersSent: false, writeHead: vi.fn(), end: vi.fn() };
-    const result = capRequestBody(req, res as unknown as ServerResponse);
 
-    req.push(Buffer.alloc(LIMIT + 1));
+    expect(await capRequestBody(req, res as unknown as ServerResponse)).toBe(true);
+    req.push(Buffer.alloc(STATIC_LIMIT + 1));
+    req.push(Buffer.alloc(1));
     release();
-
-    expect(await result).toBe(false);
-    expect(res.writeHead).toHaveBeenCalledWith(413, expect.anything());
+    await vi.waitFor(() => expect(res.writeHead).toHaveBeenCalledWith(413, expect.anything()));
+    expect(lookup.calls).toBe(1);
   });
 
   it("destroys the request when the cap is passed after headers were sent", async () => {
@@ -124,9 +165,9 @@ describe("capRequestBody", () => {
     const res = { headersSent: true, writeHead: vi.fn(), end: vi.fn() };
 
     expect(await capRequestBody(req, res as unknown as ServerResponse)).toBe(true);
-    req.push(Buffer.alloc(LIMIT + 1));
+    req.push(Buffer.alloc(STATIC_LIMIT + 1));
 
+    await vi.waitFor(() => expect(req.destroyed).toBe(true));
     expect(res.writeHead).not.toHaveBeenCalled();
-    expect(req.destroyed).toBe(true);
   });
 });
