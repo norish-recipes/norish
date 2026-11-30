@@ -29,6 +29,8 @@ case "$*" in
   *grow.example*)
     echo $$ > "${fake.dir}/pid"
     i=0; while [ $i -lt 40 ]; do head -c 100000 /dev/zero >> "$PWD/$out.part"; sleep 0.1; i=$((i+1)); done ;;
+  *quick.example*)
+    head -c 400000 /dev/zero > "$PWD/$out.mp4" ;;
   *merge.example*)
     head -c 200000 /dev/zero > "$PWD/$out.f137.mp4"
     head -c 200000 /dev/zero > "$PWD/$out.f140.m4a"
@@ -115,6 +117,14 @@ describe("yt-dlp limits", () => {
     await expect(
       execYtDlp("https://merge.example/v", ["-o", "merge-out"], fake.dir, 10_000, guard)
     ).resolves.toBeDefined();
+  });
+
+  it("fails a run that passes the size limit between two checks", async () => {
+    const guard = { prefix: "quick-out", maxBytes: 300_000 };
+
+    await expect(
+      execYtDlp("https://quick.example/v", ["-o", "quick-out"], fake.dir, 10_000, guard)
+    ).rejects.toThrow(/size limit/);
   });
 
   it("does not take a per-format component file for the finished video", async () => {

@@ -249,13 +249,14 @@ export function execYtDlp(
       () => stop(`yt-dlp timed out after ${Math.round(timeoutMs / 1000)}s`),
       timeoutMs
     );
+    const sizeReason = sizeGuard
+      ? `yt-dlp download passed the size limit of ${sizeGuard.maxBytes} bytes`
+      : "";
+    const overSize = async () =>
+      !!sizeGuard && (await largestFileOnDisk(cwd ?? ".", sizeGuard.prefix)) > sizeGuard.maxBytes;
     const watcher = sizeGuard
       ? setInterval(() => {
-          void largestFileOnDisk(cwd ?? ".", sizeGuard.prefix).then((largest) => {
-            if (largest > sizeGuard.maxBytes) {
-              stop(`yt-dlp download passed the size limit of ${sizeGuard.maxBytes} bytes`);
-            }
-          });
+          void overSize().then((over) => over && stop(sizeReason));
         }, SIZE_CHECK_INTERVAL_MS)
       : undefined;
     const done = () => {
@@ -286,8 +287,11 @@ export function execYtDlp(
       done();
       fail(error);
     });
-    child.once("close", (code, signal) => {
+    child.once("close", async (code, signal) => {
       done();
+
+      // A download can pass the size limit after the last poll.
+      if (!reason && code === 0 && (await overSize())) reason = sizeReason;
 
       if (reason) {
         reject(new YtDlpLimitError(reason));
