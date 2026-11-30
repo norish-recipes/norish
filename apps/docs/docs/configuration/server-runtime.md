@@ -22,33 +22,37 @@ description: Core server settings, the encryption key, health checks, networking
 | ----------- | ----------------------------- | ------- |
 | `DEMO_MODE` | Enable a public Demo Instance | `false` |
 
+Set `DEMO_MODE: "true"` in the `norish` service's `environment:` in Compose.
+
 A Demo Instance uses one shared member account, `demo@norish.dev`. The login
-form is prefilled. Everyone except a server admin is refused account and sign-in
-changes, API keys, site auth token changes, CalDAV, leaving or joining a
-household, transferring household administration, household-share invites,
-video file uploads, manually running AI enrichment and drawing a food icon. A
-Norish archive imports without its embedded videos.
+form is prefilled. Everyone except a server admin is refused:
+
+- Account and sign-in changes, session revocation, API keys and site auth token changes.
+- CalDAV, joining or leaving a household, transferring administration and household-share invites.
+- Video file uploads, manually running AI enrichment and drawing a food icon.
+
+A Norish archive imports without its embedded videos.
 
 Each visitor IP can make 20 imports and uploads and 300 other changes per hour.
 Set `TRUSTED_PROXIES` to your reverse proxy's IP or range so visitors have
 separate allowances. Without it, everyone behind the proxy shares one allowance.
 Nightly jobs and the boot catalogue refresh do not run.
 
-The repository contains `tooling/demo/reset.sh`. Copy it to the host: the Docker
-image does not include it. Run `snapshot` on a running instance to save the
-database and uploads, then run `restore` to restore them and clear Valkey.
-The script keeps `db.sql` and `uploads.tar` in the snapshot directory. If a
-restore fails after stopping the app, the app stays stopped.
+Copy `tooling/demo/reset.sh` from the repository next to the host's Compose file.
+The Docker image does not include it. Set `COMPOSE_FILE` and `DEMO_SNAPSHOT_DIR`
+to absolute paths, then run `snapshot` on a running instance to save the database
+and uploads. Run `restore` to restore them and clear Valkey. The script keeps
+`db.sql` and `uploads.tar` in the snapshot directory. Set `COMPOSE_PROJECT_NAME`
+if needed for your Compose project.
 
-The script reads `COMPOSE_FILE` (default `docker/docker-compose.example.yml`
-relative to the repository), `COMPOSE_PROJECT_NAME` (Docker Compose's default),
-and `DEMO_SNAPSHOT_DIR` (default `./demo-snapshot` relative to the working
-directory). Keep the script in the repository layout for the default Compose
-file, or set `COMPOSE_FILE` to its absolute path. For example, after taking a
-snapshot, restore it hourly with cron:
+A restore waits up to about five minutes for the app to answer after starting it, and names the failed step if it does not.
+A run exits if another live run holds the lock, and takes over a dead run's lock.
+
+After taking a snapshot, restore it hourly with cron:
 
 ```cron
-0 * * * * cd /opt/norish && /opt/norish/tooling/demo/reset.sh restore
+PATH=/usr/local/bin:/usr/bin:/bin
+0 * * * * COMPOSE_FILE=/opt/norish/docker-compose.yml DEMO_SNAPSHOT_DIR=/opt/norish/demo-snapshot /opt/norish/reset.sh restore >> /opt/norish/reset.log 2>&1
 ```
 
 ## Master key
