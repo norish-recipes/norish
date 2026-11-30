@@ -21,6 +21,8 @@ export function NameField({
   completes = false,
   onChange,
   onSubmit,
+  onFocus,
+  onBlur,
 }: {
   value: string;
   placeholderId: string;
@@ -32,6 +34,8 @@ export function NameField({
   completes?: boolean;
   onChange: (value: string) => void;
   onSubmit: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }) {
   const intl = useIntl();
 
@@ -47,7 +51,9 @@ export function NameField({
         submitBehavior={keepsFocus ? "submit" : "blurAndSubmit"}
         testID={testID}
         value={value}
+        onBlur={onBlur}
         onChangeText={onChange}
+        onFocus={onFocus}
         onSubmitEditing={onSubmit}
       />
     </TextField>

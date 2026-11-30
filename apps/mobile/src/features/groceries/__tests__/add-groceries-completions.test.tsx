@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** The add sheet's Completions: a row on the keyboard itself, beside the name field. */
+/** The add sheet's Completions: the sheet's bottom row, directly above the keyboard. */
 import type { ReactNode } from "react";
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -16,7 +16,11 @@ vi.mock("react-native", () => ({
     </div>
   ),
   Text: ({ children }: Box) => <span>{children}</span>,
-  Pressable: ({
+  ScrollView: ({ children }: Box) => <div>{children}</div>,
+}));
+vi.mock("@/components/glass", () => ({ GlassSurface: () => null }));
+vi.mock("@/components/pressable-scale", () => ({
+  PressableScale: ({
     children,
     onPress,
     accessibilityLabel,
@@ -26,10 +30,6 @@ vi.mock("react-native", () => ({
       {children}
     </button>
   ),
-}));
-// The extender moves its content onto the keyboard; here it renders in place.
-vi.mock("react-native-keyboard-controller", () => ({
-  KeyboardExtender: ({ children }: Box) => <div data-testid="keyboard">{children}</div>,
 }));
 vi.mock("@/lib/i18n/use-text", () => ({
   useText: () => (id: string, values?: Record<string, string>) =>
@@ -72,21 +72,32 @@ vi.mock("../components/form-parts", () => ({
     value,
     completes,
     onChange,
+    onFocus,
+    onBlur,
   }: {
     value: string;
     completes?: boolean;
     onChange: (value: string) => void;
+    onFocus?: () => void;
+    onBlur?: () => void;
   }) => (
     <input
       data-completes={String(completes)}
       data-testid="add-grocery-field"
       value={value}
+      onBlur={onBlur}
       onChange={(event) => onChange(event.target.value)}
+      onFocus={onFocus}
     />
   ),
 }));
 vi.mock("../components/grocery-sheet", () => ({
-  GrocerySheet: ({ field }: { field: ReactNode }) => <div>{field}</div>,
+  GrocerySheet: ({ field, keyboardBar }: { field: ReactNode; keyboardBar: ReactNode }) => (
+    <div>
+      {field}
+      <div data-testid="sheet-bottom">{keyboardBar}</div>
+    </div>
+  ),
 }));
 
 const { AddGroceriesScreen } = await import("../screens/add-groceries-screen");
@@ -101,6 +112,7 @@ describe("AddGroceriesScreen Completions", () => {
 
   it("fills the whole text, amount kept, and adds nothing", () => {
     render(<AddGroceriesScreen />);
+    fireEvent.focus(field());
     type("2 mi");
 
     expect(screen.getByRole("button").textContent).toBe("Milk");
@@ -111,17 +123,18 @@ describe("AddGroceriesScreen Completions", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("puts the names on the keyboard, with the field's own predictions off", () => {
+  it("is the sheet's bottom row, with the field's own predictions off, gone when nothing matches", () => {
     render(<AddGroceriesScreen />);
+    fireEvent.focus(field());
 
     expect(field().dataset.completes).toBe("true");
     type("2 mi");
-    expect(screen.getByTestId("keyboard").contains(row())).toBe(true);
-    expect(row()?.textContent).toBe("Milk");
+    expect(screen.getByTestId("sheet-bottom").textContent).toBe("Milk");
   });
 
-  it("keeps its row when nothing matches, so the keyboard holds its height", () => {
+  it("keeps its row while the field is focused and nothing matches, so the sheet holds its size", () => {
     render(<AddGroceriesScreen />);
+    fireEvent.focus(field());
     type("2 mi");
     type("2 mix");
 
@@ -129,13 +142,23 @@ describe("AddGroceriesScreen Completions", () => {
     expect(row()?.textContent).toBe("");
   });
 
-  it("grows with the text instead of clipping it, each name at least 44 pt", () => {
+  it("shows names only while the field is focused", () => {
     render(<AddGroceriesScreen />);
     type("2 mi");
+    expect(row()).toBeNull();
 
-    for (const element of [row(), screen.getByRole("button")]) {
-      expect(element?.className).toContain("min-h-11");
-      expect(element?.className).not.toMatch(/(^|\s)h-11/);
-    }
+    fireEvent.focus(field());
+    expect(row()?.textContent).toBe("Milk");
+
+    fireEvent.blur(field());
+    expect(row()).toBeNull();
+  });
+
+  it("keeps the chips at their own width, in a row that scrolls", () => {
+    render(<AddGroceriesScreen />);
+    fireEvent.focus(field());
+    type("2 mi");
+
+    expect(screen.getByRole("button").className).toContain("flex-none");
   });
 });
