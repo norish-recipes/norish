@@ -7,10 +7,40 @@ sidebar_position: 7
 
 # Privacy policy
 
-The Norish iPhone app does not collect analytics and sends your data only to the server you connect it to. When you connect to a server you or someone you know runs, its administrator holds your data. The Demo Instance is the one server the Norish project runs. The app can also load images from other websites and open links or sign-in providers you choose.
+Norish is designed with privacy in mind. The iPhone app does not collect analytics, and you choose which server holds your data.
 
-The app stores your server address and sign-in session in your device's keychain, and keeps an offline copy of data and pending changes on your device. It asks for camera or photo access when you choose photos for recipes, imports, or other images. It can ask for notification permission for cooking timers. It connects to your local network when your server is there.
+## Your data
 
-The Norish project runs the [Demo Instance](https://demo.norish.dev). Everyone signs in to the same shared account, so other visitors can see what you enter until the next hourly reset removes it. Recipes you import there can be sent to an AI provider and to the site you import from for processing. Do not enter personal information there.
+The Norish iPhone app connects to the server you configure. Your data is managed by the server's administrator, never by the Norish project.
 
-For questions, contact us through [GitHub Issues](https://github.com/norish-recipes/Norish/issues).
+The Demo Instance is the only server operated by the Norish project. It uses a shared account and does not require personal information or allow individual account registration.
+
+## Data stored on your device
+
+The app stores your server address and sign-in session securely in your device's Keychain. It also keeps a local copy of your data and pending changes to support offline use.
+
+## Device permissions
+
+The app may request the following permissions, depending on the features you use:
+
+- **Camera and photo library:** To capture or select images for recipes, imports, and other content.
+- **Notifications:** To notify you when cooking timers finish.
+- **Local network:** To connect to a Norish server on your local network.
+
+## Third-party services
+
+The app may connect to external websites when loading images, opening links, or using a third-party sign-in provider. These services are subject to their own privacy policies.
+
+## Demo Instance
+
+The Norish project operates a publicly accessible [Demo Instance](https://demo.norish.dev) for exploring Norish without setting up your own server.
+
+All visitors share the same account. Any information you enter may be visible to other visitors until the instance is reset, which happens every hour.
+
+When importing recipes, data may be sent to the source website and an external AI provider for processing.
+
+**Do not enter personal or sensitive information into the Demo Instance.**
+
+## Contact
+
+If you have questions or concerns about privacy, please contact us through [GitHub Issues](https://github.com/norish-recipes/Norish/issues).
