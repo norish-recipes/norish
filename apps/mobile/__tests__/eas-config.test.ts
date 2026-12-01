@@ -81,7 +81,18 @@ describe("App Store build config", () => {
     expect(plist.NSLocalNetworkUsageDescription).toBe(
       "Norish uses the local network to reach your Norish server when it runs on your network."
     );
-    expect(plist.NSAppTransportSecurity).toMatchObject({ NSAllowsLocalNetworking: true });
+    // ATS comes from Expo's template, not the repo; introspect only sees it with a local ios/.
+    const template = path.join(path.dirname(require.resolve("expo/package.json")), "template.tgz");
+    const templatePlist = execFileSync(
+      "tar",
+      ["-xzOf", template, "package/ios/HelloWorld/Info.plist"],
+      { encoding: "utf8" }
+    );
+
+    expect(expo.ios.infoPlist.NSAppTransportSecurity).toBeUndefined();
+    expect(templatePlist).toMatch(
+      /<key>NSAllowsArbitraryLoads<\/key>\s*<false\/>\s*<key>NSAllowsLocalNetworking<\/key>\s*<true\/>/
+    );
     expect(plist.NSFaceIDUsageDescription).toBeUndefined();
     expect(config.version).toBe(read("package.json").version);
     expect(plist.CFBundleShortVersionString).toMatch(/^\d+(\.\d+){0,2}$/);
