@@ -59,7 +59,8 @@ export function createTestWrapper(
 /** Sends mutation `path` through the apps' own links to a server answering with `data`; rejects. */
 export async function sendAnswered(
   path: string,
-  data: { code: string; httpStatus: number; refusal?: string }
+  data: { code: string; httpStatus: number; refusal?: string },
+  context?: Record<string, unknown>
 ): Promise<never> {
   vi.stubGlobal(
     "fetch",
@@ -81,12 +82,16 @@ export async function sendAnswered(
   });
 
   try {
-    return (await client.mutation(path, {})) as never;
+    return (await client.mutation(path, {}, { context })) as never;
   } finally {
     vi.unstubAllGlobals();
   }
 }
 
 /** A Demo Instance's answer once the client IP's hour of changes is used up. */
-export const sendRateLimited = (path: string) =>
-  sendAnswered(path, { code: "TOO_MANY_REQUESTS", httpStatus: 429, refusal: DEMO_RATE_LIMITED });
+export const sendRateLimited = (path: string, context?: Record<string, unknown>) =>
+  sendAnswered(
+    path,
+    { code: "TOO_MANY_REQUESTS", httpStatus: 429, refusal: DEMO_RATE_LIMITED },
+    context
+  );

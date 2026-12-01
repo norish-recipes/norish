@@ -112,6 +112,14 @@ describe("a Demo Instance's answer to a tRPC write", () => {
     expect(demo.showError).not.toHaveBeenCalled();
   });
 
+  it("is not toasted for a write its caller keeps to try again", async () => {
+    const { demo } = mounted();
+
+    await sendRateLimited("recipes.importFromUrl", { keeps: () => true }).catch(() => null);
+
+    expect(demo.toast.show).not.toHaveBeenCalled();
+  });
+
   it("leaves an ordinary error to the call site", async () => {
     const { demo, platform } = mounted();
     const error = await sendAnswered("groceries.toggle", {

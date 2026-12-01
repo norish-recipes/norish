@@ -178,7 +178,10 @@ function createUnauthorizedLink<TRouter extends AnyTRPCRouter>(
   };
 }
 
-/** Every live write's error passes here, so a Demo Instance's refusal is told once; a replay's is not. */
+/**
+ * Every live write's error passes here, so a Demo Instance's refusal is told once; a replay's is
+ * not, nor one the caller `keeps` to try again.
+ */
 function createDemoRefusalLink<TRouter extends AnyTRPCRouter>(): TRPCLink<TRouter> {
   return () =>
     ({ op, next }) =>
@@ -186,9 +189,14 @@ function createDemoRefusalLink<TRouter extends AnyTRPCRouter>(): TRPCLink<TRoute
         next(op).subscribe({
           next: (result) => observer.next(result),
           error(error) {
-            const replay = (op.context as { skipOutboxCapture?: unknown }).skipOutboxCapture;
+            const { skipOutboxCapture, keeps } = op.context as {
+              skipOutboxCapture?: unknown;
+              keeps?: (error: unknown) => boolean;
+            };
 
-            if (op.type === "mutation" && replay !== true) announceDemoRefusal(error);
+            if (op.type === "mutation" && skipOutboxCapture !== true && !keeps?.(error)) {
+              announceDemoRefusal(error);
+            }
             observer.error(error);
           },
           complete: () => observer.complete(),
