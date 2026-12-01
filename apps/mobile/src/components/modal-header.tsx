@@ -1,12 +1,8 @@
 import type { HeaderItem } from "@/lib/header-item";
 import React, { useEffect, useRef } from "react";
-import { Text, View } from "react-native";
+import { Text, useWindowDimensions, View } from "react-native";
 import { closeSheet } from "@/lib/after-sheet";
-import {
-  HEADER_SUBTITLE_SIZE,
-  HEADER_TITLE_MAX_WIDTH,
-  HEADER_TITLE_STYLE,
-} from "@/lib/header-title";
+import { HEADER_SUBTITLE_SIZE, HEADER_TITLE_STYLE, headerTitleWidth } from "@/lib/header-title";
 import { Stack } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
@@ -72,6 +68,7 @@ export function ModalHeader({
   secondary?: HeaderAction[];
 }) {
   const intl = useIntl();
+  const { width: screenWidth } = useWindowDimensions();
   const [danger, accent, foreground, muted] = useThemeColor([
     "danger",
     "accent",
@@ -142,6 +139,8 @@ export function ModalHeader({
   };
 
   const confirmOff = !confirm?.onPress || !!confirm.disabled;
+  // Several secondary actions fold into one ⋯ item.
+  const titleWidth = headerTitleWidth(screenWidth, Math.min(secondary.length, 1), confirm?.label);
 
   const leftLabel = intl.formatMessage({
     id: back ? "common.actions.back" : "common.actions.close",
@@ -153,7 +152,7 @@ export function ModalHeader({
         title,
         headerTitle: subtitle
           ? () => (
-              <View className="items-center" style={{ maxWidth: HEADER_TITLE_MAX_WIDTH }}>
+              <View className="items-center" style={{ width: titleWidth }}>
                 <Text numberOfLines={1} style={{ ...HEADER_TITLE_STYLE, color: foreground }}>
                   {title}
                 </Text>

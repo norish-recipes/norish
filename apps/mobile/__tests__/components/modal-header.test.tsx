@@ -37,6 +37,7 @@ vi.mock("expo-router", () => ({
 vi.mock("react-native", () => ({
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  useWindowDimensions: () => ({ width: 402, height: 874 }),
 }));
 vi.mock("heroui-native", () => ({
   useThemeColor: (names: string[]) =>

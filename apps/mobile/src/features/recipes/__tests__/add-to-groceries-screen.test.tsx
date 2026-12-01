@@ -14,7 +14,11 @@ const state = vi.hoisted(() => ({
   pantrySelected: 0,
 }));
 
-vi.mock("react-native", () => ({ Text: () => null, View: () => null }));
+vi.mock("react-native", () => ({
+  Text: () => null,
+  View: () => null,
+  useWindowDimensions: () => ({ width: 402, height: 874 }),
+}));
 vi.mock("react-intl", () => ({
   useIntl: () => ({ formatMessage: ({ id }: { id: string }) => id, locale: "en" }),
 }));
