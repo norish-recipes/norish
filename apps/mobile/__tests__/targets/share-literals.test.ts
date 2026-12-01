@@ -11,6 +11,8 @@ import { classifyReplayError } from "@norish/shared-react/offline";
 import { OPERATION_ID_HEADER } from "@norish/shared-react/trpc";
 import { MAX_OCR_FILES } from "@norish/shared/contracts/uploads";
 
+import { readJson } from "../read-json";
+
 vi.mock("expo-secure-store", () => ({}));
 vi.mock("expo-file-system", () => ({ Paths: {} }));
 vi.mock("@/lib/auth/auth-client", () => ({}));
@@ -25,7 +27,7 @@ const read = (file: string) => readFileSync(path.join(mobile, file), "utf8");
 const swift = (name: string) => read(`targets/share/${name}.swift`);
 // Better Auth's expo client keeps its chunk layout private, so its source is the reference.
 const betterAuth = readFileSync(require.resolve("@better-auth/expo/client"), "utf8");
-const app = JSON.parse(read("app.json")) as {
+const app = readJson(path.join(mobile, "app.json")) as {
   expo: { ios: { bundleIdentifier: string; entitlements: Record<string, string[]> } };
 };
 

@@ -1,14 +1,15 @@
-import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+
+import { readJson } from "./read-json";
 
 const require = createRequire(import.meta.url);
 const fromCli = createRequire(
   createRequire(require.resolve("expo/package.json")).resolve("@expo/cli/package.json")
 );
 const mobile = path.join(__dirname, "..");
-const read = (file: string) => JSON.parse(readFileSync(path.join(mobile, file), "utf8"));
+const read = (file: string) => readJson(path.join(mobile, file));
 const { expo } = read("app.json");
 const eas = read("eas.json");
 
