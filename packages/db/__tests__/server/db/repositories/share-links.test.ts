@@ -337,6 +337,39 @@ describe("recipe share repository", () => {
     expect(publicRecipe?.steps[0]?.stepIngredients[0]).not.toHaveProperty("recipeIngredientId");
   });
 
+  it("pictures each link in the inventory: a recipe's first photo, a cookbook's own cover", async () => {
+    const db = getTestDb();
+
+    await db.insert(schema.recipeImages).values([
+      { recipeId: testRecipeId, image: `/recipes/${testRecipeId}/second.jpg`, order: "1" },
+      { recipeId: testRecipeId, image: `/recipes/${testRecipeId}/first.jpg`, order: "0" },
+    ]);
+    const cookbook = await createCookbook({ userId: testUserId, title: "Weeknights" });
+    const bare = await createCookbook({ userId: testUserId, title: "Bare" });
+
+    await db
+      .update(schema.cookbooks)
+      .set({ image: `/cookbooks/${cookbook.id}/cover.jpg` })
+      .where(eq(schema.cookbooks.id, cookbook.id));
+    for (const target of [
+      { kind: "recipe", id: testRecipeId },
+      { kind: "cookbook", id: cookbook.id },
+      { kind: "cookbook", id: bare.id },
+    ] as const) {
+      await createShareLink(testUserId, { target, expiresIn: "forever" });
+    }
+
+    expect(
+      Object.fromEntries(
+        (await getShareLinkInventoryByUserId(testUserId)).map((s) => [s.target.id, s.image])
+      )
+    ).toEqual({
+      [testRecipeId]: `/recipes/${testRecipeId}/first.jpg`,
+      [cookbook.id]: `/cookbooks/${cookbook.id}/cover.jpg`,
+      [bare.id]: null,
+    });
+  });
+
   it("is inactive while its maker may not view the recipe, and works again after", async () => {
     const setView = (view: "everyone" | "household") =>
       setConfig(

@@ -237,7 +237,13 @@ export async function getShareLinkInventoryByUserId(
   ]);
   const rows = await joinTargets(
     db
-      .select({ share: shareLinks, recipeName: recipes.name, cookbookTitle: cookbooks.title })
+      .select({
+        share: shareLinks,
+        recipeName: recipes.name,
+        recipeImage: PRIMARY_IMAGE_SQL,
+        cookbookTitle: cookbooks.title,
+        cookbookImage: cookbooks.image,
+      })
       .from(shareLinks)
       .$dynamic()
   )
@@ -254,10 +260,11 @@ export async function getShareLinkInventoryByUserId(
     )
     .orderBy(desc(shareLinks.createdAt));
 
-  return rows.map(({ share, recipeName, cookbookTitle }) =>
+  return rows.map(({ share, recipeName, recipeImage, cookbookTitle, cookbookImage }) =>
     ShareLinkInventorySchema.parse({
       ...toShareLinkSummary(ShareLinkSelectSchema.parse(share)),
       name: recipeName ?? cookbookTitle,
+      image: recipeName === null ? cookbookImage : recipeImage,
     })
   );
 }

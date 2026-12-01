@@ -88,6 +88,7 @@ describe("ShareLinksTableCard", () => {
     userId: "user-1",
     target: { kind: "recipe", id: "recipe-1" },
     name: "Pasta",
+    image: null,
     createdAt: new Date("2026-01-01T00:00:00Z"),
     updatedAt: new Date("2026-01-01T00:00:00Z"),
     expiresAt: null,

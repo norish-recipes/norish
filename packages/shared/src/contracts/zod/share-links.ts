@@ -59,9 +59,11 @@ export const ShareLinkSummarySchema = ShareLinkManagementBaseSchema.extend({
 export const ShareLinkInventorySchema = ShareLinkSummarySchema.extend({
   /** The recipe's name (a planned recipe's too) or the cookbook's title. */
   name: z.string(),
+  /** Its picture: the recipe's first photo, or the cookbook's own cover. */
+  image: z.string().nullable(),
 });
 
-export const AdminShareLinkInventorySchema = ShareLinkInventorySchema.extend({
+export const AdminShareLinkInventorySchema = ShareLinkInventorySchema.omit({ image: true }).extend({
   ownerId: z.string(),
   ownerName: z.string().nullable(),
   /** False while the maker may not view what it names: the link is inactive until they may again. */
