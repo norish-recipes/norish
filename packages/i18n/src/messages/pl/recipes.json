@@ -613,7 +613,7 @@
     "openCookbook": "Otwórz książkę kucharską",
     "notSaved": "Przepis nie został zapisany.",
     "cookbookNotSaved": "Książka kucharska nie została zapisana.",
-    "addToPlan": "Dodaj do planu",
+    "plan": "Zaplanuj",
     "openPlan": "Otwórz plan",
     "notPlanned": "Przepis nie został dodany do planu.",
     "sharedBy": "Udostępnione przez {name}"

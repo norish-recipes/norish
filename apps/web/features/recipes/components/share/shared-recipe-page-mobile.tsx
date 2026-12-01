@@ -29,12 +29,18 @@ import { ShareRecipeSteps } from "./share-recipe-steps";
  * no favourites, rating, provenance, actions menu or cook button. There are
  * no Hidden Items either, so everything the recipe stores is shown.
  */
-export function SharedRecipePageMobile({ heading }: { heading?: ReactNode }) {
+export function SharedRecipePageMobile({
+  heading,
+  actions,
+}: {
+  heading?: ReactNode;
+  actions: ReactNode;
+}) {
   const t = useTranslations("recipes.detail");
   const recipe = useSharedRecipe();
 
   return (
-    <div className="-mx-4 -mt-4 flex w-[calc(100%+2rem)] flex-col md:hidden">
+    <div className="-mx-4 -mt-4 flex w-[calc(100%+2rem)] flex-1 flex-col md:hidden">
       <div
         className="relative w-full overflow-hidden"
         style={{ height: MOBILE_RECIPE_MEDIA_HEIGHT_STYLE }}
@@ -63,7 +69,7 @@ export function SharedRecipePageMobile({ heading }: { heading?: ReactNode }) {
         />
       </div>
 
-      <div className="relative z-10 -mt-24 flex flex-col gap-4 px-4 pb-6">
+      <div className="relative z-10 -mt-24 flex flex-1 flex-col gap-4 px-4 pb-6">
         {/* The Glance Bar restates what the sections render, so it reads the
             servings the ingredients are actually scaled to. */}
         {heading}
@@ -103,6 +109,7 @@ export function SharedRecipePageMobile({ heading }: { heading?: ReactNode }) {
         <ReadonlyNutritionCard recipe={recipe} />
 
         <SourceCard recipe={recipe} />
+        {actions}
       </div>
     </div>
   );

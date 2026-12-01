@@ -41,7 +41,7 @@ describe("useCopyHeaderItem", () => {
     expect(held.push).toHaveBeenCalledWith(cookbookRoute("original-1"));
   });
 
-  it("shows the plan's icon on Add to plan and Open plan, apart from an Open copy's", () => {
+  it("shows the plan's icon on Plan and Open plan, apart from an Open copy's", () => {
     const icon = (copy: Record<string, unknown>) => {
       held.copy = copy;
 
@@ -49,7 +49,7 @@ describe("useCopyHeaderItem", () => {
     };
     const plan = { available: true, kind: "plannedRecipe", isPending: false, press: vi.fn() };
 
-    expect(icon({ ...plan, label: "addToPlan", saved: null })).toMatchObject({
+    expect(icon({ ...plan, label: "plan", saved: null })).toMatchObject({
       icon: { name: "calendar" },
     });
     expect(icon({ ...plan, label: "openPlan", saved: { kind: "plannedRecipe" } })).toMatchObject({

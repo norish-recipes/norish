@@ -627,6 +627,7 @@ describe("recipe share procedures", () => {
         place: { date: "2026-11-30", slot: "Dinner" },
         recipe,
         copy: null,
+        recipeCopy: null,
       });
       expect(getPublicRecipeViewMock).toHaveBeenCalledWith(
         recipeId,
@@ -731,6 +732,70 @@ describe("recipe share procedures", () => {
           date: "2026-12-01",
         });
         expect(createCalendarItemMock).not.toHaveBeenCalled();
+      });
+
+      it("tells the reader to save the recipe alone, then to open their copy", async () => {
+        const caller = shareLinksProcedures.createCaller(authedCtx as never);
+
+        plannedItemCopyStateMock.mockResolvedValue({ own: false, id: null });
+        canUseRecipeMock.mockResolvedValue(false);
+        recipeCopyStateMock.mockResolvedValueOnce({ own: false, id: null });
+        await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({
+          copy: { saved: null },
+          recipeCopy: { saved: null },
+        });
+        expect(recipeCopyStateMock).toHaveBeenCalledWith(household.id, recipeId);
+
+        recipeCopyStateMock.mockResolvedValueOnce({ own: false, id: copyId });
+        await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({
+          recipeCopy: { saved: { kind: "recipe", id: copyId } },
+        });
+      });
+
+      it("offers the sharing household no Save, even of a recipe it may only view", async () => {
+        const caller = shareLinksProcedures.createCaller(authedCtx as never);
+
+        plannedItemCopyStateMock.mockResolvedValue({ own: true, id: itemId });
+        // Another household's recipe: not the sharer's own, yet usable as it is.
+        recipeCopyStateMock.mockResolvedValue({ own: false, id: null });
+        canUseRecipeMock.mockResolvedValue(true);
+
+        await expect(caller.getShared({ token: "t" })).resolves.toMatchObject({
+          copy: null,
+          recipeCopy: null,
+        });
+      });
+
+      it("saves the recipe alone through the link, planning nothing", async () => {
+        const caller = shareLinksProcedures.createCaller(authedCtx as never);
+
+        recipeCopyStateMock.mockResolvedValue({ own: false, id: null });
+        canUseRecipeMock.mockResolvedValue(false);
+        saveRecipeCopiesMock.mockResolvedValue([{ sourceId: recipeId, recipeId: copyId }]);
+
+        await expect(caller.save({ token: "t", recipeOnly: true })).resolves.toEqual({
+          kind: "recipe",
+          id: copyId,
+          original: false,
+        });
+        expect(saveRecipeCopiesMock).toHaveBeenCalledWith(expect.anything(), [
+          { recipeId, savedFrom: { source: { via: "shareLink", shareLinkId: shareId }, recipeId } },
+        ]);
+        expect(createCalendarItemMock).not.toHaveBeenCalled();
+      });
+
+      it("answers the original to save alone while the household may view it", async () => {
+        const caller = shareLinksProcedures.createCaller(authedCtx as never);
+
+        recipeCopyStateMock.mockResolvedValue({ own: false, id: null });
+        canUseRecipeMock.mockResolvedValue(true);
+
+        await expect(caller.save({ token: "t", recipeOnly: true })).resolves.toEqual({
+          kind: "recipe",
+          id: recipeId,
+          original: true,
+        });
+        expect(saveRecipeCopiesMock).not.toHaveBeenCalled();
       });
 
       it("refuses the sharing household, and an item that is no longer a recipe", async () => {

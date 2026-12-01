@@ -64,6 +64,7 @@ import {
   ResolveSharedViewInputSchema,
   RevokeShareLinkInputSchema,
   SavedCopySchema,
+  SaveSharedCopyInputSchema,
   ShareLinkCreatedSchema,
   ShareLinkDeleteResultSchema,
   ShareLinkInventorySchema,
@@ -210,11 +211,23 @@ function savedCopy(kind: SaveTarget["kind"], entry: SavedEntry): SavedCopyDto {
   return SavedCopySchema.parse({ kind, ...entry });
 }
 
-/** What a link's page saves and what the household holds of it, the original when the reader
- * may use it; null when it saves nothing. */
-async function copyStateOf(householdId: string, share: ShareLinkDto, recipeId: string | null) {
+/** A planned recipe's link's recipe, saved alone (Save beside Plan); null for any other link. */
+async function plannedRecipeTarget(share: ShareLinkDto): Promise<SaveTarget | null> {
+  const planned = await getSharedPlannedRecipe(share);
+
+  return planned ? { kind: "recipe", id: planned.recipeId } : null;
+}
+
+/** What a link's page saves, `recipeId` naming a recipe inside it; null when nothing. */
+async function linkSaveTarget(share: ShareLinkDto, recipeId: string | null) {
   const link = shareLinkTarget(share);
-  const target = await SHARE_TARGETS[link.kind].saveTarget(share, link.id, recipeId);
+
+  return SHARE_TARGETS[link.kind].saveTarget(share, link.id, recipeId);
+}
+
+/** What the household holds of `target`, the original when the reader may use it; null when
+ * there is nothing to save. */
+async function copyStateOf(householdId: string, target: SaveTarget | null) {
   const kind: (ShareTargetKind & CopyKind) | null = target ? SHARE_TARGETS[target.kind] : null;
   const state = target && kind ? await kind.state(householdId, target.id) : null;
 
@@ -227,10 +240,10 @@ async function copyStateOf(householdId: string, share: ShareLinkDto, recipeId: s
 }
 
 /** A signed-in reader's Save or Open copy; nothing for anyone signed out or in the sharing household. */
-async function sharedCopy(ctx: Context, share: ShareLinkDto, recipeId: string | null) {
+async function sharedCopy(ctx: Context, target: SaveTarget | null) {
   // The request's context reads a signed-in reader's household; a signed-out one has none.
   const householdId = ctx.household?.id;
-  const copy = householdId ? await copyStateOf(householdId, share, recipeId) : null;
+  const copy = householdId ? await copyStateOf(householdId, target) : null;
 
   if (!copy || copy.state.own) return null;
 
@@ -452,7 +465,9 @@ const getShared = publicProcedure
       const cookbook = await getPublicCookbookView(share, input.token);
 
       if (cookbook) {
-        return { kind: "cookbook" as const, cookbook, copy: await sharedCopy(ctx, share, null) };
+        const copy = await sharedCopy(ctx, await linkSaveTarget(share, null));
+
+        return { kind: "cookbook" as const, cookbook, copy };
       }
     }
 
@@ -463,29 +478,41 @@ const getShared = publicProcedure
       if (!planned) throw sharedNotFound();
       const recipe = await readSharedRecipe(input.token, planned.recipeId, false);
 
+      const [copy, recipeCopy] = await Promise.all([
+        sharedCopy(ctx, { kind: "plannedRecipe", id: share.plannedItemId }),
+        sharedCopy(ctx, { kind: "recipe", id: planned.recipeId }),
+      ]);
+
+      // The sharing household's own entry offers nothing, whoever's recipe it plans.
       return {
         kind: "plannedRecipe" as const,
         place: planned.place,
         recipe,
-        copy: await sharedCopy(ctx, share, null),
+        copy,
+        recipeCopy: copy ? recipeCopy : null,
       };
     }
 
     const sharedRecipeId = share ? await resolveSharedRecipeId(share, recipeId) : null;
     const recipe = await readSharedRecipe(input.token, sharedRecipeId, Boolean(share?.cookbookId));
-    const copy = share ? await sharedCopy(ctx, share, recipeId) : null;
+    const copy = share ? await sharedCopy(ctx, await linkSaveTarget(share, recipeId)) : null;
 
     return { kind: "recipe" as const, recipe, copy };
   });
 
 // The reader's household's own copy of what a link's page shows (a planned recipe's: its plan
-// entry), never a second one.
+// entry, or with `recipeOnly` its recipe), never a second one.
 const save = authedProcedure
-  .input(ResolveSharedViewInputSchema)
+  .input(SaveSharedCopyInputSchema)
   .output(SavedCopySchema)
   .mutation(async ({ ctx, input }) => {
     const share = await getActiveShareLinkByToken(input.token);
-    const copy = share ? await copyStateOf(ctx.householdId, share, input.recipeId ?? null) : null;
+    const saving = !share
+      ? null
+      : input.recipeOnly
+        ? await plannedRecipeTarget(share)
+        : await linkSaveTarget(share, input.recipeId ?? null);
+    const copy = await copyStateOf(ctx.householdId, saving);
 
     if (!share || !copy) throw sharedNotFound();
     const { target, state } = copy;

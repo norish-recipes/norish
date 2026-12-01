@@ -38,7 +38,9 @@ test("a planned recipe's link opens signed out with its day and slot, and dies w
     await expect(heading).toHaveText(new RegExp(`^${weekday}\\b.* · Dinner$`));
     await expect(shared.getByText(name).first()).toBeVisible();
     // Signed out, the page offers no action of its own.
-    await expect(shared.getByRole("button", { name: /^Add to plan/ })).toHaveCount(0);
+    for (const action of ["Plan", "Save"]) {
+      await expect(shared.getByRole("button", { name: action, exact: true })).toHaveCount(0);
+    }
 
     const inventory = await page.context().newPage();
 

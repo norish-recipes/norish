@@ -38,7 +38,7 @@ const AI_ACTIONS = [
 ] as const satisfies readonly (readonly [RecipeEnrichmentKind, string, string])[];
 
 /** The header's heart (a Hidden Item) and actions menu; a recipe only shared or shown from a Share
- * Link gets Save, Open copy, Open recipe or Add to plan in the heart's place. */
+ * Link gets Save, Open copy, Open recipe or Plan in the heart's place. */
 export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
   const router = useRouter();
   const [danger] = useThemeColor(["danger"] as const);
@@ -55,7 +55,9 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
   const copyItem = useCopyHeaderItem(
     link ?? (sharedFrom ? { kind: "recipe", id: recipe.id } : null)
   );
-  // Opened from a shared plan's entry: Add to plan from it, beside Save.
+  // A planned recipe's link: Save the recipe alone, beside Plan.
+  const recipeItem = useCopyHeaderItem(link ? { ...link, recipeOnly: true } : null);
+  // Opened from a shared plan's entry: Plan from it, beside Save.
   const { entry } = useLocalSearchParams<{ entry?: string }>();
   const planItem = useCopyHeaderItem(entry ? { kind: "plannedRecipe", id: entry } : null);
   const { allergies } = useActiveAllergies();
@@ -72,8 +74,7 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
     return {
       type: "action" as const,
       label: label(`recipes.actions.${running ? busy : idle}`),
-      subtitle: state === "idle" ? undefined : label(`recipes.enrichment.states.${state}`),
-      icon: { type: "sfSymbol" as const, name: "sparkles" as const },
+      description: state === "idle" ? undefined : label(`recipes.enrichment.states.${state}`),
       disabled: running,
       onPress: () => enrichment.request(kind),
     };
@@ -140,6 +141,7 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
             type: "submenu" as const,
             label: label("recipes.actions.ai"),
             icon: { type: "sfSymbol" as const, name: "sparkles" as const },
+            multiselectable: true,
             items: ai,
           },
         ]
@@ -158,6 +160,7 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
   ];
 
   return [
+    ...recipeItem,
     ...copyItem,
     ...planItem,
     ...(showFavorites
@@ -180,7 +183,8 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
       label: label("recipes.actions.actionsLabel"),
       icon: { type: "sfSymbol" as const, name: "ellipsis" as const },
       identifier: "recipe-menu",
-      menu: { items: menu },
+      // A single-selection menu (the default) checks whichever action was tapped last.
+      menu: { multiselectable: true, items: menu },
     },
   ];
 }

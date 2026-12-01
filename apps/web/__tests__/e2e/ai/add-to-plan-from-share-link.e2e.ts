@@ -1,6 +1,6 @@
 /**
- * Add to plan, end to end: a reader signed in from another household adds a shared planned
- * recipe, then the same link opens their calendar on that day, with the recipe in that slot.
+ * Save and Plan, end to end: a reader signed in from another household saves a shared planned
+ * recipe alone, then plans it, and the same link opens their calendar on that day and slot.
  */
 import { dateKey, parseDateKey } from "@norish/shared/lib/helpers";
 
@@ -13,7 +13,9 @@ import { callTrpc, queryTrpc } from "../harness/trpc";
 import { seedRecipe } from "./cookbooks-support";
 import { expect, MEMBER, test } from "./fixture";
 
-test("another household adds a shared planned recipe and finds it on that day and slot", async ({
+const DEFAULT_POLICY = { view: "everyone", edit: "household", delete: "household" };
+
+test("another household saves a shared planned recipe, plans it and finds it on that day and slot", async ({
   page,
   aiStack,
   browser,
@@ -29,6 +31,12 @@ test("another household adds a shared planned recipe and finds it on that day an
   const readerCookies = await signIn(aiStack.baseURL, MEMBER);
   const reader = await signedInContext(browser, aiStack.baseURL, MEMBER);
 
+  // Only a reader who may not use the original saves a copy of it.
+  await callTrpc(aiStack.baseURL, aiStack.ownerCookies, "admin.updateRecipePermissionPolicy", {
+    ...DEFAULT_POLICY,
+    view: "household",
+  });
+
   try {
     const { id: itemId } = await callTrpc<{ id: string }>(
       aiStack.baseURL,
@@ -43,21 +51,52 @@ test("another household adds a shared planned recipe and finds it on that day an
       { target: { kind: "plannedRecipe", id: itemId }, expiresIn: "forever" }
     );
 
+    const planButton = (on: typeof page) => on.getByRole("button", { name: "Plan", exact: true });
+    const saveButton = (on: typeof page) => on.getByRole("button", { name: "Save", exact: true });
+
     // The sharing household gets no button of its own.
     await page.goto(url);
     await expect(page.getByText(name).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: "Add to plan" })).toHaveCount(0);
+    await expect(planButton(page)).toHaveCount(0);
+    await expect(saveButton(page)).toHaveCount(0);
 
     const shared = await reader.newPage();
 
     await shared.goto(url);
-    await shared.getByRole("button", { name: "Add to plan" }).click();
+    // On a desktop the buttons end where the page's content column ends, not at the far left.
+    const column = await shared
+      .getByRole("heading", { name: "Steps" })
+      .filter({ visible: true })
+      .evaluate((heading) => heading.closest('[data-slot="card"]')?.getBoundingClientRect().right);
+    const planEnd = await planButton(shared).evaluate((pill) => pill.getBoundingClientRect().right);
+
+    expect(column).toBeDefined();
+    expect(Math.abs(planEnd - (column ?? 0))).toBeLessThan(2);
+
+    // Save keeps the recipe alone: an Open copy, and nothing on the plan yet.
+    await saveButton(shared).click();
+    const openCopy = shared.getByRole("button", { name: "Open copy" });
+
+    await expect(openCopy).toBeVisible();
+    await expect(planButton(shared)).toBeVisible();
+    expect(
+      (
+        await queryTrpc<Plan[]>(aiStack.baseURL, readerCookies, "calendar.listItems", {
+          startISO: date,
+          endISO: date,
+        })
+      ).filter(fromSource)
+    ).toHaveLength(0);
+
+    // Plan saves and plans; the copy Save made is the one it plans.
+    await planButton(shared).click();
     const open = shared.getByRole("button", { name: "Open plan" });
 
     await expect(open).toBeVisible();
     await shared.reload();
     await expect(open).toBeVisible();
-    await expect(shared.getByRole("button", { name: "Add to plan" })).toHaveCount(0);
+    await expect(openCopy).toBeVisible();
+    await expect(planButton(shared)).toHaveCount(0);
 
     const plans = await queryTrpc<Plan[]>(aiStack.baseURL, readerCookies, "calendar.listItems", {
       startISO: date,
@@ -65,6 +104,12 @@ test("another household adds a shared planned recipe and finds it on that day an
     });
 
     expect(plans.filter(fromSource)).toHaveLength(1);
+    const copyId = plans.find(fromSource)?.recipeId;
+
+    expect(copyId).not.toBe(recipeId);
+    await openCopy.click();
+    await expect(shared).toHaveURL(new RegExp(`/recipes/${copyId}$`));
+    await shared.goBack();
 
     await open.click();
     await expect(shared).toHaveURL(new RegExp(`/calendar\\?day=${date}$`));
@@ -113,6 +158,12 @@ test("another household adds a shared planned recipe and finds it on that day an
       }
     }
   } finally {
+    await callTrpc(
+      aiStack.baseURL,
+      aiStack.ownerCookies,
+      "admin.updateRecipePermissionPolicy",
+      DEFAULT_POLICY
+    );
     await reader.close();
     const plans = await queryTrpc<Plan[]>(aiStack.baseURL, readerCookies, "calendar.listItems", {
       startISO: date,

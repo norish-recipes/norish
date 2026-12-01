@@ -80,12 +80,6 @@ export const cssFloatingDockPill = "h-10 min-h-10 rounded-full px-4";
 /** The nav's end cap and what stacks on it, so the column lines up on one centre. */
 export const cssFloatingDockEndCap = "h-12 w-12 rounded-full";
 
-// What a page without the nav owes a pill floating at its bottom edge (a Share Link's), beyond
-// its own bottom padding: the pill, the safe area under it, and a gap above.
-export const cssFloatingPillContentClearance = `calc(max(env(safe-area-inset-bottom), 1rem) + ${
-  FLOATING_DOCK_PILL_HEIGHT_REM + 1
-}rem)`;
-
 // The extra phone clearance a page owes the dock row beyond the shell's, read
 // off the figures that position the row.
 export const cssFloatingDockContentClearance = `calc(max(env(safe-area-inset-bottom), 1rem) + ${

@@ -227,7 +227,7 @@ test("a shared plan's entry shows in the receiving calendar, opens its recipe, a
 
     await expect(entry(receiver.page, later)).toContainText(`Soup ${tag}`);
 
-    // Its planned recipe opens read-only, though no recipe is shared; Add to plan from the entry.
+    // Its planned recipe opens read-only, though no recipe is shared; Plan from the entry.
     await entry(receiver.page, planned).click();
     await expect(receiver.page).toHaveURL(new RegExp(`/recipes/${recipeId}\\?entry=${planned}`));
     await expect(receiver.page.getByRole("heading", { name }).first()).toBeVisible();
@@ -244,7 +244,7 @@ test("a shared plan's entry shows in the receiving calendar, opens its recipe, a
     await expect(receiver.page).toHaveURL(new RegExp(`/recipes/${recipeId}\\?entry=${planned}`));
     // Not a Library recipe: the way back is plain Back.
     await expect(receiver.page.getByRole("link", { name: "Back", exact: true })).toBeVisible();
-    await receiver.page.getByRole("button", { name: "Add to plan" }).click();
+    await receiver.page.getByRole("button", { name: "Plan", exact: true }).click();
     await receiver.page.getByRole("button", { name: "Open plan" }).click();
     await expect(receiver.page).toHaveURL(new RegExp(`/calendar\\?day=${day}`));
 

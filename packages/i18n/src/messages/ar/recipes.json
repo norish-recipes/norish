@@ -613,7 +613,7 @@
     "openCookbook": "فتح كتاب الطبخ",
     "notSaved": "لم يتم حفظ الوصفة.",
     "cookbookNotSaved": "لم يتم حفظ كتاب الطبخ.",
-    "addToPlan": "أضف إلى الخطة",
+    "plan": "تخطيط",
     "openPlan": "افتح الخطة",
     "notPlanned": "لم تتم إضافة الوصفة إلى الخطة.",
     "sharedBy": "مشاركة من {name}"

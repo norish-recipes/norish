@@ -17,7 +17,7 @@ const copyRoute = (copy: SavedCopyDto) =>
       : recipeRoute(copy.id);
 
 /** Save, Open copy or Open recipe as a glass header button in the heart's place, for a Share Link
- * or a `source` seen only through a Household Share; Add to plan or Open plan for a plan entry. */
+ * or a `source` seen only through a Household Share; Plan or Open plan for a plan entry. */
 export function useCopyHeaderItem(source: CopySource | null): NativeStackHeaderItem[] {
   const router = useRouter();
   const text = useText();

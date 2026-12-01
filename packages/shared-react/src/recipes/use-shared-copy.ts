@@ -22,7 +22,7 @@ const WORDS = {
   },
   // A plan entry is always the reader's own; an original is planned, never opened.
   plannedRecipe: {
-    save: "addToPlan",
+    save: "plan",
     open: "openPlan",
     openOriginal: "openPlan",
     notSaved: "notPlanned",
@@ -32,13 +32,13 @@ const WORDS = {
   Record<"save" | "open" | "openOriginal" | "notSaved", string>
 >;
 
-/** Where a copy is saved from: a Share Link (`recipeId` a recipe of its cookbook), or something seen
- * only through a Household Share; a planned recipe's copy is an own entry (Add to plan). */
+/** A Share Link (`recipeId` a cookbook's recipe, `recipeOnly` a planned recipe's recipe unplanned),
+ * or something seen only through a Household Share; a planned recipe's copy is an own entry. */
 export type CopySource =
-  | { token: string; recipeId?: string | null }
+  | { token: string; recipeId?: string | null; recipeOnly?: boolean }
   | { kind: "recipe" | "cookbook" | "plannedRecipe"; id: string };
 
-/** A page's Save (a planned recipe's: Add to plan), then Open copy once the household has one;
+/** A page's Save (a planned recipe's: Plan), then Open copy once the household has one;
  * Open recipe (or cookbook) from the start when the reader may use the original. */
 export type SharedCopy = {
   /** False for anyone the source offers no copy to: the Owner's household, or signed out. */
@@ -63,6 +63,16 @@ export function useSharedCopy(source: CopySource | null): SharedCopy {
   const link =
     source && "token" in source ? sharedViewInput(source.token, source.recipeId ?? null) : null;
   const thing = source && "kind" in source ? source : null;
+  const recipeOnly = Boolean(source && "token" in source && source.recipeOnly);
+  // The one place a link's view says this button's copy: Save beside Plan reads the recipe's.
+  const copyOf = (shown: PublicSharedViewDTO | undefined) =>
+    !recipeOnly ? shown?.copy : shown?.kind === "plannedRecipe" ? shown.recipeCopy : undefined;
+  const withCopy = (shown: PublicSharedViewDTO, saved: SavedCopyDto): PublicSharedViewDTO =>
+    !recipeOnly
+      ? { ...shown, copy: { saved } }
+      : shown.kind === "plannedRecipe"
+        ? { ...shown, recipeCopy: { saved } }
+        : shown;
   const linkRead = {
     ...trpc.shareLinks.getShared.queryOptions(link ?? skipToken),
     ...SHARED_VIEW_FRESHNESS,
@@ -70,8 +80,8 @@ export function useSharedCopy(source: CopySource | null): SharedCopy {
   const thingRead = trpc.householdShares.copy.queryOptions(thing ?? skipToken);
   const { data: view } = useQuery(linkRead);
   const { data: held } = useQuery(thingRead);
-  const copy = link ? view?.copy : held;
-  const kind = thing?.kind ?? view?.kind ?? "recipe";
+  const copy = link ? copyOf(view) : held;
+  const kind = recipeOnly ? "recipe" : (thing?.kind ?? view?.kind ?? "recipe");
   const [isOpening, setIsOpening] = useState(false);
 
   const answered = {
@@ -79,11 +89,12 @@ export function useSharedCopy(source: CopySource | null): SharedCopy {
       if (link) {
         queryClient.setQueryData<PublicSharedViewDTO>(
           linkRead.queryKey,
-          (old) => old && { ...old, copy: { saved } }
+          (old) => old && withCopy(old, saved)
         );
       } else queryClient.setQueryData(thingRead.queryKey, () => ({ saved }));
-      // Add to plan can save the recipe's copy too, which its Save then opens.
+      // Plan can save the recipe's copy too, which its Save then opens.
       if (saved.kind === "plannedRecipe") {
+        if (link) void queryClient.invalidateQueries({ queryKey: linkRead.queryKey });
         void queryClient.invalidateQueries({
           queryKey: trpc.householdShares.copy.pathKey(),
           predicate: (query) => {
@@ -113,7 +124,7 @@ export function useSharedCopy(source: CopySource | null): SharedCopy {
 
   const reread = async () =>
     link
-      ? (await queryClient.query({ ...linkRead, staleTime: 0 })).copy?.saved
+      ? copyOf(await queryClient.query({ ...linkRead, staleTime: 0 }))?.saved
       : (await queryClient.query({ ...thingRead, staleTime: 0 }))?.saved;
 
   const open = async (go: (saved: SavedCopyDto) => void) => {
@@ -143,7 +154,7 @@ export function useSharedCopy(source: CopySource | null): SharedCopy {
     isPending: linkSave.isPending || thingSave.isPending || isOpening,
     press: (go) => {
       if (saved) void open(go);
-      else if (link) linkSave.mutate(link);
+      else if (link) linkSave.mutate(recipeOnly ? { ...link, recipeOnly } : link);
       else if (thing) thingSave.mutate(thing);
     },
   };

@@ -16,10 +16,7 @@ import type { SharedCopy } from "@norish/shared-react/recipes";
 import type { SavedCopyDto } from "@norish/shared/contracts";
 import { showOwnPlan } from "@norish/shared-react/calendar";
 import { useSharedCopy } from "@norish/shared-react/recipes";
-import {
-  cssFloatingDockPill,
-  cssFloatingPillContentClearance,
-} from "@norish/web/config/css-tokens";
+import { cssFloatingDockPill } from "@norish/web/config/css-tokens";
 
 /** Where the household's copy opens: a plan entry on its day. */
 function copyPath(copy: SavedCopyDto) {
@@ -33,7 +30,7 @@ function copyPath(copy: SavedCopyDto) {
   }
 }
 
-/** The pill itself: Save (or Add to plan), then Open once the household has its copy. */
+/** The pill itself: Save (or Plan), then Open once the household has its copy. */
 function CopyPillButton({ action, className }: { action: SharedCopy; className: string }) {
   const t = useTranslations("recipes.savedCopy");
   const router = useRouter();
@@ -59,24 +56,25 @@ function CopyPillButton({ action, className }: { action: SharedCopy; className: 
   );
 }
 
-/** A Share Link page's one action, bottom-left. */
+/** A Share Link page's Save, or a planned recipe's Save and Plan: the last child of the page's
+ * column, stuck to the screen's bottom in it, bottom-left on a phone and bottom-right wider. */
 export function SharedCopyPill({ token, recipeId }: { token: string; recipeId: string | null }) {
+  const recipe = useSharedCopy({ token, recipeId, recipeOnly: true });
   const action = useSharedCopy({ token, recipeId });
+  const shown = [recipe, action].filter((copy) => copy.available);
 
-  if (!action.available) return null;
+  if (shown.length === 0) return null;
 
   return (
-    <>
-      {/* Room at the end of the page, so the pill never covers its last line. */}
-      <div aria-hidden className="shrink-0" style={{ height: cssFloatingPillContentClearance }} />
-      <div className="pointer-events-none fixed start-4 bottom-[max(env(safe-area-inset-bottom),1rem)] z-50">
-        <CopyPillButton action={action} className="pointer-events-auto" />
-      </div>
-    </>
+    <div className="pointer-events-none sticky bottom-[max(env(safe-area-inset-bottom),1rem)] z-50 mt-auto flex gap-2 md:justify-end">
+      {shown.map((copy) => (
+        <CopyPillButton key={copy.kind} action={copy} className="pointer-events-auto" />
+      ))}
+    </div>
   );
 }
 
-/** Save on a recipe or cookbook seen through a Household Share, and Add to plan beside it from a
+/** Save on a recipe or cookbook seen through a Household Share, and Plan beside it from a
  * shared plan's entry (`entryId`): bottom-left over the nav on a phone, bottom-right wider. */
 export function HouseholdCopyPill({
   kind,

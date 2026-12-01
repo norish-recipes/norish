@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import CookbookCover from "@/components/cookbooks/cookbook-cover";
 import { CardFact } from "@/components/recipes/card-facts";
@@ -15,20 +16,23 @@ import type { PublicCookbookViewDTO } from "@norish/shared/contracts";
 import { addBasePath } from "@norish/shared/lib/base-path";
 import { formatMinutesHM } from "@norish/shared/lib/helpers";
 
-/** A cookbook read through its Share Link: the banner cover, the title and the recipes in it now. */
+/** A cookbook read through its Share Link: the banner cover, the title and the recipes in it now;
+ * `actions` floats at the column's bottom end. */
 export function SharedCookbookPage({
   token,
   cookbook,
+  actions,
 }: {
   token: string;
   cookbook: PublicCookbookViewDTO;
+  actions?: ReactNode;
 }) {
   const t = useTranslations("recipes.cookbooks");
   // CookbookCover prefixes the base path itself.
   const images = cookbook.recipes.flatMap((recipe) => (recipe.image ? [recipe.image] : []));
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-4 pb-10 md:px-6 md:pt-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 pt-4 pb-10 md:px-6 md:pt-6">
       <div className="bg-surface-secondary h-48 overflow-hidden rounded-2xl shadow-md md:h-72">
         <CookbookCover image={cookbook.image} images={images} title={cookbook.title} />
       </div>
@@ -59,6 +63,7 @@ export function SharedCookbookPage({
           ))}
         </ul>
       )}
+      {actions}
     </div>
   );
 }

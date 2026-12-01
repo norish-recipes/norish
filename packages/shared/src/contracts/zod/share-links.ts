@@ -70,7 +70,7 @@ export const AdminShareLinkInventorySchema = ShareLinkInventorySchema.extend({
 
 export const CreateShareLinkInputSchema = z.object({
   target: ShareLinkTargetSchema,
-  expiresIn: ShareLinkExpiryPolicySchema.default("forever"),
+  expiresIn: ShareLinkExpiryPolicySchema.default("1day"),
 });
 
 export const ListShareLinksInputSchema = z.object({
@@ -109,6 +109,11 @@ export const ResolveShareLinkInputSchema = z.object({
 /** A shared page: the link's own target, or with `recipeId` a recipe of the cookbook it names. */
 export const ResolveSharedViewInputSchema = ResolveShareLinkInputSchema.extend({
   recipeId: z.uuid().optional(),
+});
+
+/** A save from a shared page; `recipeOnly` saves a planned recipe's recipe without planning it. */
+export const SaveSharedCopyInputSchema = ResolveSharedViewInputSchema.extend({
+  recipeOnly: z.boolean().optional(),
 });
 
 export const ShareLinkUrlSchema = z.object({
@@ -239,11 +244,13 @@ export const PublicSharedViewSchema = z.discriminatedUnion("kind", [
     cookbook: PublicCookbookViewSchema,
     copy: SharedCopySchema,
   }),
-  /** A planned recipe: where the plan holds it now, and the recipe. */
+  /** A planned recipe: where the plan holds it now, and the recipe; `recipeCopy` saves the recipe
+   * alone, `copy` plans it. */
   z.object({
     kind: z.literal("plannedRecipe"),
     place: PlanPlaceSchema,
     recipe: PublicRecipeViewSchema,
     copy: SharedCopySchema,
+    recipeCopy: SharedCopySchema,
   }),
 ]);

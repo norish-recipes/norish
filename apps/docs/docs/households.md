@@ -42,10 +42,10 @@ The sharing admin can use **Change** to change what is shared and **Extend** to 
 
 Shared recipes and cookbooks appear in the receiving household's Library and search, marked with the sharing household's name. Use the **From** filter to select a household. They are view-only: you cannot favourite, rate, plan, file in a cookbook or share them on. On their page, choose **Save** or **Save cookbook** to make your household's own copy, which stays after the share ends.
 
-In the calendar, use the plan switch to see your plan, the shared plan, or **Both plans**. A recipe opened from a shared plan offers **Save** and **Add to plan**. An entry added from the other household's plan appears once in **Both plans**, marked **You and** the household's name.
+In the calendar, use the plan switch to see your plan, the shared plan, or **Both plans**. A recipe opened from a shared plan offers **Save** and **Plan**. An entry added from the other household's plan appears once in **Both plans**, marked **You and** the household's name.
 
 ## Share links
 
 A Share Link opens a recipe, cookbook or planned recipe for anyone with the link. A planned recipe's page shows its day and slot. Open the recipe, cookbook or planned recipe and choose **Share** on web or **Share link** on mobile. Set an expiry and choose **Create link**. Use **Current links** to manage links for that item, or **Settings**, **Share links** to manage all links and see their kinds.
 
-A signed-in reader from another household can choose **Save** or **Save cookbook**, then **Open copy**. On a planned recipe, choose **Add to plan**, then **Open plan**. When the reader can already use the original, the page offers **Open recipe** or **Open cookbook** instead. On a phone, choose **Open in app** to open a share page in Norish.
+A signed-in reader from another household can choose **Save** or **Save cookbook**, then **Open copy**. On a planned recipe, choose **Save**, then **Open copy**, or **Plan**, then **Open plan**. When the reader can already use the original, the page offers **Open recipe** or **Open cookbook** instead. On a phone, choose **Open in app** to open a share page in Norish.

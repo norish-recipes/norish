@@ -613,7 +613,7 @@
     "openCookbook": "Kookboek openen",
     "notSaved": "Het recept is niet opgeslagen.",
     "cookbookNotSaved": "Het kookboek is niet opgeslagen.",
-    "addToPlan": "Aan planning toevoegen",
+    "plan": "Plannen",
     "openPlan": "Planning openen",
     "notPlanned": "Het recept is niet aan de planning toegevoegd.",
     "sharedBy": "Gedeeld door {name}"

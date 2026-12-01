@@ -34,13 +34,10 @@ function SharedLinkContent({ token, recipeId }: { token: string; recipeId: strin
     // Only a cookbook's recipe is known to be a recipe before it is read.
     return recipeId === null ? <SharedLinkSkeleton /> : <RecipeSkeleton shared />;
   }
+  const actions = <SharedCopyPill recipeId={recipeId} token={token} />;
+
   if (view.kind === "cookbook") {
-    return (
-      <>
-        <SharedCookbookPage cookbook={view.cookbook} token={token} />
-        <SharedCopyPill recipeId={recipeId} token={token} />
-      </>
-    );
+    return <SharedCookbookPage actions={actions} cookbook={view.cookbook} token={token} />;
   }
 
   const heading = view.kind === "plannedRecipe" ? <PlannedForHeading place={view.place} /> : null;
@@ -53,10 +50,9 @@ function SharedLinkContent({ token, recipeId }: { token: string; recipeId: strin
         <AuthLanguageSelector />
       </div>
       <RecipePageTint dishColor={view.recipe.dishColor}>
-        <SharedRecipePageDesktop />
-        <SharedRecipePageMobile heading={heading} />
+        <SharedRecipePageDesktop actions={actions} />
+        <SharedRecipePageMobile actions={actions} heading={heading} />
       </RecipePageTint>
-      <SharedCopyPill recipeId={recipeId} token={token} />
     </SharedRecipeLoaded>
   );
 }

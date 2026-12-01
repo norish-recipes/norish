@@ -613,7 +613,7 @@
     "openCookbook": "Avaa keittokirja",
     "notSaved": "Reseptiä ei tallennettu.",
     "cookbookNotSaved": "Keittokirjaa ei tallennettu.",
-    "addToPlan": "Lisää suunnitelmaan",
+    "plan": "Suunnittele",
     "openPlan": "Avaa suunnitelma",
     "notPlanned": "Reseptiä ei lisätty suunnitelmaan.",
     "sharedBy": "Jakaja: {name}"

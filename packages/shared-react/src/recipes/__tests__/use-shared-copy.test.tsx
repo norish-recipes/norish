@@ -126,7 +126,7 @@ describe("useSharedCopy", () => {
     expect(queryClient.isMutating()).toBe(0);
   });
 
-  it("says only that the recipe was not added to the plan when Add to plan fails", async () => {
+  it("says only that the recipe was not added to the plan when Plan fails", async () => {
     const result = render(view("plannedRecipe", null));
 
     expect(result.current.kind).toBe("plannedRecipe");
@@ -139,6 +139,86 @@ describe("useSharedCopy", () => {
         title: "recipes.savedCopy.notPlanned",
       })
     );
+  });
+
+  describe("Save beside Plan on a planned recipe's link", () => {
+    const ENTRY = { kind: "plannedRecipe", id: "own-entry", date: "2026-12-01" };
+    const planned = (recipeCopy: unknown, entry: unknown = null) => ({
+      kind: "plannedRecipe",
+      copy: { saved: entry },
+      recipeCopy: { saved: recipeCopy },
+    });
+    const renderBoth = (cached: unknown) => {
+      queryClient.setQueryData(keyOf("shareLinks.getShared", { token: "t" }), cached);
+
+      return renderHook(
+        () => ({
+          save: useSharedCopy({ token: "t", recipeOnly: true }),
+          plan: useSharedCopy({ token: "t" }),
+        }),
+        { wrapper: createTestWrapper(queryClient, adapter) }
+      ).result;
+    };
+
+    it("saves the recipe alone, then opens its copy, leaving Plan as it was", async () => {
+      const saves: unknown[] = [];
+
+      serveTRPC(async (path, input) => {
+        if (path !== "shareLinks.save") return planned(null);
+        saves.push(input);
+
+        return { kind: "recipe", id: COPY_ID };
+      });
+      const result = renderBoth(planned(null));
+
+      expect(result.current.save).toMatchObject({ available: true, kind: "recipe", label: "save" });
+      expect(result.current.plan).toMatchObject({ kind: "plannedRecipe", label: "plan" });
+
+      act(() => result.current.save.press(vi.fn()));
+
+      await waitFor(() =>
+        expect(result.current.save.saved).toEqual({ kind: "recipe", id: COPY_ID })
+      );
+      expect(saves).toEqual([{ token: "t", recipeOnly: true }]);
+      expect(result.current.save.label).toBe("open");
+      expect(result.current.plan.saved).toBeNull();
+    });
+
+    it("opens the recipe's copy once Plan saved it too", async () => {
+      let recipeCopy: unknown = null;
+
+      serveTRPC(async (path) => {
+        if (path !== "shareLinks.save") return planned(recipeCopy, recipeCopy && ENTRY);
+        recipeCopy = { kind: "recipe", id: COPY_ID };
+
+        return ENTRY;
+      });
+      const result = renderBoth(planned(null));
+
+      act(() => result.current.plan.press(vi.fn()));
+
+      await waitFor(() =>
+        expect(result.current.save.saved).toEqual({ kind: "recipe", id: COPY_ID })
+      );
+      expect(result.current.plan).toMatchObject({ saved: ENTRY, label: "openPlan" });
+    });
+
+    it("opens the recipe's copy, never the plan entry beside it", async () => {
+      const copy = { kind: "recipe", id: COPY_ID };
+
+      serveTRPC(async () => planned(copy, ENTRY));
+      const result = renderBoth(planned(copy, ENTRY));
+      const go = vi.fn();
+
+      act(() => result.current.save.press(go));
+
+      await waitFor(() => expect(go).toHaveBeenCalledWith(copy));
+      expect(go).toHaveBeenCalledOnce();
+    });
+
+    it("offers no Save of its own on a recipe's link", () => {
+      expect(renderBoth(view("recipe", null)).current.save.available).toBe(false);
+    });
   });
 
   it("opens the plan on the day the household's entry sits on now", async () => {
@@ -190,7 +270,7 @@ describe("useSharedCopy from a Household Share", () => {
     await waitFor(() => expect(result.current.saved).toEqual({ kind: "recipe", id: COPY_ID }));
   });
 
-  it("offers Open copy on the recipe once Add to plan saved its copy", async () => {
+  it("offers Open copy on the recipe once Plan saved its copy", async () => {
     const ENTRY = "123e4567-e89b-12d3-a456-426614174022";
     let recipeCopy: { kind: "recipe"; id: string } | null = null;
 

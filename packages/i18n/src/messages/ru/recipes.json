@@ -613,7 +613,7 @@
     "openCookbook": "Открыть книгу",
     "notSaved": "Рецепт не сохранён.",
     "cookbookNotSaved": "Книга не сохранена.",
-    "addToPlan": "Добавить в план",
+    "plan": "Запланировать",
     "openPlan": "Открыть план",
     "notPlanned": "Рецепт не добавлен в план.",
     "sharedBy": "Поделились: {name}"
