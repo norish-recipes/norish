@@ -52,6 +52,12 @@ vi.mock("@/hooks/use-confirm", () => ({ useConfirm: () => spies.confirm }));
 vi.mock("@/hooks/use-copy-to-clipboard", () => ({
   useCopyToClipboard: () => ({ copy: spies.copy, copied: null }),
 }));
+vi.mock("@/components/copy-field", () => ({
+  CopyField: ({ value, testID }: { value: string; testID: string }) => (
+    <output data-testid={testID}>{value}</output>
+  ),
+}));
+vi.mock("@/lib/after-sheet", () => ({ closeSheet: vi.fn() }));
 vi.mock("@/lib/network/server-url", () => ({
   useServerUrl: () => (path: string) => `https://norish.example${path}`,
 }));
@@ -170,7 +176,7 @@ describe("useShareLinkSheet", () => {
     expect(spies.readLink).not.toHaveBeenCalledWith(expect.any(String), true);
   });
 
-  it("shows only the new link once made, with Copy link and Share in the header", async () => {
+  it("shows only the new link once made, in its link field, with Done in the header", async () => {
     shares.rows = [share("share-1", "active")];
     spies.createShare.mockResolvedValue({ ...share("share-9", "active"), url: "/share/new" });
     const { rerender } = render(<Sheet />);
@@ -182,12 +188,7 @@ describe("useShareLinkSheet", () => {
 
     expect(screen.getByTestId("share-url").textContent).toBe("https://norish.example/share/new");
     expect(screen.queryByTestId("recipe-share-share-1")).toBeNull();
-    expect(sheet.actions.confirm?.label).toBe("recipes.sharePanel.copyLinkButton");
-    expect(sheet.actions.secondary?.map((action) => action.label)).toEqual([
-      "recipes.actions.share",
-    ]);
-
-    await sheet.actions.confirm?.onPress?.();
-    expect(spies.copy).toHaveBeenCalledWith("https://norish.example/share/new", expect.anything());
+    expect(sheet.actions.confirm?.label).toBe("common.actions.done");
+    expect(sheet.actions.secondary).toBeUndefined();
   });
 });

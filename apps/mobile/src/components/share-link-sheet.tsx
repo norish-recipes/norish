@@ -1,8 +1,9 @@
-import type { HeaderAction, SheetActions } from "@/components/modal-header";
+import type { SheetActions } from "@/components/modal-header";
 import type { MenuItem } from "@/components/native-menu";
 import React, { useState } from "react";
 import { Platform, Share, Text, View } from "react-native";
 import { Card } from "@/components/card";
+import { CopyField } from "@/components/copy-field";
 import { IconMenu } from "@/components/icon-menu";
 import { Pill } from "@/components/pill";
 import { SectionLabel } from "@/components/section-label";
@@ -11,6 +12,7 @@ import { SheetScrollView } from "@/components/sheet";
 import { SliceHairline } from "@/components/slice-row";
 import { useConfirm } from "@/hooks/use-confirm";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+import { closeSheet } from "@/lib/after-sheet";
 import { useServerUrl } from "@/lib/network/server-url";
 import { shareEnding } from "@/lib/share-subtitle";
 import { Skeleton } from "heroui-native";
@@ -55,8 +57,9 @@ const useShareT = (): ShareT => {
 export const shareUrl = (url: string) =>
   void Share.share(Platform.OS === "ios" ? { url } : { message: url });
 
-/** A link's status tag and when it ends, then its address in full, as a link panel shows it. */
-export function ShareLinkCard({
+/** A link's status tag and when it ends, then its address in the link field with copy and share
+ * beside it, as a link panel shows it. */
+export function ShareLinkField({
   share,
   url,
 }: {
@@ -70,21 +73,24 @@ export function ShareLinkCard({
   );
 
   return (
-    <Card>
-      <View className="gap-3 p-4">
-        <View className="flex-row items-center gap-2.5">
-          <Pill size="tag" tone={SHARE_STATUS_TONE[share.status]}>
-            {t(`status.${share.status}`)}
-          </Pill>
-          {ending ? <Text className="text-muted text-sm">{ending}</Text> : null}
-        </View>
-        {url ? (
-          <Text selectable className="text-foreground text-[17px] font-medium" testID="share-url">
-            {url}
-          </Text>
-        ) : null}
+    <View className="gap-3">
+      <View className="flex-row items-center gap-2.5 px-2">
+        <Pill size="tag" tone={SHARE_STATUS_TONE[share.status]}>
+          {t(`status.${share.status}`)}
+        </Pill>
+        {ending ? <Text className="text-muted text-sm">{ending}</Text> : null}
       </View>
-    </Card>
+      {url ? (
+        <CopyField
+          link
+          copied="recipes.sharePanel.copySuccess"
+          failed="recipes.sharePanel.copyFailed"
+          label={t("copyLinkButton")}
+          testID="share-url"
+          value={url}
+        />
+      ) : null}
+    </View>
   );
 }
 
@@ -287,8 +293,8 @@ function ShareRowsSkeleton() {
 }
 
 /** One target's Share Links (a recipe, cookbook or planned recipe, `name` its name) for the screen's
- * own sheet: the expiry and the earlier links with Create, then once made only the new link, with
- * Copy link (Copied after a tap) and Share in the header. */
+ * own sheet: the expiry and the earlier links with Create, then once made only the new link in its
+ * field, copied or shared from beside it, and Done. */
 export function useShareLinkSheet(
   target: ShareLinkTargetDto,
   name: string | null | undefined
@@ -300,36 +306,19 @@ export function useShareLinkSheet(
   const toUrl = useServerUrl();
   const { createShare, isCreating } = useShareLinkMutations(target);
   const { shares } = useShareLinksQuery(target);
-  const { copy, copied } = useCopyToClipboard();
   const [expiresIn, setExpiresIn] = useState<Expiry>("1day");
   const [made, setMade] = useState<MadeLink | null>(null);
   // The list's copy once read, so a revoke elsewhere shows.
   const share = made ? (shares.find((each) => each.id === made.id) ?? made) : null;
 
   if (made && share) {
-    const shareAction: HeaderAction = {
-      label: intl.formatMessage({ id: "recipes.actions.share" }),
-      symbol: "square.and.arrow.up",
-      onPress: () => shareUrl(made.url),
-    };
-
     return {
       actions: {
-        secondary: [shareAction],
-        confirm: {
-          label: intl.formatMessage({
-            id: copied === null ? "recipes.sharePanel.copyLinkButton" : "common.status.copied",
-          }),
-          onPress: () =>
-            copy(made.url, {
-              message: "recipes.sharePanel.copySuccess",
-              failed: "recipes.sharePanel.copyFailed",
-            }),
-        },
+        confirm: { label: intl.formatMessage({ id: "common.actions.done" }), onPress: closeSheet },
       },
       body: (
         <SheetScrollView>
-          <ShareLinkCard share={share} url={made.url} />
+          <ShareLinkField share={share} url={made.url} />
         </SheetScrollView>
       ),
     };

@@ -3,10 +3,9 @@ import React from "react";
 import { Card, CardRow } from "@/components/card";
 import { destructiveAction } from "@/components/modal-header";
 import { Pill } from "@/components/pill";
-import { SHARE_STATUS_TONE, ShareLinkCard, shareUrl } from "@/components/share-link-sheet";
+import { SHARE_STATUS_TONE, ShareLinkField } from "@/components/share-link-sheet";
 import { FitSheet } from "@/components/sheet";
 import { useCloseWhenGone } from "@/hooks/use-close-when-gone";
-import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useText } from "@/lib/i18n/use-text";
 import { useServerUrl } from "@/lib/network/server-url";
 import { shareEnding } from "@/lib/share-subtitle";
@@ -37,8 +36,9 @@ export function ShareLinkScreen() {
   return share ? <LinkPanel share={share} /> : null;
 }
 
-/** A working link: its address and end, Copy link in the header and Share, Revoke and Delete link
- * in its menu. An ended one: its status, Reactivate where it may come back, and the red bin. */
+/** A working link: its end and its address in the link field, copied or shared from beside it, with
+ * Revoke and Delete link in the header's menu. An ended one: its status, Reactivate where it may
+ * come back, and the red bin. */
 function LinkPanel({ share }: { share: ShareLinkInventoryDto }) {
   const text = useText();
   const intl = useIntl();
@@ -46,7 +46,6 @@ function LinkPanel({ share }: { share: ShareLinkInventoryDto }) {
   const confirmedWrite = useConfirmedWrite();
   const { isOffline } = useConnectivity();
   const { revokeShare, reactivateShare, deleteShare } = useShareLinkMutations(null);
-  const { copy, copied } = useCopyToClipboard();
   const actions = shareLinkActions(share);
   // Only the server knows the address, so offline there is none to copy or share.
   const stored = useShareLinkUrl(share.id, actions.includes("copy") && !isOffline);
@@ -57,15 +56,6 @@ function LinkPanel({ share }: { share: ShareLinkInventoryDto }) {
   const modal = "settings.user.shareLinks";
 
   const secondary: HeaderAction[] = [
-    ...(url
-      ? [
-          {
-            label: text("recipes.actions.share"),
-            symbol: "square.and.arrow.up" as const,
-            onPress: () => shareUrl(url),
-          },
-        ]
-      : []),
     ...(actions.includes("revoke")
       ? [
           {
@@ -100,33 +90,21 @@ function LinkPanel({ share }: { share: ShareLinkInventoryDto }) {
       disabled: isOffline,
     },
   ];
-  const confirm: HeaderConfirm | undefined = actions.includes("copy")
+  const confirm: HeaderConfirm | undefined = actions.includes("reactivate")
     ? {
-        label: text(copied === null ? "recipes.sharePanel.copyLinkButton" : "common.status.copied"),
-        // Held until the address is read.
-        onPress: url
-          ? () =>
-              copy(url, {
-                message: "recipes.sharePanel.copySuccess",
-                failed: "recipes.sharePanel.copyFailed",
-              })
-          : undefined,
+        label: text(`${modal}.reactivateModal.confirm`),
+        disabled: isOffline,
+        onPress: settingsWrite(
+          () => reactivateShare(share.id, share.version),
+          `reactivate:${share.id}`
+        ),
       }
-    : actions.includes("reactivate")
-      ? {
-          label: text(`${modal}.reactivateModal.confirm`),
-          disabled: isOffline,
-          onPress: settingsWrite(
-            () => reactivateShare(share.id, share.version),
-            `reactivate:${share.id}`
-          ),
-        }
-      : undefined;
+    : undefined;
   const active = share.status === "active";
 
   return (
     <FitSheet confirm={confirm} name="settings-share-link" secondary={secondary} title={share.name}>
-      {active ? <ShareLinkCard share={share} url={url} /> : null}
+      {active ? <ShareLinkField share={share} url={url} /> : null}
       <Card>
         {active ? null : (
           <CardRow first label={text("settings.user.details.status")}>

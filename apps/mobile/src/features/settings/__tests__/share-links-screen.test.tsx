@@ -23,12 +23,16 @@ vi.mock("@/components/card", () => ({
 vi.mock("@/components/card-photo", () => ({ CardPhoto: () => null }));
 vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
 vi.mock("@/components/modal-header", () => ({
-  destructiveAction: (label: string, onPress: () => void) => ({ label, onPress, destructive: true }),
+  destructiveAction: (label: string, onPress: () => void) => ({
+    label,
+    onPress,
+    destructive: true,
+  }),
 }));
 vi.mock("@/components/pill", () => ({ Pill: ({ children }: { children: string }) => children }));
 vi.mock("@/components/share-link-sheet", () => ({
   SHARE_STATUS_TONE: {},
-  ShareLinkCard: ({ url }: { url: string | null }) => `card:${url ?? ""}|`,
+  ShareLinkField: ({ url }: { url: string | null }) => `card:${url ?? ""}|`,
   shareUrl: vi.fn(),
 }));
 vi.mock("@/components/sheet", () => ({
@@ -130,29 +134,17 @@ describe("the Share links page", () => {
 });
 
 describe("a link's panel", () => {
-  it("puts Copy link in the header and Share, Revoke and Delete link in its menu", () => {
+  it("shows the address in its link field, with Revoke and Delete link in the header's menu", () => {
     state.shares = [link("s1", "Soup", "active")];
     state.stored = "/share/abc";
     render(<ShareLinkScreen />);
 
-    expect(state.header.confirm?.label).toBe("recipes.sharePanel.copyLinkButton");
+    expect(state.header.confirm).toBeUndefined();
     expect(state.header.secondary?.map((action) => action.label)).toEqual([
-      "recipes.actions.share",
       "settings.user.shareLinks.revokeModal.confirm",
       "settings.user.shareLinks.deleteModal.confirm",
     ]);
     expect(document.body.textContent).toContain("card:https://n/share/abc|");
-  });
-
-  it("holds Copy link until the address is read, and offers no Share without one", () => {
-    state.shares = [link("s1", "Soup", "active")];
-    state.stored = null;
-    render(<ShareLinkScreen />);
-
-    expect(state.header.confirm?.onPress).toBeUndefined();
-    expect(state.header.secondary?.map((action) => action.label)).not.toContain(
-      "recipes.actions.share"
-    );
   });
 
   it("offers an ended link Reactivate and the red bin, with no address", () => {
