@@ -12,15 +12,15 @@ import type { StartedValkeyContainer } from "@testcontainers/valkey";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
+import { createTestRecipe, getTestDb } from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { createShareLink, getActiveShareLinkByToken } from "@norish/db/repositories/share-links";
 import * as schema from "@norish/db/schema";
+import { startValkey, valkeyUrl } from "@norish/shared-server/__tests__/helpers/valkey";
 import { serverLogger } from "@norish/shared-server/logger";
 import { readKeyFile, resolveMasterKey, writeKeyFile } from "@norish/shared-server/master-key";
 import { getPublisherClient } from "@norish/shared-server/valkey/client";
 
-import { createTestRecipe, getTestDb } from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
-import { startValkey, valkeyUrl } from "../../../shared-server/__tests__/helpers/valkey";
 import { deleteSessionsAndVerifications } from "../../src/secondary-storage";
 
 const AUTH_URL = SERVER_CONFIG.AUTH_URL;

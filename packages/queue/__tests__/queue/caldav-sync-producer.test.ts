@@ -10,8 +10,8 @@ import { Queue } from "bullmq";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import type { CaldavSyncJobData } from "@norish/queue/contracts/job-types";
+import { startValkey, valkeyUrl } from "@norish/shared-server/__tests__/helpers/valkey";
 
-import { startValkey, valkeyUrl } from "../../../shared-server/__tests__/helpers/valkey";
 import { addCaldavSyncJob, isCaldavSyncPending } from "../../src/caldav-sync/producer";
 import { closeWorkers, createWorker } from "../../src/create-worker";
 import { QUEUE_NAMES } from "../../src/queue-names";

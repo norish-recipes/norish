@@ -10,6 +10,17 @@ import defaultUnits from "@norish/config/units.default.json";
 import { ServerConfigKeys } from "@norish/config/zod/server-config";
 import { createRecipeWithRefs, getRecipeFull, updateRecipeWithRefs } from "@norish/db";
 import {
+  createTestUser,
+  getSpellingTexts,
+  inRepositoryTransaction,
+  listTestIngredientIds,
+  mintTestFood,
+  readTestIngredient,
+  setTestIngredients,
+  testHouseholdOf,
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
+import {
   addIngredientAliases,
   findIngredientByAliasId,
   mintIngredientWithAliases,
@@ -34,18 +45,6 @@ import {
   writeResolved,
 } from "@norish/shared-server/ingredients/resolver";
 import { DEFAULT_INGREDIENT_WORDS, ingredientAliasFold } from "@norish/shared/lib/spelling-keys";
-
-import {
-  createTestUser,
-  getSpellingTexts,
-  inRepositoryTransaction,
-  listTestIngredientIds,
-  mintTestFood,
-  readTestIngredient,
-  setTestIngredients,
-  testHouseholdOf,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 
 describe("ingredient resolver", () => {
   const testBase = new RepositoryTestBase("test_ingredient_resolver");

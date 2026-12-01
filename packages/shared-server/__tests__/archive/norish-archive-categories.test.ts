@@ -2,11 +2,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getRecipeFull } from "@norish/db";
+import { createTestUser, testHouseholdOf } from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { listCategoryNamesForHousehold } from "@norish/db/repositories/categories";
 import { addEntry } from "@norish/db/repositories/list-entries";
 
-import { createTestUser, testHouseholdOf } from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 import { writeArchive } from "./norish-fixtures";
 
 vi.mock("@norish/shared-server/media/storage", () => ({

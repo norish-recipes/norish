@@ -10,6 +10,29 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CatalogueActor } from "@norish/shared-server/ingredients/catalogue";
+import {
+  addTestGrocery,
+  addTestPantryIngredient,
+  addTestRecurringGrocery,
+  createTestRecipe,
+  createTestUser,
+  deleteTestRecipeLine,
+  getRecipeIngredients,
+  getSpellingTexts,
+  inRepositoryTransaction,
+  insertTestRecipeLine,
+  joinTestHousehold,
+  listTestIngredientIds,
+  readTestIngredient,
+  readTestSeedSpelling,
+  setTestIngredients,
+  testGroceryFoods,
+  testHouseholdOf,
+  testLineFoods,
+  testLineSpelling,
+  testPantrySpellings,
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { updateGroceries } from "@norish/db/repositories/groceries";
 import { findIngredientByAliasId } from "@norish/db/repositories/ingredient-aliases";
 import {
@@ -39,30 +62,6 @@ import { publishIngredientChangesTo } from "@norish/shared-server/ingredients/ch
 import { resolveGroceryNames } from "@norish/shared-server/ingredients/groceries";
 import { resolveIngredients } from "@norish/shared-server/ingredients/resolver";
 import { ingredientAliasFold } from "@norish/shared/lib/spelling-keys";
-
-import {
-  addTestGrocery,
-  addTestPantryIngredient,
-  addTestRecurringGrocery,
-  createTestRecipe,
-  createTestUser,
-  deleteTestRecipeLine,
-  getRecipeIngredients,
-  getSpellingTexts,
-  inRepositoryTransaction,
-  insertTestRecipeLine,
-  joinTestHousehold,
-  listTestIngredientIds,
-  readTestIngredient,
-  readTestSeedSpelling,
-  setTestIngredients,
-  testGroceryFoods,
-  testHouseholdOf,
-  testLineFoods,
-  testLineSpelling,
-  testPantrySpellings,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 
 // One test makes the rename's spelling write fail; every other call writes as ever.
 vi.mock("@norish/db/repositories/ingredient-catalogue", async (original) => {

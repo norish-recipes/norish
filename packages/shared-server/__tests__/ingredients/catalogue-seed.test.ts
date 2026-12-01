@@ -10,6 +10,20 @@ import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CatalogueActor } from "@norish/shared-server/ingredients/catalogue";
+import {
+  addTestGrocery,
+  addTestSeedSpelling,
+  clearTestSeedState,
+  createTestUser,
+  getSpellingTexts,
+  nameInATestRecipe,
+  readTestIngredient,
+  readTestIngredientNamed,
+  readTestSeedSpelling,
+  setTestSeedSpellingLocale,
+  testHouseholdOf,
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { listAIChanges } from "@norish/db/repositories/ingredient-ai-changes";
 import {
   findIngredientByAliasId,
@@ -47,21 +61,6 @@ import {
 } from "@norish/shared-server/ingredients/seed/junk-pile";
 import { CATALOGUE_LANGUAGES } from "@norish/shared/lib/ingredient-names";
 import { ingredientAliasFold } from "@norish/shared/lib/spelling-keys";
-
-import {
-  addTestGrocery,
-  addTestSeedSpelling,
-  clearTestSeedState,
-  createTestUser,
-  getSpellingTexts,
-  nameInATestRecipe,
-  readTestIngredient,
-  readTestIngredientNamed,
-  readTestSeedSpelling,
-  setTestSeedSpellingLocale,
-  testHouseholdOf,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 
 const excerpt = readFileSync(join(__dirname, "fixtures", "ingredients-taxonomy.txt"), "utf8");
 

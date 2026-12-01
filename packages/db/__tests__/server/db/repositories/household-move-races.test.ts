@@ -35,7 +35,9 @@ import {
   tags,
 } from "@norish/db/schema";
 
+// @boundaries-ignore shared-server depends on db, so db's tests reach its resolver by path
 import { withResolvedIngredients } from "../../../../../shared-server/src/ingredients/recipe-lines";
+// @boundaries-ignore shared-server depends on db, so db's tests reach its resolver by path
 import { resolveAgain } from "../../../../../shared-server/src/ingredients/resolve-again";
 import {
   createTestRecipe,

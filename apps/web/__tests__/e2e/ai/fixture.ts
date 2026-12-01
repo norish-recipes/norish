@@ -1,13 +1,14 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
 
-import type { IdentityProvider } from "../../../../../packages/auth/__tests__/helpers/identity-provider";
-import type { FakeAIProvider } from "../harness/ai-provider";
-import type { SessionCookies } from "../harness/auth";
+import type { IdentityProvider } from "@norish/auth/__tests__/helpers/identity-provider";
 import {
   createIdentityProvider,
   IDP_CLIENT_ID,
-} from "../../../../../packages/auth/__tests__/helpers/identity-provider";
+} from "@norish/auth/__tests__/helpers/identity-provider";
+
+import type { FakeAIProvider } from "../harness/ai-provider";
+import type { SessionCookies } from "../harness/auth";
 import { createFakeAIProvider } from "../harness/ai-provider";
 import { signIn } from "../harness/auth";
 import { hydratingBrowser } from "../harness/hydration";

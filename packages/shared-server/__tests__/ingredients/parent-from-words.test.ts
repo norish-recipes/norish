@@ -6,6 +6,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { CatalogueActor } from "@norish/shared-server/ingredients/catalogue";
+import {
+  addTestSpelling,
+  nameInATestRecipe,
+  testHouseholdOf,
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { listAIChanges } from "@norish/db/repositories/ingredient-ai-changes";
 import {
   applyIngredientSeed,
@@ -14,12 +20,6 @@ import {
 import { listIngredients, setParent } from "@norish/shared-server/ingredients/catalogue";
 import { resolveIngredients } from "@norish/shared-server/ingredients/resolver";
 
-import {
-  addTestSpelling,
-  nameInATestRecipe,
-  testHouseholdOf,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 import { seedEntry, seedEntryIn } from "../helpers/seed-entries";
 
 describe("a mint's parent from the words of its text", () => {

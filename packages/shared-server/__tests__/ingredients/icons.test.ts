@@ -16,6 +16,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import type { CatalogueActor } from "@norish/shared-server/ingredients/catalogue";
 import type { IconSet } from "@norish/shared-server/ingredients/icons";
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
+import {
+  inRepositoryTransaction,
+  testHouseholdOf,
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { deleteCatalogueIngredient } from "@norish/db/repositories/ingredient-catalogue";
 import { listIconCatalogue, setIngredientIcon } from "@norish/db/repositories/ingredient-icons";
 import { lockTree } from "@norish/db/repositories/ingredient-relocation";
@@ -38,12 +43,6 @@ import {
 import { ingredientIcons } from "@norish/shared-server/ingredients/icons";
 import { resolveIngredients } from "@norish/shared-server/ingredients/resolver";
 import { ingredientAliasFold } from "@norish/shared/lib/spelling-keys";
-
-import {
-  inRepositoryTransaction,
-  testHouseholdOf,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 
 // The image provider, drawing a plain square: the cut-out and the store are real.
 const drawer = vi.hoisted(() => ({ drawIngredientIcon: vi.fn() }));

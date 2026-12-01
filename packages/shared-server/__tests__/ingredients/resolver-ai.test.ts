@@ -8,6 +8,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createRecipeWithRefs, getRecipeFull } from "@norish/db";
+import {
+  inRepositoryTransaction,
+  readTestIngredient,
+  readTestIngredientNamed,
+  testHouseholdOf,
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { listAIChanges } from "@norish/db/repositories/ingredient-ai-changes";
 import { findIngredientByAliasId } from "@norish/db/repositories/ingredient-aliases";
 import { deleteCatalogueIngredient } from "@norish/db/repositories/ingredient-catalogue";
@@ -28,13 +35,6 @@ import {
 import { resolveIngredients } from "@norish/shared-server/ingredients/resolver";
 import { askAIAbout } from "@norish/shared-server/ingredients/review";
 
-import {
-  inRepositoryTransaction,
-  readTestIngredient,
-  readTestIngredientNamed,
-  testHouseholdOf,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 import { foodReading, noFoodReading } from "../helpers/ingredient-readings";
 
 vi.mock("@norish/shared-server/ai/runtime/runtime", () => ({

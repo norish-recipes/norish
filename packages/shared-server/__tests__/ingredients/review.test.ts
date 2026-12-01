@@ -13,6 +13,30 @@ import { z } from "zod";
 
 import type { DecisionQuestions } from "@norish/shared-server/ai/runtime/runtime";
 import type { CatalogueActor } from "@norish/shared-server/ingredients/catalogue";
+import {
+  addTestGrocery,
+  addTestPantryIngredient,
+  addTestRecurringGrocery,
+  addTestSpelling,
+  createTestRecipe,
+  createTestUser,
+  getSpellingTexts,
+  inRepositoryTransaction,
+  insertTestRecipeLine,
+  listTestRecipeLinesNamed,
+  mintTestFood,
+  nameInATestRecipe,
+  readTestIngredient,
+  readTestIngredientNamed,
+  readTestRecipeLine,
+  setTestIngredients,
+  testGroceryFoods,
+  testHouseholdOf,
+  testLineAliasIds,
+  testPantrySpellings,
+  testRecipeLineNames,
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { listAIChanges } from "@norish/db/repositories/ingredient-ai-changes";
 import { findIngredientByAliasId } from "@norish/db/repositories/ingredient-aliases";
 import {
@@ -55,30 +79,6 @@ import { onIngredientsMinted } from "@norish/shared-server/ingredients/minted";
 import { findIngredientFor, resolveIngredients } from "@norish/shared-server/ingredients/resolver";
 import { askAIAbout, cleanUpOverWholeCatalogue } from "@norish/shared-server/ingredients/review";
 
-import {
-  addTestGrocery,
-  addTestPantryIngredient,
-  addTestRecurringGrocery,
-  addTestSpelling,
-  createTestRecipe,
-  createTestUser,
-  getSpellingTexts,
-  inRepositoryTransaction,
-  insertTestRecipeLine,
-  listTestRecipeLinesNamed,
-  mintTestFood,
-  nameInATestRecipe,
-  readTestIngredient,
-  readTestIngredientNamed,
-  readTestRecipeLine,
-  setTestIngredients,
-  testGroceryFoods,
-  testHouseholdOf,
-  testLineAliasIds,
-  testPantrySpellings,
-  testRecipeLineNames,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 import { foodReading, noFoodReading, severalReading } from "../helpers/ingredient-readings";
 import { seedEntry, seedEntryIn } from "../helpers/seed-entries";
 

@@ -6,10 +6,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { decrypt } from "@norish/config/crypto";
+import { cleanDatabase, getTestDb } from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { users } from "@norish/db/schema";
-
-import { cleanDatabase, getTestDb } from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 
 const { valkey } = vi.hoisted(() => ({ valkey: new Map<string, string>() }));
 

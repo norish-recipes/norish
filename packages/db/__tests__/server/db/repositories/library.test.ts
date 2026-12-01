@@ -26,6 +26,7 @@ import {
   steps as stepsTable,
 } from "@norish/db/schema";
 
+// @boundaries-ignore shared-server depends on db, so db's tests reach its resolver by path
 import { resolveIngredients } from "../../../../../shared-server/src/ingredients/resolver";
 import {
   attachTestEntry,

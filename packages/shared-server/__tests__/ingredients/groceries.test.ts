@@ -7,11 +7,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createGroceries, createRecipeWithRefs, getRecipeFull } from "@norish/db";
-import { joinHousehold, moveToHouseholdOfOne } from "@norish/db/repositories/households";
-import { deleteCatalogueIngredient } from "@norish/db/repositories/ingredient-catalogue";
-import { groceryParts, resolveGroceryNames } from "@norish/shared-server/ingredients/groceries";
-import { withResolvedIngredients } from "@norish/shared-server/ingredients/recipe-lines";
-
 import {
   addTestGrocery,
   createTestIngredient,
@@ -24,8 +19,12 @@ import {
   readTestSpelling,
   testGroceryFoods,
   testHouseholdOf,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
+import { joinHousehold, moveToHouseholdOfOne } from "@norish/db/repositories/households";
+import { deleteCatalogueIngredient } from "@norish/db/repositories/ingredient-catalogue";
+import { groceryParts, resolveGroceryNames } from "@norish/shared-server/ingredients/groceries";
+import { withResolvedIngredients } from "@norish/shared-server/ingredients/recipe-lines";
 
 describe("grocery names through aliases", () => {
   const testBase = new RepositoryTestBase("test_grocery_aliases");

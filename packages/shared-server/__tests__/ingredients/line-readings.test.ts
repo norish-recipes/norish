@@ -7,6 +7,20 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 
 import { ServerConfigKeys } from "@norish/config/zod/server-config";
 import { createRecipeWithRefs, getRecipeFull } from "@norish/db";
+import {
+  addTestPantryIngredient,
+  addTestSpelling,
+  countTestCatalogueRows,
+  createTestIngredient,
+  createTestUser,
+  householdIdOf,
+  mintTestFood,
+  readTestIngredient,
+  readTestSpelling,
+  testHouseholdOf,
+  testPantrySpellings,
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { addRecipesToCookbook, createCookbook } from "@norish/db/repositories/cookbooks";
 import { joinHousehold, moveToHouseholdOfOne } from "@norish/db/repositories/households";
 import { findRecipeLineAliases } from "@norish/db/repositories/ingredient-aliases";
@@ -21,21 +35,6 @@ import { addPickedToPantry } from "@norish/shared-server/ingredients/pantry";
 import { withResolvedIngredients } from "@norish/shared-server/ingredients/recipe-lines";
 import { foodsToBuy, linesAsRead } from "@norish/shared/lib/line-foods";
 import { nutritionLinesOf } from "@norish/shared/lib/recipe-nutrition";
-
-import {
-  addTestPantryIngredient,
-  addTestSpelling,
-  countTestCatalogueRows,
-  createTestIngredient,
-  createTestUser,
-  householdIdOf,
-  mintTestFood,
-  readTestIngredient,
-  readTestSpelling,
-  testHouseholdOf,
-  testPantrySpellings,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 
 describe("lines read through the reader's catalogue", () => {
   const testBase = new RepositoryTestBase("test_line_readings");

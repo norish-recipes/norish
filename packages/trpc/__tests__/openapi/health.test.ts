@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiKeyRateLimited } from "@norish/auth/api-key-rate-limit";
 
+// @boundaries-ignore the release version lives in the root package.json
 import rootPackage from "../../../../package.json" with { type: "json" };
 import { getOpenApiDocument, handleOpenApiRequest } from "../../src/openapi";
 

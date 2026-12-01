@@ -8,13 +8,13 @@ import type { StartedValkeyContainer } from "@testcontainers/valkey";
 import { Queue } from "bullmq";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 
+import { freezableProxy, startValkey } from "@norish/shared-server/__tests__/helpers/valkey";
 import { recordModelUse, requestSignal } from "@norish/shared-server/ai/runtime/model-use-ledger";
 import {
   getCurrentOperationId,
   runWithOperationContext,
 } from "@norish/shared-server/lib/operation-context";
 
-import { freezableProxy, startValkey } from "../../../shared-server/__tests__/helpers/valkey";
 import {
   cancelRunningJob,
   closeWorkers,

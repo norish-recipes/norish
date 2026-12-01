@@ -7,9 +7,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 import type { User } from "@norish/shared/contracts";
 import type { recipesRealtime } from "@norish/shared/contracts/realtime/recipes";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 
 import type { FakeRealtimeDomain } from "../mocks/realtime";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 
 const mocks = vi.hoisted(() => ({ announce: vi.fn() }));
 
@@ -230,7 +230,7 @@ describe("a gallery upload right after recipes.create", () => {
   });
 
   it("keeps a pending id's files to the account that first uploaded for it", async () => {
-    const { createTestUser } = await import("../../../db/__tests__/helpers/db-test-helpers");
+    const { createTestUser } = await import("@norish/db/__tests__/helpers/db-test-helpers");
     const { getHouseholdIdForUser } = await import("@norish/db/repositories/households");
     const other = { ...(await createTestUser()), isServerAdmin: false } as User;
     const otherHousehold = (await getHouseholdIdForUser(other.id))!;
@@ -253,7 +253,7 @@ describe("a gallery upload right after recipes.create", () => {
   });
 
   it("answers an id another account's recipe holds as not found, like any taken id", async () => {
-    const { createTestUser } = await import("../../../db/__tests__/helpers/db-test-helpers");
+    const { createTestUser } = await import("@norish/db/__tests__/helpers/db-test-helpers");
     const { getHouseholdIdForUser } = await import("@norish/db/repositories/households");
     const other = { ...(await createTestUser()), isServerAdmin: false } as User;
     const asOther = createCaller({

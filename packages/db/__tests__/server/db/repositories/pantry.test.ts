@@ -18,6 +18,7 @@ import {
 } from "@norish/db/repositories/pantry";
 import { ingredients, pantryIngredients, recipes } from "@norish/db/schema";
 
+// @boundaries-ignore shared-server depends on db, so db's tests reach its resolver by path
 import {
   resolveIngredients,
   resolveLineFoods,

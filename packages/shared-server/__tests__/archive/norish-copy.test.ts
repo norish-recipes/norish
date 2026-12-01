@@ -5,6 +5,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 import { getRecipeFull } from "@norish/db";
 import {
+  createTestRecipe,
+  createTestUser,
+  getTestDb,
+  testHouseholdOf,
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
+import {
   addRecipesToCookbook,
   createCookbook,
   getCookbookRow,
@@ -13,14 +20,6 @@ import {
 import { cuisinesForNames } from "@norish/db/repositories/cuisines";
 import { createShareLink, deleteShareLink } from "@norish/db/repositories/share-links";
 import { recipeCuisines, recipes as recipesTable } from "@norish/db/schema";
-
-import {
-  createTestRecipe,
-  createTestUser,
-  getTestDb,
-  testHouseholdOf,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 
 vi.mock("@norish/shared-server/media/storage", () => ({
   saveImageBytes: vi.fn(),

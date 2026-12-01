@@ -8,9 +8,8 @@ import {
   JOIN_CODE_WINDOW_SECONDS,
   returnJoinCodeTry,
 } from "@norish/auth/join-code-rate-limit";
+import { startServer, VALKEY_IMAGE } from "@norish/shared-server/__tests__/helpers/valkey";
 import { getValkeyConnectionOptions } from "@norish/shared-server/valkey/client";
-
-import { startServer, VALKEY_IMAGE } from "../../../shared-server/__tests__/helpers/valkey";
 
 const client = vi.hoisted(() => ({ valkey: null as Valkey | null }));
 

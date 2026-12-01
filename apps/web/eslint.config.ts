@@ -1,9 +1,9 @@
 import { defineConfig } from "eslint/config";
 
-import { baseConfig, restrictEnvAccess } from "../../tooling/eslint/base.ts";
-import { restrictFeatures, restrictTRPC } from "../../tooling/eslint/features.ts";
-import { nextjsConfig } from "../../tooling/eslint/nextjs.ts";
-import { compiledReactConfig, reactConfig } from "../../tooling/eslint/react.ts";
+import { baseConfig, restrictEnvAccess } from "@norish/eslint-config/base";
+import { restrictFeatures, restrictTRPC } from "@norish/eslint-config/features";
+import { nextjsConfig } from "@norish/eslint-config/nextjs";
+import { compiledReactConfig, reactConfig } from "@norish/eslint-config/react";
 
 // Next's app/ file conventions: the files that render or handle a route.
 const nextRouteFiles = [

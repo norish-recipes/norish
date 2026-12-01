@@ -10,11 +10,8 @@ import { PostgreSqlContainer } from "@testcontainers/postgresql";
 import { ValkeyContainer } from "@testcontainers/valkey";
 
 import { setConfig } from "@norish/db/repositories/server-config";
+import { VALKEY_IMAGE, valkeyUrl } from "@norish/shared-server/__tests__/helpers/valkey";
 
-import {
-  VALKEY_IMAGE,
-  valkeyUrl,
-} from "../../../../../packages/shared-server/__tests__/helpers/valkey";
 import { BUILT_BASE_PATH } from "./build";
 import { MASTER_KEY } from "./environment";
 import { connectRepositories, disconnectRepositories } from "./repositories";

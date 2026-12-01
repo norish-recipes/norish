@@ -6,9 +6,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { User } from "@norish/shared/contracts";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { householdShares } from "@norish/db/schema";
-
-import { RepositoryTestBase } from "../../db/__tests__/helpers/repository-test-base";
 
 vi.mock("@norish/shared-server/realtime/groceries", () => import("./mocks/realtime/groceries"));
 vi.mock("@norish/shared-server/realtime/stores", () => import("./mocks/realtime/stores"));
@@ -21,7 +20,7 @@ const NOT_FOUND = { code: "NOT_FOUND", message: "Not found" };
 
 describe("household rows through their routers", () => {
   const testBase = new RepositoryTestBase("test_household_rows_routers");
-  let helpers: typeof import("../../db/__tests__/helpers/db-test-helpers");
+  let helpers: typeof import("@norish/db/__tests__/helpers/db-test-helpers");
   let routers: {
     groceries: typeof import("../src/routers/groceries").groceriesRouter;
     stores: typeof import("../src/routers/stores").storesRouter;
@@ -39,7 +38,7 @@ describe("household rows through their routers", () => {
 
   beforeAll(async () => {
     await testBase.setup();
-    helpers = await import("../../db/__tests__/helpers/db-test-helpers");
+    helpers = await import("@norish/db/__tests__/helpers/db-test-helpers");
     routers = {
       groceries: (await import("../src/routers/groceries")).groceriesRouter,
       stores: (await import("../src/routers/stores")).storesRouter,

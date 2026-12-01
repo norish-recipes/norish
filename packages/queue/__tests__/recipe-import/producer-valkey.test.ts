@@ -10,8 +10,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 
 import type { PermissionLevel } from "@norish/config/zod/server-config";
 import type { RecipeImportJobData } from "@norish/queue/contracts/job-types";
+import { startValkey, valkeyUrl } from "@norish/shared-server/__tests__/helpers/valkey";
 
-import { startValkey, valkeyUrl } from "../../../shared-server/__tests__/helpers/valkey";
 import { QUEUE_NAMES } from "../../src/queue-names";
 import { addImportJob } from "../../src/recipe-import/producer";
 import { getBullConnectionOptions } from "../../src/valkey/bullmq";

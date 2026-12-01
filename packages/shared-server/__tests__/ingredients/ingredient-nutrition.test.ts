@@ -12,6 +12,15 @@ import type { NutritionCodes } from "@norish/db/schema";
 import type { SourceTable } from "@norish/shared-server/ingredients/nutrition/source-table";
 import { createRecipeWithRefs, getRecipeFull } from "@norish/db";
 import {
+  addTestSpelling,
+  clearTestSeedState,
+  createTestUser,
+  joinTestHousehold,
+  mintTestFood,
+  testHouseholdOf,
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
+import {
   saveNutritionCorrection,
   saveNutritionEstimate,
 } from "@norish/db/repositories/ingredient-nutrition";
@@ -51,16 +60,6 @@ import {
 import { withResolvedIngredients } from "@norish/shared-server/ingredients/recipe-lines";
 import { buildCatalogueExport } from "@norish/shared-server/ingredients/seed/catalogue-export";
 import { ingredientAliasFold } from "@norish/shared/lib/spelling-keys";
-
-import {
-  addTestSpelling,
-  clearTestSeedState,
-  createTestUser,
-  joinTestHousehold,
-  mintTestFood,
-  testHouseholdOf,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 
 const estimator = vi.hoisted(() => ({ estimateFoodFacts: vi.fn() }));
 

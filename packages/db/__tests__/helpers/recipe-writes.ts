@@ -10,6 +10,7 @@ import { getHouseholdIdForUser } from "@norish/db/repositories/households";
 import { recipeHouseholdId } from "@norish/db/repositories/list-entries";
 import * as repository from "@norish/db/repositories/recipes";
 
+// @boundaries-ignore shared-server depends on db, so db's tests reach its resolver by path
 import { withResolvedIngredients } from "../../../shared-server/src/ingredients/recipe-lines";
 
 /** The household lines resolve in: the recipe's, else its Owner's (ADR-0042). */

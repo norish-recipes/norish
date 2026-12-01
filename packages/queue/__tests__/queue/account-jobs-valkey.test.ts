@@ -7,8 +7,9 @@ import type { StartedValkeyContainer } from "@testcontainers/valkey";
 import { Queue } from "bullmq";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 
+import { startValkey, valkeyUrl } from "@norish/shared-server/__tests__/helpers/valkey";
+
 import type { QueueName } from "../../src/queue-names";
-import { startValkey, valkeyUrl } from "../../../shared-server/__tests__/helpers/valkey";
 import { ACCOUNT_QUEUES, AccountGoneError } from "../../src/account-jobs";
 import { addCaldavSyncJob } from "../../src/caldav-sync/producer";
 import { closeWorkers, createWorker } from "../../src/create-worker";

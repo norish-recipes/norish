@@ -13,13 +13,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { masterKeyFingerprint } from "@norish/config/crypto";
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { getMasterKeyFingerprint } from "@norish/db/repositories/master-key";
+import { startValkey, valkeyUrl } from "@norish/shared-server/__tests__/helpers/valkey";
 import { serverLogger } from "@norish/shared-server/logger";
 import { readKeyFile, resolveMasterKey } from "@norish/shared-server/master-key";
 import { getPublisherClient } from "@norish/shared-server/valkey/client";
 
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
-import { startValkey, valkeyUrl } from "../../../shared-server/__tests__/helpers/valkey";
 import { deleteSessionsAndVerifications } from "../../src/secondary-storage";
 
 const AUTH_URL = SERVER_CONFIG.AUTH_URL;

@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 
 const addCaldavSyncJob = vi.hoisted(() => vi.fn());
 
@@ -17,7 +17,7 @@ vi.mock("@norish/queue/registry", () => ({ getQueues: () => ({ caldavSync: {} })
 
 describe("CalDAV bulk sync across households", () => {
   const testBase = new RepositoryTestBase("test_caldav_sync_households");
-  let helpers: typeof import("../../../db/__tests__/helpers/db-test-helpers");
+  let helpers: typeof import("@norish/db/__tests__/helpers/db-test-helpers");
   let planned: typeof import("@norish/db/repositories/planned-items");
   let statuses: typeof import("@norish/db/repositories/caldav-sync-status");
   let households: typeof import("@norish/db/repositories/households");
@@ -28,7 +28,7 @@ describe("CalDAV bulk sync across households", () => {
 
   beforeAll(async () => {
     await testBase.setup();
-    helpers = await import("../../../db/__tests__/helpers/db-test-helpers");
+    helpers = await import("@norish/db/__tests__/helpers/db-test-helpers");
     planned = await import("@norish/db/repositories/planned-items");
     statuses = await import("@norish/db/repositories/caldav-sync-status");
     households = await import("@norish/db/repositories/households");

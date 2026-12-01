@@ -15,11 +15,11 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { authSecret, initMasterKey } from "@norish/config/crypto";
 import { openBase64MasterKey } from "@norish/config/testing";
+import { VALKEY_IMAGE, valkeyUrl } from "@norish/shared-server/__tests__/helpers/valkey";
 import { getValkeyConnectionOptions } from "@norish/shared-server/valkey/client";
 import { DEMO_REFUSAL } from "@norish/shared/contracts/demo";
 
 import type { Identity } from "../helpers/identity-provider";
-import { VALKEY_IMAGE, valkeyUrl } from "../../../shared-server/__tests__/helpers/valkey";
 import { deleteSessionsAndVerifications } from "../../src/secondary-storage";
 import { createIdentityProvider, IDP_CLIENT_ID } from "../helpers/identity-provider";
 

@@ -4,11 +4,10 @@
 import { handleOAuthUserInfo } from "better-auth/oauth2";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { cleanDatabase } from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { getHouseholdForUser } from "@norish/db/repositories/households";
 import { getUserRoleFlags } from "@norish/db/repositories/users";
-
-import { cleanDatabase } from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 
 const { valkey } = vi.hoisted(() => ({ valkey: new Map<string, string>() }));
 

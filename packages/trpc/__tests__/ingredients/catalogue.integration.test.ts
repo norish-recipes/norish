@@ -4,8 +4,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { User } from "@norish/shared/contracts";
-
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 
 vi.mock(
   "@norish/shared-server/realtime/ingredients",
@@ -14,7 +13,7 @@ vi.mock(
 
 describe("the Ingredients procedures in two households", () => {
   const testBase = new RepositoryTestBase("test_ingredients_routers");
-  let helpers: typeof import("../../../db/__tests__/helpers/db-test-helpers");
+  let helpers: typeof import("@norish/db/__tests__/helpers/db-test-helpers");
   let router: typeof import("../../src/routers/ingredients").ingredientsRouter;
   let households: typeof import("@norish/db/repositories/households");
   let seed: typeof import("@norish/db/repositories/ingredient-seed");
@@ -25,7 +24,7 @@ describe("the Ingredients procedures in two households", () => {
 
   beforeAll(async () => {
     await testBase.setup();
-    helpers = await import("../../../db/__tests__/helpers/db-test-helpers");
+    helpers = await import("@norish/db/__tests__/helpers/db-test-helpers");
     router = (await import("../../src/routers/ingredients")).ingredientsRouter;
     households = await import("@norish/db/repositories/households");
     seed = await import("@norish/db/repositories/ingredient-seed");

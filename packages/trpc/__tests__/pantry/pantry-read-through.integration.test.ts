@@ -4,14 +4,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { User } from "@norish/shared/contracts";
-
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 
 vi.mock("@norish/shared-server/realtime/pantry", () => import("../mocks/realtime/pantry"));
 
 describe("the Pantry kept from another household's recipe line", () => {
   const testBase = new RepositoryTestBase("test_pantry_read_through");
-  let helpers: typeof import("../../../db/__tests__/helpers/db-test-helpers");
+  let helpers: typeof import("@norish/db/__tests__/helpers/db-test-helpers");
   let router: typeof import("../../src/routers/pantry").pantryRouter;
   let households: typeof import("@norish/db/repositories/households");
   let author: User;
@@ -19,7 +18,7 @@ describe("the Pantry kept from another household's recipe line", () => {
 
   beforeAll(async () => {
     await testBase.setup();
-    helpers = await import("../../../db/__tests__/helpers/db-test-helpers");
+    helpers = await import("@norish/db/__tests__/helpers/db-test-helpers");
     router = (await import("../../src/routers/pantry")).pantryRouter;
     households = await import("@norish/db/repositories/households");
   });

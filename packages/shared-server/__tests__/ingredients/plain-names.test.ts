@@ -9,6 +9,15 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CatalogueActor } from "@norish/shared-server/ingredients/catalogue";
+import {
+  addTestSpelling,
+  getSpellingTexts,
+  nameInATestRecipe,
+  readTestIngredient,
+  setTestIngredients,
+  testHouseholdOf,
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { listAIChanges } from "@norish/db/repositories/ingredient-ai-changes";
 import { adoptPlainName, insertSeededIngredient } from "@norish/db/repositories/ingredient-seed";
 import { generateStructured } from "@norish/shared-server/ai/runtime/runtime";
@@ -18,16 +27,6 @@ import { markDistinct, renameIngredient } from "@norish/shared-server/ingredient
 import { giveItsPlainName } from "@norish/shared-server/ingredients/plain-names";
 import { resolveIngredients } from "@norish/shared-server/ingredients/resolver";
 import { ingredientAliasFold } from "@norish/shared/lib/spelling-keys";
-
-import {
-  addTestSpelling,
-  getSpellingTexts,
-  nameInATestRecipe,
-  readTestIngredient,
-  setTestIngredients,
-  testHouseholdOf,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 
 vi.mock("@norish/shared-server/ai/runtime/runtime", () => ({
   decide: vi.fn(),

@@ -11,7 +11,8 @@ import { Queue } from "bullmq";
 import Valkey from "ioredis";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 
-import { startValkey, valkeyUrl } from "../../../shared-server/__tests__/helpers/valkey";
+import { startValkey, valkeyUrl } from "@norish/shared-server/__tests__/helpers/valkey";
+
 import { QUEUE_NAMES } from "../../src/queue-names";
 import { closeAllQueues, EVENTS_MAX_LEN, getQueues, initializeQueues } from "../../src/registry";
 import { closeBullConnection, getBullConnectionOptions } from "../../src/valkey/bullmq";

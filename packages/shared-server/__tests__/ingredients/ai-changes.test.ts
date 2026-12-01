@@ -11,6 +11,22 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 import type { CatalogueActor } from "@norish/shared-server/ingredients/catalogue";
 import {
+  backdateTestAIChanges,
+  createTestRecipe,
+  createTestUser,
+  getRecipeIngredients,
+  inRepositoryTransaction,
+  insertTestRecipeLine,
+  joinTestHousehold,
+  listTestAIChanges,
+  nameInATestRecipe,
+  readTestIngredient,
+  readTestSeedSpelling,
+  setTestIngredients,
+  testHouseholdOf,
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
+import {
   listAIChanges,
   recordAIChange,
   sweepAIChanges,
@@ -40,23 +56,6 @@ import {
   mergeIngredients,
 } from "@norish/shared-server/ingredients/catalogue";
 import { resolveIngredients } from "@norish/shared-server/ingredients/resolver";
-
-import {
-  backdateTestAIChanges,
-  createTestRecipe,
-  createTestUser,
-  getRecipeIngredients,
-  inRepositoryTransaction,
-  insertTestRecipeLine,
-  joinTestHousehold,
-  listTestAIChanges,
-  nameInATestRecipe,
-  readTestIngredient,
-  readTestSeedSpelling,
-  setTestIngredients,
-  testHouseholdOf,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 
 vi.mock("@norish/shared-server/config/server-config-loader", async (importOriginal) => ({
   ...(await importOriginal<object>()),

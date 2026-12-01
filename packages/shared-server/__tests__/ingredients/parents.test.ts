@@ -8,6 +8,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { CatalogueActor } from "@norish/shared-server/ingredients/catalogue";
+import { addTestGrocery, testHouseholdOf } from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import {
   fileIngredient,
   listInheritedAisleLinks,
@@ -27,9 +29,6 @@ import {
 import { addToPantry } from "@norish/shared-server/ingredients/pantry";
 import { resolveIngredients } from "@norish/shared-server/ingredients/resolver";
 import { pantryIngredientFor } from "@norish/shared/lib/pantry";
-
-import { addTestGrocery, testHouseholdOf } from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 
 const GROENTE = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const KOEL = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";

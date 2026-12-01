@@ -3,9 +3,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 import type { CatalogueActor } from "@norish/shared-server/ingredients/catalogue";
 import { getRecipeFull } from "@norish/db";
+import { testHouseholdOf } from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 
-import { testHouseholdOf } from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 import { writeArchive } from "./norish-fixtures";
 
 vi.mock("@norish/shared-server/media/storage", () => ({

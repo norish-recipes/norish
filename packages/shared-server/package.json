@@ -83,7 +83,8 @@
     "./realtime/stores": "./src/realtime/stores.ts",
     "./valkey/client": "./src/valkey/client.ts",
     "./valkey/token": "./src/valkey/token.ts",
-    "./valkey/url": "./src/valkey/url.ts"
+    "./valkey/url": "./src/valkey/url.ts",
+    "./__tests__/*": "./__tests__/*.ts"
   },
   "scripts": {
     "build": "rm -rf dist && pnpm exec tsc -p tsconfig.json --noCheck",

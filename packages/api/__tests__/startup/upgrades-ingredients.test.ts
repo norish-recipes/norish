@@ -7,20 +7,6 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { upgradeIngredients } from "@norish/api/startup/upgrades/before-0-25-ingredients";
-import { deleteAccount } from "@norish/db/repositories/households";
-import {
-  applyIngredientSeed,
-  listSeededIngredientIds,
-} from "@norish/db/repositories/ingredient-seed";
-import {
-  createStore,
-  findBestIngredientStorePreference,
-  getIngredientStorePreference,
-} from "@norish/db/repositories/stores";
-import { listParkedLinks } from "@norish/db/repositories/upgrades";
-import { forgetSpellingRules } from "@norish/shared-server/ingredients/resolver";
-import { updateIngredientSeedState } from "@norish/shared-server/ingredients/seed/catalogue-seed";
-
 import {
   addTestAisleLink,
   addTestGrocery,
@@ -42,9 +28,22 @@ import {
   testHouseholdOf,
   testLineFoodNames,
   testPantrySpellings,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
-import { seedEntry } from "../../../shared-server/__tests__/helpers/seed-entries";
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
+import { deleteAccount } from "@norish/db/repositories/households";
+import {
+  applyIngredientSeed,
+  listSeededIngredientIds,
+} from "@norish/db/repositories/ingredient-seed";
+import {
+  createStore,
+  findBestIngredientStorePreference,
+  getIngredientStorePreference,
+} from "@norish/db/repositories/stores";
+import { listParkedLinks } from "@norish/db/repositories/upgrades";
+import { seedEntry } from "@norish/shared-server/__tests__/helpers/seed-entries";
+import { forgetSpellingRules } from "@norish/shared-server/ingredients/resolver";
+import { updateIngredientSeedState } from "@norish/shared-server/ingredients/seed/catalogue-seed";
 
 describe("the upgrade of ingredients from before 0.25", () => {
   const testBase = new RepositoryTestBase("test_upgrade_ingredients");

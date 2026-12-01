@@ -5,7 +5,8 @@
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
+
 import { AccountGoneError } from "../../src/account-jobs";
 
 const handlers = vi.hoisted(() => ({
@@ -38,7 +39,7 @@ vi.mock("@norish/shared-server/realtime/caldav", () => ({ caldav: { publish: vi.
 
 describe("the CalDAV sync worker", () => {
   const testBase = new RepositoryTestBase("test_caldav_sync_worker");
-  let helpers: typeof import("../../../db/__tests__/helpers/db-test-helpers");
+  let helpers: typeof import("@norish/db/__tests__/helpers/db-test-helpers");
   let planned: typeof import("@norish/db/repositories/planned-items");
   let statuses: typeof import("@norish/db/repositories/caldav-sync-status");
   let households: typeof import("@norish/db/repositories/households");
@@ -49,7 +50,7 @@ describe("the CalDAV sync worker", () => {
 
   beforeAll(async () => {
     await testBase.setup();
-    helpers = await import("../../../db/__tests__/helpers/db-test-helpers");
+    helpers = await import("@norish/db/__tests__/helpers/db-test-helpers");
     planned = await import("@norish/db/repositories/planned-items");
     statuses = await import("@norish/db/repositories/caldav-sync-status");
     households = await import("@norish/db/repositories/households");

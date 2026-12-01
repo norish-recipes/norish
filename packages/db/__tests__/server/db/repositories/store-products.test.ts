@@ -22,6 +22,7 @@ import {
 import { deleteStore } from "@norish/db/repositories/stores";
 import { groceries, storeProductLinks, storeProducts, stores } from "@norish/db/schema";
 
+// @boundaries-ignore shared-server depends on db, so db's tests reach its resolver by path
 import { resolveIngredients } from "../../../../../shared-server/src/ingredients/resolver";
 import { createTestUser, getTestDb, testHouseholdOf } from "../../../helpers/db-test-helpers";
 import { RepositoryTestBase } from "../../../helpers/repository-test-base";

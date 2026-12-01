@@ -5,9 +5,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 import type { User } from "@norish/shared/contracts";
 import type { listsRealtime } from "@norish/shared/contracts/realtime/lists";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 
 import type { FakeRealtimeDomain } from "../mocks/realtime";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 
 vi.mock("@norish/db/repositories/household-shares", () => import("../mocks/household-shares"));
 vi.mock("@norish/shared-server/realtime/lists", () => import("../mocks/realtime/lists"));
@@ -16,7 +16,7 @@ vi.mock("@norish/shared-server/realtime/households", () => import("../mocks/real
 
 describe("the lists router", () => {
   const testBase = new RepositoryTestBase("test_lists_router");
-  let helpers: typeof import("../../../db/__tests__/helpers/db-test-helpers");
+  let helpers: typeof import("@norish/db/__tests__/helpers/db-test-helpers");
   let listsRouter: typeof import("../../src/routers/lists").listsRouter;
   let households: typeof import("@norish/db/repositories/households");
   let serverConfig: typeof import("@norish/db/repositories/server-config");
@@ -27,7 +27,7 @@ describe("the lists router", () => {
 
   beforeAll(async () => {
     await testBase.setup();
-    helpers = await import("../../../db/__tests__/helpers/db-test-helpers");
+    helpers = await import("@norish/db/__tests__/helpers/db-test-helpers");
     ({ listsRouter } = await import("../../src/routers/lists"));
     households = await import("@norish/db/repositories/households");
     serverConfig = await import("@norish/db/repositories/server-config");

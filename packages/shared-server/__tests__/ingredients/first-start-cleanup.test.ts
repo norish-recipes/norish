@@ -8,25 +8,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import {
-  addIngredientAliases,
-  mintIngredientWithAliases,
-} from "@norish/db/repositories/ingredient-aliases";
-import { addToJunkPile } from "@norish/db/repositories/ingredient-junk-pile";
-import {
-  applyIngredientSeed,
-  listSeededIngredientIds,
-} from "@norish/db/repositories/ingredient-seed";
-import { parentByAI } from "@norish/shared-server/ingredients/ai-changes";
-import { markDistinct, setParent } from "@norish/shared-server/ingredients/catalogue";
-import { forgetSpellingRules } from "@norish/shared-server/ingredients/resolver";
-import { updateIngredientSeedState } from "@norish/shared-server/ingredients/seed/catalogue-seed";
-import {
-  CLEANUP_VERSION,
-  cleanUpCatalogueOnFirstStart,
-} from "@norish/shared-server/ingredients/seed/first-start-cleanup";
-import { ingredientAliasFold } from "@norish/shared/lib/spelling-keys";
-
-import {
   addTestGrocery,
   addTestPantryIngredient,
   addTestRecurringGrocery,
@@ -46,8 +27,27 @@ import {
   testHouseholdOf,
   testLineFoodNames,
   testPantrySpellings,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
+import {
+  addIngredientAliases,
+  mintIngredientWithAliases,
+} from "@norish/db/repositories/ingredient-aliases";
+import { addToJunkPile } from "@norish/db/repositories/ingredient-junk-pile";
+import {
+  applyIngredientSeed,
+  listSeededIngredientIds,
+} from "@norish/db/repositories/ingredient-seed";
+import { parentByAI } from "@norish/shared-server/ingredients/ai-changes";
+import { markDistinct, setParent } from "@norish/shared-server/ingredients/catalogue";
+import { forgetSpellingRules } from "@norish/shared-server/ingredients/resolver";
+import { updateIngredientSeedState } from "@norish/shared-server/ingredients/seed/catalogue-seed";
+import {
+  CLEANUP_VERSION,
+  cleanUpCatalogueOnFirstStart,
+} from "@norish/shared-server/ingredients/seed/first-start-cleanup";
+import { ingredientAliasFold } from "@norish/shared/lib/spelling-keys";
+
 import { seedEntry } from "../helpers/seed-entries";
 
 describe("the first-start cleanup", () => {

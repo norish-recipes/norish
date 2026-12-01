@@ -4,9 +4,9 @@ import type Valkey from "ioredis";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
+import { startServer, VALKEY_IMAGE } from "@norish/shared-server/__tests__/helpers/valkey";
 import { DEMO_RATE_LIMITED } from "@norish/shared/contracts/demo";
 
-import { startServer, VALKEY_IMAGE } from "../../../shared-server/__tests__/helpers/valkey";
 import { procedureAt } from "./procedure-at";
 
 const client = vi.hoisted(() => ({ calls: 0 }));

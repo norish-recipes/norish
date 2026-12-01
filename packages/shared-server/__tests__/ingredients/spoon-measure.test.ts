@@ -10,9 +10,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { RecipeListContext } from "@norish/db/repositories/recipes";
 import type { LineJoin } from "@norish/shared/lib/line-foods";
 import { ServerConfigKeys } from "@norish/config/zod/server-config";
-import { deleteConfig, setConfig } from "@norish/db/repositories/server-config";
-import { spoonMeasureFor } from "@norish/shared-server/ingredients/nutrition/spoon-measure";
-
 import {
   createTestIngredient,
   createTestRecipe,
@@ -22,8 +19,10 @@ import {
   insertTestRecipeLine,
   joinTestHousehold,
   testHouseholdOf,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
+import { deleteConfig, setConfig } from "@norish/db/repositories/server-config";
+import { spoonMeasureFor } from "@norish/shared-server/ingredients/nutrition/spoon-measure";
 
 describe("the measure a spoon weight is shown in", () => {
   const testBase = new RepositoryTestBase("test_spoon_measure");

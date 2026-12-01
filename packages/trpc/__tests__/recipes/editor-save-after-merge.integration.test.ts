@@ -6,8 +6,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { User } from "@norish/shared/contracts";
-
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 
 vi.mock("@norish/shared-server/realtime/recipes", () => import("../mocks/realtime/recipes"));
 vi.mock("@norish/shared-server/realtime/lists", () => import("../mocks/realtime/lists"));

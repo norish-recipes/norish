@@ -10,6 +10,16 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { CatalogueActor } from "@norish/shared-server/ingredients/catalogue";
 import { createRecipeWithRefs, getRecipeFull } from "@norish/db";
+import {
+  addTestGrocery,
+  clearTestSeedState,
+  mintTestFood,
+  nameInATestRecipe,
+  readTestIngredient,
+  setTestIngredients,
+  testHouseholdOf,
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { listAIChanges } from "@norish/db/repositories/ingredient-ai-changes";
 import {
   applyIngredientSeed,
@@ -23,16 +33,6 @@ import { RUNG_VERSION } from "@norish/shared-server/ingredients/resolver";
 import { readIngredientSeedState } from "@norish/shared-server/ingredients/seed/catalogue-seed";
 import { recheckUndecidedMintsOnRungChange } from "@norish/shared-server/ingredients/seed/recheck-mints";
 
-import {
-  addTestGrocery,
-  clearTestSeedState,
-  mintTestFood,
-  nameInATestRecipe,
-  readTestIngredient,
-  setTestIngredients,
-  testHouseholdOf,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 import { seedEntry } from "../helpers/seed-entries";
 
 describe("looking at old undecided mints again", () => {

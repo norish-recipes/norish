@@ -6,6 +6,23 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CatalogueActor } from "@norish/shared-server/ingredients/catalogue";
+import {
+  addTestGrocery,
+  clearTestSeedState,
+  createTestRecipe,
+  firstSpellingId,
+  getSpellingTexts,
+  inRepositoryTransaction,
+  insertTestRecipeLine,
+  listTestIngredientsNamed,
+  mintTestFood,
+  readTestIngredientNamed,
+  setTestIngredients,
+  testGroceryFoods,
+  testHouseholdOf,
+  testLineFoodNames,
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { updateGroceries } from "@norish/db/repositories/groceries";
 import { addIngredientAliases } from "@norish/db/repositories/ingredient-aliases";
 import { addToJunkPile, listJunkFolds } from "@norish/db/repositories/ingredient-junk-pile";
@@ -29,23 +46,6 @@ import { resolveIngredients } from "@norish/shared-server/ingredients/resolver";
 import { checkSpellingsOf } from "@norish/shared-server/ingredients/spelling-check";
 import { ingredientAliasFold } from "@norish/shared/lib/spelling-keys";
 
-import {
-  addTestGrocery,
-  clearTestSeedState,
-  createTestRecipe,
-  firstSpellingId,
-  getSpellingTexts,
-  inRepositoryTransaction,
-  insertTestRecipeLine,
-  listTestIngredientsNamed,
-  mintTestFood,
-  readTestIngredientNamed,
-  setTestIngredients,
-  testGroceryFoods,
-  testHouseholdOf,
-  testLineFoodNames,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 import { seedEntry } from "../helpers/seed-entries";
 
 vi.mock("@norish/shared-server/ai/runtime/runtime", () => ({

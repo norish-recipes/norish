@@ -3,15 +3,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { User } from "@norish/shared/contracts";
-
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 
 vi.mock("@norish/shared-server/realtime/groceries", () => import("../mocks/realtime/groceries"));
 vi.mock("@norish/shared-server/realtime/stores", () => import("../mocks/realtime/stores"));
 
 describe("bulk removals", () => {
   const testBase = new RepositoryTestBase("test_bulk_removals");
-  let helpers: typeof import("../../../db/__tests__/helpers/db-test-helpers");
+  let helpers: typeof import("@norish/db/__tests__/helpers/db-test-helpers");
   let groceriesRouter: typeof import("../../src/routers/groceries").groceriesRouter;
   let storesRouter: typeof import("../../src/routers/stores").storesRouter;
   let realtime: typeof import("../mocks/realtime/groceries").groceries;
@@ -26,7 +25,7 @@ describe("bulk removals", () => {
 
   beforeAll(async () => {
     await testBase.setup();
-    helpers = await import("../../../db/__tests__/helpers/db-test-helpers");
+    helpers = await import("@norish/db/__tests__/helpers/db-test-helpers");
     groceriesRouter = (await import("../../src/routers/groceries")).groceriesRouter;
     storesRouter = (await import("../../src/routers/stores")).storesRouter;
     realtime = (await import("../mocks/realtime/groceries")).groceries;
