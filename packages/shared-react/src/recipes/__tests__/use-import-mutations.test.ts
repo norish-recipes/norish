@@ -3,7 +3,12 @@ import { TRPCClientError } from "@trpc/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PendingRecipeDTO } from "@norish/shared/contracts";
-import { createTestQueryClient, createTestWrapper } from "@norish/shared-react/platform/testing";
+import {
+  createTestQueryClient,
+  createTestWrapper,
+  fakePlatformAdapter,
+  sendRateLimited,
+} from "@norish/shared-react/platform/testing";
 
 import { useImportMutations } from "../use-import-mutations";
 
@@ -199,6 +204,25 @@ describe("useImportMutations", () => {
 
     expect(pendingIds()).toEqual([]);
     expect(onError).toHaveBeenCalledExactlyOnceWith(refused, "importFromUrl");
+  });
+
+  it("sends a kept error's import through the link quietly, and toasts one it doesn't keep", async () => {
+    const adapter = fakePlatformAdapter();
+    const result = renderHook(() => useImportMutations(), {
+      wrapper: createTestWrapper(queryClient, adapter),
+    }).result;
+
+    server.importFromImages.mockImplementation((_input, options?: { context?: object }) =>
+      sendRateLimited("recipes.importFromImages", { ...options?.context })
+    );
+
+    act(() => result.current.importRecipeFromImages([new Blob(["a"])], { keeps: () => true }));
+    await settled();
+    expect(adapter.toast.show).not.toHaveBeenCalled();
+
+    act(() => result.current.importRecipeFromImages([new Blob(["a"])]));
+    await settled();
+    expect(adapter.toast.show).toHaveBeenCalledOnce();
   });
 
   it("says when the server queued an import, not when the household already holds it", async () => {
