@@ -34,4 +34,5 @@ appId: dev.norish.app
       id: settings-tokens-item-${output.token}
     timeout: 20000
 - evalScript: ${output.tokens = json(http.get(NORISH_PROXY_CONTROL_URL + '/tokens?is=' + encodeURIComponent('["tiktok.com"]')).body).is}
-- assertVisible: tiktok.com
+# The row is one button, so its label holds the domain with the rest of the row.
+- assertVisible: .*tiktok\.com.*
