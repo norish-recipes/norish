@@ -668,13 +668,12 @@ const convertMeasurements = authedProcedure
       }
     };
 
-    Promise.resolve()
-      .then(async () => {
-        if (withAI) await assertAIEnabled();
-        await assertRecipeAccess(ctx, recipeId, "edit");
+    (async () => {
+      if (withAI) await assertAIEnabled();
+      await assertRecipeAccess(ctx, recipeId, "edit");
 
-        return getRecipeFull(recipeId);
-      })
+      return getRecipeFull(recipeId);
+    })()
       .then((recipe) => {
         if (!recipe) {
           throw new TRPCError({
