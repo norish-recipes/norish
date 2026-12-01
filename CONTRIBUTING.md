@@ -61,8 +61,7 @@ pnpm dev
 | `pnpm dev:mobile`    | Start the Expo app (`apps/mobile`)       |
 | `pnpm build`         | Create production build                  |
 | `pnpm start`         | Run production server                    |
-| `pnpm test`          | Run tests via Turbo (all workspaces)     |
-| `pnpm test:run`      | Alias for `pnpm test`                    |
+| `pnpm test:run`      | Run tests via Turbo (all workspaces)     |
 | `pnpm test:coverage` | Run tests with coverage report           |
 | `pnpm lint`          | Check for linting errors                 |
 | `pnpm typecheck`     | Type-check every workspace               |
