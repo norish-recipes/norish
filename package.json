@@ -19,7 +19,7 @@
     "db:push": "pnpm --filter @norish/db exec drizzle-kit push --config ./src/drizzle.config.ts",
     "db:generate": "pnpm --filter @norish/db exec drizzle-kit generate --config ./src/drizzle.config.ts",
     "migrate": "pnpm --filter @norish/db exec drizzle-kit push --config ./src/drizzle.config.ts",
-    "docker:build": "docker build -f docker/Dockerfile -t norish:local --build-arg NORISH_VERSION_REPORT_JSON=\"$(node tooling/monorepo/scripts/print-package-versions.mjs)\" .",
+    "docker:build": "docker build -f docker/Dockerfile -t norish:local .",
     "docker:up": "docker compose -f docker/compose.base.yaml -f docker/compose.local.yaml up -d",
     "docker:down": "docker compose -f docker/compose.base.yaml -f docker/compose.local.yaml down",
     "docker:test": "docker compose -f docker/docker-compose.test.yml up",

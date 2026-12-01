@@ -273,12 +273,6 @@ ENV NODE_ENV=production \
 ARG NEXT_PUBLIC_BASE_PATH=""
 ENV NEXT_PUBLIC_BASE_PATH=${NEXT_PUBLIC_BASE_PATH}
 
-ARG NORISH_VERSION_REPORT_JSON
-
-RUN test -n "${NORISH_VERSION_REPORT_JSON}"
-
-ENV NORISH_VERSION_REPORT_JSON=${NORISH_VERSION_REPORT_JSON}
-
 # Use non-root user for runtime.
 # The stage above creates user 'node' with UID/GID 1000.
 # For custom UID/GID, create a new user; otherwise reuse 'node'.

@@ -7,32 +7,10 @@ import createNextIntlPlugin from "next-intl/plugin";
 import { getNextIntlRequestConfigPath } from "./config/next-intl-request-config-path.js";
 
 const configDirectory = dirname(fileURLToPath(import.meta.url));
-const rootPackageJsonPath = resolve(configDirectory, "../../package.json");
-const webPackageJsonPath = resolve(configDirectory, "./package.json");
 const workspacePackagesDirectory = resolve(configDirectory, "../../packages");
-
-function readPackageJson(packagePath, fallback) {
-  if (!existsSync(packagePath)) {
-    return fallback;
-  }
-
-  return JSON.parse(readFileSync(packagePath, "utf-8"));
-}
-
-function readRootVersionFromEnv() {
-  try {
-    const report = JSON.parse(process.env.NORISH_VERSION_REPORT_JSON ?? "{}");
-
-    return typeof report.root === "string" ? report.root : "unavailable";
-  } catch {
-    return "unavailable";
-  }
-}
-
-const packageJson = readPackageJson(rootPackageJsonPath, {
-  version: readRootVersionFromEnv(),
-});
-const webPackageJson = readPackageJson(webPackageJsonPath, { name: "@norish/web" });
+const readPackageJson = (path) => JSON.parse(readFileSync(resolve(configDirectory, path), "utf-8"));
+const packageJson = readPackageJson("../../package.json");
+const webPackageJson = readPackageJson("./package.json");
 const workspacePackages = Array.from(
   new Set([
     webPackageJson.name,

@@ -206,7 +206,6 @@ Build a custom image to serve Norish under a path such as `/norish`.
 ```bash
 docker build -f docker/Dockerfile \
   --build-arg NEXT_PUBLIC_BASE_PATH=/norish \
-  --build-arg NORISH_VERSION_REPORT_JSON="$(node tooling/monorepo/scripts/print-package-versions.mjs)" \
   -t norish:base-path .
 ```
 
