@@ -1,9 +1,9 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
-import { MAX_OCR_FILES } from "@norish/shared/contracts/uploads";
 import { getMaxVideoFileSize } from "@norish/shared-server/config/server-config-loader";
 import { serverLogger } from "@norish/shared-server/logger";
+import { MAX_OCR_FILES } from "@norish/shared/contracts/uploads";
 
 /** Room for multipart framing and form fields around the largest upload. */
 const MARGIN = 1024 * 1024;
@@ -11,8 +11,10 @@ const MARGIN = 1024 * 1024;
 /** The largest body a route accepts by static config: an avatar, or a full photo import. */
 function staticLimit() {
   return (
-    Math.max(SERVER_CONFIG.MAX_AVATAR_FILE_SIZE, MAX_OCR_FILES * SERVER_CONFIG.MAX_IMAGE_FILE_SIZE) +
-    MARGIN
+    Math.max(
+      SERVER_CONFIG.MAX_AVATAR_FILE_SIZE,
+      MAX_OCR_FILES * SERVER_CONFIG.MAX_IMAGE_FILE_SIZE
+    ) + MARGIN
   );
 }
 

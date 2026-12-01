@@ -196,7 +196,10 @@ export function useHouseholdShareMutations() {
       toast.show({ severity: "danger", title: toast.translate(copy) })
     );
   };
-  const options = (copy: string) => ({ onSuccess: reread, onError: (error: unknown) => failed(copy, error) });
+  const options = (copy: string) => ({
+    onSuccess: reread,
+    onError: (error: unknown) => failed(copy, error),
+  });
 
   const create = useMutation(
     trpc.householdShares.create.mutationOptions({
@@ -231,7 +234,10 @@ export function useHouseholdShareMutations() {
       onError: (error) => {
         const refusal = refusalOf(error, SHARE_INVITE_REFUSAL_COPY);
 
-        failed(refusal ? SHARE_INVITE_REFUSAL_COPY[refusal] : `${SHARE_WORDS}.failed.accept`, error);
+        failed(
+          refusal ? SHARE_INVITE_REFUSAL_COPY[refusal] : `${SHARE_WORDS}.failed.accept`,
+          error
+        );
         void queryClient.invalidateQueries({ queryKey: trpc.householdShares.invite.pathKey() });
       },
     })
