@@ -29,7 +29,7 @@
 - fix: the first round's claim was wrong. Expo's strip phase runs before the plist is generated, and an existing Release build still carried both dev-launcher entries. `plugins/with-local-network.js` now removes `_expo._tcp` for the `production` profile and sets Norish's own local-network text on every build (26fc5b6ab).
 - fix: `0.28.0-beta` reached iOS as the marketing version, which Apple rejects. `ios.version` is `0.28.0`, written and checked by `sync-version.mjs`; Settings still shows `0.28.0-beta` (1a13b3f63, d0d08492d).
 - fix: the app's privacy manifest declares app-group defaults (81b53762b); the unused Face ID string is off (5f83fe27b); tests evaluate the real config (26fc5b6ab, 54f77c183).
-- open, for the first real build: the widgets extension has no privacy manifest. The expo-widgets plugin has no config path and regenerates its target on every prebuild. An ITMS-91053 email naming `ExpoWidgetsTarget.appex` means it needs a custom plugin.
+- fix: the widgets extension had no privacy manifest though it reads the App Group's defaults. `plugins/with-widgets-privacy.js` writes one into the target expo-widgets generates and adds it to that target's resources (76397fde4). The share extension calls no required-reason API and needs none.
 - reject: a local Release prebuild without the `production` profile keeps `_expo._tcp`. The App Store build uses the profile.
 - reject: the `FILL_IN_*` placeholders are unguarded. `eas submit` rejects them.
 - unticked: the `.ipa` box. It needs Mike's Apple and Expo accounts and signing, and is the build step of ticket 14. On that build, check the plist has no `_expo._tcp`, the three bundles show `0.28.0`, and the `.ipa` holds the share extension and the widgets.

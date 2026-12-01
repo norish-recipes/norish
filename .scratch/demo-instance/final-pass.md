@@ -44,8 +44,8 @@ Rejected:
 ## Open for Mike
 
 1. Archive uploads are capped by the request size limit (a full photo import or a video at the video limit, whichever is larger, plus 1 MB), and a single archive entry by 100 MB. Before this branch an archive of any size was accepted. A refused archive gets a bare 413, not the translated toast.
-2. App Privacy "Data Not Collected" is doubtful for the Demo Instance, a server the project runs that keeps what visitors enter for up to an hour and sends imports to an AI provider.
-3. The widgets extension has no privacy manifest; the expo-widgets plugin has no config path. Watch the first upload for ITMS-91053 naming `ExpoWidgetsTarget.appex`.
+2. Done (0d5ab51e2): App Privacy is no longer "no data collected". Ticket 14 and the app's privacy manifest declare User Content, "Other User Content" and "Photos or Videos", for App Functionality, not linked and not tracked, because of the Demo Instance.
+3. Done (76397fde4): `plugins/with-widgets-privacy.js` gives the widgets extension its own privacy manifest. Checked with a real prebuild in a scratch copy; not checked in a built `.appex`.
 4. Ticket 09: the demo dump must hold no CalDAV config, API key or site auth token for the demo account; `TRUSTED_PROXIES` must be set; add `DEMO_MODE: "true"` to the compose `environment:`; run a real `snapshot` and `restore` once on a throwaway stack, since the script was only tested against a fake `docker`.
 5. Ticket 14: fill `appleId`, `ascAppId` and `appleTeamId` in `apps/mobile/eas.json`; on the first build check the plist has no `_expo._tcp`, the three bundles show `0.28.0`, and the `.ipa` holds the share extension and the widgets.
 6. Docs: no screenshot of the prefilled login; it is best taken from the demo set. The privacy page is not deployed.
