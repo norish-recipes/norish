@@ -131,7 +131,7 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
                         label: intl.formatMessage({ id: "recipes.cookbooks.options" }),
                         icon: { type: "sfSymbol" as const, name: "ellipsis" as const },
                         identifier: "cookbook-menu",
-                        menu: { items: menu },
+                        menu: { multiselectable: true, items: menu },
                       },
                     ]),
               ],

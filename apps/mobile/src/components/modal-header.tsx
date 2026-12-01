@@ -112,7 +112,9 @@ export function ModalHeader({
           label,
           accessibilityLabel: label,
           icon: { type: "sfSymbol", name: "ellipsis" },
+          // One-off actions: a single-selection menu (the default) would check the last one tapped.
           menu: {
+            multiselectable: true,
             items: secondary.map((action, index) => ({
               type: "action",
               label: action.label,
