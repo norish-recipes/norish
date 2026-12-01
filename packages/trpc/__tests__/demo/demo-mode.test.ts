@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { DEMO_REFUSAL } from "@norish/shared/contracts/demo";
 
-import { createMockHousehold, createMockUser } from "../recipes/test-utils";
+import { procedureAt } from "./procedure-at";
 
 vi.mock("@norish/shared-server/cache/household", () => ({
   getCachedHouseholdForUser: vi.fn().mockResolvedValue(null),
@@ -15,7 +15,6 @@ vi.mock("@norish/shared-server/cache/household", () => ({
 
 const { appRouter } = await import("../../src/router");
 const { DEMO_REFUSED_PROCEDURES, isDemoRefused } = await import("@norish/shared-server/demo-mode");
-const { createCallerFactory } = await import("../../src/trpc");
 const { RefusalError } = await import("../../src/refusal");
 
 const paths = Object.keys(appRouter._def.procedures);
@@ -54,21 +53,8 @@ const refused = [
   "user.uploadAvatar",
 ];
 
-type Call = (input?: unknown) => Promise<unknown>;
-
-function procedureAt(path: string, isServerAdmin = false): Call {
-  const caller = createCallerFactory(appRouter)({
-    user: createMockUser({ isServerAdmin }),
-    household: createMockHousehold(),
-    connectionId: null,
-    operationId: null,
-    writeHousehold: null,
-  });
-
-  return path
-    .split(".")
-    .reduce<unknown>((node, key) => Reflect.get(node as object, key), caller) as Call;
-}
+const memberCall = (path: string, isServerAdmin = false) =>
+  procedureAt(appRouter, path, { isServerAdmin });
 
 afterEach(() => {
   SERVER_CONFIG.DEMO_MODE = false;
@@ -93,7 +79,7 @@ describe("a Demo Instance's refusals", () => {
   it.each(refused)("refuses %s to a member, before reading its input", async (path) => {
     SERVER_CONFIG.DEMO_MODE = true;
 
-    const error = await procedureAt(path)().catch((caught: unknown) => caught);
+    const error = await memberCall(path)().catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(TRPCError);
     expect((error as TRPCError).code).toBe("FORBIDDEN");
@@ -108,14 +94,14 @@ describe("a Demo Instance's refusals", () => {
 
   it("lets an admin reach a refused procedure's handler", async () => {
     SERVER_CONFIG.DEMO_MODE = true;
-    expect(await procedureAt("user.updateName", true)(blankName)).toEqual({
+    expect(await memberCall("user.updateName", true)(blankName)).toEqual({
       success: false,
       error: "Name cannot be empty",
     });
   });
 
   it("lets a member reach a refused procedure's handler without the flag", async () => {
-    expect(await procedureAt("user.updateName")(blankName)).toEqual({
+    expect(await memberCall("user.updateName")(blankName)).toEqual({
       success: false,
       error: "Name cannot be empty",
     });

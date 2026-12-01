@@ -7,7 +7,7 @@ import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { DEMO_RATE_LIMITED } from "@norish/shared/contracts/demo";
 
 import { startServer, VALKEY_IMAGE } from "../../../shared-server/__tests__/helpers/valkey";
-import { createMockHousehold, createMockUser } from "../recipes/test-utils";
+import { procedureAt } from "./procedure-at";
 
 const client = vi.hoisted(() => ({ calls: 0 }));
 
@@ -31,7 +31,6 @@ vi.mock("@norish/auth/session", () => ({ readSessionPrincipal: async () => null 
 
 const { appRouter } = await import("../../src/router");
 const { openApiRouter } = await import("../../src/openapi");
-const { createCallerFactory } = await import("../../src/trpc");
 const { createHttpContextFromHeaders, createWsContext } = await import("../../src/context");
 const { PEER_ADDRESS_HEADER } = await import("@norish/auth/client-ip");
 const { closeValkeyConnections, getPublisherClient } =
@@ -54,8 +53,6 @@ const IMPORTS = [
   "recipeImportPaste",
 ];
 
-type Call = (input?: unknown) => Promise<unknown>;
-
 /** The request's IP as the context resolves it from a socket peer and a forwarded header. */
 async function ipOf(peer: string, forwardedFor?: string) {
   const headers = new Headers({ [PEER_ADDRESS_HEADER]: peer });
@@ -75,24 +72,12 @@ async function wsIpOf(peer: string, forwardedFor?: string) {
   return (await createWsContext({ req, res: {}, info: {} } as never)).clientIp ?? null;
 }
 
-function procedureAt(path: string, clientIp: string | null, isServerAdmin = false): Call {
-  const caller = createCallerFactory(path.includes(".") ? appRouter : openApiRouter)({
-    user: createMockUser({ isServerAdmin }),
-    household: createMockHousehold(),
-    connectionId: null,
-    operationId: null,
-    writeHousehold: null,
-    clientIp,
-  });
-
-  return path
-    .split(".")
-    .reduce<unknown>((node, key) => Reflect.get(node as object, key), caller) as Call;
-}
+const callAt = (path: string, clientIp: string | null, isServerAdmin = false) =>
+  procedureAt(path.includes(".") ? appRouter : openApiRouter, path, { clientIp, isServerAdmin });
 
 /** Each call's error code; no input, so a call the limit lets through stops at input parsing. */
 async function codes(path: string, clientIp: string | null, count: number, isServerAdmin = false) {
-  const call = procedureAt(path, clientIp, isServerAdmin);
+  const call = callAt(path, clientIp, isServerAdmin);
   const seen: string[] = [];
 
   for (let i = 0; i < count; i++) {
@@ -182,7 +167,7 @@ describe("a Demo Instance's rate limits", () => {
 
     expect(seen.every((code) => code === "BAD_REQUEST")).toBe(true);
 
-    const error = await procedureAt("groceries.toggle", ip)().catch((caught: unknown) => caught);
+    const error = await callAt("groceries.toggle", ip)().catch((caught: unknown) => caught);
 
     expect(error).toMatchObject({ code: "TOO_MANY_REQUESTS" });
   });
