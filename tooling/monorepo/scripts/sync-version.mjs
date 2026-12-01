@@ -15,9 +15,9 @@
  * `--check` also reads the branch from GITHUB_REF_NAME, so CI can run it on a
  * detached checkout.
  *
- * Every workspace package moves in lockstep with the root, except the ones in
- * INDEPENDENT, which carry versions of their own. The mobile app's iOS version
- * follows too, as the release's numeric part, which is all Apple accepts.
+ * Only the manifests something reads carry a version, and they move with the root:
+ * the mobile app (Expo's app version) and @norish/config (the server's, in the image).
+ * INDEPENDENT ones keep their own. The iOS version is the release's numeric part.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";

@@ -1,6 +1,5 @@
 {
   "name": "@norish/api",
-  "version": "0.28.0-beta",
   "private": true,
   "type": "module",
   "exports": {

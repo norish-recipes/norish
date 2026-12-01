@@ -1,6 +1,5 @@
 {
   "name": "@norish/i18n",
-  "version": "0.28.0-beta",
   "private": true,
   "type": "module",
   "scripts": {

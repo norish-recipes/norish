@@ -1,6 +1,5 @@
 {
   "name": "@norish/trpc",
-  "version": "0.28.0-beta",
   "private": true,
   "type": "module",
   "types": "./dist/public.d.ts",

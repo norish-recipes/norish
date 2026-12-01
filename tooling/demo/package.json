@@ -1,6 +1,5 @@
 {
   "name": "@norish/demo-tooling",
-  "version": "0.28.0-beta",
   "private": true,
   "type": "module",
   "scripts": {

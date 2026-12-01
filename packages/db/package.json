@@ -1,6 +1,5 @@
 {
   "name": "@norish/db",
-  "version": "0.28.0-beta",
   "private": true,
   "type": "module",
   "exports": {
