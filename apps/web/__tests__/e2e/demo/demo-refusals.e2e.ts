@@ -21,3 +21,29 @@ test("deleting the shared account is refused with a toast, and the account still
     await context.close();
   }
 });
+
+test("a refused name change says so once, with no generic failure beside it", async ({
+  browser,
+  stack,
+}) => {
+  const context = await signedInContext(browser, stack.baseURL, MEMBER);
+  const page = await context.newPage();
+
+  try {
+    await page.goto("/settings/account");
+    await page.getByPlaceholder("Your name").fill("Someone Else");
+    const save = page.getByRole("button", { name: "Save" });
+
+    await save.click();
+
+    const refusal = page.getByText("Not available in the demo.");
+
+    await expect(refusal).toBeVisible();
+    // The save settled, so every toast its failure raises is already up.
+    await expect(save).not.toHaveAttribute("data-pending", "true");
+    await expect(refusal).toHaveCount(1);
+    await expect(page.getByText("Operation failed")).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
