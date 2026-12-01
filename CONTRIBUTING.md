@@ -67,7 +67,6 @@ pnpm dev
 | `pnpm typecheck`     | Type-check every workspace               |
 | `pnpm format`        | Format every workspace with Prettier     |
 | `pnpm format:check`  | Check formatting without changes         |
-| `pnpm i18n:check`    | Check for missing locale keys            |
 | `pnpm db:push`       | Push schema changes to database          |
 
 ## Project Structure
@@ -269,7 +268,6 @@ git checkout -b fix/your-bug-fix
 pnpm lint
 pnpm typecheck
 pnpm test:run
-pnpm i18n:check
 pnpm build
 ```
 
@@ -410,18 +408,11 @@ Recipes and groceries are read in every language, so add your language's words t
 
 ### 3. Verify Translations
 
-Run the locale check to ensure all keys are present:
+`packages/i18n/__tests__/locale-keys.test.ts` fails when your locale is missing a key that `en` has. It runs with the tests:
 
 ```bash
-pnpm i18n:check
+pnpm --filter @norish/i18n test
 ```
-
-This command uses `en` as the source of truth and reports:
-
-- **Missing keys**: Keys that exist in `en` but not in your locale (CI will fail)
-- **Extra keys**: Keys in your locale that don't exist in `en` (warning only)
-
-The check runs automatically in CI and will block PRs with missing translations.
 
 ### 4. Enable the Locale
 

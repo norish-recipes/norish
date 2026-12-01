@@ -68,10 +68,6 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm run format:check
 
-      - name: Locale keys check
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: pnpm run i18n:check
-
       - name: Lint
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm run lint
