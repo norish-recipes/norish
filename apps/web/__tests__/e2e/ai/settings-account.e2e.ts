@@ -68,7 +68,7 @@ test("a reader manages API keys, site tokens, allergies and their Avatar", async
     await tokenRow.getByRole("button", { name: "Delete token" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Delete token" }).click();
     await expect(tokenRow).toBeHidden();
-    await expect(tokens).toContainText("No site authentication tokens configured.");
+    await expect(tokens).toContainText("No site tokens yet");
 
     // Allergies are set and still set after a reload.
     const allergies = card(page, "Allergies");
