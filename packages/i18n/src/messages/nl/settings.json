@@ -130,15 +130,10 @@
       "accountsHelp": "Over accounts"
     },
     "dangerZone": {
-      "title": "Gevaarlijke Zone",
-      "description": "Zodra je je account verwijdert, is er geen weg meer terug. Wees zeker.",
+      "title": "Account verwijderen",
+      "description": "Deze actie kan niet ongedaan worden gemaakt, al je gegevens worden verwijderd",
       "deleteButton": "Verwijder mijn account",
       "deleteModal": {
-        "title": "Account verwijderen",
-        "permanentWarning": "Deze actie is permanent en kan niet ongedaan worden gemaakt!",
-        "dataWarning": "Je recepten en kookboeken worden verwijderd, net als je beoordelingen, favorieten, allergieën, voorkeuren, API-sleutels, deellinks, CalDAV en sitetokens.",
-        "recipesNote": "Je huishouden houdt zijn boodschappen, winkels, voorraadkast en maaltijdplanning. Je recepten in de planning blijven daar staan als notitie.",
-        "adminNote": "Ben je de beheerder van het huishouden, dan neemt het langst aanwezige lid het over. Ben je het laatste lid, dan wordt het huishouden verwijderd met alles erin.",
         "confirmButton": "Verwijder mijn account"
       }
     },

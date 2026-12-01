@@ -7,8 +7,6 @@ import { useConfirmedWrite } from "../hooks/use-confirmed-write";
 import { SettingsGroup } from "./settings-group";
 import { SettingsRow } from "./settings-row";
 
-const DELETE_PARAGRAPHS = ["permanentWarning", "dataWarning", "recipesNote", "adminNote"];
-
 /** Delete account behind a destructive confirm; the app returns to sign-in once it is gone. */
 export function DangerZone() {
   const text = useText();
@@ -16,16 +14,14 @@ export function DangerZone() {
   const { deleteAccount } = useDeleteAccountMutation();
 
   const confirmDelete = confirmedWrite({
-    title: text("settings.user.dangerZone.deleteModal.title"),
-    message: DELETE_PARAGRAPHS.map((id) => text(`settings.user.dangerZone.deleteModal.${id}`)).join(
-      "\n\n"
-    ),
+    title: text("settings.user.dangerZone.title"),
+    message: text("settings.user.dangerZone.description"),
     confirmLabelId: "settings.user.dangerZone.deleteModal.confirmButton",
     send: deleteAccount,
   });
 
   return (
-    <SettingsGroup className="pt-[30px]" title={text("settings.user.dangerZone.title")}>
+    <SettingsGroup className="pt-[30px]">
       <SettingsRow
         centred
         danger

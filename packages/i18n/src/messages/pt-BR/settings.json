@@ -130,15 +130,10 @@
       "accountsHelp": "Sobre contas"
     },
     "dangerZone": {
-      "title": "Zona de perigo",
-      "description": "Depois que você excluir sua conta, não haverá como voltar. Tenha certeza antes de continuar.",
+      "title": "Excluir conta",
+      "description": "Esta ação não pode ser desfeita, todos os seus dados serão removidos",
       "deleteButton": "Excluir minha conta",
       "deleteModal": {
-        "title": "Excluir conta",
-        "permanentWarning": "Esta ação é permanente e não pode ser desfeita!",
-        "dataWarning": "Suas receitas e livros de receitas são excluídos, junto com suas avaliações, favoritos, alergias, preferências, chaves de API, links de compartilhamento, CalDAV e tokens de sites.",
-        "recipesNote": "Sua casa mantém as compras, lojas, despensa e plano de refeições. Suas receitas no plano continuam lá como notas.",
-        "adminNote": "Se você for o administrador da casa, o membro mais antigo assume. Se você for o último membro, a casa é excluída com tudo o que há nela.",
         "confirmButton": "Excluir minha conta"
       }
     },

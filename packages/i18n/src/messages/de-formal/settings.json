@@ -130,15 +130,10 @@
       "accountsHelp": "Über Konten"
     },
     "dangerZone": {
-      "title": "Gefahrenzone",
-      "description": "Sobald Sie Ihr Konto löschen, gibt es kein Zurück mehr. Bitte seien Sie sich sicher.",
+      "title": "Konto löschen",
+      "description": "Diese Aktion kann nicht rückgängig gemacht werden, alle Ihre Daten werden entfernt",
       "deleteButton": "Mein Konto löschen",
       "deleteModal": {
-        "title": "Konto löschen",
-        "permanentWarning": "Diese Aktion ist permanent und kann nicht rückgängig gemacht werden!",
-        "dataWarning": "Ihre Rezepte und Kochbücher werden gelöscht, ebenso Ihre Bewertungen, Favoriten, Allergien, Einstellungen, API-Schlüssel, Freigabelinks, CalDAV und Website-Tokens.",
-        "recipesNote": "Ihr Haushalt behält seine Einkaufsliste, Geschäfte, Vorratskammer und Essensplanung. Ihre Rezepte im Plan bleiben dort als Notizen.",
-        "adminNote": "Wenn Sie Administrator des Haushalts sind, übernimmt das am längsten dabei befindliche Mitglied. Sind Sie das letzte Mitglied, wird der Haushalt mit allem darin gelöscht.",
         "confirmButton": "Mein Konto löschen"
       }
     },

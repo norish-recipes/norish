@@ -125,13 +125,12 @@ for (const view of ["everyone", "household"] as const) {
         );
       }
 
-      // The admin deletes their own account in Settings, told what goes and who takes over.
+      // The admin deletes their own account in Settings, told it cannot be reversed.
       await leaving.page.goto("/settings/account");
       await leaving.page.getByRole("button", { name: "Delete my account" }).click();
       const dialog = leaving.page.getByRole("dialog");
 
-      await expect(dialog).toContainText("the longest-standing member takes over");
-      await expect(dialog).toContainText("Your recipes on the plan stay there as notes");
+      await expect(dialog).toContainText("This action cannot be reversed");
       await dialog.getByRole("button", { name: "Delete my account" }).click();
       await expect(leaving.page).toHaveURL(/\/login/);
       users.splice(users.indexOf(leaving.user), 1);

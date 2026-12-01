@@ -130,15 +130,10 @@
       "accountsHelp": "Acerca de las cuentas"
     },
     "dangerZone": {
-      "title": "Zona peligrosa",
-      "description": "Una vez que elimines tu cuenta, no hay vuelta atrás. Asegúrate antes de continuar.",
+      "title": "Eliminar cuenta",
+      "description": "Esta acción no se puede deshacer, se eliminarán todos tus datos",
       "deleteButton": "Eliminar mi cuenta",
       "deleteModal": {
-        "title": "Eliminar cuenta",
-        "permanentWarning": "¡Esta acción es permanente y no se puede deshacer!",
-        "dataWarning": "Se eliminan tus recetas y recetarios, junto con tus valoraciones, favoritos, alergias, preferencias, claves API, enlaces compartidos, CalDAV y tokens de sitios.",
-        "recipesNote": "Tu hogar conserva su lista de la compra, tiendas, despensa y plan de comidas. Tus recetas del plan se quedan allí como notas.",
-        "adminNote": "Si eres admin del hogar, el miembro más antiguo toma el relevo. Si eres su último miembro, el hogar se elimina con todo lo que contiene.",
         "confirmButton": "Eliminar mi cuenta"
       }
     },

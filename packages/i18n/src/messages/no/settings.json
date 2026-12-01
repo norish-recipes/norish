@@ -130,15 +130,10 @@
       "accountsHelp": "Om kontoer"
     },
     "dangerZone": {
-      "title": "Faresone",
-      "description": "Når du sletter kontoen din, er det ingen vei tilbake. Vær sikker.",
+      "title": "Slett konto",
+      "description": "Denne handlingen kan ikke angres, alle data som tilhører deg blir fjernet",
       "deleteButton": "Slett kontoen min",
       "deleteModal": {
-        "title": "Slett konto",
-        "permanentWarning": "Denne handlingen er permanent og kan ikke angres!",
-        "dataWarning": "Oppskriftene og kokebøkene dine slettes, sammen med vurderinger, favoritter, allergier, preferanser, API-nøkler, delingslenker, CalDAV og nettstedtokener.",
-        "recipesNote": "Husstanden din beholder handlelister, butikker, spiskammer og måltidsplan. Oppskriftene dine i planen blir stående der som notater.",
-        "adminNote": "Hvis du er administrator for husstanden, tar medlemmet som har vært med lengst over. Hvis du er det siste medlemmet, slettes husstanden med alt i den.",
         "confirmButton": "Slett kontoen min"
       }
     },
