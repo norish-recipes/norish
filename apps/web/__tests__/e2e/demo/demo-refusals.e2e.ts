@@ -31,8 +31,11 @@ test("a refused name change says so once, with no generic failure beside it", as
 
   try {
     await page.goto("/settings/account");
-    await page.getByPlaceholder("Your name").fill("Someone Else");
-    const save = page.getByRole("button", { name: "Save" });
+    const nameField = page.getByPlaceholder("Your name");
+    const profile = page.locator(".card").filter({ has: nameField });
+    const save = profile.getByRole("button", { name: "Save", exact: true });
+
+    await nameField.fill("Someone Else");
 
     await save.click();
 
