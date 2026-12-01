@@ -232,7 +232,7 @@ async function checkReady() {
     });
   }
 
-  // Every workspace package carries the release version (tooling/monorepo/scripts/sync-version.mjs).
+  // @norish/config carries the release version; the image has no root package.json.
   return { status: "ok" as const, version: configPackage.version, db, valkey, parser };
 }
 
