@@ -39,7 +39,11 @@ export function CopyField({
     <View className="flex-row items-center gap-2">
       <View className="min-w-0 flex-1">
         <SheetInput
-          editable={false}
+          // Editable only so iOS lets the value be selected: no keyboard, and `value` undoes any cut or paste.
+          autoCorrect={false}
+          selectTextOnFocus
+          showSoftInputOnFocus={false}
+          spellCheck={false}
           prefix={link ? <Ionicons color={muted} name="link-outline" size={18} /> : undefined}
           testID={testID}
           value={value}
