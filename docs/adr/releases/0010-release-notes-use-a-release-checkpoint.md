@@ -23,17 +23,14 @@ Choose a practical Git boundary for the release, run the docs command with the m
 
 ## Implementation Decisions
 
-- The maintainer supplies the next docs version to `pnpm docs_update <next-version>` or enters it at the prompt.
-- The command reads the current editable label, asks Docusaurus to freeze that label, and then updates the editable label to the supplied next version.
-- The command performs only basic non-empty, version-shaped, and different-from-current input checks. It does not derive a canonical application release or compare manifests.
-- Docusaurus is the authority for whether the outgoing version can be frozen. The script does not model “already current,” forward drift, or contradictory generated states.
+- Since December 1, 2026 the editable label is the root `package.json` version. `pnpm docs_update` asks Docusaurus to freeze it, and `pnpm version:sync` on the new rc branch then advances it, so the freeze runs first.
+- Docusaurus is the authority for whether the outgoing version can be frozen. The command does not model “already current,” forward drift, or contradictory generated states.
 - The release checkpoint is a maintainer-chosen committed boundary. It is a drafting aid, not an exhaustive provenance audit.
 - Release notes summarize user and operator impact in the established Summary, Features or Fixes and Improvements, Upgrade notes, and Contributors structure. Internal-only work may be omitted without a separate inventory artifact.
 - The workflow does not publish a GitHub release, create a tag, promote images, or deploy the docs site.
 
 ## Testing Decisions
 
-- The docs version script is intentionally thin and has no bespoke framework-level test suite.
 - Validation consists of reviewing the generated versioned docs, running the docs format check, and completing a production docs build with broken-link and broken-anchor enforcement.
 
 ## Out of Scope
