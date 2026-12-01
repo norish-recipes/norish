@@ -54,7 +54,7 @@ import { writeResolved } from "@norish/shared-server/ingredients/resolver";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { withDishColor, withDishColorForUpdate } from "@norish/shared-server/media/dish-color";
 import { mayUsePendingRecipeId } from "@norish/shared-server/media/pending-recipe-media";
-import { deleteRecipeImagesDir, isValidImageBuffer } from "@norish/shared-server/media/storage";
+import { deleteRecipeImagesDir, isImageBuffer } from "@norish/shared-server/media/storage";
 import {
   acrossShares,
   policyAudience,
@@ -829,7 +829,7 @@ const importFromImagesProcedure = authedProcedure
       uploads.map(async (upload) => {
         const buffer = Buffer.from(await upload.arrayBuffer());
 
-        if (!isValidImageBuffer(buffer)) {
+        if (!isImageBuffer(buffer)) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "A file is not an image" });
         }
 

@@ -109,7 +109,7 @@ function extFromBuffer(buf: Buffer): string | undefined {
   ) {
     const brand = buf.subarray(8, 12).toString("ascii");
 
-    if (brand === "avif") return ".avif";
+    if (brand === "avif" || brand === "avis") return ".avif";
     if (
       brand === "heic" ||
       brand === "mif1" ||
@@ -158,14 +158,14 @@ function uuidFromBytes(bytes: Buffer): string {
   return uuidv5(hashHex, uuidv5.URL);
 }
 
+/** Whether the bytes open with an image signature, at any size; GIF too, which storage can't keep. */
+export function isImageBuffer(buffer: Buffer): boolean {
+  return extFromBuffer(buffer) !== undefined || buffer.subarray(0, 4).toString("ascii") === "GIF8";
+}
+
 export function isValidImageBuffer(buffer: Buffer): boolean {
-  // Minimum viable image size (header + some data)
-  if (buffer.length < 100) return false;
-
-  // Check for valid image signatures
-  const ext = extFromBuffer(buffer);
-
-  return ext !== undefined;
+  // Media storage also wants a minimum viable size (header + some data)
+  return buffer.length >= 100 && extFromBuffer(buffer) !== undefined;
 }
 
 // --- Image normalization ---

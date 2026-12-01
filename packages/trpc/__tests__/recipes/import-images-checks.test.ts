@@ -41,6 +41,26 @@ function png(size = 200) {
   return new File([bytes], "a.png", { type: "image/png" });
 }
 
+// Each kind a picker can send, kept short: a small real image is still an image.
+function head(...parts: (number[] | string)[]) {
+  const bytes = parts.flatMap((part) =>
+    typeof part === "string" ? [...part].map((c) => c.charCodeAt(0)) : part
+  );
+
+  return new Uint8Array([...bytes, ...new Array(40 - bytes.length).fill(0)]);
+}
+
+const FTYP_SIZE = [0x00, 0x00, 0x00, 0x18];
+const IMAGE_KINDS: [string, string, Uint8Array][] = [
+  ["JPEG", "image/jpeg", head([0xff, 0xd8, 0xff, 0xe0])],
+  ["PNG", "image/png", head(PNG_HEAD)],
+  ["WebP", "image/webp", head("RIFF", [0x20, 0, 0, 0], "WEBP")],
+  ["HEIC", "image/heic", head(FTYP_SIZE, "ftypheic")],
+  ["HEIF", "image/heif", head(FTYP_SIZE, "ftypmif1")],
+  ["AVIF", "image/avif", head(FTYP_SIZE, "ftypavif")],
+  ["GIF", "image/gif", head("GIF89a")],
+];
+
 function upload(files: File[]) {
   const form = new FormData();
 
@@ -61,6 +81,12 @@ beforeEach(() => {
 describe("importFromImages checks", () => {
   it("queues valid images", async () => {
     await upload([png()]);
+
+    expect(mocked.addImageImportJob).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(IMAGE_KINDS)("queues a small %s", async (_kind, type, bytes) => {
+    await upload([new File([bytes], "a", { type })]);
 
     expect(mocked.addImageImportJob).toHaveBeenCalledTimes(1);
   });
