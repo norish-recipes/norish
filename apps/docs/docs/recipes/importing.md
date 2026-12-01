@@ -38,6 +38,8 @@ In account settings, drop a file on **Import recipe archive**. Norish accepts
 archives from Norish, Mela, Paprika, Mealie, Tandoor and Recipe Keeper. For
 Recipe Keeper, use the `RecipeKeeper_….zip` file.
 
+Uploads, including recipe archives, are refused if they exceed a full photo import or a video at the video size limit, whichever is larger.
+
 An archive can contain up to 10,000 files, 2 GB unpacked and 100 MB per file.
 Larger imports show "Archive too large".
 

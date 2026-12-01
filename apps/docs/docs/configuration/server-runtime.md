@@ -41,7 +41,7 @@ Nightly jobs and the boot catalogue refresh do not run.
 Copy `tooling/demo/reset.sh` from the repository next to the host's Compose file.
 The Docker image does not include it. Set `COMPOSE_FILE` and `DEMO_SNAPSHOT_DIR`
 to absolute paths, then run `snapshot` on a running instance to save the database
-and uploads. Run `restore` to restore them and clear Valkey. The script keeps
+and uploads. Take the snapshot while nobody is using the instance. Run `restore` to restore them and clear Valkey. The script keeps
 `db.sql` and `uploads.tar` in the snapshot directory. Set `COMPOSE_PROJECT_NAME`
 if needed for your Compose project.
 
@@ -260,8 +260,7 @@ Set `NEXT_PUBLIC_LOG_LEVEL` to `debug`, `info`, `warn` or `error`. The default i
 | `MAX_IMAGE_FILE_SIZE`  | Max image upload size (bytes)  | `10485760`                                        |
 | `MAX_VIDEO_FILE_SIZE`  | Max video upload size (bytes)  | `104857600`                                       |
 
-Requests, including recipe archive uploads, are limited to the largest configured
-upload limit plus 1 MB.
+Uploads, including recipe archives, are refused if they exceed a full photo import or a video at the video size limit, whichever is larger.
 
 ## Scheduler
 
