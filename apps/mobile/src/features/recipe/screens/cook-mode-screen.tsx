@@ -43,7 +43,7 @@ import type { CookView } from "../components/cook-bar";
 import { BAR_BOTTOM, BAR_HEIGHT, BAR_SIDE, COOK_PILL, CookBar } from "../components/cook-bar";
 import { CookIngredients } from "../components/cook-ingredients";
 import { CookSteps, CROSSFADE_IN, CROSSFADE_OUT } from "../components/cook-steps";
-import { FadeEdge } from "../components/fade-edge";
+import { FadeEdge } from "@/components/fade-edge";
 import { RecipeNotFound } from "../components/recipe-not-found";
 import { TimerScrim } from "../components/timer-list";
 import { TimerPill } from "../components/timer-pill";

@@ -133,7 +133,7 @@ vi.mock("@/components/ingredient-icon", () => ({
   IngredientIcon: () => null,
   IngredientIconSlots: ({ children }: { children: React.ReactNode }) => children,
 }));
-vi.mock("../components/fade-edge", () => ({ FadeEdge: () => null }));
+vi.mock("@/components/fade-edge", () => ({ FadeEdge: () => null }));
 vi.mock("../components/tint", () => ({ SectionCard: ({ children }: Props) => children }));
 vi.mock("../components/editor/detail-cards", () => ({
   NutritionCard: () => null,

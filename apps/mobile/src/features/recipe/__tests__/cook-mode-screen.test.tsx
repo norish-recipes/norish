@@ -58,7 +58,7 @@ vi.doMock("../components/cook-bar", () => ({ BAR_BOTTOM: 34, BAR_HEIGHT: 48 }));
 for (const path of [
   "../components/cook-ingredients",
   "../components/cook-steps",
-  "../components/fade-edge",
+  "@/components/fade-edge",
   "../components/timer-list",
   "../components/timer-pill",
   "../components/tint",
