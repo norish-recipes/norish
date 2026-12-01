@@ -28,12 +28,13 @@
     "typecheck": "turbo run typecheck",
     "format": "turbo run format -- --write",
     "format:check": "turbo run format",
-    "deps:cycles": "node tooling/monorepo/scripts/check-circular-deps.mjs && node tooling/monorepo/scripts/check-workspace-imports.mjs",
+    "deps:cycles": "pnpm -r --filter './packages/*' --filter @norish/web --filter @norish/mobile exec madge --circular --extensions ts,tsx --exclude dist/ --ts-config tsconfig.json . && node tooling/monorepo/scripts/check-workspace-imports.mjs",
     "i18n:check": "pnpm --filter @norish/i18n run check:locale-keys",
     "version:sync": "pnpm version $(git branch --show-current | sed s#^rc/##) -r --no-git-checks --allow-same-version"
   },
   "devDependencies": {
     "@norish/prettier-config": "workspace:*",
+    "madge": "8.0.0",
     "turbo": "catalog:",
     "typescript": "catalog:"
   },
