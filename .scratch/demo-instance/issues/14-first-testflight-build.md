@@ -14,9 +14,8 @@
   - feedback email
   - beta description
   - App Privacy: data is collected, because the project runs the Demo Instance. Declare User Content, "Other User Content" and "Photos or Videos", each for App Functionality, not linked to the user and not used for tracking. Declare nothing else: there are no analytics or identifiers, and what goes to a self-hosted server never reaches the project. The app's privacy manifest says the same.
-- [ ] Review instance: a normal instance (no `DEMO_MODE`) on Mike's own server, over HTTPS, up whenever a build is in review. The demo refuses account deletion, which App Review checks (guideline 5.1.1(v)).
-  - registration off, one plain member account for the reviewer in its own household
-  - `reset.sh snapshot` once, then the hourly `reset.sh restore` cron line, so a deleted account comes back
-  - its URL appears nowhere public: it has no rate limits and holds the AI key
-- [ ] Review notes: the review instance's URL and login, that account deletion is under Settings, and that the server restores itself every hour and signs you out when it does.
+- [ ] Review instance: a normal instance (no `DEMO_MODE`) at testflight.norish.app, over HTTPS, up while a build is in review and taken down after. The demo refuses account deletion, which App Review checks (guideline 5.1.1(v)).
+  - registration off; one account for the reviewer, with a few recipes. If the reviewer deletes it, recreate it before the next review
+  - no reset script: the instance is temporary
+- [ ] Review notes: the review instance's URL and login, and that account deletion is under Settings.
 - [ ] `eas build --local` then `eas submit`. An internal group tests it first, then the external group goes to review.
