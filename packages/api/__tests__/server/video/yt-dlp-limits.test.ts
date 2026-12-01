@@ -36,7 +36,7 @@ case "$*" in
     head -c 200000 /dev/zero > "$PWD/$out.f140.m4a"
     sleep 1.5 ;;
   *flood.example*)
-    head -c 70000000 /dev/zero | tr '\\0' a ;;
+    yes | head -c 70000000 ;;
   *fail.example*)
     exit 1 ;;
   *hang.example*)
