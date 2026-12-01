@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 
 // Every locale has every key en has; a key only a translation has is left alone.
 const messages = path.join(import.meta.dirname, "../src/messages");
-const namespaces = fs.readdirSync(path.join(messages, "en")).filter((file) => file.endsWith(".json"));
+const namespaces = fs
+  .readdirSync(path.join(messages, "en"))
+  .filter((file) => file.endsWith(".json"));
 const locales = fs
   .readdirSync(messages, { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && entry.name !== "en")
@@ -18,7 +20,9 @@ const read = (locale: string, file: string): unknown => {
 
 const keys = (value: unknown, prefix = ""): string[] =>
   value !== null && typeof value === "object" && !Array.isArray(value)
-    ? Object.entries(value).flatMap(([key, child]) => keys(child, prefix ? `${prefix}.${key}` : key))
+    ? Object.entries(value).flatMap(([key, child]) =>
+        keys(child, prefix ? `${prefix}.${key}` : key)
+      )
     : [prefix];
 
 describe.each(locales)("%s", (locale) => {

@@ -65,13 +65,7 @@ const step = (name: string) => steps.find((entry) => entry.name === name);
  * The gate steps — the ones that can report a red for the branch's own quality,
  * as opposed to setup, build and artifact-upload plumbing.
  */
-const GATE_NAMES = [
-  "Dependency cycles",
-  "Format check",
-  "Lint",
-  "Tests",
-  "Browser E2E",
-] as const;
+const GATE_NAMES = ["Dependency cycles", "Format check", "Lint", "Tests", "Browser E2E"] as const;
 
 const gates = GATE_NAMES.map((name) => step(name));
 
