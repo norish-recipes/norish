@@ -40,6 +40,7 @@ export function CardRow({
   value,
   detail,
   valueLines = 1,
+  labelLines,
   dotColor,
   first = false,
   disabled = false,
@@ -59,6 +60,8 @@ export function CardRow({
   /** A muted second line under the value, which may run to `valueLines` lines. */
   detail?: ReactNode;
   valueLines?: number;
+  /** Truncates the label to this many lines; it wraps unless given. */
+  labelLines?: number;
   dotColor?: string;
   first?: boolean;
   /** Dimmed to 40% and gives no press. */
@@ -89,11 +92,15 @@ export function CardRow({
       {leading}
       {hint ? (
         <View className="min-w-0 flex-1 gap-px">
-          <Text className="text-foreground text-base">{label}</Text>
+          <Text className="text-foreground text-base" numberOfLines={labelLines}>
+            {label}
+          </Text>
           <Text className="text-muted text-sm">{hint}</Text>
         </View>
       ) : (
-        <Text className="text-foreground flex-1 text-base">{label}</Text>
+        <Text className="text-foreground flex-1 text-base" numberOfLines={labelLines}>
+          {label}
+        </Text>
       )}
       {dotColor ? (
         <View className="size-2.5 rounded-full" style={{ backgroundColor: dotColor }} />

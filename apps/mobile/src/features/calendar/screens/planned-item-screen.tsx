@@ -107,6 +107,7 @@ function PlannedItemSheet({ item, sheet }: { item: PlannedItemFromQuery; sheet: 
               first
               hint={subtitle || undefined}
               label={title}
+              labelLines={1}
               media={<PlannedThumb className="size-10 rounded-xl" item={item} />}
               testID="planned-item-recipe"
               onPress={() => {
