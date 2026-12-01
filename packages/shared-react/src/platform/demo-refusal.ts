@@ -44,7 +44,11 @@ const announced = new WeakSet<object>();
 export function mountToast(toast: ToastAdapter): () => void {
   mountedToasts.push(toast);
 
-  return () => void mountedToasts.splice(mountedToasts.indexOf(toast), 1);
+  return () => {
+    const index = mountedToasts.indexOf(toast);
+
+    if (index !== -1) mountedToasts.splice(index, 1);
+  };
 }
 
 /** The tRPC link's half: says why a Demo Instance refused a write, once, wherever it was sent. */
