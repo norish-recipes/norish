@@ -6,7 +6,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { PlannedItemThumbnail } from "@/components/calendar/planned-item-thumbnail";
 import { Panel, PanelPortal } from "@/components/Panel/Panel";
-import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
+import {
+  ActionButton,
+  ActionButtonGroup,
+  IconActionButton,
+} from "@/components/shared/action-button";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/16/solid";
 import { Calendar, DateField, DatePicker, Label, ListBox, Select } from "@heroui/react";
 import { parseDate } from "@internationalized/date";
@@ -125,9 +129,7 @@ export function EditPlannedRecipePanel({
           }
         >
           {usable ? (
-            <ActionButton action="share" onPress={onShare}>
-              {tRecipeActions("share")}
-            </ActionButton>
+            <IconActionButton action="share" label={tRecipeActions("share")} onPress={onShare} />
           ) : null}
           {usable ? (
             <ActionButton action="duplicate" onPress={() => handleDuplicate(usable)}>

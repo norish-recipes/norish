@@ -35,6 +35,9 @@ vi.mock("@/components/shared/action-button", () => ({
       {children}
     </button>
   ),
+  IconActionButton: ({ label, onPress }: { label: string; onPress: () => void }) => (
+    <button aria-label={label} type="button" onClick={onPress} />
+  ),
   ActionButtonGroup: ({ children, start }: { children: ReactNode; start: ReactNode }) => (
     <div>
       {start}
@@ -65,7 +68,7 @@ describe("EditPlannedRecipePanel", () => {
     render(<EditPlannedRecipePanel {...props} item={item("r1")} />);
 
     expect(screen.getByRole("link").getAttribute("href")).toBe("/recipes/r1");
-    expect(screen.queryByText("share")).toBeNull();
+    expect(screen.queryByRole("button", { name: "share" })).toBeNull();
     expect(screen.queryByText("duplicate")).toBeNull();
     expect(screen.getByText("save")).toBeTruthy();
     expect(screen.getByText("delete")).toBeTruthy();
@@ -79,10 +82,10 @@ describe("EditPlannedRecipePanel", () => {
     expect(held.planRecipe).toHaveBeenCalledWith("2026-11-12", "Dinner", "r1");
   });
 
-  it("offers a share for a recipe the household may view", () => {
+  it("offers Share, icon-only, for a recipe the household may view", () => {
     render(<EditPlannedRecipePanel {...props} item={item("r1")} />);
 
-    fireEvent.click(screen.getByText("share"));
+    fireEvent.click(screen.getByRole("button", { name: "share" }));
     expect(props.onShare).toHaveBeenCalled();
   });
 
@@ -92,7 +95,7 @@ describe("EditPlannedRecipePanel", () => {
     expect(screen.getByTestId("planned-recipe-title-only").textContent).toContain("Stew");
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.queryByText("duplicate")).toBeNull();
-    expect(screen.queryByText("share")).toBeNull();
+    expect(screen.queryByRole("button", { name: "share" })).toBeNull();
     expect(screen.getByText("delete")).toBeTruthy();
   });
 });
