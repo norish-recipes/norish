@@ -40,8 +40,8 @@ function formatDate(date: Date | null) {
   return new Date(date).toLocaleString();
 }
 
-/** Make and manage the Share Links of one target (a recipe, cookbook or planned recipe): the new
- * link above, then the rest. */
+/** Make and manage the Share Links of one target (a recipe, cookbook or planned recipe), the new
+ * link among the rest. */
 export default function ShareLinkPanel({ target, name, open, onOpenChange }: Props) {
   const t = useTranslations("recipes.sharePanel");
   const { shares, isLoading: isLoadingShares } = useShareLinksQuery(target);
@@ -56,7 +56,7 @@ export default function ShareLinkPanel({ target, name, open, onOpenChange }: Pro
     isReactivating: isReactivatingShare,
     isDeleting: isDeletingShare,
   } = useShareLinkMutations(target);
-  const [expiresIn, setExpiresIn] = useState<ExpiryPolicy>("forever");
+  const [expiresIn, setExpiresIn] = useState<ExpiryPolicy>("1day");
   const [created, setCreated] = useState<{ id: string; url: string } | null>(null);
   const openRef = useRef(open);
 
@@ -87,9 +87,6 @@ export default function ShareLinkPanel({ target, name, open, onOpenChange }: Pro
 
         <Card className="bg-surface-secondary/40 border-border border">
           <Card.Content className="gap-3">
-            {created ? (
-              <LinkField data-testid="share-link-url" label={t("copyLink")} url={created.url} />
-            ) : null}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <ExpirySelect
                 label={t("expiryLabel")}
@@ -177,13 +174,21 @@ export default function ShareLinkPanel({ target, name, open, onOpenChange }: Pro
                         </Button>
                       </div>
                     </div>
-                    {/* The link just made shows above; every other current link carries its own. */}
-                    {share.status === "active" && share.hasLink && share.id !== created?.id ? (
-                      <ShareLinkField
-                        data-testid="share-link-current-url"
-                        label={t("copyLink")}
-                        shareId={share.id}
-                      />
+                    {/* The link just made carries the address create answered; the rest read theirs. */}
+                    {share.status === "active" && share.hasLink ? (
+                      share.id === created?.id ? (
+                        <LinkField
+                          data-testid="share-link-url"
+                          label={t("copyLink")}
+                          url={created.url}
+                        />
+                      ) : (
+                        <ShareLinkField
+                          data-testid="share-link-current-url"
+                          label={t("copyLink")}
+                          shareId={share.id}
+                        />
+                      )
                     ) : null}
                   </Card.Content>
                 </Card>

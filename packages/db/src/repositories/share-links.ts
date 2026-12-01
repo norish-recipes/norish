@@ -141,24 +141,15 @@ export function toShareLinkSummary(share: ShareLinkDto): ShareLinkSummaryDto {
   });
 }
 
+// A reader's visit is no edit: it keeps the version, so the maker's next write is not stale.
 async function touchShareLinkLastAccessed(share: ShareLinkDto): Promise<ShareLinkDto> {
   const [updated] = await db
     .update(shareLinks)
-    .set({
-      lastAccessedAt: new Date(),
-      updatedAt: new Date(),
-      version: sql`${shareLinks.version} + 1`,
-    })
-    .where(and(eq(shareLinks.id, share.id), eq(shareLinks.version, share.version)))
+    .set({ lastAccessedAt: new Date(), updatedAt: new Date() })
+    .where(eq(shareLinks.id, share.id))
     .returning();
 
-  if (updated) {
-    return ShareLinkSelectSchema.parse(updated);
-  }
-
-  const latest = await getShareLinkById(share.id);
-
-  return latest ?? share;
+  return updated ? ShareLinkSelectSchema.parse(updated) : share;
 }
 
 export async function createShareLink(

@@ -237,6 +237,15 @@ describe("recipe share repository", () => {
     expect(resolved?.lastAccessedAt).not.toBeNull();
   });
 
+  it("keeps a link's version when a reader opens it, so its maker can still delete it", async () => {
+    const { share, token } = await createTestShareLink(testUserId, testRecipeId);
+
+    await getActiveShareLinkByToken(token, { touchLastAccessedAt: true });
+
+    expect((await getShareLinkById(share.id))?.version).toBe(share.version);
+    expect((await deleteShareLink(share.id, share.version)).stale).toBe(false);
+  });
+
   it("builds a sanitized public recipe view with share-scoped media URLs", async () => {
     const db = getTestDb();
     const { token } = await createTestShareLink(testUserId, testRecipeId, {

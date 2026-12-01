@@ -2,7 +2,7 @@
  * A cookbook's Share Link, end to end: made from the cookbook page, read signed out with the
  * recipes in it now, each recipe opened under the same link, listed by kind and revoked.
  */
-import { seedCookbook, seedRecipe } from "./cookbooks-support";
+import { deleteCookbookByTitle, seedCookbook, seedRecipe } from "./cookbooks-support";
 import { expect, test } from "./fixture";
 
 test("a cookbook's link opens signed out, opens its recipes under the same link, and stops once revoked", async ({
@@ -84,4 +84,43 @@ test("a cookbook's link opens signed out, opens its recipes under the same link,
   await shared.goto(url);
   await expect(shared.getByText("This link no longer works.")).toBeVisible();
   await reader.close();
+});
+
+test("a link just made sits among the current links, runs a day, and deletes at once after a reader opened it", async ({
+  page,
+  aiStack,
+  browser,
+}) => {
+  const title = `Shared At Once ${Date.now()}`;
+  const cookbookId = await seedCookbook(aiStack, title, [await seedRecipe("Shared At Once Soup")]);
+  const reader = await browser.newContext({ baseURL: aiStack.baseURL });
+
+  try {
+    await page.goto(`/cookbooks/${cookbookId}`);
+    await page.getByRole("button", { name: "Cookbook options" }).click();
+    await page.getByRole("menuitem", { name: "Share" }).click();
+    const panel = page.getByRole("dialog");
+
+    await expect(panel.getByRole("button", { name: "Link expiration" })).toContainText("1 day");
+    await panel.getByRole("button", { name: "Create link" }).click();
+
+    // The new link is its row's own field, the one link field in the panel.
+    const field = panel.getByTestId("share-link-url");
+
+    await expect(field).toHaveValue(/\/share\//);
+    await expect(panel.getByRole("textbox")).toHaveCount(1);
+    await expect(panel).not.toContainText("Expires: Never");
+
+    // A reader's visit is no edit: the maker's delete with no refresh still goes through.
+    const shared = await reader.newPage();
+
+    await shared.goto(await field.inputValue());
+    await expect(shared.getByRole("heading", { name: title })).toBeVisible();
+    await panel.getByRole("button", { name: "Delete link" }).click();
+    await expect(panel.getByText("No share links yet.")).toBeVisible();
+    await expect(page.getByText("Not saved: it changed elsewhere first")).toHaveCount(0);
+  } finally {
+    await reader.close();
+    await deleteCookbookByTitle(aiStack, title);
+  }
 });

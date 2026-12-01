@@ -125,7 +125,7 @@ export function useShareLinkMutations(target: ShareLinkTargetDto | null): ShareL
   const { mutateAsync: mutateDelete } = deleteMutation;
 
   return {
-    createShare: async (expiresIn = "forever") => {
+    createShare: async (expiresIn = "1day") => {
       if (!target) {
         return null;
       }
