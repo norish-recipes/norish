@@ -80,9 +80,11 @@ Open a cookbook's or planned recipe's menu and tap **Share link** to make a link
 
 Use [Content](/content) to manage your household's lists and ingredients.
 
-Under **Connections**, manage site authentication tokens, API keys and recipe
-share links. Copy a new API key when it appears. For an active share link
-created in 0.28 or later, touch and hold its row and choose **Copy link**.
+Under **Connections**, manage site authentication tokens, API keys and share
+links. Tap **Create key** or **Add token** at the bottom to add one. A new API
+key appears only once: tap **Copy key**, then **Done**. Tap a key or token to
+open its panel and manage it. Tap a share link to see its details and actions.
+Links that have expired or been revoked appear under **Expired and revoked**.
 
 ![API keys with Create key and existing keys](/img/screenshots/mobile-settings-api-keys.png)
 

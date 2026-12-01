@@ -32,8 +32,9 @@ import from another app, share a link, text or up to 10 photos and choose
 ![Share Extension importing a recipe link](/img/screenshots/mobile-share-extension.png)
 
 To send someone a public link, choose **Share link** in the recipe menu,
-set an expiry, then tap **Create link**. Use **Current links** to copy or
-revoke a link. See [Share links](/households#share-links) for cookbooks, planned recipes and saving from a link.
+choose **Expires after**, then tap **Create**. Tap **Copy link** or **Share**
+to send it. Before creating a link, use the menu beside an entry under
+**Earlier links** to manage it. See [Share links](/households#share-links) for cookbooks, planned recipes and saving from a link.
 
 ## Edit and scale a recipe
 
