@@ -43,7 +43,8 @@
     "error": "Fout",
     "success": "Succes",
     "noResults": "Geen resultaten gevonden",
-    "changing": "Wijzigen..."
+    "changing": "Wijzigen...",
+    "copied": "Gekopieerd"
   },
   "filters": {
     "title": "Filters",

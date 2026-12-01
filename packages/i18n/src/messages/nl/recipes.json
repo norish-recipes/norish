@@ -168,7 +168,9 @@
       "recipe": "Recept",
       "cookbook": "Kookboek",
       "plannedRecipe": "Gepland recept"
-    }
+    },
+    "earlierLinks": "Eerdere links",
+    "copyLinkButton": "Link kopiëren"
   },
   "convert": {
     "ariaLabel": "Converteer meetsysteem",

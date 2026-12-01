@@ -57,7 +57,7 @@
       "keyNamePlaceholder": "ex.: Atalho do iOS",
       "createKey": "Criar chave",
       "yourKeys": "Suas chaves de API",
-      "noKeys": "Ainda não há chaves de API. Crie uma para começar.",
+      "noKeys": "Ainda não há chaves de API",
       "tableHeaders": {
         "name": "NOME",
         "keyPrefix": "PREFIXO DA CHAVE",
@@ -84,7 +84,8 @@
         "message": "Tem certeza de que deseja excluir esta chave de API? Qualquer aplicativo que a utilize perderá o acesso imediatamente. Isso não pode ser desfeito.",
         "confirmButton": "Excluir chave"
       },
-      "createNoAnswer": "O servidor não respondeu. A chave pode ter sido criada: verifique suas chaves."
+      "createNoAnswer": "O servidor não respondeu. A chave pode ter sido criada: verifique suas chaves.",
+      "shownOnce": "Exibida uma vez"
     },
     "archiveImport": {
       "title": "Importar arquivo de receitas",
@@ -113,7 +114,7 @@
       "typeHeader": "Cabeçalho",
       "typeCookie": "Cookie",
       "addButton": "Adicionar token",
-      "noTokens": "Nenhum token de autenticação de site configurado.",
+      "noTokens": "Nenhum token de site ainda",
       "tableHeaders": {
         "domain": "DOMÍNIO",
         "account": "CONTA",
@@ -214,7 +215,7 @@
     "shareLinks": {
       "title": "Links de compartilhamento",
       "description": "Revise e gerencie todos os links públicos que você criou.",
-      "empty": "Nenhum link de compartilhamento encontrado.",
+      "empty": "Ainda não há links de compartilhamento",
       "table": {
         "name": "NOME",
         "kind": "TIPO",
@@ -238,7 +239,14 @@
         "title": "Excluir link",
         "message": "Excluir este link de compartilhamento para {name}? Isso não pode ser desfeito.",
         "confirm": "Excluir link"
-      }
+      },
+      "endedGroup": "Expirados e revogados"
+    },
+    "details": {
+      "status": "Status",
+      "created": "Criado",
+      "shared": "Compartilhado",
+      "lastOpened": "Última abertura"
     }
   },
   "household": {

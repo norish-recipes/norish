@@ -57,7 +57,7 @@
       "keyNamePlaceholder": "np. Skrót iOS",
       "createKey": "Utwórz klucz",
       "yourKeys": "Twoje klucze API",
-      "noKeys": "Brak kluczy API. Utwórz pierwszy, aby zacząć.",
+      "noKeys": "Brak kluczy API",
       "tableHeaders": {
         "name": "NAZWA",
         "keyPrefix": "PREFIKS KLUCZA",
@@ -84,7 +84,8 @@
         "message": "Czy na pewno chcesz usunąć ten klucz API? Wszystkie aplikacje, które go używają, natychmiast utracą dostęp. Tej operacji nie można cofnąć.",
         "confirmButton": "Usuń klucz"
       },
-      "createNoAnswer": "Serwer nie odpowiedział. Klucz mógł zostać utworzony: sprawdź swoje klucze."
+      "createNoAnswer": "Serwer nie odpowiedział. Klucz mógł zostać utworzony: sprawdź swoje klucze.",
+      "shownOnce": "Wyświetlany raz"
     },
     "archiveImport": {
       "title": "Import archiwum przepisów",
@@ -113,7 +114,7 @@
       "typeHeader": "Nagłówek",
       "typeCookie": "Cookie",
       "addButton": "Dodaj token",
-      "noTokens": "Nie skonfigurowano tokenów uwierzytelniania stron.",
+      "noTokens": "Brak tokenów witryn",
       "tableHeaders": {
         "domain": "DOMENA",
         "account": "KONTO",
@@ -214,7 +215,7 @@
     "shareLinks": {
       "title": "Linki do udostępniania",
       "description": "Przeglądaj i zarządzaj wszystkimi utworzonymi publicznymi linkami.",
-      "empty": "Nie znaleziono linków do udostępniania.",
+      "empty": "Brak linków do udostępniania",
       "table": {
         "name": "NAZWA",
         "kind": "RODZAJ",
@@ -238,7 +239,14 @@
         "title": "Usuń link",
         "message": "Usunąć ten link do {name}? Tej operacji nie można cofnąć.",
         "confirm": "Usuń link"
-      }
+      },
+      "endedGroup": "Wygasłe i unieważnione"
+    },
+    "details": {
+      "status": "Status",
+      "created": "Utworzono",
+      "shared": "Udostępniono",
+      "lastOpened": "Ostatnio otwarto"
     }
   },
   "household": {

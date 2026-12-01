@@ -43,7 +43,8 @@
     "error": "Помилка",
     "success": "Успішно",
     "noResults": "Нічого не знайдено",
-    "changing": "Зміна…"
+    "changing": "Зміна…",
+    "copied": "Скопійовано"
   },
   "filters": {
     "title": "Фільтри",

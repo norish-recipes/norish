@@ -57,7 +57,7 @@
       "keyNamePlaceholder": "z.B. iOS-Verknüpfung",
       "createKey": "Schlüssel erstellen",
       "yourKeys": "Ihre API-Schlüssel",
-      "noKeys": "Noch keine API-Schlüssel. Erstellen Sie einen, um zu beginnen.",
+      "noKeys": "Noch keine API-Schlüssel",
       "tableHeaders": {
         "name": "NAME",
         "keyPrefix": "SCHLÜSSELPRÄFIX",
@@ -84,7 +84,8 @@
         "message": "Sind Sie sicher, dass Sie diesen API-Schlüssel löschen möchten? Alle Anwendungen, die ihn nutzen, verlieren sofort den Zugriff. Das kann nicht rückgängig gemacht werden.",
         "confirmButton": "Schlüssel löschen"
       },
-      "createNoAnswer": "Der Server hat nicht geantwortet. Der Schlüssel wurde möglicherweise erstellt: Prüfen Sie Ihre Schlüssel."
+      "createNoAnswer": "Der Server hat nicht geantwortet. Der Schlüssel wurde möglicherweise erstellt: Prüfen Sie Ihre Schlüssel.",
+      "shownOnce": "Nur einmal sichtbar"
     },
     "archiveImport": {
       "title": "Rezeptarchiv importieren",
@@ -113,7 +114,7 @@
       "typeHeader": "Header",
       "typeCookie": "Cookie",
       "addButton": "Token hinzufügen",
-      "noTokens": "Keine Website-Authentifizierungstoken konfiguriert.",
+      "noTokens": "Noch keine Website-Tokens",
       "tableHeaders": {
         "domain": "DOMAIN",
         "account": "KONTO",
@@ -214,7 +215,7 @@
     "shareLinks": {
       "title": "Freigabe-Links",
       "description": "Überprüfen und verwalten Sie alle von Ihnen erstellten öffentlichen Links.",
-      "empty": "Keine Freigabe-Links gefunden.",
+      "empty": "Noch keine Freigabe-Links",
       "table": {
         "name": "NAME",
         "kind": "ART",
@@ -238,7 +239,14 @@
         "title": "Link löschen",
         "message": "Diesen Freigabe-Link für {name} löschen? Dies kann nicht rückgängig gemacht werden.",
         "confirm": "Link löschen"
-      }
+      },
+      "endedGroup": "Abgelaufen und widerrufen"
+    },
+    "details": {
+      "status": "Status",
+      "created": "Erstellt",
+      "shared": "Geteilt",
+      "lastOpened": "Zuletzt geöffnet"
     }
   },
   "household": {

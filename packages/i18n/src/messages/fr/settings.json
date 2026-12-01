@@ -57,7 +57,7 @@
       "keyNamePlaceholder": "ex. : Raccourci iOS",
       "createKey": "Créer une clé",
       "yourKeys": "Vos clés API",
-      "noKeys": "Aucune clé API pour le moment. Créez-en une pour commencer.",
+      "noKeys": "Aucune clé API pour le moment",
       "tableHeaders": {
         "name": "NOM",
         "keyPrefix": "PRÉFIXE",
@@ -84,7 +84,8 @@
         "message": "Êtes-vous sûr de vouloir supprimer cette clé API ? Toute application l’utilisant perdra immédiatement l’accès. Cette action est irréversible.",
         "confirmButton": "Supprimer la clé"
       },
-      "createNoAnswer": "Le serveur n'a pas répondu. La clé a peut-être été créée : vérifiez vos clés."
+      "createNoAnswer": "Le serveur n'a pas répondu. La clé a peut-être été créée : vérifiez vos clés.",
+      "shownOnce": "Affichée une fois"
     },
     "archiveImport": {
       "title": "Importer une archive de recettes",
@@ -113,7 +114,7 @@
       "typeHeader": "En-tête",
       "typeCookie": "Cookie",
       "addButton": "Ajouter un jeton",
-      "noTokens": "Aucun jeton d'authentification de site configuré.",
+      "noTokens": "Aucun jeton de site pour l'instant",
       "tableHeaders": {
         "domain": "DOMAINE",
         "account": "COMPTE",
@@ -214,7 +215,7 @@
     "shareLinks": {
       "title": "Liens de partage",
       "description": "Consultez et gérez tous les liens publics que vous avez créés.",
-      "empty": "Aucun lien de partage trouvé.",
+      "empty": "Aucun lien de partage pour l'instant",
       "table": {
         "name": "NOM",
         "kind": "TYPE",
@@ -238,7 +239,14 @@
         "title": "Supprimer le lien",
         "message": "Supprimer ce lien de partage pour {name} ? Cette action est irréversible.",
         "confirm": "Supprimer le lien"
-      }
+      },
+      "endedGroup": "Expirés et révoqués"
+    },
+    "details": {
+      "status": "Statut",
+      "created": "Créé",
+      "shared": "Partagé",
+      "lastOpened": "Dernière ouverture"
     }
   },
   "household": {

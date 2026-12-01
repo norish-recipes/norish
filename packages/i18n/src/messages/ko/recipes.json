@@ -168,7 +168,9 @@
       "recipe": "레시피",
       "cookbook": "요리책",
       "plannedRecipe": "계획된 레시피"
-    }
+    },
+    "earlierLinks": "이전 링크",
+    "copyLinkButton": "링크 복사"
   },
   "convert": {
     "ariaLabel": "측정 단위 전환",

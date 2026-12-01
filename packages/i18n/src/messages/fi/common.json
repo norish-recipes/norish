@@ -43,7 +43,8 @@
     "error": "Virhe",
     "success": "Onnistui",
     "noResults": "Tuloksia ei löytynyt",
-    "changing": "Vaihdetaan…"
+    "changing": "Vaihdetaan…",
+    "copied": "Kopioitu"
   },
   "filters": {
     "title": "Suodattimet",

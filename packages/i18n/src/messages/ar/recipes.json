@@ -168,7 +168,9 @@
       "recipe": "وصفة",
       "cookbook": "كتاب طبخ",
       "plannedRecipe": "وصفة مخططة"
-    }
+    },
+    "earlierLinks": "الروابط السابقة",
+    "copyLinkButton": "نسخ الرابط"
   },
   "convert": {
     "ariaLabel": "تحويل نظام القياس",

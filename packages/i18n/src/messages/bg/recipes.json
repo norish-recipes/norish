@@ -168,7 +168,9 @@
       "recipe": "Рецепта",
       "cookbook": "Готварска книга",
       "plannedRecipe": "Планирана рецепта"
-    }
+    },
+    "earlierLinks": "По-ранни връзки",
+    "copyLinkButton": "Копирай връзката"
   },
   "convert": {
     "ariaLabel": "Преобразуване на мерна система",

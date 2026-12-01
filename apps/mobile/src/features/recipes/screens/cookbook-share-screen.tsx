@@ -11,7 +11,10 @@ export function CookbookShareScreen() {
   const intl = useIntl();
   const { cookbookId = "" } = useLocalSearchParams<{ cookbookId: string }>();
   const { cookbook } = useCookbookQuery(cookbookId);
-  const { actions, body } = useShareLinkSheet({ kind: "cookbook", id: cookbookId });
+  const { actions, body } = useShareLinkSheet(
+    { kind: "cookbook", id: cookbookId },
+    cookbook?.title
+  );
 
   return (
     <Sheet

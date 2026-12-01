@@ -13,6 +13,10 @@ vi.mock("@/components/card", () => ({ Card: () => null }));
 vi.mock("@/components/pill", () => ({ Pill: () => null }));
 vi.mock("@/components/pill-button", () => ({ PillButton: () => null }));
 vi.mock("@/components/native-menu", () => ({ NativeMenu: () => null }));
+vi.mock("@/components/segmented", () => ({ Segmented: () => null }));
+vi.mock("@/hooks/use-copy-to-clipboard", () => ({
+  useCopyToClipboard: () => ({ copy: () => Promise.resolve(true), copied: null }),
+}));
 vi.mock("@/components/stepper", () => ({ Stepper: () => null }));
 vi.mock("@/components/servings-stepper", () => ({ useServingsStepper: () => ({}) }));
 vi.mock("react-native", () => ({

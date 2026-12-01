@@ -43,7 +43,8 @@
     "error": "Feil",
     "success": "Vellykket",
     "noResults": "Ingen resultater funnet",
-    "changing": "Endrer…"
+    "changing": "Endrer…",
+    "copied": "Kopiert"
   },
   "filters": {
     "title": "Filtre",

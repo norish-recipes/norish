@@ -57,7 +57,7 @@
       "keyNamePlaceholder": "esim. iOS-pikakomento",
       "createKey": "Luo avain",
       "yourKeys": "API-avaimesi",
-      "noKeys": "Ei vielä API-avaimia. Luo yksi päästäksesi alkuun.",
+      "noKeys": "Ei vielä API-avaimia",
       "tableHeaders": {
         "name": "NIMI",
         "keyPrefix": "AVAIMEN ALKU",
@@ -84,7 +84,8 @@
         "message": "Haluatko varmasti poistaa tämän API-avaimen? Kaikki sitä käyttävät sovellukset menettävät pääsyn välittömästi. Tätä ei voi kumota.",
         "confirmButton": "Poista avain"
       },
-      "createNoAnswer": "Palvelin ei vastannut. Avain on ehkä luotu: tarkista avaimesi."
+      "createNoAnswer": "Palvelin ei vastannut. Avain on ehkä luotu: tarkista avaimesi.",
+      "shownOnce": "Näytetään kerran"
     },
     "archiveImport": {
       "title": "Tuo reseptiarkisto",
@@ -113,7 +114,7 @@
       "typeHeader": "Otsake",
       "typeCookie": "Eväste",
       "addButton": "Lisää tunniste",
-      "noTokens": "Sivustojen tunnistautumistunnisteita ei ole määritetty.",
+      "noTokens": "Ei vielä sivustotunnuksia",
       "tableHeaders": {
         "domain": "VERKKOTUNNUS",
         "account": "TILI",
@@ -214,7 +215,7 @@
     "shareLinks": {
       "title": "Jakolinkit",
       "description": "Tarkastele ja hallinnoi kaikkia luomiasi julkisia linkkejä.",
-      "empty": "Jakolinkkejä ei löytynyt.",
+      "empty": "Ei vielä jakolinkkejä",
       "table": {
         "name": "NIMI",
         "kind": "TYYPPI",
@@ -238,7 +239,14 @@
         "title": "Poista linkki",
         "message": "Poistetaanko tämä reseptin {name} jakolinkki? Tätä ei voi kumota.",
         "confirm": "Poista linkki"
-      }
+      },
+      "endedGroup": "Vanhentuneet ja perutut"
+    },
+    "details": {
+      "status": "Tila",
+      "created": "Luotu",
+      "shared": "Jaettu",
+      "lastOpened": "Avattu viimeksi"
     }
   },
   "household": {

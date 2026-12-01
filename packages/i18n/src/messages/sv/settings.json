@@ -57,7 +57,7 @@
       "keyNamePlaceholder": "T.ex. iOS-genväg",
       "createKey": "Skapa nyckel",
       "yourKeys": "Dina API-nycklar",
-      "noKeys": "Inga API-nycklar ännu. Skapa en för att komma igång.",
+      "noKeys": "Inga API-nycklar ännu",
       "tableHeaders": {
         "name": "NAMN",
         "keyPrefix": "NYCKELPREFIX",
@@ -84,7 +84,8 @@
         "message": "Vill du ta bort den här API-nyckeln? Alla appar som använder den förlorar omedelbart åtkomsten. Det går inte att ångra.",
         "confirmButton": "Ta bort nyckel"
       },
-      "createNoAnswer": "Servern svarade inte. Nyckeln kan ha skapats: kontrollera dina nycklar."
+      "createNoAnswer": "Servern svarade inte. Nyckeln kan ha skapats: kontrollera dina nycklar.",
+      "shownOnce": "Visas en gång"
     },
     "archiveImport": {
       "title": "Importera receptarkiv",
@@ -113,7 +114,7 @@
       "typeHeader": "HTTP-header",
       "typeCookie": "Kaka",
       "addButton": "Lägg till token",
-      "noTokens": "Inga autentiseringstoken för webbplatser har angetts.",
+      "noTokens": "Inga webbplatstokens än",
       "tableHeaders": {
         "domain": "DOMÄN",
         "account": "KONTO",
@@ -214,7 +215,7 @@
     "shareLinks": {
       "title": "Delningslänkar",
       "description": "Granska och hantera alla offentliga länkar du har skapat.",
-      "empty": "Inga delningslänkar hittades.",
+      "empty": "Inga delningslänkar ännu",
       "table": {
         "name": "NAMN",
         "kind": "TYP",
@@ -238,7 +239,14 @@
         "title": "Ta bort länk",
         "message": "Ta bort den här delningslänken till {name}? Det går inte att ångra.",
         "confirm": "Ta bort länk"
-      }
+      },
+      "endedGroup": "Utgångna och återkallade"
+    },
+    "details": {
+      "status": "Status",
+      "created": "Skapad",
+      "shared": "Delat",
+      "lastOpened": "Senast öppnad"
     }
   },
   "household": {

@@ -168,7 +168,9 @@
       "recipe": "Opskrift",
       "cookbook": "Kogebog",
       "plannedRecipe": "Planlagt opskrift"
-    }
+    },
+    "earlierLinks": "Tidligere links",
+    "copyLinkButton": "Kopiér link"
   },
   "convert": {
     "ariaLabel": "Konverter målesystem",

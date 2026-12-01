@@ -43,7 +43,8 @@
     "error": "Грешка",
     "success": "Успех",
     "noResults": "Няма намерени резултати",
-    "changing": "Промяна…"
+    "changing": "Промяна…",
+    "copied": "Копирано"
   },
   "filters": {
     "title": "Филтри",

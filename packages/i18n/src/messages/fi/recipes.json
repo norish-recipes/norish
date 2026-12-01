@@ -168,7 +168,9 @@
       "recipe": "Resepti",
       "cookbook": "Keittokirja",
       "plannedRecipe": "Suunniteltu resepti"
-    }
+    },
+    "earlierLinks": "Aiemmat linkit",
+    "copyLinkButton": "Kopioi linkki"
   },
   "convert": {
     "ariaLabel": "Muunna mittajärjestelmä",

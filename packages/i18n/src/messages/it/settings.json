@@ -57,7 +57,7 @@
       "keyNamePlaceholder": "es. Scorciatoia iOS",
       "createKey": "Crea chiave",
       "yourKeys": "Le tue chiavi API",
-      "noKeys": "Nessuna chiave API ancora. Creane una per iniziare.",
+      "noKeys": "Nessuna chiave API ancora",
       "tableHeaders": {
         "name": "NOME",
         "keyPrefix": "PREFISSO CHIAVE",
@@ -84,7 +84,8 @@
         "message": "Sei sicuro di voler eliminare questa chiave API? Tutte le applicazioni che la utilizzano perderanno immediatamente l'accesso. Questa azione non può essere annullata.",
         "confirmButton": "Elimina chiave"
       },
-      "createNoAnswer": "Il server non ha risposto. La chiave potrebbe essere stata creata: controlla le tue chiavi."
+      "createNoAnswer": "Il server non ha risposto. La chiave potrebbe essere stata creata: controlla le tue chiavi.",
+      "shownOnce": "Mostrata una volta"
     },
     "archiveImport": {
       "title": "Importa archivio ricette",
@@ -113,7 +114,7 @@
       "typeHeader": "Header",
       "typeCookie": "Cookie",
       "addButton": "Aggiungi token",
-      "noTokens": "Nessun token di autenticazione siti configurato.",
+      "noTokens": "Ancora nessun token dei siti",
       "tableHeaders": {
         "domain": "DOMINIO",
         "account": "ACCOUNT",
@@ -214,7 +215,7 @@
     "shareLinks": {
       "title": "Link di condivisione",
       "description": "Controlla e gestisci tutti i link pubblici che hai creato.",
-      "empty": "Nessun link di condivisione trovato.",
+      "empty": "Nessun link di condivisione ancora",
       "table": {
         "name": "NOME",
         "kind": "TIPO",
@@ -238,7 +239,14 @@
         "title": "Elimina link",
         "message": "Eliminare questo link di condivisione per {name}? Questa azione non può essere annullata.",
         "confirm": "Elimina link"
-      }
+      },
+      "endedGroup": "Scaduti e revocati"
+    },
+    "details": {
+      "status": "Stato",
+      "created": "Creato",
+      "shared": "Condiviso",
+      "lastOpened": "Ultima apertura"
     }
   },
   "household": {

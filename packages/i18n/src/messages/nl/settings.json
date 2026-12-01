@@ -57,7 +57,7 @@
       "keyNamePlaceholder": "bijv. iOS Snelkoppeling",
       "createKey": "Sleutel aanmaken",
       "yourKeys": "Jouw API-sleutels",
-      "noKeys": "Nog geen API-sleutels. Maak er een aan om te beginnen.",
+      "noKeys": "Nog geen API-sleutels",
       "tableHeaders": {
         "name": "NAAM",
         "keyPrefix": "SLEUTELVOORVOEGSEL",
@@ -84,7 +84,8 @@
         "message": "Weet je zeker dat je deze API-sleutel wilt verwijderen? Dit kan niet ongedaan worden gemaakt.",
         "confirmButton": "Sleutel verwijderen"
       },
-      "createNoAnswer": "De server gaf geen antwoord. De sleutel is mogelijk gemaakt: controleer je sleutels."
+      "createNoAnswer": "De server gaf geen antwoord. De sleutel is mogelijk gemaakt: controleer je sleutels.",
+      "shownOnce": "Eenmalig getoond"
     },
     "archiveImport": {
       "title": "Archief importeren",
@@ -113,7 +114,7 @@
       "typeHeader": "Header",
       "typeCookie": "Cookie",
       "addButton": "Token toevoegen",
-      "noTokens": "Geen site-authenticatietokens geconfigureerd.",
+      "noTokens": "Nog geen sitetokens",
       "tableHeaders": {
         "domain": "DOMEIN",
         "account": "ACCOUNT",
@@ -214,7 +215,7 @@
     "shareLinks": {
       "title": "Deellinks",
       "description": "Bekijk en beheer alle publieke links die je hebt aangemaakt.",
-      "empty": "Geen deellinks gevonden.",
+      "empty": "Nog geen deellinks",
       "table": {
         "name": "NAAM",
         "kind": "SOORT",
@@ -238,7 +239,14 @@
         "title": "Link verwijderen",
         "message": "Deze deellink voor {name} verwijderen? Dit kan niet ongedaan worden gemaakt.",
         "confirm": "Link verwijderen"
-      }
+      },
+      "endedGroup": "Verlopen en ingetrokken"
+    },
+    "details": {
+      "status": "Status",
+      "created": "Aangemaakt",
+      "shared": "Gedeeld",
+      "lastOpened": "Laatst geopend"
     }
   },
   "household": {

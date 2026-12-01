@@ -10,7 +10,7 @@ const COPIED_MS = 1800;
 
 /** The app's one copy: a light haptic, a spoken confirmation and `copied` (the `key` copied) for
  * a moment, shown inline by the caller. A failed copy, or a `value` promise that rejects, toasts
- * `failed` (Operation failed unless given). */
+ * `failed` (Operation failed unless given). Resolves whether it copied. */
 export function useCopyToClipboard() {
   const { toast } = usePlatform();
   const text = useText();
@@ -32,13 +32,15 @@ export function useCopyToClipboard() {
     } catch {
       toast.show({ severity: "danger", title: text(failed) });
 
-      return;
+      return false;
     }
     lightImpact();
     AccessibilityInfo.announceForAccessibility(text(message));
     setCopied(key);
     clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => setCopied(null), COPIED_MS);
+
+    return true;
   };
 
   return { copy, copied };

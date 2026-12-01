@@ -57,7 +57,7 @@
       "keyNamePlaceholder": "f.eks. iOS-genvej",
       "createKey": "Opret nøgle",
       "yourKeys": "Dine API-nøgler",
-      "noKeys": "Ingen API-nøgler endnu. Opret en for at komme i gang.",
+      "noKeys": "Ingen API-nøgler endnu",
       "tableHeaders": {
         "name": "NAVN",
         "keyPrefix": "NØGLEPRÆFIKS",
@@ -84,7 +84,8 @@
         "message": "Er du sikker på, at du vil slette denne API-nøgle? Alle applikationer, der bruger den, mister straks adgang. Dette kan ikke fortrydes.",
         "confirmButton": "Slet nøgle"
       },
-      "createNoAnswer": "Serveren svarede ikke. Nøglen er måske oprettet: tjek dine nøgler."
+      "createNoAnswer": "Serveren svarede ikke. Nøglen er måske oprettet: tjek dine nøgler.",
+      "shownOnce": "Vises én gang"
     },
     "archiveImport": {
       "title": "Importer opskriftarkiv",
@@ -113,7 +114,7 @@
       "typeHeader": "Header",
       "typeCookie": "Cookie",
       "addButton": "Tilføj token",
-      "noTokens": "Ingen websteds-godkendelsestokens konfigureret.",
+      "noTokens": "Ingen webstedstokens endnu",
       "tableHeaders": {
         "domain": "DOMÆNE",
         "account": "KONTO",
@@ -214,7 +215,7 @@
     "shareLinks": {
       "title": "Delelinks",
       "description": "Gennemse og administrer alle offentlige links, du har oprettet.",
-      "empty": "Ingen delelinks fundet.",
+      "empty": "Ingen delelinks endnu",
       "table": {
         "name": "NAVN",
         "kind": "TYPE",
@@ -238,7 +239,14 @@
         "title": "Slet link",
         "message": "Slet dette delelink til {name}? Dette kan ikke fortrydes.",
         "confirm": "Slet link"
-      }
+      },
+      "endedGroup": "Udløbne og tilbagekaldte"
+    },
+    "details": {
+      "status": "Status",
+      "created": "Oprettet",
+      "shared": "Delt",
+      "lastOpened": "Sidst åbnet"
     }
   },
   "household": {

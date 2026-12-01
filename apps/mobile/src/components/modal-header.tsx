@@ -22,6 +22,8 @@ export type HeaderConfirm = {
   /** A promise holds the item until it settles, so a second tap cannot start the action twice. */
   onPress?: () => void | Promise<unknown>;
   disabled?: boolean;
+  /** A plain item in the danger colour, such as Disable, in place of the accent one. */
+  destructive?: boolean;
 };
 
 /** What a sheet hands `Sheet`: its title, its one confirm and its other header actions. */
@@ -180,8 +182,8 @@ export function ModalHeader({
                   type: "button",
                   label: confirm.label,
                   accessibilityLabel: confirm.label,
-                  variant: "prominent",
-                  tintColor: confirmOff ? undefined : accent,
+                  variant: confirm.destructive ? "plain" : "prominent",
+                  tintColor: confirmOff ? undefined : confirm.destructive ? danger : accent,
                   disabled: confirmOff,
                   // The native item type requires a handler; `disabled` above keeps it from firing.
                   onPress: () => run(latestRef.current.confirm),

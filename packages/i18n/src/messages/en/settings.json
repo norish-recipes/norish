@@ -57,7 +57,7 @@
       "keyNamePlaceholder": "e.g., iOS Shortcut",
       "createKey": "Create key",
       "yourKeys": "Your API keys",
-      "noKeys": "No API keys yet. Create one to get started.",
+      "noKeys": "No API keys yet",
       "tableHeaders": {
         "name": "NAME",
         "keyPrefix": "KEY PREFIX",
@@ -84,7 +84,8 @@
         "message": "Are you sure you want to delete this API key? Any applications using it will immediately lose access. This cannot be undone.",
         "confirmButton": "Delete key"
       },
-      "createNoAnswer": "The server didn't answer. The key may have been made: check your keys."
+      "createNoAnswer": "The server didn't answer. The key may have been made: check your keys.",
+      "shownOnce": "Shown once"
     },
     "archiveImport": {
       "title": "Import recipe archive",
@@ -113,7 +114,7 @@
       "typeHeader": "Header",
       "typeCookie": "Cookie",
       "addButton": "Add token",
-      "noTokens": "No site authentication tokens configured.",
+      "noTokens": "No site tokens yet",
       "tableHeaders": {
         "domain": "DOMAIN",
         "account": "ACCOUNT",
@@ -214,7 +215,7 @@
     "shareLinks": {
       "title": "Share links",
       "description": "Review and manage every public link you have created.",
-      "empty": "No share links found.",
+      "empty": "No share links yet",
       "table": {
         "name": "NAME",
         "kind": "KIND",
@@ -238,7 +239,14 @@
         "title": "Delete link",
         "message": "Delete this share link for {name}? This cannot be undone.",
         "confirm": "Delete link"
-      }
+      },
+      "endedGroup": "Expired and revoked"
+    },
+    "details": {
+      "status": "Status",
+      "created": "Created",
+      "shared": "Shared",
+      "lastOpened": "Last opened"
     }
   },
   "household": {

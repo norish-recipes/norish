@@ -57,7 +57,7 @@
       "keyNamePlaceholder": "예: iOS 단축키",
       "createKey": "키 만들기",
       "yourKeys": "내 API 키",
-      "noKeys": "아직 API 키가 없습니다. 시작하려면 API 키를 생성하세요.",
+      "noKeys": "아직 API 키가 없습니다",
       "tableHeaders": {
         "name": "이름",
         "keyPrefix": "키 접두사",
@@ -84,7 +84,8 @@
         "message": "이 API 키를 삭제하시겠습니까? 이를 사용하는 모든 애플리케이션은 즉시 접근 권한을 잃게 됩니다. 이 작업은 취소할 수 없습니다.",
         "confirmButton": "키 삭제"
       },
-      "createNoAnswer": "서버가 응답하지 않았습니다. 키가 만들어졌을 수 있으니 키 목록을 확인하세요."
+      "createNoAnswer": "서버가 응답하지 않았습니다. 키가 만들어졌을 수 있으니 키 목록을 확인하세요.",
+      "shownOnce": "한 번만 표시"
     },
     "archiveImport": {
       "title": "레시피 아카이브 가져오기",
@@ -113,7 +114,7 @@
       "typeHeader": "헤더",
       "typeCookie": "쿠키",
       "addButton": "토큰 추가",
-      "noTokens": "설정된 사이트 인증 토큰이 없습니다.",
+      "noTokens": "아직 사이트 토큰이 없습니다",
       "tableHeaders": {
         "domain": "도메인",
         "account": "계정",
@@ -214,7 +215,7 @@
     "shareLinks": {
       "title": "공유 링크",
       "description": "내가 만든 모든 공개 링크를 검토하고 관리합니다.",
-      "empty": "공유 링크를 찾을 수 없습니다.",
+      "empty": "공유 링크가 없습니다",
       "table": {
         "name": "이름",
         "kind": "종류",
@@ -238,7 +239,14 @@
         "title": "링크 삭제",
         "message": "{name}의 이 공유 링크를 삭제하시겠습니까? 되돌릴 수 없습니다.",
         "confirm": "링크 삭제"
-      }
+      },
+      "endedGroup": "만료됨 및 취소됨"
+    },
+    "details": {
+      "status": "상태",
+      "created": "생성일",
+      "shared": "공유 항목",
+      "lastOpened": "마지막으로 열림"
     }
   },
   "household": {

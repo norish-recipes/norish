@@ -168,7 +168,9 @@
       "recipe": "Receita",
       "cookbook": "Livro de receitas",
       "plannedRecipe": "Receita planejada"
-    }
+    },
+    "earlierLinks": "Links anteriores",
+    "copyLinkButton": "Copiar link"
   },
   "convert": {
     "ariaLabel": "Converter sistema de medidas",

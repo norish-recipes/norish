@@ -43,7 +43,8 @@
     "error": "خطأ",
     "success": "تم بنجاح",
     "noResults": "لا توجد نتائج",
-    "changing": "جارٍ التغيير…"
+    "changing": "جارٍ التغيير…",
+    "copied": "تم النسخ"
   },
   "filters": {
     "title": "عوامل التصفية",

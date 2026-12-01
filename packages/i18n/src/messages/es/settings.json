@@ -57,7 +57,7 @@
       "keyNamePlaceholder": "p. ej., Atajo iOS",
       "createKey": "Crear clave",
       "yourKeys": "Tus claves API",
-      "noKeys": "Aún no hay claves API. Crea una para empezar.",
+      "noKeys": "Aún no hay claves API",
       "tableHeaders": {
         "name": "NOMBRE",
         "keyPrefix": "PREFIJO",
@@ -84,7 +84,8 @@
         "message": "¿Seguro que quieres eliminar esta clave API? Cualquier aplicación que la use perderá acceso inmediatamente. Esta acción no se puede deshacer.",
         "confirmButton": "Eliminar clave"
       },
-      "createNoAnswer": "El servidor no respondió. Es posible que la clave se haya creado: revisa tus claves."
+      "createNoAnswer": "El servidor no respondió. Es posible que la clave se haya creado: revisa tus claves.",
+      "shownOnce": "Se muestra una vez"
     },
     "archiveImport": {
       "title": "Importar archivo de recetas",
@@ -113,7 +114,7 @@
       "typeHeader": "Cabecera",
       "typeCookie": "Cookie",
       "addButton": "Añadir token",
-      "noTokens": "No hay tokens de autenticación configurados.",
+      "noTokens": "Aún no hay tokens de sitio",
       "tableHeaders": {
         "domain": "DOMINIO",
         "account": "CUENTA",
@@ -214,7 +215,7 @@
     "shareLinks": {
       "title": "Enlaces para compartir",
       "description": "Revisa y gestiona todos los enlaces públicos que has creado.",
-      "empty": "No se encontraron enlaces para compartir.",
+      "empty": "Aún no hay enlaces para compartir",
       "table": {
         "name": "NOMBRE",
         "kind": "TIPO",
@@ -238,7 +239,14 @@
         "title": "Eliminar enlace",
         "message": "¿Eliminar este enlace para compartir {name}? Esta acción no se puede deshacer.",
         "confirm": "Eliminar enlace"
-      }
+      },
+      "endedGroup": "Caducados y revocados"
+    },
+    "details": {
+      "status": "Estado",
+      "created": "Creado",
+      "shared": "Compartido",
+      "lastOpened": "Última apertura"
     }
   },
   "household": {

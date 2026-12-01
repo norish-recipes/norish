@@ -43,7 +43,8 @@
     "error": "Fel",
     "success": "Klart",
     "noResults": "Inga resultat hittades",
-    "changing": "Ändrar…"
+    "changing": "Ändrar…",
+    "copied": "Kopierad"
   },
   "filters": {
     "title": "Filter",

@@ -14,7 +14,7 @@ export function PlannedItemShareScreen() {
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const { planned, gone } = usePlannedRecipe(id);
   const target = { kind: "plannedRecipe" as const, id };
-  const { actions, body } = useShareLinkSheet(target);
+  const { actions, body } = useShareLinkSheet(target, planned?.recipeName);
 
   useShareLinkSubscription(target);
   useCloseWhenGone(gone);

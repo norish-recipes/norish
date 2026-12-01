@@ -57,7 +57,7 @@
       "keyNamePlaceholder": "f.eks. iOS-snarvei",
       "createKey": "Opprett nøkkel",
       "yourKeys": "Dine API-nøkler",
-      "noKeys": "Ingen API-nøkler ennå. Opprett en for å komme i gang.",
+      "noKeys": "Ingen API-nøkler ennå",
       "tableHeaders": {
         "name": "NAVN",
         "keyPrefix": "NØKKELPREFIKS",
@@ -84,7 +84,8 @@
         "message": "Er du sikker på at du vil slette denne API-nøkkelen? Alle applikasjoner som bruker den, mister umiddelbart tilgang. Dette kan ikke angres.",
         "confirmButton": "Slett nøkkel"
       },
-      "createNoAnswer": "Serveren svarte ikke. Nøkkelen kan ha blitt opprettet: sjekk nøklene dine."
+      "createNoAnswer": "Serveren svarte ikke. Nøkkelen kan ha blitt opprettet: sjekk nøklene dine.",
+      "shownOnce": "Vises én gang"
     },
     "archiveImport": {
       "title": "Importer oppskriftarkiv",
@@ -113,7 +114,7 @@
       "typeHeader": "Header",
       "typeCookie": "Informasjonskapsel",
       "addButton": "Legg til token",
-      "noTokens": "Ingen nettstedsautentiseringstokens konfigurert.",
+      "noTokens": "Ingen nettstedtokener ennå",
       "tableHeaders": {
         "domain": "DOMENE",
         "account": "KONTO",
@@ -214,7 +215,7 @@
     "shareLinks": {
       "title": "Delelenker",
       "description": "Bla gjennom og administrer alle offentlige lenker du har opprettet.",
-      "empty": "Ingen delelenker funnet.",
+      "empty": "Ingen delelenker ennå",
       "table": {
         "name": "NAVN",
         "kind": "TYPE",
@@ -238,7 +239,14 @@
         "title": "Slett lenke",
         "message": "Slett denne delelenken til {name}? Dette kan ikke angres.",
         "confirm": "Slett lenke"
-      }
+      },
+      "endedGroup": "Utløpte og tilbakekalte"
+    },
+    "details": {
+      "status": "Status",
+      "created": "Opprettet",
+      "shared": "Delt",
+      "lastOpened": "Sist åpnet"
     }
   },
   "household": {

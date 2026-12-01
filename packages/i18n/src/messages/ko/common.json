@@ -43,7 +43,8 @@
     "error": "오류",
     "success": "성공",
     "noResults": "검색 결과가 없습니다",
-    "changing": "변경 중…"
+    "changing": "변경 중…",
+    "copied": "복사됨"
   },
   "filters": {
     "title": "필터",

@@ -43,7 +43,8 @@
     "error": "Error",
     "success": "Success",
     "noResults": "No results found",
-    "changing": "Changing…"
+    "changing": "Changing…",
+    "copied": "Copied"
   },
   "filters": {
     "title": "Filters",

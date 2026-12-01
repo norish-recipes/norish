@@ -1,23 +1,26 @@
-import type { SheetActions } from "@/components/modal-header";
+import type { HeaderAction, SheetActions } from "@/components/modal-header";
+import type { MenuItem } from "@/components/native-menu";
 import React, { useState } from "react";
-import { Text, View } from "react-native";
-import { Card, CardRow } from "@/components/card";
-import { ChoiceMenu } from "@/components/choice-menu";
-import { CopyField } from "@/components/copy-field";
-import { EmptyCard } from "@/components/empty-card";
-import { Ionicons } from "@/components/icon";
+import { Platform, Share, Text, View } from "react-native";
+import { Card } from "@/components/card";
+import { IconMenu } from "@/components/icon-menu";
 import { Pill } from "@/components/pill";
-import { PillButton } from "@/components/pill-button";
 import { SectionLabel } from "@/components/section-label";
+import { Segmented } from "@/components/segmented";
 import { SheetScrollView } from "@/components/sheet";
 import { SliceHairline } from "@/components/slice-row";
-import { useTokenColor } from "@/hooks/use-token-color";
+import { useConfirm } from "@/hooks/use-confirm";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useServerUrl } from "@/lib/network/server-url";
-import { shareSubtitle } from "@/lib/share-subtitle";
+import { shareEnding } from "@/lib/share-subtitle";
 import { Skeleton } from "heroui-native";
 import { useIntl } from "react-intl";
 
-import type { CreateShareLinkInputDto, ShareLinkTargetDto } from "@norish/shared/contracts";
+import type {
+  CreateShareLinkInputDto,
+  ShareLinkSummaryDto,
+  ShareLinkTargetDto,
+} from "@norish/shared/contracts";
 import { useConnectivity } from "@norish/shared-react/offline/react";
 import {
   shareLinkActions,
@@ -29,10 +32,16 @@ import {
 type Expiry = NonNullable<CreateShareLinkInputDto["expiresIn"]>;
 
 const EXPIRIES: Expiry[] = ["1day", "1week", "1month", "1year", "forever"];
-const STATUS_TONE = { active: "active", expired: "expired", revoked: "warning" } as const;
 
-/** The link made this visit, whose URL the create answered. */
-type MadeLink = { id: string; url: string };
+/** A link's status as a tag. */
+export const SHARE_STATUS_TONE = {
+  active: "active",
+  expired: "expired",
+  revoked: "warning",
+} as const;
+
+/** The link made this visit, as the create answered it, with its URL on this server. */
+type MadeLink = ShareLinkSummaryDto & { url: string };
 
 type ShareT = (id: string, values?: Record<string, string | number>) => string;
 
@@ -42,141 +51,215 @@ const useShareT = (): ShareT => {
   return (id, values) => intl.formatMessage({ id: `recipes.sharePanel.${id}` }, values);
 };
 
-/** One link: its URL while current (read back from the server, or as this visit made it), its
- * status, when it ends, and what it can do. */
+/** The system share sheet for a link: iOS shares a `url` as a link, Android reads only `message`. */
+export const shareUrl = (url: string) =>
+  void Share.share(Platform.OS === "ios" ? { url } : { message: url });
+
+/** A link's status tag and when it ends, then its address in full, as a link panel shows it. */
+export function ShareLinkCard({
+  share,
+  url,
+}: {
+  share: Pick<ShareLinkSummaryDto, "status" | "expiresAt" | "revokedAt" | "lastAccessedAt">;
+  url: string | null;
+}) {
+  const intl = useIntl();
+  const t = useShareT();
+  const ending = shareEnding(share, t, (value) =>
+    intl.formatDate(value, { month: "short", day: "numeric" })
+  );
+
+  return (
+    <Card>
+      <View className="gap-3 p-4">
+        <View className="flex-row items-center gap-2.5">
+          <Pill size="tag" tone={SHARE_STATUS_TONE[share.status]}>
+            {t(`status.${share.status}`)}
+          </Pill>
+          {ending ? <Text className="text-muted text-sm">{ending}</Text> : null}
+        </View>
+        {url ? (
+          <Text selectable className="text-foreground text-[17px] font-medium" testID="share-url">
+            {url}
+          </Text>
+        ) : null}
+      </View>
+    </Card>
+  );
+}
+
+/** An earlier link: when it was made, its status and end, and a menu of what it can do. Copy link
+ * and Share wait for its address, read back from the server while it works. */
 function ShareRow({
   target,
+  name,
   share,
-  made,
   first,
 }: {
   target: ShareLinkTargetDto;
+  name?: string | null;
   share: ReturnType<typeof useShareLinksQuery>["shares"][number];
-  made: string | null;
   first: boolean;
 }) {
   const intl = useIntl();
   const toUrl = useServerUrl();
-  const current = share.status === "active" && share.hasLink;
   const { isOffline } = useConnectivity();
   // Never persisted and only the server knows it, so offline the row has no link and asks for none.
-  const stored = useShareLinkUrl(share.id, current && !made && !isOffline);
-  const url = current ? (made ?? (stored ? toUrl(stored) : null)) : null;
+  const stored = useShareLinkUrl(
+    share.id,
+    share.status === "active" && share.hasLink && !isOffline
+  );
+  const url = stored ? toUrl(stored) : null;
   const { revokeShare, reactivateShare, deleteShare } = useShareLinkMutations(target);
+  const { copy, copied } = useCopyToClipboard();
   const t = useShareT();
+  const confirm = useConfirm();
   const date = (value: Date) => intl.formatDate(value, { month: "short", day: "numeric" });
+  const active = share.status === "active";
+  const ending = shareEnding(share, t, date);
+
+  const items = shareLinkActions(share).flatMap((action): MenuItem[] => {
+    switch (action) {
+      case "copy":
+        return url
+          ? [
+              {
+                key: "copy",
+                label: t("copyLinkButton"),
+                systemImage: "doc.on.doc",
+                onPress: () => void copy(url, { message: "recipes.sharePanel.copySuccess" }),
+              },
+              {
+                key: "share",
+                label: intl.formatMessage({ id: "recipes.actions.share" }),
+                systemImage: "square.and.arrow.up",
+                onPress: () => shareUrl(url),
+              },
+            ]
+          : [];
+      case "revoke":
+        return [
+          {
+            key: "revoke",
+            label: t("revokeModal.confirm"),
+            systemImage: "pause",
+            onPress: () => void revokeShare(share.id, share.version),
+          },
+        ];
+      case "reactivate":
+        return [
+          {
+            key: "reactivate",
+            label: t("reactivateModal.confirm"),
+            systemImage: "arrow.clockwise",
+            onPress: () => void reactivateShare(share.id, share.version),
+          },
+        ];
+      case "delete":
+        // The confirm names the target, so Delete waits until its name is read.
+        return name
+          ? [
+              {
+                key: "delete",
+                label: t("deleteModal.confirm"),
+                systemImage: "trash",
+                destructive: true,
+                onPress: () =>
+                  confirm({
+                    title: t("deleteModal.title"),
+                    message: t("deleteModal.message", { name }),
+                    confirmLabelId: "recipes.sharePanel.deleteModal.confirm",
+                    onConfirm: () => void deleteShare(share.id, share.version),
+                  }),
+              },
+            ]
+          : [];
+    }
+  });
 
   return (
-    <View className="gap-2.5 px-4 py-3" testID={`recipe-share-${share.id}`}>
+    <View
+      className="min-h-[60px] flex-row items-center gap-3 py-2.5 pr-3 pl-4"
+      testID={`recipe-share-${share.id}`}
+    >
       <SliceHairline first={first} />
-      <View className="flex-row items-center gap-2">
-        <View className="min-w-0 flex-1 gap-0.5">
-          <Text className="text-foreground text-base font-medium" numberOfLines={1}>
-            {t("linkCreated", { date: date(share.createdAt) })}
-          </Text>
-          <Text className="text-muted text-[13px]" numberOfLines={1}>
-            {shareSubtitle(share, t, date)}
-          </Text>
-        </View>
-        <Pill size="tag" tone={STATUS_TONE[share.status]}>
-          {t(`status.${share.status}`)}
-        </Pill>
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text className="text-foreground text-base" numberOfLines={1}>
+          {t("linkCreated", { date: date(share.createdAt) })}
+        </Text>
+        {/* A copy says so here for a moment, in place of the status. */}
+        <Text className="text-muted text-[13px]" numberOfLines={1}>
+          {copied !== null ? (
+            <Text className="text-accent-text font-semibold">{t("copySuccess")}</Text>
+          ) : (
+            <>
+              <Text className={`font-semibold ${active ? "text-accent-text" : "text-warning-ink"}`}>
+                {active ? t("status.active") : ending}
+              </Text>
+              {active && ending ? ` · ${ending}` : null}
+            </>
+          )}
+        </Text>
       </View>
-      {url ? (
-        <CopyField
-          link
-          copied="recipes.sharePanel.copySuccess"
-          failed="recipes.sharePanel.copyFailed"
-          label={t("copyLink")}
-          testID="recipe-share-url"
-          value={url}
+      {items.length > 0 ? (
+        <IconMenu
+          icon="ellipsis-horizontal"
+          items={items}
+          label={intl.formatMessage({ id: "recipes.actions.actionsLabel" })}
+          testID={`recipe-share-${share.id}-menu`}
         />
       ) : null}
-      <View className="flex-row flex-wrap gap-2">
-        {share.status === "active" ? (
-          <PillButton
-            icon="pause-outline"
-            label={t("revokeModal.confirm")}
-            onPress={() => revokeShare(share.id, share.version)}
-          />
-        ) : null}
-        {shareLinkActions(share).includes("reactivate") ? (
-          <PillButton
-            icon="refresh"
-            label={t("reactivateModal.confirm")}
-            onPress={() => reactivateShare(share.id, share.version)}
-          />
-        ) : null}
-        {share.status === "active" ? null : (
-          <PillButton
-            icon="trash-outline"
-            label={t("deleteModal.confirm")}
-            tone="danger"
-            onPress={() => deleteShare(share.id, share.version)}
-          />
-        )}
-      </View>
     </View>
   );
 }
 
-/** Public links for the target: pick when one expires, then manage the links made so far. */
-function ShareBody({
+/** Before Create: when the new link expires, then the links made earlier. */
+function ShareForm({
   target,
+  name,
   expiresIn,
   setExpiresIn,
-  latest,
 }: {
   target: ShareLinkTargetDto;
+  name?: string | null;
   expiresIn: Expiry;
   setExpiresIn: (expiry: Expiry) => void;
-  latest: MadeLink | null;
 }) {
   const { shares, isLoading } = useShareLinksQuery(target);
   const t = useShareT();
-  const muted = useTokenColor("muted");
   const rows = shares.slice().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
   return (
-    <SheetScrollView contentClassName="gap-4">
-      <Card>
-        <ChoiceMenu
-          label={t("expiresAfter")}
-          optionLabel={(expiry) => t(`expiryOptions.${expiry}`)}
-          options={EXPIRIES}
-          testID="recipe-share-expiry"
-          value={expiresIn}
-          onChange={setExpiresIn}
-        >
-          <CardRow first label={t("expiresAfter")} value={t(`expiryOptions.${expiresIn}`)}>
-            <Ionicons color={muted} name="chevron-expand" size={16} />
-          </CardRow>
-        </ChoiceMenu>
-      </Card>
-
-      {rows.length > 0 || isLoading ? <SectionLabel>{t("currentLinks")}</SectionLabel> : null}
+    <SheetScrollView contentClassName="gap-2">
+      <SectionLabel>{t("expiresAfter")}</SectionLabel>
+      <Segmented
+        segments={EXPIRIES.map((expiry) => ({
+          value: expiry,
+          label: t(`expiryOptions.${expiry}`),
+          testID: `recipe-share-expiry-${expiry}`,
+        }))}
+        testID="recipe-share-expiry"
+        value={expiresIn}
+        onChange={setExpiresIn}
+      />
+      {rows.length > 0 || isLoading ? (
+        <SectionLabel className="mt-4">{t("earlierLinks")}</SectionLabel>
+      ) : null}
       {isLoading ? (
         <ShareRowsSkeleton />
-      ) : rows.length === 0 ? (
-        <EmptyCard
-          icon="link-outline"
-          placement="sheet"
-          testID="share-link-sheet-empty"
-          title={t("empty")}
-        />
-      ) : (
+      ) : rows.length > 0 ? (
         <Card>
           {rows.map((share, index) => (
             <ShareRow
               key={share.id}
               first={index === 0}
-              target={target}
+              name={name}
               share={share}
-              made={latest?.id === share.id ? latest.url : null}
+              target={target}
             />
           ))}
         </Card>
-      )}
+      ) : null}
     </SheetScrollView>
   );
 }
@@ -196,24 +279,61 @@ function ShareRowsSkeleton() {
             <Skeleton className="h-5 w-44 rounded-md" />
             <Skeleton className="h-4 w-40 rounded-md" />
           </View>
-          <Skeleton className="size-11 rounded-full" />
+          <Skeleton className="size-10 rounded-full" />
         </View>
       ))}
     </Card>
   );
 }
 
-/** One target's Share Links (a recipe, cookbook or planned recipe) for the screen's own sheet:
- * Create as its confirm action, the expiry and the links as its content. */
-export function useShareLinkSheet(target: ShareLinkTargetDto): {
+/** One target's Share Links (a recipe, cookbook or planned recipe, `name` its name) for the screen's
+ * own sheet: the expiry and the earlier links with Create, then once made only the new link, with
+ * Copy link (Copied after a tap) and Share in the header. */
+export function useShareLinkSheet(
+  target: ShareLinkTargetDto,
+  name: string | null | undefined
+): {
   actions: SheetActions;
   body: React.ReactNode;
 } {
   const intl = useIntl();
   const toUrl = useServerUrl();
   const { createShare, isCreating } = useShareLinkMutations(target);
-  const [expiresIn, setExpiresIn] = useState<Expiry>("forever");
-  const [latest, setLatest] = useState<MadeLink | null>(null);
+  const { shares } = useShareLinksQuery(target);
+  const { copy, copied } = useCopyToClipboard();
+  const [expiresIn, setExpiresIn] = useState<Expiry>("1day");
+  const [made, setMade] = useState<MadeLink | null>(null);
+  // The list's copy once read, so a revoke elsewhere shows.
+  const share = made ? (shares.find((each) => each.id === made.id) ?? made) : null;
+
+  if (made && share) {
+    const shareAction: HeaderAction = {
+      label: intl.formatMessage({ id: "recipes.actions.share" }),
+      symbol: "square.and.arrow.up",
+      onPress: () => shareUrl(made.url),
+    };
+
+    return {
+      actions: {
+        secondary: [shareAction],
+        confirm: {
+          label: intl.formatMessage({
+            id: copied === null ? "recipes.sharePanel.copyLinkButton" : "common.status.copied",
+          }),
+          onPress: () =>
+            copy(made.url, {
+              message: "recipes.sharePanel.copySuccess",
+              failed: "recipes.sharePanel.copyFailed",
+            }),
+        },
+      },
+      body: (
+        <SheetScrollView>
+          <ShareLinkCard share={share} url={made.url} />
+        </SheetScrollView>
+      ),
+    };
+  }
 
   return {
     actions: {
@@ -222,17 +342,12 @@ export function useShareLinkSheet(target: ShareLinkTargetDto): {
         disabled: isCreating,
         onPress: () =>
           createShare(expiresIn).then(
-            (share) => share && setLatest({ id: share.id, url: toUrl(share.url) })
+            (created) => created && setMade({ ...created, url: toUrl(created.url) })
           ),
       },
     },
     body: (
-      <ShareBody
-        expiresIn={expiresIn}
-        latest={latest}
-        setExpiresIn={setExpiresIn}
-        target={target}
-      />
+      <ShareForm expiresIn={expiresIn} name={name} setExpiresIn={setExpiresIn} target={target} />
     ),
   };
 }
