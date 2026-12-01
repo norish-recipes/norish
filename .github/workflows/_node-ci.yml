@@ -97,7 +97,7 @@ jobs:
       # single test runs.
       - name: Tests
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: pnpm run test
+        run: pnpm run test:run
         env:
           NODE_ENV: test
 
