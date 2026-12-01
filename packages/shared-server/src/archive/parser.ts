@@ -639,13 +639,24 @@ async function* generateMelaRecipes(
   let i = 0;
 
   for await (const melaRecipe of parseMelaArchive(zip)) {
-    const dto = await parseMelaRecipeToDTO(melaRecipe, createArchiveRecipeId(), household);
+    if ("parseError" in melaRecipe) {
+      yield { dto: undefined, ...melaRecipe };
+      continue;
+    }
 
-    yield {
-      dto,
-      fileName: `recipe_${++i}.melarecipe`,
-      importedFavorite: melaRecipe.favorite === true || undefined,
-    };
+    const fileName = `recipe_${++i}.melarecipe`;
+
+    try {
+      const dto = await parseMelaRecipeToDTO(melaRecipe, createArchiveRecipeId(), household);
+
+      yield { dto, fileName, importedFavorite: melaRecipe.favorite === true || undefined };
+    } catch (error) {
+      yield {
+        dto: undefined,
+        fileName,
+        parseError: error instanceof Error ? error.message : String(error),
+      };
+    }
   }
 }
 
@@ -776,10 +787,25 @@ async function* generateTandoorRecipes(
   zip: JSZip,
   household: readonly string[]
 ): AsyncGenerator<RecipeImportItemOrError, void, unknown> {
-  for await (const { recipe, image, fileName } of extractTandoorRecipes(zip)) {
-    const dto = await parseTandoorRecipeToDTO(recipe, createArchiveRecipeId(), image, household);
+  for await (const entry of extractTandoorRecipes(zip)) {
+    if ("parseError" in entry) {
+      yield { dto: undefined, ...entry };
+      continue;
+    }
 
-    yield { dto, fileName };
+    const { recipe, image, fileName } = entry;
+
+    try {
+      const dto = await parseTandoorRecipeToDTO(recipe, createArchiveRecipeId(), image, household);
+
+      yield { dto, fileName };
+    } catch (error) {
+      yield {
+        dto: undefined,
+        fileName,
+        parseError: error instanceof Error ? error.message : String(error),
+      };
+    }
   }
 }
 
@@ -790,14 +816,29 @@ async function* generatePaprikaRecipes(
   zip: JSZip,
   household: readonly string[]
 ): AsyncGenerator<RecipeImportItemOrError, void, unknown> {
-  for await (const { recipe, image, fileName } of extractPaprikaRecipes(zip)) {
-    const dto = await parsePaprikaRecipeToDTO(recipe, createArchiveRecipeId(), image, household);
+  for await (const entry of extractPaprikaRecipes(zip)) {
+    if ("parseError" in entry) {
+      yield { dto: undefined, ...entry };
+      continue;
+    }
+
+    const { recipe, image, fileName } = entry;
     const importedRating =
       recipe.rating && Number.isFinite(recipe.rating) && recipe.rating > 0
         ? Math.round(recipe.rating)
         : undefined;
 
-    yield { dto, fileName, importedRating };
+    try {
+      const dto = await parsePaprikaRecipeToDTO(recipe, createArchiveRecipeId(), image, household);
+
+      yield { dto, fileName, importedRating };
+    } catch (error) {
+      yield {
+        dto: undefined,
+        fileName,
+        parseError: error instanceof Error ? error.message : String(error),
+      };
+    }
   }
 }
 

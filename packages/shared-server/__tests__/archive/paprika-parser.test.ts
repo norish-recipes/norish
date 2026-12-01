@@ -584,7 +584,7 @@ describe("Paprika Parser", () => {
       expect(results[1].recipe.name).toBe("Recipe 2");
     });
 
-    it("skips empty gzip file and returns empty array", async () => {
+    it("reports an empty gzip file as a parse error", async () => {
       // Empty gzip (not valid JSON inside)
       const emptyBuffer = await gzipAsync(Buffer.from("", "utf-8"));
 
@@ -594,10 +594,12 @@ describe("Paprika Parser", () => {
 
       const results = await collect(extractPaprikaRecipes(mainZip));
 
-      expect(results).toHaveLength(0);
+      expect(results).toEqual([
+        { fileName: "empty.paprikarecipe", parseError: expect.any(String) },
+      ]);
     });
 
-    it("skips invalid JSON and returns empty array", async () => {
+    it("reports invalid JSON as a parse error", async () => {
       const invalidBuffer = await gzipAsync(Buffer.from("invalid json{", "utf-8"));
 
       const mainZip = new JSZip();
@@ -606,7 +608,9 @@ describe("Paprika Parser", () => {
 
       const results = await collect(extractPaprikaRecipes(mainZip));
 
-      expect(results).toHaveLength(0);
+      expect(results).toEqual([
+        { fileName: "invalid.paprikarecipe", parseError: expect.any(String) },
+      ]);
     });
 
     it("handles case-insensitive .paprikarecipe extension", async () => {
@@ -640,15 +644,16 @@ describe("Paprika Parser", () => {
       expect(results[0].image).toBeInstanceOf(Buffer);
     });
 
-    it("skips non-gzip files (not valid paprikarecipe format)", async () => {
-      // Plain JSON without gzip compression should be skipped
+    it("reports a non-gzip file as a parse error", async () => {
       const mainZip = new JSZip();
 
       mainZip.file("recipe.paprikarecipe", JSON.stringify({ name: "Test" }));
 
       const results = await collect(extractPaprikaRecipes(mainZip));
 
-      expect(results).toHaveLength(0);
+      expect(results).toEqual([
+        { fileName: "recipe.paprikarecipe", parseError: expect.any(String) },
+      ]);
     });
   });
 });

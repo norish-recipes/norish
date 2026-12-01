@@ -7,6 +7,7 @@ import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 import { inferSystemUsedFromParsed } from "@norish/shared/lib/determine-recipe-system";
 
+import type { ArchiveEntryError } from "./parser-helpers";
 import { carriedLists, galleryOf, sumMinutes, withLineFoodTexts } from "./parser-helpers";
 
 // Zod schemas for Tandoor recipe structure
@@ -364,7 +365,7 @@ export async function parseTandoorRecipeToDTO(
  */
 export async function* extractTandoorRecipes(
   zip: JSZip
-): AsyncGenerator<{ recipe: TandoorRecipe; image?: Buffer; fileName: string }> {
+): AsyncGenerator<{ recipe: TandoorRecipe; image?: Buffer; fileName: string } | ArchiveEntryError> {
   // Find all nested .zip files in the root
   const nestedZipFiles = zip.file(/\.zip$/i);
 
@@ -402,8 +403,9 @@ export async function* extractTandoorRecipes(
       }
 
       entry = { recipe, image: imageBuffer, fileName: zipFile.name };
-    } catch (e: any) {
-      throw new Error(`Failed to parse ${zipFile.name}: ${e?.message || e}`, { cause: e });
+    } catch (e: unknown) {
+      yield { fileName: zipFile.name, parseError: (e as Error)?.message || String(e) };
+      continue;
     }
 
     yield entry;

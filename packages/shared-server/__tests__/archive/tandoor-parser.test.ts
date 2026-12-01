@@ -999,7 +999,7 @@ describe("Tandoor Parser", () => {
       expect(second).not.toHaveBeenCalled();
     });
 
-    it("throws on nested zip without recipe.json", async () => {
+    it("reports a nested zip without recipe.json as a parse error", async () => {
       const nestedZip = new JSZip();
 
       nestedZip.file("wrong-file.txt", "not a recipe");
@@ -1010,12 +1010,12 @@ describe("Tandoor Parser", () => {
 
       mainZip.file("bad_recipe.zip", nestedZipBuffer);
 
-      await expect(collect(extractTandoorRecipes(mainZip))).rejects.toThrow(
-        "No recipe.json found in nested zip"
-      );
+      expect(await collect(extractTandoorRecipes(mainZip))).toEqual([
+        { fileName: "bad_recipe.zip", parseError: "No recipe.json found in nested zip" },
+      ]);
     });
 
-    it("throws on invalid recipe.json", async () => {
+    it("reports an invalid recipe.json as a parse error", async () => {
       const nestedZip = new JSZip();
 
       nestedZip.file("recipe.json", "invalid json{");
@@ -1026,7 +1026,9 @@ describe("Tandoor Parser", () => {
 
       mainZip.file("invalid_recipe.zip", nestedZipBuffer);
 
-      await expect(collect(extractTandoorRecipes(mainZip))).rejects.toThrow("Failed to parse");
+      expect(await collect(extractTandoorRecipes(mainZip))).toEqual([
+        { fileName: "invalid_recipe.zip", parseError: expect.any(String) },
+      ]);
     });
 
     it("finds image with different extensions", async () => {

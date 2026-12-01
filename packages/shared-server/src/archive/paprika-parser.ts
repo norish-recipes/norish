@@ -3,11 +3,11 @@ import { gunzip } from "zlib";
 import JSZip from "jszip";
 import { z } from "zod";
 
-import { serverLogger as log } from "@norish/shared-server/logger";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 import { isUrl } from "@norish/shared/lib/helpers";
 
+import type { ArchiveEntryError } from "./parser-helpers";
 import { ARCHIVE_MAX_PIECE_BYTES } from "./limits";
 import {
   base64ToBuffer,
@@ -141,7 +141,7 @@ export async function parsePaprikaRecipeToDTO(
  */
 export async function* extractPaprikaRecipes(
   zip: JSZip
-): AsyncGenerator<{ recipe: PaprikaRecipe; image?: Buffer; fileName: string }> {
+): AsyncGenerator<{ recipe: PaprikaRecipe; image?: Buffer; fileName: string } | ArchiveEntryError> {
   // Find all .paprikarecipe files
   const paprikaFiles = zip.file(/\.paprikarecipe$/i);
 
@@ -186,11 +186,7 @@ export async function* extractPaprikaRecipes(
 
       entry = { recipe, image: imageBuffer, fileName: paprikaFile.name };
     } catch (e: unknown) {
-      // Log warning but continue - corrupted files shouldn't stop the entire import
-      log.warn(
-        { fileName: paprikaFile.name, error: (e as Error)?.message || String(e) },
-        "Skipping corrupted .paprikarecipe file"
-      );
+      yield { fileName: paprikaFile.name, parseError: (e as Error)?.message || String(e) };
       continue;
     }
 

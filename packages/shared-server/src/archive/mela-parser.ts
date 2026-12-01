@@ -1,9 +1,9 @@
 import JSZip from "jszip";
 
-import { serverLogger as log } from "@norish/shared-server/logger";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 
+import type { ArchiveEntryError } from "./parser-helpers";
 import {
   buildRecipeDTO,
   carriedLists,
@@ -78,7 +78,9 @@ export async function parseMelaRecipeToDTO(
 }
 
 /** Yields Mela recipes one at a time; each carries its images inline. */
-export async function* parseMelaArchive(zip: JSZip): AsyncGenerator<MelaRecipe> {
+export async function* parseMelaArchive(
+  zip: JSZip
+): AsyncGenerator<MelaRecipe | ArchiveEntryError> {
   const entries = zip.file(/\.melarecipe$/i);
 
   for (const entry of entries) {
@@ -89,11 +91,7 @@ export async function* parseMelaArchive(zip: JSZip): AsyncGenerator<MelaRecipe> 
 
       json = JSON.parse(text) as MelaRecipe;
     } catch (e: unknown) {
-      // Log warning but continue - corrupted files shouldn't stop the entire import
-      log.warn(
-        { fileName: entry.name, error: (e as Error)?.message || String(e) },
-        "Skipping corrupted .melarecipe file"
-      );
+      yield { fileName: entry.name, parseError: (e as Error)?.message || String(e) };
       continue;
     }
 

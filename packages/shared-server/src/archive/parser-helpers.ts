@@ -304,3 +304,6 @@ export async function buildRecipeDTO(input: RecipeParseInput): Promise<FullRecip
 
   return parsed.data;
 }
+
+/** An archive entry that could not be read; the import counts it and goes on. */
+export type ArchiveEntryError = { fileName: string; parseError: string };
