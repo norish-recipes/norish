@@ -64,8 +64,12 @@ function post(port: number, chunks: Buffer[], headers: http.OutgoingHttpHeaders)
 
     req.on("error", (error) => resolve({ body: "", error }));
     for (const c of chunks) req.write(c);
+    const sent = chunks.reduce((total, c) => total + c.length, 0);
+
     // A declared length that is never delivered still gets its answer from the headers alone.
-    if (headers["Content-Length"] === undefined) req.end();
+    if (headers["Content-Length"] === undefined || sent >= Number(headers["Content-Length"])) {
+      req.end();
+    }
   });
 }
 
@@ -102,9 +106,10 @@ describe("capRequestBody", () => {
     expect(lookup.calls).toBe(1);
 
     const chunk = Buffer.alloc(MB);
-    const passed = await post(port, Array(15).fill(chunk), {});
+    const passed = await post(port, Array(15).fill(chunk), { "Content-Length": 15 * MB });
 
     expect(passed.body).toBe(String(15 * MB));
+    expect(lookup.calls).toBe(2);
   });
 
   it("passes a full photo import with a video limit below it", async () => {
@@ -115,12 +120,11 @@ describe("capRequestBody", () => {
     expect(res.body).toBe(String(MAX_OCR_FILES * MB));
   });
 
-  it("never looks up the video limit for a small body", async () => {
+  it("never looks up the video limit for a declared length within the static limit", async () => {
     const port = await start();
     const chunk = Buffer.alloc(1024);
 
-    expect((await post(port, [chunk], {})).body).toBe(String(chunk.length));
-    expect((await post(port, [chunk], { "Transfer-Encoding": "chunked" })).body).toBe(
+    expect((await post(port, [chunk], { "Content-Length": chunk.length })).body).toBe(
       String(chunk.length)
     );
     expect(lookup.calls).toBe(0);
@@ -152,12 +156,36 @@ describe("capRequestBody", () => {
     const req = fakeRequest();
     const res = { headersSent: false, writeHead: vi.fn(), end: vi.fn() };
 
-    expect(await capRequestBody(req, res as unknown as ServerResponse)).toBe(true);
-    req.push(Buffer.alloc(STATIC_LIMIT + 1));
-    req.push(Buffer.alloc(1));
+    const capped = capRequestBody(req, res as unknown as ServerResponse);
+
+    // Only the bytes after the first push take the total past the limit.
+    req.push(Buffer.alloc(STATIC_LIMIT - 1));
+    req.push(Buffer.alloc(2));
     release();
-    await vi.waitFor(() => expect(res.writeHead).toHaveBeenCalledWith(413, expect.anything()));
+    expect(await capped).toBe(false);
+    expect(res.writeHead).toHaveBeenCalledWith(413, expect.anything());
     expect(lookup.calls).toBe(1);
+  });
+
+  it("hands a streamed body on only once the looked-up limit is known", async () => {
+    let release!: () => void;
+
+    lookup.gate = new Promise<void>((resolve) => (release = resolve));
+    const req = fakeRequest();
+    const res = { headersSent: false, writeHead: vi.fn(), end: vi.fn() };
+    let handed = false;
+    const capped = capRequestBody(req, res as unknown as ServerResponse).then((ok) => {
+      handed = ok;
+
+      return ok;
+    });
+
+    req.push(Buffer.alloc(STATIC_LIMIT + 1));
+    req.push(null);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(handed).toBe(false);
+    release();
+    expect(await capped).toBe(false);
   });
 
   it("destroys the request when the cap is passed after headers were sent", async () => {
