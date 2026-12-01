@@ -1,5 +1,5 @@
-# Deletes a site token from the row's long-press menu: Delete asks first; cancelling keeps the token,
-# confirming drops it and the other one stays.
+# Deletes a site token from its panel's red bin: Delete token asks first; cancelling keeps the
+# token, confirming drops it and closes the panel, and the other one stays.
 appId: dev.norish.app
 ---
 - runFlow: subflows/reset.yaml
@@ -14,15 +14,17 @@ appId: dev.norish.app
     visible:
       id: settings-tokens-item-${output.token}
     timeout: 20000
-- longPressOn:
+- tapOn:
     id: settings-tokens-item-${output.token}
-- tapOn: Delete
+- extendedWaitUntil:
+    visible:
+      id: settings-token-sheet
+    timeout: 20000
+- tapOn: Delete token
 - tapOn: Cancel
 - assertVisible:
-    id: settings-tokens-item-${output.token}
-- longPressOn:
-    id: settings-tokens-item-${output.token}
-- tapOn: Delete
+    id: settings-token-sheet
+- tapOn: Delete token
 # The native confirm's button, after its title of the same name.
 - tapOn:
     text: Delete token

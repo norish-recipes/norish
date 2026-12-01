@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   back: vi.fn(),
   setOptions: vi.fn(),
   focused: true,
+  copy: vi.fn(() => Promise.resolve(true)),
 }));
 
 vi.mock("react-native", async () => {
@@ -32,14 +33,11 @@ vi.mock("@/components/sheet", async () => {
 });
 vi.mock("@/components/offline-capsule", () => ({ OfflineCapsule: () => null }));
 vi.mock("@/components/hint-button", () => ({ LabelWithHint: () => null }));
-vi.mock("@/components/copy-field", async () => {
-  const { createElement } = await import("react");
-
-  return {
-    CopyField: ({ value, testID }: { value: string; testID: string }) =>
-      createElement("span", { "data-testid": testID }, value),
-  };
-});
+vi.mock("@/components/card", () => ({ Card: ({ children }: { children: ReactNode }) => children }));
+vi.mock("@/components/pill", () => ({ Pill: () => null }));
+vi.mock("@/hooks/use-copy-to-clipboard", () => ({
+  useCopyToClipboard: () => ({ copy: state.copy, copied: null }),
+}));
 vi.mock("@/components/sheet-input", () => ({ SheetInput: () => null }));
 vi.mock("@/lib/offline/offline-now", () => ({ isOfflineNow: () => false }));
 vi.mock("heroui-native", () => ({
@@ -79,7 +77,7 @@ describe("the create key sheet", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("cannot be dismissed from Create until the key is saved, then forgets the key", async () => {
+  it("cannot be dismissed from Create until the key is copied and Done, then forgets the key", async () => {
     render(<ApiKeyNewScreen />);
     expect(swipeable()).toBe(true);
 
@@ -91,6 +89,11 @@ describe("the create key sheet", () => {
     expect(screen.getByTestId("settings-api-key-new-value").textContent).toBe("sk-secret");
     expect(swipeable()).toBe(false);
     expect(close().disabled).toBe(true);
+
+    // Copy key first; only then does the header offer Done.
+    await act(async () => fireEvent.click(screen.getByTestId("header-confirm")));
+    expect(state.copy).toHaveBeenCalledWith("sk-secret", expect.anything());
+    expect(state.back).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByTestId("header-confirm"));
     expect(state.forget).toHaveBeenCalledOnce();

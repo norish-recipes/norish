@@ -8,8 +8,8 @@ import type { ReadStatus } from "@norish/shared-react/reader";
 import { readState } from "../utils/read-state";
 import { ReadBody } from "./read-body";
 
-/** The body of a connections page: its rows, or the loading skeleton, a failed load with Retry, or
- * the empty card, by how `read` went and how many rows it holds. Opening it Live rereads a held
+/** The body of a connections page: its rows, or the loading skeleton, or a failed load with Retry
+ * or the empty state centred in the page, by how `read` went and how many rows it holds. Opening it Live rereads a held
  * list, which no subscription keeps current. */
 export function ConnectionList({
   read,
@@ -37,13 +37,9 @@ export function ConnectionList({
   return (
     <ReadBody
       empty={
-        <EmptyCard
-          icon={emptyIcon}
-          placement="section"
-          testID={`${name}-empty`}
-          title={emptyTitle}
-        />
+        <EmptyCard icon={emptyIcon} placement="page" testID={`${name}-empty`} title={emptyTitle} />
       }
+      page
       name={name}
       state={readState({ held: count > 0, answered, isLoading, error })}
       onRetry={read.refetch}

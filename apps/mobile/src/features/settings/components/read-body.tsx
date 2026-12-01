@@ -7,22 +7,25 @@ import type { readState } from "../utils/read-state";
 import { FailedLoad } from "./failed-load";
 
 /** A Settings page's body by how its read went: `children` once it holds something, else the
- * loading skeleton, a failed load with Retry, or `empty`. `name` names the test ids. */
+ * loading skeleton, a failed load with Retry (centred on a `page`), or `empty`. `name` names the
+ * test ids. */
 export function ReadBody({
   state,
   name,
+  page = false,
   onRetry,
   empty,
   children,
 }: {
   state: ReturnType<typeof readState>;
   name: string;
+  page?: boolean;
   onRetry: () => void;
   empty: ReactNode;
   children: ReactNode;
 }) {
   if (state === "held") return children;
-  if (state === "failed") return <FailedLoad name={name} onRetry={onRetry} />;
+  if (state === "failed") return <FailedLoad name={name} page={page} onRetry={onRetry} />;
 
   return state === "loading" ? (
     <View className="gap-1.5 pt-4" testID={`${name}-loading`}>

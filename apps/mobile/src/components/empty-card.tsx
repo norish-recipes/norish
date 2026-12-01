@@ -9,11 +9,13 @@ import { Button } from "heroui-native";
 type Icon = ComponentProps<typeof Ionicons>["name"];
 
 /** Where the card sits, each placement carrying its one margin: `screen` is a screen list's,
- * `section` is under a Settings group, `sheet` has none because the sheet body owns the inset. */
+ * `section` is under a Settings group, `sheet` has none because the sheet body owns the inset.
+ * `page` is no card: the icon over the title, centred in the room the page leaves. */
 const EMPTY_CARD_PLACEMENT = {
   screen: "mx-5",
   section: "mt-4",
   sheet: "",
+  page: "",
 } as const;
 
 type EmptyCardPlacement = keyof typeof EMPTY_CARD_PLACEMENT;
@@ -36,6 +38,29 @@ export function EmptyCard({
   const iconColor = useTokenColor("muted");
   const actionColor = useTokenColor("accent-text");
   const ground = useOnSheet() ? "bg-sand" : "bg-surface";
+  const button = action ? (
+    <Button
+      className={`bg-accent-soft h-11 rounded-full ${placement === "page" ? "mt-2.5 px-5" : ""}`}
+      testID={action.testID}
+      variant="secondary"
+      onPress={action.onPress}
+    >
+      <Ionicons color={actionColor} name={action.icon} size={18} />
+      <Button.Label className="text-accent-text text-[15px] font-medium">
+        {action.label}
+      </Button.Label>
+    </Button>
+  ) : null;
+
+  if (placement === "page") {
+    return (
+      <View className="flex-1 items-center justify-center gap-3 px-5 py-16" testID={testID}>
+        <Ionicons color={iconColor} name={icon} size={44} />
+        <Text className="text-foreground text-center text-xl font-semibold">{title}</Text>
+        {button}
+      </View>
+    );
+  }
 
   return (
     <View
@@ -48,19 +73,7 @@ export function EmptyCard({
         </View>
         <Text className="text-foreground min-w-0 flex-1 text-base">{title}</Text>
       </View>
-      {action ? (
-        <Button
-          className="bg-accent-soft h-11 rounded-full"
-          testID={action.testID}
-          variant="secondary"
-          onPress={action.onPress}
-        >
-          <Ionicons color={actionColor} name={action.icon} size={18} />
-          <Button.Label className="text-accent-text text-[15px] font-medium">
-            {action.label}
-          </Button.Label>
-        </Button>
-      ) : null}
+      {button}
     </View>
   );
 }

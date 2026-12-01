@@ -1,5 +1,5 @@
-# Creates an API key: the created-key sheet shows it once in a copy field, and closes on Done
-# with the key listed.
+# Creates an API key: the created-key sheet shows it once with Copy key in the header, which turns
+# into Done once copied; Done closes it with the key listed.
 appId: dev.norish.app
 ---
 - runFlow: subflows/start.yaml
@@ -32,9 +32,8 @@ appId: dev.norish.app
     id: settings-api-key-new-value
 - evalScript: ${output.before = json(http.get(NORISH_PROXY_CONTROL_URL + '/clipboard').body).text}
 - assertTrue: ${output.before !== maestro.copiedText}
-- tapOn:
-    id: settings-api-key-new-value-copy
-# The copy button put the key shown on the pasteboard.
+- tapOn: Copy key
+# Copy key put the key shown on the pasteboard.
 - evalScript: ${output.pasted = json(http.get(NORISH_PROXY_CONTROL_URL + '/clipboard?is=' + encodeURIComponent(maestro.copiedText)).body).text}
 - assertTrue: ${output.pasted.length > 20 && output.pasted === maestro.copiedText}
 - tapOn: Done

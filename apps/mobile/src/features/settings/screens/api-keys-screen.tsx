@@ -4,37 +4,48 @@ import { useText } from "@/lib/i18n/use-text";
 import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
-import { apiKeyPrefix, useApiKeyMutations, useProfileQuery } from "@norish/shared-react/reader";
+import { apiKeyPrefix, useProfileQuery } from "@norish/shared-react/reader";
 
 import { ConnectionList } from "../components/connection-list";
 import { SettingsGroup } from "../components/settings-group";
 import { SettingsPage } from "../components/settings-page";
 import { SettingsRow } from "../components/settings-row";
-import { useDeleteAction } from "../hooks/use-confirmed-write";
-import { settingsWrite } from "../utils/settings-write";
 
 const API_DOCS_URL = "https://docs.norish.dev/reference/api";
 
-/** API keys: the Reader's keys by their first characters, Create in a sheet, Disable or Enable at once, Delete behind a confirm. */
+/** API keys: the Reader's keys by their first characters, each opening its panel, and Create key
+ * floating at the foot. */
 export function ApiKeysScreen() {
   const text = useText();
   const intl = useIntl();
   const router = useRouter();
-  const deleteAction = useDeleteAction();
   const profile = useProfileQuery();
-  const { deleteApiKey, toggleApiKey } = useApiKeyMutations();
+  const held = profile.apiKeys.length > 0;
+  // Under the keys; with none, over the empty state centred below it.
+  const docs = (
+    <SettingsGroup className={held ? undefined : "pt-1"}>
+      <SettingsRow
+        accessory="external"
+        icon="document-text-outline"
+        testID="settings-api-keys-docs"
+        title={text("settings.user.apiKeys.docsLink")}
+        onPress={() => void Linking.openURL(API_DOCS_URL)}
+      />
+    </SettingsGroup>
+  );
 
   return (
-    <SettingsPage testID="settings-api-keys-screen" title={text("settings.user.apiKeys.title")}>
-      <SettingsGroup className="pt-1">
-        <SettingsRow
-          write
-          icon="add-outline"
-          testID="settings-api-keys-add"
-          title={text("settings.user.apiKeys.createKey")}
-          onPress={() => router.push("/settings/api-key-new")}
-        />
-      </SettingsGroup>
+    <SettingsPage
+      action={{
+        label: text("settings.user.apiKeys.createKey"),
+        icon: "add-circle-outline",
+        testID: "settings-api-keys-add",
+        onPress: () => router.push("/settings/api-key-new"),
+      }}
+      testID="settings-api-keys-screen"
+      title={text("settings.user.apiKeys.title")}
+    >
+      {held ? null : docs}
       <ConnectionList
         count={profile.apiKeys.length}
         emptyIcon="key-outline"
@@ -42,53 +53,23 @@ export function ApiKeysScreen() {
         name="settings-api-keys"
         read={profile}
       >
-        <SettingsGroup title={text("settings.user.apiKeys.yourKeys")}>
-          {profile.apiKeys.map((key) => {
-            const name = key.name || text("settings.user.apiKeys.unnamed");
-
-            return (
-              <SettingsRow
-                key={key.id}
-                actions={[
-                  {
-                    kind: key.enabled ? "disable" : "enable",
-                    label: text(
-                      key.enabled
-                        ? "settings.user.apiKeys.disableKey"
-                        : "settings.user.apiKeys.enableKey"
-                    ),
-                    onPress: settingsWrite(
-                      () => toggleApiKey(key.id, !key.enabled),
-                      `toggle:${key.id}`
-                    ),
-                  },
-                  deleteAction({
-                    modal: "settings.user.apiKeys.deleteModal",
-                    id: key.id,
-                    send: () => deleteApiKey(key.id),
-                  }),
-                ]}
-                menuLabel={name}
-                subtitle={`${apiKeyPrefix(key.start)} · ${intl.formatDate(new Date(key.createdAt), { dateStyle: "medium" })}`}
-                testID={`settings-api-keys-item-${key.id}`}
-                title={name}
-                value={text(
-                  key.enabled ? "settings.user.apiKeys.active" : "settings.user.apiKeys.disabled"
-                )}
-              />
-            );
-          })}
+        <SettingsGroup className="pt-1" title={text("settings.user.apiKeys.yourKeys")}>
+          {profile.apiKeys.map((key) => (
+            <SettingsRow
+              key={key.id}
+              accessory="chevron"
+              subtitle={`${apiKeyPrefix(key.start)} · ${intl.formatDate(new Date(key.createdAt), { dateStyle: "medium" })}`}
+              testID={`settings-api-keys-item-${key.id}`}
+              title={key.name || text("settings.user.apiKeys.unnamed")}
+              value={text(
+                key.enabled ? "settings.user.apiKeys.active" : "settings.user.apiKeys.disabled"
+              )}
+              onPress={() => router.push({ pathname: "/settings/api-key", params: { id: key.id } })}
+            />
+          ))}
         </SettingsGroup>
       </ConnectionList>
-      <SettingsGroup>
-        <SettingsRow
-          accessory="external"
-          icon="document-text-outline"
-          testID="settings-api-keys-docs"
-          title={text("settings.user.apiKeys.docsLink")}
-          onPress={() => void Linking.openURL(API_DOCS_URL)}
-        />
-      </SettingsGroup>
+      {held ? docs : null}
     </SettingsPage>
   );
 }

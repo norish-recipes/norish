@@ -31,6 +31,9 @@ export function SettingsStack() {
         <Stack.Screen name="ingredient-changes" options={SEARCH_SHEET_OPTIONS} />
         <Stack.Screen name="content-uses" options={SEARCH_SHEET_OPTIONS} />
         <Stack.Screen name="api-key-new" options={FIXED_SHEET_OPTIONS} />
+        <Stack.Screen name="api-key" options={FIT_SHEET_OPTIONS} />
+        <Stack.Screen name="share-link" options={FIT_SHEET_OPTIONS} />
+        <Stack.Screen name="token" options={FIT_SHEET_OPTIONS} />
       </Stack>
     </>
   );

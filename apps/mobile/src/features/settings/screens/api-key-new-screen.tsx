@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { Text } from "react-native";
-import { CopyField } from "@/components/copy-field";
+import { Text, View } from "react-native";
+import { Card } from "@/components/card";
 import { OfflineCapsule } from "@/components/offline-capsule";
+import { Pill } from "@/components/pill";
 import { Sheet, SheetBody } from "@/components/sheet";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useText } from "@/lib/i18n/use-text";
 import { useNavigation, useRouter } from "expo-router";
-import { FormattedMessage } from "react-intl";
 
 import { useConnectivity } from "@norish/shared-react/offline/react";
 import {
@@ -17,8 +18,9 @@ import {
 import { SettingsField } from "../components/settings-form";
 import { settingsWrite, tellWentThroughLate } from "../utils/settings-write";
 
-/** The create key sheet. Once made, the key is shown here only, in a copy field; from Create until the
- * reader saved it the sheet cannot be closed, and closing it drops the key for good. */
+/** The create key sheet. Once made, the key is shown here only, with Copy key in the header; from
+ * Create until the reader copied it and tapped Done the sheet cannot be closed, and closing it drops
+ * the key for good. */
 export function ApiKeyNewScreen() {
   const text = useText();
   const router = useRouter();
@@ -28,6 +30,8 @@ export function ApiKeyNewScreen() {
   const [name, setName] = useState("");
   const [sending, setSending] = useState(false);
   const [created, setCreated] = useState<string | null>(null);
+  const [copiedOnce, setCopiedOnce] = useState(false);
+  const { copy } = useCopyToClipboard();
   const locked = sending || created !== null;
 
   useEffect(() => {
@@ -62,34 +66,41 @@ export function ApiKeyNewScreen() {
     router.back();
   };
 
+  // Copy key until the key is copied once, then Done.
   if (created !== null) {
     return (
       <Sheet
-        confirm={{
-          label: text("common.actions.done"),
-          onPress: saved,
-        }}
+        confirm={
+          copiedOnce
+            ? { label: text("common.actions.done"), onPress: saved }
+            : {
+                label: text("settings.user.apiKeys.generatedModal.copyButton"),
+                onPress: () =>
+                  copy(created, { message: "settings.user.apiKeys.generatedModal.copied" }).then(
+                    (went) => went && setCopiedOnce(true)
+                  ),
+              }
+        }
         closable={false}
         name="settings-api-key-new-created"
         title={text("settings.user.apiKeys.generatedModal.title")}
       >
         <SheetBody>
           <OfflineCapsule />
-          <Text className="text-warning-ink text-base">
-            {text("settings.user.apiKeys.generatedModal.warning")}
-          </Text>
-          <CopyField
-            copied="settings.user.apiKeys.generatedModal.copied"
-            label={text("settings.user.apiKeys.generatedModal.copyButton")}
-            testID="settings-api-key-new-value"
-            value={created}
-          />
-          <Text className="text-muted text-sm">
-            <FormattedMessage
-              id="settings.user.apiKeys.generatedModal.hint"
-              values={{ code: (chunks) => <Text className="font-mono">{chunks}</Text> }}
-            />
-          </Text>
+          <Card>
+            <View className="items-start gap-3 p-4">
+              <Pill size="tag" tone={copiedOnce ? "active" : "warning"}>
+                {text(copiedOnce ? "common.status.copied" : "settings.user.apiKeys.shownOnce")}
+              </Pill>
+              <Text
+                selectable
+                className="text-foreground font-mono text-[15px]"
+                testID="settings-api-key-new-value"
+              >
+                {created}
+              </Text>
+            </View>
+          </Card>
         </SheetBody>
       </Sheet>
     );
