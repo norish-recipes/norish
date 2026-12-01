@@ -325,12 +325,14 @@ test("a note saved with a new title and a new day keeps both after a reload", as
     const day = editor.getByRole("spinbutton", { name: /day/i });
 
     await editor.getByRole("textbox", { name: "Note" }).fill(after);
-    // A neighbouring day of the same month, so the calendar draws it.
-    const isLastDay =
-      (await day.getAttribute("aria-valuenow")) === (await day.getAttribute("aria-valuemax"));
+    // A neighbouring day of the same month, so the calendar draws it. The day segment's
+    // aria-valuemax is 31 in every month, so the month's end comes from the date itself.
+    const tomorrow = shiftDay(today, 1);
+    const sameMonth = tomorrow.slice(0, 7) === today.slice(0, 7);
+    const newDay = sameMonth ? tomorrow : shiftDay(today, -1);
 
-    await day.press(isLastDay ? "ArrowDown" : "ArrowUp");
-    const newDay = `${today.slice(0, 8)}${(await day.getAttribute("aria-valuenow"))!.padStart(2, "0")}`;
+    await day.press(sameMonth ? "ArrowUp" : "ArrowDown");
+    await expect(day).toHaveAttribute("aria-valuenow", String(Number(newDay.slice(8))));
 
     await editor.getByRole("button", { name: "Save" }).click();
     await expect(editor).toBeHidden();
