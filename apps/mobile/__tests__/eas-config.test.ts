@@ -94,7 +94,7 @@ describe("App Store build config", () => {
       /<key>NSAllowsArbitraryLoads<\/key>\s*<false\/>\s*<key>NSAllowsLocalNetworking<\/key>\s*<true\/>/
     );
     expect(plist.NSFaceIDUsageDescription).toBeUndefined();
-    expect(config.version).toBe(read("package.json").version);
+    expect(config.version).toBe(readJson(path.join(mobile, "../../package.json")).version);
     expect(plist.CFBundleShortVersionString).toMatch(/^\d+(\.\d+){0,2}$/);
     expect(plist.CFBundleShortVersionString).toBe(config.version.replace(/-.*$/, ""));
     expect(config.ios.privacyManifests).toMatchObject({
