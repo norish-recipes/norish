@@ -28,5 +28,5 @@ See the spec, "TestFlight".
 - fix (ticket 13): the unused Face ID usage string is removed from the build and the app gets its own local-network text, so the page's permission list matches the app.
 - reject: the next docs version cut copies the page to a versioned path too. `/privacy` itself stays put.
 - reject: nothing links to the page. It is the App Store Connect URL.
-- ask (ticket 14): "Data Not Collected" is doubtful for the Demo Instance, a server the project runs that stores what visitors enter for up to an hour and sends imports to an AI provider.
+- fix (ticket 14): "Data Not Collected" was wrong for the Demo Instance, a server the project runs that stores what visitors enter for up to an hour and sends imports to an AI provider. Ticket 14 and the app's privacy manifest now declare user content and photos, for App Functionality, not linked and not tracked.
 - not done: the page is not deployed; it goes live with the docs deploy from main.

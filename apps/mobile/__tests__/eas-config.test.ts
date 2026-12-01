@@ -93,6 +93,10 @@ describe("App Store build config", () => {
           NSPrivacyAccessedAPITypeReasons: ["1C8F.1"],
         },
       ],
+      NSPrivacyCollectedDataTypes: [
+        { NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypeOtherUserContent" },
+        { NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypePhotosorVideos" },
+      ],
     });
   }, 60_000);
 

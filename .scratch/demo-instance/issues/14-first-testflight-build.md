@@ -13,6 +13,6 @@
   - support URL: GitHub Issues
   - feedback email
   - beta description
-  - App Privacy: no data collected
+  - App Privacy: data is collected, because the project runs the Demo Instance. Declare User Content, "Other User Content" and "Photos or Videos", each for App Functionality, not linked to the user and not used for tracking. Declare nothing else: there are no analytics or identifiers, and what goes to a self-hosted server never reaches the project. The app's privacy manifest says the same.
 - [ ] Review notes: "Enter demo.norish.dev on the connect screen; the login is prefilled (demo@norish.dev / demodemo). The demo resets every hour."
 - [ ] `eas build --local` then `eas submit`. An internal group tests it first, then the external group goes to review.
