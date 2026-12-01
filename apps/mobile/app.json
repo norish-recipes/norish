@@ -94,6 +94,7 @@
       ],
       "expo-video",
       ["expo-notifications", { "enableRemoteNotifications": false }],
+      "./plugins/with-widgets-privacy",
       [
         "expo-widgets",
         {

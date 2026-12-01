@@ -1,4 +1,7 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -92,6 +95,54 @@ describe("App Store build config", () => {
       ],
     });
   }, 60_000);
+
+  it("gives the widgets extension its own privacy manifest", async () => {
+    const xcode = createRequire(fromCli.resolve("@expo/config-plugins/package.json"))("xcode");
+    const template = path.join(path.dirname(require.resolve("expo/package.json")), "template.tgz");
+    const pbxproj = "package/ios/HelloWorld.xcodeproj/project.pbxproj";
+    const root = mkdtempSync(path.join(tmpdir(), "widgets-privacy-"));
+
+    try {
+      execFileSync("tar", ["-xzf", template, "-C", root, pbxproj]);
+      mkdirSync(path.join(root, "ExpoWidgetsTarget"));
+
+      // The target and group expo-widgets adds, on Expo's own template project.
+      const project = xcode.project(path.join(root, pbxproj)).parseSync();
+      const target = project.addTarget("ExpoWidgetsTarget", "app_extension");
+      const group = project.addPbxGroup([], "ExpoWidgetsTarget", "ExpoWidgetsTarget");
+
+      target.pbxNativeTarget.name = "ExpoWidgetsTarget";
+      project.addToPbxGroup(group.uuid, project.getFirstProject().firstProject.mainGroup);
+
+      const { mods } = require("../plugins/with-widgets-privacy")({
+        name: "Norish",
+        slug: "norish",
+      });
+      const run = () =>
+        mods.ios.xcodeproj({ modRequest: { platformProjectRoot: root }, modResults: project });
+
+      await run();
+      await run();
+
+      const resources = project.hash.project.objects.PBXResourcesBuildPhase;
+      const phase = resources[project.buildPhase("Resources", target.uuid).replace("_comment", "")];
+      const manifest = readFileSync(
+        path.join(root, "ExpoWidgetsTarget/PrivacyInfo.xcprivacy"),
+        "utf8"
+      );
+
+      expect(phase.files.map((file: { comment: string }) => file.comment)).toEqual([
+        "PrivacyInfo.xcprivacy in Resources",
+      ]);
+      expect(group.pbxGroup.children.map((child: { comment: string }) => child.comment)).toEqual([
+        "PrivacyInfo.xcprivacy",
+      ]);
+      expect(manifest).toContain("NSPrivacyAccessedAPICategoryUserDefaults");
+      expect(manifest).toContain("1C8F.1");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 
   it("keeps the dev launcher's Bonjour service in a development build", async () => {
     const plist = (await introspect()).ios.infoPlist;
