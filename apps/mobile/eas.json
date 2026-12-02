@@ -1,6 +1,7 @@
 {
   "cli": {
-    "appVersionSource": "remote"
+    "appVersionSource": "remote",
+    "promptToConfigurePushNotifications": false
   },
   "build": {
     "production": {
@@ -11,12 +12,6 @@
     }
   },
   "submit": {
-    "production": {
-      "ios": {
-        "appleId": "FILL_IN_APPLE_ID_EMAIL",
-        "ascAppId": "FILL_IN_APP_STORE_CONNECT_APP_ID",
-        "appleTeamId": "FILL_IN_APPLE_TEAM_ID"
-      }
-    }
+    "production": {}
   }
 }

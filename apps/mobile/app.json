@@ -139,6 +139,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "38a2f694-b513-42ff-a0d3-181447ef8db3"
+      }
+    },
+    "owner": "norish-recipes"
   }
 }

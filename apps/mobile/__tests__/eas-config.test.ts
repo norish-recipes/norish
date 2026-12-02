@@ -51,7 +51,9 @@ describe("App Store build config", () => {
     expect(eas.cli.appVersionSource).toBe("remote");
     expect(eas.build.production.autoIncrement).toBe(true);
     expect(eas.build.production.env.EAS_BUILD_PROFILE).toBe("production");
-    expect(Object.keys(eas.submit.production.ios)).toEqual(["appleId", "ascAppId", "appleTeamId"]);
+    // eas.json is public: the CLI asks for the Apple ID instead.
+    expect(eas.submit.production).toBeDefined();
+    expect(eas.submit.production.ios?.appleId).toBeUndefined();
   });
 
   it("declares exempt encryption", () => {
