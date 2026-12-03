@@ -279,6 +279,55 @@ test("a hidden Today's meals never reaches the phone's dashboard markup, only th
   expect(await dashboardHasTodaysMeals(browser, "desktop")).toBe(true);
 });
 
+/**
+ * The Floating Bar Style the server's markup carries, with no script run at all, and whether the
+ * bar's chrome token resolves to the theme's own surface there: what the first frame draws.
+ */
+async function floatingBarInServerMarkup(browser: Browser, kind: DeviceKind) {
+  const context = await browser.newContext({
+    baseURL: stack.baseURL,
+    storageState: { cookies: stack.ownerCookies, origins: [] },
+    userAgent: USER_AGENTS[kind],
+    // In the light theme `match` puts the bar on the card's own surface.
+    colorScheme: "light",
+    javaScriptEnabled: false,
+  });
+
+  try {
+    const page = await context.newPage();
+
+    await page.goto("/");
+
+    return await page.locator("[data-app-container]").evaluate((container) => {
+      const style = getComputedStyle(container);
+
+      return {
+        attribute: container.getAttribute("data-floating-bar"),
+        onSurface:
+          style.getPropertyValue("--chrome").trim() ===
+          style.getPropertyValue("--untinted-surface").trim(),
+      };
+    });
+  } finally {
+    await context.close();
+  }
+}
+
+test("a phone set to match the theme has its bar in the theme's colours from the server's markup, only the phone", async ({
+  browser,
+}) => {
+  await seed("phone", { floatingBarStyle: "match" });
+
+  expect(await floatingBarInServerMarkup(browser, "phone")).toEqual({
+    attribute: "match",
+    onSurface: true,
+  });
+  expect(await floatingBarInServerMarkup(browser, "desktop")).toEqual({
+    attribute: null,
+    onSurface: false,
+  });
+});
+
 test("Today's meals is in the dashboard markup by default", async ({ browser }) => {
   for (const kind of ["phone", "desktop"] as const) {
     expect(await dashboardHasTodaysMeals(browser, kind)).toBe(true);

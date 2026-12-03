@@ -1,3 +1,4 @@
+import { FloatingBarStyleScope } from "@/components/floating-bar-style";
 import { QuerySeed } from "@/components/query-seed";
 import { readRequestProfile } from "@/lib/request-profile";
 
@@ -30,7 +31,9 @@ export default async function SharedRecipeLayout({
         return recipe;
       }}
     >
-      <DevicePreferencesForVisit>{children}</DevicePreferencesForVisit>
+      <DevicePreferencesForVisit>
+        <FloatingBarStyleScope className="contents">{children}</FloatingBarStyleScope>
+      </DevicePreferencesForVisit>
     </QuerySeed>
   );
 }
