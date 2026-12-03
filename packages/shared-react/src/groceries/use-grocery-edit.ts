@@ -3,16 +3,18 @@ import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 
 import { useGroceriesMutations } from "./use-groceries-mutations";
 
-/** Deletes a grocery the way the list does: a repeating one through its repeat. */
+/** Deletes groceries the way the list does: repeating ones through their repeat, plain ones in one call. */
 export function useDeleteGrocery() {
   const { deleteGroceries, deleteRecurringGrocery } = useGroceriesMutations();
 
-  return (grocery: GroceryDto, recurringGrocery: RecurringGroceryDto | null) => {
-    if (recurringGrocery) {
-      deleteRecurringGrocery(recurringGrocery.id);
-    } else {
-      deleteGroceries([grocery.id]);
+  return (lines: { grocery: GroceryDto; recurring: RecurringGroceryDto | null }[]) => {
+    const plainIds: string[] = [];
+
+    for (const { grocery, recurring } of lines) {
+      if (recurring) deleteRecurringGrocery(recurring.id);
+      else plainIds.push(grocery.id);
     }
+    if (plainIds.length > 0) deleteGroceries(plainIds);
   };
 }
 
@@ -53,7 +55,7 @@ export function useGroceryEdit(grocery: GroceryDto, recurringGrocery: RecurringG
       updateGrocery(grocery.id, itemName, storeId, purchaseAmount);
     }
   };
-  const remove = () => deleteGrocery(grocery, recurringGrocery);
+  const remove = () => deleteGrocery([{ grocery, recurring: recurringGrocery }]);
 
   return { save, remove };
 }

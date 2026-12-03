@@ -29,7 +29,7 @@ export function usePantryFoodDraft(food: PantryIngredientDto, locale: string) {
 
   const save = () => {
     if (draft.removeFromPantry) removePantryIngredient(food.id);
-    if (!inGroceries) lines.forEach((line) => deleteGrocery(line.grocery, line.recurring));
+    if (!inGroceries) deleteGrocery(lines);
     if (inGroceries && !onList) put(food);
   };
 

@@ -101,7 +101,7 @@ describe("usePantryFoodDraft", () => {
     act(() => result.current.setInGroceries(false));
     expect(result.current.dirty).toBe(true);
     act(() => result.current.save());
-    expect(mocks.deleteGroceries.mock.calls).toEqual([[["g1"]], [["g2"]]]);
+    expect(mocks.deleteGroceries.mock.calls).toEqual([[["g1", "g2"]]]);
     expect(mocks.removePantry).not.toHaveBeenCalled();
   });
 
