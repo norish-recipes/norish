@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import Panel from "@/components/Panel/Panel";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
+import { useLastShown } from "@/hooks/use-last-shown";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
@@ -51,9 +51,8 @@ export function PantryFoodPanel({
 }) {
   const locale = useLocale();
   // The last food stays on screen while the panel slides away, or after Save takes it out.
-  const [shown, setShown] = useState(item);
+  const shown = useLastShown(item);
 
-  if (item && item !== shown) setShown(item);
   if (!shown) return null;
 
   return (

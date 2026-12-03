@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Panel from "@/components/Panel/Panel";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
+import { useLastShown } from "@/hooks/use-last-shown";
 import { PlusIcon } from "@heroicons/react/16/solid";
 import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
@@ -32,10 +33,7 @@ export function IngredientRelocationPanel({
   const tActions = useTranslations("common.actions");
   const [target, setTarget] = useState<IngredientPick | null>(null);
   // What is asked stays on screen while the panel slides away.
-  const [shown, setShown] = useState<Relocation | null>(null);
-  const asked = relocation ?? shown;
-
-  if (relocation && relocation !== shown) setShown(relocation);
+  const asked = useLastShown(relocation);
 
   const close = () => {
     setTarget(null);

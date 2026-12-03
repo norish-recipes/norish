@@ -8,6 +8,7 @@ import {
   ModalFrame,
   ModalTitle,
 } from "@/components/shared/confirm-modal";
+import { useLastShown } from "@/hooks/use-last-shown";
 import { ArrowPathIcon, StopCircleIcon } from "@heroicons/react/16/solid";
 import {
   CheckCircleIcon,
@@ -209,9 +210,7 @@ export default function JobDetailModal({
   onClose: () => void;
 }) {
   // The job last picked, so the dialog draws it while it animates closed.
-  const [shown, setShown] = useState(picked);
-
-  if (picked && picked !== shown) setShown(picked);
+  const shown = useLastShown(picked);
 
   return (
     <ModalFrame wide isOpen={picked !== null} onOpenChange={(open) => !open && onClose()}>

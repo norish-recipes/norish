@@ -10,6 +10,7 @@ import {
 } from "@/components/shared/action-button";
 import { RecipeLinks } from "@/components/shared/recipe-links";
 import { Section } from "@/components/shared/section";
+import { useLastShown } from "@/hooks/use-last-shown";
 import { ArrowsRightLeftIcon, PencilSquareIcon } from "@heroicons/react/16/solid";
 import { ArrowUturnLeftIcon, ChevronRightIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { Button, Chip, Input, Skeleton, TextField } from "@heroui/react";
@@ -103,9 +104,7 @@ function IngredientPanelFrame({
   const held = useHeldIngredient(ingredientId, locale);
   const current = item ?? held;
   // The last food the panel had stays on screen while the panel slides away.
-  const [shown, setShown] = useState<IngredientItem | null>(item);
-
-  if (current && current !== shown) setShown(current);
+  const shown = useLastShown(current);
 
   // Another food asked for, not read yet: nothing, rather than the last one.
   if (!shown || (open && shown.id !== ingredientId && !current)) return null;
