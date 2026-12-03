@@ -118,7 +118,9 @@ export function useOnTheList(items: readonly PantryIngredientDto[]): string[] {
   const { data = [] } = useQuery({
     ...trpc.groceries.list.queryOptions(),
     select: (list) =>
-      items.filter((item) => linesOnTheList(list, item, rules).length > 0).map((item) => item.id),
+      items
+        .filter((item) => groceriesOnTheList(list.groceries, item, rules).length > 0)
+        .map((item) => item.id),
   });
 
   return data;
