@@ -4,7 +4,7 @@ import { useState } from "react";
 export function useLastShown<T>(value: T | null): T | null {
   const [shown, setShown] = useState(value);
 
-  if (value && value !== shown) setShown(value);
+  if (value != null && value !== shown) setShown(value);
 
   return value ?? shown;
 }

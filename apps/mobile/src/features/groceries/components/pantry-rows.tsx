@@ -13,6 +13,7 @@ import { useIntl } from "react-intl";
 
 import type { PickedFood } from "@norish/shared-react/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
+import { isUnsyncedPantryItem } from "@norish/shared-react/groceries";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 
 import type { PantryRow } from "../utils/pantry-rows";
@@ -111,7 +112,7 @@ export function PantryRowView({ row, actions }: { row: PantryRow; actions: Pantr
             ingredientId={row.foodId}
             name={ingredientDisplayName(item, intl.locale)}
             testID={`pantry-food-${item.id}`}
-            onPress={() => actions.open(item)}
+            onPress={isUnsyncedPantryItem(item) ? undefined : () => actions.open(item)}
           />
         </CardSlice>
       );
