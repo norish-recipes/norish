@@ -1329,8 +1329,8 @@ describe("asking AI about an Ingredient", () => {
     });
   });
 
-  describe("a spelling in a language Norish does not read", () => {
-    it("finds no parent: AI's bun is not pear's Volapük bün, nor salam salami's Czech salám", async () => {
+  describe("parent spelling languages", () => {
+    it("skips unsupported Volapük bün and excludes Czech salám from English parent matches", async () => {
       await applyIngredientSeed([
         seedEntryIn("en:pear", ["pear", "en"], ["bün", "vo"]),
         seedEntryIn("en:salami", ["salami", "en"], ["salám", "cs"]),
@@ -1338,7 +1338,7 @@ describe("asking AI about an Ingredient", () => {
       const buns = await flagged("burger buns");
       const salam = await flagged("salam blaadjes");
 
-      reads({ englishName: "burger buns", parents: ["bun"], sure: true });
+      reads({ englishName: "burger buns", nativeParents: ["bun"], sure: true });
       reads({ englishName: "salam leaves", parents: ["salam"], sure: true });
       // Salam is a slip from salami's English name, so that is asked about, not taken.
       picks(null, true);

@@ -1,5 +1,6 @@
 import arRecipes from "@norish/i18n/messages/ar/recipes.json" with { type: "json" };
 import bgRecipes from "@norish/i18n/messages/bg/recipes.json" with { type: "json" };
+import csRecipes from "@norish/i18n/messages/cs/recipes.json" with { type: "json" };
 import daRecipes from "@norish/i18n/messages/da/recipes.json" with { type: "json" };
 import deFormalRecipes from "@norish/i18n/messages/de-formal/recipes.json" with { type: "json" };
 import deInformalRecipes from "@norish/i18n/messages/de-informal/recipes.json" with { type: "json" };
@@ -39,6 +40,7 @@ type RecipesMessageSubset = {
 const ALL_LOCALE_BUNDLES: RecipesMessageSubset[] = [
   arRecipes,
   bgRecipes,
+  csRecipes,
   daRecipes,
   deFormalRecipes,
   deInformalRecipes,

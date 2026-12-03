@@ -538,7 +538,7 @@ describe("the ingredient catalogue seed", () => {
     it("puts its texts on the pile once per version, never again one a person took off", async () => {
       const outcome = await seedJunkPileOnce();
 
-      expect(outcome).toEqual({ added: 255 });
+      expect(outcome).toEqual({ added: JUNK_SEED.length });
       expect((await listJunkFolds(actor.householdId)).sort()).toEqual(
         JUNK_SEED.map((entry) => ingredientAliasFold(entry.text)).sort()
       );

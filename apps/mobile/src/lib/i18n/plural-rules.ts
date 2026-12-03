@@ -3,6 +3,7 @@
 import "@formatjs/intl-pluralrules/polyfill-force.js";
 import "@formatjs/intl-pluralrules/locale-data/ar.js";
 import "@formatjs/intl-pluralrules/locale-data/bg.js";
+import "@formatjs/intl-pluralrules/locale-data/cs.js";
 import "@formatjs/intl-pluralrules/locale-data/da.js";
 import "@formatjs/intl-pluralrules/locale-data/de.js";
 import "@formatjs/intl-pluralrules/locale-data/en.js";

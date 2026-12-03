@@ -44,7 +44,13 @@
     "ساعة",
     "ساعات",
     "ساعه",
-    "س"
+    "س",
+    "hodina",
+    "hodinu",
+    "hodiny",
+    "hodin",
+    "hod",
+    "hod."
   ],
   "minutes": [
     "minute",
@@ -79,7 +85,9 @@
     "دقيقة",
     "دقائق",
     "دقيقه",
-    "د"
+    "د",
+    "minutu",
+    "min."
   ],
   "seconds": [
     "second",
@@ -115,6 +123,12 @@
     "ثوان",
     "ثواني",
     "ثانيه",
-    "ث"
+    "ث",
+    "sekundu",
+    "sek.",
+    "vteřina",
+    "vteřinu",
+    "vteřiny",
+    "vteřin"
   ]
 }
