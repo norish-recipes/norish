@@ -75,6 +75,9 @@ vi.mock("@norish/shared-react/groceries", async () => {
         .map((item) => item.id),
   };
 });
+vi.mock("../../../../../packages/shared-react/src/platform", () => ({
+  usePlatform: () => ({ toast: { show: vi.fn(), translate: (id: string) => id } }),
+}));
 vi.mock("@norish/shared-react/trpc", () => ({
   useTRPC: () => ({
     ingredients: {

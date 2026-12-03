@@ -8,6 +8,10 @@ import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 import { usePantryField } from "../use-pantry-field";
 import { usePutOnTheList } from "../use-put-on-the-list";
 
+const toast = vi.hoisted(() => ({ show: vi.fn(), translate: (id: string) => id }));
+
+vi.mock("../../platform", () => ({ usePlatform: () => ({ toast }) }));
+
 const mutations = vi.hoisted(() => ({
   add: vi.fn(),
   create: vi.fn(),
@@ -74,14 +78,14 @@ describe("usePutOnTheList", () => {
   beforeEach(() => {
     mutations.create.mockReset();
     mutations.remove.mockReset();
+    toast.show.mockReset();
   });
 
   it("creates one grocery named as read, with no amount, and undo deletes it", async () => {
     mutations.create.mockResolvedValue(["g1"]);
     const { result } = renderHook(() => usePutOnTheList("nl"));
-    const put = result.current({ name: "onion", localeNames: { nl: "ui" } });
+    const put = result.current.put({ name: "onion", localeNames: { nl: "ui" } });
 
-    expect(put.name).toBe("ui");
     expect(mutations.create).toHaveBeenCalledWith([{ name: "ui", amount: null, unit: null }]);
 
     put.undo();
@@ -91,12 +95,28 @@ describe("usePutOnTheList", () => {
   it("deletes nothing on undo when the create failed", async () => {
     mutations.create.mockRejectedValue(new Error("offline refused"));
     const { result } = renderHook(() => usePutOnTheList("en"));
-    const put = result.current({ name: "salt" });
+    const put = result.current.put({ name: "salt" });
 
     put.undo();
     await Promise.resolve();
     await Promise.resolve();
 
     expect(mutations.remove).not.toHaveBeenCalled();
+  });
+
+  it("tells the reader, and the toast's Undo deletes the grocery", async () => {
+    mutations.create.mockResolvedValue(["g1"]);
+    const { result } = renderHook(() => usePutOnTheList("en"));
+
+    result.current.putAndTell({ name: "salt" });
+
+    expect(toast.show).toHaveBeenCalledWith({
+      severity: "success",
+      title: "groceries.pantry.putOnTheListToast",
+      actionLabel: "groceries.pantry.undo",
+      onActionPress: expect.any(Function),
+    });
+    toast.show.mock.calls[0]?.[0].onActionPress();
+    await vi.waitFor(() => expect(mutations.remove).toHaveBeenCalledWith(["g1"]));
   });
 });
