@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A new `Panel` beside `apps/web/features/groceries/pantry-screen.tsx`, titled with the food's name. It has no section headings: **In your pantry · Remove** / **Not in your pantry · Add**, then **In groceries · Remove** / **Not in groceries · Add**, and Save in `Panel.Footer` on the right.
 - [x] Remove is `ActionButton` `remove` and Add is `add` in its tertiary look; Remove, Add and Save are the same size. Save is disabled until something changes, applies the draft and closes the panel; closing throws it away.
@@ -19,3 +19,10 @@
 - A row with no `ingredientId` (typed offline, unsynced) still opens nothing.
 - E2E: the groceries test removes a recipe line and a typed line of chicken breast, then removes that food again so the later "adding a recipe" test still starts from it unkept.
 - Pantry and offline specs pass (CI=1 TZ=UTC); pantry also passed with `--repeat-each=2`.
+
+Review (gatekeeper), commits 5e98529b6..54e4e7625:
+- fix: panel stayed open when a housemate removed the food; now closes, Save still closes once (d625a08f2).
+- fix: unsynced offline rows from a recipe or the catalogue opened; gated on `isUnsyncedPantryItem` on web (d625a08f2) and iPhone (54e4e7625); offline E2E asserts it (f4bedd8cf).
+- fix: exit-animation pattern copied four times → `useLastShown` (3f75f2263, null check 54e4e7625).
+- fix: relative mock path → `@/` (d625a08f2); unused pantry mocks removed (e013f4adb).
+- reject: pre-existing multi-line comments the diff only edited; docs (ticket 05); IngredientPanel dropping pantry/groceries subscriptions is part of removing its Pantry section; E2E resetting the Pantry is test isolation; the dropped "Running out still works offline" unit check stays covered in offline.e2e.ts.
