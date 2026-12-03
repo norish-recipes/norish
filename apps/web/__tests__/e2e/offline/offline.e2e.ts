@@ -529,12 +529,21 @@ test("offline, typed foods and Add to pantry join the Pantry queued, and sync wh
     .poll(async () => (await readOutbox(page)).map(({ path }) => path))
     .toEqual(["pantry.add", "pantry.add"]);
 
+  // Unsynced, neither row opens anything yet.
+  await page.goto("/groceries/pantry");
+  await expect(page.locator('[data-pantry-ingredient="warm set oats"]')).toBeVisible();
+  await expect(page.locator(`[data-pantry-ingredient="${SEEDED_RECIPE_LINE}"]`)).toBeVisible();
+  await expect(page.getByRole("button", { name: "warm set oats", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: SEEDED_RECIPE_LINE, exact: true })).toHaveCount(0);
+
   // Both reach the server once it is back, and the rows open their panels.
   await offline.transition("live");
   await page.goto("/");
   await expect.poll(() => readOutbox(page), { timeout: 30_000 }).toHaveLength(0);
   await page.goto("/groceries/pantry");
-  await expect(page.getByRole("button", { name: "warm set oats", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "warm set oats", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "warm set oats" })).toBeVisible();
+  await page.getByRole("button", { name: "Close panel" }).click();
   await expect(page.getByRole("button", { name: SEEDED_RECIPE_LINE, exact: true })).toBeVisible();
 });
 
