@@ -104,6 +104,8 @@
     "inRecipes": "{count, plural, one {in # recept} other {in # recepten}}",
     "showMore": "Meer tonen",
     "inYourPantry": "In je voorraadkast",
+    "notInYourPantry": "Niet in je voorraadkast",
+    "notInGroceries": "Niet in boodschappen",
     "offlineDetails": "De details van een product openen weer als je online bent."
   },
   "panel": {

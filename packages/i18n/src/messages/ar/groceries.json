@@ -104,6 +104,8 @@
     "inRecipes": "{count, plural, one {في وصفة واحدة} two {في وصفتين} few {في # وصفات} many {في # وصفة} other {في # وصفة}}",
     "showMore": "عرض المزيد",
     "inYourPantry": "في المونة",
+    "notInYourPantry": "ليس في المونة",
+    "notInGroceries": "ليس في المشتريات",
     "offlineDetails": "تُفتح تفاصيل المادة الغذائية عند عودة الاتصال."
   },
   "panel": {

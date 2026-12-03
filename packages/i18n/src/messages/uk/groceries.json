@@ -104,6 +104,8 @@
     "inRecipes": "{count, plural, one {у # рецепті} few {у # рецептах} many {у # рецептах} other {у # рецепта}}",
     "showMore": "Показати більше",
     "inYourPantry": "У вашій коморі",
+    "notInYourPantry": "Немає у вашій коморі",
+    "notInGroceries": "Немає в покупках",
     "offlineDetails": "Подробиці про продукт відкриються, коли ви знову будете онлайн."
   },
   "panel": {

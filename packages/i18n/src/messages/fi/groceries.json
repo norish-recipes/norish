@@ -104,6 +104,8 @@
     "inRecipes": "{count, plural, one {# reseptissä} other {# reseptissä}}",
     "showMore": "Näytä lisää",
     "inYourPantry": "Ruokakomerossasi",
+    "notInYourPantry": "Ei ruokakomerossasi",
+    "notInGroceries": "Ei ostoslistalla",
     "offlineDetails": "Ruoan tiedot avautuvat, kun olet taas verkossa."
   },
   "panel": {

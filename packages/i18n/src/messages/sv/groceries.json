@@ -104,6 +104,8 @@
     "inRecipes": "{count, plural, one {i # recept} other {i # recept}}",
     "showMore": "Visa fler",
     "inYourPantry": "I ditt skafferi",
+    "notInYourPantry": "Inte i ditt skafferi",
+    "notInGroceries": "Inte i inköpslistan",
     "offlineDetails": "Du kan öppna livsmedlets detaljer när du är online igen."
   },
   "panel": {

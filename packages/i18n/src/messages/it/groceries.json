@@ -104,6 +104,8 @@
     "inRecipes": "{count, plural, one {in # ricetta} other {in # ricette}}",
     "showMore": "Mostra altri",
     "inYourPantry": "Nella tua dispensa",
+    "notInYourPantry": "Non nella tua dispensa",
+    "notInGroceries": "Non nella spesa",
     "offlineDetails": "I dettagli di un alimento si aprono quando torni online."
   },
   "panel": {

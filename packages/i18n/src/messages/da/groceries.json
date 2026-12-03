@@ -104,6 +104,8 @@
     "inRecipes": "{count, plural, one {i # opskrift} other {i # opskrifter}}",
     "showMore": "Vis flere",
     "inYourPantry": "I dit spisekammer",
+    "notInYourPantry": "Ikke i dit spisekammer",
+    "notInGroceries": "Ikke på indkøbslisten",
     "offlineDetails": "En madvares detaljer åbner, når du er online igen."
   },
   "panel": {
