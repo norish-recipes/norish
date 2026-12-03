@@ -89,21 +89,30 @@ export function groceryOnTheList<
   item: Pick<PantryIngredientDto, "ingredientId" | "name"> & { localeNames?: LocaleNames },
   rules: SpellingRules = BASE_SPELLING_RULES
 ): G | null {
+  return groceriesOnTheList(groceries, item, rules)[0] ?? null;
+}
+
+/** Every grocery `groceryOnTheList` counts, not just the first, so the mark and Remove agree. */
+export function groceriesOnTheList<
+  G extends { name?: string | null; ingredientId?: string | null; isDone: boolean },
+>(
+  groceries: readonly G[],
+  item: Pick<PantryIngredientDto, "ingredientId" | "name"> & { localeNames?: LocaleNames },
+  rules: SpellingRules = BASE_SPELLING_RULES
+): G[] {
   const names = [item.name, ...Object.values(item.localeNames ?? {})];
 
-  return (
-    groceries.find((grocery) => {
-      if (grocery.isDone) return false;
-      if (grocery.ingredientId && item.ingredientId) {
-        return grocery.ingredientId === item.ingredientId;
-      }
+  return groceries.filter((grocery) => {
+    if (grocery.isDone) return false;
+    if (grocery.ingredientId && item.ingredientId) {
+      return grocery.ingredientId === item.ingredientId;
+    }
 
-      return (
-        foodKey(grocery.name, rules) !== "" &&
-        names.some((name) => sameFood(name, grocery.name, rules))
-      );
-    }) ?? null
-  );
+    return (
+      foodKey(grocery.name, rules) !== "" &&
+      names.some((name) => sameFood(name, grocery.name, rules))
+    );
+  });
 }
 
 /**
