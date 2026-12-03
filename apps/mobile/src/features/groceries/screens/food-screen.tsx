@@ -33,7 +33,7 @@ function StateRow({
     <CardRow first={first} label={on ? label : offLabel}>
       <PillButton
         centred
-        className="min-w-[84px]"
+        className="min-w-24"
         label={text(on ? "common.actions.remove" : "common.actions.add")}
         testID={testID}
         tone={on ? "danger" : "default"}
