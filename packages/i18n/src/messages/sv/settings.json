@@ -1012,6 +1012,24 @@
       "unreachable": "Det gick inte att nå {provider}. Kontrollera adressen."
     },
     "videoConfig": {
+      "preparation": {
+        "title": "Förbered importerade videor",
+        "recommended": {
+          "label": "Rekommenderat",
+          "description": "Förbereder videor vid behov så att de kan spelas upp i fler webbläsare. Importen kan ta längre tid."
+        },
+        "original": {
+          "label": "Behåll originalfilen",
+          "description": "Sparar videon som den laddades ned. Det sparar tid om Norish annars hade behövt konvertera videon. Vissa enheter kanske inte kan spela upp originalfilen."
+        },
+        "originalTip": "Importera en video från TikTok eller Instagram och provspela den på dina vanliga enheter. Om den inte fungerar, välj Rekommenderat och importera den på nytt.",
+        "custom": {
+          "label": "Anpassat",
+          "description": "Välj vilka videoformat Norish får förbereda för uppspelning. Övriga sparas som de laddades ned."
+        },
+        "codecs": "Format att förbereda för uppspelning",
+        "otherCodec": "Andra eller okända format"
+      },
       "enableVideo": "Aktivera videotolkning",
       "enableVideoDescription": "Extrahera recept från TikTok, Instagram, YouTube Shorts, Facebook, Pinterest med flera",
       "configureWarning": "Konfigurera en transkriberingsleverantör nedan för att aktivera videobearbetning.",

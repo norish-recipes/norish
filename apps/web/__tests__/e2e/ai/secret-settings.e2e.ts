@@ -157,3 +157,30 @@ test("a save that leaves the field alone keeps the key", async ({ aiStack, page 
 
   expect(await storedKey(aiStack)).toBe(OLD_KEY);
 });
+
+test("video preparation settings persist across reloads and mode changes", async ({
+  aiStack,
+  page,
+}) => {
+  let form = await openVideoSettings(page);
+
+  await expect(form.getByRole("radio", { name: "Recommended" })).toBeChecked();
+  await form.getByText("Custom", { exact: true }).click();
+  await expect(form.getByRole("checkbox", { name: /^H\.265/ })).toBeChecked();
+  await form.getByText("H.265 (HEVC)", { exact: true }).click();
+  await save(page, form);
+
+  form = await openVideoSettings(page);
+  await expect(form.getByRole("radio", { name: "Custom" })).toBeChecked();
+  await expect(form.getByRole("checkbox", { name: /^H\.265/ })).not.toBeChecked();
+  await expect(form.getByRole("checkbox", { name: "AV1" })).toBeChecked();
+
+  await form.getByText("Keep original file", { exact: true }).click();
+  await save(page, form);
+
+  form = await openVideoSettings(page);
+  await expect(form.getByRole("radio", { name: "Keep original file" })).toBeChecked();
+  await form.getByText("Custom", { exact: true }).click();
+  await expect(form.getByRole("checkbox", { name: /^H\.265/ })).not.toBeChecked();
+  expect(await storedKey(aiStack)).toBe(OLD_KEY);
+});

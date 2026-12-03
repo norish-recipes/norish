@@ -11,6 +11,8 @@ const mockState = vi.hoisted(() => ({
   fsAccessMock: vi.fn(),
   spawnCalls: [] as Array<{ cmd: string; args: string[] }>,
   spawnMock: vi.fn(),
+  getVideoConfig: vi.fn(),
+  videoCodec: "h264",
 }));
 
 vi.mock("@norish/config/env-config-server", () => ({
@@ -23,6 +25,7 @@ vi.mock("@norish/config/env-config-server", () => ({
 }));
 
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
+  getVideoConfig: mockState.getVideoConfig,
   getMaxVideoFileSize: vi.fn().mockResolvedValue(100 * 1024 * 1024),
 }));
 
@@ -74,7 +77,7 @@ mockState.spawnMock.mockImplementation((cmd: string, args: string[]) => {
         Buffer.from(
           JSON.stringify({
             streams: [
-              { codec_type: "video", codec_name: "h264" },
+              { codec_type: "video", codec_name: mockState.videoCodec },
               { codec_type: "audio", codec_name: "aac" },
             ],
           })
@@ -100,9 +103,48 @@ describe("convertToMp4", () => {
 
   beforeEach(() => {
     mockState.spawnCalls.length = 0;
+    mockState.getVideoConfig.mockResolvedValue(null);
+    mockState.videoCodec = "h264";
     mockState.fsStatMock.mockResolvedValue({ size: 1234 });
     mockState.fsUnlinkMock.mockResolvedValue(undefined);
     mockState.fsAccessMock.mockRejectedValue(new Error("not found"));
+  });
+
+  it.each([
+    { normalizationMode: "original", codecsToNormalize: ["av1"] },
+    { normalizationMode: "custom", codecsToNormalize: [] },
+  ])("keeps the download without probing in $normalizationMode mode", async (config) => {
+    mockState.getVideoConfig.mockResolvedValue(config);
+    const result = await convertToMp4("/tmp/download.webm", "/usr/bin/ffmpeg");
+
+    expect(result).toEqual({
+      filePath: "/tmp/download.webm",
+      converted: false,
+      method: "original",
+    });
+    expect(mockState.spawnCalls).toHaveLength(0);
+    expect(mockState.fsUnlinkMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["hevc", ["av1"], "original", 1],
+    ["av1", ["av1"], "transcode", 2],
+    ["mpeg2video", ["other"], "transcode", 2],
+    ["mpeg2video", ["av1"], "original", 1],
+  ])("uses the custom codec selection for %s with %j", async (codec, codecs, method, calls) => {
+    mockState.videoCodec = codec;
+    mockState.getVideoConfig.mockResolvedValue({
+      normalizationMode: "custom",
+      codecsToNormalize: codecs,
+    });
+    const result = await convertToMp4("/tmp/input.mp4", "/usr/bin/ffmpeg");
+
+    expect(result.method).toBe(method);
+    expect(mockState.spawnCalls).toHaveLength(calls);
+    if (method === "original") {
+      expect(result.filePath).toBe("/tmp/input.mp4");
+      expect(mockState.fsUnlinkMock).not.toHaveBeenCalled();
+    }
   });
 
   it("keeps browser-compatible mp4 unchanged", async () => {

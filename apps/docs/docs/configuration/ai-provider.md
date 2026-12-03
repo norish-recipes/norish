@@ -176,6 +176,27 @@ Dailymotion, Douyin, Bilibili or RedNote.
 | `YT_DLP_BIN_DIR`           | Folder containing the yt-dlp binary                                      | `./.runtime/bin` (dev), `/app/bin` (prod) |
 | `YT_DLP_PROXY`             | HTTP/SOCKS proxy URL for yt-dlp downloads                                | (empty)                                   |
 
+### Prepare imported videos
+
+![The three video preparation modes in admin settings](/img/screenshots/admin-video-preparation.png)
+
+In **Settings → Admin → Video processing**, choose how Norish prepares videos
+for playback:
+
+- **Recommended** prepares videos as needed so they play in more browsers.
+  Norish keeps compatible H.264 MP4 files as they are.
+- **Keep original file** saves the downloaded video as it is. This saves time
+  when Norish would otherwise convert it. Some devices may have trouble playing
+  the original file.
+- **Custom** lets you select which video formats Norish may prepare for
+  playback. Formats you clear are saved as downloaded. Clear every format to
+  keep every original file.
+
+Try a TikTok or Instagram import on the devices you normally use. If the video
+does not play, choose **Recommended** and import it again. The setting applies
+to new imports. Norish can still extract and transcribe the audio to build the
+recipe.
+
 ## Transcription
 
 | Variable                 | Description                                                                    | Default     |

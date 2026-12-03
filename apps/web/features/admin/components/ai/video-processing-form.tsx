@@ -7,15 +7,28 @@ import { ActionButton, ActionButtonGroup } from "@/components/shared/action-butt
 import { Note } from "@/components/shared/note";
 import SecretInput from "@/components/shared/secret-input";
 import { usePending } from "@/hooks/use-pending";
-import { Description, Input, InputGroup, Label, Separator, TextField } from "@heroui/react";
+import {
+  Checkbox,
+  CheckboxGroup,
+  Description,
+  Input,
+  InputGroup,
+  Label,
+  Radio,
+  RadioGroup,
+  Separator,
+  TextField,
+} from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import type { TranscriptionProvider } from "@norish/config/zod/server-config";
+import type { TranscriptionProvider, VideoConfig } from "@norish/config/zod/server-config";
 import {
   isCloudTranscriptionProvider,
   ServerConfigKeys,
   transcriptionProviderNeedsEndpoint,
   transcriptionProviderSupportsModelListing,
+  VIDEO_NORMALIZATION_CODECS,
+  VIDEO_NORMALIZATION_MODES,
 } from "@norish/config/zod/server-config";
 import {
   useAdminConfig,
@@ -32,6 +45,14 @@ import { ProviderSelect } from "./provider-select";
 interface VideoProcessingFormProps {
   onDirtyChange?: (isDirty: boolean) => void;
 }
+
+const VIDEO_CODEC_NAMES = {
+  h264: "H.264",
+  hevc: "H.265 (HEVC)",
+  vp8: "VP8",
+  vp9: "VP9",
+  av1: "AV1",
+};
 const TRANSCRIPTION_PROVIDER_OPTIONS: TranscriptionProvider[] = [
   "disabled",
   "openai",
@@ -41,6 +62,7 @@ const TRANSCRIPTION_PROVIDER_OPTIONS: TranscriptionProvider[] = [
   "ollama",
   "generic-openai",
 ];
+
 export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFormProps) {
   const t = useTranslations("settings.admin.videoConfig");
   const tActions = useTranslations("common.actions");
@@ -57,6 +79,12 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
   const [maxLengthSeconds, setMaxLengthSeconds] = useState(videoConfig?.maxLengthSeconds ?? 120);
   const [maxVideoFileSizeMB, setMaxVideoFileSizeMB] = useState(
     videoConfig ? Math.round(videoConfig.maxVideoFileSize / (1024 * 1024)) : 100
+  );
+  const savedNormalizationMode = videoConfig?.normalizationMode ?? "recommended";
+  const savedCodecsToNormalize = videoConfig?.codecsToNormalize ?? VIDEO_NORMALIZATION_CODECS;
+  const [normalizationMode, setNormalizationMode] = useState(savedNormalizationMode);
+  const [codecsToNormalize, setCodecsToNormalize] = useState<VideoConfig["codecsToNormalize"]>(
+    () => [...savedCodecsToNormalize]
   );
   const [ytDlpProxy, setYtDlpProxy] = useState(videoConfig?.ytDlpProxy ?? "");
   const [transcriptionProvider, setTranscriptionProvider] = useState<TranscriptionProvider>(
@@ -79,6 +107,8 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
       setEnabled(videoConfig.enabled);
       setMaxLengthSeconds(videoConfig.maxLengthSeconds);
       setMaxVideoFileSizeMB(Math.round(videoConfig.maxVideoFileSize / (1024 * 1024)));
+      setNormalizationMode(savedNormalizationMode);
+      setCodecsToNormalize([...savedCodecsToNormalize]);
       setYtDlpProxy(videoConfig.ytDlpProxy ?? "");
       setTranscriptionProvider(videoConfig.transcriptionProvider);
       setTranscriptionEndpoint(videoConfig.transcriptionEndpoint ?? "");
@@ -179,6 +209,10 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
       enabled !== videoConfig.enabled ||
       maxLengthSeconds !== videoConfig.maxLengthSeconds ||
       maxVideoFileSizeMB !== Math.round(videoConfig.maxVideoFileSize / (1024 * 1024)) ||
+      normalizationMode !== savedNormalizationMode ||
+      VIDEO_NORMALIZATION_CODECS.some(
+        (codec) => codecsToNormalize.includes(codec) !== savedCodecsToNormalize.includes(codec)
+      ) ||
       ytDlpProxy !== (videoConfig.ytDlpProxy ?? "") ||
       transcriptionProvider !== videoConfig.transcriptionProvider ||
       transcriptionEndpoint !== (videoConfig.transcriptionEndpoint ?? "") ||
@@ -197,6 +231,8 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
         enabled,
         maxLengthSeconds,
         maxVideoFileSize: maxVideoFileSizeMB * 1024 * 1024,
+        normalizationMode,
+        codecsToNormalize,
         ytDlpProxy: ytDlpProxy || undefined,
         transcriptionProvider,
         transcriptionEndpoint: transcriptionEndpoint || undefined,
@@ -249,6 +285,59 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
         </InputGroup>
         <Description>{t("maxFileSizeDescription")}</Description>
       </TextField>
+
+      <RadioGroup
+        isDisabled={isVideoUiDisabled}
+        value={normalizationMode}
+        variant="secondary"
+        onChange={(value) => {
+          const mode = VIDEO_NORMALIZATION_MODES.find((option) => option === value);
+
+          if (mode) setNormalizationMode(mode);
+        }}
+      >
+        <Label>{t("preparation.title")}</Label>
+        {VIDEO_NORMALIZATION_MODES.map((mode) => (
+          <Radio key={mode} value={mode}>
+            <Radio.Content>
+              <Radio.Control>
+                <Radio.Indicator />
+              </Radio.Control>
+              <Label>{t(`preparation.${mode}.label`)}</Label>
+            </Radio.Content>
+            <Description>{t(`preparation.${mode}.description`)}</Description>
+          </Radio>
+        ))}
+      </RadioGroup>
+      {normalizationMode === "original" && (
+        <p className="text-muted text-sm">{t("preparation.originalTip")}</p>
+      )}
+      {normalizationMode === "custom" && (
+        <CheckboxGroup
+          isDisabled={isVideoUiDisabled}
+          value={codecsToNormalize}
+          variant="secondary"
+          onChange={(value) =>
+            setCodecsToNormalize(
+              VIDEO_NORMALIZATION_CODECS.filter((codec) => value.includes(codec))
+            )
+          }
+        >
+          <Label>{t("preparation.codecs")}</Label>
+          {VIDEO_NORMALIZATION_CODECS.map((codec) => (
+            <Checkbox key={codec} value={codec}>
+              <Checkbox.Content>
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <Label>
+                  {codec === "other" ? t("preparation.otherCodec") : VIDEO_CODEC_NAMES[codec]}
+                </Label>
+              </Checkbox.Content>
+            </Checkbox>
+          ))}
+        </CheckboxGroup>
+      )}
 
       <TextField isReadOnly value={ytDlpVersionLabel}>
         <Label>{t("ytDlpVersion")}</Label>

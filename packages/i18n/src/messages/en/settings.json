@@ -1012,6 +1012,24 @@
       "unreachable": "Could not reach {provider}. Check the endpoint."
     },
     "videoConfig": {
+      "preparation": {
+        "title": "Prepare imported videos",
+        "recommended": {
+          "label": "Recommended",
+          "description": "Prepares videos as needed so they play in more browsers. This can make the import take longer."
+        },
+        "original": {
+          "label": "Keep original file",
+          "description": "Saves the downloaded video as it is. This saves time when Norish would otherwise convert it. Some devices may not play the original file."
+        },
+        "originalTip": "Try importing a TikTok or Instagram video and play it on your usual devices. If it does not play, choose Recommended and import it again.",
+        "custom": {
+          "label": "Custom",
+          "description": "Choose which video formats Norish may prepare for playback. It saves the rest as downloaded."
+        },
+        "codecs": "Formats to prepare for playback",
+        "otherCodec": "Other or unknown formats"
+      },
       "enableVideo": "Enable video parsing",
       "enableVideoDescription": "Extract recipes from TikTok, Instagram, YouTube Shorts, Facebook, Pinterest, and more",
       "configureWarning": "Configure a transcription provider below to enable video processing.",

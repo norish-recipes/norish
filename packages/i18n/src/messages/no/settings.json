@@ -1012,6 +1012,24 @@
       "unreachable": "Kunne ikke nå {provider}. Sjekk endepunktet."
     },
     "videoConfig": {
+      "preparation": {
+        "title": "Klargjør importerte videoer",
+        "recommended": {
+          "label": "Anbefalt",
+          "description": "Klargjør videoer ved behov slik at de kan spilles av i flere nettlesere. Importen kan ta lengre tid."
+        },
+        "original": {
+          "label": "Behold originalfilen",
+          "description": "Lagrer videoen slik den ble lastet ned. Det sparer tid hvis Norish ellers måtte konvertere videoen. Enkelte enheter kan kanskje ikke spille av originalfilen."
+        },
+        "originalTip": "Importer en video fra TikTok eller Instagram og prøv å spille den av på enhetene du vanligvis bruker. Hvis den ikke kan spilles av, velg Anbefalt og importer den på nytt.",
+        "custom": {
+          "label": "Tilpasset",
+          "description": "Velg hvilke videoformater Norish kan klargjøre for avspilling. Resten lagres slik de ble lastet ned."
+        },
+        "codecs": "Formater som skal klargjøres for avspilling",
+        "otherCodec": "Andre eller ukjente formater"
+      },
       "enableVideo": "Aktiver videoanalyse",
       "enableVideoDescription": "Trekk ut oppskrifter fra TikTok, Instagram, YouTube Shorts, Facebook, Pinterest med mer",
       "configureWarning": "Konfigurer en transskripsjonsleverandør nedenfor for å aktivere videobehandling.",

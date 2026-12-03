@@ -1012,6 +1012,24 @@
       "unreachable": "Impossible de joindre {provider}. Vérifiez le point de terminaison."
     },
     "videoConfig": {
+      "preparation": {
+        "title": "Préparer les vidéos importées",
+        "recommended": {
+          "label": "Recommandé",
+          "description": "Prépare les vidéos si nécessaire pour qu’elles soient lisibles dans plus de navigateurs. Cela peut rallonger l’importation."
+        },
+        "original": {
+          "label": "Garder le fichier original",
+          "description": "Enregistre la vidéo telle qu’elle a été téléchargée. Cela fait gagner du temps si Norish devait la convertir. Certains appareils peuvent ne pas lire le fichier original."
+        },
+        "originalTip": "Importez une vidéo TikTok ou Instagram et essayez de la lire sur vos appareils habituels. Si elle ne se lit pas, choisissez Recommandé et importez-la de nouveau.",
+        "custom": {
+          "label": "Personnalisé",
+          "description": "Choisissez les formats vidéo que Norish peut préparer pour la lecture. Les autres sont enregistrés tels qu’ils ont été téléchargés."
+        },
+        "codecs": "Formats à préparer pour la lecture",
+        "otherCodec": "Autres formats ou formats inconnus"
+      },
       "enableVideo": "Activer l’analyse vidéo",
       "enableVideoDescription": "Extraire des recettes depuis TikTok, Instagram, YouTube Shorts, Facebook, Pinterest et plus encore",
       "configureWarning": "Configurez un fournisseur de transcription ci-dessous pour activer le traitement vidéo.",

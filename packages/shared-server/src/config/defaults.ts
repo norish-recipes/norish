@@ -9,6 +9,7 @@ import {
   DEFAULT_JOB_RETENTION,
   DEFAULT_RECIPE_PERMISSION_POLICY,
   ServerConfigKeys,
+  VideoConfigSchema,
 } from "@norish/db/zodSchemas/server-config";
 import { DEFAULT_LOCALE_CONFIG } from "@norish/shared-server/config/server-config-loader";
 
@@ -35,14 +36,14 @@ export function getDefaultConfigValue(key: ServerConfigKey): unknown {
         maxTokens: 10000,
       };
     case ServerConfigKeys.VIDEO_CONFIG:
-      return {
+      return VideoConfigSchema.parse({
         enabled: false,
         maxLengthSeconds: 120,
         maxVideoFileSize: SERVER_CONFIG.MAX_VIDEO_FILE_SIZE,
         ytDlpProxy: undefined,
         transcriptionProvider: "disabled",
         transcriptionModel: "whisper-1",
-      };
+      });
     case ServerConfigKeys.RECIPE_PERMISSION_POLICY:
       return DEFAULT_RECIPE_PERMISSION_POLICY;
     case ServerConfigKeys.PROMPTS:

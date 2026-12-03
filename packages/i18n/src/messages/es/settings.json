@@ -1012,6 +1012,24 @@
       "unreachable": "No se pudo conectar con {provider}. Comprueba el endpoint."
     },
     "videoConfig": {
+      "preparation": {
+        "title": "Preparar vídeos importados",
+        "recommended": {
+          "label": "Recomendado",
+          "description": "Prepara los vídeos cuando es necesario para que se reproduzcan en más navegadores. La importación puede tardar más."
+        },
+        "original": {
+          "label": "Conservar el archivo original",
+          "description": "Guarda el vídeo tal como se descargó. Ahorras tiempo si Norish tendría que convertirlo. Es posible que algunos dispositivos no reproduzcan el archivo original."
+        },
+        "originalTip": "Importa un vídeo de TikTok o Instagram y pruébalo en tus dispositivos habituales. Si no se reproduce, elige Recomendado y vuelve a importarlo.",
+        "custom": {
+          "label": "Personalizado",
+          "description": "Elige los formatos de vídeo que Norish puede preparar para su reproducción. Los demás se guardan tal como se descargaron."
+        },
+        "codecs": "Formatos que se prepararán para reproducir",
+        "otherCodec": "Otros formatos o formatos desconocidos"
+      },
       "enableVideo": "Activar analizador de vídeo",
       "enableVideoDescription": "Extraer recetas de TikTok, Instagram, YouTube Shorts, Facebook, Pinterest y más",
       "configureWarning": "Configura un proveedor de transcripción abajo para habilitar el procesamiento de vídeo.",

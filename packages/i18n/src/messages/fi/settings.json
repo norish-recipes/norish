@@ -1012,6 +1012,24 @@
       "unreachable": "Palvelua {provider} ei tavoitettu. Tarkista päätepiste."
     },
     "videoConfig": {
+      "preparation": {
+        "title": "Valmistele tuodut videot",
+        "recommended": {
+          "label": "Suositus",
+          "description": "Valmistelee videot tarvittaessa, jotta ne toimivat useammassa selaimessa. Tuonti voi kestää pidempään."
+        },
+        "original": {
+          "label": "Säilytä alkuperäinen tiedosto",
+          "description": "Tallentaa videon sellaisena kuin se ladattiin. Tämä säästää aikaa, jos Norish muuten muuntaisi videon. Jotkin laitteet eivät ehkä voi toistaa alkuperäistä tiedostoa."
+        },
+        "originalTip": "Tuo TikTok- tai Instagram-video ja kokeile sen toistoa laitteilla, joita käytät yleensä. Jos video ei toistu, valitse Suositus ja tuo se uudelleen.",
+        "custom": {
+          "label": "Mukautettu",
+          "description": "Valitse videomuodot, jotka Norish saa valmistella toistoa varten. Muut tallennetaan sellaisina kuin ne ladattiin."
+        },
+        "codecs": "Toistoa varten valmisteltavat muodot",
+        "otherCodec": "Muut tai tuntemattomat muodot"
+      },
       "enableVideo": "Ota videoiden jäsennys käyttöön",
       "enableVideoDescription": "Poimi reseptejä TikTokista, Instagramista, YouTube Shortsista, Facebookista, Pinterestistä ja muualta",
       "configureWarning": "Määritä litterointipalvelu alla ottaaksesi videoiden käsittelyn käyttöön.",
