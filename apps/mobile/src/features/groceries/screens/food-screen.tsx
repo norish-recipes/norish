@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from "react";
 import { Card, CardRow } from "@/components/card";
 import { PillButton } from "@/components/pill-button";
-import { Sheet, SheetBody } from "@/components/sheet";
+import { FitSheet } from "@/components/sheet";
+import { useText } from "@/lib/i18n/use-text";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Skeleton } from "heroui-native";
 import { useIntl } from "react-intl";
@@ -26,13 +27,14 @@ function StateRow({
   testID: string;
   onChange: (on: boolean) => void;
 }) {
-  const intl = useIntl();
+  const text = useText();
 
   return (
     <CardRow first={first} label={on ? label : offLabel}>
       <PillButton
         centred
-        label={intl.formatMessage({ id: on ? "common.actions.remove" : "common.actions.add" })}
+        className="min-w-[84px]"
+        label={text(on ? "common.actions.remove" : "common.actions.add")}
         testID={testID}
         tone={on ? "danger" : "default"}
         onPress={() => onChange(!on)}
@@ -43,7 +45,7 @@ function StateRow({
 
 /** A kept food: whether it stays in the Pantry and in groceries; Save applies both. */
 export function FoodScreen() {
-  const intl = useIntl();
+  const text = useText();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { items, isRead } = usePantryQuery();
@@ -59,62 +61,63 @@ export function FoodScreen() {
 
   if (!item) {
     return (
-      <Sheet name="pantry-food" title={intl.formatMessage({ id: "groceries.pantry.inYourPantry" })}>
-        <SheetBody>
-          <Skeleton className="h-14 rounded-[22px]" />
-        </SheetBody>
-      </Sheet>
+      <FitSheet name="pantry-food" title={text("groceries.pantry.inYourPantry")}>
+        <Skeleton className="h-14 rounded-[22px]" />
+      </FitSheet>
     );
   }
 
   return (
     <FoodSheet
       item={item}
-      onSaved={() => {
+      onSave={(save) => {
+        if (savingRef.current) return;
         savingRef.current = true;
+        save();
         router.back();
       }}
     />
   );
 }
 
-function FoodSheet({ item, onSaved }: { item: PantryIngredientDto; onSaved: () => void }) {
-  const intl = useIntl();
-  const draft = usePantryFoodDraft(item, intl.locale);
-  const text = (id: string) => intl.formatMessage({ id });
+function FoodSheet({
+  item,
+  onSave,
+}: {
+  item: PantryIngredientDto;
+  onSave: (save: () => void) => void;
+}) {
+  const { locale } = useIntl();
+  const text = useText();
+  const draft = usePantryFoodDraft(item, locale);
 
   return (
-    <Sheet
+    <FitSheet
       confirm={{
         label: text("common.actions.save"),
         disabled: !draft.dirty,
-        onPress: () => {
-          draft.save();
-          onSaved();
-        },
+        onPress: () => onSave(draft.save),
       }}
       name="pantry-food"
-      title={ingredientDisplayName(item, intl.locale)}
+      title={ingredientDisplayName(item, locale)}
     >
-      <SheetBody>
-        <Card>
-          <StateRow
-            first
-            label={text("groceries.pantry.inYourPantry")}
-            offLabel={text("groceries.pantry.notInYourPantry")}
-            on={draft.keep}
-            testID="pantry-food-keep"
-            onChange={draft.setKeep}
-          />
-          <StateRow
-            label={text("groceries.pantry.onTheList")}
-            offLabel={text("groceries.pantry.notInGroceries")}
-            on={draft.inGroceries}
-            testID="pantry-food-groceries"
-            onChange={draft.setInGroceries}
-          />
-        </Card>
-      </SheetBody>
-    </Sheet>
+      <Card>
+        <StateRow
+          first
+          label={text("groceries.pantry.inYourPantry")}
+          offLabel={text("groceries.pantry.notInYourPantry")}
+          on={draft.keep}
+          testID="pantry-food-keep"
+          onChange={draft.setKeep}
+        />
+        <StateRow
+          label={text("groceries.pantry.onTheList")}
+          offLabel={text("groceries.pantry.notInGroceries")}
+          on={draft.inGroceries}
+          testID="pantry-food-groceries"
+          onChange={draft.setInGroceries}
+        />
+      </Card>
+    </FitSheet>
   );
 }

@@ -32,8 +32,8 @@ vi.mock("react-native", async () => {
 
   return { Text: box, View: box };
 });
-vi.mock("@/components/sheet", () => ({
-  Sheet: ({
+vi.mock("@/components/sheet", () => {
+  const Sheet = ({
     children,
     name,
     confirm,
@@ -44,6 +44,7 @@ vi.mock("@/components/sheet", () => ({
   }) => (
     <div>
       {children}
+      <button data-testid={`${name}-close`} type="button" onClick={() => store.back()} />
       {confirm ? (
         <button
           data-testid={`${name}-confirm`}
@@ -53,9 +54,14 @@ vi.mock("@/components/sheet", () => ({
         />
       ) : null}
     </div>
-  ),
-  SheetBody: ({ children }: { children: React.ReactNode }) => children,
-}));
+  );
+
+  return {
+    Sheet,
+    FitSheet: Sheet,
+    SheetBody: ({ children }: { children: React.ReactNode }) => children,
+  };
+});
 vi.mock("expo-router", () => {
   const router = { back: store.back };
 
@@ -154,6 +160,26 @@ describe("the food sheet", () => {
 
     expect(store.saved).toHaveBeenCalledWith({ keep: false, inGroceries: true });
     expect(store.state.items).toHaveLength(0);
+    expect(store.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("applies Save once when it is tapped twice", () => {
+    render(<FoodScreen />);
+    fireEvent.click(screen.getByTestId("pantry-food-groceries"));
+    const save = screen.getByTestId("pantry-food-confirm");
+    fireEvent.click(save);
+    fireEvent.click(save);
+
+    expect(store.saved).toHaveBeenCalledTimes(1);
+    expect(store.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("calls no mutation when Close follows Remove", () => {
+    render(<FoodScreen />);
+    fireEvent.click(screen.getByTestId("pantry-food-keep"));
+    fireEvent.click(screen.getByTestId("pantry-food-close"));
+
+    expect(store.saved).not.toHaveBeenCalled();
     expect(store.back).toHaveBeenCalledTimes(1);
   });
 
