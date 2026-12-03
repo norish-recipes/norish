@@ -2,11 +2,11 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { PantryIngredientDto } from "@norish/shared/contracts";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import { usePantryField } from "../use-pantry-field";
 import { usePutOnTheList } from "../use-put-on-the-list";
+import { createMockPantryIngredient } from "./test-utils";
 
 const toast = vi.hoisted(() => ({ show: vi.fn(), translate: (id: string) => id }));
 
@@ -28,15 +28,7 @@ vi.mock("../use-groceries-mutations", () => ({
   }),
 }));
 
-const SALT: PantryIngredientDto = {
-  id: "p-salt",
-  userId: "u1",
-  ingredientId: "i-salt",
-  name: "Salt",
-  version: 1,
-  ancestorIds: [],
-  localeNames: {},
-};
+const SALT = createMockPantryIngredient({ id: "p-salt", ingredientId: "i-salt", name: "Salt" });
 
 describe("usePantryField", () => {
   beforeEach(() => {

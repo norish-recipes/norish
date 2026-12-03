@@ -16,24 +16,14 @@ import {
 } from "@norish/shared-react/groceries";
 import { pantryIngredientFor } from "@norish/shared/lib/pantry";
 
-const OLIVE: PantryIngredientDto = {
+import { createMockPantryIngredient } from "./test-utils";
+
+const OLIVE = createMockPantryIngredient({
   id: "olive",
-  userId: "u1",
   ingredientId: "i-olive",
   name: "Olive Oil",
-  version: 1,
-  ancestorIds: [],
-  localeNames: {},
-};
-const SALT: PantryIngredientDto = {
-  id: "salt",
-  userId: "u1",
-  ingredientId: "i-salt",
-  name: "Salt",
-  version: 1,
-  ancestorIds: [],
-  localeNames: {},
-};
+});
+const SALT = createMockPantryIngredient({ id: "salt", ingredientId: "i-salt", name: "Salt" });
 
 /** What the server answers for the Pantry. */
 const server = vi.hoisted(() => ({ items: (): PantryIngredientDto[] => [] }));

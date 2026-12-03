@@ -6,7 +6,6 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
-import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { GroceryIngredient } from "@norish/shared/lib/grocery-lines";
 import {
   createTestQueryClient,
@@ -16,6 +15,7 @@ import {
 import { foodsToBuy } from "@norish/shared/lib/line-foods";
 
 import { useLinesToBuy } from "../use-lines-to-buy";
+import { createMockPantryIngredient } from "./test-utils";
 
 const state = vi.hoisted(() => ({
   pantry: [] as unknown[],
@@ -50,15 +50,8 @@ const line = (id: string, name: string, amount: number | null, over: object = {}
   ...over,
 });
 
-const kept = (name: string): PantryIngredientDto => ({
-  id: `p-${name}`,
-  userId: "u1",
-  ingredientId: `i-${name}`,
-  name,
-  version: 1,
-  ancestorIds: [],
-  localeNames: {},
-});
+const kept = (name: string) =>
+  createMockPantryIngredient({ id: `p-${name}`, ingredientId: `i-${name}`, name });
 
 function setup(
   edited: Record<string, { name: string; amount: number | null; unit: string | null }> = {}

@@ -9,6 +9,8 @@ import {
   fakePlatformAdapter,
 } from "@norish/shared-react/platform/testing";
 
+import { createMockPantryIngredient } from "./test-utils";
+
 /** The Pantry list's key, as the mocked `pantry.list` gives it. */
 const PANTRY_KEY = vi.hoisted(() => ["pantry", "list"]);
 
@@ -32,15 +34,7 @@ vi.mock("../../trpc", () => {
   };
 });
 
-const SALT: PantryIngredientDto = {
-  id: "salt",
-  userId: "u1",
-  ingredientId: "i-salt",
-  name: "Salt",
-  version: 1,
-  ancestorIds: [],
-  localeNames: {},
-};
+const SALT = createMockPantryIngredient({ id: "salt", ingredientId: "i-salt", name: "Salt" });
 
 /** Answers the next send of a procedure when the test says, the way a slow server does. */
 function answerLater(send: typeof sent.add) {

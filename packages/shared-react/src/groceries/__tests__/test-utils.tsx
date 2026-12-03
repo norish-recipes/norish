@@ -1,4 +1,8 @@
-import type { GroceryDto, RecurringGroceryDto } from "@norish/shared/contracts";
+import type {
+  GroceryDto,
+  PantryIngredientDto,
+  RecurringGroceryDto,
+} from "@norish/shared/contracts";
 
 import type { GroceriesData } from "../types";
 
@@ -19,6 +23,21 @@ export function createMockGrocery(overrides: Partial<GroceryDto> = {}): GroceryD
     recurringGroceryId: null,
     storeId: null,
     sortOrder: 0,
+    ...overrides,
+  };
+}
+
+export function createMockPantryIngredient(
+  overrides: Partial<PantryIngredientDto> = {}
+): PantryIngredientDto {
+  return {
+    id: "p-food",
+    userId: "u1",
+    ingredientId: "i-food",
+    name: "food",
+    version: 1,
+    ancestorIds: [],
+    localeNames: {},
     ...overrides,
   };
 }
