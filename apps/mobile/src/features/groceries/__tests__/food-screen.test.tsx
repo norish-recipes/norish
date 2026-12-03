@@ -12,6 +12,7 @@ const store = vi.hoisted(() => {
   return {
     state,
     back: vi.fn(),
+    saved: vi.fn(),
     subscribe: (listener: () => void) => {
       listeners.add(listener);
 
@@ -39,12 +40,17 @@ vi.mock("@/components/sheet", () => ({
   }: {
     children: React.ReactNode;
     name: string;
-    confirm?: { onPress: () => void };
+    confirm?: { onPress: () => void; disabled?: boolean };
   }) => (
     <div>
       {children}
       {confirm ? (
-        <button data-testid={`${name}-confirm`} type="button" onClick={confirm.onPress} />
+        <button
+          data-testid={`${name}-confirm`}
+          disabled={confirm.disabled}
+          type="button"
+          onClick={confirm.onPress}
+        />
       ) : null}
     </div>
   ),
@@ -55,58 +61,99 @@ vi.mock("expo-router", () => {
 
   return { useRouter: () => router, useLocalSearchParams: () => ({ id: "p1" }) };
 });
-vi.mock("@/components/switch", () => ({
-  Switch: ({ onSelectedChange }: { onSelectedChange: (value: boolean) => void }) => (
-    <button data-testid="switch" onClick={() => onSelectedChange(false)} />
+vi.mock("@/components/pill-button", () => ({
+  PillButton: ({
+    label,
+    testID,
+    onPress,
+  }: {
+    label: string;
+    testID: string;
+    onPress: () => void;
+  }) => (
+    <button data-testid={testID} onClick={onPress}>
+      {label}
+    </button>
   ),
 }));
-vi.mock("heroui-native", () => ({
-  Skeleton: () => null,
-  Button: Object.assign(
-    ({ onPress, testID }: { onPress: () => void; testID: string }) => (
-      <button data-testid={testID} onClick={onPress} />
-    ),
-    { Label: () => null }
-  ),
-}));
+vi.mock("heroui-native", () => ({ Skeleton: () => null }));
 vi.mock("react-intl", () => ({
   useIntl: () => ({ locale: "en", formatMessage: ({ id }: { id: string }) => id }),
 }));
 vi.mock("@/components/card", () => ({
   Card: ({ children }: { children: React.ReactNode }) => children,
-  CardRow: ({ children }: { children: React.ReactNode }) => children,
+  CardRow: ({ label, children }: { label: string; children: React.ReactNode }) => (
+    <div>
+      {label}
+      {children}
+    </div>
+  ),
 }));
-vi.mock("@/components/on-the-list-chip", () => ({ OnTheListChip: () => null }));
-vi.mock("@norish/shared-react/groceries", () => ({
-  useOnTheList: () => [],
-  usePantryMutations: () => ({ removePantryIngredient: store.remove }),
-  usePantryQuery: () => ({
-    items: useSyncExternalStore(store.subscribe, () => store.state.items),
-    isRead: true,
-  }),
-}));
+vi.mock("@norish/shared-react/groceries", async () => {
+  const { useState } = await import("react");
+
+  return {
+    // The draft's own logic is tested with the hook; this keeps its shape.
+    usePantryFoodDraft: () => {
+      const [keep, setKeep] = useState(true);
+      const [inGroceries, setInGroceries] = useState(true);
+
+      return {
+        keep,
+        inGroceries,
+        dirty: !keep || !inGroceries,
+        setKeep,
+        setInGroceries,
+        save: () => {
+          store.saved({ keep, inGroceries });
+          if (!keep) store.remove("p1");
+        },
+      };
+    },
+    usePantryQuery: () => ({
+      items: useSyncExternalStore(store.subscribe, () => store.state.items),
+      isRead: true,
+    }),
+  };
+});
 
 const { FoodScreen } = await import("../screens/food-screen");
 
 describe("the food sheet", () => {
   beforeEach(() => {
     store.back.mockClear();
+    store.saved.mockClear();
     store.state.items = [{ id: "p1", ingredientId: "i1", name: "Salt", localeNames: {} }];
+  });
+
+  it("shows each row's state and flips its button", () => {
+    render(<FoodScreen />);
+    expect(screen.getByTestId("pantry-food-keep").textContent).toBe("common.actions.remove");
+    expect(screen.getByText("groceries.pantry.inYourPantry")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("pantry-food-keep"));
+    expect(screen.getByTestId("pantry-food-keep").textContent).toBe("common.actions.add");
+    expect(screen.getByText("groceries.pantry.notInYourPantry")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("pantry-food-groceries"));
+    expect(screen.getByText("groceries.pantry.notInGroceries")).toBeTruthy();
+  });
+
+  it("keeps Save off until something changes", () => {
+    render(<FoodScreen />);
+    expect(screen.getByTestId("pantry-food-confirm").hasAttribute("disabled")).toBe(true);
+
+    fireEvent.click(screen.getByTestId("pantry-food-groceries"));
+    expect(screen.getByTestId("pantry-food-confirm").hasAttribute("disabled")).toBe(false);
   });
 
   it("closes once, not twice, when Save takes the food out", () => {
     render(<FoodScreen />);
-    fireEvent.click(screen.getByTestId("switch"));
+    fireEvent.click(screen.getByTestId("pantry-food-keep"));
     fireEvent.click(screen.getByTestId("pantry-food-confirm"));
 
+    expect(store.saved).toHaveBeenCalledWith({ keep: false, inGroceries: true });
     expect(store.state.items).toHaveLength(0);
-    expect(store.back).toHaveBeenCalledTimes(1);
-  });
-
-  it("closes once when Save keeps the food", () => {
-    render(<FoodScreen />);
-    fireEvent.click(screen.getByTestId("pantry-food-confirm"));
-
     expect(store.back).toHaveBeenCalledTimes(1);
   });
 
