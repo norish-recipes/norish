@@ -1,41 +1,46 @@
 import { useState } from "react";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
-import { groceriesOnTheList } from "@norish/shared/lib/pantry";
 
-import { useSpellingRules } from "../config";
-import { useGroceriesMutations } from "./use-groceries-mutations";
-import { useGroceriesQuery } from "./use-groceries-query";
+import { useLinesOnTheList } from "./use-groceries-query";
+import { useDeleteGrocery } from "./use-grocery-edit";
 import { usePantryMutations } from "./use-pantry-mutations";
 import { usePutOnTheList } from "./use-put-on-the-list";
 
+/** What the member changed for one food. Null `groceriesChoice` follows the list. */
+type Draft = { foodId: string; removeFromPantry: boolean; groceriesChoice: boolean | null };
+
 /** One kept food's panel: what stays in the Pantry and in groceries, held until `save` applies it. */
 export function usePantryFoodDraft(food: PantryIngredientDto, locale: string) {
-  const { groceries } = useGroceriesQuery();
-  const rules = useSpellingRules();
+  const lines = useLinesOnTheList(food);
   const { removePantryIngredient } = usePantryMutations();
-  const { deleteGroceries } = useGroceriesMutations();
+  const deleteGrocery = useDeleteGrocery();
   const { put } = usePutOnTheList(locale);
-  const [removed, setRemoved] = useState(false);
-  // Null follows the list, so a housemate's change shows until the member picks.
-  const [picked, setPicked] = useState<boolean | null>(null);
+  const [stored, setStored] = useState<Draft | null>(null);
 
-  const lines = groceriesOnTheList(groceries, food, rules);
-  const inGroceries = picked ?? lines.length > 0;
-  const dirty = removed || inGroceries !== lines.length > 0;
+  // A draft belongs to one food: another food starts clean.
+  const draft: Draft =
+    stored?.foodId === food.id
+      ? stored
+      : { foodId: food.id, removeFromPantry: false, groceriesChoice: null };
+  const onList = lines.length > 0;
+  const inGroceries = draft.groceriesChoice ?? onList;
+  const dirty = draft.removeFromPantry || inGroceries !== onList;
 
   const save = () => {
-    if (removed) removePantryIngredient(food.id);
-    if (!inGroceries && lines.length > 0) deleteGroceries(lines.map((line) => line.id));
-    if (inGroceries && lines.length === 0) put(food);
+    if (draft.removeFromPantry) removePantryIngredient(food.id);
+    if (!inGroceries) lines.forEach((line) => deleteGrocery(line.grocery, line.recurring));
+    if (inGroceries && !onList) put(food);
   };
 
   return {
-    keep: !removed,
+    keep: !draft.removeFromPantry,
     inGroceries,
     dirty,
-    setKeep: (keep: boolean) => setRemoved(!keep),
-    setInGroceries: setPicked,
+    setKeep: (keep: boolean) => setStored({ ...draft, removeFromPantry: !keep }),
+    // Choosing what the list already shows is no choice, so a later change to the list shows.
+    setInGroceries: (value: boolean) =>
+      setStored({ ...draft, groceriesChoice: value === onList ? null : value }),
     save,
   };
 }

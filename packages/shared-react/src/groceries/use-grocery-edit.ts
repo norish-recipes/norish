@@ -3,16 +3,25 @@ import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 
 import { useGroceriesMutations } from "./use-groceries-mutations";
 
+/** Deletes a grocery the way the list does: a repeating one through its repeat. */
+export function useDeleteGrocery() {
+  const { deleteGroceries, deleteRecurringGrocery } = useGroceriesMutations();
+
+  return (grocery: GroceryDto, recurringGrocery: RecurringGroceryDto | null) => {
+    if (recurringGrocery) {
+      deleteRecurringGrocery(recurringGrocery.id);
+    } else {
+      deleteGroceries([grocery.id]);
+    }
+  };
+}
+
 /** What saving and deleting a grocery's edit write: a repeating one updates its repeat, a plain
  * one that gains a repeat becomes one, and a plain edit updates. */
 export function useGroceryEdit(grocery: GroceryDto, recurringGrocery: RecurringGroceryDto | null) {
-  const {
-    deleteGroceries,
-    createRecurringGrocery,
-    updateGrocery,
-    updateRecurringGrocery,
-    deleteRecurringGrocery,
-  } = useGroceriesMutations();
+  const { deleteGroceries, createRecurringGrocery, updateGrocery, updateRecurringGrocery } =
+    useGroceriesMutations();
+  const deleteGrocery = useDeleteGrocery();
 
   const save = (
     itemName: string,
@@ -44,13 +53,7 @@ export function useGroceryEdit(grocery: GroceryDto, recurringGrocery: RecurringG
       updateGrocery(grocery.id, itemName, storeId, purchaseAmount);
     }
   };
-  const remove = () => {
-    if (recurringGrocery) {
-      deleteRecurringGrocery(recurringGrocery.id);
-    } else {
-      deleteGroceries([grocery.id]);
-    }
-  };
+  const remove = () => deleteGrocery(grocery, recurringGrocery);
 
   return { save, remove };
 }

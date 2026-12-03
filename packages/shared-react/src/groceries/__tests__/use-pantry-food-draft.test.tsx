@@ -2,46 +2,60 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { GroceryDto, PantryIngredientDto } from "@norish/shared/contracts";
+import type { GroceryDto, RecurringGroceryDto } from "@norish/shared/contracts";
+import { groceriesOnTheList } from "@norish/shared/lib/pantry";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import { usePantryFoodDraft } from "../use-pantry-food-draft";
-import { createMockGrocery } from "./test-utils";
+import {
+  createMockGrocery,
+  createMockPantryIngredient,
+  createMockRecurringGrocery,
+} from "./test-utils";
 
 const mocks = vi.hoisted(() => ({
   groceries: [] as GroceryDto[],
+  recurring: [] as RecurringGroceryDto[],
+  deleteRecurring: vi.fn(),
   removePantry: vi.fn(),
   deleteGroceries: vi.fn(),
   put: vi.fn(),
 }));
 
-vi.mock("../../config", () => ({ useSpellingRules: () => BASE_SPELLING_RULES }));
 vi.mock("../use-groceries-query", () => ({
-  useGroceriesQuery: () => ({ groceries: mocks.groceries }),
+  useLinesOnTheList: (food: Parameters<typeof groceriesOnTheList>[1]) =>
+    groceriesOnTheList(mocks.groceries, food, BASE_SPELLING_RULES).map((grocery) => ({
+      grocery,
+      recurring: mocks.recurring.find((r) => r.id === grocery.recurringGroceryId) ?? null,
+    })),
 }));
 vi.mock("../use-pantry-mutations", () => ({
   usePantryMutations: () => ({ removePantryIngredient: mocks.removePantry }),
 }));
 vi.mock("../use-groceries-mutations", () => ({
-  useGroceriesMutations: () => ({ deleteGroceries: mocks.deleteGroceries }),
+  useGroceriesMutations: () => ({
+    deleteGroceries: mocks.deleteGroceries,
+    deleteRecurringGrocery: mocks.deleteRecurring,
+  }),
 }));
 vi.mock("../use-put-on-the-list", () => ({ usePutOnTheList: () => ({ put: mocks.put }) }));
 
-const ONION: PantryIngredientDto = {
-  id: "p-onion",
-  userId: "u1",
-  ingredientId: "i-onion",
-  name: "onion",
-  version: 1,
-  ancestorIds: [],
-  localeNames: {},
-};
+const ONION = createMockPantryIngredient({ id: "p-onion", ingredientId: "i-onion", name: "onion" });
 
-const draft = () => renderHook(() => usePantryFoodDraft(ONION, "en"));
+const PEPPER = createMockPantryIngredient({
+  id: "p-pepper",
+  ingredientId: "i-pepper",
+  name: "pepper",
+});
+
+const draft = (food = ONION) =>
+  renderHook((f) => usePantryFoodDraft(f, "en"), { initialProps: food });
 
 describe("usePantryFoodDraft", () => {
   beforeEach(() => {
     mocks.groceries = [];
+    mocks.recurring = [];
+    mocks.deleteRecurring.mockReset();
     mocks.removePantry.mockReset();
     mocks.deleteGroceries.mockReset();
     mocks.put.mockReset();
@@ -87,7 +101,7 @@ describe("usePantryFoodDraft", () => {
     act(() => result.current.setInGroceries(false));
     expect(result.current.dirty).toBe(true);
     act(() => result.current.save());
-    expect(mocks.deleteGroceries).toHaveBeenCalledWith(["g1", "g2"]);
+    expect(mocks.deleteGroceries.mock.calls).toEqual([[["g1"]], [["g2"]]]);
     expect(mocks.removePantry).not.toHaveBeenCalled();
   });
 
@@ -99,5 +113,56 @@ describe("usePantryFoodDraft", () => {
     act(() => result.current.save());
     expect(mocks.put).toHaveBeenCalledWith(ONION);
     expect(mocks.deleteGroceries).not.toHaveBeenCalled();
+  });
+
+  it("Remove then Add on the groceries row leaves it unchanged, even if a housemate clears the line", () => {
+    mocks.groceries = [createMockGrocery({ id: "g1", name: "onions", ingredientId: "i-onion" })];
+    const { result, rerender } = draft();
+
+    act(() => result.current.setInGroceries(false));
+    act(() => result.current.setInGroceries(true));
+    expect(result.current.dirty).toBe(false);
+    mocks.groceries = [];
+    rerender(ONION);
+    expect(result.current).toMatchObject({ inGroceries: false, dirty: false });
+  });
+
+  it("saves a Pantry removal and a groceries removal together", () => {
+    mocks.groceries = [createMockGrocery({ id: "g1", name: "onions", ingredientId: "i-onion" })];
+    const { result } = draft();
+
+    act(() => result.current.setKeep(false));
+    act(() => result.current.setInGroceries(false));
+    act(() => result.current.save());
+    expect(mocks.removePantry).toHaveBeenCalledWith("p-onion");
+    expect(mocks.deleteGroceries).toHaveBeenCalledWith(["g1"]);
+  });
+
+  it("deletes a repeating line through its repeat, as the list does", () => {
+    mocks.recurring = [createMockRecurringGrocery({ id: "r1" })];
+    mocks.groceries = [
+      createMockGrocery({
+        id: "g1",
+        name: "onions",
+        ingredientId: "i-onion",
+        recurringGroceryId: "r1",
+      }),
+    ];
+    const { result } = draft();
+
+    act(() => result.current.setInGroceries(false));
+    act(() => result.current.save());
+    expect(mocks.deleteRecurring).toHaveBeenCalledWith("r1");
+    expect(mocks.deleteGroceries).not.toHaveBeenCalled();
+  });
+
+  it("drops the draft when the panel is reused for another food", () => {
+    mocks.groceries = [createMockGrocery({ id: "g1", name: "onions", ingredientId: "i-onion" })];
+    const { result, rerender } = draft();
+
+    act(() => result.current.setKeep(false));
+    act(() => result.current.setInGroceries(false));
+    rerender(PEPPER);
+    expect(result.current).toMatchObject({ keep: true, inGroceries: false, dirty: false });
   });
 });
