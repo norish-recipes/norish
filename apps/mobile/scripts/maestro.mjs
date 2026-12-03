@@ -444,7 +444,9 @@ const oauthProvider = (await trpc("config.authProviders")).providers.find(
 if (!oauthProvider)
   throw new Error(`${server} lists no OAuth provider for the Sign-in failed flow`);
 
-const appVersion = JSON.parse(readFileSync(path.join(flows, "../../../package.json"), "utf8")).version;
+const appVersion = JSON.parse(
+  readFileSync(path.join(flows, "../../../package.json"), "utf8")
+).version;
 // The app's minimum, as in src/features/auth/utils/server-version.ts.
 const minimumVersion = appVersion.replace(/^(\d+\.\d+)\..*$/, "$1.0");
 // English copy the flows assert, from the catalogue so a rewording stays in step.
