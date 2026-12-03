@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The mark reads **In groceries** (`groceries.pantry.onTheList`), on pantry rows and anywhere else the key shows.
 - [x] The toast after the cart button reads **Added to groceries** (`groceries.pantry.putOnTheListToast`). Undo stays.
@@ -21,3 +21,9 @@
 - The mini-groceries unit test's next-intl mock now prefixes `pantry.` for the `groceries.pantry` namespace, since another panel button also resolves to `add`.
 - The Maestro pantry flows use test IDs only, so none looked for the old strings and none changed.
 - Doc checkboxes for the docs writer: none found in the ticket.
+
+Review (gatekeeper), commits ca94e40a6..0927777bb:
+- fix: put + success toast duplicated across web and iPhone → `usePutOnTheList` returns `put` and `putAndTell` (a95bce184).
+- fix: German mark "In der Einkaufsliste" → "Auf der Einkaufsliste" (0927777bb).
+- reject: 11-line header comment in pantry.e2e.ts is pre-existing; the diff only edited one line.
+- reject: docs not updated; ticket 05 owns them.
