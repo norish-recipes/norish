@@ -68,6 +68,11 @@ export function textNamesFood(
   );
 }
 
+type OnTheListGrocery = { name?: string | null; ingredientId?: string | null; isDone: boolean };
+type OnTheListFood = Pick<PantryIngredientDto, "ingredientId" | "name"> & {
+  localeNames?: LocaleNames;
+};
+
 /**
  * The grocery that puts a kept food _on the list_, or null where none does:
  * a grocery of the same Ingredient still to buy, however it got there
@@ -82,22 +87,18 @@ export function textNamesFood(
  * offline, is matched on its food key against the food's name or its name in
  * a language, the fallback coverage uses, and on nothing looser.
  */
-export function groceryOnTheList<
-  G extends { name?: string | null; ingredientId?: string | null; isDone: boolean },
->(
+export function groceryOnTheList<G extends OnTheListGrocery>(
   groceries: readonly G[],
-  item: Pick<PantryIngredientDto, "ingredientId" | "name"> & { localeNames?: LocaleNames },
+  item: OnTheListFood,
   rules: SpellingRules = BASE_SPELLING_RULES
 ): G | null {
   return groceriesOnTheList(groceries, item, rules)[0] ?? null;
 }
 
 /** Every grocery `groceryOnTheList` counts, not just the first, so the mark and Remove agree. */
-export function groceriesOnTheList<
-  G extends { name?: string | null; ingredientId?: string | null; isDone: boolean },
->(
+export function groceriesOnTheList<G extends OnTheListGrocery>(
   groceries: readonly G[],
-  item: Pick<PantryIngredientDto, "ingredientId" | "name"> & { localeNames?: LocaleNames },
+  item: OnTheListFood,
   rules: SpellingRules = BASE_SPELLING_RULES
 ): G[] {
   const names = [item.name, ...Object.values(item.localeNames ?? {})];
