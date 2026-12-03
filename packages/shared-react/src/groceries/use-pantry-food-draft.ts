@@ -22,10 +22,10 @@ export function usePantryFoodDraft(food: PantryIngredientDto, locale: string) {
   const { removePantryIngredient } = usePantryMutations();
   const deleteGrocery = useDeleteGrocery();
   const { put } = usePutOnTheList(locale);
-  const [draft, setStored] = useState<Draft>(() => cleanDraft(food.id));
+  const [draft, setDraft] = useState<Draft>(() => cleanDraft(food.id));
 
   // A draft belongs to one food: showing another drops it.
-  if (draft.foodId !== food.id) setStored(cleanDraft(food.id));
+  if (draft.foodId !== food.id) setDraft(cleanDraft(food.id));
   const onList = lines.length > 0;
   const inGroceries = draft.groceriesChoice ?? onList;
   const dirty = draft.removeFromPantry || inGroceries !== onList;
@@ -40,10 +40,10 @@ export function usePantryFoodDraft(food: PantryIngredientDto, locale: string) {
     keep: !draft.removeFromPantry,
     inGroceries,
     dirty,
-    setKeep: (keep: boolean) => setStored({ ...draft, removeFromPantry: !keep }),
+    setKeep: (keep: boolean) => setDraft((d) => ({ ...d, removeFromPantry: !keep })),
     // Choosing what the list already shows is no choice, so a later change to the list shows.
     setInGroceries: (value: boolean) =>
-      setStored({ ...draft, groceriesChoice: value === onList ? null : value }),
+      setDraft((d) => ({ ...d, groceriesChoice: value === onList ? null : value })),
     save,
   };
 }

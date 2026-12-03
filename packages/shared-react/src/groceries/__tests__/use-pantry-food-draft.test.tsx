@@ -175,4 +175,14 @@ describe("usePantryFoodDraft", () => {
     expect(result.current).toMatchObject({ keep: true, dirty: false });
   });
 
+  it("keeps both choices made in one batch", () => {
+    mocks.groceries = [createMockGrocery({ id: "g1", name: "onions", ingredientId: "i-onion" })];
+    const { result } = draft();
+
+    act(() => {
+      result.current.setKeep(false);
+      result.current.setInGroceries(false);
+    });
+    expect(result.current).toMatchObject({ keep: false, inGroceries: false, dirty: true });
+  });
 });
