@@ -19,6 +19,7 @@ export function PillButton({
   tone = "default",
   centred = false,
   fill = false,
+  className = "",
   disabled = false,
   testID,
   onPress,
@@ -28,6 +29,7 @@ export function PillButton({
   tone?: "default" | "danger" | "accent";
   centred?: boolean;
   fill?: boolean;
+  className?: string;
   disabled?: boolean;
   testID?: string;
   onPress: () => void;
@@ -38,7 +40,7 @@ export function PillButton({
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      className={`${disabled ? "opacity-50" : ""} flex-row items-center gap-[7px] ${fill ? "justify-center self-stretch" : centred ? "self-center" : "self-start"} rounded-full shadow-sm ${tone === "accent" ? "bg-accent h-9 px-[15px]" : "bg-thumb h-[34px] px-3.5"}`}
+      className={`${disabled ? "opacity-50" : ""} flex-row items-center justify-center gap-[7px] ${className} ${fill ? "justify-center self-stretch" : centred ? "self-center" : "self-start"} rounded-full shadow-sm ${tone === "accent" ? "bg-accent h-9 px-[15px]" : "bg-thumb h-[34px] px-3.5"}`}
       disabled={disabled}
       testID={testID}
       onPress={onPress}
