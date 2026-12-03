@@ -6,12 +6,15 @@ appId: dev.norish.app
     file: subflows/pantry.yaml
     env:
       PANTRY: '["tahini"]'
-      GROCERIES: '[{"name":"tahini"},{"name":"Tahini"},{"name":"oats"}]'
+      GROCERIES: '[{"name":"tahini"},{"name":"tahini","unit":"jar"},{"name":"oats"}]'
 - extendedWaitUntil:
     visible:
       text: tahini
     timeout: 20000
 - tapOn: tahini
+# The server holds two tahini lines (a unit keeps them apart) and the oats.
+- evalScript: ${output.names = json(http.get(NORISH_PROXY_CONTROL_URL + '/groceries?min=3').body).names}
+- assertTrue: ${output.names.filter((name) => name.toLowerCase() == 'tahini').length == 2}
 - extendedWaitUntil:
     visible:
       id: pantry-food-groceries

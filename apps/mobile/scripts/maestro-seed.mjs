@@ -237,11 +237,12 @@ export function seeder({ trpc, query }) {
         async () => (await query("groceries.list")).groceries.map((grocery) => grocery.name),
         { min, max }
       ),
-    // A grocery as another member adds it, filed under the Store named `store`; answers its id.
-    async createGrocery({ name, store }) {
+    // A grocery as another member adds it, filed under the Store named `store`, in `unit` (a line of
+    // another unit stays apart from one of the same name); answers its id.
+    async createGrocery({ name, store, unit = null }) {
       const storeId = store ? await storeIdOf(store) : null;
       const { ids } = await trpc("groceries.create", [
-        { name, unit: null, amount: null, ...(storeId && { storeId }) },
+        { name, unit, amount: null, ...(storeId && { storeId }) },
       ]);
 
       return ids[0];

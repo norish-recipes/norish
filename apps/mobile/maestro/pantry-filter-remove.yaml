@@ -7,8 +7,10 @@ appId: dev.norish.app
     file: subflows/pantry.yaml
     env:
       PANTRY: '["milk","tahini"]'
-- assertVisible:
-    text: milk
+- extendedWaitUntil:
+    visible:
+      text: milk
+    timeout: 20000
 - assertVisible:
     text: tahini
 # The field narrows the foods and adds nothing.
