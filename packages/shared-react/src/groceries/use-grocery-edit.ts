@@ -9,11 +9,13 @@ export function useDeleteGrocery() {
 
   return (lines: { grocery: GroceryDto; recurring: RecurringGroceryDto | null }[]) => {
     const plainIds: string[] = [];
+    const recurringIds = new Set<string>();
 
     for (const { grocery, recurring } of lines) {
-      if (recurring) deleteRecurringGrocery(recurring.id);
+      if (recurring) recurringIds.add(recurring.id);
       else plainIds.push(grocery.id);
     }
+    recurringIds.forEach((id) => deleteRecurringGrocery(id));
     if (plainIds.length > 0) deleteGroceries(plainIds);
   };
 }
