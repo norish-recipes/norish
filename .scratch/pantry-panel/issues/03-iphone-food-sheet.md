@@ -4,11 +4,18 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `apps/mobile/src/features/groceries/screens/food-screen.tsx`: the card reads **In your pantry · Remove**, or **Not in your pantry · Add** once Remove is tapped.
-- [ ] A second row, always shown: **In groceries · Remove** or **Not in groceries · Add**.
-- [ ] Remove is the danger `PillButton` and Add the plain one, both the same size.
-- [ ] Save stays the written header action, disabled until something changes. It applies the draft and closes the sheet; Close throws it away.
-- [ ] The sheet still closes when a housemate takes the food out, and Save doesn't close it twice.
-- [ ] **Tests:** `apps/mobile/maestro/pantry-filter-remove.yaml` removes a food with Remove + Save and sees it gone. A flow (or a step) takes a food off groceries and sees its lines gone. Run on the simulator before closing.
+- [x] `apps/mobile/src/features/groceries/screens/food-screen.tsx`: the card reads **In your pantry · Remove**, or **Not in your pantry · Add** once Remove is tapped.
+- [x] A second row, always shown: **In groceries · Remove** or **Not in groceries · Add**.
+- [x] Remove is the danger `PillButton` and Add the plain one, both the same size.
+- [x] Save stays the written header action, disabled until something changes. It applies the draft and closes the sheet; Close throws it away.
+- [x] The sheet still closes when a housemate takes the food out, and Save doesn't close it twice.
+- [x] **Tests:** `apps/mobile/maestro/pantry-filter-remove.yaml` removes a food with Remove + Save and sees it gone. A flow (or a step) takes a food off groceries and sees its lines gone. Run on the simulator before closing.
+
+## Comments
+
+- Added `groceries.pantry.notInYourPantry` and `notInGroceries` in all 18 locales; the sheet renders `usePantryFoodDraft` through one local `StateRow` (label + centred PillButton).
+- New flow `pantry-remove-from-groceries.yaml` takes a food off groceries; both flows pass on the iPhone 18 Pro simulator (Release build).
+- `maestro.mjs` still read the version from `apps/mobile/package.json`; fixed to the root one (6243bd4ab).
+- Pills differ in width (Remove vs Add), same height and style; no min width forced.
