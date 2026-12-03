@@ -105,8 +105,7 @@
     "showMore": "Mehr anzeigen",
     "inYourPantry": "In Ihrer Vorratskammer",
     "notInYourPantry": "Nicht in Ihrer Vorratskammer",
-    "notInGroceries": "Nicht auf der Einkaufsliste",
-    "offlineDetails": "Die Details eines Lebensmittels öffnen sich, sobald Sie wieder online sind."
+    "notInGroceries": "Nicht auf der Einkaufsliste"
   },
   "panel": {
     "addTitle": "Einkauf hinzufügen",

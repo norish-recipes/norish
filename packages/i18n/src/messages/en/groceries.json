@@ -105,8 +105,7 @@
     "showMore": "Show more",
     "inYourPantry": "In your pantry",
     "notInYourPantry": "Not in your pantry",
-    "notInGroceries": "Not in groceries",
-    "offlineDetails": "A food's details open when you're back online."
+    "notInGroceries": "Not in groceries"
   },
   "panel": {
     "addTitle": "Add Grocery",

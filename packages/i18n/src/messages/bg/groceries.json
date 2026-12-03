@@ -105,8 +105,7 @@
     "showMore": "Покажи още",
     "inYourPantry": "В килера ви",
     "notInYourPantry": "Не е в килера ви",
-    "notInGroceries": "Не е в продуктите",
-    "offlineDetails": "Подробностите за продукта се отварят, когато сте отново онлайн."
+    "notInGroceries": "Не е в продуктите"
   },
   "panel": {
     "addTitle": "Добавяне на продукт",

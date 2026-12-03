@@ -105,8 +105,7 @@
     "showMore": "Mostra altri",
     "inYourPantry": "Nella tua dispensa",
     "notInYourPantry": "Non nella tua dispensa",
-    "notInGroceries": "Non nella spesa",
-    "offlineDetails": "I dettagli di un alimento si aprono quando torni online."
+    "notInGroceries": "Non nella spesa"
   },
   "panel": {
     "addTitle": "Aggiungi articolo",

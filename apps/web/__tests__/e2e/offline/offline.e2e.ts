@@ -496,12 +496,16 @@ test("offline, typed foods and Add to pantry join the Pantry queued, and sync wh
   await offline.transition("stopped");
   await page.goto("/groceries/pantry");
 
-  // A food's details are read from the server: offline its row opens nothing, and says why.
-  await expect(page.getByTestId("pantry-offline-details")).toBeVisible();
+  // The pantry panel needs only the cached Pantry and groceries, so a row opens offline.
   const honey = page.locator(`[data-pantry-ingredient="${SEEDED_PANTRY_FOOD}"]`);
 
   await expect(honey).toBeVisible();
-  await expect(honey.getByRole("button", { name: SEEDED_PANTRY_FOOD })).toHaveCount(0);
+  await honey.getByRole("button", { name: SEEDED_PANTRY_FOOD, exact: true }).click();
+  await expect(
+    page.getByRole("dialog", { name: SEEDED_PANTRY_FOOD }).getByTestId("pantry-food-keep")
+  ).toContainText("In your pantry");
+  await page.getByRole("button", { name: "Close panel" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // Typed text joins the Pantry at once and is resolved once synced.
   await page.getByTestId("pantry-name").fill("warm set oats");
@@ -525,12 +529,11 @@ test("offline, typed foods and Add to pantry join the Pantry queued, and sync wh
     .poll(async () => (await readOutbox(page)).map(({ path }) => path))
     .toEqual(["pantry.add", "pantry.add"]);
 
-  // Both reach the server once it is back, and the rows open their panels again.
+  // Both reach the server once it is back, and the rows open their panels.
   await offline.transition("live");
   await page.goto("/");
   await expect.poll(() => readOutbox(page), { timeout: 30_000 }).toHaveLength(0);
   await page.goto("/groceries/pantry");
-  await expect(page.getByTestId("pantry-offline-details")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "warm set oats", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: SEEDED_RECIPE_LINE, exact: true })).toBeVisible();
 });

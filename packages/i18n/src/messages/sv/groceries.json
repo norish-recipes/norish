@@ -105,8 +105,7 @@
     "showMore": "Visa fler",
     "inYourPantry": "I ditt skafferi",
     "notInYourPantry": "Inte i ditt skafferi",
-    "notInGroceries": "Inte i inköpslistan",
-    "offlineDetails": "Du kan öppna livsmedlets detaljer när du är online igen."
+    "notInGroceries": "Inte i inköpslistan"
   },
   "panel": {
     "addTitle": "Lägg till vara",

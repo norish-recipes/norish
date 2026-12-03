@@ -105,8 +105,7 @@
     "showMore": "Показать ещё",
     "inYourPantry": "В вашей кладовой",
     "notInYourPantry": "Нет в вашей кладовой",
-    "notInGroceries": "Нет в списке покупок",
-    "offlineDetails": "Подробности о продукте откроются, когда появится связь."
+    "notInGroceries": "Нет в списке покупок"
   },
   "panel": {
     "addTitle": "Добавить позицию",

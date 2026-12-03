@@ -105,8 +105,7 @@
     "showMore": "Vis flere",
     "inYourPantry": "I spiskammeret ditt",
     "notInYourPantry": "Ikke i spiskammeret ditt",
-    "notInGroceries": "Ikke i handlelisten",
-    "offlineDetails": "Detaljene for en matvare åpnes når du er tilkoblet igjen."
+    "notInGroceries": "Ikke i handlelisten"
   },
   "panel": {
     "addTitle": "Legg til handlevare",

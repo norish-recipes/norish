@@ -105,8 +105,7 @@
     "showMore": "더 보기",
     "inYourPantry": "팬트리에 있음",
     "notInYourPantry": "팬트리에 없음",
-    "notInGroceries": "장보기에 없음",
-    "offlineDetails": "식품 상세 정보는 다시 온라인이 되면 열립니다."
+    "notInGroceries": "장보기에 없음"
   },
   "panel": {
     "addTitle": "장보기 추가",

@@ -105,8 +105,7 @@
     "showMore": "Vis flere",
     "inYourPantry": "I dit spisekammer",
     "notInYourPantry": "Ikke i dit spisekammer",
-    "notInGroceries": "Ikke på indkøbslisten",
-    "offlineDetails": "En madvares detaljer åbner, når du er online igen."
+    "notInGroceries": "Ikke på indkøbslisten"
   },
   "panel": {
     "addTitle": "Tilføj indkøbsvare",

@@ -105,8 +105,7 @@
     "showMore": "Pokaż więcej",
     "inYourPantry": "W Twojej spiżarni",
     "notInYourPantry": "Nie ma w Twojej spiżarni",
-    "notInGroceries": "Nie ma w zakupach",
-    "offlineDetails": "Szczegóły produktu otworzą się po powrocie do sieci."
+    "notInGroceries": "Nie ma w zakupach"
   },
   "panel": {
     "addTitle": "Dodaj zakup",

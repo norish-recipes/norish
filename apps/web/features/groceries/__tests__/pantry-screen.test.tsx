@@ -103,9 +103,9 @@ vi.mock("@norish/shared-react/offline/react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/shared-react/offline/react")>()),
   useConnectivity: () => ({ isOffline: offline }),
 }));
-vi.mock("@/components/ingredients/ingredient-panel", () => ({
-  IngredientPanel: ({ id, open }: { id: string | null; open: boolean }) =>
-    open ? <div data-testid="ingredient-panel">{id}</div> : null,
+vi.mock("../components/pantry/pantry-food-panel", () => ({
+  PantryFoodPanel: ({ item, open }: { item: PantryIngredientDto | null; open: boolean }) =>
+    open ? <div data-testid="pantry-food-panel">{item?.id}</div> : null,
 }));
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string, params?: Record<string, unknown>) =>
@@ -274,20 +274,21 @@ describe("PantryScreen", () => {
     ]);
   });
 
-  it("opens a kept food's Ingredient panel", () => {
+  it("opens a kept food's pantry panel", () => {
     render(<PantryScreen />);
     fireEvent.click(screen.getByRole("button", { name: "salt" }));
 
-    expect(screen.getByTestId("ingredient-panel")).toHaveTextContent("i-salt");
+    expect(screen.getByTestId("pantry-food-panel")).toHaveTextContent("p-salt");
   });
 
-  it("offline, says a food's details wait for the connection and opens nothing", () => {
+  it("offline, opens a kept food from the cache; a food not yet synced opens nothing", () => {
     offline = true;
+    items = [kept("salt"), { ...kept("honey"), ingredientId: "" }];
     render(<PantryScreen />);
 
-    expect(screen.getByTestId("pantry-offline-details")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "salt" })).not.toBeInTheDocument();
-    // Running out still works offline: it queues like any grocery.
-    expect(screen.getAllByRole("button", { name: "putOnTheList" })).toHaveLength(2);
+    expect(screen.queryByTestId("pantry-offline-details")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "salt" }));
+    expect(screen.getByTestId("pantry-food-panel")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "honey" })).not.toBeInTheDocument();
   });
 });

@@ -105,8 +105,7 @@
     "showMore": "Показати більше",
     "inYourPantry": "У вашій коморі",
     "notInYourPantry": "Немає у вашій коморі",
-    "notInGroceries": "Немає в покупках",
-    "offlineDetails": "Подробиці про продукт відкриються, коли ви знову будете онлайн."
+    "notInGroceries": "Немає в покупках"
   },
   "panel": {
     "addTitle": "Додати покупку",

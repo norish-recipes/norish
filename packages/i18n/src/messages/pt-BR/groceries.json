@@ -105,8 +105,7 @@
     "showMore": "Mostrar mais",
     "inYourPantry": "Na sua despensa",
     "notInYourPantry": "Não está na sua despensa",
-    "notInGroceries": "Não está na lista de compras",
-    "offlineDetails": "Os detalhes de um alimento abrem quando você estiver online de novo."
+    "notInGroceries": "Não está na lista de compras"
   },
   "panel": {
     "addTitle": "Adicionar item",

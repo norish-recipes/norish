@@ -105,8 +105,7 @@
     "showMore": "Afficher plus",
     "inYourPantry": "Dans votre garde-manger",
     "notInYourPantry": "Pas dans votre garde-manger",
-    "notInGroceries": "Pas dans les courses",
-    "offlineDetails": "Le détail d'un aliment s'ouvre une fois de retour en ligne."
+    "notInGroceries": "Pas dans les courses"
   },
   "panel": {
     "addTitle": "Ajouter un article",

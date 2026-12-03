@@ -105,8 +105,7 @@
     "showMore": "Meer tonen",
     "inYourPantry": "In je voorraadkast",
     "notInYourPantry": "Niet in je voorraadkast",
-    "notInGroceries": "Niet in boodschappen",
-    "offlineDetails": "De details van een product openen weer als je online bent."
+    "notInGroceries": "Niet in boodschappen"
   },
   "panel": {
     "addTitle": "Boodschap toevoegen",

@@ -105,8 +105,7 @@
     "showMore": "عرض المزيد",
     "inYourPantry": "في المونة",
     "notInYourPantry": "ليس في المونة",
-    "notInGroceries": "ليس في المشتريات",
-    "offlineDetails": "تُفتح تفاصيل المادة الغذائية عند عودة الاتصال."
+    "notInGroceries": "ليس في المشتريات"
   },
   "panel": {
     "addTitle": "إضافة إلى المشتريات",

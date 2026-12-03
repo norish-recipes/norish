@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import { IngredientIcon } from "@/components/ingredients/ingredient-icon";
-import { IngredientPanel } from "@/components/ingredients/ingredient-panel";
 import { IconActionButton } from "@/components/shared/action-button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FIELD_STYLE } from "@/features/groceries/lib/grocery-field";
@@ -17,7 +16,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { useSpellingRules } from "@norish/shared-react/config";
 import { useOnTheList, usePantryField, usePantryQuery } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryCatalogue } from "@norish/shared-react/ingredients";
-import { useConnectivity } from "@norish/shared-react/offline/react";
 import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 import { foldName } from "@norish/shared/lib/fold-name";
@@ -25,13 +23,14 @@ import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import { searchPantry } from "@norish/shared/lib/pantry";
 
 import { FromYourRecipes } from "./components/pantry/from-your-recipes";
+import { PantryFoodPanel } from "./components/pantry/pantry-food-panel";
 import { PutOnTheList, usePutOnTheList } from "./components/pantry/put-on-the-list";
 
 /**
  * The Pantry's screen: the foods the household keeps, by the name the
  * reader reads them in, and one field that both narrows them and finds
- * catalogue foods to add. A row opens the food's Ingredient panel and ends
- * in _Put on the list_, or _On the list_ while a grocery of that same food
+ * catalogue foods to add. A row opens the food's pantry panel and ends
+ * in _Put on the list_, or _In groceries_ while a grocery of that same food
  * is still to buy. Enter adds the text as typed, resolved by the server as
  * a typed name always was; picking a catalogue food adds that exact food.
  * Below, "From your recipes" offers what the household's recipes use most.
@@ -41,7 +40,6 @@ export function PantryScreen() {
   const tStatus = useTranslations("common.status");
   const locale = useLocale();
   const rules = useSpellingRules();
-  const { isOffline } = useConnectivity();
   const { items, isLoading, isUnavailable } = usePantryQuery();
   const { showIngredientIcons } = useHiddenItemVisibility();
   const onTheList = useOnTheList(items);
@@ -110,12 +108,6 @@ export function PantryScreen() {
             </InputGroup.Suffix>
           </InputGroup>
         </TextField>
-        {/* A food's details are read from the server, so offline its row opens nothing. */}
-        {isOffline ? (
-          <p className="text-muted text-sm" data-testid="pantry-offline-details">
-            {t("offlineDetails")}
-          </p>
-        ) : null}
       </div>
 
       {isLoading ? (
@@ -165,12 +157,12 @@ export function PantryScreen() {
                 data-pantry-ingredient={foldName(item.name)}
               >
                 <IngredientIcon ingredientId={item.ingredientId} />
-                {/* Added offline, a food has no Ingredient to open until it syncs. */}
-                {item.ingredientId && !isOffline ? (
+                {/* Added offline, a food has no Ingredient until it syncs, and opens nothing. */}
+                {item.ingredientId ? (
                   <button
                     className="min-w-0 flex-1 cursor-[var(--cursor-interactive)] truncate text-left font-medium hover:underline"
                     type="button"
-                    onClick={() => setOpenId(item.ingredientId)}
+                    onClick={() => setOpenId(item.id)}
                   >
                     {name}
                   </button>
@@ -227,9 +219,8 @@ export function PantryScreen() {
 
       <FromYourRecipes items={items} onKeep={keep} />
 
-      <IngredientPanel
-        id={openId}
-        item={null}
+      <PantryFoodPanel
+        item={items.find((item) => item.id === openId) ?? null}
         open={openId !== null}
         onClose={() => setOpenId(null)}
       />
