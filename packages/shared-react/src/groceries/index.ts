@@ -33,7 +33,7 @@ export type { RecipeGroceries } from "./group-by-recipe";
 export { groupGroceriesByRecipe } from "./group-by-recipe";
 export type { PickedFood } from "./types";
 
-export { mergePantryAdded, mergePantryRemoved } from "./pantry-merge";
+export { isUnsyncedPantryItem, mergePantryAdded, mergePantryRemoved } from "./pantry-merge";
 export { useAisleChoice } from "./use-aisle-choice";
 export { useAddAtOnce } from "./use-add-at-once";
 export { useGroceriesMutations } from "./use-groceries-mutations";

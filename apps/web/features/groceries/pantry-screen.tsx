@@ -14,7 +14,12 @@ import { Button, InputGroup, Skeleton, TextField } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useSpellingRules } from "@norish/shared-react/config";
-import { useOnTheList, usePantryField, usePantryQuery } from "@norish/shared-react/groceries";
+import {
+  isUnsyncedPantryItem,
+  useOnTheList,
+  usePantryField,
+  usePantryQuery,
+} from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryCatalogue } from "@norish/shared-react/ingredients";
 import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
@@ -49,6 +54,11 @@ export function PantryScreen() {
   const { draft, setDraft, typed, canAdd, keep: keepFood } = usePantryField(items, locale, rules);
   const [openId, setOpenId] = useState<string | null>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
+  const openItem = items.find((item) => item.id === openId) ?? null;
+
+  // A housemate removing the open food closes its panel, as it does on the iPhone.
+  if (openId !== null && !openItem) setOpenId(null);
+
   const keptIds = new Set(items.map((item) => item.ingredientId));
   const { matches } = usePantryCatalogue(typed, locale, keptIds);
 
@@ -157,8 +167,8 @@ export function PantryScreen() {
                 data-pantry-ingredient={foldName(item.name)}
               >
                 <IngredientIcon ingredientId={item.ingredientId} />
-                {/* Added offline, a food has no Ingredient until it syncs, and opens nothing. */}
-                {item.ingredientId ? (
+                {/* Added offline, a food opens nothing until its add syncs. */}
+                {!isUnsyncedPantryItem(item) ? (
                   <button
                     className="min-w-0 flex-1 cursor-[var(--cursor-interactive)] truncate text-left font-medium hover:underline"
                     type="button"
@@ -219,11 +229,7 @@ export function PantryScreen() {
 
       <FromYourRecipes items={items} onKeep={keep} />
 
-      <PantryFoodPanel
-        item={items.find((item) => item.id === openId) ?? null}
-        open={openId !== null}
-        onClose={() => setOpenId(null)}
-      />
+      <PantryFoodPanel item={openItem} open={openId !== null} onClose={() => setOpenId(null)} />
     </div>
   );
 }

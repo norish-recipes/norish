@@ -55,7 +55,12 @@ vi.mock("@norish/shared-react/groceries", async () => {
     // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
     await import("../../../../../packages/shared-react/src/groceries/use-put-on-the-list");
 
+  const { isUnsyncedPantryItem } =
+    // @boundaries-ignore the barrel is mocked here, so the real helper comes by path
+    await import("../../../../../packages/shared-react/src/groceries/pantry-merge");
+
   return {
+    isUnsyncedPantryItem,
     usePantryField,
     usePutOnTheList,
     usePantryQuery: () => ({ items, ...pantry }),
@@ -103,7 +108,7 @@ vi.mock("@norish/shared-react/offline/react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/shared-react/offline/react")>()),
   useConnectivity: () => ({ isOffline: offline }),
 }));
-vi.mock("../components/pantry/pantry-food-panel", () => ({
+vi.mock("@/features/groceries/components/pantry/pantry-food-panel", () => ({
   PantryFoodPanel: ({ item, open }: { item: PantryIngredientDto | null; open: boolean }) =>
     open ? <div data-testid="pantry-food-panel">{item?.id}</div> : null,
 }));
@@ -283,12 +288,25 @@ describe("PantryScreen", () => {
 
   it("offline, opens a kept food from the cache; a food not yet synced opens nothing", () => {
     offline = true;
-    items = [kept("salt"), { ...kept("honey"), ingredientId: "" }];
+    // A queued add of a picked food has its Ingredient at once; only the member is unknown.
+    items = [kept("salt"), { ...kept("honey"), userId: "" }];
     render(<PantryScreen />);
 
     expect(screen.queryByTestId("pantry-offline-details")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "salt" }));
     expect(screen.getByTestId("pantry-food-panel")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "honey" })).not.toBeInTheDocument();
+  });
+
+  it("closes the panel when a housemate removes the open food", () => {
+    items = [kept("salt")];
+    const { rerender } = render(<PantryScreen />);
+
+    fireEvent.click(screen.getByRole("button", { name: "salt" }));
+    expect(screen.getByTestId("pantry-food-panel")).toBeInTheDocument();
+
+    items = [];
+    rerender(<PantryScreen />);
+    expect(screen.queryByTestId("pantry-food-panel")).not.toBeInTheDocument();
   });
 });
