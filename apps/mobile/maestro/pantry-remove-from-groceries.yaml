@@ -1,23 +1,12 @@
-# A kept food's sheet takes every line of it off groceries on Save and leaves it in the Pantry.
+# A kept food's sheet takes every line of it (two here) off groceries on Save and leaves it in the Pantry.
 appId: dev.norish.app
 ---
 - runFlow: subflows/start.yaml
-- evalScript: |
-    ${
-      http.post(NORISH_PROXY_CONTROL_URL + '/pantry-add', { body: JSON.stringify({ name: 'tahini' }) });
-    }
 - runFlow:
-    file: subflows/grocery.yaml
+    file: subflows/pantry.yaml
     env:
-      GROCERIES: '[{"name":"tahini"},{"name":"oats"}]'
-- tapOn:
-    id: tab-groceries
-- extendedWaitUntil:
-    visible:
-      id: groceries-switch-pantry
-    timeout: 20000
-- tapOn:
-    id: groceries-switch-pantry
+      PANTRY: '["tahini"]'
+      GROCERIES: '[{"name":"tahini"},{"name":"Tahini"},{"name":"oats"}]'
 - extendedWaitUntil:
     visible:
       text: tahini
@@ -25,7 +14,7 @@ appId: dev.norish.app
 - tapOn: tahini
 - extendedWaitUntil:
     visible:
-      text: In groceries
+      id: pantry-food-groceries
     timeout: 20000
 - tapOn:
     id: pantry-food-groceries
@@ -40,7 +29,7 @@ appId: dev.norish.app
     timeout: 20000
 - assertVisible:
     text: tahini
-# The server holds the oats alone; the Pantry still holds the tahini.
+# The server holds the oats alone, both tahini lines gone; the Pantry still holds the tahini.
 - evalScript: ${output.names = json(http.get(NORISH_PROXY_CONTROL_URL + '/groceries?max=1').body).names}
 - assertTrue: ${output.names.length == 1 && output.names[0].toLowerCase() == 'oats'}
 - evalScript: ${output.pantry = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry?min=1').body).names}

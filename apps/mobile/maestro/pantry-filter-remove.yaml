@@ -3,24 +3,12 @@
 appId: dev.norish.app
 ---
 - runFlow: subflows/start.yaml
-- evalScript: |
-    ${
-      for (const name of ['milk', 'tahini']) {
-        http.post(NORISH_PROXY_CONTROL_URL + '/pantry-add', { body: JSON.stringify({ name }) });
-      }
-    }
-- tapOn:
-    id: tab-groceries
-- extendedWaitUntil:
-    visible:
-      id: groceries-switch-pantry
-    timeout: 20000
-- tapOn:
-    id: groceries-switch-pantry
-- extendedWaitUntil:
-    visible:
-      text: milk
-    timeout: 20000
+- runFlow:
+    file: subflows/pantry.yaml
+    env:
+      PANTRY: '["milk","tahini"]'
+- assertVisible:
+    text: milk
 - assertVisible:
     text: tahini
 # The field narrows the foods and adds nothing.

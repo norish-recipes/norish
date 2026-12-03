@@ -1,0 +1,28 @@
+# Opens the Pantry from a signed-in app. Callers pass PANTRY (a JSON array of food names) and GROCERIES
+# (see grocery.yaml) via runFlow env to seed the server first; both are optional.
+appId: dev.norish.app
+---
+- evalScript: |
+    ${
+      for (const name of typeof PANTRY === 'undefined' ? [] : json(PANTRY)) {
+        http.post(NORISH_PROXY_CONTROL_URL + '/pantry-add', { body: JSON.stringify({ name }) });
+      }
+    }
+- runFlow:
+    when:
+      true: ${typeof GROCERIES !== 'undefined'}
+    file: grocery.yaml
+    env:
+      GROCERIES: "${typeof GROCERIES === 'undefined' ? '[]' : GROCERIES}"
+- tapOn:
+    id: tab-groceries
+- extendedWaitUntil:
+    visible:
+      id: groceries-switch-pantry
+    timeout: 20000
+- tapOn:
+    id: groceries-switch-pantry
+- extendedWaitUntil:
+    visible:
+      id: pantry-screen
+    timeout: 20000
