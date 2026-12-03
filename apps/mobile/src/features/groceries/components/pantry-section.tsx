@@ -33,11 +33,6 @@ export function PantrySection({ scroll, pantry }: { scroll: TabScroll; pantry: P
           value={field.draft}
           onChange={isRead ? field.setDraft : undefined}
         />
-        {field.draft.trim() === "" ? (
-          <Text className="text-muted px-2 pt-2 text-sm">
-            {intl.formatMessage({ id: "groceries.pantry.hint" })}
-          </Text>
-        ) : null}
       </View>
     </View>
   );

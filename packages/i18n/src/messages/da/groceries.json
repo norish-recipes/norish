@@ -86,7 +86,6 @@
     "aisleDuplicate": "Denne butik har allerede en gang med det navn"
   },
   "pantry": {
-    "hint": "Ting, du har hjemme.",
     "empty": "Intet i dit spisekammer endnu",
     "unavailable": "Spisekammeret kunne ikke læses. Intet er ændret; prøv igen, når du er online.",
     "fieldLabel": "Find eller tilføj en madvare",
@@ -96,8 +95,8 @@
     "fromCatalogue": "Tilføj en madvare",
     "addFood": "Tilføj {name} til spisekammeret",
     "putOnTheList": "Tilføj til indkøbsliste",
-    "onTheList": "På listen",
-    "putOnTheListToast": "{name} er på listen",
+    "onTheList": "På indkøbslisten",
+    "putOnTheListToast": "Tilføjet til indkøbslisten",
     "undo": "Fortryd",
     "keepFailed": "{name} kunne ikke tilføjes til spisekammeret",
     "fromYourRecipes": "Fra dine opskrifter",
@@ -132,7 +131,6 @@
     "noAisle": "Ingen gang",
     "toBuy": "Skal købes",
     "inPantry": "I dit spisekammer",
-    "weKeepThis": "Har vi altid",
     "keepFailed": "Det kunne ikke tilføjes til spisekammeret"
   },
   "picker": {

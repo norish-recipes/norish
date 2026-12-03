@@ -86,6 +86,7 @@ function MiniGroceriesContent({
   onOpenChange,
 }: LinesProps) {
   const t = useTranslations("groceries.panel");
+  const tPantry = useTranslations("groceries.pantry");
   const tActions = useTranslations("common.actions");
   const tDetail = useTranslations("recipes.detail");
   const { formatAmountUnit } = useUnitFormatter();
@@ -209,7 +210,7 @@ function MiniGroceriesContent({
             action="add"
             className="shrink-0"
             icon={ArchiveBoxArrowDownIcon}
-            label={t("weKeepThis")}
+            label={tPantry("add")}
             size="sm"
             variant="tertiary"
             onPress={() => controls.keep(item)}

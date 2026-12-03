@@ -6,7 +6,7 @@
  * it, adds a catalogue food and a typed one; puts a kept food on the list,
  * sees it marked, and ticks it off in the shop; stops keeping a food from its
  * Ingredient panel; and, adding a recipe, teaches the Pantry a staple with
- * We keep this. The real Norish server, database, Valkey, tRPC and realtime
+ * Add to pantry. The real Norish server, database, Valkey, tRPC and realtime
  * are all in the path; nothing outbound is.
  */
 import type { Locator, Page, Request } from "@playwright/test";
@@ -216,7 +216,7 @@ test("adding a recipe teaches the Pantry a staple, and a kept line on the list s
 
   await expect(held.getByTestId("on-the-list")).toHaveCount(1);
 
-  await panel.getByRole("button", { name: "We keep this", exact: true }).click();
+  await panel.getByRole("button", { name: "Add to pantry", exact: true }).click();
   await expect(held.getByRole("checkbox", { name: "chicken breast" })).not.toBeChecked();
   await expect(panel.getByTestId("to-buy-section")).toHaveCount(0);
   await expect

@@ -49,11 +49,11 @@ export function usePantryScreen() {
   const actions: PantryActions = {
     open: (item) => router.push({ pathname: TAB_ROUTES.groceries.food, params: { id: item.id } }),
     putOnTheList: (item) => {
-      const { name, undo } = putOnList(item);
+      const { undo } = putOnList(item);
 
       toast.show({
         severity: "success",
-        title: intl.formatMessage({ id: "groceries.pantry.putOnTheListToast" }, { name }),
+        title: intl.formatMessage({ id: "groceries.pantry.putOnTheListToast" }),
         actionLabel: intl.formatMessage({ id: "groceries.pantry.undo" }),
         onActionPress: undo,
       });

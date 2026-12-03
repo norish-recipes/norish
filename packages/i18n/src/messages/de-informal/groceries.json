@@ -86,7 +86,6 @@
     "aisleDuplicate": "Dieses Geschäft hat bereits einen Gang mit diesem Namen"
   },
   "pantry": {
-    "hint": "Artikel, die du zu Hause hast.",
     "empty": "Noch nichts in deiner Vorratskammer",
     "unavailable": "Deine Vorratskammer konnte nicht gelesen werden. Es hat sich nichts geändert; versuch es erneut, wenn du wieder online bist.",
     "fieldLabel": "Lebensmittel suchen oder hinzufügen",
@@ -96,8 +95,8 @@
     "fromCatalogue": "Lebensmittel hinzufügen",
     "addFood": "{name} zur Vorratskammer hinzufügen",
     "putOnTheList": "Zur Einkaufsliste hinzufügen",
-    "onTheList": "Auf der Liste",
-    "putOnTheListToast": "{name} steht auf der Liste",
+    "onTheList": "In der Einkaufsliste",
+    "putOnTheListToast": "Zur Einkaufsliste hinzugefügt",
     "undo": "Rückgängig",
     "keepFailed": "{name} konnte nicht zur Vorratskammer hinzugefügt werden",
     "fromYourRecipes": "Aus deinen Rezepten",
@@ -132,7 +131,6 @@
     "noAisle": "Kein Gang",
     "toBuy": "Einzukaufen",
     "inPantry": "In deiner Vorratskammer",
-    "weKeepThis": "Haben wir immer",
     "keepFailed": "Das konnte nicht zur Vorratskammer hinzugefügt werden"
   },
   "picker": {

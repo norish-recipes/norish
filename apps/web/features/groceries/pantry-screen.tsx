@@ -110,7 +110,6 @@ export function PantryScreen() {
             </InputGroup.Suffix>
           </InputGroup>
         </TextField>
-        <p className="text-muted text-sm">{t("hint")}</p>
         {/* A food's details are read from the server, so offline its row opens nothing. */}
         {isOffline ? (
           <p className="text-muted text-sm" data-testid="pantry-offline-details">

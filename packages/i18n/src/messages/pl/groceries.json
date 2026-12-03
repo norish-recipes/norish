@@ -86,7 +86,6 @@
     "aisleDuplicate": "Ten sklep ma już alejkę o tej nazwie"
   },
   "pantry": {
-    "hint": "Produkty, które masz w domu.",
     "empty": "W spiżarni nie ma jeszcze niczego",
     "unavailable": "Nie udało się odczytać spiżarni. Nic się nie zmieniło; spróbuj ponownie po powrocie do sieci.",
     "fieldLabel": "Znajdź lub dodaj produkt",
@@ -96,8 +95,8 @@
     "fromCatalogue": "Dodaj produkt",
     "addFood": "Dodaj {name} do spiżarni",
     "putOnTheList": "Dodaj do zakupów",
-    "onTheList": "Na liście",
-    "putOnTheListToast": "{name} jest na liście",
+    "onTheList": "W zakupach",
+    "putOnTheListToast": "Dodano do zakupów",
     "undo": "Cofnij",
     "keepFailed": "Nie udało się dodać {name} do spiżarni",
     "fromYourRecipes": "Z Twoich przepisów",
@@ -132,7 +131,6 @@
     "noAisle": "Bez alejki",
     "toBuy": "Do kupienia",
     "inPantry": "W Twojej spiżarni",
-    "weKeepThis": "Zawsze to mamy",
     "keepFailed": "Nie udało się dodać do spiżarni"
   },
   "picker": {

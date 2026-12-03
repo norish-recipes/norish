@@ -86,7 +86,6 @@
     "aisleDuplicate": "Deze winkel heeft al een gangpad met die naam"
   },
   "pantry": {
-    "hint": "Items die je in huis hebt.",
     "empty": "Nog niets in je voorraadkast",
     "unavailable": "Je voorraadkast kon niet worden gelezen. Er is niets veranderd; probeer het opnieuw als je weer online bent.",
     "fieldLabel": "Zoek of voeg een product toe",
@@ -96,8 +95,8 @@
     "fromCatalogue": "Product toevoegen",
     "addFood": "{name} toevoegen aan je voorraadkast",
     "putOnTheList": "Voeg toe aan boodschappen",
-    "onTheList": "Op de lijst",
-    "putOnTheListToast": "{name} staat op de lijst",
+    "onTheList": "In boodschappen",
+    "putOnTheListToast": "Toegevoegd aan boodschappen",
     "undo": "Ongedaan maken",
     "keepFailed": "{name} kon niet aan je voorraadkast worden toegevoegd",
     "fromYourRecipes": "Uit je recepten",
@@ -132,7 +131,6 @@
     "noAisle": "Geen gangpad",
     "toBuy": "Te kopen",
     "inPantry": "In je voorraadkast",
-    "weKeepThis": "Hebben we altijd",
     "keepFailed": "Dat kon niet aan je voorraadkast worden toegevoegd"
   },
   "picker": {

@@ -86,7 +86,6 @@
     "aisleDuplicate": "Questo negozio ha già una corsia con quel nome"
   },
   "pantry": {
-    "hint": "Articoli che hai a casa.",
     "empty": "Ancora niente nella dispensa",
     "unavailable": "Impossibile leggere la dispensa. Non è cambiato nulla; riprova quando torni online.",
     "fieldLabel": "Cerca o aggiungi un alimento",
@@ -96,8 +95,8 @@
     "fromCatalogue": "Aggiungi un alimento",
     "addFood": "Aggiungi {name} alla dispensa",
     "putOnTheList": "Aggiungi alla spesa",
-    "onTheList": "In lista",
-    "putOnTheListToast": "{name} è in lista",
+    "onTheList": "Nella spesa",
+    "putOnTheListToast": "Aggiunto alla spesa",
     "undo": "Annulla",
     "keepFailed": "Impossibile aggiungere {name} alla dispensa",
     "fromYourRecipes": "Dalle tue ricette",
@@ -132,7 +131,6 @@
     "noAisle": "Nessuna corsia",
     "toBuy": "Da comprare",
     "inPantry": "Nella tua dispensa",
-    "weKeepThis": "Lo abbiamo sempre",
     "keepFailed": "Impossibile aggiungerlo alla dispensa"
   },
   "picker": {

@@ -86,7 +86,6 @@
     "aisleDuplicate": "Ce magasin a déjà un rayon portant ce nom"
   },
   "pantry": {
-    "hint": "Les articles que vous avez chez vous.",
     "empty": "Rien dans votre garde-manger pour l'instant",
     "unavailable": "Votre garde-manger n'a pas pu être lu. Rien n'a changé ; réessayez une fois de retour en ligne.",
     "fieldLabel": "Chercher ou ajouter un aliment",
@@ -96,8 +95,8 @@
     "fromCatalogue": "Ajouter un aliment",
     "addFood": "Ajouter {name} au garde-manger",
     "putOnTheList": "Ajouter aux courses",
-    "onTheList": "Sur la liste",
-    "putOnTheListToast": "{name} est sur la liste",
+    "onTheList": "Dans les courses",
+    "putOnTheListToast": "Ajouté aux courses",
     "undo": "Annuler",
     "keepFailed": "{name} n'a pas pu être ajouté au garde-manger",
     "fromYourRecipes": "D'après vos recettes",
@@ -132,7 +131,6 @@
     "noAisle": "Aucun rayon",
     "toBuy": "À acheter",
     "inPantry": "Dans votre garde-manger",
-    "weKeepThis": "On en a toujours",
     "keepFailed": "Impossible de l'ajouter au garde-manger"
   },
   "picker": {

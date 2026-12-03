@@ -16,9 +16,9 @@ export function usePutOnTheList(): (food: KeptFood) => void {
   const put = usePutOnTheListShared(useLocale());
 
   return (food) => {
-    const { name, undo } = put(food);
+    const { undo } = put(food);
 
-    showActionToast(t("putOnTheListToast", { name }), {
+    showActionToast(t("putOnTheListToast"), {
       variant: "success",
       action: { label: t("undo"), onPress: undo },
     });

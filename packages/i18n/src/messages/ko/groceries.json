@@ -86,7 +86,6 @@
     "aisleDuplicate": "이 매장에는 이미 같은 이름의 통로가 있습니다"
   },
   "pantry": {
-    "hint": "집에 있는 항목입니다.",
     "empty": "팬트리가 비어 있습니다",
     "unavailable": "팬트리를 불러오지 못했습니다. 변경된 내용은 없습니다. 다시 온라인이 되면 시도해 주세요.",
     "fieldLabel": "식품 찾기 또는 추가",
@@ -96,8 +95,8 @@
     "fromCatalogue": "식품 추가",
     "addFood": "{name}을(를) 팬트리에 추가",
     "putOnTheList": "장보기에 추가",
-    "onTheList": "목록에 있음",
-    "putOnTheListToast": "{name}이(가) 목록에 있습니다",
+    "onTheList": "장보기에 있음",
+    "putOnTheListToast": "장보기에 추가했어요",
     "undo": "실행 취소",
     "keepFailed": "{name}을(를) 팬트리에 추가하지 못했습니다",
     "fromYourRecipes": "내 레시피에서",
@@ -132,7 +131,6 @@
     "noAisle": "통로 없음",
     "toBuy": "살 것",
     "inPantry": "팬트리에 있음",
-    "weKeepThis": "늘 있어요",
     "keepFailed": "팬트리에 추가하지 못했습니다"
   },
   "picker": {

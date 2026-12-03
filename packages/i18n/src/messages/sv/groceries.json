@@ -86,7 +86,6 @@
     "aisleDuplicate": "Den här butiken har redan en avdelning med det namnet"
   },
   "pantry": {
-    "hint": "Varor du har hemma.",
     "empty": "Skafferiet är tomt än så länge",
     "unavailable": "Det gick inte att läsa ditt skafferi. Inget har ändrats. Försök igen när du är online.",
     "fieldLabel": "Sök efter eller lägg till ett livsmedel",
@@ -96,8 +95,8 @@
     "fromCatalogue": "Lägg till livsmedel",
     "addFood": "Lägg till {name} i skafferiet",
     "putOnTheList": "Lägg till i inköpslistan",
-    "onTheList": "På listan",
-    "putOnTheListToast": "{name} finns på listan",
+    "onTheList": "I inköpslistan",
+    "putOnTheListToast": "Tillagt i inköpslistan",
     "undo": "Ångra",
     "keepFailed": "Det gick inte att lägga till {name} i skafferiet",
     "fromYourRecipes": "Från dina recept",
@@ -132,7 +131,6 @@
     "noAisle": "Ingen avdelning",
     "toBuy": "Att köpa",
     "inPantry": "I ditt skafferi",
-    "weKeepThis": "Det här har vi hemma",
     "keepFailed": "Det gick inte att lägga till i skafferiet"
   },
   "picker": {

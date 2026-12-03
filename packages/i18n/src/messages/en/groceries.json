@@ -86,7 +86,6 @@
     "aisleDuplicate": "This store already has an aisle with that name"
   },
   "pantry": {
-    "hint": "Items you have at home.",
     "empty": "Nothing in your pantry yet",
     "unavailable": "Your pantry could not be read. Nothing has changed; try again when you are back online.",
     "fieldLabel": "Find or add a food",
@@ -96,8 +95,8 @@
     "fromCatalogue": "Add a food",
     "addFood": "Add {name} to your pantry",
     "putOnTheList": "Add to groceries",
-    "onTheList": "On the list",
-    "putOnTheListToast": "{name} is on the list",
+    "onTheList": "In groceries",
+    "putOnTheListToast": "Added to groceries",
     "undo": "Undo",
     "keepFailed": "{name} could not be added to your pantry",
     "fromYourRecipes": "From your recipes",
@@ -132,7 +131,6 @@
     "noAisle": "No aisle",
     "toBuy": "To buy",
     "inPantry": "In your pantry",
-    "weKeepThis": "We keep this",
     "keepFailed": "That could not be added to your pantry"
   },
   "picker": {

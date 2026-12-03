@@ -86,7 +86,6 @@
     "aisleDuplicate": "Esta tienda ya tiene un pasillo con ese nombre"
   },
   "pantry": {
-    "hint": "Productos que tienes en casa.",
     "empty": "Aún no hay nada en tu despensa",
     "unavailable": "No se pudo leer tu despensa. No ha cambiado nada; inténtalo de nuevo cuando vuelvas a estar en línea.",
     "fieldLabel": "Buscar o añadir un alimento",
@@ -96,8 +95,8 @@
     "fromCatalogue": "Añadir un alimento",
     "addFood": "Añadir {name} a la despensa",
     "putOnTheList": "Añadir a la lista de la compra",
-    "onTheList": "En la lista",
-    "putOnTheListToast": "{name} está en la lista",
+    "onTheList": "En la lista de la compra",
+    "putOnTheListToast": "Añadido a la lista de la compra",
     "undo": "Deshacer",
     "keepFailed": "No se pudo añadir {name} a la despensa",
     "fromYourRecipes": "De tus recetas",
@@ -132,7 +131,6 @@
     "noAisle": "Sin pasillo",
     "toBuy": "Por comprar",
     "inPantry": "En tu despensa",
-    "weKeepThis": "Siempre lo tenemos",
     "keepFailed": "No se pudo añadir a la despensa"
   },
   "picker": {

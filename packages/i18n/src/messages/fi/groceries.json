@@ -86,7 +86,6 @@
     "aisleDuplicate": "Tässä kaupassa on jo samanniminen osasto"
   },
   "pantry": {
-    "hint": "Tavarat, joita sinulla on kotona.",
     "empty": "Ruokakomerossa ei ole vielä mitään",
     "unavailable": "Ruokakomeroa ei voitu lukea. Mikään ei muuttunut; yritä uudelleen, kun olet taas verkossa.",
     "fieldLabel": "Etsi tai lisää ruoka",
@@ -96,8 +95,8 @@
     "fromCatalogue": "Lisää ruoka",
     "addFood": "Lisää {name} ruokakomeroon",
     "putOnTheList": "Lisää ostoslistalle",
-    "onTheList": "Listalla",
-    "putOnTheListToast": "{name} on listalla",
+    "onTheList": "Ostoslistalla",
+    "putOnTheListToast": "Lisätty ostoslistalle",
     "undo": "Kumoa",
     "keepFailed": "Kohdetta {name} ei voitu lisätä ruokakomeroon",
     "fromYourRecipes": "Resepteistäsi",
@@ -132,7 +131,6 @@
     "noAisle": "Ei osastoa",
     "toBuy": "Ostettavat",
     "inPantry": "Ruokakomerossasi",
-    "weKeepThis": "Tätä on aina",
     "keepFailed": "Sitä ei voitu lisätä ruokakomeroon"
   },
   "picker": {
