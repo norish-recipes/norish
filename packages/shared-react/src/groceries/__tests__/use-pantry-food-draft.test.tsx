@@ -165,4 +165,14 @@ describe("usePantryFoodDraft", () => {
     rerender(PEPPER);
     expect(result.current).toMatchObject({ keep: true, inGroceries: false, dirty: false });
   });
+
+  it("does not bring back a food's draft after another food was shown", () => {
+    const { result, rerender } = draft();
+
+    act(() => result.current.setKeep(false));
+    rerender(PEPPER);
+    rerender(ONION);
+    expect(result.current).toMatchObject({ keep: true, dirty: false });
+  });
+
 });

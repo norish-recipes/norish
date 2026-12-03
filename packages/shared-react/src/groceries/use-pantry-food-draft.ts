@@ -10,19 +10,22 @@ import { usePutOnTheList } from "./use-put-on-the-list";
 /** What the member changed for one food. Null `groceriesChoice` follows the list. */
 type Draft = { foodId: string; removeFromPantry: boolean; groceriesChoice: boolean | null };
 
+const cleanDraft = (foodId: string): Draft => ({
+  foodId,
+  removeFromPantry: false,
+  groceriesChoice: null,
+});
+
 /** One kept food's panel: what stays in the Pantry and in groceries, held until `save` applies it. */
 export function usePantryFoodDraft(food: PantryIngredientDto, locale: string) {
   const lines = useLinesOnTheList(food);
   const { removePantryIngredient } = usePantryMutations();
   const deleteGrocery = useDeleteGrocery();
   const { put } = usePutOnTheList(locale);
-  const [stored, setStored] = useState<Draft | null>(null);
+  const [draft, setStored] = useState<Draft>(() => cleanDraft(food.id));
 
-  // A draft belongs to one food: another food starts clean.
-  const draft: Draft =
-    stored?.foodId === food.id
-      ? stored
-      : { foodId: food.id, removeFromPantry: false, groceriesChoice: null };
+  // A draft belongs to one food: showing another drops it.
+  if (draft.foodId !== food.id) setStored(cleanDraft(food.id));
   const onList = lines.length > 0;
   const inGroceries = draft.groceriesChoice ?? onList;
   const dirty = draft.removeFromPantry || inGroceries !== onList;
