@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** done
+**Status:** in-review
 
 - [x] `apps/mobile/src/features/groceries/screens/food-screen.tsx`: the card reads **In your pantry · Remove**, or **Not in your pantry · Add** once Remove is tapped.
 - [x] A second row, always shown: **In groceries · Remove** or **Not in groceries · Add**.
