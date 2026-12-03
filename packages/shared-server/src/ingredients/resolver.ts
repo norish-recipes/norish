@@ -798,7 +798,8 @@ export function refOf({ aliasId, ingredientId }: IngredientRef): IngredientRef {
 async function otherFoodsSpelled(
   ingredientId: string,
   spellings: readonly Spelling[],
-  among?: "listed" | "seeded"
+  among?: "listed" | "seeded",
+  language?: string
 ) {
   const readable = spellings.filter((spelling) => spelling.text && !spellingNamesNoFood(spelling));
   const all = await knownAliases(readable);
@@ -812,9 +813,11 @@ async function otherFoodsSpelled(
       among
     ));
   const amongThem = (row: IngredientRef) => !kept || kept.has(row.ingredientId);
-  // Only by a spelling in a language Norish reads: AI's "bun" is not pear's Volapük "bün".
+  // An explicitly English parent can use English aliases and a person's spellings.
+  // In other lookups, Norish can read aliases in any supported language.
   const other = (row: IngredientAliasRow) =>
-    row.ingredientId !== ingredientId && norishReads(row.locale);
+    row.ingredientId !== ingredientId &&
+    (language ? row.locale === null || row.locale === language : norishReads(row.locale));
   const known = new Map([...all].filter(([, row]) => other(row) && amongThem(row)));
   // A food's name beats another food's spelling (yam's Croatian "jam" is not the food jam); a
   // spelling the asked food holds stays its own, so a split moves it to the food named for it.
@@ -850,13 +853,13 @@ export async function findOtherFoodsSpelled(
  */
 export async function findFood(
   names: readonly string[],
-  { except, among }: { except: string; among: "listed" | "seeded" }
+  { except, among, language }: { except: string; among: "listed" | "seeded"; language?: string }
 ): Promise<FoundFood[][]> {
   const rules = await currentRules();
   const spellings = names.map((name) =>
     spellingOf(cleanIngredientText(name), rules, wholeSpellingKeys)
   );
-  const { matched, other } = await otherFoodsSpelled(except, spellings, among);
+  const { matched, other } = await otherFoodsSpelled(except, spellings, among, language);
   const slipped = await findSlips(
     [...matched].flatMap(([spelling, match]) => (match ? [] : [spelling])),
     other

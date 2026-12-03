@@ -161,7 +161,11 @@ async function readThenLookUp(
     return same(found.food.ingredientId);
   }
   const category = found.food ? null : food.category;
-  const parent = await parentOf(parents, category, found.food, { excludeId, filedUnder, trace });
+  const parent = await parentOf(food.nativeParents, food.parents, category, found.food, {
+    excludeId,
+    filedUnder,
+    trace,
+  });
 
   // A food only AI's other names (or a slip) find is never the parent AI gave: filed under it.
   if (found.food && parent?.food?.id !== found.food.ingredientId) {
@@ -183,18 +187,25 @@ async function readThenLookUp(
  * that is the last words of the parent the food has ("pepper" for "red bell pepper") is it.
  */
 async function parentOf(
-  parents: readonly string[],
+  nativeParents: readonly string[],
+  englishParents: readonly string[],
   category: string | null,
   named: IngredientRef | null,
   { excludeId, filedUnder, trace }: AskOptions
 ): Promise<{ food: { id: string; name: string } | null; sure: boolean } | null> {
+  const parents = [...nativeParents, ...englishParents];
   const current = filedUnder && ` ${foldName(filedUnder.name)}`;
 
   if (current && parents.some((name) => current.endsWith(` ${foldName(name)}`))) {
     return { food: filedUnder, sure: true };
   }
   if (parents.length > 0) {
-    const byParent = await findFood(parents, { except: excludeId, among: "listed" });
+    const options = { except: excludeId, among: "listed" } as const;
+    const [native, english] = await Promise.all([
+      nativeParents.length ? findFood(nativeParents, options) : [],
+      englishParents.length ? findFood(englishParents, { ...options, language: "en" }) : [],
+    ]);
+    const byParent = [...native, ...english];
     const findsNamed = byParent.findIndex((foods) =>
       foods.some((one) => one.ingredientId === named?.ingredientId)
     );
