@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { OnTheListMark } from "@/components/ingredients/on-the-list-mark";
 import Panel from "@/components/Panel/Panel";
 import {
   ActionButton,
@@ -11,20 +10,13 @@ import {
 } from "@/components/shared/action-button";
 import { RecipeLinks } from "@/components/shared/recipe-links";
 import { Section } from "@/components/shared/section";
-import UiSwitch from "@/components/shared/ui-switch";
 import { ArrowsRightLeftIcon, PencilSquareIcon } from "@heroicons/react/16/solid";
 import { ArrowUturnLeftIcon, ChevronRightIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { Button, Chip, Input, Skeleton, TextField } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { IngredientItem, Spelling } from "@norish/shared-react/ingredients";
-import type { PantryIngredientDto } from "@norish/shared/contracts";
-import {
-  useGroceriesPantryAndCatalogueSubscriptions,
-  useOnTheList,
-  usePantryItem,
-  usePantryMutations,
-} from "@norish/shared-react/groceries";
+import { useIngredientsSubscription } from "@norish/shared-react/config";
 import {
   isOpenChange,
   useAIChangeMutations,
@@ -161,7 +153,7 @@ function IngredientPanelContent({ item, onClose }: { item: IngredientItem; onClo
     setRelocation,
   } = draft;
 
-  useGroceriesPantryAndCatalogueSubscriptions();
+  useIngredientsSubscription();
   const [allSpellings, setAllSpellings] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showingUses, setShowingUses] = useState(false);
@@ -170,29 +162,6 @@ function IngredientPanelContent({ item, onClose }: { item: IngredientItem; onClo
   const unsure = useAIChangesQuery((changes) =>
     changes.filter((change) => change.ingredient?.id === item.id && isOpenChange(change))
   );
-
-  // Whether the household keeps the food, and the draft's say on it (null: untouched).
-  const tGroceries = useTranslations("groceries.page");
-  const kept = usePantryItem(item.id);
-  const { addPantryIngredient, removePantryIngredient } = usePantryMutations();
-  const [keeps, setKeeps] = useState<boolean | null>(null);
-  const pantryChanged = keeps !== null && keeps !== (kept !== null);
-  const dirty = draft.dirty || pantryChanged;
-
-  /** Lands the Pantry switch, then the catalogue fields as one edit the draft keeps if refused. */
-  const save = async () => {
-    if (!dirty) return;
-    if (pantryChanged) {
-      if (kept) removePantryIngredient(kept.id);
-      else
-        void addPantryIngredient(
-          { ingredientId: item.id, name: item.name, localeNames: item.localeNames },
-          displayName
-        );
-      setKeeps(null);
-    }
-    await draft.save();
-  };
 
   const confirmDelete = () => {
     setDeleting(false);
@@ -312,7 +281,7 @@ function IngredientPanelContent({ item, onClose }: { item: IngredientItem; onClo
                   data-testid="ingredient-name-input"
                   variant="secondary"
                   onKeyDown={(event) => {
-                    if (event.key === "Enter") void save();
+                    if (event.key === "Enter") void draft.save();
                     if (event.key === "Escape") draft.resetName();
                   }}
                 />
@@ -324,14 +293,6 @@ function IngredientPanelContent({ item, onClose }: { item: IngredientItem; onClo
           {displayName !== item.name ? (
             <p className="text-muted text-sm">{t("shownAs", { name: displayName })}</p>
           ) : null}
-        </Section>
-
-        <Section placement="panel" title={tGroceries("pantry")}>
-          <PantryRow
-            keeping={keeps ?? kept !== null}
-            kept={kept}
-            onKeepingChange={(on) => setKeeps(on === (kept !== null) ? null : on)}
-          />
         </Section>
 
         <Section placement="panel" title={t("parentSection")}>
@@ -409,8 +370,8 @@ function IngredientPanelContent({ item, onClose }: { item: IngredientItem; onClo
           <ActionButton
             action="save"
             data-testid="ingredient-save"
-            isDisabled={!dirty}
-            onPress={() => void save()}
+            isDisabled={!draft.dirty}
+            onPress={() => void draft.save()}
           >
             {tActions("save")}
           </ActionButton>
@@ -532,32 +493,6 @@ function IngredientPanelContent({ item, onClose }: { item: IngredientItem; onClo
         onClose={() => setShowingUses(false)}
       />
     </>
-  );
-}
-
-/** Whether the household keeps this food itself: a draft switch any member may set. */
-function PantryRow({
-  kept,
-  keeping,
-  onKeepingChange,
-}: {
-  kept: PantryIngredientDto | null;
-  keeping: boolean;
-  onKeepingChange: (keeping: boolean) => void;
-}) {
-  const t = useTranslations("groceries.pantry");
-  const onTheList = useOnTheList(kept ? [kept] : []).length > 0;
-
-  return (
-    <div
-      className="flex min-h-9 flex-wrap items-center justify-between gap-3"
-      data-testid="ingredient-pantry"
-    >
-      <UiSwitch isSelected={keeping} onValueChange={onKeepingChange}>
-        <span className="text-sm">{t("inYourPantry")}</span>
-      </UiSwitch>
-      {kept && keeping && onTheList ? <OnTheListMark /> : null}
-    </div>
   );
 }
 

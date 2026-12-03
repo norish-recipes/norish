@@ -101,9 +101,14 @@ const PANELS: Array<{
   {
     name: "IngredientPanel",
     panel: (open) => <IngredientPanel id="onion" item={ONION} open={open} onClose={() => {}} />,
-    reads: ["groceries.list", "ingredients.aiChanges", "ingredients.nutrition", "pantry.list"],
-    subscriptions: ["groceries.onCreated", "pantry.onAdded", "ingredients.onChanged"],
-    event: { path: "pantry.onAdded", payload: { item: RICE }, read: "pantry.list", marker: "rice" },
+    reads: ["ingredients.aiChanges", "ingredients.nutrition"],
+    subscriptions: ["ingredients.onChanged"],
+    event: {
+      path: "ingredients.onChanged",
+      payload: {},
+      read: "ingredients.nutrition",
+      marker: "-",
+    },
   },
 ];
 
@@ -172,7 +177,7 @@ function withMountRule(queryClient: QueryClient) {
   queryClient.setQueryDefaults([], { refetchOnMount: "always" });
 }
 
-describe.each(PANELS.filter(({ name }) => name === "MiniGroceries" || name === "IngredientPanel"))(
+describe.each(PANELS.filter(({ name }) => name === "MiniGroceries"))(
   "$name, opened again",
   ({ panel }) => {
     it("reopening refetches a read nothing kept current", async () => {
