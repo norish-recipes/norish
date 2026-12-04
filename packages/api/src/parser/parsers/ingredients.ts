@@ -11,14 +11,7 @@ import type { MeasurementSystem } from "@norish/shared/contracts/dto/recipe";
 import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
 import { parseIngredientLines, recipeIngredientOf } from "@norish/shared/lib/ingredient-line";
 
-export interface ParsedIngredient {
-  ingredientId: null;
-  ingredientName: string;
-  amount: number | null;
-  unit: string | null;
-  systemUsed: MeasurementSystem;
-  order: number;
-}
+export type ParsedIngredient = ReturnType<typeof recipeIngredientOf>;
 
 export interface IngredientParseResult {
   ingredients: ParsedIngredient[];
