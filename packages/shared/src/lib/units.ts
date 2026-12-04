@@ -146,7 +146,7 @@ const TABLE: UnitEntry[] = [
     magnitude: 29.57353,
     label: "fl oz",
     spellings: ["fl oz", "floz", "fl. oz", "fluid ounce", "fluid ounces", "fl ounce", "fl ounces"],
-    mapIds: [],
+    mapIds: ["fluid_ounce"],
   },
   {
     id: "teaspoon",

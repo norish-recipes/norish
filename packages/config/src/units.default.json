@@ -11876,6 +11876,168 @@
       "unci"
     ]
   },
+  "fluid_ounce": {
+    "short": [
+      {
+        "locale": "en",
+        "name": "fl oz"
+      },
+      {
+        "locale": "de",
+        "name": "fl oz"
+      },
+      {
+        "locale": "nl",
+        "name": "fl oz"
+      },
+      {
+        "locale": "ko",
+        "name": "fl oz"
+      },
+      {
+        "locale": "da",
+        "name": "fl oz"
+      },
+      {
+        "locale": "it",
+        "name": "fl oz"
+      },
+      {
+        "locale": "fr",
+        "name": "fl oz"
+      },
+      {
+        "locale": "es",
+        "name": "fl oz"
+      },
+      {
+        "locale": "ru",
+        "name": "fl oz"
+      },
+      {
+        "locale": "pl",
+        "name": "fl oz"
+      },
+      {
+        "locale": "no",
+        "name": "fl oz"
+      },
+      {
+        "locale": "pt",
+        "name": "fl oz"
+      },
+      {
+        "locale": "bg",
+        "name": "fl oz"
+      },
+      {
+        "locale": "fi",
+        "name": "fl oz"
+      },
+      {
+        "locale": "uk",
+        "name": "fl oz"
+      },
+      {
+        "locale": "sv",
+        "name": "fl oz"
+      },
+      {
+        "locale": "ar",
+        "name": "fl oz"
+      },
+      {
+        "locale": "cs",
+        "name": "fl oz"
+      }
+    ],
+    "plural": [
+      {
+        "locale": "en",
+        "name": "fluid ounces"
+      },
+      {
+        "locale": "de",
+        "name": "fl oz"
+      },
+      {
+        "locale": "nl",
+        "name": "fl oz"
+      },
+      {
+        "locale": "ko",
+        "name": "fl oz"
+      },
+      {
+        "locale": "da",
+        "name": "fl oz"
+      },
+      {
+        "locale": "it",
+        "name": "fl oz"
+      },
+      {
+        "locale": "fr",
+        "name": "fl oz"
+      },
+      {
+        "locale": "es",
+        "name": "fl oz"
+      },
+      {
+        "locale": "ru",
+        "name": "fl oz"
+      },
+      {
+        "locale": "pl",
+        "name": "fl oz"
+      },
+      {
+        "locale": "no",
+        "name": "fl oz"
+      },
+      {
+        "locale": "pt",
+        "name": "fl oz"
+      },
+      {
+        "locale": "bg",
+        "name": "fl oz"
+      },
+      {
+        "locale": "fi",
+        "name": "fl oz"
+      },
+      {
+        "locale": "uk",
+        "name": "fl oz"
+      },
+      {
+        "locale": "sv",
+        "name": "fl oz"
+      },
+      {
+        "locale": "ar",
+        "name": "fl oz"
+      },
+      {
+        "locale": "cs",
+        "name": "fl oz"
+      }
+    ],
+    "alternates": [
+      "fl oz",
+      "fl. oz.",
+      "fl. oz",
+      "fl.oz.",
+      "fl.oz",
+      "floz",
+      "fluid ounce",
+      "fluid ounces",
+      "fl ounce",
+      "fl ounces"
+    ]
+  },
   "milliliter": {
     "short": [
       {
