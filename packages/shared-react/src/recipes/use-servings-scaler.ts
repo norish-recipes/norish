@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 import { formatAmountAsDecimal } from "@norish/shared/lib/format-amount";
 
@@ -42,25 +42,13 @@ export function useServingsScaler<T extends IngredientWithAmount>(
   });
   const scaledIngredients = scaleIngredients(lines, originalServings, servings);
 
-  const setClampedServings = useCallback((newServings: number) => {
-    setServings(Math.max(MIN_SERVINGS, newServings));
-  }, []);
-
-  const decrementServings = useCallback(() => setServings(servingsDown), []);
-
-  const incrementServings = useCallback(() => setServings(servingsUp), []);
-
-  const resetToOriginal = useCallback(() => {
-    setServings(Math.max(MIN_SERVINGS, originalServings));
-  }, [originalServings]);
-
   return {
     servings,
     scaledIngredients,
-    setServings: setClampedServings,
-    incrementServings,
-    decrementServings,
-    resetToOriginal,
+    setServings: (newServings) => setServings(Math.max(MIN_SERVINGS, newServings)),
+    incrementServings: () => setServings(servingsUp),
+    decrementServings: () => setServings(servingsDown),
+    resetToOriginal: () => setServings(Math.max(MIN_SERVINGS, originalServings)),
   };
 }
 
