@@ -27,7 +27,7 @@ groceries panel.
 Tap a food in the Pantry to open its panel. **Remove** on **In your pantry**
 removes it from the Pantry. **Remove** on **In groceries** takes every unticked
 line of that food off the list. **Add** on **Not in groceries** puts the food on
-the list; **Add** on **Not in your pantry** keeps it in the Pantry. **Save**
+the list. **Add** on **Not in your pantry** undoes a **Remove**. **Save**
 applies the changes. Closing the panel discards them.
 
 ![Pantry food panel on web](/img/screenshots/pantry-panel-web.png)
