@@ -110,7 +110,15 @@ export function parseEditedGroceryLine(
   const parsed = parseGroceryLine(text, units);
   const unit = line?.unit;
 
-  if (!parsed || parsed.unit != null || !unit || Object.hasOwn(units, unit)) return parsed;
+  if (
+    !parsed ||
+    parsed.unit != null ||
+    !unit ||
+    Object.hasOwn(units, unit) ||
+    storedUnit(unit, units) !== unit
+  ) {
+    return parsed;
+  }
   const head = parsed.name.slice(0, unit.length);
   const rest = parsed.name.slice(unit.length);
 

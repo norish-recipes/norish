@@ -40,6 +40,13 @@ describe("parseEditedGroceryLine", () => {
     ["3 Crates eggs", trays, { amount: 3, unit: null, name: "Crates eggs" }],
     ["3 packs eggs", trays, { amount: 3, unit: "pack", name: "eggs" }],
     ["3 Trays eggs", { unit: "gram", name: "eggs" }, { amount: 3, unit: null, name: "Trays eggs" }],
+    ["EL Öl", { unit: "EL", name: "Öl" }, { amount: null, unit: null, name: "EL Öl" }],
+    [
+      "lbs potatoes",
+      { unit: "lbs", name: "potatoes" },
+      { amount: null, unit: null, name: "lbs potatoes" },
+    ],
+    ["3 Trays eggs", { unit: "", name: "eggs" }, { amount: 3, unit: null, name: "Trays eggs" }],
     ["3 Trays eggs", { unit: null, name: "eggs" }, { amount: 3, unit: null, name: "Trays eggs" }],
     ["3 Trays eggs", undefined, { amount: 3, unit: null, name: "Trays eggs" }],
   ])("reads %j on the line %j", (text, line, expected) => {
