@@ -141,7 +141,7 @@ export function editorIngredientsOf(recipe: FullRecipeDTO): ParsedIngredient[] {
       version: ing.version,
       ingredientName: ing.ingredientName,
       amount: ing.amount,
-      unit: ing.unit,
+      unit: ing.unit || null,
       order: ing.order,
       systemUsed: ing.systemUsed,
     }));

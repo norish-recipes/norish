@@ -357,6 +357,22 @@ describe("unit ids in the editor", () => {
     expect(ingredientRowsToLines(rows, units, "metric")[0]).toEqual(oil);
   });
 
+  it("holds null for a unit stored as an empty string, so a no-op edit is no change", () => {
+    const legacy = { ...stored, recipeIngredients: [line("ing-9", "salt", null, "", 0)] };
+    const lines = editorIngredientsOf(legacy);
+
+    expect(lines[0]?.unit).toBeNull();
+
+    const rows = typeIngredientRow(seedIngredientRows(lines, asWritten), 0, "salt ");
+    const form = {
+      ...initialRecipeForm(legacy),
+      ingredients: ingredientRowsToLines(rows, units, "metric"),
+      steps: editorStepsOf(legacy),
+    };
+
+    expect(isRecipeFormDirty(form, "edit", legacy)).toBe(false);
+  });
+
   it("stores an edited row as the shared parse reads it", () => {
     const rows = typeIngredientRow(seedIngredientRows([oil], german), 0, "3 EL Öl");
 
