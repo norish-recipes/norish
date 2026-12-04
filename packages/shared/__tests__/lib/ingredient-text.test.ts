@@ -58,4 +58,12 @@ describe("ingredient text", () => {
     expect(food("el", 1)).toBe("el");
     expect(food("onions, diced", 2)).toBe("onions, diced");
   });
+
+  it("reads the unit the shared parse finds, the parser's own words included", () => {
+    expect(food("EL Austernsauce", 1)).toBe("Austernsauce");
+    expect(food("fl. oz. bourbon", 2)).toBe("bourbon");
+    expect(food("m.-große Knoblauchzehe(n)", 2)).toBe("-große Knoblauchzehe(n)");
+    expect(food("kleine Zwiebel", 1)).toBe("kleine Zwiebel");
+    expect(food("Weizenmehl Type 405", 500)).toBe("Weizenmehl Type 405");
+  });
 });

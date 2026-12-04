@@ -1,7 +1,7 @@
 import type { UnitsMap } from "@norish/config/zod/server-config";
 
 import { foldName } from "./fold-name";
-import { parseIngredientWithDefaults } from "./helpers";
+import { parseIngredientLine } from "./ingredient-line";
 import { isMeasure, resolveUnit } from "./units";
 
 /**
@@ -80,10 +80,10 @@ export function lineFoodText({ text, amount, unit }: RecipeLineText, units: Unit
 
   if (unit || !Number.isFinite(count)) return text;
 
-  const [read] = parseIngredientWithDefaults(`${count} ${text}`, units);
-  const food = read?.description.replace(/\s+/g, " ").trim() ?? "";
+  const read = parseIngredientLine(`${count} ${text}`, units);
+  const food = read?.name.replace(/\s+/g, " ").trim() ?? "";
 
-  return (read?.unitOfMeasureID ?? read?.unitOfMeasure) && food ? food : text;
+  return read?.unit && food ? food : text;
 }
 
 /** The text a stored line means, its foods read from it (`lineFoodText`); "" for one naming none. */
