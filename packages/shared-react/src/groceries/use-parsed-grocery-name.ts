@@ -1,5 +1,3 @@
-import { useMemo } from "react";
-
 import { parseGroceryLine } from "@norish/shared/lib/ingredient-line";
 
 import { useUnitsQuery } from "../config";
@@ -8,12 +6,9 @@ import { useUnitsQuery } from "../config";
  * picker must ask about "oude kaas" and not "2 kg oude kaas". */
 export function useParsedGroceryName(raw: string): string {
   const { units } = useUnitsQuery();
+  const trimmed = raw.trim();
 
-  return useMemo(() => {
-    const trimmed = raw.trim();
+  if (!trimmed) return "";
 
-    if (!trimmed) return "";
-
-    return parseGroceryLine(trimmed, units)?.name ?? trimmed;
-  }, [raw, units]);
+  return parseGroceryLine(trimmed, units)?.name ?? trimmed;
 }

@@ -110,24 +110,11 @@ export function libraryUnitId(word: string): string | null {
   return match?.[0] ?? null;
 }
 
-/**
- * A word the parser cannot mistake for anything else, standing in for a unit
- * name it would otherwise never see as one. Letters only, so the library's own
- * word split treats it as a single word.
- */
+/** A one-word stand-in the parser reads as a multi-word unit name (#535). */
 const UNIT_PLACEHOLDER = "norishmultiwordunit";
 
-/**
- * Hand `parse-ingredient` a line it can read, by collapsing a multi-word unit
- * name into one word it is told about.
- *
- * The alternative — reading the unit ourselves and handing back the rest — would
- * mean re-implementing where a quantity ends and how a description is trimmed,
- * rules the library already owns. Substituting keeps every one of them: the
- * placeholder occupies exactly the unit's position, so quantities, ranges, and
- * the leading "of" are parsed as they always were, and the name is put back
- * afterwards (#535).
- */
+/** The line with a multi-word unit name collapsed into the placeholder, which the parser is
+ * told is that unit; the name is put back after the parse. */
 function withMultiWordUnitCollapsed(
   line: string,
   phrases: readonly MultiWordUnit[],
@@ -149,12 +136,10 @@ function withMultiWordUnitCollapsed(
 }
 
 function parseIngredientWithDefaults(
-  input: string | string[],
-  units: UnitsMap = {}
+  input: readonly string[],
+  units: UnitsMap
 ): ReturnType<typeof parseIngredient> {
-  const lines = (Array.isArray(input) ? input : [input]).flatMap((line) =>
-    line ? line.toString().split(/\r?\n/) : []
-  );
+  const lines = input.flatMap((line) => line.split(/\r?\n/));
 
   // Flatten locale-aware units for parse-ingredient library
   const flatUnits = flattenForLibrary(units);

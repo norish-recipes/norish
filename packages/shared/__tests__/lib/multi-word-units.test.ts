@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import defaultUnits from "@norish/config/units.default.json";
-import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
+import { parseIngredientLine, storedUnit } from "@norish/shared/lib/ingredient-line";
 import { collectMultiWordUnits, findLeadingUnit } from "@norish/shared/lib/unit-localization";
 
 const unitsConfig = defaultUnits as UnitsMap;
@@ -30,6 +30,9 @@ describe("multi-word units", () => {
     expect(parsed.unit).toBe("tablespoon");
     expect(parsed.amount).toBe(1);
     expect(parsed.name).toBe("de miel");
+    // The unit is stored from the unit text, so the text came back from the placeholder.
+    expect(parsed.unit).toBe(storedUnit("cuillères à soupe", unitsConfig));
+    expect(JSON.stringify(parsed)).not.toContain("norishmultiwordunit");
   });
 
   it("reads the singular French name too", () => {
@@ -87,9 +90,10 @@ describe("multi-word units", () => {
 
   it("leaves single- and two-word units exactly as they were", () => {
     expect(parse("2 tbsp honey")).toMatchObject({
-      unit: "tablespoon",
+      unit: storedUnit("tbsp", unitsConfig),
       name: "honey",
     });
+    expect(storedUnit("tbsp", unitsConfig)).toBe("tablespoon");
     expect(parse("1 cup of flour")).toMatchObject({ unit: "cup", name: "flour" });
     expect(parse("1 gehäufte prise Salz").unit).toBe("generous_pinch");
     expect(parse("3 pommes")).toMatchObject({ unit: null, name: "pommes" });
