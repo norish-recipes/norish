@@ -20,7 +20,7 @@ type Add = { payload: inferRouterInputs<AppRouter>["pantry"]["add"]; shownAs?: s
 export function usePantryMutations(): PantryMutationsResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const { toast } = usePlatform();
+  const { session, toast } = usePlatform();
 
   const pantryKey = trpc.pantry.list.queryKey();
 
@@ -31,10 +31,16 @@ export function usePantryMutations(): PantryMutationsResult {
   const addMutation = useMutation({
     ...projectedMutation(trpc.pantry.add.mutationOptions(), ({ payload }: Add) => payload),
     onSuccess: (heldId, { payload: { id } }) => {
-      // The answer is only an id: a row its echo never replaced stays unopenable until a refetch.
-      const row = queryClient.getQueryData<PantryData>(pantryKey)?.find((r) => r.id === heldId);
+      // Answered, the row is the member's: it opens without waiting for its echo.
+      const userId = session.user?.id;
 
-      if (row && isUnsyncedPantryItem(row)) refetch();
+      if (userId) {
+        queryClient.setQueryData<PantryData>(pantryKey, (prev) =>
+          prev?.map((row) =>
+            row.id === heldId && isUnsyncedPantryItem(row) ? { ...row, userId } : row
+          )
+        );
+      }
 
       // The household already had the food: the server answered with that item's id, and the
       // tentative row is one too many.
