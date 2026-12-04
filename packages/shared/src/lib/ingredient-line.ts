@@ -3,6 +3,7 @@ import { parseIngredient, unitsOfMeasure } from "parse-ingredient";
 
 import type { FlatUnitsMap, UnitsMap } from "@norish/config/zod/server-config";
 import type { MeasurementSystem } from "@norish/shared/contracts";
+import defaultUnits from "@norish/config/units.default.json" with { type: "json" };
 
 import type { MultiWordUnit } from "./unit-localization";
 import { isIngredientHeading, lineNamesNoFood } from "./ingredient-text";
@@ -55,29 +56,29 @@ function toLine(parsed: ParsedText, units: UnitsMap, headings = true): Ingredien
     name: headings ? headingOrName(parsed) : parsed.description,
   };
 
-  return line.amount != null && line.unit == null ? withLeadingMeasure(line, units) : line;
+  return line.amount != null && line.unit == null ? withLeadingMeasure(line) : line;
 }
 
 /** "150 ltr Milch": a first word naming a mass or volume the map lacks, as written, is the unit. */
-function withLeadingMeasure(line: IngredientLine, units: UnitsMap): IngredientLine {
+function withLeadingMeasure(line: IngredientLine): IngredientLine {
   const text = line.name.trim();
   const at = text.search(/\s/);
   const word = at < 0 ? text : text.slice(0, at);
   const rest = at < 0 ? "" : text.slice(at).trimStart();
 
-  return measureBeyondMap(word, units) && /^[\p{L}\p{N}(]/u.test(rest)
+  return measureBeyondMap(word) && /^[\p{L}\p{N}(]/u.test(rest)
     ? { ...line, unit: word, name: rest }
     : line;
 }
 
-/** A word naming a mass or volume (`resolveUnit`) that the units map has no entry for: "ltr". */
-function measureBeyondMap(word: string, units: UnitsMap): boolean {
+/** A word naming a mass or volume (`resolveUnit`) that the shipped units map lacks: "ltr", "mg". */
+function measureBeyondMap(word: string): boolean {
   const family = resolveUnit(word)?.family;
 
   return (
     (family === "mass" || family === "volume") &&
     !/\s/.test(word) &&
-    !Object.hasOwn(units, storedUnit(word, units) ?? "")
+    !Object.hasOwn(defaultUnits, storedUnit(word, defaultUnits) ?? "")
   );
 }
 
@@ -265,7 +266,7 @@ function unitFromParse<L extends StoredLine>(line: L, units: UnitsMap): L | null
   // A measure word the map lacks was read only at the very front ("ltr Milch", not "-2 ltr Milch").
   if (
     !Object.hasOwn(units, read.unit) &&
-    !(read.amountMax == null && measureBeyondMap(read.unit, units))
+    !(read.amountMax == null && measureBeyondMap(read.unit))
   ) {
     return null;
   }
