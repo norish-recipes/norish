@@ -6,12 +6,12 @@
 
 **Status:** ready-for-agent
 
-- [ ] `@norish/shared/lib/ingredient-line.ts` exports `parseIngredientLines(lines, units)` and `parseIngredientLine(text, units)`.
+- [x] `@norish/shared/lib/ingredient-line.ts` exports `parseIngredientLines(lines, units)` and `parseIngredientLine(text, units)`.
   - Each returns `{ amount, amountMax, unit, name }` with headings as `"# Title"`, using the one heading rule (`headingOrName`).
   - `amountMax` stays null until ticket 03.
   - `parseIngredientWithDefaults` stays exported until ticket 02 moves the last caller.
-- [ ] Fluid ounce joins `units.default.json` in every language, so "2 fl. oz. bourbon" is 2 fluid ounces, not 2 bottles.
-- [ ] These call the module:
+- [x] Fluid ounce joins `units.default.json` in every language, so "2 fl. oz. bourbon" is 2 fluid ounces, not 2 bottles.
+- [x] These call the module:
   - JSON-LD and scraper import (`parseIngredients`);
   - both halves of AI extraction;
   - paste import;
@@ -19,17 +19,23 @@
   - Mealie's unstructured rows;
   - the recipe editor (`parseIngredientRow`);
   - `lineFoodText`.
-- [ ] The editor holds unit ids in its line state (`editorIngredientsOf`). It translates them only in the row text and the step chips (`seedIngredientRows`, `stepChipLabel`, `step-ingredient-chips.tsx`), and `detectFormSystem` reads ids without re-parsing. A typed "For the sauce:" saves as a heading.
-- [ ] Mealie and Tandoor structured units go through `normalizeUnit` before `inferSystemUsedFromParsed`; Tandoor loads the units map.
-- [ ] `determine-recipe-system.ts` votes by unit id, with every word it recognises today still voting through its id.
-- [ ] `headingOf` is kept for archive steps only.
-- [ ] `getUnitsForNormalization` is gone.
-- [ ] `attachIngredientsToRecipeByInputTx` stores `null` for no unit.
-- [ ] A golden-lines fixture table in several languages drives the module's test. It includes:
+- [x] The editor holds unit ids in its line state (`editorIngredientsOf`). It translates them only in the row text and the step chips (`seedIngredientRows`, `stepChipLabel`, `step-ingredient-chips.tsx`), and `detectFormSystem` reads ids without re-parsing. A typed "For the sauce:" saves as a heading.
+- [x] Mealie and Tandoor structured units go through `normalizeUnit` before `inferSystemUsedFromParsed`; Tandoor loads the units map.
+- [x] `determine-recipe-system.ts` votes by unit id, with every word it recognises today still voting through its id.
+- [x] `headingOf` is kept for archive steps only.
+- [x] `getUnitsForNormalization` is gone.
+- [x] `attachIngredientsToRecipeByInputTx` stores `null` for no unit.
+- [x] A golden-lines fixture table in several languages drives the module's test. It includes:
   - "kleine" and "n. B.";
   - "Type 405" and "2% milk";
   - numbered headings and list markers;
   - "fl. oz." and "m.-große" as it parses today.
-- [ ] Each path's tests show it stores what the module returns; existing tests pass.
+- [x] Each path's tests show it stores what the module returns; existing tests pass.
 
 ## Comments
+
+- 2026-12-04 (implementer): `inferSystemUsed(lines)` votes by `{ unit }`; a word the map lacks votes through the parser's own id (`libraryUnitId`, so "qt" stays US). One `getUnits` now lives in `db/repositories/units.ts`; the server-config loader re-exports it. `parseIngredientLines` returns headings with amount and unit null.
+- Intended changes in what paths store: archive text imports, the AI US half and Mealie unstructured rows store a units-map id or the word as written instead of the parser library's id (a map-less "pint"/"meter" is now "pt"/"m."); "2 fl. oz." is `fluid_ounce`, not bottle (an admin-overridden units map gets it only by adding it); creates store `null`, not `""`, for no unit; paste, Mealie and the editor now apply the heading rule ("For the sauce:" → "# For the sauce"), and archives move from `headingOf` to it ("For the topping" becomes a heading, "Sauce, optional:" stays a name, "#Foo" becomes "# Foo").
+- The editor's typed rows now save unit ids (they saved the typed word, which the server normalised to the same id); step chips pick the unit's plural by the chip's amount.
+- Doc item for ticket 06: release notes on fluid ounce and on headings in paste/editor/archive imports.
+
