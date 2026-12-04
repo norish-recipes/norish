@@ -2,6 +2,10 @@
 
 import { describe, expect, it, vi } from "vitest";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
+import defaultUnits from "@norish/config/units.default.json";
+import { getUnits } from "@norish/shared-server/config/server-config-loader";
+import { GOLDEN_LINES } from "@norish/shared/__tests__/lib/golden-lines";
 import { BUILT_IN_CATEGORIES } from "@norish/shared/lib/categories";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 
@@ -154,6 +158,28 @@ describe("preparePasteImport", () => {
     );
 
     expect(result.structuredRecipes?.[0]?.recipe.url).toBe("https://example.com/linked-recipe");
+  });
+
+  it("stores a pasted recipe's lines as the shared parse reads them", async () => {
+    const { preparePasteImport } = await import("../../src/paste-import/parser");
+
+    vi.mocked(getUnits).mockResolvedValueOnce(defaultUnits as UnitsMap);
+
+    const result = await preparePasteImport(
+      JSON.stringify({
+        title: "Golden",
+        ingredients: GOLDEN_LINES.map(({ text }) => text),
+        steps: ["Cook"],
+      }),
+      false,
+      BUILT_IN_CATEGORIES
+    );
+
+    expect(
+      result.structuredRecipes?.[0]?.recipe.recipeIngredients?.map(
+        ({ amount, unit, ingredientName }) => ({ amount, unit, name: ingredientName })
+      )
+    ).toEqual(GOLDEN_LINES.map(({ line: { amountMax: _, ...line } }) => line));
   });
 
   it("normalizes YAML aliases, tags, and source URL", async () => {
