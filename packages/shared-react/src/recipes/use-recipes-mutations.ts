@@ -10,6 +10,7 @@ import type {
   MeasurementSystem,
   RecipeDashboardDTO,
 } from "@norish/shared/contracts";
+import { rangeTop } from "@norish/shared/lib/ingredient-line";
 import { primaryRecipeImage } from "@norish/shared/lib/recipe-media";
 
 import type { HouseholdMark } from "../offline/optimistic-updates";
@@ -184,6 +185,10 @@ function optimisticIngredients(
     ingredientId: ingredient.ingredientId ?? null,
     ingredientName: ingredient.ingredientName ?? "",
     amount: toNullableNumber(ingredient.amount),
+    amountMax: rangeTop(
+      toNullableNumber(ingredient.amount),
+      toNullableNumber(ingredient.amountMax)
+    ),
     unit: ingredient.unit ?? null,
     order: toNumber(ingredient.order, index),
     systemUsed: ingredient.systemUsed ?? systemUsed,

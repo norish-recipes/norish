@@ -290,6 +290,27 @@ describe("useRecipesMutations", () => {
       ]);
     });
 
+    it("shows a line's range at once, and a line without one as one amount", async () => {
+      const updated = await update(
+        {},
+        {
+          recipeIngredients: [
+            { ingredientName: "oil", amount: 1, amountMax: 2, order: 0 },
+            { ingredientName: "salt", amount: 1, amountMax: 1, order: 1 },
+            { ingredientName: "pepper", amount: 1, order: 2 },
+          ],
+        }
+      );
+
+      expect(
+        updated?.recipeIngredients.map(({ amount, amountMax }) => [amount, amountMax])
+      ).toEqual([
+        [1, 2],
+        [1, null],
+        [1, null],
+      ]);
+    });
+
     const opened = () => queryClient.getQueryData<FullRecipeDTO>(detailKey("recipe-1"));
 
     it("keeps the version the server gave, and sends the one the edit was made on", async () => {

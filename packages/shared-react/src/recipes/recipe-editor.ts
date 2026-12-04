@@ -14,6 +14,8 @@ export interface ParsedIngredient {
   version?: number;
   ingredientName: string;
   amount: number | null;
+  /** A range's upper amount; null or absent for one amount. */
+  amountMax?: number | null;
   unit: string | null;
   order: number;
   systemUsed: MeasurementSystem;
@@ -140,6 +142,7 @@ export function editorIngredientsOf(recipe: FullRecipeDTO): ParsedIngredient[] {
       version: ing.version,
       ingredientName: ing.ingredientName,
       amount: ing.amount,
+      amountMax: ing.amountMax ?? null,
       unit: ing.unit || null,
       order: ing.order,
       systemUsed: ing.systemUsed,
@@ -318,6 +321,7 @@ export function recipeFormPayload(
       ingredientName: ing.ingredientName,
       ingredientId: null,
       amount: ing.amount,
+      amountMax: ing.amountMax ?? null,
       unit: ing.unit,
       order: idx,
       systemUsed: ing.systemUsed,

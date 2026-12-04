@@ -381,11 +381,53 @@ describe("unit ids in the editor", () => {
 
       expect(ingredientRowsToLines(rows, units, "metric")[0]).toMatchObject({
         amount: line.amount,
+        amountMax: line.amountMax,
         unit: line.unit,
         ingredientName: line.name,
       });
     }
   );
+
+  it("shows a range in the row text, its unit in the upper amount's plural, and keeps it", () => {
+    const english = createUnitFormatter({ locale: "en", units }).formatUnitOnly;
+    const range = { ...oil, amount: 1, amountMax: 2 };
+    const cups = {
+      ...oil,
+      amount: 0.5,
+      amountMax: 1,
+      unit: "cup",
+      ingredientName: "milk",
+      order: 1,
+    };
+    const rows = seedIngredientRows([range, cups], german, "fraction");
+
+    expect(rows.map((row) => row.text)).toEqual(["1–2 EL Öl", "½–1 Tasse milk", ""]);
+    expect(seedIngredientRows([{ ...range, unit: "cup" }], english)[0]?.text).toBe("1–2 cups Öl");
+    expect(ingredientRowsToLines(rows, units, "metric")).toEqual([range, cups]);
+    // An edited row's range is read back by the shared parse, the fraction too.
+    expect(
+      ingredientRowsToLines(typeIngredientRow(rows, 1, "½–1 Tasse Milch"), units, "metric")[1]
+    ).toMatchObject({ amount: 0.5, amountMax: 1, unit: "cup", ingredientName: "Milch" });
+    expect(
+      ingredientRowsToLines(typeIngredientRow(rows, 0, "1–3 EL Öl"), units, "metric")[0]
+    ).toMatchObject({ amount: 1, amountMax: 3, unit: "tablespoon" });
+    expect(
+      ingredientRowsToLines(typeIngredientRow(rows, 0, "3 EL Öl"), units, "metric")[0]
+    ).toMatchObject({ amount: 3, amountMax: null });
+  });
+
+  it("saves every line's upper amount, null for one without a range", () => {
+    const form = seededForm();
+    const payload = valid({
+      ...form,
+      ingredients: [
+        { ...form.ingredients[0]!, amount: 1, amountMax: 2 },
+        ...form.ingredients.slice(1),
+      ],
+    });
+
+    expect(payload.recipeIngredients.map((ing) => ing.amountMax)).toEqual([2, null, null, null]);
+  });
 
   it("stores an edited row as the shared parse reads it", () => {
     const rows = typeIngredientRow(seedIngredientRows([oil], german), 0, "3 EL Öl");

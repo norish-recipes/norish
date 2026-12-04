@@ -63,8 +63,13 @@ export function seedIngredientRows(
     ...ingredients.map((ing) => {
       const parts: string[] = [];
 
-      if (ing.amount !== null) parts.push(editableAmount(ing.amount, mode, ing.unit));
-      if (ing.unit) parts.push(unitLabel(ing.unit, ing.amount));
+      if (ing.amount !== null) {
+        const upper =
+          ing.amountMax == null ? "" : `–${editableAmount(ing.amountMax, mode, ing.unit)}`;
+
+        parts.push(`${editableAmount(ing.amount, mode, ing.unit)}${upper}`);
+      }
+      if (ing.unit) parts.push(unitLabel(ing.unit, ing.amountMax ?? ing.amount));
       if (ing.ingredientName) parts.push(ing.ingredientName);
 
       const text = parts.join(" ");
@@ -128,6 +133,7 @@ export function parseIngredientRow(
     version: row.version,
     ingredientName: line?.name || trimmed,
     amount: line?.amount || null,
+    amountMax: line?.amountMax ?? null,
     unit: line?.unit ?? null,
     order,
     systemUsed,
