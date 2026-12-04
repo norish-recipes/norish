@@ -162,7 +162,9 @@ export type StoredLine = Pick<IngredientLine, "amount" | "unit" | "name"> & {
  * to the unit, an old unit id to today's; anything the split doesn't prove is left as it is.
  */
 export function fromOlderRelease<L extends StoredLine>(line: L, units: UnitsMap): L {
-  const { amount, unit, name } = line;
+  const { unit, name } = line;
+  // A numeric column reads as a string ("1.000"); anything that isn't a number is left alone.
+  const amount = line.amount == null ? null : Number(String(line.amount).trim() || NaN);
 
   // A range is stored only by this release.
   if (line.amountMax != null || isIngredientHeading(name) || /[\r\n]/.test(name)) return line;
@@ -171,10 +173,9 @@ export function fromOlderRelease<L extends StoredLine>(line: L, units: UnitsMap)
 
     return id === unit ? line : { ...line, unit: id };
   }
+  if (amount != null && !Number.isFinite(amount)) return line;
   const read =
-    amount != null && Number.isFinite(amount)
-      ? unitFromParse(line, units)
-      : vagueUnitFromParse(line, units);
+    amount != null ? unitFromParse(line, amount, units) : vagueUnitFromParse(line, units);
 
   return read &&
     lineNamesNoFood({ text: name, amount }) === lineNamesNoFood({ text: read.name, amount })
@@ -209,11 +210,20 @@ function foodAfterUnit(
   if (!!remnant !== range) return null;
   const rest = remnant ? text.slice(remnant[0].length - 1) : text;
   const words = [...rest.matchAll(/\S+/g)];
+  const isOf = (at: number) => /^of$/i.test(words[at]?.[0] ?? "");
+  // The food starts with a letter or "(", and not with another unit word ("EL TL Salz").
   const same = (at: number) => {
     const own = rest.slice(words[at]!.index).trim();
+    const first = words[at]![0];
 
-    return /^[\p{L}\p{N}(]/u.test(own) && collapsed(own) === collapsed(food) ? own : null;
+    return /^[\p{L}(]/u.test(own) &&
+      !Object.hasOwn(units, normalizeUnit(first, units)) &&
+      collapsed(own) === collapsed(food)
+      ? own
+      : null;
   };
+
+  if (longestUnitAtFront(rest, units).some((id) => id !== unit)) return null;
 
   for (let count = 1; count < words.length; count++) {
     const written = words
@@ -222,21 +232,49 @@ function foodAfterUnit(
       .join(" ");
 
     if (written !== unit && storedUnit(written, units) !== unit) continue;
-    const of = /^of$/i.test(words[count]![0]) && count + 1 < words.length ? same(count + 1) : null;
+    if (!isOf(count)) return same(count);
 
-    return same(count) ?? of;
+    // One "of", then a food that is neither empty nor another "of".
+    return count + 1 < words.length && !isOf(count + 1) ? same(count + 1) : null;
   }
 
   return null;
 }
 
+/** The units whose longest spelling in the map opens `text`, compared word by word. */
+function longestUnitAtFront(text: string, units: UnitsMap): string[] {
+  const words = text.split(/\s+/).map(foldUnitWord);
+  let longest = 0;
+  let ids: string[] = [];
+
+  for (const [id, { short, plural, alternates }] of Object.entries(units)) {
+    const spellings = [id, ...short.map((form) => form.name), ...plural.map((form) => form.name)];
+
+    for (const spelling of [...spellings, ...(alternates ?? [])]) {
+      const parts = spelling.trim().split(/\s+/);
+
+      if (
+        parts.length < longest ||
+        parts.length > words.length ||
+        parts.some((part, at) => foldUnitWord(part) !== words[at])
+      ) {
+        continue;
+      }
+      ids = parts.length > longest ? [id] : [...ids, id];
+      longest = parts.length;
+    }
+  }
+
+  return ids;
+}
+
 const collapsed = (text: string) => withDecimalPoints(text).replace(/\s+/g, " ").trim();
 
 /** "1 | – | EL Austernsauce": the parse of amount and name, where the name splits as written. */
-function unitFromParse<L extends StoredLine>(line: L, units: UnitsMap): L | null {
-  const read = parseIngredientLine(`${line.amount} ${line.name}`, units);
+function unitFromParse<L extends StoredLine>(line: L, amount: number, units: UnitsMap): L | null {
+  const read = parseIngredientLine(`${amount} ${line.name}`, units);
 
-  if (!read?.unit || read.amount !== line.amount || !Object.hasOwn(units, read.unit)) return null;
+  if (!read?.unit || read.amount !== amount || !Object.hasOwn(units, read.unit)) return null;
   const name = foodAfterUnit(
     line.name,
     { unit: read.unit, food: read.name, range: read.amountMax != null },

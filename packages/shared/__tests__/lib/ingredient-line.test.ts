@@ -238,6 +238,11 @@ describe("fromOlderRelease", () => {
     ["a first word the parse didn't read as the unit: gr.", stored(1, null, "gr. Tasse")],
     ["a vague line that opens with a number", stored(null, null, "0 n. B. Salz")],
     ["a vague line that is a heading", stored(null, null, "n. B. Soße:")],
+    ['a unit with "of" and nothing', stored(1, null, "cup of")],
+    ['a vague unit with "of" and nothing', stored(null, null, "handful of")],
+    ['"of of"', stored(1, null, "cup of of milk")],
+    ["a food that starts with a digit", stored(1, null, "EL 200g")],
+    ["a food that starts with a unit word", stored(1, null, "EL TL Salz")],
     ["a range, which only this release stores", { ...stored(2, null, "ml 300ml"), amountMax: 300 }],
   ])("leaves %s alone", (_case, line) => {
     expect(fromOlderRelease(line, units)).toBe(line);
@@ -256,6 +261,46 @@ describe("fromOlderRelease", () => {
     const line = stored(1, null, "can of chickpeas");
 
     expect(fromOlderRelease(line, withoutCan)).toBe(line);
+  });
+
+  it("leaves a line behind a longer spelling of another unit than the parse's", () => {
+    const withSpoons: UnitsMap = {
+      ...units,
+      teaspoon: { ...units.teaspoon!, alternates: [...units.teaspoon!.alternates, "c. à c."] },
+      tablespoon: {
+        ...units.tablespoon!,
+        alternates: [...units.tablespoon!.alternates, "c. à s."],
+      },
+    };
+
+    // The parse reads these as a cup: it matches a multi-word unit only as spelled, dots and all.
+    for (const name of ["c à c sel", "c. à s d'huile"]) {
+      const line = stored(1, null, name);
+
+      expect(fromOlderRelease(line, withSpoons)).toBe(line);
+    }
+  });
+
+  it("reads a numeric string as its number, and leaves anything else", () => {
+    const line = (amount: unknown, name: string) => ({ ...stored(null, null, name), amount });
+    const pinch = line("1.000", "Prise Salz") as StoredLine;
+    const tablespoon = line("1.000", "EL Öl") as StoredLine;
+
+    // As the number 1 reads it, with the stored amount kept.
+    expect(fromOlderRelease(pinch, units)).toEqual({ ...pinch, unit: "pinch", name: "Salz" });
+    expect(fromOlderRelease(stored(1, null, "Prise Salz"), units)).toEqual(
+      stored(1, "pinch", "Salz")
+    );
+    expect(fromOlderRelease(tablespoon, units)).toEqual({
+      ...tablespoon,
+      unit: "tablespoon",
+      name: "Öl",
+    });
+    for (const amount of ["", "abc", "NaN"]) {
+      const odd = line(amount, "EL Öl") as StoredLine;
+
+      expect(fromOlderRelease(odd, units)).toBe(odd);
+    }
   });
 
   it("maps an old unit id, and keeps one the map can't place", () => {

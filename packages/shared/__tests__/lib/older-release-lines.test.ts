@@ -32,7 +32,7 @@ const isMapUnit = (unit: string | null | undefined) => !!unit && Object.hasOwn(u
 const foodFold = (text: string) => foldName(text.replace(/(\d),(\d)/g, "$1.$2"));
 
 /** Lines the readers read a unit from that the upgrade leaves alone: their name doesn't split as
- * written into unit words and a food, or the parse's amount isn't the stored one. */
+ * written into unit words and a food, the food starts with a digit, or the amounts differ. */
 const LEFT_ALONE = [
   [2, "-1 cups milk"],
   [1, "(14-oz) can tomatoes"],
@@ -40,6 +40,7 @@ const LEFT_ALONE = [
   [1, "-2EL Öl"],
   [100, "g #foo"],
   [0, "EL Öl"],
+  [1, "cup 2% milk"],
 ] as const;
 
 const isLeftAlone = ({ amount, name }: FrozenLine["stored"]) =>
@@ -73,7 +74,7 @@ describe("fromOlderRelease reads a stored line as the readers before 0.28 did, o
         expect(out.unit).toBe(read.parsedUnit);
         expect(foodFold(out.name)).toBe(foodFold(read.foodText));
       } else {
-        // A first word nutrition read as a mass or volume, which the parse now stores.
+        // A first word nutrition read as a mass or volume, a spelling in the map.
         expect(measured).toBe(true);
         expect(resolveUnit(out.unit)?.id).toBe(read.nutritionUnit);
         expect(out.name).toBe(words.slice(1).join(" "));
