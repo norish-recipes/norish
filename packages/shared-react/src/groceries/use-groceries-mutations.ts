@@ -5,7 +5,7 @@ import type { GroceryDto, RecurringGroceryDto } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import { recurrencePatternOf } from "@norish/shared/contracts/recurrence";
 import { bySortOrder } from "@norish/shared/lib/grocery-grouping";
-import { parseGroceryLine, storedUnit } from "@norish/shared/lib/ingredient-line";
+import { parseEditedGroceryLine, storedUnit } from "@norish/shared/lib/ingredient-line";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
 import { calculateNextOccurrence, getTodayString } from "@norish/shared/lib/recurrence/calculator";
@@ -343,16 +343,6 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const { units } = useUnitsQuery();
   const { showError, toast } = usePlatform();
   const listKey = trpc.groceries.list.queryKey();
-  // The line as the server stores it, unit id included, so the optimistic row matches its answer.
-  const parse = (raw: string) => {
-    const { name, amount, unit } = parseGroceryLine(raw, units) ?? {
-      name: raw.trim(),
-      amount: null,
-      unit: null,
-    };
-
-    return { name, amount, unit };
-  };
 
   // The list stays stale after a cancelled read, so the next mount or focus reads it again.
   const setGroceriesData = (
@@ -364,6 +354,18 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const held = () => queryClient.getQueryData<GroceriesData>(listKey);
   const versionOf = (rows: Array<{ id: string; version: number }>, id: string) =>
     rows.find((row) => row.id === id)?.version ?? 1;
+  // The line as the server stores it, read against the row it edits, so the optimistic row
+  // matches its answer.
+  const parse = (raw: string, groceryId?: string) => {
+    const row = held()?.groceries.find((grocery) => grocery.id === groceryId);
+    const { name, amount, unit } = parseEditedGroceryLine(raw, row, units) ?? {
+      name: raw.trim(),
+      amount: null,
+      unit: null,
+    };
+
+    return { name, amount, unit };
+  };
   const groceryVersion = (id: string) => versionOf(held()?.groceries ?? [], id);
   const recurringVersion = (id: string) => versionOf(held()?.recurringGroceries ?? [], id);
   const withVersions = (ids: string[]) => ids.map((id) => ({ id, version: groceryVersion(id) }));
@@ -540,7 +542,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const updateOptions = trpc.groceries.update.mutationOptions({
     ...inOrder,
     onMutate: ({ groceryId, raw, storeId, purchaseAmount }) => {
-      const edit = parse(raw);
+      const edit = parse(raw, groceryId);
 
       return writeOver((prev) => ({
         ...prev,
@@ -568,7 +570,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const detachRecurringOptions = trpc.groceries.detachRecurring.mutationOptions({
     ...inOrder,
     onMutate: ({ recurringGroceryId, groceryId, raw, storeId, purchaseAmount }) => {
-      const edit = parse(raw);
+      const edit = parse(raw, groceryId);
 
       return writeOver((prev) => ({
         ...prev,
@@ -775,7 +777,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
 
       return;
     }
-    const { name, amount, unit } = parse(raw);
+    const { name, amount, unit } = parse(raw, groceryId);
 
     mutateUpdateRecurring({
       ...versions,

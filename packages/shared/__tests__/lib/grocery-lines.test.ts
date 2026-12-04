@@ -105,6 +105,16 @@ describe("editedIngredientOf", () => {
     expect(edit(text, { amount: 200, unit: "gram", ingredientName: "flour" })).toEqual(expected);
   });
 
+  // A unit the units map doesn't know stays the line's while the text still opens with it.
+  it.each([
+    ["3 Trays", { amount: 3, unit: "Trays", name: "eggs" }],
+    ["3 Trays eggs", { amount: 3, unit: "Trays", name: "eggs" }],
+    ["Trays brown eggs", { amount: 2, unit: "Trays", name: "brown eggs" }],
+    ["3 Crates eggs", { amount: 3, unit: null, name: "Crates eggs" }],
+  ])("reads %j on the line 2 Trays eggs", (text, expected) => {
+    expect(edit(text, { amount: 2, unit: "Trays", ingredientName: "eggs" })).toEqual(expected);
+  });
+
   it("falls back to the line's name when only an amount is left", () => {
     expect(edit("4", { unit: null })).toEqual({ amount: 4, unit: null, name: "olive oil" });
   });

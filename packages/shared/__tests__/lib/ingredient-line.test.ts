@@ -4,6 +4,7 @@ import type { UnitsMap } from "@norish/config/zod/server-config";
 import defaultUnits from "@norish/config/units.default.json";
 import {
   libraryUnitWords,
+  parseEditedGroceryLine,
   parseGroceryLine,
   parseIngredientLine,
   parseIngredientLines,
@@ -23,6 +24,26 @@ describe("parseIngredientLine, golden lines", () => {
 describe("parseGroceryLine, golden lines", () => {
   it.each(GOLDEN_LINES)("$lang: $text", ({ text, line, grocery }) => {
     expect(parseGroceryLine(text, units)).toEqual(grocery ?? line);
+  });
+});
+
+describe("parseEditedGroceryLine", () => {
+  const trays = { unit: "Trays", name: "eggs" };
+
+  // A unit the map doesn't know stays the line's while the text still opens with it.
+  it.each([
+    ["3 Trays eggs", trays, { amount: 3, unit: "Trays", name: "eggs" }],
+    ["3 trays eggs", trays, { amount: 3, unit: "Trays", name: "eggs" }],
+    ["3 Trays", trays, { amount: 3, unit: "Trays", name: "eggs" }],
+    ["2 Trays brown eggs", trays, { amount: 2, unit: "Trays", name: "brown eggs" }],
+    ["3 Traysful eggs", trays, { amount: 3, unit: null, name: "Traysful eggs" }],
+    ["3 Crates eggs", trays, { amount: 3, unit: null, name: "Crates eggs" }],
+    ["3 packs eggs", trays, { amount: 3, unit: "pack", name: "eggs" }],
+    ["3 Trays eggs", { unit: "gram", name: "eggs" }, { amount: 3, unit: null, name: "Trays eggs" }],
+    ["3 Trays eggs", { unit: null, name: "eggs" }, { amount: 3, unit: null, name: "Trays eggs" }],
+    ["3 Trays eggs", undefined, { amount: 3, unit: null, name: "Trays eggs" }],
+  ])("reads %j on the line %j", (text, line, expected) => {
+    expect(parseEditedGroceryLine(text, line, units)).toEqual({ ...expected, amountMax: null });
   });
 });
 

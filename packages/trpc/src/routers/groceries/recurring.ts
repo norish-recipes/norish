@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { IngredientRef } from "@norish/db/repositories/ingredient-aliases";
 import type { CreatedRecurringGroceries } from "@norish/db/repositories/recurring-groceries";
 import type { RecurringGroceryDto } from "@norish/shared/contracts";
-import { lockGroceryList } from "@norish/db";
+import { getGroceriesByIds, lockGroceryList } from "@norish/db";
 import { withTransaction } from "@norish/db/drizzle";
 import {
   checkRecurringGrocery,
@@ -29,7 +29,7 @@ import {
   DetachRecurringGroceryInputSchema,
   PurchaseAmountSchema,
 } from "@norish/shared/contracts/zod";
-import { parseGroceryLine, storedUnit } from "@norish/shared/lib/ingredient-line";
+import { parseEditedGroceryLine, storedUnit } from "@norish/shared/lib/ingredient-line";
 import { calculateNextOccurrence, getTodayString } from "@norish/shared/lib/recurrence/calculator";
 
 import type { GroceryProcedureContext } from "./groceries-helpers";
@@ -341,7 +341,8 @@ const detachRecurring = authedProcedure
         if (storeId) await assertStoreAccess(ctx, storeId);
 
         const units = await getUnits();
-        const parsedIngredient = parseGroceryLine(raw, units);
+        const [stored] = await getGroceriesByIds([groceryId], ctx.householdId);
+        const parsedIngredient = parseEditedGroceryLine(raw, stored, units);
 
         if (!parsedIngredient) {
           throw new TRPCError({

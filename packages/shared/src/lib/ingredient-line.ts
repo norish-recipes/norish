@@ -100,6 +100,25 @@ export function parseGroceryLine(text: string, units: UnitsMap): IngredientLine 
   return parsed ? { ...toLine(parsed, units), name: parsed.description } : null;
 }
 
+/** Text edited from `line`: a unit the map doesn't know stays the line's while the text still
+ * opens with it ("3 Trays eggs" on 2 Trays eggs); otherwise the text is a full new line. */
+export function parseEditedGroceryLine(
+  text: string,
+  line: { unit: string | null; name: string | null } | undefined,
+  units: UnitsMap
+): IngredientLine | null {
+  const parsed = parseGroceryLine(text, units);
+  const unit = line?.unit;
+
+  if (!parsed || parsed.unit != null || !unit || Object.hasOwn(units, unit)) return parsed;
+  const head = parsed.name.slice(0, unit.length);
+  const rest = parsed.name.slice(unit.length);
+
+  if (foldUnitWord(head) !== foldUnitWord(unit) || /^\S/.test(rest)) return parsed;
+
+  return { ...parsed, unit, name: rest.trim() || line.name || parsed.name };
+}
+
 /** The parser's own id for a unit word the units map may not know ("qt" is "quart"), or null. */
 export function libraryUnitId(word: string): string | null {
   const folded = foldUnitWord(word);

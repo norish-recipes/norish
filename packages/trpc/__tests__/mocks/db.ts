@@ -9,7 +9,7 @@ export const createGroceries = vi.fn();
 export const updateGroceries = vi.fn();
 export const deleteGroceryByIds = vi.fn();
 export const ownGroceryIds = vi.fn();
-export const getGroceriesByIds = vi.fn();
+export const getGroceriesByIds = vi.fn(async (): Promise<unknown[]> => []);
 export const getGroceryRecipeLine = vi.fn();
 export const getRecipeInfoForGroceries = vi.fn();
 export const lockGroceryList = vi.fn();

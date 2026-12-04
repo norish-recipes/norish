@@ -1,7 +1,7 @@
 import type { UnitsMap } from "@norish/config/zod/server-config";
 
 import type { LineWithFoods } from "./line-foods";
-import { parseGroceryLine } from "./ingredient-line";
+import { parseEditedGroceryLine } from "./ingredient-line";
 import { linkedRecipeIds } from "./recipe-links";
 import { VAGUE_UNITS } from "./spelling-keys";
 
@@ -45,7 +45,8 @@ export function editedIngredientOf(
   units: UnitsMap
 ): EditedIngredient {
   const kept = { amount: fallback.amount ?? null, unit: fallback.unit ?? null };
-  const measure = parseGroceryLine(`${value} ${STAND_IN_FOOD}`, units);
+  const edited = { unit: kept.unit, name: fallback.ingredientName };
+  const measure = parseEditedGroceryLine(`${value} ${STAND_IN_FOOD}`, edited, units);
 
   if (measure?.name === STAND_IN_FOOD) {
     const vague = measure.unit != null && VAGUE_UNITS.has(measure.unit);
@@ -57,7 +58,7 @@ export function editedIngredientOf(
     };
   }
 
-  const line = parseGroceryLine(value, units);
+  const line = parseEditedGroceryLine(value, edited, units);
   const name = line?.name.trim() || fallback.ingredientName;
 
   if (line?.amount != null || (line?.unit && VAGUE_UNITS.has(line.unit))) {

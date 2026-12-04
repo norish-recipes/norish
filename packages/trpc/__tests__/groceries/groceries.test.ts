@@ -1177,6 +1177,30 @@ describe("grocery units are stored as unit ids", () => {
     );
   });
 
+  // The row as stored is 2 | Trays | eggs, shown and sent back as "2 Trays eggs".
+  it.each([
+    ["a changed amount", "3 Trays eggs", undefined, { amount: 3 }],
+    ["an unchanged text with a new Store", "2 Trays eggs", crypto.randomUUID(), { amount: 2 }],
+  ])("keeps a unit the map doesn't know on %s", async (_case, raw, storeId, expected) => {
+    const groceryId = crypto.randomUUID();
+
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
+    getGroceriesByIds.mockResolvedValue([
+      createMockGrocery({ id: groceryId, name: "eggs", unit: "Trays", amount: 2 }),
+    ]);
+    updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId, name: "eggs" })]);
+
+    await groceriesProcedures
+      .createCaller(createMockCallerContext(ctx))
+      .update({ groceryId, raw, version: 1, ...(storeId ? { storeId } : {}) });
+
+    expect(updateGroceries).toHaveBeenCalledWith(
+      [expect.objectContaining({ name: "eggs", unit: "Trays", ...expected })],
+      ctx.householdId,
+      TX
+    );
+  });
+
   it("stores a unit the parser knows by the map's id for it, on tRPC and REST", async () => {
     await createGroceriesData(ctx, [
       { id: crypto.randomUUID(), name: "beef", unit: "lbs", amount: 2, isDone: false },

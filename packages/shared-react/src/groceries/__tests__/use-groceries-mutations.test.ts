@@ -2,7 +2,9 @@ import { dehydrate, hydrate } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { PlatformAdapter } from "@norish/shared-react/platform";
+import defaultUnits from "@norish/config/units.default.json";
 import { useGroceriesMutations } from "@norish/shared-react/groceries";
 import {
   createTestQueryClient,
@@ -10,6 +12,7 @@ import {
   fakePlatformAdapter,
   sendRateLimited,
 } from "@norish/shared-react/platform/testing";
+import { parseEditedGroceryLine } from "@norish/shared/lib/ingredient-line";
 import { isQueuedOutboxSignal, markOutboxAdmissionFailed } from "@norish/shared/lib/trpc-errors";
 
 import { markGone, removeGone } from "../use-groceries-mutations";
@@ -484,6 +487,74 @@ describe("useGroceriesMutations", () => {
       expect(list()?.groceries).toEqual([
         expect.objectContaining({ id: "oil", amount: 3, unit: "tablespoon" }),
       ]);
+    });
+
+    describe("a row whose unit the units map doesn't know", () => {
+      const eggs = createMockGrocery({
+        id: "eggs",
+        name: "eggs",
+        unit: "Trays",
+        amount: 2,
+        recurringGroceryId: "r-eggs",
+      });
+      // What the server stores for the text, read against the row as stored.
+      const stored = (raw: string) => {
+        const { name, amount, unit } = parseEditedGroceryLine(raw, eggs, defaultUnits as UnitsMap)!;
+
+        return { name, amount, unit };
+      };
+      const mount = () => {
+        queryClient.setQueryData(
+          ["groceries", "list"],
+          createMockGroceriesData([eggs], [createMockRecurringGrocery({ id: "r-eggs" })])
+        );
+
+        return renderHook(() => useGroceriesMutations(), {
+          wrapper: createTestWrapper(queryClient, adapter),
+        }).result;
+      };
+
+      it("keeps it through an edit, as the server stores it", () => {
+        const result = mount();
+
+        _mockMutations.update.mockImplementationOnce(() => new Promise(() => {}));
+        act(() => result.current.updateGrocery("eggs", "3 Trays eggs"));
+
+        expect(stored("3 Trays eggs")).toEqual({ name: "eggs", amount: 3, unit: "Trays" });
+        expect(list()?.groceries).toEqual([
+          expect.objectContaining({ id: "eggs", ...stored("3 Trays eggs") }),
+        ]);
+      });
+
+      it("keeps it through a detach, as the server stores it", () => {
+        const result = mount();
+
+        _mockMutations.detachRecurring.mockImplementationOnce(() => new Promise(() => {}));
+        act(() => result.current.updateRecurringGrocery("r-eggs", "eggs", "2 Trays eggs", null));
+
+        expect(list()?.groceries).toEqual([
+          expect.objectContaining({ id: "eggs", name: "eggs", amount: 2, unit: "Trays" }),
+        ]);
+        expect(list()?.groceries[0]).toMatchObject(stored("2 Trays eggs"));
+      });
+
+      it("keeps it through a change of the repeat", async () => {
+        const result = mount();
+
+        _mockMutations.updateRecurring.mockImplementationOnce(() => new Promise(() => {}));
+        act(() =>
+          result.current.updateRecurringGrocery("r-eggs", "eggs", "2 Trays eggs", {
+            rule: "week",
+            interval: 2,
+          })
+        );
+        await vi.waitFor(() => expect(_mockMutations.updateRecurring).toHaveBeenCalled());
+
+        expect(_mockMutations.updateRecurring.mock.calls[0]![0]).toMatchObject({
+          data: { name: "eggs", amount: 2, unit: "Trays" },
+        });
+        expect(list()?.groceries[0]).toMatchObject(stored("2 Trays eggs"));
+      });
     });
 
     it("keeps the sort order and version the answer gives a row the new one moved down", async () => {

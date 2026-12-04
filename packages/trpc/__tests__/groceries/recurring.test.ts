@@ -8,7 +8,12 @@ import { recurringGroceriesProcedures } from "@norish/trpc/routers/groceries/rec
 // Import test utilities
 import { createMockCallerContext } from "../calendar/test-utils";
 import { getUnits } from "../mocks/config";
-import { createGroceries, listGroceriesByHousehold, lockGroceryList } from "../mocks/db";
+import {
+  createGroceries,
+  getGroceriesByIds,
+  listGroceriesByHousehold,
+  lockGroceryList,
+} from "../mocks/db";
 import { TX } from "../mocks/drizzle";
 import { resolveGroceryNames } from "../mocks/ingredient-groceries";
 import { groceries } from "../mocks/realtime/groceries";
@@ -750,6 +755,37 @@ describe("recurring groceries procedures", () => {
       expect(resolveGroceryNames).toHaveBeenLastCalledWith(
         [expect.objectContaining({ name: "Eggs:" })],
         expect.anything()
+      );
+    });
+
+    it("keeps a unit the map doesn't know when the text still opens with it", async () => {
+      const groceryId = crypto.randomUUID();
+
+      getGroceriesByIds.mockResolvedValue([
+        createMockGrocery({ id: groceryId, name: "eggs", unit: "Trays", amount: 2 }),
+      ]);
+      detachRecurringGrocery.mockResolvedValue({
+        applied: true,
+        stale: false,
+        value: createMockGrocery({ id: groceryId }),
+      });
+
+      await recurringGroceriesProcedures
+        .createCaller(createMockCallerContext(ctx))
+        .detachRecurring({
+          recurringGroceryId: crypto.randomUUID(),
+          recurringVersion: 1,
+          groceryId,
+          groceryVersion: 1,
+          raw: "2 Trays eggs",
+        });
+
+      expect(detachRecurringGrocery).toHaveBeenCalledWith(
+        ctx.householdId,
+        expect.objectContaining({
+          grocery: expect.objectContaining({ name: "eggs", unit: "Trays", amount: 2 }),
+        }),
+        TX
       );
     });
 
