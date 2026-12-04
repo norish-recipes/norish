@@ -90,6 +90,11 @@ describe("editedIngredientOf", () => {
     ["3 EL Rapsöl", { amount: 3, unit: "tablespoon", name: "Rapsöl" }],
     ["n. B. Salz", { amount: null, unit: "to_taste", name: "Salz" }],
     ["Olive oil:", { amount: 2, unit: "tablespoon", name: "Olive oil:" }],
+    // A typed range buys its upper amount.
+    ["1-3", { amount: 3, unit: "tablespoon", name: "Olivenöl" }],
+    ["1-3 EL", { amount: 3, unit: "tablespoon", name: "Olivenöl" }],
+    ["1–3 EL Olivenöl", { amount: 3, unit: "tablespoon", name: "Olivenöl" }],
+    ["1 bis 3 EL", { amount: 3, unit: "tablespoon", name: "Olivenöl" }],
   ])("reads %j on the line 2 tablespoon Olivenöl", (text, expected) => {
     expect(edit(text, { amount: 2, unit: "tablespoon", ingredientName: "Olivenöl" })).toEqual(
       expected
