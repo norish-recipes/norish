@@ -42,12 +42,12 @@ export function IngredientRows({
   onLinesMoved: (moves: LineMoves) => void;
 }) {
   const intl = useIntl();
-  const { units, emit } = useIngredientLinesChange(systemUsed, onChange);
   const { mode } = useAmountDisplayPreference();
   const { formatUnitOnly } = useUnitFormatter(intl.locale);
   const [rows, setRows] = useState<IngredientRow[]>(() =>
     seedIngredientRows(ingredients, formatUnitOnly, mode)
   );
+  const { units, emit } = useIngredientLinesChange(rows, systemUsed, onChange);
   const [seededLength, setSeededLength] = useState(ingredients.length);
   const trailingRow = useTrailingRow(rows, hasIngredientContent);
 

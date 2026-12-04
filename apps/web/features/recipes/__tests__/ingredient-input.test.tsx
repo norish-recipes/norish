@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
@@ -71,6 +71,55 @@ describe("IngredientInput", () => {
       unit: "cup",
       ingredientName: "Mehl",
     });
+  });
+
+  it("parses a row typed while the units query is paused once they arrive", () => {
+    // A paused or errored first fetch is not loading, yet its map is still empty.
+    unitsQuery.now = { units: {}, isLoading: false };
+    const onChange = vi.fn();
+    const { rerender } = render(<IngredientInput ingredients={[]} onChange={onChange} />);
+    const input = screen.getByPlaceholderText("placeholder");
+
+    fireEvent.change(input, { target: { value: "2 Tassen Mehl" } });
+    fireEvent.blur(input);
+    expect(onChange.mock.lastCall?.[0][0]).toMatchObject({ unit: null });
+
+    unitsQuery.now = { units: defaultUnits as UnitsMap, isLoading: false };
+    rerender(<IngredientInput ingredients={[]} onChange={onChange} />);
+    expect(onChange.mock.lastCall?.[0][0]).toMatchObject({ amount: 2, unit: "cup" });
+  });
+
+  it("parses a pending row with the map that arrived before its delay ran out", () => {
+    vi.useFakeTimers();
+    unitsQuery.now = { units: {}, isLoading: true };
+    const onChange = vi.fn();
+    const { rerender } = render(<IngredientInput ingredients={[]} onChange={onChange} />);
+
+    fireEvent.change(screen.getByPlaceholderText("placeholder"), {
+      target: { value: "2 Tassen Mehl" },
+    });
+    unitsQuery.now = { units: defaultUnits as UnitsMap, isLoading: false };
+    rerender(<IngredientInput ingredients={[]} onChange={onChange} />);
+    act(() => vi.advanceTimersByTime(300));
+
+    expect(onChange.mock.lastCall?.[0][0]).toMatchObject({ amount: 2, unit: "cup" });
+  });
+
+  it("never lets a pending parse write older rows over a blurred newer one", () => {
+    vi.useFakeTimers();
+    unitsQuery.now = { units: defaultUnits as UnitsMap, isLoading: false };
+    const onChange = vi.fn();
+
+    render(<IngredientInput ingredients={[]} onChange={onChange} />);
+    const input = screen.getByPlaceholderText("placeholder");
+
+    fireEvent.change(input, { target: { value: "2 cups flour" } });
+    act(() => vi.advanceTimersByTime(100));
+    fireEvent.change(input, { target: { value: "2 cups flour, sifted" } });
+    fireEvent.blur(input);
+    act(() => vi.advanceTimersByTime(200));
+
+    expect(onChange.mock.lastCall?.[0][0].ingredientName).toContain("sifted");
   });
 
   it("commits the parsed ingredient on blur without waiting out the debounce", () => {
