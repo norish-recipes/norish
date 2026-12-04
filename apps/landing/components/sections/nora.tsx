@@ -5,7 +5,8 @@ import { button } from "../button";
 import { NoraStack } from "../nora-stack";
 
 /** Equal-width halves: the two buttons share a row on a phone and stay the same size. */
-const half = "justify-center max-sm:px-2 max-sm:text-[0.9375rem] max-sm:[&>svg]:hidden";
+const half =
+  "justify-center max-sm:gap-1.5 max-sm:px-2.5 max-sm:text-[0.8125rem] max-sm:leading-tight max-sm:[&>svg]:size-4";
 
 export function Nora() {
   return (
