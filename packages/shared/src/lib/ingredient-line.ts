@@ -210,14 +210,18 @@ function foodAfterUnit(
   if (!!remnant !== range) return null;
   const rest = remnant ? text.slice(remnant[0].length - 1) : text;
   const words = [...rest.matchAll(/\S+/g)];
-  const isOf = (at: number) => /^of$/i.test(words[at]?.[0] ?? "");
-  // The food starts with a letter or "(", and not with another unit word ("EL TL Salz").
+  const bareWord = (word: string) => word.replace(/^\p{P}+|\p{P}+$/gu, "");
+  const isOf = (at: number) => /^of$/i.test(bareWord(words[at]?.[0] ?? ""));
+  const isUnitWord = (word: string) => Object.hasOwn(units, normalizeUnit(word, units));
+  // The food starts with a letter or "(", holds a letter, and not another unit word ("EL TL Salz").
   const same = (at: number) => {
     const own = rest.slice(words[at]!.index).trim();
     const first = words[at]![0];
 
     return /^[\p{L}(]/u.test(own) &&
-      !Object.hasOwn(units, normalizeUnit(first, units)) &&
+      /\p{L}/u.test(own) &&
+      !isUnitWord(first) &&
+      !isUnitWord(bareWord(first)) &&
       collapsed(own) === collapsed(food)
       ? own
       : null;

@@ -253,10 +253,16 @@ describe("fromOlderRelease", () => {
     ["a vague line that opens with a number", stored(null, null, "0 n. B. Salz")],
     ["a vague line that is a heading", stored(null, null, "n. B. Soße:")],
     ['a unit with "of" and nothing', stored(1, null, "cup of")],
+    ['a unit with punctuated "of," and nothing', stored(1, null, "cup of,")],
+    ['a unit with punctuated "of," before food', stored(1, null, "cup of, milk")],
     ['a vague unit with "of" and nothing', stored(null, null, "handful of")],
     ['"of of"', stored(1, null, "cup of of milk")],
+    ['"of" followed by punctuated "of,"', stored(1, null, "cup of of, milk")],
     ["a food that starts with a digit", stored(1, null, "EL 200g")],
     ["a food that starts with a unit word", stored(1, null, "EL TL Salz")],
+    ["a food that starts with a punctuated unit word", stored(1, null, "cup EL, salt")],
+    ["a food that starts with a parenthesised unit word", stored(1, null, "cup (EL) salt")],
+    ["a food containing no letter at all", stored(1, null, "cup (2)")],
     ["a range, which only this release stores", { ...stored(2, null, "ml 300ml"), amountMax: 300 }],
   ])("leaves %s alone", (_case, line) => {
     expect(fromOlderRelease(line, units)).toBe(line);
