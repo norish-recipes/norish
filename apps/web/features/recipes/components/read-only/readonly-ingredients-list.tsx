@@ -10,7 +10,7 @@ import { useLocale } from "next-intl";
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import { useDevicePreference } from "@norish/shared-react/reader";
 import { useAmountDisplayPreference } from "@norish/shared-react/recipes";
-import { formatLineAmount } from "@norish/shared/lib/format-amount";
+import { formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 import { createUnitFormatter } from "@norish/shared/lib/unit-localization";
 
@@ -101,7 +101,7 @@ function ReadonlyIngredientsListContent({
               ingredientName={it.ingredientName}
               interactive={interactive}
               isChecked={checked.has(idx)}
-              unit={it.unit ? formatUnitOnly(it.unit, it.amountMax ?? it.amount) : ""}
+              unit={it.unit ? formatUnitOnly(it.unit, pluralAmount(it)) : ""}
               onToggle={toggle}
             />
           );

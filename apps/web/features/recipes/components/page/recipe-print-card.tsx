@@ -14,7 +14,7 @@ import type {
 } from "@norish/shared/lib/step-ingredients";
 import { addBasePath } from "@norish/shared/lib/base-path";
 import { reconcileCookingTime } from "@norish/shared/lib/cooking-time";
-import { formatLineAmount } from "@norish/shared/lib/format-amount";
+import { formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
 import { formatMinutesHM } from "@norish/shared/lib/helpers";
 import { isIngredientHeading } from "@norish/shared/lib/ingredient-text";
 import { primaryRecipeImage } from "@norish/shared/lib/recipe-media";
@@ -90,7 +90,7 @@ export default function RecipePrintCard({
       <strong>
         {[
           formatLineAmount(amount, amountMax, amountMode, unit),
-          unit ? formatUnitOnly(unit, amountMax ?? amount) : "",
+          unit ? formatUnitOnly(unit, pluralAmount({ amount, amountMax })) : "",
         ]
           .filter(Boolean)
           .join(" ")}

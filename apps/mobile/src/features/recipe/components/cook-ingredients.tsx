@@ -9,7 +9,7 @@ import {
   usePageIngredients,
   useUnitFormatter,
 } from "@norish/shared-react/recipes";
-import { formatLineAmount } from "@norish/shared/lib/format-amount";
+import { formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
 
 import { ingredientRows } from "../utils/recipe-rows";
 import { Line, OptionsMenu, ServingsControl } from "./ingredients-section";
@@ -75,11 +75,7 @@ export function CookIngredients({
               foodId={row.foodId}
               index={row.index}
               name={row.line.ingredientName}
-              unit={
-                row.line.unit
-                  ? formatUnitOnly(row.line.unit, row.line.amountMax ?? row.line.amount)
-                  : ""
-              }
+              unit={row.line.unit ? formatUnitOnly(row.line.unit, pluralAmount(row.line)) : ""}
               onToggle={toggle}
             />
           )

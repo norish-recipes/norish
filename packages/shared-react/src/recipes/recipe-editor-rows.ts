@@ -2,7 +2,7 @@ import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { MeasurementSystem } from "@norish/shared/contracts";
 import type { AmountDisplayMode } from "@norish/shared/lib/format-amount";
 import type { IngredientLine } from "@norish/shared/lib/ingredient-line";
-import { formatAmount } from "@norish/shared/lib/format-amount";
+import { formatAmount, formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
 import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
 import { deriveStepIngredientAmount, toLineAmount } from "@norish/shared/lib/step-ingredients";
 
@@ -42,13 +42,6 @@ export function createIngredientRow(
   return { id: `ing-${nextIngredientRowId++}`, text, ...meta };
 }
 
-/** A row's amount: in `mode`'s fraction where the page shows one, else unrounded, so Save keeps it. */
-function editableAmount(amount: number, mode: AmountDisplayMode | undefined, unit: string | null) {
-  const shown = mode ? formatAmount(amount, mode, unit) : "";
-
-  return /[^\d.-]/.test(shown) ? shown : String(amount);
-}
-
 /** A unit id as the reader sees it, for an amount; "" for none. */
 export type UnitLabel = (unit: string | null | undefined, amount?: number | null) => string;
 
@@ -63,13 +56,11 @@ export function seedIngredientRows(
     ...ingredients.map((ing) => {
       const parts: string[] = [];
 
-      if (ing.amount !== null) {
-        const upper =
-          ing.amountMax == null ? "" : `–${editableAmount(ing.amountMax, mode, ing.unit)}`;
+      // In `mode`'s fractions where the page shows them, else unrounded, so Save keeps it.
+      const amount = formatLineAmount(ing.amount, ing.amountMax, mode, ing.unit, String);
 
-        parts.push(`${editableAmount(ing.amount, mode, ing.unit)}${upper}`);
-      }
-      if (ing.unit) parts.push(unitLabel(ing.unit, ing.amountMax ?? ing.amount));
+      if (amount) parts.push(amount);
+      if (ing.unit) parts.push(unitLabel(ing.unit, pluralAmount(ing)));
       if (ing.ingredientName) parts.push(ing.ingredientName);
 
       const text = parts.join(" ");

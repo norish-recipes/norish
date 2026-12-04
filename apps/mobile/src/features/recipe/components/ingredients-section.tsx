@@ -30,7 +30,7 @@ import {
   useSystemConversion,
   useUnitFormatter,
 } from "@norish/shared-react/recipes";
-import { formatLineAmount } from "@norish/shared/lib/format-amount";
+import { formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
 
 import { usePageRoutes } from "../hooks/use-page-routes";
 import { ingredientRows } from "../utils/recipe-rows";
@@ -224,11 +224,7 @@ export function IngredientsSection() {
               icon={row.icon}
               index={row.index}
               name={row.line.ingredientName}
-              unit={
-                row.line.unit
-                  ? formatUnitOnly(row.line.unit, row.line.amountMax ?? row.line.amount)
-                  : ""
-              }
+              unit={row.line.unit ? formatUnitOnly(row.line.unit, pluralAmount(row.line)) : ""}
               onToggle={toggle}
             />
           )

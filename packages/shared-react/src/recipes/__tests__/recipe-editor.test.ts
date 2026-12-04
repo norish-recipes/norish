@@ -414,6 +414,17 @@ describe("unit ids in the editor", () => {
     expect(
       ingredientRowsToLines(typeIngredientRow(rows, 0, "3 EL Öl"), units, "metric")[0]
     ).not.toHaveProperty("amountMax");
+    // A mixed number spaces the dash, and the row still reads back as the same range.
+    const mixed = seedIngredientRows([{ ...oil, amount: 2.5, amountMax: 5 }], german, "fraction");
+
+    expect(mixed[0]?.text).toBe("2 ½ – 5 EL Öl");
+    expect(
+      ingredientRowsToLines(typeIngredientRow(mixed, 0, "2 ½ – 5 EL Öl"), units, "metric")[0]
+    ).toMatchObject({
+      amount: 2.5,
+      amountMax: 5,
+      unit: "tablespoon",
+    });
   });
 
   it("saves every line's upper amount, null for one without a range", () => {
