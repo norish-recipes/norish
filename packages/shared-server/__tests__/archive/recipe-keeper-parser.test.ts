@@ -315,7 +315,7 @@ describe("Recipe Keeper import", () => {
     expect(dtos[0].steps.map((step: { step: string }) => step.step)).toEqual(["Montate le uova."]);
   });
 
-  it("keeps calories alone when they are the only nutrition supplied", async () => {
+  it("keeps only the nutrition supplied, the rest unknown", async () => {
     const { dtos } = await importBlocks([
       recipeBlock({
         nutrition: `<h3>Nutrizione</h3>
@@ -325,21 +325,38 @@ describe("Recipe Keeper import", () => {
       }),
     ]);
 
-    expect(dtos[0]).toMatchObject({ calories: 224, fat: null, carbs: null, protein: null });
+    expect(dtos[0]).toMatchObject({
+      calories: 224,
+      fat: null,
+      carbs: null,
+      protein: null,
+      nutritionExtras: { sugars: 1.2 },
+    });
   });
 
-  it("reads all four nutrition values", async () => {
+  it("reads every nutrition value Recipe Keeper writes", async () => {
     const { dtos } = await importBlocks([
       recipeBlock({
         nutrition: `
           <meta content="467" itemprop="recipeNutCalories">
           <meta content="12.5" itemprop="recipeNutTotalFat">
+          <meta content="4.2" itemprop="recipeNutSaturatedFat">
+          <meta content="55" itemprop="recipeNutCholesterol">
+          <meta content="620" itemprop="recipeNutSodium">
           <meta content="40" itemprop="recipeNutTotalCarbohydrate">
+          <meta content="3.1" itemprop="recipeNutDietaryFiber">
+          <meta content="6" itemprop="recipeNutSugars">
           <meta content="10.1" itemprop="recipeNutProtein">`,
       }),
     ]);
 
-    expect(dtos[0]).toMatchObject({ calories: 467, fat: "12.5", carbs: "40", protein: "10.1" });
+    expect(dtos[0]).toMatchObject({
+      calories: 467,
+      fat: "12.5",
+      carbs: "40",
+      protein: "10.1",
+      nutritionExtras: { saturatedFat: 4.2, cholesterol: 55, sodium: 620, sugars: 6, fiber: 3.1 },
+    });
   });
 
   it("makes the first photo the main image and puts the rest in the gallery", async () => {

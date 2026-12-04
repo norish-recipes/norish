@@ -4,7 +4,11 @@ import JSZip from "jszip";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 import { parseIsoDuration } from "@norish/shared/lib/helpers";
-import { parseNutritionValue } from "@norish/shared/lib/nutrition-values";
+import {
+  parseMilligrams,
+  parseNutritionValue,
+  recipeNutritionOf,
+} from "@norish/shared/lib/nutrition-values";
 
 import {
   buildRecipeDTO,
@@ -42,7 +46,19 @@ export type RecipeKeeperRecipe = {
   ingredients: string[];
   directions: string[];
   notes: string[];
-  nutrition: { calories: string; fat: string; carbs: string; protein: string };
+  /** Per serving: grams, cholesterol and sodium in milligrams */
+  nutrition: Record<
+    | "calories"
+    | "fat"
+    | "carbs"
+    | "protein"
+    | "saturatedFat"
+    | "cholesterol"
+    | "sodium"
+    | "sugars"
+    | "fiber",
+    string
+  >;
   /** Photo paths inside the export, in Recipe Keeper's order */
   photos: string[];
   /** 1–5, or undefined when unrated (Recipe Keeper writes 0) */
@@ -132,6 +148,11 @@ export function extractRecipeKeeperRecipes(html: string): RecipeKeeperRecipe[] {
           fat: value("recipeNutTotalFat"),
           carbs: value("recipeNutTotalCarbohydrate"),
           protein: value("recipeNutProtein"),
+          saturatedFat: value("recipeNutSaturatedFat"),
+          cholesterol: value("recipeNutCholesterol"),
+          sodium: value("recipeNutSodium"),
+          sugars: value("recipeNutSugars"),
+          fiber: value("recipeNutDietaryFiber"),
         },
         photos: $block
           .find('img[itemprop^="photo"]')
@@ -201,10 +222,7 @@ export async function parseRecipeKeeperRecipeToDTO(
     if (saved) images.push({ image: saved, order: images.length });
   }
 
-  const calories = parseNutritionValue(recipe.nutrition.calories);
-  const fat = parseNutritionValue(recipe.nutrition.fat);
-  const carbs = parseNutritionValue(recipe.nutrition.carbs);
-  const protein = parseNutritionValue(recipe.nutrition.protein);
+  const { nutrition } = recipe;
 
   return {
     dto: carriedLists(
@@ -214,10 +232,19 @@ export async function parseRecipeKeeperRecipeToDTO(
         notes: recipe.notes.join("\n") || undefined,
         // A course that matches a Category is also one; a category is a label only.
         categories: sortSourceCategories(recipe.courses, householdCategories).categories,
-        calories: calories != null ? Math.round(calories) : null,
-        fat: fat != null ? fat.toString() : null,
-        carbs: carbs != null ? carbs.toString() : null,
-        protein: protein != null ? protein.toString() : null,
+        ...recipeNutritionOf({
+          calories: parseNutritionValue(nutrition.calories),
+          fat: parseNutritionValue(nutrition.fat),
+          carbs: parseNutritionValue(nutrition.carbs),
+          protein: parseNutritionValue(nutrition.protein),
+          extras: {
+            saturatedFat: parseNutritionValue(nutrition.saturatedFat),
+            cholesterol: parseMilligrams(nutrition.cholesterol),
+            sodium: parseMilligrams(nutrition.sodium),
+            sugars: parseNutritionValue(nutrition.sugars),
+            fiber: parseNutritionValue(nutrition.fiber),
+          },
+        }),
         images,
       },
       recipe.courses.length + recipe.categories.length > 0
