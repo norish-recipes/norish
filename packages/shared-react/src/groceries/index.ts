@@ -65,7 +65,7 @@ export { usePantryField } from "./use-pantry-field";
 export { usePantryMutations } from "./use-pantry-mutations";
 export { usePantryFoodDraft } from "./use-pantry-food-draft";
 export { usePutOnTheList } from "./use-put-on-the-list";
-export { usePantryItem, usePantryQuery } from "./use-pantry-query";
+export { usePantryQuery } from "./use-pantry-query";
 export { usePantrySubscription } from "./use-pantry-subscription";
 export { usePantrySuggestions } from "./use-pantry-suggestions";
 export { useRecurrenceDetection } from "./use-recurrence-detection";
