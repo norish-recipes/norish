@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] `@norish/shared/lib/ingredient-line.ts` exports `parseIngredientLines(lines, units)` and `parseIngredientLine(text, units)`.
   - Each returns `{ amount, amountMax, unit, name }` with headings as `"# Title"`, using the one heading rule (`headingOrName`).
