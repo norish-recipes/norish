@@ -1,10 +1,18 @@
-import { unitsOfMeasure } from "parse-ingredient";
+import type { Ingredient } from "parse-ingredient";
+import { parseIngredient, unitsOfMeasure } from "parse-ingredient";
 
-import type { UnitsMap } from "@norish/config/zod/server-config";
+import type { FlatUnitsMap, UnitsMap } from "@norish/config/zod/server-config";
 import type { MeasurementSystem } from "@norish/shared/contracts";
 
-import { parseIngredientWithDefaults } from "./helpers";
-import { foldUnitWord, storedUnit } from "./unit-localization";
+import type { MultiWordUnit } from "./unit-localization";
+import { VAGUE_UNITS } from "./spelling-keys";
+import {
+  collectMultiWordUnits,
+  findLeadingUnit,
+  flattenForLibrary,
+  foldUnitWord,
+  storedUnit,
+} from "./unit-localization";
 
 /** A recipe line as it is stored. A heading is `name: "# Title"`. */
 export interface IngredientLine {
@@ -85,4 +93,198 @@ export function libraryUnitId(word: string): string | null {
   );
 
   return match?.[0] ?? null;
+}
+
+/**
+ * A word the parser cannot mistake for anything else, standing in for a unit
+ * name it would otherwise never see as one. Letters only, so the library's own
+ * word split treats it as a single word.
+ */
+const UNIT_PLACEHOLDER = "norishmultiwordunit";
+
+/**
+ * Hand `parse-ingredient` a line it can read, by collapsing a multi-word unit
+ * name into one word it is told about.
+ *
+ * The alternative — reading the unit ourselves and handing back the rest — would
+ * mean re-implementing where a quantity ends and how a description is trimmed,
+ * rules the library already owns. Substituting keeps every one of them: the
+ * placeholder occupies exactly the unit's position, so quantities, ranges, and
+ * the leading "of" are parsed as they always were, and the name is put back
+ * afterwards (#535).
+ */
+function withMultiWordUnitCollapsed(
+  line: string,
+  phrases: readonly MultiWordUnit[],
+  flatUnits: FlatUnitsMap
+): { line: string; units: FlatUnitsMap; unitText?: string } {
+  const match = findLeadingUnit(line, phrases);
+  const unit = match ? flatUnits[match.unitId] : undefined;
+
+  if (!match || !unit) return { line, units: flatUnits };
+
+  return {
+    line: `${line.slice(0, match.start)}${UNIT_PLACEHOLDER}${line.slice(match.end)}`,
+    units: {
+      ...flatUnits,
+      [match.unitId]: { ...unit, alternates: [...unit.alternates, UNIT_PLACEHOLDER] },
+    },
+    unitText: line.slice(match.start, match.end),
+  };
+}
+
+function parseIngredientWithDefaults(
+  input: string | string[],
+  units: UnitsMap = {}
+): ReturnType<typeof parseIngredient> {
+  const lines = (Array.isArray(input) ? input : [input]).flatMap((line) =>
+    line ? line.toString().split(/\r?\n/) : []
+  );
+
+  // Flatten locale-aware units for parse-ingredient library
+  const flatUnits = flattenForLibrary(units);
+  const multiWordUnits = collectMultiWordUnits(units);
+  const parse = (text: string) => parseLine(text, flatUnits, multiWordUnits);
+
+  return withoutListMarkers(lines).flatMap((text) => {
+    if (!text) return [];
+
+    const parsed = parse(text);
+    const [only] = parsed;
+
+    // A heading keeps its number: "INGREDIENTI per 12 persone:"
+    return parsed.length === 1 &&
+      only!.quantity == null &&
+      !only!.unitOfMeasureID &&
+      !text.endsWith(":")
+      ? (withAmountInFront(text, parse) ?? parsed)
+      : parsed;
+  });
+}
+
+function parseLine(
+  text: string,
+  flatUnits: FlatUnitsMap,
+  multiWordUnits: readonly MultiWordUnit[]
+): Ingredient[] {
+  // Normalize comma decimals to periods (European format => US format)
+  const normalizedLine = text.replace(/(\d),(\d)/g, "$1.$2").replace(SLASH_NUMBERS, slashRange);
+  const collapsed = withMultiWordUnitCollapsed(normalizedLine, multiWordUnits, flatUnits);
+
+  // Parse with flattened units
+  const parsed = parseIngredient(collapsed.line, {
+    additionalUOMs: collapsed.units,
+  });
+  const restored = collapsed.unitText ? restoreUnitText(parsed, collapsed.unitText) : parsed;
+
+  return restored.map((ingredient) => withEveryWord(ingredient, normalizedLine, text));
+}
+
+/** List markers a pasted line opens with ("• 2 uova", "•⚫3 peperoni"): layout, not words. */
+const LIST_MARKER = /^(?:[•●○◦▪■□◆◇‣⁃∙·⚫*–—-]\s*)+/u;
+
+/**
+ * The lines without the list markers they open with. Where a list's lines carry markers, an export
+ * that turned some into "." (".80 g di Pecorino" beside "•2 uova") marks with "." before a digit too.
+ */
+function withoutListMarkers(lines: readonly string[]): string[] {
+  const listed = lines.some((line) => LIST_MARKER.test(line.trim()));
+
+  return lines.map((line) => {
+    const text = line.trim();
+    const unmarked = text.replace(LIST_MARKER, "");
+
+    return listed && unmarked === text ? text.replace(/^\.(?=\d)/, "") : unmarked;
+  });
+}
+
+/** "a/b" as a line's amount: a fraction, or a range written with a slash ("10/15 pomodorini"). */
+const SLASH_NUMBERS = /^(\d+)\/(\d+)(?![\d/])/;
+
+/** The denominators a recipe writes a fraction with; any other "a/b", or one over 1, is a range. */
+const FRACTION_DENOMINATORS = new Set([2, 3, 4, 6, 8, 16]);
+
+function slashRange(fraction: string, from: string, to: string): string {
+  return FRACTION_DENOMINATORS.has(Number(to)) && Number(from) < Number(to)
+    ? fraction
+    : `${from}-${to}`;
+}
+
+/** An amount written as one word mid-line: "400", "400g", "1,5", "2-3", "½"; never zero ("farina 00"). */
+const MID_LINE_AMOUNT = /^(?!0+(?:[.,]0+)?$)(?:\d+(?:[.,/]\d+)?(?:[-–]\d+)?\p{L}*|[¼-¾⅐-⅞])$/u;
+
+/** "patate 400 g lesse" as "400 g patate lesse": parse-ingredient reads an amount only at a line's ends.
+ * The amount moves with its unit word, unless glued to one ("150g"); one in brackets stays. */
+function withAmountInFront(
+  text: string,
+  parse: (line: string) => Ingredient[]
+): Ingredient[] | null {
+  const tokens = text.split(/\s+/);
+  let depth = 0;
+  const at = tokens.findIndex((token, index) => {
+    const outside = depth === 0 && !/[([]/.test(token);
+
+    depth += (token.match(/[([]/g)?.length ?? 0) - (token.match(/[)\]]/g)?.length ?? 0);
+
+    return index > 0 && outside && MID_LINE_AMOUNT.test(token);
+  });
+
+  if (at < 1) return null;
+
+  const moved = (count: number) =>
+    [...tokens.slice(at, at + count), ...tokens.slice(0, at), ...tokens.slice(at + count)].join(
+      " "
+    );
+  const withUnit = /\p{L}$/u.test(tokens[at]!) ? [] : parse(moved(2));
+
+  return withUnit.length === 1 && withUnit[0]!.unitOfMeasureID ? withUnit : parse(moved(1));
+}
+
+/** A character an amount is written with: a digit or a vulgar fraction. */
+const AMOUNT_CHAR = /[\d¼-¾⅐-⅞]/u;
+
+/** The parse with every word kept, and its amount, so the line still scales. parse-ingredient
+ * drops a word after an amount at the end ("Scorsa di 1 limone") and reads a unit with no number. */
+function withEveryWord(ingredient: Ingredient, line: string, text: string): Ingredient {
+  const { quantity, unitOfMeasureID, description } = ingredient;
+
+  // "farina 00" read as no flour; "Per decorare:" as the unit "for garnish" and the food ":"
+  if ((quantity === 0 && !unitOfMeasureID) || !/[\p{L}\p{N}]/u.test(description)) {
+    return asWritten(text);
+  }
+  // "0 to_taste Sale", as another app exported a vague amount
+  if (quantity === 0) return { ...ingredient, quantity: null };
+  if (quantity == null) {
+    return !unitOfMeasureID || VAGUE_UNITS.has(unitOfMeasureID) ? ingredient : asWritten(text);
+  }
+
+  const lastWord = line.trimEnd().split(/\s+/).at(-1)!;
+  const dropped =
+    !unitOfMeasureID && !AMOUNT_CHAR.test(lastWord.at(-1)!) && !description.endsWith(lastWord);
+
+  return dropped ? { ...ingredient, description: `${description} ${lastWord}` } : ingredient;
+}
+
+/** A line kept whole: no amount, no unit, its words as the food. */
+function asWritten(text: string): Ingredient {
+  return {
+    quantity: null,
+    quantity2: null,
+    unitOfMeasureID: null,
+    unitOfMeasure: null,
+    description: text,
+    isGroupHeader: text.endsWith(":"),
+  };
+}
+
+/** Put the collapsed unit name back wherever the placeholder survived. */
+function restoreUnitText(
+  parsed: ReturnType<typeof parseIngredient>,
+  unitText: string
+): ReturnType<typeof parseIngredient> {
+  return parsed.map((ingredient) => ({
+    ...ingredient,
+    unitOfMeasure: ingredient.unitOfMeasure?.replace(UNIT_PLACEHOLDER, unitText) ?? null,
+    description: ingredient.description.replace(UNIT_PLACEHOLDER, unitText),
+  }));
 }

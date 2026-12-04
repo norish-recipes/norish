@@ -4,12 +4,12 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import path from "node:path";
 
-// The recipe form's own line parser, through the web workspace's tsx.
+// The shared ingredient-line parser, through the web workspace's tsx.
 const fromWeb = createRequire(path.join(import.meta.dirname, "../../web/package.json"));
 
 (await import(fromWeb.resolve("tsx/esm/api"))).register();
-const { addDays, dateKey, parseIngredientWithDefaults } =
-  await import("@norish/shared/lib/helpers");
+const { addDays, dateKey } = await import("@norish/shared/lib/helpers");
+const { parseIngredientLine } = await import("@norish/shared/lib/ingredient-line");
 
 export const PAGE_NAME = "Maestro Lemon Cake";
 
@@ -210,13 +210,14 @@ export function seeder({ trpc, query }) {
         servings: 2,
         ...(minutes && { totalMinutes: minutes }),
         recipeIngredients: ingredients.map((text, order) => {
-          const [parsed] = parseIngredientWithDefaults(text);
+          // The server turns the unit into its id, as it does for the form's save.
+          const line = parseIngredientLine(text, {});
 
           return {
-            ingredientName: parsed?.description || text,
+            ingredientName: line?.name || text,
             ingredientId: null,
-            amount: parsed?.quantity ? Number(parsed.quantity) : null,
-            unit: parsed?.unitOfMeasure || null,
+            amount: line?.amount ?? null,
+            unit: line?.unit ?? null,
             order,
           };
         }),
