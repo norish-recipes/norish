@@ -6,6 +6,7 @@ import { saveImageBytes } from "@norish/shared-server/media/storage";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 import { inferSystemUsedFromParsed } from "@norish/shared/lib/determine-recipe-system";
+import { recipeNutritionOf } from "@norish/shared/lib/nutrition-values";
 
 import type { ArchiveEntryError } from "./parser-helpers";
 import { carriedLists, galleryOf, sumMinutes, withLineFoodTexts } from "./parser-helpers";
@@ -86,6 +87,21 @@ const TandoorKeywordSchema = z.object({
   updated_at: z.string().nullish(),
 });
 
+// A number, or a string from Tandoor before 1.4.
+const TandoorAmountSchema = z.union([z.number(), z.string().transform(Number)]).nullish();
+
+/** Per serving. Tandoor 1.5 moved nutrition to properties, which it never exports, so only
+ * older exports carry it; an odd shape is read as none rather than failing the recipe. */
+const TandoorNutritionSchema = z
+  .object({
+    calories: TandoorAmountSchema,
+    fats: TandoorAmountSchema,
+    carbohydrates: TandoorAmountSchema,
+    proteins: TandoorAmountSchema,
+  })
+  .nullish()
+  .catch(null);
+
 export const TandoorRecipeSchema = z.object({
   name: z.string(),
   description: z.string().nullable().optional(),
@@ -97,7 +113,7 @@ export const TandoorRecipeSchema = z.object({
   working_time: z.number().optional().nullable(),
   waiting_time: z.number().optional().nullable(),
   internal: z.boolean().nullish(),
-  nutrition: z.any().nullable().optional(),
+  nutrition: TandoorNutritionSchema,
   servings: z.number().optional().nullable(),
   servings_text: z.string().nullish(),
   source_url: z.string().optional().nullable(),
@@ -106,6 +122,21 @@ export const TandoorRecipeSchema = z.object({
 export type TandoorRecipe = z.infer<typeof TandoorRecipeSchema>;
 export type TandoorStep = z.infer<typeof TandoorStepSchema>;
 export type TandoorIngredient = z.infer<typeof TandoorIngredientSchema>;
+
+/** Tandoor's four values, or nothing when it states none: an untouched row is all zeros, the
+ * model's default, so an overwrite keeps the recipe's own. */
+function tandoorNutrition(nutrition: TandoorRecipe["nutrition"]) {
+  const value = (amount: number | null | undefined) =>
+    amount != null && Number.isFinite(amount) && amount >= 0 ? amount : null;
+  const stated = {
+    calories: value(nutrition?.calories),
+    fat: value(nutrition?.fats),
+    carbs: value(nutrition?.carbohydrates),
+    protein: value(nutrition?.proteins),
+  };
+
+  return Object.values(stated).some(Boolean) ? recipeNutritionOf(stated) : undefined;
+}
 
 /** No amount when Tandoor says so, or when the amount is 0. */
 function amountOf(ingredient: TandoorIngredient): number | null {
@@ -340,6 +371,7 @@ export async function parseTandoorRecipeToDTO(
     systemUsed: systemUsed,
     prepMinutes: prepMinutes,
     totalMinutes: totalMinutes,
+    ...tandoorNutrition(validated.nutrition),
     recipeIngredients: recipeIngredients,
     steps: steps,
     tags: tags,

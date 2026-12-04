@@ -486,6 +486,41 @@ describe("Tandoor Parser", () => {
       expect(dto).not.toHaveProperty("cuisines");
     });
 
+    describe("nutrition", () => {
+      const parse = (nutrition: unknown) =>
+        parseTandoorRecipeToDTO(
+          { ...mockRecipe, nutrition } as TandoorRecipe,
+          "123e4567-e89b-42d3-a456-426614174000",
+          undefined,
+          BUILT_IN_CATEGORIES
+        );
+
+      it("reads the four values an export from before Tandoor 1.5 carries", async () => {
+        const dto = await parse({
+          id: 7,
+          calories: 512.4,
+          fats: "18.5",
+          carbohydrates: 60,
+          proteins: 0,
+          source: "",
+        });
+
+        expect(dto).toMatchObject({ calories: 512, fat: "18.5", carbs: "60", protein: "0" });
+      });
+
+      it.each([
+        ["no nutrition", null],
+        ["an untouched all-zero row", { calories: 0, fats: 0, carbohydrates: 0, proteins: 0 }],
+        ["an unexpected shape", "n/a"],
+      ])("states nothing for %s, so an overwrite keeps the recipe's own", async (_, nutrition) => {
+        const dto = await parse(nutrition);
+
+        for (const key of ["calories", "fat", "carbs", "protein", "nutritionExtras"]) {
+          expect(dto).not.toHaveProperty(key);
+        }
+      });
+    });
+
     it("extracts tags from keywords", async () => {
       const dto = await parseTandoorRecipeToDTO(
         mockRecipe,
