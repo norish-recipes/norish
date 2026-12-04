@@ -84,6 +84,20 @@ describe("norish archive round-trip", () => {
     return { manifest, entry, parsed };
   }
 
+  it("keeps a line's range, and reads a line without one as one amount", async () => {
+    const recipe = buildFullRecipe();
+    const [spaghetti, clams] = recipe.recipeIngredients;
+    const { parsed } = await roundTrip({
+      ...recipe,
+      recipeIngredients: [{ ...spaghetti!, amount: 400, amountMax: 500 }, clams!],
+    });
+
+    expect(parsed.dto.recipeIngredients.map((line) => [line.amount, line.amountMax])).toEqual([
+      [400, 500],
+      [1, null],
+    ]);
+  });
+
   it("survives the writer → bytes → parser trip losslessly", async () => {
     const recipe = buildFullRecipe();
     const { parsed } = await roundTrip(recipe);

@@ -46,6 +46,7 @@ export function sharedRecipeAsPage(view: PublicRecipeViewDTO, id: string): FullR
       ingredientName: line.ingredientName,
       ingredientId: null,
       amount: line.amount,
+      amountMax: line.amountMax ?? null,
       unit: line.unit,
       systemUsed: line.systemUsed,
       order: line.order,

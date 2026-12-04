@@ -204,6 +204,7 @@ function buildArchiveRecipe(record: NorishArchiveRecord): NorishArchiveRecipe {
       foods: ingredient.foods?.map((food) => food.name) ?? [],
       joined: ingredient.joined ?? null,
       amount: ingredient.amount,
+      amountMax: ingredient.amountMax ?? null,
       unit: ingredient.unit,
       systemUsed: ingredient.systemUsed,
       order: ingredient.order,
