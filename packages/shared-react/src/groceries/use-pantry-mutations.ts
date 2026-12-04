@@ -12,7 +12,7 @@ import {
 import { toastFailure, usePlatform } from "../platform/platform";
 import { useTRPC } from "../trpc";
 import { projectedMutation } from "../trpc/projected-mutation";
-import { mergePantryAdded, mergePantryRemoved } from "./pantry-merge";
+import { isUnsyncedPantryItem, mergePantryAdded, mergePantryRemoved } from "./pantry-merge";
 
 /** An add as sent, and the name its failure's toast shows. */
 type Add = { payload: inferRouterInputs<AppRouter>["pantry"]["add"]; shownAs?: string };
@@ -31,6 +31,11 @@ export function usePantryMutations(): PantryMutationsResult {
   const addMutation = useMutation({
     ...projectedMutation(trpc.pantry.add.mutationOptions(), ({ payload }: Add) => payload),
     onSuccess: (heldId, { payload: { id } }) => {
+      // The answer is only an id: a row its echo never replaced stays unopenable until a refetch.
+      const row = queryClient.getQueryData<PantryData>(pantryKey)?.find((r) => r.id === heldId);
+
+      if (row && isUnsyncedPantryItem(row)) refetch();
+
       // The household already had the food: the server answered with that item's id, and the
       // tentative row is one too many.
       if (id && heldId !== id) {

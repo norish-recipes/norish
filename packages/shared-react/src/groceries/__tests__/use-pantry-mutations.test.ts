@@ -86,6 +86,19 @@ describe("usePantryMutations", () => {
     ).toEqual(["Pepper"]);
   });
 
+  it("refetches when the add is answered but its echo never replaced the tentative row", async () => {
+    queryClient.setQueryData(PANTRY_KEY, []);
+    const { result } = render();
+
+    sent.add.mockImplementationOnce((input: { id: string }) => input.id);
+    await act(async () => {
+      await result.current.addPantryIngredient("Salt");
+    });
+    await settled();
+
+    expect(queryClient.getQueryState(PANTRY_KEY)?.isInvalidated).toBe(true);
+  });
+
   it("keeps an add Queued in the Outbox on the list, under the id it was sent with", async () => {
     queryClient.setQueryData(PANTRY_KEY, []);
     const { result } = render();
