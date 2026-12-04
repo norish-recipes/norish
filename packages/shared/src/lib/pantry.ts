@@ -77,7 +77,7 @@ type OnTheListFood = Pick<PantryIngredientDto, "ingredientId" | "name"> & {
  * The groceries that put a kept food _on the list_, none where it is not:
  * every grocery of the same Ingredient still to buy, however it got there
  * (typed, added from a recipe, or put there from the Pantry). Asked by the
- * Pantry page, the Ingredient panel and the add-to-groceries panel alike.
+ * Pantry page and the add-to-groceries panel alike.
  *
  * It deliberately differs from `pantryIngredientFor` (ADR-0036): only the
  * same food counts, never a kind of it, because red onions bought for one
