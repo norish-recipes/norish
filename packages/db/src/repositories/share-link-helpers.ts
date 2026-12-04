@@ -150,6 +150,7 @@ export function mapRecipeToPublicRecipeView(
     recipeIngredients: (recipe.recipeIngredients ?? []).map((ingredient) => ({
       ingredientName: ingredient.ingredientName,
       amount: ingredient.amount,
+      amountMax: ingredient.amountMax ?? null,
       unit: ingredient.unit ?? null,
       systemUsed: ingredient.systemUsed,
       order: ingredient.order,

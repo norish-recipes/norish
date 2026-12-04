@@ -46,7 +46,12 @@ import { normalizeOriginCountry } from "@norish/shared/lib/recipe-enrichment";
 import { hasSearchText, searchTerms } from "@norish/shared/lib/search-terms";
 
 import type { SharingHousehold } from "./household-shares";
-import type { IngredientResolutions, LineFoods, NewRecipeLine } from "./ingredients";
+import type {
+  IngredientResolutions,
+  LineFoods,
+  NewRecipeLine,
+  StoredLineAmount,
+} from "./ingredients";
 import type { EntryWriteOptions } from "./list-entries";
 import type { MutationOutcome } from "./mutation-outcomes";
 import type { HouseholdCopy, RecipeCopy } from "./saved-copies";
@@ -84,6 +89,7 @@ import { currentHouseholdIdSql, householdMemberIdsSql } from "./household-member
 import { lockRecipeHouseholdsTx } from "./household-rows";
 import { getHouseholdsSharingWith, householdsSharingWithSql } from "./household-shares";
 import {
+  amountMaxToStore,
   attachIngredientsToRecipeByInputTx,
   insertRecipeLinesTx,
   resolvedRecipeLineValues,
@@ -1402,6 +1408,7 @@ export async function getRecipeFull(id: string): Promise<FullRecipeDTO | null> {
           name: true,
           joined: true,
           amount: true,
+          amountMax: true,
           unit: true,
           systemUsed: true,
           order: true,
@@ -1541,6 +1548,7 @@ export async function getRecipeFull(id: string): Promise<FullRecipeDTO | null> {
       ingredientId: ri.foods?.[0]?.alias?.ingredientId ?? null,
       ...lineFoodsOf(ri),
       amount: ri.amount ? Number(ri.amount) : null,
+      amountMax: ri.amountMax != null ? Number(ri.amountMax) : null,
       unit: ri.unit ?? null,
       systemUsed: ri.systemUsed,
       ingredientName: ri.name,
@@ -1654,13 +1662,18 @@ async function syncRecipeIngredientsTx(
   inputs: NonNullable<FullRecipeUpdateDTO["recipeIngredients"]>,
   resolutions: IngredientResolutions
 ): Promise<void> {
-  const existing = await tx
-    .select({ id: recipeIngredients.id })
+  const existing: StoredLineAmount[] = await tx
+    .select({
+      id: recipeIngredients.id,
+      amount: recipeIngredients.amount,
+      amountMax: recipeIngredients.amountMax,
+      unit: recipeIngredients.unit,
+    })
     .from(recipeIngredients)
     .where(
       and(eq(recipeIngredients.recipeId, recipeId), eq(recipeIngredients.systemUsed, systemUsed))
     );
-  const existingById = new Map(existing.map((row: { id: string }) => [row.id, row]));
+  const existingById = new Map(existing.map((row) => [row.id, row]));
   const units = await getUnits();
   const retainedIds = new Set<string>();
   const kept: LineFoods[] = [];
@@ -1671,11 +1684,19 @@ async function syncRecipeIngredientsTx(
 
     if (!line) continue;
 
+    const amount = ingredient.amount != null ? Number(ingredient.amount) : null;
+    const unit = storedUnit(ingredient.unit, units);
     const values = {
       name: line.name,
       joined: line.joined,
-      amount: ingredient.amount != null ? Number(ingredient.amount) : null,
-      unit: storedUnit(ingredient.unit, units),
+      amount,
+      amountMax: amountMaxToStore(
+        amount,
+        unit,
+        ingredient.amountMax,
+        ingredient.id ? existingById.get(ingredient.id) : undefined
+      ),
+      unit,
       order: Number(ingredient.order ?? index),
       systemUsed,
     };

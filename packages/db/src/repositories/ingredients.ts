@@ -22,7 +22,7 @@ import {
   RecipeIngredientsInsertBaseSchema,
 } from "@norish/shared/contracts/zod/recipe-ingredients";
 import { groupBy } from "@norish/shared/lib/group-by";
-import { storedUnit } from "@norish/shared/lib/ingredient-line";
+import { rangeTop, storedUnit } from "@norish/shared/lib/ingredient-line";
 import { lineNamesNoFood } from "@norish/shared/lib/ingredient-text";
 
 import { isAnyOf } from "./array-params";
@@ -124,6 +124,34 @@ export async function writeRecipeLineFoodsTx(
   if (rows.length > 0) await tx.insert(recipeIngredientFoods).values(rows);
 }
 
+/** A stored line's amount, upper amount and unit, as read for an update. */
+export interface StoredLineAmount {
+  id: string;
+  amount: string | null;
+  amountMax: string | null;
+  unit: string | null;
+}
+
+/** The upper amount to store: the one sent, or, from a client older than ranges that leaves it
+ * out, the stored one while the line's amount and unit stay as stored. Only above `amount`. */
+export function amountMaxToStore(
+  amount: number | null,
+  unit: string | null,
+  sent: unknown,
+  stored: StoredLineAmount | undefined
+): number | null {
+  const kept =
+    sent !== undefined
+      ? sent == null
+        ? null
+        : Number(sent)
+      : stored?.amountMax != null && Number(stored.amount) === amount && stored.unit === unit
+        ? Number(stored.amountMax)
+        : null;
+
+  return rangeTop(amount, kept);
+}
+
 /** A recipe line to insert, and the aliases of its foods, in order. */
 export interface NewRecipeLine {
   row: z.output<typeof RecipeIngredientsInsertBaseSchema>;
@@ -184,6 +212,7 @@ export async function insertRecipeLinesTx(
         ...row,
         id,
         amount: row.amount?.toString() ?? null,
+        amountMax: row.amountMax?.toString() ?? null,
         order: row.order.toString(),
       }))
     )
@@ -232,6 +261,7 @@ export async function attachIngredientsToRecipeByInputTx(
           name: line.name,
           joined: line.joined,
           amount: ri.amount != null ? Number(ri.amount) : null,
+          amountMax: rangeTop(ri.amount, ri.amountMax),
           unit: storedUnit(ri.unit, units),
           order: ri.order,
           systemUsed: (ri.systemUsed as MeasurementSystem) || "metric",
@@ -262,6 +292,7 @@ export async function attachIngredientsToRecipeByInputTx(
     ...ri,
     ingredientId: resolutions.get(ri.name)?.foods[0]?.ingredientId ?? null,
     amount: ri.amount != null ? Number(ri.amount) : null,
+    amountMax: ri.amountMax != null ? Number(ri.amountMax) : null,
     ingredientName: ri.name,
     order: ri.order,
   }));

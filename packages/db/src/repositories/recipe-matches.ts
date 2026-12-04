@@ -29,10 +29,11 @@ function ingredientLine(condition: SQL) {
   return qb
     .select({
       line: sql`CASE WHEN ${matchLine.name} ~ ${HEADING_LINE}
-        THEN json_build_object('amount', NULL, 'unit', NULL,
+        THEN json_build_object('amount', NULL, 'amountMax', NULL, 'unit', NULL,
           'name', regexp_replace(${matchLine.name}, ${HEADING_MARKS}, '', 'g'))
         ELSE json_build_object(
-          'amount', ${matchLine.amount}, 'unit', ${matchLine.unit}, 'name', ${matchLine.name}) END`,
+          'amount', ${matchLine.amount}, 'amountMax', ${matchLine.amountMax},
+          'unit', ${matchLine.unit}, 'name', ${matchLine.name}) END`,
     })
     .from(matchLine)
     .where(and(eq(matchLine.recipeId, recipes.id), condition))
@@ -47,7 +48,12 @@ function ingredientLine(condition: SQL) {
     .limit(1);
 }
 
-type IngredientMatch = { amount: number | null; unit: string | null; name: string };
+type IngredientMatch = {
+  amount: number | null;
+  amountMax: number | null;
+  unit: string | null;
+  name: string;
+};
 
 type MatchRow = {
   id: string;

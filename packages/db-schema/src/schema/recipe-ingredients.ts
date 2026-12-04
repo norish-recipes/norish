@@ -40,6 +40,8 @@ export const recipeIngredients = pgTable(
     name: text("name").notNull(),
     joined: recipeIngredientJoinEnum("joined"),
     amount: numeric("amount", { precision: 10, scale: 3 }),
+    /** The upper end of a range ("1-2 EL"); null for a single amount. */
+    amountMax: numeric("amount_max", { precision: 10, scale: 3 }),
     unit: text("unit"),
     order: numeric("order"),
     systemUsed: measurementSystemEnum("system_used").notNull().default("metric"),

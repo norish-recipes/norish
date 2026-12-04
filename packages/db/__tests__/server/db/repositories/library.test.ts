@@ -751,10 +751,16 @@ describe("the Library union", () => {
 
       // The line of a descendant, as written: the garlic line is not what the onion filter asked.
       expect(await match([food.onion!.ingredientId])).toEqual([
-        { field: "ingredients", amount: 4, unit: "g", name: "pearl onions, peeled" },
+        {
+          field: "ingredients",
+          amount: 4,
+          amountMax: null,
+          unit: "g",
+          name: "pearl onions, peeled",
+        },
       ]);
       expect(await match([food.garlic!.ingredientId, food.onion!.ingredientId])).toEqual([
-        { field: "ingredients", amount: 1, unit: "tsp", name: "salt" },
+        { field: "ingredients", amount: 1, amountMax: null, unit: "tsp", name: "salt" },
       ]);
       // The text's own match wins when there is text.
       expect(await match([food.onion!.ingredientId], { search: "stew" })).toEqual([
@@ -764,7 +770,13 @@ describe("the Library union", () => {
       // Text with no search terms is no text: the Ingredient's line still shows.
       for (const search of ["  ", "^"]) {
         expect(await match([food.onion!.ingredientId], { search })).toEqual([
-          { field: "ingredients", amount: 4, unit: "g", name: "pearl onions, peeled" },
+          {
+            field: "ingredients",
+            amount: 4,
+            amountMax: null,
+            unit: "g",
+            name: "pearl onions, peeled",
+          },
         ]);
       }
     });
@@ -860,6 +872,7 @@ describe("the Library union", () => {
       expect(await matchOf({ searchFields: [...ALL] })).toEqual({
         field: "ingredients",
         amount: null,
+        amountMax: null,
         unit: null,
         name: "fresh basil leaves",
       });
@@ -1014,7 +1027,31 @@ describe("the Library union", () => {
       expect(await matchOf({ searchFields: ["ingredients"] })).toEqual({
         field: "ingredients",
         amount: 4,
+        amountMax: null,
         unit: "g",
+        name: "basil leaves",
+      });
+    });
+
+    it("reports a range line with its upper amount", async () => {
+      await deleteRecipeById(baseRecipeId);
+
+      const recipe = await createTestRecipe(ownerId, { name: "Green sauce" });
+
+      await insertTestRecipeLine({
+        recipeId: recipe.id,
+        name: "basil leaves",
+        amount: "1",
+        amountMax: "2",
+        unit: "cup",
+        order: "0",
+      });
+
+      expect(await matchOf({ searchFields: ["ingredients"] })).toEqual({
+        field: "ingredients",
+        amount: 1,
+        amountMax: 2,
+        unit: "cup",
         name: "basil leaves",
       });
     });
@@ -1137,6 +1174,7 @@ describe("the Library union", () => {
       expect(await matchOf({ searchFields: ["ingredients"] })).toEqual({
         field: "ingredients",
         amount: null,
+        amountMax: null,
         unit: null,
         name: "For the basil",
       });
