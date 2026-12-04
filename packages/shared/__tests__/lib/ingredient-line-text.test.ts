@@ -93,11 +93,13 @@ describe("parseIngredientLines reads text", () => {
   it("keeps ranges, a dash inside the line, and skips blank lines", () => {
     expect(parseIngredientLines("2-3 cloves garlic", units)[0]).toMatchObject({
       amount: 2,
+      amountMax: 3,
       unit: "clove",
       name: "garlic",
     });
     expect(parseIngredientLines("2 - 3 cloves garlic", units)[0]).toMatchObject({
       amount: 2,
+      amountMax: 3,
       name: "garlic",
     });
     expect(parseIngredientLines("salt - to taste", units)[0]).toMatchObject({
@@ -180,10 +182,14 @@ describe("parseIngredientLines keeps every word of a line (#635)", () => {
     );
   });
 
-  it("reads a range as its lower end, a slash too unless it is a fraction", () => {
-    expect(parse("2-3 rametti di menta")).toMatchObject({ amount: 2 });
-    expect(parse("10/15 pomodorini")).toMatchObject({ amount: 10, name: "pomodorini" });
-    expect(parse("1/2 limone")).toMatchObject({ amount: 0.5 });
+  it("reads a range as both ends, a slash too unless it is a fraction", () => {
+    expect(parse("2-3 rametti di menta")).toMatchObject({ amount: 2, amountMax: 3 });
+    expect(parse("10/15 pomodorini")).toMatchObject({
+      amount: 10,
+      amountMax: 15,
+      name: "pomodorini",
+    });
+    expect(parse("1/2 limone")).toMatchObject({ amount: 0.5, amountMax: null });
     expect(parse("2/3 tazza di burro")?.amount).toBeCloseTo(0.667, 3);
   });
 

@@ -5,7 +5,7 @@ import type { FlatUnitsMap, UnitsMap } from "@norish/config/zod/server-config";
 import type { MeasurementSystem } from "@norish/shared/contracts";
 
 import type { MultiWordUnit } from "./unit-localization";
-import { VAGUE_UNITS } from "./spelling-keys";
+import { DEFAULT_INGREDIENT_WORDS, VAGUE_UNITS } from "./spelling-keys";
 import {
   collectMultiWordUnits,
   findLeadingUnit,
@@ -17,7 +17,7 @@ import {
 /** A recipe line as it is stored. A heading is `name: "# Title"`. */
 export interface IngredientLine {
   amount: number | null;
-  /** The upper end of a range ("1-2 EL"); null until ranges are kept. */
+  /** The upper end of a range ("1-2 EL"), above `amount`; null for one amount. */
   amountMax: number | null;
   /** A unit id of the units map, or the word as written when the map doesn't know it. */
   unit: string | null;
@@ -41,7 +41,7 @@ function headingOrName({ description, isGroupHeader, quantity }: ParsedText): st
 function toLine(parsed: ParsedText, units: UnitsMap): IngredientLine {
   return {
     amount: parsed.quantity ?? null,
-    amountMax: null,
+    amountMax: rangeTop(parsed.quantity, parsed.quantity2),
     unit: storedUnit(parsed.unitOfMeasure, units),
     name: headingOrName(parsed),
   };
@@ -72,9 +72,17 @@ export function parseIngredientLines(
   return parseIngredientWithDefaults([lines].flat(), units).map((parsed) => toLine(parsed, units));
 }
 
+/** A range's upper amount as stored: only above a lower one, else null (one amount). */
+export function rangeTop(
+  amount: number | null | undefined,
+  amountMax: number | null | undefined
+): number | null {
+  return amount != null && amountMax != null && amountMax > amount ? amountMax : null;
+}
+
 /** A parsed line as a recipe's ingredient, in `systemUsed` at `order`. */
 export function recipeIngredientOf(
-  line: Pick<IngredientLine, "amount" | "unit" | "name">,
+  line: Pick<IngredientLine, "amount" | "unit" | "name"> & { amountMax?: number | null },
   systemUsed: MeasurementSystem,
   order: number
 ) {
@@ -82,6 +90,7 @@ export function recipeIngredientOf(
     ingredientId: null,
     ingredientName: line.name,
     amount: line.amount,
+    amountMax: rangeTop(line.amount, line.amountMax),
     unit: line.unit,
     systemUsed,
     order,
@@ -202,7 +211,10 @@ function parseLine(
   multiWordUnits: readonly MultiWordUnit[]
 ): Ingredient[] {
   // Normalize comma decimals to periods (European format => US format)
-  const normalizedLine = text.replace(/(\d),(\d)/g, "$1.$2").replace(SLASH_NUMBERS, slashRange);
+  const normalizedLine = text
+    .replace(/(\d),(\d)/g, "$1.$2")
+    .replace(SLASH_NUMBERS, slashRange)
+    .replace(LEADING_RANGE, "$1-");
   const collapsed = withMultiWordUnitCollapsed(normalizedLine, multiWordUnits, flatUnits);
 
   // Parse with flattened units
@@ -231,6 +243,27 @@ function withoutListMarkers(lines: readonly string[]): string[] {
     return listed && unmarked === text ? text.replace(/^\.(?=\d)/, "") : unmarked;
   });
 }
+
+const escapeRegExp = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Every language's range words: a word stands between spaces, a sign ("~") needs none. */
+const RANGE_WORDS = [
+  ...new Set(Object.values(DEFAULT_INGREDIENT_WORDS).flatMap((words) => words.ranges ?? [])),
+].sort((a, b) => b.length - a.length);
+const RANGE_SEPARATOR = [
+  "\\s*[-–—]\\s*",
+  ...RANGE_WORDS.map((word) =>
+    /\p{L}/u.test(word) ? `\\s+${escapeRegExp(word)}\\s+` : `\\s*${escapeRegExp(word)}\\s*`
+  ),
+].join("|");
+const AMOUNT_START = "[\\d¼-¾⅐-⅞]";
+
+/** A line's leading amount, then a range word or dash and a second amount: "1 bis 2 EL" as "1-2 EL".
+ * Only between two numbers at the start, so "Mehl bis zur Hälfte" keeps its words. */
+const LEADING_RANGE = new RegExp(
+  `^(${AMOUNT_START}[\\d.,/ ¼-¾⅐-⅞]*?)(?:${RANGE_SEPARATOR})(?=${AMOUNT_START})`,
+  "iu"
+);
 
 /** "a/b" as a line's amount: a fraction, or a range written with a slash ("10/15 pomodorini"). */
 const SLASH_NUMBERS = /^(\d+)\/(\d+)(?![\d/])/;

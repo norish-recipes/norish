@@ -61,9 +61,34 @@ export const GOLDEN_LINES: GoldenLine[] = [
     line: line(2, "tablespoon", "d'huile d'olive"),
   },
   { lang: "ko", text: "2 큰술 간장", line: line(2, "tablespoon", "간장") },
-  // Ranges keep their lower amount for now.
-  { lang: "en", text: "1-2 tbsp olive oil", line: line(1, "tablespoon", "olive oil") },
-  { lang: "de", text: "1-2 EL Olivenöl", line: line(1, "tablespoon", "Olivenöl") },
+  // Ranges keep their upper amount, written with a dash or each language's range word.
+  { lang: "en", text: "1-2 tbsp olive oil", line: line(1, "tablespoon", "olive oil", 2) },
+  { lang: "en", text: "1 to 2 tbsp olive oil", line: line(1, "tablespoon", "olive oil", 2) },
+  { lang: "en", text: "1 1/2 to 2 cups flour", line: line(1.5, "cup", "flour", 2) },
+  { lang: "en", text: "1 or 2 eggs", line: line(1, null, "eggs", 2) },
+  { lang: "de", text: "1-2 EL Olivenöl", line: line(1, "tablespoon", "Olivenöl", 2) },
+  { lang: "de", text: "1–2 EL Olivenöl", line: line(1, "tablespoon", "Olivenöl", 2) },
+  { lang: "de", text: "1 — 2 EL Olivenöl", line: line(1, "tablespoon", "Olivenöl", 2) },
+  { lang: "de", text: "1 bis 2 EL Olivenöl", line: line(1, "tablespoon", "Olivenöl", 2) },
+  { lang: "de", text: "400-500 g Mehl", line: line(400, "gram", "Mehl", 500) },
+  { lang: "de", text: "1,5-2 l Milch", line: line(1.5, "liter", "Milch", 2) },
+  { lang: "nl", text: "1 tot 2 el olijfolie", line: line(1, "tablespoon", "olijfolie", 2) },
+  { lang: "es", text: "2 a 3 dientes de ajo", line: line(2, "clove", "de ajo", 3) },
+  {
+    lang: "fr",
+    text: "2 à 3 cuillères à soupe d'huile",
+    line: line(2, "tablespoon", "d'huile", 3),
+  },
+  { lang: "ko", text: "1~2 큰술 간장", line: line(1, "tablespoon", "간장", 2) },
+  { lang: "it", text: "10/15 pomodorini", line: line(10, null, "pomodorini", 15) },
+  // Range words between anything but two leading numbers stay words.
+  { lang: "de", text: "Mehl bis zur Hälfte", line: line(null, null, "Mehl bis zur Hälfte") },
+  { lang: "de", text: "2 EL bis zum Rand", line: line(2, "tablespoon", "bis zum Rand") },
+  { lang: "de", text: "1 bisschen Salz", line: line(1, null, "bisschen Salz") },
+  { lang: "en", text: "1 tomato to 2", line: line(1, null, "tomato to 2") },
+  { lang: "nl", text: "1 tomaat tot 2", line: line(1, null, "tomaat tot 2") },
+  // An upper amount below the lower one is no range.
+  { lang: "en", text: "2-1 cups milk", line: line(2, "cup", "milk") },
   // Headings
   {
     lang: "en",
