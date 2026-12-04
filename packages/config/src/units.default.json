@@ -338,6 +338,8 @@
       "decilitri",
       "décilitre",
       "décilitres",
+      "decilitre",
+      "decilitres",
       "dl",
       "decilitros",
       "дл",
@@ -747,6 +749,186 @@
       "كجم",
       "كلغ",
       "kila"
+    ]
+  },
+  "milligram": {
+    "short": [
+      {
+        "locale": "en",
+        "name": "mg"
+      },
+      {
+        "locale": "de",
+        "name": "mg"
+      },
+      {
+        "locale": "nl",
+        "name": "mg"
+      },
+      {
+        "locale": "ko",
+        "name": "mg"
+      },
+      {
+        "locale": "da",
+        "name": "mg"
+      },
+      {
+        "locale": "it",
+        "name": "mg"
+      },
+      {
+        "locale": "fr",
+        "name": "mg"
+      },
+      {
+        "locale": "es",
+        "name": "mg"
+      },
+      {
+        "locale": "ru",
+        "name": "мг"
+      },
+      {
+        "locale": "pl",
+        "name": "mg"
+      },
+      {
+        "locale": "no",
+        "name": "mg"
+      },
+      {
+        "locale": "pt",
+        "name": "mg"
+      },
+      {
+        "locale": "bg",
+        "name": "мг"
+      },
+      {
+        "locale": "fi",
+        "name": "mg"
+      },
+      {
+        "locale": "uk",
+        "name": "мг"
+      },
+      {
+        "locale": "sv",
+        "name": "mg"
+      },
+      {
+        "locale": "ar",
+        "name": "ملغ"
+      },
+      {
+        "locale": "cs",
+        "name": "mg"
+      }
+    ],
+    "plural": [
+      {
+        "locale": "en",
+        "name": "milligrams"
+      },
+      {
+        "locale": "de",
+        "name": "mg"
+      },
+      {
+        "locale": "nl",
+        "name": "milligram"
+      },
+      {
+        "locale": "ko",
+        "name": "밀리그램"
+      },
+      {
+        "locale": "da",
+        "name": "mg"
+      },
+      {
+        "locale": "it",
+        "name": "mg"
+      },
+      {
+        "locale": "fr",
+        "name": "milligrammes"
+      },
+      {
+        "locale": "es",
+        "name": "miligramos"
+      },
+      {
+        "locale": "ru",
+        "name": "миллиграммы"
+      },
+      {
+        "locale": "pl",
+        "name": "miligramy"
+      },
+      {
+        "locale": "no",
+        "name": "milligram"
+      },
+      {
+        "locale": "pt",
+        "name": "miligramas"
+      },
+      {
+        "locale": "bg",
+        "name": "милиграма"
+      },
+      {
+        "locale": "fi",
+        "name": "milligrammaa"
+      },
+      {
+        "locale": "uk",
+        "name": "мг"
+      },
+      {
+        "locale": "sv",
+        "name": "milligram"
+      },
+      {
+        "locale": "ar",
+        "name": "ملليغرام"
+      },
+      {
+        "locale": "cs",
+        "name": "miligramů"
+      }
+    ],
+    "alternates": [
+      "mg",
+      "mg.",
+      "milligram",
+      "milligrams",
+      "milligramm",
+      "밀리그램",
+      "milligrammo",
+      "milligrammi",
+      "milligramme",
+      "milligrammes",
+      "miligramos",
+      "miligramo",
+      "мг",
+      "миллиграммы",
+      "миллиграмм",
+      "miligramy",
+      "miligram",
+      "miligramas",
+      "miligrama",
+      "милиграма",
+      "милиграм",
+      "milligramma",
+      "milligrammaa",
+      "міліграм",
+      "міліграми",
+      "ملغ",
+      "ملليغرام",
+      "miligramů"
     ]
   },
   "teaspoon": {
@@ -12376,6 +12558,10 @@
       "l",
       "l.",
       "L",
+      "ltr",
+      "ltr.",
+      "lt",
+      "lt.",
       "리터",
       "litro",
       "litri",

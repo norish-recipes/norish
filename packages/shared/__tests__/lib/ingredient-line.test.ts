@@ -181,7 +181,11 @@ describe("fromOlderRelease", () => {
       stored(150, null, "GR CHERRYTOMATEN"),
       stored(150, "gram", "CHERRYTOMATEN"),
     ],
-    ["a shop word only resolveUnit knows", stored(1, null, "ltr Milch"), stored(1, "ltr", "Milch")],
+    [
+      "a shop spelling of the map's unit",
+      stored(1, null, "ltr Milch"),
+      stored(1, "liter", "Milch"),
+    ],
     ['one "of"', stored(1, null, "can of chickpeas"), stored(1, "can", "chickpeas")],
     ["n. B. Salz", stored(null, null, "n. B. Salz"), stored(null, "to_taste", "Salz")],
     [
@@ -234,7 +238,6 @@ describe("fromOlderRelease", () => {
     ["a first word the parse didn't read as the unit: gr.", stored(1, null, "gr. Tasse")],
     ["a vague line that opens with a number", stored(null, null, "0 n. B. Salz")],
     ["a vague line that is a heading", stored(null, null, "n. B. Soße:")],
-    ["a range before a measure word the map lacks", stored(1, null, "-2 ltr Milch")],
     ["a range, which only this release stores", { ...stored(2, null, "ml 300ml"), amountMax: 300 }],
   ])("leaves %s alone", (_case, line) => {
     expect(fromOlderRelease(line, units)).toBe(line);

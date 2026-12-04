@@ -3,7 +3,6 @@ import { parseIngredient, unitsOfMeasure } from "parse-ingredient";
 
 import type { FlatUnitsMap, UnitsMap } from "@norish/config/zod/server-config";
 import type { MeasurementSystem } from "@norish/shared/contracts";
-import defaultUnits from "@norish/config/units.default.json" with { type: "json" };
 
 import type { MultiWordUnit } from "./unit-localization";
 import { isIngredientHeading, lineNamesNoFood } from "./ingredient-text";
@@ -48,38 +47,13 @@ function headingOrName({ description, isGroupHeader, quantity }: ParsedText): st
   return isHeading ? `# ${description.replace(/^#+/, "").replace(/:$/, "").trim()}` : description;
 }
 
-function toLine(parsed: ParsedText, units: UnitsMap, headings = true): IngredientLine {
-  const line = {
+function toLine(parsed: ParsedText, units: UnitsMap): IngredientLine {
+  return {
     amount: parsed.quantity ?? null,
     amountMax: rangeTop(parsed.quantity, parsed.amountMax),
     unit: storedUnit(parsed.unitOfMeasure, units),
-    name: headings ? headingOrName(parsed) : parsed.description,
+    name: headingOrName(parsed),
   };
-
-  return line.amount != null && line.unit == null ? withLeadingMeasure(line) : line;
-}
-
-/** "150 ltr Milch": a first word naming a mass or volume the map lacks, as written, is the unit. */
-function withLeadingMeasure(line: IngredientLine): IngredientLine {
-  const text = line.name.trim();
-  const at = text.search(/\s/);
-  const word = at < 0 ? text : text.slice(0, at);
-  const rest = at < 0 ? "" : text.slice(at).trimStart();
-
-  return measureBeyondMap(word) && /^[\p{L}\p{N}(]/u.test(rest)
-    ? { ...line, unit: word, name: rest }
-    : line;
-}
-
-/** A word naming a mass or volume (`resolveUnit`) that the shipped units map lacks: "ltr", "mg". */
-function measureBeyondMap(word: string): boolean {
-  const family = resolveUnit(word)?.family;
-
-  return (
-    (family === "mass" || family === "volume") &&
-    !/\s/.test(word) &&
-    !Object.hasOwn(defaultUnits, storedUnit(word, defaultUnits) ?? "")
-  );
 }
 
 /** A unit word as stored: the map's id, then the parser's id when the map has it, else the word. */
@@ -141,7 +115,7 @@ export function parseIngredientLine(text: string, units: UnitsMap): IngredientLi
 export function parseGroceryLine(text: string, units: UnitsMap): IngredientLine | null {
   const [parsed] = parseIngredientWithDefaults([text], units);
 
-  return parsed ? toLine(parsed, units, false) : null;
+  return parsed ? { ...toLine(parsed, units), name: parsed.description } : null;
 }
 
 /** Text edited from `line`: a unit the map doesn't know stays the line's while the text still
@@ -262,14 +236,7 @@ const collapsed = (text: string) => withDecimalPoints(text).replace(/\s+/g, " ")
 function unitFromParse<L extends StoredLine>(line: L, units: UnitsMap): L | null {
   const read = parseIngredientLine(`${line.amount} ${line.name}`, units);
 
-  if (!read?.unit || read.amount !== line.amount) return null;
-  // A measure word the map lacks was read only at the very front ("ltr Milch", not "-2 ltr Milch").
-  if (
-    !Object.hasOwn(units, read.unit) &&
-    !(read.amountMax == null && measureBeyondMap(read.unit))
-  ) {
-    return null;
-  }
+  if (!read?.unit || read.amount !== line.amount || !Object.hasOwn(units, read.unit)) return null;
   const name = foodAfterUnit(
     line.name,
     { unit: read.unit, food: read.name, range: read.amountMax != null },

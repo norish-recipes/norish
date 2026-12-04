@@ -90,7 +90,7 @@ const TABLE: UnitEntry[] = [
     magnitude: 0.001,
     label: "mg",
     spellings: ["mg", "milligram", "milligrams"],
-    mapIds: [],
+    mapIds: ["milligram"],
   },
   {
     id: "ounce",
