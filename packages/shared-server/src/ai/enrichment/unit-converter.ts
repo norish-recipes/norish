@@ -121,8 +121,17 @@ export async function convertRecipeDataWithAI(
     "Measurement conversion completed"
   );
 
+  // Only a line that had an upper amount gets one back.
+  const ranged = new Set(
+    recipe.recipeIngredients
+      .filter((i) => rangeTop(i.amount, i.amountMax) != null)
+      .map((i) => i.order)
+  );
+
   return {
-    ingredients: validatedIngredients.data.map((i) => normalizeIngredient(i, targetSystem)),
+    ingredients: validatedIngredients.data.map((i) =>
+      normalizeIngredient(ranged.has(i.order) ? i : { ...i, amountMax: null }, targetSystem)
+    ),
     steps: validatedSteps.data.map((s) => normalizeStep(s, targetSystem)),
   };
 }

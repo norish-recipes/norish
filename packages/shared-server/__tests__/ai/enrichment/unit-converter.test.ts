@@ -49,7 +49,8 @@ describe("convertRecipeDataWithAI", () => {
         {
           ingredientName: "food 1",
           amount: 7,
-          amountMax: null,
+          // A line with one amount gets no range back, whatever the model invents.
+          amountMax: 8,
           unit: "oz",
           systemUsed: "us",
           order: 1,
