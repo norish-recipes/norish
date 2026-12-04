@@ -16,30 +16,17 @@ import type { GroceryDto, StoreDto, StoreProductDto } from "@norish/shared/contr
 vi.mock("@norish/shared-react/config", async () => {
   const { DEFAULT_INGREDIENT_WORDS, spellingRules } =
     await import("@norish/shared/lib/spelling-keys");
+  const { default: units } = await import("@norish/config/units.default.json");
   const rules = spellingRules({}, DEFAULT_INGREDIENT_WORDS);
 
-  return { useUnitsQuery: () => ({ units: {} }), useSpellingRules: () => rules };
+  return { useUnitsQuery: () => ({ units }), useSpellingRules: () => rules };
 });
 
-// The household's units in English and German, as the shared formatter reads them.
-vi.mock("@/hooks/use-unit-formatter", async () => {
-  const { createUnitFormatter } = await import("@norish/shared/lib/unit-localization");
-  const units = {
-    tablespoon: {
-      short: [
-        { locale: "en", name: "tbsp" },
-        { locale: "de", name: "EL" },
-      ],
-      plural: [
-        { locale: "en", name: "tbsp" },
-        { locale: "de", name: "EL" },
-      ],
-      alternates: [],
-    },
-  };
-
-  return { useUnitFormatter: () => createUnitFormatter({ locale: "en", units }) };
-});
+// The real formatter, written short, over the default units map.
+vi.mock("@norish/shared-react/reader", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useDevicePreference: () => ["abbreviated"],
+}));
 
 const chooseProduct = vi.fn();
 

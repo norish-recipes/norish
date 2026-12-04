@@ -77,6 +77,7 @@
   },
   "devDependencies": {
     "@bacons/apple-targets": "5.0.0",
+    "@norish/config": "workspace:*",
     "@norish/eslint-config": "workspace:*",
     "@norish/prettier-config": "workspace:*",
     "@testcontainers/postgresql": "catalog:",

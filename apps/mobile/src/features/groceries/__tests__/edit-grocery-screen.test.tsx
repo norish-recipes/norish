@@ -10,8 +10,13 @@ type Header = {
 };
 
 const held = vi.hoisted(() => ({
-  remove: vi.fn(),
-  save: vi.fn(),
+  mutations: {
+    updateGrocery: vi.fn(),
+    updateRecurringGrocery: vi.fn(),
+    createRecurringGrocery: vi.fn(),
+    deleteGroceries: vi.fn(),
+    deleteRecurringGrocery: vi.fn(),
+  },
   back: vi.fn(),
   grocery: { id: "g1", name: "milk", amount: null, unit: null, storeId: null } as {
     id: string;
@@ -20,6 +25,8 @@ const held = vi.hoisted(() => ({
     unit: string | null;
     storeId: string | null;
   },
+  itemName: null as string | null,
+  startText: "",
 }));
 
 vi.mock("react-native", () => ({ Text: () => null }));
@@ -55,34 +62,26 @@ vi.mock("../components/product-row", () => ({ ProductRow: () => null }));
 vi.mock("../components/product-step", () => ({ ProductStep: () => null }));
 vi.mock("../hooks/use-pack-size-words", () => ({ usePackSizeWords: () => [] }));
 vi.mock("@norish/shared-react/ingredients", () => ({ useIngredientFor: () => null }));
-vi.mock("@norish/shared/contracts/recurrence", () => ({ recurrencePatternOf: () => null }));
-vi.mock("@norish/shared-react/recipes", async () => {
-  const { createUnitFormatter } = await import("@norish/shared/lib/unit-localization");
-  const units = {
-    tablespoon: {
-      short: [
-        { locale: "en", name: "tbsp" },
-        { locale: "de", name: "EL" },
-      ],
-      plural: [
-        { locale: "en", name: "tbsp" },
-        { locale: "de", name: "EL" },
-      ],
-      alternates: [],
-    },
-  };
+// The real formatter hook reads the default units map, and the save is the real one.
+vi.mock("@norish/shared-react/config", async () => {
+  const { default: units } = await import("@norish/config/units.default.json");
 
-  return { useUnitFormatter: (locale: string) => createUnitFormatter({ locale, units }) };
+  return { useUnitsQuery: () => ({ units }) };
 });
+vi.mock("@norish/shared-react/reader", () => ({ useDevicePreference: () => ["abbreviated"] }));
+vi.mock("../../../../../../packages/shared-react/src/groceries/use-groceries-mutations", () => ({
+  useGroceriesMutations: () => held.mutations,
+}));
 vi.mock("@norish/shared-react/settled-text", () => ({ useSettledText: (text: string) => text }));
-vi.mock("@norish/shared-react/groceries", () => ({
+vi.mock("@norish/shared-react/groceries", async (importOriginal) => ({
   lineOf: () => ({}),
   useAisleChoice: () => ({ aisleId: null, aisles: [], setAisleId: vi.fn(), commit: vi.fn() }),
   useGroceriesQuery: () => ({ isLoading: false, getRecipeNameForGrocery: () => null }),
-  useGroceryEdit: () => ({ save: held.save, remove: held.remove }),
+  useGroceryEdit: (await importOriginal<typeof import("@norish/shared-react/groceries")>())
+    .useGroceryEdit,
   useGroceryFor: () => held.grocery,
   useGroceryFormState: (initial: string) => ({
-    itemName: initial,
+    itemName: held.itemName ?? (held.startText = initial),
     confirmedPattern: null,
     setItemName: vi.fn(),
     setConfirmedPattern: vi.fn(),
@@ -110,6 +109,7 @@ describe("EditGroceryScreen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     held.grocery = { id: "g1", name: "milk", amount: null, unit: null, storeId: null };
+    held.itemName = null;
   });
 
   it("deletes the grocery and closes from its Delete bin, never from Save", () => {
@@ -117,21 +117,39 @@ describe("EditGroceryScreen", () => {
     const del = screen.getByTestId("common.actions.delete");
 
     expect(del.dataset.destructive).toBe("true");
-    expect(held.remove).not.toHaveBeenCalled();
+    expect(held.mutations.deleteGroceries).not.toHaveBeenCalled();
 
     fireEvent.click(del);
 
-    expect(held.remove).toHaveBeenCalledOnce();
+    expect(held.mutations.deleteGroceries).toHaveBeenCalledExactlyOnceWith(["g1"]);
     expect(held.back).toHaveBeenCalledOnce();
-    expect(held.save).not.toHaveBeenCalled();
+    expect(held.mutations.updateGrocery).not.toHaveBeenCalled();
   });
 
   it("starts the name field on the unit as the person's language shows it", () => {
     held.grocery = { id: "g1", name: "Öl", amount: 2, unit: "tablespoon", storeId: null };
     render(<EditGroceryScreen />);
 
+    expect(held.startText).toBe("2 tbsp Öl");
+  });
+
+  it("saves a changed text", () => {
+    held.grocery = { id: "g1", name: "Öl", amount: 2, unit: "tablespoon", storeId: null };
+    held.itemName = "3 tbsp Öl";
+    render(<EditGroceryScreen />);
+
     fireEvent.click(screen.getByTestId("save"));
 
-    expect(held.save).toHaveBeenCalledWith("2 tbsp Öl", null, undefined, null);
+    expect(held.mutations.updateGrocery).toHaveBeenCalledWith("g1", "3 tbsp Öl", undefined, null);
+  });
+
+  it("writes nothing when saved with the text unchanged, so a unit the map lacks stays", () => {
+    held.grocery = { id: "g1", name: "eggs", amount: 2, unit: "Trays", storeId: null };
+    render(<EditGroceryScreen />);
+
+    fireEvent.click(screen.getByTestId("save"));
+
+    expect(held.mutations.updateGrocery).not.toHaveBeenCalled();
+    expect(held.back).toHaveBeenCalledOnce();
   });
 });
