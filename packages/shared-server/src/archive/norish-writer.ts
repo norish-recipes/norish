@@ -190,6 +190,7 @@ function buildArchiveRecipe(record: NorishArchiveRecord): NorishArchiveRecipe {
     fat: recipe.fat,
     carbs: recipe.carbs,
     protein: recipe.protein,
+    nutritionExtras: recipe.nutritionExtras ?? null,
     originCountry: recipe.originCountry,
     originCountryName: recipe.originCountryName,
     originRegion: recipe.originRegion,

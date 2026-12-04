@@ -70,6 +70,9 @@ export type NorishManifest = z.output<typeof NorishManifestSchema>;
  *   mark, and the titles of the cookbooks the exporter can see that hold the
  *   recipe (added within version 1, so an older importer ignores them).
  *
+ * `nutritionExtras` (added within version 1) is the canonical field: an older
+ * importer drops it, and an older archive leaves it unset.
+ *
  * Ingredient references likewise travel by name: `ingredientId` is
  * instance-local, so the writer nulls it and fills `ingredientName`. A line's
  * `foods` are its foods' spellings in order, with their `joined` (added within

@@ -26,6 +26,7 @@ export function buildFullRecipe(overrides: Partial<FullRecipeDTO> = {}): FullRec
     fat: "12.50",
     carbs: "80.00",
     protein: "25.00",
+    nutritionExtras: { saturatedFat: 3.5, sodium: 900 },
     originCountry: "IT",
     originCountryName: "Italia",
     originRegion: "Campania",
