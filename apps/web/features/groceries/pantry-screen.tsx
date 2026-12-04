@@ -19,6 +19,7 @@ import {
   useOnTheList,
   usePantryField,
   usePantryQuery,
+  usePutOnTheList,
 } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryCatalogue } from "@norish/shared-react/ingredients";
 import { useHiddenItemVisibility } from "@norish/shared-react/reader";
@@ -29,7 +30,7 @@ import { searchPantry } from "@norish/shared/lib/pantry";
 
 import { FromYourRecipes } from "./components/pantry/from-your-recipes";
 import { PantryFoodPanel } from "./components/pantry/pantry-food-panel";
-import { PutOnTheList, usePutOnTheList } from "./components/pantry/put-on-the-list";
+import { PutOnTheList } from "./components/pantry/put-on-the-list";
 
 /**
  * The Pantry's screen: the foods the household keeps, by the name the
@@ -50,7 +51,7 @@ export function PantryScreen() {
   const onTheList = useOnTheList(items);
 
   useIngredientIcons(items.map((item) => item.ingredientId));
-  const putOnTheList = usePutOnTheList();
+  const { putAndTell: putOnTheList } = usePutOnTheList(locale);
   const { draft, setDraft, typed, canAdd, keep: keepFood } = usePantryField(items, locale, rules);
   const [openId, setOpenId] = useState<string | null>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
