@@ -391,23 +391,39 @@ export function rekeyedShares<S extends EstimatedLine>(
   return changed ? [...byKey.values()] : null;
 }
 
-/** Stored shares under the keys their lines moved to (`moves`, old key to new); two that meet add up.
- * Null when none moved. */
-export function sharesMoved<S extends EstimatedLine>(
+/** A rewritten line's share keys: the keys it was counted by, and the keys it is counted by now. */
+export interface ShareCopy {
+  from: readonly string[];
+  to: readonly string[];
+}
+
+/**
+ * Stored shares with each `from` share copied to every `to` key of its line where none is stored
+ * there; a `from` share no line still has (`held`, or any `to`) goes. Null when nothing changed.
+ */
+export function sharesCopied<S extends EstimatedLine>(
   shares: readonly S[],
-  moves: ReadonlyMap<string, string>
+  copies: readonly ShareCopy[],
+  held: ReadonlySet<string>
 ): S[] | null {
-  if (!shares.some((share) => moves.has(share.key))) return null;
-  const byKey = new Map<string, S>();
+  const stored = new Set(shares.map((share) => share.key));
+  const targets = new Set(copies.flatMap((copy) => copy.to));
+  const result: S[] = [];
 
   for (const share of shares) {
-    const key = moves.get(share.key) ?? share.key;
-    const earlier = byKey.get(key);
+    const lines = copies.filter((copy) => copy.from.includes(share.key));
 
-    byKey.set(key, earlier ? addedShares(earlier, share) : { ...share, key });
+    if (lines.length === 0 || held.has(share.key) || targets.has(share.key)) result.push(share);
+    for (const key of lines.flatMap((copy) => copy.to)) {
+      if (stored.has(key)) continue;
+      stored.add(key);
+      result.push({ ...share, key });
+    }
   }
 
-  return [...byKey.values()];
+  return result.length === shares.length && result.every((share, index) => share === shares[index])
+    ? null
+    : result;
 }
 
 /** Two shares of one line as one: every number added. */

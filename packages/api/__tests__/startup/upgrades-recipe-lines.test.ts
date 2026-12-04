@@ -7,6 +7,7 @@ import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as Upgrades from "@norish/db/repositories/upgrades";
+import { cleanUpCatalogueOnBoot } from "@norish/api/startup/clean-up-catalogue";
 import { upgradeLinesFromOlderReleases } from "@norish/api/startup/upgrades";
 import { upgradeRecipeLines } from "@norish/api/startup/upgrades/before-0-28-recipe-lines";
 import {
@@ -26,19 +27,26 @@ import { seedEntry } from "@norish/shared-server/__tests__/helpers/seed-entries"
 import { forgetSpellingRules } from "@norish/shared-server/ingredients/resolver";
 import {
   readIngredientSeedState,
+  SEED_CORRECTIONS_VERSION,
   updateIngredientSeedState,
 } from "@norish/shared-server/ingredients/seed/catalogue-seed";
+import { JUNK_SEED_VERSION } from "@norish/shared-server/ingredients/seed/junk-pile";
 import { lineKey } from "@norish/shared/lib/recipe-nutrition";
 import { ingredientAliasFold } from "@norish/shared/lib/spelling-keys";
 
-const writes = vi.hoisted(() => ({ failOnCall: 0, calls: 0 }));
+const writes = vi.hoisted(() => ({
+  failFrom: 0,
+  calls: 0,
+  failRecipe: null as string | null,
+  beforeWrite: null as (() => Promise<void>) | null,
+}));
 
 // A pass that changed rows announces it; no Valkey runs here.
 vi.mock("@norish/shared-server/ingredients/changes", () => ({
   realtimeIngredientChanges: { changed: vi.fn() },
 }));
 
-// The real repository, made to fail on one call to stand in for a server dying mid-pass.
+// The real repository, made to fail from one call on to stand in for a server dying mid-pass.
 vi.mock("@norish/db/repositories/upgrades", async (importOriginal) => {
   const actual = await importOriginal<typeof Upgrades>();
 
@@ -48,7 +56,11 @@ vi.mock("@norish/db/repositories/upgrades", async (importOriginal) => {
       ...args: Parameters<typeof actual.writeUpgradedRecipeLines>
     ) => {
       writes.calls += 1;
-      if (writes.calls === writes.failOnCall) throw new Error("server stopped");
+      if (writes.failFrom > 0 && writes.calls >= writes.failFrom) throw new Error("server stopped");
+      if (args[0].some((line) => line.before.recipeId === writes.failRecipe)) {
+        throw new Error("this recipe fails");
+      }
+      await writes.beforeWrite?.();
 
       return await actual.writeUpgradedRecipeLines(...args);
     },
@@ -71,7 +83,9 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     userId = user.id;
     householdId = await householdIdOf(userId);
     writes.calls = 0;
-    writes.failOnCall = 0;
+    writes.failFrom = 0;
+    writes.failRecipe = null;
+    writes.beforeWrite = null;
     forgetSpellingRules();
     await clearTestSeedState();
     await applyIngredientSeed([
@@ -80,6 +94,8 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
       seedEntry("en:cherry-tomatoes", "cherry tomatoes", "cherrytomaten"),
       seedEntry("en:milk", "milk", "Milch"),
       seedEntry("en:salt", "salt", "Salz"),
+      seedEntry("en:pepper", "pepper", "Pfeffer"),
+      seedEntry("en:sugar", "sugar", "Zucker"),
     ]);
   });
 
@@ -121,6 +137,34 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     const [row] = await getTestDb().select().from(schema.recipes).where(eq(schema.recipes.id, id));
 
     return row!;
+  }
+
+  /** An instance at `upgradesVersion`, its seed corrections and junk pile in unless told otherwise. */
+  async function instanceAt(upgradesVersion: number, { seedCurrent = true } = {}) {
+    await updateIngredientSeedState({
+      upgradesVersion,
+      correctionsVersion: SEED_CORRECTIONS_VERSION - (seedCurrent ? 0 : 1),
+      junkSeedVersion: JUNK_SEED_VERSION,
+    });
+  }
+
+  const share = (key: string, calories = 10) => ({ key, calories, fat: 1, carbs: 1, protein: 1 });
+
+  async function estimate(recipeId: string, keys: ReturnType<typeof share>[]) {
+    await getTestDb().insert(schema.recipeNutritionEstimates).values({ recipeId, lines: keys });
+  }
+
+  async function sharesOf(recipeId: string) {
+    const [row] = await getTestDb()
+      .select()
+      .from(schema.recipeNutritionEstimates)
+      .where(eq(schema.recipeNutritionEstimates.recipeId, recipeId));
+
+    return row?.lines ?? null;
+  }
+
+  async function foodOf(spelling: string) {
+    return (await aliasOf(spelling)).ingredientId;
   }
 
   /** Every row of each table the upgrade writes or reads foods into, in a fixed order. */
@@ -278,7 +322,6 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     const sauce = await line(recipe.id, "1.000", null, "EL Austernsauce", "Austernsauce");
     const milk = await line(recipe.id, "1.000", null, "ltr Milch");
     const other = JSON.stringify(["en:other", 1, null]);
-    const share = (key: string) => ({ key, calories: 10, fat: 1, carbs: 1, protein: 1 });
 
     await getTestDb()
       .insert(schema.recipeNutritionEstimates)
@@ -431,9 +474,15 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     const versions = await Promise.all(
       recipes.map(async (one) => (await recipeNow(one.id)).version)
     );
+    const oil = await foodOf("Öl");
 
-    await updateIngredientSeedState({ upgradesVersion: 2 });
-    writes.failOnCall = 2;
+    for (const recipe of recipes) {
+      await estimate(recipe.id, [
+        share(lineKey({ name: "EL Öl", amount: 1, unit: null, ingredientId: null }), 7),
+      ]);
+    }
+    await instanceAt(2);
+    writes.failFrom = 2;
     await upgradeLinesFromOlderReleases();
 
     expect((await readIngredientSeedState()).upgradesVersion).toBe(2);
@@ -443,6 +492,7 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
 
     expect(halfway.filter((row) => row.unit === "tablespoon")).toHaveLength(400);
 
+    writes.failFrom = 0;
     await upgradeLinesFromOlderReleases();
 
     expect((await readIngredientSeedState()).upgradesVersion).toBe(3);
@@ -451,6 +501,10 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
 
       expect(lines.every((one) => one.unit === "tablespoon" && one.name === "Öl")).toBe(true);
       expect((await recipeNow(recipe.id)).version).toBe(versions[index]! + 1);
+      // The share ends on the line's new key once, whichever run wrote the line.
+      expect(await sharesOf(recipe.id)).toEqual([
+        share(lineKey({ name: "Öl", amount: 1, unit: "tablespoon", ingredientId: oil }), 7),
+      ]);
     }
   });
 
@@ -486,12 +540,207 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
       .set({ name: "EL Sojasauce" })
       .where(eq(schema.recipeIngredients.id, row.id));
 
-    const written = await writeUpgradedRecipeLines([
-      { before: read!, name: "Austernsauce", unit: "tablespoon", amountMax: null, moves: [] },
-    ]);
+    const written = await writeUpgradedRecipeLines(
+      [
+        {
+          before: read!,
+          name: "Austernsauce",
+          unit: "tablespoon",
+          amountMax: null,
+          shares: { from: [], to: [] },
+        },
+      ],
+      new Map()
+    );
 
     expect(written).toEqual([]);
     expect((await lineNow(row.id)).name).toBe("EL Sojasauce");
     expect((await recipeNow(recipe.id)).version).toBe(version);
+  });
+
+  it("waits while the seed corrections or the junk pile are not in, and the next boot runs it", async () => {
+    const recipe = await createTestRecipe(userId);
+    const row = await line(recipe.id, "1.000", null, "EL Austernsauce");
+
+    await instanceAt(2, { seedCurrent: false });
+    await upgradeLinesFromOlderReleases();
+
+    expect((await lineNow(row.id)).name).toBe("EL Austernsauce");
+    expect((await readIngredientSeedState()).upgradesVersion).toBe(2);
+
+    await instanceAt(2);
+    await upgradeLinesFromOlderReleases();
+
+    expect((await lineNow(row.id)).name).toBe("Austernsauce");
+    expect((await readIngredientSeedState()).upgradesVersion).toBe(3);
+  });
+
+  it("never runs on an instance above version 3, nor lowers its version", async () => {
+    const recipe = await createTestRecipe(userId);
+    const row = await line(recipe.id, "1.000", null, "EL Austernsauce");
+
+    await instanceAt(4);
+    await upgradeLinesFromOlderReleases();
+
+    expect((await lineNow(row.id)).name).toBe("EL Austernsauce");
+    expect((await readIngredientSeedState()).upgradesVersion).toBe(4);
+  });
+
+  it("holds the catalogue cleanup, which reads lines by their text, until the lines are upgraded", async () => {
+    await instanceAt(2, { seedCurrent: false });
+    const before = (await readIngredientSeedState()).cleanupVersion;
+
+    await cleanUpCatalogueOnBoot();
+
+    expect((await readIngredientSeedState()).cleanupVersion).toBe(before);
+  });
+
+  it("re-reads no foods for a line edited since it was read", async () => {
+    const recipe = await createTestRecipe(userId);
+    const row = await line(recipe.id, "1.000", null, "EL Austernsauce");
+
+    writes.beforeWrite = async () => {
+      await getTestDb()
+        .update(schema.recipeIngredients)
+        .set({ name: "EL Sojasauce" })
+        .where(eq(schema.recipeIngredients.id, row.id));
+    };
+    const outcome = await upgradeRecipeLines();
+
+    expect(outcome.recipeLinesRewritten).toBe(0);
+    expect((await lineNow(row.id)).name).toBe("EL Sojasauce");
+    expect(await testLineFoodNames(row.id)).toEqual([]);
+  });
+
+  it("changes exactly the line's text, its foods' columns and the recipe's version", async () => {
+    const recipe = await createTestRecipe(userId);
+    const row = await line(recipe.id, "1.000", null, "EL Austernsauce");
+    const recipeBefore = await recipeNow(recipe.id);
+    const lineBefore = await lineNow(row.id);
+
+    await upgradeRecipeLines();
+
+    expect(await recipeNow(recipe.id)).toEqual({
+      ...recipeBefore,
+      version: recipeBefore.version + 1,
+    });
+    // The resolver's re-point raises the line's own version and writes its join.
+    expect(await lineNow(row.id)).toEqual({
+      ...lineBefore,
+      name: "Austernsauce",
+      unit: "tablespoon",
+      version: lineBefore.version + 1,
+      joined: null,
+    });
+    expect((await testLineFoodNames(row.id)).map((one) => one.spelling)).toEqual(["Austernsauce"]);
+  });
+
+  it("copies a share two rewritten lines shared to both, and drops the old key", async () => {
+    const recipe = await createTestRecipe(userId);
+    const sugar = await foodOf("Zucker");
+
+    await line(recipe.id, "1.000", null, "EL Zucker", "Zucker");
+    await line(recipe.id, "1.000", null, "TL Zucker", "Zucker");
+    await estimate(recipe.id, [
+      share(lineKey({ name: "", amount: 1, unit: null, ingredientId: sugar })),
+    ]);
+
+    await upgradeRecipeLines();
+
+    const shares = await sharesOf(recipe.id);
+
+    // In the lines' order, which is their ids'.
+    expect(shares).toHaveLength(2);
+    expect(shares).toEqual(
+      expect.arrayContaining([
+        share(lineKey({ name: "", amount: 1, unit: "tablespoon", ingredientId: sugar })),
+        share(lineKey({ name: "", amount: 1, unit: "teaspoon", ingredientId: sugar })),
+      ])
+    );
+  });
+
+  it("keeps the share of an untouched line beside a rewritten one with the same old key", async () => {
+    const recipe = await createTestRecipe(userId);
+    const oil = await foodOf("Öl");
+
+    await line(recipe.id, "1.000", null, "Öl", "Öl");
+    await line(recipe.id, "1.000", null, "EL Öl", "Öl");
+    await estimate(recipe.id, [
+      share(lineKey({ name: "", amount: 1, unit: null, ingredientId: oil })),
+    ]);
+
+    await upgradeRecipeLines();
+
+    expect(await sharesOf(recipe.id)).toEqual([
+      share(lineKey({ name: "", amount: 1, unit: null, ingredientId: oil })),
+      share(lineKey({ name: "", amount: 1, unit: "tablespoon", ingredientId: oil })),
+    ]);
+  });
+
+  it("copies a share to every food a line reads after the rewrite", async () => {
+    const recipe = await createTestRecipe(userId);
+    const salt = await foodOf("Salz");
+    const row = await line(recipe.id, "1.000", null, "EL Salz und Pfeffer", "Salz");
+
+    await estimate(recipe.id, [
+      share(lineKey({ name: "", amount: 1, unit: null, ingredientId: salt })),
+    ]);
+
+    await upgradeRecipeLines();
+
+    const foods = (await testLineFoodNames(row.id)).map((one) => one.spelling);
+    const shares = (await sharesOf(recipe.id))!;
+
+    expect(foods).toEqual(["Salz", "Pfeffer"]);
+    expect(shares).toHaveLength(2);
+    expect(shares.map((one) => JSON.parse(one.key)[0])).toEqual([salt, await foodOf("Pfeffer")]);
+    expect(shares.every((one) => one.calories === 10)).toBe(true);
+  });
+
+  it("creates no share where none was stored, and lets an existing share under the new key win", async () => {
+    const bare = await createTestRecipe(userId);
+    const kept = await createTestRecipe(userId);
+    const oil = await foodOf("Öl");
+    const other = JSON.stringify(["en:other", 1, null]);
+
+    await line(bare.id, "1.000", null, "EL Öl", "Öl");
+    await estimate(bare.id, [share(other)]);
+    await line(kept.id, "1.000", null, "EL Öl", "Öl");
+    await estimate(kept.id, [
+      share(lineKey({ name: "", amount: 1, unit: null, ingredientId: oil }), 10),
+      share(lineKey({ name: "", amount: 1, unit: "tablespoon", ingredientId: oil }), 99),
+    ]);
+
+    await upgradeRecipeLines();
+
+    expect(await sharesOf(bare.id)).toEqual([share(other)]);
+    expect(await sharesOf(kept.id)).toEqual([
+      share(lineKey({ name: "", amount: 1, unit: "tablespoon", ingredientId: oil }), 99),
+    ]);
+  });
+
+  it("skips a recipe that fails alone, upgrades the rest, and records its version only once none fail", async () => {
+    const failing = await createTestRecipe(userId);
+    const fine = await createTestRecipe(userId);
+    const stuck = await line(failing.id, "1.000", null, "EL Öl");
+    const done = await line(fine.id, "1.000", null, "EL Öl");
+
+    await instanceAt(2);
+    writes.failRecipe = failing.id;
+    expect(await upgradeRecipeLines()).toMatchObject({
+      recipeLinesRewritten: 1,
+      recipesSkipped: 1,
+    });
+    await upgradeLinesFromOlderReleases();
+
+    expect((await lineNow(stuck.id)).name).toBe("EL Öl");
+    expect((await lineNow(done.id)).name).toBe("Öl");
+    expect((await readIngredientSeedState()).upgradesVersion).toBe(2);
+
+    writes.failRecipe = null;
+    await upgradeLinesFromOlderReleases();
+
+    expect((await lineNow(stuck.id)).name).toBe("Öl");
+    expect((await readIngredientSeedState()).upgradesVersion).toBe(3);
   });
 });

@@ -4,6 +4,7 @@ import type { StoredRecipeLine, UnitTable } from "@norish/db/repositories/upgrad
 import type { IngredientLine } from "@norish/shared/lib/ingredient-line";
 import { findRecipeLineAliases } from "@norish/db/repositories/ingredient-aliases";
 import {
+  copyRecipeShares,
   listRecipeLinesAfter,
   listRecipeLinesOf,
   listUnitsAfter,
@@ -13,9 +14,10 @@ import {
 import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { resolveAgain } from "@norish/shared-server/ingredients/resolve-again";
 import { knownLineFoods } from "@norish/shared-server/ingredients/resolver";
+import { dbLogger as log } from "@norish/shared-server/logger";
 import { groupBy } from "@norish/shared/lib/group-by";
 import { fromOlderRelease, unitFromOlderRelease } from "@norish/shared/lib/ingredient-line";
-import { lineMeaning, lineNamesNoFood } from "@norish/shared/lib/ingredient-text";
+import { lineMeaning } from "@norish/shared/lib/ingredient-text";
 import { lineKey, nutritionLinesOf } from "@norish/shared/lib/recipe-nutrition";
 
 const BATCH_SIZE = 500;
@@ -41,6 +43,8 @@ export interface LineUpgradeOptions {
 export interface LineUpgradeOutcome {
   recipeLinesRead: number;
   recipeLinesRewritten: number;
+  /** Recipes whose write failed alone; the next boot retries them. */
+  recipesSkipped: number;
   groceriesRead: number;
   groceriesRewritten: number;
   recurringRead: number;
@@ -49,8 +53,7 @@ export interface LineUpgradeOutcome {
 
 /**
  * Lines older releases stored with their unit in the name, or an old unit id, as this release stores
- * them (`fromOlderRelease`): recipe lines a batch at a time, each re-resolved asking no AI with its
- * AI nutrition share moved to its new key; grocery and recurring units mapped to today's ids.
+ * them (`fromOlderRelease`), a batch of recipes at a time; grocery and recurring units as today's ids.
  */
 export async function upgradeRecipeLines(
   options: LineUpgradeOptions = {}
@@ -63,6 +66,7 @@ export async function upgradeRecipeLines(
   return {
     recipeLinesRead: recipeLines.read,
     recipeLinesRewritten: recipeLines.rewritten,
+    recipesSkipped: recipeLines.skipped,
     groceriesRead: groceries.read,
     groceriesRewritten: groceries.rewritten,
     recurringRead: recurring.read,
@@ -73,26 +77,41 @@ export async function upgradeRecipeLines(
 async function upgradeAllRecipeLines(units: UnitsMap, options: LineUpgradeOptions) {
   let read = 0;
   let rewritten = 0;
+  let skipped = 0;
 
   for (let after: StoredRecipeLine | null = null; ;) {
     const page = await listRecipeLinesAfter(after, BATCH_SIZE);
 
-    if (page.length === 0) return { read, rewritten };
+    if (page.length === 0) return { read, rewritten, skipped };
     // A batch holds whole recipes, so each recipe's version goes up once.
     const last = page.at(-1)!.recipeId;
     const whole = page.length < BATCH_SIZE ? page : page.filter((line) => line.recipeId !== last);
     const batch = whole.length > 0 ? whole : await listRecipeLinesOf(last);
 
     read += batch.length;
-    rewritten += await upgradeBatch(batch, units, options);
+    try {
+      rewritten += await upgradeBatch(batch, units, options);
+    } catch {
+      // One recipe at a time, so one that fails holds up no other.
+      for (const [recipeId, lines] of groupBy(batch, (line) => line.recipeId)) {
+        try {
+          rewritten += await upgradeBatch(lines, units, options);
+        } catch (error) {
+          skipped += 1;
+          log.warn(
+            { recipeId, error: (error as Error).message },
+            "Upgrading a recipe's lines failed"
+          );
+        }
+      }
+    }
     after = batch.at(-1)!;
   }
 }
 
 const amountOf = (stored: string | null) => (stored === null ? null : Number(stored));
 
-/** The batch's lines this release stores otherwise, never one whose text would name a food it
- * didn't, or none where it did. */
+/** The batch's lines this release stores otherwise. */
 function plan(batch: readonly StoredRecipeLine[], units: UnitsMap): PlannedLine[] {
   return batch.flatMap((line) => {
     const before: LineText = {
@@ -103,15 +122,7 @@ function plan(batch: readonly StoredRecipeLine[], units: UnitsMap): PlannedLine[
     };
     const after = fromOlderRelease(before, units);
 
-    if (
-      after === before ||
-      lineNamesNoFood({ text: before.name, amount: before.amount }) !==
-        lineNamesNoFood({ text: after.name, amount: after.amount })
-    ) {
-      return [];
-    }
-
-    return [{ recipeId: line.recipeId, lineId: line.id, before, after }];
+    return after === before ? [] : [{ recipeId: line.recipeId, lineId: line.id, before, after }];
   });
 }
 
@@ -124,64 +135,134 @@ async function upgradeBatch(
 
   if (planned.length === 0) return 0;
   const stored = new Map(batch.map((line) => [line.id, line]));
-  const rows = planned.map(({ lineId, after }) => {
-    const line = stored.get(lineId)!;
-
-    return {
-      id: lineId,
-      name: after.name,
-      amount: line.amount,
-      unit: after.unit,
-      householdId: line.householdId,
-    };
+  const rewrite = (lineId: string, after: LineText) => ({
+    ...stored.get(lineId)!,
+    name: after.name,
+    unit: after.unit,
   });
 
   if (dryRun) {
-    for (const [householdId, held] of groupBy(rows, (row) => row.householdId)) {
+    for (const [householdId, held] of groupBy(
+      planned,
+      (line) => stored.get(line.lineId)!.householdId
+    )) {
       const foods = await knownLineFoods(
-        held.map((row) => lineMeaning({ text: row.name, amount: row.amount })),
+        held.map(({ lineId, after }) =>
+          lineMeaning({ text: after.name, amount: stored.get(lineId)!.amount })
+        ),
         householdId
       );
 
-      held.forEach((row, index) => {
-        const line = planned.find((one) => one.lineId === row.id)!;
-
-        onLine?.({ ...line, foods: foods[index]?.foods ?? [] });
-      });
+      held.forEach((line, index) => onLine?.({ ...line, foods: foods[index]?.foods ?? [] }));
     }
 
     return planned.length;
   }
 
-  const ids = planned.map((line) => line.lineId);
-  const foodsBefore = await findRecipeLineAliases(ids, null);
-
-  // Foods first: a run that stops before the text write reads the same rewrite again next boot.
-  await resolveAgain({ lines: rows, groceries: [], recurring: [] }, "upgrade", { refine: true });
-  const foodsAfter = await findRecipeLineAliases(ids, null);
-  const written = await writeUpgradedRecipeLines(
-    planned.map(({ lineId, after }) => {
-      const line = stored.get(lineId)!;
-      const from = keysOf(line, foodsBefore.get(lineId));
-      const to = keysOf({ ...line, name: after.name, unit: after.unit }, foodsAfter.get(lineId));
-
-      return {
-        before: line,
+  // Text first, guarded: foods are read again only for a line whose text was written.
+  const foodsBefore = await findRecipeLineAliases(
+    batch.map((line) => line.id),
+    null
+  );
+  const plannedIds = new Set(planned.map((line) => line.lineId));
+  const held = keysByRecipe(
+    batch.filter((line) => !plannedIds.has(line.id)),
+    (line) => keysOf(line, foodsBefore.get(line.id))
+  );
+  const written = new Set(
+    await writeUpgradedRecipeLines(
+      planned.map(({ lineId, after }) => ({
+        before: stored.get(lineId)!,
         name: after.name,
         unit: after.unit,
         amountMax: after.amountMax === null ? null : String(after.amountMax),
-        moves: from.flatMap((key, index) => (to[index] ? [[key, to[index]] as const] : [])),
-      };
+        shares: {
+          from: keysOf(stored.get(lineId)!, foodsBefore.get(lineId)),
+          to: keysOf(rewrite(lineId, after), foodsBefore.get(lineId)),
+        },
+      })),
+      held
+    )
+  );
+  const done = planned.filter((line) => written.has(line.lineId));
+
+  await resolveAgain(
+    {
+      lines: done.map(({ lineId, after }) => ({
+        id: lineId,
+        name: after.name,
+        amount: stored.get(lineId)!.amount,
+        householdId: stored.get(lineId)!.householdId,
+      })),
+      groceries: [],
+      recurring: [],
+    },
+    "upgrade",
+    { refine: true }
+  );
+  await followFoods(batch, done, foodsBefore, rewrite);
+  for (const line of done) onLine?.(line);
+
+  return done.length;
+}
+
+/** Copy the shares of each written line whose foods the re-read changed to its new keys. */
+async function followFoods(
+  batch: readonly StoredRecipeLine[],
+  done: readonly PlannedLine[],
+  foodsBefore: ReadonlyMap<string, RecipeLineAlias>,
+  rewrite: (lineId: string, after: LineText) => StoredRecipeLine
+) {
+  const foodsAfter = await findRecipeLineAliases(
+    done.map((line) => line.lineId),
+    null
+  );
+  const now = new Map(
+    batch.map((line) => {
+      const planned = done.find((one) => one.lineId === line.id);
+
+      return [line.id, planned ? rewrite(line.id, planned.after) : line];
     })
   );
+  const moved = done.flatMap(({ lineId }) => {
+    const from = keysOf(now.get(lineId)!, foodsBefore.get(lineId));
+    const to = keysOf(now.get(lineId)!, foodsAfter.get(lineId));
 
-  if (onLine) {
-    const done = new Set(written);
+    return from.join() === to.join() ? [] : [{ lineId, shares: { from, to } }];
+  });
 
-    for (const line of planned) if (done.has(line.lineId)) onLine(line);
+  if (moved.length === 0) return;
+  const movedIds = new Set(moved.map((line) => line.lineId));
+  const held = keysByRecipe(
+    [...now.values()].filter((line) => !movedIds.has(line.id)),
+    (line) => keysOf(line, foodsAfter.get(line.id) ?? foodsBefore.get(line.id))
+  );
+
+  await copyRecipeShares(
+    new Map(
+      [...groupBy(moved, ({ lineId }) => now.get(lineId)!.recipeId)].map(([recipeId, lines]) => [
+        recipeId,
+        { copies: lines.map((line) => line.shares), held: held.get(recipeId) ?? new Set() },
+      ])
+    )
+  );
+}
+
+/** Each recipe's lines' share keys. */
+function keysByRecipe(
+  lines: readonly StoredRecipeLine[],
+  keys: (line: StoredRecipeLine) => string[]
+): Map<string, Set<string>> {
+  const byRecipe = new Map<string, Set<string>>();
+
+  for (const line of lines) {
+    const set = byRecipe.get(line.recipeId) ?? new Set<string>();
+
+    for (const key of keys(line)) set.add(key);
+    byRecipe.set(line.recipeId, set);
   }
 
-  return written.length;
+  return byRecipe;
 }
 
 /** The keys a line's AI nutrition shares are stored under, one per food it is counted by (`lineKey`). */

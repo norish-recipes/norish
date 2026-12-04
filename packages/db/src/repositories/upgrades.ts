@@ -1,9 +1,11 @@
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 
+import type { DbTransaction } from "@norish/db/drizzle";
 import type { IngredientRef } from "@norish/db/repositories/ingredient-aliases";
 import type { NamingRow, NamingRows } from "@norish/db/repositories/ingredient-cleanup";
 import type { ParkedLinkRow } from "@norish/db/schema";
+import type { ShareCopy } from "@norish/shared/lib/recipe-nutrition";
 import { db } from "@norish/db/drizzle";
 import {
   accounts,
@@ -26,7 +28,7 @@ import {
   users,
 } from "@norish/db/schema";
 import { entryFold } from "@norish/shared/lib/fold-name";
-import { sharesMoved } from "@norish/shared/lib/recipe-nutrition";
+import { sharesCopied } from "@norish/shared/lib/recipe-nutrition";
 
 import { assertOwnReferences } from "./household-rows";
 import {
@@ -92,7 +94,6 @@ export async function listLinesWithoutFood(
       id: recipeIngredients.id,
       name: recipeIngredients.name,
       amount: recipeIngredients.amount,
-      unit: recipeIngredients.unit,
       householdId: recipes.householdId,
     })
     .from(recipeIngredients)
@@ -414,14 +415,21 @@ export async function listRecipeLinesOf(recipeId: string): Promise<StoredRecipeL
     .orderBy(asc(recipeIngredients.id));
 }
 
-/** A line's new text, written only while the row still holds `before`; `moves` re-keys its AI shares. */
+/** A line's new text, written only while the row still holds `before`; `shares` copies its AI
+ * nutrition shares from the keys it had to the keys it has now. */
 export interface UpgradedRecipeLine {
   before: StoredRecipeLine;
   name: string;
   unit: string | null;
   amountMax: string | null;
-  moves: ReadonlyArray<readonly [from: string, to: string]>;
+  shares: ShareCopy;
 }
+
+/** Per recipe, the share copies of its rewritten lines and the keys its other lines still hold. */
+export type RecipeShareCopies = ReadonlyMap<
+  string,
+  { copies: readonly ShareCopy[]; held: ReadonlySet<string> }
+>;
 
 /** The value a column holds, null included. */
 const holds = (column: AnyPgColumn, value: string | null) =>
@@ -429,15 +437,17 @@ const holds = (column: AnyPgColumn, value: string | null) =>
 
 /**
  * Write each line's name, unit and upper amount where the row still holds what was read, raise each
- * written recipe's version once, and move its lines' AI shares to their new keys. Answers the ids written.
+ * written recipe's version once, and copy its lines' AI shares (`sharesCopied`). Answers the ids written.
  */
 export async function writeUpgradedRecipeLines(
-  lines: readonly UpgradedRecipeLine[]
+  lines: readonly UpgradedRecipeLine[],
+  held: ReadonlyMap<string, ReadonlySet<string>>
 ): Promise<string[]> {
   if (lines.length === 0) return [];
 
   return await db.transaction(async (tx) => {
     const written: UpgradedRecipeLine[] = [];
+    const missed: UpgradedRecipeLine[] = [];
 
     for (const line of lines) {
       const { before } = line;
@@ -455,7 +465,7 @@ export async function writeUpgradedRecipeLines(
         )
         .returning({ id: recipeIngredients.id });
 
-      if (updated.length > 0) written.push(line);
+      (updated.length > 0 ? written : missed).push(line);
     }
 
     const recipeIds = [...new Set(written.map((line) => line.before.recipeId))];
@@ -474,38 +484,58 @@ export async function writeUpgradedRecipeLines(
         .where(eq(recipes.id, id));
     }
 
-    const moves = new Map<string, Map<string, string>>();
-
-    for (const line of written) {
-      const recipeMoves = moves.get(line.before.recipeId) ?? new Map<string, string>();
-
-      for (const [from, to] of line.moves) if (from !== to) recipeMoves.set(from, to);
-      if (recipeMoves.size > 0) moves.set(line.before.recipeId, recipeMoves);
-    }
-    if (moves.size > 0) {
-      const estimates = await tx
-        .select({
-          recipeId: recipeNutritionEstimates.recipeId,
-          lines: recipeNutritionEstimates.lines,
-        })
-        .from(recipeNutritionEstimates)
-        .where(inArray(recipeNutritionEstimates.recipeId, [...moves.keys()]))
-        .for("update");
-
-      for (const { recipeId, lines: shares } of estimates) {
-        const moved = sharesMoved(shares, moves.get(recipeId)!);
-
-        if (moved) {
-          await tx
-            .update(recipeNutritionEstimates)
-            .set({ lines: moved })
-            .where(eq(recipeNutritionEstimates.recipeId, recipeId));
-        }
-      }
-    }
+    // A line the guard missed was edited: its old keys may still be its own.
+    await copySharesTx(
+      tx,
+      new Map(
+        recipeIds.map((recipeId) => [
+          recipeId,
+          {
+            copies: written.flatMap((line) =>
+              line.before.recipeId === recipeId ? [line.shares] : []
+            ),
+            held: new Set([
+              ...(held.get(recipeId) ?? []),
+              ...missed.flatMap((line) =>
+                line.before.recipeId === recipeId ? line.shares.from : []
+              ),
+            ]),
+          },
+        ])
+      )
+    );
 
     return written.map((line) => line.before.id);
   });
+}
+
+/** Copy each recipe's AI nutrition shares to its lines' new keys (`sharesCopied`). */
+export async function copyRecipeShares(copies: RecipeShareCopies): Promise<void> {
+  if (copies.size === 0) return;
+  await db.transaction((tx) => copySharesTx(tx, copies));
+}
+
+async function copySharesTx(tx: DbTransaction, copies: RecipeShareCopies): Promise<void> {
+  const recipeIds = [...copies].flatMap(([id, recipe]) => (recipe.copies.length > 0 ? [id] : []));
+
+  if (recipeIds.length === 0) return;
+  const estimates = await tx
+    .select({ recipeId: recipeNutritionEstimates.recipeId, lines: recipeNutritionEstimates.lines })
+    .from(recipeNutritionEstimates)
+    .where(inArray(recipeNutritionEstimates.recipeId, recipeIds))
+    .for("update");
+
+  for (const { recipeId, lines: shares } of estimates) {
+    const recipe = copies.get(recipeId)!;
+    const copied = sharesCopied(shares, recipe.copies, recipe.held);
+
+    if (copied) {
+      await tx
+        .update(recipeNutritionEstimates)
+        .set({ lines: copied })
+        .where(eq(recipeNutritionEstimates.recipeId, recipeId));
+    }
+  }
 }
 
 /** The tables whose rows store a grocery's unit. */
