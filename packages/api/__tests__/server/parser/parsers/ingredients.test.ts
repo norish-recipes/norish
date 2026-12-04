@@ -7,10 +7,26 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
 import { parseIngredients } from "@norish/api/parser/parsers/ingredients";
+import defaultUnits from "@norish/config/units.default.json";
+import { GOLDEN_LINES } from "@norish/shared/__tests__/lib/golden-lines";
 
 describe("parseIngredients", () => {
   const emptyUnits = {};
+
+  it.each(GOLDEN_LINES)("stores what the shared parse returns: $text", ({ text, line }) => {
+    const [stored] = parseIngredients(
+      { recipeIngredient: [text] },
+      defaultUnits as UnitsMap
+    ).ingredients;
+
+    expect(stored).toMatchObject({
+      ingredientName: line.name,
+      amount: line.amount,
+      unit: line.unit,
+    });
+  });
 
   describe("headings written into the source's list", () => {
     const names = (recipeIngredient: string[]) =>
@@ -104,8 +120,8 @@ describe("parseIngredients", () => {
         result.ingredients.map(({ ingredientName, amount, unit }) => [ingredientName, amount, unit])
       ).toEqual([
         ["sojasaus", 2, "tablespoon"],
-        ["komkommer", 1, ""],
-        ["bosuitjes", 5, ""],
+        ["komkommer", 1, null],
+        ["bosuitjes", 5, null],
       ]);
     });
   });
@@ -245,16 +261,14 @@ describe("parseIngredients", () => {
       expect(result.ingredients[0].ingredientName).toBe("olie");
     });
 
-    it("returns empty string when unit not recognized by parser", () => {
+    it("gives no unit when the parser recognises none", () => {
       const json = {
         recipeIngredient: ["1 unknown-unit flour"],
       };
 
       const result = parseIngredients(json, emptyUnits);
 
-      // parse-ingredient library returns null/undefined for unrecognized units
-      // normalizeUnit converts null to empty string
-      expect(result.ingredients[0].unit).toBe("");
+      expect(result.ingredients[0].unit).toBeNull();
     });
   });
 });
