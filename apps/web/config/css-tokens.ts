@@ -35,6 +35,8 @@ export const cssButtonPillDanger =
 // tab is that height less the list's 2px rim.
 export const cssHeaderControl = "h-7 min-w-7 text-xs sm:h-8 sm:min-w-8 sm:text-sm";
 export const cssHeaderIconControl = "size-7 min-w-7 sm:size-8 sm:min-w-8";
+// Equal columns as wide as the longest label, so a long translation grows the switch.
+export const cssHeaderTabList = "grid auto-cols-fr grid-flow-col p-0.5";
 export const cssHeaderTab = "h-6 px-2 text-xs sm:h-7 sm:min-w-16 sm:px-2.5";
 export const cssHeaderIcon = "size-4 shrink-0";
 
