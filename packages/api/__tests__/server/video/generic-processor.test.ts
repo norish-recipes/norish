@@ -65,7 +65,9 @@ function withDescription(description: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   withDescription(DESCRIPTION);
-  boundary.extractRecipeFromVideo.mockResolvedValue({ name: "Garlic bread" } as FullRecipeInsertDTO);
+  boundary.extractRecipeFromVideo.mockResolvedValue({
+    name: "Garlic bread",
+  } as FullRecipeInsertDTO);
 });
 
 describe("a video with speech", () => {
