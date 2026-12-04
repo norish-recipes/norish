@@ -7,6 +7,8 @@ import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as Upgrades from "@norish/db/repositories/upgrades";
+import type * as ResolveAgain from "@norish/shared-server/ingredients/resolve-again";
+import type * as Logger from "@norish/shared-server/logger";
 import { cleanUpCatalogueOnBoot } from "@norish/api/startup/clean-up-catalogue";
 import { upgradeLinesFromOlderReleases } from "@norish/api/startup/upgrades";
 import { upgradeRecipeLines } from "@norish/api/startup/upgrades/before-0-28-recipe-lines";
@@ -46,7 +48,69 @@ const writes = vi.hoisted(() => ({
   calls: 0,
   failRecipe: null as string | null,
   beforeWrite: null as (() => Promise<void>) | null,
+  failWith: null as Error | null,
+  /** Line ids whose re-read of foods fails, or "first" for the first re-read only. */
+  failResolve: null as Set<string> | "first" | null,
+  resolveCalls: 0,
 }));
+
+const logged = vi.hoisted(() => [] as unknown[][]);
+
+// Every logger records what it is handed, so a test can read the boot log.
+vi.mock("@norish/shared-server/logger", async (importOriginal) => {
+  const actual = await importOriginal<typeof Logger>();
+  const recorder = (): object => ({
+    ...Object.fromEntries(
+      ["trace", "debug", "info", "warn", "error", "fatal"].map((level) => [
+        level,
+        (...args: unknown[]) => logged.push([level, ...args]),
+      ])
+    ),
+    child: () => recorder(),
+  });
+
+  return {
+    ...Object.fromEntries(
+      Object.entries(actual).map(([name, value]) => [
+        name,
+        value && typeof value === "object" && "child" in value ? recorder() : value,
+      ])
+    ),
+    createLogger: () => recorder(),
+  };
+});
+
+// The real re-read of foods, made to fail after the text is committed.
+vi.mock("@norish/shared-server/ingredients/resolve-again", async (importOriginal) => {
+  const actual = await importOriginal<typeof ResolveAgain>();
+
+  return {
+    ...actual,
+    resolveAgain: async (...args: Parameters<typeof actual.resolveAgain>) => {
+      writes.resolveCalls += 1;
+      const fail = writes.failResolve;
+
+      if (fail === "first" && writes.resolveCalls === 1) throw new Error("resolver stopped");
+      if (fail instanceof Set && args[0].lines.some((line) => fail.has(line.id))) {
+        throw new Error("this recipe's foods fail");
+      }
+
+      return await actual.resolveAgain(...args);
+    },
+  };
+});
+
+/** Everything logged, errors with their message, stack and cause. */
+function loggedText(): string {
+  const text = (value: unknown): string =>
+    value instanceof Error
+      ? `${value.name} ${value.message} ${value.stack} ${text(value.cause)}`
+      : (JSON.stringify(value, (_key, inner: unknown) =>
+          inner instanceof Error ? text(inner) : inner
+        ) ?? "");
+
+  return logged.map((call) => call.map(text).join(" ")).join("\n");
+}
 
 // A pass that changed rows announces it; no Valkey runs here.
 vi.mock("@norish/shared-server/ingredients/changes", () => ({
@@ -65,7 +129,7 @@ vi.mock("@norish/db/repositories/upgrades", async (importOriginal) => {
       writes.calls += 1;
       if (writes.failFrom > 0 && writes.calls >= writes.failFrom) throw new Error("server stopped");
       if (args[0].some((line) => line.before.recipeId === writes.failRecipe)) {
-        throw new Error("this recipe fails");
+        throw writes.failWith ?? new Error("this recipe fails");
       }
       await writes.beforeWrite?.();
 
@@ -93,6 +157,10 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     writes.failFrom = 0;
     writes.failRecipe = null;
     writes.beforeWrite = null;
+    writes.failWith = null;
+    writes.failResolve = null;
+    writes.resolveCalls = 0;
+    logged.length = 0;
     forgetSpellingRules();
     await clearTestSeedState();
     await applyIngredientSeed([
@@ -869,5 +937,77 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
 
     expect((await lineNow(stuck.id)).name).toBe("Öl");
     expect((await readIngredientSeedState()).upgradesVersion).toBe(3);
+  });
+
+  it("logs a failed write by its recipe, class and code, never the line's text", async () => {
+    const recipe = await createTestRecipe(userId);
+
+    await line(recipe.id, "1.000", null, "EL Austernsauce");
+    await instanceAt(2);
+    class FailedQuery extends Error {}
+    writes.failRecipe = recipe.id;
+    writes.failWith = new FailedQuery(
+      "Failed query: update recipe_ingredients\nparams: Austernsauce,tablespoon,EL Austernsauce",
+      { cause: Object.assign(new Error("Key (name)=(EL Austernsauce) exists"), { code: "23505" }) }
+    );
+
+    await upgradeLinesFromOlderReleases();
+
+    const text = loggedText();
+
+    expect(text).toContain(recipe.id);
+    expect(text).toContain("FailedQuery");
+    expect(text).toContain("23505");
+    expect(text).not.toContain("Austernsauce");
+    expect(text).not.toContain("Failed query");
+  });
+
+  it("counts a recipe whose foods fail after its text is written, and records the version", async () => {
+    const failing = await createTestRecipe(userId);
+    const fine = await createTestRecipe(userId);
+    const stuck = await line(failing.id, "1.000", null, "EL Austernsauce");
+    const done = await line(fine.id, "1.000", null, "EL Öl");
+
+    await instanceAt(2);
+    writes.failResolve = new Set([stuck.id]);
+
+    await upgradeLinesFromOlderReleases();
+
+    expect(await lineNow(stuck.id)).toMatchObject({ name: "Austernsauce", unit: "tablespoon" });
+    expect(await testLineFoodNames(stuck.id)).toEqual([]);
+    expect((await testLineFoodNames(done.id)).map((one) => one.spelling)).toEqual(["Öl"]);
+    expect(writes.calls).toBe(1);
+    expect((await readIngredientSeedState()).upgradesVersion).toBe(3);
+    const summary = logged.find(
+      (call) =>
+        call[2] ===
+        "Upgraded ingredient lines from older releases; 1 recipe's lines have their text fixed and keep the foods stored before"
+    );
+
+    expect(summary?.[1]).toMatchObject({
+      recipeLinesRewritten: 2,
+      recipesSkipped: 0,
+      recipesKeptEarlierFoods: 1,
+    });
+  });
+
+  it("reads each recipe's foods alone when a batch's re-read fails, never writing again", async () => {
+    const first = await createTestRecipe(userId);
+    const second = await createTestRecipe(userId);
+    const sauce = await line(first.id, "1.000", null, "EL Austernsauce");
+    const oil = await line(second.id, "1.000", null, "EL Öl");
+
+    writes.failResolve = "first";
+
+    expect(await upgradeRecipeLines()).toMatchObject({
+      recipeLinesRewritten: 2,
+      recipesSkipped: 0,
+      recipesKeptEarlierFoods: 0,
+    });
+    expect(writes.calls).toBe(1);
+    expect((await testLineFoodNames(sauce.id)).map((one) => one.spelling)).toEqual([
+      "Austernsauce",
+    ]);
+    expect((await testLineFoodNames(oil.id)).map((one) => one.spelling)).toEqual(["Öl"]);
   });
 });

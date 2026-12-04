@@ -17,7 +17,7 @@ import { upgradeIngredients } from "./before-0-25-ingredients";
 import { upgradeOAuthTokens } from "./before-0-26-oauth-tokens";
 import { upgradeHouseholdLists } from "./before-0-28-household-lists";
 import { upgradeHouseholdNames } from "./before-0-28-household-names";
-import { upgradeRecipeLines } from "./before-0-28-recipe-lines";
+import { errorFields, upgradeRecipeLines } from "./before-0-28-recipe-lines";
 
 /** Raised when a release adds an upgrade; an instance runs only the passes newer than its own. */
 export const UPGRADES_VERSION = 3;
@@ -87,10 +87,19 @@ export async function upgradeLinesFromOlderReleases(): Promise<void> {
           ) {
             throw new Error("the seed corrections or the junk pile are not in yet");
           }
-          const outcome = await upgradeRecipeLines();
+          const outcome = await upgradeRecipeLines().catch((error: unknown) => {
+            // A failed query's message holds line text: only its class and code go on.
+            const { error: name, code } = errorFields(error);
+
+            throw new Error(
+              `the lines could not be read or written (${name}${code ? ` ${code}` : ""})`
+            );
+          });
 
           if (outcome.recipesSkipped > 0) {
-            throw new Error(`${outcome.recipesSkipped} recipes were skipped`);
+            throw new Error(
+              `${outcome.recipesSkipped} recipes were skipped, ${outcome.recipesKeptEarlierFoods} kept their earlier foods`
+            );
           }
 
           return outcome;
@@ -98,7 +107,10 @@ export async function upgradeLinesFromOlderReleases(): Promise<void> {
         changed: (outcome) =>
           outcome.recipeLinesRewritten + outcome.groceriesRewritten + outcome.recurringRewritten >
           0,
-        done: "Upgraded ingredient lines from older releases",
+        done: ({ recipesKeptEarlierFoods: kept }) =>
+          kept === 0
+            ? "Upgraded ingredient lines from older releases"
+            : `Upgraded ingredient lines from older releases; ${kept} ${kept === 1 ? "recipe's" : "recipes'"} lines have their text fixed and keep the foods stored before`,
       }),
     {
       skipped:

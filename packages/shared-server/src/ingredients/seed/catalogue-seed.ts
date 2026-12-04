@@ -235,7 +235,12 @@ export async function oncePerVersion<T extends object>(
     pass,
     changed,
     done,
-  }: { pass: (from: number) => Promise<T | null>; changed: (outcome: T) => boolean; done: string }
+  }: {
+    pass: (from: number) => Promise<T | null>;
+    changed: (outcome: T) => boolean;
+    /** The log line, or the outcome's own words for it. */
+    done: string | ((outcome: T) => string);
+  }
 ): Promise<T | null> {
   const from = (await readIngredientSeedState())[key];
 
@@ -248,7 +253,7 @@ export async function oncePerVersion<T extends object>(
   const fields: Record<string, unknown> = { ...outcome, [key]: version };
 
   await updateIngredientSeedState({ [key]: version });
-  log.info(fields, done);
+  log.info(fields, typeof done === "string" ? done : done(outcome));
   if (changed(outcome)) {
     await realtimeIngredientChanges.changed([], null);
   }
