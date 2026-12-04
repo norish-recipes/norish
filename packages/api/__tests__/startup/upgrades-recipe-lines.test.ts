@@ -138,6 +138,9 @@ vi.mock("@norish/db/repositories/upgrades", async (importOriginal) => {
   };
 });
 
+// A batch is 500 lines, written and re-read for real: seconds of database work, more under load.
+const BATCH_TEST_TIMEOUT = 30_000;
+
 describe("the upgrade of ingredient lines from before 0.28", () => {
   const testBase = new RepositoryTestBase("test_upgrade_recipe_lines");
 
@@ -572,81 +575,89 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     expect(reported.find((one) => one.lineId !== sauce.id)?.foods).toEqual([]);
   });
 
-  it("finishes a pass that stopped between batches, and records its version only once done", async () => {
-    const recipes = [];
+  it(
+    "finishes a pass that stopped between batches, and records its version only once done",
+    async () => {
+      const recipes = [];
 
-    for (let index = 0; index < 6; index++) {
+      for (let index = 0; index < 6; index++) {
+        const recipe = await createTestRecipe(userId);
+
+        recipes.push(recipe);
+        await getTestDb()
+          .insert(schema.recipeIngredients)
+          .values(
+            Array.from({ length: 100 }, (_, order) => ({
+              recipeId: recipe.id,
+              amount: "1",
+              name: "EL Öl",
+              order: String(order),
+            }))
+          );
+      }
+      const versions = await Promise.all(
+        recipes.map(async (one) => (await recipeNow(one.id)).version)
+      );
+      const oil = await foodOf("Öl");
+
+      for (const recipe of recipes) {
+        await estimate(recipe.id, [
+          share(lineKey({ name: "EL Öl", amount: 1, unit: null, ingredientId: null }), 7),
+        ]);
+      }
+      await instanceAt(2);
+      writes.failFrom = 2;
+      await upgradeLinesFromOlderReleases();
+
+      expect((await readIngredientSeedState()).upgradesVersion).toBe(2);
+      const halfway = await getTestDb()
+        .select({ unit: schema.recipeIngredients.unit })
+        .from(schema.recipeIngredients);
+
+      expect(halfway.filter((row) => row.unit === "tablespoon")).toHaveLength(400);
+
+      writes.failFrom = 0;
+      await upgradeLinesFromOlderReleases();
+
+      expect((await readIngredientSeedState()).upgradesVersion).toBe(3);
+      for (const [index, recipe] of recipes.entries()) {
+        const lines = await listRecipeLinesOf(recipe.id);
+
+        expect(lines.every((one) => one.unit === "tablespoon" && one.name === "Öl")).toBe(true);
+        expect((await recipeNow(recipe.id)).version).toBe(versions[index]! + 1);
+        // The share ends on the line's new key once, whichever run wrote the line.
+        expect(await sharesOf(recipe.id)).toEqual([
+          share(lineKey({ name: "Öl", amount: 1, unit: "tablespoon", ingredientId: oil }), 7),
+        ]);
+      }
+    },
+    BATCH_TEST_TIMEOUT
+  );
+
+  it(
+    "writes a recipe with more lines than a batch whole, its version up once",
+    async () => {
       const recipe = await createTestRecipe(userId);
 
-      recipes.push(recipe);
       await getTestDb()
         .insert(schema.recipeIngredients)
         .values(
-          Array.from({ length: 100 }, (_, order) => ({
+          Array.from({ length: 501 }, (_, order) => ({
             recipeId: recipe.id,
             amount: "1",
-            name: "EL Öl",
+            name: "TL Salz",
             order: String(order),
           }))
         );
-    }
-    const versions = await Promise.all(
-      recipes.map(async (one) => (await recipeNow(one.id)).version)
-    );
-    const oil = await foodOf("Öl");
+      const version = (await recipeNow(recipe.id)).version;
 
-    for (const recipe of recipes) {
-      await estimate(recipe.id, [
-        share(lineKey({ name: "EL Öl", amount: 1, unit: null, ingredientId: null }), 7),
-      ]);
-    }
-    await instanceAt(2);
-    writes.failFrom = 2;
-    await upgradeLinesFromOlderReleases();
+      const outcome = await upgradeRecipeLines();
 
-    expect((await readIngredientSeedState()).upgradesVersion).toBe(2);
-    const halfway = await getTestDb()
-      .select({ unit: schema.recipeIngredients.unit })
-      .from(schema.recipeIngredients);
-
-    expect(halfway.filter((row) => row.unit === "tablespoon")).toHaveLength(400);
-
-    writes.failFrom = 0;
-    await upgradeLinesFromOlderReleases();
-
-    expect((await readIngredientSeedState()).upgradesVersion).toBe(3);
-    for (const [index, recipe] of recipes.entries()) {
-      const lines = await listRecipeLinesOf(recipe.id);
-
-      expect(lines.every((one) => one.unit === "tablespoon" && one.name === "Öl")).toBe(true);
-      expect((await recipeNow(recipe.id)).version).toBe(versions[index]! + 1);
-      // The share ends on the line's new key once, whichever run wrote the line.
-      expect(await sharesOf(recipe.id)).toEqual([
-        share(lineKey({ name: "Öl", amount: 1, unit: "tablespoon", ingredientId: oil }), 7),
-      ]);
-    }
-  });
-
-  it("writes a recipe with more lines than a batch whole, its version up once", async () => {
-    const recipe = await createTestRecipe(userId);
-
-    await getTestDb()
-      .insert(schema.recipeIngredients)
-      .values(
-        Array.from({ length: 501 }, (_, order) => ({
-          recipeId: recipe.id,
-          amount: "1",
-          name: "TL Salz",
-          order: String(order),
-        }))
-      );
-    const version = (await recipeNow(recipe.id)).version;
-
-    const outcome = await upgradeRecipeLines();
-
-    expect(outcome).toMatchObject({ recipeLinesRead: 501, recipeLinesRewritten: 501 });
-    expect((await recipeNow(recipe.id)).version).toBe(version + 1);
-  });
+      expect(outcome).toMatchObject({ recipeLinesRead: 501, recipeLinesRewritten: 501 });
+      expect((await recipeNow(recipe.id)).version).toBe(version + 1);
+    },
+    BATCH_TEST_TIMEOUT
+  );
 
   it("never writes over a line changed since it was read", async () => {
     const recipe = await createTestRecipe(userId);
