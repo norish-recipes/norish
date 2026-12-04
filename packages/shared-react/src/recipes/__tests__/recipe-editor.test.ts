@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { FullRecipeDTO } from "@norish/shared/contracts";
 import defaultUnits from "@norish/config/units.default.json";
+import { GOLDEN_LINES } from "@norish/shared/__tests__/lib/golden-lines";
 import { createUnitFormatter } from "@norish/shared/lib/unit-localization";
 
 import type { RecipeFormState } from "../recipe-editor";
@@ -372,6 +373,19 @@ describe("unit ids in the editor", () => {
 
     expect(isRecipeFormDirty(form, "edit", legacy)).toBe(false);
   });
+
+  it.each(GOLDEN_LINES)(
+    "stores a typed row as the shared parse reads it: $text",
+    ({ text, line }) => {
+      const rows = typeIngredientRow(seedIngredientRows([], asWritten), 0, text);
+
+      expect(ingredientRowsToLines(rows, units, "metric")[0]).toMatchObject({
+        amount: line.amount,
+        unit: line.unit,
+        ingredientName: line.name,
+      });
+    }
+  );
 
   it("stores an edited row as the shared parse reads it", () => {
     const rows = typeIngredientRow(seedIngredientRows([oil], german), 0, "3 EL Öl");

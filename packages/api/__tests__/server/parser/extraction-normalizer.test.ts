@@ -392,6 +392,30 @@ describe("normalizeExtractionOutput - HTML Entity Decoding", () => {
     ).toEqual(GOLDEN_LINES.map(({ line: { amountMax: _, ...line } }) => line));
   });
 
+  it("stores the metric copy as the shared parse reads it", async () => {
+    const { normalizeRecipeFromJson } = await import("@norish/api/parser/normalize");
+    const actual = await vi.importActual<typeof import("@norish/api/parser/normalize")>(
+      "@norish/api/parser/normalize"
+    );
+
+    vi.mocked(getUnits).mockResolvedValue(defaultUnits as UnitsMap);
+    vi.mocked(normalizeRecipeFromJson).mockImplementationOnce(actual.normalizeRecipeFromJson);
+
+    const result = await normalizeExtractionOutput(
+      createPartialOutput({
+        recipeIngredient: { metric: GOLDEN_LINES.map(({ text }) => text), us: ["1 egg"] },
+      }),
+      { recipeId: "recipe-123", householdCategories: BUILT_IN_CATEGORIES }
+    );
+
+    vi.mocked(getUnits).mockResolvedValue([] as unknown as UnitsMap);
+    expect(
+      result?.recipeIngredients
+        ?.filter((i) => i.systemUsed === "metric")
+        .map(({ amount, unit, ingredientName }) => ({ amount, unit, name: ingredientName }))
+    ).toEqual(GOLDEN_LINES.map(({ line: { amountMax: _, ...line } }) => line));
+  });
+
   it("keeps metric and US systems separated even when base normalizer infers US", async () => {
     const output: RecipeExtractionOutput = {
       name: "Mapo Tofu Udon",
