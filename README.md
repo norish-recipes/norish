@@ -72,3 +72,5 @@ volumes:
 <p><a href="https://docs.norish.dev"><img src=".github/assets/readme/quickstart-foot.png" width="100%" align="top" alt="Reverse proxy, sign-in providers and AI are in the docs. Setup guide."></a></p>
 
 <p><img src=".github/assets/readme/outro.png" width="100%" align="top" alt="Contributions welcome. If you don't have any programming skills, making issues is appreciated and helps make Norish a better app. Norish is free software under AGPL-3.0. Last but not least, our dog Nora."><a href="https://github.com/norish-recipes/Norish/blob/main/CONTRIBUTING.md"><img src=".github/assets/readme/link-contributing.png" width="50%" align="top" alt="Contributing guide"></a><a href="https://docs.norish.dev/development/setup"><img src=".github/assets/readme/link-dev-setup.png" width="50%" align="top" alt="Development setup"></a></p>
+
+Hosting sponsored by [Simafri](https://www.simafri.com/en/managed-vps/) (managed VPS)
