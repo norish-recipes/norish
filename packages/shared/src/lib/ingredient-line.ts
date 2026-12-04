@@ -5,6 +5,7 @@ import type { FlatUnitsMap, UnitsMap } from "@norish/config/zod/server-config";
 import type { MeasurementSystem } from "@norish/shared/contracts";
 
 import type { MultiWordUnit } from "./unit-localization";
+import { foldName } from "./fold-name";
 import { RANGE_WORDS_BY_LANGUAGE } from "./range-words";
 import { VAGUE_UNITS } from "./spelling-keys";
 import {
@@ -14,6 +15,7 @@ import {
   foldUnitWord,
   normalizeUnit,
 } from "./unit-localization";
+import { resolveUnit } from "./units";
 
 /** A recipe line as it is stored. A heading is `name: "# Title"`. */
 export interface IngredientLine {
@@ -148,6 +150,104 @@ export function parseEditedGroceryLine(
   const rest = nameWords.slice(unitWords.length).join(" ");
 
   return { ...parsed, unit, name: rest || line.name || parsed.name };
+}
+
+/** A line as an older release may have stored it: its unit in its name, or an old unit id. */
+export type StoredLine = Pick<IngredientLine, "amount" | "unit" | "name"> & {
+  amountMax?: number | null;
+};
+
+/**
+ * A line an older release stored, as this release stores it: a unit left in the name beside an
+ * amount ("1 | – | EL Öl"), a vague unit with none ("n. B. Salz"), or an old unit id (`el`) moves to
+ * the unit. A unit the map doesn't know, a heading or a line break leaves the line as it is.
+ */
+export function fromOlderRelease<L extends StoredLine>(line: L, units: UnitsMap): L {
+  const { amount, unit, name } = line;
+
+  // A range is stored only by this release.
+  if (line.amountMax != null || isIngredientHeadingText(name) || /[\r\n]/.test(name)) return line;
+  if (unit) {
+    const id = unitFromOlderRelease(unit, units);
+
+    return id === unit ? line : { ...line, unit: id };
+  }
+
+  return (
+    (amount != null && Number.isFinite(amount)
+      ? (unitFromParse(line, units) ?? unitFromLeadingWord(line, units))
+      : vagueUnitFromParse(line, units)) ?? line
+  );
+}
+
+/** A stored unit as this release stores it: an old id or word (`el`, "EL") as the map's id, where
+ * it measures what it measured before; any other unit as it is. */
+export function unitFromOlderRelease(unit: string | null, units: UnitsMap): string | null {
+  if (!unit) return unit;
+  const id = storedUnit(unit, units);
+  const before = resolveUnit(unit);
+
+  return id && Object.hasOwn(units, id) && (!before || resolveUnit(id)?.id === before.id)
+    ? id
+    : unit;
+}
+
+/** "# Title", the stored heading; kept here so the module needs no reader of stored lines. */
+function isIngredientHeadingText(name: string): boolean {
+  return name.trim().startsWith("#");
+}
+
+/** The line's own words after its unit (and range), where they read as the parse's food; else
+ * the parse's food. */
+function ownWords(name: string, parsedName: string): string {
+  const food = foldName(withDecimalPoints(parsedName));
+  const words = name.trim().split(/\s+/);
+
+  for (let count = 1; count < words.length; count++) {
+    const rest = words.slice(count).join(" ");
+
+    if (foldName(withDecimalPoints(rest)) === food) return rest;
+  }
+
+  return parsedName.replace(/\s+/g, " ").trim();
+}
+
+const withDecimalPoints = (text: string) => text.replace(/(\d),(\d)/g, "$1.$2");
+
+/** "1 | – | EL Austernsauce": the parse of amount and name, where it finds a unit of the map. */
+function unitFromParse<L extends StoredLine>(line: L, units: UnitsMap): L | null {
+  const read = parseIngredientLine(`${line.amount} ${line.name}`, units);
+  const food = read?.name.replace(/\s+/g, " ").trim();
+
+  if (!read?.unit || !food || !Object.hasOwn(units, read.unit)) return null;
+
+  return {
+    ...line,
+    amountMax: rangeTop(line.amount, read.amountMax),
+    unit: read.unit,
+    name: ownWords(line.name, read.name),
+  };
+}
+
+/** "150 | – | ltr Milch": a first word naming a mass or volume, as nutrition read it. */
+function unitFromLeadingWord<L extends StoredLine>(line: L, units: UnitsMap): L | null {
+  const [first = "", ...rest] = line.name.trim().split(/\s+/);
+  const family = resolveUnit(first)?.family;
+
+  if ((family !== "mass" && family !== "volume") || rest.length === 0) return null;
+
+  return { ...line, unit: storedUnit(first, units), name: rest.join(" ") };
+}
+
+/** "n. B. Salz": a unit that needs no amount, at the front of a line that has none. */
+function vagueUnitFromParse<L extends StoredLine>(line: L, units: UnitsMap): L | null {
+  const read = parseIngredientLine(line.name, units);
+
+  if (!read?.unit || read.amount != null || !VAGUE_UNITS.has(read.unit) || !read.name.trim()) {
+    return null;
+  }
+
+  return { ...line, unit: read.unit, name: ownWords(line.name, read.name) };
 }
 
 /** The parser's own id for a unit word the units map may not know ("qt" is "quart"), or null. */

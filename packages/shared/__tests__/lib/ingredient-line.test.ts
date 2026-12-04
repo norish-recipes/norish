@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
+import type { StoredLine } from "@norish/shared/lib/ingredient-line";
 import defaultUnits from "@norish/config/units.default.json";
 import {
+  fromOlderRelease,
   libraryUnitWords,
   parseEditedGroceryLine,
   parseGroceryLine,
   parseIngredientLine,
   parseIngredientLines,
   storedUnit,
+  unitFromOlderRelease,
 } from "@norish/shared/lib/ingredient-line";
 
 import { GOLDEN_LINES } from "./golden-lines";
@@ -156,5 +159,70 @@ describe("parseIngredientLines", () => {
 
   it("gives null for a blank line", () => {
     expect(parseIngredientLine("  ", units)).toBeNull();
+  });
+});
+
+describe("fromOlderRelease", () => {
+  const stored = (amount: number | null, unit: string | null, name: string): StoredLine => ({
+    amount,
+    amountMax: null,
+    unit,
+    name,
+  });
+
+  it.each([
+    [
+      "EL Austernsauce",
+      stored(1, null, "EL Austernsauce"),
+      stored(1, "tablespoon", "Austernsauce"),
+    ],
+    [
+      "GR CHERRYTOMATEN",
+      stored(150, null, "GR CHERRYTOMATEN"),
+      stored(150, "gram", "CHERRYTOMATEN"),
+    ],
+    ["a shop word only resolveUnit knows", stored(1, null, "ltr Milch"), stored(1, "ltr", "Milch")],
+    ["n. B. Salz", stored(null, null, "n. B. Salz"), stored(null, "to_taste", "Salz")],
+    ["el", stored(2, "el", "Öl"), stored(2, "tablespoon", "Öl")],
+    [
+      "EL Öl (0,5 l) keeps its comma",
+      stored(1, null, "EL Öl (0,5 l)"),
+      stored(1, "tablespoon", "Öl (0,5 l)"),
+    ],
+  ])("rewrites %s", (_case, line, expected) => {
+    expect(fromOlderRelease(line, units)).toEqual(expected);
+  });
+
+  it("takes back a range's upper amount: -2 EL Öl", () => {
+    expect(fromOlderRelease(stored(1, null, "-2 EL Öl"), units)).toEqual({
+      amount: 1,
+      amountMax: 2,
+      unit: "tablespoon",
+      name: "Öl",
+    });
+  });
+
+  it.each([
+    ["a numbered heading", stored(null, null, "# 1. Für den Teig")],
+    ["a numbered heading read as an amount", stored(1, null, ". Für den Teig:")],
+    ["Weizenmehl Type 405", stored(500, null, "Weizenmehl Type 405")],
+    ["2% milk", stored(1, null, "2% milk")],
+    ["m.-große Knoblauchzehe(n)", stored(2, null, "m.-große Knoblauchzehe(n)")],
+    ["tbsp Olivenöl with no amount", stored(null, null, "tbsp Olivenöl")],
+    ["a line break", stored(1, null, "EL Öl\nund mehr")],
+    ["a unit the map can't place", stored(2, "Trays", "eggs")],
+    ["an amount alone", stored(1, null, "EL")],
+    ["a range, which only this release stores", { ...stored(2, null, "ml 300ml"), amountMax: 300 }],
+  ])("leaves %s alone", (_case, line) => {
+    expect(fromOlderRelease(line, units)).toBe(line);
+  });
+
+  it("maps an old unit id, and keeps one the map can't place", () => {
+    expect(unitFromOlderRelease("el", units)).toBe("tablespoon");
+    expect(unitFromOlderRelease("tl", units)).toBe("teaspoon");
+    expect(unitFromOlderRelease("Packs", units)).toBe("pack");
+    expect(unitFromOlderRelease("Trays", units)).toBe("Trays");
+    expect(unitFromOlderRelease("tablespoon", units)).toBe("tablespoon");
+    expect(unitFromOlderRelease(null, units)).toBeNull();
   });
 });
