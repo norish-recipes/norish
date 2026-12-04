@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 
@@ -18,20 +18,27 @@ const cleanDraft = (foodId: string): Draft => ({
 
 /** One kept food's panel: what stays in the Pantry and in groceries, held until `save` applies it. */
 export function usePantryFoodDraft(food: PantryIngredientDto, locale: string) {
-  const lines = useLinesOnTheList(food);
+  const loaded = useLinesOnTheList(food);
+  const groceriesKnown = loaded !== null;
+  const lines = loaded ?? [];
   const { removePantryIngredient } = usePantryMutations();
   const deleteGrocery = useDeleteGrocery();
   const { put } = usePutOnTheList(locale);
   const [draft, setDraft] = useState<Draft>(() => cleanDraft(food.id));
+  // The draft last applied: saving it again, from a double press, does nothing.
+  const applied = useRef<Draft | null>(null);
 
   // A draft belongs to one food: showing another drops it.
   if (draft.foodId !== food.id) setDraft(cleanDraft(food.id));
   const onList = lines.length > 0;
   const inGroceries = draft.groceriesChoice ?? onList;
-  const dirty = draft.removeFromPantry || inGroceries !== onList;
+  const dirty = draft.removeFromPantry || (groceriesKnown && inGroceries !== onList);
 
   const save = () => {
+    if (applied.current === draft) return;
+    applied.current = draft;
     if (draft.removeFromPantry) removePantryIngredient(food.id);
+    if (!groceriesKnown) return;
     if (!inGroceries) deleteGrocery(lines);
     if (inGroceries && !onList) put(food);
   };
@@ -39,11 +46,14 @@ export function usePantryFoodDraft(food: PantryIngredientDto, locale: string) {
   return {
     keep: !draft.removeFromPantry,
     inGroceries,
+    groceriesKnown,
     dirty,
     setKeep: (keep: boolean) => setDraft((d) => ({ ...d, removeFromPantry: !keep })),
     // Choosing what the list already shows is no choice, so a later change to the list shows.
-    setInGroceries: (value: boolean) =>
-      setDraft((d) => ({ ...d, groceriesChoice: value === onList ? null : value })),
+    setInGroceries: (value: boolean) => {
+      if (!groceriesKnown) return;
+      setDraft((d) => ({ ...d, groceriesChoice: value === onList ? null : value }));
+    },
     save,
   };
 }

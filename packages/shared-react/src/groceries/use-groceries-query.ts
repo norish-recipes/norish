@@ -126,11 +126,11 @@ export function useOnTheList(items: readonly PantryIngredientDto[]): string[] {
   return data;
 }
 
-/** The lines still to buy of one Pantry food, each with its repeat; re-renders only when they change. */
-export function useLinesOnTheList(item: PantryIngredientDto): LineOnTheList[] {
+/** The lines still to buy of one Pantry food, each with its repeat, or null until the list has loaded. */
+export function useLinesOnTheList(item: PantryIngredientDto): LineOnTheList[] | null {
   const trpc = useTRPC();
   const rules = useSpellingRules();
-  const { data = [] } = useQuery({
+  const { data = null } = useQuery({
     ...trpc.groceries.list.queryOptions(),
     select: (list) => linesOnTheList(list, item, rules),
   });

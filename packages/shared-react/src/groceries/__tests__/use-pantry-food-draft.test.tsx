@@ -20,14 +20,17 @@ const mocks = vi.hoisted(() => ({
   removePantry: vi.fn(),
   deleteGroceries: vi.fn(),
   put: vi.fn(),
+  loaded: true,
 }));
 
 vi.mock("../use-groceries-query", () => ({
   useLinesOnTheList: (food: Parameters<typeof groceriesOnTheList>[1]) =>
-    groceriesOnTheList(mocks.groceries, food, BASE_SPELLING_RULES).map((grocery) => ({
-      grocery,
-      recurring: mocks.recurring.find((r) => r.id === grocery.recurringGroceryId) ?? null,
-    })),
+    mocks.loaded
+      ? groceriesOnTheList(mocks.groceries, food, BASE_SPELLING_RULES).map((grocery) => ({
+          grocery,
+          recurring: mocks.recurring.find((r) => r.id === grocery.recurringGroceryId) ?? null,
+        }))
+      : null,
 }));
 vi.mock("../use-pantry-mutations", () => ({
   usePantryMutations: () => ({ removePantryIngredient: mocks.removePantry }),
@@ -53,6 +56,7 @@ const draft = (food = ONION) =>
 
 describe("usePantryFoodDraft", () => {
   beforeEach(() => {
+    mocks.loaded = true;
     mocks.groceries = [];
     mocks.recurring = [];
     mocks.deleteRecurring.mockReset();
@@ -184,5 +188,30 @@ describe("usePantryFoodDraft", () => {
       result.current.setInGroceries(false);
     });
     expect(result.current).toMatchObject({ keep: false, inGroceries: false, dirty: true });
+  });
+
+  it("applies a draft once: a second save does nothing until the draft changes", () => {
+    const { result } = draft();
+
+    act(() => result.current.setKeep(false));
+    act(() => result.current.save());
+    act(() => result.current.save());
+    expect(mocks.removePantry).toHaveBeenCalledTimes(1);
+    act(() => result.current.setInGroceries(true));
+    act(() => result.current.save());
+    expect(mocks.put).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves groceries alone until the list has loaded", () => {
+    mocks.loaded = false;
+    const { result } = draft();
+
+    expect(result.current.groceriesKnown).toBe(false);
+    act(() => result.current.setInGroceries(true));
+    act(() => result.current.setKeep(false));
+    act(() => result.current.save());
+    expect(mocks.put).not.toHaveBeenCalled();
+    expect(mocks.deleteGroceries).not.toHaveBeenCalled();
+    expect(mocks.removePantry).toHaveBeenCalledWith("p-onion");
   });
 });

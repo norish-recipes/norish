@@ -268,6 +268,15 @@ describe("the list's selects", () => {
     expect(result.current).toEqual([{ grocery: oatMilk, recurring: weekly }]);
   });
 
+  it("answers null for a Pantry food's lines until the list has loaded", () => {
+    const milkFood = createMockPantryIngredient({ ingredientId: "i-milk", name: "milk" });
+    queryClient.removeQueries({ queryKey: mockQueryKey });
+    mockQueryOptions.mockReturnValue({ queryKey: mockQueryKey, queryFn: () => new Promise(() => {}) });
+    const { result } = renderCounted(() => useLinesOnTheList(milkFood), queryClient);
+
+    expect(result.current).toBeNull();
+  });
+
   it("finds a grocery's recurring row, re-rendering its reader only when that row changes", async () => {
     const eggs = createMockRecurringGrocery({ id: "r1", name: "Weekly Eggs" });
     const recurringMilk = { ...milk, recurringGroceryId: "r1" };

@@ -17,6 +17,7 @@ function StateRow({
   label,
   offLabel,
   first,
+  disabled,
   testID,
   onChange,
 }: {
@@ -24,6 +25,7 @@ function StateRow({
   label: string;
   offLabel: string;
   first?: boolean;
+  disabled?: boolean;
   testID: string;
   onChange: (on: boolean) => void;
 }) {
@@ -34,6 +36,7 @@ function StateRow({
       <PillButton
         centred
         className="min-w-24"
+        disabled={disabled}
         label={text(on ? "common.actions.remove" : "common.actions.add")}
         testID={testID}
         tone={on ? "danger" : "default"}
@@ -113,6 +116,7 @@ function FoodSheet({
         <StateRow
           label={text("groceries.pantry.onTheList")}
           offLabel={text("groceries.pantry.notInGroceries")}
+          disabled={!draft.groceriesKnown}
           on={draft.inGroceries}
           testID="pantry-food-groceries"
           onChange={draft.setInGroceries}
