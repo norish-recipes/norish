@@ -59,10 +59,8 @@ export function IngredientPanel({
 }) {
   const locale = useLocale();
   // The food asked for, else the last one, which stays while the panel slides away.
-  const [lastId, setLastId] = useState(id ?? item?.id ?? null);
-  const ownId = id ?? item?.id ?? lastId;
+  const ownId = useLastShown(id ?? item?.id ?? null);
 
-  if (ownId !== lastId) setLastId(ownId);
   if (ownId === null) return null;
 
   return (
