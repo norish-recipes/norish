@@ -1,10 +1,9 @@
-import { unitsOfMeasure } from "parse-ingredient";
 import { describe, expect, it } from "vitest";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import defaultUnits from "@norish/config/units.default.json";
 import { inferSystemUsed, systemOfUnit } from "@norish/shared/lib/determine-recipe-system";
-import { parseIngredientLines } from "@norish/shared/lib/ingredient-line";
+import { libraryUnitWords, parseIngredientLines } from "@norish/shared/lib/ingredient-line";
 import { normalizeUnit } from "@norish/shared/lib/unit-localization";
 
 const units = defaultUnits as UnitsMap;
@@ -145,12 +144,10 @@ describe("systemOfUnit", () => {
   );
 
   // The parser's own words for the units its id voted with ("qt" was "quart").
-  const libraryWords = Object.entries(unitsOfMeasure).flatMap(([id, unit]) => {
+  const libraryWords = libraryUnitWords().flatMap(([id, word]) => {
     const system = systemOfUnit(id);
 
-    return system
-      ? [unit.short, unit.plural, ...unit.alternates].map((word) => [word, system] as const)
-      : [];
+    return system ? [[word, system] as const] : [];
   });
 
   it.each(libraryWords)("the parser's '%s' votes %s", (word, system) => {
