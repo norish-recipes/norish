@@ -248,6 +248,14 @@ const ServerConfigFields = z.object({
   // When the nightly tasks run, as a cron pattern in the server's time zone.
   SCHEDULER_CRON: z.string().trim().min(1).default("0 0 * * *"),
 
+  // Recipe archive import limits; every nested zip counts toward them.
+  ARCHIVE_MAX_FILES: z.coerce.number().int().positive().default(50_000),
+  ARCHIVE_MAX_UNPACKED_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(2 * 1024 * 1024 * 1024),
+
   // File Size Limits (in bytes)
   MAX_AVATAR_FILE_SIZE: z.coerce.number().default(5 * 1024 * 1024), // 5MB
   MAX_IMAGE_FILE_SIZE: z.coerce.number().default(10 * 1024 * 1024), // 10MB

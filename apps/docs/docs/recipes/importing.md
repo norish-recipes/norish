@@ -40,8 +40,10 @@ Recipe Keeper, use the `RecipeKeeper_….zip` file.
 
 Uploads, including recipe archives, are refused if they exceed a full photo import or a video at the video size limit, whichever is larger.
 
-An archive can contain up to 10,000 files, 2 GB unpacked and 100 MB per file.
-Larger imports show "Archive too large".
+An archive can contain up to 50,000 files, 2 GB unpacked and 100 MB per file.
+Larger imports show "Archive too large". A server admin can raise the first two
+limits with `ARCHIVE_MAX_FILES` and `ARCHIVE_MAX_UNPACKED_BYTES`, see
+[Uploads](/configuration/server-runtime#uploads).
 
 Choose **Export** under **Export recipe archive** to save all recipes you
 can see, including photos and videos. Administrators can export all recipes

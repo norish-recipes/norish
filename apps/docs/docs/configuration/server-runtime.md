@@ -19,15 +19,14 @@ description: Core server settings, the encryption key, health checks, networking
 ## Master key
 
 The master key is used encrypt PI2 data. Leave `MASTER_KEY` unset or blank to generate a
-key at `<UPLOADS_DIR>/.norish/master-key.json` on first start. Manually setting a master key can be done via 
+key at `<UPLOADS_DIR>/.norish/master-key.json` on first start. Manually setting a master key can be done via
 `MASTER_KEY` env variable. A key set for the first time, or a new rotation key, must be
-base64; generate one with `openssl rand -base64 32`. 
+base64; generate one with `openssl rand -base64 32`.
 
 If the key is wrong or missing, Norish refuses to start and names the missing
 key. Restore `MASTER_KEY` or the uploads volume from a backup. There is no reset.
 If the instance ran under an earlier `MASTER_KEY`, put that key in
 `MASTER_KEY_PREVIOUS` beside the current `MASTER_KEY`. This will rotate the key.
-
 
 ### Rotate the master key
 
@@ -41,7 +40,7 @@ automatically, for example with `restart: always` in Compose.
 
 For a manual key, set `MASTER_KEY_PREVIOUS` to the current `MASTER_KEY` and set
 `MASTER_KEY` to a new key. Restart Norish, then remove `MASTER_KEY_PREVIOUS`
-after the rotating start succeeds. 
+after the rotating start succeeds.
 
 After pinning a key on an instance that used a generated key, `<UPLOADS_DIR>/.norish/master-key.json` holds a retired key and
 can be deleted.
@@ -204,12 +203,14 @@ Set `NEXT_PUBLIC_LOG_LEVEL` to `debug`, `info`, `warn` or `error`. The default i
 
 ## Uploads
 
-| Variable               | Description                    | Default                                           |
-| ---------------------- | ------------------------------ | ------------------------------------------------- |
-| `UPLOADS_DIR`          | Upload storage directory       | `./.runtime/uploads` (dev), `/app/uploads` (prod) |
-| `MAX_AVATAR_FILE_SIZE` | Max avatar upload size (bytes) | `5242880`                                         |
-| `MAX_IMAGE_FILE_SIZE`  | Max image upload size (bytes)  | `10485760`                                        |
-| `MAX_VIDEO_FILE_SIZE`  | Max video upload size (bytes)  | `104857600`                                       |
+| Variable                     | Description                                                | Default                                           |
+| ---------------------------- | ---------------------------------------------------------- | ------------------------------------------------- |
+| `UPLOADS_DIR`                | Upload storage directory                                   | `./.runtime/uploads` (dev), `/app/uploads` (prod) |
+| `MAX_AVATAR_FILE_SIZE`       | Max avatar upload size (bytes)                             | `5242880`                                         |
+| `MAX_IMAGE_FILE_SIZE`        | Max image upload size (bytes)                              | `10485760`                                        |
+| `MAX_VIDEO_FILE_SIZE`        | Max video upload size (bytes)                              | `104857600`                                       |
+| `ARCHIVE_MAX_FILES`          | Max files in a recipe archive import, counting nested zips | `50000`                                           |
+| `ARCHIVE_MAX_UNPACKED_BYTES` | Max unpacked size of a recipe archive import (bytes)       | `2147483648`                                      |
 
 Uploads, including recipe archives, are refused if they exceed a full photo import or a video at the video size limit, whichever is larger.
 

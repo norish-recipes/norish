@@ -4,11 +4,8 @@ import { gzipSync } from "node:zlib";
 import JSZip from "jszip";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  ARCHIVE_MAX_ENTRIES,
-  ArchiveLimitError,
-  loadArchive,
-} from "@norish/shared-server/archive/limits";
+import { SERVER_CONFIG } from "@norish/config/env-config-server";
+import { ArchiveLimitError, loadArchive } from "@norish/shared-server/archive/limits";
 
 const MB = 1024 * 1024;
 const limits = { maxEntries: 100, maxBytes: MB, maxPieceBytes: 10 * MB };
@@ -113,12 +110,23 @@ describe("loadArchive", () => {
     expect(zip.file("one.zip")).not.toBeNull();
   });
 
-  it("refuses too many entries by the default limit", async () => {
+  it("defaults to the ARCHIVE_MAX_FILES and ARCHIVE_MAX_UNPACKED_BYTES limits", async () => {
+    const { ARCHIVE_MAX_FILES, ARCHIVE_MAX_UNPACKED_BYTES } = SERVER_CONFIG;
     const bytes = await build((zip) => {
-      for (let i = 0; i <= ARCHIVE_MAX_ENTRIES; i++) zip.file(`${i}.txt`, "");
+      for (let i = 0; i < 5; i++) zip.file(`${i}.txt`, "ab");
     });
 
-    await expect(loadArchive(bytes)).rejects.toBeInstanceOf(ArchiveLimitError);
+    try {
+      SERVER_CONFIG.ARCHIVE_MAX_FILES = 4;
+      await expect(loadArchive(bytes)).rejects.toBeInstanceOf(ArchiveLimitError);
+      SERVER_CONFIG.ARCHIVE_MAX_FILES = 5;
+      SERVER_CONFIG.ARCHIVE_MAX_UNPACKED_BYTES = 9;
+      await expect(loadArchive(bytes)).rejects.toBeInstanceOf(ArchiveLimitError);
+      SERVER_CONFIG.ARCHIVE_MAX_UNPACKED_BYTES = 10;
+      await expect(loadArchive(bytes)).resolves.toBeDefined();
+    } finally {
+      Object.assign(SERVER_CONFIG, { ARCHIVE_MAX_FILES, ARCHIVE_MAX_UNPACKED_BYTES });
+    }
   });
 
   it("counts inflated bytes when the header lies about the size", async () => {

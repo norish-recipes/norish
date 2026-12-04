@@ -1,18 +1,12 @@
 import { createGunzip } from "zlib";
 import JSZip from "jszip";
 
-export const ARCHIVE_MAX_ENTRIES = 10_000;
-export const ARCHIVE_MAX_BYTES = 2 * 1024 * 1024 * 1024;
+import { SERVER_CONFIG } from "@norish/config/env-config-server";
+
 /** The most one archive entry may inflate to, so no parser reads more than this into memory. */
 export const ARCHIVE_MAX_PIECE_BYTES = 100 * 1024 * 1024;
 
 export type ArchiveLimits = { maxEntries: number; maxBytes: number; maxPieceBytes: number };
-
-const DEFAULT_LIMITS: ArchiveLimits = {
-  maxEntries: ARCHIVE_MAX_ENTRIES,
-  maxBytes: ARCHIVE_MAX_BYTES,
-  maxPieceBytes: ARCHIVE_MAX_PIECE_BYTES,
-};
 
 /** An archive passed its entry or decompressed-size limit. */
 export class ArchiveLimitError extends Error {
@@ -122,6 +116,13 @@ async function walk(bytes: Buffer, budget: Budget, nested: boolean): Promise<JSZ
  * Opens an archive for import, inflating every entry (and Paprika gzip) once, and
  * the zips nested one level deep, against one budget, so a limit is hit before anything is written.
  */
-export function loadArchive(bytes: Buffer, limits: ArchiveLimits = DEFAULT_LIMITS): Promise<JSZip> {
+export function loadArchive(
+  bytes: Buffer,
+  limits: ArchiveLimits = {
+    maxEntries: SERVER_CONFIG.ARCHIVE_MAX_FILES,
+    maxBytes: SERVER_CONFIG.ARCHIVE_MAX_UNPACKED_BYTES,
+    maxPieceBytes: ARCHIVE_MAX_PIECE_BYTES,
+  }
+): Promise<JSZip> {
   return walk(bytes, new Budget(limits), false);
 }
