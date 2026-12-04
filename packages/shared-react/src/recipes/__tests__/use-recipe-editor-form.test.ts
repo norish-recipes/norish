@@ -106,7 +106,7 @@ afterEach(() => {
 describe("useRecipeEditorForm", () => {
   it("seeds an edit's lines and steps and is clean until a field changes", () => {
     const { result } = renderHook(
-      () => useRecipeEditorForm({ mode: "edit", initialData: stored, locale: "en" }),
+      () => useRecipeEditorForm({ mode: "edit", initialData: stored }),
       { wrapper: wrapper() }
     );
 
@@ -121,7 +121,7 @@ describe("useRecipeEditorForm", () => {
 
   it("offers the recipe's household's Categories and the recipe's own, and adds a picked one", () => {
     const { result } = renderHook(
-      () => useRecipeEditorForm({ mode: "edit", initialData: stored, locale: "en" }),
+      () => useRecipeEditorForm({ mode: "edit", initialData: stored }),
       { wrapper: wrapper() }
     );
 
@@ -135,7 +135,7 @@ describe("useRecipeEditorForm", () => {
 
   it("toggles a Category off whatever its case, by the shared fold rule", () => {
     const { result } = renderHook(
-      () => useRecipeEditorForm({ mode: "edit", initialData: stored, locale: "en" }),
+      () => useRecipeEditorForm({ mode: "edit", initialData: stored }),
       { wrapper: wrapper() }
     );
 
@@ -144,7 +144,7 @@ describe("useRecipeEditorForm", () => {
   });
 
   it("takes a new recipe's system from its lines until the reader picks one", () => {
-    const { result } = renderHook(() => useRecipeEditorForm({ mode: "create", locale: "en" }), {
+    const { result } = renderHook(() => useRecipeEditorForm({ mode: "create" }), {
       wrapper: wrapper(),
     });
     const cups = { ingredientName: "flour", amount: 2, unit: "cups", order: 0 } as const;
@@ -160,7 +160,7 @@ describe("useRecipeEditorForm", () => {
   });
 
   it("moves a step's references with their lines", () => {
-    const { result } = renderHook(() => useRecipeEditorForm({ mode: "create", locale: "en" }), {
+    const { result } = renderHook(() => useRecipeEditorForm({ mode: "create" }), {
       wrapper: wrapper(),
     });
 
@@ -181,7 +181,7 @@ describe("useRecipeEditorForm", () => {
   });
 
   it("refuses to submit an empty form and names what is missing", () => {
-    const { result } = renderHook(() => useRecipeEditorForm({ mode: "create", locale: "en" }), {
+    const { result } = renderHook(() => useRecipeEditorForm({ mode: "create" }), {
       wrapper: wrapper(),
     });
     let payload: unknown;
@@ -200,7 +200,7 @@ describe("useRecipeEditorForm", () => {
 
   it("saves an edit only once no entry is being created", () => {
     const { result, rerender } = renderHook(
-      () => useRecipeEditorForm({ mode: "edit", initialData: stored, locale: "en" }),
+      () => useRecipeEditorForm({ mode: "edit", initialData: stored }),
       { wrapper: wrapper() }
     );
 
@@ -217,7 +217,7 @@ describe("useRecipeEditorForm", () => {
 
   it("does not add a Category folding like one it has, and names its household's list by the recipe", () => {
     const { result } = renderHook(
-      () => useRecipeEditorForm({ mode: "edit", initialData: stored, locale: "en" }),
+      () => useRecipeEditorForm({ mode: "edit", initialData: stored }),
       { wrapper: wrapper() }
     );
 
@@ -228,7 +228,7 @@ describe("useRecipeEditorForm", () => {
 
   it("takes no second save while one is in flight, and takes saves again once it fails", () => {
     const { result } = renderHook(
-      () => useRecipeEditorForm({ mode: "edit", initialData: stored, locale: "en" }),
+      () => useRecipeEditorForm({ mode: "edit", initialData: stored }),
       { wrapper: wrapper() }
     );
 
@@ -244,7 +244,7 @@ describe("useRecipeEditorForm", () => {
   it("puts a draft refused as stale on the fresh recipe: its version, the lists left alone", async () => {
     server.recipe = { ...stored, version: 7, tags: [{ name: "Fresh" }], categories: ["Lunch"] };
     const { result } = renderHook(
-      () => useRecipeEditorForm({ mode: "edit", initialData: stored, locale: "en" }),
+      () => useRecipeEditorForm({ mode: "edit", initialData: stored }),
       { wrapper: wrapper() }
     );
 
@@ -273,7 +273,7 @@ describe("useRecipeEditorForm", () => {
   ) => {
     server.recipe = fresh;
     const { result } = renderHook(
-      () => useRecipeEditorForm({ mode: "edit", initialData: stored, locale: "en" }),
+      () => useRecipeEditorForm({ mode: "edit", initialData: stored }),
       { wrapper: wrapper() }
     );
 

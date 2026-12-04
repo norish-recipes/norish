@@ -341,7 +341,6 @@ describe("Mealie Parser", () => {
           unit_id: "unit-cup",
           quantity: 2,
           note: "",
-          original_text: null as any,
           position: 0,
         },
       ];
@@ -374,7 +373,6 @@ describe("Mealie Parser", () => {
           unit_id: "unit-cup",
           quantity: 2,
           note: "",
-          original_text: null as any,
           position: 0,
         },
         {
@@ -384,7 +382,6 @@ describe("Mealie Parser", () => {
           unit_id: "unit-tbsp",
           quantity: 1,
           note: "packed",
-          original_text: null as any,
           position: 1,
         },
       ];
@@ -536,7 +533,6 @@ describe("Mealie Parser", () => {
           unit_id: "unit-cup",
           quantity: 0,
           note: "",
-          original_text: null as any,
           position: 0,
         },
         {
@@ -546,7 +542,6 @@ describe("Mealie Parser", () => {
           unit_id: "",
           quantity: 0,
           note: "",
-          original_text: null as any,
           position: 1,
         },
       ];
@@ -579,7 +574,6 @@ describe("Mealie Parser", () => {
           unit_id: "",
           quantity: 0,
           note: "",
-          original_text: null as any,
           position: 1, // This empty one should be skipped
         },
         {
@@ -947,7 +941,6 @@ describe("Mealie Parser", () => {
           recipe_id: "recipe-1",
           note: "500 g lean minced beef",
           quantity: 0,
-          original_text: null as any,
           position: 0,
         },
       ];
