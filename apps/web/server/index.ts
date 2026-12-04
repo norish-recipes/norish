@@ -14,6 +14,7 @@ import { seedJunkPileOnBoot } from "@norish/api/startup/seed-junk-pile";
 import { registerShutdownHandlers } from "@norish/api/startup/shutdown";
 import {
   upgradeDataFromOlderReleases,
+  upgradeLinesFromOlderReleases,
   upgradeSettingsFromOlderReleases,
 } from "@norish/api/startup/upgrades";
 import { initializeVideoProcessing } from "@norish/api/startup/video-processing";
@@ -64,6 +65,8 @@ async function main() {
   // Texts that name no food, which new lines are read without; before the cleanup, whose reading
   // of every line again leaves such a line no own food.
   await seedJunkPileOnBoot();
+  // Lines an older release stored with the unit in the name, re-resolved on the corrected catalogue.
+  await upgradeLinesFromOlderReleases();
   // What earlier versions left in the catalogue, cleaned once per release that changes the cleanup.
   await cleanUpCatalogueOnBoot();
   log.info("-".repeat(50));

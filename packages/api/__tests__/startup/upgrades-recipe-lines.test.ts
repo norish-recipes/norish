@@ -1,0 +1,497 @@
+// @vitest-environment node
+/**
+ * Lines older releases stored with their unit in the name, or an old unit id, against a real
+ * database: rewritten once as this release stores them, their foods and AI shares following.
+ */
+import { asc, eq } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type * as Upgrades from "@norish/db/repositories/upgrades";
+import { upgradeLinesFromOlderReleases } from "@norish/api/startup/upgrades";
+import { upgradeRecipeLines } from "@norish/api/startup/upgrades/before-0-28-recipe-lines";
+import {
+  clearTestSeedState,
+  createTestRecipe,
+  getTestDb,
+  householdIdOf,
+  insertTestRecipeLine,
+  readTestSpellingByFold,
+  testLineFoodNames,
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
+import { applyIngredientSeed } from "@norish/db/repositories/ingredient-seed";
+import { listRecipeLinesOf, writeUpgradedRecipeLines } from "@norish/db/repositories/upgrades";
+import * as schema from "@norish/db/schema";
+import { seedEntry } from "@norish/shared-server/__tests__/helpers/seed-entries";
+import { forgetSpellingRules } from "@norish/shared-server/ingredients/resolver";
+import {
+  readIngredientSeedState,
+  updateIngredientSeedState,
+} from "@norish/shared-server/ingredients/seed/catalogue-seed";
+import { lineKey } from "@norish/shared/lib/recipe-nutrition";
+import { ingredientAliasFold } from "@norish/shared/lib/spelling-keys";
+
+const writes = vi.hoisted(() => ({ failOnCall: 0, calls: 0 }));
+
+// A pass that changed rows announces it; no Valkey runs here.
+vi.mock("@norish/shared-server/ingredients/changes", () => ({
+  realtimeIngredientChanges: { changed: vi.fn() },
+}));
+
+// The real repository, made to fail on one call to stand in for a server dying mid-pass.
+vi.mock("@norish/db/repositories/upgrades", async (importOriginal) => {
+  const actual = await importOriginal<typeof Upgrades>();
+
+  return {
+    ...actual,
+    writeUpgradedRecipeLines: async (
+      ...args: Parameters<typeof actual.writeUpgradedRecipeLines>
+    ) => {
+      writes.calls += 1;
+      if (writes.calls === writes.failOnCall) throw new Error("server stopped");
+
+      return await actual.writeUpgradedRecipeLines(...args);
+    },
+  };
+});
+
+describe("the upgrade of ingredient lines from before 0.28", () => {
+  const testBase = new RepositoryTestBase("test_upgrade_recipe_lines");
+
+  let userId: string;
+  let householdId: string;
+
+  beforeAll(async () => {
+    await testBase.setup();
+  });
+
+  beforeEach(async () => {
+    const [user] = await testBase.beforeEachTest();
+
+    userId = user.id;
+    householdId = await householdIdOf(userId);
+    writes.calls = 0;
+    writes.failOnCall = 0;
+    forgetSpellingRules();
+    await clearTestSeedState();
+    await applyIngredientSeed([
+      seedEntry("en:oyster-sauce", "oyster sauce", "Austernsauce"),
+      seedEntry("en:oil", "oil", "Öl"),
+      seedEntry("en:cherry-tomatoes", "cherry tomatoes", "cherrytomaten"),
+      seedEntry("en:milk", "milk", "Milch"),
+      seedEntry("en:salt", "salt", "Salz"),
+    ]);
+  });
+
+  afterAll(async () => {
+    await testBase.teardown();
+  });
+
+  async function aliasOf(spelling: string) {
+    const alias = await readTestSpellingByFold(ingredientAliasFold(spelling));
+
+    if (!alias) throw new Error(`No spelling ${spelling}`);
+
+    return alias;
+  }
+
+  async function line(
+    recipeId: string,
+    amount: string | null,
+    unit: string | null,
+    name: string,
+    food?: string
+  ) {
+    return await insertTestRecipeLine(
+      { recipeId, amount, unit, name, order: "0" },
+      food ? [(await aliasOf(food)).id] : []
+    );
+  }
+
+  async function lineNow(id: string) {
+    const [row] = await getTestDb()
+      .select()
+      .from(schema.recipeIngredients)
+      .where(eq(schema.recipeIngredients.id, id));
+
+    return row!;
+  }
+
+  async function recipeNow(id: string) {
+    const [row] = await getTestDb().select().from(schema.recipes).where(eq(schema.recipes.id, id));
+
+    return row!;
+  }
+
+  /** Every row of each table the upgrade writes or reads foods into, in a fixed order. */
+  async function snapshot() {
+    const db = getTestDb();
+
+    return {
+      recipes: await db.select().from(schema.recipes).orderBy(asc(schema.recipes.id)),
+      lines: await db
+        .select()
+        .from(schema.recipeIngredients)
+        .orderBy(asc(schema.recipeIngredients.id)),
+      lineFoods: await db
+        .select()
+        .from(schema.recipeIngredientFoods)
+        .orderBy(
+          asc(schema.recipeIngredientFoods.recipeIngredientId),
+          asc(schema.recipeIngredientFoods.position)
+        ),
+      estimates: await db
+        .select()
+        .from(schema.recipeNutritionEstimates)
+        .orderBy(asc(schema.recipeNutritionEstimates.recipeId)),
+      groceries: await db.select().from(schema.groceries).orderBy(asc(schema.groceries.id)),
+      recurring: await db
+        .select()
+        .from(schema.recurringGroceries)
+        .orderBy(asc(schema.recurringGroceries.id)),
+      ingredients: await db.select().from(schema.ingredients).orderBy(asc(schema.ingredients.id)),
+      aliases: await db
+        .select()
+        .from(schema.ingredientAliases)
+        .orderBy(asc(schema.ingredientAliases.id)),
+    };
+  }
+
+  async function addGrocery(unit: string | null, name: string) {
+    const [row] = await getTestDb()
+      .insert(schema.groceries)
+      .values({ householdId, userId, name, unit, amount: "2" })
+      .returning();
+
+    return row!;
+  }
+
+  async function addRecurring(unit: string | null, name: string) {
+    const [row] = await getTestDb()
+      .insert(schema.recurringGroceries)
+      .values({
+        householdId,
+        userId,
+        name,
+        unit,
+        amount: "1",
+        recurrenceRule: "week",
+        recurrenceInterval: 1,
+        nextPlannedFor: "2026-12-10",
+      })
+      .returning();
+
+    return row!;
+  }
+
+  it("rewrites the lines the readers read a unit from, and leaves the rest as stored", async () => {
+    const recipe = await createTestRecipe(userId);
+    const cases = [
+      [
+        ["1.000", null, "EL Austernsauce"],
+        ["1.000", null, "tablespoon", "Austernsauce"],
+      ],
+      [
+        ["1.000", null, "-2 EL Öl"],
+        ["1.000", "2.000", "tablespoon", "Öl"],
+      ],
+      [
+        ["150.000", null, "GR CHERRYTOMATEN"],
+        ["150.000", null, "gram", "CHERRYTOMATEN"],
+      ],
+      [
+        ["1.000", null, "ltr Milch"],
+        ["1.000", null, "ltr", "Milch"],
+      ],
+      [
+        [null, null, "n. B. Salz"],
+        [null, null, "to_taste", "Salz"],
+      ],
+      [
+        ["2.000", "el", "Öl"],
+        ["2.000", null, "tablespoon", "Öl"],
+      ],
+      [
+        ["1.000", null, "EL Öl (0,5 l)"],
+        ["1.000", null, "tablespoon", "Öl (0,5 l)"],
+      ],
+      [[null, null, "# 1. Für den Teig"], null],
+      [["1.000", null, ". Für den Teig:"], null],
+      [["500.000", null, "Weizenmehl Type 405"], null],
+      [["1.000", null, "2% milk"], null],
+      [["2.000", null, "m.-große Knoblauchzehe(n)"], null],
+      [[null, null, "tbsp Olivenöl"], null],
+      [["1.000", null, "EL Öl\nund mehr"], null],
+      [["2.000", "Trays", "eggs"], null],
+    ] as const;
+    const rows = [];
+
+    for (const [[amount, unit, name]] of cases)
+      rows.push(await line(recipe.id, amount, unit, name));
+
+    await upgradeRecipeLines();
+
+    for (const [index, [stored, expected]] of cases.entries()) {
+      const now = await lineNow(rows[index]!.id);
+      const [amount, amountMax, unit, name] = expected ?? [stored[0], null, stored[1], stored[2]];
+
+      expect({
+        amount: now.amount,
+        amountMax: now.amountMax,
+        unit: now.unit,
+        name: now.name,
+      }).toEqual({
+        amount,
+        amountMax,
+        unit,
+        name,
+      });
+    }
+  });
+
+  it("raises the recipe's version once, and changes no other column of the line or recipe", async () => {
+    const recipe = await createTestRecipe(userId);
+    const first = await line(recipe.id, "1.000", null, "EL Austernsauce", "Austernsauce");
+    const second = await line(recipe.id, "2.000", null, "EL Öl", "Öl");
+    const kept = await line(recipe.id, "3.000", null, "Weizenmehl Type 405");
+    const recipeBefore = await recipeNow(recipe.id);
+    const before = await Promise.all([first, second, kept].map((row) => lineNow(row.id)));
+
+    await upgradeRecipeLines();
+
+    expect(await recipeNow(recipe.id)).toEqual({
+      ...recipeBefore,
+      version: recipeBefore.version + 1,
+    });
+    expect(await lineNow(first.id)).toEqual({
+      ...before[0],
+      name: "Austernsauce",
+      unit: "tablespoon",
+    });
+    expect(await lineNow(second.id)).toEqual({ ...before[1], name: "Öl", unit: "tablespoon" });
+    expect(await lineNow(kept.id)).toEqual(before[2]);
+  });
+
+  it("resolves a rewritten line's foods again, and its nutrition share follows it", async () => {
+    const recipe = await createTestRecipe(userId);
+    const oyster = await aliasOf("Austernsauce");
+    const sauce = await line(recipe.id, "1.000", null, "EL Austernsauce", "Austernsauce");
+    const milk = await line(recipe.id, "1.000", null, "ltr Milch");
+    const other = JSON.stringify(["en:other", 1, null]);
+    const share = (key: string) => ({ key, calories: 10, fat: 1, carbs: 1, protein: 1 });
+
+    await getTestDb()
+      .insert(schema.recipeNutritionEstimates)
+      .values({
+        recipeId: recipe.id,
+        lines: [
+          share(
+            lineKey({
+              name: "EL Austernsauce",
+              amount: 1,
+              unit: null,
+              ingredientId: oyster.ingredientId,
+            })
+          ),
+          share(lineKey({ name: "ltr Milch", amount: 1, unit: null, ingredientId: null })),
+          share(other),
+        ],
+      });
+
+    await upgradeRecipeLines();
+
+    const milkFood = (await aliasOf("Milch")).ingredientId;
+    const [estimate] = await getTestDb()
+      .select()
+      .from(schema.recipeNutritionEstimates)
+      .where(eq(schema.recipeNutritionEstimates.recipeId, recipe.id));
+
+    expect((await testLineFoodNames(sauce.id)).map((row) => row.spelling)).toEqual([
+      "Austernsauce",
+    ]);
+    expect((await testLineFoodNames(milk.id)).map((row) => row.spelling)).toEqual(["Milch"]);
+    expect(estimate!.lines.map((one) => one.key)).toEqual([
+      lineKey({
+        name: "Austernsauce",
+        amount: 1,
+        unit: "tablespoon",
+        ingredientId: oyster.ingredientId,
+      }),
+      lineKey({ name: "Milch", amount: 1, unit: "ltr", ingredientId: milkFood }),
+      other,
+    ]);
+  });
+
+  it("maps grocery and recurring-grocery units to today's ids, without a version bump", async () => {
+    const el = await addGrocery("el", "Öl");
+    const capital = await addGrocery("EL", "Öl");
+    const trays = await addGrocery("Trays", "eggs");
+    const today = await addGrocery("tablespoon", "Öl");
+    const none = await addGrocery(null, "Salz");
+    const recurring = await addRecurring("tl", "Salz");
+
+    const outcome = await upgradeRecipeLines();
+
+    const groceryNow = async (id: string) =>
+      (await getTestDb().select().from(schema.groceries).where(eq(schema.groceries.id, id)))[0];
+
+    expect(await groceryNow(el.id)).toEqual({ ...el, unit: "tablespoon" });
+    expect(await groceryNow(capital.id)).toEqual({ ...capital, unit: "tablespoon" });
+    expect(await groceryNow(trays.id)).toEqual(trays);
+    expect(await groceryNow(today.id)).toEqual(today);
+    expect(await groceryNow(none.id)).toEqual(none);
+    expect(
+      (
+        await getTestDb()
+          .select()
+          .from(schema.recurringGroceries)
+          .where(eq(schema.recurringGroceries.id, recurring.id))
+      )[0]
+    ).toEqual({ ...recurring, unit: "teaspoon" });
+    expect(outcome).toMatchObject({
+      groceriesRead: 4,
+      groceriesRewritten: 2,
+      recurringRead: 1,
+      recurringRewritten: 1,
+    });
+  });
+
+  it("writes nothing the second time", async () => {
+    const recipe = await createTestRecipe(userId);
+
+    await line(recipe.id, "1.000", null, "EL Austernsauce", "Austernsauce");
+    await line(recipe.id, null, null, "n. B. Salz");
+    await addGrocery("el", "Öl");
+
+    const first = await upgradeRecipeLines();
+    const after = await snapshot();
+    const second = await upgradeRecipeLines();
+
+    expect(first.recipeLinesRewritten).toBe(2);
+    expect(second).toMatchObject({
+      recipeLinesRewritten: 0,
+      groceriesRewritten: 0,
+      recurringRewritten: 0,
+    });
+    expect(await snapshot()).toEqual(after);
+  });
+
+  it("reports each change and the foods it reads in a dry run, and writes nothing", async () => {
+    const recipe = await createTestRecipe(userId);
+    const sauce = await line(recipe.id, "1.000", null, "EL Austernsauce", "Austernsauce");
+
+    await line(recipe.id, "1.000", null, "ltr Kokosmilch");
+    await line(recipe.id, "1.000", null, "Weizenmehl Type 405");
+    await addGrocery("el", "Öl");
+    await getTestDb()
+      .insert(schema.recipeNutritionEstimates)
+      .values({
+        recipeId: recipe.id,
+        lines: [{ key: "[]", calories: 1, fat: 1, carbs: 1, protein: 1 }],
+      });
+    const before = await snapshot();
+    const reported: Array<{ lineId: string; after: unknown; foods?: readonly unknown[] }> = [];
+
+    const outcome = await upgradeRecipeLines({ dryRun: true, onLine: (one) => reported.push(one) });
+
+    expect(await snapshot()).toEqual(before);
+    expect(outcome).toMatchObject({ recipeLinesRewritten: 2, groceriesRewritten: 1 });
+    expect(reported).toHaveLength(2);
+    expect(reported.find((one) => one.lineId === sauce.id)).toEqual({
+      recipeId: recipe.id,
+      lineId: sauce.id,
+      before: { amount: 1, amountMax: null, unit: null, name: "EL Austernsauce" },
+      after: { amount: 1, amountMax: null, unit: "tablespoon", name: "Austernsauce" },
+      foods: [
+        expect.objectContaining({ ingredientId: (await aliasOf("Austernsauce")).ingredientId }),
+      ],
+    });
+    // A text the catalogue lacks reads no food, and none is minted.
+    expect(reported.find((one) => one.lineId !== sauce.id)?.foods).toEqual([]);
+  });
+
+  it("finishes a pass that stopped between batches, and records its version only once done", async () => {
+    const recipes = [];
+
+    for (let index = 0; index < 6; index++) {
+      const recipe = await createTestRecipe(userId);
+
+      recipes.push(recipe);
+      await getTestDb()
+        .insert(schema.recipeIngredients)
+        .values(
+          Array.from({ length: 100 }, (_, order) => ({
+            recipeId: recipe.id,
+            amount: "1",
+            name: "EL Öl",
+            order: String(order),
+          }))
+        );
+    }
+    const versions = await Promise.all(
+      recipes.map(async (one) => (await recipeNow(one.id)).version)
+    );
+
+    await updateIngredientSeedState({ upgradesVersion: 2 });
+    writes.failOnCall = 2;
+    await upgradeLinesFromOlderReleases();
+
+    expect((await readIngredientSeedState()).upgradesVersion).toBe(2);
+    const halfway = await getTestDb()
+      .select({ unit: schema.recipeIngredients.unit })
+      .from(schema.recipeIngredients);
+
+    expect(halfway.filter((row) => row.unit === "tablespoon")).toHaveLength(400);
+
+    await upgradeLinesFromOlderReleases();
+
+    expect((await readIngredientSeedState()).upgradesVersion).toBe(3);
+    for (const [index, recipe] of recipes.entries()) {
+      const lines = await listRecipeLinesOf(recipe.id);
+
+      expect(lines.every((one) => one.unit === "tablespoon" && one.name === "Öl")).toBe(true);
+      expect((await recipeNow(recipe.id)).version).toBe(versions[index]! + 1);
+    }
+  });
+
+  it("writes a recipe with more lines than a batch whole, its version up once", async () => {
+    const recipe = await createTestRecipe(userId);
+
+    await getTestDb()
+      .insert(schema.recipeIngredients)
+      .values(
+        Array.from({ length: 501 }, (_, order) => ({
+          recipeId: recipe.id,
+          amount: "1",
+          name: "TL Salz",
+          order: String(order),
+        }))
+      );
+    const version = (await recipeNow(recipe.id)).version;
+
+    const outcome = await upgradeRecipeLines();
+
+    expect(outcome).toMatchObject({ recipeLinesRead: 501, recipeLinesRewritten: 501 });
+    expect((await recipeNow(recipe.id)).version).toBe(version + 1);
+  });
+
+  it("never writes over a line changed since it was read", async () => {
+    const recipe = await createTestRecipe(userId);
+    const row = await line(recipe.id, "1.000", null, "EL Austernsauce");
+    const [read] = (await listRecipeLinesOf(recipe.id)).filter((one) => one.id === row.id);
+    const version = (await recipeNow(recipe.id)).version;
+
+    await getTestDb()
+      .update(schema.recipeIngredients)
+      .set({ name: "EL Sojasauce" })
+      .where(eq(schema.recipeIngredients.id, row.id));
+
+    const written = await writeUpgradedRecipeLines([
+      { before: read!, name: "Austernsauce", unit: "tablespoon", amountMax: null, moves: [] },
+    ]);
+
+    expect(written).toEqual([]);
+    expect((await lineNow(row.id)).name).toBe("EL Sojasauce");
+    expect((await recipeNow(recipe.id)).version).toBe(version);
+  });
+});

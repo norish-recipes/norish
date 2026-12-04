@@ -6,6 +6,14 @@ const mocks = vi.hoisted(() => ({
   oncePerVersion: vi.fn(),
   upgradeIngredients: vi.fn(),
   upgradeHouseholdNames: vi.fn(async () => 0),
+  upgradeRecipeLines: vi.fn(async () => ({
+    recipeLinesRead: 0,
+    recipeLinesRewritten: 0,
+    groceriesRead: 0,
+    groceriesRewritten: 0,
+    recurringRead: 0,
+    recurringRewritten: 0,
+  })),
   foldPendingListEntries: vi.fn(),
 }));
 
@@ -32,11 +40,15 @@ vi.mock("@norish/api/startup/upgrades/before-0-28-household-names", () => ({
 vi.mock("@norish/api/startup/upgrades/before-0-25-ingredients", () => ({
   upgradeIngredients: mocks.upgradeIngredients,
 }));
+vi.mock("@norish/api/startup/upgrades/before-0-28-recipe-lines", () => ({
+  upgradeRecipeLines: mocks.upgradeRecipeLines,
+}));
 vi.mock("@norish/api/startup/upgrades/before-0-26-oauth-tokens", () => ({
   upgradeOAuthTokens: vi.fn(async () => 0),
 }));
 
-const { upgradeDataFromOlderReleases } = await import("@norish/api/startup/upgrades");
+const { upgradeDataFromOlderReleases, upgradeLinesFromOlderReleases } =
+  await import("@norish/api/startup/upgrades");
 
 describe("the 0.28 list fold at boot", () => {
   beforeEach(() => {
@@ -71,14 +83,39 @@ describe("the data upgrades by version", () => {
   });
 
   it.each([
-    ["below 1 runs every pass", 0, true],
-    ["at 1 runs only the household names", 1, false],
-  ])("an instance %s", async (_case, from, older) => {
+    ["below 1 runs every pass", 0, true, true],
+    ["at 1 runs only the household names", 1, false, true],
+    ["at 3 runs none, households not renamed again", 3, false, false],
+  ])("an instance %s", async (_case, from, older, names) => {
     mocks.oncePerVersion.mockImplementation(async (_key, _version, { pass }) => await pass(from));
 
     await upgradeDataFromOlderReleases();
 
     expect(mocks.upgradeIngredients).toHaveBeenCalledTimes(older ? 1 : 0);
-    expect(mocks.upgradeHouseholdNames).toHaveBeenCalledOnce();
+    expect(mocks.upgradeHouseholdNames).toHaveBeenCalledTimes(names ? 1 : 0);
+  });
+
+  it("records version 2 before the seed corrections, and 3 after the line pass", async () => {
+    mocks.oncePerVersion.mockResolvedValue(null);
+
+    await upgradeDataFromOlderReleases();
+    await upgradeLinesFromOlderReleases();
+
+    expect(mocks.oncePerVersion.mock.calls.map(([key, version]) => [key, version])).toEqual([
+      ["upgradesVersion", 2],
+      ["upgradesVersion", 3],
+    ]);
+  });
+
+  it.each([
+    ["below 2 waits for the earlier passes", 1, false],
+    ["at 2 runs the line pass", 2, true],
+  ])("the line pass on an instance %s", async (_case, from, runs) => {
+    mocks.oncePerVersion.mockImplementation(async (_key, _version, { pass }) => await pass(from));
+
+    await upgradeLinesFromOlderReleases();
+
+    expect(mocks.upgradeRecipeLines).toHaveBeenCalledTimes(runs ? 1 : 0);
+    expect(mocks.upgradeHouseholdNames).not.toHaveBeenCalled();
   });
 });
