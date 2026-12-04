@@ -33,8 +33,8 @@ applies the changes. Closing the panel discards them.
 ![Pantry food panel on web](/img/screenshots/pantry-panel-web.png)
 ![Pantry food sheet on iPhone](/img/screenshots/pantry-sheet-iphone.png)
 
-Use the cart button on a food in the Pantry to add it to groceries. Norish shows
-**Added to groceries**.
+Use the cart button on a food in the Pantry to add it to groceries. The row
+then shows **In groceries**.
 
 Use **Ingredients at home** to find recipes you have most of the ingredients for.
 
