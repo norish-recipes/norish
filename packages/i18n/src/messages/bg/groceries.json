@@ -96,8 +96,6 @@
     "addFood": "Добави {name} в килера",
     "putOnTheList": "Добави в продуктите",
     "onTheList": "В продуктите",
-    "putOnTheListToast": "Добавено в продуктите",
-    "undo": "Отмени",
     "keepFailed": "{name} не можа да бъде добавен в килера",
     "fromYourRecipes": "От вашите рецепти",
     "fromYourRecipesHint": "Най-използвани съставки",

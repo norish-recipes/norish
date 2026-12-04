@@ -96,8 +96,6 @@
     "addFood": "Ajouter {name} au garde-manger",
     "putOnTheList": "Ajouter aux courses",
     "onTheList": "Dans les courses",
-    "putOnTheListToast": "Ajouté aux courses",
-    "undo": "Annuler",
     "keepFailed": "{name} n'a pas pu être ajouté au garde-manger",
     "fromYourRecipes": "D'après vos recettes",
     "fromYourRecipesHint": "Ingrédients les plus utilisés",

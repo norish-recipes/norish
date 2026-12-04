@@ -100,7 +100,7 @@ vi.mock("@norish/shared-react/groceries", () => ({
     canAdd: false,
     keep: vi.fn(),
   }),
-  usePutOnTheList: () => ({ putAndTell: vi.fn() }),
+  usePutOnTheList: () => ({ put: vi.fn() }),
   usePantryQuery: () => pantry,
   usePantrySuggestions: () => ({ suggestions: [] }),
 }));

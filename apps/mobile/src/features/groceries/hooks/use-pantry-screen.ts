@@ -26,7 +26,7 @@ export function usePantryScreen() {
   const { items, isRead, isUnavailable } = usePantryQuery();
   const { suggestions: offered } = usePantrySuggestions(items);
   const onTheList = useOnTheList(items);
-  const { putAndTell } = usePutOnTheList(intl.locale);
+  const { put } = usePutOnTheList(intl.locale);
   const { draft, setDraft, typed, keep } = useKeepingField(items, intl.locale, rules);
   const [startedEmpty, setStartedEmpty] = useState<boolean | null>(null);
   const [folded, setFolded] = useState<boolean | null>(null);
@@ -46,7 +46,7 @@ export function usePantryScreen() {
 
   const actions: PantryActions = {
     open: (item) => router.push({ pathname: TAB_ROUTES.groceries.food, params: { id: item.id } }),
-    putOnTheList: putAndTell,
+    putOnTheList: put,
     keep,
     fold: setFolded,
     showMore: () => setShowAll(true),

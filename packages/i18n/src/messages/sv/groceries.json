@@ -96,8 +96,6 @@
     "addFood": "Lägg till {name} i skafferiet",
     "putOnTheList": "Lägg till i inköpslistan",
     "onTheList": "I inköpslistan",
-    "putOnTheListToast": "Tillagt i inköpslistan",
-    "undo": "Ångra",
     "keepFailed": "Det gick inte att lägga till {name} i skafferiet",
     "fromYourRecipes": "Från dina recept",
     "fromYourRecipesHint": "Mest använda ingredienser",

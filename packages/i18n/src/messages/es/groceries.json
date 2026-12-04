@@ -96,8 +96,6 @@
     "addFood": "Añadir {name} a la despensa",
     "putOnTheList": "Añadir a la lista de la compra",
     "onTheList": "En la lista de la compra",
-    "putOnTheListToast": "Añadido a la lista de la compra",
-    "undo": "Deshacer",
     "keepFailed": "No se pudo añadir {name} a la despensa",
     "fromYourRecipes": "De tus recetas",
     "fromYourRecipesHint": "Ingredientes más usados",

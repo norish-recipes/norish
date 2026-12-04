@@ -96,8 +96,6 @@
     "addFood": "{name}을(를) 팬트리에 추가",
     "putOnTheList": "장보기에 추가",
     "onTheList": "장보기에 있음",
-    "putOnTheListToast": "장보기에 추가했어요",
-    "undo": "실행 취소",
     "keepFailed": "{name}을(를) 팬트리에 추가하지 못했습니다",
     "fromYourRecipes": "내 레시피에서",
     "fromYourRecipesHint": "가장 많이 쓰는 재료",

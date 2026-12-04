@@ -96,8 +96,6 @@
     "addFood": "{name} zur Vorratskammer hinzufügen",
     "putOnTheList": "Zur Einkaufsliste hinzufügen",
     "onTheList": "Auf der Einkaufsliste",
-    "putOnTheListToast": "Zur Einkaufsliste hinzugefügt",
-    "undo": "Rückgängig",
     "keepFailed": "{name} konnte nicht zur Vorratskammer hinzugefügt werden",
     "fromYourRecipes": "Aus Ihren Rezepten",
     "fromYourRecipesHint": "Meistverwendete Zutaten",

@@ -96,8 +96,6 @@
     "addFood": "Add {name} to your pantry",
     "putOnTheList": "Add to groceries",
     "onTheList": "In groceries",
-    "putOnTheListToast": "Added to groceries",
-    "undo": "Undo",
     "keepFailed": "{name} could not be added to your pantry",
     "fromYourRecipes": "From your recipes",
     "fromYourRecipesHint": "Most used ingredients",

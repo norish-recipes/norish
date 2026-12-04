@@ -96,8 +96,6 @@
     "addFood": "Dodaj {name} do spiżarni",
     "putOnTheList": "Dodaj do zakupów",
     "onTheList": "W zakupach",
-    "putOnTheListToast": "Dodano do zakupów",
-    "undo": "Cofnij",
     "keepFailed": "Nie udało się dodać {name} do spiżarni",
     "fromYourRecipes": "Z Twoich przepisów",
     "fromYourRecipesHint": "Najczęściej używane składniki",

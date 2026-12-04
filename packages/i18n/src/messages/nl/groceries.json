@@ -96,8 +96,6 @@
     "addFood": "{name} toevoegen aan je voorraadkast",
     "putOnTheList": "Voeg toe aan boodschappen",
     "onTheList": "In boodschappen",
-    "putOnTheListToast": "Toegevoegd aan boodschappen",
-    "undo": "Ongedaan maken",
     "keepFailed": "{name} kon niet aan je voorraadkast worden toegevoegd",
     "fromYourRecipes": "Uit je recepten",
     "fromYourRecipesHint": "Meestgebruikte ingrediënten",

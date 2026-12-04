@@ -96,8 +96,6 @@
     "addFood": "إضافة {name} إلى المونة",
     "putOnTheList": "إضافة إلى المشتريات",
     "onTheList": "في المشتريات",
-    "putOnTheListToast": "أُضيف إلى المشتريات",
-    "undo": "تراجع",
     "keepFailed": "تعذّرت إضافة {name} إلى المونة",
     "fromYourRecipes": "من وصفاتك",
     "fromYourRecipesHint": "المكوّنات الأكثر استخدامًا",

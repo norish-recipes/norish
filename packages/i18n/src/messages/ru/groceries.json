@@ -96,8 +96,6 @@
     "addFood": "Добавить «{name}» в кладовую",
     "putOnTheList": "Добавить в список покупок",
     "onTheList": "В списке покупок",
-    "putOnTheListToast": "Добавлено в список покупок",
-    "undo": "Отменить",
     "keepFailed": "Не удалось добавить «{name}» в кладовую",
     "fromYourRecipes": "Из ваших рецептов",
     "fromYourRecipesHint": "Самые используемые ингредиенты",

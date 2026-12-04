@@ -96,8 +96,6 @@
     "addFood": "Lisää {name} ruokakomeroon",
     "putOnTheList": "Lisää ostoslistalle",
     "onTheList": "Ostoslistalla",
-    "putOnTheListToast": "Lisätty ostoslistalle",
-    "undo": "Kumoa",
     "keepFailed": "Kohdetta {name} ei voitu lisätä ruokakomeroon",
     "fromYourRecipes": "Resepteistäsi",
     "fromYourRecipesHint": "Käytetyimmät ainesosat",

@@ -51,7 +51,7 @@ export function PantryScreen() {
   const onTheList = useOnTheList(items);
 
   useIngredientIcons(items.map((item) => item.ingredientId));
-  const { putAndTell: putOnTheList } = usePutOnTheList(locale);
+  const { put: putOnTheList } = usePutOnTheList(locale);
   const { draft, setDraft, typed, canAdd, keep: keepFood } = usePantryField(items, locale, rules);
   const [openId, setOpenId] = useState<string | null>(null);
   const fieldRef = useRef<HTMLInputElement>(null);

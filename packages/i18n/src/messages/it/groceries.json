@@ -96,8 +96,6 @@
     "addFood": "Aggiungi {name} alla dispensa",
     "putOnTheList": "Aggiungi alla spesa",
     "onTheList": "Nella spesa",
-    "putOnTheListToast": "Aggiunto alla spesa",
-    "undo": "Annulla",
     "keepFailed": "Impossibile aggiungere {name} alla dispensa",
     "fromYourRecipes": "Dalle tue ricette",
     "fromYourRecipesHint": "Ingredienti più usati",

@@ -96,8 +96,6 @@
     "addFood": "Додати {name} до комори",
     "putOnTheList": "Додати до покупок",
     "onTheList": "У покупках",
-    "putOnTheListToast": "Додано до покупок",
-    "undo": "Скасувати",
     "keepFailed": "Не вдалося додати {name} до комори",
     "fromYourRecipes": "З ваших рецептів",
     "fromYourRecipesHint": "Найуживаніші інгредієнти",

@@ -96,8 +96,6 @@
     "addFood": "Legg {name} i spiskammeret",
     "putOnTheList": "Legg til i handleliste",
     "onTheList": "I handlelisten",
-    "putOnTheListToast": "Lagt til i handlelisten",
-    "undo": "Angre",
     "keepFailed": "{name} kunne ikke legges i spiskammeret",
     "fromYourRecipes": "Fra oppskriftene dine",
     "fromYourRecipesHint": "Mest brukte ingredienser",

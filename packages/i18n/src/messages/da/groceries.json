@@ -96,8 +96,6 @@
     "addFood": "Tilføj {name} til spisekammeret",
     "putOnTheList": "Tilføj til indkøbsliste",
     "onTheList": "På indkøbslisten",
-    "putOnTheListToast": "Tilføjet til indkøbslisten",
-    "undo": "Fortryd",
     "keepFailed": "{name} kunne ikke tilføjes til spisekammeret",
     "fromYourRecipes": "Fra dine opskrifter",
     "fromYourRecipesHint": "Mest brugte ingredienser",

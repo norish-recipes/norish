@@ -27,3 +27,4 @@ Review (gatekeeper), commits ca94e40a6..0927777bb:
 - fix: German mark "In der Einkaufsliste" → "Auf der Einkaufsliste" (0927777bb).
 - reject: 11-line header comment in pantry.e2e.ts is pre-existing; the diff only edited one line.
 - reject: docs not updated; ticket 05 owns them.
+- 2026-12-04, Mike: no toast when a food goes on the groceries, from the cart button or the panel; the UI reflects it. Toast and its key removed.
