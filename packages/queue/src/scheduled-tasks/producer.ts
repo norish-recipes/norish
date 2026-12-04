@@ -15,9 +15,6 @@ import { SCHEDULED_TASKS } from "./tasks";
 
 const log = createLogger("queue:scheduled-tasks");
 
-/** Daily at midnight; every scheduled task runs on the same clock. */
-const CRON_MIDNIGHT = "0 0 * * *";
-
 function isKnownTask(data: ScheduledTaskJobData | undefined): boolean {
   return SCHEDULED_TASKS.some((task) => task === data?.taskType);
 }
@@ -73,14 +70,14 @@ export async function initializeScheduledJobs(queue: Queue<ScheduledTaskJobData>
   for (const taskType of SCHEDULED_TASKS) {
     await queue.upsertJobScheduler(
       taskType,
-      { pattern: CRON_MIDNIGHT },
+      { pattern: SERVER_CONFIG.SCHEDULER_CRON },
       { name: taskType, data: { taskType } }
     );
   }
 
   // The first boot seeds the catalogue before the server starts; every boot
   // still asks once here, so a seed that failed at boot is retried without
-  // waiting for midnight. The fetch is conditional, so asking about a seed
+  // waiting for the nightly run. The fetch is conditional, so asking about a seed
   // already applied costs one small request. Once is once: while the ask is
   // still queued or running (a dev server restarts on every saved file), a
   // second boot's ask is deduplicated onto it; BullMQ frees the id once the
@@ -91,5 +88,5 @@ export async function initializeScheduledJobs(queue: Queue<ScheduledTaskJobData>
     { deduplication: { id: "boot-ingredient-catalogue-refresh" } }
   );
 
-  log.info("Scheduled tasks registered (daily at midnight)");
+  log.info({ pattern: SERVER_CONFIG.SCHEDULER_CRON }, "Scheduled tasks registered");
 }

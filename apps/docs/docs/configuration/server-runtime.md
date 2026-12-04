@@ -263,7 +263,12 @@ Uploads, including recipe archives, are refused if they exceed a full photo impo
 
 ## Scheduler
 
-Set `SCHEDULER_CLEANUP_MONTHS` to change the cleanup period. The default is three months.
+| Variable                   | Description                                                        | Default     |
+| -------------------------- | ------------------------------------------------------------------ | ----------- |
+| `SCHEDULER_CRON`           | When the nightly tasks run, as a cron pattern in the server's `TZ` | `0 0 * * *` |
+| `SCHEDULER_CLEANUP_MONTHS` | How many months of history the cleanup keeps                       | `3`         |
+
+For a server that is off at night, set `SCHEDULER_CRON: "0 18 * * *"` to run the tasks at 18:00.
 
 ## Ingredient catalogue
 

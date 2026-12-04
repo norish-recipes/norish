@@ -245,6 +245,8 @@ const ServerConfigFields = z.object({
 
   // Scheduler Configuration
   SCHEDULER_CLEANUP_MONTHS: z.coerce.number().default(3),
+  // When the nightly tasks run, as a cron pattern in the server's time zone.
+  SCHEDULER_CRON: z.string().trim().min(1).default("0 0 * * *"),
 
   // File Size Limits (in bytes)
   MAX_AVATAR_FILE_SIZE: z.coerce.number().default(5 * 1024 * 1024), // 5MB
