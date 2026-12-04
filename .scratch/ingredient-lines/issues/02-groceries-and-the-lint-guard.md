@@ -6,21 +6,26 @@
 
 **Status:** ready-for-agent
 
-- [ ] These call the module and store its unit id:
+- [x] These call the module and store its unit id:
   - server `groceries.ts` and `recurring.ts`;
   - client `use-groceries-mutations.ts` and `use-parsed-grocery-name.ts`;
   - web `grocery-purchase-amount.tsx`;
   - Add to Groceries' line edit, where `parseEditedIngredientLine` is replaced and keeps "what the text doesn't say stays the line's".
-- [ ] The server turns every incoming grocery and recurring-grocery unit into an id with `normalizeUnit`: tRPC create, REST `POST /groceries`, `createRecurring`, `updateRecurring` and the offline replay.
-- [ ] Edit fields show the translated unit: `edit-grocery-panel.tsx`, mobile `edit-grocery-screen.tsx`, `formatEditableIngredient`.
-- [ ] Grouping compares unit ids; a unit the map doesn't know groups case-insensitively. `normalizeUnitForGrouping` no longer parses.
-- [ ] A typed "2 EL Öl" shows "2 tbsp" to an English housemate and groups with a recipe's tablespoon line, on web and iPhone.
-- [ ] `apps/mobile/scripts/maestro-seed.mjs` uses the module.
-- [ ] `parseIngredientWithDefaults` moves inside `ingredient-line.ts` and isn't exported. Its tests and mocks move to the module.
-- [ ] A namespaced `no-restricted-imports` (like `tooling/eslint/features.ts`) at error level forbids `parse-ingredient` outside `ingredient-line.ts`, and it fires in `apps/web` too.
-- [ ] **Tests:**
+- [x] The server turns every incoming grocery and recurring-grocery unit into an id with `normalizeUnit`: tRPC create, REST `POST /groceries`, `createRecurring`, `updateRecurring` and the offline replay.
+- [x] Edit fields show the translated unit: `edit-grocery-panel.tsx`, mobile `edit-grocery-screen.tsx`, `formatEditableIngredient`.
+- [x] Grouping compares unit ids; a unit the map doesn't know groups case-insensitively. `normalizeUnitForGrouping` no longer parses.
+- [x] A typed "2 EL Öl" shows "2 tbsp" to an English housemate and groups with a recipe's tablespoon line, on web and iPhone.
+- [x] `apps/mobile/scripts/maestro-seed.mjs` uses the module.
+- [x] `parseIngredientWithDefaults` moves inside `ingredient-line.ts` and isn't exported. Its tests and mocks move to the module.
+- [x] A namespaced `no-restricted-imports` (like `tooling/eslint/features.ts`) at error level forbids `parse-ingredient` outside `ingredient-line.ts`, and it fires in `apps/web` too.
+- [x] **Tests:**
   - the grocery cases above;
   - "Packs" groups with "packs";
   - a lint test or fixture showing the rule fires in `apps/web`.
 
 ## Comments
+
+- 2026-12-04 (implementer): units are normalised once in `createGroceriesData` (tRPC `create`, REST `POST /groceries`, offline replays of either, recipe and Add to Groceries adds, a split name's other foods) and at the top of `createRecurring`/`updateRecurring`; `update` and `detachRecurring` store the module's parse. The merge into an open line compares grouping keys, so an old "EL" row takes a new "tablespoon" add. The Add to Groceries edit is `editedIngredientOf`: no amount in the text keeps the line's amount and unit, an amount without a unit drops the unit (the old splitter took the next word as the unit), an amount alone keeps the name; "500 g" alone now names the food "g". Typed groceries get the heading rule ("Eggs:" is "# Eggs"). The lint rule also catches `require()`/`import()` through a namespaced `no-restricted-syntax`; `packages/shared/eslint.config.ts` exempts `ingredient-line.ts`.
+- Writes and what they accepted: `create`/REST/replay take `unit: string | null` — an id, a map word in any case or language, an unknown word, `""`, `null` — and now store id, id, the word as sent, `null`, `null` (before: as sent, `""` kept). `update`/`detachRecurring` take raw text and now store the id (before: the word as typed). `createRecurring`/`updateRecurring` map the same way; an `updateRecurring` without `unit` leaves it alone. Toggle, reorder, store moves and deletes, `assignToStore`, `markAllDone`, `checkRecurring`, the recurrence scheduler and household merge write no client unit.
+- Old rows keep "EL"/"Packs" until ticket 04: the list shows them as stored (`formatUnit` passes an unknown id through), they group and merge with id rows through the map, and editing one stores the id.
+- Moved tests no longer assert `quantity2` (ranges, ticket 03). Left for ticket 06: the AGENTS.md line the spec names, and a release note that typed grocery units now translate and group.
