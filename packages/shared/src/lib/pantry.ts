@@ -74,8 +74,8 @@ type OnTheListFood = Pick<PantryIngredientDto, "ingredientId" | "name"> & {
 };
 
 /**
- * The grocery that puts a kept food _on the list_, or null where none does:
- * a grocery of the same Ingredient still to buy, however it got there
+ * The groceries that put a kept food _on the list_, none where it is not:
+ * every grocery of the same Ingredient still to buy, however it got there
  * (typed, added from a recipe, or put there from the Pantry). Asked by the
  * Pantry page, the Ingredient panel and the add-to-groceries panel alike.
  *
@@ -87,15 +87,6 @@ type OnTheListFood = Pick<PantryIngredientDto, "ingredientId" | "name"> & {
  * offline, is matched on its food key against the food's name or its name in
  * a language, the fallback coverage uses, and on nothing looser.
  */
-export function groceryOnTheList<G extends OnTheListGrocery>(
-  groceries: readonly G[],
-  item: OnTheListFood,
-  rules: SpellingRules = BASE_SPELLING_RULES
-): G | null {
-  return groceriesOnTheList(groceries, item, rules)[0] ?? null;
-}
-
-/** Every grocery `groceryOnTheList` counts, not just the first, so the mark and Remove agree. */
 export function groceriesOnTheList<G extends OnTheListGrocery>(
   groceries: readonly G[],
   item: OnTheListFood,

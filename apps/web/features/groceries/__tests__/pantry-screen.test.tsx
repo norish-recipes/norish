@@ -47,7 +47,7 @@ vi.mock("../../../../../packages/shared-react/src/groceries/use-groceries-mutati
   useGroceriesMutations: () => ({ createGroceriesFromData, deleteGroceries: vi.fn() }),
 }));
 vi.mock("@norish/shared-react/groceries", async () => {
-  const { groceryOnTheList, uncoveredSuggestions } = await import("@norish/shared/lib/pantry");
+  const { groceriesOnTheList, uncoveredSuggestions } = await import("@norish/shared/lib/pantry");
   const { usePantryField } =
     // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
     await import("../../../../../packages/shared-react/src/groceries/use-pantry-field");
@@ -72,10 +72,10 @@ vi.mock("@norish/shared-react/groceries", async () => {
       kept
         .filter(
           (item) =>
-            groceryOnTheList(
+            groceriesOnTheList(
               groceries.map((grocery) => ({ ...grocery, isDone: grocery.isDone ?? false })),
               item
-            ) !== null
+            ).length > 0
         )
         .map((item) => item.id),
   };

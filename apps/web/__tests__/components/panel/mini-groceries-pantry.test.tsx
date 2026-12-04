@@ -81,13 +81,13 @@ vi.mock(
 vi.mock(
   "../../../../../packages/shared-react/src/groceries/use-groceries-query",
   async (importOriginal) => {
-    const { groceryOnTheList } = await import("@norish/shared/lib/pantry");
+    const { groceriesOnTheList } = await import("@norish/shared/lib/pantry");
 
     return {
       ...(await importOriginal<object>()),
       // What the hook's select answers over the list these tests hold.
       useOnTheList: (kept: PantryIngredientDto[]) =>
-        kept.filter((item) => groceryOnTheList(groceries, item) !== null).map((item) => item.id),
+        kept.filter((item) => groceriesOnTheList(groceries, item).length > 0).map((item) => item.id),
     };
   }
 );
