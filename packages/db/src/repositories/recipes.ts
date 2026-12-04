@@ -40,10 +40,10 @@ import { db } from "@norish/db/drizzle";
 import { dbLogger } from "@norish/db/logger";
 import { entryFold } from "@norish/shared/lib/fold-name";
 import { stripHtmlTags } from "@norish/shared/lib/helpers";
+import { storedUnit } from "@norish/shared/lib/ingredient-line";
 import { joinOf } from "@norish/shared/lib/line-foods";
 import { normalizeOriginCountry } from "@norish/shared/lib/recipe-enrichment";
 import { hasSearchText, searchTerms } from "@norish/shared/lib/search-terms";
-import { storedUnit } from "@norish/shared/lib/unit-localization";
 
 import type { SharingHousehold } from "./household-shares";
 import type { IngredientResolutions, LineFoods, NewRecipeLine } from "./ingredients";

@@ -22,8 +22,8 @@ import {
   RecipeIngredientsInsertBaseSchema,
 } from "@norish/shared/contracts/zod/recipe-ingredients";
 import { groupBy } from "@norish/shared/lib/group-by";
+import { storedUnit } from "@norish/shared/lib/ingredient-line";
 import { lineNamesNoFood } from "@norish/shared/lib/ingredient-text";
-import { storedUnit } from "@norish/shared/lib/unit-localization";
 
 import { isAnyOf } from "./array-params";
 import { StaleLineHouseholdError } from "./constraint-violation";

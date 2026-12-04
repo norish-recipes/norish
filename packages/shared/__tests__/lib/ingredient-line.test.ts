@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import defaultUnits from "@norish/config/units.default.json";
-import { parseIngredientLine, parseIngredientLines } from "@norish/shared/lib/ingredient-line";
+import {
+  libraryUnitWords,
+  parseIngredientLine,
+  parseIngredientLines,
+  storedUnit,
+} from "@norish/shared/lib/ingredient-line";
 
 import { GOLDEN_LINES } from "./golden-lines";
 
@@ -11,6 +16,37 @@ const units = defaultUnits as UnitsMap;
 describe("parseIngredientLine, golden lines", () => {
   it.each(GOLDEN_LINES)("$lang: $text", ({ text, line }) => {
     expect(parseIngredientLine(text, units)).toEqual(line);
+  });
+});
+
+describe("storedUnit", () => {
+  const mapWords = Object.entries(units).flatMap(([id, unit]) => [
+    id,
+    ...(unit.short ?? []).map((form) => form.name),
+    ...(unit.plural ?? []).map((form) => form.name),
+    ...(unit.alternates ?? []),
+  ]);
+  const words = [...new Set([...libraryUnitWords().map(([, word]) => word), ...mapWords])];
+
+  it("gives a bare word the unit a parsed line with that word gets", () => {
+    const parsed = parseIngredientLines(
+      words.map((word) => `1 ${word} x`),
+      units
+    );
+    const differing = words.filter(
+      (word, index) => storedUnit(word, units) !== parsed[index]?.unit
+    );
+
+    expect(words.length).toBeGreaterThan(1000);
+    expect(differing).toEqual([]);
+  });
+
+  it("keeps the parser's id where the map has it, and an unknown word as written", () => {
+    expect(storedUnit("lbs", units)).toBe("pound");
+    expect(storedUnit("EL", units)).toBe("tablespoon");
+    expect(storedUnit("Trays", units)).toBe("Trays");
+    expect(storedUnit("", units)).toBeNull();
+    expect(storedUnit("T", {})).toBe("T");
   });
 });
 

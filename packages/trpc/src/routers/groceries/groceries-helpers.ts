@@ -47,7 +47,7 @@ import { groceries } from "@norish/shared-server/realtime/groceries";
 import { AssignGroceryToStoreInputSchema } from "@norish/shared/contracts/zod";
 import { normalizeUnitForGrouping } from "@norish/shared/lib/grocery-grouping";
 import { mergeGroceryNames } from "@norish/shared/lib/grocery-names";
-import { storedUnit } from "@norish/shared/lib/unit-localization";
+import { storedUnit } from "@norish/shared/lib/ingredient-line";
 
 import { afterCommit } from "../../after-commit";
 import { noticeGroceries } from "../stores/pricing";

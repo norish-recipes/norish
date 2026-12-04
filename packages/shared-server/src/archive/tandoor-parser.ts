@@ -7,9 +7,8 @@ import { saveImageBytes } from "@norish/shared-server/media/storage";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
-import { recipeIngredientOf } from "@norish/shared/lib/ingredient-line";
+import { recipeIngredientOf, storedUnit } from "@norish/shared/lib/ingredient-line";
 import { parseNutritionValue, recipeNutritionOf } from "@norish/shared/lib/nutrition-values";
-import { storedUnit } from "@norish/shared/lib/unit-localization";
 
 import type { ArchiveEntryError } from "./parser-helpers";
 import { carriedLists, galleryOf, sumMinutes, withLineFoodTexts } from "./parser-helpers";

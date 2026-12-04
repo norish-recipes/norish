@@ -160,6 +160,24 @@ describe("recurring groceries procedures", () => {
       expect(grocery.groceries.unit).toBe("tablespoon");
     });
 
+    it("stores a unit the parser knows by the map's id for it (lbs is pound)", async () => {
+      await recurringGroceriesProcedures
+        .createCaller(createMockCallerContext(ctx))
+        .createRecurring({
+          name: "beef",
+          amount: 2,
+          unit: "lbs",
+          recurrenceRule: "week",
+          recurrenceInterval: 1,
+          recurrenceWeekday: null,
+          nextPlannedFor: "2025-12-01",
+        });
+
+      const [[{ recurring }]] = createRecurringGroceries.mock.calls[0]!;
+
+      expect(recurring.unit).toBe("pound");
+    });
+
     it("emits recurringCreated event after success", () => {
       const mockRecurring = createMockRecurringGrocery({ id: "r1" });
       const mockGrocery = createMockGrocery({ id: "g1", recurringGroceryId: "r1" });

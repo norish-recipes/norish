@@ -29,9 +29,8 @@ import {
   DetachRecurringGroceryInputSchema,
   PurchaseAmountSchema,
 } from "@norish/shared/contracts/zod";
-import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
+import { parseIngredientLine, storedUnit } from "@norish/shared/lib/ingredient-line";
 import { calculateNextOccurrence, getTodayString } from "@norish/shared/lib/recurrence/calculator";
-import { storedUnit } from "@norish/shared/lib/unit-localization";
 
 import type { GroceryProcedureContext } from "./groceries-helpers";
 import { afterCommit } from "../../after-commit";

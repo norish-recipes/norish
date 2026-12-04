@@ -205,11 +205,6 @@ export function normalizeUnit(unit: string, config: UnitsMap): string {
   return unit;
 }
 
-/** A unit as it is stored: its id in `config`, else the word as written; null for none. */
-export function storedUnit(unit: string | null | undefined, config: UnitsMap): string | null {
-  return (unit && normalizeUnit(unit, config)) || null;
-}
-
 /**
  * Format a unit for display based on user's locale.
  * Uses short form by default, and plural form when quantity > 1.

@@ -1177,6 +1177,38 @@ describe("grocery units are stored as unit ids", () => {
     );
   });
 
+  it("stores a unit the parser knows by the map's id for it, on tRPC and REST", async () => {
+    await createGroceriesData(ctx, [
+      { id: crypto.randomUUID(), name: "beef", unit: "lbs", amount: 2, isDone: false },
+    ]);
+    await openApiGroceriesRouter
+      .createCaller(createMockCallerContext(ctx))
+      .createGrocery({ name: "pork", amount: 1, unit: "lbs", isDone: false });
+
+    expect(createGroceries.mock.calls.map(([[{ groceries: grocery }]]) => grocery.unit)).toEqual([
+      "pound",
+      "pound",
+    ]);
+  });
+
+  it("merges an add of lbs into the line a typed 2 lbs beef stored", async () => {
+    listGroceriesByHousehold.mockResolvedValue([
+      createMockGrocery({ id: "g1", name: "beef", unit: "pound", amount: 2 }),
+    ]);
+    updateGroceries.mockResolvedValue([]);
+
+    await createGroceriesData(ctx, [
+      { id: crypto.randomUUID(), name: "beef", unit: "lbs", amount: 1, isDone: false },
+    ]);
+
+    expect(createGroceries).not.toHaveBeenCalled();
+    expect(updateGroceries).toHaveBeenCalledWith(
+      [expect.objectContaining({ id: "g1", amount: 3 })],
+      ctx.householdId,
+      TX
+    );
+  });
+
   it("merges an add into an older line that still holds the word as typed", async () => {
     listGroceriesByHousehold.mockResolvedValue([
       createMockGrocery({ id: "g1", name: "Öl", unit: "EL", amount: 1 }),

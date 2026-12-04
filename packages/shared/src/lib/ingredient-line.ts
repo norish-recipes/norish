@@ -11,7 +11,7 @@ import {
   findLeadingUnit,
   flattenForLibrary,
   foldUnitWord,
-  storedUnit,
+  normalizeUnit,
 } from "./unit-localization";
 
 /** A recipe line as it is stored. A heading is `name: "# Title"`. */
@@ -38,22 +38,30 @@ function headingOrName({ description, isGroupHeader, quantity }: ParsedText): st
   return isHeading ? `# ${description.replace(/^#+/, "").replace(/:$/, "").trim()}` : description;
 }
 
-/** The map's unit for the word first, then the parser's id when the map has it, else the word. */
-function unitOf({ unitOfMeasure, unitOfMeasureID: id }: ParsedText, units: UnitsMap) {
-  const word = storedUnit(unitOfMeasure, units);
-
-  if (word && Object.hasOwn(units, word)) return word;
-
-  return id && Object.hasOwn(units, id) ? id : word;
-}
-
 function toLine(parsed: ParsedText, units: UnitsMap): IngredientLine {
   return {
     amount: parsed.quantity ?? null,
     amountMax: null,
-    unit: unitOf(parsed, units),
+    unit: storedUnit(parsed.unitOfMeasure, units),
     name: headingOrName(parsed),
   };
+}
+
+/** A unit word as stored: the map's id, then the parser's id when the map has it, else the word. */
+export function storedUnit(word: string | null | undefined, units: UnitsMap): string | null {
+  const unit = (word && normalizeUnit(word, units)) || null;
+
+  if (!unit || Object.hasOwn(units, unit)) return unit;
+  const id = libraryUnitId(unit);
+
+  return id && Object.hasOwn(units, id) ? id : unit;
+}
+
+/** Every spelling the parser itself knows a unit by, with the parser's id for it. */
+export function libraryUnitWords(): Array<[id: string, word: string]> {
+  return Object.entries(unitsOfMeasure).flatMap(([id, { short, plural, alternates }]) =>
+    [id, short, plural, ...(alternates ?? [])].map((word): [string, string] => [id, word])
+  );
 }
 
 /** A list's lines as stored lines, with the list-wide rules (list markers) applied. */

@@ -7,13 +7,16 @@ import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
 import { groupBy } from "@norish/shared/lib/group-by";
-import { parseIngredientLine, recipeIngredientOf } from "@norish/shared/lib/ingredient-line";
+import {
+  parseIngredientLine,
+  recipeIngredientOf,
+  storedUnit,
+} from "@norish/shared/lib/ingredient-line";
 import {
   parseMilligrams,
   parseNutritionValue,
   recipeNutritionOf,
 } from "@norish/shared/lib/nutrition-values";
-import { storedUnit } from "@norish/shared/lib/unit-localization";
 
 import { saveImageBytes } from "../media/storage";
 import {

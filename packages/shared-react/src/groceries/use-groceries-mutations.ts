@@ -5,11 +5,10 @@ import type { GroceryDto, RecurringGroceryDto } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import { recurrencePatternOf } from "@norish/shared/contracts/recurrence";
 import { bySortOrder } from "@norish/shared/lib/grocery-grouping";
-import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
+import { parseIngredientLine, storedUnit } from "@norish/shared/lib/ingredient-line";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
 import { calculateNextOccurrence, getTodayString } from "@norish/shared/lib/recurrence/calculator";
-import { storedUnit } from "@norish/shared/lib/unit-localization";
 
 import type { HouseholdMark } from "../offline/optimistic-updates";
 import type { GroceriesData, GroceriesMutationsResult, GroceryCreateData } from "./types";

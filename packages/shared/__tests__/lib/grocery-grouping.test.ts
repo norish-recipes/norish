@@ -14,6 +14,7 @@ import {
   normalizeIngredientNameForGrouping,
   normalizeUnitForGrouping,
 } from "@norish/shared/lib/grocery-grouping";
+import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
 
 const units = defaultUnits as UnitsMap;
 
@@ -92,6 +93,13 @@ describe("groupGroceriesByIngredient", () => {
     expect(shapeOf(groups)).toEqual([
       { name: "eggs", totalAmount: 3, displayUnit: "trays", sources: 2 },
     ]);
+  });
+
+  it("never sums T and t with a map that is still empty", () => {
+    const lines = [grocery("butter", 1, "T"), grocery("butter", 1, "t")];
+    const unmapped = groupGroceriesByIngredient(lines, () => null, {}).get("store-a") ?? [];
+
+    expect(unmapped).toHaveLength(2);
   });
 
   it("groups Packs with packs, with or without a map that knows them", () => {
@@ -213,5 +221,18 @@ describe("normalizeUnitForGrouping", () => {
     expect(normalizeUnitForGrouping(" Trays ", units)).toBe("trays");
     expect(normalizeUnitForGrouping("  ", units)).toBe("");
     expect(normalizeUnitForGrouping(null, units)).toBe("");
+  });
+
+  it("keeps T and t apart with an empty map, as every unit word folds", () => {
+    expect(normalizeUnitForGrouping("T", {})).toBe("T");
+    expect(normalizeUnitForGrouping("t", {})).toBe("t");
+    expect(normalizeUnitForGrouping("Packs", {})).toBe(normalizeUnitForGrouping("packs", {}));
+  });
+
+  it("gives a unit sent as a word the key of the unit the same word parses to", () => {
+    expect(normalizeUnitForGrouping("lbs", units)).toBe("pound");
+    expect(normalizeUnitForGrouping("lbs", units)).toBe(
+      normalizeUnitForGrouping(parseIngredientLine("2 lbs beef", units)!.unit, units)
+    );
   });
 });
