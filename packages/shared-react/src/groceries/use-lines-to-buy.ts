@@ -72,16 +72,21 @@ export function useLinesToBuy<T extends ScaledFood>(
 
     return createGroceriesFromData(
       picked.map((ri) => {
-        const edited = editedIngredients[ri.id]?.name;
+        // An edited line is the edit's, null included.
+        const { name, amount, unit } = editedIngredients[ri.id] ?? {
+          name: ri.ingredientName,
+          amount: ri.amount,
+          unit: ri.unit ?? null,
+        };
 
         return {
-          name: edited ?? ri.ingredientName,
-          amount: editedIngredients[ri.id]?.amount ?? ri.amount,
-          unit: editedIngredients[ri.id]?.unit ?? ri.unit ?? null,
+          name,
+          amount,
+          unit,
           isDone: false,
           recipeIngredientId: ri.lineId,
           // An untouched chip is the line's food, which the server reads through the line.
-          lineFoodId: edited === undefined ? ri.ingredientId : null,
+          lineFoodId: editedIngredients[ri.id] ? null : ri.ingredientId,
         };
       })
     )

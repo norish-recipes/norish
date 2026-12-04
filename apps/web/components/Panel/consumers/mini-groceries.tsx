@@ -144,10 +144,9 @@ function MiniGroceriesContent({
   const renderRow = (item: ScaledFood) => {
     const isEditing = editingId === item.id;
     const edited = editedIngredients[item.id];
-    const amountDisplay = formatAmountUnit(
-      edited?.amount ?? item.amount,
-      edited?.unit ?? item.unit
-    );
+    // An edited line shows the edit's amount and unit, null included.
+    const { amount, unit } = edited ?? item;
+    const amountDisplay = formatAmountUnit(amount, unit);
 
     return (
       <div

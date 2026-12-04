@@ -164,6 +164,18 @@ describe("useLinesToBuy", () => {
       });
     });
 
+    it("sends an edit's own amount and unit, null included, never the line's", async () => {
+      const { result } = setup({ "l-chicken": { name: "eggs", amount: null, unit: null } });
+
+      await act(async () => {
+        await result.current.addLines(result.current.toBuy);
+      });
+
+      expect(state.create.mock.calls[0]![0]).toEqual([
+        expect.objectContaining({ name: "eggs", amount: null, unit: null }),
+      ]);
+    });
+
     it("sends an untouched line as the line's food, for the server to read through the line", async () => {
       const { result } = setup({ "l-oil": { name: "rapeseed oil", amount: 2, unit: null } });
 

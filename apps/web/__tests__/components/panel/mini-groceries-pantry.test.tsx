@@ -245,6 +245,28 @@ describe("MiniGroceries with a Pantry", () => {
     expect(addPantryIngredient).toHaveBeenCalledWith("chicken thighs");
   });
 
+  it("shows and adds an edit that says no unit without the line's unit", async () => {
+    pantry = [];
+    render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+
+    fireEvent.click(screen.getByText("chicken breast"));
+    const field = screen.getByDisplayValue("500 g chicken breast");
+
+    fireEvent.change(field, { target: { value: "2 eggs" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(screen.queryByText("2 g")).toBeNull();
+    expect(screen.getByText("2")).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("action-add"));
+    });
+
+    expect(createGroceriesFromData.mock.calls[0]![0]).toContainEqual(
+      expect.objectContaining({ name: "eggs", amount: 2, unit: null })
+    );
+  });
+
   it("marks a kept line whose food is already on the list", () => {
     groceries = [{ id: "g1", name: "olive oil", ingredientId: "i-olive oil", isDone: false }];
     render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
