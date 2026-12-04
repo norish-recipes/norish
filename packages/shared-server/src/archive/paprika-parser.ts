@@ -6,6 +6,7 @@ import { z } from "zod";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 import { isUrl } from "@norish/shared/lib/helpers";
+import { recipeNutritionOf } from "@norish/shared/lib/nutrition-values";
 
 import type { ArchiveEntryError } from "./parser-helpers";
 import { ARCHIVE_MAX_PIECE_BYTES } from "./limits";
@@ -125,10 +126,12 @@ export async function parsePaprikaRecipeToDTO(
       ...dto,
       id: recipeId,
       categories,
-      calories: caloriesRaw != null ? Math.round(caloriesRaw) : null,
-      carbs: carbsRaw != null ? carbsRaw.toString() : null,
-      protein: proteinRaw != null ? proteinRaw.toString() : null,
-      fat: fatRaw != null ? fatRaw.toString() : null,
+      ...recipeNutritionOf({
+        calories: caloriesRaw,
+        fat: fatRaw,
+        carbs: carbsRaw,
+        protein: proteinRaw,
+      }),
     },
     validated.categories !== undefined
   );

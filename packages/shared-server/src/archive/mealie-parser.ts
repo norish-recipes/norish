@@ -8,13 +8,13 @@ import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 import { inferSystemUsedFromParsed } from "@norish/shared/lib/determine-recipe-system";
 import { groupBy } from "@norish/shared/lib/group-by";
 import { parseIngredientWithDefaults } from "@norish/shared/lib/helpers";
+import { parseNutritionValue } from "@norish/shared/lib/nutrition-values";
 
 import { saveImageBytes } from "../media/storage";
 import {
   carriedLists,
   galleryOf,
   parseHumanDurationToMinutes,
-  parseNutritionValue,
   sumMinutes,
   withLineFoodTexts,
 } from "./parser-helpers";

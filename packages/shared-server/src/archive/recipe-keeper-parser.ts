@@ -4,11 +4,11 @@ import JSZip from "jszip";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 import { parseIsoDuration } from "@norish/shared/lib/helpers";
+import { parseNutritionValue } from "@norish/shared/lib/nutrition-values";
 
 import {
   buildRecipeDTO,
   carriedLists,
-  parseNutritionValue,
   parseServings,
   saveBufferImage,
   sumMinutes,

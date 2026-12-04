@@ -55,29 +55,6 @@ export function sumMinutes(...minutes: Array<number | undefined>): number | unde
 }
 
 /**
- * Parse a nutrition value string to a number.
- * Handles values like "300", "300 kcal", "25g", "25 grams", etc.
- */
-export function parseNutritionValue(value: string | null | undefined): number | null {
-  if (value == null) return null;
-
-  const str = value.toString().trim();
-
-  if (!str) return null;
-
-  // Extract numeric portion (handles "300 kcal", "25g", "25 grams", etc.)
-  const match = str.match(/^[\d.,]+/);
-
-  if (match) {
-    const parsed = parseFloat(match[0].replace(",", "."));
-
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-
-  return null;
-}
-
-/**
  * Hand each line the food it resolves from, past the insert schema, which
  * knows nothing of it: the resolver reads it (`foodTexts` in
  * `withResolvedIngredients`) and it is never stored.

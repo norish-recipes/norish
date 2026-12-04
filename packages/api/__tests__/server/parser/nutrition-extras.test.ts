@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { sourceNutritionSchema } from "@norish/api/parser/extraction.schema";
-import { extractNutrition, parseMilligrams } from "@norish/api/parser/parsers/nutrition";
+import { extractNutrition } from "@norish/api/parser/parsers/nutrition";
+import { parseMilligrams } from "@norish/shared/lib/nutrition-values";
 
 describe("the nutrients a source states beyond the four", () => {
   it("reads schema.org's other nutrients per serving, sodium and cholesterol in milligrams", () => {
