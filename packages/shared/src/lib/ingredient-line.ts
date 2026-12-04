@@ -119,12 +119,19 @@ export function parseEditedGroceryLine(
   ) {
     return parsed;
   }
-  const head = parsed.name.slice(0, unit.length);
-  const rest = parsed.name.slice(unit.length);
+  const unitWords = unit.trim().split(/\s+/);
+  const nameWords = parsed.name.trim().split(/\s+/).filter(Boolean);
 
-  if (foldUnitWord(head) !== foldUnitWord(unit) || /^\S/.test(rest)) return parsed;
+  if (
+    nameWords.length < unitWords.length ||
+    unitWords.some((word, index) => foldUnitWord(nameWords[index]!) !== foldUnitWord(word))
+  ) {
+    return parsed;
+  }
 
-  return { ...parsed, unit, name: rest.trim() || line.name || parsed.name };
+  const rest = nameWords.slice(unitWords.length).join(" ");
+
+  return { ...parsed, unit, name: rest || line.name || parsed.name };
 }
 
 /** The parser's own id for a unit word the units map may not know ("qt" is "quart"), or null. */
