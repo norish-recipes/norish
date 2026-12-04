@@ -114,13 +114,75 @@ describe("useIngredientLinesChange", () => {
   });
 
   it("leaves rows nobody typed as they were", () => {
+    const defaultMap = defaultUnits as UnitsMap;
+    const clove = defaultMap.clove!;
+    const adminMap: UnitsMap = {
+      ...defaultMap,
+      clove: { ...clove, alternates: [...(clove.alternates ?? []), "c"] },
+    };
+    const seeded: ParsedIngredient = {
+      id: "line-1",
+      ingredientName: "garlic",
+      amount: 1,
+      unit: "c",
+      order: 0,
+      systemUsed: "metric",
+    };
+
     query.now = { units: {}, isLoading: true };
-    const rows = seedIngredientRows([], (unit) => unit ?? "");
+    const rows = seedIngredientRows([seeded], (unit) => unit ?? "");
     const { result, rerender, onChange } = setup(rows);
 
     act(() => result.current.emit(rows));
-    query.now = { units: defaultUnits as UnitsMap, isLoading: false };
+    query.now = { units: defaultMap, isLoading: false };
+    rerender({ rows });
+    query.now = { units: adminMap, isLoading: false };
     rerender({ rows });
     expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith([seeded]);
+  });
+
+  it("re-parses typed rows when the units map changes, keeping untouched rows and silent on same-map re-renders", () => {
+    const defaultMap = defaultUnits as UnitsMap;
+    const clove = defaultMap.clove!;
+    const adminMap: UnitsMap = {
+      ...defaultMap,
+      clove: { ...clove, alternates: [...(clove.alternates ?? []), "c"] },
+    };
+    const seeded: ParsedIngredient = {
+      id: "line-1",
+      ingredientName: "garlic",
+      amount: 1,
+      unit: "c",
+      order: 0,
+      systemUsed: "metric",
+    };
+
+    query.now = { units: defaultMap, isLoading: false };
+    const initialRows = seedIngredientRows([seeded], (unit) => unit ?? "");
+    const { result, rerender, onChange } = setup(initialRows);
+
+    expect(onChange).not.toHaveBeenCalled();
+
+    const rows = typeIngredientRow(initialRows, 1, "1 c. garlic");
+
+    rerender({ rows });
+    act(() => result.current.emit(rows));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith([
+      seeded,
+      expect.objectContaining({ amount: 1, unit: "cup", ingredientName: "garlic" }),
+    ]);
+
+    rerender({ rows });
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    query.now = { units: adminMap, isLoading: false };
+    rerender({ rows });
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange).toHaveBeenLastCalledWith([
+      seeded,
+      expect.objectContaining({ amount: 1, unit: "clove", ingredientName: "garlic" }),
+    ]);
   });
 });

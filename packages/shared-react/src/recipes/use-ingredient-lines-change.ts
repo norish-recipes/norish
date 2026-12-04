@@ -21,14 +21,13 @@ const parseRows = ({ rows, units, systemUsed, onChange }: Editor) =>
   onChange(ingredientRowsToLines(rows, units, systemUsed));
 
 /** Hands an editor's rows on as lines. A delayed parse reads the rows and units current when it
- * runs, and once the units map has data the typed rows are parsed again with it. */
+ * runs, and when the units map arrives or changes the typed rows are parsed again with it. */
 export function useIngredientLinesChange(
   rows: IngredientRow[],
   systemUsed: MeasurementSystem,
   onChange: (lines: ParsedIngredient[]) => void
 ) {
   const { units } = useUnitsQuery();
-  const hasUnits = Object.keys(units).length > 0;
   const latestRef = useRef<Editor>({ rows, units, systemUsed, onChange });
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancel = () => {
@@ -43,13 +42,16 @@ export function useIngredientLinesChange(
   useEffect(() => {
     const editor = latestRef.current;
 
-    if (!hasUnits || !editor.rows.some((row) => row.text.trim() && row.text !== row.seed?.text)) {
+    if (
+      Object.keys(units).length === 0 ||
+      !editor.rows.some((row) => row.text.trim() && row.text !== row.seed?.text)
+    ) {
       return;
     }
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = null;
     parseRows(editor);
-  }, [hasUnits]);
+  }, [units]);
 
   /** Parses `next` now, dropping any pending delayed parse. */
   const emit = (next: IngredientRow[]) => {
