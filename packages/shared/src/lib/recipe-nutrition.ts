@@ -302,7 +302,7 @@ const PIECE_UNITS = new Set(["clove", "cloves", "slice", "slices", "chunk", "chu
  * cherrytomaten"); read as the line's unit, never stored. A count or a
  * container there stays the food's words.
  */
-function leadingUnitOf(text: string): ResolvedUnit | null {
+export function leadingUnitOf(text: string): ResolvedUnit | null {
   const unit = resolveUnit(text.trim().split(/\s+/)[0]);
 
   return unit?.family === "mass" || unit?.family === "volume" ? unit : null;
