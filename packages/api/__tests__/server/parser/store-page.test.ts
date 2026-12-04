@@ -524,6 +524,10 @@ describe("what a card says, read the way a shopper reads it", () => {
     expect(readPriceInText("1,50 krat")).toBeNull();
   });
 
+  it("reads a Czech crown by its mark", () => {
+    expect(readPriceInText("49,90 Kč")).toEqual({ price: 49.9, currency: "CZK" });
+  });
+
   it("reads a whole-euro price written with a dash for its cents", () => {
     expect(readPriceInText("€ 2,-")).toEqual({ price: 2, currency: "EUR" });
   });
