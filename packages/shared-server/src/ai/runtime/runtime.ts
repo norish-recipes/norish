@@ -65,6 +65,7 @@ import {
   AIDisabledError,
   AIProviderError,
   AIResponseError,
+  EmptyTranscriptError,
   isCredentialRejection,
   isRequestShapeRejection,
   rateLimitWaitMs,
@@ -451,7 +452,7 @@ function requireTranscript(text: string | undefined): string {
   const transcript = text?.trim() || "";
 
   if (!transcript) {
-    throw new AIResponseError("Transcription returned empty text.");
+    throw new EmptyTranscriptError();
   }
 
   return transcript;

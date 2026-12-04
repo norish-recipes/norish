@@ -61,6 +61,18 @@ export class AIResponseError extends AIError {
   }
 }
 
+/**
+ * The transcription provider answered, but heard no speech: a video set to
+ * music, say. Unlike a broken response this says something about the video,
+ * not the provider, so a caller may read the video's description instead.
+ */
+export class EmptyTranscriptError extends AIResponseError {
+  constructor(message = "Transcription returned empty text.") {
+    super(message);
+    this.name = "EmptyTranscriptError";
+  }
+}
+
 function describeAPICallError(error: APICallError): string {
   const status = error.statusCode;
 

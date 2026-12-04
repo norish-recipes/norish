@@ -1,5 +1,6 @@
 import type { FullRecipeInsertDTO } from "@norish/shared/contracts/dto/recipe";
 import { extractRecipeFromVideo } from "@norish/api/video/normalizer";
+import { EmptyTranscriptError } from "@norish/shared-server/ai/runtime/errors";
 import { transcribe } from "@norish/shared-server/ai/runtime/runtime";
 import { videoLogger as log } from "@norish/shared-server/logger";
 
@@ -8,7 +9,8 @@ import { BaseVideoProcessor } from "../base-processor";
 
 /**
  * Generic video processor for platforms without specific handling.
- * Always transcribes audio and combines with description.
+ * Always transcribes audio and combines with description. A video with no
+ * speech is read from its description alone.
  */
 export class GenericVideoProcessor extends BaseVideoProcessor {
   readonly name = "GenericVideoProcessor";
@@ -33,12 +35,22 @@ export class GenericVideoProcessor extends BaseVideoProcessor {
       audioPath = await this.downloadAudio(url, tokens);
       log.info({ url }, "Starting audio transcription");
 
-      const transcript = await transcribe(audioPath);
+      const descriptionText = metadata.description?.trim() || "";
+      let transcript = "";
 
-      log.info({ url, transcriptLength: transcript.length }, "Audio transcribed");
+      try {
+        transcript = await transcribe(audioPath);
+        log.info({ url, transcriptLength: transcript.length }, "Audio transcribed");
+      } catch (error) {
+        // No speech, as in a video set to music with the recipe written in its
+        // description, is no provider failure: the description is still there
+        // to read. Any other failure stays one (#513).
+        if (!(error instanceof EmptyTranscriptError) || !descriptionText) throw error;
+
+        log.info({ url }, "Video has no speech, extracting from the description alone");
+      }
 
       // Combine transcript with description
-      const descriptionText = metadata.description?.trim() || "";
       const combinedText = [transcript, descriptionText].filter(Boolean).join("\n\n---\n\n");
 
       const recipe = await extractRecipeFromVideo(
