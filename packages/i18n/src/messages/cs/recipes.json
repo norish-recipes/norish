@@ -5,6 +5,7 @@
     "cookbooksTitle": "Vaše kuchařky",
     "searchPlaceholder": "Hledat nebo přidat recept…",
     "searchRecipesPlaceholder": "Hledat recepty…",
+    "clearSearch": "Vymazat hledání",
     "libraryCount": "{count, plural, one {# položka} few {# položky} many {# položky} other {# položek}}",
     "addRecipe": "Přidat recept",
     "importFromUrl": "URL",
@@ -41,12 +42,8 @@
   },
   "empty": {
     "title": "Knihovna je prázdná",
-    "description": "Vložte odkaz na recept do vyhledávacího pole nahoře.",
     "noResults": "Nebyly nalezeny žádné recepty",
-    "noResultsHint": "Zkuste upravit nebo vymazat filtry.",
-    "noCookbooks": "Ještě žádné kuchařky",
-    "noCookbooksHint": "Kuchařka je pojmenovaná sbírka receptů. Vytvořte si první a uspořádejte svou knihovnu.",
-    "descriptionMobile": "Přidejte svůj první recept z odkazu, textu nebo fotografií."
+    "noCookbooks": "Ještě žádné kuchařky"
   },
   "card": {
     "noImage": "Není k dispozici žádný obrázek",
@@ -67,6 +64,7 @@
     "addToGroceries": "Přidat na nákupní seznam",
     "ratingPrompt": "Jak vám recept chutnal?",
     "notFound": "Recept nenalezen",
+    "offline": "Tento recept vyžaduje připojení",
     "notFoundMessage": "Recept neexistuje nebo k němu nemáte přístup.",
     "prep": "Příprava",
     "total": "celkem",
@@ -116,14 +114,16 @@
   },
   "sharePanel": {
     "title": "Sdílet recept",
+    "cookbookTitle": "Sdílet kuchařku",
+    "plannedRecipeTitle": "Sdílet naplánovaný recept",
     "description": "Vytvářejte a spravujte veřejné odkazy na recept {recipeName}.",
     "expiryLabel": "Konec platnosti odkazu",
     "createLink": "Vytvořit odkaz",
-    "latestLink": "Nejnovější odkaz",
     "currentLinks": "Aktuální odkazy",
     "empty": "Zatím žádné sdílené odkazy.",
     "createSuccess": "Odkaz ke sdílení vytvořen",
     "copySuccess": "Odkaz zkopírován",
+    "copyFailed": "Odkaz se nezkopíroval",
     "copyLink": "Kopírovat",
     "openLink": "Otevřít",
     "createdAt": "Vytvořeno: {value}",
@@ -160,9 +160,17 @@
     "expiresAfter": "Platnost",
     "expiresOn": "Vyprší {date}",
     "expiredOn": "Platnost vypršela {date}",
+    "revokedOn": "Odvoláno {date}",
     "lastOpenedOn": "Naposledy otevřeno {date}",
     "neverExpires": "Bez omezení platnosti",
-    "linkCreated": "Vytvořeno {date}"
+    "linkCreated": "Vytvořeno {date}",
+    "kinds": {
+      "recipe": "Recept",
+      "cookbook": "Kuchařka",
+      "plannedRecipe": "Naplánovaný recept"
+    },
+    "earlierLinks": "Dřívější odkazy",
+    "copyLinkButton": "Kopírovat odkaz"
   },
   "convert": {
     "ariaLabel": "Převést měrné jednotky",
@@ -441,7 +449,6 @@
     "singular": "Kuchařka",
     "notFound": "Kuchařka nenalezena",
     "notFoundHint": "Možná byla smazána nebo k ní nemáte přístup.",
-    "emptyHint": "Recepty můžete přidat z nabídky rychlých akcí libovolného receptu.",
     "panelTitle": "Přidat do kuchařky",
     "newWithRecipe": "Nová kuchařka s tímto receptem",
     "noneEditable": "Ještě nejsou žádné kuchařky, které byste mohli upravit.",
@@ -562,6 +569,13 @@
     "keepEditing": "Pokračovat v úpravě",
     "discard": "Zahodit"
   },
+  "picker": {
+    "create": "Vytvořit „{name}“",
+    "createOffline": "„{name}“ můžete vytvořit po připojení.",
+    "tooLong": "Názvy mohou mít nejvýše {max} znaků.",
+    "createFailed": "„{name}“ se nepodařilo vytvořit. Zkuste to znovu.",
+    "loadFailed": "Seznam se nepodařilo načíst."
+  },
   "search": {
     "sortBestMatch": "Nejlepší shoda",
     "sortNewest": "Nejnovější",
@@ -592,5 +606,18 @@
     "fourAndUp": "4 a více",
     "editRecent": "Upravit „{text}“",
     "offline": "Vyhledávání vyžaduje připojení"
+  },
+  "savedCopy": {
+    "save": "Uložit",
+    "saveCookbook": "Uložit kuchařku",
+    "open": "Otevřít kopii",
+    "openRecipe": "Otevřít recept",
+    "openCookbook": "Otevřít kuchařku",
+    "notSaved": "Recept se nepodařilo uložit.",
+    "cookbookNotSaved": "Kuchařku se nepodařilo uložit.",
+    "plan": "Naplánovat",
+    "openPlan": "Otevřít plán",
+    "notPlanned": "Recept se nepodařilo přidat do plánu.",
+    "sharedBy": "Sdílí {name}"
   }
 }

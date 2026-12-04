@@ -16,7 +16,6 @@
   },
   "empty": {
     "title": "Nákupní seznam je prázdný",
-    "description": "Přidejte první položku tlačítkem „Přidat položku“ nahoře.",
     "manual": "Ručně přidané položky"
   },
   "item": {
@@ -54,7 +53,6 @@
     },
     "confirmDelete": "Jste si jisti, že chcete {storeName} odstranit?",
     "noStoresYet": "Zatím žádné obchody",
-    "createStoreHint": "Přidejte obchod a roztřiďte si nákupy.",
     "hasItems": "Tento obchod má {count} položku na nákupním seznamu.",
     "hasItemsPlural": "Počet položek u tohoto obchodu: {count}.",
     "whatToDo": "Co s nimi chcete udělat?",
@@ -88,7 +86,6 @@
     "aisleDuplicate": "Tento obchod už má uličku s tímto jménem"
   },
   "pantry": {
-    "hint": "Suroviny, které už máte doma.",
     "empty": "Ve spíži ještě nic není",
     "unavailable": "Spíž se nepodařilo načíst. Nic se nezměnilo. Zkuste to znovu po připojení.",
     "fieldLabel": "Najít nebo přidat surovinu",
@@ -99,15 +96,14 @@
     "addFood": "Přidat do spíže {name}",
     "putOnTheList": "Přidat na nákupní seznam",
     "onTheList": "Na seznamu",
-    "putOnTheListToast": "{name} je na seznamu",
-    "undo": "Zpět",
     "keepFailed": "{name} nelze přidat do spíže",
     "fromYourRecipes": "Z vašich receptů",
     "fromYourRecipesHint": "Nejčastěji používané suroviny",
     "inRecipes": "{count, plural, one {v # receptu} few {ve # receptech} other {v # receptech}}",
     "showMore": "Zobrazit více",
     "inYourPantry": "Ve spíži",
-    "offlineDetails": "Podrobnosti o surovině si můžete otevřít po připojení."
+    "notInYourPantry": "Není ve vaší spíži",
+    "notInGroceries": "Není v nákupech"
   },
   "panel": {
     "addTitle": "Přidat položku na nákup",
@@ -134,7 +130,6 @@
     "noAisle": "Bez uličky",
     "toBuy": "Koupit",
     "inPantry": "Ve spíži",
-    "weKeepThis": "Tohle míváme doma",
     "keepFailed": "To se nedá přidat do spíže"
   },
   "picker": {
@@ -153,6 +148,7 @@
     "cannotSearchHint": "Norish nedokázal najít vyhledávání v odkazu na obchod {store}. Upravte odkaz ve správě obchodů, aby šlo načítat ceny.",
     "packAmount": "Množství v balení",
     "packUnit": "Jednotka",
+    "noUnit": "Bez jednotky",
     "productPage": "Produktová stránka",
     "invalidUrl": "Zadejte webovou adresu, jako https://www.dirk.nl/…",
     "invalidPack": "Zadejte množství i jednotku, nebo nechte obě pole prázdná",
@@ -185,7 +181,6 @@
     "viewByStore": "Podle obchodu",
     "viewByRecipe": "Podle receptu",
     "listSettings": "Nastavení seznamu",
-    "emptyHint": "Přidejte položky tlačítkem níže.",
     "addTitle": "Přidat položky na nákup",
     "editTitle": "Upravit položku nákupu",
     "store": "Obchod",

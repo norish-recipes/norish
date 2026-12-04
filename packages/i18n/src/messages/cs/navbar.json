@@ -56,6 +56,8 @@
     "toasts": {
       "startTitle": "Import receptů zahájen",
       "startDescription": "Importuje se {count, plural, one {# recept} few {# recepty} many {# receptu} other {# receptů}}…",
+      "tooLargeTitle": "Archiv je příliš velký",
+      "tooLargeDescription": "Tento archiv obsahuje příliš mnoho souborů nebo je příliš velký na import.",
       "completeTitle": "Import receptů dokončen",
       "completeDescription": "Import dokončen: {imported, plural, one {# recept} few {# recepty} many {# receptu} other {# receptů}}{notes, plural, =0 {} one {, # s poznámkou} few {, # s poznámkami} other {, # s poznámkami}}{errors, plural, =0 {} one {, # chyba} few {, # chyby} many {, # chyby} other {, # chyb}}"
     }

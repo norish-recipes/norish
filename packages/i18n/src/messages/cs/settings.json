@@ -8,7 +8,7 @@
     "household": "Domácnost",
     "caldav": "CalDAV",
     "admin": "Správce",
-    "ingredients": "Suroviny"
+    "content": "Obsah"
   },
   "user": {
     "signInMethods": {
@@ -76,13 +76,16 @@
         "warning": "Klíč si uložte hned. Znovu se nezobrazí. Ukládáme jen jeho otisk, takže klíč nelze obnovit.",
         "hint": "Při volání API použijte tento klíč v hlavičce <code>x-api-key</code>.",
         "confirmButton": "Mám uloženo",
-        "copyButton": "Kopírovat klíč"
+        "copyButton": "Kopírovat klíč",
+        "copied": "Klíč zkopírován"
       },
       "deleteModal": {
         "title": "Smazat klíč API",
         "message": "Jste si jisti, že chcete odstranit tento API klíč? Jakékoli aplikace, které jej používají, okamžitě ztratí přístup. To nelze vrátit.",
         "confirmButton": "Smazat klíč"
-      }
+      },
+      "createNoAnswer": "Server neodpověděl. Klíč možná vznikl: zkontrolujte své klíče.",
+      "shownOnce": "Zobrazeno jen jednou"
     },
     "archiveImport": {
       "title": "Importovat archiv receptů",
@@ -132,11 +135,6 @@
       "description": "Jakmile smažete svůj účet, není cesty zpět. Prosím, ujistěte se.",
       "deleteButton": "Smazat můj účet",
       "deleteModal": {
-        "title": "Smazat účet",
-        "permanentWarning": "Tato akce je trvalá a nemůže být zrušena!",
-        "dataWarning": "Vaše osobní údaje včetně nákupů, kalendářních záznamů a poznámek budou trvale vymazány.",
-        "recipesNote": "Recepty, které jste vytvořili, budou zachovány, ale již nebudou spojeny s vaším účtem.",
-        "adminNote": "Pokud v domácnosti spravujete další členy, nejprve předejte správu někomu jinému.",
         "confirmButton": "Smazat můj účet"
       }
     },
@@ -219,7 +217,8 @@
       "description": "Prohlížejte a spravujte veřejné odkazy, které jste vytvořili.",
       "empty": "Žádné sdílené odkazy nenalezeny.",
       "table": {
-        "recipe": "RECEPT",
+        "name": "NÁZEV",
+        "kind": "DRUH",
         "status": "STAV",
         "created": "VYRÁBĚNÉ",
         "expires": "PLATNOST",
@@ -228,6 +227,7 @@
       "revokeModal": {
         "title": "Odvolat odkaz",
         "message": "Tento odkaz pro {recipeName} přestane fungovat, dokud ho znovu neaktivujete.",
+        "finalMessage": "Tento odkaz pro {name} přestane fungovat a nelze ho znovu aktivovat.",
         "confirm": "Odvolat"
       },
       "reactivateModal": {
@@ -239,7 +239,14 @@
         "title": "Smazat odkaz",
         "message": "Smazat tento odkaz na sdílení pro {recipeName}? To nelze zrušit.",
         "confirm": "Smazat odkaz"
-      }
+      },
+      "endedGroup": "Vypršelé a odvolané"
+    },
+    "details": {
+      "status": "Stav",
+      "created": "Vytvořeno",
+      "shared": "Sdíleno",
+      "lastOpened": "Naposledy otevřeno"
     }
   },
   "household": {
@@ -247,14 +254,18 @@
       "yourRole": "Vaše role",
       "admin": "Správce",
       "member": "člen",
+      "justYou": "Vaše domácnost (jen vy)",
       "members": "Členové",
       "leaveButton": "Opustit domácnost",
       "leaveModal": {
         "title": "Opustit domácnost",
         "confirmMessage": "Opravdu chcete opustit domácnost {name}?",
+        "goesAndStays": "Vaše recepty a kuchařky odejdou s vámi, včetně štítků a surovin. Nákupy, spíž, plán jídel a obchody zůstanou v domácnosti.",
         "adminWarning": "Jako správce musíte před odchodem předat správu jinému členovi.",
         "confirmButton": "Opustit domácnost"
-      }
+      },
+      "nameLabel": "Název",
+      "renameTitle": "Přejmenovat domácnost"
     },
     "members": {
       "title": "Členové",
@@ -293,19 +304,64 @@
       "copyFailed": "Kód se nepodařilo zkopírovat",
       "copyButton": "Zkopírovat kód"
     },
-    "create": {
-      "title": "Vytvořit domácnost",
-      "description": "Vytvořte domácnost a sdílejte recepty a nákupy s rodinou nebo přáteli.",
-      "nameLabel": "Název domácnosti",
-      "namePlaceholder": "např. Novákovi",
-      "submitButton": "Vytvořit domácnost"
-    },
     "join": {
       "title": "Připojte se k domácnosti",
       "description": "Zadejte kód pro pozvání do stávající domácnosti.",
       "codeLabel": "Kód pro pozvání",
       "codePlaceholder": "Kód o 8 znacích",
       "submitButton": "Připojit se k domácnosti"
+    },
+    "shares": {
+      "given": {
+        "title": "Sdíleno s",
+        "description": "Domácnosti, které vidí vaše recepty nebo plán jídel.",
+        "empty": "Nesdíleno s žádnou domácností"
+      },
+      "received": {
+        "title": "Sdíleno s námi",
+        "description": "Domácnosti, jejichž recepty nebo plán jídel vidíte."
+      },
+      "share": "Sdílet",
+      "shareWithHousehold": "Sdílet s domácností",
+      "inviteLink": "Odkaz s pozvánkou",
+      "since": "Od {date, date, medium}",
+      "recipesAndCookbooks": "Recepty a kuchařky",
+      "everyoneSeesRecipes": "Všichni na tomto serveru je už vidí",
+      "shareLabel": "Sdílet",
+      "sharedLabel": "Sdíleno",
+      "sharesLabel": "Sdílení",
+      "theyShare": "Sdílejí",
+      "for": "Na",
+      "ends": "Končí",
+      "never": "Nikdy",
+      "extendFor": "Prodloužit o",
+      "linkWorks": "Odkaz funguje",
+      "onceFor24Hours": "Jednou, 24 hodin",
+      "newShare": "Nové sdílení",
+      "createInvite": "Vytvořit pozvánku",
+      "newInviteLink": "Nový odkaz s pozvánkou",
+      "save": "Uložit",
+      "extend": "Prodloužit",
+      "change": "Změnit",
+      "endShare": "Ukončit sdílení",
+      "endModal": {
+        "givenTitle": "Ukončit sdílení s {name}?",
+        "givenMessage": "Přístup ztratí hned. Kopie, které si uložili, jim zůstanou.",
+        "receivedTitle": "Ukončit sdílení od {name}?",
+        "receivedMessage": "Přístup ztratíte hned. Kopie, které jste si uložili, vám zůstanou.",
+        "inviteTitle": "Ukončit tuto pozvánku?",
+        "inviteMessage": "Její odkaz přestane fungovat.",
+        "confirm": "Ukončit sdílení"
+      },
+      "invite": {
+        "title": "Sdílení domácnosti",
+        "wantsToShare": "chce sdílet s {name}",
+        "forUntil": "{duration}, do {date}",
+        "onlyAdmin": "Přijmout může jen {name}, správce domácnosti.",
+        "onlyAdminUnnamed": "Přijmout může jen správce domácnosti.",
+        "accept": "Přijmout",
+        "decline": "Odmítnout"
+      }
     }
   },
   "caldav": {
@@ -392,7 +448,9 @@
   },
   "ingredients": {
     "title": "Suroviny",
-    "description": "Katalog surovin slouží k určení nutričních hodnot, ikon a překladů.",
+    "sheetTitle": "Surovina",
+    "loadFailed": "Tuto surovinu se nepodařilo načíst",
+    "loadOffline": "Tato surovina vyžaduje připojení",
     "search": "Hledat suroviny",
     "searchMatch": "Shoda",
     "searchIn": "Hledat",
@@ -416,7 +474,6 @@
       "seed-ambiguous": "Katalog uvádí několik potravin, které by to mohly být.",
       "ai-junk": "Podle AI nejde o surovinu. Může to být kuchyňská pomůcka nebo část řádku receptu."
     },
-    "empty": "Žádné ingredience nenalezeny",
     "emptyFlagged": "Nic není označeno",
     "rename": "Přejmenovat",
     "delete": "Smazat",
@@ -457,7 +514,9 @@
       "title": "Zdroje údajů",
       "notice": "Katalog Norish vychází z taxonomie surovin <off>Open Food Facts</off>, dostupné pod licencí <odbl>Open Database License (ODbL)</odbl>.",
       "nutritionNotice": "Nutriční hodnoty na 100 g pocházejí z <ciqual>CIQUAL 2025</ciqual> a CALNUT (ANSES), <usda>USDA FoodData Central</usda> a <cofid>CoFID</cofid>. Propojují se pomocí kódů, které surovinám přiděluje Open Food Facts. Opravy domácnosti jsou vlastní hodnoty této domácnosti.",
-      "download": "Stáhnout katalog surovin (JSON)"
+      "download": "Stáhnout katalog surovin (JSON)",
+      "downloadOffline": "Katalog si můžete stáhnout po připojení.",
+      "downloadFailed": "Katalog se nepodařilo stáhnout."
     },
     "nutrition": {
       "section": "Nutriční hodnoty",
@@ -488,7 +547,6 @@
       },
       "correct": "Opravit",
       "correctTitle": "Opravit hodnoty suroviny {name}",
-      "correctIntro": "Opravy platí v rámci vaší domácnosti.",
       "facts": {
         "numbers": "Na 100 g",
         "pieceWeight": "Jeden kus"
@@ -509,6 +567,7 @@
           "hundredMl": "Hmotnost 100 ml (g)"
         }
       },
+      "overHundred": "Tuky, sacharidy a bílkoviny mohou být nejvýše 100 g na 100 g.",
       "searchFood": "Hledat v databázích, například „polotučné mléko“",
       "foodHint": "Napište pár slov o názvu potraviny",
       "searchingFoods": "Vyhledávání…",
@@ -556,7 +615,6 @@
       "done": "Hotovo",
       "repeats": "Opakuje se",
       "pantry": "Ve spíži",
-      "elsewhere": "{count, plural, one {# další použití} few {# další použití} other {# dalších použití}} v receptech nebo seznamech, ke kterým nemáte přístup",
       "none": "Tato surovina se už nikde nepoužívá."
     },
     "keepAlias": "Ponechat {alias}",
@@ -573,6 +631,7 @@
     "changedByAI": {
       "title": "Změny provedené pomocí AI",
       "open": "{count, plural, =0 {Upraveno pomocí AI} other {Upraveno pomocí AI · ke kontrole: #}}",
+      "openCompact": "{count, plural, =0 {Změněno AI} one {# ke kontrole} few {# ke kontrole} many {# ke kontrole} other {# ke kontrole}}",
       "unsure": "Nejisté",
       "sure": "Změněno",
       "empty": "AI za poslední měsíc nic nezměnila.",
@@ -587,7 +646,8 @@
       "plainName": "Přejmenováno z {from}",
       "notAFood": "Odstraněno, protože nejde o surovinu. Text v receptech a nákupních seznamech zůstal zachován.",
       "spellingRemoved": "Odstraněn překlad {from}",
-      "spellingMoved": "Překlad {from} přesunut k {of}"
+      "spellingMoved": "Překlad {from} přesunut k {of}",
+      "toCheck": "{count, plural, one {# ke kontrole} few {# ke kontrole} many {# ke kontrole} other {# ke kontrole}}"
     },
     "icon": {
       "change": "Změnit ikonu",
@@ -596,15 +656,19 @@
       "failed": "Z obrázku se nepodařilo vytvořit ikonu.",
       "generate": "Generovat pomocí AI",
       "generateFailed": "Ikona nemohla být generována."
-    }
+    },
+    "keepDistinct": "Ponechat odlišné",
+    "offline": "Tuto surovinu můžete změnit po připojení."
   },
   "admin": {
     "shareLinks": {
       "title": "Správa odkazů na recepty",
       "description": "Prohlížejte a spravujte veřejné odkazy na recepty na tomto serveru.",
       "empty": "Žádné sdílené odkazy nenalezeny.",
+      "inactive": "Neaktivní",
       "table": {
-        "recipe": "RECEPT",
+        "name": "NÁZEV",
+        "kind": "DRUH",
         "owner": "VLASTNÍK",
         "status": "STAV",
         "created": "VYRÁBĚNÉ",
@@ -614,6 +678,7 @@
       "revokeModal": {
         "title": "Odvolat odkaz",
         "message": "Tento odkaz pro {recipeName} přestane fungovat, dokud nebude znovu aktivován.",
+        "finalMessage": "Tento odkaz pro {name} přestane fungovat a nelze ho znovu aktivovat.",
         "confirm": "Odvolat"
       },
       "reactivateModal": {
@@ -635,12 +700,7 @@
       "localesDescription": "Vyberte, z jakých jazyků si uživatelé mohou vybrat",
       "defaultLocale": "Výchozí jazyk",
       "defaultLocaleDescription": "Jazyk pro nové uživatele a uživatele bez dostupné předvolby",
-      "atLeastOneLocale": "Musí být zapnut alespoň jeden jazyk",
-      "export": {
-        "title": "Archiv receptů",
-        "description": "Stáhnout každý recept na tomto serveru.",
-        "button": "Exportovat archiv receptů"
-      }
+      "atLeastOneLocale": "Musí být zapnut alespoň jeden jazyk"
     },
     "users": {
       "title": "Uživatelé",
@@ -656,7 +716,6 @@
         "owner": "Majitel",
         "admin": "Správce"
       },
-      "noHousehold": "Žádná domácnost",
       "loading": "Načítání uživatelů…",
       "empty": "Zatím žádní uživatelé.",
       "loadFailed": "Nelze načíst seznam uživatelů.",
@@ -678,7 +737,6 @@
       "title": "Oprávnění",
       "description": "Kdo může zobrazovat a měnit obsah ostatních. Správci serveru mají vždy plný přístup.",
       "recipes": "Recepty",
-      "ingredients": "Suroviny",
       "viewRecipes": "Zobrazit recepty",
       "viewDescription": "Kdo v knihovně uvidí recepty",
       "editRecipes": "Upravit recepty",
@@ -689,26 +747,9 @@
         "everyone": "Všichni",
         "everyoneDescription": "Všichni ověřeni uživatelé",
         "household": "Domácnost",
-        "householdDescription": "Majitel receptu a jejich členové domácnosti",
-        "owner": "Pouze pro majitele",
-        "ownerDescription": "Pouze majitel receptu"
+        "householdDescription": "Majitel receptu a jejich členové domácnosti"
       },
       "note": "Nákupy a položky kalendáře se vždy řídí pravidly domácnosti. Členové mohou položky ostatních členů měnit nebo mazat."
-    },
-    "ingredientPermissions": {
-      "title": "Oprávnění k surovinám",
-      "description": "Kdo může přejmenovat ingredience, označit je odlišné nebo odstranit jejich překlady. Každý může přidat překlad.",
-      "editIngredients": "Upravit suroviny",
-      "editDescription": "Kdo může změnit ingredienci, kterou přidal někdo jiný",
-      "levels": {
-        "everyone": "Všichni",
-        "everyoneDescription": "Všichni ověřeni uživatelé",
-        "household": "Domácnost",
-        "householdDescription": "Ten, kdo je přidal, a jejich členové domácnosti",
-        "owner": "Pouze pro majitele",
-        "ownerDescription": "Jen ten, kdo to přidal"
-      },
-      "note": "Ingredience z katalogu lze editovat pouze administrátory serveru."
     },
     "system": {
       "title": "Nastavení systému",
@@ -720,6 +761,12 @@
         "restartLabel": "Restartovat server",
         "restartDescription": "Aplikovat změny konfigurace, které vyžadují restart",
         "restartButton": "Restartovat server"
+      },
+      "masterKey": {
+        "label": "Obnovit hlavní klíč",
+        "description": "Zašifrovat vše novým klíčem a starý vyřadit",
+        "button": "Obnovit hlavní klíč",
+        "pinned": "<code>MASTER_KEY</code> je nastaven, proto klíč obnovte tam: přesuňte stávající klíč do <code>MASTER_KEY_PREVIOUS</code>, nastavte nový <code>MASTER_KEY</code> a restartujte."
       }
     },
     "restart": {
@@ -730,6 +777,13 @@
       "warning2": "Server bude na pár vteřin nedostupný",
       "warning3": "Ujistěte se, že vaše nasazení má <code>restart: always</code> nakonfigurováno, nebo server se nevrátí automaticky",
       "confirmButton": "Restartovat"
+    },
+    "rotateMasterKey": {
+      "title": "Obnovit hlavní klíč",
+      "confirmMessage": "Server vytvoří nový hlavní klíč a restartuje se. Při startu zašifruje vše novým klíčem.",
+      "sessions": "Všechna přihlášení skončí, i vaše, takže se všichni přihlásí znovu",
+      "shareLinks": "Odkazy ke sdílení vytvořené před verzí 0.28 přestanou fungovat a půjdou jen smazat",
+      "confirmButton": "Obnovit"
     },
     "authProviders": {
       "title": "Poskytovatelé přihlášení",
@@ -862,10 +916,6 @@
       "prompts": {
         "title": "Pokyny pro AI",
         "subtitle": "Přizpůsobte AI instrukce pro zpracování receptů"
-      },
-      "cuisines": {
-        "title": "Kuchyně",
-        "subtitle": "Slovník kuchyní, ze kterého vybírá AI"
       },
       "bulkEnrichment": {
         "title": "Hromadné doplnění receptů",
@@ -1311,17 +1361,6 @@
       },
       "pagination": "Strana {current} z {total}"
     },
-    "cuisineVocabulary": {
-      "description": "Slovník kuchyní spravujete sami. Názvy se ve všech jazycích zobrazují tak, jak jsou zde zapsané.",
-      "namePlaceholder": "Název kuchyně",
-      "addLabel": "Přidat kuchyni",
-      "renameLabel": "Přejmenovat {name}",
-      "deleteLabel": "Smazat {name}",
-      "deleteConfirm": "Smazat kuchyni {name}? Odebere se i z receptů, ve kterých je uvedena.",
-      "empty": "Zatím žádné kuchyně",
-      "duplicate": "Kuchyně s tímto jménem už existuje.",
-      "saveFailed": "Kuchyni se nepodařilo uložit."
-    },
     "toasts": {
       "localesSaved": "Uloženo nastavení jazyka",
       "localesError": "Nepodařilo se uložit nastavení jazyka",
@@ -1335,8 +1374,121 @@
     "errors": {
       "failedTitle": "Export se nezdařil",
       "failedDescription": "Archiv receptu nelze stáhnout. Zkuste to prosím znovu.",
-      "signedOut": "Přihlášení vypršelo. Pro export se přihlaste znovu.",
-      "notAllowed": "Nemáte povolení to exportovat."
+      "signedOut": "Přihlášení vypršelo. Pro export se přihlaste znovu."
+    }
+  },
+  "mobile": {
+    "connections": "Připojení",
+    "app": "Aplikace",
+    "server": "Server",
+    "support": "Podpora",
+    "changeServer": {
+      "title": "Změnit server?",
+      "description": "Z tohoto serveru budete odhlášeni.",
+      "action": "Změnit server"
+    },
+    "versionServer": "Server {server}",
+    "offlineReason": "Offline · změny jsou pozastaveny",
+    "avatarHint": "Klepnutím na fotku ji změníte",
+    "changePhoto": "Změnit fotku",
+    "accountGroup": "Váš účet",
+    "phonesGroup": "V telefonech"
+  },
+  "content": {
+    "ariaLabel": "Obsah",
+    "listPicker": "Seznam",
+    "lists": {
+      "tags": "Štítky",
+      "cuisines": "Kuchyně",
+      "categories": "Kategorie",
+      "ingredients": "Suroviny"
+    },
+    "search": {
+      "tags": "Hledat štítky",
+      "cuisines": "Hledat kuchyně",
+      "categories": "Hledat kategorie"
+    },
+    "show": "Zobrazit",
+    "all": "Vše",
+    "unused": "Nepoužité",
+    "recipes": "{count, plural, =0 {Nepoužito} one {# recept} few {# recepty} many {# receptu} other {# receptů}}",
+    "sections": {
+      "ownCuisines": "Vaše kuchyně",
+      "ownCategories": "Vaše kategorie",
+      "builtIn": "Vestavěné"
+    },
+    "help": {
+      "server": "Správce serveru je spravuje pro všechny domácnosti",
+      "serverAdmin": "Všechny domácnosti na tomto serveru je mají k dispozici. Jako správce je spravujete.",
+      "builtIn": "Vestavěné kategorie jsou na každém serveru stejné a nelze je měnit"
+    },
+    "readOnly": "Jen pro čtení",
+    "empty": {
+      "tags": "Zatím žádné štítky",
+      "cuisines": "Zatím žádné kuchyně",
+      "categories": "Zatím žádné kategorie"
+    },
+    "nothingUnused": "Nic není nepoužito",
+    "noMatch": "Nic neodpovídá",
+    "loadFailed": "Tento seznam se nepodařilo načíst",
+    "listOffline": "Tento seznam vyžaduje připojení",
+    "offline": "Tento seznam můžete změnit po připojení.",
+    "panel": {
+      "addTitle": {
+        "tag": "Přidat štítek",
+        "cuisine": "Přidat kuchyni",
+        "category": "Přidat kategorii",
+        "ingredient": "Přidat surovinu"
+      },
+      "editTitle": {
+        "tag": "Upravit štítek",
+        "cuisine": "Upravit kuchyni",
+        "category": "Upravit kategorii"
+      },
+      "server": "Server",
+      "name": "Název",
+      "usedBy": "Používá",
+      "usedByOwn": "{count, plural, =0 {Nepoužito vašimi recepty} one {# z vašich receptů} few {# z vašich receptů} many {# z vašich receptů} other {# z vašich receptů}}",
+      "already": {
+        "tag": "Už je to štítek",
+        "cuisine": "Už je to kuchyně",
+        "category": "Už je to kategorie",
+        "ingredient": "Už je to surovina"
+      },
+      "addTo": "Přidat do",
+      "toHousehold": "Vaše domácnost",
+      "toServer": "Všechny domácnosti na tomto serveru",
+      "serverReadOnly": "Správce serveru tuto kuchyni spravuje pro všechny domácnosti.",
+      "serverEditable": "Všechny domácnosti na tomto serveru mají tuto kuchyni k dispozici.",
+      "merge": "„{target}“ už existuje. Sloučením {count, plural, =0 {se odstraní {name}} one {se {name} přesune # recept} few {se {name} přesunou # recepty} many {se {name} přesune # receptu} other {se {name} přesune # receptů}}.",
+      "mergeAction": "Sloučit",
+      "tooLong": "Názvy mohou mít nejvýše {max} znaků.",
+      "failed": "Uložení se nezdařilo. Zkuste to znovu.",
+      "stale": "Neuloženo: nejdřív se to změnilo jinde"
+    },
+    "delete": {
+      "title": "Smazat „{name}“?",
+      "body": "{count, plural, =0 {Žádný recept to nepoužívá.} one {Odebere se z # receptu. Recept zůstane.} few {Odebere se z # receptů. Recepty zůstanou.} many {Odebere se z # receptu. Recepty zůstanou.} other {Odebere se z # receptů. Recepty zůstanou.}}",
+      "bodyServer": "{count, plural, =0 {Žádný recept to nepoužívá.} one {Odebere se z # receptu v každé domácnosti na tomto serveru. Recept zůstane.} few {Odebere se z # receptů v každé domácnosti na tomto serveru. Recepty zůstanou.} many {Odebere se z # receptu v každé domácnosti na tomto serveru. Recepty zůstanou.} other {Odebere se z # receptů v každé domácnosti na tomto serveru. Recepty zůstanou.}}",
+      "countFailed": "Receptů, které to používají, se nepodařilo spočítat. Zkuste to znovu.",
+      "failed": "Smazání se nezdařilo. Zkuste to znovu.",
+      "action": {
+        "tag": "Smazat štítek",
+        "cuisine": "Smazat kuchyni",
+        "category": "Smazat kategorii"
+      }
+    },
+    "countCell": "{count, plural, =0 {Nepoužito} other {#}}",
+    "count": {
+      "tag": "{count, plural, one {# štítek} few {# štítky} many {# štítku} other {# štítků}}",
+      "ingredient": "{count, plural, one {# surovina} few {# suroviny} many {# suroviny} other {# surovin}}"
+    },
+    "countUnused": {
+      "tag": "{count, plural, one {# nepoužitý štítek} few {# nepoužité štítky} many {# nepoužitého štítku} other {# nepoužitých štítků}}"
+    },
+    "menu": {
+      "rename": "Přejmenovat",
+      "showRecipes": "Zobrazit recepty"
     }
   }
 }

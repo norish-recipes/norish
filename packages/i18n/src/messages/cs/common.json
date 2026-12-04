@@ -43,7 +43,8 @@
     "error": "Chyba",
     "success": "Úspěch",
     "noResults": "Nebyly nalezeny žádné výsledky",
-    "changing": "Mění se…"
+    "changing": "Mění se…",
+    "copied": "Zkopírováno"
   },
   "filters": {
     "title": "Filtry",
@@ -64,6 +65,7 @@
     "cookingTimeUnder30": "<30 min",
     "cookingTimeUnder60": "<60 min",
     "cookingTimeUnder120": "<120 min",
+    "from": "Od",
     "categories": "Kategorie",
     "sortByTitle": "Název",
     "sortByDate": "Datum",
@@ -83,7 +85,10 @@
   "errors": {
     "operationFailed": "Operace selhala",
     "nameCannotBeEmpty": "Jméno nemůže být prázdné",
-    "technicalDetails": "Něco se pokazilo. Technické podrobnosti najdete v konzoli prohlížeče."
+    "technicalDetails": "Něco se pokazilo. Technické podrobnosti najdete v konzoli prohlížeče.",
+    "noAnswer": "Server neodpověděl. Zkuste to znovu.",
+    "notInDemo": "V demu není k dispozici.",
+    "demoRateLimited": "Příliš mnoho změn, zkuste to později."
   },
   "slots": {
     "breakfast": "Snídaně",
@@ -105,7 +110,8 @@
     "code": "404",
     "title": "Nora je zmatená.",
     "message": "Snaží se vyčenichat, kam jste chtěli jít.",
-    "imageAlt": "Nora vypadá zmateně"
+    "imageAlt": "Nora vypadá zmateně",
+    "shareLink": "Tento odkaz už nefunguje."
   },
   "errorPage": {
     "title": "Něco se pokazilo.",
@@ -261,6 +267,7 @@
       "syncing": "{count, plural, =0 {Probíhá synchronizace} one {Synchronizuje se # změna} few {Synchronizují se # změny} other {Synchronizuje se # změn}}",
       "syncNow": "Synchronizovat nyní",
       "retryAll": "Zkusit vše znovu",
+      "otherHousehold": "Některé změny byly provedeny pro jinou domácnost. „Zkusit vše znovu“ je odešle do té, ve které právě jste.",
       "discardAll": "Zahodit vše",
       "discardConfirmBody": "Trvale zahodit {count, plural, one {# změnu ve frontě} few {# změny ve frontě} other {# změn ve frontě}}? Změny se neodešlou.",
       "discardConfirm": "Zahodit",
@@ -294,6 +301,9 @@
   "changedElsewhere": {
     "title": "Neuloženo: mezitím došlo ke změně jinde"
   },
+  "lateAnswer": {
+    "title": "Server odpověděl pozdě: nakonec to prošlo."
+  },
   "storageUnavailable": {
     "title": "Úložiště není dostupné",
     "description": "Norish se nepodařilo přečíst klíčenku tohoto iPhonu.",
@@ -308,7 +318,49 @@
     "adminTransferred": "Správa domácnosti předána uživateli {name}",
     "unknownMember": "Neznámé",
     "removedTitle": "Odstraněno z domácnosti",
-    "removedDescription": "Správce vás odebral z domácnosti."
+    "removedDescription": "Správce vás odebral z domácnosti.",
+    "renameRefused": "Domácnost nebyla přejmenována.",
+    "joinRefused": {
+      "invalidCode": "Tento kód pro připojení není platný.",
+      "expired": "Platnost tohoto kódu pro připojení vypršela. Požádejte o nový.",
+      "alreadyMember": "V této domácnosti už jste.",
+      "shared": "Chcete-li se připojit k jiné domácnosti, nejprve opusťte tu svou.",
+      "busy": "Domácnost se právě měnila. Zkuste to znovu.",
+      "tooManyTries": "Vyzkoušeli jste příliš mnoho kódů pro připojení. Zkuste to později."
+    },
+    "shares": {
+      "accepted": "Sdílení přijato",
+      "refused": {
+        "gone": "Tato pozvánka už nefunguje.",
+        "used": "Tato pozvánka už byla použita.",
+        "expired": "Platnost této pozvánky vypršela.",
+        "own": "Tato pozvánka pochází z této domácnosti.",
+        "already": "Tato domácnost už s vámi sdílí.",
+        "notAdmin": "Přijmout může jen správce domácnosti."
+      },
+      "failed": {
+        "create": "Sdílení se nepodařilo vytvořit.",
+        "invite": "Nový odkaz s pozvánkou se nepodařilo vytvořit.",
+        "change": "Sdílení se nepodařilo změnit.",
+        "extend": "Sdílení se nepodařilo prodloužit.",
+        "end": "Sdílení se nepodařilo ukončit.",
+        "accept": "Sdílení se nepodařilo přijmout."
+      },
+      "what": {
+        "recipes": "Recepty",
+        "mealPlan": "Plán jídel"
+      },
+      "durations": {
+        "1day": "1 den",
+        "1week": "1 týden",
+        "1month": "1 měsíc",
+        "1year": "1 rok",
+        "forever": "Navždy"
+      },
+      "until": "Do {date, date, medium}",
+      "hoursLeft": "Zbývá {hours} h",
+      "expired": "Vypršelo"
+    }
   },
   "photos": {
     "pickFailedTitle": "Nepodařilo se vybrat fotku",
@@ -316,5 +368,14 @@
     "cameraDeniedTitle": "Přístup k fotoaparátu je vypnutý",
     "cameraDeniedMessage": "Povolte v Nastavení přístup k fotoaparátu, abyste mohli pořídit fotku.",
     "openSettings": "Otevřít nastavení"
+  },
+  "links": {
+    "openInApp": "Otevřít v aplikaci",
+    "otherServer": "Tento odkaz patří k jinému serveru.",
+    "offline": "Tento odkaz vyžaduje připojení"
+  },
+  "completions": {
+    "label": "Návrhy",
+    "fill": "Doplnit {text}"
   }
 }

@@ -74,5 +74,11 @@
     "signIn": "Otevřít Norish pro přihlášení",
     "open": "Otevřít Norish",
     "more": "+{count} dalších"
+  },
+  "plans": {
+    "label": "Plán",
+    "both": "Oba plány",
+    "all": "Všechny plány",
+    "withHousehold": "Vy a {name}"
   }
 }
