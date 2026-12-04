@@ -314,6 +314,32 @@ describe("Unit Localization", () => {
     it("writes units out by default", () => {
       expect(formatUnit("gram", "en", units, 500)).toBe("grams");
     });
+
+    it("abbreviates milligram in Arabic", () => {
+      expect(formatUnit("milligram", "ar", units, 500, "abbreviated")).toBe("مغ");
+    });
+  });
+
+  describe("milligram forms across languages", () => {
+    it.each([
+      "mgs",
+      "milligrammen",
+      "밀리그람",
+      "мг.",
+      "миллиграммов",
+      "miligramów",
+      "міліграмів",
+      "مغ",
+      "ملليغرامات",
+      "ملليجرام",
+      "مجم",
+    ])("reads 500 %s salt as milligram", (form) => {
+      const parsed = parseIngredientLine(`500 ${form} salt`, unitsConfig);
+
+      expect(parsed?.amount).toBe(500);
+      expect(parsed?.unit).toBe("milligram");
+      expect(parsed?.name).toBe("salt");
+    });
   });
 });
 

@@ -819,7 +819,7 @@
       },
       {
         "locale": "ar",
-        "name": "ملغ"
+        "name": "مغ"
       },
       {
         "locale": "cs",
@@ -903,10 +903,13 @@
     "alternates": [
       "mg",
       "mg.",
+      "mgs",
       "milligram",
       "milligrams",
       "milligramm",
+      "milligrammen",
       "밀리그램",
+      "밀리그람",
       "milligrammo",
       "milligrammi",
       "milligramme",
@@ -914,10 +917,13 @@
       "miligramos",
       "miligramo",
       "мг",
+      "мг.",
       "миллиграммы",
       "миллиграмм",
+      "миллиграммов",
       "miligramy",
       "miligram",
+      "miligramów",
       "miligramas",
       "miligrama",
       "милиграма",
@@ -926,8 +932,13 @@
       "milligrammaa",
       "міліграм",
       "міліграми",
+      "міліграмів",
+      "مغ",
       "ملغ",
       "ملليغرام",
+      "ملليغرامات",
+      "ملليجرام",
+      "مجم",
       "miligramů"
     ]
   },
