@@ -398,8 +398,9 @@ export interface ShareCopy {
 }
 
 /**
- * Stored shares with each `from` share copied to every `to` key of its line where none is stored
- * there; a `from` share no line still has (`held`, or any `to`) goes. Null when nothing changed.
+ * Stored shares with each `from` share copied to the `to` key at its place, only where the line kept
+ * its number of foods and none is stored there; a `from` share no line still has (`held`, or any
+ * `to`) goes. Null when nothing changed.
  */
 export function sharesCopied<S extends EstimatedLine>(
   shares: readonly S[],
@@ -414,8 +415,10 @@ export function sharesCopied<S extends EstimatedLine>(
     const lines = copies.filter((copy) => copy.from.includes(share.key));
 
     if (lines.length === 0 || held.has(share.key) || targets.has(share.key)) result.push(share);
-    for (const key of lines.flatMap((copy) => copy.to)) {
-      if (stored.has(key)) continue;
+    for (const { from, to } of lines) {
+      const key = from.length === to.length ? to[from.indexOf(share.key)]! : null;
+
+      if (key === null || stored.has(key)) continue;
       stored.add(key);
       result.push({ ...share, key });
     }
