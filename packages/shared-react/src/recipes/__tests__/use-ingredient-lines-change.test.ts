@@ -3,15 +3,26 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import defaultUnits from "@norish/config/units.default.json";
+import * as ingredientLine from "@norish/shared/lib/ingredient-line";
 
 import type { ParsedIngredient } from "../recipe-editor";
 import type { IngredientRow } from "../recipe-editor-rows";
-import { seedIngredientRows, typeIngredientRow } from "../recipe-editor-rows";
+import {
+  createIngredientRow,
+  ingredientRowsToLines,
+  seedIngredientRows,
+  typeIngredientRow,
+} from "../recipe-editor-rows";
 import { useIngredientLinesChange } from "../use-ingredient-lines-change";
 
 const query = vi.hoisted(() => ({ now: { units: {} as UnitsMap, isLoading: true } }));
 
 vi.mock("../../config", () => ({ useUnitsQuery: () => query.now }));
+vi.mock("@norish/shared/lib/ingredient-line", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@norish/shared/lib/ingredient-line")>();
+
+  return { ...original, parseIngredientLine: vi.fn(original.parseIngredientLine) };
+});
 
 const typed = (text: string) =>
   typeIngredientRow(
@@ -184,5 +195,32 @@ describe("useIngredientLinesChange", () => {
       seeded,
       expect.objectContaining({ amount: 1, unit: "clove", ingredientName: "garlic" }),
     ]);
+  });
+
+  it("parses only the changed row when one of 60 typed rows is edited", () => {
+    const units = { ...(defaultUnits as UnitsMap) };
+    const initial = [
+      ...Array.from({ length: 60 }, (_, i) => createIngredientRow(`${i + 1} g ingredient ${i}`)),
+      createIngredientRow(""),
+    ];
+
+    query.now = { units, isLoading: false };
+    const { result, onChange } = setup(initial);
+
+    act(() => result.current.emit(initial));
+
+    const parseMock = vi.mocked(ingredientLine.parseIngredientLine);
+
+    parseMock.mockClear();
+    const updated = typeIngredientRow(initial, 17, "250 ml heavy cream");
+
+    act(() => result.current.emit(updated));
+    expect(parseMock).toHaveBeenCalledTimes(1);
+    expect(parseMock).toHaveBeenCalledWith("250 ml heavy cream", units);
+
+    const emitted = onChange.mock.lastCall?.[0];
+    const fullParse = ingredientRowsToLines(updated, { ...units }, "metric");
+
+    expect(emitted).toEqual(fullParse);
   });
 });

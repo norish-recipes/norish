@@ -1,6 +1,7 @@
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { MeasurementSystem } from "@norish/shared/contracts";
 import type { AmountDisplayMode } from "@norish/shared/lib/format-amount";
+import type { IngredientLine } from "@norish/shared/lib/ingredient-line";
 import { formatAmount } from "@norish/shared/lib/format-amount";
 import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
 import { deriveStepIngredientAmount, toLineAmount } from "@norish/shared/lib/step-ingredients";
@@ -78,6 +79,37 @@ export function seedIngredientRows(
   ];
 }
 
+const MAX_CACHED_LINES = 500;
+let cachedUnits: UnitsMap | null = null;
+const cachedLines = new Map<string, IngredientLine | null>();
+
+/** Parses one line, reusing its result while the units map identity is unchanged. */
+function cachedParseLine(trimmed: string, units: UnitsMap): IngredientLine | null {
+  if (units !== cachedUnits) {
+    cachedLines.clear();
+    cachedUnits = units;
+  }
+  if (cachedLines.has(trimmed)) {
+    const hit = cachedLines.get(trimmed) ?? null;
+
+    cachedLines.delete(trimmed);
+    cachedLines.set(trimmed, hit);
+
+    return hit;
+  }
+
+  const line = parseIngredientLine(trimmed, units);
+
+  if (cachedLines.size >= MAX_CACHED_LINES) {
+    const oldest = cachedLines.keys().next().value;
+
+    if (oldest !== undefined) cachedLines.delete(oldest);
+  }
+  cachedLines.set(trimmed, line);
+
+  return line;
+}
+
 /** A row's line as Save reads it; null for an empty row. An untouched row is never re-parsed. */
 export function parseIngredientRow(
   row: IngredientRow,
@@ -89,7 +121,7 @@ export function parseIngredientRow(
 
   if (!trimmed) return null;
   if (row.seed && row.text === row.seed.text) return { ...row.seed.line, order, systemUsed };
-  const line = parseIngredientLine(trimmed, units);
+  const line = cachedParseLine(trimmed, units);
 
   return {
     id: row.recipeIngredientId,
