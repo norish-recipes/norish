@@ -39,11 +39,29 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
 
+const reorderGroup = vi.hoisted(() => ({
+  values: [] as unknown[],
+  onReorder: null as ((next: unknown[]) => void) | null,
+}));
+
 // Drag-and-drop is irrelevant here, and the real library needs layout
 // measurements jsdom cannot provide.
 vi.mock("motion/react", () => ({
   Reorder: {
-    Group: ({ children }: { children?: React.ReactNode }) => <ul>{children}</ul>,
+    Group: ({
+      children,
+      values,
+      onReorder,
+    }: {
+      children?: React.ReactNode;
+      values: unknown[];
+      onReorder: (next: unknown[]) => void;
+    }) => {
+      reorderGroup.values = values;
+      reorderGroup.onReorder = onReorder;
+
+      return <ul>{children}</ul>;
+    },
     Item: ({ children }: { children?: React.ReactNode }) => <li>{children}</li>,
   },
   useDragControls: () => ({ start: () => undefined }),
@@ -51,46 +69,12 @@ vi.mock("motion/react", () => ({
 
 describe("IngredientInput", () => {
   afterEach(() => {
-    vi.useRealTimers();
     unitsQuery.now = { units: {}, isLoading: false };
+    reorderGroup.values = [];
+    reorderGroup.onReorder = null;
   });
 
   it("parses a row typed before the units loaded again once they have", () => {
-    unitsQuery.now = { units: {}, isLoading: true };
-    const onChange = vi.fn();
-    const { rerender } = render(<IngredientInput ingredients={[]} onChange={onChange} />);
-    const input = screen.getByPlaceholderText("placeholder");
-
-    fireEvent.change(input, { target: { value: "2 Tassen Mehl" } });
-    fireEvent.blur(input);
-    unitsQuery.now = { units: defaultUnits as UnitsMap, isLoading: false };
-    rerender(<IngredientInput ingredients={[]} onChange={onChange} />);
-
-    expect(onChange.mock.lastCall?.[0][0]).toMatchObject({
-      amount: 2,
-      unit: "cup",
-      ingredientName: "Mehl",
-    });
-  });
-
-  it("parses a row typed while the units query is paused once they arrive", () => {
-    // A paused or errored first fetch is not loading, yet its map is still empty.
-    unitsQuery.now = { units: {}, isLoading: false };
-    const onChange = vi.fn();
-    const { rerender } = render(<IngredientInput ingredients={[]} onChange={onChange} />);
-    const input = screen.getByPlaceholderText("placeholder");
-
-    fireEvent.change(input, { target: { value: "2 Tassen Mehl" } });
-    fireEvent.blur(input);
-    expect(onChange.mock.lastCall?.[0][0]).toMatchObject({ unit: null });
-
-    unitsQuery.now = { units: defaultUnits as UnitsMap, isLoading: false };
-    rerender(<IngredientInput ingredients={[]} onChange={onChange} />);
-    expect(onChange.mock.lastCall?.[0][0]).toMatchObject({ amount: 2, unit: "cup" });
-  });
-
-  it("parses a pending row with the map that arrived before its delay ran out", () => {
-    vi.useFakeTimers();
     unitsQuery.now = { units: {}, isLoading: true };
     const onChange = vi.fn();
     const { rerender } = render(<IngredientInput ingredients={[]} onChange={onChange} />);
@@ -100,64 +84,48 @@ describe("IngredientInput", () => {
     });
     unitsQuery.now = { units: defaultUnits as UnitsMap, isLoading: false };
     rerender(<IngredientInput ingredients={[]} onChange={onChange} />);
-    act(() => vi.advanceTimersByTime(300));
 
+    expect(onChange.mock.lastCall?.[0][0]).toMatchObject({
+      amount: 2,
+      unit: "cup",
+      ingredientName: "Mehl",
+    });
+
+    const calls = onChange.mock.calls.length;
+
+    rerender(<IngredientInput ingredients={[]} onChange={onChange} />);
+    expect(onChange).toHaveBeenCalledTimes(calls);
+  });
+
+  it("parses a row typed while the units query is paused once they arrive", () => {
+    // A paused or errored first fetch is not loading, yet its map is still empty.
+    unitsQuery.now = { units: {}, isLoading: false };
+    const onChange = vi.fn();
+    const { rerender } = render(<IngredientInput ingredients={[]} onChange={onChange} />);
+
+    fireEvent.change(screen.getByPlaceholderText("placeholder"), {
+      target: { value: "2 Tassen Mehl" },
+    });
+    expect(onChange.mock.lastCall?.[0][0]).toMatchObject({ unit: null });
+
+    unitsQuery.now = { units: defaultUnits as UnitsMap, isLoading: false };
+    rerender(<IngredientInput ingredients={[]} onChange={onChange} />);
     expect(onChange.mock.lastCall?.[0][0]).toMatchObject({ amount: 2, unit: "cup" });
   });
 
-  it("never lets a pending parse write older rows over a blurred newer one", () => {
-    vi.useFakeTimers();
+  it("emits nothing for untouched seeded rows when the units map arrives or on re-render", () => {
+    unitsQuery.now = { units: {}, isLoading: true };
+    const onChange = vi.fn();
+    const seeded = [
+      { ingredientName: "garlic", amount: 1, unit: "c", order: 0, systemUsed: "metric" as const },
+    ];
+    const { rerender } = render(<IngredientInput ingredients={seeded} onChange={onChange} />);
+
     unitsQuery.now = { units: defaultUnits as UnitsMap, isLoading: false };
-    const onChange = vi.fn();
+    rerender(<IngredientInput ingredients={seeded} onChange={onChange} />);
+    rerender(<IngredientInput ingredients={seeded} onChange={onChange} />);
 
-    render(<IngredientInput ingredients={[]} onChange={onChange} />);
-    const input = screen.getByPlaceholderText("placeholder");
-
-    fireEvent.change(input, { target: { value: "2 cups flour" } });
-    act(() => vi.advanceTimersByTime(100));
-    fireEvent.change(input, { target: { value: "2 cups flour, sifted" } });
-    fireEvent.blur(input);
-    act(() => vi.advanceTimersByTime(200));
-
-    expect(onChange.mock.lastCall?.[0][0].ingredientName).toContain("sifted");
-  });
-
-  it("commits the parsed ingredient on blur without waiting out the debounce", () => {
-    const onChange = vi.fn();
-
-    render(<IngredientInput ingredients={[]} onChange={onChange} />);
-
-    const input = screen.getByPlaceholderText("placeholder");
-
-    fireEvent.change(input, { target: { value: "200 g pinto beans" } });
     expect(onChange).not.toHaveBeenCalled();
-
-    // Blur must commit synchronously: a submit click lands within the debounce
-    // window, and the row it blurs may otherwise never reach the form.
-    fireEvent.blur(input);
-    expect(onChange).toHaveBeenCalledTimes(1);
-
-    const rows = onChange.mock.calls[0]![0];
-
-    expect(rows).toHaveLength(1);
-    expect(rows[0].ingredientName).toContain("pinto beans");
-  });
-
-  it("still commits through the debounce while the field stays focused", () => {
-    vi.useFakeTimers();
-
-    const onChange = vi.fn();
-
-    render(<IngredientInput ingredients={[]} onChange={onChange} />);
-
-    const input = screen.getByPlaceholderText("placeholder");
-
-    fireEvent.change(input, { target: { value: "200 g pinto beans" } });
-    expect(onChange).not.toHaveBeenCalled();
-
-    vi.advanceTimersByTime(300);
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange.mock.calls[0]![0][0].ingredientName).toContain("pinto beans");
   });
 
   it("shows each row's food icon once the name names a known food, and a heading none", () => {
@@ -185,6 +153,78 @@ describe("IngredientInput", () => {
       "pinto-food",
       "",
       "",
+    ]);
+  });
+
+  it("emits parsed lines as soon as a row is typed, without blur or timers", () => {
+    unitsQuery.now = { units: defaultUnits as UnitsMap, isLoading: false };
+    const onChange = vi.fn();
+
+    render(<IngredientInput ingredients={[]} onChange={onChange} />);
+    fireEvent.change(screen.getByPlaceholderText("placeholder"), {
+      target: { value: "200 g pinto beans" },
+    });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.lastCall?.[0]).toEqual([
+      expect.objectContaining({ amount: 200, unit: "gram", ingredientName: "pinto beans" }),
+    ]);
+  });
+
+  it("emits updated lines as soon as a row is removed, without waiting on timers", () => {
+    unitsQuery.now = { units: defaultUnits as UnitsMap, isLoading: false };
+    const onChange = vi.fn();
+    const onLinesMoved = vi.fn();
+
+    render(
+      <IngredientInput
+        ingredients={[
+          { ingredientName: "flour", amount: 200, unit: "gram", order: 0, systemUsed: "metric" },
+          { ingredientName: "sugar", amount: 50, unit: "gram", order: 1, systemUsed: "metric" },
+        ]}
+        onChange={onChange}
+        onLinesMoved={onLinesMoved}
+      />
+    );
+
+    fireEvent.click(screen.getAllByRole("button")[0]!);
+
+    expect(onLinesMoved).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.lastCall?.[0]).toEqual([
+      expect.objectContaining({ ingredientName: "sugar", amount: 50, unit: "gram", order: 0 }),
+    ]);
+  });
+
+  it("emits updated lines as soon as rows are reordered, without waiting on timers", () => {
+    unitsQuery.now = { units: defaultUnits as UnitsMap, isLoading: false };
+    const onChange = vi.fn();
+    const onLinesMoved = vi.fn();
+
+    render(
+      <IngredientInput
+        ingredients={[
+          { ingredientName: "flour", amount: 200, unit: "gram", order: 0, systemUsed: "metric" },
+          { ingredientName: "sugar", amount: 50, unit: "gram", order: 1, systemUsed: "metric" },
+        ]}
+        onChange={onChange}
+        onLinesMoved={onLinesMoved}
+      />
+    );
+
+    act(() => {
+      reorderGroup.onReorder!([
+        reorderGroup.values[1],
+        reorderGroup.values[0],
+        reorderGroup.values[2],
+      ]);
+    });
+
+    expect(onLinesMoved).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.lastCall?.[0]).toEqual([
+      expect.objectContaining({ ingredientName: "sugar", order: 0 }),
+      expect.objectContaining({ ingredientName: "flour", order: 1 }),
     ]);
   });
 });

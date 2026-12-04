@@ -52,7 +52,7 @@ export default function IngredientInput({
   const [items, setItems] = useState<IngredientRow[]>(() =>
     seedIngredientRows(ingredients, formatUnitOnly)
   );
-  const { units, emit, emitLater } = useIngredientLinesChange(items, systemUsed, onChange);
+  const { units, emit } = useIngredientLinesChange(items, systemUsed, onChange);
   const [seededLength, setSeededLength] = useState(ingredients.length);
   const textareasRef = useRef<(HTMLTextAreaElement | null)[]>([]);
   const dragConstraintsRef = useRef<HTMLUListElement>(null);
@@ -67,19 +67,20 @@ export default function IngredientInput({
       setItems(seedIngredientRows(ingredients, formatUnitOnly));
     }
   }
-  // The rows after a reorder or a removal, reporting where each line went.
-  const moveRows = (updated: IngredientRow[]) => {
+
+  // Commits row changes right away, reporting where moved or removed lines went.
+  const commit = (updated: IngredientRow[]) => {
     const moves = lineMoves(items, updated);
 
     setItems(updated);
     if (moves) onLinesMoved?.(moves);
+    emit(updated);
   };
   const handleInputChange = (index: number, value: string) => {
     const updated = typeIngredientRow(items, index, value);
 
     if (updated === items) return;
-    setItems(updated);
-    emitLater();
+    commit(updated);
   };
   const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -89,6 +90,7 @@ export default function IngredientInput({
         textareasRef.current[index + 1]?.focus();
       } else {
         const updated = [...items, createIngredientRow("")];
+
         setItems(updated);
         setTimeout(() => {
           textareasRef.current[items.length]?.focus();
@@ -97,8 +99,8 @@ export default function IngredientInput({
     } else if (e.key === "Backspace" && !items[index]?.text && index > 0) {
       e.preventDefault();
       const updated = items.filter((_, i) => i !== index);
-      moveRows(updated);
-      emitLater();
+
+      commit(updated);
       setTimeout(() => {
         textareasRef.current[index - 1]?.focus();
       }, 0);
@@ -107,21 +109,13 @@ export default function IngredientInput({
   const handleBlur = (index: number) => {
     const updated = rowsAfterLeaving(items, index, hasIngredientContent);
 
-    if (updated !== items) moveRows(updated);
-    // Leaving the field commits the pending parse immediately, so a submit
-    // inside the debounce window cannot lose what was just typed.
-    emit(updated);
+    if (updated !== items) commit(updated);
   };
   const handleRemove = (index: number) => {
-    const updated = removeIngredientRow(items, index);
-
-    moveRows(updated);
-    emitLater();
+    commit(removeIngredientRow(items, index));
   };
   const handleReorder = (newOrder: IngredientRow[]) => {
-    const normalized = normalizeIngredientRows(inDraggedOrder(newOrder, items));
-    moveRows(normalized);
-    emitLater();
+    commit(normalizeIngredientRows(inDraggedOrder(newOrder, items)));
   };
 
   // The food each row names, read as Save will read it, for the row's icon.
