@@ -217,6 +217,7 @@ export function seeder({ trpc, query }) {
             ingredientName: line?.name || text,
             ingredientId: null,
             amount: line?.amount ?? null,
+            amountMax: line?.amountMax ?? null,
             unit: line?.unit ?? null,
             order,
           };
@@ -236,6 +237,15 @@ export function seeder({ trpc, query }) {
     groceryNames: ({ min = 0, max = Infinity } = {}) =>
       namesOnceThere(
         async () => (await query("groceries.list")).groceries.map((grocery) => grocery.name),
+        { min, max }
+      ),
+    // Each grocery's amount and unit as "500 gram", once there are at least `min` of them.
+    groceryAmounts: ({ min = 0, max = Infinity } = {}) =>
+      namesOnceThere(
+        async () =>
+          (await query("groceries.list")).groceries.map((grocery) =>
+            `${Number(grocery.amount)} ${grocery.unit ?? ""}`.trim()
+          ),
         { min, max }
       ),
     // A grocery as another member adds it, filed under the Store named `store`, in `unit` (a line of

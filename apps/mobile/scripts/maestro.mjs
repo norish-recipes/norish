@@ -220,6 +220,8 @@ const control = createServer(async (request, response) => {
       response.write(
         JSON.stringify({ count: await seed.countRecipes(route.searchParams.get("name")) })
       );
+    } else if (route.pathname === "/grocery-amounts") {
+      response.write(JSON.stringify({ amounts: await seed.groceryAmounts(bounds(route)) }));
     } else if (route.pathname === "/groceries") {
       response.write(JSON.stringify({ names: await seed.groceryNames(bounds(route)) }));
     } else if (route.pathname === "/grocery" && request.method === "POST") {
