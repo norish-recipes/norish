@@ -218,7 +218,7 @@ function asRange(text: string, parse: (line: string) => Ingredient[]): Ingredien
   const match = LEADING_RANGE.exec(text.replace(SLASH_NUMBERS, slashRange));
 
   if (!match) return null;
-  const [written, from, to] = match;
+  const [written, from = "", to = ""] = match;
   const rest = match.input.slice(written.length);
   const parsed = parseText(`${from}-${to}${rest}`, parse);
   const [only] = parsed;
