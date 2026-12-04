@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { formatAmountAsDecimal } from "@norish/shared/lib/format-amount";
 
@@ -32,18 +32,15 @@ export function useServingsScaler<T extends IngredientWithAmount>(
     Math.max(MIN_SERVINGS, initialServings ?? originalServings)
   );
 
-  const scaledIngredients = useMemo<ScaledIngredient<T>[]>(() => {
-    // Amounts as numbers even unscaled: the groceries panel formats them with toFixed.
-    // A range buys its upper amount, so there is enough.
-    const lines = ingredients.map(({ amountMax, amount, ...ing }): ScaledIngredient<T> => {
-      const bought = amountMax ?? amount;
-      const base = bought === null || bought === undefined ? NaN : Number(bought);
+  // Amounts as numbers even unscaled: the groceries panel formats them with toFixed.
+  // A range buys its upper amount, so there is enough.
+  const lines = ingredients.map(({ amountMax, amount, ...ing }): ScaledIngredient<T> => {
+    const bought = amountMax ?? amount;
+    const base = bought === null || bought === undefined ? NaN : Number(bought);
 
-      return { ...ing, amount: Number.isFinite(base) ? base : null };
-    });
-
-    return scaleIngredients(lines, originalServings, servings);
-  }, [ingredients, servings, originalServings]);
+    return { ...ing, amount: Number.isFinite(base) ? base : null };
+  });
+  const scaledIngredients = scaleIngredients(lines, originalServings, servings);
 
   const setClampedServings = useCallback((newServings: number) => {
     setServings(Math.max(MIN_SERVINGS, newServings));
