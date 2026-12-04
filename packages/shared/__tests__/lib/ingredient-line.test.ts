@@ -160,6 +160,20 @@ describe("parseIngredientLines", () => {
   it("gives null for a blank line", () => {
     expect(parseIngredientLine("  ", units)).toBeNull();
   });
+
+  it.each([
+    ["1 lt brown sugar", "lt brown sugar"],
+    ["1 LT sour cream", "LT sour cream"],
+    ["1 Lt. Dan's shrimp", "Lt. Dan's shrimp"],
+    ["1 lt. Rezept Eier", "lt. Rezept Eier"],
+  ])('keeps "%s" unitless rather than reading "lt" as liter', (text, name) => {
+    expect(parseIngredientLine(text, units)).toEqual({
+      amount: 1,
+      amountMax: null,
+      unit: null,
+      name,
+    });
+  });
 });
 
 describe("fromOlderRelease", () => {

@@ -41,6 +41,7 @@ const LEFT_ALONE = [
   [100, "g #foo"],
   [0, "EL Öl"],
   [1, "cup 2% milk"],
+  [0.5, "lt Milch"],
 ] as const;
 
 const isLeftAlone = ({ amount, name }: FrozenLine["stored"]) =>

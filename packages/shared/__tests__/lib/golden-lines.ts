@@ -37,9 +37,10 @@ export const GOLDEN_LINES: GoldenLine[] = [
   { lang: "en", text: "1 teaspoonful salt", line: line(1, "teaspoon", "salt") },
   { lang: "de", text: "2 EL Austernsauce", line: line(2, "tablespoon", "Austernsauce") },
   { lang: "de", text: "1,5 l Milch", line: line(1.5, "liter", "Milch") },
-  // Shop and nutrition spellings of the map's units (ltr, lt, mg, decilitres).
+  // Shop and nutrition spellings of the map's units (ltr, mg, decilitres); "lt" stays a word (light, laut).
   { lang: "de", text: "150 ltr Milch", line: line(150, "liter", "Milch") },
-  { lang: "de", text: "2 lt Wasser", line: line(2, "liter", "Wasser") },
+  { lang: "de", text: "2 lt Wasser", line: line(2, null, "lt Wasser") },
+  { lang: "en", text: "1 lt brown sugar", line: line(1, null, "lt brown sugar") },
   { lang: "de", text: "1 Ltr. Milch", line: line(1, "liter", "Milch") },
   { lang: "de", text: "500 mg Salz", line: line(500, "milligram", "Salz") },
   { lang: "en", text: "2 decilitres milk", line: line(2, "deciliter", "milk") },
