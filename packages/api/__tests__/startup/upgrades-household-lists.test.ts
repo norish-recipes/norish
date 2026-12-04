@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   upgradeRecipeLines: vi.fn(async () => ({
     recipeLinesRead: 0,
     recipeLinesRewritten: 0,
+    recipesSkipped: 0,
     groceriesRead: 0,
     groceriesRewritten: 0,
     recurringRead: 0,
@@ -20,7 +21,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@norish/shared-server/logger", () => ({ dbLogger: { info: vi.fn(), warn: vi.fn() } }));
 vi.mock("@norish/shared-server/ingredients/seed/catalogue-seed", () => ({
   oncePerVersion: mocks.oncePerVersion,
+  readIngredientSeedState: vi.fn(async () => ({ correctionsVersion: 4, junkSeedVersion: 1 })),
+  SEED_CORRECTIONS_VERSION: 4,
 }));
+vi.mock("@norish/shared-server/ingredients/seed/junk-pile", () => ({ JUNK_SEED_VERSION: 1 }));
 vi.mock("@norish/db/repositories/upgrades", () => ({
   foldPendingListEntries: mocks.foldPendingListEntries,
 }));
@@ -110,6 +114,7 @@ describe("the data upgrades by version", () => {
   it.each([
     ["below 2 waits for the earlier passes", 1, false],
     ["at 2 runs the line pass", 2, true],
+    ["above 3 leaves it", 4, false],
   ])("the line pass on an instance %s", async (_case, from, runs) => {
     mocks.oncePerVersion.mockImplementation(async (_key, _version, { pass }) => await pass(from));
 

@@ -2,7 +2,12 @@
  * What older releases stored that today's code no longer reads, converted at boot so any release
  * updates in one step. One file per conversion, named for the release it upgrades from.
  */
-import { oncePerVersion } from "@norish/shared-server/ingredients/seed/catalogue-seed";
+import {
+  oncePerVersion,
+  readIngredientSeedState,
+  SEED_CORRECTIONS_VERSION,
+} from "@norish/shared-server/ingredients/seed/catalogue-seed";
+import { JUNK_SEED_VERSION } from "@norish/shared-server/ingredients/seed/junk-pile";
 
 import { runOnBoot } from "../run-on-boot";
 import { upgradeRecipeImageLayout } from "./before-0-15-5-recipe-images";
@@ -66,14 +71,30 @@ export async function upgradeDataFromOlderReleases(): Promise<void> {
   });
 }
 
-/** Recipe, grocery and recurring-grocery lines older releases stored (`UPGRADES_VERSION` 3), once
- * the earlier passes are done; after the seed corrections and the junk pile, before the cleanup. */
+/** Recipe, grocery and recurring-grocery lines older releases stored (`UPGRADES_VERSION` 3), from
+ * version 2 only, once this build's seed corrections and junk pile are in; else the next boot. */
 export async function upgradeLinesFromOlderReleases(): Promise<void> {
   await runOnBoot(
     () =>
       oncePerVersion("upgradesVersion", UPGRADES_VERSION, {
-        pass: async (from) =>
-          from < BEFORE_CORRECTIONS_VERSION ? null : await upgradeRecipeLines(),
+        pass: async (from) => {
+          if (from !== BEFORE_CORRECTIONS_VERSION) return null;
+          const state = await readIngredientSeedState();
+
+          if (
+            state.correctionsVersion < SEED_CORRECTIONS_VERSION ||
+            state.junkSeedVersion < JUNK_SEED_VERSION
+          ) {
+            throw new Error("the seed corrections or the junk pile are not in yet");
+          }
+          const outcome = await upgradeRecipeLines();
+
+          if (outcome.recipesSkipped > 0) {
+            throw new Error(`${outcome.recipesSkipped} recipes were skipped`);
+          }
+
+          return outcome;
+        },
         changed: (outcome) =>
           outcome.recipeLinesRewritten + outcome.groceriesRewritten + outcome.recurringRewritten >
           0,
