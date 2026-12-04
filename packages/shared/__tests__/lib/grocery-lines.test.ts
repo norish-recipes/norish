@@ -103,8 +103,19 @@ describe("editedIngredientOf", () => {
     ["1 kg", { amount: 1, unit: "kilogram", name: "flour" }],
     // Zero is no amount, as the recipe editor stores it, never a name.
     ["0", { amount: null, unit: "gram", name: "flour" }],
+    ["00", { amount: null, unit: "gram", name: "flour" }],
+    ["0.0", { amount: null, unit: "gram", name: "flour" }],
+    ["0,0", { amount: null, unit: "gram", name: "flour" }],
     ["0 g", { amount: null, unit: "gram", name: "flour" }],
+    ["0g", { amount: null, unit: "gram", name: "flour" }],
     ["0 g flour", { amount: null, unit: "gram", name: "flour" }],
+    ["0g flour", { amount: null, unit: "gram", name: "flour" }],
+    ["0 eggs", { amount: null, unit: null, name: "eggs" }],
+    ["0.5", { amount: 0.5, unit: "gram", name: "flour" }],
+    ["0,5", { amount: 0.5, unit: "gram", name: "flour" }],
+    ["05", { amount: 5, unit: "gram", name: "flour" }],
+    ["½", { amount: 0.5, unit: "gram", name: "flour" }],
+    ["10", { amount: 10, unit: "gram", name: "flour" }],
   ])("reads %j on the line 200 gram flour", (text, expected) => {
     expect(edit(text, { amount: 200, unit: "gram", ingredientName: "flour" })).toEqual(expected);
   });
@@ -113,6 +124,9 @@ describe("editedIngredientOf", () => {
   it.each([
     ["3 Trays", { amount: 3, unit: "Trays", name: "eggs" }],
     ["3 Trays eggs", { amount: 3, unit: "Trays", name: "eggs" }],
+    ["0", { amount: null, unit: "Trays", name: "eggs" }],
+    ["0 Trays", { amount: null, unit: "Trays", name: "eggs" }],
+    ["0 Trays eggs", { amount: null, unit: "Trays", name: "eggs" }],
     ["Trays brown eggs", { amount: 2, unit: "Trays", name: "brown eggs" }],
     ["3 Crates eggs", { amount: 3, unit: null, name: "Crates eggs" }],
   ])("reads %j on the line 2 Trays eggs", (text, expected) => {
