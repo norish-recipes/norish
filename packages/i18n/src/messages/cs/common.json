@@ -1,0 +1,381 @@
+{
+  "actions": {
+    "save": "Uložit",
+    "cancel": "Zrušit",
+    "delete": "Smazat",
+    "duplicate": "Duplikovat",
+    "edit": "Upravit",
+    "create": "Vytvořit",
+    "add": "Přidat",
+    "remove": "Odstranit",
+    "close": "Zavřít",
+    "apply": "Použít",
+    "reset": "Obnovit",
+    "clear": "Vymazat",
+    "selectAll": "Vybrat vše",
+    "deselectAll": "Zrušit výběr všech",
+    "confirm": "Potvrdit",
+    "back": "Zpět",
+    "next": "Další",
+    "done": "Hotovo",
+    "retry": "Zkusit znovu",
+    "submit": "Odeslat",
+    "search": "Hledat",
+    "filter": "Filtr",
+    "sort": "Seřadit",
+    "import": "Importovat",
+    "aiImport": "Import pomocí AI",
+    "importWithAI": "Importovat pomocí AI",
+    "goHome": "Přejít na úvodní stránku",
+    "test": "Otestovat",
+    "format": "Naformátovat",
+    "saveChanges": "Uložit změny"
+  },
+  "secret": {
+    "reveal": "Zobrazit tajný údaj",
+    "hide": "Skrýt tajný údaj",
+    "clear": "Odstranit uloženou hodnotu",
+    "keepsCurrent": "Ponechte pole prázdné, chcete-li zachovat uloženou hodnotu."
+  },
+  "status": {
+    "loading": "Načítání…",
+    "saving": "Ukládání…",
+    "error": "Chyba",
+    "success": "Úspěch",
+    "noResults": "Nebyly nalezeny žádné výsledky",
+    "changing": "Mění se…",
+    "copied": "Zkopírováno"
+  },
+  "filters": {
+    "title": "Filtry",
+    "search": "Hledat",
+    "searchIn": "Hledat v",
+    "sort": "Řazení",
+    "mode": "Režim",
+    "modeAll": "Všechny",
+    "modeAny": "Jakékoliv",
+    "tags": "Štítky",
+    "searchTags": "Hledat štítky",
+    "favoritesAndRating": "Oblíbené a hodnocení",
+    "favorites": "Oblíbené",
+    "pantry": "Spíž",
+    "pantryOnly": "Suroviny doma",
+    "cookingTime": "Doba přípravy",
+    "cookingTimeUnder15": "<15 min",
+    "cookingTimeUnder30": "<30 min",
+    "cookingTimeUnder60": "<60 min",
+    "cookingTimeUnder120": "<120 min",
+    "from": "Od",
+    "categories": "Kategorie",
+    "sortByTitle": "Název",
+    "sortByDate": "Datum",
+    "clearFilters": "Vymazat filtry",
+    "minRating": "Minimální hodnocení",
+    "minRatingStars": "Alespoň {count} z 5"
+  },
+  "time": {
+    "minutes": "min",
+    "hours": "h"
+  },
+  "validation": {
+    "required": "Toto pole je povinné",
+    "invalidUrl": "Zadejte platnou adresu URL",
+    "invalidEmail": "Zadejte prosím platnou e-mailovou adresu"
+  },
+  "errors": {
+    "operationFailed": "Operace selhala",
+    "nameCannotBeEmpty": "Jméno nemůže být prázdné",
+    "technicalDetails": "Něco se pokazilo. Technické podrobnosti najdete v konzoli prohlížeče.",
+    "noAnswer": "Server neodpověděl. Zkuste to znovu.",
+    "notInDemo": "V demu není k dispozici.",
+    "demoRateLimited": "Příliš mnoho změn, zkuste to později."
+  },
+  "slots": {
+    "breakfast": "Snídaně",
+    "lunch": "Oběd",
+    "dinner": "Večeře",
+    "snack": "Svačina",
+    "chooseSlot": "Vybrat jídlo dne"
+  },
+  "connection": {
+    "connecting": "Připojování k Norish…",
+    "live": "Připojeno",
+    "offline": "Offline",
+    "openDetails": "Podrobnosti o připojení"
+  },
+  "language": {
+    "title": "Jazyk"
+  },
+  "notFound": {
+    "code": "404",
+    "title": "Nora je zmatená.",
+    "message": "Snaží se vyčenichat, kam jste chtěli jít.",
+    "imageAlt": "Nora vypadá zmateně",
+    "shareLink": "Tento odkaz už nefunguje."
+  },
+  "errorPage": {
+    "title": "Něco se pokazilo.",
+    "message": "Na této stránce došlo v Norish k chybě.",
+    "retry": "Zkusit znovu"
+  },
+  "import": {
+    "url": {
+      "title": "Importovat recept",
+      "label": "Adresa receptu",
+      "placeholder": "https://example.com/your-recipe",
+      "failed": "Nepodařilo se importovat recept",
+      "failedWithAI": "Nepodařilo se importovat recept s AI"
+    },
+    "clipboard": {
+      "title": "Importovat recept z odkazu, který jste zkopírovali?"
+    },
+    "paste": {
+      "title": "Importovat ze schránky",
+      "label": "Text receptu nebo JSON-LD",
+      "placeholder": "Sem vložte text receptu nebo JSON-LD…",
+      "characters": "Počet znaků: {count} / {max}",
+      "tooLarge": "Vložený text je příliš dlouhý",
+      "maxCharacters": "Nejvýše {max} znaků na recept",
+      "importing": "Importuje se recept…",
+      "importingWithAI": "Importuje se recept pomocí AI…",
+      "inProgress": "Probíhá import, počkejte prosím…",
+      "failed": "Import se nezdařil"
+    },
+    "image": {
+      "title": "Importovat z obrázku",
+      "dropzone": "Přetáhněte sem obrázky nebo je vyberte kliknutím",
+      "paste": "vložit",
+      "formats": "Podporované formáty: JPG, PNG, WebP a PDF. Nejvýše 10 MB na soubor.",
+      "invalidType": "Neplatný typ souboru",
+      "notSupported": "{name} má nepodporovaný formát obrázku",
+      "tooLarge": "Soubor je příliš velký",
+      "exceeds": "Soubor {name} překračuje limit 10 MB",
+      "tooMany": "Příliš mnoho souborů",
+      "maxFiles": "Nejvýše {max} souborů",
+      "importing": "Importuje se recept z obrázků…",
+      "analyzing": "Probíhá analýza obrázků, počkejte prosím…",
+      "failed": "Import se nezdařil",
+      "selectedCount": "Vybráno obrázků: {count}. Spojí se do jednoho receptu.",
+      "library": "Knihovna"
+    },
+    "menu": {
+      "description": "Importujte z odkazu či fotky nebo napište vlastní recept."
+    }
+  },
+  "formatting": {
+    "title": "Tipy k formátování",
+    "heading": "Nadpis vytvoříte tak, že řádek začnete znakem <strong>#</strong>",
+    "bold": "Tučný text uzavřete mezi <strong>**dvojité hvězdičky**</strong>",
+    "recipeLink": "Odkaz na jiný recept vložíte zadáním <strong>/název receptu</strong>",
+    "ingredientMention": "Zadejte <strong>@</strong> a připojte ke kroku surovinu. Její název se vloží do věty a odkaz se zobrazí pod ní.",
+    "helpAriaLabel": "Nápověda k formátování"
+  },
+  "tagInput": {
+    "placeholder": "Zadejte štítky oddělené mezerami…"
+  },
+  "recurrence": {
+    "title": "Opakovat",
+    "frequency": "Četnost",
+    "interval": "Interval",
+    "onDay": "Den v týdnu",
+    "daily": "Denně",
+    "weekly": "Týdně",
+    "monthly": "Měsíčně",
+    "yearly": "Ročně",
+    "day": "den",
+    "days": "dny",
+    "week": "týden",
+    "weeks": "týdny",
+    "month": "měsíc",
+    "months": "měsíce",
+    "year": "rok",
+    "years": "roky",
+    "next": "Další:",
+    "everyDay": "{interval, plural, =1 {Každý den} =2 {Každý druhý den} few {Každé # dny} many {Každého # dne} other {Každých # dní}}",
+    "everyWeek": "{interval, plural, =1 {Každý týden} =2 {Každý druhý týden} few {Každé # týdny} many {Každého # týdne} other {Každých # týdnů}}",
+    "everyMonth": "{interval, plural, =1 {Každý měsíc} =2 {Každý druhý měsíc} few {Každé # měsíce} many {Každého # měsíce} other {Každých # měsíců}}",
+    "everyYear": "{interval, plural, =1 {Každý rok} =2 {Každý druhý rok} few {Každé # roky} many {Každého # roku} other {Každých # let}}",
+    "onWeekday": "{repeat} ({weekday})",
+    "today": "dnes",
+    "tomorrow": "zítra",
+    "weekdays": {
+      "sun": "Ne",
+      "mon": "Po",
+      "tue": "Út",
+      "wed": "St",
+      "thu": "Čt",
+      "fri": "Pá",
+      "sat": "So"
+    },
+    "weekdaysFull": {
+      "0": "Neděle",
+      "1": "Pondělí",
+      "2": "Úterý",
+      "3": "Středa",
+      "4": "Čtvrtek",
+      "5": "Pátek",
+      "6": "Sobota"
+    }
+  },
+  "badges": {
+    "new": "Nový"
+  },
+  "timer": {
+    "done": "Hotovo",
+    "paused": "Pozastaveno",
+    "done_action": "Hotovo",
+    "one": "Časovač",
+    "other": "Časovače",
+    "label_one": "1 časovač",
+    "label_other": "Počet časovačů: {count}",
+    "notification_body": "Čas vypršel!",
+    "notifications_disabled": "Oznámení jsou zakázána",
+    "notifications_disabled_hint": "Povolte oznámení v nastavení prohlížeče, abyste dostali upozornění, i když časovač běží na pozadí.",
+    "more": "+{count} dalších"
+  },
+  "offlineStatus": {
+    "title": "Připojení a práce offline",
+    "connection": {
+      "heading": "Připojení",
+      "live": "Připojeno",
+      "offline": "Offline",
+      "forced": "Offline (vynuceno)",
+      "liveDescription": "Připojeno k Norish. Změny se průběžně synchronizují.",
+      "offlineDescription": "S Norish se nelze spojit. Zobrazují se uložená data. Změny se zařadí do fronty a odešlou po připojení.",
+      "forcedDescription": "Režim offline je vynucený kvůli vývoji. Server je dostupný, ale všechny požadavky jsou blokované.",
+      "devBadge": "dev"
+    },
+    "cache": {
+      "heading": "Data pro práci offline",
+      "recipes": "Recepty",
+      "cookbooks": "Kuchařky",
+      "groceries": "Nákup",
+      "stores": "Obchody",
+      "planned": "Tento týden",
+      "dataAge": "Data z {when}",
+      "dataAgeUnknown": "Data se zatím nenačetla",
+      "wipe": "Vymazat data pro práci offline",
+      "wipeConfirmBody": "Odstranit místní kopii receptů, nákupů, obchodů a plánu? Změny ve frontě zůstanou.",
+      "wipeConfirmOfflineBody": "Jste offline. Pokud data smažete, do dalšího připojení se nic nezobrazí. Změny ve frontě zůstanou.",
+      "wipeConfirm": "Vyčistit",
+      "wipeCancel": "Ponechat"
+    },
+    "outbox": {
+      "heading": "Změny ve frontě",
+      "empty": "Fronta je prázdná. Vše je synchronizováno.",
+      "pending": "{count, plural, =0 {Žádné změny ve frontě} one {Čeká # změna} few {Čekají # změny} other {Čeká # změn}}",
+      "syncing": "{count, plural, =0 {Probíhá synchronizace} one {Synchronizuje se # změna} few {Synchronizují se # změny} other {Synchronizuje se # změn}}",
+      "syncNow": "Synchronizovat nyní",
+      "retryAll": "Zkusit vše znovu",
+      "otherHousehold": "Některé změny byly provedeny pro jinou domácnost. „Zkusit vše znovu“ je odešle do té, ve které právě jste.",
+      "discardAll": "Zahodit vše",
+      "discardConfirmBody": "Trvale zahodit {count, plural, one {# změnu ve frontě} few {# změny ve frontě} other {# změn ve frontě}}? Změny se neodešlou.",
+      "discardConfirm": "Zahodit",
+      "discardCancel": "Ponechat",
+      "status": {
+        "pending": "Synchronizace",
+        "parked": "Vyžaduje pozornost",
+        "conflicted": "Konflikt"
+      }
+    },
+    "devToggle": {
+      "heading": "Vývojář",
+      "force": "Vynutit režim offline",
+      "description": "Blokuje požadavky na server pro testování režimu offline. Jen ve vývojovém sestavení.",
+      "on": "Zapnout",
+      "off": "Vypnout"
+    }
+  },
+  "offlineFallback": {
+    "title": "Nora je taky offline.",
+    "body": "Tato stránka není uložená pro práci offline. Nedávno navštívené stránky jsou stále k dispozici.",
+    "backOnlineTitle": "Nora zase našla připojení!",
+    "backOnlineBody": "Norish je opět dosažitelný. Zkuste načíst tuto stránku.",
+    "retry": "Zkusit znovu",
+    "home": "Otevřít Norish"
+  },
+  "queuedOffline": {
+    "title": "Jste offline",
+    "description": "Zařazeno do fronty. Norish změnu dokončí automaticky po připojení."
+  },
+  "changedElsewhere": {
+    "title": "Neuloženo: mezitím došlo ke změně jinde"
+  },
+  "lateAnswer": {
+    "title": "Server odpověděl pozdě: nakonec to prošlo."
+  },
+  "storageUnavailable": {
+    "title": "Úložiště není dostupné",
+    "description": "Norish se nepodařilo přečíst klíčenku tohoto iPhonu.",
+    "badgeLabel": "Úložiště není dostupné. Klepnutím přehrajete znovu."
+  },
+  "aiKeyRejected": {
+    "title": "Klíč k AI přestal fungovat",
+    "description": "Poskytovatel od {since} odmítá klíč API pro {blocks}. Uložte nový klíč, aby tyto funkce AI zase fungovaly.",
+    "openSettings": "Otevřít nastavení"
+  },
+  "household": {
+    "adminTransferred": "Správa domácnosti předána uživateli {name}",
+    "unknownMember": "Neznámé",
+    "removedTitle": "Odstraněno z domácnosti",
+    "removedDescription": "Správce vás odebral z domácnosti.",
+    "renameRefused": "Domácnost nebyla přejmenována.",
+    "joinRefused": {
+      "invalidCode": "Tento kód pro připojení není platný.",
+      "expired": "Platnost tohoto kódu pro připojení vypršela. Požádejte o nový.",
+      "alreadyMember": "V této domácnosti už jste.",
+      "shared": "Chcete-li se připojit k jiné domácnosti, nejprve opusťte tu svou.",
+      "busy": "Domácnost se právě měnila. Zkuste to znovu.",
+      "tooManyTries": "Vyzkoušeli jste příliš mnoho kódů pro připojení. Zkuste to později."
+    },
+    "shares": {
+      "accepted": "Sdílení přijato",
+      "refused": {
+        "gone": "Tato pozvánka už nefunguje.",
+        "used": "Tato pozvánka už byla použita.",
+        "expired": "Platnost této pozvánky vypršela.",
+        "own": "Tato pozvánka pochází z této domácnosti.",
+        "already": "Tato domácnost už s vámi sdílí.",
+        "notAdmin": "Přijmout může jen správce domácnosti."
+      },
+      "failed": {
+        "create": "Sdílení se nepodařilo vytvořit.",
+        "invite": "Nový odkaz s pozvánkou se nepodařilo vytvořit.",
+        "change": "Sdílení se nepodařilo změnit.",
+        "extend": "Sdílení se nepodařilo prodloužit.",
+        "end": "Sdílení se nepodařilo ukončit.",
+        "accept": "Sdílení se nepodařilo přijmout."
+      },
+      "what": {
+        "recipes": "Recepty",
+        "mealPlan": "Plán jídel"
+      },
+      "durations": {
+        "1day": "1 den",
+        "1week": "1 týden",
+        "1month": "1 měsíc",
+        "1year": "1 rok",
+        "forever": "Navždy"
+      },
+      "until": "Do {date, date, medium}",
+      "hoursLeft": "Zbývá {hours} h",
+      "expired": "Vypršelo"
+    }
+  },
+  "photos": {
+    "pickFailedTitle": "Nepodařilo se vybrat fotku",
+    "pickFailedMessage": "Zkuste to znovu nebo vyberte jinou fotografii.",
+    "cameraDeniedTitle": "Přístup k fotoaparátu je vypnutý",
+    "cameraDeniedMessage": "Povolte v Nastavení přístup k fotoaparátu, abyste mohli pořídit fotku.",
+    "openSettings": "Otevřít nastavení"
+  },
+  "links": {
+    "openInApp": "Otevřít v aplikaci",
+    "otherServer": "Tento odkaz patří k jinému serveru.",
+    "offline": "Tento odkaz vyžaduje připojení"
+  },
+  "completions": {
+    "label": "Návrhy",
+    "fill": "Doplnit {text}"
+  }
+}

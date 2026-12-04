@@ -3,6 +3,11 @@
 import { useRef, useState } from "react";
 import Panel from "@/components/Panel/Panel";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
+import {
+  CompletionButtons,
+  GhostText,
+  useCompletionField,
+} from "@/components/shared/completion-field";
 import { useProductChoice } from "@/features/groceries/hooks/use-product-choice";
 import { Input } from "@heroui/react";
 import { useTranslations } from "next-intl";
@@ -11,6 +16,7 @@ import type { StoreDto } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import {
   useAisleChoice,
+  useGroceryCompletions,
   useGroceryFormState,
   useRecurrenceDetection,
 } from "@norish/shared-react/groceries";
@@ -61,6 +67,14 @@ export default function AddGroceryPanel({
     handleRemovePattern,
     reset,
   } = useGroceryFormState();
+  // A Completion fills only the name; amount, unit and Store come from this add as always.
+  const completions = useGroceryCompletions(itemName);
+  const field = useCompletionField({
+    value: itemName,
+    completions,
+    onValueChange: setItemName,
+    inputRef: nameRef,
+  });
   const { detectedPattern } = useRecurrenceDetection({
     itemName,
     enabled: open && !recurrencePanelOpen,
@@ -127,79 +141,83 @@ export default function AddGroceryPanel({
   return (
     <>
       <Panel open={open} title={t("addTitle")} onOpenChange={handlePanelOpenChange}>
-        <Panel.Body>
-          <div className="space-y-3">
-            <Input
-              ref={nameRef}
-              // Opening the panel is the ask to type a grocery; the drawer
-              // mounts its content afresh on every open.
-              // eslint-disable-next-line jsx-a11y-x/no-autofocus
-              autoFocus
-              className="h-12 text-base font-medium"
-              placeholder={t("placeholder")}
-              style={{
-                fontSize: "16px",
-              }}
-              value={itemName}
-              variant="secondary"
-              onChange={(e) => setItemName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleSubmit();
-                }
-              }}
-            />
-
-            {/* How often it comes back, right under what it is */}
-            <GroceryRecurrenceControl
-              confirmedPattern={confirmedPattern}
-              detectedPattern={detectedPattern}
-              itemName={itemName}
-              onConfirmDetected={handleConfirmPattern}
-              onEdit={() => setRecurrencePanelOpen(true)}
-              onRemove={handleRemovePattern}
-            />
-
-            {/* Store selection */}
-            <StoreSelector
-              label={t("storeOptional")}
-              noStoreDescription={t("autoDetectFromHistory")}
-              placeholder={t("autoDetectOrSelect")}
-              selectedStoreId={selectedStoreId}
-              stores={stores}
-              onSelectionChange={setSelectedStoreId}
-            />
-
-            {/* Where in that shop this is found: only for a Store with aisles, once there is a name */}
-            {price.store && aisle.aisles.length > 0 && price.groceryName !== "" && (
-              <AisleSelector
-                aisles={aisle.aisles}
-                selectedAisleId={aisle.aisleId}
-                onSelectionChange={aisle.setAisleId}
+        <Panel.Body sections>
+          <div className="flex flex-col gap-2">
+            <div className="relative">
+              <Input
+                ref={nameRef}
+                // Opening the panel is the ask to type a grocery; the drawer
+                // mounts its content afresh on every open.
+                // eslint-disable-next-line jsx-a11y-x/no-autofocus
+                autoFocus
+                className="h-12 text-base font-medium"
+                placeholder={t("placeholder")}
+                style={{
+                  fontSize: "16px",
+                }}
+                value={itemName}
+                variant="secondary"
+                {...field.inputProps}
+                onKeyDown={(e) => {
+                  field.inputProps.onKeyDown(e);
+                  // Enter adds exactly what was typed, never the ghost text.
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleSubmit();
+                  }
+                }}
               />
-            )}
-
-            {/* Which of that shop's products this is */}
-            {price.store && (
-              <GroceryProductField
-                // A different Store is a different question, and so is the
-                // next grocery: the field starts over rather than carrying the
-                // last shop's answers into it.
-                key={`${price.store.id}:${added}`}
-                choice={price.choice}
-                groceryName={price.groceryName}
-                itemName={itemName}
-                linkPending={price.linkPending}
-                linkedProduct={price.linkedProduct}
-                purchaseAmount={purchaseAmount}
-                store={price.store}
-                onChoice={price.setChoice}
-                onPurchaseAmount={setPurchaseAmount}
-                onValidityChange={setProductValid}
-              />
-            )}
+              <GhostText field={field} testId="grocery-ghost" />
+            </div>
+            <CompletionButtons field={field} shows="text" />
           </div>
+
+          {/* How often it comes back, right under what it is */}
+          <GroceryRecurrenceControl
+            confirmedPattern={confirmedPattern}
+            detectedPattern={detectedPattern}
+            itemName={itemName}
+            onConfirmDetected={handleConfirmPattern}
+            onEdit={() => setRecurrencePanelOpen(true)}
+            onRemove={handleRemovePattern}
+          />
+
+          {/* Store selection */}
+          <StoreSelector
+            label={t("storeOptional")}
+            noStoreDescription={t("autoDetectFromHistory")}
+            placeholder={t("autoDetectOrSelect")}
+            selectedStoreId={selectedStoreId}
+            stores={stores}
+            onSelectionChange={setSelectedStoreId}
+          />
+
+          {/* Where in that shop this is found: only for a Store with aisles, once there is a name */}
+          {price.store && aisle.aisles.length > 0 && price.groceryName !== "" && (
+            <AisleSelector
+              aisles={aisle.aisles}
+              selectedAisleId={aisle.aisleId}
+              onSelectionChange={aisle.setAisleId}
+            />
+          )}
+
+          {/* Which of that shop's products this is */}
+          {price.store && (
+            <GroceryProductField
+              // A different Store or next grocery is a new question: the field starts over.
+              key={`${price.store.id}:${added}`}
+              choice={price.choice}
+              groceryName={price.groceryName}
+              itemName={itemName}
+              linkPending={price.linkPending}
+              linkedProduct={price.linkedProduct}
+              purchaseAmount={purchaseAmount}
+              store={price.store}
+              onChoice={price.setChoice}
+              onPurchaseAmount={setPurchaseAmount}
+              onValidityChange={setProductValid}
+            />
+          )}
         </Panel.Body>
         <Panel.Footer>
           <ActionButtonGroup>

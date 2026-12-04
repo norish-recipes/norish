@@ -20,8 +20,9 @@ import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useLocale } from "next-intl";
 import { useWindowSize } from "usehooks-ts";
 
+import type { CalendarEntry } from "@norish/shared-react/calendar";
 import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
-import { useCalendarRangeQuery } from "@norish/shared-react/calendar";
+import { useCalendarRangeQuery, usePlanRights, usePlanSwitch } from "@norish/shared-react/calendar";
 import { dateKey } from "@norish/shared/lib/helpers";
 
 import { TimelineScrollToToday } from "./timeline-scroll-to-today";
@@ -32,15 +33,22 @@ const mobileDragTolerancePx = 10;
 // An empty day, which most days are
 const ESTIMATED_DAY_HEIGHT = 64;
 // One array for every empty day, so its memoised card skips the re-render.
-const NO_ITEMS: PlannedItemFromQuery[] = [];
+const NO_ITEMS: CalendarEntry[] = [];
 
 type MobileTimelineProps = {
   onAddItem: (dateKey: string, slot: Slot) => void;
   onNoteClick?: (item: PlannedItemFromQuery) => void;
   onRecipeClick?: (item: PlannedItemFromQuery) => void;
+  /** The day it opens on (`YYYY-MM-DD`); today when not given. */
+  landOn?: string;
 };
 
-export function MobileTimeline({ onAddItem, onNoteClick, onRecipeClick }: MobileTimelineProps) {
+export function MobileTimeline({
+  onAddItem,
+  onNoteClick,
+  onRecipeClick,
+  landOn,
+}: MobileTimelineProps) {
   // TanStack Virtual hands back one mutable instance, so compiled memoisation
   // would keep its first rows.
   "use no memo";
@@ -48,6 +56,9 @@ export function MobileTimeline({ onAddItem, onNoteClick, onRecipeClick }: Mobile
   const locale = useLocale();
 
   const { days: allDays, isGrowing, grow, calendarData, isLoading } = useCalendarRangeQuery();
+  const { choices } = usePlanSwitch();
+  const { canAdd } = usePlanRights();
+  const hasSwitch = choices.length > 0;
 
   const dayKeys = useMemo(() => allDays.map((d) => dateKey(d)), [allDays]);
 
@@ -59,10 +70,8 @@ export function MobileTimeline({ onAddItem, onNoteClick, onRecipeClick }: Mobile
 
   // Today tracking
   const todayKey = useReaderToday();
-  const todayIndex = useMemo(
-    () => allDays.findIndex((d) => dateKey(d) === todayKey),
-    [allDays, todayKey]
-  );
+  const todayIndex = dayKeys.indexOf(todayKey);
+  const landingIndex = dayKeys.indexOf(landOn ?? todayKey);
 
   // Container ref for scroll margin calculation
   const containerRef = useRef<HTMLDivElement>(null);
@@ -83,7 +92,8 @@ export function MobileTimeline({ onAddItem, onNoteClick, onRecipeClick }: Mobile
     const rect = containerRef.current.getBoundingClientRect();
 
     setScrollMargin(rect.top + window.scrollY);
-  }, [windowHeight]);
+    // The plan switch above the timeline moves it too.
+  }, [windowHeight, hasSwitch]);
 
   // Window virtualizer (like recipe grid)
   const virtualizer = useWindowVirtualizer({
@@ -101,7 +111,9 @@ export function MobileTimeline({ onAddItem, onNoteClick, onRecipeClick }: Mobile
   const { showScrollButton, scrollDirection, scrollToToday } = useTimelineScroll({
     virtualizer,
     keys: dayKeys,
+    today: todayKey,
     todayIndex: todayIndex,
+    landingIndex,
     isLoading,
     isGrowing,
     grow,
@@ -187,6 +199,7 @@ export function MobileTimeline({ onAddItem, onNoteClick, onRecipeClick }: Mobile
                     isDragOver={dragOverDateKey === key}
                     isToday={isToday}
                     items={items}
+                    canAdd={canAdd}
                     onAddItem={onAddItem}
                     onNoteClick={onNoteClick}
                     onRecipeClick={onRecipeClick}

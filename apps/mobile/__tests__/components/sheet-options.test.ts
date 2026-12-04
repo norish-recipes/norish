@@ -1,4 +1,4 @@
-import { FIT_SHEET_OPTIONS, SHEET_OPTIONS } from "@/components/sheet-options";
+import { FIT_SHEET_OPTIONS, SEARCH_SHEET_OPTIONS, SHEET_OPTIONS } from "@/components/sheet-options";
 import { describe, expect, it } from "vitest";
 
 describe("sheet route options", () => {
@@ -10,6 +10,14 @@ describe("sheet route options", () => {
       sheetAllowedDetents: [0.62, 1],
       sheetInitialDetentIndex: 0,
       sheetExpandsWhenScrolledToEdge: true,
+    });
+  });
+
+  it("scrolls a list sheet's list at half height instead of growing the sheet", () => {
+    expect(SEARCH_SHEET_OPTIONS).toMatchObject({
+      sheetAllowedDetents: [0.5, 1],
+      sheetGrabberVisible: true,
+      sheetExpandsWhenScrolledToEdge: false,
     });
   });
 

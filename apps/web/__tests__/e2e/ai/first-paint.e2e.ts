@@ -533,7 +533,9 @@ test("a full load of a shared recipe carries the recipe in the server's markup",
   browser,
 }) => {
   const id = await ensureRecipe();
-  const share = await callApi<{ url: string }>("recipes.shareCreate", { recipeId: id });
+  const share = await callApi<{ url: string }>("shareLinks.create", {
+    target: { kind: "recipe", id },
+  });
   // Signed out, as a shared link is mostly read.
   const context = await browser.newContext({ baseURL: stack.baseURL, javaScriptEnabled: false });
 
@@ -733,7 +735,9 @@ test("a shared recipe shows a signed-in reader their own format and a signed-out
   browser,
 }) => {
   const id = await ensureRecipe();
-  const share = await callApi<{ url: string }>("recipes.shareCreate", { recipeId: id });
+  const share = await callApi<{ url: string }>("shareLinks.create", {
+    target: { kind: "recipe", id },
+  });
 
   await seed("phone", { amountDisplay: "decimal" });
 
@@ -1138,15 +1142,36 @@ test("a full load of the user settings tab draws the reader's name in its field"
   }
 });
 
+test("a full load of the household page draws its shares in the server's markup, never an empty list first", async ({
+  browser,
+}) => {
+  const { share } = await callApi<{ share: { id: string; version: number } }>(
+    "householdShares.create",
+    { recipes: false, mealPlan: true, expiresIn: "1day" }
+  );
+  const { context, page } = await openStatic(browser, "desktop");
+
+  try {
+    await page.goto("/settings/household");
+    // CSS, not roles: without JavaScript the streamed tab stays in a hidden container.
+    await expect(page.locator('[data-testid="household-share-given"]')).toBeAttached();
+    await expect(page.getByText("Not shared with any household")).toHaveCount(0);
+    await expect(page.getByText("Shared with us")).toHaveCount(0);
+  } finally {
+    await context.close();
+    await callApi("householdShares.end", { id: share.id, version: share.version });
+  }
+});
+
 test("the user settings tab draws a date the way the server sent it, in any browser language and zone", async ({
   browser,
 }) => {
   const id = await createRecipe("Dated Share Recipe");
 
-  await callApi("recipes.shareCreate", { recipeId: id });
+  await callApi("shareLinks.create", { target: { kind: "recipe", id } });
   // CSS, not roles: without JavaScript the streamed tab stays in a hidden container.
   const created = (page: Page) =>
-    page.locator("tr", { hasText: "Dated Share Recipe" }).locator('td[data-key$=":created"]');
+    page.locator("tr", { hasText: "Dated Share Recipe" }).locator('td[data-column="created"]');
   const served = await openStatic(browser, "phone");
   const live = await browser.newContext({
     baseURL: stack.baseURL,

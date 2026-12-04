@@ -8,8 +8,9 @@ import { useState } from "react";
 import { dateKeyOfDrop } from "@/components/calendar/day-drop-id";
 import { pointerWithin, rectIntersection } from "@dnd-kit/core";
 
+import type { CalendarEntry } from "@norish/shared-react/calendar";
 import type { PlannedItemFromQuery } from "@norish/shared/contracts";
-import { dayDropTarget, useCalendarMutations } from "@norish/shared-react/calendar";
+import { dayDropTarget, useCalendarMutations, usePlanRights } from "@norish/shared-react/calendar";
 
 const collisionDetection: CollisionDetection = (args) => {
   const pointerCollisions = pointerWithin(args);
@@ -18,8 +19,9 @@ const collisionDetection: CollisionDetection = (args) => {
 };
 
 /** A planned item dragged onto another day, keeping its slot and landing last in it. */
-export function useCalendarDnd(calendarData: Record<string, PlannedItemFromQuery[]>) {
+export function useCalendarDnd(calendarData: Record<string, CalendarEntry[]>) {
   const { moveItem } = useCalendarMutations();
+  const rights = usePlanRights();
   const [activeItem, setActiveItem] = useState<PlannedItemFromQuery | null>(null);
   const [dragOverDateKey, setDragOverDateKey] = useState<string | null>(null);
 
@@ -28,7 +30,8 @@ export function useCalendarDnd(calendarData: Record<string, PlannedItemFromQuery
       .flat()
       .find((i) => i.id === active.id);
 
-    if (item) setActiveItem(item);
+    // Only the reader's own entries lift, on a plan that takes a drop; another plan's stay put.
+    if (item && rights.canAdd && rights.ofEntry(item).canChange) setActiveItem(item);
   };
 
   const onDragOver = ({ over }: DragOverEvent) => {
@@ -56,7 +59,7 @@ export function useCalendarDnd(calendarData: Record<string, PlannedItemFromQuery
       targetDate
     );
 
-    if (target) moveItem(draggedItem.id, target.date, target.slot, target.index);
+    if (target && rights.canAdd) moveItem(draggedItem.id, target.date, target.slot, target.index);
   };
 
   return {

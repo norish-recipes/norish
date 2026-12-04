@@ -15,8 +15,7 @@
     "views": "Vues des courses"
   },
   "empty": {
-    "title": "Votre liste de courses vous attend",
-    "description": "Ajoutez des articles en utilisant le bouton « Ajouter un article » ci‑dessus pour commencer.",
+    "title": "Aucun article pour l’instant",
     "manual": "Articles manuels"
   },
   "item": {
@@ -54,7 +53,6 @@
     },
     "confirmDelete": "Êtes-vous sûr de vouloir supprimer {storeName} ?",
     "noStoresYet": "Aucun magasin pour le moment",
-    "createStoreHint": "Créez un magasin pour organiser vos courses",
     "hasItems": "Ce magasin contient {count} article.",
     "hasItemsPlural": "Ce magasin contient {count} articles.",
     "whatToDo": "Que souhaitez-vous en faire ?",
@@ -88,7 +86,6 @@
     "aisleDuplicate": "Ce magasin a déjà un rayon portant ce nom"
   },
   "pantry": {
-    "hint": "Les ingrédients que vous avez déjà.",
     "empty": "Rien dans votre garde-manger pour l'instant",
     "unavailable": "Votre garde-manger n'a pas pu être lu. Rien n'a changé ; réessayez une fois de retour en ligne.",
     "fieldLabel": "Chercher ou ajouter un aliment",
@@ -98,16 +95,15 @@
     "fromCatalogue": "Ajouter un aliment",
     "addFood": "Ajouter {name} au garde-manger",
     "putOnTheList": "Ajouter aux courses",
-    "onTheList": "Sur la liste",
-    "putOnTheListToast": "{name} est sur la liste",
-    "undo": "Annuler",
+    "onTheList": "Dans les courses",
     "keepFailed": "{name} n'a pas pu être ajouté au garde-manger",
     "fromYourRecipes": "D'après vos recettes",
     "fromYourRecipesHint": "Ingrédients les plus utilisés",
     "inRecipes": "{count, plural, one {dans # recette} other {dans # recettes}}",
     "showMore": "Afficher plus",
     "inYourPantry": "Dans votre garde-manger",
-    "offlineDetails": "Le détail d'un aliment s'ouvre une fois de retour en ligne."
+    "notInYourPantry": "Pas dans votre garde-manger",
+    "notInGroceries": "Pas dans les courses"
   },
   "panel": {
     "addTitle": "Ajouter un article",
@@ -134,7 +130,6 @@
     "noAisle": "Aucun rayon",
     "toBuy": "À acheter",
     "inPantry": "Dans votre garde-manger",
-    "weKeepThis": "On en a toujours",
     "keepFailed": "Impossible de l'ajouter au garde-manger"
   },
   "picker": {
@@ -153,6 +148,7 @@
     "cannotSearchHint": "Norish n'a pas pu tirer de page de recherche du lien de {store}. Corrigez-le dans Gérer les magasins et les prix suivront.",
     "packAmount": "Quantité par paquet",
     "packUnit": "Unité",
+    "noUnit": "Aucune unité",
     "productPage": "Page du produit",
     "invalidUrl": "Saisissez une adresse web, comme https://www.dirk.nl/…",
     "invalidPack": "Saisissez une quantité et une unité, ou aucune des deux",
@@ -185,7 +181,6 @@
     "viewByStore": "Par magasin",
     "viewByRecipe": "Par recette",
     "listSettings": "Réglages de la liste",
-    "emptyHint": "Ajoutez des articles avec le bouton ci-dessous.",
     "addTitle": "Ajouter des courses",
     "editTitle": "Modifier l'article",
     "store": "Magasin",

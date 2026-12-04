@@ -2,7 +2,7 @@ import { CATALOGUE_REFUSALS } from "@norish/shared/contracts/ingredient-catalogu
 import { NUTRITION_REFUSALS } from "@norish/shared/contracts/ingredient-nutrition";
 import { createClientLogger } from "@norish/shared/lib/logger";
 
-import { usePlatform } from "../platform/platform";
+import { toastFailure, usePlatform } from "../platform/platform";
 
 const log = createClientLogger("ingredients");
 
@@ -26,11 +26,13 @@ export function useCatalogueFailure() {
     refusals: Refusals = "catalogue"
   ) => {
     log.error({ error }, `ingredients:${context}`);
-    toast.show({
-      severity: "danger",
-      title: toast.translate(`${REFUSALS[refusals].messages}.title`),
-      description: toast.translate(description),
-    });
+    toastFailure(toast, error, () =>
+      toast.show({
+        severity: "danger",
+        title: toast.translate(`${REFUSALS[refusals].messages}.title`),
+        description: toast.translate(description),
+      })
+    );
   };
 
   /** Says why the server refused a write, in the reader's words, else that something went wrong. */

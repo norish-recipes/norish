@@ -8,7 +8,7 @@ import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { listCookbookTitlesByRecipeIds } from "@norish/db/repositories/cookbooks";
 import { getFavoritesByRecipeIds } from "@norish/db/repositories/favorites";
 import { getUserRatingsByRecipeIds } from "@norish/db/repositories/ratings";
-import { getRecipeFull, listVisibleRecipeIds } from "@norish/db/repositories/recipes";
+import { getRecipeFull, listUsableRecipeIds } from "@norish/db/repositories/recipes";
 import { serverLogger as log } from "@norish/shared-server/logger";
 import { FullRecipeDTO } from "@norish/shared/contracts";
 
@@ -86,6 +86,11 @@ async function collectExistingMedia(recipe: FullRecipeDTO): Promise<NorishArchiv
   return media;
 }
 
+/** A recipe as an archive record with the media it has on disk, and nobody's marks. */
+export async function archiveRecordOf(recipe: FullRecipeDTO): Promise<NorishArchiveRecord> {
+  return { recipe, media: await collectExistingMedia(recipe) };
+}
+
 /**
  * Load each visible recipe in turn, yielding it the moment it is ready.
  *
@@ -131,13 +136,13 @@ async function* loadExportRecords(
 export async function buildNorishArchiveForViewer(
   input: NorishExportInput
 ): Promise<NorishExportResult> {
-  const recipeIds = await listVisibleRecipeIds(input.ctx);
+  const recipeIds = await listUsableRecipeIds(input.ctx);
 
   // Only the exporter's own marks travel — never any other user's — and
   // only the cookbooks the exporter can see
   const [ratings, favorites, cookbookTitles] = await Promise.all([
     getUserRatingsByRecipeIds(input.ctx.userId, recipeIds),
-    getFavoritesByRecipeIds(input.ctx.userId, recipeIds),
+    getFavoritesByRecipeIds(input.ctx, recipeIds),
     listCookbookTitlesByRecipeIds(input.ctx, recipeIds),
   ]);
 

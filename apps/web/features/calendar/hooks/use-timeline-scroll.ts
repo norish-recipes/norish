@@ -1,5 +1,6 @@
 import type { VirtualItem, Virtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useLandOnDay } from "@/components/calendar/land-on-day";
 import { usePrependAnchorRestore } from "@/features/calendar/hooks/use-prepend-anchor-restore";
 
@@ -16,8 +17,12 @@ type TimelineScrollArgs = {
   > & { getVirtualItems: () => VirtualItem[] };
   /** One key per virtual item: rows of days on desktop, days on a phone. */
   keys: string[];
+  /** Today's date key (`YYYY-MM-DD`), to say which way it lies when outside the range. */
+  today: string;
   /** Today's item, or -1 when today is outside the range. */
   todayIndex: number;
+  /** The item the timeline opens on, when not today's (a link to a day). */
+  landingIndex?: number;
   isLoading: boolean;
   isGrowing: boolean;
   grow: (direction: GrowDirection) => void;
@@ -38,13 +43,15 @@ export function hasReachedDay(items: readonly { index: number }[], index: number
 }
 
 /**
- * Lands a timeline on today once, holds its place as the past grows, grows a resting edge,
+ * Lands a timeline on today (or the day it opens on) once, holds its place as the past grows, grows a resting edge,
  * and tracks whether today is in view for the way back to it.
  */
 export function useTimelineScroll({
   virtualizer,
   keys,
+  today,
   todayIndex,
+  landingIndex = todayIndex,
   isLoading,
   isGrowing,
   grow,
@@ -55,6 +62,7 @@ export function useTimelineScroll({
   // The virtualizer is one mutable instance, so compiled memoisation would keep its first items.
   "use no memo";
 
+  const router = useRouter();
   const { captureAnchor, restoreAnchor } = usePrependAnchorRestore({ keys });
   const hasReachedTodayRef = useRef(false);
   const hasGrownPastRef = useRef(false);
@@ -65,8 +73,10 @@ export function useTimelineScroll({
   const { past: pastBuffer, future: futureBuffer } = todayBuffer;
 
   const landingAskedRef = useRef(false);
+  // The way back to today: growing the past mid-scroll would stop it short, so that waits.
+  const seekingTodayRef = useRef(false);
 
-  useLandOnDay(virtualizer, todayIndex, isLoading, landingAskedRef);
+  useLandOnDay(virtualizer, landingIndex, isLoading, landingAskedRef);
 
   useEffect(() => {
     if (todayIndex < 0) return;
@@ -116,11 +126,15 @@ export function useTimelineScroll({
     );
   }, [virtualizer, restoreAnchor]);
 
-  // Grows once per approach to an edge, after the landing on today has arrived.
+  // Grows once per approach to an edge, after the landing has arrived.
   useEffect(() => {
     if (virtualItems.length === 0 || !landingAskedRef.current) return;
+    if (seekingTodayRef.current) {
+      if (virtualizer.isScrolling) return;
+      seekingTodayRef.current = false;
+    }
     if (!hasReachedTodayRef.current) {
-      if (!hasReachedDay(virtualItems, todayIndex)) return;
+      if (!hasReachedDay(virtualItems, landingIndex)) return;
       hasReachedTodayRef.current = true;
     }
 
@@ -161,14 +175,24 @@ export function useTimelineScroll({
     isGrowing,
     grow,
     virtualizer,
+    virtualizer.isScrolling,
     captureAnchor,
-    todayIndex,
+    landingIndex,
   ]);
 
-  const scrollToToday = useCallback(
-    () => virtualizer.scrollToIndex(todayIndex, { align: "start", behavior: "smooth" }),
-    [virtualizer, todayIndex]
-  );
+  const scrollToToday = useCallback(() => {
+    seekingTodayRef.current = true;
+    virtualizer.scrollToIndex(todayIndex, { align: "start", behavior: "smooth" });
+  }, [virtualizer, todayIndex]);
+
+  // Opened on a far day: the way back to today opens the plain calendar, which lands on it.
+  if (todayIndex < 0 && keys[0]) {
+    return {
+      showScrollButton: true,
+      scrollDirection: today < keys[0] ? ("up" as const) : ("down" as const),
+      scrollToToday: () => router.push("/calendar"),
+    };
+  }
 
   return { showScrollButton, scrollDirection, scrollToToday };
 }

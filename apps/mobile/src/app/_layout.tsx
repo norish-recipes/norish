@@ -23,12 +23,12 @@ import { useShareInbox } from "@/features/recipes/hooks/use-share-inbox";
 import { useSignOutBeforeServerChange } from "@/hooks/use-change-server-address";
 import { useResolvedColorScheme } from "@/hooks/use-resolved-color-scheme";
 import { useServerAddress } from "@/hooks/use-server-address";
-import { useUserLocaleSync } from "@/hooks/use-user-locale-sync";
 import { useSheetExit } from "@/lib/after-sheet";
 import { AuthProviders } from "@/lib/auth/auth-providers";
 import { SESSION_END_FADE_MS, useSignedInFadingOut } from "@/lib/auth/auth-session-sync";
 import { resolveBootPhase } from "@/lib/boot/boot-state";
 import { resolveSessionView } from "@/lib/boot/session-view";
+import { LocaleSaveScope } from "@/lib/i18n/locale-save-scope";
 import { MobileIntlFallbackProvider } from "@/lib/i18n/mobile-i18n-context";
 import { timedTo } from "@/lib/motion/timed";
 import { ServerAddressContext } from "@/lib/network/server-address";
@@ -37,6 +37,7 @@ import {
   AppearancePreferenceProvider,
   useAppearancePreference,
 } from "@/lib/preferences/appearance-preference-context";
+import { useOpenHeldLink } from "@/lib/redirect-link";
 import { TrpcProvider } from "@/lib/trpc/trpc-provider";
 import { FiraCode_400Regular } from "@expo-google-fonts/fira-code/400Regular";
 import { Fraunces_500Medium } from "@expo-google-fonts/fraunces/500Medium";
@@ -51,7 +52,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { HeroUINativeProvider, useThemeColor } from "heroui-native";
 import { PortalHost } from "heroui-native/portal";
 
-import { useCalendarSubscription } from "@norish/shared-react/calendar";
+import { useCalendarSubscription, useSharedPlanSubscription } from "@norish/shared-react/calendar";
 import { useConfigSubscription } from "@norish/shared-react/config";
 import { usePantrySubscription } from "@norish/shared-react/groceries";
 import { usePlatform } from "@norish/shared-react/platform";
@@ -234,16 +235,19 @@ function AuthenticatedProviders({ children }: { children: React.ReactNode }) {
 
   return (
     <OfflineController sessionUserId={user?.id ?? null}>
-      <AuthenticatedEffects />
-      {children}
+      <LocaleSaveScope>
+        <AuthenticatedEffects />
+        {children}
+      </LocaleSaveScope>
     </OfflineController>
   );
 }
 
-/** Effects every signed-in tab leans on: the Reader's locale and the realtime subscriptions. */
+/** Effects every signed-in tab leans on: the realtime subscriptions. */
 function AuthenticatedEffects() {
   useSignOutBeforeServerChange();
-  useUserLocaleSync();
+  // An invite or Share Link opened signed out opens now.
+  useOpenHeldLink();
   useHouseholdSubscription();
   usePermissionsSubscription();
   useConfigSubscription();
@@ -258,6 +262,7 @@ function AuthenticatedEffects() {
   useCookbooksSubscription();
   usePantrySubscription();
   useCalendarSubscription();
+  useSharedPlanSubscription();
   // The Home Screen widgets show only what the app hands them while it runs.
   useCalendarWidgets();
 
@@ -266,7 +271,14 @@ function AuthenticatedEffects() {
 
 /** Sheets the accessory presents over any tab: Add recipe, its imports and the timer list. The
  * editor's choice, a search field over a list, presents over the editor. */
-const FIT_SHEETS = ["add-recipe", "import-link", "import-text", "import-photos", "timers"] as const;
+const FIT_SHEETS = [
+  "add-recipe",
+  "import-link",
+  "import-text",
+  "import-photos",
+  "timers",
+  "invite/[token]",
+] as const;
 
 function RootStack({ signedIn }: { signedIn: boolean }) {
   const sheetExit = useSheetExit();
@@ -278,6 +290,8 @@ function RootStack({ signedIn }: { signedIn: boolean }) {
     >
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="share" />
         <Stack.Screen name="recipe/new" options={EDITOR_OPTIONS} />
         <Stack.Screen name="editor-choice" options={SEARCH_SHEET_OPTIONS} />
         {FIT_SHEETS.map((name) => (

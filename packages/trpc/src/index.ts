@@ -9,9 +9,9 @@ export { handleOpenApiRequest } from "./openapi";
 export { router, publicProcedure, middleware, mergeRouters } from "./trpc";
 export {
   authedProcedure,
-  sharedRecipeProcedure,
+  shareLinkProcedure,
   type AuthedProcedureContext,
-  type SharedRecipeProcedureContext,
+  type ShareLinkProcedureContext,
 } from "./middleware";
 export { type PermissionAction } from "@norish/auth/permissions";
 export { initTrpcWebSocket, stopTrpcWebSocket } from "./ws-server";

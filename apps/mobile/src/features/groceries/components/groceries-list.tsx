@@ -34,7 +34,7 @@ export type ListActions = {
   toggleDone: (sectionKey: string) => void;
   toggleGroup: (group: GroceryGroup) => void;
   markAllDone: (storeId: string | null) => void;
-  deleteDone: (storeId: string | null) => void;
+  clearDone: (storeId: string | null) => void;
   /** Asks, then clears: a Store's, Unsorted's or a recipe's lines. */
   clear: (name: string, ids: string[]) => void;
 };
@@ -155,7 +155,7 @@ export function GroceriesList({
             heading.ids.length > 0
               ? {
                   markAllDone: () => actions.markAllDone(storeId),
-                  deleteDone: () => actions.deleteDone(storeId),
+                  deleteDone: () => actions.clearDone(storeId),
                   clearAll: () => actions.clear(heading.store?.name ?? "", heading.ids),
                 }
               : undefined

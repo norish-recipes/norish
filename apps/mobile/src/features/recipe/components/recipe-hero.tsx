@@ -6,11 +6,10 @@ import Animated, { ZoomIn, ZoomOut } from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
 import { GlassIconButton } from "@/components/glass";
+import { Ionicons } from "@/components/icon";
 import { ServerImage } from "@/components/server-image";
 import { lightImpact } from "@/lib/haptics";
 import { sprung } from "@/lib/motion/spring";
-import { mediaViewerRoute } from "@/lib/tab-routes";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import { VideoView } from "expo-video";
 import { useThemeColor } from "heroui-native";
@@ -20,6 +19,7 @@ import { useResolveClassNames } from "uniwind";
 import type { FullRecipeDTO } from "@norish/shared/contracts";
 
 import type { Item } from "../utils/hero-items";
+import { usePageRoutes } from "../hooks/use-page-routes";
 import { useServerVideoPlayer } from "../hooks/use-server-video-player";
 import { heroItems } from "../utils/hero-items";
 import { pageAt } from "../utils/viewer-pages";
@@ -243,9 +243,10 @@ export function RecipeHero({
       onDoubleTap();
     },
   });
+  const routes = usePageRoutes();
   const tap = useTapGesture({
     runOnJS: true,
-    onActivate: () => router.push(mediaViewerRoute(recipe.id, page)),
+    onActivate: () => router.push(routes.viewer(page)),
   });
   // A single tap waits for a second one to fail, so a favourite never opens the viewer.
   const gesture = useExclusiveGestures(doubleTap, tap);

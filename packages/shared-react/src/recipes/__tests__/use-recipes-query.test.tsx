@@ -68,10 +68,20 @@ const render = (filters?: Parameters<typeof useRecipesQuery>[0]) =>
     wrapper: createTestWrapper(createTestQueryClient()),
   }).result;
 
+const SOUP = recipe("r1", "Soup");
+
 describe("useRecipesQuery", () => {
   beforeEach(() => {
     server.list.mockReset();
     server.getPending.mockReset().mockResolvedValue([]);
+  });
+
+  it("asks only for the recipes the reader may use, which a picker plans or files", async () => {
+    server.list.mockResolvedValue({ recipes: [SOUP], total: 1, nextCursor: null });
+    const result = render();
+
+    await waitFor(() => expect(result.current.recipes).toEqual([SOUP]));
+    expect(server.list).toHaveBeenCalledWith(expect.objectContaining({ usable: true }));
   });
 
   it("reads the recipes and their total", async () => {
@@ -88,6 +98,23 @@ describe("useRecipesQuery", () => {
     expect(result.current.recipes).toEqual(recipes);
     expect(result.current.total).toBe(2);
     expect(result.current.hasMore).toBe(false);
+  });
+
+  it("keeps the old rows for a search read, and shows loading only once it is slow", async () => {
+    server.list.mockResolvedValueOnce({ recipes: [SOUP], total: 1, nextCursor: null });
+    const { result, rerender } = renderHook(({ search }) => useRecipesQuery({ search }), {
+      initialProps: { search: "" },
+      wrapper: createTestWrapper(createTestQueryClient()),
+    });
+
+    await waitFor(() => expect(result.current.recipes).toEqual([SOUP]));
+    server.list.mockReturnValueOnce(new Promise(() => {}));
+    rerender({ search: "so" });
+
+    expect(result.current.recipes).toEqual([SOUP]);
+    expect(result.current.isLoading).toBe(false);
+    await waitFor(() => expect(result.current.isLoading).toBe(true), { timeout: 1000 });
+    expect(result.current.recipes).toEqual([SOUP]);
   });
 
   it("holds an empty list and the error when the read fails", async () => {

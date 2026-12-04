@@ -1,19 +1,27 @@
 import React from "react";
 import { ScrollView, View } from "react-native";
+import { EmptyCard } from "@/components/empty-card";
 import { useResolvedColorScheme } from "@/hooks/use-resolved-color-scheme";
+import { useBackHeaderItem } from "@/lib/back-header-item";
 import { homeIndicator } from "@/lib/home-indicator";
+import { useText } from "@/lib/i18n/use-text";
 import { tabListBottomInset } from "@/lib/tab-bar-placement";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Skeleton, useThemeColor } from "heroui-native";
 
-import { useDevicePreference, useHiddenItemVisibility } from "@norish/shared-react/reader";
 import {
+  useDevicePreference,
+  useHiddenItemVisibility,
+  useRights,
+} from "@norish/shared-react/reader";
+import {
+  LoadedPageRecipe,
   useAutoConversion,
   useFavoritesMutation,
   useLoadedPageRecipe,
+  usePageAbilities,
   useRecipeQuery,
 } from "@norish/shared-react/recipes";
-import { isNotFoundError } from "@norish/shared-react/trpc";
 
 import { CookbooksSection } from "../components/cookbooks-section";
 import { PrefetchIngredientIcons } from "../components/ingredient-icon-prefetch";
@@ -31,7 +39,7 @@ import { TintContext } from "../components/tint";
 import { useRecipeHeaderItems } from "../hooks/use-recipe-menu";
 import { dishTint } from "../utils/dish-tint";
 
-function RecipeSkeleton() {
+export function RecipeSkeleton() {
   return (
     <View className="bg-background flex-1" testID="recipe-skeleton">
       <Skeleton className="w-full rounded-none" style={{ height: HERO_HEIGHT - 48 }} />
@@ -44,23 +52,37 @@ function RecipeSkeleton() {
   );
 }
 
-/** The recipe read from the Warm Set or the server, sections in the order the board sets. */
-function RecipePage() {
+/** Converts the page's recipe to the reader's system, as the reader's choice asks. */
+function AutoConversion() {
+  useAutoConversion();
+
+  return null;
+}
+
+/** The recipe read from the Warm Set or the server, or shown from a Share Link (headed by
+ * `heading`), sections in the order the board sets. */
+export function RecipePage({ heading }: { heading?: React.ReactNode }) {
   const recipe = useLoadedPageRecipe();
   const scheme = useResolvedColorScheme();
   const [colorMode] = useDevicePreference("recipePageColor");
-  const { showFavorites } = useHiddenItemVisibility();
+  const { canUse } = useRights().of(recipe);
+  const showFavorites = useHiddenItemVisibility().showFavorites && canUse;
   const { toggleFavorite } = useFavoritesMutation();
   const [background] = useThemeColor(["background"] as const);
   const headerItems = useRecipeHeaderItems();
   const tint = colorMode === "dish" ? dishTint(recipe.dishColor, scheme) : null;
-
-  useAutoConversion();
+  const { conversion, icons } = usePageAbilities();
 
   return (
     <TintContext value={tint}>
+      {conversion ? <AutoConversion /> : null}
       {/* The page's lines and the steps' chips name the same foods, so one read covers them. */}
-      <PrefetchIngredientIcons ids={recipe.recipeIngredients.map((line) => line.ingredientId)} />
+      {icons ? null : (
+        <PrefetchIngredientIcons
+          ids={recipe.recipeIngredients.map((line) => line.ingredientId)}
+          recipeId={recipe.id}
+        />
+      )}
       <Stack.Screen
         options={{
           // The header floats over the photo: its items stay pinned, with no bar or title behind
@@ -81,13 +103,14 @@ function RecipePage() {
           onDoubleTap={showFavorites ? () => toggleFavorite(recipe.id) : undefined}
         />
         <View className="-mt-12 gap-4" style={{ paddingBottom: tabListBottomInset(homeIndicator) }}>
+          {heading}
           <RecipeHeader recipe={recipe} />
           <View className="gap-4 px-5">
             <NotesSection />
             <IngredientsSection />
             <StepsSection />
-            <RatingSection />
-            <CookbooksSection />
+            {canUse ? <RatingSection /> : null}
+            {canUse ? <CookbooksSection /> : null}
             <NutritionSection />
             <ProvenanceSection />
             <SourceSection />
@@ -101,30 +124,52 @@ function RecipePage() {
 export function RecipeScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { recipe, error } = useRecipeQuery(id);
+  const text = useText();
+  const back = useBackHeaderItem("recipe-back", () => router.back());
+  const { recipe, state, retry } = useRecipeQuery(id);
   const page =
-    !recipe && isNotFoundError(error) ? (
+    state === "not-found" ? (
       <RecipeNotFound />
+    ) : state === "offline" ? (
+      <View className="bg-background flex-1 justify-center">
+        <EmptyCard
+          icon="cloud-offline-outline"
+          placement="screen"
+          testID="recipe-offline"
+          title={text("recipes.detail.offline")}
+        />
+      </View>
+    ) : state === "failed" ? (
+      <View className="bg-background flex-1 justify-center">
+        <EmptyCard
+          action={{
+            label: text("common.actions.retry"),
+            icon: "refresh-outline",
+            testID: "recipe-retry",
+            onPress: retry,
+          }}
+          icon="alert-circle-outline"
+          placement="screen"
+          testID="recipe-failed"
+          title={text("common.errorPage.title")}
+        />
+      </View>
     ) : recipe ? (
-      <RecipePage key={recipe.id} />
+      <LoadedPageRecipe recipe={recipe}>
+        <RecipePage key={recipe.id} />
+      </LoadedPageRecipe>
     ) : (
       <RecipeSkeleton />
     );
 
   // Back in every state, a missing recipe too; the stack's anchor puts the list under a link.
+  // Without a recipe the page's actions go, also those a recipe shown before it left.
   return (
     <>
       <Stack.Screen
         options={{
-          unstable_headerLeftItems: () => [
-            {
-              type: "button",
-              label: "",
-              icon: { type: "sfSymbol", name: "chevron.left" },
-              identifier: "recipe-back",
-              onPress: () => router.back(),
-            },
-          ],
+          ...(state === "ready" ? {} : { unstable_headerRightItems: () => [] }),
+          unstable_headerLeftItems: () => [back],
         }}
       />
       {page}

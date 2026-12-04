@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { createTestQueryClient } from "../platform/testing";
 import { readUnderWay } from "./testing";
-import { writeOverRead } from "./write-over-read";
+import { editCachedReads, writeOverRead } from "./write-over-read";
 
 const KEY = ["list"] as DataTag<QueryKey, string[]>;
 
@@ -28,5 +28,30 @@ describe("writeOverRead", () => {
     await land();
 
     expect(queryClient.getQueryData(KEY)).toEqual(["server"]);
+  });
+});
+
+describe("editCachedReads", () => {
+  it("edits each read in place, as of its read, still marked for a reread when it was", async () => {
+    const queryClient = createTestQueryClient();
+    const other = ["list", "other"];
+
+    queryClient.setQueryData(KEY, ["a", "b"], { updatedAt: 1000 });
+    queryClient.setQueryData(other, ["c"], { updatedAt: 2000 });
+    await queryClient.invalidateQueries({ queryKey: KEY, exact: true, refetchType: "none" });
+
+    editCachedReads<string[]>(queryClient, { queryKey: ["list"] }, (held) =>
+      held.includes("a") ? held.filter((item) => item !== "a") : held
+    );
+
+    expect(queryClient.getQueryData(KEY)).toEqual(["b"]);
+    expect(queryClient.getQueryState(KEY)).toMatchObject({
+      dataUpdatedAt: 1000,
+      isInvalidated: true,
+    });
+    expect(queryClient.getQueryState(other)).toMatchObject({
+      dataUpdatedAt: 2000,
+      isInvalidated: false,
+    });
   });
 });

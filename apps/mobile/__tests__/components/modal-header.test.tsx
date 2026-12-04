@@ -25,7 +25,7 @@ type Options = {
 };
 
 vi.mock("expo-router", () => ({
-  useRouter: () => ({ back: header.back }),
+  router: { back: header.back, canGoBack: () => true },
   Stack: {
     Screen: ({ options }: { options: Record<string, unknown> }) => {
       header.options = options;
@@ -37,6 +37,7 @@ vi.mock("expo-router", () => ({
 vi.mock("react-native", () => ({
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  useWindowDimensions: () => ({ width: 402, height: 874 }),
 }));
 vi.mock("heroui-native", () => ({
   useThemeColor: (names: string[]) =>
@@ -99,6 +100,8 @@ describe("ModalHeader", () => {
     expect(declared().unstable_headerRightItems()).toMatchObject([
       { label: "Save", variant: "prominent", disabled: true },
     ]);
+    // The confirm is always written, never a glyph.
+    expect(declared().unstable_headerRightItems()[0]?.icon).toBeUndefined();
 
     rerender(
       <ModalHeader
@@ -236,24 +239,6 @@ describe("ModalHeader", () => {
 
     expect(declared().unstable_headerRightItems()).toMatchObject([
       { type: "button", label: "Delete", icon: { name: "trash" }, tintColor: expect.anything() },
-    ]);
-  });
-
-  it("shows a confirm's symbol instead of its label, which stays its accessibility name", () => {
-    render(
-      <ModalHeader
-        confirm={{ label: "Import with AI", symbol: "checkmark", onPress: vi.fn() }}
-        title="Photos"
-      />
-    );
-
-    expect(declared().unstable_headerRightItems()).toMatchObject([
-      {
-        label: "Import with AI",
-        accessibilityLabel: "Import with AI",
-        icon: { name: "checkmark" },
-        variant: "prominent",
-      },
     ]);
   });
 

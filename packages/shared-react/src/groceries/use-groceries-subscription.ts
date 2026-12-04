@@ -7,7 +7,12 @@ import type { GroceriesData } from "./types";
 import { usePlatform } from "../platform";
 import { useKeepsCurrent, useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
-import { applyCreatedGroceriesToCache, mergeGroceries } from "./use-groceries-mutations";
+import {
+  applyCreatedGroceriesToCache,
+  mergeServerRows,
+  removeGone,
+  upsertServerRows,
+} from "./use-groceries-mutations";
 
 type Payload<E extends EventName<GroceriesRealtime>> = PayloadOf<GroceriesRealtime, E>;
 
@@ -28,25 +33,10 @@ export function useGroceriesSubscription() {
       queryClient.setQueryData<GroceriesData>(listKey, (prev) => {
         if (!prev) return prev;
 
-        const existing = prev.groceries ?? [];
-        const incoming = new Map(payload.groceries.map((g) => [g.id, g]));
         // A held row no newer than the server's is the server's: an offline add whose name split.
-        const held = existing.map((g) => {
-          const server = incoming.get(g.id);
-
-          return server && server.version >= g.version ? server : g;
-        });
-        const newGroceries = payload.groceries.filter(
-          (g) => !existing.some((eg) => eg.id === g.id)
-        );
-
-        if (newGroceries.length === 0 && held.every((g, index) => g === existing[index])) {
-          return prev;
-        }
-
         return {
           ...prev,
-          groceries: applyCreatedGroceriesToCache(held, newGroceries),
+          groceries: applyCreatedGroceriesToCache(prev.groceries, payload.groceries),
         };
       });
     },
@@ -59,29 +49,14 @@ export function useGroceriesSubscription() {
         if (!prev) return prev;
 
         // An echo older than the cached row is a write this client already went past.
-        const cached = new Map(prev.groceries.map((g) => [g.id, g.version]));
-        const changed = payload.changedGroceries.filter(
-          (g) => g.version >= (cached.get(g.id) ?? g.version)
-        );
-
-        return { ...prev, groceries: mergeGroceries(prev.groceries, changed) };
+        return { ...prev, groceries: mergeServerRows(prev.groceries, payload.changedGroceries) };
       });
     },
   });
 
   useRealtimeSubscription<Payload<"deleted">>(trpc.groceries.onDeleted, {
     ...live,
-    onEvent: (payload) => {
-      queryClient.setQueryData<GroceriesData>(listKey, (prev) => {
-        if (!prev) return prev;
-
-        const filtered = prev.groceries.filter((g) => !payload.groceryIds.includes(g.id));
-
-        if (filtered.length === prev.groceries.length) return prev;
-
-        return { ...prev, groceries: filtered };
-      });
-    },
+    onEvent: (payload) => removeGone(queryClient, listKey, { groceryIds: payload.groceryIds }),
   });
 
   useRealtimeSubscription<Payload<"recurringCreated">>(trpc.groceries.onRecurringCreated, {
@@ -92,15 +67,11 @@ export function useGroceriesSubscription() {
 
         const { grocery: newGrocery, recurringGrocery: newRecurring } = payload;
 
-        const groceries = prev.groceries.some((g) => g.id === newGrocery.id)
-          ? prev.groceries.map((g) => (g.id === newGrocery.id ? newGrocery : g))
-          : applyCreatedGroceriesToCache(prev.groceries, [newGrocery]);
-
-        const recurringGroceries = prev.recurringGroceries.some((r) => r.id === newRecurring.id)
-          ? prev.recurringGroceries.map((r) => (r.id === newRecurring.id ? newRecurring : r))
-          : [newRecurring, ...prev.recurringGroceries];
-
-        return { ...prev, groceries, recurringGroceries };
+        return {
+          ...prev,
+          groceries: applyCreatedGroceriesToCache(prev.groceries, [newGrocery]),
+          recurringGroceries: upsertServerRows(prev.recurringGroceries, [newRecurring]),
+        };
       });
     },
   });
@@ -115,33 +86,19 @@ export function useGroceriesSubscription() {
 
         return {
           ...prev,
-          groceries: prev.groceries.map((g) => (g.id === updatedGrocery.id ? updatedGrocery : g)),
-          recurringGroceries: prev.recurringGroceries.map((r) =>
-            r.id === updatedRecurring.id ? updatedRecurring : r
-          ),
+          groceries: mergeServerRows(prev.groceries, [updatedGrocery]),
+          recurringGroceries: mergeServerRows(prev.recurringGroceries, [updatedRecurring]),
         };
       });
     },
   });
 
-  // Only the recurring definition is removed here. When linked groceries are
-  // deleted along with it, the server emits a separate "deleted" event; when
-  // the recurring is merely detached, the groceries live on and arrive via
-  // "updated" with recurringGroceryId cleared.
+  // The definition and the lines' links to it go; linked groceries deleted along with it
+  // come in their own "deleted" event.
   useRealtimeSubscription<Payload<"recurringDeleted">>(trpc.groceries.onRecurringDeleted, {
     ...live,
-    onEvent: (payload) => {
-      queryClient.setQueryData<GroceriesData>(listKey, (prev) => {
-        if (!prev) return prev;
-
-        return {
-          ...prev,
-          recurringGroceries: prev.recurringGroceries.filter(
-            (r) => r.id !== payload.recurringGroceryId
-          ),
-        };
-      });
-    },
+    onEvent: (payload) =>
+      removeGone(queryClient, listKey, { recurringIds: [payload.recurringGroceryId] }),
   });
 
   // A write of this member that failed outside the app, such as through the API (scope `user`).

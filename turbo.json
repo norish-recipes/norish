@@ -17,6 +17,16 @@
     "UPLOADS_DIR",
     "YT_DLP_BIN_DIR"
   ],
+  "boundaries": {
+    "tags": {
+      "foundation": {
+        "dependencies": { "deny": ["@norish/db", "@norish/auth", "@norish/queue", "@norish/trpc"] }
+      },
+      "db": { "dependencies": { "deny": ["@norish/auth", "@norish/queue", "@norish/trpc"] } },
+      "auth": { "dependencies": { "deny": ["@norish/queue", "@norish/trpc"] } },
+      "queue": { "dependencies": { "deny": ["@norish/trpc"] } }
+    }
+  },
   "tasks": {
     "topo": {
       "dependsOn": ["^topo"],

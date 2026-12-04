@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { settled, wentThrough } from "../offline/settled";
-import { usePlatform } from "../platform/platform";
+import { toastFailure, usePlatform } from "../platform/platform";
 import { useTRPC } from "../trpc";
 import { projectedMutation } from "../trpc/projected-mutation";
 
@@ -26,11 +26,13 @@ export function useUserMutations() {
   const rereadUsers = () =>
     void queryClient.invalidateQueries({ queryKey: trpc.admin.users.list.queryKey() });
   const refused = (error: { message: string }) =>
-    toast.show({
-      severity: "danger",
-      title: toast.translate("common.errors.operationFailed"),
-      description: error.message,
-    });
+    toastFailure(toast, error, () =>
+      toast.show({
+        severity: "danger",
+        title: toast.translate("common.errors.operationFailed"),
+        description: error.message,
+      })
+    );
 
   const setAdmin = useMutation(
     trpc.admin.users.setAdminStatus.mutationOptions({ onSuccess: rereadUsers, onError: refused })

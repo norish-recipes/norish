@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import type { LibrarySuggestionsDTO } from "@norish/shared/contracts";
-import { MAX_FILTER_INGREDIENTS, SUGGEST_TEXT_MAX } from "@norish/shared/contracts/zod";
+import { MAX_FILTER_INGREDIENTS } from "@norish/shared/contracts/zod";
 
 import type { FieldState } from "../utils/search-field";
 import { fieldStep, FRESH_FIELD } from "../utils/search-field";
 import { searchView, showsResults } from "../utils/search-state";
 import {
+  byMatch,
   matchingCategories,
   narrowPatch,
   narrowRows,
-  suggestionsExcept,
   suggestionText,
 } from "../utils/search-suggestions";
 
@@ -48,25 +48,6 @@ describe("suggestion text", () => {
   });
 });
 
-describe("what the suggestions leave out", () => {
-  it("names the applied Ingredients and Tags, so the server caps what is left", () => {
-    expect(suggestionsExcept({ ingredients: ["chicken"], searchTags: ["Soup"] })).toEqual({
-      exceptIngredientIds: ["chicken"],
-      exceptTags: ["Soup"],
-    });
-  });
-
-  it("stays within what the server takes; the rows still drop the rest", () => {
-    const tags = Array.from({ length: MAX_FILTER_INGREDIENTS + 5 }, (_, i) => `tag ${i}`);
-    const except = suggestionsExcept({
-      ingredients: [],
-      searchTags: ["a".repeat(SUGGEST_TEXT_MAX + 1), ...tags],
-    });
-
-    expect(except.exceptTags).toEqual(tags.slice(0, MAX_FILTER_INGREDIENTS));
-  });
-});
-
 describe("the rows to narrow to", () => {
   it("lists Ingredients, then Tags, then Categories, with an Ingredient in the reader's language", () => {
     expect(rows(none, { locale: "nl" })).toEqual([
@@ -90,24 +71,6 @@ describe("the rows to narrow to", () => {
 
   it("has none before the suggestions arrive", () => {
     expect(rows(none, { suggestions: undefined })).toEqual([]);
-  });
-
-  it("leaves out an entry that is already a chip, whatever its case", () => {
-    const left = rows({
-      ingredients: ["chicken"],
-      searchTags: ["Chicken"],
-      categories: ["chicken DINNER"],
-    });
-
-    expect(left).toEqual([
-      {
-        kind: "ingredient",
-        id: "chickpea",
-        name: "Chickpea",
-        food: { name: "Chickpea", localeNames: {} },
-      },
-      { kind: "tag", name: "Chicken curry" },
-    ]);
   });
 
   it("offers no Ingredient at the limit of Ingredient chips, and still Tags and Categories", () => {
@@ -233,16 +196,35 @@ describe("matching Categories by their shown label", () => {
   it("matches nothing for text with no word", () => {
     expect(matchingCategories(names, "  ", label)).toEqual([]);
   });
+});
 
-  it("takes out an applied Category before the cap, so a fourth match fills its row", () => {
-    const four = { ...suggestions, categories: ["Dinner", "Dessert", "Drinks", "Dips"] };
-    const shown = (applied: string[]) =>
-      rows(
-        { ...none, categories: applied },
-        { suggestions: four, text: "d", categoryLabel: (n) => n }
-      ).flatMap((row) => (row.kind === "category" ? [row.name] : []));
+describe("ordering typing suggestions by the match rule", () => {
+  const same = (text: string) => text;
 
-    expect(shown([])).toEqual(["Dinner", "Dessert", "Drinks"]);
-    expect(shown(["dessert"])).toEqual(["Dinner", "Drinks", "Dips"]);
+  it("puts word starts before slips and inside matches, and rows it does not match last", () => {
+    const rows = ["Spicy wings", "Bachicken", "Chicken thighs", "Korean Fried Chicken"];
+
+    expect(byMatch("chick", rows, same)).toEqual([
+      "Chicken thighs",
+      "Korean Fried Chicken",
+      "Bachicken",
+      "Spicy wings",
+    ]);
+  });
+
+  it("puts the row named as typed first, so a filled row leads", () => {
+    const rows = ["Korean Fried Chicken Wings", "korean fried chicken"];
+
+    expect(byMatch("Korean Fried Chicken", rows, same)).toEqual([
+      "korean fried chicken",
+      "Korean Fried Chicken Wings",
+    ]);
+  });
+
+  it("names a row as typed by the match rule's fold, a final sigma as any other", () => {
+    expect(byMatch("σάλτσασ", ["σάλτσας με ρύζι", "σάλτσας"], same)).toEqual([
+      "σάλτσας",
+      "σάλτσας με ρύζι",
+    ]);
   });
 });

@@ -234,7 +234,7 @@ describe("recurrence/parser yearly", () => {
   });
 });
 
-describe("recurrence/parser German, Polish, Russian, Finnish, Norwegian, Bulgarian, Portuguese, Swedish and Arabic", () => {
+describe("recurrence/parser across shipped locales", () => {
   const config = defaultRecurrenceConfig as RecurrenceConfig;
 
   it.each([
@@ -274,6 +274,10 @@ describe("recurrence/parser German, Polish, Russian, Finnish, Norwegian, Bulgari
     ["melk كل أسبوعين", "ar", { rule: "week", interval: 2 }],
     ["melk شهريًا", "ar", { rule: "month", interval: 1 }],
     ["melk كل سنة", "ar", { rule: "year", interval: 1 }],
+    ["melk každý týden v pondělí", "cs", { rule: "week", interval: 1, weekday: 1 }],
+    ["melk každý druhý pátek", "cs", { rule: "week", interval: 2, weekday: 5 }],
+    ["melk každé 3 měsíce", "cs", { rule: "month", interval: 3 }],
+    ["melk obden", "cs", { rule: "day", interval: 2 }],
     // Spanish is read first and knows "a cada" too, so nothing is left behind.
     ["melk a cada 2 semanas", "es", { rule: "week", interval: 2 }],
   ])("parses %s", (text, locale, pattern) => {

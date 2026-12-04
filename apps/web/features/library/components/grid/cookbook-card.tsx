@@ -1,10 +1,12 @@
 "use client";
 
 import type { MouseEvent } from "react";
-import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import CookbookCover from "@/components/cookbooks/cookbook-cover";
 import { CookbookIconSolid } from "@/components/cookbooks/cookbook-icon";
+import { CardFacts } from "@/components/recipes/card-facts";
+import { SharedFromChip } from "@/components/shared/household-mark";
 import {
   CookbookAddRecipesPanel,
   CookbookEditPanel,
@@ -22,10 +24,9 @@ import { Button, Card, Tooltip } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { CookbookSummaryDTO } from "@norish/shared/contracts";
-import { ownerAllows, useRecipePermissions } from "@norish/shared-react/reader";
+import { useRights } from "@norish/shared-react/reader";
 import { allergenSet, formatMinutesHM, isAllergenTag } from "@norish/shared/lib/helpers";
 
-import { CardFacts } from "./card-facts";
 import {
   CookbookAllergenChips,
   CookbookMetadata,
@@ -67,7 +68,8 @@ function CookbookCardComponent({
   const pathname = usePathname();
   const rowRef = useRef<SwipeableRowRef>(null);
   const t = useTranslations("recipes.cookbooks");
-  const { canEditRecipe, canDeleteRecipe } = useRecipePermissions();
+  // Cookbooks answer to the recipe permission policy (ADR-0027).
+  const { canEdit, canDelete, sharedFrom } = useRights().of(cookbook);
   const [rowOpen, setRowOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   // The edit panel reads this cookbook's members, and cards are virtualized:
@@ -78,63 +80,54 @@ function CookbookCardComponent({
   const addMounted = useMountedOnceOpened(addOpen);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  // Cookbooks answer to the recipe permission policy, so the same two
-  // predicates the recipe card uses decide the menu here (ADR-0027).
-  const canEdit = ownerAllows(cookbook.userId, canEditRecipe);
-  const canDelete = ownerAllows(cookbook.userId, canDeleteRecipe);
-
-  const open = useCallback(() => {
+  const open = () => {
     if (!rowOpen) router.push(withOrigin(`/cookbooks/${cookbook.id}`, pathname));
-  }, [router, cookbook.id, rowOpen, pathname]);
+  };
 
-  const stopParentActivation = useCallback((event: MouseEvent) => {
+  const stopParentActivation = (event: MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
-  }, []);
+  };
 
-  const handleDelete = useCallback(() => {
+  const handleDelete = () => {
     setDeleteOpen(false);
     rowRef.current?.triggerDeleteAnimation(() => {
       onDelete({ id: cookbook.id, version: cookbook.version });
     });
-  }, [onDelete, cookbook.id, cookbook.version]);
+  };
 
-  const actions: SwipeAction[] = useMemo(() => {
-    const list: SwipeAction[] = [];
+  const actions: SwipeAction[] = [];
 
-    if (canEdit) {
-      list.push({
-        key: "add",
-        icon: PlusIcon,
-        color: "warning",
-        onPress: () => setAddOpen(true),
-        label: t("addRecipes"),
-      });
-    }
+  if (canEdit) {
+    actions.push({
+      key: "add",
+      icon: PlusIcon,
+      color: "warning",
+      onPress: () => setAddOpen(true),
+      label: t("addRecipes"),
+    });
+  }
 
-    if (canEdit) {
-      list.push({
-        key: "edit",
-        icon: PencilSquareIcon,
-        color: "accent",
-        onPress: () => setEditOpen(true),
-        label: t("editTitle"),
-      });
-    }
+  if (canEdit) {
+    actions.push({
+      key: "edit",
+      icon: PencilSquareIcon,
+      color: "accent",
+      onPress: () => setEditOpen(true),
+      label: t("editTitle"),
+    });
+  }
 
-    if (canDelete) {
-      list.push({
-        key: "delete",
-        icon: TrashIcon,
-        color: "danger",
-        onPress: () => setDeleteOpen(true),
-        primary: false,
-        label: t("deleteTitle"),
-      });
-    }
-
-    return list;
-  }, [canEdit, canDelete, t]);
+  if (canDelete) {
+    actions.push({
+      key: "delete",
+      icon: TrashIcon,
+      color: "danger",
+      onPress: () => setDeleteOpen(true),
+      primary: false,
+      label: t("deleteTitle"),
+    });
+  }
 
   /*
    * The facts a cookbook derives from its members, read in one place and with
@@ -161,10 +154,7 @@ function CookbookCardComponent({
   // Only the reader's own allergens, not every tag the members carry: a
   // cookbook is a set of other people's recipes and the warning is the part
   // worth the space.
-  const allergens = useMemo(
-    () => memberTags.filter((tag) => isAllergenTag(tag, allergySet)),
-    [memberTags, allergySet]
-  );
+  const allergens = memberTags.filter((tag) => isAllergenTag(tag, allergySet));
   const optionsButton = (
     <div className="hidden md:block" role="presentation" onClick={stopParentActivation}>
       <Tooltip delay={0}>
@@ -233,6 +223,13 @@ function CookbookCardComponent({
     </div>
   );
 
+  // Another household's cookbook, marked where a recipe's heart would be.
+  const sharedMark = sharedFrom ? (
+    <div className="absolute top-2 left-2 z-20">
+      <SharedFromChip household={sharedFrom} />
+    </div>
+  ) : null;
+
   /**
    * The mark that says this row is a cookbook rather than a recipe.
    *
@@ -276,6 +273,7 @@ function CookbookCardComponent({
                   images={cookbook.coverImages}
                   title={cookbook.title}
                 />
+                {sharedMark}
               </div>
 
               <Card.Content className="relative flex h-full min-w-0 flex-1 flex-col justify-center py-3 pr-4 pl-4 md:pr-12">
@@ -328,6 +326,7 @@ function CookbookCardComponent({
                 title={cookbook.title}
               />
               {coverMetadata}
+              {sharedMark}
               {allergens.length > 0 && (
                 <div className="absolute inset-x-0 bottom-0 z-30 flex flex-wrap gap-2 overflow-hidden p-2">
                   <CookbookAllergenChips allergens={allergens} chipClassName="shadow-md" />
@@ -417,9 +416,9 @@ const CookbookCard = memo(CookbookCardComponent, (previous, next) => {
     (a.id === b.id &&
       a.title === b.title &&
       a.version === b.version &&
-      // The owner decides whether this card offers Rename and Delete at all,
-      // so an ownership change — a cookbook becoming Orphaned — has to redraw.
-      a.userId === b.userId &&
+      // The household decides whether this card offers Rename and Delete at all,
+      // so a cookbook moving with its Owner has to redraw.
+      a.householdId === b.householdId &&
       a.memberCount === b.memberCount &&
       a.totalMinutes === b.totalMinutes &&
       a.minServings === b.minServings &&

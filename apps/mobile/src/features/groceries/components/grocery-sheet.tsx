@@ -5,7 +5,7 @@ import { Card, CardRow } from "@/components/card";
 import { destructiveAction } from "@/components/modal-header";
 import { Sheet, SheetBody } from "@/components/sheet";
 import { useResolvedColorScheme } from "@/hooks/use-resolved-color-scheme";
-import { useIntl } from "react-intl";
+import { useText } from "@/lib/i18n/use-text";
 
 import type { AisleDto, StoreDto } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
@@ -42,6 +42,7 @@ export function GrocerySheet({
   onConfirmDetected,
   onRepeat,
   trailingRows,
+  keyboardBar,
   actions,
 }: {
   /** The testID prefix: `<name>-sheet`. */
@@ -68,17 +69,18 @@ export function GrocerySheet({
   onConfirmDetected: () => void;
   onRepeat: (pattern: RecurrencePattern | null) => void;
   trailingRows?: ReactNode;
+  /** The sheet's bottom row, after the body: directly above the keyboard. */
+  keyboardBar?: ReactNode;
   /** The form view's header: its confirm, Save, and any other actions. */
   actions: SheetActions;
 }) {
-  const intl = useIntl();
   const recurrence = useRecurrenceLabel();
   const [step, setStep] = useState<Step>("form");
   const afterKeyboard = useAfterKeyboard();
   // The form's field holds the keyboard; a step shows once it is down.
   const setView = (next: Step) => afterKeyboard(() => setStep(next));
   const [draft, setDraft] = useState<RecurrencePattern | null>(null);
-  const text = (id: string) => intl.formatMessage({ id });
+  const text = useText();
   const store = stores.find((candidate) => candidate.id === storeId) ?? null;
   const scheme = useResolvedColorScheme();
   const dot = (color: string) => storeColorIn(scheme, color);
@@ -147,6 +149,7 @@ export function GrocerySheet({
             {trailingRows}
           </Card>
         </SheetBody>
+        {keyboardBar}
       </Sheet>
     ),
     repeat: (

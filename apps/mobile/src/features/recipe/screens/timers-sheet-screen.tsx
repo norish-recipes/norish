@@ -36,11 +36,7 @@ export function TimersSheetScreen() {
                 const cook = cookModeRoute(timer.recipeId, timer.stepIndex);
 
                 // UIKit cannot present cook mode while the sheet is still leaving.
-                openAfterSheet(
-                  sheet,
-                  () => router.back(),
-                  () => router.push(cook)
-                );
+                openAfterSheet(sheet, () => router.push(cook));
               }}
             />
           </Card>

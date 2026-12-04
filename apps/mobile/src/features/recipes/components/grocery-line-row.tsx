@@ -64,7 +64,7 @@ export function GroceryLineRow({
       {canKeep ? (
         <IconButton
           icon="file-tray-full-outline"
-          label={intl.formatMessage({ id: "groceries.panel.weKeepThis" })}
+          label={intl.formatMessage({ id: "groceries.pantry.add" })}
           testID={`${testID}-keep`}
           onPress={onKeep}
         />

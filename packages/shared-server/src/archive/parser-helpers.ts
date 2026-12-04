@@ -55,29 +55,6 @@ export function sumMinutes(...minutes: Array<number | undefined>): number | unde
 }
 
 /**
- * Parse a nutrition value string to a number.
- * Handles values like "300", "300 kcal", "25g", "25 grams", etc.
- */
-export function parseNutritionValue(value: string | null | undefined): number | null {
-  if (value == null) return null;
-
-  const str = value.toString().trim();
-
-  if (!str) return null;
-
-  // Extract numeric portion (handles "300 kcal", "25g", "25 grams", etc.)
-  const match = str.match(/^[\d.,]+/);
-
-  if (match) {
-    const parsed = parseFloat(match[0].replace(",", "."));
-
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-
-  return null;
-}
-
-/**
  * Hand each line the food it resolves from, past the insert schema, which
  * knows nothing of it: the resolver reads it (`foodTexts` in
  * `withResolvedIngredients`) and it is never stored.
@@ -94,6 +71,14 @@ export function withLineFoodTexts(
       return text ? { ...line, foodTexts: [text] } : line;
     }),
   };
+}
+
+/** The DTO without each list its source does not carry, so an overwrite keeps the recipe's own;
+ * no foreign format carries Cuisines. */
+export function carriedLists(dto: FullRecipeInsertDTO, carries: boolean): FullRecipeInsertDTO {
+  const { tags, categories, cuisines: _cuisines, ...rest } = dto;
+
+  return carries ? { ...rest, tags, categories } : rest;
 }
 
 /**
@@ -296,3 +281,6 @@ export async function buildRecipeDTO(input: RecipeParseInput): Promise<FullRecip
 
   return parsed.data;
 }
+
+/** An archive entry that could not be read; the import counts it and goes on. */
+export type ArchiveEntryError = { fileName: string; parseError: string };

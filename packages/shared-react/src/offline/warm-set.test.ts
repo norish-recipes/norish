@@ -49,9 +49,11 @@ function answers(): Record<string, Answer> {
     "cookbooks.forRecipe": () => [{ id: "c1", title: "Cookbook c1" }],
     "recipes.get": ({ id }) => ({ id }),
     "groceries.list": () => ({ groceries: [{ id: "g1" }] }),
+    "groceries.names": () => ["Milk"],
     "stores.list": () => [],
     "stores.aisleLinks": () => [],
     "pantry.list": () => [],
+    "lists.list": () => [{ id: "e1", name: "Quick", instance: false }],
     "user.getDevicePreferences": () => ({ phone: { groceryViewMode: "recipe" }, desktop: {} }),
     "calendar.listItems": () => [],
   };
@@ -130,11 +132,18 @@ describe("WarmSet", () => {
     expect(queryClient.getQueryData([["groceries", "list"], { type: "query" }])).toEqual({
       groceries: [{ id: "g1" }],
     });
+    expect(queryClient.getQueryData([["groceries", "names"], { type: "query" }])).toEqual(["Milk"]);
     expect(queryClient.getQueryData([["stores", "list"], { type: "query" }])).toEqual([]);
     // The reader's Device Preferences, so Offline start-up draws them.
     expect(
       queryClient.getQueryData([["user", "getDevicePreferences"], { type: "query" }])
     ).toMatchObject({ phone: { groceryViewMode: "recipe" } });
+    // The Tag, Cuisine and Category lists, so the recipe editor has choices Offline.
+    for (const kind of ["tag", "cuisine", "category"]) {
+      expect(
+        queryClient.getQueryData([["lists", "list"], { input: { kind }, type: "query" }])
+      ).toEqual([{ id: "e1", name: "Quick", instance: false }]);
+    }
     // Everything warmed is held as long as the offline cache itself.
     for (const query of queryClient.getQueryCache().getAll()) {
       expect(query.gcTime, query.queryHash).toBe(CACHE_MAX_AGE_MS);

@@ -1,8 +1,8 @@
 import { defineConfig } from "eslint/config";
 
-import { baseConfig } from "../../tooling/eslint/base.ts";
-import { restrictFeatures, restrictTRPC } from "../../tooling/eslint/features.ts";
-import { compiledReactConfig, reactConfig } from "../../tooling/eslint/react.ts";
+import { baseConfig } from "@norish/eslint-config/base";
+import { restrictFeatures, restrictTRPC } from "@norish/eslint-config/features";
+import { compiledReactConfig, reactConfig } from "@norish/eslint-config/react";
 
 export default defineConfig(
   {

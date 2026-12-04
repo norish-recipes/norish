@@ -17,9 +17,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { TimerKeywordsConfig } from "@norish/config/zod/server-config";
 import { seedDefaultTimerKeywords } from "@norish/api/startup/seed-config";
 import { ServerConfigKeys } from "@norish/config/zod/server-config";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { deleteConfig, getConfig, setConfig } from "@norish/db/repositories/server-config";
-
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
 
 describe("Timer Keywords Configuration - Seeding & Override Behavior", () => {
   let testUserId: string;

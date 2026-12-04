@@ -13,9 +13,9 @@ import { GitHubIcon } from "../icons";
 import { SelfHostCompose } from "../self-host-compose";
 
 const facts: { icon: ReactNode; title: string; detail: string }[] = [
-  { icon: <SignalSlashIcon />, title: "Works offline", detail: "Syncs when you reconnect" },
+  { icon: <SignalSlashIcon />, title: "Works offline", detail: "Changes sync when you reconnect" },
   { icon: <LockClosedIcon />, title: "Sign in your way", detail: "OIDC, GitHub, Google, email" },
-  { icon: <GlobeAltIcon />, title: "17 languages", detail: "From Arabic to Ukrainian" },
+  { icon: <GlobeAltIcon />, title: "18 languages", detail: "From Arabic to Ukrainian" },
 ];
 
 const footerLinks = [
@@ -44,7 +44,7 @@ export function SelfHost() {
             Free and open source.
           </h2>
           <p className="max-w-[36ch] text-lg text-pretty opacity-85">
-            Your kitchen on your server. One compose file and it is running.
+            Your kitchen on your server. Run it with one compose file.
           </p>
           <div className="flex flex-wrap gap-3">
             <a className={button.onAccent} href={links.selfHost}>
@@ -78,15 +78,28 @@ export function SelfHost() {
         ))}
       </ul>
 
-      <footer className="border-accent-deep mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 border-t px-4 pt-10 pb-14 sm:px-10">
-        <BrandLogo cream height={40} width={149} />
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-7 gap-y-3 text-[0.9375rem]">
-          {footerLinks.map((link) => (
-            <a key={link.label} className="hover:underline" href={link.href}>
-              {link.label}
-            </a>
-          ))}
-        </nav>
+      <footer className="border-accent-deep mx-auto flex max-w-6xl flex-col gap-6 border-t px-4 pt-10 pb-14 sm:px-10">
+        <div className="flex flex-wrap items-center justify-between gap-6">
+          <BrandLogo cream height={40} width={149} />
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-7 gap-y-3 text-[0.9375rem]">
+            {footerLinks.map((link) => (
+              <a key={link.label} className="hover:underline" href={link.href}>
+                {link.label}
+              </a>
+            ))}
+          </nav>
+        </div>
+        <p className="text-sm opacity-80">
+          Hosting sponsored by{" "}
+          <a
+            className="underline decoration-current/50 underline-offset-2 hover:decoration-current"
+            href={links.simafri}
+            rel="sponsored"
+          >
+            Simafri
+          </a>{" "}
+          (managed VPS)
+        </p>
       </footer>
     </section>
   );

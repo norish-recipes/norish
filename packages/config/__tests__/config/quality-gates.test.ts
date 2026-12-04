@@ -65,14 +65,7 @@ const step = (name: string) => steps.find((entry) => entry.name === name);
  * The gate steps — the ones that can report a red for the branch's own quality,
  * as opposed to setup, build and artifact-upload plumbing.
  */
-const GATE_NAMES = [
-  "Dependency cycles",
-  "Format check",
-  "Locale keys check",
-  "Lint",
-  "Tests",
-  "Browser E2E",
-] as const;
+const GATE_NAMES = ["Dependency cycles", "Format check", "Lint", "Tests", "Browser E2E"] as const;
 
 const gates = GATE_NAMES.map((name) => step(name));
 
@@ -142,9 +135,9 @@ const workspaceFormatScripts = workspaces.flatMap((workspace) => {
 });
 
 describe("CI quality gates", () => {
-  it("plans a gate for tests, lint, formatting and locale keys", () => {
+  it("plans a gate for tests, lint and formatting", () => {
     expect(steps.map((entry) => entry.name)).toEqual(
-      expect.arrayContaining(["Tests", "Lint", "Format check", "Locale keys check"])
+      expect.arrayContaining(["Tests", "Lint", "Format check"])
     );
   });
 

@@ -1,13 +1,14 @@
+import type { TabScroll } from "@/lib/use-tab-scroll";
 import type { ReactNode } from "react";
 import React from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { Card, CardRow } from "@/components/card";
 import { CardPhoto } from "@/components/card-photo";
 import { HighlightedText } from "@/components/highlighted-text";
+import { Ionicons } from "@/components/icon";
 import { IngredientIcon, IngredientIconSlots } from "@/components/ingredient-icon";
 import { Section } from "@/components/section";
 import { useTokenColor } from "@/hooks/use-token-color";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { Skeleton } from "heroui-native";
 import { useIntl } from "react-intl";
 
@@ -17,7 +18,15 @@ import { usePlatform } from "@norish/shared-react/platform";
 import { recipeCardFacts } from "@norish/shared-react/recipes";
 
 import type { NarrowRow } from "../utils/search-suggestions";
-import { narrowRowKey, RECIPE_SUGGESTIONS } from "../utils/search-suggestions";
+import {
+  matchesTyped,
+  narrowRowKey,
+  narrowRowName,
+  RECIPE_SUGGESTIONS,
+  suggestionText,
+} from "../utils/search-suggestions";
+import { FillArrow } from "./fill-arrow";
+import { SearchScroll } from "./search-scroll";
 
 const TYPE_LABELS = {
   ingredient: "recipes.search.typeIngredient",
@@ -69,11 +78,16 @@ function SuggestionSection({
 function RecipeRow({
   recipe,
   search,
+  fillable,
   first,
+  onFill,
 }: {
   recipe: RecipeDashboardDTO;
   search: string;
+  /** Whether a row of this name gets the ↖ for the field's text now. */
+  fillable: (name: string) => boolean;
   first: boolean;
+  onFill: (text: string) => void;
 }) {
   const intl = useIntl();
   const { navigation } = usePlatform();
@@ -90,6 +104,15 @@ function RecipeRow({
       label={<HighlightedText search={search} text={recipe.name} />}
       media={<CardPhoto className="size-10 overflow-hidden rounded-xl" image={recipe.image} />}
       testID={`search-suggestion-recipe-${recipe.id}`}
+      after={
+        fillable(recipe.name) ? (
+          <FillArrow
+            label={intl.formatMessage({ id: "common.completions.fill" }, { text: recipe.name })}
+            testID={`search-fill-recipe-${recipe.id}`}
+            onPress={() => onFill(recipe.name)}
+          />
+        ) : undefined
+      }
       chevron={false}
       onPress={() => navigation.toRecipe(recipe.id)}
     />
@@ -99,25 +122,37 @@ function RecipeRow({
 function NarrowRowView({
   row,
   search,
+  fillable,
   first,
   onNarrow,
+  onFill,
 }: {
   row: NarrowRow;
   search: string;
+  fillable: (name: string) => boolean;
   first: boolean;
   onNarrow: (row: NarrowRow) => void;
+  onFill: (text: string) => void;
 }) {
   const intl = useIntl();
   const muted = useTokenColor("muted");
+  const name = narrowRowName(row);
 
   return (
     <CardRow
+      after={
+        fillable(name) ? (
+          <FillArrow
+            label={intl.formatMessage({ id: "common.completions.fill" }, { text: name })}
+            testID={`search-fill-${narrowRowKey(row)}`}
+            onPress={() => onFill(name)}
+          />
+        ) : undefined
+      }
       chevron={false}
       first={first}
       hint={intl.formatMessage({ id: TYPE_LABELS[row.kind] })}
-      label={
-        <HighlightedText search={search} text={row.kind === "category" ? row.label : row.name} />
-      }
+      label={<HighlightedText search={search} text={name} />}
       leading={
         row.kind === "ingredient" ? (
           <IngredientIcon ingredientId={row.id} size={28} />
@@ -147,7 +182,9 @@ export function TypingSuggestions({
   recipes,
   narrowRows,
   searchWords,
+  scroll,
   onConfirm,
+  onFill,
   onNarrow,
 }: {
   text: string;
@@ -156,20 +193,25 @@ export function TypingSuggestions({
   narrowRows: NarrowRow[];
   /** The text the suggestions were asked for, which the hits are highlighted by. */
   searchWords: string;
+  scroll: TabScroll;
   onConfirm: () => void;
+  /** The ↖ on a row: its whole text goes in the field, nothing searched or added. */
+  onFill: (text: string) => void;
   onNarrow: (row: NarrowRow) => void;
 }) {
   const intl = useIntl();
   const accent = useTokenColor("accent-text");
+  // Rows asked for the field's text all fill; rows left from older text only when they still match.
+  const fillable = (name: string) =>
+    searchWords === suggestionText(text) || matchesTyped(text, name);
 
   // No other surface has read these foods' icons yet.
   useIngredientIcons(narrowRows.flatMap((row) => (row.kind === "ingredient" ? [row.id] : [])));
 
   return (
-    <ScrollView
+    <SearchScroll
       contentContainerClassName="gap-4.5 px-5 pt-5 pb-96"
-      contentInsetAdjustmentBehavior="automatic"
-      keyboardShouldPersistTaps="handled"
+      scroll={scroll}
       testID="search-typing"
     >
       <Card surface>
@@ -190,7 +232,14 @@ export function TypingSuggestions({
       >
         <Card surface>
           {recipes.map((recipe, index) => (
-            <RecipeRow key={recipe.id} first={index === 0} recipe={recipe} search={searchWords} />
+            <RecipeRow
+              key={recipe.id}
+              first={index === 0}
+              recipe={recipe}
+              search={searchWords}
+              fillable={fillable}
+              onFill={onFill}
+            />
           ))}
         </Card>
       </SuggestionSection>
@@ -210,12 +259,14 @@ export function TypingSuggestions({
                 first={index === 0}
                 row={row}
                 search={searchWords}
+                fillable={fillable}
+                onFill={onFill}
                 onNarrow={onNarrow}
               />
             ))}
           </Card>
         </IngredientIconSlots>
       </SuggestionSection>
-    </ScrollView>
+    </SearchScroll>
   );
 }

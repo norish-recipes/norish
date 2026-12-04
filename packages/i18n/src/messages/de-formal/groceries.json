@@ -15,8 +15,7 @@
     "views": "Einkaufsansichten"
   },
   "empty": {
-    "title": "Ihre Einkaufsliste wartet",
-    "description": "Nutzen Sie den Button \"Eintrag hinzufügen\" oben, um zu beginnen.",
+    "title": "Noch nichts auf der Einkaufsliste",
     "manual": "Manuelle Einträge"
   },
   "item": {
@@ -54,7 +53,6 @@
     },
     "confirmDelete": "Möchten Sie {storeName} wirklich löschen?",
     "noStoresYet": "Noch keine Geschäfte",
-    "createStoreHint": "Erstellen Sie ein Geschäft, um Ihre Einkaufsliste zu organisieren",
     "hasItems": "Dieses Geschäft hat {count} Eintrag.",
     "hasItemsPlural": "Dieses Geschäft hat {count} Einträge.",
     "whatToDo": "Was möchten Sie mit ihnen tun?",
@@ -88,7 +86,6 @@
     "aisleDuplicate": "Dieses Geschäft hat bereits einen Gang mit diesem Namen"
   },
   "pantry": {
-    "hint": "Zutaten, die Sie schon zu Hause haben.",
     "empty": "Noch nichts in Ihrer Vorratskammer",
     "unavailable": "Ihre Vorratskammer konnte nicht gelesen werden. Es hat sich nichts geändert; versuchen Sie es erneut, wenn Sie wieder online sind.",
     "fieldLabel": "Lebensmittel suchen oder hinzufügen",
@@ -98,16 +95,15 @@
     "fromCatalogue": "Lebensmittel hinzufügen",
     "addFood": "{name} zur Vorratskammer hinzufügen",
     "putOnTheList": "Zur Einkaufsliste hinzufügen",
-    "onTheList": "Auf der Liste",
-    "putOnTheListToast": "{name} steht auf der Liste",
-    "undo": "Rückgängig",
+    "onTheList": "Auf der Einkaufsliste",
     "keepFailed": "{name} konnte nicht zur Vorratskammer hinzugefügt werden",
     "fromYourRecipes": "Aus Ihren Rezepten",
     "fromYourRecipesHint": "Meistverwendete Zutaten",
     "inRecipes": "{count, plural, one {in # Rezept} other {in # Rezepten}}",
     "showMore": "Mehr anzeigen",
     "inYourPantry": "In Ihrer Vorratskammer",
-    "offlineDetails": "Die Details eines Lebensmittels öffnen sich, sobald Sie wieder online sind."
+    "notInYourPantry": "Nicht in Ihrer Vorratskammer",
+    "notInGroceries": "Nicht auf der Einkaufsliste"
   },
   "panel": {
     "addTitle": "Einkauf hinzufügen",
@@ -134,7 +130,6 @@
     "noAisle": "Kein Gang",
     "toBuy": "Einzukaufen",
     "inPantry": "In Ihrer Vorratskammer",
-    "weKeepThis": "Haben wir immer",
     "keepFailed": "Das konnte nicht zur Vorratskammer hinzugefügt werden"
   },
   "picker": {
@@ -153,6 +148,7 @@
     "cannotSearchHint": "Norish konnte aus dem Shop-Link von {store} keine Suchseite lesen. Korrigieren Sie ihn unter Shops verwalten, dann folgen die Preise.",
     "packAmount": "Menge pro Packung",
     "packUnit": "Einheit",
+    "noUnit": "Keine Einheit",
     "productPage": "Produktseite",
     "invalidUrl": "Geben Sie eine Webadresse ein, wie https://www.dirk.nl/…",
     "invalidPack": "Geben Sie Menge und Einheit ein, oder keines von beiden",
@@ -185,7 +181,6 @@
     "viewByStore": "Nach Geschäft",
     "viewByRecipe": "Nach Rezept",
     "listSettings": "Listeneinstellungen",
-    "emptyHint": "Fügen Sie Einträge mit der Schaltfläche unten hinzu.",
     "addTitle": "Einkäufe hinzufügen",
     "editTitle": "Einkauf bearbeiten",
     "store": "Geschäft",

@@ -3,6 +3,7 @@
 import "@formatjs/intl-displaynames/polyfill-force.js";
 import "@formatjs/intl-displaynames/locale-data/ar.js";
 import "@formatjs/intl-displaynames/locale-data/bg.js";
+import "@formatjs/intl-displaynames/locale-data/cs.js";
 import "@formatjs/intl-displaynames/locale-data/da.js";
 import "@formatjs/intl-displaynames/locale-data/de.js";
 import "@formatjs/intl-displaynames/locale-data/en.js";

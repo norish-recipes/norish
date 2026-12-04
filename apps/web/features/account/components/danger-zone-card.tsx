@@ -34,15 +34,12 @@ export default function DangerZoneCard() {
             {t("deleteModal.confirmButton")}
           </ActionButton>
         }
-        headerClassName="text-danger"
+        danger
         isOpen={showAccountDeleteModal}
-        title={t("deleteModal.title")}
+        title={t("title")}
         onOpenChange={setShowAccountDeleteModal}
       >
-        <p className="text-danger mb-2 font-semibold">{t("deleteModal.permanentWarning")}</p>
-        <p>{t("deleteModal.dataWarning")}</p>
-        <p className="mt-2">{t("deleteModal.recipesNote")}</p>
-        <p className="mt-2">{t("deleteModal.adminNote")}</p>
+        <p>{t("description")}</p>
       </ConfirmModal>
     </>
   );

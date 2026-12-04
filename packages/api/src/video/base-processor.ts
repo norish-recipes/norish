@@ -36,16 +36,21 @@ export abstract class BaseVideoProcessor implements VideoProcessor {
    */
   protected async getMetadata(
     url: string,
-    tokens?: SiteAuthTokenDecryptedDto[]
+    tokens?: SiteAuthTokenDecryptedDto[],
+    options?: { photoPosts?: boolean }
   ): Promise<VideoMetadata> {
-    return getVideoMetadata(url, tokens);
+    return getVideoMetadata(url, tokens, options);
   }
 
   /**
    * Validate video length against configured maximum.
    */
-  protected async validateLength(url: string, tokens?: SiteAuthTokenDecryptedDto[]): Promise<void> {
-    await validateVideoLength(url, tokens);
+  protected async validateLength(
+    url: string,
+    tokens?: SiteAuthTokenDecryptedDto[],
+    options?: { photoPosts?: boolean }
+  ): Promise<void> {
+    await validateVideoLength(url, tokens, options);
   }
 
   /**

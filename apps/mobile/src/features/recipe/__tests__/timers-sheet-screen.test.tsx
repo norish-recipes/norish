@@ -6,14 +6,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Props = { children?: ReactNode };
 
-const router = vi.hoisted(() => ({ back: vi.fn(), push: vi.fn() }));
+const router = vi.hoisted(() => ({ back: vi.fn(), push: vi.fn(), canGoBack: () => true }));
 
 vi.mock("react-native", () => ({
   ScrollView: ({ children }: Props) => <div>{children}</div>,
   View: ({ children }: Props) => <div>{children}</div>,
   useWindowDimensions: () => ({ height: 800 }),
 }));
-vi.mock("expo-router", () => ({ useRouter: () => router }));
+vi.mock("expo-router", () => ({ useRouter: () => router, router }));
 vi.mock("react-intl", () => ({
   useIntl: () => ({ formatMessage: ({ id }: { id: string }) => id }),
 }));

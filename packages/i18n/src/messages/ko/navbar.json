@@ -56,6 +56,8 @@
     "toasts": {
       "startTitle": "레시피 가져오기 시작됨",
       "startDescription": "레시피 {count}개 가져오는 중…",
+      "tooLargeTitle": "보관 파일이 너무 큽니다",
+      "tooLargeDescription": "이 보관 파일은 파일 수가 너무 많거나 크기가 너무 커서 가져올 수 없습니다.",
       "completeTitle": "레시피 가져오기 완료",
       "completeDescription": "레시피 {imported}개 가져옴{notes, plural, =0 {} other {, 메모 있음 #개}}{errors, plural, =0 {} other {, 오류 #건}}"
     }

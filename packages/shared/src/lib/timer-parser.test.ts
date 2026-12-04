@@ -19,6 +19,9 @@ describe("parseTimerDurations", () => {
     });
 
     it.each([
+      ["Pečte 1 hodinu", 3600],
+      ["Vařte 5 minut", 300],
+      ["Míchejte 30 vteřin", 30],
       ["Hornear 1 hora", 3600],
       ["Cozinhe por 20 minutos", 1200],
       ["Mexa por 30 segundos", 30],

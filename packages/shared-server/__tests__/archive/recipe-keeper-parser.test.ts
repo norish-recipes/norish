@@ -32,11 +32,12 @@ vi.mock("@norish/shared-server/media/dish-color", () => ({
 }));
 vi.mock("@norish/db/repositories/ratings", () => ({ rateRecipe: mockRateRecipe }));
 vi.mock("@norish/db/repositories/favorites", () => ({ addFavorite: mockAddFavorite }));
-vi.mock("@norish/db/repositories/cuisines", () => ({
-  listCuisines: vi.fn().mockResolvedValue([]),
+vi.mock("@norish/db/repositories/list-entries", () => ({
+  listEntryNames: vi.fn().mockResolvedValue([]),
+  listEntryRows: vi.fn().mockResolvedValue([]),
 }));
 vi.mock("@norish/db/repositories/categories", () => ({
-  listCategoryNamesForUsers: mockListCategoryNames,
+  listCategoryNamesForHousehold: mockListCategoryNames,
 }));
 vi.mock("@norish/db/repositories/cookbooks", () => ({
   findOwnCookbookIdByTitle: vi.fn().mockResolvedValue(null),
@@ -85,7 +86,7 @@ function recipeBlock(block: Block = {}): string {
   return `
     <div class="recipe-details">
         <meta content="${id}" itemprop="recipeId">
-        <meta content="" itemprop="recipeShareId">
+        <meta content="" itemprop="shareLinkId">
         <meta content="${block.favourite ?? "False"}" itemprop="recipeIsFavourite">
         <meta content="${block.rating ?? "0"}" itemprop="recipeRating">
         <table><tr><td>
@@ -137,7 +138,10 @@ async function exportZip(blocks: string[], { wrapper = "" } = {}) {
 
 async function importBlocks(blocks: string[]) {
   const bytes = Buffer.from(await (await exportZip(blocks)).generateAsync({ type: "uint8array" }));
-  const result = await importArchive("user-1", ["user-1"], bytes);
+  const result = await importArchive(
+    { userId: "user-1", householdId: "household-1", isServerAdmin: false },
+    bytes
+  );
 
   return { result, dtos: mockCreateResolvedRecipe.mock.calls.map((call) => call[2]) };
 }
@@ -255,7 +259,7 @@ describe("Recipe Keeper import", () => {
       categories: ["Dessert"],
     });
     expect(mockListCategoryNames).toHaveBeenCalledTimes(1);
-    expect(mockListCategoryNames).toHaveBeenCalledWith(["user-1"]);
+    expect(mockListCategoryNames).toHaveBeenCalledWith("household-1");
   });
 
   it("files a recipe into its collections as the importer's cookbooks", async () => {
@@ -311,7 +315,7 @@ describe("Recipe Keeper import", () => {
     expect(dtos[0].steps.map((step: { step: string }) => step.step)).toEqual(["Montate le uova."]);
   });
 
-  it("keeps calories alone when they are the only nutrition supplied", async () => {
+  it("keeps only the nutrition supplied, the rest unknown", async () => {
     const { dtos } = await importBlocks([
       recipeBlock({
         nutrition: `<h3>Nutrizione</h3>
@@ -321,21 +325,38 @@ describe("Recipe Keeper import", () => {
       }),
     ]);
 
-    expect(dtos[0]).toMatchObject({ calories: 224, fat: null, carbs: null, protein: null });
+    expect(dtos[0]).toMatchObject({
+      calories: 224,
+      fat: null,
+      carbs: null,
+      protein: null,
+      nutritionExtras: { sugars: 1.2 },
+    });
   });
 
-  it("reads all four nutrition values", async () => {
+  it("reads every nutrition value Recipe Keeper writes", async () => {
     const { dtos } = await importBlocks([
       recipeBlock({
         nutrition: `
           <meta content="467" itemprop="recipeNutCalories">
           <meta content="12.5" itemprop="recipeNutTotalFat">
+          <meta content="4.2" itemprop="recipeNutSaturatedFat">
+          <meta content="55" itemprop="recipeNutCholesterol">
+          <meta content="620" itemprop="recipeNutSodium">
           <meta content="40" itemprop="recipeNutTotalCarbohydrate">
+          <meta content="3.1" itemprop="recipeNutDietaryFiber">
+          <meta content="6" itemprop="recipeNutSugars">
           <meta content="10.1" itemprop="recipeNutProtein">`,
       }),
     ]);
 
-    expect(dtos[0]).toMatchObject({ calories: 467, fat: "12.5", carbs: "40", protein: "10.1" });
+    expect(dtos[0]).toMatchObject({
+      calories: 467,
+      fat: "12.5",
+      carbs: "40",
+      protein: "10.1",
+      nutritionExtras: { saturatedFat: 4.2, cholesterol: 55, sodium: 620, sugars: 6, fiber: 3.1 },
+    });
   });
 
   it("makes the first photo the main image and puts the rest in the gallery", async () => {
@@ -361,6 +382,13 @@ describe("Recipe Keeper import", () => {
     const { dtos } = await importBlocks([recipeBlock({ source: "Recipe Keeper" })]);
 
     expect(dtos[0].url).toBeUndefined();
+  });
+
+  it("carries no list a recipe has no course or category for, so an overwrite keeps its own", async () => {
+    const { dtos } = await importBlocks([recipeBlock({ extra: "" })]);
+
+    expect(dtos[0]).not.toHaveProperty("tags");
+    expect(dtos[0]).not.toHaveProperty("categories");
   });
 
   it("imports a recipe without ingredients", async () => {

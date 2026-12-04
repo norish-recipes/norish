@@ -1,6 +1,7 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
+  "tags": ["auth"],
   "tasks": {
     "test": {
       "env": ["MASTER_KEY", "AUTH_URL"]

@@ -3,7 +3,7 @@ import { useHideTabBar } from "@/lib/tab-bar-visibility";
 import { recipeRoute } from "@/lib/tab-routes";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { ownerAllows, useRecipePermissions } from "@norish/shared-react/reader";
+import { useRights } from "@norish/shared-react/reader";
 import { useRecipeQuery } from "@norish/shared-react/recipes";
 import { isNotFoundError } from "@norish/shared-react/trpc";
 
@@ -15,9 +15,9 @@ export function EditRecipeScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { recipe, error } = useRecipeQuery(id);
-  const { isLoading: checking, canEditRecipe } = useRecipePermissions();
+  const rights = useRights();
   const [loaded, setLoaded] = useState(false);
-  const refused = !!recipe && !checking && !ownerAllows(recipe.userId, canEditRecipe);
+  const refused = !!recipe && !rights.isLoading && !rights.of(recipe).canEdit;
 
   if (recipe && !loaded) setLoaded(true);
 
@@ -28,7 +28,7 @@ export function EditRecipeScreen() {
 
   useHideTabBar();
 
-  const ready = recipe && !checking && !refused ? recipe : undefined;
+  const ready = recipe && !rights.isLoading && !refused ? recipe : undefined;
 
   // Keyed by what it holds, so the recipe arriving opens the editor on it.
   return (

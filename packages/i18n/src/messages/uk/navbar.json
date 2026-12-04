@@ -56,6 +56,8 @@
     "toasts": {
       "startTitle": "Імпорт рецептів розпочато",
       "startDescription": "{count, plural, one {Імпорт # рецепта…} few {Імпорт # рецептів…} many {Імпорт # рецептів…} other {Імпорт # рецепта…}}",
+      "tooLargeTitle": "Архів завеликий",
+      "tooLargeDescription": "В архіві забагато файлів, або він завеликий для імпорту.",
       "completeTitle": "Імпорт рецептів завершено",
       "completeDescription": "{imported, plural, one {Імпортовано # рецепт} few {Імпортовано # рецепти} many {Імпортовано # рецептів} other {Імпортовано # рецепта}}{notes, plural, =0 {} one {, # із нотаткою} few {, # із нотатками} many {, # із нотатками} other {, # із нотатками}}{errors, plural, =0 {} one {, # помилка} few {, # помилки} many {, # помилок} other {, # помилки}}"
     }

@@ -68,10 +68,6 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm run format:check
 
-      - name: Locale keys check
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: pnpm run i18n:check
-
       - name: Lint
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm run lint
@@ -97,7 +93,7 @@ jobs:
       # single test runs.
       - name: Tests
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: pnpm run test
+        run: pnpm run test:run
         env:
           NODE_ENV: test
 

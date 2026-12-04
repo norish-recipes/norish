@@ -28,7 +28,12 @@ export function NotFoundView({ title, message, fullViewport = false }: Props) {
       }
       style={fullViewport ? { minHeight: "calc(100vh - env(safe-area-inset-top))" } : undefined}
     >
-      <NoraCard code={t("code")} message={message ?? t("message")} title={title ?? t("title")}>
+      {/* A caller's own title carries its own message, or none. */}
+      <NoraCard
+        code={t("code")}
+        message={title ? message : t("message")}
+        title={title ?? t("title")}
+      >
         <Button className="mt-4 rounded-lg px-6" variant="primary" onPress={() => router.push("/")}>
           <HomeIcon className="h-4 w-4" />
           {tActions("goHome")}

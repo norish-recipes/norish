@@ -43,7 +43,8 @@
     "error": "Virhe",
     "success": "Onnistui",
     "noResults": "Tuloksia ei löytynyt",
-    "changing": "Vaihdetaan…"
+    "changing": "Vaihdetaan…",
+    "copied": "Kopioitu"
   },
   "filters": {
     "title": "Suodattimet",
@@ -64,6 +65,7 @@
     "cookingTimeUnder30": "<30 min",
     "cookingTimeUnder60": "<60 min",
     "cookingTimeUnder120": "<120 min",
+    "from": "Keneltä",
     "categories": "Kategoriat",
     "sortByTitle": "Nimi",
     "sortByDate": "Päivämäärä",
@@ -83,7 +85,10 @@
   "errors": {
     "operationFailed": "Toiminto epäonnistui",
     "nameCannotBeEmpty": "Nimi ei voi olla tyhjä",
-    "technicalDetails": "Jokin meni pieleen. Tekniset tiedot löytyvät selaimen konsolista."
+    "technicalDetails": "Jokin meni pieleen. Tekniset tiedot löytyvät selaimen konsolista.",
+    "noAnswer": "Palvelin ei vastannut. Yritä uudelleen.",
+    "notInDemo": "Ei käytettävissä demossa.",
+    "demoRateLimited": "Liian monta muutosta, yritä myöhemmin uudelleen."
   },
   "slots": {
     "breakfast": "Aamiainen",
@@ -105,7 +110,8 @@
     "code": "404",
     "title": "Nora on ymmällään.",
     "message": "Hän nuuskii ympäriinsä löytääkseen, minne halusit mennä.",
-    "imageAlt": "Nora näyttää hämmentyneeltä"
+    "imageAlt": "Nora näyttää hämmentyneeltä",
+    "shareLink": "Tämä linkki ei enää toimi."
   },
   "errorPage": {
     "title": "Jokin meni pieleen.",
@@ -261,6 +267,7 @@
       "syncing": "{count, plural, =0 {Synkronoidaan} one {Synkronoidaan # muutos} other {Synkronoidaan # muutosta}}",
       "syncNow": "Synkronoi nyt",
       "retryAll": "Yritä kaikkia uudelleen",
+      "otherHousehold": "Jotkin muutokset tehtiin toiselle kotitaloudelle. ”Yritä kaikkia uudelleen” lähettää ne kotitalouteen, jossa olet nyt.",
       "discardAll": "Hylkää kaikki",
       "discardConfirmBody": "{count, plural, one {Hylätäänkö # jonossa oleva muutos pysyvästi? Sitä ei lähetetä.} other {Hylätäänkö # jonossa olevaa muutosta pysyvästi? Niitä ei lähetetä.}}",
       "discardConfirm": "Hylkää",
@@ -294,6 +301,9 @@
   "changedElsewhere": {
     "title": "Ei tallennettu: sitä muutettiin ensin muualla"
   },
+  "lateAnswer": {
+    "title": "Palvelin vastasi myöhässä: se onnistui sittenkin."
+  },
   "storageUnavailable": {
     "title": "Tallennustila ei ole käytettävissä",
     "description": "Norish ei voinut lukea tämän iPhonen avainnippua.",
@@ -308,7 +318,49 @@
     "adminTransferred": "Ylläpito siirrettiin käyttäjälle {name}",
     "unknownMember": "Tuntematon",
     "removedTitle": "Poistettu kotitaloudesta",
-    "removedDescription": "Ylläpitäjä poisti sinut kotitaloudesta."
+    "removedDescription": "Ylläpitäjä poisti sinut kotitaloudesta.",
+    "renameRefused": "Kotitaloutta ei nimetty uudelleen.",
+    "joinRefused": {
+      "invalidCode": "Liittymiskoodi ei ole kelvollinen.",
+      "expired": "Liittymiskoodi on vanhentunut. Pyydä uusi.",
+      "alreadyMember": "Olet jo tässä kotitaloudessa.",
+      "shared": "Poistu ensin kotitaloudestasi liittyäksesi toiseen.",
+      "busy": "Kotitaloutta muutettiin juuri silloin. Yritä uudelleen.",
+      "tooManyTries": "Liian monta liittymiskoodiyritystä. Yritä myöhemmin uudelleen."
+    },
+    "shares": {
+      "accepted": "Jako hyväksytty",
+      "refused": {
+        "gone": "Tämä kutsu ei enää toimi.",
+        "used": "Tämä kutsu on jo käytetty.",
+        "expired": "Tämä kutsu on vanhentunut.",
+        "own": "Tämä kutsu on tästä kotitaloudesta.",
+        "already": "Tämä kotitalous jakaa jo kanssanne.",
+        "notAdmin": "Vain kotitalouden ylläpitäjä voi hyväksyä."
+      },
+      "failed": {
+        "create": "Jakoa ei luotu.",
+        "invite": "Uutta kutsulinkkiä ei luotu.",
+        "change": "Jakoa ei muutettu.",
+        "extend": "Jakoa ei jatkettu.",
+        "end": "Jakoa ei lopetettu.",
+        "accept": "Jakoa ei hyväksytty."
+      },
+      "what": {
+        "recipes": "Reseptit",
+        "mealPlan": "Ateriasuunnitelma"
+      },
+      "durations": {
+        "1day": "1 päivä",
+        "1week": "1 viikko",
+        "1month": "1 kuukausi",
+        "1year": "1 vuosi",
+        "forever": "Ikuisesti"
+      },
+      "until": "{date, date, medium} asti",
+      "hoursLeft": "{hours} t jäljellä",
+      "expired": "Vanhentunut"
+    }
   },
   "photos": {
     "pickFailedTitle": "Kuvan valinta epäonnistui",
@@ -316,5 +368,14 @@
     "cameraDeniedTitle": "Kameran käyttö on pois päältä",
     "cameraDeniedMessage": "Salli kameran käyttö Asetuksissa, jotta voit ottaa kuvan.",
     "openSettings": "Avaa asetukset"
+  },
+  "links": {
+    "openInApp": "Avaa sovelluksessa",
+    "otherServer": "Tämä linkki kuuluu toiselle palvelimelle.",
+    "offline": "Tämä linkki tarvitsee yhteyden"
+  },
+  "completions": {
+    "label": "Täydennykset",
+    "fill": "Täydennä {text}"
   }
 }

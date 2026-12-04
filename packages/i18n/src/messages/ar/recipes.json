@@ -5,6 +5,7 @@
     "cookbooksTitle": "كتب الطبخ الخاصة بك",
     "searchPlaceholder": "ابحث أو أضف وصفة...",
     "searchRecipesPlaceholder": "ابحث عن وصفات...",
+    "clearSearch": "مسح البحث",
     "libraryCount": "{count, plural, zero {لا شيء} one {عنصر واحد} two {عنصران} few {# عناصر} many {# عنصرًا} other {# عنصر}}",
     "addRecipe": "إضافة وصفة",
     "importFromUrl": "رابط",
@@ -40,13 +41,9 @@
     "generic": "رجوع"
   },
   "empty": {
-    "title": "مكتبتك بانتظارك",
-    "description": "الصق رابط وصفة في حقل البحث في الأعلى وشاهد ما يحدث.",
+    "title": "لا توجد وصفات بعد",
     "noResults": "لم يُعثر على وصفات",
-    "noResultsHint": "جرّب تعديل عوامل التصفية أو مسحها.",
-    "noCookbooks": "لا توجد كتب طبخ بعد",
-    "noCookbooksHint": "كتاب الطبخ مجموعة وصفات تحت عنوان واحد. أنشئ أول كتاب لترتيب مكتبتك.",
-    "descriptionMobile": "أضف وصفتك الأولى من رابط أو نص أو صور."
+    "noCookbooks": "لا توجد كتب طبخ بعد"
   },
   "card": {
     "noImage": "لا توجد صورة",
@@ -67,6 +64,7 @@
     "addToGroceries": "إضافة إلى المشتريات",
     "ratingPrompt": "ما رأيك في هذه الوصفة؟",
     "notFound": "الوصفة غير موجودة",
+    "offline": "تحتاج هذه الوصفة إلى اتصال",
     "notFoundMessage": "هذه الوصفة غير موجودة أو ليست لديك صلاحية لعرضها.",
     "prep": "التحضير",
     "total": "المجموع",
@@ -116,14 +114,16 @@
   },
   "sharePanel": {
     "title": "مشاركة الوصفة",
-    "description": "أنشئ روابط عامة لـ {recipeName} وأدرها.",
+    "cookbookTitle": "مشاركة كتاب الطبخ",
+    "plannedRecipeTitle": "مشاركة الوصفة المخططة",
+    "description": "أنشئ روابط عامة لـ {name} وأدرها.",
     "expiryLabel": "انتهاء صلاحية الرابط",
     "createLink": "إنشاء رابط",
-    "latestLink": "أحدث رابط",
     "currentLinks": "الروابط الحالية",
     "empty": "لا توجد روابط مشاركة بعد.",
     "createSuccess": "تم إنشاء رابط المشاركة",
     "copySuccess": "تم نسخ الرابط",
+    "copyFailed": "لم يُنسخ الرابط",
     "copyLink": "نسخ",
     "openLink": "فتح",
     "createdAt": "أُنشئ: {value}",
@@ -144,25 +144,33 @@
     },
     "revokeModal": {
       "title": "إلغاء الرابط",
-      "message": "سيتوقف هذا الرابط لـ {recipeName} عن العمل حتى تعيد تفعيله.",
+      "message": "سيتوقف هذا الرابط لـ {name} عن العمل حتى تعيد تفعيله.",
       "confirm": "إلغاء الرابط"
     },
     "reactivateModal": {
       "title": "إعادة تفعيل الرابط",
-      "message": "سيعود هذا الرابط لـ {recipeName} إلى العمل.",
+      "message": "سيعود هذا الرابط لـ {name} إلى العمل.",
       "confirm": "إعادة التفعيل"
     },
     "deleteModal": {
       "title": "حذف الرابط",
-      "message": "هل تريد حذف رابط المشاركة هذا لـ {recipeName}؟ لا يمكن التراجع عن ذلك.",
+      "message": "هل تريد حذف رابط المشاركة هذا لـ {name}؟ لا يمكن التراجع عن ذلك.",
       "confirm": "حذف الرابط"
     },
     "expiresAfter": "ينتهي بعد",
     "expiresOn": "ينتهي {date}",
     "expiredOn": "انتهى {date}",
+    "revokedOn": "أُلغي {date}",
     "lastOpenedOn": "آخر فتح {date}",
     "neverExpires": "لا ينتهي أبدًا",
-    "linkCreated": "أُنشئ {date}"
+    "linkCreated": "أُنشئ {date}",
+    "kinds": {
+      "recipe": "وصفة",
+      "cookbook": "كتاب طبخ",
+      "plannedRecipe": "وصفة مخططة"
+    },
+    "earlierLinks": "الروابط السابقة",
+    "copyLinkButton": "نسخ الرابط"
   },
   "convert": {
     "ariaLabel": "تحويل نظام القياس",
@@ -203,7 +211,7 @@
     "notesPlaceholder": "أضف ملاحظات التحضير أو التعديلات أو نصائح التقديم...",
     "ingredientsHelp": "اكتب المكوّنات مثل \"2 كاسة طحين\" - وسنستخرج الكميات والوحدات تلقائيًا.",
     "instructionsHelp": "اكتب الخطوات بوضوح خطوةً بخطوة. اضغط Enter للانتقال إلى الخطوة التالية.",
-    "tagsHelp": "اكتب الوسوم وانقر على الاقتراحات لإضافتها. الوسوم الموجودة على الوصفة ممتلئة؛ والوسوم الجديدة لها إطار متقطع.",
+    "tagsHelp": "اختر وسمًا أو أنشئ وسمًا جديدًا.",
     "tagsAndCategories": "الوسوم والتصنيفات",
     "categoriesHelp": "اختر تصنيفات الوجبة لهذه الوصفة.",
     "addCategory": "إضافة تصنيف",
@@ -224,7 +232,7 @@
     "originRegion": "المنطقة",
     "originRegionPlaceholder": "مثال: حلب",
     "cuisines": "المطابخ",
-    "cuisinesHelp": "اختر من قائمة الخادم. يمكن اختيار أكثر من مطبخ للأطباق المدمجة.",
+    "cuisinesHelp": "اختر من القائمة أو أنشئ مطبخًا خاصًا بك. يصلح أكثر من واحد لطبق الفيوجن.",
     "provenanceNote": "ملاحظة",
     "provenanceNotePlaceholder": "بضع جمل عن أصل هذا الطبق…",
     "servings": "الحصص",
@@ -441,7 +449,6 @@
     "singular": "كتاب طبخ",
     "notFound": "كتاب الطبخ غير موجود",
     "notFoundHint": "ربما حُذف، أو أنه غير ظاهر لك.",
-    "emptyHint": "أضف وصفات من قائمة الإجراءات السريعة لأي وصفة.",
     "panelTitle": "إضافة إلى كتاب طبخ",
     "newWithRecipe": "كتاب طبخ جديد يحتوي هذه الوصفة",
     "noneEditable": "لا توجد كتب طبخ يمكنك تعديلها بعد.",
@@ -545,7 +552,7 @@
     "tagsAndCategories": "الوسوم والفئات",
     "categories": "الفئات",
     "tags": "الوسوم",
-    "tagsHint": "اختر اقتراحًا أو اكتب وسمًا جديدًا؛ للوسوم الجديدة إطار متقطع.",
+    "tagsHint": "اختر وسمًا من القائمة أو أنشئ وسمًا جديدًا.",
     "addTag": "إضافة وسم",
     "removeNamed": "إزالة {name}",
     "servingsAndTime": "الحصص والوقت",
@@ -561,6 +568,13 @@
     "discardMessage": "لديك تغييرات غير محفوظة.",
     "keepEditing": "متابعة التعديل",
     "discard": "تجاهل"
+  },
+  "picker": {
+    "create": "إنشاء \"{name}\"",
+    "createOffline": "يمكنك إنشاء \"{name}\" عند الاتصال بالإنترنت.",
+    "tooLong": "يمكن أن يتكون الاسم من {max} حرفًا على الأكثر.",
+    "createFailed": "تعذّر إنشاء \"{name}\". حاول مرة أخرى.",
+    "loadFailed": "تعذّر تحميل القائمة."
   },
   "search": {
     "sortBestMatch": "أفضل تطابق",
@@ -592,5 +606,18 @@
     "fourAndUp": "4 فأكثر",
     "editRecent": "تعديل «{text}»",
     "offline": "يحتاج البحث إلى اتصال"
+  },
+  "savedCopy": {
+    "save": "حفظ",
+    "saveCookbook": "حفظ كتاب الطبخ",
+    "open": "فتح النسخة",
+    "openRecipe": "فتح الوصفة",
+    "openCookbook": "فتح كتاب الطبخ",
+    "notSaved": "لم يتم حفظ الوصفة.",
+    "cookbookNotSaved": "لم يتم حفظ كتاب الطبخ.",
+    "plan": "تخطيط",
+    "openPlan": "افتح الخطة",
+    "notPlanned": "لم تتم إضافة الوصفة إلى الخطة.",
+    "sharedBy": "مشاركة من {name}"
   }
 }

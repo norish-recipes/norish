@@ -1,4 +1,5 @@
 import type { LineWithFoods } from "./line-foods";
+import { linkedRecipeIds } from "./recipe-links";
 
 /** A recipe's ingredient line as the groceries panel reads it. */
 export type GroceryIngredient = LineWithFoods & {
@@ -19,17 +20,7 @@ export type EditedIngredient = {
 
 /** The ids of the recipes a set of lines links to, each once. */
 export function extractLinkedRecipeIds(ingredients: GroceryIngredient[]) {
-  const ids = new Set<string>();
-
-  for (const ingredient of ingredients) {
-    const name = ingredient.ingredientName ?? "";
-
-    for (const match of name.matchAll(/\[[^[\]]+\]\(id:([a-zA-Z0-9-]+)\)/g)) {
-      if (match[1]) ids.add(match[1]);
-    }
-  }
-
-  return Array.from(ids);
+  return linkedRecipeIds(ingredients.map((ingredient) => ingredient.ingredientName ?? ""));
 }
 
 /** Whether a line names a food: not a heading, not a link to a recipe, not a tool. */

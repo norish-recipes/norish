@@ -1,11 +1,15 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createTRPCUntypedClient } from "@trpc/client";
+import superjson from "superjson";
 import { vi } from "vitest";
 
 import type { User } from "@norish/shared/contracts";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
+import { DEMO_RATE_LIMITED } from "@norish/shared/contracts/demo";
 
 import type { PlatformAdapter } from "./platform";
+import { createTRPCClientLinks } from "../trpc/trpc-links";
 import { PlatformProvider } from "./platform";
 
 /** A test's platform: spies for toasts, navigation, errors and sign-out's steps, a storage that holds nothing. */
@@ -51,3 +55,43 @@ export function createTestWrapper(
     );
   };
 }
+
+/** Sends mutation `path` through the apps' own links to a server answering with `data`; rejects. */
+export async function sendAnswered(
+  path: string,
+  data: { code: string; httpStatus: number; refusal?: string },
+  context?: Record<string, unknown>
+): Promise<never> {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ error: superjson.serialize({ message: data.code, code: -1, data }) }),
+          { status: data.httpStatus, headers: { "content-type": "application/json" } }
+        )
+    )
+  );
+  const client = createTRPCUntypedClient({
+    links: createTRPCClientLinks({
+      logger: { info: vi.fn(), warn: vi.fn(), debug: vi.fn() },
+      getBaseUrl: () => "http://norish.test",
+      includeSubscriptions: false,
+      enableLoggerLink: false,
+    }),
+  });
+
+  try {
+    return (await client.mutation(path, {}, { context })) as never;
+  } finally {
+    vi.unstubAllGlobals();
+  }
+}
+
+/** A Demo Instance's answer once the client IP's hour of changes is used up. */
+export const sendRateLimited = (path: string, context?: Record<string, unknown>) =>
+  sendAnswered(
+    path,
+    { code: "TOO_MANY_REQUESTS", httpStatus: 429, refusal: DEMO_RATE_LIMITED },
+    context
+  );

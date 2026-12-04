@@ -9,6 +9,8 @@ import {
 } from "@norish/shared-server/archive/tandoor-parser";
 import { BUILT_IN_CATEGORIES } from "@norish/shared/lib/categories";
 
+import { collect } from "./collect";
+
 // @vitest-environment node
 
 // Mock the server config loader to avoid database calls
@@ -70,7 +72,7 @@ describe("Tandoor Parser", () => {
       const result = TandoorRecipeSchema.parse(recipe);
 
       expect(result.name).toBe("Minimal Recipe");
-      expect(result.keywords).toEqual([]);
+      expect(result.keywords).toBeUndefined();
       expect(result.steps).toEqual([]);
     });
 
@@ -122,7 +124,7 @@ describe("Tandoor Parser", () => {
 
       const result = TandoorRecipeSchema.parse(recipe);
 
-      expect(result.keywords).toEqual([]);
+      expect(result.keywords).toBeNull();
       expect(result.steps).toHaveLength(1);
       expect(result.steps[0].ingredients[0].note).toBeNull();
       expect(result.servings_text).toBeNull();
@@ -468,6 +470,63 @@ describe("Tandoor Parser", () => {
 
       expect(dto.steps).toHaveLength(1);
       expect(dto.steps![0].step).toBe("**Step Note** Do the thing");
+    });
+
+    it("carries no list the file has none of, so an overwrite keeps the recipe's own", async () => {
+      const { keywords: _none, ...unkeyworded } = mockRecipe;
+      const dto = await parseTandoorRecipeToDTO(
+        unkeyworded,
+        "123e4567-e89b-42d3-a456-426614174000",
+        undefined,
+        BUILT_IN_CATEGORIES
+      );
+
+      expect(dto).not.toHaveProperty("categories");
+      expect(dto).not.toHaveProperty("tags");
+      expect(dto).not.toHaveProperty("cuisines");
+    });
+
+    describe("nutrition", () => {
+      const parse = (nutrition: unknown) =>
+        parseTandoorRecipeToDTO(
+          { ...mockRecipe, nutrition } as TandoorRecipe,
+          "123e4567-e89b-42d3-a456-426614174000",
+          undefined,
+          BUILT_IN_CATEGORIES
+        );
+
+      it("reads the four values an export from before Tandoor 1.5 carries", async () => {
+        const dto = await parse({
+          id: 7,
+          calories: 512.4,
+          fats: "18.5",
+          carbohydrates: 60,
+          proteins: 0,
+          source: "",
+        });
+
+        expect(dto).toMatchObject({ calories: 512, fat: "18.5", carbs: "60", protein: "0" });
+      });
+
+      it("reads blank and comma-decimal strings once the export has been read", async () => {
+        const nutrition = { calories: "450", fats: "", carbohydrates: "18,5", proteins: null };
+        const dto = await parse(TandoorRecipeSchema.parse({ ...mockRecipe, nutrition }).nutrition);
+
+        expect(dto).toMatchObject({ calories: 450, fat: null, carbs: "18.5", protein: null });
+        expect(dto).not.toHaveProperty("nutritionExtras");
+      });
+
+      it.each([
+        ["no nutrition", null],
+        ["an untouched all-zero row", { calories: 0, fats: 0, carbohydrates: 0, proteins: 0 }],
+        ["an unexpected shape", "n/a"],
+      ])("states nothing for %s, so an overwrite keeps the recipe's own", async (_, nutrition) => {
+        const dto = await parse(nutrition);
+
+        for (const key of ["calories", "fat", "carbs", "protein", "nutritionExtras"]) {
+          expect(dto).not.toHaveProperty(key);
+        }
+      });
     });
 
     it("extracts tags from keywords", async () => {
@@ -903,7 +962,7 @@ describe("Tandoor Parser", () => {
 
       mainZip.file("recipe_1.zip", nestedZipBuffer);
 
-      const results = await extractTandoorRecipes(mainZip);
+      const results = await collect(extractTandoorRecipes(mainZip));
 
       expect(results).toHaveLength(1);
       expect(results[0].recipe.name).toBe("Test Recipe");
@@ -931,7 +990,7 @@ describe("Tandoor Parser", () => {
 
       mainZip.file("recipe_with_image.zip", nestedZipBuffer);
 
-      const results = await extractTandoorRecipes(mainZip);
+      const results = await collect(extractTandoorRecipes(mainZip));
 
       expect(results).toHaveLength(1);
       expect(results[0].recipe.name).toBe("Recipe with Image");
@@ -958,14 +1017,32 @@ describe("Tandoor Parser", () => {
 
       mainZip.file("recipe_2.zip", zip2Buffer);
 
-      const results = await extractTandoorRecipes(mainZip);
+      const results = await collect(extractTandoorRecipes(mainZip));
 
       expect(results).toHaveLength(2);
       expect(results[0].recipe.name).toBe("Recipe 1");
       expect(results[1].recipe.name).toBe("Recipe 2");
     });
 
-    it("throws on nested zip without recipe.json", async () => {
+    it("yields the first recipe before reading the second one's archive", async () => {
+      const mainZip = new JSZip();
+
+      for (const name of ["Recipe 1", "Recipe 2"]) {
+        const nested = new JSZip();
+
+        nested.file("recipe.json", JSON.stringify({ name, steps: [] }));
+        nested.file("image.png", Buffer.from(name));
+        mainZip.file(`${name}.zip`, await nested.generateAsync({ type: "nodebuffer" }));
+      }
+
+      const second = vi.spyOn(mainZip.file("Recipe 2.zip")!, "async");
+      const first = await extractTandoorRecipes(mainZip).next();
+
+      expect(first.value?.recipe.name).toBe("Recipe 1");
+      expect(second).not.toHaveBeenCalled();
+    });
+
+    it("reports a nested zip without recipe.json as a parse error", async () => {
       const nestedZip = new JSZip();
 
       nestedZip.file("wrong-file.txt", "not a recipe");
@@ -976,12 +1053,12 @@ describe("Tandoor Parser", () => {
 
       mainZip.file("bad_recipe.zip", nestedZipBuffer);
 
-      await expect(extractTandoorRecipes(mainZip)).rejects.toThrow(
-        "No recipe.json found in nested zip"
-      );
+      expect(await collect(extractTandoorRecipes(mainZip))).toEqual([
+        { fileName: "bad_recipe.zip", parseError: "No recipe.json found in nested zip" },
+      ]);
     });
 
-    it("throws on invalid recipe.json", async () => {
+    it("reports an invalid recipe.json as a parse error", async () => {
       const nestedZip = new JSZip();
 
       nestedZip.file("recipe.json", "invalid json{");
@@ -992,7 +1069,9 @@ describe("Tandoor Parser", () => {
 
       mainZip.file("invalid_recipe.zip", nestedZipBuffer);
 
-      await expect(extractTandoorRecipes(mainZip)).rejects.toThrow("Failed to parse");
+      expect(await collect(extractTandoorRecipes(mainZip))).toEqual([
+        { fileName: "invalid_recipe.zip", parseError: expect.any(String) },
+      ]);
     });
 
     it("finds image with different extensions", async () => {
@@ -1010,7 +1089,7 @@ describe("Tandoor Parser", () => {
 
         mainZip.file("test.zip", nestedZipBuffer);
 
-        const results = await extractTandoorRecipes(mainZip);
+        const results = await collect(extractTandoorRecipes(mainZip));
 
         expect(results[0].image).toBeInstanceOf(Buffer);
       }

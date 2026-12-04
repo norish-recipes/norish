@@ -35,20 +35,22 @@ export default function CookbookCover({
   const tiles = image && !failed.includes(image) ? [image] : images;
   const usable = tiles.filter((tile) => !failed.includes(tile)).slice(0, 4);
 
-  if (usable.length === 0) {
-    return (
-      <div
-        className={`bg-surface-secondary text-muted flex h-full w-full items-center justify-center ${className}`}
-      >
-        <CookbookIconOutline aria-hidden className={`${emptyIconClassName} opacity-70`} />
-      </div>
-    );
-  }
+  // Drawn beneath the tiles too, so a tile still loading or failing shows it, at any width.
+  const mark = (
+    <div
+      className={`bg-surface-secondary text-muted flex h-full w-full items-center justify-center ${usable.length > 0 ? "absolute inset-0" : className}`}
+    >
+      <CookbookIconOutline aria-hidden className={`${emptyIconClassName} opacity-70`} />
+    </div>
+  );
+
+  if (usable.length === 0) return mark;
 
   return (
-    <div className={`flex h-full w-full gap-0.5 ${className}`}>
+    <div className={`relative flex h-full w-full gap-0.5 ${className}`}>
+      {mark}
       {coverMosaicColumns(usable.length).map((rows) => (
-        <div key={rows.join()} className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div key={rows.join()} className="relative flex min-w-0 flex-1 flex-col gap-0.5">
           {rows.map((index) => {
             const tile = usable[index] ?? "";
 

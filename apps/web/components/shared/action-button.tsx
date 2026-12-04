@@ -14,12 +14,18 @@ import {
   MinusIcon,
   PencilIcon,
   PlusIcon,
+  ShareIcon,
   TrashIcon,
   XMarkIcon,
 } from "@heroicons/react/16/solid";
 import { Button, Tooltip } from "@heroui/react";
 
 type ActionIcon = ComponentType<SVGProps<SVGSVGElement>>;
+
+/** An arrow that points on, mirrored where text runs right to left. */
+export function ArrowEnd({ className, ...props }: SVGProps<SVGSVGElement>) {
+  return <ArrowRightIcon {...props} className={`${className ?? ""} rtl:rotate-180`} />;
+}
 
 type ActionKind =
   | "add"
@@ -38,6 +44,7 @@ type ActionKind =
   | "remove"
   | "reset"
   | "save"
+  | "share"
   | "test"
   | "undo";
 
@@ -63,11 +70,12 @@ const ACTION_CONFIG: Record<ActionKind, ActionConfig> = {
   duplicate: { icon: DocumentDuplicateIcon, variant: "tertiary" },
   edit: { icon: PencilIcon, variant: "tertiary" },
   increase: { icon: PlusIcon, variant: "tertiary" },
-  merge: { icon: ArrowRightIcon, variant: "tertiary" },
+  merge: { icon: ArrowEnd, variant: "tertiary" },
   random: { icon: ArrowPathIcon, variant: "primary" },
   remove: { icon: XMarkIcon, variant: "danger-soft" },
   reset: { icon: ArrowPathIcon, variant: "tertiary", className: WARNING_SOFT },
   save: { icon: CheckIcon, variant: "primary" },
+  share: { icon: ShareIcon, variant: "tertiary" },
   test: { icon: BeakerIcon, variant: "tertiary" },
   undo: { icon: ArrowUturnLeftIcon, variant: "danger-soft" },
 };
@@ -211,7 +219,7 @@ export function ActionButtonGroup({
   return (
     <div ref={rowRef} className={classNames("flex w-full flex-wrap items-center gap-2", className)}>
       {start ? (
-        <div ref={startRef} className="flex">
+        <div ref={startRef} className="flex gap-2">
           <IconOnlyContext value={iconOnly}>{start}</IconOnlyContext>
         </div>
       ) : null}

@@ -56,6 +56,8 @@
     "toasts": {
       "startTitle": "Importación de recetas iniciada",
       "startDescription": "{count, plural, one {Importando # receta…} other {Importando # recetas…}}",
+      "tooLargeTitle": "Archivo demasiado grande",
+      "tooLargeDescription": "Este archivo contiene demasiados ficheros o es demasiado grande para importarlo.",
       "completeTitle": "Importación de recetas completada",
       "completeDescription": "{imported, plural, one {# receta importada} other {# recetas importadas}}{notes, plural, =0 {} one {, # con una nota} other {, # con notas}}{errors, plural, =0 {} one {, # error} other {, # errores}}"
     }

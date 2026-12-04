@@ -5,6 +5,7 @@ import { openAfterSheet, useSheetExit, useSheetPresenting } from "@/lib/after-sh
 import { act, render, renderHook, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("expo-router", () => ({ router: { back: vi.fn(), canGoBack: () => true } }));
 vi.mock("react-native", async () => {
   const { createElement } = await import("react");
 
@@ -23,7 +24,7 @@ describe("SheetTouchShield", () => {
     expect(screen.queryByTestId("sheet-touch-shield")).toBeNull();
 
     act(() => stack.result.current());
-    act(() => void openAfterSheet(sheet.result.current, vi.fn(), vi.fn()));
+    act(() => void openAfterSheet(sheet.result.current, vi.fn()));
     expect(screen.getByTestId("sheet-touch-shield")).toBeTruthy();
 
     sheet.unmount();

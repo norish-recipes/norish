@@ -1,9 +1,19 @@
 import type { Link } from "expo-router";
 import type { ComponentProps } from "react";
 
-/** What a recipe card's swipe offers, left to right. */
-export function recipeSwipeActions(canDelete: boolean) {
-  return canDelete ? (["groceries", "plan", "delete"] as const) : (["groceries", "plan"] as const);
+import type { Rights } from "@norish/shared-react/reader";
+
+/** What a recipe card's swipe offers, left to right; one the reader may not use is never planned. */
+export function recipeSwipeActions({
+  canUse,
+  canDelete,
+  readOnly,
+}: Pick<Rights, "canUse" | "canDelete" | "readOnly">) {
+  return [
+    ...(readOnly ? [] : (["groceries"] as const)),
+    ...(canUse ? (["plan"] as const) : []),
+    ...(canDelete ? (["delete"] as const) : []),
+  ];
 }
 
 export type RecipeSwipeAction = ReturnType<typeof recipeSwipeActions>[number];
@@ -23,19 +33,20 @@ export type ActionDefinition = {
 export type RecipeMenuAction =
   "favourite" | "groceries" | "plan" | "addToCookbook" | "removeFromCookbook" | "delete";
 
-/** A recipe card's long-press menu; Remove from cookbook only inside a cookbook the reader may edit. */
+/** A recipe card's long-press menu; Remove from cookbook only inside a cookbook the reader may edit.
+ * One the reader may not use is never favourited, planned or filed. */
 export function recipeMenuActions({
+  canUse,
   canDelete,
   canRemoveFromCookbook,
-}: {
-  canDelete: boolean;
+  readOnly,
+}: Pick<Rights, "canUse" | "canDelete" | "readOnly"> & {
   canRemoveFromCookbook: boolean;
 }): RecipeMenuAction[] {
   return [
-    "favourite",
-    "groceries",
-    "plan",
-    "addToCookbook",
+    ...(canUse ? (["favourite"] as const) : []),
+    ...(readOnly ? [] : (["groceries"] as const)),
+    ...(canUse ? (["plan", "addToCookbook"] as const) : []),
     ...(canRemoveFromCookbook ? (["removeFromCookbook"] as const) : []),
     ...(canDelete ? (["delete"] as const) : []),
   ];
@@ -57,9 +68,9 @@ export function cookbookMenuActions({
   ];
 }
 
-export type CookbookPageAction = CookbookMenuAction | "changeCover";
+export type CookbookPageAction = CookbookMenuAction | "changeCover" | "share";
 
-/** The cookbook page's header menu: the card's, with Change cover among the edits. */
+/** The cookbook page's header menu: the card's, with Change cover and Share link among the edits. */
 export function cookbookPageActions({
   canEdit,
   canDelete,
@@ -68,7 +79,7 @@ export function cookbookPageActions({
   canDelete: boolean;
 }): CookbookPageAction[] {
   return [
-    ...(canEdit ? (["addRecipes", "rename", "changeCover"] as const) : []),
+    ...(canEdit ? (["addRecipes", "rename", "changeCover", "share"] as const) : []),
     ...(canDelete ? (["delete"] as const) : []),
   ];
 }
@@ -103,5 +114,6 @@ export const COOKBOOK_ACTION_DEFINITIONS: Record<CookbookPageAction, ActionDefin
   addRecipes: { labelId: "recipes.cookbooks.addRecipes", icon: "plus" },
   rename: { labelId: "recipes.cookbooks.rename", icon: "pencil" },
   changeCover: { labelId: "recipes.cookbooks.changeCover", icon: "photo" },
+  share: { labelId: "recipes.actions.shareLink", icon: "link" },
   delete: DELETE,
 };

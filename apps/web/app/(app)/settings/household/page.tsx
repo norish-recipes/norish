@@ -5,7 +5,12 @@ import { readHouseholdShape } from "./read-household-shape";
 
 export default async function HouseholdSettingsPage() {
   return (
-    <QuerySeed reads={(trpc, client) => [client.query(trpc.households.get.queryOptions())]}>
+    <QuerySeed
+      reads={(trpc, client) => [
+        client.query(trpc.households.get.queryOptions()),
+        client.query(trpc.householdShares.list.queryOptions()),
+      ]}
+    >
       <HouseholdScreen shape={await readHouseholdShape()} />
     </QuerySeed>
   );

@@ -1,10 +1,13 @@
 export type { GrowDirection } from "./calendar-range-store";
 export { CalendarRangeProvider } from "./calendar-range-store";
 export { useCalendarMutations } from "./use-calendar-mutations";
-export { useCalendarQuery } from "./use-calendar-query";
+export { calendarInput, useCalendarQuery } from "./use-calendar-query";
+export { byPlanOrder, planEntries, type CalendarEntry } from "./plan-entries";
+export { samePlan, showOwnPlan, usePlanSwitch, type PlanChoice } from "./plan-switch";
+export { usePlanRights, type EntryMark, type PlannedEntryRights } from "./plan-rights";
 export { useCalendarRangeRead } from "./use-calendar-range-read";
 export { useCalendarRangeQuery } from "./use-calendar-range-query";
-export { useCalendarSubscription } from "./use-calendar-subscription";
+export { useCalendarSubscription, useSharedPlanSubscription } from "./use-calendar-subscription";
 export { useCaldavMutations } from "./use-caldav-mutations";
 export {
   useCaldavConfigQuery,
@@ -19,6 +22,7 @@ export { usePlannedItemText } from "./use-planned-item-text";
 export { useSlotPlanning } from "./use-slot-planning";
 export { miniCalendarRange, useMiniCalendar } from "./use-mini-calendar";
 export { usePlanOnDay } from "./use-plan-on-day";
+export { usePlannedRecipe } from "./use-planned-recipe";
 export { afterPlanningStep, plannedServings, useAfterPlanning } from "./after-planning";
 export type { Planned } from "./after-planning";
 export { dayDropTarget } from "./day-drop-target";

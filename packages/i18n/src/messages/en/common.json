@@ -43,7 +43,8 @@
     "error": "Error",
     "success": "Success",
     "noResults": "No results found",
-    "changing": "Changing…"
+    "changing": "Changing…",
+    "copied": "Copied"
   },
   "filters": {
     "title": "Filters",
@@ -64,6 +65,7 @@
     "cookingTimeUnder30": "<30 min",
     "cookingTimeUnder60": "<60 min",
     "cookingTimeUnder120": "<120 min",
+    "from": "From",
     "categories": "Categories",
     "sortByTitle": "Title",
     "sortByDate": "Date",
@@ -83,7 +85,10 @@
   "errors": {
     "operationFailed": "Operation failed",
     "nameCannotBeEmpty": "Name cannot be empty",
-    "technicalDetails": "Something went wrong. Check the browser console for technical details."
+    "technicalDetails": "Something went wrong. Check the browser console for technical details.",
+    "noAnswer": "The server didn't answer. Try again.",
+    "notInDemo": "Not available in the demo.",
+    "demoRateLimited": "Too many changes, try again later."
   },
   "slots": {
     "breakfast": "Breakfast",
@@ -105,7 +110,8 @@
     "code": "404",
     "title": "Nora is confused.",
     "message": "She is sniffing around to find where you wanted to go.",
-    "imageAlt": "Nora looking confused"
+    "imageAlt": "Nora looking confused",
+    "shareLink": "This link no longer works."
   },
   "errorPage": {
     "title": "Something went wrong.",
@@ -261,6 +267,7 @@
       "syncing": "{count, plural, =0 {Syncing} one {Syncing # change} other {Syncing # changes}}",
       "syncNow": "Sync now",
       "retryAll": "Retry all",
+      "otherHousehold": "Some changes were made for another household. “Retry all” sends them to the one you are in now.",
       "discardAll": "Discard all",
       "discardConfirmBody": "{count, plural, one {Permanently discard # queued change? It won't be sent.} other {Permanently discard # queued changes? They won't be sent.}}",
       "discardConfirm": "Discard",
@@ -294,6 +301,9 @@
   "changedElsewhere": {
     "title": "Not saved: it changed elsewhere first"
   },
+  "lateAnswer": {
+    "title": "The server answered late: it went through after all."
+  },
   "storageUnavailable": {
     "title": "Storage unavailable",
     "description": "Norish couldn't read this iPhone's keychain.",
@@ -308,7 +318,49 @@
     "adminTransferred": "Transferred admin to {name}",
     "unknownMember": "Unknown",
     "removedTitle": "Removed from household",
-    "removedDescription": "An admin removed you from the household."
+    "removedDescription": "An admin removed you from the household.",
+    "renameRefused": "The household was not renamed.",
+    "joinRefused": {
+      "invalidCode": "That join code is not valid.",
+      "expired": "That join code has expired. Ask for a new one.",
+      "alreadyMember": "You are already in this household.",
+      "shared": "Leave your household first to join another one.",
+      "busy": "That household was changing just then. Try again.",
+      "tooManyTries": "Too many join codes tried. Try again later."
+    },
+    "shares": {
+      "accepted": "Share accepted",
+      "refused": {
+        "gone": "This invite no longer works.",
+        "used": "This invite has already been used.",
+        "expired": "This invite has expired.",
+        "own": "This invite is from this household.",
+        "already": "This household already shares with you.",
+        "notAdmin": "Only the household admin can accept."
+      },
+      "failed": {
+        "create": "The share was not created.",
+        "invite": "No new invite link was made.",
+        "change": "The share was not changed.",
+        "extend": "The share was not extended.",
+        "end": "The share was not ended.",
+        "accept": "The share was not accepted."
+      },
+      "what": {
+        "recipes": "Recipes",
+        "mealPlan": "Meal plan"
+      },
+      "durations": {
+        "1day": "1 day",
+        "1week": "1 week",
+        "1month": "1 month",
+        "1year": "1 year",
+        "forever": "Forever"
+      },
+      "until": "Until {date, date, medium}",
+      "hoursLeft": "{hours} h left",
+      "expired": "Expired"
+    }
   },
   "photos": {
     "pickFailedTitle": "Couldn't pick a photo",
@@ -316,5 +368,14 @@
     "cameraDeniedTitle": "Camera access is off",
     "cameraDeniedMessage": "Allow camera access in Settings to take a photo.",
     "openSettings": "Open settings"
+  },
+  "links": {
+    "openInApp": "Open in app",
+    "otherServer": "This link is for another server.",
+    "offline": "This link needs a connection"
+  },
+  "completions": {
+    "label": "Completions",
+    "fill": "Fill {text}"
   }
 }

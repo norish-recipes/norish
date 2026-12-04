@@ -5,6 +5,7 @@ import { TimerChip } from "@/components/timer-chip";
 import ReactMarkdown from "react-markdown";
 
 import type { TimerKeywords, TimerMatch } from "@norish/shared/lib/timer-parser";
+import { useRecipeLinksOpen } from "@norish/shared-react/recipes";
 import { recipeTimerId } from "@norish/shared-react/recipes/timers";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import {
@@ -55,6 +56,9 @@ export default function SmartMarkdownRenderer({
   const resolvedLinkMode: SmartMarkdownLinkMode = disableLinks
     ? "disabled"
     : (linkMode ?? "private");
+  // A recipe link the reader may not open reads as its name.
+  const linksOpen = useRecipeLinksOpen();
+  const recipeLinks = resolvedLinkMode === "private" && linksOpen;
   const timerMatches = parseTimerMatches(text, timerConfig);
   const timerByHrefKey = new Map(
     timerMatches.map((match, index) => [
@@ -67,7 +71,7 @@ export default function SmartMarkdownRenderer({
       },
     ])
   );
-  const processedText = preprocessText(markTimers(text, timerMatches), resolvedLinkMode);
+  const processedText = preprocessText(markTimers(text, timerMatches), recipeLinks);
 
   return (
     <span className={className}>
@@ -163,7 +167,7 @@ export default function SmartMarkdownRenderer({
   );
 }
 
-function preprocessText(text: string, linkMode: SmartMarkdownLinkMode): string {
+function preprocessText(text: string, recipeLinks: boolean): string {
   if (!text) return "";
 
   let processed = text
@@ -179,7 +183,7 @@ function preprocessText(text: string, linkMode: SmartMarkdownLinkMode): string {
     })
     .join("\n");
 
-  if (linkMode === "private") {
+  if (recipeLinks) {
     processed = processed.replace(
       /\[([^[\]]+)\]\(id:([a-zA-Z0-9-]+)\)/g,
       (_, recipeName, recipeId) => {

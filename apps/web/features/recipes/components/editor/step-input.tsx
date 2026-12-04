@@ -218,6 +218,7 @@ export default function StepInput({
           )
         );
       })
+      .catch((error: unknown) => log.error({ error }, "Failed to upload step image"))
       .finally(() => setUploadingIndex(null));
   };
   const handleRemoveImage = (stepIndex: number, imageIndex: number) => {

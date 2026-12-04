@@ -19,6 +19,11 @@ export function mergePantryAdded(prev: PantryData, item: PantryIngredientDto): P
   return prev.map((other) => (other.id === item.id ? item : other));
 }
 
+/** An add still waiting for its echo: its member is not known until the server announces the row. */
+export function isUnsyncedPantryItem(item: PantryIngredientDto): boolean {
+  return item.userId === "";
+}
+
 /** Two readings of one Pantry Ingredient, field by field: a row is never edited. */
 function isSameItem(a: PantryIngredientDto, b: PantryIngredientDto): boolean {
   return (

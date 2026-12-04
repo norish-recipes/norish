@@ -229,6 +229,59 @@ describe("Mealie Parser", () => {
       expect(dto!.totalMinutes).toBe(45);
     });
 
+    it("reads every nutrient Mealie stores that Norish keeps", async () => {
+      lookups.recipeNutrition.set(mockRecipe.id, {
+        recipe_id: mockRecipe.id,
+        calories: "412.6",
+        fat_content: "18",
+        protein_content: "21",
+        carbohydrate_content: "35",
+        cholesterol_content: "210",
+        fiber_content: "6",
+        saturated_fat_content: "5",
+        sodium_content: "780",
+        sugar_content: "11",
+        trans_fat_content: "0",
+        unsaturated_fat_content: "12",
+      });
+
+      const dto = await parseMealieRecipeToDTO(
+        mockRecipe,
+        mockIngredients,
+        mockInstructions,
+        lookups,
+        "123e4567-e89b-42d3-a456-426614174000",
+        undefined,
+        BUILT_IN_CATEGORIES
+      );
+
+      expect(dto).toMatchObject({ calories: 413, fat: "18", protein: "21", carbs: "35" });
+      expect(dto!.nutritionExtras).toEqual({
+        saturatedFat: 5,
+        transFat: 0,
+        sugars: 11,
+        fiber: 6,
+        cholesterol: 210,
+        sodium: 780,
+      });
+    });
+
+    it("states no nutrition for a recipe Mealie has none for", async () => {
+      const dto = await parseMealieRecipeToDTO(
+        mockRecipe,
+        mockIngredients,
+        mockInstructions,
+        lookups,
+        "123e4567-e89b-42d3-a456-426614174000",
+        undefined,
+        BUILT_IN_CATEGORIES
+      );
+
+      for (const key of ["calories", "fat", "carbs", "protein", "nutritionExtras"]) {
+        expect(dto).not.toHaveProperty(key);
+      }
+    });
+
     it("parses ingredients from original_text", async () => {
       const dto = await parseMealieRecipeToDTO(
         mockRecipe,

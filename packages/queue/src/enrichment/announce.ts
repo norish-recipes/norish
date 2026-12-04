@@ -6,12 +6,22 @@
  * modules extract and persist, and stop there.
  */
 
+import type { ListKind } from "@norish/db/repositories/list-entries";
 import type { CreateRecipeResult } from "@norish/db/repositories/recipes";
 import type { FullRecipeDTO } from "@norish/shared/contracts";
 import type { RecipeBecameUsablePayload } from "@norish/shared/contracts/realtime/recipe-enrichment";
-import type { RecipeEnrichmentLifecycleState } from "@norish/shared/lib/recipe-enrichment";
-import { getRecipePermissionPolicy } from "@norish/shared-server/config/server-config-loader";
+import type {
+  RecipeEnrichmentKind,
+  RecipeEnrichmentLifecycleState,
+} from "@norish/shared/lib/recipe-enrichment";
 import { createLogger } from "@norish/shared-server/logger";
+import {
+  accountAudience,
+  recipeAudience,
+  shareAudiences,
+} from "@norish/shared-server/realtime/audience";
+import { announcePlannedRecipesChanged } from "@norish/shared-server/realtime/calendar-items";
+import { announceRecipeListsChanged } from "@norish/shared-server/realtime/list-changes";
 import { recipeEnrichment } from "@norish/shared-server/realtime/recipe-enrichment";
 import { recipes } from "@norish/shared-server/realtime/recipes";
 
@@ -49,6 +59,13 @@ export async function publishEnrichmentLifecycle(
   data: RecipeEnrichmentJobData,
   state: Exclude<RecipeEnrichmentLifecycleState, "idle">
 ): Promise<void> {
+  // The recipe's household now, whoever asked; the requester's once the recipe is gone.
+  const audience =
+    (await recipeAudience(data.recipeId)) ??
+    (await accountAudience(data.requestedByUserId ?? data.userId));
+
+  if (!audience) return;
+
   await recipes.publish(
     "enrichment",
     {
@@ -62,15 +79,31 @@ export async function publishEnrichmentLifecycle(
         ? { requestedByUserId: data.requestedByUserId ?? data.userId }
         : {}),
     },
-    { viewPolicy: await viewPolicy(), ...emitContext(data) }
+    audience
   );
 }
 
-/** Publish the canonical recipe value after an enrichment write. */
+/** The lists each enrichment writes into: its entries may be new, and count one recipe more. */
+const LISTS_WRITTEN: Partial<Record<RecipeEnrichmentKind, readonly ListKind[]>> = {
+  "auto-tagging": ["tag"],
+  "allergy-detection": ["tag"],
+  "auto-categorization": ["category"],
+  "recipe-provenance": ["cuisine"],
+};
+
+/** Publish the canonical recipe value after an enrichment write, and the lists it wrote into. */
 export async function publishEnrichmentRecipeUpdated(
   data: RecipeEnrichmentJobData,
   recipe: FullRecipeDTO
 ): Promise<void> {
+  const written = LISTS_WRITTEN[data.kind];
+
+  if (written) await announceRecipeListsChanged(recipe.id, written);
+
+  const audience = await recipeAudience(recipe.id);
+
+  if (!audience) return;
+
   await recipes.publish(
     "updated",
     {
@@ -78,14 +111,12 @@ export async function publishEnrichmentRecipeUpdated(
       source: "enrichment",
       kind: data.kind,
     },
-    { viewPolicy: await viewPolicy(), ...emitContext(data) }
+    audience
   );
-}
-
-async function viewPolicy() {
-  return (await getRecipePermissionPolicy()).view;
-}
-
-function emitContext(data: RecipeEnrichmentJobData): { userId: string; householdKey: string } {
-  return { userId: data.userId, householdKey: data.householdKey };
+  // Which enrichment ran is the household's own: a receiving household hears only the recipe.
+  for (const shared of await shareAudiences(audience.householdId)) {
+    await recipes.publish("updated", { recipe }, shared);
+  }
+  // A new picture shows on the shared plans planning it; no other enrichment changes what they show.
+  if (data.kind === "image-generation") announcePlannedRecipesChanged([recipe.id]);
 }

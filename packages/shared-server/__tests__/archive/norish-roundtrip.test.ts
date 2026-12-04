@@ -102,6 +102,7 @@ describe("norish archive round-trip", () => {
     expect(dto.fat).toBe(recipe.fat);
     expect(dto.carbs).toBe(recipe.carbs);
     expect(dto.protein).toBe(recipe.protein);
+    expect(dto.nutritionExtras).toEqual(recipe.nutritionExtras);
     expect(dto.originCountry).toBe(recipe.originCountry);
     expect(dto.originCountryName).toBe(recipe.originCountryName);
     expect(dto.originRegion).toBe(recipe.originRegion);
@@ -336,6 +337,8 @@ describe("norish archive round-trip", () => {
 
     expect(dto.name).toBe(recipe.name);
     expect(dto.categories).toEqual(["Dinner"]);
+    // Unset, not null, so an older archive overwriting a recipe keeps its stored extras.
+    expect(dto.nutritionExtras).toBeUndefined();
     expect(dto.recipeIngredients.map((line) => line.ingredientName)).toEqual([
       "spaghetti",
       "clams",

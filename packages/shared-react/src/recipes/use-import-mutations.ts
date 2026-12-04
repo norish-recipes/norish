@@ -21,7 +21,7 @@ export type ImportOptions = {
   onSettled?: ImportSettled;
   /** Sent as the mutation's operation id, so the server runs a repeat of it once (ADR-0002). */
   operationId?: string;
-  /** The errors its caller keeps the import for, to try later: they toast nothing. */
+  /** The errors its caller keeps the import for, to try later: they toast nothing, the link's included. */
   keeps?: (error: unknown) => boolean;
   /** Called once the server queued it and its pending card shows. */
   onAccepted?: () => void;
@@ -48,8 +48,8 @@ function settle(run: Promise<unknown>, onSettled?: ImportSettled): void {
 }
 
 // The operation-id link keeps an id already in the context, and the Outbox stores it for Replay.
-const withOperationId = (operationId: string | undefined) =>
-  operationId ? { context: { operationId } } : undefined;
+const contextOf = ({ operationId, keeps }: ImportCall<unknown>) =>
+  operationId || keeps ? { context: { operationId, keeps } } : undefined;
 
 /** Told the id of a recipe the household already holds: not an error, so an app can offer it. */
 type RecipeAlreadyExistsHandler = (recipeId: string) => void;
@@ -72,7 +72,7 @@ type ImportHandlers<Input, Output> = {
 function useImportMutation<Input, Output>(
   procedure: { mutationKey: () => MutationKey },
   client: {
-    mutate: (input: Input, options?: { context: { operationId: string } }) => Promise<Output>;
+    mutate: (input: Input, options?: { context: Record<string, unknown> }) => Promise<Output>;
   },
   handlers: ImportHandlers<Input, Output>,
   linkOf?: (input: Input) => string
@@ -81,8 +81,7 @@ function useImportMutation<Input, Output>(
 
   return useMutation({
     mutationKey: procedure.mutationKey(),
-    mutationFn: ({ input, operationId }: ImportCall<Input>) =>
-      client.mutate(input, withOperationId(operationId)),
+    mutationFn: (call: ImportCall<Input>) => client.mutate(call.input, contextOf(call)),
     onMutate: ({ input }): ImportMutationContext => {
       const optimisticPendingId = createOptimisticPendingRecipeId();
 

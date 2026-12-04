@@ -1,0 +1,39 @@
+import { useQuery } from "@tanstack/react-query";
+
+import type { Completions } from "@norish/shared/lib/completions";
+import { completionsFor } from "@norish/shared/lib/completions";
+
+import { useTRPC } from "../trpc";
+import { useParsedGroceryName } from "./use-parsed-grocery-name";
+
+const NONE: Completions = { offered: [], ghost: null };
+
+/**
+ * The Completions for a new grocery's field text, from every name the household keeps: on the
+ * list, open or done, and archived. Each fill is the typed amount exactly as typed, then the name's fill.
+ */
+export function useGroceryCompletions(raw: string): Completions {
+  const trpc = useTRPC();
+  const name = useParsedGroceryName(raw);
+  const text = raw.trimEnd();
+  // "2" is only an amount. The name must be the literal end of the text; one the parser moved
+  // or normalised ("milk 2", "2,5% mi") offers nothing.
+  const typing = /\p{L}/u.test(name) && text.endsWith(name);
+  // Read each time a name is started; before that and offline the cached names answer.
+  const { data: names = [] } = useQuery({
+    ...trpc.groceries.names.queryOptions(),
+    enabled: typing,
+    staleTime: 0,
+  });
+
+  if (!typing) return NONE;
+
+  const lead = text.slice(0, text.length - name.length);
+  const { offered, ghost } = completionsFor(raw.slice(lead.length), names);
+  const inField = (completion: { text: string; fill: string }) => ({
+    text: completion.text,
+    fill: lead + completion.fill,
+  });
+
+  return { offered: offered.map(inField), ghost: ghost && inField(ghost) };
+}

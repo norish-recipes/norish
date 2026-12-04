@@ -3,9 +3,8 @@ import React from "react";
 import { Text, View } from "react-native";
 import { ItemSlice } from "@/components/card-slice";
 import { DragPressable } from "@/components/drag-list/drag-list";
+import { Ionicons } from "@/components/icon";
 import { IconButton } from "@/components/icon-button";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
@@ -13,7 +12,7 @@ import type { StoreDto } from "@norish/shared/contracts";
 
 import { useStoreColor } from "../hooks/use-store-color";
 
-/** A Store of Manage stores: its grip, dot, name, item count and chevron, and Delete. A tap opens
+/** A Store of Manage stores: its dot, name, item count and chevron, and Delete. A tap opens
  * the editor and a hold lifts the row; while it is carried it is a card of its own. */
 export function StoreListRow({
   store,
@@ -45,7 +44,6 @@ export function StoreListRow({
           testID={`store-row-${store.id}`}
           onPress={onEdit}
         >
-          <MaterialCommunityIcons color={muted} name="drag" size={22} />
           <View className="size-3.5 rounded-full" style={{ backgroundColor: color }} />
           <Text className="text-foreground flex-1 text-base font-medium" numberOfLines={1}>
             {store.name}

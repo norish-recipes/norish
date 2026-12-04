@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { GroceryDto, RecurringGroceryDto } from "@norish/shared/contracts";
 
-import { useGroceryEdit } from "../use-grocery-edit";
+import { useDeleteGrocery, useGroceryEdit } from "../use-grocery-edit";
 
 const mutations = vi.hoisted(() => ({
   deleteGroceries: vi.fn(),
@@ -59,5 +59,20 @@ describe("useGroceryEdit", () => {
 
     renderHook(() => useGroceryEdit(grocery, null)).result.current.remove();
     expect(mutations.deleteGroceries).toHaveBeenCalledExactlyOnceWith(["g1"]);
+  });
+});
+
+describe("useDeleteGrocery", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("deletes a repeat two lines share once", () => {
+    const other = { id: "g2" } as unknown as GroceryDto;
+
+    renderHook(() => useDeleteGrocery()).result.current([
+      { grocery, recurring },
+      { grocery: other, recurring },
+    ]);
+    expect(mutations.deleteRecurringGrocery).toHaveBeenCalledExactlyOnceWith("r1");
+    expect(mutations.deleteGroceries).not.toHaveBeenCalled();
   });
 });

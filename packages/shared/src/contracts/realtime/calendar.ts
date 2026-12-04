@@ -30,6 +30,8 @@ const ItemMovedSchema = z.object({
   oldSortOrder: z.number(),
 });
 const ItemUpdatedSchema = z.object({ item: PlannedItemWithRecipePayloadSchema });
+/** A plan shared with the reader's household changed; it names only the sharing household. */
+const SharedPlanChangedSchema = z.object({ householdId: z.string() });
 
 /** The client events that carry an `internal` companion, and its name. */
 export const calendarInternalCompanion = {
@@ -46,6 +48,7 @@ export const calendarRealtime = defineRealtimeCatalogue("calendar", {
   itemDeleted: { scope: "household", payload: ItemDeletedSchema },
   itemMoved: { scope: "household", payload: ItemMovedSchema },
   itemUpdated: { scope: "household", payload: ItemUpdatedSchema },
+  sharedPlanChanged: { scope: "household", payload: SharedPlanChangedSchema },
   itemCreatedInternal: { scope: "internal", payload: ItemCreatedSchema },
   itemDeletedInternal: { scope: "internal", payload: ItemDeletedSchema },
   itemMovedInternal: { scope: "internal", payload: ItemMovedSchema },

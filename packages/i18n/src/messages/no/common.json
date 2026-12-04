@@ -43,7 +43,8 @@
     "error": "Feil",
     "success": "Vellykket",
     "noResults": "Ingen resultater funnet",
-    "changing": "Endrer…"
+    "changing": "Endrer…",
+    "copied": "Kopiert"
   },
   "filters": {
     "title": "Filtre",
@@ -64,6 +65,7 @@
     "cookingTimeUnder30": "<30 min",
     "cookingTimeUnder60": "<60 min",
     "cookingTimeUnder120": "<120 min",
+    "from": "Fra",
     "categories": "Kategorier",
     "sortByTitle": "Tittel",
     "sortByDate": "Dato",
@@ -83,7 +85,10 @@
   "errors": {
     "operationFailed": "Handlingen mislyktes",
     "nameCannotBeEmpty": "Navn kan ikke være tomt",
-    "technicalDetails": "Noe gikk galt. Sjekk nettleserkonsollen for tekniske detaljer."
+    "technicalDetails": "Noe gikk galt. Sjekk nettleserkonsollen for tekniske detaljer.",
+    "noAnswer": "Serveren svarte ikke. Prøv igjen.",
+    "notInDemo": "Ikke tilgjengelig i demoen.",
+    "demoRateLimited": "For mange endringer, prøv igjen senere."
   },
   "slots": {
     "breakfast": "Frokost",
@@ -105,7 +110,8 @@
     "code": "404",
     "title": "Nora er forvirret.",
     "message": "Hun snuser rundt for å finne ut hvor du skulle.",
-    "imageAlt": "Nora ser forvirret ut"
+    "imageAlt": "Nora ser forvirret ut",
+    "shareLink": "Denne lenken fungerer ikke lenger."
   },
   "errorPage": {
     "title": "Noe gikk galt.",
@@ -261,6 +267,7 @@
       "syncing": "{count, plural, =0 {Synkroniserer} one {Synkroniserer # endring} other {Synkroniserer # endringer}}",
       "syncNow": "Synkroniser nå",
       "retryAll": "Prøv alle igjen",
+      "otherHousehold": "Noen endringer ble gjort for en annen husstand. «Prøv alle igjen» sender dem til husstanden du er i nå.",
       "discardAll": "Forkast alle",
       "discardConfirmBody": "{count, plural, one {Forkaste # endring i kø permanent? Den blir ikke sendt.} other {Forkaste # endringer i kø permanent? De blir ikke sendt.}}",
       "discardConfirm": "Forkast",
@@ -294,6 +301,9 @@
   "changedElsewhere": {
     "title": "Ikke lagret: det ble endret et annet sted først"
   },
+  "lateAnswer": {
+    "title": "Serveren svarte sent: det gikk likevel."
+  },
   "storageUnavailable": {
     "title": "Lagring utilgjengelig",
     "description": "Norish kunne ikke lese nøkkelringen på denne iPhonen.",
@@ -308,7 +318,49 @@
     "adminTransferred": "Overførte administrator til {name}",
     "unknownMember": "Ukjent",
     "removedTitle": "Fjernet fra husstanden",
-    "removedDescription": "En administrator har fjernet deg fra husstanden."
+    "removedDescription": "En administrator har fjernet deg fra husstanden.",
+    "renameRefused": "Husstanden ble ikke gitt nytt navn.",
+    "joinRefused": {
+      "invalidCode": "Den koden er ikke gyldig.",
+      "expired": "Den koden har utløpt. Be om en ny.",
+      "alreadyMember": "Du er allerede i denne husstanden.",
+      "shared": "Forlat husstanden din først for å bli med i en annen.",
+      "busy": "Den husstanden ble endret akkurat da. Prøv igjen.",
+      "tooManyTries": "For mange forsøk med invitasjonskoder. Prøv igjen senere."
+    },
+    "shares": {
+      "accepted": "Deling godtatt",
+      "refused": {
+        "gone": "Denne invitasjonen virker ikke lenger.",
+        "used": "Denne invitasjonen er allerede brukt.",
+        "expired": "Denne invitasjonen har utløpt.",
+        "own": "Denne invitasjonen er fra denne husstanden.",
+        "already": "Denne husstanden deler allerede med dere.",
+        "notAdmin": "Bare husstandens administrator kan godta."
+      },
+      "failed": {
+        "create": "Delingen ble ikke opprettet.",
+        "invite": "Ingen ny invitasjonslenke ble laget.",
+        "change": "Delingen ble ikke endret.",
+        "extend": "Delingen ble ikke forlenget.",
+        "end": "Delingen ble ikke avsluttet.",
+        "accept": "Delingen ble ikke godtatt."
+      },
+      "what": {
+        "recipes": "Oppskrifter",
+        "mealPlan": "Måltidsplan"
+      },
+      "durations": {
+        "1day": "1 dag",
+        "1week": "1 uke",
+        "1month": "1 måned",
+        "1year": "1 år",
+        "forever": "For alltid"
+      },
+      "until": "Til {date, date, medium}",
+      "hoursLeft": "{hours} t igjen",
+      "expired": "Utløpt"
+    }
   },
   "photos": {
     "pickFailedTitle": "Kunne ikke velge bilde",
@@ -316,5 +368,14 @@
     "cameraDeniedTitle": "Kameratilgang er slått av",
     "cameraDeniedMessage": "Tillat kameratilgang i Innstillinger for å ta et bilde.",
     "openSettings": "Åpne innstillinger"
+  },
+  "links": {
+    "openInApp": "Åpne i appen",
+    "otherServer": "Denne lenken hører til en annen server.",
+    "offline": "Denne lenken trenger tilkobling"
+  },
+  "completions": {
+    "label": "Forslag",
+    "fill": "Fyll inn {text}"
   }
 }

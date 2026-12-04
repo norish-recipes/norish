@@ -53,7 +53,9 @@ vi.mock("../../trpc", () => {
   };
 });
 
-vi.mock("../../reader", () => ({ useReader: () => ({ user: { id: "user-1" } }) }));
+vi.mock("../../reader", () => ({
+  useReaderOwner: () => ({ userId: "user-1", householdId: "household-1" }),
+}));
 
 describe("useCookbooksMutations", () => {
   let queryClient: ReturnType<typeof createTestQueryClient>;
@@ -157,6 +159,26 @@ describe("useCookbooksMutations", () => {
 
       act(() => run(result.current));
       await vi.waitFor(() => expect(adapter.toast.show).toHaveBeenCalledExactlyOnceWith(failure));
+    });
+
+    it("rereads every read a refused add patched, so the recipe is out of the cookbook again", async () => {
+      // The server refuses the whole call when one recipe cannot be used.
+      sends.setMembership.mockRejectedValue(refusal);
+      const forRecipe = [["cookbooks", "forRecipe"], { input: { recipeId: "r1" } }];
+
+      queryClient.setQueryData(forRecipe, []);
+      const { adapter, result } = setup();
+
+      act(() =>
+        result.current.setMembership({
+          cookbookId: "c1",
+          recipeIds: ["r1"],
+          isMember: true,
+          cookbook,
+        })
+      );
+      await vi.waitFor(() => expect(adapter.toast.show).toHaveBeenCalledExactlyOnceWith(failure));
+      expect(queryClient.getQueryState(forRecipe)?.isInvalidated).toBe(true);
     });
 
     it("shows nothing for a create the Outbox queued", async () => {

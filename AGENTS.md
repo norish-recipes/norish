@@ -53,7 +53,7 @@ sections (never passing a finished prompt string — ADR-0016).
 - Use the existing logger patterns instead of `console.log`.
 - Avoid `as any`, `@ts-ignore`, and `@ts-expect-error`.
 - Route database access through repositories instead of direct router-level queries.
-- Definition of done: the `CONTRIBUTING.md` gates — `pnpm lint`, `pnpm typecheck`, `pnpm test:run`, `pnpm i18n:check`, `pnpm build` — plus tests for new functionality. User-visible workflows whose acceptance criteria depend on browser behavior also require passing E2E coverage and follow `docs/agents/feature-docs.md`.
+- Definition of done: the `CONTRIBUTING.md` gates — `pnpm lint`, `pnpm typecheck`, `pnpm test:run` (it includes the locale keys check), `pnpm build` — plus tests for new functionality. User-visible workflows whose acceptance criteria depend on browser behavior also require passing E2E coverage and follow `docs/agents/feature-docs.md`.
 - Keep repo guidance concise; prefer practical conventions over long project narratives.
 
 ## Agent skills

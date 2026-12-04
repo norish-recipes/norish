@@ -3,18 +3,24 @@ import { initTRPC } from "@trpc/server";
 import superjson from "superjson";
 
 import type { Context } from "./context";
+import { OtherHouseholdWriteError } from "./household-write";
 import { trpcLogger } from "./logger";
+import { RefusalError } from "./refusal";
 
 const t = initTRPC
   .context<Context>()
   .meta<OpenApiMeta>()
   .create({
     transformer: superjson,
-    errorFormatter({ shape, error: _error }) {
+    errorFormatter({ shape, error }) {
       return {
         ...shape,
         data: {
           ...shape.data,
+          // The apps' Outbox parks such a write for the user to send or discard, never retries it.
+          ...(error.cause instanceof OtherHouseholdWriteError ? { otherHousehold: true } : {}),
+          // A refusal names its code, so no client reads which one it was from the sentence.
+          ...(error.cause instanceof RefusalError ? { refusal: error.cause.refusal } : {}),
         },
       };
     },

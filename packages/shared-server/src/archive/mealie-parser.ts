@@ -6,13 +6,19 @@ import { serverLogger as log } from "@norish/shared-server/logger";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 import { inferSystemUsedFromParsed } from "@norish/shared/lib/determine-recipe-system";
+import { groupBy } from "@norish/shared/lib/group-by";
 import { parseIngredientWithDefaults } from "@norish/shared/lib/helpers";
+import {
+  parseMilligrams,
+  parseNutritionValue,
+  recipeNutritionOf,
+} from "@norish/shared/lib/nutrition-values";
 
 import { saveImageBytes } from "../media/storage";
 import {
+  carriedLists,
   galleryOf,
   parseHumanDurationToMinutes,
-  parseNutritionValue,
   sumMinutes,
   withLineFoodTexts,
 } from "./parser-helpers";
@@ -185,15 +191,20 @@ export type MealieNote = {
   text?: string | null;
 };
 
+/** Mealie's `recipe_nutrition` row, per serving: grams, cholesterol and sodium in milligrams. */
 export type MealieNutrition = {
   recipe_id: string;
   calories?: string | null;
   fat_content?: string | null;
   protein_content?: string | null;
   carbohydrate_content?: string | null;
+  cholesterol_content?: string | null;
   fiber_content?: string | null;
+  saturated_fat_content?: string | null;
   sodium_content?: string | null;
   sugar_content?: string | null;
+  trans_fat_content?: string | null;
+  unsaturated_fat_content?: string | null;
 };
 
 /**
@@ -223,19 +234,6 @@ export type MealieLookups = {
  */
 export function idKey(id: string): string {
   return id.replaceAll("-", "").toLowerCase();
-}
-
-function groupBy<T, V>(rows: T[], key: (row: T) => string, value: (row: T) => V) {
-  const groups = new Map<string, V[]>();
-
-  for (const row of rows) {
-    const group = groups.get(key(row));
-
-    if (group) group.push(value(row));
-    else groups.set(key(row), [value(row)]);
-  }
-
-  return groups;
 }
 
 /**
@@ -652,14 +650,8 @@ export async function parseMealieRecipeToDTO(
     .filter((note) => note.length > 0)
     .join("\n\n");
 
-  // Extract nutrition data from lookups
+  // Unsaturated fat has nowhere to go: Norish keeps mono and poly apart.
   const nutrition = lookups.recipeNutrition.get(recipe.id);
-  const caloriesRaw = nutrition ? parseNutritionValue(nutrition.calories) : null;
-  // Calories must be an integer for the schema
-  const calories = caloriesRaw != null ? Math.round(caloriesRaw) : null;
-  const fat = nutrition ? parseNutritionValue(nutrition.fat_content) : null;
-  const carbs = nutrition ? parseNutritionValue(nutrition.carbohydrate_content) : null;
-  const protein = nutrition ? parseNutritionValue(nutrition.protein_content) : null;
 
   const dto: FullRecipeInsertDTO = {
     id: recipeId,
@@ -672,10 +664,20 @@ export async function parseMealieRecipeToDTO(
     prepMinutes: prepMinutes,
     cookMinutes: cookMinutes,
     totalMinutes: totalMinutes,
-    calories: calories,
-    fat: fat != null ? fat.toString() : null,
-    carbs: carbs != null ? carbs.toString() : null,
-    protein: protein != null ? protein.toString() : null,
+    ...recipeNutritionOf({
+      calories: parseNutritionValue(nutrition?.calories),
+      fat: parseNutritionValue(nutrition?.fat_content),
+      carbs: parseNutritionValue(nutrition?.carbohydrate_content),
+      protein: parseNutritionValue(nutrition?.protein_content),
+      extras: {
+        saturatedFat: parseNutritionValue(nutrition?.saturated_fat_content),
+        transFat: parseNutritionValue(nutrition?.trans_fat_content),
+        sugars: parseNutritionValue(nutrition?.sugar_content),
+        fiber: parseNutritionValue(nutrition?.fiber_content),
+        cholesterol: parseMilligrams(nutrition?.cholesterol_content),
+        sodium: parseMilligrams(nutrition?.sodium_content),
+      },
+    }),
     recipeIngredients: lines.map((ing, i) => ({
       ingredientId: null,
       ingredientName: ing.name,
@@ -711,7 +713,7 @@ export async function parseMealieRecipeToDTO(
   }
 
   return withLineFoodTexts(
-    parsed.data,
+    carriedLists(parsed.data, allTags.length > 0),
     lines.map((line) => line.foodText)
   );
 }

@@ -11,7 +11,6 @@ import {
   usePutOnTheList,
 } from "@norish/shared-react/groceries";
 import { useIngredientIcons } from "@norish/shared-react/ingredients";
-import { usePlatform } from "@norish/shared-react/platform";
 import { searchPantry } from "@norish/shared/lib/pantry";
 
 import type { PantryActions } from "../components/pantry-rows";
@@ -24,11 +23,10 @@ export function usePantryScreen() {
   const intl = useIntl();
   const router = useRouter();
   const rules = useSpellingRules();
-  const { toast } = usePlatform();
   const { items, isRead, isUnavailable } = usePantryQuery();
   const { suggestions: offered } = usePantrySuggestions(items);
   const onTheList = useOnTheList(items);
-  const putOnList = usePutOnTheList(intl.locale);
+  const { put } = usePutOnTheList(intl.locale);
   const { draft, setDraft, typed, keep } = useKeepingField(items, intl.locale, rules);
   const [startedEmpty, setStartedEmpty] = useState<boolean | null>(null);
   const [folded, setFolded] = useState<boolean | null>(null);
@@ -48,16 +46,7 @@ export function usePantryScreen() {
 
   const actions: PantryActions = {
     open: (item) => router.push({ pathname: TAB_ROUTES.groceries.food, params: { id: item.id } }),
-    putOnTheList: (item) => {
-      const { name, undo } = putOnList(item);
-
-      toast.show({
-        severity: "success",
-        title: intl.formatMessage({ id: "groceries.pantry.putOnTheListToast" }, { name }),
-        actionLabel: intl.formatMessage({ id: "groceries.pantry.undo" }),
-        onActionPress: undo,
-      });
-    },
+    putOnTheList: put,
     keep,
     fold: setFolded,
     showMore: () => setShowAll(true),

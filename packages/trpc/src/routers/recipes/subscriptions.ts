@@ -12,7 +12,6 @@ export const recipesSubscriptions = router({
   onDeleteKept: realtimeSubscription(recipes, "deleteKept"),
   onConverted: realtimeSubscription(recipes, "converted"),
   onFailed: realtimeSubscription(recipes, "failed"),
-  onShareEvent: realtimeSubscription(recipes, "shareEvent"),
   onEnrichment: realtimeSubscription(recipes, "enrichment"),
   onRecipeBatchCreated: realtimeSubscription(recipes, "recipeBatchCreated"),
 });

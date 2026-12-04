@@ -221,6 +221,8 @@ async function warmLists(
   const results = await Promise.allSettled([
     queryClient.query(withWarmGcTime(trpc.groceries.list.queryOptions())),
     queryClient.query(withWarmGcTime(trpc.stores.list.queryOptions())),
+    // What a new grocery's name completes to; Offline the field still offers them.
+    queryClient.query(withWarmGcTime(trpc.groceries.names.queryOptions())),
     // Where each Store files each name; without it an offline list is one flat
     // block per Store.
     queryClient.query(withWarmGcTime(trpc.stores.aisleLinks.queryOptions())),
@@ -229,6 +231,10 @@ async function warmLists(
     queryClient.query(withWarmGcTime(trpc.pantry.list.queryOptions())),
     // The reader's Device Preferences, so Offline start-up draws them.
     queryClient.query(withWarmGcTime(trpc.user.getDevicePreferences.queryOptions())),
+    // The household's Tags, Cuisines and Categories, so the recipe editor has choices Offline.
+    ...(["tag", "cuisine", "category"] as const).map((kind) =>
+      queryClient.query(withWarmGcTime(trpc.lists.list.queryOptions({ kind })))
+    ),
     ...calendarRanges.map((range) =>
       queryClient.query(withWarmGcTime(trpc.calendar.listItems.queryOptions(range)))
     ),

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { knownExtras } from "@norish/shared/contracts/nutrients";
 import {
   FullRecipeInsertSchema,
   RecipeIngredientInputSchema,
@@ -70,6 +71,9 @@ export type NorishManifest = z.output<typeof NorishManifestSchema>;
  *   mark, and the titles of the cookbooks the exporter can see that hold the
  *   recipe (added within version 1, so an older importer ignores them).
  *
+ * `nutritionExtras` (added within version 1) is the canonical field: an older
+ * importer drops it, and an older archive leaves it unset.
+ *
  * Ingredient references likewise travel by name: `ingredientId` is
  * instance-local, so the writer nulls it and fills `ingredientName`. A line's
  * `foods` are its foods' spellings in order, with their `joined` (added within
@@ -96,6 +100,15 @@ export const NorishArchiveRecipeSchema = FullRecipeInsertSchema.omit({
     )
     .default([]),
   cuisines: z.array(z.string()).default([]),
+  // A newer instance may know more nutrients: keep the ones this one stores.
+  nutritionExtras: z
+    .record(z.string(), z.unknown())
+    .nullish()
+    .transform((extras) => {
+      const known = extras && knownExtras(extras);
+
+      return known && Object.keys(known).length === 0 ? null : known;
+    }),
   authorName: z.string().nullable().optional(),
   rating: z.number().int().min(1).max(5).optional(),
   favorite: z.boolean().optional(),

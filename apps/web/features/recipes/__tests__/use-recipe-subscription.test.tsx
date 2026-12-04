@@ -12,6 +12,9 @@ function emitPayload(payload: unknown) {
 
 vi.mock("@norish/shared-react/trpc", () => ({
   useTRPC: () => ({
+    permissions: {
+      get: { queryOptions: () => ({ queryKey: ["permissions", "get"], queryFn: vi.fn() }) },
+    },
     recipes: {
       get: {
         queryKey: vi.fn(() => ["recipes", "get"]),

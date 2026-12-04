@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { RecipeDashboardDTO } from "@norish/shared/contracts";
 import { byNextCursor, cookbookRecipesInput } from "@norish/shared/contracts/list-queries";
 
 import type { RecipeFilters } from "./use-recipes-query";
+import { useSlowLoad } from "../slow-load";
 import { useTRPC } from "../trpc";
 
 type InfiniteMemberPages = {
@@ -31,6 +32,8 @@ type CookbookRecipesQueryResult = {
   recipes: RecipeDashboardDTO[];
   total: number;
   isLoading: boolean;
+  /** The rows are the previous list's while this one is read. */
+  isPlaceholderData: boolean;
   /** Any read of the list, the next page or a reread of the pages showing. */
   isFetching: boolean;
   /** Only the next page: a reread of pages already showing draws no indicator. */
@@ -68,11 +71,20 @@ export function useCookbookRecipesQuery(
     [trpc, cookbookId]
   );
 
-  const { data, isLoading, isFetching, isFetchingNextPage, hasNextPage, fetchNextPage } =
-    useInfiniteQuery({
-      ...infiniteQueryOptions,
-      enabled: enabled && Boolean(cookbookId),
-    });
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isFetchingNextPage,
+    isPlaceholderData,
+    hasNextPage,
+    fetchNextPage,
+  } = useInfiniteQuery({
+    ...infiniteQueryOptions,
+    enabled: enabled && Boolean(cookbookId),
+    placeholderData: keepPreviousData,
+  });
+  const slow = useSlowLoad(isPlaceholderData && isFetching);
 
   const recipes = useMemo(() => data?.pages?.flatMap((page) => page.recipes) ?? [], [data?.pages]);
   const hasMore = hasNextPage ?? false;
@@ -80,7 +92,8 @@ export function useCookbookRecipesQuery(
   return {
     recipes,
     total: data?.pages?.[0]?.total ?? 0,
-    isLoading,
+    isLoading: isLoading || slow,
+    isPlaceholderData,
     isFetching,
     isFetchingNextPage,
     hasMore,

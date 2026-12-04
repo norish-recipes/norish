@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import type { CookbookSummaryDTO } from "@norish/shared/contracts";
 
+import { useRights } from "../reader/use-permissions";
 import { useTRPC } from "../trpc";
 import { isNotFoundError, retryUnlessNotFound } from "../trpc/not-found";
 
@@ -20,16 +21,19 @@ export function useCookbookQuery(
   { enabled = true }: { enabled?: boolean } = {}
 ): CookbookQueryResult {
   const trpc = useTRPC();
+  const { outOfView } = useRights();
   const { data, error, isLoading } = useQuery({
     ...trpc.cookbooks.get.queryOptions({ id: cookbookId }),
     enabled: enabled && Boolean(cookbookId),
     retry: retryUnlessNotFound,
   });
+  // Held but no longer the Reader's to view: gone, whatever the cache still has.
+  const gone = !!data && outOfView(data);
 
   return {
-    cookbook: data ?? undefined,
+    cookbook: gone ? undefined : (data ?? undefined),
     isLoading,
-    isNotFound: !data && isNotFoundError(error),
+    isNotFound: gone || (!data && isNotFoundError(error)),
     error,
   };
 }

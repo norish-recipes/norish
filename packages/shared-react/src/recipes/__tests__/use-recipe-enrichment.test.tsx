@@ -4,6 +4,9 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RecipeEnrichmentStatusDto } from "@norish/shared/lib/recipe-enrichment";
+import { PlatformProvider } from "@norish/shared-react/platform";
+import { fakePlatformAdapter } from "@norish/shared-react/platform/testing";
+import { DEMO_REFUSAL } from "@norish/shared/contracts/demo";
 
 import { trackedCursorMark, trackedEvent } from "../../../__tests__/realtime/tracked-event";
 import { useRecipeEnrichment, useRecipeEnrichmentSubscription } from "../use-recipe-enrichment";
@@ -88,6 +91,7 @@ let root: ReturnType<typeof createRoot>;
 let queryClient: QueryClient;
 let latest: ReturnType<typeof useRecipeEnrichment> | null = null;
 let manualErrors: string[] = [];
+let platform = fakePlatformAdapter();
 
 const callbacks = { onManualError: (kind: string) => manualErrors.push(kind) };
 
@@ -104,13 +108,17 @@ function Page({ readers = 1 }: { readers?: number }) {
   return Array.from({ length: readers }, (_, index) => <Probe key={index} />);
 }
 
-function render(currentUserId: string | null = "user-1", readers = 1) {
+function render(
+  currentUserId: string | null = "user-1",
+  readers = 1,
+  page = <Page readers={readers} />
+) {
   readerId = currentUserId;
 
   act(() => {
     root.render(
       <QueryClientProvider client={queryClient}>
-        <Page readers={readers} />
+        <PlatformProvider adapter={platform}>{page}</PlatformProvider>
       </QueryClientProvider>
     );
   });
@@ -118,6 +126,7 @@ function render(currentUserId: string | null = "user-1", readers = 1) {
 
 beforeEach(() => {
   manualErrors = [];
+  platform = fakePlatformAdapter();
   latest = null;
   // Never settles: these tests seed the cache and then assert on realtime
   // transitions, so an in-flight initial fetch must not overwrite them.
@@ -529,6 +538,29 @@ describe("useRecipeEnrichment", () => {
 
     expect(cachedState("auto-tagging")).toBe("succeeded");
     expect(manualErrors).toEqual([]);
+  });
+
+  it("toasts a demo refusal of a manual run, for a page that passes no callbacks", async () => {
+    function Bare() {
+      latest = useRecipeEnrichment("recipe-1");
+
+      return null;
+    }
+
+    queryClient.setQueryData(STATUS_KEY, idleStatus());
+    requestMutate.mockImplementationOnce(() => {
+      throw { data: { refusal: DEMO_REFUSAL, code: "FORBIDDEN" } };
+    });
+    render("user-1", 1, <Bare />);
+
+    await act(async () => {
+      latest?.request("nutrition-estimation");
+    });
+
+    expect(platform.toast.show).toHaveBeenCalledExactlyOnceWith({
+      severity: "danger",
+      title: "common.errors.notInDemo",
+    });
   });
 
   it("marks a requested kind busy immediately and sends the request", async () => {

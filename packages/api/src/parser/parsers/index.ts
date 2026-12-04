@@ -5,7 +5,7 @@
  * Schema.org Recipe structured data.
  */
 
-export { extractNutrition, parseNutritionValue } from "./nutrition";
+export { extractNutrition } from "./nutrition";
 export type { ParsedNutrition } from "./nutrition";
 
 export { parseSteps, collectSteps, deduplicateSteps } from "./steps";

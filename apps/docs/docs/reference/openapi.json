@@ -328,10 +328,12 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "userId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                      "type": "string"
+                    },
+                    "householdId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "name": {
                       "type": "string"
@@ -751,9 +753,7 @@
                       "default": [],
                       "type": "array",
                       "items": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 40
+                        "type": "string"
                       }
                     },
                     "author": {
@@ -915,6 +915,9 @@
                                       "type": "number",
                                       "minimum": 0
                                     }
+                                  },
+                                  "combined": {
+                                    "type": "boolean"
                                   }
                                 },
                                 "required": [
@@ -942,6 +945,7 @@
                   "required": [
                     "id",
                     "userId",
+                    "householdId",
                     "name",
                     "description",
                     "url",
@@ -1047,10 +1051,7 @@
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                       },
                       "userId": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
+                        "type": "string"
                       },
                       "name": {
                         "type": "string"
@@ -1319,8 +1320,7 @@
                         "type": "array",
                         "items": {
                           "type": "string",
-                          "minLength": 1,
-                          "maxLength": 40
+                          "minLength": 1
                         }
                       },
                       "steps": {
@@ -1508,10 +1508,12 @@
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             },
                             "userId": {
-                              "type": [
-                                "string",
-                                "null"
-                              ]
+                              "type": "string"
+                            },
+                            "householdId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             },
                             "name": {
                               "type": "string"
@@ -1931,9 +1933,7 @@
                               "default": [],
                               "type": "array",
                               "items": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 40
+                                "type": "string"
                               }
                             },
                             "author": {
@@ -2095,6 +2095,9 @@
                                               "type": "number",
                                               "minimum": 0
                                             }
+                                          },
+                                          "combined": {
+                                            "type": "boolean"
                                           }
                                         },
                                         "required": [
@@ -2122,6 +2125,7 @@
                           "required": [
                             "id",
                             "userId",
+                            "householdId",
                             "name",
                             "description",
                             "url",
@@ -2511,8 +2515,7 @@
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "minLength": 1,
-                      "maxLength": 40
+                      "minLength": 1
                     }
                   },
                   "filterMode": {
@@ -2547,6 +2550,10 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 9007199254740991
+                  },
+                  "usable": {
+                    "description": "Only recipes the caller may plan, favourite or file, leaving out those it only sees through a Household Share.",
+                    "type": "boolean"
                   }
                 }
               }
@@ -2572,10 +2579,12 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
                           "userId": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
+                            "type": "string"
+                          },
+                          "householdId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
                           "name": {
                             "type": "string"
@@ -2730,9 +2739,7 @@
                             "default": [],
                             "type": "array",
                             "items": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 40
+                              "type": "string"
                             }
                           },
                           "author": {
@@ -2784,6 +2791,7 @@
                         "required": [
                           "id",
                           "userId",
+                          "householdId",
                           "name",
                           "description",
                           "url",
@@ -3144,8 +3152,7 @@
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "minLength": 1,
-                      "maxLength": 40
+                      "minLength": 1
                     }
                   },
                   "steps": {
@@ -3408,10 +3415,12 @@
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             },
                             "userId": {
-                              "type": [
-                                "string",
-                                "null"
-                              ]
+                              "type": "string"
+                            },
+                            "householdId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             },
                             "name": {
                               "type": "string"
@@ -3566,9 +3575,7 @@
                               "default": [],
                               "type": "array",
                               "items": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 40
+                                "type": "string"
                               }
                             },
                             "author": {
@@ -3620,6 +3627,7 @@
                           "required": [
                             "id",
                             "userId",
+                            "householdId",
                             "name",
                             "description",
                             "url",
@@ -3783,10 +3791,12 @@
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             },
                             "userId": {
-                              "type": [
-                                "string",
-                                "null"
-                              ]
+                              "type": "string"
+                            },
+                            "householdId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             },
                             "name": {
                               "type": "string"
@@ -3941,9 +3951,7 @@
                               "default": [],
                               "type": "array",
                               "items": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 40
+                                "type": "string"
                               }
                             },
                             "author": {
@@ -3995,6 +4003,7 @@
                           "required": [
                             "id",
                             "userId",
+                            "householdId",
                             "name",
                             "description",
                             "url",
@@ -5239,7 +5248,10 @@
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                       },
                       "userId": {
-                        "type": "string"
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "name": {
                         "type": "string"
@@ -5423,7 +5435,10 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "userId": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "name": {
                       "type": "string"
@@ -5554,7 +5569,8 @@
             "name": "start",
             "schema": {
               "type": "string",
-              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
             },
             "required": true
           },
@@ -5563,7 +5579,8 @@
             "name": "end",
             "schema": {
               "type": "string",
-              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
             },
             "required": true
           },

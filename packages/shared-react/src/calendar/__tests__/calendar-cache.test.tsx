@@ -10,10 +10,11 @@ import type { PlannedItemWithRecipePayload } from "@norish/shared/contracts/zod"
 
 import { renderHookWithClient } from "../../../__tests__/hooks/render-hook";
 import { trackedEvent } from "../../../__tests__/realtime/tracked-event";
-import { calendarRangeOfQueryKey, upsertItemInRange } from "../calendar-cache-merge";
+import { householdQueryKey } from "../../offline/household";
+import { calendarInputOfQueryKey, upsertItemInRange } from "../calendar-cache-merge";
 import { useCalendarMutations } from "../use-calendar-mutations";
 import { useCalendarQuery } from "../use-calendar-query";
-import { useCalendarSubscription } from "../use-calendar-subscription";
+import { useCalendarSubscription, useSharedPlanSubscription } from "../use-calendar-subscription";
 
 const useSubscriptionMock = vi.hoisted(() => vi.fn());
 const createItemMutate = vi.hoisted(() => vi.fn());
@@ -42,6 +43,7 @@ function procedure(name: string) {
 }
 
 const trpc = {
+  permissions: { get: { queryKey: () => [["permissions", "get"], { type: "query" }] } },
   calendar: {
     listItems: {
       pathKey: () => [PATH],
@@ -69,14 +71,21 @@ const trpc = {
     onItemDeleted: procedure("onItemDeleted"),
     onItemMoved: procedure("onItemMoved"),
     onItemUpdated: procedure("onItemUpdated"),
+    onSharedPlanChanged: procedure("onSharedPlanChanged"),
   },
   recipes: {
+    pathKey: () => [["recipes"]],
     onUpdated: procedure("recipes.onUpdated"),
     list: { pathKey: () => [["recipes", "list"]] },
     get: { queryKey: (input: { id: string }) => [["recipes", "get"], { input, type: "query" }] },
   },
 };
 
+// The Reader's household is not read yet, and no plan is shared with it.
+vi.mock("../../reader/use-permissions", () => ({
+  usePermissions: <T,>(select: (permissions: { householdId: null; planSharers: [] }) => T) =>
+    select({ householdId: null, planSharers: [] }),
+}));
 vi.mock("../../trpc", () => ({ useTRPC: () => trpc }));
 
 beforeEach(() => {
@@ -103,6 +112,8 @@ function payload(
 ): PlannedItemWithRecipePayload {
   return {
     id: "item-1",
+    householdId: "ours",
+    joinedHouseholdId: null,
     userId: "user-1",
     date: "2026-09-23",
     slot: "Dinner",
@@ -137,15 +148,25 @@ function idsIn(queryClient: QueryClient, range: { startISO: string; endISO: stri
   ).map((item) => item.id);
 }
 
-describe("calendarRangeOfQueryKey", () => {
+describe("calendarInputOfQueryKey", () => {
   it("reads the range a listItems key was made for, and nothing from other shapes", () => {
-    expect(calendarRangeOfQueryKey(rangeKey("2026-09-01", "2026-09-30"))).toEqual({
-      startISO: "2026-09-01",
-      endISO: "2026-09-30",
+    expect(calendarInputOfQueryKey(rangeKey("2026-09-01", "2026-09-30"))).toEqual({
+      range: { startISO: "2026-09-01", endISO: "2026-09-30" },
+      plan: undefined,
     });
-    expect(calendarRangeOfQueryKey([PATH])).toBeNull();
-    expect(calendarRangeOfQueryKey([PATH, { type: "query" }])).toBeNull();
-    expect(calendarRangeOfQueryKey([PATH, { input: { startISO: 1 }, type: "query" }])).toBeNull();
+    expect(calendarInputOfQueryKey([PATH])).toBeNull();
+    expect(calendarInputOfQueryKey([PATH, { type: "query" }])).toBeNull();
+    expect(calendarInputOfQueryKey([PATH, { input: { startISO: 1 }, type: "query" }])).toBeNull();
+  });
+
+  it("reads the plan a listItems key was made for", () => {
+    const keyOf = (plan: unknown) => [PATH, { input: { ...THIS_WEEK, plan }, type: "query" }];
+
+    expect(calendarInputOfQueryKey(keyOf("all"))?.plan).toBe("all");
+    expect(calendarInputOfQueryKey(keyOf({ householdId: "smiths" }))?.plan).toEqual({
+      householdId: "smiths",
+    });
+    expect(calendarInputOfQueryKey(keyOf({ householdId: 1 }))?.plan).toBeUndefined();
   });
 });
 
@@ -155,6 +176,8 @@ describe("calendar cache convergence across ranges", () => {
 
   beforeEach(() => {
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    // The Reader's household is known, so its own entries may be written.
+    queryClient.setQueryData([["permissions", "get"], { type: "query" }], { householdId: "ours" });
     useSubscriptionMock.mockReset();
     createItemMutate.mockReset();
     // The dashboard's week and the calendar page's range are both cached; a
@@ -172,7 +195,10 @@ describe("calendar cache convergence across ranges", () => {
   });
 
   function mountSubscription() {
-    ({ unmount } = renderHookWithClient(queryClient, () => useCalendarSubscription()));
+    ({ unmount } = renderHookWithClient(queryClient, () => {
+      useCalendarSubscription();
+      useSharedPlanSubscription();
+    }));
   }
 
   function handler(name: string) {
@@ -184,6 +210,121 @@ describe("calendar cache convergence across ranges", () => {
 
     return (call[0] as { onData: (data: unknown) => void }).onData;
   }
+
+  it("lands the household's own echoes in its plan's ranges, never in another household's plan", () => {
+    const both = [PATH, { input: { ...THIS_WEEK, plan: "all" }, type: "query" }];
+    const theirs = [
+      PATH,
+      { input: { ...THIS_WEEK, plan: { householdId: "smiths" } }, type: "query" },
+    ];
+    const ids = (key: unknown[]) =>
+      queryClient.getQueryData<PlannedItemFromQuery[]>(key)?.map((item) => item.id);
+
+    queryClient.setQueryData(both, [cachedItem()]);
+    queryClient.setQueryData(theirs, [cachedItem({ id: "smiths-0", householdId: "smiths" })]);
+    mountSubscription();
+
+    act(() => handler("onItemCreated")(trackedEvent({ item: payload() })));
+    act(() => handler("onItemDeleted")(trackedEvent({ itemId: "smiths-0" })));
+
+    expect(ids(both)).toEqual(["item-0", "item-1"]);
+    expect(ids(theirs)).toEqual(["smiths-0"]);
+  });
+
+  it("rereads the ranges of each plan showing a shared plan that changed, and no other", () => {
+    const both = [PATH, { input: { ...THIS_WEEK, plan: "all" }, type: "query" }];
+    const theirs = [
+      PATH,
+      { input: { ...THIS_WEEK, plan: { householdId: "smiths" } }, type: "query" },
+    ];
+    const others = [
+      PATH,
+      { input: { ...THIS_WEEK, plan: { householdId: "jones" } }, type: "query" },
+    ];
+
+    for (const key of [both, theirs, others]) queryClient.setQueryData(key, []);
+    mountSubscription();
+
+    act(() => handler("onSharedPlanChanged")(trackedEvent({ householdId: "smiths" })));
+
+    expect(queryClient.getQueryState(both)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(theirs)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(others)?.isInvalidated).toBe(false);
+    expect(queryClient.getQueryState(rangeKeyOf(THIS_WEEK))?.isInvalidated).toBe(false);
+  });
+
+  it("rereads the pages of a plan's recipes the Reader sees only through it, and no other", () => {
+    const page = (id: string) => [["recipes", "get"], { input: { id }, type: "query" }];
+    const nutrition = [["recipes", "nutrition"], { input: { recipeId: "stew" }, type: "query" }];
+
+    queryClient.setQueryData([["permissions", "get"], { type: "query" }], {
+      householdId: "ours",
+      recipeSharers: [{ id: "jones", name: "The Joneses", expiresAt: null }],
+      planSharers: [
+        { id: "smiths", name: "The Smiths", expiresAt: null },
+        { id: "jones", name: "The Joneses", expiresAt: null },
+      ],
+    });
+    queryClient.setQueryData(page("stew"), { id: "stew", householdId: "smiths" });
+    queryClient.setQueryData(nutrition, { calories: 300 });
+    queryClient.setQueryData(page("soup"), { id: "soup", householdId: "ours" });
+    queryClient.setQueryData(page("pie"), { id: "pie", householdId: "jones" });
+    mountSubscription();
+
+    act(() => handler("onSharedPlanChanged")(trackedEvent({ householdId: "smiths" })));
+    act(() => handler("onSharedPlanChanged")(trackedEvent({ householdId: "jones" })));
+
+    expect(queryClient.getQueryState(page("stew"))?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(nutrition)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(page("soup"))?.isInvalidated).toBe(false);
+    // A recipe share shows the Joneses' Pie whatever their plan holds.
+    expect(queryClient.getQueryState(page("pie"))?.isInvalidated).toBe(false);
+  });
+
+  it("rereads a shared plan's ranges when an own entry joins one of its entries or leaves it", () => {
+    const both = [PATH, { input: { ...THIS_WEEK, plan: "all" }, type: "query" }];
+    const rereads = () => queryClient.getQueryState(both)?.isInvalidated;
+
+    queryClient.setQueryData(both, [cachedItem()]);
+    mountSubscription();
+
+    act(() => handler("onItemUpdated")(trackedEvent({ item: payload({ id: "item-0" }) })));
+    expect(rereads()).toBe(false);
+
+    const joined = payload({ id: "item-0", version: 2, joinedHouseholdId: "smiths" });
+
+    act(() => handler("onItemUpdated")(trackedEvent({ item: joined })));
+    expect(rereads()).toBe(true);
+
+    queryClient.setQueryData(both, [cachedItem({ joinedHouseholdId: "smiths", version: 2 })]);
+    act(() => handler("onItemDeleted")(trackedEvent({ itemId: "item-0" })));
+    expect(rereads()).toBe(true);
+  });
+
+  it("rereads a shared plan's ranges when another member moves a joined entry away", () => {
+    const both = [PATH, { input: { ...THIS_WEEK, plan: "all" }, type: "query" }];
+
+    for (const key of [both, rangeKeyOf(THIS_WEEK), rangeKeyOf(CALENDAR_PAGE)]) {
+      queryClient.setQueryData(key, [cachedItem({ joinedHouseholdId: "smiths", version: 2 })]);
+    }
+    mountSubscription();
+
+    const moved = payload({ id: "item-0", date: "2026-09-24", version: 3 });
+
+    act(() =>
+      handler("onItemMoved")(
+        trackedEvent({
+          item: moved,
+          targetSlotItems: [],
+          sourceSlotItems: null,
+          oldDate: "2026-09-22",
+          oldSlot: "Dinner",
+          oldSortOrder: 0,
+        })
+      )
+    );
+    expect(queryClient.getQueryState(both)?.isInvalidated).toBe(true);
+  });
 
   it("places an echoed create in every cached range its date falls in", () => {
     mountSubscription();
@@ -415,6 +556,7 @@ describe("a delete, move or edit with no range", () => {
         mutationFn: async (input: unknown) => {
           sent(name, input);
           if (answer instanceof Error) throw answer;
+          if (answer instanceof Promise) return answer;
 
           return answer;
         },
@@ -434,6 +576,25 @@ describe("a delete, move or edit with no range", () => {
   function itemsIn(range: { startISO: string; endISO: string }) {
     return queryClient.getQueryData<PlannedItemFromQuery[]>(rangeKey(range.startISO, range.endISO));
   }
+
+  it("never writes, queues or shows changed an entry of another household's plan", async () => {
+    const both = [PATH, { input: { ...THIS_WEEK, plan: "all" }, type: "query" }];
+    const theirs = cachedItem({ id: "smiths-0", householdId: "smiths" });
+
+    queryClient.setQueryData([["permissions", "get"], { type: "query" }], { householdId: "ours" });
+    queryClient.setQueryData(both, [theirs]);
+    mount({ success: true, stale: false });
+
+    act(() => {
+      mutations.deleteItem("smiths-0");
+      mutations.moveItem("smiths-0", "2026-09-23", "Lunch");
+      mutations.saveItem("smiths-0", { title: "Mine" });
+    });
+    await settle();
+
+    expect(sent).not.toHaveBeenCalled();
+    expect(queryClient.getQueryData(both)).toEqual([theirs]);
+  });
 
   const writes = {
     delete: () => mutations.deleteItem("item-0"),
@@ -478,6 +639,8 @@ describe("a delete, move or edit with no range", () => {
 
   beforeEach(() => {
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    // The Reader's household is known, so its own entries may be written.
+    queryClient.setQueryData([["permissions", "get"], { type: "query" }], { householdId: "ours" });
     sent.mockReset();
     queryClient.setQueryData(rangeKey(THIS_WEEK.startISO, THIS_WEEK.endISO), WEEK_ITEMS);
     queryClient.setQueryData(rangeKey(CALENDAR_PAGE.startISO, CALENDAR_PAGE.endISO), PAGE_ITEMS);
@@ -512,6 +675,46 @@ describe("a delete, move or edit with no range", () => {
     expect(itemsIn(CALENDAR_PAGE)).toEqual(PAGE_ITEMS);
   });
 
+  it.each(WRITES)("restores nothing once the household changed under a %s", async (write) => {
+    const inHousehold = (id: string) => ({ household: { id }, currentUserId: "user-1" });
+    const answer = deferred<never>();
+    const theirs = [cachedItem({ id: "theirs", title: "Their plan" })];
+
+    queryClient.setQueryData(householdQueryKey(), inHousehold("h1"));
+    mount(answer.promise);
+    act(() => writes[write]());
+    // The account moved, and the new household's plan was read under the same dates.
+    act(() => {
+      queryClient.setQueryData(householdQueryKey(), inHousehold("h2"));
+      queryClient.setQueryData(rangeKeyOf(THIS_WEEK), theirs);
+    });
+    answer.reject(new Error("refused"));
+    await settle();
+
+    expect(itemsIn(THIS_WEEK)).toEqual(theirs);
+  });
+
+  it.each(["move", "edit"] as const)(
+    "places no answer once the household changed under a %s",
+    async (write) => {
+      const inHousehold = (id: string) => ({ household: { id }, currentUserId: "user-1" });
+      const answer = deferred<{ item: PlannedItemFromQuery }>();
+      const theirs = [cachedItem({ id: "theirs", title: "Their plan" })];
+
+      queryClient.setQueryData(householdQueryKey(), inHousehold("h1"));
+      mount(answer.promise);
+      act(() => writes[write]());
+      act(() => {
+        queryClient.setQueryData(householdQueryKey(), inHousehold("h2"));
+        queryClient.setQueryData(rangeKeyOf(THIS_WEEK), theirs);
+      });
+      answer.resolve({ item: { ...WEEK_ITEMS[0]!, version: 3 } });
+      await settle();
+
+      expect(itemsIn(THIS_WEEK)).toEqual(theirs);
+    }
+  );
+
   it.each(WRITES)("keeps a Queued %s in both ranges", async (write) => {
     // Backend unreachable: the write sits in the Outbox (ADR-0009).
     mount(new TypeError("Failed to fetch"));
@@ -542,6 +745,7 @@ describe("a delete, move or edit with no range", () => {
   it.each(WRITES)("sends the newest cached copy's version with a %s", async (write) => {
     // A narrower range left behind holds an older copy, and was cached first.
     queryClient.clear();
+    queryClient.setQueryData([["permissions", "get"], { type: "query" }], { householdId: "ours" });
     queryClient.setQueryData(rangeKey(THIS_WEEK.startISO, THIS_WEEK.endISO), [
       cachedItem({ id: "item-0", date: "2026-09-22", version: 1 }),
     ]);
@@ -560,6 +764,31 @@ describe("a delete, move or edit with no range", () => {
       ]);
     }
   });
+
+  it.each(["delete", "move"] as const)(
+    "rereads the plan a joined entry stood for once the Reader's %s of it lands",
+    async (write) => {
+      const both = [PATH, { input: { ...THIS_WEEK, plan: "all" }, type: "query" }];
+      const joined = cachedItem({ id: "item-0", version: 2, joinedHouseholdId: "smiths" });
+
+      for (const key of [both, rangeKeyOf(THIS_WEEK), rangeKeyOf(CALENDAR_PAGE)]) {
+        queryClient.setQueryData(key, [joined]);
+      }
+      mount(
+        write === "delete"
+          ? { success: true, stale: false }
+          : { item: { ...joined, date: "2026-09-24", version: 3, joinedHouseholdId: null } }
+      );
+      act(() =>
+        write === "delete"
+          ? mutations.deleteItem("item-0")
+          : mutations.moveItem("item-0", "2026-09-24", "Dinner", 0)
+      );
+      await settle();
+
+      expect(queryClient.getQueryState(both)?.isInvalidated).toBe(true);
+    }
+  );
 
   it("rereads both ranges after rolling back a failed delete", async () => {
     mount(new Error("refused"));

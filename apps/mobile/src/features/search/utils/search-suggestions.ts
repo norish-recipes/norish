@@ -1,7 +1,8 @@
 import type { LibrarySuggestionsDTO } from "@norish/shared/contracts";
 import type { CanonicalRecipeFilters } from "@norish/shared/contracts/filter-contract";
 import type { FoodName } from "@norish/shared/lib/ingredient-names";
-import { MAX_FILTER_INGREDIENTS, SUGGEST_TEXT_MAX } from "@norish/shared/contracts/zod";
+import { MAX_FILTER_INGREDIENTS } from "@norish/shared/contracts/zod";
+import { namedAsTyped, rankCompletions } from "@norish/shared/lib/completions";
 import { foldName } from "@norish/shared/lib/fold-name";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import { hasSearchText } from "@norish/shared/lib/search-terms";
@@ -34,13 +35,11 @@ export type NarrowSource = {
   categoryLabel: (name: string) => string;
 };
 
-/** The Categories whose shown label has a word starting with the text, folded, leaving out the
- * `applied` ones (lowercased) before the cap; at most three. */
+/** The Categories whose shown label has a word starting with the text, folded; at most three. */
 export function matchingCategories(
   names: readonly string[],
   text: string,
-  categoryLabel: (name: string) => string,
-  applied: ReadonlySet<string> = new Set()
+  categoryLabel: (name: string) => string
 ): string[] {
   const typed = foldName(text);
 
@@ -48,8 +47,6 @@ export function matchingCategories(
 
   return names
     .filter((name) => {
-      if (applied.has(name.toLowerCase())) return false;
-
       const label = foldName(categoryLabel(name));
 
       return label.startsWith(typed) || label.includes(` ${typed}`);
@@ -59,50 +56,30 @@ export function matchingCategories(
 
 type Applied = Pick<CanonicalRecipeFilters, "ingredients" | "searchTags" | "categories">;
 
-/** The rows to narrow to, Ingredients then Tags then Categories; one already a chip is not offered
- * again, and no Ingredient is at the limit of Ingredient chips. */
+/** The rows to narrow to, Ingredients then Tags then Categories, from suggestions that already
+ * leave out the applied chips; no Ingredient is at the limit of Ingredient chips. */
 export function narrowRows(
   { suggestions, locale, text, categoryLabel }: NarrowSource,
-  applied: Applied
+  applied: Pick<Applied, "ingredients">
 ): NarrowRow[] {
   if (!suggestions) return [];
 
-  const lowered = (names: readonly string[]) => new Set(names.map((name) => name.toLowerCase()));
-  const tags = lowered(applied.searchTags);
-  const categories = lowered(applied.categories);
-
   return [
-    ...suggestions.ingredients
-      .filter(
-        (food) =>
-          applied.ingredients.length < MAX_FILTER_INGREDIENTS &&
-          !applied.ingredients.includes(food.id)
-      )
-      .map(({ id, name, localeNames }) => ({
+    ...(applied.ingredients.length < MAX_FILTER_INGREDIENTS ? suggestions.ingredients : []).map(
+      ({ id, name, localeNames }) => ({
         kind: "ingredient" as const,
         id,
         name: ingredientDisplayName({ name, localeNames }, locale),
         food: { name, localeNames },
-      })),
-    ...suggestions.tags
-      .filter((name) => !tags.has(name.toLowerCase()))
-      .map((name) => ({ kind: "tag" as const, name })),
-    ...matchingCategories(suggestions.categories, text, categoryLabel, categories).map((name) => ({
+      })
+    ),
+    ...suggestions.tags.map((name) => ({ kind: "tag" as const, name })),
+    ...matchingCategories(suggestions.categories, text, categoryLabel).map((name) => ({
       kind: "category" as const,
       name,
       label: categoryLabel(name),
     })),
   ];
-}
-
-/** The applied Ingredients and Tags the server leaves out before its cap, within what it takes. */
-export function suggestionsExcept(applied: Pick<Applied, "ingredients" | "searchTags">) {
-  return {
-    exceptIngredientIds: applied.ingredients.slice(0, MAX_FILTER_INGREDIENTS),
-    exceptTags: applied.searchTags
-      .filter((tag) => tag.length <= SUGGEST_TEXT_MAX)
-      .slice(0, MAX_FILTER_INGREDIENTS),
-  };
 }
 
 /** The filters a Tag or Category row adds; an Ingredient row is added through `useAddIngredient`. */
@@ -117,3 +94,21 @@ export function narrowPatch(
 
 export const narrowRowKey = (row: NarrowRow) =>
   `${row.kind}-${row.kind === "ingredient" ? row.id : row.name}`;
+
+/** The name a Narrow-to row shows: a Category by its label. */
+export const narrowRowName = (row: NarrowRow) => (row.kind === "category" ? row.label : row.name);
+
+/** Whether a row named `name` matches `typed` by the Completion match rule, named as typed too. */
+export const matchesTyped = (typed: string, name: string) =>
+  namedAsTyped(typed, name) || rankCompletions(typed, [name]).length > 0;
+
+/** `rows` in the Completion match rule's order for `typed`: the one named as typed first, rows it
+ * does not match last, each in their own order. */
+export function byMatch<T>(typed: string, rows: readonly T[], name: (row: T) => string): T[] {
+  const names = rows.map(name);
+  const ranked = rankCompletions(typed, names).map(({ position }) => position);
+  const exact = names.flatMap((text, index) => (namedAsTyped(typed, text) ? [index] : []));
+  const order = [...new Set([...exact, ...ranked, ...rows.keys()])];
+
+  return order.map((index) => rows[index]!);
+}

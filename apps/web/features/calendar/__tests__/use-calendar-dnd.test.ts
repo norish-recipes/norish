@@ -20,6 +20,8 @@ const RANGE_KEY = fakeProcedure("calendar.listItems").queryKey({
 
 const item = (id: string, date: string, slot: "Lunch" | "Dinner"): PlannedItemFromQuery => ({
   id,
+  householdId: "household-1",
+  joinedHouseholdId: null,
   userId: "user-1",
   date,
   slot,
@@ -51,6 +53,9 @@ function render() {
   const queryClient = createTestQueryClient();
 
   queryClient.setQueryData(RANGE_KEY, ITEMS);
+  queryClient.setQueryData(fakeProcedure("permissions.get").queryKey(), {
+    householdId: "household-1",
+  });
 
   const view = renderHook(() => useCalendarDnd(CALENDAR), {
     wrapper: createTestWrapper(queryClient),
@@ -121,5 +126,32 @@ describe("useCalendarDnd", () => {
     expect(view.result.current.activeItem).toBeNull();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(cached()).toBe(ITEMS);
+  });
+
+  it("never lifts an entry of a plan shared with the household", async () => {
+    const theirs = { ...item("stew", "2026-11-11", "Dinner"), householdId: "smiths" };
+    const queryClient = createTestQueryClient();
+
+    queryClient.setQueryData(RANGE_KEY, [theirs]);
+    queryClient.setQueryData(fakeProcedure("permissions.get").queryKey(), {
+      householdId: "household-1",
+    });
+    const view = renderHook(() => useCalendarDnd({ "2026-11-11": [theirs] }), {
+      wrapper: createTestWrapper(queryClient),
+    });
+
+    act(() =>
+      view.result.current.dndContextProps.onDragStart({ active: { id: "stew" } } as DragStartEvent)
+    );
+    act(() =>
+      view.result.current.dndContextProps.onDragEnd({
+        active: { id: "stew" },
+        over: { id: dayDropId("2026-11-12") },
+      } as unknown as DragEndEvent)
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(view.result.current.activeItem).toBeNull();
+    expect(queryClient.getQueryData(RANGE_KEY)).toEqual([theirs]);
   });
 });

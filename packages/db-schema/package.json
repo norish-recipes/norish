@@ -1,6 +1,5 @@
 {
   "name": "@norish/db-schema",
-  "version": "0.27.0-beta",
   "private": true,
   "type": "module",
   "exports": {

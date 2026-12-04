@@ -1,6 +1,7 @@
 import type { ComponentRef } from "react";
 import React, { useState } from "react";
 import { CardRow } from "@/components/card";
+import { CompletionBar } from "@/components/completion-bar";
 import { Switch } from "@/components/switch";
 import { useFocusOnMount } from "@/hooks/use-focus-on-mount";
 import { useRouter } from "expo-router";
@@ -11,6 +12,7 @@ import {
   GROCERY_LOOKUP_DEBOUNCE_MS,
   useAisleChoice,
   useGroceriesMutations,
+  useGroceryCompletions,
   useGroceryFormState,
   useParsedGroceryName,
   useRecurrenceDetection,
@@ -33,6 +35,7 @@ export function AddGroceriesScreen() {
   const [another, setAnother] = useState(true);
   // One per grocery added, so the sheet that stays open starts the next one afresh.
   const [added, setAdded] = useState(0);
+  const [focused, setFocused] = useState(false);
   const fieldRef = useFocusOnMount<ComponentRef<typeof Input>>();
   const { detectedPattern } = useRecurrenceDetection({ itemName: form.itemName });
   const groceryName = useParsedGroceryName(form.itemName);
@@ -43,6 +46,7 @@ export function AddGroceriesScreen() {
   const store = stores.find((candidate) => candidate.id === storeId) ?? null;
   const aisle = useAisleChoice({ groceryName, ingredientId, store, resetOn: added });
   const trimmed = form.itemName.trim();
+  const completions = useGroceryCompletions(form.itemName);
 
   const submit = () => {
     if (!trimmed) return;
@@ -71,13 +75,24 @@ export function AddGroceriesScreen() {
       detected={detectedPattern?.pattern ?? null}
       field={
         <NameField
+          completes
           fieldRef={fieldRef}
           keepsFocus={another}
           placeholderId="groceries.panel.editPlaceholder"
           testID="add-grocery-field"
           value={form.itemName}
+          onBlur={() => setFocused(false)}
           onChange={form.setItemName}
+          onFocus={() => setFocused(true)}
           onSubmit={submit}
+        />
+      }
+      keyboardBar={
+        <CompletionBar
+          fit
+          completions={completions.offered}
+          focused={focused}
+          onFill={form.setItemName}
         />
       }
       name="add-grocery"

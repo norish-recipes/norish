@@ -3,6 +3,7 @@ import {
   listLibraryDiscover,
   listLibrarySuggestions,
 } from "@norish/db/repositories/library";
+import { lineReadingsOf } from "@norish/shared-server/ingredients/line-readings";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import {
   LibraryDiscoverSchema,
@@ -34,6 +35,7 @@ const list = authedProcedure
       searchFields: input.searchFields,
       tags: input.tags,
       ingredientIds: input.ingredientIds,
+      from: input.from,
       filterMode: input.filterMode,
       sortMode: input.sortMode,
       minRating: input.minRating,
@@ -41,6 +43,9 @@ const list = authedProcedure
       categories: input.categories,
       favoritesOnly: input.favoritesOnly,
       pantryOnly: input.pantryOnly,
+      lineReadings: input.pantryOnly
+        ? await lineReadingsOf(ctx.householdId, { of: "visible" })
+        : undefined,
       type: input.type,
       sortBeatsRank: input.sortBeatsRank,
       withMatch: input.withMatch,

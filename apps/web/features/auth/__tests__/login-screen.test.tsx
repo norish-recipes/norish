@@ -1,6 +1,7 @@
 /** An ended session's offline data is forgotten before the auto sign-in leaves for the provider. */
+import type { ReactNode } from "react";
 import { LoginScreen } from "@/features/auth/login-screen";
-import { render, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ProviderInfo } from "@norish/shared/contracts";
@@ -15,6 +16,17 @@ vi.mock("@/lib/offline/engine", () => ({ offlineEngine: { clearForSignOut } }));
 vi.mock("@norish/shared/lib/auth/client", () => ({ signIn: { social: signInSocial } }));
 vi.mock("@/components/brand/brand-logo", () => ({ BrandLogo: () => null }));
 vi.mock("@/components/auth/provider-icon", () => ({ ProviderIcon: () => null }));
+vi.mock("@/features/auth/components/auth-card", () => ({
+  AuthCard: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+}));
+vi.mock("@/features/auth/components/provider-button", () => ({ ProviderButton: () => null }));
+vi.mock("@/components/shared/open-in-app", () => ({
+  OpenInApp: ({ path, hint }: { path: string; hint: string }) => (
+    <a data-testid="open-in-app" href={path}>
+      {hint}
+    </a>
+  ),
+}));
 
 const GITHUB: ProviderInfo = { id: "github", name: "GitHub", icon: "github", type: "oauth" };
 
@@ -68,5 +80,20 @@ describe("LoginScreen after a session ended", () => {
 
     await waitFor(() => expect(signInSocial).toHaveBeenCalledTimes(1));
     expect(clearForSignOut).not.toHaveBeenCalled();
+  });
+});
+
+describe("LoginScreen for an invite", () => {
+  it("offers the invite in the app beside the sign-in, naming nothing of it", () => {
+    render(<LoginScreen invite callbackUrl="/invite/abc" providers={[GITHUB]} />);
+
+    expect(screen.getByTestId("open-in-app").getAttribute("href")).toBe("/invite/abc");
+    expect(screen.getByText("inviteInApp")).toBeTruthy();
+  });
+
+  it("offers no app link for any other destination", () => {
+    render(<LoginScreen callbackUrl="/groceries" providers={[GITHUB]} />);
+
+    expect(screen.queryByTestId("open-in-app")).toBeNull();
   });
 });

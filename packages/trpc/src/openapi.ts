@@ -2,6 +2,7 @@ import { createOpenApiFetchHandler, generateOpenApiDocument } from "trpc-to-open
 
 import type { OperationId } from "@norish/shared/contracts/realtime/envelope";
 import { apiKeyRetryAfter } from "@norish/auth/api-key-rate-limit";
+import { CLIENT_IP_HEADERS } from "@norish/auth/client-ip";
 import { isOperationId } from "@norish/shared/lib/operation-helpers";
 
 import { createHttpContextFromHeaders } from "./context";
@@ -66,7 +67,14 @@ export const openApiRouter = router({
 function buildOpenApiHeaders(req: Request) {
   const headers = new Headers();
 
-  for (const headerName of ["x-api-key", "authorization", "bearer", "x-operation-id"]) {
+  for (const headerName of [
+    "x-api-key",
+    "authorization",
+    "bearer",
+    "x-operation-id",
+    // The peer header is trustworthy only because the custom server overwrites it on every request.
+    ...CLIENT_IP_HEADERS,
+  ]) {
     const value = req.headers.get(headerName);
 
     if (value) {

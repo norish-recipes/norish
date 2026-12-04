@@ -1,6 +1,5 @@
 {
   "name": "@norish/shared",
-  "version": "0.27.0-beta",
   "private": true,
   "type": "module",
   "exports": {
@@ -12,7 +11,8 @@
     "./contracts/dto/*": "./src/contracts/dto/*.d.ts",
     "./contracts/realtime/*": "./src/contracts/realtime/*.ts",
     "./contracts/*": "./src/contracts/*.ts",
-    "./lib/*": "./src/lib/*.ts"
+    "./lib/*": "./src/lib/*.ts",
+    "./__tests__/*": "./__tests__/*.ts"
   },
   "scripts": {
     "build": "rm -rf dist && pnpm exec tsc -p tsconfig.json --noCheck",

@@ -54,7 +54,8 @@ export function useIngredientMutations() {
         ...(draft.icon ? { icon: draft.icon.address, ownIcon: true } : {}),
         aliases: [
           ...row.aliases.filter((spelling) => !draft.remove.includes(spelling.id)),
-          ...draft.add.map((text) => ({ id: `draft:${text}`, text, canRemove: true })),
+          // Not removable until the read that follows gives it its real id.
+          ...draft.add.map((text) => ({ id: `draft:${text}`, text, canRemove: false })),
         ],
       })),
     ...refused("save"),

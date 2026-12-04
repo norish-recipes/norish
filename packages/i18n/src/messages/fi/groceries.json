@@ -15,8 +15,7 @@
     "clearList": "Tyhjennä lista"
   },
   "empty": {
-    "title": "Ostoslistasi odottaa",
-    "description": "Aloita lisäämällä ostoksia yllä olevalla \"Lisää ostos\" -painikkeella.",
+    "title": "Ei vielä ostoksia",
     "manual": "Käsin lisätyt"
   },
   "item": {
@@ -54,7 +53,6 @@
     },
     "confirmDelete": "Haluatko varmasti poistaa kaupan {storeName}?",
     "noStoresYet": "Ei vielä kauppoja",
-    "createStoreHint": "Luo kauppa järjestääksesi ostoksesi",
     "hasItems": "Tässä kaupassa on {count} ostos.",
     "hasItemsPlural": "Tässä kaupassa on {count} ostosta.",
     "whatToDo": "Mitä haluat tehdä niille?",
@@ -88,7 +86,6 @@
     "aisleDuplicate": "Tässä kaupassa on jo samanniminen osasto"
   },
   "pantry": {
-    "hint": "Ainekset, jotka sinulla jo on.",
     "empty": "Ruokakomerossa ei ole vielä mitään",
     "unavailable": "Ruokakomeroa ei voitu lukea. Mikään ei muuttunut; yritä uudelleen, kun olet taas verkossa.",
     "fieldLabel": "Etsi tai lisää ruoka",
@@ -98,16 +95,15 @@
     "fromCatalogue": "Lisää ruoka",
     "addFood": "Lisää {name} ruokakomeroon",
     "putOnTheList": "Lisää ostoslistalle",
-    "onTheList": "Listalla",
-    "putOnTheListToast": "{name} on listalla",
-    "undo": "Kumoa",
+    "onTheList": "Ostoslistalla",
     "keepFailed": "Kohdetta {name} ei voitu lisätä ruokakomeroon",
     "fromYourRecipes": "Resepteistäsi",
     "fromYourRecipesHint": "Käytetyimmät ainesosat",
     "inRecipes": "{count, plural, one {# reseptissä} other {# reseptissä}}",
     "showMore": "Näytä lisää",
     "inYourPantry": "Ruokakomerossasi",
-    "offlineDetails": "Ruoan tiedot avautuvat, kun olet taas verkossa."
+    "notInYourPantry": "Ei ruokakomerossasi",
+    "notInGroceries": "Ei ostoslistalla"
   },
   "panel": {
     "addTitle": "Lisää ostos",
@@ -134,7 +130,6 @@
     "noAisle": "Ei osastoa",
     "toBuy": "Ostettavat",
     "inPantry": "Ruokakomerossasi",
-    "weKeepThis": "Tätä on aina",
     "keepFailed": "Sitä ei voitu lisätä ruokakomeroon"
   },
   "picker": {
@@ -153,6 +148,7 @@
     "cannotSearchHint": "Norish ei saanut hakusivua kaupan {store} linkistä. Korjaa se kohdassa Hallinnoi kauppoja, niin hinnat seuraavat perässä.",
     "packAmount": "Määrä pakkauksessa",
     "packUnit": "Yksikkö",
+    "noUnit": "Ei yksikköä",
     "productPage": "Tuotesivu",
     "invalidUrl": "Anna verkko-osoite, esimerkiksi https://www.dirk.nl/…",
     "invalidPack": "Anna sekä määrä että yksikkö, tai jätä molemmat tyhjiksi",
@@ -185,7 +181,6 @@
     "viewByStore": "Kaupoittain",
     "viewByRecipe": "Resepteittäin",
     "listSettings": "Listan asetukset",
-    "emptyHint": "Lisää tuotteita alla olevalla painikkeella.",
     "addTitle": "Lisää ostokset",
     "editTitle": "Muokkaa tuotetta",
     "store": "Kauppa",

@@ -10,6 +10,9 @@
     "ios": {
       "bundleIdentifier": "dev.norish.app",
       "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "infoPlist": {
         "CFBundleLocalizations": [
           "en",
@@ -28,7 +31,34 @@
           "fi",
           "uk",
           "sv",
-          "ar"
+          "ar",
+          "cs"
+        ]
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": ["1C8F.1"]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherUserContent",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePhotosorVideos",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          }
         ]
       },
       "entitlements": {
@@ -60,7 +90,7 @@
         }
       ],
       "expo-system-ui",
-      "expo-secure-store",
+      ["expo-secure-store", { "faceIDPermission": false }],
       "expo-font",
       "expo-web-browser",
       [
@@ -74,8 +104,15 @@
       "@bacons/apple-targets",
       "./plugins/with-share-strings",
       "./plugins/with-share-limits",
+      [
+        "./plugins/with-local-network",
+        {
+          "localNetworkPermission": "Norish uses the local network to reach your Norish server when it runs on your network."
+        }
+      ],
       "expo-video",
       ["expo-notifications", { "enableRemoteNotifications": false }],
+      "./plugins/with-widgets-privacy",
       [
         "expo-widgets",
         {
@@ -103,6 +140,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "38a2f694-b513-42ff-a0d3-181447ef8db3"
+      }
+    },
+    "owner": "norish-recipes"
   }
 }

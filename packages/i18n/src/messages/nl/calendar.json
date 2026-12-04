@@ -74,5 +74,11 @@
     "signIn": "Open Norish om in te loggen",
     "open": "Open Norish",
     "more": "+{count} meer"
+  },
+  "plans": {
+    "label": "Planning",
+    "both": "Beide planningen",
+    "all": "Alle planningen",
+    "withHousehold": "Jij en {name}"
   }
 }

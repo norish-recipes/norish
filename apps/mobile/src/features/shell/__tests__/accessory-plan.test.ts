@@ -27,11 +27,19 @@ describe("accessoryPlan", () => {
     expect(holds("/calendar", false)).toEqual({ add: "plan-recipe-accessory", capsule: false });
   });
 
+  it("plans nothing while the calendar shows a plan that takes no new entry", () => {
+    const plan = accessoryPlan({ path: "/calendar" }, true, "all", null, "list", false);
+
+    expect(plan).toEqual({ add: null, capsule: true });
+    expect(
+      accessoryPlan({ path: "/groceries" }, false, "all", null, "list", false).add
+    ).toMatchObject({ testID: "add-grocery" });
+  });
+
   it("adds the timer capsule on every tab while a timer exists", () => {
     expect(holds("/", true)).toEqual({ add: "add-recipe", capsule: true });
     expect(holds("/groceries/stores", true)).toEqual({ add: "add-grocery", capsule: true });
     expect(holds("/calendar", true)).toEqual({ add: "plan-recipe-accessory", capsule: true });
-    expect(holds("/settings", true)).toEqual({ add: "add-recipe", capsule: true });
   });
 
   it("reads Add to pantry, into the Pantry's add sheet, while the page shows the Pantry", () => {
@@ -93,7 +101,9 @@ describe("accessoryPlan on the Cookbooks lens", () => {
   it("leaves every other screen to its own action", () => {
     expect(holds("/groceries", false, undefined, "cookbooks")?.add).toBe("add-grocery");
     expect(holds("/calendar", false, undefined, "cookbooks")?.add).toBe("plan-recipe-accessory");
-    expect(holds("/cookbook/c1", false, undefined, "cookbooks")?.add).toBe("add-recipe");
+    expect(holds("/cookbook/c1", false, undefined, "cookbooks", "c1")?.add).toBe(
+      "cookbook-add-recipes-accessory"
+    );
     expect(holds("/recipe/abc", false, "abc", "cookbooks")?.add).toBe("cook-recipe");
   });
 });
@@ -110,9 +120,9 @@ describe("accessoryPlan on a cookbook", () => {
     });
   });
 
-  it("reads Add recipe on a cookbook the Reader may not edit, and off its page", () => {
-    expect(holds("/cookbook/c1", false)?.add).toBe("add-recipe");
-    expect(holds("/cookbook/c2", false, undefined, "all", "c1")?.add).toBe("add-recipe");
+  it("adds nothing on a cookbook the Reader may not edit, shared or gone; Add recipe off it", () => {
+    expect(holds("/cookbook/c1", false)?.add).toBeUndefined();
+    expect(holds("/cookbook/c2", false, undefined, "all", "c1")?.add).toBeUndefined();
     expect(holds("/", false, undefined, "all", "c1")?.add).toBe("add-recipe");
   });
 
@@ -191,7 +201,6 @@ describe("shellTab", () => {
     expect(shellTab("/cookbook/c1")).toBe("recipes");
     expect(shellTab("/groceries/food")).toBe("groceries");
     expect(shellTab("/calendar/item")).toBe("calendar");
-    expect(shellTab("/settings")).toBe("settings");
   });
 
   it("names Search for every page in its stack, whose paths carry no tab", () => {

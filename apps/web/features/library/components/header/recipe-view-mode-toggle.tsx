@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { useDevicePreference } from "@norish/shared-react/reader";
 import { RECIPE_VIEW_MODES } from "@norish/shared/contracts/zod/device-preferences";
-import { cssHeaderIcon, cssHeaderTab } from "@norish/web/config/css-tokens";
+import { cssHeaderIcon, cssHeaderTab, cssHeaderTabList } from "@norish/web/config/css-tokens";
 
 /**
  * The `Tabs` root for the grid/list switch, bound to the reader's Device
@@ -42,7 +42,7 @@ export default function RecipeViewModeToggle() {
 
   return (
     <Tabs.ListContainer className="shrink-0">
-      <Tabs.List aria-label={t("label")} className="p-0.5">
+      <Tabs.List aria-label={t("label")} className={cssHeaderTabList}>
         <Tabs.Tab className={cssHeaderTab} id="grid">
           <div className="flex items-center gap-1.5" title={t("grid")}>
             <Squares2X2Icon className={cssHeaderIcon} />

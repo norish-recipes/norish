@@ -9,7 +9,7 @@ import { addBasePath } from "@norish/shared/lib/base-path";
 type NoraCardProps = {
   code?: string;
   title: string;
-  message: string;
+  message?: string;
   children?: ReactNode;
 };
 
@@ -38,7 +38,9 @@ export function NoraCard({ code, title, message, children }: NoraCardProps) {
         <div className="flex flex-col items-center space-y-2">
           {code ? <h1 className="text-foreground text-4xl font-bold">{code}</h1> : null}
           <h2 className="text-foreground text-xl font-semibold">{title}</h2>
-          <p className="text-muted mt-2 text-sm leading-relaxed whitespace-pre-line">{message}</p>
+          {message ? (
+            <p className="text-muted mt-2 text-sm leading-relaxed whitespace-pre-line">{message}</p>
+          ) : null}
         </div>
 
         {children}

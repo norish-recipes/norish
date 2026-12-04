@@ -181,7 +181,7 @@ Não traduza:
 
 - Termos técnicos consagrados: headless, rolling release, parser, stack, self-hosted quando usado como rótulo, webhook, token, cache.
 - Nomes de provedores e produtos de IA: OpenAI, Anthropic, Ollama, Azure OpenAI, Gemini, Whisper, OpenRouter e similares. Nomes de produtos e protocolos em geral: Docker, PostgreSQL, Redis, CalDAV, OIDC, Mealie, Tandoor.
-- Nomes de variáveis de ambiente (`AI_PROVIDER`, `DATABASE_URL` etc.), comandos (`pnpm i18n:check`, `docker compose up`), caminhos de arquivo, chaves JSON, ids de unidade e qualquer coisa dentro de crase ou bloco de código.
+- Nomes de variáveis de ambiente (`AI_PROVIDER`, `DATABASE_URL` etc.), comandos (`pnpm test:run`, `docker compose up`), caminhos de arquivo, chaves JSON, ids de unidade e qualquer coisa dentro de crase ou bloco de código.
 - Âncoras e links internos: mantenha o slug original para que os links entre páginas continuem funcionando.
 
 ## Conversão de medidas

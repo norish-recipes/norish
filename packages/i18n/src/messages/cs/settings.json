@@ -1,0 +1,1494 @@
+{
+  "page": {
+    "title": "Nastavení",
+    "ariaLabel": "Karty nastavení"
+  },
+  "tabs": {
+    "account": "Účet",
+    "household": "Domácnost",
+    "caldav": "CalDAV",
+    "admin": "Správce",
+    "content": "Obsah"
+  },
+  "user": {
+    "signInMethods": {
+      "title": "Způsoby přihlášení",
+      "description": "Spojte svůj účet se SSO.",
+      "password": "Heslo",
+      "addAnother": "Přidat jiný způsob, jak se přihlásit",
+      "addProvider": "Připojit {provider}",
+      "added": "Přidáno {date}",
+      "remove": "Odpojit",
+      "unavailable": "V současné době není k dispozici",
+      "changePassword": "Změnit heslo",
+      "currentPassword": "Aktuální heslo",
+      "newPassword": "Nové heslo",
+      "confirmPassword": "Potvrdit nové heslo",
+      "signOutOthers": "Odhlásit ostatní relace",
+      "passwordChanged": "Heslo se změnilo.",
+      "errors": {
+        "usedByAnotherAccount": "Tento způsob přihlášení už používá jiný účet.",
+        "lastMethod": "Potřebujete alespoň jeden způsob přihlášení.",
+        "signInAgain": "Chcete-li tento způsob odpojit, přihlaste se znovu.",
+        "addFailed": "Tento způsob přihlášení se nepodařilo přidat.",
+        "removeFailed": "Tento způsob přihlášení se nepodařilo odpojit.",
+        "wrongPassword": "Aktuální heslo je nesprávné.",
+        "changeFailed": "Nelze změnit heslo. Prosím zkuste to znovu."
+      }
+    },
+    "profile": {
+      "title": "Profil",
+      "nameLabel": "Jméno",
+      "namePlaceholder": "Vaše jméno",
+      "emailLabel": "E-mail",
+      "avatarHint": "Kliknutím na profilovou fotku ji změníte",
+      "deleteAvatar": "Smazat obrázek profilu"
+    },
+    "allergies": {
+      "title": "Alergie",
+      "description": "Přidejte své potravinové alergie. Při plánování jídel vás Norish upozorní na recepty s alergeny.",
+      "placeholder": "Zadejte alergeny (např. lepek, ořechy, mléčné výrobky)…"
+    },
+    "apiKeys": {
+      "title": "Klíče API",
+      "description": "Klíče API můžete použít pro vlastní integrace, zkratky a automatizace.",
+      "docsLink": "Otevřít dokumenty API",
+      "keyNameLabel": "Název klíče (nepovinné)",
+      "keyNamePlaceholder": "např. iOS Shortcut",
+      "createKey": "Vytvořit klíč",
+      "yourKeys": "Vaše klíče API",
+      "noKeys": "Zatím žádné klíče API",
+      "tableHeaders": {
+        "name": "NÁZEV",
+        "keyPrefix": "PŘEDPONA KLÍČE",
+        "created": "VYTVOŘENO",
+        "status": "STAV",
+        "actions": "AKCE"
+      },
+      "unnamed": "Nepojmenovaný",
+      "active": "Aktivní",
+      "disabled": "Zakázáno",
+      "disableKey": "Zakázat klíč",
+      "enableKey": "Povolit klíč",
+      "deleteKey": "Smazat klíč",
+      "generatedModal": {
+        "title": "Vygenerovaný klíč API",
+        "warning": "Klíč si uložte hned. Znovu se nezobrazí. Ukládáme jen jeho otisk, takže klíč nelze obnovit.",
+        "hint": "Při volání API použijte tento klíč v hlavičce <code>x-api-key</code>.",
+        "confirmButton": "Mám uloženo",
+        "copyButton": "Kopírovat klíč",
+        "copied": "Klíč zkopírován"
+      },
+      "deleteModal": {
+        "title": "Smazat klíč API",
+        "message": "Jste si jisti, že chcete odstranit tento API klíč? Jakékoli aplikace, které jej používají, okamžitě ztratí přístup. To nelze vrátit.",
+        "confirmButton": "Smazat klíč"
+      },
+      "createNoAnswer": "Server neodpověděl. Klíč možná vznikl: zkontrolujte své klíče.",
+      "shownOnce": "Zobrazeno jen jednou"
+    },
+    "archiveImport": {
+      "title": "Importovat archiv receptů",
+      "description": "Importujte recepty exportované z Norish, Mela, Paprika, Mealie, Tandoor nebo Recipe Keeper."
+    },
+    "archiveExport": {
+      "title": "Exportovat archiv receptů",
+      "description": "Stáhněte všechny recepty, ke kterým máte přístup.",
+      "button": "Exportovat"
+    },
+    "siteAuthTokens": {
+      "title": "Přihlašovací údaje webů",
+      "description": "Hlavičky a soubory cookie odesílané při importu z webů, které vyžadují přihlášení, například Instagram nebo Facebook.",
+      "accountsDescription": "Pokud máte na jednom webu více účtů, pojmenujte je. Při každém importu Norish náhodně vybere jeden z nich, aby všechny importy neprobíhaly přes tentýž účet. Token bez názvu účtu se odesílá při každém importu z dané domény.",
+      "domain": "Doména",
+      "domainPlaceholder": "např. instagram.com",
+      "domainNotFull": "Zadejte celou doménu, např. instagram.com.",
+      "account": "Účet",
+      "accountPlaceholder": "např. moje_jmeno (nepovinné)",
+      "accountShared": "Všechny účty",
+      "name": "Název",
+      "namePlaceholder": "např. Cookie nebo Authorization",
+      "value": "Hodnota",
+      "valuePlaceholder": "Hodnota tokenu nebo souboru cookie",
+      "type": "Typ",
+      "typeHeader": "Hlavička",
+      "typeCookie": "Cookie",
+      "addButton": "Přidat token",
+      "noTokens": "Zatím žádné tokeny webů",
+      "tableHeaders": {
+        "domain": "DOMÉNA",
+        "account": "ÚČET",
+        "name": "NÁZEV",
+        "type": "TYP",
+        "created": "VYRÁBĚNÉ",
+        "actions": "AKCE"
+      },
+      "deleteModal": {
+        "title": "Smazat token",
+        "message": "Opravdu chcete smazat tento ověřovací token? Import z tohoto webu může přestat fungovat.",
+        "confirmButton": "Smazat token"
+      },
+      "accountsHelp": "O účtech"
+    },
+    "dangerZone": {
+      "title": "Smazat účet",
+      "description": "Tuto akci nelze vrátit, všechna vaše data budou odstraněna",
+      "deleteButton": "Smazat můj účet",
+      "deleteModal": {
+        "confirmButton": "Smazat můj účet"
+      }
+    },
+    "preferences": {
+      "title": "Předvolby",
+      "description": "Přizpůsobte si Norish.",
+      "deviceKind": {
+        "help": "Jak se ukládají preference",
+        "phone": "Volby „{language}“, „{afterPlanning}“ a „{measurements}“ platí pro celý účet. Ostatní volby platí pro daný typ zařízení.",
+        "desktop": "Volby „{language}“, „{afterPlanning}“ a „{measurements}“ platí pro celý účet. Ostatní volby platí pro daný typ zařízení."
+      },
+      "language": {
+        "title": "Jazyk",
+        "description": "Vyberte si preferovaný jazyk"
+      },
+      "hidden": {
+        "title": "Skryté prvky",
+        "description": "Přizpůsobte si prvky, které chcete zobrazovat",
+        "placeholder": "Nic skrytého",
+        "options": {
+          "provenance": "Původ",
+          "nutrition": "Nutriční hodnoty",
+          "notes": "Poznámky",
+          "rating": "Hodnocení",
+          "favorites": "Oblíbené",
+          "conversion": "Převod jednotek",
+          "timers": "Časovače receptů",
+          "cookbooks": "Kuchařky",
+          "ingredientIcons": "Ikony surovin"
+        }
+      },
+      "todaySection": {
+        "title": "Sekce Dnes",
+        "description": "Kdy se v knihovně zobrazuje sekce Dnes",
+        "options": {
+          "always": "Vždy viditelné",
+          "planned": "Pouze plánovaná jídla",
+          "hidden": "Skryté"
+        }
+      },
+      "recipePageColor": {
+        "title": "Barva stránky receptu",
+        "description": "Vyberte barvy stránky podle fotky pokrmu nebo vzhledu aplikace",
+        "options": {
+          "dish": "Z fotky jídla",
+          "theme": "Jednoduché barvy motivu"
+        }
+      },
+      "unitStyle": {
+        "title": "Jednotky",
+        "description": "Jednotky lze vypsat nebo zkrátit, například na g a lž.",
+        "options": {
+          "written": "Vypsáno",
+          "abbreviated": "Zkratky"
+        }
+      },
+      "afterPlanning": {
+        "title": "Po naplánování receptu",
+        "description": "Co se stane, když plánujete recept",
+        "options": {
+          "nothing": "Nic nedělat",
+          "openGroceries": "Otevřít nabídku nákupu",
+          "addGroceries": "Přidat suroviny na nákupní seznam"
+        }
+      },
+      "measurements": {
+        "title": "Měrná soustava",
+        "description": "Výchozí měrná soustava receptů",
+        "options": {
+          "off": "Nepřevádět",
+          "metric": "Metrická",
+          "us": "Americká",
+          "metricWithAI": "Metrická s AI",
+          "usWithAI": "Americká s AI"
+        }
+      }
+    },
+    "shareLinks": {
+      "title": "Odkazy ke sdílení",
+      "description": "Prohlížejte a spravujte všechny veřejné odkazy, které jste vytvořili.",
+      "empty": "Zatím žádné odkazy ke sdílení",
+      "table": {
+        "name": "NÁZEV",
+        "kind": "DRUH",
+        "status": "STAV",
+        "created": "VYRÁBĚNÉ",
+        "expires": "PLATNOST",
+        "actions": "AKCE"
+      },
+      "revokeModal": {
+        "title": "Odvolat odkaz",
+        "message": "Tento odkaz pro {name} přestane fungovat, dokud ho znovu neaktivujete.",
+        "finalMessage": "Tento odkaz pro {name} přestane fungovat a nelze ho znovu aktivovat.",
+        "confirm": "Odvolat"
+      },
+      "reactivateModal": {
+        "title": "Znovu aktivovat odkaz",
+        "message": "Tento odkaz pro {name} bude opět aktivní.",
+        "confirm": "Znovu aktivovat"
+      },
+      "deleteModal": {
+        "title": "Smazat odkaz",
+        "message": "Smazat tento odkaz ke sdílení pro {name}? To nelze zrušit.",
+        "confirm": "Smazat odkaz"
+      },
+      "endedGroup": "Vypršelé a odvolané"
+    },
+    "details": {
+      "status": "Stav",
+      "created": "Vytvořeno",
+      "shared": "Sdíleno",
+      "lastOpened": "Naposledy otevřeno"
+    }
+  },
+  "household": {
+    "info": {
+      "yourRole": "Vaše role",
+      "admin": "Správce",
+      "member": "člen",
+      "justYou": "Vaše domácnost (jen vy)",
+      "members": "Členové",
+      "leaveButton": "Opustit domácnost",
+      "leaveModal": {
+        "title": "Opustit domácnost",
+        "confirmMessage": "Opravdu chcete opustit domácnost {name}?",
+        "goesAndStays": "Vaše recepty a kuchařky odejdou s vámi, včetně štítků a surovin. Nákupy, spíž, plán jídel a obchody zůstanou v domácnosti.",
+        "adminWarning": "Jako správce musíte před odchodem předat správu jinému členovi.",
+        "confirmButton": "Opustit domácnost"
+      },
+      "nameLabel": "Název",
+      "renameTitle": "Přejmenovat domácnost"
+    },
+    "members": {
+      "title": "Členové",
+      "tableHeaders": {
+        "name": "JMÉNO",
+        "role": "ROLE",
+        "actions": "AKCE"
+      },
+      "you": "Vy",
+      "kickButton": "Odebrat",
+      "makeAdminButton": "Předat správu",
+      "kickModal": {
+        "title": "Odebrat člena",
+        "confirmMessage": "Opravdu chcete odebrat uživatele {name} z domácnosti?",
+        "warning": "Jeho recepty a kuchařky odejdou s ním, včetně štítků a surovin. Nákupy, spíž, plán jídel a obchody zůstanou v domácnosti.",
+        "confirmButton": "Odebrat člena"
+      },
+      "transferModal": {
+        "title": "Předat správu domácnosti",
+        "confirmMessage": "Opravdu chcete předat správu domácnosti uživateli {name}?",
+        "warning": "Stanete se běžným členem a už nebudete moci odebírat členy ani spravovat kódy pro pozvání.",
+        "confirmButton": "Předat správu"
+      },
+      "unknown": "Neznámé"
+    },
+    "joinCode": {
+      "title": "Kód pro pozvání",
+      "shareDescription": "Sdílejte kód s lidmi, které chcete pozvat do domácnosti.",
+      "expiresIn": "Vyprší za:",
+      "regenerateButton": "Vytvořit nový kód",
+      "expired": "Platnost vypršela",
+      "countdown": "{minutes} min {seconds} s",
+      "noCodeDescription": "Nemáte platný kód. Vytvořte nový, abyste mohli pozvat další členy.",
+      "generateButton": "Vytvořit kód pro pozvání",
+      "copySuccess": "Kód zkopírován",
+      "copyFailed": "Kód se nepodařilo zkopírovat",
+      "copyButton": "Zkopírovat kód"
+    },
+    "join": {
+      "title": "Připojte se k domácnosti",
+      "description": "Zadejte kód pro připojení do stávající domácnosti. Vaše domácnost se do ní sloučí: přijdou s vámi vaše recepty, nákupy, spíž, plán jídel i obchody.",
+      "codeLabel": "Kód pro pozvání",
+      "codePlaceholder": "6místný kód",
+      "submitButton": "Připojit se k domácnosti"
+    },
+    "shares": {
+      "given": {
+        "title": "Sdíleno s",
+        "description": "Domácnosti, které vidí vaše recepty nebo plán jídel.",
+        "empty": "Nesdíleno s žádnou domácností"
+      },
+      "received": {
+        "title": "Sdíleno s námi",
+        "description": "Domácnosti, jejichž recepty nebo plán jídel vidíte."
+      },
+      "share": "Sdílet",
+      "shareWithHousehold": "Sdílet s domácností",
+      "inviteLink": "Odkaz s pozvánkou",
+      "since": "Od {date, date, medium}",
+      "recipesAndCookbooks": "Recepty a kuchařky",
+      "everyoneSeesRecipes": "Všichni na tomto serveru je už vidí",
+      "shareLabel": "Sdílet",
+      "sharedLabel": "Sdíleno",
+      "sharesLabel": "Sdílení",
+      "theyShare": "Sdílejí",
+      "for": "Na",
+      "ends": "Končí",
+      "never": "Nikdy",
+      "extendFor": "Prodloužit o",
+      "linkWorks": "Odkaz funguje",
+      "onceFor24Hours": "Jednou, 24 hodin",
+      "newShare": "Nové sdílení",
+      "createInvite": "Vytvořit pozvánku",
+      "newInviteLink": "Nový odkaz s pozvánkou",
+      "save": "Uložit",
+      "extend": "Prodloužit",
+      "change": "Změnit",
+      "endShare": "Ukončit sdílení",
+      "endModal": {
+        "givenTitle": "Ukončit sdílení s {name}?",
+        "givenMessage": "Přístup ztratí hned. Kopie, které si uložili, jim zůstanou.",
+        "receivedTitle": "Ukončit sdílení od {name}?",
+        "receivedMessage": "Přístup ztratíte hned. Kopie, které jste si uložili, vám zůstanou.",
+        "inviteTitle": "Ukončit tuto pozvánku?",
+        "inviteMessage": "Její odkaz přestane fungovat.",
+        "confirm": "Ukončit sdílení"
+      },
+      "invite": {
+        "title": "Sdílení domácnosti",
+        "wantsToShare": "chce sdílet s {name}",
+        "forUntil": "{duration}, do {date}",
+        "onlyAdmin": "Přijmout může jen {name}, správce domácnosti.",
+        "onlyAdminUnnamed": "Přijmout může jen správce domácnosti.",
+        "accept": "Přijmout",
+        "decline": "Odmítnout"
+      }
+    }
+  },
+  "caldav": {
+    "setup": {
+      "title": "Nastavení synchronizace CalDAV",
+      "description": "Připojte kalendář s podporou CalDAV a automaticky synchronizujte plán jídel.",
+      "gettingStarted": "Jak začít s CalDAV",
+      "providerDescription": "Potřebujete kalendářovou službu s podporou CalDAV. Mezi oblíbené poskytovatele patří:",
+      "serverUrlLabel": "server URL",
+      "serverUrlDescription": "Základní adresa serveru CalDAV (např. https://dav.example.com)",
+      "serverUrlPlaceholder": "https://dav.example.com",
+      "usernameLabel": "Uživatelské jméno",
+      "usernamePlaceholder": "Uživatelské jméno",
+      "passwordLabel": "Heslo",
+      "passwordPlaceholder": "Zadejte heslo",
+      "calendarLabel": "Kalendář",
+      "calendarPlaceholder": "Vybrat kalendář",
+      "calendarPlaceholderDisabled": "Nejprve otestujte připojení",
+      "calendarDescription": "Vyberte kalendář, do kterého chcete synchronizovat plán jídel",
+      "calendarDescriptionDisabled": "Otestujte spojení a načtěte dostupné kalendáře",
+      "timeFormat": "Formát: HH:MM–HH:MM",
+      "timeFormatError": "Použijte formát HH:MM–HH:MM",
+      "breakfastTime": "Čas na snídani",
+      "lunchTime": "Čas oběda",
+      "dinnerTime": "Čas večeře",
+      "snackTime": "Čas na svačinu",
+      "untrustedCertificate": {
+        "title": "Nedůvěryhodný certifikát",
+        "description": "Za {name} se nezaručuje žádný veřejný certifikační orgán. Důvěřujte mu pouze v případě, že je to váš vlastní server.",
+        "fingerprint": "Otisk SHA-256",
+        "trust": "Důvěřovat"
+      }
+    },
+    "config": {
+      "title": "Konfigurace CalDAV",
+      "editTitle": "Upravit konfiguraci CalDAV",
+      "serverUrl": "server URL",
+      "enabled": "Povoleno",
+      "disabled": "Zakázáno",
+      "editButton": "Upravit",
+      "deleteButton": "Smazat",
+      "advancedSettings": "Pokročilá nastavení",
+      "timezone": "Časové pásmo: {timezone}",
+      "connectionStatus": {
+        "connected": "Připojeno",
+        "checking": "Kontrola…",
+        "disconnected": "Odpojeno"
+      }
+    },
+    "deleteModal": {
+      "title": "Smazat konfiguraci CalDAV",
+      "confirmMessage": "Určitě chcete smazat konfiguraci CalDAV?",
+      "deleteEventsLabel": "Smazat synchronizované události",
+      "deleteEventsDescription": "Odstranit všechny události vytvořené v kalendáři CalDAV",
+      "confirmButton": "Smazat"
+    },
+    "syncStatus": {
+      "title": "Synchronizace",
+      "syncNow": "Synchronizovat teď",
+      "clearFilter": "Vyčistit filtr",
+      "clickToFilter": "Klepnutím na stav vyfiltrujete položky",
+      "showingItems": "Zobrazeny položky {start}–{end} z {total}",
+      "tableHeaders": {
+        "item": "POLOŽKA",
+        "type": "TYP",
+        "date": "DATUM",
+        "meal": "JÍDLO",
+        "status": "STAV",
+        "lastSync": "POSLEDNÍ SYNCHRONIZACE",
+        "error": "CHYBA"
+      },
+      "statuses": {
+        "synced": "Synchronizováno",
+        "pending": "Čeká",
+        "failed": "Selhalo",
+        "removed": "Odstraněno"
+      },
+      "emptyFiltered": "Žádné položky s tímto statusem",
+      "emptyDefault": "Nenalezen žádný synchronizační záznam",
+      "errorDetails": "Údaje o chybách",
+      "pagination": "Strana {current} z {total}",
+      "paginationLabel": "Stránkování stavu synchronizace"
+    }
+  },
+  "ingredients": {
+    "title": "Suroviny",
+    "sheetTitle": "Surovina",
+    "loadFailed": "Tuto surovinu se nepodařilo načíst",
+    "loadOffline": "Tato surovina vyžaduje připojení",
+    "search": "Hledat suroviny",
+    "searchMatch": "Shoda",
+    "searchIn": "Hledat",
+    "searchMatches": {
+      "contains": "Obsahuje",
+      "exact": "Přesné"
+    },
+    "searchFields": {
+      "name": "Název",
+      "translations": "Překlady",
+      "parent": "Nadřazená surovina"
+    },
+    "flaggedOnly": "Pouze označené",
+    "flagged": "Označeno",
+    "flagReasons": {
+      "unknown": "Norish nedokázal určit, zda jde o samostatnou surovinu.",
+      "unknown-food": "Název nemá žádné společné slovo se známou surovinou, proto se Norish AI neptal.",
+      "ai-unsure": "AI nedokázala určit, zda jde o známou surovinu.",
+      "food-gone": "Surovina, kterou AI vybrala, byla sloučena dříve, než se k ní název přiřadil.",
+      "upgrade": "Není k dispozici žádná známá surovina pro porovnání.",
+      "seed-ambiguous": "Katalog uvádí několik potravin, které by to mohly být.",
+      "ai-junk": "Podle AI nejde o surovinu. Může to být kuchyňská pomůcka nebo část řádku receptu."
+    },
+    "emptyFlagged": "Nic není označeno",
+    "rename": "Přejmenovat",
+    "delete": "Smazat",
+    "deleteTitle": "Smazat {name}?",
+    "deleteConfirm": "Smažou se také překlady a údaje, které o surovině zadala vaše domácnost.",
+    "deleteTouches": {
+      "recipeLines": "{count, plural, one {# řádek receptu si ponechá text bez této suroviny} few {# řádky receptů si ponechají text bez této suroviny} other {# řádků receptů si ponechá text bez této suroviny}}",
+      "groceries": "{count, plural, one {# položka nákupu si ponechá text bez této suroviny} few {# položky nákupu si ponechají text bez této suroviny} other {# položek nákupu si ponechá text bez této suroviny}}",
+      "pantry": "{count, plural, one {# položka se odstraní} few {# položky se odstraní} other {# položek se odstraní}} ze spíže"
+    },
+    "markDistinct": "Označit jako samostatnou surovinu",
+    "summary": "{spellings, plural, one {# varianta} few {# varianty} many {# varianty} other {# variant}}{kinds, plural, =0 {} one {, # druh} few {, # druhy} other {, # druhů}}{parent, select, none {} other {, nadřazená surovina: {parent}}}",
+    "addAlias": "Přidat variantu zápisu",
+    "removeAlias": "Odstranit {alias}",
+    "mergeInto": "Sloučit s",
+    "merge": "Sloučit",
+    "mergedToast": "{name} je nyní překlad suroviny {into}. Pro vrácení změny otevřete {into} a přesuňte {name} zpět.",
+    "mergeTitle": "{name} se stane překladem vybrané suroviny.",
+    "moveTo": "Přesunout do",
+    "move": "Přesunout",
+    "moveAlias": "Přesunout {alias}",
+    "moveTitle": "Přesuňte {alias} k jiné surovině.",
+    "newIngredient": "Vytvořit z překladu samostatnou surovinu",
+    "pickIngredient": "Vyhledat surovinu",
+    "pickerHint": "Zadejte název suroviny",
+    "pickerSearching": "Vyhledávání…",
+    "pickerEmpty": "Žádné suroviny nenalezeny",
+    "setParent": "Přiřadit nadřazenou surovinu",
+    "parentTitle": "Vyberte surovinu, jejímž druhem je {name}.",
+    "clearParent": "Odebrat nadřazenou surovinu",
+    "nameSection": "Název",
+    "parentSection": "Nadřazená surovina",
+    "spellingsSection": "Varianty zápisu",
+    "shownAs": "Zobrazeno jako {name}",
+    "changeParent": "Změnit nadřazenou surovinu",
+    "spellingsCount": "{count, plural, one {# varianta} few {# varianty} many {# varianty} other {# variant}}",
+    "dataSources": {
+      "title": "Zdroje údajů",
+      "notice": "Katalog Norish vychází z taxonomie surovin <off>Open Food Facts</off>, dostupné pod licencí <odbl>Open Database License (ODbL)</odbl>.",
+      "nutritionNotice": "Nutriční hodnoty na 100 g pocházejí z <ciqual>CIQUAL 2025</ciqual> a CALNUT (ANSES), <usda>USDA FoodData Central</usda> a <cofid>CoFID</cofid>. Propojují se pomocí kódů, které surovinám přiděluje Open Food Facts. Opravy domácnosti jsou vlastní hodnoty této domácnosti.",
+      "download": "Stáhnout katalog surovin (JSON)",
+      "downloadOffline": "Katalog si můžete stáhnout po připojení.",
+      "downloadFailed": "Katalog se nepodařilo stáhnout."
+    },
+    "nutrition": {
+      "section": "Nutriční hodnoty",
+      "per100g": "Na 100 g",
+      "calories": "Kalorie",
+      "fat": "tuk",
+      "carbs": "Uhličitany",
+      "protein": "Bílkoviny",
+      "kcal": "{value} kcal",
+      "grams": "{value} g",
+      "spoonGrams": {
+        "teaspoon": "{value} g na lžičku",
+        "tablespoon": "{value} g na lžíci",
+        "cup": "{value} g na hrnek",
+        "hundredMl": "{value} g na 100 ml"
+      },
+      "none": "Norish zatím nemá nutriční hodnoty pro tuto surovinu.",
+      "noNumbers": "Hodnoty na 100 g zatím nejsou k dispozici.",
+      "borrowed": "{name}: {source}",
+      "source": {
+        "code": "{food} · {dataset}",
+        "fix": "{food} · {dataset}, vybraný Norish",
+        "name": "{food} · {dataset}, odpovídající názvu",
+        "householdFood": "{food} · {dataset}, volba domácnosti",
+        "household": "Vlastní hodnoty domácnosti",
+        "taxonomy": "Open Food Facts",
+        "ai": "Odhadovaná podle AI"
+      },
+      "correct": "Opravit",
+      "correctTitle": "Opravit hodnoty suroviny {name}",
+      "facts": {
+        "numbers": "Na 100 g",
+        "pieceWeight": "Jeden kus"
+      },
+      "useSources": "Žádná oprava",
+      "pickFood": "Potravina z databáze",
+      "typeLabel": "Z etikety",
+      "label": {
+        "calories": "Kalorie (kcal)",
+        "fat": "Tuk (g)",
+        "carbs": "Sacharidy (g)",
+        "protein": "Bílkoviny (g)",
+        "pieceGrams": "Jeden kus váží (g)",
+        "spoonGrams": {
+          "teaspoon": "Čajová lžička váží (g)",
+          "tablespoon": "Lžíce váží (g)",
+          "cup": "Šálek váží (g)",
+          "hundredMl": "Hmotnost 100 ml (g)"
+        }
+      },
+      "overHundred": "Tuky, sacharidy a bílkoviny mohou být nejvýše 100 g na 100 g.",
+      "searchFood": "Hledat v databázích, například „polotučné mléko“",
+      "foodHint": "Napište pár slov o názvu potraviny",
+      "searchingFoods": "Vyhledávání…",
+      "noFoods": "Žádný záznam neobsahuje všechna zadaná slova.",
+      "remove": "Odstranit vlastní opravu",
+      "saved": "Uložená oprava",
+      "removed": "Obnoveny údaje z databází",
+      "errors": {
+        "title": "Nelze uložit korekci",
+        "unknown-food": "Tato potravina z databáze už v Norish není.",
+        "empty": "Opravte alespoň jednu ze tří hodnot.",
+        "not-found": "Tato surovina už neexistuje.",
+        "unknown": "Něco se pokazilo."
+      },
+      "onePieceLabel": "Jeden kus",
+      "spoon": {
+        "teaspoon": "Lžička",
+        "tablespoon": "Lžíce",
+        "cup": "Šálek",
+        "hundredMl": "100 ml"
+      },
+      "spoonAsk": "Přidat jeho váhu",
+      "summary": "{value} kcal na 100 g",
+      "summaryNone": "Zatím bez nutričních hodnot",
+      "current": "{value} · {source}",
+      "currentNone": "Norish pro to zatím nic nemá"
+    },
+    "errors": {
+      "title": "Surovinu nelze změnit",
+      "forbidden": "Tuto surovinu nemůžete upravit",
+      "not-found": "Tato surovina už neexistuje.",
+      "name-taken": "Tento název už používá jiná surovina",
+      "spelling-taken": "Tento překlad už patří jiné surovině",
+      "last-alias": "Surovina musí mít alespoň jeden překlad",
+      "same-ingredient": "Surovinu nelze sloučit se sebou samou.",
+      "cycle": "Surovina nemůže být nadřazená sama sobě.",
+      "empty": "Zadejte jméno",
+      "unknown": "Něco se pokazilo."
+    },
+    "uses": {
+      "show": "Zobrazit místa použití",
+      "title": "Kde se používá {name}",
+      "recipes": "Recepty",
+      "groceries": "Nákup",
+      "done": "Hotovo",
+      "repeats": "Opakuje se",
+      "pantry": "Ve spíži",
+      "none": "Tato surovina se už nikde nepoužívá."
+    },
+    "keepAlias": "Ponechat {alias}",
+    "junkTitle": "Označit „{alias}“ jako text, který není surovinou?",
+    "junkBody": "Tento překlad nepatří žádné jiné surovině. Při dalším importu receptů se označený text přeskočí.",
+    "junkRemove": "Pouze odstranit",
+    "junkMark": "Není to surovina",
+    "expandKinds": "Zobrazit druhy {name}",
+    "collapseKinds": "Skrýt druhy {name}",
+    "layoutSection": "Rozvržení",
+    "asTree": "Hierarchický pohled",
+    "showOnly": "Zobrazit pouze",
+    "standaloneOnly": "Bez nadřazených surovin i druhů",
+    "changedByAI": {
+      "title": "Změny provedené pomocí AI",
+      "open": "{count, plural, =0 {Upraveno pomocí AI} other {Upraveno pomocí AI · ke kontrole: #}}",
+      "openCompact": "{count, plural, =0 {Změněno AI} one {# ke kontrole} few {# ke kontrole} many {# ke kontrole} other {# ke kontrole}}",
+      "unsure": "Nejisté",
+      "sure": "Změněno",
+      "empty": "AI za poslední měsíc nic nezměnila.",
+      "keep": "Ponechat",
+      "undo": "Zpět",
+      "keepAll": "Ponechat vše",
+      "undoAll": "Zrušit vše",
+      "clear": "Vymazat",
+      "merge": "Sloučeno z {from}",
+      "parent": "Zařazeno pod {of}",
+      "parentDropped": "Již není pod {of}",
+      "plainName": "Přejmenováno z {from}",
+      "notAFood": "Odstraněno, protože nejde o surovinu. Text v receptech a nákupních seznamech zůstal zachován.",
+      "spellingRemoved": "Odstraněn překlad {from}",
+      "spellingMoved": "Překlad {from} přesunut k {of}",
+      "toCheck": "{count, plural, one {# ke kontrole} few {# ke kontrole} many {# ke kontrole} other {# ke kontrole}}"
+    },
+    "icon": {
+      "change": "Změnit ikonu",
+      "upload": "Nahrát obrázek",
+      "remove": "Odstranit ikonu",
+      "failed": "Z obrázku se nepodařilo vytvořit ikonu.",
+      "generate": "Generovat pomocí AI",
+      "generateFailed": "Ikona nemohla být generována."
+    },
+    "keepDistinct": "Ponechat odlišné",
+    "offline": "Tuto surovinu můžete změnit po připojení."
+  },
+  "admin": {
+    "shareLinks": {
+      "title": "Správa odkazů ke sdílení",
+      "description": "Prohlížejte veřejné odkazy na tomto serveru a spravujte jejich životní cyklus.",
+      "empty": "Žádné sdílené odkazy nenalezeny.",
+      "inactive": "Neaktivní",
+      "table": {
+        "name": "NÁZEV",
+        "kind": "DRUH",
+        "owner": "VLASTNÍK",
+        "status": "STAV",
+        "created": "VYRÁBĚNÉ",
+        "expires": "PLATNOST",
+        "actions": "AKCE"
+      },
+      "revokeModal": {
+        "title": "Odvolat odkaz",
+        "message": "Tento odkaz pro {name} přestane fungovat, dokud nebude znovu aktivován.",
+        "finalMessage": "Tento odkaz pro {name} přestane fungovat a nelze ho znovu aktivovat.",
+        "confirm": "Odvolat"
+      },
+      "reactivateModal": {
+        "title": "Znovu aktivovat odkaz",
+        "message": "Tento odkaz pro {name} bude opět aktivní.",
+        "confirm": "Znovu aktivovat"
+      },
+      "deleteModal": {
+        "title": "Smazat odkaz",
+        "message": "Smazat tento odkaz ke sdílení pro {name}? To nelze zrušit.",
+        "confirm": "Smazat odkaz"
+      }
+    },
+    "general": {
+      "title": "Obecné",
+      "allowRegistration": "Povolit registraci nového uživatele",
+      "registrationDescription": "Pokud je vypnuto, mohou se přihlásit pouze stávající uživatelé",
+      "locales": "Povolené jazyky",
+      "localesDescription": "Vyberte, z jakých jazyků si uživatelé mohou vybrat",
+      "defaultLocale": "Výchozí jazyk",
+      "defaultLocaleDescription": "Jazyk pro nové uživatele a uživatele bez dostupné předvolby",
+      "atLeastOneLocale": "Musí být zapnut alespoň jeden jazyk"
+    },
+    "users": {
+      "title": "Uživatelé",
+      "description": "Správa každého s účtem na tomto serveru.",
+      "table": {
+        "user": "Uživatel",
+        "role": "Úloha",
+        "household": "Domácnost",
+        "joined": "REGISTRACE",
+        "actions": "Akce"
+      },
+      "roles": {
+        "owner": "Majitel",
+        "admin": "Správce"
+      },
+      "loading": "Načítání uživatelů…",
+      "empty": "Zatím žádní uživatelé.",
+      "loadFailed": "Nelze načíst seznam uživatelů.",
+      "actions": {
+        "makeAdmin": "Udělit práva správce",
+        "revokeAdmin": "Odebrat práva správce",
+        "delete": "Smazat uživatele"
+      },
+      "deleteTitle": "Smazat {name}?",
+      "deleteConfirm": "Účet se trvale smaže a uživatel se odebere z domácnosti. Tuto akci nelze vrátit.",
+      "countSummary": "Celkem {count, plural, one {# uživatel} few {# uživatelé} other {# uživatelů}}"
+    },
+    "registration": {
+      "title": "Registrace",
+      "allowRegistration": "Povolit registraci nového uživatele",
+      "description": "Pokud je vypnuto, mohou se přihlásit pouze stávající uživatelé"
+    },
+    "permissions": {
+      "title": "Oprávnění",
+      "description": "Kdo mimo domácnost může zobrazovat a měnit její recepty a kuchařky. Správci serveru se řídí stejnými pravidly.",
+      "recipes": "Recepty",
+      "viewRecipes": "Zobrazit recepty",
+      "viewDescription": "Kdo v knihovně uvidí recepty",
+      "editRecipes": "Upravit recepty",
+      "editDescription": "Kdo může upravit detaily receptů",
+      "deleteRecipes": "Smazat recepty",
+      "deleteDescription": "Kdo může odstranit recepty",
+      "levels": {
+        "everyone": "Všichni",
+        "everyoneDescription": "Všichni ověřeni uživatelé",
+        "household": "Domácnost",
+        "householdDescription": "Majitel receptu a jejich členové domácnosti"
+      },
+      "note": "Nákupy a položky kalendáře se vždy řídí pravidly domácnosti. Členové mohou položky ostatních členů měnit nebo mazat."
+    },
+    "system": {
+      "title": "Nastavení systému",
+      "cleanup": {
+        "label": "Doba uchování v měsících",
+        "description": "Smazat položky plánu jídel starší než uvedený počet měsíců"
+      },
+      "server": {
+        "restartLabel": "Restartovat server",
+        "restartDescription": "Aplikovat změny konfigurace, které vyžadují restart",
+        "restartButton": "Restartovat server"
+      },
+      "masterKey": {
+        "label": "Obnovit hlavní klíč",
+        "description": "Zašifrovat vše novým klíčem a starý vyřadit",
+        "button": "Obnovit hlavní klíč",
+        "pinned": "<code>MASTER_KEY</code> je nastaven, proto klíč obnovte tam: přesuňte stávající klíč do <code>MASTER_KEY_PREVIOUS</code>, nastavte nový <code>MASTER_KEY</code> a restartujte."
+      }
+    },
+    "restart": {
+      "title": "Restartovat server",
+      "confirmMessage": "Opravdu chcete restartovat server?",
+      "importantTitle": "Důležité:",
+      "warning1": "Všechna aktivní spojení budou odpojena",
+      "warning2": "Server bude na pár vteřin nedostupný",
+      "warning3": "Ujistěte se, že vaše nasazení má <code>restart: always</code> nakonfigurováno, nebo server se nevrátí automaticky",
+      "confirmButton": "Restartovat"
+    },
+    "rotateMasterKey": {
+      "title": "Obnovit hlavní klíč",
+      "confirmMessage": "Server vytvoří nový hlavní klíč a restartuje se. Při startu zašifruje vše novým klíčem.",
+      "sessions": "Všechna přihlášení skončí, i vaše, takže se všichni přihlásí znovu",
+      "shareLinks": "Odkazy ke sdílení vytvořené před verzí 0.28 přestanou fungovat a půjdou jen smazat",
+      "confirmButton": "Obnovit"
+    },
+    "authProviders": {
+      "title": "Poskytovatelé přihlášení",
+      "requiresRestart": "Vyžaduje restart",
+      "description": "Nastavte, jak se uživatelé mohou přihlašovat.",
+      "passwordAuth": {
+        "title": "E-mail a heslo",
+        "description": "Umožnit uživatelům se přihlásit s e-mailem a heslem"
+      },
+      "oauthDescription": "Nastavit poskytovatele OAuth pro ověření SSO.",
+      "oidc": {
+        "title": "Poskytovatel OIDC",
+        "subtitle": "Genericky OpenID Connect",
+        "fields": {
+          "name": "Název poskytovatele",
+          "namePlaceholder": "např. Authentik, Keycloak",
+          "issuer": "Adresa vydavatele",
+          "issuerPlaceholder": "https://your-idp.com",
+          "clientId": "ID klienta",
+          "clientSecret": "Klientské tajemství",
+          "wellknown": "Adresa metadat OIDC (nepovinná)",
+          "wellknownPlaceholder": "Odvodí se z adresy vydavatele, pokud ji nezadáte"
+        },
+        "claimMapping": {
+          "title": "Mapování atributů tokenu",
+          "description": "Přiřaďte práva správce a členství v domácnosti podle skupin od poskytovatele OIDC.",
+          "securityWarning": "Tato volba umožňuje poskytovateli identity řídit práva správce a členství v domácnosti. Povolte ji pouze tehdy, pokud poskytovateli OIDC důvěřujete a atributy skupin jsou správně nastavené.",
+          "scopes": "Rozsahy OAuth",
+          "scopesPlaceholder": "skupiny, role",
+          "scopesDescription": "Další rozsahy OAuth oddělené čárkami (např. groups pro Keycloak)",
+          "groupsClaim": "Atribut skupin",
+          "groupsClaimDescription": "Název atributu tokenu, který obsahuje skupiny nebo role uživatele",
+          "adminGroup": "Skupina správců",
+          "adminGroupDescription": "Název skupiny, která uděluje práva správce serveru (bez rozlišení velikosti písmen)",
+          "householdPrefix": "Předpona pro domácnost",
+          "householdPrefixDescription": "Předpona názvů skupin domácností (např. norish_household_family = domácnost family)"
+        }
+      },
+      "github": {
+        "title": "GitHub",
+        "subtitle": "GitHub OAuth",
+        "fields": {
+          "clientId": "ID klienta",
+          "clientSecret": "Klientské tajemství"
+        }
+      },
+      "google": {
+        "title": "Google",
+        "subtitle": "Google OAuth",
+        "fields": {
+          "clientId": "ID klienta",
+          "clientIdPlaceholder": "*.apps.googleusercontent.com",
+          "clientSecret": "Klientské tajemství"
+        }
+      },
+      "form": {
+        "testSuccess": "Spojení úspěšné",
+        "removeTitle": "Odstranit {provider}",
+        "removeConfirm": "Jste si jistý, že chcete tohoto poskytovatele odstranit?"
+      },
+      "envBadge": {
+        "db": "Spravováno DB",
+        "env": "Nastaveno proměnnými prostředí"
+      }
+    },
+    "contentDetection": {
+      "title": "Detekce obsahu",
+      "description": "Nastavte rozpoznávání a zpracování receptů na webových stránkách.",
+      "contentIndicators": {
+        "title": "Ukazatele obsahu",
+        "subtitle": "Klíčová slova, která identifikují stránky receptů",
+        "description": "Ukazatele Schema detekují strukturovaná data receptu (JSON-LD, mikrodata). Ukazatele obsahu jsou klíčová slova, která naznačují, že stránka obsahuje recept.",
+        "timersEnabled": {
+          "title": "Povolit časovače receptů",
+          "description": "Detekovat a zobrazit interaktivní časovače v receptech"
+        }
+      },
+      "units": {
+        "title": "Měrné jednotky",
+        "subtitle": "Definice jednotek pro čtení surovin",
+        "description": "Zadejte zkratky, množná čísla a další zápisy jednotek pro rozpoznávání množství surovin."
+      },
+      "ingredientWords": {
+        "title": "Slovník surovin",
+        "subtitle": "Slova pro rozpoznávání názvů surovin podle jazyka",
+        "description": "Slova, která se při hledání názvu suroviny přeskočí. Například „nasekaná“ nebo „velká“ ve výrazu „velká nasekaná cibule“."
+      },
+      "recurrence": {
+        "title": "Vzory opakování",
+        "subtitle": "Běžné výrazy pro opakování nákupních položek",
+        "description": "Výrazy používané při pravidelných nákupech, například „každý týden“ nebo „obden“."
+      },
+      "timerKeywords": {
+        "title": "Slovník časovačů",
+        "subtitle": "Časové jednotky pro rozpoznávání časovačů",
+        "description": "Nastavit klíčová slova používaná k detekci časovačů v návodu k receptu. Podporuje více jazyků.",
+        "enableToggle": "Povolit detekci časovače",
+        "keywordRequired": "Minimálně jedno klíčové slovo potřebné v hodinách, minutách nebo sekundách",
+        "hoursLabel": "Výrazy pro hodiny",
+        "hoursPlaceholder": "hodina, hodiny, hodin, hod, h",
+        "hoursHelp": "Výrazy pro hodiny (např. hodina, Stunde, heure, uur)",
+        "minutesLabel": "Výrazy pro minuty",
+        "minutesPlaceholder": "minuta, minuty, minut, min",
+        "minutesHelp": "Klíčová slova pro minuty (např. minuta, minuten, minuut)",
+        "secondsLabel": "Výrazy pro sekundy",
+        "secondsPlaceholder": "sekunda, sekundy, sekund, sek, s",
+        "secondsHelp": "Výrazy pro sekundy (např. sekunda, Sekunde, seconde)",
+        "unsavedChanges": "Neuložené změny"
+      }
+    },
+    "aiProcessing": {
+      "title": "Zpracování pomocí AI",
+      "description": "Nastavte funkce AI pro získávání receptů a zpracování videí.",
+      "aiConfig": {
+        "title": "Nastavení AI",
+        "subtitle": "Čtení a získávání receptů"
+      },
+      "video": {
+        "title": "Zpracování videa",
+        "subtitle": "Získávání receptů z videí na sociálních sítích"
+      },
+      "imageGeneration": {
+        "title": "Generování obrázků",
+        "subtitle": "Vytváření obrázků k receptům, které obrázek nemají"
+      },
+      "decisionModel": {
+        "title": "Rozhodovací model",
+        "subtitle": "Rychlé, levné odpovědi na uzavřené otázky"
+      },
+      "prompts": {
+        "title": "Pokyny pro AI",
+        "subtitle": "Přizpůsobte AI instrukce pro zpracování receptů"
+      },
+      "bulkEnrichment": {
+        "title": "Hromadné doplnění receptů",
+        "subtitle": "Spustit povolené doplňování u všech receptů",
+        "description": "Zařadit všechny povolené typy doplňování do fronty",
+        "button": "Obohatit",
+        "confirmTitle": "Doplnit údaje ke všem receptům?",
+        "confirmMessage": "Úlohy AI se zařadí do fronty pro všechny recepty na serveru. Každý automaticky povolený typ doplní údaje tam, kde chybí.",
+        "replaceExisting": "Přepsat stávající data",
+        "replaceExistingDescription": "Přepočítá kategorie, nutriční hodnoty, původ a propojení surovin s kroky i u receptů, které tyto údaje mají. Štítky a upozornění na alergeny se pouze přidávají.",
+        "replaceWarning": "Tuto akci nelze vrátit. Přepíší se i ručně zadané údaje, včetně ručně propojených surovin. Norish neeviduje, které z těchto údajů vytvořila AI.",
+        "costWarning": "U velkého množství receptů může zpracování trvat dlouho a u placeného poskytovatele AI spotřebovat značné množství kreditů.",
+        "confirmButton": "Spustit",
+        "confirmButtonReplace": "Nahradit",
+        "started": "Úloha běží na pozadí. Průběh můžete sledovat ve frontách úloh.",
+        "aiDisabled": "AI je na tomto serveru vypnutá. Nejprve ji povolte.",
+        "error": "Hromadné doplnění receptů se nepodařilo spustit",
+        "imageCount": "{count, plural, =0 {Nevytvoří se žádné obrázky.} one {Vytvoří se # obrázek.} few {Vytvoří se # obrázky.} other {Vytvoří se # obrázků.}}"
+      },
+      "ingredientCatalogue": {
+        "title": "Katalog surovin",
+        "subtitle": "Co AI dělá s novými surovinami",
+        "automatic": "Automaticky pro nové suroviny",
+        "automaticDescription": "Co má AI udělat při přidání suroviny do katalogu.",
+        "automaticPlaceholder": "Nic se nespouští automaticky",
+        "kinds": {
+          "cleanUp": "Upravit nové suroviny",
+          "cleanUpDescription": "Sloučit překlady, nastavit nadřazenou surovinu a základní název a odstranit text, který není surovinou",
+          "nutrition": "Doplnit chybějící nutriční hodnoty",
+          "nutritionDescription": "Odhadnout nutriční hodnoty na 100 g, pokud u suroviny chybí",
+          "conversions": "Doplnit chybějící převody",
+          "conversionsDescription": "Odhadnout hustotu a hmotnost kusu, pokud u suroviny chybí",
+          "icon": "Vytvořit chybějící ikony",
+          "iconDescription": "Pouze pro suroviny bez vlastní ikony i bez ikony nadřazené suroviny."
+        },
+        "cleanUpCatalogue": {
+          "title": "Pročistit katalog",
+          "description": "Nechte AI zkontrolovat suroviny, které už jsou v katalogu.",
+          "running": "Pročištění běží. Průběh najdete ve frontách úloh.",
+          "button": "Pročistit katalog",
+          "intro": "AI slučuje překlady, přiřazuje nadřazené suroviny, upravuje názvy a odstraňuje text, který není surovinou. Každou změnu najdete v přehledu změn AI, odkud ji můžete vrátit.",
+          "scopeLabel": "Které suroviny",
+          "scopes": {
+            "recipe-foods": "Suroviny z receptů",
+            "recipe-foods-description": "Suroviny přidané z receptů, o nichž zatím nerozhodl žádný uživatel",
+            "whole-catalogue": "Celý katalog",
+            "whole-catalogue-description": "Všechny suroviny včetně vestavěných. Předchozí rozhodnutí nebo vrácené změny se mohou přepsat. Vestavěné suroviny se nemažou."
+          },
+          "count": "AI se zeptá na {count, plural, one {# surovinu} few {# suroviny} other {# surovin}}.",
+          "start": "Spustit pročištění",
+          "started": "Probíhá čištění katalogu: {count, plural, one {# surovina} few {# suroviny} many {# suroviny} other {# surovin}}",
+          "error": "Pročištění se nepodařilo spustit"
+        },
+        "fillGaps": {
+          "title": "Doplnit chybějící údaje",
+          "description": "Nechte AI doplnit údaje, které u surovin chybí.",
+          "running": "Doplňování běží. Průběh najdete ve frontách úloh.",
+          "button": "Doplnit chybějící údaje",
+          "intro": "AI doplní pouze údaje, které surovina sama nemá. Stávající údaje se zachovají.",
+          "kindsLabel": "Co doplnit",
+          "kinds": {
+            "nutrition": "Nutriční hodnoty",
+            "conversions": "Převody",
+            "icons": "Ikony"
+          },
+          "count": "{count, plural, =0 {Není co doplnit} one {# surovina} few {# suroviny} many {# suroviny} other {# surovin}}",
+          "start": "Spustit doplňování",
+          "started": "Doplňování zahájeno. Průběh najdete ve frontách úloh.",
+          "error": "Doplňování se nepodařilo spustit"
+        }
+      }
+    },
+    "aiConfig": {
+      "enableAI": "Povolit funkce AI",
+      "enableAIDescription": "Použijte AI k získání receptů z nestrukturovaného obsahu",
+      "configureWarning": "Chcete-li používat AI, vyplňte nastavení poskytovatele níže.",
+      "provider": "Poskytovatel AI",
+      "providers": {
+        "openai": "OpenAI",
+        "azure": "Azure OpenAI",
+        "anthropic": "Anthropic",
+        "google": "Google AI",
+        "mistral": "Mistral AI",
+        "deepseek": "DeepSeek",
+        "perplexity": "Perplexity",
+        "groq": "Groq",
+        "ollama": "Ollama (místní)",
+        "lmStudio": "LM Studio (místní)",
+        "genericOpenai": "Genericky kompatibilní OpenAI-"
+      },
+      "endpointUrl": "Konečný bod URL",
+      "azureEndpoint": "Adresa služby Azure (nepovinná)",
+      "azureEndpointDescription": "Vlastní Azure OpenAI endpoint. Pro výchozí hodnoty ponechte prázdné.",
+      "model": "Model",
+      "visionModel": "Model pro obrázky (nepovinný)",
+      "visionModelDescription": "Pro zpracování obrázků můžete vybrat jiný model. Necháte-li pole prázdné, použije se hlavní model.",
+      "apiKey": "API klíč",
+      "apiKeyPlaceholder": "Zadejte API klíč",
+      "temperature": "Teplota: {value}",
+      "temperatureLabel": "Teplota",
+      "temperatureHint": "Nižší hodnota dává předvídatelnější odpovědi, vyšší dává tvořivější odpovědi",
+      "maxTokens": "Maximum tokenů",
+      "requestTimeout": "Časový limit požadavku (ms)",
+      "alwaysUseAI": "Vždy importovat pomocí AI",
+      "alwaysUseAIDescription": "Přeskočit zpracování strukturovaných dat a získávat recepty jen pomocí AI",
+      "connectionSuccess": "Spojení úspěšné",
+      "vision": "obrázky",
+      "automaticEnrichment": "Automatické obohacování receptů",
+      "automaticEnrichmentDescription": "Které kroky AI se mají spustit u nových receptů. Všechny lze spouštět i ručně.",
+      "automaticEnrichmentPlaceholder": "Nic se nespouští automaticky",
+      "automaticEnrichmentKinds": {
+        "autoTagging": "Automatické označování",
+        "autoTaggingDescription": "Přidat štítky navržené AI a zachovat existující štítky",
+        "allergyDetection": "Detekce alergie",
+        "allergyDetectionDescription": "Při importu automaticky přidat štítky s alergeny",
+        "autoCategorization": "Automatické zařazení",
+        "autoCategorizationDescription": "Nastavit kategorie jídla na nové recepty, které nemají žádné",
+        "nutritionEstimation": "Odhad výživy",
+        "nutritionEstimationDescription": "Odhadnout energii, tuky, sacharidy a bílkoviny u nových receptů bez těchto údajů",
+        "recipeProvenance": "Provenience receptu",
+        "recipeProvenanceDescription": "Doplnit chybějící zemi, region, druh kuchyně a krátkou poznámku o původu",
+        "ingredientLinking": "Propojení surovin",
+        "ingredientLinkingDescription": "Ke krokům bez propojení přiřadit řádky surovin, které se v nich používají",
+        "imageGeneration": "Generování obrázků",
+        "imageGenerationDescription": "Vytvořit obrázek pokrmu u nových receptů, které obrázek nemají"
+      },
+      "tagStrategy": "Pravidla pro štítky",
+      "tagStrategyDescription": "Které štítky může AI přiřazovat, ať už se spustí automaticky, nebo ručně",
+      "tagStrategies": {
+        "predefined": "Pouze předem nastavené štítky",
+        "predefinedDb": "Předem nastavené a existující štítky",
+        "freeform": "AI může vytvářet nové štítky"
+      },
+      "cuisineStrategy": "Pravidla pro kuchyně",
+      "cuisineStrategyDescription": "Zda při zjišťování původu smí AI přidávat nové kuchyně do slovníku",
+      "cuisineStrategies": {
+        "existing": "Pouze stávající kuchyně",
+        "extend": "AI může přidat nové kuchyně"
+      }
+    },
+    "modelListing": {
+      "empty": "Poskytovatel nevrátil žádné modely. Zkontrolujte klíč API nebo adresu služby, případně zadejte název modelu.",
+      "refused": "Poskytovatel {provider} požadavek odmítl ({status}). Zkontrolujte klíč API.",
+      "unreachable": "S poskytovatelem {provider} se nelze spojit. Zkontrolujte adresu služby."
+    },
+    "videoConfig": {
+      "enableVideo": "Povolit zpracování videí",
+      "enableVideoDescription": "Získávejte recepty z videí na TikToku, Instagramu, YouTube Shorts, Facebooku, Pinterestu a dalších službách",
+      "configureWarning": "Nastavit níže uvedený poskytovatel transkripce, aby bylo možné zpracování videa.",
+      "aiDisabledWarning": "Povolit konfiguraci AI před zapnutím zpracování videa.",
+      "maxLength": "Maximální délka videa (sekundy)",
+      "maxLengthDescription": "Delší videa potřebují více času a zdrojů na zpracování",
+      "maxFileSize": "Maximální velikost video souboru",
+      "maxFileSizeUnit": "MB",
+      "maxFileSizeDescription": "Maximální velikost pro stažené video soubory",
+      "ytDlpVersion": "Verze yt-dlp",
+      "ytDlpVersionDescription": "Verze yt-dlp používaná tímto serverem. Zde ji nelze změnit.",
+      "ytDlpVersionMissing": "Program yt-dlp se nenašel",
+      "ytDlpVersionUnknown": "Nelze zkontrolovat",
+      "ytDlpVersionLoading": "Kontrola…",
+      "ytDlpProxy": "Proxy pro yt-dlp",
+      "ytDlpProxyDescription": "Proxy HTTP nebo SOCKS5 pro yt-dlp",
+      "transcription": "Přepis",
+      "transcriptionDescription": "Převést zvuk videa na text pro získání receptu",
+      "transcriptionProvider": "Poskytovatel přepisu",
+      "transcriptionProviders": {
+        "disabled": "Zakázáno",
+        "openai": "OpenAI Whisper",
+        "groq": "Groq Whisper",
+        "mistral": "Mistral Voxtral",
+        "azure": "Azure OpenAI Whisper",
+        "ollama": "Ollama",
+        "genericOpenai": "Genericky kompatibilní OpenAI-"
+      },
+      "transcriptionEndpoint": "Konečný bod URL",
+      "transcriptionEndpointPlaceholderGeneric": "http://localhost:8000 (faster-whisper-server) nebo http://localhost:8080 (LocalAI)",
+      "transcriptionEndpointDescription": "Adresa služby kompatibilní s OpenAI s podporou Whisperu nebo adresa služby Ollama",
+      "transcriptionModel": "Model",
+      "transcriptionModelDescription": "Model pro transkripci",
+      "transcriptionModelPlaceholder": "Zvolte nebo zadejte název modelu",
+      "transcriptionApiKey": "API klíč",
+      "transcriptionApiKeyDescription": "Pokud klíč není nastavený, použije se klíč API z nastavení AI.",
+      "transcriptionApiKeyPlaceholder": "Prázdné pole použije klíč z nastavení AI",
+      "transcriptionApiKeyOptional": "API klíč (nepovinné)",
+      "transcriptionApiKeyOptionalDescription": "Většina místních serverů Whisper klíč API nepotřebuje",
+      "transcriptionApiKeyOptionalPlaceholder": "Zanechat prázdné pro lokální servery"
+    },
+    "pageRenderers": {
+      "title": "Vykreslování stránek",
+      "description": "Prohlížeče pro stránky, které nelze přímo načíst. Nejdříve se zkusí Obscura, poté Chromium a nakonec nástroj pro zpracování ochranných stránek.",
+      "obscura": "Obscura",
+      "obscuraDescription": "Prohlížeč bez grafického rozhraní dodávaný s Norish.",
+      "obscuraEndpoint": "Adresa služby Obscura",
+      "cdpToken": "Token CDP",
+      "cdpTokenDescription": "Použijte stejný token jako v konfiguraci Obscury.",
+      "chromium": "Prohlížeč Chromium",
+      "chromiumDescription": "Libovolný Chromium s adresou rozhraní CDP.",
+      "chromiumEndpoint": "Adresa služby Chromium",
+      "solver": "FlareSolverr nebo Byparr",
+      "solverDescription": "Použije se, pokud prohlížeče selžou. Tomuto nástroji se neposílají ověřovací tokeny.",
+      "solverEndpoint": "Adresa nástroje",
+      "allowPrivateAddresses": "Povolit soukromé adresy",
+      "allowPrivateAddressesDescription": "Umožní import z vaší místní sítě. Obscura soukromé adresy stále odmítá.",
+      "navigationTimeout": "Časový limit načítání (ms)",
+      "navigationTimeoutDescription": "Jak dlouho má prohlížeč na načtení stránky.",
+      "connectionSuccess": "Spojení úspěšné"
+    },
+    "imageGenerationConfig": {
+      "description": "Pro vytváření obrázků vyberte poskytovatele, který tuto funkci podporuje.",
+      "provider": "Poskytovatel pro obrázky",
+      "providers": {
+        "disabled": "Zakázáno",
+        "openai": "OpenAI",
+        "google": "Google AI",
+        "azure": "Azure OpenAI",
+        "ollama": "Ollama (místní)",
+        "lmStudio": "LM Studio",
+        "genericOpenai": "Genericky kompatibilní OpenAI-"
+      },
+      "endpoint": "Konečný bod URL",
+      "endpointOptional": "Vlastní adresa služby Azure (nepovinná)",
+      "apiKey": "API klíč",
+      "apiKeyPlaceholder": "Zadejte API klíč…",
+      "apiKeyInherited": "Používá se klíč API z nastavení AI.",
+      "model": "Model obrázku",
+      "modelPlaceholder": "např. gpt-image-1",
+      "modelDescription": "Model, který kreslí obrázek. Musí to být obrazový model, ne textový model.",
+      "fallbackHint": "Používáte stejného poskytovatele jako v nastavení AI. Pokud zde adresu nebo klíč API nevyplníte, použijí se údaje z nastavení AI."
+    },
+    "decisionConfig": {
+      "provider": "Poskytovatel rozhodnutí",
+      "providers": {
+        "disabled": "Zakázáno",
+        "typesafe": "TypeSafe AI"
+      },
+      "apiKey": "API klíč",
+      "apiKeyPlaceholder": "Zadejte API klíč…",
+      "apiKeyDescription": "Získejte klíč ze svého účtu na typesafe.ai",
+      "model": "Rozhodovací model",
+      "endpoint": "Konečný bod URL",
+      "endpointDescription": "Adresa proxy nebo brány. Jinak nechte pole prázdné.",
+      "uses": "Používejte model rozhodnutí pro:",
+      "usesPlaceholder": "Nic",
+      "useNames": {
+        "autoCategorization": "Automatické zařazení",
+        "autoCategorizationDescription": "Vybrat kategorii domácnosti, do které recept patří",
+        "autoTagging": "Automatické označování",
+        "autoTaggingDescription": "Vybrat štítky z předem nastaveného seznamu a potvrdit štítky navržené AI",
+        "allergyDetection": "Detekce alergie",
+        "allergyDetectionDescription": "Určit, které alergeny zadané domácností recept obsahuje",
+        "recipeProvenance": "Provenience receptu",
+        "recipeProvenanceDescription": "Před napsáním poznámky určit zemi a kuchyni",
+        "groceryLinking": "Propojení nákupních položek",
+        "groceryLinkingDescription": "Seřadit produkty nabízené obchodem a propojit položku s produktem při dostatečné jistotě",
+        "ingredientResolution": "Rozpoznávání surovin",
+        "ingredientResolutionDescription": "Určit, zda název označuje surovinu, kterou Norish už zná",
+        "validateEnrichments": "Potvrdit obohacování",
+        "validateEnrichmentsDescription": "Před uložením zkontrolovat tvrzení z každého kroku doplňování"
+      },
+      "connectionSuccess": "Spojení úspěšné"
+    },
+    "promptsConfig": {
+      "recipeExtraction": "Pokyn pro získávání receptů",
+      "recipeExtractionDescription": "Tato výzva se používá při získávání dat receptů z webových stránek nebo video přepisů.",
+      "recipeExtractionPlaceholder": "Zadejte pokyn pro získávání receptů…",
+      "imageExtraction": "Pokyn pro čtení obrázků",
+      "imageExtractionDescription": "Pokyn pro získávání receptů z nahraných obrázků, například fotek z kuchařek nebo kartiček s receptem.",
+      "imageExtractionPlaceholder": "Zadejte pokyn pro čtení obrázků…",
+      "unitConversion": "Pokyn pro převod jednotek",
+      "unitConversionDescription": "Používá se při převodu mezi metrickými a americkými jednotkami. Dostupné proměnné: sourceSystem, targetSystem, units",
+      "unitConversionPlaceholder": "Zadejte pokyn pro převod jednotek…",
+      "nutritionEstimation": "Pokyn pro odhad nutričních hodnot",
+      "nutritionEstimationDescription": "Používá se při odhadu nutričních hodnot receptu. Dostupné proměnné: recipeName, servings, ingredients",
+      "nutritionEstimationPlaceholder": "Zadejte pokyn pro odhad nutričních hodnot…",
+      "autoTagging": "Pokyn pro automatické přiřazení štítků",
+      "autoTaggingDescription": "Určuje pravidla pro automatické štítky u importovaných receptů a jejich předem nastavený seznam.",
+      "autoTaggingPlaceholder": "Zadejte automatické označení…",
+      "autoCategorization": "Automatické kategorizace",
+      "autoCategorizationDescription": "Tento příkaz se používá k třídění receptů do kategorií domácností.",
+      "autoCategorizationPlaceholder": "Zadejte příkaz k automatické kategorizaci…",
+      "allergyDetection": "Pokyn pro rozpoznávání alergenů",
+      "allergyDetectionDescription": "Slouží k rozpoznání alergenů nastavených domácností v seznamu surovin receptu.",
+      "allergyDetectionPlaceholder": "Zadejte příkaz k detekci alergie…",
+      "recipeProvenance": "Pokyn pro zjišťování původu receptu",
+      "recipeProvenanceDescription": "Používá se ke zjištění původu receptu. Poznámka o původu je v jazyce receptu. Dostupné proměnné: recipeName, description, ingredients",
+      "recipeProvenancePlaceholder": "Zadejte pokyn pro zjištění původu receptu…",
+      "ingredientLinking": "Pokyn pro propojení surovin",
+      "ingredientLinkingDescription": "Používá se k propojení jednotlivých kroků s řádky surovin, které se v nich používají.",
+      "ingredientLinkingPlaceholder": "Zadejte pokyn pro propojení surovin s kroky…",
+      "ingredientResolution": "Pokyn pro rozpoznávání surovin",
+      "ingredientResolutionDescription": "Model dostane pokyn a za ním název nové suroviny a její nadřazenou surovinu. Určí, zda jde o jednu surovinu, několik surovin, nebo o text, který surovinu neoznačuje.",
+      "ingredientResolutionPlaceholder": "Zadejte pokyn pro rozpoznávání názvů surovin…",
+      "ingredientMatch": "Pokyn pro porovnávání názvů surovin",
+      "ingredientMatchDescription": "Model dostane pokyn, pokud se v katalogu najde několik možných shod nebo jen podobně psané názvy. Z přiložených kandidátů určí, zda zadaný název některého označuje.",
+      "ingredientMatchPlaceholder": "Zadejte pokyn pro párování názvů surovin s katalogem…",
+      "imageGenerationBrief": "Pokyn pro popis obrázku",
+      "imageGenerationBriefDescription": "Z receptu připojeného k pokynu vznikne stručný vizuální popis pro generování obrázku.",
+      "imageGenerationBriefPlaceholder": "Zadejte pokyn pro vytvoření vizuálního popisu…",
+      "imageGenerationStyle": "Pokyn pro vzhled obrázků",
+      "imageGenerationStyleDescription": "Obrazový model dostane pokyn s připojeným vizuálním popisem. Pokyn sjednocuje vzhled generovaných obrázků.",
+      "imageGenerationStylePlaceholder": "Zadejte pokyn pro vzhled obrázků…",
+      "ingredientIconStyle": "Pokyn pro vzhled ikon surovin",
+      "ingredientIconStyleDescription": "Obrazový model dostane pokyn s názvem suroviny a informací, o jaký druh jde. Pokyn sjednocuje vzhled generovaných ikon.",
+      "ingredientIconStylePlaceholder": "Zadejte pokyn pro vzhled ikon surovin…",
+      "ingredientPlainName": "Pokyn pro úpravu názvů surovin",
+      "ingredientPlainNameDescription": "Jazykový model dostane název a jeho další zápisy. Určí, které části názvu odstranit a které zachovat.",
+      "ingredientPlainNamePlaceholder": "Zadejte pokyn pro úpravu názvů surovin…",
+      "ingredientSpellingCheck": "Pokyn pro kontrolu překladů surovin",
+      "ingredientSpellingCheckDescription": "Při kontrole celého katalogu dostane model surovinu, překlady přidané uživateli, importem či sloučením a příklady z receptů. Určí, zda překlad označuje tuto surovinu, jinou surovinu, nebo žádnou surovinu.",
+      "ingredientSpellingCheckPlaceholder": "Zadejte pokyn pro kontrolu překladů surovin…",
+      "ingredientNutrition": "Pokyn pro nutriční údaje surovin",
+      "ingredientNutritionDescription": "Model dostane název suroviny a její druh. Odhadne jen chybějící nutriční údaje, hustotu nebo hmotnost kusu.",
+      "ingredientNutritionPlaceholder": "Zadejte pokyn pro odhad nutričních hodnot suroviny…"
+    },
+    "unsavedChanges": "Neuložené změny",
+    "jsonEditor": {
+      "placeholder": "Zadejte konfiguraci JSON…",
+      "invalidJson": "Neplatný formát JSON"
+    },
+    "jobQueue": {
+      "title": "Fronty úloh",
+      "description": "Sledujte u úloh na pozadí jejich stav, aktuální krok, trvání a chyby.",
+      "empty": "Žádné úlohy nenalezeny",
+      "filters": {
+        "queue": "Fronta",
+        "allQueues": "Všechny fronty"
+      },
+      "status": {
+        "waiting": "Čekání",
+        "active": "Aktivní",
+        "delayed": "Zpoždění",
+        "completed": "Dokončeno",
+        "failed": "Selhalo",
+        "cancelled": "Zrušeno",
+        "prioritized": "S prioritou",
+        "unknown": "Neznámé",
+        "hanging": "Zaseknutá"
+      },
+      "stepStatus": {
+        "done": "Hotovo",
+        "failed": "Selhalo",
+        "running": "Probíhá",
+        "skipped": "Přeskočen",
+        "pending": "Čeká"
+      },
+      "steps": {
+        "dedupe-check": "Zkontrolovat existující",
+        "fetch-allergies": "Načítání alergenů",
+        "parsing": "Čtení receptu",
+        "saving": "Uložit recept",
+        "post-processing": "Dokončování zpracování",
+        "preparing-images": "Připravte obrázky",
+        "ai-extraction": "extrakce AI",
+        "parsing-text": "Čtení vloženého textu",
+        "creating-recipes": "Vytvořit recepty",
+        "ai-request": "Požadavek na AI",
+        "syncing-event": "Synchronizace události kalendáře",
+        "deleting-event": "Mazání události kalendáře",
+        "running": "Provádění úlohy",
+        "searching": "Hledání v obchodě",
+        "reading-product": "Načítání stránky produktu",
+        "saving-link": "Uložit odkaz",
+        "asking-ai": "Dotaz na AI ohledně suroviny",
+        "drawing-icon": "Tvorba ikony suroviny",
+        "filling-gaps": "Doplňování údajů o surovině",
+        "naming": "Úprava názvu suroviny"
+      },
+      "queues": {
+        "recipe-import": "Import receptu",
+        "image-recipe-import": "Import z obrázku",
+        "paste-recipe-import": "Import ze schránky",
+        "nutrition-estimation": "Odhad výživy",
+        "auto-tagging": "Automatické označování",
+        "auto-categorization": "Automatická kategorizace",
+        "allergy-detection": "Detekce alergie",
+        "recipe-provenance": "Provenience receptu",
+        "ingredient-linking": "Propojení surovin",
+        "caldav-sync": "Synchronizace CalDAV",
+        "scheduled-tasks": "Plánované úkoly",
+        "image-generation": "Generování obrázků",
+        "store-lookup": "Hledání v obchodě",
+        "ingredient-review": "Kontrola surovin pomocí AI",
+        "ingredient-icons": "Tvorba ikon surovin",
+        "ingredient-fill": "Doplnění údajů o surovinách",
+        "enrich-all-recipes": "Hromadné doplnění receptů"
+      },
+      "summary": {
+        "failed": "Selhání: {count}"
+      },
+      "table": {
+        "job": "Úloha",
+        "status": "Stav",
+        "step": "Krok",
+        "duration": "Doba trvání",
+        "created": "Vytvořeno",
+        "runsAt": "Běží {time}"
+      },
+      "detail": {
+        "title": "Podrobnosti úlohy",
+        "notFound": "Úloha nebyla nalezena. Možná už byla odstraněna.",
+        "cancelledNote": "Správce tuto úlohu zrušil.",
+        "sections": {
+          "error": "Chyba",
+          "pipelineSteps": "Kroky zpracování",
+          "input": "Vstup",
+          "logs": "Záznamy",
+          "errors": "Chyby"
+        },
+        "fields": {
+          "queue": "Fronta",
+          "jobId": "ID úlohy",
+          "description": "Popis",
+          "recipe": "Recept",
+          "created": "Vytvořeno",
+          "started": "Zahájeno",
+          "finished": "Hotovo",
+          "duration": "Doba trvání",
+          "attempts": "Pokusy",
+          "models": "Modely",
+          "tokens": "Tokeny",
+          "runsAt": "Běží na",
+          "nextRun": "Další běh"
+        },
+        "modelTokens": "Počet tokenů: {tokens}",
+        "attempt": "Pokus {number}",
+        "stackTrace": "Výpis zásobníku"
+      },
+      "actions": {
+        "retry": "Zkusit znovu",
+        "cancel": "Zrušit",
+        "cancelling": "Ruší se…",
+        "remove": "Odstranit"
+      },
+      "removeModal": {
+        "message": "Trvale odstranit tuto úlohu?"
+      },
+      "retention": {
+        "title": "Uchovávání úloh",
+        "keepCompleted": "Uchovat dokončené úlohy",
+        "keepFailed": "Uchovat neúspěšné úlohy",
+        "maxAgeDays": "Nejvyšší stáří (dny)",
+        "description": "Kolik dokončených úloh se má v každé frontě ponechat."
+      },
+      "pagination": "Strana {current} z {total}"
+    },
+    "toasts": {
+      "localesSaved": "Uloženo nastavení jazyka",
+      "localesError": "Nepodařilo se uložit nastavení jazyka",
+      "userDeleted": "{name} byl vymazán",
+      "pageRenderersSaved": "Nastavení vykreslování stránek uloženo",
+      "pageRenderersError": "Nastavení vykreslování stránek se nepodařilo uložit"
+    }
+  },
+  "archiveExport": {
+    "progress": "Exportuje se: {size}",
+    "errors": {
+      "failedTitle": "Export se nezdařil",
+      "failedDescription": "Archiv receptu nelze stáhnout. Zkuste to prosím znovu.",
+      "signedOut": "Přihlášení vypršelo. Pro export se přihlaste znovu."
+    }
+  },
+  "mobile": {
+    "connections": "Připojení",
+    "app": "Aplikace",
+    "server": "Server",
+    "support": "Podpora",
+    "changeServer": {
+      "title": "Změnit server?",
+      "description": "Z tohoto serveru budete odhlášeni.",
+      "action": "Změnit server"
+    },
+    "versionServer": "Server {server}",
+    "offlineReason": "Offline · změny jsou pozastaveny",
+    "avatarHint": "Klepnutím na fotku ji změníte",
+    "changePhoto": "Změnit fotku",
+    "accountGroup": "Váš účet",
+    "phonesGroup": "V telefonech"
+  },
+  "content": {
+    "ariaLabel": "Obsah",
+    "listPicker": "Seznam",
+    "lists": {
+      "tags": "Štítky",
+      "cuisines": "Kuchyně",
+      "categories": "Kategorie",
+      "ingredients": "Suroviny"
+    },
+    "search": {
+      "tags": "Hledat štítky",
+      "cuisines": "Hledat kuchyně",
+      "categories": "Hledat kategorie"
+    },
+    "show": "Zobrazit",
+    "all": "Vše",
+    "unused": "Nepoužité",
+    "recipes": "{count, plural, =0 {Nepoužito} one {# recept} few {# recepty} many {# receptu} other {# receptů}}",
+    "sections": {
+      "ownCuisines": "Vaše kuchyně",
+      "ownCategories": "Vaše kategorie",
+      "builtIn": "Vestavěné"
+    },
+    "help": {
+      "server": "Správce serveru je spravuje pro všechny domácnosti",
+      "serverAdmin": "Všechny domácnosti na tomto serveru je mají k dispozici. Jako správce je spravujete.",
+      "builtIn": "Vestavěné kategorie jsou na každém serveru stejné a nelze je měnit"
+    },
+    "readOnly": "Jen pro čtení",
+    "empty": {
+      "tags": "Zatím žádné štítky",
+      "cuisines": "Zatím žádné kuchyně",
+      "categories": "Zatím žádné kategorie"
+    },
+    "nothingUnused": "Nic není nepoužito",
+    "noMatch": "Nic neodpovídá",
+    "loadFailed": "Tento seznam se nepodařilo načíst",
+    "listOffline": "Tento seznam vyžaduje připojení",
+    "offline": "Tento seznam můžete změnit po připojení.",
+    "panel": {
+      "addTitle": {
+        "tag": "Přidat štítek",
+        "cuisine": "Přidat kuchyni",
+        "category": "Přidat kategorii",
+        "ingredient": "Přidat surovinu"
+      },
+      "editTitle": {
+        "tag": "Upravit štítek",
+        "cuisine": "Upravit kuchyni",
+        "category": "Upravit kategorii"
+      },
+      "server": "Server",
+      "name": "Název",
+      "usedBy": "Používá",
+      "usedByOwn": "{count, plural, =0 {Nepoužito vašimi recepty} one {# z vašich receptů} few {# z vašich receptů} many {# z vašich receptů} other {# z vašich receptů}}",
+      "already": {
+        "tag": "Už je to štítek",
+        "cuisine": "Už je to kuchyně",
+        "category": "Už je to kategorie",
+        "ingredient": "Už je to surovina"
+      },
+      "addTo": "Přidat do",
+      "toHousehold": "Vaše domácnost",
+      "toServer": "Všechny domácnosti na tomto serveru",
+      "serverReadOnly": "Správce serveru tuto kuchyni spravuje pro všechny domácnosti.",
+      "serverEditable": "Všechny domácnosti na tomto serveru mají tuto kuchyni k dispozici.",
+      "merge": "„{target}“ už existuje. Sloučením {count, plural, =0 {se {name} odstraní} one {se # recept z {name} přesune do „{target}“} few {se # recepty z {name} přesunou do „{target}“} many {se # receptu z {name} přesune do „{target}“} other {se # receptů z {name} přesune do „{target}“}}.",
+      "mergeAction": "Sloučit",
+      "tooLong": "Názvy mohou mít nejvýše {max} znaků.",
+      "failed": "Uložení se nezdařilo. Zkuste to znovu.",
+      "stale": "Neuloženo: nejdřív se to změnilo jinde"
+    },
+    "delete": {
+      "title": "Smazat „{name}“?",
+      "body": "{count, plural, =0 {Žádný recept to nepoužívá.} one {Odebere se z # receptu. Recept zůstane.} few {Odebere se z # receptů. Recepty zůstanou.} many {Odebere se z # receptu. Recepty zůstanou.} other {Odebere se z # receptů. Recepty zůstanou.}}",
+      "bodyServer": "{count, plural, =0 {Žádný recept to nepoužívá.} one {Odebere se z # receptu v každé domácnosti na tomto serveru. Recept zůstane.} few {Odebere se z # receptů v každé domácnosti na tomto serveru. Recepty zůstanou.} many {Odebere se z # receptu v každé domácnosti na tomto serveru. Recepty zůstanou.} other {Odebere se z # receptů v každé domácnosti na tomto serveru. Recepty zůstanou.}}",
+      "countFailed": "Recepty, které to používají, se nepodařilo spočítat. Zkuste to znovu.",
+      "failed": "Smazání se nezdařilo. Zkuste to znovu.",
+      "action": {
+        "tag": "Smazat štítek",
+        "cuisine": "Smazat kuchyni",
+        "category": "Smazat kategorii"
+      }
+    },
+    "countCell": "{count, plural, =0 {Nepoužito} other {#}}",
+    "count": {
+      "tag": "{count, plural, one {# štítek} few {# štítky} many {# štítku} other {# štítků}}",
+      "ingredient": "{count, plural, one {# surovina} few {# suroviny} many {# suroviny} other {# surovin}}"
+    },
+    "countUnused": {
+      "tag": "{count, plural, one {# nepoužitý štítek} few {# nepoužité štítky} many {# nepoužitého štítku} other {# nepoužitých štítků}}"
+    },
+    "menu": {
+      "rename": "Přejmenovat",
+      "showRecipes": "Zobrazit recepty"
+    }
+  }
+}

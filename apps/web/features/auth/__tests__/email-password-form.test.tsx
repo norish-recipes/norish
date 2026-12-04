@@ -45,3 +45,21 @@ describe("EmailPasswordForm", () => {
     expect(screen.getByRole("button", { name: SIGN_IN })).not.toHaveAttribute("data-pending");
   });
 });
+
+describe("EmailPasswordForm on a Demo Instance", () => {
+  it("starts with the shared account filled in and says the demo resets", () => {
+    render(<EmailPasswordForm demo />);
+
+    expect(screen.getByLabelText(/auth.emailPassword.email/)).toHaveValue("demo@norish.dev");
+    expect(screen.getByLabelText(/auth.emailPassword.password/)).toHaveValue("demodemo");
+    expect(screen.getByText("auth.emailPassword.demoNotice")).toBeInTheDocument();
+  });
+
+  it("starts empty and says nothing without the flag", () => {
+    render(<EmailPasswordForm />);
+
+    expect(screen.getByLabelText(/auth.emailPassword.email/)).toHaveValue("");
+    expect(screen.getByLabelText(/auth.emailPassword.password/)).toHaveValue("");
+    expect(screen.queryByText("auth.emailPassword.demoNotice")).toBeNull();
+  });
+});

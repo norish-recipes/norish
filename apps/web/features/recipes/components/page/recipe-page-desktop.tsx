@@ -3,6 +3,7 @@
 import { BackLink } from "@/components/page-transition";
 import DoubleTapContainer from "@/components/shared/double-tap-container";
 import HeartButton from "@/components/shared/heart-button";
+import { SharedFromChip } from "@/components/shared/household-mark";
 import {
   AmountDisplayToggle,
   AuthorChip,
@@ -15,7 +16,11 @@ import { Card } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { LibraryTypeFilter } from "@norish/shared/contracts";
-import { useActiveAllergies, useHiddenItemVisibility } from "@norish/shared-react/reader";
+import {
+  useActiveAllergies,
+  useHiddenItemVisibility,
+  useRights,
+} from "@norish/shared-react/reader";
 import {
   useFavoritesMutation,
   useFavoritesQuery,
@@ -51,8 +56,11 @@ export default function RecipePageDesktop({
   const { userRating, averageRating, isLoading: isRatingLoading } = useRatingQuery(recipe.id);
   const { rateRecipe, isRating } = useRatingsMutation();
   const t = useTranslations("recipes.detail");
-  const back = useBackDestination(libraryType);
-  const { showRatings, showFavorites } = useHiddenItemVisibility();
+  const visibility = useHiddenItemVisibility();
+  const { canUse, sharedFrom, listed } = useRights().of(recipe);
+  const back = useBackDestination(libraryType, listed);
+  const showRatings = visibility.showRatings && canUse;
+  const showFavorites = visibility.showFavorites && canUse;
 
   const isFavorite = checkFavorite(recipe.id);
   const handleToggleFavorite = () => toggleFavorite(recipe.id);
@@ -136,7 +144,9 @@ export default function RecipePageDesktop({
                 ) : null
               }
               topRightContent={
-                showFavorites ? (
+                sharedFrom ? (
+                  <SharedFromChip household={sharedFrom} />
+                ) : showFavorites ? (
                   <HeartButton
                     showBackground
                     isFavorite={isFavorite}
@@ -179,7 +189,7 @@ export default function RecipePageDesktop({
           </Card>
 
           {/* The cookbooks this recipe is filed into, last on the page. */}
-          <CookbooksCard />
+          {canUse && <CookbooksCard />}
         </div>
       </div>
     </div>

@@ -8,4 +8,5 @@ export const calendarSubscriptions = router({
   onItemDeleted: realtimeSubscription(calendar, "itemDeleted"),
   onItemMoved: realtimeSubscription(calendar, "itemMoved"),
   onItemUpdated: realtimeSubscription(calendar, "itemUpdated"),
+  onSharedPlanChanged: realtimeSubscription(calendar, "sharedPlanChanged"),
 });

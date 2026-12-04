@@ -9,7 +9,7 @@ import { AddAtOnceHost } from "./add-at-once-host";
 import { LibraryRoot } from "./library-root";
 
 // The sheets whose content can outgrow 62%; Rename and Move fit their fields.
-const SHEETS = ["filters", "add-to-groceries"] as const;
+const SHEETS = ["filters", "add-to-groceries", "cookbook-share"] as const;
 
 // The list sheets: a field above a list, or a list of days.
 const SEARCH_SHEETS = [

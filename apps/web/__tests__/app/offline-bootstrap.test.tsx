@@ -35,10 +35,6 @@ function LibraryRoot({
   );
 }
 
-vi.mock("@/app/(app)/calendar/page", () => ({
-  default: () => <div>calendar-surface</div>,
-}));
-
 vi.mock("@/app/~offline/offline-recipe-detail", () => ({
   OfflineRecipeDetail: ({
     id,
@@ -59,6 +55,7 @@ function renderPath(pathname: string) {
   window.history.replaceState(null, "", pathname);
   render(
     <OfflineBootstrap
+      calendar={<div>calendar-surface</div>}
       groceries={<div>groceries-surface</div>}
       library={LibraryRoot}
       recipe={({ recipeId, libraryType }) => (

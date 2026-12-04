@@ -13,6 +13,7 @@ import {
 export function ShareRecipeSteps() {
   const recipe = useSharedRecipe();
   const token = useSharePageStore((state) => state.token);
+  const recipeId = useSharePageStore((state) => state.recipeId);
   const ingredients = useShareIngredients();
   const system = useShareSystem();
   const units = useShareUnits();
@@ -23,7 +24,8 @@ export function ShareRecipeSteps() {
       interactive
       InstructionComponent={PublicSmartInstruction}
       ingredients={ingredients}
-      recipeId={token}
+      // Its timers belong to the recipe; a cookbook link holds several under one token.
+      recipeId={recipeId ?? token}
       recipeName={recipe.name}
       steps={recipe.steps}
       systemUsed={system}

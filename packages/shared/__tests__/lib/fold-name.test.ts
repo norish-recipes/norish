@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { foldName, nameWords } from "@norish/shared/lib/fold-name";
+import { foldName, nameWords, wordSpans } from "@norish/shared/lib/fold-name";
 
 describe("foldName", () => {
   it("folds case", () => {
@@ -32,5 +32,16 @@ describe("nameWords", () => {
   it("counts the words the auto-link rule looks for", () => {
     expect(nameWords("Oude  Kaas!")).toEqual(["oude", "kaas"]);
     expect(nameWords("")).toEqual([]);
+  });
+});
+
+describe("wordSpans", () => {
+  it("gives each word with where it starts", () => {
+    expect(wordSpans("L'huile  d'olive")).toEqual([
+      { start: 0, word: "L" },
+      { start: 2, word: "huile" },
+      { start: 9, word: "d" },
+      { start: 11, word: "olive" },
+    ]);
   });
 });

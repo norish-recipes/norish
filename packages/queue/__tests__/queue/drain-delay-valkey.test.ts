@@ -10,7 +10,8 @@ import { Worker } from "bullmq";
 import Valkey from "ioredis";
 import { afterAll, beforeAll, expect, it } from "vitest";
 
-import { startValkey, valkeyUrl } from "../../../shared-server/__tests__/helpers/valkey";
+import { startValkey, valkeyUrl } from "@norish/shared-server/__tests__/helpers/valkey";
+
 import { baseWorkerOptions } from "../../src/config";
 import { getBullConnectionOptions } from "../../src/valkey/bullmq";
 

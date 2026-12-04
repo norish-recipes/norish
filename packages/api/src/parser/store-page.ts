@@ -113,6 +113,7 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
   "₽": "RUB",
   "₩": "KRW",
   zł: "PLN",
+  Kč: "CZK",
   kr: "SEK",
 };
 const CURRENCY_CODES = new Set([
@@ -151,11 +152,16 @@ function currencyCode(value: unknown): string | null {
  * `kr` is what three countries call their crown; which one is told by the
  * shop's own address where the mark alone cannot say.
  */
-const CURRENCY_MARK = "€|£|\\$|₽|₩|zł|kr\\.?(?![a-z])";
+const CURRENCY_MARK = "€|£|\\$|₽|₩|zł|Kč|kr\\.?(?![a-z])";
 /** `2,99`, `1.234,56`, and `2,-` — a whole amount with its cents written as a dash. */
 const AMOUNT = "\\d{1,6}(?:[.,]\\d{3})*(?:[.,]\\d{2}|[.,]-)";
 const MONEY_BEFORE = new RegExp(`(${CURRENCY_MARK}|\\b[A-Z]{3}\\b)\\s?(${AMOUNT})(?!\\d)`, "g");
-const MONEY_AFTER = new RegExp(`(?<![\\d.,])(${AMOUNT})\\s?(${CURRENCY_MARK}|\\b[A-Z]{3}\\b)`, "g");
+/** A whole crown, `49 Kč`: Czech prices have had no smaller coin since 2008. */
+const WHOLE_CROWNS = "\\d{1,6}(?=\\s?(?:Kč|CZK))";
+const MONEY_AFTER = new RegExp(
+  `(?<![\\d.,])(${AMOUNT}|${WHOLE_CROWNS})\\s?(${CURRENCY_MARK}|\\b[A-Z]{3}\\b)`,
+  "g"
+);
 /**
  * A price per weight or volume rather than per pack: `€ 19,93 / kg`, `€ 1,99
  * per 100 g`. Beside a pack price it is the comparison number Norish does not
@@ -811,7 +817,9 @@ function cardName(
  * was stated per.
  */
 function cardSize(texts: string[], label: string, perUnit: string | undefined): string | undefined {
-  const beforePrice = label.match(/([\p{L}\d][\p{L}\d.,\s]{0,20}?)\s*(?:€|£|\$|₽|₩|zł)\s?\d/u)?.[1];
+  const beforePrice = label.match(
+    /([\p{L}\d][\p{L}\d.,\s]{0,20}?)\s*(?:€|£|\$|₽|₩|zł|Kč)\s?\d/u
+  )?.[1];
 
   if (beforePrice) {
     const words = collapse(beforePrice).split(/[,•]/);

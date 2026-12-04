@@ -1,6 +1,5 @@
 {
   "name": "@norish/ingredient-icons-tool",
-  "version": "0.27.0-beta",
   "private": true,
   "type": "module",
   "description": "Draws the Ingredient Icons Norish ships for its seeded foods, through an instance's image provider.",

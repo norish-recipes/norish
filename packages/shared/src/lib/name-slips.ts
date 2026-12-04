@@ -75,7 +75,7 @@ export function nearestSlip<T>(
 
 /** Whether `wanted` could be some name a slip away, which is from five letters up. */
 export function mayBeASlip(wanted: string): boolean {
-  return wanted.length >= SHORTEST_SLIP;
+  return [...wanted].length >= SHORTEST_SLIP;
 }
 
 /** The length band a slip of `wanted` lies in. */

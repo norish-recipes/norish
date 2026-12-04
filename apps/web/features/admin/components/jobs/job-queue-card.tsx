@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import DataTable from "@/components/settings/data-table";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SkeletonRows } from "@/components/settings/settings-skeleton";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
 import { ChipButton } from "@/components/shared/chip-button";
-import DataTable from "@/features/admin/components/data-table";
+import { EmptyState } from "@/components/shared/empty-state";
 import { ChevronLeftIcon, ChevronRightIcon, QueueListIcon } from "@heroicons/react/24/outline";
 import {
   Chip,
@@ -323,7 +324,7 @@ export default function JobQueueCard() {
                     format.relativeTime(new Date(job.createdAt), now),
                 },
               ]}
-              emptyState={t("empty")}
+              emptyState={<EmptyState icon={QueueListIcon} title={t("empty")} variant="cell" />}
               rowKey={(job: AdminJobRowDTO) => `${job.queue}:${job.id}`}
               rows={pageJobs}
               onRowAction={(job: AdminJobRowDTO) => {

@@ -4,7 +4,8 @@ import { QueryClientProvider } from "@tanstack/react-query";
 
 import type { RecipePageState } from "@norish/shared-react/recipes";
 import type { RecipeEnrichmentKind } from "@norish/shared/lib/recipe-enrichment";
-import { createTestQueryClient } from "@norish/shared-react/platform/testing";
+import { PlatformProvider } from "@norish/shared-react/platform";
+import { createTestQueryClient, fakePlatformAdapter } from "@norish/shared-react/platform/testing";
 import { RecipePageProvider, useRecipePageStore } from "@norish/shared-react/recipes";
 
 /**
@@ -37,13 +38,17 @@ export function onRecipePage(
     return null;
   }
 
+  const platform = fakePlatformAdapter();
+
   function wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
-        <RecipePageProvider recipeId={recipe.id}>
-          <Probe />
-          {children}
-        </RecipePageProvider>
+        <PlatformProvider adapter={platform}>
+          <RecipePageProvider recipeId={recipe.id}>
+            <Probe />
+            {children}
+          </RecipePageProvider>
+        </PlatformProvider>
       </QueryClientProvider>
     );
   }

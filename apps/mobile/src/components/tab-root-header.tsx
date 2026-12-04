@@ -11,16 +11,18 @@ const TITLE_FADE = 28;
 /** How far the list scrolls before it counts as scrolled, for what changes at rest and away. */
 export const SCROLLED_PAST = 8;
 
-/** A tab root's title on the bar's line, left (App Store style), moving up and fading with the
- * list's `offset`; its bar items beside the avatar menu, always last. */
+/** A tab root's title, left on the bar's line, fading up with the list's `offset`; its items sit
+ * beside the avatar menu, last. `drawsTitle` false keeps the title for VoiceOver alone. */
 export function TabRootHeader({
   title,
   items = [],
   offset,
+  drawsTitle = true,
 }: {
   title: string;
   items?: HeaderItem[];
   offset: DerivedValue<number>;
+  drawsTitle?: boolean;
 }) {
   const titleStyle = useAnimatedStyle(() => ({
     opacity: interpolate(offset.value, [0, TITLE_FADE], [1, 0], Extrapolation.CLAMP),
@@ -38,22 +40,25 @@ export function TabRootHeader({
         scrollEdgeEffects: { top: "soft" },
         // The native title stays for VoiceOver, which skips the drawn one as it fades out.
         headerTitleStyle: { color: "transparent" },
-        unstable_headerLeftItems: () => [
-          {
-            type: "custom",
-            element: (
-              <Animated.Text
-                accessibilityElementsHidden
-                accessible={false}
-                className="text-foreground text-[34px] font-semibold"
-                style={titleStyle}
-              >
-                {title}
-              </Animated.Text>
-            ),
-            hidesSharedBackground: true,
-          },
-        ],
+        unstable_headerLeftItems: () =>
+          drawsTitle
+            ? [
+                {
+                  type: "custom",
+                  element: (
+                    <Animated.Text
+                      accessibilityElementsHidden
+                      accessible={false}
+                      className="text-foreground text-[34px] font-semibold"
+                      style={titleStyle}
+                    >
+                      {title}
+                    </Animated.Text>
+                  ),
+                  hidesSharedBackground: true,
+                },
+              ]
+            : [],
         unstable_headerRightItems: () => [
           ...items,
           { type: "custom", element: <AccountMenu />, hidesSharedBackground: true },

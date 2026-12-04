@@ -1,0 +1,8 @@
+{
+  "extends": "@norish/tsconfig/base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["__tests__"],
+  "exclude": ["node_modules"]
+}

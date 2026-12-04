@@ -16,6 +16,8 @@ import {
   INTERNAL_PARSER_API_URL,
   SERVER_CONFIG,
 } from "@norish/config/env-config-server";
+import { childEnv } from "@norish/shared-server/lib/child-env";
+import { signalProcessGroup } from "@norish/shared-server/lib/signal-process-group";
 import { parserLogger as log } from "@norish/shared-server/logger";
 import { withTimeout } from "@norish/shared/lib/with-timeout";
 
@@ -79,11 +81,11 @@ export async function stopEmbeddedParser(): Promise<void> {
 
   running = null;
   log.info("Stopping embedded parser API");
-  signal(child, "SIGTERM");
+  signalProcessGroup(child, "SIGTERM");
   stopping = withTimeout(() => exited, SHUTDOWN_TIMEOUT_MS, "Embedded parser shutdown")
     .catch(() => {
       log.warn("Embedded parser shutdown timed out, forcing termination");
-      signal(child, "SIGKILL");
+      signalProcessGroup(child, "SIGKILL");
 
       return exited;
     })
@@ -126,7 +128,7 @@ async function start(): Promise<void> {
   const child = spawn(python, args, {
     cwd: appDir,
     // The parser stops itself once this process is gone, however it died (app/main.py).
-    env: { ...process.env, PARSER_API_PARENT_PID: String(process.pid) },
+    env: childEnv({ PARSER_API_PARENT_PID: String(process.pid) }),
     stdio: ["ignore", "pipe", "pipe"],
     detached: process.platform !== "win32",
   });
@@ -147,7 +149,7 @@ async function start(): Promise<void> {
 
   while (!(await isHealthy())) {
     if (exitedEarly || Date.now() > deadline) {
-      signal(child, "SIGKILL");
+      signalProcessGroup(child, "SIGKILL");
       log.error({ output: recentOutput() }, "Embedded parser did not become healthy");
       throw new Error("The embedded parser API did not start");
     }
@@ -190,21 +192,4 @@ function streamLogs(child: ChildProcess): () => string[] {
   }
 
   return () => recent;
-}
-
-/** Signals the parser's process group, so uvicorn's reloader and workers go with it. */
-function signal(child: ChildProcess, name: NodeJS.Signals): void {
-  if (!child.pid) return;
-
-  if (process.platform !== "win32") {
-    try {
-      process.kill(-child.pid, name);
-
-      return;
-    } catch {
-      // No process group: signal the child alone.
-    }
-  }
-
-  child.kill(name);
 }

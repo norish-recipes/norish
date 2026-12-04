@@ -2,7 +2,14 @@
 // owner is confirmed, and an account switch purges the departed owner's cache and re-keys.
 
 import type { Query } from "@tanstack/react-query";
-import { dehydrate, hydrate, partialMatchKey, QueryClient } from "@tanstack/react-query";
+import {
+  dehydrate,
+  hydrate,
+  MutationCache,
+  partialMatchKey,
+  QueryCache,
+  QueryClient,
+} from "@tanstack/react-query";
 import { createTRPCClient } from "@trpc/client";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 
@@ -11,7 +18,9 @@ import type { AppRouter } from "@norish/trpc/client";
 import { isSearchListInput } from "@norish/shared/contracts/list-queries";
 
 import type { OfflineStorage } from "./storage";
+import { isNotFoundError } from "../trpc/not-found";
 import { ownerDataKey, ownerDataPrefix, purgeForeignReadArtifacts } from "./cache-identity";
+import { currentHousehold, householdIdOf, householdQueryKey, noteWriteStart } from "./household";
 import { clearLastWarmedAt } from "./last-warmed";
 import { createQueryStore } from "./persister";
 import { shareEqual } from "./share-equal";
@@ -50,11 +59,38 @@ const keys = createTRPCOptionsProxy<AppRouter>({
  */
 const NEVER_PERSISTED = [
   keys.admin.pathKey(),
+  // Every account's links, across households: recipe names and makers.
+  keys.shareLinks.listAdmin.pathKey(),
+  // A Share Link's link opens what it names to anyone holding it.
+  keys.shareLinks.url.pathKey(),
+  // Keyed by a Share Link's token: what it shows lives only while the page is open.
+  keys.shareLinks.getShared.pathKey(),
+  keys.shareLinks.publicConfig.pathKey(),
+  // Keyed by a Household Share's invite token.
+  keys.householdShares.invite.pathKey(),
   keys.caldav.getPassword.pathKey(),
   keys.caldav.checkConnection.pathKey(),
   // Keyed by what is typed in Search, which is never kept (CONTEXT.md: Recent Search).
   keys.library.suggest.pathKey(),
 ];
+
+/** The account's own reads, which a change of household leaves in place. */
+const ACCOUNT_OWN = [
+  keys.user.pathKey(),
+  keys.households.get.pathKey(),
+  keys.siteAuthTokens.pathKey(),
+  keys.caldav.pathKey(),
+];
+
+const isAccountOwn = (query: Pick<Query, "queryKey">) =>
+  ACCOUNT_OWN.some((key) => partialMatchKey(query.queryKey, key));
+
+/** What the server answers anyone, signed in or not, so it is no account's to clear. */
+const isServerOwn = (query: Pick<Query, "queryKey">) =>
+  partialMatchKey(query.queryKey, keys.config.localeConfig.pathKey());
+
+const isHouseholdRead = (queryKey: readonly unknown[]) =>
+  partialMatchKey(queryKey, householdQueryKey());
 
 /** Search's own Library reads, keyed by its text like the suggestions. */
 const isSearchListRead = (queryKey: readonly unknown[]) =>
@@ -68,10 +104,45 @@ const shouldDehydrateQuery = (query: { queryKey: readonly unknown[]; state: { da
   !isSearchListRead(query.queryKey);
 
 /** The engine's QueryClient defaults; a client renders its server pass with its own copy. */
+/** The id a read names in its input, as `recipes.get` and `cookbooks.get` do. */
+const readIdOf = (queryKey: readonly unknown[]) =>
+  (queryKey[1] as { input?: { id?: unknown } } | undefined)?.input?.id;
+
 export function createOfflineQueryClient({
   refetchOnMount = true,
-}: { refetchOnMount?: RefetchOnMount } = {}): QueryClient {
-  const queryClient = new QueryClient({
+  outbox,
+}: {
+  refetchOnMount?: RefetchOnMount;
+  outbox?: Pick<OfflineStorage["outbox"], "all">;
+} = {}): QueryClient {
+  // Whether a create the server has not got yet, in flight or queued, makes this id.
+  const awaitsCreate = async (id: unknown) =>
+    typeof id === "string" &&
+    (queryClient
+      .getMutationCache()
+      .findAll({ status: "pending" })
+      .some((mutation) => (mutation.state.variables as { id?: unknown } | undefined)?.id === id) ||
+      ((await outbox?.all()) ?? []).some((entry) => entry.entityId === id));
+
+  const queryClient: QueryClient = new QueryClient({
+    mutationCache: new MutationCache({
+      onMutate: (variables) => noteWriteStart(variables, currentHousehold(queryClient)),
+    }),
+    queryCache: new QueryCache({
+      // A refused read keeps no copy, here or stored, unless it is a create not stored yet.
+      onError: (error, query) => {
+        if (!isNotFoundError(error) || query.state.data === undefined) return;
+
+        const refusedAt = query.state.dataUpdatedAt;
+
+        void awaitsCreate(readIdOf(query.queryKey)).then((pending) => {
+          // A read answered since keeps its answer.
+          if (!pending && query.state.dataUpdatedAt === refusedAt) {
+            query.setState({ data: undefined, dataUpdatedAt: 0 });
+          }
+        });
+      },
+    }),
     defaultOptions: {
       queries: {
         staleTime: QUERY_STALE_TIME_MS,
@@ -113,6 +184,17 @@ export function createOfflineQueryClient({
     keys.library.list.pathKey(),
     // And Search's Categories and Tags, which show Offline.
     keys.library.discover.pathKey(),
+    // And the rest of the Warm Set, which a page or the add field may read first (typing a name).
+    keys.cookbooks.list.pathKey(),
+    keys.cookbooks.editable.pathKey(),
+    keys.cookbooks.memberIds.pathKey(),
+    keys.cookbooks.recipes.pathKey(),
+    keys.cookbooks.forRecipe.pathKey(),
+    keys.groceries.names.pathKey(),
+    keys.pantry.list.pathKey(),
+    keys.user.getDevicePreferences.pathKey(),
+    keys.lists.list.pathKey(),
+    keys.calendar.listItems.pathKey(),
   ]) {
     queryClient.setQueryDefaults(pathKey, { gcTime: CACHE_MAX_AGE_MS });
   }
@@ -153,6 +235,8 @@ export interface CacheManager {
     /** Told when the open owner changes, as a switch, sign-out or wipe starts and ends. */
     subscribe(listener: () => void): () => void;
   };
+  /** The household the held reads were made for: the last one the server named, or the restored one. */
+  household(): string | null;
   /** Observe the one applied-owner value. */
   subscribe(listener: () => void): () => void;
   /** Save a throttled pending change now, as the app leaves the foreground. */
@@ -177,7 +261,7 @@ export function createCacheManager({
   const { keyval, lastOwner } = storage;
   let bootOwner = lastOwner.get();
   const queryStore = createQueryStore(keyval);
-  const queryClient = createOfflineQueryClient({ refetchOnMount });
+  const queryClient = createOfflineQueryClient({ refetchOnMount, outbox: storage.outbox });
 
   let appliedOwner: string | null = null;
   let unsubscribe: (() => void) | null = null;
@@ -194,6 +278,23 @@ export function createCacheManager({
   const pendingWrites = new Map<string, { value: unknown; generation: number }>();
   // Counts the identity requests that closed owner data; only the newest one reopens it.
   let identityRequest = 0;
+  let household: string | null = null;
+
+  // Every answer naming another household than the held reads were made for empties them.
+  queryClient.getQueryCache().subscribe((event) => {
+    if (event.type !== "updated" || event.action.type !== "success") return;
+    if (!isHouseholdRead(event.query.queryKey)) return;
+
+    const named = householdIdOf(event.query.state.data);
+    const left = household;
+
+    if (!named || named === left) return;
+    household = named;
+    // A household read sent before the change would answer with the former one; cancelled, it
+    // reverts to the state written since (`setQueryData` keeps its revert state current).
+    void queryClient.cancelQueries({ queryKey: householdQueryKey(), exact: true });
+    if (left !== null) void enqueue(() => resetHouseholdCopy(), false, appliedOwner);
+  });
 
   function openOwnerData(owner: string | null, next = owner): void {
     dataNext = next;
@@ -288,12 +389,48 @@ export function createCacheManager({
     };
   }
 
+  /** Empties the client of every account's reads. The server's own stay: a clear would leave the
+   * page showing one waiting for good, as the sign-in page's languages did. */
   function clearClient(): void {
     unsubscribe?.();
     unsubscribe = null;
     openOwnerData(null);
-    queryClient.clear();
+    const cache = queryClient.getQueryCache();
+
+    for (const query of cache.findAll({ predicate: (held) => !isServerOwn(held) })) {
+      cache.remove(query);
+    }
+    queryClient.getMutationCache().clear();
+    household = null;
     onClear?.();
+  }
+
+  /** What an account switch does to the reads, sparing the account's own; the shown ones read again. */
+  async function resetHouseholdCopy(): Promise<void> {
+    const owner = appliedOwner;
+
+    if (!owner) return;
+    unsubscribe?.();
+    unsubscribe = null;
+    const cache = queryClient.getQueryCache();
+    const former = (query: Query) => !isAccountOwn(query);
+
+    // A read sent before the change would answer for the former household.
+    await queryClient.cancelQueries({ predicate: former });
+    for (const query of cache.findAll({ predicate: former })) {
+      if (query.getObserversCount() > 0) query.reset();
+      else cache.remove(query);
+    }
+    await Promise.allSettled([
+      queryStore.clear(owner),
+      clearLastWarmedAt(owner, keyval),
+      clearPersonalCaches(),
+    ]);
+    subscribeToPersistence(
+      owner,
+      cache.getAll().map((query) => query.queryHash)
+    );
+    void queryClient.refetchQueries({ type: "active", predicate: former });
   }
 
   function notifyOwnerApplied(): void {
@@ -356,6 +493,9 @@ export function createCacheManager({
       .getAll()
       .map((query) => query.queryHash);
     const queries = await queryStore.restore(owner, { buster, maxAge: CACHE_MAX_AGE_MS });
+    const stored = householdIdOf(
+      queries.find((query) => isHouseholdRead(query.queryKey))?.state.data
+    );
 
     // Dehydration drops per-query gcTime, so without a hydrate-time floor every restored read,
     // warmed ones included, reverts to the 10-minute default, is GC'd shortly after boot and is
@@ -371,6 +511,9 @@ export function createCacheManager({
     appliedOwner = owner;
     bootOwner = owner;
     writeLastOwner(owner);
+    // The copy was read for the household stored with it; one named since makes it foreign.
+    if (household && stored && stored !== household) await resetHouseholdCopy();
+    household ??= stored;
     notifyOwnerApplied();
   }
 
@@ -507,6 +650,8 @@ export function createCacheManager({
     },
 
     flush: () => flushPending(),
+
+    household: () => household,
 
     subscribe(listener) {
       appliedListeners.add(listener);

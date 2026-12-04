@@ -13,7 +13,12 @@ const held = vi.hoisted(() => ({
   deleteItem: vi.fn(),
   confirm: vi.fn(),
   back: vi.fn(),
+  replace: vi.fn(),
   toRecipe: vi.fn(),
+  // The Reader's household; another's entry is on a shared plan.
+  household: "household",
+  // Whether the Reader may use the entry's recipe, not only view it.
+  mayUse: true,
 }));
 
 vi.mock(
@@ -57,13 +62,15 @@ vi.mock(
 );
 vi.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ id: "note-1" }),
-  useRouter: () => ({ back: held.back, replace: vi.fn() }),
+  useRouter: () => ({ back: held.back, replace: held.replace }),
+  router: { back: held.back, replace: held.replace, canGoBack: () => true },
   useIsFocused: () => true,
 }));
 vi.mock("@norish/shared-react/platform", () => ({
   usePlatform: () => ({ navigation: { toRecipe: held.toRecipe } }),
 }));
 vi.mock("@norish/shared-react/reader", () => ({ useToday: () => "2026-11-12" }));
+vi.mock("@norish/shared-react/recipes", () => ({ useMayUseRecipe: () => held.mayUse }));
 // The draft is the real one; only the writes it hands to are held.
 vi.mock("@norish/shared-react/calendar", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/shared-react/calendar")>()),
@@ -74,6 +81,10 @@ vi.mock("@norish/shared-react/calendar", async (importOriginal) => ({
     range: { startISO: "2026-10-29", endISO: "2026-11-26" },
   }),
   usePlannedItemText: () => (item: PlannedItemFromQuery) => ({ title: item.title, subtitle: null }),
+  usePlanRights: () => ({
+    isLoading: false,
+    ofEntry: (item: PlannedItemFromQuery) => ({ canChange: item.householdId === held.household }),
+  }),
 }));
 
 const { PlannedItemScreen } = await import("../screens/planned-item-screen");
@@ -81,6 +92,8 @@ const { useSheetExit } = await import("@/lib/after-sheet");
 
 const note: PlannedItemFromQuery = {
   id: "note-1",
+  householdId: "household",
+  joinedHouseholdId: null,
   userId: "u1",
   date: "2026-11-12",
   slot: "Lunch",
@@ -101,6 +114,7 @@ describe("PlannedItemScreen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     held.items = [note];
+    held.mayUse = true;
   });
 
   it("saves a note's text, day and slot as one change, and writes nothing before Save", () => {
@@ -189,6 +203,31 @@ describe("PlannedItemScreen", () => {
     expect(held.saveItem).toHaveBeenCalledExactlyOnceWith("note-1", { date: "2026-11-13" });
   });
 
+  it("offers nothing for a shared plan's entry, and closes", () => {
+    held.items = [{ ...note, householdId: "smiths", itemType: "recipe", recipeId: "r1" }];
+    render(<PlannedItemScreen />);
+
+    for (const action of [
+      "common.actions.remove",
+      "recipes.actions.shareLink",
+      "navbar.nav.groceries",
+    ]) {
+      expect(screen.queryByTestId(`planned-item-action-${action}`)).toBeNull();
+    }
+    expect(screen.queryByTestId("planned-item-confirm")).toBeNull();
+    expect(held.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no Share link once its recipe is only viewed, and still moves and removes", () => {
+    held.mayUse = false;
+    held.items = [{ ...note, itemType: "recipe", recipeId: "r1" }];
+    render(<PlannedItemScreen />);
+
+    expect(screen.queryByTestId("planned-item-action-recipes.actions.shareLink")).toBeNull();
+    expect(screen.getByTestId("planned-item-action-common.actions.remove")).toBeTruthy();
+    expect(screen.getByTestId("planned-item-recipe")).toBeTruthy();
+  });
+
   it("removes only once the confirm is accepted", () => {
     render(<PlannedItemScreen />);
     fireEvent.click(screen.getByTestId("planned-item-action-common.actions.remove"));
@@ -223,9 +262,38 @@ describe("PlannedItemScreen", () => {
     stack.unmount();
   });
 
+  it("shows a recipe the household may not view by its title alone, and still moves it", () => {
+    held.items = [{ ...note, itemType: "recipe", recipeId: null, title: null, recipeName: "Stew" }];
+    render(<PlannedItemScreen />);
+
+    expect(screen.queryByTestId("planned-item-recipe")).toBeNull();
+    expect(screen.queryByTestId("planned-item-note")).toBeNull();
+    expect(screen.getByTestId("planned-item-recipe-title-only")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("planned-item-slot-Snack"));
+    fireEvent.click(screen.getByTestId("planned-item-confirm"));
+    expect(held.saveItem).toHaveBeenCalledWith("note-1", { slot: "Snack" });
+  });
+
   it("has no recipe row for a note", () => {
     render(<PlannedItemScreen />);
 
     expect(screen.queryByTestId("planned-item-recipe")).toBeNull();
+  });
+
+  it("opens a planned recipe's Share Links in its place; a note has none", () => {
+    const { unmount } = render(<PlannedItemScreen />);
+
+    expect(screen.queryByTestId("planned-item-action-recipes.actions.shareLink")).toBeNull();
+    unmount();
+
+    held.items = [{ ...note, itemType: "recipe", recipeId: "r1" }];
+    render(<PlannedItemScreen />);
+    fireEvent.click(screen.getByTestId("planned-item-action-recipes.actions.shareLink"));
+
+    expect(held.replace).toHaveBeenCalledWith({
+      pathname: "/calendar/share",
+      params: { id: "note-1" },
+    });
   });
 });

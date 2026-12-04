@@ -1,6 +1,5 @@
 {
   "name": "@norish/docs",
-  "version": "0.0.0",
   "private": true,
   "packageManager": "pnpm@12.21.0",
   "scripts": {
@@ -10,7 +9,7 @@
     "serve": "docusaurus serve",
     "clear": "docusaurus clear",
     "swizzle": "docusaurus swizzle",
-    "docs_update": "node scripts/docs-version.mjs",
+    "docs_update": "node -p \"require('../../package.json').version\" | xargs docusaurus docs:version",
     "typecheck": "tsc",
     "format": "prettier --check . --ignore-path ../../.gitignore --ignore-path .gitignore --ignore-path .prettierignore",
     "clean": "git clean -xdf build .docusaurus node_modules"

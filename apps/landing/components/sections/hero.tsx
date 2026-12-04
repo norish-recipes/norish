@@ -1,5 +1,5 @@
 import { links } from "@/lib/css-tokens";
-import { BookOpenIcon, CommandLineIcon } from "@heroicons/react/24/outline";
+import { CommandLineIcon, DevicePhoneMobileIcon } from "@heroicons/react/24/outline";
 
 import { button } from "../button";
 import { Shot } from "../shot";
@@ -9,7 +9,7 @@ export function Hero() {
   return (
     <section className="mx-auto flex max-w-7xl flex-col items-center gap-6 px-4 pt-32 text-center sm:px-10 sm:pt-36">
       <h1 className="hero-in text-[clamp(2.75rem,6vw,4.5rem)] leading-none font-semibold tracking-[-0.022em] text-balance">
-        Dinner, sorted <span className="text-accent-text">together.</span>
+        Any source, <span className="text-accent-text">any recipe.</span>
       </h1>
       <p className="hero-in text-muted text-xl text-balance [--delay:120ms]">
         One recipe app for the whole household to enjoy.
@@ -19,9 +19,12 @@ export function Hero() {
           <CommandLineIcon />
           Self-host it
         </a>
-        <a className={button.secondary} href={links.docs}>
-          <BookOpenIcon />
-          Read the docs
+        <a className={button.badge} href={links.testflight}>
+          <DevicePhoneMobileIcon />
+          <span className="flex flex-col items-start leading-tight">
+            <span className="text-[0.6875rem] font-medium opacity-80">Join the beta on</span>
+            <span className="text-[1.0625rem]">TestFlight</span>
+          </span>
         </a>
       </div>
 
@@ -34,7 +37,7 @@ export function Hero() {
         />
         <Shot
           alt=""
-          base="groceries-mobile"
+          base="groceries-mobile-down"
           className="phone fan fan-right absolute top-[4.5rem] right-[5%] w-[29%] max-w-[17rem]"
           sizes="17rem"
         />

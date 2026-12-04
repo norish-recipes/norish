@@ -10,6 +10,8 @@
  */
 import type { Page } from "@playwright/test";
 
+import { getHouseholdById, getHouseholdIdForUser } from "@norish/db/repositories/households";
+
 import type { AIE2EStack } from "./fixture";
 import { submitMutation } from "../harness/trpc";
 import {
@@ -53,7 +55,11 @@ test("lists every account with the role it holds", async () => {
   const row = userRow(table, guest.email);
 
   await expect(row).toContainText(guest.name);
-  await expect(row).toContainText("No household");
+  // Every account has a household; a new one is alone in the one sign-up named at random.
+  const householdId = await getHouseholdIdForUser(guest.id);
+
+  await expect(row).toContainText((await getHouseholdById(householdId!))!.name);
+  await expect(row).not.toContainText("My household");
   await expect(row).not.toContainText("Admin");
   await expect(row.getByRole("button", { name: "Make admin" })).toBeEnabled();
 });

@@ -1,0 +1,217 @@
+/** The Pantry panel's draft: Remove and Add wait for save, which calls the existing mutations. */
+import { act, renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { GroceryDto, RecurringGroceryDto } from "@norish/shared/contracts";
+import { groceriesOnTheList } from "@norish/shared/lib/pantry";
+import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
+
+import { usePantryFoodDraft } from "../use-pantry-food-draft";
+import {
+  createMockGrocery,
+  createMockPantryIngredient,
+  createMockRecurringGrocery,
+} from "./test-utils";
+
+const mocks = vi.hoisted(() => ({
+  groceries: [] as GroceryDto[],
+  recurring: [] as RecurringGroceryDto[],
+  deleteRecurring: vi.fn(),
+  removePantry: vi.fn(),
+  deleteGroceries: vi.fn(),
+  put: vi.fn(),
+  loaded: true,
+}));
+
+vi.mock("../use-groceries-query", () => ({
+  useLinesOnTheList: (food: Parameters<typeof groceriesOnTheList>[1]) =>
+    mocks.loaded
+      ? groceriesOnTheList(mocks.groceries, food, BASE_SPELLING_RULES).map((grocery) => ({
+          grocery,
+          recurring: mocks.recurring.find((r) => r.id === grocery.recurringGroceryId) ?? null,
+        }))
+      : null,
+}));
+vi.mock("../use-pantry-mutations", () => ({
+  usePantryMutations: () => ({ removePantryIngredient: mocks.removePantry }),
+}));
+vi.mock("../use-groceries-mutations", () => ({
+  useGroceriesMutations: () => ({
+    deleteGroceries: mocks.deleteGroceries,
+    deleteRecurringGrocery: mocks.deleteRecurring,
+  }),
+}));
+vi.mock("../use-put-on-the-list", () => ({ usePutOnTheList: () => ({ put: mocks.put }) }));
+
+const ONION = createMockPantryIngredient({ id: "p-onion", ingredientId: "i-onion", name: "onion" });
+
+const PEPPER = createMockPantryIngredient({
+  id: "p-pepper",
+  ingredientId: "i-pepper",
+  name: "pepper",
+});
+
+const draft = (food = ONION) =>
+  renderHook((f) => usePantryFoodDraft(f, "en"), { initialProps: food });
+
+describe("usePantryFoodDraft", () => {
+  beforeEach(() => {
+    mocks.loaded = true;
+    mocks.groceries = [];
+    mocks.recurring = [];
+    mocks.deleteRecurring.mockReset();
+    mocks.removePantry.mockReset();
+    mocks.deleteGroceries.mockReset();
+    mocks.put.mockReset();
+  });
+
+  it("starts as the food stands, and saving then does nothing", () => {
+    mocks.groceries = [createMockGrocery({ id: "g1", name: "onions", ingredientId: "i-onion" })];
+    const { result } = draft();
+
+    expect(result.current).toMatchObject({ keep: true, inGroceries: true, dirty: false });
+    act(() => result.current.save());
+    expect(mocks.removePantry).not.toHaveBeenCalled();
+    expect(mocks.deleteGroceries).not.toHaveBeenCalled();
+    expect(mocks.put).not.toHaveBeenCalled();
+  });
+
+  it("Remove then Add again leaves it unchanged", () => {
+    const { result } = draft();
+
+    act(() => result.current.setKeep(false));
+    expect(result.current.dirty).toBe(true);
+    act(() => result.current.setKeep(true));
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it("saves a removal from the Pantry", () => {
+    const { result } = draft();
+
+    act(() => result.current.setKeep(false));
+    act(() => result.current.save());
+    expect(mocks.removePantry).toHaveBeenCalledWith("p-onion");
+  });
+
+  it("deletes every matching unchecked grocery, a typed one too", () => {
+    mocks.groceries = [
+      createMockGrocery({ id: "g1", name: "olijfolie", ingredientId: "i-onion" }),
+      createMockGrocery({ id: "g2", name: "Onions", ingredientId: null }),
+      createMockGrocery({ id: "g3", name: "onions", ingredientId: "i-onion", isDone: true }),
+      createMockGrocery({ id: "g4", name: "milk", ingredientId: "i-milk" }),
+    ];
+    const { result } = draft();
+
+    act(() => result.current.setInGroceries(false));
+    expect(result.current.dirty).toBe(true);
+    act(() => result.current.save());
+    expect(mocks.deleteGroceries.mock.calls).toEqual([[["g1", "g2"]]]);
+    expect(mocks.removePantry).not.toHaveBeenCalled();
+  });
+
+  it("puts the food in groceries when none is to buy", () => {
+    const { result } = draft();
+
+    expect(result.current.inGroceries).toBe(false);
+    act(() => result.current.setInGroceries(true));
+    act(() => result.current.save());
+    expect(mocks.put).toHaveBeenCalledWith(ONION);
+    expect(mocks.deleteGroceries).not.toHaveBeenCalled();
+  });
+
+  it("Remove then Add on the groceries row leaves it unchanged, even if a housemate clears the line", () => {
+    mocks.groceries = [createMockGrocery({ id: "g1", name: "onions", ingredientId: "i-onion" })];
+    const { result, rerender } = draft();
+
+    act(() => result.current.setInGroceries(false));
+    act(() => result.current.setInGroceries(true));
+    expect(result.current.dirty).toBe(false);
+    mocks.groceries = [];
+    rerender(ONION);
+    expect(result.current).toMatchObject({ inGroceries: false, dirty: false });
+  });
+
+  it("saves a Pantry removal and a groceries removal together", () => {
+    mocks.groceries = [createMockGrocery({ id: "g1", name: "onions", ingredientId: "i-onion" })];
+    const { result } = draft();
+
+    act(() => result.current.setKeep(false));
+    act(() => result.current.setInGroceries(false));
+    act(() => result.current.save());
+    expect(mocks.removePantry).toHaveBeenCalledWith("p-onion");
+    expect(mocks.deleteGroceries).toHaveBeenCalledWith(["g1"]);
+  });
+
+  it("deletes a repeating line through its repeat, as the list does", () => {
+    mocks.recurring = [createMockRecurringGrocery({ id: "r1" })];
+    mocks.groceries = [
+      createMockGrocery({
+        id: "g1",
+        name: "onions",
+        ingredientId: "i-onion",
+        recurringGroceryId: "r1",
+      }),
+    ];
+    const { result } = draft();
+
+    act(() => result.current.setInGroceries(false));
+    act(() => result.current.save());
+    expect(mocks.deleteRecurring).toHaveBeenCalledWith("r1");
+    expect(mocks.deleteGroceries).not.toHaveBeenCalled();
+  });
+
+  it("drops the draft when the panel is reused for another food", () => {
+    mocks.groceries = [createMockGrocery({ id: "g1", name: "onions", ingredientId: "i-onion" })];
+    const { result, rerender } = draft();
+
+    act(() => result.current.setKeep(false));
+    act(() => result.current.setInGroceries(false));
+    rerender(PEPPER);
+    expect(result.current).toMatchObject({ keep: true, inGroceries: false, dirty: false });
+  });
+
+  it("does not bring back a food's draft after another food was shown", () => {
+    const { result, rerender } = draft();
+
+    act(() => result.current.setKeep(false));
+    rerender(PEPPER);
+    rerender(ONION);
+    expect(result.current).toMatchObject({ keep: true, dirty: false });
+  });
+
+  it("keeps both choices made in one batch", () => {
+    mocks.groceries = [createMockGrocery({ id: "g1", name: "onions", ingredientId: "i-onion" })];
+    const { result } = draft();
+
+    act(() => {
+      result.current.setKeep(false);
+      result.current.setInGroceries(false);
+    });
+    expect(result.current).toMatchObject({ keep: false, inGroceries: false, dirty: true });
+  });
+
+  it("applies a draft once: a second save does nothing until the draft changes", () => {
+    const { result } = draft();
+
+    act(() => result.current.setKeep(false));
+    act(() => result.current.save());
+    act(() => result.current.save());
+    expect(mocks.removePantry).toHaveBeenCalledTimes(1);
+    act(() => result.current.setInGroceries(true));
+    act(() => result.current.save());
+    expect(mocks.put).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves groceries alone until the list has loaded", () => {
+    mocks.loaded = false;
+    const { result } = draft();
+
+    expect(result.current.groceriesKnown).toBe(false);
+    act(() => result.current.setInGroceries(true));
+    act(() => result.current.setKeep(false));
+    act(() => result.current.save());
+    expect(mocks.put).not.toHaveBeenCalled();
+    expect(mocks.deleteGroceries).not.toHaveBeenCalled();
+    expect(mocks.removePantry).toHaveBeenCalledWith("p-onion");
+  });
+});

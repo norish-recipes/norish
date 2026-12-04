@@ -56,6 +56,8 @@
     "toasts": {
       "startTitle": "Import af opskrifter startet",
       "startDescription": "{count, plural, one {Importerer # opskrift…} other {Importerer # opskrifter…}}",
+      "tooLargeTitle": "Arkivet er for stort",
+      "tooLargeDescription": "Dette arkiv indeholder for mange filer eller er for stort til at blive importeret.",
       "completeTitle": "Import af opskrifter fuldført",
       "completeDescription": "{imported, plural, one {Importerede # opskrift} other {Importerede # opskrifter}}{notes, plural, =0 {} one {, # med en note} other {, # med noter}}{errors, plural, =0 {} other {, # fejl}}"
     }

@@ -93,7 +93,7 @@ const PANELS: Array<{
     subscriptions: ["recipes.onCreated", "recipes.onDeleted"],
     event: {
       path: "recipes.onCreated",
-      payload: { recipe: { id: "r-new", name: "soup" } },
+      payload: { recipe: { id: "r-new", name: "soup", householdId: "ours" } },
       read: "recipes.list",
       marker: "r-new",
     },
@@ -101,9 +101,14 @@ const PANELS: Array<{
   {
     name: "IngredientPanel",
     panel: (open) => <IngredientPanel id="onion" item={ONION} open={open} onClose={() => {}} />,
-    reads: ["groceries.list", "ingredients.aiChanges", "ingredients.nutrition", "pantry.list"],
-    subscriptions: ["groceries.onCreated", "pantry.onAdded", "ingredients.onChanged"],
-    event: { path: "pantry.onAdded", payload: { item: RICE }, read: "pantry.list", marker: "rice" },
+    reads: ["ingredients.aiChanges", "ingredients.nutrition"],
+    subscriptions: ["ingredients.onChanged"],
+    event: {
+      path: "ingredients.onChanged",
+      payload: {},
+      read: "ingredients.nutrition",
+      marker: "-",
+    },
   },
 ];
 
@@ -151,6 +156,13 @@ describe.each(PANELS)("$name", ({ panel, reads, subscriptions, event }) => {
   it("applies a housemate's change while open", () => {
     const { queryClient } = renderPanel(panel, true);
 
+    // An event is judged by the reader's permissions: the housemate's recipe is the household's.
+    queryClient.setQueryData(key("permissions.get"), {
+      recipePolicy: { view: "household", edit: "household", delete: "household" },
+      householdId: "ours",
+      recipeSharers: [],
+    });
+
     act(() => deliver(event.path, event.payload));
 
     expect(touched(queryClient, event.read, event.marker)).toBe(true);
@@ -165,7 +177,7 @@ function withMountRule(queryClient: QueryClient) {
   queryClient.setQueryDefaults([], { refetchOnMount: "always" });
 }
 
-describe.each(PANELS.filter(({ name }) => name === "MiniGroceries" || name === "IngredientPanel"))(
+describe.each(PANELS.filter(({ name }) => name === "MiniGroceries"))(
   "$name, opened again",
   ({ panel }) => {
     it("reopening refetches a read nothing kept current", async () => {
@@ -210,6 +222,10 @@ describe("MiniGroceries, open on a recipe", () => {
     queryClient.setQueryData(fakeProcedure("recipes.get").queryKey({ id: "r1" }), recipe("butter"));
     queryClient.setQueryData(key("pantry.list"), []);
     queryClient.setQueryData(key("groceries.list"), { groceries: [], recurringGroceries: [] });
+    queryClient.setQueryData(
+      fakeProcedure("recipes.lineReadings").queryKey({ recipeIds: ["r1"] }),
+      {}
+    );
     render(<MiniGroceries open recipeId="r1" onOpenChange={() => {}} />, {
       wrapper: createTestWrapper(queryClient),
     });
@@ -226,6 +242,7 @@ describe("MiniGroceries, open on a recipe", () => {
 const COOKBOOK: CookbookSummaryDTO = {
   id: "11111111-1111-4111-8111-111111111111",
   userId: "reader",
+  householdId: "readers-household",
   title: "Weeknights",
   createdAt: new Date("2026-01-01T00:00:00Z"),
   updatedAt: new Date("2026-01-01T00:00:00Z"),

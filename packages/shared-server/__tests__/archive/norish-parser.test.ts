@@ -310,6 +310,16 @@ describe("parseNorishRecipeToDTO", () => {
     expect(dto).not.toHaveProperty("futureField");
   });
 
+  it("keeps the known extra nutrients of a newer archive and drops the rest", async () => {
+    const { dto } = await parseNorishRecipeToDTO(
+      buildArchiveRecipeJson({ nutritionExtras: { sodium: 500, vitaminD: 15 } }),
+      RECIPE_ID,
+      cuisineLookup
+    );
+
+    expect(dto.nutritionExtras).toEqual({ sodium: 500 });
+  });
+
   it("throws a clear error for an entry that fails the schema", async () => {
     await expect(
       parseNorishRecipeToDTO(buildArchiveRecipeJson({ name: 42 }), RECIPE_ID, cuisineLookup)

@@ -9,10 +9,11 @@ export function addBasePath(path: string): string {
   return path.startsWith("/") && !path.startsWith("//") ? `${BASE_PATH}${path}` : path;
 }
 
-/** Remove the prefix from a path the browser reports, leaving a root-relative path. */
-export function stripBasePath(path: string): string {
-  if (!BASE_PATH) return path;
-  if (path === BASE_PATH) return "/";
+/** Remove the prefix (`basePath`, the build's by default) from a path the browser reports, leaving
+ * a root-relative path. */
+export function stripBasePath(path: string, basePath = BASE_PATH): string {
+  if (!basePath) return path;
+  if (path === basePath) return "/";
 
-  return path.startsWith(`${BASE_PATH}/`) ? path.slice(BASE_PATH.length) : path;
+  return path.startsWith(`${basePath}/`) ? path.slice(basePath.length) : path;
 }

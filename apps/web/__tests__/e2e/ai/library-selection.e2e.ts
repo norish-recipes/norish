@@ -56,11 +56,11 @@ async function search(page: Page, text: string, shows: string) {
   await expect(card(page, shows)).toBeVisible();
 }
 
-/** Hold the mouse on a card until it starts selecting. */
+/** Hold the mouse on a card's title until it starts selecting; its foot can sit under the nav. */
 async function longPress(page: Page, name: string) {
-  const box = await settled(page, () => card(page, name).boundingBox());
+  const box = await settled(page, () => card(page, name).getByRole("heading").boundingBox());
 
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 20);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(800);
   await page.mouse.up();
@@ -314,7 +314,9 @@ test("Delete removes the selection after a confirmation naming the count", async
     await expect(bar(page)).toBeHidden();
     for (const name of names) await expect(card(page, name)).toBeHidden();
     await expect
-      .poll(async () => (await recipeExists(names[0]!)) || recipeExists(names[1]!))
+      .poll(
+        async () => (await recipeExists(aiStack, names[0]!)) || recipeExists(aiStack, names[1]!)
+      )
       .toBe(false);
   } finally {
     await context.close();
@@ -330,11 +332,11 @@ test("Delete says how many stay when the reader may not delete some", async ({
   const memberRecipe = `${word} Mine`;
   const memberCookies = await signIn(aiStack.baseURL, MEMBER);
 
-  // Everyone sees every recipe; only its owner deletes it.
+  // Everyone sees every recipe; only its own household (here its Owner) deletes it.
   await callTrpc(aiStack.baseURL, aiStack.ownerCookies, "admin.updateRecipePermissionPolicy", {
     view: "everyone",
-    edit: "owner",
-    delete: "owner",
+    edit: "household",
+    delete: "household",
   });
   await callTrpc(aiStack.baseURL, memberCookies, "recipes.create", {
     name: memberRecipe,
@@ -367,8 +369,8 @@ test("Delete says how many stay when the reader may not delete some", async ({
     await dialog.getByRole("button", { name: "Delete" }).click();
 
     await expect(card(page, memberRecipe)).toBeHidden();
-    await expect.poll(() => recipeExists(memberRecipe)).toBe(false);
-    expect(await recipeExists(names[0]!)).toBe(true);
+    await expect.poll(() => recipeExists(aiStack, memberRecipe)).toBe(false);
+    expect(await recipeExists(aiStack, names[0]!)).toBe(true);
   } finally {
     await context.close();
     await callTrpc(aiStack.baseURL, aiStack.ownerCookies, "admin.updateRecipePermissionPolicy", {
@@ -388,8 +390,8 @@ test("Delete is unavailable when no selected recipe may be deleted", async ({
 
   await callTrpc(aiStack.baseURL, aiStack.ownerCookies, "admin.updateRecipePermissionPolicy", {
     view: "everyone",
-    edit: "owner",
-    delete: "owner",
+    edit: "household",
+    delete: "household",
   });
 
   const { context, page } = await libraryWith(browser, aiStack, names, {
@@ -502,7 +504,7 @@ test("on a cookbook page, Remove takes the selection out and leaves the cookbook
     for (const name of names) await expect(card(page, name)).toBeHidden();
     await expect.poll(() => readCookbookMembers(aiStack, title)).toEqual([]);
     expect(await readCookbookTitles(aiStack)).toContain(title);
-    for (const name of names) expect(await recipeExists(name)).toBe(true);
+    for (const name of names) expect(await recipeExists(aiStack, name)).toBe(true);
   } finally {
     await context.close();
   }
@@ -539,7 +541,7 @@ test("on a cookbook page, Add to cookbook copies and Delete deletes for good", a
     await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
 
     await expect(card(page, names[0]!)).toBeHidden();
-    await expect.poll(() => recipeExists(names[0]!)).toBe(false);
+    await expect.poll(() => recipeExists(aiStack, names[0]!)).toBe(false);
     expect(await readCookbookMembers(aiStack, title)).toEqual([names[1]!]);
   } finally {
     await context.close();

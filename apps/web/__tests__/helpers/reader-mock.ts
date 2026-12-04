@@ -56,10 +56,14 @@ export type MockReader = {
 export async function mockReader(read: () => MockReader = () => ({})) {
   const {
     normalizePermissionsData,
+    selectAllows,
+    selectRights,
     hiddenItemVisibility,
     HIDDEN_ITEMS,
     partitionHiddenItems,
-    ownerAllows,
+    offeredHiddenItems,
+    measurementChoices,
+    shownMeasurement,
   } = await vi.importActual<typeof import("@norish/shared-react/reader")>(
     "@norish/shared-react/reader"
   );
@@ -69,24 +73,60 @@ export async function mockReader(read: () => MockReader = () => ({})) {
   });
 
   return {
+    normalizePermissionsData,
+    selectAllows,
+    selectRights,
     HIDDEN_ITEMS,
     hiddenItemVisibility,
     partitionHiddenItems,
-    ownerAllows,
+    offeredHiddenItems,
+    measurementChoices,
+    shownMeasurement,
     useHiddenItemVisibility: () => hiddenItemVisibility([]),
     useReader: () => ({
       user: read().user ?? null,
       isLoading: false,
     }),
+    useHousehold: () => {
+      const id = permissions().householdId;
+
+      return {
+        household: id ? { id } : null,
+        currentUserId: read().user?.id,
+        isAdmin: false,
+        error: null,
+        isLoading: false,
+      };
+    },
     useSignOut: () => async () => {},
     useProfileQuery: () => ({ user: read().user ?? null, apiKeys: [] }),
     usePermissions: <T>(select: (p: ReaderPermissions) => T) => select(permissions()),
-    useRecipePermissions: () => ({
+    useReaderOwner: () => {
+      const userId = read().user?.id;
+      const householdId = permissions().householdId;
+
+      return userId && householdId ? { userId, householdId } : null;
+    },
+    // Permissions with a household decide as the app does; without, every right but the share mark.
+    useRights: () => ({
       isLoading: false,
-      canViewRecipe: () => true,
-      canEditRecipe: read().canEditRecipe ?? (() => true),
-      canDeleteRecipe: read().canDeleteRecipe ?? (() => true),
+      of: ({ householdId }: { householdId: string }) =>
+        permissions().householdId === null
+          ? {
+              canUse: true,
+              canEdit: read().canEditRecipe?.(householdId) ?? true,
+              canDelete: read().canDeleteRecipe?.(householdId) ?? true,
+              sharedFrom: null,
+            }
+          : selectRights(permissions(), householdId),
     }),
+    useFromChoices: () => {
+      const { householdId, recipeSharers } = permissions();
+
+      return householdId && recipeSharers.length > 0
+        ? [{ id: householdId, name: "Ours" }, ...recipeSharers]
+        : [];
+    },
     useActiveAllergies: () => {
       const allergies = read().allergies ?? [];
 

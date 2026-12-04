@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import path from "node:path";
 import { createIntl } from "react-intl";
 import { describe, expect, it } from "vitest";
 
@@ -9,11 +9,13 @@ import {
   recurrenceTranslationsFrom,
 } from "@norish/shared/lib/recurrence/formatter";
 
-const MESSAGES = new URL("../../../../../packages/i18n/src/messages/", import.meta.url);
+import { readJson } from "../../read-json";
+
+const MESSAGES = path.join(__dirname, "../../../../../packages/i18n/src/messages");
 
 /** A repeat as the app reads it in `locale`, through react-intl and the shipped messages. */
 function labelIn(locale: string) {
-  const common = JSON.parse(readFileSync(new URL(`${locale}/common.json`, MESSAGES), "utf8"));
+  const common = readJson(path.join(MESSAGES, locale, "common.json"));
   const messages: Record<string, string> = {};
 
   for (const [key, value] of Object.entries(common.recurrence)) {

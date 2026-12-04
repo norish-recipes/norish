@@ -33,6 +33,7 @@ vi.mock("@/components/sheet-options", () => ({
   EDITOR_OPTIONS: {},
   FIT_SHEET_OPTIONS: {},
   SHEET_OPTIONS: {},
+  VIEWER_OPTIONS: {},
 }));
 vi.mock("@/lib/header-title", () => ({ HEADER_TITLE_STYLE: {} }));
 vi.mock("@/lib/shown-recipe", () => ({ useMarkRecipeShown: vi.fn() }));
@@ -40,7 +41,7 @@ vi.mock("@norish/shared-react/config", () => ({ useIngredientsSubscription: vi.f
 vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/shared-react/recipes")>()),
   useRecipeEnrichmentSubscription: vi.fn(),
-  useRecipeShareSubscription: vi.fn(),
+  useShareLinkSubscription: vi.fn(),
   useRecipeSubscription: vi.fn(),
 }));
 vi.mock("../components/screen-keep-awake", () => ({ ScreenKeepAwake: () => null }));

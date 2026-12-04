@@ -21,6 +21,13 @@ describe("createCalendarRangeStore", () => {
     });
   });
 
+  it("opens on the weeks around a far day, without the days between it and today", () => {
+    expect(createCalendarRangeStore(TODAY, "2027-11-17").getState().range).toEqual({
+      startISO: "2027-11-01",
+      endISO: "2027-12-05",
+    });
+  });
+
   it("grows 12 days into the past, then into the future once the grow settles", () => {
     const calendar = createCalendarRangeStore(TODAY);
 

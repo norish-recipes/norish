@@ -24,12 +24,13 @@ describe("consumeApiKeyRequest", () => {
     valkey.eval.mockResolvedValue(500);
 
     await expect(consumeApiKeyRequest("secret-key")).resolves.toBe(true);
-    // A fixed hourly window, counted under a hash rather than the key itself.
+    // A fixed hourly window up to the ceiling, counted under a hash rather than the key itself.
     expect(valkey.eval).toHaveBeenCalledWith(
       expect.any(String),
       1,
       expect.not.stringContaining("secret-key"),
-      3600
+      3600,
+      500
     );
   });
 
@@ -48,7 +49,7 @@ describe("consumeApiKeyRequest", () => {
     valkey.eval.mockResolvedValue(1000);
 
     await expect(consumeApiKeyRequest("secret-key")).resolves.toBe(true);
-    expect(valkey.eval).toHaveBeenCalledWith(expect.any(String), 1, expect.any(String), 60);
+    expect(valkey.eval).toHaveBeenCalledWith(expect.any(String), 1, expect.any(String), 60, 1000);
   });
 });
 

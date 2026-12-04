@@ -8,13 +8,13 @@ import type { StartedValkeyContainer } from "@testcontainers/valkey";
 import { Queue } from "bullmq";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 
+import { freezableProxy, startValkey } from "@norish/shared-server/__tests__/helpers/valkey";
 import { recordModelUse, requestSignal } from "@norish/shared-server/ai/runtime/model-use-ledger";
 import {
   getCurrentOperationId,
   runWithOperationContext,
 } from "@norish/shared-server/lib/operation-context";
 
-import { freezableProxy, startValkey } from "../../../shared-server/__tests__/helpers/valkey";
 import {
   cancelRunningJob,
   closeWorkers,
@@ -30,6 +30,10 @@ import { closeBullConnection, getBullClient } from "../../src/valkey/bullmq";
 const config = vi.hoisted(() => ({ url: "" }));
 const logged = vi.hoisted(() => vi.fn());
 
+// Every job here belongs to an account that still exists.
+vi.mock("@norish/db/repositories/households", () => ({
+  getHouseholdIdForUser: async () => "household-1",
+}));
 vi.mock("@norish/config/env-config-server", () => ({
   SERVER_CONFIG: {
     get VALKEY_URL() {

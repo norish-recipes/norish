@@ -1,21 +1,23 @@
-import { execFile } from "node:child_process";
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
 import { decode } from "html-entities";
 
 import type { SiteAuthTokenDecryptedDto } from "@norish/shared/contracts/dto/site-auth-tokens";
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
-import { getVideoConfig } from "@norish/shared-server/config/server-config-loader";
+import {
+  getMaxVideoFileSize,
+  getVideoConfig,
+} from "@norish/shared-server/config/server-config-loader";
+import { childEnv } from "@norish/shared-server/lib/child-env";
+import { signalProcessGroup } from "@norish/shared-server/lib/signal-process-group";
 import { videoLogger as log } from "@norish/shared-server/logger";
 import { getFfmpegPath } from "@norish/shared-server/media/ffmpeg";
 
 import type { VideoMetadata, VideoStream } from "./types";
 import { MediaUnavailableError } from "./errors";
-
-const execFileAsync = promisify(execFile);
 
 /** A file name no other download picks, under `prefix`. */
 function uniqueName(prefix: string): string {
@@ -104,6 +106,9 @@ export const DOWNLOAD_VIDEO_FORMAT_SELECTOR =
  */
 export const METADATA_PROBE_ARGS = ["--dump-json"] as const;
 
+/** A photo post has no formats, so yt-dlp answers for one only with this; other probes still fail fast. */
+export const PHOTO_POST_PROBE_ARGS = ["--ignore-no-formats-error"] as const;
+
 export const TRANSCRIPTION_AUDIO_FORMAT = "mp3";
 export const TRANSCRIPTION_AUDIO_QUALITY = "64K";
 export const TRANSCRIPTION_AUDIO_FALLBACKS = [
@@ -135,35 +140,192 @@ export function ytDlpArgs(url: string, options: readonly string[]): string[] {
   return [...options, "--", url];
 }
 
-async function execYtDlp(url: string, options: string[], cwd?: string): Promise<string> {
-  const args = ytDlpArgs(url, options);
+/** Options whose value is a credential: a saved site header, a proxy URL that may hold a login. */
+const CREDENTIAL_OPTIONS = new Set(["--add-header", "--proxy"]);
 
-  try {
-    // --dump-json prints a whole info dict per media entry, so a long playlist
-    // answers with several megabytes on stdout.
-    const { stdout } = await execFileAsync(ytDlpPath, args, {
+/** A header value shorter than this is masked only as its whole argument, as alone it is common text. */
+const MASKED_VALUE_LENGTH = 8;
+
+/** `text` with each credential argument in `args` masked, and a long header value on its own too. */
+function withoutCredentials(text: string, args: readonly string[]): string {
+  const credentials = args.filter((_, index) => CREDENTIAL_OPTIONS.has(args[index - 1] ?? ""));
+  // yt-dlp's info JSON shows a header's value alone, in each format's http_headers.
+  const values = args
+    .filter((_, index) => args[index - 1] === "--add-header")
+    .map((header) => header.slice(header.indexOf(":") + 1).trim())
+    .filter((value) => value.length >= MASKED_VALUE_LENGTH);
+
+  return [...credentials, ...values]
+    .filter(Boolean)
+    .reduce((masked, value) => masked.replaceAll(value, "[redacted]"), text);
+}
+
+/**
+ * Why yt-dlp failed, from its message and output with every credential masked. Node's error is
+ * left out: its message and `cmd` hold the whole command line.
+ */
+function ytDlpFailure(error: unknown, args: readonly string[]): Error {
+  const childError = error as Error & { stdout?: string | Buffer; stderr?: string | Buffer };
+  const stderr = childError.stderr?.toString().trim();
+  const stdout = childError.stdout?.toString().trim();
+  const details = [childError.message];
+
+  if (stderr) {
+    details.push(`Stderr:\n${stderr}`);
+  }
+
+  if (stdout) {
+    details.push(`Stdout:\n${stdout}`);
+  }
+
+  return new Error(withoutCredentials(details.join("\n\n"), args));
+}
+
+/**
+ * Longest one yt-dlp run may take. A download at the default 100 MB limit needs about three
+ * minutes at 4 Mbit/s and ten at 1.4 Mbit/s, with the metadata probe and a merge on top.
+ */
+export const YT_DLP_TIMEOUT_MS = 10 * 60 * 1000;
+
+/** A run that was stopped for passing a limit, as opposed to one yt-dlp itself failed. */
+export class YtDlpLimitError extends Error {}
+
+/** How often a run's files are measured against the video size limit. */
+const SIZE_CHECK_INTERVAL_MS = 500;
+
+export interface SizeGuard {
+  /** Files in `cwd` that start with this belong to the run. */
+  prefix: string;
+  maxBytes: number;
+}
+
+// The largest file, not the sum: a merge briefly holds every stream beside the output.
+async function largestFileOnDisk(dir: string, prefix: string): Promise<number> {
+  const files = await fs.readdir(dir).catch(() => []);
+  const sizes = await Promise.all(
+    files
+      .filter((f) => f.startsWith(prefix))
+      .map((f) =>
+        fs.stat(path.join(dir, f)).then(
+          (stats) => stats.size,
+          () => 0
+        )
+      )
+  );
+
+  return Math.max(0, ...sizes);
+}
+
+export function execYtDlp(
+  url: string,
+  options: string[],
+  cwd?: string,
+  timeoutMs = YT_DLP_TIMEOUT_MS,
+  sizeGuard?: SizeGuard
+): Promise<string> {
+  const args = ytDlpArgs(url, options);
+  // --dump-json prints a whole info dict per media entry, so a long playlist
+  // answers with several megabytes on stdout.
+  const maxBuffer = 64 * 1024 * 1024;
+
+  return new Promise((resolve, reject) => {
+    // Own process group (execFile cannot do this), so a limit can end the children too.
+    const child = spawn(ytDlpPath, args, {
       cwd,
       windowsHide: true,
-      maxBuffer: 64 * 1024 * 1024,
+      env: childEnv(),
+      detached: process.platform !== "win32",
     });
+    let stdout = "";
+    let stderr = "";
+    let reason: string | undefined;
+    const stop = (why: string) => {
+      reason ??= why;
+      signalProcessGroup(child, "SIGKILL");
+    };
+    const fail = (error: Error & { stdout?: string; stderr?: string }) => {
+      error.stdout = stdout;
+      error.stderr = stderr;
+      reject(ytDlpFailure(error, args));
+    };
+    const timer = setTimeout(
+      () => stop(`yt-dlp timed out after ${Math.round(timeoutMs / 1000)}s`),
+      timeoutMs
+    );
+    const sizeReason = sizeGuard
+      ? `yt-dlp download passed the size limit of ${sizeGuard.maxBytes} bytes`
+      : "";
+    const overSize = async () =>
+      !!sizeGuard && (await largestFileOnDisk(cwd ?? ".", sizeGuard.prefix)) > sizeGuard.maxBytes;
+    const watcher = sizeGuard
+      ? setInterval(() => {
+          void overSize().then((over) => over && stop(sizeReason));
+        }, SIZE_CHECK_INTERVAL_MS)
+      : undefined;
+    const done = () => {
+      clearTimeout(timer);
+      clearInterval(watcher);
+    };
+    const collect = (chunk: string, current: string) => {
+      if (reason) return current;
 
-    return stdout;
-  } catch (error: unknown) {
-    const childError = error as Error & { stdout?: string | Buffer; stderr?: string | Buffer };
-    const stderr = childError.stderr?.toString().trim();
-    const stdout = childError.stdout?.toString().trim();
-    const details = [childError.message];
+      const next = current + chunk;
 
-    if (stderr) {
-      details.push(`Stderr:\n${stderr}`);
-    }
+      if (next.length > maxBuffer) {
+        stop(`yt-dlp output passed the bound of ${maxBuffer} bytes`);
 
-    if (stdout) {
-      details.push(`Stdout:\n${stdout}`);
-    }
+        return current;
+      }
 
-    throw new Error(details.join("\n\n"), { cause: error });
-  }
+      return next;
+    };
+
+    child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
+      stdout = collect(chunk, stdout);
+    });
+    child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+      stderr = collect(chunk, stderr);
+    });
+    child.once("error", (error) => {
+      done();
+      fail(error);
+    });
+    child.once("close", async (code, signal) => {
+      done();
+
+      // A download can pass the size limit after the last poll.
+      if (!reason && code === 0 && (await overSize())) reason = sizeReason;
+
+      if (reason) {
+        reject(new YtDlpLimitError(reason));
+      } else if (code === 0) {
+        resolve(stdout);
+      } else {
+        fail(new Error(`Command failed: yt-dlp exited with ${signal ?? `code ${code}`}`));
+      }
+    });
+  });
+}
+
+/**
+ * yt-dlp's size cap, plus a guard for the downloads it cannot bound: it skips the check when the
+ * site reports no length. It can also skip a too-large file and exit 0, so callers check the file.
+ */
+async function sizeLimit(prefix: string): Promise<{ args: string[]; guard: SizeGuard }> {
+  const maxBytes = await getMaxVideoFileSize();
+
+  return { args: ["--max-filesize", String(maxBytes)], guard: { prefix, maxBytes } };
+}
+
+/** Removes every file a download left under `prefix`, partial pieces included. */
+async function removeLeftovers(prefix: string): Promise<void> {
+  const files = await fs.readdir(outputDir).catch(() => []);
+
+  await Promise.all(
+    files
+      .filter((f) => f.startsWith(prefix))
+      .map((f) => fs.unlink(path.join(outputDir, f)).catch(() => {}))
+  );
 }
 
 /**
@@ -415,7 +577,10 @@ function toInfo(rawInfo: unknown): YtDlpInfo {
 export function videoStreamOf(info: YtDlpInfo): VideoStream {
   if (typeof info.vcodec === "string") return info.vcodec === "none" ? "absent" : "present";
 
-  if (Array.isArray(info.formats) && info.formats.length > 0) {
+  // Only a photo-post probe gets an empty list back: yt-dlp found no formats at all.
+  if (Array.isArray(info.formats) && info.formats.length === 0) return "absent";
+
+  if (Array.isArray(info.formats)) {
     const known = info.formats.filter((format) => typeof format.vcodec === "string");
 
     if (known.length > 0) {
@@ -450,7 +615,8 @@ export function selectMediaEntry(info: YtDlpInfo): YtDlpInfo {
 
 export async function getVideoMetadata(
   url: string,
-  tokens?: SiteAuthTokenDecryptedDto[]
+  tokens?: SiteAuthTokenDecryptedDto[],
+  { photoPosts = false }: { photoPosts?: boolean } = {}
 ): Promise<VideoMetadata> {
   await ensureYtDlpBinary();
 
@@ -458,7 +624,11 @@ export async function getVideoMetadata(
 
   try {
     const proxyArgs = await getProxyArgs();
-    const rawInfo = await fetchVideoInfo(url, [...(auth?.args ?? []), ...proxyArgs]);
+    const rawInfo = await fetchVideoInfo(url, [
+      ...(auth?.args ?? []),
+      ...proxyArgs,
+      ...(photoPosts ? PHOTO_POST_PROBE_ARGS : []),
+    ]);
     const container = toInfo(rawInfo);
     const primary = selectMediaEntry(container);
 
@@ -512,9 +682,6 @@ export async function downloadVideoAudio(
   await fs.mkdir(outputDir, { recursive: true });
 
   const outputBase = uniqueName("audio");
-  const outputFiles = TRANSCRIPTION_AUDIO_FALLBACKS.map(({ format }) =>
-    path.join(outputDir, `${outputBase}.${format}`)
-  );
 
   const auth = tokens?.length ? await buildAuthArgs(tokens, url) : null;
 
@@ -525,6 +692,7 @@ export async function downloadVideoAudio(
 
     log.debug({ ffmpegDir, ffmpegBinary }, "Using ffmpeg for audio extraction");
     const proxyArgs = await getProxyArgs();
+    const limit = await sizeLimit(outputBase);
 
     let lastError: unknown = null;
 
@@ -543,6 +711,7 @@ export async function downloadVideoAudio(
         "youtube:player_client=default", // Suppress JS runtime warning
         ...(auth?.args ?? []),
         ...proxyArgs,
+        ...limit.args,
       ];
 
       // Add ffmpeg location if available
@@ -551,7 +720,7 @@ export async function downloadVideoAudio(
       }
 
       try {
-        await execYtDlp(url, args, outputDir);
+        await execYtDlp(url, args, outputDir, undefined, limit.guard);
 
         const stats = await fs.stat(outputFile);
 
@@ -562,6 +731,9 @@ export async function downloadVideoAudio(
 
         return outputFile;
       } catch (error: unknown) {
+        // Another format would only spend another full limit.
+        if (error instanceof YtDlpLimitError) throw error;
+
         lastError = error;
         await fs.unlink(outputFile).catch(() => {});
 
@@ -580,12 +752,7 @@ export async function downloadVideoAudio(
   } catch (error: unknown) {
     log.error({ err: error }, "Failed to download video audio");
 
-    // Cleanup on failure
-    try {
-      await Promise.all(outputFiles.map((outputFile) => fs.unlink(outputFile).catch(() => {})));
-    } catch (cleanupErr) {
-      log.error({ err: cleanupErr }, "Failed to cleanup temp file");
-    }
+    await removeLeftovers(outputBase);
 
     throw asMediaUnavailable(error);
   } finally {
@@ -601,9 +768,10 @@ export async function getMaxVideoLengthSeconds(): Promise<number> {
 
 export async function validateVideoLength(
   url: string,
-  tokens?: SiteAuthTokenDecryptedDto[]
+  tokens?: SiteAuthTokenDecryptedDto[],
+  options?: { photoPosts?: boolean }
 ): Promise<void> {
-  const metadata = await getVideoMetadata(url, tokens);
+  const metadata = await getVideoMetadata(url, tokens, options);
   const maxLength = await getMaxVideoLengthSeconds();
 
   if (metadata.duration > maxLength) {
@@ -793,6 +961,7 @@ export async function downloadVideo(
 
     log.debug({ ffmpegDir, ffmpegBinary }, "Using ffmpeg for video download");
 
+    const limit = await sizeLimit(basePattern);
     const args = [
       "-o",
       outputTemplate,
@@ -803,6 +972,7 @@ export async function downloadVideo(
       "youtube:player_client=default",
       ...(auth?.args ?? []),
       ...(await getProxyArgs()),
+      ...limit.args,
     ];
 
     // Add ffmpeg location if available
@@ -810,11 +980,13 @@ export async function downloadVideo(
       args.push("--ffmpeg-location", ffmpegDir);
     }
 
-    await execYtDlp(url, args, outputDir);
+    await execYtDlp(url, args, outputDir, undefined, limit.guard);
 
-    // Find the actual output file (yt-dlp fills in the extension)
+    // The final file is `<name>.<ext>`; `<name>.f137.mp4` is one stream and `.part` is unfinished.
     const files = await fs.readdir(outputDir);
-    const downloadedFile = files.find((f) => f.startsWith(basePattern));
+    const downloadedFile = files.find(
+      (f) => f.startsWith(`${basePattern}.`) && !f.slice(basePattern.length + 1).includes(".")
+    );
 
     if (!downloadedFile) {
       throw new Error("Video file not found after download");
@@ -836,6 +1008,7 @@ export async function downloadVideo(
     return { filePath, extension };
   } catch (error: unknown) {
     log.error({ err: error }, "Failed to download video");
+    await removeLeftovers(basePattern);
 
     throw asMediaUnavailable(error);
   } finally {

@@ -47,15 +47,7 @@ type MealieLegacyTag = {
 };
 
 /** Inline nutrition from legacy Mealie export */
-type MealieLegacyNutrition = {
-  calories?: string | null;
-  fat_content?: string | null;
-  protein_content?: string | null;
-  carbohydrate_content?: string | null;
-  fiber_content?: string | null;
-  sodium_content?: string | null;
-  sugar_content?: string | null;
-} | null;
+type MealieLegacyNutrition = Omit<MealieNutrition, "recipe_id"> | null;
 
 /** Full recipe JSON from legacy Mealie export (all data inline) */
 export type MealieLegacyRecipe = {
@@ -350,16 +342,7 @@ function convertLegacyData(legacy: MealieLegacyRecipe): {
   const recipeNutrition = new Map<string, MealieNutrition>();
 
   if (legacy.nutrition) {
-    recipeNutrition.set(legacy.id, {
-      recipe_id: legacy.id,
-      calories: legacy.nutrition.calories,
-      fat_content: legacy.nutrition.fat_content,
-      protein_content: legacy.nutrition.protein_content,
-      carbohydrate_content: legacy.nutrition.carbohydrate_content,
-      fiber_content: legacy.nutrition.fiber_content,
-      sodium_content: legacy.nutrition.sodium_content,
-      sugar_content: legacy.nutrition.sugar_content,
-    });
+    recipeNutrition.set(legacy.id, { ...legacy.nutrition, recipe_id: legacy.id });
   }
 
   const lookups: MealieLookups = {

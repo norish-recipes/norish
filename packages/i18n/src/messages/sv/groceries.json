@@ -15,8 +15,7 @@
     "views": "Vyer för inköpslistan"
   },
   "empty": {
-    "title": "Din inköpslista väntar",
-    "description": "Lägg till varor med knappen ”Lägg till vara” ovan för att komma igång.",
+    "title": "Inga varor ännu",
     "manual": "Manuellt tillagda varor"
   },
   "item": {
@@ -54,7 +53,6 @@
     },
     "confirmDelete": "Vill du ta bort {storeName}?",
     "noStoresYet": "Inga butiker ännu",
-    "createStoreHint": "Skapa en butik för att ordna dina inköp",
     "hasItems": "Den här butiken har {count} vara.",
     "hasItemsPlural": "Den här butiken har {count} varor.",
     "whatToDo": "Vad vill du göra med dem?",
@@ -88,7 +86,6 @@
     "aisleDuplicate": "Den här butiken har redan en avdelning med det namnet"
   },
   "pantry": {
-    "hint": "Ingredienser du redan har hemma.",
     "empty": "Skafferiet är tomt än så länge",
     "unavailable": "Det gick inte att läsa ditt skafferi. Inget har ändrats. Försök igen när du är online.",
     "fieldLabel": "Sök efter eller lägg till ett livsmedel",
@@ -98,16 +95,15 @@
     "fromCatalogue": "Lägg till livsmedel",
     "addFood": "Lägg till {name} i skafferiet",
     "putOnTheList": "Lägg till i inköpslistan",
-    "onTheList": "På listan",
-    "putOnTheListToast": "{name} finns på listan",
-    "undo": "Ångra",
+    "onTheList": "I inköpslistan",
     "keepFailed": "Det gick inte att lägga till {name} i skafferiet",
     "fromYourRecipes": "Från dina recept",
     "fromYourRecipesHint": "Mest använda ingredienser",
     "inRecipes": "{count, plural, one {i # recept} other {i # recept}}",
     "showMore": "Visa fler",
     "inYourPantry": "I ditt skafferi",
-    "offlineDetails": "Du kan öppna livsmedlets detaljer när du är online igen."
+    "notInYourPantry": "Inte i ditt skafferi",
+    "notInGroceries": "Inte i inköpslistan"
   },
   "panel": {
     "addTitle": "Lägg till vara",
@@ -134,7 +130,6 @@
     "noAisle": "Ingen avdelning",
     "toBuy": "Att köpa",
     "inPantry": "I ditt skafferi",
-    "weKeepThis": "Det här har vi hemma",
     "keepFailed": "Det gick inte att lägga till i skafferiet"
   },
   "picker": {
@@ -153,6 +148,7 @@
     "cannotSearchHint": "Norish kunde inte hitta en söksida i butikslänken för {store}. Rätta länken under Hantera butiker för att få priser.",
     "packAmount": "Mängd per förpackning",
     "packUnit": "Enhet",
+    "noUnit": "Ingen enhet",
     "productPage": "Produktsida",
     "invalidUrl": "Ange en webbadress, till exempel https://www.dirk.nl/…",
     "invalidPack": "Ange både mängd och enhet, eller lämna båda tomma",
@@ -185,7 +181,6 @@
     "viewByStore": "Efter butik",
     "viewByRecipe": "Efter recept",
     "listSettings": "Listinställningar",
-    "emptyHint": "Lägg till varor med knappen nedan.",
     "addTitle": "Lägg till varor",
     "editTitle": "Redigera vara",
     "store": "Butik",

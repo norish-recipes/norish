@@ -1,5 +1,5 @@
+import type { Ionicons } from "@/components/icon";
 import type { GroceriesSection } from "@/lib/groceries-section";
-import type Ionicons from "@expo/vector-icons/Ionicons";
 import type { Href } from "expo-router";
 import type { ComponentProps } from "react";
 import { cookbookIdOf, cookModeRoute, TAB_ROUTES } from "@/lib/tab-routes";
@@ -68,13 +68,15 @@ const addRecipesTo = (cookbookId: string): Action => ({
 });
 
 /** What the Recipes tab adds: a cookbook on the Cookbooks lens at the root, recipes to a cookbook
- * the Reader may edit on its page, else a recipe. */
+ * the Reader may edit on its page (nothing on any other cookbook's), else a recipe. */
 const recipesAdd = (path: string, lens: LibraryTypeFilter, editableCookbook: string | null) => {
   if (path === TAB_ROUTES.recipes.root && lens === "cookbooks") return ADD_COOKBOOK;
 
-  return editableCookbook && cookbookIdOf(path) === editableCookbook
-    ? addRecipesTo(editableCookbook)
-    : ADD_RECIPE;
+  const cookbookId = cookbookIdOf(path);
+
+  if (cookbookId === undefined) return ADD_RECIPE;
+
+  return cookbookId === editableCookbook ? addRecipesTo(cookbookId) : null;
 };
 
 const cookAction = (recipeId: string): Action => ({
@@ -93,7 +95,7 @@ export function shellTab(path: string, inSearch = false) {
 
   if (inSearch) return "search";
 
-  return first === "groceries" || first === "calendar" || first === "settings" ? first : "recipes";
+  return first === "groceries" || first === "calendar" ? first : "recipes";
 }
 
 /** The tab page shown at `path`: itself on a tab, else the last one, under a root sheet such as the
@@ -120,14 +122,15 @@ export function accessoryScreen(
   return { path: tabOf(lastNonRecipePath) ? TAB_ROUTES.recipes.root : lastNonRecipePath };
 }
 
-/** The accessory for `screen`: Cook on a recipe, Add to pantry while the Groceries page shows the
- * Pantry (`groceries`, sheets too), else the tab's own; `editableCookbook` is one the Reader may edit. */
+/** The accessory for `screen`: Cook on a recipe, Add to pantry on the Pantry, else the tab's own;
+ * none on a cookbook the Reader may not edit, nor on a calendar plan that takes no entry. */
 export function accessoryPlan(
   { path, recipeId, search }: AccessoryScreen,
   hasTimers: boolean,
   lens: LibraryTypeFilter,
   editableCookbook: string | null = null,
-  groceries: GroceriesSection = "list"
+  groceries: GroceriesSection = "list",
+  calendarAdds = true
 ): AccessoryPlan {
   const tab = tabOf(path);
   const add = recipeId
@@ -136,9 +139,11 @@ export function accessoryPlan(
       ? null
       : tab === "groceries" && groceries === "pantry"
         ? ADD_TO_PANTRY
-        : tab
-          ? TAB_ACTIONS[tab]
-          : recipesAdd(path, lens, editableCookbook);
+        : tab === "calendar" && !calendarAdds
+          ? null
+          : tab
+            ? TAB_ACTIONS[tab]
+            : recipesAdd(path, lens, editableCookbook);
 
   return { add, capsule: hasTimers };
 }

@@ -6,6 +6,7 @@ const held = vi.hoisted(() => ({
   params: {} as { date?: string },
   today: "2026-11-15",
   planned: [] as Date[],
+  recipes: [{ id: "r1", name: "Soup", image: null }],
   planRecipe: vi.fn(),
   pickDate: (_date: Date) => {},
 }));
@@ -101,7 +102,62 @@ vi.mock("@/components/icon-button", async () => {
       }),
   };
 });
+vi.mock("@/components/empty-card", () => ({
+  EmptyCard: ({ testID }: { testID: string }) => <i data-testid={testID} />,
+}));
 vi.mock("@/components/day-card", () => ({ formatDay: () => "day" }));
+vi.mock("@/components/sheet-search-field", async () => {
+  const { createElement } = await import("react");
+
+  return {
+    SheetSearchField: ({
+      value,
+      onChange,
+      onFocus,
+      onBlur,
+    }: {
+      value: string;
+      onChange: (value: string) => void;
+      onFocus: () => void;
+      onBlur: () => void;
+    }) =>
+      createElement("input", {
+        "data-testid": "plan-recipe-search",
+        value,
+        onBlur,
+        onFocus,
+        onChange: (event: { target: { value: string } }) => onChange(event.target.value),
+      }),
+  };
+});
+vi.mock("@/components/completion-bar", async () => {
+  const { createElement } = await import("react");
+
+  return {
+    CompletionBar: ({
+      focused,
+      completions,
+      onFill,
+    }: {
+      focused: boolean;
+      completions: { text: string; fill: string }[];
+      onFill: (fill: string) => void;
+    }) =>
+      focused
+        ? completions.map((completion) =>
+            createElement(
+              "button",
+              {
+                key: completion.fill,
+                "data-testid": `fill-${completion.fill}`,
+                onClick: () => onFill(completion.fill),
+              },
+              completion.text
+            )
+          )
+        : null,
+  };
+});
 vi.mock("@/components/sheet", async () => {
   const { createElement } = await import("react");
 
@@ -137,8 +193,9 @@ vi.mock("@norish/shared-react/recipes", () => ({
   useRandomRecipe: () => ({ getRandomRecipe: vi.fn() }),
   useRecipeListSubscription: vi.fn(),
   useRecipesQuery: () => ({
-    recipes: [{ id: "r1", name: "Soup", image: null }],
+    recipes: held.recipes,
     isLoading: false,
+    isPlaceholderData: false,
     error: null,
     loadMore: vi.fn(),
   }),
@@ -159,6 +216,7 @@ describe("PlanRecipeScreen", () => {
   beforeEach(() => {
     held.params = {};
     held.planned = [];
+    held.recipes = [{ id: "r1", name: "Soup", image: null }];
     held.planRecipe.mockClear();
     held.today = "2026-11-15";
   });
@@ -222,5 +280,33 @@ describe("PlanRecipeScreen", () => {
     fireEvent.click(screen.getByTestId("plan-recipe-r1"));
 
     expect(held.planRecipe).toHaveBeenCalledTimes(2);
+  });
+
+  it("offers the found titles as Completions while the search is focused, and fills one", () => {
+    held.recipes = [{ id: "r1", name: "Soup of the day", image: null }];
+    render(<PlanRecipeScreen />);
+    const search = screen.getByTestId<HTMLInputElement>("plan-recipe-search");
+
+    fireEvent.change(search, { target: { value: "so" } });
+    expect(screen.queryByTestId("fill-soup of the day")).toBeNull();
+
+    fireEvent.focus(search);
+    fireEvent.click(screen.getByTestId("fill-soup of the day"));
+    expect(search.value).toBe("soup of the day");
+  });
+
+  it("offers no random recipe, but the empty state, when the household has no recipes", () => {
+    held.recipes = [];
+    render(<PlanRecipeScreen />);
+
+    expect(screen.queryByTestId("plan-recipe-random")).toBeNull();
+    expect(screen.getByTestId("plan-recipe-empty")).toBeTruthy();
+  });
+
+  it("offers the random recipe once there are recipes", () => {
+    render(<PlanRecipeScreen />);
+
+    expect(screen.getByTestId("plan-recipe-random")).toBeTruthy();
+    expect(screen.queryByTestId("plan-recipe-empty")).toBeNull();
   });
 });

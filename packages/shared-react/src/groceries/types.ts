@@ -41,6 +41,8 @@ export type GroceryCreateData = {
   unit?: string | null;
   isDone?: boolean;
   recipeIngredientId?: string | null;
+  /** The line's food a chip left untouched is, read through the line by the server. */
+  lineFoodId?: string | null;
 };
 
 export type GroceriesMutationsResult = {
@@ -68,7 +70,10 @@ export type GroceriesMutationsResult = {
     storeId?: string | null,
     purchaseAmount?: number | null
   ) => void;
+  /** Deleting one grocery: the row is gone. */
   deleteGroceries: (ids: string[]) => void;
+  /** Every bulk removal: the rows leave the list as Archived Groceries. */
+  clearGroceries: (ids: string[]) => void;
   deleteRecurringGrocery: (recurringGroceryId: string) => void;
   assignGroceryToStore: (
     groceryId: string,
@@ -79,7 +84,7 @@ export type GroceriesMutationsResult = {
     updates: { id: string; sortOrder: number; storeId?: string | null }[]
   ) => void;
   markAllDoneInStore: (storeId: string | null) => void;
-  deleteDoneInStore: (storeId: string | null) => void;
+  clearDoneInStore: (storeId: string | null) => void;
 };
 
 export type StoresData = StoreDto[];
@@ -131,6 +136,8 @@ export type PantryQueryResult = {
 export type PickedFood = {
   ingredientId: string;
   name: string;
+  /** The recipe line it was picked off, which the server reads the food through (ADR-0042). */
+  recipeIngredientId?: string;
   localeNames?: LocaleNames;
   ancestorIds?: string[];
 };

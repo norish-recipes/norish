@@ -13,9 +13,12 @@ import { createClientId } from "@norish/shared/lib/operation-helpers";
 import type { GroceriesData, StoresData, StoresMutationsResult, StoreUpdateDraft } from "./types";
 import {
   invalidateUnlessPreserved,
+  markHousehold,
+  mayRestore,
   shouldPreserveOptimisticUpdate,
 } from "../offline/optimistic-updates";
 import { useTRPC } from "../trpc";
+import { awaitAnswer, heldForRollback, stopAwaiting } from "./use-groceries-mutations";
 
 /**
  * The aisles as the Store will carry them once the save lands: a known aisle's
@@ -55,7 +58,9 @@ export function useStoresMutations(): StoresMutationsResult {
   const invalidateUnlessQueued = invalidateUnlessPreserved(invalidate);
 
   /** The new Store on the list, once, under the id it is stored with. */
-  const insertCreated = (storeId: string, data: StoreCreateDto) => {
+  const insertCreated = (storeId: string, data: StoreCreateDto, gone: Set<string>) => {
+    if (gone.has(storeId)) return;
+
     const newStore: StoreDto = {
       id: storeId,
       userId: "",
@@ -79,16 +84,23 @@ export function useStoresMutations(): StoresMutationsResult {
   // Each answer is handled in useMutation's own options, which run whatever is mounted: a `mutate`
   // call's own callbacks are dropped once its observer mutates again.
   const createOptions = trpc.stores.create.mutationOptions({
-    onSuccess: (storeId, data) => insertCreated(storeId, data),
-    onError: (error, data) => {
+    onMutate: () => ({ ...markHousehold(queryClient), gone: awaitAnswer() }),
+    onSuccess: (storeId, data, made) => {
+      if (mayRestore(queryClient, made)) insertCreated(storeId, data, made.gone);
+    },
+    onError: (error, data, made) => {
       // Queued: the row goes in under the client-minted id the server honours on Replay
       // (ADR-0003), a tentative success rather than a failure.
       if (shouldPreserveOptimisticUpdate(error)) {
-        if (data.id) insertCreated(data.id, data);
+        if (data.id && made && mayRestore(queryClient, made))
+          insertCreated(data.id, data, made.gone);
 
         return;
       }
       invalidate();
+    },
+    onSettled: (_id, _error, _data, made) => {
+      if (made) stopAwaiting(made.gone);
     },
   });
   // A refused write leaves the optimistic row ahead of the server's: read it again.
@@ -108,10 +120,15 @@ export function useStoresMutations(): StoresMutationsResult {
     scope: inOrder,
     // The Store's lines go with it, or to Unsorted at the version the server's move leaves.
     onMutate: ({ storeId, deleteGroceries }) => {
+      const list = queryClient.getQueryData<GroceriesData>(groceriesKey);
       const was = {
         stores: queryClient.getQueryData<StoresData>(storesKey),
-        groceries: queryClient.getQueryData<GroceriesData>(groceriesKey),
+        groceries: list && { ...list },
+        ...markHousehold(queryClient),
       };
+
+      // A `deleted` event meanwhile prunes it, so a rollback never puts a removed row back.
+      if (was.groceries) heldForRollback.add(was.groceries);
 
       setStoresData((prev) => prev?.filter((s) => s.id !== storeId));
       queryClient.setQueryData<GroceriesData>(groceriesKey, (prev) => {
@@ -135,11 +152,14 @@ export function useStoresMutations(): StoresMutationsResult {
     },
     onError: (error, _input, was) => {
       if (shouldPreserveOptimisticUpdate(error)) return;
-      if (was) {
+      if (mayRestore(queryClient, was)) {
         queryClient.setQueryData(storesKey, was.stores);
         queryClient.setQueryData(groceriesKey, was.groceries);
       }
       invalidate();
+    },
+    onSettled: (_data, _error, _input, was) => {
+      if (was?.groceries) heldForRollback.delete(was.groceries);
     },
   });
   const reorderOptions = trpc.stores.reorder.mutationOptions({

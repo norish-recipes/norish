@@ -1,15 +1,19 @@
 import React from "react";
 import { Text, View } from "react-native";
+import { SharedFromMark } from "@/components/household-mark";
 import { Skeleton } from "heroui-native";
 import { useIntl } from "react-intl";
 
 import type { CookbookSummaryDTO } from "@norish/shared/contracts";
+import { useRights } from "@norish/shared-react/reader";
 
 import { CookbookCover } from "./cookbook-cover";
 
-/** A cookbook page's top: its cover under the transparent header, then its title over its recipe count. */
+/** A cookbook page's top: its cover under the transparent header, then its title over its recipe
+ * count, under the household it is shared from, as a recipe's page names it. */
 export function CookbookHero({ cookbook }: { cookbook: CookbookSummaryDTO }) {
   const intl = useIntl();
+  const { sharedFrom } = useRights().of(cookbook);
   const hasPhotos = cookbook.image !== null || cookbook.coverImages.length > 0;
 
   return (
@@ -27,6 +31,7 @@ export function CookbookHero({ cookbook }: { cookbook: CookbookSummaryDTO }) {
         />
       </View>
       <View className="-mt-[46px] items-center gap-1 px-5">
+        {sharedFrom ? <SharedFromMark inline household={sharedFrom} /> : null}
         <Text
           accessibilityRole="header"
           className="text-foreground text-center text-[32px] leading-[38px] font-semibold tracking-[-0.7px]"

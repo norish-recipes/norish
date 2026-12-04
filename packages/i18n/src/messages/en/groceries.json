@@ -15,8 +15,7 @@
     "views": "Grocery views"
   },
   "empty": {
-    "title": "Your grocery list awaits",
-    "description": "Add items using the \"Add Item\" button above to get started.",
+    "title": "No groceries yet",
     "manual": "Manual Items"
   },
   "item": {
@@ -54,7 +53,6 @@
     },
     "confirmDelete": "Are you sure you want to delete {storeName}?",
     "noStoresYet": "No stores yet",
-    "createStoreHint": "Create a store to organize your groceries",
     "hasItems": "This store has {count} grocery item.",
     "hasItemsPlural": "This store has {count} grocery items.",
     "whatToDo": "What would you like to do with them?",
@@ -88,7 +86,6 @@
     "aisleDuplicate": "This store already has an aisle with that name"
   },
   "pantry": {
-    "hint": "Ingredients you already own.",
     "empty": "Nothing in your pantry yet",
     "unavailable": "Your pantry could not be read. Nothing has changed; try again when you are back online.",
     "fieldLabel": "Find or add a food",
@@ -98,16 +95,15 @@
     "fromCatalogue": "Add a food",
     "addFood": "Add {name} to your pantry",
     "putOnTheList": "Add to groceries",
-    "onTheList": "On the list",
-    "putOnTheListToast": "{name} is on the list",
-    "undo": "Undo",
+    "onTheList": "In groceries",
     "keepFailed": "{name} could not be added to your pantry",
     "fromYourRecipes": "From your recipes",
     "fromYourRecipesHint": "Most used ingredients",
     "inRecipes": "{count, plural, one {in # recipe} other {in # recipes}}",
     "showMore": "Show more",
     "inYourPantry": "In your pantry",
-    "offlineDetails": "A food's details open when you're back online."
+    "notInYourPantry": "Not in your pantry",
+    "notInGroceries": "Not in groceries"
   },
   "panel": {
     "addTitle": "Add Grocery",
@@ -134,7 +130,6 @@
     "noAisle": "No aisle",
     "toBuy": "To buy",
     "inPantry": "In your pantry",
-    "weKeepThis": "We keep this",
     "keepFailed": "That could not be added to your pantry"
   },
   "picker": {
@@ -153,6 +148,7 @@
     "cannotSearchHint": "Norish could not read a search page out of {store}'s shop link. Correct it in Manage Stores and prices follow.",
     "packAmount": "Amount per pack",
     "packUnit": "Unit",
+    "noUnit": "No unit",
     "productPage": "Product page",
     "invalidUrl": "Enter a web address, like https://www.dirk.nl/…",
     "invalidPack": "Enter both an amount and a unit, or neither",
@@ -185,7 +181,6 @@
     "viewByStore": "By store",
     "viewByRecipe": "By recipe",
     "listSettings": "List settings",
-    "emptyHint": "Add items with the button below.",
     "addTitle": "Add groceries",
     "editTitle": "Edit grocery",
     "store": "Store",

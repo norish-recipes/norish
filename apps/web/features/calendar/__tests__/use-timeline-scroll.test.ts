@@ -3,6 +3,10 @@ import { hasReachedDay, useTimelineScroll } from "@/features/calendar/hooks/use-
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+const push = vi.hoisted(() => vi.fn());
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
 const KEYS = Array.from({ length: 21 }, (_, i) => `day-${i}`);
 const TODAY = 10;
 
@@ -17,9 +21,9 @@ const window_ = (first: number, last: number) =>
     lane: 0,
   }));
 
-function render() {
+function render(landingIndex?: number, { todayAt = TODAY, today = "day-10" } = {}) {
   let items = window_(0, 4);
-  let todayIndex = TODAY;
+  let todayIndex = todayAt;
   const virtualizer = {
     getVirtualItems: () => items,
     isScrolling: false,
@@ -33,7 +37,9 @@ function render() {
     useTimelineScroll({
       virtualizer,
       keys: KEYS,
+      today,
       todayIndex,
+      landingIndex,
       isLoading: false,
       isGrowing: false,
       grow,
@@ -110,6 +116,43 @@ describe("useTimelineScroll", () => {
       align: "start",
       behavior: "smooth",
     });
+  });
+});
+
+describe("useTimelineScroll on a link to a day", () => {
+  it("lands on that day, and still scrolls back to today", async () => {
+    const { virtualizer, view } = render(4);
+
+    await waitFor(() =>
+      expect(virtualizer.scrollToIndex).toHaveBeenCalledWith(4, { align: "start" })
+    );
+    act(() => view.result.current.scrollToToday());
+    expect(virtualizer.scrollToIndex).toHaveBeenLastCalledWith(TODAY, {
+      align: "start",
+      behavior: "smooth",
+    });
+  });
+
+  it("grows once the window holds that day, not today", async () => {
+    const { grow, restAt, virtualizer } = render(1);
+
+    await waitFor(() => expect(virtualizer.scrollToIndex).toHaveBeenCalled());
+    restAt(0, 4);
+
+    expect(grow).toHaveBeenCalledWith("past");
+  });
+});
+
+describe("useTimelineScroll on a day far from today", () => {
+  it("offers the way back to today, which opens the plain calendar", async () => {
+    const { view, virtualizer } = render(4, { todayAt: -1, today: "day-99" });
+
+    await waitFor(() =>
+      expect(virtualizer.scrollToIndex).toHaveBeenCalledWith(4, { align: "start" })
+    );
+    expect(view.result.current).toMatchObject({ showScrollButton: true, scrollDirection: "down" });
+    act(() => view.result.current.scrollToToday());
+    expect(push).toHaveBeenCalledExactlyOnceWith("/calendar");
   });
 });
 
