@@ -99,3 +99,17 @@ describe("a failed yt-dlp run", () => {
     expect(shown(error)).not.toContain("X-Token: 1");
   });
 });
+
+describe("the metadata probe", () => {
+  const probed = (options?: { photoPosts?: boolean }) =>
+    getVideoMetadata("https://example.com/v", [], options).catch((caught: unknown) =>
+      shown(caught)
+    );
+
+  it("lets only a photo-post probe answer without formats, so a video still fails fast (#762)", async () => {
+    expect(await probed({ photoPosts: true })).toContain(
+      "--ignore-no-formats-error --dump-json -- https://example.com/v"
+    );
+    expect(await probed()).not.toContain("--ignore-no-formats-error");
+  });
+});

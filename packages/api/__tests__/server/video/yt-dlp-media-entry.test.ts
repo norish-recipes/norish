@@ -82,7 +82,10 @@ describe("videoStreamOf", () => {
     // The distinction the fix rests on: silence is not evidence of no video.
     expect(videoStreamOf({ title: "Pasta reel", entries: [REEL] })).toBe("unknown");
     expect(videoStreamOf({})).toBe("unknown");
-    expect(videoStreamOf({ formats: [] })).toBe("unknown");
+  });
+
+  it("says absent for an empty format list, which only a photo-post probe gets back (#762)", () => {
+    expect(videoStreamOf({ formats: [] })).toBe("absent");
   });
 
   it("ignores formats that report no codec at all", () => {

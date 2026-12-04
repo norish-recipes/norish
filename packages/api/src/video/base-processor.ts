@@ -36,9 +36,10 @@ export abstract class BaseVideoProcessor implements VideoProcessor {
    */
   protected async getMetadata(
     url: string,
-    tokens?: SiteAuthTokenDecryptedDto[]
+    tokens?: SiteAuthTokenDecryptedDto[],
+    options?: { photoPosts?: boolean }
   ): Promise<VideoMetadata> {
-    return getVideoMetadata(url, tokens);
+    return getVideoMetadata(url, tokens, options);
   }
 
   /**

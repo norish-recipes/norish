@@ -85,7 +85,7 @@ export class InstagramProcessor extends BaseVideoProcessor {
 
     log.info({ url }, "Processing Instagram post");
 
-    const metadata = await this.getMetadata(url, tokens);
+    const metadata = await this.getMetadata(url, tokens, { photoPosts: true });
 
     if (metadata.videoStream === "absent") {
       return this.processImagePost(url, recipeId, metadata, tokens, householdCategories);

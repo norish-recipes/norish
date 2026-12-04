@@ -103,12 +103,11 @@ export const DOWNLOAD_VIDEO_FORMAT_SELECTOR =
  * anything it can fetch, and `videoStreamOf` reads `formats[]` when the
  * top-level `vcodec` is absent. The download keeps its selector - see
  * DOWNLOAD_VIDEO_FORMAT_SELECTOR - because that one really is fetching bytes.
- *
- * `--ignore-no-formats-error` because a post can hold no video at all. An
- * Instagram photo or photo carousel comes back as info with an empty format
- * list, and without this flag yt-dlp exits 1 on "No video formats found!"
  */
-export const METADATA_PROBE_ARGS = ["--dump-json", "--ignore-no-formats-error"] as const;
+export const METADATA_PROBE_ARGS = ["--dump-json"] as const;
+
+/** A photo post has no formats, so yt-dlp answers for one only with this; other probes still fail fast. */
+export const PHOTO_POST_PROBE_ARGS = ["--ignore-no-formats-error"] as const;
 
 export const TRANSCRIPTION_AUDIO_FORMAT = "mp3";
 export const TRANSCRIPTION_AUDIO_QUALITY = "64K";
@@ -578,7 +577,10 @@ function toInfo(rawInfo: unknown): YtDlpInfo {
 export function videoStreamOf(info: YtDlpInfo): VideoStream {
   if (typeof info.vcodec === "string") return info.vcodec === "none" ? "absent" : "present";
 
-  if (Array.isArray(info.formats) && info.formats.length > 0) {
+  // Only a photo-post probe gets an empty list back: yt-dlp found no formats at all.
+  if (Array.isArray(info.formats) && info.formats.length === 0) return "absent";
+
+  if (Array.isArray(info.formats)) {
     const known = info.formats.filter((format) => typeof format.vcodec === "string");
 
     if (known.length > 0) {
@@ -613,7 +615,8 @@ export function selectMediaEntry(info: YtDlpInfo): YtDlpInfo {
 
 export async function getVideoMetadata(
   url: string,
-  tokens?: SiteAuthTokenDecryptedDto[]
+  tokens?: SiteAuthTokenDecryptedDto[],
+  { photoPosts = false }: { photoPosts?: boolean } = {}
 ): Promise<VideoMetadata> {
   await ensureYtDlpBinary();
 
@@ -621,7 +624,11 @@ export async function getVideoMetadata(
 
   try {
     const proxyArgs = await getProxyArgs();
-    const rawInfo = await fetchVideoInfo(url, [...(auth?.args ?? []), ...proxyArgs]);
+    const rawInfo = await fetchVideoInfo(url, [
+      ...(auth?.args ?? []),
+      ...proxyArgs,
+      ...(photoPosts ? PHOTO_POST_PROBE_ARGS : []),
+    ]);
     const container = toInfo(rawInfo);
     const primary = selectMediaEntry(container);
 

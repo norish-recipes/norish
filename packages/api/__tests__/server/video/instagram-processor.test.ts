@@ -171,6 +171,19 @@ describe("a post yt-dlp reports no video stream for", () => {
     expect(boundary.validateVideoLength).not.toHaveBeenCalled();
     expect(boundary.downloadVideo).not.toHaveBeenCalled();
   });
+
+  it("asks yt-dlp to answer for a post with no video formats (#762)", async () => {
+    boundary.getVideoMetadata.mockResolvedValue(
+      metadata({ videoStream: "absent", description: SHORT_CAPTION })
+    );
+    boundary.extractRecipeWithAI.mockResolvedValue(recipe());
+
+    await process();
+
+    expect(boundary.getVideoMetadata).toHaveBeenCalledWith(expect.any(String), undefined, {
+      photoPosts: true,
+    });
+  });
 });
 
 describe("an Unclassified Post", () => {
