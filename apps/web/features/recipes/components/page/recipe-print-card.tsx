@@ -14,7 +14,7 @@ import type {
 } from "@norish/shared/lib/step-ingredients";
 import { addBasePath } from "@norish/shared/lib/base-path";
 import { reconcileCookingTime } from "@norish/shared/lib/cooking-time";
-import { formatAmount } from "@norish/shared/lib/format-amount";
+import { formatLineAmount } from "@norish/shared/lib/format-amount";
 import { formatMinutesHM } from "@norish/shared/lib/helpers";
 import { isIngredientHeading } from "@norish/shared/lib/ingredient-text";
 import { primaryRecipeImage } from "@norish/shared/lib/recipe-media";
@@ -80,12 +80,17 @@ export default function RecipePrintCard({
   const nutrition = getNutritionData(recipe, 1);
   const cookingTime = reconcileCookingTime(recipe);
 
-  const ingredientLabel = (name: string, amount: number | null, unit: string | null) => (
+  const ingredientLabel = (
+    name: string,
+    amount: number | null,
+    unit: string | null,
+    amountMax?: number | null
+  ) => (
     <>
       <strong>
         {[
-          amount == null ? "" : formatAmount(amount, amountMode, unit),
-          unit ? formatUnitOnly(unit, amount) : "",
+          formatLineAmount(amount, amountMax, amountMode, unit),
+          unit ? formatUnitOnly(unit, amountMax ?? amount) : "",
         ]
           .filter(Boolean)
           .join(" ")}
@@ -148,7 +153,7 @@ export default function RecipePrintCard({
                     {heading ? (
                       <h3>{heading}</h3>
                     ) : (
-                      ingredientLabel(line.ingredientName, line.amount, line.unit)
+                      ingredientLabel(line.ingredientName, line.amount, line.unit, line.amountMax)
                     )}
                   </li>
                 );

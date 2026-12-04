@@ -21,6 +21,8 @@ export interface StepIngredientRefLike {
 export interface StepIngredientLineLike {
   ingredientName: string;
   amount: number | null;
+  /** A range's upper amount; a step's share reads `amount` alone. */
+  amountMax?: number | null;
   unit: string | null;
   systemUsed: string;
   order: number;

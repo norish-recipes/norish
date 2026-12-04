@@ -4,6 +4,7 @@ import {
   formatAmount,
   formatAmountAsDecimal,
   formatAmountAsFraction,
+  formatLineAmount,
 } from "@norish/shared/lib/format-amount";
 
 describe("formatAmountAsDecimal", () => {
@@ -199,5 +200,21 @@ describe("small amounts and sixteenths", () => {
     expect(formatAmount(1 / 16, "fraction", "tsp")).toBe("1/16");
     expect(formatAmount(1 + 3 / 16, "fraction", "cup")).toBe("1 3/16");
     expect(formatAmount(0.125, "fraction", "tsp")).toBe("⅛");
+  });
+});
+
+describe("formatLineAmount", () => {
+  it("shows a range with an en dash, in either mode", () => {
+    expect(formatLineAmount(1, 2, "decimal", "tablespoon")).toBe("1–2");
+    expect(formatLineAmount(0.5, 1.5, "fraction", "cup")).toBe("½–1 ½");
+    expect(formatLineAmount(400, 500, "fraction", "gram")).toBe("400–500");
+  });
+
+  it("shows a line without a range, or without an amount, as formatAmount does", () => {
+    for (const amountMax of [null, undefined]) {
+      expect(formatLineAmount(1.5, amountMax, "fraction", "cup")).toBe("1 ½");
+      expect(formatLineAmount(null, amountMax)).toBe("");
+    }
+    expect(formatLineAmount(null, 2)).toBe("");
   });
 });

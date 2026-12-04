@@ -138,3 +138,15 @@ export function formatAmount(
 ): string {
   return mode === "fraction" ? formatAmountAsFraction(n, unit) : formatAmountAsDecimal(n, unit);
 }
+
+/** A line's amount as shown: a range as "1–2" with an en dash; empty without an amount. */
+export function formatLineAmount(
+  amount: number | null | string,
+  amountMax: number | null | undefined,
+  mode: AmountDisplayMode = "decimal",
+  unit?: string | null
+): string {
+  const lower = formatAmount(amount, mode, unit);
+
+  return lower && amountMax != null ? `${lower}–${formatAmount(amountMax, mode, unit)}` : lower;
+}
