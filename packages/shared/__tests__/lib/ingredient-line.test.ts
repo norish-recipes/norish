@@ -24,6 +24,17 @@ describe("parseIngredientLines", () => {
     ).toEqual(GOLDEN_LINES.map(({ line }) => line));
   });
 
+  it("lets the units map's own words beat the parser's built-in spellings", () => {
+    const clove = units.clove!;
+    const adminUnits = {
+      ...units,
+      clove: { ...clove, alternates: [...(clove.alternates ?? []), "c"] },
+    };
+
+    expect(parseIngredientLine("1 c. garlic", adminUnits)?.unit).toBe("clove");
+    expect(parseIngredientLine("1 c. oil", units)?.unit).toBe("cup");
+  });
+
   it("drops blank lines and splits on line breaks", () => {
     expect(parseIngredientLines(["1 cup milk", "", "2 eggs\n3 tbsp oil"], units)).toEqual([
       { amount: 1, amountMax: null, unit: "cup", name: "milk" },

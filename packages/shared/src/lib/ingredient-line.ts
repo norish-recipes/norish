@@ -30,13 +30,20 @@ function headingOrName({ description, isGroupHeader, quantity }: ParsedText): st
   return isHeading ? `# ${description.replace(/^#+/, "").replace(/:$/, "").trim()}` : description;
 }
 
-function toLine(parsed: ParsedText, units: UnitsMap): IngredientLine {
-  const id = parsed.unitOfMeasureID;
+/** The map's unit for the word first, then the parser's id when the map has it, else the word. */
+function unitOf({ unitOfMeasure, unitOfMeasureID: id }: ParsedText, units: UnitsMap) {
+  const word = storedUnit(unitOfMeasure, units);
 
+  if (word && Object.hasOwn(units, word)) return word;
+
+  return id && Object.hasOwn(units, id) ? id : word;
+}
+
+function toLine(parsed: ParsedText, units: UnitsMap): IngredientLine {
   return {
     amount: parsed.quantity ?? null,
     amountMax: null,
-    unit: id && Object.hasOwn(units, id) ? id : storedUnit(parsed.unitOfMeasure, units),
+    unit: unitOf(parsed, units),
     name: headingOrName(parsed),
   };
 }
