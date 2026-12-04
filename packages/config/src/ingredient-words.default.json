@@ -68,7 +68,6 @@
       "ca.",
       "~"
     ],
-    "ranges": ["to"],
     "sizes": ["large", "medium", "small", "big"],
     "forms": [
       "julienne",
@@ -163,7 +162,6 @@
     ],
     "notFoods": ["en", "een", "de", "het", "van", "voor", "meer", "wat", "ca", "of"],
     "approximately": ["ongeveer", "ong.", "circa", "ca.", "plm.", "zo'n"],
-    "ranges": ["tot"],
     "sizes": ["groot", "grote", "middelgroot", "middelgrote", "klein", "kleine"],
     "forms": [
       "julienne",
@@ -260,7 +258,6 @@
       "zum"
     ],
     "approximately": ["etwa", "ca.", "circa", "ungefähr", "rund"],
-    "ranges": ["bis"],
     "sizes": ["groß", "große", "mittelgroß", "mittelgroße", "klein", "kleine"],
     "forms": [
       "Julienne",
@@ -362,7 +359,6 @@
       "avec"
     ],
     "approximately": ["environ", "env.", "ca."],
-    "ranges": ["à"],
     "sizes": ["gros", "grosse", "grand", "grande", "moyen", "moyenne", "petit", "petite"],
     "forms": [
       "julienne",
@@ -439,7 +435,6 @@
       "con"
     ],
     "approximately": ["aproximadamente", "aprox.", "unos", "unas", "ca."],
-    "ranges": ["a"],
     "sizes": ["grande", "grandes", "mediano", "mediana", "pequeño", "pequeña"],
     "forms": [
       "juliana",
@@ -517,7 +512,6 @@
       "con"
     ],
     "approximately": ["circa", "ca."],
-    "ranges": ["a"],
     "sizes": ["grande", "grandi", "medio", "media", "piccolo", "piccola"],
     "forms": [
       "julienne",
@@ -581,7 +575,6 @@
     "endsBefore": ["em", "com", "para", "por", "cerca"],
     "notFoods": ["e", "ou", "um", "uma", "o", "a", "os", "as", "de", "do", "da", "para", "com"],
     "approximately": ["aproximadamente", "aprox.", "cerca", "ca."],
-    "ranges": ["a"],
     "sizes": ["grande", "grandes", "médio", "média", "pequeno", "pequena"],
     "forms": [
       "juliana",
@@ -625,7 +618,6 @@
     "endsBefore": ["i", "med", "til", "ca", "pr"],
     "notFoods": ["og", "eller", "en", "et", "til", "med", "mere"],
     "approximately": ["ca.", "cirka", "omkring"],
-    "ranges": ["til"],
     "sizes": ["stor", "store", "mellemstor", "mellemstore", "lille", "små"],
     "forms": ["julienne", "strimler", "tern", "skiver", "stykker", "filet", "fileter", "stave"],
     "inflections": [
@@ -656,7 +648,6 @@
     "endsBefore": ["i", "med", "til", "ca", "pr"],
     "notFoods": ["og", "eller", "en", "et", "til", "med", "mer"],
     "approximately": ["ca.", "cirka", "omtrent"],
-    "ranges": ["til"],
     "sizes": ["stor", "store", "middels", "liten", "lite", "små"],
     "forms": [
       "julienne",
@@ -697,7 +688,6 @@
     "endsBefore": ["noin", "esim"],
     "notFoods": ["ja", "tai"],
     "approximately": ["noin", "n."],
-    "ranges": ["tai"],
     "sizes": ["iso", "suuri", "keskikokoinen", "pieni"],
     "forms": [
       "julienne",
@@ -744,7 +734,6 @@
     "endsBefore": ["w", "z", "do", "dla", "około", "ok"],
     "notFoods": ["i", "lub", "z", "na", "do", "w"],
     "approximately": ["około", "ok."],
-    "ranges": ["do"],
     "sizes": ["duży", "duża", "duże", "średni", "średnia", "średnie", "mały", "mała", "małe"],
     "forms": [
       "julienne",
@@ -798,7 +787,6 @@
     "endsBefore": ["в", "с", "для", "около", "по"],
     "notFoods": ["и", "или", "с", "на", "для", "в"],
     "approximately": ["около", "примерно"],
-    "ranges": ["до"],
     "sizes": [
       "большой",
       "большая",
@@ -849,7 +837,6 @@
     "endsBefore": ["в", "с", "за", "около", "по"],
     "notFoods": ["и", "или", "с", "за", "в"],
     "approximately": ["около", "приблизително"],
-    "ranges": ["до"],
     "sizes": ["голям", "голяма", "голямо", "среден", "средна", "средно", "малък", "малка", "малко"],
     "forms": ["жулиен", "кубчета", "филе", "филета", "резени", "ленти", "парчета", "кайма"],
     "inflections": [
@@ -867,7 +854,6 @@
     "endsBefore": [],
     "notFoods": [],
     "approximately": ["약"],
-    "ranges": ["~"],
     "sizes": ["큰", "중간", "작은"],
     "forms": ["채", "슬라이스", "큐브", "조각"],
     "inflections": []
@@ -945,7 +931,6 @@
       "ккал"
     ],
     "approximately": ["приблизно", "близько", "прибл.", "бл.", "~"],
-    "ranges": ["до"],
     "sizes": [
       "великий",
       "велика",
@@ -1011,7 +996,6 @@
     "endsBefore": ["i", "med", "till", "ca", "per"],
     "notFoods": ["och", "eller", "en", "ett", "till", "med", "mer", "lite"],
     "approximately": ["ca.", "cirka", "ungefär"],
-    "ranges": ["till"],
     "sizes": ["stor", "stora", "medelstor", "medelstora", "liten", "litet", "små"],
     "forms": ["julienne", "strimlor", "tärningar", "skivor", "bitar", "filé", "filéer", "stavar"],
     "inflections": [
@@ -1079,7 +1063,6 @@
       "سعرات"
     ],
     "approximately": ["حوالي", "حوالى", "تقريبا", "نحو", "~"],
-    "ranges": ["إلى", "الى"],
     "sizes": ["كبير", "كبيرة", "كبار", "متوسط", "متوسطة", "صغير", "صغيرة", "صغار", "الحجم"],
     "forms": ["شرائح", "مكعبات", "قطع"],
     "inflections": [
@@ -1179,7 +1162,6 @@
       "kcal"
     ],
     "approximately": ["asi", "cca", "cca.", "přibližně", "zhruba", "okolo", "kolem", "~"],
-    "ranges": ["až", "do"],
     "sizes": [
       "velký",
       "velká",

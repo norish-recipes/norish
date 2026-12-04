@@ -1,11 +1,12 @@
 import type { Ingredient } from "parse-ingredient";
-import { parseIngredient, unitsOfMeasure } from "parse-ingredient";
+import { defaultRangeSeparators, parseIngredient, unitsOfMeasure } from "parse-ingredient";
 
 import type { FlatUnitsMap, UnitsMap } from "@norish/config/zod/server-config";
 import type { MeasurementSystem } from "@norish/shared/contracts";
 
 import type { MultiWordUnit } from "./unit-localization";
-import { DEFAULT_INGREDIENT_WORDS, VAGUE_UNITS } from "./spelling-keys";
+import { RANGE_WORDS_BY_LANGUAGE } from "./range-words";
+import { VAGUE_UNITS } from "./spelling-keys";
 import {
   collectMultiWordUnits,
   findLeadingUnit,
@@ -192,17 +193,41 @@ function parseIngredientWithDefaults(
   return withoutListMarkers(lines).flatMap((text) => {
     if (!text) return [];
 
-    const parsed = parse(text);
-    const [only] = parsed;
-
-    // A heading keeps its number: "INGREDIENTI per 12 persone:"
-    return parsed.length === 1 &&
-      only!.quantity == null &&
-      !only!.unitOfMeasureID &&
-      !text.endsWith(":")
-      ? (withAmountInFront(text, parse) ?? parsed)
-      : parsed;
+    return (
+      asRange(text, parse) ?? parseText(text, parse).map((one) => ({ ...one, quantity2: null }))
+    );
   });
+}
+
+function parseText(text: string, parse: (line: string) => Ingredient[]): Ingredient[] {
+  const parsed = parse(text);
+  const [only] = parsed;
+
+  // A heading keeps its number: "INGREDIENTI per 12 persone:"
+  return parsed.length === 1 &&
+    only!.quantity == null &&
+    !only!.unitOfMeasureID &&
+    !text.endsWith(":")
+    ? (withAmountInFront(text, parse) ?? parsed)
+    : parsed;
+}
+
+/** A line opening with a range, parsed as written "A-B …"; null when that is not a clean range
+ * (no food, an amount glued into the name), so the line parses as if it had no range. */
+function asRange(text: string, parse: (line: string) => Ingredient[]): Ingredient[] | null {
+  const match = LEADING_RANGE.exec(text.replace(SLASH_NUMBERS, slashRange));
+
+  if (!match) return null;
+  const [written, from, to] = match;
+  const amounts = `${from}-${to}`;
+  const parsed = parseText(`${amounts}${match.input.slice(written.length)}`, parse);
+  const [only] = parsed;
+
+  return parsed.length === 1 &&
+    rangeTop(only!.quantity, only!.quantity2) != null &&
+    !only!.description.includes(amounts)
+    ? parsed
+    : null;
 }
 
 function parseLine(
@@ -211,10 +236,7 @@ function parseLine(
   multiWordUnits: readonly MultiWordUnit[]
 ): Ingredient[] {
   // Normalize comma decimals to periods (European format => US format)
-  const normalizedLine = text
-    .replace(/(\d),(\d)/g, "$1.$2")
-    .replace(SLASH_NUMBERS, slashRange)
-    .replace(LEADING_RANGE, "$1-");
+  const normalizedLine = text.replace(/(\d),(\d)/g, "$1.$2").replace(SLASH_NUMBERS, slashRange);
   const collapsed = withMultiWordUnitCollapsed(normalizedLine, multiWordUnits, flatUnits);
 
   // Parse with flattened units
@@ -248,7 +270,7 @@ const escapeRegExp = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&
 
 /** Every language's range words: a word stands between spaces, a sign ("~") needs none. */
 const RANGE_WORDS = [
-  ...new Set(Object.values(DEFAULT_INGREDIENT_WORDS).flatMap((words) => words.ranges ?? [])),
+  ...new Set([...defaultRangeSeparators, ...Object.values(RANGE_WORDS_BY_LANGUAGE).flat()]),
 ].sort((a, b) => b.length - a.length);
 const RANGE_SEPARATOR = [
   "\\s*[-–—]\\s*",
@@ -256,12 +278,13 @@ const RANGE_SEPARATOR = [
     /\p{L}/u.test(word) ? `\\s+${escapeRegExp(word)}\\s+` : `\\s*${escapeRegExp(word)}\\s*`
   ),
 ].join("|");
-const AMOUNT_START = "[\\d¼-¾⅐-⅞]";
+/** One amount: "1 1/2", "1/2", "1,5", "1 ½", "½". */
+const AMOUNT = "(?:\\d+\\s+\\d+/\\d+|\\d+/\\d+|\\d+(?:[.,]\\d+)?(?:\\s*[¼-¾⅐-⅞])?|[¼-¾⅐-⅞])";
 
-/** A line's leading amount, then a range word or dash and a second amount: "1 bis 2 EL" as "1-2 EL".
- * Only between two numbers at the start, so "Mehl bis zur Hälfte" keeps its words. */
+/** Two amounts joined by a dash or range word at a line's start: "1 bis 2 EL", "400-500g".
+ * The second ends the amount, so "1-2-3" and "Mehl bis zur Hälfte" are no range. */
 const LEADING_RANGE = new RegExp(
-  `^(${AMOUNT_START}[\\d.,/ ¼-¾⅐-⅞]*?)(?:${RANGE_SEPARATOR})(?=${AMOUNT_START})`,
+  `^(${AMOUNT})(?:${RANGE_SEPARATOR})(${AMOUNT})(?![\\d.,/¼-¾⅐-⅞~–—-])`,
   "iu"
 );
 

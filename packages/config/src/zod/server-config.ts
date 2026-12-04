@@ -231,8 +231,6 @@ export const IngredientWordsLanguageSchema = z.object({
   notFoods: z.array(z.string()).default([]),
   /** Words that say an amount is a guess: "about", "ongeveer". */
   approximately: z.array(z.string()).default([]),
-  /** The words between a range's two amounts: "1 to 2", "1 bis 2". Read from the shipped file. */
-  ranges: z.array(z.string()).default([]),
   /** Sizes: "large", "grote". A line's unit that is one counts a piece. */
   sizes: z.array(z.string()).default([]),
   /** Cuts and forms of a food, after its name: "mango blokjes", "chicken strips". */
