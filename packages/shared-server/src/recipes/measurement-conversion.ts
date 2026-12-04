@@ -104,7 +104,7 @@ export async function convertRecipeMeasurements(
         ingredientName: line.ingredientName,
         order: line.order,
         amount: converted ? converted.amount : amount,
-        amountMax: converted ? (amountMax == null ? null : converted.amountMax) : amountMax,
+        amountMax: converted ? converted.amountMax : amountMax,
         unit: converted ? converted.unit : line.unit,
         systemUsed: target,
       };

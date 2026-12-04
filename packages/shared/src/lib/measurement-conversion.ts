@@ -18,6 +18,7 @@ import type { MeasurementSystem } from "@norish/shared/contracts";
 
 import type { UnitId } from "./units";
 import { formatAmountAsDecimal, formatAmountAsFraction } from "./format-amount";
+import { rangeTop } from "./ingredient-line";
 import { METRIC_UNITS, resolveUnit, unitById } from "./units";
 
 /** What a line's food tells a conversion: grams per millilitre, and whether it is poured. */
@@ -147,8 +148,8 @@ export function convertMeasure(
   return converted && { amount: roundIn(converted.amount, converted.unit), unit: converted.unit };
 }
 
-/** A range in one unit, the lower end's (the finer), so "400–500 g" is "14–17 ½ oz", never
- * "14 oz–1 lb"; the upper amount is null where rounding meets the lower one. */
+/** A range in one unit: the upper end's, or the lower end's where rounding in the upper's zeroes
+ * the lower end or meets the upper; null upper amount where the ends still meet. */
 export function convertRange(
   amount: number,
   amountMax: number,
@@ -157,12 +158,21 @@ export function convertRange(
   food?: FoodMeasure | null
 ): (Measure & { amountMax: number | null }) | null {
   const low = convertUnrounded(amount, unitWord, target, food);
+  const high = convertUnrounded(amountMax, unitWord, target, food);
 
-  if (!low) return null;
-  const lower = roundIn(low.amount, low.unit);
-  const upper = roundIn((low.amount * amountMax) / amount, low.unit);
+  if (!low || !high) return null;
+  const inUnit = (unit: string, upper: number) => ({
+    amount: roundIn((upper * amount) / amountMax, unit),
+    amountMax: roundIn(upper, unit),
+    unit,
+  });
+  const upperUnit = inUnit(high.unit, high.amount);
+  const { unit, ...ends } =
+    upperUnit.amount > 0 && upperUnit.amount < upperUnit.amountMax
+      ? upperUnit
+      : inUnit(low.unit, (low.amount * amountMax) / amount);
 
-  return { amount: lower, amountMax: upper > lower ? upper : null, unit: low.unit };
+  return { amount: ends.amount, amountMax: rangeTop(ends.amount, ends.amountMax), unit };
 }
 
 const LABELS: Record<string, [one: string, many: string]> = {
