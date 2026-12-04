@@ -1,37 +1,37 @@
 import type { MeasurementSystem } from "@norish/shared/contracts";
 
 import { libraryUnitId } from "./ingredient-line";
+import { METRIC_UNITS, resolveUnit } from "./units";
 
-/** The units that say which system a recipe is written in, by unit id; every other unit is neutral. */
-const UNIT_SYSTEMS = new Map<string, MeasurementSystem>(
-  Object.entries({
-    gram: "metric",
-    kilogram: "metric",
-    milligram: "metric",
-    milliliter: "metric",
-    centiliter: "metric",
-    deciliter: "metric",
-    liter: "metric",
-    cup: "us",
-    pint: "us",
-    quart: "us",
-    gallon: "us",
-    ounce: "us",
-    fluid_ounce: "us",
-    "fluid ounce": "us",
-    pound: "us",
-    stick: "us",
-  } satisfies Record<string, MeasurementSystem>)
-);
+/** The US units by id; with `METRIC_UNITS`, the units that say a recipe's system. */
+const US_UNITS: ReadonlySet<string> = new Set([
+  "cup",
+  "pint",
+  "quart",
+  "gallon",
+  "ounce",
+  "fluid_ounce",
+  "fluid ounce",
+  "pound",
+  "stick",
+]);
+
+function systemOfId(id: string | null | undefined): MeasurementSystem | null {
+  if (!id) return null;
+  if ((METRIC_UNITS as ReadonlySet<string>).has(id)) return "metric";
+
+  return US_UNITS.has(id) ? "us" : null;
+}
 
 /**
- * The system a stored unit votes for: its id, or for a word the units map doesn't know, the
- * parser's own id for it ("qt"). Null for a neutral unit or none.
+ * The system a stored unit votes for: its id, or for a word the units map doesn't know, the id
+ * the unit table or the parser gives it ("cl", "qt"). Null for a neutral unit or none.
  */
 export function systemOfUnit(unit: string | null | undefined): MeasurementSystem | null {
   if (!unit) return null;
 
-  const system = UNIT_SYSTEMS.get(unit) ?? UNIT_SYSTEMS.get(libraryUnitId(unit) ?? "");
+  const system =
+    systemOfId(unit) ?? systemOfId(resolveUnit(unit)?.id) ?? systemOfId(libraryUnitId(unit));
 
   if (system) return system;
 

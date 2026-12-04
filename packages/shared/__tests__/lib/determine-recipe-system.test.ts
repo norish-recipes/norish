@@ -135,6 +135,15 @@ describe("systemOfUnit", () => {
     expect(systemOfUnit(stored(word[0]!.toUpperCase() + word.slice(1)))).toBe(system);
   });
 
+  // The old sets voted whatever the map held, so a word an edited map lacks still does.
+  it.each([...cases, ["fl. oz.", "us"] as const])(
+    "'%s' votes %s with a map that lacks it",
+    (word, system) => {
+      expect(systemOfUnit(normalizeUnit(word, {}))).toBe(system);
+      expect(systemOfUnit(normalizeUnit(word[0]!.toUpperCase() + word.slice(1), {}))).toBe(system);
+    }
+  );
+
   // The parser's own words for the units its id voted with ("qt" was "quart").
   const libraryWords = Object.entries(unitsOfMeasure).flatMap(([id, unit]) => {
     const system = systemOfUnit(id);
