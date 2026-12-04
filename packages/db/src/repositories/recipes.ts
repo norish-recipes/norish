@@ -1693,7 +1693,7 @@ async function syncRecipeIngredientsTx(
       amountMax: amountMaxToStore(
         amount,
         unit,
-        ingredient.amountMax,
+        ingredient.amountMax == null ? ingredient.amountMax : Number(ingredient.amountMax),
         ingredient.id ? existingById.get(ingredient.id) : undefined
       ),
       unit,

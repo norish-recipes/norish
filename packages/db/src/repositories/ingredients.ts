@@ -137,14 +137,12 @@ export interface StoredLineAmount {
 export function amountMaxToStore(
   amount: number | null,
   unit: string | null,
-  sent: unknown,
+  sent: number | null | undefined,
   stored: StoredLineAmount | undefined
 ): number | null {
   const kept =
     sent !== undefined
-      ? sent == null
-        ? null
-        : Number(sent)
+      ? sent
       : stored?.amountMax != null && Number(stored.amount) === amount && stored.unit === unit
         ? Number(stored.amountMax)
         : null;
