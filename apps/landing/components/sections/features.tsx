@@ -3,10 +3,11 @@ import type { ReactNode } from "react";
 import type { ShotName } from "../shot";
 import { Shot } from "../shot";
 
-function Title({ children, accent }: { children: ReactNode; accent: string }) {
+function Title({ children, accent }: { children?: ReactNode; accent: string }) {
   return (
     <h3 className="text-[1.75rem] leading-[1.1] font-semibold tracking-[-0.022em] sm:text-[2rem]">
-      {children} <span className="text-accent-text">{accent}</span>
+      {children ? <>{children} </> : null}
+      <span className="text-accent-text">{accent}</span>
     </h3>
   );
 }
@@ -24,7 +25,7 @@ export function Features() {
           <div className="flex flex-1 flex-col gap-3 pt-2">
             <Title accent="the week">Plan</Title>
             <p className="max-w-[30ch] text-[1.0625rem]">
-              One meal calendar for the household, optionally synced over CalDAV.
+              Your meals for the week on one calendar, with optional CalDAV sync.
             </p>
           </div>
           <Phone
@@ -35,18 +36,20 @@ export function Features() {
         </article>
 
         <article className="reveal tile tile-groceries tint-blue pb-8 [--delay:120ms]">
-          <Title accent="the groceries">Do</Title>
-          <p className="text-[1.0625rem]">By store and aisle, with prices, synced in real time.</p>
+          <Title accent="groceries">Do the</Title>
+          <p className="text-[1.0625rem]">
+            Your groceries sorted by store and aisle, with prices from the store.
+          </p>
           <Phone
             alt="The grocery list on a phone, with prices per line"
-            base="groceries-mobile"
+            base="groceries-mobile-down"
             className="mx-auto my-auto w-full max-w-75"
           />
         </article>
 
         <article className="reveal tile tile-pantry tint-green">
-          <Title accent="the pantry">Skip</Title>
-          <p>Pantry foods stay off the grocery list.</p>
+          <Title accent="your pantry">Track</Title>
+          <p>Your pantry items are excluded from the groceries.</p>
           <Phone
             alt="The pantry on a phone"
             base="pantry-mobile"
@@ -55,8 +58,8 @@ export function Features() {
         </article>
 
         <article className="reveal tile tile-cooking tint-red [--delay:120ms]">
-          <Title accent="cooking">Focus on</Title>
-          <p>Step timers, and the screen stays on.</p>
+          <Title accent="step by step">Cook</Title>
+          <p>Focus on what matters. Your screen stays awake.</p>
           <Phone
             alt="Cooking mode on a phone, one step at a time"
             base="cooking-mobile"
@@ -66,15 +69,20 @@ export function Features() {
 
         <article className="reveal tile tile-recipe bg-surface ring-border pb-8 ring-1 ring-inset md:flex-row md:items-center md:gap-10">
           <div className="flex flex-col gap-3 md:w-80 md:shrink-0">
-            <Title accent="that works">A recipe page</Title>
-            <p className="text-[1.0625rem]">Remove the clutter, and focus on the recipe at hand.</p>
+            <Title accent="cook">Read, scale,</Title>
+            <p className="text-[1.0625rem]">
+              A recipe page that is functional and pleasing to the eye.
+            </p>
           </div>
-          <Shot
-            alt="A Greek Yogurt Naan recipe scaled to 16 servings, with nutrition worked out from the ingredients"
-            base="recipe-web"
-            className="ring-border mt-4 h-auto w-full min-w-0 rounded-[1.25rem] ring-1 md:mt-0"
-            sizes="(min-width: 72rem) 44rem, 90vw"
-          />
+          {/* On a phone the capture is cropped in, so the recipe reads larger. */}
+          <div className="ring-border mt-4 overflow-hidden rounded-[1.25rem] ring-1 md:mt-0 md:contents">
+            <Shot
+              alt="A Greek Yogurt Naan recipe scaled to 16 servings, with nutrition worked out from the ingredients"
+              base="recipe-web"
+              className="ring-border -ml-[10%] h-auto w-[145%] max-w-none min-w-0 md:ml-0 md:w-full md:max-w-full md:rounded-[1.25rem] md:ring-1"
+              sizes="(min-width: 72rem) 44rem, 90vw"
+            />
+          </div>
         </article>
       </div>
     </section>

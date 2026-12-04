@@ -1,6 +1,7 @@
 import { ScrollEffects } from "@/components/scroll-effects";
 import { Features } from "@/components/sections/features";
 import { Hero } from "@/components/sections/hero";
+import { IPhone } from "@/components/sections/iphone";
 import { Nora } from "@/components/sections/nora";
 import { SelfHost } from "@/components/sections/self-host";
 import { Sources } from "@/components/sections/sources";
@@ -15,6 +16,7 @@ export default function HomePage() {
         <Hero />
         <Sources />
         <Features />
+        <IPhone />
         <Nora />
         <SelfHost />
       </main>

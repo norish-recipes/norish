@@ -4,9 +4,9 @@ import type { Metadata, Viewport } from "next";
 
 import { Providers } from "./providers";
 
-const title = "Norish: any recipe, any source.";
+const title = "Norish: any source, any recipe.";
 const description =
-  "The open-source recipe app for families & friends. Import recipes from any link, plan your meals together, and keep your grocery lists in sync when shopping together. Free, open source and self-hostable.";
+  "Import recipes, plan meals and share grocery lists with your household. Norish is free, open source and self-hostable.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://norish.dev"),
