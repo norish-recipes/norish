@@ -103,7 +103,6 @@ export type RecipeFormErrors = Partial<
   >
 >;
 
-/** How a line's stored unit reads in the reader's language and unit style. */
 /** A recipe's images and videos as the media editor holds them, in one order. */
 export function buildInitialMedia(initialData?: FullRecipeDTO): RecipeGalleryMedia[] {
   const media: RecipeGalleryMedia[] = [];

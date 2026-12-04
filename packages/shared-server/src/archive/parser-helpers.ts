@@ -193,11 +193,8 @@ export type RecipeParseInput = {
  */
 const MAX_HEADING_STEP_LENGTH = 40;
 
-/**
- * The Heading a step marks itself as, written as one ("# Per la base"), or
- * null. A step is a Heading when it already is one, or when it ends in a
- * colon; capitals alone never make one ("SAVOIARDI").
- */
+/** The Heading a step marks itself as ("# Per la base"), or null: a step already one, or ending
+ * in a colon; capitals alone never make one ("SAVOIARDI"). */
 function headingOf(line: string): string | null {
   if (line.startsWith("#")) return line;
 
