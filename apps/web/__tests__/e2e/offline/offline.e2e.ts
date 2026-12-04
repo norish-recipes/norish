@@ -9,6 +9,7 @@ import type { Page } from "@playwright/test";
 import type { OfflineHarness } from "./fixture";
 import { readDevicePreferences, setDevicePreferences } from "../harness/device-preferences";
 import { readOfflineStore } from "../harness/offline-store";
+import { callTrpc } from "../harness/trpc";
 import {
   expect,
   persistedReadsHold,
@@ -545,6 +546,37 @@ test("offline, typed foods and Add to pantry join the Pantry queued, and sync wh
   await expect(page.getByRole("dialog", { name: "warm set oats" })).toBeVisible();
   await page.getByRole("button", { name: "Close panel" }).click();
   await expect(page.getByRole("button", { name: SEEDED_RECIPE_LINE, exact: true })).toBeVisible();
+});
+
+test("offline, Remove from the Pantry and Save leaves it at once, and syncs when back", async () => {
+  const name = "warm set oats";
+  const serverNames = async () =>
+    (
+      await callTrpc<{ name: string }[]>(
+        offline.baseURL,
+        await offline.context.cookies(),
+        "pantry.list"
+      )
+    ).map((food) => food.name);
+
+  expect(await serverNames()).toContain(name);
+  await offline.transition("stopped");
+  await page.goto("/groceries/pantry");
+  await page.getByRole("button", { name, exact: true }).click();
+  const panel = page.getByRole("dialog", { name });
+
+  await panel.getByTestId("pantry-food-keep").getByRole("button", { name: "Remove" }).click();
+  await panel.getByTestId("pantry-food-save").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator(`[data-pantry-ingredient="${name}"]`)).toHaveCount(0);
+  await expect
+    .poll(async () => (await readOutbox(page)).map(({ path }) => path))
+    .toEqual(["pantry.remove"]);
+
+  await offline.transition("live");
+  await page.goto("/");
+  await expect.poll(() => readOutbox(page), { timeout: 30_000 }).toHaveLength(0);
+  await expect.poll(serverNames).not.toContain(name);
 });
 
 /**

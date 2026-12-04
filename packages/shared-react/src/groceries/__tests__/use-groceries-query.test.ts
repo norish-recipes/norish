@@ -271,7 +271,10 @@ describe("the list's selects", () => {
   it("answers null for a Pantry food's lines until the list has loaded", () => {
     const milkFood = createMockPantryIngredient({ ingredientId: "i-milk", name: "milk" });
     queryClient.removeQueries({ queryKey: mockQueryKey });
-    mockQueryOptions.mockReturnValue({ queryKey: mockQueryKey, queryFn: () => new Promise(() => {}) });
+    mockQueryOptions.mockReturnValue({
+      queryKey: mockQueryKey,
+      queryFn: () => new Promise(() => {}),
+    });
     const { result } = renderCounted(() => useLinesOnTheList(milkFood), queryClient);
 
     expect(result.current).toBeNull();

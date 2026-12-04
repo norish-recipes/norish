@@ -1,8 +1,8 @@
 /** The Pantry food panel's content outlives the slide-away, so each opening must start clean. */
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { PantryFoodPanel } from "@/features/groceries/components/pantry/pantry-food-panel";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";

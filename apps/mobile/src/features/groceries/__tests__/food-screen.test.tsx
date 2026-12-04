@@ -7,12 +7,14 @@ const store = vi.hoisted(() => {
   const listeners = new Set<() => void>();
   const state = {
     items: [] as { id: string; ingredientId: string; name: string; localeNames: object }[],
+    onList: true,
   };
 
   return {
     state,
     back: vi.fn(),
     saved: vi.fn(),
+    put: vi.fn(),
     subscribe: (listener: () => void) => {
       listeners.add(listener);
 
@@ -102,16 +104,17 @@ vi.mock("@norish/shared-react/groceries", async () => {
     // The draft's own logic is tested with the hook; this keeps its shape.
     usePantryFoodDraft: () => {
       const [keep, setKeep] = useState(true);
-      const [inGroceries, setInGroceries] = useState(true);
+      const [inGroceries, setInGroceries] = useState(store.state.onList);
 
       return {
         keep,
         inGroceries,
-        dirty: !keep || !inGroceries,
+        dirty: !keep || inGroceries !== store.state.onList,
         setKeep,
         setInGroceries,
         save: () => {
           store.saved({ keep, inGroceries });
+          if (inGroceries && !store.state.onList) store.put("p1");
           if (!keep) store.remove("p1");
         },
       };
@@ -129,6 +132,8 @@ describe("the food sheet", () => {
   beforeEach(() => {
     store.back.mockClear();
     store.saved.mockClear();
+    store.put.mockClear();
+    store.state.onList = true;
     store.state.items = [{ id: "p1", ingredientId: "i1", name: "Salt", localeNames: {} }];
   });
 
@@ -172,6 +177,18 @@ describe("the food sheet", () => {
 
     expect(store.saved).toHaveBeenCalledTimes(1);
     expect(store.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts the food in groceries when Add on Not in groceries is saved", () => {
+    store.state.onList = false;
+    render(<FoodScreen />);
+    expect(screen.getByText("groceries.pantry.notInGroceries")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("pantry-food-groceries"));
+    fireEvent.click(screen.getByTestId("pantry-food-confirm"));
+
+    expect(store.saved).toHaveBeenCalledWith({ keep: true, inGroceries: true });
+    expect(store.put).toHaveBeenCalledTimes(1);
   });
 
   it("calls no mutation when Close follows Remove", () => {

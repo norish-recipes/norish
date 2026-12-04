@@ -272,6 +272,28 @@ test("Remove on groceries and Save clears every unchecked line of the food", asy
   await expect.poll(() => readPantryNames(stack)).toEqual(["garlic", "olive oil"]);
 });
 
+test("Add on groceries and Save puts exactly one line of the food on the list", async () => {
+  const lines = async () => (await readGroceries(stack)).filter((g) => g.name === "garlic");
+  const panel = await openFood("garlic");
+  const row = panel.getByTestId("pantry-food-groceries");
+
+  await expect(row).toContainText("Not in groceries");
+  await row.getByRole("button", { name: "Add" }).click();
+  await panel.getByTestId("pantry-food-save").dblclick();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await expect.poll(lines).toHaveLength(1);
+  await expect(keptRow("garlic").getByTestId("on-the-list")).toBeVisible();
+  expect(await lines()).toHaveLength(1);
+
+  // The next test starts with garlic off the list again.
+  const again = await openFood("garlic");
+
+  await again.getByTestId("pantry-food-groceries").getByRole("button", { name: "Remove" }).click();
+  await again.getByTestId("pantry-food-save").click();
+  await expect.poll(async () => (await lines()).filter((g) => !g.isDone)).toHaveLength(0);
+});
+
 test("adding a recipe teaches the Pantry a staple, and a kept line on the list says so", async () => {
   await openPantry();
   await keptRow("olive oil").getByRole("button", { name: "Add to groceries" }).click();
