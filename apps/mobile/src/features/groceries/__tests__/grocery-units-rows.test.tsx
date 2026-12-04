@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { GroceryDto } from "@norish/shared/contracts";
 import defaultUnits from "@norish/config/units.default.json";
 import { groupGroceriesByIngredient } from "@norish/shared/lib/grocery-grouping";
-import { parseGroceryLine } from "@norish/shared/lib/ingredient-line";
+import { libraryUnitId, parseGroceryLine, storedUnit } from "@norish/shared/lib/ingredient-line";
 
 vi.mock("react-native", async () => {
   const { createElement } = await import("react");
@@ -81,5 +81,29 @@ describe("grocery units on the list", () => {
 
     expect(groups).toHaveLength(1);
     expect(groups[0]!.totalAmount).toBe(3);
+  });
+
+  it("groups a unit neither the map nor the parser knows across its cases", () => {
+    expect([storedUnit("Trays", units), libraryUnitId("Trays")]).toEqual(["Trays", null]);
+
+    const groups = groupsOf([
+      row("a", { name: "eggs", amount: 2, unit: "Trays" }),
+      row("b", { name: "eggs", amount: 1, unit: "trays" }),
+    ]);
+
+    expect(groups).toHaveLength(1);
+    const { getByTestId } = render(
+      <GroupRow
+        group={groups[0]!}
+        open={false}
+        store={null}
+        subline={null}
+        onEdit={noop}
+        onToggle={noop}
+        onToggleOpen={noop}
+      />
+    );
+
+    expect(getByTestId("grocery-row").textContent).toMatch(/^3 trays eggs/i);
   });
 });

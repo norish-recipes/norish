@@ -13,7 +13,7 @@ import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { GroceryDto } from "@norish/shared/contracts";
 import defaultUnits from "@norish/config/units.default.json";
 import { groupGroceriesByIngredient } from "@norish/shared/lib/grocery-grouping";
-import { parseGroceryLine } from "@norish/shared/lib/ingredient-line";
+import { libraryUnitId, parseGroceryLine, storedUnit } from "@norish/shared/lib/ingredient-line";
 
 vi.mock("@norish/shared-react/config", async () => {
   const { default: units } = await import("@norish/config/units.default.json");
@@ -76,5 +76,17 @@ describe("grocery units on the list", () => {
 
   it("groups Packs with packs", () => {
     expect(draw([typed("a", "2 Packs chips"), typed("b", "1 packs chips")])).toHaveLength(1);
+  });
+
+  it("groups a unit neither the map nor the parser knows across its cases", () => {
+    expect([storedUnit("Trays", units), libraryUnitId("Trays")]).toEqual(["Trays", null]);
+
+    const rows = draw([
+      row("a", { name: "eggs", amount: 2, unit: "Trays" }),
+      row("b", { name: "eggs", amount: 1, unit: "trays" }),
+    ]);
+
+    expect(rows).toHaveLength(1);
+    expect(screen.getByTestId("grocery-row")).toHaveTextContent(/^3 trays\s*eggs/i);
   });
 });
