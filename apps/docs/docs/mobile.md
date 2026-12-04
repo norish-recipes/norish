@@ -10,7 +10,7 @@ sidebar_position: 4
 
 ## Connect to your server
 
-Enter your server address and tap **Connect**. Examples uri's: `https://demo.norish.app` or `http://localhost:3000`.
+Enter your server address and tap **Connect**. Example addresses: `https://demo.norish.app` or `http://localhost:3000`.
 
 ![Server address screen with a field and Connect button](/img/screenshots/mobile-server-address.png)
 
@@ -26,7 +26,6 @@ name on the bottom of the sign-in screen.
 If you see **Update your server**, ask your administrator to update the server version.
 
 ![Update your server screen showing the installed and required versions](/img/screenshots/mobile-update-your-server.png)
-
 
 ## Widgets
 

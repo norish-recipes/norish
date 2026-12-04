@@ -18,7 +18,7 @@ description: Core server settings, the encryption key, health checks, networking
 
 ## Master key
 
-The master key is used encrypt PI2 data. Leave `MASTER_KEY` unset or blank to generate a
+The master key is used to encrypt personal data. Leave `MASTER_KEY` unset or blank to generate a
 key at `<UPLOADS_DIR>/.norish/master-key.json` on first start. Manually setting a master key can be done via
 `MASTER_KEY` env variable. A key set for the first time, or a new rotation key, must be
 base64; generate one with `openssl rand -base64 32`.

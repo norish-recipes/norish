@@ -32,6 +32,9 @@ services:
       # TRUSTED_ORIGINS:http://192.168.1.100:3000,https://norish.example.com  # Additional trusted origins, comma separated. Useful when behind a proxy or using multiple domains.
       # TRUSTED_PROXIES: 173.245.48.0/20,10.0.0.2 # Reverse proxy IPs or CIDR ranges, comma separated. Needed behind more than one proxy.
       # DEMO_MODE: true # Enable a public Demo Instance
+      # SCHEDULER_CRON: "0 0 * * *" # When the nightly tasks run, as a cron pattern in the server's TZ
+      # ARCHIVE_MAX_FILES: 50000 # Most files a recipe archive import may contain
+      # ARCHIVE_MAX_UNPACKED_BYTES: 2147483648 # Most bytes a recipe archive import may unpack to (2 GB)
 
       # ─────────────────────────────────────────────────────────────────────────
       # FIRST USER SETUP
