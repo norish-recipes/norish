@@ -363,8 +363,9 @@ describe("spelling keys", () => {
     expect(sameFood("broccolini", "broccoli", phrases, wholeFoodKey)).toBe(false);
   });
 
-  it("ends no English possessive at its folded s: lamb's lettuce has no note", () => {
+  it("ends no English possessive at its folded s: lamb's lettuce and e.v. olive oil have no note", () => {
     expect(noteAt(["lamb", "s", "lettuce"], phrases)).toBe(-1);
+    expect(noteAt(["e", "v", "olive", "oil"], phrases)).toBe(-1);
   });
 
   it.each(SPELLING_CASES)("offline, a Pantry %j covers a line %j: %s", (pantry, line, covered) => {

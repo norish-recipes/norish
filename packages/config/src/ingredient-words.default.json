@@ -1138,7 +1138,7 @@
     "together": ["i", "&", "+"],
     "alternatives": ["nebo", "či", "a/nebo", "/"],
     "connectors": ["z", "ze"],
-    "endsBefore": ["na", "do", "v", "ve", "se", "ke", "pro", "přibližně", "asi"],
+    "endsBefore": ["na", "do", "ve", "se", "ke", "pro", "přibližně", "asi"],
     "notFoods": [
       "a",
       "i",
