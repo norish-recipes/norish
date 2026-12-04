@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, gt, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 
 import type { IngredientRef } from "@norish/db/repositories/ingredient-aliases";
 import type { NamingRow, NamingRows } from "@norish/db/repositories/ingredient-cleanup";
@@ -16,6 +17,7 @@ import {
   recipeImages,
   recipeIngredientFoods,
   recipeIngredients,
+  recipeNutritionEstimates,
   recipes,
   recurringGroceries,
   storeProductLinks,
@@ -24,6 +26,7 @@ import {
   users,
 } from "@norish/db/schema";
 import { entryFold } from "@norish/shared/lib/fold-name";
+import { sharesMoved } from "@norish/shared/lib/recipe-nutrition";
 
 import { assertOwnReferences } from "./household-rows";
 import {
@@ -357,4 +360,197 @@ export async function foldPendingListEntries(): Promise<number> {
   }
 
   return folded;
+}
+
+/** A recipe line as the 0.28 line upgrade reads it, with its recipe's household. */
+export interface StoredRecipeLine {
+  id: string;
+  recipeId: string;
+  householdId: string;
+  name: string;
+  amount: string | null;
+  amountMax: string | null;
+  unit: string | null;
+}
+
+const storedLineColumns = {
+  id: recipeIngredients.id,
+  recipeId: recipeIngredients.recipeId,
+  householdId: recipes.householdId,
+  name: recipeIngredients.name,
+  amount: recipeIngredients.amount,
+  amountMax: recipeIngredients.amountMax,
+  unit: recipeIngredients.unit,
+};
+
+/** Up to `limit` recipe lines after `after`, by recipe and then line, so a recipe's lines come together. */
+export async function listRecipeLinesAfter(
+  after: { recipeId: string; id: string } | null,
+  limit: number
+): Promise<StoredRecipeLine[]> {
+  return await db
+    .select(storedLineColumns)
+    .from(recipeIngredients)
+    .innerJoin(recipes, eq(recipes.id, recipeIngredients.recipeId))
+    .where(
+      after
+        ? or(
+            gt(recipeIngredients.recipeId, after.recipeId),
+            and(eq(recipeIngredients.recipeId, after.recipeId), gt(recipeIngredients.id, after.id))
+          )
+        : undefined
+    )
+    .orderBy(asc(recipeIngredients.recipeId), asc(recipeIngredients.id))
+    .limit(limit);
+}
+
+/** Every line of one recipe, for a recipe with more lines than a batch holds. */
+export async function listRecipeLinesOf(recipeId: string): Promise<StoredRecipeLine[]> {
+  return await db
+    .select(storedLineColumns)
+    .from(recipeIngredients)
+    .innerJoin(recipes, eq(recipes.id, recipeIngredients.recipeId))
+    .where(eq(recipeIngredients.recipeId, recipeId))
+    .orderBy(asc(recipeIngredients.id));
+}
+
+/** A line's new text, written only while the row still holds `before`; `moves` re-keys its AI shares. */
+export interface UpgradedRecipeLine {
+  before: StoredRecipeLine;
+  name: string;
+  unit: string | null;
+  amountMax: string | null;
+  moves: ReadonlyArray<readonly [from: string, to: string]>;
+}
+
+/** The value a column holds, null included. */
+const holds = (column: AnyPgColumn, value: string | null) =>
+  value === null ? isNull(column) : eq(column, value);
+
+/**
+ * Write each line's name, unit and upper amount where the row still holds what was read, raise each
+ * written recipe's version once, and move its lines' AI shares to their new keys. Answers the ids written.
+ */
+export async function writeUpgradedRecipeLines(
+  lines: readonly UpgradedRecipeLine[]
+): Promise<string[]> {
+  if (lines.length === 0) return [];
+
+  return await db.transaction(async (tx) => {
+    const written: UpgradedRecipeLine[] = [];
+
+    for (const line of lines) {
+      const { before } = line;
+      const updated = await tx
+        .update(recipeIngredients)
+        .set({ name: line.name, unit: line.unit, amountMax: line.amountMax })
+        .where(
+          and(
+            eq(recipeIngredients.id, before.id),
+            eq(recipeIngredients.name, before.name),
+            holds(recipeIngredients.unit, before.unit),
+            holds(recipeIngredients.amount, before.amount),
+            holds(recipeIngredients.amountMax, before.amountMax)
+          )
+        )
+        .returning({ id: recipeIngredients.id });
+
+      if (updated.length > 0) written.push(line);
+    }
+
+    const recipeIds = [...new Set(written.map((line) => line.before.recipeId))];
+
+    if (recipeIds.length === 0) return [];
+    const versions = await tx
+      .select({ id: recipes.id, version: recipes.version })
+      .from(recipes)
+      .where(inArray(recipes.id, recipeIds))
+      .for("update");
+
+    for (const { id, version } of versions) {
+      await tx
+        .update(recipes)
+        .set({ version: version + 1 })
+        .where(eq(recipes.id, id));
+    }
+
+    const moves = new Map<string, Map<string, string>>();
+
+    for (const line of written) {
+      const recipeMoves = moves.get(line.before.recipeId) ?? new Map<string, string>();
+
+      for (const [from, to] of line.moves) if (from !== to) recipeMoves.set(from, to);
+      if (recipeMoves.size > 0) moves.set(line.before.recipeId, recipeMoves);
+    }
+    if (moves.size > 0) {
+      const estimates = await tx
+        .select({
+          recipeId: recipeNutritionEstimates.recipeId,
+          lines: recipeNutritionEstimates.lines,
+        })
+        .from(recipeNutritionEstimates)
+        .where(inArray(recipeNutritionEstimates.recipeId, [...moves.keys()]))
+        .for("update");
+
+      for (const { recipeId, lines: shares } of estimates) {
+        const moved = sharesMoved(shares, moves.get(recipeId)!);
+
+        if (moved) {
+          await tx
+            .update(recipeNutritionEstimates)
+            .set({ lines: moved })
+            .where(eq(recipeNutritionEstimates.recipeId, recipeId));
+        }
+      }
+    }
+
+    return written.map((line) => line.before.id);
+  });
+}
+
+/** The tables whose rows store a grocery's unit. */
+const unitTables = { groceries, recurring: recurringGroceries } as const;
+
+export type UnitTable = keyof typeof unitTables;
+
+/** Up to `limit` rows with a unit after `afterId`, by id. */
+export async function listUnitsAfter(
+  table: UnitTable,
+  afterId: string | null,
+  limit: number
+): Promise<Array<{ id: string; unit: string }>> {
+  const rows = unitTables[table];
+  const found = await db
+    .select({ id: rows.id, unit: rows.unit })
+    .from(rows)
+    .where(and(isNotNull(rows.unit), afterId ? gt(rows.id, afterId) : undefined))
+    .orderBy(asc(rows.id))
+    .limit(limit);
+
+  return found.flatMap(({ id, unit }) => (unit === null ? [] : [{ id, unit }]));
+}
+
+/** Write each row's unit where it still holds the unit read. Answers how many were written. */
+export async function writeUpgradedUnits(
+  table: UnitTable,
+  units: ReadonlyArray<{ id: string; before: string; unit: string }>
+): Promise<number> {
+  if (units.length === 0) return 0;
+  const rows = unitTables[table];
+
+  return await db.transaction(async (tx) => {
+    let written = 0;
+
+    for (const { id, before, unit } of units) {
+      const updated = await tx
+        .update(rows)
+        .set({ unit })
+        .where(and(eq(rows.id, id), eq(rows.unit, before)))
+        .returning({ id: rows.id });
+
+      written += updated.length;
+    }
+
+    return written;
+  });
 }

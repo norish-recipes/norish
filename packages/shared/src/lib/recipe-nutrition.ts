@@ -404,6 +404,25 @@ export function rekeyedShares<S extends EstimatedLine>(
   return changed ? [...byKey.values()] : null;
 }
 
+/** Stored shares under the keys their lines moved to (`moves`, old key to new); two that meet add up.
+ * Null when none moved. */
+export function sharesMoved<S extends EstimatedLine>(
+  shares: readonly S[],
+  moves: ReadonlyMap<string, string>
+): S[] | null {
+  if (!shares.some((share) => moves.has(share.key))) return null;
+  const byKey = new Map<string, S>();
+
+  for (const share of shares) {
+    const key = moves.get(share.key) ?? share.key;
+    const earlier = byKey.get(key);
+
+    byKey.set(key, earlier ? addedShares(earlier, share) : { ...share, key });
+  }
+
+  return [...byKey.values()];
+}
+
 /** Two shares of one line as one: every number added. */
 function addedShares<S extends EstimatedLine>(a: S, b: S): S {
   const extras = { ...a.extras };
