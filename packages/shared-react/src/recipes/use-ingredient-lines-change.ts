@@ -8,8 +8,6 @@ import type { IngredientRow } from "./recipe-editor-rows";
 import { useUnitsQuery } from "../config";
 import { ingredientRowsToLines } from "./recipe-editor-rows";
 
-const PARSE_DELAY_MS = 300;
-
 type Editor = {
   rows: IngredientRow[];
   units: UnitsMap;
@@ -20,8 +18,8 @@ type Editor = {
 const parseRows = ({ rows, units, systemUsed, onChange }: Editor) =>
   onChange(ingredientRowsToLines(rows, units, systemUsed));
 
-/** Hands an editor's rows on as lines. A delayed parse reads the rows and units current when it
- * runs, and when the units map arrives or changes the typed rows are parsed again with it. */
+/** Hands an editor's rows on as lines, re-parsing typed rows when the units map arrives or
+ * changes. */
 export function useIngredientLinesChange(
   rows: IngredientRow[],
   systemUsed: MeasurementSystem,
@@ -29,11 +27,6 @@ export function useIngredientLinesChange(
 ) {
   const { units } = useUnitsQuery();
   const latestRef = useRef<Editor>({ rows, units, systemUsed, onChange });
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cancel = () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = null;
-  };
 
   useEffect(() => {
     latestRef.current = { rows, units, systemUsed, onChange };
@@ -48,24 +41,11 @@ export function useIngredientLinesChange(
     ) {
       return;
     }
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = null;
     parseRows(editor);
   }, [units]);
 
-  /** Parses `next` now, dropping any pending delayed parse. */
-  const emit = (next: IngredientRow[]) => {
-    cancel();
-    parseRows({ rows: next, units, systemUsed, onChange });
-  };
-  /** Parses the editor's rows once typing pauses, as they stand then. */
-  const emitLater = () => {
-    cancel();
-    timerRef.current = setTimeout(() => {
-      timerRef.current = null;
-      parseRows(latestRef.current);
-    }, PARSE_DELAY_MS);
-  };
+  /** Parses `next` now with the current units map. */
+  const emit = (next: IngredientRow[]) => parseRows({ rows: next, units, systemUsed, onChange });
 
-  return { units, emit, emitLater };
+  return { units, emit };
 }

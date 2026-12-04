@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import defaultUnits from "@norish/config/units.default.json";
@@ -42,10 +42,6 @@ function setup(rows: IngredientRow[]) {
 }
 
 describe("useIngredientLinesChange", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it("parses a row typed while the units load again once they have, once", () => {
     query.now = { units: {}, isLoading: true };
     const rows = typed("2 Tassen Mehl");
@@ -92,36 +88,6 @@ describe("useIngredientLinesChange", () => {
     expect(onChange).toHaveBeenLastCalledWith([
       expect.objectContaining({ amount: 3, unit: "cup", ingredientName: "Zucker" }),
     ]);
-  });
-
-  it("runs a delayed parse with the rows and map current when it fires", () => {
-    vi.useFakeTimers();
-    query.now = { units: {}, isLoading: true };
-    const older = typed("2 Tassen Mehl");
-    const newer = typed("3 Tassen Zucker");
-    const { result, rerender, onChange } = setup(older);
-
-    act(() => result.current.emitLater());
-    rerender({ rows: newer });
-    query.now = { units: defaultUnits as UnitsMap, isLoading: false };
-    rerender({ rows: newer });
-    act(() => vi.advanceTimersByTime(300));
-    expect(onChange).toHaveBeenLastCalledWith([
-      expect.objectContaining({ amount: 3, unit: "cup", ingredientName: "Zucker" }),
-    ]);
-  });
-
-  it("drops a pending delayed parse once the rows are parsed now", () => {
-    vi.useFakeTimers();
-    query.now = { units: defaultUnits as UnitsMap, isLoading: false };
-    const rows = typed("2 cups flour");
-    const { result, rerender, onChange } = setup(seedIngredientRows([], (unit) => unit ?? ""));
-
-    rerender({ rows });
-    act(() => result.current.emitLater());
-    act(() => result.current.emit(rows));
-    act(() => vi.advanceTimersByTime(300));
-    expect(onChange).toHaveBeenCalledTimes(1);
   });
 
   it("leaves rows nobody typed as they were", () => {
