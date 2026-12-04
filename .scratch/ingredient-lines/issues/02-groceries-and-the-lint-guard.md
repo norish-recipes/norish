@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] These call the module and store its unit id:
   - server `groceries.ts` and `recurring.ts`;
