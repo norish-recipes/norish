@@ -182,7 +182,18 @@ describe("fromOlderRelease", () => {
       stored(150, "gram", "CHERRYTOMATEN"),
     ],
     ["a shop word only resolveUnit knows", stored(1, null, "ltr Milch"), stored(1, "ltr", "Milch")],
+    ['one "of"', stored(1, null, "can of chickpeas"), stored(1, "can", "chickpeas")],
     ["n. B. Salz", stored(null, null, "n. B. Salz"), stored(null, "to_taste", "Salz")],
+    [
+      "Messerspitze Muskat",
+      stored(null, null, "Messerspitze Muskat"),
+      stored(null, "knife_tip", "Muskat"),
+    ],
+    [
+      'a vague unit and one "of"',
+      stored(null, null, "handful of spinach"),
+      stored(null, "handful", "spinach"),
+    ],
     ["el", stored(2, "el", "Öl"), stored(2, "tablespoon", "Öl")],
     [
       "EL Öl (0,5 l) keeps its comma",
@@ -212,9 +223,36 @@ describe("fromOlderRelease", () => {
     ["a line break", stored(1, null, "EL Öl\nund mehr")],
     ["a unit the map can't place", stored(2, "Trays", "eggs")],
     ["an amount alone", stored(1, null, "EL")],
+    ["a fraction the amount would lose: /2", stored(1, null, "/2 TL Salz")],
+    ["a fraction the amount would lose: 1/2", stored(1, null, "1/2 TL Salz")],
+    ["a fraction the amount would lose: ½", stored(1, null, "½ TL Salz")],
+    ["a reversed range", stored(2, null, "-1 EL Öl")],
+    ["words between unit and food", stored(2, null, "cloves, whole")],
+    ["a food that is only punctuation", stored(1, null, "g .")],
+    ["a bare multi-word unit", stored(1, null, "c. de chá")],
+    ["a first word the parse didn't read as the unit: el", stored(1, null, "el gehäuft")],
+    ["a first word the parse didn't read as the unit: gr.", stored(1, null, "gr. Tasse")],
+    ["a vague line that opens with a number", stored(null, null, "0 n. B. Salz")],
+    ["a vague line that is a heading", stored(null, null, "n. B. Soße:")],
+    ["a range before a measure word the map lacks", stored(1, null, "-2 ltr Milch")],
     ["a range, which only this release stores", { ...stored(2, null, "ml 300ml"), amountMax: 300 }],
   ])("leaves %s alone", (_case, line) => {
     expect(fromOlderRelease(line, units)).toBe(line);
+  });
+
+  it("leaves a vague unit the instance's map lacks", () => {
+    const { pinch: _pinch, ...withoutPinch } = units;
+    const line = stored(null, null, "Prise Salz");
+
+    expect(fromOlderRelease(line, units)).toEqual(stored(null, "pinch", "Salz"));
+    expect(fromOlderRelease(line, withoutPinch)).toBe(line);
+  });
+
+  it("leaves a unit the instance's map lacks", () => {
+    const { can: _can, ...withoutCan } = units;
+    const line = stored(1, null, "can of chickpeas");
+
+    expect(fromOlderRelease(line, withoutCan)).toBe(line);
   });
 
   it("maps an old unit id, and keeps one the map can't place", () => {

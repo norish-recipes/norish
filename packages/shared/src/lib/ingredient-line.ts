@@ -5,7 +5,7 @@ import type { FlatUnitsMap, UnitsMap } from "@norish/config/zod/server-config";
 import type { MeasurementSystem } from "@norish/shared/contracts";
 
 import type { MultiWordUnit } from "./unit-localization";
-import { foldName } from "./fold-name";
+import { isIngredientHeading, lineNamesNoFood } from "./ingredient-text";
 import { RANGE_WORDS_BY_LANGUAGE } from "./range-words";
 import { VAGUE_UNITS } from "./spelling-keys";
 import {
@@ -47,13 +47,38 @@ function headingOrName({ description, isGroupHeader, quantity }: ParsedText): st
   return isHeading ? `# ${description.replace(/^#+/, "").replace(/:$/, "").trim()}` : description;
 }
 
-function toLine(parsed: ParsedText, units: UnitsMap): IngredientLine {
-  return {
+function toLine(parsed: ParsedText, units: UnitsMap, headings = true): IngredientLine {
+  const line = {
     amount: parsed.quantity ?? null,
     amountMax: rangeTop(parsed.quantity, parsed.amountMax),
     unit: storedUnit(parsed.unitOfMeasure, units),
-    name: headingOrName(parsed),
+    name: headings ? headingOrName(parsed) : parsed.description,
   };
+
+  return line.amount != null && line.unit == null ? withLeadingMeasure(line, units) : line;
+}
+
+/** "150 ltr Milch": a first word naming a mass or volume the map lacks, as written, is the unit. */
+function withLeadingMeasure(line: IngredientLine, units: UnitsMap): IngredientLine {
+  const text = line.name.trim();
+  const at = text.search(/\s/);
+  const word = at < 0 ? text : text.slice(0, at);
+  const rest = at < 0 ? "" : text.slice(at).trimStart();
+
+  return measureBeyondMap(word, units) && /^[\p{L}\p{N}(]/u.test(rest)
+    ? { ...line, unit: word, name: rest }
+    : line;
+}
+
+/** A word naming a mass or volume (`resolveUnit`) that the units map has no entry for: "ltr". */
+function measureBeyondMap(word: string, units: UnitsMap): boolean {
+  const family = resolveUnit(word)?.family;
+
+  return (
+    (family === "mass" || family === "volume") &&
+    !/\s/.test(word) &&
+    !Object.hasOwn(units, storedUnit(word, units) ?? "")
+  );
 }
 
 /** A unit word as stored: the map's id, then the parser's id when the map has it, else the word. */
@@ -115,7 +140,7 @@ export function parseIngredientLine(text: string, units: UnitsMap): IngredientLi
 export function parseGroceryLine(text: string, units: UnitsMap): IngredientLine | null {
   const [parsed] = parseIngredientWithDefaults([text], units);
 
-  return parsed ? { ...toLine(parsed, units), name: parsed.description } : null;
+  return parsed ? toLine(parsed, units, false) : null;
 }
 
 /** Text edited from `line`: a unit the map doesn't know stays the line's while the text still
@@ -158,26 +183,28 @@ export type StoredLine = Pick<IngredientLine, "amount" | "unit" | "name"> & {
 };
 
 /**
- * A line an older release stored, as this release stores it: a unit left in the name beside an
- * amount ("1 | – | EL Öl"), a vague unit with none ("n. B. Salz"), or an old unit id (`el`) moves to
- * the unit. A unit the map doesn't know, a heading or a line break leaves the line as it is.
+ * A line an older release stored, as this release stores it: a unit at the front of the name moves
+ * to the unit, an old unit id to today's; anything the split doesn't prove is left as it is.
  */
 export function fromOlderRelease<L extends StoredLine>(line: L, units: UnitsMap): L {
   const { amount, unit, name } = line;
 
   // A range is stored only by this release.
-  if (line.amountMax != null || isIngredientHeadingText(name) || /[\r\n]/.test(name)) return line;
+  if (line.amountMax != null || isIngredientHeading(name) || /[\r\n]/.test(name)) return line;
   if (unit) {
     const id = unitFromOlderRelease(unit, units);
 
     return id === unit ? line : { ...line, unit: id };
   }
+  const read =
+    amount != null && Number.isFinite(amount)
+      ? unitFromParse(line, units)
+      : vagueUnitFromParse(line, units);
 
-  return (
-    (amount != null && Number.isFinite(amount)
-      ? (unitFromParse(line, units) ?? unitFromLeadingWord(line, units))
-      : vagueUnitFromParse(line, units)) ?? line
-  );
+  return read &&
+    lineNamesNoFood({ text: name, amount }) === lineNamesNoFood({ text: read.name, amount })
+    ? read
+    : line;
 }
 
 /** A stored unit as this release stores it: an old id or word (`el`, "EL") as the map's id, where
@@ -192,62 +219,82 @@ export function unitFromOlderRelease(unit: string | null, units: UnitsMap): stri
     : unit;
 }
 
-/** "# Title", the stored heading; kept here so the module needs no reader of stored lines. */
-function isIngredientHeadingText(name: string): boolean {
-  return name.trim().startsWith("#");
-}
+/**
+ * The food of a stored name written as [range remnant][unit words][ "of"][food], where the unit
+ * words read as `unit` and the food is the parse's; null for any other shape.
+ */
+function foodAfterUnit(
+  name: string,
+  { unit, food, range }: { unit: string; food: string; range: boolean },
+  units: UnitsMap
+): string | null {
+  const text = name.trim();
+  const remnant = RANGE_REMNANT.exec(` ${text}`);
 
-/** The line's own words after its unit (and range), where they read as the parse's food; else
- * the parse's food. */
-function ownWords(name: string, parsedName: string): string {
-  const food = foldName(withDecimalPoints(parsedName));
-  const words = name.trim().split(/\s+/);
+  if (!!remnant !== range) return null;
+  const rest = remnant ? text.slice(remnant[0].length - 1) : text;
+  const words = [...rest.matchAll(/\S+/g)];
+  const same = (at: number) => {
+    const own = rest.slice(words[at]!.index).trim();
+
+    return /^[\p{L}\p{N}(]/u.test(own) && collapsed(own) === collapsed(food) ? own : null;
+  };
 
   for (let count = 1; count < words.length; count++) {
-    const rest = words.slice(count).join(" ");
+    const written = words
+      .slice(0, count)
+      .map(([word]) => word)
+      .join(" ");
 
-    if (foldName(withDecimalPoints(rest)) === food) return rest;
+    if (written !== unit && storedUnit(written, units) !== unit) continue;
+    const of = /^of$/i.test(words[count]![0]) && count + 1 < words.length ? same(count + 1) : null;
+
+    return same(count) ?? of;
   }
 
-  return parsedName.replace(/\s+/g, " ").trim();
+  return null;
 }
 
-const withDecimalPoints = (text: string) => text.replace(/(\d),(\d)/g, "$1.$2");
+const collapsed = (text: string) => withDecimalPoints(text).replace(/\s+/g, " ").trim();
 
-/** "1 | – | EL Austernsauce": the parse of amount and name, where it finds a unit of the map. */
+/** "1 | – | EL Austernsauce": the parse of amount and name, where the name splits as written. */
 function unitFromParse<L extends StoredLine>(line: L, units: UnitsMap): L | null {
   const read = parseIngredientLine(`${line.amount} ${line.name}`, units);
-  const food = read?.name.replace(/\s+/g, " ").trim();
 
-  if (!read?.unit || !food || !Object.hasOwn(units, read.unit)) return null;
+  if (!read?.unit || read.amount !== line.amount) return null;
+  // A measure word the map lacks was read only at the very front ("ltr Milch", not "-2 ltr Milch").
+  if (
+    !Object.hasOwn(units, read.unit) &&
+    !(read.amountMax == null && measureBeyondMap(read.unit, units))
+  ) {
+    return null;
+  }
+  const name = foodAfterUnit(
+    line.name,
+    { unit: read.unit, food: read.name, range: read.amountMax != null },
+    units
+  );
 
-  return {
-    ...line,
-    amountMax: rangeTop(line.amount, read.amountMax),
-    unit: read.unit,
-    name: ownWords(line.name, read.name),
-  };
-}
-
-/** "150 | – | ltr Milch": a first word naming a mass or volume, as nutrition read it. */
-function unitFromLeadingWord<L extends StoredLine>(line: L, units: UnitsMap): L | null {
-  const [first = "", ...rest] = line.name.trim().split(/\s+/);
-  const family = resolveUnit(first)?.family;
-
-  if ((family !== "mass" && family !== "volume") || rest.length === 0) return null;
-
-  return { ...line, unit: storedUnit(first, units), name: rest.join(" ") };
+  return name ? { ...line, amountMax: read.amountMax, unit: read.unit, name } : null;
 }
 
 /** "n. B. Salz": a unit that needs no amount, at the front of a line that has none. */
 function vagueUnitFromParse<L extends StoredLine>(line: L, units: UnitsMap): L | null {
   const read = parseIngredientLine(line.name, units);
 
-  if (!read?.unit || read.amount != null || !VAGUE_UNITS.has(read.unit) || !read.name.trim()) {
+  if (
+    !read?.unit ||
+    read.amount != null ||
+    !VAGUE_UNITS.has(read.unit) ||
+    !Object.hasOwn(units, read.unit) ||
+    /^\s*[\d¼-¾⅐-⅞]/u.test(line.name) ||
+    isIngredientHeading(read.name)
+  ) {
     return null;
   }
+  const name = foodAfterUnit(line.name, { unit: read.unit, food: read.name, range: false }, units);
 
-  return { ...line, unit: read.unit, name: ownWords(line.name, read.name) };
+  return name ? { ...line, unit: read.unit, name } : null;
 }
 
 /** The parser's own id for a unit word the units map may not know ("qt" is "quart"), or null. */
@@ -371,7 +418,7 @@ function parseLine(
   multiWordUnits: readonly MultiWordUnit[]
 ): Ingredient[] {
   // Normalize comma decimals to periods (European format => US format)
-  const normalizedLine = text.replace(/(\d),(\d)/g, "$1.$2").replace(SLASH_NUMBERS, slashRange);
+  const normalizedLine = withDecimalPoints(text).replace(SLASH_NUMBERS, slashRange);
   const collapsed = withMultiWordUnitCollapsed(normalizedLine, multiWordUnits, flatUnits);
 
   // Parse with flattened units
@@ -430,6 +477,9 @@ const RANGE_OPENER = new RegExp(
 
 /** A third amount joined by a range word right after B ("1 bis 2 bis 3 EL Öl"). */
 const TRAILING_WORD_RANGE = new RegExp(`^${RANGE_WORD_SEP}${AMOUNT}`, "iu");
+
+/** A range's remnant at the front of a stored name, after a space: " -2 ", " bis 2 ". */
+const RANGE_REMNANT = new RegExp(`^(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})${AMOUNT}\\s+`, "iu");
 
 /** "a/b" as a line's amount: a fraction, or a range written with a slash ("10/15 pomodorini"). */
 const SLASH_NUMBERS = /^(\d+)\/(\d+)(?![\d/])/;
@@ -496,6 +546,11 @@ function withEveryWord(ingredient: Ingredient, line: string, text: string): Ingr
     !unitOfMeasureID && !AMOUNT_CHAR.test(lastWord.at(-1)!) && !description.endsWith(lastWord);
 
   return dropped ? { ...ingredient, description: `${description} ${lastWord}` } : ingredient;
+}
+
+/** Comma decimals as periods, as the parser reads them. */
+function withDecimalPoints(text: string): string {
+  return text.replace(/(\d),(\d)/g, "$1.$2");
 }
 
 /** A line kept whole: no amount, no unit, its words as the food. */

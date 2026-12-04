@@ -19,7 +19,6 @@ interface FrozenLine {
   stored: { amount: number | null; amountMax: number | null; unit: string | null; name: string };
   read: {
     foodText: string;
-    meaning: string;
     /** The unit `lineFoodText`'s parse of amount and name found, where it parsed. */
     parsedUnit: string | null;
     /** The unit nutrition read: the stored unit's, else `leadingUnitOf`'s. */
@@ -32,7 +31,21 @@ const frozen = FROZEN as FrozenLine[];
 const isMapUnit = (unit: string | null | undefined) => !!unit && Object.hasOwn(units, unit);
 const foodFold = (text: string) => foldName(text.replace(/(\d),(\d)/g, "$1.$2"));
 
-describe("fromOlderRelease reads a stored line as the readers before 0.28 did", () => {
+/** Lines the readers read a unit from that the upgrade leaves alone: their name doesn't split as
+ * written into unit words and a food, or the parse's amount isn't the stored one. */
+const LEFT_ALONE = [
+  [2, "-1 cups milk"],
+  [1, "(14-oz) can tomatoes"],
+  [400, "-500g Mehl"],
+  [1, "-2EL Öl"],
+  [100, "g #foo"],
+  [0, "EL Öl"],
+] as const;
+
+const isLeftAlone = ({ amount, name }: FrozenLine["stored"]) =>
+  LEFT_ALONE.some(([leftAmount, leftName]) => leftAmount === amount && leftName === name);
+
+describe("fromOlderRelease reads a stored line as the readers before 0.28 did, or leaves it", () => {
   it.each(frozen)("$source: $stored.name", ({ stored, read }) => {
     const out = fromOlderRelease(stored, units);
     const words = stored.name.trim().split(/\s+/);
@@ -50,16 +63,20 @@ describe("fromOlderRelease reads a stored line as the readers before 0.28 did", 
         if (read.nutritionUnit) expect(resolveUnit(out.unit)?.id).toBe(read.nutritionUnit);
       }
     } else if (stored.amount !== null) {
-      if (isMapUnit(read.parsedUnit) && read.foodText !== stored.name) {
+      const parsed = isMapUnit(read.parsedUnit) && read.foodText !== stored.name;
+      const measured = !parsed && !!read.nutritionUnit && words.length > 1;
+
+      if (out === stored) {
+        expect(isLeftAlone(stored) || (!parsed && !measured)).toBe(true);
+      } else if (parsed) {
         // The unit the parse read, and the food text it left, in the line's own words.
         expect(out.unit).toBe(read.parsedUnit);
         expect(foodFold(out.name)).toBe(foodFold(read.foodText));
-      } else if (read.nutritionUnit && words.length > 1) {
-        // A first word nutrition read as a mass or volume.
+      } else {
+        // A first word nutrition read as a mass or volume, which the parse now stores.
+        expect(measured).toBe(true);
         expect(resolveUnit(out.unit)?.id).toBe(read.nutritionUnit);
         expect(out.name).toBe(words.slice(1).join(" "));
-      } else {
-        expect(out).toBe(stored);
       }
     } else if (out !== stored) {
       // No amount: only a unit that needs none, read off the front.

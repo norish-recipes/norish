@@ -37,6 +37,11 @@ export const GOLDEN_LINES: GoldenLine[] = [
   { lang: "en", text: "1 teaspoonful salt", line: line(1, "teaspoon", "salt") },
   { lang: "de", text: "2 EL Austernsauce", line: line(2, "tablespoon", "Austernsauce") },
   { lang: "de", text: "1,5 l Milch", line: line(1.5, "liter", "Milch") },
+  // A measure word the map lacks is the unit as written, as nutrition read it before 0.28.
+  { lang: "de", text: "150 ltr Milch", line: line(150, "ltr", "Milch") },
+  { lang: "de", text: "2 lt Wasser", line: line(2, "lt", "Wasser") },
+  { lang: "de", text: "500 mg Salz", line: line(500, "mg", "Salz") },
+  { lang: "de", text: "2 ltr", line: line(2, null, "ltr") },
   { lang: "de", text: "2 Fl. Wein", line: line(2, "bottle", "Wein") },
   { lang: "de", text: "1 kleine Zwiebel", line: line(1, null, "kleine Zwiebel") },
   { lang: "de", text: "n. B. Salz", line: line(null, "to_taste", "Salz") },
