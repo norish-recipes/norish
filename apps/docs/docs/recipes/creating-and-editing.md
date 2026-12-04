@@ -14,15 +14,6 @@ Add photos to the recipe or to a step.
 
 Library search offers Completions below the field and grey text after what you type. Click a Completion or press the forward arrow (→, or ← in right-to-left languages) at the end of the text to fill it. Tab moves focus, and Enter searches what you typed. Library search offers no Completions offline.
 
-## Categories
-
-Under **Tags & Categories**, type a name in **Add a category** and select **Create**.
-Your household can then select it or use it as a filter.
-
-![Drinks added beside the built-in Categories on the recipe form](/img/screenshots/recipe-form-add-category.png)
-
-A category stays on the list until a household member deletes or merges it. Renaming an entry to an existing name merges them. Manage Tags, Cuisines and Categories in [Content](/content).
-
 ## Headings with `#`
 
 Start an ingredient or a step with `#` to make it a heading, like
@@ -54,13 +45,6 @@ Choose **Amount…** on the chip to change the quantity. Tap the chip to remove 
 
 Linked amounts scale with servings. **Link Ingredients to Steps** in the
 recipe menu fills steps that have no links.
-
-## Recipe origin
-
-Set the country, region, cuisines and note in the provenance fields. The
-country flag appears beside the recipe title.
-
-![Editing recipe provenance in the recipe form](/img/screenshots/provenance-form.png)
 
 ## Fill in recipe details with AI
 

@@ -16,62 +16,18 @@ description: Core server settings, the encryption key, health checks, networking
 | `PORT`       | Server port                                                             | `3000`                                 |
 | `VALKEY_URL` | Valkey connection URL (`valkey://` or `valkeys://`) for events and jobs | (required)                             |
 
-## Demo Instance
-
-| Variable    | Description                   | Default |
-| ----------- | ----------------------------- | ------- |
-| `DEMO_MODE` | Enable a public Demo Instance | `false` |
-
-Set `DEMO_MODE: "true"` in the `norish` service's `environment:` in Compose.
-
-A Demo Instance uses one shared member account, `demo@norish.dev`. The login
-form is prefilled. Everyone except a server admin is refused:
-
-- Account and sign-in changes, session revocation, API keys and site auth token changes.
-- CalDAV, joining or leaving a household, transferring administration and household-share invites.
-- Video file uploads, manually running AI enrichment and drawing a food icon.
-
-A Norish archive imports without its embedded videos.
-
-Each visitor IP can make 20 imports and uploads and 300 other changes per hour.
-Set `TRUSTED_PROXIES` to your reverse proxy's IP or range so visitors have
-separate allowances. Without it, everyone behind the proxy shares one allowance.
-Nightly jobs and the boot catalogue refresh do not run.
-
-Copy `tooling/demo/reset.sh` from the repository next to the host's Compose file.
-The Docker image does not include it. Set `COMPOSE_FILE` and `DEMO_SNAPSHOT_DIR`
-to absolute paths, then run `snapshot` on a running instance to save the database
-and uploads. Take the snapshot while nobody is using the instance. Run `restore` to restore them and clear Valkey. The script keeps
-`db.sql` and `uploads.tar` in the snapshot directory. Set `COMPOSE_PROJECT_NAME`
-if needed for your Compose project.
-
-A restore waits up to about five minutes for the app to answer after starting it, and names the failed step if it does not.
-A run exits if another live run holds the lock, and takes over a dead run's lock.
-
-After taking a snapshot, restore it hourly with cron:
-
-```cron
-PATH=/usr/local/bin:/usr/bin:/bin
-0 * * * * COMPOSE_FILE=/opt/norish/docker-compose.yml DEMO_SNAPSHOT_DIR=/opt/norish/demo-snapshot /opt/norish/reset.sh restore >> /opt/norish/reset.log 2>&1
-```
-
 ## Master key
 
-The Master Key protects encrypted data if the database alone is leaked. Norish
-stores it outside the database. Leave `MASTER_KEY` unset or blank to generate a
-key at `<UPLOADS_DIR>/.norish/master-key.json` on first start. To pin a key,
-set `MASTER_KEY`. A key set for the first time, or a new rotation key, must be
-base64; generate one with `openssl rand -base64 32`. A key the instance already
-uses keeps working in its existing form. Back up the database and uploads volume
-together. Run only one Norish process per database.
+The master key is used encrypt PI2 data. Leave `MASTER_KEY` unset or blank to generate a
+key at `<UPLOADS_DIR>/.norish/master-key.json` on first start. Manually setting a master key can be done via 
+`MASTER_KEY` env variable. A key set for the first time, or a new rotation key, must be
+base64; generate one with `openssl rand -base64 32`. 
 
 If the key is wrong or missing, Norish refuses to start and names the missing
 key. Restore `MASTER_KEY` or the uploads volume from a backup. There is no reset.
 If the instance ran under an earlier `MASTER_KEY`, put that key in
-`MASTER_KEY_PREVIOUS` beside the current `MASTER_KEY`.
+`MASTER_KEY_PREVIOUS` beside the current `MASTER_KEY`. This will rotate the key.
 
-Session signing always derives from the Master Key. `BETTER_AUTH_SECRET` and
-`BETTER_AUTH_SECRETS` have no effect.
 
 ### Rotate the master key
 
@@ -83,16 +39,12 @@ automatically, for example with `restart: always` in Compose.
 
 ![Rotate master key confirmation](/img/screenshots/admin-rotate-master-key.png)
 
-For a pinned key, set `MASTER_KEY_PREVIOUS` to the current `MASTER_KEY` and set
+For a manual key, set `MASTER_KEY_PREVIOUS` to the current `MASTER_KEY` and set
 `MASTER_KEY` to a new key. Restart Norish, then remove `MASTER_KEY_PREVIOUS`
-after the rotating start succeeds. After pinning a key on an instance that used
-a generated key, `<UPLOADS_DIR>/.norish/master-key.json` holds a retired key and
-can be deleted; Norish logs its path and never deletes the file itself.
+after the rotating start succeeds. 
 
-On the next start, Norish re-encrypts the data under the new key and ends every
-session on web and mobile. Everyone must sign in again. Share links made before
-0.28 stop working and can only be deleted. API keys keep working. If rotation
-fails, Norish retries it on the next start.
+After pinning a key on an instance that used a generated key, `<UPLOADS_DIR>/.norish/master-key.json` holds a retired key and
+can be deleted.
 
 ## Database
 
