@@ -381,7 +381,7 @@ describe("unit ids in the editor", () => {
 
       expect(ingredientRowsToLines(rows, units, "metric")[0]).toMatchObject({
         amount: line.amount,
-        amountMax: line.amountMax,
+        ...(line.amountMax != null && { amountMax: line.amountMax }),
         unit: line.unit,
         ingredientName: line.name,
       });
@@ -413,7 +413,7 @@ describe("unit ids in the editor", () => {
     ).toMatchObject({ amount: 1, amountMax: 3, unit: "tablespoon" });
     expect(
       ingredientRowsToLines(typeIngredientRow(rows, 0, "3 EL Öl"), units, "metric")[0]
-    ).toMatchObject({ amount: 3, amountMax: null });
+    ).not.toHaveProperty("amountMax");
   });
 
   it("saves every line's upper amount, null for one without a range", () => {

@@ -142,7 +142,8 @@ export function editorIngredientsOf(recipe: FullRecipeDTO): ParsedIngredient[] {
       version: ing.version,
       ingredientName: ing.ingredientName,
       amount: ing.amount,
-      amountMax: ing.amountMax ?? null,
+      // Only a range carries it, so a line without one keeps the shape it always had.
+      ...(ing.amountMax != null && { amountMax: ing.amountMax }),
       unit: ing.unit || null,
       order: ing.order,
       systemUsed: ing.systemUsed,

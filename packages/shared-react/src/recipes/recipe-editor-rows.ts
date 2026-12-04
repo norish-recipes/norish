@@ -133,7 +133,7 @@ export function parseIngredientRow(
     version: row.version,
     ingredientName: line?.name || trimmed,
     amount: line?.amount || null,
-    amountMax: line?.amountMax ?? null,
+    ...(line?.amountMax != null && { amountMax: line.amountMax }),
     unit: line?.unit ?? null,
     order,
     systemUsed,
