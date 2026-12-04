@@ -8,6 +8,7 @@ const store = vi.hoisted(() => {
   const state = {
     items: [] as { id: string; ingredientId: string; name: string; localeNames: object }[],
     onList: true,
+    groceriesKnown: true,
   };
 
   return {
@@ -74,12 +75,14 @@ vi.mock("@/components/pill-button", () => ({
     label,
     testID,
     onPress,
+    disabled,
   }: {
     label: string;
     testID: string;
     onPress: () => void;
+    disabled?: boolean;
   }) => (
-    <button data-testid={testID} onClick={onPress}>
+    <button data-testid={testID} disabled={disabled} onClick={onPress}>
       {label}
     </button>
   ),
@@ -109,6 +112,7 @@ vi.mock("@norish/shared-react/groceries", async () => {
       return {
         keep,
         inGroceries,
+        groceriesKnown: store.state.groceriesKnown,
         dirty: !keep || inGroceries !== store.state.onList,
         setKeep,
         setInGroceries,
@@ -134,6 +138,7 @@ describe("the food sheet", () => {
     store.saved.mockClear();
     store.put.mockClear();
     store.state.onList = true;
+    store.state.groceriesKnown = true;
     store.state.items = [{ id: "p1", ingredientId: "i1", name: "Salt", localeNames: {} }];
   });
 
@@ -148,6 +153,16 @@ describe("the food sheet", () => {
 
     fireEvent.click(screen.getByTestId("pantry-food-groceries"));
     expect(screen.getByText("groceries.pantry.notInGroceries")).toBeTruthy();
+  });
+
+  it("keeps the groceries button off until the list has loaded", () => {
+    store.state.groceriesKnown = false;
+    const { rerender } = render(<FoodScreen />);
+    expect(screen.getByTestId("pantry-food-groceries").hasAttribute("disabled")).toBe(true);
+
+    store.state.groceriesKnown = true;
+    rerender(<FoodScreen />);
+    expect(screen.getByTestId("pantry-food-groceries").hasAttribute("disabled")).toBe(false);
   });
 
   it("keeps Save off until something changes", () => {
