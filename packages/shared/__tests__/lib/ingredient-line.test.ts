@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+
+import type { UnitsMap } from "@norish/config/zod/server-config";
+import defaultUnits from "@norish/config/units.default.json";
+import { parseIngredientLine, parseIngredientLines } from "@norish/shared/lib/ingredient-line";
+
+import { GOLDEN_LINES } from "./golden-lines";
+
+const units = defaultUnits as UnitsMap;
+
+describe("parseIngredientLine, golden lines", () => {
+  it.each(GOLDEN_LINES)("$lang: $text", ({ text, line }) => {
+    expect(parseIngredientLine(text, units)).toEqual(line);
+  });
+});
+
+describe("parseIngredientLines", () => {
+  it("parses every line of a list in order", () => {
+    expect(
+      parseIngredientLines(
+        GOLDEN_LINES.map(({ text }) => text),
+        units
+      )
+    ).toEqual(GOLDEN_LINES.map(({ line }) => line));
+  });
+
+  it("drops blank lines and splits on line breaks", () => {
+    expect(parseIngredientLines(["1 cup milk", "", "2 eggs\n3 tbsp oil"], units)).toEqual([
+      { amount: 1, amountMax: null, unit: "cup", name: "milk" },
+      { amount: 2, amountMax: null, unit: null, name: "eggs" },
+      { amount: 3, amountMax: null, unit: "tablespoon", name: "oil" },
+    ]);
+  });
+
+  it("reads a '.' before a digit as a list marker only where the list carries markers", () => {
+    const names = (lines: string[]) =>
+      parseIngredientLines(lines, units).map(({ amount, name }) => [amount, name]);
+
+    expect(names(["•2 uova", ".80 g di Pecorino"])).toEqual([
+      [2, "uova"],
+      [80, "di Pecorino"],
+    ]);
+    expect(names([".80 g di Pecorino"])[0]?.[0]).toBe(0.8);
+  });
+
+  it("keeps a word the units map doesn't know as written", () => {
+    expect(parseIngredientLine("2 fl oz bourbon", {})).toMatchObject({ unit: "fl oz" });
+  });
+
+  it("gives null for a blank line", () => {
+    expect(parseIngredientLine("  ", units)).toBeNull();
+  });
+});

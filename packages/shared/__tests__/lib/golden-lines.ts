@@ -1,0 +1,75 @@
+import type { IngredientLine } from "@norish/shared/lib/ingredient-line";
+
+/** A line of text and the stored line the shipped units map parses it to. Add a key per column. */
+export interface GoldenLine {
+  lang: string;
+  text: string;
+  line: IngredientLine;
+}
+
+const line = (
+  amount: number | null,
+  unit: string | null,
+  name: string,
+  amountMax: number | null = null
+): IngredientLine => ({ amount, amountMax, unit, name });
+
+export const GOLDEN_LINES: GoldenLine[] = [
+  // Units
+  { lang: "en", text: "2 cups flour", line: line(2, "cup", "flour") },
+  { lang: "en", text: "1 tbsp olive oil", line: line(1, "tablespoon", "olive oil") },
+  { lang: "en", text: "1 T butter", line: line(1, "tablespoon", "butter") },
+  { lang: "en", text: "1 t salt", line: line(1, "teaspoon", "salt") },
+  { lang: "en", text: "1/2 tsp salt", line: line(0.5, "teaspoon", "salt") },
+  { lang: "en", text: "3 eggs", line: line(3, null, "eggs") },
+  { lang: "en", text: "salt to taste", line: line(null, null, "salt to taste") },
+  { lang: "en", text: "2 fl. oz. bourbon", line: line(2, "fluid_ounce", "bourbon") },
+  { lang: "en", text: "2 fl oz bourbon", line: line(2, "fluid_ounce", "bourbon") },
+  { lang: "en", text: "1 cup 2% milk", line: line(1, "cup", "2% milk") },
+  { lang: "de", text: "2 EL Austernsauce", line: line(2, "tablespoon", "Austernsauce") },
+  { lang: "de", text: "1,5 l Milch", line: line(1.5, "liter", "Milch") },
+  { lang: "de", text: "2 Fl. Wein", line: line(2, "bottle", "Wein") },
+  { lang: "de", text: "1 kleine Zwiebel", line: line(1, null, "kleine Zwiebel") },
+  { lang: "de", text: "n. B. Salz", line: line(null, "to_taste", "Salz") },
+  {
+    lang: "de",
+    text: "500 g Weizenmehl Type 405",
+    line: line(500, "gram", "Weizenmehl Type 405"),
+  },
+  // Chefkoch's "medium-sized" reads as the unit "m." the map doesn't know, kept as written.
+  {
+    lang: "de",
+    text: "2 m.-große Knoblauchzehe(n)",
+    line: line(2, "m.", "-große Knoblauchzehe(n)"),
+  },
+  { lang: "nl", text: "1 el olijfolie", line: line(1, "tablespoon", "olijfolie") },
+  { lang: "nl", text: "200 gram bloem", line: line(200, "gram", "bloem") },
+  { lang: "it", text: "patate 400 g lesse", line: line(400, "gram", "patate lesse") },
+  { lang: "it", text: "farina 00", line: line(null, null, "farina 00") },
+  {
+    lang: "fr",
+    text: "2 cuillères à soupe d'huile d'olive",
+    line: line(2, "tablespoon", "d'huile d'olive"),
+  },
+  { lang: "ko", text: "2 큰술 간장", line: line(2, "tablespoon", "간장") },
+  // Ranges keep their lower amount for now.
+  { lang: "en", text: "1-2 tbsp olive oil", line: line(1, "tablespoon", "olive oil") },
+  { lang: "de", text: "1-2 EL Olivenöl", line: line(1, "tablespoon", "Olivenöl") },
+  // Headings
+  { lang: "en", text: "For the sauce:", line: line(null, null, "# For the sauce") },
+  { lang: "en", text: "## SAUCE", line: line(null, null, "# SAUCE") },
+  { lang: "nl", text: "Voor de saus:", line: line(null, null, "# Voor de saus") },
+  {
+    lang: "it",
+    text: "INGREDIENTI per 12 persone:",
+    line: line(null, null, "# INGREDIENTI per 12 persone"),
+  },
+  { lang: "en", text: "For serving: ice cream", line: line(null, "to_serve", ": ice cream") },
+  // Numbered headings read the number as an amount, as they do today.
+  { lang: "de", text: "1. Für den Teig:", line: line(1, null, ". Für den Teig:") },
+  { lang: "de", text: "1) Für die Füllung:", line: line(1, null, ") Für die Füllung:") },
+  { lang: "en", text: "2. Sauce", line: line(2, null, ". Sauce") },
+  // List markers
+  { lang: "en", text: "- 2 cups flour", line: line(2, "cup", "flour") },
+  { lang: "en", text: "• 1 tbsp oil", line: line(1, "tablespoon", "oil") },
+];
