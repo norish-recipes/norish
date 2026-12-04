@@ -23,7 +23,7 @@ import {
 } from "@norish/shared/contracts/zod/recipe-ingredients";
 import { groupBy } from "@norish/shared/lib/group-by";
 import { lineNamesNoFood } from "@norish/shared/lib/ingredient-text";
-import { normalizeUnit } from "@norish/shared/lib/unit-localization";
+import { storedUnit } from "@norish/shared/lib/unit-localization";
 
 import { isAnyOf } from "./array-params";
 import { StaleLineHouseholdError } from "./constraint-violation";
@@ -232,7 +232,7 @@ export async function attachIngredientsToRecipeByInputTx(
           name: line.name,
           joined: line.joined,
           amount: ri.amount != null ? Number(ri.amount) : null,
-          unit: ri.unit ? normalizeUnit(ri.unit, units) || null : null,
+          unit: storedUnit(ri.unit, units),
           order: ri.order,
           systemUsed: (ri.systemUsed as MeasurementSystem) || "metric",
         },

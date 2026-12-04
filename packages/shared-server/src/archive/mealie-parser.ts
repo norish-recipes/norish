@@ -13,7 +13,7 @@ import {
   parseNutritionValue,
   recipeNutritionOf,
 } from "@norish/shared/lib/nutrition-values";
-import { normalizeUnit } from "@norish/shared/lib/unit-localization";
+import { storedUnit } from "@norish/shared/lib/unit-localization";
 
 import { saveImageBytes } from "../media/storage";
 import {
@@ -433,7 +433,7 @@ function readMealieLine(
 ): MealieLine | null {
   const food = ing.food_id ? lookups.foods.get(ing.food_id)?.name?.trim() : undefined;
   const named = resolveUnitName(ing, lookups.units);
-  const unit = named ? normalizeUnit(named, units) || null : null;
+  const unit = storedUnit(named, units);
   const note = ing.note?.trim();
   const referenceId = ing.reference_id ? idKey(ing.reference_id) : undefined;
 

@@ -8,7 +8,7 @@ import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
 import { parseNutritionValue, recipeNutritionOf } from "@norish/shared/lib/nutrition-values";
-import { normalizeUnit } from "@norish/shared/lib/unit-localization";
+import { storedUnit } from "@norish/shared/lib/unit-localization";
 
 import type { ArchiveEntryError } from "./parser-helpers";
 import { carriedLists, galleryOf, sumMinutes, withLineFoodTexts } from "./parser-helpers";
@@ -294,7 +294,7 @@ export async function parseTandoorRecipeToDTO(
   const units = await getUnits();
   const lines = allIngredients.map((ing) => ({
     ...ing,
-    unit: ing.unit ? normalizeUnit(ing.unit, units) || null : null,
+    unit: storedUnit(ing.unit, units),
   }));
   const systemUsed = inferSystemUsed(lines);
 

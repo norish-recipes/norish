@@ -3,7 +3,7 @@ import { unitsOfMeasure } from "parse-ingredient";
 import type { UnitsMap } from "@norish/config/zod/server-config";
 
 import { parseIngredientWithDefaults } from "./helpers";
-import { foldUnitWord, normalizeUnit } from "./unit-localization";
+import { foldUnitWord, storedUnit } from "./unit-localization";
 
 /** A recipe line as it is stored. A heading is `name: "# Title"` with no amount and no unit. */
 export interface IngredientLine {
@@ -37,7 +37,7 @@ function toLine(parsed: ParsedText, units: UnitsMap): IngredientLine {
   return {
     amount: parsed.quantity ?? null,
     amountMax: null,
-    unit: normalizeUnit(parsed.unitOfMeasure ?? "", units) || null,
+    unit: storedUnit(parsed.unitOfMeasure, units),
     name: parsed.description,
   };
 }

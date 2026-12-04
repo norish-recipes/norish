@@ -43,7 +43,7 @@ import { stripHtmlTags } from "@norish/shared/lib/helpers";
 import { joinOf } from "@norish/shared/lib/line-foods";
 import { normalizeOriginCountry } from "@norish/shared/lib/recipe-enrichment";
 import { hasSearchText, searchTerms } from "@norish/shared/lib/search-terms";
-import { normalizeUnit } from "@norish/shared/lib/unit-localization";
+import { storedUnit } from "@norish/shared/lib/unit-localization";
 
 import type { SharingHousehold } from "./household-shares";
 import type { IngredientResolutions, LineFoods, NewRecipeLine } from "./ingredients";
@@ -1675,7 +1675,7 @@ async function syncRecipeIngredientsTx(
       name: line.name,
       joined: line.joined,
       amount: ingredient.amount != null ? Number(ingredient.amount) : null,
-      unit: ingredient.unit ? normalizeUnit(ingredient.unit, units) : null,
+      unit: storedUnit(ingredient.unit, units),
       order: Number(ingredient.order ?? index),
       systemUsed,
     };
