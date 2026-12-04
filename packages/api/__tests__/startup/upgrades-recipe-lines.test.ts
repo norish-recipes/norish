@@ -52,6 +52,8 @@ const writes = vi.hoisted(() => ({
   /** Line ids whose re-read of foods fails, or "first" for the first re-read only. */
   failResolve: null as Set<string> | "first" | null,
   resolveCalls: 0,
+  /** Recipe ids whose post-resolve share update fails. */
+  failShares: null as Set<string> | null,
 }));
 
 const logged = vi.hoisted(() => [] as unknown[][]);
@@ -135,6 +137,15 @@ vi.mock("@norish/db/repositories/upgrades", async (importOriginal) => {
 
       return await actual.writeUpgradedRecipeLines(...args);
     },
+    copyRecipeShares: async (...args: Parameters<typeof actual.copyRecipeShares>) => {
+      const fail = writes.failShares;
+
+      if (fail && [...args[0].keys()].some((recipeId) => fail.has(recipeId))) {
+        throw new Error("this recipe's shares fail");
+      }
+
+      return await actual.copyRecipeShares(...args);
+    },
   };
 });
 
@@ -163,6 +174,7 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     writes.failWith = null;
     writes.failResolve = null;
     writes.resolveCalls = 0;
+    writes.failShares = null;
     logged.length = 0;
     forgetSpellingRules();
     await clearTestSeedState();
@@ -1062,13 +1074,46 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     const summary = logged.find(
       (call) =>
         call[2] ===
-        "Upgraded ingredient lines from older releases; 1 recipe's lines have their text fixed and keep the foods stored before"
+        "Upgraded ingredient lines from older releases; 1 recipe: their lines' text is fixed; their foods or nutrition estimate may be the ones stored before"
     );
 
     expect(summary?.[1]).toMatchObject({
       recipeLinesRewritten: 2,
       recipesSkipped: 0,
-      recipesKeptEarlierFoods: 1,
+      recipesFoodsOrEstimateFailed: 1,
+    });
+  });
+
+  it("counts a recipe once with honest summary wording when the share step fails after resolveAgain", async () => {
+    const failing = await createTestRecipe(userId);
+    const fine = await createTestRecipe(userId);
+    const milk = await foodOf("Milch");
+    const stuck = await line(failing.id, "1.000", null, "EL Zucker", "Milch");
+    const done = await line(fine.id, "1.000", null, "EL Öl", "Öl");
+
+    await estimate(failing.id, [
+      share(lineKey({ name: "", amount: 1, unit: null, ingredientId: milk }), 10),
+    ]);
+    await instanceAt(2);
+    writes.failShares = new Set([failing.id]);
+
+    await upgradeLinesFromOlderReleases();
+
+    expect(await lineNow(stuck.id)).toMatchObject({ name: "Zucker", unit: "tablespoon" });
+    // resolveAgain committed its new food before the share step failed.
+    expect((await testLineFoodNames(stuck.id)).map((one) => one.spelling)).toEqual(["Zucker"]);
+    expect((await testLineFoodNames(done.id)).map((one) => one.spelling)).toEqual(["Öl"]);
+    expect((await readIngredientSeedState()).upgradesVersion).toBe(3);
+    const summary = logged.find(
+      (call) =>
+        call[2] ===
+        "Upgraded ingredient lines from older releases; 1 recipe: their lines' text is fixed; their foods or nutrition estimate may be the ones stored before"
+    );
+
+    expect(summary?.[1]).toMatchObject({
+      recipeLinesRewritten: 2,
+      recipesSkipped: 0,
+      recipesFoodsOrEstimateFailed: 1,
     });
   });
 
@@ -1083,7 +1128,7 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     expect(await upgradeRecipeLines()).toMatchObject({
       recipeLinesRewritten: 2,
       recipesSkipped: 0,
-      recipesKeptEarlierFoods: 0,
+      recipesFoodsOrEstimateFailed: 0,
     });
     expect(writes.calls).toBe(1);
     expect((await testLineFoodNames(sauce.id)).map((one) => one.spelling)).toEqual([

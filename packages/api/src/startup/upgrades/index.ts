@@ -98,7 +98,7 @@ export async function upgradeLinesFromOlderReleases(): Promise<void> {
 
           if (outcome.recipesSkipped > 0) {
             throw new Error(
-              `${outcome.recipesSkipped} recipes were skipped, ${outcome.recipesKeptEarlierFoods} kept their earlier foods`
+              `${outcome.recipesSkipped} recipes were skipped, ${outcome.recipesFoodsOrEstimateFailed} whose foods or nutrition estimate could not be brought up to date`
             );
           }
 
@@ -107,10 +107,10 @@ export async function upgradeLinesFromOlderReleases(): Promise<void> {
         changed: (outcome) =>
           outcome.recipeLinesRewritten + outcome.groceriesRewritten + outcome.recurringRewritten >
           0,
-        done: ({ recipesKeptEarlierFoods: kept }) =>
-          kept === 0
+        done: ({ recipesFoodsOrEstimateFailed: stale }) =>
+          stale === 0
             ? "Upgraded ingredient lines from older releases"
-            : `Upgraded ingredient lines from older releases; ${kept} ${kept === 1 ? "recipe's" : "recipes'"} lines have their text fixed and keep the foods stored before`,
+            : `Upgraded ingredient lines from older releases; ${stale} ${stale === 1 ? "recipe" : "recipes"}: their lines' text is fixed; their foods or nutrition estimate may be the ones stored before`,
       }),
     {
       skipped:

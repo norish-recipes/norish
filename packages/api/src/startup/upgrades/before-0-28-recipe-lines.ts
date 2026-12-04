@@ -45,9 +45,9 @@ export interface LineUpgradeOutcome {
   recipeLinesRewritten: number;
   /** Recipes whose write failed alone; the next boot retries them. */
   recipesSkipped: number;
-  /** Recipes whose lines' text was written but whose foods could not be read again: they keep the
-   * foods stored before. */
-  recipesKeptEarlierFoods: number;
+  /** Recipes whose lines' text was written but whose foods or nutrition estimate could not be
+   * brought up to date. */
+  recipesFoodsOrEstimateFailed: number;
   groceriesRead: number;
   groceriesRewritten: number;
   recurringRead: number;
@@ -70,7 +70,7 @@ export async function upgradeRecipeLines(
     recipeLinesRead: recipeLines.read,
     recipeLinesRewritten: recipeLines.rewritten,
     recipesSkipped: recipeLines.skipped,
-    recipesKeptEarlierFoods: recipeLines.keptFoods,
+    recipesFoodsOrEstimateFailed: recipeLines.foodsOrEstimateFailed,
     groceriesRead: groceries.read,
     groceriesRewritten: groceries.rewritten,
     recurringRead: recurring.read,
@@ -82,12 +82,12 @@ async function upgradeAllRecipeLines(units: UnitsMap, options: LineUpgradeOption
   let read = 0;
   let rewritten = 0;
   let skipped = 0;
-  let keptFoods = 0;
+  let foodsOrEstimateFailed = 0;
 
   for (let after: StoredRecipeLine | null = null; ;) {
     const page = await listRecipeLinesAfter(after, BATCH_SIZE);
 
-    if (page.length === 0) return { read, rewritten, skipped, keptFoods };
+    if (page.length === 0) return { read, rewritten, skipped, foodsOrEstimateFailed };
     // A batch holds whole recipes, so each recipe's version goes up once.
     const last = page.at(-1)!.recipeId;
     const whole = page.length < BATCH_SIZE ? page : page.filter((line) => line.recipeId !== last);
@@ -113,15 +113,15 @@ async function upgradeAllRecipeLines(units: UnitsMap, options: LineUpgradeOption
     skipped += text.failed;
     rewritten += text.done.reduce((sum, recipe) => sum + recipe.done.length, 0);
     for (const line of text.done.flatMap((recipe) => recipe.done)) options.onLine?.(line);
-    // Stage 2: the foods of the rows stage 1 wrote. A recipe that fails keeps its earlier foods;
-    // a later boot has nothing left to plan for its lines, so the version does not wait.
+    // Stage 2: the foods and nutrition estimate of the rows stage 1 wrote. A later boot has nothing
+    // left to plan for these lines, so a failure here does not hold the version back.
     const foods = await batchThenAlone(
       text.done.filter((recipe) => recipe.done.length > 0),
       readFoodsAgain,
-      "Reading a recipe's foods again after its lines were upgraded failed"
+      "Updating a recipe's foods or nutrition estimate after its lines were upgraded failed"
     );
 
-    keptFoods += foods.failed;
+    foodsOrEstimateFailed += foods.failed;
   }
 }
 

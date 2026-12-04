@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     recipeLinesRead: 0,
     recipeLinesRewritten: 0,
     recipesSkipped: 0,
+    recipesFoodsOrEstimateFailed: 0,
     groceriesRead: 0,
     groceriesRewritten: 0,
     recurringRead: 0,
