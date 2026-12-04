@@ -20,9 +20,15 @@ or skip the panel, change **After planning a recipe** in account preferences.
 
 ## Pantry
 
-Norish leaves foods marked **In your pantry** off the list when you add a
-recipe. Use the box icon to add a food to the pantry. You can still add it
-to your list by hand.
+Norish leaves pantry foods off the list when you add a recipe. Choose **Add to pantry** in the recipe's groceries panel to keep a food in the pantry.
+
+Tap a food in the Pantry to see whether it is **In groceries**. Choose **Remove** beside either row, then **Save**, to remove it from the Pantry or groceries. Choose **Add** to put it back. Closing the panel discards unsaved changes.
+
+![Pantry food panel on web](/img/screenshots/pantry-panel-web.png)
+
+![Pantry food sheet on iPhone](/img/screenshots/pantry-sheet-iphone.png)
+
+Use the cart button on a pantry food to add it to groceries. Norish shows **Added to groceries**.
 
 Use **Ingredients at home** to find recipes you have most of the ingredients for.
 
