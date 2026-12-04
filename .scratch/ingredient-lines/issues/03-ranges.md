@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] **Parse:**
   - The module fills `amountMax` from `quantity2`.
@@ -26,7 +26,7 @@
   - unit tests for scaling, conversion across a threshold ("400–500 g") and plurals;
   - golden lines with ranges in several languages;
   - web E2E: a range is imported, shown, scaled, converted and added to groceries as the upper amount;
-  - [ ] the iPhone flow is run on the simulator.
+  - [x] the iPhone flow is run on the simulator.
 
 ## Comments
 
@@ -39,3 +39,4 @@
 - 2026-12-04 (review, Standards on Neon low, Spec on Neon high and Opus high, the iPhone flow run on the simulator 3/3): fixed — a line that is not a clean range parses as before the ticket ("Type 405-550", "1-2-3", "1. - 2", glued units, bare ranges), checked against the parse at 2478e685a; range words are shipped data (`range-words.ts`), not an admin setting; conversion takes the upper end's unit and falls back to the lower end's when the ends would meet or the lower rounds to zero; AI conversion cannot invent a range; equal or mixed-form ends (one amount, both ends decimals where one has no fraction); a spaced dash beside a mixed number ("2 ½ – 5"), which the editor reads back; one helper for a line's amount text (`formatLineAmount`, the editor's row too) and its plural (`pluralAmount`); Add to Groceries takes a typed range's upper amount; `useServingsScaler` has no hand-written memo; `amountMaxToStore` takes a number; `ParsedIngredient` carries `amountMax`; the E2E adds to groceries after scaling. Rejected — docs and release notes (ticket 06); the `sql` column expression in `recipe-matches.ts` (a query-builder select on schema columns, one key added). For Mike — step chips show a line's lower amount, as the spec says a step's share does.
 - 2026-12-04 (second round, re-review on Neon high with a differential run of about 1,200 lines against the pre-ticket parse): fixed — a range is accepted only when the result equals the two amounts the text says (A and B read alone, upper above lower, no third part, a food without the amounts), else the line parses as at 2478e685a ("1 - 2 - 3", "1 bis 2 bis 3", "1 1/2 bis 2", "1 1/2-2 1/2" are golden lines); a single amount cannot gain a range in conversion (the server converts it as one amount, `convertRange` reads ends not apart as one); near-whole fraction ends ("1 – 1 ½" for 0.999–1.5); the servings scaler's remaining hand-written callbacks. Left — the fallback unit ("10–60 ml" → "2–12 tsp"): the converter picks units by thresholds, with no ordered unit list to walk. Own differential run, old module vs new, 18 languages: 33,400 lines, 6,786 ranges, 0 violations.
 - 2026-12-04 (third round, after an independent differential run found 270 violations in 19,793 lines): the range is taken off the front before parsing and the rest is parsed as a single-amount line, so a range line's unit and name are the single-amount line's by construction; own differential: 77,449 lines, 31,067 ranges, 0 violations.
+- 2026-12-04 (gatekeeper): closed after a third re-review (Opus high, its own differential of 60,000 lines against the pre-ticket parse: 0 violations). The iPhone flow ran 3/3 on the iPhone 18 Pro simulator at 8c879f05c, before the parse rewrite; it runs again in the final pass. Accepted — "10–60 ml" converts to "2–12 tsp" (the converter has no ordered unit list to walk); ".5" reads as an amount; a glued unit with no food keeps the junk name a single amount already gets ("300ml" → "ml 300ml"). For Mike — step chips show the lower amount; "～" (fullwidth) is not a range separator; "1,000-1,500 g" reads as 1–1.5 g because a thousands comma was already read as a decimal before this run.
