@@ -22,6 +22,7 @@ import {
   nutritionLinesOf,
   rekeyedShares,
   seasoningPhrases,
+  sharesCopied,
   suppliesNutrition,
   withStatedExtras,
   workedOutSources,
@@ -776,5 +777,97 @@ describe("rekeyedShares", () => {
         extras: { fiber: 3, salt: 1 },
       },
     ]);
+  });
+});
+
+describe("sharesCopied", () => {
+  const share = (key: string, calories = 10, combined?: boolean) => ({
+    key,
+    calories,
+    fat: 1,
+    carbs: 1,
+    protein: 1,
+    ...(combined ? { combined: true } : {}),
+  });
+  const key = (ingredientId: string, amount: number | null, unit: string | null) =>
+    lineKey({ name: "", amount, unit, ingredientId });
+
+  it("copies only a non-combined share of a single-food line whose unit changed", () => {
+    const oldKey = key("a", 1, null);
+    const newKey = key("a", 1, "tablespoon");
+
+    expect(
+      sharesCopied([share(oldKey)], [{ from: [oldKey], to: [newKey], singleFood: true }], new Set())
+    ).toEqual([share(newKey)]);
+
+    // Combined share is never copied.
+    expect(
+      sharesCopied(
+        [share(oldKey, 10, true)],
+        [
+          { from: [oldKey], to: [newKey], singleFood: true },
+          { from: [oldKey], to: [key("a", 1, "teaspoon")], singleFood: true },
+        ],
+        new Set()
+      )
+    ).toEqual([]);
+
+    // Non-single-food line (0 foods or multi-food) never copies.
+    expect(
+      sharesCopied(
+        [share(oldKey)],
+        [{ from: [oldKey], to: [newKey], singleFood: false }],
+        new Set()
+      )
+    ).toEqual([]);
+
+    // Food changed or amount changed never copies.
+    expect(
+      sharesCopied(
+        [share(oldKey)],
+        [{ from: [oldKey], to: [key("b", 1, "tablespoon")], singleFood: true }],
+        new Set()
+      )
+    ).toEqual([]);
+    expect(
+      sharesCopied(
+        [share(oldKey)],
+        [{ from: [oldKey], to: [key("a", 2, "tablespoon")], singleFood: true }],
+        new Set()
+      )
+    ).toEqual([]);
+  });
+
+  it("never copies on [A, B] -> [B, C] and keeps held or existing target shares", () => {
+    const kA = key("a", 1, "tablespoon");
+    const kB = key("b", 1, "tablespoon");
+    const kC = key("c", 1, "tablespoon");
+
+    expect(
+      sharesCopied(
+        [share(kA, 10), share(kB, 20)],
+        [{ from: [kA, kB], to: [kB, kC], singleFood: false }],
+        new Set()
+      )
+    ).toEqual([share(kB, 20)]);
+
+    const oldKey = key("a", 1, null);
+    const newKey = key("a", 1, "tablespoon");
+
+    expect(
+      sharesCopied(
+        [share(oldKey, 10)],
+        [{ from: [oldKey], to: [newKey], singleFood: true }],
+        new Set([oldKey])
+      )
+    ).toEqual([share(oldKey, 10), share(newKey, 10)]);
+
+    expect(
+      sharesCopied(
+        [share(oldKey, 10), share(newKey, 99)],
+        [{ from: [oldKey], to: [newKey], singleFood: true }],
+        new Set()
+      )
+    ).toEqual([share(newKey, 99)]);
   });
 });

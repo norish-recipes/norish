@@ -438,7 +438,7 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     expect(await lineNow(kept.id)).toEqual(before[2]);
   });
 
-  it("resolves a rewritten line's foods again, and its nutrition share follows it", async () => {
+  it("resolves a rewritten line's foods again, and its nutrition share follows when the food stays", async () => {
     const recipe = await createTestRecipe(userId);
     const oyster = await aliasOf("Austernsauce");
     const sauce = await line(recipe.id, "1.000", null, "EL Austernsauce", "Austernsauce");
@@ -462,10 +462,10 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
           share(other),
         ],
       });
+    expect(await caloriesOf(recipe.id)).toBe(20);
 
     await upgradeRecipeLines();
 
-    const milkFood = (await aliasOf("Milch")).ingredientId;
     const [estimate] = await getTestDb()
       .select()
       .from(schema.recipeNutritionEstimates)
@@ -482,9 +482,9 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
         unit: "tablespoon",
         ingredientId: oyster.ingredientId,
       }),
-      lineKey({ name: "Milch", amount: 1, unit: "liter", ingredientId: milkFood }),
       other,
     ]);
+    expect(await caloriesOf(recipe.id)).toBe(10);
   });
 
   it("maps grocery and recurring-grocery units to today's ids, without a version bump", async () => {
@@ -579,12 +579,13 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     "finishes a pass that stopped between batches, and records its version only once done",
     async () => {
       const recipes = [];
+      const oilAlias = await aliasOf("Öl");
 
       for (let index = 0; index < 6; index++) {
         const recipe = await createTestRecipe(userId);
 
         recipes.push(recipe);
-        await getTestDb()
+        const inserted = await getTestDb()
           .insert(schema.recipeIngredients)
           .values(
             Array.from({ length: 100 }, (_, order) => ({
@@ -593,16 +594,27 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
               name: "EL Öl",
               order: String(order),
             }))
+          )
+          .returning({ id: schema.recipeIngredients.id });
+
+        await getTestDb()
+          .insert(schema.recipeIngredientFoods)
+          .values(
+            inserted.map((row) => ({
+              recipeIngredientId: row.id,
+              ingredientAliasId: oilAlias.id,
+              position: 0,
+            }))
           );
       }
       const versions = await Promise.all(
         recipes.map(async (one) => (await recipeNow(one.id)).version)
       );
-      const oil = await foodOf("Öl");
+      const oil = oilAlias.ingredientId;
 
       for (const recipe of recipes) {
         await estimate(recipe.id, [
-          share(lineKey({ name: "EL Öl", amount: 1, unit: null, ingredientId: null }), 7),
+          share(lineKey({ name: "EL Öl", amount: 1, unit: null, ingredientId: oil }), 7),
         ]);
       }
       await instanceAt(2);
@@ -677,7 +689,7 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
           name: "Austernsauce",
           unit: "tablespoon",
           amountMax: null,
-          shares: { from: [], to: [] },
+          shares: { from: [], to: [], singleFood: false },
         },
       ],
       new Map()
@@ -774,6 +786,7 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     await estimate(recipe.id, [
       share(lineKey({ name: "", amount: 1, unit: null, ingredientId: sugar })),
     ]);
+    expect(await caloriesOf(recipe.id)).toBe(20);
 
     await upgradeRecipeLines();
 
@@ -787,6 +800,7 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
         share(lineKey({ name: "", amount: 1, unit: "teaspoon", ingredientId: sugar })),
       ])
     );
+    expect(await caloriesOf(recipe.id)).toBe(20);
   });
 
   it("keeps the share of an untouched line beside a rewritten one with the same old key", async () => {
@@ -798,16 +812,19 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     await estimate(recipe.id, [
       share(lineKey({ name: "", amount: 1, unit: null, ingredientId: oil })),
     ]);
+    const before = await caloriesOf(recipe.id);
 
     await upgradeRecipeLines();
 
+    expect(before).toBe(20);
+    expect(await caloriesOf(recipe.id)).toBe(20);
     expect(await sharesOf(recipe.id)).toEqual([
       share(lineKey({ name: "", amount: 1, unit: null, ingredientId: oil })),
       share(lineKey({ name: "", amount: 1, unit: "tablespoon", ingredientId: oil })),
     ]);
   });
 
-  it("copies a share where a line keeps its number of foods, and the total stays", async () => {
+  it("copies a share for one food whose unit changed, and the total stays", async () => {
     const recipe = await createTestRecipe(userId);
     const oil = await foodOf("Öl");
 
@@ -824,6 +841,84 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     expect(await sharesOf(recipe.id)).toEqual([
       share(lineKey({ name: "", amount: 1, unit: "tablespoon", ingredientId: oil })),
     ]);
+  });
+
+  it("leaves a multi-food line whose foods shift ([A, B] -> [B, C]) with no share, total never rising", async () => {
+    const recipe = await createTestRecipe(userId);
+    const row = await insertTestRecipeLine(
+      {
+        recipeId: recipe.id,
+        amount: "1.000",
+        unit: null,
+        name: "EL Zucker und Öl",
+        order: "0",
+        joined: "together",
+      },
+      [(await aliasOf("Milch")).id, (await aliasOf("Zucker")).id]
+    );
+    const [milkKey, sugarKey] = (await nutritionLinesNow(recipe.id)).map(lineKey);
+
+    await estimate(recipe.id, [share(milkKey!, 10), share(sugarKey!, 20)]);
+    expect(await caloriesOf(recipe.id)).toBe(30);
+
+    await upgradeRecipeLines();
+
+    expect((await testLineFoodNames(row.id)).map((one) => one.spelling)).toEqual(["Zucker", "Öl"]);
+    expect(await sharesOf(recipe.id)).toEqual([]);
+    expect(await caloriesOf(recipe.id)).toBe(0);
+  });
+
+  it("never copies a combined share onto two rewritten lines, so the total never doubles", async () => {
+    const recipe = await createTestRecipe(userId);
+    const sugar = await foodOf("Zucker");
+
+    await line(recipe.id, "1.000", null, "EL Zucker", "Zucker");
+    await line(recipe.id, "1.000", null, "TL Zucker", "Zucker");
+    await estimate(recipe.id, [
+      {
+        ...share(lineKey({ name: "", amount: 1, unit: null, ingredientId: sugar }), 10),
+        combined: true,
+      },
+    ]);
+    expect(await caloriesOf(recipe.id)).toBe(10);
+
+    await upgradeRecipeLines();
+
+    expect(await sharesOf(recipe.id)).toEqual([]);
+    expect(await caloriesOf(recipe.id)).toBe(0);
+  });
+
+  it("drops the share of a single-food line whose food changes on re-read, unless another line holds it", async () => {
+    const alone = await createTestRecipe(userId);
+    const shared = await createTestRecipe(userId);
+    const milk = await foodOf("Milch");
+    const aloneRow = await line(alone.id, "1.000", null, "EL Zucker", "Milch");
+
+    await estimate(alone.id, [
+      share(lineKey({ name: "", amount: 1, unit: null, ingredientId: milk }), 10),
+    ]);
+    expect(await caloriesOf(alone.id)).toBe(10);
+
+    const sharedRow = await line(shared.id, "1.000", null, "EL Zucker", "Milch");
+
+    await line(shared.id, "1.000", "tablespoon", "Milch", "Milch");
+    await estimate(shared.id, [
+      share(lineKey({ name: "", amount: 1, unit: null, ingredientId: milk }), 10),
+      share(lineKey({ name: "", amount: 1, unit: "tablespoon", ingredientId: milk }), 25),
+    ]);
+    expect(await caloriesOf(shared.id)).toBe(35);
+
+    await upgradeRecipeLines();
+
+    expect((await testLineFoodNames(aloneRow.id)).map((one) => one.spelling)).toEqual(["Zucker"]);
+    expect(await sharesOf(alone.id)).toEqual([]);
+    expect(await caloriesOf(alone.id)).toBe(0);
+
+    expect((await testLineFoodNames(sharedRow.id)).map((one) => one.spelling)).toEqual(["Zucker"]);
+    expect(await sharesOf(shared.id)).toEqual([
+      share(lineKey({ name: "", amount: 1, unit: "tablespoon", ingredientId: milk }), 25),
+    ]);
+    expect(await caloriesOf(shared.id)).toBe(25);
   });
 
   it("copies no share to a line that reads two foods where it read one", async () => {
@@ -845,35 +940,6 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     // Never 10 kcal counted twice: the share stays on the key the line still has.
     expect(await sharesOf(recipe.id)).toEqual([
       share(lineKey({ name: "", amount: 1, unit: "tablespoon", ingredientId: milk })),
-    ]);
-    expect(await caloriesOf(recipe.id)).toBe(10);
-  });
-
-  it("copies no share to a line that reads one food where it read two", async () => {
-    const recipe = await createTestRecipe(userId);
-    const milk = await foodOf("Milch");
-    const row = await insertTestRecipeLine(
-      {
-        recipeId: recipe.id,
-        amount: "1.000",
-        unit: null,
-        name: "EL Milch",
-        order: "0",
-        joined: "together",
-      },
-      [(await aliasOf("Milch")).id, (await aliasOf("Zucker")).id]
-    );
-    const [milkKey, sugarKey] = (await nutritionLinesNow(recipe.id)).map(lineKey);
-
-    await estimate(recipe.id, [share(milkKey!, 10), share(sugarKey!, 20)]);
-    expect(await caloriesOf(recipe.id)).toBe(30);
-
-    await upgradeRecipeLines();
-
-    expect((await testLineFoodNames(row.id)).map((one) => one.spelling)).toEqual(["Milch"]);
-    // Nothing moves onto the one key: milk keeps its own share, sugar's goes.
-    expect(await sharesOf(recipe.id)).toEqual([
-      share(lineKey({ name: "", amount: 1, unit: "tablespoon", ingredientId: milk }), 10),
     ]);
     expect(await caloriesOf(recipe.id)).toBe(10);
   });
@@ -911,18 +977,22 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
 
     await line(bare.id, "1.000", null, "EL Öl", "Öl");
     await estimate(bare.id, [share(other)]);
+    expect(await caloriesOf(bare.id)).toBe(0);
     await line(kept.id, "1.000", null, "EL Öl", "Öl");
     await estimate(kept.id, [
       share(lineKey({ name: "", amount: 1, unit: null, ingredientId: oil }), 10),
       share(lineKey({ name: "", amount: 1, unit: "tablespoon", ingredientId: oil }), 99),
     ]);
+    expect(await caloriesOf(kept.id)).toBe(10);
 
     await upgradeRecipeLines();
 
     expect(await sharesOf(bare.id)).toEqual([share(other)]);
+    expect(await caloriesOf(bare.id)).toBe(0);
     expect(await sharesOf(kept.id)).toEqual([
       share(lineKey({ name: "", amount: 1, unit: "tablespoon", ingredientId: oil }), 99),
     ]);
+    expect(await caloriesOf(kept.id)).toBe(99);
   });
 
   it("skips a recipe that fails alone, upgrades the rest, and records its version only once none fail", async () => {

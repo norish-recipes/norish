@@ -258,6 +258,7 @@ async function writeText(
         shares: {
           from: keysOf(stored.get(lineId)!, foodsBefore.get(lineId)),
           to: keysOf(withNewText(stored.get(lineId)!, after), foodsBefore.get(lineId)),
+          singleFood: foodsBefore.get(lineId)?.foods.length === 1,
         },
       })),
       held
@@ -272,8 +273,8 @@ async function writeText(
   }));
 }
 
-/** Stage 2: the foods of exactly the rows stage 1 wrote, read from their new text, and the shares
- * copied again where those foods changed. */
+/** Stage 2: the foods of exactly the rows stage 1 wrote, read from their new text, and any share
+ * stage 1 placed under a now-unused key removed. */
 async function readFoodsAgain(recipes: readonly WrittenRecipe[]): Promise<WrittenRecipe[]> {
   const done = recipes.flatMap((recipe) => recipe.done);
   const stored = new Map(recipes.flatMap((recipe) => recipe.lines).map((line) => [line.id, line]));
@@ -292,13 +293,16 @@ async function readFoodsAgain(recipes: readonly WrittenRecipe[]): Promise<Writte
     "upgrade",
     { refine: true }
   );
-  await followFoods(recipes);
+  await dropUnusedShares(recipes);
 
   return [...recipes];
 }
 
-/** Copy the shares of each written line whose foods the re-read changed to its new keys. */
-async function followFoods(recipes: readonly WrittenRecipe[]) {
+const sameKeys = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((key, index) => key === b[index]);
+
+/** Remove any share stage 1 placed under a key no line of the recipe has after the re-read. */
+async function dropUnusedShares(recipes: readonly WrittenRecipe[]) {
   const done = recipes.flatMap((recipe) => recipe.done);
   const foodsBefore = new Map(
     recipes.flatMap((recipe) =>
@@ -318,23 +322,23 @@ async function followFoods(recipes: readonly WrittenRecipe[]) {
       })
     )
   );
-  const moved = done.flatMap(({ lineId }) => {
+  const changed = done.flatMap(({ lineId }) => {
     const from = keysOf(now.get(lineId)!, foodsBefore.get(lineId));
     const to = keysOf(now.get(lineId)!, foodsAfter.get(lineId));
 
-    return from.join() === to.join() ? [] : [{ lineId, shares: { from, to } }];
+    return sameKeys(from, to) ? [] : [{ lineId, shares: { from, to, singleFood: false } }];
   });
 
-  if (moved.length === 0) return;
-  const movedIds = new Set(moved.map((line) => line.lineId));
+  if (changed.length === 0) return;
+  const changedIds = new Set(changed.map((line) => line.lineId));
   const held = keysByRecipe(
-    [...now.values()].filter((line) => !movedIds.has(line.id)),
+    [...now.values()].filter((line) => !changedIds.has(line.id)),
     (line) => keysOf(line, foodsAfter.get(line.id) ?? foodsBefore.get(line.id))
   );
 
   await copyRecipeShares(
     new Map(
-      [...groupBy(moved, ({ lineId }) => now.get(lineId)!.recipeId)].map(([recipeId, lines]) => [
+      [...groupBy(changed, ({ lineId }) => now.get(lineId)!.recipeId)].map(([recipeId, lines]) => [
         recipeId,
         { copies: lines.map((line) => line.shares), held: held.get(recipeId) ?? new Set() },
       ])

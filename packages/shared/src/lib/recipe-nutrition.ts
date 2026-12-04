@@ -391,16 +391,36 @@ export function rekeyedShares<S extends EstimatedLine>(
   return changed ? [...byKey.values()] : null;
 }
 
-/** A rewritten line's share keys: the keys it was counted by, and the keys it is counted by now. */
+/** A rewritten line's share keys: the keys it was counted by, the keys it is counted by now, and
+ * whether it has one food before and after (false for none or several). */
 export interface ShareCopy {
   from: readonly string[];
   to: readonly string[];
+  singleFood: boolean;
+}
+
+/** Whether two `lineKey`s name the same food and amount and differ only in their unit. */
+function onlyUnitChanged(from: string, to: string): boolean {
+  const a: unknown = JSON.parse(from);
+  const b: unknown = JSON.parse(to);
+
+  return (
+    Array.isArray(a) &&
+    Array.isArray(b) &&
+    a.length === 3 &&
+    b.length === 3 &&
+    typeof a[0] === "string" &&
+    a[0] === b[0] &&
+    a[1] === b[1] &&
+    a[2] !== b[2]
+  );
 }
 
 /**
- * Stored shares with each `from` share copied to the `to` key at its place, only where the line kept
- * its number of foods and none is stored there; a `from` share no line still has (`held`, or any
- * `to`) goes. Null when nothing changed.
+ * Stored shares with a `from` share copied to `to` only when the line has one food before and
+ * after (`singleFood`), the same food and amount with only the unit changed, the share is not
+ * `combined`, and no share exists under `to`; an old key no line still has (`held`, or any `to`)
+ * goes. Null when nothing changed.
  */
 export function sharesCopied<S extends EstimatedLine>(
   shares: readonly S[],
@@ -415,10 +435,12 @@ export function sharesCopied<S extends EstimatedLine>(
     const lines = copies.filter((copy) => copy.from.includes(share.key));
 
     if (lines.length === 0 || held.has(share.key) || targets.has(share.key)) result.push(share);
-    for (const { from, to } of lines) {
-      const key = from.length === to.length ? to[from.indexOf(share.key)]! : null;
+    if (share.combined) continue;
+    for (const { from, to, singleFood } of lines) {
+      if (!singleFood || from.length !== 1 || to.length !== 1) continue;
+      const key = to[0]!;
 
-      if (key === null || stored.has(key)) continue;
+      if (!onlyUnitChanged(from[0]!, key) || stored.has(key)) continue;
       stored.add(key);
       result.push({ ...share, key });
     }
