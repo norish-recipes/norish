@@ -22,7 +22,6 @@ interface StoredLineText {
   recipeId: string;
   name: string;
   amount: string | null;
-  unit: string | null;
 }
 
 async function linesWithin(householdId: string, scope: LineScope): Promise<SQL | undefined> {
@@ -74,7 +73,6 @@ export async function findLinesOutsideCatalogue(
         recipeId: recipeIngredients.recipeId,
         name: recipeIngredients.name,
         amount: recipeIngredients.amount,
-        unit: recipeIngredients.unit,
       })
       .from(recipeIngredients)
       .$dynamic()

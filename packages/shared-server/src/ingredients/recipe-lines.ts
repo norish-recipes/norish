@@ -30,7 +30,6 @@ interface RecipeLineInput {
   ingredientId?: string | null;
   ingredientName?: string;
   amount?: unknown;
-  unit?: string | null;
   /**
    * The texts to resolve the line's foods from, in order, where an import already knows them
    * (Mealie's, Tandoor's or an archive's food names); read, never stored.

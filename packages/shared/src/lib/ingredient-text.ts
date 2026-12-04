@@ -49,7 +49,7 @@ export interface RecipeLineText {
 }
 
 /** A line's amount as a number, NaN where it has none. */
-export function lineAmount(amount: unknown): number {
+function lineAmount(amount: unknown): number {
   return amount === null || amount === undefined || amount === "" ? NaN : Number(amount);
 }
 

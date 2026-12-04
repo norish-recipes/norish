@@ -547,12 +547,10 @@ async function candidatesFor(
   return [...byId.values()];
 }
 
-/** A stored recipe line as it was resolved: its text, amount and unit, and its foods in order. */
+/** A stored recipe line as it was resolved: its text and its foods in order. */
 export interface RecipeLineAlias extends LineResolution {
   recipeId: string;
   name: string;
-  amount: string | null;
-  unit: string | null;
   foods: IngredientRef[];
 }
 
@@ -573,8 +571,6 @@ export async function findRecipeLineAliases(
       id: recipeIngredients.id,
       recipeId: recipeIngredients.recipeId,
       name: recipeIngredients.name,
-      amount: recipeIngredients.amount,
-      unit: recipeIngredients.unit,
       joined: recipeIngredients.joined,
       aliasId: ingredientAliases.id,
       ingredientId: ingredientAliases.ingredientId,

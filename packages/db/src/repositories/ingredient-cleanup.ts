@@ -99,7 +99,7 @@ export interface NamingRow {
 
 /** The rows that name something: the recipe lines, Groceries and recurring groceries. */
 export interface NamingRows {
-  lines: Array<NamingRow & { amount: string | null; unit: string | null }>;
+  lines: Array<NamingRow & { amount: string | null }>;
   groceries: NamingRow[];
   recurring: NamingRow[];
 }
@@ -166,7 +166,6 @@ async function findLines(tx: Db, lineFoods: SQL | undefined): Promise<NamingRows
       id: recipeIngredients.id,
       name: recipeIngredients.name,
       amount: recipeIngredients.amount,
-      unit: recipeIngredients.unit,
       householdId: recipes.householdId,
     })
     .from(recipeIngredientFoods)
