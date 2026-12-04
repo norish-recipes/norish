@@ -93,9 +93,29 @@ describe("fromOlderRelease reads a stored line as the readers before 0.28 did, o
     expect(fromOlderRelease(once, units)).toBe(once);
   });
 
-  it.each(GOLDEN_LINES)("changes nothing on a line this release stores: $text", ({ line }) => {
-    const once = fromOlderRelease(line, units);
+  // The one exception: three amounts, stored by this release exactly as a lost range's remnant.
+  const LOOKS_LIKE_A_LOST_RANGE = [
+    "1-2-3 cups milk",
+    "1 - 2 - 3 cups milk",
+    "1-2−3 cups milk",
+    "1 to 2 to 3 cups milk",
+  ];
 
-    expect(fromOlderRelease(once, units)).toBe(once);
+  it.each(GOLDEN_LINES.filter(({ text }) => !LOOKS_LIKE_A_LOST_RANGE.includes(text)))(
+    "changes nothing on a line this release stores: $text",
+    ({ line }) => {
+      expect(fromOlderRelease(line, units)).toBe(line);
+    }
+  );
+
+  it.each(LOOKS_LIKE_A_LOST_RANGE)("reads %s, stored by this release, as a lost range", (text) => {
+    const line = GOLDEN_LINES.find((golden) => golden.text === text)!.line;
+
+    expect(fromOlderRelease(line, units)).toEqual({
+      ...line,
+      amountMax: 3,
+      unit: "cup",
+      name: "milk",
+    });
   });
 });
