@@ -55,7 +55,7 @@ const { transcribe } = await import("@norish/shared-server/ai/runtime/runtime");
 const { getFfmpegPath } = await import("@norish/shared-server/media/ffmpeg");
 const { createModelUseLedger, runWithModelUseLedger } =
   await import("@norish/shared-server/ai/runtime/model-use-ledger");
-const { AIConfigurationError, AIDisabledError, AIResponseError } =
+const { AIConfigurationError, AIDisabledError, EmptyTranscriptError } =
   await import("@norish/shared-server/ai/runtime/errors");
 
 interface CapturedRequest {
@@ -433,7 +433,7 @@ describe("transcription requests reach the provider correctly", () => {
       })
     );
 
-    await expect(transcribe(audioPath)).rejects.toBeInstanceOf(AIResponseError);
+    await expect(transcribe(audioPath)).rejects.toBeInstanceOf(EmptyTranscriptError);
   });
 
   it("refuses without a provider call when video parsing is disabled", async () => {
