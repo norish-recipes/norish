@@ -119,9 +119,14 @@ describe("findLeadingUnit", () => {
     expect(findLeadingUnit("2 a pincher of nothing", phrases)).toBeNull();
   });
 
-  it("reads past a range written with an en or em dash", () => {
+  it("reads a multi-word unit after a range written with an en or em dash", () => {
     for (const line of ["1–2 cuillères à soupe d'huile", "1 — 2 cuillères à soupe d'huile"]) {
-      expect(findLeadingUnit(line, phrases)).toMatchObject({ phrase: "cuillères à soupe" });
+      expect(parse(line)).toEqual({
+        amount: 1,
+        amountMax: 2,
+        unit: "tablespoon",
+        name: "d'huile",
+      });
     }
   });
 });

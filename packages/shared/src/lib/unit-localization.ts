@@ -89,7 +89,7 @@ export function collectMultiWordUnits(config: UnitsMap): MultiWordUnit[] {
  * paste in. Only used to find where to start looking for a unit name — the
  * quantity itself is still the parser's to read.
  */
-const LEADING_QUANTITY = /^[\s\d.,/\u00BC-\u00BE\u2150-\u215E\u2013\u2014-]*/u;
+const LEADING_QUANTITY = /^[\s\d.,/\u00BC-\u00BE\u2150-\u215E-]*/u;
 
 /** A unit name found at the head of a line, and where it sits in it. */
 export interface LeadingUnitMatch extends MultiWordUnit {

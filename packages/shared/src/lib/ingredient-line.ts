@@ -1,5 +1,5 @@
 import type { Ingredient } from "parse-ingredient";
-import { defaultRangeSeparators, parseIngredient, unitsOfMeasure } from "parse-ingredient";
+import { parseIngredient, unitsOfMeasure } from "parse-ingredient";
 
 import type { FlatUnitsMap, UnitsMap } from "@norish/config/zod/server-config";
 import type { MeasurementSystem } from "@norish/shared/contracts";
@@ -25,7 +25,13 @@ export interface IngredientLine {
   name: string;
 }
 
-type ParsedText = ReturnType<typeof parseIngredientWithDefaults>[number];
+interface ParsedText {
+  quantity: number | null;
+  amountMax: number | null;
+  unitOfMeasure: string | null;
+  description: string;
+  isGroupHeader: boolean;
+}
 
 /**
  * The line's name, a source's own heading ("For the sauce:", "## SAUCE") in the "# Title" form. A
@@ -42,7 +48,7 @@ function headingOrName({ description, isGroupHeader, quantity }: ParsedText): st
 function toLine(parsed: ParsedText, units: UnitsMap): IngredientLine {
   return {
     amount: parsed.quantity ?? null,
-    amountMax: rangeTop(parsed.quantity, parsed.quantity2),
+    amountMax: rangeTop(parsed.quantity, parsed.amountMax),
     unit: storedUnit(parsed.unitOfMeasure, units),
     name: headingOrName(parsed),
   };
@@ -179,10 +185,7 @@ function withMultiWordUnitCollapsed(
   };
 }
 
-function parseIngredientWithDefaults(
-  input: readonly string[],
-  units: UnitsMap
-): ReturnType<typeof parseIngredient> {
+function parseIngredientWithDefaults(input: readonly string[], units: UnitsMap): ParsedText[] {
   const lines = input.flatMap((line) => line.split(/\r?\n/));
 
   // Flatten locale-aware units for parse-ingredient library
@@ -193,13 +196,15 @@ function parseIngredientWithDefaults(
   return withoutListMarkers(lines).flatMap((text) => {
     if (!text) return [];
 
-    return (
-      asRange(text, parse) ?? parseText(text, parse).map((one) => ({ ...one, quantity2: null }))
-    );
+    const range = parseLeadingRange(text, parse);
+
+    if (range) return [range];
+
+    return parseSingleAmount(text, parse).map((one) => ({ ...one, amountMax: null }));
   });
 }
 
-function parseText(text: string, parse: (line: string) => Ingredient[]): Ingredient[] {
+function parseSingleAmount(text: string, parse: (line: string) => Ingredient[]): Ingredient[] {
   const parsed = parse(text);
   const [only] = parsed;
 
@@ -212,33 +217,52 @@ function parseText(text: string, parse: (line: string) => Ingredient[]): Ingredi
     : parsed;
 }
 
-/** A line opening with a range, parsed as written "A-B …"; null unless the parse is that range:
- * the amounts of A and B, upper above lower, no third part, a food without the amounts. */
-function asRange(text: string, parse: (line: string) => Ingredient[]): Ingredient[] | null {
-  const match = LEADING_RANGE.exec(text.replace(SLASH_NUMBERS, slashRange));
+/** A stand-in food for reading one amount token through the module's own parse. */
+const AMOUNT_STAND_IN = "norishstandinfood";
+
+/** Strip a leading "A sep B" range and parse "B rest" as a single-amount line, so a range's
+ * unit and name are always what its upper-amount line parses to alone. */
+function parseLeadingRange(text: string, parse: (line: string) => Ingredient[]): ParsedText | null {
+  const candidate = text.replace(SLASH_NUMBERS, slashRange);
+  const match = RANGE_OPENER.exec(candidate);
 
   if (!match) return null;
   const [written, from = "", to = ""] = match;
-  const rest = match.input.slice(written.length);
-  const parsed = parseText(`${from}-${to}${rest}`, parse);
-  const [only] = parsed;
-  const name = only?.description.trim() ?? "";
+  const rest = candidate.slice(written.length);
 
-  return parsed.length === 1 &&
-    only!.quantity === amountOf(from) &&
-    only!.quantity2 === amountOf(to) &&
-    rangeTop(only!.quantity, only!.quantity2) != null &&
-    !THIRD_PART.test(rest) &&
-    name !== "" &&
-    !from.includes(name) &&
-    !name.includes(`${from}-${to}`)
-    ? parsed
-    : null;
+  if (TRAILING_WORD_RANGE.test(rest)) return null;
+
+  const lower = amountOf(from, parse);
+  const upper = amountOf(to, parse);
+
+  if (lower == null || upper == null || upper <= lower) return null;
+
+  const parsed = parse(`${to}${rest}`);
+  const [only] = parsed;
+
+  if (parsed.length !== 1 || only!.quantity !== upper) return null;
+
+  return {
+    quantity: lower,
+    amountMax: upper,
+    unitOfMeasure: only!.unitOfMeasure,
+    description: only!.description,
+    isGroupHeader: only!.isGroupHeader,
+  };
 }
 
-/** One amount's value as the parser reads it alone: "1 1/2" and "1,5" are 1.5, "½" is 0.5. */
-function amountOf(amount: string): number | null {
-  return parseIngredient(amount.replace(/(\d),(\d)/g, "$1.$2"))[0]?.quantity ?? null;
+/** One amount token's value through the module's own parse ("1 1/2" and "1,5" are 1.5). */
+function amountOf(token: string, parse: (line: string) => Ingredient[]): number | null {
+  if (token.replace(SLASH_NUMBERS, slashRange) !== token) return null;
+  const [only, ...more] = parse(`${token} ${AMOUNT_STAND_IN}`);
+
+  return more.length === 0 &&
+    only?.quantity != null &&
+    Number.isFinite(only.quantity) &&
+    !only.unitOfMeasureID &&
+    only.description === AMOUNT_STAND_IN
+    ? only.quantity
+    : null;
 }
 
 function parseLine(
@@ -279,27 +303,33 @@ function withoutListMarkers(lines: readonly string[]): string[] {
 
 const escapeRegExp = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Every language's range words: a word stands between spaces, a sign ("~") needs none. */
+/** Every language's range words (longest first), requiring whitespace on both sides. */
 const RANGE_WORDS = [
-  ...new Set([...defaultRangeSeparators, ...Object.values(RANGE_WORDS_BY_LANGUAGE).flat()]),
-].sort((a, b) => b.length - a.length);
-const RANGE_SEPARATOR = [
-  "\\s*[-–—]\\s*",
-  ...RANGE_WORDS.map((word) =>
-    /\p{L}/u.test(word) ? `\\s+${escapeRegExp(word)}\\s+` : `\\s*${escapeRegExp(word)}\\s*`
+  ...new Set(
+    Object.values(RANGE_WORDS_BY_LANGUAGE)
+      .flat()
+      .filter((word) => /\p{L}/u.test(word))
   ),
-].join("|");
-/** One amount: "1 1/2", "1/2", "1,5", "1 ½", "½". */
-const AMOUNT = "(?:\\d+\\s+\\d+/\\d+|\\d+/\\d+|\\d+(?:[.,]\\d+)?(?:\\s*[¼-¾⅐-⅞])?|[¼-¾⅐-⅞])";
+].sort((a, b) => b.length - a.length);
 
-/** Two amounts joined by a dash or range word at a line's start: "1 bis 2 EL", "400-500g".
- * The second ends the amount, so "1-2-3" and "Mehl bis zur Hälfte" are no range. */
-const LEADING_RANGE = new RegExp(
-  `^(${AMOUNT})(?:${RANGE_SEPARATOR})(${AMOUNT})(?![\\d.,/¼-¾⅐-⅞~–—-])`,
+/** Dash-like characters and tildes joining two leading amounts into a range. */
+const RANGE_DASH_SEP = "\\s*[-\\u2010-\\u2014\\u2212~\\u301C]\\s*";
+
+/** Language range words joining two leading amounts, with whitespace on both sides. */
+const RANGE_WORD_SEP = `\\s+(?:${RANGE_WORDS.map(escapeRegExp).join("|")})\\s+`;
+
+/** One amount token: mixed number, fraction, decimal (dot or comma), integer or vulgar fraction. */
+const VULGAR_FRACTION = "[\\u00BC-\\u00BE\\u2150-\\u215E]";
+const AMOUNT = `(?:\\d+\\s+\\d+/\\d+|\\d+\\s*${VULGAR_FRACTION}|\\d+/\\d+|\\d+[.,]\\d+|\\.\\d+|\\d+|${VULGAR_FRACTION})`;
+
+/** Leading "A sep B" followed by optional whitespace and a letter or "(". */
+const RANGE_OPENER = new RegExp(
+  `^(${AMOUNT})(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})(${AMOUNT})(?=\\s*[\\p{L}(])`,
   "iu"
 );
-/** A third part after a range's two amounts: "1 - 2 - 3", "1 bis 2 bis 3". */
-const THIRD_PART = new RegExp(`^(?:${RANGE_SEPARATOR})${AMOUNT}`, "iu");
+
+/** A third amount joined by a range word right after B ("1 bis 2 bis 3 EL Öl"). */
+const TRAILING_WORD_RANGE = new RegExp(`^${RANGE_WORD_SEP}${AMOUNT}`, "iu");
 
 /** "a/b" as a line's amount: a fraction, or a range written with a slash ("10/15 pomodorini"). */
 const SLASH_NUMBERS = /^(\d+)\/(\d+)(?![\d/])/;
