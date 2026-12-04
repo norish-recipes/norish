@@ -822,13 +822,13 @@ describe("ingredient resolver", () => {
         {
           ingredientName: "rol bladerdeeg",
           amount: 1,
-          unit: "",
+          unit: null,
           ingredientId: pastry.ingredientId,
         },
         {
           ingredientName: "krop ijsbergsla",
           amount: 0.25,
-          unit: "",
+          unit: null,
           ingredientId: lettuce.ingredientId,
         },
         { ingredientName: "bol mozzarella", amount: 150, unit: "gram" },

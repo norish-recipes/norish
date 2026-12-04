@@ -562,6 +562,29 @@ describe("Recipe Repository - updateRecipeWithRefs", () => {
     });
   });
 
+  describe("Line creation", () => {
+    it("stores no unit as null, and a unit word as its id", async () => {
+      const recipeId = crypto.randomUUID();
+
+      await createRecipeWithRefs(recipeId, testUserId, {
+        name: "Unit Recipe",
+        systemUsed: "metric",
+        recipeIngredients: [
+          { ingredientId: null, ingredientName: "eggs", amount: 3, unit: null, order: 0 },
+          { ingredientId: null, ingredientName: "salt", amount: 1, unit: "", order: 1 },
+          { ingredientId: null, ingredientName: "oil", amount: 2, unit: "EL", order: 2 },
+        ],
+        steps: [{ step: "Mix", order: 0, systemUsed: "metric" }],
+      });
+
+      const lines = await getRecipeIngredients(recipeId);
+
+      expect(
+        lines.sort((a, b) => Number(a.order) - Number(b.order)).map((line) => line.unit)
+      ).toEqual([null, null, "tablespoon"]);
+    });
+  });
+
   describe("Step creation", () => {
     it("defaults an omitted step measurement system to metric", async () => {
       const result = await addStepsAndIngredientsToRecipeByInput(

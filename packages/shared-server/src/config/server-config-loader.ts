@@ -35,7 +35,6 @@ import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import defaultIngredientWords from "@norish/config/ingredient-words.default.json" with { type: "json" };
 import defaultRecurrenceConfig from "@norish/config/recurrence-config.default.json" with { type: "json" };
 import defaultTimerKeywords from "@norish/config/timer-keywords.default.json" with { type: "json" };
-import defaultUnits from "@norish/config/units.default.json" with { type: "json" };
 import {
   AIConfigSchema,
   DecisionConfigSchema,
@@ -49,7 +48,6 @@ import {
   isImageGenerationConfigValid,
   PageRenderersConfigSchema,
   ServerConfigKeys,
-  UnitsConfigSchema,
 } from "@norish/config/zod/server-config";
 import { getConfig } from "@norish/db/repositories/server-config";
 import { DEFAULT_LOCALE } from "@norish/i18n/config";
@@ -80,20 +78,7 @@ export async function isRegistrationEnabled(): Promise<boolean> {
   return value ?? true;
 }
 
-/**
- * Get units configuration
- */
-export async function getUnits(): Promise<UnitsMap> {
-  const value = await getConfig<unknown>(ServerConfigKeys.UNITS);
-
-  const wrapped = UnitsConfigSchema.safeParse(value);
-
-  if (wrapped.success) {
-    return wrapped.data.units;
-  }
-
-  return defaultUnits as UnitsMap;
-}
+export { getUnits } from "@norish/db/repositories/units";
 
 /**
  * The ingredient words names are read by (ADR-0037), the administrator's

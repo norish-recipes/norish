@@ -85,7 +85,6 @@ import { lockRecipeHouseholdsTx } from "./household-rows";
 import { getHouseholdsSharingWith, householdsSharingWithSql } from "./household-shares";
 import {
   attachIngredientsToRecipeByInputTx,
-  getUnitsForNormalization,
   insertRecipeLinesTx,
   resolvedRecipeLineValues,
   writeRecipeLineFoodsTx,
@@ -114,6 +113,7 @@ import {
   loadIngredientLineIdsByOrderTx,
   syncStepIngredientsTx,
 } from "./steps";
+import { getUnits } from "./units";
 
 const qb = new QueryBuilder();
 const searchTagLink = alias(recipeTags, "search_rt");
@@ -1661,7 +1661,7 @@ async function syncRecipeIngredientsTx(
       and(eq(recipeIngredients.recipeId, recipeId), eq(recipeIngredients.systemUsed, systemUsed))
     );
   const existingById = new Map(existing.map((row: { id: string }) => [row.id, row]));
-  const units = await getUnitsForNormalization();
+  const units = await getUnits();
   const retainedIds = new Set<string>();
   const kept: LineFoods[] = [];
   const added: NewRecipeLine[] = [];

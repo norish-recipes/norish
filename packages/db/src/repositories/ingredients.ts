@@ -5,7 +5,6 @@ import { and, eq, inArray, lt, notExists } from "drizzle-orm";
 import { alias, QueryBuilder } from "drizzle-orm/pg-core";
 import z from "zod";
 
-import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { DbTransaction } from "@norish/db/drizzle";
 import type { IngredientRef } from "@norish/db/repositories/ingredient-aliases";
 import type { MeasurementSystem } from "@norish/shared/contracts/dto/recipe";
@@ -14,10 +13,8 @@ import type {
   RecipeIngredientsDto,
 } from "@norish/shared/contracts/dto/recipe-ingredient";
 import type { LineJoin } from "@norish/shared/lib/line-foods";
-import defaultUnits from "@norish/config/units.default.json" with { type: "json" };
-import { ServerConfigKeys, UnitsConfigSchema } from "@norish/config/zod/server-config";
 import { dbLogger } from "@norish/db/logger";
-import { getConfig } from "@norish/db/repositories/server-config";
+import { getUnits } from "@norish/db/repositories/units";
 import { recipeIngredientFoods, recipeIngredients, recipes } from "@norish/db/schema";
 import {
   RecipeIngredientInputSchema,
@@ -35,18 +32,6 @@ import {
   ForeignHouseholdReferenceError,
   lockRecipeHouseholdsTx,
 } from "./household-rows";
-
-export async function getUnitsForNormalization(): Promise<UnitsMap> {
-  const value = await getConfig<unknown>(ServerConfigKeys.UNITS);
-
-  const wrapped = UnitsConfigSchema.safeParse(value);
-
-  if (wrapped.success) {
-    return wrapped.data.units;
-  }
-
-  return defaultUnits as UnitsMap;
-}
 
 /** The foods a line's text resolved to, in order, and how several go together. */
 export interface LineResolution {
@@ -233,8 +218,7 @@ export async function attachIngredientsToRecipeByInputTx(
     recipeIds: [...new Set(items.flatMap((ri) => (ri.recipeId ? [ri.recipeId] : [])))],
   });
 
-  // Get units config for normalization
-  const units = await getUnitsForNormalization();
+  const units = await getUnits();
 
   const lines = items.flatMap((ri) => {
     const line = resolvedRecipeLineValues(ri, resolutions);
@@ -248,7 +232,7 @@ export async function attachIngredientsToRecipeByInputTx(
           name: line.name,
           joined: line.joined,
           amount: ri.amount != null ? Number(ri.amount) : null,
-          unit: normalizeUnit(ri.unit ?? "", units), // ← Normalize unit to canonical ID
+          unit: ri.unit ? normalizeUnit(ri.unit, units) || null : null,
           order: ri.order,
           systemUsed: (ri.systemUsed as MeasurementSystem) || "metric",
         },
