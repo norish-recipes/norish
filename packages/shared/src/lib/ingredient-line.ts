@@ -212,22 +212,33 @@ function parseText(text: string, parse: (line: string) => Ingredient[]): Ingredi
     : parsed;
 }
 
-/** A line opening with a range, parsed as written "A-B …"; null when that is not a clean range
- * (no food, an amount glued into the name), so the line parses as if it had no range. */
+/** A line opening with a range, parsed as written "A-B …"; null unless the parse is that range:
+ * the amounts of A and B, upper above lower, no third part, a food without the amounts. */
 function asRange(text: string, parse: (line: string) => Ingredient[]): Ingredient[] | null {
   const match = LEADING_RANGE.exec(text.replace(SLASH_NUMBERS, slashRange));
 
   if (!match) return null;
   const [written, from, to] = match;
-  const amounts = `${from}-${to}`;
-  const parsed = parseText(`${amounts}${match.input.slice(written.length)}`, parse);
+  const rest = match.input.slice(written.length);
+  const parsed = parseText(`${from}-${to}${rest}`, parse);
   const [only] = parsed;
+  const name = only?.description.trim() ?? "";
 
   return parsed.length === 1 &&
+    only!.quantity === amountOf(from) &&
+    only!.quantity2 === amountOf(to) &&
     rangeTop(only!.quantity, only!.quantity2) != null &&
-    !only!.description.includes(amounts)
+    !THIRD_PART.test(rest) &&
+    name !== "" &&
+    !from.includes(name) &&
+    !name.includes(`${from}-${to}`)
     ? parsed
     : null;
+}
+
+/** One amount's value as the parser reads it alone: "1 1/2" and "1,5" are 1.5, "½" is 0.5. */
+function amountOf(amount: string): number | null {
+  return parseIngredient(amount.replace(/(\d),(\d)/g, "$1.$2"))[0]?.quantity ?? null;
 }
 
 function parseLine(
@@ -287,6 +298,8 @@ const LEADING_RANGE = new RegExp(
   `^(${AMOUNT})(?:${RANGE_SEPARATOR})(${AMOUNT})(?![\\d.,/¼-¾⅐-⅞~–—-])`,
   "iu"
 );
+/** A third part after a range's two amounts: "1 - 2 - 3", "1 bis 2 bis 3". */
+const THIRD_PART = new RegExp(`^(?:${RANGE_SEPARATOR})${AMOUNT}`, "iu");
 
 /** "a/b" as a line's amount: a fraction, or a range written with a slash ("10/15 pomodorini"). */
 const SLASH_NUMBERS = /^(\d+)\/(\d+)(?![\d/])/;

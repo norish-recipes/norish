@@ -94,6 +94,11 @@ export const GOLDEN_LINES: GoldenLine[] = [
   // a third number, a dot, an amount glued to its unit after a range word, no food.
   { lang: "de", text: "Type 405-550 Mehl", line: line(405, null, "Type Mehl") },
   { lang: "en", text: "1-2-3 cups milk", line: line(1, null, "-3 cups milk") },
+  { lang: "en", text: "1 - 2 - 3 cups milk", line: line(1, null, "- 3 cups milk") },
+  { lang: "de", text: "1 bis 2 bis 3 EL Öl", line: line(1, null, "bis 2 bis 3 EL Öl") },
+  { lang: "en", text: "1 to 2 to 3 cups milk", line: line(1, null, "to 3 cups milk") },
+  { lang: "de", text: "1 1/2 bis 2", line: line(1.5, null, "bis 2") },
+  { lang: "en", text: "1 1/2-2 1/2", line: line(0.5, null, "1 1/2") },
   { lang: "en", text: "1. - 2 cups flour", line: line(1, null, ". - 2 cups flour") },
   { lang: "pl", text: "2 do 300ml", line: line(2, null, "do 300ml") },
   { lang: "fi", text: "1 tai 2dl", line: line(1, null, "tai 2dl") },
