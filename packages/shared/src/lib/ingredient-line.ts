@@ -216,7 +216,16 @@ function foodAfterUnit(
   if (!!remnant !== range) return null;
   const rest = remnant ? text.slice(remnant[0].length - 1) : text;
   const words = [...rest.matchAll(/\S+/g)];
-  const bareWord = (word: string) => word.replace(/^\p{P}+|\p{P}+$/gu, "");
+  const bareWord = (word: string) => {
+    const chars = [...word];
+    let start = 0;
+    let end = chars.length;
+
+    while (start < end && /\p{P}/u.test(chars[start]!)) start++;
+    while (end > start && /\p{P}/u.test(chars[end - 1]!)) end--;
+
+    return chars.slice(start, end).join("");
+  };
   const isOf = (at: number) => /^of$/i.test(bareWord(words[at]?.[0] ?? ""));
   const isUnitWord = (word: string) => Object.hasOwn(units, normalizeUnit(word, units));
   // The food starts with a letter or "(", holds a letter, and not another unit word ("EL TL Salz").
