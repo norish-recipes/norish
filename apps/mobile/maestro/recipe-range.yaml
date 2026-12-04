@@ -20,7 +20,8 @@ appId: dev.norish.app
 - assertVisible:
     id: recipe-ingredient-1
     text: 1–2 tablespoons olive oil
-- back
+# A native header item exposes no id; its accessibility name is "Back".
+- tapOn: Back
 - extendedWaitUntil:
     visible:
       id: recipe-card-${output.range}
