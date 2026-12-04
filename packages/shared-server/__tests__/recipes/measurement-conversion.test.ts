@@ -98,4 +98,27 @@ describe("convertRecipeMeasurements", () => {
       },
     ]);
   });
+
+  it("converts a range in one unit, and a line without one as before", async () => {
+    const recipe = {
+      recipeIngredients: [
+        { ...line(0, null, 400, "gram"), ingredientName: "beef", amountMax: 500 },
+        { ...line(1, null, 2, "tablespoon"), ingredientName: "oil", amountMax: 3 },
+        { ...line(2, null, 400, "gram"), ingredientName: "beef" },
+        { ...line(3, null, 400, "gram"), ingredientName: "beef", amountMax: null },
+      ].map((ingredient) => ({ ...ingredient, systemUsed: "metric" as const })),
+      steps: [],
+    } satisfies Pick<FullRecipeDTO, "recipeIngredients" | "steps">;
+
+    const converted = await convertRecipeMeasurements(recipe, "us", { householdId: null });
+
+    expect(
+      converted.ingredients.map(({ amount, amountMax, unit }) => [amount, amountMax, unit])
+    ).toEqual([
+      [14, 17.5, "ounce"],
+      [2, 3, "tablespoon"],
+      [14, null, "ounce"],
+      [14, null, "ounce"],
+    ]);
+  });
 });

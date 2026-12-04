@@ -1,6 +1,7 @@
 import type { FullRecipeDTO, MeasurementSystem } from "@norish/shared/contracts";
 import { aiLogger } from "@norish/shared-server/logger";
 import { RecipeIngredientInputSchema, StepStepSchema } from "@norish/shared/contracts/zod";
+import { rangeTop } from "@norish/shared/lib/ingredient-line";
 
 import type { ConversionOutput } from "./conversion.schema";
 import { AIResponseError } from "../runtime/errors";
@@ -11,11 +12,14 @@ import { conversionSchema } from "./conversion.schema";
 export type { ConversionOutput };
 
 function normalizeIngredient(i: any, system: MeasurementSystem) {
+  const amount = i.amount == null ? null : Number(i.amount);
+
   return {
     ingredientId: null,
     ingredientName: String(i.ingredientName || "").trim(),
     order: i.order ?? 0,
-    amount: i.amount == null ? null : Number(i.amount),
+    amount,
+    amountMax: rangeTop(amount, i.amountMax == null ? null : Number(i.amountMax)),
     unit: i.unit ? String(i.unit).trim() : null,
     systemUsed: system,
   };
@@ -58,6 +62,7 @@ export async function convertRecipeDataWithAI(
   const ingredients = recipe.recipeIngredients.map((i) => ({
     ingredientName: i.ingredientName,
     amount: i.amount ?? null,
+    amountMax: i.amountMax ?? null,
     unit: i.unit ?? null,
     order: i.order,
     systemUsed: i.systemUsed,

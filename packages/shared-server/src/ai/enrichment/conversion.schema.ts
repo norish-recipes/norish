@@ -17,6 +17,12 @@ export const convertedIngredientSchema = z
   .object({
     ingredientName: z.string().describe("Name of the ingredient"),
     amount: z.number().nullable().describe("Quantity in the target measurement system"),
+    amountMax: z
+      .number()
+      .nullable()
+      .describe(
+        "The upper end of a range, in the same unit as amount; null when the source line has none"
+      ),
     unit: z.string().nullable().describe("Unit in the target measurement system"),
     systemUsed: measurementSystemSchema.describe("The measurement system used"),
     order: z.number().describe("Order of the ingredient in the recipe"),

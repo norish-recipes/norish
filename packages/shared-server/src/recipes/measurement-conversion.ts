@@ -10,7 +10,8 @@ import type { NutritionNode } from "@norish/db/repositories/ingredient-nutrition
 import type { FullRecipeDTO, MeasurementSystem } from "@norish/shared/contracts";
 import type { FoodMeasure } from "@norish/shared/lib/measurement-conversion";
 import { findNutritionLineage } from "@norish/db/repositories/ingredient-nutrition";
-import { convertMeasure, convertStepText } from "@norish/shared/lib/measurement-conversion";
+import { rangeTop } from "@norish/shared/lib/ingredient-line";
+import { convertRange, convertStepText } from "@norish/shared/lib/measurement-conversion";
 
 import type { NutritionReader } from "../ingredients/nutrition/ingredient-nutrition";
 import { resolveIngredientNutrition } from "../ingredients/nutrition/ingredient-nutrition";
@@ -84,10 +85,14 @@ export async function convertRecipeMeasurements(
 
   return {
     ingredients: recipe.recipeIngredients.map((line) => {
+      const amount = line.amount == null ? null : Number(line.amount);
+      const amountMax = rangeTop(amount, line.amountMax);
+      // One amount converts as a range of itself.
       const converted =
-        line.amount != null && line.unit
-          ? convertMeasure(
-              Number(line.amount),
+        amount != null && line.unit
+          ? convertRange(
+              amount,
+              amountMax ?? amount,
               line.unit,
               target,
               line.ingredientId ? foods.get(line.ingredientId) : null
@@ -98,7 +103,8 @@ export async function convertRecipeMeasurements(
         ingredientId: null,
         ingredientName: line.ingredientName,
         order: line.order,
-        amount: converted ? converted.amount : line.amount == null ? null : Number(line.amount),
+        amount: converted ? converted.amount : amount,
+        amountMax: converted ? (amountMax == null ? null : converted.amountMax) : amountMax,
         unit: converted ? converted.unit : line.unit,
         systemUsed: target,
       };

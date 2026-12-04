@@ -5,7 +5,11 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { convertMeasure, convertStepText } from "@norish/shared/lib/measurement-conversion";
+import {
+  convertMeasure,
+  convertRange,
+  convertStepText,
+} from "@norish/shared/lib/measurement-conversion";
 
 const flour = { density: 0.52, poured: false };
 const milk = { density: 1.02, poured: true };
@@ -108,5 +112,43 @@ describe("convertStepText", () => {
     ["Bake at 350°F", "Bake at 350°F"],
   ])("to US: %s", (text, expected) => {
     expect(convertStepText(text, "us")).toBe(expected);
+  });
+});
+
+describe("convertRange", () => {
+  it.each([
+    // 500 g alone is 1 lb, but the range stays in the lower end's ounces.
+    ["400–500 g across the pound", 400, 500, "gram", "us", null, [14, 17.5, "ounce"]],
+    // 1360 g alone is 1.36 kg, but the range stays in grams.
+    ["1–3 lb across the kilogram", 1, 3, "pound", "metric", null, [455, 1360, "gram"]],
+    ["10–80 ml across the cup", 10, 80, "milliliter", "us", null, [2, 16, "teaspoon"]],
+    ["1–2 cups of flour weighed", 1, 2, "cup", "metric", flour, [125, 250, "gram"]],
+    // Rounding that meets the lower end leaves one amount.
+    ["1000–1001 g", 1000, 1001, "gram", "us", null, [2.25, null, "pound"]],
+  ] as const)("%s", (_, amount, amountMax, unit, target, food, [low, high, toUnit]) => {
+    expect(convertRange(amount, amountMax, unit, target, food)).toEqual({
+      amount: low,
+      amountMax: high,
+      unit: toUnit,
+    });
+  });
+
+  it("converts a range of one amount as convertMeasure does", () => {
+    for (const [amount, unit] of [
+      [400, "gram"],
+      [2, "cup"],
+      [12, "ounce"],
+      [3, "liter"],
+    ] as const) {
+      const one = convertMeasure(amount, unit, "us") ?? convertMeasure(amount, unit, "metric");
+      const target = convertMeasure(amount, unit, "us") ? "us" : "metric";
+
+      expect(convertRange(amount, amount, unit, target)).toEqual({ ...one, amountMax: null });
+    }
+  });
+
+  it("leaves a range as written where its lower end stays as written", () => {
+    expect(convertRange(1, 2, "tablespoon", "us")).toBeNull();
+    expect(convertRange(10, 20, "gram", "us")).toBeNull();
   });
 });
