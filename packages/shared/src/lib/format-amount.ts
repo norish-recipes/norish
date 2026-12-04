@@ -139,14 +139,30 @@ export function formatAmount(
   return mode === "fraction" ? formatAmountAsFraction(n, unit) : formatAmountAsDecimal(n, unit);
 }
 
-/** A line's amount as shown: a range as "1–2" with an en dash; empty without an amount. */
+/** A line's amount as shown, both ends in one form: fractions where both have one, else `decimal`.
+ * A range reads "1–2", "2 ½ – 5" beside a mixed number, one amount where the ends read the same. */
 export function formatLineAmount(
   amount: number | null | string,
   amountMax: number | null | undefined,
   mode: AmountDisplayMode = "decimal",
-  unit?: string | null
+  unit?: string | null,
+  decimal: (n: number | string, unit?: string | null) => string = formatAmountAsDecimal
 ): string {
-  const lower = formatAmount(amount, mode, unit);
+  if (amount == null || amount === "") return "";
+  const ends = amountMax == null ? [amount] : [amount, amountMax];
+  const fractions = mode === "fraction" ? ends.map((n) => formatAmountAsFraction(n, unit)) : [];
+  const [lower = "", upper] =
+    fractions.length &&
+    fractions.every((text, i) => /[^\d.-]/.test(text) || Number.isInteger(Number(ends[i])))
+      ? fractions
+      : ends.map((n) => decimal(n, unit));
 
-  return lower && amountMax != null ? `${lower}–${formatAmount(amountMax, mode, unit)}` : lower;
+  if (upper === undefined || upper === lower) return lower;
+
+  return /\s/.test(lower + upper) ? `${lower} – ${upper}` : `${lower}–${upper}`;
+}
+
+/** The amount a line's unit is pluralised by: a range's upper end, else its amount. */
+export function pluralAmount<T>(line: { amount: T; amountMax?: number | null }): number | T {
+  return line.amountMax ?? line.amount;
 }
