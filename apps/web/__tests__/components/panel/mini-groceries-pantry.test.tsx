@@ -87,7 +87,9 @@ vi.mock(
       ...(await importOriginal<object>()),
       // What the hook's select answers over the list these tests hold.
       useOnTheList: (kept: PantryIngredientDto[]) =>
-        kept.filter((item) => groceriesOnTheList(groceries, item).length > 0).map((item) => item.id),
+        kept
+          .filter((item) => groceriesOnTheList(groceries, item).length > 0)
+          .map((item) => item.id),
     };
   }
 );
