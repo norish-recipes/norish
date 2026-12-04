@@ -41,7 +41,7 @@
     "generic": "Zpět"
   },
   "empty": {
-    "title": "Knihovna je prázdná",
+    "title": "Zatím žádné recepty",
     "noResults": "Nebyly nalezeny žádné recepty",
     "noCookbooks": "Ještě žádné kuchařky"
   },
@@ -116,7 +116,7 @@
     "title": "Sdílet recept",
     "cookbookTitle": "Sdílet kuchařku",
     "plannedRecipeTitle": "Sdílet naplánovaný recept",
-    "description": "Vytvářejte a spravujte veřejné odkazy na recept {recipeName}.",
+    "description": "Vytvářejte a spravujte veřejné odkazy pro {name}.",
     "expiryLabel": "Konec platnosti odkazu",
     "createLink": "Vytvořit odkaz",
     "currentLinks": "Aktuální odkazy",
@@ -144,17 +144,17 @@
     },
     "revokeModal": {
       "title": "Odvolat odkaz",
-      "message": "Tento odkaz pro {recipeName} přestane fungovat, dokud ho znovu neaktivujete.",
+      "message": "Tento odkaz pro {name} přestane fungovat, dokud ho znovu neaktivujete.",
       "confirm": "Odvolat"
     },
     "reactivateModal": {
       "title": "Znovu aktivovat odkaz",
-      "message": "Tento odkaz pro {recipeName} bude opět aktivní.",
+      "message": "Tento odkaz pro {name} bude opět aktivní.",
       "confirm": "Znovu aktivovat"
     },
     "deleteModal": {
       "title": "Smazat odkaz",
-      "message": "Smazat tento odkaz na sdílení pro {recipeName}? To nelze zrušit.",
+      "message": "Smazat tento odkaz ke sdílení pro {name}? To nelze zrušit.",
       "confirm": "Smazat odkaz"
     },
     "expiresAfter": "Platnost",
@@ -211,7 +211,7 @@
     "notesPlaceholder": "Doplňte poznámky k přípravě, obměnám nebo podávání…",
     "ingredientsHelp": "Zadejte například „2 hrnky mouky“. Množství a jednotky se rozpoznají automaticky.",
     "instructionsHelp": "Popište postup krok za krokem. Klávesou Enter přejdete na další krok.",
-    "tagsHelp": "Napište štítek a vyberte jej z nabídky. Přidané štítky mají plnou výplň, nové mají přerušovaný okraj.",
+    "tagsHelp": "Vyberte štítek nebo vytvořte nový.",
     "tagsAndCategories": "Štítky a kategorie",
     "categoriesHelp": "Vyberte kategorie jídla pro tento recept.",
     "addCategory": "Přidat kategorii",
@@ -232,7 +232,7 @@
     "originRegion": "Oblast",
     "originRegionPlaceholder": "např. Sicílie",
     "cuisines": "Kuchyně",
-    "cuisinesHelp": "Vyberte ze seznamu na tomto serveru. U fúzních jídel můžete zvolit více kuchyní.",
+    "cuisinesHelp": "Vyberte ze seznamu nebo vytvořte vlastní. U fúzních jídel můžete zvolit více kuchyní.",
     "provenanceNote": "Poznámka",
     "provenanceNotePlaceholder": "Pár vět o tom, odkud pochází tohle jídlo…",
     "servings": "Porce",
@@ -552,7 +552,7 @@
     "tagsAndCategories": "Štítky a kategorie",
     "categories": "Kategorie",
     "tags": "Štítky",
-    "tagsHint": "Vyberte návrh nebo zadejte nový štítek. Nové štítky mají přerušovaný okraj.",
+    "tagsHint": "Vyberte štítek ze seznamu nebo vytvořte nový.",
     "addTag": "Přidat štítek",
     "removeNamed": "Odstranit {name}",
     "servingsAndTime": "Porce a čas",

@@ -57,7 +57,7 @@
       "keyNamePlaceholder": "např. iOS Shortcut",
       "createKey": "Vytvořit klíč",
       "yourKeys": "Vaše klíče API",
-      "noKeys": "Zatím nemáte žádný klíč API. Vytvořte si první.",
+      "noKeys": "Zatím žádné klíče API",
       "tableHeaders": {
         "name": "NÁZEV",
         "keyPrefix": "PŘEDPONA KLÍČE",
@@ -114,7 +114,7 @@
       "typeHeader": "Hlavička",
       "typeCookie": "Cookie",
       "addButton": "Přidat token",
-      "noTokens": "Nejsou nastaveny žádné přihlašovací údaje webů.",
+      "noTokens": "Zatím žádné tokeny webů",
       "tableHeaders": {
         "domain": "DOMÉNA",
         "account": "ÚČET",
@@ -131,8 +131,8 @@
       "accountsHelp": "O účtech"
     },
     "dangerZone": {
-      "title": "Nebezpečná zóna",
-      "description": "Jakmile smažete svůj účet, není cesty zpět. Prosím, ujistěte se.",
+      "title": "Smazat účet",
+      "description": "Tuto akci nelze vrátit, všechna vaše data budou odstraněna",
       "deleteButton": "Smazat můj účet",
       "deleteModal": {
         "confirmButton": "Smazat můj účet"
@@ -213,9 +213,9 @@
       }
     },
     "shareLinks": {
-      "title": "Odkazy na sdílení receptů",
-      "description": "Prohlížejte a spravujte veřejné odkazy, které jste vytvořili.",
-      "empty": "Žádné sdílené odkazy nenalezeny.",
+      "title": "Odkazy ke sdílení",
+      "description": "Prohlížejte a spravujte všechny veřejné odkazy, které jste vytvořili.",
+      "empty": "Zatím žádné odkazy ke sdílení",
       "table": {
         "name": "NÁZEV",
         "kind": "DRUH",
@@ -226,18 +226,18 @@
       },
       "revokeModal": {
         "title": "Odvolat odkaz",
-        "message": "Tento odkaz pro {recipeName} přestane fungovat, dokud ho znovu neaktivujete.",
+        "message": "Tento odkaz pro {name} přestane fungovat, dokud ho znovu neaktivujete.",
         "finalMessage": "Tento odkaz pro {name} přestane fungovat a nelze ho znovu aktivovat.",
         "confirm": "Odvolat"
       },
       "reactivateModal": {
         "title": "Znovu aktivovat odkaz",
-        "message": "Tento odkaz pro {recipeName} bude opět aktivní.",
+        "message": "Tento odkaz pro {name} bude opět aktivní.",
         "confirm": "Znovu aktivovat"
       },
       "deleteModal": {
         "title": "Smazat odkaz",
-        "message": "Smazat tento odkaz na sdílení pro {recipeName}? To nelze zrušit.",
+        "message": "Smazat tento odkaz ke sdílení pro {name}? To nelze zrušit.",
         "confirm": "Smazat odkaz"
       },
       "endedGroup": "Vypršelé a odvolané"
@@ -280,7 +280,7 @@
       "kickModal": {
         "title": "Odebrat člena",
         "confirmMessage": "Opravdu chcete odebrat uživatele {name} z domácnosti?",
-        "warning": "Tento člen ztratí přístup ke sdíleným receptům, nákupům a kalendáři.",
+        "warning": "Jeho recepty a kuchařky odejdou s ním, včetně štítků a surovin. Nákupy, spíž, plán jídel a obchody zůstanou v domácnosti.",
         "confirmButton": "Odebrat člena"
       },
       "transferModal": {
@@ -306,9 +306,9 @@
     },
     "join": {
       "title": "Připojte se k domácnosti",
-      "description": "Zadejte kód pro pozvání do stávající domácnosti.",
+      "description": "Zadejte kód pro připojení do stávající domácnosti. Vaše domácnost se do ní sloučí: přijdou s vámi vaše recepty, nákupy, spíž, plán jídel i obchody.",
       "codeLabel": "Kód pro pozvání",
-      "codePlaceholder": "Kód o 8 znacích",
+      "codePlaceholder": "6místný kód",
       "submitButton": "Připojit se k domácnosti"
     },
     "shares": {
@@ -485,8 +485,8 @@
       "pantry": "{count, plural, one {# položka se odstraní} few {# položky se odstraní} other {# položek se odstraní}} ze spíže"
     },
     "markDistinct": "Označit jako samostatnou surovinu",
-    "summary": "{spellings, plural, one {# překlad} few {# překlady} many {# překladu} other {# překladů}}{kinds, plural, =0 {} one {, # druh} few {, # druhy} other {, # druhů}}{parent, select, none {} other {, nadřazená surovina: {parent}}}",
-    "addAlias": "Přidat překlad",
+    "summary": "{spellings, plural, one {# varianta} few {# varianty} many {# varianty} other {# variant}}{kinds, plural, =0 {} one {, # druh} few {, # druhy} other {, # druhů}}{parent, select, none {} other {, nadřazená surovina: {parent}}}",
+    "addAlias": "Přidat variantu zápisu",
     "removeAlias": "Odstranit {alias}",
     "mergeInto": "Sloučit s",
     "merge": "Sloučit",
@@ -506,10 +506,10 @@
     "clearParent": "Odebrat nadřazenou surovinu",
     "nameSection": "Název",
     "parentSection": "Nadřazená surovina",
-    "spellingsSection": "Překlady",
+    "spellingsSection": "Varianty zápisu",
     "shownAs": "Zobrazeno jako {name}",
     "changeParent": "Změnit nadřazenou surovinu",
-    "spellingsCount": "{count, plural, one {# překlad} few {# překlady} many {# překladu} other {# překladů}}",
+    "spellingsCount": "{count, plural, one {# varianta} few {# varianty} many {# varianty} other {# variant}}",
     "dataSources": {
       "title": "Zdroje údajů",
       "notice": "Katalog Norish vychází z taxonomie surovin <off>Open Food Facts</off>, dostupné pod licencí <odbl>Open Database License (ODbL)</odbl>.",
@@ -662,8 +662,8 @@
   },
   "admin": {
     "shareLinks": {
-      "title": "Správa odkazů na recepty",
-      "description": "Prohlížejte a spravujte veřejné odkazy na recepty na tomto serveru.",
+      "title": "Správa odkazů ke sdílení",
+      "description": "Prohlížejte veřejné odkazy na tomto serveru a spravujte jejich životní cyklus.",
       "empty": "Žádné sdílené odkazy nenalezeny.",
       "inactive": "Neaktivní",
       "table": {
@@ -677,18 +677,18 @@
       },
       "revokeModal": {
         "title": "Odvolat odkaz",
-        "message": "Tento odkaz pro {recipeName} přestane fungovat, dokud nebude znovu aktivován.",
+        "message": "Tento odkaz pro {name} přestane fungovat, dokud nebude znovu aktivován.",
         "finalMessage": "Tento odkaz pro {name} přestane fungovat a nelze ho znovu aktivovat.",
         "confirm": "Odvolat"
       },
       "reactivateModal": {
         "title": "Znovu aktivovat odkaz",
-        "message": "Tento odkaz pro {recipeName} bude opět aktivní.",
+        "message": "Tento odkaz pro {name} bude opět aktivní.",
         "confirm": "Znovu aktivovat"
       },
       "deleteModal": {
         "title": "Smazat odkaz",
-        "message": "Smazat tento odkaz na sdílení pro {recipeName}? To nelze zrušit.",
+        "message": "Smazat tento odkaz ke sdílení pro {name}? To nelze zrušit.",
         "confirm": "Smazat odkaz"
       }
     },
@@ -735,7 +735,7 @@
     },
     "permissions": {
       "title": "Oprávnění",
-      "description": "Kdo může zobrazovat a měnit obsah ostatních. Správci serveru mají vždy plný přístup.",
+      "description": "Kdo mimo domácnost může zobrazovat a měnit její recepty a kuchařky. Správci serveru se řídí stejnými pravidly.",
       "recipes": "Recepty",
       "viewRecipes": "Zobrazit recepty",
       "viewDescription": "Kdo v knihovně uvidí recepty",
@@ -1460,7 +1460,7 @@
       "toServer": "Všechny domácnosti na tomto serveru",
       "serverReadOnly": "Správce serveru tuto kuchyni spravuje pro všechny domácnosti.",
       "serverEditable": "Všechny domácnosti na tomto serveru mají tuto kuchyni k dispozici.",
-      "merge": "„{target}“ už existuje. Sloučením {count, plural, =0 {se odstraní {name}} one {se {name} přesune # recept} few {se {name} přesunou # recepty} many {se {name} přesune # receptu} other {se {name} přesune # receptů}}.",
+      "merge": "„{target}“ už existuje. Sloučením {count, plural, =0 {se {name} odstraní} one {se # recept z {name} přesune do „{target}“} few {se # recepty z {name} přesunou do „{target}“} many {se # receptu z {name} přesune do „{target}“} other {se # receptů z {name} přesune do „{target}“}}.",
       "mergeAction": "Sloučit",
       "tooLong": "Názvy mohou mít nejvýše {max} znaků.",
       "failed": "Uložení se nezdařilo. Zkuste to znovu.",
@@ -1470,7 +1470,7 @@
       "title": "Smazat „{name}“?",
       "body": "{count, plural, =0 {Žádný recept to nepoužívá.} one {Odebere se z # receptu. Recept zůstane.} few {Odebere se z # receptů. Recepty zůstanou.} many {Odebere se z # receptu. Recepty zůstanou.} other {Odebere se z # receptů. Recepty zůstanou.}}",
       "bodyServer": "{count, plural, =0 {Žádný recept to nepoužívá.} one {Odebere se z # receptu v každé domácnosti na tomto serveru. Recept zůstane.} few {Odebere se z # receptů v každé domácnosti na tomto serveru. Recepty zůstanou.} many {Odebere se z # receptu v každé domácnosti na tomto serveru. Recepty zůstanou.} other {Odebere se z # receptů v každé domácnosti na tomto serveru. Recepty zůstanou.}}",
-      "countFailed": "Receptů, které to používají, se nepodařilo spočítat. Zkuste to znovu.",
+      "countFailed": "Recepty, které to používají, se nepodařilo spočítat. Zkuste to znovu.",
       "failed": "Smazání se nezdařilo. Zkuste to znovu.",
       "action": {
         "tag": "Smazat štítek",

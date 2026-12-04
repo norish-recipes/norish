@@ -15,7 +15,7 @@
     "views": "Zobrazení nákupního seznamu"
   },
   "empty": {
-    "title": "Nákupní seznam je prázdný",
+    "title": "Zatím žádné nákupy",
     "manual": "Ručně přidané položky"
   },
   "item": {
@@ -95,7 +95,7 @@
     "fromCatalogue": "Přidat surovinu",
     "addFood": "Přidat do spíže {name}",
     "putOnTheList": "Přidat na nákupní seznam",
-    "onTheList": "Na seznamu",
+    "onTheList": "V nákupech",
     "keepFailed": "{name} nelze přidat do spíže",
     "fromYourRecipes": "Z vašich receptů",
     "fromYourRecipesHint": "Nejčastěji používané suroviny",
