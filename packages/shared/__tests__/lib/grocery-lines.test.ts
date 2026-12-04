@@ -101,6 +101,10 @@ describe("editedIngredientOf", () => {
     ["500", { amount: 500, unit: "gram", name: "flour" }],
     ["2 eggs", { amount: 2, unit: null, name: "eggs" }],
     ["1 kg", { amount: 1, unit: "kilogram", name: "flour" }],
+    // Zero is no amount, as the recipe editor stores it, never a name.
+    ["0", { amount: null, unit: "gram", name: "flour" }],
+    ["0 g", { amount: null, unit: "gram", name: "flour" }],
+    ["0 g flour", { amount: null, unit: "gram", name: "flour" }],
   ])("reads %j on the line 200 gram flour", (text, expected) => {
     expect(edit(text, { amount: 200, unit: "gram", ingredientName: "flour" })).toEqual(expected);
   });

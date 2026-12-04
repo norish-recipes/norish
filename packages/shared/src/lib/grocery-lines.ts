@@ -37,6 +37,10 @@ export function isGroceryIngredient(ingredient: GroceryIngredient) {
 /** A stand-in food after the text, so an amount or unit typed alone parses as one. */
 const STAND_IN_FOOD = "norishstandinfood";
 
+/** A leading zero: no amount, as the recipe editor stores it, and never a name. */
+const ZERO_AMOUNT = /^\s*0+(?:[.,]0+)?(?=\s|$)/;
+const ONLY_ZERO = /^\s*0+(?:[.,]0+)?\s*$/;
+
 /** An edited line's text back into amount, unit and name; what the text doesn't say stays the
  * line's, except that a name of its own makes it a full line ("2 eggs" has no unit). */
 export function editedIngredientOf(
@@ -44,12 +48,14 @@ export function editedIngredientOf(
   fallback: GroceryIngredient,
   units: UnitsMap
 ): EditedIngredient {
+  const zero = ZERO_AMOUNT.test(value);
+  const text = value.replace(ONLY_ZERO, "");
   const kept = { amount: fallback.amount ?? null, unit: fallback.unit ?? null };
   const edited = { unit: kept.unit, name: fallback.ingredientName };
-  const measure = parseEditedGroceryLine(`${value} ${STAND_IN_FOOD}`, edited, units);
+  const measure = parseEditedGroceryLine(`${text} ${STAND_IN_FOOD}`, edited, units);
 
   if (measure?.name === STAND_IN_FOOD) {
-    const vague = measure.unit != null && VAGUE_UNITS.has(measure.unit);
+    const vague = zero || (measure.unit != null && VAGUE_UNITS.has(measure.unit));
 
     return {
       amount: measure.amount ?? (vague ? null : kept.amount),
@@ -58,11 +64,11 @@ export function editedIngredientOf(
     };
   }
 
-  const line = parseEditedGroceryLine(value, edited, units);
+  const line = parseEditedGroceryLine(text, edited, units);
   const name = line?.name.trim() || fallback.ingredientName;
 
-  if (line?.amount != null || (line?.unit && VAGUE_UNITS.has(line.unit))) {
-    return { amount: line.amount, unit: line.unit, name };
+  if (zero || line?.amount != null || (line?.unit && VAGUE_UNITS.has(line.unit))) {
+    return { amount: line?.amount ?? null, unit: line?.unit ?? null, name };
   }
 
   // No amount: the line's amount stays, measured as it was unless the text names a unit.
