@@ -2,7 +2,7 @@ import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { MeasurementSystem } from "@norish/shared/contracts";
 import type { AmountDisplayMode } from "@norish/shared/lib/format-amount";
 import { formatAmount } from "@norish/shared/lib/format-amount";
-import { parseIngredientWithDefaults } from "@norish/shared/lib/helpers";
+import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
 import { deriveStepIngredientAmount, toLineAmount } from "@norish/shared/lib/step-ingredients";
 
 import type { ParsedIngredient, Step, StepImage } from "./recipe-editor";
@@ -48,10 +48,14 @@ function editableAmount(amount: number, mode: AmountDisplayMode | undefined, uni
   return /[^\d.-]/.test(shown) ? shown : String(amount);
 }
 
+/** A unit id as the reader sees it, for an amount; "" for none. */
+export type UnitLabel = (unit: string | null | undefined, amount?: number | null) => string;
+
 /** The editor's rows for the given lines, plus the empty row to type into; the stored line
  * is the one parsed back. */
 export function seedIngredientRows(
   ingredients: ParsedIngredient[],
+  unitLabel: UnitLabel,
   mode?: AmountDisplayMode
 ): IngredientRow[] {
   return [
@@ -59,7 +63,7 @@ export function seedIngredientRows(
       const parts: string[] = [];
 
       if (ing.amount !== null) parts.push(editableAmount(ing.amount, mode, ing.unit));
-      if (ing.unit) parts.push(ing.unit);
+      if (ing.unit) parts.push(unitLabel(ing.unit, ing.amount));
       if (ing.ingredientName) parts.push(ing.ingredientName);
 
       const text = parts.join(" ");
@@ -85,14 +89,14 @@ export function parseIngredientRow(
 
   if (!trimmed) return null;
   if (row.seed && row.text === row.seed.text) return { ...row.seed.line, order, systemUsed };
-  const first = parseIngredientWithDefaults(trimmed, units)?.[0];
+  const line = parseIngredientLine(trimmed, units);
 
   return {
     id: row.recipeIngredientId,
     version: row.version,
-    ingredientName: first ? first.description || trimmed : trimmed,
-    amount: first?.quantity ? Number(first.quantity) : null,
-    unit: first ? first.unitOfMeasure || null : null,
+    ingredientName: line?.name || trimmed,
+    amount: line?.amount || null,
+    unit: line?.unit ?? null,
     order,
     systemUsed,
   };
@@ -361,16 +365,19 @@ export function mentionIngredient(
  * amount ("2.5 g salt"), and only an amountless line falls back to the fraction. */
 export function stepChipLabel(
   line: { ingredientName: string; amount?: number | string | null; unit?: string | null },
-  share: number
+  share: number,
+  unitLabel: UnitLabel
 ): string {
   if (Math.abs(share - 1) < 0.0001) return line.ingredientName;
   const lineAmount = toLineAmount(line.amount);
 
   if (lineAmount == null) return `${formatAmount(share, "fraction")} × ${line.ingredientName}`;
 
+  const amount = deriveStepIngredientAmount(lineAmount, share);
+
   return [
-    formatAmount(deriveStepIngredientAmount(lineAmount, share), "decimal", line.unit),
-    line.unit ?? "",
+    formatAmount(amount, "decimal", line.unit),
+    unitLabel(line.unit, amount),
     line.ingredientName,
   ]
     .filter(Boolean)

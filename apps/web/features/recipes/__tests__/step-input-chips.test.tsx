@@ -101,7 +101,14 @@ vi.mock("@heroui/react", () => {
   };
 });
 
+vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@norish/shared-react/recipes")>()),
+  // Unit ids as written; the translation is the shared formatter's, tested there.
+  useUnitFormatter: () => ({ formatUnitOnly: (unit: string | null | undefined) => unit ?? "" }),
+}));
+
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations: () => (key: string, values?: { name?: string }) =>
     values?.name ? `${key}:${values.name}` : key,
 }));

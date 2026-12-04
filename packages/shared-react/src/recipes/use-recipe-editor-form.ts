@@ -18,7 +18,6 @@ import {
 } from "../lists";
 import { usePlatform } from "../platform";
 import { useHydrated } from "../platform/use-hydrated";
-import { useDevicePreference } from "../reader";
 import { useTRPC } from "../trpc";
 import {
   detectFormSystem,
@@ -36,22 +35,19 @@ import { RecipeChangedElsewhereError } from "./use-recipes-mutations";
 interface UseRecipeEditorFormOptions {
   mode: RecipeEditorMode;
   initialData?: FullRecipeDTO;
-  /** The reader's language, for the units the lines show. */
-  locale: string;
 }
 
 /** The recipe editor's form: its fields, the lines and steps seeded once the units load, the
  * detected system of a new recipe, the Categories offered, validation and the save payload. */
-export function useRecipeEditorForm({ mode, initialData, locale }: UseRecipeEditorFormOptions) {
+export function useRecipeEditorForm({ mode, initialData }: UseRecipeEditorFormOptions) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const { units, isLoading: isLoadingUnits } = useUnitsQuery();
+  const { isLoading: isLoadingUnits } = useUnitsQuery();
   const { toast } = usePlatform();
   // The list of the recipe's own household, which is another's when its edit policy allows.
   const listRecipeId = useListRecipeId(mode === "edit" ? initialData : undefined);
   const { entries: categoryEntries } = useListEntries("category", listRecipeId);
   const isCreatingEntry = useEntryCreatePending();
-  const [unitStyle] = useDevicePreference("unitStyle");
   // False on the server and while hydrating, so the browser's first render matches the server's.
   const isHydrated = useHydrated();
   const [form, setForm] = useState<RecipeFormState>(() => initialRecipeForm(initialData));
@@ -70,7 +66,6 @@ export function useRecipeEditorForm({ mode, initialData, locale }: UseRecipeEdit
     manuallySetSystem,
     isLoadingUnits,
   });
-  const labeller = { locale, units, unitStyle };
 
   // An updater reads the field as it is now, for a write that lands after an await.
   const set = <K extends keyof RecipeFormState>(
@@ -94,7 +89,7 @@ export function useRecipeEditorForm({ mode, initialData, locale }: UseRecipeEdit
     initializedRecipeId !== initialData.id
   ) {
     const seeded = {
-      ingredients: editorIngredientsOf(initialData, labeller),
+      ingredients: editorIngredientsOf(initialData),
       steps: editorStepsOf(initialData),
     };
 
@@ -114,7 +109,7 @@ export function useRecipeEditorForm({ mode, initialData, locale }: UseRecipeEdit
 
     const detected =
       mode === "create" && form.ingredients.length > 0 && !manuallySetSystem
-        ? detectFormSystem(form.ingredients, units)
+        ? detectFormSystem(form.ingredients)
         : null;
 
     if (detected) {
@@ -175,7 +170,7 @@ export function useRecipeEditorForm({ mode, initialData, locale }: UseRecipeEdit
     );
 
   const isReady = mode !== "edit" || !initialData || initializedRecipeId === initialData.id;
-  const hasUnsavedChanges = isReady && isRecipeFormDirty(form, mode, initialData, labeller);
+  const hasUnsavedChanges = isReady && isRecipeFormDirty(form, mode, initialData);
 
   /** Validates and, when the form may be saved, hands back what to send. A save waits for an
    * entry being created, or it would leave that entry out. */
@@ -201,8 +196,8 @@ export function useRecipeEditorForm({ mode, initialData, locale }: UseRecipeEdit
 
     if (!fresh) return;
     setVersion(fresh.version);
-    setForm((prev) => rebaseRecipeForm(prev, opened, fresh, labeller));
-    setOpened(rebaseRecipeForm(opened, opened, fresh, labeller));
+    setForm((prev) => rebaseRecipeForm(prev, opened, fresh));
+    setOpened(rebaseRecipeForm(opened, opened, fresh));
   };
   /** A save not taken leaves the draft as it is and says why; a stale one rebases it. */
   const failSave = (error: unknown) => {

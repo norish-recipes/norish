@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PlusIcon, XMarkIcon } from "@heroicons/react/16/solid";
 import { Button, Dropdown, Input, Label } from "@heroui/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import type { StepIngredientDraft } from "@norish/shared-react/recipes";
-import { stepChipLabel } from "@norish/shared-react/recipes";
+import { stepChipLabel, useUnitFormatter } from "@norish/shared-react/recipes";
 import { deriveStepIngredientAmount, toLineAmount } from "@norish/shared/lib/step-ingredients";
 
 export type { StepIngredientDraft } from "@norish/shared-react/recipes";
@@ -68,6 +68,7 @@ export function StepIngredientChips({
   onEntryKeyboardClose,
 }: StepIngredientChipsProps) {
   const t = useTranslations("recipes.stepIngredients");
+  const { formatUnitOnly } = useUnitFormatter(useLocale());
   const [customIndex, setCustomIndex] = useState<number | null>(null);
   const [customValue, setCustomValue] = useState("");
   // A line whose chip should open its ask as soon as it exists — set by the
@@ -205,7 +206,7 @@ export function StepIngredientChips({
 
         if (!line) return null;
 
-        const label = stepChipLabel(line, ref.share);
+        const label = stepChipLabel(line, ref.share, formatUnitOnly);
         const hasAmount = toLineAmount(line.amount) != null;
         const customEntryLabel = t(hasAmount ? "share.amount" : "share.custom");
 
@@ -255,7 +256,9 @@ export function StepIngredientChips({
                   }}
                 />
                 {hasAmount && line.unit ? (
-                  <span className="text-muted text-sm">{line.unit}</span>
+                  <span className="text-muted text-sm">
+                    {formatUnitOnly(line.unit, toLineAmount(line.amount))}
+                  </span>
                 ) : null}
               </>
             ) : (

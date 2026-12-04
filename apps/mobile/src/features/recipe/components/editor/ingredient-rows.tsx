@@ -21,6 +21,7 @@ import {
   seedIngredientRows,
   typeIngredientRow,
   useAmountDisplayPreference,
+  useUnitFormatter,
 } from "@norish/shared-react/recipes";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 
@@ -44,7 +45,10 @@ export function IngredientRows({
   const intl = useIntl();
   const { units } = useUnitsQuery();
   const { mode } = useAmountDisplayPreference();
-  const [rows, setRows] = useState<IngredientRow[]>(() => seedIngredientRows(ingredients, mode));
+  const { formatUnitOnly } = useUnitFormatter(intl.locale);
+  const [rows, setRows] = useState<IngredientRow[]>(() =>
+    seedIngredientRows(ingredients, formatUnitOnly, mode)
+  );
   const [seededLength, setSeededLength] = useState(ingredients.length);
   const trailingRow = useTrailingRow(rows, hasIngredientContent);
 
@@ -52,7 +56,7 @@ export function IngredientRows({
   if (ingredients.length !== seededLength) {
     setSeededLength(ingredients.length);
     if (ingredients.length > 0 && rows.length === 1 && rows[0]?.text === "") {
-      setRows(seedIngredientRows(ingredients, mode));
+      setRows(seedIngredientRows(ingredients, formatUnitOnly, mode));
     }
   }
 

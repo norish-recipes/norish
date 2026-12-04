@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { FullRecipeDTO } from "@norish/shared/contracts";
+import defaultUnits from "@norish/config/units.default.json";
+import { createUnitFormatter } from "@norish/shared/lib/unit-localization";
 
 import type { RecipeFormState } from "../recipe-editor";
 import {
@@ -36,8 +39,11 @@ import {
   typeStepRow,
 } from "../recipe-editor-rows";
 
+const units = defaultUnits as UnitsMap;
 const at = new Date("2026-05-01T10:00:00.000Z");
-const labeller = { locale: "en", units: {}, unitStyle: "short" as const };
+/** A unit id as written: the round trips here need no translation. */
+const asWritten = (unit: string | null | undefined) => unit ?? "";
+const german = createUnitFormatter({ locale: "de", units }).formatUnitOnly;
 
 /** Sections in both lists, `@` references, step photos, notes and a second system. */
 const stored: FullRecipeDTO = {
@@ -117,7 +123,7 @@ function line(
 function seededForm(): RecipeFormState {
   return {
     ...initialRecipeForm(stored),
-    ingredients: editorIngredientsOf(stored, labeller),
+    ingredients: editorIngredientsOf(stored),
     steps: editorStepsOf(stored),
   };
 }
@@ -128,11 +134,11 @@ describe("the editor's rows round-trip a stored recipe", () => {
   it("reads amounts in the page's mode and stores the same lines", () => {
     const form = seededForm();
     const line = { ...form.ingredients[0]!, amount: 0.5, unit: "tsp", ingredientName: "salt" };
-    const rows = seedIngredientRows([line], "fraction");
+    const rows = seedIngredientRows([line], asWritten, "fraction");
 
     expect(rows[0]?.text).toBe("½ tsp salt");
-    expect(seedIngredientRows([line], "decimal")[0]?.text).toBe("0.5 tsp salt");
-    expect(seedIngredientRows([line])[0]?.text).toBe("0.5 tsp salt");
+    expect(seedIngredientRows([line], asWritten, "decimal")[0]?.text).toBe("0.5 tsp salt");
+    expect(seedIngredientRows([line], asWritten)[0]?.text).toBe("0.5 tsp salt");
     expect(ingredientRowsToLines(rows, {}, "metric")[0]).toEqual(line);
   });
 
@@ -141,18 +147,18 @@ describe("the editor's rows round-trip a stored recipe", () => {
     (mode) => {
       const line = { ...seededForm().ingredients[0]!, ingredientName: "salt" };
 
-      expect(seedIngredientRows([{ ...line, amount: 12.5, unit: "g" }], mode)[0]?.text).toBe(
-        "12.5 g salt"
-      );
-      expect(seedIngredientRows([{ ...line, amount: 0.636, unit: "cup" }], mode)[0]?.text).toBe(
-        "0.636 cup salt"
-      );
+      expect(
+        seedIngredientRows([{ ...line, amount: 12.5, unit: "g" }], asWritten, mode)[0]?.text
+      ).toBe("12.5 g salt");
+      expect(
+        seedIngredientRows([{ ...line, amount: 0.636, unit: "cup" }], asWritten, mode)[0]?.text
+      ).toBe("0.636 cup salt");
     }
   );
 
   it("gives back every line, section, order and reference untouched", () => {
     const form = seededForm();
-    const rows = seedIngredientRows(form.ingredients);
+    const rows = seedIngredientRows(form.ingredients, asWritten);
     const stepRows = seedStepRows(form.steps);
 
     // A row edited elsewhere reparses every row; the untouched ones keep their stored line.
@@ -206,7 +212,7 @@ describe("the editor's rows round-trip a stored recipe", () => {
 
   it("keeps each reference on its line when a cleared row is still in the form", () => {
     const lines = ["A", "B", "C", "D"].map((name, order) => ({
-      ...editorIngredientsOf(stored, labeller)[0]!,
+      ...editorIngredientsOf(stored)[0]!,
       id: `ing-${name}`,
       ingredientName: name,
       order,
@@ -235,9 +241,9 @@ describe("the editor's rows round-trip a stored recipe", () => {
   });
 
   it("is not dirty until something changes", () => {
-    expect(isRecipeFormDirty(seededForm(), "edit", stored, labeller)).toBe(false);
-    expect(isRecipeFormDirty({ ...seededForm(), notes: "" }, "edit", stored, labeller)).toBe(true);
-    expect(isRecipeFormDirty(initialRecipeForm(), "create", undefined, labeller)).toBe(false);
+    expect(isRecipeFormDirty(seededForm(), "edit", stored)).toBe(false);
+    expect(isRecipeFormDirty({ ...seededForm(), notes: "" }, "edit", stored)).toBe(true);
+    expect(isRecipeFormDirty(initialRecipeForm(), "create", undefined)).toBe(false);
   });
 });
 
@@ -247,7 +253,7 @@ describe("ingredient rows", () => {
   });
 
   it("grows when the trailing row is typed into and drops empty rows on reorder", () => {
-    const rows = typeIngredientRow(seedIngredientRows([]), 0, "2 eggs");
+    const rows = typeIngredientRow(seedIngredientRows([], asWritten), 0, "2 eggs");
 
     expect(rows.map((row) => row.text)).toEqual(["2 eggs", ""]);
     expect(normalizeIngredientRows([rows[1]!, rows[0]!]).map((row) => row.text)).toEqual([
@@ -258,7 +264,7 @@ describe("ingredient rows", () => {
   });
 
   it("drops an emptied row once left, but never the trailing one", () => {
-    const rows = seedIngredientRows(editorIngredientsOf(stored, labeller));
+    const rows = seedIngredientRows(editorIngredientsOf(stored), asWritten);
     const emptied = typeIngredientRow(rows, 1, " ");
 
     expect(rowsAfterLeaving(emptied, 1, hasIngredientContent).map((row) => row.id)).toEqual(
@@ -269,7 +275,7 @@ describe("ingredient rows", () => {
   });
 
   it("reads amount and unit from a typed row", () => {
-    const rows = typeIngredientRow(seedIngredientRows([]), 0, "200 g flour");
+    const rows = typeIngredientRow(seedIngredientRows([], asWritten), 0, "200 g flour");
 
     expect(ingredientRowsToLines(rows, {}, "metric")).toEqual([
       expect.objectContaining({ ingredientName: "flour", amount: 200, order: 0 }),
@@ -279,7 +285,7 @@ describe("ingredient rows", () => {
 
 describe("line moves", () => {
   it("keeps a step's references on their lines when a line moves or goes", () => {
-    const rows = seedIngredientRows(editorIngredientsOf(stored, labeller));
+    const rows = seedIngredientRows(editorIngredientsOf(stored), asWritten);
     const [onions, section, hoisin, salt, trailing] = rows;
     const reordered = [hoisin!, onions!, section!, salt!, trailing!];
     const moves = lineMoves(rows, reordered)!;
@@ -308,7 +314,7 @@ describe("step rows", () => {
   });
 
   it("attaches an `@` mention once, asking the amount only for an amounted new line", () => {
-    const lines = editorIngredientsOf(stored, labeller);
+    const lines = editorIngredientsOf(stored);
     const [onions, hoisin, salt] = ingredientSuggestionsOf(lines);
     const rows = seedStepRows([]);
     const first = mentionIngredient(rows, 0, hoisin!, "Stir in hoisin sauce", lines);
@@ -326,9 +332,63 @@ describe("step rows", () => {
   });
 
   it("offers no section headings in the `@` popup", () => {
+    expect(ingredientSuggestionsOf(editorIngredientsOf(stored)).map((s) => s.label)).toEqual([
+      "green onions",
+      "hoisin sauce",
+      "salt",
+    ]);
+  });
+});
+
+describe("unit ids in the editor", () => {
+  const oil = {
+    ...editorIngredientsOf(stored)[0]!,
+    amount: 2,
+    unit: "tablespoon",
+    ingredientName: "Öl",
+  };
+
+  it("holds the stored id and shows it translated only in the row text", () => {
+    expect(editorIngredientsOf(stored)[2]).toMatchObject({ unit: "ml" });
+
+    const rows = seedIngredientRows([oil], german);
+
+    expect(rows[0]?.text).toBe("2 EL Öl");
+    expect(ingredientRowsToLines(rows, units, "metric")[0]).toEqual(oil);
+  });
+
+  it("stores an edited row as the shared parse reads it", () => {
+    const rows = typeIngredientRow(seedIngredientRows([oil], german), 0, "3 EL Öl");
+
+    expect(ingredientRowsToLines(rows, units, "metric")[0]).toMatchObject({
+      amount: 3,
+      unit: "tablespoon",
+      ingredientName: "Öl",
+    });
+  });
+
+  it("saves a typed colon line as a heading", () => {
+    const rows = typeIngredientRow(seedIngredientRows([], german), 0, "For the sauce:");
+
+    expect(ingredientRowsToLines(rows, units, "metric")[0]).toMatchObject({
+      ingredientName: "# For the sauce",
+      amount: null,
+      unit: null,
+    });
+  });
+
+  it("shows a chip's unit translated", () => {
+    expect(stepChipLabel(oil, 0.5, german)).toBe("1 EL Öl");
+  });
+
+  it("reads a new recipe's system from the ids, never re-parsing", () => {
     expect(
-      ingredientSuggestionsOf(editorIngredientsOf(stored, labeller)).map((s) => s.label)
-    ).toEqual(["green onions", "hoisin sauce", "salt"]);
+      detectFormSystem([
+        { ...oil, unit: "cup" },
+        { ...oil, unit: "fluid_ounce" },
+      ])
+    ).toBe("us");
+    expect(detectFormSystem([{ ...oil, unit: "gram" }])).toBe("metric");
   });
 });
 
@@ -336,9 +396,11 @@ describe("stepChipLabel", () => {
   it("reads a whole line as its name and part of one as the derived amount", () => {
     const salt = { ingredientName: "salt", amount: 5, unit: "g" };
 
-    expect(stepChipLabel(salt, 1)).toBe("salt");
-    expect(stepChipLabel(salt, 0.5)).toBe("2.5 g salt");
-    expect(stepChipLabel({ ingredientName: "pepper", amount: null }, 0.5)).toBe("½ × pepper");
+    expect(stepChipLabel(salt, 1, asWritten)).toBe("salt");
+    expect(stepChipLabel(salt, 0.5, asWritten)).toBe("2.5 g salt");
+    expect(stepChipLabel({ ingredientName: "pepper", amount: null }, 0.5, asWritten)).toBe(
+      "½ × pepper"
+    );
   });
 });
 
@@ -387,13 +449,13 @@ describe("validation and detection", () => {
 
   it("reads a new recipe's system from its lines", () => {
     const cups = ingredientRowsToLines(
-      typeIngredientRow(seedIngredientRows([]), 0, "2 cups flour"),
+      typeIngredientRow(seedIngredientRows([], asWritten), 0, "2 cups flour"),
       {},
       "metric"
     );
 
-    expect(detectFormSystem([], {})).toBeNull();
-    expect(detectFormSystem(cups, {})).toBe("us");
+    expect(detectFormSystem([])).toBeNull();
+    expect(detectFormSystem(cups)).toBe("us");
   });
 });
 
@@ -473,10 +535,10 @@ describe("a draft kept after a stale answer", () => {
 
   it("keeps what the reader typed and changed, and takes the fresh lists they left alone", () => {
     const draft = { ...opened, name: "Typed", categories: ["Breakfast"] };
-    const rebased = rebaseRecipeForm(draft, opened, fresh, labeller);
+    const rebased = rebaseRecipeForm(draft, opened, fresh);
 
     expect(rebased).toMatchObject({ name: "Typed", categories: ["Breakfast"], tags: ["fresh"] });
-    expect(rebaseRecipeForm(opened, opened, fresh, labeller)).toMatchObject({
+    expect(rebaseRecipeForm(opened, opened, fresh)).toMatchObject({
       tags: ["fresh"],
       categories: ["Lunch"],
     });
@@ -494,7 +556,7 @@ describe("a draft kept after a stale answer", () => {
         ing.systemUsed === "metric" ? { ...ing, order: swapped[ing.order] ?? ing.order } : ing
       ),
     };
-    const rebased = rebaseRecipeForm(draft, opened, reordered, labeller);
+    const rebased = rebaseRecipeForm(draft, opened, reordered);
 
     expect(rebased.ingredients).toEqual(opened.ingredients);
     expect(rebased.steps).toEqual(draft.steps);

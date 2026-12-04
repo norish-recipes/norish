@@ -1,4 +1,3 @@
-import type { UnitsMap } from "@norish/config/zod/server-config";
 import type {
   FullRecipeDTO,
   FullRecipeInsertDTO,
@@ -6,13 +5,10 @@ import type {
   MeasurementSystem,
   RecipeCategory,
 } from "@norish/shared/contracts";
-import type { UnitStyle } from "@norish/shared/contracts/zod/device-preferences";
-import { inferSystemUsedFromParsed } from "@norish/shared/lib/determine-recipe-system";
+import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
 import { isDirtyState } from "@norish/shared/lib/dirty-state";
-import { parseIngredientWithDefaults } from "@norish/shared/lib/helpers";
-import { formatUnit } from "@norish/shared/lib/unit-localization";
 
-/** An ingredient line as the editor holds it; `unit` is the label the reader sees. */
+/** An ingredient line as the editor holds it; `unit` is a unit id, translated only where shown. */
 export interface ParsedIngredient {
   id?: string;
   version?: number;
@@ -108,8 +104,6 @@ export type RecipeFormErrors = Partial<
 >;
 
 /** How a line's stored unit reads in the reader's language and unit style. */
-export type UnitLabeller = { locale: string; units: UnitsMap; unitStyle: UnitStyle };
-
 /** A recipe's images and videos as the media editor holds them, in one order. */
 export function buildInitialMedia(initialData?: FullRecipeDTO): RecipeGalleryMedia[] {
   const media: RecipeGalleryMedia[] = [];
@@ -139,10 +133,7 @@ export function buildInitialMedia(initialData?: FullRecipeDTO): RecipeGalleryMed
 }
 
 /** The recipe's lines in its active system, as the editor's rows start. */
-export function editorIngredientsOf(
-  recipe: FullRecipeDTO,
-  { locale, units, unitStyle }: UnitLabeller
-): ParsedIngredient[] {
+export function editorIngredientsOf(recipe: FullRecipeDTO): ParsedIngredient[] {
   return recipe.recipeIngredients
     .filter((ing) => ing.systemUsed === recipe.systemUsed)
     .map((ing) => ({
@@ -150,7 +141,7 @@ export function editorIngredientsOf(
       version: ing.version,
       ingredientName: ing.ingredientName,
       amount: ing.amount,
-      unit: ing.unit ? formatUnit(ing.unit, locale, units, ing.amount, unitStyle) : null,
+      unit: ing.unit,
       order: ing.order,
       systemUsed: ing.systemUsed,
     }));
@@ -207,13 +198,12 @@ export function initialRecipeForm(initialData?: FullRecipeDTO): RecipeFormState 
 export function isRecipeFormDirty(
   current: RecipeFormState,
   mode: RecipeEditorMode,
-  initialData: FullRecipeDTO | undefined,
-  labeller: UnitLabeller
+  initialData: FullRecipeDTO | undefined
 ): boolean {
   const editing = mode === "edit" && initialData ? initialData : undefined;
   const initial: RecipeFormState = {
     ...initialRecipeForm(initialData),
-    ingredients: editing ? editorIngredientsOf(editing, labeller) : [],
+    ingredients: editing ? editorIngredientsOf(editing) : [],
     steps: editing ? editorStepsOf(editing) : [],
   };
 
@@ -249,12 +239,11 @@ const placeOf = ({ cuisineIds: _, ...place }: ProvenanceFormValue) => place;
 export function rebaseRecipeForm(
   form: RecipeFormState,
   opened: RecipeFormState,
-  fresh: FullRecipeDTO,
-  labeller: UnitLabeller
+  fresh: FullRecipeDTO
 ): RecipeFormState {
   const now: RecipeFormState = {
     ...initialRecipeForm(fresh),
-    ingredients: editorIngredientsOf(fresh, labeller),
+    ingredients: editorIngredientsOf(fresh),
     steps: editorStepsOf(fresh),
   };
   // Steps point at lines by position, so lines and steps move as one: all the reader's or all fresh.
@@ -358,15 +347,7 @@ export function recipeFormPayload(
   } satisfies Omit<FullRecipeInsertDTO, "id"> & Omit<FullRecipeUpdateDTO, "version">;
 }
 
-/** The system a new recipe's lines read as, or null when none parse. */
-export function detectFormSystem(
-  ingredients: ParsedIngredient[],
-  units: UnitsMap
-): MeasurementSystem | null {
-  const lines = ingredients.map((ing) =>
-    `${ing.amount ?? ""} ${ing.unit ?? ""} ${ing.ingredientName}`.trim()
-  );
-  const parsed = parseIngredientWithDefaults(lines, units);
-
-  return parsed.length > 0 ? inferSystemUsedFromParsed(parsed) : null;
+/** The system a new recipe's lines read as, by their unit ids; null with no lines. */
+export function detectFormSystem(ingredients: ParsedIngredient[]): MeasurementSystem | null {
+  return ingredients.length > 0 ? inferSystemUsed(ingredients) : null;
 }

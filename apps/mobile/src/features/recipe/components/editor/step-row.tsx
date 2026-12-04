@@ -20,6 +20,7 @@ import {
   matchIngredientSuggestions,
   replaceTrigger,
   stepChipLabel,
+  useUnitFormatter,
 } from "@norish/shared-react/recipes";
 
 import type { PendingPhoto } from "../../hooks/use-editor-uploads";
@@ -83,6 +84,7 @@ export function StepRow({
   onRemove: () => void;
 }) {
   const intl = useIntl();
+  const { formatUnitOnly } = useUnitFormatter(intl.locale);
   const cancel = useCancelButton();
   // The caret, so the `@` popup reads the text before it.
   const [caret, setCaret] = useState(0);
@@ -179,7 +181,7 @@ export function StepRow({
                   >
                     <IngredientIcon ingredientId={chip.foodId} size={18} />
                     <Text className="text-foreground text-[13px] font-medium">
-                      {stepChipLabel(line, ref.share)}
+                      {stepChipLabel(line, ref.share, formatUnitOnly)}
                     </Text>
                   </Pressable>
                 ) : null;

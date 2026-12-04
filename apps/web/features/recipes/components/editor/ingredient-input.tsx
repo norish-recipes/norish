@@ -5,7 +5,7 @@ import { IngredientIcon } from "@/components/ingredients/ingredient-icon";
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/16/solid";
 import { Button } from "@heroui/react";
 import { Reorder, useDragControls } from "motion/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import type { IngredientRow, LineMoves, ParsedIngredient } from "@norish/shared-react/recipes";
 import type { MeasurementSystem } from "@norish/shared/contracts";
@@ -24,6 +24,7 @@ import {
   rowsAfterLeaving,
   seedIngredientRows,
   typeIngredientRow,
+  useUnitFormatter,
 } from "@norish/shared-react/recipes";
 import { debounce } from "@norish/shared/lib/helpers";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
@@ -50,7 +51,10 @@ export default function IngredientInput({
 }: IngredientInputProps) {
   const { units } = useUnitsQuery();
   const t = useTranslations("recipes.ingredientInput");
-  const [items, setItems] = useState<IngredientRow[]>(() => seedIngredientRows(ingredients));
+  const { formatUnitOnly } = useUnitFormatter(useLocale());
+  const [items, setItems] = useState<IngredientRow[]>(() =>
+    seedIngredientRows(ingredients, formatUnitOnly)
+  );
   const [seededLength, setSeededLength] = useState(ingredients.length);
   const textareasRef = useRef<(HTMLTextAreaElement | null)[]>([]);
   const dragConstraintsRef = useRef<HTMLUListElement>(null);
@@ -62,7 +66,7 @@ export default function IngredientInput({
     const first = items[0];
 
     if (first && ingredients.length > 0 && items.length === 1 && first.text === "") {
-      setItems(seedIngredientRows(ingredients));
+      setItems(seedIngredientRows(ingredients, formatUnitOnly));
     }
   }
   const flushParse = (updatedItems: IngredientRow[]) => {

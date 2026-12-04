@@ -10,7 +10,6 @@ import { recipeRoute } from "@/lib/tab-routes";
 import { useRouter } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { Skeleton } from "heroui-native";
-import { useIntl } from "react-intl";
 
 import type { LineMoves, RecipeEditorMode } from "@norish/shared-react/recipes";
 import type { FullRecipeDTO } from "@norish/shared/contracts";
@@ -82,12 +81,11 @@ export function RecipeEditorScreen({
 }
 
 function Editor({ mode, initialData, recipeId }: EditorProps & { recipeId: string }) {
-  const intl = useIntl();
   const router = useRouter();
   const nameRef = useRef<ComponentRef<typeof TextInput>>(null);
   const categoryLabel = useCategoryLabel();
   const { createRecipe, updateRecipe } = useRecipesMutations(useRecipeMutationErrorToast());
-  const editor = useRecipeEditorForm({ mode, initialData, locale: intl.locale });
+  const editor = useRecipeEditorForm({ mode, initialData });
   const uploads = useEditorUploads(recipeId);
   const { form, set } = editor;
   const [lineMoves, setLineMoves] = useState<LineMoves | null>(null);

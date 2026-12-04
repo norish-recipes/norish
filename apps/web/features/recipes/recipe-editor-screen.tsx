@@ -17,7 +17,7 @@ import { useUnsavedNavigationGuard } from "@/features/recipes/hooks/use-unsaved-
 import { useRecipesMutations } from "@/hooks/use-recipes-mutations";
 import { useCategoryLabel } from "@/lib/category-display";
 import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import type { LineMoves, RecipeFormErrors } from "@norish/shared-react/recipes";
 import type { FullRecipeDTO } from "@norish/shared/contracts";
@@ -39,7 +39,6 @@ interface RecipeEditorScreenProps {
 export function RecipeEditorScreen({ mode, initialData }: RecipeEditorScreenProps) {
   const router = useRouter();
   const { createRecipe, updateRecipe } = useRecipesMutations();
-  const locale = useLocale();
 
   // The ingredient rows draw each food's icon; the list events reread the Categories offered.
   useIngredientsSubscription();
@@ -50,7 +49,7 @@ export function RecipeEditorScreen({ mode, initialData }: RecipeEditorScreenProp
   const tValidation = useTranslations("recipes.validation");
   const tCommon = useTranslations("common.actions");
   const { recipeId, isLoading: isLoadingRecipeId } = useRecipeId(mode, initialData?.id);
-  const editor = useRecipeEditorForm({ mode, initialData, locale });
+  const editor = useRecipeEditorForm({ mode, initialData });
   const { form, set } = editor;
   const errorText = (field: keyof RecipeFormErrors) => {
     const key = editor.errors[field];
