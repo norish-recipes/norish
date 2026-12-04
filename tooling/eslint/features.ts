@@ -4,10 +4,19 @@ import type { ESLint, Linter } from "eslint";
 import { defineConfig } from "eslint/config";
 import { builtinRules } from "eslint/use-at-your-own-risk";
 
-// The core rule registered a second time, so restrictEnvAccess's no-restricted-imports keeps its config.
+// The core rules registered a second time, so restrictEnvAccess's no-restricted-imports and
+// react's no-restricted-syntax keep their configs.
 const noRestrictedImports = builtinRules.get("no-restricted-imports");
-if (!noRestrictedImports) throw new Error("ESLint no longer ships no-restricted-imports");
-const plugin: ESLint.Plugin = { rules: { "no-restricted-imports": noRestrictedImports } };
+const noRestrictedSyntax = builtinRules.get("no-restricted-syntax");
+if (!noRestrictedImports || !noRestrictedSyntax) {
+  throw new Error("ESLint no longer ships no-restricted-imports or no-restricted-syntax");
+}
+const plugin: ESLint.Plugin = {
+  rules: {
+    "no-restricted-imports": noRestrictedImports,
+    "no-restricted-syntax": noRestrictedSyntax,
+  },
+};
 
 const restrict = (group: string[], message: string): Linter.RulesRecord => ({
   "features/no-restricted-imports": ["error", { patterns: [{ group, message }] }],
@@ -115,3 +124,29 @@ export const restrictTRPC = (exceptions: Record<string, string> = {}) =>
       },
     }
   );
+
+const parserMessage =
+  "Text becomes an ingredient line only through @norish/shared/lib/ingredient-line.";
+
+// Every workspace: only packages/shared's ingredient-line.ts imports parse-ingredient, which
+// turns that rule off for itself. require() and import() are syntax the import rule doesn't see.
+export const restrictIngredientParser = defineConfig({
+  files: ["**/*.{js,mjs,cjs,ts,mts,cts,tsx}"],
+  plugins: { ingredients: plugin },
+  rules: {
+    "ingredients/no-restricted-imports": [
+      "error",
+      {
+        paths: [{ name: "parse-ingredient", message: parserMessage }],
+        patterns: [{ group: ["parse-ingredient/*"], message: parserMessage }],
+      },
+    ],
+    "ingredients/no-restricted-syntax": [
+      "error",
+      ...[
+        "CallExpression[callee.name='require'][arguments.0.value=/^parse-ingredient\\b/]",
+        "ImportExpression[source.value=/^parse-ingredient\\b/]",
+      ].map((selector) => ({ selector, message: parserMessage })),
+    ],
+  },
+});

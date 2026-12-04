@@ -6,6 +6,7 @@ import { defineConfig, includeIgnoreFile } from "eslint/config";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+import { restrictIngredientParser } from "./features.ts";
 import { sonarjsConfig } from "./sonarjs.ts";
 
 const turboRecommendedRules =
@@ -137,6 +138,7 @@ export const baseConfig = defineConfig(
     },
   },
   sonarjsConfig,
+  restrictIngredientParser,
   {
     linterOptions: {
       reportUnusedDisableDirectives: true,

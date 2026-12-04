@@ -6,5 +6,10 @@ export default defineConfig(
   {
     ignores: ["dist/**"],
   },
-  baseConfig
+  baseConfig,
+  {
+    // The one module that parses ingredient text.
+    files: ["src/lib/ingredient-line.ts"],
+    rules: { "ingredients/no-restricted-imports": "off" },
+  }
 );
