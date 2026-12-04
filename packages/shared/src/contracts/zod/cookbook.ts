@@ -183,6 +183,7 @@ export const LibraryMatchSchema = z.discriminatedUnion("field", [
   z.object({
     field: z.literal("ingredients"),
     amount: z.number().nullable(),
+    amountMax: z.number().nullable().optional(),
     unit: z.string().nullable(),
     name: z.string(),
   }),

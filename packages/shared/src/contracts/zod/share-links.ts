@@ -154,6 +154,7 @@ export const PublicRecipeAuthorSchema = z.object({
 export const PublicRecipeIngredientSchema = z.object({
   ingredientName: z.string(),
   amount: z.number().nullable(),
+  amountMax: z.number().nullable().optional(),
   unit: z.string().nullable(),
   systemUsed: z.enum(measurementSystems),
   order: z.coerce.number(),
