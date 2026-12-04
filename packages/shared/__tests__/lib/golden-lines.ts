@@ -26,6 +26,13 @@ export const GOLDEN_LINES: GoldenLine[] = [
   { lang: "en", text: "2 fl. oz. bourbon", line: line(2, "fluid_ounce", "bourbon") },
   { lang: "en", text: "2 fl oz bourbon", line: line(2, "fluid_ounce", "bourbon") },
   { lang: "en", text: "1 cup 2% milk", line: line(1, "cup", "2% milk") },
+  // Spellings only the parser knows keep the parser's id where the map has it.
+  { lang: "en", text: "2 lbs potatoes", line: line(2, "pound", "potatoes") },
+  { lang: "en", text: "1 c flour", line: line(1, "cup", "flour") },
+  { lang: "en", text: "1 c. flour", line: line(1, "cup", "flour") },
+  { lang: "en", text: "1 C flour", line: line(1, "cup", "flour") },
+  { lang: "en", text: "1 tablespoonful oil", line: line(1, "tablespoon", "oil") },
+  { lang: "en", text: "1 teaspoonful salt", line: line(1, "teaspoon", "salt") },
   { lang: "de", text: "2 EL Austernsauce", line: line(2, "tablespoon", "Austernsauce") },
   { lang: "de", text: "1,5 l Milch", line: line(1.5, "liter", "Milch") },
   { lang: "de", text: "2 Fl. Wein", line: line(2, "bottle", "Wein") },
@@ -58,6 +65,8 @@ export const GOLDEN_LINES: GoldenLine[] = [
   // Headings
   { lang: "en", text: "For the sauce:", line: line(null, null, "# For the sauce") },
   { lang: "en", text: "## SAUCE", line: line(null, null, "# SAUCE") },
+  // A "#" name keeps its amount and unit, as the heading rule always gave it.
+  { lang: "en", text: "100 g #foo", line: line(100, "gram", "# foo") },
   { lang: "nl", text: "Voor de saus:", line: line(null, null, "# Voor de saus") },
   {
     lang: "it",

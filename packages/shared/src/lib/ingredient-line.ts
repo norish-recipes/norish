@@ -5,7 +5,7 @@ import type { UnitsMap } from "@norish/config/zod/server-config";
 import { parseIngredientWithDefaults } from "./helpers";
 import { foldUnitWord, storedUnit } from "./unit-localization";
 
-/** A recipe line as it is stored. A heading is `name: "# Title"` with no amount and no unit. */
+/** A recipe line as it is stored. A heading is `name: "# Title"`. */
 export interface IngredientLine {
   amount: number | null;
   /** The upper end of a range ("1-2 EL"); null until ranges are kept. */
@@ -18,27 +18,25 @@ export interface IngredientLine {
 type ParsedText = ReturnType<typeof parseIngredientWithDefaults>[number];
 
 /**
- * Whether a parsed line is a source's own heading ("For the sauce:", "## SAUCE"). A flagged line
- * with a colon or comma before its end still names a food ("For serving: ice cream").
+ * The line's name, a source's own heading ("For the sauce:", "## SAUCE") in the "# Title" form. A
+ * flagged line with a colon or comma before its end still names a food ("For serving: ice cream").
  */
-function isHeading({ description, isGroupHeader, quantity }: ParsedText): boolean {
-  return (
-    description.startsWith("#") || (isGroupHeader && quantity == null && !/[:,]./.test(description))
-  );
+function headingOrName({ description, isGroupHeader, quantity }: ParsedText): string {
+  const isHeading =
+    description.startsWith("#") ||
+    (isGroupHeader && quantity == null && !/[:,]./.test(description));
+
+  return isHeading ? `# ${description.replace(/^#+/, "").replace(/:$/, "").trim()}` : description;
 }
 
 function toLine(parsed: ParsedText, units: UnitsMap): IngredientLine {
-  if (isHeading(parsed)) {
-    const title = parsed.description.replace(/^#+/, "").replace(/:$/, "").trim();
-
-    return { amount: null, amountMax: null, unit: null, name: `# ${title}` };
-  }
+  const id = parsed.unitOfMeasureID;
 
   return {
     amount: parsed.quantity ?? null,
     amountMax: null,
-    unit: storedUnit(parsed.unitOfMeasure, units),
-    name: parsed.description,
+    unit: id && Object.hasOwn(units, id) ? id : storedUnit(parsed.unitOfMeasure, units),
+    name: headingOrName(parsed),
   };
 }
 
