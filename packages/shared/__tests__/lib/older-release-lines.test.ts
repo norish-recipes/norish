@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import defaultUnits from "@norish/config/units.default.json";
 import { foldName } from "@norish/shared/lib/fold-name";
-import { fromOlderRelease } from "@norish/shared/lib/ingredient-line";
+import { fromOlderRelease, parseIngredientLine } from "@norish/shared/lib/ingredient-line";
 import { VAGUE_UNITS } from "@norish/shared/lib/spelling-keys";
 import { resolveUnit } from "@norish/shared/lib/units";
 
@@ -94,13 +94,26 @@ describe("fromOlderRelease reads a stored line as the readers before 0.28 did, o
     expect(fromOlderRelease(once, units)).toBe(once);
   });
 
-  // The one exception: three amounts, stored by this release exactly as a lost range's remnant.
+  // The two families this release stores that fromOlderRelease rewrites (only on pre-0.28 rows or
+  // archives without lineFormat: 2): three amounts (lost range) and a unit written before the amount.
   const LOOKS_LIKE_A_LOST_RANGE = [
     "1-2-3 cups milk",
     "1 - 2 - 3 cups milk",
     "1-2−3 cups milk",
     "1 to 2 to 3 cups milk",
   ];
+  const UNIT_BEFORE_AMOUNT = [
+    ["EL 2 Öl", { amount: 2, amountMax: null, unit: null, name: "EL Öl" }, "tablespoon", "Öl"],
+    ["g 100 Mehl", { amount: 100, amountMax: null, unit: null, name: "g Mehl" }, "gram", "Mehl"],
+    ["cup 1 milk", { amount: 1, amountMax: null, unit: null, name: "cup milk" }, "cup", "milk"],
+    [
+      "Dose 1 Tomaten",
+      { amount: 1, amountMax: null, unit: null, name: "Dose Tomaten" },
+      "can",
+      "Tomaten",
+    ],
+    ["cups 1-2 milk", { amount: 1, amountMax: null, unit: null, name: "cups milk" }, "cup", "milk"],
+  ] as const;
 
   it.each(GOLDEN_LINES.filter(({ text }) => !LOOKS_LIKE_A_LOST_RANGE.includes(text)))(
     "changes nothing on a line this release stores: $text",
@@ -119,4 +132,14 @@ describe("fromOlderRelease reads a stored line as the readers before 0.28 did, o
       name: "milk",
     });
   });
+
+  it.each(UNIT_BEFORE_AMOUNT)(
+    "heals %s, stored by this release with the unit before the amount",
+    (text, stored, unit, name) => {
+      const line = parseIngredientLine(text, units)!;
+
+      expect(line).toEqual(stored);
+      expect(fromOlderRelease(line, units)).toEqual({ ...line, unit, name });
+    }
+  );
 });
