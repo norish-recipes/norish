@@ -1,7 +1,9 @@
+import { unitsOfMeasure } from "parse-ingredient";
+
 import type { UnitsMap } from "@norish/config/zod/server-config";
 
 import { parseIngredientWithDefaults } from "./helpers";
-import { normalizeUnit } from "./unit-localization";
+import { foldUnitWord, normalizeUnit } from "./unit-localization";
 
 /** A recipe line as it is stored. A heading is `name: "# Title"` with no amount and no unit. */
 export interface IngredientLine {
@@ -21,8 +23,7 @@ type ParsedText = ReturnType<typeof parseIngredientWithDefaults>[number];
  */
 function isHeading({ description, isGroupHeader, quantity }: ParsedText): boolean {
   return (
-    description.startsWith("#") ||
-    (isGroupHeader && quantity == null && !/[:,]./.test(description))
+    description.startsWith("#") || (isGroupHeader && quantity == null && !/[:,]./.test(description))
   );
 }
 
@@ -52,4 +53,14 @@ export function parseIngredientLines(
 /** One line of text as a stored line; null for a blank one. */
 export function parseIngredientLine(text: string, units: UnitsMap): IngredientLine | null {
   return parseIngredientLines(text, units)[0] ?? null;
+}
+
+/** The parser's own id for a unit word the units map may not know ("qt" is "quart"), or null. */
+export function libraryUnitId(word: string): string | null {
+  const folded = foldUnitWord(word);
+  const match = Object.entries(unitsOfMeasure).find(([id, { short, plural, alternates }]) =>
+    [id, short, plural, ...(alternates ?? [])].some((name) => foldUnitWord(name) === folded)
+  );
+
+  return match?.[0] ?? null;
 }

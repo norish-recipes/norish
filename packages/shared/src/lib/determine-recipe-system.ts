@@ -1,151 +1,50 @@
-import { Ingredient } from "parse-ingredient";
+import type { MeasurementSystem } from "@norish/shared/contracts";
 
-import { MeasurementSystem } from "@norish/shared/contracts";
+import { libraryUnitId } from "./ingredient-line";
 
-const METRIC_UNITS = new Set([
-  "g",
-  "gram",
-  "grams",
-  "gr",
-  "kg",
-  "kilogram",
-  "kilograms",
-  "mg",
-  "milligram",
-  "milligrams",
-  "ml",
-  "milliliter",
-  "milliliters",
-  "millilitre",
-  "millilitres",
-  "cl",
-  "centiliter",
-  "centiliters",
-  "dl",
-  "deciliter",
-  "deciliters",
-  "l",
-  "liter",
-  "liters",
-  "litre",
-  "litres",
-]);
+/** The units that say which system a recipe is written in, by unit id; every other unit is neutral. */
+const UNIT_SYSTEMS = new Map<string, MeasurementSystem>(
+  Object.entries({
+    gram: "metric",
+    kilogram: "metric",
+    milligram: "metric",
+    milliliter: "metric",
+    centiliter: "metric",
+    deciliter: "metric",
+    liter: "metric",
+    cup: "us",
+    pint: "us",
+    quart: "us",
+    gallon: "us",
+    ounce: "us",
+    fluid_ounce: "us",
+    "fluid ounce": "us",
+    pound: "us",
+    stick: "us",
+  } satisfies Record<string, MeasurementSystem>)
+);
 
-const US_UNITS = new Set([
-  "cup",
-  "cups",
-  "pint",
-  "pints",
-  "quart",
-  "quarts",
-  "gallon",
-  "gallons",
-  "oz",
-  "ounce",
-  "ounces",
-  "fl oz",
-  "fluid ounce",
-  "fluid ounces",
-  "lb",
-  "lbs",
-  "pound",
-  "pounds",
-  "stick",
-  "sticks",
-]);
+/**
+ * The system a stored unit votes for: its id, or for a word the units map doesn't know, the
+ * parser's own id for it ("qt"). Null for a neutral unit or none.
+ */
+export function systemOfUnit(unit: string | null | undefined): MeasurementSystem | null {
+  if (!unit) return null;
 
-const NEUTRAL_UNITS = new Set([
-  "tsp",
-  "teaspoon",
-  "teaspoons",
-  "tbsp",
-  "tablespoon",
-  "tablespoons",
-  "pinch",
-  "dash",
-  "dashes",
-  "drizzle",
-  "handful",
-  "clove",
-  "cloves",
-  "sprig",
-  "sprigs",
-  "package",
-  "packages",
-  "pack",
-  "packs",
-  "can",
-  "cans",
-  "jar",
-  "jars",
-  "bottle",
-  "bottles",
-  "piece",
-  "pieces",
-  "slice",
-  "slices",
-  "portion",
-  "portions",
-  // Dutch localized spoons if your parser doesn't normalize them
-  "tl",
-  "theelepel",
-  "theelepels",
-  "el",
-  "eetlepel",
-  "eetlepels",
-  // German localized spoons and portion units
-  "esslöffel",
-  "teelöffel",
-  "prise",
-  "prisen",
-  "messerspitze",
-  "messerspitzen",
-  "handvoll",
-  "schuss",
-  "spritzer",
-  "tropfen",
-  "dose",
-  "dosen",
-  "packung",
-  "packungen",
-  "stück",
-  "stücke",
-  "scheibe",
-  "scheiben",
-  "zehe",
-  "zehen",
-]);
+  const system = UNIT_SYSTEMS.get(unit) ?? UNIT_SYSTEMS.get(libraryUnitId(unit) ?? "");
 
-/** Normalize a unit token for lookup. */
-function normalizeUnit(u?: string | null): string {
-  return (u ?? "").toLowerCase().replace(/\./g, "").replace(/\s+/g, " ").trim();
-}
+  if (system) return system;
 
-export function getSystemHintForIngredient(ing: Ingredient): MeasurementSystem | null {
-  if (ing.isGroupHeader) return null;
+  const word = unit.toLowerCase().replace(/\./g, "").trim();
 
-  const unitTokens = [normalizeUnit(ing.unitOfMeasureID), normalizeUnit(ing.unitOfMeasure)].filter(
-    Boolean
-  );
-
-  for (const token of unitTokens) {
-    if (NEUTRAL_UNITS.has(token)) return null;
-    if (US_UNITS.has(token)) return "us";
-    if (METRIC_UNITS.has(token)) return "metric";
-  }
-
-  const t = unitTokens[0] ?? "";
-
-  if (t.endsWith("gram") || t.endsWith("grams")) return "metric";
-  if (t.endsWith("liter") || t.endsWith("liters")) return "metric";
-  if (t.endsWith("ounce") || t.endsWith("ounces")) return "us";
-  if (t.endsWith("pound") || t.endsWith("pounds")) return "us";
+  if (/(?:gram|liter)s?$/.test(word)) return "metric";
+  if (/(?:ounce|pound)s?$/.test(word)) return "us";
 
   return null;
 }
 
-export function inferSystemUsedFromParsed(
-  ingredients: Ingredient[],
+export function inferSystemUsed(
+  lines: readonly { unit?: string | null }[],
   opts?: {
     defaultSystem?: MeasurementSystem;
     tieBreaker?: MeasurementSystem;
@@ -158,29 +57,17 @@ export function inferSystemUsedFromParsed(
 
   const counts = { us: 0, metric: 0 };
 
-  for (const ing of ingredients) {
-    const hint = getSystemHintForIngredient(ing);
+  for (const line of lines) {
+    const hint = systemOfUnit(line.unit);
 
-    if (hint && counts[hint] !== undefined) counts[hint]++;
+    if (hint) counts[hint]++;
   }
 
   const total = counts.us + counts.metric;
 
   if (total === 0) return defaultSystem;
 
-  // compute ratios
-  const ratios = {
-    us: counts.us / total,
-    metric: counts.metric / total,
-  };
+  const maxKey: MeasurementSystem = counts.us >= counts.metric ? "us" : "metric";
 
-  // clear winner?
-  const maxKey = (Object.entries(ratios).sort((a, b) => b[1] - a[1])[0] ?? [
-    tieBreaker,
-  ])[0] as MeasurementSystem;
-  const maxRatio = ratios[maxKey as keyof typeof ratios];
-
-  if (maxRatio >= threshold) return maxKey;
-
-  return tieBreaker;
+  return counts[maxKey] / total >= threshold ? maxKey : tieBreaker;
 }
