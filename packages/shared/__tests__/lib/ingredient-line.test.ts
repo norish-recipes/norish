@@ -68,6 +68,12 @@ describe("parseEditedGroceryLine", () => {
     ["3 Trays eggs", { unit: "", name: "eggs" }, { amount: 3, unit: null, name: "Trays eggs" }],
     ["3 Trays eggs", { unit: null, name: "eggs" }, { amount: 3, unit: null, name: "Trays eggs" }],
     ["3 Trays eggs", undefined, { amount: 3, unit: null, name: "Trays eggs" }],
+    // The plain parse; the zero rule lives in editedIngredientOf only.
+    ["0 Trays", trays, { amount: null, unit: null, name: "0 Trays" }],
+    ["3", { unit: "", name: "eggs" }, { amount: null, unit: null, name: "3" }],
+    ["eggs", { unit: "", name: "eggs" }, { amount: null, unit: null, name: "eggs" }],
+    ["3", { unit: null, name: "eggs" }, { amount: null, unit: null, name: "3" }],
+    ["eggs", { unit: null, name: "eggs" }, { amount: null, unit: null, name: "eggs" }],
   ])("reads %j on the line %j", (text, line, expected) => {
     expect(parseEditedGroceryLine(text, line, units)).toEqual({ ...expected, amountMax: null });
   });

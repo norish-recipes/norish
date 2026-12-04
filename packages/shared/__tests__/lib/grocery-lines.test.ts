@@ -129,8 +129,45 @@ describe("editedIngredientOf", () => {
     ["0 Trays eggs", { amount: null, unit: "Trays", name: "eggs" }],
     ["Trays brown eggs", { amount: 2, unit: "Trays", name: "brown eggs" }],
     ["3 Crates eggs", { amount: 3, unit: null, name: "Crates eggs" }],
+    ["0 eggs", { amount: null, unit: null, name: "eggs" }],
+    ["Trays eggs", { amount: 2, unit: "Trays", name: "eggs" }],
+    ["Trays", { amount: 2, unit: "Trays", name: "eggs" }],
+    ["3 trays", { amount: 3, unit: "Trays", name: "eggs" }],
+    ["3 TRAYS", { amount: 3, unit: "Trays", name: "eggs" }],
+    // Only the parser drops "of", and only after a unit it knows.
+    ["3 Trays of eggs", { amount: 3, unit: "Trays", name: "of eggs" }],
   ])("reads %j on the line 2 Trays eggs", (text, expected) => {
     expect(edit(text, { amount: 2, unit: "Trays", ingredientName: "eggs" })).toEqual(expected);
+  });
+
+  it.each([
+    ["3", { amount: 3, unit: "to_taste", name: "salt" }],
+    ["Pfeffer", { amount: null, unit: "to_taste", name: "Pfeffer" }],
+    ["n. B. Pfeffer", { amount: null, unit: "to_taste", name: "Pfeffer" }],
+  ])("reads %j on the line to_taste salt", (text, expected) => {
+    expect(edit(text, { amount: null, unit: "to_taste", ingredientName: "salt" })).toEqual(
+      expected
+    );
+  });
+
+  it.each([
+    ["3", "gram", { amount: 3, unit: "gram", name: "flour" }],
+    ["2 eggs", "gram", { amount: 2, unit: null, name: "eggs" }],
+    ["Olive oil", "gram", { amount: null, unit: "gram", name: "Olive oil" }],
+    ["3", null, { amount: 3, unit: null, name: "flour" }],
+    ["2 eggs", null, { amount: 2, unit: null, name: "eggs" }],
+    ["Olive oil", null, { amount: null, unit: null, name: "Olive oil" }],
+  ])("reads %j on a line with no amount and unit %j", (text, unit, expected) => {
+    expect(edit(text, { amount: null, unit, ingredientName: "flour" })).toEqual(expected);
+  });
+
+  // The parse reads a unit only after an amount.
+  it.each([
+    ["EL Öl", { amount: 2, unit: "tablespoon", ingredientName: "Öl" }, "EL Öl"],
+    ["EL", { amount: 2, unit: "tablespoon", ingredientName: "Öl" }, "EL"],
+    ["kg flour", { amount: 200, unit: "gram", ingredientName: "flour" }, "kg flour"],
+  ])("keeps the unit word in the name for %j", (text, over, name) => {
+    expect(edit(text, over)).toEqual({ amount: over.amount, unit: over.unit, name });
   });
 
   it("falls back to the line's name when only an amount is left", () => {
