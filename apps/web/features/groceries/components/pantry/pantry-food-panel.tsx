@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Panel from "@/components/Panel/Panel";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
 import { useLastShown } from "@/hooks/use-last-shown";
@@ -15,12 +16,14 @@ function StateRow({
   label,
   offLabel,
   testId,
+  disabled,
   onChange,
 }: {
   on: boolean;
   label: string;
   offLabel: string;
   testId: string;
+  disabled?: boolean;
   onChange: (on: boolean) => void;
 }) {
   const tActions = useTranslations("common.actions");
@@ -30,6 +33,7 @@ function StateRow({
       <span className="font-medium">{on ? label : offLabel}</span>
       <ActionButton
         action={on ? "remove" : "add"}
+        isDisabled={disabled}
         variant={on ? undefined : "tertiary"}
         onPress={() => onChange(!on)}
       >
@@ -52,6 +56,10 @@ export function PantryFoodPanel({
   const locale = useLocale();
   // The last food stays on screen while the panel slides away, or after Save takes it out.
   const shown = useLastShown(item);
+  // Each opening is a fresh draft, though the content outlives the slide-away.
+  const [opening, setOpening] = useState({ open, count: 0 });
+
+  if (open !== opening.open) setOpening({ open, count: opening.count + (open ? 1 : 0) });
 
   if (!shown) return null;
 
@@ -65,7 +73,7 @@ export function PantryFoodPanel({
         if (!isOpen) onClose();
       }}
     >
-      <PantryFoodContent item={shown} locale={locale} onClose={onClose} />
+      <PantryFoodContent key={opening.count} item={shown} locale={locale} onClose={onClose} />
     </Panel>
   );
 }
@@ -98,6 +106,7 @@ function PantryFoodContent({
           label={t("onTheList")}
           offLabel={t("notInGroceries")}
           on={draft.inGroceries}
+          disabled={!draft.groceriesKnown}
           testId="pantry-food-groceries"
           onChange={draft.setInGroceries}
         />
