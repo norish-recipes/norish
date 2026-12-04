@@ -9888,7 +9888,7 @@
       },
       {
         "locale": "cs",
-        "name": "cibulka"
+        "name": "palička"
       }
     ],
     "plural": [
@@ -9962,7 +9962,7 @@
       },
       {
         "locale": "cs",
-        "name": "cibulky"
+        "name": "paličky"
       }
     ],
     "alternates": [
@@ -9988,8 +9988,8 @@
       "hela lökar",
       "درنة",
       "درنات",
-      "cibulku",
-      "cibulek"
+      "paličku",
+      "paliček"
     ]
   },
   "head": {

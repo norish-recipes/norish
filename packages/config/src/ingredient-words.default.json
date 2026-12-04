@@ -1132,17 +1132,13 @@
       "rozšlehané",
       "jemně",
       "nahrubo",
-      "najemno",
-      "na kostičky",
-      "na plátky",
-      "na proužky",
-      "bez pecek"
+      "najemno"
     ],
     "joiners": ["a", "i"],
     "together": ["i", "&", "+"],
     "alternatives": ["nebo", "či", "a/nebo", "/"],
     "connectors": ["z", "ze"],
-    "endsBefore": ["na", "do", "v", "ve", "s", "se", "k", "ke", "pro", "přibližně", "asi"],
+    "endsBefore": ["na", "do", "v", "ve", "se", "ke", "pro", "přibližně", "asi"],
     "notFoods": [
       "a",
       "i",
