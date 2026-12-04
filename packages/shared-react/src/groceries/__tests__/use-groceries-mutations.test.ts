@@ -414,6 +414,41 @@ describe("useGroceriesMutations", () => {
       ]);
     });
 
+    it.each([
+      ["Eggs:", "Eggs:"],
+      ["For the kids", "For the kids"],
+      ["# Eggs", "# Eggs"],
+    ])("adds the typed %j under the name %j, never a heading", async (raw, name) => {
+      queryClient.setQueryData(["groceries", "list"], createMockGroceriesData([], []));
+
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+
+      _mockMutations.create.mockImplementationOnce(() => new Promise(() => {}));
+      act(() => result.current.createGrocery(raw));
+
+      expect(list()?.groceries).toEqual([expect.objectContaining({ name })]);
+      await vi.waitFor(() => expect(_mockMutations.create).toHaveBeenCalled());
+      expect(_mockMutations.create.mock.calls[0]![0]).toEqual([expect.objectContaining({ name })]);
+    });
+
+    it("keeps a typed edit that reads like a heading as written", () => {
+      queryClient.setQueryData(
+        ["groceries", "list"],
+        createMockGroceriesData([createMockGrocery({ id: "eggs", name: "eggs" })], [])
+      );
+
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+
+      _mockMutations.update.mockImplementationOnce(() => new Promise(() => {}));
+      act(() => result.current.updateGrocery("eggs", "Eggs:"));
+
+      expect(list()?.groceries).toEqual([expect.objectContaining({ id: "eggs", name: "Eggs:" })]);
+    });
+
     it("sends and caches a unit added as typed as its id", async () => {
       queryClient.setQueryData(["groceries", "list"], createMockGroceriesData([], []));
 

@@ -4,6 +4,7 @@ import type { UnitsMap } from "@norish/config/zod/server-config";
 import defaultUnits from "@norish/config/units.default.json";
 import {
   libraryUnitWords,
+  parseGroceryLine,
   parseIngredientLine,
   parseIngredientLines,
   storedUnit,
@@ -16,6 +17,12 @@ const units = defaultUnits as UnitsMap;
 describe("parseIngredientLine, golden lines", () => {
   it.each(GOLDEN_LINES)("$lang: $text", ({ text, line }) => {
     expect(parseIngredientLine(text, units)).toEqual(line);
+  });
+});
+
+describe("parseGroceryLine, golden lines", () => {
+  it.each(GOLDEN_LINES)("$lang: $text", ({ text, line, grocery }) => {
+    expect(parseGroceryLine(text, units)).toEqual(grocery ?? line);
   });
 });
 

@@ -728,6 +728,31 @@ describe("recurring groceries procedures", () => {
   });
 
   describe("detachRecurring", () => {
+    it("keeps a typed name that reads like a recipe heading as written", async () => {
+      const groceryId = crypto.randomUUID();
+
+      detachRecurringGrocery.mockResolvedValue({
+        applied: true,
+        stale: false,
+        value: createMockGrocery({ id: groceryId }),
+      });
+
+      await recurringGroceriesProcedures
+        .createCaller(createMockCallerContext(ctx))
+        .detachRecurring({
+          recurringGroceryId: crypto.randomUUID(),
+          recurringVersion: 1,
+          groceryId,
+          groceryVersion: 1,
+          raw: "Eggs:",
+        });
+
+      expect(resolveGroceryNames).toHaveBeenLastCalledWith(
+        [expect.objectContaining({ name: "Eggs:" })],
+        expect.anything()
+      );
+    });
+
     it("deletes the recurring row and applies the grocery edit as one mutation", async () => {
       const recurringGroceryId = crypto.randomUUID();
       const groceryId = crypto.randomUUID();

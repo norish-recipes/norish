@@ -5,6 +5,8 @@ export interface GoldenLine {
   lang: string;
   text: string;
   line: IngredientLine;
+  /** The grocery parse, where it differs: a grocery's name is never a heading. */
+  grocery?: IngredientLine;
 }
 
 const line = (
@@ -63,15 +65,49 @@ export const GOLDEN_LINES: GoldenLine[] = [
   { lang: "en", text: "1-2 tbsp olive oil", line: line(1, "tablespoon", "olive oil") },
   { lang: "de", text: "1-2 EL Olivenöl", line: line(1, "tablespoon", "Olivenöl") },
   // Headings
-  { lang: "en", text: "For the sauce:", line: line(null, null, "# For the sauce") },
-  { lang: "en", text: "## SAUCE", line: line(null, null, "# SAUCE") },
+  {
+    lang: "en",
+    text: "For the sauce:",
+    line: line(null, null, "# For the sauce"),
+    grocery: line(null, null, "For the sauce:"),
+  },
+  {
+    lang: "en",
+    text: "## SAUCE",
+    line: line(null, null, "# SAUCE"),
+    grocery: line(null, null, "## SAUCE"),
+  },
+  {
+    lang: "en",
+    text: "Eggs:",
+    line: line(null, null, "# Eggs"),
+    grocery: line(null, null, "Eggs:"),
+  },
+  {
+    lang: "en",
+    text: "For the kids",
+    line: line(null, null, "# For the kids"),
+    grocery: line(null, null, "For the kids"),
+  },
+  { lang: "en", text: "# Eggs", line: line(null, null, "# Eggs") },
   // A "#" name keeps its amount and unit, as the heading rule always gave it.
-  { lang: "en", text: "100 g #foo", line: line(100, "gram", "# foo") },
-  { lang: "nl", text: "Voor de saus:", line: line(null, null, "# Voor de saus") },
+  {
+    lang: "en",
+    text: "100 g #foo",
+    line: line(100, "gram", "# foo"),
+    grocery: line(100, "gram", "#foo"),
+  },
+  {
+    lang: "nl",
+    text: "Voor de saus:",
+    line: line(null, null, "# Voor de saus"),
+    grocery: line(null, null, "Voor de saus:"),
+  },
   {
     lang: "it",
     text: "INGREDIENTI per 12 persone:",
     line: line(null, null, "# INGREDIENTI per 12 persone"),
+    grocery: line(null, null, "INGREDIENTI per 12 persone:"),
   },
   { lang: "en", text: "For serving: ice cream", line: line(null, "to_serve", ": ice cream") },
   // Numbered headings read the number as an amount, as they do today.

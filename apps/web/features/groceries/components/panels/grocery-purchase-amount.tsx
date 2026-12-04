@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 import type { LineProduct } from "@norish/shared/lib/line-cost";
 import { useUnitsQuery } from "@norish/shared-react/config";
-import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
+import { parseGroceryLine } from "@norish/shared/lib/ingredient-line";
 import { lineCost } from "@norish/shared/lib/line-cost";
 import { unitLabel } from "@norish/shared/lib/units";
 
@@ -23,7 +23,7 @@ export function GroceryPurchaseAmount({
 }) {
   const t = useTranslations("groceries.picker");
   const { units } = useUnitsQuery();
-  const line = parseIngredientLine(raw, units);
+  const line = parseGroceryLine(raw, units);
   const calculated = lineCost({ amount: line?.amount, unit: line?.unit }, product);
   const byWeight = product.pack?.byWeight;
   const label =

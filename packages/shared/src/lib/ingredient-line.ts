@@ -93,6 +93,13 @@ export function parseIngredientLine(text: string, units: UnitsMap): IngredientLi
   return parseIngredientLines(text, units)[0] ?? null;
 }
 
+/** One line of text as a grocery: a recipe line's parse, but its name is never a heading. */
+export function parseGroceryLine(text: string, units: UnitsMap): IngredientLine | null {
+  const [parsed] = parseIngredientWithDefaults([text], units);
+
+  return parsed ? { ...toLine(parsed, units), name: parsed.description } : null;
+}
+
 /** The parser's own id for a unit word the units map may not know ("qt" is "quart"), or null. */
 export function libraryUnitId(word: string): string | null {
   const folded = foldUnitWord(word);

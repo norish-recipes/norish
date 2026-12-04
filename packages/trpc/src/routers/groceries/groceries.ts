@@ -24,7 +24,7 @@ import {
   MarkAllDoneGroceriesInputSchema,
   ReorderGroceriesInStoreInputSchema,
 } from "@norish/shared/contracts/zod";
-import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
+import { parseGroceryLine } from "@norish/shared/lib/ingredient-line";
 
 import { afterCommit } from "../../after-commit";
 import { authedProcedure } from "../../middleware";
@@ -86,7 +86,7 @@ const update = authedProcedure.input(GroceryUpdateInputSchema).mutation(({ ctx, 
       if (storeId) await assertStoreAccess(ctx, storeId);
 
       const units = await getUnits();
-      const parsedIngredient = parseIngredientLine(raw, units);
+      const parsedIngredient = parseGroceryLine(raw, units);
 
       if (!parsedIngredient) {
         throw new TRPCError({

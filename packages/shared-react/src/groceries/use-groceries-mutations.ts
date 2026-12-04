@@ -5,7 +5,7 @@ import type { GroceryDto, RecurringGroceryDto } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import { recurrencePatternOf } from "@norish/shared/contracts/recurrence";
 import { bySortOrder } from "@norish/shared/lib/grocery-grouping";
-import { parseIngredientLine, storedUnit } from "@norish/shared/lib/ingredient-line";
+import { parseGroceryLine, storedUnit } from "@norish/shared/lib/ingredient-line";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
 import { calculateNextOccurrence, getTodayString } from "@norish/shared/lib/recurrence/calculator";
@@ -345,7 +345,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const listKey = trpc.groceries.list.queryKey();
   // The line as the server stores it, unit id included, so the optimistic row matches its answer.
   const parse = (raw: string) => {
-    const { name, amount, unit } = parseIngredientLine(raw, units) ?? {
+    const { name, amount, unit } = parseGroceryLine(raw, units) ?? {
       name: raw.trim(),
       amount: null,
       unit: null,

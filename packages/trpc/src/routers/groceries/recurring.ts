@@ -29,7 +29,7 @@ import {
   DetachRecurringGroceryInputSchema,
   PurchaseAmountSchema,
 } from "@norish/shared/contracts/zod";
-import { parseIngredientLine, storedUnit } from "@norish/shared/lib/ingredient-line";
+import { parseGroceryLine, storedUnit } from "@norish/shared/lib/ingredient-line";
 import { calculateNextOccurrence, getTodayString } from "@norish/shared/lib/recurrence/calculator";
 
 import type { GroceryProcedureContext } from "./groceries-helpers";
@@ -341,7 +341,7 @@ const detachRecurring = authedProcedure
         if (storeId) await assertStoreAccess(ctx, storeId);
 
         const units = await getUnits();
-        const parsedIngredient = parseIngredientLine(raw, units);
+        const parsedIngredient = parseGroceryLine(raw, units);
 
         if (!parsedIngredient) {
           throw new TRPCError({

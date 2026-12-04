@@ -1209,6 +1209,28 @@ describe("grocery units are stored as unit ids", () => {
     );
   });
 
+  it.each([
+    ["Eggs:", "Eggs:"],
+    ["For the kids", "For the kids"],
+    ["# Eggs", "# Eggs"],
+    ["100 g #foo", "#foo"],
+  ])("stores the typed edit %j under the name %j, never a heading", async (raw, name) => {
+    const groceryId = crypto.randomUUID();
+
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
+    updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId, name })]);
+
+    await groceriesProcedures
+      .createCaller(createMockCallerContext(ctx))
+      .update({ groceryId, raw, version: 1 });
+
+    expect(updateGroceries).toHaveBeenCalledWith(
+      [expect.objectContaining({ name })],
+      ctx.householdId,
+      TX
+    );
+  });
+
   it("merges an add into an older line that still holds the word as typed", async () => {
     listGroceriesByHousehold.mockResolvedValue([
       createMockGrocery({ id: "g1", name: "Öl", unit: "EL", amount: 1 }),
