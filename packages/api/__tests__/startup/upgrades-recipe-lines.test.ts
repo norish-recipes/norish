@@ -245,7 +245,7 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
       ],
       [
         ["1.000", null, "ltr Milch"],
-        ["1.000", null, "ltr", "Milch"],
+        ["1.000", null, "liter", "Milch"],
       ],
       [
         [null, null, "n. B. Salz"],
@@ -360,7 +360,7 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
         unit: "tablespoon",
         ingredientId: oyster.ingredientId,
       }),
-      lineKey({ name: "Milch", amount: 1, unit: "ltr", ingredientId: milkFood }),
+      lineKey({ name: "Milch", amount: 1, unit: "liter", ingredientId: milkFood }),
       other,
     ]);
   });
