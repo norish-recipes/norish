@@ -316,10 +316,12 @@ describe("fromOlderRelease", () => {
       unit: "tablespoon",
       name: "Öl",
     });
-    for (const amount of ["", "abc", "NaN"]) {
-      const odd = line(amount, "EL Öl") as StoredLine;
+    for (const amount of ["", "abc", "NaN", Number.NaN, Number.POSITIVE_INFINITY]) {
+      const unitless = line(amount, "EL Öl") as StoredLine;
+      const withUnit = { ...stored(null, "el", "Öl"), amount } as StoredLine;
 
-      expect(fromOlderRelease(odd, units)).toBe(odd);
+      expect(fromOlderRelease(unitless, units)).toBe(unitless);
+      expect(fromOlderRelease(withUnit, units)).toBe(withUnit);
     }
   });
 

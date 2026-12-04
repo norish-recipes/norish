@@ -166,14 +166,20 @@ export function fromOlderRelease<L extends StoredLine>(line: L, units: UnitsMap)
   // A numeric column reads as a string ("1.000"); anything that isn't a number is left alone.
   const amount = line.amount == null ? null : Number(String(line.amount).trim() || NaN);
 
-  // A range is stored only by this release.
-  if (line.amountMax != null || isIngredientHeading(name) || /[\r\n]/.test(name)) return line;
+  // A range is stored only by this release; a non-numeric amount is left alone.
+  if (
+    (amount != null && !Number.isFinite(amount)) ||
+    line.amountMax != null ||
+    isIngredientHeading(name) ||
+    /[\r\n]/.test(name)
+  ) {
+    return line;
+  }
   if (unit) {
     const id = unitFromOlderRelease(unit, units);
 
     return id === unit ? line : { ...line, unit: id };
   }
-  if (amount != null && !Number.isFinite(amount)) return line;
   const read =
     amount != null ? unitFromParse(line, amount, units) : vagueUnitFromParse(line, units);
 
