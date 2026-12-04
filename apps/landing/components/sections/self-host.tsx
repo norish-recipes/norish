@@ -15,7 +15,7 @@ import { SelfHostCompose } from "../self-host-compose";
 const facts: { icon: ReactNode; title: string; detail: string }[] = [
   { icon: <SignalSlashIcon />, title: "Works offline", detail: "Changes sync when you reconnect" },
   { icon: <LockClosedIcon />, title: "Sign in your way", detail: "OIDC, GitHub, Google, email" },
-  { icon: <GlobeAltIcon />, title: "17 languages", detail: "From Arabic to Ukrainian" },
+  { icon: <GlobeAltIcon />, title: "18 languages", detail: "From Arabic to Ukrainian" },
 ];
 
 const footerLinks = [
