@@ -53,6 +53,53 @@ describe("useGroceryEdit", () => {
     );
   });
 
+  it("writes nothing when the text, Store, amount bought and repeat are as they were", () => {
+    const repeating = {
+      id: "r1",
+      recurrenceRule: "week",
+      recurrenceInterval: 1,
+      recurrenceWeekday: 1,
+    } as unknown as RecurringGroceryDto;
+
+    renderHook(() => useGroceryEdit(grocery, null)).result.current.save(
+      "2 Trays eggs ",
+      null,
+      undefined,
+      null,
+      "2 Trays eggs"
+    );
+    renderHook(() => useGroceryEdit(grocery, repeating)).result.current.save(
+      "milk",
+      { ...weekly },
+      undefined,
+      null,
+      "milk"
+    );
+
+    expect(mutations.updateGrocery).not.toHaveBeenCalled();
+    expect(mutations.updateRecurringGrocery).not.toHaveBeenCalled();
+  });
+
+  it("still saves an unchanged text whose Store or repeat changed", () => {
+    renderHook(() => useGroceryEdit(grocery, null)).result.current.save(
+      "milk",
+      null,
+      "s2",
+      null,
+      "milk"
+    );
+    renderHook(() => useGroceryEdit(grocery, null)).result.current.save(
+      "milk",
+      weekly,
+      undefined,
+      null,
+      "milk"
+    );
+
+    expect(mutations.updateGrocery).toHaveBeenCalledExactlyOnceWith("g1", "milk", "s2", null);
+    expect(mutations.createRecurringGrocery).toHaveBeenCalledOnce();
+  });
+
   it("deletes a repeating grocery's repeat, and a plain grocery itself", () => {
     renderHook(() => useGroceryEdit(grocery, recurring)).result.current.remove();
     expect(mutations.deleteRecurringGrocery).toHaveBeenCalledExactlyOnceWith("r1");

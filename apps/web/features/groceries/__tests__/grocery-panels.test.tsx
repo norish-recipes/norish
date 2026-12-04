@@ -608,6 +608,27 @@ describe("EditGroceryPanel, a grocery typed in another language", () => {
   });
 });
 
+describe("EditGroceryPanel, saved unchanged", () => {
+  it("hands the save its first text, so an unchanged save writes nothing", () => {
+    const onSave = vi.fn();
+
+    render(
+      <EditGroceryPanel
+        grocery={{ ...GROCERY, name: "eggs", amount: 2, unit: "Trays" } as GroceryDto}
+        open={true}
+        recurringGrocery={null}
+        stores={STORES}
+        onDelete={() => undefined}
+        onOpenChange={() => undefined}
+        onSave={onSave}
+      />
+    );
+    fireEvent.click(screen.getByTestId("action-save"));
+
+    expect(onSave).toHaveBeenCalledWith("2 Trays eggs", null, undefined, null, "2 Trays eggs");
+  });
+});
+
 describe("EditGroceryPanel, on a grocery the Store is still being asked about", () => {
   it("waits on the Pending Link rather than asking the shop itself", () => {
     ASKED_ON_THE_LIST.add("store-a|i-beleg");

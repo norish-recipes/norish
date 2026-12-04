@@ -49,7 +49,8 @@ function EditSheet({
   const { stores } = useStoresQuery();
   const { save, remove } = useGroceryEdit(grocery, recurring);
   const { formatUnitOnly } = useUnitFormatter(intl.locale);
-  const form = useGroceryFormState(formatEditableIngredient(grocery, formatUnitOnly));
+  const startText = formatEditableIngredient(grocery, formatUnitOnly);
+  const form = useGroceryFormState(startText);
   const [storeId, setStoreId] = useState<string | null>(grocery.storeId ?? null);
   const [seeded, setSeeded] = useState(false);
   const { detectedPattern } = useRecurrenceDetection({ itemName: form.itemName });
@@ -105,7 +106,8 @@ function EditSheet({
       trimmed,
       form.confirmedPattern,
       storeId === (grocery.storeId ?? null) ? undefined : storeId,
-      grocery.purchaseAmount ?? null
+      grocery.purchaseAmount ?? null,
+      startText
     );
     aisle.commit();
     productChoice.commit();

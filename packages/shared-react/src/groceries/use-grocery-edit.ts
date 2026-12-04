@@ -1,5 +1,6 @@
 import type { GroceryDto, RecurringGroceryDto } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
+import { recurrencePatternOf } from "@norish/shared/contracts/recurrence";
 
 import { useGroceriesMutations } from "./use-groceries-mutations";
 
@@ -20,6 +21,9 @@ export function useDeleteGrocery() {
   };
 }
 
+const samePattern = (a: RecurrencePattern | null, b: RecurrencePattern | null) =>
+  a?.rule === b?.rule && a?.interval === b?.interval && a?.weekday === b?.weekday;
+
 /** What saving and deleting a grocery's edit write: a repeating one updates its repeat, a plain
  * one that gains a repeat becomes one, and a plain edit updates. */
 export function useGroceryEdit(grocery: GroceryDto, recurringGrocery: RecurringGroceryDto | null) {
@@ -31,8 +35,17 @@ export function useGroceryEdit(grocery: GroceryDto, recurringGrocery: RecurringG
     itemName: string,
     pattern: RecurrencePattern | null,
     storeId?: string | null,
-    purchaseAmount?: number | null
+    purchaseAmount?: number | null,
+    startText?: string
   ) => {
+    // The field's first text saved with nothing changed writes nothing: the row stays as stored.
+    const unchanged =
+      itemName.trim() === startText?.trim() &&
+      storeId === undefined &&
+      (purchaseAmount ?? null) === (grocery.purchaseAmount ?? null) &&
+      samePattern(pattern, recurringGrocery && recurrencePatternOf(recurringGrocery));
+
+    if (unchanged) return;
     if (recurringGrocery) {
       // Already recurring - update the recurring grocery (store change included)
       updateRecurringGrocery(

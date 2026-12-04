@@ -34,7 +34,8 @@ type EditGroceryPanelProps = {
     itemName: string,
     pattern: RecurrencePattern | null,
     storeId?: string | null,
-    purchaseAmount?: number | null
+    purchaseAmount?: number | null,
+    startText?: string
   ) => void;
   onDelete: () => void;
 };
@@ -130,7 +131,8 @@ export default function EditGroceryPanel({
       trimmed,
       confirmedPattern,
       hasStoreChanged ? selectedStoreId : undefined,
-      purchaseAmount
+      purchaseAmount,
+      text
     );
 
     // The picker's choice is written here and nowhere else — and the aisle
