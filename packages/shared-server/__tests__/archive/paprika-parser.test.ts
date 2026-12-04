@@ -464,7 +464,7 @@ describe("Paprika Parser", () => {
     });
 
     it("keeps colon Headings in the ingredients and the steps", async () => {
-      mockRecipe.ingredients = "For the sauce:\n2 cups tomatoes\nFor the topping";
+      mockRecipe.ingredients = "For the sauce:\n2 cups tomatoes\nFor the topping\nSauce, optional:";
       mockRecipe.directions = "Sauce:\nSimmer the tomatoes.";
 
       const dto = await parsePaprikaRecipeToDTO(
@@ -477,8 +477,9 @@ describe("Paprika Parser", () => {
       expect(dto.recipeIngredients!.map((line) => line.ingredientName)).toEqual([
         "# For the sauce",
         "tomatoes",
-        // No colon, so no Heading: the source never marked it as one.
-        "For the topping",
+        // The one heading rule: the parser flags "For the …", and a comma before the colon names a food.
+        "# For the topping",
+        "Sauce, optional:",
       ]);
       expect(dto.steps!.map((step) => step.step)).toEqual(["# Sauce", "Simmer the tomatoes."]);
     });

@@ -12,6 +12,7 @@ import {
   parseMealieDatabase,
   parseMealieRecipeToDTO,
 } from "@norish/shared-server/archive/mealie-parser";
+import { GOLDEN_LINES } from "@norish/shared/__tests__/lib/golden-lines";
 import { BUILT_IN_CATEGORIES } from "@norish/shared/lib/categories";
 
 // @vitest-environment node
@@ -22,8 +23,8 @@ vi.mock("@norish/shared-server/media/storage", () => ({
 }));
 
 // Mock getUnits to avoid database calls
-vi.mock("@norish/shared-server/config/server-config-loader", () => ({
-  getUnits: vi.fn().mockResolvedValue({}),
+vi.mock("@norish/shared-server/config/server-config-loader", async () => ({
+  getUnits: vi.fn().mockResolvedValue((await import("@norish/config/units.default.json")).default),
 }));
 
 /**
@@ -296,13 +297,71 @@ describe("Mealie Parser", () => {
       expect(dto).not.toBeNull();
       expect(dto!.recipeIngredients).toHaveLength(2);
       // Ingredients are now parsed - amount/unit extracted, description remains
-      // Note: parseIngredientWithDefaults normalizes units to singular form
       expect(dto!.recipeIngredients![0].ingredientName).toBe("tomatoes, diced");
       expect(dto!.recipeIngredients![0].amount).toBe(2);
       expect(dto!.recipeIngredients![0].unit).toBe("cup");
       expect(dto!.recipeIngredients![1].ingredientName).toBe("olive oil");
       expect(dto!.recipeIngredients![1].amount).toBe(1);
       expect(dto!.recipeIngredients![1].unit).toBe("tablespoon");
+    });
+
+    it("stores an unstructured row as the shared parse reads it", async () => {
+      const rows: MealieIngredient[] = GOLDEN_LINES.map(({ text }, position) => ({
+        id: position + 1,
+        recipe_id: "recipe-1",
+        original_text: text,
+        position,
+      }));
+
+      const dto = await parseMealieRecipeToDTO(
+        mockRecipe,
+        rows,
+        mockInstructions,
+        lookups,
+        "123e4567-e89b-42d3-a456-426614174000",
+        undefined,
+        BUILT_IN_CATEGORIES
+      );
+
+      expect(
+        dto.recipeIngredients!.map(({ amount, unit, ingredientName }) => ({
+          amount,
+          unit,
+          name: ingredientName,
+        }))
+      ).toEqual(GOLDEN_LINES.map(({ line: { amountMax: _, ...line } }) => line));
+    });
+
+    it("reads a structured unit through the units map before it votes", async () => {
+      const rows: MealieIngredient[] = [
+        {
+          id: 1,
+          recipe_id: "recipe-1",
+          food_id: "food-flour",
+          unit_id: "unit-cup",
+          quantity: 2,
+          note: "",
+          original_text: null as any,
+          position: 0,
+        },
+      ];
+      const structured = createEmptyLookups();
+
+      structured.foods.set("food-flour", { id: "food-flour", name: "Mehl" });
+      structured.units.set("unit-cup", { id: "unit-cup", name: "Tassen" });
+
+      const dto = await parseMealieRecipeToDTO(
+        mockRecipe,
+        rows,
+        mockInstructions,
+        structured,
+        "123e4567-e89b-42d3-a456-426614174000",
+        undefined,
+        BUILT_IN_CATEGORIES
+      );
+
+      expect(dto.systemUsed).toBe("us");
+      expect(dto.recipeIngredients![0]).toMatchObject({ unit: "cup", amount: 2 });
     });
 
     it("resolves parsed ingredients with food_id", async () => {
@@ -544,7 +603,6 @@ describe("Mealie Parser", () => {
       expect(dto).not.toBeNull();
       expect(dto!.recipeIngredients).toHaveLength(2); // Empty ingredient skipped
       // Ingredients are now parsed - amount/unit extracted, description remains
-      // Note: parseIngredientWithDefaults normalizes units to singular form
       expect(dto!.recipeIngredients![0].ingredientName).toBe("tomatoes");
       expect(dto!.recipeIngredients![0].amount).toBe(2);
       expect(dto!.recipeIngredients![0].unit).toBe("cup");

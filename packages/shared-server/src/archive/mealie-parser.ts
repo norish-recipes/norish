@@ -5,14 +5,15 @@ import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { serverLogger as log } from "@norish/shared-server/logger";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
-import { inferSystemUsedFromParsed } from "@norish/shared/lib/determine-recipe-system";
+import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
 import { groupBy } from "@norish/shared/lib/group-by";
-import { parseIngredientWithDefaults } from "@norish/shared/lib/helpers";
+import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
 import {
   parseMilligrams,
   parseNutritionValue,
   recipeNutritionOf,
 } from "@norish/shared/lib/nutrition-values";
+import { normalizeUnit } from "@norish/shared/lib/unit-localization";
 
 import { saveImageBytes } from "../media/storage";
 import {
@@ -431,7 +432,8 @@ function readMealieLine(
   units: Awaited<ReturnType<typeof getUnits>>
 ): MealieLine | null {
   const food = ing.food_id ? lookups.foods.get(ing.food_id)?.name?.trim() : undefined;
-  const unit = resolveUnitName(ing, lookups.units);
+  const named = resolveUnitName(ing, lookups.units);
+  const unit = named ? normalizeUnit(named, units) || null : null;
   const note = ing.note?.trim();
   const referenceId = ing.reference_id ? idKey(ing.reference_id) : undefined;
 
@@ -440,12 +442,12 @@ function readMealieLine(
 
     if (!text) return null;
 
-    const [parsed] = parseIngredientWithDefaults(text, units);
+    const line = parseIngredientLine(text, units);
 
     return {
-      name: parsed?.description?.trim() || text,
-      amount: parsed?.quantity ?? null,
-      unit: parsed?.unitOfMeasureID || null,
+      name: line?.name.trim() || text,
+      amount: line?.amount ?? null,
+      unit: line?.unit ?? null,
       referenceId,
     };
   }
@@ -531,17 +533,7 @@ export async function parseMealieRecipeToDTO(
     throw new Error(`Recipe "${title}" has no valid ingredients after filtering empty ones`);
   }
 
-  // Infer measurement system from ingredients
-  const ingredientsForDetection = lines.map((ing) => ({
-    quantity: ing.amount ?? null,
-    quantity2: null,
-    unitOfMeasure: ing.unit || "",
-    unitOfMeasureID: ing.unit || "",
-    description: ing.name,
-    isGroupHeader: false,
-  }));
-
-  const systemUsed = inferSystemUsedFromParsed(ingredientsForDetection as any);
+  const systemUsed = inferSystemUsed(lines);
 
   // A step names the lines it uses by their reference id; a Step Ingredient
   // names one by its order, which counts the Heading rows too.

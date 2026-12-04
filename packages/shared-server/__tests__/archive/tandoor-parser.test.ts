@@ -1,6 +1,7 @@
 import JSZip from "jszip";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { TandoorRecipe } from "@norish/shared-server/archive/tandoor-parser";
 import {
   extractTandoorRecipes,
@@ -670,6 +671,37 @@ describe("Tandoor Parser", () => {
 
       expect(dto.systemUsed).toBe("us");
       expect(dto.recipeIngredients![0].systemUsed).toBe("us");
+    });
+
+    it("reads a unit through the units map before it votes, and stores its id", async () => {
+      const { getUnits } = await import("@norish/shared-server/config/server-config-loader");
+      const defaultUnits = (await import("@norish/config/units.default.json")).default;
+
+      vi.mocked(getUnits).mockResolvedValueOnce(defaultUnits as UnitsMap);
+      mockRecipe.steps[0].ingredients = [
+        {
+          food: { name: "Mehl", supermarket_category: null },
+          unit: { name: "Tassen" },
+          amount: 2,
+          order: 0,
+        },
+        {
+          food: { name: "Zucker", supermarket_category: null },
+          unit: { name: "Unzen" },
+          amount: 4,
+          order: 1,
+        },
+      ];
+
+      const dto = await parseTandoorRecipeToDTO(
+        mockRecipe,
+        "123e4567-e89b-42d3-a456-426614174000",
+        undefined,
+        BUILT_IN_CATEGORIES
+      );
+
+      expect(dto.systemUsed).toBe("us");
+      expect(dto.recipeIngredients!.map((line) => line.unit)).toEqual(["cup", "ounce"]);
     });
 
     it("defaults to metric system for mixed/unknown units", async () => {

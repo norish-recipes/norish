@@ -2,8 +2,8 @@ import { FullRecipeInsertSchema } from "@norish/db";
 import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { saveImageBytes } from "@norish/shared-server/media/storage";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
-import { inferSystemUsedFromParsed } from "@norish/shared/lib/determine-recipe-system";
-import { parseIngredientWithDefaults, withoutListMarkers } from "@norish/shared/lib/helpers";
+import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
+import { parseIngredientLines } from "@norish/shared/lib/ingredient-line";
 
 /**
  * Parse human-readable duration strings like "30 min", "1 hr 15 min", "1h30m", "1 hour", "1:30", "1:00h"
@@ -194,10 +194,9 @@ export type RecipeParseInput = {
 const MAX_HEADING_STEP_LENGTH = 40;
 
 /**
- * The Heading a text line marks itself as, written as one ("# Per la base"),
- * or null. A line is a Heading when it already is one, or when it ends in a
- * colon; capitals alone never make one, since real ingredients are written
- * that way ("SAVOIARDI"). The caller decides that no amount stands in it.
+ * The Heading a step marks itself as, written as one ("# Per la base"), or
+ * null. A step is a Heading when it already is one, or when it ends in a
+ * colon; capitals alone never make one ("SAVOIARDI").
  */
 function headingOf(line: string): string | null {
   if (line.startsWith("#")) return line;
@@ -220,20 +219,10 @@ export async function buildRecipeDTO(input: RecipeParseInput): Promise<FullRecip
 
   // Parse ingredients - split by newlines first, then parse each line
   const units = await getUnits();
-  const ingredientArray = withoutListMarkers(splitNonEmptyLines(input.ingredientsText)).flatMap(
-    (text) => parseIngredientWithDefaults(text, units).map((line) => ({ ...line, text }))
-  );
-  const systemUsed = inferSystemUsedFromParsed(ingredientArray);
-  const normalizedIngredients = ingredientArray
-    .map((line) => {
-      // A Heading is kept as written, never parsed into an amount and a food.
-      const heading = line.quantity == null ? headingOf(line.text) : null;
-
-      return heading
-        ? { quantity: null, unitOfMeasureID: null, description: heading }
-        : { ...line, description: (line.description || "").trim() };
-    })
-    .filter((line) => line.description.length > 0);
+  const lines = parseIngredientLines(splitNonEmptyLines(input.ingredientsText), units)
+    .map((line) => ({ ...line, name: line.name.trim() }))
+    .filter((line) => line.name.length > 0);
+  const systemUsed = inferSystemUsed(lines);
 
   // Parse steps; a separator line ("-", "•") says nothing and is no step.
   const stepLines = splitNonEmptyLines(input.instructionsText)
@@ -256,11 +245,11 @@ export async function buildRecipeDTO(input: RecipeParseInput): Promise<FullRecip
     prepMinutes: prepMinutes,
     cookMinutes: cookMinutes,
     totalMinutes: totalMinutes,
-    recipeIngredients: normalizedIngredients.map((line, i) => ({
+    recipeIngredients: lines.map((line, i) => ({
       ingredientId: null,
-      ingredientName: line.description,
-      amount: line.quantity != null ? line.quantity : null,
-      unit: line.unitOfMeasureID,
+      ingredientName: line.name,
+      amount: line.amount,
+      unit: line.unit,
       systemUsed: systemUsed,
       order: i,
     })),

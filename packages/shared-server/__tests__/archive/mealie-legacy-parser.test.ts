@@ -17,8 +17,8 @@ vi.mock("@norish/shared-server/media/storage", () => ({
   saveImageBytes: vi.fn().mockResolvedValue("mocked-image-guid"),
 }));
 
-vi.mock("@norish/shared-server/config/server-config-loader", () => ({
-  getUnits: vi.fn().mockResolvedValue({}),
+vi.mock("@norish/shared-server/config/server-config-loader", async () => ({
+  getUnits: vi.fn().mockResolvedValue((await import("@norish/config/units.default.json")).default),
 }));
 
 /** Helper: minimal legacy recipe JSON */

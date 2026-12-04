@@ -2,11 +2,13 @@ import JSZip from "jszip";
 import { z } from "zod";
 
 import { FullRecipeInsertSchema } from "@norish/db";
+import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { saveImageBytes } from "@norish/shared-server/media/storage";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
-import { inferSystemUsedFromParsed } from "@norish/shared/lib/determine-recipe-system";
+import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
 import { parseNutritionValue, recipeNutritionOf } from "@norish/shared/lib/nutrition-values";
+import { normalizeUnit } from "@norish/shared/lib/unit-localization";
 
 import type { ArchiveEntryError } from "./parser-helpers";
 import { carriedLists, galleryOf, sumMinutes, withLineFoodTexts } from "./parser-helpers";
@@ -289,19 +291,15 @@ export async function parseTandoorRecipeToDTO(
     lineOrdersByStep.set(step, lineOrders);
   }
 
-  const ingredientsForDetection = allIngredients.map((ing) => ({
-    quantity: ing.amount?.toString() || "",
-    quantity2: null,
-    unitOfMeasure: ing.unit || "",
-    unitOfMeasureID: ing.unit || "",
-    description: ing.name,
-    isGroupHeader: false,
-  })) as any;
-
-  const systemUsed = inferSystemUsedFromParsed(ingredientsForDetection);
+  const units = await getUnits();
+  const lines = allIngredients.map((ing) => ({
+    ...ing,
+    unit: ing.unit ? normalizeUnit(ing.unit, units) || null : null,
+  }));
+  const systemUsed = inferSystemUsed(lines);
 
   // Map ingredients to our schema
-  const recipeIngredients = allIngredients.map((ing) => ({
+  const recipeIngredients = lines.map((ing) => ({
     ingredientId: null,
     ingredientName: ing.name,
     amount: ing.amount,
