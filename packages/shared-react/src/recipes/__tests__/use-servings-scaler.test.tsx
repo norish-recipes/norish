@@ -11,7 +11,7 @@ import type { ScaledIngredient } from "../use-servings-scaler";
 import { renderHookWithClient } from "../../../__tests__/hooks/render-hook";
 import { useServingsScaler } from "../use-servings-scaler";
 
-type Line = { id: string; amount: number | string | null };
+type Line = { id: string; amount: number | string | null; amountMax?: number | null };
 
 function scale(lines: Line[], original: number, initial: number) {
   let result: ScaledIngredient<Line>[] = [];
@@ -37,5 +37,16 @@ describe("useServingsScaler", () => {
 
   it("scales amounts as numbers", () => {
     expect(scale(lines, 3, 2)).toEqual([0.3333, 1, null]);
+  });
+
+  it("takes a range's upper amount, and a line without one as before", () => {
+    const ranged: Line[] = [
+      { id: "a", amount: 1, amountMax: 2 },
+      { id: "b", amount: 3, amountMax: null },
+      { id: "c", amount: 4 },
+    ];
+
+    expect(scale(ranged, 2, 2)).toEqual([2, 3, 4]);
+    expect(scale(ranged, 2, 4)).toEqual([4, 6, 8]);
   });
 });

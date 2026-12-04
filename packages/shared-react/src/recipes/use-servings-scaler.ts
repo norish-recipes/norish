@@ -7,10 +7,10 @@ import { formatAmountAsDecimal } from "@norish/shared/lib/format-amount";
 import { scaleIngredients } from "./scale-ingredients";
 import { MIN_SERVINGS, servingsDown, servingsUp } from "./servings";
 
-type IngredientWithAmount = { amount?: number | string | null };
+type IngredientWithAmount = { amount?: number | string | null; amountMax?: number | null };
 
-/** The ingredient at the chosen servings, its amount always a number. */
-export type ScaledIngredient<T extends IngredientWithAmount> = Omit<T, "amount"> & {
+/** The ingredient at the chosen servings, its amount always a number: a range's upper one. */
+export type ScaledIngredient<T extends IngredientWithAmount> = Omit<T, "amount" | "amountMax"> & {
   amount: number | null;
 };
 
@@ -34,8 +34,10 @@ export function useServingsScaler<T extends IngredientWithAmount>(
 
   const scaledIngredients = useMemo<ScaledIngredient<T>[]>(() => {
     // Amounts as numbers even unscaled: the groceries panel formats them with toFixed.
-    const lines = ingredients.map((ing) => {
-      const base = ing.amount === null || ing.amount === undefined ? NaN : Number(ing.amount);
+    // A range buys its upper amount, so there is enough.
+    const lines = ingredients.map(({ amountMax, amount, ...ing }): ScaledIngredient<T> => {
+      const bought = amountMax ?? amount;
+      const base = bought === null || bought === undefined ? NaN : Number(bought);
 
       return { ...ing, amount: Number.isFinite(base) ? base : null };
     });

@@ -68,6 +68,17 @@ describe("useRecipeFoodsToBuy", () => {
     expect(result.current.scaledIngredients[1]!.amount).toBeLessThan(1000);
   });
 
+  it("buys a range's upper amount, scaled, and a line without one as before", () => {
+    state.lines = [
+      line("l-oil", "olive oil", 1, { amountMax: 2 }),
+      line("l-chicken", "chicken breast", 500, { amountMax: null }),
+      line("l-salt", "salt", 5),
+    ];
+    const { result } = renderHook(() => useRecipeFoodsToBuy("r1", 2, 4));
+
+    expect(result.current.scaledIngredients.map((item) => item.amount)).toEqual([4, 1000, 10]);
+  });
+
   it("leaves out a line that names no food, such as a tool", () => {
     state.lines = [
       ...(state.lines as object[]),
