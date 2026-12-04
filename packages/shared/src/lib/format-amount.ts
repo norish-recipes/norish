@@ -150,8 +150,9 @@ export function formatLineAmount(
 ): string {
   if (amount == null || amount === "") return "";
   const ends = amountMax == null ? [amount] : [amount, amountMax];
-  const fractions = mode === "fraction" ? ends.map((n) => formatAmountAsFraction(n, unit)) : [];
-  // The fraction formatter falls back to a decimal with a point; a fraction or whole is its own.
+  // A metric unit has no fraction form; elsewhere the formatter's fallback is a decimal with a point.
+  const fractions =
+    mode === "fraction" && !metricId(unit) ? ends.map((n) => formatAmountAsFraction(n, unit)) : [];
   const [lower = "", upper] =
     fractions.length && fractions.every((text) => !text.includes("."))
       ? fractions
