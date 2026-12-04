@@ -1,6 +1,8 @@
 import path from "node:path";
 import JSZip from "jszip";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
+import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { serverLogger as log } from "@norish/shared-server/logger";
 import {
   saveImageBytes,
@@ -9,12 +11,14 @@ import {
 } from "@norish/shared-server/media/storage";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { entryFold } from "@norish/shared/lib/fold-name";
+import { fromOlderRelease } from "@norish/shared/lib/ingredient-line";
 import { matchNamesToList } from "@norish/shared/lib/list-match";
 
 import {
   EXTERNAL_MEDIA_URL,
   NORISH_ARCHIVE_FORMAT,
   NORISH_ARCHIVE_FORMAT_VERSION,
+  NORISH_ARCHIVE_LINE_FORMAT,
   NORISH_ARCHIVE_MANIFEST_FILE,
   NORISH_ARCHIVE_MEDIA_PATH,
   NORISH_ARCHIVE_RECIPE_FILE,
@@ -129,6 +133,11 @@ export async function assertSupportedNorishArchive(zip: JSZip): Promise<void> {
   if (typeof formatVersion === "number" && formatVersion > NORISH_ARCHIVE_FORMAT_VERSION) {
     throw newerMajorError(formatVersion);
   }
+}
+
+/** Whether an archive's lines were stored by a release before 0.28, which left units in names. */
+export function hasOlderLines(manifest: NorishManifest): boolean {
+  return (manifest.lineFormat ?? 1) < NORISH_ARCHIVE_LINE_FORMAT;
 }
 
 export type NorishRecipeEntry = {
@@ -261,6 +270,29 @@ export function matchCuisineNames(
   return { cuisineIds: [...cuisineIds], droppedCuisines };
 }
 
+/** An older release's line as this release stores it (`fromOlderRelease`). */
+function asStoredToday<
+  L extends {
+    ingredientName?: string;
+    amount: number | null;
+    amountMax?: number | null;
+    unit?: string | null;
+  },
+>(line: L, units: UnitsMap): L {
+  if (!line.ingredientName) return line;
+  const read = fromOlderRelease(
+    {
+      amount: line.amount,
+      amountMax: line.amountMax ?? null,
+      unit: line.unit ?? null,
+      name: line.ingredientName,
+    },
+    units
+  );
+
+  return { ...line, ingredientName: read.name, amountMax: read.amountMax, unit: read.unit };
+}
+
 /**
  * Map a `recipe.json` payload to the canonical insert shape.
  *
@@ -279,7 +311,8 @@ export async function parseNorishRecipeToDTO(
   cuisineIdsByName: ReadonlyMap<string, string>,
   recipeFolder: JSZip | null = null,
   householdCategories: readonly string[] = [],
-  withEmbeddedVideos = true
+  withEmbeddedVideos = true,
+  olderLines = false
 ): Promise<ParsedNorishRecipe> {
   const parsed = NorishArchiveRecipeSchema.safeParse(json);
 
@@ -382,13 +415,16 @@ export async function parseNorishRecipeToDTO(
     });
   }
 
+  const units = olderLines ? await getUnits() : null;
   const dto: FullRecipeInsertDTO = {
     ...rest,
     categories: matchNamesToList(rest.categories, householdCategories),
     // A line's foods travel as their spellings, which the resolver reads before its text.
-    recipeIngredients: wireLines.map(({ foods, ...line }) =>
-      foods?.length ? { ...line, foodTexts: foods } : line
-    ),
+    recipeIngredients: wireLines.map(({ foods, ...wire }) => {
+      const line = units ? asStoredToday(wire, units) : wire;
+
+      return foods?.length ? { ...line, foodTexts: foods } : line;
+    }),
     id: recipeId,
     cuisines: cuisineIds,
     images,

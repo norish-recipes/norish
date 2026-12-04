@@ -47,6 +47,7 @@ import {
   assertSupportedNorishFormatVersion,
   countNorishRecipes,
   extractNorishRecipes,
+  hasOlderLines,
   isNorishArchive,
   matchCuisineNames,
   parseNorishRecipeToDTO,
@@ -608,7 +609,8 @@ async function* generateNorishRecipes(
           vocabulary.cuisines,
           zip.folder(entry.folderKey),
           vocabulary.categories,
-          withEmbeddedVideos
+          withEmbeddedVideos,
+          hasOlderLines(manifest)
         );
 
       const fileName = `recipe_${dto.name}`;

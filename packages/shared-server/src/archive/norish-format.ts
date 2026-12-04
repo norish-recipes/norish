@@ -16,6 +16,10 @@ import {
  */
 export const NORISH_ARCHIVE_FORMAT = "norish-recipes";
 export const NORISH_ARCHIVE_FORMAT_VERSION = 1;
+
+/** How this release stores ingredient lines: the unit apart from the name (0.28). An archive
+ * without it comes from an older release, and its lines are read through `fromOlderRelease`. */
+export const NORISH_ARCHIVE_LINE_FORMAT = 2;
 export const NORISH_ARCHIVE_MANIFEST_FILE = "manifest.json";
 export const NORISH_ARCHIVE_RECIPE_FILE = "recipe.json";
 export const NORISH_ARCHIVE_EXTENSION = ".norishrecipes";
@@ -53,6 +57,8 @@ export const NorishManifestSchema = z.object({
     origin: z.string(),
   }),
   recipeCount: z.number().int().nonnegative(),
+  /** `NORISH_ARCHIVE_LINE_FORMAT` of the release that wrote it (added within version 1). */
+  lineFormat: z.number().int().positive().optional(),
 });
 
 export type NorishManifest = z.output<typeof NorishManifestSchema>;

@@ -27,6 +27,11 @@ const mockSaveVideoBytes = vi.hoisted(() => vi.fn());
 
 vi.mock("@norish/config/env-config-server", () => ({ SERVER_CONFIG: mockServerConfig }));
 
+// The archives here are older than line format 2, so their lines are read with the units map.
+vi.mock("@norish/db/repositories/units", async () => ({
+  getUnits: vi.fn(async () => (await import("@norish/config/units.default.json")).default),
+}));
+
 // Resolving the lines is the resolver's concern, not the import loop's.
 vi.mock("@norish/shared-server/ingredients/recipe-lines", () => ({
   withResolvedIngredients: vi.fn(async (payload: object) => ({

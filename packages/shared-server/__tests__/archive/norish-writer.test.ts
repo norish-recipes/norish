@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   NORISH_ARCHIVE_FORMAT,
   NORISH_ARCHIVE_FORMAT_VERSION,
+  NORISH_ARCHIVE_LINE_FORMAT,
 } from "@norish/shared-server/archive/norish-format";
 
 import { buildFullRecipe, writeArchive } from "./norish-fixtures";
@@ -36,6 +37,7 @@ describe("norish archive writer", () => {
       exportedAt: "2026-08-15T12:00:00.000Z",
       exporter: { name: "Mika", origin: "https://norish.example.com" },
       recipeCount: 1,
+      lineFormat: NORISH_ARCHIVE_LINE_FORMAT,
     });
   });
 
