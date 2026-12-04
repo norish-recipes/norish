@@ -151,9 +151,9 @@ export function formatLineAmount(
   if (amount == null || amount === "") return "";
   const ends = amountMax == null ? [amount] : [amount, amountMax];
   const fractions = mode === "fraction" ? ends.map((n) => formatAmountAsFraction(n, unit)) : [];
+  // The fraction formatter falls back to a decimal with a point; a fraction or whole is its own.
   const [lower = "", upper] =
-    fractions.length &&
-    fractions.every((text, i) => /[^\d.-]/.test(text) || Number.isInteger(Number(ends[i])))
+    fractions.length && fractions.every((text) => !text.includes("."))
       ? fractions
       : ends.map((n) => decimal(n, unit));
 

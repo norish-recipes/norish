@@ -217,6 +217,11 @@ describe("formatLineAmount", () => {
     expect(formatLineAmount(35, 43.75, "fraction", "ounce")).toBe("35 – 43 ¾");
   });
 
+  it("reads an end the fraction form rounds to a whole number as a fraction form", () => {
+    expect(formatLineAmount(0.999, 1.5, "fraction", "cup")).toBe("1 – 1 ½");
+    expect(formatLineAmount(2.001, 4.5, "fraction", "cup")).toBe("2 – 4 ½");
+  });
+
   it("shows one amount where both ends read the same", () => {
     expect(formatLineAmount(10, 10.25, "decimal", "gram")).toBe("10");
     expect(formatLineAmount(1.001, 1.004, "decimal", "cup")).toBe("1");
