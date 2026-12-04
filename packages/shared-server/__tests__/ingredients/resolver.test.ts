@@ -1160,6 +1160,8 @@ describe("ingredient resolver", () => {
             "boneless",
             "zout en boneless",
             "boneless, to taste",
+            // A text whose plain fold, without its amount, is on the pile.
+            "2 boneless",
           ])
         ).toMatchObject([
           {
@@ -1169,6 +1171,7 @@ describe("ingredient resolver", () => {
           { ingredientName: "boneless", ingredientId: null },
           { ingredientName: "zout en boneless", ingredientId: zout.ingredientId, joined: null },
           { ingredientName: "boneless, to taste", ingredientId: null },
+          { ingredientName: "2 boneless", ingredientId: null },
         ]);
       } finally {
         onIngredientsMinted(undefined);
