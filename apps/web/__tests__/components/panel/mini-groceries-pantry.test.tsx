@@ -112,6 +112,8 @@ vi.mock("@/hooks/use-unit-formatter", () => ({
   useUnitFormatter: () => ({
     formatAmountUnit: (amount: number | null, unit: string | null) =>
       [amount, unit].filter((part) => part !== null).join(" "),
+    formatUnitOnly: (unit: string) => unit,
+    units: {},
   }),
 }));
 vi.mock("@/components/ingredients/ingredient-icon", () => ({

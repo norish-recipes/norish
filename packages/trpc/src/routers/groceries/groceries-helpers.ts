@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { CreatedGroceries } from "@norish/db";
 import type { DbTransaction } from "@norish/db/drizzle";
 import type { IngredientRef } from "@norish/db/repositories/ingredient-aliases";
@@ -34,6 +35,7 @@ import {
   findBestIngredientStorePreference,
   upsertIngredientStorePreference,
 } from "@norish/db/repositories/stores";
+import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import {
   groceryParts,
   ingredientColumns,
@@ -43,7 +45,9 @@ import { writeResolved } from "@norish/shared-server/ingredients/resolver";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { groceries } from "@norish/shared-server/realtime/groceries";
 import { AssignGroceryToStoreInputSchema } from "@norish/shared/contracts/zod";
+import { normalizeUnitForGrouping } from "@norish/shared/lib/grocery-grouping";
 import { mergeGroceryNames } from "@norish/shared/lib/grocery-names";
+import { storedUnit } from "@norish/shared/lib/unit-localization";
 
 import { afterCommit } from "../../after-commit";
 import { noticeGroceries } from "../stores/pricing";
@@ -115,13 +119,13 @@ export interface GroceryEdit {
 /** A split name's other foods, added as typed groceries with the edited line's amount and unit. */
 export function otherFoods(
   others: ReadonlyArray<{ name: string }>,
-  line: { quantity: number | null; unitOfMeasure: string | null },
+  line: { amount: number | null; unit: string | null },
   recipeIngredientId: string | null = null
 ): Array<z.infer<typeof GroceryCreateSchema>> {
   return others.map(({ name }) => ({
     name,
-    amount: line.quantity,
-    unit: line.unitOfMeasure,
+    amount: line.amount,
+    unit: line.unit,
     isDone: false,
     recipeIngredientId,
   }));
@@ -181,6 +185,7 @@ async function planAdds(
   parts: Array<z.infer<typeof GroceryCreateSchema>>,
   aliases: Array<IngredientRef | null>,
   edit: GroceryEdit | undefined,
+  units: UnitsMap,
   tx: DbTransaction
 ) {
   // An edit with no other foods has nothing to merge into.
@@ -238,7 +243,9 @@ async function planAdds(
       !existing.isDone &&
       existing.purchaseAmount == null &&
       grocery.purchaseAmount == null &&
-      (existing.unit === grocery.unit || (!existing.unit && !grocery.unit));
+      // An older row may still hold the word as typed ("EL" for "tablespoon").
+      normalizeUnitForGrouping(existing.unit, units) ===
+        normalizeUnitForGrouping(grocery.unit, units);
 
     if (shouldMerge && existing) {
       const existingAmount = existing.amount ?? 1;
@@ -339,12 +346,16 @@ export async function createGroceriesData(
   if (fromRecipes.some((lineId) => !lines.has(lineId))) {
     throw new TRPCError({ code: "NOT_FOUND", message: "Recipe not found" });
   }
+  const units = await getUnits();
   // A line from a recipe only shared with the household lists as hand-added: no reference to it.
-  const input = asked.map((g) =>
-    g.recipeIngredientId && lines.get(g.recipeIngredientId)?.usable === false
-      ? { ...g, recipeIngredientId: null }
-      : g
-  );
+  // Every unit is stored as its id ("EL" is "tablespoon").
+  const input = asked.map((g) => ({
+    ...g,
+    unit: storedUnit(g.unit, units),
+    ...(g.recipeIngredientId && lines.get(g.recipeIngredientId)?.usable === false
+      ? { recipeIngredientId: null }
+      : {}),
+  }));
 
   // A Store the client files a grocery under is the household's own; the
   // grocery is priced through it, and another household's Store is not a
@@ -384,6 +395,7 @@ export async function createGroceriesData(
           parts,
           aliases,
           edit,
+          units,
           tx
         );
 

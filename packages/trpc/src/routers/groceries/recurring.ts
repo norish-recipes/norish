@@ -29,8 +29,9 @@ import {
   DetachRecurringGroceryInputSchema,
   PurchaseAmountSchema,
 } from "@norish/shared/contracts/zod";
-import { parseIngredientWithDefaults } from "@norish/shared/lib/helpers";
+import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
 import { calculateNextOccurrence, getTodayString } from "@norish/shared/lib/recurrence/calculator";
+import { storedUnit } from "@norish/shared/lib/unit-localization";
 
 import type { GroceryProcedureContext } from "./groceries-helpers";
 import { afterCommit } from "../../after-commit";
@@ -152,6 +153,7 @@ const createRecurring = authedProcedure
 
     // Its grocery is filed under the household's own Store, as any grocery is.
     if (input.storeId) await assertStoreAccess(ctx, input.storeId);
+    const recurring = { ...input, unit: storedUnit(input.unit, await getUnits()) };
 
     try {
       // A name whose words join foods repeats each on its rule, all or none.
@@ -159,7 +161,7 @@ const createRecurring = authedProcedure
       const made = await writeResolved(
         () => resolveGroceryNames(parts, { userId: ctx.user.id, householdId: ctx.householdId }),
         (foods) =>
-          createRecurringGroceries(recurringRows(ctx, input, parts, foods), ctx.householdId)
+          createRecurringGroceries(recurringRows(ctx, recurring, parts, foods), ctx.householdId)
       );
       const [first] = made.created;
 
@@ -206,14 +208,18 @@ const updateRecurring = authedProcedure
     })
   )
   .mutation(({ ctx, input }) => {
-    const { recurringGroceryId, recurringVersion, groceryId, groceryVersion, storeId, data } =
-      input;
+    const { recurringGroceryId, recurringVersion, groceryId, groceryVersion, storeId } = input;
 
     log.debug({ userId: ctx.user.id, recurringGroceryId, groceryId }, "Updating recurring grocery");
 
     return assertRecurringAccess(ctx, recurringGroceryId)
       .then(async () => {
         if (storeId) await assertStoreAccess(ctx, storeId);
+        // An unsent unit stays as it is.
+        const data =
+          input.data.unit === undefined
+            ? input.data
+            : { ...input.data, unit: storedUnit(input.data.unit, await getUnits()) };
 
         // A new name is resolved, and the grocery on the list takes the same answer; one
         // joining foods renames it to the first and repeats the rest on its rule, all or none.
@@ -336,7 +342,7 @@ const detachRecurring = authedProcedure
         if (storeId) await assertStoreAccess(ctx, storeId);
 
         const units = await getUnits();
-        const parsedIngredient = parseIngredientWithDefaults(raw, units)[0];
+        const parsedIngredient = parseIngredientLine(raw, units);
 
         if (!parsedIngredient) {
           throw new TRPCError({
@@ -347,7 +353,7 @@ const detachRecurring = authedProcedure
 
         // A new name joining foods keeps the grocery as the first and adds the rest, all or none.
         const [renamed, ...others] = await groceryPartsOf(ctx.householdId, {
-          name: parsedIngredient.description,
+          name: parsedIngredient.name,
           groceryId,
           householdId: ctx.householdId,
         });
@@ -365,8 +371,8 @@ const detachRecurring = authedProcedure
                   name: renamed.name,
                   ingredientAliasId: ingredient.ingredientAliasId,
                   ingredientId: ingredient.ingredientId,
-                  unit: parsedIngredient.unitOfMeasure,
-                  amount: parsedIngredient.quantity ?? null,
+                  unit: parsedIngredient.unit,
+                  amount: parsedIngredient.amount,
                   purchaseAmount: input.purchaseAmount,
                   ...(storeId !== undefined ? { storeId } : {}),
                 },

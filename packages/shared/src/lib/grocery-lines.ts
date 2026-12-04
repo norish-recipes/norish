@@ -1,4 +1,7 @@
+import type { UnitsMap } from "@norish/config/zod/server-config";
+
 import type { LineWithFoods } from "./line-foods";
+import { parseIngredientLine } from "./ingredient-line";
 import { linkedRecipeIds } from "./recipe-links";
 
 /** A recipe's ingredient line as the groceries panel reads it. */
@@ -30,54 +33,33 @@ export function isGroceryIngredient(ingredient: GroceryIngredient) {
   return !name.startsWith("#") && !name.includes("(id:") && name && ingredient.ingredientId;
 }
 
-function parseAmountToken(token: string | undefined) {
-  if (!token) return null;
-
-  if (/^\d+\/\d+$/.test(token)) {
-    const [numerator, denominator] = token.split("/").map(Number);
-
-    return denominator ? numerator! / denominator : null;
-  }
-
-  const value = Number(token);
-
-  return Number.isFinite(value) ? value : null;
-}
-
-/** An edited line's text back into amount, unit and name; what it does not say stays the line's. */
-export function parseEditedIngredientLine(
+/**
+ * An edited line's text back into amount, unit and name. With no amount in the text, the line keeps
+ * its amount and unit; with no name, its name.
+ */
+export function editedIngredientOf(
   value: string,
-  fallback: GroceryIngredient
+  fallback: GroceryIngredient,
+  units: UnitsMap
 ): EditedIngredient {
-  const parts = value.trim().split(/\s+/).filter(Boolean);
-  const firstAmount = parseAmountToken(parts[0]);
-  let amount: number | null = fallback.amount ?? null;
-  let unit: string | null = fallback.unit ?? null;
-  let nameStart = 0;
+  // An amount alone ("4") is the line's food in that amount.
+  const text = /\p{L}/u.test(value) ? value : `${value} ${fallback.ingredientName}`;
+  const line = parseIngredientLine(text, units);
+  const said = line?.amount != null;
 
-  if (firstAmount !== null) {
-    amount = firstAmount;
-    nameStart = 1;
-
-    const mixedFraction = parseAmountToken(parts[1]);
-
-    if (mixedFraction !== null && parts[1]?.includes("/")) {
-      amount += mixedFraction;
-      nameStart = 2;
-    }
-
-    if (fallback.unit && parts[nameStart]) {
-      unit = parts[nameStart] ?? null;
-      nameStart += 1;
-    }
-  }
-
-  const name = parts.slice(nameStart).join(" ").trim() || fallback.ingredientName;
-
-  return { amount, unit, name };
+  return {
+    amount: said ? line.amount : (fallback.amount ?? null),
+    unit: said ? line.unit : (fallback.unit ?? null),
+    name: line?.name.trim() || fallback.ingredientName,
+  };
 }
 
-/** A line as the text field starts from: amount, unit and name. */
-export function formatEditableIngredient(item: GroceryIngredient) {
-  return [item.amount, item.unit, item.ingredientName].filter(Boolean).join(" ");
+/** A line as the text field starts from: amount, the unit as `formatUnit` shows it, and name. */
+export function formatEditableIngredient(
+  line: { amount: number | null; unit: string | null; name: string | null },
+  formatUnit: (unit: string, amount: number | null) => string
+) {
+  return [line.amount, line.unit && formatUnit(line.unit, line.amount), line.name]
+    .filter(Boolean)
+    .join(" ");
 }

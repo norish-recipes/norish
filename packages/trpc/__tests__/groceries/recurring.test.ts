@@ -1,13 +1,15 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
+import defaultUnits from "@norish/config/units.default.json";
 import { recurringGroceriesProcedures } from "@norish/trpc/routers/groceries/recurring";
 
 // Import test utilities
 import { createMockCallerContext } from "../calendar/test-utils";
+import { getUnits } from "../mocks/config";
 import { createGroceries, listGroceriesByHousehold, lockGroceryList } from "../mocks/db";
 import { TX } from "../mocks/drizzle";
-import { parseIngredientWithDefaults } from "../mocks/helpers";
 import { resolveGroceryNames } from "../mocks/ingredient-groceries";
 import { groceries } from "../mocks/realtime/groceries";
 import { stores } from "../mocks/realtime/stores";
@@ -96,6 +98,11 @@ const groceriesAsAsked = async (
   shifted: [],
 });
 
+// The real parse, against the default units map.
+beforeEach(() => {
+  getUnits.mockResolvedValue(defaultUnits as UnitsMap);
+});
+
 describe("recurring groceries procedures", () => {
   const mockUser = createMockUser();
   const mockHousehold = createMockHousehold();
@@ -132,6 +139,25 @@ describe("recurring groceries procedures", () => {
         name: "Weekly Milk",
         recurringGroceryId: result.recurringGrocery.id,
       });
+    });
+
+    it("stores a unit as typed as its id, on the recurring grocery and its grocery", async () => {
+      await recurringGroceriesProcedures
+        .createCaller(createMockCallerContext(ctx))
+        .createRecurring({
+          name: "Öl",
+          amount: 2,
+          unit: "EL",
+          recurrenceRule: "week",
+          recurrenceInterval: 1,
+          recurrenceWeekday: null,
+          nextPlannedFor: "2025-12-01",
+        });
+
+      const [[{ recurring, grocery }]] = createRecurringGroceries.mock.calls[0]!;
+
+      expect(recurring.unit).toBe("tablespoon");
+      expect(grocery.groceries.unit).toBe("tablespoon");
     });
 
     it("emits recurringCreated event after success", () => {
@@ -288,8 +314,8 @@ describe("recurring groceries procedures", () => {
         [expect.objectContaining({ name: "Melk", groceryId })],
         { userId: ctx.user.id, householdId: ctx.householdId }
       );
-      expect(resolveGroceryNames).toHaveBeenCalledWith(
-        [expect.objectContaining({ name: "Test", groceryId })],
+      expect(resolveGroceryNames).toHaveBeenLastCalledWith(
+        [expect.objectContaining({ name: "Melk", groceryId })],
         { userId: ctx.user.id, householdId: ctx.householdId }
       );
     });
@@ -376,10 +402,6 @@ describe("recurring groceries procedures", () => {
     it("detaches a grocery renamed to a name joining foods as a grocery per food", async () => {
       const recurringGroceryId = crypto.randomUUID();
       const groceryId = crypto.randomUUID();
-
-      parseIngredientWithDefaults.mockReturnValueOnce([
-        { description: "zout en peper", quantity: 1, unitOfMeasure: null },
-      ]);
       detachRecurringGrocery.mockResolvedValue({
         stale: false,
         value: createMockGrocery({ id: groceryId, name: "zout" }),
@@ -587,6 +609,33 @@ describe("recurring groceries procedures", () => {
       );
     });
 
+    it("stores a unit as typed as its id, and an id or no unit as sent", async () => {
+      const caller = recurringGroceriesProcedures.createCaller(createMockCallerContext(ctx));
+      const update = (unit: string | null) =>
+        caller.updateRecurring({
+          recurringGroceryId: "r1",
+          recurringVersion: 2,
+          groceryId: "g1",
+          groceryVersion: 3,
+          data: { unit },
+        });
+
+      updateRecurringGroceryWithGrocery.mockResolvedValue({
+        applied: true,
+        stale: false,
+        value: { recurringGrocery: createMockRecurringGrocery(), grocery: createMockGrocery() },
+      });
+
+      await update("EL");
+      await update("tablespoon");
+      await update("");
+      await update(null);
+
+      expect(
+        updateRecurringGroceryWithGrocery.mock.calls.map(([, recurring]) => recurring.unit)
+      ).toEqual(["tablespoon", "tablespoon", null, null]);
+    });
+
     it("saves the ingredient store preference when a store change rides along", async () => {
       const storeId = crypto.randomUUID();
       const mockRecurring = createMockRecurringGrocery({ id: "r1", name: "Oat Milk" });
@@ -675,13 +724,12 @@ describe("recurring groceries procedures", () => {
         recurringVersion: 2,
         groceryId,
         groceryVersion: 3,
-        raw: "Oat milk",
+        raw: "1 piece Test",
       });
 
       await flushAsync();
 
       expect(result).toEqual({ success: true, stale: false });
-      // Parsed ingredient comes from the mocked parseIngredientWithDefaults
       expect(detachRecurringGrocery).toHaveBeenCalledWith(
         ctx.householdId,
         {
@@ -733,7 +781,7 @@ describe("recurring groceries procedures", () => {
         recurringVersion: 2,
         groceryId,
         groceryVersion: 3,
-        raw: "Oat milk",
+        raw: "1 piece Test",
         storeId,
       });
 

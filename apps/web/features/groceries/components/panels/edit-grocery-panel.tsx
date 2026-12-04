@@ -4,6 +4,7 @@ import { useState } from "react";
 import Panel from "@/components/Panel/Panel";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
 import { useProductChoice } from "@/features/groceries/hooks/use-product-choice";
+import { useUnitFormatter } from "@/hooks/use-unit-formatter";
 import { Input } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
@@ -15,6 +16,7 @@ import {
   useRecurrenceDetection,
 } from "@norish/shared-react/groceries";
 import { recurrencePatternOf } from "@norish/shared/contracts/recurrence";
+import { formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
 
 import { AisleSelector } from "./aisle-selector";
 import { GroceryProductField } from "./grocery-product-field";
@@ -53,7 +55,8 @@ export default function EditGroceryPanel({
   const [hasStoreChanged, setHasStoreChanged] = useState(false);
   // Whether what is typed in the product field could be saved as it stands.
   const [productValid, setProductValid] = useState(true);
-  const text = [grocery.amount, grocery.unit, grocery.name].filter(Boolean).join(" ");
+  const { formatUnitOnly } = useUnitFormatter();
+  const text = formatEditableIngredient(grocery, formatUnitOnly);
   // The form starts on the grocery, so its lookups start on its name rather than catch up to it.
   const {
     itemName,

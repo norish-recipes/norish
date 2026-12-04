@@ -88,34 +88,11 @@ vi.mock("../../trpc", () => ({
   }),
 }));
 
-vi.mock("../../config", () => ({
-  useUnitsQuery: () => ({
-    units: {
-      volumeUnits: [
-        { name: "ml", aliases: ["milliliter"], type: "volume", metricEquivalent: 1 },
-        { name: "l", aliases: ["liter"], type: "volume", metricEquivalent: 1000 },
-        { name: "cup", aliases: ["cups"], type: "volume", metricEquivalent: 236.588 },
-      ],
-      weightUnits: [
-        { name: "g", aliases: ["gram"], type: "weight", metricEquivalent: 1 },
-        { name: "kg", aliases: ["kilogram"], type: "weight", metricEquivalent: 1000 },
-      ],
-      defaultUnit: "piece",
-    },
-    isLoading: false,
-    error: null,
-  }),
-}));
+vi.mock("../../config", async () => {
+  const { default: units } = await import("@norish/config/units.default.json");
 
-vi.mock("@norish/shared/lib/helpers", () => ({
-  parseIngredientWithDefaults: vi.fn((raw: string) => [
-    {
-      description: raw.trim().replace(/^\d+(?:\.\d+)?\s+\S+\s+/u, ""),
-      quantity: 1,
-      unitOfMeasure: "piece",
-    },
-  ]),
-}));
+  return { useUnitsQuery: () => ({ units, isLoading: false, error: null }) };
+});
 
 vi.mock("@norish/shared/lib/recurrence/calculator", () => ({
   calculateNextOccurrence: vi.fn(() => "2025-01-22"),
@@ -406,6 +383,72 @@ describe("useGroceriesMutations", () => {
         id: "existing",
         sortOrder: 1,
       });
+    });
+
+    it("stores a typed unit as its id, and the server's answer replaces the row in place", async () => {
+      queryClient.setQueryData(["groceries", "list"], createMockGroceriesData([], []));
+
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+
+      _mockMutations.create.mockImplementationOnce(
+        async ([sent]: Array<{ id: string; unit: string }>) => {
+          const oil = createMockGrocery({ id: sent!.id, name: "Öl", amount: 2, unit: sent!.unit });
+
+          return { ids: [oil.id], createdGroceries: [oil], returnedGroceries: [oil] };
+        }
+      );
+      act(() => result.current.createGrocery("2 EL Öl"));
+
+      expect(list()?.groceries).toEqual([
+        expect.objectContaining({ name: "Öl", amount: 2, unit: "tablespoon" }),
+      ]);
+      await settled();
+
+      expect(_mockMutations.create.mock.calls[0]![0]).toEqual([
+        expect.objectContaining({ name: "Öl", amount: 2, unit: "tablespoon" }),
+      ]);
+      expect(list()?.groceries).toEqual([
+        expect.objectContaining({ name: "Öl", amount: 2, unit: "tablespoon" }),
+      ]);
+    });
+
+    it("sends and caches a unit added as typed as its id", async () => {
+      queryClient.setQueryData(["groceries", "list"], createMockGroceriesData([], []));
+
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+
+      _mockMutations.create.mockImplementationOnce(() => new Promise(() => {}));
+      act(() => {
+        void result.current.createGroceriesFromData([{ name: "Öl", amount: 2, unit: "EL" }]);
+      });
+      await vi.waitFor(() => expect(_mockMutations.create).toHaveBeenCalled());
+
+      expect(_mockMutations.create.mock.calls[0]![0]).toEqual([
+        expect.objectContaining({ unit: "tablespoon" }),
+      ]);
+      expect(list()?.groceries).toEqual([expect.objectContaining({ unit: "tablespoon" })]);
+    });
+
+    it("shows an edited unit as its id before the server answers", async () => {
+      queryClient.setQueryData(
+        ["groceries", "list"],
+        createMockGroceriesData([createMockGrocery({ id: "oil", name: "Öl", unit: "EL" })], [])
+      );
+
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+
+      _mockMutations.update.mockImplementationOnce(() => new Promise(() => {}));
+      act(() => result.current.updateGrocery("oil", "3 EL Öl"));
+
+      expect(list()?.groceries).toEqual([
+        expect.objectContaining({ id: "oil", amount: 3, unit: "tablespoon" }),
+      ]);
     });
 
     it("keeps the sort order and version the answer gives a row the new one moved down", async () => {

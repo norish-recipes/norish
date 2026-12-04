@@ -5,10 +5,11 @@ import type { GroceryDto, RecurringGroceryDto } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import { recurrencePatternOf } from "@norish/shared/contracts/recurrence";
 import { bySortOrder } from "@norish/shared/lib/grocery-grouping";
-import { parseIngredientWithDefaults } from "@norish/shared/lib/helpers";
+import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
 import { calculateNextOccurrence, getTodayString } from "@norish/shared/lib/recurrence/calculator";
+import { storedUnit } from "@norish/shared/lib/unit-localization";
 
 import type { HouseholdMark } from "../offline/optimistic-updates";
 import type { GroceriesData, GroceriesMutationsResult, GroceryCreateData } from "./types";
@@ -343,10 +344,15 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const { units } = useUnitsQuery();
   const { showError, toast } = usePlatform();
   const listKey = trpc.groceries.list.queryKey();
+  // The line as the server stores it, unit id included, so the optimistic row matches its answer.
   const parse = (raw: string) => {
-    const parsed = parseIngredientWithDefaults(raw, units)[0]!;
+    const { name, amount, unit } = parseIngredientLine(raw, units) ?? {
+      name: raw.trim(),
+      amount: null,
+      unit: null,
+    };
 
-    return { name: parsed.description, amount: parsed.quantity, unit: parsed.unitOfMeasure };
+    return { name, amount, unit };
   };
 
   // The list stays stale after a cancelled read, so the next mount or focus reads it again.
@@ -681,7 +687,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
       id: createClientId(),
       name: g.name,
       amount: g.amount ?? null,
-      unit: g.unit ?? null,
+      unit: storedUnit(g.unit, units),
       isDone: g.isDone ?? false,
       recipeIngredientId: g.recipeIngredientId ?? null,
       lineFoodId: g.lineFoodId ?? null,

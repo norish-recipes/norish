@@ -58,15 +58,11 @@ vi.mock("../../trpc", () => ({
   }),
 }));
 
-vi.mock("../../config", () => ({
-  useUnitsQuery: () => ({ units: { volumeUnits: [], weightUnits: [], defaultUnit: "piece" } }),
-}));
+vi.mock("../../config", async () => {
+  const { default: units } = await import("@norish/config/units.default.json");
 
-vi.mock("@norish/shared/lib/helpers", () => ({
-  parseIngredientWithDefaults: vi.fn((raw: string) => [
-    { description: raw.trim(), quantity: 1, unitOfMeasure: null },
-  ]),
-}));
+  return { useUnitsQuery: () => ({ units, isLoading: false, error: null }) };
+});
 
 type Answers = inferRouterOutputs<AppRouter>["groceries"];
 type Row = {

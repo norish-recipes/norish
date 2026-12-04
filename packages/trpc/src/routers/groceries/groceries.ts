@@ -24,7 +24,7 @@ import {
   MarkAllDoneGroceriesInputSchema,
   ReorderGroceriesInStoreInputSchema,
 } from "@norish/shared/contracts/zod";
-import { parseIngredientWithDefaults } from "@norish/shared/lib/helpers";
+import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
 
 import { afterCommit } from "../../after-commit";
 import { authedProcedure } from "../../middleware";
@@ -86,7 +86,7 @@ const update = authedProcedure.input(GroceryUpdateInputSchema).mutation(({ ctx, 
       if (storeId) await assertStoreAccess(ctx, storeId);
 
       const units = await getUnits();
-      const parsedIngredient = parseIngredientWithDefaults(raw, units)[0];
+      const parsedIngredient = parseIngredientLine(raw, units);
 
       if (!parsedIngredient) {
         throw new TRPCError({
@@ -102,7 +102,7 @@ const update = authedProcedure.input(GroceryUpdateInputSchema).mutation(({ ctx, 
       // A new name joining foods renames it to the first and adds the rest, each finding its own
       // Store and pack count as a typed add does.
       const [renamed, ...others] = await groceryPartsOf(ctx.householdId, {
-        name: parsedIngredient.description,
+        name: parsedIngredient.name,
         recipeIngredientId,
         groceryId,
         householdId: ctx.householdId,
@@ -120,9 +120,9 @@ const update = authedProcedure.input(GroceryUpdateInputSchema).mutation(({ ctx, 
               name: renamed.name,
               ingredientAliasId: ingredient.ingredientAliasId,
               ingredientId: ingredient.ingredientId,
-              amount: parsedIngredient.quantity,
+              amount: parsedIngredient.amount,
               purchaseAmount,
-              unit: parsedIngredient.unitOfMeasure,
+              unit: parsedIngredient.unit,
             };
 
             // When storeId is explicitly provided, include it in the update

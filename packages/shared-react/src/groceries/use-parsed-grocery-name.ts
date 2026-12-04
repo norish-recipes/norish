@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { parseIngredientWithDefaults } from "@norish/shared/lib/helpers";
+import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
 
 import { useUnitsQuery } from "../config";
 
@@ -14,6 +14,6 @@ export function useParsedGroceryName(raw: string): string {
 
     if (!trimmed) return "";
 
-    return parseIngredientWithDefaults(trimmed, units)[0]?.description ?? trimmed;
+    return parseIngredientLine(trimmed, units)?.name ?? trimmed;
   }, [raw, units]);
 }

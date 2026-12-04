@@ -21,6 +21,26 @@ vi.mock("@norish/shared-react/config", async () => {
   return { useUnitsQuery: () => ({ units: {} }), useSpellingRules: () => rules };
 });
 
+// The household's units in English and German, as the shared formatter reads them.
+vi.mock("@/hooks/use-unit-formatter", async () => {
+  const { createUnitFormatter } = await import("@norish/shared/lib/unit-localization");
+  const units = {
+    tablespoon: {
+      short: [
+        { locale: "en", name: "tbsp" },
+        { locale: "de", name: "EL" },
+      ],
+      plural: [
+        { locale: "en", name: "tbsp" },
+        { locale: "de", name: "EL" },
+      ],
+      alternates: [],
+    },
+  };
+
+  return { useUnitFormatter: () => createUnitFormatter({ locale: "en", units }) };
+});
+
 const chooseProduct = vi.fn();
 
 function product(id: string, storeId: string, name: string, price: number): StoreProductDto {
@@ -567,6 +587,24 @@ describe("EditGroceryPanel, opening", () => {
     // No timer has run: the lookup asked for "cola" on the first render.
     expect(screen.getByPlaceholderText("editPlaceholder")).toHaveValue("cola");
     expect(screen.getByTestId("aisle-selector")).toHaveValue("aisle-frisdrank");
+  });
+});
+
+describe("EditGroceryPanel, a grocery typed in another language", () => {
+  it("shows its stored unit id as the person's language writes it", () => {
+    render(
+      <EditGroceryPanel
+        grocery={{ ...GROCERY, name: "Öl", amount: 2, unit: "tablespoon" } as GroceryDto}
+        open={true}
+        recurringGrocery={null}
+        stores={STORES}
+        onDelete={() => undefined}
+        onOpenChange={() => undefined}
+        onSave={() => undefined}
+      />
+    );
+
+    expect(screen.getByPlaceholderText("editPlaceholder")).toHaveValue("2 tbsp Öl");
   });
 });
 

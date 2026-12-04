@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
+import defaultUnits from "@norish/config/units.default.json";
 import { trpcLogger } from "@norish/shared-server/logger";
 
 import {
@@ -16,6 +18,7 @@ import { createGroceriesData } from "../../src/routers/groceries/groceries-helpe
 import { recurringGroceriesProcedures } from "../../src/routers/groceries/recurring";
 import { router } from "../../src/trpc";
 import { createMockCallerContext } from "../calendar/test-utils";
+import { getUnits } from "../mocks/config";
 // Import mocks for assertions
 import {
   assignGroceryToStore,
@@ -32,7 +35,6 @@ import {
   updateGroceries,
 } from "../mocks/db";
 import { TX } from "../mocks/drizzle";
-import { parseIngredientWithDefaults } from "../mocks/helpers";
 import { resolveGroceryNames } from "../mocks/ingredient-groceries";
 import { groceries } from "../mocks/realtime/groceries";
 import { stores } from "../mocks/realtime/stores";
@@ -94,6 +96,11 @@ const openApiGroceriesRouter = router({
   markGroceryUndone: markGroceryUndoneProcedure,
   deleteGrocery: deleteGroceryProcedure,
   assignGroceryToStore: assignGroceryToStoreProcedure,
+});
+
+// The real parse, against the default units map.
+beforeEach(() => {
+  getUnits.mockResolvedValue(defaultUnits as UnitsMap);
 });
 
 describe("groceries openapi procedures", () => {
@@ -755,7 +762,7 @@ describe("grocery names through Ingredient Aliases", () => {
   it("adds a grocery per food a typed name joins, each announced like any created grocery", async () => {
     const id = crypto.randomUUID();
     const result = await createGroceriesData(ctx, [
-      { id, name: "zout en peper", unit: "el", amount: 2, isDone: false },
+      { id, name: "zout en peper", unit: "tablespoon", amount: 2, isDone: false },
     ]);
 
     expect(createGroceries).toHaveBeenCalledWith(
@@ -765,7 +772,7 @@ describe("grocery names through Ingredient Aliases", () => {
           groceries: expect.objectContaining({
             name: "zout",
             amount: 2,
-            unit: "el",
+            unit: "tablespoon",
             ingredientAliasId: "alias:zout",
           }),
         },
@@ -774,7 +781,7 @@ describe("grocery names through Ingredient Aliases", () => {
           groceries: expect.objectContaining({
             name: "peper",
             amount: 2,
-            unit: "el",
+            unit: "tablespoon",
             ingredientAliasId: "alias:peper",
           }),
         },
@@ -823,9 +830,6 @@ describe("grocery names through Ingredient Aliases", () => {
 
     ownGroceryIds.mockResolvedValue(new Set([groceryId]));
     getGroceriesByIds.mockResolvedValue([createMockGrocery({ id: groceryId, name: "zout" })]);
-    parseIngredientWithDefaults.mockReturnValueOnce([
-      { description: "zout en peper", quantity: 2, unitOfMeasure: "el" },
-    ]);
     updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId, name: "zout" })]);
 
     await groceriesProcedures
@@ -845,7 +849,7 @@ describe("grocery names through Ingredient Aliases", () => {
           id: groceryId,
           name: "zout",
           amount: 2,
-          unit: "el",
+          unit: "tablespoon",
           ingredientAliasId: "alias:zout",
         }),
       ],
@@ -864,7 +868,7 @@ describe("grocery names through Ingredient Aliases", () => {
           groceries: expect.objectContaining({
             name: "peper",
             amount: 2,
-            unit: "el",
+            unit: "tablespoon",
             ingredientAliasId: "alias:peper",
             storeId: null,
             purchaseAmount: undefined,
@@ -884,9 +888,6 @@ describe("grocery names through Ingredient Aliases", () => {
     getGroceryRecipeLine.mockResolvedValue(recipeLine);
     // The recipe the line came from is out of view now.
     getRecipeInfoForGroceries.mockResolvedValue(new Map());
-    parseIngredientWithDefaults.mockReturnValueOnce([
-      { description: "zout en peper", quantity: 2, unitOfMeasure: "el" },
-    ]);
     updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId, name: "zout" })]);
 
     await groceriesProcedures
@@ -909,9 +910,6 @@ describe("grocery names through Ingredient Aliases", () => {
 
     ownGroceryIds.mockResolvedValue(new Set([groceryId]));
     getGroceriesByIds.mockResolvedValue([createMockGrocery({ id: groceryId, name: "zout" })]);
-    parseIngredientWithDefaults.mockReturnValueOnce([
-      { description: "zout en peper", quantity: 1, unitOfMeasure: null },
-    ]);
     updateGroceries.mockResolvedValue([]);
 
     await groceriesProcedures
@@ -1112,4 +1110,88 @@ describe("removing groceries", () => {
       );
     }
   );
+});
+
+describe("grocery units are stored as unit ids", () => {
+  const ctx = createMockAuthedContext(createMockUser(), createMockHousehold());
+  const unitsStored = () =>
+    createGroceries.mock.calls[0]![0].map(
+      ({ groceries: grocery }: { groceries: { unit: string | null } }) => grocery.unit
+    );
+
+  beforeEach(() => {
+    storesRepository.ownStoreExists.mockResolvedValue(true);
+    getRecipeInfoForGroceries.mockResolvedValue(new Map());
+    listGroceriesByHousehold.mockResolvedValue([]);
+    createGroceries.mockImplementation(
+      async (items: Array<{ id: string; groceries: { name: string | null } }>) => ({
+        created: items.map(({ id, groceries }) => createMockGrocery({ id, name: groceries.name })),
+        shifted: [],
+      })
+    );
+  });
+
+  it("stores a word as typed as its id, and an id, an unknown word or no unit as sent", async () => {
+    const row = (name: string, unit: string | null) => ({
+      id: crypto.randomUUID(),
+      name,
+      unit,
+      amount: 2,
+      isDone: false,
+    });
+
+    // What tRPC `create` and an offline replay of it hand over.
+    await createGroceriesData(ctx, [
+      row("Öl", "EL"),
+      row("butter", "tablespoon"),
+      row("eggs", "Trays"),
+      row("salt", ""),
+      row("pepper", null),
+    ]);
+
+    expect(unitsStored()).toEqual(["tablespoon", "tablespoon", "Trays", null, null]);
+  });
+
+  it("stores the id for a unit sent to the REST endpoint", async () => {
+    await openApiGroceriesRouter
+      .createCaller(createMockCallerContext(ctx))
+      .createGrocery({ name: "Öl", amount: 2, unit: "EL", isDone: false });
+
+    expect(unitsStored()).toEqual(["tablespoon"]);
+  });
+
+  it("stores the id for a typed edit", async () => {
+    const groceryId = crypto.randomUUID();
+
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
+    updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId, name: "Öl" })]);
+
+    await groceriesProcedures
+      .createCaller(createMockCallerContext(ctx))
+      .update({ groceryId, raw: "2 EL Öl", version: 1 });
+
+    expect(updateGroceries).toHaveBeenCalledWith(
+      [expect.objectContaining({ name: "Öl", amount: 2, unit: "tablespoon" })],
+      ctx.householdId,
+      TX
+    );
+  });
+
+  it("merges an add into an older line that still holds the word as typed", async () => {
+    listGroceriesByHousehold.mockResolvedValue([
+      createMockGrocery({ id: "g1", name: "Öl", unit: "EL", amount: 1 }),
+    ]);
+    updateGroceries.mockResolvedValue([]);
+
+    await createGroceriesData(ctx, [
+      { id: crypto.randomUUID(), name: "öl", unit: "tablespoon", amount: 2, isDone: false },
+    ]);
+
+    expect(createGroceries).not.toHaveBeenCalled();
+    expect(updateGroceries).toHaveBeenCalledWith(
+      [expect.objectContaining({ id: "g1", amount: 3 })],
+      ctx.householdId,
+      TX
+    );
+  });
 });

@@ -24,8 +24,10 @@ import {
   useStoresQuery,
 } from "@norish/shared-react/groceries";
 import { useIngredientFor } from "@norish/shared-react/ingredients";
+import { useUnitFormatter } from "@norish/shared-react/recipes";
 import { useSettledText } from "@norish/shared-react/settled-text";
 import { recurrencePatternOf } from "@norish/shared/contracts/recurrence";
+import { formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
 
 import { NameField } from "../components/form-parts";
 import { GrocerySheet } from "../components/grocery-sheet";
@@ -46,9 +48,8 @@ function EditSheet({
   const router = useRouter();
   const { stores } = useStoresQuery();
   const { save, remove } = useGroceryEdit(grocery, recurring);
-  const form = useGroceryFormState(
-    [grocery.amount, grocery.unit, grocery.name].filter(Boolean).join(" ")
-  );
+  const { formatUnitOnly } = useUnitFormatter(intl.locale);
+  const form = useGroceryFormState(formatEditableIngredient(grocery, formatUnitOnly));
   const [storeId, setStoreId] = useState<string | null>(grocery.storeId ?? null);
   const [seeded, setSeeded] = useState(false);
   const { detectedPattern } = useRecurrenceDetection({ itemName: form.itemName });

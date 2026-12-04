@@ -28,10 +28,7 @@ import {
   useRecipeFoodsToBuy,
   useRecipeSubscription,
 } from "@norish/shared-react/recipes";
-import {
-  formatEditableIngredient,
-  parseEditedIngredientLine,
-} from "@norish/shared/lib/grocery-lines";
+import { editedIngredientOf, formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
 
 type MiniGroceriesProps = {
   open: boolean;
@@ -89,7 +86,7 @@ function MiniGroceriesContent({
   const tPantry = useTranslations("groceries.pantry");
   const tActions = useTranslations("common.actions");
   const tDetail = useTranslations("recipes.detail");
-  const { formatAmountUnit } = useUnitFormatter();
+  const { formatAmountUnit, formatUnitOnly, units } = useUnitFormatter();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState<string>("");
   const [editedIngredients, setEditedIngredients] = useState<Record<string, EditedIngredient>>({});
@@ -118,9 +115,7 @@ function MiniGroceriesContent({
     const edited = editedIngredients[item.id];
 
     setEditValue(
-      edited
-        ? [edited.amount, edited.unit, edited.name].filter(Boolean).join(" ")
-        : formatEditableIngredient(item)
+      formatEditableIngredient(edited ?? { ...item, name: item.ingredientName }, formatUnitOnly)
     );
   };
   const handleEditSubmit = () => {
@@ -130,7 +125,7 @@ function MiniGroceriesContent({
       if (item) {
         setEditedIngredients((prev) => ({
           ...prev,
-          [editingId]: parseEditedIngredientLine(editValue, item),
+          [editingId]: editedIngredientOf(editValue, item, units),
         }));
       }
     }
