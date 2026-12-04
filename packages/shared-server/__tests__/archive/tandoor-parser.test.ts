@@ -508,6 +508,14 @@ describe("Tandoor Parser", () => {
         expect(dto).toMatchObject({ calories: 512, fat: "18.5", carbs: "60", protein: "0" });
       });
 
+      it("reads blank and comma-decimal strings once the export has been read", async () => {
+        const nutrition = { calories: "450", fats: "", carbohydrates: "18,5", proteins: null };
+        const dto = await parse(TandoorRecipeSchema.parse({ ...mockRecipe, nutrition }).nutrition);
+
+        expect(dto).toMatchObject({ calories: 450, fat: null, carbs: "18.5", protein: null });
+        expect(dto).not.toHaveProperty("nutritionExtras");
+      });
+
       it.each([
         ["no nutrition", null],
         ["an untouched all-zero row", { calories: 0, fats: 0, carbohydrates: 0, proteins: 0 }],

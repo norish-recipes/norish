@@ -66,5 +66,5 @@ export function extractNutrition(json: unknown): ParsedNutrition {
     },
   });
 
-  return { ...four, extras: nutritionExtras };
+  return { ...defaultResult, ...four, extras: nutritionExtras ?? null };
 }

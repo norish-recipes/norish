@@ -266,7 +266,7 @@ describe("Mealie Parser", () => {
       });
     });
 
-    it("stores no extras for a recipe Mealie has no nutrition for", async () => {
+    it("states no nutrition for a recipe Mealie has none for", async () => {
       const dto = await parseMealieRecipeToDTO(
         mockRecipe,
         mockIngredients,
@@ -277,7 +277,9 @@ describe("Mealie Parser", () => {
         BUILT_IN_CATEGORIES
       );
 
-      expect(dto!.nutritionExtras).toBeNull();
+      for (const key of ["calories", "fat", "carbs", "protein", "nutritionExtras"]) {
+        expect(dto).not.toHaveProperty(key);
+      }
     });
 
     it("parses ingredients from original_text", async () => {

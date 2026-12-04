@@ -258,6 +258,8 @@ describe("Paprika Parser", () => {
       expect(dto.carbs).toBe("56");
       expect(dto.protein).toBe("15");
       expect(dto.fat).toBe("19");
+      // Paprika states no other nutrients, so an overwrite keeps the recipe's own.
+      expect(dto).not.toHaveProperty("nutritionExtras");
     });
 
     it("parses various time formats", async () => {

@@ -6,7 +6,7 @@ import { saveImageBytes } from "@norish/shared-server/media/storage";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 import { inferSystemUsedFromParsed } from "@norish/shared/lib/determine-recipe-system";
-import { recipeNutritionOf } from "@norish/shared/lib/nutrition-values";
+import { parseNutritionValue, recipeNutritionOf } from "@norish/shared/lib/nutrition-values";
 
 import type { ArchiveEntryError } from "./parser-helpers";
 import { carriedLists, galleryOf, sumMinutes, withLineFoodTexts } from "./parser-helpers";
@@ -87,8 +87,11 @@ const TandoorKeywordSchema = z.object({
   updated_at: z.string().nullish(),
 });
 
-// A number, or a string from Tandoor before 1.4.
-const TandoorAmountSchema = z.union([z.number(), z.string().transform(Number)]).nullish();
+// A number, or a string from Tandoor before 1.4; read to a number or null, so a second parse holds.
+const TandoorAmountSchema = z
+  .union([z.number(), z.string()])
+  .nullish()
+  .transform(parseNutritionValue);
 
 /** Per serving. Tandoor 1.5 moved nutrition to properties, which it never exports, so only
  * older exports carry it; an odd shape is read as none rather than failing the recipe. */
@@ -126,13 +129,11 @@ export type TandoorIngredient = z.infer<typeof TandoorIngredientSchema>;
 /** Tandoor's four values, or nothing when it states none: an untouched row is all zeros, the
  * model's default, so an overwrite keeps the recipe's own. */
 function tandoorNutrition(nutrition: TandoorRecipe["nutrition"]) {
-  const value = (amount: number | null | undefined) =>
-    amount != null && Number.isFinite(amount) && amount >= 0 ? amount : null;
   const stated = {
-    calories: value(nutrition?.calories),
-    fat: value(nutrition?.fats),
-    carbs: value(nutrition?.carbohydrates),
-    protein: value(nutrition?.proteins),
+    calories: nutrition?.calories ?? null,
+    fat: nutrition?.fats ?? null,
+    carbs: nutrition?.carbohydrates ?? null,
+    protein: nutrition?.proteins ?? null,
   };
 
   return Object.values(stated).some(Boolean) ? recipeNutritionOf(stated) : undefined;

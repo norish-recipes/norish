@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { knownExtras } from "@norish/shared/contracts/nutrients";
 import {
   FullRecipeInsertSchema,
   RecipeIngredientInputSchema,
@@ -99,6 +100,15 @@ export const NorishArchiveRecipeSchema = FullRecipeInsertSchema.omit({
     )
     .default([]),
   cuisines: z.array(z.string()).default([]),
+  // A newer instance may know more nutrients: keep the ones this one stores.
+  nutritionExtras: z
+    .record(z.string(), z.unknown())
+    .nullish()
+    .transform((extras) => {
+      const known = extras && knownExtras(extras);
+
+      return known && Object.keys(known).length === 0 ? null : known;
+    }),
   authorName: z.string().nullable().optional(),
   rating: z.number().int().min(1).max(5).optional(),
   favorite: z.boolean().optional(),

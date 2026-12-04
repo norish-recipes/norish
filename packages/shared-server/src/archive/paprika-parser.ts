@@ -6,7 +6,7 @@ import { z } from "zod";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 import { isUrl } from "@norish/shared/lib/helpers";
-import { recipeNutritionOf } from "@norish/shared/lib/nutrition-values";
+import { parseNutritionValue, recipeNutritionOf } from "@norish/shared/lib/nutrition-values";
 
 import type { ArchiveEntryError } from "./parser-helpers";
 import { ARCHIVE_MAX_PIECE_BYTES } from "./limits";
@@ -63,11 +63,7 @@ function parsePaprikaNutritionValue(
     new RegExp(`(?:${escapedLabels.join("|")})\\s*:\\s*([\\d.,]+)`, "i")
   );
 
-  if (!match || !match[1]) return null;
-
-  const parsed = parseFloat(match[1].replace(",", "."));
-
-  return Number.isFinite(parsed) ? parsed : null;
+  return parseNutritionValue(match?.[1]);
 }
 
 /**
