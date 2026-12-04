@@ -7,11 +7,14 @@ import { asset } from "@/lib/assets";
  * the app come in both themes; photos in one.
  */
 const SHOTS = {
-  "recipe-mobile": { widths: [390, 780], width: 780, height: 1546, themed: true },
-  "cooking-mobile": { widths: [390, 780], width: 780, height: 1546, themed: true },
-  "calendar-mobile": { widths: [390, 780], width: 780, height: 1546, themed: true },
-  "groceries-mobile": { widths: [390, 780], width: 780, height: 1546, themed: true },
-  "pantry-mobile": { widths: [390, 780], width: 780, height: 1546, themed: true },
+  "recipe-mobile": { widths: [402, 804], width: 804, height: 1748, themed: true },
+  "cooking-mobile": { widths: [402, 804], width: 804, height: 1748, themed: true },
+  "calendar-mobile": { widths: [402, 804], width: 804, height: 1748, themed: true },
+  "groceries-mobile": { widths: [402, 804], width: 804, height: 1748, themed: true },
+  "pantry-mobile": { widths: [402, 804], width: 804, height: 1748, themed: true },
+  "recipe-mobile-down": { widths: [402, 804], width: 804, height: 1748, themed: true },
+  "calendar-mobile-down": { widths: [402, 804], width: 804, height: 1748, themed: true },
+  "groceries-mobile-down": { widths: [402, 804], width: 804, height: 1748, themed: true },
   "recipe-web": { widths: [800, 1600], width: 1600, height: 1182, themed: true },
   "nora-bench": { widths: [400, 800], width: 800, height: 1067, themed: false },
   "nora-snow": { widths: [400, 800], width: 800, height: 1067, themed: false },
