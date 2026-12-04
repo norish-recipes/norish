@@ -6,7 +6,6 @@ import { findRecipeLineAliases } from "@norish/db/repositories/ingredient-aliase
 import { findIngredientHouseholds } from "@norish/db/repositories/ingredient-catalogue";
 import { findLineHouseholds, repointLines } from "@norish/db/repositories/ingredient-cleanup";
 import { writeGroceryParts } from "@norish/db/repositories/ingredient-relocation";
-import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { groupBy } from "@norish/shared/lib/group-by";
 import { lineMeaning } from "@norish/shared/lib/ingredient-text";
 
@@ -30,7 +29,6 @@ export async function resolveAgain(
 
   return await writeResolved(
     async () => {
-      const units = await getUnits();
       // Read again on every try: a leave or join may have moved a line's recipe meanwhile.
       const now = await findLineHouseholds(rows.lines.map((line) => line.id));
       const current = rows.lines.map((line) => ({
@@ -38,9 +36,7 @@ export async function resolveAgain(
         householdId: now.get(line.id) ?? line.householdId,
       }));
       const lines = await resolveByHousehold(current, async (owned, householdId) => {
-        const texts = owned.map(({ name, amount, unit }) =>
-          lineMeaning({ text: name ?? "", amount, unit }, units)
-        );
+        const texts = owned.map(({ name, amount }) => lineMeaning({ text: name ?? "", amount }));
         const foods = await resolveLineFoods(texts, { householdId, userId: null }, mode);
 
         return owned.flatMap((line, index) => {

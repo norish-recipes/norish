@@ -258,17 +258,19 @@ describe("workOutNutrition", () => {
     expect(workOut([line(1, null, "onion", "(200 g) onion")]).counted[0]!.grams).toBe(150);
   });
 
-  it("reads a unit an older import left at the start of a unitless line's text", () => {
+  it("reads a unitless line in pieces, whatever its text opens with", () => {
+    // The 0.28 boot upgrade moved a unit older imports left in the text to the line's unit.
     const worked = workOut([
       line(150, null, "rice", "GR rice"),
       line(150, "", "rice", "gram rice"),
-      line(2, null, "flour", "TBSP flour"),
-      // A count or a container there is the food's words, and the line counts pieces.
       line(2, null, "onion", "stuks onion"),
     ]);
 
-    expect(worked.counted.map((counted) => counted.grams)).toEqual([150, 150, 300]);
-    expect(worked.leftOut.map((named) => named.reason)).toEqual(["no-spoon-weight"]);
+    expect(worked.counted.map((counted) => counted.grams)).toEqual([300]);
+    expect(worked.leftOut.map((named) => named.reason)).toEqual([
+      "no-piece-weight",
+      "no-piece-weight",
+    ]);
   });
 
   it("counts a size word stored as the unit as one piece", () => {

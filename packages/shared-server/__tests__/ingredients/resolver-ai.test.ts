@@ -270,10 +270,10 @@ describe("ingredient resolver with AI on", () => {
       { ingredientId: null, ingredientName: "leek", amount: 1, unit: null, order: 1 },
       {
         ingredientId: null,
-        ingredientName: "GR CHERRYTOMATEN",
+        ingredientName: "CHERRYTOMATEN",
         foodTexts: ["tomato"],
         amount: 150,
-        unit: null,
+        unit: "gram",
         order: 2,
       },
     ];
@@ -296,8 +296,8 @@ describe("ingredient resolver with AI on", () => {
         recipeIngredients: [
           { id: kept!.id, ingredientName: "onion bulbs, chopped", amount: 2, unit: null, order: 0 },
           { id: edited!.id, ingredientName: "carrots", amount: 1, unit: null, order: 1 },
-          // The editor shows "150 GR CHERRYTOMATEN" and parses it back with the unit apart.
-          { id: reparsed!.id, ingredientName: "CHERRYTOMATEN", amount: 150, unit: "GR", order: 2 },
+          // The editor shows "150 g CHERRYTOMATEN" and parses it back with the unit apart.
+          { id: reparsed!.id, ingredientName: "CHERRYTOMATEN", amount: 150, unit: "g", order: 2 },
         ],
       },
       { userId }

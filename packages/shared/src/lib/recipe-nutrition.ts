@@ -48,7 +48,6 @@ import { foldName } from "@norish/shared/lib/fold-name";
 
 import type { FoodToBuy, LineReadings, LineWithFoods } from "./line-foods";
 import type { SpellingRules } from "./spelling-keys";
-import type { ResolvedUnit } from "./units";
 import { foodsToBuy, linesAsRead } from "./line-foods";
 import { BASE_SPELLING_RULES } from "./spelling-keys";
 import { resolveUnit } from "./units";
@@ -297,18 +296,6 @@ const ESTIMATED_SHARE = 0.1;
 const PIECE_UNITS = new Set(["clove", "cloves", "slice", "slices", "chunk", "chunks"]);
 
 /**
- * The unit of mass or volume a unitless line's text starts with, where an
- * older import left it there ("150" and "GR cherrytomaten" for "150 gr
- * cherrytomaten"); read as the line's unit, never stored. A count or a
- * container there stays the food's words.
- */
-export function leadingUnitOf(text: string): ResolvedUnit | null {
-  const unit = resolveUnit(text.trim().split(/\s+/)[0]);
-
-  return unit?.family === "mass" || unit?.family === "volume" ? unit : null;
-}
-
-/**
  * A weight a line's text states in brackets, in grams: the first bracket
  * that opens with a number and a unit of mass, after an approximation if any
  * ("(15 ounce)", "(about 1 lb.)", "(ongeveer 200 g)", "(~8 ounce)"), or
@@ -472,12 +459,12 @@ function weigh(
 
   if (amount === null || !(amount > 0)) return { reason: "no-amount" };
 
-  const unit = line.unit ? resolveUnit(line.unit) : leadingUnitOf(line.name);
+  const unit = resolveUnit(line.unit);
   const counted = line.unit
     ? unit?.family === "count" ||
       PIECE_UNITS.has(line.unit.toLowerCase()) ||
       rules.sizes.has(foldName(line.unit))
-    : unit === null;
+    : true;
   const measured = !counted && (unit?.family === "mass" || unit?.family === "volume") ? unit : null;
   const written = bracketedGrams(line.name, rules);
 

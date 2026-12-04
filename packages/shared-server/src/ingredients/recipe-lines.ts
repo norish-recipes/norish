@@ -16,10 +16,9 @@ import {
 } from "@norish/db/repositories/ingredient-aliases";
 import { recipeHouseholdId } from "@norish/db/repositories/list-entries";
 import { createRecipeWithRefs, updateRecipeWithRefs } from "@norish/db/repositories/recipes";
-import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { withUsableRecipeLinks } from "@norish/shared-server/ingredients/recipe-links";
 import { announceRecipeListsChanged } from "@norish/shared-server/realtime/list-changes";
-import { lineFoodText, lineNamesNoFood } from "@norish/shared/lib/ingredient-text";
+import { lineNamesNoFood } from "@norish/shared/lib/ingredient-text";
 import { distinctFoods, joinOf } from "@norish/shared/lib/line-foods";
 
 import type { ResolveActor } from "./resolver";
@@ -42,7 +41,7 @@ interface RecipeLineInput {
 }
 
 /**
- * Resolve a payload's lines before the recipe write (by `foodTexts`, else `lineFoodText`): an
+ * Resolve a payload's lines before the recipe write (by `foodTexts`, else its text): an
  * id-only line takes its food's name, an empty one is dropped, an unchanged one keeps its food.
  */
 export async function withResolvedIngredients<
@@ -69,7 +68,6 @@ export async function withResolvedIngredients<
 
     return text ? [{ ...line, ingredientName: text }] : [];
   });
-  const units = await getUnits();
   const stored = recipeId
     ? await findRecipeLineAliases(
         written.flatMap((line) => (line.id ? [line.id] : [])),
@@ -85,8 +83,7 @@ export async function withResolvedIngredients<
     if (
       kept &&
       kept.recipeId === recipeId &&
-      lineFoodText({ text: kept.name, amount: kept.amount, unit: kept.unit }, units) ===
-        lineFoodText({ text: line.ingredientName, amount: line.amount, unit: line.unit }, units) &&
+      kept.name === line.ingredientName &&
       !resolved.has(line.ingredientName)
     ) {
       resolved.set(line.ingredientName, kept);
@@ -109,10 +106,7 @@ export async function withResolvedIngredients<
 
       resolved.set(text, { foods, joined: joinOf(foods, line.joined) });
     } else {
-      foodTexts.set(
-        text,
-        named[0] ?? lineFoodText({ text, amount: line.amount, unit: line.unit }, units)
-      );
+      foodTexts.set(text, named[0] ?? text);
     }
   }
 

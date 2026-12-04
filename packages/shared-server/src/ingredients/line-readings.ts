@@ -3,7 +3,6 @@ import type { LineScope } from "@norish/db/repositories/line-readings";
 import type { LineJoin, LineReadings } from "@norish/shared/lib/line-foods";
 import { findIngredientNamesByIds } from "@norish/db/repositories/ingredient-aliases";
 import { findLinesOutsideCatalogue } from "@norish/db/repositories/line-readings";
-import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { lineMeaning } from "@norish/shared/lib/ingredient-text";
 
 import { knownLineFoods } from "./resolver";
@@ -30,10 +29,7 @@ export async function readLines(
   const lines = await findLinesOutsideCatalogue(householdId, scope);
 
   if (lines.length === 0) return new Map();
-  const units = await getUnits();
-  const meanings = lines.map((line) =>
-    lineMeaning({ text: line.name, amount: line.amount, unit: line.unit }, units)
-  );
+  const meanings = lines.map((line) => lineMeaning({ text: line.name, amount: line.amount }));
   const read = await knownLineFoods(meanings, householdId);
   const names = await findIngredientNamesByIds(
     householdId,

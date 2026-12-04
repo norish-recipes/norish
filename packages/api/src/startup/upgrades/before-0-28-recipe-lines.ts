@@ -139,9 +139,7 @@ async function upgradeBatch(
   if (dryRun) {
     for (const [householdId, held] of groupBy(rows, (row) => row.householdId)) {
       const foods = await knownLineFoods(
-        held.map((row) =>
-          lineMeaning({ text: row.name, amount: row.amount, unit: row.unit }, units)
-        ),
+        held.map((row) => lineMeaning({ text: row.name, amount: row.amount })),
         householdId
       );
 

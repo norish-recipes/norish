@@ -3,9 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import defaultUnits from "@norish/config/units.default.json";
 import { foldName } from "@norish/shared/lib/fold-name";
-import { fromOlderRelease, parseIngredientLine } from "@norish/shared/lib/ingredient-line";
-import { lineFoodText, lineMeaning } from "@norish/shared/lib/ingredient-text";
-import { leadingUnitOf } from "@norish/shared/lib/recipe-nutrition";
+import { fromOlderRelease } from "@norish/shared/lib/ingredient-line";
 import { VAGUE_UNITS } from "@norish/shared/lib/spelling-keys";
 import { resolveUnit } from "@norish/shared/lib/units";
 
@@ -15,7 +13,7 @@ import FROZEN from "./older-release-lines.json";
 const units = defaultUnits as UnitsMap;
 
 /** A stored line and what the readers before 0.28 (`lineFoodText`, nutrition's `leadingUnitOf`)
- * read from it, recorded by running them; the record outlives the readers. */
+ * read from it, recorded by running them before they were deleted. */
 interface FrozenLine {
   source: string;
   stored: { amount: number | null; amountMax: number | null; unit: string | null; name: string };
@@ -33,23 +31,6 @@ const frozen = FROZEN as FrozenLine[];
 
 const isMapUnit = (unit: string | null | undefined) => !!unit && Object.hasOwn(units, unit);
 const foodFold = (text: string) => foldName(text.replace(/(\d),(\d)/g, "$1.$2"));
-
-describe("the frozen record of the readers before 0.28", () => {
-  it.each(frozen)("$source: $stored.name", ({ stored, read }) => {
-    const text = { text: stored.name, amount: stored.amount, unit: stored.unit };
-    const count = stored.amount ?? NaN;
-    const nutrition = stored.unit ? resolveUnit(stored.unit) : leadingUnitOf(stored.name);
-
-    expect(lineFoodText(text, units)).toBe(read.foodText);
-    expect(lineMeaning(text, units)).toBe(read.meaning);
-    expect(nutrition?.id ?? null).toBe(read.nutritionUnit);
-    expect(
-      !stored.unit && Number.isFinite(count)
-        ? (parseIngredientLine(`${count} ${stored.name}`, units)?.unit ?? null)
-        : null
-    ).toBe(read.parsedUnit);
-  });
-});
 
 describe("fromOlderRelease reads a stored line as the readers before 0.28 did", () => {
   it.each(frozen)("$source: $stored.name", ({ stored, read }) => {
