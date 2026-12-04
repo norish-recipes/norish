@@ -1,6 +1,7 @@
 import { unitsOfMeasure } from "parse-ingredient";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
+import type { MeasurementSystem } from "@norish/shared/contracts";
 
 import { parseIngredientWithDefaults } from "./helpers";
 import { foldUnitWord, storedUnit } from "./unit-localization";
@@ -46,6 +47,22 @@ export function parseIngredientLines(
   units: UnitsMap
 ): IngredientLine[] {
   return parseIngredientWithDefaults([lines].flat(), units).map((parsed) => toLine(parsed, units));
+}
+
+/** A parsed line as a recipe's ingredient, in `systemUsed` at `order`. */
+export function recipeIngredientOf(
+  line: Pick<IngredientLine, "amount" | "unit" | "name">,
+  systemUsed: MeasurementSystem,
+  order: number
+) {
+  return {
+    ingredientId: null,
+    ingredientName: line.name,
+    amount: line.amount,
+    unit: line.unit,
+    systemUsed,
+    order,
+  };
 }
 
 /** One line of text as a stored line; null for a blank one. */

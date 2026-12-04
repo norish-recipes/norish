@@ -3,7 +3,7 @@ import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { saveImageBytes } from "@norish/shared-server/media/storage";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
-import { parseIngredientLines } from "@norish/shared/lib/ingredient-line";
+import { parseIngredientLines, recipeIngredientOf } from "@norish/shared/lib/ingredient-line";
 
 /**
  * Parse human-readable duration strings like "30 min", "1 hr 15 min", "1h30m", "1 hour", "1:30", "1:00h"
@@ -245,14 +245,7 @@ export async function buildRecipeDTO(input: RecipeParseInput): Promise<FullRecip
     prepMinutes: prepMinutes,
     cookMinutes: cookMinutes,
     totalMinutes: totalMinutes,
-    recipeIngredients: lines.map((line, i) => ({
-      ingredientId: null,
-      ingredientName: line.name,
-      amount: line.amount,
-      unit: line.unit,
-      systemUsed: systemUsed,
-      order: i,
-    })),
+    recipeIngredients: lines.map((line, i) => recipeIngredientOf(line, systemUsed, i)),
     steps: stepLines.map((s, i) => ({
       step: s,
       order: i,

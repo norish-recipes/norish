@@ -9,7 +9,7 @@ import { decode } from "html-entities";
 import type { UnitsMap } from "@norish/shared-server/config/server-config-loader";
 import type { MeasurementSystem } from "@norish/shared/contracts/dto/recipe";
 import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
-import { parseIngredientLines } from "@norish/shared/lib/ingredient-line";
+import { parseIngredientLines, recipeIngredientOf } from "@norish/shared/lib/ingredient-line";
 
 export interface ParsedIngredient {
   ingredientId: null;
@@ -71,14 +71,9 @@ export function parseIngredients(
   const lines = parseIngredientLines(rawIngredients, units);
   const systemUsed = inferSystemUsed(lines);
 
-  const ingredients: ParsedIngredient[] = lines.map((line, i) => ({
-    ingredientId: null,
-    ingredientName: line.name,
-    amount: line.amount,
-    unit: line.unit,
-    systemUsed,
-    order: i,
-  }));
+  const ingredients: ParsedIngredient[] = lines.map((line, i) =>
+    recipeIngredientOf(line, systemUsed, i)
+  );
 
   return { ingredients, systemUsed };
 }

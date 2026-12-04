@@ -7,6 +7,7 @@ import { saveImageBytes } from "@norish/shared-server/media/storage";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
+import { recipeIngredientOf } from "@norish/shared/lib/ingredient-line";
 import { parseNutritionValue, recipeNutritionOf } from "@norish/shared/lib/nutrition-values";
 import { storedUnit } from "@norish/shared/lib/unit-localization";
 
@@ -299,14 +300,9 @@ export async function parseTandoorRecipeToDTO(
   const systemUsed = inferSystemUsed(lines);
 
   // Map ingredients to our schema
-  const recipeIngredients = lines.map((ing) => ({
-    ingredientId: null,
-    ingredientName: ing.name,
-    amount: ing.amount,
-    unit: ing.unit,
-    systemUsed: systemUsed,
-    order: ing.globalOrder,
-  }));
+  const recipeIngredients = lines.map((ing) =>
+    recipeIngredientOf(ing, systemUsed, ing.globalOrder)
+  );
 
   const formatStepText = (step: TandoorStep): string => {
     const instruction = renderTandoorTemplate(step.instruction, step.ingredients).trim();

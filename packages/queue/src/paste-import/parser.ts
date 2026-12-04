@@ -13,7 +13,7 @@ import {
   parseJsonWithRepair,
   stripHtmlTags,
 } from "@norish/shared/lib/helpers";
-import { parseIngredientLines } from "@norish/shared/lib/ingredient-line";
+import { parseIngredientLines, recipeIngredientOf } from "@norish/shared/lib/ingredient-line";
 
 import type { PasteImportJobData, StructuredPasteImportRecipe } from "../contracts/job-types";
 
@@ -201,14 +201,7 @@ async function normalizeRecipeFromYamlValue(
   const lines = parseIngredientLines(normalizedIngredients, units);
   const systemUsed = inferSystemUsed(lines);
 
-  const recipeIngredients = lines.map((line, index) => ({
-    ingredientId: null,
-    ingredientName: line.name,
-    amount: line.amount,
-    unit: line.unit,
-    systemUsed,
-    order: index,
-  }));
+  const recipeIngredients = lines.map((line, index) => recipeIngredientOf(line, systemUsed, index));
 
   const images = normalizeMediaEntries(rawRecipe.images ?? rawRecipe.image, "image").map(
     (entry) => ({

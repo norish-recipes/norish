@@ -13,7 +13,7 @@ import { normalizeRecipeFromJson } from "@norish/api/parser/normalize";
 import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { aiLogger } from "@norish/shared-server/logger";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
-import { parseIngredientLines } from "@norish/shared/lib/ingredient-line";
+import { parseIngredientLines, recipeIngredientOf } from "@norish/shared/lib/ingredient-line";
 import { normalizeEnrichmentTagNames } from "@norish/shared/lib/recipe-enrichment";
 
 /**
@@ -171,14 +171,7 @@ export async function normalizeExtractionOutput(
   // Combine both measurement systems
   normalized.recipeIngredients = [
     ...metricIngredients,
-    ...usIngredients.map((line, i) => ({
-      ingredientId: null,
-      ingredientName: line.name,
-      amount: line.amount,
-      unit: line.unit,
-      systemUsed: "us" as const,
-      order: i,
-    })),
+    ...usIngredients.map((line, i) => recipeIngredientOf(line, "us", i)),
   ];
 
   normalized.steps = [...metricSteps, ...usSteps];

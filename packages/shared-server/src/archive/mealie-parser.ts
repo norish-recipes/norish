@@ -7,7 +7,7 @@ import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
 import { groupBy } from "@norish/shared/lib/group-by";
-import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
+import { parseIngredientLine, recipeIngredientOf } from "@norish/shared/lib/ingredient-line";
 import {
   parseMilligrams,
   parseNutritionValue,
@@ -670,14 +670,7 @@ export async function parseMealieRecipeToDTO(
         sodium: parseMilligrams(nutrition?.sodium_content),
       },
     }),
-    recipeIngredients: lines.map((ing, i) => ({
-      ingredientId: null,
-      ingredientName: ing.name,
-      amount: ing.amount,
-      unit: ing.unit,
-      systemUsed: systemUsed,
-      order: i,
-    })),
+    recipeIngredients: lines.map((ing, i) => recipeIngredientOf(ing, systemUsed, i)),
     steps: steps.map((s, i) => ({
       step: s.step,
       order: i,
