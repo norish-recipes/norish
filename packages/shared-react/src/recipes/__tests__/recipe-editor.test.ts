@@ -419,13 +419,58 @@ describe("unit ids in the editor", () => {
 
     expect(mixed[0]?.text).toBe("2 ½ – 5 EL Öl");
     expect(
-      ingredientRowsToLines(typeIngredientRow(mixed, 0, "2 ½ – 5 EL Öl"), units, "metric")[0]
+      ingredientRowsToLines(
+        typeIngredientRow(seedIngredientRows([], asWritten), 0, mixed[0]!.text),
+        units,
+        "metric"
+      )[0]
     ).toMatchObject({
       amount: 2.5,
       amountMax: 5,
       unit: "tablespoon",
+      ingredientName: "Öl",
     });
   });
+
+  it.each([
+    [1, 2, "tablespoon", "Öl", "de", "decimal", "1–2 EL Öl"],
+    [1, 2, "tablespoon", "Öl", "de", "fraction", "1–2 EL Öl"],
+    [0.5, 1, "teaspoon", "Salz", "de", "fraction", "½–1 TL Salz"],
+    [0.5, 1, "teaspoon", "Salz", "de", "decimal", "0.5–1 TL Salz"],
+    [0.25, 0.75, "cup", "flour", "en", "fraction", "¼–¾ cup flour"],
+    [2.5, 5, "tablespoon", "Öl", "de", "fraction", "2 ½ – 5 EL Öl"],
+    [2.5, 5, "tablespoon", "Öl", "de", "decimal", "2.5–5 EL Öl"],
+    [1.5, 2.5, "cup", "flour", "en", "fraction", "1 ½ – 2 ½ cups flour"],
+    [1, 1.5, "teaspoon", "salt", "en", "fraction", "1 – 1 ½ teaspoons salt"],
+    [400, 500, "gram", "Mehl", "de", "fraction", "400–500 g Mehl"],
+    [1.5, 2.5, "liter", "Milch", "de", "fraction", "1.5–2.5 l Milch"],
+    [1, 2, null, "eggs", "en", "fraction", "1–2 eggs"],
+    [0.5, 1, null, "onion", "en", "fraction", "½–1 onion"],
+    [1, 2, "tablespoon", "d'huile", "fr", "fraction", "1–2 cuillères à soupe d'huile"],
+    [0.333, 0.667, "cup", "sugar", "en", "fraction", "⅓–⅔ cup sugar"],
+  ] as const)(
+    "round-trips a formatted range through a fresh typed row: %s",
+    (amount, amountMax, unit, ingredientName, locale, mode, expectedText) => {
+      const formatter = createUnitFormatter({ locale, units }).formatUnitOnly;
+      const seeded = seedIngredientRows(
+        [{ ...oil, amount, amountMax, unit, ingredientName }],
+        formatter,
+        mode
+      );
+
+      expect(seeded[0]?.text).toBe(expectedText);
+
+      // Typing into a blank row bypasses the untouched-seed shortcut and runs the parser.
+      const typed = typeIngredientRow(seedIngredientRows([], asWritten), 0, seeded[0]!.text);
+
+      expect(ingredientRowsToLines(typed, units, "metric")[0]).toMatchObject({
+        amount,
+        amountMax,
+        unit,
+        ingredientName,
+      });
+    }
+  );
 
   it("saves every line's upper amount, null for one without a range", () => {
     const form = seededForm();
