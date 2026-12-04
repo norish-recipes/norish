@@ -1,8 +1,9 @@
 import type { UnitsMap } from "@norish/config/zod/server-config";
 
 import type { LineWithFoods } from "./line-foods";
-import { parseIngredientLine } from "./ingredient-line";
+import { parseGroceryLine } from "./ingredient-line";
 import { linkedRecipeIds } from "./recipe-links";
+import { VAGUE_UNITS } from "./spelling-keys";
 
 /** A recipe's ingredient line as the groceries panel reads it. */
 export type GroceryIngredient = LineWithFoods & {
@@ -33,25 +34,38 @@ export function isGroceryIngredient(ingredient: GroceryIngredient) {
   return !name.startsWith("#") && !name.includes("(id:") && name && ingredient.ingredientId;
 }
 
-/**
- * An edited line's text back into amount, unit and name. With no amount in the text, the line keeps
- * its amount and unit; with no name, its name.
- */
+/** A stand-in food after the text, so an amount or unit typed alone parses as one. */
+const STAND_IN_FOOD = "norishstandinfood";
+
+/** An edited line's text back into amount, unit and name; what the text doesn't say stays the
+ * line's, except that a name of its own makes it a full line ("2 eggs" has no unit). */
 export function editedIngredientOf(
   value: string,
   fallback: GroceryIngredient,
   units: UnitsMap
 ): EditedIngredient {
-  // An amount alone ("4") is the line's food in that amount.
-  const text = /\p{L}/u.test(value) ? value : `${value} ${fallback.ingredientName}`;
-  const line = parseIngredientLine(text, units);
-  const said = line?.amount != null;
+  const kept = { amount: fallback.amount ?? null, unit: fallback.unit ?? null };
+  const measure = parseGroceryLine(`${value} ${STAND_IN_FOOD}`, units);
 
-  return {
-    amount: said ? line.amount : (fallback.amount ?? null),
-    unit: said ? line.unit : (fallback.unit ?? null),
-    name: line?.name.trim() || fallback.ingredientName,
-  };
+  if (measure?.name === STAND_IN_FOOD) {
+    const vague = measure.unit != null && VAGUE_UNITS.has(measure.unit);
+
+    return {
+      amount: measure.amount ?? (vague ? null : kept.amount),
+      unit: measure.unit ?? kept.unit,
+      name: fallback.ingredientName,
+    };
+  }
+
+  const line = parseGroceryLine(value, units);
+  const name = line?.name.trim() || fallback.ingredientName;
+
+  if (line?.amount != null || (line?.unit && VAGUE_UNITS.has(line.unit))) {
+    return { amount: line.amount, unit: line.unit, name };
+  }
+
+  // No amount: the line's amount stays, measured as it was unless the text names a unit.
+  return { amount: kept.amount, unit: line?.unit ?? kept.unit, name };
 }
 
 /** A line as the text field starts from: amount, the unit as `formatUnit` shows it, and name. */

@@ -77,8 +77,32 @@ describe("editedIngredientOf", () => {
     });
   });
 
-  it("takes no unit when the text gives an amount and none", () => {
-    expect(edit("2 eggs", { unit: "gram" })).toEqual({ amount: 2, unit: null, name: "eggs" });
+  // What the text doesn't say stays the line's; a name of its own makes it a full line.
+  it.each([
+    ["3", { amount: 3, unit: "tablespoon", name: "Olivenöl" }],
+    ["1 1/2", { amount: 1.5, unit: "tablespoon", name: "Olivenöl" }],
+    ["½", { amount: 0.5, unit: "tablespoon", name: "Olivenöl" }],
+    ["2 tbsp", { amount: 2, unit: "tablespoon", name: "Olivenöl" }],
+    ["3 EL", { amount: 3, unit: "tablespoon", name: "Olivenöl" }],
+    ["3 tsp", { amount: 3, unit: "teaspoon", name: "Olivenöl" }],
+    ["Olive oil", { amount: 2, unit: "tablespoon", name: "Olive oil" }],
+    ["2 eggs", { amount: 2, unit: null, name: "eggs" }],
+    ["3 EL Rapsöl", { amount: 3, unit: "tablespoon", name: "Rapsöl" }],
+    ["n. B. Salz", { amount: null, unit: "to_taste", name: "Salz" }],
+    ["Olive oil:", { amount: 2, unit: "tablespoon", name: "Olive oil:" }],
+  ])("reads %j on the line 2 tablespoon Olivenöl", (text, expected) => {
+    expect(edit(text, { amount: 2, unit: "tablespoon", ingredientName: "Olivenöl" })).toEqual(
+      expected
+    );
+  });
+
+  it.each([
+    ["500 g", { amount: 500, unit: "gram", name: "flour" }],
+    ["500", { amount: 500, unit: "gram", name: "flour" }],
+    ["2 eggs", { amount: 2, unit: null, name: "eggs" }],
+    ["1 kg", { amount: 1, unit: "kilogram", name: "flour" }],
+  ])("reads %j on the line 200 gram flour", (text, expected) => {
+    expect(edit(text, { amount: 200, unit: "gram", ingredientName: "flour" })).toEqual(expected);
   });
 
   it("falls back to the line's name when only an amount is left", () => {
