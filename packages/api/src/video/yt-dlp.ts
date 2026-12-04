@@ -768,9 +768,10 @@ export async function getMaxVideoLengthSeconds(): Promise<number> {
 
 export async function validateVideoLength(
   url: string,
-  tokens?: SiteAuthTokenDecryptedDto[]
+  tokens?: SiteAuthTokenDecryptedDto[],
+  options?: { photoPosts?: boolean }
 ): Promise<void> {
-  const metadata = await getVideoMetadata(url, tokens);
+  const metadata = await getVideoMetadata(url, tokens, options);
   const maxLength = await getMaxVideoLengthSeconds();
 
   if (metadata.duration > maxLength) {

@@ -45,8 +45,12 @@ export abstract class BaseVideoProcessor implements VideoProcessor {
   /**
    * Validate video length against configured maximum.
    */
-  protected async validateLength(url: string, tokens?: SiteAuthTokenDecryptedDto[]): Promise<void> {
-    await validateVideoLength(url, tokens);
+  protected async validateLength(
+    url: string,
+    tokens?: SiteAuthTokenDecryptedDto[],
+    options?: { photoPosts?: boolean }
+  ): Promise<void> {
+    await validateVideoLength(url, tokens, options);
   }
 
   /**

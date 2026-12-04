@@ -194,7 +194,8 @@ export class InstagramProcessor extends BaseVideoProcessor {
     try {
       log.info({ url }, "Processing Instagram video post");
 
-      await this.validateLength(url, tokens);
+      // The same probe as the first: a carousel's photo slide would fail a plain one.
+      await this.validateLength(url, tokens, { photoPosts: true });
 
       // Download video file
       videoPath = await this.downloadAndConvertVideo(url, tokens);

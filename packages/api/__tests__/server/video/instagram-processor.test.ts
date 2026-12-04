@@ -184,6 +184,19 @@ describe("a post yt-dlp reports no video stream for", () => {
       photoPosts: true,
     });
   });
+
+  it("checks a carousel video's length with the same probe, so its photo slide cannot fail it", async () => {
+    boundary.getVideoMetadata.mockResolvedValue(
+      metadata({ videoStream: "present", duration: 47, description: LONG_CAPTION })
+    );
+    boundary.extractRecipeFromVideo.mockResolvedValue(recipe());
+
+    await process();
+
+    expect(boundary.validateVideoLength).toHaveBeenCalledWith(expect.any(String), undefined, {
+      photoPosts: true,
+    });
+  });
 });
 
 describe("an Unclassified Post", () => {
