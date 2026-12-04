@@ -1,7 +1,7 @@
 /**
  * A range on an ingredient line, in a browser: "1 bis 2 EL" and "400-500 g" are imported as
- * ranges, shown as "1–2 tablespoons", scaled at both ends, added to groceries as the upper amount, and
- * converted to US in one unit. The real server, database, queue and tRPC are in the path.
+ * ranges, shown as "1–2 tablespoons", scaled at both ends, added to groceries as the scaled upper
+ * amount, and converted to US in one unit. The real server, database, queue and tRPC are in the path.
  */
 import type { Locator, Page } from "@playwright/test";
 
@@ -80,7 +80,7 @@ test("the recipe page shows a range with an en dash, and scales both ends", asyn
   await page.getByRole("button", { name: "More servings" }).first().click();
 
   await expect(lineOf(page, "beef")).toContainText(/600–750\s*grams/);
-  await expect(lineOf(page, "Olivenöl")).toContainText(/1(\.5| ½)–3\s*tablespoons/);
+  await expect(lineOf(page, "Olivenöl")).toContainText(/1(\.5| ½) ?– ?3\s*tablespoons/);
   await expect(lineOf(page, "eggs")).toContainText(/4\.5|4 ½/);
 });
 
@@ -114,6 +114,42 @@ test("Add to Groceries shows and adds a range's upper amount", async ({ aiStack,
     ]);
 });
 
+test("after scaling, Add to Groceries shows and adds the scaled upper amount", async ({
+  aiStack,
+  page,
+}) => {
+  await deleteEveryGrocery();
+  await page.goto(`/recipes/${recipeId}`);
+  await page.getByRole("button", { name: "More servings" }).first().click();
+  await expect(lineOf(page, "beef")).toContainText(/600–750\s*grams/);
+  await page.getByRole("button", { name: "Add", exact: true }).first().click();
+
+  const panel = page.getByRole("dialog", { name: "Add to Groceries" });
+
+  await expect(panel.getByRole("button").filter({ hasText: /750\s*grams/ })).toBeVisible();
+  await expect(panel.getByRole("button").filter({ hasText: /3\s*tablespoons/ })).toBeVisible();
+  await panel.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(panel).toBeHidden();
+
+  await expect
+    .poll(async () => {
+      const { groceries } = await callTrpc<{ groceries: GroceryDto[] }>(
+        aiStack.baseURL,
+        aiStack.ownerCookies,
+        "groceries.list"
+      );
+
+      return groceries
+        .map(({ amount, unit }) => [Number(amount), unit])
+        .sort((a, b) => Number(b[0]) - Number(a[0]));
+    })
+    .toEqual([
+      [750, "gram"],
+      [4.5, null],
+      [3, "tablespoon"],
+    ]);
+});
+
 test("converting to US puts both ends of a range in one unit", async ({ aiStack, page }) => {
   await page.goto(`/recipes/${recipeId}`);
   await page.getByRole("button", { name: "Metric" }).first().click();
@@ -135,5 +171,5 @@ test("converting to US puts both ends of a range in one unit", async ({ aiStack,
     [1, 2, "tablespoon"],
     [3, null, null],
   ]);
-  await expect(lineOf(page, "beef")).toContainText(/14–17(\.5| ½)\s*ounces/);
+  await expect(lineOf(page, "beef")).toContainText(/14 ?– ?17(\.5| ½)\s*ounces/);
 });
