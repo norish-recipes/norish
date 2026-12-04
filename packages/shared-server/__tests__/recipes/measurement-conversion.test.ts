@@ -106,6 +106,7 @@ describe("convertRecipeMeasurements", () => {
         { ...line(1, null, 2, "tablespoon"), ingredientName: "oil", amountMax: 3 },
         { ...line(2, null, 400, "gram"), ingredientName: "beef" },
         { ...line(3, null, 400, "gram"), ingredientName: "beef", amountMax: null },
+        { ...line(4, null, 6.42, "liter"), ingredientName: "water", amountMax: null },
       ].map((ingredient) => ({ ...ingredient, systemUsed: "metric" as const })),
       steps: [],
     } satisfies Pick<FullRecipeDTO, "recipeIngredients" | "steps">;
@@ -119,6 +120,7 @@ describe("convertRecipeMeasurements", () => {
       [2, 3, "tablespoon"],
       [14, null, "ounce"],
       [14, null, "ounce"],
+      [27, null, "cup"],
     ]);
   });
 });

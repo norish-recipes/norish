@@ -149,7 +149,7 @@ export function convertMeasure(
 }
 
 /** A range in one unit: the upper end's, or the lower end's where rounding in the upper's zeroes
- * the lower end or meets the upper; null upper amount where the ends still meet. */
+ * the lower end or meets the upper; null upper amount where the ends meet, before or after. */
 export function convertRange(
   amount: number,
   amountMax: number,
@@ -157,6 +157,11 @@ export function convertRange(
   target: MeasurementSystem,
   food?: FoodMeasure | null
 ): (Measure & { amountMax: number | null }) | null {
+  if (!(amountMax > amount)) {
+    const one = convertMeasure(amount, unitWord, target, food);
+
+    return one && { ...one, amountMax: null };
+  }
   const low = convertUnrounded(amount, unitWord, target, food);
   const high = convertUnrounded(amountMax, unitWord, target, food);
 

@@ -145,12 +145,20 @@ describe("convertRange", () => {
       [2, "cup"],
       [12, "ounce"],
       [3, "liter"],
+      [6.42, "liter"],
     ] as const) {
       const one = convertMeasure(amount, unit, "us") ?? convertMeasure(amount, unit, "metric");
       const target = convertMeasure(amount, unit, "us") ? "us" : "metric";
 
       expect(convertRange(amount, amount, unit, target)).toEqual({ ...one, amountMax: null });
     }
+  });
+
+  it("reads an upper amount not above the lower one as one amount", () => {
+    expect(convertRange(2, 1, "liter", "us")).toEqual({
+      ...convertMeasure(2, "liter", "us"),
+      amountMax: null,
+    });
   });
 
   it("leaves a range as written where its lower end stays as written", () => {
