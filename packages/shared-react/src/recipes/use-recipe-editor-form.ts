@@ -64,7 +64,6 @@ export function useRecipeEditorForm({ mode, initialData }: UseRecipeEditorFormOp
   const [detectedFor, setDetectedFor] = useState({
     ingredients: form.ingredients,
     manuallySetSystem,
-    isLoadingUnits,
   });
 
   // An updater reads the field as it is now, for a write that lands after an await.
@@ -102,10 +101,9 @@ export function useRecipeEditorForm({ mode, initialData }: UseRecipeEditorFormOp
   // re-detecting could flip it on save.
   if (
     detectedFor.ingredients !== form.ingredients ||
-    detectedFor.manuallySetSystem !== manuallySetSystem ||
-    detectedFor.isLoadingUnits !== isLoadingUnits
+    detectedFor.manuallySetSystem !== manuallySetSystem
   ) {
-    setDetectedFor({ ingredients: form.ingredients, manuallySetSystem, isLoadingUnits });
+    setDetectedFor({ ingredients: form.ingredients, manuallySetSystem });
 
     const detected =
       mode === "create" && form.ingredients.length > 0 && !manuallySetSystem

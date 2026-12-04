@@ -5,8 +5,13 @@ import "@testing-library/jest-dom";
 
 import IngredientInput from "@/features/recipes/components/editor/ingredient-input";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
+import defaultUnits from "@norish/config/units.default.json";
+
+const unitsQuery = vi.hoisted(() => ({ now: { units: {} as UnitsMap, isLoading: false } }));
+
 vi.mock("@norish/shared-react/config", () => ({
-  useUnitsQuery: () => ({ units: {} }),
+  useUnitsQuery: () => unitsQuery.now,
 }));
 
 // The foods the typed names already name, as the catalogue would answer.
@@ -47,6 +52,25 @@ vi.mock("motion/react", () => ({
 describe("IngredientInput", () => {
   afterEach(() => {
     vi.useRealTimers();
+    unitsQuery.now = { units: {}, isLoading: false };
+  });
+
+  it("parses a row typed before the units loaded again once they have", () => {
+    unitsQuery.now = { units: {}, isLoading: true };
+    const onChange = vi.fn();
+    const { rerender } = render(<IngredientInput ingredients={[]} onChange={onChange} />);
+    const input = screen.getByPlaceholderText("placeholder");
+
+    fireEvent.change(input, { target: { value: "2 Tassen Mehl" } });
+    fireEvent.blur(input);
+    unitsQuery.now = { units: defaultUnits as UnitsMap, isLoading: false };
+    rerender(<IngredientInput ingredients={[]} onChange={onChange} />);
+
+    expect(onChange.mock.lastCall?.[0][0]).toMatchObject({
+      amount: 2,
+      unit: "cup",
+      ingredientName: "Mehl",
+    });
   });
 
   it("commits the parsed ingredient on blur without waiting out the debounce", () => {

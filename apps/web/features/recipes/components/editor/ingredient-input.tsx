@@ -9,13 +9,11 @@ import { useLocale, useTranslations } from "next-intl";
 
 import type { IngredientRow, LineMoves, ParsedIngredient } from "@norish/shared-react/recipes";
 import type { MeasurementSystem } from "@norish/shared/contracts";
-import { useUnitsQuery } from "@norish/shared-react/config";
 import { useFoodsByName, useIngredientIcons } from "@norish/shared-react/ingredients";
 import {
   createIngredientRow,
   hasIngredientContent,
   inDraggedOrder,
-  ingredientRowsToLines,
   lineMoves,
   normalizeIngredientRows,
   parseIngredientRow,
@@ -24,6 +22,7 @@ import {
   rowsAfterLeaving,
   seedIngredientRows,
   typeIngredientRow,
+  useIngredientLinesChange,
   useUnitFormatter,
 } from "@norish/shared-react/recipes";
 import { debounce } from "@norish/shared/lib/helpers";
@@ -49,7 +48,7 @@ export default function IngredientInput({
   onSystemDetected: _onSystemDetected,
   onLinesMoved,
 }: IngredientInputProps) {
-  const { units } = useUnitsQuery();
+  const { units, emit } = useIngredientLinesChange(systemUsed, onChange);
   const t = useTranslations("recipes.ingredientInput");
   const { formatUnitOnly } = useUnitFormatter(useLocale());
   const [items, setItems] = useState<IngredientRow[]>(() =>
@@ -69,9 +68,7 @@ export default function IngredientInput({
       setItems(seedIngredientRows(ingredients, formatUnitOnly));
     }
   }
-  const flushParse = (updatedItems: IngredientRow[]) => {
-    onChange(ingredientRowsToLines(updatedItems, units, systemUsed));
-  };
+  const flushParse = emit;
   const debouncedParse = (updatedItems: IngredientRow[]) => {
     const doUpdate = debounce(flushParse, 300);
     doUpdate(updatedItems);

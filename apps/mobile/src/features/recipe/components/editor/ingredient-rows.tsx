@@ -7,12 +7,10 @@ import { useIntl } from "react-intl";
 
 import type { IngredientRow, LineMoves, ParsedIngredient } from "@norish/shared-react/recipes";
 import type { MeasurementSystem } from "@norish/shared/contracts";
-import { useUnitsQuery } from "@norish/shared-react/config";
 import { useFoodsByName, useIngredientIcons } from "@norish/shared-react/ingredients";
 import {
   hasIngredientContent,
   inDraggedOrder,
-  ingredientRowsToLines,
   isHeadingText,
   lineMoves,
   normalizeIngredientRows,
@@ -21,6 +19,7 @@ import {
   seedIngredientRows,
   typeIngredientRow,
   useAmountDisplayPreference,
+  useIngredientLinesChange,
   useUnitFormatter,
 } from "@norish/shared-react/recipes";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
@@ -43,7 +42,7 @@ export function IngredientRows({
   onLinesMoved: (moves: LineMoves) => void;
 }) {
   const intl = useIntl();
-  const { units } = useUnitsQuery();
+  const { units, emit } = useIngredientLinesChange(systemUsed, onChange);
   const { mode } = useAmountDisplayPreference();
   const { formatUnitOnly } = useUnitFormatter(intl.locale);
   const [rows, setRows] = useState<IngredientRow[]>(() =>
@@ -65,7 +64,7 @@ export function IngredientRows({
 
     setRows(next);
     if (moves) onLinesMoved(moves);
-    onChange(ingredientRowsToLines(next, units, systemUsed));
+    emit(next);
   };
 
   const foodNames = rows.map((row, index) => {

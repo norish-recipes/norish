@@ -204,4 +204,5 @@ export {
   type StepRow,
   type TriggerMatch,
 } from "./recipe-editor-rows";
+export { useIngredientLinesChange } from "./use-ingredient-lines-change";
 export { useRecipeEditorForm } from "./use-recipe-editor-form";
