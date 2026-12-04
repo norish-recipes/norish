@@ -239,6 +239,47 @@ describe("norish archive rides the shared import loop", () => {
     });
   });
 
+  it("imports an older release's 1 | – | EL Austernsauce as 1 tablespoon Austernsauce", async () => {
+    const line = (amount: number, unit: string | null, ingredientName: string, order: number) => ({
+      ingredientId: null,
+      ingredientName,
+      amount,
+      unit,
+      systemUsed: "metric",
+      order,
+      foods: [ingredientName],
+    });
+    const zipBytes = await buildArchiveBytes([
+      {
+        folderKey: FOLDER_KEY,
+        json: JSON.stringify(
+          buildArchiveRecipeJson({
+            recipeIngredients: [line(1, null, "EL Austernsauce", 0), line(2, "el", "Öl", 1)],
+          })
+        ),
+      },
+    ]);
+
+    await parser.importArchive(
+      { userId: "user-1", householdId: "household-1", isServerAdmin: false },
+      zipBytes
+    );
+
+    const dto = mockCreateRecipeWithRefs.mock.calls[0]![2];
+
+    // A rewritten name's foods are read from it, not from the archive's old text.
+    expect(dto.recipeIngredients).toEqual([
+      expect.objectContaining({ amount: 1, unit: "tablespoon", ingredientName: "Austernsauce" }),
+      expect.objectContaining({
+        amount: 2,
+        unit: "tablespoon",
+        ingredientName: "Öl",
+        foodTexts: ["Öl"],
+      }),
+    ]);
+    expect(dto.recipeIngredients[0]).not.toHaveProperty("foodTexts");
+  });
+
   it("applies the archived rating and favourite to the created recipe", async () => {
     const zipBytes = await buildArchiveBytes([
       { folderKey: FOLDER_KEY, json: JSON.stringify(buildArchiveRecipeJson()) },

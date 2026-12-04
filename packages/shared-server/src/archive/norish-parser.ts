@@ -290,7 +290,9 @@ function asStoredToday<
     units
   );
 
-  return { ...line, ingredientName: read.name, amountMax: read.amountMax, unit: read.unit };
+  return read.name === line.ingredientName && read.unit === line.unit
+    ? line
+    : { ...line, ingredientName: read.name, amountMax: read.amountMax, unit: read.unit };
 }
 
 /**
@@ -423,7 +425,10 @@ export async function parseNorishRecipeToDTO(
     recipeIngredients: wireLines.map(({ foods, ...wire }) => {
       const line = units ? asStoredToday(wire, units) : wire;
 
-      return foods?.length ? { ...line, foodTexts: foods } : line;
+      // A rewritten name's foods are read from it, not from the old text's spellings.
+      return foods?.length && line.ingredientName === wire.ingredientName
+        ? { ...line, foodTexts: foods }
+        : line;
     }),
     id: recipeId,
     cuisines: cuisineIds,
