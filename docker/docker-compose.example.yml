@@ -101,8 +101,7 @@ services:
     environment:
       OBSCURA_CDP_TOKEN: <random-token> # Same value as on the norish service
 
-  # A fingerprint-spoofing Chromium for pages that challenge Obscura, such as
-  # Allerhande's. amd64 only. No host port: its CDP server takes no password.
+  # A fingerprint-spoofing Chromium for pages that challenge Obscura.
   # chromium:
   #   image: norishapp/chromium:150.0.7871.186-norish.1
   #   container_name: norish-chromium
