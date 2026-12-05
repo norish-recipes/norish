@@ -28,6 +28,24 @@ describe("parseIngredients", () => {
     });
   });
 
+  describe("the page's language", () => {
+    const amount = (json: Record<string, unknown>) =>
+      parseIngredients(json, defaultUnits as UnitsMap).ingredients[0]?.amount;
+
+    it("reads the lines in the page's inLanguage where they vote for none", () => {
+      expect(amount({ recipeIngredient: ["1.000 g Mehl"], inLanguage: "de-DE" })).toBe(1000);
+      expect(amount({ recipeIngredient: ["1.000 g Mehl"], inLanguage: "en" })).toBe(1);
+      expect(amount({ recipeIngredient: ["1.000 g Mehl"], inLanguage: "zh-CN" })).toBe(1);
+      expect(amount({ recipeIngredient: ["1.000 g Mehl"] })).toBe(1);
+    });
+
+    it("follows the lines' vote over the page's language", () => {
+      const recipeIngredient = ["1.000 g Mehl", "2 EL Öl", "1 Prise Salz", "1 Bund Petersilie"];
+
+      expect(amount({ recipeIngredient, inLanguage: "en" })).toBe(1000);
+    });
+  });
+
   describe("headings written into the source's list", () => {
     const names = (recipeIngredient: string[]) =>
       parseIngredients({ recipeIngredient }, emptyUnits).ingredients.map((i) => i.ingredientName);

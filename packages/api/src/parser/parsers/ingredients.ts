@@ -52,7 +52,7 @@ function normalizeIngredientSource(ingSource: unknown): string[] {
 }
 
 /**
- * Parse ingredients from JSON-LD recipe data.
+ * Parse ingredients from JSON-LD recipe data, its `inLanguage` the hint where the lines vote for none.
  */
 export function parseIngredients(
   json: Record<string, unknown>,
@@ -60,8 +60,9 @@ export function parseIngredients(
 ): IngredientParseResult {
   const ingSource = json.recipeIngredient ?? json.ingredients;
   const rawIngredients = normalizeIngredientSource(ingSource);
+  const language = typeof json.inLanguage === "string" ? json.inLanguage : null;
 
-  const lines = parseIngredientLines(rawIngredients, units);
+  const lines = parseIngredientLines(rawIngredients, units, language);
   const systemUsed = inferSystemUsed(lines);
 
   const ingredients: ParsedIngredient[] = lines.map((line, i) =>

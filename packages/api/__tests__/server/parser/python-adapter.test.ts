@@ -180,6 +180,39 @@ describe("adaptRecipeScrapersResponse", () => {
     expect(result?.tags).toEqual([{ name: "Holiday" }]);
   });
 
+  it("reads the ingredients in the page's language, which recipe-scrapers names", async () => {
+    const { adaptRecipeScrapersResponse } = await import("@norish/api/parser/python/adapter");
+
+    await adaptRecipeScrapersResponse(
+      {
+        ok: true,
+        canonicalUrl: null,
+        parser: {
+          mode: "supported",
+          scraper: "ExampleScraper",
+          host: "example.de",
+          siteName: "Example",
+          version: "15.10.0",
+        },
+        recipe: {
+          title: "Brot",
+          ingredients: ["1.000 g Mehl"],
+          instructions_list: ["Backen"],
+          language: "de-DE",
+        },
+        media: { images: [], videos: [] },
+      },
+      "recipe-1",
+      "https://example.de/brot",
+      []
+    );
+
+    expect(mockParseIngredients).toHaveBeenCalledWith(
+      { ingredients: ["1.000 g Mehl"], inLanguage: "de-DE" },
+      expect.anything()
+    );
+  });
+
   it("falls back to the original URL when canonicalUrl is missing", async () => {
     const { adaptRecipeScrapersResponse } = await import("@norish/api/parser/python/adapter");
 

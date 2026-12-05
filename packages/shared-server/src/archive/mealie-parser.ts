@@ -11,6 +11,7 @@ import {
   parseIngredientLine,
   recipeIngredientOf,
   storedUnit,
+  voteLanguage,
 } from "@norish/shared/lib/ingredient-line";
 import {
   parseMilligrams,
@@ -433,7 +434,8 @@ type MealieLine = {
 function readMealieLine(
   ing: MealieIngredient,
   lookups: MealieLookups,
-  units: Awaited<ReturnType<typeof getUnits>>
+  units: Awaited<ReturnType<typeof getUnits>>,
+  language: string | null
 ): MealieLine | null {
   const food = ing.food_id ? lookups.foods.get(ing.food_id)?.name?.trim() : undefined;
   const named = resolveUnitName(ing, lookups.units);
@@ -446,7 +448,7 @@ function readMealieLine(
 
     if (!text) return null;
 
-    const line = parseIngredientLine(text, units);
+    const line = parseIngredientLine(text, units, language);
 
     return {
       name: line?.name.trim() || text,
@@ -516,6 +518,11 @@ export async function parseMealieRecipeToDTO(
     .sort((a, b) => (a.position || 0) - (b.position || 0));
 
   const lines: MealieLine[] = [];
+  // The recipe's texts vote for the language its text-only rows are read in.
+  const { language } = voteLanguage(
+    recipeIngredients.map((ing) => ing.original_text?.trim() || ing.note?.trim() || ""),
+    units
+  );
 
   for (const ing of recipeIngredients) {
     // A section title rides on the first line of its section.
@@ -523,7 +530,7 @@ export async function parseMealieRecipeToDTO(
 
     if (section) lines.push({ name: `# ${section}`, amount: null, unit: null });
 
-    const line = readMealieLine(ing, lookups, units);
+    const line = readMealieLine(ing, lookups, units, language);
 
     if (line) {
       lines.push(line);
