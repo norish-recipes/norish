@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import defaultUnits from "@norish/config/units.default.json";
-import { inferSystemUsed, systemOfUnit } from "@norish/shared/lib/determine-recipe-system";
+import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
 import { libraryUnitWords, parseIngredientLines } from "@norish/shared/lib/ingredient-line";
 import { normalizeUnit } from "@norish/shared/lib/unit-localization";
 
@@ -118,6 +118,13 @@ const OLD_NEUTRAL = [
   "zehe",
   "zehen",
 ];
+
+/** The system one stored unit votes for, read through the vote: null when it decides nothing. */
+const systemOfUnit = (unit: string | null) => {
+  const fromMetric = inferSystemUsed([{ unit }], { defaultSystem: "metric" });
+
+  return fromMetric === inferSystemUsed([{ unit }], { defaultSystem: "us" }) ? fromMetric : null;
+};
 
 /** A unit word as a path stores it: the map's id, else the word as written. */
 const stored = (word: string) => normalizeUnit(word, units);

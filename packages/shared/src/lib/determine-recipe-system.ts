@@ -1,6 +1,7 @@
 import type { MeasurementSystem } from "@norish/shared/contracts";
 
 import { libraryUnitId } from "./ingredient-line";
+import { foldUnitWord } from "./unit-localization";
 import { METRIC_UNITS, resolveUnit } from "./units";
 
 /** The US units by id; with `METRIC_UNITS`, the units that say a recipe's system. */
@@ -27,7 +28,7 @@ function systemOfId(id: string | null | undefined): MeasurementSystem | null {
  * The system a stored unit votes for: its id, or for a word the units map doesn't know, the id
  * the unit table or the parser gives it ("cl", "qt"). Null for a neutral unit or none.
  */
-export function systemOfUnit(unit: string | null | undefined): MeasurementSystem | null {
+function systemOfUnit(unit: string | null | undefined): MeasurementSystem | null {
   if (!unit) return null;
 
   const system =
@@ -35,7 +36,7 @@ export function systemOfUnit(unit: string | null | undefined): MeasurementSystem
 
   if (system) return system;
 
-  const word = unit.toLowerCase().replace(/\./g, "").trim();
+  const word = foldUnitWord(unit);
 
   if (/(?:gram|liter)s?$/.test(word)) return "metric";
   if (/(?:ounce|pound)s?$/.test(word)) return "us";
