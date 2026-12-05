@@ -366,19 +366,19 @@ function withMultiWordUnitCollapsed(
 }
 
 /** Texts' lines, without their list markers, as the parser reads each one. An `older` line is
- * read as an older release stored it: no multiplier sign. */
+ * read as an older release stored it: no multiplier sign or thousands mark. */
 function parseTexts(input: readonly string[], units: UnitsMap, older = false): ParsedText[] {
   const lines = input.flatMap((line) => line.split(/\r?\n/));
 
   // Flatten locale-aware units for parse-ingredient library
   const flatUnits = flattenForLibrary(units);
   const multiWordUnits = collectMultiWordUnits(units);
-  const parse = (text: string) => parseLine(text, flatUnits, multiWordUnits);
+  const parse = (text: string) => parseLine(text, flatUnits, multiWordUnits, !older);
 
   return withoutListMarkers(lines).flatMap((text) => {
     if (!text) return [];
 
-    const range = parseLeadingRange(text, parse);
+    const range = parseLeadingRange(text, parse, !older);
     const parsed = range
       ? [range]
       : parseSingleAmount(text, parse).map((one) => ({ ...one, amountMax: null }));
@@ -407,7 +407,11 @@ export const STAND_IN_FOOD = "norishstandinfood";
 
 /** Strip a leading "A sep B" range and parse "B rest" as a single-amount line, so a range's
  * unit and name are always what its upper-amount line parses to alone. */
-function parseLeadingRange(text: string, parse: (line: string) => Ingredient[]): ParsedText | null {
+function parseLeadingRange(
+  text: string,
+  parse: (line: string) => Ingredient[],
+  thousands: boolean
+): ParsedText | null {
   const candidate = text.replace(SLASH_NUMBERS, slashRange);
   const match = RANGE_OPENER.exec(candidate);
 
@@ -417,14 +421,13 @@ function parseLeadingRange(text: string, parse: (line: string) => Ingredient[]):
 
   if (TRAILING_WORD_RANGE.test(rest)) return null;
 
-  const lower = amountOf(from, parse);
-  const upper = amountOf(to, parse);
-
-  if (lower == null || upper == null || upper <= lower) return null;
-
   const parsed = parse(`${to}${rest}`);
   const [only] = parsed;
+  const unit = thousands ? only?.unitOfMeasureID : null;
+  const lower = withThousands(from, amountOf(from, parse), unit);
+  const upper = withThousands(to, amountOf(to, parse), unit);
 
+  if (lower == null || upper == null || upper <= lower) return null;
   if (parsed.length !== 1 || only!.quantity !== upper) return null;
 
   return {
@@ -453,7 +456,8 @@ function amountOf(token: string, parse: (line: string) => Ingredient[]): number 
 function parseLine(
   text: string,
   flatUnits: FlatUnitsMap,
-  multiWordUnits: readonly MultiWordUnit[]
+  multiWordUnits: readonly MultiWordUnit[],
+  thousands: boolean
 ): Ingredient[] {
   // Normalize comma decimals to periods (European format => US format)
   const normalizedLine = withDecimalPoints(text).replace(SLASH_NUMBERS, slashRange);
@@ -465,7 +469,30 @@ function parseLine(
   });
   const restored = collapsed.unitText ? restoreUnitText(parsed, collapsed.unitText) : parsed;
 
-  return restored.map((ingredient) => withEveryWord(ingredient, normalizedLine, text));
+  return restored.map((ingredient) => {
+    const read = withEveryWord(ingredient, normalizedLine, text);
+
+    return {
+      ...read,
+      quantity: withThousands(text, read.quantity, thousands ? read.unitOfMeasureID : null),
+    };
+  });
+}
+
+/** "1,000" or "1.000" as written at a text's front: one to three digits, a mark, three digits. */
+const THOUSANDS = /^([1-9]\d{0,2})[.,](\d{3})(?![\d.,])/;
+
+/** A leading amount written with a thousands mark, as a thousand only in grams or millilitres
+ * ("1.000 g"); in any other unit it stays the decimal it reads as ("1,250 kg"). */
+function withThousands(text: string, amount: number | null, unit?: string | null): number | null {
+  const match = THOUSANDS.exec(text);
+
+  return match &&
+    unit &&
+    ["gram", "milliliter", "milligram"].includes(unit) &&
+    amount === Number(`${match[1]}.${match[2]}`)
+    ? Number(`${match[1]}${match[2]}`)
+    : amount;
 }
 
 /** List markers a pasted line opens with ("• 2 uova", "•⚫3 peperoni"): layout, not words. */

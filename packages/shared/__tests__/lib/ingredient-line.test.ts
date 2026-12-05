@@ -259,6 +259,34 @@ describe("a multiplier sign after the amount", () => {
   });
 });
 
+describe("a thousands separator", () => {
+  it.each([
+    ["1,000 g flour", 1000, null, "gram"],
+    ["1.000 g Mehl", 1000, null, "gram"],
+    ["1.200 ml Wasser", 1200, null, "milliliter"],
+    ["1,500 mg salt", 1500, null, "milligram"],
+    ["1,000-1,500 g flour", 1000, 1500, "gram"],
+    ["1.000 bis 1.500 g Mehl", 1000, 1500, "gram"],
+  ])("reads %j as thousands in a metric unit", (text, amount, amountMax, unit) => {
+    expect(parseIngredientLine(text, units)).toMatchObject({ amount, amountMax, unit });
+  });
+
+  it.each([
+    ["1,250 kg Mehl", 1.25, "kilogram"],
+    ["1,500 l Milch", 1.5, "liter"],
+    ["1,000 eggs", 1, null],
+    ["0,125 l Milch", 0.125, "liter"],
+    ["1,5 kg Mehl", 1.5, "kilogram"],
+    ["1,25 g Salz", 1.25, "gram"],
+  ])("leaves %j a decimal", (text, amount, unit) => {
+    expect(parseIngredientLine(text, units)).toMatchObject({ amount, unit });
+  });
+
+  it("leaves four decimals a decimal", () => {
+    expect(parseIngredientLine("1,0000 g Salz", units)?.amount).not.toBe(10000);
+  });
+});
+
 describe("fromOlderRelease", () => {
   const stored = (amount: number | null, unit: string | null, name: string): StoredLine => ({
     amount,
@@ -408,6 +436,17 @@ describe("fromOlderRelease", () => {
       expect(fromOlderRelease(unitless, units)).toBe(unitless);
       expect(fromOlderRelease(withUnit, units)).toBe(withUnit);
     }
+  });
+
+  it("never reads a stored amount as thousands", () => {
+    expect(fromOlderRelease(stored(1, "g", "flour"), units)).toEqual(stored(1, "gram", "flour"));
+    expect(fromOlderRelease(stored(1.125, null, "g flour"), units)).toEqual(
+      stored(1.125, "gram", "flour")
+    );
+    expect(fromOlderRelease(stored(1, null, "-1.500 g Mehl"), units)).toEqual({
+      ...stored(1, "gram", "Mehl"),
+      amountMax: 1.5,
+    });
   });
 
   it("maps an old unit id, and keeps one the map can't place", () => {
