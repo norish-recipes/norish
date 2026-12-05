@@ -10,6 +10,9 @@ const fromWeb = createRequire(path.join(import.meta.dirname, "../../web/package.
 (await import(fromWeb.resolve("tsx/esm/api"))).register();
 const { addDays, dateKey } = await import("@norish/shared/lib/helpers");
 const { parseIngredientLine } = await import("@norish/shared/lib/ingredient-line");
+const { default: units } = await import("@norish/config/units.default.json", {
+  with: { type: "json" },
+});
 
 export const PAGE_NAME = "Maestro Lemon Cake";
 
@@ -210,8 +213,8 @@ export function seeder({ trpc, query }) {
         servings: 2,
         ...(minutes && { totalMinutes: minutes }),
         recipeIngredients: ingredients.map((text, order) => {
-          // The server turns the unit into its id, as it does for the form's save.
-          const line = parseIngredientLine(text, {});
+          // The shipped units map, as the form's save reads a line.
+          const line = parseIngredientLine(text, units);
 
           return {
             ingredientName: line?.name || text,
