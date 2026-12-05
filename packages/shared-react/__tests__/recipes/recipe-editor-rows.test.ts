@@ -10,18 +10,21 @@ import { seedIngredientRows } from "../../src/recipes/recipe-editor-rows";
 const units = defaultUnits as UnitsMap;
 
 describe("a stored line through the editor's text", () => {
-  it.each(["2-3 x 400 g tins", "2 x 400 g tins"])("reads %j back as stored", (typed) => {
-    const line = parseIngredientLine(typed, units)!;
-    const stored: ParsedIngredient = {
-      ingredientName: line.name,
-      amount: line.amount,
-      amountMax: line.amountMax,
-      unit: line.unit,
-      order: 0,
-      systemUsed: "metric",
-    };
-    const [row] = seedIngredientRows([stored], (unit) => unit ?? "");
+  it.each(["2-3 x 400 g tins", "2 x 400 g tins", "Teig 2:", "INGREDIENTI per 12 persone:"])(
+    "reads %j back as stored",
+    (typed) => {
+      const line = parseIngredientLine(typed, units)!;
+      const stored: ParsedIngredient = {
+        ingredientName: line.name,
+        amount: line.amount,
+        amountMax: line.amountMax,
+        unit: line.unit,
+        order: 0,
+        systemUsed: "metric",
+      };
+      const [row] = seedIngredientRows([stored], (unit) => unit ?? "");
 
-    expect(parseIngredientLine(row!.text, units)).toEqual(line);
-  });
+      expect(parseIngredientLine(row!.text, units)).toEqual(line);
+    }
+  );
 });

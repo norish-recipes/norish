@@ -205,6 +205,19 @@ export const GOLDEN_LINES: GoldenLine[] = [
     grocery: line(null, null, "For the kids"),
   },
   { lang: "en", text: "# Eggs", line: line(null, null, "# Eggs") },
+  // A "#" line is a heading with its number in the title; a grocery has no heading rule.
+  {
+    lang: "de",
+    text: "# Teig 2",
+    line: line(null, null, "# Teig 2"),
+    grocery: line(2, null, "# Teig"),
+  },
+  {
+    lang: "it",
+    text: "- # INGREDIENTI per 12 persone",
+    line: line(null, null, "# INGREDIENTI per 12 persone"),
+    grocery: line(12, null, "# INGREDIENTI per persone"),
+  },
   // A "#" name keeps its amount and unit, as the heading rule always gave it.
   {
     lang: "en",

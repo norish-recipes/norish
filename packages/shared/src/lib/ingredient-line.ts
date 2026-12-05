@@ -92,7 +92,17 @@ export function parseIngredientLines(
   lines: string | readonly string[],
   units: UnitsMap
 ): IngredientLine[] {
-  return parseTexts([lines].flat(), units).map((parsed) => toLine(parsed, units));
+  return parseTexts([lines].flat(), units).map((parsed) =>
+    // A "#" line is a heading as written, a number in its title too ("# Teig 2").
+    parsed.text.startsWith("#")
+      ? {
+          amount: null,
+          amountMax: null,
+          unit: null,
+          name: headingOrName({ ...parsed, description: parsed.text }),
+        }
+      : toLine(parsed, units)
+  );
 }
 
 /** A range's upper amount as stored: only above a lower one, else null (one amount). */
@@ -371,9 +381,13 @@ function withMultiWordUnitCollapsed(
   };
 }
 
-/** Texts' lines, without their list markers, as the parser reads each one. An `older` line is
- * read as an older release stored it: no multiplier sign or thousands mark. */
-function parseTexts(input: readonly string[], units: UnitsMap, older = false): ParsedText[] {
+/** Texts' lines, without their list markers, as the parser reads each one, with that text. An
+ * `older` line is read as an older release stored it: no multiplier sign or thousands mark. */
+function parseTexts(
+  input: readonly string[],
+  units: UnitsMap,
+  older = false
+): (ParsedText & { text: string })[] {
   const lines = input.flatMap((line) => line.split(/\r?\n/));
 
   // Flatten locale-aware units for parse-ingredient library
@@ -389,10 +403,11 @@ function parseTexts(input: readonly string[], units: UnitsMap, older = false): P
 
     const range = parseLeadingRange(text, parse, !older);
     const parsed = range
-      ? [range]
+      ? [{ ...range, text }]
       : inThousands(text, parseSingleAmount(text, parse), !older).map((one) => ({
           ...one,
           amountMax: null,
+          text,
         }));
 
     return multiplier && MULTIPLIER.test(text)
