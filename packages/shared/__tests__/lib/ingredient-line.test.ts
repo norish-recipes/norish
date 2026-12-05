@@ -242,11 +242,32 @@ describe("a multiplier sign after the amount", () => {
     ["2 X eggs", 2, "eggs"],
     ["2× eggs", 2, "eggs"],
     ["2 × eggs", 2, "eggs"],
-    ["2x 400 g tins tomatoes", 2, "400 g tins tomatoes"],
-    ["2 x 400 g tins tomatoes", 2, "400 g tins tomatoes"],
   ])("drops it from %j", (text, amount, name) => {
     expect(parseIngredientLine(text, units)).toEqual({ amount, amountMax: null, unit: null, name });
     expect(parseGroceryLine(text, units)).toEqual({ amount, unit: null, name });
+  });
+
+  it.each([
+    ["2x 400 g tins tomatoes", "x 400 g tins tomatoes"],
+    ["2 x 400 g tins tomatoes", "x 400 g tins tomatoes"],
+    ["2 × 1 l milk", "× 1 l milk"],
+  ])("keeps it before a digit: %j", (text, name) => {
+    expect(parseIngredientLine(text, units)).toEqual({
+      amount: 2,
+      amountMax: null,
+      unit: null,
+      name,
+    });
+    expect(parseGroceryLine(text, units)).toEqual({ amount: 2, unit: null, name });
+  });
+
+  it("keeps it before a digit after a range", () => {
+    expect(parseIngredientLine("2-3 x 400 g tins", units)).toEqual({
+      amount: 2,
+      amountMax: 3,
+      unit: null,
+      name: "x 400 g tins",
+    });
   });
 
   it("drops it after a range", () => {
