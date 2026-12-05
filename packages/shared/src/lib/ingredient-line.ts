@@ -380,6 +380,9 @@ function parseTexts(input: readonly string[], units: UnitsMap, older = false): P
   const flatUnits = flattenForLibrary(units);
   const multiWordUnits = collectMultiWordUnits(units);
   const parse = (text: string) => parseLine(text, flatUnits, multiWordUnits, !older);
+  // A map that spells a unit "x" reads "2 x" as that unit.
+  const multiplier =
+    !older && !["x", "×"].some((sign) => Object.hasOwn(units, normalizeUnit(sign, units)));
 
   return withoutListMarkers(lines).flatMap((text) => {
     if (!text) return [];
@@ -389,7 +392,7 @@ function parseTexts(input: readonly string[], units: UnitsMap, older = false): P
       ? [range]
       : parseSingleAmount(text, parse).map((one) => ({ ...one, amountMax: null }));
 
-    return !older && MULTIPLIER.test(text)
+    return multiplier && MULTIPLIER.test(text)
       ? parsed.map((one) => ({ ...one, description: one.description.replace(/^[x×]\s+/i, "") }))
       : parsed;
   });
@@ -551,7 +554,7 @@ const TRAILING_WORD_RANGE = new RegExp(`^${RANGE_WORD_SEP}${AMOUNT}`, "iu");
 
 /** "2x eggs", "2 × 400 g tins": an amount, then a multiplier sign that is no part of the food. */
 const MULTIPLIER = new RegExp(
-  `^${AMOUNT}(?:(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})${AMOUNT})? ?[x×]\\s`,
+  `^${AMOUNT}(?:(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})${AMOUNT})? ?[x×]\\s+[\\p{L}\\d(]`,
   "iu"
 );
 

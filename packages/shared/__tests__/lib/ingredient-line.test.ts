@@ -254,8 +254,22 @@ describe("a multiplier sign after the amount", () => {
     ["2 x-large eggs", "x-large eggs"],
     ["1 xylitol", "xylitol"],
     ["2 XO sauce", "XO sauce"],
+    ["2 x #1 beans", "x #1 beans"],
   ])("keeps a word that starts with x: %j", (text, name) => {
     expect(parseIngredientLine(text, units)?.name).toBe(name);
+  });
+
+  it("keeps it where the map spells a unit x", () => {
+    const withX: UnitsMap = {
+      ...units,
+      piece: { ...units.piece!, alternates: [...units.piece!.alternates, "x"] },
+    };
+
+    expect(parseIngredientLine("2 x eggs", withX)).toMatchObject({ unit: "piece", name: "eggs" });
+    expect(parseIngredientLine("2 x x eggs", withX)).toMatchObject({
+      unit: "piece",
+      name: "x eggs",
+    });
   });
 });
 
