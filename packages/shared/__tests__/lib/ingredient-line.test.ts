@@ -495,6 +495,9 @@ describe("a comma-decimal list", () => {
   it.each([
     ["1.000 EL Öl", 1000],
     ["1.250 Eier", 1250],
+    ["1.000 × M Eier", 1000],
+    ["1.000 x M Eier", 1000],
+    ["1.000 (bio) Eier", 1000],
     ["1,125 g Mehl", 1.125],
     ["1,250 kg Kartoffeln", 1.25],
     ["1.125 g Safran", 1.125],

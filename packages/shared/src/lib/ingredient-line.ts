@@ -585,8 +585,11 @@ function parseLine(
   return restored.map((ingredient) => withEveryWord(ingredient, normalizedLine, text));
 }
 
+/** What may follow an amount and open the rest of a line: a letter, "(" or a multiplier sign. */
+const NAME_START = "\\p{L}(×";
+
 /** A leading amount with one mark before three digits, before its unit: "1,000 g", "1.250 ml". */
-const MARKED_THOUSAND = /^([1-9]\d{0,2}[.,]\d{3})(?=\s*\p{L})/u;
+const MARKED_THOUSAND = new RegExp(`^([1-9]\\d{0,2}[.,]\\d{3})(?=\\s*[${NAME_START}])`, "u");
 
 /** The units a comma thousand is read in outside a comma-decimal list; in any other a decimal. */
 const THOUSAND_UNITS = new Set(["gram", "milliliter", "milligram"]);
@@ -664,7 +667,7 @@ const rangeOpener = (opens: string) =>
 
 /** A range before a letter or "("; and one where a multiplier sign opens the name as a letter does. */
 const RANGE_OPENER = rangeOpener("\\p{L}(");
-const RANGE_OPENER_BEFORE_SIGN = rangeOpener("\\p{L}(×");
+const RANGE_OPENER_BEFORE_SIGN = rangeOpener(NAME_START);
 
 /** A number as a line opens with, whole: "1,5", "1.000", "1.5.2"; never one before "/" or ":". */
 const LEADING_NUMBER = `\\d+(?:[.,]\\d+)*(?![\\d/:${VULGAR_FRACTIONS}]|[.,]\\d)`;
