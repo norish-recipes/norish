@@ -486,15 +486,14 @@ describe("a list's decimal mark", () => {
   });
 
   it.each([
-    [undefined, "2-1 EL Öl", "-1 EL Öl"],
-    [undefined, "1,500-1,000 g Mehl", "-1,000 g Mehl"],
-    [",", "2.000-1.000 g Mehl", "-1.000 g Mehl"],
-  ] as const)("with %j, keeps %j a single amount with the rest as written", (mark, text, name) => {
-    expect(parseIngredientLine(text, units, mark)).toMatchObject({
-      amountMax: null,
-      unit: null,
-      name,
-    });
+    [undefined, "2-1 EL Öl", 2, "tablespoon", "Öl"],
+    [",", "2-1 EL Öl", 2, "tablespoon", "Öl"],
+    [undefined, "1,500-1,000 g Mehl", 1.5, "gram", "Mehl"],
+    [".", "2.5-1.000 g Mehl", 2.5, "gram", "Mehl"],
+    [",", "2.000-1.000 g Mehl", 2000, "gram", "Mehl"],
+    [",", "1.250–½ cups Salz", 1250, "cup", "Salz"],
+  ] as const)("with %j, reads falling %j as one amount", (mark, text, amount, unit, name) => {
+    expect(parseIngredientLine(text, units, mark)).toEqual({ amount, amountMax: null, unit, name });
   });
 });
 
