@@ -981,6 +981,31 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     expect(await caloriesOf(recipe.id)).toBe(0);
   });
 
+  it("copies no share to a line that reads one food where it read two, total never rising", async () => {
+    const recipe = await createTestRecipe(userId);
+    const row = await insertTestRecipeLine(
+      {
+        recipeId: recipe.id,
+        amount: "1.000",
+        unit: null,
+        name: "EL Zucker",
+        order: "0",
+        joined: "together",
+      },
+      [(await aliasOf("Milch")).id, (await aliasOf("Zucker")).id]
+    );
+    const [milkKey, sugarKey] = (await nutritionLinesNow(recipe.id)).map(lineKey);
+
+    await estimate(recipe.id, [share(milkKey!, 10), share(sugarKey!, 20)]);
+    expect(await caloriesOf(recipe.id)).toBe(30);
+
+    await upgradeRecipeLines();
+
+    expect((await testLineFoodNames(row.id)).map((one) => one.spelling)).toEqual(["Zucker"]);
+    expect(await sharesOf(recipe.id)).toEqual([]);
+    expect(await caloriesOf(recipe.id)).toBe(0);
+  });
+
   it("creates no share where none was stored, and lets an existing share under the new key win", async () => {
     const bare = await createTestRecipe(userId);
     const kept = await createTestRecipe(userId);
