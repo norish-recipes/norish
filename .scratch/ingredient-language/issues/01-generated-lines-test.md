@@ -17,9 +17,8 @@
 
 ## Comments
 
-- 993 snapshot lines (788 texts, the rest stored lines): a parse costs ~2 ms, so unit spellings are chosen by a hash of the spelling (lowest 3 per unit, 8 per language, a tenth of the multi-word/dotted ones); adding one spelling moves 0-1 lines.
-- Generation is pure: each call builds its own state, each shape family draws from its own seeded stream.
-- The `seedIngredientRows` rule is `packages/shared-react/__tests__/recipes/generated-lines.test.ts`, through shared's `./__tests__/*` export; both round trips run on every line.
-- One exemption: a text with three amounts joined by range words ("1 or 2 or 3 EL Öl") skips the round trips; its third amount reads as a range written back.
-- `fromOlderRelease` rules: amount kept, a recovered upper amount is the remnant's decimal and above the amount, a set unit is a map id, a second run changes nothing.
-- Update the fixture with `pnpm --filter @norish/shared exec vitest run -u __tests__/lib/generated-lines.test.ts`.
+- ~1000 snapshot lines; unit spellings chosen by hash (3 per unit, 8 per language), so one more spelling moves 0-1 lines. Update with `pnpm --filter @norish/shared exec vitest run -u __tests__/lib/generated-lines.test.ts`.
+- Round trips (`seedIngredientRows` both modes in shared-react, `formatEditableIngredient` here) compare amount, upper amount, unit and name; only a typed zero ("0 EL Öl") is left out.
+- The multiplier sign stays before a digit, before a range ("2 x à 200 g") and after a zero amount; three amounts joined by range words keep every word.
+- Open: a stored line with no amount and a non-vague unit (57 of 70 ids, e.g. "g Salz") reads back without its unit; the test is uncommitted in `shared-react/__tests__/recipes/unit-only-lines.test.ts`.
+- Open: the round trip cannot catch "drop the sign before a digit": that reading is self-consistent, so only the snapshot shows it.
