@@ -413,6 +413,7 @@ function resolveUnitName(ing: MealieIngredient, unitsMap: Map<string, MealieUnit
 type MealieLine = {
   name: string;
   amount: number | null;
+  amountMax?: number | null;
   unit: string | null;
   /** The food the line resolves from, when Mealie named one */
   foodText?: string;
@@ -450,6 +451,7 @@ function readMealieLine(
     return {
       name: line?.name.trim() || text,
       amount: line?.amount ?? null,
+      amountMax: line?.amountMax ?? null,
       unit: line?.unit ?? null,
       referenceId,
     };

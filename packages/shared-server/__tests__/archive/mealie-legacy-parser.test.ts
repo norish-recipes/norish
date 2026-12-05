@@ -347,6 +347,26 @@ describe("Mealie Legacy Parser", () => {
       expect(dto.recipeIngredients![1].unit).toBe("tablespoon");
     });
 
+    it("keeps a range's upper amount", async () => {
+      const [row] = createLegacyRecipe().recipe_ingredient!;
+      const recipe = createLegacyRecipe({
+        recipe_ingredient: [{ ...row!, note: "1-2 EL Olivenöl", display: "1-2 EL Olivenöl" }],
+      });
+      const dto = await parseMealieLegacyRecipeToDTO(
+        recipe,
+        "123e4567-e89b-42d3-a456-426614174000",
+        undefined,
+        BUILT_IN_CATEGORIES
+      );
+
+      expect(dto.recipeIngredients![0]).toMatchObject({
+        ingredientName: "Olivenöl",
+        amount: 1,
+        amountMax: 2,
+        unit: "tablespoon",
+      });
+    });
+
     it("maps instructions preserving order", async () => {
       const recipe = createLegacyRecipe();
       const dto = await parseMealieLegacyRecipeToDTO(

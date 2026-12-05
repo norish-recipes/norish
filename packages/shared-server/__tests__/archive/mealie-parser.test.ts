@@ -324,12 +324,13 @@ describe("Mealie Parser", () => {
       );
 
       expect(
-        dto.recipeIngredients!.map(({ amount, unit, ingredientName }) => ({
+        dto.recipeIngredients!.map(({ amount, amountMax, unit, ingredientName }) => ({
           amount,
+          amountMax,
           unit,
           name: ingredientName,
         }))
-      ).toEqual(GOLDEN_LINES.map(({ line: { amountMax: _, ...line } }) => line));
+      ).toEqual(GOLDEN_LINES.map(({ line }) => line));
     });
 
     it("reads a structured unit through the units map before it votes", async () => {
