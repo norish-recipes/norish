@@ -142,14 +142,19 @@ export function parseIngredientLine(text: string, units: UnitsMap): IngredientLi
 }
 
 /** Whether the lines' leading amounts show a comma decimal and no dot decimal. A dot one only
- * cancels, so any reads as one: a time or a date too ("1.30 h"). */
+ * cancels, so any dot in a leading quantity reads as one: a time or a date too ("1.30 h"). */
 function writesCommaDecimals(lines: readonly string[]): boolean {
   let comma = false;
 
   for (const text of withoutListMarkers(lines.flatMap((line) => line.split(/\r?\n/)))) {
     const ends = (LEADING_NUMBERS.exec(text)?.slice(1) ?? []).filter((end) => end != null);
 
-    if (DOT_AT_START.test(text) || ends.some((end) => end.includes(".") && SHOWS_MARK.test(end))) {
+    const quantity = LEADING_QUANTITY.exec(text)![0];
+
+    if (
+      DOT_DECIMAL.test(quantity) ||
+      ends.some((end) => end.includes(".") && SHOWS_MARK.test(end))
+    ) {
       return false;
     }
     comma ||= ends.some((end) => end.includes(",") && SHOWS_MARK.test(end));
@@ -640,7 +645,8 @@ const RANGE_WORDS = [
 ].sort((a, b) => b.length - a.length);
 
 /** Dash-like characters and tildes joining two leading amounts into a range. */
-const RANGE_DASH_SEP = "\\s*[-\\u2010-\\u2014\\u2212~\\u301C]\\s*";
+const DASHES = "\\-\\u2010-\\u2014\\u2212~\\u301C";
+const RANGE_DASH_SEP = `\\s*[${DASHES}]\\s*`;
 
 /** Language range words joining two leading amounts, with whitespace on both sides. */
 const RANGE_WORD_SEP = `\\s+(?:${RANGE_WORDS.map(escapeRegExp).join("|")})\\s+`;
@@ -672,8 +678,11 @@ const LEADING_NUMBERS = new RegExp(
 /** A number that shows its decimal mark: one or two digits after it, or a lone zero before it. */
 const SHOWS_MARK = /^(?:0[.,]\d+|\d+[.,]\d\d?)$/;
 
-/** A line opening with a dot and one or two digits, or a zero and a dot: "1.30 h", "3.5% Milch". */
-const DOT_AT_START = /^(?:\d*\.\d\d?(?!\d)|0\.\d)/;
+/** A line's leading quantity: the digits, marks, fractions, dashes and spaces before a letter. */
+const LEADING_QUANTITY = new RegExp(`^[\\d\\s.,/:${VULGAR_FRACTIONS}${DASHES}]*`, "u");
+
+/** A dot before one or two digits, or after a lone zero or no digit: "1.30", "1,000.5", ".5". */
+const DOT_DECIMAL = /\.\d\d?(?!\d)|(?<!\d)0?\.\d/;
 
 /** A range word right after a leading amount ("1,000 bis 2 g"). */
 const RANGE_WORD_AFTER = new RegExp(`^${RANGE_WORD_SEP}`, "iu");

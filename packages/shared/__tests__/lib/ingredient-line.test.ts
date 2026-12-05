@@ -469,6 +469,11 @@ describe("a comma-decimal list", () => {
     [["0,5 l Milch", "2.5cm Ingwer"], 1],
     [["0,5 l Milch", "0.125 l Sahne"], 1],
     [["0,5 l Milch", "1-1.5 kg Mehl"], 1],
+    [["0,5 l Milch", "1/2-1.5 cups milk"], 1],
+    [["0,5 l Milch", "½-1.5 kg Mehl"], 1],
+    [["0,5 l Milch", "1 1/2 - 2.25 cups milk"], 1],
+    [["0,5 l Milch", "1,000.5 g Salz"], 1],
+    [["0,5 l Milch", ".5 l Sahne"], 1],
   ])("beside %j, reads 1.000 g as %j", (lines, amount) => {
     expect(flour(lines)).toBe(amount);
   });
@@ -496,6 +501,17 @@ describe("a comma-decimal list", () => {
     ["236.588 ml Wasser", 236.588],
   ])("reads %j as %j", (text, amount) => {
     expect(inCommaList(text)?.amount).toBe(amount);
+  });
+
+  it("reads every line as alone where a dot decimal stands anywhere in a leading amount", () => {
+    for (const lines of [
+      ["1/2-1.5 cups milk", "1,5 tsp salt", "1,000 g flour"],
+      ["½-1.5 kg Mehl", "0,5 l Milch", "1.000 g Zucker"],
+    ]) {
+      expect(parseIngredientLines(lines, units)).toEqual(
+        lines.map((line) => parseIngredientLine(line, units))
+      );
+    }
   });
 
   it("reads a dot-decimal list's comma thousand as today", () => {
