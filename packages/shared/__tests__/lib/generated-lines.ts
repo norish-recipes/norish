@@ -1,16 +1,15 @@
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import defaultUnits from "@norish/config/units.default.json";
+import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
 import { RANGE_WORDS_BY_LANGUAGE } from "@norish/shared/lib/range-words";
 import { unitSpellings } from "@norish/shared/lib/unit-localization";
 
-const units = defaultUnits as UnitsMap;
+const defaults = defaultUnits as UnitsMap;
 
-/** A line of text and the language its words are in; `nameRule` is false where the text itself
- * puts a unit word at the front of the name. */
+/** A line of text and the language its words are in. */
 export interface GeneratedText {
   text: string;
   lang: string;
-  nameRule: boolean;
 }
 
 /** A stored line as an older release wrote it. */
@@ -21,7 +20,16 @@ export interface GeneratedStored {
   name: string;
 }
 
-/** A seeded generator (mulberry32): the same lines on every run. */
+/** A stable 32-bit hash (FNV-1a) of a text. */
+function hash(text: string): number {
+  let h = 0x811c9dc5;
+
+  for (const char of text) h = Math.imul(h ^ char.codePointAt(0)!, 0x01000193);
+
+  return h >>> 0;
+}
+
+/** A seeded generator (mulberry32): the same numbers for the same seed. */
 function seeded(seed: number) {
   let state = seed;
 
@@ -35,10 +43,19 @@ function seeded(seed: number) {
   };
 }
 
-const random = seeded(20261205);
-const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!;
-const sample = <T>(items: readonly T[], count: number): T[] =>
-  Array.from({ length: Math.min(count, items.length) }, () => pick(items));
+/** Picks from one shape family's own stream, so a family's change moves only its own lines. */
+function family(seed: number, name: string) {
+  const random = seeded(hash(`${seed}:${name}`));
+  const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!;
+
+  return {
+    pick,
+    sample: <T>(items: readonly T[], count: number): T[] =>
+      Array.from({ length: Math.min(count, items.length) }, () => pick(items)),
+  };
+}
+
+const SEED = 20261205;
 
 /** A food in each language of the units map, none of them a unit word. */
 export const FOODS: Readonly<Record<string, string>> = {
@@ -65,8 +82,8 @@ export const FOODS: Readonly<Record<string, string>> = {
 /** Every way an amount is written: comma and dot numbers of every shape, fractions, mixed numbers. */
 const AMOUNTS = [
   "1", "2", "10", "00", "0,5", "0.5", ".5", "1,5", "2.5", "0,125", "0.125", "1,000", "1.000",
-  "10,000", "1,0000", "887,054", "1,000.5", "1.000,5", "1,250", "1/2", "3/4", "1 1/2", "2 3/4",
-  "10/15", "½", "1½", "¾", "⅛", "2 ½",
+  "10,000", "1,0000", "887,054", "887.054", "236.588", "1.125", "1,000.5", "1.000,5", "1,250",
+  "1/2", "3/4", "1 1/2", "2 3/4", "10/15", "½", "1½", "1⅛", "¾", "⅛", "2 ½",
 ]; // prettier-ignore
 
 /** Ends of a range, mixed shapes and an upper end below the lower one among them. */
@@ -86,72 +103,97 @@ const DASHES = ["-", "–", "—", "~", "−", "‐", "〜"];
 const RANGE_WORDS = [...new Set(Object.values(RANGE_WORDS_BY_LANGUAGE).flat())];
 const KEY_UNITS = ["g", "kg", "EL"];
 
+/** A name that opens with a range word and a number ("or 3 EL Öl"). */
+export const RANGE_THEN_NUMBER = new RegExp(`^(?:${RANGE_WORDS.join("|")})\\s+\\d`, "iu");
+
+/** A text with three amounts joined by range words ("1 or 2 or 3 EL Öl"): only its first two are
+ * a range, so the third stays in the name and reads as a range when written back. */
+export const THREE_AMOUNTS = new RegExp(
+  `^\\d+\\s+(?:${RANGE_WORDS.join("|")})\\s+\\d+\\s+(?:${RANGE_WORDS.join("|")})\\s+\\d`,
+  "iu"
+);
+
+const parsed = new Map<string, ReturnType<typeof parseIngredientLine>>();
+
+/** A text's parse with the default units, once: each costs about 2 ms. */
+export const parse = (text: string) =>
+  parsed.get(text) ?? parsed.set(text, parseIngredientLine(text, defaults)).get(text)!;
+
 /** The language a unit spelling belongs to: the locale of its short or plural form, else English. */
-function localeOfSpelling(spelling: string, id: string): string {
+function localeOfSpelling(units: UnitsMap, spelling: string, id: string): string {
   const unit = units[id]!;
   const form = [...(unit.short ?? []), ...(unit.plural ?? [])].find((f) => f?.name === spelling);
 
   return form?.locale ?? "en";
 }
 
-/** Every generated line of text, sorted and without repeats. */
-export function generateTexts(): GeneratedText[] {
-  const out: GeneratedText[] = [];
-  const add = (text: string, lang = "en", nameRule = true) => out.push({ text, lang, nameRule });
+/** The `count` items with the lowest hash: a stable choice that one more item barely moves. */
+const lowestHashes = <T extends { spelling: string }>(items: T[], count: number) =>
+  [...items].sort((a, b) => hash(a.spelling) - hash(b.spelling)).slice(0, count);
 
-  // Spellings of the map, sampled: three per unit, eight per language, a tenth of the multi-word
-  // and dotted ones. Parsing costs about 2 ms a line, so the whole map does not fit in the run.
+/** Every generated line of text, sorted and without repeats. */
+export function generateTexts(units: UnitsMap = defaults, seed = SEED): GeneratedText[] {
+  const out: GeneratedText[] = [];
+  const add = (text: string, lang = "en") => out.push({ text, lang });
+
+  // Spellings of the map, by hash: three per unit, eight per language, a tenth of the multi-word and
+  // dotted ones. Parsing costs about 2 ms a line, so the whole map does not fit in the run.
   const all = Object.entries(units).flatMap(([id, unit]) =>
     [...new Set(unitSpellings(id, unit))].map((spelling) => ({
       id,
       spelling,
-      lang: localeOfSpelling(spelling, id),
+      lang: localeOfSpelling(units, spelling, id),
     }))
   );
-  const chosen = [
+  const chosen = new Set([
     ...Object.keys(units).flatMap((id) =>
-      sample(
+      lowestHashes(
         all.filter((one) => one.id === id),
         3
       )
     ),
     ...Object.keys(FOODS).flatMap((lang) =>
-      sample(
+      lowestHashes(
         all.filter((one) => one.lang === lang),
         8
       )
     ),
-    ...all.filter(({ spelling }) => /[\s.]/.test(spelling) && random() < 0.1),
-  ];
+    ...all.filter(({ spelling }) => /[\s.]/.test(spelling) && hash(spelling) % 10 === 0),
+  ]);
 
-  for (const { spelling, lang } of chosen)
-    add(`${pick(AMOUNTS)} ${spelling} ${FOODS[lang] ?? FOODS.en}`, lang);
+  for (const { spelling, lang } of chosen) {
+    const amount = AMOUNTS[hash(`${seed}:${spelling}`) % AMOUNTS.length]!;
+
+    add(`${amount} ${spelling} ${FOODS[lang] ?? FOODS.en}`, lang);
+  }
   // Every amount shape before the units that decide how a comma reads.
   for (const unit of KEY_UNITS) for (const amount of AMOUNTS) add(`${amount} ${unit} Mehl`, "de");
   for (const amount of AMOUNTS) add(`${amount} eggs`);
   for (const amount of AMOUNTS) add(`${amount}g flour`);
   // Ranges with every separator and every language's range word, then mixed shaped ends.
+  const ranges = family(seed, "ranges");
   const seps = [
     ...DASHES.flatMap((d) => [d, ` ${d} `, ` ${d}`]),
     ...RANGE_WORDS.map((w) => ` ${w} `),
   ];
 
-  const sampled = (n: number) => Array.from({ length: n }, () => pick(RANGE_PAIRS));
-
   for (const sep of seps) {
-    for (const [from, to] of sampled(3)) add(`${from}${sep}${to} g Mehl`, "de");
-    const [from, to] = pick(RANGE_PAIRS);
+    for (const [from, to] of ranges.sample(RANGE_PAIRS, 3)) add(`${from}${sep}${to} g Mehl`, "de");
+    const [from, to] = ranges.pick(RANGE_PAIRS);
 
     add(`${from}${sep}${to} eggs`);
   }
   for (const sep of ["-", " bis "]) {
     for (const [from, to] of RANGE_PAIRS) add(`${from}${sep}${to} EL Öl`, "de");
   }
-  for (const word of sample(RANGE_WORDS, 10)) add(`1 ${word} 2 ${word} 3 EL Öl`, "de");
-  for (const word of sample(RANGE_WORDS, 10)) add(`1,000 ${word} 2 g Mehl`, "de");
+  const words = family(seed, "range words");
+
+  for (const word of words.sample(RANGE_WORDS, 10)) add(`1 ${word} 2 ${word} 3 EL Öl`, "de");
+  for (const word of words.sample(RANGE_WORDS, 10)) add(`1,000 ${word} 2 g Mehl`, "de");
   add("1 or 2 or 3 EL Öl");
   add("1 bis 2 bis 3 EL Öl", "de");
   // A multiplier sign after an amount, then every kind of character.
+  const signs = family(seed, "multiplier");
   const followers = [
     "400 g tins", "eggs", "Eier", "(400 g) tins", "-large eggs", "x2", "2", "à soupe", "éclair",
     ".", "ü", "Ö", "€", "#", "%", "/", "300", "g Mehl", "EL Öl",
@@ -159,28 +201,22 @@ export function generateTexts(): GeneratedText[] {
 
   for (const next of followers) {
     for (const sign of ["x", "X", "×"]) {
-      for (let again = 0; again < 1; again++) {
-        add(
-          `${pick(["2", "1,5", "1/2", "2-3", "1 bis 2"])}${pick(["", " "])}${sign} ${next}`,
-          "en",
-          !/^(g Mehl|EL Öl)$/.test(next)
-        );
-      }
+      add(
+        `${signs.pick(["2", "1,5", "1/2", "2-3", "1 bis 2"])}${signs.pick(["", " "])}${sign} ${next}`
+      );
     }
   }
   // "c." and "fl. oz." as the units they are or the start of one, then words of four languages.
+  const c = family(seed, "c.");
   const cWords: Record<string, string[]> = {
     fr: ["à soupe", "à café", "à s. de sucre", "à c. de sel", "de farine", "à soupe de farine"],
     pt: ["de sopa", "de chá", "de açúcar", "colher", "de sopa de açúcar"],
-    es: ["de azúcar", "de harina", "sopera", "de sopa"],
+    es: ["de azúcar", "de harina", "sopera", "de sopa", "de café", "de café molido"],
     it: ["di zucchero", "di farina", "di sale", "da tè"],
   };
 
-  for (const [lang, words] of Object.entries(cWords)) {
-    for (const word of words) {
-      for (let again = 0; again < 1; again++)
-        add(`${pick(["1", "2", "1/2", "1,5"])} c. ${word}`, lang);
-    }
+  for (const [lang, cs] of Object.entries(cWords)) {
+    for (const word of cs) add(`${c.pick(["1", "2", "1/2", "1,5"])} c. ${word}`, lang);
   }
   for (const text of [
     "2 fl. oz. bourbon",
@@ -192,6 +228,7 @@ export function generateTexts(): GeneratedText[] {
     add(text, "fr");
   }
   // Headings, list markers, parentheses, and units written in the middle or not at all.
+  const markers = family(seed, "list markers");
   const headings = [
     "# Sauce", "## SAUCE", "### Für den Teig", "For the sauce:", "FOR SERVING:", "Für den Teig:",
     "INGREDIENTI per 12 persone:", "Per decorare:", "For serving: ice cream", "Pour la sauce",
@@ -209,7 +246,7 @@ export function generateTexts(): GeneratedText[] {
   ];
 
   for (const marker of ["• ", "●", "- ", "* ", "– ", "— ", "⚫", "·", " ▪ ", "•⚫", "#", "# "]) {
-    for (const body of sample(bodies, 2)) add(`${marker}${body}`);
+    for (const body of markers.sample(bodies, 2)) add(`${marker}${body}`);
   }
   for (const heading of headings.slice(0, 6)) add(`- ${heading}`);
   for (const text of [
@@ -236,14 +273,13 @@ export function generateTexts(): GeneratedText[] {
     "1 kleine Zwiebel",
     "1 Fl. Wein",
     "-1,500 g Mehl",
-    "",
   ]) {
     add(text);
   }
   const seen = new Set<string>();
 
   return out
-    .filter(({ text }) => text && !seen.has(text) && seen.add(text))
+    .filter(({ text }) => !seen.has(text) && seen.add(text))
     .sort((a, b) => (a.text < b.text ? -1 : a.text > b.text ? 1 : 0));
 }
 
@@ -253,12 +289,15 @@ const NAMES = [
   "g of Mehl", "EL TL Salz", "kg", "cup 2% milk", "tbsp. butter", "g #foo", "Fl. Wein", "lt Milch",
   "x Eier", "1,000 g Mehl", "-1.500 g Mehl", "Mehl", "flour", "# Sauce", "EL", "- 1 g", "-2EL Öl",
   "tot 2 el bloem", "bis 1,5 kg Mehl", "Salz\nPfeffer", "(14-oz) can tomatoes", "-500g Mehl",
+  "-2,5 g Mehl", "bis 1.250 kg Mehl", "-1,5 EL Öl", "à 0,5 l lait",
 ]; // prettier-ignore
 
-/** Stored lines as an older release wrote them, in their old shapes. */
-export function generateStored(): GeneratedStored[] {
+/** Stored lines as an older release wrote them: names with a unit or a range's remnant at the
+ * front, under every shape of stored amount, including one below the remnant's number. */
+export function generateStored(units: UnitsMap = defaults, seed = SEED): GeneratedStored[] {
   const out: GeneratedStored[] = [];
-  const amounts = [
+  const amounts = family(seed, "stored");
+  const shapes = [
     0,
     0.5,
     1,
@@ -275,8 +314,10 @@ export function generateStored(): GeneratedStored[] {
     null,
   ];
 
-  for (const name of NAMES)
-    for (let n = 0; n < 2; n++) out.push({ amount: pick(amounts), unit: null, name });
+  for (const name of NAMES) {
+    out.push({ amount: 1, unit: null, name });
+    for (const amount of amounts.sample(shapes, 2)) out.push({ amount, unit: null, name });
+  }
   for (const unit of [
     "el",
     "EL",
@@ -292,16 +333,14 @@ export function generateStored(): GeneratedStored[] {
   ]) {
     for (const name of ["Mehl", "Salz", "EL Mehl"]) out.push({ amount: 2, unit, name });
   }
-  // A unit spelling of the map at the front of a name, every 100th one.
+  // A unit spelling of the map at the front of a name, one in a hundred by hash.
   const spellings = Object.entries(units).flatMap(([id, unit]) => [
     ...new Set(unitSpellings(id, unit)),
   ]);
 
-  for (const [at, spelling] of spellings.entries()) {
-    if (at % 100 === 0) {
-      out.push({ amount: 1, unit: null, name: `${spelling} Mehl` });
-      out.push({ amount: null, unit: null, name: `${spelling} Salz` });
-    }
+  for (const spelling of spellings.filter((one) => hash(one) % 100 === 0)) {
+    out.push({ amount: 1, unit: null, name: `${spelling} Mehl` });
+    out.push({ amount: null, unit: null, name: `${spelling} Salz` });
   }
   out.push({ amount: 1, amountMax: 2, unit: null, name: "EL Öl" });
 

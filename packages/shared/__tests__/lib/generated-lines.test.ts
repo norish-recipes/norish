@@ -6,12 +6,19 @@ import { formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
 import {
   fromOlderRelease,
   parseGroceryLine,
-  parseIngredientLine,
+  withoutListMarkers,
 } from "@norish/shared/lib/ingredient-line";
 import { RANGE_WORDS_BY_LANGUAGE } from "@norish/shared/lib/range-words";
 import { formatUnit, normalizeUnit } from "@norish/shared/lib/unit-localization";
 
-import { FOODS, generateStored, generateTexts } from "./generated-lines";
+import {
+  FOODS,
+  generateStored,
+  generateTexts,
+  parse,
+  RANGE_THEN_NUMBER,
+  THREE_AMOUNTS,
+} from "./generated-lines";
 
 // The fixture holds today's readings. After a change that moves one on purpose, regenerate with
 // `pnpm --filter @norish/shared exec vitest run -u __tests__/lib/generated-lines.test.ts`.
@@ -20,10 +27,7 @@ const SNAPSHOT = "./generated-lines.snapshot.jsonl";
 const units = defaultUnits as UnitsMap;
 const texts = generateTexts();
 const stored = generateStored();
-const cache = new Map<string, ReturnType<typeof parseIngredientLine>>();
 const groceryCache = new Map<string, ReturnType<typeof parseGroceryLine>>();
-const parse = (text: string) =>
-  cache.get(text) ?? cache.set(text, parseIngredientLine(text, units)).get(text)!;
 const parseGrocery = (text: string) =>
   groceryCache.get(text) ?? groceryCache.set(text, parseGroceryLine(text, units)).get(text)!;
 const read = texts.map((generated) => ({
@@ -38,30 +42,33 @@ const lineJson = (
   line: { amount: unknown; amountMax?: unknown; unit: unknown; name: unknown } | null
 ) => line && json([line.amount, line.amountMax ?? null, line.unit, line.name]);
 const isUnitWord = (word: string) => Object.hasOwn(units, normalizeUnit(word, units));
-// A name that opens with a range word and a number ("or 3 EL Öl") reads as a range written back.
-const RANGE_THEN_NUMBER = new RegExp(
-  `^(?:${Object.values(RANGE_WORDS_BY_LANGUAGE).flat().join("|")})\\s+\\d`,
+/** A range's remnant at the front of a stored name ("-1,500 g", "bis 2 EL") and its number. */
+const REMNANT = new RegExp(
+  `^(?:[-–—~−‐〜]|(?:${Object.values(RANGE_WORDS_BY_LANGUAGE).flat().join("|")})\\s)\\s*(\\d+(?:[.,]\\d+)?)`,
   "iu"
 );
-const LIST_MARKER = /^(?:[•●○◦▪■□◆◇‣⁃∙·⚫*–—-]\s*)+/u;
 
 describe("generated lines", () => {
   it("covers the shapes the reviewers' generators found bugs with", () => {
     expect(read.length + out.length).toBeLessThan(1500);
     for (const food of Object.values(FOODS)) expect(isUnitWord(food)).toBe(false);
-    for (const text of ["1,000 g Mehl", "1.000 g Mehl", "887,054 g Mehl", "1 c. à s. huile"]) {
+    for (const text of ["1,000 g Mehl", "1.000 g Mehl", "887,054 g Mehl", "1⅛ g Mehl"]) {
       expect(texts.some((t) => t.text === text)).toBe(true);
     }
     expect(new Set(texts.map((t) => t.lang)).size).toBe(Object.keys(FOODS).length);
     expect(texts.some((t) => /\d ?[xX×] /.test(t.text))).toBe(true);
   });
 
+  it("generates the same lines on every call", () => {
+    expect(generateTexts()).toEqual(texts);
+    expect(generateStored()).toEqual(stored);
+  });
+
   it("text the grocery editor writes back parses to the same amount", () => {
     const failures: string[] = [];
 
-    for (const [at, { text, lang, grocery }] of read.entries()) {
-      // Every third line: each parse costs about 2 ms.
-      if (at % 3 || !grocery || RANGE_THEN_NUMBER.test(grocery.name)) continue;
+    for (const { text, lang, grocery } of read) {
+      if (!grocery || (THREE_AMOUNTS.test(text) && RANGE_THEN_NUMBER.test(grocery.name))) continue;
       const edited = formatEditableIngredient(grocery, (unit, amount) =>
         formatUnit(unit, lang, units, amount)
       );
@@ -79,23 +86,42 @@ describe("generated lines", () => {
   it("a name never starts with a unit word the units map knows", () => {
     const failures: string[] = [];
 
-    for (const { text, nameRule, line, grocery } of read) {
-      for (const parsed of nameRule ? [line, grocery] : []) {
+    for (const { text, line, grocery } of read) {
+      for (const parsed of [line, grocery]) {
         const first = parsed?.name.split(/\s+/)[0] ?? "";
 
-        if (first && !first.startsWith("(") && isUnitWord(first)) {
-          failures.push(`${json(text)} -> ${lineJson(parsed)}`);
-        }
+        if (first && isUnitWord(first)) failures.push(`${json(text)} -> ${lineJson(parsed)}`);
       }
     }
     expect(failures).toEqual([]);
   });
 
-  it("fromOlderRelease never changes a stored amount", () => {
+  it('reads "c. de café" as a cup, not a teaspoon', () => {
+    const cafe = read.filter(({ text }) => /\d c\. de café/.test(text));
+
+    expect(cafe.length).toBeGreaterThan(0);
+    for (const { line } of cafe) {
+      expect(line).toMatchObject({ unit: "cup", name: expect.stringMatching(/^de café/) });
+    }
+  });
+
+  it("fromOlderRelease keeps the amount, reads a remnant's number as a decimal and is done", () => {
     const failures = out
-      .filter(({ line, out: after }) => String(after.amount) !== String(line.amount))
+      .filter(({ line, out: after }) => {
+        const remnant = REMNANT.exec(line.name)?.[1];
+        const upper = remnant == null ? null : Number(remnant.replace(",", "."));
+        const recovered = after.amountMax != null && line.amountMax == null;
+
+        return (
+          String(after.amount) !== String(line.amount) ||
+          (recovered && (after.amountMax !== upper || !(upper! > Number(line.amount)))) ||
+          (after.unit !== line.unit && !Object.hasOwn(units, after.unit ?? "")) ||
+          json(fromOlderRelease(after, units)) !== json(after)
+        );
+      })
       .map(({ line, out: after }) => `${json(line)} -> ${json(after)}`);
 
+    expect(out.some(({ out: after }) => after.amountMax != null && after.amount === 1)).toBe(true);
     expect(failures).toEqual([]);
   });
 
@@ -103,7 +129,7 @@ describe("generated lines", () => {
     const failures = read
       .filter(
         ({ text, grocery }) =>
-          grocery?.name.startsWith("#") && !text.trim().replace(LIST_MARKER, "").startsWith("#")
+          grocery?.name.startsWith("#") && !withoutListMarkers([text])[0]!.startsWith("#")
       )
       .map(({ text, grocery }) => `${json(text)} -> ${lineJson(grocery)}`);
 
