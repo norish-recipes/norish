@@ -125,27 +125,6 @@ export function hasSteps(recipe: FullRecipeInsertDTO): boolean {
   return (recipe.steps?.length ?? 0) > 0;
 }
 
-export const debounce = <F extends (...args: any[]) => any>(func: F, waitFor: number = 300) => {
-  let timeout: ReturnType<typeof setTimeout> | null = null;
-
-  const debounced = (...args: Parameters<F>) => {
-    if (timeout) clearTimeout(timeout);
-    timeout = setTimeout(() => {
-      timeout = null;
-      func(...args);
-    }, waitFor);
-  };
-
-  (debounced as typeof debounced & { cancel: () => void }).cancel = () => {
-    if (timeout) {
-      clearTimeout(timeout);
-      timeout = null;
-    }
-  };
-
-  return debounced as typeof debounced & { cancel: () => void };
-};
-
 export function isUrl(str: string): boolean {
   return httpUrlSchema.safeParse(str).success;
 }
