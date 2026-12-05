@@ -476,11 +476,8 @@ export const STAND_IN_FOOD = "norishstandinfood";
 /** A range's end, or a leading amount, as a thousand; null where it is none. */
 type ThousandOf = (token: string, unit: string | null) => number | null;
 
-/**
- * Strip a leading "A sep B" range and parse "B rest" as a single-amount line, so a range's unit and
- * name are always what its upper-amount line parses to alone. Without `thousand` it is read as an
- * older release did; with `sign`, a multiplier sign after B opens the name ("2-3 × x2").
- */
+/** Strip a leading "A sep B" range and parse "B rest" alone, for its unit and name. Without
+ * `thousand` it reads as an older release did; with `sign`, a kept sign after B opens the name. */
 function parseLeadingRange(
   text: string,
   parse: (line: string) => Ingredient[],
@@ -642,17 +639,16 @@ const RANGE_WORD_SEP = `\\s+(?:${RANGE_WORDS.map(escapeRegExp).join("|")})\\s+`;
 const VULGAR_FRACTION = `[${VULGAR_FRACTIONS}]`;
 const AMOUNT = `(?:\\d+\\s+\\d+/\\d+|\\d+\\s*${VULGAR_FRACTION}|\\d+/\\d+|\\d+[.,]\\d+|\\.\\d+|\\d+|${VULGAR_FRACTION})`;
 
-/** Leading "A sep B" followed by optional whitespace and a letter or "(". */
-const RANGE_OPENER = new RegExp(
-  `^(${AMOUNT})(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})(${AMOUNT})(?=\\s*[\\p{L}(])`,
-  "iu"
-);
+/** Leading "A sep B" followed by optional whitespace and one of `opens`. */
+const rangeOpener = (opens: string) =>
+  new RegExp(
+    `^(${AMOUNT})(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})(${AMOUNT})(?=\\s*[${opens}])`,
+    "iu"
+  );
 
-/** `RANGE_OPENER`, where a multiplier sign after B opens the name as a letter does. */
-const RANGE_OPENER_BEFORE_SIGN = new RegExp(
-  `^(${AMOUNT})(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})(${AMOUNT})(?=\\s*[\\p{L}(×])`,
-  "iu"
-);
+/** A range before a letter or "("; and one where a multiplier sign opens the name as a letter does. */
+const RANGE_OPENER = rangeOpener("\\p{L}(");
+const RANGE_OPENER_BEFORE_SIGN = rangeOpener("\\p{L}(×");
 
 /** A number as a line opens with, whole: "1,5", "1.000", "1.5.2"; never one before "/" or ":". */
 const LEADING_NUMBER = `\\d+(?:[.,]\\d+)*(?![\\d/:${VULGAR_FRACTIONS}]|[.,]\\d)`;
