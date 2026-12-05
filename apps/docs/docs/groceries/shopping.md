@@ -44,7 +44,6 @@ In **Manage Stores**, paste the shop's homepage or a search page into
 
 ![A shop link and the search address derived from it](/img/screenshots/groceries-store-link.png)
 
-
 ## Clearing your groceries
 
 Choose **Clear list** from the list menu to empty the list. To empty just

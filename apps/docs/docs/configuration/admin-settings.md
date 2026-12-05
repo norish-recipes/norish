@@ -8,7 +8,6 @@ description: What the server owner and admins can change from the app.
 
 Open **Settings**, then **Admin**. A badge marks settings that require a restart.
 
-
 ## Ingredient words
 
 In admin settings, open **Content detection**, then **Ingredient words**.
