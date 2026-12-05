@@ -1,7 +1,7 @@
 import type { UnitsMap } from "@norish/config/zod/server-config";
 
 import type { LineWithFoods } from "./line-foods";
-import { parseEditedGroceryLine, STAND_IN_FOOD } from "./ingredient-line";
+import { parseEditedGroceryLine, STAND_IN_FOOD, storedUnit, thousandOf } from "./ingredient-line";
 import { linkedRecipeIds } from "./recipe-links";
 import { VAGUE_UNITS } from "./spelling-keys";
 import { VULGAR_FRACTIONS } from "./unit-localization";
@@ -61,9 +61,13 @@ export function editedIngredientOf(
 
   if (measure?.name === STAND_IN_FOOD) {
     const vague = measure.unit != null && VAGUE_UNITS.has(measure.unit);
+    // An amount typed alone is read in the row's unit: "1,000" on a gram row is a thousand.
+    const thousand = measure.unit
+      ? null
+      : thousandOf(value.trim(), storedUnit(kept.unit, units), false);
 
     return {
-      amount: measure.amount ?? (vague ? null : kept.amount),
+      amount: thousand ?? measure.amount ?? (vague ? null : kept.amount),
       unit: measure.unit ?? kept.unit,
       name: fallback.ingredientName,
     };

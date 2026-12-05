@@ -590,7 +590,7 @@ const THOUSAND_UNITS = new Set(["gram", "milliliter", "milligram"]);
 
 /** `token` as a thousand: in a comma-decimal list "1.000", ending in 0 as the editors' dot decimals
  * never do; in any other "1,000" in `THOUSAND_UNITS`. */
-function thousandOf(token: string, unit: string | null, commaDecimal: boolean) {
+export function thousandOf(token: string, unit: string | null, commaDecimal: boolean) {
   const isThousand = commaDecimal
     ? /^[1-9]\d{0,2}\.\d\d0$/.test(token)
     : /^[1-9]\d{0,2},\d{3}$/.test(token) && THOUSAND_UNITS.has(unit ?? "");

@@ -81,6 +81,7 @@ describe("editedIngredientOf", () => {
   it.each([
     ["3", { amount: 3, unit: "tablespoon", name: "Olivenöl" }],
     ["1 1/2", { amount: 1.5, unit: "tablespoon", name: "Olivenöl" }],
+    ["1,000", { amount: 1, unit: "tablespoon", name: "Olivenöl" }],
     ["½", { amount: 0.5, unit: "tablespoon", name: "Olivenöl" }],
     ["2 tbsp", { amount: 2, unit: "tablespoon", name: "Olivenöl" }],
     ["3 EL", { amount: 3, unit: "tablespoon", name: "Olivenöl" }],
@@ -104,6 +105,7 @@ describe("editedIngredientOf", () => {
   it.each([
     ["500 g", { amount: 500, unit: "gram", name: "flour" }],
     ["500", { amount: 500, unit: "gram", name: "flour" }],
+    ["1,000", { amount: 1000, unit: "gram", name: "flour" }],
     ["2 eggs", { amount: 2, unit: null, name: "eggs" }],
     ["1 kg", { amount: 1, unit: "kilogram", name: "flour" }],
     // Zero is no amount, as the recipe editor stores it, never a name.
