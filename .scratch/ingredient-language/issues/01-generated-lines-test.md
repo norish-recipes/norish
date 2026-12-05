@@ -22,3 +22,4 @@
 - The multiplier sign stays before a digit, before a range ("2 x à 200 g") and after a zero amount; three amounts joined by range words keep every word.
 - Open: a stored line with no amount and a non-vague unit (57 of 70 ids, e.g. "g Salz") reads back without its unit; the test is uncommitted in `shared-react/__tests__/recipes/unit-only-lines.test.ts`.
 - Open: the round trip cannot catch "drop the sign before a digit": that reading is self-consistent, so only the snapshot shows it.
+- Fixed in ba05c7dec: an edited editor row keeps its stored unit while its amount-less text opens with that unit (`keptUnit` in `ingredient-line.ts`, shared with `parseEditedGroceryLine`); all 70 ids x 19 locales x 2 styles pass in `unit-only-lines.test.ts`.
