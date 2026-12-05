@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
 import type { LineResolution } from "@norish/db/repositories/ingredients";
@@ -158,3 +159,24 @@ export async function waitForRecipe(
 
   return recipe!;
 }
+
+/** The recipe editor's ingredient rows, in order. */
+export function ingredientRows(page: Page) {
+  return page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: /Ingredients/ }) })
+    .locator("textarea:visible");
+}
+
+/** A recipe's lines in its own system, with numeric amounts. */
+export const linesOf = (recipe: FullRecipeDTO) =>
+  recipe.recipeIngredients
+    .filter((line) => line.systemUsed === recipe.systemUsed)
+    .map(({ id, ingredientName, amount, amountMax, unit, order }) => ({
+      id,
+      ingredientName,
+      amount: amount == null ? null : Number(amount),
+      amountMax: amountMax == null ? null : Number(amountMax),
+      unit,
+      order: Number(order),
+    }));
