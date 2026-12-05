@@ -87,12 +87,25 @@ export function libraryUnitWords(): ReadonlyArray<readonly [id: string, word: st
   return LIBRARY_UNIT_WORDS;
 }
 
-/** A list's lines as stored lines, with the list-wide rules (list markers) applied. */
+/** The mark a list's amounts write decimals with. */
+export type DecimalMark = "," | ".";
+
+/** A list's lines as stored lines, with the list-wide rules (list markers, decimal mark) applied. */
 export function parseIngredientLines(
   lines: string | readonly string[],
   units: UnitsMap
 ): IngredientLine[] {
-  return parseTexts([lines].flat(), units).map((parsed) =>
+  const texts = [lines].flat();
+
+  return readLines(texts, units, decimalMarkOf(texts));
+}
+
+function readLines(
+  texts: readonly string[],
+  units: UnitsMap,
+  mark: DecimalMark | undefined
+): IngredientLine[] {
+  return parseTexts(texts, units, mark).map((parsed) =>
     // A "#" line is a heading as written, a number in its title too ("# Teig 2").
     parsed.text.startsWith("#")
       ? {
@@ -130,9 +143,26 @@ export function recipeIngredientOf(
   };
 }
 
-/** One line of text as a stored line; null for a blank one. */
-export function parseIngredientLine(text: string, units: UnitsMap): IngredientLine | null {
-  return parseIngredientLines(text, units)[0] ?? null;
+/** One line of text as a stored line, read with its list's decimal mark; null for a blank one. */
+export function parseIngredientLine(
+  text: string,
+  units: UnitsMap,
+  decimalMark?: DecimalMark
+): IngredientLine | null {
+  return readLines([text], units, decimalMark)[0] ?? null;
+}
+
+/** The decimal mark the lines' leading amounts show; none where they show both or neither. */
+export function decimalMarkOf(lines: readonly string[]): DecimalMark | undefined {
+  const marks = new Set<DecimalMark>();
+
+  for (const text of withoutListMarkers(lines.flatMap((line) => line.split(/\r?\n/)))) {
+    for (const number of LEADING_NUMBERS.exec(text)?.slice(1) ?? []) {
+      if (number && SHOWS_MARK.test(number)) marks.add(number.includes(",") ? "," : ".");
+    }
+  }
+
+  return marks.size === 1 ? [...marks][0] : undefined;
 }
 
 /** A grocery as text reads it: one amount, a range's upper one. */
@@ -360,7 +390,7 @@ function vagueUnitFromParse<L extends StoredLine>(line: L, units: UnitsMap): L |
 
 /** One text as an older release stored it: no multiplier sign or comma thousand. */
 function olderParse(text: string, units: UnitsMap): IngredientLine | null {
-  const [parsed] = parseTexts([text], units, true);
+  const [parsed] = parseTexts([text], units, undefined, true);
 
   return parsed ? toLine(parsed, units) : null;
 }
@@ -400,6 +430,7 @@ function withMultiWordUnitCollapsed(
 function parseTexts(
   input: readonly string[],
   units: UnitsMap,
+  mark?: DecimalMark,
   older = false
 ): (ParsedText & { text: string })[] {
   const lines = input.flatMap((line) => line.split(/\r?\n/));
@@ -411,16 +442,19 @@ function parseTexts(
   // A map that spells a unit "x" reads "2 x" as that unit.
   const multiplier =
     !older && !["x", "×"].some((sign) => Object.hasOwn(units, normalizeUnit(sign, units)));
+  const thousand = older
+    ? null
+    : (token: string, unit: string | null) => thousandOf(token, unit, mark);
 
   return withoutListMarkers(lines).flatMap((written) => {
     if (!written) return [];
     // "2 x EL Öl" reads as "2 EL Öl", and "2-3x eggs" as "2-3 eggs".
     const text = multiplier ? written.replace(MULTIPLIER, "$1") : written;
-    const range = parseLeadingRange(text, parse, !older);
+    const range = parseLeadingRange(text, parse, thousand, multiplier);
 
     return range
       ? [{ ...range, text }]
-      : inThousands(text, parseSingleAmount(text, parse), !older).map((one) => ({
+      : inThousands(text, parseSingleAmount(text, parse), thousand).map((one) => ({
           ...one,
           amountMax: null,
           text,
@@ -444,15 +478,22 @@ function parseSingleAmount(text: string, parse: (line: string) => Ingredient[]):
 /** A stand-in food after a text, so an amount or unit written alone parses as one. */
 export const STAND_IN_FOOD = "norishstandinfood";
 
-/** Strip a leading "A sep B" range and parse "B rest" as a single-amount line, so a range's
- * unit and name are always what its upper-amount line parses to alone. */
+/** A range's end, or a leading amount, as a thousand; null where it is none. */
+type ThousandOf = (token: string, unit: string | null) => number | null;
+
+/**
+ * Strip a leading "A sep B" range and parse "B rest" as a single-amount line, so a range's unit and
+ * name are always what its upper-amount line parses to alone. Without `thousand` it is read as an
+ * older release did; with `sign`, a multiplier sign after B opens the name ("2-3 × x2").
+ */
 function parseLeadingRange(
   text: string,
   parse: (line: string) => Ingredient[],
-  thousands: boolean
+  thousand: ThousandOf | null,
+  sign: boolean
 ): ParsedText | null {
   const candidate = text.replace(SLASH_NUMBERS, slashRange);
-  const match = RANGE_OPENER.exec(candidate);
+  const match = (sign ? RANGE_OPENER_BEFORE_SIGN : RANGE_OPENER).exec(candidate);
 
   if (!match) return null;
   const [written, from = "", to = ""] = match;
@@ -464,7 +505,7 @@ function parseLeadingRange(
     return lower == null || candidate !== text
       ? null
       : {
-          quantity: lower,
+          quantity: thousand?.(from, null) ?? lower,
           amountMax: null,
           unitOfMeasure: null,
           description: text.slice(from.length).trim(),
@@ -473,21 +514,35 @@ function parseLeadingRange(
   }
   const upper = amountOf(to, parse);
 
-  if (lower == null || upper == null || upper <= lower) return null;
+  if (lower == null || upper == null || (!thousand && upper <= lower)) return null;
 
   const parsed = parse(`${to}${rest}`);
   const [only] = parsed;
 
   if (parsed.length !== 1 || only!.quantity !== upper) return null;
-  // Thousands only when both ends are written as one ("1,000-1,500 g").
-  const inThousands =
-    thousands &&
-    THOUSAND_UNITS.has(only!.unitOfMeasureID ?? "") &&
-    [from, to].every((end) => COMMA_THOUSAND_END.test(end));
+  // Both ends read plainly and with thousands marks; the one that rises, the marked one if both do.
+  // A range written with a slash ("1/1,000") has no thousands.
+  const unit = only!.unitOfMeasureID ?? null;
+  const [low, high] = candidate === text ? [thousand?.(from, unit), thousand?.(to, unit)] : [];
+  const marksRise = (low ?? lower) < (high ?? upper) && (low != null || high != null);
+  const inThousands = marksRise && (upper <= lower || (low != null && high != null));
+
+  // No range: the line as the parser reads it, unless that drops the upper amount ("2-1 EL Öl").
+  if (!inThousands && upper <= lower) {
+    return candidate !== text || parse(text).every((one) => one.quantity2 == null)
+      ? null
+      : {
+          quantity: thousand?.(from, null) ?? lower,
+          amountMax: null,
+          unitOfMeasure: null,
+          description: text.slice(from.length).trim(),
+          isGroupHeader: false,
+        };
+  }
 
   return {
-    quantity: inThousands ? Number(from.replace(",", "")) : lower,
-    amountMax: inThousands ? Number(to.replace(",", "")) : upper,
+    quantity: inThousands ? (low ?? lower) : lower,
+    amountMax: inThousands ? (high ?? upper) : upper,
     unitOfMeasure: only!.unitOfMeasure,
     description: only!.description,
     isGroupHeader: only!.isGroupHeader,
@@ -526,28 +581,35 @@ function parseLine(
   return restored.map((ingredient) => withEveryWord(ingredient, normalizedLine, text));
 }
 
-/** A whole leading amount "1,000" before its unit: the comma only, because the editors write
- * amounts with a dot. */
-const COMMA_THOUSAND = /^([1-9]\d{0,2}),(\d{3})(?=\s*\p{L})/u;
+/** A leading amount with one mark before three digits, before its unit: "1,000 g", "1.250 ml". */
+const MARKED_THOUSAND = /^([1-9]\d{0,2}[.,]\d{3})(?=\s*\p{L})/u;
 
-/** A range's end written as a comma thousand. */
-const COMMA_THOUSAND_END = /^[1-9]\d{0,2},\d{3}$/;
-
-/** The units a comma thousand is read in; in any other it stays a decimal ("1,250 kg"). */
+/** The units a comma thousand is read in without a known mark; in any other it stays a decimal. */
 const THOUSAND_UNITS = new Set(["gram", "milliliter", "milligram"]);
 
-/** A single-amount parse with a comma thousand at the text's front read as a thousand. */
-function inThousands(text: string, parsed: Ingredient[], thousands: boolean): Ingredient[] {
-  const match = COMMA_THOUSAND.exec(text);
-  const [only] = parsed;
+/** `token` as a thousand: with a known decimal mark, the other one before three digits ("1.000"
+ * ending in 0, as the editors' dot decimals never do); without one, "1,000" in `THOUSAND_UNITS`. */
+function thousandOf(token: string, unit: string | null, mark: DecimalMark | undefined) {
+  const comma = /^[1-9]\d{0,2},\d{3}$/.test(token);
+  const isThousand =
+    mark === ","
+      ? /^[1-9]\d{0,2}\.\d\d0$/.test(token)
+      : comma && (mark === "." || THOUSAND_UNITS.has(unit ?? ""));
 
-  return thousands &&
-    match &&
-    parsed.length === 1 &&
-    THOUSAND_UNITS.has(only!.unitOfMeasureID ?? "") &&
-    only!.quantity === Number(`${match[1]}.${match[2]}`) &&
-    !RANGE_WORD_AFTER.test(text.slice(match[0].length))
-    ? [{ ...only!, quantity: Number(`${match[1]}${match[2]}`) }]
+  return isThousand ? Number(token.replace(/[.,]/, "")) : null;
+}
+
+/** A single-amount parse with a thousand at the text's front read as one. */
+function inThousands(text: string, parsed: Ingredient[], thousand: ThousandOf | null) {
+  const match = MARKED_THOUSAND.exec(text);
+  const [only] = parsed;
+  const value =
+    match && parsed.length === 1 ? thousand?.(match[1]!, only!.unitOfMeasureID ?? null) : null;
+
+  return value != null &&
+    only!.quantity === Number(match![1]!.replace(",", ".")) &&
+    !RANGE_WORD_AFTER.test(text.slice(match![0].length))
+    ? [{ ...only!, quantity: value }]
     : parsed;
 }
 
@@ -595,6 +657,24 @@ const RANGE_OPENER = new RegExp(
   `^(${AMOUNT})(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})(${AMOUNT})(?=\\s*[\\p{L}(])`,
   "iu"
 );
+
+/** `RANGE_OPENER`, where a multiplier sign after B opens the name as a letter does. */
+const RANGE_OPENER_BEFORE_SIGN = new RegExp(
+  `^(${AMOUNT})(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})(${AMOUNT})(?=\\s*[\\p{L}(×])`,
+  "iu"
+);
+
+/** A number as a line opens with, whole: "1,5", "1.000", "1.5.2"; never one before "/" or ":". */
+const LEADING_NUMBER = `\\d+(?:[.,]\\d+)*(?![\\d/:${VULGAR_FRACTIONS}]|[.,]\\d)`;
+
+/** A line's leading amount, or both ends of its leading range. */
+const LEADING_NUMBERS = new RegExp(
+  `^(${LEADING_NUMBER})(?:(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})(${LEADING_NUMBER}))?`,
+  "iu"
+);
+
+/** A number that shows its decimal mark: one or two digits after it, or a lone zero before it. */
+const SHOWS_MARK = /^(?:0[.,]\d+|\d+[.,]\d\d?)$/;
 
 /** A range word right after a leading amount ("1,000 bis 2 g"). */
 const RANGE_WORD_AFTER = new RegExp(`^${RANGE_WORD_SEP}`, "iu");

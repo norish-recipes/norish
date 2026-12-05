@@ -110,9 +110,18 @@ export const GOLDEN_LINES: GoldenLine[] = [
   { lang: "de", text: "1 bisschen Salz", line: line(1, null, "bisschen Salz") },
   { lang: "en", text: "1 tomato to 2", line: line(1, null, "tomato to 2") },
   { lang: "nl", text: "1 tomaat tot 2", line: line(1, null, "tomaat tot 2") },
-  // An upper amount below the lower one is no range.
-  { lang: "en", text: "2-1 cups milk", line: line(2, "cup", "milk") },
-  { lang: "en", text: "2-2 eggs", line: line(2, null, "eggs") },
+  // A multiplier sign kept after a range opens its name.
+  {
+    lang: "de",
+    text: "2-3× M Eier",
+    line: line(2, null, "× M Eier", 3),
+    grocery: line(3, null, "× M Eier"),
+  },
+  { lang: "en", text: "2-3 × x2", line: line(2, null, "× x2", 3), grocery: line(3, null, "× x2") },
+  { lang: "de", text: "1 bis 2 × ü", line: line(1, null, "× ü", 2), grocery: line(2, null, "× ü") },
+  // An upper amount not above the lower one is no range, and stays in the name as written.
+  { lang: "en", text: "2-1 cups milk", line: line(2, null, "-1 cups milk") },
+  { lang: "en", text: "2-2 eggs", line: line(2, null, "-2 eggs") },
   // A line that is not a clean range parses as it did before ranges: no amount from a name's middle,
   // a third number, a dot, a trailing symbol or dash, a leading zero, no food.
   { lang: "de", text: "Type 405-550 Mehl", line: line(405, null, "Type Mehl") },

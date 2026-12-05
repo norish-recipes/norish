@@ -6,12 +6,21 @@ import { formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
 import {
   fromOlderRelease,
   parseGroceryLine,
+  parseIngredientLine,
+  parseIngredientLines,
   withoutListMarkers,
 } from "@norish/shared/lib/ingredient-line";
 import { RANGE_WORDS_BY_LANGUAGE } from "@norish/shared/lib/range-words";
 import { formatUnit, normalizeUnit } from "@norish/shared/lib/unit-localization";
 
-import { FOODS, generateStored, generateTexts, parse, TYPED_ZERO } from "./generated-lines";
+import {
+  FOODS,
+  generateLists,
+  generateStored,
+  generateTexts,
+  parse,
+  TYPED_ZERO,
+} from "./generated-lines";
 
 // The fixture holds today's readings. After a change that moves one on purpose, regenerate with
 // `pnpm --filter @norish/shared exec vitest run -u __tests__/lib/generated-lines.test.ts`.
@@ -143,5 +152,102 @@ describe("generated lines", () => {
     ].sort();
 
     await expect(`${lines.join("\n")}\n`).toMatchFileSnapshot(SNAPSHOT);
+  });
+});
+
+const MARKS = [undefined, ",", "."] as const;
+// Parsed outside the tests' timer.
+const editedWithMarks = read.flatMap(({ text, lang, line }) => {
+  if (!line || line.amountMax != null || TYPED_ZERO.test(text)) return [];
+  const edited = formatEditableIngredient(line, (unit, amount) =>
+    formatUnit(unit, lang, units, amount)
+  );
+
+  return MARKS.flatMap((mark) => {
+    const again = mark ? parseIngredientLine(edited, units, mark) : parse(edited);
+
+    return json(again) === json(line)
+      ? []
+      : [`${mark} ${json(text)} -> ${json(edited)} -> ${lineJson(again)}`];
+  });
+});
+
+describe("generated lists", () => {
+  // Read outside the tests' timer: a parse costs about 2 ms, and each list is read three times.
+  const lists = generateLists(160).map((list) => ({
+    ...list,
+    read: parseIngredientLines(list.lines, units),
+    alone: list.lines.map(parse),
+    // Reversed, after a line with no amount.
+    again: parseIngredientLines(["Salz und Pfeffer", ...list.lines].reverse(), units),
+  }));
+  /** The leading amounts of a line that are written as a thousand would be: "1.000", "1,125". */
+  const thousandsShaped = (text: string) =>
+    /^([1-9]\d{0,2}[.,]\d{3})(?:\s*(?:[-–—~−‐〜]|\s\p{L}+\s)\s*([1-9]\d{0,2}[.,]\d{3}))?(?![\d.,])/u
+      .exec(text)
+      ?.slice(1)
+      .filter(Boolean) ?? [];
+  const values = (line: { amount: number | null; amountMax: number | null } | null) =>
+    [line?.amount, line?.amountMax].filter((value) => value != null);
+
+  it("covers every kind of list, 2 to 12 lines long", () => {
+    expect(new Set(lists.map(({ mark }) => mark)).size).toBe(4);
+    expect(Math.min(...lists.map(({ lines }) => lines.length))).toBe(2);
+    expect(Math.max(...lists.map(({ lines }) => lines.length))).toBe(12);
+    expect(lists.some(({ mark, lines }) => mark === "comma" && lines.some(thousandsShaped))).toBe(
+      true
+    );
+    expect(generateLists(160).map(({ lines }) => lines)).toEqual(lists.map(({ lines }) => lines));
+  });
+
+  it("reads a list with both marks or neither line by line, as today", () => {
+    const failures = lists
+      .filter(({ mark }) => mark === "both" || mark === "neither")
+      .flatMap(({ lines, read, alone }) =>
+        lines.filter((_, i) => json(read[i]) !== json(alone[i]))
+      );
+
+    expect(failures).toEqual([]);
+  });
+
+  it("reads a line the same wherever it stands, and with a line of no amount added", () => {
+    const failures = lists
+      .filter(({ read, again }) => json(again.slice(0, -1).reverse()) !== json(read))
+      .map(({ lines }) => json(lines));
+
+    expect(failures).toEqual([]);
+  });
+
+  it("changes a marked list's line only where its amount is written as a thousand", () => {
+    let changed = 0;
+    const failures = lists
+      .filter(({ mark }) => mark === "comma" || mark === "dot")
+      .flatMap(({ mark, lines, read, alone }) =>
+        lines.flatMap((text, i) => {
+          if (json(read[i]) === json(alone[i])) return [];
+          // A comma list reads "1.000" as 1000 and "1,125" as 1.125; a dot list "1,125" as 1125.
+          const expected = thousandsShaped(text).map((token) =>
+            Number(
+              mark === "comma" && token.includes(",")
+                ? token.replace(",", ".")
+                : token.replace(/[.,]/, "")
+            )
+          );
+          changed++;
+
+          return values(read[i]).every(
+            (value) => expected.includes(value) || values(alone[i]).includes(value)
+          )
+            ? []
+            : [`${mark} ${json(text)} -> ${lineJson(read[i])} (alone ${lineJson(alone[i])})`];
+        })
+      );
+
+    expect(changed).toBeGreaterThan(0);
+    expect(failures).toEqual([]);
+  });
+
+  it("text the grocery editor writes for a line parses back to it with either mark", () => {
+    expect(editedWithMarks).toEqual([]);
   });
 });
