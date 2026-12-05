@@ -416,12 +416,8 @@ function onlyUnitChanged(from: string, to: string): boolean {
   );
 }
 
-/**
- * Stored shares with a `from` share copied to `to` only when the line has one food before and
- * after (`singleFood`), the same food and amount with only the unit changed, the share is not
- * `combined`, and no share exists under `to`; an old key no line still has (`held`, or any `to`)
- * goes. Null when nothing changed.
- */
+/** Shares copied `from` → `to` where a line kept its one food and amount and changed only its unit,
+ * unless `combined` or `to` has one; keys no line holds go. Null when nothing changed. */
 export function sharesCopied<S extends EstimatedLine>(
   shares: readonly S[],
   copies: readonly ShareCopy[],
