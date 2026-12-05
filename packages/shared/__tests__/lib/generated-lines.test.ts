@@ -11,14 +11,7 @@ import {
 import { RANGE_WORDS_BY_LANGUAGE } from "@norish/shared/lib/range-words";
 import { formatUnit, normalizeUnit } from "@norish/shared/lib/unit-localization";
 
-import {
-  FOODS,
-  generateStored,
-  generateTexts,
-  parse,
-  RANGE_THEN_NUMBER,
-  THREE_AMOUNTS,
-} from "./generated-lines";
+import { FOODS, generateStored, generateTexts, parse, TYPED_ZERO } from "./generated-lines";
 
 // The fixture holds today's readings. After a change that moves one on purpose, regenerate with
 // `pnpm --filter @norish/shared exec vitest run -u __tests__/lib/generated-lines.test.ts`.
@@ -64,17 +57,18 @@ describe("generated lines", () => {
     expect(generateStored()).toEqual(stored);
   });
 
-  it("text the grocery editor writes back parses to the same amount", () => {
+  it("text the grocery editor writes back parses to the same line", () => {
     const failures: string[] = [];
 
     for (const { text, lang, grocery } of read) {
-      if (!grocery || (THREE_AMOUNTS.test(text) && RANGE_THEN_NUMBER.test(grocery.name))) continue;
+      // A typed zero ("0 EL Öl") keeps today's reading, which no editor text writes back.
+      if (!grocery || TYPED_ZERO.test(text)) continue;
       const edited = formatEditableIngredient(grocery, (unit, amount) =>
         formatUnit(unit, lang, units, amount)
       );
       const again = parseGrocery(edited);
 
-      if ((again?.amount ?? null) !== grocery.amount) {
+      if (json(again) !== json(grocery)) {
         failures.push(
           `${json(text)} -> ${lineJson(grocery)} -> ${json(edited)} -> ${lineJson(again)}`
         );

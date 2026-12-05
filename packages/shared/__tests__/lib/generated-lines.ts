@@ -103,15 +103,8 @@ const DASHES = ["-", "–", "—", "~", "−", "‐", "〜"];
 const RANGE_WORDS = [...new Set(Object.values(RANGE_WORDS_BY_LANGUAGE).flat())];
 const KEY_UNITS = ["g", "kg", "EL"];
 
-/** A name that opens with a range word and a number ("or 3 EL Öl"). */
-export const RANGE_THEN_NUMBER = new RegExp(`^(?:${RANGE_WORDS.join("|")})\\s+\\d`, "iu");
-
-/** A text with three amounts joined by range words ("1 or 2 or 3 EL Öl"): only its first two are
- * a range, so the third stays in the name and reads as a range when written back. */
-export const THREE_AMOUNTS = new RegExp(
-  `^\\d+\\s+(?:${RANGE_WORDS.join("|")})\\s+\\d+\\s+(?:${RANGE_WORDS.join("|")})\\s+\\d`,
-  "iu"
-);
+/** A text whose typed amount is zero ("0 EL Öl", "00 g Mehl"). */
+export const TYPED_ZERO = /^0+(?:[.,]0+)?(?![\d.,])/;
 
 const parsed = new Map<string, ReturnType<typeof parseIngredientLine>>();
 
@@ -205,6 +198,20 @@ export function generateTexts(units: UnitsMap = defaults, seed = SEED): Generate
         `${signs.pick(["2", "1,5", "1/2", "2-3", "1 bis 2"])}${signs.pick(["", " "])}${sign} ${next}`
       );
     }
+  }
+  // A sign before a digit after a range, before a range word, and after a zero amount.
+  for (const text of [
+    "2-3 x 400 g tins",
+    "1 bis 2 × 250 g Becher",
+    "2 x à 200 g Schokolade",
+    "2x à 400 g Tomaten",
+    "2 x a 200 g tomate",
+    "1-2 × bis 3 Eier",
+    "0 x g Mehl",
+    "0 x eggs",
+    "00 × eggs",
+  ]) {
+    add(text);
   }
   // "c." and "fl. oz." as the units they are or the start of one, then words of four languages.
   const c = family(seed, "c.");
