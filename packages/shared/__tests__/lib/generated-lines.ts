@@ -364,7 +364,10 @@ const SHOWN: Readonly<Record<"comma" | "dot", readonly string[]>> = {
 const HIDDEN = ["Mehl Type 1,5", "Salz (0,5 TL)", "# Für 2,5 Portionen", "Für 2,5 Portionen:"];
 
 /** Amounts a comma-decimal list reads otherwise: a dot thousand, a comma before three digits. */
-const THOUSANDS = ["1.000 g Mehl", "1.250 ml Wasser", "1,125 kg Mehl", "500-1.000 g Zucker"];
+const THOUSANDS = [
+  "1.000 g Mehl", "1.250 ml Wasser", "1,125 kg Mehl", "500-1.000 g Zucker", "1.000-1.500 g Mehl",
+  "1.000 × M Eier", "1.000 (bio) Eier", "2,500 Eier", "1,250 bis 1,500 kg Kartoffeln",
+]; // prettier-ignore
 
 /** A number anywhere in a text that could show a decimal mark: generated lines without one are the
  * lists' other lines. */

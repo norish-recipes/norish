@@ -480,15 +480,18 @@ describe("a comma-decimal list", () => {
 
   it("reads the user stories", () => {
     const first = (lines: string[]) => parseIngredientLines(lines, units)[0];
-
-    expect(first(["1.000 g Mehl", "0,5 l Milch"])).toMatchObject({ amount: 1000, unit: "gram" });
-    expect(first(["1,125 kg Mehl", "0,5 l Milch"])).toMatchObject({
-      amount: 1.125,
-      unit: "kilogram",
+    const line = (amount: number, unit: string, name: string) => ({
+      amount,
+      amountMax: null,
+      unit,
+      name,
     });
-    expect(first(["1.000 g Mehl", "2 EL Öl"])).toMatchObject({ amount: 1, unit: "gram" });
+
+    expect(first(["1.000 g Mehl", "0,5 l Milch"])).toEqual(line(1000, "gram", "Mehl"));
+    expect(first(["1,125 kg Mehl", "0,5 l Milch"])).toEqual(line(1.125, "kilogram", "Mehl"));
+    expect(first(["1.000 g Mehl", "2 EL Öl"])).toEqual(line(1, "gram", "Mehl"));
     expect(parseIngredientLines(["0,5 l Milch", "1.5 TL Salz", "1.000 g Mehl"], units)[2]).toEqual(
-      parseIngredientLine("1.000 g Mehl", units)
+      line(1, "gram", "Mehl")
     );
   });
 

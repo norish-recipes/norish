@@ -171,6 +171,9 @@ const editedRecipeLines = read.flatMap(({ text, lang, line }) => {
     : [`${json(text)} -> ${json(edited)} -> ${lineJson(again)}`];
 });
 
+/** A line's leading amount, or both ends of its leading range. */
+const LEADING = /^([\d.,]+)(?:(\s*[-–—~−‐〜]\s*|\s+\p{L}+\s+)([\d.,]+))?(?![\d.,])/u;
+
 /** A line that makes a list comma-decimal. */
 const COMMA_LINE = "0,5 l Milch";
 
@@ -209,6 +212,38 @@ describe("generated lists", () => {
       )
     );
 
+    expect(failures).toEqual([]);
+  });
+
+  it("reads a comma-decimal list's thousand as written without its dot, and its comma as a dot", () => {
+    // "1.000 g Mehl" reads as "1000 g Mehl" alone, "1,125 g Mehl" as "1.125 g Mehl". A range counts
+    // only when both its ends are rewritten: with one, the range rule chooses between readings.
+    const plainly = (token = "") =>
+      /^[1-9]\d{0,2}\.\d\d0$/.test(token)
+        ? token.replace(".", "")
+        : /^[1-9]\d{0,2},\d{3}$/.test(token)
+          ? token.replace(",", ".")
+          : token;
+    const checked: string[] = [];
+    const failures = lists
+      .filter(({ shows }) => shows === "comma")
+      .flatMap(({ lines, read }) =>
+        lines.flatMap((text, i) => {
+          const m = LEADING.exec(text);
+          const ends = m ? [m[1]!, m[3]].filter((end) => end != null) : [];
+
+          if (!m || !ends.every((end) => plainly(end) !== end)) return [];
+          const rewritten = `${plainly(m[1])}${m[2] ?? ""}${plainly(m[3])}${text.slice(m[0].length)}`;
+
+          checked.push(text);
+
+          return json(read[i]) === json(parseIngredientLine(rewritten, units))
+            ? []
+            : [`${json(text)} -> ${lineJson(read[i]!)}, ${json(rewritten)} alone`];
+        })
+      );
+
+    expect(checked.length).toBeGreaterThan(10);
     expect(failures).toEqual([]);
   });
 
