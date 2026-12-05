@@ -18,6 +18,7 @@ import {
   generateLists,
   generateStored,
   generateTexts,
+  lineJson,
   parse,
   TYPED_ZERO,
 } from "./generated-lines";
@@ -40,9 +41,6 @@ const read = texts.map((generated) => ({
 const out = stored.map((line) => ({ line, out: fromOlderRelease(line, units) }));
 
 const json = (value: unknown) => JSON.stringify(value);
-const lineJson = (
-  line: { amount: unknown; amountMax?: unknown; unit: unknown; name: unknown } | null
-) => line && json([line.amount, line.amountMax ?? null, line.unit, line.name]);
 const isUnitWord = (word: string) => Object.hasOwn(units, normalizeUnit(word, units));
 /** A range's remnant at the front of a stored name ("-1,500 g", "bis 2 EL") and its number. */
 const REMNANT = new RegExp(
@@ -70,7 +68,6 @@ describe("generated lines", () => {
     const failures: string[] = [];
 
     for (const { text, lang, grocery } of read) {
-      // A typed zero ("0 EL Öl") keeps today's reading, which no editor text writes back.
       if (!grocery || TYPED_ZERO.test(text)) continue;
       const edited = formatEditableIngredient(grocery, (unit, amount) =>
         formatUnit(unit, lang, units, amount)

@@ -103,8 +103,14 @@ const DASHES = ["-", "–", "—", "~", "−", "‐", "〜"];
 const RANGE_WORDS = [...new Set(Object.values(RANGE_WORDS_BY_LANGUAGE).flat())];
 const KEY_UNITS = ["g", "kg", "EL"];
 
-/** A text whose typed amount is zero ("0 EL Öl", "00 g Mehl"). */
+/** A text whose typed amount is zero ("0 EL Öl", "00 g Mehl"): it keeps today's reading, which no
+ * editor text writes back. */
 export const TYPED_ZERO = /^0+(?:[.,]0+)?(?![\d.,])/;
+
+/** A line as JSON: amount, upper amount, unit and name. */
+export const lineJson = (
+  line: { amount: unknown; amountMax?: unknown; unit: unknown; name: unknown } | null
+) => line && JSON.stringify([line.amount, line.amountMax ?? null, line.unit, line.name]);
 
 const parsed = new Map<string, ReturnType<typeof parseIngredientLine>>();
 
