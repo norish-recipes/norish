@@ -302,7 +302,6 @@ describe("French spoon spellings", () => {
     ["1 c.à.c. sel", "teaspoon"],
     ["1 c.à.c sel", "teaspoon"],
     ["1 c. à café sel", "teaspoon"],
-    ["2 c. de café sel", "teaspoon"],
     ["1 cuil. à café sel", "teaspoon"],
     ["1 cuillerée à café sel", "teaspoon"],
     ["2 cuillerées à café sel", "teaspoon"],
@@ -318,6 +317,25 @@ describe("French spoon spellings", () => {
     expect(parseIngredientLine("1 c. à café de sel", units)).toMatchObject({
       unit: "teaspoon",
       name: "de sel",
+    });
+  });
+
+  it("reads c. de café as a cup of coffee, in the upgrade too", () => {
+    expect(parseIngredientLine("1 c. de café noir", units)).toEqual({
+      amount: 1,
+      amountMax: null,
+      unit: "cup",
+      name: "de café noir",
+    });
+    expect(parseIngredientLine("1 c. de café", units)).toMatchObject({
+      unit: "cup",
+      name: "de café",
+    });
+    expect(fromOlderRelease({ amount: 1, unit: null, name: "c. de café noir" }, units)).toEqual({
+      amount: 1,
+      amountMax: null,
+      unit: "cup",
+      name: "de café noir",
     });
   });
 
