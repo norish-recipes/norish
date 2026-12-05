@@ -279,6 +279,24 @@ describe("a multiplier sign after the amount", () => {
     });
   });
 
+  it.each([
+    ["2 x EL Öl", "tablespoon", "Öl"],
+    ["2x tbsp sugar", "tablespoon", "sugar"],
+    ["2 × Dose Tomaten", "can", "Tomaten"],
+  ])("reads the unit behind it: %j", (text, unit, name) => {
+    expect(parseIngredientLine(text, units)).toEqual({ amount: 2, amountMax: null, unit, name });
+    expect(parseGroceryLine(text, units)).toEqual({ amount: 2, unit, name });
+  });
+
+  it("drops it after a range written with a word", () => {
+    expect(parseIngredientLine("1 bis 2 × éclair", units)).toEqual({
+      amount: 1,
+      amountMax: 2,
+      unit: null,
+      name: "éclair",
+    });
+  });
+
   it("drops it before a bracket", () => {
     expect(parseIngredientLine("2 x (400 g) tins tomatoes", units)).toEqual({
       amount: 2,

@@ -398,21 +398,19 @@ function parseTexts(
   const multiplier =
     !older && !["x", "×"].some((sign) => Object.hasOwn(units, normalizeUnit(sign, units)));
 
-  return withoutListMarkers(lines).flatMap((text) => {
-    if (!text) return [];
-
+  return withoutListMarkers(lines).flatMap((written) => {
+    if (!written) return [];
+    // "2 x EL Öl" reads as "2 EL Öl", and "2-3x eggs" as "2-3 eggs".
+    const text = multiplier ? written.replace(MULTIPLIER, "$1") : written;
     const range = parseLeadingRange(text, parse, !older);
-    const parsed = range
+
+    return range
       ? [{ ...range, text }]
       : inThousands(text, parseSingleAmount(text, parse), !older).map((one) => ({
           ...one,
           amountMax: null,
           text,
         }));
-
-    return multiplier && MULTIPLIER.test(text)
-      ? parsed.map((one) => ({ ...one, description: one.description.replace(/^[x×]\s+/i, "") }))
-      : parsed;
   });
 }
 
@@ -583,7 +581,7 @@ const TRAILING_WORD_RANGE = new RegExp(`^${RANGE_WORD_SEP}${AMOUNT}`, "iu");
 /** "2x eggs", "2 × (400 g) tins": an amount, then a multiplier sign that is no part of the food.
  * Before a digit it stays, so the editor's text never joins two amounts ("2 400 g"). */
 const MULTIPLIER = new RegExp(
-  `^${AMOUNT}(?:(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})${AMOUNT})? ?[x×]\\s+[\\p{L}(]`,
+  `^(${AMOUNT}(?:(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})${AMOUNT})?) ?[x×](?=\\s+[\\p{L}(])`,
   "iu"
 );
 
