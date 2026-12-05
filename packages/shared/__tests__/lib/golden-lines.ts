@@ -62,6 +62,8 @@ export const GOLDEN_LINES: GoldenLine[] = [
   },
   { lang: "nl", text: "1 el olijfolie", line: line(1, "tablespoon", "olijfolie") },
   { lang: "nl", text: "200 gram bloem", line: line(200, "gram", "bloem") },
+  { lang: "nl", text: "2 plakken kaas", line: line(2, "slice", "kaas") },
+  { lang: "nl", text: "1 plak kaas", line: line(1, "slice", "kaas") },
   { lang: "it", text: "patate 400 g lesse", line: line(400, "gram", "patate lesse") },
   { lang: "it", text: "farina 00", line: line(null, null, "farina 00") },
   {

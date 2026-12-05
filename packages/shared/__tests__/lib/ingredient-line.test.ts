@@ -272,6 +272,7 @@ describe("fromOlderRelease", () => {
       stored(null, "handful", "spinach"),
     ],
     ["el", stored(2, "el", "Öl"), stored(2, "tablespoon", "Öl")],
+    ["plak", stored(2, "plak", "kaas"), stored(2, "slice", "kaas")],
     [
       "EL Öl (0,5 l) keeps its comma",
       stored(1, null, "EL Öl (0,5 l)"),
