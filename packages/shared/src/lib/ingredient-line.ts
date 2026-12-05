@@ -303,7 +303,8 @@ const collapsed = (text: string) => withDecimalPoints(text).replace(/\s+/g, " ")
 
 /** "1 | – | EL Austernsauce": the parse of amount and name, where the name splits as written. */
 function unitFromParse<L extends StoredLine>(line: L, amount: number, units: UnitsMap): L | null {
-  const read = parseIngredientLine(`${amount} ${line.name}`, units);
+  const [parsed] = parseTexts([`${amount} ${line.name}`], units, true);
+  const read = parsed && toLine(parsed, units);
 
   if (!read?.unit || read.amount !== amount || !Object.hasOwn(units, read.unit)) return null;
   const name = foodAfterUnit(
@@ -364,8 +365,9 @@ function withMultiWordUnitCollapsed(
   };
 }
 
-/** Texts' lines, without their list markers, as the parser reads each one. */
-function parseTexts(input: readonly string[], units: UnitsMap): ParsedText[] {
+/** Texts' lines, without their list markers, as the parser reads each one. An `older` line is
+ * read as an older release stored it: no multiplier sign. */
+function parseTexts(input: readonly string[], units: UnitsMap, older = false): ParsedText[] {
   const lines = input.flatMap((line) => line.split(/\r?\n/));
 
   // Flatten locale-aware units for parse-ingredient library
@@ -377,10 +379,13 @@ function parseTexts(input: readonly string[], units: UnitsMap): ParsedText[] {
     if (!text) return [];
 
     const range = parseLeadingRange(text, parse);
+    const parsed = range
+      ? [range]
+      : parseSingleAmount(text, parse).map((one) => ({ ...one, amountMax: null }));
 
-    if (range) return [range];
-
-    return parseSingleAmount(text, parse).map((one) => ({ ...one, amountMax: null }));
+    return !older && MULTIPLIER.test(text)
+      ? parsed.map((one) => ({ ...one, description: one.description.replace(/^[x×]\s+/i, "") }))
+      : parsed;
   });
 }
 
@@ -510,6 +515,12 @@ const RANGE_OPENER = new RegExp(
 
 /** A third amount joined by a range word right after B ("1 bis 2 bis 3 EL Öl"). */
 const TRAILING_WORD_RANGE = new RegExp(`^${RANGE_WORD_SEP}${AMOUNT}`, "iu");
+
+/** "2x eggs", "2 × 400 g tins": an amount, then a multiplier sign that is no part of the food. */
+const MULTIPLIER = new RegExp(
+  `^${AMOUNT}(?:(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})${AMOUNT})? ?[x×]\\s`,
+  "iu"
+);
 
 /** A range's remnant at the front of a stored name, after a space: " -2 ", " bis 2 ". */
 const RANGE_REMNANT = new RegExp(`^(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})${AMOUNT}\\s+`, "iu");

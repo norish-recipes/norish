@@ -162,7 +162,7 @@ export const GOLDEN_LINES: GoldenLine[] = [
   { lang: "en", text: "1 all-purpose flour", line: line(1, null, "all-purpose flour") },
   { lang: "en", text: "1 400-g can tomatoes", line: line(1, null, "400-g can tomatoes") },
   { lang: "en", text: "1 (14-oz) can tomatoes", line: line(1, "can", "(14-oz) tomatoes") },
-  { lang: "en", text: "2 x 400 g tomatoes", line: line(2, null, "x 400 g tomatoes") },
+  { lang: "en", text: "2 x 400 g tomatoes", line: line(2, null, "400 g tomatoes") },
   // Fractions, decimals, glued units, minus dash and parentheses in ranges.
   { lang: "en", text: "1/2-1 cup", line: line(0.5, null, "cup", 1) },
   { lang: "en", text: "1 1/2 to 2 cups", line: line(1.5, null, "cups", 2) },

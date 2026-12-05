@@ -235,6 +235,30 @@ describe("parseIngredientLines", () => {
   });
 });
 
+describe("a multiplier sign after the amount", () => {
+  it.each([
+    ["2x eggs", 2, "eggs"],
+    ["2 x eggs", 2, "eggs"],
+    ["2 X eggs", 2, "eggs"],
+    ["2× eggs", 2, "eggs"],
+    ["2 × eggs", 2, "eggs"],
+    ["2x 400 g tins tomatoes", 2, "400 g tins tomatoes"],
+    ["2 x 400 g tins tomatoes", 2, "400 g tins tomatoes"],
+  ])("drops it from %j", (text, amount, name) => {
+    expect(parseIngredientLine(text, units)).toEqual({ amount, amountMax: null, unit: null, name });
+    expect(parseGroceryLine(text, units)).toEqual({ amount, unit: null, name });
+  });
+
+  it.each([
+    ["2 xl eggs", "xl eggs"],
+    ["2 x-large eggs", "x-large eggs"],
+    ["1 xylitol", "xylitol"],
+    ["2 XO sauce", "XO sauce"],
+  ])("keeps a word that starts with x: %j", (text, name) => {
+    expect(parseIngredientLine(text, units)?.name).toBe(name);
+  });
+});
+
 describe("fromOlderRelease", () => {
   const stored = (amount: number | null, unit: string | null, name: string): StoredLine => ({
     amount,
@@ -324,6 +348,7 @@ describe("fromOlderRelease", () => {
     ["a food that starts with a parenthesised unit word", stored(1, null, "cup (EL) salt")],
     ["a food containing no letter at all", stored(1, null, "cup (2)")],
     ["a range, which only this release stores", { ...stored(2, null, "ml 300ml"), amountMax: 300 }],
+    ["a name that opens with a multiplier sign", stored(2, null, "x eggs")],
   ])("leaves %s alone", (_case, line) => {
     expect(fromOlderRelease(line, units)).toBe(line);
   });
