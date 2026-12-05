@@ -329,13 +329,31 @@ describe("a multiplier sign after the amount", () => {
     ["3 x l Wasser", 3, "liter", "Wasser"],
     ["2 x c. flour", 2, "cup", "flour"],
     ["2 x c. à s. huile", 2, "tablespoon", "huile"],
-    ["2 x T-bone steaks", 2, null, "T-bone steaks"],
-  ])(
-    "drops it before a lowercase letter, a letter and a mark, or a word: %j",
-    (text, amount, unit, name) => {
-      expect(parseIngredientLine(text, units)).toEqual({ amount, amountMax: null, unit, name });
-    }
-  );
+    ["2 x Liter Wasser", 2, "liter", "Wasser"],
+    ["2 x EL Öl", 2, "tablespoon", "Öl"],
+  ])("drops it before a lowercase letter or a word: %j", (text, amount, unit, name) => {
+    expect(parseIngredientLine(text, units)).toEqual({ amount, amountMax: null, unit, name });
+  });
+
+  it.each([
+    ["2 x L, eggs", null, "x L, eggs"],
+    ["2 x L. eggs", null, "x L. eggs"],
+    ["2 x M, Eier", null, "x M, Eier"],
+    ["2 x L)", null, "x L)"],
+    ["1-2 x L)", 2, "x L)"],
+    ["2 x T-bone steaks", null, "x T-bone steaks"],
+  ])("keeps it before a capital no letter follows: %j", (text, amountMax, name) => {
+    expect(parseIngredientLine(text, units)).toEqual({
+      amount: text.startsWith("1-") ? 1 : 2,
+      amountMax,
+      unit: null,
+      name,
+    });
+  });
+
+  it("keeps the amount where taking the sign out would lose it", () => {
+    expect(parseIngredientLine("2 x g)", units)).toMatchObject({ amount: 2, amountMax: null });
+  });
 
   it("drops it before a bracket", () => {
     expect(parseIngredientLine("2 x (400 g) tins tomatoes", units)).toEqual({

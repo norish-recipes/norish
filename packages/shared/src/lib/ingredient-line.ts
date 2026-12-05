@@ -439,12 +439,7 @@ function parseTexts(
     ? null
     : (token: string, unit: string | null) => thousandOf(token, unit, commaDecimal);
 
-  return withoutListMarkers(lines).flatMap((written) => {
-    if (!written) return [];
-    // "2 x EL Öl" reads as "2 EL Öl", and "2-3x eggs" as "2-3 eggs".
-    const sign = multiplier ? MULTIPLIER.exec(written) : null;
-    const after = sign ? written.slice(sign[0].length) : "";
-    const text = sign && !LONE_CAPITAL.test(after) ? `${sign[1]}${after}` : written;
+  const read = (text: string): (ParsedText & { text: string })[] => {
     const range = parseLeadingRange(text, parse, thousand, multiplier);
 
     return range
@@ -454,6 +449,21 @@ function parseTexts(
           amountMax: null,
           text,
         }));
+  };
+
+  return withoutListMarkers(lines).flatMap((written) => {
+    if (!written) return [];
+    const kept = read(written);
+    const sign = multiplier ? MULTIPLIER.exec(written) : null;
+    const after = sign ? written.slice(sign[0].length) : "";
+
+    if (!sign || LONE_CAPITAL.test(after)) return kept;
+    // "2 x EL Öl" reads as "2 EL Öl", but only where that keeps the line's amounts.
+    const taken = read(`${sign[1]}${after}`);
+    const same = (one: ParsedText, at: number) =>
+      one.quantity === kept[at]?.quantity && one.amountMax === kept[at]?.amountMax;
+
+    return taken.length === kept.length && taken.every(same) ? taken : kept;
   });
 }
 
@@ -671,15 +681,15 @@ const RANGE_WORD_AFTER = new RegExp(`^${RANGE_WORD_SEP}`, "iu");
 /** A third amount joined by a range word right after B ("1 bis 2 bis 3 EL Öl"). */
 const TRAILING_WORD_RANGE = new RegExp(`^${RANGE_WORD_SEP}${AMOUNT}`, "iu");
 
-/** "2x eggs", "2 × (400 g) tins": a non-zero amount, then a multiplier sign that is no part of the
- * food. Before a digit or a range ("2 x à 200 g") it stays, so two amounts never join. */
+/** "2x eggs", "2 × (400 g) tins": a non-zero amount, then a multiplier sign before a letter or "(".
+ * It comes out only where the line keeps its amounts without it ("2 x à 200 g" keeps it). */
 const MULTIPLIER = new RegExp(
-  `^(?!(?:0+(?:[.,]0+)?|[.,]0+)(?![\\d.,${VULGAR_FRACTIONS}]))(${AMOUNT}(?:(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})${AMOUNT})?) ?[x×](?=\\s+[\\p{L}(])(?!${RANGE_WORD_SEP}${AMOUNT})`,
+  `^(?!(?:0+(?:[.,]0+)?|[.,]0+)(?![\\d.,${VULGAR_FRACTIONS}]))(${AMOUNT}(?:(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})${AMOUNT})?) ?[x×](?=\\s+[\\p{L}(])`,
   "iu"
 );
 
-/** A lone capital letter after a multiplier sign: a size ("2 x L eggs"), so the sign stays. */
-const LONE_CAPITAL = /^\s+\p{Lu}(?=\s|$)/u;
+/** A capital no letter follows, after a multiplier sign: a size ("2 x L eggs", "2 x L)"). */
+const LONE_CAPITAL = /^\s+\p{Lu}(?!\p{L})/u;
 
 /** A range's remnant at the front of a stored name, after a space: " -2 ", " bis 2 ". */
 const RANGE_REMNANT = new RegExp(`^(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})${AMOUNT}\\s+`, "iu");
