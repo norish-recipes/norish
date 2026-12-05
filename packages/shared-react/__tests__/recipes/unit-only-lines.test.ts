@@ -71,6 +71,13 @@ describe("an edited row whose stored line has a unit and no amount", () => {
     expect(line).toMatchObject({ amount: 2, unit: "bunch", ingredientName: "parsley" });
   });
 
+  it("leaves a typed amount before an unknown stored unit to the ordinary parse", () => {
+    const trays = recipeIngredientOf({ amount: null, unit: "Trays", name: "eggs" }, "metric", 0);
+    const { line } = editRow(trays, "en", "written", () => "2 Trays eggs");
+
+    expect(line).toMatchObject({ amount: 2, unit: null, ingredientName: "Trays eggs" });
+  });
+
   it("keeps the unit in the row's own language when the reader's differs", () => {
     const { text, line } = editRow(storedOf("bunch"), "nl", "written", (t) => `${t} vers`);
 
