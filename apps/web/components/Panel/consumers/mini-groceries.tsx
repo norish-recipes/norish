@@ -23,7 +23,6 @@ import {
   useGroceryLines,
 } from "@norish/shared-react/groceries";
 import { useIngredientIcons } from "@norish/shared-react/ingredients";
-import { useSavedLocale } from "@norish/shared-react/reader";
 import {
   formatServings,
   useRecipeFoodsToBuy,
@@ -88,7 +87,6 @@ function MiniGroceriesContent({
   const tActions = useTranslations("common.actions");
   const tDetail = useTranslations("recipes.detail");
   const { formatAmountUnit, formatUnitOnly, units } = useUnitFormatter();
-  const savedLocale = useSavedLocale();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState<string>("");
   const [editedIngredients, setEditedIngredients] = useState<Record<string, EditedIngredient>>({});
@@ -127,7 +125,7 @@ function MiniGroceriesContent({
       if (item) {
         setEditedIngredients((prev) => ({
           ...prev,
-          [editingId]: editedIngredientOf(editValue, item, units, savedLocale),
+          [editingId]: editedIngredientOf(editValue, item, units),
         }));
       }
     }

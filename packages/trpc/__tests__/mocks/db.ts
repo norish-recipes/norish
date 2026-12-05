@@ -17,7 +17,6 @@ export const assignGroceryToStore = vi.fn();
 export const reorderGroceriesInStore = vi.fn();
 export const markAllDoneInStore = vi.fn();
 export const updateGrocery = vi.fn();
-export const getUserPreferences = vi.fn(async (): Promise<{ locale?: string | null }> => ({}));
 
 export const GroceryCreateSchema = {
   parse: vi.fn((v) => v),
@@ -57,5 +56,4 @@ export function resetDbMocks() {
   reorderGroceriesInStore.mockReset();
   markAllDoneInStore.mockReset();
   updateGrocery.mockReset();
-  getUserPreferences.mockReset().mockResolvedValue({});
 }

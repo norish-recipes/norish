@@ -37,10 +37,6 @@ const procedure = (mutationFn: (input: unknown) => unknown) => ({
 });
 const unused = procedure(vi.fn());
 
-vi.mock("../../reader", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../reader")>()),
-  useSavedLocale: () => null,
-}));
 vi.mock("../../trpc", () => ({
   useTRPC: () => ({
     groceries: {

@@ -203,9 +203,8 @@ export async function adaptRecipeScrapersResponse(
 
   const units = await getUnits();
   const ingredientStrings = collectIngredientStrings(recipe);
-  // recipe-scrapers reads the page's language from <html lang>.
   const { ingredients: recipeIngredients, systemUsed } = parseIngredients(
-    { ingredients: ingredientStrings, inLanguage: recipe.language },
+    { ingredients: ingredientStrings },
     units
   );
   const steps = parseSteps(collectInstructionSource(recipe), systemUsed);

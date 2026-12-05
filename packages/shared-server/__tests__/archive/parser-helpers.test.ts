@@ -9,7 +9,6 @@ import {
 } from "@norish/shared-server/archive/parser-helpers";
 import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { GOLDEN_LINES } from "@norish/shared/__tests__/lib/golden-lines";
-import { parseIngredientLines } from "@norish/shared/lib/ingredient-line";
 
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   getUnits: vi.fn().mockResolvedValue({}),
@@ -62,12 +61,6 @@ describe("buildRecipeDTO", () => {
         unit,
         name: ingredientName,
       }))
-    ).toEqual(
-      // The lines vote for one language together, as a recipe's do.
-      parseIngredientLines(
-        GOLDEN_LINES.map(({ text }) => text),
-        defaultUnits as UnitsMap
-      ).map(({ amountMax: _, ...line }) => line)
-    );
+    ).toEqual(GOLDEN_LINES.map(({ line: { amountMax: _, ...line } }) => line));
   });
 });

@@ -8,7 +8,6 @@ import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { GOLDEN_LINES } from "@norish/shared/__tests__/lib/golden-lines";
 import { BUILT_IN_CATEGORIES } from "@norish/shared/lib/categories";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
-import { parseIngredientLines } from "@norish/shared/lib/ingredient-line";
 
 const mockNormalizeRecipeFromJson = vi.fn(
   async (node: Record<string, unknown>, recipeId: string) => ({
@@ -180,13 +179,7 @@ describe("preparePasteImport", () => {
       result.structuredRecipes?.[0]?.recipe.recipeIngredients?.map(
         ({ amount, unit, ingredientName }) => ({ amount, unit, name: ingredientName })
       )
-    ).toEqual(
-      // The lines vote for one language together, as a recipe's do.
-      parseIngredientLines(
-        GOLDEN_LINES.map(({ text }) => text),
-        defaultUnits as UnitsMap
-      ).map(({ amountMax: _, ...line }) => line)
-    );
+    ).toEqual(GOLDEN_LINES.map(({ line: { amountMax: _, ...line } }) => line));
   });
 
   it("normalizes YAML aliases, tags, and source URL", async () => {

@@ -21,7 +21,6 @@ import {
 import { olderThanHeld } from "../offline/version-order";
 import { writeOverRead } from "../offline/write-over-read";
 import { toastFailure, usePlatform } from "../platform";
-import { useSavedLocale } from "../reader";
 import { useTRPC } from "../trpc";
 
 const log = createClientLogger("GroceriesMutations");
@@ -342,8 +341,6 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { units } = useUnitsQuery();
-  // The saved language, which the server reads an edit in too.
-  const language = useSavedLocale();
   const { showError, toast } = usePlatform();
   const listKey = trpc.groceries.list.queryKey();
 
@@ -361,7 +358,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   // matches its answer.
   const parse = (raw: string, groceryId?: string) => {
     const row = held()?.groceries.find((grocery) => grocery.id === groceryId);
-    const { name, amount, unit } = parseEditedGroceryLine(raw, row, units, language) ?? {
+    const { name, amount, unit } = parseEditedGroceryLine(raw, row, units) ?? {
       name: raw.trim(),
       amount: null,
       unit: null,

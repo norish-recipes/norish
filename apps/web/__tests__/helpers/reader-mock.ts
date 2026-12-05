@@ -100,7 +100,6 @@ export async function mockReader(read: () => MockReader = () => ({})) {
     },
     useSignOut: () => async () => {},
     useProfileQuery: () => ({ user: read().user ?? null, apiKeys: [] }),
-    useSavedLocale: () => null,
     usePermissions: <T>(select: (p: ReaderPermissions) => T) => select(permissions()),
     useReaderOwner: () => {
       const userId = read().user?.id;

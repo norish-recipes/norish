@@ -15,10 +15,6 @@ const reads = vi.hoisted(() => ({
   list: [] as Array<{ name: string; isDone: boolean }>,
 }));
 
-vi.mock("@norish/shared-react/reader", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@norish/shared-react/reader")>()),
-  useSavedLocale: () => null,
-}));
 vi.mock("@norish/shared-react/trpc", () => ({
   useTRPC: () => ({
     groceries: {

@@ -34,8 +34,7 @@ const typed = (text: string) =>
 function setup(rows: IngredientRow[]) {
   const onChange = vi.fn<(lines: ParsedIngredient[]) => void>();
   const hook = renderHook(
-    ({ rows }: { rows: IngredientRow[] }) =>
-      useIngredientLinesChange(rows, "metric", "en", onChange),
+    ({ rows }: { rows: IngredientRow[] }) => useIngredientLinesChange(rows, "metric", onChange),
     { initialProps: { rows } }
   );
 
@@ -183,11 +182,10 @@ describe("useIngredientLinesChange", () => {
 
     act(() => result.current.emit(updated));
     expect(parseMock).toHaveBeenCalledTimes(1);
-    // The rows vote for no language, so the reader's is the one they are read in.
-    expect(parseMock).toHaveBeenCalledWith("250 ml heavy cream", units, "en");
+    expect(parseMock).toHaveBeenCalledWith("250 ml heavy cream", units);
 
     const emitted = onChange.mock.lastCall?.[0];
-    const fullParse = ingredientRowsToLines(updated, { ...units }, "metric", "en");
+    const fullParse = ingredientRowsToLines(updated, { ...units }, "metric");
 
     expect(emitted).toEqual(fullParse);
   });

@@ -108,17 +108,9 @@ export const TYPED_ZERO = /^0+(?:[.,]0+)?(?![\d.,])/;
 
 const parsed = new Map<string, ReturnType<typeof parseIngredientLine>>();
 
-/** A text's parse with the default units, in `language` if given, once: each costs about 2 ms. */
-export const parse = (text: string, language?: string) => {
-  const key = `${language ?? ""}\n${text}`;
-
-  return (
-    parsed.get(key) ?? parsed.set(key, parseIngredientLine(text, defaults, language)).get(key)!
-  );
-};
-
-/** A text with an amount written with a mark ("1,5", "1.000"): what a language reads its own way. */
-export const MARKED_AMOUNT = /\d[.,]\d/;
+/** A text's parse with the default units, once: each costs about 2 ms. */
+export const parse = (text: string) =>
+  parsed.get(text) ?? parsed.set(text, parseIngredientLine(text, defaults)).get(text)!;
 
 /** The language a unit spelling belongs to: the locale of its short or plural form, else English. */
 function localeOfSpelling(units: UnitsMap, spelling: string, id: string): string {

@@ -1,14 +1,11 @@
-import type { Ingredient, ParseIngredientOptions } from "parse-ingredient";
-import { defaultOptions, parseIngredient, unitsOfMeasure } from "parse-ingredient";
+import type { Ingredient } from "parse-ingredient";
+import { parseIngredient, unitsOfMeasure } from "parse-ingredient";
 
 import type { FlatUnitsMap, UnitsMap } from "@norish/config/zod/server-config";
 import type { MeasurementSystem } from "@norish/shared/contracts";
-import defaultIngredientWords from "@norish/config/ingredient-words.default.json" with { type: "json" };
 
-import type { LineLanguage } from "./line-languages";
 import type { MultiWordUnit } from "./unit-localization";
 import { isHeadingText, lineNamesNoFood } from "./ingredient-text";
-import { GROUP_MARKS, lineLanguageOf, ONE_LANGUAGE_SPELLINGS } from "./line-languages";
 import { RANGE_WORDS_BY_LANGUAGE } from "./range-words";
 import { VAGUE_UNITS } from "./spelling-keys";
 import {
@@ -90,26 +87,12 @@ export function libraryUnitWords(): ReadonlyArray<readonly [id: string, word: st
   return LIBRARY_UNIT_WORDS;
 }
 
-/** A list's lines as stored lines, with the list-wide rules (list markers) applied. The lines vote
- * for a language; `hint` ("de", "pt-BR") is read where none wins. */
+/** A list's lines as stored lines, with the list-wide rules (list markers) applied. */
 export function parseIngredientLines(
   lines: string | readonly string[],
-  units: UnitsMap,
-  hint?: string | null
+  units: UnitsMap
 ): IngredientLine[] {
-  const texts = [lines].flat();
-
-  return readLines(texts, units, voteLanguage(texts, units).language ?? lineLanguageOf(hint));
-}
-
-function readLines(
-  texts: readonly string[],
-  units: UnitsMap,
-  language: LineLanguage | null
-): IngredientLine[] {
-  const read = unitsIn(units, language);
-
-  return parseTexts(texts, read, language).map((parsed) =>
+  return parseTexts([lines].flat(), units).map((parsed) =>
     // A "#" line is a heading as written, a number in its title too ("# Teig 2").
     parsed.text.startsWith("#")
       ? {
@@ -118,167 +101,7 @@ function readLines(
           unit: null,
           name: headingOrName({ ...parsed, description: parsed.text }),
         }
-      : toLine(parsed, read)
-  );
-}
-
-/** The lead in lines a language needs over every other to win a list's vote. */
-export const LANGUAGE_LEAD = 2;
-
-/** A list's vote: each line counts once for every language its words belong to, and a language
- * wins with `LANGUAGE_LEAD` lines over every other; null where none does. */
-export function voteLanguage(
-  lines: string | readonly string[],
-  units: UnitsMap
-): { language: LineLanguage | null; counts: Partial<Record<LineLanguage, number>> } {
-  const counts: Partial<Record<LineLanguage, number>> = {};
-  const texts = withoutListMarkers([lines].flat().flatMap((line) => line.split(/\r?\n/)));
-
-  for (const text of texts) {
-    for (const language of lineEvidence(text, units))
-      counts[language] = (counts[language] ?? 0) + 1;
-  }
-  const [first, second] = (Object.entries(counts) as [LineLanguage, number][]).sort(
-    (a, b) => b[1] - a[1]
-  );
-
-  return {
-    language: first && first[1] - (second?.[1] ?? 0) >= LANGUAGE_LEAD ? first[0] : null,
-    counts,
-  };
-}
-
-/** The languages a line's words belong to: its range word, the unit after its amount, and its
- * size and "approximately" words. */
-function lineEvidence(text: string, units: UnitsMap): Set<LineLanguage> {
-  const found = new Set<LineLanguage>();
-  const lead = LEADING_AMOUNTS.exec(text);
-
-  for (const language of RANGE_WORD_LANGUAGES.get(lead?.[1]?.toLowerCase() ?? "") ?? []) {
-    found.add(language);
-  }
-  const words = text
-    .slice(lead?.[0].length ?? 0)
-    .trim()
-    .split(/\s+/)
-    .map(foldUnitWord);
-  let longest = 0;
-  let languages: ReadonlySet<LineLanguage> = new Set();
-
-  for (const spelling of spellingLanguages(units).get(words[0] ?? "") ?? []) {
-    const size = spelling.words.length;
-
-    if (size < longest || spelling.words.some((word, at) => word !== words[at])) continue;
-    languages =
-      size > longest ? spelling.languages : new Set([...languages, ...spelling.languages]);
-    longest = size;
-  }
-  for (const language of languages) found.add(language);
-  for (const word of text.toLowerCase().split(/\s+/)) {
-    for (const language of WORD_LANGUAGES.get(word.replace(/^\(/, "").replace(/[),;:]$/, "")) ??
-      []) {
-      found.add(language);
-    }
-  }
-
-  return found;
-}
-
-/** Each language's size and "approximately" words of two letters or more, by word. */
-const WORD_LANGUAGES = Object.entries(defaultIngredientWords).reduce(
-  (byWord, [language, words]) => {
-    const lineLanguage = lineLanguageOf(language);
-
-    for (const word of [...words.sizes, ...words.approximately]) {
-      if (!lineLanguage || !/\p{L}.*\p{L}/u.test(word)) continue;
-      byWord.set(
-        word.toLowerCase(),
-        new Set([...(byWord.get(word.toLowerCase()) ?? []), lineLanguage])
-      );
-    }
-
-    return byWord;
-  },
-  new Map<string, ReadonlySet<LineLanguage>>()
-);
-
-/** Each range word's languages. */
-const RANGE_WORD_LANGUAGES = Object.entries(RANGE_WORDS_BY_LANGUAGE).reduce(
-  (byWord, [language, words]) => {
-    const lineLanguage = lineLanguageOf(language);
-
-    for (const word of words) {
-      if (lineLanguage) byWord.set(word, new Set([...(byWord.get(word) ?? []), lineLanguage]));
-    }
-
-    return byWord;
-  },
-  new Map<string, ReadonlySet<LineLanguage>>()
-);
-
-type SpellingLanguages = ReadonlyMap<
-  string,
-  ReadonlyArray<{ words: readonly string[]; languages: ReadonlySet<LineLanguage> }>
->;
-
-const spellingLanguagesByMap = new WeakMap<UnitsMap, SpellingLanguages>();
-
-/** The units map's unit names with the languages it lists them for, and the parser's own English
- * words, by their first folded word. */
-function spellingLanguages(units: UnitsMap): SpellingLanguages {
-  const known = spellingLanguagesByMap.get(units);
-
-  if (known) return known;
-  const bySpelling = new Map<string, Set<LineLanguage>>();
-  const add = (spelling: string, language: LineLanguage | null) => {
-    const folded = spelling.trim().split(/\s+/).map(foldUnitWord).join(" ");
-
-    if (folded && language)
-      bySpelling.set(folded, (bySpelling.get(folded) ?? new Set()).add(language));
-  };
-
-  for (const unit of Object.values(units)) {
-    for (const form of [...(unit.short ?? []), ...(unit.plural ?? [])]) {
-      if (form?.name) add(form.name, lineLanguageOf(form.locale));
-    }
-  }
-  for (const [, word] of LIBRARY_UNIT_WORDS) add(word, "en");
-  const byFirst = new Map<string, { words: string[]; languages: ReadonlySet<LineLanguage> }[]>();
-
-  for (const [spelling, languages] of bySpelling) {
-    const words = spelling.split(" ");
-
-    byFirst.set(words[0]!, [...(byFirst.get(words[0]!) ?? []), { words, languages }]);
-  }
-  spellingLanguagesByMap.set(units, byFirst);
-
-  return byFirst;
-}
-
-const unitsInByMap = new WeakMap<UnitsMap, Map<LineLanguage, UnitsMap>>();
-
-/** The units map with the spellings that hold in `language` only. */
-function unitsIn(units: UnitsMap, language: LineLanguage | null): UnitsMap {
-  const extra = language && ONE_LANGUAGE_SPELLINGS[language]?.units;
-
-  if (!language || !extra) return units;
-  const known = unitsInByMap.get(units) ?? unitsInByMap.set(units, new Map()).get(units)!;
-
-  return (
-    known.get(language) ??
-    known
-      .set(language, {
-        ...units,
-        ...Object.fromEntries(
-          Object.entries(extra)
-            .filter(([id]) => Object.hasOwn(units, id))
-            .map(([id, spellings]) => [
-              id,
-              { ...units[id]!, alternates: [...(units[id]!.alternates ?? []), ...spellings] },
-            ])
-        ),
-      })
-      .get(language)!
+      : toLine(parsed, units)
   );
 }
 
@@ -307,13 +130,9 @@ export function recipeIngredientOf(
   };
 }
 
-/** One line of text as a stored line, read in `language` where one is given; null for a blank one. */
-export function parseIngredientLine(
-  text: string,
-  units: UnitsMap,
-  language?: string | null
-): IngredientLine | null {
-  return readLines([text], units, lineLanguageOf(language))[0] ?? null;
+/** One line of text as a stored line; null for a blank one. */
+export function parseIngredientLine(text: string, units: UnitsMap): IngredientLine | null {
+  return parseIngredientLines(text, units)[0] ?? null;
 }
 
 /** A grocery as text reads it: one amount, a range's upper one. */
@@ -321,16 +140,11 @@ export type GroceryLine = Omit<IngredientLine, "amountMax">;
 
 /** One line of text as a grocery: a recipe line's parse, but its name is never a heading and a
  * range buys its upper amount. */
-export function parseGroceryLine(
-  text: string,
-  units: UnitsMap,
-  language?: string | null
-): GroceryLine | null {
-  const read = unitsIn(units, lineLanguageOf(language));
-  const [parsed] = parseTexts([text], read, lineLanguageOf(language));
+export function parseGroceryLine(text: string, units: UnitsMap): GroceryLine | null {
+  const [parsed] = parseTexts([text], units);
 
   if (!parsed) return null;
-  const { amount, amountMax, unit } = toLine(parsed, read);
+  const { amount, amountMax, unit } = toLine(parsed, units);
 
   return { amount: amountMax ?? amount, unit, name: parsed.description };
 }
@@ -340,10 +154,9 @@ export function parseGroceryLine(
 export function parseEditedGroceryLine(
   text: string,
   line: { unit: string | null; name: string | null } | undefined,
-  units: UnitsMap,
-  language?: string | null
+  units: UnitsMap
 ): GroceryLine | null {
-  const parsed = parseGroceryLine(text, units, language);
+  const parsed = parseGroceryLine(text, units);
 
   if (!parsed || parsed.unit != null) return parsed;
   const kept = keptUnit(parsed.name, line?.unit, units);
@@ -547,7 +360,7 @@ function vagueUnitFromParse<L extends StoredLine>(line: L, units: UnitsMap): L |
 
 /** One text as an older release stored it: no multiplier sign or comma thousand. */
 function olderParse(text: string, units: UnitsMap): IngredientLine | null {
-  const [parsed] = parseTexts([text], units, null, true);
+  const [parsed] = parseTexts([text], units, true);
 
   return parsed ? toLine(parsed, units) : null;
 }
@@ -582,13 +395,11 @@ function withMultiWordUnitCollapsed(
   };
 }
 
-/** Texts' lines, without their list markers, as the parser reads each one, with that text, in
- * `language` where one is given. An `older` line is read as an older release stored it: no
- * multiplier sign or thousands mark. */
+/** Texts' lines, without their list markers, as the parser reads each one, with that text. An
+ * `older` line is read as an older release stored it: no multiplier sign or thousands mark. */
 function parseTexts(
   input: readonly string[],
   units: UnitsMap,
-  language: LineLanguage | null,
   older = false
 ): (ParsedText & { text: string })[] {
   const lines = input.flatMap((line) => line.split(/\r?\n/));
@@ -596,16 +407,7 @@ function parseTexts(
   // Flatten locale-aware units for parse-ingredient library
   const flatUnits = flattenForLibrary(units);
   const multiWordUnits = collectMultiWordUnits(units);
-  // In a language, only its range words join amounts and its other-language spellings are no unit.
-  const options: Partial<ParseIngredientOptions> = language
-    ? {
-        ignoreUOMs: [...(ONE_LANGUAGE_SPELLINGS[language]?.notUnits ?? [])],
-        rangeSeparators: defaultOptions.rangeSeparators.filter(
-          (word) => typeof word === "string" && RANGE_WORDS_BY_LANGUAGE[language]?.includes(word)
-        ),
-      }
-    : {};
-  const parse = (text: string) => parseLine(text, flatUnits, multiWordUnits, options);
+  const parse = (text: string) => parseLine(text, flatUnits, multiWordUnits);
   // A map that spells a unit "x" reads "2 x" as that unit.
   const multiplier =
     !older && !["x", "×"].some((sign) => Object.hasOwn(units, normalizeUnit(sign, units)));
@@ -614,17 +416,15 @@ function parseTexts(
     if (!written) return [];
     // "2 x EL Öl" reads as "2 EL Öl", and "2-3x eggs" as "2-3 eggs".
     const text = multiplier ? written.replace(MULTIPLIER, "$1") : written;
-    const range = parseLeadingRange(text, parse, !older && !language, language);
+    const range = parseLeadingRange(text, parse, !older);
 
     return range
       ? [{ ...range, text }]
-      : inThousands(text, parseSingleAmount(text, parse), !older && !language, language).map(
-          (one) => ({
-            ...one,
-            amountMax: null,
-            text,
-          })
-        );
+      : inThousands(text, parseSingleAmount(text, parse), !older).map((one) => ({
+          ...one,
+          amountMax: null,
+          text,
+        }));
   });
 }
 
@@ -649,11 +449,10 @@ export const STAND_IN_FOOD = "norishstandinfood";
 function parseLeadingRange(
   text: string,
   parse: (line: string) => Ingredient[],
-  thousands: boolean,
-  language: LineLanguage | null
+  thousands: boolean
 ): ParsedText | null {
   const candidate = text.replace(SLASH_NUMBERS, slashRange);
-  const match = rangeOpener(language).exec(candidate);
+  const match = RANGE_OPENER.exec(candidate);
 
   if (!match) return null;
   const [written, from = "", to = ""] = match;
@@ -665,7 +464,7 @@ function parseLeadingRange(
     return lower == null || candidate !== text
       ? null
       : {
-          quantity: (language && thousandOf(from, language)) ?? lower,
+          quantity: lower,
           amountMax: null,
           unitOfMeasure: null,
           description: text.slice(from.length).trim(),
@@ -685,20 +484,10 @@ function parseLeadingRange(
     thousands &&
     THOUSAND_UNITS.has(only!.unitOfMeasureID ?? "") &&
     [from, to].every((end) => COMMA_THOUSAND_END.test(end));
-  // A language reads a whole thousand at either end ("1.000-1.500 g"), where the ends still rise.
-  const [low, high] = [
-    (language && thousandOf(from, language)) ?? lower,
-    (language && thousandOf(to, language)) ?? upper,
-  ];
-  const [quantity, amountMax] = inThousands
-    ? [Number(from.replace(",", "")), Number(to.replace(",", ""))]
-    : low < high
-      ? [low, high]
-      : [lower, upper];
 
   return {
-    quantity,
-    amountMax,
+    quantity: inThousands ? Number(from.replace(",", "")) : lower,
+    amountMax: inThousands ? Number(to.replace(",", "")) : upper,
     unitOfMeasure: only!.unitOfMeasure,
     description: only!.description,
     isGroupHeader: only!.isGroupHeader,
@@ -722,8 +511,7 @@ function amountOf(token: string, parse: (line: string) => Ingredient[]): number 
 function parseLine(
   text: string,
   flatUnits: FlatUnitsMap,
-  multiWordUnits: readonly MultiWordUnit[],
-  options: Partial<ParseIngredientOptions>
+  multiWordUnits: readonly MultiWordUnit[]
 ): Ingredient[] {
   // Normalize comma decimals to periods (European format => US format)
   const normalizedLine = withDecimalPoints(text).replace(SLASH_NUMBERS, slashRange);
@@ -731,7 +519,6 @@ function parseLine(
 
   // Parse with flattened units
   const parsed = parseIngredient(collapsed.line, {
-    ...options,
     additionalUOMs: collapsed.units,
   });
   const restored = collapsed.unitText ? restoreUnitText(parsed, collapsed.unitText) : parsed;
@@ -749,45 +536,10 @@ const COMMA_THOUSAND_END = /^[1-9]\d{0,2},\d{3}$/;
 /** The units a comma thousand is read in; in any other it stays a decimal ("1,250 kg"). */
 const THOUSAND_UNITS = new Set(["gram", "milliliter", "milligram"]);
 
-/** A whole thousand as `language` writes one: "1,000" where the comma groups, "1.000" where the
- * dot does, ending in 0, which the editors' dot decimals never do ("1.125" stays 1.125). */
-function thousandOf(token: string, language: LineLanguage): number | null {
-  const group = GROUP_MARKS[language];
-  const match =
-    group === ","
-      ? /^([1-9]\d{0,2}),(\d{3})$/.exec(token)
-      : group === "."
-        ? /^([1-9]\d{0,2})\.(\d\d0)$/.exec(token)
-        : null;
-
-  return match ? Number(`${match[1]}${match[2]}`) : null;
-}
-
-/** A leading amount written with one thousands mark, before a letter. */
-const MARKED_THOUSAND = /^([1-9]\d{0,2}[.,]\d{3})(?=\s*\p{L})/u;
-
-/** A single-amount parse with a thousand at the text's front read as one: a comma thousand before
- * gram, milliliter or milligram, or in a language, the thousand it writes before any unit. */
-function inThousands(
-  text: string,
-  parsed: Ingredient[],
-  thousands: boolean,
-  language: LineLanguage | null
-): Ingredient[] {
-  const [only] = parsed;
-
-  if (language) {
-    const match = MARKED_THOUSAND.exec(text);
-    const value = match && thousandOf(match[1]!, language);
-
-    return value != null &&
-      parsed.length === 1 &&
-      only!.quantity === Number(match![1]!.replace(",", ".")) &&
-      !RANGE_WORD_AFTER.test(text.slice(match![0].length))
-      ? [{ ...only!, quantity: value }]
-      : parsed;
-  }
+/** A single-amount parse with a comma thousand at the text's front read as a thousand. */
+function inThousands(text: string, parsed: Ingredient[], thousands: boolean): Ingredient[] {
   const match = COMMA_THOUSAND.exec(text);
+  const [only] = parsed;
 
   return thousands &&
     match &&
@@ -841,30 +593,6 @@ const AMOUNT = `(?:\\d+\\s+\\d+/\\d+|\\d+\\s*${VULGAR_FRACTION}|\\d+/\\d+|\\d+[.
 /** Leading "A sep B" followed by optional whitespace and a letter or "(". */
 const RANGE_OPENER = new RegExp(
   `^(${AMOUNT})(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})(${AMOUNT})(?=\\s*[\\p{L}(])`,
-  "iu"
-);
-
-const rangeOpeners = new Map<LineLanguage, RegExp>();
-
-/** `RANGE_OPENER` with only `language`'s range words. */
-function rangeOpener(language: LineLanguage | null): RegExp {
-  if (!language) return RANGE_OPENER;
-  const words = (RANGE_WORDS_BY_LANGUAGE[language] ?? []).filter((word) => /\p{L}/u.test(word));
-  const sep = words.length
-    ? `${RANGE_DASH_SEP}|\\s+(?:${words.map(escapeRegExp).join("|")})\\s+`
-    : RANGE_DASH_SEP;
-
-  return (
-    rangeOpeners.get(language) ??
-    rangeOpeners
-      .set(language, new RegExp(`^(${AMOUNT})(?:${sep})(${AMOUNT})(?=\\s*[\\p{L}(])`, "iu"))
-      .get(language)!
-  );
-}
-
-/** A line's leading amount or range, with the range word joining one, and a multiplier sign. */
-const LEADING_AMOUNTS = new RegExp(
-  `^${AMOUNT}(?:(?:${RANGE_DASH_SEP}|\\s+(${RANGE_WORDS.map(escapeRegExp).join("|")})\\s+)${AMOUNT})?\\s*(?:[x×](?=\\s))?`,
   "iu"
 );
 

@@ -63,10 +63,6 @@ const INGREDIENTS = [
   },
 ];
 
-vi.mock("@norish/shared-react/reader", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@norish/shared-react/reader")>()),
-  useSavedLocale: () => null,
-}));
 vi.mock("@norish/shared-react/config", async () => {
   const { spellingRules } = await import("@norish/shared/lib/spelling-keys");
   const units = (await import("@norish/config/units.default.json")).default;

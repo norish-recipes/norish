@@ -10,10 +10,6 @@ import { createMockGroceriesData, createMockGrocery } from "./test-utils";
 
 const fetchNames = vi.hoisted(() => vi.fn());
 
-vi.mock("../../reader", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../reader")>()),
-  useSavedLocale: () => null,
-}));
 vi.mock("../../trpc", () => ({
   useTRPC: () => ({
     groceries: {

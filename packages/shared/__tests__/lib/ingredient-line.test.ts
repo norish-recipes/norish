@@ -173,11 +173,13 @@ describe("storedUnit", () => {
 });
 
 describe("parseIngredientLines", () => {
-  it("parses every golden line as a list of one", () => {
-    // Together the golden lines vote for a language, which no line of one can win.
-    expect(GOLDEN_LINES.flatMap(({ text }) => parseIngredientLines([text], units))).toEqual(
-      GOLDEN_LINES.map(({ line }) => line)
-    );
+  it("parses every line of a list in order", () => {
+    expect(
+      parseIngredientLines(
+        GOLDEN_LINES.map(({ text }) => text),
+        units
+      )
+    ).toEqual(GOLDEN_LINES.map(({ line }) => line));
   });
 
   it("lets the units map's own words beat the parser's built-in spellings", () => {
