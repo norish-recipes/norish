@@ -141,26 +141,19 @@ export function parseIngredientLine(text: string, units: UnitsMap): IngredientLi
   return readLines([text], units)[0] ?? null;
 }
 
-/** Whether the lines' leading amounts show a comma decimal and no dot decimal. A dot one only
- * cancels, so any dot in a leading quantity reads as one: a time or a date too ("1.30 h"). */
+/** Whether the lines' leading amounts show a comma decimal and no line shows a dot decimal. A dot
+ * one only cancels, so any dot decimal anywhere reads as one: a time, a name, a heading too. */
 function writesCommaDecimals(lines: readonly string[]): boolean {
-  let comma = false;
+  const texts = withoutListMarkers(lines.flatMap((line) => line.split(/\r?\n/)));
 
-  for (const text of withoutListMarkers(lines.flatMap((line) => line.split(/\r?\n/)))) {
-    const ends = (LEADING_NUMBERS.exec(text)?.slice(1) ?? []).filter((end) => end != null);
-
-    const quantity = LEADING_QUANTITY.exec(text)![0];
-
-    if (
-      DOT_DECIMAL.test(quantity) ||
-      ends.some((end) => end.includes(".") && SHOWS_MARK.test(end))
-    ) {
-      return false;
-    }
-    comma ||= ends.some((end) => end.includes(",") && SHOWS_MARK.test(end));
-  }
-
-  return comma;
+  return (
+    !lines.some((line) => DOT_DECIMAL.test(line)) &&
+    texts.some((text) =>
+      (LEADING_NUMBERS.exec(text)?.slice(1) ?? []).some(
+        (end) => end?.includes(",") && SHOWS_MARK.test(end)
+      )
+    )
+  );
 }
 
 /** A grocery as text reads it: one amount, a range's upper one. */
@@ -681,9 +674,6 @@ const LEADING_NUMBERS = new RegExp(
 
 /** A number that shows its decimal mark: one or two digits after it, or a lone zero before it. */
 const SHOWS_MARK = /^(?:0[.,]\d+|\d+[.,]\d\d?)$/;
-
-/** A line's leading quantity: the digits, marks, fractions, dashes and spaces before a letter. */
-const LEADING_QUANTITY = new RegExp(`^[\\d\\s.,/:${VULGAR_FRACTIONS}${DASHES}]*`, "u");
 
 /** A dot before one or two digits, or after a lone zero or no digit: "1.30", "1,000.5", ".5". */
 const DOT_DECIMAL = /\.\d\d?(?!\d)|(?<!\d)0?\.\d/;

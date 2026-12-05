@@ -498,15 +498,30 @@ describe("a comma-decimal list", () => {
     expect(inCommaList(text)?.amount).toBe(amount);
   });
 
-  it("reads every line as alone where a dot decimal stands anywhere in a leading amount", () => {
+  it("reads every line as alone where a dot decimal stands anywhere in a line", () => {
     for (const lines of [
       ["1/2-1.5 cups milk", "1,5 tsp salt", "1,000 g flour"],
       ["½-1.5 kg Mehl", "0,5 l Milch", "1.000 g Zucker"],
+      ["½ bis 1.5 kg Mehl", "0,5 l Milch", "1.000 g Zucker"],
+      ["1 1/2 to 2.25 cups flour", "1,5 kg Mehl", "1.500 g Zucker"],
+      ["0,5 l Milch", "Mehl Type 1.05", "1.000 g Zucker"],
+      ["0,5 l Milch", "Salz (0.5 TL)", "1.000 g Zucker"],
+      ["# Für 2.5 Portionen", "0,5 l Milch", "1.000 g Zucker"],
+      ["0,5 l Milch", "Hefe .5 Würfel", "1.000 g Zucker"],
     ]) {
       expect(parseIngredientLines(lines, units)).toEqual(
         lines.map((line) => parseIngredientLine(line, units))
       );
     }
+  });
+
+  it("still reads a comma-decimal list beside a numbered line", () => {
+    expect(parseIngredientLines(["1. Teig", "0,5 l Milch", "1.000 g Zucker"], units)[2]).toEqual({
+      amount: 1000,
+      amountMax: null,
+      unit: "gram",
+      name: "Zucker",
+    });
   });
 
   it("reads a dot-decimal list's comma thousand as today", () => {

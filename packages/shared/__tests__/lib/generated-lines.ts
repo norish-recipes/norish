@@ -360,8 +360,12 @@ export function generateStored(units: UnitsMap = defaults, seed = SEED): Generat
 /** Lines whose leading amount shows a comma or a dot decimal. */
 const SHOWN: Readonly<Record<"comma" | "dot", readonly string[]>> = {
   comma: ["0,5 l Milch", "1,5 kg Mehl", "2,25 EL Öl", "0,125 l Sahne", "1,5-2 kg Kartoffeln"],
-  dot: ["0.5 l milk", "1.5 tsp salt", "2.25 cups flour", "0.125 l cream", "1.5-2 kg potatoes"],
-};
+  dot: [
+    "0.5 l milk", "1.5 tsp salt", "2.25 cups flour", "0.125 l cream", "1.5-2 kg potatoes",
+    "½ bis 1.5 kg Mehl", "1 1/2 to 2.25 cups flour", "Mehl Type 1.05", "Salz (0.5 TL)",
+    "# Für 2.5 Portionen",
+  ],
+}; // prettier-ignore
 
 /** Comma decimals inside a name, a heading or parentheses, which show nothing. */
 const HIDDEN = ["Mehl Type 1,5", "Salz (0,5 TL)", "# Für 2,5 Portionen", "Für 2,5 Portionen:"];
