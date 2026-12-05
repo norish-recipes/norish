@@ -525,10 +525,10 @@ function parseLeadingRange(
   const unit = only!.unitOfMeasureID ?? null;
   const [low, high] = candidate === text ? [thousand?.(from, unit), thousand?.(to, unit)] : [];
   const marksRise = (low ?? lower) < (high ?? upper) && (low != null || high != null);
-  const inThousands = marksRise && (upper <= lower || (low != null && high != null));
+  const marked = marksRise && (upper <= lower || (low != null && high != null));
 
   // No range: one amount, as the parser reads the line; with a mark, its own thousand ("1.000-1 g").
-  if (!inThousands && upper <= lower) {
+  if (!marked && upper <= lower) {
     const value = candidate === text ? thousand?.(from, null) : null;
     const [alone, ...more] = value == null ? [] : parseSingleAmount(text, parse);
 
@@ -538,8 +538,8 @@ function parseLeadingRange(
   }
 
   return {
-    quantity: inThousands ? (low ?? lower) : lower,
-    amountMax: inThousands ? (high ?? upper) : upper,
+    quantity: marked ? (low ?? lower) : lower,
+    amountMax: marked ? (high ?? upper) : upper,
     unitOfMeasure: only!.unitOfMeasure,
     description: only!.description,
     isGroupHeader: only!.isGroupHeader,
