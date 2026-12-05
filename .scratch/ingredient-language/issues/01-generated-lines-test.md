@@ -17,7 +17,9 @@
 
 ## Comments
 
-- Decided: ~1,050 lines, not 3,000: a parse costs ~2 ms and the map has ~3,100 spellings, so the units are sampled by seed (3 per unit, 8 per language, a tenth of the multi-word/dotted ones).
-- The `seedIngredientRows` rule is `packages/shared-react/__tests__/recipes/generated-lines.test.ts`, which imports the generator through shared's `./__tests__/*` export (the precedent in shared-server's tests).
-- Rule changes after d5e85abdf and 8c6f1225e: round trip skips names that open with a range word and a number; the unit-word rule skips names starting with "("; a grocery's "#" must come from the typed text after its list marker. "x"/"×" followed by a unit ("2 x EL Öl") is exempt from the unit-word rule, the text puts it there.
-- Grocery round trip runs on every third line for speed. Update the fixture with `pnpm --filter @norish/shared exec vitest run -u __tests__/lib/generated-lines.test.ts`.
+- 993 snapshot lines (788 texts, the rest stored lines): a parse costs ~2 ms, so unit spellings are chosen by a hash of the spelling (lowest 3 per unit, 8 per language, a tenth of the multi-word/dotted ones); adding one spelling moves 0-1 lines.
+- Generation is pure: each call builds its own state, each shape family draws from its own seeded stream.
+- The `seedIngredientRows` rule is `packages/shared-react/__tests__/recipes/generated-lines.test.ts`, through shared's `./__tests__/*` export; both round trips run on every line.
+- One exemption: a text with three amounts joined by range words ("1 or 2 or 3 EL Öl") skips the round trips; its third amount reads as a range written back.
+- `fromOlderRelease` rules: amount kept, a recovered upper amount is the remnant's decimal and above the amount, a set unit is a map id, a second run changes nothing.
+- Update the fixture with `pnpm --filter @norish/shared exec vitest run -u __tests__/lib/generated-lines.test.ts`.
