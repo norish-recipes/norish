@@ -1,7 +1,8 @@
 /**
  * A range on an ingredient line, in a browser: "1 bis 2 EL" and "400-500 g" are imported as
  * ranges, shown as "1–2 tablespoons", scaled at both ends, added to groceries as the scaled upper
- * amount, and converted to US in one unit. The real server, database, queue and tRPC are in the path.
+ * amount, and converted to US in one unit; a German paste's "1.000 g" is a thousand beside "0,5 l".
+ * The real server, database, queue and tRPC are in the path.
  */
 import type { Locator, Page } from "@playwright/test";
 
@@ -172,4 +173,40 @@ test("converting to US puts both ends of a range in one unit", async ({ aiStack,
     [3, null, null],
   ]);
   await expect(lineOf(page, "beef")).toContainText(/14 ?– ?17(\.5| ½)\s*ounces/);
+});
+
+test("a pasted recipe with comma decimals stores 1.000 g as a thousand", async ({ aiStack }) => {
+  const { recipeIds } = await callTrpc<{ recipeIds: string[] }>(
+    aiStack.baseURL,
+    aiStack.ownerCookies,
+    "recipes.importFromPaste",
+    {
+      text: [
+        "title: Brot",
+        "servings: 2",
+        "ingredients:",
+        "  - 1.000 g Mehl",
+        "  - 0,5 l Milch",
+        "steps:",
+        "  - Backen.",
+      ].join("\n"),
+    }
+  );
+  const recipe = await waitForRecipe(
+    aiStack.baseURL,
+    aiStack.ownerCookies,
+    recipeIds[0]!,
+    (stored) => stored.recipeIngredients.length === 2
+  );
+
+  expect(
+    recipe.recipeIngredients.map(({ ingredientName, amount, unit }) => [
+      ingredientName,
+      Number(amount),
+      unit,
+    ])
+  ).toEqual([
+    ["Mehl", 1000, "gram"],
+    ["Milch", 0.5, "liter"],
+  ]);
 });
