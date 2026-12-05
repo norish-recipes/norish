@@ -6,8 +6,8 @@ import { LOCALE_CATALOG } from "@norish/i18n/locales";
 import { recipeIngredientOf } from "@norish/shared/lib/ingredient-line";
 import { createUnitFormatter } from "@norish/shared/lib/unit-localization";
 
-import type { ParsedIngredient } from "../../src/recipes/recipe-editor";
-import { parseIngredientRow, seedIngredientRows } from "../../src/recipes/recipe-editor-rows";
+import type { ParsedIngredient } from "../recipe-editor";
+import { parseIngredientRow, seedIngredientRows } from "../recipe-editor-rows";
 
 const units = defaultUnits as UnitsMap;
 const locales = Object.keys(LOCALE_CATALOG);

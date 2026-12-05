@@ -6,7 +6,7 @@ import { generateTexts, parse, TYPED_ZERO } from "@norish/shared/__tests__/lib/g
 import { recipeIngredientOf } from "@norish/shared/lib/ingredient-line";
 import { formatUnit } from "@norish/shared/lib/unit-localization";
 
-import { seedIngredientRows } from "../../src/recipes/recipe-editor-rows";
+import { seedIngredientRows } from "../recipe-editor-rows";
 
 const units = defaultUnits as UnitsMap;
 // Parsed once, outside the tests' timer: a parse costs about 2 ms and both modes read every line.

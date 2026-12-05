@@ -4,7 +4,7 @@ import type { UnitsMap } from "@norish/config/zod/server-config";
 import defaultUnits from "@norish/config/units.default.json";
 import { parseIngredientLine, recipeIngredientOf } from "@norish/shared/lib/ingredient-line";
 
-import { seedIngredientRows } from "../../src/recipes/recipe-editor-rows";
+import { seedIngredientRows } from "../recipe-editor-rows";
 
 const units = defaultUnits as UnitsMap;
 
