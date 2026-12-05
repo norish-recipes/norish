@@ -1,8 +1,10 @@
 import type { GroceryDto, RecurringGroceryDto } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import { recurrencePatternOf } from "@norish/shared/contracts/recurrence";
+import { formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
 
 import { useGroceriesMutations } from "./use-groceries-mutations";
+import { useGroceryFormState } from "./use-grocery-form-state";
 
 /** Deletes groceries the way the list does: repeating ones through their repeat, plain ones in one call. */
 export function useDeleteGrocery() {
@@ -24,23 +26,31 @@ export function useDeleteGrocery() {
 const samePattern = (a: RecurrencePattern | null, b: RecurrencePattern | null) =>
   a?.rule === b?.rule && a?.interval === b?.interval && a?.weekday === b?.weekday;
 
-/** What saving and deleting a grocery's edit write: a repeating one updates its repeat, a plain
- * one that gains a repeat becomes one, and a plain edit updates. */
-export function useGroceryEdit(grocery: GroceryDto, recurringGrocery: RecurringGroceryDto | null) {
+/** A grocery's edit: its field, which shows the grocery in the reader's units until typed in, and
+ * what saving writes (a repeat updated, a plain grocery that gains one made repeating, or an update). */
+export function useGroceryEdit(
+  grocery: GroceryDto,
+  recurringGrocery: RecurringGroceryDto | null,
+  formatUnitOnly: (unit: string, amount: number | null) => string
+) {
   const { deleteGroceries, createRecurringGrocery, updateGrocery, updateRecurringGrocery } =
     useGroceriesMutations();
   const deleteGrocery = useDeleteGrocery();
+  const startText = formatEditableIngredient(grocery, formatUnitOnly);
+  const form = useGroceryFormState(
+    startText,
+    recurringGrocery && recurrencePatternOf(recurringGrocery)
+  );
 
   const save = (
     itemName: string,
     pattern: RecurrencePattern | null,
     storeId?: string | null,
-    purchaseAmount?: number | null,
-    startText?: string
+    purchaseAmount?: number | null
   ) => {
-    // The field's first text saved with nothing changed writes nothing: the row stays as stored.
+    // The start text saved with nothing changed writes nothing: the row stays as stored.
     const unchanged =
-      itemName.trim() === startText?.trim() &&
+      itemName.trim() === startText.trim() &&
       storeId === undefined &&
       (purchaseAmount ?? null) === (grocery.purchaseAmount ?? null) &&
       samePattern(pattern, recurringGrocery && recurrencePatternOf(recurringGrocery));
@@ -72,5 +82,5 @@ export function useGroceryEdit(grocery: GroceryDto, recurringGrocery: RecurringG
   };
   const remove = () => deleteGrocery([{ grocery, recurring: recurringGrocery }]);
 
-  return { save, remove };
+  return { ...form, startText, save, remove };
 }

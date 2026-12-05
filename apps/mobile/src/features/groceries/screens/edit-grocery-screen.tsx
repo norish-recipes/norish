@@ -14,7 +14,6 @@ import {
   useGroceriesQuery,
   useGroceryEdit,
   useGroceryFor,
-  useGroceryFormState,
   useGroceryPrice,
   useParsedGroceryName,
   useProductChoice,
@@ -26,8 +25,6 @@ import {
 import { useIngredientFor } from "@norish/shared-react/ingredients";
 import { useUnitFormatter } from "@norish/shared-react/recipes";
 import { useSettledText } from "@norish/shared-react/settled-text";
-import { recurrencePatternOf } from "@norish/shared/contracts/recurrence";
-import { formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
 
 import { NameField } from "../components/form-parts";
 import { GrocerySheet } from "../components/grocery-sheet";
@@ -47,12 +44,10 @@ function EditSheet({
   const intl = useIntl();
   const router = useRouter();
   const { stores } = useStoresQuery();
-  const { save, remove } = useGroceryEdit(grocery, recurring);
   const { formatUnitOnly } = useUnitFormatter(intl.locale);
-  const startText = formatEditableIngredient(grocery, formatUnitOnly);
-  const form = useGroceryFormState(startText);
+  const form = useGroceryEdit(grocery, recurring, formatUnitOnly);
+  const { save, remove } = form;
   const [storeId, setStoreId] = useState<string | null>(grocery.storeId ?? null);
-  const [seeded, setSeeded] = useState(false);
   const { detectedPattern } = useRecurrenceDetection({ itemName: form.itemName });
   const groceryName = useParsedGroceryName(form.itemName);
   const settledName = useSettledText(groceryName, GROCERY_LOOKUP_DEBOUNCE_MS);
@@ -93,12 +88,6 @@ function EditSheet({
       ? { name: field.manualName, detail: field.detailsSummary }
       : null;
 
-  // The sheet starts on the grocery's own repeat.
-  if (!seeded) {
-    setSeeded(true);
-    if (recurring) form.setConfirmedPattern(recurrencePatternOf(recurring));
-  }
-
   const submit = () => {
     if (!trimmed) return;
     // Folded into the one save, so the update and the Store change are one write.
@@ -106,8 +95,7 @@ function EditSheet({
       trimmed,
       form.confirmedPattern,
       storeId === (grocery.storeId ?? null) ? undefined : storeId,
-      grocery.purchaseAmount ?? null,
-      startText
+      grocery.purchaseAmount ?? null
     );
     aisle.commit();
     productChoice.commit();

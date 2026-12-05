@@ -13,13 +13,19 @@ import "@testing-library/jest-dom";
 
 import type { GroceryDto, StoreDto, StoreProductDto } from "@norish/shared/contracts";
 
+// The units map, which a test may hold back as `{}` while it loads.
+const unitsMap = vi.hoisted(() => ({ loaded: true }));
+
 vi.mock("@norish/shared-react/config", async () => {
   const { DEFAULT_INGREDIENT_WORDS, spellingRules } =
     await import("@norish/shared/lib/spelling-keys");
   const { default: units } = await import("@norish/config/units.default.json");
   const rules = spellingRules({}, DEFAULT_INGREDIENT_WORDS);
 
-  return { useUnitsQuery: () => ({ units }), useSpellingRules: () => rules };
+  return {
+    useUnitsQuery: () => ({ units: unitsMap.loaded ? units : {} }),
+    useSpellingRules: () => rules,
+  };
 });
 
 // The real formatter, written short, over the default units map.
@@ -29,6 +35,19 @@ vi.mock("@norish/shared-react/reader", async (importOriginal) => ({
 }));
 
 const chooseProduct = vi.fn();
+
+// What the edit panel's save writes.
+const mutations = vi.hoisted(() => ({
+  updateGrocery: vi.fn(),
+  updateRecurringGrocery: vi.fn(),
+  createRecurringGrocery: vi.fn(),
+  deleteGroceries: vi.fn(),
+  deleteRecurringGrocery: vi.fn(),
+}));
+
+vi.mock("../../../../../packages/shared-react/src/groceries/use-groceries-mutations", () => ({
+  useGroceriesMutations: () => mutations,
+}));
 
 function product(id: string, storeId: string, name: string, price: number): StoreProductDto {
   return {
@@ -367,9 +386,7 @@ describe("the Aisle field, in both panels", () => {
         open={true}
         recurringGrocery={null}
         stores={STORES}
-        onDelete={() => undefined}
         onOpenChange={() => undefined}
-        onSave={() => undefined}
       />
     );
 
@@ -406,17 +423,13 @@ describe("the Aisle field, in both panels", () => {
   });
 
   it("writes nothing until Save, and then only a choice that differs from what was remembered", () => {
-    const onSave = vi.fn();
-
     render(
       <EditGroceryPanel
         grocery={{ ...GROCERY, storeId: "store-c" } as GroceryDto}
         open={true}
         recurringGrocery={null}
         stores={STORES}
-        onDelete={() => undefined}
         onOpenChange={() => undefined}
-        onSave={onSave}
       />
     );
 
@@ -426,7 +439,6 @@ describe("the Aisle field, in both panels", () => {
 
     fireEvent.click(screen.getByTestId("action-save"));
 
-    expect(onSave).toHaveBeenCalled();
     expect(fileGroceryName).toHaveBeenCalledExactlyOnceWith(
       "store-c",
       { name: "cola", ingredientId: "i-cola" },
@@ -441,9 +453,7 @@ describe("the Aisle field, in both panels", () => {
         open={true}
         recurringGrocery={null}
         stores={STORES}
-        onDelete={() => undefined}
         onOpenChange={() => undefined}
-        onSave={() => undefined}
       />
     );
 
@@ -462,9 +472,7 @@ describe("the Aisle field, in both panels", () => {
         open={true}
         recurringGrocery={null}
         stores={STORES}
-        onDelete={() => undefined}
         onOpenChange={() => undefined}
-        onSave={() => undefined}
       />
     );
 
@@ -565,9 +573,7 @@ describe("EditGroceryPanel, opening", () => {
         open={true}
         recurringGrocery={null}
         stores={STORES}
-        onDelete={() => undefined}
         onOpenChange={() => undefined}
-        onSave={() => undefined}
       />
     );
 
@@ -585,9 +591,7 @@ describe("EditGroceryPanel, a grocery typed in another language", () => {
         open={true}
         recurringGrocery={null}
         stores={STORES}
-        onDelete={() => undefined}
         onOpenChange={() => undefined}
-        onSave={() => undefined}
       />
     );
 
@@ -596,23 +600,49 @@ describe("EditGroceryPanel, a grocery typed in another language", () => {
 });
 
 describe("EditGroceryPanel, saved unchanged", () => {
-  it("hands the save its first text, so an unchanged save writes nothing", () => {
-    const onSave = vi.fn();
+  beforeEach(() => vi.clearAllMocks());
 
-    render(
+  it("follows its start text while the units load, and writes nothing saved untouched", () => {
+    const oil = { ...GROCERY, name: "Öl", amount: 2, unit: "tablespoon" } as GroceryDto;
+    const panel = () => (
       <EditGroceryPanel
-        grocery={{ ...GROCERY, name: "eggs", amount: 2, unit: "Trays" } as GroceryDto}
+        grocery={oil}
         open={true}
         recurringGrocery={null}
         stores={STORES}
-        onDelete={() => undefined}
         onOpenChange={() => undefined}
-        onSave={onSave}
       />
     );
+
+    unitsMap.loaded = false;
+    const { rerender } = render(panel());
+
+    expect(screen.getByPlaceholderText("editPlaceholder")).toHaveValue("2 tablespoon Öl");
+
+    unitsMap.loaded = true;
+    rerender(panel());
+    expect(screen.getByPlaceholderText("editPlaceholder")).toHaveValue("2 tbsp Öl");
+
+    fireEvent.click(screen.getByTestId("action-save"));
+    expect(mutations.updateGrocery).not.toHaveBeenCalled();
+  });
+
+  it("saves typed text", () => {
+    render(
+      <EditGroceryPanel
+        grocery={{ ...GROCERY, name: "Öl", amount: 2, unit: "tablespoon" } as GroceryDto}
+        open={true}
+        recurringGrocery={null}
+        stores={STORES}
+        onOpenChange={() => undefined}
+      />
+    );
+    fireEvent.change(screen.getByPlaceholderText("editPlaceholder"), {
+      target: { value: "3 tbsp Öl" },
+    });
     fireEvent.click(screen.getByTestId("action-save"));
 
-    expect(onSave).toHaveBeenCalledWith("2 Trays eggs", null, undefined, null, "2 Trays eggs");
+    expect(mutations.updateGrocery).toHaveBeenCalledWith("grocery-1", "3 tbsp Öl", undefined, null);
   });
 });
 
@@ -625,9 +655,7 @@ describe("EditGroceryPanel, on a grocery the Store is still being asked about", 
         open={true}
         recurringGrocery={null}
         stores={STORES}
-        onDelete={() => undefined}
         onOpenChange={() => undefined}
-        onSave={() => undefined}
       />
     );
 
@@ -651,9 +679,7 @@ describe("EditGroceryPanel, swapping the Store", () => {
         open={true}
         recurringGrocery={null}
         stores={STORES}
-        onDelete={() => undefined}
         onOpenChange={() => undefined}
-        onSave={() => undefined}
       />
     );
 
@@ -672,9 +698,7 @@ describe("EditGroceryPanel, swapping the Store", () => {
         open={true}
         recurringGrocery={null}
         stores={STORES}
-        onDelete={() => undefined}
         onOpenChange={() => undefined}
-        onSave={() => undefined}
       />
     );
 
@@ -710,9 +734,7 @@ describe("EditGroceryPanel, the order of its fields", () => {
         open={true}
         recurringGrocery={null}
         stores={STORES}
-        onDelete={() => undefined}
         onOpenChange={() => undefined}
-        onSave={() => undefined}
       />
     );
 
@@ -739,9 +761,7 @@ describe("EditGroceryPanel, the product's details", () => {
         open={true}
         recurringGrocery={null}
         stores={STORES}
-        onDelete={() => undefined}
         onOpenChange={() => undefined}
-        onSave={() => undefined}
       />
     );
 
@@ -769,9 +789,7 @@ describe("EditGroceryPanel, the product's details", () => {
         open={true}
         recurringGrocery={null}
         stores={STORES}
-        onDelete={() => undefined}
         onOpenChange={() => undefined}
-        onSave={() => undefined}
       />
     );
 

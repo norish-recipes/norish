@@ -25,8 +25,7 @@ const held = vi.hoisted(() => ({
     unit: string | null;
     storeId: string | null;
   },
-  itemName: null as string | null,
-  startText: "",
+  unitsLoaded: true,
 }));
 
 vi.mock("react-native", () => ({ Text: () => null }));
@@ -42,10 +41,11 @@ vi.mock("@/components/card", () => ({ CardRow: () => null }));
 vi.mock("@/components/sheet", () => ({ Sheet: () => null, SheetBody: () => null }));
 vi.mock("../components/grocery-sheet", () => ({
   // The header actions the screen hands the sheet, pressed by their own ids.
-  GrocerySheet: ({ actions }: { actions: Header }) =>
+  GrocerySheet: ({ actions, field }: { actions: Header; field: ReactNode }) =>
     createElement(
       "div",
       null,
+      field,
       ...(actions.secondary ?? []).map((action) =>
         createElement("button", {
           key: action.label,
@@ -57,16 +57,23 @@ vi.mock("../components/grocery-sheet", () => ({
       createElement("button", { "data-testid": "save", onClick: actions.confirm?.onPress })
     ),
 }));
-vi.mock("../components/form-parts", () => ({ NameField: () => null }));
+vi.mock("../components/form-parts", () => ({
+  NameField: ({ value, onChange }: { value: string; onChange: (text: string) => void }) =>
+    createElement("input", {
+      "data-testid": "name",
+      value,
+      onChange: (event: { target: { value: string } }) => onChange(event.target.value),
+    }),
+}));
 vi.mock("../components/product-row", () => ({ ProductRow: () => null }));
 vi.mock("../components/product-step", () => ({ ProductStep: () => null }));
 vi.mock("../hooks/use-pack-size-words", () => ({ usePackSizeWords: () => [] }));
 vi.mock("@norish/shared-react/ingredients", () => ({ useIngredientFor: () => null }));
-// The real formatter hook reads the default units map, and the save is the real one.
+// The real formatter hook reads the default units map (or `{}` while it loads); the save is real.
 vi.mock("@norish/shared-react/config", async () => {
   const { default: units } = await import("@norish/config/units.default.json");
 
-  return { useUnitsQuery: () => ({ units }) };
+  return { useUnitsQuery: () => ({ units: held.unitsLoaded ? units : {} }) };
 });
 vi.mock("@norish/shared-react/reader", () => ({ useDevicePreference: () => ["abbreviated"] }));
 vi.mock("../../../../../../packages/shared-react/src/groceries/use-groceries-mutations", () => ({
@@ -80,13 +87,6 @@ vi.mock("@norish/shared-react/groceries", async (importOriginal) => ({
   useGroceryEdit: (await importOriginal<typeof import("@norish/shared-react/groceries")>())
     .useGroceryEdit,
   useGroceryFor: () => held.grocery,
-  useGroceryFormState: (initial: string) => ({
-    itemName: held.itemName ?? (held.startText = initial),
-    confirmedPattern: null,
-    setItemName: vi.fn(),
-    setConfirmedPattern: vi.fn(),
-    handleConfirmPattern: vi.fn(),
-  }),
   useGroceryPrice: () => ({ status: "none" }),
   useParsedGroceryName: (name: string) => name,
   useProductChoice: () => ({
@@ -109,7 +109,7 @@ describe("EditGroceryScreen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     held.grocery = { id: "g1", name: "milk", amount: null, unit: null, storeId: null };
-    held.itemName = null;
+    held.unitsLoaded = true;
   });
 
   it("deletes the grocery and closes from its Delete bin, never from Save", () => {
@@ -130,14 +130,29 @@ describe("EditGroceryScreen", () => {
     held.grocery = { id: "g1", name: "Öl", amount: 2, unit: "tablespoon", storeId: null };
     render(<EditGroceryScreen />);
 
-    expect(held.startText).toBe("2 tbsp Öl");
+    expect(screen.getByTestId("name")).toHaveProperty("value", "2 tbsp Öl");
+  });
+
+  it("follows its start text while the units load, and writes nothing saved untouched", () => {
+    held.grocery = { id: "g1", name: "Öl", amount: 2, unit: "tablespoon", storeId: null };
+    held.unitsLoaded = false;
+    const { rerender } = render(<EditGroceryScreen />);
+
+    expect(screen.getByTestId("name")).toHaveProperty("value", "2 tablespoon Öl");
+
+    held.unitsLoaded = true;
+    rerender(<EditGroceryScreen />);
+    expect(screen.getByTestId("name")).toHaveProperty("value", "2 tbsp Öl");
+
+    fireEvent.click(screen.getByTestId("save"));
+    expect(held.mutations.updateGrocery).not.toHaveBeenCalled();
   });
 
   it("saves a changed text", () => {
     held.grocery = { id: "g1", name: "Öl", amount: 2, unit: "tablespoon", storeId: null };
-    held.itemName = "3 tbsp Öl";
     render(<EditGroceryScreen />);
 
+    fireEvent.change(screen.getByTestId("name"), { target: { value: "3 tbsp Öl" } });
     fireEvent.click(screen.getByTestId("save"));
 
     expect(held.mutations.updateGrocery).toHaveBeenCalledWith("g1", "3 tbsp Öl", undefined, null);

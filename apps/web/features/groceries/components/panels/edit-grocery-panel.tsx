@@ -12,11 +12,10 @@ import type { GroceryDto, RecurringGroceryDto, StoreDto } from "@norish/shared/c
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import {
   useAisleChoice,
-  useGroceryFormState,
+  useGroceryEdit,
   useRecurrenceDetection,
 } from "@norish/shared-react/groceries";
 import { recurrencePatternOf } from "@norish/shared/contracts/recurrence";
-import { formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
 
 import { AisleSelector } from "./aisle-selector";
 import { GroceryProductField } from "./grocery-product-field";
@@ -30,14 +29,6 @@ type EditGroceryPanelProps = {
   grocery: GroceryDto;
   recurringGrocery: RecurringGroceryDto | null;
   stores: StoreDto[];
-  onSave: (
-    itemName: string,
-    pattern: RecurrencePattern | null,
-    storeId?: string | null,
-    purchaseAmount?: number | null,
-    startText?: string
-  ) => void;
-  onDelete: () => void;
 };
 export default function EditGroceryPanel({
   open,
@@ -45,8 +36,6 @@ export default function EditGroceryPanel({
   grocery,
   recurringGrocery,
   stores,
-  onSave,
-  onDelete,
 }: EditGroceryPanelProps) {
   const t = useTranslations("groceries.panel");
   const tActions = useTranslations("common.actions");
@@ -57,17 +46,11 @@ export default function EditGroceryPanel({
   // Whether what is typed in the product field could be saved as it stands.
   const [productValid, setProductValid] = useState(true);
   const { formatUnitOnly } = useUnitFormatter();
-  const text = formatEditableIngredient(grocery, formatUnitOnly);
-  // The form starts on the grocery, so its lookups start on its name rather than catch up to it.
-  const {
-    itemName,
-    setItemName,
-    confirmedPattern,
-    setConfirmedPattern,
-    handleConfirmPattern,
-    handleRemovePattern,
-    reset,
-  } = useGroceryFormState(open ? text : "");
+  // The field starts on the grocery, so its lookups start on its name rather than catch up to it.
+  const edit = useGroceryEdit(grocery, recurringGrocery, formatUnitOnly);
+  const { setItemName, confirmedPattern, setConfirmedPattern, handleConfirmPattern } = edit;
+  const { handleRemovePattern, reset, save, remove } = edit;
+  const itemName = open ? edit.itemName : "";
   const { detectedPattern } = useRecurrenceDetection({
     itemName,
     enabled: open && !recurrencePanelOpen,
@@ -87,7 +70,6 @@ export default function EditGroceryPanel({
   ) {
     setSeededFrom({ open, grocery, recurringGrocery });
     if (open) {
-      setItemName(text);
       setPurchaseAmount(grocery.purchaseAmount ?? null);
       setSelectedStoreId(grocery.storeId ?? null);
       setHasStoreChanged(false);
@@ -127,13 +109,7 @@ export default function EditGroceryPanel({
     // Fold the store change into the single save call so both the name/unit
     // update and the store assignment happen in one atomic mutation (avoiding
     // a version-conflict race between two separate mutations).
-    onSave(
-      trimmed,
-      confirmedPattern,
-      hasStoreChanged ? selectedStoreId : undefined,
-      purchaseAmount,
-      text
-    );
+    save(trimmed, confirmedPattern, hasStoreChanged ? selectedStoreId : undefined, purchaseAmount);
 
     // The picker's choice is written here and nowhere else — and the aisle
     // after the grocery is updated, only where it differs from what the Store
@@ -223,7 +199,13 @@ export default function EditGroceryPanel({
         <Panel.Footer>
           <ActionButtonGroup
             start={
-              <ActionButton action="delete" onPress={onDelete}>
+              <ActionButton
+                action="delete"
+                onPress={() => {
+                  remove();
+                  onOpenChange(false);
+                }}
+              >
                 {tActions("delete")}
               </ActionButton>
             }

@@ -9,7 +9,6 @@ import {
   useGroceriesMutations,
   useGroceriesQuery,
   useGroceriesUiStore,
-  useGroceryEdit,
   useGroceryFor,
   useRecurringGroceryFor,
   useStoresQuery,
@@ -211,21 +210,13 @@ function EditingGrocery({
   stores: StoreDto[];
   onDone: () => void;
 }) {
-  const { save, remove } = useGroceryEdit(grocery, recurringGrocery);
-  const handleDelete = () => {
-    remove();
-    onDone();
-  };
-
   return (
     <EditGroceryPanel
       open
       grocery={grocery}
       recurringGrocery={recurringGrocery}
       stores={stores}
-      onDelete={handleDelete}
       onOpenChange={(open) => !open && onDone()}
-      onSave={save}
     />
   );
 }
