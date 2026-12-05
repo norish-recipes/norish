@@ -11,6 +11,7 @@ import {
   ingredientRowsToLines,
   lineMoves,
   parseIngredientRow,
+  rowsLanguage,
   seedIngredientRows,
 } from "./recipe-editor-rows";
 import { useAmountDisplayPreference } from "./use-amount-display-preference";
@@ -20,24 +21,26 @@ type Editor = {
   rows: IngredientRow[];
   units: UnitsMap;
   systemUsed: MeasurementSystem;
+  locale: string;
   onChange: (lines: ParsedIngredient[]) => void;
 };
 
-const parseRows = ({ rows, units, systemUsed, onChange }: Editor) =>
-  onChange(ingredientRowsToLines(rows, units, systemUsed));
+const parseRows = ({ rows, units, systemUsed, locale, onChange }: Editor) =>
+  onChange(ingredientRowsToLines(rows, units, systemUsed, locale));
 
 /** Hands an editor's rows on as lines, re-parsing typed rows when the units map arrives or
- * changes. */
+ * changes; the rows vote for their language, else the reader's `locale`. */
 export function useIngredientLinesChange(
   rows: IngredientRow[],
   systemUsed: MeasurementSystem,
+  locale: string,
   onChange: (lines: ParsedIngredient[]) => void
 ) {
   const { units } = useUnitsQuery();
-  const latestRef = useRef<Editor>({ rows, units, systemUsed, onChange });
+  const latestRef = useRef<Editor>({ rows, units, systemUsed, locale, onChange });
 
   useEffect(() => {
-    latestRef.current = { rows, units, systemUsed, onChange };
+    latestRef.current = { rows, units, systemUsed, locale, onChange };
   });
 
   useEffect(() => {
@@ -53,7 +56,8 @@ export function useIngredientLinesChange(
   }, [units]);
 
   /** Parses `next` now with the current units map. */
-  const emit = (next: IngredientRow[]) => parseRows({ rows: next, units, systemUsed, onChange });
+  const emit = (next: IngredientRow[]) =>
+    parseRows({ rows: next, units, systemUsed, locale, onChange });
 
   return { units, emit };
 }
@@ -77,7 +81,7 @@ export function useIngredientRows({
   const { mode } = useAmountDisplayPreference();
   const { formatUnitOnly } = useUnitFormatter(locale);
   const [rows, setRows] = useState(() => seedIngredientRows(ingredients, formatUnitOnly, mode));
-  const { units, emit } = useIngredientLinesChange(rows, systemUsed, onChange);
+  const { units, emit } = useIngredientLinesChange(rows, systemUsed, locale, onChange);
   const [seededLength, setSeededLength] = useState(ingredients.length);
 
   // Seeds once when an edit's lines arrive; a later change must not overwrite what is typed.
@@ -98,8 +102,9 @@ export function useIngredientRows({
   };
 
   // The food each row names, read as Save will read it; none for a heading.
+  const language = rowsLanguage(rows, units, locale);
   const foodNames = rows.map((row, index) => {
-    const name = parseIngredientRow(row, index, units, systemUsed)?.ingredientName ?? "";
+    const name = parseIngredientRow(row, index, units, systemUsed, language)?.ingredientName ?? "";
 
     return namesNoFood(name) ? "" : name;
   });

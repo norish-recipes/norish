@@ -3,7 +3,7 @@ import type { MeasurementSystem } from "@norish/shared/contracts";
 import type { AmountDisplayMode } from "@norish/shared/lib/format-amount";
 import type { IngredientLine } from "@norish/shared/lib/ingredient-line";
 import { formatAmount, formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
-import { keptUnit, parseIngredientLine } from "@norish/shared/lib/ingredient-line";
+import { keptUnit, parseIngredientLine, voteLanguage } from "@norish/shared/lib/ingredient-line";
 import { isHeadingText } from "@norish/shared/lib/ingredient-text";
 import { deriveStepIngredientAmount, toLineAmount } from "@norish/shared/lib/step-ingredients";
 
@@ -75,45 +75,69 @@ const MAX_CACHED_LINES = 500;
 let cachedUnits: UnitsMap | null = null;
 const cachedLines = new Map<string, IngredientLine | null>();
 
-/** Parses one line, reusing its result while the units map identity is unchanged. */
-function cachedParseLine(trimmed: string, units: UnitsMap): IngredientLine | null {
+/** Parses one line in `language`, reusing its result while the units map identity is unchanged. */
+function cachedParseLine(
+  trimmed: string,
+  units: UnitsMap,
+  language: string | null
+): IngredientLine | null {
   if (units !== cachedUnits) {
     cachedLines.clear();
     cachedUnits = units;
   }
-  if (cachedLines.has(trimmed)) {
-    const hit = cachedLines.get(trimmed) ?? null;
+  const key = `${language ?? ""}\n${trimmed}`;
 
-    cachedLines.delete(trimmed);
-    cachedLines.set(trimmed, hit);
+  if (cachedLines.has(key)) {
+    const hit = cachedLines.get(key) ?? null;
+
+    cachedLines.delete(key);
+    cachedLines.set(key, hit);
 
     return hit;
   }
 
-  const line = parseIngredientLine(trimmed, units);
+  const line = parseIngredientLine(trimmed, units, language);
 
   if (cachedLines.size >= MAX_CACHED_LINES) {
     const oldest = cachedLines.keys().next().value;
 
     if (oldest !== undefined) cachedLines.delete(oldest);
   }
-  cachedLines.set(trimmed, line);
+  cachedLines.set(key, line);
 
   return line;
 }
 
-/** A row's line as Save reads it; null for an empty row. An untouched row is never re-parsed. */
+/** The language the rows are read in: the one their words vote for, else `hint` (the reader's). */
+export function rowsLanguage(
+  rows: IngredientRow[],
+  units: UnitsMap,
+  hint: string | null | undefined
+): string | null {
+  return (
+    voteLanguage(
+      rows.map((row) => row.text),
+      units
+    ).language ??
+    hint ??
+    null
+  );
+}
+
+/** A row's line as Save reads it, in `language`; null for an empty row. An untouched row is never
+ * re-parsed. */
 export function parseIngredientRow(
   row: IngredientRow,
   order: number,
   units: UnitsMap,
-  systemUsed: MeasurementSystem
+  systemUsed: MeasurementSystem,
+  language: string | null
 ): ParsedIngredient | null {
   const trimmed = row.text.trim();
 
   if (!trimmed) return null;
   if (row.seed && row.text === row.seed.text) return { ...row.seed.line, order, systemUsed };
-  const parsed = cachedParseLine(trimmed, units);
+  const parsed = cachedParseLine(trimmed, units, language);
   // A line stored with a unit and no amount keeps that unit while its text still opens with it.
   const kept =
     parsed && parsed.amount == null && parsed.unit == null && row.seed?.line.amount == null
@@ -133,13 +157,17 @@ export function parseIngredientRow(
   };
 }
 
+/** The rows' lines as Save reads them, in the language they vote for, else `hint`. */
 export function ingredientRowsToLines(
   rows: IngredientRow[],
   units: UnitsMap,
-  systemUsed: MeasurementSystem
+  systemUsed: MeasurementSystem,
+  hint?: string | null
 ): ParsedIngredient[] {
+  const language = rowsLanguage(rows, units, hint);
+
   return rows
-    .map((row, idx) => parseIngredientRow(row, idx, units, systemUsed))
+    .map((row, idx) => parseIngredientRow(row, idx, units, systemUsed, language))
     .filter((ing): ing is ParsedIngredient => ing !== null);
 }
 

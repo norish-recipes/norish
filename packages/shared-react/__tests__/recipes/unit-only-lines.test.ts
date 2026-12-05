@@ -25,7 +25,7 @@ function editRow(
 
   return {
     text: row!.text,
-    line: parseIngredientRow({ ...row!, text: edit(row!.text) }, 0, units, "metric"),
+    line: parseIngredientRow({ ...row!, text: edit(row!.text) }, 0, units, "metric", locale),
   };
 }
 
