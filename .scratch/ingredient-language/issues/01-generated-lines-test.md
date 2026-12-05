@@ -4,7 +4,7 @@
 
 **Blocked by:** nothing
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] **Generator:** a seeded generator of ingredient lines in `packages/shared/__tests__/lib/`, covering all 18 languages of the units map: amounts (whole, decimal with comma and dot, fractions, mixed numbers, vulgar fractions, "1,000"-shaped), ranges with every separator and range word, multiplier signs, every unit spelling, multi-word units, headings, and stored-line shapes for `fromOlderRelease`.
 - [x] **Rules that always hold,** each a test over the generated lines:
@@ -22,3 +22,4 @@
 - The multiplier sign stays before a digit, a range ("2 x à 200 g"), a single letter ("2 x L eggs") and after a zero; three amounts joined by range words keep every word.
 - An edited row stored with a unit and no amount keeps that unit while its amount-less text opens with it (`keptUnit`); a row stored with an amount reads through the ordinary parse. Pinned in `unit-only-lines.test.ts`.
 - Open: the round trip cannot catch "drop the sign before a digit": that reading is self-consistent, so only the snapshot shows it.
+- Gatekeeper, 2026-12-05: commits d5e85abdf..be5985e85. Reviews: Neon standards (7 findings, all fixed), Neon spec and two re-reviews. Fixed: generator state per call, vacuous upgrade rule, round trip compares the whole line; parse bugs the generator found ("# Teig 2" read as an amount, a unit behind a multiplier sign, "2 x à 200 g" read as a range, three amounts losing the middle one, an edited row losing its unit when it has no amount). Rejected: a rule for "sign dropped before a digit" (that reading is self-consistent; the snapshot and a pinned test catch it). Logged, not fixed: "#10 can tomatoes" at a line's start is a heading; "2 L eggs" reads as 2 litres.
