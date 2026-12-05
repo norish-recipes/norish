@@ -110,15 +110,15 @@ export const GOLDEN_LINES: GoldenLine[] = [
   { lang: "de", text: "1 bisschen Salz", line: line(1, null, "bisschen Salz") },
   { lang: "en", text: "1 tomato to 2", line: line(1, null, "tomato to 2") },
   { lang: "nl", text: "1 tomaat tot 2", line: line(1, null, "tomaat tot 2") },
-  // A multiplier sign kept after a range opens its name.
+  // A multiplier sign kept after a range opens its name; before a lowercase word it comes out.
   {
     lang: "de",
     text: "2-3× M Eier",
     line: line(2, null, "× M Eier", 3),
     grocery: line(3, null, "× M Eier"),
   },
-  { lang: "en", text: "2-3 × x2", line: line(2, null, "× x2", 3), grocery: line(3, null, "× x2") },
-  { lang: "de", text: "1 bis 2 × ü", line: line(1, null, "× ü", 2), grocery: line(2, null, "× ü") },
+  { lang: "en", text: "2-3 × x2", line: line(2, null, "x2", 3), grocery: line(3, null, "x2") },
+  { lang: "de", text: "1 bis 2 × ü", line: line(1, null, "ü", 2), grocery: line(2, null, "ü") },
   // An upper amount below the lower one is no range.
   { lang: "en", text: "2-1 cups milk", line: line(2, "cup", "milk") },
   { lang: "en", text: "2-2 eggs", line: line(2, null, "eggs") },

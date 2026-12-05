@@ -449,7 +449,9 @@ function parseTexts(
   return withoutListMarkers(lines).flatMap((written) => {
     if (!written) return [];
     // "2 x EL Öl" reads as "2 EL Öl", and "2-3x eggs" as "2-3 eggs".
-    const text = multiplier ? written.replace(MULTIPLIER, "$1") : written;
+    const sign = multiplier ? MULTIPLIER.exec(written) : null;
+    const after = sign ? written.slice(sign[0].length) : "";
+    const text = sign && !LONE_CAPITAL.test(after) ? `${sign[1]}${after}` : written;
     const range = parseLeadingRange(text, parse, thousand, multiplier);
 
     return range
@@ -680,11 +682,14 @@ const RANGE_WORD_AFTER = new RegExp(`^${RANGE_WORD_SEP}`, "iu");
 const TRAILING_WORD_RANGE = new RegExp(`^${RANGE_WORD_SEP}${AMOUNT}`, "iu");
 
 /** "2x eggs", "2 × (400 g) tins": a non-zero amount, then a multiplier sign that is no part of the
- * food. Before a digit, a range ("2 x à 200 g") or a single letter ("2 x L eggs") it stays. */
+ * food. Before a digit or a range ("2 x à 200 g") it stays, so two amounts never join. */
 const MULTIPLIER = new RegExp(
-  `^(?!(?:0+(?:[.,]0+)?|[.,]0+)(?![\\d.,${VULGAR_FRACTIONS}]))(${AMOUNT}(?:(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})${AMOUNT})?) ?[x×](?=\\s+[\\p{L}(])(?!\\s+\\p{L}(?!\\p{L}))(?!${RANGE_WORD_SEP}${AMOUNT})`,
+  `^(?!(?:0+(?:[.,]0+)?|[.,]0+)(?![\\d.,${VULGAR_FRACTIONS}]))(${AMOUNT}(?:(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})${AMOUNT})?) ?[x×](?=\\s+[\\p{L}(])(?!${RANGE_WORD_SEP}${AMOUNT})`,
   "iu"
 );
+
+/** A lone capital letter after a multiplier sign: a size ("2 x L eggs"), so the sign stays. */
+const LONE_CAPITAL = /^\s+\p{Lu}(?=\s|$)/u;
 
 /** A range's remnant at the front of a stored name, after a space: " -2 ", " bis 2 ". */
 const RANGE_REMNANT = new RegExp(`^(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})${AMOUNT}\\s+`, "iu");

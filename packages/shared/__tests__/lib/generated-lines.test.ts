@@ -92,8 +92,11 @@ describe("generated lines", () => {
     for (const { text, line, grocery } of read) {
       for (const parsed of [line, grocery]) {
         const first = parsed?.name.split(/\s+/)[0] ?? "";
+        // A unit with no food after it ("2 × g" as "2 g") keeps its word as the name, as it did.
+        const unitAlone = parsed?.name === first && text.endsWith(` ${first}`);
 
-        if (first && isUnitWord(first)) failures.push(`${json(text)} -> ${lineJson(parsed)}`);
+        if (first && isUnitWord(first) && !unitAlone)
+          failures.push(`${json(text)} -> ${lineJson(parsed)}`);
       }
     }
     expect(failures).toEqual([]);

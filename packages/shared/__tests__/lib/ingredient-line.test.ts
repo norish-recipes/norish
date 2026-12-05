@@ -315,7 +315,7 @@ describe("a multiplier sign after the amount", () => {
     ["2 x L eggs", "x L eggs"],
     ["2 x M Eier", "x M Eier"],
     ["2× S eggs", "× S eggs"],
-  ])("keeps it before a single letter: %j", (text, name) => {
+  ])("keeps it before a lone capital letter, a size: %j", (text, name) => {
     expect(parseIngredientLine(text, units)).toEqual({
       amount: 2,
       amountMax: null,
@@ -324,6 +324,19 @@ describe("a multiplier sign after the amount", () => {
     });
     expect(parseGroceryLine(text, units)).toEqual({ amount: 2, unit: null, name });
   });
+
+  it.each([
+    ["2 x g Mehl", 2, "gram", "Mehl"],
+    ["3 x l Wasser", 3, "liter", "Wasser"],
+    ["2 x c. flour", 2, "cup", "flour"],
+    ["2 x c. à s. huile", 2, "tablespoon", "huile"],
+    ["2 x T-bone steaks", 2, null, "T-bone steaks"],
+  ])(
+    "drops it before a lowercase letter, a letter and a mark, or a word: %j",
+    (text, amount, unit, name) => {
+      expect(parseIngredientLine(text, units)).toEqual({ amount, amountMax: null, unit, name });
+    }
+  );
 
   it("drops it before a bracket", () => {
     expect(parseIngredientLine("2 x (400 g) tins tomatoes", units)).toEqual({
