@@ -5,7 +5,8 @@ export interface GoldenLine {
   lang: string;
   text: string;
   line: IngredientLine;
-  /** The grocery parse, where it differs: a grocery's name is never a heading. */
+  /** The grocery parse, where it differs: a grocery's name is never a heading. A grocery has one
+   * amount, a range's upper one, and no `amountMax`. */
   grocery?: IngredientLine;
 }
 
@@ -89,6 +90,18 @@ export const GOLDEN_LINES: GoldenLine[] = [
   },
   { lang: "ko", text: "1~2 큰술 간장", line: line(1, "tablespoon", "간장", 2) },
   { lang: "it", text: "10/15 pomodorini", line: line(10, null, "pomodorini", 15) },
+  {
+    lang: "de",
+    text: "1-2 Äpfel",
+    line: line(1, null, "Äpfel", 2),
+    grocery: line(2, null, "Äpfel"),
+  },
+  {
+    lang: "de",
+    text: "1 bis 2 EL Öl",
+    line: line(1, "tablespoon", "Öl", 2),
+    grocery: line(2, "tablespoon", "Öl"),
+  },
   // Range words between anything but two leading numbers stay words.
   { lang: "de", text: "Mehl bis zur Hälfte", line: line(null, null, "Mehl bis zur Hälfte") },
   { lang: "de", text: "2 EL bis zum Rand", line: line(2, "tablespoon", "bis zum Rand") },

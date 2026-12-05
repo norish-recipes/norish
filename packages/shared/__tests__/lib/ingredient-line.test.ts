@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
+import type { IngredientLine } from "@norish/shared/lib/ingredient-line";
 import defaultUnits from "@norish/config/units.default.json";
 import {
   fromOlderRelease,
@@ -26,8 +27,14 @@ describe("parseIngredientLine, golden lines", () => {
 });
 
 describe("parseGroceryLine, golden lines", () => {
+  // A grocery has one amount: a range buys its upper one.
+  const asGrocery = ({ amountMax, ...line }: IngredientLine) => ({
+    ...line,
+    amount: amountMax ?? line.amount,
+  });
+
   it.each(GOLDEN_LINES)("$lang: $text", ({ text, line, grocery }) => {
-    expect(parseGroceryLine(text, units)).toEqual(grocery ?? line);
+    expect(parseGroceryLine(text, units)).toEqual(asGrocery({ ...line, ...grocery }));
   });
 });
 
@@ -79,7 +86,15 @@ describe("parseEditedGroceryLine", () => {
     ["3", { unit: null, name: "eggs" }, { amount: null, unit: null, name: "3" }],
     ["eggs", { unit: null, name: "eggs" }, { amount: null, unit: null, name: "eggs" }],
   ])("reads %j on the line %j", (text, line, expected) => {
-    expect(parseEditedGroceryLine(text, line, units)).toEqual({ ...expected, amountMax: null });
+    expect(parseEditedGroceryLine(text, line, units)).toEqual(expected);
+  });
+
+  it("buys a range's upper amount", () => {
+    expect(parseEditedGroceryLine("1-2 EL Öl", { unit: "tablespoon", name: "Öl" }, units)).toEqual({
+      amount: 2,
+      unit: "tablespoon",
+      name: "Öl",
+    });
   });
 });
 

@@ -42,8 +42,7 @@ const ZERO_AMOUNT = new RegExp(
 );
 
 /** An edited line's text back into amount, unit and name; what the text doesn't say stays the
- * line's, except that a name of its own makes it a full line ("2 eggs" has no unit). A typed
- * range buys its upper amount. */
+ * line's, except that a name of its own makes it a full line ("2 eggs" has no unit). */
 export function editedIngredientOf(
   value: string,
   fallback: GroceryIngredient,
@@ -64,7 +63,7 @@ export function editedIngredientOf(
     const vague = measure.unit != null && VAGUE_UNITS.has(measure.unit);
 
     return {
-      amount: measure.amountMax ?? measure.amount ?? (vague ? null : kept.amount),
+      amount: measure.amount ?? (vague ? null : kept.amount),
       unit: measure.unit ?? kept.unit,
       name: fallback.ingredientName,
     };
@@ -74,7 +73,7 @@ export function editedIngredientOf(
   const name = line?.name.trim() || fallback.ingredientName;
 
   if (line?.amount != null || (line?.unit && VAGUE_UNITS.has(line.unit))) {
-    return { amount: line.amountMax ?? line.amount, unit: line.unit ?? null, name };
+    return { amount: line.amount, unit: line.unit ?? null, name };
   }
 
   // No amount: the line's amount stays, measured as it was unless the text names a unit.

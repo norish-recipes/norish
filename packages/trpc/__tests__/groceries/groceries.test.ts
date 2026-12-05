@@ -1201,6 +1201,23 @@ describe("grocery units are stored as unit ids", () => {
     );
   });
 
+  it("stores a typed range as its upper amount", async () => {
+    const groceryId = crypto.randomUUID();
+
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
+    updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId, name: "Äpfel" })]);
+
+    await groceriesProcedures
+      .createCaller(createMockCallerContext(ctx))
+      .update({ groceryId, raw: "1-2 Äpfel", version: 1 });
+
+    expect(updateGroceries).toHaveBeenCalledWith(
+      [expect.objectContaining({ name: "Äpfel", amount: 2, unit: null })],
+      ctx.householdId,
+      TX
+    );
+  });
+
   it("stores a unit the parser knows by the map's id for it, on tRPC and REST", async () => {
     await createGroceriesData(ctx, [
       { id: crypto.randomUUID(), name: "beef", unit: "lbs", amount: 2, isDone: false },

@@ -125,11 +125,18 @@ export function parseIngredientLine(text: string, units: UnitsMap): IngredientLi
   return parseIngredientLines(text, units)[0] ?? null;
 }
 
-/** One line of text as a grocery: a recipe line's parse, but its name is never a heading. */
-export function parseGroceryLine(text: string, units: UnitsMap): IngredientLine | null {
+/** A grocery as text reads it: one amount, a range's upper one. */
+export type GroceryLine = Omit<IngredientLine, "amountMax">;
+
+/** One line of text as a grocery: a recipe line's parse, but its name is never a heading and a
+ * range buys its upper amount. */
+export function parseGroceryLine(text: string, units: UnitsMap): GroceryLine | null {
   const [parsed] = parseTexts([text], units);
 
-  return parsed ? { ...toLine(parsed, units), name: parsed.description } : null;
+  if (!parsed) return null;
+  const { amount, amountMax, unit } = toLine(parsed, units);
+
+  return { amount: amountMax ?? amount, unit, name: parsed.description };
 }
 
 /** Text edited from `line`: a unit the map doesn't know stays the line's while the text still
@@ -138,7 +145,7 @@ export function parseEditedGroceryLine(
   text: string,
   line: { unit: string | null; name: string | null } | undefined,
   units: UnitsMap
-): IngredientLine | null {
+): GroceryLine | null {
   const parsed = parseGroceryLine(text, units);
   const unit = line?.unit;
 
