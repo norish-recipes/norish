@@ -116,7 +116,7 @@ export function parseIngredientRow(
   const parsed = cachedParseLine(trimmed, units);
   // A line stored with a unit and no amount keeps that unit while its text still opens with it.
   const kept =
-    parsed && parsed.amount == null && parsed.unit == null
+    parsed && parsed.amount == null && parsed.unit == null && row.seed?.line.amount == null
       ? keptUnit(parsed.name, row.seed?.line.unit, units)
       : null;
   const line = parsed && kept?.rest ? { ...parsed, unit: kept.unit, name: kept.rest } : parsed;
