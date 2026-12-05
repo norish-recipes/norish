@@ -303,8 +303,7 @@ const collapsed = (text: string) => withDecimalPoints(text).replace(/\s+/g, " ")
 
 /** "1 | – | EL Austernsauce": the parse of amount and name, where the name splits as written. */
 function unitFromParse<L extends StoredLine>(line: L, amount: number, units: UnitsMap): L | null {
-  const [parsed] = parseTexts([`${amount} ${line.name}`], units, true);
-  const read = parsed && toLine(parsed, units);
+  const read = olderParse(`${amount} ${line.name}`, units);
 
   if (!read?.unit || read.amount !== amount || !Object.hasOwn(units, read.unit)) return null;
   const name = foodAfterUnit(
@@ -318,7 +317,7 @@ function unitFromParse<L extends StoredLine>(line: L, amount: number, units: Uni
 
 /** "n. B. Salz": a unit that needs no amount, at the front of a line that has none. */
 function vagueUnitFromParse<L extends StoredLine>(line: L, units: UnitsMap): L | null {
-  const read = parseIngredientLine(line.name, units);
+  const read = olderParse(line.name, units);
 
   if (
     !read?.unit ||
@@ -333,6 +332,13 @@ function vagueUnitFromParse<L extends StoredLine>(line: L, units: UnitsMap): L |
   const name = foodAfterUnit(line.name, { unit: read.unit, food: read.name, range: false }, units);
 
   return name ? { ...line, unit: read.unit, name } : null;
+}
+
+/** One text as an older release stored it: no multiplier sign or comma thousand. */
+function olderParse(text: string, units: UnitsMap): IngredientLine | null {
+  const [parsed] = parseTexts([text], units, true);
+
+  return parsed ? toLine(parsed, units) : null;
 }
 
 /** The parser's own id for a unit word the units map may not know ("qt" is "quart"), or null. */
