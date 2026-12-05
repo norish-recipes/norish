@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] **Release note** in `apps/docs/docs/release-notes/0.28.0-beta.md`, inside the ingredient-lines entry: a recipe's own decimals decide whether "1.000 g" is a thousand; "2x eggs" is 2 eggs; "1,000 g" is 1000 g; French "c. à s." and "c. à c." are spoons. One example each.
 - [x] **Docs page** `apps/docs/docs/recipes/creating-and-editing.md`: one short paragraph on how a typed amount is read.

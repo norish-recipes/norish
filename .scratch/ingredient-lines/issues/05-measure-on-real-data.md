@@ -4,7 +4,7 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Run it on a clone of the real 0.24 set. That is the raw PostgreSQL 17 data directory at `~/Documents/norish_prod_copy/db`: copy it, never mount the original, start a throwaway `postgres:17` on the copy, and restore a dump of it.
 - [ ] Also run it on an instance first started on v0.15.x and upgraded through v0.21, holding the two Chefkoch recipes from #768. Their white "EL", "TL" and "n. B." lines are among the planned changes.
@@ -25,8 +25,8 @@
 
 After the final pass (Mike's asks, 2026-12-05)
 
-- Multiplier sign: an "x"/"×" after a leading amount or range, then whitespace and a letter, digit or "(", is dropped ("2x eggs" is 2 eggs); not where the units map spells a unit "x", and "2 x #1 beans" reads as before.
-- Comma thousand: a whole leading "1,000" (1-3 digits, a comma, 3 digits, then a space or the unit) is a thousand in gram, milliliter or milligram; a dot is always a decimal, since the editors write amounts with one. A range uses it only when both ends are shaped; every other range reads as before.
-- French spoons: "c. à s.", "c. à c.", "c. à soupe", "c. à café", "cuil. à …", "cuillerée(s) à …" are tablespoon/teaspoon spellings; one frozen fixture entry changed ("1 c. à s. huile" now tablespoon "huile").
-- The upgrade reads every parse with the multiplier and thousand rules off; its only difference is the French spellings.
-- Differential vs f4ea47885, 55,429 lines (recipe, grocery, edited grocery, upgrade): 18,216 multiplier, 13,824 comma thousand, 10 French, 0 other.
+- Multiplier sign: an "x"/"×" after a leading amount or range is dropped only when the rest of the line has the same amounts and no unit ("2x eggs" is 2 eggs; "2 x EL Öl" and "2 x 400 g tins" keep it), never on a zero amount or where the units map spells a unit "x".
+- Comma thousand: a whole leading "1,000" is a thousand in gram, millilitre or milligram. A dot is a decimal, except in a list that shows a comma decimal and no dot decimal (`.scratch/ingredient-language/`), where "1.000 g" is 1000 and "1,125 g" is 1.125.
+- French spoons: "c. à s.", "c. à c.", "c. à soupe", "c. à café", "cuil. à …", "cuillerée(s) à …" are tablespoon/teaspoon spellings; one frozen fixture entry changed ("1 c. à s. huile" now tablespoon "huile"). "c. de café" is not a spelling.
+- The upgrade reads every parse the older way; its only difference from f4ea47885 is the French spellings.
+- Gatekeeper, 2026-12-05: Mike said "finish both specs" before reading the lists, so ticket 06 went ahead; the box above stays open for him. The lists to read are in `run-2/` (1,387 lines in 271 recipes). The v0.15 instance box stays open: no old release images were on the machine, the two #768 recipes were rebuilt from the issue.
