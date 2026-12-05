@@ -70,11 +70,11 @@ describe("parseEditedGroceryLine", () => {
     ["3 Crates eggs", trays, { amount: 3, unit: null, name: "Crates eggs" }],
     ["3 packs eggs", trays, { amount: 3, unit: "pack", name: "eggs" }],
     ["3 Trays eggs", { unit: "gram", name: "eggs" }, { amount: 3, unit: null, name: "Trays eggs" }],
-    ["EL Öl", { unit: "EL", name: "Öl" }, { amount: null, unit: null, name: "EL Öl" }],
+    ["EL Öl", { unit: "EL", name: "Öl" }, { amount: null, unit: "tablespoon", name: "Öl" }],
     [
       "lbs potatoes",
       { unit: "lbs", name: "potatoes" },
-      { amount: null, unit: null, name: "lbs potatoes" },
+      { amount: null, unit: "pound", name: "potatoes" },
     ],
     ["3 Trays eggs", { unit: "", name: "eggs" }, { amount: 3, unit: null, name: "Trays eggs" }],
     ["3 Trays eggs", { unit: null, name: "eggs" }, { amount: 3, unit: null, name: "Trays eggs" }],
@@ -89,8 +89,51 @@ describe("parseEditedGroceryLine", () => {
     expect(parseEditedGroceryLine(text, line, units)).toEqual(expected);
   });
 
+  // A unit written as the row's id or any spelling of it stays the row's: an older client seeds
+  // its field with the stored id ("tablespoon Öl"), as does an edit opened before the units load.
+  const oil = { unit: "tablespoon", name: "Öl" };
+  const salt = { unit: "fluid_ounce", name: "Salz" };
+  const sugar = { unit: "heaping_tablespoon", name: "Zucker" };
+
+  it.each([
+    ["tablespoon Öl", oil, { amount: null, unit: "tablespoon", name: "Öl" }],
+    ["2 tablespoon Öl", oil, { amount: 2, unit: "tablespoon", name: "Öl" }],
+    ["tablespoon", oil, { amount: null, unit: "tablespoon", name: "Öl" }],
+    ["fluid_ounce Salz", salt, { amount: null, unit: "fluid_ounce", name: "Salz" }],
+    ["2 fluid_ounce Salz", salt, { amount: 2, unit: "fluid_ounce", name: "Salz" }],
+    [
+      "heaping_tablespoon Zucker",
+      sugar,
+      { amount: null, unit: "heaping_tablespoon", name: "Zucker" },
+    ],
+    [
+      "2 heaping_tablespoon Zucker",
+      sugar,
+      { amount: 2, unit: "heaping_tablespoon", name: "Zucker" },
+    ],
+    ["can beans", { unit: "can", name: "beans" }, { amount: null, unit: "can", name: "beans" }],
+    ["2 can beans", { unit: "can", name: "beans" }, { amount: 2, unit: "can", name: "beans" }],
+    ["EL Öl", oil, { amount: null, unit: "tablespoon", name: "Öl" }],
+    ["2 EL Öl", oil, { amount: 2, unit: "tablespoon", name: "Öl" }],
+    ["el öl", oil, { amount: null, unit: "tablespoon", name: "öl" }],
+    ["Trays eggs", { unit: "Trays", name: "eggs" }, { amount: null, unit: "Trays", name: "eggs" }],
+    ["3 Trays eggs", { unit: "Trays", name: "eggs" }, { amount: 3, unit: "Trays", name: "eggs" }],
+    // Another unit at the front: the plain parse stands.
+    ["Tasse Öl", oil, { amount: null, unit: null, name: "Tasse Öl" }],
+    ["cup Öl", oil, { amount: null, unit: null, name: "cup Öl" }],
+    ["EL gehäuft Zucker", oil, { amount: null, unit: null, name: "EL gehäuft Zucker" }],
+    [
+      "fluid_ounce Salz",
+      { unit: "ounce", name: "Salz" },
+      { amount: null, unit: null, name: "fluid_ounce Salz" },
+    ],
+    ["2 Tasse Öl", oil, { amount: 2, unit: "cup", name: "Öl" }],
+  ])("keeps the row's unit in %j on the line %j", (text, line, expected) => {
+    expect(parseEditedGroceryLine(text, line, units)).toEqual(expected);
+  });
+
   it("buys a range's upper amount", () => {
-    expect(parseEditedGroceryLine("1-2 EL Öl", { unit: "tablespoon", name: "Öl" }, units)).toEqual({
+    expect(parseEditedGroceryLine("1-2 EL Öl", oil, units)).toEqual({
       amount: 2,
       unit: "tablespoon",
       name: "Öl",

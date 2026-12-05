@@ -166,12 +166,13 @@ describe("editedIngredientOf", () => {
     expect(edit(text, { amount: null, unit, ingredientName: "flour" })).toEqual(expected);
   });
 
-  // The parse reads a unit only after an amount.
+  // The parse reads a unit only after an amount; a spelling of the line's own unit stays its unit.
   it.each([
-    ["EL Öl", { amount: 2, unit: "tablespoon", ingredientName: "Öl" }, "EL Öl"],
-    ["EL", { amount: 2, unit: "tablespoon", ingredientName: "Öl" }, "EL"],
+    ["EL Öl", { amount: 2, unit: "tablespoon", ingredientName: "Öl" }, "Öl"],
+    ["EL", { amount: 2, unit: "tablespoon", ingredientName: "Öl" }, "Öl"],
+    ["tablespoon Öl", { amount: 2, unit: "tablespoon", ingredientName: "Öl" }, "Öl"],
     ["kg flour", { amount: 200, unit: "gram", ingredientName: "flour" }, "kg flour"],
-  ])("keeps the unit word in the name for %j", (text, over, name) => {
+  ])("reads the unit word for %j", (text, over, name) => {
     expect(edit(text, over)).toEqual({ amount: over.amount, unit: over.unit, name });
   });
 

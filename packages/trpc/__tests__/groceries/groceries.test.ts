@@ -1201,6 +1201,30 @@ describe("grocery units are stored as unit ids", () => {
     );
   });
 
+  // A client older than this release seeds its field with the stored fields joined by spaces.
+  it.each([
+    ["2 fluid_ounce Salz", { name: "Salz", unit: "fluid_ounce", amount: 2 }],
+    ["fluid_ounce Salz", { name: "Salz", unit: "fluid_ounce", amount: null }],
+    ["tablespoon Öl", { name: "Öl", unit: "tablespoon", amount: null }],
+    ["heaping_tablespoon Zucker", { name: "Zucker", unit: "heaping_tablespoon", amount: null }],
+  ])("keeps the stored unit and name for an old client's %j", async (raw, stored) => {
+    const groceryId = crypto.randomUUID();
+
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
+    getGroceriesByIds.mockResolvedValue([createMockGrocery({ id: groceryId, ...stored })]);
+    updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId, name: stored.name })]);
+
+    await groceriesProcedures
+      .createCaller(createMockCallerContext(ctx))
+      .update({ groceryId, raw, version: 1 });
+
+    expect(updateGroceries).toHaveBeenCalledWith(
+      [expect.objectContaining(stored)],
+      ctx.householdId,
+      TX
+    );
+  });
+
   it("stores a typed range as its upper amount", async () => {
     const groceryId = crypto.randomUUID();
 

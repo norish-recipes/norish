@@ -139,36 +139,21 @@ export function parseGroceryLine(text: string, units: UnitsMap): GroceryLine | n
   return { amount: amountMax ?? amount, unit, name: parsed.description };
 }
 
-/** Text edited from `line`: a unit the map doesn't know stays the line's while the text still
- * opens with it ("3 Trays eggs" on 2 Trays eggs); otherwise the text is a full new line. */
+/** Text edited from `line`: where the parse finds no unit and the name opens with the line's unit,
+ * as its id, a spelling of it or the unknown word itself, the unit stays the line's. */
 export function parseEditedGroceryLine(
   text: string,
   line: { unit: string | null; name: string | null } | undefined,
   units: UnitsMap
 ): GroceryLine | null {
   const parsed = parseGroceryLine(text, units);
-  const unit = line?.unit;
 
-  if (
-    !parsed ||
-    parsed.unit != null ||
-    !unit ||
-    Object.hasOwn(units, unit) ||
-    storedUnit(unit, units) !== unit
-  ) {
-    return parsed;
-  }
-  const unitWords = unit.trim().split(/\s+/);
-  const nameWords = parsed.name.trim().split(/\s+/).filter(Boolean);
+  if (!parsed || parsed.unit != null || !line?.unit) return parsed;
+  const unit = storedUnit(line.unit, units)!;
+  const front = unitsAtFront(parsed.name, units, [[unit, line.unit]]);
 
-  if (
-    nameWords.length < unitWords.length ||
-    unitWords.some((word, index) => foldUnitWord(nameWords[index]!) !== foldUnitWord(word))
-  ) {
-    return parsed;
-  }
-
-  const rest = nameWords.slice(unitWords.length).join(" ");
+  if (!front.words || front.ids.some((id) => id !== unit)) return parsed;
+  const rest = parsed.name.trim().split(/\s+/).slice(front.words).join(" ");
 
   return { ...parsed, unit, name: rest || line.name || parsed.name };
 }
