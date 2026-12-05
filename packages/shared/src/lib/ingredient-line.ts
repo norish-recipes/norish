@@ -603,9 +603,9 @@ const RANGE_WORD_AFTER = new RegExp(`^${RANGE_WORD_SEP}`, "iu");
 const TRAILING_WORD_RANGE = new RegExp(`^${RANGE_WORD_SEP}${AMOUNT}`, "iu");
 
 /** "2x eggs", "2 × (400 g) tins": a non-zero amount, then a multiplier sign that is no part of the
- * food. Before a digit or a range ("2 x à 200 g") it stays, so two amounts never join. */
+ * food. Before a digit, a range ("2 x à 200 g") or a single letter ("2 x L eggs") it stays. */
 const MULTIPLIER = new RegExp(
-  `^(?!(?:0+(?:[.,]0+)?|[.,]0+)(?![\\d.,${VULGAR_FRACTIONS}]))(${AMOUNT}(?:(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})${AMOUNT})?) ?[x×](?=\\s+[\\p{L}(])(?!${RANGE_WORD_SEP}${AMOUNT})`,
+  `^(?!(?:0+(?:[.,]0+)?|[.,]0+)(?![\\d.,${VULGAR_FRACTIONS}]))(${AMOUNT}(?:(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})${AMOUNT})?) ?[x×](?=\\s+[\\p{L}(])(?!\\s+\\p{L}(?!\\p{L}))(?!${RANGE_WORD_SEP}${AMOUNT})`,
   "iu"
 );
 

@@ -189,7 +189,7 @@ export function generateTexts(units: UnitsMap = defaults, seed = SEED): Generate
   const signs = family(seed, "multiplier");
   const followers = [
     "400 g tins", "eggs", "Eier", "(400 g) tins", "-large eggs", "x2", "2", "à soupe", "éclair",
-    ".", "ü", "Ö", "€", "#", "%", "/", "300", "g Mehl", "EL Öl",
+    ".", "ü", "Ö", "€", "#", "%", "/", "300", "g Mehl", "EL Öl", "L eggs", "M Eier", "g",
   ]; // prettier-ignore
 
   for (const next of followers) {
