@@ -331,6 +331,7 @@ describe("a multiplier sign after the amount", () => {
     ["2 x c. à s. huile", 2, "tablespoon", "huile"],
     ["2 x Liter Wasser", 2, "liter", "Wasser"],
     ["2 x EL Öl", 2, "tablespoon", "Öl"],
+    ["2,500 × ml Wasser", 2500, "milliliter", "Wasser"],
   ])("drops it before a lowercase letter or a word: %j", (text, amount, unit, name) => {
     expect(parseIngredientLine(text, units)).toEqual({ amount, amountMax: null, unit, name });
   });

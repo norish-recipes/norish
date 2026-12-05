@@ -444,12 +444,12 @@ function parseTexts(
     ? null
     : (token: string, unit: string | null) => thousandOf(token, unit, commaDecimal);
 
-  const read = (text: string): (ParsedText & { text: string })[] => {
-    const range = parseLeadingRange(text, parse, thousand, multiplier);
+  const read = (text: string, marks = thousand): (ParsedText & { text: string })[] => {
+    const range = parseLeadingRange(text, parse, marks, multiplier);
 
     return range
       ? [{ ...range, text }]
-      : inThousands(text, parseSingleAmount(text, parse), thousand).map((one) => ({
+      : inThousands(text, parseSingleAmount(text, parse), marks).map((one) => ({
           ...one,
           amountMax: null,
           text,
@@ -458,17 +458,18 @@ function parseTexts(
 
   return withoutListMarkers(lines).flatMap((written) => {
     if (!written) return [];
-    const kept = read(written);
     const sign = multiplier ? MULTIPLIER.exec(written) : null;
     const after = sign ? written.slice(sign[0].length) : "";
 
-    if (!sign || LONE_CAPITAL.test(after)) return kept;
-    // "2 x EL Öl" reads as "2 EL Öl", but only where that keeps the line's amounts.
-    const taken = read(`${sign[1]}${after}`);
+    if (!sign || LONE_CAPITAL.test(after)) return read(written);
+    // "2 x EL Öl" reads as "2 EL Öl", but only where that keeps the amounts as written: compared
+    // without thousands, which the unit decides ("2,500 × ml").
+    const taken = `${sign[1]}${after}`;
+    const [a, b] = [read(written, () => null), read(taken, () => null)];
     const same = (one: ParsedText, at: number) =>
-      one.quantity === kept[at]?.quantity && one.amountMax === kept[at]?.amountMax;
+      one.quantity === a[at]?.quantity && one.amountMax === a[at]?.amountMax;
 
-    return taken.length === kept.length && taken.every(same) ? taken : kept;
+    return read(b.length === a.length && b.every(same) ? taken : written);
   });
 }
 
