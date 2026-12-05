@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
 import type {
   MealieDatabase,
   MealieIngredient,
@@ -7,6 +8,7 @@ import type {
   MealieLookups,
   MealieRecipe,
 } from "@norish/shared-server/archive/mealie-parser";
+import defaultUnits from "@norish/config/units.default.json";
 import {
   buildMealieLookups,
   parseMealieDatabase,
@@ -14,6 +16,7 @@ import {
 } from "@norish/shared-server/archive/mealie-parser";
 import { GOLDEN_LINES } from "@norish/shared/__tests__/lib/golden-lines";
 import { BUILT_IN_CATEGORIES } from "@norish/shared/lib/categories";
+import { parseIngredientLine, voteLanguage } from "@norish/shared/lib/ingredient-line";
 
 // @vitest-environment node
 
@@ -306,6 +309,8 @@ describe("Mealie Parser", () => {
     });
 
     it("stores an unstructured row as the shared parse reads it", async () => {
+      const units = defaultUnits as UnitsMap;
+      const texts = GOLDEN_LINES.map(({ text }) => text);
       const rows: MealieIngredient[] = GOLDEN_LINES.map(({ text }, position) => ({
         id: position + 1,
         recipe_id: "recipe-1",
@@ -330,7 +335,32 @@ describe("Mealie Parser", () => {
           unit,
           name: ingredientName,
         }))
-      ).toEqual(GOLDEN_LINES.map(({ line }) => line));
+      ).toEqual(
+        // The rows vote for one language together, as a recipe's do.
+        texts.map((text) => parseIngredientLine(text, units, voteLanguage(texts, units).language))
+      );
+    });
+
+    it("reads a German recipe's text rows in German", async () => {
+      const texts = ["1.000 g Mehl", "2 EL Öl", "1 Prise Salz", "1 Bund Petersilie"];
+      const rows: MealieIngredient[] = texts.map((text, position) => ({
+        id: position + 1,
+        recipe_id: "recipe-1",
+        original_text: text,
+        position,
+      }));
+
+      const dto = await parseMealieRecipeToDTO(
+        mockRecipe,
+        rows,
+        mockInstructions,
+        lookups,
+        "123e4567-e89b-42d3-a456-426614174000",
+        undefined,
+        BUILT_IN_CATEGORIES
+      );
+
+      expect(dto.recipeIngredients![0]).toMatchObject({ amount: 1000, unit: "gram" });
     });
 
     it("reads a structured unit through the units map before it votes", async () => {

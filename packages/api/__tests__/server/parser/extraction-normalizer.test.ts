@@ -15,6 +15,7 @@ import defaultUnits from "@norish/config/units.default.json";
 import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { GOLDEN_LINES } from "@norish/shared/__tests__/lib/golden-lines";
 import { BUILT_IN_CATEGORIES } from "@norish/shared/lib/categories";
+import { parseIngredientLines } from "@norish/shared/lib/ingredient-line";
 
 // Mock the normalizeExtractionOutput dependencies for isolation
 vi.mock("@norish/api/parser/normalize", () => ({
@@ -24,6 +25,13 @@ vi.mock("@norish/api/parser/normalize", () => ({
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   getUnits: vi.fn().mockResolvedValue([]),
 }));
+
+/** The golden lines as one recipe's list reads them: together they vote for a language. */
+const goldenAsOneList = () =>
+  parseIngredientLines(
+    GOLDEN_LINES.map(({ text }) => text),
+    defaultUnits as UnitsMap
+  ).map(({ amountMax: _, ...line }) => line);
 
 describe("validateExtractionOutput", () => {
   describe("when output is null or empty", () => {
@@ -389,7 +397,7 @@ describe("normalizeExtractionOutput - HTML Entity Decoding", () => {
       result?.recipeIngredients
         ?.filter((i) => i.systemUsed === "us")
         .map(({ amount, unit, ingredientName }) => ({ amount, unit, name: ingredientName }))
-    ).toEqual(GOLDEN_LINES.map(({ line: { amountMax: _, ...line } }) => line));
+    ).toEqual(goldenAsOneList());
   });
 
   it("stores the metric copy as the shared parse reads it", async () => {
@@ -413,7 +421,7 @@ describe("normalizeExtractionOutput - HTML Entity Decoding", () => {
       result?.recipeIngredients
         ?.filter((i) => i.systemUsed === "metric")
         .map(({ amount, unit, ingredientName }) => ({ amount, unit, name: ingredientName }))
-    ).toEqual(GOLDEN_LINES.map(({ line: { amountMax: _, ...line } }) => line));
+    ).toEqual(goldenAsOneList());
   });
 
   it("keeps metric and US systems separated even when base normalizer infers US", async () => {
