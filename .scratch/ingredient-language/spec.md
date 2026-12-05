@@ -1,8 +1,8 @@
 # Ingredient lines: the recipe's language decides
 
-Status: ready-for-human
+Status: ready-for-agent
 
-Follows `.scratch/ingredient-lines/` (#768). Target Version: the release after 0.28.0, unless Mike wants it in 0.28. The tickets are in `issues/`.
+Follows `.scratch/ingredient-lines/` (#768). Target Version: 0.28.0-beta (Mike, 2026-12-05: "let's do this now"). The tickets are in `issues/`.
 
 ## Problem Statement
 
@@ -78,6 +78,5 @@ A word that several languages share ("g", "ml") counts for each of them, so it d
 
 Open for Mike:
 
-- **Target Version.** I'd ship 0.28 without it.
 - **Hint from the user's app language.** Two housemates with different app languages can get different readings of the same typed line when the recipe itself gives no evidence. I'd accept that.
 - **Page language for web imports.** The import doesn't read it today. Ticket 02 adds it only if the page gives one (`inLanguage`, `<html lang>`).
