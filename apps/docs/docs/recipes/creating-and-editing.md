@@ -63,6 +63,6 @@ keeps details you entered or imported.
 ## Cookbooks
 
 Use the recipe's quick actions to add it to a cookbook. Cookbooks follow
-your server's [recipe permissions](/configuration/admin-settings#permissions).
+your server's recipe permissions.
 Deleting a cookbook keeps its recipes. Deleting a recipe removes it from
 every cookbook.

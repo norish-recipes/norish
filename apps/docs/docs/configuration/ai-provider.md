@@ -96,7 +96,7 @@ Track or cancel either run in [Job queues](/configuration/admin-settings#job-que
 
 ### Cuisine strategy
 
-**Cuisine strategy** decides whether [provenance](/recipes/creating-and-editing#recipe-origin) may
+**Cuisine strategy** decides whether provenance may
 add to your cuisine list:
 
 | Strategy                    | Behaviour                                           |
