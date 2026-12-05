@@ -190,6 +190,9 @@ export function generateTexts(units: UnitsMap = defaults, seed = SEED): Generate
   const followers = [
     "400 g tins", "eggs", "Eier", "(400 g) tins", "-large eggs", "x2", "2", "à soupe", "éclair",
     ".", "ü", "Ö", "€", "#", "%", "/", "300", "g Mehl", "EL Öl", "L eggs", "M Eier", "g",
+    "c. s. huile", "c. c. sel", "c. de café sucre", "c. à s. huile", "Large egg", "large eggs",
+    "tbsp sugar", "Dose Tomaten", "l Wasser", "ml Wasser", "Liter Wasser", "L, eggs", "S eggs",
+    "T-bone steaks", "cs aceite", "el bloem", "szt. jajka", "ст. л. масла",
   ]; // prettier-ignore
 
   for (const next of followers) {

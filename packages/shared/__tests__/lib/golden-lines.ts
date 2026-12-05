@@ -110,7 +110,7 @@ export const GOLDEN_LINES: GoldenLine[] = [
   { lang: "de", text: "1 bisschen Salz", line: line(1, null, "bisschen Salz") },
   { lang: "en", text: "1 tomato to 2", line: line(1, null, "tomato to 2") },
   { lang: "nl", text: "1 tomaat tot 2", line: line(1, null, "tomaat tot 2") },
-  // A multiplier sign kept after a range opens its name; before a lowercase word it comes out.
+  // A multiplier sign kept after a range opens its name; before a count of things it comes out.
   {
     lang: "de",
     text: "2-3× M Eier",

@@ -242,6 +242,8 @@ describe("a multiplier sign after the amount", () => {
     ["2 X eggs", 2, "eggs"],
     ["2× eggs", 2, "eggs"],
     ["2 × eggs", 2, "eggs"],
+    ["2× S eggs", 2, "S eggs"],
+    ["2 x T-bone steaks", 2, "T-bone steaks"],
   ])("drops it from %j", (text, amount, name) => {
     expect(parseIngredientLine(text, units)).toEqual({ amount, amountMax: null, unit: null, name });
     expect(parseGroceryLine(text, units)).toEqual({ amount, unit: null, name });
@@ -279,15 +281,6 @@ describe("a multiplier sign after the amount", () => {
     });
   });
 
-  it.each([
-    ["2 x EL Öl", "tablespoon", "Öl"],
-    ["2x tbsp sugar", "tablespoon", "sugar"],
-    ["2 × Dose Tomaten", "can", "Tomaten"],
-  ])("reads the unit behind it: %j", (text, unit, name) => {
-    expect(parseIngredientLine(text, units)).toEqual({ amount: 2, amountMax: null, unit, name });
-    expect(parseGroceryLine(text, units)).toEqual({ amount: 2, unit, name });
-  });
-
   it("drops it after a range written with a word", () => {
     expect(parseIngredientLine("1 bis 2 × éclair", units)).toEqual({
       amount: 1,
@@ -311,29 +304,25 @@ describe("a multiplier sign after the amount", () => {
   });
 
   it.each([
-    ["2 x L eggs", "x L eggs"],
-    ["2 x M Eier", "x M Eier"],
-    ["2× S eggs", "× S eggs"],
-  ])("keeps it before a lone capital letter, a size: %j", (text, name) => {
-    expect(parseIngredientLine(text, units)).toEqual({
-      amount: 2,
-      amountMax: null,
-      unit: null,
-      name,
-    });
-    expect(parseGroceryLine(text, units)).toEqual({ amount: 2, unit: null, name });
-  });
-
-  it.each([
-    ["2 x g Mehl", 2, "gram", "Mehl"],
-    ["3 x l Wasser", 3, "liter", "Wasser"],
-    ["2 x c. flour", 2, "cup", "flour"],
-    ["2 x c. à s. huile", 2, "tablespoon", "huile"],
-    ["2 x Liter Wasser", 2, "liter", "Wasser"],
-    ["2 x EL Öl", 2, "tablespoon", "Öl"],
-    ["2,500 × ml Wasser", 2500, "milliliter", "Wasser"],
-  ])("drops it before a lowercase letter or a word: %j", (text, amount, unit, name) => {
-    expect(parseIngredientLine(text, units)).toEqual({ amount, amountMax: null, unit, name });
+    ["2 x EL Öl", 2, "x EL Öl"],
+    ["2x tbsp sugar", 2, "x tbsp sugar"],
+    ["2 × Dose Tomaten", 2, "× Dose Tomaten"],
+    ["2 x g Mehl", 2, "x g Mehl"],
+    ["3 x l Wasser", 3, "x l Wasser"],
+    ["2 x c. flour", 2, "x c. flour"],
+    ["2 x c. à s. huile", 2, "x c. à s. huile"],
+    ["2 x c. s. huile", 2, "x c. s. huile"],
+    ["1 x c. c. sel", 1, "x c. c. sel"],
+    ["2 x c. de café sucre", 2, "x c. de café sucre"],
+    ["2 x Liter Wasser", 2, "x Liter Wasser"],
+    ["2,500 × ml Wasser", 2.5, "× ml Wasser"],
+    ["1 X Large egg", 1, "X Large egg"],
+    ["2 x large eggs", 2, "x large eggs"],
+    ["2 x L eggs", 2, "x L eggs"],
+    ["2 x M Eier", 2, "x M Eier"],
+  ])("keeps it where a unit would be read behind it: %j", (text, amount, name) => {
+    expect(parseIngredientLine(text, units)).toEqual({ amount, amountMax: null, unit: null, name });
+    expect(parseGroceryLine(text, units)).toEqual({ amount, unit: null, name });
   });
 
   it.each([
@@ -342,8 +331,7 @@ describe("a multiplier sign after the amount", () => {
     ["2 x M, Eier", null, "x M, Eier"],
     ["2 x L)", null, "x L)"],
     ["1-2 x L)", 2, "x L)"],
-    ["2 x T-bone steaks", null, "x T-bone steaks"],
-  ])("keeps it before a capital no letter follows: %j", (text, amountMax, name) => {
+  ])("keeps it before a capital a unit spells: %j", (text, amountMax, name) => {
     expect(parseIngredientLine(text, units)).toEqual({
       amount: text.startsWith("1-") ? 1 : 2,
       amountMax,
