@@ -10,7 +10,7 @@ Rejects: ownership-preserving restore with account matching (a different, bigger
 
 ## Consequences
 
-- The container is effectively frozen the day archives exist in the wild — people keep export files for years. The manifest carries `formatVersion: 1` and positive format identification; evolution within a major is additive, and a future importer refuses or adapts to a newer major instead of guessing. The cookbook titles are such an addition, so an older importer ignores them.
+- The container is effectively frozen the day archives exist in the wild — people keep export files for years. The manifest carries `formatVersion: 1` and positive format identification; evolution within a major is additive, and a future importer refuses or adapts to a newer major instead of guessing. The cookbook titles are such an addition, so an older importer ignores them. The manifest also carries `lineFormat: 2`; archives without it are read as older-release lines.
 - Importing an archive lands every recipe in it under the one importing user (or overwrites their matches), whoever owned it where it was exported. That flattening is the accepted cost; instance migration would be its own feature, and this is deliberately not it.
 - Overwrite-on-match means importing a stale archive replaces edits made since it was written. Consistency with every other archive format was chosen over edit protection; protecting edits would mean changing the shared loop for all formats, not special-casing this one.
 - A re-import only ever adds cookbook memberships; it never takes a recipe out of a cookbook.
