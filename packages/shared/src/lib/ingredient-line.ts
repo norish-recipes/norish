@@ -534,7 +534,7 @@ const LIST_MARKER = /^(?:[•●○◦▪■□◆◇‣⁃∙·⚫*–—-]\s*)
  * The lines without the list markers they open with. Where a list's lines carry markers, an export
  * that turned some into "." (".80 g di Pecorino" beside "•2 uova") marks with "." before a digit too.
  */
-function withoutListMarkers(lines: readonly string[]): string[] {
+export function withoutListMarkers(lines: readonly string[]): string[] {
   const listed = lines.some((line) => LIST_MARKER.test(line.trim()));
 
   return lines.map((line) => {
