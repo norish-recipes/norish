@@ -39,7 +39,7 @@ export function createIngredientRow(
 }
 
 /** A unit id as the reader sees it, for an amount; "" for none. */
-export type UnitLabel = (unit: string | null | undefined, amount?: number | null) => string;
+type UnitLabel = (unit: string | null | undefined, amount?: number | null) => string;
 
 /** The editor's rows for the given lines, plus the empty row to type into; the stored line
  * is the one parsed back. */
