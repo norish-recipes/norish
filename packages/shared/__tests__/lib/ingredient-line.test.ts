@@ -788,9 +788,9 @@ describe("fromOlderRelease", () => {
     });
   });
 
-  it("never reads a stored line as a comma-decimal list", () => {
-    // In one, "2 -1.500 g Mehl" would be a range of 2 to 1500.
-    const line = stored(2, null, "-1.500 g Mehl");
+  it("never reads a stored line with the thousands or list rules", () => {
+    // Read as a list, "2 -1,500 g Mehl" would be a range of 2 to 1500 grams.
+    const line = stored(2, null, "-1,500 g Mehl");
 
     expect(fromOlderRelease(line, units)).toBe(line);
   });
