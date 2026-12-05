@@ -249,6 +249,24 @@ describe("a multiplier sign after the amount", () => {
     expect(parseGroceryLine(text, units)).toEqual({ amount, unit: null, name });
   });
 
+  it("drops it after a range", () => {
+    expect(parseIngredientLine("2-3x eggs", units)).toEqual({
+      amount: 2,
+      amountMax: 3,
+      unit: null,
+      name: "eggs",
+    });
+  });
+
+  it("drops it before a bracket", () => {
+    expect(parseIngredientLine("2 x (400 g) tins tomatoes", units)).toEqual({
+      amount: 2,
+      amountMax: null,
+      unit: null,
+      name: "(400 g) tins tomatoes",
+    });
+  });
+
   it.each([
     ["2 xl eggs", "xl eggs"],
     ["2 x-large eggs", "x-large eggs"],
@@ -530,6 +548,14 @@ describe("fromOlderRelease", () => {
       stored(1.125, "gram", "flour")
     );
     expect(fromOlderRelease(stored(1, null, "-1.500 g Mehl"), units)).toEqual({
+      ...stored(1, "gram", "Mehl"),
+      amountMax: 1.5,
+    });
+  });
+
+  it("never reads a comma as a thousand in a range remnant", () => {
+    // Same output as release f4ea47885: the comma is a decimal, so 1500 never appears.
+    expect(fromOlderRelease(stored(1, null, "-1,500 g Mehl"), units)).toEqual({
       ...stored(1, "gram", "Mehl"),
       amountMax: 1.5,
     });
