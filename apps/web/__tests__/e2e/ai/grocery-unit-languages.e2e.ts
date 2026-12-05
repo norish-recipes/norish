@@ -182,8 +182,8 @@ test("a unit typed in German reads in English, edits untouched and groups with a
     await expect
       .poll(async () =>
         (await groceries(baseURL, english.cookies))
-          .map(({ amount, unit }) => [Number(amount), unit])
-          .sort()
+          .map(({ amount, unit }) => [Number(amount), unit] as const)
+          .sort(([a], [b]) => a - b)
       )
       .toEqual([
         [1, "tablespoon"],
