@@ -15,7 +15,6 @@ import {
   reorderGroceriesInStore,
   updateGroceries,
 } from "@norish/db";
-import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { groceryPartsOf } from "@norish/shared-server/ingredients/groceries";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { groceries } from "@norish/shared-server/realtime/groceries";
@@ -24,7 +23,6 @@ import {
   MarkAllDoneGroceriesInputSchema,
   ReorderGroceriesInStoreInputSchema,
 } from "@norish/shared/contracts/zod";
-import { parseEditedGroceryLine } from "@norish/shared/lib/ingredient-line";
 
 import { afterCommit } from "../../after-commit";
 import { authedProcedure } from "../../middleware";
@@ -39,6 +37,7 @@ import {
   listGroceriesData,
   listGroceryNamesData,
   otherFoods,
+  parseEditedGrocery,
   rememberStorePreference,
   toggleGroceriesData,
 } from "./groceries-helpers";
@@ -85,16 +84,7 @@ const update = authedProcedure.input(GroceryUpdateInputSchema).mutation(({ ctx, 
       // household's own — as it is for a drag or an assignment.
       if (storeId) await assertStoreAccess(ctx, storeId);
 
-      const units = await getUnits();
-      const [stored] = await getGroceriesByIds([groceryId], ctx.householdId);
-      const parsedIngredient = parseEditedGroceryLine(raw, stored, units);
-
-      if (!parsedIngredient) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Invalid grocery data",
-        });
-      }
+      const parsedIngredient = await parseEditedGrocery(ctx, groceryId, raw);
 
       // A grocery keeps its food while its text is unchanged, so an amount or
       // Store edit re-points nothing; one from a recipe line also follows the line.

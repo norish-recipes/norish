@@ -47,7 +47,7 @@ import { groceries } from "@norish/shared-server/realtime/groceries";
 import { AssignGroceryToStoreInputSchema } from "@norish/shared/contracts/zod";
 import { normalizeUnitForGrouping } from "@norish/shared/lib/grocery-grouping";
 import { mergeGroceryNames } from "@norish/shared/lib/grocery-names";
-import { storedUnit } from "@norish/shared/lib/ingredient-line";
+import { parseEditedGroceryLine, storedUnit } from "@norish/shared/lib/ingredient-line";
 
 import { afterCommit } from "../../after-commit";
 import { noticeGroceries } from "../stores/pricing";
@@ -80,6 +80,21 @@ export async function groceriesOfHousehold(
   groceryIds: string[]
 ): Promise<Set<string>> {
   return ownGroceryIds(ctx.householdId, groceryIds);
+}
+
+/** A grocery's edited text, read against its stored line; a text that reads as nothing is refused. */
+export async function parseEditedGrocery(
+  ctx: Pick<GroceryProcedureContext, "householdId">,
+  groceryId: string,
+  raw: string
+) {
+  const units = await getUnits();
+  const [stored] = await getGroceriesByIds([groceryId], ctx.householdId);
+  const parsed = parseEditedGroceryLine(raw, stored, units);
+
+  if (!parsed) throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid grocery data" });
+
+  return parsed;
 }
 
 /** A recurring grocery a procedure names is the household's own. */

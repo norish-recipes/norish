@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { IngredientRef } from "@norish/db/repositories/ingredient-aliases";
 import type { CreatedRecurringGroceries } from "@norish/db/repositories/recurring-groceries";
 import type { RecurringGroceryDto } from "@norish/shared/contracts";
-import { getGroceriesByIds, lockGroceryList } from "@norish/db";
+import { lockGroceryList } from "@norish/db";
 import { withTransaction } from "@norish/db/drizzle";
 import {
   checkRecurringGrocery,
@@ -29,7 +29,7 @@ import {
   DetachRecurringGroceryInputSchema,
   PurchaseAmountSchema,
 } from "@norish/shared/contracts/zod";
-import { parseEditedGroceryLine, storedUnit } from "@norish/shared/lib/ingredient-line";
+import { storedUnit } from "@norish/shared/lib/ingredient-line";
 import { calculateNextOccurrence, getTodayString } from "@norish/shared/lib/recurrence/calculator";
 
 import type { GroceryProcedureContext } from "./groceries-helpers";
@@ -42,6 +42,7 @@ import {
   assertRecurringAccess,
   createGroceriesData,
   otherFoods,
+  parseEditedGrocery,
   rememberStorePreference,
 } from "./groceries-helpers";
 
@@ -340,16 +341,7 @@ const detachRecurring = authedProcedure
       .then(async () => {
         if (storeId) await assertStoreAccess(ctx, storeId);
 
-        const units = await getUnits();
-        const [stored] = await getGroceriesByIds([groceryId], ctx.householdId);
-        const parsedIngredient = parseEditedGroceryLine(raw, stored, units);
-
-        if (!parsedIngredient) {
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message: "Invalid grocery data",
-          });
-        }
+        const parsedIngredient = await parseEditedGrocery(ctx, groceryId, raw);
 
         // A new name joining foods keeps the grocery as the first and adds the rest, all or none.
         const [renamed, ...others] = await groceryPartsOf(ctx.householdId, {
