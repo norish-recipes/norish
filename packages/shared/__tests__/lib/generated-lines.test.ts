@@ -11,7 +11,14 @@ import {
 import { RANGE_WORDS_BY_LANGUAGE } from "@norish/shared/lib/range-words";
 import { formatUnit, normalizeUnit } from "@norish/shared/lib/unit-localization";
 
-import { FOODS, generateStored, generateTexts, parse, TYPED_ZERO } from "./generated-lines";
+import {
+  FOODS,
+  generateStored,
+  generateTexts,
+  MARKED_AMOUNT,
+  parse,
+  TYPED_ZERO,
+} from "./generated-lines";
 
 // The fixture holds today's readings. After a change that moves one on purpose, regenerate with
 // `pnpm --filter @norish/shared exec vitest run -u __tests__/lib/generated-lines.test.ts`.
@@ -76,6 +83,32 @@ describe("generated lines", () => {
     }
     expect(failures).toEqual([]);
   });
+
+  // Every language reads amounts its own way; the editors write theirs with a dot.
+  it.each(Object.keys(FOODS))(
+    "text the grocery editor writes back parses the same in %s",
+    (lang) => {
+      const failures: string[] = [];
+
+      for (const { text } of texts) {
+        if (!MARKED_AMOUNT.test(text) || TYPED_ZERO.test(text)) continue;
+        const grocery = parseGroceryLine(text, units, lang);
+
+        if (!grocery) continue;
+        const edited = formatEditableIngredient(grocery, (unit, amount) =>
+          formatUnit(unit, lang, units, amount)
+        );
+        const again = parseGroceryLine(edited, units, lang);
+
+        if (json(again) !== json(grocery)) {
+          failures.push(
+            `${json(text)} -> ${lineJson(grocery)} -> ${json(edited)} -> ${lineJson(again)}`
+          );
+        }
+      }
+      expect(failures).toEqual([]);
+    }
+  );
 
   it("a name never starts with a unit word the units map knows", () => {
     const failures: string[] = [];

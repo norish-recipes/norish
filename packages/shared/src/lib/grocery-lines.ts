@@ -41,23 +41,24 @@ const ZERO_AMOUNT = new RegExp(
   "u"
 );
 
-/** An edited line's text back into amount, unit and name; what the text doesn't say stays the
- * line's, except that a name of its own makes it a full line ("2 eggs" has no unit). */
+/** An edited line's text back into amount, unit and name, read in `language`; what the text doesn't
+ * say stays the line's, except that a name of its own makes it a full line ("2 eggs" has no unit). */
 export function editedIngredientOf(
   value: string,
   fallback: GroceryIngredient,
-  units: UnitsMap
+  units: UnitsMap,
+  language?: string | null
 ): EditedIngredient {
   if (ZERO_AMOUNT.test(value)) {
     return {
-      ...editedIngredientOf(value.replace(ZERO_AMOUNT, "1"), fallback, units),
+      ...editedIngredientOf(value.replace(ZERO_AMOUNT, "1"), fallback, units, language),
       amount: null,
     };
   }
 
   const kept = { amount: fallback.amount ?? null, unit: fallback.unit ?? null };
   const edited = { unit: kept.unit, name: fallback.ingredientName };
-  const measure = parseEditedGroceryLine(`${value} ${STAND_IN_FOOD}`, edited, units);
+  const measure = parseEditedGroceryLine(`${value} ${STAND_IN_FOOD}`, edited, units, language);
 
   if (measure?.name === STAND_IN_FOOD) {
     const vague = measure.unit != null && VAGUE_UNITS.has(measure.unit);
@@ -69,7 +70,7 @@ export function editedIngredientOf(
     };
   }
 
-  const line = parseEditedGroceryLine(value, edited, units);
+  const line = parseEditedGroceryLine(value, edited, units, language);
   const name = line?.name.trim() || fallback.ingredientName;
 
   if (line?.amount != null || (line?.unit && VAGUE_UNITS.has(line.unit))) {
