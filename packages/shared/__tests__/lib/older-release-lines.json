@@ -3053,10 +3053,10 @@
       "name": "c. à s. huile"
     },
     "read": {
-      "foodText": "à s. huile",
-      "meaning": "à s. huile",
-      "parsedUnit": "cup",
-      "nutritionUnit": "cup"
+      "foodText": "huile",
+      "meaning": "huile",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
     }
   },
   {
