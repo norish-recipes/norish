@@ -17,9 +17,8 @@
 
 ## Comments
 
-- ~1000 snapshot lines; unit spellings chosen by hash (3 per unit, 8 per language), so one more spelling moves 0-1 lines. Update with `pnpm --filter @norish/shared exec vitest run -u __tests__/lib/generated-lines.test.ts`.
-- Round trips (`seedIngredientRows` both modes in shared-react, `formatEditableIngredient` here) compare amount, upper amount, unit and name; only a typed zero ("0 EL Öl") is left out.
-- The multiplier sign stays before a digit, before a range ("2 x à 200 g") and after a zero amount; three amounts joined by range words keep every word.
-- Open: a stored line with no amount and a non-vague unit (57 of 70 ids, e.g. "g Salz") reads back without its unit; the test is uncommitted in `shared-react/__tests__/recipes/unit-only-lines.test.ts`.
+- ~1000 snapshot lines; unit spellings chosen by hash (3 per unit, 8 per language). Update with `pnpm --filter @norish/shared exec vitest run -u __tests__/lib/generated-lines.test.ts`.
+- Round trips (`seedIngredientRows` both modes, `formatEditableIngredient`) compare amount, upper amount, unit and name; only a typed zero ("0 EL Öl") is left out.
+- The multiplier sign stays before a digit, a range ("2 x à 200 g"), a single letter ("2 x L eggs") and after a zero; three amounts joined by range words keep every word.
+- An edited row stored with a unit and no amount keeps that unit while its amount-less text opens with it (`keptUnit`); a row stored with an amount reads through the ordinary parse. Pinned in `unit-only-lines.test.ts`.
 - Open: the round trip cannot catch "drop the sign before a digit": that reading is self-consistent, so only the snapshot shows it.
-- Fixed in ba05c7dec: an edited editor row keeps its stored unit while its amount-less text opens with that unit (`keptUnit` in `ingredient-line.ts`, shared with `parseEditedGroceryLine`); all 70 ids x 19 locales x 2 styles pass in `unit-only-lines.test.ts`.
