@@ -212,6 +212,7 @@ function EditingGrocery({
 }) {
   return (
     <EditGroceryPanel
+      key={grocery.id}
       open
       grocery={grocery}
       recurringGrocery={recurringGrocery}
