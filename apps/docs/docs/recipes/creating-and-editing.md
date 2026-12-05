@@ -10,8 +10,6 @@ Choose **Add Recipe**, or **Edit** in a recipe's menu. Enter one ingredient per
 line, such as `200 g spaghetti` or `1–2 tbsp olive oil`. Ranges scale and convert with the recipe. Add to Groceries uses the upper amount. Enter one step per row and drag to reorder.
 Add photos to the recipe or to a step.
 
-A typed multiplier sign is read as an amount: `2x eggs` is 2 eggs. `1,000 g` means 1000 g, as with millilitres and milligrams. In a recipe imported from the web or pasted as text that uses comma decimals, such as `0,5 l`, `1.000 g` means 1000 g and `1,125 g` means 1.125 g.
-
 ## Search the Library
 
 Library search offers Completions below the field and grey text after what you type. Click a Completion or press the forward arrow (→, or ← in right-to-left languages) at the end of the text to fill it. Tab moves focus, and Enter searches what you typed. Library search offers no Completions offline.
