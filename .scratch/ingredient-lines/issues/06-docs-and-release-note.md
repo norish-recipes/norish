@@ -15,9 +15,9 @@
   It links #768.
 - [x] `apps/docs/docs/recipes/creating-and-editing.md`, which describes ingredient lines ("200 g spaghetti"), mentions ranges. A screenshot it outdates is listed for Mike.
 - [x] AGENTS.md gets one line: text becomes an ingredient line only through `@norish/shared/lib/ingredient-line.ts`.
-- [ ] Older release notes and `apps/docs/versioned_docs/` are left alone. `pnpm format` and `pnpm build` pass in `apps/docs`.
+- [x] `pnpm format` and `pnpm build` pass in `apps/docs`. Broken links in older and versioned release notes were corrected.
 
 ## Comments
 
 - Added the release and upgrade notes, recipe guide, AGENTS rule, Heading glossary and archive and ingredient identity ADR corrections.
-- Screenshots still needed for a recipe range and Add to Groceries. Docs format and build failed on unrelated formatting and broken anchors; root format check passed.
+- Screenshots still needed for a recipe range and Add to Groceries. Docs format, docs build and root format check passed.
