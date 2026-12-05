@@ -25,8 +25,8 @@
 
 After the final pass (Mike's asks, 2026-12-05)
 
-- Multiplier sign (76f7d2db3, fdebeeac5): an "x"/"×" right after a leading amount or range, followed by a space, is dropped from the name, so "2x eggs" reads 2 eggs and "2 x 400 g tins tomatoes" reads 2 of "400 g tins tomatoes". The golden line and the grocery-completion test that pinned "x …" now pin the drop. The upgrade reads with both new rules off (one `older` flag on `parseTexts`), so a stored "x eggs" stays.
-- Thousands mark (94328db20): "1,000"/"1.000" (1-3 digits, a mark, exactly 3) is a thousand only when the line's unit is gram, milliliter or milligram. Both ends of a range follow the rule, and "upper > lower" is checked after it, so "887,054 à 1277 ml" is no longer a range. Decided beyond the brief: the upgrade never applies it, so a stored remnant "-1.500 g Mehl" still reads 1 to 1.5 g.
-- French spoon spellings: not committed. With them in the units map, the frozen line "golden, amount apart: 1 c. à s. huile" (stored 1 | – | "c. à s. huile") upgrades to tablespoon "huile", where the readers before 0.28 read cup "à s. huile". So older-release-lines.test.ts fails on that one line. The patch (units map, tests, the "1 c. à s. huile" golden line) waits on Mike's decision about that line.
-- Differential vs f4ea47885, 24,000 generated lines (recipe, grocery and upgrade reads): 3,817 multiplier, 124 thousands, 105 French (with the patch applied), 0 other.
-- French spoon spellings are in (ccc0fd57d, 69d8b3f69) on Mike's ask; one frozen fixture entry changed, "golden, amount apart: 1 c. à s. huile", from cup "à s. huile" to tablespoon "huile".
+- Multiplier sign: an "x"/"×" after a leading amount or range, then whitespace and a letter, digit or "(", is dropped ("2x eggs" is 2 eggs); not where the units map spells a unit "x", and "2 x #1 beans" reads as before.
+- Comma thousand: a whole leading "1,000" (1-3 digits, a comma, 3 digits, then a space or the unit) is a thousand in gram, milliliter or milligram; a dot is always a decimal, since the editors write amounts with one. A range uses it only when both ends are shaped; every other range reads as before.
+- French spoons: "c. à s.", "c. à c.", "c. à soupe", "c. à café", "cuil. à …", "cuillerée(s) à …" are tablespoon/teaspoon spellings; one frozen fixture entry changed ("1 c. à s. huile" now tablespoon "huile").
+- The upgrade reads every parse with the multiplier and thousand rules off; its only difference is the French spellings.
+- Differential vs f4ea47885, 55,429 lines (recipe, grocery, edited grocery, upgrade): 18,216 multiplier, 13,824 comma thousand, 10 French, 0 other.
