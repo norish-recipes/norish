@@ -32,6 +32,7 @@ vi.mock("@norish/shared-react/config", async () => {
 vi.mock("@norish/shared-react/reader", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useDevicePreference: () => ["abbreviated"],
+  useSavedLocale: () => null,
 }));
 
 const chooseProduct = vi.fn();

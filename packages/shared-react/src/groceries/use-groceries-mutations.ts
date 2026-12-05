@@ -21,7 +21,7 @@ import {
 import { olderThanHeld } from "../offline/version-order";
 import { writeOverRead } from "../offline/write-over-read";
 import { toastFailure, usePlatform } from "../platform";
-import { useSavedLocale } from "../reader/use-profile";
+import { useSavedLocale } from "../reader";
 import { useTRPC } from "../trpc";
 
 const log = createClientLogger("GroceriesMutations");

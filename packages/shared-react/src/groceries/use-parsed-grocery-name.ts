@@ -1,7 +1,7 @@
 import { parseGroceryLine } from "@norish/shared/lib/ingredient-line";
 
 import { useUnitsQuery } from "../config";
-import { useSavedLocale } from "../reader/use-profile";
+import { useSavedLocale } from "../reader";
 
 /** The grocery's name as the server will store it. The Product Link is keyed by that name, so the
  * picker must ask about "oude kaas" and not "2 kg oude kaas". */
