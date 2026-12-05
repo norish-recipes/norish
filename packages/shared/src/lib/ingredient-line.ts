@@ -443,10 +443,20 @@ function parseLeadingRange(
   if (!match) return null;
   const [written, from = "", to = ""] = match;
   const rest = candidate.slice(written.length);
-
-  if (TRAILING_WORD_RANGE.test(rest)) return null;
-
   const lower = amountOf(from, parse);
+
+  // "1 or 2 or 3 EL Öl": the first amount, every other word as the name.
+  if (TRAILING_WORD_RANGE.test(rest)) {
+    return lower == null || candidate !== text
+      ? null
+      : {
+          quantity: lower,
+          amountMax: null,
+          unitOfMeasure: null,
+          description: text.slice(from.length).trim(),
+          isGroupHeader: false,
+        };
+  }
   const upper = amountOf(to, parse);
 
   if (lower == null || upper == null || upper <= lower) return null;

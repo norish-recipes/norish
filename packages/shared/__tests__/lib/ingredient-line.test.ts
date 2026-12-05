@@ -343,6 +343,22 @@ describe("a multiplier sign after the amount", () => {
   });
 });
 
+describe("three amounts joined by range words", () => {
+  it.each([
+    ["1 or 2 or 3 EL Öl", "or 2 or 3 EL Öl"],
+    ["1 to 2 to 3 EL Öl", "to 2 to 3 EL Öl"],
+    ["1 bis 2 bis 3 EL Öl", "bis 2 bis 3 EL Öl"],
+  ])("keeps every word of %j", (text, name) => {
+    expect(parseIngredientLine(text, units)).toEqual({
+      amount: 1,
+      amountMax: null,
+      unit: null,
+      name,
+    });
+    expect(parseGroceryLine(text, units)).toEqual({ amount: 1, unit: null, name });
+  });
+});
+
 describe("a thousands separator", () => {
   it.each([
     ["1,000 g flour", 1000, null, "gram"],

@@ -96,12 +96,7 @@ describe("fromOlderRelease reads a stored line as the readers before 0.28 did, o
 
   // The two families this release stores that fromOlderRelease rewrites (only on pre-0.28 rows or
   // archives without lineFormat: 2): three amounts (lost range) and a unit written before the amount.
-  const LOOKS_LIKE_A_LOST_RANGE = [
-    "1-2-3 cups milk",
-    "1 - 2 - 3 cups milk",
-    "1-2−3 cups milk",
-    "1 to 2 to 3 cups milk",
-  ];
+  const LOOKS_LIKE_A_LOST_RANGE = ["1-2-3 cups milk", "1 - 2 - 3 cups milk", "1-2−3 cups milk"];
   const UNIT_BEFORE_AMOUNT = [
     ["EL 2 Öl", { amount: 2, amountMax: null, unit: null, name: "EL Öl" }, "tablespoon", "Öl"],
     ["g 100 Mehl", { amount: 100, amountMax: null, unit: null, name: "g Mehl" }, "gram", "Mehl"],

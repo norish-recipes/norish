@@ -120,7 +120,7 @@ export const GOLDEN_LINES: GoldenLine[] = [
   { lang: "en", text: "1 - 2 - 3 cups milk", line: line(1, null, "- 3 cups milk") },
   { lang: "en", text: "1-2−3 cups milk", line: line(1, null, "−3 cups milk") },
   { lang: "de", text: "1 bis 2 bis 3 EL Öl", line: line(1, null, "bis 2 bis 3 EL Öl") },
-  { lang: "en", text: "1 to 2 to 3 cups milk", line: line(1, null, "to 3 cups milk") },
+  { lang: "en", text: "1 to 2 to 3 cups milk", line: line(1, null, "to 2 to 3 cups milk") },
   { lang: "en", text: "2-3% milk", line: line(2, null, "% milk") },
   { lang: "en", text: "1-2 3 cups milk", line: line(1, null, "3 cups milk") },
   { lang: "en", text: "1-2 - finely chopped", line: line(1, null, "- finely chopped") },
