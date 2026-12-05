@@ -182,11 +182,40 @@ describe("useIngredientLinesChange", () => {
 
     act(() => result.current.emit(updated));
     expect(parseMock).toHaveBeenCalledTimes(1);
-    expect(parseMock).toHaveBeenCalledWith("250 ml heavy cream", units);
+    expect(parseMock).toHaveBeenCalledWith("250 ml heavy cream", units, undefined);
 
     const emitted = onChange.mock.lastCall?.[0];
     const fullParse = ingredientRowsToLines(updated, { ...units }, "metric");
 
     expect(emitted).toEqual(fullParse);
+  });
+
+  it("reads typed rows with the typed rows' decimal mark, never the seeded rows'", () => {
+    const units = defaultUnits as UnitsMap;
+    const seeded: ParsedIngredient = {
+      id: "line-1",
+      ingredientName: "Milch",
+      amount: 0.25,
+      unit: "liter",
+      order: 0,
+      systemUsed: "metric",
+    };
+
+    query.now = { units, isLoading: false };
+    const seededRows = seedIngredientRows([seeded], (unit) => unit ?? "");
+    const { result, onChange } = setup(seededRows);
+    const flour = typeIngredientRow(seededRows, 1, "1.000 g Mehl");
+
+    // The seeded "0.25 liter Milch" shows a dot, but the editor wrote it.
+    act(() => result.current.emit(flour));
+    expect(onChange.mock.lastCall?.[0][1]).toMatchObject({ amount: 1, unit: "gram" });
+
+    // A typed comma decimal reads the row typed before it again, as one paste would.
+    act(() => result.current.emit(typeIngredientRow(flour, 2, "0,5 l Wasser")));
+    expect(onChange.mock.lastCall?.[0]).toEqual([
+      seeded,
+      expect.objectContaining({ amount: 1000, unit: "gram", ingredientName: "Mehl" }),
+      expect.objectContaining({ amount: 0.5, unit: "liter", ingredientName: "Wasser" }),
+    ]);
   });
 });

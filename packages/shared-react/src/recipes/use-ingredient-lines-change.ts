@@ -12,6 +12,7 @@ import {
   lineMoves,
   parseIngredientRow,
   seedIngredientRows,
+  typedDecimalMark,
 } from "./recipe-editor-rows";
 import { useAmountDisplayPreference } from "./use-amount-display-preference";
 import { useUnitFormatter } from "./use-unit-formatter";
@@ -98,8 +99,9 @@ export function useIngredientRows({
   };
 
   // The food each row names, read as Save will read it; none for a heading.
+  const mark = typedDecimalMark(rows);
   const foodNames = rows.map((row, index) => {
-    const name = parseIngredientRow(row, index, units, systemUsed)?.ingredientName ?? "";
+    const name = parseIngredientRow(row, index, units, systemUsed, mark)?.ingredientName ?? "";
 
     return namesNoFood(name) ? "" : name;
   });

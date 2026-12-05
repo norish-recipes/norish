@@ -1,9 +1,9 @@
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { MeasurementSystem } from "@norish/shared/contracts";
 import type { AmountDisplayMode } from "@norish/shared/lib/format-amount";
-import type { IngredientLine } from "@norish/shared/lib/ingredient-line";
+import type { DecimalMark, IngredientLine } from "@norish/shared/lib/ingredient-line";
 import { formatAmount, formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
-import { keptUnit, parseIngredientLine } from "@norish/shared/lib/ingredient-line";
+import { decimalMarkOf, keptUnit, parseIngredientLine } from "@norish/shared/lib/ingredient-line";
 import { isHeadingText } from "@norish/shared/lib/ingredient-text";
 import { deriveStepIngredientAmount, toLineAmount } from "@norish/shared/lib/step-ingredients";
 
@@ -75,45 +75,59 @@ const MAX_CACHED_LINES = 500;
 let cachedUnits: UnitsMap | null = null;
 const cachedLines = new Map<string, IngredientLine | null>();
 
-/** Parses one line, reusing its result while the units map identity is unchanged. */
-function cachedParseLine(trimmed: string, units: UnitsMap): IngredientLine | null {
+/** Parses one line with `mark`, reusing its result while the units map identity is unchanged. */
+function cachedParseLine(
+  trimmed: string,
+  units: UnitsMap,
+  mark: DecimalMark | undefined
+): IngredientLine | null {
+  const key = `${mark ?? " "}${trimmed}`;
+
   if (units !== cachedUnits) {
     cachedLines.clear();
     cachedUnits = units;
   }
-  if (cachedLines.has(trimmed)) {
-    const hit = cachedLines.get(trimmed) ?? null;
+  if (cachedLines.has(key)) {
+    const hit = cachedLines.get(key) ?? null;
 
-    cachedLines.delete(trimmed);
-    cachedLines.set(trimmed, hit);
+    cachedLines.delete(key);
+    cachedLines.set(key, hit);
 
     return hit;
   }
 
-  const line = parseIngredientLine(trimmed, units);
+  const line = parseIngredientLine(trimmed, units, mark);
 
   if (cachedLines.size >= MAX_CACHED_LINES) {
     const oldest = cachedLines.keys().next().value;
 
     if (oldest !== undefined) cachedLines.delete(oldest);
   }
-  cachedLines.set(trimmed, line);
+  cachedLines.set(key, line);
 
   return line;
 }
 
-/** A row's line as Save reads it; null for an empty row. An untouched row is never re-parsed. */
+/** The decimal mark of the rows typed or pasted, never of the rows as seeded: the editor writes
+ * every stored amount with a dot. */
+export function typedDecimalMark(rows: IngredientRow[]): DecimalMark | undefined {
+  return decimalMarkOf(rows.filter((row) => row.text !== row.seed?.text).map((row) => row.text));
+}
+
+/** A row's line as Save reads it, with the typed rows' `mark`; null for an empty row. An untouched
+ * row is never re-parsed. */
 export function parseIngredientRow(
   row: IngredientRow,
   order: number,
   units: UnitsMap,
-  systemUsed: MeasurementSystem
+  systemUsed: MeasurementSystem,
+  mark?: DecimalMark
 ): ParsedIngredient | null {
   const trimmed = row.text.trim();
 
   if (!trimmed) return null;
   if (row.seed && row.text === row.seed.text) return { ...row.seed.line, order, systemUsed };
-  const parsed = cachedParseLine(trimmed, units);
+  const parsed = cachedParseLine(trimmed, units, mark);
   // A line stored with a unit and no amount keeps that unit while its text still opens with it.
   const kept =
     parsed && parsed.amount == null && parsed.unit == null && row.seed?.line.amount == null
@@ -138,8 +152,10 @@ export function ingredientRowsToLines(
   units: UnitsMap,
   systemUsed: MeasurementSystem
 ): ParsedIngredient[] {
+  const mark = typedDecimalMark(rows);
+
   return rows
-    .map((row, idx) => parseIngredientRow(row, idx, units, systemUsed))
+    .map((row, idx) => parseIngredientRow(row, idx, units, systemUsed, mark))
     .filter((ing): ing is ParsedIngredient => ing !== null);
 }
 
