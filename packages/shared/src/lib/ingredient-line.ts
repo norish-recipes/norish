@@ -87,25 +87,18 @@ export function libraryUnitWords(): ReadonlyArray<readonly [id: string, word: st
   return LIBRARY_UNIT_WORDS;
 }
 
-/** The mark a list's amounts write decimals with. */
-export type DecimalMark = "," | ".";
-
-/** A list's lines as stored lines, with the list-wide rules (list markers, decimal mark) applied. */
+/** A list's lines as stored lines, with the list-wide rules (list markers, comma decimals) applied. */
 export function parseIngredientLines(
   lines: string | readonly string[],
   units: UnitsMap
 ): IngredientLine[] {
   const texts = [lines].flat();
 
-  return readLines(texts, units, decimalMarkOf(texts));
+  return readLines(texts, units, writesCommaDecimals(texts));
 }
 
-function readLines(
-  texts: readonly string[],
-  units: UnitsMap,
-  mark: DecimalMark | undefined
-): IngredientLine[] {
-  return parseTexts(texts, units, mark).map((parsed) =>
+function readLines(texts: readonly string[], units: UnitsMap, commaDecimal = false) {
+  return parseTexts(texts, units, commaDecimal).map((parsed): IngredientLine =>
     // A "#" line is a heading as written, a number in its title too ("# Teig 2").
     parsed.text.startsWith("#")
       ? {
@@ -143,26 +136,26 @@ export function recipeIngredientOf(
   };
 }
 
-/** One line of text as a stored line, read with its list's decimal mark; null for a blank one. */
-export function parseIngredientLine(
-  text: string,
-  units: UnitsMap,
-  decimalMark?: DecimalMark
-): IngredientLine | null {
-  return readLines([text], units, decimalMark)[0] ?? null;
+/** One line of text as a stored line; null for a blank one. */
+export function parseIngredientLine(text: string, units: UnitsMap): IngredientLine | null {
+  return readLines([text], units)[0] ?? null;
 }
 
-/** The decimal mark the lines' leading amounts show; none where they show both or neither. */
-export function decimalMarkOf(lines: readonly string[]): DecimalMark | undefined {
-  const marks = new Set<DecimalMark>();
+/** Whether the lines' leading amounts show a comma decimal and no dot decimal. A dot one only
+ * cancels, so any reads as one: a time or a date too ("1.30 h"). */
+function writesCommaDecimals(lines: readonly string[]): boolean {
+  let comma = false;
 
   for (const text of withoutListMarkers(lines.flatMap((line) => line.split(/\r?\n/)))) {
-    for (const number of LEADING_NUMBERS.exec(text)?.slice(1) ?? []) {
-      if (number && SHOWS_MARK.test(number)) marks.add(number.includes(",") ? "," : ".");
+    const ends = (LEADING_NUMBERS.exec(text)?.slice(1) ?? []).filter((end) => end != null);
+
+    if (DOT_AT_START.test(text) || ends.some((end) => end.includes(".") && SHOWS_MARK.test(end))) {
+      return false;
     }
+    comma ||= ends.some((end) => end.includes(",") && SHOWS_MARK.test(end));
   }
 
-  return marks.size === 1 ? [...marks][0] : undefined;
+  return comma;
 }
 
 /** A grocery as text reads it: one amount, a range's upper one. */
@@ -390,7 +383,7 @@ function vagueUnitFromParse<L extends StoredLine>(line: L, units: UnitsMap): L |
 
 /** One text as an older release stored it: no multiplier sign or comma thousand. */
 function olderParse(text: string, units: UnitsMap): IngredientLine | null {
-  const [parsed] = parseTexts([text], units, undefined, true);
+  const [parsed] = parseTexts([text], units, false, true);
 
   return parsed ? toLine(parsed, units) : null;
 }
@@ -430,7 +423,7 @@ function withMultiWordUnitCollapsed(
 function parseTexts(
   input: readonly string[],
   units: UnitsMap,
-  mark?: DecimalMark,
+  commaDecimal = false,
   older = false
 ): (ParsedText & { text: string })[] {
   const lines = input.flatMap((line) => line.split(/\r?\n/));
@@ -444,7 +437,7 @@ function parseTexts(
     !older && !["x", "×"].some((sign) => Object.hasOwn(units, normalizeUnit(sign, units)));
   const thousand = older
     ? null
-    : (token: string, unit: string | null) => thousandOf(token, unit, mark);
+    : (token: string, unit: string | null) => thousandOf(token, unit, commaDecimal);
 
   return withoutListMarkers(lines).flatMap((written) => {
     if (!written) return [];
@@ -583,17 +576,15 @@ function parseLine(
 /** A leading amount with one mark before three digits, before its unit: "1,000 g", "1.250 ml". */
 const MARKED_THOUSAND = /^([1-9]\d{0,2}[.,]\d{3})(?=\s*\p{L})/u;
 
-/** The units a comma thousand is read in without a known mark; in any other it stays a decimal. */
+/** The units a comma thousand is read in outside a comma-decimal list; in any other a decimal. */
 const THOUSAND_UNITS = new Set(["gram", "milliliter", "milligram"]);
 
-/** `token` as a thousand: with a known decimal mark, the other one before three digits ("1.000"
- * ending in 0, as the editors' dot decimals never do); without one, "1,000" in `THOUSAND_UNITS`. */
-function thousandOf(token: string, unit: string | null, mark: DecimalMark | undefined) {
-  const comma = /^[1-9]\d{0,2},\d{3}$/.test(token);
-  const isThousand =
-    mark === ","
-      ? /^[1-9]\d{0,2}\.\d\d0$/.test(token)
-      : comma && (mark === "." || THOUSAND_UNITS.has(unit ?? ""));
+/** `token` as a thousand: in a comma-decimal list "1.000", ending in 0 as the editors' dot decimals
+ * never do; in any other "1,000" in `THOUSAND_UNITS`. */
+function thousandOf(token: string, unit: string | null, commaDecimal: boolean) {
+  const isThousand = commaDecimal
+    ? /^[1-9]\d{0,2}\.\d\d0$/.test(token)
+    : /^[1-9]\d{0,2},\d{3}$/.test(token) && THOUSAND_UNITS.has(unit ?? "");
 
   return isThousand ? Number(token.replace(/[.,]/, "")) : null;
 }
@@ -674,6 +665,9 @@ const LEADING_NUMBERS = new RegExp(
 
 /** A number that shows its decimal mark: one or two digits after it, or a lone zero before it. */
 const SHOWS_MARK = /^(?:0[.,]\d+|\d+[.,]\d\d?)$/;
+
+/** A line opening with a dot and one or two digits, or a zero and a dot: "1.30 h", "3.5% Milch". */
+const DOT_AT_START = /^(?:\d*\.\d\d?(?!\d)|0\.\d)/;
 
 /** A range word right after a leading amount ("1,000 bis 2 g"). */
 const RANGE_WORD_AFTER = new RegExp(`^${RANGE_WORD_SEP}`, "iu");

@@ -354,37 +354,43 @@ export function generateStored(units: UnitsMap = defaults, seed = SEED): Generat
   return out;
 }
 
-/** What a generated list's leading amounts show of its decimal mark. */
-export type ListMark = "comma" | "dot" | "both" | "neither";
-
 /** Lines whose leading amount shows a comma or a dot decimal. */
 const SHOWN: Readonly<Record<"comma" | "dot", readonly string[]>> = {
   comma: ["0,5 l Milch", "1,5 kg Mehl", "2,25 EL Öl", "0,125 l Sahne", "1,5-2 kg Kartoffeln"],
   dot: ["0.5 l milk", "1.5 tsp salt", "2.25 cups flour", "0.125 l cream", "1.5-2 kg potatoes"],
 };
 
+/** Comma decimals inside a name, a heading or parentheses, which show nothing. */
+const HIDDEN = ["Mehl Type 1,5", "Salz (0,5 TL)", "# Für 2,5 Portionen", "Für 2,5 Portionen:"];
+
+/** Amounts a comma-decimal list reads otherwise: a dot thousand, a comma before three digits. */
+const THOUSANDS = ["1.000 g Mehl", "1.250 ml Wasser", "1,125 kg Mehl", "500-1.000 g Zucker"];
+
 /** A number anywhere in a text that could show a decimal mark: generated lines without one are the
  * lists' other lines. */
-const MAY_SHOW_MARK = /(?:^|\D)(?:0[.,]\d|\d[.,]\d\d?(?!\d))/;
+const MAY_SHOW_MARK = /(?:^|\D)(?:0[.,]\d|\d*[.,]\d\d?(?!\d))/;
 
-/** Lists of 2 to 12 lines of each `ListMark`, with generated lines that show no mark between. */
-export function generateLists(count: number, seed = SEED): { mark: ListMark; lines: string[] }[] {
-  const others = generateTexts(defaults, seed)
+/** 160 lists of 2 to 12 lines, a quarter each showing a comma decimal, a dot one, both and neither,
+ * each with a line written as a thousand and one hiding a comma decimal. */
+export function generateLists() {
+  const others = generateTexts()
     .map(({ text }) => text)
     .filter((text) => !MAY_SHOW_MARK.test(text) && withoutListMarkers([text])[0] === text);
-  const lists = family(seed, "lists");
-  const marks: ListMark[] = ["comma", "dot", "both", "neither"];
+  const lists = family(SEED, "lists");
+  const kinds = ["comma", "dot", "both", "neither"] as const;
   const sizes = Array.from({ length: 11 }, (_, i) => i + 2);
 
-  return Array.from({ length: count }, (_, at) => {
-    const mark = marks[at % marks.length]!;
+  return Array.from({ length: 160 }, (_, at) => {
+    const shows = kinds[at % kinds.length]!;
     const shown = {
       comma: [lists.pick(SHOWN.comma)],
       dot: [lists.pick(SHOWN.dot)],
       both: [lists.pick(SHOWN.comma), lists.pick(SHOWN.dot)],
       neither: [],
-    }[mark];
-    const lines = [...shown, ...lists.sample(others, lists.pick(sizes) - shown.length)];
+    }[shows];
+    const fixed = [...shown, lists.pick(THOUSANDS), lists.pick(HIDDEN)];
+    const size = Math.max(lists.pick(sizes), fixed.length);
+    const lines = [...fixed, ...lists.sample(others, size - fixed.length)];
 
     // Shuffled, so a list's evidence is anywhere in it.
     for (let i = lines.length - 1; i > 0; i--) {
@@ -393,6 +399,6 @@ export function generateLists(count: number, seed = SEED): { mark: ListMark; lin
       [lines[i], lines[j]] = [lines[j]!, lines[i]!];
     }
 
-    return { mark, lines };
+    return { shows, lines };
   });
 }

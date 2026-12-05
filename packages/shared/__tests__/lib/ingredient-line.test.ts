@@ -4,7 +4,6 @@ import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { IngredientLine } from "@norish/shared/lib/ingredient-line";
 import defaultUnits from "@norish/config/units.default.json";
 import {
-  decimalMarkOf,
   fromOlderRelease,
   libraryUnitWords,
   parseEditedGroceryLine,
@@ -422,91 +421,109 @@ describe("a thousands separator", () => {
   );
 });
 
-describe("a list's decimal mark", () => {
-  it.each([
-    [["1,5 kg Mehl"], ","],
-    [["2.25 cups flour"], "."],
-    [["0,125 l Milch"], ","],
-    [["0.125 l milk"], "."],
-    [["1-1,5 kg Mehl"], ","],
-    [["1 bis 0,5 l Milch"], ","],
-    [["• 0,5 l Milch"], ","],
-    [["1.000 g Mehl", "2 EL Öl", "0,5 l Milch"], ","],
-    [["0,5 l Milch", "1.000 g Mehl", "2 EL Öl"], ","],
-    [["1,000 g flour"], undefined],
-    [["1.000 g Mehl"], undefined],
-    [["1/2 cup flour", "1 1/2 cups milk", "½ tsp salt", "1½ cups sugar"], undefined],
-    [["1:2 rice to water"], undefined],
-    [["1.5.2 g Mehl"], undefined],
-    [["1,5,2 g Mehl"], undefined],
-    [[".5 l milk"], undefined],
-    [["Mehl Type 1,5", "Salz (0,5 TL)", "# 1,5 l Milch", "For 2.5 servings:"], undefined],
-    [["0,5 l Milch", "1.5 tsp salt"], undefined],
-  ])("%j shows %j", (lines, mark) => {
-    expect(decimalMarkOf(lines)).toBe(mark);
-  });
+describe("a comma-decimal list", () => {
+  /** `text` read in a list that shows a comma decimal and nothing else. */
+  const inCommaList = (text: string) => parseIngredientLines(["0,5 l Milch", text], units)[1];
+  const flour = (lines: string[]) =>
+    parseIngredientLines([...lines, "1.000 g Mehl"], units).at(-1)?.amount;
 
-  const amounts = (lines: string[]) =>
-    parseIngredientLines(lines, units).map(({ amount, amountMax, unit }) => [
-      amount,
-      amountMax,
-      unit,
-    ]);
+  it.each([
+    [["1,5 kg Mehl"], 1000],
+    [["0,125 l Milch"], 1000],
+    [["1-1,5 kg Mehl"], 1000],
+    [["1 bis 0,5 l Milch"], 1000],
+    [["• 0,5 l Milch"], 1000],
+    [["2 EL Öl", "0,25 l Sahne"], 1000],
+    [[], 1],
+    [["1,000 g flour"], 1],
+    [["1/2 cup flour", "1 1/2 cups milk", "½ tsp salt", "1½ cups sugar"], 1],
+    [["1:2 rice to water"], 1],
+    [["1,5,2 g Mehl"], 1],
+    [["1,5/2 g Mehl"], 1],
+    [["Mehl Type 1,5"], 1],
+    [["Salz (0,5 TL)"], 1],
+    [["# Für 2,5 Portionen"], 1],
+    [["Für 2,5 Portionen:"], 1],
+    [["0,5 l Milch", "1.5 TL Salz"], 1],
+    [["0,5 l Milch", "1.30 h ruhen lassen"], 1],
+    [["0,5 l Milch", "3.5% Milch"], 1],
+    [["0,5 l Milch", "25.12 Datum"], 1],
+    [["0,5 l Milch", "2.5cm Ingwer"], 1],
+    [["0,5 l Milch", "0.125 l Sahne"], 1],
+    [["0,5 l Milch", "1-1.5 kg Mehl"], 1],
+  ])("beside %j, reads 1.000 g as %j", (lines, amount) => {
+    expect(flour(lines)).toBe(amount);
+  });
 
   it("reads the user stories", () => {
-    expect(amounts(["1.000 g Mehl", "0,5 l Milch"])[0]).toEqual([1000, null, "gram"]);
-    expect(amounts(["1,125 kg Mehl", "0,5 l Milch"])[0]).toEqual([1.125, null, "kilogram"]);
-    expect(amounts(["1,250 kg potatoes", "1.5 tsp salt"])[0]).toEqual([1250, null, "kilogram"]);
-    expect(amounts(["1.000 g Mehl", "2 EL Öl"])[0]).toEqual([1, null, "gram"]);
+    const first = (lines: string[]) => parseIngredientLines(lines, units)[0];
+
+    expect(first(["1.000 g Mehl", "0,5 l Milch"])).toMatchObject({ amount: 1000, unit: "gram" });
+    expect(first(["1,125 kg Mehl", "0,5 l Milch"])).toMatchObject({
+      amount: 1.125,
+      unit: "kilogram",
+    });
+    expect(first(["1.000 g Mehl", "2 EL Öl"])).toMatchObject({ amount: 1, unit: "gram" });
+    expect(parseIngredientLines(["0,5 l Milch", "1.5 TL Salz", "1.000 g Mehl"], units)[2]).toEqual(
+      parseIngredientLine("1.000 g Mehl", units)
+    );
   });
 
   it.each([
-    [",", "1.000 EL Öl", 1000],
-    [",", "1.250 Eier", 1250],
-    [",", "1,125 g Mehl", 1.125],
-    [",", "1.125 g Safran", 1.125],
-    [",", "236.588 ml Wasser", 236.588],
-    [".", "1,125 kg potatoes", 1125],
-    [".", "1,000 eggs", 1000],
-    [".", "1.125 g saffron", 1.125],
-  ] as const)("with %j, reads %j as %j", (mark, text, amount) => {
-    expect(parseIngredientLine(text, units, mark)?.amount).toBe(amount);
+    ["1.000 EL Öl", 1000],
+    ["1.250 Eier", 1250],
+    ["1,125 g Mehl", 1.125],
+    ["1,250 kg Kartoffeln", 1.25],
+    ["1.125 g Safran", 1.125],
+    ["236.588 ml Wasser", 236.588],
+  ])("reads %j as %j", (text, amount) => {
+    expect(inCommaList(text)?.amount).toBe(amount);
+  });
+
+  it("reads a dot-decimal list's comma thousand as today", () => {
+    expect(parseIngredientLines(["1,250 kg potatoes", "1.5 tsp salt"], units)[0]).toEqual(
+      parseIngredientLine("1,250 kg potatoes", units)
+    );
   });
 
   it.each(["1/1,000 g flour", "1,000.5 g Salz", "1.000,5 g Salz", "1,000,000 g Salz", "1,0000 g"])(
-    "reads %j as it does without a mark",
+    "reads %j as it does alone",
     (text) => {
-      for (const mark of [",", "."] as const) {
-        expect(parseIngredientLine(text, units, mark)).toEqual(parseIngredientLine(text, units));
-      }
+      expect(inCommaList(text)).toEqual(parseIngredientLine(text, units));
     }
   );
 
   it.each([
-    [undefined, "500-1,000 g flour", 500, 1000],
-    [undefined, "1,000-1,500 g flour", 1000, 1500],
-    [undefined, "0,500-1,000 g saffron", 0.5, 1],
-    [undefined, "1-1,500 g Mehl", 1, 1.5],
-    [undefined, "1,000-2 g Mehl", 1, 2],
-    [",", "1.000-1.500 g Mehl", 1000, 1500],
-    [",", "500-1.000 g Mehl", 500, 1000],
-    [",", "1,500-2 kg Mehl", 1.5, 2],
-    [".", "1,000-1,500 kg potatoes", 1000, 1500],
-    [".", "500 to 1,000 eggs", 500, 1000],
-    [".", "1-1,500 kg potatoes", 1, 1.5],
-  ] as const)("with %j, reads %j as %j to %j", (mark, text, amount, amountMax) => {
-    expect(parseIngredientLine(text, units, mark)).toMatchObject({ amount, amountMax });
+    ["500-1,000 g flour", 500, 1000],
+    ["1,000-1,500 g flour", 1000, 1500],
+    ["0,500-1,000 g saffron", 0.5, 1],
+    ["1-1,500 g Mehl", 1, 1.5],
+    ["1,000-2 g Mehl", 1, 2],
+  ])("reads %j alone as %j to %j", (text, amount, amountMax) => {
+    expect(parseIngredientLine(text, units)).toMatchObject({ amount, amountMax });
   });
 
   it.each([
-    [undefined, "2-1 EL Öl", 2, "tablespoon", "Öl"],
-    [",", "2-1 EL Öl", 2, "tablespoon", "Öl"],
-    [undefined, "1,500-1,000 g Mehl", 1.5, "gram", "Mehl"],
-    [".", "2.5-1.000 g Mehl", 2.5, "gram", "Mehl"],
-    [",", "2.000-1.000 g Mehl", 2000, "gram", "Mehl"],
-    [",", "1.250–½ cups Salz", 1250, "cup", "Salz"],
-  ] as const)("with %j, reads falling %j as one amount", (mark, text, amount, unit, name) => {
-    expect(parseIngredientLine(text, units, mark)).toEqual({ amount, amountMax: null, unit, name });
+    ["1.000-1.500 g Mehl", 1000, 1500],
+    ["500-1.000 g Mehl", 500, 1000],
+    ["1,500-2 kg Mehl", 1.5, 2],
+  ])("reads %j as %j to %j", (text, amount, amountMax) => {
+    expect(inCommaList(text)).toMatchObject({ amount, amountMax });
+  });
+
+  it.each([
+    ["2-1 EL Öl", 2, "tablespoon", "Öl"],
+    ["2.000-1.000 g Mehl", 2000, "gram", "Mehl"],
+    ["1.250–½ cups Salz", 1250, "cup", "Salz"],
+  ])("reads falling %j as one amount", (text, amount, unit, name) => {
+    expect(inCommaList(text)).toEqual({ amount, amountMax: null, unit, name });
+  });
+
+  it.each([
+    ["2-1 EL Öl", 2, "tablespoon", "Öl"],
+    ["1,500-1,000 g Mehl", 1.5, "gram", "Mehl"],
+  ])("reads falling %j alone as one amount", (text, amount, unit, name) => {
+    expect(parseIngredientLine(text, units)).toEqual({ amount, amountMax: null, unit, name });
   });
 });
 
@@ -734,11 +751,11 @@ describe("fromOlderRelease", () => {
     });
   });
 
-  it("never reads a stored line with a decimal mark", () => {
-    // With "." a range of 2.5 to 1500; with "," one of 2 to 1500.
-    for (const line of [stored(2.5, null, "-1,500 g Mehl"), stored(2, null, "-1.500 g Mehl")]) {
-      expect(fromOlderRelease(line, units)).toBe(line);
-    }
+  it("never reads a stored line as a comma-decimal list", () => {
+    // In one, "2 -1.500 g Mehl" would be a range of 2 to 1500.
+    const line = stored(2, null, "-1.500 g Mehl");
+
+    expect(fromOlderRelease(line, units)).toBe(line);
   });
 
   it("never reads a comma as a thousand in a range remnant", () => {
