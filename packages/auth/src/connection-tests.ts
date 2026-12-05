@@ -6,12 +6,13 @@ import {
 import { testPerplexityKey } from "@norish/shared-server/ai/runtime/runtime";
 import { aiLogger } from "@norish/shared-server/logger";
 
+import { oidcDiscoveryUrl } from "./oidc-discovery";
+
 export async function testOIDCProvider(config: {
   issuer: string;
   wellknown?: string;
 }): Promise<{ success: boolean; error?: string }> {
-  const wellKnownUrl =
-    config.wellknown || `${config.issuer.replace(/\/$/, "")}/.well-known/openid-configuration`;
+  const wellKnownUrl = oidcDiscoveryUrl(config);
 
   try {
     const response = await fetch(wellKnownUrl, {

@@ -37,6 +37,7 @@ import {
 import { ipAddressOptions } from "./client-ip";
 import { API_KEY_HEADERS } from "./credentials";
 import { claimsNameHouseholds } from "./household-name";
+import { oidcDiscoveryUrl } from "./oidc-discovery";
 import {
   getCachedGitHubProvider,
   getCachedGoogleProvider,
@@ -139,10 +140,6 @@ async function plainUserFields(path: string, user: StoredUser) {
 // Norish reads a provider's tokens while signing in and never calls the provider after, so
 // none are stored: Better Auth needs them only for endpoints Norish does not use.
 const NO_PROVIDER_TOKENS = { accessToken: null, refreshToken: null, idToken: null };
-
-function oidcDiscoveryUrl(oidc: { wellknown?: string; issuer: string }): string {
-  return oidc.wellknown || new URL(".well-known/openid-configuration", oidc.issuer).toString();
-}
 
 /**
  * An add asks the provider which account rather than reusing its session: its account picker
