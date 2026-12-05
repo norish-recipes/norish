@@ -154,7 +154,7 @@ export const GOLDEN_LINES: GoldenLine[] = [
   { lang: "no", text: "1 dl vann til deigen", line: line(1, "deciliter", "vann til deigen") },
   { lang: "fi", text: "1 tai 2 dl maitoa", line: line(1, "deciliter", "maitoa", 2) },
   { lang: "fi", text: "2 dl maitoa tai vettä", line: line(2, "deciliter", "maitoa tai vettä") },
-  { lang: "fr", text: "1 c. à s. huile", line: line(1, "cup", "à s. huile") },
+  { lang: "fr", text: "1 c. à s. huile", line: line(1, "tablespoon", "huile") },
   { lang: "fr", text: "2 cuillères à soupe", line: line(2, null, "cuillères à soupe") },
   // Hyphens in a name and pack sizes are no range.
   { lang: "en", text: "1 7-up", line: line(1, null, "7-up") },

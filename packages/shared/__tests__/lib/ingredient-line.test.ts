@@ -287,6 +287,50 @@ describe("a thousands separator", () => {
   });
 });
 
+describe("French spoon spellings", () => {
+  it.each([
+    ["2 c. à s. huile", "tablespoon"],
+    ["2 c. à s huile", "tablespoon"],
+    ["2 c.à.s. huile", "tablespoon"],
+    ["2 c.à.s huile", "tablespoon"],
+    ["2 c. à soupe huile", "tablespoon"],
+    ["2 cuil. à soupe huile", "tablespoon"],
+    ["1 cuillerée à soupe huile", "tablespoon"],
+    ["2 cuillerées à soupe huile", "tablespoon"],
+    ["1 c. à c. sel", "teaspoon"],
+    ["1 c. à c sel", "teaspoon"],
+    ["1 c.à.c. sel", "teaspoon"],
+    ["1 c.à.c sel", "teaspoon"],
+    ["1 c. à café sel", "teaspoon"],
+    ["2 c. de café sel", "teaspoon"],
+    ["1 cuil. à café sel", "teaspoon"],
+    ["1 cuillerée à café sel", "teaspoon"],
+    ["2 cuillerées à café sel", "teaspoon"],
+  ])("reads %j as a spoon", (text, unit) => {
+    expect(parseIngredientLine(text, units)).toMatchObject({ unit, name: text.split(" ").at(-1) });
+  });
+
+  it("keeps the food's own article, as the full spelling does", () => {
+    expect(parseIngredientLine("2 c. à soupe d'huile", units)).toMatchObject({
+      unit: "tablespoon",
+      name: "d'huile",
+    });
+    expect(parseIngredientLine("1 c. à café de sel", units)).toMatchObject({
+      unit: "teaspoon",
+      name: "de sel",
+    });
+  });
+
+  it("still reads c. as a cup and c. de sopa as a tablespoon", () => {
+    expect(parseIngredientLine("2 c. flour", units)).toMatchObject({ unit: "cup", name: "flour" });
+    expect(parseIngredientLine("2 c flour", units)).toMatchObject({ unit: "cup", name: "flour" });
+    expect(parseIngredientLine("2 c. de sopa azeite", units)).toMatchObject({
+      unit: "tablespoon",
+      name: "azeite",
+    });
+  });
+});
+
 describe("fromOlderRelease", () => {
   const stored = (amount: number | null, unit: string | null, name: string): StoredLine => ({
     amount,
@@ -407,7 +451,7 @@ describe("fromOlderRelease", () => {
     };
 
     // The parse reads these as a cup: it matches a multi-word unit only as spelled, dots and all.
-    for (const name of ["c à c sel", "c. à s d'huile"]) {
+    for (const name of ["c à c sel", "c à s d'huile"]) {
       const line = stored(1, null, name);
 
       expect(fromOlderRelease(line, withSpoons)).toBe(line);
