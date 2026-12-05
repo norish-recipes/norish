@@ -3,7 +3,7 @@ import type { MeasurementSystem } from "@norish/shared/contracts";
 import type { AmountDisplayMode } from "@norish/shared/lib/format-amount";
 import type { IngredientLine } from "@norish/shared/lib/ingredient-line";
 import { formatAmount, formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
-import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
+import { keptUnit, parseIngredientLine } from "@norish/shared/lib/ingredient-line";
 import { isHeadingText } from "@norish/shared/lib/ingredient-text";
 import { deriveStepIngredientAmount, toLineAmount } from "@norish/shared/lib/step-ingredients";
 
@@ -113,7 +113,13 @@ export function parseIngredientRow(
 
   if (!trimmed) return null;
   if (row.seed && row.text === row.seed.text) return { ...row.seed.line, order, systemUsed };
-  const line = cachedParseLine(trimmed, units);
+  const parsed = cachedParseLine(trimmed, units);
+  // A line stored with a unit and no amount keeps that unit while its text still opens with it.
+  const kept =
+    parsed && parsed.amount == null && parsed.unit == null
+      ? keptUnit(parsed.name, row.seed?.line.unit, units)
+      : null;
+  const line = parsed && kept?.rest ? { ...parsed, unit: kept.unit, name: kept.rest } : parsed;
 
   return {
     id: row.recipeIngredientId,

@@ -158,14 +158,28 @@ export function parseEditedGroceryLine(
 ): GroceryLine | null {
   const parsed = parseGroceryLine(text, units);
 
-  if (!parsed || parsed.unit != null || !line?.unit) return parsed;
-  const unit = storedUnit(line.unit, units)!;
-  const front = unitsAtFront(parsed.name, units, [[unit, line.unit]]);
+  if (!parsed || parsed.unit != null) return parsed;
+  const kept = keptUnit(parsed.name, line?.unit, units);
 
-  if (!front.words || front.ids.some((id) => id !== unit)) return parsed;
-  const rest = parsed.name.trim().split(/\s+/).slice(front.words).join(" ");
+  return kept
+    ? { ...parsed, unit: kept.unit, name: kept.rest || line?.name || parsed.name }
+    : parsed;
+}
 
-  return { ...parsed, unit, name: rest || line.name || parsed.name };
+/** An edited row's stored unit, where its unit-less text opens with that unit as its id, any
+ * spelling of it or the unknown word itself, compared word by word; the rest is the name. */
+export function keptUnit(
+  text: string,
+  storedLineUnit: string | null | undefined,
+  units: UnitsMap
+): { unit: string; rest: string } | null {
+  if (!storedLineUnit) return null;
+  const unit = storedUnit(storedLineUnit, units)!;
+  const front = unitsAtFront(text, units, [[unit, storedLineUnit]]);
+
+  if (!front.words || front.ids.some((id) => id !== unit)) return null;
+
+  return { unit, rest: text.trim().split(/\s+/).slice(front.words).join(" ") };
 }
 
 /** A line as an older release may have stored it: its unit in its name, or an old unit id. A

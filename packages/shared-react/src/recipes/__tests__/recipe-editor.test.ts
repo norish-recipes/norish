@@ -512,6 +512,23 @@ describe("unit ids in the editor", () => {
     });
   });
 
+  it("keeps the unit of an edited row stored with a unit and no amount", () => {
+    const bunch = { ...oil, amount: null, unit: "bunch", ingredientName: "Petersilie" };
+    const rows = seedIngredientRows([bunch], german);
+
+    expect(rows[0]?.text).toBe("Bund Petersilie");
+    expect(
+      ingredientRowsToLines(
+        typeIngredientRow(rows, 0, "Bund glatte Petersilie"),
+        units,
+        "metric"
+      )[0]
+    ).toMatchObject({ amount: null, unit: "bunch", ingredientName: "glatte Petersilie" });
+    expect(
+      ingredientRowsToLines(typeIngredientRow(rows, 0, "glatte Petersilie"), units, "metric")[0]
+    ).toMatchObject({ amount: null, unit: null, ingredientName: "glatte Petersilie" });
+  });
+
   it("saves a typed colon line as a heading", () => {
     const rows = typeIngredientRow(seedIngredientRows([], german), 0, "For the sauce:");
 
