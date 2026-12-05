@@ -379,7 +379,7 @@ function parseTexts(input: readonly string[], units: UnitsMap, older = false): P
   // Flatten locale-aware units for parse-ingredient library
   const flatUnits = flattenForLibrary(units);
   const multiWordUnits = collectMultiWordUnits(units);
-  const parse = (text: string) => parseLine(text, flatUnits, multiWordUnits, !older);
+  const parse = (text: string) => parseLine(text, flatUnits, multiWordUnits);
   // A map that spells a unit "x" reads "2 x" as that unit.
   const multiplier =
     !older && !["x", "×"].some((sign) => Object.hasOwn(units, normalizeUnit(sign, units)));
@@ -390,7 +390,10 @@ function parseTexts(input: readonly string[], units: UnitsMap, older = false): P
     const range = parseLeadingRange(text, parse, !older);
     const parsed = range
       ? [range]
-      : parseSingleAmount(text, parse).map((one) => ({ ...one, amountMax: null }));
+      : inThousands(text, parseSingleAmount(text, parse), !older).map((one) => ({
+          ...one,
+          amountMax: null,
+        }));
 
     return multiplier && MULTIPLIER.test(text)
       ? parsed.map((one) => ({ ...one, description: one.description.replace(/^[x×]\s+/i, "") }))
@@ -430,18 +433,24 @@ function parseLeadingRange(
 
   if (TRAILING_WORD_RANGE.test(rest)) return null;
 
-  const parsed = parse(`${to}${rest}`);
-  const [only] = parsed;
-  const unit = thousands ? only?.unitOfMeasureID : null;
-  const lower = withThousands(from, amountOf(from, parse), unit);
-  const upper = withThousands(to, amountOf(to, parse), unit);
+  const lower = amountOf(from, parse);
+  const upper = amountOf(to, parse);
 
   if (lower == null || upper == null || upper <= lower) return null;
+
+  const parsed = parse(`${to}${rest}`);
+  const [only] = parsed;
+
   if (parsed.length !== 1 || only!.quantity !== upper) return null;
+  // Thousands only when both ends are written as one ("1,000-1,500 g").
+  const inThousands =
+    thousands &&
+    THOUSAND_UNITS.has(only!.unitOfMeasureID ?? "") &&
+    [from, to].every((end) => COMMA_THOUSAND_END.test(end));
 
   return {
-    quantity: lower,
-    amountMax: upper,
+    quantity: inThousands ? Number(from.replace(",", "")) : lower,
+    amountMax: inThousands ? Number(to.replace(",", "")) : upper,
     unitOfMeasure: only!.unitOfMeasure,
     description: only!.description,
     isGroupHeader: only!.isGroupHeader,
@@ -465,8 +474,7 @@ function amountOf(token: string, parse: (line: string) => Ingredient[]): number 
 function parseLine(
   text: string,
   flatUnits: FlatUnitsMap,
-  multiWordUnits: readonly MultiWordUnit[],
-  thousands: boolean
+  multiWordUnits: readonly MultiWordUnit[]
 ): Ingredient[] {
   // Normalize comma decimals to periods (European format => US format)
   const normalizedLine = withDecimalPoints(text).replace(SLASH_NUMBERS, slashRange);
@@ -478,30 +486,32 @@ function parseLine(
   });
   const restored = collapsed.unitText ? restoreUnitText(parsed, collapsed.unitText) : parsed;
 
-  return restored.map((ingredient) => {
-    const read = withEveryWord(ingredient, normalizedLine, text);
-
-    return {
-      ...read,
-      quantity: withThousands(text, read.quantity, thousands ? read.unitOfMeasureID : null),
-    };
-  });
+  return restored.map((ingredient) => withEveryWord(ingredient, normalizedLine, text));
 }
 
-/** "1,000" or "1.000" as written at a text's front: one to three digits, a mark, three digits. */
-const THOUSANDS = /^([1-9]\d{0,2})[.,](\d{3})(?![\d.,])/;
+/** A whole leading amount "1,000" before its unit: the comma only, because the editors write
+ * amounts with a dot. */
+const COMMA_THOUSAND = /^([1-9]\d{0,2}),(\d{3})(?=\s*\p{L})/u;
 
-/** A leading amount written with a thousands mark, as a thousand only in grams or millilitres
- * ("1.000 g"); in any other unit it stays the decimal it reads as ("1,250 kg"). */
-function withThousands(text: string, amount: number | null, unit?: string | null): number | null {
-  const match = THOUSANDS.exec(text);
+/** A range's end written as a comma thousand. */
+const COMMA_THOUSAND_END = /^[1-9]\d{0,2},\d{3}$/;
 
-  return match &&
-    unit &&
-    ["gram", "milliliter", "milligram"].includes(unit) &&
-    amount === Number(`${match[1]}.${match[2]}`)
-    ? Number(`${match[1]}${match[2]}`)
-    : amount;
+/** The units a comma thousand is read in; in any other it stays a decimal ("1,250 kg"). */
+const THOUSAND_UNITS = new Set(["gram", "milliliter", "milligram"]);
+
+/** A single-amount parse with a comma thousand at the text's front read as a thousand. */
+function inThousands(text: string, parsed: Ingredient[], thousands: boolean): Ingredient[] {
+  const match = COMMA_THOUSAND.exec(text);
+  const [only] = parsed;
+
+  return thousands &&
+    match &&
+    parsed.length === 1 &&
+    THOUSAND_UNITS.has(only!.unitOfMeasureID ?? "") &&
+    only!.quantity === Number(`${match[1]}.${match[2]}`) &&
+    !RANGE_WORD_AFTER.test(text.slice(match[0].length))
+    ? [{ ...only!, quantity: Number(`${match[1]}${match[2]}`) }]
+    : parsed;
 }
 
 /** List markers a pasted line opens with ("• 2 uova", "•⚫3 peperoni"): layout, not words. */
@@ -548,6 +558,9 @@ const RANGE_OPENER = new RegExp(
   `^(${AMOUNT})(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})(${AMOUNT})(?=\\s*[\\p{L}(])`,
   "iu"
 );
+
+/** A range word right after a leading amount ("1,000 bis 2 g"). */
+const RANGE_WORD_AFTER = new RegExp(`^${RANGE_WORD_SEP}`, "iu");
 
 /** A third amount joined by a range word right after B ("1 bis 2 bis 3 EL Öl"). */
 const TRAILING_WORD_RANGE = new RegExp(`^${RANGE_WORD_SEP}${AMOUNT}`, "iu");

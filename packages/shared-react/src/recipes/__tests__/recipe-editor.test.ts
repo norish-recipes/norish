@@ -4,6 +4,8 @@ import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { FullRecipeDTO } from "@norish/shared/contracts";
 import defaultUnits from "@norish/config/units.default.json";
 import { GOLDEN_LINES } from "@norish/shared/__tests__/lib/golden-lines";
+import { formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
+import { parseGroceryLine, parseIngredientLine } from "@norish/shared/lib/ingredient-line";
 import { createUnitFormatter } from "@norish/shared/lib/unit-localization";
 
 import type { RecipeFormState } from "../recipe-editor";
@@ -154,6 +156,21 @@ describe("the editor's rows round-trip a stored recipe", () => {
       expect(
         seedIngredientRows([{ ...line, amount: 0.636, unit: "cup" }], asWritten, mode)[0]?.text
       ).toBe("0.636 cup salt");
+    }
+  );
+
+  it.each(["gram", "milliliter", "milligram"])(
+    "re-reads every stored amount in %s as itself, as both editors write it",
+    (unit) => {
+      const line = { ...seededForm().ingredients[0]!, ingredientName: "saffron", unit };
+
+      for (const amount of [1.125, 236.588, 887.054, 1000, 1250.5, 0.333, 1.5, 2500]) {
+        const [row] = seedIngredientRows([{ ...line, amount }], german, "fraction");
+        const grocery = formatEditableIngredient({ amount, unit, name: "saffron" }, german);
+
+        expect(parseIngredientLine(row!.text, units)).toMatchObject({ amount, unit });
+        expect(parseGroceryLine(grocery, units)).toMatchObject({ amount, unit });
+      }
     }
   );
 

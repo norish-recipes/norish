@@ -276,28 +276,38 @@ describe("a multiplier sign after the amount", () => {
 describe("a thousands separator", () => {
   it.each([
     ["1,000 g flour", 1000, null, "gram"],
-    ["1.000 g Mehl", 1000, null, "gram"],
-    ["1.200 ml Wasser", 1200, null, "milliliter"],
-    ["1,500 mg salt", 1500, null, "milligram"],
+    ["1,250 ml Wasser", 1250, null, "milliliter"],
+    ["2,500 mg salt", 2500, null, "milligram"],
+    ["1,000g flour", 1000, null, "gram"],
     ["1,000-1,500 g flour", 1000, 1500, "gram"],
-    ["1.000 bis 1.500 g Mehl", 1000, 1500, "gram"],
+    ["1,000 bis 1,500 g Mehl", 1000, 1500, "gram"],
   ])("reads %j as thousands in a metric unit", (text, amount, amountMax, unit) => {
     expect(parseIngredientLine(text, units)).toMatchObject({ amount, amountMax, unit });
   });
 
   it.each([
-    ["1,250 kg Mehl", 1.25, "kilogram"],
-    ["1,500 l Milch", 1.5, "liter"],
-    ["1,000 eggs", 1, null],
-    ["0,125 l Milch", 0.125, "liter"],
-    ["1,5 kg Mehl", 1.5, "kilogram"],
-    ["1,25 g Salz", 1.25, "gram"],
-  ])("leaves %j a decimal", (text, amount, unit) => {
-    expect(parseIngredientLine(text, units)).toMatchObject({ amount, unit });
+    ["1,250 kg Mehl", 1.25, null, "kilogram"],
+    ["1,000 eggs", 1, null, null],
+    ["0,125 l Milch", 0.125, null, "liter"],
+    ["1,25 g Salz", 1.25, null, "gram"],
+    ["1.000 g Mehl", 1, null, "gram"],
+    ["1.125 g saffron", 1.125, null, "gram"],
+    ["887.054 ml water", 887.054, null, "milliliter"],
+    ["887,054-1277 ml water", 887.054, 1277, "milliliter"],
+    ["1,000 bis 2 g flour", 1, 2, "gram"],
+    ["0,500-1,000 g saffron", 0.5, 1, "gram"],
+  ])("leaves %j a decimal", (text, amount, amountMax, unit) => {
+    expect(parseIngredientLine(text, units)).toMatchObject({ amount, amountMax, unit });
   });
 
-  it("leaves four decimals a decimal", () => {
-    expect(parseIngredientLine("1,0000 g Salz", units)?.amount).not.toBe(10000);
+  it.each([
+    "1,0000 g Salz",
+    "1,000.5 g Salz",
+    "1,000,000 g Salz",
+    "1/1,000 g flour",
+    "500-1,000 g",
+  ])("never reads %j as a thousand", (text) => {
+    expect(parseIngredientLine(text, units)?.amount).toBeLessThan(1000);
   });
 });
 
