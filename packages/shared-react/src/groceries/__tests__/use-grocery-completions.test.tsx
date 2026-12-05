@@ -77,9 +77,10 @@ describe("useGroceryCompletions", () => {
     expect(complete("2 l mi", ["Milk"]).ghost).toEqual({ text: "Milk", fill: "2 l milk" });
   });
 
-  it("offers nothing wrong after an amount glued to an x", () => {
-    // The parser reads "2x mi" as the name "x mi", which no name starts with.
-    expect(complete("2x mi", ["Milk", "Xmas cake"])).toEqual({ offered: [], ghost: null });
+  it("reads an x glued to the amount as a multiplier sign", () => {
+    const milk = { text: "Milk", fill: "2x milk" };
+
+    expect(complete("2x mi", ["Milk", "Xmas cake"])).toEqual({ offered: [milk], ghost: milk });
   });
 
   it("offers nothing while the field holds only an amount", () => {
