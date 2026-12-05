@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { IngredientRef } from "@norish/db/repositories/ingredient-aliases";
 import type { CreatedRecurringGroceries } from "@norish/db/repositories/recurring-groceries";
 import type { RecurringGroceryDto } from "@norish/shared/contracts";
-import { getGroceriesByIds, lockGroceryList } from "@norish/db";
+import { getGroceriesByIds, getUserPreferences, lockGroceryList } from "@norish/db";
 import { withTransaction } from "@norish/db/drizzle";
 import {
   checkRecurringGrocery,
@@ -342,7 +342,9 @@ const detachRecurring = authedProcedure
 
         const units = await getUnits();
         const [stored] = await getGroceriesByIds([groceryId], ctx.householdId);
-        const parsedIngredient = parseEditedGroceryLine(raw, stored, units);
+        // Read in the editor's saved language, as the client's optimistic row is.
+        const { locale } = await getUserPreferences(ctx.user.id);
+        const parsedIngredient = parseEditedGroceryLine(raw, stored, units, locale);
 
         if (!parsedIngredient) {
           throw new TRPCError({

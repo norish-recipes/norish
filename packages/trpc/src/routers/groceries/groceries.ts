@@ -5,6 +5,7 @@ import type { GroceryUpdateDto } from "@norish/shared/contracts";
 import {
   getGroceriesByIds,
   getGroceryRecipeLine,
+  getUserPreferences,
   GroceryCreateSchema,
   GroceryDeleteSchema,
   GrocerySelectBaseSchema,
@@ -87,7 +88,9 @@ const update = authedProcedure.input(GroceryUpdateInputSchema).mutation(({ ctx, 
 
       const units = await getUnits();
       const [stored] = await getGroceriesByIds([groceryId], ctx.householdId);
-      const parsedIngredient = parseEditedGroceryLine(raw, stored, units);
+      // Read in the editor's saved language, as the client's optimistic row is.
+      const { locale } = await getUserPreferences(ctx.user.id);
+      const parsedIngredient = parseEditedGroceryLine(raw, stored, units, locale);
 
       if (!parsedIngredient) {
         throw new TRPCError({

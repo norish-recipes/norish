@@ -27,6 +27,7 @@ import {
   getGroceriesByIds,
   getGroceryRecipeLine,
   getRecipeInfoForGroceries,
+  getUserPreferences,
   listGroceriesByHousehold,
   lockGroceryList,
   markAllDoneInStore,
@@ -1237,6 +1238,29 @@ describe("grocery units are stored as unit ids", () => {
 
     expect(updateGroceries).toHaveBeenCalledWith(
       [expect.objectContaining({ name: "Äpfel", amount: 2, unit: null })],
+      ctx.householdId,
+      TX
+    );
+  });
+
+  it.each([
+    ["de", 1000],
+    ["en", 1],
+    [null, 1],
+  ])("reads an edit in the editor's saved language (%s)", async (locale, amount) => {
+    const groceryId = crypto.randomUUID();
+
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
+    getUserPreferences.mockResolvedValue({ locale });
+    updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId, name: "Mehl" })]);
+
+    await groceriesProcedures
+      .createCaller(createMockCallerContext(ctx))
+      .update({ groceryId, raw: "1.000 g Mehl", version: 1 });
+
+    expect(getUserPreferences).toHaveBeenCalledWith(ctx.user.id);
+    expect(updateGroceries).toHaveBeenCalledWith(
+      [expect.objectContaining({ name: "Mehl", amount, unit: "gram" })],
       ctx.householdId,
       TX
     );
