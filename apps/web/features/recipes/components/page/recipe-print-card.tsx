@@ -16,7 +16,7 @@ import { addBasePath } from "@norish/shared/lib/base-path";
 import { reconcileCookingTime } from "@norish/shared/lib/cooking-time";
 import { formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
 import { formatMinutesHM } from "@norish/shared/lib/helpers";
-import { isIngredientHeading } from "@norish/shared/lib/ingredient-text";
+import { isHeadingText } from "@norish/shared/lib/ingredient-text";
 import { primaryRecipeImage } from "@norish/shared/lib/recipe-media";
 import { resolveStepIngredients } from "@norish/shared/lib/step-ingredients";
 
@@ -253,5 +253,5 @@ function numberSteps<Step extends { step: string }>(steps: Step[]) {
 
 /** A "# For the sauce" line's title, or null for a line that is no heading. */
 function headingOf(text: string): string | null {
-  return isIngredientHeading(text) ? text.trim().replace(/^#+\s*/, "") : null;
+  return isHeadingText(text) ? text.trim().replace(/^#+\s*/, "") : null;
 }

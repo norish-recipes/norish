@@ -176,7 +176,6 @@ export {
   ingredientRowsToLines,
   ingredientSuggestionsOf,
   ingredientTriggerAt,
-  isHeadingText,
   inDraggedOrder,
   lineMoves,
   matchIngredientSuggestions,

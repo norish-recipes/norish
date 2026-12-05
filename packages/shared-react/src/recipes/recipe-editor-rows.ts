@@ -4,14 +4,10 @@ import type { AmountDisplayMode } from "@norish/shared/lib/format-amount";
 import type { IngredientLine } from "@norish/shared/lib/ingredient-line";
 import { formatAmount, formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
 import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
+import { isHeadingText } from "@norish/shared/lib/ingredient-text";
 import { deriveStepIngredientAmount, toLineAmount } from "@norish/shared/lib/step-ingredients";
 
 import type { ParsedIngredient, Step, StepImage } from "./recipe-editor";
-
-/** A row starting with `#` is a section heading, not a line or a step. */
-export function isHeadingText(text: string): boolean {
-  return text.trim().startsWith("#");
-}
 
 /** Each row's number counting only non-heading rows; a heading gets null. */
 export function rowNumbers(texts: string[]): (number | null)[] {

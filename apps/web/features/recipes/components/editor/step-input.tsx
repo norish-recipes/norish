@@ -21,7 +21,6 @@ import {
   hasStepContent,
   inDraggedOrder,
   ingredientSuggestionsOf,
-  isHeadingText,
   mentionIngredient,
   normalizeStepRows,
   removeStepRow,
@@ -33,6 +32,7 @@ import {
   withStepRefsOf,
 } from "@norish/shared-react/recipes";
 import { addBasePath } from "@norish/shared/lib/base-path";
+import { isHeadingText } from "@norish/shared/lib/ingredient-text";
 import { createClientLogger } from "@norish/shared/lib/logger";
 
 import SmartTextInput from "./smart-text-input";

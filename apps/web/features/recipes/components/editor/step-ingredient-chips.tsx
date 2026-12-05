@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import type { StepIngredientDraft } from "@norish/shared-react/recipes";
 import { stepChipLabel, useUnitFormatter } from "@norish/shared-react/recipes";
+import { isHeadingText } from "@norish/shared/lib/ingredient-text";
 import { deriveStepIngredientAmount, toLineAmount } from "@norish/shared/lib/step-ingredients";
 
 export type { StepIngredientDraft } from "@norish/shared-react/recipes";
@@ -44,10 +45,6 @@ const SHARE_PRESETS = [
   { key: "third", value: 1 / 3 },
   { key: "quarter", value: 0.25 },
 ] as const;
-
-function isHeading(line: LineLike): boolean {
-  return line.ingredientName.trim().startsWith("#");
-}
 
 /**
  * The chips row beneath a step in the editor: every ingredient line the step
@@ -101,7 +98,8 @@ export function StepIngredientChips({
     const byOrder = new Map<number, LineLike>();
 
     for (const line of ingredients) {
-      if (!isHeading(line) && !byOrder.has(line.order)) byOrder.set(line.order, line);
+      if (!isHeadingText(line.ingredientName) && !byOrder.has(line.order))
+        byOrder.set(line.order, line);
     }
 
     return byOrder;

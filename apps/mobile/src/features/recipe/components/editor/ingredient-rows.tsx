@@ -11,7 +11,6 @@ import { useFoodsByName, useIngredientIcons } from "@norish/shared-react/ingredi
 import {
   hasIngredientContent,
   inDraggedOrder,
-  isHeadingText,
   lineMoves,
   normalizeIngredientRows,
   parseIngredientRow,
@@ -22,7 +21,7 @@ import {
   useIngredientLinesChange,
   useUnitFormatter,
 } from "@norish/shared-react/recipes";
-import { namesNoFood } from "@norish/shared/lib/ingredient-text";
+import { isHeadingText, namesNoFood } from "@norish/shared/lib/ingredient-text";
 
 import { useTrailingRow } from "../../hooks/use-trailing-row";
 import { AddRow, EditorInput, EditorRow, RowIconButton } from "./editor-parts";

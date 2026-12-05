@@ -16,12 +16,12 @@ import type {
 import {
   hasStepContent,
   ingredientTriggerAt,
-  isHeadingText,
   matchIngredientSuggestions,
   replaceTrigger,
   stepChipLabel,
   useUnitFormatter,
 } from "@norish/shared-react/recipes";
+import { isHeadingText } from "@norish/shared/lib/ingredient-text";
 
 import type { PendingPhoto } from "../../hooks/use-editor-uploads";
 import { EditorInput, EditorRow, RowIconButton } from "./editor-parts";

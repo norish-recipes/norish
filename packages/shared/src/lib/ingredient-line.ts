@@ -5,7 +5,7 @@ import type { FlatUnitsMap, UnitsMap } from "@norish/config/zod/server-config";
 import type { MeasurementSystem } from "@norish/shared/contracts";
 
 import type { MultiWordUnit } from "./unit-localization";
-import { isIngredientHeading, lineNamesNoFood } from "./ingredient-text";
+import { isHeadingText, lineNamesNoFood } from "./ingredient-text";
 import { RANGE_WORDS_BY_LANGUAGE } from "./range-words";
 import { VAGUE_UNITS } from "./spelling-keys";
 import {
@@ -178,7 +178,7 @@ export function fromOlderRelease<L extends StoredLine>(line: L, units: UnitsMap)
   if (
     (amount != null && !Number.isFinite(amount)) ||
     line.amountMax != null ||
-    isIngredientHeading(name) ||
+    isHeadingText(name) ||
     /[\r\n]/.test(name)
   ) {
     return line;
@@ -325,7 +325,7 @@ function vagueUnitFromParse<L extends StoredLine>(line: L, units: UnitsMap): L |
     !VAGUE_UNITS.has(read.unit) ||
     !Object.hasOwn(units, read.unit) ||
     AMOUNT_AT_START.test(line.name) ||
-    isIngredientHeading(read.name)
+    isHeadingText(read.name)
   ) {
     return null;
   }

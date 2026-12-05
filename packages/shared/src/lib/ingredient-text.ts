@@ -2,10 +2,10 @@ import { foldName } from "./fold-name";
 import { isMeasure, resolveUnit } from "./units";
 
 /**
- * Whether a recipe line is a heading ("# For the sauce"): it groups the lines
+ * Whether a recipe line or step is a heading ("# For the sauce"): it groups the rows
  * below it and names no food, so it is never resolved, counted or bought.
  */
-export function isIngredientHeading(text: string | null | undefined): boolean {
+export function isHeadingText(text: string | null | undefined): boolean {
   return (text ?? "").trim().startsWith("#");
 }
 
@@ -34,7 +34,7 @@ export function namesNoFood(text: string | null | undefined): boolean {
   const trimmed = (text ?? "").trim();
 
   return (
-    isIngredientHeading(trimmed) ||
+    isHeadingText(trimmed) ||
     !/[\p{L}\p{N}]/u.test(trimmed) ||
     /^(?:null\s+)*\[object Object\]$/iu.test(trimmed) ||
     isAmountAlone(trimmed)
