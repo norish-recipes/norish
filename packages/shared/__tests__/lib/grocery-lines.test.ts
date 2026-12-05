@@ -127,6 +127,21 @@ describe("editedIngredientOf", () => {
     expect(edit(text, { amount: 200, unit: "gram", ingredientName: "flour" })).toEqual(expected);
   });
 
+  // "1,000" typed alone is a thousand only on a unit that small; on kilogram, litre or no unit it is 1.
+  it.each([
+    ["kilogram", 1],
+    ["liter", 1],
+    [null, 1],
+    ["milliliter", 1000],
+    ["milligram", 1000],
+  ])('reads "1,000" on a %s row', (unit, amount) => {
+    expect(edit("1,000", { amount: 2, unit, ingredientName: "flour" })).toEqual({
+      amount,
+      unit,
+      name: "flour",
+    });
+  });
+
   // A unit the units map doesn't know stays the line's while the text still opens with it.
   it.each([
     ["3 Trays", { amount: 3, unit: "Trays", name: "eggs" }],
