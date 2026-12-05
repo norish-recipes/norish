@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { View } from "react-native";
 import { DragGrip } from "@/components/drag-list/drag-grip";
 import { DragList } from "@/components/drag-list/drag-list";
@@ -11,17 +11,12 @@ import { useFoodsByName, useIngredientIcons } from "@norish/shared-react/ingredi
 import {
   hasIngredientContent,
   inDraggedOrder,
-  lineMoves,
   normalizeIngredientRows,
-  parseIngredientRow,
   removeIngredientRow,
-  seedIngredientRows,
   typeIngredientRow,
-  useAmountDisplayPreference,
-  useIngredientLinesChange,
-  useUnitFormatter,
+  useIngredientRows,
 } from "@norish/shared-react/recipes";
-import { isHeadingText, namesNoFood } from "@norish/shared/lib/ingredient-text";
+import { isHeadingText } from "@norish/shared/lib/ingredient-text";
 
 import { useTrailingRow } from "../../hooks/use-trailing-row";
 import { AddRow, EditorInput, EditorRow, RowIconButton } from "./editor-parts";
@@ -41,36 +36,14 @@ export function IngredientRows({
   onLinesMoved: (moves: LineMoves) => void;
 }) {
   const intl = useIntl();
-  const { mode } = useAmountDisplayPreference();
-  const { formatUnitOnly } = useUnitFormatter(intl.locale);
-  const [rows, setRows] = useState<IngredientRow[]>(() =>
-    seedIngredientRows(ingredients, formatUnitOnly, mode)
-  );
-  const { units, emit } = useIngredientLinesChange(rows, systemUsed, onChange);
-  const [seededLength, setSeededLength] = useState(ingredients.length);
-  const trailingRow = useTrailingRow(rows, hasIngredientContent);
-
-  // Seeds once when an edit's lines arrive; a later change must not overwrite what is typed.
-  if (ingredients.length !== seededLength) {
-    setSeededLength(ingredients.length);
-    if (ingredients.length > 0 && rows.length === 1 && rows[0]?.text === "") {
-      setRows(seedIngredientRows(ingredients, formatUnitOnly, mode));
-    }
-  }
-
-  const commit = (next: IngredientRow[]) => {
-    const moves = lineMoves(rows, next);
-
-    setRows(next);
-    if (moves) onLinesMoved(moves);
-    emit(next);
-  };
-
-  const foodNames = rows.map((row, index) => {
-    const name = parseIngredientRow(row, index, units, systemUsed)?.ingredientName ?? "";
-
-    return namesNoFood(name) || isHeadingText(name) ? "" : name;
+  const { rows, commit, foodNames } = useIngredientRows({
+    ingredients,
+    systemUsed,
+    locale: intl.locale,
+    onChange,
+    onLinesMoved,
   });
+  const trailingRow = useTrailingRow(rows, hasIngredientContent);
   const foods = useFoodsByName(foodNames);
   const lineFoods = foodNames.map((name) => ({ foodId: foods.get(name) ?? null }));
 

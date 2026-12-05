@@ -30,8 +30,16 @@ vi.mock("@norish/shared-react/ingredients", () => ({
 vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/shared-react/recipes")>()),
   useRecipeAutocomplete: () => ({ suggestions: [], isLoading: false }),
-  // Unit ids as written; the translation is the shared formatter's, tested there.
-  useUnitFormatter: () => ({ formatUnitOnly: (unit: string | null | undefined) => unit ?? "" }),
+}));
+
+// The reader's Device Preferences: amounts in `amountDisplay`, units written out.
+const preferences = vi.hoisted(() => ({ amountDisplay: "decimal" }));
+
+vi.mock("@norish/shared-react/reader", () => ({
+  useDevicePreference: (key: string) => [
+    key === "amountDisplay" ? preferences.amountDisplay : "written",
+    () => undefined,
+  ],
 }));
 
 vi.mock("next-intl", () => ({
@@ -70,6 +78,7 @@ vi.mock("motion/react", () => ({
 describe("IngredientInput", () => {
   afterEach(() => {
     unitsQuery.now = { units: {}, isLoading: false };
+    preferences.amountDisplay = "decimal";
     reorderGroup.values = [];
     reorderGroup.onReorder = null;
   });
@@ -154,6 +163,30 @@ describe("IngredientInput", () => {
       "",
       "",
     ]);
+  });
+
+  it("seeds a row in the reader's amount display, and emits nothing for it", () => {
+    preferences.amountDisplay = "fraction";
+    const onChange = vi.fn();
+
+    render(
+      <IngredientInput
+        ingredients={[
+          {
+            ingredientName: "Milch",
+            amount: 1.5,
+            amountMax: 2,
+            unit: "cup",
+            order: 0,
+            systemUsed: "metric",
+          },
+        ]}
+        onChange={onChange}
+      />
+    );
+
+    expect(screen.getAllByRole("textbox")[0]).toHaveValue("1 ½ – 2 cup Milch");
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("emits parsed lines as soon as a row is typed, without blur or timers", () => {

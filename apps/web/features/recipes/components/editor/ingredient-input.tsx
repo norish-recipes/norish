@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
 import { IngredientIcon } from "@/components/ingredients/ingredient-icon";
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/16/solid";
 import { Button } from "@heroui/react";
@@ -14,18 +14,13 @@ import {
   createIngredientRow,
   hasIngredientContent,
   inDraggedOrder,
-  lineMoves,
   normalizeIngredientRows,
-  parseIngredientRow,
   removeIngredientRow,
   rowNumbers,
   rowsAfterLeaving,
-  seedIngredientRows,
   typeIngredientRow,
-  useIngredientLinesChange,
-  useUnitFormatter,
+  useIngredientRows,
 } from "@norish/shared-react/recipes";
-import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 
 import SmartTextInput from "./smart-text-input";
 
@@ -48,34 +43,15 @@ export default function IngredientInput({
   onLinesMoved,
 }: IngredientInputProps) {
   const t = useTranslations("recipes.ingredientInput");
-  const { formatUnitOnly } = useUnitFormatter(useLocale());
-  const [items, setItems] = useState<IngredientRow[]>(() =>
-    seedIngredientRows(ingredients, formatUnitOnly)
-  );
-  const { units, emit } = useIngredientLinesChange(items, systemUsed, onChange);
-  const [seededLength, setSeededLength] = useState(ingredients.length);
+  const {
+    rows: items,
+    setRows: setItems,
+    commit,
+    foodNames,
+  } = useIngredientRows({ ingredients, systemUsed, locale: useLocale(), onChange, onLinesMoved });
   const textareasRef = useRef<(HTMLTextAreaElement | null)[]>([]);
   const dragConstraintsRef = useRef<HTMLUListElement>(null);
 
-  // Seeds the editor once when the ingredients load; a later change to them
-  // must not overwrite what is being typed.
-  if (ingredients.length !== seededLength) {
-    setSeededLength(ingredients.length);
-    const first = items[0];
-
-    if (first && ingredients.length > 0 && items.length === 1 && first.text === "") {
-      setItems(seedIngredientRows(ingredients, formatUnitOnly));
-    }
-  }
-
-  // Commits row changes right away, reporting where moved or removed lines went.
-  const commit = (updated: IngredientRow[]) => {
-    const moves = lineMoves(items, updated);
-
-    setItems(updated);
-    if (moves) onLinesMoved?.(moves);
-    emit(updated);
-  };
   const handleInputChange = (index: number, value: string) => {
     const updated = typeIngredientRow(items, index, value);
 
@@ -118,12 +94,7 @@ export default function IngredientInput({
     commit(normalizeIngredientRows(inDraggedOrder(newOrder, items)));
   };
 
-  // The food each row names, read as Save will read it, for the row's icon.
-  const foodNames = items.map((item, index) => {
-    const name = parseIngredientRow(item, index, units, systemUsed)?.ingredientName ?? "";
-
-    return namesNoFood(name) ? "" : name;
-  });
+  // The food each row names, for the row's icon.
   const foods = useFoodsByName(foodNames);
 
   useIngredientIcons([...foods.values()]);
