@@ -19,49 +19,50 @@ The ingredient-lines run also showed how these bugs get found. Three times an au
 
 ## Solution
 
-**A recipe's own amounts show which mark is its decimal mark.** `parseIngredientLines` gets a recipe's lines together. Before parsing, it looks at their leading amounts:
+**A recipe's own amounts show whether it writes decimals with a comma.** `parseIngredientLines` gets a recipe's lines together. Before parsing, it looks at their leading amounts:
 
-- a comma followed by one or two digits ("1,5 kg", "0,25 l"), or a zero before a comma ("0,125 l"), shows a comma decimal;
-- a dot followed by one or two digits ("1.5 kg"), or a zero before a dot ("0.125 l"), shows a dot decimal.
+- a comma followed by one or two digits ("1,5 kg", "0,25 l"), or a lone zero before a comma ("0,125 l"), shows a comma decimal;
+- a dot used the same way ("1.5 kg", "0.125 l") shows a dot decimal.
 
-One such amount is enough. A list that shows both, or neither, has no known mark and every line reads exactly as it does today. Nothing is stored.
+A list that shows a comma decimal and no dot decimal is a comma-decimal list. One such amount is enough. Every other list reads exactly as it does today. Nothing is stored.
 
-**With a known mark, the other mark before three digits is a thousands mark:**
+Only the comma counts. A comma between digits is a decimal mark and little else, while a dot is also a time ("1.30 h"), a date and a percentage, and it is what the app itself writes. A dot decimal therefore only cancels: with both in one list, nothing changes.
 
-- In a comma-decimal list, "1.000 g" is 1000 and "1.250 ml" is 1250, for every unit. "1,125 g" is 1.125.
-- In a dot-decimal list, "1,125 kg" is 1125, for every unit. "1.125 g" stays 1.125.
-- A dot is a thousands mark only when its three digits end in 0. The editors write stored amounts with a dot and never end a decimal in 0, so "236.588 ml" written by the editor is never a thousand.
+**In a comma-decimal list:**
 
-**A range reads both ends the same way.** Read both ends plainly, and read them with the thousands marks. If only one of the two readings is an ascending range, that is the range. If both are, the thousands reading counts only when every end has a thousands mark. So "500-1,000 g" is 500 to 1000, "1,000-1,500 g" is 1000 to 1500, and "0,500-1,000 g" stays 0.5 to 1.
+- a dot before three digits is a thousands mark: "1.000 g" is 1000 and "1.250 ml" is 1250, for every unit. It counts only when the three digits end in 0, so "1.125 g" stays 1.125;
+- a comma before three digits is a decimal: "1,125 g" is 1.125, where today's rule reads 1125.
 
-**The editor** takes the mark from the rows the user typed or pasted, never from rows it wrote itself, and passes it to each row's parse.
+**A range reads both ends the same way,** in every list. Read both ends plainly, and read them with the thousands marks. If only one of the two readings is an ascending range, that is the range. If both are, the thousands reading counts only when every end has a thousands mark. So "500-1,000 g" is 500 to 1000, "1,000-1,500 g" is 1000 to 1500, and "0,500-1,000 g" stays 0.5 to 1. A falling or equal range ("2-1 cups", "2-2 eggs") stays one amount, as ingredient-lines ticket 03 decided.
 
 ## User Stories
 
 - A German recipe with "1.000 g Mehl" and "0,5 l Milch" imports with 1000 g.
 - A German recipe with "1,125 kg Mehl" and "0,5 l Milch" imports with 1.125 kg.
-- An English recipe with "1,250 kg potatoes" and "1.5 tsp salt" imports with 1250 kg.
 - A recipe of "1.000 g Mehl" and "2 EL Öl" alone reads as it does today, because nothing shows its decimal mark.
+- A recipe with "0,5 l Milch" and "1.5 TL Salz" reads as it does today, because it shows both.
 
 ## Implementation Decisions
 
 - **No stored language or mark.** No column, no migration.
-- **Signatures.** `parseIngredientLines(lines, units)` is unchanged and finds the mark itself. `parseIngredientLine` takes an optional decimal mark for the editor. `parseGroceryLine` and `parseEditedGroceryLine` don't change: a grocery is one line.
-- **The editor's rows.** The mark comes from the text of rows the user has typed or pasted in this session. Rows the user didn't touch are never parsed again. The per-row cache is keyed by the mark.
+- **Signatures don't change.** `parseIngredientLines(lines, units)` finds the mark itself. The single-line entries (`parseIngredientLine`, `parseGroceryLine`, `parseEditedGroceryLine`) never get one.
+- **Where it applies:** wherever a whole recipe's lines are parsed in one call: the web import, AI extraction, the paste import, and the Mela, Paprika and Recipe Keeper archives.
+- **The editor is unchanged.** It reads one row at a time. A first version took the mark from the rows the user typed; review showed an edited row still carries the dot the editor wrote, and that the mark flipped while typing ("1,1" on the way to "1,125") and re-read other rows without showing it.
 - **The upgrade is untouched.** `fromOlderRelease` and the Norish archive import never get a mark.
-- **No known mark means no change.** Every entry returns what it returns at the start of this work. The ticket-01 snapshot proves it.
-- **A multiplier sign that stays in a line no longer breaks its range.** "2-3× M Eier" is 2 to 3, name "× M Eier".
+- **No comma-decimal list means no change.** Every entry returns what it returns at the start of this work, apart from the range rule's "500-1,000 g". The ticket-01 snapshot proves it.
+- **A multiplier sign that stays in a line no longer breaks its range.** "2-3× M Eier" is 2 to 3, name "× M Eier". The sign stays only before a digit, a range, or a lone capital letter ("M", "L"); before "g", "l" or "c." it comes out and the unit is read.
 
 ## Testing Decisions
 
 - **Generated lists,** added to the ticket-01 generator: lists with a comma decimal, a dot decimal, both, and neither. Rules over them:
-  - with neither or both, every line equals its single-line reading today;
+  - without a comma decimal, or with both, every line equals its single-line reading;
+  - in a comma-decimal list, every line reads the same as in the two-line list of one comma-decimal line and itself;
   - a list's reading doesn't depend on the order of its lines;
-  - the text the two editors write for a stored line parses back to the same line, with either mark passed;
+  - a number inside a name, a heading or parentheses never shows a mark;
   - `fromOlderRelease` never changes.
 - **Golden lines** for the user stories and the range rule.
 - **Review:** the reviewer writes its own generator and comparison.
-- **Web E2E:** a pasted German list with "1.000 g" and "0,5 l" is stored as 1000 g.
+- **An import test** through the paste import: a German recipe with "1.000 g" and "0,5 l" is stored with 1000 g.
 
 ## Out of Scope
 
@@ -70,6 +71,8 @@ One such amount is enough. A list that shows both, or neither, has no known mark
 - Replacing the `parse-ingredient` library.
 - Showing amounts with the reader's decimal mark.
 - Thousands written with a space or an apostrophe ("1 000 g", "1'000 g").
+- A dot-decimal list reading "1,250 kg" as 1250 kg. Gram, millilitre and milligram already do; other units gain little and a stray dot would misread a whole list.
+- The recipe editor and groceries, which read one line at a time.
 
 ## What was tried
 
