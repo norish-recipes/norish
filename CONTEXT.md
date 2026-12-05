@@ -103,7 +103,7 @@ _Avoid_: Ingredient Link (suggests a hyperlink in the text rather than a usage r
 The Recipe Enrichment kind that infers Step Ingredients. It is a gap-filler in every case — automatic or manual, it only ever adds links to steps that have none, so it can never replace or remove what a person attached and needs no supplied-data suppression: a step that already has Step Ingredients is simply not its business. Heading rows are never linked. A step that genuinely uses nothing stays bare and may be examined again by later runs.
 
 **Heading**:
-A row among a recipe's ingredients or steps that names the part of the recipe below it ("For the sauce") rather than a food or an action. It is never resolved to an Ingredient and never linked as a Step Ingredient. An import keeps the headings its source marks and never invents one: a line becomes a Heading only when the source says so, by marking it as one or by ending it with a colon where no amount stands.
+A row among a recipe's ingredients or steps that names the part of the recipe below it rather than a food or an action. An ingredient Heading starts with `#`, has no amount or unit, and is stored as a name starting with `# `. Import and the editor also recognise a marked group with no amount as a Heading, such as "For the sauce:", unless its text has a colon or comma before the end. A Heading is never resolved to an Ingredient or linked as a Step Ingredient.
 _Avoid_: Section (names the lines under the heading, not the row), Group header (an ingredient parser's word)
 
 **Junk Line**:
