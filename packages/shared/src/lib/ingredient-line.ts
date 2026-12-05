@@ -578,10 +578,10 @@ const RANGE_WORD_AFTER = new RegExp(`^${RANGE_WORD_SEP}`, "iu");
 /** A third amount joined by a range word right after B ("1 bis 2 bis 3 EL Öl"). */
 const TRAILING_WORD_RANGE = new RegExp(`^${RANGE_WORD_SEP}${AMOUNT}`, "iu");
 
-/** "2x eggs", "2 × (400 g) tins": an amount, then a multiplier sign that is no part of the food.
- * Before a digit it stays, so the editor's text never joins two amounts ("2 400 g"). */
+/** "2x eggs", "2 × (400 g) tins": a non-zero amount, then a multiplier sign that is no part of the
+ * food. Before a digit or a range ("2 x à 200 g") it stays, so two amounts never join. */
 const MULTIPLIER = new RegExp(
-  `^(${AMOUNT}(?:(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})${AMOUNT})?) ?[x×](?=\\s+[\\p{L}(])`,
+  `^(?!(?:0+(?:[.,]0+)?|[.,]0+)(?![\\d.,${VULGAR_FRACTIONS}]))(${AMOUNT}(?:(?:${RANGE_DASH_SEP}|${RANGE_WORD_SEP})${AMOUNT})?) ?[x×](?=\\s+[\\p{L}(])(?!${RANGE_WORD_SEP}${AMOUNT})`,
   "iu"
 );
 

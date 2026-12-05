@@ -297,6 +297,19 @@ describe("a multiplier sign after the amount", () => {
     });
   });
 
+  it.each([
+    ["2 x à 200 g Schokolade", 2, "x à 200 g Schokolade"],
+    ["2x à 400 g Tomaten", 2, "x à 400 g Tomaten"],
+    ["2 x a 200 g tomate", 2, "x a 200 g tomate"],
+    ["2 × bis 3 Eier", 2, "× bis 3 Eier"],
+    ["0 x g Mehl", null, "0 x g Mehl"],
+    ["00 x eggs", null, "00 x eggs"],
+    ["0,0 × eggs", null, "0,0 × eggs"],
+  ])("keeps it before a range word and after a zero: %j", (text, amount, name) => {
+    expect(parseIngredientLine(text, units)).toEqual({ amount, amountMax: null, unit: null, name });
+    expect(parseGroceryLine(text, units)).toEqual({ amount, unit: null, name });
+  });
+
   it("drops it before a bracket", () => {
     expect(parseIngredientLine("2 x (400 g) tins tomatoes", units)).toEqual({
       amount: 2,
