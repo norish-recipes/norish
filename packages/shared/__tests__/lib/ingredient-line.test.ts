@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
-import type { StoredLine } from "@norish/shared/lib/ingredient-line";
 import defaultUnits from "@norish/config/units.default.json";
 import {
   fromOlderRelease,
@@ -17,6 +16,8 @@ import {
 import { GOLDEN_LINES } from "./golden-lines";
 
 const units = defaultUnits as UnitsMap;
+
+type StoredLine = Parameters<typeof fromOlderRelease>[0];
 
 describe("parseIngredientLine, golden lines", () => {
   it.each(GOLDEN_LINES)("$lang: $text", ({ text, line }) => {

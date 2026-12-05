@@ -14,7 +14,9 @@
  */
 import unitsMap from "@norish/config/units.default.json" with { type: "json" };
 
-import { foldUnitWord } from "./unit-localization";
+import type { UnitsMap } from "@norish/config/zod/server-config";
+
+import { foldUnitWord, unitSpellings } from "./unit-localization";
 
 /** Mass in grams, volume in millilitres, count in pieces; a container on a grocery means packs. */
 export type UnitFamily = "mass" | "volume" | "count" | "pack";
@@ -198,21 +200,6 @@ const TABLE: UnitEntry[] = [
   },
 ];
 
-type MapEntry = { short: { name: string }[]; plural: { name: string }[]; alternates: string[] };
-
-function mapSpellings(id: string): string[] {
-  const entry = (unitsMap as Record<string, MapEntry>)[id];
-
-  if (!entry) return [];
-
-  return [
-    id,
-    ...entry.short.map((form) => form.name),
-    ...entry.plural.map((form) => form.name),
-    ...entry.alternates,
-  ];
-}
-
 /**
  * Every spelling to the unit it names. Built once; the first unit to claim a
  * spelling keeps it, and the table above is ordered so the specific claim
@@ -227,7 +214,7 @@ const BY_SPELLING: Map<string, ResolvedUnit> = (() => {
       entry.id,
       entry.label,
       ...entry.spellings,
-      ...entry.mapIds.flatMap(mapSpellings),
+      ...entry.mapIds.flatMap((id) => unitSpellings(id, (unitsMap as UnitsMap)[id])),
     ];
 
     for (const spelling of spellings) {

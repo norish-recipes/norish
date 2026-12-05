@@ -14,6 +14,8 @@ import {
   flattenForLibrary,
   foldUnitWord,
   normalizeUnit,
+  unitSpellings,
+  VULGAR_FRACTIONS,
 } from "./unit-localization";
 import { resolveUnit } from "./units";
 
@@ -67,10 +69,22 @@ export function storedUnit(word: string | null | undefined, units: UnitsMap): st
 }
 
 /** Every spelling the parser itself knows a unit by, with the parser's id for it. */
-export function libraryUnitWords(): Array<[id: string, word: string]> {
-  return Object.entries(unitsOfMeasure).flatMap(([id, { short, plural, alternates }]) =>
-    [id, short, plural, ...(alternates ?? [])].map((word): [string, string] => [id, word])
-  );
+const LIBRARY_UNIT_WORDS: ReadonlyArray<readonly [id: string, word: string]> = Object.entries(
+  unitsOfMeasure
+).flatMap(([id, { short, plural, alternates }]) =>
+  [id, short, plural, ...(alternates ?? [])].map((word) => [id, word] as const)
+);
+
+/** The parser's id by folded spelling; the first unit to claim a spelling keeps it. */
+const LIBRARY_ID_BY_WORD = LIBRARY_UNIT_WORDS.reduce((byWord, [id, word]) => {
+  const folded = foldUnitWord(word);
+
+  return byWord.has(folded) ? byWord : byWord.set(folded, id);
+}, new Map<string, string>());
+
+/** Every spelling the parser itself knows a unit by, for tests that walk them. */
+export function libraryUnitWords(): ReadonlyArray<readonly [id: string, word: string]> {
+  return LIBRARY_UNIT_WORDS;
 }
 
 /** A list's lines as stored lines, with the list-wide rules (list markers) applied. */
@@ -78,7 +92,7 @@ export function parseIngredientLines(
   lines: string | readonly string[],
   units: UnitsMap
 ): IngredientLine[] {
-  return parseIngredientWithDefaults([lines].flat(), units).map((parsed) => toLine(parsed, units));
+  return parseTexts([lines].flat(), units).map((parsed) => toLine(parsed, units));
 }
 
 /** A range's upper amount as stored: only above a lower one, else null (one amount). */
@@ -113,7 +127,7 @@ export function parseIngredientLine(text: string, units: UnitsMap): IngredientLi
 
 /** One line of text as a grocery: a recipe line's parse, but its name is never a heading. */
 export function parseGroceryLine(text: string, units: UnitsMap): IngredientLine | null {
-  const [parsed] = parseIngredientWithDefaults([text], units);
+  const [parsed] = parseTexts([text], units);
 
   return parsed ? { ...toLine(parsed, units), name: parsed.description } : null;
 }
@@ -152,8 +166,10 @@ export function parseEditedGroceryLine(
   return { ...parsed, unit, name: rest || line.name || parsed.name };
 }
 
-/** A line as an older release may have stored it: its unit in its name, or an old unit id. */
-export type StoredLine = Pick<IngredientLine, "amount" | "unit" | "name"> & {
+/** A line as an older release may have stored it: its unit in its name, or an old unit id. A
+ * `numeric` column reads its amount as a string ("1.000"). */
+type StoredLine = Pick<IngredientLine, "unit" | "name"> & {
+  amount: number | string | null;
   amountMax?: number | null;
 };
 
@@ -242,7 +258,7 @@ function foodAfterUnit(
       : null;
   };
 
-  if (longestUnitAtFront(rest, units).some((id) => id !== unit)) return null;
+  if (unitsAtFront(rest, units).ids.some((id) => id !== unit)) return null;
 
   for (let count = 1; count < words.length; count++) {
     const written = words
@@ -260,31 +276,35 @@ function foodAfterUnit(
   return null;
 }
 
-/** The units whose longest spelling in the map opens `text`, compared word by word. */
-function longestUnitAtFront(text: string, units: UnitsMap): string[] {
-  const words = text.split(/\s+/).map(foldUnitWord);
+/** The units whose longest spelling (in the map, or one of `extra`) opens `text`, compared word by
+ * word, and how many words that spelling has. */
+function unitsAtFront(
+  text: string,
+  units: UnitsMap,
+  extra: ReadonlyArray<readonly [id: string, spelling: string]> = []
+): { ids: string[]; words: number } {
+  const words = text.trim().split(/\s+/).map(foldUnitWord);
+  const spellings = Object.entries(units).flatMap(([id, unit]) =>
+    unitSpellings(id, unit).map((spelling) => [id, spelling] as const)
+  );
   let longest = 0;
   let ids: string[] = [];
 
-  for (const [id, { short, plural, alternates }] of Object.entries(units)) {
-    const spellings = [id, ...short.map((form) => form.name), ...plural.map((form) => form.name)];
+  for (const [id, spelling] of [...spellings, ...extra]) {
+    const parts = spelling.trim().split(/\s+/);
 
-    for (const spelling of [...spellings, ...(alternates ?? [])]) {
-      const parts = spelling.trim().split(/\s+/);
-
-      if (
-        parts.length < longest ||
-        parts.length > words.length ||
-        parts.some((part, at) => foldUnitWord(part) !== words[at])
-      ) {
-        continue;
-      }
-      ids = parts.length > longest ? [id] : [...ids, id];
-      longest = parts.length;
+    if (
+      parts.length < longest ||
+      parts.length > words.length ||
+      parts.some((part, at) => foldUnitWord(part) !== words[at])
+    ) {
+      continue;
     }
+    ids = parts.length > longest ? [id] : [...ids, id];
+    longest = parts.length;
   }
 
-  return ids;
+  return { ids, words: longest };
 }
 
 const collapsed = (text: string) => withDecimalPoints(text).replace(/\s+/g, " ").trim();
@@ -312,7 +332,7 @@ function vagueUnitFromParse<L extends StoredLine>(line: L, units: UnitsMap): L |
     read.amount != null ||
     !VAGUE_UNITS.has(read.unit) ||
     !Object.hasOwn(units, read.unit) ||
-    /^\s*[\d¼-¾⅐-⅞]/u.test(line.name) ||
+    AMOUNT_AT_START.test(line.name) ||
     isIngredientHeading(read.name)
   ) {
     return null;
@@ -324,12 +344,7 @@ function vagueUnitFromParse<L extends StoredLine>(line: L, units: UnitsMap): L |
 
 /** The parser's own id for a unit word the units map may not know ("qt" is "quart"), or null. */
 export function libraryUnitId(word: string): string | null {
-  const folded = foldUnitWord(word);
-  const match = Object.entries(unitsOfMeasure).find(([id, { short, plural, alternates }]) =>
-    [id, short, plural, ...(alternates ?? [])].some((name) => foldUnitWord(name) === folded)
-  );
-
-  return match?.[0] ?? null;
+  return LIBRARY_ID_BY_WORD.get(foldUnitWord(word)) ?? null;
 }
 
 /** A one-word stand-in the parser reads as a multi-word unit name (#535). */
@@ -357,7 +372,8 @@ function withMultiWordUnitCollapsed(
   };
 }
 
-function parseIngredientWithDefaults(input: readonly string[], units: UnitsMap): ParsedText[] {
+/** Texts' lines, without their list markers, as the parser reads each one. */
+function parseTexts(input: readonly string[], units: UnitsMap): ParsedText[] {
   const lines = input.flatMap((line) => line.split(/\r?\n/));
 
   // Flatten locale-aware units for parse-ingredient library
@@ -389,8 +405,8 @@ function parseSingleAmount(text: string, parse: (line: string) => Ingredient[]):
     : parsed;
 }
 
-/** A stand-in food for reading one amount token through the module's own parse. */
-const AMOUNT_STAND_IN = "norishstandinfood";
+/** A stand-in food after a text, so an amount or unit written alone parses as one. */
+export const STAND_IN_FOOD = "norishstandinfood";
 
 /** Strip a leading "A sep B" range and parse "B rest" as a single-amount line, so a range's
  * unit and name are always what its upper-amount line parses to alone. */
@@ -426,13 +442,13 @@ function parseLeadingRange(text: string, parse: (line: string) => Ingredient[]):
 /** One amount token's value through the module's own parse ("1 1/2" and "1,5" are 1.5). */
 function amountOf(token: string, parse: (line: string) => Ingredient[]): number | null {
   if (token.replace(SLASH_NUMBERS, slashRange) !== token) return null;
-  const [only, ...more] = parse(`${token} ${AMOUNT_STAND_IN}`);
+  const [only, ...more] = parse(`${token} ${STAND_IN_FOOD}`);
 
   return more.length === 0 &&
     only?.quantity != null &&
     Number.isFinite(only.quantity) &&
     !only.unitOfMeasureID &&
-    only.description === AMOUNT_STAND_IN
+    only.description === STAND_IN_FOOD
     ? only.quantity
     : null;
 }
@@ -491,7 +507,7 @@ const RANGE_DASH_SEP = "\\s*[-\\u2010-\\u2014\\u2212~\\u301C]\\s*";
 const RANGE_WORD_SEP = `\\s+(?:${RANGE_WORDS.map(escapeRegExp).join("|")})\\s+`;
 
 /** One amount token: mixed number, fraction, decimal (dot or comma), integer or vulgar fraction. */
-const VULGAR_FRACTION = "[\\u00BC-\\u00BE\\u2150-\\u215E]";
+const VULGAR_FRACTION = `[${VULGAR_FRACTIONS}]`;
 const AMOUNT = `(?:\\d+\\s+\\d+/\\d+|\\d+\\s*${VULGAR_FRACTION}|\\d+/\\d+|\\d+[.,]\\d+|\\.\\d+|\\d+|${VULGAR_FRACTION})`;
 
 /** Leading "A sep B" followed by optional whitespace and a letter or "(". */
@@ -519,7 +535,10 @@ function slashRange(fraction: string, from: string, to: string): string {
 }
 
 /** An amount written as one word mid-line: "400", "400g", "1,5", "2-3", "½"; never zero ("farina 00"). */
-const MID_LINE_AMOUNT = /^(?!0+(?:[.,]0+)?$)(?:\d+(?:[.,/]\d+)?(?:[-–]\d+)?\p{L}*|[¼-¾⅐-⅞])$/u;
+const MID_LINE_AMOUNT = new RegExp(
+  `^(?!0+(?:[.,]0+)?$)(?:\\d+(?:[.,/]\\d+)?(?:[-–]\\d+)?\\p{L}*|${VULGAR_FRACTION})$`,
+  "u"
+);
 
 /** "patate 400 g lesse" as "400 g patate lesse": parse-ingredient reads an amount only at a line's ends.
  * The amount moves with its unit word, unless glued to one ("150g"); one in brackets stays. */
@@ -549,7 +568,10 @@ function withAmountInFront(
 }
 
 /** A character an amount is written with: a digit or a vulgar fraction. */
-const AMOUNT_CHAR = /[\d¼-¾⅐-⅞]/u;
+const AMOUNT_CHAR = new RegExp(`[\\d${VULGAR_FRACTIONS}]`, "u");
+
+/** A text that opens with an amount character, after any spaces. */
+const AMOUNT_AT_START = new RegExp(`^\\s*${AMOUNT_CHAR.source}`, "u");
 
 /** The parse with every word kept, and its amount, so the line still scales. parse-ingredient
  * drops a word after an amount at the end ("Scorsa di 1 limone") and reads a unit with no number. */

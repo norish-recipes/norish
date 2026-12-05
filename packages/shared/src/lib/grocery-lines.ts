@@ -1,9 +1,10 @@
 import type { UnitsMap } from "@norish/config/zod/server-config";
 
 import type { LineWithFoods } from "./line-foods";
-import { parseEditedGroceryLine } from "./ingredient-line";
+import { parseEditedGroceryLine, STAND_IN_FOOD } from "./ingredient-line";
 import { linkedRecipeIds } from "./recipe-links";
 import { VAGUE_UNITS } from "./spelling-keys";
+import { VULGAR_FRACTIONS } from "./unit-localization";
 
 /** A recipe's ingredient line as the groceries panel reads it. */
 export type GroceryIngredient = LineWithFoods & {
@@ -34,11 +35,11 @@ export function isGroceryIngredient(ingredient: GroceryIngredient) {
   return !name.startsWith("#") && !name.includes("(id:") && name && ingredient.ingredientId;
 }
 
-/** A stand-in food after the text, so an amount or unit typed alone parses as one. */
-const STAND_IN_FOOD = "norishstandinfood";
-
 /** A leading zero amount ("0", "00", "0.0", "0,0", glued or spaced): an amount that says none. */
-const ZERO_AMOUNT = /^\s*0+(?:[.,]0+)?(?=\s|\p{L}|$)(?!\s+(?:\d+\/\d+|[¼-¾⅐-⅞]))/u;
+const ZERO_AMOUNT = new RegExp(
+  `^\\s*0+(?:[.,]0+)?(?=\\s|\\p{L}|$)(?!\\s+(?:\\d+/\\d+|[${VULGAR_FRACTIONS}]))`,
+  "u"
+);
 
 /** An edited line's text back into amount, unit and name; what the text doesn't say stays the
  * line's, except that a name of its own makes it a full line ("2 eggs" has no unit). A typed
