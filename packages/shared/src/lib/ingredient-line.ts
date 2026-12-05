@@ -43,8 +43,7 @@ interface ParsedText {
  */
 function headingOrName({ description, isGroupHeader, quantity }: ParsedText): string {
   const isHeading =
-    description.startsWith("#") ||
-    (isGroupHeader && quantity == null && !/[:,]./.test(description));
+    isHeadingText(description) || (isGroupHeader && quantity == null && !/[:,]./.test(description));
 
   return isHeading ? `# ${description.replace(/^#+/, "").replace(/:$/, "").trim()}` : description;
 }
@@ -100,7 +99,7 @@ export function parseIngredientLines(
 function readLines(texts: readonly string[], units: UnitsMap, commaDecimal = false) {
   return parseTexts(texts, units, commaDecimal).map((parsed): IngredientLine =>
     // A "#" line is a heading as written, a number in its title too ("# Teig 2").
-    parsed.text.startsWith("#")
+    isHeadingText(parsed.text)
       ? {
           amount: null,
           amountMax: null,
