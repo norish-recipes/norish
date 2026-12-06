@@ -168,9 +168,10 @@ export function Line({
           <Text
             className={`min-w-0 flex-1 ${large ? "text-xl leading-[26px]" : "text-base leading-[22px]"} ${checked ? "text-muted line-through" : "text-foreground"}`}
           >
-            {unit || size ? (
+            {unit ? <Text className="text-accent-text font-bold">{`${unit} `}</Text> : null}
+            {size ? (
               <Text className="text-accent-text font-bold">
-                {unit ? `${unit} ` : size?.rest ? `${size.size} ` : size?.size}
+                {size.joined || !size.rest ? size.size : `${size.size} `}
               </Text>
             ) : null}
             <InlineMarkdown disableLinks={checked} text={size ? size.rest : name} />
@@ -234,10 +235,7 @@ export function IngredientsSection() {
               icon={row.icon}
               index={row.index}
               name={row.line.ingredientName}
-              size={sizeOfLine(
-                { amount: row.line.amount, unit: row.line.unit, name: row.line.ingredientName },
-                sizeRules
-              )}
+              size={sizeOfLine(row.line.ingredientName, sizeRules)}
               unit={row.line.unit ? formatUnitOnly(row.line.unit, pluralAmount(row.line)) : ""}
               onToggle={toggle}
             />

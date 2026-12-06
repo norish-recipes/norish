@@ -78,10 +78,7 @@ export function CookIngredients({
               foodId={row.foodId}
               index={row.index}
               name={row.line.ingredientName}
-              size={sizeOfLine(
-                { amount: row.line.amount, unit: row.line.unit, name: row.line.ingredientName },
-                sizeRules
-              )}
+              size={sizeOfLine(row.line.ingredientName, sizeRules)}
               unit={row.line.unit ? formatUnitOnly(row.line.unit, pluralAmount(row.line)) : ""}
               onToggle={toggle}
             />

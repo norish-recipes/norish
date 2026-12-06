@@ -54,7 +54,7 @@ function draw(name: string, unit = "", amount = "2") {
       foodId={null}
       index={0}
       name={name}
-      size={sizeOfLine({ amount: Number(amount), unit: unit || null, name }, rules)}
+      size={sizeOfLine(name, rules)}
       unit={unit}
       onToggle={() => {}}
     />
@@ -72,9 +72,32 @@ describe("Line size", () => {
     expect(screen.getByText("large").parentElement?.textContent).toBe("large");
   });
 
-  it("leaves a name whose first token only starts with a size plain", () => {
+  it("reads a size after a unit as the line's text, both in the unit style", () => {
+    draw("large shrimp", "cup", "1");
+
+    expect(screen.getByText("cup").className).toContain("text-accent-text font-bold");
+    expect(screen.getByText("large").className).toContain("text-accent-text font-bold");
+    expect(screen.getByText("large").parentElement?.textContent).toBe("cup large shrimp");
+  });
+
+  it("draws a size on a line with no amount", () => {
+    draw("large eggs", "", "");
+
+    expect(screen.getByText("large").className).toContain("text-accent-text font-bold");
+    expect(screen.getByText("large").parentElement?.textContent).toBe("large eggs");
+  });
+
+  it("adds no space between a size and the punctuation after it", () => {
     draw("large, eggs");
-    expect(screen.getByTestId("name").textContent).toBe("large, eggs");
+
+    expect(screen.getByText("large").className).toContain("text-accent-text font-bold");
+    expect(screen.getByText("large").parentElement?.textContent).toBe("large, eggs");
+  });
+
+  it("leaves a word that goes on plain", () => {
+    draw("large-ish eggs");
+
+    expect(screen.getByTestId("name").textContent).toBe("large-ish eggs");
     expect(document.querySelector(".text-accent-text")).toBeNull();
   });
 
