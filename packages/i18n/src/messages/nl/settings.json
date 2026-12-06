@@ -1062,6 +1062,24 @@
       "unreachable": "{provider} is niet bereikbaar. Controleer het endpoint."
     },
     "videoConfig": {
+      "preparation": {
+        "title": "Geïmporteerde video’s voorbereiden",
+        "recommended": {
+          "label": "Aanbevolen",
+          "description": "Bereidt video’s zo nodig voor zodat ze in meer browsers afspelen. Daardoor kan het importeren langer duren."
+        },
+        "original": {
+          "label": "Origineel bestand bewaren",
+          "description": "Bewaart de video zoals die is gedownload. Dat bespaart tijd als Norish de video anders zou omzetten. Sommige apparaten kunnen het originele bestand mogelijk niet afspelen."
+        },
+        "originalTip": "Importeer een video van TikTok of Instagram en speel die af op je gebruikelijke apparaten. Lukt dat niet, kies dan Aanbevolen en importeer de video opnieuw.",
+        "custom": {
+          "label": "Aangepast",
+          "description": "Kies welke videoformaten Norish mag voorbereiden voor afspelen. De rest wordt opgeslagen zoals gedownload."
+        },
+        "codecs": "Formaten voorbereiden voor afspelen",
+        "otherCodec": "Andere of onbekende formaten"
+      },
       "enableVideo": "Video parsing inschakelen",
       "enableVideoDescription": "Extraheer recepten van TikTok, Instagram, YouTube Shorts, Facebook, Pinterest en meer",
       "configureWarning": "Configureer hieronder een transcriptieprovider om videobewerking in te schakelen.",

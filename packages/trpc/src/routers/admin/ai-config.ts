@@ -142,20 +142,35 @@ const updateAIConfig = adminProcedure.input(AIConfigSchema).mutation(async ({ in
  * Update video config.
  */
 const updateVideoConfig = adminProcedure
-  .input(VideoConfigSchema)
+  .input(
+    VideoConfigSchema.extend({
+      normalizationMode: VideoConfigSchema.shape.normalizationMode.unwrap().optional(),
+      codecsToNormalize: VideoConfigSchema.shape.codecsToNormalize.unwrap().optional(),
+    })
+  )
   .mutation(async ({ input, ctx }) => {
     log.info({ userId: ctx.user.id, enabled: input.enabled }, "Updating video config");
 
     const stored = await getConfig<VideoConfig>(ServerConfigKeys.VIDEO_CONFIG);
 
     // VideoConfig contains transcription API key, so mark as sensitive
-    await setConfig(ServerConfigKeys.VIDEO_CONFIG, input, ctx.user.id, true, {
-      dropSecrets:
-        input.transcriptionApiKey === "" ||
-        providerChangedFrom(stored?.transcriptionProvider, input.transcriptionProvider)
-          ? ["transcriptionApiKey"]
-          : [],
-    });
+    await setConfig(
+      ServerConfigKeys.VIDEO_CONFIG,
+      {
+        ...input,
+        normalizationMode: input.normalizationMode ?? stored?.normalizationMode,
+        codecsToNormalize: input.codecsToNormalize ?? stored?.codecsToNormalize,
+      },
+      ctx.user.id,
+      true,
+      {
+        dropSecrets:
+          input.transcriptionApiKey === "" ||
+          providerChangedFrom(stored?.transcriptionProvider, input.transcriptionProvider)
+            ? ["transcriptionApiKey"]
+            : [],
+      }
+    );
     forgetKeyRejection(ServerConfigKeys.VIDEO_CONFIG);
 
     return { success: true };

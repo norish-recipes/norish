@@ -53,6 +53,22 @@ describe("updateVideoConfig", () => {
 
     expect(dropped()).not.toContain("transcriptionApiKey");
   });
+
+  it("preserves video preparation when an older client omits those fields", async () => {
+    getConfig.mockResolvedValue({
+      ...VIDEO,
+      normalizationMode: "custom",
+      codecsToNormalize: [],
+    });
+
+    await caller().updateVideoConfig({ ...VIDEO, maxLengthSeconds: 60 });
+
+    expect(setConfig.mock.calls[0]?.[1]).toMatchObject({
+      maxLengthSeconds: 60,
+      normalizationMode: "custom",
+      codecsToNormalize: [],
+    });
+  });
 });
 
 describe("updateImageGenerationConfig", () => {

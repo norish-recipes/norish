@@ -6,9 +6,11 @@ import sharp from "sharp";
 import { v5 as uuidv5 } from "uuid";
 
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
+import { VIDEO_NORMALIZATION_CODECS } from "@norish/config/zod/server-config";
 import {
   getMaxVideoFileSize,
   getPageRenderersConfig,
+  getVideoConfig,
 } from "@norish/shared-server/config/server-config-loader";
 import { childEnv } from "@norish/shared-server/lib/child-env";
 import { serverLogger as log } from "@norish/shared-server/logger";
@@ -750,7 +752,7 @@ function videoMimeFromExt(ext: string): string {
 }
 
 export interface ConvertToMp4Result {
-  /** Path to the MP4 file (may be same as input if already MP4) */
+  /** Path to the video to save, either the original or the prepared MP4. */
   filePath: string;
   /** Whether conversion was performed */
   converted: boolean;
@@ -872,8 +874,8 @@ async function probeVideoCodecs(
 }
 
 /**
- * Convert video to MP4 format if needed.
- * Strategy:
+ * Prepare a downloaded video for playback, honoring the server's video settings.
+ * When preparation is enabled:
  * Keep only browser-compatible MP4 (H.264 + AAC/MP3)
  * Remux non-MP4 only when codecs are already compatible
  * Transcode everything else to H.264/AAC
@@ -890,7 +892,29 @@ export async function convertToMp4(
     return { filePath: inputPath, converted: false, method: "original" };
   }
 
+  const videoConfig = await getVideoConfig();
+  const selectedCodecs =
+    videoConfig?.normalizationMode === "custom" ? videoConfig.codecsToNormalize : undefined;
+
+  if (videoConfig?.normalizationMode === "original" || selectedCodecs?.length === 0) {
+    log.info({ inputPath }, "Keeping downloaded video as configured");
+
+    return { filePath: inputPath, converted: false, method: "original" };
+  }
+
   const codecInfo = await probeVideoCodecs(inputPath, ffmpegPath);
+
+  if (selectedCodecs) {
+    const videoCodec = normalizeCodecName(codecInfo?.videoCodec);
+    const selection = VIDEO_NORMALIZATION_CODECS.find((codec) => codec === videoCodec) ?? "other";
+
+    if (!selectedCodecs.includes(selection)) {
+      log.info({ inputPath, videoCodec }, "Keeping downloaded video as configured");
+
+      return { filePath: inputPath, converted: false, method: "original" };
+    }
+  }
+
   const browserCompatibleMp4 = isWebPlayableMp4CodecPair(
     codecInfo?.videoCodec,
     codecInfo?.audioCodec
@@ -1027,8 +1051,8 @@ export interface SavedVideo {
 
 /**
  * Save a video file to the recipe directory.
- * Path: uploads/recipes/{recipeId}/video-{timestamp}.mp4
- * URL: /recipes/{recipeId}/video-{timestamp}.mp4
+ * Path: uploads/recipes/{recipeId}/video-{timestamp}{extension}
+ * URL: /recipes/{recipeId}/video-{timestamp}{extension}
  */
 export async function saveVideoFile(
   sourcePath: string,
