@@ -10,6 +10,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { deleteRecipesByIds } from "@norish/db/repositories/recipes";
+import { getRecipeTagNames } from "@norish/db/repositories/tags";
 import { recipes as recipesTable } from "@norish/db/schema";
 
 import {
@@ -415,6 +416,13 @@ describe("Recipe Repository - updateRecipeWithRefs", () => {
 
       // Just ensure it doesn't throw
       expect(true).toBe(true);
+    });
+
+    it("keeps a tag renamed only in case", async () => {
+      await updateRecipeWithRefs(testRecipeId, testUserId, { tags: [{ name: "Donburi" }] });
+      await updateRecipeWithRefs(testRecipeId, testUserId, { tags: [{ name: "donburi" }] });
+
+      expect(await getRecipeTagNames(testRecipeId)).toEqual(["donburi"]);
     });
   });
 

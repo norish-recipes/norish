@@ -1769,12 +1769,14 @@ export async function updateRecipeWithRefs(
       await attachCategoriesToRecipeByInputTx(tx, recipeId, payload.categories);
     }
 
-    // Replace tags if provided
+    // Replace tags if provided. An edit's spelling wins, so a tag renamed
+    // only in case (Donburi to donburi) is not matched back to the old one.
     if (payload.tags !== undefined) {
       await attachTagsToRecipeByInputTx(
         tx,
         recipeId,
-        payload.tags.map((t) => t.name)
+        payload.tags.map((t) => t.name),
+        { respell: true }
       );
     }
 

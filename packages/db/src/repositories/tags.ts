@@ -175,10 +175,38 @@ export async function attachTagsToRecipeTx(
   await tx.insert(recipeTags).values(rows).onConflictDoNothing();
 }
 
+/** Gives each tag the spelling of the first name that matches it only case-insensitively. */
+async function respellTagsTx(tx: any, existing: TagDto[], names: string[]): Promise<void> {
+  const spellings = new Map<string, string>();
+
+  for (const name of names.map(stripHtmlTags)) {
+    const lower = name.toLowerCase();
+
+    if (name && !spellings.has(lower)) spellings.set(lower, name);
+  }
+
+  for (const tag of existing) {
+    const spelling = spellings.get(tag.name.toLowerCase());
+
+    if (spelling === undefined || spelling === tag.name) continue;
+
+    await tx
+      .update(tags)
+      .set({ name: spelling, version: sql`${tags.version} + 1` })
+      .where(eq(tags.id, tag.id));
+  }
+}
+
+/**
+ * Replaces the recipe's tags with `tagNames`. Tags match an existing tag case-insensitively; with
+ * `respell`, a name that differs from its tag only in case becomes the tag's stored spelling, so an
+ * editor changing `Donburi` to `donburi` is kept. Imports and enrichment leave spellings alone.
+ */
 export async function attachTagsToRecipeByInputTx(
   tx: any,
   recipeId: string,
-  tagNames: string[]
+  tagNames: string[],
+  { respell = false }: { respell?: boolean } = {}
 ): Promise<void> {
   // Delete existing tags for this recipe first
   await tx.delete(recipeTags).where(eq(recipeTags.recipeId, recipeId));
@@ -190,6 +218,8 @@ export async function attachTagsToRecipeByInputTx(
   }
 
   const created = await getOrCreateManyTagsTx(tx, tagNames);
+
+  if (respell) await respellTagsTx(tx, created, tagNames);
 
   // Build a map from lowercase tag name to tag id for matching
   const tagNameToId = new Map<string, string>();

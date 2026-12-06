@@ -54,6 +54,54 @@ describe("Tags Repository", () => {
     expect(await getRecipeTagNames(testRecipe.id)).toEqual(["javascript"]);
   });
 
+  it("keeps a tag's spelling when a name matches it only in case", async () => {
+    await db.transaction(async (tx) => {
+      await attachTagsToRecipeByInputTx(tx, testRecipe.id, ["Donburi"]);
+      await attachTagsToRecipeByInputTx(tx, testRecipe.id, ["donburi"]);
+    });
+
+    expect(await getRecipeTagNames(testRecipe.id)).toEqual(["Donburi"]);
+  });
+
+  it("respells a tag renamed only in case, for every recipe that has it", async () => {
+    const user = await createTestUser();
+    const secondRecipe = await createTestRecipe(user.id, { name: "Recipe 2" });
+
+    await db.transaction(async (tx) => {
+      await attachTagsToRecipeByInputTx(tx, testRecipe.id, ["Donburi", "Rice"]);
+      await attachTagsToRecipeByInputTx(tx, secondRecipe.id, ["Donburi"]);
+    });
+
+    const before = await findTagByName("Donburi");
+
+    await db.transaction(async (tx) => {
+      await attachTagsToRecipeByInputTx(tx, testRecipe.id, ["donburi", "Rice"], {
+        respell: true,
+      });
+    });
+
+    const after = await findTagByName("donburi");
+
+    expect(await getRecipeTagNames(testRecipe.id)).toEqual(["donburi", "Rice"]);
+    expect(await getRecipeTagNames(secondRecipe.id)).toEqual(["donburi"]);
+    expect(after?.id).toBe(before?.id);
+    expect(after?.version).toBe((before?.version ?? 0) + 1);
+  });
+
+  it("leaves a tag untouched when its spelling is unchanged", async () => {
+    await db.transaction(async (tx) => {
+      await attachTagsToRecipeByInputTx(tx, testRecipe.id, ["Ramen"]);
+    });
+
+    const before = await findTagByName("Ramen");
+
+    await db.transaction(async (tx) => {
+      await attachTagsToRecipeByInputTx(tx, testRecipe.id, ["Ramen"], { respell: true });
+    });
+
+    expect((await findTagByName("Ramen"))?.version).toBe(before?.version);
+  });
+
   it("keeps tags that are still used by another recipe", async () => {
     const user = await createTestUser();
     const secondRecipe = await createTestRecipe(user.id, { name: "Recipe 2" });
