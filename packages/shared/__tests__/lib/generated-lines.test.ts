@@ -8,7 +8,9 @@ import {
   parseGroceryLine,
   parseIngredientLine,
   parseIngredientLines,
+  sizesOutside,
   withoutListMarkers,
+  withSizeInName,
 } from "@norish/shared/lib/ingredient-line";
 import { RANGE_WORDS_BY_LANGUAGE } from "@norish/shared/lib/range-words";
 import { formatUnit, normalizeUnit } from "@norish/shared/lib/unit-localization";
@@ -182,6 +184,60 @@ describe("generated lines", () => {
       .map(({ line, out: after }) => `${json(line)} -> ${json(after)}`);
 
     expect(out.some(({ out: after }) => after.amountMax != null && after.amount === 1)).toBe(true);
+    expect(failures).toEqual([]);
+  });
+
+  it("the upgrade's re-run from a 0.28 RC selects no line today's parse stores", () => {
+    // Lines today's parse stores that `fromOlderRelease` would read as an older release's.
+    const older = ["1-2-3 cups milk", "EL 2 Öl"].map(parse);
+    const lines = [
+      ...read.map(({ line }) => line),
+      ...older,
+      ...["2 x EL Öl", "1 or 2 or 3 EL Öl", "2-1 cups milk", "2 EL", "# Sauce"].map(parse),
+      ...generateLists().flatMap(({ lines: list }) => parseIngredientLines(list, units)),
+    ].flatMap((line) => (line ? [line] : []));
+    const selected = lines.filter(
+      (line) =>
+        withSizeInName(line, units) !== line ||
+        sizesOutside(units).includes(line.unit?.toLowerCase() ?? "")
+    );
+
+    expect(older.every((line) => fromOlderRelease(line!, units) !== line)).toBe(true);
+    expect(selected.map((line) => lineJson(line))).toEqual([]);
+  });
+
+  it("moves a size the same in the upgrade and a recipe write, into the name or a unit spelled with it", () => {
+    const moves = [
+      ...texts.filter((_, at) => at % 20 === 0).map(({ text }) => text),
+      "pinch salt",
+      "splash of milk",
+    ]
+      .flatMap((name) =>
+        ["large", "Large", "sm.", "MED"].flatMap((unit) =>
+          [2, "2.000", null].flatMap((amount) =>
+            [null, 3].map((amountMax) => ({ amount, amountMax, unit, name }))
+          )
+        )
+      )
+      .map((line) => ({ line, moved: withSizeInName(line, units) }));
+    const failures = moves
+      .filter(({ line, moved }) => {
+        const literal = `${line.unit} ${line.name}`;
+        const into =
+          moved.unit === null
+            ? moved.name === literal
+            : Object.hasOwn(units, moved.unit) && literal.endsWith(` ${moved.name}`);
+
+        return (
+          json(moved) !== json(fromOlderRelease(line, units)) ||
+          (moved !== line && !into) ||
+          moved.amount !== line.amount ||
+          moved.amountMax !== line.amountMax
+        );
+      })
+      .map(({ line, moved }) => `${json(line)} -> ${json(moved)}`);
+
+    expect(moves.some(({ moved }) => moved.unit !== null)).toBe(true);
     expect(failures).toEqual([]);
   });
 

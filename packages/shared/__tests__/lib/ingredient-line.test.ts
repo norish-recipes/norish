@@ -10,9 +10,9 @@ import {
   parseGroceryLine,
   parseIngredientLine,
   parseIngredientLines,
-  sizeInName,
   storedUnit,
   unitFromOlderRelease,
+  withSizeInName,
 } from "@norish/shared/lib/ingredient-line";
 
 import { GOLDEN_LINES } from "./golden-lines";
@@ -963,11 +963,22 @@ describe("the parser's own sizes", () => {
   });
 
   it("moves a size to the name only where the map spells no unit with it and the name is a line", () => {
-    expect(sizeInName("Large", "eggs", units)).toBe("Large eggs");
-    expect(sizeInName("large", "eggs", withLarge)).toBeNull();
-    expect(sizeInName("tablespoon", "oil", units)).toBeNull();
-    expect(sizeInName("large", "# Sauce", units)).toBeNull();
-    expect(sizeInName("large", "Salz\nPfeffer", units)).toBeNull();
+    const sent = (unit: string, name: string) => ({ amount: 2, amountMax: null, unit, name });
+
+    expect(withSizeInName(sent("Large", "eggs"), units)).toEqual({
+      ...sent("Large", "Large eggs"),
+      unit: null,
+    });
+    for (const [unit, name, map] of [
+      ["large", "eggs", withLarge],
+      ["tablespoon", "oil", units],
+      ["large", "# Sauce", units],
+      ["large", "Salz\nPfeffer", units],
+    ] as const) {
+      const line = sent(unit, name);
+
+      expect(withSizeInName(line, map)).toBe(line);
+    }
   });
 
   it("fromOlderRelease reads a size the units map spells as its unit", () => {
