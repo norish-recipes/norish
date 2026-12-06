@@ -7,7 +7,7 @@ description: The recipe form, with headings (#), recipe links (/) and step ingre
 # Creating and editing recipes
 
 Choose **Add Recipe**, or **Edit** in a recipe's menu. Enter one ingredient per
-line, such as `200 g spaghetti` or `1–2 tbsp olive oil`. A size such as `large` or `small` stays in the ingredient name. Ranges scale and convert with the recipe. Add to Groceries uses the upper amount. Enter one step per row and drag to reorder.
+line, such as `200 g spaghetti` or `1–2 tbsp olive oil`. A size such as `large` or `small` stays in the ingredient name and is highlighted like a unit on the recipe page. Ranges scale and convert with the recipe. Add to Groceries uses the upper amount. Enter one step per row and drag to reorder.
 Add photos to the recipe or to a step.
 
 ## Search the Library
