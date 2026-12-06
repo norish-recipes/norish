@@ -19,7 +19,7 @@ import { createRecipeWithRefs, updateRecipeWithRefs } from "@norish/db/repositor
 import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { withUsableRecipeLinks } from "@norish/shared-server/ingredients/recipe-links";
 import { announceRecipeListsChanged } from "@norish/shared-server/realtime/list-changes";
-import { sizeInName } from "@norish/shared/lib/ingredient-line";
+import { withSizeInName } from "@norish/shared/lib/ingredient-line";
 import { lineNamesNoFood } from "@norish/shared/lib/ingredient-text";
 import { distinctFoods, joinOf } from "@norish/shared/lib/line-foods";
 
@@ -32,6 +32,7 @@ interface RecipeLineInput {
   ingredientId?: string | null;
   ingredientName?: string;
   amount?: unknown;
+  amountMax?: unknown;
   unit?: string | null;
   /**
    * The texts to resolve the line's foods from, in order, where an import already knows them
@@ -64,17 +65,26 @@ export async function withResolvedIngredients<
   );
   const units = await getUnits();
   // A line whose text is markup alone names no food and is no line; a size sent as its unit
-  // ("large") opens its name, as the parse reads it.
+  // ("large") opens its name, as the 0.28 upgrade moves a stored one.
   const written = lines.flatMap((line) => {
     const text =
       cleanIngredientText(line.ingredientName ?? "") ||
       cleanIngredientText(namesById.get(line.ingredientId ?? "") ?? "");
 
     if (!text) return [];
-    const sized = sizeInName(line.unit, text, units);
+    const sent = {
+      amount:
+        typeof line.amount === "number" || typeof line.amount === "string" ? line.amount : null,
+      amountMax: typeof line.amountMax === "number" ? line.amountMax : null,
+      unit: line.unit ?? null,
+      name: text,
+    };
+    const sized = withSizeInName(sent, units);
 
     return [
-      sized ? { ...line, unit: null, ingredientName: sized } : { ...line, ingredientName: text },
+      sized === sent
+        ? { ...line, ingredientName: text }
+        : { ...line, unit: sized.unit, ingredientName: sized.name },
     ];
   });
   const stored = recipeId

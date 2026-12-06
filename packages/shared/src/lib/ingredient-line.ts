@@ -93,13 +93,22 @@ const SIZE_WORDS = new Set(
   )
 );
 
-/** The size words the units map spells no unit with: part of the name, as the parser reads them. */
-function sizesOutside(units: UnitsMap): string[] {
+const sizesByMap = new WeakMap<UnitsMap, readonly string[]>();
+
+/** The size words the units map spells no unit with: part of the name, as the parser reads them.
+ * Folding the map's spellings takes about a millisecond, so it is done once per map. */
+export function sizesOutside(units: UnitsMap): readonly string[] {
+  const known = sizesByMap.get(units);
+
+  if (known) return known;
   const spelled = new Set(
     Object.entries(units).flatMap(([id, unit]) => unitSpellings(id, unit).map(foldUnitWord))
   );
+  const sizes = [...SIZE_WORDS].filter((word) => !spelled.has(foldUnitWord(word)));
 
-  return [...SIZE_WORDS].filter((word) => !spelled.has(foldUnitWord(word)));
+  sizesByMap.set(units, sizes);
+
+  return sizes;
 }
 
 /** Whether a unit word is a size the units map spells no unit with. */
@@ -108,11 +117,7 @@ const isSizeWord = (word: string, units: UnitsMap) =>
 
 /** A size word handed as a unit ("Large"), at the front of the name instead; null for any other
  * unit, one the units map spells, a heading and a name with a line break. */
-export function sizeInName(
-  unit: string | null | undefined,
-  name: string,
-  units: UnitsMap
-): string | null {
+function sizeInName(unit: string | null | undefined, name: string, units: UnitsMap): string | null {
   return unit && isSizeWord(unit, units) && !isHeadingText(name) && !/[\r\n]/.test(name)
     ? [unit, name].filter(Boolean).join(" ")
     : null;
@@ -247,8 +252,7 @@ type StoredLine = Pick<IngredientLine, "unit" | "name"> & {
  */
 export function fromOlderRelease<L extends StoredLine>(line: L, units: UnitsMap): L {
   const { unit, name } = line;
-  // A numeric column reads as a string ("1.000"); anything that isn't a number is left alone.
-  const amount = line.amount == null ? null : Number(String(line.amount).trim() || NaN);
+  const amount = storedAmount(line.amount);
   const sized = sizeInName(unit, name, units);
 
   // A range is stored only by this release, but for its size; a non-numeric amount is left alone.
@@ -260,14 +264,7 @@ export function fromOlderRelease<L extends StoredLine>(line: L, units: UnitsMap)
   ) {
     return line;
   }
-  if (sized != null) {
-    // "2 | large | eggs": the size opens the name, read then as a line with no unit.
-    const moved = fromOlderRelease({ ...line, unit: null, name: sized }, units);
-
-    return lineNamesNoFood({ text: name, amount }) === lineNamesNoFood({ text: moved.name, amount })
-      ? moved
-      : line;
-  }
+  if (sized != null) return withSizeInName(line, units);
   if (unit) {
     const id = unitFromOlderRelease(unit, units);
 
@@ -279,6 +276,25 @@ export function fromOlderRelease<L extends StoredLine>(line: L, units: UnitsMap)
   return read &&
     lineNamesNoFood({ text: name, amount }) === lineNamesNoFood({ text: read.name, amount })
     ? read
+    : line;
+}
+
+/** A numeric column reads as a string ("1.000"); NaN for anything that isn't a number. */
+const storedAmount = (amount: StoredLine["amount"]) =>
+  amount == null ? null : Number(String(amount).trim() || NaN);
+
+/** A line whose unit is a size the map spells no unit with ("2 | large | eggs"), the size opening
+ * its name, read then with no unit; any other line as it is. Upgrades and recipe writes share it. */
+export function withSizeInName<L extends StoredLine>(line: L, units: UnitsMap): L {
+  const amount = storedAmount(line.amount);
+  const sized = sizeInName(line.unit, line.name, units);
+
+  if (sized == null || (amount != null && !Number.isFinite(amount))) return line;
+  const moved = fromOlderRelease({ ...line, unit: null, name: sized }, units);
+
+  return lineNamesNoFood({ text: line.name, amount }) ===
+    lineNamesNoFood({ text: moved.name, amount })
+    ? moved
     : line;
 }
 
@@ -469,7 +485,7 @@ function parseTexts(
   // Flatten locale-aware units for parse-ingredient library
   const flatUnits = flattenForLibrary(units);
   const multiWordUnits = collectMultiWordUnits(units);
-  // Read only where a line holds a size's letters: the map's spellings take a while to fold.
+  // Read only where a line holds a size's letters, for a map not folded before.
   const sizes = lines.some((text) =>
     [...SIZE_WORDS].some((word) => text.toLowerCase().includes(word))
   )
