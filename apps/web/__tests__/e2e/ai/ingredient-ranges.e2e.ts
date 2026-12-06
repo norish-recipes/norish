@@ -211,8 +211,9 @@ test("a pasted recipe with comma decimals stores 1.000 g as a thousand", async (
   ]);
 });
 
-test("the recipe page draws a size like a unit, in English and German", async ({
+test("the recipe page and a public share draw a size like a unit, in English and German", async ({
   aiStack,
+  browser,
   page,
 }) => {
   const { recipeIds } = await callTrpc<{ recipeIds: string[] }>(
@@ -232,26 +233,62 @@ test("the recipe page draws a size like a unit, in English and German", async ({
       ].join("\n"),
     }
   );
-
-  await waitForRecipe(
+  const sized = await waitForRecipe(
     aiStack.baseURL,
     aiStack.ownerCookies,
     recipeIds[0]!,
     (stored) => stored.recipeIngredients.length === 3
   );
+
+  // A size stays in the name; it is only shown like a unit.
+  expect(
+    sized.recipeIngredients.map(({ ingredientName, amount, unit }) => [
+      ingredientName,
+      Number(amount),
+      unit,
+    ])
+  ).toEqual([
+    ["large eggs", 2, null],
+    ["große Eier", 2, null],
+    ["olive oil", 1, "tablespoon"],
+  ]);
+
+  const { url } = await callTrpc<{ url: string }>(
+    aiStack.baseURL,
+    aiStack.ownerCookies,
+    "shareLinks.create",
+    { target: { kind: "recipe", id: recipeIds[0] }, expiresIn: "forever" }
+  );
+  const visitor = await browser.newContext({ baseURL: aiStack.baseURL });
+  const shared = await visitor.newPage();
+
+  // The server's own HTML already draws the size, so the first client render cannot differ.
+  const html = await (
+    await page.request.get(`/recipes/${recipeIds[0]}`, {
+      headers: { "sec-fetch-dest": "document" },
+    })
+  ).text();
+
+  expect(html).toMatch(/text-accent">large</);
   await page.goto(`/recipes/${recipeIds[0]}`);
+  await shared.goto(url);
 
   // The size and the unit carry the same unit style; the rest of the name does not.
-  for (const [line, size, rest] of [
-    ["eggs", "large", "eggs"],
-    ["Eier", "große", "Eier"],
-    ["olive oil", "tbsp", "olive oil"],
-  ] as const) {
-    const unitStyled = lineOf(page, line).locator("span.text-accent.font-bold");
+  for (const reader of [page, shared]) {
+    for (const [line, styled] of [
+      ["eggs", "large"],
+      ["Eier", "große"],
+      ["olive oil", "tbsp|tablespoon"],
+    ] as const) {
+      const unitStyled = lineOf(reader, line).locator("span.text-accent.font-bold");
 
-    await expect(unitStyled).toHaveText(new RegExp(`^${size}`));
-    await expect(lineOf(page, line).getByText(rest, { exact: true })).not.toHaveClass(
+      await expect(unitStyled).toHaveText(new RegExp(`^(${styled})$`));
+    }
+
+    await expect(lineOf(reader, "Eier").getByText("Eier", { exact: true })).not.toHaveClass(
       /text-accent/
     );
   }
+
+  await visitor.close();
 });
