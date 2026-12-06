@@ -219,9 +219,11 @@ export async function readOutbox(target: Page): Promise<OutboxEntry[]> {
   return (await readOfflineStore(target, "outbox")) as OutboxEntry[];
 }
 
-/** Whether this browser's saved copy of its reads holds `fragment`. */
-export async function persistedReadsHold(target: Page, fragment: string): Promise<boolean> {
-  return JSON.stringify(await readOfflineStore(target, "keyval")).includes(fragment);
+/** Whether this browser's saved copy of its reads holds every one of `fragments`. */
+export async function persistedReadsHold(target: Page, ...fragments: string[]): Promise<boolean> {
+  const saved = JSON.stringify(await readOfflineStore(target, "keyval"));
+
+  return fragments.every((fragment) => saved.includes(fragment));
 }
 
 export { expect };

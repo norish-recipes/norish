@@ -471,9 +471,13 @@ test("a link copied while the backend is down is offered, and Import is Queued",
 });
 
 test("the Pantry boots from a cold offline start, and Put on the list is Queued", async () => {
-  // The account switch above dropped A's saved reads; going offline before the Live re-warm
-  // saves the Pantry again finds none.
-  await expect.poll(() => persistedReadsHold(page, SEEDED_PANTRY_FOOD)).toBe(true);
+  // The account switch above dropped A's saved reads: wait for the Live re-warm to save what the
+  // offline scenarios below read, the Pantry, the list and the warmed recipe.
+  await expect
+    .poll(() =>
+      persistedReadsHold(page, SEEDED_PANTRY_FOOD, SEEDED_GROCERY_NAME, SEEDED_RECIPE_LINE)
+    )
+    .toBe(true);
   await offline.transition("stopped");
 
   // An address never visited in this profile: the offline shell boots it.
