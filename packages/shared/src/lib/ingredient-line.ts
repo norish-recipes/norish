@@ -86,6 +86,38 @@ export function libraryUnitWords(): ReadonlyArray<readonly [id: string, word: st
   return LIBRARY_UNIT_WORDS;
 }
 
+/** The parser's own size units' spellings ("large", "lg."): a size is part of the name. */
+const SIZE_WORDS = new Set(
+  LIBRARY_UNIT_WORDS.flatMap(([id, word]) =>
+    ["large", "medium", "small"].includes(id) ? [word.toLowerCase()] : []
+  )
+);
+
+/** The size words the units map spells no unit with: part of the name, as the parser reads them. */
+function sizesOutside(units: UnitsMap): string[] {
+  const spelled = new Set(
+    Object.entries(units).flatMap(([id, unit]) => unitSpellings(id, unit).map(foldUnitWord))
+  );
+
+  return [...SIZE_WORDS].filter((word) => !spelled.has(foldUnitWord(word)));
+}
+
+/** Whether a unit word is a size the units map spells no unit with. */
+const isSizeWord = (word: string, units: UnitsMap) =>
+  SIZE_WORDS.has(word.toLowerCase()) && sizesOutside(units).includes(word.toLowerCase());
+
+/** A size word handed as a unit ("Large"), at the front of the name instead; null for any other
+ * unit, one the units map spells, a heading and a name with a line break. */
+export function sizeInName(
+  unit: string | null | undefined,
+  name: string,
+  units: UnitsMap
+): string | null {
+  return unit && isSizeWord(unit, units) && !isHeadingText(name) && !/[\r\n]/.test(name)
+    ? [unit, name].filter(Boolean).join(" ")
+    : null;
+}
+
 /** A list's lines as stored lines, with the list-wide rules (list markers, comma decimals) applied. */
 export function parseIngredientLines(
   lines: string | readonly string[],
@@ -193,7 +225,7 @@ export function keptUnit(
   storedLineUnit: string | null | undefined,
   units: UnitsMap
 ): { unit: string; rest: string } | null {
-  if (!storedLineUnit) return null;
+  if (!storedLineUnit || isSizeWord(storedLineUnit, units)) return null;
   const unit = storedUnit(storedLineUnit, units)!;
   const front = unitsAtFront(text, units, [[unit, storedLineUnit]]);
 
@@ -217,15 +249,24 @@ export function fromOlderRelease<L extends StoredLine>(line: L, units: UnitsMap)
   const { unit, name } = line;
   // A numeric column reads as a string ("1.000"); anything that isn't a number is left alone.
   const amount = line.amount == null ? null : Number(String(line.amount).trim() || NaN);
+  const sized = sizeInName(unit, name, units);
 
-  // A range is stored only by this release; a non-numeric amount is left alone.
+  // A range is stored only by this release, but for its size; a non-numeric amount is left alone.
   if (
     (amount != null && !Number.isFinite(amount)) ||
-    line.amountMax != null ||
+    (line.amountMax != null && sized == null) ||
     isHeadingText(name) ||
     /[\r\n]/.test(name)
   ) {
     return line;
+  }
+  if (sized != null) {
+    // "2 | large | eggs": the size opens the name, read then as a line with no unit.
+    const moved = fromOlderRelease({ ...line, unit: null, name: sized }, units);
+
+    return lineNamesNoFood({ text: name, amount }) === lineNamesNoFood({ text: moved.name, amount })
+      ? moved
+      : line;
   }
   if (unit) {
     const id = unitFromOlderRelease(unit, units);
@@ -428,7 +469,13 @@ function parseTexts(
   // Flatten locale-aware units for parse-ingredient library
   const flatUnits = flattenForLibrary(units);
   const multiWordUnits = collectMultiWordUnits(units);
-  const parse = (text: string) => parseLine(text, flatUnits, multiWordUnits);
+  // Read only where a line holds a size's letters: the map's spellings take a while to fold.
+  const sizes = lines.some((text) =>
+    [...SIZE_WORDS].some((word) => text.toLowerCase().includes(word))
+  )
+    ? sizesOutside(units)
+    : [];
+  const parse = (text: string) => parseLine(text, flatUnits, multiWordUnits, sizes);
   // A map that spells a unit "x" reads "2 x" as that unit.
   const multiplier =
     !older && !["x", "×"].some((sign) => Object.hasOwn(units, normalizeUnit(sign, units)));
@@ -563,7 +610,8 @@ function amountOf(token: string, parse: (line: string) => Ingredient[]): number 
 function parseLine(
   text: string,
   flatUnits: FlatUnitsMap,
-  multiWordUnits: readonly MultiWordUnit[]
+  multiWordUnits: readonly MultiWordUnit[],
+  sizes: readonly string[]
 ): Ingredient[] {
   // Normalize comma decimals to periods (European format => US format)
   const normalizedLine = withDecimalPoints(text).replace(SLASH_NUMBERS, slashRange);
@@ -572,6 +620,7 @@ function parseLine(
   // Parse with flattened units
   const parsed = parseIngredient(collapsed.line, {
     additionalUOMs: collapsed.units,
+    ignoreUOMs: sizes,
   });
   const restored = collapsed.unitText ? restoreUnitText(parsed, collapsed.unitText) : parsed;
 

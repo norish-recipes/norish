@@ -290,8 +290,8 @@ const ESTIMATED_SHARE = 0.1;
 /**
  * The units counted in pieces besides the unit table's own: a garlic's
  * clove, a bread's slice, a chunk (which "stuk" was stored as before it
- * named a piece). A size word a parser stores as a unit ("2 large eggs") is
- * one too, by the ingredient words' sizes: one egg, whatever its size.
+ * named a piece). A size word stored as a unit (an administrator's unit
+ * "large", an import's "groß") is one too, by the ingredient words' sizes.
  */
 const PIECE_UNITS = new Set(["clove", "cloves", "slice", "slices", "chunk", "chunks"]);
 
