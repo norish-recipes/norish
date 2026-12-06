@@ -671,25 +671,30 @@ export function sameFood(
   return keysOf(b).some((key) => keysOfA.has(key));
 }
 
+/** What may directly follow a size word: closing punctuation. A word that goes on is no size. */
+const AFTER_SIZE = /^[,.;:)]/;
+
 /**
- * The size word a unitless, counted line starts with, as written, and the rest of its name after
- * the whitespace: shown like a unit, never stored as one. Null where the name's first token is
- * not a size word alone ("large," and "large-ish" are not), or no rules yet.
+ * The size word a name starts with, as written, and the rest of the name: shown like a unit, never
+ * stored as one. `joined` says the rest follows with no space ("large, eggs"). Null for a heading,
+ * a first word that is no size ("largest", "large-ish", "large's"), or no rules yet.
  */
 export function sizeOfLine(
-  line: { amount: number | null; unit: string | null; name: string | null | undefined },
+  name: string | null | undefined,
   rules: Pick<SpellingRules, "sizes"> | null | undefined
-): { size: string; rest: string } | null {
-  if (!rules || line.amount == null || line.unit || !line.name || isHeadingText(line.name)) {
-    return null;
-  }
+): { size: string; rest: string; joined: boolean } | null {
+  if (!rules || !name || isHeadingText(name)) return null;
 
-  const name = line.name.trim();
-  const gap = name.search(/\s/);
-  const size = gap < 0 ? name : name.slice(0, gap);
-  const rest = gap < 0 ? "" : name.slice(gap).trim();
+  const text = name.trimStart();
+  const size = /^[\p{L}\p{M}\p{N}]+/u.exec(text)?.[0];
 
-  if (!size || !/^[\p{L}\p{M}\p{N}]+$/u.test(size) || !rules.sizes.has(foldName(size))) return null;
+  if (!size || !rules.sizes.has(foldName(size))) return null;
 
-  return { size, rest };
+  const after = text.slice(size.length);
+  const rest = after.trimStart().trimEnd();
+  const joined = rest !== "" && rest.length === after.trimEnd().length;
+
+  if (joined && !AFTER_SIZE.test(rest)) return null;
+
+  return { size, rest, joined };
 }
