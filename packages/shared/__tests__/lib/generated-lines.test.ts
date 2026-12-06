@@ -16,10 +16,12 @@ import { formatUnit, normalizeUnit } from "@norish/shared/lib/unit-localization"
 import {
   FOODS,
   generateLists,
+  generateSizeTexts,
   generateStored,
   generateTexts,
   lineJson,
   parse,
+  SIZE_WORDS,
   TYPED_ZERO,
 } from "./generated-lines";
 
@@ -28,7 +30,7 @@ import {
 const SNAPSHOT = "./generated-lines.snapshot.jsonl";
 
 const units = defaultUnits as UnitsMap;
-const texts = generateTexts();
+const texts = [...generateTexts(), ...generateSizeTexts()];
 const stored = generateStored();
 const groceryCache = new Map<string, ReturnType<typeof parseGroceryLine>>();
 const parseGrocery = (text: string) =>
@@ -42,6 +44,16 @@ const out = stored.map((line) => ({ line, out: fromOlderRelease(line, units) }))
 
 const json = (value: unknown) => JSON.stringify(value);
 const isUnitWord = (word: string) => Object.hasOwn(units, normalizeUnit(word, units));
+const isSizeWord = (word: string | null | undefined) =>
+  SIZE_WORDS.includes(word?.toLowerCase() ?? "");
+/** A size word right after a line's leading amount or range, before more words. */
+const SIZE_AFTER_AMOUNT = new RegExp(
+  `^\\d[\\d.,/]*(?:(?:\\s*-\\s*|\\s+bis\\s+)\\d[\\d.,/]*)?\\s*(${[...SIZE_WORDS]
+    .sort((a, b) => b.length - a.length)
+    .map((word) => word.replace(".", "\\."))
+    .join("|")})(?=\\s+\\S)`,
+  "i"
+);
 /** A range's remnant at the front of a stored name ("-1,500 g", "bis 2 EL") and its number. */
 const REMNANT = new RegExp(
   `^(?:[-–—~−‐〜]|(?:${Object.values(RANGE_WORDS_BY_LANGUAGE).flat().join("|")})\\s)\\s*(\\d+(?:[.,]\\d+)?)`,
@@ -60,7 +72,7 @@ describe("generated lines", () => {
   });
 
   it("generates the same lines on every call", () => {
-    expect(generateTexts()).toEqual(texts);
+    expect([...generateTexts(), ...generateSizeTexts()]).toEqual(texts);
     expect(generateStored()).toEqual(stored);
   });
 
@@ -99,6 +111,43 @@ describe("generated lines", () => {
     expect(failures).toEqual([]);
   });
 
+  it("a size word is never a unit unless the map defines it", () => {
+    const withSizes: UnitsMap = {
+      ...units,
+      size: {
+        short: [{ locale: "en", name: "size" }],
+        plural: [{ locale: "en", name: "sizes" }],
+        alternates: SIZE_WORDS,
+      },
+    };
+    const failures: string[] = [];
+    let sized = 0;
+
+    for (const { text, line, grocery } of read) {
+      const size = SIZE_AFTER_AMOUNT.exec(text)?.[1];
+
+      for (const parsed of [line, grocery]) {
+        // As written, in the name ("2 Large eggs" is 2 "Large eggs"), or a map unit's first word.
+        const inName =
+          parsed?.name.startsWith(size ?? "") || Object.hasOwn(units, parsed?.unit ?? "");
+
+        if (isSizeWord(parsed?.unit) || !inName) {
+          failures.push(`${json(text)} -> ${lineJson(parsed)}`);
+        }
+      }
+      if (!size) continue;
+      sized++;
+      // A map that spells the word reads it as its unit.
+      const spelled = parseIngredientLine(text, withSizes);
+
+      if (isSizeWord(spelled?.name.split(/\s+/)[0])) {
+        failures.push(`${json(text)} with the word in the map -> ${lineJson(spelled)}`);
+      }
+    }
+    expect(sized).toBeGreaterThan(30);
+    expect(failures).toEqual([]);
+  });
+
   it('reads "c. de café" as a cup, not a teaspoon', () => {
     const cafe = read.filter(({ text }) => /\d c\. de café/.test(text));
 
@@ -115,10 +164,18 @@ describe("generated lines", () => {
         const upper = remnant == null ? null : Number(remnant.replace(",", "."));
         const recovered = after.amountMax != null && line.amountMax == null;
 
+        // A size unit ("Large") opens the name as stored, unless a map unit then starts it.
+        const sizeMoved =
+          isSizeWord(line.unit) &&
+          after.unit === null &&
+          after.name === `${line.unit} ${line.name}`;
+
         return (
           String(after.amount) !== String(line.amount) ||
           (recovered && (after.amountMax !== upper || !(upper! > Number(line.amount)))) ||
-          (after.unit !== line.unit && !Object.hasOwn(units, after.unit ?? "")) ||
+          (after.unit !== line.unit && !Object.hasOwn(units, after.unit ?? "") && !sizeMoved) ||
+          (isSizeWord(line.unit) && (after.amountMax ?? null) !== (line.amountMax ?? null)) ||
+          (isSizeWord(after.unit) && after.unit === line.unit) ||
           json(fromOlderRelease(after, units)) !== json(after)
         );
       })

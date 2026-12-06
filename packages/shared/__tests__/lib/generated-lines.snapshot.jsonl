@@ -154,15 +154,19 @@
 ["1 EL Mehl",[1,null,"tablespoon","Mehl"],[1,"tablespoon","Mehl"]]
 ["1 EL Öl (oder Butter)",[1,null,"tablespoon","Öl (oder Butter)"],[1,"tablespoon","Öl (oder Butter)"]]
 ["1 Fl. Wein",[1,null,"bottle","Wein"],[1,"bottle","Wein"]]
+["1 LARGE egg",[1,null,null,"LARGE egg"],[1,null,"LARGE egg"]]
 ["1 Teig:",[1,null,null,"Teig:"],[1,null,"Teig:"]]
 ["1 a 2 g Mehl",[1,2,"gram","Mehl"],[2,"gram","Mehl"]]
 ["1 až 2 až 3 EL Öl",[1,null,null,"až 2 až 3 EL Öl"],[1,null,"až 2 až 3 EL Öl"]]
 ["1 bij het serveren flour",[1,null,"to_serve","flour"],[1,"to_serve","flour"]]
 ["1 bis 1,500 EL Öl",[1,1.5,"tablespoon","Öl"],[1.5,"tablespoon","Öl"]]
 ["1 bis 2 EL Öl",[1,2,"tablespoon","Öl"],[2,"tablespoon","Öl"]]
+["1 bis 2 Md. splash milk",[1,2,null,"Md. splash milk"],[2,null,"Md. splash milk"]]
+["1 bis 2 Med. tbsp oil",[1,2,null,"Med. tbsp oil"],[2,null,"Med. tbsp oil"]]
 ["1 bis 2 X Dose Tomaten",[1,2,null,"X Dose Tomaten"],[2,null,"X Dose Tomaten"]]
 ["1 bis 2 X Ö",[1,2,null,"Ö"],[2,null,"Ö"]]
 ["1 bis 2 bis 3 EL Öl",[1,null,null,"bis 2 bis 3 EL Öl"],[1,null,"bis 2 bis 3 EL Öl"]]
+["1 bis 2 med. pinch salt",[1,2,null,"med. pinch salt"],[2,null,"med. pinch salt"]]
 ["1 bis 2 x -large eggs",[1,2,null,"x -large eggs"],[2,null,"x -large eggs"]]
 ["1 bis 2 x ст. л. масла",[1,2,null,"x ст. л. масла"],[2,null,"x ст. л. масла"]]
 ["1 bis 2 × #",[1,null,null,"bis 2 × #"],[1,null,"bis 2 × #"]]
@@ -205,13 +209,16 @@
 ["1 kleine Zwiebel",[1,null,null,"kleine Zwiebel"],[1,null,"kleine Zwiebel"]]
 ["1 kolber sukker",[1,null,"ear","sukker"],[1,"ear","sukker"]]
 ["1 kpl. flour",[1,null,"piece","flour"],[1,"piece","flour"]]
+["1 large pinch salt",[1,null,"generous_pinch","salt"],[1,"generous_pinch","salt"]]
 ["1 liten skvett sukker",[1,null,"small_splash","sukker"],[1,"small_splash","sukker"]]
+["1 medium-large onion",[1,null,null,"medium-large onion"],[1,null,"medium-large onion"]]
 ["1 or 2 eggs",[1,2,null,"eggs"],[2,null,"eggs"]]
 ["1 or 2 or 3 EL Öl",[1,null,null,"or 2 or 3 EL Öl"],[1,null,"or 2 or 3 EL Öl"]]
 ["1 til 2 g Mehl",[1,2,"gram","Mehl"],[2,"gram","Mehl"]]
 ["1 til 2 til 3 EL Öl",[1,null,null,"til 2 til 3 EL Öl"],[1,null,"til 2 til 3 EL Öl"]]
 ["1 to 2 g Mehl",[1,2,"gram","Mehl"],[2,"gram","Mehl"]]
 ["1 to 2 to 3 EL Öl",[1,null,null,"to 2 to 3 EL Öl"],[1,null,"to 2 to 3 EL Öl"]]
+["1 x-large egg",[1,null,null,"x-large egg"],[1,null,"x-large egg"]]
 ["1 ~ 1,500 g Mehl",[1,1.5,"gram","Mehl"],[1.5,"gram","Mehl"]]
 ["1 ~ 2 ~ 3 EL Öl",[1,null,null,"~ 2 ~ 3 EL Öl"],[1,null,"~ 2 ~ 3 EL Öl"]]
 ["1 à 2 eggs",[1,2,null,"eggs"],[2,null,"eggs"]]
@@ -229,6 +236,11 @@
 ["1,000 - 1,500 eggs",[1,1.5,null,"eggs"],[1.5,null,"eggs"]]
 ["1,000 - 2 g Mehl",[1,2,"gram","Mehl"],[2,"gram","Mehl"]]
 ["1,000 EL Mehl",[1,null,"tablespoon","Mehl"],[1,"tablespoon","Mehl"]]
+["1,000 Md tbsp oil",[1,null,null,"Md tbsp oil"],[1,null,"Md tbsp oil"]]
+["1,000 Med Eier",[1,null,null,"Med Eier"],[1,null,"Med Eier"]]
+["1,000 Medium cans tomatoes",[1,null,null,"Medium cans tomatoes"],[1,null,"Medium cans tomatoes"]]
+["1,000 Medium eggs",[1,null,null,"Medium eggs"],[1,null,"Medium eggs"]]
+["1,000 Sm. eggs",[1,null,null,"Sm. eggs"],[1,null,"Sm. eggs"]]
 ["1,000 a 2 g Mehl",[1,2,"gram","Mehl"],[2,"gram","Mehl"]]
 ["1,000 anillas flour",[1,null,"ring","flour"],[1,"ring","flour"]]
 ["1,000 až 2 g Mehl",[1,2,"gram","Mehl"],[2,"gram","Mehl"]]
@@ -241,9 +253,17 @@
 ["1,000 fluid ounces flour",[1,null,"fluid_ounce","flour"],[1,"fluid_ounce","flour"]]
 ["1,000 g Mehl",[1000,null,"gram","Mehl"],[1000,"gram","Mehl"]]
 ["1,000 kg Mehl",[1,null,"kilogram","Mehl"],[1,"kilogram","Mehl"]]
+["1,000 lg onion, chopped",[1,null,null,"lg onion, chopped"],[1,null,"lg onion, chopped"]]
 ["1,000 matsked flour",[1,null,"tablespoon","flour"],[1,"tablespoon","flour"]]
+["1,000 md eggs",[1,null,null,"md eggs"],[1,null,"md eggs"]]
+["1,000 md. cans tomatoes",[1,null,null,"md. cans tomatoes"],[1,null,"md. cans tomatoes"]]
+["1,000 med (15 oz) can tomatoes",[1,null,null,"med (15 oz) can tomatoes"],[1,null,"med (15 oz) can tomatoes"]]
+["1,000 med. pinch salt",[1,null,null,"med. pinch salt"],[1,null,"med. pinch salt"]]
 ["1,000 or 1,500 g Mehl",[1000,1500,"gram","Mehl"],[1500,"gram","Mehl"]]
 ["1,000 scodelle flour",[1,null,"bowl","flour"],[1,"bowl","flour"]]
+["1,000 sm onion, chopped",[1,null,null,"sm onion, chopped"],[1,null,"sm onion, chopped"]]
+["1,000 sm. Eier",[1,null,null,"sm. Eier"],[1,null,"sm. Eier"]]
+["1,000 small eggs",[1,null,null,"small eggs"],[1,null,"small eggs"]]
 ["1,000 tai 1,500 eggs",[1,1.5,null,"eggs"],[1.5,null,"eggs"]]
 ["1,000 tai 1,500 g Mehl",[1000,1500,"gram","Mehl"],[1500,"gram","Mehl"]]
 ["1,000 til 2 g Mehl",[1,2,"gram","Mehl"],[2,"gram","Mehl"]]
@@ -312,6 +332,13 @@
 ["1,250 щіпка борошно",[1.25,null,"pinch","борошно"],[1.25,"pinch","борошно"]]
 ["1,250g flour",[1250,null,"gram","flour"],[1250,"gram","flour"]]
 ["1,5 EL Mehl",[1.5,null,"tablespoon","Mehl"],[1.5,"tablespoon","Mehl"]]
+["1,5 Large Eier",[1.5,null,null,"Large Eier"],[1.5,null,"Large Eier"]]
+["1,5 Lg. tbsp oil",[1.5,null,null,"Lg. tbsp oil"],[1.5,null,"Lg. tbsp oil"]]
+["1,5 Md eggs",[1.5,null,null,"Md eggs"],[1.5,null,"Md eggs"]]
+["1,5 Med. onion, chopped",[1.5,null,null,"Med. onion, chopped"],[1.5,null,"Med. onion, chopped"]]
+["1,5 Sm splash milk",[1.5,null,null,"Sm splash milk"],[1.5,null,"Sm splash milk"]]
+["1,5 Sm. eggs",[1.5,null,null,"Sm. eggs"],[1.5,null,"Sm. eggs"]]
+["1,5 Small onion, chopped",[1.5,null,null,"Small onion, chopped"],[1.5,null,"Small onion, chopped"]]
 ["1,5 X c. à s. huile",[1.5,null,null,"X c. à s. huile"],[1.5,null,"X c. à s. huile"]]
 ["1,5 barattoli flour",[1.5,null,"jar","flour"],[1.5,"jar","flour"]]
 ["1,5 barras harina",[1.5,null,"stick","harina"],[1.5,"stick","harina"]]
@@ -327,8 +354,12 @@
 ["1,5 g Mehl",[1.5,null,"gram","Mehl"],[1.5,"gram","Mehl"]]
 ["1,5 kg Mehl",[1.5,null,"kilogram","Mehl"],[1.5,"kilogram","Mehl"]]
 ["1,5 kulhoa sokeri",[1.5,null,"bowl","sokeri"],[1.5,"bowl","sokeri"]]
+["1,5 large onion, chopped",[1.5,null,null,"large onion, chopped"],[1.5,null,"large onion, chopped"]]
+["1,5 lg onion, chopped",[1.5,null,null,"lg onion, chopped"],[1.5,null,"lg onion, chopped"]]
+["1,5 med. (15 oz) can tomatoes",[1.5,null,null,"med. (15 oz) can tomatoes"],[1.5,null,"med. (15 oz) can tomatoes"]]
 ["1,5 nakrętki mąka",[1.5,null,"capful","mąka"],[1.5,"capful","mąka"]]
 ["1,5 q.b. zucchero",[1.5,null,"to_taste","zucchero"],[1.5,"to_taste","zucchero"]]
+["1,5 small Eier",[1.5,null,null,"small Eier"],[1.5,null,"small Eier"]]
 ["1,5 x .",[1.5,null,null,"x ."],[1.5,null,"x ."]]
 ["1,5 x g Mehl",[1.5,null,null,"x g Mehl"],[1.5,null,"x g Mehl"]]
 ["1,5 x szt. jajka",[1.5,null,null,"x szt. jajka"],[1.5,null,"x szt. jajka"]]
@@ -343,7 +374,7 @@
 ["1,5 طناجر طحين",[1.5,null,"pot","طحين"],[1.5,"pot","طحين"]]
 ["1,5X 400 g tins",[1.5,null,null,"X 400 g tins"],[1.5,null,"X 400 g tins"]]
 ["1,5X L eggs",[1.5,null,null,"X L eggs"],[1.5,null,"X L eggs"]]
-["1,5X Large egg",[1.5,null,null,"X Large egg"],[1.5,null,"X Large egg"]]
+["1,5X Large egg",[1.5,null,null,"Large egg"],[1.5,null,"Large egg"]]
 ["1,5X T-bone steaks",[1.5,null,null,"T-bone steaks"],[1.5,null,"T-bone steaks"]]
 ["1,5X cs aceite",[1.5,null,null,"X cs aceite"],[1.5,null,"X cs aceite"]]
 ["1,5X el bloem",[1.5,null,null,"X el bloem"],[1.5,null,"X el bloem"]]
@@ -412,6 +443,8 @@
 ["1.125 رأس سكين طحين",[1.125,null,"knife_tip","طحين"],[1.125,"knife_tip","طحين"]]
 ["1.125g flour",[1.125,null,"gram","flour"],[1.125,"gram","flour"]]
 ["1/2 EL Mehl",[0.5,null,"tablespoon","Mehl"],[0.5,"tablespoon","Mehl"]]
+["1/2 Lg pinch salt",[0.5,null,null,"Lg pinch salt"],[0.5,null,"Lg pinch salt"]]
+["1/2 Small pinch salt",[0.5,null,null,"Small pinch salt"],[0.5,null,"Small pinch salt"]]
 ["1/2 X 2",[0.5,null,null,"X 2"],[0.5,null,"X 2"]]
 ["1/2 X Eier",[0.5,null,null,"Eier"],[0.5,null,"Eier"]]
 ["1/2 X L, eggs",[0.5,null,null,"X L, eggs"],[0.5,null,"X L, eggs"]]
@@ -441,10 +474,15 @@
 ["1/2 jato açúcar",[0.5,null,"splash","açúcar"],[0.5,"splash","açúcar"]]
 ["1/2 kauhallista sokeri",[0.5,null,"scoop","sokeri"],[0.5,"scoop","sokeri"]]
 ["1/2 kg Mehl",[0.5,null,"kilogram","Mehl"],[0.5,"kilogram","Mehl"]]
+["1/2 lg (15 oz) can tomatoes",[0.5,null,null,"lg (15 oz) can tomatoes"],[0.5,null,"lg (15 oz) can tomatoes"]]
+["1/2 md cans tomatoes",[0.5,null,null,"md cans tomatoes"],[0.5,null,"md cans tomatoes"]]
+["1/2 med splash milk",[0.5,null,null,"med splash milk"],[0.5,null,"med splash milk"]]
+["1/2 medium eggs",[0.5,null,null,"medium eggs"],[0.5,null,"medium eggs"]]
 ["1/2 n.b. flour",[0.5,null,"to_taste","flour"],[0.5,"to_taste","flour"]]
 ["1/2 onzas harina",[0.5,null,"ounce","harina"],[0.5,"ounce","harina"]]
 ["1/2 pientä lorausta sokeri",[0.5,null,"small_splash","sokeri"],[0.5,"small_splash","sokeri"]]
 ["1/2 quilos flour",[0.5,null,"kilogram","flour"],[0.5,"kilogram","flour"]]
+["1/2 sm splash milk",[0.5,null,null,"sm splash milk"],[0.5,null,"sm splash milk"]]
 ["1/2 til 1 g Mehl",[0.5,1,"gram","Mehl"],[1,"gram","Mehl"]]
 ["1/2 till 1 g Mehl",[0.5,1,"gram","Mehl"],[1,"gram","Mehl"]]
 ["1/2 till servering socker",[0.5,null,"to_serve","socker"],[0.5,"to_serve","socker"]]
@@ -472,7 +510,7 @@
 ["1/2X 300",[0.5,null,null,"X 300"],[0.5,null,"X 300"]]
 ["1/2X c. s. huile",[0.5,null,null,"X c. s. huile"],[0.5,null,"X c. s. huile"]]
 ["1/2g flour",[0.5,null,"gram","flour"],[0.5,"gram","flour"]]
-["1/2× Large egg",[0.5,null,null,"× Large egg"],[0.5,null,"× Large egg"]]
+["1/2× Large egg",[0.5,null,null,"Large egg"],[0.5,null,"Large egg"]]
 ["1/2× c. à s. huile",[0.5,null,null,"× c. à s. huile"],[0.5,null,"× c. à s. huile"]]
 ["1/2—1 g Mehl",[0.5,1,"gram","Mehl"],[1,"gram","Mehl"]]
 ["1/2〜1 g Mehl",[0.5,1,"gram","Mehl"],[1,"gram","Mehl"]]
@@ -577,6 +615,12 @@
 ["2 EL (gehäuft) Mehl",[2,null,"tablespoon","(gehäuft) Mehl"],[2,"tablespoon","(gehäuft) Mehl"]]
 ["2 EL Mehl",[2,null,"tablespoon","Mehl"],[2,"tablespoon","Mehl"]]
 ["2 Eier (Größe M)",[2,null,null,"Eier (Größe M)"],[2,null,"Eier (Größe M)"]]
+["2 Large pinch salt",[2,null,"generous_pinch","salt"],[2,"generous_pinch","salt"]]
+["2 Lg Eier",[2,null,null,"Lg Eier"],[2,null,"Lg Eier"]]
+["2 Lg. Eier",[2,null,null,"Lg. Eier"],[2,null,"Lg. Eier"]]
+["2 Md. (15 oz) can tomatoes",[2,null,null,"Md. (15 oz) can tomatoes"],[2,null,"Md. (15 oz) can tomatoes"]]
+["2 Md. splash milk",[2,null,null,"Md. splash milk"],[2,null,"Md. splash milk"]]
+["2 Med. pinch salt",[2,null,null,"Med. pinch salt"],[2,null,"Med. pinch salt"]]
 ["2 X /",[2,null,null,"X /"],[2,null,"X /"]]
 ["2 X EL Öl",[2,null,null,"X EL Öl"],[2,null,"X EL Öl"]]
 ["2 X M Eier",[2,null,null,"X M Eier"],[2,null,"X M Eier"]]
@@ -594,10 +638,15 @@
 ["2 fl. oz. bourbon",[2,null,"fluid_ounce","bourbon"],[2,"fluid_ounce","bourbon"]]
 ["2 g Mehl",[2,null,"gram","Mehl"],[2,"gram","Mehl"]]
 ["2 kg Mehl",[2,null,"kilogram","Mehl"],[2,"kilogram","Mehl"]]
+["2 large",[2,null,null,"large"],[2,null,"large"]]
+["2 lg. eggs",[2,null,null,"lg. eggs"],[2,null,"lg. eggs"]]
 ["2 libbre zucchero",[2,null,"pound","zucchero"],[2,"pound","zucchero"]]
 ["2 lt Wasser",[2,null,null,"lt Wasser"],[2,null,"lt Wasser"]]
+["2 md. tbsp oil",[2,null,null,"md. tbsp oil"],[2,null,"md. tbsp oil"]]
 ["2 or 1 g Mehl",[2,null,"gram","Mehl"],[2,"gram","Mehl"]]
 ["2 pour servir farine",[2,null,"to_serve","farine"],[2,"to_serve","farine"]]
+["2 sm. splash milk",[2,null,null,"sm. splash milk"],[2,null,"sm. splash milk"]]
+["2 small splashes milk",[2,null,"small_splash","milk"],[2,"small_splash","milk"]]
 ["2 tai 1 g Mehl",[2,null,null,"tai 1 g Mehl"],[2,null,"tai 1 g Mehl"]]
 ["2 to 1 g Mehl",[2,null,"gram","Mehl"],[2,"gram","Mehl"]]
 ["2 tot 1 g Mehl",[2,null,null,"tot 1 g Mehl"],[2,null,"tot 1 g Mehl"]]
@@ -606,10 +655,17 @@
 ["2 x /",[2,null,null,"x /"],[2,null,"x /"]]
 ["2 x 2",[2,null,null,"x 2"],[2,null,"x 2"]]
 ["2 x L, eggs",[2,null,null,"x L, eggs"],[2,null,"x L, eggs"]]
+["2 x Lg Eier",[2,null,null,"Lg Eier"],[2,null,"Lg Eier"]]
 ["2 x Liter Wasser",[2,null,null,"x Liter Wasser"],[2,null,"x Liter Wasser"]]
+["2 x Md splash milk",[2,null,null,"Md splash milk"],[2,null,"Md splash milk"]]
 ["2 x S eggs",[2,null,null,"S eggs"],[2,null,"S eggs"]]
+["2 x Sm eggs",[2,null,null,"Sm eggs"],[2,null,"Sm eggs"]]
 ["2 x a 200 g tomate",[2,null,null,"x a 200 g tomate"],[2,null,"x a 200 g tomate"]]
 ["2 x c. s. huile",[2,null,null,"x c. s. huile"],[2,null,"x c. s. huile"]]
+["2 x large cans tomatoes",[2,null,null,"large cans tomatoes"],[2,null,"large cans tomatoes"]]
+["2 x lg. pinch salt",[2,null,null,"lg. pinch salt"],[2,null,"lg. pinch salt"]]
+["2 x med splash milk",[2,null,null,"med splash milk"],[2,null,"med splash milk"]]
+["2 x sm. (15 oz) can tomatoes",[2,null,null,"sm. (15 oz) can tomatoes"],[2,null,"sm. (15 oz) can tomatoes"]]
 ["2 x à 200 g Schokolade",[2,null,null,"x à 200 g Schokolade"],[2,null,"x à 200 g Schokolade"]]
 ["2 ½ EL Mehl",[2.5,null,"tablespoon","Mehl"],[2.5,"tablespoon","Mehl"]]
 ["2 ½ dl. flour",[2.5,null,"deciliter","flour"],[2.5,"deciliter","flour"]]
@@ -640,9 +696,19 @@
 ["2 〜 1 g Mehl",[2,null,null,"〜 1 g Mehl"],[2,null,"〜 1 g Mehl"]]
 ["2 〜1 g Mehl",[2,null,null,"〜1 g Mehl"],[2,null,"〜1 g Mehl"]]
 ["2-1 EL Öl",[2,null,"tablespoon","Öl"],[2,"tablespoon","Öl"]]
+["2-3 Large tbsp oil",[2,3,null,"Large tbsp oil"],[3,null,"Large tbsp oil"]]
+["2-3 Lg. cans tomatoes",[2,3,null,"Lg. cans tomatoes"],[3,null,"Lg. cans tomatoes"]]
+["2-3 Sm splash milk",[2,3,null,"Sm splash milk"],[3,null,"Sm splash milk"]]
+["2-3 Sm. splash milk",[2,3,null,"Sm. splash milk"],[3,null,"Sm. splash milk"]]
+["2-3 Small onion, chopped",[2,3,null,"Small onion, chopped"],[3,null,"Small onion, chopped"]]
 ["2-3 X #",[2,3,null,"X #"],[3,null,"X #"]]
 ["2-3 X -large eggs",[2,3,null,"X -large eggs"],[3,null,"X -large eggs"]]
 ["2-3 X eggs",[2,3,null,"eggs"],[3,null,"eggs"]]
+["2-3 large tbsp oil",[2,3,null,"large tbsp oil"],[3,null,"large tbsp oil"]]
+["2-3 md tbsp oil",[2,3,null,"md tbsp oil"],[3,null,"md tbsp oil"]]
+["2-3 medium (15 oz) can tomatoes",[2,3,null,"medium (15 oz) can tomatoes"],[3,null,"medium (15 oz) can tomatoes"]]
+["2-3 medium Eier",[2,3,null,"medium Eier"],[3,null,"medium Eier"]]
+["2-3 sm tbsp oil",[2,3,null,"sm tbsp oil"],[3,null,"sm tbsp oil"]]
 ["2-3 x 400 g tins",[2,3,null,"x 400 g tins"],[3,null,"x 400 g tins"]]
 ["2-3 x M Eier",[2,3,null,"x M Eier"],[3,null,"x M Eier"]]
 ["2-3 x c. c. sel",[2,3,null,"x c. c. sel"],[3,null,"x c. c. sel"]]
@@ -654,17 +720,18 @@
 ["2-3 × Dose Tomaten",[2,3,null,"× Dose Tomaten"],[3,null,"× Dose Tomaten"]]
 ["2-3 × x2",[2,3,null,"x2"],[3,null,"x2"]]
 ["2-3X éclair",[2,3,null,"éclair"],[3,null,"éclair"]]
+["2-3large eggs",[2,3,null,"large eggs"],[3,null,"large eggs"]]
 ["2-3x #",[2,3,null,"x #"],[3,null,"x #"]]
 ["2-3x EL Öl",[2,3,null,"x EL Öl"],[3,null,"x EL Öl"]]
 ["2-3x L eggs",[2,3,null,"x L eggs"],[3,null,"x L eggs"]]
 ["2-3x g",[2,3,null,"g"],[3,null,"g"]]
-["2-3x large eggs",[2,3,null,"x large eggs"],[3,null,"x large eggs"]]
+["2-3x large eggs",[2,3,null,"large eggs"],[3,null,"large eggs"]]
 ["2-3x Ö",[2,3,null,"Ö"],[3,null,"Ö"]]
 ["2-3× M Eier",[2,3,null,"× M Eier"],[3,null,"× M Eier"]]
 ["2-3× T-bone steaks",[2,3,null,"T-bone steaks"],[3,null,"T-bone steaks"]]
 ["2-3× c. de café sucre",[2,3,null,"× c. de café sucre"],[3,null,"× c. de café sucre"]]
 ["2-3× c. s. huile",[2,3,null,"× c. s. huile"],[3,null,"× c. s. huile"]]
-["2-3× large eggs",[2,3,null,"× large eggs"],[3,null,"× large eggs"]]
+["2-3× large eggs",[2,3,null,"large eggs"],[3,null,"large eggs"]]
 ["2-3× szt. jajka",[2,3,null,"× szt. jajka"],[3,null,"× szt. jajka"]]
 ["2.5 EL Mehl",[2.5,null,"tablespoon","Mehl"],[2.5,"tablespoon","Mehl"]]
 ["2.5 eggs",[2.5,null,null,"eggs"],[2.5,null,"eggs"]]
@@ -693,12 +760,13 @@
 ["236.588 чайных ложек flour",[236.588,null,"teaspoon","flour"],[236.588,"teaspoon","flour"]]
 ["236.588g flour",[236.588,null,"gram","flour"],[236.588,"gram","flour"]]
 ["2X S eggs",[2,null,null,"S eggs"],[2,null,"S eggs"]]
-["2X large eggs",[2,null,null,"X large eggs"],[2,null,"X large eggs"]]
+["2X large eggs",[2,null,null,"large eggs"],[2,null,"large eggs"]]
 ["2X ü",[2,null,null,"ü"],[2,null,"ü"]]
 ["2g flour",[2,null,"gram","flour"],[2,"gram","flour"]]
+["2large eggs",[2,null,null,"large eggs"],[2,null,"large eggs"]]
 ["2x 300",[2,null,null,"x 300"],[2,null,"x 300"]]
 ["2x 400 g tins",[2,null,null,"x 400 g tins"],[2,null,"x 400 g tins"]]
-["2x Large egg",[2,null,null,"x Large egg"],[2,null,"x Large egg"]]
+["2x Large egg",[2,null,null,"Large egg"],[2,null,"Large egg"]]
 ["2x T-bone steaks",[2,null,null,"T-bone steaks"],[2,null,"T-bone steaks"]]
 ["2x eggs",[2,null,null,"eggs"],[2,null,"eggs"]]
 ["2x ml Wasser",[2,null,null,"x ml Wasser"],[2,null,"x ml Wasser"]]
@@ -707,6 +775,12 @@
 ["2~1 eggs",[2,null,null,"~1 eggs"],[2,null,"~1 eggs"]]
 ["2× 300",[2,null,null,"× 300"],[2,null,"× 300"]]
 ["2× Eier",[2,null,null,"Eier"],[2,null,"Eier"]]
+["2× Med onion, chopped",[2,null,null,"Med onion, chopped"],[2,null,"Med onion, chopped"]]
+["2× Med splash milk",[2,null,null,"Med splash milk"],[2,null,"Med splash milk"]]
+["2× Medium (15 oz) can tomatoes",[2,null,null,"Medium (15 oz) can tomatoes"],[2,null,"Medium (15 oz) can tomatoes"]]
+["2× lg. (15 oz) can tomatoes",[2,null,null,"lg. (15 oz) can tomatoes"],[2,null,"lg. (15 oz) can tomatoes"]]
+["2× md. onion, chopped",[2,null,null,"md. onion, chopped"],[2,null,"md. onion, chopped"]]
+["2× small eggs",[2,null,null,"small eggs"],[2,null,"small eggs"]]
 ["2× Ö",[2,null,null,"Ö"],[2,null,"Ö"]]
 ["2× ст. л. масла",[2,null,null,"× ст. л. масла"],[2,null,"× ст. л. масла"]]
 ["3 (2 cm) Scheiben Brot",[3,null,"slice","(2 cm) Brot"],[3,"slice","(2 cm) Brot"]]
@@ -763,6 +837,7 @@
 ["For the sauce:",[null,null,null,"# For the sauce"],[null,null,"For the sauce:"]]
 ["Für den Teig:",[null,null,null,"# Für den Teig"],[null,null,"Für den Teig:"]]
 ["INGREDIENTI per 12 persone:",[null,null,null,"# INGREDIENTI per 12 persone"],[null,null,"INGREDIENTI per 12 persone:"]]
+["Large eggs:",[null,null,null,"# Large eggs"],[null,null,"Large eggs:"]]
 ["Mehl 200 g",[200,null,"gram","Mehl"],[200,"gram","Mehl"]]
 ["Per decorare:",[null,null,null,"# Per decorare"],[null,null,"Per decorare:"]]
 ["Pour la sauce",[null,null,null,"Pour la sauce"],[null,null,"Pour la sauce"]]
@@ -774,7 +849,9 @@
 ["Teig 2:",[null,null,null,"# Teig 2"],[null,null,"Teig 2:"]]
 ["Topping:",[null,null,null,"# Topping"],[null,null,"Topping:"]]
 ["Voor de saus:",[null,null,null,"# Voor de saus"],[null,null,"Voor de saus:"]]
+["eggs 2 large",[2,null,null,"eggs large"],[2,null,"eggs large"]]
 ["farina 00",[null,null,null,"farina 00"],[null,null,"farina 00"]]
+["large eggs",[null,null,null,"large eggs"],[null,null,"large eggs"]]
 ["n. B. Salz",[null,null,"to_taste","Salz"],[null,"to_taste","Salz"]]
 ["patate 400 g lesse",[400,null,"gram","patate lesse"],[400,"gram","patate lesse"]]
 ["salt to taste",[null,null,null,"salt to taste"],[null,null,"salt to taste"]]
@@ -891,6 +968,7 @@
 {"stored":{"amount":0.5,"unit":null,"name":"tot 2 el bloem"},"read":{"amount":0.5,"unit":"tablespoon","name":"bloem","amountMax":2}}
 {"stored":{"amount":0.5,"unit":null,"name":"à 2 c. à s. huile"},"read":{"amount":0.5,"unit":"tablespoon","name":"huile","amountMax":2}}
 {"stored":{"amount":1,"amountMax":2,"unit":null,"name":"EL Öl"},"read":{"amount":1,"amountMax":2,"unit":null,"name":"EL Öl"}}
+{"stored":{"amount":1,"unit":"large","name":"pinch salt"},"read":{"amount":1,"unit":"generous_pinch","name":"salt","amountMax":null}}
 {"stored":{"amount":1,"unit":null,"name":"# Sauce"},"read":{"amount":1,"unit":null,"name":"# Sauce"}}
 {"stored":{"amount":1,"unit":null,"name":"(14-oz) can tomatoes"},"read":{"amount":1,"unit":null,"name":"(14-oz) can tomatoes"}}
 {"stored":{"amount":1,"unit":null,"name":"- 1 g"},"read":{"amount":1,"unit":null,"name":"- 1 g"}}
@@ -983,6 +1061,7 @@
 {"stored":{"amount":1500,"unit":null,"name":"g of Mehl"},"read":{"amount":1500,"unit":"gram","name":"Mehl","amountMax":null}}
 {"stored":{"amount":1500,"unit":null,"name":"to 2 cups milk"},"read":{"amount":1500,"unit":null,"name":"to 2 cups milk"}}
 {"stored":{"amount":1500,"unit":null,"name":"to 2 cups milk"},"read":{"amount":1500,"unit":null,"name":"to 2 cups milk"}}
+{"stored":{"amount":2,"amountMax":3,"unit":"Large","name":"eggs"},"read":{"amount":2,"amountMax":3,"unit":null,"name":"Large eggs"}}
 {"stored":{"amount":2,"unit":"EL","name":"EL Mehl"},"read":{"amount":2,"unit":"tablespoon","name":"EL Mehl"}}
 {"stored":{"amount":2,"unit":"EL","name":"Mehl"},"read":{"amount":2,"unit":"tablespoon","name":"Mehl"}}
 {"stored":{"amount":2,"unit":"EL","name":"Salz"},"read":{"amount":2,"unit":"tablespoon","name":"Salz"}}
@@ -992,6 +1071,12 @@
 {"stored":{"amount":2,"unit":"Gram","name":"EL Mehl"},"read":{"amount":2,"unit":"gram","name":"EL Mehl"}}
 {"stored":{"amount":2,"unit":"Gram","name":"Mehl"},"read":{"amount":2,"unit":"gram","name":"Mehl"}}
 {"stored":{"amount":2,"unit":"Gram","name":"Salz"},"read":{"amount":2,"unit":"gram","name":"Salz"}}
+{"stored":{"amount":2,"unit":"Large","name":"EL Mehl"},"read":{"amount":2,"unit":null,"name":"Large EL Mehl"}}
+{"stored":{"amount":2,"unit":"Large","name":"Mehl"},"read":{"amount":2,"unit":null,"name":"Large Mehl"}}
+{"stored":{"amount":2,"unit":"Large","name":"Salz"},"read":{"amount":2,"unit":null,"name":"Large Salz"}}
+{"stored":{"amount":2,"unit":"MED","name":"EL Mehl"},"read":{"amount":2,"unit":null,"name":"MED EL Mehl"}}
+{"stored":{"amount":2,"unit":"MED","name":"Mehl"},"read":{"amount":2,"unit":null,"name":"MED Mehl"}}
+{"stored":{"amount":2,"unit":"MED","name":"Salz"},"read":{"amount":2,"unit":null,"name":"MED Salz"}}
 {"stored":{"amount":2,"unit":"cup","name":"EL Mehl"},"read":{"amount":2,"unit":"cup","name":"EL Mehl"}}
 {"stored":{"amount":2,"unit":"cup","name":"Mehl"},"read":{"amount":2,"unit":"cup","name":"Mehl"}}
 {"stored":{"amount":2,"unit":"cup","name":"Salz"},"read":{"amount":2,"unit":"cup","name":"Salz"}}
@@ -1004,9 +1089,18 @@
 {"stored":{"amount":2,"unit":"l","name":"EL Mehl"},"read":{"amount":2,"unit":"liter","name":"EL Mehl"}}
 {"stored":{"amount":2,"unit":"l","name":"Mehl"},"read":{"amount":2,"unit":"liter","name":"Mehl"}}
 {"stored":{"amount":2,"unit":"l","name":"Salz"},"read":{"amount":2,"unit":"liter","name":"Salz"}}
+{"stored":{"amount":2,"unit":"large","name":"EL Mehl"},"read":{"amount":2,"unit":null,"name":"large EL Mehl"}}
+{"stored":{"amount":2,"unit":"large","name":"Mehl"},"read":{"amount":2,"unit":null,"name":"large Mehl"}}
+{"stored":{"amount":2,"unit":"large","name":"Salz"},"read":{"amount":2,"unit":null,"name":"large Salz"}}
+{"stored":{"amount":2,"unit":"lg.","name":"EL Mehl"},"read":{"amount":2,"unit":null,"name":"lg. EL Mehl"}}
+{"stored":{"amount":2,"unit":"lg.","name":"Mehl"},"read":{"amount":2,"unit":null,"name":"lg. Mehl"}}
+{"stored":{"amount":2,"unit":"lg.","name":"Salz"},"read":{"amount":2,"unit":null,"name":"lg. Salz"}}
 {"stored":{"amount":2,"unit":"liter","name":"EL Mehl"},"read":{"amount":2,"unit":"liter","name":"EL Mehl"}}
 {"stored":{"amount":2,"unit":"liter","name":"Mehl"},"read":{"amount":2,"unit":"liter","name":"Mehl"}}
 {"stored":{"amount":2,"unit":"liter","name":"Salz"},"read":{"amount":2,"unit":"liter","name":"Salz"}}
+{"stored":{"amount":2,"unit":"sm","name":"EL Mehl"},"read":{"amount":2,"unit":null,"name":"sm EL Mehl"}}
+{"stored":{"amount":2,"unit":"sm","name":"Mehl"},"read":{"amount":2,"unit":null,"name":"sm Mehl"}}
+{"stored":{"amount":2,"unit":"sm","name":"Salz"},"read":{"amount":2,"unit":null,"name":"sm Salz"}}
 {"stored":{"amount":2,"unit":"tbsp","name":"EL Mehl"},"read":{"amount":2,"unit":"tablespoon","name":"EL Mehl"}}
 {"stored":{"amount":2,"unit":"tbsp","name":"Mehl"},"read":{"amount":2,"unit":"tablespoon","name":"Mehl"}}
 {"stored":{"amount":2,"unit":"tbsp","name":"Salz"},"read":{"amount":2,"unit":"tablespoon","name":"Salz"}}

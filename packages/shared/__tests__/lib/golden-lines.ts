@@ -48,6 +48,15 @@ export const GOLDEN_LINES: GoldenLine[] = [
   { lang: "en", text: "1 ltr of milk", line: line(1, "liter", "milk") },
   { lang: "de", text: "2 Fl. Wein", line: line(2, "bottle", "Wein") },
   { lang: "de", text: "1 kleine Zwiebel", line: line(1, null, "kleine Zwiebel") },
+  // The parser's own sizes are words of the name, as "kleine" is, unless a map unit starts with one.
+  { lang: "en", text: "2 large eggs", line: line(2, null, "large eggs") },
+  { lang: "en", text: "1 Medium onion", line: line(1, null, "Medium onion") },
+  { lang: "en", text: "3 sm. potatoes", line: line(3, null, "sm. potatoes") },
+  { lang: "en", text: "2 large cans tomatoes", line: line(2, null, "large cans tomatoes") },
+  { lang: "en", text: "2-3 large eggs", line: line(2, null, "large eggs", 3) },
+  { lang: "en", text: "2 x large eggs", line: line(2, null, "large eggs") },
+  { lang: "en", text: "1 large pinch salt", line: line(1, "generous_pinch", "salt") },
+  { lang: "en", text: "2 small splashes milk", line: line(2, "small_splash", "milk") },
   { lang: "de", text: "n. B. Salz", line: line(null, "to_taste", "Salz") },
   {
     lang: "de",

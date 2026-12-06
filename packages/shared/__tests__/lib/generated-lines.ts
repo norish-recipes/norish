@@ -299,6 +299,25 @@ export function generateTexts(): GeneratedText[] {
     .sort((a, b) => (a.text < b.text ? -1 : a.text > b.text ? 1 : 0));
 }
 
+/** The parser's own size units' spellings, which are never a unit unless the map spells one. */
+export const SIZE_WORDS = ["large", "lg", "lg.", "medium", "md", "md.", "med", "med.", "small", "sm", "sm."]; // prettier-ignore
+
+/** Lines with a size after their amount, apart from `generateTexts` so its lists stay as they are. */
+export function generateSizeTexts(): GeneratedText[] {
+  const sizes = family(SEED, "sizes");
+  const amounts = ["2", "1,5", "1/2", "2-3", "1 bis 2", "1,000", "2 x", "2×"];
+  const followers = ["eggs", "Eier", "cans tomatoes", "tbsp oil", "pinch salt", "splash milk", "(15 oz) can tomatoes", "onion, chopped"]; // prettier-ignore
+  const texts = [
+    ...SIZE_WORDS.flatMap((word) => [word, word[0]!.toUpperCase() + word.slice(1)]).flatMap(
+      (size) => sizes.sample(followers, 3).map((next) => `${sizes.pick(amounts)} ${size} ${next}`)
+    ),
+    "large eggs", "Large eggs:", "eggs 2 large", "2large eggs", "2-3large eggs", "1 medium-large onion",
+    "1 x-large egg", "2 large", "1 large pinch salt", "2 small splashes milk", "1 LARGE egg",
+  ]; // prettier-ignore
+
+  return [...new Set(texts)].map((text) => ({ text, lang: "en" }));
+}
+
 const NAMES = [
   "g Mehl", "EL Öl", "-1,500 g Mehl", "- 2 EL Öl", "bis 2 EL Öl", "– 2 cups milk", "to 2 cups milk",
   "à 2 c. à s. huile", "cups flour", "n. B. Salz", "c. à s. huile", "Dose Tomaten", "gram of flour",
@@ -346,9 +365,16 @@ export function generateStored(): GeneratedStored[] {
     "tl",
     "Esslöffel",
     "zz",
+    "large",
+    "Large",
+    "lg.",
+    "MED",
+    "sm",
   ]) {
     for (const name of ["Mehl", "Salz", "EL Mehl"]) out.push({ amount: 2, unit, name });
   }
+  out.push({ amount: 2, amountMax: 3, unit: "Large", name: "eggs" });
+  out.push({ amount: 1, unit: "large", name: "pinch salt" });
   // A unit spelling of the map at the front of a name, one in a hundred by hash.
   const spellings = Object.entries(defaults).flatMap(([id, unit]) => [
     ...new Set(unitSpellings(id, unit)),

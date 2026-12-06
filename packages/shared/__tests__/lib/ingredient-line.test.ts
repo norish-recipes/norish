@@ -10,6 +10,7 @@ import {
   parseGroceryLine,
   parseIngredientLine,
   parseIngredientLines,
+  sizeInName,
   storedUnit,
   unitFromOlderRelease,
 } from "@norish/shared/lib/ingredient-line";
@@ -19,6 +20,31 @@ import { GOLDEN_LINES } from "./golden-lines";
 const units = defaultUnits as UnitsMap;
 
 type StoredLine = Parameters<typeof fromOlderRelease>[0];
+
+/** The parser's own size units' spellings, which are never a unit. */
+const SIZE_WORDS = [
+  "large",
+  "lg",
+  "lg.",
+  "medium",
+  "md",
+  "md.",
+  "med",
+  "med.",
+  "small",
+  "sm",
+  "sm.",
+];
+
+/** The default map with a unit of its own spelled "large" and "lg". */
+const withLarge: UnitsMap = {
+  ...units,
+  big: {
+    short: [{ locale: "en", name: "large" }],
+    plural: [{ locale: "en", name: "large" }],
+    alternates: ["lg"],
+  },
+};
 
 describe("parseIngredientLine, golden lines", () => {
   it.each(GOLDEN_LINES)("$lang: $text", ({ text, line }) => {
@@ -150,13 +176,15 @@ describe("storedUnit", () => {
   ]);
   const words = [...new Set([...libraryUnitWords().map(([, word]) => word), ...mapWords])];
 
-  it("gives a bare word the unit a parsed line with that word gets", () => {
+  it("gives a bare word the unit a parsed line with that word gets, a size word none", () => {
     const parsed = parseIngredientLines(
       words.map((word) => `1 ${word} x`),
       units
     );
-    const differing = words.filter(
-      (word, index) => storedUnit(word, units) !== parsed[index]?.unit
+    const differing = words.filter((word, index) =>
+      SIZE_WORDS.includes(word.toLowerCase())
+        ? parsed[index]?.unit != null || parsed[index]?.name !== `${word} x`
+        : storedUnit(word, units) !== parsed[index]?.unit
     );
 
     expect(words.length).toBeGreaterThan(1000);
@@ -244,6 +272,9 @@ describe("a multiplier sign after the amount", () => {
     ["2 × eggs", 2, "eggs"],
     ["2× S eggs", 2, "S eggs"],
     ["2 x T-bone steaks", 2, "T-bone steaks"],
+    // A size is no unit, so nothing is read behind the sign.
+    ["1 X Large egg", 1, "Large egg"],
+    ["2 x large eggs", 2, "large eggs"],
   ])("drops it from %j", (text, amount, name) => {
     expect(parseIngredientLine(text, units)).toEqual({ amount, amountMax: null, unit: null, name });
     expect(parseGroceryLine(text, units)).toEqual({ amount, unit: null, name });
@@ -316,8 +347,6 @@ describe("a multiplier sign after the amount", () => {
     ["2 x c. de café sucre", 2, "x c. de café sucre"],
     ["2 x Liter Wasser", 2, "x Liter Wasser"],
     ["2,500 × ml Wasser", 2.5, "× ml Wasser"],
-    ["1 X Large egg", 1, "X Large egg"],
-    ["2 x large eggs", 2, "x large eggs"],
     ["2 x L eggs", 2, "x L eggs"],
     ["2 x M Eier", 2, "x M Eier"],
   ])("keeps it where a unit would be read behind it: %j", (text, amount, name) => {
@@ -828,5 +857,122 @@ describe("fromOlderRelease", () => {
     expect(unitFromOlderRelease("Trays", units)).toBe("Trays");
     expect(unitFromOlderRelease("tablespoon", units)).toBe("tablespoon");
     expect(unitFromOlderRelease(null, units)).toBeNull();
+  });
+});
+
+describe("the parser's own sizes", () => {
+  it.each([
+    ["2 Large eggs", 2, null, "Large eggs"],
+    ["1 LG egg", 1, null, "LG egg"],
+    ["2 lg. eggs", 2, null, "lg. eggs"],
+    ["1 med. onion", 1, null, "med. onion"],
+    ["2 small tbsp oil", 2, null, "small tbsp oil"],
+    ["1 medium-large onion", 1, null, "medium-large onion"],
+    ["large eggs", null, null, "large eggs"],
+    ["2large eggs", 2, null, "large eggs"],
+    ["eggs 2 large", 2, null, "eggs large"],
+    ["1,000 large eggs", 1, null, "large eggs"],
+    ["2 Large splash milk", 2, "large_splash", "milk"],
+  ])("reads %j with the size in the name", (text, amount, unit, name) => {
+    expect(parseIngredientLine(text, units)).toEqual({ amount, amountMax: null, unit, name });
+    expect(parseGroceryLine(text, units)).toEqual({ amount, unit, name });
+  });
+
+  it("reads a size in the name in a comma-decimal list", () => {
+    expect(parseIngredientLines(["0,5 l Milch", "1,5 large eggs"], units)[1]).toEqual({
+      amount: 1.5,
+      amountMax: null,
+      unit: null,
+      name: "large eggs",
+    });
+  });
+
+  it("keeps a size the units map spells as its unit", () => {
+    expect(parseIngredientLine("2 large eggs", withLarge)).toMatchObject({
+      unit: "big",
+      name: "eggs",
+    });
+    expect(parseIngredientLine("2 lg. eggs", withLarge)).toMatchObject({
+      unit: "big",
+      name: "eggs",
+    });
+    expect(parseIngredientLine("2 med eggs", withLarge)).toMatchObject({
+      unit: null,
+      name: "med eggs",
+    });
+    expect(
+      parseEditedGroceryLine("3 large eggs", { unit: "big", name: "eggs" }, withLarge)
+    ).toEqual({
+      amount: 3,
+      unit: "big",
+      name: "eggs",
+    });
+  });
+
+  it("never keeps an edited row's size as its unit", () => {
+    expect(parseEditedGroceryLine("3 large eggs", { unit: "large", name: "eggs" }, units)).toEqual({
+      amount: 3,
+      unit: null,
+      name: "large eggs",
+    });
+    expect(parseEditedGroceryLine("3 Large eggs", { unit: "Large", name: "eggs" }, units)).toEqual({
+      amount: 3,
+      unit: null,
+      name: "Large eggs",
+    });
+  });
+
+  const stored = (amount: number | string | null, unit: string | null, name: string) => ({
+    amount,
+    amountMax: null,
+    unit,
+    name,
+  });
+
+  it.each([
+    ["large", stored(2, "large", "eggs"), stored(2, null, "large eggs")],
+    ['"Large" as stored', stored(2, "Large", "eggs"), stored(2, null, "Large eggs")],
+    [
+      "a numeric string amount",
+      stored("2.000", "md.", "onions"),
+      stored("2.000", null, "md. onions"),
+    ],
+    ["no amount", stored(null, "small", "onion"), stored(null, null, "small onion")],
+    [
+      "a range, its upper amount kept",
+      { ...stored(2, "lg.", "eggs"), amountMax: 3 },
+      { ...stored(2, null, "lg. eggs"), amountMax: 3 },
+    ],
+    [
+      "a map unit it then starts, read as the parse reads it",
+      stored(1, "large", "pinch salt"),
+      stored(1, "generous_pinch", "salt"),
+    ],
+  ])("fromOlderRelease moves a stored size into the name: %s", (_case, line, expected) => {
+    expect(fromOlderRelease(line, units)).toEqual(expected);
+    expect(fromOlderRelease(expected, units)).toEqual(expected);
+  });
+
+  it.each([
+    ["a heading", stored(2, "large", "# Sauce")],
+    ["a line break", stored(2, "large", "Salz\nPfeffer")],
+    ["a name that names no food", stored(2, "large", "")],
+    ["an amount that is no number", stored("x", "large", "eggs")],
+  ])("fromOlderRelease leaves a stored size on %s", (_case, line) => {
+    expect(fromOlderRelease(line, units)).toBe(line);
+  });
+
+  it("moves a size to the name only where the map spells no unit with it and the name is a line", () => {
+    expect(sizeInName("Large", "eggs", units)).toBe("Large eggs");
+    expect(sizeInName("large", "eggs", withLarge)).toBeNull();
+    expect(sizeInName("tablespoon", "oil", units)).toBeNull();
+    expect(sizeInName("large", "# Sauce", units)).toBeNull();
+    expect(sizeInName("large", "Salz\nPfeffer", units)).toBeNull();
+  });
+
+  it("fromOlderRelease reads a size the units map spells as its unit", () => {
+    expect(fromOlderRelease(stored(2, "large", "eggs"), withLarge)).toEqual(
+      stored(2, "big", "eggs")
+    );
   });
 });
