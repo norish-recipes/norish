@@ -16,8 +16,10 @@ import {
 } from "@norish/db/repositories/ingredient-aliases";
 import { recipeHouseholdId } from "@norish/db/repositories/list-entries";
 import { createRecipeWithRefs, updateRecipeWithRefs } from "@norish/db/repositories/recipes";
+import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { withUsableRecipeLinks } from "@norish/shared-server/ingredients/recipe-links";
 import { announceRecipeListsChanged } from "@norish/shared-server/realtime/list-changes";
+import { sizeInName } from "@norish/shared/lib/ingredient-line";
 import { lineNamesNoFood } from "@norish/shared/lib/ingredient-text";
 import { distinctFoods, joinOf } from "@norish/shared/lib/line-foods";
 
@@ -30,6 +32,7 @@ interface RecipeLineInput {
   ingredientId?: string | null;
   ingredientName?: string;
   amount?: unknown;
+  unit?: string | null;
   /**
    * The texts to resolve the line's foods from, in order, where an import already knows them
    * (Mealie's, Tandoor's or an archive's food names); read, never stored.
@@ -59,13 +62,20 @@ export async function withResolvedIngredients<
         : []
     )
   );
-  // A line whose text is markup alone names no food and is no line.
+  const units = await getUnits();
+  // A line whose text is markup alone names no food and is no line; a size sent as its unit
+  // ("large") opens its name, as the parse reads it.
   const written = lines.flatMap((line) => {
     const text =
       cleanIngredientText(line.ingredientName ?? "") ||
       cleanIngredientText(namesById.get(line.ingredientId ?? "") ?? "");
 
-    return text ? [{ ...line, ingredientName: text }] : [];
+    if (!text) return [];
+    const sized = sizeInName(line.unit, text, units);
+
+    return [
+      sized ? { ...line, unit: null, ingredientName: sized } : { ...line, ingredientName: text },
+    ];
   });
   const stored = recipeId
     ? await findRecipeLineAliases(
