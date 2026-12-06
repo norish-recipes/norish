@@ -210,3 +210,48 @@ test("a pasted recipe with comma decimals stores 1.000 g as a thousand", async (
     ["Milch", 0.5, "liter"],
   ]);
 });
+
+test("the recipe page draws a size like a unit, in English and German", async ({
+  aiStack,
+  page,
+}) => {
+  const { recipeIds } = await callTrpc<{ recipeIds: string[] }>(
+    aiStack.baseURL,
+    aiStack.ownerCookies,
+    "recipes.importFromPaste",
+    {
+      text: [
+        "title: Sized eggs",
+        "servings: 2",
+        "ingredients:",
+        "  - 2 large eggs",
+        "  - 2 große Eier",
+        "  - 1 tbsp olive oil",
+        "steps:",
+        "  - Boil.",
+      ].join("\n"),
+    }
+  );
+
+  await waitForRecipe(
+    aiStack.baseURL,
+    aiStack.ownerCookies,
+    recipeIds[0]!,
+    (stored) => stored.recipeIngredients.length === 3
+  );
+  await page.goto(`/recipes/${recipeIds[0]}`);
+
+  // The size and the unit carry the same unit style; the rest of the name does not.
+  for (const [line, size, rest] of [
+    ["eggs", "large", "eggs"],
+    ["Eier", "große", "Eier"],
+    ["olive oil", "tbsp", "olive oil"],
+  ] as const) {
+    const unitStyled = lineOf(page, line).locator("span.text-accent.font-bold");
+
+    await expect(unitStyled).toHaveText(new RegExp(`^${size}`));
+    await expect(lineOf(page, line).getByText(rest, { exact: true })).not.toHaveClass(
+      /text-accent/
+    );
+  }
+});
