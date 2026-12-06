@@ -90,6 +90,13 @@ export async function extractRecipeWithAI(
   const pageVideos = url && !onlyRecipe?.video ? extractPageVideos(source, url) : [];
   const sourceText = jsonLdText ? `${jsonLdText}\n\n${pageText}` : pageText;
 
+  // With nothing to read, a model answers from the URL alone and invents a plausible recipe.
+  if (sourceText.trim() === "") {
+    aiLogger.error({ url }, "Recipe extraction skipped - the source has no text");
+
+    throw new AIResponseError("The source has no text to extract a recipe from.");
+  }
+
   const extracted = await generateStructured({
     prompt: "recipe-extraction",
     schema: recipeExtractionSchema,

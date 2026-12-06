@@ -90,6 +90,18 @@ describe("extractRecipeWithAI", () => {
     );
   });
 
+  it("refuses a page with no text, without asking the model to invent one", async () => {
+    const empty = "<html><body><main><button>Accept cookies</button></main></body></html>";
+
+    await expect(
+      extractRecipeWithAI(empty, "recipe-1", {
+        url: "https://example.com/pink-pasta",
+        householdCategories: BUILT_IN_CATEGORIES,
+      })
+    ).rejects.toThrow("no text");
+    expect(mocked.generateStructured).not.toHaveBeenCalled();
+  });
+
   it("offers the household's Categories as a section and holds the result to them", async () => {
     const household = ["Breakfast", "Lunch", "Dinner", "Snack", "Drinks"];
 
