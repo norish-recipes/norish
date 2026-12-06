@@ -113,16 +113,16 @@ describe("the data upgrades by version", () => {
   });
 
   it.each([
-    ["below 2 waits for the earlier passes", 1, false],
-    ["at 2 runs the line pass", 2, true],
-    ["at 3, upgraded by an earlier 0.28 RC, runs it again", 3, true],
-    ["at 4 leaves it", 4, false],
-  ])("the line pass on an instance %s", async (_case, from, runs) => {
+    ["below 2 waits for the earlier passes", 1, null],
+    ["at 2 runs the whole line pass", 2, { sizesOnly: false }],
+    ["at 3, upgraded by an earlier 0.28 RC, moves only its sizes", 3, { sizesOnly: true }],
+    ["at 4 leaves it", 4, null],
+  ])("the line pass on an instance %s", async (_case, from, options) => {
     mocks.oncePerVersion.mockImplementation(async (_key, _version, { pass }) => await pass(from));
 
     await upgradeLinesFromOlderReleases();
 
-    expect(mocks.upgradeRecipeLines).toHaveBeenCalledTimes(runs ? 1 : 0);
+    expect(mocks.upgradeRecipeLines.mock.calls).toEqual(options ? [[options]] : []);
     expect(mocks.upgradeHouseholdNames).not.toHaveBeenCalled();
   });
 });

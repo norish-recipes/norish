@@ -6,6 +6,7 @@
 import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
 import type * as Upgrades from "@norish/db/repositories/upgrades";
 import type * as ResolveAgain from "@norish/shared-server/ingredients/resolve-again";
 import type * as Logger from "@norish/shared-server/logger";
@@ -35,6 +36,7 @@ import {
   updateIngredientSeedState,
 } from "@norish/shared-server/ingredients/seed/catalogue-seed";
 import { JUNK_SEED_VERSION } from "@norish/shared-server/ingredients/seed/junk-pile";
+import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
 import {
   lineKey,
   nutritionLinesOf,
@@ -754,68 +756,76 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     expect((await readIngredientSeedState()).upgradesVersion).toBe(5);
   });
 
-  it("runs again where an earlier 0.28 RC ran it (version 3), changing only its stored sizes", async () => {
-    const upgraded = await createTestRecipe(userId);
+  /** Recipes of one line each as today's parse stores `texts`, which `fromOlderRelease` may misread. */
+  async function linesTodayStores(texts: readonly string[], food: string) {
+    return await Promise.all(
+      texts.map(async (text) => {
+        const parsed = parseIngredientLine(text, defaultUnits as UnitsMap)!;
+        const recipe = await createTestRecipe(userId);
+        const amount = parsed.amount == null ? null : parsed.amount.toFixed(3);
+
+        return await line(recipe.id, amount, parsed.unit, parsed.name, food);
+      })
+    );
+  }
+
+  it("from an earlier 0.28 RC (version 3), moves only stored sizes and touches no other line", async () => {
+    // "1-2-3 cups milk" and "EL 2 Öl" are what `fromOlderRelease` would read as an older release's.
+    await linesTodayStores(["1-2-3 cups milk", "2-1 cups milk"], "Milch");
+    await linesTodayStores(["EL 2 Öl", "2 x EL Öl", "1 or 2 or 3 EL Öl", "2 EL Öl"], "Öl");
+    await linesTodayStores(["# Sauce", "2 EL"], "Salz");
     const sized = await createTestRecipe(userId);
-
-    // As the earlier pass left them, and as that RC stored new lines and groceries.
-    await line(upgraded.id, "1.000", "tablespoon", "Austernsauce", "Austernsauce");
-    await line(upgraded.id, "500.000", null, "Weizenmehl Type 405");
-    await line(upgraded.id, null, "to_taste", "Salz", "Salz");
-    const oil = await line(sized.id, "2.000", "tablespoon", "Öl", "Öl");
     const large = await line(sized.id, "2.000", "large", "eggs");
-    const range = await insertTestRecipeLine({
-      recipeId: sized.id,
-      amount: "2.000",
-      amountMax: "3.000",
-      unit: "Large",
-      name: "eggs",
-      order: "1",
-    });
+    const beside = await line(sized.id, "2.000", null, "EL Öl", "Öl");
 
-    await addGrocery("tablespoon", "Öl");
-    await addGrocery("large", "eggs");
-    await addRecurring("teaspoon", "Salz");
+    await addGrocery("el", "Öl");
+    await addRecurring("tl", "Salz");
     await instanceAt(3);
     const before = await snapshot();
-    const sizedBefore = await recipeNow(sized.id);
 
     await upgradeLinesFromOlderReleases();
 
     const after = await snapshot();
-    const moved = new Set([large.id, range.id]);
-    const untouched = (rows: typeof before.lines) => rows.filter((row) => !moved.has(row.id));
+    const others = (rows: typeof before.lines) => rows.filter((row) => row.id !== large.id);
 
     expect((await readIngredientSeedState()).upgradesVersion).toBe(4);
-    expect(untouched(after.lines)).toEqual(untouched(before.lines));
-    // Its foods are read again from the new name, which counts as a change of the line.
+    expect(others(after.lines)).toEqual(others(before.lines));
     expect(await lineNow(large.id)).toEqual({
       ...before.lines.find((row) => row.id === large.id),
       unit: null,
       name: "large eggs",
       version: expect.any(Number),
     });
-    expect(await lineNow(range.id)).toEqual({
-      ...before.lines.find((row) => row.id === range.id),
-      unit: null,
-      name: "Large eggs",
-      version: expect.any(Number),
-    });
+    expect((await lineNow(beside.id)).name).toBe("EL Öl");
     expect(after.recipes).toEqual(
       before.recipes.map((row) =>
-        row.id === sized.id ? { ...sizedBefore, version: sizedBefore.version + 1 } : row
+        row.id === sized.id ? { ...row, version: row.version + 1 } : row
       )
     );
-    expect(after.lineFoods.filter((row) => !moved.has(row.recipeIngredientId))).toEqual(
-      before.lineFoods.filter((row) => !moved.has(row.recipeIngredientId))
+    expect(after.lineFoods.filter((row) => row.recipeIngredientId !== large.id)).toEqual(
+      before.lineFoods.filter((row) => row.recipeIngredientId !== large.id)
     );
-    expect((await lineNow(oil.id)).version).toBe(
-      before.lines.find((row) => row.id === oil.id)!.version
-    );
-    // Groceries keep what the earlier pass left: only old ids are mapped there.
+    // Groceries keep what the earlier pass left: the size move is a recipe line's only.
     expect(after.groceries).toEqual(before.groceries);
     expect(after.recurring).toEqual(before.recurring);
     expect(after.estimates).toEqual(before.estimates);
+  });
+
+  it("from an earlier 0.28 RC, reads only the lines of recipes with a stored size", async () => {
+    await linesTodayStores(["EL 2 Öl", "1-2-3 cups milk"], "Öl");
+    const sized = await createTestRecipe(userId);
+
+    await line(sized.id, "2.000", "Large", "eggs");
+    await line(sized.id, "1.000", "lg.", "onion");
+    await line(sized.id, "2.000", null, "EL Öl", "Öl");
+    await addGrocery("el", "Öl");
+
+    expect(await upgradeRecipeLines({ sizesOnly: true })).toMatchObject({
+      recipeLinesRead: 3,
+      recipeLinesRewritten: 2,
+      groceriesRead: 0,
+      recurringRead: 0,
+    });
   });
 
   it("holds the catalogue cleanup, which reads lines by their text, until the lines are upgraded", async () => {
