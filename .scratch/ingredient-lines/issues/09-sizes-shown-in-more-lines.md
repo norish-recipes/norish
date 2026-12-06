@@ -4,7 +4,7 @@
 
 **Blocked by:** 08
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] **A size after a unit** is coloured: "1 cup large shrimp" shows "cup" and "large" in the unit colour.
 - [x] **A line with no amount** is coloured: "large eggs". A heading never is.
@@ -22,3 +22,4 @@ Left as is: a size inside markdown ("**large** eggs") stays plain; the renderer 
 - **Moved.** No snapshot or fixture. "grosse Eier" and "große Eier" now give the same food key. Food matching strips these words too, so a name starting "gross" or "grosse" now loses it like "groß".
 - **Not covered by a test.** The mobile amount and unit conditions live in no code now; the mobile parents call `sizeOfLine(name, rules)` and the mobile tests pass a size straight to `Line`.
 - **"gross" left out.** The bare German "gross" collides with English ("gross weight"), and sizes are also stripped by food matching and read by nutrition as one piece; "grosse", "mittelgross" and "mittelgrosse" carry the German forms.
+- Gatekeeper, 2026-12-06: commits 0826610d3..01d64729b. Review by Terra: one finding, fixed (the bare "gross" is English too, and the size words also feed food matching and nutrition's piece rule); a test for each mobile parent added. Verified on 4c52e6b83: six gates, docs gates, E2E 347 + 10 on the base path, no flakes; the fixes on top ran format, lint, typecheck, tests, build and the spec. iPhone: five flows once each and the eight hand-checked lines, on a build of 01d64729b.
