@@ -4,7 +4,7 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** done
 
 Today the `parse-ingredient` library reads its own "large", "medium" and "small" (and "lg", "lg.", "md", "md.", "med", "med.", "sm", "sm.") as units. Only English has them, so English sizes are green and every other language's are part of the name.
 
@@ -14,8 +14,8 @@ Today the `parse-ingredient` library reads its own "large", "medium" and "small"
 - [x] **The 0.28 upgrade** does this to stored recipe lines, with what it already does for a changed line (food re-pointed, `recipes.version`, nutrition shares). Stored groceries follow whatever the upgrade does for groceries today. An instance that already ran the upgrade on an earlier 0.28 RC still gets this change.
 - [x] **Nothing else moves:** the generated-lines snapshot and `older-release-lines.json` change only on lines with a size word, each looked at.
 - [x] **Tests:** golden lines for the entries above; a generated rule "a size word is never a unit unless the map defines it"; the upgrade's own tests.
-- [ ] **Measure** on the real data again (ticket 05's method and privacy rules), as run 3: the only differences from run 2 are size lines.
-- [ ] **Docs** (Terra): the 0.28 release note's ingredient-lines entry and the recipe guide, one sentence each.
+- [x] **Measure** on the real data again (ticket 05's method and privacy rules), as run 3: the only differences from run 2 are size lines.
+- [x] **Docs** (Terra): the 0.28 release note's ingredient-lines entry and the recipe guide, one sentence each.
 
 ## Comments
 
@@ -49,3 +49,5 @@ Today the `parse-ingredient` library reads its own "large", "medium" and "small"
   - Tests added: "from an earlier 0.28 RC (version 3), moves only stored sizes and touches no other line" and "reads only the lines of recipes with a stored size" (api); the generated rules "the upgrade's re-run from a 0.28 RC selects no line today's parse stores" and "moves a size the same in the upgrade and a recipe write"; the write test's "large" + "pinch salt"; the gate test's `sizesOnly` argument.
 - **Mutation check.** 10 mutations, all caught: no `ignoreUOMs`; `keptUnit` keeps sizes; no move in `fromOlderRelease`; no move in `withResolvedIngredients`; the gate back to version 2 only; no flip guard; map sizes ignored too; range dropped; the size check narrowed to "large"; headings moved.
 - **Not done here.** Measure and Docs (other agents). No E2E or Maestro flow asserts a size as a unit, so none changed; neither E2E nor a simulator was run.
+- Gatekeeper, 2026-12-06: commits dca54380b..dde449d9c, docs in 718671a2d (Terra). Reviews by Terra, since Neon could not run: one finding (the re-run from version 3 ran the whole old-line pass over lines the 0.28 parse stored), fixed by the sizes-only re-run; its re-check found nothing. Measure, run 3 (private, outside the repo): 1,493 lines in 326 recipes, 106 more than run 2 and every one a stored size; no other line differs, no amount changed. The re-run from version 3 rewrites the same 106 and ends equal to a direct upgrade; a recipe typed during the RC window is not read. No stored grocery has a size unit on that data.
+- Logged, not fixed: the food matcher reads "very" in a later comma piece as a Polish plural of "vera", the Albanian spelling of wine, so two onion lines gain wine when their foods are read again. A save on 0.27 does the same. "2 EL" with no name is stored as 2, name "EL".
