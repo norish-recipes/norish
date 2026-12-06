@@ -583,6 +583,38 @@ describe("Recipe Repository - updateRecipeWithRefs", () => {
         lines.sort((a, b) => Number(a.order) - Number(b.order)).map((line) => line.unit)
       ).toEqual([null, null, "tablespoon"]);
     });
+
+    it("stores a size sent as a unit at the front of its name, as written", async () => {
+      const recipeId = crypto.randomUUID();
+      const sent = (unit: string, ingredientName: string, order: number) => ({
+        ingredientId: null,
+        ingredientName,
+        amount: 2,
+        unit,
+        order,
+      });
+      const stored = async () =>
+        (await getRecipeIngredients(recipeId))
+          .sort((a, b) => Number(a.order) - Number(b.order))
+          .map((line) => [line.unit, line.name]);
+
+      await createRecipeWithRefs(recipeId, testUserId, {
+        name: "Size Recipe",
+        systemUsed: "metric",
+        recipeIngredients: [sent("Large", "eggs", 0), sent("generous_pinch", "salt", 1)],
+        steps: [{ step: "Mix", order: 0, systemUsed: "metric" }],
+      });
+      expect(await stored()).toEqual([
+        [null, "Large eggs"],
+        ["generous_pinch", "salt"],
+      ]);
+
+      await updateRecipeWithRefs(recipeId, testUserId, {
+        systemUsed: "metric",
+        recipeIngredients: [{ ...sent("md.", "onions", 0), systemUsed: "metric" }],
+      });
+      expect(await stored()).toEqual([[null, "md. onions"]]);
+    });
   });
 
   describe("Step creation", () => {
