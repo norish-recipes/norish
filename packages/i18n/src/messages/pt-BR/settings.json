@@ -210,6 +210,23 @@
           "metricWithAI": "Métrico com IA",
           "usWithAI": "Unidades dos EUA com IA"
         }
+      },
+      "importAdjustments": {
+        "title": "Ajustes na importação",
+        "description": "O que a importação faz com uma receita antes de salvá-la",
+        "simplifyTitle": {
+          "title": "Simplificar títulos",
+          "description": "Encurta o título para o nome simples do prato: Authentic Japanese Katsudon vira Katsudon"
+        },
+        "translate": {
+          "title": "Traduzir",
+          "description": "Traduz a receita para o seu idioma"
+        },
+        "convertUnits": {
+          "title": "Converter unidades",
+          "description": "Converte as quantidades dos ingredientes e passos para o seu sistema de medidas, arredondadas para o que se mede na cozinha",
+          "needsSystem": "Escolha um sistema de medidas primeiro"
+        }
       }
     },
     "shareLinks": {
@@ -1228,7 +1245,10 @@
       "ingredientSpellingCheckPlaceholder": "Prompt para verificar traduções de ingredientes...",
       "ingredientNutrition": "Prompt de nutrição de ingredientes",
       "ingredientNutritionDescription": "Enviado ao modelo de linguagem para um ingrediente sem nutrição, densidade ou peso por unidade próprios, quando a IA pode preenchê-los, com o ingrediente e do que ele é um tipo anexados depois. Estima só o que falta ao ingrediente.",
-      "ingredientNutritionPlaceholder": "Prompt para estimar a nutrição de um ingrediente..."
+      "ingredientNutritionPlaceholder": "Prompt para estimar a nutrição de um ingrediente...",
+      "importAdjustment": "Prompt de ajuste da importação",
+      "importAdjustmentDescription": "Enviado ao modelo de linguagem quando a importação simplifica o título de uma receita ou a traduz, com as tarefas escolhidas e a receita anexadas depois.",
+      "importAdjustmentPlaceholder": "Prompt para ajustar uma receita importada..."
     },
     "unsavedChanges": "Alterações não salvas",
     "jsonEditor": {

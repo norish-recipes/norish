@@ -210,6 +210,23 @@
           "metricWithAI": "Metriskt med AI",
           "usWithAI": "Amerikanskt med AI"
         }
+      },
+      "importAdjustments": {
+        "title": "Justeringar vid import",
+        "description": "Vad en import gör med ett recept innan det sparas",
+        "simplifyTitle": {
+          "title": "Förenkla titlar",
+          "description": "Korta en titel till rättens enkla namn: Authentic Japanese Katsudon blir Katsudon"
+        },
+        "translate": {
+          "title": "Översätt",
+          "description": "Översätt receptet till ditt språk"
+        },
+        "convertUnits": {
+          "title": "Omvandla enheter",
+          "description": "Omvandla mängder i ingredienser och steg till ditt måttsystem, avrundade till vad ett kök mäter",
+          "needsSystem": "Välj ett måttsystem först"
+        }
       }
     },
     "shareLinks": {
@@ -1228,7 +1245,10 @@
       "ingredientSpellingCheckPlaceholder": "Prompt för att kontrollera ingrediensöversättningar...",
       "ingredientNutrition": "Prompt för ingrediensers näringsvärden",
       "ingredientNutritionDescription": "Skickas till språkmodellen för en ingrediens som saknar näringsvärden, densitet eller styckvikt, där AI får fylla i dem, med ingrediensen och vad den är en sorts variant av tillagda efteråt. Uppskattar bara det som ingrediensen saknar.",
-      "ingredientNutritionPlaceholder": "Prompt för att uppskatta en ingrediens näringsvärden..."
+      "ingredientNutritionPlaceholder": "Prompt för att uppskatta en ingrediens näringsvärden...",
+      "importAdjustment": "Prompt för justering vid import",
+      "importAdjustmentDescription": "Skickas till språkmodellen när en import förenklar ett recepts titel eller översätter det, med de valda uppgifterna och receptet tillagda efter.",
+      "importAdjustmentPlaceholder": "Prompt för att justera ett importerat recept..."
     },
     "unsavedChanges": "Osparade ändringar",
     "jsonEditor": {

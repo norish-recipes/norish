@@ -29,6 +29,7 @@ const findRecipeIdByUrlForAccount = vi.fn();
 const getDecryptedTokensByUserId = vi.fn();
 const publishRecipe = vi.fn(async () => undefined);
 const parseRecipeFromUrl = vi.fn();
+const adjustImportedRecipe = vi.fn(async (recipe: unknown) => recipe);
 const withDishColor = vi.fn();
 /** Which errors read as a rate limit; the reading itself is pinned in errors.test.ts. */
 const rateLimitWaitMs = vi.hoisted(() => vi.fn((_error: unknown): number | null => null));
@@ -73,7 +74,9 @@ vi.mock("@norish/shared-server/config/server-config-loader", () => ({
 }));
 
 vi.mock("@norish/queue/api-handlers", () => ({
-  requireQueueApiHandler: vi.fn(() => parseRecipeFromUrl),
+  requireQueueApiHandler: vi.fn((name: string) =>
+    name === "adjustImportedRecipe" ? adjustImportedRecipe : parseRecipeFromUrl
+  ),
 }));
 
 vi.mock("@norish/shared-server/realtime/recipes", () => ({
@@ -147,6 +150,33 @@ describe("processImportJob", () => {
       "recipe-77",
       "user-1",
       expect.objectContaining({ name: "Imported Stew", dishColor: "#7c4a1e" })
+    );
+  });
+
+  it("saves the recipe with the importer's Import Adjustments applied", async () => {
+    adjustImportedRecipe.mockImplementationOnce(async (recipe) => ({
+      ...(recipe as object),
+      name: "Stew",
+    }));
+    const { processRecipeImportJob } = await import("../../src/recipe-import/worker");
+
+    await processRecipeImportJob({
+      id: "job-1",
+      attemptsMade: 0,
+      opts: {},
+      data: {
+        url: "https://example.com/stew",
+        recipeId: "recipe-77",
+        userId: "user-1",
+        householdId: "household-1",
+      },
+    } as unknown as Job<RecipeImportJobData>);
+
+    expect(adjustImportedRecipe).toHaveBeenCalledWith(PARSED_RECIPE, "user-1");
+    expect(createRecipeWithRefs).toHaveBeenCalledWith(
+      "recipe-77",
+      "user-1",
+      expect.objectContaining({ name: "Stew" })
     );
   });
 

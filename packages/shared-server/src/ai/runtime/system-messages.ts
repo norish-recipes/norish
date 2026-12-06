@@ -35,6 +35,10 @@ export const SYSTEM_MESSAGES = {
     "You keep a catalogue of foods and say which of a food's spellings name it, which name no food, and which name another food.",
   "ingredient-nutrition":
     "You know what foods are made of, and estimate a food's nutrition per 100 g, density and piece weight.",
+  // No language named here: which language, if any, is the person's choice,
+  // stated in the request's TASKS section.
+  "import-adjustment":
+    "You tidy an imported recipe's wording as asked, and never change its amounts, units, temperatures or times.",
   // English by instruction, not by system message alone: the brief is a model
   // instruction rather than recipe content, so ADR-0018's language care does
   // not apply to it.

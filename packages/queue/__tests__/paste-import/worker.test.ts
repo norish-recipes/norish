@@ -1,6 +1,8 @@
 // @vitest-environment node
 
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { registerQueueApiHandlers } from "@norish/queue/api-handlers";
 
 const createRecipeWithRefs = vi.fn();
 const dashboardRecipe = vi.fn();
@@ -112,6 +114,9 @@ describe("a failed paste import", () => {
 });
 
 describe("processPasteImportJob", () => {
+  // Import Adjustments are the parser's; a structured paste here saves as given.
+  beforeEach(() => registerQueueApiHandlers({ adjustImportedRecipe: async (recipe) => recipe }));
+
   it("creates valid structured recipes in order and persists normalized ratings", async () => {
     const { processPasteImportJob } = await import("../../src/paste-import/worker");
 

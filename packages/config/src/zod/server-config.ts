@@ -155,6 +155,7 @@ export const PromptsConfigSchema = z.object({
   ingredientPlainName: z.string().optional(),
   ingredientSpellingCheck: z.string().optional(),
   ingredientNutrition: z.string().optional(),
+  importAdjustment: z.string().optional(),
 });
 
 export type PromptsConfig = z.infer<typeof PromptsConfigSchema>;

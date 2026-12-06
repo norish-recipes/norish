@@ -129,7 +129,7 @@ async function createStructuredRecipe(
     structuredRecipe.recipeId,
     userId,
     householdId,
-    parsed.data
+    await requireQueueApiHandler("adjustImportedRecipe")(parsed.data, userId)
   );
 
   if (!created) {
@@ -193,13 +193,14 @@ export async function processPasteImportJob(
       await listCategoryNamesForHousehold(householdId)
     );
 
-    await reportStep(job, "saving");
-    const textResult = await createImportedRecipe(
-      recipeId,
-      userId,
-      householdId,
-      parseResult.recipe
+    await reportStep(job, "adjusting");
+    const adjusted = await requireQueueApiHandler("adjustImportedRecipe")(
+      parseResult.recipe,
+      userId
     );
+
+    await reportStep(job, "saving");
+    const textResult = await createImportedRecipe(recipeId, userId, householdId, adjusted);
 
     if (!textResult) {
       throw new Error("Failed to save imported recipe");

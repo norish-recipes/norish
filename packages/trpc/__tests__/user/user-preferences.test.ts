@@ -141,6 +141,24 @@ describe("user preference procedures", () => {
       expect(result).toEqual({ success: true, preferences: { locale: "nl" }, version: 4 });
     });
 
+    it("writes the Import Adjustments, and only as switches", async () => {
+      const preferences = {
+        simplifyImportedTitles: true,
+        translateImports: false,
+        convertImportedUnits: true,
+      };
+
+      await createCaller().updatePreferences({ version: 3, preferences });
+
+      expect(mockDb.updateUserPreferences).toHaveBeenCalledWith("user-1", preferences, 3);
+      await expect(
+        createCaller().updatePreferences({
+          version: 3,
+          preferences: { translateImports: "yes" as unknown as boolean },
+        })
+      ).rejects.toThrow();
+    });
+
     it("answers a stale version with the stored language and version, never a device block", async () => {
       mockDb.updateUserPreferences.mockResolvedValue({ stale: true });
       mockDb.getUserPreferences.mockResolvedValue({ locale: "fr" });

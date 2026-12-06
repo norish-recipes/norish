@@ -5,6 +5,7 @@ import {
 } from "@norish/api/caldav/sync-manager";
 import { parseRecipeFromUrl } from "@norish/api/parser";
 import { extractRecipeFromImages } from "@norish/api/parser/image-extraction";
+import { adjustImportedRecipe } from "@norish/api/parser/import-adjustment";
 import { extractRecipeNodesFromJsonValue } from "@norish/api/parser/jsonld";
 import { normalizeRecipeFromJson, parseCategories, parseTags } from "@norish/api/parser/normalize";
 import { extractRecipeWithAI } from "@norish/api/parser/recipe-extraction";
@@ -28,6 +29,7 @@ export function registerApiHandlersForQueue(): void {
     extractRecipeWithAI,
     parseRecipeFromUrl,
     extractRecipeFromImages,
+    adjustImportedRecipe,
     syncPlannedItem,
     deletePlannedItem,
     truncateErrorMessage,

@@ -9,6 +9,7 @@ import {
   convertMeasure,
   convertRange,
   convertStepText,
+  roundMeasure,
 } from "@norish/shared/lib/measurement-conversion";
 
 const flour = { density: 0.52, poured: false };
@@ -164,5 +165,24 @@ describe("convertRange", () => {
   it("leaves a range as written where its lower end stays as written", () => {
     expect(convertRange(1, 2, "tablespoon", "us")).toBeNull();
     expect(convertRange(10, 20, "gram", "us")).toBeNull();
+  });
+});
+
+describe("roundMeasure", () => {
+  it.each([
+    [236.59, "ml", 235],
+    [236.59, "milliliter", 235],
+    [28.35, "g", 28],
+    [1.234, "kg", 1.23],
+    [0.33, "cup", 1 / 3],
+    [1.1, "tbsp", 1],
+    [7.06, "oz", 7],
+  ])("rounds %s %s to %s, as a conversion here would", (amount, unit, rounded) => {
+    expect(roundMeasure(amount, unit)).toBeCloseTo(rounded, 3);
+  });
+
+  it("leaves an amount in a unit it does not round as it was", () => {
+    expect(roundMeasure(2.37, "pinch")).toBe(2.37);
+    expect(roundMeasure(0, "g")).toBe(0);
   });
 });

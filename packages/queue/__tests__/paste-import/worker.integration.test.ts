@@ -7,6 +7,7 @@ import { testHouseholdOf } from "@norish/db/__tests__/helpers/db-test-helpers";
 import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 
 import type { PasteImportJobData } from "../../src/contracts/job-types";
+import { registerQueueApiHandlers } from "../../src/api-handlers";
 
 let processPasteImportJob: typeof import("../../src/paste-import/worker").processPasteImportJob;
 let getRecipeFull: typeof import("@norish/db").getRecipeFull;
@@ -72,6 +73,8 @@ describe("processPasteImportJob integration", () => {
   });
 
   beforeEach(async () => {
+    // Import Adjustments are the parser's; a structured paste here saves as given.
+    registerQueueApiHandlers({ adjustImportedRecipe: async (recipe) => recipe });
     const [user] = await testBase.beforeEachTest();
 
     userId = user.id;

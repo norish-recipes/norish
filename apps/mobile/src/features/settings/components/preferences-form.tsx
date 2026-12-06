@@ -1,5 +1,6 @@
 import React from "react";
 import { Checkmark } from "@/components/checkmark";
+import { Switch } from "@/components/switch";
 import { useMobileLocaleSettings } from "@/lib/i18n/mobile-i18n-context";
 import { useText } from "@/lib/i18n/use-text";
 
@@ -21,6 +22,7 @@ import {
 import { AFTER_PLANNING_CHOICES } from "@norish/shared/contracts/zod/user";
 import {
   getAfterPlanningPreference,
+  getImportAdjustments,
   getMeasurementSystemPreference,
 } from "@norish/shared/lib/user-preferences";
 
@@ -43,6 +45,9 @@ export function PreferencesForm() {
   const [hidden, setHidden] = useDevicePreference("hiddenItems");
   const text = useText();
   const offered = offeredHiddenItems(globalEnabled);
+  const adjustments = getImportAdjustments(user?.preferences);
+  const hasMeasurementSystem = getMeasurementSystemPreference(user) !== "off";
+  const IMPORT = "settings.user.preferences.importAdjustments";
 
   return (
     <>
@@ -77,6 +82,66 @@ export function PreferencesForm() {
           onChange={settingsWrite(
             (measurementSystem) => void updatePreferences({ measurementSystem })
           )}
+        />
+      </SettingsGroup>
+      {/* Import Adjustments follow the account: the server applies them to every import. */}
+      <SettingsGroup title={text(`${IMPORT}.title`)}>
+        {isAIEnabled ? (
+          <>
+            <SettingsRow
+              subtitle={text(`${IMPORT}.simplifyTitle.description`)}
+              testID="settings-import-simplify-title"
+              title={text(`${IMPORT}.simplifyTitle.title`)}
+              trailing={
+                <Switch
+                  accessibilityLabel={text(`${IMPORT}.simplifyTitle.title`)}
+                  disabled={isUpdatingPreferences}
+                  isSelected={adjustments.simplifyTitle}
+                  testID="settings-import-simplify-title-switch"
+                  onSelectedChange={settingsWrite(
+                    (simplifyImportedTitles: boolean) =>
+                      void updatePreferences({ simplifyImportedTitles })
+                  )}
+                />
+              }
+            />
+            <SettingsRow
+              subtitle={text(`${IMPORT}.translate.description`)}
+              testID="settings-import-translate"
+              title={text(`${IMPORT}.translate.title`)}
+              trailing={
+                <Switch
+                  accessibilityLabel={text(`${IMPORT}.translate.title`)}
+                  disabled={isUpdatingPreferences}
+                  isSelected={adjustments.translate}
+                  testID="settings-import-translate-switch"
+                  onSelectedChange={settingsWrite(
+                    (translateImports: boolean) => void updatePreferences({ translateImports })
+                  )}
+                />
+              }
+            />
+          </>
+        ) : null}
+        <SettingsRow
+          subtitle={text(
+            hasMeasurementSystem
+              ? `${IMPORT}.convertUnits.description`
+              : `${IMPORT}.convertUnits.needsSystem`
+          )}
+          testID="settings-import-convert-units"
+          title={text(`${IMPORT}.convertUnits.title`)}
+          trailing={
+            <Switch
+              accessibilityLabel={text(`${IMPORT}.convertUnits.title`)}
+              disabled={isUpdatingPreferences || !hasMeasurementSystem}
+              isSelected={hasMeasurementSystem && adjustments.convertUnits}
+              testID="settings-import-convert-units-switch"
+              onSelectedChange={settingsWrite(
+                (convertImportedUnits: boolean) => void updatePreferences({ convertImportedUnits })
+              )}
+            />
+          }
         />
       </SettingsGroup>
       <SettingsGroup title={text("settings.mobile.phonesGroup")}>

@@ -210,6 +210,23 @@
           "metricWithAI": "Metrisch met AI",
           "usWithAI": "US met AI"
         }
+      },
+      "importAdjustments": {
+        "title": "Aanpassingen bij importeren",
+        "description": "Wat een import met een recept doet voordat het wordt opgeslagen",
+        "simplifyTitle": {
+          "title": "Titels vereenvoudigen",
+          "description": "Kort een titel in tot de gewone naam van het gerecht: Authentic Japanese Katsudon wordt Katsudon"
+        },
+        "translate": {
+          "title": "Vertalen",
+          "description": "Vertaal het recept naar je eigen taal"
+        },
+        "convertUnits": {
+          "title": "Eenheden omrekenen",
+          "description": "Reken hoeveelheden in ingrediënten en stappen om naar je maatsysteem, afgerond op wat je in de keuken afmeet",
+          "needsSystem": "Kies eerst een maatsysteem"
+        }
       }
     },
     "shareLinks": {
@@ -1228,7 +1245,10 @@
       "ingredientSpellingCheckPlaceholder": "Prompt voor het controleren van vertalingen...",
       "ingredientNutrition": "Prompt voor de voedingswaarde van ingrediënten",
       "ingredientNutritionDescription": "Wordt naar het taalmodel gestuurd voor een ingrediënt zonder eigen voedingswaarde, dichtheid of stukgewicht, waar AI die mag aanvullen, met het ingrediënt en waar het een soort van is erachter. Schat alleen wat het ingrediënt mist.",
-      "ingredientNutritionPlaceholder": "Prompt voor het schatten van de voedingswaarde van een ingrediënt..."
+      "ingredientNutritionPlaceholder": "Prompt voor het schatten van de voedingswaarde van een ingrediënt...",
+      "importAdjustment": "Prompt voor importaanpassingen",
+      "importAdjustmentDescription": "Wordt naar het taalmodel gestuurd wanneer een import de titel van een recept vereenvoudigt of het vertaalt, met de gekozen taken en het recept erachter.",
+      "importAdjustmentPlaceholder": "Prompt voor het aanpassen van een geïmporteerd recept..."
     },
     "unsavedChanges": "Niet-opgeslagen wijzigingen",
     "jsonEditor": {

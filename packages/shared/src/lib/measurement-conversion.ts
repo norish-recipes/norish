@@ -77,6 +77,19 @@ function roundIn(amount: number, unit: string): number {
   }
 }
 
+/**
+ * An amount a conversion elsewhere wrote, a language model's say, rounded to
+ * what a kitchen measures in its unit the way this module's own results are.
+ * An amount in a unit this module does not round comes back as it was.
+ */
+export function roundMeasure(amount: number, unitWord: string): number {
+  const id = resolveUnit(unitWord)?.id ?? unitWord;
+  // This module's own results spell a kilogram "kg".
+  const unit = id === "kilogram" ? "kg" : id;
+
+  return amount > 0 ? roundIn(amount, unit) : amount;
+}
+
 function metric(base: number, unit: "gram" | "milliliter"): Measure {
   return base >= 1000
     ? { amount: base / 1000, unit: unit === "gram" ? "kg" : "liter" }

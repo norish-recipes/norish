@@ -210,6 +210,23 @@
           "metricWithAI": "AI로 미터법",
           "usWithAI": "AI로 미국식"
         }
+      },
+      "importAdjustments": {
+        "title": "가져오기 조정",
+        "description": "레시피를 저장하기 전에 가져오기가 하는 일",
+        "simplifyTitle": {
+          "title": "제목 단순화",
+          "description": "제목을 요리의 간단한 이름으로 줄입니다: Authentic Japanese Katsudon은 Katsudon이 됩니다"
+        },
+        "translate": {
+          "title": "번역",
+          "description": "레시피를 내 언어로 번역합니다"
+        },
+        "convertUnits": {
+          "title": "단위 변환",
+          "description": "재료와 단계의 분량을 내 측정 단위계로 변환하고 주방에서 재기 쉬운 값으로 반올림합니다",
+          "needsSystem": "먼저 측정 단위계를 선택하세요"
+        }
       }
     },
     "shareLinks": {
@@ -1228,7 +1245,10 @@
       "ingredientSpellingCheckPlaceholder": "식재료 번역 확인 프롬프트...",
       "ingredientNutrition": "식재료 영양 프롬프트",
       "ingredientNutritionDescription": "AI가 채울 수 있을 때, 자체 영양 정보나 밀도, 개당 무게가 없는 식재료에 대해 언어 모델에 보내며, 그 뒤에 식재료와 그것이 어떤 종류인지가 붙습니다. 식재료에 없는 것만 추정합니다.",
-      "ingredientNutritionPlaceholder": "식재료 영양 추정 프롬프트..."
+      "ingredientNutritionPlaceholder": "식재료 영양 추정 프롬프트...",
+      "importAdjustment": "가져오기 조정 프롬프트",
+      "importAdjustmentDescription": "가져오기가 레시피 제목을 단순화하거나 번역할 때 언어 모델에 보내며, 선택한 작업과 레시피가 뒤에 붙습니다.",
+      "importAdjustmentPlaceholder": "가져온 레시피 조정 프롬프트..."
     },
     "unsavedChanges": "저장되지 않은 변경사항",
     "jsonEditor": {

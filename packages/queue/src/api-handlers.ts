@@ -65,6 +65,11 @@ export interface QueueApiHandlers {
       householdCategories: readonly string[];
     }
   ): Promise<QueueParseRecipeResult>;
+  /**
+   * The importing person's Import Adjustments applied to a parsed recipe
+   * before it is saved; never throws, falling back to the recipe as parsed.
+   */
+  adjustImportedRecipe(recipe: FullRecipeInsertDTO, userId: string): Promise<FullRecipeInsertDTO>;
   extractRecipeFromImages(
     recipeId: string,
     files: ImageImportFile[],

@@ -210,6 +210,23 @@
           "metricWithAI": "Metrisch mit KI",
           "usWithAI": "US mit KI"
         }
+      },
+      "importAdjustments": {
+        "title": "Anpassungen beim Import",
+        "description": "Was ein Import mit einem Rezept macht, bevor es gespeichert wird",
+        "simplifyTitle": {
+          "title": "Titel vereinfachen",
+          "description": "Kürzt einen Titel auf den schlichten Namen des Gerichts: Aus Authentic Japanese Katsudon wird Katsudon"
+        },
+        "translate": {
+          "title": "Übersetzen",
+          "description": "Übersetzt das Rezept in deine Sprache"
+        },
+        "convertUnits": {
+          "title": "Einheiten umrechnen",
+          "description": "Rechnet Mengen in Zutaten und Schritten in dein Maßsystem um, gerundet auf küchentaugliche Werte",
+          "needsSystem": "Wähle zuerst ein Maßsystem"
+        }
       }
     },
     "shareLinks": {
@@ -1228,7 +1245,10 @@
       "ingredientSpellingCheckPlaceholder": "Prompt zur Prüfung von Übersetzungen...",
       "ingredientNutrition": "Prompt für Nährwerte von Zutaten",
       "ingredientNutritionDescription": "Wird an das Sprachmodell gesendet für eine Zutat ohne eigene Nährwerte, Dichte oder Stückgewicht, wo die KI sie ergänzen darf, mit der Zutat und wovon sie eine Art ist dahinter. Schätzt nur, was der Zutat fehlt.",
-      "ingredientNutritionPlaceholder": "Prompt zum Schätzen der Nährwerte einer Zutat..."
+      "ingredientNutritionPlaceholder": "Prompt zum Schätzen der Nährwerte einer Zutat...",
+      "importAdjustment": "Prompt für Importanpassungen",
+      "importAdjustmentDescription": "Wird an das Sprachmodell gesendet, wenn ein Import den Titel eines Rezepts vereinfacht oder es übersetzt; die gewählten Aufgaben und das Rezept werden angehängt.",
+      "importAdjustmentPlaceholder": "Prompt zum Anpassen eines importierten Rezepts..."
     },
     "unsavedChanges": "Ungespeicherte Änderungen",
     "jsonEditor": {

@@ -33,6 +33,7 @@ const DEFAULTS: PromptValues = {
   ingredientPlainName: "Tidy the name.",
   ingredientSpellingCheck: "Check the spellings.",
   ingredientNutrition: "Estimate the food.",
+  importAdjustment: "Tidy the import.",
 };
 
 describe("isSamePromptText", () => {

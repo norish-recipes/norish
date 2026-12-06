@@ -210,6 +210,23 @@
           "metricWithAI": "Metrisk med AI",
           "usWithAI": "Amerikansk med AI"
         }
+      },
+      "importAdjustments": {
+        "title": "Justeringer ved import",
+        "description": "Hva en import gjør med en oppskrift før den lagres",
+        "simplifyTitle": {
+          "title": "Forenkle titler",
+          "description": "Forkort en tittel til rettens enkle navn: Authentic Japanese Katsudon blir Katsudon"
+        },
+        "translate": {
+          "title": "Oversett",
+          "description": "Oversett oppskriften til ditt språk"
+        },
+        "convertUnits": {
+          "title": "Konverter enheter",
+          "description": "Konverter mengder i ingredienser og trinn til ditt målesystem, avrundet til det et kjøkken måler",
+          "needsSystem": "Velg et målesystem først"
+        }
       }
     },
     "shareLinks": {
@@ -1228,7 +1245,10 @@
       "ingredientSpellingCheckPlaceholder": "Prompt for kontroll av oversettelser...",
       "ingredientNutrition": "Prompt for ingrediensers næringsinnhold",
       "ingredientNutritionDescription": "Sendes til språkmodellen for en ingrediens uten eget næringsinnhold, tetthet eller stykkvekt, der AI kan fylle dem inn, med ingrediensen og hva den er en type av lagt til etter. Anslår bare det ingrediensen mangler.",
-      "ingredientNutritionPlaceholder": "Prompt for å anslå en ingrediens' næringsinnhold..."
+      "ingredientNutritionPlaceholder": "Prompt for å anslå en ingrediens' næringsinnhold...",
+      "importAdjustment": "Prompt for justering ved import",
+      "importAdjustmentDescription": "Sendes til språkmodellen når en import forenkler en oppskrifts tittel eller oversetter den, med de valgte oppgavene og oppskriften lagt til etter.",
+      "importAdjustmentPlaceholder": "Prompt for å justere en importert oppskrift..."
     },
     "unsavedChanges": "Ulagrede endringer",
     "jsonEditor": {

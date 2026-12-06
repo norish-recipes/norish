@@ -51,3 +51,20 @@ export function measurementSystemTarget(
     withAI: choice.endsWith("WithAI"),
   };
 }
+
+/** The Import Adjustments a person turned on, each off unless chosen. */
+export interface ImportAdjustments {
+  simplifyTitle: boolean;
+  translate: boolean;
+  convertUnits: boolean;
+}
+
+export function getImportAdjustments(
+  preferences: UserPreferencesDto | null | undefined
+): ImportAdjustments {
+  return {
+    simplifyTitle: preferences?.simplifyImportedTitles === true,
+    translate: preferences?.translateImports === true,
+    convertUnits: preferences?.convertImportedUnits === true,
+  };
+}

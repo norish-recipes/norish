@@ -210,6 +210,23 @@
           "metricWithAI": "Metrická s AI",
           "usWithAI": "Americká s AI"
         }
+      },
+      "importAdjustments": {
+        "title": "Úpravy importu",
+        "description": "Co import udělá s receptem, než se uloží",
+        "simplifyTitle": {
+          "title": "Zjednodušit názvy",
+          "description": "Zkrátí název na prostý název jídla: z Authentic Japanese Katsudon bude Katsudon"
+        },
+        "translate": {
+          "title": "Přeložit",
+          "description": "Přeloží recept do vašeho jazyka"
+        },
+        "convertUnits": {
+          "title": "Převést jednotky",
+          "description": "Převede množství v surovinách i krocích do vaší měrné soustavy a zaokrouhlí je na to, co se v kuchyni odměřuje",
+          "needsSystem": "Nejdřív zvolte měrnou soustavu"
+        }
       }
     },
     "shareLinks": {
@@ -1228,7 +1245,10 @@
       "ingredientSpellingCheckPlaceholder": "Zadejte pokyn pro kontrolu překladů surovin…",
       "ingredientNutrition": "Pokyn pro nutriční údaje surovin",
       "ingredientNutritionDescription": "Model dostane název suroviny a její druh. Odhadne jen chybějící nutriční údaje, hustotu nebo hmotnost kusu.",
-      "ingredientNutritionPlaceholder": "Zadejte pokyn pro odhad nutričních hodnot suroviny…"
+      "ingredientNutritionPlaceholder": "Zadejte pokyn pro odhad nutričních hodnot suroviny…",
+      "importAdjustment": "Pokyn pro úpravu importu",
+      "importAdjustmentDescription": "Posílá se jazykovému modelu, když import zjednodušuje název receptu nebo ho překládá; za ním následují zvolené úkoly a recept.",
+      "importAdjustmentPlaceholder": "Zadejte pokyn pro úpravu importovaného receptu…"
     },
     "unsavedChanges": "Neuložené změny",
     "jsonEditor": {

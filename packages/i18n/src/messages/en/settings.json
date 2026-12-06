@@ -210,6 +210,23 @@
           "metricWithAI": "Metric with AI",
           "usWithAI": "US with AI"
         }
+      },
+      "importAdjustments": {
+        "title": "Import adjustments",
+        "description": "What an import does to a recipe before it is saved",
+        "simplifyTitle": {
+          "title": "Simplify titles",
+          "description": "Shorten a title to the dish's plain name: Authentic Japanese Katsudon becomes Katsudon"
+        },
+        "translate": {
+          "title": "Translate",
+          "description": "Translate the recipe into your language"
+        },
+        "convertUnits": {
+          "title": "Convert units",
+          "description": "Convert amounts in ingredients and steps to your measurement system, rounded to what a kitchen measures",
+          "needsSystem": "Choose a measurement system first"
+        }
       }
     },
     "shareLinks": {
@@ -1228,7 +1245,10 @@
       "ingredientSpellingCheckPlaceholder": "Prompt for checking ingredient translations...",
       "ingredientNutrition": "Ingredient nutrition prompt",
       "ingredientNutritionDescription": "Sent to the language model for an ingredient missing its nutrition, density or piece weight, where AI may fill them, with the ingredient and what it is a kind of appended after it. Estimates only what the ingredient is missing.",
-      "ingredientNutritionPlaceholder": "Prompt for estimating an ingredient's nutrition..."
+      "ingredientNutritionPlaceholder": "Prompt for estimating an ingredient's nutrition...",
+      "importAdjustment": "Import adjustment prompt",
+      "importAdjustmentDescription": "Sent to the language model when an import simplifies a recipe's title or translates it, with the tasks the person chose and the recipe appended after it.",
+      "importAdjustmentPlaceholder": "Prompt for adjusting an imported recipe..."
     },
     "unsavedChanges": "Unsaved changes",
     "jsonEditor": {

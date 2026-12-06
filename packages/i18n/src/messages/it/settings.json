@@ -210,6 +210,23 @@
           "metricWithAI": "Metrico con IA",
           "usWithAI": "US con IA"
         }
+      },
+      "importAdjustments": {
+        "title": "Modifiche all'importazione",
+        "description": "Cosa fa un'importazione a una ricetta prima di salvarla",
+        "simplifyTitle": {
+          "title": "Semplifica i titoli",
+          "description": "Accorcia il titolo al semplice nome del piatto: Authentic Japanese Katsudon diventa Katsudon"
+        },
+        "translate": {
+          "title": "Traduci",
+          "description": "Traduce la ricetta nella tua lingua"
+        },
+        "convertUnits": {
+          "title": "Converti le unità",
+          "description": "Converte le quantità di ingredienti e passaggi nel tuo sistema di misura, arrotondate a ciò che si misura in cucina",
+          "needsSystem": "Scegli prima un sistema di misura"
+        }
       }
     },
     "shareLinks": {
@@ -1228,7 +1245,10 @@
       "ingredientSpellingCheckPlaceholder": "Prompt per controllare le traduzioni degli ingredienti...",
       "ingredientNutrition": "Prompt dei valori nutrizionali degli ingredienti",
       "ingredientNutritionDescription": "Inviato al modello linguistico per un ingrediente senza valori nutrizionali, densità o peso al pezzo propri, quando l’IA può completarli, con l’ingrediente e di cosa è un tipo aggiunti dopo. Stima solo ciò che manca all’ingrediente.",
-      "ingredientNutritionPlaceholder": "Prompt per stimare i valori nutrizionali di un ingrediente..."
+      "ingredientNutritionPlaceholder": "Prompt per stimare i valori nutrizionali di un ingrediente...",
+      "importAdjustment": "Prompt di modifica all'importazione",
+      "importAdjustmentDescription": "Inviato al modello linguistico quando un'importazione semplifica il titolo di una ricetta o la traduce, con le attività scelte e la ricetta aggiunte dopo.",
+      "importAdjustmentPlaceholder": "Prompt per modificare una ricetta importata..."
     },
     "unsavedChanges": "Modifiche non salvate",
     "jsonEditor": {

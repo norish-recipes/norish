@@ -210,6 +210,23 @@
           "metricWithAI": "Métrique avec l'AI",
           "usWithAI": "US avec l'AI"
         }
+      },
+      "importAdjustments": {
+        "title": "Ajustements à l’import",
+        "description": "Ce qu’un import fait d’une recette avant de l’enregistrer",
+        "simplifyTitle": {
+          "title": "Simplifier les titres",
+          "description": "Réduit un titre au simple nom du plat : Authentic Japanese Katsudon devient Katsudon"
+        },
+        "translate": {
+          "title": "Traduire",
+          "description": "Traduit la recette dans votre langue"
+        },
+        "convertUnits": {
+          "title": "Convertir les unités",
+          "description": "Convertit les quantités des ingrédients et des étapes dans votre système de mesure, arrondies à ce qui se mesure en cuisine",
+          "needsSystem": "Choisissez d’abord un système de mesure"
+        }
       }
     },
     "shareLinks": {
@@ -1228,7 +1245,10 @@
       "ingredientSpellingCheckPlaceholder": "Prompt pour vérifier les traductions d’ingrédients...",
       "ingredientNutrition": "Prompt de valeurs nutritionnelles des ingrédients",
       "ingredientNutritionDescription": "Envoyé au modèle de langage pour un ingrédient sans valeurs nutritionnelles, densité ou poids à la pièce propres, lorsque l’IA peut les compléter, avec l’ingrédient et ce dont il est une sorte ajoutés à la suite. N’estime que ce qui manque à l’ingrédient.",
-      "ingredientNutritionPlaceholder": "Prompt pour estimer les valeurs nutritionnelles d’un ingrédient..."
+      "ingredientNutritionPlaceholder": "Prompt pour estimer les valeurs nutritionnelles d’un ingrédient...",
+      "importAdjustment": "Prompt d’ajustement à l’import",
+      "importAdjustmentDescription": "Envoyé au modèle de langage quand un import simplifie le titre d’une recette ou la traduit, suivi des tâches choisies et de la recette.",
+      "importAdjustmentPlaceholder": "Prompt pour ajuster une recette importée..."
     },
     "unsavedChanges": "Modifications non enregistrées",
     "jsonEditor": {

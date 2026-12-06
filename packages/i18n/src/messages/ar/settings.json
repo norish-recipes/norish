@@ -210,6 +210,23 @@
           "metricWithAI": "متري بالذكاء الاصطناعي",
           "usWithAI": "أمريكي بالذكاء الاصطناعي"
         }
+      },
+      "importAdjustments": {
+        "title": "تعديلات الاستيراد",
+        "description": "ما يفعله الاستيراد بالوصفة قبل حفظها",
+        "simplifyTitle": {
+          "title": "تبسيط العناوين",
+          "description": "اختصار العنوان إلى اسم الطبق البسيط: Authentic Japanese Katsudon يصبح Katsudon"
+        },
+        "translate": {
+          "title": "ترجمة",
+          "description": "ترجمة الوصفة إلى لغتك"
+        },
+        "convertUnits": {
+          "title": "تحويل الوحدات",
+          "description": "تحويل الكميات في المكونات والخطوات إلى نظام القياس الخاص بك، مقرّبة إلى ما يُقاس في المطبخ",
+          "needsSystem": "اختر نظام قياس أولاً"
+        }
       }
     },
     "shareLinks": {
@@ -1228,7 +1245,10 @@
       "ingredientSpellingCheckPlaceholder": "تعليمات فحص ترجمات المكوّنات...",
       "ingredientNutrition": "تعليمات القيم الغذائية للمكوّنات",
       "ingredientNutritionDescription": "تُرسل إلى النموذج اللغوي لمكوّن تنقصه القيم الغذائية أو الكثافة أو وزن الحبة، حيث يُسمح للذكاء الاصطناعي بإكمالها، ويُضاف بعدها المكوّن وما هو نوع منه. تقدّر فقط ما ينقص المكوّن.",
-      "ingredientNutritionPlaceholder": "تعليمات تقدير القيم الغذائية لمكوّن..."
+      "ingredientNutritionPlaceholder": "تعليمات تقدير القيم الغذائية لمكوّن...",
+      "importAdjustment": "تعليمات تعديل الاستيراد",
+      "importAdjustmentDescription": "تُرسل إلى نموذج اللغة عندما يبسّط الاستيراد عنوان الوصفة أو يترجمها، مع المهام التي اختارها الشخص والوصفة ملحقة بعدها.",
+      "importAdjustmentPlaceholder": "تعليمات تعديل وصفة مستوردة..."
     },
     "unsavedChanges": "تغييرات غير محفوظة",
     "jsonEditor": {

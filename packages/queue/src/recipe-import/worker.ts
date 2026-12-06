@@ -140,9 +140,12 @@ async function processImportJob(job: Job<RecipeImportJobData>): Promise<string> 
     ...parseResult.parserDiagnostics,
   });
 
+  await reportStep(job, "adjusting");
+  const adjusted = await requireQueueApiHandler("adjustImportedRecipe")(parseResult.recipe, userId);
+
   await reportStep(job, "saving");
   // The Dish Colour is taken from the image the import just stored.
-  const created = await createImportedRecipe(recipeId, userId, householdId, parseResult.recipe);
+  const created = await createImportedRecipe(recipeId, userId, householdId, adjusted);
   const createdId = created?.recipeId;
 
   if (!createdId) {

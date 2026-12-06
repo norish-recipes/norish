@@ -33,6 +33,14 @@ export const UserPreferencesSchema = z.object({
   locale: z.string().nullable().optional().catch(undefined),
   afterPlanning: z.enum(AFTER_PLANNING_CHOICES).optional().catch(undefined),
   measurementSystem: z.enum(MEASUREMENT_SYSTEM_CHOICES).optional().catch(undefined),
+  /**
+   * Import Adjustments: what an import does to a recipe before it is saved.
+   * Each is off unless chosen. Translation targets `locale`, and unit
+   * conversion targets `measurementSystem`.
+   */
+  simplifyImportedTitles: z.boolean().optional().catch(undefined),
+  translateImports: z.boolean().optional().catch(undefined),
+  convertImportedUnits: z.boolean().optional().catch(undefined),
   phone: DevicePreferencesSchema.optional().catch(undefined),
   desktop: DevicePreferencesSchema.optional().catch(undefined),
   /** When the person cleared Changed by AI: what was settled by then is no longer listed to them. */
@@ -66,6 +74,9 @@ export const UpdateUserPreferencesInputSchema = z.object({
     locale: UserPreferencesSchema.shape.locale.unwrap(),
     afterPlanning: UserPreferencesSchema.shape.afterPlanning.unwrap(),
     measurementSystem: UserPreferencesSchema.shape.measurementSystem.unwrap(),
+    simplifyImportedTitles: UserPreferencesSchema.shape.simplifyImportedTitles.unwrap(),
+    translateImports: UserPreferencesSchema.shape.translateImports.unwrap(),
+    convertImportedUnits: UserPreferencesSchema.shape.convertImportedUnits.unwrap(),
   }),
 });
 

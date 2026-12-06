@@ -210,6 +210,23 @@
           "metricWithAI": "Metryczny z AI",
           "usWithAI": "Amerykański z AI"
         }
+      },
+      "importAdjustments": {
+        "title": "Zmiany przy imporcie",
+        "description": "Co import robi z przepisem przed zapisaniem",
+        "simplifyTitle": {
+          "title": "Upraszczaj tytuły",
+          "description": "Skraca tytuł do prostej nazwy dania: Authentic Japanese Katsudon staje się Katsudon"
+        },
+        "translate": {
+          "title": "Tłumacz",
+          "description": "Tłumaczy przepis na Twój język"
+        },
+        "convertUnits": {
+          "title": "Przeliczaj jednostki",
+          "description": "Przelicza ilości w składnikach i krokach na Twój system miar, zaokrąglone do tego, co mierzy się w kuchni",
+          "needsSystem": "Najpierw wybierz system miar"
+        }
       }
     },
     "shareLinks": {
@@ -1228,7 +1245,10 @@
       "ingredientSpellingCheckPlaceholder": "Prompt do sprawdzania tłumaczeń składników...",
       "ingredientNutrition": "Prompt wartości odżywczych składników",
       "ingredientNutritionDescription": "Wysyłany do modelu językowego dla składnika bez własnych wartości odżywczych, gęstości lub wagi sztuki, gdy AI może je uzupełnić; składnik i to, czego jest rodzajem, są dołączane po nim. Szacuje tylko to, czego składnikowi brakuje.",
-      "ingredientNutritionPlaceholder": "Prompt do szacowania wartości odżywczych składnika..."
+      "ingredientNutritionPlaceholder": "Prompt do szacowania wartości odżywczych składnika...",
+      "importAdjustment": "Prompt zmian przy imporcie",
+      "importAdjustmentDescription": "Wysyłany do modelu językowego, gdy import upraszcza tytuł przepisu lub go tłumaczy; wybrane zadania i przepis są dołączane po nim.",
+      "importAdjustmentPlaceholder": "Prompt do dostosowania zaimportowanego przepisu..."
     },
     "unsavedChanges": "Niezapisane zmiany",
     "jsonEditor": {

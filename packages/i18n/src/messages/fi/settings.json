@@ -210,6 +210,23 @@
           "metricWithAI": "Metrinen tekoälyllä",
           "usWithAI": "Amerikkalainen tekoälyllä"
         }
+      },
+      "importAdjustments": {
+        "title": "Tuonnin muokkaukset",
+        "description": "Mitä tuonti tekee reseptille ennen sen tallentamista",
+        "simplifyTitle": {
+          "title": "Yksinkertaista otsikot",
+          "description": "Lyhentää otsikon ruokalajin pelkäksi nimeksi: Authentic Japanese Katsudonista tulee Katsudon"
+        },
+        "translate": {
+          "title": "Käännä",
+          "description": "Kääntää reseptin omalle kielellesi"
+        },
+        "convertUnits": {
+          "title": "Muunna yksiköt",
+          "description": "Muuntaa ainesosien ja vaiheiden määrät omaan mittajärjestelmääsi keittiössä mitattaviksi pyöristettyinä",
+          "needsSystem": "Valitse ensin mittajärjestelmä"
+        }
       }
     },
     "shareLinks": {
@@ -1228,7 +1245,10 @@
       "ingredientSpellingCheckPlaceholder": "Kehote ainesosien käännösten tarkistamiseen...",
       "ingredientNutrition": "Ainesosien ravintoarvokehote",
       "ingredientNutritionDescription": "Lähetetään kielimallille ainesosasta, jolta puuttuu oma ravintoarvo, tiheys tai kappalepaino, kun tekoäly saa täydentää ne, ja ainesosa sekä se, minkä lajia se on, lisätään perään. Arvioi vain sen, mitä ainesosalta puuttuu.",
-      "ingredientNutritionPlaceholder": "Kehote ainesosan ravintoarvon arvioimiseen..."
+      "ingredientNutritionPlaceholder": "Kehote ainesosan ravintoarvon arvioimiseen...",
+      "importAdjustment": "Tuonnin muokkauskehote",
+      "importAdjustmentDescription": "Lähetetään kielimallille, kun tuonti yksinkertaistaa reseptin otsikon tai kääntää sen; valitut tehtävät ja resepti liitetään sen perään.",
+      "importAdjustmentPlaceholder": "Kehote tuodun reseptin muokkaamiseen..."
     },
     "unsavedChanges": "Tallentamattomia muutoksia",
     "jsonEditor": {

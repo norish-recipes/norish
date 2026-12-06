@@ -12,6 +12,7 @@ const addRecipeImages = vi.fn();
 const updateRecipeDishColor = vi.fn();
 const publishRecipe = vi.fn(async () => undefined);
 const extractRecipeFromImages = vi.fn();
+const adjustImportedRecipe = vi.fn(async (recipe: unknown) => recipe);
 const saveImageBytes = vi.fn();
 const deleteUnreferencedRecipeFile = vi.fn();
 const dishColorForImageUrl = vi.fn();
@@ -54,7 +55,9 @@ vi.mock("@norish/shared-server/config/server-config-loader", () => ({
 }));
 
 vi.mock("@norish/queue/api-handlers", () => ({
-  requireQueueApiHandler: vi.fn(() => extractRecipeFromImages),
+  requireQueueApiHandler: vi.fn((name: string) =>
+    name === "adjustImportedRecipe" ? adjustImportedRecipe : extractRecipeFromImages
+  ),
 }));
 
 vi.mock("@norish/shared-server/realtime/recipes", () => ({

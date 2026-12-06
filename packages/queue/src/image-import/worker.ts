@@ -56,12 +56,15 @@ export async function processImageImportJob(job: Job<ImageImportJobData>): Promi
     await listCategoryNamesForHousehold(householdId)
   );
 
+  await reportStep(job, "adjusting");
+  const adjusted = await requireQueueApiHandler("adjustImportedRecipe")(parsedRecipe, userId);
+
   // Save the recipe
   await reportStep(job, "saving");
   const created = await createResolvedRecipe(
     recipeId,
     userId,
-    await matchImportedTags(householdId, parsedRecipe),
+    await matchImportedTags(householdId, adjusted),
     { userId }
   );
   const createdId = created?.recipeId;

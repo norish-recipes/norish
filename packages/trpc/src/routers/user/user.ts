@@ -100,7 +100,7 @@ const get = authedProcedure.query(async ({ ctx }) => {
 });
 /**
  * Update the person's own preferences (language, after-planning,
- * measurements). Only the keys given are written, merged in the database:
+ * measurements, Import Adjustments). Only the keys given are written, merged in the database:
  * reading the document, merging in memory and writing it back would put back a
  * stale copy of the Device Preferences a toggle wrote in between.
  */
@@ -118,12 +118,26 @@ const updatePreferences = authedProcedure
       );
 
       const storedUser = await getUserProfile(ctx.user.id);
-      const { locale, afterPlanning, measurementSystem } = storedUser?.preferences ?? {};
+      const {
+        locale,
+        afterPlanning,
+        measurementSystem,
+        simplifyImportedTitles,
+        translateImports,
+        convertImportedUnits,
+      } = storedUser?.preferences ?? {};
 
       return {
         success: true,
         stale: true,
-        preferences: { locale, afterPlanning, measurementSystem },
+        preferences: {
+          locale,
+          afterPlanning,
+          measurementSystem,
+          simplifyImportedTitles,
+          translateImports,
+          convertImportedUnits,
+        },
         version: storedUser?.version ?? input.version,
       };
     }

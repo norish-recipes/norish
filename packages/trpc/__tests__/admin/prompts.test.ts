@@ -47,6 +47,7 @@ const DEFAULTS: PromptValues = {
   ingredientPlainName: "Default ingredient plain name prompt",
   ingredientSpellingCheck: "Default ingredient spelling check prompt",
   ingredientNutrition: "Default ingredient nutrition prompt",
+  importAdjustment: "Default import adjustment prompt",
 };
 
 const t = initTRPC.context<ReturnType<typeof createMockAuthedContext>>().create({

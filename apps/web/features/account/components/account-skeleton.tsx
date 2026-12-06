@@ -11,6 +11,7 @@ import {
   LinkIcon,
   ShieldCheckIcon,
   UserCircleIcon,
+  WrenchScrewdriverIcon,
 } from "@heroicons/react/24/outline";
 
 export default function AccountSkeleton() {
@@ -23,6 +24,12 @@ export default function AccountSkeleton() {
           section: "user.preferences",
           description: true,
           rows: 6,
+        },
+        {
+          icon: WrenchScrewdriverIcon,
+          section: "user.preferences.importAdjustments",
+          description: true,
+          rows: 3,
         },
         { icon: ExclamationTriangleIcon, section: "user.allergies", description: true, rows: 1 },
         { icon: KeyIcon, section: "user.apiKeys", description: true, rows: 1 },

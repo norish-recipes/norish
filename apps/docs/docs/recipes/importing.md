@@ -27,6 +27,34 @@ or PDF pages per recipe.
 Plain text and images require an [AI provider](../configuration/ai-provider.md).
 :::
 
+## Import adjustments {#import-adjustments}
+
+Norish can tidy every recipe you import before saving it. Turn adjustments on
+under **Settings → Account → Import adjustments**, or in **Preferences** in the
+iPhone app. They apply to links, pasted text and photos, but not to recipe
+archives.
+
+![The Import adjustments card in account settings](/img/screenshots/import-adjustments.png)
+
+- **Simplify titles** shortens a title to the dish's plain name.
+  "Authentic Japanese Katsudon" becomes "Katsudon", and "The Best Easy
+  Chocolate Chip Cookies Ever" becomes "Chocolate Chip Cookies".
+- **Translate** writes the title, description, notes, ingredients and steps in
+  the language you chose under **Preferences → Language**. Amounts, units,
+  temperatures and times stay as they are.
+- **Convert units** shows the recipe in the system you chose under
+  **Preferences → Measurements**. Amounts in ingredients and steps are rounded
+  to what a kitchen measures, such as 5 g or ¼ cup. The original measurements
+  are kept, and the recipe page can switch back to them. Choose a measurement
+  system first; this switch is off until you do.
+
+:::note
+Simplifying and translating require an [AI provider](../configuration/ai-provider.md),
+and are hidden when AI is off. An administrator can change how they work by
+editing the **Import adjustment prompt** under **Settings → Admin → AI → Prompts**.
+If an adjustment fails, the recipe is saved as it was imported.
+:::
+
 ## Recipe archives {#recipe-archives}
 
 :::warning
