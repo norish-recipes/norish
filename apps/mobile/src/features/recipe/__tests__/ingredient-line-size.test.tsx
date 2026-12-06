@@ -62,6 +62,22 @@ function draw(name: string, unit = "", amount = "2") {
 }
 
 describe("Line size", () => {
+  it("reads as the line's own text, with no doubled or missing space", () => {
+    draw("large eggs");
+    expect(screen.getByText("large").parentElement?.textContent).toBe("large eggs");
+  });
+
+  it("adds no space after a size that is the whole name", () => {
+    draw("large");
+    expect(screen.getByText("large").parentElement?.textContent).toBe("large");
+  });
+
+  it("leaves a name whose first token only starts with a size plain", () => {
+    draw("large, eggs");
+    expect(screen.getByTestId("name").textContent).toBe("large, eggs");
+    expect(document.querySelector(".text-accent-text")).toBeNull();
+  });
+
   it("draws a size like a unit and the rest of the name plain", () => {
     draw("large eggs");
 

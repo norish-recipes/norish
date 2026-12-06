@@ -169,7 +169,9 @@ export function Line({
             className={`min-w-0 flex-1 ${large ? "text-xl leading-[26px]" : "text-base leading-[22px]"} ${checked ? "text-muted line-through" : "text-foreground"}`}
           >
             {unit || size ? (
-              <Text className="text-accent-text font-bold">{`${unit || size?.size} `}</Text>
+              <Text className="text-accent-text font-bold">
+                {unit ? `${unit} ` : size?.rest ? `${size.size} ` : size?.size}
+              </Text>
             ) : null}
             <InlineMarkdown disableLinks={checked} text={size ? size.rest : name} />
           </Text>
