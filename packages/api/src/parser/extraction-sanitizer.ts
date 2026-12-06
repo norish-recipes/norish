@@ -1,11 +1,55 @@
+import type { AnyNode } from "domhandler";
 import * as cheerio from "cheerio";
 
 /** An <article> with less of the page's text than this is a card (a review, a related post);
  * reading only that card would lose the recipe. */
 const MIN_ARTICLE_SHARE = 0.5;
 
+/** Below this share of the root's text, the page writes its content in elements the block
+ * selectors miss (custom elements, bare <div>s), so the whole root is read instead. */
+const MIN_BLOCK_SHARE = 0.5;
+
+const BLOCK_TAGS = new Set([
+  "address",
+  "article",
+  "blockquote",
+  "dd",
+  "div",
+  "dl",
+  "dt",
+  "figcaption",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "li",
+  "ol",
+  "p",
+  "section",
+  "td",
+  "th",
+  "tr",
+  "ul",
+]);
+
 function textLength(text: string): number {
   return text.replace(/\s+/g, "").length;
+}
+
+function lineBrokenText($: cheerio.CheerioAPI, $root: cheerio.Cheerio<AnyNode>): string {
+  $root.find("*").each((_, el) => {
+    if (el.type === "tag" && (el.name.includes("-") || BLOCK_TAGS.has(el.name))) $(el).after("\n");
+  });
+
+  const lines = $root
+    .text()
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter((line) => line.length >= 2);
+
+  return [...new Set(lines)].join("\n");
 }
 
 export function extractSanitizedBody(html: string): string {
@@ -89,7 +133,11 @@ export function extractSanitizedBody(html: string): string {
       push($(el).text());
     });
 
-    return blocks.join("\n");
+    const blockText = blocks.join("\n");
+
+    if (textLength(blockText) >= textLength($root.text()) * MIN_BLOCK_SHARE) return blockText;
+
+    return lineBrokenText($, $root);
   } catch {
     return "";
   }
