@@ -601,11 +601,17 @@ describe("Recipe Repository - updateRecipeWithRefs", () => {
       await createRecipeWithRefs(recipeId, testUserId, {
         name: "Size Recipe",
         systemUsed: "metric",
-        recipeIngredients: [sent("Large", "eggs", 0), sent("generous_pinch", "salt", 1)],
+        recipeIngredients: [
+          sent("Large", "eggs", 0),
+          sent("generous_pinch", "salt", 1),
+          sent("large", "pinch salt", 2),
+        ],
         steps: [{ step: "Mix", order: 0, systemUsed: "metric" }],
       });
+      // As the 0.28 upgrade moves a stored size: "large pinch" then reads as its unit.
       expect(await stored()).toEqual([
         [null, "Large eggs"],
+        ["generous_pinch", "salt"],
         ["generous_pinch", "salt"],
       ]);
 
