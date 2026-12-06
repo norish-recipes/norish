@@ -1,6 +1,6 @@
 /** A size word at the front of a counted line is drawn like its unit; the rest of the name is not. */
 import { ReadonlyIngredientsList } from "@/features/recipes/components/read-only/readonly-ingredients-list";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { spellingRules } from "@norish/shared/lib/spelling-keys";
@@ -26,7 +26,7 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-const line = (ingredientName: string, amount: number, unit: string | null = null) => ({
+const line = (ingredientName: string, amount: number | null, unit: string | null = null) => ({
   ingredientName,
   amount,
   unit,
@@ -52,11 +52,41 @@ describe("ReadonlyIngredientsList sizes", () => {
     expect(screen.getByRole("listitem").textContent).toBe("2largeeggs");
   });
 
-  it("leaves a name whose first token only starts with a size plain", () => {
+  it("draws a size after a unit and on a line with no amount", () => {
+    loaded.rules = spellingRules(null);
+    render(
+      <ReadonlyIngredientsList
+        ingredients={[line("large shrimp", 1, "cup"), { ...line("large eggs", null), order: 1 }]}
+        systemUsed="metric"
+      />
+    );
+
+    const [shrimp, eggs] = screen.getAllByRole("listitem");
+
+    expect(shrimp!.textContent).toBe("1cuplargeshrimp");
+    expect(within(shrimp!).getByText("cup").className).toContain("font-bold text-accent");
+    expect(within(shrimp!).getByText("large").className).toContain("font-bold text-accent");
+    expect(within(eggs!).getByText("large").className).toContain("font-bold text-accent");
+  });
+
+  it("puts no gap between a size and the punctuation after it", () => {
     loaded.rules = spellingRules(null);
     render(<ReadonlyIngredientsList ingredients={[line("large, eggs", 2)]} systemUsed="metric" />);
 
-    expect(screen.getByText("large, eggs").className).not.toContain("text-accent");
+    const size = screen.getByText("large");
+
+    expect(size.className).toContain("font-bold text-accent");
+    // Size and rest share one span, so no flex gap separates them: the text is the original.
+    expect(size.parentElement?.textContent).toBe("large, eggs");
+  });
+
+  it("leaves a word that goes on plain", () => {
+    loaded.rules = spellingRules(null);
+    render(
+      <ReadonlyIngredientsList ingredients={[line("large-ish eggs", 2)]} systemUsed="metric" />
+    );
+
+    expect(screen.getByText("large-ish eggs").className).not.toContain("text-accent");
   });
 
   it("draws a public share's sizes from the rules it is given", () => {

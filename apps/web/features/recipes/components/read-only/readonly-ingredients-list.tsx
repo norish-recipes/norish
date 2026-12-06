@@ -105,10 +105,7 @@ function ReadonlyIngredientsListContent({
               idx={idx}
               ingredientId={it.ingredientId}
               ingredientName={it.ingredientName}
-              size={sizeOfLine(
-                { amount: it.amount, unit: it.unit, name: it.ingredientName },
-                sizeRules
-              )}
+              size={sizeOfLine(it.ingredientName, sizeRules)}
               interactive={interactive}
               isChecked={checked.has(idx)}
               unit={it.unit ? formatUnitOnly(it.unit, pluralAmount(it)) : ""}
@@ -177,6 +174,10 @@ function IngredientLine({
       }`
     : "flex items-start gap-2 rounded-xl px-3 py-2.5 md:gap-3";
 
+  const unitClass = `text-base font-bold ${
+    interactive && isChecked ? "text-muted line-through" : "text-accent"
+  }`;
+
   return (
     <li>
       <div
@@ -224,18 +225,12 @@ function IngredientLine({
               value={amount}
             />
           )}
-          {(unit || size) && (
-            <span
-              className={`text-base font-bold ${
-                interactive && isChecked ? "text-muted line-through" : "text-accent"
-              }`}
-            >
-              {unit || size?.size}
-            </span>
-          )}
+          {unit && <span className={unitClass}>{unit}</span>}
+          {size && !size.joined && <span className={unitClass}>{size.size}</span>}
           <span
             className={`text-base ${interactive && isChecked ? "text-muted line-through" : "text-base"}`}
           >
+            {size?.joined && <span className={unitClass}>{size.size}</span>}
             <SmartMarkdownRenderer
               disableLinks={interactive && isChecked}
               text={size ? size.rest : ingredientName}
