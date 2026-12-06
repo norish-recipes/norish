@@ -1,5 +1,19 @@
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import type { DbTransaction } from "@norish/db/drizzle";
 import type { IngredientRef } from "@norish/db/repositories/ingredient-aliases";
@@ -384,22 +398,43 @@ const storedLineColumns = {
   unit: recipeIngredients.unit,
 };
 
-/** Up to `limit` recipe lines after `after`, by recipe and then line, so a recipe's lines come together. */
+/** Another of a recipe's lines, read beside the one listed. */
+const unitLine = alias(recipeIngredients, "unit_line");
+
+/** Up to `limit` recipe lines after `after`, by recipe and then line, so a recipe's lines come
+ * together; with `unitsIn`, only recipes with a line whose unit is one of them, in any case. */
 export async function listRecipeLinesAfter(
   after: { recipeId: string; id: string } | null,
-  limit: number
+  limit: number,
+  unitsIn?: readonly string[]
 ): Promise<StoredRecipeLine[]> {
+  if (unitsIn?.length === 0) return [];
+
   return await db
     .select(storedLineColumns)
     .from(recipeIngredients)
     .innerJoin(recipes, eq(recipes.id, recipeIngredients.recipeId))
     .where(
-      after
-        ? or(
-            gt(recipeIngredients.recipeId, after.recipeId),
-            and(eq(recipeIngredients.recipeId, after.recipeId), gt(recipeIngredients.id, after.id))
-          )
-        : undefined
+      and(
+        after
+          ? or(
+              gt(recipeIngredients.recipeId, after.recipeId),
+              and(
+                eq(recipeIngredients.recipeId, after.recipeId),
+                gt(recipeIngredients.id, after.id)
+              )
+            )
+          : undefined,
+        unitsIn
+          ? inArray(
+              recipeIngredients.recipeId,
+              db
+                .select({ recipeId: unitLine.recipeId })
+                .from(unitLine)
+                .where(or(...unitsIn.map((unit) => ilike(unitLine.unit, unit))))
+            )
+          : undefined
+      )
     )
     .orderBy(asc(recipeIngredients.recipeId), asc(recipeIngredients.id))
     .limit(limit);
