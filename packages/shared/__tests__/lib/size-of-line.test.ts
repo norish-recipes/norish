@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import defaultWords from "@norish/config/ingredient-words.default.json" with { type: "json" };
-import { sizeOfLine, spellingRules } from "@norish/shared/lib/spelling-keys";
+import { foodKey, sizeOfLine, spellingRules } from "@norish/shared/lib/spelling-keys";
 
 const rules = spellingRules(null);
 const sizes = Object.values(defaultWords).flatMap(
@@ -21,7 +21,7 @@ describe("sizeOfLine", () => {
     expect(sizes.length).toBeGreaterThan(100);
   });
 
-  it.each(["gross", "grosse", "mittelgross", "mittelgrosse", "GROSSE", "Mittelgrosse"])(
+  it.each(["grosse", "mittelgross", "mittelgrosse", "GROSSE", "Mittelgrosse"])(
     "reads the German ss spelling %s",
     (word) => {
       expect(sizeOfLine(`${word} Eier`, rules)).toEqual({
@@ -38,6 +38,11 @@ describe("sizeOfLine", () => {
 
   it.each(sizes)("reads %s alone as a name", (word) => {
     expect(sizeOfLine(word, rules)).toEqual({ size: word, rest: "", joined: false });
+  });
+
+  it("leaves the English word gross alone, so food matching keeps it", () => {
+    expect(sizeOfLine("gross eggs", rules)).toBeNull();
+    expect(foodKey("gross eggs", rules)).toContain("gross");
   });
 
   it("reads a name whatever the line's amount or unit, since only the name is read", () => {
