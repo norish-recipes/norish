@@ -27,6 +27,7 @@ const getShareLinkInventoryForAdminMock = vi.hoisted(() => vi.fn());
 const reactivateShareLinkMock = vi.hoisted(() => vi.fn());
 const getShareLinkUrlMock = vi.hoisted(() => vi.fn());
 const getUnitsMock = vi.hoisted(() => vi.fn());
+const getIngredientWordsMock = vi.hoisted(() => vi.fn());
 const isTimersEnabledMock = vi.hoisted(() => vi.fn());
 const revokeShareLinkMock = vi.hoisted(() => vi.fn());
 const updateShareLinkMock = vi.hoisted(() => vi.fn());
@@ -87,6 +88,7 @@ vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   getRecipePermissionPolicy: getRecipePermissionPolicyMock,
   getTimerKeywords: getTimerKeywordsMock,
   getUnits: getUnitsMock,
+  getIngredientWords: getIngredientWordsMock,
   isTimersEnabled: isTimersEnabledMock,
 }));
 
@@ -159,6 +161,7 @@ describe("recipe share procedures", () => {
     getCachedHouseholdForUserMock.mockResolvedValue(household);
     getRecipePermissionPolicyMock.mockResolvedValue({ view: "household" });
     getUnitsMock.mockResolvedValue({});
+    getIngredientWordsMock.mockResolvedValue({});
     isTimersEnabledMock.mockResolvedValue(true);
     getTimerKeywordsMock.mockResolvedValue({
       enabled: true,
@@ -841,6 +844,10 @@ describe("recipe share procedures", () => {
       version: 2,
     });
     getRecipeFullMock.mockResolvedValue(createMockFullRecipe({ id: recipeId }));
+    getIngredientWordsMock.mockResolvedValue({
+      en: { sizes: ["Large"] },
+      de: { sizes: ["groß"] },
+    });
     getUnitsMock.mockResolvedValue({
       gram: {
         short: [{ locale: "en", name: "g" }],
@@ -873,6 +880,7 @@ describe("recipe share procedures", () => {
           alternates: ["gram"],
         },
       },
+      sizes: ["large", "groß"],
       timersEnabled: false,
       timerKeywords: {
         enabled: true,

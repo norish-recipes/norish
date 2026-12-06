@@ -40,6 +40,7 @@ import {
   updateShareLink,
 } from "@norish/db/repositories/share-links";
 import {
+  getIngredientWords,
   getTimerKeywords,
   getUnits,
   isTimersEnabled,
@@ -73,6 +74,7 @@ import {
   ShareLinkUrlSchema,
   UpdateShareLinkInputSchema,
 } from "@norish/shared/contracts/zod/share-links";
+import { spellingRules } from "@norish/shared/lib/spelling-keys";
 
 import type { Context } from "../../context";
 import type { AuthedProcedureContext } from "../../middleware";
@@ -535,19 +537,23 @@ const sharePublicConfig = shareLinkProcedure
   .output(
     z.object({
       units: UnitsMapSchema,
+      /** The administrator's size words, folded, for a line's size shown like a unit. */
+      sizes: z.array(z.string()),
       timersEnabled: z.boolean(),
       timerKeywords: TimerKeywordsSchema,
     })
   )
   .query(async () => {
-    const [units, timersEnabled, timerKeywords] = await Promise.all([
+    const [units, words, timersEnabled, timerKeywords] = await Promise.all([
       getUnits(),
+      getIngredientWords(),
       isTimersEnabled(),
       getTimerKeywords(),
     ]);
 
     return {
       units,
+      sizes: [...spellingRules(null, words).sizes],
       timersEnabled,
       timerKeywords,
     };

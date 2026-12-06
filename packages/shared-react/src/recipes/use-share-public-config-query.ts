@@ -24,5 +24,10 @@ export function useSharePublicConfigQuery<T>(
 
   if (data !== undefined) return data;
 
-  return select({ units: {}, timersEnabled: true, timerKeywords: DEFAULT_TIMER_KEYWORDS });
+  return select({
+    units: {},
+    sizes: [],
+    timersEnabled: true,
+    timerKeywords: DEFAULT_TIMER_KEYWORDS,
+  });
 }
