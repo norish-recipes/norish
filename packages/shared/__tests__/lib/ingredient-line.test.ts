@@ -508,11 +508,22 @@ describe("a comma-decimal list", () => {
       ["0,5 l Milch", "Salz (0.5 TL)", "1.000 g Zucker"],
       ["# Für 2.5 Portionen", "0,5 l Milch", "1.000 g Zucker"],
       ["0,5 l Milch", "Hefe .5 Würfel", "1.000 g Zucker"],
+      ["1,5 eggs", "1.000 g flour", "1.125 eggs"],
+      ["0,5 l Milch", "1.000 g Mehl", "Mehl Type 1.2345"],
+      ["0,5 l Milch", "1234.500 g Zucker", "1.000 g Mehl"],
     ]) {
       expect(parseIngredientLines(lines, units)).toEqual(
         lines.map((line) => parseIngredientLine(line, units))
       );
     }
+  });
+
+  it("still reads a comma-decimal list beside another dot thousand", () => {
+    expect(
+      parseIngredientLines(["0,5 l Milch", "1.000 g Mehl", "1.250 ml Wasser"], units).map(
+        (line) => line.amount
+      )
+    ).toEqual([0.5, 1000, 1250]);
   });
 
   it("still reads a comma-decimal list beside a numbered line", () => {

@@ -369,7 +369,7 @@ const SHOWN: Readonly<Record<"comma" | "dot", readonly string[]>> = {
   dot: [
     "0.5 l milk", "1.5 tsp salt", "2.25 cups flour", "0.125 l cream", "1.5-2 kg potatoes",
     "½ bis 1.5 kg Mehl", "1 1/2 to 2.25 cups flour", "Mehl Type 1.05", "Salz (0.5 TL)",
-    "# Für 2.5 Portionen",
+    "# Für 2.5 Portionen", "1.125 eggs", "Mehl Type 1.2345",
   ],
 }; // prettier-ignore
 
@@ -382,9 +382,9 @@ const THOUSANDS = [
   "1.000 × M Eier", "1.000 (bio) Eier", "2,500 Eier", "1,250 bis 1,500 kg Kartoffeln",
 ]; // prettier-ignore
 
-/** A number anywhere in a text that could show a decimal mark: generated lines without one are the
- * lists' other lines. */
-const MAY_SHOW_MARK = /(?:^|\D)(?:0[.,]\d|\d*[.,]\d\d?(?!\d))/;
+/** A number anywhere in a text that could show a decimal mark, or a dot but a thousand's ("1.125"):
+ * generated lines without one are the lists' other lines. */
+const MAY_SHOW_MARK = /(?:^|\D)(?:0[.,]\d|\d*[.,]\d\d?(?!\d))|\.(?!\d\d0(?!\d))\d/;
 
 /** 160 lists of 2 to 12 lines, a quarter each showing a comma decimal, a dot one, both and neither,
  * each with a line written as a thousand and one hiding a comma decimal. */

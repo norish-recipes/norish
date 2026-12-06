@@ -146,7 +146,7 @@ function writesCommaDecimals(lines: readonly string[]): boolean {
   const texts = withoutListMarkers(lines.flatMap((line) => line.split(/\r?\n/)));
 
   return (
-    !lines.some((line) => DOT_DECIMAL.test(line)) &&
+    !lines.some(showsDotDecimal) &&
     texts.some((text) =>
       (LEADING_NUMBERS.exec(text)?.slice(1) ?? []).some(
         (end) => end?.includes(",") && SHOWS_MARK.test(end)
@@ -587,11 +587,20 @@ const MARKED_THOUSAND = new RegExp(`^([1-9]\\d{0,2}[.,]\\d{3})(?=\\s*[${NAME_STA
 /** The units a comma thousand is read in outside a comma-decimal list; in any other a decimal. */
 const THOUSAND_UNITS = new Set(["gram", "milliliter", "milligram"]);
 
+/** A dot thousand in a comma-decimal list: "1.000", "12.500"; never "1.125" or "1234.500". */
+const DOT_THOUSAND = String.raw`[1-9]\d{0,2}\.\d\d0`;
+const DOT_THOUSAND_TOKEN = new RegExp(`^${DOT_THOUSAND}$`);
+/** Every dot thousand written as a whole number: the one dot that shows no dot decimal. */
+const DOT_THOUSANDS = new RegExp(String.raw`(?<![\d.,])${DOT_THOUSAND}(?![\d.,])`, "g");
+
+/** Any dot before a digit but a dot thousand's: "1.30", "1.125", "1.2345", "0.500", ".5". */
+const showsDotDecimal = (line: string) => /\.\d/.test(line.replace(DOT_THOUSANDS, ""));
+
 /** `token` as a thousand: in a comma-decimal list "1.000", ending in 0 as the editors' dot decimals
  * never do; in any other "1,000" in `THOUSAND_UNITS`. */
 export function thousandOf(token: string, unit: string | null, commaDecimal: boolean) {
   const isThousand = commaDecimal
-    ? /^[1-9]\d{0,2}\.\d\d0$/.test(token)
+    ? DOT_THOUSAND_TOKEN.test(token)
     : /^[1-9]\d{0,2},\d{3}$/.test(token) && THOUSAND_UNITS.has(unit ?? "");
 
   return isThousand ? Number(token.replace(/[.,]/, "")) : null;
@@ -673,9 +682,6 @@ const LEADING_NUMBERS = new RegExp(
 
 /** A number that shows its decimal mark: one or two digits after it, or a lone zero before it. */
 const SHOWS_MARK = /^(?:0[.,]\d+|\d+[.,]\d\d?)$/;
-
-/** A dot before one or two digits, or after a lone zero or no digit: "1.30", "1,000.5", ".5". */
-const DOT_DECIMAL = /\.\d\d?(?!\d)|(?<!\d)0?\.\d/;
 
 /** A range word right after a leading amount ("1,000 bis 2 g"). */
 const RANGE_WORD_AFTER = new RegExp(`^${RANGE_WORD_SEP}`, "iu");
