@@ -7,7 +7,7 @@ export { useConfigSubscription } from "./use-config-subscription";
 export { nutritionQueryKeys, useIngredientsSubscription } from "./use-ingredients-subscription";
 export { useLocaleConfigQuery } from "./use-locale-config-query";
 export { useRecurrenceConfigQuery } from "./use-recurrence-config-query";
-export { useSpellingRules } from "./use-spelling-rules";
+export { useLoadedSpellingRules, useSpellingRules } from "./use-spelling-rules";
 export { useTagsQuery } from "./use-tags-query";
 export {
   DEFAULT_TIMER_KEYWORDS,

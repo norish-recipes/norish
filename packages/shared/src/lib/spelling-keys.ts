@@ -4,6 +4,7 @@ import defaultIngredientWords from "@norish/config/ingredient-words.default.json
 import { foldName } from "@norish/shared/lib/fold-name";
 import { stripBracketed } from "@norish/shared/lib/helpers";
 import { catalogueLanguagesFor } from "@norish/shared/lib/ingredient-names";
+import { isHeadingText } from "@norish/shared/lib/ingredient-text";
 import { MEASURE_MAP_IDS } from "@norish/shared/lib/units";
 
 /**
@@ -668,4 +669,21 @@ export function sameFood(
   const keysOfA = new Set(keysOf(a));
 
   return keysOf(b).some((key) => keysOfA.has(key));
+}
+
+/**
+ * The size word a unitless, counted line starts with, as written, and the rest of its name: shown
+ * like a unit, never stored as one. Null where the line has no such word, or no rules yet.
+ */
+export function sizeOfLine(
+  line: { amount: number | null; unit: string | null; name: string },
+  rules: Pick<SpellingRules, "sizes"> | null | undefined
+): { size: string; rest: string } | null {
+  if (!rules || line.amount == null || line.unit || isHeadingText(line.name)) return null;
+
+  const size = /^[\p{L}\p{N}]+/u.exec(line.name.trimStart())?.[0];
+
+  if (!size || !rules.sizes.has(foldName(size))) return null;
+
+  return { size, rest: line.name.trimStart().slice(size.length).trimStart() };
 }
