@@ -172,13 +172,30 @@ export function foldUnitWord(word: string): string {
  */
 export function normalizeUnit(unit: string, config: UnitsMap): string {
   if (!unit || unit.trim() === "") return "";
-  const folded = foldUnitWord(unit);
-  const match = Object.entries(config).find(([unitId, unitDef]) =>
-    unitSpellings(unitId, unitDef).some((word) => foldUnitWord(word) === folded)
-  );
 
   // Not found in config - return as-is
-  return match?.[0] ?? unit;
+  return unitIdsByWord(config).get(foldUnitWord(unit)) ?? unit;
+}
+
+const idsByMap = new WeakMap<UnitsMap, Map<string, string>>();
+
+/** The unit id by folded spelling, built once per map; the first unit to spell a word keeps it. */
+function unitIdsByWord(config: UnitsMap): Map<string, string> {
+  const known = idsByMap.get(config);
+
+  if (known) return known;
+  const ids = new Map<string, string>();
+
+  for (const [unitId, unitDef] of Object.entries(config)) {
+    for (const word of unitSpellings(unitId, unitDef)) {
+      const folded = foldUnitWord(word);
+
+      if (!ids.has(folded)) ids.set(folded, unitId);
+    }
+  }
+  idsByMap.set(config, ids);
+
+  return ids;
 }
 
 /**
