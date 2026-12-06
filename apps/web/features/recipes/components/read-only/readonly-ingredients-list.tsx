@@ -37,13 +37,13 @@ type ReadonlyIngredientsListProps = {
   systemUsed: string;
   interactive?: boolean;
   units?: UnitsMap;
+  /** A public surface's size words, which it cannot read through a session. */
+  sizeRules?: Pick<SpellingRules, "sizes"> | null;
   checkedIndices?: Set<number>;
   onCheckedIndicesChange?: (indices: Set<number>) => void;
 };
 
 type ReadonlyIngredientsListContentProps = Omit<ReadonlyIngredientsListProps, "units"> & {
-  /** The Ingredient Words once loaded; public surfaces have none and show a size plain. */
-  sizeRules?: Pick<SpellingRules, "sizes"> | null;
   formatUnitOnly: (unit: string | null | undefined, amount?: number | null | undefined) => string;
 };
 
@@ -258,7 +258,9 @@ function ReadonlyIngredientsListWithConfiguredUnits({
   return <ReadonlyIngredientsListContent {...props} formatUnitOnly={formatUnitOnly} />;
 }
 
-function ReadonlyIngredientsListWithUserUnits(props: Omit<ReadonlyIngredientsListProps, "units">) {
+function ReadonlyIngredientsListWithUserUnits(
+  props: Omit<ReadonlyIngredientsListProps, "units" | "sizeRules">
+) {
   const { formatUnitOnly } = useUnitFormatter();
   const sizeRules = useLoadedSpellingRules();
 

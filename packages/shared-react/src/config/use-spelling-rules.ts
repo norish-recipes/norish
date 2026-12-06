@@ -19,8 +19,8 @@ export function useSpellingRules(): SpellingRules {
 
 /** The rules once the server's ingredient words have arrived, null before: where text shows only what is known. */
 export function useLoadedSpellingRules(): SpellingRules | null {
+  const { units } = useUnitsQuery();
   const { words } = useIngredientWordsQuery();
-  const rules = useSpellingRules();
 
-  return words ? rules : null;
+  return useMemo(() => (words ? spellingRules(units, words) : null), [units, words]);
 }

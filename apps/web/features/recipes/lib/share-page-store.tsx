@@ -94,6 +94,14 @@ export function useShareUnits() {
   return useSharePublicConfigQuery(token, (config) => config.units);
 }
 
+/** The share's size words, as the rules a line's size is read by. */
+export function useShareSizeRules() {
+  const token = useSharePageStore((state) => state.token);
+  const sizes = useSharePublicConfigQuery(token, (config) => config.sizes);
+
+  return { sizes: new Set(sizes) };
+}
+
 /** The servings the page shows: the reader's pick, else the recipe's own. */
 export function useShareServings(): number {
   const picked = useSharePageStore((state) => state.servings);

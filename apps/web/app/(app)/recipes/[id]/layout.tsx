@@ -23,6 +23,8 @@ export default async function RecipeLayout({ children, params }: LayoutProps<"/r
         return [
           ...recipe,
           ...readerRecipeSeeds(trpc, client),
+          // So a size is drawn like a unit in the first frame, server and browser alike.
+          client.query(trpc.config.ingredientWords.queryOptions()),
           hiddenItemVisibility(hiddenItems).showCookbooks &&
             client.query(trpc.cookbooks.forRecipe.queryOptions({ recipeId: id })),
         ];
