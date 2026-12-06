@@ -20,9 +20,9 @@ import { upgradeHouseholdNames } from "./before-0-28-household-names";
 import { errorFields, upgradeRecipeLines } from "./before-0-28-recipe-lines";
 
 /** Raised when a release adds an upgrade; an instance runs only the passes newer than its own. */
-export const UPGRADES_VERSION = 3;
+export const UPGRADES_VERSION = 4;
 
-/** The version the passes before the seed corrections bring an instance to; 3 runs after them. */
+/** The version the passes before the seed corrections bring an instance to; the line pass runs after. */
 const BEFORE_CORRECTIONS_VERSION = 2;
 
 /** Settings in an older shape, before the config sync drops the fields it does not know. */
@@ -71,14 +71,15 @@ export async function upgradeDataFromOlderReleases(): Promise<void> {
   });
 }
 
-/** Recipe, grocery and recurring-grocery lines older releases stored (`UPGRADES_VERSION` 3), from
- * version 2 only, once this build's seed corrections and junk pile are in; else the next boot. */
+/** Recipe, grocery and recurring-grocery lines older releases stored, once this build's seed
+ * corrections and junk pile are in; else the next boot. */
 export async function upgradeLinesFromOlderReleases(): Promise<void> {
   await runOnBoot(
     () =>
       oncePerVersion("upgradesVersion", UPGRADES_VERSION, {
         pass: async (from) => {
-          if (from !== BEFORE_CORRECTIONS_VERSION) return null;
+          // From 2, or 3 where an earlier 0.28 RC ran it before sizes moved; a second run is safe.
+          if (from < BEFORE_CORRECTIONS_VERSION || from >= UPGRADES_VERSION) return null;
           const state = await readIngredientSeedState();
 
           if (
