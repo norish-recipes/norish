@@ -258,7 +258,18 @@
       "zum"
     ],
     "approximately": ["etwa", "ca.", "circa", "ungefähr", "rund"],
-    "sizes": ["groß", "große", "mittelgroß", "mittelgroße", "klein", "kleine"],
+    "sizes": [
+      "groß",
+      "große",
+      "gross",
+      "grosse",
+      "mittelgroß",
+      "mittelgroße",
+      "mittelgross",
+      "mittelgrosse",
+      "klein",
+      "kleine"
+    ],
     "forms": [
       "Julienne",
       "Würfel",
