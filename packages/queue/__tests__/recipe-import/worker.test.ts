@@ -64,6 +64,33 @@ vi.mock("@norish/db/repositories/recipes", () => ({
   getRecipeHouseholdIds: vi.fn(
     async (ids: string[]) => new Map(ids.map((id) => [id, "household-1"]))
   ),
+  getRecipeFull,
+}));
+
+const getRecipeFull = vi.hoisted(() => vi.fn());
+const reimportRecipe = vi.hoisted(() => vi.fn());
+const announceReimportedRecipe = vi.hoisted(() => vi.fn(async () => undefined));
+const announcePlannedRecipesChanged = vi.hoisted(() => vi.fn());
+const worker = vi.hoisted(() => ({
+  onFailed: undefined as ((job: unknown, error: Error) => Promise<void>) | undefined,
+}));
+
+vi.mock("@norish/shared-server/recipes/imported-recipe", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@norish/shared-server/recipes/imported-recipe")>()),
+  reimportRecipe,
+}));
+vi.mock("../../src/enrichment/announce", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/enrichment/announce")>()),
+  announceReimportedRecipe,
+}));
+vi.mock("@norish/shared-server/realtime/calendar-items", () => ({
+  announcePlannedRecipesChanged,
+}));
+vi.mock("../../src/create-worker", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/create-worker")>()),
+  createWorker: vi.fn((_name: string, _process: unknown, options: typeof worker) => {
+    worker.onFailed = options.onFailed;
+  }),
 }));
 vi.mock("@norish/db/repositories/cookbooks", () => ({ getCookbookRow: vi.fn() }));
 const getRecipePermissionPolicy = vi.hoisted(() => vi.fn());
@@ -589,5 +616,89 @@ describe("processImportJob", () => {
 
       expect([...used].sort()).toEqual(["alice", "bob"]);
     });
+  });
+});
+
+describe("a reimport", () => {
+  const reimportJob = () => ({
+    id: "job-9",
+    attemptsMade: 0,
+    opts: {},
+    data: {
+      url: "https://example.com/stew",
+      recipeId: "recipe-77",
+      userId: "user-1",
+      householdId: "household-1",
+      reimportOf: "recipe-12",
+    },
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getHouseholdsSharedTo.mockResolvedValue([]);
+    getRecipePermissionPolicy.mockResolvedValue({ view: "household" });
+    getDecryptedTokensByUserId.mockResolvedValue([]);
+    findRecipeIdByUrlForAccount.mockResolvedValue("recipe-12");
+    parseRecipeFromUrl.mockResolvedValue({ recipe: PARSED_RECIPE, usedAI: true });
+    reimportRecipe.mockResolvedValue({ applied: true, value: 5 });
+    getRecipeFull.mockResolvedValue({ id: "recipe-12", householdId: "household-1", version: 5 });
+  });
+
+  it("writes over the recipe it refreshes, without a pending card or the duplicate check", async () => {
+    const { processRecipeImportJob } = await import("../../src/recipe-import/worker");
+
+    await expect(
+      processRecipeImportJob(reimportJob() as unknown as Job<RecipeImportJobData>)
+    ).resolves.toBe("recipe-12");
+
+    expect(findRecipeIdByUrlForAccount).not.toHaveBeenCalled();
+    expect(createRecipeWithRefs).not.toHaveBeenCalled();
+    expect(reimportRecipe).toHaveBeenCalledWith(
+      "recipe-12",
+      "user-1",
+      "household-1",
+      PARSED_RECIPE,
+      "recipe-77"
+    );
+
+    const sent = publishRecipe.mock.calls as unknown as Array<[string, object, object]>;
+
+    expect(sent.map(([event]) => event)).toEqual(["updated"]);
+    expect(sent[0]?.[1]).toEqual({
+      recipe: { id: "recipe-12", householdId: "household-1", version: 5 },
+      source: "reimport",
+    });
+    expect(announcePlannedRecipesChanged).toHaveBeenCalledWith(["recipe-12"]);
+    expect(announceReimportedRecipe).toHaveBeenCalledWith("recipe-12", {
+      userId: "user-1",
+      householdId: "household-1",
+    });
+  });
+
+  it("fails when the recipe it refreshes is gone", async () => {
+    reimportRecipe.mockResolvedValue({ applied: false });
+
+    const { processRecipeImportJob } = await import("../../src/recipe-import/worker");
+
+    await expect(
+      processRecipeImportJob(reimportJob() as unknown as Job<RecipeImportJobData>)
+    ).rejects.toThrow("gone");
+    expect(publishRecipe).not.toHaveBeenCalledWith("updated", expect.anything(), expect.anything());
+  });
+
+  it("reports a final failure as the refreshed recipe's, which its page listens for", async () => {
+    const { startRecipeImportWorker } = await import("../../src/recipe-import/worker");
+
+    startRecipeImportWorker();
+    await worker.onFailed!(
+      { ...reimportJob(), attemptsMade: 3, opts: { attempts: 3 } },
+      new Error("boom")
+    );
+
+    expect(publishRecipe).toHaveBeenCalledWith(
+      "failed",
+      { reason: "boom", recipeId: "recipe-12", url: "https://example.com/stew" },
+      expect.anything()
+    );
   });
 });

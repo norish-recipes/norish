@@ -1,10 +1,7 @@
 import { randomUUID } from "node:crypto";
-import fs from "node:fs/promises";
-import path from "node:path";
 import JSZip from "jszip";
 
 import type { CreateRecipeResult } from "@norish/db/repositories/recipes";
-import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { dashboardRecipe, findExistingRecipe } from "@norish/db";
 import { listCategoryNamesForHousehold } from "@norish/db/repositories/categories";
 import {
@@ -19,6 +16,7 @@ import { archiveKeepsEmbeddedVideos } from "@norish/shared-server/demo-mode";
 import { updateResolvedRecipe } from "@norish/shared-server/ingredients/recipe-lines";
 import { serverLogger as log } from "@norish/shared-server/logger";
 import { withDishColorForUpdate } from "@norish/shared-server/media/dish-color";
+import { rehomeRecipeMedia } from "@norish/shared-server/media/rehome";
 import { createImportedRecipe } from "@norish/shared-server/recipes/imported-recipe";
 import { matchImportedTags } from "@norish/shared-server/recipes/imported-tags";
 import {
@@ -138,66 +136,6 @@ function createArchiveRecipeId(): string {
   // each recipe sequence gets one ID here and that same ID must be reused for
   // media storage, DTO construction, and final persistence.
   return randomUUID();
-}
-
-function rewriteRecipeMediaUrl(
-  url: string | null | undefined,
-  fromRecipeId: string,
-  toRecipeId: string
-) {
-  if (!url || !url.startsWith(`/recipes/${fromRecipeId}/`)) {
-    return url;
-  }
-
-  return `/recipes/${toRecipeId}${url.slice(`/recipes/${fromRecipeId}`.length)}`;
-}
-
-async function rehomeArchiveMediaToRecipe(
-  dto: FullRecipeInsertDTO,
-  targetRecipeId: string
-): Promise<FullRecipeInsertDTO> {
-  const sourceRecipeId = dto.id;
-
-  if (!sourceRecipeId || sourceRecipeId === targetRecipeId) {
-    return dto;
-  }
-
-  const sourceDir = path.join(SERVER_CONFIG.UPLOADS_DIR, "recipes", sourceRecipeId);
-  const targetDir = path.join(SERVER_CONFIG.UPLOADS_DIR, "recipes", targetRecipeId);
-
-  try {
-    await fs.access(sourceDir);
-    await fs.mkdir(targetDir, { recursive: true });
-    await fs.cp(sourceDir, targetDir, { recursive: true, force: true });
-    await fs.rm(sourceDir, { recursive: true, force: true });
-  } catch (error) {
-    log.warn(
-      { err: error, sourceRecipeId, targetRecipeId },
-      "Failed to move archive media to existing recipe directory"
-    );
-  }
-
-  return {
-    ...dto,
-    id: targetRecipeId,
-    images: dto.images?.map((image) => ({
-      ...image,
-      image: rewriteRecipeMediaUrl(image.image, sourceRecipeId, targetRecipeId) ?? image.image,
-    })),
-    videos: dto.videos?.map((video) => ({
-      ...video,
-      video: rewriteRecipeMediaUrl(video.video, sourceRecipeId, targetRecipeId) ?? video.video,
-      thumbnail:
-        rewriteRecipeMediaUrl(video.thumbnail, sourceRecipeId, targetRecipeId) ?? video.thumbnail,
-    })),
-    steps: dto.steps?.map((step) => ({
-      ...step,
-      images: step.images?.map((image) => ({
-        ...image,
-        image: rewriteRecipeMediaUrl(image.image, sourceRecipeId, targetRecipeId) ?? image.image,
-      })),
-    })),
-  };
 }
 
 /**
@@ -492,7 +430,7 @@ export async function importRecipeItems(
       ]);
 
       if (existingId) {
-        const overwriteDto = await rehomeArchiveMediaToRecipe(
+        const overwriteDto = await rehomeRecipeMedia(
           await matchImportedTags(householdId, dto),
           existingId
         );

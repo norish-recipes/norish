@@ -28,14 +28,19 @@ export async function addImportJob(
   data: RecipeImportJobData
 ): Promise<AddImportJobResult> {
   const policy = await getRecipePermissionPolicy();
-  const deduplicationId = recipeImportDeduplicationId(data.url, data.householdId, policy);
+  // A reimport is one per recipe in flight, and never stops at the recipe it writes over.
+  const deduplicationId = data.reimportOf
+    ? `reimport:${data.reimportOf}`
+    : recipeImportDeduplicationId(data.url, data.householdId, policy);
 
   log.debug(
     { url: data.url, deduplicationId, policy: policy.view },
     "Attempting to add import job"
   );
 
-  const existingRecipeId = await findRecipeIdByUrlForAccount(data.url, data.userId);
+  const existingRecipeId = data.reimportOf
+    ? null
+    : await findRecipeIdByUrlForAccount(data.url, data.userId);
 
   if (existingRecipeId) {
     log.info({ url: data.url, existingRecipeId }, "Recipe already exists in DB, skipping queue");

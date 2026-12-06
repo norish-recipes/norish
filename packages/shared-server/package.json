@@ -15,6 +15,7 @@
     "./media/dish-color": "./src/media/dish-color.ts",
     "./media/generated-image": "./src/media/generated-image.ts",
     "./media/ingredient-icon": "./src/media/ingredient-icon.ts",
+    "./media/rehome": "./src/media/rehome.ts",
     "./recipes/measurement-conversion": "./src/recipes/measurement-conversion.ts",
     "./recipes/randomizer": "./src/recipes/randomizer.ts",
     "./recipes/imported-tags": "./src/recipes/imported-tags.ts",

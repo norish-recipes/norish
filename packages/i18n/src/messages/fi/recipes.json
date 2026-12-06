@@ -423,6 +423,17 @@
     "alreadyExists": "Sinulla on jo tämä resepti",
     "openExisting": "Avaa"
   },
+  "reimport": {
+    "action": "Tuo uudelleen URL-osoitteesta",
+    "reimporting": "Tuodaan uudelleen…",
+    "title": "Tuodaanko resepti uudelleen?",
+    "message": "Resepti tuodaan uudelleen sen URL-osoitteesta nykyisillä tekoälyasetuksillasi ja tuontimuokkauksillasi, ja se korvaa nykyisen sisällön. Tekemäsi muutokset menetetään.",
+    "confirm": "Tuo uudelleen",
+    "started": "Reseptiä tuodaan uudelleen",
+    "inProgress": "Se päivittyy tähän, kun tuonti valmistuu.",
+    "done": "Resepti tuotu uudelleen",
+    "failed": "Reseptin tuominen uudelleen epäonnistui"
+  },
   "glanceBar": {
     "totalTime": "Kokonaisaika",
     "servings": "{count, plural, one {annos} other {annosta}}"

@@ -13,6 +13,7 @@ import { PillMenuItem } from "@/components/shared/pill-menu-item";
 import { useRecipeEnrichment } from "@/features/recipes/hooks/use-recipe-enrichment";
 import { useRecipesMutations } from "@/hooks/use-recipes-mutations";
 import {
+  ArrowPathIcon,
   CalendarDaysIcon,
   DevicePhoneMobileIcon,
   EllipsisHorizontalIcon,
@@ -29,10 +30,11 @@ import { twMerge } from "tailwind-merge";
 
 import type { RecipeEnrichmentKind } from "@norish/shared/lib/recipe-enrichment";
 import { useActiveAllergies, usePermissions, useRights } from "@norish/shared-react/reader";
-import { useLoadedPageRecipe } from "@norish/shared-react/recipes";
+import { useLoadedPageRecipe, useReimportRecipe } from "@norish/shared-react/recipes";
 import { cssAIGradientText, cssAIIconColor } from "@norish/web/config/css-tokens";
 
 import { usePageWakeLock } from "./page-wake-lock";
+import { ReimportRecipeModal } from "./reimport-recipe-modal";
 
 type Props = {
   id: string;
@@ -47,6 +49,7 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
   const [openGroceries, setOpenGroceries] = React.useState(false);
   const [openCookbooks, setOpenCookbooks] = React.useState(false);
   const [openSharePanel, setOpenSharePanel] = React.useState(false);
+  const [openReimport, setOpenReimport] = React.useState(false);
 
   const {
     isOpen: isDeleteModalOpen,
@@ -60,6 +63,7 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
   const recipe = useLoadedPageRecipe();
   const { canUse, canEdit, canDelete } = useRights().of(recipe);
   const enrichment = useRecipeEnrichment(id);
+  const { reimport, isReimporting } = useReimportRecipe(id);
 
   const { allergies } = useActiveAllergies();
   const { isSupported, isActive, toggle } = usePageWakeLock();
@@ -67,6 +71,7 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
   const t = useTranslations("recipes.actions");
   const tPrint = useTranslations("recipes.print");
   const tEnrichment = useTranslations("recipes.enrichment");
+  const tReimport = useTranslations("recipes.reimport");
 
   const handleDeleteClick = () => {
     onDeleteModalOpen();
@@ -128,6 +133,16 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
       label: t("edit"),
       icon: <PencilSquareIcon className="size-4" />,
       onPress: () => router.push(`/recipes/edit/${id}`),
+    });
+  }
+  // A recipe imported from a URL can be imported again, writing over it.
+  if (canEdit && recipe.url) {
+    menuItems.push({
+      key: "reimport",
+      label: isReimporting ? tReimport("reimporting") : tReimport("action"),
+      icon: <ArrowPathIcon className="size-4" />,
+      onPress: () => setOpenReimport(true),
+      isDisabled: isReimporting,
     });
   }
   if (isSupported) {
@@ -282,6 +297,18 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
         target={{ kind: "recipe", id: recipe.id }}
         onOpenChange={setOpenSharePanel}
       />
+
+      {recipe.url ? (
+        <ReimportRecipeModal
+          isOpen={openReimport}
+          url={recipe.url}
+          onClose={() => setOpenReimport(false)}
+          onConfirm={() => {
+            setOpenReimport(false);
+            reimport();
+          }}
+        />
+      ) : null}
 
       <DeleteRecipeModal
         isOpen={isDeleteModalOpen}

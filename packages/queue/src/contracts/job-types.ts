@@ -12,6 +12,12 @@ export interface RecipeImportJobData {
   /** The importer's household when queued, for the duplicate key only: the job reads it afresh. */
   householdId: string;
   forceAI?: boolean;
+  /**
+   * The recipe this import writes over: a reimport of its source. The page is
+   * parsed under `recipeId`, a fresh id, so its media land apart until the
+   * write moves them into this recipe's folder.
+   */
+  reimportOf?: string;
 }
 
 export type AddImportJobResult =

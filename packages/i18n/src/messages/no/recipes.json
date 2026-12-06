@@ -423,6 +423,17 @@
     "alreadyExists": "Du har allerede denne oppskriften",
     "openExisting": "Åpne"
   },
+  "reimport": {
+    "action": "Importer på nytt fra URL",
+    "reimporting": "Importerer på nytt…",
+    "title": "Importere denne oppskriften på nytt?",
+    "message": "Oppskriften importeres på nytt fra URL-en med dine nåværende AI-innstillinger og importjusteringer, og erstatter det som er her nå. Endringene dine går tapt.",
+    "confirm": "Importer på nytt",
+    "started": "Importerer oppskriften på nytt",
+    "inProgress": "Den oppdateres her når importen er ferdig.",
+    "done": "Oppskriften er importert på nytt",
+    "failed": "Kunne ikke importere oppskriften på nytt"
+  },
   "glanceBar": {
     "totalTime": "Total tid",
     "servings": "{count, plural, one {porsjon} other {porsjoner}}"

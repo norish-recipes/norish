@@ -395,6 +395,95 @@ describe("Recipe Repository - updateRecipeWithRefs", () => {
     });
   });
 
+  describe("Every system (a reimport)", () => {
+    it("replaces the lines and steps of both systems and records the original system", async () => {
+      const flour = await createTestIngredient({ name: "Flour" });
+
+      await createTestRecipeIngredients(testRecipeId, flour.id, "metric", {
+        amount: "250",
+        unit: "g",
+        order: "0",
+      });
+      await createTestRecipeIngredients(testRecipeId, flour.id, "us", {
+        amount: "2",
+        unit: "cup",
+        order: "0",
+      });
+      await createTestRecipeStep(testRecipeId, "metric", { step: "Old metric step", order: "0" });
+      await createTestRecipeStep(testRecipeId, "us", { step: "Old US step", order: "0" });
+
+      await updateRecipeWithRefs(
+        testRecipeId,
+        testUserId,
+        {
+          systemUsed: "metric",
+          originalSystem: "us",
+          recipeIngredients: [
+            { ingredientId: flour.id, amount: "300", unit: "g", order: 0, systemUsed: "metric" },
+            { ingredientId: flour.id, amount: "2.5", unit: "cup", order: 0, systemUsed: "us" },
+          ],
+          steps: [
+            { step: "New metric step", order: 0, systemUsed: "metric" },
+            { step: "New US step", order: 0, systemUsed: "us" },
+          ],
+        },
+        undefined,
+        { everySystem: true }
+      );
+
+      const lines = await getRecipeIngredients(testRecipeId);
+
+      expect(lines.map((line) => [line.systemUsed, line.amount]).sort()).toEqual([
+        ["metric", "300.000"],
+        ["us", "2.500"],
+      ]);
+
+      const steps = await getRecipeSteps(testRecipeId);
+
+      expect(steps.map((step) => [step.systemUsed, step.step]).sort()).toEqual([
+        ["metric", "New metric step"],
+        ["us", "New US step"],
+      ]);
+
+      const [row] = await getTestDb()
+        .select({ originalSystem: recipesTable.originalSystem })
+        .from(recipesTable)
+        .where(eq(recipesTable.id, testRecipeId));
+
+      expect(row?.originalSystem).toBe("us");
+    });
+
+    it("clears a system the source no longer holds", async () => {
+      const flour = await createTestIngredient({ name: "Flour" });
+
+      await createTestRecipeIngredients(testRecipeId, flour.id, "us", {
+        amount: "2",
+        unit: "cup",
+        order: "0",
+      });
+      await createTestRecipeStep(testRecipeId, "us", { step: "Old US step", order: "0" });
+
+      await updateRecipeWithRefs(
+        testRecipeId,
+        testUserId,
+        {
+          systemUsed: "metric",
+          recipeIngredients: [{ ingredientId: flour.id, amount: "250", unit: "g", order: 0 }],
+          steps: [{ step: "Only metric", order: 0, systemUsed: "metric" }],
+        },
+        undefined,
+        { everySystem: true }
+      );
+
+      expect((await getRecipeIngredients(testRecipeId)).map((line) => line.systemUsed)).toEqual([
+        "metric",
+      ]);
+      expect((await getRecipeSteps(testRecipeId)).map((step) => step.step)).toEqual([
+        "Only metric",
+      ]);
+    });
+  });
+
   describe("Basic recipe updates", () => {
     it("should update recipe name and description", async () => {
       await updateRecipeWithRefs(testRecipeId, testUserId, {

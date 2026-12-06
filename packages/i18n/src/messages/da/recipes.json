@@ -423,6 +423,17 @@
     "alreadyExists": "Du har allerede denne opskrift",
     "openExisting": "Åbn"
   },
+  "reimport": {
+    "action": "Genimportér fra URL",
+    "reimporting": "Genimporterer…",
+    "title": "Genimportér denne opskrift?",
+    "message": "Opskriften importeres igen fra sin URL med dine nuværende AI-indstillinger og importjusteringer og erstatter det, der er her nu. Dine ændringer går tabt.",
+    "confirm": "Genimportér",
+    "started": "Genimporterer opskrift",
+    "inProgress": "Den opdateres her, når importen er færdig.",
+    "done": "Opskrift genimporteret",
+    "failed": "Kunne ikke genimportere opskriften"
+  },
   "glanceBar": {
     "totalTime": "Samlet tid",
     "servings": "{count, plural, one {portion} other {portioner}}"

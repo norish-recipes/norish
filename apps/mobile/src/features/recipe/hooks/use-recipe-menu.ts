@@ -4,6 +4,7 @@ import type {
   NativeStackHeaderItemMenuSubmenu,
 } from "expo-router/native-stack";
 import { useCardActions } from "@/hooks/use-card-actions";
+import { useConfirm } from "@/hooks/use-confirm";
 import { useCopyHeaderItem } from "@/hooks/use-copy-header-item";
 import { useText } from "@/lib/i18n/use-text";
 import { recipeRoute } from "@/lib/tab-routes";
@@ -24,6 +25,7 @@ import {
   usePageEnrichment,
   usePageServings,
   useRecipePageStore,
+  useReimportRecipe,
 } from "@norish/shared-react/recipes";
 
 /** The AI actions a reader who may edit can ask for, in the order web's menu lists them. */
@@ -64,6 +66,8 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
   const isAIEnabled = usePermissions((p) => p.isAIEnabled);
   const label = useText();
   const favourite = isFavorite(recipe.id);
+  const confirm = useConfirm();
+  const { reimport, isReimporting } = useReimportRecipe(recipe.id);
 
   const ai = AI_ACTIONS.filter(
     ([kind]) => kind !== "allergy-detection" || allergies.length > 0
@@ -125,6 +129,27 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
             label: label("common.actions.edit"),
             icon: { type: "sfSymbol" as const, name: "pencil" as const },
             onPress: () => router.push(recipeRoute(recipe.id, "edit")),
+          },
+        ]
+      : []),
+    // A recipe imported from a URL can be imported again, writing over it.
+    ...(canEdit && recipe.url
+      ? [
+          {
+            type: "action" as const,
+            label: label(
+              isReimporting ? "recipes.reimport.reimporting" : "recipes.reimport.action"
+            ),
+            icon: { type: "sfSymbol" as const, name: "arrow.clockwise" as const },
+            disabled: isReimporting,
+            onPress: () =>
+              confirm({
+                title: label("recipes.reimport.title"),
+                message: label("recipes.reimport.message"),
+                confirmLabelId: "recipes.reimport.confirm",
+                destructive: false,
+                onConfirm: reimport,
+              }),
           },
         ]
       : []),

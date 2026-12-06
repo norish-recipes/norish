@@ -423,6 +423,17 @@
     "alreadyExists": "Tento recept už máte",
     "openExisting": "Otevřít"
   },
+  "reimport": {
+    "action": "Znovu importovat z URL",
+    "reimporting": "Znovu importuji…",
+    "title": "Znovu importovat tento recept?",
+    "message": "Recept se znovu naimportuje ze své URL s vaším aktuálním nastavením AI a úpravami importu a nahradí to, co je tu teď. Úpravy, které jste v něm udělali, se ztratí.",
+    "confirm": "Znovu importovat",
+    "started": "Recept se znovu importuje",
+    "inProgress": "Až import skončí, aktualizuje se tady.",
+    "done": "Recept znovu naimportován",
+    "failed": "Recept se nepodařilo znovu naimportovat"
+  },
   "glanceBar": {
     "totalTime": "Celková doba",
     "servings": "{count, plural, one {porce} few {porce} many {porce} other {porcí}}"

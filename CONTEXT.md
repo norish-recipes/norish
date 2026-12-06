@@ -32,6 +32,10 @@ Recipe information intentionally entered by a person or explicitly present in an
 Supplied Recipe Data explicitly present in an import source and preserved during import. It remains imported data even when AI is required to read the source.
 _Avoid_: AI-imported data (describes the mechanism, not the source evidence)
 
+**Reimport**:
+Importing a recipe that came from a URL again from that URL, writing over the stored recipe in place: the same id, so plans, cookbooks, groceries and Share Links still point at it. Everything the import supplies replaces what was stored, every measurement system included; media, tags, categories and Cuisines are kept when the import found none. It runs under the reimporter's current AI configuration and Preferences.
+_Avoid_: Refresh, re-sync (suggest the source is followed, which it is not)
+
 **Nutrition Information**:
 A recipe's calories, fat, carbohydrates, and protein considered as one atomic group. Blank values are absent; any substantive supplied value makes the stored group authoritative for Automatic Recipe Enrichment. When nothing was supplied, the language model's estimate is given the numbers Ingredient Nutrition knows for the recipe's lines and only fills the gaps between them.
 _Avoid_: Macros (does not include calories)

@@ -1914,12 +1914,25 @@ async function syncRecipeVideosTx(
 /** An editor's save named an entry its recipe's lists no longer have: they changed under it. */
 class ListsChangedError extends Error {}
 
+/**
+ * How an update writes the lines and steps it carries. An editor writes the
+ * one system it shows, keeping the other; a reimport writes what the source
+ * holds now, so every system's rows are replaced by the rows given for it,
+ * none where none are given, and the recipe's original system with them.
+ */
+export interface RecipeUpdateOptions {
+  everySystem?: boolean;
+}
+
+const MEASUREMENT_SYSTEMS: readonly MeasurementSystem[] = ["metric", "us"];
+
 export async function updateRecipeWithRefs(
   recipeId: string,
   userId: string,
   input: WithIngredientResolutions<FullRecipeUpdateDTO>,
   version?: number,
-  entryOptions: EntryWriteOptions = {}
+  entryOptions: EntryWriteOptions = {},
+  { everySystem = false }: RecipeUpdateOptions = {}
 ): Promise<MutationOutcome<number | null>> {
   const resolutions = input.ingredientResolutions;
   const parsed = FullRecipeUpdateSchema.safeParse(input);
@@ -1951,6 +1964,7 @@ export async function updateRecipeWithRefs(
     if (payload.cookMinutes !== undefined) updateData.cookMinutes = payload.cookMinutes;
     if (payload.totalMinutes !== undefined) updateData.totalMinutes = payload.totalMinutes;
     if (payload.systemUsed !== undefined) updateData.systemUsed = payload.systemUsed;
+    if (everySystem) updateData.originalSystem = payload.originalSystem ?? null;
     if (payload.calories !== undefined) updateData.calories = payload.calories;
     if (payload.fat !== undefined) updateData.fat = payload.fat;
     if (payload.carbs !== undefined) updateData.carbs = payload.carbs;
@@ -2017,8 +2031,40 @@ export async function updateRecipeWithRefs(
       );
     }
 
+    if (everySystem) {
+      const systemOf = (row: { systemUsed?: MeasurementSystem | null }) =>
+        row.systemUsed ?? payload.systemUsed;
+
+      for (const system of MEASUREMENT_SYSTEMS) {
+        await syncRecipeIngredientsTx(
+          tx,
+          recipeId,
+          system,
+          (payload.recipeIngredients ?? [])
+            .filter((ri) => systemOf(ri) === system)
+            .map((ri) => ({
+              ...ri,
+              recipeId,
+              systemUsed: system,
+              ingredientId: ri.ingredientId ?? null,
+              amount: ri.amount ?? null,
+              order: ri.order ?? 0,
+            })),
+          resolutions
+        );
+        await syncRecipeStepsTx(
+          tx,
+          recipeId,
+          system,
+          (payload.steps ?? [])
+            .filter((step) => systemOf(step) === system)
+            .map((step) => ({ ...step, systemUsed: system }))
+        );
+      }
+    }
+
     // Replace ingredients if provided
-    if (payload.recipeIngredients !== undefined) {
+    if (!everySystem && payload.recipeIngredients !== undefined) {
       // Determine which system is being updated
       let systemToUpdate = payload.systemUsed;
 
@@ -2056,7 +2102,7 @@ export async function updateRecipeWithRefs(
     }
 
     // Replace steps if provided
-    if (payload.steps !== undefined) {
+    if (!everySystem && payload.steps !== undefined) {
       // Determine which system is being updated
       let systemToUpdate = payload.systemUsed;
 

@@ -6,6 +6,8 @@ export {
 } from "./use-archive-import-subscriptions";
 export { useLinkedRecipeIngredients } from "./use-linked-recipe-ingredients";
 export { useRecipeEnrichment, useRecipeEnrichmentSubscription } from "./use-recipe-enrichment";
+export { useReimportRecipe } from "./use-reimport-recipe";
+export type { ReimportRecipeResult } from "./use-reimport-recipe";
 export { useRecipeId } from "./use-recipe-id";
 export { useRecipeImages } from "./use-recipe-images";
 export { useRecipeIngredients } from "./use-recipe-ingredients";

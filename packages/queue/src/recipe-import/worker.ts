@@ -7,14 +7,24 @@
 import type { Job } from "bullmq";
 
 import type { RecipeImportJobData } from "@norish/queue/contracts/job-types";
+import type { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { dashboardRecipe, findRecipeIdByUrlForAccount } from "@norish/db";
 import { listCategoryNamesForHousehold } from "@norish/db/repositories/categories";
+import { getRecipeFull } from "@norish/db/repositories/recipes";
 import { getDecryptedTokensByUserId } from "@norish/db/repositories/site-auth-tokens";
 import { requireQueueApiHandler } from "@norish/queue/api-handlers";
 import { createLogger } from "@norish/shared-server/logger";
-import { accountAudience, policyAudience } from "@norish/shared-server/realtime/audience";
+import {
+  accountAudience,
+  acrossShares,
+  policyAudience,
+} from "@norish/shared-server/realtime/audience";
+import { announcePlannedRecipesChanged } from "@norish/shared-server/realtime/calendar-items";
 import { recipes } from "@norish/shared-server/realtime/recipes";
-import { createImportedRecipe } from "@norish/shared-server/recipes/imported-recipe";
+import {
+  createImportedRecipe,
+  reimportRecipe,
+} from "@norish/shared-server/recipes/imported-recipe";
 import {
   NOT_A_RECIPE_REASON,
   PRIVATE_ADDRESS_REASON,
@@ -31,7 +41,7 @@ import {
   isUnrecoverableAIFailure,
   unrecoverable,
 } from "../create-worker";
-import { announceUsableRecipe } from "../enrichment/announce";
+import { announceReimportedRecipe, announceUsableRecipe } from "../enrichment/announce";
 import { deleteUnstoredRecipeMedia } from "../import-cleanup";
 import { importerHouseholdId } from "../importer-household";
 import { completeStep, reportStep } from "../job-steps";
@@ -45,21 +55,21 @@ const log = createLogger("worker:recipe-import");
  */
 async function processImportJob(job: Job<RecipeImportJobData>): Promise<string> {
   const parseRecipeFromUrl = requireQueueApiHandler("parseRecipeFromUrl");
-  const { url, recipeId, userId } = job.data;
+  const { url, recipeId, userId, reimportOf } = job.data;
 
   log.info(
     { jobId: job.id, url, recipeId, attempt: job.attemptsMade + 1 },
     "Processing recipe import job"
   );
 
-  // Emit import started event
-  const started = await accountAudience(userId);
+  // A reimport writes over a recipe already in the Library: no pending card, no duplicate check.
+  const started = reimportOf ? null : await accountAudience(userId);
 
   if (started) void recipes.publish("importStarted", { recipeId, url }, started);
 
   // Check if recipe already exists (policy-aware)
   await reportStep(job, "dedupe-check");
-  const existingRecipeId = await findRecipeIdByUrlForAccount(url, userId);
+  const existingRecipeId = reimportOf ? null : await findRecipeIdByUrlForAccount(url, userId);
 
   await completeStep(job, { alreadyExists: existingRecipeId !== null });
 
@@ -140,6 +150,10 @@ async function processImportJob(job: Job<RecipeImportJobData>): Promise<string> 
     ...parseResult.parserDiagnostics,
   });
 
+  if (reimportOf) {
+    return reimportInPlace(job, reimportOf, householdId, parseResult.recipe);
+  }
+
   await reportStep(job, "saving");
   // The Dish Colour is taken from the image the import just stored.
   const created = await createImportedRecipe(recipeId, userId, householdId, parseResult.recipe);
@@ -168,6 +182,43 @@ async function processImportJob(job: Job<RecipeImportJobData>): Promise<string> 
 }
 
 /**
+ * Write a reimport over the recipe it refreshes, and tell everyone who may
+ * view that recipe. Its lines and steps are the source's now, so the recipe
+ * is announced as usable afresh, and automatic enrichment runs as it did when
+ * it was first imported.
+ */
+async function reimportInPlace(
+  job: Job<RecipeImportJobData>,
+  targetId: string,
+  householdId: string,
+  parsed: FullRecipeInsertDTO
+): Promise<string> {
+  const { recipeId, userId, url } = job.data;
+
+  await reportStep(job, "saving", { reimportOf: targetId });
+  const written = await reimportRecipe(targetId, userId, householdId, parsed, recipeId);
+
+  if (!written.applied) {
+    throw new Error("The recipe to reimport is gone");
+  }
+
+  log.info({ jobId: job.id, recipeId: targetId, url }, "Recipe reimported");
+
+  const stored = await getRecipeFull(targetId);
+
+  if (stored) {
+    const audience = await acrossShares(await policyAudience(stored.householdId));
+
+    void recipes.publish("updated", { recipe: stored, source: "reimport" }, audience);
+    announcePlannedRecipesChanged([targetId]);
+  }
+
+  await announceReimportedRecipe(targetId, { userId, householdId });
+
+  return targetId;
+}
+
+/**
  * Handle job failure.
  * Emits failed event if this was the final attempt.
  */
@@ -177,7 +228,7 @@ async function handleJobFailed(
 ): Promise<void> {
   if (!job) return;
 
-  const { url, recipeId, userId } = job.data;
+  const { url, recipeId, userId, reimportOf } = job.data;
   const isFinal = isFinalFailure(job, error);
 
   await deleteUnstoredRecipeMedia([recipeId]);
@@ -191,7 +242,8 @@ async function handleJobFailed(
       "failed",
       {
         reason: error.message || "Failed to import recipe after multiple attempts",
-        recipeId,
+        // A reimport's failure is the recipe's own, which its page listens for.
+        recipeId: reimportOf ?? recipeId,
         url,
       },
       audience

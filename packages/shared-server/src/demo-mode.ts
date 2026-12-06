@@ -59,6 +59,7 @@ export const DEMO_IMPORT_PROCEDURES: readonly string[] = [
   "recipes.importFromUrl",
   "recipes.importFromPaste",
   "recipes.importFromImages",
+  "recipes.reimport",
   "archive.importArchive",
   "recipes.uploadImage",
   "recipes.uploadGalleryImage",

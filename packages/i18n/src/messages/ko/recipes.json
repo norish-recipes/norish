@@ -423,6 +423,17 @@
     "alreadyExists": "이미 저장된 레시피입니다",
     "openExisting": "열기"
   },
+  "reimport": {
+    "action": "URL에서 다시 가져오기",
+    "reimporting": "다시 가져오는 중…",
+    "title": "이 레시피를 다시 가져올까요?",
+    "message": "현재 AI 설정과 가져오기 조정으로 URL에서 레시피를 다시 가져와 지금 내용을 대체합니다. 직접 수정한 내용은 사라집니다.",
+    "confirm": "다시 가져오기",
+    "started": "레시피를 다시 가져오는 중",
+    "inProgress": "가져오기가 끝나면 여기에서 업데이트됩니다.",
+    "done": "레시피를 다시 가져왔습니다",
+    "failed": "레시피를 다시 가져오지 못했습니다"
+  },
   "glanceBar": {
     "totalTime": "총 시간",
     "servings": "인분"

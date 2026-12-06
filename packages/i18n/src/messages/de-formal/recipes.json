@@ -423,6 +423,17 @@
     "alreadyExists": "Sie haben dieses Rezept bereits",
     "openExisting": "Öffnen"
   },
+  "reimport": {
+    "action": "Erneut von URL importieren",
+    "reimporting": "Wird erneut importiert…",
+    "title": "Dieses Rezept erneut importieren?",
+    "message": "Das Rezept wird mit Ihren aktuellen KI-Einstellungen und Import-Anpassungen erneut von seiner URL importiert und ersetzt den jetzigen Stand. Ihre Änderungen daran gehen verloren.",
+    "confirm": "Erneut importieren",
+    "started": "Rezept wird erneut importiert",
+    "inProgress": "Es wird hier aktualisiert, sobald der Import fertig ist.",
+    "done": "Rezept erneut importiert",
+    "failed": "Das Rezept konnte nicht erneut importiert werden"
+  },
   "glanceBar": {
     "totalTime": "Gesamtzeit",
     "servings": "{count, plural, one {Portion} other {Portionen}}"

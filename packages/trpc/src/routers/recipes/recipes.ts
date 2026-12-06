@@ -472,6 +472,31 @@ const deleteProcedure = authedProcedure
     return { deletedIds, staleIds };
   });
 
+/**
+ * A video recipe can only be extracted with AI, and the video pipeline
+ * downloads and may transcribe before extraction runs. Refuse before
+ * dispatching so a doomed import costs nothing and fails in the caller's
+ * hands rather than in a queued job the user watches time out.
+ */
+async function assertVideoImportAllowed(url: string): Promise<void> {
+  if (!isVideoUrl(url)) return;
+
+  if (!(await checkAIEnabled())) {
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message:
+        "Video imports use AI to extract the recipe, and AI features are not enabled. Enable AI in the admin settings.",
+    });
+  }
+
+  if (!(await isVideoParsingEnabled())) {
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: "Video recipe parsing is not enabled. Enable it in the admin settings.",
+    });
+  }
+}
+
 export const importFromUrlProcedure = authedProcedure
   .meta({
     openapi: {
@@ -493,26 +518,7 @@ export const importFromUrlProcedure = authedProcedure
     const { url, forceAI } = input;
     const recipeId = randomUUID();
 
-    // A video recipe can only be extracted with AI, and the video pipeline
-    // downloads and may transcribe before extraction runs. Refuse before
-    // dispatching so a doomed import costs nothing and fails in the caller's
-    // hands rather than in a queued job the user watches time out.
-    if (isVideoUrl(url)) {
-      if (!(await checkAIEnabled())) {
-        throw new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message:
-            "Video imports use AI to extract the recipe, and AI features are not enabled. Enable AI in the admin settings.",
-        });
-      }
-
-      if (!(await isVideoParsingEnabled())) {
-        throw new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message: "Video recipe parsing is not enabled. Enable it in the admin settings.",
-        });
-      }
-    }
+    await assertVideoImportAllowed(url);
 
     // Add job to queue - returns conflict status if duplicate in queue
     const queues = getQueues();
@@ -544,6 +550,56 @@ export const importFromUrlProcedure = authedProcedure
       status: "queued" as const,
       statusUrl: addBasePath(`/api/v1/recipes/import/status/${recipeId}`),
     };
+  });
+
+/**
+ * Import a recipe's source again and write it over the recipe: a reimport,
+ * for a recipe imported from a link, to pick up a changed page or this
+ * server's import settings as they are now. It replaces the recipe's lines,
+ * steps and wording, so it is for those who may edit the recipe. The page is
+ * parsed under a fresh id and the worker moves its media in; the recipe's
+ * own events carry the result, as its `updated`, or `failed` naming it.
+ */
+const reimport = authedProcedure
+  .input(z.object({ recipeId: z.uuid(), forceAI: z.boolean().optional() }))
+  .mutation(async ({ ctx, input }) => {
+    const { recipeId, forceAI } = input;
+    const recipe = await getRecipeFull(recipeId);
+
+    if (!recipe) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Recipe not found" });
+    }
+
+    await assertRecipeAccess(ctx, recipeId, "edit");
+
+    if (!recipe.url) {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: "Only a recipe imported from a link can be reimported",
+      });
+    }
+
+    await assertVideoImportAllowed(recipe.url);
+
+    log.info({ userId: ctx.user.id, recipeId, url: recipe.url }, "Queueing recipe reimport");
+
+    const result = await addImportJob(getQueues().recipeImport, {
+      url: recipe.url,
+      recipeId: randomUUID(),
+      userId: ctx.user.id,
+      householdId: ctx.householdId,
+      forceAI,
+      reimportOf: recipeId,
+    });
+
+    if (result.status !== "queued") {
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: "This recipe is already being reimported",
+      });
+    }
+
+    return { status: "queued" as const };
   });
 
 export const importStatusProcedure = authedProcedure
@@ -1022,6 +1078,7 @@ export const recipesProcedures = router({
   update,
   delete: deleteProcedure,
   importFromUrl: importFromUrlProcedure,
+  reimport,
   importStatus: importStatusProcedure,
   importFromImages: importFromImagesProcedure,
   importFromPaste: importFromPasteProcedure,

@@ -423,6 +423,17 @@
     "alreadyExists": "Ya tienes esta receta",
     "openExisting": "Abrir"
   },
+  "reimport": {
+    "action": "Volver a importar desde la URL",
+    "reimporting": "Volviendo a importar…",
+    "title": "¿Volver a importar esta receta?",
+    "message": "La receta se importa de nuevo desde su URL, con tus ajustes de IA y ajustes de importación actuales, y reemplaza lo que hay ahora. Se perderán los cambios que le hayas hecho.",
+    "confirm": "Volver a importar",
+    "started": "Volviendo a importar la receta",
+    "inProgress": "Se actualizará aquí cuando termine la importación.",
+    "done": "Receta importada de nuevo",
+    "failed": "No se pudo volver a importar la receta"
+  },
   "glanceBar": {
     "totalTime": "Tiempo total",
     "servings": "{count, plural, one {ración} other {raciones}}"

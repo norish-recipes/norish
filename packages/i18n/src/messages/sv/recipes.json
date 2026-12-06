@@ -423,6 +423,17 @@
     "alreadyExists": "Du har redan det här receptet",
     "openExisting": "Öppna"
   },
+  "reimport": {
+    "action": "Importera igen från URL",
+    "reimporting": "Importerar igen…",
+    "title": "Importera receptet igen?",
+    "message": "Receptet importeras igen från sin URL med dina nuvarande AI-inställningar och importjusteringar och ersätter det som finns här nu. Dina ändringar går förlorade.",
+    "confirm": "Importera igen",
+    "started": "Importerar receptet igen",
+    "inProgress": "Det uppdateras här när importen är klar.",
+    "done": "Receptet importerat igen",
+    "failed": "Det gick inte att importera receptet igen"
+  },
   "glanceBar": {
     "totalTime": "Total tid",
     "servings": "{count, plural, one {portion} other {portioner}}"

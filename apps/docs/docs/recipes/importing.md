@@ -17,6 +17,22 @@ allow clipboard access to get a prompt when you copy a link.
 Enable [video import](../configuration/ai-provider.md#video-import) to import links
 from YouTube, Instagram or TikTok.
 
+## Reimport from a link {#reimport}
+
+To import a recipe again from its link, for example after you change your
+[AI provider](../configuration/ai-provider.md) settings or prompts, open the
+recipe, open the actions menu and select **Reimport from URL**. The recipe keeps
+its place in plans, cookbooks and groceries, but its title, ingredients, steps
+and other details are replaced by the new import, including any edits you made.
+Images, tags and categories stay when the new import finds none.
+
+![Reimport from URL in a recipe's actions menu](/img/screenshots/reimport-menu.png)
+
+![Norish asking before it reimports a recipe](/img/screenshots/reimport-confirm.png)
+
+Reimport needs edit access to the recipe and is offered only for recipes
+imported from a link.
+
 ## From pasted text or photos
 
 In **Add Recipe**, select **Paste** for plain text or

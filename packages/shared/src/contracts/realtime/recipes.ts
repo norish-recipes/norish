@@ -43,10 +43,10 @@ export const recipesRealtime = defineRealtimeCatalogue("recipe", {
   // z.custom: FullRecipeDTO has no standalone zod schema yet.
   updated: {
     scope: "policy",
-    // An enrichment's update names its kind.
+    // An enrichment's update names its kind; a reimport's says it was one.
     payload: z.custom<{
       recipe: FullRecipeDTO;
-      source?: "enrichment";
+      source?: "enrichment" | "reimport";
       kind?: RecipeEnrichmentKind;
     }>(),
   },

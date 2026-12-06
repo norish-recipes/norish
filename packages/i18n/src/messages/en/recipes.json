@@ -423,6 +423,17 @@
     "alreadyExists": "You already have this recipe",
     "openExisting": "Open"
   },
+  "reimport": {
+    "action": "Reimport from URL",
+    "reimporting": "Reimporting…",
+    "title": "Reimport this recipe?",
+    "message": "The recipe is imported again from its URL, with your current AI settings and import adjustments, and replaces what is here now. Edits you made to it are lost.",
+    "confirm": "Reimport",
+    "started": "Reimporting recipe",
+    "inProgress": "It updates here when the import finishes.",
+    "done": "Recipe reimported",
+    "failed": "Couldn't reimport the recipe"
+  },
   "glanceBar": {
     "totalTime": "Total time",
     "servings": "{count, plural, one {serving} other {servings}}"

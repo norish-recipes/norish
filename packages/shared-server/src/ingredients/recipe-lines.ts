@@ -4,6 +4,7 @@ import type { EntryWriteOptions } from "@norish/db/repositories/list-entries";
 import type { MutationOutcome } from "@norish/db/repositories/mutation-outcomes";
 import type {
   CreateRecipeResult,
+  RecipeUpdateOptions,
   WithIngredientResolutions,
 } from "@norish/db/repositories/recipes";
 import type { RecipeCopy } from "@norish/db/repositories/saved-copies";
@@ -166,7 +167,8 @@ export function updateResolvedRecipe(
   payload: FullRecipeUpdateDTO,
   actor: LineActor,
   version?: number,
-  entryOptions?: EntryWriteOptions
+  entryOptions?: EntryWriteOptions,
+  updateOptions?: RecipeUpdateOptions
 ): Promise<MutationOutcome<number | null>> {
   return writeResolved(
     async () => {
@@ -178,7 +180,16 @@ export function updateResolvedRecipe(
         recipeId
       );
     },
-    (resolved) => updateRecipeWithRefs(recipeId, userId, resolved, version, entryOptions)
+    (resolved) =>
+      updateRecipeWithRefs(
+        recipeId,
+        userId,
+        resolved,
+        version,
+        entryOptions,
+        // Only a reimport says how; an editor's save keeps the call it always made.
+        ...(updateOptions ? [updateOptions] : [])
+      )
   ).then(async (updated) => {
     if (updated.applied) await announceRecipeListsChanged(recipeId);
 

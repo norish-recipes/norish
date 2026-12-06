@@ -43,7 +43,8 @@ export async function updateRecipeWithRefs(
   recipeId: string,
   userId: string,
   input: FullRecipeUpdateDTO,
-  version?: number
+  version?: number,
+  options?: repository.RecipeUpdateOptions
 ) {
   return repository.updateRecipeWithRefs(
     recipeId,
@@ -52,7 +53,9 @@ export async function updateRecipeWithRefs(
       userId,
       householdId: await lineHousehold(userId, recipeId),
     }),
-    version
+    version,
+    {},
+    options
   );
 }
 

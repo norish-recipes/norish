@@ -123,3 +123,32 @@ describe("the view policy scopes what counts as the same import", () => {
     expect(otherHousehold.status).toBe("queued");
   });
 });
+
+describe("a reimport", () => {
+  it("queues though the URL is already imported, and beside a plain import of it", async () => {
+    db.findRecipeIdByUrlForAccount.mockResolvedValue("kept");
+
+    const reimport = await addImportJob(queue, importData({ reimportOf: "kept" }));
+
+    db.findRecipeIdByUrlForAccount.mockResolvedValue(null);
+    const plain = await addImportJob(queue, importData({ recipeId: "recipe-2" }));
+
+    expect(reimport.status).toBe("queued");
+    expect(plain.status).toBe("queued");
+  });
+
+  it("runs once per recipe while it is in flight", async () => {
+    await addImportJob(queue, importData({ reimportOf: "kept" }));
+    const again = await addImportJob(
+      queue,
+      importData({ recipeId: "recipe-2", reimportOf: "kept" })
+    );
+    const other = await addImportJob(
+      queue,
+      importData({ recipeId: "recipe-3", reimportOf: "another" })
+    );
+
+    expect(again).toEqual({ status: "duplicate", existingJobId: "recipe-1" });
+    expect(other.status).toBe("queued");
+  });
+});

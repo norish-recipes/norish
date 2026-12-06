@@ -54,6 +54,19 @@ export async function announceUsableRecipe(
   log.debug({ recipeId: payload.recipeId }, "Announced usable recipe");
 }
 
+/**
+ * Announce a recipe a reimport wrote over. Its lines and steps are its
+ * source's as it is now, so it is usable afresh and its automatic enrichment
+ * runs again, as a new import's does; supplied data still wins over inference.
+ */
+export async function announceReimportedRecipe(
+  recipeId: string,
+  context: Omit<RecipeBecameUsablePayload, "recipeId">
+): Promise<void> {
+  await recipeEnrichment.publish("recipeBecameUsable", { recipeId, ...context }, undefined);
+  log.debug({ recipeId }, "Announced reimported recipe");
+}
+
 /** Publish one canonical lifecycle transition through the recipe visibility policy. */
 export async function publishEnrichmentLifecycle(
   data: RecipeEnrichmentJobData,

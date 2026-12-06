@@ -423,6 +423,17 @@
     "alreadyExists": "Masz już ten przepis",
     "openExisting": "Otwórz"
   },
+  "reimport": {
+    "action": "Zaimportuj ponownie z URL",
+    "reimporting": "Ponowny import…",
+    "title": "Zaimportować ten przepis ponownie?",
+    "message": "Przepis zostanie ponownie zaimportowany ze swojego adresu URL z bieżącymi ustawieniami AI i dostosowaniami importu i zastąpi obecną treść. Twoje zmiany zostaną utracone.",
+    "confirm": "Zaimportuj ponownie",
+    "started": "Ponowny import przepisu",
+    "inProgress": "Zaktualizuje się tutaj po zakończeniu importu.",
+    "done": "Przepis zaimportowany ponownie",
+    "failed": "Nie udało się ponownie zaimportować przepisu"
+  },
   "glanceBar": {
     "totalTime": "Łączny czas",
     "servings": "{count, plural, one {porcja} few {porcje} many {porcji} other {porcji}}"

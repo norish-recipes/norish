@@ -423,6 +423,17 @@
     "alreadyExists": "Je hebt dit recept al",
     "openExisting": "Openen"
   },
+  "reimport": {
+    "action": "Opnieuw importeren via URL",
+    "reimporting": "Opnieuw importeren…",
+    "title": "Dit recept opnieuw importeren?",
+    "message": "Het recept wordt opnieuw geïmporteerd via de URL, met je huidige AI-instellingen en importaanpassingen, en vervangt wat hier nu staat. Je eigen wijzigingen gaan verloren.",
+    "confirm": "Opnieuw importeren",
+    "started": "Recept wordt opnieuw geïmporteerd",
+    "inProgress": "Het wordt hier bijgewerkt zodra de import klaar is.",
+    "done": "Recept opnieuw geïmporteerd",
+    "failed": "Kon het recept niet opnieuw importeren"
+  },
   "glanceBar": {
     "totalTime": "Totale tijd",
     "servings": "{count, plural, one {portie} other {porties}}"
