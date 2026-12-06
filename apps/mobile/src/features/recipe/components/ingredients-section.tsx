@@ -16,6 +16,7 @@ import { useRouter } from "expo-router";
 import { Button, useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
+import { useLoadedSpellingRules } from "@norish/shared-react/config";
 import { useRights } from "@norish/shared-react/reader";
 import {
   formatServings,
@@ -31,6 +32,7 @@ import {
   useUnitFormatter,
 } from "@norish/shared-react/recipes";
 import { formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
+import { sizeOfLine } from "@norish/shared/lib/spelling-keys";
 
 import { usePageRoutes } from "../hooks/use-page-routes";
 import { ingredientRows } from "../utils/recipe-rows";
@@ -115,6 +117,7 @@ export function Line({
   index,
   amount,
   unit,
+  size,
   name,
   foodId,
   icon,
@@ -125,6 +128,8 @@ export function Line({
   index: number;
   amount: string;
   unit: string;
+  /** A size word at the name's front, drawn like a unit. */
+  size: ReturnType<typeof sizeOfLine>;
   name: string;
   foodId: string | null;
   /** The icon address the page's read supplied; undefined reads the food's. */
@@ -163,8 +168,10 @@ export function Line({
           <Text
             className={`min-w-0 flex-1 ${large ? "text-xl leading-[26px]" : "text-base leading-[22px]"} ${checked ? "text-muted line-through" : "text-foreground"}`}
           >
-            {unit ? <Text className="text-accent-text font-bold">{`${unit} `}</Text> : null}
-            <InlineMarkdown disableLinks={checked} text={name} />
+            {unit || size ? (
+              <Text className="text-accent-text font-bold">{`${unit || size?.size} `}</Text>
+            ) : null}
+            <InlineMarkdown disableLinks={checked} text={size ? size.rest : name} />
           </Text>
         </View>
       </Animated.View>
@@ -183,6 +190,7 @@ export function IngredientsSection() {
   const iconOf = usePageIconOf();
   const { mode } = useAmountDisplayPreference();
   const { formatUnitOnly } = useUnitFormatter(intl.locale);
+  const sizeRules = useLoadedSpellingRules();
   const [checked, setChecked] = useState<ReadonlySet<number>>(() => new Set());
   const [accentForeground] = useThemeColor(["accent-foreground"] as const);
   const rows = ingredientRows(display, recipe.systemUsed).map((row) =>
@@ -224,6 +232,10 @@ export function IngredientsSection() {
               icon={row.icon}
               index={row.index}
               name={row.line.ingredientName}
+              size={sizeOfLine(
+                { amount: row.line.amount, unit: row.line.unit, name: row.line.ingredientName },
+                sizeRules
+              )}
               unit={row.line.unit ? formatUnitOnly(row.line.unit, pluralAmount(row.line)) : ""}
               onToggle={toggle}
             />
