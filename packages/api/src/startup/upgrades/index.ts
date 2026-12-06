@@ -78,7 +78,7 @@ export async function upgradeLinesFromOlderReleases(): Promise<void> {
     () =>
       oncePerVersion("upgradesVersion", UPGRADES_VERSION, {
         pass: async (from) => {
-          // From 2, or 3 where an earlier 0.28 RC ran it before sizes moved; a second run is safe.
+          // From 2; from 3 an earlier 0.28 RC ran it, so only the sizes it left as units move.
           if (from < BEFORE_CORRECTIONS_VERSION || from >= UPGRADES_VERSION) return null;
           const state = await readIngredientSeedState();
 
@@ -88,7 +88,8 @@ export async function upgradeLinesFromOlderReleases(): Promise<void> {
           ) {
             throw new Error("the seed corrections or the junk pile are not in yet");
           }
-          const outcome = await upgradeRecipeLines().catch((error: unknown) => {
+          const sizesOnly = from > BEFORE_CORRECTIONS_VERSION;
+          const outcome = await upgradeRecipeLines({ sizesOnly }).catch((error: unknown) => {
             // A failed query's message holds line text: only its class and code go on.
             const { error: name, code } = errorFields(error);
 

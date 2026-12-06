@@ -16,7 +16,12 @@ import { resolveAgain } from "@norish/shared-server/ingredients/resolve-again";
 import { knownLineFoods } from "@norish/shared-server/ingredients/resolver";
 import { dbLogger as log } from "@norish/shared-server/logger";
 import { groupBy } from "@norish/shared/lib/group-by";
-import { fromOlderRelease, unitFromOlderRelease } from "@norish/shared/lib/ingredient-line";
+import {
+  fromOlderRelease,
+  sizesOutside,
+  unitFromOlderRelease,
+  withSizeInName,
+} from "@norish/shared/lib/ingredient-line";
 import { lineMeaning } from "@norish/shared/lib/ingredient-text";
 import { lineKey, nutritionLinesOf } from "@norish/shared/lib/recipe-nutrition";
 
@@ -37,6 +42,8 @@ export interface PlannedLine {
 export interface LineUpgradeOptions {
   /** Report each change and write nothing. */
   dryRun?: boolean;
+  /** Only recipe lines whose unit is a size, moved into the name: lines a 0.28 RC stored itself. */
+  sizesOnly?: boolean;
   onLine?: (line: PlannedLine) => void;
 }
 
@@ -63,8 +70,9 @@ export async function upgradeRecipeLines(
 ): Promise<LineUpgradeOutcome> {
   const units = await getUnits();
   const recipeLines = await upgradeAllRecipeLines(units, options);
-  const groceries = await upgradeUnits("groceries", units, options);
-  const recurring = await upgradeUnits("recurring", units, options);
+  const none = { read: 0, rewritten: 0 };
+  const groceries = options.sizesOnly ? none : await upgradeUnits("groceries", units, options);
+  const recurring = options.sizesOnly ? none : await upgradeUnits("recurring", units, options);
 
   return {
     recipeLinesRead: recipeLines.read,
@@ -83,9 +91,13 @@ async function upgradeAllRecipeLines(units: UnitsMap, options: LineUpgradeOption
   let rewritten = 0;
   let skipped = 0;
   let foodsOrEstimateFailed = 0;
+  // The other lines of a recipe with a size are read too, for the share keys they hold.
+  const reread = (line: LineText) =>
+    options.sizesOnly ? withSizeInName(line, units) : fromOlderRelease(line, units);
+  const unitsIn = options.sizesOnly ? sizesOutside(units) : undefined;
 
   for (let after: StoredRecipeLine | null = null; ;) {
-    const page = await listRecipeLinesAfter(after, BATCH_SIZE);
+    const page = await listRecipeLinesAfter(after, BATCH_SIZE, unitsIn);
 
     if (page.length === 0) return { read, rewritten, skipped, foodsOrEstimateFailed };
     // A batch holds whole recipes, so each recipe's version goes up once.
@@ -100,13 +112,13 @@ async function upgradeAllRecipeLines(units: UnitsMap, options: LineUpgradeOption
     read += batch.length;
     after = batch.at(-1)!;
     if (options.dryRun) {
-      rewritten += await reportPlanned(batch, units, options.onLine);
+      rewritten += await reportPlanned(batch, reread, options.onLine);
       continue;
     }
     // Stage 1: the text. A recipe that fails is skipped, and the version waits for the next boot.
     const text = await batchThenAlone(
       recipes,
-      (some) => writeText(some, units),
+      (some) => writeText(some, reread),
       "Upgrading a recipe's lines failed"
     );
 
@@ -172,8 +184,11 @@ async function batchThenAlone<R extends { recipeId: string }, T>(
 
 const amountOf = (stored: string | null) => (stored === null ? null : Number(stored));
 
-/** The batch's lines this release stores otherwise. */
-function plan(batch: readonly StoredRecipeLine[], units: UnitsMap): PlannedLine[] {
+/** The batch's lines this release stores otherwise, as `read` reads them. */
+function plan(
+  batch: readonly StoredRecipeLine[],
+  read: (line: LineText) => LineText
+): PlannedLine[] {
   return batch.flatMap((line) => {
     const before: LineText = {
       amount: amountOf(line.amount),
@@ -181,7 +196,7 @@ function plan(batch: readonly StoredRecipeLine[], units: UnitsMap): PlannedLine[
       unit: line.unit,
       name: line.name,
     };
-    const after = fromOlderRelease(before, units);
+    const after = read(before);
 
     return after === before ? [] : [{ recipeId: line.recipeId, lineId: line.id, before, after }];
   });
@@ -197,10 +212,10 @@ const withNewText = (line: StoredRecipeLine, after: LineText): StoredRecipeLine 
 /** A dry run: each change and the foods its new text resolves to, writing nothing. */
 async function reportPlanned(
   batch: readonly StoredRecipeLine[],
-  units: UnitsMap,
+  read: (line: LineText) => LineText,
   onLine: LineUpgradeOptions["onLine"]
 ): Promise<number> {
-  const planned = plan(batch, units);
+  const planned = plan(batch, read);
   const stored = new Map(batch.map((line) => [line.id, line]));
 
   for (const [householdId, held] of groupBy(
@@ -232,10 +247,10 @@ interface WrittenRecipe {
  * each recipe's version, and the shares copied to the new text's keys. */
 async function writeText(
   recipes: readonly { recipeId: string; lines: readonly StoredRecipeLine[] }[],
-  units: UnitsMap
+  read: (line: LineText) => LineText
 ): Promise<WrittenRecipe[]> {
   const batch = recipes.flatMap((recipe) => recipe.lines);
-  const planned = plan(batch, units);
+  const planned = plan(batch, read);
 
   if (planned.length === 0) return [];
   const stored = new Map(batch.map((line) => [line.id, line]));
