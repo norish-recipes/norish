@@ -42,7 +42,7 @@ ENV UV_LINK_MODE=copy \
 FROM builder-base AS deps
 
 # Every workspace manifest, wherever it sits: a new workspace needs no line here.
-COPY --parents package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json \
+COPY --parents package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json patches \
   apps/*/package.json packages/*/package.json tooling/*/package.json \
   tooling/tailwind/heroui-theme.css tooling/tailwind/heroui-theme.js \
   tooling/tailwind/postcss-config.js ./
@@ -272,12 +272,6 @@ ENV NODE_ENV=production \
 
 ARG NEXT_PUBLIC_BASE_PATH=""
 ENV NEXT_PUBLIC_BASE_PATH=${NEXT_PUBLIC_BASE_PATH}
-
-ARG NORISH_VERSION_REPORT_JSON
-
-RUN test -n "${NORISH_VERSION_REPORT_JSON}"
-
-ENV NORISH_VERSION_REPORT_JSON=${NORISH_VERSION_REPORT_JSON}
 
 # Use non-root user for runtime.
 # The stage above creates user 'node' with UID/GID 1000.

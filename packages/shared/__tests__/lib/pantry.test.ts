@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import { foodsToBuy } from "@norish/shared/lib/line-foods";
 import {
-  groceryOnTheList,
+  groceriesOnTheList,
   pantryIngredientFor,
   searchPantry,
   shownSuggestions,
@@ -142,36 +142,45 @@ describe("sortPantryIngredients", () => {
   });
 });
 
-describe("groceryOnTheList", () => {
-  /** A grocery as the list holds it: its text, its food once resolved, and its tick. */
-  function grocery(
-    name: string,
-    ingredientId: string | null,
-    isDone = false
-  ): { id: string; name: string; ingredientId: string | null; isDone: boolean } {
-    return { id: `g-${name}`, name, ingredientId, isDone };
-  }
+/** A grocery as the list holds it: its text, its food once resolved, and its tick. */
+function grocery(
+  name: string,
+  ingredientId: string | null,
+  isDone = false
+): { id: string; name: string; ingredientId: string | null; isDone: boolean } {
+  return { id: `g-${name}`, name, ingredientId, isDone };
+}
 
-  const onions = item("onions", "onion");
+const onions = item("onions", "onion");
 
-  it("finds the grocery of the same food still to buy, however it is spelled", () => {
-    const line = grocery("onions, diced", "i-onion");
+describe("groceriesOnTheList", () => {
+  it("returns every unchecked line of the same food, resolved or typed", () => {
+    const resolved = grocery("olijfolie", "i-onion");
+    const typed = grocery("Onions", null);
 
-    expect(groceryOnTheList([grocery("milk", "i-milk"), line], onions)).toBe(line);
+    expect(groceriesOnTheList([resolved, grocery("milk", "i-milk"), typed], onions)).toEqual([
+      resolved,
+      typed,
+    ]);
   });
 
-  it("never counts a grocery already ticked off: ticking it was the restock", () => {
-    expect(groceryOnTheList([grocery("onions", "i-onion", true)], onions)).toBeNull();
+  it("returns a typed line with no food by its name, and nothing for a different name", () => {
+    expect(groceriesOnTheList([grocery("onions, diced", null)], onions)).toHaveLength(1);
+    expect(groceriesOnTheList([grocery("onion rings", null)], onions)).toEqual([]);
+  });
+
+  it("never returns a checked line", () => {
+    expect(groceriesOnTheList([grocery("onions", "i-onion", true)], onions)).toEqual([]);
   });
 
   it("never counts a kind of the food, either way, unlike a recipe line", () => {
     const redOnions = item("red onions", "red onion", ["i-onion"]);
 
     // Red onions bought for one recipe restock nobody's onions...
-    expect(groceryOnTheList([grocery("red onions", "i-red onion")], onions)).toBeNull();
+    expect(groceriesOnTheList([grocery("red onions", "i-red onion")], onions)).toEqual([]);
     // ...and kept red onions are not on the list for an "onions" grocery,
     // though they would cover a recipe's onions.
-    expect(groceryOnTheList([grocery("onions", "i-onion")], redOnions)).toBeNull();
+    expect(groceriesOnTheList([grocery("onions", "i-onion")], redOnions)).toEqual([]);
     expect(pantryIngredientFor([redOnions], { ingredientId: "i-onion" })).toBe(redOnions);
   });
 
@@ -179,14 +188,14 @@ describe("groceryOnTheList", () => {
     // Added offline, or a moment ago: the line knows its text and not its food.
     const typed = grocery("Onions, chopped", null);
 
-    expect(groceryOnTheList([typed], onions)).toBe(typed);
-    expect(groceryOnTheList([grocery("onion rings", null)], onions)).toBeNull();
+    expect(groceriesOnTheList([typed], onions)).toEqual([typed]);
+    expect(groceriesOnTheList([grocery("onion rings", null)], onions)).toEqual([]);
   });
 
   it("matches an unresolved grocery on the food's name in any language", () => {
     const typed = grocery("uien", null);
 
-    expect(groceryOnTheList([typed], { ...onions, localeNames: { nl: "ui" } })).toBe(typed);
+    expect(groceriesOnTheList([typed], { ...onions, localeNames: { nl: "ui" } })).toEqual([typed]);
   });
 });
 

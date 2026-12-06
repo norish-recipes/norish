@@ -7,13 +7,15 @@ import type { ProviderInfo } from "@norish/shared/contracts";
 
 const providers = vi.hoisted(() => ({ current: [] as ProviderInfo[] }));
 const identity = vi.hoisted(() => ({ current: null as { id: string } | null }));
+const kind = vi.hoisted(() => ({ current: "desktop" }));
 
 vi.mock("@norish/auth/providers", () => ({ getAvailableProviders: async () => providers.current }));
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   isRegistrationEnabled: async () => false,
 }));
+vi.mock("@norish/config/env-config-server", () => ({ SERVER_CONFIG: { DEMO_MODE: false } }));
 vi.mock("@/lib/request-profile", () => ({
-  readRequestProfile: async () => ({ identity: identity.current }),
+  readRequestProfile: async () => ({ identity: identity.current, kind: kind.current }),
 }));
 vi.mock("@/features/auth/login-screen", () => ({ LoginScreen: () => null }));
 
@@ -38,7 +40,11 @@ async function screenProps(
   const page = (await LoginPage({
     params: Promise.resolve({}),
     searchParams: Promise.resolve(search),
-  })) as ReactElement<{ autoSignInProvider?: ProviderInfo; sessionEnded?: boolean }>;
+  })) as ReactElement<{
+    autoSignInProvider?: ProviderInfo;
+    sessionEnded?: boolean;
+    invite?: boolean;
+  }>;
 
   return page.props;
 }
@@ -82,5 +88,24 @@ describe("login page after a session ended", () => {
 
     expect((await screenProps([PASSWORD], signedOut)).sessionEnded).toBe(false);
     expect((await screenProps([PASSWORD])).sessionEnded).toBe(false);
+  });
+});
+
+describe("login page for an invite", () => {
+  const invite = { callbackUrl: `/invite/${"a".repeat(43)}` };
+
+  it("tells the screen the destination is an invite, and no other page", async () => {
+    expect((await screenProps([PASSWORD], invite)).invite).toBe(true);
+    expect((await screenProps([PASSWORD], { callbackUrl: "/groceries" })).invite).toBe(false);
+    expect((await screenProps([PASSWORD])).invite).toBe(false);
+  });
+
+  it("does not sign a phone straight in, so it can open the app instead", async () => {
+    kind.current = "phone";
+    expect(await autoSignInProvider([GITHUB], invite)).toBeUndefined();
+    expect(await autoSignInProvider([GITHUB], { callbackUrl: "/groceries" })).toBe(GITHUB);
+
+    kind.current = "desktop";
+    expect(await autoSignInProvider([GITHUB], invite)).toBe(GITHUB);
   });
 });

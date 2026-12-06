@@ -146,7 +146,7 @@ export function GroceriesListActions() {
 /** The whole list's clear modal, which reads the list's ids only while it is open. */
 function ClearList({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const groceryIds = useGroceryIds(isOpen);
-  const { deleteGroceries } = useGroceriesMutations();
+  const { clearGroceries } = useGroceriesMutations();
 
   return (
     <ClearGroceriesModal
@@ -154,7 +154,7 @@ function ClearList({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }
       itemCount={groceryIds.length}
       scopeName={null}
       onClose={onClose}
-      onConfirm={() => deleteGroceries(groceryIds)}
+      onConfirm={() => clearGroceries(groceryIds)}
     />
   );
 }

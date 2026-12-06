@@ -81,12 +81,10 @@ test("a household adds Drinks from the form and filters by it; another is never 
           .evaluateAll((all) => all.map((el) => (el as HTMLTextAreaElement).value))
       )
       .toContain("Muddle the mint");
-    await a.page.getByRole("textbox", { name: "Add a category" }).fill("Drinks");
-    await a.page.getByRole("textbox", { name: "Add a category" }).press("Enter");
-    await expect(a.page.getByRole("button", { name: "Drinks", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
+    // A new Category is made by the Create row, never by typing it and saving.
+    await a.page.getByRole("combobox", { name: "Add a category" }).fill("Drinks");
+    await a.page.getByRole("option", { name: 'Create "Drinks"' }).click();
+    await expect(a.page.getByRole("button", { name: "Remove Drinks" })).toBeVisible();
     await a.page.getByRole("button", { name: "Save Changes" }).click();
     await waitForRecipe(aiStack.baseURL, aCookies, mojitoId, (recipe) =>
       recipe.categories.includes("Drinks")
@@ -109,8 +107,9 @@ test("a household adds Drinks from the form and filters by it; another is never 
 
   try {
     await b.page.goto(`/recipes/edit/${bRecipeId}`);
-    await expect(b.page.getByRole("button", { name: "Breakfast", exact: true })).toBeVisible();
-    await expect(b.page.getByRole("button", { name: "Drinks", exact: true })).toHaveCount(0);
+    await b.page.getByRole("combobox", { name: "Add a category" }).click();
+    await expect(b.page.getByRole("option", { name: "Breakfast", exact: true })).toBeVisible();
+    await expect(b.page.getByRole("option", { name: "Drinks", exact: true })).toHaveCount(0);
 
     await b.page.goto("/");
     const filters = await openFilters(b.page);
@@ -126,14 +125,9 @@ test("a household adds Drinks from the form and filters by it; another is never 
   }
 
   // The public share view shows it verbatim too.
-  const { url } = await callTrpc<{ url: string }>(
-    aiStack.baseURL,
-    aCookies,
-    "recipes.shareCreate",
-    {
-      recipeId: mojitoId,
-    }
-  );
+  const { url } = await callTrpc<{ url: string }>(aiStack.baseURL, aCookies, "shareLinks.create", {
+    target: { kind: "recipe", id: mojitoId },
+  });
   const visitor = await openPage(browser, aiStack, null);
 
   try {

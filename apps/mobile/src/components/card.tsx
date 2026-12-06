@@ -1,9 +1,9 @@
 import type { ComponentProps, ReactNode } from "react";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
+import { Ionicons } from "@/components/icon";
 import { SliceHairline } from "@/components/slice-row";
 import { useTokenColor } from "@/hooks/use-token-color";
-import Ionicons from "@expo/vector-icons/Ionicons";
 
 /** The kit's one card: rows on a solid sand card with a hairline edge, or with `surface` on the
  * edgeless surface the recipe cards use. */
@@ -29,7 +29,8 @@ export function Card({
 /** A card row: its label, a `value` (with a Store's dot), then a chevron where `onPress` opens a
  * choice, or `children` as the end. An `icon` or a 40 pt `media` picture goes before the label (and
  * a `hint` under it), a `leading` node (a choice's dot) before it at the row's own height; the
- * hairline above all but the `first` starts at the label. */
+ * hairline above all but the `first` starts at the label. An `after` button sits beside the
+ * pressable row, so a screen reader reaches it on its own. */
 export function CardRow({
   label,
   hint,
@@ -39,6 +40,7 @@ export function CardRow({
   value,
   detail,
   valueLines = 1,
+  labelLines,
   dotColor,
   first = false,
   disabled = false,
@@ -47,6 +49,7 @@ export function CardRow({
   testID,
   onPress,
   children,
+  after,
 }: {
   label: ReactNode;
   hint?: ReactNode;
@@ -57,6 +60,8 @@ export function CardRow({
   /** A muted second line under the value, which may run to `valueLines` lines. */
   detail?: ReactNode;
   valueLines?: number;
+  /** Truncates the label to this many lines; it wraps unless given. */
+  labelLines?: number;
   dotColor?: string;
   first?: boolean;
   /** Dimmed to 40% and gives no press. */
@@ -68,14 +73,16 @@ export function CardRow({
   testID?: string;
   onPress?: () => void;
   children?: ReactNode;
+  after?: ReactNode;
 }) {
   const muted = useTokenColor("muted");
   const accentText = useTokenColor("accent-text");
   const tall = icon || media;
-  const className = `${tall ? "min-h-[60px]" : "min-h-[52px]"} flex-row items-center gap-3 px-4 ${disabled ? "opacity-40" : ""}`;
+  const className = `${tall ? "min-h-[60px]" : "min-h-[52px]"} flex-row items-center gap-3 px-4 ${after ? "flex-1" : ""} ${disabled ? "opacity-40" : ""}`;
+  const hairline = <SliceHairline first={first} tall={Boolean(tall)} />;
   const content = (
     <>
-      <SliceHairline first={first} tall={Boolean(tall)} />
+      {after ? null : hairline}
       {icon ? (
         <View className="size-10 items-center justify-center">
           <Ionicons color={accentText} name={icon} size={23} />
@@ -85,11 +92,15 @@ export function CardRow({
       {leading}
       {hint ? (
         <View className="min-w-0 flex-1 gap-px">
-          <Text className="text-foreground text-base">{label}</Text>
+          <Text className="text-foreground text-base" numberOfLines={labelLines}>
+            {label}
+          </Text>
           <Text className="text-muted text-sm">{hint}</Text>
         </View>
       ) : (
-        <Text className="text-foreground flex-1 text-base">{label}</Text>
+        <Text className="text-foreground flex-1 text-base" numberOfLines={labelLines}>
+          {label}
+        </Text>
       )}
       {dotColor ? (
         <View className="size-2.5 rounded-full" style={{ backgroundColor: dotColor }} />
@@ -111,7 +122,7 @@ export function CardRow({
     </>
   );
 
-  return onPress ? (
+  const row = onPress ? (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled, selected }}
@@ -126,5 +137,15 @@ export function CardRow({
     <View className={className} testID={testID}>
       {content}
     </View>
+  );
+
+  return after ? (
+    <View className="flex-row items-center pr-0.5">
+      {hairline}
+      {row}
+      {after}
+    </View>
+  ) : (
+    row
   );
 }

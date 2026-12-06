@@ -1,5 +1,4 @@
 import React from "react";
-import { View } from "react-native";
 import { Card, CardRow } from "@/components/card";
 import { destructiveAction } from "@/components/modal-header";
 import { PlanPicker } from "@/components/plan-block";
@@ -17,24 +16,31 @@ import { TextField } from "heroui-native";
 import { useIntl } from "react-intl";
 
 import type { PlannedItemFromQuery } from "@norish/shared/contracts";
-import { useCalendarRangeQuery, usePlannedItemText } from "@norish/shared-react/calendar";
-import { isRecipeItem } from "@norish/shared-react/calendar/todays-meals";
+import {
+  useCalendarRangeQuery,
+  usePlannedItemText,
+  usePlanRights,
+} from "@norish/shared-react/calendar";
+import { isRecipeItem, isRecipeOutOfView } from "@norish/shared-react/calendar/todays-meals";
 import { usePlatform } from "@norish/shared-react/platform";
+import { useMayUseRecipe } from "@norish/shared-react/recipes";
 
-/** A planned item's sheet: a draft of its note's text, day and slot that Save writes as one change
- * and Close drops, its recipe, its groceries, and Remove after a confirm. */
+/** An own entry's sheet: a draft of its text, day and slot that Save writes as one change, its
+ * recipe, groceries, Share Links and Remove. A shared plan's entry closes it, offering nothing. */
 export function PlannedItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { calendarData, isRead } = useCalendarRangeQuery();
   const items = Object.values(calendarData).flat();
   const item = items.find((candidate) => candidate.id === id);
-  const gone = isRead && !item;
+  const rights = usePlanRights();
+  const mine = item !== undefined && rights.ofEntry(item).canChange;
+  const gone = isRead && !rights.isLoading && !mine;
 
   const sheet = useSheetPresenting();
 
   useCloseWhenGone(gone);
 
-  return item ? (
+  return item && mine ? (
     <PlannedItemSheet item={item} sheet={sheet} />
   ) : (
     <PlannedItemSkeleton name="planned-item" />
@@ -49,6 +55,9 @@ function PlannedItemSheet({ item, sheet }: { item: PlannedItemFromQuery; sheet: 
   const { title, subtitle } = usePlannedItemText()(item);
   const { draft, changes, setTitle, saveAndClose, confirm, fields } = usePlannedItemSheet(item);
   const recipeId = isRecipeItem(item) ? item.recipeId : null;
+  const outOfView = isRecipeOutOfView(item);
+  // A Share Link needs use of the recipe; a view-only one is still moved and removed.
+  const usable = useMayUseRecipe(recipeId);
 
   return (
     <Sheet
@@ -66,37 +75,52 @@ function PlannedItemSheet({ item, sheet }: { item: PlannedItemFromQuery; sheet: 
                     params: { recipeId },
                   }),
               } as const,
+              ...(usable
+                ? [
+                    {
+                      label: intl.formatMessage({ id: "recipes.actions.shareLink" }),
+                      symbol: "link",
+                      onPress: () =>
+                        router.replace({
+                          pathname: TAB_ROUTES.calendar.share,
+                          params: { id: item.id },
+                        }),
+                    } as const,
+                  ]
+                : []),
             ]
           : []),
         destructiveAction(intl.formatMessage({ id: "common.actions.remove" }), () =>
           confirmRemove(item)
         ),
       ]}
-      title={recipeId ? intl.formatMessage({ id: "calendar.editPlannedRecipe.title" }) : title}
+      title={
+        recipeId || outOfView
+          ? intl.formatMessage({ id: "calendar.editPlannedRecipe.title" })
+          : title
+      }
     >
       <SheetBody>
         {recipeId ? (
-          <View className="mb-3">
-            <Card>
-              <CardRow
-                first
-                hint={subtitle || undefined}
-                label={title}
-                media={<PlannedThumb className="size-10 rounded-xl" item={item} />}
-                testID="planned-item-recipe"
-                onPress={() => {
-                  openAfterSheet(
-                    sheet,
-                    () => router.back(),
-                    () => navigation.toRecipe(recipeId)
-                  );
-                }}
-              />
-            </Card>
-          </View>
-        ) : null}
-        {recipeId ? null : (
-          <TextField className="mb-3">
+          <Card>
+            <CardRow
+              first
+              hint={subtitle || undefined}
+              label={title}
+              labelLines={1}
+              media={<PlannedThumb className="size-10 rounded-xl" item={item} />}
+              testID="planned-item-recipe"
+              onPress={() => {
+                openAfterSheet(sheet, () => navigation.toRecipe(recipeId));
+              }}
+            />
+          </Card>
+        ) : outOfView ? (
+          <Card>
+            <CardRow first label={title} testID="planned-item-recipe-title-only" />
+          </Card>
+        ) : (
+          <TextField>
             <SheetInput
               accessibilityLabel={intl.formatMessage({ id: "calendar.editNote.noteLabel" })}
               placeholder={intl.formatMessage({ id: "calendar.editNote.notePlaceholder" })}

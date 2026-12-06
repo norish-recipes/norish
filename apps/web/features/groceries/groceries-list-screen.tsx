@@ -9,7 +9,6 @@ import {
   useGroceriesMutations,
   useGroceriesQuery,
   useGroceriesUiStore,
-  useGroceryEdit,
   useGroceryFor,
   useRecurringGroceryFor,
   useStoresQuery,
@@ -34,11 +33,12 @@ export function GroceriesListScreen() {
   const {
     toggleGroceries,
     deleteGroceries,
+    clearGroceries,
     createGrocery,
     createRecurringGrocery,
     reorderGroceriesInStore,
     markAllDoneInStore,
-    deleteDoneInStore,
+    clearDoneInStore,
   } = useGroceriesMutations();
   const { stores, isLoading: storesLoading } = useStoresQuery();
   const aislesLoading = useAisleLinksLoading();
@@ -59,7 +59,7 @@ export function GroceriesListScreen() {
         ? groceries.filter((g) => g.storeId === clearScope.storeId).map((g) => g.id)
         : clearScope.ids;
   const handleClearConfirm = () => {
-    if (clearIds.length > 0) deleteGroceries(clearIds);
+    if (clearIds.length > 0) clearGroceries(clearIds);
   };
   const handleToggle = (id: string, isDone: boolean) => {
     toggleGroceries([id], isDone);
@@ -113,7 +113,7 @@ export function GroceriesListScreen() {
               stores={stores}
               onClearAllInStore={handleClearAllInStore}
               onDelete={handleDelete}
-              onDeleteDoneInStore={deleteDoneInStore}
+              onClearDoneInStore={clearDoneInStore}
               onEdit={handleEdit}
               onMarkAllDoneInStore={markAllDoneInStore}
               onReorderInStore={reorderGroceriesInStore}
@@ -210,21 +210,14 @@ function EditingGrocery({
   stores: StoreDto[];
   onDone: () => void;
 }) {
-  const { save, remove } = useGroceryEdit(grocery, recurringGrocery);
-  const handleDelete = () => {
-    remove();
-    onDone();
-  };
-
   return (
     <EditGroceryPanel
+      key={grocery.id}
       open
       grocery={grocery}
       recurringGrocery={recurringGrocery}
       stores={stores}
-      onDelete={handleDelete}
       onOpenChange={(open) => !open && onDone()}
-      onSave={save}
     />
   );
 }

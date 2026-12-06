@@ -2,8 +2,8 @@ import { FullRecipeInsertSchema } from "@norish/db";
 import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { saveImageBytes } from "@norish/shared-server/media/storage";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
-import { inferSystemUsedFromParsed } from "@norish/shared/lib/determine-recipe-system";
-import { parseIngredientWithDefaults, withoutListMarkers } from "@norish/shared/lib/helpers";
+import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
+import { parseIngredientLines, recipeIngredientOf } from "@norish/shared/lib/ingredient-line";
 
 /**
  * Parse human-readable duration strings like "30 min", "1 hr 15 min", "1h30m", "1 hour", "1:30", "1:00h"
@@ -55,29 +55,6 @@ export function sumMinutes(...minutes: Array<number | undefined>): number | unde
 }
 
 /**
- * Parse a nutrition value string to a number.
- * Handles values like "300", "300 kcal", "25g", "25 grams", etc.
- */
-export function parseNutritionValue(value: string | null | undefined): number | null {
-  if (value == null) return null;
-
-  const str = value.toString().trim();
-
-  if (!str) return null;
-
-  // Extract numeric portion (handles "300 kcal", "25g", "25 grams", etc.)
-  const match = str.match(/^[\d.,]+/);
-
-  if (match) {
-    const parsed = parseFloat(match[0].replace(",", "."));
-
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-
-  return null;
-}
-
-/**
  * Hand each line the food it resolves from, past the insert schema, which
  * knows nothing of it: the resolver reads it (`foodTexts` in
  * `withResolvedIngredients`) and it is never stored.
@@ -94,6 +71,14 @@ export function withLineFoodTexts(
       return text ? { ...line, foodTexts: [text] } : line;
     }),
   };
+}
+
+/** The DTO without each list its source does not carry, so an overwrite keeps the recipe's own;
+ * no foreign format carries Cuisines. */
+export function carriedLists(dto: FullRecipeInsertDTO, carries: boolean): FullRecipeInsertDTO {
+  const { tags, categories, cuisines: _cuisines, ...rest } = dto;
+
+  return carries ? { ...rest, tags, categories } : rest;
 }
 
 /**
@@ -208,12 +193,8 @@ export type RecipeParseInput = {
  */
 const MAX_HEADING_STEP_LENGTH = 40;
 
-/**
- * The Heading a text line marks itself as, written as one ("# Per la base"),
- * or null. A line is a Heading when it already is one, or when it ends in a
- * colon; capitals alone never make one, since real ingredients are written
- * that way ("SAVOIARDI"). The caller decides that no amount stands in it.
- */
+/** The Heading a step marks itself as ("# Per la base"), or null: a step already one, or ending
+ * in a colon; capitals alone never make one ("SAVOIARDI"). */
 function headingOf(line: string): string | null {
   if (line.startsWith("#")) return line;
 
@@ -235,20 +216,10 @@ export async function buildRecipeDTO(input: RecipeParseInput): Promise<FullRecip
 
   // Parse ingredients - split by newlines first, then parse each line
   const units = await getUnits();
-  const ingredientArray = withoutListMarkers(splitNonEmptyLines(input.ingredientsText)).flatMap(
-    (text) => parseIngredientWithDefaults(text, units).map((line) => ({ ...line, text }))
-  );
-  const systemUsed = inferSystemUsedFromParsed(ingredientArray);
-  const normalizedIngredients = ingredientArray
-    .map((line) => {
-      // A Heading is kept as written, never parsed into an amount and a food.
-      const heading = line.quantity == null ? headingOf(line.text) : null;
-
-      return heading
-        ? { quantity: null, unitOfMeasureID: null, description: heading }
-        : { ...line, description: (line.description || "").trim() };
-    })
-    .filter((line) => line.description.length > 0);
+  const lines = parseIngredientLines(splitNonEmptyLines(input.ingredientsText), units)
+    .map((line) => ({ ...line, name: line.name.trim() }))
+    .filter((line) => line.name.length > 0);
+  const systemUsed = inferSystemUsed(lines);
 
   // Parse steps; a separator line ("-", "•") says nothing and is no step.
   const stepLines = splitNonEmptyLines(input.instructionsText)
@@ -271,14 +242,7 @@ export async function buildRecipeDTO(input: RecipeParseInput): Promise<FullRecip
     prepMinutes: prepMinutes,
     cookMinutes: cookMinutes,
     totalMinutes: totalMinutes,
-    recipeIngredients: normalizedIngredients.map((line, i) => ({
-      ingredientId: null,
-      ingredientName: line.description,
-      amount: line.quantity != null ? line.quantity : null,
-      unit: line.unitOfMeasureID,
-      systemUsed: systemUsed,
-      order: i,
-    })),
+    recipeIngredients: lines.map((line, i) => recipeIngredientOf(line, systemUsed, i)),
     steps: stepLines.map((s, i) => ({
       step: s,
       order: i,
@@ -296,3 +260,6 @@ export async function buildRecipeDTO(input: RecipeParseInput): Promise<FullRecip
 
   return parsed.data;
 }
+
+/** An archive entry that could not be read; the import counts it and goes on. */
+export type ArchiveEntryError = { fileName: string; parseError: string };

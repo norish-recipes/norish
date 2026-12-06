@@ -7,7 +7,6 @@ import {
   tabPage,
 } from "@/features/shell/utils/accessory-plan";
 import { useAccentTextColor } from "@/hooks/use-accent-text-color";
-import { useOwnerRights } from "@/hooks/use-owner-rights";
 import { useGroceriesSection } from "@/lib/groceries-section";
 import { useLibraryLens } from "@/lib/library-lens";
 import { useShownRecipe } from "@/lib/shown-recipe";
@@ -18,6 +17,8 @@ import { usePathname, useSegments } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { useIntl } from "react-intl";
 
+import { usePlanRights } from "@norish/shared-react/calendar";
+import { useRights } from "@norish/shared-react/reader";
 import { useCookbookQuery, useRecipeQuery } from "@norish/shared-react/recipes";
 import { useTimerStore } from "@norish/shared-react/recipes/timers";
 
@@ -59,13 +60,16 @@ export function ShellTabs() {
     inSearch
   );
   const { cookbook } = useCookbookQuery(cookbookIdOf(screen.path) ?? "");
-  const { canEdit } = useOwnerRights();
+  const rights = useRights();
+  // Nothing is planned on another household's plan.
+  const calendarAdds = usePlanRights().canAdd;
   const plan = accessoryPlan(
     screen,
     hasTimers,
     lens,
-    cookbook && canEdit(cookbook) ? cookbook.id : null,
-    groceries
+    cookbook && rights.of(cookbook).canEdit ? cookbook.id : null,
+    groceries,
+    calendarAdds
   );
   const tab = shellTab(page, inSearch);
   // UIKit keeps one minimised state for every tab: a switch holds the bar expanded through the
@@ -112,12 +116,6 @@ export function ShellTabs() {
         <NativeTabs.Trigger.Icon sf={{ default: "calendar", selected: "calendar" }} />
         <NativeTabs.Trigger.Label>
           {intl.formatMessage({ id: "navbar.nav.calendar" })}
-        </NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="settings" testID="tab-settings">
-        <NativeTabs.Trigger.Icon sf={{ default: "gearshape", selected: "gearshape.fill" }} />
-        <NativeTabs.Trigger.Label>
-          {intl.formatMessage({ id: "navbar.userMenu.settings.title" })}
         </NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="(search)" role="search" testID="tab-search">

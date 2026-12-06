@@ -4,6 +4,7 @@ import { useState } from "react";
 import Panel from "@/components/Panel/Panel";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
 import { useProductChoice } from "@/features/groceries/hooks/use-product-choice";
+import { useUnitFormatter } from "@/hooks/use-unit-formatter";
 import { Input } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
@@ -11,7 +12,7 @@ import type { GroceryDto, RecurringGroceryDto, StoreDto } from "@norish/shared/c
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import {
   useAisleChoice,
-  useGroceryFormState,
+  useGroceryEdit,
   useRecurrenceDetection,
 } from "@norish/shared-react/groceries";
 import { recurrencePatternOf } from "@norish/shared/contracts/recurrence";
@@ -28,13 +29,6 @@ type EditGroceryPanelProps = {
   grocery: GroceryDto;
   recurringGrocery: RecurringGroceryDto | null;
   stores: StoreDto[];
-  onSave: (
-    itemName: string,
-    pattern: RecurrencePattern | null,
-    storeId?: string | null,
-    purchaseAmount?: number | null
-  ) => void;
-  onDelete: () => void;
 };
 export default function EditGroceryPanel({
   open,
@@ -42,8 +36,6 @@ export default function EditGroceryPanel({
   grocery,
   recurringGrocery,
   stores,
-  onSave,
-  onDelete,
 }: EditGroceryPanelProps) {
   const t = useTranslations("groceries.panel");
   const tActions = useTranslations("common.actions");
@@ -53,17 +45,12 @@ export default function EditGroceryPanel({
   const [hasStoreChanged, setHasStoreChanged] = useState(false);
   // Whether what is typed in the product field could be saved as it stands.
   const [productValid, setProductValid] = useState(true);
-  const text = [grocery.amount, grocery.unit, grocery.name].filter(Boolean).join(" ");
-  // The form starts on the grocery, so its lookups start on its name rather than catch up to it.
-  const {
-    itemName,
-    setItemName,
-    confirmedPattern,
-    setConfirmedPattern,
-    handleConfirmPattern,
-    handleRemovePattern,
-    reset,
-  } = useGroceryFormState(open ? text : "");
+  const { formatUnitOnly } = useUnitFormatter();
+  // The field starts on the grocery, so its lookups start on its name rather than catch up to it.
+  const edit = useGroceryEdit(grocery, recurringGrocery, formatUnitOnly);
+  const { setItemName, confirmedPattern, setConfirmedPattern, handleConfirmPattern } = edit;
+  const { handleRemovePattern, reset, save, remove } = edit;
+  const itemName = open ? edit.itemName : "";
   const { detectedPattern } = useRecurrenceDetection({
     itemName,
     enabled: open && !recurrencePanelOpen,
@@ -83,7 +70,6 @@ export default function EditGroceryPanel({
   ) {
     setSeededFrom({ open, grocery, recurringGrocery });
     if (open) {
-      setItemName(text);
       setPurchaseAmount(grocery.purchaseAmount ?? null);
       setSelectedStoreId(grocery.storeId ?? null);
       setHasStoreChanged(false);
@@ -123,12 +109,7 @@ export default function EditGroceryPanel({
     // Fold the store change into the single save call so both the name/unit
     // update and the store assignment happen in one atomic mutation (avoiding
     // a version-conflict race between two separate mutations).
-    onSave(
-      trimmed,
-      confirmedPattern,
-      hasStoreChanged ? selectedStoreId : undefined,
-      purchaseAmount
-    );
+    save(trimmed, confirmedPattern, hasStoreChanged ? selectedStoreId : undefined, purchaseAmount);
 
     // The picker's choice is written here and nowhere else — and the aisle
     // after the grocery is updated, only where it differs from what the Store
@@ -150,77 +131,81 @@ export default function EditGroceryPanel({
   return (
     <>
       <Panel open={open} title={t("editTitle")} onOpenChange={handlePanelOpenChange}>
-        <Panel.Body>
-          <div className="space-y-3">
-            <Input
-              className="h-12 text-base font-medium"
-              placeholder={t("editPlaceholder")}
-              style={{
-                fontSize: "16px",
-              }}
-              value={itemName}
-              variant="secondary"
-              onChange={(e) => setItemName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleSubmit();
-                }
-              }}
-            />
+        <Panel.Body sections>
+          <Input
+            className="h-12 text-base font-medium"
+            placeholder={t("editPlaceholder")}
+            style={{
+              fontSize: "16px",
+            }}
+            value={itemName}
+            variant="secondary"
+            onChange={(e) => setItemName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleSubmit();
+              }
+            }}
+          />
 
-            {/* How often it comes back, right under what it is */}
-            <GroceryRecurrenceControl
-              confirmedPattern={confirmedPattern}
-              detectedPattern={detectedPattern}
+          {/* How often it comes back, right under what it is */}
+          <GroceryRecurrenceControl
+            confirmedPattern={confirmedPattern}
+            detectedPattern={detectedPattern}
+            itemName={itemName}
+            onConfirmDetected={handleConfirmPattern}
+            onEdit={() => setRecurrencePanelOpen(true)}
+            onRemove={handleRemovePattern}
+          />
+
+          {/* Store selection */}
+          <StoreSelector
+            showWhenEmpty
+            label={t("selectStore")}
+            selectedStoreId={selectedStoreId}
+            stores={stores}
+            onSelectionChange={handleStoreChange}
+          />
+
+          {/* Where in that shop this is found: only for a Store with aisles, once there is a name */}
+          {price.store && aisle.aisles.length > 0 && price.groceryName !== "" && (
+            <AisleSelector
+              aisles={aisle.aisles}
+              selectedAisleId={aisle.aisleId}
+              onSelectionChange={aisle.setAisleId}
+            />
+          )}
+
+          {/* Which of that shop's products this is */}
+          {price.store && (
+            <GroceryProductField
+              // A different Store is a different question: the field starts
+              // over rather than carrying the last shop's answers into it.
+              key={price.store.id}
+              choice={price.choice}
+              groceryName={price.groceryName}
               itemName={itemName}
-              onConfirmDetected={handleConfirmPattern}
-              onEdit={() => setRecurrencePanelOpen(true)}
-              onRemove={handleRemovePattern}
+              linkPending={price.linkPending}
+              linkedProduct={price.linkedProduct}
+              purchaseAmount={purchaseAmount}
+              store={price.store}
+              onChoice={price.setChoice}
+              onPurchaseAmount={setPurchaseAmount}
+              onValidityChange={setProductValid}
             />
-
-            {/* Store selection */}
-            <StoreSelector
-              showWhenEmpty
-              label={t("selectStore")}
-              selectedStoreId={selectedStoreId}
-              stores={stores}
-              onSelectionChange={handleStoreChange}
-            />
-
-            {/* Where in that shop this is found: only for a Store with aisles, once there is a name */}
-            {price.store && aisle.aisles.length > 0 && price.groceryName !== "" && (
-              <AisleSelector
-                aisles={aisle.aisles}
-                selectedAisleId={aisle.aisleId}
-                onSelectionChange={aisle.setAisleId}
-              />
-            )}
-
-            {/* Which of that shop's products this is */}
-            {price.store && (
-              <GroceryProductField
-                // A different Store is a different question: the field starts
-                // over rather than carrying the last shop's answers into it.
-                key={price.store.id}
-                choice={price.choice}
-                groceryName={price.groceryName}
-                itemName={itemName}
-                linkPending={price.linkPending}
-                linkedProduct={price.linkedProduct}
-                purchaseAmount={purchaseAmount}
-                store={price.store}
-                onChoice={price.setChoice}
-                onPurchaseAmount={setPurchaseAmount}
-                onValidityChange={setProductValid}
-              />
-            )}
-          </div>
+          )}
         </Panel.Body>
         <Panel.Footer>
           <ActionButtonGroup
             start={
-              <ActionButton action="delete" onPress={onDelete}>
+              <ActionButton
+                action="delete"
+                onPress={() => {
+                  remove();
+                  onOpenChange(false);
+                }}
+              >
                 {tActions("delete")}
               </ActionButton>
             }

@@ -1,6 +1,5 @@
 {
   "name": "@norish/web",
-  "version": "0.27.0-beta",
   "private": true,
   "type": "module",
   "scripts": {

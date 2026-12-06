@@ -1,8 +1,8 @@
 import { defineConfig } from "eslint/config";
 
-import { baseConfig } from "../../tooling/eslint/base.ts";
-import { restrictDomains } from "../../tooling/eslint/features.ts";
-import { compiledReactConfig, reactConfig } from "../../tooling/eslint/react.ts";
+import { baseConfig } from "@norish/eslint-config/base";
+import { restrictDomains } from "@norish/eslint-config/features";
+import { compiledReactConfig, reactConfig } from "@norish/eslint-config/react";
 
 export default defineConfig(
   {
@@ -13,6 +13,16 @@ export default defineConfig(
   compiledReactConfig,
   restrictDomains(import.meta.dirname, {
     srcDir: "src",
-    crossCutting: ["trpc", "platform", "offline", "config", "reader", "realtime", "page-store"],
+    crossCutting: [
+      "trpc",
+      "platform",
+      "offline",
+      "config",
+      "reader",
+      "realtime",
+      "page-store",
+      "lists",
+      "slow-load",
+    ],
   })
 );

@@ -120,3 +120,30 @@ describe("GrocerySheet repeat step", () => {
     expect(screen.queryByTestId("common.actions.remove")).toBeNull();
   });
 });
+
+describe("GrocerySheet keyboard bar", () => {
+  it("renders the keyboardBar in the form sheet", () => {
+    render(
+      <GrocerySheet
+        actions={{ confirm: { label: "Add", onPress: vi.fn() } }}
+        aisleId={null}
+        aisles={[]}
+        detected={null}
+        field={null}
+        keyboardBar={<span data-testid="bar" />}
+        name="add-grocery"
+        noStoreLabelId="x"
+        repeat={null}
+        storeId={null}
+        stores={[]}
+        title="Add"
+        onAisle={vi.fn()}
+        onConfirmDetected={vi.fn()}
+        onRepeat={vi.fn()}
+        onStore={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId("add-grocery-sheet").contains(screen.getByTestId("bar"))).toBe(true);
+  });
+});

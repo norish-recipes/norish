@@ -35,6 +35,21 @@ export function flattenForLibrary(config: UnitsMap): FlatUnitsMap {
   return flattened;
 }
 
+/** The vulgar fraction characters an amount is written with (¼ to ¾, ⅐ to ⅞), as a class's body. */
+export const VULGAR_FRACTIONS = "\\u00BC-\\u00BE\\u2150-\\u215E";
+
+/** Every spelling of a unit of the map: its id, its short and plural forms, and its alternates. */
+export function unitSpellings(id: string, unit: UnitsMap[string] | undefined): string[] {
+  if (!unit) return [];
+
+  return [
+    id,
+    ...(unit.short ?? []).map((form) => form?.name),
+    ...(unit.plural ?? []).map((form) => form?.name),
+    ...(unit.alternates ?? []),
+  ].filter((name): name is string => !!name);
+}
+
 /**
  * A unit name made of more than one word, as the ingredient parser must see it.
  *
@@ -60,17 +75,8 @@ export function collectMultiWordUnits(config: UnitsMap): MultiWordUnit[] {
   const found = new Map<string, string>();
 
   for (const [unitId, unitDef] of Object.entries(config)) {
-    if (!unitDef) continue;
-
-    const names = [
-      unitId,
-      ...(unitDef.short ?? []).map((form) => form?.name),
-      ...(unitDef.plural ?? []).map((form) => form?.name),
-      ...(unitDef.alternates ?? []),
-    ];
-
-    for (const name of names) {
-      const phrase = name?.trim().toLowerCase();
+    for (const name of unitSpellings(unitId, unitDef)) {
+      const phrase = name.trim().toLowerCase();
 
       // A single word is already something the library handles for itself.
       if (!phrase || !/\s/.test(phrase)) continue;
@@ -89,7 +95,7 @@ export function collectMultiWordUnits(config: UnitsMap): MultiWordUnit[] {
  * paste in. Only used to find where to start looking for a unit name — the
  * quantity itself is still the parser's to read.
  */
-const LEADING_QUANTITY = /^[\s\d.,/\u00BC-\u00BE\u2150-\u215E-]*/u;
+const LEADING_QUANTITY = new RegExp(`^[\\s\\d.,/${VULGAR_FRACTIONS}-]*`, "u");
 
 /** A unit name found at the head of a line, and where it sits in it. */
 export interface LeadingUnitMatch extends MultiWordUnit {
@@ -166,43 +172,30 @@ export function foldUnitWord(word: string): string {
  */
 export function normalizeUnit(unit: string, config: UnitsMap): string {
   if (!unit || unit.trim() === "") return "";
-  const folded = foldUnitWord(unit);
-  const matches = (word: string | null | undefined) => !!word && foldUnitWord(word) === folded;
-
-  // Check each unit definition to see if this abbreviation matches
-  for (const [unitId, unitDef] of Object.entries(config)) {
-    // Skip if unitDef is not properly defined
-    if (!unitDef) continue;
-
-    // Check if it's already the canonical ID
-    if (matches(unitId)) {
-      return unitId;
-    }
-
-    // Check short forms (with null safety)
-    if (unitDef.short && Array.isArray(unitDef.short)) {
-      if (unitDef.short.some((form) => matches(form?.name))) {
-        return unitId;
-      }
-    }
-
-    // Check plural forms (with null safety)
-    if (unitDef.plural && Array.isArray(unitDef.plural)) {
-      if (unitDef.plural.some((form) => matches(form?.name))) {
-        return unitId;
-      }
-    }
-
-    // Check alternates (with null safety)
-    if (unitDef.alternates && Array.isArray(unitDef.alternates)) {
-      if (unitDef.alternates.some((alt) => matches(alt))) {
-        return unitId;
-      }
-    }
-  }
 
   // Not found in config - return as-is
-  return unit;
+  return unitIdsByWord(config).get(foldUnitWord(unit)) ?? unit;
+}
+
+const idsByMap = new WeakMap<UnitsMap, Map<string, string>>();
+
+/** The unit id by folded spelling, built once per map; the first unit to spell a word keeps it. */
+function unitIdsByWord(config: UnitsMap): Map<string, string> {
+  const known = idsByMap.get(config);
+
+  if (known) return known;
+  const ids = new Map<string, string>();
+
+  for (const [unitId, unitDef] of Object.entries(config)) {
+    for (const word of unitSpellings(unitId, unitDef)) {
+      const folded = foldUnitWord(word);
+
+      if (!ids.has(folded)) ids.set(folded, unitId);
+    }
+  }
+  idsByMap.set(config, ids);
+
+  return ids;
 }
 
 /**

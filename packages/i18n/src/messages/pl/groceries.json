@@ -15,8 +15,7 @@
     "views": "Widoki zakupów"
   },
   "empty": {
-    "title": "Twoja lista zakupów czeka",
-    "description": "Dodaj produkty przyciskiem \"Dodaj produkt\" powyżej.",
+    "title": "Brak produktów",
     "manual": "Ręczne produkty"
   },
   "item": {
@@ -54,7 +53,6 @@
     },
     "confirmDelete": "Czy na pewno chcesz usunąć {storeName}?",
     "noStoresYet": "Brak sklepów",
-    "createStoreHint": "Utwórz sklep, aby organizować zakupy",
     "hasItems": "Ten sklep ma {count} produkt.",
     "hasItemsPlural": "Ten sklep ma {count} produktów.",
     "whatToDo": "Co chcesz z nimi zrobić?",
@@ -88,7 +86,6 @@
     "aisleDuplicate": "Ten sklep ma już alejkę o tej nazwie"
   },
   "pantry": {
-    "hint": "Składniki, które już masz.",
     "empty": "W spiżarni nie ma jeszcze niczego",
     "unavailable": "Nie udało się odczytać spiżarni. Nic się nie zmieniło; spróbuj ponownie po powrocie do sieci.",
     "fieldLabel": "Znajdź lub dodaj produkt",
@@ -98,16 +95,15 @@
     "fromCatalogue": "Dodaj produkt",
     "addFood": "Dodaj {name} do spiżarni",
     "putOnTheList": "Dodaj do zakupów",
-    "onTheList": "Na liście",
-    "putOnTheListToast": "{name} jest na liście",
-    "undo": "Cofnij",
+    "onTheList": "W zakupach",
     "keepFailed": "Nie udało się dodać {name} do spiżarni",
     "fromYourRecipes": "Z Twoich przepisów",
     "fromYourRecipesHint": "Najczęściej używane składniki",
     "inRecipes": "{count, plural, one {w # przepisie} few {w # przepisach} many {w # przepisach} other {w # przepisu}}",
     "showMore": "Pokaż więcej",
     "inYourPantry": "W Twojej spiżarni",
-    "offlineDetails": "Szczegóły produktu otworzą się po powrocie do sieci."
+    "notInYourPantry": "Nie ma w Twojej spiżarni",
+    "notInGroceries": "Nie ma w zakupach"
   },
   "panel": {
     "addTitle": "Dodaj zakup",
@@ -134,7 +130,6 @@
     "noAisle": "Bez alejki",
     "toBuy": "Do kupienia",
     "inPantry": "W Twojej spiżarni",
-    "weKeepThis": "Zawsze to mamy",
     "keepFailed": "Nie udało się dodać do spiżarni"
   },
   "picker": {
@@ -153,6 +148,7 @@
     "cannotSearchHint": "Norish nie odczytał strony wyszukiwania z linku sklepu {store}. Popraw go w Zarządzaj sklepami, a ceny się pojawią.",
     "packAmount": "Ilość w opakowaniu",
     "packUnit": "Jednostka",
+    "noUnit": "Brak jednostki",
     "productPage": "Strona produktu",
     "invalidUrl": "Wpisz adres strony, np. https://www.dirk.nl/…",
     "invalidPack": "Podaj zarówno ilość, jak i jednostkę, albo żadnej z nich",
@@ -185,7 +181,6 @@
     "viewByStore": "Według sklepu",
     "viewByRecipe": "Według przepisu",
     "listSettings": "Ustawienia listy",
-    "emptyHint": "Dodaj produkty przyciskiem poniżej.",
     "addTitle": "Dodaj zakupy",
     "editTitle": "Edytuj produkt",
     "store": "Sklep",

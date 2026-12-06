@@ -7,13 +7,12 @@ import Valkey from "ioredis";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { valkeySecondaryStorage as storage } from "@norish/auth/secondary-storage";
-import { getValkeyConnectionOptions } from "@norish/shared-server/valkey/client";
-
 import {
   REDIS_IMAGE,
   startServer,
   VALKEY_IMAGE,
-} from "../../../shared-server/__tests__/helpers/valkey";
+} from "@norish/shared-server/__tests__/helpers/valkey";
+import { getValkeyConnectionOptions } from "@norish/shared-server/valkey/client";
 
 const client = vi.hoisted(() => ({ valkey: null as Valkey | null }));
 

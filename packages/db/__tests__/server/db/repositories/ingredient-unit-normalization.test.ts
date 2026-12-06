@@ -209,6 +209,19 @@ describe("Unit Normalization - Create/Edit Recipes", () => {
       expect(ingredients[0].unit).toBe("handful"); // Should be normalized
     });
 
+    it("stores null for a blank unit when updating", async () => {
+      await updateRecipeWithRefs(testRecipeId, testUserId, {
+        systemUsed: "metric",
+        recipeIngredients: [
+          { ingredientName: "salt", amount: null, unit: " ", systemUsed: "metric", order: 0 },
+        ],
+      });
+
+      const ingredients = await getRecipeIngredients(testRecipeId);
+
+      expect(ingredients[0].unit).toBeNull();
+    });
+
     it("should normalize when updating with ingredientName instead of ingredientId", async () => {
       await updateRecipeWithRefs(testRecipeId, testUserId, {
         systemUsed: "metric",

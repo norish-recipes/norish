@@ -7,18 +7,7 @@ appId: dev.norish.app
     file: subflows/start.yaml
     env:
       RECIPES: '[{"name": "Pantry Omelette", "key": "omelette", "ingredients": ["2 eggs"]}]'
-- tapOn:
-    id: tab-groceries
-- extendedWaitUntil:
-    visible:
-      id: groceries-switch-pantry
-    timeout: 20000
-- tapOn:
-    id: groceries-switch-pantry
-- extendedWaitUntil:
-    visible:
-      id: pantry-screen
-    timeout: 20000
+- runFlow: subflows/pantry.yaml
 # The accessory is the Pantry's add action.
 - assertVisible:
     id: add-pantry

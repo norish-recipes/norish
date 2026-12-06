@@ -6,7 +6,7 @@ import type {
   PantryIngredientDto,
   RecurringGroceryDto,
 } from "@norish/shared/contracts";
-import { groceryOnTheList } from "@norish/shared/lib/pantry";
+import { groceriesOnTheList } from "@norish/shared/lib/pantry";
 
 import type { GroceriesQueryResult } from "./types";
 import { useSpellingRules } from "../config";
@@ -95,6 +95,19 @@ export function useRecurringGroceryFor(groceryId: string | null): RecurringGroce
   return data;
 }
 
+type GroceriesList = { groceries: GroceryDto[]; recurringGroceries: RecurringGroceryDto[] };
+export type LineOnTheList = { grocery: GroceryDto; recurring: RecurringGroceryDto | null };
+
+const linesOnTheList = (
+  list: GroceriesList,
+  item: PantryIngredientDto,
+  rules: ReturnType<typeof useSpellingRules>
+): LineOnTheList[] =>
+  groceriesOnTheList(list.groceries, item, rules).map((grocery) => ({
+    grocery,
+    recurring: list.recurringGroceries.find((r) => r.id === grocery.recurringGroceryId) ?? null,
+  }));
+
 /**
  * The ids of these Pantry foods that have a grocery still to buy. Its reader re-renders only
  * when that answer changes, not for every change to the list.
@@ -106,8 +119,20 @@ export function useOnTheList(items: readonly PantryIngredientDto[]): string[] {
     ...trpc.groceries.list.queryOptions(),
     select: (list) =>
       items
-        .filter((item) => groceryOnTheList(list.groceries, item, rules) !== null)
+        .filter((item) => groceriesOnTheList(list.groceries, item, rules).length > 0)
         .map((item) => item.id),
+  });
+
+  return data;
+}
+
+/** The lines still to buy of one Pantry food, each with its repeat, or null until the list has loaded. */
+export function useLinesOnTheList(item: PantryIngredientDto): LineOnTheList[] | null {
+  const trpc = useTRPC();
+  const rules = useSpellingRules();
+  const { data = null } = useQuery({
+    ...trpc.groceries.list.queryOptions(),
+    select: (list) => linesOnTheList(list, item, rules),
   });
 
   return data;

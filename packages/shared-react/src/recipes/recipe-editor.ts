@@ -1,4 +1,3 @@
-import type { UnitsMap } from "@norish/config/zod/server-config";
 import type {
   FullRecipeDTO,
   FullRecipeInsertDTO,
@@ -6,18 +5,17 @@ import type {
   MeasurementSystem,
   RecipeCategory,
 } from "@norish/shared/contracts";
-import type { UnitStyle } from "@norish/shared/contracts/zod/device-preferences";
-import { inferSystemUsedFromParsed } from "@norish/shared/lib/determine-recipe-system";
+import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
 import { isDirtyState } from "@norish/shared/lib/dirty-state";
-import { parseIngredientWithDefaults } from "@norish/shared/lib/helpers";
-import { formatUnit } from "@norish/shared/lib/unit-localization";
 
-/** An ingredient line as the editor holds it; `unit` is the label the reader sees. */
+/** An ingredient line as the editor holds it; `unit` is a unit id, translated only where shown. */
 export interface ParsedIngredient {
   id?: string;
   version?: number;
   ingredientName: string;
   amount: number | null;
+  /** A range's upper amount; null or absent for one amount. */
+  amountMax?: number | null;
   unit: string | null;
   order: number;
   systemUsed: MeasurementSystem;
@@ -107,9 +105,6 @@ export type RecipeFormErrors = Partial<
   >
 >;
 
-/** How a line's stored unit reads in the reader's language and unit style. */
-export type UnitLabeller = { locale: string; units: UnitsMap; unitStyle: UnitStyle };
-
 /** A recipe's images and videos as the media editor holds them, in one order. */
 export function buildInitialMedia(initialData?: FullRecipeDTO): RecipeGalleryMedia[] {
   const media: RecipeGalleryMedia[] = [];
@@ -139,10 +134,7 @@ export function buildInitialMedia(initialData?: FullRecipeDTO): RecipeGalleryMed
 }
 
 /** The recipe's lines in its active system, as the editor's rows start. */
-export function editorIngredientsOf(
-  recipe: FullRecipeDTO,
-  { locale, units, unitStyle }: UnitLabeller
-): ParsedIngredient[] {
+export function editorIngredientsOf(recipe: FullRecipeDTO): ParsedIngredient[] {
   return recipe.recipeIngredients
     .filter((ing) => ing.systemUsed === recipe.systemUsed)
     .map((ing) => ({
@@ -150,7 +142,9 @@ export function editorIngredientsOf(
       version: ing.version,
       ingredientName: ing.ingredientName,
       amount: ing.amount,
-      unit: ing.unit ? formatUnit(ing.unit, locale, units, ing.amount, unitStyle) : null,
+      // Only a range carries it, so a line without one keeps the shape it always had.
+      ...(ing.amountMax != null && { amountMax: ing.amountMax }),
+      unit: ing.unit || null,
       order: ing.order,
       systemUsed: ing.systemUsed,
     }));
@@ -207,13 +201,12 @@ export function initialRecipeForm(initialData?: FullRecipeDTO): RecipeFormState 
 export function isRecipeFormDirty(
   current: RecipeFormState,
   mode: RecipeEditorMode,
-  initialData: FullRecipeDTO | undefined,
-  labeller: UnitLabeller
+  initialData: FullRecipeDTO | undefined
 ): boolean {
   const editing = mode === "edit" && initialData ? initialData : undefined;
   const initial: RecipeFormState = {
     ...initialRecipeForm(initialData),
-    ingredients: editing ? editorIngredientsOf(editing, labeller) : [],
+    ingredients: editing ? editorIngredientsOf(editing) : [],
     steps: editing ? editorStepsOf(editing) : [],
   };
 
@@ -231,8 +224,61 @@ export function validateRecipeForm(form: RecipeFormState): RecipeFormErrors {
   return errors;
 }
 
-/** What a save sends for the form, shared by create and update; servings must be valid. */
-export function recipeFormPayload(form: RecipeFormState & { servings: number }) {
+// A list's entries, not their order: the same ones removed and added back are no change.
+const changed = (now: readonly string[], was: readonly string[] | undefined) =>
+  !was || now.length !== was.length || now.some((value) => !was.includes(value));
+
+/** Whether the reader changed a field from the recipe as opened; nothing opened is all changed. */
+const mine = <T>(value: T, was: T | undefined) =>
+  was === undefined ||
+  (Array.isArray(value) && value.every((item) => typeof item === "string")
+    ? changed(value, was as string[])
+    : isDirtyState(value, was));
+
+const placeOf = ({ cuisineIds: _, ...place }: ProvenanceFormValue) => place;
+
+/** A draft kept after a stale answer, on the fresh recipe: each field the reader changed from
+ * `opened` keeps their value, every other takes the fresh one. `opened` rebases to the fresh form. */
+export function rebaseRecipeForm(
+  form: RecipeFormState,
+  opened: RecipeFormState,
+  fresh: FullRecipeDTO
+): RecipeFormState {
+  const now: RecipeFormState = {
+    ...initialRecipeForm(fresh),
+    ingredients: editorIngredientsOf(fresh),
+    steps: editorStepsOf(fresh),
+  };
+  // Steps point at lines by position, so lines and steps move as one: all the reader's or all fresh.
+  const lines = mine(form.ingredients, opened.ingredients) || mine(form.steps, opened.steps);
+  const rebased = { ...now };
+
+  for (const key of Object.keys(now) as (keyof RecipeFormState)[]) {
+    const kept = key === "ingredients" || key === "steps" ? lines : mine(form[key], opened[key]);
+
+    if (kept) Object.assign(rebased, { [key]: form[key] });
+  }
+  const { cuisineIds } = form.provenance;
+
+  return {
+    ...rebased,
+    provenance: {
+      ...(mine(placeOf(form.provenance), placeOf(opened.provenance))
+        ? placeOf(form.provenance)
+        : placeOf(now.provenance)),
+      cuisineIds: mine(cuisineIds, opened.provenance.cuisineIds)
+        ? cuisineIds
+        : now.provenance.cuisineIds,
+    },
+  };
+}
+
+/** A save's payload (servings valid). An edit passes the form it `opened` with: a list or a
+ * clearable field left as it was is not sent, so a change made to it elsewhere meanwhile stays. */
+export function recipeFormPayload(
+  form: RecipeFormState & { servings: number },
+  opened?: RecipeFormState
+) {
   // Lines are renumbered below; each reference follows its line, one to a line not saved goes.
   const renumbered = new Map(form.ingredients.map((ing, idx) => [ing.order, idx]));
   const refsOf = (refs: StepIngredientRef[]) =>
@@ -242,33 +288,41 @@ export function recipeFormPayload(form: RecipeFormState & { servings: number }) 
       return to === undefined ? [] : [{ ...ref, ingredientOrder: to }];
     });
 
+  const edited = (key: keyof RecipeFormState) => mine(form[key], opened?.[key]);
+  const decimal = (value: number | null) => (value != null ? value.toString() : null);
+
   return {
     name: form.name.trim(),
-    description: form.description.trim() || null,
-    notes: form.notes.trim() || null,
-    url: form.url.trim() || null,
+    ...(edited("description") && { description: form.description.trim() || null }),
+    ...(edited("notes") && { notes: form.notes.trim() || null }),
+    ...(edited("url") && { url: form.url.trim() || null }),
     servings: form.servings,
-    prepMinutes: form.prepMinutes ?? undefined,
-    cookMinutes: form.cookMinutes ?? undefined,
-    totalMinutes: form.totalMinutes ?? undefined,
-    calories: form.calories,
-    fat: form.fat != null ? form.fat.toString() : null,
-    carbs: form.carbs != null ? form.carbs.toString() : null,
-    protein: form.protein != null ? form.protein.toString() : null,
-    originCountry: form.provenance.originCountry,
-    originCountryName: form.provenance.originCountryName,
-    originRegion: form.provenance.originRegion.trim() || null,
-    provenanceNote: form.provenance.provenanceNote.trim() || null,
-    cuisines: form.provenance.cuisineIds,
+    ...(edited("prepMinutes") && { prepMinutes: form.prepMinutes }),
+    ...(edited("cookMinutes") && { cookMinutes: form.cookMinutes }),
+    ...(edited("totalMinutes") && { totalMinutes: form.totalMinutes }),
+    ...(edited("calories") && { calories: form.calories }),
+    ...(edited("fat") && { fat: decimal(form.fat) }),
+    ...(edited("carbs") && { carbs: decimal(form.carbs) }),
+    ...(edited("protein") && { protein: decimal(form.protein) }),
+    ...(mine(placeOf(form.provenance), opened && placeOf(opened.provenance)) && {
+      originCountry: form.provenance.originCountry,
+      originCountryName: form.provenance.originCountryName,
+      originRegion: form.provenance.originRegion.trim() || null,
+      provenanceNote: form.provenance.provenanceNote.trim() || null,
+    }),
+    ...(mine(form.provenance.cuisineIds, opened?.provenance.cuisineIds) && {
+      cuisines: form.provenance.cuisineIds,
+    }),
     systemUsed: form.systemUsed,
-    tags: form.tags.map((name) => ({ name })),
-    categories: form.categories,
+    ...(edited("tags") && { tags: form.tags.map((name) => ({ name })) }),
+    ...(edited("categories") && { categories: form.categories }),
     recipeIngredients: form.ingredients.map((ing, idx) => ({
       id: ing.id,
       version: ing.version,
       ingredientName: ing.ingredientName,
       ingredientId: null,
       amount: ing.amount,
+      amountMax: ing.amountMax ?? null,
       unit: ing.unit,
       order: idx,
       systemUsed: ing.systemUsed,
@@ -297,15 +351,7 @@ export function recipeFormPayload(form: RecipeFormState & { servings: number }) 
   } satisfies Omit<FullRecipeInsertDTO, "id"> & Omit<FullRecipeUpdateDTO, "version">;
 }
 
-/** The system a new recipe's lines read as, or null when none parse. */
-export function detectFormSystem(
-  ingredients: ParsedIngredient[],
-  units: UnitsMap
-): MeasurementSystem | null {
-  const lines = ingredients.map((ing) =>
-    `${ing.amount ?? ""} ${ing.unit ?? ""} ${ing.ingredientName}`.trim()
-  );
-  const parsed = parseIngredientWithDefaults(lines, units);
-
-  return parsed.length > 0 ? inferSystemUsedFromParsed(parsed) : null;
+/** The system a new recipe's lines read as, by their unit ids; null with no lines. */
+export function detectFormSystem(ingredients: ParsedIngredient[]): MeasurementSystem | null {
+  return ingredients.length > 0 ? inferSystemUsed(ingredients) : null;
 }

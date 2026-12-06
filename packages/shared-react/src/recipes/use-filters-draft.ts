@@ -6,8 +6,8 @@ import type { RecipeCategory, SortOrder } from "@norish/shared/contracts";
 import type { CanonicalRecipeFilters } from "@norish/shared/contracts/filter-contract";
 import { DEFAULT_RECIPE_FILTERS } from "@norish/shared/contracts/filter-contract";
 
-import { useHiddenItemVisibility } from "../reader";
 import { useLibraryFilters } from "./library-filters-store";
+import { useChoosableFrom } from "./use-library-list";
 
 /** The cooking-time limits a filter offers, with the `common.filters` key of each label. */
 export const COOKING_TIME_OPTIONS = [
@@ -46,10 +46,9 @@ export function nextSortOrder(current: SortOrder, type: "title" | "date"): SortO
 /** The Filters panel's draft of the applied filters until `apply`; `reset` clears the applied ones
  * too. Mount it while the panel is open, so each opening starts fresh. */
 export function useFiltersDraft() {
-  const filters = useLibraryFilters((state) => state.filters);
+  const filters = useChoosableFrom()(useLibraryFilters((state) => state.filters));
   const setFilters = useLibraryFilters((state) => state.setFilters);
   const clearFilters = useLibraryFilters((state) => state.clearFilters);
-  const { showRatings, showFavorites } = useHiddenItemVisibility();
   const [draft, setDraft] = useState(() => draftOf(filters));
 
   const update = (patch: Partial<FiltersDraft>) =>
@@ -60,6 +59,8 @@ export function useFiltersDraft() {
     update,
     toggleTag: (tag: string) =>
       setDraft((previous) => ({ ...previous, searchTags: toggled(previous.searchTags, tag) })),
+    toggleFrom: (householdId: string) =>
+      setDraft((previous) => ({ ...previous, from: toggled(previous.from, householdId) })),
     toggleCategory: (category: RecipeCategory) =>
       setDraft((previous) => ({ ...previous, categories: toggled(previous.categories, category) })),
     toggleCookingTime: (value: number) =>
@@ -73,12 +74,7 @@ export function useFiltersDraft() {
       clearFilters();
       setDraft(draftOf(DEFAULT_RECIPE_FILTERS));
     },
-    // A hidden favourites or rating filter is dropped, so it can't narrow a list that never offers it.
-    apply: () =>
-      setFilters({
-        ...draft,
-        showFavoritesOnly: showFavorites ? draft.showFavoritesOnly : false,
-        minRating: showRatings ? draft.minRating : null,
-      }),
+    // A filter the reader hides is kept as stored: hiding suppresses it where it is read.
+    apply: () => setFilters(draft),
   };
 }

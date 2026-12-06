@@ -1,6 +1,7 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
+  "tags": ["db"],
   "tasks": {
     "test": {
       "env": ["DATABASE_URL", "MASTER_KEY"]

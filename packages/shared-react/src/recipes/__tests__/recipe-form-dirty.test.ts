@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { FullRecipeDTO, MeasurementSystem, RecipeCategory } from "@norish/shared/contracts";
 
 import type { ParsedIngredient, RecipeGalleryMedia, Step } from "../recipe-editor";
@@ -33,8 +32,6 @@ interface RecipeFormState {
     cuisineIds: string[];
   };
 }
-
-const units = {} satisfies UnitsMap;
 
 const baseRecipe: FullRecipeDTO = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -222,13 +219,7 @@ function renderDirtyState(options: {
   // The editor reports nothing until an edit has seeded its lines and steps.
   const ready =
     mode !== "edit" || !options.initialData || initializedRecipeId === options.initialData.id;
-  const dirty =
-    ready &&
-    isRecipeFormDirty(options.current, mode, options.initialData, {
-      locale: "en",
-      units,
-      unitStyle: "written",
-    });
+  const dirty = ready && isRecipeFormDirty(options.current, mode, options.initialData);
 
   return { result: { current: dirty } };
 }

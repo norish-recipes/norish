@@ -1,8 +1,9 @@
 "use client";
 
 import React, { createContext, ReactNode, use, useCallback, useState } from "react";
+import { ComboBoxPopover } from "@/components/shared/combo-box";
 import { useIsMobile } from "@/hooks/use-is-mobile";
-import { CloseButton, ComboBox } from "@heroui/react";
+import { CloseButton } from "@heroui/react";
 import { UNSAFE_PortalProvider } from "react-aria";
 import { twMerge } from "tailwind-merge";
 import { Drawer } from "vaul";
@@ -77,12 +78,12 @@ export function PanelComboBoxPopover({ children }: { children: ReactNode }) {
 
   return (
     <PanelPortal>
-      <ComboBox.Popover
+      <ComboBoxPopover
         maxHeight={phone ? PHONE_RESULTS_MAX_HEIGHT : undefined}
         placement={phone ? "top" : undefined}
       >
         {children}
-      </ComboBox.Popover>
+      </ComboBoxPopover>
     </PanelPortal>
   );
 }
@@ -92,6 +93,15 @@ type PanelSectionProps = {
   className?: string;
 };
 
+type PanelBodyProps = {
+  children: ReactNode;
+  /** The body holds sections: the gap between them is the panel's. */
+  sections?: boolean;
+  /** The content scrolls itself (a list), so the body does not. */
+  fills?: boolean;
+  "data-testid"?: string;
+};
+
 const PANEL_MAX_HEIGHT_CLASS = "max-h-[80dvh]";
 
 const BACKDROP_VARIANT_CLASSES: Record<NonNullable<PanelProps["backdropVariant"]>, string> = {
@@ -99,14 +109,16 @@ const BACKDROP_VARIANT_CLASSES: Record<NonNullable<PanelProps["backdropVariant"]
   transparent: "bg-transparent",
 };
 
-function PanelBody({ children, className }: PanelSectionProps) {
+function PanelBody({ children, sections, fills, "data-testid": testId }: PanelBodyProps) {
   return (
     <div
       className={twMerge(
-        "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 py-2",
-        className
+        "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 pt-2 pb-4",
+        sections && "gap-5",
+        fills && "overflow-hidden"
       )}
       data-slot="panel-body"
+      data-testid={testId}
     >
       {children}
     </div>

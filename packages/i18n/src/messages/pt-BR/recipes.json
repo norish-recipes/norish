@@ -5,6 +5,7 @@
     "cookbooksTitle": "Seus livros de receitas",
     "searchPlaceholder": "Buscar ou adicionar receita...",
     "searchRecipesPlaceholder": "Buscar receitas...",
+    "clearSearch": "Limpar pesquisa",
     "libraryCount": "{count, plural, one {# item} other {# itens}}",
     "addRecipe": "Adicionar receita",
     "importFromUrl": "URL",
@@ -40,13 +41,9 @@
     "generic": "Voltar"
   },
   "empty": {
-    "title": "Sua biblioteca espera por você",
-    "description": "Cole uma URL de receita no campo de busca acima e veja a mágica acontecer.",
+    "title": "Nenhuma receita ainda",
     "noResults": "Nenhuma receita encontrada",
-    "noResultsHint": "Tente ajustar ou limpar seus filtros.",
-    "noCookbooks": "Nenhum livro de receitas ainda",
-    "noCookbooksHint": "Um livro de receitas é um conjunto de receitas com título. Crie o primeiro para organizar sua biblioteca.",
-    "descriptionMobile": "Adicione sua primeira receita a partir de um link, texto ou fotos."
+    "noCookbooks": "Nenhum livro de receitas ainda"
   },
   "card": {
     "noImage": "Nenhuma imagem disponível",
@@ -67,6 +64,7 @@
     "addToGroceries": "Adicionar à lista de compras",
     "ratingPrompt": "O que você achou desta receita?",
     "notFound": "Receita não encontrada",
+    "offline": "Esta receita precisa de conexão",
     "notFoundMessage": "Esta receita não existe ou você não tem permissão para visualizá-la.",
     "prep": "preparo",
     "total": "total",
@@ -116,14 +114,16 @@
   },
   "sharePanel": {
     "title": "Compartilhar receita",
-    "description": "Crie e gerencie links públicos para {recipeName}.",
+    "cookbookTitle": "Compartilhar livro de receitas",
+    "plannedRecipeTitle": "Compartilhar receita planejada",
+    "description": "Crie e gerencie links públicos para {name}.",
     "expiryLabel": "Expiração do link",
     "createLink": "Criar link",
-    "latestLink": "Link mais recente",
     "currentLinks": "Links atuais",
     "empty": "Ainda não há links de compartilhamento.",
     "createSuccess": "Link de compartilhamento criado",
     "copySuccess": "Link copiado",
+    "copyFailed": "Link não copiado",
     "copyLink": "Copiar",
     "openLink": "Abrir",
     "createdAt": "Criado: {value}",
@@ -144,25 +144,33 @@
     },
     "revokeModal": {
       "title": "Revogar link",
-      "message": "Este link para {recipeName} deixará de funcionar até que você o reative.",
+      "message": "Este link para {name} deixará de funcionar até que você o reative.",
       "confirm": "Revogar"
     },
     "reactivateModal": {
       "title": "Reativar link",
-      "message": "Este link para {recipeName} ficará ativo novamente.",
+      "message": "Este link para {name} ficará ativo novamente.",
       "confirm": "Reativar"
     },
     "deleteModal": {
       "title": "Excluir link",
-      "message": "Excluir este link de compartilhamento para {recipeName}? Isso não pode ser desfeito.",
+      "message": "Excluir este link de compartilhamento para {name}? Isso não pode ser desfeito.",
       "confirm": "Excluir link"
     },
     "expiresAfter": "Expira após",
     "expiresOn": "Expira em {date}",
     "expiredOn": "Expirou em {date}",
+    "revokedOn": "Revogado em {date}",
     "lastOpenedOn": "Última abertura {date}",
     "neverExpires": "Nunca expira",
-    "linkCreated": "Criado em {date}"
+    "linkCreated": "Criado em {date}",
+    "kinds": {
+      "recipe": "Receita",
+      "cookbook": "Livro de receitas",
+      "plannedRecipe": "Receita planejada"
+    },
+    "earlierLinks": "Links anteriores",
+    "copyLinkButton": "Copiar link"
   },
   "convert": {
     "ariaLabel": "Converter sistema de medidas",
@@ -203,7 +211,7 @@
     "notesPlaceholder": "Adicione notas de preparo, ajustes ou dicas de como servir esta receita...",
     "ingredientsHelp": "Digite ingredientes como \"2 xícaras de farinha\" - vamos analisar automaticamente quantidades e unidades.",
     "instructionsHelp": "Escreva instruções claras passo a passo. Pressione Enter para passar para a próxima etapa.",
-    "tagsHelp": "Digite tags e clique nas sugestões para adicionar. As tags da receita são preenchidas, novas tags têm uma borda tracejada.",
+    "tagsHelp": "Escolha uma tag ou crie uma nova.",
     "tagsAndCategories": "Tags e categorias",
     "categoriesHelp": "Selecione categorias de refeição para esta receita.",
     "addCategory": "Adicionar categoria",
@@ -224,7 +232,7 @@
     "originRegion": "Região",
     "originRegionPlaceholder": "ex.: Sicília",
     "cuisines": "Culinárias",
-    "cuisinesHelp": "Escolha da lista da sua instalação. Várias fazem sentido em um prato fusion.",
+    "cuisinesHelp": "Escolha da lista ou crie a sua. Várias fazem sentido para um prato fusion.",
     "provenanceNote": "Nota",
     "provenanceNotePlaceholder": "Algumas frases sobre de onde vem este prato…",
     "servings": "Porções",
@@ -441,7 +449,6 @@
     "singular": "Livro de receitas",
     "notFound": "Livro de receitas não encontrado",
     "notFoundHint": "Ele pode ter sido excluído ou não estar visível para você.",
-    "emptyHint": "Adicione receitas pelo menu de ações rápidas de uma receita.",
     "panelTitle": "Adicionar a um livro de receitas",
     "newWithRecipe": "Novo livro com esta receita",
     "noneEditable": "Ainda não há livros de receitas que você possa editar.",
@@ -545,7 +552,7 @@
     "tagsAndCategories": "Tags e categorias",
     "categories": "Categorias",
     "tags": "Tags",
-    "tagsHint": "Escolha uma sugestão ou digite uma nova tag; novas tags têm borda tracejada.",
+    "tagsHint": "Escolha uma tag da lista ou crie uma nova.",
     "addTag": "Adicionar uma tag",
     "removeNamed": "Remover {name}",
     "servingsAndTime": "Porções e tempo",
@@ -561,6 +568,13 @@
     "discardMessage": "Você tem alterações não salvas.",
     "keepEditing": "Continuar editando",
     "discard": "Descartar"
+  },
+  "picker": {
+    "create": "Criar \"{name}\"",
+    "createOffline": "Você poderá criar \"{name}\" quando estiver online.",
+    "tooLong": "Os nomes podem ter no máximo {max} caracteres.",
+    "createFailed": "Não foi possível criar \"{name}\". Tente de novo.",
+    "loadFailed": "Não foi possível carregar a lista."
   },
   "search": {
     "sortBestMatch": "Melhor correspondência",
@@ -592,5 +606,18 @@
     "fourAndUp": "4 ou mais",
     "editRecent": "Editar “{text}”",
     "offline": "A busca precisa de conexão"
+  },
+  "savedCopy": {
+    "save": "Salvar",
+    "saveCookbook": "Salvar livro",
+    "open": "Abrir cópia",
+    "openRecipe": "Abrir receita",
+    "openCookbook": "Abrir livro",
+    "notSaved": "A receita não foi salva.",
+    "cookbookNotSaved": "O livro não foi salvo.",
+    "plan": "Planejar",
+    "openPlan": "Abrir plano",
+    "notPlanned": "A receita não foi adicionada ao plano.",
+    "sharedBy": "Compartilhado por {name}"
   }
 }

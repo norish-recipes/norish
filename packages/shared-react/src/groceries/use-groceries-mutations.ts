@@ -1,19 +1,26 @@
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { GroceryDto, RecurringGroceryDto } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import { recurrencePatternOf } from "@norish/shared/contracts/recurrence";
 import { bySortOrder } from "@norish/shared/lib/grocery-grouping";
-import { parseIngredientWithDefaults } from "@norish/shared/lib/helpers";
+import { parseEditedGroceryLine, storedUnit } from "@norish/shared/lib/ingredient-line";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
 import { calculateNextOccurrence, getTodayString } from "@norish/shared/lib/recurrence/calculator";
 
+import type { HouseholdMark } from "../offline/optimistic-updates";
 import type { GroceriesData, GroceriesMutationsResult, GroceryCreateData } from "./types";
 import { useUnitsQuery } from "../config";
-import { shouldPreserveOptimisticUpdate } from "../offline/optimistic-updates";
+import {
+  markHousehold,
+  mayRestore,
+  shouldPreserveOptimisticUpdate,
+} from "../offline/optimistic-updates";
+import { olderThanHeld } from "../offline/version-order";
 import { writeOverRead } from "../offline/write-over-read";
-import { usePlatform } from "../platform";
+import { toastFailure, usePlatform } from "../platform";
 import { useTRPC } from "../trpc";
 
 const log = createClientLogger("GroceriesMutations");
@@ -117,10 +124,11 @@ export function applyCreatedGroceriesToCache(
   if (createdGroceries.length === 0) return groceries;
 
   const createdIds = new Set(createdGroceries.map((grocery) => grocery.id));
+  const listed = new Set(groceries.map((grocery) => grocery.id));
   const createdCountByStore = new Map<string, number>();
 
   for (const grocery of createdGroceries) {
-    if (grocery.isDone) continue;
+    if (grocery.isDone || listed.has(grocery.id)) continue;
 
     const storeKey = getStoreKey(grocery.storeId);
 
@@ -135,32 +143,46 @@ export function applyCreatedGroceriesToCache(
     return createdCount > 0 ? { ...grocery, sortOrder: grocery.sortOrder + createdCount } : grocery;
   });
 
-  return [...createdGroceries, ...shifted.filter((grocery) => !createdIds.has(grocery.id))];
+  return upsertServerRows(shifted, createdGroceries);
 }
 
-/** Each row the server sent, merged over the row the list holds; the rest stay as they are. */
-export function mergeGroceries(groceries: GroceryDto[], changed: readonly GroceryDto[]) {
-  const byId = new Map(changed.map((grocery) => [grocery.id, grocery]));
+/** Each row the server sent, merged over the row the list holds unless that one is newer. */
+export function mergeServerRows<T extends { id: string; version: number }>(
+  rows: T[],
+  changed: readonly T[]
+): T[] {
+  const byId = new Map(changed.map((row) => [row.id, row]));
 
-  return groceries.map((grocery) => {
-    const next = byId.get(grocery.id);
+  return rows.map((row) => {
+    const next = byId.get(row.id);
 
-    return next ? { ...grocery, ...next } : grocery;
+    return next && !olderThanHeld(next.version, row.version) ? { ...row, ...next } : row;
   });
 }
 
-function reconcileCreatedGroceries(
-  prev: GroceriesData,
-  optimisticIds: string[],
-  result: CreateGroceriesResult,
-  optimisticGroceries: GroceryDto[]
-) {
+/** The rows the server sent: one the list holds is merged over, the rest go on top. */
+export function upsertServerRows<T extends { id: string; version: number }>(
+  rows: T[],
+  incoming: readonly T[]
+): T[] {
+  const held = new Set(rows.map((row) => row.id));
+
+  return [...incoming.filter((row) => !held.has(row.id)), ...mergeServerRows(rows, incoming)];
+}
+
+function reconcileCreatedGroceries(prev: GroceriesData, result: CreateGroceriesResult, was: Undo) {
+  const optimisticGroceries = was.created;
   const { ids, returnedGroceries, createdGroceries, updatedGroceries } =
     normalizeCreateResult(result);
   const returnedById = new Map(returnedGroceries.map((grocery) => [grocery.id, grocery]));
   const createdById = new Map(createdGroceries.map((grocery) => [grocery.id, grocery]));
   const updatedById = new Map(updatedGroceries.map((grocery) => [grocery.id, grocery]));
-  let groceries = prev.groceries.filter((grocery) => !optimisticIds.includes(grocery.id));
+  // An optimistic row the server created stays, for its answer to merge over by version.
+  let groceries = prev.groceries.filter(
+    (grocery) =>
+      createdById.has(grocery.id) ||
+      !optimisticGroceries.some((optimistic) => optimistic.id === grocery.id)
+  );
 
   const createdToInsert: GroceryDto[] = [];
 
@@ -171,17 +193,14 @@ function reconcileCreatedGroceries(
     const optimistic = paired ? optimisticGroceries[index] : undefined;
     const grocery = returnedById.get(id) ?? (optimistic && { ...optimistic, id });
 
-    if (!grocery) return;
+    if (!grocery || was.gone.has(id)) return;
 
     const created = createdById.get(id);
-    const existingIndex = groceries.findIndex((existing) => existing.id === id);
 
     if (created) {
       createdToInsert.push(created);
-    } else if (existingIndex >= 0) {
-      groceries = groceries.map((existing, currentIndex) =>
-        currentIndex === existingIndex ? { ...existing, ...grocery } : existing
-      );
+    } else if (groceries.some((existing) => existing.id === id)) {
+      groceries = mergeServerRows(groceries, [grocery]);
     } else if (!updatedById.has(id)) {
       createdToInsert.push(grocery);
     }
@@ -190,35 +209,31 @@ function reconcileCreatedGroceries(
   // The rows the new ones moved down come back as the server left them, over the shift guessed here.
   return {
     ...prev,
-    groceries: mergeGroceries(
+    groceries: mergeServerRows(
       applyCreatedGroceriesToCache(groceries, createdToInsert),
       updatedGroceries
     ),
   };
 }
 
-function applyRecurringCreatedToCache(prev: GroceriesData, result: CreateRecurringResult) {
+function applyRecurringCreatedToCache(
+  prev: GroceriesData,
+  result: CreateRecurringResult,
+  gone: Set<string>
+) {
   const { grocery, recurringGrocery } = result;
-  const existingGrocery = prev.groceries.some((existing) => existing.id === grocery.id);
-  const existingRecurring = prev.recurringGroceries.some(
-    (existing) => existing.id === recurringGrocery.id
-  );
 
   return {
     ...prev,
     // The siblings the new line shifted down: what the server says they are
     // now replaces the shift guessed here.
-    groceries: mergeGroceries(
-      existingGrocery
-        ? prev.groceries.map((existing) => (existing.id === grocery.id ? grocery : existing))
-        : applyCreatedGroceriesToCache(prev.groceries, [grocery]),
+    groceries: mergeServerRows(
+      applyCreatedGroceriesToCache(prev.groceries, gone.has(grocery.id) ? [] : [grocery]),
       result.shifted ?? []
     ),
-    recurringGroceries: existingRecurring
-      ? prev.recurringGroceries.map((existing) =>
-          existing.id === recurringGrocery.id ? recurringGrocery : existing
-        )
-      : [recurringGrocery, ...prev.recurringGroceries],
+    recurringGroceries: gone.has(recurringGrocery.id)
+      ? prev.recurringGroceries
+      : upsertServerRows(prev.recurringGroceries, [recurringGrocery]),
   };
 }
 
@@ -239,16 +254,78 @@ function withEdit(
 }
 
 /** A write's undo: the lists before it, and the rows a create wrote for its answer to replace. */
-type Undo = {
+type Undo = HouseholdMark & {
   groceries: GroceryDto[];
   recurringGroceries: RecurringGroceryDto[];
   created: GroceryDto[];
+  /** Ids a `deleted` event named while this write was on its way: its answer adds none of them. */
+  gone: Set<string>;
   /** An earlier write's undo already put back lists from before this one. */
   undone: boolean;
 };
 
 /** The undos of the list writes still on their way, oldest first. */
 const unsettled = new Set<Undo>();
+
+/** Lists other writes hold for a rollback while on their way, such as a Store delete's. */
+export const heldForRollback = new Set<{ groceries: GroceryDto[] }>();
+
+/** The `gone` sets of the creates still on their way, grocery and Store alike. */
+const awaitingAnswer = new Set<Set<string>>();
+
+/** An id (grocery, recurring definition or Store) a `deleted` event named: no waiting answer adds it. */
+export function markGone(ids: readonly string[]) {
+  for (const gone of awaitingAnswer) ids.forEach((id) => gone.add(id));
+}
+
+/** A create's `gone` set, kept up to date until `stopAwaiting` is called with it. */
+export function awaitAnswer(): Set<string> {
+  const gone = new Set<string>();
+
+  awaitingAnswer.add(gone);
+
+  return gone;
+}
+
+export const stopAwaiting = (gone: Set<string>) => awaitingAnswer.delete(gone);
+
+/** Takes what the server says is gone off the list and out of every waiting undo, and marks it gone:
+ * groceries, and recurring definitions with the lines' links to them. */
+export function removeGone(
+  queryClient: QueryClient,
+  listKey: QueryKey,
+  {
+    groceryIds = [],
+    recurringIds = [],
+  }: { groceryIds?: readonly string[]; recurringIds?: readonly string[] }
+) {
+  const without = (groceries: GroceryDto[]) =>
+    groceries
+      .filter((g) => !groceryIds.includes(g.id))
+      .map((g) =>
+        g.recurringGroceryId && recurringIds.includes(g.recurringGroceryId)
+          ? { ...g, recurringGroceryId: null }
+          : g
+      );
+  const withoutRecurring = (recurring: RecurringGroceryDto[]) =>
+    recurring.filter((r) => !recurringIds.includes(r.id));
+
+  for (const was of heldForRollback) was.groceries = without(was.groceries);
+  for (const was of unsettled) {
+    was.groceries = without(was.groceries);
+    was.recurringGroceries = withoutRecurring(was.recurringGroceries);
+  }
+  markGone([...groceryIds, ...recurringIds]);
+  queryClient.setQueryData<GroceriesData>(
+    listKey,
+    (prev) =>
+      prev && {
+        ...prev,
+        groceries: without(prev.groceries),
+        recurringGroceries: withoutRecurring(prev.recurringGroceries),
+      }
+  );
+}
 
 /** Putting back the lists from before this write took back every write begun after it too. */
 function undoneWith(was: Undo) {
@@ -264,13 +341,8 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { units } = useUnitsQuery();
-  const { showError } = usePlatform();
+  const { showError, toast } = usePlatform();
   const listKey = trpc.groceries.list.queryKey();
-  const parse = (raw: string) => {
-    const parsed = parseIngredientWithDefaults(raw, units)[0]!;
-
-    return { name: parsed.description, amount: parsed.quantity, unit: parsed.unitOfMeasure };
-  };
 
   // The list stays stale after a cancelled read, so the next mount or focus reads it again.
   const setGroceriesData = (
@@ -282,6 +354,18 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const held = () => queryClient.getQueryData<GroceriesData>(listKey);
   const versionOf = (rows: Array<{ id: string; version: number }>, id: string) =>
     rows.find((row) => row.id === id)?.version ?? 1;
+  // The line as the server stores it, read against the row it edits, so the optimistic row
+  // matches its answer.
+  const parse = (raw: string, groceryId?: string) => {
+    const row = held()?.groceries.find((grocery) => grocery.id === groceryId);
+    const { name, amount, unit } = parseEditedGroceryLine(raw, row, units) ?? {
+      name: raw.trim(),
+      amount: null,
+      unit: null,
+    };
+
+    return { name, amount, unit };
+  };
   const groceryVersion = (id: string) => versionOf(held()?.groceries ?? [], id);
   const recurringVersion = (id: string) => versionOf(held()?.recurringGroceries ?? [], id);
   const withVersions = (ids: string[]) => ids.map((id) => ({ id, version: groceryVersion(id) }));
@@ -292,7 +376,9 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
       groceries: held()?.groceries ?? [],
       recurringGroceries: held()?.recurringGroceries ?? [],
       created,
+      gone: awaitAnswer(),
       undone: false,
+      ...markHousehold(queryClient),
     };
 
     unsettled.add(was);
@@ -308,7 +394,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
     return was;
   };
   const undo = (was: Undo) => {
-    if (was.undone) return;
+    if (was.undone || !mayRestore(queryClient, was)) return;
     setGroceriesData(
       (prev) =>
         prev && { ...prev, groceries: was.groceries, recurringGroceries: was.recurringGroceries }
@@ -325,30 +411,24 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
 
     if (was) undo(was);
     log.error({ error }, "Failed to save grocery change");
-    showError(reason, "groceries-mutations");
+    toastFailure(toast, error, () => showError(reason, "groceries-mutations"));
   };
   // Each write's undo sits in useMutation's own options, which run whatever is mounted: a `mutate`
   // call's own callbacks are dropped once its observer mutates again.
   const settles = {
     onError: (error: unknown, _input: unknown, was: Undo | undefined) => rejected(error, was),
     onSettled: (_r: unknown, _e: unknown, _i: unknown, was: Undo | undefined) => {
-      if (was) unsettled.delete(was);
+      if (!was) return;
+      unsettled.delete(was);
+      stopAwaiting(was.gone);
     },
   };
   // Versioned writes go one at a time, in the order made: each is sent at the version the one
   // before it bumped in the cache, so one sent ahead would be refused as stale.
   const inOrder = { ...settles, scope: { id: "grocery-writes" } };
   const reconcileCreated = (result: CreateGroceriesResult, was: Undo) =>
-    setGroceriesData(
-      (prev) =>
-        prev &&
-        reconcileCreatedGroceries(
-          prev,
-          was.created.map((grocery) => grocery.id),
-          result,
-          was.created
-        )
-    );
+    mayRestore(queryClient, was) &&
+    setGroceriesData((prev) => prev && reconcileCreatedGroceries(prev, result, was));
 
   // Built before the first useMutation: options passed to trpc between hooks would keep the React
   // Compiler from memoising anything they capture, and every action would be new each render.
@@ -408,8 +488,9 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
     ...settles,
     // Nothing is written before the answer, which says where the new line goes.
     onMutate: () => hold(),
-    onSuccess: (result: CreateRecurringResult) =>
-      setGroceriesData((prev) => prev && applyRecurringCreatedToCache(prev, result)),
+    onSuccess: (result: CreateRecurringResult, _input, was) =>
+      mayRestore(queryClient, was) &&
+      setGroceriesData((prev) => prev && applyRecurringCreatedToCache(prev, result, was.gone)),
   });
   const toggleOptions = trpc.groceries.toggle.mutationOptions({
     ...inOrder,
@@ -461,7 +542,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const updateOptions = trpc.groceries.update.mutationOptions({
     ...inOrder,
     onMutate: ({ groceryId, raw, storeId, purchaseAmount }) => {
-      const edit = parse(raw);
+      const edit = parse(raw, groceryId);
 
       return writeOver((prev) => ({
         ...prev,
@@ -489,7 +570,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const detachRecurringOptions = trpc.groceries.detachRecurring.mutationOptions({
     ...inOrder,
     onMutate: ({ recurringGroceryId, groceryId, raw, storeId, purchaseAmount }) => {
-      const edit = parse(raw);
+      const edit = parse(raw, groceryId);
 
       return writeOver((prev) => ({
         ...prev,
@@ -502,9 +583,10 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
       }));
     },
   });
-  const deleteOptions = trpc.groceries.delete.mutationOptions({
+  // Deleting and archiving both take the rows off the list.
+  const offTheList = {
     ...inOrder,
-    onMutate: ({ groceries: rows }) => {
+    onMutate: ({ groceries: rows }: { groceries: Array<{ id: string }> }) => {
       const ids = new Set(rows.map((row) => row.id));
 
       return writeOver((prev) => ({
@@ -512,7 +594,9 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
         groceries: prev.groceries.filter((g) => !ids.has(g.id)),
       }));
     },
-  });
+  };
+  const deleteOptions = trpc.groceries.delete.mutationOptions(offTheList);
+  const clearOptions = trpc.groceries.clear.mutationOptions(offTheList);
   const deleteRecurringOptions = trpc.groceries.deleteRecurring.mutationOptions({
     ...inOrder,
     onMutate: ({ recurringGroceryId }) =>
@@ -566,14 +650,6 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
         ),
       })),
   });
-  const deleteDoneOptions = trpc.groceries.deleteDone.mutationOptions({
-    ...inOrder,
-    onMutate: ({ storeId }) =>
-      writeOver((prev) => ({
-        ...prev,
-        groceries: prev.groceries.filter((g) => !(g.storeId === storeId && g.isDone)),
-      })),
-  });
 
   const { mutate: mutateCreate } = useMutation(createOptions);
   const { mutateAsync: mutateCreateMany } = useMutation(createManyOptions);
@@ -584,11 +660,11 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const { mutate: mutateUpdateRecurring } = useMutation(updateRecurringOptions);
   const { mutate: mutateDetachRecurring } = useMutation(detachRecurringOptions);
   const { mutate: mutateDelete } = useMutation(deleteOptions);
+  const { mutate: mutateClear } = useMutation(clearOptions);
   const { mutate: mutateDeleteRecurring } = useMutation(deleteRecurringOptions);
   const { mutate: mutateAssignToStore } = useMutation(assignToStoreOptions);
   const { mutate: mutateReorder } = useMutation(reorderOptions);
   const { mutate: mutateMarkAllDone } = useMutation(markAllDoneOptions);
-  const { mutate: mutateDeleteDone } = useMutation(deleteDoneOptions);
 
   const createGrocery = (raw: string, storeId?: string | null, purchaseAmount?: number | null) => {
     const { name, amount, unit } = parse(raw);
@@ -612,9 +688,10 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
       id: createClientId(),
       name: g.name,
       amount: g.amount ?? null,
-      unit: g.unit ?? null,
+      unit: storedUnit(g.unit, units),
       isDone: g.isDone ?? false,
       recipeIngredientId: g.recipeIngredientId ?? null,
+      lineFoodId: g.lineFoodId ?? null,
     }));
 
     return mutateCreateMany(rows).then(
@@ -700,7 +777,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
 
       return;
     }
-    const { name, amount, unit } = parse(raw);
+    const { name, amount, unit } = parse(raw, groceryId);
 
     mutateUpdateRecurring({
       ...versions,
@@ -717,6 +794,8 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   };
 
   const deleteGroceries = (ids: string[]) => mutateDelete({ groceries: withVersions(ids) });
+
+  const clearGroceries = (ids: string[]) => mutateClear({ groceries: withVersions(ids) });
 
   const deleteRecurringGrocery = (recurringGroceryId: string) =>
     mutateDeleteRecurring({ recurringGroceryId, version: recurringVersion(recurringGroceryId) });
@@ -741,8 +820,8 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const markAllDoneInStore = (storeId: string | null) =>
     mutateMarkAllDone({ storeId, groceries: inStore(storeId, false) });
 
-  const deleteDoneInStore = (storeId: string | null) =>
-    mutateDeleteDone({ storeId, groceries: inStore(storeId, true) });
+  const clearDoneInStore = (storeId: string | null) =>
+    mutateClear({ groceries: inStore(storeId, true), done: { storeId } });
 
   return {
     createGrocery,
@@ -753,10 +832,11 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
     updateGrocery,
     updateRecurringGrocery,
     deleteGroceries,
+    clearGroceries,
     deleteRecurringGrocery,
     assignGroceryToStore,
     reorderGroceriesInStore,
     markAllDoneInStore,
-    deleteDoneInStore,
+    clearDoneInStore,
   };
 }

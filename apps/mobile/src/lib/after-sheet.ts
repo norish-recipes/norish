@@ -1,7 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useSyncExternalStore } from "react";
+import { router } from "expo-router";
 
-/** A row's tap: `close` the sheet, then `open` once that sheet has gone. */
-type Wait = { sheet: string; close: () => void; open: () => void; closed: boolean; gone: boolean };
+/** A row's tap: close the sheet, then `open` once that sheet has gone. */
+type Wait = { sheet: string; open: () => void; closed: boolean; gone: boolean };
 
 let waiting: Wait | null = null;
 const listeners = new Set<() => void>();
@@ -53,14 +54,28 @@ export function useSheetPresenting(): string {
   return sheetId;
 }
 
-/** Closes `sheet` with `close` once it has finished presenting, and runs `open` once it has gone;
- * false, doing nothing, while a tap already waits. */
-export function openAfterSheet(sheet: string, close: () => void, open: () => void): boolean {
+/** Leaves the sheet showing: back to the screen under it, else, as the stack's first screen
+ * (opened by a link), to home. */
+export function closeSheet() {
+  if (router.canGoBack()) router.back();
+  else router.replace("/");
+}
+
+/** Closes `sheet` once presented and runs `open` once it has gone (on the stack's first screen,
+ * home then `open`); false, doing nothing, while a tap already waits. */
+export function openAfterSheet(sheet: string, open: () => void): boolean {
   if (waiting) return false;
-  const wait = { sheet, close, open, closed: presenting !== sheet, gone: false };
+  if (!router.canGoBack()) {
+    if (presenting === sheet) presenting = null;
+    router.replace("/");
+    open();
+
+    return true;
+  }
+  const wait = { sheet, open, closed: presenting !== sheet, gone: false };
 
   setWaiting(wait);
-  if (wait.closed) close();
+  if (wait.closed) router.back();
 
   return true;
 }
@@ -76,7 +91,7 @@ function transitionFinished() {
     presenting = null;
     if (wait?.sheet === sheet && !wait.closed) {
       wait.closed = true;
-      wait.close();
+      router.back();
     }
 
     return;

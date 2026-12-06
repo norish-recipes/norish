@@ -1,28 +1,16 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, use } from "react";
+import { createContext, use, useEffect } from "react";
 
-import type { CompatibleMessageTranslator } from "@norish/i18n";
 import type { User } from "@norish/shared/contracts";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
 
 import type { OfflineEngine } from "../offline/engine";
+import type { ToastAdapter } from "./demo-refusal";
+import { mountToast, toastFailure } from "./demo-refusal";
 
-type ToastSeverity = "default" | "success" | "warning" | "danger";
-
-type ToastAdapter = {
-  show: (toast: {
-    severity: ToastSeverity;
-    title: string;
-    description?: string;
-    /** What the toast is about, such as the imported recipe's name; an app may show it when there is no description. */
-    subject?: string;
-    actionLabel?: string;
-    onActionPress?: () => void;
-  }) => void;
-  translate: CompatibleMessageTranslator;
-};
+export { toastDemoRefusal, toastFailure } from "./demo-refusal";
 
 /** Key-value storage, the shape zustand's `persist` writes through. */
 export type PlatformStorage = {
@@ -68,6 +56,15 @@ export function showRefusal(
   showError(answer.error ?? "Unknown error", context);
 }
 
+/** Tells the reader a write the Outbox queued goes through once the connection is back. */
+export function showQueued(toast: ToastAdapter): void {
+  toast.show({
+    severity: "warning",
+    title: toast.translate("common.queuedOffline.title"),
+    description: toast.translate("common.queuedOffline.description"),
+  });
+}
+
 const PlatformContext = createContext<PlatformAdapter | null>(null);
 
 export function PlatformProvider({
@@ -77,7 +74,13 @@ export function PlatformProvider({
   adapter: PlatformAdapter;
   children: ReactNode;
 }) {
-  return <PlatformContext value={adapter}>{children}</PlatformContext>;
+  // Every error the app shows passes here, so a demo refusal says so wherever it happens.
+  const showError = (...args: Parameters<PlatformAdapter["showError"]>) =>
+    toastFailure(adapter.toast, args[0], () => adapter.showError(...args));
+
+  useEffect(() => mountToast(adapter.toast), [adapter.toast]);
+
+  return <PlatformContext value={{ ...adapter, showError }}>{children}</PlatformContext>;
 }
 
 export function usePlatform(): PlatformAdapter {

@@ -47,13 +47,20 @@ vi.mock("../../../../../packages/shared-react/src/groceries/use-groceries-mutati
   useGroceriesMutations: () => ({ createGroceriesFromData, deleteGroceries: vi.fn() }),
 }));
 vi.mock("@norish/shared-react/groceries", async () => {
-  const { groceryOnTheList, uncoveredSuggestions } = await import("@norish/shared/lib/pantry");
+  const { groceriesOnTheList, uncoveredSuggestions } = await import("@norish/shared/lib/pantry");
   const { usePantryField } =
+    // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
     await import("../../../../../packages/shared-react/src/groceries/use-pantry-field");
   const { usePutOnTheList } =
+    // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
     await import("../../../../../packages/shared-react/src/groceries/use-put-on-the-list");
 
+  const { isUnsyncedPantryItem } =
+    // @boundaries-ignore the barrel is mocked here, so the real helper comes by path
+    await import("../../../../../packages/shared-react/src/groceries/pantry-merge");
+
   return {
+    isUnsyncedPantryItem,
     usePantryField,
     usePutOnTheList,
     usePantryQuery: () => ({ items, ...pantry }),
@@ -65,14 +72,17 @@ vi.mock("@norish/shared-react/groceries", async () => {
       kept
         .filter(
           (item) =>
-            groceryOnTheList(
+            groceriesOnTheList(
               groceries.map((grocery) => ({ ...grocery, isDone: grocery.isDone ?? false })),
               item
-            ) !== null
+            ).length > 0
         )
         .map((item) => item.id),
   };
 });
+vi.mock("../../../../../packages/shared-react/src/platform", () => ({
+  usePlatform: () => ({ toast: { show: vi.fn(), translate: (id: string) => id } }),
+}));
 vi.mock("@norish/shared-react/trpc", () => ({
   useTRPC: () => ({
     ingredients: {
@@ -98,9 +108,9 @@ vi.mock("@norish/shared-react/offline/react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/shared-react/offline/react")>()),
   useConnectivity: () => ({ isOffline: offline }),
 }));
-vi.mock("@/components/ingredients/ingredient-panel", () => ({
-  IngredientPanel: ({ id, open }: { id: string | null; open: boolean }) =>
-    open ? <div data-testid="ingredient-panel">{id}</div> : null,
+vi.mock("@/features/groceries/components/pantry/pantry-food-panel", () => ({
+  PantryFoodPanel: ({ item, open }: { item: PantryIngredientDto | null; open: boolean }) =>
+    open ? <div data-testid="pantry-food-panel">{item?.id}</div> : null,
 }));
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string, params?: Record<string, unknown>) =>
@@ -269,20 +279,34 @@ describe("PantryScreen", () => {
     ]);
   });
 
-  it("opens a kept food's Ingredient panel", () => {
+  it("opens a kept food's pantry panel", () => {
     render(<PantryScreen />);
     fireEvent.click(screen.getByRole("button", { name: "salt" }));
 
-    expect(screen.getByTestId("ingredient-panel")).toHaveTextContent("i-salt");
+    expect(screen.getByTestId("pantry-food-panel")).toHaveTextContent("p-salt");
   });
 
-  it("offline, says a food's details wait for the connection and opens nothing", () => {
+  it("offline, opens a kept food from the cache; a food not yet synced opens nothing", () => {
     offline = true;
+    // A queued add of a picked food has its Ingredient at once; only the member is unknown.
+    items = [kept("salt"), { ...kept("honey"), userId: "" }];
     render(<PantryScreen />);
 
-    expect(screen.getByTestId("pantry-offline-details")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "salt" })).not.toBeInTheDocument();
-    // Running out still works offline: it queues like any grocery.
-    expect(screen.getAllByRole("button", { name: "putOnTheList" })).toHaveLength(2);
+    expect(screen.queryByTestId("pantry-offline-details")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "salt" }));
+    expect(screen.getByTestId("pantry-food-panel")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "honey" })).not.toBeInTheDocument();
+  });
+
+  it("closes the panel when a housemate removes the open food", () => {
+    items = [kept("salt")];
+    const { rerender } = render(<PantryScreen />);
+
+    fireEvent.click(screen.getByRole("button", { name: "salt" }));
+    expect(screen.getByTestId("pantry-food-panel")).toBeInTheDocument();
+
+    items = [];
+    rerender(<PantryScreen />);
+    expect(screen.queryByTestId("pantry-food-panel")).not.toBeInTheDocument();
   });
 });

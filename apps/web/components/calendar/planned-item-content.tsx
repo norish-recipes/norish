@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { memo } from "react";
 import { PlannedItemThumbnail } from "@/components/calendar/planned-item-thumbnail";
 import { useTranslations } from "next-intl";
@@ -31,12 +32,15 @@ type PlannedItemContentProps = {
   item: PlannedItemFromQuery;
   /** Additional container classes */
   className?: string;
+  /** A chip after the title: the household of a shared entry. */
+  mark?: ReactNode;
 };
 
 /** A planned item's thumbnail, title and subtitle, in its day and under the dragging pointer. */
 export const PlannedItemContent = memo(function PlannedItemContent({
   item,
   className = "",
+  mark,
 }: PlannedItemContentProps) {
   const t = useTranslations("calendar.timeline");
 
@@ -58,6 +62,7 @@ export const PlannedItemContent = memo(function PlannedItemContent({
 
         {subtitle && <span className="text-muted truncate text-xs">{subtitle}</span>}
       </div>
+      {mark}
     </div>
   );
 });

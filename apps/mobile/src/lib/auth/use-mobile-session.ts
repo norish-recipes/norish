@@ -34,7 +34,14 @@ export function useMobileSession(): PlatformSession & { ended: boolean } {
     user: SessionUser | null;
   }>();
 
-  const readsPersisted = !data && error?.status !== 401 && (isPending || !!error || isOffline);
+  // Settled once, a client's session read again (the app back in front, a sign-in answering) is
+  // not pending: signed out, the loader would unmount the sign-in screen and what it holds.
+  const [settled, setSettled] = useState<AuthClient | null>(null);
+
+  // The client is callable: handed over bare, React would run it as an updater.
+  if (!isPending && settled !== authClient) setSettled(() => authClient);
+  const pending = isPending && settled !== authClient;
+  const readsPersisted = !data && error?.status !== 401 && (pending || !!error || isOffline);
   const persistedUser = persisted?.client === authClient ? persisted.user : undefined;
 
   useEffect(() => {
@@ -55,7 +62,7 @@ export function useMobileSession(): PlatformSession & { ended: boolean } {
 
   return {
     user,
-    isPending: readsPersisted ? persistedUser === undefined : isPending,
+    isPending: readsPersisted ? persistedUser === undefined : pending,
     ended: !data && !isPending && (!error || error.status === 401),
   };
 }

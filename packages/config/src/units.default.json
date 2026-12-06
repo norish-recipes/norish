@@ -68,6 +68,10 @@
       {
         "locale": "ar",
         "name": "سل"
+      },
+      {
+        "locale": "cs",
+        "name": "cl"
       }
     ],
     "plural": [
@@ -138,6 +142,10 @@
       {
         "locale": "ar",
         "name": "سنتيلتر"
+      },
+      {
+        "locale": "cs",
+        "name": "centilitrů"
       }
     ],
     "alternates": [
@@ -166,7 +174,9 @@
       "сантилітра",
       "сантилітрів",
       "سنتيلتر",
-      "سل"
+      "سل",
+      "centilitr",
+      "centilitry"
     ]
   },
   "deciliter": {
@@ -238,6 +248,10 @@
       {
         "locale": "ar",
         "name": "دسل"
+      },
+      {
+        "locale": "cs",
+        "name": "dl"
       }
     ],
     "plural": [
@@ -308,6 +322,10 @@
       {
         "locale": "ar",
         "name": "ديسيلتر"
+      },
+      {
+        "locale": "cs",
+        "name": "decilitrů"
       }
     ],
     "alternates": [
@@ -320,6 +338,8 @@
       "decilitri",
       "décilitre",
       "décilitres",
+      "decilitre",
+      "decilitres",
       "dl",
       "decilitros",
       "дл",
@@ -337,7 +357,10 @@
       "децилітра",
       "децилітрів",
       "ديسيلتر",
-      "دسل"
+      "دسل",
+      "decilitr",
+      "decilitry",
+      "deci"
     ]
   },
   "gram": {
@@ -409,6 +432,10 @@
       {
         "locale": "ar",
         "name": "غ"
+      },
+      {
+        "locale": "cs",
+        "name": "g"
       }
     ],
     "plural": [
@@ -479,6 +506,10 @@
       {
         "locale": "ar",
         "name": "غرام"
+      },
+      {
+        "locale": "cs",
+        "name": "gramů"
       }
     ],
     "alternates": [
@@ -590,6 +621,10 @@
       {
         "locale": "ar",
         "name": "كغ"
+      },
+      {
+        "locale": "cs",
+        "name": "kg"
       }
     ],
     "plural": [
@@ -660,6 +695,10 @@
       {
         "locale": "ar",
         "name": "كيلوغرام"
+      },
+      {
+        "locale": "cs",
+        "name": "kilogramů"
       }
     ],
     "alternates": [
@@ -708,7 +747,199 @@
       "كيلوغرامات",
       "كيلوجرام",
       "كجم",
-      "كلغ"
+      "كلغ",
+      "kila"
+    ]
+  },
+  "milligram": {
+    "short": [
+      {
+        "locale": "en",
+        "name": "mg"
+      },
+      {
+        "locale": "de",
+        "name": "mg"
+      },
+      {
+        "locale": "nl",
+        "name": "mg"
+      },
+      {
+        "locale": "ko",
+        "name": "mg"
+      },
+      {
+        "locale": "da",
+        "name": "mg"
+      },
+      {
+        "locale": "it",
+        "name": "mg"
+      },
+      {
+        "locale": "fr",
+        "name": "mg"
+      },
+      {
+        "locale": "es",
+        "name": "mg"
+      },
+      {
+        "locale": "ru",
+        "name": "мг"
+      },
+      {
+        "locale": "pl",
+        "name": "mg"
+      },
+      {
+        "locale": "no",
+        "name": "mg"
+      },
+      {
+        "locale": "pt",
+        "name": "mg"
+      },
+      {
+        "locale": "bg",
+        "name": "мг"
+      },
+      {
+        "locale": "fi",
+        "name": "mg"
+      },
+      {
+        "locale": "uk",
+        "name": "мг"
+      },
+      {
+        "locale": "sv",
+        "name": "mg"
+      },
+      {
+        "locale": "ar",
+        "name": "مغ"
+      },
+      {
+        "locale": "cs",
+        "name": "mg"
+      }
+    ],
+    "plural": [
+      {
+        "locale": "en",
+        "name": "milligrams"
+      },
+      {
+        "locale": "de",
+        "name": "mg"
+      },
+      {
+        "locale": "nl",
+        "name": "milligram"
+      },
+      {
+        "locale": "ko",
+        "name": "밀리그램"
+      },
+      {
+        "locale": "da",
+        "name": "mg"
+      },
+      {
+        "locale": "it",
+        "name": "mg"
+      },
+      {
+        "locale": "fr",
+        "name": "milligrammes"
+      },
+      {
+        "locale": "es",
+        "name": "miligramos"
+      },
+      {
+        "locale": "ru",
+        "name": "миллиграммы"
+      },
+      {
+        "locale": "pl",
+        "name": "miligramy"
+      },
+      {
+        "locale": "no",
+        "name": "milligram"
+      },
+      {
+        "locale": "pt",
+        "name": "miligramas"
+      },
+      {
+        "locale": "bg",
+        "name": "милиграма"
+      },
+      {
+        "locale": "fi",
+        "name": "milligrammaa"
+      },
+      {
+        "locale": "uk",
+        "name": "мг"
+      },
+      {
+        "locale": "sv",
+        "name": "milligram"
+      },
+      {
+        "locale": "ar",
+        "name": "ملليغرام"
+      },
+      {
+        "locale": "cs",
+        "name": "miligramů"
+      }
+    ],
+    "alternates": [
+      "mg",
+      "mg.",
+      "mgs",
+      "milligram",
+      "milligrams",
+      "milligramm",
+      "milligrammen",
+      "밀리그램",
+      "밀리그람",
+      "milligrammo",
+      "milligrammi",
+      "milligramme",
+      "milligrammes",
+      "miligramos",
+      "miligramo",
+      "мг",
+      "мг.",
+      "миллиграммы",
+      "миллиграмм",
+      "миллиграммов",
+      "miligramy",
+      "miligram",
+      "miligramów",
+      "miligramas",
+      "miligrama",
+      "милиграма",
+      "милиграм",
+      "milligramma",
+      "milligrammaa",
+      "міліграм",
+      "міліграми",
+      "міліграмів",
+      "مغ",
+      "ملغ",
+      "ملليغرام",
+      "ملليغرامات",
+      "ملليجرام",
+      "مجم",
+      "miligramů"
     ]
   },
   "teaspoon": {
@@ -780,6 +1011,10 @@
       {
         "locale": "ar",
         "name": "م.ص"
+      },
+      {
+        "locale": "cs",
+        "name": "lžička"
       }
     ],
     "plural": [
@@ -850,6 +1085,10 @@
       {
         "locale": "ar",
         "name": "ملاعق صغيرة"
+      },
+      {
+        "locale": "cs",
+        "name": "lžičky"
       }
     ],
     "alternates": [
@@ -877,6 +1116,14 @@
       "cc",
       "cuillère à café",
       "cuillères à café",
+      "c. à c.",
+      "c. à c",
+      "c.à.c.",
+      "c.à.c",
+      "c. à café",
+      "cuil. à café",
+      "cuillerée à café",
+      "cuillerées à café",
       "càc",
       "cdta",
       "cucharaditas",
@@ -924,7 +1171,14 @@
       "ملعقة ص",
       "ملاعق ص",
       "معلقة ص",
-      "م ص"
+      "م ص",
+      "lžičku",
+      "lžiček",
+      "čajová lžička",
+      "čajové lžičky",
+      "čajových lžiček",
+      "čl",
+      "č. l."
     ]
   },
   "tablespoon": {
@@ -996,6 +1250,10 @@
       {
         "locale": "ar",
         "name": "م.ك"
+      },
+      {
+        "locale": "cs",
+        "name": "lžíce"
       }
     ],
     "plural": [
@@ -1066,6 +1324,10 @@
       {
         "locale": "ar",
         "name": "ملاعق كبيرة"
+      },
+      {
+        "locale": "cs",
+        "name": "lžíce"
       }
     ],
     "alternates": [
@@ -1090,6 +1352,14 @@
       "cucchiaiate",
       "cuillère à soupe",
       "cuillères à soupe",
+      "c. à s.",
+      "c. à s",
+      "c.à.s.",
+      "c.à.s",
+      "c. à soupe",
+      "cuil. à soupe",
+      "cuillerée à soupe",
+      "cuillerées à soupe",
       "càs",
       "cda",
       "cucharadas",
@@ -1140,7 +1410,14 @@
       "ملعقة ك",
       "ملاعق ك",
       "معلقة ك",
-      "م ك"
+      "م ك",
+      "lžíci",
+      "lžic",
+      "polévková lžíce",
+      "polévkové lžíce",
+      "polévkových lžic",
+      "pl",
+      "p. l."
     ]
   },
   "knife_tip": {
@@ -1212,6 +1489,10 @@
       {
         "locale": "ar",
         "name": "رأس سكين"
+      },
+      {
+        "locale": "cs",
+        "name": "špička nože"
       }
     ],
     "plural": [
@@ -1282,6 +1563,10 @@
       {
         "locale": "ar",
         "name": "رؤوس سكين"
+      },
+      {
+        "locale": "cs",
+        "name": "špičky nože"
       }
     ],
     "alternates": [
@@ -1319,7 +1604,9 @@
       "knivsudd",
       "knivsuddar",
       "رأس سكين",
-      "راس سكين"
+      "راس سكين",
+      "na špičku nože",
+      "špičku nože"
     ]
   },
   "pinch": {
@@ -1391,6 +1678,10 @@
       {
         "locale": "ar",
         "name": "رشة"
+      },
+      {
+        "locale": "cs",
+        "name": "špetka"
       }
     ],
     "plural": [
@@ -1461,6 +1752,10 @@
       {
         "locale": "ar",
         "name": "رشات"
+      },
+      {
+        "locale": "cs",
+        "name": "špetky"
       }
     ],
     "alternates": [
@@ -1510,7 +1805,9 @@
       "nypor",
       "snuf",
       "رشة",
-      "رشات"
+      "رشات",
+      "špetku",
+      "špetek"
     ]
   },
   "piece": {
@@ -1582,6 +1879,10 @@
       {
         "locale": "ar",
         "name": "حبة"
+      },
+      {
+        "locale": "cs",
+        "name": "ks"
       }
     ],
     "plural": [
@@ -1652,6 +1953,10 @@
       {
         "locale": "ar",
         "name": "حبات"
+      },
+      {
+        "locale": "cs",
+        "name": "kusů"
       }
     ],
     "alternates": [
@@ -1719,7 +2024,9 @@
       "حبة",
       "حبات",
       "حبتان",
-      "حبتين"
+      "حبتين",
+      "kus",
+      "kusy"
     ]
   },
   "clove": {
@@ -1791,6 +2098,10 @@
       {
         "locale": "ar",
         "name": "سن"
+      },
+      {
+        "locale": "cs",
+        "name": "stroužek"
       }
     ],
     "plural": [
@@ -1861,6 +2172,10 @@
       {
         "locale": "ar",
         "name": "أسنان"
+      },
+      {
+        "locale": "cs",
+        "name": "stroužky"
       }
     ],
     "alternates": [
@@ -1901,7 +2216,8 @@
       "فص",
       "فصوص",
       "أسنان",
-      "اسنان"
+      "اسنان",
+      "stroužků"
     ]
   },
   "leaf": {
@@ -1973,6 +2289,10 @@
       {
         "locale": "ar",
         "name": "ورقة"
+      },
+      {
+        "locale": "cs",
+        "name": "list"
       }
     ],
     "plural": [
@@ -2043,6 +2363,10 @@
       {
         "locale": "ar",
         "name": "أوراق"
+      },
+      {
+        "locale": "cs",
+        "name": "listy"
       }
     ],
     "alternates": [
@@ -2080,7 +2404,11 @@
       "листків",
       "ورقة",
       "أوراق",
-      "ورقات"
+      "ورقات",
+      "listů",
+      "lístek",
+      "lístky",
+      "lístků"
     ]
   },
   "sprig": {
@@ -2152,6 +2480,10 @@
       {
         "locale": "ar",
         "name": "عرق"
+      },
+      {
+        "locale": "cs",
+        "name": "snítka"
       }
     ],
     "plural": [
@@ -2222,6 +2554,10 @@
       {
         "locale": "ar",
         "name": "عروق"
+      },
+      {
+        "locale": "cs",
+        "name": "snítky"
       }
     ],
     "alternates": [
@@ -2266,7 +2602,11 @@
       "عرق",
       "عروق",
       "غصن",
-      "أغصان"
+      "أغصان",
+      "snítku",
+      "snítek",
+      "větvička",
+      "větvičky"
     ]
   },
   "bunch": {
@@ -2338,6 +2678,10 @@
       {
         "locale": "ar",
         "name": "ضمة"
+      },
+      {
+        "locale": "cs",
+        "name": "svazek"
       }
     ],
     "plural": [
@@ -2408,6 +2752,10 @@
       {
         "locale": "ar",
         "name": "ضمم"
+      },
+      {
+        "locale": "cs",
+        "name": "svazky"
       }
     ],
     "alternates": [
@@ -2455,7 +2803,9 @@
       "ضمة",
       "ضمم",
       "باقة",
-      "حزمة"
+      "حزمة",
+      "svazků",
+      "svazeček"
     ]
   },
   "stalk": {
@@ -2527,6 +2877,10 @@
       {
         "locale": "ar",
         "name": "عود"
+      },
+      {
+        "locale": "cs",
+        "name": "stonek"
       }
     ],
     "plural": [
@@ -2597,6 +2951,10 @@
       {
         "locale": "ar",
         "name": "أعواد"
+      },
+      {
+        "locale": "cs",
+        "name": "stonky"
       }
     ],
     "alternates": [
@@ -2631,7 +2989,11 @@
       "عود",
       "أعواد",
       "عيدان",
-      "ساق"
+      "ساق",
+      "stonků",
+      "řapík",
+      "řapíky",
+      "řapíků"
     ]
   },
   "pack": {
@@ -2703,6 +3065,10 @@
       {
         "locale": "ar",
         "name": "باكيت"
+      },
+      {
+        "locale": "cs",
+        "name": "balení"
       }
     ],
     "plural": [
@@ -2773,6 +3139,10 @@
       {
         "locale": "ar",
         "name": "باكيتات"
+      },
+      {
+        "locale": "cs",
+        "name": "balení"
       }
     ],
     "alternates": [
@@ -2830,7 +3200,10 @@
       "باكيت",
       "باكيتات",
       "عبوة",
-      "عبوات"
+      "عبوات",
+      "balíček",
+      "balíčky",
+      "balíčků"
     ]
   },
   "can": {
@@ -2902,6 +3275,10 @@
       {
         "locale": "ar",
         "name": "علبة معدنية"
+      },
+      {
+        "locale": "cs",
+        "name": "plechovka"
       }
     ],
     "plural": [
@@ -2972,6 +3349,10 @@
       {
         "locale": "ar",
         "name": "علب معدنية"
+      },
+      {
+        "locale": "cs",
+        "name": "plechovky"
       }
     ],
     "alternates": [
@@ -3021,7 +3402,13 @@
       "علبة معدنية",
       "علب معدنية",
       "معلبة",
-      "علبة تنك"
+      "علبة تنك",
+      "plechovku",
+      "plechovek",
+      "konzerva",
+      "konzervy",
+      "konzervu",
+      "konzerv"
     ]
   },
   "jar": {
@@ -3093,6 +3480,10 @@
       {
         "locale": "ar",
         "name": "مرطبان"
+      },
+      {
+        "locale": "cs",
+        "name": "sklenička"
       }
     ],
     "plural": [
@@ -3163,6 +3554,10 @@
       {
         "locale": "ar",
         "name": "مرطبانات"
+      },
+      {
+        "locale": "cs",
+        "name": "skleničky"
       }
     ],
     "alternates": [
@@ -3208,7 +3603,10 @@
       "glasburkar",
       "مرطبان",
       "مرطبانات",
-      "قطرميز"
+      "قطرميز",
+      "skleničku",
+      "skleniček",
+      "zavařovací sklenice"
     ]
   },
   "bottle": {
@@ -3280,6 +3678,10 @@
       {
         "locale": "ar",
         "name": "قنينة"
+      },
+      {
+        "locale": "cs",
+        "name": "láhev"
       }
     ],
     "plural": [
@@ -3350,6 +3752,10 @@
       {
         "locale": "ar",
         "name": "قناني"
+      },
+      {
+        "locale": "cs",
+        "name": "láhve"
       }
     ],
     "alternates": [
@@ -3393,7 +3799,10 @@
       "قنينة",
       "قناني",
       "زجاجة",
-      "زجاجات"
+      "زجاجات",
+      "lahví",
+      "lahve",
+      "lahev"
     ]
   },
   "bag": {
@@ -3465,6 +3874,10 @@
       {
         "locale": "ar",
         "name": "كيس"
+      },
+      {
+        "locale": "cs",
+        "name": "sáček"
       }
     ],
     "plural": [
@@ -3535,6 +3948,10 @@
       {
         "locale": "ar",
         "name": "أكياس"
+      },
+      {
+        "locale": "cs",
+        "name": "sáčky"
       }
     ],
     "alternates": [
@@ -3576,7 +3993,11 @@
       "påse",
       "påsar",
       "كيس",
-      "أكياس"
+      "أكياس",
+      "sáčků",
+      "pytlík",
+      "pytlíky",
+      "pytlíků"
     ]
   },
   "box": {
@@ -3648,6 +4069,10 @@
       {
         "locale": "ar",
         "name": "علبة"
+      },
+      {
+        "locale": "cs",
+        "name": "krabice"
       }
     ],
     "plural": [
@@ -3718,6 +4143,10 @@
       {
         "locale": "ar",
         "name": "علب"
+      },
+      {
+        "locale": "cs",
+        "name": "krabice"
       }
     ],
     "alternates": [
@@ -3753,7 +4182,12 @@
       "askar",
       "علبة",
       "علب",
-      "كرتونة"
+      "كرتونة",
+      "krabici",
+      "krabic",
+      "krabička",
+      "krabičky",
+      "krabiček"
     ]
   },
   "handful": {
@@ -3825,6 +4259,10 @@
       {
         "locale": "ar",
         "name": "كمشة"
+      },
+      {
+        "locale": "cs",
+        "name": "hrst"
       }
     ],
     "plural": [
@@ -3895,6 +4333,10 @@
       {
         "locale": "ar",
         "name": "كمشات"
+      },
+      {
+        "locale": "cs",
+        "name": "hrsti"
       }
     ],
     "alternates": [
@@ -3940,7 +4382,8 @@
       "كمشة",
       "كمشات",
       "حفنة",
-      "حفنات"
+      "حفنات",
+      "hrstí"
     ]
   },
   "splash": {
@@ -4012,6 +4455,10 @@
       {
         "locale": "ar",
         "name": "دفقة"
+      },
+      {
+        "locale": "cs",
+        "name": "trocha"
       }
     ],
     "plural": [
@@ -4082,6 +4529,10 @@
       {
         "locale": "ar",
         "name": "دفقات"
+      },
+      {
+        "locale": "cs",
+        "name": "trochy"
       }
     ],
     "alternates": [
@@ -4122,7 +4573,8 @@
       "skvätt",
       "skvättar",
       "دفقة",
-      "دفقات"
+      "دفقات",
+      "trochu"
     ]
   },
   "cup": {
@@ -4194,6 +4646,10 @@
       {
         "locale": "ar",
         "name": "كاسة"
+      },
+      {
+        "locale": "cs",
+        "name": "hrnek"
       }
     ],
     "plural": [
@@ -4264,6 +4720,10 @@
       {
         "locale": "ar",
         "name": "كاسات"
+      },
+      {
+        "locale": "cs",
+        "name": "hrnky"
       }
     ],
     "alternates": [
@@ -4320,7 +4780,16 @@
       "كاسة",
       "كاسات",
       "كوب",
-      "أكواب"
+      "أكواب",
+      "hrnku",
+      "hrnků",
+      "hrníček",
+      "hrníčky",
+      "hrníčků",
+      "šálek",
+      "šálku",
+      "šálky",
+      "šálků"
     ]
   },
   "glass": {
@@ -4392,6 +4861,10 @@
       {
         "locale": "ar",
         "name": "كأس"
+      },
+      {
+        "locale": "cs",
+        "name": "sklenice"
       }
     ],
     "plural": [
@@ -4462,6 +4935,10 @@
       {
         "locale": "ar",
         "name": "كؤوس"
+      },
+      {
+        "locale": "cs",
+        "name": "sklenice"
       }
     ],
     "alternates": [
@@ -4499,7 +4976,9 @@
       "келиха",
       "келихів",
       "كأس",
-      "كؤوس"
+      "كؤوس",
+      "sklenici",
+      "sklenic"
     ]
   },
   "slice": {
@@ -4571,6 +5050,10 @@
       {
         "locale": "ar",
         "name": "شريحة"
+      },
+      {
+        "locale": "cs",
+        "name": "plátek"
       }
     ],
     "plural": [
@@ -4641,6 +5124,10 @@
       {
         "locale": "ar",
         "name": "شرائح"
+      },
+      {
+        "locale": "cs",
+        "name": "plátky"
       }
     ],
     "alternates": [
@@ -4648,6 +5135,7 @@
       "scheibe/n",
       "plakje",
       "plakjes",
+      "plak",
       "plakken",
       "scheibchen",
       "slc",
@@ -4688,7 +5176,11 @@
       "skiva",
       "skivor",
       "شريحة",
-      "شرائح"
+      "شرائح",
+      "plátků",
+      "krajíc",
+      "krajíce",
+      "krajíců"
     ]
   },
   "strip": {
@@ -4760,6 +5252,10 @@
       {
         "locale": "ar",
         "name": "شريطة"
+      },
+      {
+        "locale": "cs",
+        "name": "proužek"
       }
     ],
     "plural": [
@@ -4830,6 +5326,10 @@
       {
         "locale": "ar",
         "name": "شرائط"
+      },
+      {
+        "locale": "cs",
+        "name": "proužky"
       }
     ],
     "alternates": [
@@ -4863,7 +5363,8 @@
       "strimla",
       "strimlor",
       "شريطة",
-      "شرائط"
+      "شرائط",
+      "proužků"
     ]
   },
   "sheet": {
@@ -4935,6 +5436,10 @@
       {
         "locale": "ar",
         "name": "رقاقة"
+      },
+      {
+        "locale": "cs",
+        "name": "plát"
       }
     ],
     "plural": [
@@ -5005,6 +5510,10 @@
       {
         "locale": "ar",
         "name": "رقائق"
+      },
+      {
+        "locale": "cs",
+        "name": "pláty"
       }
     ],
     "alternates": [
@@ -5037,7 +5546,8 @@
       "пластин",
       "ark",
       "رقاقة",
-      "رقائق"
+      "رقائق",
+      "plátů"
     ]
   },
   "serving": {
@@ -5109,6 +5619,10 @@
       {
         "locale": "ar",
         "name": "حصة"
+      },
+      {
+        "locale": "cs",
+        "name": "porce"
       }
     ],
     "plural": [
@@ -5179,6 +5693,10 @@
       {
         "locale": "ar",
         "name": "حصص"
+      },
+      {
+        "locale": "cs",
+        "name": "porce"
       }
     ],
     "alternates": [
@@ -5212,7 +5730,9 @@
       "порцій",
       "portioner",
       "حصة",
-      "حصص"
+      "حصص",
+      "porci",
+      "porcí"
     ]
   },
   "round_slice": {
@@ -5284,6 +5804,10 @@
       {
         "locale": "ar",
         "name": "دولاب"
+      },
+      {
+        "locale": "cs",
+        "name": "kolečko"
       }
     ],
     "plural": [
@@ -5354,6 +5878,10 @@
       {
         "locale": "ar",
         "name": "دواليب"
+      },
+      {
+        "locale": "cs",
+        "name": "kolečka"
       }
     ],
     "alternates": [
@@ -5389,7 +5917,8 @@
       "rund skiva",
       "runda skivor",
       "دولاب",
-      "دواليب"
+      "دواليب",
+      "koleček"
     ]
   },
   "ring": {
@@ -5461,6 +5990,10 @@
       {
         "locale": "ar",
         "name": "حلقة"
+      },
+      {
+        "locale": "cs",
+        "name": "kroužek"
       }
     ],
     "plural": [
@@ -5531,6 +6064,10 @@
       {
         "locale": "ar",
         "name": "حلقات"
+      },
+      {
+        "locale": "cs",
+        "name": "kroužky"
       }
     ],
     "alternates": [
@@ -5564,7 +6101,8 @@
       "кілець",
       "ringar",
       "حلقة",
-      "حلقات"
+      "حلقات",
+      "kroužků"
     ]
   },
   "ball": {
@@ -5636,6 +6174,10 @@
       {
         "locale": "ar",
         "name": "كرة"
+      },
+      {
+        "locale": "cs",
+        "name": "kulička"
       }
     ],
     "plural": [
@@ -5706,6 +6248,10 @@
       {
         "locale": "ar",
         "name": "كرات"
+      },
+      {
+        "locale": "cs",
+        "name": "kuličky"
       }
     ],
     "alternates": [
@@ -5738,7 +6284,9 @@
       "boll",
       "bollar",
       "كرة",
-      "كرات"
+      "كرات",
+      "kuličku",
+      "kuliček"
     ]
   },
   "dash": {
@@ -5810,6 +6358,10 @@
       {
         "locale": "ar",
         "name": "رشة خفيفة"
+      },
+      {
+        "locale": "cs",
+        "name": "stříknutí"
       }
     ],
     "plural": [
@@ -5880,6 +6432,10 @@
       {
         "locale": "ar",
         "name": "رشات خفيفة"
+      },
+      {
+        "locale": "cs",
+        "name": "stříknutí"
       }
     ],
     "alternates": [
@@ -5983,6 +6539,10 @@
       {
         "locale": "ar",
         "name": "خيط"
+      },
+      {
+        "locale": "cs",
+        "name": "tenký pramínek"
       }
     ],
     "plural": [
@@ -6053,6 +6613,10 @@
       {
         "locale": "ar",
         "name": "خيوط"
+      },
+      {
+        "locale": "cs",
+        "name": "tenké pramínky"
       }
     ],
     "alternates": [
@@ -6086,7 +6650,8 @@
       "ringling",
       "ringlingar",
       "خيط",
-      "خيوط"
+      "خيوط",
+      "tenkým pramínkem"
     ]
   },
   "scoop": {
@@ -6158,6 +6723,10 @@
       {
         "locale": "ar",
         "name": "مغرفة"
+      },
+      {
+        "locale": "cs",
+        "name": "odměrka"
       }
     ],
     "plural": [
@@ -6228,6 +6797,10 @@
       {
         "locale": "ar",
         "name": "مغارف"
+      },
+      {
+        "locale": "cs",
+        "name": "odměrky"
       }
     ],
     "alternates": [
@@ -6259,7 +6832,12 @@
       "skopa",
       "skopor",
       "مغرفة",
-      "مغارف"
+      "مغارف",
+      "odměrku",
+      "odměrek",
+      "kopeček",
+      "kopečky",
+      "kopečků"
     ]
   },
   "stick": {
@@ -6331,6 +6909,10 @@
       {
         "locale": "ar",
         "name": "إصبع"
+      },
+      {
+        "locale": "cs",
+        "name": "tyčinka"
       }
     ],
     "plural": [
@@ -6401,6 +6983,10 @@
       {
         "locale": "ar",
         "name": "أصابع"
+      },
+      {
+        "locale": "cs",
+        "name": "tyčinky"
       }
     ],
     "alternates": [
@@ -6435,7 +7021,9 @@
       "stänger",
       "إصبع",
       "أصبع",
-      "أصابع"
+      "أصابع",
+      "tyčinku",
+      "tyčinek"
     ]
   },
   "tub": {
@@ -6507,6 +7095,10 @@
       {
         "locale": "ar",
         "name": "علبة بلاستيكية"
+      },
+      {
+        "locale": "cs",
+        "name": "vanička"
       }
     ],
     "plural": [
@@ -6577,6 +7169,10 @@
       {
         "locale": "ar",
         "name": "علب بلاستيكية"
+      },
+      {
+        "locale": "cs",
+        "name": "vaničky"
       }
     ],
     "alternates": [
@@ -6608,7 +7204,12 @@
       "контейнерів",
       "tråg",
       "علبة بلاستيكية",
-      "علب بلاستيكية"
+      "علب بلاستيكية",
+      "vaničku",
+      "vaniček",
+      "kelímek",
+      "kelímky",
+      "kelímků"
     ]
   },
   "capful": {
@@ -6680,6 +7281,10 @@
       {
         "locale": "ar",
         "name": "غطاء"
+      },
+      {
+        "locale": "cs",
+        "name": "víčko"
       }
     ],
     "plural": [
@@ -6750,6 +7355,10 @@
       {
         "locale": "ar",
         "name": "أغطية"
+      },
+      {
+        "locale": "cs",
+        "name": "víčka"
       }
     ],
     "alternates": [
@@ -6783,7 +7392,8 @@
       "kapsyl",
       "kapsyler",
       "غطاء",
-      "أغطية"
+      "أغطية",
+      "víček"
     ]
   },
   "pouch": {
@@ -6855,6 +7465,10 @@
       {
         "locale": "ar",
         "name": "ظرف"
+      },
+      {
+        "locale": "cs",
+        "name": "kapsička"
       }
     ],
     "plural": [
@@ -6925,6 +7539,10 @@
       {
         "locale": "ar",
         "name": "ظروف"
+      },
+      {
+        "locale": "cs",
+        "name": "kapsičky"
       }
     ],
     "alternates": [
@@ -6959,7 +7577,9 @@
       "portionspåse",
       "portionspåsar",
       "ظرف",
-      "ظروف"
+      "ظروف",
+      "kapsičku",
+      "kapsiček"
     ]
   },
   "sleeve": {
@@ -7031,6 +7651,10 @@
       {
         "locale": "ar",
         "name": "أنبوب"
+      },
+      {
+        "locale": "cs",
+        "name": "rukávec"
       }
     ],
     "plural": [
@@ -7101,6 +7725,10 @@
       {
         "locale": "ar",
         "name": "أنابيب"
+      },
+      {
+        "locale": "cs",
+        "name": "rukávce"
       }
     ],
     "alternates": [
@@ -7129,7 +7757,8 @@
       "innerförpackningar",
       "أنبوب",
       "أنابيب",
-      "تيوب"
+      "تيوب",
+      "rukávců"
     ]
   },
   "roll": {
@@ -7201,6 +7830,10 @@
       {
         "locale": "ar",
         "name": "لفة"
+      },
+      {
+        "locale": "cs",
+        "name": "role"
       }
     ],
     "plural": [
@@ -7271,6 +7904,10 @@
       {
         "locale": "ar",
         "name": "لفات"
+      },
+      {
+        "locale": "cs",
+        "name": "role"
       }
     ],
     "alternates": [
@@ -7305,7 +7942,10 @@
       "rulle",
       "rullar",
       "لفة",
-      "لفات"
+      "لفات",
+      "rolí",
+      "rolička",
+      "roličky"
     ]
   },
   "ear": {
@@ -7377,6 +8017,10 @@
       {
         "locale": "ar",
         "name": "عرنوس"
+      },
+      {
+        "locale": "cs",
+        "name": "klas"
       }
     ],
     "plural": [
@@ -7447,6 +8091,10 @@
       {
         "locale": "ar",
         "name": "عرانيس"
+      },
+      {
+        "locale": "cs",
+        "name": "klasy"
       }
     ],
     "alternates": [
@@ -7482,7 +8130,9 @@
       "kolvar",
       "عرنوس",
       "عرانيس",
-      "كوز"
+      "كوز",
+      "klasů",
+      "palice kukuřice"
     ]
   },
   "wedge": {
@@ -7554,6 +8204,10 @@
       {
         "locale": "ar",
         "name": "شقفة"
+      },
+      {
+        "locale": "cs",
+        "name": "měsíček"
       }
     ],
     "plural": [
@@ -7624,6 +8278,10 @@
       {
         "locale": "ar",
         "name": "شقف"
+      },
+      {
+        "locale": "cs",
+        "name": "měsíčky"
       }
     ],
     "alternates": [
@@ -7653,7 +8311,8 @@
       "klyftbit",
       "klyftbitar",
       "شقفة",
-      "شقف"
+      "شقف",
+      "měsíčků"
     ]
   },
   "chunk": {
@@ -7725,6 +8384,10 @@
       {
         "locale": "ar",
         "name": "قطعة"
+      },
+      {
+        "locale": "cs",
+        "name": "kousek"
       }
     ],
     "plural": [
@@ -7795,6 +8458,10 @@
       {
         "locale": "ar",
         "name": "قطع"
+      },
+      {
+        "locale": "cs",
+        "name": "kousky"
       }
     ],
     "alternates": [
@@ -7829,7 +8496,9 @@
       "шматочків",
       "bitar",
       "قطعة",
-      "قطع"
+      "قطع",
+      "kousku",
+      "kousků"
     ]
   },
   "cube": {
@@ -7901,6 +8570,10 @@
       {
         "locale": "ar",
         "name": "مكعب"
+      },
+      {
+        "locale": "cs",
+        "name": "kostka"
       }
     ],
     "plural": [
@@ -7971,6 +8644,10 @@
       {
         "locale": "ar",
         "name": "مكعبات"
+      },
+      {
+        "locale": "cs",
+        "name": "kostky"
       }
     ],
     "alternates": [
@@ -8003,7 +8680,9 @@
       "tärning",
       "tärningar",
       "مكعب",
-      "مكعبات"
+      "مكعبات",
+      "kostku",
+      "kostek"
     ]
   },
   "fillet": {
@@ -8075,6 +8754,10 @@
       {
         "locale": "ar",
         "name": "فيليه"
+      },
+      {
+        "locale": "cs",
+        "name": "filet"
       }
     ],
     "plural": [
@@ -8145,6 +8828,10 @@
       {
         "locale": "ar",
         "name": "فيليهات"
+      },
+      {
+        "locale": "cs",
+        "name": "filety"
       }
     ],
     "alternates": [
@@ -8170,7 +8857,8 @@
       "філе",
       "filéer",
       "فيليه",
-      "فيليهات"
+      "فيليهات",
+      "filetů"
     ]
   },
   "heaping_tablespoon": {
@@ -8242,6 +8930,10 @@
       {
         "locale": "ar",
         "name": "م.ك وافرة"
+      },
+      {
+        "locale": "cs",
+        "name": "vrchovatá lžíce"
       }
     ],
     "plural": [
@@ -8312,6 +9004,10 @@
       {
         "locale": "ar",
         "name": "ملاعق كبيرة وافرة"
+      },
+      {
+        "locale": "cs",
+        "name": "vrchovaté lžíce"
       }
     ],
     "alternates": [
@@ -8377,7 +9073,10 @@
       "rågade matskedar",
       "rågad matsked",
       "ملعقة كبيرة وافرة",
-      "ملعقة كبيرة مكوّمة"
+      "ملعقة كبيرة مكوّمة",
+      "vrchovatých lžic",
+      "vrchovatá polévková lžíce",
+      "vrchovaté polévkové lžíce"
     ]
   },
   "scant_tablespoon": {
@@ -8449,6 +9148,10 @@
       {
         "locale": "ar",
         "name": "م.ك ناقصة"
+      },
+      {
+        "locale": "cs",
+        "name": "necelá lžíce"
       }
     ],
     "plural": [
@@ -8519,6 +9222,10 @@
       {
         "locale": "ar",
         "name": "ملاعق كبيرة ناقصة"
+      },
+      {
+        "locale": "cs",
+        "name": "necelé lžíce"
       }
     ],
     "alternates": [
@@ -8573,7 +9280,10 @@
       "knapp msk",
       "knappa matskedar",
       "knapp matsked",
-      "ملعقة كبيرة ناقصة"
+      "ملعقة كبيرة ناقصة",
+      "necelých lžic",
+      "necelá polévková lžíce",
+      "necelé polévkové lžíce"
     ]
   },
   "generous_pinch": {
@@ -8645,6 +9355,10 @@
       {
         "locale": "ar",
         "name": "رشة وافرة"
+      },
+      {
+        "locale": "cs",
+        "name": "pořádná špetka"
       }
     ],
     "plural": [
@@ -8715,6 +9429,10 @@
       {
         "locale": "ar",
         "name": "رشات وافرة"
+      },
+      {
+        "locale": "cs",
+        "name": "pořádné špetky"
       }
     ],
     "alternates": [
@@ -8758,7 +9476,9 @@
       "flink snufje",
       "flinke snufjes",
       "رشة وافرة",
-      "رشة كبيرة"
+      "رشة كبيرة",
+      "velká špetka",
+      "velké špetky"
     ]
   },
   "large_splash": {
@@ -8830,6 +9550,10 @@
       {
         "locale": "ar",
         "name": "دفقة كبيرة"
+      },
+      {
+        "locale": "cs",
+        "name": "pořádná trocha"
       }
     ],
     "plural": [
@@ -8900,6 +9624,10 @@
       {
         "locale": "ar",
         "name": "دفقات كبيرة"
+      },
+      {
+        "locale": "cs",
+        "name": "pořádné trochy"
       }
     ],
     "alternates": [
@@ -9005,6 +9733,10 @@
       {
         "locale": "ar",
         "name": "دزينة"
+      },
+      {
+        "locale": "cs",
+        "name": "tucet"
       }
     ],
     "plural": [
@@ -9075,6 +9807,10 @@
       {
         "locale": "ar",
         "name": "دزينة"
+      },
+      {
+        "locale": "cs",
+        "name": "tucty"
       }
     ],
     "alternates": [
@@ -9104,7 +9840,8 @@
       "дюжин",
       "dussin",
       "دزينة",
-      "درزن"
+      "درزن",
+      "tuctů"
     ]
   },
   "small_splash": {
@@ -9176,6 +9913,10 @@
       {
         "locale": "ar",
         "name": "دفقة صغيرة"
+      },
+      {
+        "locale": "cs",
+        "name": "malinko"
       }
     ],
     "plural": [
@@ -9246,6 +9987,10 @@
       {
         "locale": "ar",
         "name": "دفقات صغيرة"
+      },
+      {
+        "locale": "cs",
+        "name": "malinko"
       }
     ],
     "alternates": [
@@ -9350,6 +10095,10 @@
       {
         "locale": "ar",
         "name": "درنة"
+      },
+      {
+        "locale": "cs",
+        "name": "palička"
       }
     ],
     "plural": [
@@ -9420,6 +10169,10 @@
       {
         "locale": "ar",
         "name": "درنات"
+      },
+      {
+        "locale": "cs",
+        "name": "paličky"
       }
     ],
     "alternates": [
@@ -9444,7 +10197,9 @@
       "hel lök",
       "hela lökar",
       "درنة",
-      "درنات"
+      "درنات",
+      "paličku",
+      "paliček"
     ]
   },
   "head": {
@@ -9516,6 +10271,10 @@
       {
         "locale": "ar",
         "name": "رأس"
+      },
+      {
+        "locale": "cs",
+        "name": "hlávka"
       }
     ],
     "plural": [
@@ -9586,6 +10345,10 @@
       {
         "locale": "ar",
         "name": "رؤوس"
+      },
+      {
+        "locale": "cs",
+        "name": "hlávky"
       }
     ],
     "alternates": [
@@ -9619,7 +10382,9 @@
       "huvuden",
       "رأس",
       "رؤوس",
-      "راس"
+      "راس",
+      "hlávku",
+      "hlávek"
     ]
   },
   "to_taste": {
@@ -9691,6 +10456,10 @@
       {
         "locale": "ar",
         "name": "حسب الرغبة"
+      },
+      {
+        "locale": "cs",
+        "name": "podle chuti"
       }
     ],
     "plural": [
@@ -9761,6 +10530,10 @@
       {
         "locale": "ar",
         "name": "حسب الرغبة"
+      },
+      {
+        "locale": "cs",
+        "name": "podle chuti"
       }
     ],
     "alternates": [
@@ -9791,7 +10564,8 @@
       "efter smak",
       "as needed",
       "حسب الرغبة",
-      "حسب الذوق"
+      "حسب الذوق",
+      "dle chuti"
     ]
   },
   "pound": {
@@ -9863,6 +10637,10 @@
       {
         "locale": "ar",
         "name": "باوند"
+      },
+      {
+        "locale": "cs",
+        "name": "lb"
       }
     ],
     "plural": [
@@ -9933,6 +10711,10 @@
       {
         "locale": "ar",
         "name": "باوند"
+      },
+      {
+        "locale": "cs",
+        "name": "liber"
       }
     ],
     "alternates": [
@@ -9957,7 +10739,8 @@
       "фунти",
       "фунтів",
       "باوند",
-      "باوندات"
+      "باوندات",
+      "libry"
     ]
   },
   "bar": {
@@ -10029,6 +10812,10 @@
       {
         "locale": "ar",
         "name": "لوح"
+      },
+      {
+        "locale": "cs",
+        "name": "tabulka"
       }
     ],
     "plural": [
@@ -10099,6 +10886,10 @@
       {
         "locale": "ar",
         "name": "ألواح"
+      },
+      {
+        "locale": "cs",
+        "name": "tabulky"
       }
     ],
     "alternates": [
@@ -10130,7 +10921,9 @@
       "kaka",
       "kakor",
       "لوح",
-      "ألواح"
+      "ألواح",
+      "tabulku",
+      "tabulek"
     ]
   },
   "bowl": {
@@ -10202,6 +10995,10 @@
       {
         "locale": "ar",
         "name": "صحن"
+      },
+      {
+        "locale": "cs",
+        "name": "miska"
       }
     ],
     "plural": [
@@ -10272,6 +11069,10 @@
       {
         "locale": "ar",
         "name": "صحون"
+      },
+      {
+        "locale": "cs",
+        "name": "misky"
       }
     ],
     "alternates": [
@@ -10304,7 +11105,9 @@
       "skålar",
       "صحن",
       "صحون",
-      "وعاء"
+      "وعاء",
+      "misku",
+      "misek"
     ]
   },
   "heaping_teaspoon": {
@@ -10376,6 +11179,10 @@
       {
         "locale": "ar",
         "name": "م.ص وافرة"
+      },
+      {
+        "locale": "cs",
+        "name": "vrchovatá lžička"
       }
     ],
     "plural": [
@@ -10446,6 +11253,10 @@
       {
         "locale": "ar",
         "name": "ملاعق صغيرة وافرة"
+      },
+      {
+        "locale": "cs",
+        "name": "vrchovaté lžičky"
       }
     ],
     "alternates": [
@@ -10509,7 +11320,10 @@
       "rågade teskedar",
       "rågad tesked",
       "ملعقة صغيرة وافرة",
-      "ملعقة صغيرة مكوّمة"
+      "ملعقة صغيرة مكوّمة",
+      "vrchovatých lžiček",
+      "vrchovatá čajová lžička",
+      "vrchovaté čajové lžičky"
     ]
   },
   "scant_teaspoon": {
@@ -10581,6 +11395,10 @@
       {
         "locale": "ar",
         "name": "م.ص ناقصة"
+      },
+      {
+        "locale": "cs",
+        "name": "necelá lžička"
       }
     ],
     "plural": [
@@ -10651,6 +11469,10 @@
       {
         "locale": "ar",
         "name": "ملاعق صغيرة ناقصة"
+      },
+      {
+        "locale": "cs",
+        "name": "necelé lžičky"
       }
     ],
     "alternates": [
@@ -10703,7 +11525,10 @@
       "knapp tsk",
       "knappa teskedar",
       "knapp tesked",
-      "ملعقة صغيرة ناقصة"
+      "ملعقة صغيرة ناقصة",
+      "necelých lžiček",
+      "necelá čajová lžička",
+      "necelé čajové lžičky"
     ]
   },
   "pot": {
@@ -10775,6 +11600,10 @@
       {
         "locale": "ar",
         "name": "طنجرة"
+      },
+      {
+        "locale": "cs",
+        "name": "nádobka"
       }
     ],
     "plural": [
@@ -10845,6 +11674,10 @@
       {
         "locale": "ar",
         "name": "طناجر"
+      },
+      {
+        "locale": "cs",
+        "name": "nádobky"
       }
     ],
     "alternates": [
@@ -10875,7 +11708,9 @@
       "krukor",
       "طنجرة",
       "طناجر",
-      "قدر"
+      "قدر",
+      "nádobku",
+      "nádobek"
     ]
   },
   "drop": {
@@ -10947,6 +11782,10 @@
       {
         "locale": "ar",
         "name": "نقطة"
+      },
+      {
+        "locale": "cs",
+        "name": "kapka"
       }
     ],
     "plural": [
@@ -11017,6 +11856,10 @@
       {
         "locale": "ar",
         "name": "نقاط"
+      },
+      {
+        "locale": "cs",
+        "name": "kapky"
       }
     ],
     "alternates": [
@@ -11059,7 +11902,9 @@
       "نقطة",
       "نقاط",
       "قطرة",
-      "قطرات"
+      "قطرات",
+      "kapku",
+      "kapek"
     ]
   },
   "ounce": {
@@ -11131,6 +11976,10 @@
       {
         "locale": "ar",
         "name": "أونصة"
+      },
+      {
+        "locale": "cs",
+        "name": "oz"
       }
     ],
     "plural": [
@@ -11201,6 +12050,10 @@
       {
         "locale": "ar",
         "name": "أونصات"
+      },
+      {
+        "locale": "cs",
+        "name": "uncí"
       }
     ],
     "alternates": [
@@ -11228,7 +12081,171 @@
       "унцій",
       "ounces",
       "أونصة",
-      "أونصات"
+      "أونصات",
+      "unce",
+      "unci"
+    ]
+  },
+  "fluid_ounce": {
+    "short": [
+      {
+        "locale": "en",
+        "name": "fl oz"
+      },
+      {
+        "locale": "de",
+        "name": "fl oz"
+      },
+      {
+        "locale": "nl",
+        "name": "fl oz"
+      },
+      {
+        "locale": "ko",
+        "name": "fl oz"
+      },
+      {
+        "locale": "da",
+        "name": "fl oz"
+      },
+      {
+        "locale": "it",
+        "name": "fl oz"
+      },
+      {
+        "locale": "fr",
+        "name": "fl oz"
+      },
+      {
+        "locale": "es",
+        "name": "fl oz"
+      },
+      {
+        "locale": "ru",
+        "name": "fl oz"
+      },
+      {
+        "locale": "pl",
+        "name": "fl oz"
+      },
+      {
+        "locale": "no",
+        "name": "fl oz"
+      },
+      {
+        "locale": "pt",
+        "name": "fl oz"
+      },
+      {
+        "locale": "bg",
+        "name": "fl oz"
+      },
+      {
+        "locale": "fi",
+        "name": "fl oz"
+      },
+      {
+        "locale": "uk",
+        "name": "fl oz"
+      },
+      {
+        "locale": "sv",
+        "name": "fl oz"
+      },
+      {
+        "locale": "ar",
+        "name": "fl oz"
+      },
+      {
+        "locale": "cs",
+        "name": "fl oz"
+      }
+    ],
+    "plural": [
+      {
+        "locale": "en",
+        "name": "fluid ounces"
+      },
+      {
+        "locale": "de",
+        "name": "fl oz"
+      },
+      {
+        "locale": "nl",
+        "name": "fl oz"
+      },
+      {
+        "locale": "ko",
+        "name": "fl oz"
+      },
+      {
+        "locale": "da",
+        "name": "fl oz"
+      },
+      {
+        "locale": "it",
+        "name": "fl oz"
+      },
+      {
+        "locale": "fr",
+        "name": "fl oz"
+      },
+      {
+        "locale": "es",
+        "name": "fl oz"
+      },
+      {
+        "locale": "ru",
+        "name": "fl oz"
+      },
+      {
+        "locale": "pl",
+        "name": "fl oz"
+      },
+      {
+        "locale": "no",
+        "name": "fl oz"
+      },
+      {
+        "locale": "pt",
+        "name": "fl oz"
+      },
+      {
+        "locale": "bg",
+        "name": "fl oz"
+      },
+      {
+        "locale": "fi",
+        "name": "fl oz"
+      },
+      {
+        "locale": "uk",
+        "name": "fl oz"
+      },
+      {
+        "locale": "sv",
+        "name": "fl oz"
+      },
+      {
+        "locale": "ar",
+        "name": "fl oz"
+      },
+      {
+        "locale": "cs",
+        "name": "fl oz"
+      }
+    ],
+    "alternates": [
+      "fl oz",
+      "fl. oz.",
+      "fl. oz",
+      "fl.oz.",
+      "fl.oz",
+      "floz",
+      "fluid ounce",
+      "fluid ounces",
+      "fl ounce",
+      "fl ounces"
     ]
   },
   "milliliter": {
@@ -11300,6 +12317,10 @@
       {
         "locale": "ar",
         "name": "مل"
+      },
+      {
+        "locale": "cs",
+        "name": "ml"
       }
     ],
     "plural": [
@@ -11370,6 +12391,10 @@
       {
         "locale": "ar",
         "name": "مليلتر"
+      },
+      {
+        "locale": "cs",
+        "name": "mililitrů"
       }
     ],
     "alternates": [
@@ -11473,6 +12498,10 @@
       {
         "locale": "ar",
         "name": "ل"
+      },
+      {
+        "locale": "cs",
+        "name": "l"
       }
     ],
     "plural": [
@@ -11543,6 +12572,10 @@
       {
         "locale": "ar",
         "name": "لتر"
+      },
+      {
+        "locale": "cs",
+        "name": "litrů"
       }
     ],
     "alternates": [
@@ -11553,6 +12586,8 @@
       "l",
       "l.",
       "L",
+      "ltr",
+      "ltr.",
       "리터",
       "litro",
       "litri",
@@ -11645,6 +12680,10 @@
       {
         "locale": "ar",
         "name": "سم"
+      },
+      {
+        "locale": "cs",
+        "name": "cm"
       }
     ],
     "plural": [
@@ -11715,6 +12754,10 @@
       {
         "locale": "ar",
         "name": "سنتيمتر"
+      },
+      {
+        "locale": "cs",
+        "name": "centimetrů"
       }
     ],
     "alternates": [
@@ -11743,7 +12786,9 @@
       "сантиметри",
       "сантиметрів",
       "سم",
-      "سنتيمتر"
+      "سنتيمتر",
+      "centimetr",
+      "centimetry"
     ]
   },
   "to_serve": {
@@ -11815,6 +12860,10 @@
       {
         "locale": "ar",
         "name": "للتقديم"
+      },
+      {
+        "locale": "cs",
+        "name": "k podávání"
       }
     ],
     "plural": [
@@ -11885,6 +12934,10 @@
       {
         "locale": "ar",
         "name": "للتقديم"
+      },
+      {
+        "locale": "cs",
+        "name": "k podávání"
       }
     ],
     "alternates": [
@@ -11905,7 +12958,8 @@
       "для подачі",
       "для сервірування",
       "till servering",
-      "للتقديم"
+      "للتقديم",
+      "na podávání"
     ]
   },
   "for_garnish": {
@@ -11977,6 +13031,10 @@
       {
         "locale": "ar",
         "name": "للتزيين"
+      },
+      {
+        "locale": "cs",
+        "name": "na ozdobu"
       }
     ],
     "plural": [
@@ -12047,6 +13105,10 @@
       {
         "locale": "ar",
         "name": "للتزيين"
+      },
+      {
+        "locale": "cs",
+        "name": "na ozdobu"
       }
     ],
     "alternates": [
@@ -12069,7 +13131,8 @@
       "для прикраси",
       "для декору",
       "till garnering",
-      "للتزيين"
+      "للتزيين",
+      "k ozdobení"
     ]
   },
   "optional": {
@@ -12141,6 +13204,10 @@
       {
         "locale": "ar",
         "name": "اختياري"
+      },
+      {
+        "locale": "cs",
+        "name": "volitelné"
       }
     ],
     "plural": [
@@ -12211,6 +13278,10 @@
       {
         "locale": "ar",
         "name": "اختياري"
+      },
+      {
+        "locale": "cs",
+        "name": "volitelné"
       }
     ],
     "alternates": [
@@ -12239,7 +13310,9 @@
       "etter ønske",
       "efter önskan",
       "원하는 만큼",
-      "اختياري"
+      "اختياري",
+      "podle potřeby",
+      "nepovinné"
     ]
   }
 }

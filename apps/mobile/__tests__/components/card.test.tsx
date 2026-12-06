@@ -49,4 +49,12 @@ describe("CardRow", () => {
     expect(screen.queryByTestId("chevron")).toBeNull();
     expect(screen.getByTestId("r").className).not.toContain("border-t");
   });
+
+  it("keeps `after` outside the row's button, so VoiceOver reaches it alone", () => {
+    render(
+      <CardRow after={<i data-testid="after" />} label="chicken" testID="r" onPress={vi.fn()} />
+    );
+
+    expect(screen.getByTestId("r").contains(screen.getByTestId("after"))).toBe(false);
+  });
 });

@@ -1,18 +1,9 @@
-import type { Ingredient } from "parse-ingredient";
 import { decode } from "html-entities";
 import { jsonrepair } from "jsonrepair";
-import { parseIngredient } from "parse-ingredient";
 
-import type { FlatUnitsMap, UnitsMap } from "@norish/config/zod/server-config";
 import type { FullRecipeInsertDTO } from "@norish/shared/contracts/dto/recipe";
-import type { MultiWordUnit } from "@norish/shared/lib/unit-localization";
+import { entryFold } from "@norish/shared/lib/fold-name";
 import { httpUrlSchema } from "@norish/shared/lib/schema";
-import { VAGUE_UNITS } from "@norish/shared/lib/spelling-keys";
-import {
-  collectMultiWordUnits,
-  findLeadingUnit,
-  flattenForLibrary,
-} from "@norish/shared/lib/unit-localization";
 
 /** A span holding no bracket of its own kind, per set of bracket kinds stripped. */
 const INNERMOST_BRACKETED = {
@@ -74,200 +65,6 @@ export const parseJsonWithRepair = (input: string): any | null => {
   }
 };
 
-/**
- * A word the parser cannot mistake for anything else, standing in for a unit
- * name it would otherwise never see as one. Letters only, so the library's own
- * word split treats it as a single word.
- */
-const UNIT_PLACEHOLDER = "norishmultiwordunit";
-
-/**
- * Hand `parse-ingredient` a line it can read, by collapsing a multi-word unit
- * name into one word it is told about.
- *
- * The alternative — reading the unit ourselves and handing back the rest — would
- * mean re-implementing where a quantity ends and how a description is trimmed,
- * rules the library already owns. Substituting keeps every one of them: the
- * placeholder occupies exactly the unit's position, so quantities, ranges, and
- * the leading "of" are parsed as they always were, and the name is put back
- * afterwards (#535).
- */
-function withMultiWordUnitCollapsed(
-  line: string,
-  phrases: readonly MultiWordUnit[],
-  flatUnits: FlatUnitsMap
-): { line: string; units: FlatUnitsMap; unitText?: string } {
-  const match = findLeadingUnit(line, phrases);
-  const unit = match ? flatUnits[match.unitId] : undefined;
-
-  if (!match || !unit) return { line, units: flatUnits };
-
-  return {
-    line: `${line.slice(0, match.start)}${UNIT_PLACEHOLDER}${line.slice(match.end)}`,
-    units: {
-      ...flatUnits,
-      [match.unitId]: { ...unit, alternates: [...unit.alternates, UNIT_PLACEHOLDER] },
-    },
-    unitText: line.slice(match.start, match.end),
-  };
-}
-
-export function parseIngredientWithDefaults(
-  input: string | string[],
-  units: UnitsMap = {}
-): ReturnType<typeof parseIngredient> {
-  const lines = (Array.isArray(input) ? input : [input]).flatMap((line) =>
-    line ? line.toString().split(/\r?\n/) : []
-  );
-
-  // Flatten locale-aware units for parse-ingredient library
-  const flatUnits = flattenForLibrary(units);
-  const multiWordUnits = collectMultiWordUnits(units);
-  const parse = (text: string) => parseLine(text, flatUnits, multiWordUnits);
-
-  return withoutListMarkers(lines).flatMap((text) => {
-    if (!text) return [];
-
-    const parsed = parse(text);
-    const [only] = parsed;
-
-    // A heading keeps its number: "INGREDIENTI per 12 persone:"
-    return parsed.length === 1 &&
-      only!.quantity == null &&
-      !only!.unitOfMeasureID &&
-      !text.endsWith(":")
-      ? (withAmountInFront(text, parse) ?? parsed)
-      : parsed;
-  });
-}
-
-function parseLine(
-  text: string,
-  flatUnits: FlatUnitsMap,
-  multiWordUnits: readonly MultiWordUnit[]
-): Ingredient[] {
-  // Normalize comma decimals to periods (European format => US format)
-  const normalizedLine = text.replace(/(\d),(\d)/g, "$1.$2").replace(SLASH_NUMBERS, slashRange);
-  const collapsed = withMultiWordUnitCollapsed(normalizedLine, multiWordUnits, flatUnits);
-
-  // Parse with flattened units
-  const parsed = parseIngredient(collapsed.line, {
-    additionalUOMs: collapsed.units,
-  });
-  const restored = collapsed.unitText ? restoreUnitText(parsed, collapsed.unitText) : parsed;
-
-  return restored.map((ingredient) => withEveryWord(ingredient, normalizedLine, text));
-}
-
-/** List markers a pasted line opens with ("• 2 uova", "•⚫3 peperoni"): layout, not words. */
-const LIST_MARKER = /^(?:[•●○◦▪■□◆◇‣⁃∙·⚫*–—-]\s*)+/u;
-
-/**
- * The lines without the list markers they open with. Where a list's lines carry markers, an export
- * that turned some into "." (".80 g di Pecorino" beside "•2 uova") marks with "." before a digit too.
- */
-export function withoutListMarkers(lines: readonly string[]): string[] {
-  const listed = lines.some((line) => LIST_MARKER.test(line.trim()));
-
-  return lines.map((line) => {
-    const text = line.trim();
-    const unmarked = text.replace(LIST_MARKER, "");
-
-    return listed && unmarked === text ? text.replace(/^\.(?=\d)/, "") : unmarked;
-  });
-}
-
-/** "a/b" as a line's amount: a fraction, or a range written with a slash ("10/15 pomodorini"). */
-const SLASH_NUMBERS = /^(\d+)\/(\d+)(?![\d/])/;
-
-/** The denominators a recipe writes a fraction with; any other "a/b", or one over 1, is a range. */
-const FRACTION_DENOMINATORS = new Set([2, 3, 4, 6, 8, 16]);
-
-function slashRange(fraction: string, from: string, to: string): string {
-  return FRACTION_DENOMINATORS.has(Number(to)) && Number(from) < Number(to)
-    ? fraction
-    : `${from}-${to}`;
-}
-
-/** An amount written as one word mid-line: "400", "400g", "1,5", "2-3", "½"; never zero ("farina 00"). */
-const MID_LINE_AMOUNT = /^(?!0+(?:[.,]0+)?$)(?:\d+(?:[.,/]\d+)?(?:[-–]\d+)?\p{L}*|[¼-¾⅐-⅞])$/u;
-
-/** "patate 400 g lesse" as "400 g patate lesse": parse-ingredient reads an amount only at a line's ends.
- * The amount moves with its unit word, unless glued to one ("150g"); one in brackets stays. */
-function withAmountInFront(
-  text: string,
-  parse: (line: string) => Ingredient[]
-): Ingredient[] | null {
-  const tokens = text.split(/\s+/);
-  let depth = 0;
-  const at = tokens.findIndex((token, index) => {
-    const outside = depth === 0 && !/[([]/.test(token);
-
-    depth += (token.match(/[([]/g)?.length ?? 0) - (token.match(/[)\]]/g)?.length ?? 0);
-
-    return index > 0 && outside && MID_LINE_AMOUNT.test(token);
-  });
-
-  if (at < 1) return null;
-
-  const moved = (count: number) =>
-    [...tokens.slice(at, at + count), ...tokens.slice(0, at), ...tokens.slice(at + count)].join(
-      " "
-    );
-  const withUnit = /\p{L}$/u.test(tokens[at]!) ? [] : parse(moved(2));
-
-  return withUnit.length === 1 && withUnit[0]!.unitOfMeasureID ? withUnit : parse(moved(1));
-}
-
-/** A character an amount is written with: a digit or a vulgar fraction. */
-const AMOUNT_CHAR = /[\d¼-¾⅐-⅞]/u;
-
-/** The parse with every word kept, and its amount, so the line still scales. parse-ingredient
- * drops a word after an amount at the end ("Scorsa di 1 limone") and reads a unit with no number. */
-function withEveryWord(ingredient: Ingredient, line: string, text: string): Ingredient {
-  const { quantity, unitOfMeasureID, description } = ingredient;
-
-  // "farina 00" read as no flour; "Per decorare:" as the unit "for garnish" and the food ":"
-  if ((quantity === 0 && !unitOfMeasureID) || !/[\p{L}\p{N}]/u.test(description)) {
-    return asWritten(text);
-  }
-  // "0 to_taste Sale", as another app exported a vague amount
-  if (quantity === 0) return { ...ingredient, quantity: null };
-  if (quantity == null) {
-    return !unitOfMeasureID || VAGUE_UNITS.has(unitOfMeasureID) ? ingredient : asWritten(text);
-  }
-
-  const lastWord = line.trimEnd().split(/\s+/).at(-1)!;
-  const dropped =
-    !unitOfMeasureID && !AMOUNT_CHAR.test(lastWord.at(-1)!) && !description.endsWith(lastWord);
-
-  return dropped ? { ...ingredient, description: `${description} ${lastWord}` } : ingredient;
-}
-
-/** A line kept whole: no amount, no unit, its words as the food. */
-function asWritten(text: string): Ingredient {
-  return {
-    quantity: null,
-    quantity2: null,
-    unitOfMeasureID: null,
-    unitOfMeasure: null,
-    description: text,
-    isGroupHeader: text.endsWith(":"),
-  };
-}
-
-/** Put the collapsed unit name back wherever the placeholder survived. */
-function restoreUnitText(
-  parsed: ReturnType<typeof parseIngredient>,
-  unitText: string
-): ReturnType<typeof parseIngredient> {
-  return parsed.map((ingredient) => ({
-    ...ingredient,
-    unitOfMeasure: ingredient.unitOfMeasure?.replace(UNIT_PLACEHOLDER, unitText) ?? null,
-    description: ingredient.description.replace(UNIT_PLACEHOLDER, unitText),
-  }));
-}
-
 export const parseIsoDuration = (iso: string): number | undefined => {
   const m = /PT(?:(\d+)H)?(?:(\d+)M)?/i.exec(iso || "");
 
@@ -327,27 +124,6 @@ export function hasRecipeName(
 export function hasSteps(recipe: FullRecipeInsertDTO): boolean {
   return (recipe.steps?.length ?? 0) > 0;
 }
-
-export const debounce = <F extends (...args: any[]) => any>(func: F, waitFor: number = 300) => {
-  let timeout: ReturnType<typeof setTimeout> | null = null;
-
-  const debounced = (...args: Parameters<F>) => {
-    if (timeout) clearTimeout(timeout);
-    timeout = setTimeout(() => {
-      timeout = null;
-      func(...args);
-    }, waitFor);
-  };
-
-  (debounced as typeof debounced & { cancel: () => void }).cancel = () => {
-    if (timeout) {
-      clearTimeout(timeout);
-      timeout = null;
-    }
-  };
-
-  return debounced as typeof debounced & { cancel: () => void };
-};
 
 export function isUrl(str: string): boolean {
   return httpUrlSchema.safeParse(str).success;
@@ -543,7 +319,7 @@ export function tagsBesideCategories(tags: readonly string[], categories: readon
 
 /** The allergies lower-cased, for a case-insensitive lookup. */
 export function allergenSet(allergies: readonly string[]): Set<string> {
-  return new Set(allergies.map((allergy) => allergy.toLowerCase()));
+  return new Set(allergies.map(entryFold));
 }
 
 /**
@@ -564,7 +340,7 @@ export function sortTagsWithAllergyPriority<T extends { name: string }>(
   const nonAllergenTags: T[] = [];
 
   for (const tag of tags) {
-    if (allergySet.has(tag.name.toLowerCase())) {
+    if (allergySet.has(entryFold(tag.name))) {
       allergenTags.push(tag);
     } else {
       nonAllergenTags.push(tag);
@@ -575,15 +351,9 @@ export function sortTagsWithAllergyPriority<T extends { name: string }>(
   return [...allergenTags, ...nonAllergenTags];
 }
 
-/**
- * Check if a tag is an allergen (case-insensitive).
- *
- * @param tagName - The tag name to check
- * @param allergySet - Pre-computed Set of lowercase allergy names for O(1) lookup
- * @returns True if the tag is an allergen
- */
+/** Whether a Tag is one of the allergies of `allergenSet`, matched on the folded name (ADR-0043). */
 export function isAllergenTag(tagName: string, allergySet: ReadonlySet<string>): boolean {
-  return allergySet.has(tagName.toLowerCase());
+  return allergySet.has(entryFold(tagName));
 }
 
 /** The allergy set of a reader without allergies, one shared instance so it never changes. */
@@ -641,12 +411,16 @@ export function addWeeks(date: Date, weeks: number): Date {
 /** The first and last day of a calendar read, as date keys. */
 export type CalendarRange = { startISO: string; endISO: string };
 
-/** The range a calendar opens on around `today` (`YYYY-MM-DD`), the reader's date by default. */
+/**
+ * The range a calendar opens on around `landOn`, the day a link opens it on, else around `today`
+ * (`YYYY-MM-DD`), the reader's date by default.
+ */
 export function getInitialCalendarRange(
   mode: "desktop" | "mobile",
-  today: string = dateKey(new Date())
+  today: string = dateKey(new Date()),
+  landOn?: string
 ): CalendarRange {
-  const now = parseDateKey(today);
+  const now = parseDateKey(landOn ?? today);
   const [start, end] =
     mode === "desktop"
       ? [getWeekStart(now), getWeekEnd(now)]

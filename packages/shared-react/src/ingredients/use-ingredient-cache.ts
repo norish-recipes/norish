@@ -61,9 +61,11 @@ export function useIngredientCache() {
     refreshLists: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: trpc.ingredients.list.pathKey() }),
+        queryClient.invalidateQueries({ queryKey: trpc.ingredients.count.pathKey() }),
         queryClient.invalidateQueries({ queryKey: trpc.ingredients.kinds.pathKey() }),
         queryClient.invalidateQueries({ queryKey: trpc.ingredients.aiChanges.pathKey() }),
         queryClient.invalidateQueries({ queryKey: trpc.ingredients.nutritionFor.pathKey() }),
+        queryClient.invalidateQueries({ queryKey: trpc.ingredients.spellings.pathKey() }),
       ]),
     /** Rereads every `ingredients` query, which replaces any guess the cache holds. */
     rereadAll: () => queryClient.invalidateQueries({ queryKey: trpc.ingredients.pathKey() }),

@@ -32,6 +32,7 @@ export function listSettingsItem(
     type: "submenu",
     inline: true,
     label: "",
+    multiselectable: true,
     items: [
       {
         type: "action",
@@ -60,7 +61,10 @@ export function listSettingsItem(
     accessibilityLabel: label,
     identifier: "groceries-settings",
     icon: { type: "sfSymbol", name: "gearshape" },
+    // Single selection (the default) would check Manage stores or Clear list once tapped; the
+    // view mode stays a single choice in its own submenu.
     menu: {
+      multiselectable: true,
       items: [
         {
           type: "submenu",
@@ -85,7 +89,6 @@ export function listSettingsItem(
         {
           type: "action",
           label: text("groceries.mobile.manageStores"),
-          icon: { type: "sfSymbol", name: "gearshape" },
           onPress: onManageStores,
         },
         ...(canClear ? [clearSection] : []),

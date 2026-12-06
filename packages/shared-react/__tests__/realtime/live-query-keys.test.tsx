@@ -12,7 +12,7 @@ import { useCaldavSubscription } from "../../src/calendar/use-caldav-subscriptio
 import { usePantrySubscription } from "../../src/groceries/use-pantry-subscription";
 import { createTestWrapper } from "../../src/platform/testing";
 import { useCookbooksSubscription } from "../../src/recipes/use-cookbooks-subscription";
-import { useRecipeShareSubscription } from "../../src/recipes/use-recipe-share-subscription";
+import { useShareLinkSubscription } from "../../src/recipes/use-share-link-subscription";
 import { trackedCursorMark } from "./tracked-event";
 
 type Observer = { onData?: (data: unknown) => void };
@@ -115,15 +115,15 @@ describe("liveQueryKeys", () => {
     check();
   });
 
-  it("recipe shares: the recipe's shares, each share, and the reader's and admin's inventories", () => {
+  it("share links: a target.s links, each share, and the reader's and admin's inventories", () => {
     const check = expectReread([
-      [["recipes", "shareList"], { input: { recipeId: "r1" }, type: "query" }],
-      [["recipes", "shareGet"], { input: { id: "s1" }, type: "query" }],
-      read(["recipes", "shareListMine"]),
-      read(["recipes", "shareListAdmin"]),
+      [["shareLinks", "list"], { input: { target: { kind: "recipe", id: "r1" } }, type: "query" }],
+      [["shareLinks", "get"], { input: { id: "s1" }, type: "query" }],
+      read(["shareLinks", "listMine"]),
+      read(["shareLinks", "listAdmin"]),
     ]);
 
-    goLive(() => useRecipeShareSubscription("r1"));
+    goLive(() => useShareLinkSubscription({ kind: "recipe", id: "r1" }));
     check();
   });
 

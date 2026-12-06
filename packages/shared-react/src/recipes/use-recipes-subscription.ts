@@ -1,8 +1,10 @@
 "use client";
 
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { FullRecipeDTO, RecipeDashboardDTO } from "@norish/shared/contracts";
+import type { LibraryListInput } from "@norish/shared/contracts/list-queries";
 import type { EventName, PayloadOf } from "@norish/shared/contracts/realtime/catalogue";
 import type { RecipesRealtime } from "@norish/shared/contracts/realtime/recipes";
 import type { RecipeEnrichmentKind } from "@norish/shared/lib/recipe-enrichment";
@@ -13,10 +15,18 @@ import {
 } from "@norish/shared/contracts/realtime/recipes";
 import { patchDashboardRecipeFromFull } from "@norish/shared/contracts/zod";
 
-import type { InfiniteRecipeData } from "./library-cache";
+import type { InfiniteLibraryData, InfiniteRecipeData } from "./library-cache";
+import { olderThanHeld } from "../offline/version-order";
 import { usePlatform } from "../platform/platform";
+import { normalizePermissionsData, selectAllows } from "../reader";
 import { rereadInWindow, useRealtimeSubscription } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
+import {
+  applyRecipeUpdateToLibrary,
+  isSearchRead,
+  libraryInputNarrows,
+  libraryQueryHolds,
+} from "./library-cache";
 import { useRecipeSelection } from "./selection-store";
 import { removeRecipesFromLists, useRecipesCacheHelpers } from "./use-recipes-cache";
 
@@ -72,6 +82,49 @@ function prependRecipes(recipes: RecipeDashboardDTO[]) {
   };
 }
 
+/** The permissions held now, as an event is judged by them: a share's or household's end counts. */
+const heldAccess = (queryClient: QueryClient, trpc: ReturnType<typeof useTRPC>) =>
+  normalizePermissionsData(queryClient.getQueryData(trpc.permissions.get.queryKey()));
+
+/** Puts new recipes the reader may view at the top of each list whose From and use hold them; other
+ * filters, and every list while permissions are unread, are reread. */
+function addToLists(
+  queryClient: QueryClient,
+  trpc: ReturnType<typeof useTRPC>,
+  recipes: RecipeDashboardDTO[]
+) {
+  const access = heldAccess(queryClient, trpc);
+  const lists = [trpc.recipes.list.pathKey(), trpc.library.list.pathKey()];
+
+  if (access.householdId === null) return rereadInWindow(queryClient, lists);
+  const viewable = recipes.filter((recipe) => selectAllows(access, "view", recipe.householdId));
+  const rereads: QueryKey[] = [];
+  const inputOf = (key: QueryKey) =>
+    (key[1] as { input?: Record<string, unknown> } | undefined)?.input;
+
+  for (const [key] of queryClient.getQueriesData({ queryKey: trpc.recipes.list.pathKey() })) {
+    const rows = inputOf(key)?.usable
+      ? viewable.filter((recipe) => selectAllows(access, "use", recipe.householdId))
+      : viewable;
+
+    if (rows.length > 0) queryClient.setQueryData<InfiniteRecipeData>(key, prependRecipes(rows));
+  }
+  for (const [key] of queryClient.getQueriesData({ queryKey: trpc.library.list.pathKey() })) {
+    const input = inputOf(key) as Partial<LibraryListInput> | undefined;
+    const rows = viewable.filter(
+      (recipe) => !input?.from?.length || input.from.includes(recipe.householdId)
+    );
+
+    if (rows.length === 0 || !libraryQueryHolds(key, "recipe")) continue;
+    if (isSearchRead(key) || libraryInputNarrows(input)) rereads.push(key);
+    else
+      queryClient.setQueryData<InfiniteLibraryData>(key, (previous) =>
+        applyRecipeUpdateToLibrary(previous, prependRecipes(rows))
+      );
+  }
+  rereadInWindow(queryClient, rereads);
+}
+
 /** The reads both hooks' events patch or invalidate: every recipe list, detail and pending card. */
 function recipeListKeys(trpc: ReturnType<typeof useTRPC>) {
   return [
@@ -108,12 +161,8 @@ export function useRecipeOutcomesSubscription() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { toast, navigation } = usePlatform();
-  const {
-    setAllRecipesData,
-    invalidate,
-    replaceOldestOptimisticPendingRecipe,
-    removePendingRecipe,
-  } = useRecipesCacheHelpers();
+  const { invalidate, replaceOldestOptimisticPendingRecipe, removePendingRecipe } =
+    useRecipesCacheHelpers();
 
   // An import that ended before an outcome's subscription was live reaches neither the
   // subscription nor the pending list, so the pending list is reread with the lists.
@@ -130,11 +179,16 @@ export function useRecipeOutcomesSubscription() {
     ...live,
     onEvent: (payload) => {
       const pendingId = payload.pendingRecipeId ?? payload.recipe.id;
+      // Read at the event; only the reader's own household's import is its placeholder and toast.
+      const own = heldAccess(queryClient, trpc).householdId === payload.recipe.householdId;
 
-      replaceOldestOptimisticPendingRecipe(pendingId);
-      removePendingRecipe(pendingId);
-      setAllRecipesData(prependRecipes([payload.recipe]));
+      if (own) {
+        replaceOldestOptimisticPendingRecipe(pendingId);
+        removePendingRecipe(pendingId);
+      }
+      addToLists(queryClient, trpc, [payload.recipe]);
       rereadDiscover(queryClient, trpc);
+      if (!own) return;
       toast.show({
         severity: payload.incomplete ? "warning" : "success",
         title: toast.translate("recipes.toasts.imported"),
@@ -191,11 +245,12 @@ export function useRecipeListSubscription() {
   const { setAllRecipesData, removePendingRecipe } = useRecipesCacheHelpers();
   const dropFromSelection = useRecipeSelection((state) => state.drop);
 
-  const live = { liveQueryKeys: [...recipeListKeys(trpc), trpc.config.categories.queryKey()] };
+  const listKeys = [trpc.config.categories.queryKey(), trpc.config.tags.queryKey()];
+  const live = { liveQueryKeys: [...recipeListKeys(trpc), ...listKeys] };
   // The server saves after the mutation answers, so what is built from the recipes is reread
-  // when the save is announced, not when the mutation succeeds.
+  // when the save is announced, not when the mutation succeeds; a save may add list entries.
   const rereadFacets = () => {
-    void queryClient.invalidateQueries({ queryKey: trpc.config.categories.queryKey() });
+    for (const queryKey of listKeys) void queryClient.invalidateQueries({ queryKey });
     rereadDiscover(queryClient, trpc);
   };
 
@@ -208,7 +263,9 @@ export function useRecipeListSubscription() {
         pages: prev.pages.map((page) => ({
           ...page,
           recipes: page.recipes.map((r) =>
-            r.id === updatedRecipe.id ? patchDashboardRecipeFromFull(r, updatedRecipe) : r
+            r.id === updatedRecipe.id && !olderThanHeld(updatedRecipe.version, r.version)
+              ? patchDashboardRecipeFromFull(r, updatedRecipe)
+              : r
           ),
         })),
       };
@@ -219,7 +276,7 @@ export function useRecipeListSubscription() {
     ...live,
     onEvent: ({ recipe }) => {
       removePendingRecipe(recipe.id);
-      setAllRecipesData(prependRecipes([recipe]));
+      addToLists(queryClient, trpc, [recipe]);
       rereadFacets();
     },
   });
@@ -227,8 +284,15 @@ export function useRecipeListSubscription() {
   useRealtimeSubscription<Payload<"updated">>(trpc.recipes.onUpdated, {
     ...live,
     onEvent: ({ recipe, source, kind }) => {
+      const access = heldAccess(queryClient, trpc);
+
+      // Heard after its share ended: the recipe is out of view, so nothing takes it back.
+      if (access.householdId !== null && !selectAllows(access, "view", recipe.householdId)) return;
       updateRecipeInList(recipe);
-      queryClient.setQueryData(trpc.recipes.get.queryKey({ id: recipe.id }), recipe);
+      queryClient.setQueryData<FullRecipeDTO | null>(
+        trpc.recipes.get.queryKey({ id: recipe.id }),
+        (cached) => (olderThanHeld(recipe.version, cached?.version) ? cached : recipe)
+      );
 
       // An enrichment adds no household Category; some change what Discover lists.
       if (source !== "enrichment") rereadFacets();
@@ -262,7 +326,7 @@ export function useRecipeListSubscription() {
   useRealtimeSubscription<Payload<"recipeBatchCreated">>(trpc.recipes.onRecipeBatchCreated, {
     ...live,
     onEvent: ({ recipes }) => {
-      setAllRecipesData(prependRecipes(recipes));
+      addToLists(queryClient, trpc, recipes);
       rereadDiscover(queryClient, trpc);
     },
   });

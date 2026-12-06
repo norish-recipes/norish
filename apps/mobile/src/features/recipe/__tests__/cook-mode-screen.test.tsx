@@ -4,7 +4,7 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const query = vi.hoisted(() => ({ recipe: null as object | null, error: null as unknown }));
+const query = vi.hoisted(() => ({ recipe: null as object | null, state: "loading" }));
 const back = vi.hoisted(() => vi.fn());
 const setHostOptions = vi.hoisted(() => vi.fn());
 
@@ -58,7 +58,7 @@ vi.doMock("../components/cook-bar", () => ({ BAR_BOTTOM: 34, BAR_HEIGHT: 48 }));
 for (const path of [
   "../components/cook-ingredients",
   "../components/cook-steps",
-  "../components/fade-edge",
+  "@/components/fade-edge",
   "../components/timer-list",
   "../components/timer-pill",
   "../components/tint",
@@ -67,13 +67,12 @@ for (const path of [
   vi.doMock(path, () => ({}));
 }
 
-const { TRPCClientError } = await import("@trpc/client");
 const { CookModeScreen } = await import("../screens/cook-mode-screen");
 
 describe("CookModeScreen before its recipe loads", () => {
   beforeEach(() => {
     query.recipe = null;
-    query.error = null;
+    query.state = "loading";
     back.mockClear();
     setHostOptions.mockClear();
   });
@@ -96,7 +95,7 @@ describe("CookModeScreen before its recipe loads", () => {
   });
 
   it("shows the Recipe screen's not-found state for a deleted recipe, and closes", () => {
-    query.error = new TRPCClientError("gone");
+    query.state = "not-found";
     render(<CookModeScreen />);
 
     expect(screen.getByTestId("recipe-not-found")).toBeTruthy();

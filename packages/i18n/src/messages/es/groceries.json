@@ -15,8 +15,7 @@
     "views": "Vistas de la compra"
   },
   "empty": {
-    "title": "Tu lista de la compra te espera",
-    "description": "Añade productos usando el botón «Añadir producto» arriba para empezar.",
+    "title": "Aún no hay productos",
     "manual": "Productos manuales"
   },
   "item": {
@@ -54,7 +53,6 @@
     },
     "confirmDelete": "¿Seguro que quieres eliminar {storeName}?",
     "noStoresYet": "Aún no hay tiendas",
-    "createStoreHint": "Crea una tienda para organizar tu lista de la compra",
     "hasItems": "Esta tienda tiene {count} producto.",
     "hasItemsPlural": "Esta tienda tiene {count} productos.",
     "whatToDo": "¿Qué quieres hacer con ellos?",
@@ -88,7 +86,6 @@
     "aisleDuplicate": "Esta tienda ya tiene un pasillo con ese nombre"
   },
   "pantry": {
-    "hint": "Ingredientes que ya tienes.",
     "empty": "Aún no hay nada en tu despensa",
     "unavailable": "No se pudo leer tu despensa. No ha cambiado nada; inténtalo de nuevo cuando vuelvas a estar en línea.",
     "fieldLabel": "Buscar o añadir un alimento",
@@ -98,16 +95,15 @@
     "fromCatalogue": "Añadir un alimento",
     "addFood": "Añadir {name} a la despensa",
     "putOnTheList": "Añadir a la lista de la compra",
-    "onTheList": "En la lista",
-    "putOnTheListToast": "{name} está en la lista",
-    "undo": "Deshacer",
+    "onTheList": "En la lista de la compra",
     "keepFailed": "No se pudo añadir {name} a la despensa",
     "fromYourRecipes": "De tus recetas",
     "fromYourRecipesHint": "Ingredientes más usados",
     "inRecipes": "{count, plural, one {en # receta} other {en # recetas}}",
     "showMore": "Mostrar más",
     "inYourPantry": "En tu despensa",
-    "offlineDetails": "Los detalles de un alimento se abren cuando vuelvas a estar en línea."
+    "notInYourPantry": "No está en tu despensa",
+    "notInGroceries": "No está en la lista de la compra"
   },
   "panel": {
     "addTitle": "Añadir producto",
@@ -134,7 +130,6 @@
     "noAisle": "Sin pasillo",
     "toBuy": "Por comprar",
     "inPantry": "En tu despensa",
-    "weKeepThis": "Siempre lo tenemos",
     "keepFailed": "No se pudo añadir a la despensa"
   },
   "picker": {
@@ -153,6 +148,7 @@
     "cannotSearchHint": "Norish no pudo sacar una página de búsqueda del enlace de {store}. Corrígelo en Gestionar tiendas y los precios llegarán.",
     "packAmount": "Cantidad por envase",
     "packUnit": "Unidad",
+    "noUnit": "Sin unidad",
     "productPage": "Página del producto",
     "invalidUrl": "Escribe una dirección web, como https://www.dirk.nl/…",
     "invalidPack": "Indica una cantidad y una unidad, o ninguna de las dos",
@@ -185,7 +181,6 @@
     "viewByStore": "Por tienda",
     "viewByRecipe": "Por receta",
     "listSettings": "Ajustes de la lista",
-    "emptyHint": "Añade artículos con el botón de abajo.",
     "addTitle": "Añadir compras",
     "editTitle": "Editar artículo",
     "store": "Tienda",

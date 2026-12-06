@@ -5,10 +5,12 @@ import { TRPCError } from "@trpc/server";
 import type { User } from "@norish/shared/contracts";
 import type { OperationId } from "@norish/shared/contracts/realtime/envelope";
 import { apiKeyRetryAfter } from "@norish/auth/api-key-rate-limit";
+import { CLIENT_IP_HEADERS, clientIpOf, PEER_ADDRESS_HEADER } from "@norish/auth/client-ip";
 import { readSessionPrincipal, verifySessionPrincipal } from "@norish/auth/session";
 import { getHouseholdForUser } from "@norish/db";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { isOperationId } from "@norish/shared/lib/operation-helpers";
+import { HOUSEHOLD_HEADER } from "@norish/shared/lib/trpc-errors";
 
 /**
  * What the WebSocket upgrade leaves on the request for `createWsContext`.
@@ -40,17 +42,25 @@ export type Context = {
    * WebSocket path carries subscriptions alone, so it never has one.
    */
   operationId?: OperationId | null;
+  /** The household an app's write was made for (HTTP only); none for REST and API-key clients. */
+  writeHousehold?: string | null;
+  /** The client's IP through `TRUSTED_PROXIES`, what a Demo Instance counts by. */
+  clientIp?: string | null;
 };
 
 export async function createHttpContextFromHeaders(
   headers: Headers,
   operationId: OperationId | null
 ): Promise<Context> {
+  const writeHousehold = headers.get(HOUSEHOLD_HEADER);
+  const clientIp = clientIpOf(headers);
   const anonymous: Context = {
     user: null,
     household: null,
     connectionId: null,
     operationId,
+    writeHousehold,
+    clientIp,
   };
 
   try {
@@ -91,7 +101,7 @@ export async function createHttpContextFromHeaders(
         }
       : null;
 
-    return { user, household, connectionId: null, operationId };
+    return { user, household, connectionId: null, operationId, writeHousehold, clientIp };
   } catch (error) {
     // "Slow down" must not read as "your key was revoked" (#670).
     if (apiKeyRetryAfter(error)) {
@@ -131,10 +141,20 @@ export async function createContext(opts: FetchCreateContextFnOptions): Promise<
  */
 export async function createWsContext(opts: CreateWSSContextFnOptions): Promise<Context> {
   const { req } = opts;
+  const headers = new Headers();
+
+  for (const name of CLIENT_IP_HEADERS) {
+    const value = req.headers[name];
+
+    if (typeof value === "string") headers.set(name, value);
+  }
+  // The upgrade skips the HTTP handler, so the peer is written here over any client value.
+  headers.set(PEER_ADDRESS_HEADER, req.socket.remoteAddress ?? "");
 
   return {
     user: req.realtimeIdentity ?? null,
     household: null,
     connectionId: req.connectionId ?? null,
+    clientIp: clientIpOf(headers),
   };
 }

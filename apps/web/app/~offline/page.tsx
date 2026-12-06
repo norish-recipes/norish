@@ -1,4 +1,5 @@
 import { OfflineBootstrap } from "@/app/~offline/offline-bootstrap";
+import { CalendarScreen } from "@/features/calendar/calendar-screen";
 import { GroceriesRoot } from "@/features/groceries/groceries-root";
 import { LibraryRoot } from "@/features/library/library-root";
 import RecipeSkeleton from "@/features/recipes/components/skeleton/recipe-skeleton";
@@ -20,6 +21,7 @@ import { RecipeScreen } from "@/features/recipes/recipe-screen";
 export default function OfflineFallbackPage() {
   return (
     <OfflineBootstrap
+      calendar={<CalendarScreen />}
       groceries={<GroceriesRoot />}
       library={LibraryRoot}
       recipe={RecipeScreen}

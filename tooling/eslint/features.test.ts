@@ -5,7 +5,12 @@ import { Linter } from "eslint";
 import tseslint from "typescript-eslint";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { restrictDomains, restrictFeatures, restrictTRPC } from "./features.ts";
+import {
+  restrictDomains,
+  restrictFeatures,
+  restrictIngredientParser,
+  restrictTRPC,
+} from "./features.ts";
 
 const root = mkdtempSync(path.join(tmpdir(), "features-rule-"));
 
@@ -155,5 +160,38 @@ describe("restrictTRPC", () => {
 
   it("lets a named exception import them", () => {
     expect(at("lib/bridge.ts", from("{ useTRPC }"))).toEqual([]);
+  });
+});
+
+describe("restrictIngredientParser", () => {
+  const cwd = path.join(root, "parser");
+  // Assembled, so the workspace import check doesn't read the fixtures as this file's imports.
+  const parser = `${"parse-ingredient"}`;
+  const at = (code: string) =>
+    new Linter({ cwd })
+      .verify(code, restrictIngredientParser, path.join(cwd, "lib/lines.ts"))
+      .map(({ ruleId, severity }) => `${ruleId} ${severity}`);
+
+  it("is an error to import it, by name or deep path", () => {
+    expect(at(`import x from "${parser}";\nexport default x;\n`)).toEqual([
+      "ingredients/no-restricted-imports 2",
+    ]);
+    expect(at(`import x from "${parser}/dist/index.js";\nexport default x;\n`)).toEqual([
+      "ingredients/no-restricted-imports 2",
+    ]);
+  });
+
+  it("is an error to require or import() it", () => {
+    expect(at(`require("${parser}");\nimport("${parser}/dist/index.js");\n`)).toEqual([
+      "ingredients/no-restricted-syntax 2",
+      "ingredients/no-restricted-syntax 2",
+    ]);
+  });
+
+  it("leaves other packages and the module alone", () => {
+    expect(at(`import x from "${parser}-extra";\nexport default x;\n`)).toEqual([]);
+    expect(at(`import x from "@norish/shared/lib/ingredient-line";\nexport default x;\n`)).toEqual(
+      []
+    );
   });
 });

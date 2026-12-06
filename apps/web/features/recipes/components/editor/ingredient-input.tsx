@@ -1,32 +1,26 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
 import { IngredientIcon } from "@/components/ingredients/ingredient-icon";
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/16/solid";
 import { Button } from "@heroui/react";
 import { Reorder, useDragControls } from "motion/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import type { IngredientRow, LineMoves, ParsedIngredient } from "@norish/shared-react/recipes";
 import type { MeasurementSystem } from "@norish/shared/contracts";
-import { useUnitsQuery } from "@norish/shared-react/config";
 import { useFoodsByName, useIngredientIcons } from "@norish/shared-react/ingredients";
 import {
   createIngredientRow,
   hasIngredientContent,
   inDraggedOrder,
-  ingredientRowsToLines,
-  lineMoves,
   normalizeIngredientRows,
-  parseIngredientRow,
   removeIngredientRow,
   rowNumbers,
   rowsAfterLeaving,
-  seedIngredientRows,
   typeIngredientRow,
+  useIngredientRows,
 } from "@norish/shared-react/recipes";
-import { debounce } from "@norish/shared/lib/helpers";
-import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 
 import SmartTextInput from "./smart-text-input";
 
@@ -48,43 +42,21 @@ export default function IngredientInput({
   onSystemDetected: _onSystemDetected,
   onLinesMoved,
 }: IngredientInputProps) {
-  const { units } = useUnitsQuery();
   const t = useTranslations("recipes.ingredientInput");
-  const [items, setItems] = useState<IngredientRow[]>(() => seedIngredientRows(ingredients));
-  const [seededLength, setSeededLength] = useState(ingredients.length);
+  const {
+    rows: items,
+    setRows: setItems,
+    commit,
+    foodNames,
+  } = useIngredientRows({ ingredients, systemUsed, locale: useLocale(), onChange, onLinesMoved });
   const textareasRef = useRef<(HTMLTextAreaElement | null)[]>([]);
   const dragConstraintsRef = useRef<HTMLUListElement>(null);
 
-  // Seeds the editor once when the ingredients load; a later change to them
-  // must not overwrite what is being typed.
-  if (ingredients.length !== seededLength) {
-    setSeededLength(ingredients.length);
-    const first = items[0];
-
-    if (first && ingredients.length > 0 && items.length === 1 && first.text === "") {
-      setItems(seedIngredientRows(ingredients));
-    }
-  }
-  const flushParse = (updatedItems: IngredientRow[]) => {
-    onChange(ingredientRowsToLines(updatedItems, units, systemUsed));
-  };
-  const debouncedParse = (updatedItems: IngredientRow[]) => {
-    const doUpdate = debounce(flushParse, 300);
-    doUpdate(updatedItems);
-  };
-  // The rows after a reorder or a removal, reporting where each line went.
-  const moveRows = (updated: IngredientRow[]) => {
-    const moves = lineMoves(items, updated);
-
-    setItems(updated);
-    if (moves) onLinesMoved?.(moves);
-  };
   const handleInputChange = (index: number, value: string) => {
     const updated = typeIngredientRow(items, index, value);
 
     if (updated === items) return;
-    setItems(updated);
-    debouncedParse(updated);
+    commit(updated);
   };
   const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -94,6 +66,7 @@ export default function IngredientInput({
         textareasRef.current[index + 1]?.focus();
       } else {
         const updated = [...items, createIngredientRow("")];
+
         setItems(updated);
         setTimeout(() => {
           textareasRef.current[items.length]?.focus();
@@ -102,8 +75,8 @@ export default function IngredientInput({
     } else if (e.key === "Backspace" && !items[index]?.text && index > 0) {
       e.preventDefault();
       const updated = items.filter((_, i) => i !== index);
-      moveRows(updated);
-      debouncedParse(updated);
+
+      commit(updated);
       setTimeout(() => {
         textareasRef.current[index - 1]?.focus();
       }, 0);
@@ -112,29 +85,16 @@ export default function IngredientInput({
   const handleBlur = (index: number) => {
     const updated = rowsAfterLeaving(items, index, hasIngredientContent);
 
-    if (updated !== items) moveRows(updated);
-    // Leaving the field commits the pending parse immediately, so a submit
-    // inside the debounce window cannot lose what was just typed.
-    flushParse(updated);
+    if (updated !== items) commit(updated);
   };
   const handleRemove = (index: number) => {
-    const updated = removeIngredientRow(items, index);
-
-    moveRows(updated);
-    debouncedParse(updated);
+    commit(removeIngredientRow(items, index));
   };
   const handleReorder = (newOrder: IngredientRow[]) => {
-    const normalized = normalizeIngredientRows(inDraggedOrder(newOrder, items));
-    moveRows(normalized);
-    debouncedParse(normalized);
+    commit(normalizeIngredientRows(inDraggedOrder(newOrder, items)));
   };
 
-  // The food each row names, read as Save will read it, for the row's icon.
-  const foodNames = items.map((item, index) => {
-    const name = parseIngredientRow(item, index, units, systemUsed)?.ingredientName ?? "";
-
-    return namesNoFood(name) ? "" : name;
-  });
+  // The food each row names, for the row's icon.
   const foods = useFoodsByName(foodNames);
 
   useIngredientIcons([...foods.values()]);

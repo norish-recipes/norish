@@ -26,7 +26,7 @@ vi.mock("@norish/shared-react/groceries", () => ({
   usePantryField: () => ({ draft: "oil", setDraft: vi.fn(), typed: "oil", canAdd: true, keep }),
   usePantryQuery: () => ({ items: [], isRead: true, isUnavailable: false }),
   usePantrySuggestions: () => ({ suggestions: [] }),
-  usePutOnTheList: () => vi.fn(),
+  usePutOnTheList: () => ({ put: vi.fn() }),
 }));
 
 const { usePantryScreen } = await import("../hooks/use-pantry-screen");

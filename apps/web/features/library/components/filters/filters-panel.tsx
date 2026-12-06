@@ -4,6 +4,7 @@ import { useState } from "react";
 import Panel from "@/components/Panel/Panel";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
 import { ChipButton } from "@/components/shared/chip-button";
+import { Section } from "@/components/shared/section";
 import { ChipSkeleton } from "@/features/library/components/skeleton";
 import { useCategoryLabel } from "@/lib/category-display";
 import {
@@ -20,7 +21,7 @@ import { useTranslations } from "next-intl";
 
 import type { FilterMode } from "@norish/shared/contracts";
 import { useCategoriesQuery, useTagsQuery } from "@norish/shared-react/config";
-import { useHiddenItemVisibility } from "@norish/shared-react/reader";
+import { useFromChoices, useHiddenItemVisibility } from "@norish/shared-react/reader";
 import { COOKING_TIME_OPTIONS, useFiltersDraft } from "@norish/shared-react/recipes";
 import StarRating from "@norish/ui/star-rating";
 
@@ -91,12 +92,14 @@ function FiltersContent({ onOpenChange }: Omit<FiltersPanelProps, "open">) {
     draft,
     update,
     toggleTag,
+    toggleFrom,
     toggleCategory,
     toggleCookingTime,
     decideSortOrder,
     reset,
     apply,
   } = useFiltersDraft();
+  const fromChoices = useFromChoices();
   const { categories: householdCategories } = useCategoriesQuery();
   const categoryLabel = useCategoryLabel();
   // A stored filter stays visible, so it can be cleared, even once the list drops it.
@@ -114,38 +117,29 @@ function FiltersContent({ onOpenChange }: Omit<FiltersPanelProps, "open">) {
 
   return (
     <>
-      <Panel.Body className="gap-6">
+      <Panel.Body sections>
         {/* Search */}
-        <section>
-          <h3 className="text-muted mb-2 text-[11px] font-medium tracking-wide uppercase">
-            {t("search")}
-          </h3>
+        <Section placement="panel" title={t("search")}>
           <FilterSearchInput
             placeholder={tRecipes("searchRecipesPlaceholder")}
             value={draft.rawInput}
             onChange={(rawInput) => update({ rawInput })}
           />
-        </section>
+        </Section>
 
         {/* Search in — which fields a search looks at. It sits beside the
             other filters rather than under the page's search bar, and lands
             with this panel's Apply like everything else here. */}
-        <section>
-          <h3 className="text-muted mb-2 text-[11px] font-medium tracking-wide uppercase">
-            {t("searchIn")}
-          </h3>
+        <Section placement="panel" title={t("searchIn")}>
           <SearchFieldToggles
             itemClassName="h-9 px-3 text-xs"
             value={draft.searchFields}
             onChange={(searchFields) => update({ searchFields })}
           />
-        </section>
+        </Section>
 
         {/* Sort */}
-        <section>
-          <h3 className="text-muted mb-2 text-[11px] font-medium tracking-wide uppercase">
-            {t("sort")}
-          </h3>
+        <Section placement="panel" title={t("sort")}>
           <div className="flex gap-2">
             {[
               {
@@ -189,13 +183,10 @@ function FiltersContent({ onOpenChange }: Omit<FiltersPanelProps, "open">) {
               );
             })}
           </div>
-        </section>
+        </Section>
 
         {/* Mode */}
-        <section>
-          <h3 className="text-muted mb-2 text-[11px] font-medium tracking-wide uppercase">
-            {t("mode")}
-          </h3>
+        <Section placement="panel" title={t("mode")}>
           <div className="flex gap-2">
             {[
               {
@@ -223,14 +214,11 @@ function FiltersContent({ onOpenChange }: Omit<FiltersPanelProps, "open">) {
               );
             })}
           </div>
-        </section>
+        </Section>
 
         {/* Favorites & Rating */}
         {(showFavorites || showRatings) && (
-          <section>
-            <h3 className="text-muted mb-2 text-[11px] font-medium tracking-wide uppercase">
-              {t("favoritesAndRating")}
-            </h3>
+          <Section placement="panel" title={t("favoritesAndRating")}>
             <div className="flex items-center gap-4">
               {showFavorites && (
                 <Button
@@ -254,14 +242,11 @@ function FiltersContent({ onOpenChange }: Omit<FiltersPanelProps, "open">) {
                 />
               )}
             </div>
-          </section>
+          </Section>
         )}
 
         {/* Pantry */}
-        <section>
-          <h3 className="text-muted mb-2 text-[11px] font-medium tracking-wide uppercase">
-            {t("pantry")}
-          </h3>
+        <Section placement="panel" title={t("pantry")}>
           <Button
             aria-pressed={draft.showPantryOnly}
             className="h-9 min-w-16 rounded-full px-3 text-xs"
@@ -272,13 +257,10 @@ function FiltersContent({ onOpenChange }: Omit<FiltersPanelProps, "open">) {
             <ArchiveBoxIcon className="size-3.5" />
             {t("pantryOnly")}
           </Button>
-        </section>
+        </Section>
 
         {/* Cooking time */}
-        <section>
-          <h3 className="text-muted mb-2 text-[11px] font-medium tracking-wide uppercase">
-            {t("cookingTime")}
-          </h3>
+        <Section placement="panel" title={t("cookingTime")}>
           <div className="flex flex-wrap gap-2">
             {COOKING_TIME_OPTIONS.map(({ value, labelKey }) => {
               const active = draft.maxCookingTime === value;
@@ -296,13 +278,34 @@ function FiltersContent({ onOpenChange }: Omit<FiltersPanelProps, "open">) {
               );
             })}
           </div>
-        </section>
+        </Section>
+
+        {/* From: whose recipes, while another household shares its own (ADR-0045). */}
+        {fromChoices.length > 0 && (
+          <Section placement="panel" title={t("from")}>
+            <div className="flex flex-wrap gap-1">
+              {fromChoices.map((household) => {
+                const active = draft.from.includes(household.id);
+
+                return (
+                  <ChipButton
+                    key={household.id}
+                    aria-pressed={active}
+                    className="h-7 cursor-pointer px-2 text-[11px]"
+                    color={active ? "accent" : "default"}
+                    variant={active ? "primary" : "tertiary"}
+                    onClick={() => toggleFrom(household.id)}
+                  >
+                    {household.name}
+                  </ChipButton>
+                );
+              })}
+            </div>
+          </Section>
+        )}
 
         {/* Categories */}
-        <section>
-          <h3 className="text-muted mb-2 text-[11px] font-medium tracking-wide uppercase">
-            {t("categories")}
-          </h3>
+        <Section placement="panel" title={t("categories")}>
           <div className="flex flex-wrap gap-1">
             {categoryOptions.map((category) => {
               const active = draft.categories.includes(category);
@@ -321,15 +324,11 @@ function FiltersContent({ onOpenChange }: Omit<FiltersPanelProps, "open">) {
               );
             })}
           </div>
-        </section>
+        </Section>
 
         {/* Tags */}
-        <section>
-          <h3 className="text-muted mb-3 text-xs font-medium tracking-wide uppercase">
-            {t("tags")}
-          </h3>
-
-          <div className="relative mb-3">
+        <Section placement="panel" title={t("tags")}>
+          <div className="relative">
             <FilterSearchInput
               compact
               placeholder={t("searchTags")}
@@ -362,14 +361,17 @@ function FiltersContent({ onOpenChange }: Omit<FiltersPanelProps, "open">) {
                 })}
             </div>
           )}
-        </section>
+        </Section>
       </Panel.Body>
 
       <Panel.Footer>
-        <ActionButtonGroup>
-          <ActionButton action="reset" onPress={handleReset}>
-            {tActions("reset")}
-          </ActionButton>
+        <ActionButtonGroup
+          start={
+            <ActionButton action="reset" onPress={handleReset}>
+              {tActions("reset")}
+            </ActionButton>
+          }
+        >
           <ActionButton action="apply" onPress={handleApply}>
             {tActions("apply")}
           </ActionButton>

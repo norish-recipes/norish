@@ -1,15 +1,20 @@
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { AnimatedNumber } from "@/components/animated-number";
+import { SharedFromMark } from "@/components/household-mark";
+import { Ionicons } from "@/components/icon";
 import { useCategoryLabel } from "@/hooks/use-category-label";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { plainText } from "@/lib/plain-text";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
 import type { FullRecipeDTO } from "@norish/shared/contracts";
-import { useActiveAllergies, useHiddenItemVisibility } from "@norish/shared-react/reader";
+import {
+  useActiveAllergies,
+  useHiddenItemVisibility,
+  useRights,
+} from "@norish/shared-react/reader";
 import {
   formatServings,
   recipeCardFacts,
@@ -114,7 +119,7 @@ export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
   const servings = usePageServings();
   const { allergies } = useActiveAllergies();
   const { showNutrition } = useHiddenItemVisibility();
-  const workedOut = useWorkedOutNutrition(recipe);
+  const { nutrition: workedOut } = useWorkedOutNutrition(recipe);
   const tint = useTint();
   const calories = useTokenColor("nutrition-calories");
   const facts = recipeCardFacts(recipe, allergies);
@@ -123,6 +128,7 @@ export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
   const plainTags = facts.tagNames.filter((tag) => !isAllergenTag(tag, facts.allergySet));
   const allergens = facts.tagNames.filter((tag) => isAllergenTag(tag, facts.allergySet));
   const shown = [...categories, ...tagsBesideCategories(plainTags, recipe.categories)].join(", ");
+  const { sharedFrom } = useRights().of(recipe);
 
   const glance = [
     recipe.totalMinutes || facts.timeLabel
@@ -152,6 +158,7 @@ export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
 
   return (
     <View className="items-center gap-3.5 px-5 pt-1">
+      {sharedFrom ? <SharedFromMark inline household={sharedFrom} /> : null}
       <Text
         accessibilityRole="header"
         className="text-foreground text-center text-[32px] leading-[38px] font-semibold tracking-[-0.7px]"

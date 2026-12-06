@@ -15,6 +15,7 @@ import {
   createTestWrapper,
   fakePlatformAdapter,
 } from "@norish/shared-react/platform/testing";
+import { GroceryDeleteSchema } from "@norish/shared/contracts/zod";
 
 import type { OutboxEntry } from "../../offline/outbox-types";
 import { createOutboxStore } from "../../offline/outbox-store";
@@ -27,6 +28,8 @@ const sends = vi.hoisted(() => ({
   create: vi.fn(),
   toggle: vi.fn(),
   update: vi.fn(),
+  delete: vi.fn(),
+  clear: vi.fn(),
 }));
 
 const procedure = (mutationFn: (input: unknown) => unknown) => ({
@@ -41,29 +44,25 @@ vi.mock("../../trpc", () => ({
       create: procedure(sends.create),
       toggle: procedure(sends.toggle),
       update: procedure(sends.update),
-      delete: unused,
+      delete: procedure(sends.delete),
+      clear: procedure(sends.clear),
       createRecurring: unused,
       updateRecurring: unused,
       deleteRecurring: unused,
       detachRecurring: unused,
       checkRecurring: unused,
       markAllDone: unused,
-      deleteDone: unused,
       assignToStore: unused,
       reorderInStore: unused,
     },
   }),
 }));
 
-vi.mock("../../config", () => ({
-  useUnitsQuery: () => ({ units: { volumeUnits: [], weightUnits: [], defaultUnit: "piece" } }),
-}));
+vi.mock("../../config", async () => {
+  const { default: units } = await import("@norish/config/units.default.json");
 
-vi.mock("@norish/shared/lib/helpers", () => ({
-  parseIngredientWithDefaults: vi.fn((raw: string) => [
-    { description: raw.trim(), quantity: 1, unitOfMeasure: null },
-  ]),
-}));
+  return { useUnitsQuery: () => ({ units, isLoading: false, error: null }) };
+});
 
 type Answers = inferRouterOutputs<AppRouter>["groceries"];
 type Row = {
@@ -76,6 +75,9 @@ type Row = {
 type M = ReturnType<typeof useGroceriesMutations>;
 
 const OWNER = "u1";
+// Ids as the procedures' schema accepts them.
+const MILK = "00000000-0000-4000-8000-000000000001";
+const EGGS = "00000000-0000-4000-8000-000000000002";
 
 function serverOf(rows: Record<string, Row>) {
   const db = new Map(Object.entries(rows).map(([id, row]) => [id, { ...row }]));
@@ -85,6 +87,7 @@ function serverOf(rows: Record<string, Row>) {
 
     Object.assign(row, change, { version: row.version + 1 });
   };
+  const archived: Array<ReturnType<typeof GroceryDeleteSchema.parse>> = [];
   const client = {
     groceries: {
       create: {
@@ -111,6 +114,21 @@ function serverOf(rows: Record<string, Row>) {
           return { success: true, stale: current.length < input.groceries.length };
         },
       },
+      // Both read their input through the procedures' own schema, as the server does.
+      delete: {
+        mutate: async (input: unknown): Promise<Answers["delete"]> => {
+          for (const { id } of GroceryDeleteSchema.parse(input).groceries) db.delete(id);
+
+          return { success: true, stale: false };
+        },
+      },
+      clear: {
+        mutate: async (input: unknown): Promise<Answers["clear"]> => {
+          archived.push(GroceryDeleteSchema.parse(input));
+
+          return client.groceries.delete.mutate(input);
+        },
+      },
       update: {
         mutate: async (input: {
           groceryId: string;
@@ -126,7 +144,7 @@ function serverOf(rows: Record<string, Row>) {
     },
   };
 
-  return { db, client };
+  return { db, client, archived };
 }
 
 describe("grocery writes made offline, replayed", () => {
@@ -143,6 +161,7 @@ describe("grocery writes made offline, replayed", () => {
         await store.enqueue({
           id: `entry-${queued}`,
           ownerId: OWNER,
+          householdId: "h1",
           path: `groceries.${path}`,
           input: structuredClone(input),
           entityId: null,
@@ -155,8 +174,8 @@ describe("grocery writes made offline, replayed", () => {
   });
 
   const rows = (): Record<string, Row> => ({
-    milk: { name: "Milk", version: 1, isDone: false, storeId: null, sortOrder: 0 },
-    eggs: { name: "Eggs", version: 1, isDone: false, storeId: null, sortOrder: 1 },
+    [MILK]: { name: "Milk", version: 1, isDone: false, storeId: null, sortOrder: 0 },
+    [EGGS]: { name: "Eggs", version: 1, isDone: false, storeId: null, sortOrder: 1 },
   });
 
   async function offline(steps: Array<(m: M) => void>) {
@@ -186,12 +205,13 @@ describe("grocery writes made offline, replayed", () => {
     runReplayPass({
       store,
       ownerId: OWNER,
+      householdId: "h1",
       submit: (entry: OutboxEntry) => replayOutboxEntry(client, entry, "test-outbox"),
     });
 
-  const edit = (m: M) => m.updateGrocery("milk", "Oat milk");
+  const edit = (m: M) => m.updateGrocery(MILK, "Oat milk");
   const add = (m: M) => m.createGrocery("Bread");
-  const tickOther = (m: M) => m.toggleGroceries(["eggs"], true);
+  const tickOther = (m: M) => m.toggleGroceries([EGGS], true);
 
   it.each([
     ["add, then edit", [add, edit]],
@@ -203,18 +223,40 @@ describe("grocery writes made offline, replayed", () => {
     const pass = await replay(server.client);
 
     expect(pass).toMatchObject({ removed: steps.length, parked: 0, conflicted: [] });
-    expect(server.db.get("milk")).toMatchObject({ name: "Oat milk", version: 2, sortOrder: 1 });
+    expect(server.db.get(MILK)).toMatchObject({ name: "Oat milk", version: 2, sortOrder: 1 });
+  });
+
+  it("replays a queued bulk removal as a clear and a single delete as a delete", async () => {
+    await offline([(m) => m.clearGroceries([MILK]), (m) => m.deleteGroceries([EGGS])]);
+    const server = serverOf(rows());
+
+    const pass = await replay(server.client);
+
+    expect(pass).toMatchObject({ removed: 2, parked: 0, conflicted: [] });
+    expect(server.archived).toEqual([{ groceries: [{ id: MILK, version: 1 }] }]);
+    expect([server.db.has(MILK), server.db.has(EGGS)]).toEqual([false, false]);
+  });
+
+  it("replays a queued Delete done with its condition, for the server to check", async () => {
+    await offline([tickOther, (m) => m.clearDoneInStore(null)]);
+    const server = serverOf(rows());
+
+    await replay(server.client);
+
+    expect(server.archived).toEqual([
+      { groceries: [{ id: EGGS, version: 2 }], done: { storeId: null } },
+    ]);
   });
 
   it("parks an edit as Conflicted when another member changed the line meanwhile", async () => {
     await offline([edit]);
     const server = serverOf(rows());
 
-    server.db.get("milk")!.version = 2;
+    server.db.get(MILK)!.version = 2;
     const pass = await replay(server.client);
 
     expect(pass.conflicted.map((entry) => entry.path)).toEqual(["groceries.update"]);
-    expect(server.db.get("milk")?.name).toBe("Milk");
+    expect(server.db.get(MILK)?.name).toBe("Milk");
     expect((await store.forOwner(OWNER, "conflicted")).map((entry) => entry.path)).toEqual([
       "groceries.update",
     ]);

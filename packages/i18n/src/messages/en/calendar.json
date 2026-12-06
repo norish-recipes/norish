@@ -74,5 +74,11 @@
     "signIn": "Open Norish to sign in",
     "open": "Open Norish",
     "more": "+{count} more"
+  },
+  "plans": {
+    "label": "Plan",
+    "both": "Both plans",
+    "all": "All plans",
+    "withHousehold": "You and {name}"
   }
 }

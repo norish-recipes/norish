@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { SQL } from "drizzle-orm";
-import type { PgTable } from "drizzle-orm/pg-core";
-import { getTableName, inArray, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { and, eq, inArray, lt, notExists } from "drizzle-orm";
+import { alias, QueryBuilder } from "drizzle-orm/pg-core";
 import z from "zod";
 
-import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { DbTransaction } from "@norish/db/drizzle";
 import type { IngredientRef } from "@norish/db/repositories/ingredient-aliases";
 import type { MeasurementSystem } from "@norish/shared/contracts/dto/recipe";
@@ -13,30 +13,25 @@ import type {
   RecipeIngredientsDto,
 } from "@norish/shared/contracts/dto/recipe-ingredient";
 import type { LineJoin } from "@norish/shared/lib/line-foods";
-import defaultUnits from "@norish/config/units.default.json" with { type: "json" };
-import { ServerConfigKeys, UnitsConfigSchema } from "@norish/config/zod/server-config";
 import { dbLogger } from "@norish/db/logger";
-import { getConfig } from "@norish/db/repositories/server-config";
-import { recipeIngredientFoods, recipeIngredients } from "@norish/db/schema";
+import { getUnits } from "@norish/db/repositories/units";
+import { recipeIngredientFoods, recipeIngredients, recipes } from "@norish/db/schema";
 import {
   RecipeIngredientInputSchema,
   RecipeIngredientSelectWithNameSchema,
   RecipeIngredientsInsertBaseSchema,
 } from "@norish/shared/contracts/zod/recipe-ingredients";
+import { groupBy } from "@norish/shared/lib/group-by";
+import { rangeTop, storedUnit } from "@norish/shared/lib/ingredient-line";
 import { lineNamesNoFood } from "@norish/shared/lib/ingredient-text";
-import { normalizeUnit } from "@norish/shared/lib/unit-localization";
 
-export async function getUnitsForNormalization(): Promise<UnitsMap> {
-  const value = await getConfig<unknown>(ServerConfigKeys.UNITS);
-
-  const wrapped = UnitsConfigSchema.safeParse(value);
-
-  if (wrapped.success) {
-    return wrapped.data.units;
-  }
-
-  return defaultUnits as UnitsMap;
-}
+import { isAnyOf } from "./array-params";
+import { StaleLineHouseholdError } from "./constraint-violation";
+import {
+  assertOwnReferences,
+  ForeignHouseholdReferenceError,
+  lockRecipeHouseholdsTx,
+} from "./household-rows";
 
 /** The foods a line's text resolved to, in order, and how several go together. */
 export interface LineResolution {
@@ -75,16 +70,23 @@ export function resolvedRecipeLineValues(
   };
 }
 
-/**
- * Keeps each line's first food of `foods`, the line foods table under its own name or an alias.
- * The outer rows are named by that name, so no bare column binds to the subquery's own table.
- */
-export function isFirstLineFood(foods: PgTable = recipeIngredientFoods): SQL {
-  const outer = sql.identifier(getTableName(foods));
+const earlierFood = alias(recipeIngredientFoods, "earlier");
 
-  return sql`not exists (select 1 from ${recipeIngredientFoods} earlier
-    where earlier.recipe_ingredient_id = ${outer}.recipe_ingredient_id
-      and earlier.position < ${outer}.position)`;
+/** Keeps each line's first food of `foods`, the line foods table or an alias of it. */
+export function isFirstLineFood(
+  foods: { recipeIngredientId: AnyPgColumn; position: AnyPgColumn } = recipeIngredientFoods
+): SQL {
+  return notExists(
+    new QueryBuilder()
+      .select({ position: earlierFood.position })
+      .from(earlierFood)
+      .where(
+        and(
+          eq(earlierFood.recipeIngredientId, foods.recipeIngredientId),
+          lt(earlierFood.position, foods.position)
+        )
+      )
+  );
 }
 
 /** A recipe line and the aliases of its foods, in order. */
@@ -93,12 +95,16 @@ export interface LineFoods {
   aliasIds: readonly string[];
 }
 
-/** Write each line's foods in order, over the ones it had. */
+/**
+ * Write each line's foods in order, over the ones it had. A line resolved in a catalogue its recipe
+ * has left since (a leave or join committed first) is refused, to be resolved again.
+ */
 export async function writeRecipeLineFoodsTx(
   tx: DbTransaction,
   lines: readonly LineFoods[]
 ): Promise<void> {
   if (lines.length === 0) return;
+  await assertLinesFitRecipesTx(tx, lines);
 
   await tx.delete(recipeIngredientFoods).where(
     inArray(
@@ -118,10 +124,72 @@ export async function writeRecipeLineFoodsTx(
   if (rows.length > 0) await tx.insert(recipeIngredientFoods).values(rows);
 }
 
+/** A stored line's amount, upper amount and unit, as read for an update. */
+export interface StoredLineAmount {
+  id: string;
+  amount: string | null;
+  amountMax: string | null;
+  unit: string | null;
+}
+
+/** The upper amount to store: the one sent, or, from a client older than ranges that leaves it
+ * out, the stored one while the line's amount and unit stay as stored. Only above `amount`. */
+export function amountMaxToStore(
+  amount: number | null,
+  unit: string | null,
+  sent: number | null | undefined,
+  stored: StoredLineAmount | undefined
+): number | null {
+  const kept =
+    sent !== undefined
+      ? sent
+      : stored?.amountMax != null && Number(stored.amount) === amount && stored.unit === unit
+        ? Number(stored.amountMax)
+        : null;
+
+  return rangeTop(amount, kept);
+}
+
 /** A recipe line to insert, and the aliases of its foods, in order. */
 export interface NewRecipeLine {
   row: z.output<typeof RecipeIngredientsInsertBaseSchema>;
   aliasIds: readonly string[];
+}
+
+/** Every line's spellings are its recipe's household's or the seed's, read in the write's transaction. */
+async function assertLinesFitRecipesTx(tx: DbTransaction, lines: readonly LineFoods[]) {
+  const named = lines.filter((line) => line.aliasIds.length > 0);
+
+  if (named.length === 0) return;
+  const recipeHousehold = new Map(
+    (
+      await tx
+        .select({ id: recipeIngredients.id, householdId: recipes.householdId })
+        .from(recipeIngredients)
+        .innerJoin(recipes, eq(recipes.id, recipeIngredients.recipeId))
+        .where(
+          isAnyOf(
+            recipeIngredients.id,
+            named.map((line) => line.id),
+            "uuid"
+          )
+        )
+    ).map((row) => [row.id, row.householdId])
+  );
+  const byHousehold = groupBy(named, (line) => recipeHousehold.get(line.id) ?? "");
+
+  for (const [householdId, held] of byHousehold) {
+    if (!householdId) continue;
+    try {
+      await assertOwnReferences(
+        householdId,
+        { ingredientAliasIds: held.flatMap((line) => line.aliasIds) },
+        tx
+      );
+    } catch (error) {
+      throw error instanceof ForeignHouseholdReferenceError ? new StaleLineHouseholdError() : error;
+    }
+  }
 }
 
 /**
@@ -142,6 +210,7 @@ export async function insertRecipeLinesTx(
         ...row,
         id,
         amount: row.amount?.toString() ?? null,
+        amountMax: row.amountMax?.toString() ?? null,
         order: row.order.toString(),
       }))
     )
@@ -172,8 +241,11 @@ export async function attachIngredientsToRecipeByInputTx(
   }
   const items = parsedInput.data;
 
-  // Get units config for normalization
-  const units = await getUnitsForNormalization();
+  await lockRecipeHouseholdsTx(tx, {
+    recipeIds: [...new Set(items.flatMap((ri) => (ri.recipeId ? [ri.recipeId] : [])))],
+  });
+
+  const units = await getUnits();
 
   const lines = items.flatMap((ri) => {
     const line = resolvedRecipeLineValues(ri, resolutions);
@@ -187,7 +259,8 @@ export async function attachIngredientsToRecipeByInputTx(
           name: line.name,
           joined: line.joined,
           amount: ri.amount != null ? Number(ri.amount) : null,
-          unit: normalizeUnit(ri.unit ?? "", units), // ← Normalize unit to canonical ID
+          amountMax: rangeTop(ri.amount, ri.amountMax),
+          unit: storedUnit(ri.unit, units),
           order: ri.order,
           systemUsed: (ri.systemUsed as MeasurementSystem) || "metric",
         },
@@ -217,6 +290,7 @@ export async function attachIngredientsToRecipeByInputTx(
     ...ri,
     ingredientId: resolutions.get(ri.name)?.foods[0]?.ingredientId ?? null,
     amount: ri.amount != null ? Number(ri.amount) : null,
+    amountMax: ri.amountMax != null ? Number(ri.amountMax) : null,
     ingredientName: ri.name,
     order: ri.order,
   }));

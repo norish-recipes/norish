@@ -9,9 +9,14 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
 import type { FullRecipeDTO } from "@norish/shared/contracts";
-import { resolveCookingModeSteps, useRecipeQuery } from "@norish/shared-react/recipes";
+import {
+  resolveCookingModeSteps,
+  sharedRecipeAsPage,
+  useRecipeQuery,
+} from "@norish/shared-react/recipes";
 
 import { MediaViewer } from "../components/media-viewer";
+import { useSharedLink } from "../hooks/use-shared-link";
 import { heroItems, imageItems } from "../utils/hero-items";
 
 function viewerItems(recipe: FullRecipeDTO, step: ViewerStep | undefined) {
@@ -29,14 +34,34 @@ function viewerItems(recipe: FullRecipeDTO, step: ViewerStep | undefined) {
   return imageItems(photos ?? []);
 }
 
-/** The viewer's route: the hero's items, or the photos of the step named by `step`, from `start`.
- * With nothing to show, a gone recipe or a step without photos, it leaves: it has no back swipe. */
+/** The viewer's route: the hero's items, or the photos of the step named by `step`, from `start`. */
 export function MediaViewerScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { recipe, isLoading } = useRecipeQuery(id);
+
+  return <RecipeMediaViewer isLoading={isLoading} recipe={recipe} />;
+}
+
+/** The viewer of a Share Link's recipe, read under its link. */
+export function SharedMediaViewerScreen() {
+  const { view, error, place, key } = useSharedLink();
+  const recipe = view && view.kind !== "cookbook" ? sharedRecipeAsPage(view.recipe, key) : null;
+
+  return <RecipeMediaViewer isLoading={place === "here" && !view && !error} recipe={recipe} />;
+}
+
+/** With nothing to show, a gone recipe or a step without photos, it leaves: it has no back swipe. */
+function RecipeMediaViewer({
+  recipe,
+  isLoading,
+}: {
+  recipe: FullRecipeDTO | null;
+  isLoading: boolean;
+}) {
   const intl = useIntl();
   const router = useRouter();
-  const { id, ...params } = useLocalSearchParams<ViewerParams & { id: string }>();
+  const params = useLocalSearchParams<ViewerParams>();
   const { start, step } = viewerParamsOf(params);
-  const { recipe, isLoading } = useRecipeQuery(id);
   const { top } = useSafeAreaInsets();
   const items = recipe ? viewerItems(recipe, step) : [];
   const empty = !isLoading && items.length === 0;

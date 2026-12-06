@@ -176,6 +176,15 @@ const MESSAGE_LOADERS: Record<LocaleCatalogCode, Partial<Record<MessageSection, 
     navbar: () => import("./messages/ar/navbar.json"),
     auth: () => import("./messages/ar/auth.json"),
   },
+  cs: {
+    common: () => import("./messages/cs/common.json"),
+    recipes: () => import("./messages/cs/recipes.json"),
+    groceries: () => import("./messages/cs/groceries.json"),
+    calendar: () => import("./messages/cs/calendar.json"),
+    settings: () => import("./messages/cs/settings.json"),
+    navbar: () => import("./messages/cs/navbar.json"),
+    auth: () => import("./messages/cs/auth.json"),
+  },
 };
 
 /** One section of a locale's catalogue, or null where the catalogue has none. */

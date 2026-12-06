@@ -39,12 +39,18 @@ const procedure = (mutationFn: (input: unknown) => unknown) => ({
   mutationOptions: (options?: object) => ({ ...options, mutationFn }),
 });
 
+// The Reader's household is not read yet, and no plan is shared with it.
+vi.mock("../../reader/use-permissions", () => ({
+  usePermissions: <T>(select: (permissions: { householdId: null; planSharers: [] }) => T) =>
+    select({ householdId: null, planSharers: [] }),
+}));
 vi.mock("../../trpc", () => ({
   useTRPC: () => ({
     recipes: {
       list: { pathKey: () => [["recipes", "list"]] },
       get: { queryKey: (input: { id: string }) => [["recipes", "get"], { input, type: "query" }] },
     },
+    permissions: { get: { queryKey: () => [["permissions", "get"], { type: "query" }] } },
     calendar: {
       listItems: {
         queryKey: (input?: { startISO: string; endISO: string }) =>
@@ -90,6 +96,7 @@ function serverOf(rows: Record<string, Row>, { deletedRecipes = new Set<string>(
     entries.forEach(([, row], index) => (row.sortOrder = index));
 
   const client = {
+    permissions: { get: { queryKey: () => [["permissions", "get"], { type: "query" }] } },
     calendar: {
       createItem: {
         mutate: vi.fn(
@@ -244,6 +251,7 @@ const rows = (): Record<string, Row> => ({
 const cached = (): PlannedItemFromQuery[] =>
   Object.entries(rows()).map(([id, row]) => ({
     id,
+    householdId: "h1",
     ...row,
     itemType: "note",
     recipeId: null,
@@ -258,9 +266,12 @@ const cached = (): PlannedItemFromQuery[] =>
 describe("plan writes made offline, replayed", () => {
   const store = createOutboxStore(createMemoryStorage().outbox);
   // Unreachable: the real link admits the write to the Outbox, then fails it as Queued.
-  const link = createOutboxLink({ store, owner: () => OWNER, replayHeaderValue: "test-outbox" })(
-    {} as never
-  );
+  const link = createOutboxLink({
+    store,
+    owner: () => OWNER,
+    household: () => "h1",
+    replayHeaderValue: "test-outbox",
+  })({} as never);
 
   beforeEach(async () => {
     for (const entry of await store.loadAll()) await store.remove(entry.seq);
@@ -282,6 +293,8 @@ describe("plan writes made offline, replayed", () => {
   /** Each step on the cache the last left; resolves to what the range then shows. */
   async function offline(steps: Array<(m: M, shown: PlannedItemFromQuery[]) => void>) {
     const queryClient = createTestQueryClient();
+    // The Reader's household is known, so its own entries may be written.
+    queryClient.setQueryData([["permissions", "get"], { type: "query" }], { householdId: "h1" });
     const shown = () => queryClient.getQueryData<PlannedItemFromQuery[]>(RANGE_KEY) ?? [];
 
     queryClient.setQueryData(RANGE_KEY, cached());
@@ -305,6 +318,7 @@ describe("plan writes made offline, replayed", () => {
     runReplayPass({
       store,
       ownerId: OWNER,
+      householdId: "h1",
       submit: (entry: OutboxEntry) => replayOutboxEntry(client, entry, "test-outbox"),
     });
 
@@ -464,10 +478,16 @@ describe("plan writes made offline, replayed", () => {
   });
 
   it("parks a move behind its refused create, never sending it", async () => {
-    await offline([(m) => m.planRecipe("2026-11-11", "Lunch", "gone-recipe")]);
-    const id = await plannedId();
-
-    await offline([(m) => m.moveItem(id, "2026-11-12", "Lunch")]);
+    // The move finds the plan where the create left it in the cache.
+    await offline([
+      (m) => m.planRecipe("2026-11-11", "Lunch", "gone-recipe"),
+      (m, shown) =>
+        m.moveItem(
+          shown.find((item) => item.recipeId === "gone-recipe")!.id,
+          "2026-11-12",
+          "Lunch"
+        ),
+    ]);
     const server = serverOf(rows(), { deletedRecipes: new Set(["gone-recipe"]) });
 
     expect(await replay(server.client)).toMatchObject({ removed: 0, parked: 2, conflicted: [] });

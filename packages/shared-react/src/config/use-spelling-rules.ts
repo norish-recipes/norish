@@ -16,3 +16,11 @@ export function useSpellingRules(): SpellingRules {
 
   return useMemo(() => spellingRules(units, words ?? DEFAULT_INGREDIENT_WORDS), [units, words]);
 }
+
+/** The rules once the server's ingredient words have arrived, null before: where text shows only what is known. */
+export function useLoadedSpellingRules(): SpellingRules | null {
+  const { units } = useUnitsQuery();
+  const { words } = useIngredientWordsQuery();
+
+  return useMemo(() => (words ? spellingRules(units, words) : null), [units, words]);
+}

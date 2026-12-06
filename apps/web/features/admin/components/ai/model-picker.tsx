@@ -1,5 +1,6 @@
 "use client";
 
+import { ComboBoxPopover, ComboBoxTrigger } from "@/components/shared/combo-box";
 import { ComboBox, Description, Input, Label, ListBox } from "@heroui/react";
 
 import type { ListingRefusal } from "./model-listing-empty-state";
@@ -45,10 +46,10 @@ export function ModelPicker({
       <Label>{label}</Label>
       <ComboBox.InputGroup>
         <Input placeholder={placeholder} variant="secondary" />
-        <ComboBox.Trigger />
+        <ComboBoxTrigger />
       </ComboBox.InputGroup>
       {description && <Description>{description}</Description>}
-      <ComboBox.Popover>
+      <ComboBoxPopover>
         <ListBox
           renderEmptyState={() => (
             <ModelListingEmptyState isLoading={isLoading} refusal={refusal} />
@@ -67,7 +68,7 @@ export function ModelPicker({
             </ListBox.Item>
           ))}
         </ListBox>
-      </ComboBox.Popover>
+      </ComboBoxPopover>
     </ComboBox>
   );
 }

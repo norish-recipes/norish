@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { CreatedGroceries } from "@norish/db";
 import type { DbTransaction } from "@norish/db/drizzle";
 import type { IngredientRef } from "@norish/db/repositories/ingredient-aliases";
@@ -9,29 +10,32 @@ import type {
   GroceryName,
 } from "@norish/shared-server/ingredients/groceries";
 import type { GroceryDto, GroceryUpdateDto } from "@norish/shared/contracts";
-import { assertHouseholdAccess } from "@norish/auth/permissions";
 import {
   assignGroceryToStore,
   createGroceries,
   deleteGroceryByIds,
   getGroceriesByIds,
-  getGroceryOwnerIds,
   getRecipeInfoForGroceries,
   GroceryCreateSchema,
   GroceryDeleteSchema,
   GroceryToggleSchema,
   GroceryUpdateBaseSchema,
-  listGroceriesByUsers,
+  listGroceriesByHousehold,
+  listGroceryNames,
   lockGroceryList,
+  ownGroceryIds,
   updateGroceries,
 } from "@norish/db";
 import { withTransaction } from "@norish/db/drizzle";
-import { listRecurringGroceriesByUsers } from "@norish/db/repositories/recurring-groceries";
+import {
+  listRecurringGroceriesByHousehold,
+  ownRecurringGroceryExists,
+} from "@norish/db/repositories/recurring-groceries";
 import {
   findBestIngredientStorePreference,
-  getStoreOwnerId,
   upsertIngredientStorePreference,
 } from "@norish/db/repositories/stores";
+import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import {
   groceryParts,
   ingredientColumns,
@@ -41,31 +45,67 @@ import { writeResolved } from "@norish/shared-server/ingredients/resolver";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { groceries } from "@norish/shared-server/realtime/groceries";
 import { AssignGroceryToStoreInputSchema } from "@norish/shared/contracts/zod";
+import { normalizeUnitForGrouping } from "@norish/shared/lib/grocery-grouping";
+import { mergeGroceryNames } from "@norish/shared/lib/grocery-names";
+import { parseEditedGroceryLine, storedUnit } from "@norish/shared/lib/ingredient-line";
 
 import { afterCommit } from "../../after-commit";
 import { noticeGroceries } from "../stores/pricing";
 import { assertStoreAccess } from "../stores/stores-helpers";
 
+export type GroceryProcedureContext = {
+  user: { id: string };
+  householdId: string;
+};
+
 /**
- * Remember the Store a member sent a grocery's Ingredient to, so the next
+ * Remember the Store a member sent a grocery's Ingredient to, so the household's next
  * line of that food goes there too. A line with no Ingredient yet (added
  * offline, or nameless), or sent to no Store, teaches nothing.
  */
 export async function rememberStorePreference(
+  householdId: string,
   userId: string,
   ingredientId: string | null | undefined,
   storeId: string | null | undefined
 ): Promise<void> {
   if (!ingredientId || !storeId) return;
-  await upsertIngredientStorePreference(userId, ingredientId, storeId);
+  await upsertIngredientStorePreference(householdId, userId, ingredientId, storeId);
   log.debug({ userId, ingredientId, storeId }, "Saved ingredient store preference");
 }
 
-export type GroceryProcedureContext = {
-  user: { id: string };
-  userIds: string[];
-  householdKey: string;
-};
+/** The ids among these that still exist, once every one is the household's own. */
+export async function groceriesOfHousehold(
+  ctx: Pick<GroceryProcedureContext, "householdId">,
+  groceryIds: string[]
+): Promise<Set<string>> {
+  return ownGroceryIds(ctx.householdId, groceryIds);
+}
+
+/** A grocery's edited text, read against its stored line; a text that reads as nothing is refused. */
+export async function parseEditedGrocery(
+  ctx: Pick<GroceryProcedureContext, "householdId">,
+  groceryId: string,
+  raw: string
+) {
+  const units = await getUnits();
+  const [stored] = await getGroceriesByIds([groceryId], ctx.householdId);
+  const parsed = parseEditedGroceryLine(raw, stored, units);
+
+  if (!parsed) throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid grocery data" });
+
+  return parsed;
+}
+
+/** A recurring grocery a procedure names is the household's own. */
+export async function assertRecurringAccess(
+  ctx: Pick<GroceryProcedureContext, "householdId">,
+  recurringGroceryId: string
+): Promise<void> {
+  if (!(await ownRecurringGroceryExists(ctx.householdId, recurringGroceryId))) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "Recurring grocery not found" });
+  }
+}
 
 type GroceryMergeCandidate = {
   id: string;
@@ -86,19 +126,21 @@ type GroceryMergeCandidate = {
  */
 export interface GroceryEdit {
   name: GroceryName;
+  /** The edited line's own recipe line: kept, so not checked again, even out of view. */
+  keptRecipeLine?: string | null;
   write: (ingredient: GroceryIngredientColumns, tx: DbTransaction) => Promise<GroceryDto | null>;
 }
 
 /** A split name's other foods, added as typed groceries with the edited line's amount and unit. */
 export function otherFoods(
   others: ReadonlyArray<{ name: string }>,
-  line: { quantity: number | null; unitOfMeasure: string | null },
+  line: { amount: number | null; unit: string | null },
   recipeIngredientId: string | null = null
 ): Array<z.infer<typeof GroceryCreateSchema>> {
   return others.map(({ name }) => ({
     name,
-    amount: line.quantity,
-    unit: line.unitOfMeasure,
+    amount: line.amount,
+    unit: line.unit,
     isDone: false,
     recipeIngredientId,
   }));
@@ -109,23 +151,31 @@ function normalizeForMerge(name: string | null): string {
   return (name ?? "").toLowerCase().trim();
 }
 
+/** The household's grocery names, listed and archived, most used first. */
+export async function listGroceryNamesData(ctx: GroceryProcedureContext) {
+  log.debug({ userId: ctx.user.id }, "Listing grocery names");
+
+  return mergeGroceryNames(await listGroceryNames(ctx.householdId));
+}
+
 export async function listGroceriesData(ctx: GroceryProcedureContext) {
   log.debug({ userId: ctx.user.id }, "Listing groceries");
 
   const [groceries, recurringGroceries] = await Promise.all([
-    listGroceriesByUsers(ctx.userIds),
-    listRecurringGroceriesByUsers(ctx.userIds),
+    listGroceriesByHousehold(ctx.householdId),
+    listRecurringGroceriesByHousehold(ctx.householdId),
   ]);
 
   const recipeIngredientIds = groceries
     .map((grocery) => grocery.recipeIngredientId)
     .filter((id): id is string => id !== null);
 
-  const recipeInfoMap = await getRecipeInfoForGroceries(recipeIngredientIds);
+  const recipeInfoMap = await getRecipeInfoForGroceries(recipeIngredientIds, ctx.householdId);
   const recipeMap: Record<string, { recipeId: string; recipeName: string }> = {};
 
-  for (const [key, value] of recipeInfoMap) {
-    recipeMap[key] = value;
+  // A line of a recipe only shared with the household names none.
+  for (const [key, { recipeId, recipeName, usable }] of recipeInfoMap) {
+    if (usable) recipeMap[key] = { recipeId, recipeName };
   }
 
   log.debug(
@@ -141,21 +191,30 @@ export async function listGroceriesData(ctx: GroceryProcedureContext) {
   return { groceries, recurringGroceries, recipeMap };
 }
 
-export async function createGroceriesData(
+/**
+ * Which adds merge into the open lines, read in `tx` under the list lock so no removal or toggle
+ * lands between the read and the write, and which are new lines under their resolved names.
+ */
+async function planAdds(
   ctx: GroceryProcedureContext,
-  input: Array<z.infer<typeof GroceryCreateSchema>>,
-  edit?: GroceryEdit
+  parts: Array<z.infer<typeof GroceryCreateSchema>>,
+  aliases: Array<IngredientRef | null>,
+  edit: GroceryEdit | undefined,
+  units: UnitsMap,
+  tx: DbTransaction
 ) {
   // An edit with no other foods has nothing to merge into.
   const existingGroceries =
-    input.length > 0 ? await listGroceriesByUsers(ctx.userIds, { includeDone: false }) : [];
+    parts.length > 0
+      ? await listGroceriesByHousehold(ctx.householdId, { includeDone: false }, tx)
+      : [];
   const existingByKey = new Map<string, GroceryMergeCandidate>();
 
   for (const grocery of existingGroceries) {
     const normalizedName = normalizeForMerge(grocery.name);
 
     // The grocery an edit renames is not merged into under the name it is losing.
-    if (normalizedName && !grocery.isDone && grocery.id !== edit?.name.groceryId) {
+    if (normalizedName && grocery.id !== edit?.name.groceryId) {
       const recipeKey = grocery.recipeIngredientId ?? "manual";
       const recurringKey = grocery.recurringGroceryId ?? "none";
       const key = `${normalizedName}|${recipeKey}|${recurringKey}`;
@@ -169,6 +228,7 @@ export async function createGroceriesData(
   const groceriesToCreate: Array<{
     id: string;
     groceries: {
+      householdId: string;
       userId: string;
       name: string | null;
       ingredientAliasId?: string | null;
@@ -186,15 +246,7 @@ export async function createGroceriesData(
     [];
   const returnIds: string[] = [];
 
-  // A Store the client files a grocery under is the household's own; the
-  // grocery is priced through it, and another household's Store is not a
-  // heading here.
-  const named = new Set(input.map((grocery) => grocery.storeId).filter((id): id is string => !!id));
-
-  for (const storeId of named) await assertStoreAccess(ctx, storeId);
-
-  // A Grocery names one food: a name whose words join foods is a grocery per food, merged alone.
-  for (const grocery of (await groceryParts(input)).flat()) {
+  for (const [index, grocery] of parts.entries()) {
     const normalizedName = normalizeForMerge(grocery.name);
     const recipeKey = grocery.recipeIngredientId ?? "manual";
     const recurringKey = grocery.recurringGroceryId ?? "none";
@@ -203,9 +255,12 @@ export async function createGroceriesData(
 
     const shouldMerge =
       existing &&
+      !existing.isDone &&
       existing.purchaseAmount == null &&
       grocery.purchaseAmount == null &&
-      (existing.unit === grocery.unit || (!existing.unit && !grocery.unit));
+      // An older row may still hold the word as typed ("EL" for "tablespoon").
+      normalizeUnitForGrouping(existing.unit, units) ===
+        normalizeUnitForGrouping(grocery.unit, units);
 
     if (shouldMerge && existing) {
       const existingAmount = existing.amount ?? 1;
@@ -213,12 +268,15 @@ export async function createGroceriesData(
       const mergedAmount = existingAmount + newAmount;
 
       const mergedStoreId = grocery.storeId ?? existing.storeId;
+      // A repeat of a line this batch creates adds to that line before it is inserted.
+      const pending = groceriesToCreate.find((created) => created.id === existing.id);
 
-      groceriesToUpdate.push({
-        id: existing.id,
-        amount: mergedAmount,
-        storeId: mergedStoreId,
-      });
+      if (pending) {
+        pending.groceries.amount = mergedAmount;
+        pending.groceries.storeId = mergedStoreId;
+      } else {
+        groceriesToUpdate.push({ id: existing.id, amount: mergedAmount, storeId: mergedStoreId });
+      }
       returnIds.push(existing.id);
       existingByKey.set(lookupKey!, {
         ...existing,
@@ -234,8 +292,12 @@ export async function createGroceriesData(
     groceriesToCreate.push({
       id,
       groceries: {
+        householdId: ctx.householdId,
         userId: ctx.user.id,
         name: grocery.name,
+        // Each new line's name is resolved to an Ingredient Alias, the way the
+        // household's recipe lines are (ADR-0037). A merged line keeps its own.
+        ...ingredientColumns(aliases[index]),
         unit: grocery.unit,
         amount: grocery.amount,
         purchaseAmount: grocery.purchaseAmount,
@@ -254,7 +316,7 @@ export async function createGroceriesData(
         unit: grocery.unit,
         amount: grocery.amount,
         purchaseAmount: grocery.purchaseAmount,
-        isDone: false,
+        isDone: grocery.isDone ?? false,
         recipeIngredientId: grocery.recipeIngredientId ?? null,
         recurringGroceryId: null,
         storeId,
@@ -263,65 +325,110 @@ export async function createGroceriesData(
     }
   }
 
-  // Each new line's name is resolved to an Ingredient Alias, the way the
-  // household's recipe lines are (ADR-0037). A merged line keeps its own.
-  const fileNewLines = async (aliases: Array<IngredientRef | null>) => {
-    for (const [index, { groceries: grocery }] of groceriesToCreate.entries()) {
-      const alias = aliases[index];
+  // A line added without a Store goes where the household sends its food.
+  for (const { groceries: grocery } of groceriesToCreate) {
+    if (!grocery.storeId && grocery.ingredientId && grocery.name) {
+      const match = await findBestIngredientStorePreference(
+        ctx.householdId,
+        { id: grocery.ingredientId, name: grocery.name },
+        tx
+      );
 
-      grocery.ingredientAliasId = alias?.aliasId ?? null;
-      grocery.ingredientId = alias?.ingredientId ?? null;
-
-      // A line added without a Store goes where the household sends its food.
-      if (!grocery.storeId && alias && grocery.name) {
-        const match = await findBestIngredientStorePreference(ctx.user.id, ctx.userIds, {
-          id: alias.ingredientId,
-          name: grocery.name,
-        });
-
-        grocery.storeId = match?.preference.storeId ?? null;
-      }
+      grocery.storeId = match?.preference.storeId ?? null;
     }
-  };
+  }
 
-  // One transaction writes the edit, the merges and the new lines, the list locked first.
+  return { groceriesToCreate, groceriesToUpdate, returnIds };
+}
+
+export async function createGroceriesData(
+  ctx: GroceryProcedureContext,
+  asked: Array<z.infer<typeof GroceryCreateSchema>>,
+  edit?: GroceryEdit
+) {
+  // A new line from a recipe only while the household may view it; else as if it were gone.
+  const fromRecipes = [
+    ...new Set(
+      asked.flatMap((g) =>
+        g.recipeIngredientId && g.recipeIngredientId !== edit?.keptRecipeLine
+          ? [g.recipeIngredientId]
+          : []
+      )
+    ),
+  ];
+  const lines = await getRecipeInfoForGroceries(fromRecipes, ctx.householdId);
+
+  if (fromRecipes.some((lineId) => !lines.has(lineId))) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "Recipe not found" });
+  }
+  const units = await getUnits();
+  // A line from a recipe only shared with the household lists as hand-added: no reference to it.
+  // Every unit is stored as its id ("EL" is "tablespoon").
+  const input = asked.map((g) => ({
+    ...g,
+    unit: storedUnit(g.unit, units),
+    ...(g.recipeIngredientId && lines.get(g.recipeIngredientId)?.usable === false
+      ? { recipeIngredientId: null }
+      : {}),
+  }));
+
+  // A Store the client files a grocery under is the household's own; the
+  // grocery is priced through it, and another household's Store is not a
+  // heading here.
+  const named = new Set(input.map((grocery) => grocery.storeId).filter((id): id is string => !!id));
+
+  for (const storeId of named) await assertStoreAccess(ctx, storeId);
+  // So is a recurring grocery it says the line repeats.
+  const repeating = new Set(input.flatMap((grocery) => grocery.recurringGroceryId ?? []));
+
+  for (const recurringGroceryId of repeating) await assertRecurringAccess(ctx, recurringGroceryId);
+
+  // A Grocery names one food: a name whose words join foods is a grocery per food, merged alone.
+  const parts = (await groceryParts(ctx.householdId, input)).flat();
+
+  // Each part is resolved before the list is locked, as any may become a new line (ADR-0037).
   const written = await writeResolved(
     () =>
-      resolveGroceryNames(
-        [
-          ...groceriesToCreate.map(({ groceries: grocery }) => grocery),
-          ...(edit ? [edit.name] : []),
-        ],
-        { userId: ctx.user.id }
-      ),
-    async (aliases) => {
-      await fileNewLines(aliases);
-
-      return await withTransaction(async (tx) => {
-        await lockGroceryList(tx, ctx.userIds);
+      resolveGroceryNames([...parts, ...(edit ? [edit.name] : [])], {
+        userId: ctx.user.id,
+        householdId: ctx.householdId,
+      }),
+    (aliases) =>
+      // One transaction writes the edit, the merges and the new lines, the list locked first.
+      withTransaction(async (tx) => {
+        await lockGroceryList(tx, ctx.householdId);
 
         // The edit's name was resolved last.
         const edited = edit && (await edit.write(ingredientColumns(aliases.at(-1)), tx));
         const noneMade: CreatedGroceries = { created: [], shifted: [] };
 
         // A stale edit wrote nothing, and its other foods are not written either.
-        if (edited === null) return { edited, merged: [], made: noneMade };
+        if (edited === null) return { edited, returnIds: [], merged: [], made: noneMade };
+
+        const { groceriesToCreate, groceriesToUpdate, returnIds } = await planAdds(
+          ctx,
+          parts,
+          aliases,
+          edit,
+          units,
+          tx
+        );
 
         return {
           edited,
+          returnIds,
           merged:
             groceriesToUpdate.length > 0
-              ? await updateGroceries(groceriesToUpdate, ctx.userIds, tx)
+              ? await updateGroceries(groceriesToUpdate, ctx.householdId, tx)
               : [],
           made:
             groceriesToCreate.length > 0
-              ? await createGroceries(groceriesToCreate, ctx.userIds, tx)
+              ? await createGroceries(groceriesToCreate, ctx.householdId, tx)
               : noneMade,
         };
-      });
-    }
+      })
   );
-  const { edited, merged, made } = written;
+  const { edited, returnIds, merged, made } = written;
   const editedRows = edited ? [edited] : [];
   let updatedGroceries: GroceryDto[] = [...editedRows, ...merged];
   const createdGroceries: GroceryDto[] = made.created;
@@ -336,7 +443,7 @@ export async function createGroceriesData(
       {
         changedGroceries: updatedGroceries,
       },
-      { householdKey: ctx.householdKey }
+      { householdId: ctx.householdId }
     );
   }
 
@@ -347,7 +454,7 @@ export async function createGroceriesData(
       {
         groceries: createdGroceries,
       },
-      { householdKey: ctx.householdKey }
+      { householdId: ctx.householdId }
     );
   }
 
@@ -366,7 +473,7 @@ export async function createGroceriesData(
       {
         changedGroceries: made.shifted,
       },
-      { householdKey: ctx.householdKey }
+      { householdId: ctx.householdId }
     );
   }
 
@@ -410,20 +517,18 @@ export async function toggleGroceriesData(
   log.debug({ userId: ctx.user.id, count: groceryIds.length, isDone }, "Toggling groceries");
 
   // A line another member deleted lost to an earlier write: it is left out and answers stale.
-  const ownerIds = await getGroceryOwnerIds(groceryIds);
+  const present = await groceriesOfHousehold(ctx, groceryIds);
 
-  if (rejectMissing && ownerIds.size !== groceryIds.length) {
+  if (rejectMissing && present.size !== groceryIds.length) {
     throw new TRPCError({ code: "NOT_FOUND", message: "Some groceries not found" });
   }
 
-  for (const ownerId of ownerIds.values()) {
-    await assertHouseholdAccess(ctx.user.id, ownerId);
-  }
+  const existingGroceries =
+    present.size > 0 ? await getGroceriesByIds([...present], ctx.householdId) : [];
 
-  const existingGroceries = ownerIds.size > 0 ? await getGroceriesByIds([...ownerIds.keys()]) : [];
-
+  // Only what a toggle changes: the row read back hides a recipe out of view, which stays stored.
   const updatedGroceries = existingGroceries.map((grocery) => ({
-    ...grocery,
+    id: grocery.id,
     version: versionById.get(grocery.id) ?? grocery.version,
     isDone,
   }));
@@ -436,7 +541,7 @@ export async function toggleGroceriesData(
 
   const updated =
     parsed.data.length > 0
-      ? await updateGroceries(parsed.data as GroceryUpdateDto[], ctx.userIds)
+      ? await updateGroceries(parsed.data as GroceryUpdateDto[], ctx.householdId)
       : [];
 
   if (updated.length !== groceryIds.length) {
@@ -455,7 +560,7 @@ export async function toggleGroceriesData(
       {
         reason: "Groceries were updated elsewhere",
       },
-      { householdKey: ctx.householdKey }
+      { householdId: ctx.householdId }
     );
   }
 
@@ -467,36 +572,35 @@ export async function toggleGroceriesData(
       {
         changedGroceries: updated,
       },
-      { householdKey: ctx.householdKey }
+      { householdId: ctx.householdId }
     );
   }
 
   return updated;
 }
 
+/** Deletes groceries; a bulk removal passes `remember` to keep them as Archived Groceries.
+ * Either way other members hear `deleted`. */
 export async function deleteGroceriesData(
   ctx: GroceryProcedureContext,
   input: z.infer<typeof GroceryDeleteSchema>,
-  { rejectMissing = false } = {}
+  { remember = false, rejectMissing = false } = {}
 ) {
   const groceryIds = input.groceries.map((grocery) => grocery.id);
 
   log.info({ userId: ctx.user.id, count: groceryIds.length }, "Deleting groceries");
 
   // A line already gone is a delete that already happened: it is skipped, not stale.
-  const ownerIds = await getGroceryOwnerIds(groceryIds);
+  const present = await groceriesOfHousehold(ctx, groceryIds);
 
-  if (rejectMissing && ownerIds.size !== groceryIds.length) {
+  if (rejectMissing && present.size !== groceryIds.length) {
     throw new TRPCError({ code: "NOT_FOUND", message: "Some groceries not found" });
   }
 
-  for (const ownerId of ownerIds.values()) {
-    await assertHouseholdAccess(ctx.user.id, ownerId);
-  }
-
   const result = await deleteGroceryByIds(
-    input.groceries.filter((grocery) => ownerIds.has(grocery.id)),
-    ctx.userIds
+    input.groceries.filter((grocery) => present.has(grocery.id)),
+    ctx.householdId,
+    { remember, doneIn: input.done }
   );
 
   if (result.staleIds.length > 0) {
@@ -509,7 +613,7 @@ export async function deleteGroceriesData(
       {
         reason: "Groceries were updated elsewhere",
       },
-      { householdKey: ctx.householdKey }
+      { householdId: ctx.householdId }
     );
   }
 
@@ -518,7 +622,7 @@ export async function deleteGroceriesData(
     void groceries.publish(
       "deleted",
       { groceryIds: result.deletedIds },
-      { householdKey: ctx.householdKey }
+      { householdId: ctx.householdId }
     );
   }
 
@@ -534,29 +638,16 @@ export async function assignGroceryToStoreData(
 
   log.debug({ userId: ctx.user.id, groceryId, storeId }, "Assigning grocery to store");
 
-  const [ownerIds, storeOwnerId] = await Promise.all([
-    getGroceryOwnerIds([groceryId]),
-    storeId ? getStoreOwnerId(storeId) : Promise.resolve(null),
-  ]);
-  const ownerId = ownerIds.get(groceryId);
+  // A line another member deleted lost to an earlier write: stale, as a changed version is.
+  const exists = (await groceriesOfHousehold(ctx, [groceryId])).has(groceryId);
 
-  if (rejectMissing && !ownerId) {
+  if (rejectMissing && !exists) {
     throw new TRPCError({ code: "NOT_FOUND", message: "Grocery not found" });
   }
+  if (storeId) await assertStoreAccess(ctx, storeId);
 
-  // A line another member deleted lost to an earlier write: stale, as a changed version is.
-  if (ownerId) await assertHouseholdAccess(ctx.user.id, ownerId);
-
-  if (storeId) {
-    if (!storeOwnerId) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "Store not found" });
-    }
-    await assertHouseholdAccess(ctx.user.id, storeOwnerId);
-  }
-
-  const [grocery] = ownerId ? await getGroceriesByIds([groceryId]) : [];
-  const updated = grocery
-    ? await assignGroceryToStore(groceryId, storeId, ctx.userIds, version)
+  const updated = exists
+    ? await assignGroceryToStore(groceryId, storeId, ctx.householdId, version)
     : null;
 
   if (!updated) {
@@ -569,7 +660,7 @@ export async function assignGroceryToStoreData(
       {
         reason: "Grocery was updated elsewhere",
       },
-      { householdKey: ctx.householdKey }
+      { householdId: ctx.householdId }
     );
 
     return null;
@@ -581,7 +672,9 @@ export async function assignGroceryToStoreData(
   // Store's answer was never about this one.
   await afterCommit(ctx, "pricing and remembering the Store", async () => {
     await noticeGroceries(ctx, [updated]);
-    if (savePreference) await rememberStorePreference(ctx.user.id, updated.ingredientId, storeId);
+    if (savePreference) {
+      await rememberStorePreference(ctx.householdId, ctx.user.id, updated.ingredientId, storeId);
+    }
   });
 
   void groceries.publish(
@@ -589,7 +682,7 @@ export async function assignGroceryToStoreData(
     {
       changedGroceries: [updated],
     },
-    { householdKey: ctx.householdKey }
+    { householdId: ctx.householdId }
   );
 
   return updated;

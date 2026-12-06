@@ -24,6 +24,9 @@ const subscriptionCallbacks: Record<string, ((data: unknown) => void) | undefine
 // Define query keys to match mock format
 const householdQueryKey = [["households", "get"], { type: "query" }];
 
+// What a share change rereads first: the Reader's permissions, with whoever shares recipes now.
+const permissionsRead = vi.hoisted(() => vi.fn(async () => null));
+
 vi.mock("../../trpc", () => ({
   useTRPC: () => ({
     households: {
@@ -90,6 +93,13 @@ vi.mock("../../trpc", () => ({
           return { enabled: true, subscribe: () => ({ unsubscribe: () => undefined }) };
         }),
       },
+      onRenamed: {
+        subscriptionOptions: vi.fn((_, options) => {
+          subscriptionCallbacks.onRenamed = options?.onData;
+
+          return { enabled: true, subscribe: () => ({ unsubscribe: () => undefined }) };
+        }),
+      },
       onAllergiesUpdated: {
         subscriptionOptions: vi.fn((_, options) => {
           subscriptionCallbacks.onAllergiesUpdated = options?.onData;
@@ -104,15 +114,54 @@ vi.mock("../../trpc", () => ({
           return { enabled: true, subscribe: () => ({ unsubscribe: () => undefined }) };
         }),
       },
+      onShareChanged: {
+        subscriptionOptions: vi.fn((_, options) => {
+          subscriptionCallbacks.onShareChanged = options?.onData;
+
+          return { enabled: true, subscribe: () => ({ unsubscribe: () => undefined }) };
+        }),
+      },
+      onSharedViewChanged: {
+        subscriptionOptions: vi.fn((_, options) => {
+          subscriptionCallbacks.onSharedViewChanged = options?.onData;
+
+          return { enabled: true, subscribe: () => ({ unsubscribe: () => undefined }) };
+        }),
+      },
+    },
+    householdShares: {
+      list: { queryKey: () => [["householdShares", "list"], { type: "query" }] },
     },
     recipes: {
+      pathKey: () => [["recipes"]],
       get: { pathKey: () => [["recipes", "get"]] },
     },
     calendar: {
+      pathKey: () => [["calendar"]],
       listRecipes: {
         queryKey: () => [["calendar", "listRecipes"], { type: "query" }],
       },
     },
+    permissions: {
+      get: {
+        queryKey: () => [["permissions", "get"], { type: "query" }],
+        queryOptions: () => ({
+          queryKey: [["permissions", "get"], { type: "query" }],
+          queryFn: permissionsRead,
+        }),
+      },
+    },
+    cookbooks: { pathKey: () => [["cookbooks"]] },
+    library: { pathKey: () => [["library"]] },
+    favorites: { pathKey: () => [["favorites"]] },
+    ratings: { pathKey: () => [["ratings"]] },
+    groceries: { pathKey: () => [["groceries"]] },
+    lists: { pathKey: () => [["lists"]] },
+    ingredients: { pathKey: () => [["ingredients"]] },
+    stores: { pathKey: () => [["stores"]] },
+    pantry: { pathKey: () => [["pantry"]] },
+    shareLinks: { getShared: { pathKey: () => [["shareLinks", "getShared"]] } },
+    config: { tags: { queryKey: () => [["config", "tags"], { type: "query" }] } },
     user: {
       get: {
         queryKey: () => [["user", "get"], { type: "query" }],
@@ -166,6 +215,14 @@ describe("useHouseholdSubscription", () => {
 
       // The hook should call useSubscription for each event type
       expect(useSubscription).toHaveBeenCalled();
+    });
+
+    it("reads the household on a screen that shows none, so a write can name it", async () => {
+      renderHook(() => useHouseholdSubscription(), { wrapper: readerWrapper(queryClient) });
+
+      await waitFor(() =>
+        expect(queryClient.getQueryData(householdQueryKey)).toEqual(createMockHouseholdData())
+      );
     });
   });
 
@@ -253,6 +310,29 @@ describe("useHouseholdSubscription", () => {
     });
   });
 
+  describe("onUserJoined in the admin's view", () => {
+    it("drops the join code the joiner used up", async () => {
+      queryClient.setQueryData(
+        householdQueryKey,
+        createMockHouseholdData(createMockHouseholdAdminSettings({ id: "h1" }), "current-user")
+      );
+
+      renderHook(() => useHouseholdSubscription(), { wrapper: readerWrapper(queryClient) });
+
+      act(() => {
+        subscriptionCallbacks.onUserJoined?.(
+          trackedEvent({ user: { id: "joiner", name: "Joiner", isAdmin: false, version: 1 } })
+        );
+      });
+
+      await waitFor(() =>
+        expect(queryClient.getQueryData(householdQueryKey)).toMatchObject({
+          household: { joinCode: null, joinCodeExpiresAt: null, users: expect.any(Array) },
+        })
+      );
+    });
+  });
+
   describe("onUserLeft handler", () => {
     it("removes user from household users list", async () => {
       const user1 = createMockHouseholdUser({ id: "user-1", name: "User 1", isAdmin: true });
@@ -307,6 +387,43 @@ describe("useHouseholdSubscription", () => {
         title: "common.household.removedTitle",
         description: "common.household.removedDescription",
       });
+    });
+  });
+
+  describe("a membership change", () => {
+    it("rereads what a member joining or leaving brings or takes", () => {
+      queryClient.setQueryData(householdQueryKey, createMockHouseholdData(null, "user-1"));
+      const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+
+      renderHook(() => useHouseholdSubscription(), { wrapper: readerWrapper(queryClient) });
+      for (const name of ["onUserJoined", "onUserLeft", "onMemberRemoved"]) {
+        invalidateSpy.mockClear();
+        act(() => {
+          subscriptionCallbacks[name]?.(
+            trackedEvent({ user: createMockHouseholdUser({ id: "u2" }), userId: "u2" })
+          );
+        });
+
+        for (const key of ["recipes", "calendar", "groceries", "lists", "ingredients", "pantry"]) {
+          expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: [[key]] });
+        }
+        // What a Share Link offers depends on who is in the household.
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: [["shareLinks", "getShared"]] });
+        expect(invalidateSpy).not.toHaveBeenCalledWith();
+      }
+    });
+
+    it("rereads everything once the Reader is in another household", () => {
+      const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+
+      renderHook(() => useHouseholdSubscription(), { wrapper: readerWrapper(queryClient) });
+      act(() => {
+        subscriptionCallbacks.onCreated?.(
+          trackedEvent({ household: createMockHouseholdSettings({ id: "h2" }) })
+        );
+      });
+
+      expect(invalidateSpy).toHaveBeenCalledWith();
     });
   });
 
@@ -390,6 +507,90 @@ describe("useHouseholdSubscription", () => {
   });
 
   describe("versioned household events", () => {
+    it("takes a rename's name and version", async () => {
+      queryClient.setQueryData(
+        householdQueryKey,
+        createMockHouseholdData(createMockHouseholdSettings({ id: "h-1", version: 1 }), "user-1")
+      );
+      renderHook(() => useHouseholdSubscription(), { wrapper: readerWrapper(queryClient) });
+
+      act(() => {
+        subscriptionCallbacks.onRenamed?.(
+          trackedEvent({ householdId: "h-1", name: "The Burrow", version: 2 })
+        );
+      });
+
+      await waitFor(() =>
+        expect(
+          queryClient.getQueryData<{ household: object }>(householdQueryKey)?.household
+        ).toMatchObject({ name: "The Burrow", version: 2 })
+      );
+    });
+
+    it.each([
+      ["an older version", { householdId: "h-1", name: "Old Name", version: 2 }],
+      ["another household", { householdId: "h-2", name: "Their Name", version: 9 }],
+    ])("ignores a rename from %s", (_case, payload) => {
+      queryClient.setQueryData(
+        householdQueryKey,
+        createMockHouseholdData(
+          createMockHouseholdSettings({ id: "h-1", name: "Ours", version: 3 }),
+          "user-1"
+        )
+      );
+      renderHook(() => useHouseholdSubscription(), { wrapper: readerWrapper(queryClient) });
+
+      act(() => {
+        subscriptionCallbacks.onRenamed?.(trackedEvent(payload));
+      });
+
+      expect(
+        queryClient.getQueryData<{ household: object }>(householdQueryKey)?.household
+      ).toMatchObject({ name: "Ours", version: 3 });
+    });
+
+    it.each([
+      ["rereads the shares on word from its own household", "h-1", true],
+      ["ignores word naming another household", "h-2", false],
+    ])("onShareChanged %s", (_case, householdId, reread) => {
+      const sharesKey = [["householdShares", "list"], { type: "query" }];
+
+      queryClient.setQueryData(
+        householdQueryKey,
+        createMockHouseholdData(createMockHouseholdSettings({ id: "h-1" }), "user-1")
+      );
+      queryClient.setQueryData(sharesKey, { given: [], received: [] });
+      renderHook(() => useHouseholdSubscription(), { wrapper: readerWrapper(queryClient) });
+
+      act(() => {
+        subscriptionCallbacks.onShareChanged?.(
+          trackedEvent({ householdId, shareId: "s-1", kind: "ended" })
+        );
+      });
+
+      expect(queryClient.getQueryState(sharesKey)?.isInvalidated).toBe(reread);
+      expect(permissionsRead).toHaveBeenCalledTimes(reread ? 1 : 0);
+      permissionsRead.mockClear();
+    });
+
+    it.each([
+      ["rereads the shared recipes and cookbooks on word naming its own household", "h-1", true],
+      ["ignores word naming another household", "h-2", false],
+    ])("onSharedViewChanged %s", (_case, householdId, reread) => {
+      queryClient.setQueryData(
+        householdQueryKey,
+        createMockHouseholdData(createMockHouseholdSettings({ id: "h-1" }), "user-1")
+      );
+      renderHook(() => useHouseholdSubscription(), { wrapper: readerWrapper(queryClient) });
+
+      act(() => {
+        subscriptionCallbacks.onSharedViewChanged?.(trackedEvent({ householdId }));
+      });
+
+      expect(permissionsRead).toHaveBeenCalledTimes(reread ? 1 : 0);
+      permissionsRead.mockClear();
+    });
+
     it("updates household version on join code regeneration", async () => {
       const initialHousehold = createMockHouseholdAdminSettings({ version: 1 });
       const initialData = createMockHouseholdData(initialHousehold, "current-user");

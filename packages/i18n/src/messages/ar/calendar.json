@@ -74,5 +74,11 @@
     "signIn": "افتح Norish لتسجيل الدخول",
     "open": "افتح Norish",
     "more": "+{count} أخرى"
+  },
+  "plans": {
+    "label": "الخطة",
+    "both": "كلتا الخطتين",
+    "all": "كل الخطط",
+    "withHousehold": "أنت و{name}"
   }
 }

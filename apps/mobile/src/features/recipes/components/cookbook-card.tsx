@@ -1,10 +1,11 @@
 import type { CardActions } from "@/hooks/use-card-actions";
 import React, { memo } from "react";
 import { Text, View } from "react-native";
+import { SharedFromMark } from "@/components/household-mark";
+import { Ionicons } from "@/components/icon";
 import { Pill } from "@/components/pill";
 import { PressTap } from "@/components/press-tap";
 import { cookbookRoute } from "@/lib/tab-routes";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
@@ -31,6 +32,10 @@ export const CookbookCard = memo(function CookbookCard({
   actions: CardActions;
 }) {
   const intl = useIntl();
+  // Another household's cookbook, marked where a recipe's heart would be.
+  const rights = actions.rights(cookbook);
+  const { sharedFrom } = rights;
+  const sharedMark = sharedFrom ? <SharedFromMark household={sharedFrom} /> : null;
   const router = useRouter();
   const [accent] = useThemeColor(["accent"] as const);
   const allergySet = allergenSet(allergies);
@@ -79,10 +84,7 @@ export const CookbookCard = memo(function CookbookCard({
     delete: () => actions.deleteCookbook(cookbook),
   };
   const { items, accessibilityProps } = useCardActionMenu(
-    cookbookMenuActions({
-      canEdit: actions.canEdit(cookbook),
-      canDelete: actions.canDelete(cookbook),
-    }),
+    cookbookMenuActions(rights),
     (key) => COOKBOOK_ACTION_DEFINITIONS[key],
     handlers
   );
@@ -102,7 +104,10 @@ export const CookbookCard = memo(function CookbookCard({
         <PressTap onPress={open}>
           {variant === "grid" ? (
             <View className="bg-surface border-border h-[286px] overflow-hidden rounded-3xl border">
-              <CookbookCover className="h-40 w-full" cookbook={cookbook} />
+              <View className="h-40 w-full">
+                <CookbookCover className="h-40 w-full" cookbook={cookbook} />
+                {sharedMark}
+              </View>
               <View className="min-h-0 flex-1 gap-0.5 px-3 pt-2.5 pb-3">
                 {title}
                 <Text className="text-muted text-xs" numberOfLines={1}>
@@ -113,7 +118,10 @@ export const CookbookCard = memo(function CookbookCard({
             </View>
           ) : (
             <View className="bg-surface h-[116px] flex-row overflow-hidden rounded-[20px]">
-              <CookbookCover className="h-[116px] w-[108px]" cookbook={cookbook} />
+              <View className="h-[116px] w-[108px]">
+                <CookbookCover className="h-[116px] w-[108px]" cookbook={cookbook} />
+                {sharedMark}
+              </View>
               <View className="min-w-0 flex-1 gap-[3px] px-3.5 py-3">
                 {title}
                 <Text className="text-muted text-sm" numberOfLines={1}>

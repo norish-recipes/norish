@@ -4,15 +4,17 @@
  * What a household member actually does: switches from the grocery list to
  * the Pantry, fills an empty one from the foods their recipes use, narrows
  * it, adds a catalogue food and a typed one; puts a kept food on the list,
- * sees it marked, and ticks it off in the shop; stops keeping a food from its
- * Ingredient panel; and, adding a recipe, teaches the Pantry a staple with
- * We keep this. The real Norish server, database, Valkey, tRPC and realtime
+ * sees it marked, and ticks it off in the shop; stops keeping a food, and takes one off
+ * the groceries, from its pantry panel; and, adding a recipe, teaches the Pantry a staple with
+ * Add to pantry. The real Norish server, database, Valkey, tRPC and realtime
  * are all in the path; nothing outbound is.
  */
+import { randomUUID } from "node:crypto";
 import type { Locator, Page, Request } from "@playwright/test";
 
 import type { AIE2EStack } from "./fixture";
 import { rowFor } from "../harness/groceries";
+import { callTrpc } from "../harness/trpc";
 import { seedRecipe } from "./cookbooks-support";
 import { expect, test } from "./fixture";
 import { resetCatalogueScenario } from "./ingredient-catalogue-support";
@@ -188,22 +190,108 @@ test("Put on the list files a grocery under its Store, and ticking it off is the
   ).toBeVisible();
 });
 
-test("a kept food's Ingredient panel takes it out of the Pantry with Save", async () => {
-  await keptRow("saffron").getByRole("button", { name: "saffron" }).click();
+/** A kept food's pantry panel, opened from its row. */
+async function openFood(name: string): Promise<Locator> {
+  await keptRow(name).getByRole("button", { name, exact: true }).click();
 
-  const panel = page.getByRole("dialog", { name: "saffron" });
-  const kept = panel.getByRole("switch", { name: "In your pantry" });
+  const panel = page.getByRole("dialog", { name });
 
-  await expect(kept).toBeChecked();
-  // The switch's input sits behind its control; the label is what takes the press.
-  await panel.getByText("In your pantry", { exact: true }).click();
-  await expect(kept).not.toBeChecked();
-  // The switch is part of the panel's draft: nothing changes until Save.
+  await expect(panel.getByTestId("pantry-food-panel")).toBeVisible();
+
+  return panel;
+}
+
+test("a kept food's panel takes it out of the Pantry with Remove and Save", async () => {
+  const panel = await openFood("saffron");
+  const row = panel.getByTestId("pantry-food-keep");
+
+  await expect(row).toContainText("In your pantry");
+  await expect(panel.getByTestId("pantry-food-save")).toBeDisabled();
+  await row.getByRole("button", { name: "Remove" }).click();
+  await expect(row).toContainText("Not in your pantry");
+  // Remove only changes the panel: nothing happens until Save.
   await expect.poll(() => readPantryNames(stack)).toEqual(["garlic", "olive oil", "saffron"]);
-  await panel.getByTestId("ingredient-save").click();
+  await panel.getByTestId("pantry-food-save").click();
   await expect.poll(() => readPantryNames(stack)).toEqual(["garlic", "olive oil"]);
-  await page.getByRole("button", { name: "Close panel" }).click();
   await expect(keptRow("saffron")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("closing a panel after Remove changes nothing", async () => {
+  const panel = await openFood("garlic");
+
+  await panel.getByTestId("pantry-food-keep").getByRole("button", { name: "Remove" }).click();
+  await page.getByRole("button", { name: "Close panel" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(keptRow("garlic")).toBeVisible();
+  await expect.poll(() => readPantryNames(stack)).toEqual(["garlic", "olive oil"]);
+
+  // The next opening starts from what is kept, not from the thrown-away draft.
+  const reopened = await openFood("garlic");
+
+  await expect(reopened.getByTestId("pantry-food-keep")).toContainText("In your pantry");
+  await page.getByRole("button", { name: "Close panel" }).click();
+});
+
+test("Remove on groceries and Save clears every unchecked line of the food", async () => {
+  const unchecked = async () =>
+    (await readGroceries(stack)).filter((g) => !g.isDone && g.name === "chicken breast");
+  // A recipe's line from its add panel, and a typed one that stays apart from it.
+  const added = await openAddToGroceries();
+
+  await added.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Add to Groceries" })).toHaveCount(0);
+  await callTrpc(stack.baseURL, stack.ownerCookies, "groceries.create", [
+    { id: randomUUID(), name: "chicken breast", unit: "kg", amount: 1 },
+  ]);
+  await expect.poll(unchecked).toHaveLength(2);
+
+  await openPantry();
+  await page.getByTestId("pantry-name").fill("chicken breast");
+  await page.getByTestId("pantry-name").press("Enter");
+  await expect(keptRow("chicken breast")).toBeVisible();
+
+  const panel = await openFood("chicken breast");
+  const row = panel.getByTestId("pantry-food-groceries");
+
+  await expect(row).toContainText("In groceries");
+  await row.getByRole("button", { name: "Remove" }).click();
+  await expect(row).toContainText("Not in groceries");
+  await panel.getByTestId("pantry-food-save").click();
+
+  await expect.poll(unchecked).toHaveLength(0);
+  // The Pantry row stays, and nothing marks it in groceries any more.
+  await expect(keptRow("chicken breast")).toBeVisible();
+  await expect(keptRow("chicken breast").getByTestId("on-the-list")).toHaveCount(0);
+
+  // The next test teaches the Pantry this food itself.
+  const again = await openFood("chicken breast");
+
+  await again.getByTestId("pantry-food-keep").getByRole("button", { name: "Remove" }).click();
+  await again.getByTestId("pantry-food-save").click();
+  await expect.poll(() => readPantryNames(stack)).toEqual(["garlic", "olive oil"]);
+});
+
+test("Add on groceries and Save puts exactly one line of the food on the list", async () => {
+  const lines = async () => (await readGroceries(stack)).filter((g) => g.name === "garlic");
+  const panel = await openFood("garlic");
+  const row = panel.getByTestId("pantry-food-groceries");
+
+  await expect(row).toContainText("Not in groceries");
+  await row.getByRole("button", { name: "Add" }).click();
+  await panel.getByTestId("pantry-food-save").dblclick();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await expect.poll(lines).toHaveLength(1);
+  await expect(keptRow("garlic").getByTestId("on-the-list")).toBeVisible();
+  expect(await lines()).toHaveLength(1);
+
+  // The next test starts with garlic off the list again.
+  const again = await openFood("garlic");
+
+  await again.getByTestId("pantry-food-groceries").getByRole("button", { name: "Remove" }).click();
+  await again.getByTestId("pantry-food-save").click();
+  await expect.poll(async () => (await lines()).filter((g) => !g.isDone)).toHaveLength(0);
 });
 
 test("adding a recipe teaches the Pantry a staple, and a kept line on the list says so", async () => {
@@ -216,7 +304,7 @@ test("adding a recipe teaches the Pantry a staple, and a kept line on the list s
 
   await expect(held.getByTestId("on-the-list")).toHaveCount(1);
 
-  await panel.getByRole("button", { name: "We keep this", exact: true }).click();
+  await panel.getByRole("button", { name: "Add to pantry", exact: true }).click();
   await expect(held.getByRole("checkbox", { name: "chicken breast" })).not.toBeChecked();
   await expect(panel.getByTestId("to-buy-section")).toHaveCount(0);
   await expect

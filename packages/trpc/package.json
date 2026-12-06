@@ -1,6 +1,5 @@
 {
   "name": "@norish/trpc",
-  "version": "0.27.0-beta",
   "private": true,
   "type": "module",
   "types": "./dist/public.d.ts",
@@ -74,6 +73,7 @@
     "@types/node": "catalog:",
     "@types/ws": "8.18.2",
     "eslint": "catalog:",
+    "ioredis": "catalog:",
     "prettier": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

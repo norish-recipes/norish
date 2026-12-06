@@ -6,6 +6,7 @@ import "@testing-library/jest-dom";
 
 import FiltersPanel from "@/features/library/components/filters/filters-panel";
 
+import type { ReaderPermissions } from "@norish/shared-react/reader";
 import { LibraryFiltersProvider, useLibraryFilters } from "@norish/shared-react/recipes";
 import { DEFAULT_PERSISTED_RECIPE_FILTERS } from "@norish/shared/contracts/filter-contract";
 
@@ -34,6 +35,7 @@ function Harness({ open }: { open: boolean }) {
 
 const userPreferencesState = {
   hidden: [] as string[],
+  permissions: {} as Partial<ReaderPermissions>,
 };
 
 vi.mock("next-intl", () => ({
@@ -77,9 +79,10 @@ vi.mock("@norish/ui/star-rating", () => ({
 }));
 
 vi.mock("@norish/shared-react/reader", async () =>
-  (await import("@/__tests__/helpers/reader-mock")).mockDevicePreferences(() => ({
-    hiddenItems: userPreferencesState.hidden,
-  }))
+  (await import("@/__tests__/helpers/reader-mock")).mockDevicePreferences(
+    () => ({ hiddenItems: userPreferencesState.hidden }),
+    { reader: () => ({ permissions: userPreferencesState.permissions }) }
+  )
 );
 
 vi.mock("@norish/shared-react/config", () => ({
@@ -168,6 +171,29 @@ describe("FiltersPanel", () => {
 
     expect(screen.getByRole("button", { name: "category.breakfast" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Drinks" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("offers From only while another household shares its recipes", () => {
+    const view = render(<FiltersPanel open onOpenChange={vi.fn()} />);
+
+    expect(screen.queryByText("from")).not.toBeInTheDocument();
+    view.unmount();
+
+    userPreferencesState.permissions = {
+      householdId: "ours",
+      recipePolicy: { view: "household", edit: "household", delete: "household" },
+      recipeSharers: [{ id: "smiths", name: "The Smiths", expiresAt: null }],
+    };
+    render(<FiltersPanel open onOpenChange={vi.fn()} />);
+
+    expect(screen.getByText("from")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ours" })).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByRole("button", { name: "The Smiths" }));
+    expect(screen.getByRole("button", { name: "The Smiths" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    userPreferencesState.permissions = {};
   });
 
   it("reads no tags or Categories while closed", () => {

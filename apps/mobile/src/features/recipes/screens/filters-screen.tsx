@@ -12,7 +12,7 @@ import { useIntl } from "react-intl";
 
 import type { FilterMode } from "@norish/shared/contracts";
 import { useCategoriesQuery, useTagsQuery } from "@norish/shared-react/config";
-import { useHiddenItemVisibility } from "@norish/shared-react/reader";
+import { useFromChoices, useHiddenItemVisibility } from "@norish/shared-react/reader";
 import { COOKING_TIME_OPTIONS, useFiltersDraft } from "@norish/shared-react/recipes";
 
 const MODES: { value: FilterMode; label: string }[] = [
@@ -31,12 +31,14 @@ export function FiltersScreen() {
     draft,
     update,
     toggleTag,
+    toggleFrom,
     toggleCategory,
     toggleCookingTime,
     decideSortOrder,
     reset,
     apply,
   } = useFiltersDraft();
+  const fromChoices = useFromChoices();
   const { categories: householdCategories } = useCategoriesQuery();
   const { tags, isLoading: tagsLoading } = useTagsQuery();
   // A stored filter stays visible, so it can be cleared, even once the list drops it.
@@ -166,6 +168,23 @@ export function FiltersScreen() {
             ))}
           </View>
         </Section>
+
+        {/* From: whose recipes, while another household shares its own (ADR-0045). */}
+        {fromChoices.length > 0 ? (
+          <Section title={intl.formatMessage({ id: "common.filters.from" })}>
+            <View className="flex-row flex-wrap gap-2">
+              {fromChoices.map((household) => (
+                <ToggleChip
+                  key={household.id}
+                  active={draft.from.includes(household.id)}
+                  label={household.name}
+                  testID={`filters-from-${household.id}`}
+                  onPress={() => toggleFrom(household.id)}
+                />
+              ))}
+            </View>
+          </Section>
+        ) : null}
 
         <Section title={intl.formatMessage({ id: "common.filters.categories" })}>
           <View className="flex-row flex-wrap gap-2">

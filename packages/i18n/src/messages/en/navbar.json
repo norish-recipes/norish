@@ -56,6 +56,8 @@
     "toasts": {
       "startTitle": "Recipe import started",
       "startDescription": "{count, plural, one {Importing # recipe…} other {Importing # recipes…}}",
+      "tooLargeTitle": "Archive too large",
+      "tooLargeDescription": "This archive has too many files or is too large to import.",
       "completeTitle": "Recipe import complete",
       "completeDescription": "{imported, plural, one {Imported # recipe} other {Imported # recipes}}{notes, plural, =0 {} one {, # with a note} other {, # with notes}}{errors, plural, =0 {} one {, # error} other {, # errors}}"
     }

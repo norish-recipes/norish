@@ -1,7 +1,9 @@
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { GroceryDto } from "@norish/shared/contracts";
 
-import { parseIngredientWithDefaults, stripBracketed } from "./helpers";
+import { stripBracketed } from "./helpers";
+import { storedUnit } from "./ingredient-line";
+import { foldUnitWord } from "./unit-localization";
 
 /**
  * Client-side grocery grouping for combining identical ingredients in store view.
@@ -22,28 +24,13 @@ export function normalizeIngredientNameForGrouping(name: string | null): string 
   return stripBracketed(name, "roundSquareOrCurly").replace(/\s+/g, " ").trim().toLowerCase();
 }
 
-/**
- * Normalize unit using parseIngredientWithDefaults to get canonical unit ID.
- * Falls back to lowercase if unit not recognized.
- */
-export function normalizeUnitForGrouping(unit: string | null, customUnits?: UnitsMap): string {
-  if (!unit) return "";
+/** A unit as groups compare it: its units-map id, else the word folded ("Packs" is "packs"). */
+export function normalizeUnitForGrouping(unit: string | null, customUnits: UnitsMap = {}): string {
+  const id = storedUnit(unit, customUnits);
 
-  const trimmed = unit.trim();
+  if (!id) return "";
 
-  if (!trimmed) return "";
-
-  try {
-    const parsed = parseIngredientWithDefaults(`1 ${trimmed} item`, customUnits);
-
-    if (parsed[0]?.unitOfMeasureID) {
-      return parsed[0].unitOfMeasureID;
-    }
-  } catch {
-    // Fall through
-  }
-
-  return trimmed.toLowerCase();
+  return Object.hasOwn(customUnits, id) ? id : foldUnitWord(id);
 }
 
 /**

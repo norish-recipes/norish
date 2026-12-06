@@ -14,6 +14,7 @@ const { store, valkey } = vi.hoisted(() => ({
   >,
   valkey: new Map<string, string>(),
 }));
+const renameHouseholdOfOne = vi.hoisted(() => vi.fn());
 
 vi.mock("better-auth/adapters/drizzle", async () => {
   const { memoryAdapter } = await import("better-auth/adapters/memory");
@@ -23,6 +24,10 @@ vi.mock("better-auth/adapters/drizzle", async () => {
 
 vi.mock("@norish/db/drizzle", () => ({ db: {} }));
 vi.mock("@norish/db/repositories/api-keys", () => ({ setApiKeyAuthService: vi.fn() }));
+vi.mock("@norish/db/repositories/households", () => ({
+  NEW_HOUSEHOLD_NAME: "My household",
+  renameHouseholdOfOne,
+}));
 vi.mock("@norish/db/repositories/server-config", () => ({ setConfig: vi.fn() }));
 vi.mock("@norish/db/repositories/users", () => ({ countUsers: vi.fn().mockResolvedValue(2) }));
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
@@ -72,13 +77,15 @@ async function providersOf(userId: string) {
   return accounts.map((account) => account.providerId).sort();
 }
 
+const PROVIDERS = {
+  github: { clientId: "github-id", clientSecret: "github-secret", isOverridden: false },
+  google: { clientId: "google-id", clientSecret: "google-secret", isOverridden: false },
+  oidc: null,
+  passwordEnabled: true,
+};
+
 beforeAll(() => {
-  setAuthProviderCache({
-    github: { clientId: "github-id", clientSecret: "github-secret", isOverridden: false },
-    google: { clientId: "google-id", clientSecret: "google-secret", isOverridden: false },
-    oidc: null,
-    passwordEnabled: true,
-  });
+  setAuthProviderCache(PROVIDERS);
 });
 
 beforeEach(() => {
@@ -156,5 +163,49 @@ describe("OAuth sign-in over encrypted emails", () => {
     expect(result.error).toBe("account not linked");
     expect(await providersOf(user.id)).toEqual(["credential"]);
     expect((await findUser(user.id))?.emailVerified).toBe(false);
+  });
+});
+
+describe("a new account's household", () => {
+  const createUser = async () =>
+    (await context()).internalAdapter.createOAuthUser(
+      { email: EMAIL, name: "Ada", emailVerified: true },
+      { providerId: "google", accountId: "google-1" }
+    );
+
+  it("takes a random name", async () => {
+    const { user } = await createUser();
+
+    expect(renameHouseholdOfOne).toHaveBeenCalledWith(
+      user.id,
+      expect.stringMatching(/^[A-Z][a-z]+ [A-Z][a-z]+$/)
+    );
+  });
+
+  it("keeps the default on a claim instance", async () => {
+    renameHouseholdOfOne.mockClear();
+    setAuthProviderCache({
+      ...PROVIDERS,
+      oidc: {
+        name: "SSO",
+        issuer: "https://sso.example.com",
+        clientId: "oidc-id",
+        isOverridden: false,
+        claimConfig: {
+          enabled: true,
+          scopes: [],
+          groupsClaim: "groups",
+          adminGroup: "norish_admin",
+          householdPrefix: "norish_household_",
+        },
+      },
+    });
+
+    try {
+      await createUser();
+      expect(renameHouseholdOfOne).not.toHaveBeenCalled();
+    } finally {
+      setAuthProviderCache(PROVIDERS);
+    }
   });
 });

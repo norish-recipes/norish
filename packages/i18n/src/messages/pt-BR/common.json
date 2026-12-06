@@ -43,7 +43,8 @@
     "error": "Erro",
     "success": "Sucesso",
     "noResults": "Nenhum resultado encontrado",
-    "changing": "Alterando…"
+    "changing": "Alterando…",
+    "copied": "Copiado"
   },
   "filters": {
     "title": "Filtros",
@@ -64,6 +65,7 @@
     "cookingTimeUnder30": "<30 min",
     "cookingTimeUnder60": "<60 min",
     "cookingTimeUnder120": "<120 min",
+    "from": "De",
     "categories": "Categorias",
     "sortByTitle": "Título",
     "sortByDate": "Data",
@@ -83,7 +85,10 @@
   "errors": {
     "operationFailed": "Falha na operação",
     "nameCannotBeEmpty": "O nome não pode ficar em branco",
-    "technicalDetails": "Algo deu errado. Verifique o console do navegador para detalhes técnicos."
+    "technicalDetails": "Algo deu errado. Verifique o console do navegador para detalhes técnicos.",
+    "noAnswer": "O servidor não respondeu. Tente novamente.",
+    "notInDemo": "Não disponível na demonstração.",
+    "demoRateLimited": "Alterações demais, tente novamente mais tarde."
   },
   "slots": {
     "breakfast": "Café da manhã",
@@ -105,7 +110,8 @@
     "code": "404",
     "title": "A Nora está confusa.",
     "message": "Ela está farejando por aí para descobrir aonde você queria ir.",
-    "imageAlt": "Nora com cara de confusa"
+    "imageAlt": "Nora com cara de confusa",
+    "shareLink": "Este link não funciona mais."
   },
   "errorPage": {
     "title": "Algo deu errado.",
@@ -261,6 +267,7 @@
       "syncing": "{count, plural, =0 {Sincronizando} one {Sincronizando # alteração} other {Sincronizando # alterações}}",
       "syncNow": "Sincronizar agora",
       "retryAll": "Tentar todas novamente",
+      "otherHousehold": "Algumas alterações foram feitas para outra casa. “Tentar todas novamente” as envia para a casa em que você está agora.",
       "discardAll": "Descartar todas",
       "discardConfirmBody": "{count, plural, one {Descartar permanentemente # alteração na fila? Ela não será enviada.} other {Descartar permanentemente # alterações na fila? Elas não serão enviadas.}}",
       "discardConfirm": "Descartar",
@@ -294,6 +301,9 @@
   "changedElsewhere": {
     "title": "Não salvo: foi alterado antes em outro lugar"
   },
+  "lateAnswer": {
+    "title": "O servidor respondeu tarde: no fim deu certo."
+  },
   "storageUnavailable": {
     "title": "Armazenamento indisponível",
     "description": "O Norish não conseguiu ler o chaveiro deste iPhone.",
@@ -308,7 +318,49 @@
     "adminTransferred": "Admin transferido para {name}",
     "unknownMember": "Desconhecido",
     "removedTitle": "Removido da casa",
-    "removedDescription": "Um administrador removeu você da casa."
+    "removedDescription": "Um administrador removeu você da casa.",
+    "renameRefused": "A casa não foi renomeada.",
+    "joinRefused": {
+      "invalidCode": "Esse código de convite não é válido.",
+      "expired": "Esse código de convite expirou. Peça um novo.",
+      "alreadyMember": "Você já está nesta casa.",
+      "shared": "Saia primeiro da sua casa para entrar em outra.",
+      "busy": "Essa casa estava sendo alterada naquele momento. Tente novamente.",
+      "tooManyTries": "Muitas tentativas de código de entrada. Tente novamente mais tarde."
+    },
+    "shares": {
+      "accepted": "Compartilhamento aceito",
+      "refused": {
+        "gone": "Este convite não funciona mais.",
+        "used": "Este convite já foi usado.",
+        "expired": "Este convite expirou.",
+        "own": "Este convite é desta casa.",
+        "already": "Esta casa já compartilha com você.",
+        "notAdmin": "Só quem administra a casa pode aceitar."
+      },
+      "failed": {
+        "create": "O compartilhamento não foi criado.",
+        "invite": "Nenhum novo link de convite foi criado.",
+        "change": "O compartilhamento não foi alterado.",
+        "extend": "O compartilhamento não foi estendido.",
+        "end": "O compartilhamento não foi encerrado.",
+        "accept": "O compartilhamento não foi aceito."
+      },
+      "what": {
+        "recipes": "Receitas",
+        "mealPlan": "Plano de refeições"
+      },
+      "durations": {
+        "1day": "1 dia",
+        "1week": "1 semana",
+        "1month": "1 mês",
+        "1year": "1 ano",
+        "forever": "Para sempre"
+      },
+      "until": "Até {date, date, medium}",
+      "hoursLeft": "Faltam {hours} h",
+      "expired": "Expirado"
+    }
   },
   "photos": {
     "pickFailedTitle": "Não foi possível escolher a foto",
@@ -316,5 +368,14 @@
     "cameraDeniedTitle": "O acesso à câmera está desativado",
     "cameraDeniedMessage": "Permita o acesso à câmera nos Ajustes para tirar uma foto.",
     "openSettings": "Abrir ajustes"
+  },
+  "links": {
+    "openInApp": "Abrir no app",
+    "otherServer": "Este link é de outro servidor.",
+    "offline": "Este link precisa de conexão"
+  },
+  "completions": {
+    "label": "Sugestões",
+    "fill": "Preencher com {text}"
   }
 }

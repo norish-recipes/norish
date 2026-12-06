@@ -14,14 +14,17 @@ import { seedJunkPileOnBoot } from "@norish/api/startup/seed-junk-pile";
 import { registerShutdownHandlers } from "@norish/api/startup/shutdown";
 import {
   upgradeDataFromOlderReleases,
+  upgradeLinesFromOlderReleases,
   upgradeSettingsFromOlderReleases,
 } from "@norish/api/startup/upgrades";
 import { initializeVideoProcessing } from "@norish/api/startup/video-processing";
+import { deleteSessionsAndVerifications } from "@norish/auth/secondary-storage";
 import { initializeServerConfig, SERVER_CONFIG } from "@norish/config/env-config-server";
 import { initializeQueues } from "@norish/queue/registry";
 import { startWorkers } from "@norish/queue/start-workers";
 import { stopEmbeddedParser } from "@norish/shared-server/embedded-parser";
 import { serverLogger as log, redactUrl } from "@norish/shared-server/logger";
+import { resolveMasterKey } from "@norish/shared-server/master-key";
 import { startRealtimeHub } from "@norish/shared-server/realtime/hub";
 import { addBasePath, BASE_PATH } from "@norish/shared/lib/base-path";
 
@@ -37,6 +40,8 @@ async function main() {
   log.info("-".repeat(50));
 
   await runMigrations();
+  // Before the first step that encrypts, decrypts, signs or hashes.
+  await resolveMasterKey(deleteSessionsAndVerifications);
   log.info("-".repeat(50));
 
   // Before the config sync, which drops the fields an older release's settings still hold.
@@ -60,6 +65,8 @@ async function main() {
   // Texts that name no food, which new lines are read without; before the cleanup, whose reading
   // of every line again leaves such a line no own food.
   await seedJunkPileOnBoot();
+  // Lines an older release stored with the unit in the name, re-resolved on the corrected catalogue.
+  await upgradeLinesFromOlderReleases();
   // What earlier versions left in the catalogue, cleaned once per release that changes the cleanup.
   await cleanUpCatalogueOnBoot();
   log.info("-".repeat(50));

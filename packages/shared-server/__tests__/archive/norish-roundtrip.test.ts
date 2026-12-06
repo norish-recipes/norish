@@ -19,7 +19,7 @@ vi.mock("@norish/shared-server/media/storage", () => ({
   saveVideoBytes: mockSaveVideoBytes,
 }));
 
-const { extractNorishRecipes, parseNorishRecipeToDTO, readNorishManifest } =
+const { extractNorishRecipes, hasOlderLines, parseNorishRecipeToDTO, readNorishManifest } =
   await import("@norish/shared-server/archive/norish-parser");
 const { collectRecipeMediaRefs } = await import("@norish/shared-server/archive/norish-writer");
 
@@ -78,11 +78,55 @@ describe("norish archive round-trip", () => {
       entry.json,
       MINTED_ID,
       new Map([["italian", ITALIAN_ID]]),
-      reloaded.folder(entry.folderKey)
+      reloaded.folder(entry.folderKey),
+      [],
+      true,
+      hasOlderLines(manifest)
     );
 
     return { manifest, entry, parsed };
   }
+
+  it("brings this release's lines back as stored, though an older release's reading differs", async () => {
+    const recipe = buildFullRecipe();
+    const [spaghetti, clams] = recipe.recipeIngredients;
+    const lines = [
+      { ...spaghetti!, amount: 1, amountMax: null, unit: null, ingredientName: "-3 cups milk" },
+      { ...clams!, amount: 1, amountMax: null, unit: null, ingredientName: "ltr Milch" },
+    ];
+    const { manifest, parsed } = await roundTrip({ ...recipe, recipeIngredients: lines });
+
+    expect(hasOlderLines(manifest)).toBe(false);
+    expect(
+      parsed.dto.recipeIngredients.map(({ amount, amountMax, unit, ingredientName }) => ({
+        amount,
+        amountMax,
+        unit,
+        ingredientName,
+      }))
+    ).toEqual(
+      lines.map(({ amount, amountMax, unit, ingredientName }) => ({
+        amount,
+        amountMax,
+        unit,
+        ingredientName,
+      }))
+    );
+  });
+
+  it("keeps a line's range, and reads a line without one as one amount", async () => {
+    const recipe = buildFullRecipe();
+    const [spaghetti, clams] = recipe.recipeIngredients;
+    const { parsed } = await roundTrip({
+      ...recipe,
+      recipeIngredients: [{ ...spaghetti!, amount: 400, amountMax: 500 }, clams!],
+    });
+
+    expect(parsed.dto.recipeIngredients.map((line) => [line.amount, line.amountMax])).toEqual([
+      [400, 500],
+      [1, null],
+    ]);
+  });
 
   it("survives the writer → bytes → parser trip losslessly", async () => {
     const recipe = buildFullRecipe();
@@ -102,6 +146,7 @@ describe("norish archive round-trip", () => {
     expect(dto.fat).toBe(recipe.fat);
     expect(dto.carbs).toBe(recipe.carbs);
     expect(dto.protein).toBe(recipe.protein);
+    expect(dto.nutritionExtras).toEqual(recipe.nutritionExtras);
     expect(dto.originCountry).toBe(recipe.originCountry);
     expect(dto.originCountryName).toBe(recipe.originCountryName);
     expect(dto.originRegion).toBe(recipe.originRegion);
@@ -336,6 +381,8 @@ describe("norish archive round-trip", () => {
 
     expect(dto.name).toBe(recipe.name);
     expect(dto.categories).toEqual(["Dinner"]);
+    // Unset, not null, so an older archive overwriting a recipe keeps its stored extras.
+    expect(dto.nutritionExtras).toBeUndefined();
     expect(dto.recipeIngredients.map((line) => line.ingredientName)).toEqual([
       "spaghetti",
       "clams",

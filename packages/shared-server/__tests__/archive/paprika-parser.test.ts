@@ -11,6 +11,8 @@ import {
 } from "@norish/shared-server/archive/paprika-parser";
 import { BUILT_IN_CATEGORIES } from "@norish/shared/lib/categories";
 
+import { collect } from "./collect";
+
 // @vitest-environment node
 
 const gzipAsync = promisify(gzip);
@@ -77,7 +79,7 @@ describe("Paprika Parser", () => {
       const result = PaprikaRecipeSchema.parse(recipe);
 
       expect(result.name).toBe("Minimal Recipe");
-      expect(result.categories).toEqual([]);
+      expect(result.categories).toBeUndefined();
       expect(result.photos).toEqual([]);
     });
 
@@ -143,6 +145,20 @@ describe("Paprika Parser", () => {
       expect(dto.prepMinutes).toBe(15);
       expect(dto.cookMinutes).toBe(30);
       expect(dto.totalMinutes).toBe(45);
+    });
+
+    it("carries no list the file has none of, so an overwrite keeps the recipe's own", async () => {
+      const { categories: _none, ...uncategorised } = mockRecipe;
+      const dto = await parsePaprikaRecipeToDTO(
+        uncategorised,
+        "123e4567-e89b-42d3-a456-426614174000",
+        undefined,
+        BUILT_IN_CATEGORIES
+      );
+
+      expect(dto).not.toHaveProperty("categories");
+      expect(dto).not.toHaveProperty("tags");
+      expect(dto).not.toHaveProperty("cuisines");
     });
 
     it("imports images as supplied: nothing in a foreign archive is a Generated Image", async () => {
@@ -242,6 +258,8 @@ describe("Paprika Parser", () => {
       expect(dto.carbs).toBe("56");
       expect(dto.protein).toBe("15");
       expect(dto.fat).toBe("19");
+      // Paprika states no other nutrients, so an overwrite keeps the recipe's own.
+      expect(dto).not.toHaveProperty("nutritionExtras");
     });
 
     it("parses various time formats", async () => {
@@ -446,7 +464,7 @@ describe("Paprika Parser", () => {
     });
 
     it("keeps colon Headings in the ingredients and the steps", async () => {
-      mockRecipe.ingredients = "For the sauce:\n2 cups tomatoes\nFor the topping";
+      mockRecipe.ingredients = "For the sauce:\n2 cups tomatoes\nFor the topping\nSauce, optional:";
       mockRecipe.directions = "Sauce:\nSimmer the tomatoes.";
 
       const dto = await parsePaprikaRecipeToDTO(
@@ -459,8 +477,9 @@ describe("Paprika Parser", () => {
       expect(dto.recipeIngredients!.map((line) => line.ingredientName)).toEqual([
         "# For the sauce",
         "tomatoes",
-        // No colon, so no Heading: the source never marked it as one.
-        "For the topping",
+        // The one heading rule: the parser flags "For the …", and a comma before the colon names a food.
+        "# For the topping",
+        "Sauce, optional:",
       ]);
       expect(dto.steps!.map((step) => step.step)).toEqual(["# Sauce", "Simmer the tomatoes."]);
     });
@@ -498,7 +517,7 @@ describe("Paprika Parser", () => {
 
       mainZip.file("recipe_1.paprikarecipe", recipeBuffer);
 
-      const results = await extractPaprikaRecipes(mainZip);
+      const results = await collect(extractPaprikaRecipes(mainZip));
 
       expect(results).toHaveLength(1);
       expect(results[0].recipe.name).toBe("Test Recipe");
@@ -520,7 +539,7 @@ describe("Paprika Parser", () => {
 
       mainZip.file("recipe_with_photo.paprikarecipe", recipeBuffer);
 
-      const results = await extractPaprikaRecipes(mainZip);
+      const results = await collect(extractPaprikaRecipes(mainZip));
 
       expect(results).toHaveLength(1);
       expect(results[0].recipe.name).toBe("Recipe with Photo");
@@ -541,7 +560,7 @@ describe("Paprika Parser", () => {
 
       mainZip.file("recipe_with_photo_data.paprikarecipe", recipeBuffer);
 
-      const results = await extractPaprikaRecipes(mainZip);
+      const results = await collect(extractPaprikaRecipes(mainZip));
 
       expect(results).toHaveLength(1);
       expect(results[0].recipe.name).toBe("Recipe with photo_data");
@@ -561,14 +580,14 @@ describe("Paprika Parser", () => {
 
       mainZip.file("recipe_2.paprikarecipe", buffer2);
 
-      const results = await extractPaprikaRecipes(mainZip);
+      const results = await collect(extractPaprikaRecipes(mainZip));
 
       expect(results).toHaveLength(2);
       expect(results[0].recipe.name).toBe("Recipe 1");
       expect(results[1].recipe.name).toBe("Recipe 2");
     });
 
-    it("skips empty gzip file and returns empty array", async () => {
+    it("reports an empty gzip file as a parse error", async () => {
       // Empty gzip (not valid JSON inside)
       const emptyBuffer = await gzipAsync(Buffer.from("", "utf-8"));
 
@@ -576,21 +595,25 @@ describe("Paprika Parser", () => {
 
       mainZip.file("empty.paprikarecipe", emptyBuffer);
 
-      const results = await extractPaprikaRecipes(mainZip);
+      const results = await collect(extractPaprikaRecipes(mainZip));
 
-      expect(results).toHaveLength(0);
+      expect(results).toEqual([
+        { fileName: "empty.paprikarecipe", parseError: expect.any(String) },
+      ]);
     });
 
-    it("skips invalid JSON and returns empty array", async () => {
+    it("reports invalid JSON as a parse error", async () => {
       const invalidBuffer = await gzipAsync(Buffer.from("invalid json{", "utf-8"));
 
       const mainZip = new JSZip();
 
       mainZip.file("invalid.paprikarecipe", invalidBuffer);
 
-      const results = await extractPaprikaRecipes(mainZip);
+      const results = await collect(extractPaprikaRecipes(mainZip));
 
-      expect(results).toHaveLength(0);
+      expect(results).toEqual([
+        { fileName: "invalid.paprikarecipe", parseError: expect.any(String) },
+      ]);
     });
 
     it("handles case-insensitive .paprikarecipe extension", async () => {
@@ -600,7 +623,7 @@ describe("Paprika Parser", () => {
 
       mainZip.file("recipe.PAPRIKARECIPE", recipeBuffer);
 
-      const results = await extractPaprikaRecipes(mainZip);
+      const results = await collect(extractPaprikaRecipes(mainZip));
 
       expect(results).toHaveLength(1);
     });
@@ -615,7 +638,7 @@ describe("Paprika Parser", () => {
 
       mainZip.file("recipe.paprikarecipe", recipeBuffer);
 
-      const results = await extractPaprikaRecipes(mainZip);
+      const results = await collect(extractPaprikaRecipes(mainZip));
 
       expect(results).toHaveLength(1);
       expect(results[0].recipe.name).toBe("Recipe with Bad Photo");
@@ -624,15 +647,16 @@ describe("Paprika Parser", () => {
       expect(results[0].image).toBeInstanceOf(Buffer);
     });
 
-    it("skips non-gzip files (not valid paprikarecipe format)", async () => {
-      // Plain JSON without gzip compression should be skipped
+    it("reports a non-gzip file as a parse error", async () => {
       const mainZip = new JSZip();
 
       mainZip.file("recipe.paprikarecipe", JSON.stringify({ name: "Test" }));
 
-      const results = await extractPaprikaRecipes(mainZip);
+      const results = await collect(extractPaprikaRecipes(mainZip));
 
-      expect(results).toHaveLength(0);
+      expect(results).toEqual([
+        { fileName: "recipe.paprikarecipe", parseError: expect.any(String) },
+      ]);
     });
   });
 });

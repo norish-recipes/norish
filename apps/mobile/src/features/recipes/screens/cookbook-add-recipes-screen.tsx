@@ -1,9 +1,9 @@
 import React from "react";
-import { useOwnerRights } from "@/hooks/use-owner-rights";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
 import type { CookbookSummaryDTO } from "@norish/shared/contracts";
+import { useRights } from "@norish/shared-react/reader";
 import { useCookbookAddRecipes, useCookbookQuery } from "@norish/shared-react/recipes";
 
 import { RecipePickSheet } from "../components/recipe-pick";
@@ -48,9 +48,9 @@ export function CookbookAddRecipesScreen() {
   const intl = useIntl();
   const { cookbookId } = useLocalSearchParams<{ cookbookId: string }>();
   const { cookbook } = useCookbookQuery(cookbookId ?? "");
-  const { canEdit } = useOwnerRights();
+  const rights = useRights();
 
-  return cookbook && canEdit(cookbook) ? (
+  return cookbook && rights.of(cookbook).canEdit ? (
     <AddRecipesSheet key={cookbook.id} cookbook={cookbook} />
   ) : (
     <RecipePickSheet

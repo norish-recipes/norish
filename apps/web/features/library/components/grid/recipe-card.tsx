@@ -1,16 +1,18 @@
 "use client";
 
 import type { MouseEvent } from "react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import MiniCalendar from "@/components/Panel/consumers/mini-calendar";
 import MiniGroceries from "@/components/Panel/consumers/mini-groceries";
+import { CardFact, CardFacts } from "@/components/recipes/card-facts";
 import OriginFlag from "@/components/recipes/origin-flag";
 import { isCheckboxEvent, RoundCheckbox } from "@/components/round-checkbox";
 import { DeleteRecipeModal } from "@/components/shared/delete-recipe-modal";
 import DoubleTapContainer from "@/components/shared/double-tap-container";
 import HeartButton from "@/components/shared/heart-button";
+import { SharedFromChip } from "@/components/shared/household-mark";
 import SmartMarkdownRenderer from "@/components/shared/smart-markdown-renderer";
 import { useRecipeLeaving } from "@/features/library/components/selection";
 import { useMountedOnceOpened } from "@/features/library/hooks";
@@ -32,18 +34,13 @@ import { Button, Card, Chip, Tooltip, useOverlayState } from "@heroui/react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useLongPress } from "react-aria";
 
-import {
-  ownerAllows,
-  useHiddenItemVisibility,
-  useRecipePermissions,
-} from "@norish/shared-react/reader";
+import { useHiddenItemVisibility, useRights } from "@norish/shared-react/reader";
 import { recipeCardFacts, useRecipeSelection } from "@norish/shared-react/recipes";
 import { RecipeDashboardDTO } from "@norish/shared/contracts";
 import { RECIPE_DASHBOARD_KEYS } from "@norish/shared/contracts/zod";
 import { addBasePath } from "@norish/shared/lib/base-path";
 import { isAllergenTag } from "@norish/shared/lib/helpers";
 
-import { CardFact, CardFacts } from "./card-facts";
 import RecipeMetadata from "./recipe-metadata";
 import RecipeTags from "./recipe-tags";
 import SwipeableRow, { SwipeableRowRef, SwipeAction } from "./swipable-row";
@@ -122,7 +119,7 @@ function RecipeCardComponent({
   // is standing is what the recipe's back link should offer.
   const pathname = usePathname();
   const rowRef = useRef<SwipeableRowRef>(null);
-  const { canDeleteRecipe } = useRecipePermissions();
+  const { canUse, canDelete, sharedFrom } = useRights().of(recipe);
   const [open, setOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [groceriesOpen, setGroceriesOpen] = useState(false);
@@ -137,7 +134,8 @@ function RecipeCardComponent({
   const t = useTranslations("recipes.card");
   const tCookbooks = useTranslations("recipes.cookbooks");
   const format = useFormatter();
-  const { showRatings, showFavorites } = useHiddenItemVisibility();
+  const { showRatings, showFavorites: favoritesShown } = useHiddenItemVisibility();
+  const showFavorites = favoritesShown && canUse;
 
   // Automatically prefetch recipe when card enters viewport
   const cardRef = useRecipePrefetch<HTMLAnchorElement>(recipe.id);
@@ -182,13 +180,13 @@ function RecipeCardComponent({
 
   const recipeHref = withOrigin(`/recipes/${recipe.id}`, pathname);
 
-  const handleNavigate = useCallback(() => {
+  const handleNavigate = () => {
     if (recipe.id && !open) {
       // Navigate immediately - skeleton shows while data loads
       // Prefetch is already happening via useRecipePrefetch hook
       router.push(recipeHref);
     }
-  }, [router, recipe.id, open, recipeHref]);
+  };
 
   const { description, tagNames, allergySet, timeLabel, servings } = recipeCardFacts(
     recipe,
@@ -208,72 +206,68 @@ function RecipeCardComponent({
   const thumbnailImage = recipe.image;
   const showImage = thumbnailImage && failedImage !== thumbnailImage;
 
-  const handleToggleFavorite = useCallback(() => {
+  const handleToggleFavorite = () => {
     onToggleFavorite(recipe.id);
-  }, [onToggleFavorite, recipe.id]);
+  };
 
-  const handleDeleteClick = useCallback(() => {
+  const handleDeleteClick = () => {
     onDeleteModalOpen();
-  }, [onDeleteModalOpen]);
+  };
 
-  const stopParentActivation = useCallback((event: MouseEvent) => {
+  const stopParentActivation = (event: MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
-  }, []);
+  };
 
-  const handleDeleteConfirm = useCallback(() => {
+  const handleDeleteConfirm = () => {
     onDeleteModalClose();
     // Trigger the delete animation, then delete the recipe
     rowRef.current?.triggerDeleteAnimation(() => {
       onDelete([{ id: recipe.id, version: recipe.version }]);
     });
-  }, [onDelete, recipe.id, recipe.version, onDeleteModalClose]);
+  };
 
-  // Check if user can delete this recipe
-  // Recipes without owner don not have restrictions
-  const showDeleteAction = ownerAllows(recipe.userId, canDeleteRecipe);
+  const actions: SwipeAction[] = [
+    {
+      key: "groceries",
+      icon: ShoppingBagIcon,
+      color: "accent",
+      onPress: () => setGroceriesOpen(true),
+      label: t("viewGroceries"),
+    },
+    ...(canUse
+      ? [
+          {
+            key: "calendar",
+            icon: CalendarDaysIcon,
+            color: "warning",
+            onPress: () => setCalendarOpen(true),
+            label: t("addToCalendar"),
+          } satisfies SwipeAction,
+        ]
+      : []),
+  ];
 
-  const actions: SwipeAction[] = useMemo(() => {
-    const baseActions: SwipeAction[] = [
-      {
-        key: "groceries",
-        icon: ShoppingBagIcon,
-        color: "accent",
-        onPress: () => setGroceriesOpen(true),
-        label: t("viewGroceries"),
-      },
-      {
-        key: "calendar",
-        icon: CalendarDaysIcon,
-        color: "warning",
-        onPress: () => setCalendarOpen(true),
-        label: t("addToCalendar"),
-      },
-    ];
-
-    if (onRemoveFromCookbook) {
-      // Taking a recipe out of the cookbook it is being read in. This never
-      // touches the recipe, only its membership (ADR-0027).
-      baseActions.push({
-        key: "remove-from-cookbook",
-        icon: MinusCircleIcon,
-        color: "danger",
-        onPress: () => onRemoveFromCookbook(recipe.id),
-        label: tCookbooks("removeFromCookbook"),
-      });
-    } else if (showDeleteAction) {
-      baseActions.push({
-        key: "delete",
-        icon: TrashIcon,
-        color: "danger",
-        onPress: handleDeleteClick,
-        primary: false,
-        label: t("deleteRecipe"),
-      });
-    }
-
-    return baseActions;
-  }, [showDeleteAction, handleDeleteClick, t, onRemoveFromCookbook, recipe.id, tCookbooks]);
+  if (onRemoveFromCookbook) {
+    // Taking a recipe out of the cookbook it is being read in. This never
+    // touches the recipe, only its membership (ADR-0027).
+    actions.push({
+      key: "remove-from-cookbook",
+      icon: MinusCircleIcon,
+      color: "danger",
+      onPress: () => onRemoveFromCookbook(recipe.id),
+      label: tCookbooks("removeFromCookbook"),
+    });
+  } else if (canDelete) {
+    actions.push({
+      key: "delete",
+      icon: TrashIcon,
+      color: "danger",
+      onPress: handleDeleteClick,
+      primary: false,
+      label: t("deleteRecipe"),
+    });
+  }
 
   const optionsButton = (
     <div className="hidden md:block" role="presentation" onClick={stopParentActivation}>
@@ -294,6 +288,13 @@ function RecipeCardComponent({
         </Button>
         <Tooltip.Content placement="top">{t("recipeOptions")}</Tooltip.Content>
       </Tooltip>
+    </div>
+  );
+
+  // Where the heart would be: the household a shared recipe comes from, on either card.
+  const sharedMark = sharedFrom && (
+    <div className="absolute top-2 left-2 z-20">
+      <SharedFromChip household={sharedFrom} />
     </div>
   );
 
@@ -447,6 +448,7 @@ function RecipeCardComponent({
                   onSingleTap={handleNavigate}
                 >
                   {recipeImage("h-8 w-8")}
+                  {sharedMark}
                   {showFavorites && (
                     <div className="pointer-events-auto absolute top-2 left-2 z-20">
                       <HeartButton
@@ -538,6 +540,7 @@ function RecipeCardComponent({
                 }
                 onToggleFavorite={showFavorites ? handleToggleFavorite : undefined}
               />
+              {sharedMark}
 
               {allTags.length > 0 && <RecipeTags allergies={allergies} tags={allTags} />}
             </DoubleTapContainer>

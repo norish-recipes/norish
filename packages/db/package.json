@@ -1,6 +1,5 @@
 {
   "name": "@norish/db",
-  "version": "0.27.0-beta",
   "private": true,
   "type": "module",
   "exports": {
@@ -12,7 +11,8 @@
     "./zodSchemas/*": "./src/zodSchemas/*.ts",
     "./repositories": "./src/repositories/index.ts",
     "./repositories/*": "./src/repositories/*.ts",
-    "./*": "./src/*.ts"
+    "./*": "./src/*.ts",
+    "./__tests__/*": "./__tests__/*.ts"
   },
   "scripts": {
     "build": "rm -rf dist && pnpm exec tsc -p tsconfig.json --noCheck",

@@ -4,6 +4,10 @@ import type * as Preset from "@docusaurus/preset-classic";
 import type { Config, Plugin } from "@docusaurus/types";
 import tailwindcss from "@tailwindcss/postcss";
 
+const release: string = JSON.parse(
+  readFileSync(path.resolve(__dirname, "../../package.json"), "utf8")
+).version;
+
 // The docs wear the product's own HeroUI v3 + Tailwind v4 look, so Docusaurus's
 // Infima stylesheet is swapped for ours: Infima's unlayered rules would outrank
 // every Tailwind utility and HeroUI component style. Every component a reader
@@ -113,13 +117,11 @@ const config: Config = {
           routeBasePath: "/",
           sidebarPath: "./sidebars.ts",
           editUrl: "https://github.com/norish-recipes/Norish/edit/main/apps/docs/",
-          // The editable `docs/` IS the live version, labeled with the current
-          // release below. To cut a new release run `pnpm docs_update`: it
-          // freezes the current docs under this label and bumps it to the next
-          // version (don't hand-edit the label — let the script do it).
+          // The editable `docs/` is the release the root package.json names.
+          // `pnpm docs_update` freezes it, before `pnpm version:sync` moves on.
           lastVersion: "current",
           versions: {
-            current: { label: "0.27.0-beta" },
+            current: { label: release },
           },
         },
         blog: false,

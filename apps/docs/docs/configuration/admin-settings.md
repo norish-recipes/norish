@@ -8,15 +8,6 @@ description: What the server owner and admins can change from the app.
 
 Open **Settings**, then **Admin**. A badge marks settings that require a restart.
 
-## Permissions
-
-Use **Recipes** to choose who can view, edit or delete someone else's recipe.
-Choose everyone, the household or the owner.
-
-**Ingredients** controls who can edit a shared catalogue entry. **Household**
-is the default. Merging entries requires edit permission on both. Anyone can
-add a translation.
-
 ## Ingredient words
 
 In admin settings, open **Content detection**, then **Ingredient words**.
@@ -69,9 +60,7 @@ admin access. You can change roles for other accounts except the owner.
 Select the bin button and confirm. To delete your own account, use account
 settings. The owner is protected in this list.
 
-Deletion removes the user's groceries, meal plan, cookbook memberships and
-preferences. Another member takes over their household if one remains. The
-user's recipes become visible to everyone on the server.
+Deletion erases the account's recipes, cookbooks and preferences. Household content stays if other members remain.
 
 :::warning
 Account deletion is permanent.

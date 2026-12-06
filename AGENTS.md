@@ -48,12 +48,13 @@ sections (never passing a finished prompt string — ADR-0016).
 
 - Keep root scripts and config minimal; workspace ownership should stay inside the owning app, package, or tooling workspace.
 - Prefer existing shared abstractions before adding new ones.
+- Text becomes an ingredient line only through `@norish/shared/lib/ingredient-line.ts`; lint permits only that module to import `parse-ingredient`.
 - Placing code or state in `apps/web`, `apps/mobile` or `packages/shared-react` follows "App architecture" in `CONTRIBUTING.md`. The [architecture page](https://docs.norish.dev/development/architecture) (`apps/docs/docs/development/architecture.md`) maps every workspace and traces a read, a write and a realtime update.
 - Use `@/` imports where the workspace already supports them.
 - Use the existing logger patterns instead of `console.log`.
 - Avoid `as any`, `@ts-ignore`, and `@ts-expect-error`.
 - Route database access through repositories instead of direct router-level queries.
-- Definition of done: the `CONTRIBUTING.md` gates — `pnpm lint`, `pnpm typecheck`, `pnpm test:run`, `pnpm i18n:check`, `pnpm build` — plus tests for new functionality. User-visible workflows whose acceptance criteria depend on browser behavior also require passing E2E coverage and follow `docs/agents/feature-docs.md`.
+- Definition of done: the `CONTRIBUTING.md` gates — `pnpm lint`, `pnpm typecheck`, `pnpm test:run` (it includes the locale keys check), `pnpm build` — plus tests for new functionality. User-visible workflows whose acceptance criteria depend on browser behavior also require passing E2E coverage and follow `docs/agents/feature-docs.md`.
 - Keep repo guidance concise; prefer practical conventions over long project narratives.
 
 ## Agent skills

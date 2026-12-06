@@ -5,13 +5,15 @@ import type { PlannedItemFromQuery } from "@norish/shared/contracts";
 import type { CalendarRealtime } from "@norish/shared/contracts/realtime/calendar";
 import type { PayloadOf } from "@norish/shared/contracts/realtime/catalogue";
 import type { PlannedItemWithRecipePayload } from "@norish/shared/contracts/zod";
+import { planHouseholds } from "@norish/shared/lib/shared-plan";
 
 import type { CachedCalendarRange, CalendarCacheHelpers } from "./types";
+import { setKeepingReread } from "../offline/write-over-read";
 import { rereadOnceWritesSettle } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
 import {
   applyMoveEchoInRange,
-  calendarRangeOfQueryKey,
+  calendarInputOfQueryKey,
   upsertItemInRange,
 } from "./calendar-cache-merge";
 
@@ -25,35 +27,43 @@ export function useCalendarCacheHelpers(): CalendarCacheHelpers {
     queryClient
       .getQueriesData<PlannedItemFromQuery[]>({ queryKey: listKey })
       .flatMap(([key, items]) => {
-        const range = calendarRangeOfQueryKey(key);
+        const input = calendarInputOfQueryKey(key);
 
-        return range && items ? [{ key, range, items }] : [];
+        return input && items ? [{ key, ...input, items }] : [];
       });
+  // The household's own writes and echoes land in the ranges of a plan holding its entries.
+  const ownRanges = () => cachedRanges().filter(({ plan }) => planHouseholds(plan, []).own);
 
-  // `setQueryData` clears `isInvalidated`, so flag it again without refetching, or an unshown range
-  // would mount without a read; a never-read range keeps `dataUpdatedAt` 0, so it stays unread.
-  const writeRange = (key: QueryKey, items: PlannedItemFromQuery[]) => {
-    const state = queryClient.getQueryState(key);
-    const wasInvalidated = state?.isInvalidated;
-
-    queryClient.setQueryData<PlannedItemFromQuery[]>(
+  // A never-read range keeps `dataUpdatedAt` 0, so it stays unread.
+  const writeRange = (key: QueryKey, items: PlannedItemFromQuery[]) =>
+    setKeepingReread(
+      queryClient,
       key,
       items,
-      state?.dataUpdatedAt === 0 ? { updatedAt: 0 } : undefined
+      queryClient.getQueryState(key)?.dataUpdatedAt === 0 ? 0 : undefined
     );
-    if (wasInvalidated) {
-      void queryClient.invalidateQueries({ queryKey: key, exact: true, refetchType: "none" });
-    }
+
+  // A layered read leaves out the shared entry an own one stands for: a join that changes rereads it.
+  const rereadOnJoinChange = (itemId: string, joined: string | null) => {
+    const cached = ownRanges()
+      .flatMap(({ items }) => items)
+      .find((item) => item.id === itemId);
+    const before = cached?.joinedHouseholdId ?? null;
+
+    if (before === joined) return;
+    for (const householdId of [before, joined]) if (householdId) rereadSharedRanges(householdId);
   };
 
   const upsertItemAcrossRanges = (item: PlannedItemWithRecipePayload) => {
-    for (const { key, range, items } of cachedRanges()) {
+    rereadOnJoinChange(item.id, item.joinedHouseholdId);
+    for (const { key, range, items } of ownRanges()) {
       writeRange(key, upsertItemInRange(items, item, range));
     }
   };
 
   const removeItemAcrossRanges = (itemId: string) => {
-    for (const { key, items } of cachedRanges()) {
+    rereadOnJoinChange(itemId, null);
+    for (const { key, items } of ownRanges()) {
       writeRange(
         key,
         items.filter((item) => item.id !== itemId)
@@ -62,7 +72,8 @@ export function useCalendarCacheHelpers(): CalendarCacheHelpers {
   };
 
   const applyMoveEchoAcrossRanges = (payload: PayloadOf<CalendarRealtime, "itemMoved">) => {
-    for (const { key, range, items } of cachedRanges()) {
+    rereadOnJoinChange(payload.item.id, payload.item.joinedHouseholdId);
+    for (const { key, range, items } of ownRanges()) {
       writeRange(key, applyMoveEchoInRange(items, payload, range));
     }
   };
@@ -71,8 +82,21 @@ export function useCalendarCacheHelpers(): CalendarCacheHelpers {
     rereadOnceWritesSettle(queryClient, (query) => partialMatchKey(query.queryKey, listKey));
   };
 
+  const rereadSharedRanges = (householdId: string) => {
+    rereadOnceWritesSettle(queryClient, (query) => {
+      const plan = calendarInputOfQueryKey(query.queryKey)?.plan;
+
+      return (
+        partialMatchKey(query.queryKey, listKey) &&
+        planHouseholds(plan, [householdId]).shared.includes(householdId)
+      );
+    });
+  };
+
   return {
     cachedRanges,
+    ownRanges,
+    rereadSharedRanges,
     writeRange,
     upsertItemAcrossRanges,
     removeItemAcrossRanges,

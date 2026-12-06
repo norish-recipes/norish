@@ -31,13 +31,13 @@ function shiftDays(iso: string, days: number) {
   return dateKey(addDays(parseDateKey(iso), days));
 }
 
-/** The calendar's range, opening two weeks either side of `today` (`YYYY-MM-DD`). */
-export function createCalendarRangeStore(today: string) {
+/** The calendar's range, opening two weeks either side of `landOn`, else of `today` (`YYYY-MM-DD`). */
+export function createCalendarRangeStore(today: string, landOn?: string) {
   // Per direction, so a tall screen at both edges grows both ways in one tick.
   const settling = new Set<GrowDirection>();
 
   return createStore<CalendarRangeState>()((set, get) => ({
-    range: getInitialCalendarRange("mobile", today),
+    range: getInitialCalendarRange("mobile", today, landOn),
     isGrowing: false,
     grow: (direction) => {
       if (settling.has(direction)) return;
@@ -61,11 +61,19 @@ export function createCalendarRangeStore(today: string) {
   }));
 }
 
-const calendarRange = createPageStoreContext("CalendarRangeProvider", createCalendarRangeStore);
+type Opening = { today: string; landOn?: string };
 
-/** Makes the calendar's range once from `today`; a later today keeps the range. */
-export function CalendarRangeProvider({ today, children }: { today: string; children: ReactNode }) {
-  const [first] = useState(today);
+const calendarRange = createPageStoreContext("CalendarRangeProvider", (opening: Opening) =>
+  createCalendarRangeStore(opening.today, opening.landOn)
+);
+
+/** Makes the calendar's range once from `today` and the day it opens on; a later today keeps it. */
+export function CalendarRangeProvider({
+  today,
+  landOn,
+  children,
+}: Opening & { children: ReactNode }) {
+  const [first] = useState<Opening>({ today, landOn });
 
   return <calendarRange.Provider pageKey={first}>{children}</calendarRange.Provider>;
 }

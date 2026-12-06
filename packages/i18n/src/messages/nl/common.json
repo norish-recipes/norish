@@ -43,7 +43,8 @@
     "error": "Fout",
     "success": "Succes",
     "noResults": "Geen resultaten gevonden",
-    "changing": "Wijzigen..."
+    "changing": "Wijzigen...",
+    "copied": "Gekopieerd"
   },
   "filters": {
     "title": "Filters",
@@ -64,6 +65,7 @@
     "cookingTimeUnder30": "<30 min",
     "cookingTimeUnder60": "<60 min",
     "cookingTimeUnder120": "<120 min",
+    "from": "Van",
     "categories": "Categorieën",
     "sortByTitle": "Titel",
     "sortByDate": "Datum",
@@ -83,7 +85,10 @@
   "errors": {
     "operationFailed": "Bewerking mislukt",
     "nameCannotBeEmpty": "Naam mag niet leeg zijn",
-    "technicalDetails": "Er ging iets mis. Bekijk de browserconsole voor technische details."
+    "technicalDetails": "Er ging iets mis. Bekijk de browserconsole voor technische details.",
+    "noAnswer": "De server gaf geen antwoord. Probeer het opnieuw.",
+    "notInDemo": "Niet beschikbaar in de demo.",
+    "demoRateLimited": "Te veel wijzigingen, probeer het later opnieuw."
   },
   "slots": {
     "breakfast": "Ontbijt",
@@ -105,7 +110,8 @@
     "code": "404",
     "title": "Nora is in de war.",
     "message": "Ze snuffelt rond om te vinden waar je naartoe wilde.",
-    "imageAlt": "Nora kijkt verward"
+    "imageAlt": "Nora kijkt verward",
+    "shareLink": "Deze link werkt niet meer."
   },
   "errorPage": {
     "title": "Er ging iets mis.",
@@ -261,6 +267,7 @@
       "syncing": "{count, plural, =0 {Synchroniseren} one {# wijziging synchroniseren} other {# wijzigingen synchroniseren}}",
       "syncNow": "Nu synchroniseren",
       "retryAll": "Alles opnieuw proberen",
+      "otherHousehold": "Sommige wijzigingen zijn gemaakt voor een ander huishouden. „Alles opnieuw proberen” stuurt ze naar het huishouden waar je nu in zit.",
       "discardAll": "Alles verwerpen",
       "discardConfirmBody": "{count, plural, one {# wijziging in de wachtrij definitief verwerpen? Deze wordt niet verzonden.} other {# wijzigingen in de wachtrij definitief verwerpen? Ze worden niet verzonden.}}",
       "discardConfirm": "Verwerpen",
@@ -294,6 +301,9 @@
   "changedElsewhere": {
     "title": "Niet opgeslagen: het is eerst ergens anders gewijzigd"
   },
+  "lateAnswer": {
+    "title": "De server antwoordde laat: het is toch gelukt."
+  },
   "storageUnavailable": {
     "title": "Opslag niet beschikbaar",
     "description": "Norish kon de sleutelhanger van deze iPhone niet lezen.",
@@ -308,7 +318,49 @@
     "adminTransferred": "Adminrechten overgedragen aan {name}",
     "unknownMember": "Onbekend",
     "removedTitle": "Verwijderd uit huishouden",
-    "removedDescription": "Een admin heeft je uit het huishouden verwijderd."
+    "removedDescription": "Een admin heeft je uit het huishouden verwijderd.",
+    "renameRefused": "Het huishouden is niet hernoemd.",
+    "joinRefused": {
+      "invalidCode": "Die join code is niet geldig.",
+      "expired": "Die join code is verlopen. Vraag om een nieuwe.",
+      "alreadyMember": "Je zit al in dit huishouden.",
+      "shared": "Verlaat eerst je huishouden om bij een ander te komen.",
+      "busy": "Dat huishouden was net iets aan het wijzigen. Probeer het opnieuw.",
+      "tooManyTries": "Te veel join codes geprobeerd. Probeer het later opnieuw."
+    },
+    "shares": {
+      "accepted": "Deling geaccepteerd",
+      "refused": {
+        "gone": "Deze uitnodiging werkt niet meer.",
+        "used": "Deze uitnodiging is al gebruikt.",
+        "expired": "Deze uitnodiging is verlopen.",
+        "own": "Deze uitnodiging komt van dit huishouden.",
+        "already": "Dit huishouden deelt al met jullie.",
+        "notAdmin": "Alleen de beheerder van het huishouden kan accepteren."
+      },
+      "failed": {
+        "create": "De deling is niet gemaakt.",
+        "invite": "Er is geen nieuwe uitnodigingslink gemaakt.",
+        "change": "De deling is niet gewijzigd.",
+        "extend": "De deling is niet verlengd.",
+        "end": "De deling is niet gestopt.",
+        "accept": "De deling is niet geaccepteerd."
+      },
+      "what": {
+        "recipes": "Recepten",
+        "mealPlan": "Maaltijdplanning"
+      },
+      "durations": {
+        "1day": "1 dag",
+        "1week": "1 week",
+        "1month": "1 maand",
+        "1year": "1 jaar",
+        "forever": "Voor altijd"
+      },
+      "until": "Tot {date, date, medium}",
+      "hoursLeft": "Nog {hours} u",
+      "expired": "Verlopen"
+    }
   },
   "photos": {
     "pickFailedTitle": "Foto kiezen mislukt",
@@ -316,5 +368,14 @@
     "cameraDeniedTitle": "Cameratoegang staat uit",
     "cameraDeniedMessage": "Sta cameratoegang toe in Instellingen om een foto te maken.",
     "openSettings": "Instellingen openen"
+  },
+  "links": {
+    "openInApp": "Openen in app",
+    "otherServer": "Deze link hoort bij een andere server.",
+    "offline": "Deze link heeft een verbinding nodig"
+  },
+  "completions": {
+    "label": "Aanvullingen",
+    "fill": "Vul {text} in"
   }
 }

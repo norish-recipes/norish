@@ -10,9 +10,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { RecipeListContext } from "@norish/db/repositories/recipes";
 import type { LineJoin } from "@norish/shared/lib/line-foods";
 import { ServerConfigKeys } from "@norish/config/zod/server-config";
-import { deleteConfig, setConfig } from "@norish/db/repositories/server-config";
-import { spoonMeasureFor } from "@norish/shared-server/ingredients/nutrition/spoon-measure";
-
 import {
   createTestIngredient,
   createTestRecipe,
@@ -20,8 +17,12 @@ import {
   createTestUser,
   firstSpellingId,
   insertTestRecipeLine,
-} from "../../../db/__tests__/helpers/db-test-helpers";
-import { RepositoryTestBase } from "../../../db/__tests__/helpers/repository-test-base";
+  joinTestHousehold,
+  testHouseholdOf,
+} from "@norish/db/__tests__/helpers/db-test-helpers";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
+import { deleteConfig, setConfig } from "@norish/db/repositories/server-config";
+import { spoonMeasureFor } from "@norish/shared-server/ingredients/nutrition/spoon-measure";
 
 describe("the measure a spoon weight is shown in", () => {
   const testBase = new RepositoryTestBase("test_spoon_measure");
@@ -38,11 +39,8 @@ describe("the measure a spoon weight is shown in", () => {
 
     housemateId = (await createTestUser({ name: "Housemate" }))!.id;
     strangerId = (await createTestUser({ name: "Stranger" }))!.id;
-    household = {
-      userId: owner.id,
-      householdUserIds: [owner.id, housemateId],
-      isServerAdmin: false,
-    };
+    await joinTestHousehold(housemateId, owner.id);
+    household = { userId: owner.id, householdId: testHouseholdOf(owner.id) };
     await setConfig(
       ServerConfigKeys.RECIPE_PERMISSION_POLICY,
       { view: "household", edit: "household", delete: "household" },
@@ -96,10 +94,7 @@ describe("the measure a spoon weight is shown in", () => {
 
     await expect(spoonMeasureFor(household, cumin.id)).resolves.toBe("teaspoon");
     await expect(
-      spoonMeasureFor(
-        { userId: strangerId, householdUserIds: null, isServerAdmin: false },
-        cumin.id
-      )
+      spoonMeasureFor({ userId: strangerId, householdId: testHouseholdOf(strangerId) }, cumin.id)
     ).resolves.toBe("cup");
   });
 

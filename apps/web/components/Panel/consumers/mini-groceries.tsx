@@ -28,10 +28,7 @@ import {
   useRecipeFoodsToBuy,
   useRecipeSubscription,
 } from "@norish/shared-react/recipes";
-import {
-  formatEditableIngredient,
-  parseEditedIngredientLine,
-} from "@norish/shared/lib/grocery-lines";
+import { editedIngredientOf, formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
 
 type MiniGroceriesProps = {
   open: boolean;
@@ -86,9 +83,10 @@ function MiniGroceriesContent({
   onOpenChange,
 }: LinesProps) {
   const t = useTranslations("groceries.panel");
+  const tPantry = useTranslations("groceries.pantry");
   const tActions = useTranslations("common.actions");
   const tDetail = useTranslations("recipes.detail");
-  const { formatAmountUnit } = useUnitFormatter();
+  const { formatAmountUnit, formatUnitOnly, units } = useUnitFormatter();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState<string>("");
   const [editedIngredients, setEditedIngredients] = useState<Record<string, EditedIngredient>>({});
@@ -117,9 +115,7 @@ function MiniGroceriesContent({
     const edited = editedIngredients[item.id];
 
     setEditValue(
-      edited
-        ? [edited.amount, edited.unit, edited.name].filter(Boolean).join(" ")
-        : formatEditableIngredient(item)
+      formatEditableIngredient(edited ?? { ...item, name: item.ingredientName }, formatUnitOnly)
     );
   };
   const handleEditSubmit = () => {
@@ -129,7 +125,7 @@ function MiniGroceriesContent({
       if (item) {
         setEditedIngredients((prev) => ({
           ...prev,
-          [editingId]: parseEditedIngredientLine(editValue, item),
+          [editingId]: editedIngredientOf(editValue, item, units),
         }));
       }
     }
@@ -148,10 +144,9 @@ function MiniGroceriesContent({
   const renderRow = (item: ScaledFood) => {
     const isEditing = editingId === item.id;
     const edited = editedIngredients[item.id];
-    const amountDisplay = formatAmountUnit(
-      edited?.amount ?? item.amount,
-      edited?.unit ?? item.unit
-    );
+    // An edited line shows the edit's amount and unit, null included.
+    const { amount, unit } = edited ?? item;
+    const amountDisplay = formatAmountUnit(amount, unit);
 
     return (
       <div
@@ -209,7 +204,7 @@ function MiniGroceriesContent({
             action="add"
             className="shrink-0"
             icon={ArchiveBoxArrowDownIcon}
-            label={t("weKeepThis")}
+            label={tPantry("add")}
             size="sm"
             variant="tertiary"
             onPress={() => controls.keep(item)}
@@ -261,7 +256,7 @@ function MiniGroceriesContent({
 
   return (
     <>
-      <Panel.Body className="flex min-h-0 flex-1 flex-col">
+      <Panel.Body>
         {isLoading ? (
           <div className="text-muted p-4 text-base">{t("loadingIngredients")}</div>
         ) : (

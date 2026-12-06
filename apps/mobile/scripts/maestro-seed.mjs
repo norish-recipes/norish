@@ -4,12 +4,15 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import path from "node:path";
 
-// The recipe form's own line parser, through the web workspace's tsx.
+// The shared ingredient-line parser, through the web workspace's tsx.
 const fromWeb = createRequire(path.join(import.meta.dirname, "../../web/package.json"));
 
 (await import(fromWeb.resolve("tsx/esm/api"))).register();
-const { addDays, dateKey, parseIngredientWithDefaults } =
-  await import("@norish/shared/lib/helpers");
+const { addDays, dateKey } = await import("@norish/shared/lib/helpers");
+const { parseIngredientLine } = await import("@norish/shared/lib/ingredient-line");
+const { default: units } = await import("@norish/config/units.default.json", {
+  with: { type: "json" },
+});
 
 export const PAGE_NAME = "Maestro Lemon Cake";
 
@@ -92,6 +95,23 @@ const plannedRange = () => ({
   endISO: dateKey(addDays(new Date(), 60)),
 });
 
+// What `read` answers once it equals `is`, for a write still on its way; any answer without `is`.
+async function onceItIs(read, is, what) {
+  const deadline = Date.now() + 15_000;
+
+  for (;;) {
+    const found = await read();
+
+    if (is === undefined || JSON.stringify(found) === JSON.stringify(is)) return found;
+    if (Date.now() > deadline) {
+      throw new Error(
+        `waited 15 s for ${what} ${JSON.stringify(is)}; it is ${JSON.stringify(found)}`
+      );
+    }
+    await sleep(250);
+  }
+}
+
 // `trpc` posts a mutation, `query` reads one; both throw on a failed call.
 export function seeder({ trpc, query }) {
   const recipes = async (search) => {
@@ -109,8 +129,19 @@ export function seeder({ trpc, query }) {
   };
 
   return {
-    // Every recipe, cookbook, grocery and pantry food the account has, so a flow starts from nothing.
+    // Every recipe, cookbook, grocery, pantry food, site token and API key the account has, and its
+    // first name back, so a flow starts from nothing.
     async reset() {
+      const { user, apiKeys } = await query("user.get");
+
+      if (user.name !== "Maestro") {
+        await trpc("user.updateName", { name: "Maestro", version: user.version });
+      }
+      for (const { id } of apiKeys) await trpc("user.apiKeys.delete", { keyId: id });
+      for (const { id, version } of await query("siteAuthTokens.list")) {
+        await trpc("siteAuthTokens.remove", { id, version });
+      }
+
       const stale = (await recipes()).map(({ id, version }) => ({ id, version }));
 
       if (stale.length > 0) await trpc("recipes.delete", { recipes: stale });
@@ -142,21 +173,55 @@ export function seeder({ trpc, query }) {
         });
       }
     },
+    // A header token for `domain`; answers its id.
+    async createToken({ domain, name = "Authorization", value = "maestro-token" }) {
+      return (await trpc("siteAuthTokens.create", { domain, name, value, type: "header" })).id;
+    },
+    profileName: ({ is } = {}) =>
+      onceItIs(async () => (await query("user.get")).user.name, is, "the name"),
+    tokenDomains: ({ is } = {}) =>
+      onceItIs(
+        async () => (await query("siteAuthTokens.list")).map((token) => token.domain).sort(),
+        is,
+        "site tokens"
+      ),
+    apiKeyNames: ({ is } = {}) =>
+      onceItIs(
+        async () => (await query("user.get")).apiKeys.map((key) => key.name).sort(),
+        is,
+        "API keys"
+      ),
     // A recipe as the recipe form saves one; answers its id.
-    createRecipe({ name, ingredients = [], steps = [], tags = [], categories = [], minutes }) {
+    /** @param {{ name: string, ingredients?: string[], steps?: string[], tags?: string[], categories?: string[], minutes?: number }} recipe */
+    async createRecipe({
+      name,
+      ingredients = [],
+      steps = [],
+      tags = [],
+      categories = [],
+      minutes,
+    }) {
+      // The form's save only attaches entries the list has, so the entries are made first.
+      for (const tag of tags) await trpc("lists.add", { kind: "tag", name: tag });
+      for (const category of categories) {
+        await trpc("lists.add", { kind: "category", name: category });
+      }
+
       return trpc("recipes.create", {
         name,
         systemUsed: "metric",
         servings: 2,
         ...(minutes && { totalMinutes: minutes }),
         recipeIngredients: ingredients.map((text, order) => {
-          const [parsed] = parseIngredientWithDefaults(text);
+          // The shipped units map, as the form's save reads a line.
+          const line = parseIngredientLine(text, units);
 
           return {
-            ingredientName: parsed?.description || text,
+            ingredientName: line?.name || text,
             ingredientId: null,
-            amount: parsed?.quantity ? Number(parsed.quantity) : null,
-            unit: parsed?.unitOfMeasure || null,
+            amount: line?.amount ?? null,
+            amountMax: line?.amountMax ?? null,
+            unit: line?.unit ?? null,
             order,
           };
         }),
@@ -177,14 +242,24 @@ export function seeder({ trpc, query }) {
         async () => (await query("groceries.list")).groceries.map((grocery) => grocery.name),
         { min, max }
       ),
-    // A grocery as another member adds it, filed under the Store named `store`; answers its id.
-    async createGrocery({ name, store }) {
+    // Each grocery's amount and unit as "500 gram", once there are at least `min` of them.
+    groceryAmounts: ({ min = 0, max = Infinity } = {}) =>
+      namesOnceThere(
+        async () =>
+          (await query("groceries.list")).groceries.map((grocery) =>
+            `${Number(grocery.amount)} ${grocery.unit ?? ""}`.trim()
+          ),
+        { min, max }
+      ),
+    // A grocery as another member adds it, filed under the Store named `store`, in `unit` (a line of
+    // another unit stays apart from one of the same name); answers its id.
+    async createGrocery({ name, store, unit = null }) {
       const storeId = store ? await storeIdOf(store) : null;
-      const [created] = await trpc("groceries.create", [
-        { name, unit: null, amount: null, ...(storeId && { storeId }) },
+      const { ids } = await trpc("groceries.create", [
+        { name, unit, amount: null, ...(storeId && { storeId }) },
       ]);
 
-      return created.id;
+      return ids[0];
     },
     // Where the grocery `name` stands: now, or once it matches `want` (`done`, `store` as a Store's
     // name or null, `repeats`), throwing after `within` ms (15 s) with where it is instead.

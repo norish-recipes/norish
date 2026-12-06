@@ -1,0 +1,5192 @@
+[
+  {
+    "source": "golden as stored: 2 cups flour",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "cup",
+      "name": "flour"
+    },
+    "read": {
+      "foodText": "flour",
+      "meaning": "flour",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 cups flour",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "cups flour"
+    },
+    "read": {
+      "foodText": "flour",
+      "meaning": "flour",
+      "parsedUnit": "cup",
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, no amount: 2 cups flour",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "cups flour"
+    },
+    "read": {
+      "foodText": "cups flour",
+      "meaning": "cups flour",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden as stored: 1 tbsp olive oil",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "tablespoon",
+      "name": "olive oil"
+    },
+    "read": {
+      "foodText": "olive oil",
+      "meaning": "olive oil",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 tbsp olive oil",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "tbsp olive oil"
+    },
+    "read": {
+      "foodText": "olive oil",
+      "meaning": "olive oil",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, no amount: 1 tbsp olive oil",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "tbsp olive oil"
+    },
+    "read": {
+      "foodText": "tbsp olive oil",
+      "meaning": "tbsp olive oil",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden as stored: 1 T butter",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "tablespoon",
+      "name": "butter"
+    },
+    "read": {
+      "foodText": "butter",
+      "meaning": "butter",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 T butter",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "T butter"
+    },
+    "read": {
+      "foodText": "butter",
+      "meaning": "butter",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, no amount: 1 T butter",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "T butter"
+    },
+    "read": {
+      "foodText": "T butter",
+      "meaning": "T butter",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden as stored: 1 t salt",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "teaspoon",
+      "name": "salt"
+    },
+    "read": {
+      "foodText": "salt",
+      "meaning": "salt",
+      "parsedUnit": null,
+      "nutritionUnit": "teaspoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 t salt",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "t salt"
+    },
+    "read": {
+      "foodText": "salt",
+      "meaning": "salt",
+      "parsedUnit": "teaspoon",
+      "nutritionUnit": "teaspoon"
+    }
+  },
+  {
+    "source": "golden, no amount: 1 t salt",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "t salt"
+    },
+    "read": {
+      "foodText": "t salt",
+      "meaning": "t salt",
+      "parsedUnit": null,
+      "nutritionUnit": "teaspoon"
+    }
+  },
+  {
+    "source": "golden as stored: 1/2 tsp salt",
+    "stored": {
+      "amount": 0.5,
+      "amountMax": null,
+      "unit": "teaspoon",
+      "name": "salt"
+    },
+    "read": {
+      "foodText": "salt",
+      "meaning": "salt",
+      "parsedUnit": null,
+      "nutritionUnit": "teaspoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1/2 tsp salt",
+    "stored": {
+      "amount": 0.5,
+      "amountMax": null,
+      "unit": null,
+      "name": "tsp salt"
+    },
+    "read": {
+      "foodText": "salt",
+      "meaning": "salt",
+      "parsedUnit": "teaspoon",
+      "nutritionUnit": "teaspoon"
+    }
+  },
+  {
+    "source": "golden, no amount: 1/2 tsp salt",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "tsp salt"
+    },
+    "read": {
+      "foodText": "tsp salt",
+      "meaning": "tsp salt",
+      "parsedUnit": null,
+      "nutritionUnit": "teaspoon"
+    }
+  },
+  {
+    "source": "golden as stored: 3 eggs",
+    "stored": {
+      "amount": 3,
+      "amountMax": null,
+      "unit": null,
+      "name": "eggs"
+    },
+    "read": {
+      "foodText": "eggs",
+      "meaning": "eggs",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 3 eggs",
+    "stored": {
+      "amount": 3,
+      "amountMax": null,
+      "unit": null,
+      "name": "eggs"
+    },
+    "read": {
+      "foodText": "eggs",
+      "meaning": "eggs",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: salt to taste",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "salt to taste"
+    },
+    "read": {
+      "foodText": "salt to taste",
+      "meaning": "salt to taste",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2 fl. oz. bourbon",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "fluid_ounce",
+      "name": "bourbon"
+    },
+    "read": {
+      "foodText": "bourbon",
+      "meaning": "bourbon",
+      "parsedUnit": null,
+      "nutritionUnit": "fluid_ounce"
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 fl. oz. bourbon",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "fl. oz. bourbon"
+    },
+    "read": {
+      "foodText": "bourbon",
+      "meaning": "bourbon",
+      "parsedUnit": "fluid_ounce",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 2 fl. oz. bourbon",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "fl. oz. bourbon"
+    },
+    "read": {
+      "foodText": "fl. oz. bourbon",
+      "meaning": "fl. oz. bourbon",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2 fl oz bourbon",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "fluid_ounce",
+      "name": "bourbon"
+    },
+    "read": {
+      "foodText": "bourbon",
+      "meaning": "bourbon",
+      "parsedUnit": null,
+      "nutritionUnit": "fluid_ounce"
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 fl oz bourbon",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "fl oz bourbon"
+    },
+    "read": {
+      "foodText": "bourbon",
+      "meaning": "bourbon",
+      "parsedUnit": "fluid_ounce",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 2 fl oz bourbon",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "fl oz bourbon"
+    },
+    "read": {
+      "foodText": "fl oz bourbon",
+      "meaning": "fl oz bourbon",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 cup 2% milk",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "cup",
+      "name": "2% milk"
+    },
+    "read": {
+      "foodText": "2% milk",
+      "meaning": "2% milk",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 cup 2% milk",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "cup 2% milk"
+    },
+    "read": {
+      "foodText": "2% milk",
+      "meaning": "2% milk",
+      "parsedUnit": "cup",
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, no amount: 1 cup 2% milk",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "cup 2% milk"
+    },
+    "read": {
+      "foodText": "cup 2% milk",
+      "meaning": "cup 2% milk",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden as stored: 2 lbs potatoes",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "pound",
+      "name": "potatoes"
+    },
+    "read": {
+      "foodText": "potatoes",
+      "meaning": "potatoes",
+      "parsedUnit": null,
+      "nutritionUnit": "pound"
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 lbs potatoes",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "lbs potatoes"
+    },
+    "read": {
+      "foodText": "potatoes",
+      "meaning": "potatoes",
+      "parsedUnit": "pound",
+      "nutritionUnit": "pound"
+    }
+  },
+  {
+    "source": "golden, no amount: 2 lbs potatoes",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "lbs potatoes"
+    },
+    "read": {
+      "foodText": "lbs potatoes",
+      "meaning": "lbs potatoes",
+      "parsedUnit": null,
+      "nutritionUnit": "pound"
+    }
+  },
+  {
+    "source": "golden as stored: 1 c flour",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "cup",
+      "name": "flour"
+    },
+    "read": {
+      "foodText": "flour",
+      "meaning": "flour",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 c flour",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "c flour"
+    },
+    "read": {
+      "foodText": "flour",
+      "meaning": "flour",
+      "parsedUnit": "cup",
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, no amount: 1 c flour",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "c flour"
+    },
+    "read": {
+      "foodText": "c flour",
+      "meaning": "c flour",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden as stored: 1 c. flour",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "cup",
+      "name": "flour"
+    },
+    "read": {
+      "foodText": "flour",
+      "meaning": "flour",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 c. flour",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "c. flour"
+    },
+    "read": {
+      "foodText": "flour",
+      "meaning": "flour",
+      "parsedUnit": "cup",
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, no amount: 1 c. flour",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "c. flour"
+    },
+    "read": {
+      "foodText": "c. flour",
+      "meaning": "c. flour",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden as stored: 1 C flour",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "cup",
+      "name": "flour"
+    },
+    "read": {
+      "foodText": "flour",
+      "meaning": "flour",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 C flour",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "C flour"
+    },
+    "read": {
+      "foodText": "flour",
+      "meaning": "flour",
+      "parsedUnit": "cup",
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, no amount: 1 C flour",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "C flour"
+    },
+    "read": {
+      "foodText": "C flour",
+      "meaning": "C flour",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden as stored: 1 tablespoonful oil",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "tablespoon",
+      "name": "oil"
+    },
+    "read": {
+      "foodText": "oil",
+      "meaning": "oil",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 tablespoonful oil",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "tablespoonful oil"
+    },
+    "read": {
+      "foodText": "oil",
+      "meaning": "oil",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1 tablespoonful oil",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "tablespoonful oil"
+    },
+    "read": {
+      "foodText": "tablespoonful oil",
+      "meaning": "tablespoonful oil",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 teaspoonful salt",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "teaspoon",
+      "name": "salt"
+    },
+    "read": {
+      "foodText": "salt",
+      "meaning": "salt",
+      "parsedUnit": null,
+      "nutritionUnit": "teaspoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 teaspoonful salt",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "teaspoonful salt"
+    },
+    "read": {
+      "foodText": "salt",
+      "meaning": "salt",
+      "parsedUnit": "teaspoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1 teaspoonful salt",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "teaspoonful salt"
+    },
+    "read": {
+      "foodText": "teaspoonful salt",
+      "meaning": "teaspoonful salt",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2 EL Austernsauce",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "tablespoon",
+      "name": "Austernsauce"
+    },
+    "read": {
+      "foodText": "Austernsauce",
+      "meaning": "Austernsauce",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 EL Austernsauce",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "EL Austernsauce"
+    },
+    "read": {
+      "foodText": "Austernsauce",
+      "meaning": "Austernsauce",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, no amount: 2 EL Austernsauce",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "EL Austernsauce"
+    },
+    "read": {
+      "foodText": "EL Austernsauce",
+      "meaning": "EL Austernsauce",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden as stored: 1,5 l Milch",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": null,
+      "unit": "liter",
+      "name": "Milch"
+    },
+    "read": {
+      "foodText": "Milch",
+      "meaning": "Milch",
+      "parsedUnit": null,
+      "nutritionUnit": "liter"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1,5 l Milch",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": null,
+      "unit": null,
+      "name": "l Milch"
+    },
+    "read": {
+      "foodText": "Milch",
+      "meaning": "Milch",
+      "parsedUnit": "liter",
+      "nutritionUnit": "liter"
+    }
+  },
+  {
+    "source": "golden, no amount: 1,5 l Milch",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "l Milch"
+    },
+    "read": {
+      "foodText": "l Milch",
+      "meaning": "l Milch",
+      "parsedUnit": null,
+      "nutritionUnit": "liter"
+    }
+  },
+  {
+    "source": "golden as stored: 2 Fl. Wein",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "bottle",
+      "name": "Wein"
+    },
+    "read": {
+      "foodText": "Wein",
+      "meaning": "Wein",
+      "parsedUnit": null,
+      "nutritionUnit": "pack"
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 Fl. Wein",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "Fl. Wein"
+    },
+    "read": {
+      "foodText": "Wein",
+      "meaning": "Wein",
+      "parsedUnit": "bottle",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 2 Fl. Wein",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "Fl. Wein"
+    },
+    "read": {
+      "foodText": "Fl. Wein",
+      "meaning": "Fl. Wein",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 kleine Zwiebel",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "kleine Zwiebel"
+    },
+    "read": {
+      "foodText": "kleine Zwiebel",
+      "meaning": "kleine Zwiebel",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 kleine Zwiebel",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "kleine Zwiebel"
+    },
+    "read": {
+      "foodText": "kleine Zwiebel",
+      "meaning": "kleine Zwiebel",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: n. B. Salz",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": "to_taste",
+      "name": "Salz"
+    },
+    "read": {
+      "foodText": "Salz",
+      "meaning": "Salz",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: n. B. Salz",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "n. B. Salz"
+    },
+    "read": {
+      "foodText": "n. B. Salz",
+      "meaning": "n. B. Salz",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 500 g Weizenmehl Type 405",
+    "stored": {
+      "amount": 500,
+      "amountMax": null,
+      "unit": "gram",
+      "name": "Weizenmehl Type 405"
+    },
+    "read": {
+      "foodText": "Weizenmehl Type 405",
+      "meaning": "Weizenmehl Type 405",
+      "parsedUnit": null,
+      "nutritionUnit": "gram"
+    }
+  },
+  {
+    "source": "golden, amount apart: 500 g Weizenmehl Type 405",
+    "stored": {
+      "amount": 500,
+      "amountMax": null,
+      "unit": null,
+      "name": "g Weizenmehl Type 405"
+    },
+    "read": {
+      "foodText": "Weizenmehl Type 405",
+      "meaning": "Weizenmehl Type 405",
+      "parsedUnit": "gram",
+      "nutritionUnit": "gram"
+    }
+  },
+  {
+    "source": "golden, no amount: 500 g Weizenmehl Type 405",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "g Weizenmehl Type 405"
+    },
+    "read": {
+      "foodText": "g Weizenmehl Type 405",
+      "meaning": "g Weizenmehl Type 405",
+      "parsedUnit": null,
+      "nutritionUnit": "gram"
+    }
+  },
+  {
+    "source": "golden as stored: 2 m.-große Knoblauchzehe(n)",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "m.",
+      "name": "-große Knoblauchzehe(n)"
+    },
+    "read": {
+      "foodText": "-große Knoblauchzehe(n)",
+      "meaning": "-große Knoblauchzehe(n)",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 m.-große Knoblauchzehe(n)",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "m.-große Knoblauchzehe(n)"
+    },
+    "read": {
+      "foodText": "-große Knoblauchzehe(n)",
+      "meaning": "-große Knoblauchzehe(n)",
+      "parsedUnit": "m.",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 2 m.-große Knoblauchzehe(n)",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "m.-große Knoblauchzehe(n)"
+    },
+    "read": {
+      "foodText": "m.-große Knoblauchzehe(n)",
+      "meaning": "m.-große Knoblauchzehe(n)",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 el olijfolie",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "tablespoon",
+      "name": "olijfolie"
+    },
+    "read": {
+      "foodText": "olijfolie",
+      "meaning": "olijfolie",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 el olijfolie",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "el olijfolie"
+    },
+    "read": {
+      "foodText": "olijfolie",
+      "meaning": "olijfolie",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, no amount: 1 el olijfolie",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "el olijfolie"
+    },
+    "read": {
+      "foodText": "el olijfolie",
+      "meaning": "el olijfolie",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden as stored: 200 gram bloem",
+    "stored": {
+      "amount": 200,
+      "amountMax": null,
+      "unit": "gram",
+      "name": "bloem"
+    },
+    "read": {
+      "foodText": "bloem",
+      "meaning": "bloem",
+      "parsedUnit": null,
+      "nutritionUnit": "gram"
+    }
+  },
+  {
+    "source": "golden, amount apart: 200 gram bloem",
+    "stored": {
+      "amount": 200,
+      "amountMax": null,
+      "unit": null,
+      "name": "gram bloem"
+    },
+    "read": {
+      "foodText": "bloem",
+      "meaning": "bloem",
+      "parsedUnit": "gram",
+      "nutritionUnit": "gram"
+    }
+  },
+  {
+    "source": "golden, no amount: 200 gram bloem",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "gram bloem"
+    },
+    "read": {
+      "foodText": "gram bloem",
+      "meaning": "gram bloem",
+      "parsedUnit": null,
+      "nutritionUnit": "gram"
+    }
+  },
+  {
+    "source": "golden as stored: patate 400 g lesse",
+    "stored": {
+      "amount": 400,
+      "amountMax": null,
+      "unit": "gram",
+      "name": "patate lesse"
+    },
+    "read": {
+      "foodText": "patate lesse",
+      "meaning": "patate lesse",
+      "parsedUnit": null,
+      "nutritionUnit": "gram"
+    }
+  },
+  {
+    "source": "golden, no amount: patate 400 g lesse",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "patate 400 g lesse"
+    },
+    "read": {
+      "foodText": "patate 400 g lesse",
+      "meaning": "patate 400 g lesse",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: farina 00",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "farina 00"
+    },
+    "read": {
+      "foodText": "farina 00",
+      "meaning": "farina 00",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2 cuillères à soupe d'huile d'olive",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "tablespoon",
+      "name": "d'huile d'olive"
+    },
+    "read": {
+      "foodText": "d'huile d'olive",
+      "meaning": "d'huile d'olive",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 cuillères à soupe d'huile d'olive",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "cuillères à soupe d'huile d'olive"
+    },
+    "read": {
+      "foodText": "d'huile d'olive",
+      "meaning": "d'huile d'olive",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 2 cuillères à soupe d'huile d'olive",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "cuillères à soupe d'huile d'olive"
+    },
+    "read": {
+      "foodText": "cuillères à soupe d'huile d'olive",
+      "meaning": "cuillères à soupe d'huile d'olive",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2 큰술 간장",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "tablespoon",
+      "name": "간장"
+    },
+    "read": {
+      "foodText": "간장",
+      "meaning": "간장",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 큰술 간장",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "큰술 간장"
+    },
+    "read": {
+      "foodText": "간장",
+      "meaning": "간장",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, no amount: 2 큰술 간장",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "큰술 간장"
+    },
+    "read": {
+      "foodText": "큰술 간장",
+      "meaning": "큰술 간장",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden as stored: 1-2 tbsp olive oil",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2,
+      "unit": "tablespoon",
+      "name": "olive oil"
+    },
+    "read": {
+      "foodText": "olive oil",
+      "meaning": "olive oil",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1-2 tbsp olive oil",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2 tbsp olive oil"
+    },
+    "read": {
+      "foodText": "olive oil",
+      "meaning": "olive oil",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1-2 tbsp olive oil",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2 tbsp olive oil"
+    },
+    "read": {
+      "foodText": "-2 tbsp olive oil",
+      "meaning": "-2 tbsp olive oil",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 to 2 tbsp olive oil",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2,
+      "unit": "tablespoon",
+      "name": "olive oil"
+    },
+    "read": {
+      "foodText": "olive oil",
+      "meaning": "olive oil",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 to 2 tbsp olive oil",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "to 2 tbsp olive oil"
+    },
+    "read": {
+      "foodText": "olive oil",
+      "meaning": "olive oil",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1 to 2 tbsp olive oil",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "to 2 tbsp olive oil"
+    },
+    "read": {
+      "foodText": "to 2 tbsp olive oil",
+      "meaning": "to 2 tbsp olive oil",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 1/2 to 2 cups flour",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": 2,
+      "unit": "cup",
+      "name": "flour"
+    },
+    "read": {
+      "foodText": "flour",
+      "meaning": "flour",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 1/2 to 2 cups flour",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": null,
+      "unit": null,
+      "name": "to 2 cups flour"
+    },
+    "read": {
+      "foodText": "flour",
+      "meaning": "flour",
+      "parsedUnit": "cup",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1 1/2 to 2 cups flour",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "to 2 cups flour"
+    },
+    "read": {
+      "foodText": "to 2 cups flour",
+      "meaning": "to 2 cups flour",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 or 2 eggs",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2,
+      "unit": null,
+      "name": "eggs"
+    },
+    "read": {
+      "foodText": "eggs",
+      "meaning": "eggs",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 or 2 eggs",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "or 2 eggs"
+    },
+    "read": {
+      "foodText": "or 2 eggs",
+      "meaning": "or 2 eggs",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1-2 EL Olivenöl",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2,
+      "unit": "tablespoon",
+      "name": "Olivenöl"
+    },
+    "read": {
+      "foodText": "Olivenöl",
+      "meaning": "Olivenöl",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1-2 EL Olivenöl",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2 EL Olivenöl"
+    },
+    "read": {
+      "foodText": "Olivenöl",
+      "meaning": "Olivenöl",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1-2 EL Olivenöl",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2 EL Olivenöl"
+    },
+    "read": {
+      "foodText": "-2 EL Olivenöl",
+      "meaning": "-2 EL Olivenöl",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1–2 EL Olivenöl",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2,
+      "unit": "tablespoon",
+      "name": "Olivenöl"
+    },
+    "read": {
+      "foodText": "Olivenöl",
+      "meaning": "Olivenöl",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1–2 EL Olivenöl",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "–2 EL Olivenöl"
+    },
+    "read": {
+      "foodText": "Olivenöl",
+      "meaning": "Olivenöl",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1–2 EL Olivenöl",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "–2 EL Olivenöl"
+    },
+    "read": {
+      "foodText": "–2 EL Olivenöl",
+      "meaning": "–2 EL Olivenöl",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 — 2 EL Olivenöl",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2,
+      "unit": "tablespoon",
+      "name": "Olivenöl"
+    },
+    "read": {
+      "foodText": "Olivenöl",
+      "meaning": "Olivenöl",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 — 2 EL Olivenöl",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "— 2 EL Olivenöl"
+    },
+    "read": {
+      "foodText": "Olivenöl",
+      "meaning": "Olivenöl",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1 — 2 EL Olivenöl",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "— 2 EL Olivenöl"
+    },
+    "read": {
+      "foodText": "— 2 EL Olivenöl",
+      "meaning": "— 2 EL Olivenöl",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 bis 2 EL Olivenöl",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2,
+      "unit": "tablespoon",
+      "name": "Olivenöl"
+    },
+    "read": {
+      "foodText": "Olivenöl",
+      "meaning": "Olivenöl",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 bis 2 EL Olivenöl",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "bis 2 EL Olivenöl"
+    },
+    "read": {
+      "foodText": "Olivenöl",
+      "meaning": "Olivenöl",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1 bis 2 EL Olivenöl",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "bis 2 EL Olivenöl"
+    },
+    "read": {
+      "foodText": "bis 2 EL Olivenöl",
+      "meaning": "bis 2 EL Olivenöl",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 400-500 g Mehl",
+    "stored": {
+      "amount": 400,
+      "amountMax": 500,
+      "unit": "gram",
+      "name": "Mehl"
+    },
+    "read": {
+      "foodText": "Mehl",
+      "meaning": "Mehl",
+      "parsedUnit": null,
+      "nutritionUnit": "gram"
+    }
+  },
+  {
+    "source": "golden, amount apart: 400-500 g Mehl",
+    "stored": {
+      "amount": 400,
+      "amountMax": null,
+      "unit": null,
+      "name": "-500 g Mehl"
+    },
+    "read": {
+      "foodText": "Mehl",
+      "meaning": "Mehl",
+      "parsedUnit": "gram",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 400-500 g Mehl",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "-500 g Mehl"
+    },
+    "read": {
+      "foodText": "-500 g Mehl",
+      "meaning": "-500 g Mehl",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1,5-2 l Milch",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": 2,
+      "unit": "liter",
+      "name": "Milch"
+    },
+    "read": {
+      "foodText": "Milch",
+      "meaning": "Milch",
+      "parsedUnit": null,
+      "nutritionUnit": "liter"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1,5-2 l Milch",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2 l Milch"
+    },
+    "read": {
+      "foodText": "Milch",
+      "meaning": "Milch",
+      "parsedUnit": "liter",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1,5-2 l Milch",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2 l Milch"
+    },
+    "read": {
+      "foodText": "-2 l Milch",
+      "meaning": "-2 l Milch",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 tot 2 el olijfolie",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2,
+      "unit": "tablespoon",
+      "name": "olijfolie"
+    },
+    "read": {
+      "foodText": "olijfolie",
+      "meaning": "olijfolie",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 tot 2 el olijfolie",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "tot 2 el olijfolie"
+    },
+    "read": {
+      "foodText": "olijfolie",
+      "meaning": "olijfolie",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1 tot 2 el olijfolie",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "tot 2 el olijfolie"
+    },
+    "read": {
+      "foodText": "tot 2 el olijfolie",
+      "meaning": "tot 2 el olijfolie",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2 a 3 dientes de ajo",
+    "stored": {
+      "amount": 2,
+      "amountMax": 3,
+      "unit": "clove",
+      "name": "de ajo"
+    },
+    "read": {
+      "foodText": "de ajo",
+      "meaning": "de ajo",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 a 3 dientes de ajo",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "a 3 dientes de ajo"
+    },
+    "read": {
+      "foodText": "de ajo",
+      "meaning": "de ajo",
+      "parsedUnit": "clove",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 2 a 3 dientes de ajo",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "a 3 dientes de ajo"
+    },
+    "read": {
+      "foodText": "a 3 dientes de ajo",
+      "meaning": "a 3 dientes de ajo",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2 à 3 cuillères à soupe d'huile",
+    "stored": {
+      "amount": 2,
+      "amountMax": 3,
+      "unit": "tablespoon",
+      "name": "d'huile"
+    },
+    "read": {
+      "foodText": "d'huile",
+      "meaning": "d'huile",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 à 3 cuillères à soupe d'huile",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "à 3 cuillères à soupe d'huile"
+    },
+    "read": {
+      "foodText": "d'huile",
+      "meaning": "d'huile",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 2 à 3 cuillères à soupe d'huile",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "à 3 cuillères à soupe d'huile"
+    },
+    "read": {
+      "foodText": "à 3 cuillères à soupe d'huile",
+      "meaning": "à 3 cuillères à soupe d'huile",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1~2 큰술 간장",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2,
+      "unit": "tablespoon",
+      "name": "간장"
+    },
+    "read": {
+      "foodText": "간장",
+      "meaning": "간장",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1~2 큰술 간장",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "~2 큰술 간장"
+    },
+    "read": {
+      "foodText": "간장",
+      "meaning": "간장",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1~2 큰술 간장",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "~2 큰술 간장"
+    },
+    "read": {
+      "foodText": "~2 큰술 간장",
+      "meaning": "~2 큰술 간장",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 10/15 pomodorini",
+    "stored": {
+      "amount": 10,
+      "amountMax": 15,
+      "unit": null,
+      "name": "pomodorini"
+    },
+    "read": {
+      "foodText": "pomodorini",
+      "meaning": "pomodorini",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 10/15 pomodorini",
+    "stored": {
+      "amount": 10,
+      "amountMax": null,
+      "unit": null,
+      "name": "pomodorini"
+    },
+    "read": {
+      "foodText": "pomodorini",
+      "meaning": "pomodorini",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: Mehl bis zur Hälfte",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "Mehl bis zur Hälfte"
+    },
+    "read": {
+      "foodText": "Mehl bis zur Hälfte",
+      "meaning": "Mehl bis zur Hälfte",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2 EL bis zum Rand",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "tablespoon",
+      "name": "bis zum Rand"
+    },
+    "read": {
+      "foodText": "bis zum Rand",
+      "meaning": "bis zum Rand",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 EL bis zum Rand",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "EL bis zum Rand"
+    },
+    "read": {
+      "foodText": "bis zum Rand",
+      "meaning": "bis zum Rand",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, no amount: 2 EL bis zum Rand",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "EL bis zum Rand"
+    },
+    "read": {
+      "foodText": "EL bis zum Rand",
+      "meaning": "EL bis zum Rand",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden as stored: 1 bisschen Salz",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "bisschen Salz"
+    },
+    "read": {
+      "foodText": "bisschen Salz",
+      "meaning": "bisschen Salz",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 bisschen Salz",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "bisschen Salz"
+    },
+    "read": {
+      "foodText": "bisschen Salz",
+      "meaning": "bisschen Salz",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 tomato to 2",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "tomato to 2"
+    },
+    "read": {
+      "foodText": "tomato to 2",
+      "meaning": "tomato to 2",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 tomato to 2",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "tomato to 2"
+    },
+    "read": {
+      "foodText": "tomato to 2",
+      "meaning": "tomato to 2",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 tomaat tot 2",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "tomaat tot 2"
+    },
+    "read": {
+      "foodText": "tomaat tot 2",
+      "meaning": "tomaat tot 2",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 tomaat tot 2",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "tomaat tot 2"
+    },
+    "read": {
+      "foodText": "tomaat tot 2",
+      "meaning": "tomaat tot 2",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2-1 cups milk",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "cup",
+      "name": "milk"
+    },
+    "read": {
+      "foodText": "milk",
+      "meaning": "milk",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, amount apart: 2-1 cups milk",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "-1 cups milk"
+    },
+    "read": {
+      "foodText": "milk",
+      "meaning": "milk",
+      "parsedUnit": "cup",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 2-1 cups milk",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "-1 cups milk"
+    },
+    "read": {
+      "foodText": "-1 cups milk",
+      "meaning": "-1 cups milk",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2-2 eggs",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "eggs"
+    },
+    "read": {
+      "foodText": "eggs",
+      "meaning": "eggs",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 2-2 eggs",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2 eggs"
+    },
+    "read": {
+      "foodText": "-2 eggs",
+      "meaning": "-2 eggs",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: Type 405-550 Mehl",
+    "stored": {
+      "amount": 405,
+      "amountMax": null,
+      "unit": null,
+      "name": "Type Mehl"
+    },
+    "read": {
+      "foodText": "Type Mehl",
+      "meaning": "Type Mehl",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1-2-3 cups milk",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "-3 cups milk"
+    },
+    "read": {
+      "foodText": "milk",
+      "meaning": "milk",
+      "parsedUnit": "cup",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1-2-3 cups milk",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2-3 cups milk"
+    },
+    "read": {
+      "foodText": "-2-3 cups milk",
+      "meaning": "-2-3 cups milk",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 - 2 - 3 cups milk",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "- 3 cups milk"
+    },
+    "read": {
+      "foodText": "milk",
+      "meaning": "milk",
+      "parsedUnit": "cup",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 - 2 - 3 cups milk",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "- 2 - 3 cups milk"
+    },
+    "read": {
+      "foodText": "- 2 - 3 cups milk",
+      "meaning": "- 2 - 3 cups milk",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1-2−3 cups milk",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "−3 cups milk"
+    },
+    "read": {
+      "foodText": "milk",
+      "meaning": "milk",
+      "parsedUnit": "cup",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1-2−3 cups milk",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2−3 cups milk"
+    },
+    "read": {
+      "foodText": "-2−3 cups milk",
+      "meaning": "-2−3 cups milk",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 bis 2 bis 3 EL Öl",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "bis 2 bis 3 EL Öl"
+    },
+    "read": {
+      "foodText": "bis 2 bis 3 EL Öl",
+      "meaning": "bis 2 bis 3 EL Öl",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 bis 2 bis 3 EL Öl",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "bis 2 bis 3 EL Öl"
+    },
+    "read": {
+      "foodText": "bis 2 bis 3 EL Öl",
+      "meaning": "bis 2 bis 3 EL Öl",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 to 2 to 3 cups milk",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "to 3 cups milk"
+    },
+    "read": {
+      "foodText": "milk",
+      "meaning": "milk",
+      "parsedUnit": "cup",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 to 2 to 3 cups milk",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "to 2 to 3 cups milk"
+    },
+    "read": {
+      "foodText": "to 2 to 3 cups milk",
+      "meaning": "to 2 to 3 cups milk",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2-3% milk",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "% milk"
+    },
+    "read": {
+      "foodText": "% milk",
+      "meaning": "% milk",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 2-3% milk",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "-3% milk"
+    },
+    "read": {
+      "foodText": "-3% milk",
+      "meaning": "-3% milk",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1-2 3 cups milk",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "3 cups milk"
+    },
+    "read": {
+      "foodText": "3 cups milk",
+      "meaning": "3 cups milk",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1-2 3 cups milk",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2 3 cups milk"
+    },
+    "read": {
+      "foodText": "-2 3 cups milk",
+      "meaning": "-2 3 cups milk",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1-2 - finely chopped",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "- finely chopped"
+    },
+    "read": {
+      "foodText": "- finely chopped",
+      "meaning": "- finely chopped",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1-2 - finely chopped",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2 - finely chopped"
+    },
+    "read": {
+      "foodText": "-2 - finely chopped",
+      "meaning": "-2 - finely chopped",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 0 – 2 cuillères à soupe farine",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "0 – cuillères à soupe farine"
+    },
+    "read": {
+      "foodText": "0 – cuillères à soupe farine",
+      "meaning": "0 – cuillères à soupe farine",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 0 – 2 cuillères à soupe farine",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "– 2 cuillères à soupe farine"
+    },
+    "read": {
+      "foodText": "– 2 cuillères à soupe farine",
+      "meaning": "– 2 cuillères à soupe farine",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 1/2 bis 2",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": null,
+      "unit": null,
+      "name": "bis 2"
+    },
+    "read": {
+      "foodText": "bis 2",
+      "meaning": "bis 2",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 1/2 bis 2",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": null,
+      "unit": null,
+      "name": "bis 2"
+    },
+    "read": {
+      "foodText": "bis 2",
+      "meaning": "bis 2",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 1/2-2 1/2",
+    "stored": {
+      "amount": 0.5,
+      "amountMax": null,
+      "unit": null,
+      "name": "1 1/2"
+    },
+    "read": {
+      "foodText": "1 1/2",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 1/2-2 1/2",
+    "stored": {
+      "amount": 0.5,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2 1/2"
+    },
+    "read": {
+      "foodText": "-2 1/2",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1. - 2 cups flour",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": ". - 2 cups flour"
+    },
+    "read": {
+      "foodText": ". - 2 cups flour",
+      "meaning": ". - 2 cups flour",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1. - 2 cups flour",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": ". - 2 cups flour"
+    },
+    "read": {
+      "foodText": ". - 2 cups flour",
+      "meaning": ". - 2 cups flour",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 bis 2",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "bis 2"
+    },
+    "read": {
+      "foodText": "bis 2",
+      "meaning": "bis 2",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 bis 2",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "bis 2"
+    },
+    "read": {
+      "foodText": "bis 2",
+      "meaning": "bis 2",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 a 2",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "a 2"
+    },
+    "read": {
+      "foodText": "a 2",
+      "meaning": "a 2",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 a 2",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "a 2"
+    },
+    "read": {
+      "foodText": "a 2",
+      "meaning": "a 2",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1-2",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "1-2"
+    },
+    "read": {
+      "foodText": "1-2",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2 do 300ml",
+    "stored": {
+      "amount": 2,
+      "amountMax": 300,
+      "unit": null,
+      "name": "ml 300ml"
+    },
+    "read": {
+      "foodText": "300ml",
+      "meaning": "",
+      "parsedUnit": "milliliter",
+      "nutritionUnit": "milliliter"
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 do 300ml",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "do 300ml"
+    },
+    "read": {
+      "foodText": "do 300ml",
+      "meaning": "do 300ml",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 tai 2dl",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2,
+      "unit": null,
+      "name": "dl 2dl"
+    },
+    "read": {
+      "foodText": "2dl",
+      "meaning": "",
+      "parsedUnit": "deciliter",
+      "nutritionUnit": "deciliter"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 tai 2dl",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "tai 2dl"
+    },
+    "read": {
+      "foodText": "tai 2dl",
+      "meaning": "tai 2dl",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1,5-2,5cup",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": 2.5,
+      "unit": null,
+      "name": "cup 2.5cup"
+    },
+    "read": {
+      "foodText": "2.5cup",
+      "meaning": "",
+      "parsedUnit": "cup",
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1,5-2,5cup",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2,5cup"
+    },
+    "read": {
+      "foodText": "-2,5cup",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1,5 tai 2dl",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": 2,
+      "unit": null,
+      "name": "dl 2dl"
+    },
+    "read": {
+      "foodText": "2dl",
+      "meaning": "",
+      "parsedUnit": "deciliter",
+      "nutritionUnit": "deciliter"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1,5 tai 2dl",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": null,
+      "unit": null,
+      "name": "tai 2dl"
+    },
+    "read": {
+      "foodText": "tai 2dl",
+      "meaning": "tai 2dl",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 1/2-2 1/2cup",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": 2.5,
+      "unit": null,
+      "name": "cup 1/2cup"
+    },
+    "read": {
+      "foodText": "1/2cup",
+      "meaning": "",
+      "parsedUnit": "cup",
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 1/2-2 1/2cup",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2 1/2cup"
+    },
+    "read": {
+      "foodText": "-2 1/2cup",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 bis 2 1/2ml",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2.5,
+      "unit": null,
+      "name": "ml 1/2ml"
+    },
+    "read": {
+      "foodText": "1/2ml",
+      "meaning": "",
+      "parsedUnit": "milliliter",
+      "nutritionUnit": "milliliter"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 bis 2 1/2ml",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "bis 2 1/2ml"
+    },
+    "read": {
+      "foodText": "bis 2 1/2ml",
+      "meaning": "bis 2 1/2ml",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: ~2 EL Öl",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "~2 EL Öl"
+    },
+    "read": {
+      "foodText": "~2 EL Öl",
+      "meaning": "~2 EL Öl",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: ~ 2 EL",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "~ EL"
+    },
+    "read": {
+      "foodText": "~ EL",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 a 2 cucharadas",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2,
+      "unit": null,
+      "name": "cucharadas"
+    },
+    "read": {
+      "foodText": "cucharadas",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 a 2 cucharadas",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "a 2 cucharadas"
+    },
+    "read": {
+      "foodText": "a 2 cucharadas",
+      "meaning": "a 2 cucharadas",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2 a gusto",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "a gusto"
+    },
+    "read": {
+      "foodText": "a gusto",
+      "meaning": "a gusto",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 a gusto",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "a gusto"
+    },
+    "read": {
+      "foodText": "a gusto",
+      "meaning": "a gusto",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: pan a la plancha",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "pan a la plancha"
+    },
+    "read": {
+      "foodText": "pan a la plancha",
+      "meaning": "pan a la plancha",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 do 2 jabłka",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2,
+      "unit": null,
+      "name": "jabłka"
+    },
+    "read": {
+      "foodText": "jabłka",
+      "meaning": "jabłka",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 do 2 jabłka",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "do 2 jabłka"
+    },
+    "read": {
+      "foodText": "do 2 jabłka",
+      "meaning": "do 2 jabłka",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2 cebule do smażenia",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "cebule do smażenia"
+    },
+    "read": {
+      "foodText": "cebule do smażenia",
+      "meaning": "cebule do smażenia",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 cebule do smażenia",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "cebule do smażenia"
+    },
+    "read": {
+      "foodText": "cebule do smażenia",
+      "meaning": "cebule do smażenia",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 til 2 dl melk",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2,
+      "unit": "deciliter",
+      "name": "melk"
+    },
+    "read": {
+      "foodText": "melk",
+      "meaning": "melk",
+      "parsedUnit": null,
+      "nutritionUnit": "deciliter"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 til 2 dl melk",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "til 2 dl melk"
+    },
+    "read": {
+      "foodText": "melk",
+      "meaning": "melk",
+      "parsedUnit": "deciliter",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1 til 2 dl melk",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "til 2 dl melk"
+    },
+    "read": {
+      "foodText": "til 2 dl melk",
+      "meaning": "til 2 dl melk",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 dl vann til deigen",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "deciliter",
+      "name": "vann til deigen"
+    },
+    "read": {
+      "foodText": "vann til deigen",
+      "meaning": "vann til deigen",
+      "parsedUnit": null,
+      "nutritionUnit": "deciliter"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 dl vann til deigen",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "dl vann til deigen"
+    },
+    "read": {
+      "foodText": "vann til deigen",
+      "meaning": "vann til deigen",
+      "parsedUnit": "deciliter",
+      "nutritionUnit": "deciliter"
+    }
+  },
+  {
+    "source": "golden, no amount: 1 dl vann til deigen",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "dl vann til deigen"
+    },
+    "read": {
+      "foodText": "dl vann til deigen",
+      "meaning": "dl vann til deigen",
+      "parsedUnit": null,
+      "nutritionUnit": "deciliter"
+    }
+  },
+  {
+    "source": "golden as stored: 1 tai 2 dl maitoa",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2,
+      "unit": "deciliter",
+      "name": "maitoa"
+    },
+    "read": {
+      "foodText": "maitoa",
+      "meaning": "maitoa",
+      "parsedUnit": null,
+      "nutritionUnit": "deciliter"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 tai 2 dl maitoa",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "tai 2 dl maitoa"
+    },
+    "read": {
+      "foodText": "maitoa",
+      "meaning": "maitoa",
+      "parsedUnit": "deciliter",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1 tai 2 dl maitoa",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "tai 2 dl maitoa"
+    },
+    "read": {
+      "foodText": "tai 2 dl maitoa",
+      "meaning": "tai 2 dl maitoa",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2 dl maitoa tai vettä",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "deciliter",
+      "name": "maitoa tai vettä"
+    },
+    "read": {
+      "foodText": "maitoa tai vettä",
+      "meaning": "maitoa tai vettä",
+      "parsedUnit": null,
+      "nutritionUnit": "deciliter"
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 dl maitoa tai vettä",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "dl maitoa tai vettä"
+    },
+    "read": {
+      "foodText": "maitoa tai vettä",
+      "meaning": "maitoa tai vettä",
+      "parsedUnit": "deciliter",
+      "nutritionUnit": "deciliter"
+    }
+  },
+  {
+    "source": "golden, no amount: 2 dl maitoa tai vettä",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "dl maitoa tai vettä"
+    },
+    "read": {
+      "foodText": "dl maitoa tai vettä",
+      "meaning": "dl maitoa tai vettä",
+      "parsedUnit": null,
+      "nutritionUnit": "deciliter"
+    }
+  },
+  {
+    "source": "golden as stored: 1 c. à s. huile",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "cup",
+      "name": "à s. huile"
+    },
+    "read": {
+      "foodText": "à s. huile",
+      "meaning": "à s. huile",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 c. à s. huile",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "c. à s. huile"
+    },
+    "read": {
+      "foodText": "huile",
+      "meaning": "huile",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, no amount: 1 c. à s. huile",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "c. à s. huile"
+    },
+    "read": {
+      "foodText": "c. à s. huile",
+      "meaning": "c. à s. huile",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden as stored: 2 cuillères à soupe",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "cuillères à soupe"
+    },
+    "read": {
+      "foodText": "cuillères à soupe",
+      "meaning": "cuillères à soupe",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 cuillères à soupe",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "cuillères à soupe"
+    },
+    "read": {
+      "foodText": "cuillères à soupe",
+      "meaning": "cuillères à soupe",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 7-up",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "7-up"
+    },
+    "read": {
+      "foodText": "7-up",
+      "meaning": "7-up",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 7-up",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "7-up"
+    },
+    "read": {
+      "foodText": "7-up",
+      "meaning": "7-up",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2 half-and-half",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "half-and-half"
+    },
+    "read": {
+      "foodText": "half-and-half",
+      "meaning": "half-and-half",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 half-and-half",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "half-and-half"
+    },
+    "read": {
+      "foodText": "half-and-half",
+      "meaning": "half-and-half",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 all-purpose flour",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "all-purpose flour"
+    },
+    "read": {
+      "foodText": "all-purpose flour",
+      "meaning": "all-purpose flour",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 all-purpose flour",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "all-purpose flour"
+    },
+    "read": {
+      "foodText": "all-purpose flour",
+      "meaning": "all-purpose flour",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 400-g can tomatoes",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "400-g can tomatoes"
+    },
+    "read": {
+      "foodText": "400-g can tomatoes",
+      "meaning": "400-g can tomatoes",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 400-g can tomatoes",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "400-g can tomatoes"
+    },
+    "read": {
+      "foodText": "400-g can tomatoes",
+      "meaning": "400-g can tomatoes",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 (14-oz) can tomatoes",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "can",
+      "name": "(14-oz) tomatoes"
+    },
+    "read": {
+      "foodText": "(14-oz) tomatoes",
+      "meaning": "(14-oz) tomatoes",
+      "parsedUnit": null,
+      "nutritionUnit": "pack"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 (14-oz) can tomatoes",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "(14-oz) can tomatoes"
+    },
+    "read": {
+      "foodText": "(14-oz) tomatoes",
+      "meaning": "(14-oz) tomatoes",
+      "parsedUnit": "can",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1 (14-oz) can tomatoes",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "(14-oz) can tomatoes"
+    },
+    "read": {
+      "foodText": "(14-oz) can tomatoes",
+      "meaning": "(14-oz) can tomatoes",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2 x 400 g tomatoes",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "x 400 g tomatoes"
+    },
+    "read": {
+      "foodText": "x 400 g tomatoes",
+      "meaning": "x 400 g tomatoes",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 x 400 g tomatoes",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "x 400 g tomatoes"
+    },
+    "read": {
+      "foodText": "x 400 g tomatoes",
+      "meaning": "x 400 g tomatoes",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1/2-1 cup",
+    "stored": {
+      "amount": 0.5,
+      "amountMax": 1,
+      "unit": null,
+      "name": "cup"
+    },
+    "read": {
+      "foodText": "cup",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1/2-1 cup",
+    "stored": {
+      "amount": 0.5,
+      "amountMax": null,
+      "unit": null,
+      "name": "-1 cup"
+    },
+    "read": {
+      "foodText": "-1 cup",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 1/2 to 2 cups",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": 2,
+      "unit": null,
+      "name": "cups"
+    },
+    "read": {
+      "foodText": "cups",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 1/2 to 2 cups",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": null,
+      "unit": null,
+      "name": "to 2 cups"
+    },
+    "read": {
+      "foodText": "to 2 cups",
+      "meaning": "to 2 cups",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: ½–1 TL",
+    "stored": {
+      "amount": 0.5,
+      "amountMax": 1,
+      "unit": null,
+      "name": "TL"
+    },
+    "read": {
+      "foodText": "TL",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": "teaspoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: ½–1 TL",
+    "stored": {
+      "amount": 0.5,
+      "amountMax": null,
+      "unit": null,
+      "name": "–1 TL"
+    },
+    "read": {
+      "foodText": "–1 TL",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1,5-2 l",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": 2,
+      "unit": null,
+      "name": "l"
+    },
+    "read": {
+      "foodText": "l",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": "liter"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1,5-2 l",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2 l"
+    },
+    "read": {
+      "foodText": "-2 l",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 400-500g Mehl",
+    "stored": {
+      "amount": 400,
+      "amountMax": 500,
+      "unit": "gram",
+      "name": "Mehl"
+    },
+    "read": {
+      "foodText": "Mehl",
+      "meaning": "Mehl",
+      "parsedUnit": null,
+      "nutritionUnit": "gram"
+    }
+  },
+  {
+    "source": "golden, amount apart: 400-500g Mehl",
+    "stored": {
+      "amount": 400,
+      "amountMax": null,
+      "unit": null,
+      "name": "-500g Mehl"
+    },
+    "read": {
+      "foodText": "Mehl",
+      "meaning": "Mehl",
+      "parsedUnit": "gram",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 400-500g Mehl",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "-500g Mehl"
+    },
+    "read": {
+      "foodText": "-500g Mehl",
+      "meaning": "-500g Mehl",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1-2EL Öl",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2,
+      "unit": "tablespoon",
+      "name": "Öl"
+    },
+    "read": {
+      "foodText": "Öl",
+      "meaning": "Öl",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1-2EL Öl",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2EL Öl"
+    },
+    "read": {
+      "foodText": "Öl",
+      "meaning": "Öl",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1-2EL Öl",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2EL Öl"
+    },
+    "read": {
+      "foodText": "-2EL Öl",
+      "meaning": "-2EL Öl",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1−2 cups milk",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2,
+      "unit": "cup",
+      "name": "milk"
+    },
+    "read": {
+      "foodText": "milk",
+      "meaning": "milk",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1−2 cups milk",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "−2 cups milk"
+    },
+    "read": {
+      "foodText": "milk",
+      "meaning": "milk",
+      "parsedUnit": "cup",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1−2 cups milk",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "−2 cups milk"
+    },
+    "read": {
+      "foodText": "−2 cups milk",
+      "meaning": "−2 cups milk",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1-2 (small) onions",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2,
+      "unit": null,
+      "name": "(small) onions"
+    },
+    "read": {
+      "foodText": "(small) onions",
+      "meaning": "(small) onions",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1-2 (small) onions",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2 (small) onions"
+    },
+    "read": {
+      "foodText": "-2 (small) onions",
+      "meaning": "-2 (small) onions",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1–2 cuillères à soupe d'huile",
+    "stored": {
+      "amount": 1,
+      "amountMax": 2,
+      "unit": "tablespoon",
+      "name": "d'huile"
+    },
+    "read": {
+      "foodText": "d'huile",
+      "meaning": "d'huile",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1–2 cuillères à soupe d'huile",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "–2 cuillères à soupe d'huile"
+    },
+    "read": {
+      "foodText": "d'huile",
+      "meaning": "d'huile",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1–2 cuillères à soupe d'huile",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "–2 cuillères à soupe d'huile"
+    },
+    "read": {
+      "foodText": "–2 cuillères à soupe d'huile",
+      "meaning": "–2 cuillères à soupe d'huile",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1 ½ - 2 cups sugar",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": 2,
+      "unit": "cup",
+      "name": "sugar"
+    },
+    "read": {
+      "foodText": "sugar",
+      "meaning": "sugar",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, amount apart: 1 ½ - 2 cups sugar",
+    "stored": {
+      "amount": 1.5,
+      "amountMax": null,
+      "unit": null,
+      "name": "- 2 cups sugar"
+    },
+    "read": {
+      "foodText": "sugar",
+      "meaning": "sugar",
+      "parsedUnit": "cup",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 1 ½ - 2 cups sugar",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "- 2 cups sugar"
+    },
+    "read": {
+      "foodText": "- 2 cups sugar",
+      "meaning": "- 2 cups sugar",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2 ½ – 5 tbsp oil",
+    "stored": {
+      "amount": 2.5,
+      "amountMax": 5,
+      "unit": "tablespoon",
+      "name": "oil"
+    },
+    "read": {
+      "foodText": "oil",
+      "meaning": "oil",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, amount apart: 2 ½ – 5 tbsp oil",
+    "stored": {
+      "amount": 2.5,
+      "amountMax": null,
+      "unit": null,
+      "name": "– 5 tbsp oil"
+    },
+    "read": {
+      "foodText": "oil",
+      "meaning": "oil",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: 2 ½ – 5 tbsp oil",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "– 5 tbsp oil"
+    },
+    "read": {
+      "foodText": "– 5 tbsp oil",
+      "meaning": "– 5 tbsp oil",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: For the sauce:",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "# For the sauce"
+    },
+    "read": {
+      "foodText": "# For the sauce",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: ## SAUCE",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "# SAUCE"
+    },
+    "read": {
+      "foodText": "# SAUCE",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: Eggs:",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "# Eggs"
+    },
+    "read": {
+      "foodText": "# Eggs",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: For the kids",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "# For the kids"
+    },
+    "read": {
+      "foodText": "# For the kids",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: # Eggs",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "# Eggs"
+    },
+    "read": {
+      "foodText": "# Eggs",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 100 g #foo",
+    "stored": {
+      "amount": 100,
+      "amountMax": null,
+      "unit": "gram",
+      "name": "# foo"
+    },
+    "read": {
+      "foodText": "# foo",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": "gram"
+    }
+  },
+  {
+    "source": "golden, amount apart: 100 g #foo",
+    "stored": {
+      "amount": 100,
+      "amountMax": null,
+      "unit": null,
+      "name": "g #foo"
+    },
+    "read": {
+      "foodText": "# foo",
+      "meaning": "# foo",
+      "parsedUnit": "gram",
+      "nutritionUnit": "gram"
+    }
+  },
+  {
+    "source": "golden, no amount: 100 g #foo",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "g #foo"
+    },
+    "read": {
+      "foodText": "g #foo",
+      "meaning": "g #foo",
+      "parsedUnit": null,
+      "nutritionUnit": "gram"
+    }
+  },
+  {
+    "source": "golden as stored: Voor de saus:",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "# Voor de saus"
+    },
+    "read": {
+      "foodText": "# Voor de saus",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: INGREDIENTI per 12 persone:",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "# INGREDIENTI per 12 persone"
+    },
+    "read": {
+      "foodText": "# INGREDIENTI per 12 persone",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: For serving: ice cream",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": "to_serve",
+      "name": ": ice cream"
+    },
+    "read": {
+      "foodText": ": ice cream",
+      "meaning": ": ice cream",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, no amount: For serving: ice cream",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "For serving: ice cream"
+    },
+    "read": {
+      "foodText": "For serving: ice cream",
+      "meaning": "For serving: ice cream",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1. Für den Teig:",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": ". Für den Teig:"
+    },
+    "read": {
+      "foodText": ". Für den Teig:",
+      "meaning": ". Für den Teig:",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1. Für den Teig:",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": ". Für den Teig:"
+    },
+    "read": {
+      "foodText": ". Für den Teig:",
+      "meaning": ". Für den Teig:",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 1) Für die Füllung:",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": ") Für die Füllung:"
+    },
+    "read": {
+      "foodText": ") Für die Füllung:",
+      "meaning": ") Für die Füllung:",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 1) Für die Füllung:",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": ") Für die Füllung:"
+    },
+    "read": {
+      "foodText": ") Für die Füllung:",
+      "meaning": ") Für die Füllung:",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: 2. Sauce",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": ". Sauce"
+    },
+    "read": {
+      "foodText": ". Sauce",
+      "meaning": ". Sauce",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden, amount apart: 2. Sauce",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": ". Sauce"
+    },
+    "read": {
+      "foodText": ". Sauce",
+      "meaning": ". Sauce",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: - 2 cups flour",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "cup",
+      "name": "flour"
+    },
+    "read": {
+      "foodText": "flour",
+      "meaning": "flour",
+      "parsedUnit": null,
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "golden, no amount: - 2 cups flour",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "- 2 cups flour"
+    },
+    "read": {
+      "foodText": "- 2 cups flour",
+      "meaning": "- 2 cups flour",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "golden as stored: • 1 tbsp oil",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "tablespoon",
+      "name": "oil"
+    },
+    "read": {
+      "foodText": "oil",
+      "meaning": "oil",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "golden, no amount: • 1 tbsp oil",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "• 1 tbsp oil"
+    },
+    "read": {
+      "foodText": "• 1 tbsp oil",
+      "meaning": "• 1 tbsp oil",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "EL Austernsauce"
+    },
+    "read": {
+      "foodText": "Austernsauce",
+      "meaning": "Austernsauce",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "TL Salz"
+    },
+    "read": {
+      "foodText": "Salz",
+      "meaning": "Salz",
+      "parsedUnit": "teaspoon",
+      "nutritionUnit": "teaspoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "-2 EL Öl"
+    },
+    "read": {
+      "foodText": "Öl",
+      "meaning": "Öl",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "- 2 EL Öl"
+    },
+    "read": {
+      "foodText": "Öl",
+      "meaning": "Öl",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "bis 2 EL Öl"
+    },
+    "read": {
+      "foodText": "Öl",
+      "meaning": "Öl",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 150,
+      "amountMax": null,
+      "unit": null,
+      "name": "GR CHERRYTOMATEN"
+    },
+    "read": {
+      "foodText": "CHERRYTOMATEN",
+      "meaning": "CHERRYTOMATEN",
+      "parsedUnit": "gram",
+      "nutritionUnit": "gram"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 150,
+      "amountMax": null,
+      "unit": null,
+      "name": "gr cherrytomaten"
+    },
+    "read": {
+      "foodText": "cherrytomaten",
+      "meaning": "cherrytomaten",
+      "parsedUnit": "gram",
+      "nutritionUnit": "gram"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "ltr Milch"
+    },
+    "read": {
+      "foodText": "ltr Milch",
+      "meaning": "ltr Milch",
+      "parsedUnit": null,
+      "nutritionUnit": "liter"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 0.5,
+      "amountMax": null,
+      "unit": null,
+      "name": "lt Milch"
+    },
+    "read": {
+      "foodText": "lt Milch",
+      "meaning": "lt Milch",
+      "parsedUnit": null,
+      "nutritionUnit": "liter"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 100,
+      "amountMax": null,
+      "unit": null,
+      "name": "mg Koffein"
+    },
+    "read": {
+      "foodText": "Koffein",
+      "meaning": "Koffein",
+      "parsedUnit": "mg",
+      "nutritionUnit": "milligram"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 150,
+      "amountMax": null,
+      "unit": null,
+      "name": "gramme Mehl"
+    },
+    "read": {
+      "foodText": "Mehl",
+      "meaning": "Mehl",
+      "parsedUnit": "gram",
+      "nutritionUnit": "gram"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "n. B. Salz"
+    },
+    "read": {
+      "foodText": "n. B. Salz",
+      "meaning": "n. B. Salz",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "nach Belieben Salz"
+    },
+    "read": {
+      "foodText": "nach Belieben Salz",
+      "meaning": "nach Belieben Salz",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "q.b. sale"
+    },
+    "read": {
+      "foodText": "q.b. sale",
+      "meaning": "q.b. sale",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "snufje zout"
+    },
+    "read": {
+      "foodText": "snufje zout",
+      "meaning": "snufje zout",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "Salz"
+    },
+    "read": {
+      "foodText": "Salz",
+      "meaning": "Salz",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "el",
+      "name": "Öl"
+    },
+    "read": {
+      "foodText": "Öl",
+      "meaning": "Öl",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "tl",
+      "name": "Salz"
+    },
+    "read": {
+      "foodText": "Salz",
+      "meaning": "Salz",
+      "parsedUnit": null,
+      "nutritionUnit": "teaspoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 200,
+      "amountMax": null,
+      "unit": "gr",
+      "name": "Mehl"
+    },
+    "read": {
+      "foodText": "Mehl",
+      "meaning": "Mehl",
+      "parsedUnit": null,
+      "nutritionUnit": "gram"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "EL",
+      "name": "Öl"
+    },
+    "read": {
+      "foodText": "Öl",
+      "meaning": "Öl",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "Packs",
+      "name": "eggs"
+    },
+    "read": {
+      "foodText": "eggs",
+      "meaning": "eggs",
+      "parsedUnit": null,
+      "nutritionUnit": "pack"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "T",
+      "name": "butter"
+    },
+    "read": {
+      "foodText": "butter",
+      "meaning": "butter",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "t",
+      "name": "salt"
+    },
+    "read": {
+      "foodText": "salt",
+      "meaning": "salt",
+      "parsedUnit": null,
+      "nutritionUnit": "teaspoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 3,
+      "amountMax": null,
+      "unit": "stuks",
+      "name": "eieren"
+    },
+    "read": {
+      "foodText": "eieren",
+      "meaning": "eieren",
+      "parsedUnit": null,
+      "nutritionUnit": "piece"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "teen",
+      "name": "knoflook"
+    },
+    "read": {
+      "foodText": "knoflook",
+      "meaning": "knoflook",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "Trays",
+      "name": "eggs"
+    },
+    "read": {
+      "foodText": "eggs",
+      "meaning": "eggs",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "m.",
+      "name": "-große Knoblauchzehe(n)"
+    },
+    "read": {
+      "foodText": "-große Knoblauchzehe(n)",
+      "meaning": "-große Knoblauchzehe(n)",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "tablespoon",
+      "name": "olive oil"
+    },
+    "read": {
+      "foodText": "olive oil",
+      "meaning": "olive oil",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "lbs",
+      "name": "potatoes"
+    },
+    "read": {
+      "foodText": "potatoes",
+      "meaning": "potatoes",
+      "parsedUnit": null,
+      "nutritionUnit": "pound"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": "ltr",
+      "name": "Milch"
+    },
+    "read": {
+      "foodText": "Milch",
+      "meaning": "Milch",
+      "parsedUnit": null,
+      "nutritionUnit": "liter"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "# Für den Teig"
+    },
+    "read": {
+      "foodText": "# Für den Teig",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "# 1. Teig"
+    },
+    "read": {
+      "foodText": "# 1. Teig",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": ". Für den Teig:"
+    },
+    "read": {
+      "foodText": ". Für den Teig:",
+      "meaning": ". Für den Teig:",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": ". Sauce"
+    },
+    "read": {
+      "foodText": ". Sauce",
+      "meaning": ". Sauce",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "EL Öl\\nund mehr"
+    },
+    "read": {
+      "foodText": "Öl\\nund mehr",
+      "meaning": "Öl\\nund mehr",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "EL Öl\nund mehr"
+    },
+    "read": {
+      "foodText": "Öl",
+      "meaning": "Öl",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "EL Öl\r\nund mehr"
+    },
+    "read": {
+      "foodText": "Öl",
+      "meaning": "Öl",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 500,
+      "amountMax": null,
+      "unit": null,
+      "name": "Weizenmehl Type 405"
+    },
+    "read": {
+      "foodText": "Weizenmehl Type 405",
+      "meaning": "Weizenmehl Type 405",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 500,
+      "amountMax": null,
+      "unit": null,
+      "name": "g Weizenmehl Type 405"
+    },
+    "read": {
+      "foodText": "Weizenmehl Type 405",
+      "meaning": "Weizenmehl Type 405",
+      "parsedUnit": "gram",
+      "nutritionUnit": "gram"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "cup 2% milk"
+    },
+    "read": {
+      "foodText": "2% milk",
+      "meaning": "2% milk",
+      "parsedUnit": "cup",
+      "nutritionUnit": "cup"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "2% milk"
+    },
+    "read": {
+      "foodText": "2% milk",
+      "meaning": "2% milk",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "m.-große Knoblauchzehe(n)"
+    },
+    "read": {
+      "foodText": "-große Knoblauchzehe(n)",
+      "meaning": "-große Knoblauchzehe(n)",
+      "parsedUnit": "m.",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "tbsp Olivenöl"
+    },
+    "read": {
+      "foodText": "tbsp Olivenöl",
+      "meaning": "tbsp Olivenöl",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "EL Öl (0,5 l)"
+    },
+    "read": {
+      "foodText": "Öl (0.5 l)",
+      "meaning": "Öl (0.5 l)",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "EL  Öl"
+    },
+    "read": {
+      "foodText": "Öl",
+      "meaning": "Öl",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "can of chickpeas"
+    },
+    "read": {
+      "foodText": "chickpeas",
+      "meaning": "chickpeas",
+      "parsedUnit": "can",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "Teen Knoflook"
+    },
+    "read": {
+      "foodText": "Knoflook",
+      "meaning": "Knoflook",
+      "parsedUnit": "clove",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 3,
+      "amountMax": null,
+      "unit": null,
+      "name": "heaped tablespoons peanut butter"
+    },
+    "read": {
+      "foodText": "peanut butter",
+      "meaning": "peanut butter",
+      "parsedUnit": "heaping_tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "rol bladerdeeg"
+    },
+    "read": {
+      "foodText": "bladerdeeg",
+      "meaning": "bladerdeeg",
+      "parsedUnit": "roll",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 0.25,
+      "amountMax": null,
+      "unit": null,
+      "name": "krop ijsbergsla"
+    },
+    "read": {
+      "foodText": "ijsbergsla",
+      "meaning": "ijsbergsla",
+      "parsedUnit": "head",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "el"
+    },
+    "read": {
+      "foodText": "el",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "EL"
+    },
+    "read": {
+      "foodText": "EL",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "200 g"
+    },
+    "read": {
+      "foodText": "200 g",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 0,
+      "amountMax": null,
+      "unit": null,
+      "name": "EL Öl"
+    },
+    "read": {
+      "foodText": "Öl",
+      "meaning": "Öl",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "Fl. Wein"
+    },
+    "read": {
+      "foodText": "Wein",
+      "meaning": "Wein",
+      "parsedUnit": "bottle",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "kleine Zwiebel"
+    },
+    "read": {
+      "foodText": "kleine Zwiebel",
+      "meaning": "kleine Zwiebel",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "große Eier"
+    },
+    "read": {
+      "foodText": "große Eier",
+      "meaning": "große Eier",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 3,
+      "amountMax": null,
+      "unit": null,
+      "name": "eieren"
+    },
+    "read": {
+      "foodText": "eieren",
+      "meaning": "eieren",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "glass noodles"
+    },
+    "read": {
+      "foodText": "noodles",
+      "meaning": "noodles",
+      "parsedUnit": "glass",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": null,
+      "amountMax": null,
+      "unit": null,
+      "name": "glass noodles"
+    },
+    "read": {
+      "foodText": "glass noodles",
+      "meaning": "glass noodles",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "Voor de salade:"
+    },
+    "read": {
+      "foodText": "Voor de salade:",
+      "meaning": "Voor de salade:",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "[object Object]"
+    },
+    "read": {
+      "foodText": "[object Object]",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": ")"
+    },
+    "read": {
+      "foodText": ")",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "ml"
+    },
+    "read": {
+      "foodText": "ml",
+      "meaning": "",
+      "parsedUnit": null,
+      "nutritionUnit": "milliliter"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "",
+      "name": "EL Öl"
+    },
+    "read": {
+      "foodText": "Öl",
+      "meaning": "Öl",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": "",
+      "name": "eieren"
+    },
+    "read": {
+      "foodText": "eieren",
+      "meaning": "eieren",
+      "parsedUnit": null,
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "Teelöffel Zucker"
+    },
+    "read": {
+      "foodText": "Zucker",
+      "meaning": "Zucker",
+      "parsedUnit": "teaspoon",
+      "nutritionUnit": "teaspoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "Prise Salz"
+    },
+    "read": {
+      "foodText": "Salz",
+      "meaning": "Salz",
+      "parsedUnit": "pinch",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "Stück Ingwer"
+    },
+    "read": {
+      "foodText": "Ingwer",
+      "meaning": "Ingwer",
+      "parsedUnit": "piece",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "Dose Tomaten"
+    },
+    "read": {
+      "foodText": "Tomaten",
+      "meaning": "Tomaten",
+      "parsedUnit": "can",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "Bund Petersilie"
+    },
+    "read": {
+      "foodText": "Petersilie",
+      "meaning": "Petersilie",
+      "parsedUnit": "bunch",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "cuillère à soupe d'huile"
+    },
+    "read": {
+      "foodText": "d'huile",
+      "meaning": "d'huile",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 2,
+      "amountMax": null,
+      "unit": null,
+      "name": "cuillères à soupe d'huile d'olive"
+    },
+    "read": {
+      "foodText": "d'huile d'olive",
+      "meaning": "d'huile d'olive",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": null
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "tbsp. olive oil"
+    },
+    "read": {
+      "foodText": "olive oil",
+      "meaning": "olive oil",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "Tbsp olive oil"
+    },
+    "read": {
+      "foodText": "olive oil",
+      "meaning": "olive oil",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
+    }
+  },
+  {
+    "source": "old shape",
+    "stored": {
+      "amount": 1,
+      "amountMax": null,
+      "unit": null,
+      "name": "EL. Öl"
+    },
+    "read": {
+      "foodText": "Öl",
+      "meaning": "Öl",
+      "parsedUnit": "tablespoon",
+      "nutritionUnit": "tablespoon"
+    }
+  }
+]

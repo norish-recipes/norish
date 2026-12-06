@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   NORISH_ARCHIVE_FORMAT,
   NORISH_ARCHIVE_FORMAT_VERSION,
+  NORISH_ARCHIVE_LINE_FORMAT,
 } from "@norish/shared-server/archive/norish-format";
 
 import { buildFullRecipe, writeArchive } from "./norish-fixtures";
@@ -36,6 +37,7 @@ describe("norish archive writer", () => {
       exportedAt: "2026-08-15T12:00:00.000Z",
       exporter: { name: "Mika", origin: "https://norish.example.com" },
       recipeCount: 1,
+      lineFormat: NORISH_ARCHIVE_LINE_FORMAT,
     });
   });
 
@@ -95,6 +97,7 @@ describe("norish archive writer", () => {
       fat: "12.50",
       carbs: "80.00",
       protein: "25.00",
+      nutritionExtras: { saturatedFat: 3.5, sodium: 900 },
       originCountry: "IT",
       originCountryName: "Italia",
       originRegion: "Campania",
@@ -148,6 +151,7 @@ describe("norish archive writer", () => {
         foods: ["spaghetti"],
         joined: null,
         amount: 400,
+        amountMax: null,
         unit: "g",
         systemUsed: "metric",
         order: 0,
@@ -158,6 +162,7 @@ describe("norish archive writer", () => {
         foods: [],
         joined: null,
         amount: 1,
+        amountMax: null,
         unit: "kg",
         systemUsed: "metric",
         order: 1,

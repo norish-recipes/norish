@@ -1,13 +1,13 @@
 {
   "name": "@norish/auth",
-  "version": "0.27.0-beta",
   "private": true,
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
     "./auth": "./src/auth.ts",
     "./crypto": "./src/crypto.ts",
-    "./*": "./src/*.ts"
+    "./*": "./src/*.ts",
+    "./__tests__/*": "./__tests__/*.ts"
   },
   "scripts": {
     "build": "rm -rf dist && pnpm exec tsc -p tsconfig.json --noCheck",

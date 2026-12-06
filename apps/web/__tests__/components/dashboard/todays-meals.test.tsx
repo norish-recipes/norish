@@ -110,6 +110,8 @@ function createPlannedItem(
 ): PlannedItemFromQuery {
   return {
     id: "planned-1",
+    householdId: "household-1",
+    joinedHouseholdId: null,
     userId: "user-1",
     date,
     slot: "Dinner",

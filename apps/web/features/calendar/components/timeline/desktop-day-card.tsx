@@ -8,6 +8,7 @@ import { PlusIcon } from "@heroicons/react/16/solid";
 import { Button, Card, Separator } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
+import type { CalendarEntry } from "@norish/shared-react/calendar";
 import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
 
 type DesktopDayCardProps = {
@@ -15,10 +16,12 @@ type DesktopDayCardProps = {
   dateKey: string;
   isDragOver?: boolean;
   isToday: boolean;
-  items: PlannedItemFromQuery[];
+  items: CalendarEntry[];
   weekdayFormatter: Intl.DateTimeFormat;
   monthFormatter: Intl.DateTimeFormat;
   onAddItem: (dateKey: string, slot: Slot) => void;
+  /** False on another household's plan, which nothing is added to. */
+  canAdd?: boolean;
   onNoteClick?: (item: PlannedItemFromQuery) => void;
   onRecipeClick?: (item: PlannedItemFromQuery) => void;
 };
@@ -33,6 +36,7 @@ export const DesktopDayCard = memo(function DesktopDayCard({
   weekdayFormatter,
   monthFormatter,
   onAddItem,
+  canAdd = true,
   onNoteClick,
   onRecipeClick,
 }: DesktopDayCardProps) {
@@ -72,17 +76,19 @@ export const DesktopDayCard = memo(function DesktopDayCard({
             )}
           </div>
 
-          <SlotDropdown onSelectSlot={(slot) => onAddItem(dateKey, slot)}>
-            <Button
-              isIconOnly
-              aria-label={t("addItem")}
-              className="bg-surface-secondary text-muted hover:text-accent h-8 min-w-8 rounded-full shadow-sm transition-transform active:scale-95"
-              size="sm"
-              variant="tertiary"
-            >
-              <PlusIcon className="h-4 w-4" />
-            </Button>
-          </SlotDropdown>
+          {canAdd && (
+            <SlotDropdown onSelectSlot={(slot) => onAddItem(dateKey, slot)}>
+              <Button
+                isIconOnly
+                aria-label={t("addItem")}
+                className="bg-surface-secondary text-muted hover:text-accent h-8 min-w-8 rounded-full shadow-sm transition-transform active:scale-95"
+                size="sm"
+                variant="tertiary"
+              >
+                <PlusIcon className="h-4 w-4" />
+              </Button>
+            </SlotDropdown>
+          )}
         </div>
 
         <Separator className="shrink-0" />

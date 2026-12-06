@@ -46,6 +46,14 @@ const CATEGORIES_KEY = [["config", "categories"]];
 const DISCOVER_KEY = [["library", "discover"], { type: "query" }];
 const PENDING_KEY = [["recipes", "getPending"], { type: "query" }];
 const detailKey = (id: string) => [["recipes", "get"], { input: { id }, type: "query" }];
+const PERMISSIONS_KEY = [["permissions", "get"], { type: "query" }];
+const OWN = "household-1";
+/** The reader's household, with the Smiths sharing their recipes with it. */
+const permissions = (recipeSharers = [{ id: "smiths", name: "The Smiths", expiresAt: null }]) => ({
+  recipePolicy: { view: "household", edit: "household", delete: "household" },
+  householdId: OWN,
+  recipeSharers,
+});
 
 function procedure(name: string) {
   return {
@@ -89,8 +97,10 @@ vi.mock("../../trpc", () => ({
       },
     },
     cookbooks: { recipes: { pathKey: () => [["cookbooks", "recipes"]] } },
+    permissions: { get: { queryKey: () => [["permissions", "get"], { type: "query" }] } },
     config: {
       categories: { queryKey: () => CATEGORIES_KEY },
+      tags: { queryKey: () => [["config", "tags"]] },
     },
   }),
 }));
@@ -99,6 +109,7 @@ function dashboardRecipe(overrides: Partial<RecipeDashboardDTO> = {}): RecipeDas
   return {
     id: "recipe-1",
     userId: "user-1",
+    householdId: OWN,
     name: "Before",
     image: null,
     servings: 2,
@@ -202,6 +213,7 @@ beforeEach(() => {
   });
   queryClient.setQueryData(detailKey("recipe-1"), fullRecipe());
   queryClient.setQueryData(PENDING_KEY, []);
+  queryClient.setQueryData(PERMISSIONS_KEY, permissions());
   queryClient.setQueryData(CATEGORIES_KEY, { categories: [], builtInAliases: {} });
   queryClient.setQueryData(DISCOVER_KEY, { categories: [], tags: [] });
   invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
@@ -278,6 +290,33 @@ describe("the recipe list events and recipe outcomes", () => {
     );
     expect(invalidateQueries).not.toHaveBeenCalled();
   });
+
+  it.each(["onUpdated", "onConverted"])(
+    "never writes a delayed %s recipe over a newer cached one",
+    (name) => {
+      const newer = fullRecipe({ name: "Newer", version: 3 });
+
+      queryClient.setQueryData(detailKey("recipe-1"), newer);
+      queryClient.setQueryData(LIST_KEY, {
+        pages: [
+          { recipes: [dashboardRecipe({ name: "Newer", version: 3 })], total: 1, nextCursor: null },
+        ],
+        pageParams: [0],
+      });
+
+      emit(name, {
+        recipe: fullRecipe({ name: "Older", version: 2 }),
+        conversion: { target: "us", withAI: false, version: 1 },
+        stale: false,
+      });
+
+      expect(queryClient.getQueryData(detailKey("recipe-1"))).toEqual(newer);
+      expect(
+        (queryClient.getQueryData(LIST_KEY) as { pages: { recipes: RecipeDashboardDTO[] }[] })
+          .pages[0]?.recipes
+      ).toEqual([expect.objectContaining({ name: "Newer", version: 3 })]);
+    }
+  );
 
   it("shows a photo another member added, once however often it is announced", () => {
     const photo = { id: "image-1", image: "/recipes/recipe-1/a.jpg", order: 0, version: 1 };
@@ -483,6 +522,24 @@ describe("the recipe list events and recipe outcomes", () => {
     expect(platform.navigation.toRecipe).toHaveBeenCalledWith("recipe-2");
   });
 
+  it("lists another household's import, shared with the reader's, without a toast", () => {
+    emit("onImported", { recipe: dashboardRecipe({ id: "recipe-2", householdId: "smiths" }) });
+
+    expect(platform.toast.show).not.toHaveBeenCalled();
+  });
+
+  it("leaves the reader's own import placeholder to the reader's own import", () => {
+    const placeholder = { recipeId: "recipe-2", url: "https://example.com/stew", addedAt: 1 };
+
+    queryClient.setQueryData(PENDING_KEY, [placeholder]);
+    emit("onImported", {
+      recipe: dashboardRecipe({ id: "recipe-2", householdId: "smiths" }),
+      pendingRecipeId: "recipe-2",
+    });
+
+    expect(queryClient.getQueryData(PENDING_KEY)).toEqual([placeholder]);
+  });
+
   it("confirms a complete import without a warning, naming the recipe", () => {
     emit("onImported", { recipe: dashboardRecipe({ id: "recipe-2", name: "Pad thai" }) });
 
@@ -507,6 +564,68 @@ describe("the recipe list events and recipe outcomes", () => {
       ["danger", "common.import.paste.failed", "recipes.toasts.privateAddress"],
       ["danger", "common.import.paste.failed", "recipes.toasts.failedDescription"],
     ]);
+  });
+});
+
+describe("a recipe that comes into being", () => {
+  const libraryKey = (input: object) => [["library", "list"], { input, type: "infinite" }];
+  const library = (key: unknown[]) =>
+    (
+      queryClient.getQueryData(key) as { pages: { items: { recipe: { id: string } }[] }[] }
+    ).pages[0]?.items.map((item) => item.recipe.id);
+  const seed = (input: object) => {
+    queryClient.setQueryData(libraryKey(input), {
+      pages: [
+        { items: [{ kind: "recipe", recipe: dashboardRecipe() }], total: 1, nextCursor: null },
+      ],
+      pageParams: [0],
+    });
+
+    return libraryKey(input);
+  };
+
+  it.each(["onCreated", "onImported"])(
+    "lands by %s only on the pages whose From holds its household",
+    (name) => {
+      const ours = seed({ type: "all", from: [OWN] });
+      const theirs = seed({ type: "all", from: ["smiths"] });
+
+      emit(name, { recipe: dashboardRecipe({ id: "stew", householdId: "smiths" }) });
+
+      expect(library(ours)).toEqual(["recipe-1"]);
+      expect(library(theirs)).toEqual(["stew", "recipe-1"]);
+      expect(library(LIBRARY_KEY)).toEqual(["stew", "recipe-1"]);
+    }
+  );
+
+  it("is dropped once the share it came through ended, however late it is heard", () => {
+    queryClient.setQueryData(PERMISSIONS_KEY, permissions([]));
+
+    emit("onCreated", { recipe: dashboardRecipe({ id: "stew", householdId: "smiths" }) });
+    emit("onUpdated", { recipe: fullRecipe({ id: "stew", householdId: "smiths" }) });
+
+    expect(library(LIBRARY_KEY)).toEqual(["recipe-1"]);
+    expect(queryClient.getQueryData(detailKey("stew"))).toBeUndefined();
+  });
+
+  it("is reread, not guessed, where other filters narrow the page", () => {
+    const hearty = seed({ type: "all", tags: ["Hearty"] });
+
+    emit("onCreated", { recipe: dashboardRecipe({ id: "soup" }) });
+    endBurst();
+
+    expect(library(hearty)).toEqual(["recipe-1"]);
+    expect(rereadsOf(hearty)).toBe(1);
+  });
+
+  it("is reread while the permissions are not read", () => {
+    queryClient.removeQueries({ queryKey: PERMISSIONS_KEY });
+
+    emit("onCreated", { recipe: dashboardRecipe({ id: "soup" }) });
+    endBurst();
+
+    expect(library(LIBRARY_KEY)).toEqual(["recipe-1"]);
+    expect(rereadsOf(LIBRARY_KEY)).toBe(1);
   });
 });
 

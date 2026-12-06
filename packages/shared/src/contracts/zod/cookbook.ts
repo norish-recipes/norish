@@ -9,6 +9,9 @@ export const CookbookTitleSchema = z.string().trim().min(1).max(120);
 /** How many Ingredients one Library search can be narrowed to. */
 export const MAX_FILTER_INGREDIENTS = 20;
 
+/** How many households the Library's From filter can name at once. */
+export const MAX_FILTER_HOUSEHOLDS = 50;
+
 /** How many member titles a cookbook's derived description names. */
 export const COOKBOOK_DESCRIPTION_TITLE_LIMIT = 6;
 
@@ -26,7 +29,9 @@ export const COOKBOOK_DESCRIPTION_TITLE_LIMIT = 6;
  */
 export const CookbookSummarySchema = z.object({
   id: z.uuid(),
-  userId: z.string().nullable(),
+  userId: z.string(),
+  /** The Owner's household, which the Permission Policy decides by. */
+  householdId: z.string(),
   title: z.string(),
   createdAt: z.date(),
   updatedAt: z.date(),
@@ -56,6 +61,19 @@ export const CookbookSummarySchema = z.object({
    * and this is how many it feeds without scaling something up.
    */
   minServings: z.number().int().positive().nullable().default(null),
+});
+
+/** A cookbook as stored, nothing read for a reader: what a cookbook event carries, the same for
+ * every household that hears it. */
+export const CookbookRowSchema = CookbookSummarySchema.pick({
+  id: true,
+  userId: true,
+  householdId: true,
+  title: true,
+  createdAt: true,
+  updatedAt: true,
+  version: true,
+  image: true,
 });
 
 export const CookbookCreateInputSchema = z.object({
@@ -165,6 +183,7 @@ export const LibraryMatchSchema = z.discriminatedUnion("field", [
   z.object({
     field: z.literal("ingredients"),
     amount: z.number().nullable(),
+    amountMax: z.number().nullable().optional(),
     unit: z.string().nullable(),
     name: z.string(),
   }),
@@ -213,6 +232,13 @@ export const LibraryListInputSchema = RecipeListInputSchema.extend({
     .max(MAX_FILTER_INGREDIENTS)
     .optional()
     .describe("Keep recipes with a line naming each Ingredient, or a kind of it. Recipes only."),
+  from: z
+    .array(z.uuid())
+    .max(MAX_FILTER_HOUSEHOLDS)
+    .optional()
+    .describe(
+      "Keep what these households own: the caller's own, or one with a live recipe share to it."
+    ),
   sortBeatsRank: z
     .boolean()
     .default(false)

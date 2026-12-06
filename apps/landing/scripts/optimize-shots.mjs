@@ -22,8 +22,8 @@ const sourceDir = join(here, "..", "assets", "screenshots");
 const outDir = join(here, "..", "public", "screenshots", "optimized");
 
 const MOBILE = [
-  [390, 773],
-  [780, 1546],
+  [402, 874],
+  [804, 1748],
 ];
 const PHOTO = [
   [400, 533],
@@ -37,6 +37,9 @@ const THEMED = new Set([
   "calendar-mobile",
   "groceries-mobile",
   "pantry-mobile",
+  "recipe-mobile-down",
+  "calendar-mobile-down",
+  "groceries-mobile-down",
   "recipe-web",
 ]);
 const SHOTS = {
@@ -45,6 +48,9 @@ const SHOTS = {
   "calendar-mobile": MOBILE,
   "groceries-mobile": MOBILE,
   "pantry-mobile": MOBILE,
+  "recipe-mobile-down": MOBILE,
+  "calendar-mobile-down": MOBILE,
+  "groceries-mobile-down": MOBILE,
   "recipe-web": [
     [800, 591],
     [1600, 1182],

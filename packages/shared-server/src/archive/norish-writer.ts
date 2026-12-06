@@ -9,6 +9,7 @@ import {
   EXTERNAL_MEDIA_URL,
   NORISH_ARCHIVE_FORMAT,
   NORISH_ARCHIVE_FORMAT_VERSION,
+  NORISH_ARCHIVE_LINE_FORMAT,
   NORISH_ARCHIVE_MANIFEST_FILE,
   NORISH_ARCHIVE_MEDIA_DIRS,
   NORISH_ARCHIVE_RECIPE_FILE,
@@ -190,6 +191,7 @@ function buildArchiveRecipe(record: NorishArchiveRecord): NorishArchiveRecipe {
     fat: recipe.fat,
     carbs: recipe.carbs,
     protein: recipe.protein,
+    nutritionExtras: recipe.nutritionExtras ?? null,
     originCountry: recipe.originCountry,
     originCountryName: recipe.originCountryName,
     originRegion: recipe.originRegion,
@@ -203,6 +205,7 @@ function buildArchiveRecipe(record: NorishArchiveRecord): NorishArchiveRecipe {
       foods: ingredient.foods?.map((food) => food.name) ?? [],
       joined: ingredient.joined ?? null,
       amount: ingredient.amount,
+      amountMax: ingredient.amountMax ?? null,
       unit: ingredient.unit,
       systemUsed: ingredient.systemUsed,
       order: ingredient.order,
@@ -281,6 +284,7 @@ function buildManifest(input: NorishArchiveInput): NorishManifest {
     // import, which is why a recipe that vanishes mid-stream can simply be
     // left out rather than invalidating the archive.
     recipeCount: input.recipeCount,
+    lineFormat: NORISH_ARCHIVE_LINE_FORMAT,
   };
 }
 

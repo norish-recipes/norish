@@ -15,8 +15,7 @@
     "views": "Boodschappenweergaven"
   },
   "empty": {
-    "title": "Je boodschappenlijst wacht op je",
-    "description": "Voeg items toe met de knop \"Item toevoegen\" hierboven om te beginnen.",
+    "title": "Nog geen boodschappen",
     "manual": "Handmatige items"
   },
   "item": {
@@ -54,7 +53,6 @@
     },
     "confirmDelete": "Weet je zeker dat je {storeName} wilt verwijderen?",
     "noStoresYet": "Nog geen winkels",
-    "createStoreHint": "Maak een winkel aan om je boodschappen te organiseren",
     "hasItems": "Deze winkel heeft {count} boodschap.",
     "hasItemsPlural": "Deze winkel heeft {count} boodschappen.",
     "whatToDo": "Wat wil je ermee doen?",
@@ -88,7 +86,6 @@
     "aisleDuplicate": "Deze winkel heeft al een gangpad met die naam"
   },
   "pantry": {
-    "hint": "Ingrediënten die je al in huis hebt.",
     "empty": "Nog niets in je voorraadkast",
     "unavailable": "Je voorraadkast kon niet worden gelezen. Er is niets veranderd; probeer het opnieuw als je weer online bent.",
     "fieldLabel": "Zoek of voeg een product toe",
@@ -98,16 +95,15 @@
     "fromCatalogue": "Product toevoegen",
     "addFood": "{name} toevoegen aan je voorraadkast",
     "putOnTheList": "Voeg toe aan boodschappen",
-    "onTheList": "Op de lijst",
-    "putOnTheListToast": "{name} staat op de lijst",
-    "undo": "Ongedaan maken",
+    "onTheList": "In boodschappen",
     "keepFailed": "{name} kon niet aan je voorraadkast worden toegevoegd",
     "fromYourRecipes": "Uit je recepten",
     "fromYourRecipesHint": "Meestgebruikte ingrediënten",
     "inRecipes": "{count, plural, one {in # recept} other {in # recepten}}",
     "showMore": "Meer tonen",
     "inYourPantry": "In je voorraadkast",
-    "offlineDetails": "De details van een product openen weer als je online bent."
+    "notInYourPantry": "Niet in je voorraadkast",
+    "notInGroceries": "Niet in boodschappen"
   },
   "panel": {
     "addTitle": "Boodschap toevoegen",
@@ -134,7 +130,6 @@
     "noAisle": "Geen gangpad",
     "toBuy": "Te kopen",
     "inPantry": "In je voorraadkast",
-    "weKeepThis": "Hebben we altijd",
     "keepFailed": "Dat kon niet aan je voorraadkast worden toegevoegd"
   },
   "picker": {
@@ -153,6 +148,7 @@
     "cannotSearchHint": "Norish kon geen zoekpagina uit de winkellink van {store} lezen. Pas hem aan bij Winkels beheren en de prijzen volgen.",
     "packAmount": "Hoeveelheid per verpakking",
     "packUnit": "Eenheid",
+    "noUnit": "Geen eenheid",
     "productPage": "Productpagina",
     "invalidUrl": "Voer een webadres in, zoals https://www.dirk.nl/…",
     "invalidPack": "Vul een hoeveelheid én een eenheid in, of geen van beide",
@@ -185,7 +181,6 @@
     "viewByStore": "Per winkel",
     "viewByRecipe": "Per recept",
     "listSettings": "Lijstinstellingen",
-    "emptyHint": "Voeg items toe met de knop hieronder.",
     "addTitle": "Boodschappen toevoegen",
     "editTitle": "Boodschap bewerken",
     "store": "Winkel",

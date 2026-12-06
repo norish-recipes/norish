@@ -20,10 +20,15 @@ import {
   HouseholdJoinCodeRegeneratedEventSchema,
   HouseholdMemberProfileUpdatedEventSchema,
   HouseholdMemberRemovedEventSchema,
+  HouseholdRenamedEventSchema,
   HouseholdUserJoinedEventSchema,
   HouseholdUserKickedEventSchema,
   HouseholdUserLeftEventSchema,
 } from "@norish/shared/contracts/zod/household";
+import {
+  HouseholdShareEventSchema,
+  SharedViewChangedEventSchema,
+} from "@norish/shared/contracts/zod/household-shares";
 
 import { defineRealtimeCatalogue } from "./catalogue";
 
@@ -41,8 +46,13 @@ export const householdsRealtime = defineRealtimeCatalogue("household", {
   memberRemoved: { scope: "household", payload: HouseholdMemberRemovedEventSchema },
   adminTransferred: { scope: "household", payload: HouseholdAdminTransferredEventSchema },
   joinCodeRegenerated: { scope: "household", payload: HouseholdJoinCodeRegeneratedEventSchema },
+  renamed: { scope: "household", payload: HouseholdRenamedEventSchema },
   allergiesUpdated: { scope: "household", payload: HouseholdAllergiesUpdatedEventSchema },
   memberProfileUpdated: { scope: "household", payload: HouseholdMemberProfileUpdatedEventSchema },
+  /** A Household Share given or received changed; each side hears it on its own channel. */
+  shareChanged: { scope: "household", payload: HouseholdShareEventSchema },
+  /** Recipes or cookbooks it views through a share moved or were renamed: no content, reread. */
+  sharedViewChanged: { scope: "household", payload: SharedViewChangedEventSchema },
   failed: { scope: "user", payload: HouseholdFailedEventSchema },
 });
 

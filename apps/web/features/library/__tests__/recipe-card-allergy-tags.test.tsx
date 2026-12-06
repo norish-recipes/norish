@@ -15,8 +15,10 @@ vi.mock("next-intl", () => ({
   useFormatter: () => ({ number: String }),
 }));
 
+const readerState = vi.hoisted(() => ({ permissions: {} as Record<string, unknown> }));
+
 vi.mock("@norish/shared-react/reader", async () => ({
-  ...(await (await import("@/__tests__/helpers/reader-mock")).mockReader()),
+  ...(await (await import("@/__tests__/helpers/reader-mock")).mockReader(() => readerState)),
   useHiddenItemVisibility: () => ({ showRatings: true, showFavorites: true }),
 }));
 
@@ -98,6 +100,7 @@ function makeRecipe(tagNames: string[]): RecipeDashboardDTO {
   return {
     id: "recipe-1",
     userId: "user-1",
+    householdId: "household-1",
     name: "Pasta carbonara",
     description: null,
     notes: null,
@@ -218,5 +221,29 @@ describe("RecipeCard list view allergy tags", () => {
       "src",
       `/norish${recipe.image}`
     );
+  });
+});
+
+describe("RecipeCard of a recipe another household shares", () => {
+  afterEach(() => {
+    readerState.permissions = {};
+  });
+
+  it("carries the sharing household's name where the heart goes", () => {
+    readerState.permissions = {
+      householdId: "readers-household",
+      recipePolicy: { view: "household", edit: "household", delete: "household" },
+      recipeSharers: [{ id: "household-1", name: "The Smiths", expiresAt: null }],
+    };
+    renderListCard([], []);
+
+    expect(screen.getByRole("img", { name: "sharedBy" })).toHaveTextContent("The Smiths");
+  });
+
+  it("marks nothing on the reader's own recipe", () => {
+    readerState.permissions = { householdId: "household-1" };
+    renderListCard([], []);
+
+    expect(screen.queryByRole("img", { name: "sharedBy" })).toBeNull();
   });
 });

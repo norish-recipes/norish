@@ -7,14 +7,20 @@ type DetectedPattern = {
   cleanText: string;
 };
 
-export function useGroceryFormState(initialName = "") {
-  const [itemName, setItemName] = useState(initialName);
-  const [confirmedPattern, setConfirmedPattern] = useState<RecurrencePattern | null>(null);
+/** A grocery form's text and repeat; the text follows `initialName` until something is typed. */
+export function useGroceryFormState(
+  initialName = "",
+  initialPattern: RecurrencePattern | null = null
+) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const [confirmedPattern, setConfirmedPattern] = useState(initialPattern);
+  const itemName = typed ?? initialName;
+  const setItemName = (text: string) => setTyped(text);
 
   const handleConfirmPattern = useCallback((detected: DetectedPattern | null) => {
     if (!detected) return;
     setConfirmedPattern(detected.pattern);
-    setItemName(detected.cleanText);
+    setTyped(detected.cleanText);
   }, []);
 
   const handleRemovePattern = useCallback(() => {
@@ -22,7 +28,7 @@ export function useGroceryFormState(initialName = "") {
   }, []);
 
   const reset = useCallback(() => {
-    setItemName("");
+    setTyped(null);
     setConfirmedPattern(null);
   }, []);
 

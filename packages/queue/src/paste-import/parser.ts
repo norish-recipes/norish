@@ -2,20 +2,18 @@ import { randomUUID } from "crypto";
 import YAML from "yaml";
 
 import type { FullRecipeInsertDTO } from "@norish/shared/contracts";
-import type { MeasurementSystem } from "@norish/shared/contracts/dto/recipe";
 import { requireQueueApiHandler } from "@norish/queue/api-handlers";
 import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { MAX_RECIPE_PASTE_CHARS } from "@norish/shared/contracts/uploads";
-import { inferSystemUsedFromParsed } from "@norish/shared/lib/determine-recipe-system";
+import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
 import {
   hasRecipeNameIngredientsAndSteps,
   isUrl,
-  parseIngredientWithDefaults,
   parseIsoDuration,
   parseJsonWithRepair,
   stripHtmlTags,
 } from "@norish/shared/lib/helpers";
-import { normalizeUnit } from "@norish/shared/lib/unit-localization";
+import { parseIngredientLines, recipeIngredientOf } from "@norish/shared/lib/ingredient-line";
 
 import type { PasteImportJobData, StructuredPasteImportRecipe } from "../contracts/job-types";
 
@@ -200,17 +198,10 @@ async function normalizeRecipeFromYamlValue(
     return { recipe: null, importedRating: null };
   }
 
-  const parsedIngredients = parseIngredientWithDefaults(normalizedIngredients, units);
-  const systemUsed = inferSystemUsedFromParsed(parsedIngredients) as MeasurementSystem;
+  const lines = parseIngredientLines(normalizedIngredients, units);
+  const systemUsed = inferSystemUsed(lines);
 
-  const recipeIngredients = parsedIngredients.map((ingredient, index) => ({
-    ingredientId: null,
-    ingredientName: ingredient.description,
-    amount: ingredient.quantity != null ? ingredient.quantity : null,
-    unit: normalizeUnit(ingredient.unitOfMeasure ?? "", units),
-    systemUsed,
-    order: index,
-  }));
+  const recipeIngredients = lines.map((line, index) => recipeIngredientOf(line, systemUsed, index));
 
   const images = normalizeMediaEntries(rawRecipe.images ?? rawRecipe.image, "image").map(
     (entry) => ({

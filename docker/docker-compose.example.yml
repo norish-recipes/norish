@@ -11,7 +11,8 @@ services:
       # Core settings (required)
       AUTH_URL: http://norish.example.com # The URL where Norish is reachable
       DATABASE_URL: postgres://postgres:norish@db:5432/norish
-      MASTER_KEY: <32-byte-base64-key> # Generate with: openssl rand -base64 32
+      # MASTER_KEY: <your-master-key> # Optional: pin a key generated with openssl rand -base64 32
+      # MASTER_KEY_PREVIOUS: <previous-key> # Set during rotation of a pinned key
 
       # Page renderers: seed Settings => Admin => Page renderers at first start
       OBSCURA_ENDPOINT: ws://obscura:9222 # Obscura CDP endpoint. Empty: Obscura off
@@ -30,6 +31,10 @@ services:
       # NEXT_PUBLIC_LOG_LEVEL: info       # trace, debug, info, warn, error, fatal (default: info in prod, debug in dev)
       # TRUSTED_ORIGINS:http://192.168.1.100:3000,https://norish.example.com  # Additional trusted origins, comma separated. Useful when behind a proxy or using multiple domains.
       # TRUSTED_PROXIES: 173.245.48.0/20,10.0.0.2 # Reverse proxy IPs or CIDR ranges, comma separated. Needed behind more than one proxy.
+      # DEMO_MODE: true # Enable a public Demo Instance
+      # SCHEDULER_CRON: "0 0 * * *" # When the nightly tasks run, as a cron pattern in the server's TZ
+      # ARCHIVE_MAX_FILES: 50000 # Most files a recipe archive import may contain
+      # ARCHIVE_MAX_UNPACKED_BYTES: 2147483648 # Most bytes a recipe archive import may unpack to (2 GB)
 
       # ─────────────────────────────────────────────────────────────────────────
       # FIRST USER SETUP
@@ -99,8 +104,7 @@ services:
     environment:
       OBSCURA_CDP_TOKEN: <random-token> # Same value as on the norish service
 
-  # A fingerprint-spoofing Chromium for pages that challenge Obscura, such as
-  # Allerhande's. amd64 only. No host port: its CDP server takes no password.
+  # A fingerprint-spoofing Chromium for pages that challenge Obscura.
   # chromium:
   #   image: norishapp/chromium:150.0.7871.186-norish.1
   #   container_name: norish-chromium

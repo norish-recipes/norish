@@ -1,121 +1,84 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { canAccessHouseholdResource, canAccessResource } from "@norish/auth/permissions";
+import { canAccessResource, resourceAccessOf } from "@norish/auth/permissions";
+import { recipeSharers } from "@norish/db/repositories/recipes";
 
-// Mock getConfig to return test policies
+const stored = vi.hoisted(() => ({
+  policy: {} as Record<string, string>,
+  sharers: [] as Array<{ id: string; name: string; expiresAt: Date | null }>,
+}));
+
 vi.mock("@norish/db/repositories/server-config", () => ({
-  getConfig: vi.fn().mockResolvedValue({
-    view: "household",
-    edit: "household",
-    delete: "owner",
-  }),
+  getRecipePermissionPolicy: vi.fn(async () => stored.policy),
 }));
+vi.mock("@norish/db/repositories/recipes", async () => {
+  const recipeSharers = vi.fn(async () => stored.sharers);
 
-// Mock getHouseholdForUser
-vi.mock("@norish/db/repositories/households", () => ({
-  getHouseholdForUser: vi.fn().mockImplementation((userId: string) => {
-    // Simulate user1 and user2 being in the same household
-    if (userId === "user1" || userId === "user2") {
-      return Promise.resolve({
-        id: "household1",
-        users: [{ id: "user1" }, { id: "user2" }],
-      });
-    }
-
-    // user3 has no household
-    return Promise.resolve(null);
-  }),
-}));
+  return {
+    recipeSharers,
+    withSharers: async (ctx: { householdId: string }) => ({
+      ...ctx,
+      sharers: (await recipeSharers()).map((sharer) => sharer.id),
+    }),
+  };
+});
 
 describe("canAccessResource", () => {
-  const user1 = "user1";
-  const user2 = "user2";
-  const user3 = "user3";
-  const householdUserIds = ["user1", "user2"];
-
-  describe("owner access", () => {
-    it("owner can always view their own resource", async () => {
-      const result = await canAccessResource("view", user1, user1, null, false);
-
-      expect(result).toBe(true);
-    });
-
-    it("owner can always edit their own resource", async () => {
-      const result = await canAccessResource("edit", user1, user1, null, false);
-
-      expect(result).toBe(true);
-    });
-
-    it("owner can always delete their own resource", async () => {
-      const result = await canAccessResource("delete", user1, user1, null, false);
-
-      expect(result).toBe(true);
-    });
+  beforeEach(() => {
+    stored.policy = { view: "everyone", edit: "household", delete: "household" };
+    stored.sharers = [];
   });
 
-  describe("server admin access", () => {
-    it("server admin can view any resource", async () => {
-      const result = await canAccessResource("view", user3, user1, null, true);
+  it.each(["view", "edit", "delete"] as const)(
+    "lets the row's own household %s it under any policy",
+    async (action) => {
+      stored.policy = { view: "household", edit: "household", delete: "household" };
+      expect(await canAccessResource(action, "household1", "household1")).toBe(true);
+    }
+  );
 
-      expect(result).toBe(true);
-    });
-
-    it("server admin can edit any resource", async () => {
-      const result = await canAccessResource("edit", user3, user1, null, true);
-
-      expect(result).toBe(true);
-    });
-
-    it("server admin can delete any resource", async () => {
-      const result = await canAccessResource("delete", user3, user1, null, true);
-
-      expect(result).toBe(true);
-    });
+  it("lets another household do what the policy opens to everyone, and nothing else", async () => {
+    expect(await canAccessResource("view", "household3", "household1")).toBe(true);
+    expect(await canAccessResource("edit", "household3", "household1")).toBe(false);
+    expect(await canAccessResource("delete", "household3", "household1")).toBe(false);
   });
 
-  describe("household access with policy", () => {
-    it("household member can view resource when policy is 'household'", async () => {
-      const result = await canAccessResource("view", user2, user1, householdUserIds, false);
+  it("hides another household's row under view Household", async () => {
+    stored.policy = { view: "household", edit: "household", delete: "household" };
+    expect(await canAccessResource("view", "household3", "household1")).toBe(false);
+  });
 
-      expect(result).toBe(true);
-    });
+  it("lets a household with a live recipe share view the row, and only view", async () => {
+    stored.policy = { view: "household", edit: "household", delete: "household" };
+    stored.sharers = [{ id: "household1", name: "The Smiths", expiresAt: null }];
 
-    it("household member can edit resource when policy is 'household'", async () => {
-      const result = await canAccessResource("edit", user2, user1, householdUserIds, false);
-
-      expect(result).toBe(true);
-    });
-
-    it("household member cannot delete resource when policy is 'owner'", async () => {
-      const result = await canAccessResource("delete", user2, user1, householdUserIds, false);
-
-      expect(result).toBe(false);
-    });
-
-    it("non-household member cannot view resource", async () => {
-      const result = await canAccessResource("view", user3, user1, null, false);
-
-      expect(result).toBe(false);
-    });
+    expect(await canAccessResource("view", "household3", "household1")).toBe(true);
+    expect(await canAccessResource("use", "household3", "household1")).toBe(false);
+    expect(await canAccessResource("edit", "household3", "household1")).toBe(false);
+    expect(await canAccessResource("delete", "household3", "household1")).toBe(false);
   });
 });
 
-describe("canAccessHouseholdResource", () => {
-  it("owner always has access", async () => {
-    const result = await canAccessHouseholdResource("user1", "user1");
+describe("resourceAccessOf", () => {
+  it("reads the reader's shares once for every household asked about", async () => {
+    stored.policy = { view: "household", edit: "household", delete: "household" };
+    stored.sharers = [{ id: "household1", name: "The Smiths", expiresAt: null }];
+    vi.mocked(recipeSharers).mockClear();
 
-    expect(result).toBe(true);
-  });
+    const access = await resourceAccessOf("edit", "household3", [
+      "household1",
+      "household2",
+      "household3",
+      "household1",
+    ]);
 
-  it("household member has access to other member's resource", async () => {
-    const result = await canAccessHouseholdResource("user1", "user2");
-
-    expect(result).toBe(true);
-  });
-
-  it("non-household member does not have access", async () => {
-    const result = await canAccessHouseholdResource("user3", "user1");
-
-    expect(result).toBe(false);
+    expect(access).toEqual(
+      new Map([
+        ["household1", false],
+        ["household2", undefined],
+        ["household3", true],
+      ])
+    );
+    expect(recipeSharers).toHaveBeenCalledTimes(1);
   });
 });

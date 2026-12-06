@@ -74,5 +74,11 @@
     "signIn": "Otwórz Norish, aby się zalogować",
     "open": "Otwórz Norish",
     "more": "+{count} więcej"
+  },
+  "plans": {
+    "label": "Plan",
+    "both": "Oba plany",
+    "all": "Wszystkie plany",
+    "withHousehold": "Ty i {name}"
   }
 }

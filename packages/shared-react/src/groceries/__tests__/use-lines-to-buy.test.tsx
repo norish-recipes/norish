@@ -6,7 +6,6 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
-import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { GroceryIngredient } from "@norish/shared/lib/grocery-lines";
 import {
   createTestQueryClient,
@@ -16,6 +15,7 @@ import {
 import { foodsToBuy } from "@norish/shared/lib/line-foods";
 
 import { useLinesToBuy } from "../use-lines-to-buy";
+import { createMockPantryIngredient } from "./test-utils";
 
 const state = vi.hoisted(() => ({
   pantry: [] as unknown[],
@@ -50,15 +50,8 @@ const line = (id: string, name: string, amount: number | null, over: object = {}
   ...over,
 });
 
-const kept = (name: string): PantryIngredientDto => ({
-  id: `p-${name}`,
-  userId: "u1",
-  ingredientId: `i-${name}`,
-  name,
-  version: 1,
-  ancestorIds: [],
-  localeNames: {},
-});
+const kept = (name: string) =>
+  createMockPantryIngredient({ id: `p-${name}`, ingredientId: `i-${name}`, name });
 
 function setup(
   edited: Record<string, { name: string; amount: number | null; unit: string | null }> = {}
@@ -162,12 +155,37 @@ describe("useLinesToBuy", () => {
           unit: "pcs",
           isDone: false,
           recipeIngredientId: "l-chicken",
+          lineFoodId: null,
         },
       ]);
       expect(adapter.toast.show).toHaveBeenCalledWith({
         severity: "success",
         title: "groceries.panel.ingredientsAdded",
       });
+    });
+
+    it("sends an edit's own amount and unit, null included, never the line's", async () => {
+      const { result } = setup({ "l-chicken": { name: "eggs", amount: null, unit: null } });
+
+      await act(async () => {
+        await result.current.addLines(result.current.toBuy);
+      });
+
+      expect(state.create.mock.calls[0]![0]).toEqual([
+        expect.objectContaining({ name: "eggs", amount: null, unit: null }),
+      ]);
+    });
+
+    it("sends an untouched line as the line's food, for the server to read through the line", async () => {
+      const { result } = setup({ "l-oil": { name: "rapeseed oil", amount: 2, unit: null } });
+
+      await act(async () => {
+        await result.current.addLines(result.current.toBuy);
+      });
+
+      expect(
+        state.create.mock.calls[0]![0].map((row: { lineFoodId: string | null }) => row.lineFoodId)
+      ).toEqual([null, "i-chicken breast"]);
     });
 
     it("adds once however often it is called, and shows it is adding", async () => {
@@ -222,7 +240,7 @@ describe("useLinesToBuy", () => {
   });
 
   describe("keepLine", () => {
-    it("keeps a line's own food", () => {
+    it("keeps a line's own food, with the line the server reads it through", () => {
       const { result } = setup();
 
       act(() => result.current.keepLine(result.current.toBuy[0]!));
@@ -230,6 +248,7 @@ describe("useLinesToBuy", () => {
       expect(state.keep).toHaveBeenCalledWith({
         ingredientId: "i-chicken breast",
         name: "chicken breast",
+        recipeIngredientId: "l-chicken",
       });
     });
 

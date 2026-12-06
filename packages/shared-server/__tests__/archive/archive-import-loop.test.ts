@@ -1,3 +1,5 @@
+import { gzipSync } from "node:zlib";
+import JSZip from "jszip";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // @vitest-environment node
@@ -23,9 +25,10 @@ vi.mock("@norish/config/env-config-server", () => ({
   SERVER_CONFIG: { UPLOADS_DIR: "/tmp/uploads" },
 }));
 
-vi.mock("@norish/db", () => ({
+vi.mock("@norish/db", async () => ({
   findExistingRecipe: mockFindExistingRecipe,
   dashboardRecipe: mockDashboardRecipe,
+  FullRecipeInsertSchema: (await import("@norish/shared/contracts/zod")).FullRecipeInsertSchema,
 }));
 
 vi.mock("@norish/shared-server/ingredients/recipe-lines", () => ({
@@ -39,8 +42,12 @@ vi.mock("@norish/shared-server/ingredients/recipe-lines", () => ({
 
 vi.mock("@norish/db/repositories/ratings", () => ({ rateRecipe: vi.fn() }));
 vi.mock("@norish/db/repositories/favorites", () => ({ addFavorite: vi.fn() }));
-vi.mock("@norish/db/repositories/cuisines", () => ({
-  listCuisines: vi.fn().mockResolvedValue([]),
+vi.mock("@norish/db/repositories/list-entries", () => ({
+  listEntryNames: vi.fn().mockResolvedValue([]),
+  listEntryRows: vi.fn().mockResolvedValue([]),
+}));
+vi.mock("@norish/db/repositories/categories", () => ({
+  listCategoryNamesForHousehold: vi.fn().mockResolvedValue([]),
 }));
 vi.mock("@norish/db/repositories/cookbooks", () => ({
   findOwnCookbookIdByTitle: mockFindOwnCookbookIdByTitle,
@@ -73,7 +80,7 @@ async function* itemsOf(items: unknown[]) {
 }
 
 async function runLoop(items: unknown[]) {
-  return parser.importRecipeItems(itemsOf(items) as never, "user-1", ["user-1"]);
+  return parser.importRecipeItems(itemsOf(items) as never, "user-1", "household-1");
 }
 
 let parser: typeof import("@norish/shared-server/archive/parser");
@@ -158,7 +165,7 @@ describe("the archive import loop", () => {
       await parser.importRecipeItems(
         itemsOf([item("Tiramisù", "https://a.example/t"), fresh]) as never,
         "user-1",
-        ["user-1"],
+        "household-1",
         onProgress
       );
 
@@ -203,7 +210,7 @@ describe("the archive import loop", () => {
       await parser.importRecipeItems(
         itemsOf([first, second]) as never,
         "user-1",
-        ["user-1"],
+        "household-1",
         onProgress
       );
 
@@ -229,16 +236,66 @@ describe("the archive import loop", () => {
       expect(result.imported).toHaveLength(1);
       expect(result.errors).toHaveLength(0);
     });
+  });
 
-    it("files nothing without an importing user", async () => {
-      await parser.importRecipeItems(
-        itemsOf([item("Tiramisù", undefined, { cookbooks: ["Dolci"] })]) as never,
-        undefined,
-        ["user-1"]
+  describe("a malformed recipe mid-archive", () => {
+    const names = ["Soup", "Bad", "Stew"];
+
+    async function tandoor() {
+      const zip = new JSZip();
+
+      for (const name of names) {
+        const nested = new JSZip();
+
+        if (name !== "Bad") nested.file("recipe.json", JSON.stringify({ name, steps: [] }));
+        else nested.file("notes.txt", "no recipe here");
+        zip.file(`${name}.zip`, await nested.generateAsync({ type: "nodebuffer" }));
+      }
+
+      return zip;
+    }
+
+    function paprika() {
+      const zip = new JSZip();
+
+      for (const name of names) {
+        zip.file(
+          `${name}.paprikarecipe`,
+          name === "Bad" ? Buffer.from("not gzip") : gzipSync(JSON.stringify({ name }))
+        );
+      }
+
+      return zip;
+    }
+
+    function mela() {
+      const zip = new JSZip();
+
+      for (const name of names) {
+        zip.file(
+          `${name}.melarecipe`,
+          name === "Bad" ? "not json{" : JSON.stringify({ title: name })
+        );
+      }
+
+      return zip;
+    }
+
+    it.each([
+      ["Tandoor", tandoor],
+      ["Paprika", paprika],
+      ["Mela", mela],
+    ])("imports the rest of a %s archive and counts the bad one", async (_format, build) => {
+      const zip = await build();
+      const result = await parser.importArchive(
+        { userId: "user-1", householdId: "household-1", isServerAdmin: false },
+        await zip.generateAsync({ type: "nodebuffer" })
       );
 
-      expect(mockCreateCookbook).not.toHaveBeenCalled();
-      expect(mockAddRecipeToCookbook).not.toHaveBeenCalled();
+      expect(result.imported).toHaveLength(2);
+      expect(result.errors).toEqual([
+        { file: expect.stringContaining("Bad"), error: expect.any(String) },
+      ]);
     });
   });
 });

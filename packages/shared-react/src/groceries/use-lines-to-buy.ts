@@ -5,7 +5,7 @@ import type { FoodToBuy } from "@norish/shared/lib/line-foods";
 import { pantryIngredientFor } from "@norish/shared/lib/pantry";
 
 import { useSpellingRules } from "../config";
-import { usePlatform } from "../platform";
+import { toastFailure, usePlatform } from "../platform";
 import { useGroceriesMutations } from "./use-groceries-mutations";
 import { usePantryMutations } from "./use-pantry-mutations";
 import { usePantryQuery } from "./use-pantry-query";
@@ -48,14 +48,19 @@ export function useLinesToBuy<T extends ScaledFood>(
   for (const item of lines) (keptFor(item) ? inPantry : toBuy).push(item);
 
   /** "We keep this": the line's food, or its edited name's resolved food, goes in the Pantry,
-   * whose optimistic row moves the line under "In your pantry" at once. */
-  const keepLine = (item: GroceryIngredient) => {
+   * whose optimistic row moves the line under "In your pantry" at once. The server reads the food
+   * through the line, so a line read as stored still keeps the household's own food. */
+  const keepLine = (item: ScaledFood) => {
     const edited = editedIngredients[item.id]?.name;
 
     void addPantryIngredient(
       edited !== undefined || !item.ingredientId
         ? (edited ?? item.ingredientName)
-        : { ingredientId: item.ingredientId, name: item.ingredientName }
+        : {
+            ingredientId: item.ingredientId,
+            name: item.ingredientName,
+            recipeIngredientId: item.lineId,
+          }
     );
   };
 
@@ -66,13 +71,24 @@ export function useLinesToBuy<T extends ScaledFood>(
     setIsAdding(true);
 
     return createGroceriesFromData(
-      picked.map((ri) => ({
-        name: editedIngredients[ri.id]?.name ?? ri.ingredientName,
-        amount: editedIngredients[ri.id]?.amount ?? ri.amount,
-        unit: editedIngredients[ri.id]?.unit ?? ri.unit ?? null,
-        isDone: false,
-        recipeIngredientId: ri.lineId,
-      }))
+      picked.map((ri) => {
+        // An edited line is the edit's, null included.
+        const { name, amount, unit } = editedIngredients[ri.id] ?? {
+          name: ri.ingredientName,
+          amount: ri.amount,
+          unit: ri.unit ?? null,
+        };
+
+        return {
+          name,
+          amount,
+          unit,
+          isDone: false,
+          recipeIngredientId: ri.lineId,
+          // An untouched chip is the line's food, which the server reads through the line.
+          lineFoodId: editedIngredients[ri.id] ? null : ri.ingredientId,
+        };
+      })
     )
       .then(() => {
         toast.show({
@@ -82,11 +98,13 @@ export function useLinesToBuy<T extends ScaledFood>(
 
         return true;
       })
-      .catch(() => {
-        toast.show({
-          severity: "warning",
-          title: toast.translate("groceries.panel.ingredientsFailed"),
-        });
+      .catch((error: unknown) => {
+        toastFailure(toast, error, () =>
+          toast.show({
+            severity: "warning",
+            title: toast.translate("groceries.panel.ingredientsFailed"),
+          })
+        );
         addingRef.current = false;
         setIsAdding(false);
 

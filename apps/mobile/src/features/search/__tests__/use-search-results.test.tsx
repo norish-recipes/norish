@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createOfflineQueryClient } from "@norish/shared-react/offline";
 import { LibraryFiltersProvider } from "@norish/shared-react/recipes";
+import { SLOW_LOAD_MS } from "@norish/shared-react/slow-load";
 
 import { useSearchResults } from "../hooks/use-search-results";
 
@@ -26,6 +27,19 @@ vi.mock("@norish/shared-react/offline/react", async () => ({
   ...(await vi.importActual<object>("@norish/shared-react/offline/react")),
   useConnectivity: () => ({ isOffline: world.offline }),
 }));
+// The Library reads Hidden Items from the platform's Device Preferences; none are hidden here.
+vi.mock("@norish/shared-react/reader", async (importOriginal) => {
+  const reader = await importOriginal<typeof import("@norish/shared-react/reader")>();
+
+  // Permissions not read: the From filter stands as stored.
+  return {
+    ...reader,
+    useHiddenItemVisibility: () => reader.hiddenItemVisibility([]),
+    usePermissions: <T,>(select: (permissions: { householdId: null }) => T) =>
+      select({ householdId: null }),
+    useFromChoices: () => [],
+  };
+});
 vi.mock("@norish/shared-react/trpc", () => ({
   useTRPC: () => ({
     library: {
@@ -234,5 +248,54 @@ describe("a failed confirmed search", () => {
     await settle();
 
     expect(result.current.view).toBe("results");
+  });
+});
+
+describe("a search typed over another", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    resetSearchSession();
+    searchStore.getState().setFilters({ rawInput: "soup" });
+    Object.assign(world, {
+      offline: false,
+      reads: 0,
+      items: [],
+      waiting: [],
+      hold: false,
+      failing: false,
+    });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("keeps the old results while the next is read, loading only once it is slow", async () => {
+    world.items = [recipe("r1")];
+    const { result } = mount();
+
+    await settle();
+    world.hold = true;
+    act(() => searchStore.getState().setFilters({ rawInput: "stew" }));
+
+    expect(result.current.view).toBe("results");
+    expect(result.current.list.recipes).toHaveLength(1);
+    expect(result.current.loading).toBe(false);
+    await act(() => vi.advanceTimersByTimeAsync(SLOW_LOAD_MS));
+    expect(result.current.loading).toBe(true);
+  });
+
+  it("shows neither the old empty answer nor its count while the next is read", async () => {
+    const { result } = mount();
+
+    await settle();
+    expect(result.current.view).toBe("none");
+    world.hold = true;
+    world.items = [recipe("r1")];
+    act(() => searchStore.getState().setFilters({ rawInput: "stew" }));
+
+    expect(result.current.pending).toBe(true);
+    expect(result.current.view).toBe("results");
+    await act(async () => world.waiting.forEach((answer) => answer()));
+    await settle();
+    expect(result.current.pending).toBe(false);
+    expect(result.current.list.recipes).toHaveLength(1);
   });
 });

@@ -2,11 +2,9 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import type { GroceryUpdateDto } from "@norish/shared/contracts";
-import { assertHouseholdAccess } from "@norish/auth/permissions";
 import {
-  deleteDoneInStore,
   getGroceriesByIds,
-  getGroceryOwnerIds,
+  getGroceryRecipeLine,
   GroceryCreateSchema,
   GroceryDeleteSchema,
   GrocerySelectBaseSchema,
@@ -17,18 +15,14 @@ import {
   reorderGroceriesInStore,
   updateGroceries,
 } from "@norish/db";
-import { getStoreOwnerId } from "@norish/db/repositories/stores";
-import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { groceryPartsOf } from "@norish/shared-server/ingredients/groceries";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { groceries } from "@norish/shared-server/realtime/groceries";
 import {
   AssignGroceryToStoreInputSchema,
-  DeleteDoneGroceriesInputSchema,
   MarkAllDoneGroceriesInputSchema,
   ReorderGroceriesInStoreInputSchema,
 } from "@norish/shared/contracts/zod";
-import { parseIngredientWithDefaults } from "@norish/shared/lib/helpers";
 
 import { afterCommit } from "../../after-commit";
 import { authedProcedure } from "../../middleware";
@@ -39,8 +33,11 @@ import {
   assignGroceryToStoreData,
   createGroceriesData,
   deleteGroceriesData,
+  groceriesOfHousehold,
   listGroceriesData,
+  listGroceryNamesData,
   otherFoods,
+  parseEditedGrocery,
   rememberStorePreference,
   toggleGroceriesData,
 } from "./groceries-helpers";
@@ -55,6 +52,8 @@ import {
 const list = authedProcedure.query(async ({ ctx }) => {
   return listGroceriesData(ctx);
 });
+
+const names = authedProcedure.query(({ ctx }) => listGroceryNamesData(ctx));
 
 const create = authedProcedure
   .input(z.array(GroceryCreateSchema))
@@ -76,44 +75,35 @@ const update = authedProcedure.input(GroceryUpdateInputSchema).mutation(({ ctx, 
 
   log.debug({ userId: ctx.user.id, groceryId }, "Updating grocery");
 
-  return getGroceryOwnerIds([groceryId])
-    .then(async (ownerIds) => {
-      const ownerId = ownerIds.get(groceryId);
-
+  return groceriesOfHousehold(ctx, [groceryId])
+    .then(async (present) => {
       // A line another member deleted lost to an earlier write: stale, as a changed version is.
-      if (!ownerId) return { success: true, stale: true };
+      if (!present.has(groceryId)) return { success: true, stale: true };
 
-      await assertHouseholdAccess(ctx.user.id, ownerId);
       // The Store the grocery is filed under, and priced through, is the
       // household's own — as it is for a drag or an assignment.
       if (storeId) await assertStoreAccess(ctx, storeId);
 
-      const units = await getUnits();
-      const parsedIngredient = parseIngredientWithDefaults(raw, units)[0];
-
-      if (!parsedIngredient) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Invalid grocery data",
-        });
-      }
+      const parsedIngredient = await parseEditedGrocery(ctx, groceryId, raw);
 
       // A grocery keeps its food while its text is unchanged, so an amount or
       // Store edit re-points nothing; one from a recipe line also follows the line.
-      const [current] = await getGroceriesByIds([groceryId]);
-      const recipeIngredientId = current?.recipeIngredientId ?? null;
+      // The stored line, kept as it is even when its recipe is out of view.
+      const recipeIngredientId = await getGroceryRecipeLine(groceryId, ctx.householdId);
       // A new name joining foods renames it to the first and adds the rest, each finding its own
       // Store and pack count as a typed add does.
-      const [renamed, ...others] = await groceryPartsOf({
-        name: parsedIngredient.description,
+      const [renamed, ...others] = await groceryPartsOf(ctx.householdId, {
+        name: parsedIngredient.name,
         recipeIngredientId,
         groceryId,
+        householdId: ctx.householdId,
       });
       const { edited } = await createGroceriesData(
         ctx,
         otherFoods(others, parsedIngredient, recipeIngredientId),
         {
           name: renamed,
+          keptRecipeLine: recipeIngredientId,
           write: async (ingredient, tx) => {
             const updateData: GroceryUpdateDto = {
               id: groceryId,
@@ -121,9 +111,9 @@ const update = authedProcedure.input(GroceryUpdateInputSchema).mutation(({ ctx, 
               name: renamed.name,
               ingredientAliasId: ingredient.ingredientAliasId,
               ingredientId: ingredient.ingredientId,
-              amount: parsedIngredient.quantity,
+              amount: parsedIngredient.amount,
               purchaseAmount,
-              unit: parsedIngredient.unitOfMeasure,
+              unit: parsedIngredient.unit,
             };
 
             // When storeId is explicitly provided, include it in the update
@@ -143,7 +133,7 @@ const update = authedProcedure.input(GroceryUpdateInputSchema).mutation(({ ctx, 
 
             const [updated] = await updateGroceries(
               [parsed.data as GroceryUpdateDto],
-              ctx.userIds,
+              ctx.householdId,
               tx
             );
 
@@ -162,7 +152,7 @@ const update = authedProcedure.input(GroceryUpdateInputSchema).mutation(({ ctx, 
           {
             reason: "Grocery was updated elsewhere",
           },
-          { householdKey: ctx.householdKey }
+          { householdId: ctx.householdId }
         );
 
         return { success: true, stale: true };
@@ -171,7 +161,7 @@ const update = authedProcedure.input(GroceryUpdateInputSchema).mutation(({ ctx, 
       // Editing the store through the panel implies "remember this store for
       // this ingredient", matching the previous assignToStore behaviour.
       await afterCommit(ctx, "remembering the Store", () =>
-        rememberStorePreference(ctx.user.id, edited.ingredientId, storeId)
+        rememberStorePreference(ctx.householdId, ctx.user.id, edited.ingredientId, storeId)
       );
 
       log.debug({ userId: ctx.user.id, groceryId }, "Grocery updated");
@@ -197,17 +187,18 @@ const toggle = authedProcedure.input(GroceryToggleSchema).mutation(async ({ ctx,
   }
 });
 
-const deleteGroceries = authedProcedure
-  .input(GroceryDeleteSchema)
-  .mutation(async ({ ctx, input }) => {
+/** `delete` deletes one grocery. `clear` is every bulk removal (Delete done, Clear all, clearing
+ * the list): it deletes the groceries and remembers them as Archived Groceries. */
+const removeGroceries = (remember: boolean) =>
+  authedProcedure.input(GroceryDeleteSchema).mutation(async ({ ctx, input }) => {
     try {
-      const { staleIds } = await deleteGroceriesData(ctx, input);
+      const { staleIds } = await deleteGroceriesData(ctx, input, { remember });
 
       return { success: true, stale: staleIds.length > 0 };
     } catch (err) {
       const groceryIds = input.groceries.map((grocery) => grocery.id);
 
-      log.error({ err, userId: ctx.user.id, groceryIds }, "Failed to delete groceries");
+      log.error({ err, userId: ctx.user.id, groceryIds, remember }, "Failed to remove groceries");
       throw err;
     }
   });
@@ -492,29 +483,17 @@ const reorderInStore = authedProcedure
       }
     }
 
-    return getGroceryOwnerIds(groceryIds)
-      .then(async (ownerIds) => {
+    return groceriesOfHousehold(ctx, groceryIds)
+      .then(async (existing) => {
         // A line another member deleted lost to an earlier write: left out, it answers stale.
-        const present = updates.filter((u) => ownerIds.has(u.id));
-
-        // Check household access for all groceries
-        for (const ownerId of ownerIds.values()) {
-          await assertHouseholdAccess(ctx.user.id, ownerId);
-        }
+        const present = updates.filter((u) => existing.has(u.id));
 
         // Verify access to any stores being assigned to
-        for (const storeId of storeIdsToVerify) {
-          const storeOwnerId = await getStoreOwnerId(storeId);
-
-          if (!storeOwnerId) {
-            throw new TRPCError({ code: "NOT_FOUND", message: "Store not found" });
-          }
-          await assertHouseholdAccess(ctx.user.id, storeOwnerId);
-        }
+        for (const storeId of storeIdsToVerify) await assertStoreAccess(ctx, storeId);
 
         // Perform reorder (and optional store changes)
         const updated =
-          present.length > 0 ? await reorderGroceriesInStore(present, ctx.userIds) : [];
+          present.length > 0 ? await reorderGroceriesInStore(present, ctx.householdId) : [];
 
         if (updated.length !== updates.length) {
           log.info(
@@ -532,7 +511,7 @@ const reorderInStore = authedProcedure
             {
               reason: "Groceries were updated elsewhere",
             },
-            { householdKey: ctx.householdKey }
+            { householdId: ctx.householdId }
           );
         }
 
@@ -560,12 +539,17 @@ const reorderInStore = authedProcedure
           if (itemsWithStoreChange.length > 0) {
             // Get grocery names for preference saving
             const changedIds = itemsWithStoreChange.map((u) => u.id);
-            const groceriesForPreference = await getGroceriesByIds(changedIds);
+            const groceriesForPreference = await getGroceriesByIds(changedIds, ctx.householdId);
 
             for (const grocery of groceriesForPreference) {
               const update = itemsWithStoreChange.find((u) => u.id === grocery.id);
 
-              await rememberStorePreference(ctx.user.id, grocery.ingredientId, update?.storeId);
+              await rememberStorePreference(
+                ctx.householdId,
+                ctx.user.id,
+                grocery.ingredientId,
+                update?.storeId
+              );
             }
           }
         });
@@ -576,7 +560,7 @@ const reorderInStore = authedProcedure
             {
               changedGroceries: updated,
             },
-            { householdKey: ctx.householdKey }
+            { householdId: ctx.householdId }
           );
         }
 
@@ -595,7 +579,7 @@ const markAllDone = authedProcedure
 
     log.info({ userId: ctx.user.id, storeId }, "Marking all groceries done in store");
 
-    return markAllDoneInStore(ctx.userIds, storeId, targets)
+    return markAllDoneInStore(ctx.householdId, storeId, targets)
       .then((updated) => {
         if (updated.length < targets.length) {
           log.info(
@@ -607,7 +591,7 @@ const markAllDone = authedProcedure
             {
               reason: "Groceries were updated elsewhere",
             },
-            { householdKey: ctx.householdKey }
+            { householdId: ctx.householdId }
           );
         }
 
@@ -618,7 +602,7 @@ const markAllDone = authedProcedure
             {
               changedGroceries: updated,
             },
-            { householdKey: ctx.householdKey }
+            { householdId: ctx.householdId }
           );
         }
 
@@ -630,58 +614,15 @@ const markAllDone = authedProcedure
       });
   });
 
-const deleteDone = authedProcedure
-  .input(DeleteDoneGroceriesInputSchema)
-  .mutation(({ ctx, input }) => {
-    const { storeId, groceries: targets } = input;
-
-    log.info({ userId: ctx.user.id, storeId }, "Deleting done groceries in store");
-
-    // A line already gone is a delete that already happened: skipped, not stale.
-    return getGroceryOwnerIds(targets.map((grocery) => grocery.id))
-      .then(async (ownerIds) => {
-        const present = targets.filter((grocery) => ownerIds.has(grocery.id));
-        const deletedIds = await deleteDoneInStore(ctx.userIds, storeId, present);
-
-        if (deletedIds.length < present.length) {
-          log.info(
-            { userId: ctx.user.id, requested: targets.length, applied: deletedIds.length },
-            "Stale grocery delete-done mutations; requesting client refresh"
-          );
-          void groceries.publish(
-            "stale",
-            {
-              reason: "Groceries were updated elsewhere",
-            },
-            { householdKey: ctx.householdKey }
-          );
-        }
-
-        if (deletedIds.length > 0) {
-          log.info({ userId: ctx.user.id, count: deletedIds.length }, "Done groceries deleted");
-          void groceries.publish(
-            "deleted",
-            { groceryIds: deletedIds },
-            { householdKey: ctx.householdKey }
-          );
-        }
-
-        return { success: true, stale: deletedIds.length < present.length };
-      })
-      .catch((err) => {
-        log.error({ err, userId: ctx.user.id, storeId }, "Failed to delete done groceries");
-        throw err;
-      });
-  });
-
 export const groceriesProcedures = router({
   list,
+  names,
   create,
   update,
   toggle,
-  delete: deleteGroceries,
+  delete: removeGroceries(false),
   assignToStore,
   reorderInStore,
   markAllDone,
-  deleteDone,
+  clear: removeGroceries(true),
 });

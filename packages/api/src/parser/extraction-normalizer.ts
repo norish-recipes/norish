@@ -10,11 +10,10 @@ import { decode } from "html-entities";
 import type { RecipeExtractionOutput } from "@norish/api/parser/extraction.schema";
 import type { FullRecipeInsertDTO } from "@norish/shared/contracts/dto/recipe";
 import { normalizeRecipeFromJson } from "@norish/api/parser/normalize";
-import { headingOrName } from "@norish/api/parser/parsers/ingredients";
 import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { aiLogger } from "@norish/shared-server/logger";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
-import { parseIngredientWithDefaults } from "@norish/shared/lib/helpers";
+import { parseIngredientLines, recipeIngredientOf } from "@norish/shared/lib/ingredient-line";
 import { normalizeEnrichmentTagNames } from "@norish/shared/lib/recipe-enrichment";
 
 /**
@@ -143,7 +142,7 @@ export async function normalizeExtractionOutput(
 
   // Parse US ingredients and steps
   const units = await getUnits();
-  const usIngredients = parseIngredientWithDefaults(
+  const usIngredients = parseIngredientLines(
     output.recipeIngredient.us.map((ing: string) => decode(ing)),
     units
   );
@@ -172,14 +171,7 @@ export async function normalizeExtractionOutput(
   // Combine both measurement systems
   normalized.recipeIngredients = [
     ...metricIngredients,
-    ...usIngredients.map((ing, i) => ({
-      ingredientId: null,
-      ingredientName: headingOrName(ing),
-      amount: ing.quantity != null ? ing.quantity : null,
-      unit: ing.unitOfMeasureID,
-      systemUsed: "us" as const,
-      order: i,
-    })),
+    ...usIngredients.map((line, i) => recipeIngredientOf(line, "us", i)),
   ];
 
   normalized.steps = [...metricSteps, ...usSteps];

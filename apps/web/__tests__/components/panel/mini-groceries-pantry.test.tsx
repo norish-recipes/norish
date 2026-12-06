@@ -81,13 +81,15 @@ vi.mock(
 vi.mock(
   "../../../../../packages/shared-react/src/groceries/use-groceries-query",
   async (importOriginal) => {
-    const { groceryOnTheList } = await import("@norish/shared/lib/pantry");
+    const { groceriesOnTheList } = await import("@norish/shared/lib/pantry");
 
     return {
       ...(await importOriginal<object>()),
       // What the hook's select answers over the list these tests hold.
       useOnTheList: (kept: PantryIngredientDto[]) =>
-        kept.filter((item) => groceryOnTheList(groceries, item) !== null).map((item) => item.id),
+        kept
+          .filter((item) => groceriesOnTheList(groceries, item).length > 0)
+          .map((item) => item.id),
     };
   }
 );
@@ -110,6 +112,8 @@ vi.mock("@/hooks/use-unit-formatter", () => ({
   useUnitFormatter: () => ({
     formatAmountUnit: (amount: number | null, unit: string | null) =>
       [amount, unit].filter((part) => part !== null).join(" "),
+    formatUnitOnly: (unit: string) => unit,
+    units: {},
   }),
 }));
 vi.mock("@/components/ingredients/ingredient-icon", () => ({
@@ -129,6 +133,10 @@ vi.mock("../../../../../packages/shared-react/src/recipes/use-recipe-ingredients
     isLoading: false,
   }),
 }));
+// The lines name nothing outside the reader's catalogue, so they are read as stored.
+vi.mock("../../../../../packages/shared-react/src/recipes/use-line-readings", () => ({
+  useLineReadings: () => ({}),
+}));
 vi.mock("../../../../../packages/shared-react/src/recipes/use-linked-recipe-ingredients", () => ({
   useLinkedRecipeIngredients: (ids: string[]) => {
     linkedAskedFor.push(ids);
@@ -137,8 +145,10 @@ vi.mock("../../../../../packages/shared-react/src/recipes/use-linked-recipe-ingr
   },
 }));
 vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string, params?: Record<string, unknown>) =>
-    params ? `${key} ${Object.values(params).join(" ")}` : key,
+  useTranslations: (ns?: string) => (key: string, params?: Record<string, unknown>) => {
+    const id = ns === "groceries.pantry" ? `pantry.${key}` : key;
+    return params ? `${id} ${Object.values(params).join(" ")}` : id;
+  },
   useLocale: () => "en",
 }));
 vi.mock("@/components/Panel/Panel", () => {
@@ -208,16 +218,17 @@ describe("MiniGroceries with a Pantry", () => {
     groceries = [];
   });
 
-  it("keeps a line's own food with We keep this", () => {
+  it("keeps a line's own food with Add to pantry, with the line it is read through", () => {
     render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
 
     // Only the line to buy offers it: a kept line has no way out from here.
-    expect(screen.getAllByRole("button", { name: "weKeepThis" })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "weKeepThis" }));
+    expect(screen.getAllByRole("button", { name: "pantry.add" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "pantry.add" }));
 
     expect(addPantryIngredient).toHaveBeenCalledWith({
       ingredientId: "i-chicken breast",
       name: "chicken breast",
+      recipeIngredientId: "i-chicken",
     });
   });
 
@@ -229,9 +240,31 @@ describe("MiniGroceries with a Pantry", () => {
 
     fireEvent.change(field, { target: { value: "500 g chicken thighs" } });
     fireEvent.keyDown(field, { key: "Enter" });
-    fireEvent.click(screen.getByRole("button", { name: "weKeepThis" }));
+    fireEvent.click(screen.getByRole("button", { name: "pantry.add" }));
 
     expect(addPantryIngredient).toHaveBeenCalledWith("chicken thighs");
+  });
+
+  it("shows and adds an edit that says no unit without the line's unit", async () => {
+    pantry = [];
+    render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+
+    fireEvent.click(screen.getByText("chicken breast"));
+    const field = screen.getByDisplayValue("500 g chicken breast");
+
+    fireEvent.change(field, { target: { value: "2 eggs" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(screen.queryByText("2 g")).toBeNull();
+    expect(screen.getByText("2")).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("action-add"));
+    });
+
+    expect(createGroceriesFromData.mock.calls[0]![0]).toContainEqual(
+      expect.objectContaining({ name: "eggs", amount: 2, unit: null })
+    );
   });
 
   it("marks a kept line whose food is already on the list", () => {

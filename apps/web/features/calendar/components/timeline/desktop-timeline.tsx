@@ -13,8 +13,9 @@ import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useLocale } from "next-intl";
 import { useWindowSize } from "usehooks-ts";
 
+import type { CalendarEntry } from "@norish/shared-react/calendar";
 import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
-import { useCalendarRangeQuery } from "@norish/shared-react/calendar";
+import { useCalendarRangeQuery, usePlanRights, usePlanSwitch } from "@norish/shared-react/calendar";
 import { dateKey, eachDayOfInterval, parseDateKey } from "@norish/shared/lib/helpers";
 
 import { DesktopDayCard } from "./desktop-day-card";
@@ -22,15 +23,22 @@ import { DesktopScrollToToday } from "./desktop-scroll-to-today";
 
 const ESTIMATED_ROW_HEIGHT = 420; // Card height (400) + gap (20)
 // One array for every empty day, so its memoised card skips the re-render.
-const NO_ITEMS: PlannedItemFromQuery[] = [];
+const NO_ITEMS: CalendarEntry[] = [];
 
 type DesktopTimelineProps = {
   onAddItem: (dateKey: string, slot: Slot) => void;
   onNoteClick?: (item: PlannedItemFromQuery) => void;
   onRecipeClick?: (item: PlannedItemFromQuery) => void;
+  /** The day it opens on (`YYYY-MM-DD`); today when not given. */
+  landOn?: string;
 };
 
-export function DesktopTimeline({ onAddItem, onNoteClick, onRecipeClick }: DesktopTimelineProps) {
+export function DesktopTimeline({
+  onAddItem,
+  onNoteClick,
+  onRecipeClick,
+  landOn,
+}: DesktopTimelineProps) {
   // TanStack Virtual hands back one mutable instance, so compiled memoisation
   // would keep its first rows.
   "use no memo";
@@ -38,10 +46,13 @@ export function DesktopTimeline({ onAddItem, onNoteClick, onRecipeClick }: Deskt
   const locale = useLocale();
 
   const { range, isGrowing, grow, calendarData, isLoading } = useCalendarRangeQuery();
+  const { choices } = usePlanSwitch();
+  const { canAdd } = usePlanRights();
+  const hasSwitch = choices.length > 0;
 
   // Responsive column count: 3 for lg+, 2 for md
   const columnCount = useViewport((width) => (width >= 1024 ? 3 : 2));
-  const { height: windowHeight } = useWindowSize();
+  const { width: windowWidth, height: windowHeight } = useWindowSize();
 
   // Every day in the range, padded to fill complete rows
   const allDays = useMemo(() => {
@@ -95,27 +106,19 @@ export function DesktopTimeline({ onAddItem, onNoteClick, onRecipeClick }: Deskt
 
   // Today tracking
   const todayKey = useReaderToday();
-  const todayRowIndex = useMemo(() => {
-    const dayIndex = allDays.findIndex((d) => dateKey(d) === todayKey);
+  // A day's row, or -1 when the day is outside the range.
+  const rowOf = (key: string) => {
+    const dayIndex = allDays.findIndex((d) => dateKey(d) === key);
 
     return dayIndex >= 0 ? Math.floor(dayIndex / columnCount) : -1;
-  }, [allDays, todayKey, columnCount]);
+  };
+  const todayRowIndex = rowOf(todayKey);
 
   // Container ref for scroll margin calculation
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // The container's offset is measured on a resize, the one thing that moves it;
-  // until then the timeline counts from the top of the page.
+  // Until the container is measured the timeline counts from the top of the page.
   const [scrollMargin, setScrollMargin] = useState(0);
-  const measuredHeightRef = useRef(windowHeight);
-
-  useLayoutEffect(() => {
-    if (windowHeight === measuredHeightRef.current) return;
-    measuredHeightRef.current = windowHeight;
-    setScrollMargin(
-      containerRef.current ? containerRef.current.getBoundingClientRect().top + window.scrollY : 0
-    );
-  }, [windowHeight]);
 
   // Window virtualizer (like mobile/recipe grid)
   const virtualizer = useWindowVirtualizer({
@@ -124,13 +127,17 @@ export function DesktopTimeline({ onAddItem, onNoteClick, onRecipeClick }: Deskt
     estimateSize: () => ESTIMATED_ROW_HEIGHT,
     overscan: 2,
     scrollMargin,
+    // A landed day sits where the first one does with the page at its top: below the plan band.
+    scrollPaddingStart: scrollMargin,
     onChange: settleLanding,
   });
 
   const { showScrollButton, scrollDirection, scrollToToday } = useTimelineScroll({
     virtualizer,
     keys: rowKeys,
+    today: todayKey,
     todayIndex: todayRowIndex,
+    landingIndex: rowOf(landOn ?? todayKey),
     isLoading,
     isGrowing,
     grow,
@@ -139,6 +146,14 @@ export function DesktopTimeline({ onAddItem, onNoteClick, onRecipeClick }: Deskt
   });
 
   const virtualItems = virtualizer.getVirtualItems();
+  const isShown = !isLoading && virtualItems.length > 0;
+
+  // The container's offset, once it replaces the skeleton, on a resize and when the plan band
+  // above it comes or goes: the things that move it.
+  useLayoutEffect(() => {
+    if (!containerRef.current) return;
+    setScrollMargin(containerRef.current.getBoundingClientRect().top + window.scrollY);
+  }, [isShown, windowWidth, windowHeight, hasSwitch]);
 
   // Drag and drop
   const pointerSensor = useSensor(PointerSensor, {
@@ -153,7 +168,7 @@ export function DesktopTimeline({ onAddItem, onNoteClick, onRecipeClick }: Deskt
 
   // Also before the window is measured, which the server and the hydrating render never are: with
   // a seeded range the days draw on the first measured frame, without a request.
-  if (isLoading || virtualItems.length === 0) {
+  if (!isShown) {
     return <CalendarSkeletonDesktop />;
   }
 
@@ -211,6 +226,7 @@ export function DesktopTimeline({ onAddItem, onNoteClick, onRecipeClick }: Deskt
                           items={items}
                           monthFormatter={monthFormatter}
                           weekdayFormatter={weekdayFormatter}
+                          canAdd={canAdd}
                           onAddItem={onAddItem}
                           onNoteClick={onNoteClick}
                           onRecipeClick={onRecipeClick}

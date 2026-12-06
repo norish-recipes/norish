@@ -1,9 +1,9 @@
 import type { ComponentProps } from "react";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
+import { Ionicons } from "@/components/icon";
 import { Pill } from "@/components/pill";
 import { SheetInput } from "@/components/sheet-input";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { Input, TextField, useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
@@ -18,8 +18,11 @@ export function NameField({
   testID,
   fieldRef,
   keepsFocus = false,
+  completes = false,
   onChange,
   onSubmit,
+  onFocus,
+  onBlur,
 }: {
   value: string;
   placeholderId: string;
@@ -27,8 +30,12 @@ export function NameField({
   fieldRef?: ComponentProps<typeof Input>["ref"];
   /** Return submits with the keyboard left up, for the next one. */
   keepsFocus?: boolean;
+  /** Our names take the keyboard's prediction row, so its own predictions go off. */
+  completes?: boolean;
   onChange: (value: string) => void;
   onSubmit: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }) {
   const intl = useIntl();
 
@@ -37,12 +44,16 @@ export function NameField({
       <SheetInput
         ref={fieldRef}
         accessibilityLabel={intl.formatMessage({ id: "groceries.mobile.itemLabel" })}
+        autoCorrect={!completes}
         placeholder={intl.formatMessage({ id: placeholderId })}
         returnKeyType="done"
+        spellCheck={!completes}
         submitBehavior={keepsFocus ? "submit" : "blurAndSubmit"}
         testID={testID}
         value={value}
+        onBlur={onBlur}
         onChangeText={onChange}
+        onFocus={onFocus}
         onSubmitEditing={onSubmit}
       />
     </TextField>

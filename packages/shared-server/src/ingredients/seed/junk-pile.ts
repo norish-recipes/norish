@@ -41,6 +41,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       uk: "інгредієнти",
       sv: "ingredienser",
       ar: ["المكونات", "مكونات"],
+      cs: ["suroviny", "ingredience"],
     },
   },
   "to taste": {
@@ -65,6 +66,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       uk: "за смаком",
       sv: "efter smak",
       ar: ["حسب الرغبة", "حسب الذوق"],
+      cs: ["podle chuti", "dle chuti"],
     },
   },
   optional: {
@@ -89,6 +91,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       uk: "за бажанням",
       sv: "valfritt",
       ar: "اختياري",
+      cs: ["volitelné", "podle potřeby"],
     },
   },
   boneless: {
@@ -113,6 +116,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       uk: "без кісток",
       sv: "benfri",
       ar: ["بدون عظم", "منزوع العظم"],
+      cs: ["bez kosti", "bez kostí"],
     },
   },
   skinless: {
@@ -137,6 +141,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       uk: "без шкіри",
       sv: "utan skinn",
       ar: ["بدون جلد", "منزوع الجلد"],
+      cs: "bez kůže",
     },
   },
   // Dutch "gehakt" is minced meat, so chopped is "fijngehakt" there.
@@ -162,6 +167,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       uk: "нарізаний",
       sv: "hackad",
       ar: "مفروم",
+      cs: ["nasekaný", "nasekaná", "nasekané"],
     },
   },
   "roughly chopped": {
@@ -186,6 +192,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       uk: "крупно нарізаний",
       sv: ["grovhackad", "grovt hackad"],
       ar: "مفروم خشن",
+      cs: ["nahrubo nasekaný", "nahrubo nasekaná", "nahrubo nasekané"],
     },
   },
   melted: {
@@ -210,6 +217,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       uk: "розтоплений",
       sv: "smält",
       ar: "مذاب",
+      cs: ["rozpuštěný", "rozpuštěná", "rozpuštěné"],
     },
   },
   overnight: {
@@ -234,6 +242,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       uk: "на ніч",
       sv: "över natten",
       ar: "طوال الليل",
+      cs: "přes noc",
     },
   },
   "baking dish": {
@@ -258,6 +267,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       uk: "форма для запікання",
       sv: "ugnsform",
       ar: "صينية فرن",
+      cs: ["zapékací mísa", "zapékací forma"],
     },
   },
   "cake tin": {
@@ -282,6 +292,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       uk: "форма для кексу",
       sv: "kakform",
       ar: "قالب كيك",
+      cs: "forma na bábovku",
     },
   },
   "springform pan": {
@@ -306,6 +317,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       uk: "рознімна форма",
       sv: "springform",
       ar: "قالب قابل للفك",
+      cs: ["dortová forma", "rozkládací dortová forma"],
     },
   },
   "food processor": {
@@ -330,6 +342,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       uk: "кухонний комбайн",
       sv: "matberedare",
       ar: "محضرة طعام",
+      cs: "kuchyňský robot",
     },
   },
   "rolling pin": {
@@ -354,6 +367,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       uk: "качалка",
       sv: "kavel",
       ar: ["شوبك", "نشابة"],
+      cs: "váleček na těsto",
     },
   },
   // A recipe's open choice ("toppings as desired"), no food until someone picks one.
@@ -379,6 +393,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       uk: "топінги",
       sv: "toppingar",
       ar: ["إضافات", "توبينغ"],
+      cs: ["na ozdobu", "k ozdobení"],
     },
   },
 };
@@ -389,22 +404,28 @@ const ANY_LANGUAGE = [
   { text: "undefined", version: 1 },
 ];
 
+/** A translation added after its concept first shipped takes its own version. */
+const TRANSLATION_VERSION: Readonly<Record<string, number>> = { cs: 3 };
+
 /** Every seed text with its version, once per fold (the first version that has it). */
 export const JUNK_SEED: ReadonlyArray<{ text: string; version: number }> = [
-  ...Object.values(JUNK_SEED_CONCEPTS)
-    .sort((a, b) => a.version - b.version)
-    .flatMap(({ version, texts }) =>
-      Object.values(texts)
-        .flat()
-        .map((text) => ({ text, version }))
-    ),
+  ...Object.values(JUNK_SEED_CONCEPTS).flatMap(({ version, texts }) =>
+    Object.entries(texts).flatMap(([locale, forms]) =>
+      [forms].flat().map((text) => ({
+        text,
+        version: Math.max(version, TRANSLATION_VERSION[locale] ?? version),
+      }))
+    )
+  ),
   ...ANY_LANGUAGE,
-].filter(
-  (entry, index, all) =>
-    all.findIndex(
-      (other) => ingredientAliasFold(other.text) === ingredientAliasFold(entry.text)
-    ) === index
-);
+]
+  .sort((a, b) => a.version - b.version)
+  .filter(
+    (entry, index, all) =>
+      all.findIndex(
+        (other) => ingredientAliasFold(other.text) === ingredientAliasFold(entry.text)
+      ) === index
+  );
 
 export const JUNK_SEED_VERSION = Math.max(...JUNK_SEED.map((entry) => entry.version));
 
@@ -422,7 +443,7 @@ export async function seedJunkPileOnce(
           .map((entry) => ingredientAliasFold(entry.text));
 
         return {
-          added: await withTransaction((tx) => addToJunkPile(tx, folds, { reason: "seed" })),
+          added: await withTransaction((tx) => addToJunkPile(tx, null, folds, { reason: "seed" })),
         };
       },
       // The pile changes what new text names, not what any row names now.

@@ -74,5 +74,11 @@
     "signIn": "Öppna Norish för att logga in",
     "open": "Öppna Norish",
     "more": "+{count} till"
+  },
+  "plans": {
+    "label": "Plan",
+    "both": "Båda planerna",
+    "all": "Alla planer",
+    "withHousehold": "Du och {name}"
   }
 }

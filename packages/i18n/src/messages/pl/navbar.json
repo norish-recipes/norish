@@ -56,6 +56,8 @@
     "toasts": {
       "startTitle": "Rozpoczęto import przepisów",
       "startDescription": "{count, plural, one {Importowanie # przepisu…} few {Importowanie # przepisów…} many {Importowanie # przepisów…} other {Importowanie # przepisu…}}",
+      "tooLargeTitle": "Archiwum jest za duże",
+      "tooLargeDescription": "To archiwum zawiera zbyt wiele plików lub jest zbyt duże, aby je zaimportować.",
       "completeTitle": "Zakończono import przepisów",
       "completeDescription": "{imported, plural, one {Zaimportowano # przepis} few {Zaimportowano # przepisy} many {Zaimportowano # przepisów} other {Zaimportowano # przepisu}}{notes, plural, =0 {} one {, # z uwagą} few {, # z uwagami} many {, # z uwagami} other {, # z uwagami}}{errors, plural, =0 {} one {, # błąd} few {, # błędy} many {, # błędów} other {, # błędu}}"
     }

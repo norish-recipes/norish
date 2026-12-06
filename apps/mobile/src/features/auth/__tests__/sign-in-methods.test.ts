@@ -18,6 +18,7 @@ describe("resolveSignInMethods", () => {
         providers: [credential, google, github],
         passwordAuthEnabled: true,
         registrationEnabled: true,
+        demoMode: false,
       })
     ).toEqual({
       passwordForm: true,
@@ -35,6 +36,7 @@ describe("resolveSignInMethods", () => {
         providers: [credential],
         passwordAuthEnabled: true,
         registrationEnabled: false,
+        demoMode: false,
       })
     ).toEqual({
       passwordForm: true,
@@ -52,6 +54,7 @@ describe("resolveSignInMethods", () => {
         providers: [google],
         passwordAuthEnabled: false,
         registrationEnabled: true,
+        demoMode: false,
       })
     ).toEqual({
       passwordForm: false,
@@ -69,6 +72,7 @@ describe("resolveSignInMethods", () => {
         providers: [credential],
         passwordAuthEnabled: false,
         registrationEnabled: true,
+        demoMode: false,
       })
     ).toEqual({
       passwordForm: false,

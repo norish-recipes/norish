@@ -1,10 +1,10 @@
 import { useConfirm } from "@/hooks/use-confirm";
-import { useOwnerRights } from "@/hooks/use-owner-rights";
 import { addToGroceriesRoute } from "@/lib/tab-routes";
 import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
 import type { CookbookSummaryDTO, RecipeDashboardDTO } from "@norish/shared/contracts";
+import { useRights } from "@norish/shared-react/reader";
 import {
   useCookbookRecipesQuery,
   useCookbooksMutations,
@@ -26,7 +26,7 @@ export function useCardActions(cookbook?: CookbookSummaryDTO) {
   const { toggleFavorite } = useFavoritesMutation();
   const { deleteRecipes } = useRecipesMutations(useRecipeMutationErrorToast());
   const { setMembership, deleteCookbook } = useCookbooksMutations();
-  const { canEdit, canDelete } = useOwnerRights();
+  const rights = useRights();
   // The page's member list is this cookbook's own read, so a removal drops the card now rather
   // than waiting for a refetch that Offline never comes.
   const { removeMember } = useCookbookRecipesQuery(cookbook?.id ?? "", {}, { enabled: false });
@@ -34,8 +34,8 @@ export function useCardActions(cookbook?: CookbookSummaryDTO) {
   const confirm = useConfirm();
 
   return {
-    canDelete,
-    canEdit,
+    /** What the reader may do with a recipe or cookbook; cookbooks answer to the recipe policy. */
+    rights: rights.of,
     toggleFavourite: (recipe: Recipe) => toggleFavorite(recipe.id),
     addToGroceries: (recipe: Recipe, servings?: number) =>
       router.push(addToGroceriesRoute(recipe.id, servings)),
@@ -43,7 +43,7 @@ export function useCardActions(cookbook?: CookbookSummaryDTO) {
       router.push({ pathname: "/plan", params: { recipeId: recipe.id, name: recipe.name } }),
     addToCookbook: (recipe: Recipe) =>
       router.push({ pathname: "/add-to-cookbook", params: { recipeId: recipe.id } }),
-    canRemoveFromCookbook: cookbook ? canEdit(cookbook) : false,
+    canRemoveFromCookbook: cookbook ? rights.of(cookbook).canEdit : false,
     removeFromCookbook: (recipe: Recipe) => {
       if (!cookbook) return;
 

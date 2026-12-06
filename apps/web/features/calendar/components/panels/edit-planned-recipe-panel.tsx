@@ -6,37 +6,43 @@ import { useState } from "react";
 import Link from "next/link";
 import { PlannedItemThumbnail } from "@/components/calendar/planned-item-thumbnail";
 import { Panel, PanelPortal } from "@/components/Panel/Panel";
-import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
+import {
+  ActionButton,
+  ActionButtonGroup,
+  IconActionButton,
+} from "@/components/shared/action-button";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/16/solid";
 import { Calendar, DateField, DatePicker, Label, ListBox, Select } from "@heroui/react";
 import { parseDate } from "@internationalized/date";
 import { useTranslations } from "next-intl";
 
+import type { PlannedItemFromQuery } from "@norish/shared/contracts";
 import { useCalendarMutations } from "@norish/shared-react/calendar";
+import { isRecipeItem, isRecipeOutOfView } from "@norish/shared-react/calendar/todays-meals";
+import { useMayUseRecipe } from "@norish/shared-react/recipes";
 import { Slot } from "@norish/shared/contracts";
 
 const SLOTS: Slot[] = ["Breakfast", "Lunch", "Dinner", "Snack"];
+
 type EditPlannedRecipePanelProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  itemId: string;
-  recipeName: string;
-  recipeImage: string | null;
-  recipeId: string;
-  date: string;
-  slot: Slot;
+  item: PlannedItemFromQuery;
+  /** Opens the planned recipe's Share Links in place of this panel. */
+  onShare: () => void;
 };
 export function EditPlannedRecipePanel({
   open,
   onOpenChange,
-  itemId,
-  recipeName,
-  recipeImage,
-  recipeId,
-  date,
-  slot,
+  item,
+  onShare,
 }: EditPlannedRecipePanelProps) {
+  const { id: itemId, date, slot } = item;
+  const recipeName = item.recipeName ?? "";
+  const recipeId = isRecipeItem(item) ? item.recipeId : null;
   const { planRecipe, deleteItem, moveItem } = useCalendarMutations();
+  // A Share Link and a new entry need use of the recipe; a view-only one is still moved.
+  const usable = useMayUseRecipe(recipeId) ? recipeId : null;
   const [selectedDate, setSelectedDate] = useState<DateValue>(() => parseDate(date));
   const [selectedSlot, setSelectedSlot] = useState<Slot>(slot);
   const [seededFrom, setSeededFrom] = useState({ open, date, slot });
@@ -44,6 +50,8 @@ export function EditPlannedRecipePanel({
   const tSlots = useTranslations("common.slots");
   const tActions = useTranslations("common.actions");
   const tTimeline = useTranslations("calendar.timeline");
+  const tRecipeActions = useTranslations("recipes.actions");
+
   if (seededFrom.open !== open || seededFrom.date !== date || seededFrom.slot !== slot) {
     setSeededFrom({ open, date, slot });
     if (open) {
@@ -54,6 +62,7 @@ export function EditPlannedRecipePanel({
   const handleSave = () => {
     const newDateStr = selectedDate.toString();
     const locationChanged = newDateStr !== date || selectedSlot !== slot;
+
     if (locationChanged) {
       moveItem(itemId, newDateStr, selectedSlot, 0);
     }
@@ -63,32 +72,46 @@ export function EditPlannedRecipePanel({
     deleteItem(itemId);
     onOpenChange(false);
   };
-  const handleDuplicate = () => {
-    planRecipe(selectedDate.toString(), selectedSlot, recipeId);
+  const handleDuplicate = (id: string) => {
+    planRecipe(selectedDate.toString(), selectedSlot, id);
   };
   const handleSlotChange = (value: Key | null) => {
     if (value) {
       setSelectedSlot(value.toString() as Slot);
     }
   };
+
   return (
     <Panel open={open} title={t("title")} onOpenChange={onOpenChange}>
-      <Panel.Body className="gap-5">
-        {/* Recipe preview */}
-        <Link
-          className="focus-visible:ring-accent group flex items-center gap-3 rounded-xl p-2 outline-none focus-visible:ring-2"
-          href={`/recipes/${recipeId}`}
-          onClick={() => onOpenChange(false)}
-        >
-          <PlannedItemThumbnail alt={recipeName} image={recipeImage} itemType="recipe" size="md" />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <span className="text-foreground truncate text-base font-medium">{recipeName}</span>
-            <span className="text-accent flex items-center gap-1 text-sm group-hover:underline">
-              {tTimeline("goToRecipe")}
-              <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />
+      <Panel.Body sections>
+        {recipeId ? (
+          <Link
+            className="focus-visible:ring-accent group flex items-center gap-3 rounded-xl p-2 outline-none focus-visible:ring-2"
+            href={`/recipes/${recipeId}`}
+            onClick={() => onOpenChange(false)}
+          >
+            <PlannedItemThumbnail
+              alt={recipeName}
+              image={item.recipeImage ?? null}
+              itemType="recipe"
+              size="md"
+            />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="text-foreground truncate text-base font-medium">{recipeName}</span>
+              <span className="text-accent flex items-center gap-1 text-sm group-hover:underline">
+                {tTimeline("goToRecipe")}
+                <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />
+              </span>
+            </div>
+          </Link>
+        ) : isRecipeOutOfView(item) ? (
+          <div className="flex items-center gap-3 p-2" data-testid="planned-recipe-title-only">
+            <PlannedItemThumbnail alt={recipeName} image={null} itemType="recipe" size="md" />
+            <span className="text-foreground min-w-0 flex-1 truncate text-base font-medium">
+              {recipeName}
             </span>
           </div>
-        </Link>
+        ) : null}
 
         <DateAndSlotFields
           selectedDate={selectedDate}
@@ -105,9 +128,14 @@ export function EditPlannedRecipePanel({
             </ActionButton>
           }
         >
-          <ActionButton action="duplicate" onPress={handleDuplicate}>
-            {tActions("duplicate")}
-          </ActionButton>
+          {usable ? (
+            <IconActionButton action="share" label={tRecipeActions("share")} onPress={onShare} />
+          ) : null}
+          {usable ? (
+            <ActionButton action="duplicate" onPress={() => handleDuplicate(usable)}>
+              {tActions("duplicate")}
+            </ActionButton>
+          ) : null}
           <ActionButton action="save" onPress={handleSave}>
             {tActions("save")}
           </ActionButton>

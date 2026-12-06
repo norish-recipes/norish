@@ -5,6 +5,7 @@
     "cookbooksTitle": "Jouw kookboeken",
     "searchPlaceholder": "Zoek of voeg een recept toe...",
     "searchRecipesPlaceholder": "Zoek recepten...",
+    "clearSearch": "Zoekopdracht wissen",
     "libraryCount": "{count, plural, one {# item} other {# items}}",
     "addRecipe": "Recept toevoegen",
     "importFromUrl": "URL",
@@ -40,13 +41,9 @@
     "generic": "Terug"
   },
   "empty": {
-    "title": "Je bibliotheek wacht op je",
-    "description": "Plak een link in het zoekveld en zie de magie gebeuren.",
+    "title": "Nog geen recepten",
     "noResults": "Geen recepten gevonden",
-    "noResultsHint": "Probeer je filters aan te passen of te wissen.",
-    "noCookbooks": "Nog geen kookboeken",
-    "noCookbooksHint": "Een kookboek is een set recepten met een titel. Maak je eerste om je bibliotheek te ordenen.",
-    "descriptionMobile": "Voeg je eerste recept toe via een link, tekst of foto's."
+    "noCookbooks": "Nog geen kookboeken"
   },
   "card": {
     "noImage": "Geen afbeelding beschikbaar",
@@ -67,6 +64,7 @@
     "addToGroceries": "Toevoegen aan boodschappen",
     "ratingPrompt": "Wat vond je van dit recept?",
     "notFound": "Recept niet gevonden",
+    "offline": "Dit recept heeft een verbinding nodig",
     "notFoundMessage": "Dit recept bestaat niet of je hebt geen toestemming om het te bekijken.",
     "prep": "voorb.",
     "total": "totaal",
@@ -116,14 +114,16 @@
   },
   "sharePanel": {
     "title": "Recept delen",
-    "description": "Maak en beheer publieke links voor {recipeName}.",
+    "cookbookTitle": "Kookboek delen",
+    "plannedRecipeTitle": "Gepland recept delen",
+    "description": "Maak en beheer publieke links voor {name}.",
     "expiryLabel": "Linkverval",
     "createLink": "Link aanmaken",
-    "latestLink": "Laatste link",
     "currentLinks": "Huidige links",
     "empty": "Nog geen deellinks.",
     "createSuccess": "Deellink aangemaakt",
     "copySuccess": "Link gekopieerd",
+    "copyFailed": "Link niet gekopieerd",
     "copyLink": "Kopiëren",
     "openLink": "Openen",
     "createdAt": "Aangemaakt: {value}",
@@ -144,25 +144,33 @@
     },
     "revokeModal": {
       "title": "Link intrekken",
-      "message": "Deze link voor {recipeName} werkt niet meer totdat je hem opnieuw activeert.",
+      "message": "Deze link voor {name} werkt niet meer totdat je hem opnieuw activeert.",
       "confirm": "Intrekken"
     },
     "reactivateModal": {
       "title": "Link opnieuw activeren",
-      "message": "Deze link voor {recipeName} wordt weer actief.",
+      "message": "Deze link voor {name} wordt weer actief.",
       "confirm": "Opnieuw activeren"
     },
     "deleteModal": {
       "title": "Link verwijderen",
-      "message": "Deze deellink voor {recipeName} verwijderen? Dit kan niet ongedaan worden gemaakt.",
+      "message": "Deze deellink voor {name} verwijderen? Dit kan niet ongedaan worden gemaakt.",
       "confirm": "Link verwijderen"
     },
     "expiresAfter": "Verloopt na",
     "expiresOn": "Verloopt {date}",
     "expiredOn": "Verlopen {date}",
+    "revokedOn": "Ingetrokken {date}",
     "lastOpenedOn": "Laatst geopend {date}",
     "neverExpires": "Verloopt nooit",
-    "linkCreated": "Gemaakt {date}"
+    "linkCreated": "Gemaakt {date}",
+    "kinds": {
+      "recipe": "Recept",
+      "cookbook": "Kookboek",
+      "plannedRecipe": "Gepland recept"
+    },
+    "earlierLinks": "Eerdere links",
+    "copyLinkButton": "Link kopiëren"
   },
   "convert": {
     "ariaLabel": "Converteer meetsysteem",
@@ -203,7 +211,7 @@
     "notesPlaceholder": "Voeg tips voor de voorbereiding, aanpassingen of serveersuggesties toe voor dit recept...",
     "ingredientsHelp": "Typ ingrediënten zoals \"2 kopjes bloem\" - we verwerken automatisch hoeveelheden en eenheden.",
     "instructionsHelp": "Schrijf duidelijke stapsgewijze instructies. Druk op Enter om naar de volgende stap te gaan.",
-    "tagsHelp": "Typ tags en klik op suggesties om toe te voegen. Tags op het recept zijn gevuld, nieuwe tags hebben een omstippelde rand.",
+    "tagsHelp": "Kies een tag of maak een nieuwe.",
     "tagsAndCategories": "Tags & Categorieën",
     "categoriesHelp": "Selecteer maaltijdcategorieën voor dit recept.",
     "addCategory": "Categorie toevoegen",
@@ -224,7 +232,7 @@
     "originRegion": "Streek",
     "originRegionPlaceholder": "bijv. Sicilië",
     "cuisines": "Keukens",
-    "cuisinesHelp": "Kies uit de lijst van je installatie. Meerdere is logisch bij een fusiongerecht.",
+    "cuisinesHelp": "Kies uit de lijst of maak er zelf een. Meerdere is logisch bij een fusiongerecht.",
     "provenanceNote": "Toelichting",
     "provenanceNotePlaceholder": "Een paar zinnen over waar dit gerecht vandaan komt…",
     "servings": "Porties",
@@ -441,7 +449,6 @@
     "singular": "Kookboek",
     "notFound": "Kookboek niet gevonden",
     "notFoundHint": "Het is misschien verwijderd, of niet zichtbaar voor jou.",
-    "emptyHint": "Voeg recepten toe via het snelle-actiesmenu van een recept.",
     "panelTitle": "Toevoegen aan kookboek",
     "newWithRecipe": "Nieuw kookboek met dit recept",
     "noneEditable": "Er zijn nog geen kookboeken die je kunt bewerken.",
@@ -545,7 +552,7 @@
     "tagsAndCategories": "Tags en categorieën",
     "categories": "Categorieën",
     "tags": "Tags",
-    "tagsHint": "Kies een suggestie of typ een nieuwe tag; nieuwe tags hebben een stippelrand.",
+    "tagsHint": "Kies een tag uit de lijst of maak een nieuwe.",
     "addTag": "Tag toevoegen",
     "removeNamed": "{name} verwijderen",
     "servingsAndTime": "Porties en tijd",
@@ -561,6 +568,13 @@
     "discardMessage": "Je hebt niet-opgeslagen wijzigingen.",
     "keepEditing": "Verder bewerken",
     "discard": "Weggooien"
+  },
+  "picker": {
+    "create": "\"{name}\" maken",
+    "createOffline": "Je kunt \"{name}\" maken als je online bent.",
+    "tooLong": "Namen mogen maximaal {max} tekens hebben.",
+    "createFailed": "\"{name}\" maken is niet gelukt. Probeer het opnieuw.",
+    "loadFailed": "De lijst laden is niet gelukt."
   },
   "search": {
     "sortBestMatch": "Beste match",
@@ -592,5 +606,18 @@
     "fourAndUp": "4 en hoger",
     "editRecent": "“{text}” bewerken",
     "offline": "Zoeken heeft een verbinding nodig"
+  },
+  "savedCopy": {
+    "save": "Opslaan",
+    "saveCookbook": "Kookboek opslaan",
+    "open": "Kopie openen",
+    "openRecipe": "Recept openen",
+    "openCookbook": "Kookboek openen",
+    "notSaved": "Het recept is niet opgeslagen.",
+    "cookbookNotSaved": "Het kookboek is niet opgeslagen.",
+    "plan": "Plannen",
+    "openPlan": "Planning openen",
+    "notPlanned": "Het recept is niet aan de planning toegevoegd.",
+    "sharedBy": "Gedeeld door {name}"
   }
 }

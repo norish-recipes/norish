@@ -56,6 +56,8 @@
     "toasts": {
       "startTitle": "Receptimporten har startat",
       "startDescription": "{count, plural, one {Importerar # recept…} other {Importerar # recept…}}",
+      "tooLargeTitle": "Arkivet är för stort",
+      "tooLargeDescription": "Det här arkivet innehåller för många filer eller är för stort för att importeras.",
       "completeTitle": "Receptimporten är klar",
       "completeDescription": "{imported, plural, one {Importerade # recept} other {Importerade # recept}}{notes, plural, =0 {} one {, # med en anmärkning} other {, # med anmärkningar}}{errors, plural, =0 {} one {, # fel} other {, # fel}}"
     }

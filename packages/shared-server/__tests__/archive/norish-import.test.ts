@@ -22,10 +22,14 @@ vi.mock("node:fs/promises", () => ({
   },
 }));
 
-vi.mock("@norish/config/env-config-server", () => ({
-  SERVER_CONFIG: {
-    UPLOADS_DIR: "/tmp/uploads",
-  },
+const mockServerConfig = vi.hoisted(() => ({ UPLOADS_DIR: "/tmp/uploads", DEMO_MODE: false }));
+const mockSaveVideoBytes = vi.hoisted(() => vi.fn());
+
+vi.mock("@norish/config/env-config-server", () => ({ SERVER_CONFIG: mockServerConfig }));
+
+// The archives here are older than line format 2, so their lines are read with the units map.
+vi.mock("@norish/db/repositories/units", async () => ({
+  getUnits: vi.fn(async () => (await import("@norish/config/units.default.json")).default),
 }));
 
 // Resolving the lines is the resolver's concern, not the import loop's.
@@ -71,14 +75,15 @@ vi.mock("@norish/db/repositories/cookbooks", () => ({
   addRecipeToCookbook: mockAddRecipeToCookbook,
 }));
 
-vi.mock("@norish/db/repositories/cuisines", () => ({
-  listCuisines: mockListCuisines,
+vi.mock("@norish/db/repositories/list-entries", () => ({
+  listEntryNames: vi.fn().mockResolvedValue([]),
+  listEntryRows: mockListCuisines,
 }));
 
 vi.mock("@norish/shared-server/media/storage", () => ({
   saveImageBytes: vi.fn().mockResolvedValue("/recipes/mock/image.jpg"),
   saveStepImageBytes: vi.fn().mockResolvedValue("/recipes/mock/steps/image.jpg"),
-  saveVideoBytes: vi.fn().mockResolvedValue({ video: "/recipes/mock/video.mp4", duration: null }),
+  saveVideoBytes: mockSaveVideoBytes,
 }));
 
 // The other format parsers pull in the media/config stack at module load;
@@ -214,7 +219,10 @@ describe("norish archive rides the shared import loop", () => {
 
     expect(info).toEqual({ format: parser.ArchiveFormat.NORISH, count: 1 });
 
-    const result = await parser.importArchive("user-1", ["user-1"], zipBytes);
+    const result = await parser.importArchive(
+      { userId: "user-1", householdId: "household-1", isServerAdmin: false },
+      zipBytes
+    );
 
     expect(result.imported).toHaveLength(1);
     expect(result.errors).toHaveLength(0);
@@ -231,12 +239,56 @@ describe("norish archive rides the shared import loop", () => {
     });
   });
 
+  it("imports an older release's 1 | – | EL Austernsauce as 1 tablespoon Austernsauce", async () => {
+    const line = (amount: number, unit: string | null, ingredientName: string, order: number) => ({
+      ingredientId: null,
+      ingredientName,
+      amount,
+      unit,
+      systemUsed: "metric",
+      order,
+      foods: [ingredientName],
+    });
+    const zipBytes = await buildArchiveBytes([
+      {
+        folderKey: FOLDER_KEY,
+        json: JSON.stringify(
+          buildArchiveRecipeJson({
+            recipeIngredients: [line(1, null, "EL Austernsauce", 0), line(2, "el", "Öl", 1)],
+          })
+        ),
+      },
+    ]);
+
+    await parser.importArchive(
+      { userId: "user-1", householdId: "household-1", isServerAdmin: false },
+      zipBytes
+    );
+
+    const dto = mockCreateRecipeWithRefs.mock.calls[0]![2];
+
+    // A rewritten name's foods are read from it, not from the archive's old text.
+    expect(dto.recipeIngredients).toEqual([
+      expect.objectContaining({ amount: 1, unit: "tablespoon", ingredientName: "Austernsauce" }),
+      expect.objectContaining({
+        amount: 2,
+        unit: "tablespoon",
+        ingredientName: "Öl",
+        foodTexts: ["Öl"],
+      }),
+    ]);
+    expect(dto.recipeIngredients[0]).not.toHaveProperty("foodTexts");
+  });
+
   it("applies the archived rating and favourite to the created recipe", async () => {
     const zipBytes = await buildArchiveBytes([
       { folderKey: FOLDER_KEY, json: JSON.stringify(buildArchiveRecipeJson()) },
     ]);
 
-    await parser.importArchive("user-1", ["user-1"], zipBytes);
+    await parser.importArchive(
+      { userId: "user-1", householdId: "household-1", isServerAdmin: false },
+      zipBytes
+    );
 
     const createdId = mockCreateRecipeWithRefs.mock.calls[0]![0];
 
@@ -256,7 +308,10 @@ describe("norish archive rides the shared import loop", () => {
       },
     ]);
 
-    await parser.importArchive("user-1", ["user-1"], zipBytes);
+    await parser.importArchive(
+      { userId: "user-1", householdId: "household-1", isServerAdmin: false },
+      zipBytes
+    );
 
     const createdId = mockCreateRecipeWithRefs.mock.calls[0]![0];
 
@@ -269,7 +324,10 @@ describe("norish archive rides the shared import loop", () => {
       { folderKey: FOLDER_KEY, json: JSON.stringify(buildArchiveRecipeJson()) },
     ]);
 
-    await parser.importArchive("user-1", ["user-1"], zipBytes);
+    await parser.importArchive(
+      { userId: "user-1", householdId: "household-1", isServerAdmin: false },
+      zipBytes
+    );
 
     const dto = mockCreateRecipeWithRefs.mock.calls[0]![2] as Record<string, unknown>;
 
@@ -284,7 +342,10 @@ describe("norish archive rides the shared import loop", () => {
       },
     ]);
 
-    const result = await parser.importArchive("user-1", ["user-1"], zipBytes);
+    const result = await parser.importArchive(
+      { userId: "user-1", householdId: "household-1", isServerAdmin: false },
+      zipBytes
+    );
 
     expect(result.errors).toHaveLength(0);
 
@@ -301,7 +362,10 @@ describe("norish archive rides the shared import loop", () => {
       { folderKey: FOLDER_KEY, json: JSON.stringify(buildArchiveRecipeJson()) },
     ]);
 
-    const result = await parser.importArchive("user-1", ["user-1"], zipBytes);
+    const result = await parser.importArchive(
+      { userId: "user-1", householdId: "household-1", isServerAdmin: false },
+      zipBytes
+    );
 
     expect(mockUpdateRecipeWithRefs).toHaveBeenCalledWith(
       "existing-recipe-id",
@@ -321,8 +385,7 @@ describe("norish archive rides the shared import loop", () => {
 
     const progressNotes: Array<{ file: string; note: string }> = [];
     const result = await parser.importArchive(
-      "user-1",
-      ["user-1"],
+      { userId: "user-1", householdId: "household-1", isServerAdmin: false },
       zipBytes,
       (_c, _r, _e, note) => {
         if (note) progressNotes.push(note);
@@ -347,7 +410,10 @@ describe("norish archive rides the shared import loop", () => {
       { folderKey: FOLDER_KEY, json: JSON.stringify(buildArchiveRecipeJson()) },
     ]);
 
-    const result = await parser.importArchive("user-1", ["user-1"], zipBytes);
+    const result = await parser.importArchive(
+      { userId: "user-1", householdId: "household-1", isServerAdmin: false },
+      zipBytes
+    );
 
     expect(result.errors).toHaveLength(1);
     expect(result.notes).toHaveLength(0);
@@ -363,7 +429,10 @@ describe("norish archive rides the shared import loop", () => {
       buildManifest({ recipeCount: 2 })
     );
 
-    const result = await parser.importArchive("user-1", ["user-1"], zipBytes);
+    const result = await parser.importArchive(
+      { userId: "user-1", householdId: "household-1", isServerAdmin: false },
+      zipBytes
+    );
 
     expect(result.imported).toHaveLength(1);
     expect(result.errors).toHaveLength(1);
@@ -376,9 +445,12 @@ describe("norish archive rides the shared import loop", () => {
       buildManifest({ formatVersion: 2 })
     );
 
-    await expect(parser.importArchive("user-1", ["user-1"], zipBytes)).rejects.toThrow(
-      /format version 2/
-    );
+    await expect(
+      parser.importArchive(
+        { userId: "user-1", householdId: "household-1", isServerAdmin: false },
+        zipBytes
+      )
+    ).rejects.toThrow(/format version 2/);
     expect(mockCreateRecipeWithRefs).not.toHaveBeenCalled();
   });
 
@@ -393,5 +465,57 @@ describe("norish archive rides the shared import loop", () => {
     const zip = await JSZip.loadAsync(new Uint8Array(zipBytes));
 
     await expect(parser.getArchiveInfo(zip)).rejects.toThrow(/format version 2/);
+  });
+
+  describe("on a Demo Instance", () => {
+    const LINKED_VIDEO = "https://videos.example.com/clip.mp4";
+    const importWithVideo = async (isServerAdmin: boolean) => {
+      const zip = new JSZip();
+
+      zip.file("manifest.json", JSON.stringify(buildManifest()));
+      zip.file(
+        `${FOLDER_KEY}/recipe.json`,
+        JSON.stringify(
+          buildArchiveRecipeJson({
+            videos: [
+              { video: "videos/clip.mp4", thumbnail: null, duration: 42, order: 0 },
+              { video: LINKED_VIDEO, thumbnail: null, duration: 10, order: 1 },
+            ],
+          })
+        )
+      );
+      zip.file(`${FOLDER_KEY}/videos/clip.mp4`, "video-bytes");
+      mockServerConfig.DEMO_MODE = true;
+
+      try {
+        const result = await parser.importArchive(
+          { userId: "user-1", householdId: "household-1", isServerAdmin },
+          Buffer.from(await zip.generateAsync({ type: "uint8array" }))
+        );
+
+        expect(result.imported).toHaveLength(1);
+
+        return (mockCreateRecipeWithRefs.mock.lastCall![2] as { videos: unknown[] }).videos;
+      } finally {
+        mockServerConfig.DEMO_MODE = false;
+      }
+    };
+
+    beforeEach(() => {
+      mockSaveVideoBytes.mockReset();
+      mockSaveVideoBytes.mockResolvedValue({ video: "/recipes/mock/video.mp4", duration: 42 });
+    });
+
+    it("imports a member's recipes without the videos they embed, keeping linked ones", async () => {
+      expect(await importWithVideo(false)).toEqual([
+        { video: LINKED_VIDEO, thumbnail: null, duration: 10, order: 1 },
+      ]);
+      expect(mockSaveVideoBytes).not.toHaveBeenCalled();
+    });
+
+    it("keeps an admin's embedded videos", async () => {
+      expect(await importWithVideo(true)).toHaveLength(2);
+      expect(mockSaveVideoBytes).toHaveBeenCalledOnce();
+    });
   });
 });

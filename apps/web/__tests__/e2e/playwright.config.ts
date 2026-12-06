@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { defineConfig } from "@playwright/test";
@@ -22,9 +23,17 @@ export default defineConfig({
   fullyParallel: false,
   retries: 0,
   reporter: [["list"]],
-  // Outside the checkout: a burst of trace files makes `turbo watch` rescan and
-  // restart a running dev server. CI uploads it from runner.temp on failure.
-  outputDir: path.join(process.env.RUNNER_TEMP ?? tmpdir(), "norish-e2e-results"),
+  // Outside the checkout so trace bursts don't restart a `turbo watch` dev server, and one per
+  // checkout since a starting run empties it. CI uploads it from runner.temp on failure.
+  outputDir: process.env.RUNNER_TEMP
+    ? path.join(process.env.RUNNER_TEMP, "norish-e2e-results")
+    : path.join(
+        tmpdir(),
+        `norish-e2e-results-${createHash("sha256")
+          .update(import.meta.dirname)
+          .digest("hex")
+          .slice(0, 8)}`
+      ),
   use: {
     headless: true,
     serviceWorkers: "allow",
@@ -37,5 +46,7 @@ export default defineConfig({
         { name: "offline", testMatch: "offline/**/*.e2e.ts" },
         { name: "ai", testMatch: "ai/**/*.e2e.ts" },
         { name: "realtime", testMatch: "realtime/**/*.e2e.ts" },
+        { name: "master-key", testMatch: "master-key/**/*.e2e.ts" },
+        { name: "demo", testMatch: "demo/**/*.e2e.ts" },
       ],
 });

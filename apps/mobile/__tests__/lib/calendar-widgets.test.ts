@@ -105,6 +105,8 @@ function planned(
 ): PlannedItemFromQuery {
   return {
     id: name,
+    householdId: "household",
+    joinedHouseholdId: null,
     userId: "user",
     date: key,
     slot,

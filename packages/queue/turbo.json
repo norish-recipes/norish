@@ -1,6 +1,7 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
+  "tags": ["queue"],
   "tasks": {
     "test": {
       "env": ["DATABASE_URL", "MASTER_KEY", "AUTH_URL", "VALKEY_URL"]

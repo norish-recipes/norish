@@ -10,11 +10,8 @@ import { PostgreSqlContainer } from "@testcontainers/postgresql";
 import { ValkeyContainer } from "@testcontainers/valkey";
 
 import { setConfig } from "@norish/db/repositories/server-config";
+import { VALKEY_IMAGE, valkeyUrl } from "@norish/shared-server/__tests__/helpers/valkey";
 
-import {
-  VALKEY_IMAGE,
-  valkeyUrl,
-} from "../../../../../packages/shared-server/__tests__/helpers/valkey";
 import { BUILT_BASE_PATH } from "./build";
 import { MASTER_KEY } from "./environment";
 import { connectRepositories, disconnectRepositories } from "./repositories";
@@ -32,7 +29,7 @@ export interface HarnessUser {
 }
 
 interface ProductionStackOptions {
-  project: "offline" | "ai" | "realtime" | "base-path";
+  project: "offline" | "ai" | "realtime" | "base-path" | "master-key" | "demo";
   databaseName: string;
   users: readonly [HarnessUser, HarnessUser];
   /**
@@ -51,6 +48,8 @@ interface ProductionStackOptions {
 }
 
 export interface ProductionServer {
+  /** Settles once the server's process has exited, on its own or stopped. */
+  readonly exited: Promise<void>;
   stop(): Promise<void>;
 }
 
@@ -79,18 +78,24 @@ let nextHostPort = 20_000 + Number(process.env.TEST_PARALLEL_INDEX ?? 0) * 1_000
  * side, or beside a dev server, never share (or kill) each other's ports.
  */
 export async function freeHostPort(): Promise<number> {
-  while (!(await canListen(nextHostPort))) nextHostPort++;
+  while (
+    !(await canListen(nextHostPort, "127.0.0.1")) ||
+    !(await canListen(nextHostPort, "0.0.0.0"))
+  )
+    nextHostPort++;
 
   return nextHostPort++;
 }
 
-function canListen(port: number): Promise<boolean> {
+// Both addresses: a loopback bind passes beside Docker's 0.0.0.0 binding, such as
+// another checkout's Valkey, and a wildcard bind passes beside a loopback listener.
+function canListen(port: number, host: string): Promise<boolean> {
   return new Promise((resolve) => {
     const probe = net.createServer();
 
     probe.unref();
     probe.once("error", () => resolve(false));
-    probe.listen(port, "127.0.0.1", () => probe.close(() => resolve(true)));
+    probe.listen(port, host, () => probe.close(() => resolve(true)));
   });
 }
 
@@ -335,6 +340,7 @@ export class ProductionStack {
     );
     let stopped = false;
     const server: ProductionServer = {
+      exited,
       stop: async () => {
         if (stopped) return;
         stopped = true;
@@ -404,6 +410,12 @@ export class ProductionStack {
   async restartServer(): Promise<void> {
     await this.stopServer();
     await this.startServer();
+  }
+
+  /** Once the server exits on its own, as an Admin restart makes it, start it as `restart: always` would. */
+  async restartAfterExit(): Promise<void> {
+    await this.activeServer?.exited;
+    await this.restartServer();
   }
 
   async stop(): Promise<void> {
@@ -489,6 +501,8 @@ export class ProductionStack {
       INGREDIENT_CATALOGUE_URL: "",
       // The fake shop and recipe pages answer on loopback.
       ALLOW_PRIVATE_ADDRESSES: "true",
+      // Every bundled language, whatever a developer's own env file enables.
+      ENABLED_LOCALES: "",
       ...this.options.environment,
     };
   }

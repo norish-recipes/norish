@@ -85,7 +85,7 @@ export class InstagramProcessor extends BaseVideoProcessor {
 
     log.info({ url }, "Processing Instagram post");
 
-    const metadata = await this.getMetadata(url, tokens);
+    const metadata = await this.getMetadata(url, tokens, { photoPosts: true });
 
     if (metadata.videoStream === "absent") {
       return this.processImagePost(url, recipeId, metadata, tokens, householdCategories);
@@ -194,7 +194,8 @@ export class InstagramProcessor extends BaseVideoProcessor {
     try {
       log.info({ url }, "Processing Instagram video post");
 
-      await this.validateLength(url, tokens);
+      // The same probe as the first: a carousel's photo slide would fail a plain one.
+      await this.validateLength(url, tokens, { photoPosts: true });
 
       // Download video file
       videoPath = await this.downloadAndConvertVideo(url, tokens);

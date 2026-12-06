@@ -1,12 +1,9 @@
 import type { HeaderItem } from "@/lib/header-item";
 import React, { useEffect, useRef } from "react";
-import { Text, View } from "react-native";
-import {
-  HEADER_SUBTITLE_SIZE,
-  HEADER_TITLE_MAX_WIDTH,
-  HEADER_TITLE_STYLE,
-} from "@/lib/header-title";
-import { Stack, useRouter } from "expo-router";
+import { Text, useWindowDimensions, View } from "react-native";
+import { closeSheet } from "@/lib/after-sheet";
+import { HEADER_SUBTITLE_SIZE, HEADER_TITLE_STYLE, headerTitleWidth } from "@/lib/header-title";
+import { Stack } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
@@ -21,9 +18,8 @@ export type HeaderConfirm = {
   /** A promise holds the item until it settles, so a second tap cannot start the action twice. */
   onPress?: () => void | Promise<unknown>;
   disabled?: boolean;
-  /** A glyph in place of the label, for a label too long for the header; the label stays its
-   * accessibility name. */
-  symbol?: SfSymbol;
+  /** A plain item in the danger colour, such as Disable, in place of the accent one. */
+  destructive?: boolean;
 };
 
 /** What a sheet hands `Sheet`: its title, its one confirm and its other header actions. */
@@ -54,6 +50,7 @@ export function ModalHeader({
   title,
   subtitle,
   back = false,
+  closable = true,
   onClose,
   confirm,
   secondary = [],
@@ -63,13 +60,15 @@ export function ModalHeader({
   subtitle?: string;
   /** The left item goes back to the sheet's form instead of closing the sheet. */
   back?: boolean;
+  /** False disables the left item. */
+  closable?: boolean;
   /** Going back by default. */
   onClose?: () => void;
   confirm?: HeaderConfirm;
   secondary?: HeaderAction[];
 }) {
   const intl = useIntl();
-  const router = useRouter();
+  const { width: screenWidth } = useWindowDimensions();
   const [danger, accent, foreground, muted] = useThemeColor([
     "danger",
     "accent",
@@ -112,7 +111,9 @@ export function ModalHeader({
           label,
           accessibilityLabel: label,
           icon: { type: "sfSymbol", name: "ellipsis" },
+          // One-off actions: a single-selection menu (the default) would check the last one tapped.
           menu: {
+            multiselectable: true,
             items: secondary.map((action, index) => ({
               type: "action",
               label: action.label,
@@ -138,6 +139,8 @@ export function ModalHeader({
   };
 
   const confirmOff = !confirm?.onPress || !!confirm.disabled;
+  // Several secondary actions fold into one ⋯ item.
+  const titleWidth = headerTitleWidth(screenWidth, Math.min(secondary.length, 1), confirm?.label);
 
   const leftLabel = intl.formatMessage({
     id: back ? "common.actions.back" : "common.actions.close",
@@ -149,7 +152,7 @@ export function ModalHeader({
         title,
         headerTitle: subtitle
           ? () => (
-              <View className="items-center" style={{ maxWidth: HEADER_TITLE_MAX_WIDTH }}>
+              <View className="items-center" style={{ width: titleWidth }}>
                 <Text numberOfLines={1} style={{ ...HEADER_TITLE_STYLE, color: foreground }}>
                   {title}
                 </Text>
@@ -166,7 +169,8 @@ export function ModalHeader({
             label: leftLabel,
             accessibilityLabel: leftLabel,
             icon: { type: "sfSymbol", name: back ? "chevron.backward" : "xmark" },
-            onPress: onClose ?? (() => router.back()),
+            disabled: !closable,
+            onPress: onClose ?? closeSheet,
           },
         ],
         unstable_headerRightItems: () => [
@@ -177,11 +181,8 @@ export function ModalHeader({
                   type: "button",
                   label: confirm.label,
                   accessibilityLabel: confirm.label,
-                  icon: confirm.symbol
-                    ? ({ type: "sfSymbol", name: confirm.symbol } as const)
-                    : undefined,
-                  variant: "prominent",
-                  tintColor: confirmOff ? undefined : accent,
+                  variant: confirm.destructive ? "plain" : "prominent",
+                  tintColor: confirmOff ? undefined : confirm.destructive ? danger : accent,
                   disabled: confirmOff,
                   // The native item type requires a handler; `disabled` above keeps it from firing.
                   onPress: () => run(latestRef.current.confirm),

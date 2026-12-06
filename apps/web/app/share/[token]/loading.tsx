@@ -1,5 +1,5 @@
-import RecipeSkeleton from "@/features/recipes/components/skeleton/recipe-skeleton";
+import SharedLinkSkeleton from "@/features/recipes/components/skeleton/shared-link-skeleton";
 
 export default function Loading() {
-  return <RecipeSkeleton shared />;
+  return <SharedLinkSkeleton />;
 }

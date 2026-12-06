@@ -1,0 +1,84 @@
+{
+  "page": {
+    "title": "Kalendář"
+  },
+  "mobile": {
+    "today": "Dnes",
+    "scrollToToday": "Přejít na dnešek",
+    "planRecipe": "Naplánovat recept"
+  },
+  "today": {
+    "openRecipe": "Otevřít recept",
+    "move": "Přesunout…",
+    "removeMessage": "Recept {name} se odebere z plánu ({day}, {slot}).",
+    "moveTitle": "Přesunout"
+  },
+  "editNote": {
+    "title": "Upravit poznámku",
+    "noteLabel": "Poznámka",
+    "notePlaceholder": "Zadejte poznámku…"
+  },
+  "weekdays": {
+    "mon": "Po",
+    "tue": "Út",
+    "wed": "St",
+    "thu": "Čt",
+    "fri": "Pá",
+    "sat": "So",
+    "sun": "Ne"
+  },
+  "timeline": {
+    "noItems": "Žádné plánované položky",
+    "goToRecipe": "Přejít na recept",
+    "addItem": "Přidat položku",
+    "untitled": "Bez názvu",
+    "serving": "porce",
+    "servings": "porcí",
+    "noImage": "Žádný obrázek",
+    "recipe": "Recept",
+    "note": "Poznámka"
+  },
+  "editPlannedRecipe": {
+    "title": "Upravit plánovaný recept",
+    "date": "Datum",
+    "slot": "Jídlo dne"
+  },
+  "panel": {
+    "addToCalendar": "Přidat do kalendáře",
+    "addRecipe": "Přidat recept",
+    "noDaysAvailable": "Žádné dny.",
+    "searchPlaceholder": "Hledejte recepty nebo přidejte poznámku…",
+    "addNote": "Přidat poznámku: {input}",
+    "randomRecipe": "Náhodný recept",
+    "noRecipesFound": "Nenašli jsme žádné recepty.",
+    "failedToLoadRecipes": "Nepodařilo se nám nahrát recepty.",
+    "searchOrAddNote": "Hledat recepty nebo přidat poznámku",
+    "random": "Náhodný recept",
+    "planThisRecipe": "Naplánovat tento recept",
+    "planOnDay": "Naplánovat {name} na {day}",
+    "addToDay": "Přidat na {day}"
+  },
+  "caldav": {
+    "syncStarted": "Synchronizace CalDAV zahájena",
+    "syncStartedDescription": "Položky k synchronizaci: {queued}",
+    "syncStartedWithFailures": "Položky k synchronizaci: {queued}. Nepodařilo se zařadit: {failed}",
+    "configSaved": "Nastavení uloženo",
+    "configSavedDescription": "Vaše nastavení CalDAV bylo uloženo.",
+    "configDeleted": "Nastavení smazáno",
+    "configDeletedDescription": "Vaše nastavení CalDAV bylo odstraněno.",
+    "retryStarted": "Synchronizace zahájena",
+    "retryStartedDescription": "Opakuje se synchronizace čekajících a neúspěšných položek…"
+  },
+  "widgets": {
+    "nothingPlanned": "Nic naplánováno",
+    "signIn": "Otevřít Norish pro přihlášení",
+    "open": "Otevřít Norish",
+    "more": "+{count} dalších"
+  },
+  "plans": {
+    "label": "Plán",
+    "both": "Oba plány",
+    "all": "Všechny plány",
+    "withHousehold": "Vy a {name}"
+  }
+}

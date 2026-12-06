@@ -9,7 +9,9 @@ import {
   removeRecipesFromCookbook,
 } from "@norish/db/repositories/cookbooks";
 import { listRecipes } from "@norish/db/repositories/recipes";
+import { lineReadingsOf } from "@norish/shared-server/ingredients/line-readings";
 import { trpcLogger as log } from "@norish/shared-server/logger";
+import { acrossShares, cookbookAudience } from "@norish/shared-server/realtime/audience";
 import {
   CookbookForRecipeInputSchema,
   CookbookMemberIdsInputSchema,
@@ -21,13 +23,13 @@ import {
 
 import { authedProcedure, viewerOf } from "../../middleware";
 import { router } from "../../trpc";
-import { assertRecipeAccess, recipeAccess } from "../recipes/helpers";
+import { assertRecipeAccess, recipeAccess, refuseUnlessAllowed } from "../recipes/helpers";
 import { assertCookbookAccess, emitCookbookEvent } from "./helpers";
 
 /**
  * File recipes into a cookbook, or take them out again, in one call.
  *
- * The rule is view on the recipe and edit on the cookbook, and it looks like
+ * The rule is use of the recipe and edit on the cookbook, and it looks like
  * a permission bug until you know it was chosen: membership is a fact about
  * the cookbook, not about the recipe, so a reader can collect a recipe they
  * could not edit. Requiring edit on both would leave someone browsing
@@ -40,13 +42,14 @@ import { assertCookbookAccess, emitCookbookEvent } from "./helpers";
 const setMembership = authedProcedure
   .input(CookbookMembershipInputSchema)
   .mutation(async ({ ctx, input }) => {
-    const access = await recipeAccess(ctx, input.recipeIds, "view");
+    // Filing needs use of each recipe, or nothing is filed; taking out needs only the cookbook.
+    if (input.isMember) {
+      const access = await recipeAccess(ctx, input.recipeIds, "use");
 
+      for (const recipeId of input.recipeIds) refuseUnlessAllowed(access.get(recipeId), "recipe");
+    }
     await assertCookbookAccess(ctx, input.cookbookId, "edit");
-
-    // A recipe gone or unseen by the time a queued call replays is left out,
-    // so the rest still land.
-    const recipeIds = input.recipeIds.filter((recipeId) => access.get(recipeId) === true);
+    const { recipeIds } = input;
 
     if (input.isMember) {
       // Idempotent by the unique pair, so a double tap changes nothing.
@@ -66,7 +69,9 @@ const setMembership = authedProcedure
     );
 
     if (recipeIds.length > 0) {
-      await emitCookbookEvent(ctx, "membershipChanged", {
+      const audience = await acrossShares(await cookbookAudience(input.cookbookId));
+
+      await emitCookbookEvent(audience, "membershipChanged", {
         cookbookId: input.cookbookId,
         recipeIds,
         isMember: input.isMember,
@@ -129,6 +134,9 @@ const recipes = authedProcedure
         cookbookId: input.cookbookId,
         favoritesOnly: input.favoritesOnly,
         pantryOnly: input.pantryOnly,
+        lineReadings: input.pantryOnly
+          ? await lineReadingsOf(ctx.householdId, { of: "cookbook", id: input.cookbookId })
+          : undefined,
       }
     );
 
@@ -154,7 +162,7 @@ const memberIds = authedProcedure
   .query(async ({ ctx, input }) => {
     await assertCookbookAccess(ctx, input.cookbookId, "view");
 
-    return listCookbookMemberIds(input.cookbookId);
+    return listCookbookMemberIds(viewerOf(ctx), input.cookbookId);
   });
 
 export const cookbookMembershipProcedures = router({

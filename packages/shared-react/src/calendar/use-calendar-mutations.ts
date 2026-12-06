@@ -8,9 +8,15 @@ import { plannedItemEditTarget } from "@norish/shared/contracts/zod";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
 
+import type { HouseholdMark } from "../offline/optimistic-updates";
 import type { CachedCalendarRange, CalendarMutationsResult } from "./types";
-import { shouldPreserveOptimisticUpdate } from "../offline/optimistic-updates";
-import { usePlatform } from "../platform/platform";
+import {
+  markHousehold,
+  mayRestore,
+  shouldPreserveOptimisticUpdate,
+} from "../offline/optimistic-updates";
+import { toastFailure, usePlatform } from "../platform/platform";
+import { normalizePermissionsData, selectEntryRights } from "../reader/permission-selectors";
 import { rereadOnceWritesSettle } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
 import { moveItemInRange, moveTargetIndex, upsertItemInRange } from "./calendar-cache-merge";
@@ -27,19 +33,24 @@ type RangeUpdate = (items: PlannedItemFromQuery[], range: CalendarRange) => Plan
 export function useCalendarMutations(): CalendarMutationsResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const { session, showError } = usePlatform();
+  const { session, showError, toast } = usePlatform();
   const {
     cachedRanges,
+    ownRanges,
     writeRange,
     upsertItemAcrossRanges,
     removeItemAcrossRanges,
     rereadAllRanges,
+    rereadSharedRanges,
   } = useCalendarCacheHelpers();
+  // What the Reader may write, as the server last said; until it has, nothing.
+  const access = () =>
+    normalizePermissionsData(queryClient.getQueryData(trpc.permissions.get.queryKey()));
 
   // Synchronous, so a second write in the same tick reads this one; a manual write
   // during a cancelled read becomes the state that read reverts to.
   const writeAcrossRanges = (update: RangeUpdate) => {
-    const held = cachedRanges();
+    const held = ownRanges();
     const cancelled: Query[] = [];
 
     for (const { key, range, items } of held) {
@@ -54,32 +65,41 @@ export function useCalendarMutations(): CalendarMutationsResult {
       rereadOnceWritesSettle(queryClient, (query) => cancelled.includes(query));
     }
 
-    return { held };
+    return { held, ...markHousehold(queryClient) };
   };
 
   const rollBack = (
     error: unknown,
     _variables: unknown,
-    context: { held: CachedCalendarRange[] } | undefined
+    context: ({ held: CachedCalendarRange[] } & HouseholdMark) | undefined
   ) => {
     // Queued: keep the optimistic write; the Outbox will Replay it.
     if (shouldPreserveOptimisticUpdate(error)) return;
 
-    for (const { key, items } of context?.held ?? []) writeRange(key, items);
+    if (mayRestore(queryClient, context)) {
+      for (const { key, items } of context?.held ?? []) writeRange(key, items);
+    }
     // The snapshots can predate a later write or event; reread so each range converges.
     rereadAllRanges();
     log.error({ error }, "Failed to save calendar change");
-    showError("The calendar change was not saved. Please try again.", "calendar-mutations");
+    toastFailure(toast, error, () =>
+      showError("The calendar change was not saved. Please try again.", "calendar-mutations")
+    );
   };
 
   // A move or edit answers with its item, new version included: the echo is the fast path (ADR-0011).
   // No item (stale, no-op, failed): the optimistic version was never earned, so reread.
-  const placeAnswer = (result: { item?: PlannedItemWithRecipePayload }) => {
-    if (result.item) upsertItemAcrossRanges(result.item);
-    else rereadAllRanges();
+  const placeAnswer = (
+    result: { item?: PlannedItemWithRecipePayload },
+    _variables: unknown,
+    context: HouseholdMark | undefined
+  ) => {
+    if (!result.item) rereadAllRanges();
+    else if (mayRestore(queryClient, context)) upsertItemAcrossRanges(result.item);
   };
 
-  // The newest copy: a range left behind (narrower, or after a reconnect) can hold an older one.
+  // The newest copy in any plan's range: one left behind (narrower, or after a reconnect) can hold
+  // an older one.
   const findItem = (itemId: string) =>
     cachedRanges()
       .flatMap(({ items }) => items)
@@ -118,17 +138,20 @@ export function useCalendarMutations(): CalendarMutationsResult {
       onMutate: ({ id, date, slot, itemType, recipeId, title }) => {
         const recipe = recipeId ? cachedRecipe(recipeId) : null;
         const userId = session.user?.id ?? "";
+        const { householdId } = access();
 
         return writeAcrossRanges((items, range) =>
-          id
+          id && householdId
             ? upsertItemInRange(
                 items,
                 {
                   id,
+                  householdId,
+                  joinedHouseholdId: null,
                   userId,
                   date,
                   slot,
-                  sortOrder: moveTargetIndex(items, { id, userId }, date, slot),
+                  sortOrder: moveTargetIndex(items, { id, householdId }, date, slot),
                   itemType,
                   recipeId: recipeId ?? null,
                   title: title ?? null,
@@ -143,8 +166,8 @@ export function useCalendarMutations(): CalendarMutationsResult {
             : items
         );
       },
-      onSuccess: (result) => {
-        if (result.item) upsertItemAcrossRanges(result.item);
+      onSuccess: (result, _variables, context) => {
+        if (result.item && mayRestore(queryClient, context)) upsertItemAcrossRanges(result.item);
       },
       onError: rollBack,
       // A move or edit of the new plan waits for it to be stored.
@@ -154,8 +177,14 @@ export function useCalendarMutations(): CalendarMutationsResult {
 
   const { mutate: mutateDelete } = useMutation(
     trpc.calendar.deleteItem.mutationOptions({
-      onMutate: ({ itemId }) =>
-        writeAcrossRanges((items) => items.filter((item) => item.id !== itemId)),
+      // The shared entry a joined one stood for shows again once the delete settles.
+      onMutate: ({ itemId }) => {
+        const joined = findItem(itemId)?.joinedHouseholdId;
+
+        if (joined) rereadSharedRanges(joined);
+
+        return writeAcrossRanges((items) => items.filter((item) => item.id !== itemId));
+      },
       // Stale: the server kept the plan. Otherwise remove it again, over an earlier
       // move's answer or echo that put it back after the optimistic delete (ADR-0011).
       onSuccess: (result, { itemId }) => {
@@ -223,23 +252,32 @@ export function useCalendarMutations(): CalendarMutationsResult {
   );
 
   const versionOf = (itemId: string) => findItem(itemId)?.version ?? 1;
+  // A write the rights answer refuses (unknown, not cached, another plan's) is never sent or shown.
+  const mayChange = (itemId: string) => {
+    const found = findItem(itemId);
+
+    return found !== undefined && selectEntryRights(access(), found.householdId).canChange;
+  };
+  const mayPlan = () => access().householdId !== null;
 
   return {
     planRecipe: (date, slot, recipeId) => {
       // Client-minted id, honoured on insert (ADR-0003).
-      mutateCreate({ id: createClientId(), date, slot, itemType: "recipe", recipeId });
+      if (mayPlan())
+        mutateCreate({ id: createClientId(), date, slot, itemType: "recipe", recipeId });
     },
     planNote: (date, slot, title) => {
-      mutateCreate({ id: createClientId(), date, slot, itemType: "note", title });
+      if (mayPlan()) mutateCreate({ id: createClientId(), date, slot, itemType: "note", title });
     },
     deleteItem: (itemId) => {
-      mutateDelete({ itemId, version: versionOf(itemId) });
+      if (mayChange(itemId)) mutateDelete({ itemId, version: versionOf(itemId) });
     },
     moveItem: (itemId: string, targetDate: string, targetSlot: Slot, targetIndex?: number) => {
+      if (!mayChange(itemId)) return;
       mutateMove({ itemId, version: versionOf(itemId), targetDate, targetSlot, targetIndex });
     },
     saveItem: (itemId, changes) => {
-      mutateEdit({ itemId, version: versionOf(itemId), ...changes });
+      if (mayChange(itemId)) mutateEdit({ itemId, version: versionOf(itemId), ...changes });
     },
   };
 }

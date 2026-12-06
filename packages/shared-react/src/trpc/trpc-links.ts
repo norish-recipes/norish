@@ -25,6 +25,7 @@ import superjson from "superjson";
 import { BASE_PATH } from "@norish/shared/lib/base-path";
 import { GatewayTimeoutError } from "@norish/shared/lib/trpc-errors";
 
+import { announceDemoRefusal } from "../platform/demo-refusal";
 import { createOperationIdLink } from "./operation-id-link";
 import { createBatchRequestHeadersResolver, createRequestHeadersResolver } from "./request-headers";
 
@@ -40,6 +41,8 @@ type ManagedWebSocketClient = {
 
 /** The close code the server sends when the socket's session is not valid. */
 const WS_CLOSE_UNAUTHORIZED = 4401;
+/** The close code the server sends to the sockets of an account it deleted. */
+const WS_CLOSE_ACCOUNT_DELETED = 4410;
 
 /** The longest URL a batched read is sent with: under the 8 KB request line proxies take, with
  * room for headers (Node answers 431 past 16 KB). */
@@ -100,9 +103,15 @@ export function isNormalWebSocketClose(cause: unknown): boolean {
   return getWebSocketCloseCode(cause) === 1000;
 }
 
-/** The server said so with its close code; nothing else counts. */
+/** The server said so with its close code; nothing else counts. A deleted account is signed out too. */
 export function isUnauthorizedWebSocketClose(cause: unknown): boolean {
-  return getWebSocketCloseCode(cause) === WS_CLOSE_UNAUTHORIZED;
+  const code = getWebSocketCloseCode(cause);
+
+  return code === WS_CLOSE_UNAUTHORIZED || code === WS_CLOSE_ACCOUNT_DELETED;
+}
+
+export function isAccountDeletedWebSocketClose(cause: unknown): boolean {
+  return getWebSocketCloseCode(cause) === WS_CLOSE_ACCOUNT_DELETED;
 }
 
 export function isUnauthorizedTRPCError(cause: unknown): boolean {
@@ -167,6 +176,32 @@ function createUnauthorizedLink<TRouter extends AnyTRPCRouter>(
       });
     };
   };
+}
+
+/**
+ * Every live write's error passes here, so a Demo Instance's refusal is told once; a replay's is
+ * not, nor one the caller `keeps` to try again.
+ */
+function createDemoRefusalLink<TRouter extends AnyTRPCRouter>(): TRPCLink<TRouter> {
+  return () =>
+    ({ op, next }) =>
+      observable((observer) =>
+        next(op).subscribe({
+          next: (result) => observer.next(result),
+          error(error) {
+            const { skipOutboxCapture, keeps } = op.context as {
+              skipOutboxCapture?: unknown;
+              keeps?: (error: unknown) => boolean;
+            };
+
+            if (op.type === "mutation" && skipOutboxCapture !== true && !keeps?.(error)) {
+              announceDemoRefusal(error);
+            }
+            observer.error(error);
+          },
+          complete: () => observer.complete(),
+        })
+      );
 }
 
 /** tRPC parses a proxy's HTML 504 as JSON and loses its status; the error's cause keeps it. */
@@ -341,6 +376,7 @@ export function createTRPCClientLinks<TRouter extends AnyTRPCRouter>({
       : []),
     createOperationIdLink<TRouter>(),
     createUnauthorizedLink<TRouter>(onUnauthorized),
+    createDemoRefusalLink<TRouter>(),
     ...(mutationLink ? [mutationLink] : []),
     ...extraLinks,
     transportLink,
@@ -385,7 +421,10 @@ function createWsClient({
         return 0;
       }
 
-      const delayMs = webSocketRetryDelayMs(attemptIndex, retryRandom);
+      // Offline, an attempt fails locally and costs the server nothing: keep the first step's
+      // ceiling so the socket is back within a second of the network, not a long backoff later.
+      const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+      const delayMs = webSocketRetryDelayMs(offline ? 0 : attemptIndex, retryRandom);
 
       logger.debug({ attemptIndex, delayMs }, "WebSocket reconnecting");
 

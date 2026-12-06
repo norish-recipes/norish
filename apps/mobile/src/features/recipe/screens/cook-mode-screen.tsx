@@ -14,6 +14,7 @@ import Animated, {
   useReducedMotion,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FadeEdge } from "@/components/fade-edge";
 import { GlassCloseButton } from "@/components/glass";
 import { ServerImage } from "@/components/server-image";
 import { useCategoryLabel } from "@/hooks/use-category-label";
@@ -30,12 +31,12 @@ import { useIngredientIcons } from "@norish/shared-react/ingredients";
 import { useDevicePreference } from "@norish/shared-react/reader";
 import {
   clampStep,
+  LoadedPageRecipe,
   resolveCookingModeSteps,
   useLoadedPageRecipe,
   useRecipePageStore,
   useRecipeQuery,
 } from "@norish/shared-react/recipes";
-import { isNotFoundError } from "@norish/shared-react/trpc";
 import { formatMinutesHM } from "@norish/shared/lib/helpers";
 import { primaryRecipeImage } from "@norish/shared/lib/recipe-media";
 
@@ -43,7 +44,6 @@ import type { CookView } from "../components/cook-bar";
 import { BAR_BOTTOM, BAR_HEIGHT, BAR_SIDE, COOK_PILL, CookBar } from "../components/cook-bar";
 import { CookIngredients } from "../components/cook-ingredients";
 import { CookSteps, CROSSFADE_IN, CROSSFADE_OUT } from "../components/cook-steps";
-import { FadeEdge } from "../components/fade-edge";
 import { RecipeNotFound } from "../components/recipe-not-found";
 import { TimerScrim } from "../components/timer-list";
 import { TimerPill } from "../components/timer-pill";
@@ -143,7 +143,10 @@ function CookMode() {
   };
 
   useCookKeepAwake();
-  useIngredientIcons(recipe.recipeIngredients.map((line) => line.ingredientId));
+  useIngredientIcons(
+    recipe.recipeIngredients.map((line) => line.ingredientId),
+    recipe.id
+  );
 
   // A new notification tap while cook mode is open moves it to that timer's step.
   useEffect(() => {
@@ -232,17 +235,23 @@ function useNoHostBackSwipe() {
 export function CookModeScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { recipe, error } = useRecipeQuery(id);
+  const { recipe, state } = useRecipeQuery(id);
   const { top } = useSafeAreaInsets();
 
   useNoHostBackSwipe();
   useHideTabBar();
 
-  if (recipe) return <CookMode />;
+  if (recipe) {
+    return (
+      <LoadedPageRecipe recipe={recipe}>
+        <CookMode />
+      </LoadedPageRecipe>
+    );
+  }
 
   return (
     <View className="bg-background flex-1" testID="cook-mode-loading">
-      {isNotFoundError(error) ? <RecipeNotFound /> : null}
+      {state === "not-found" ? <RecipeNotFound /> : null}
       <View className="absolute right-4" style={{ top: top + 6 }}>
         <GlassCloseButton testID="cook-close" onPress={() => router.back()} />
       </View>

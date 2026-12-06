@@ -43,7 +43,8 @@
     "error": "Fel",
     "success": "Klart",
     "noResults": "Inga resultat hittades",
-    "changing": "Ändrar…"
+    "changing": "Ändrar…",
+    "copied": "Kopierad"
   },
   "filters": {
     "title": "Filter",
@@ -64,6 +65,7 @@
     "cookingTimeUnder30": "<30 min",
     "cookingTimeUnder60": "<60 min",
     "cookingTimeUnder120": "<120 min",
+    "from": "Från",
     "categories": "Kategorier",
     "sortByTitle": "Titel",
     "sortByDate": "Datum",
@@ -83,7 +85,10 @@
   "errors": {
     "operationFailed": "Åtgärden misslyckades",
     "nameCannotBeEmpty": "Namnet får inte vara tomt",
-    "technicalDetails": "Något gick fel. Teknisk information finns i webbläsarens konsol."
+    "technicalDetails": "Något gick fel. Teknisk information finns i webbläsarens konsol.",
+    "noAnswer": "Servern svarade inte. Försök igen.",
+    "notInDemo": "Inte tillgängligt i demon.",
+    "demoRateLimited": "För många ändringar, försök igen senare."
   },
   "slots": {
     "breakfast": "Frukost",
@@ -105,7 +110,8 @@
     "code": "404",
     "title": "Nora är förvirrad.",
     "message": "Hon nosar runt för att hitta dit du ville gå.",
-    "imageAlt": "Nora ser förvirrad ut"
+    "imageAlt": "Nora ser förvirrad ut",
+    "shareLink": "Den här länken fungerar inte längre."
   },
   "errorPage": {
     "title": "Något gick fel.",
@@ -261,6 +267,7 @@
       "syncing": "{count, plural, =0 {Synkroniserar} one {Synkroniserar # ändring} other {Synkroniserar # ändringar}}",
       "syncNow": "Synkronisera nu",
       "retryAll": "Försök med alla igen",
+      "otherHousehold": "Några ändringar gjordes för ett annat hushåll. ”Försök med alla igen” skickar dem till hushållet du är med i nu.",
       "discardAll": "Kasta alla",
       "discardConfirmBody": "{count, plural, one {Kasta # köad ändring permanent? Den kommer inte att skickas.} other {Kasta # köade ändringar permanent? De kommer inte att skickas.}}",
       "discardConfirm": "Kasta",
@@ -294,6 +301,9 @@
   "changedElsewhere": {
     "title": "Inte sparat: det ändrades någon annanstans först"
   },
+  "lateAnswer": {
+    "title": "Servern svarade sent: det gick igenom ändå."
+  },
   "storageUnavailable": {
     "title": "Lagring otillgänglig",
     "description": "Norish kunde inte läsa nyckelringen på den här iPhonen.",
@@ -308,7 +318,49 @@
     "adminTransferred": "Administratörsbehörigheten har överförts till {name}",
     "unknownMember": "Okänd",
     "removedTitle": "Borttagen från hushållet",
-    "removedDescription": "En administratör har tagit bort dig från hushållet."
+    "removedDescription": "En administratör har tagit bort dig från hushållet.",
+    "renameRefused": "Hushållet döptes inte om.",
+    "joinRefused": {
+      "invalidCode": "Den koden är inte giltig.",
+      "expired": "Den koden har gått ut. Be om en ny.",
+      "alreadyMember": "Du är redan med i det här hushållet.",
+      "shared": "Lämna ditt hushåll först för att gå med i ett annat.",
+      "busy": "Det hushållet ändrades just då. Försök igen.",
+      "tooManyTries": "För många försök med inbjudningskoder. Försök igen senare."
+    },
+    "shares": {
+      "accepted": "Delning godkänd",
+      "refused": {
+        "gone": "Den här inbjudan fungerar inte längre.",
+        "used": "Den här inbjudan har redan använts.",
+        "expired": "Den här inbjudan har gått ut.",
+        "own": "Den här inbjudan kommer från det här hushållet.",
+        "already": "Det här hushållet delar redan med er.",
+        "notAdmin": "Bara hushållets administratör kan godkänna."
+      },
+      "failed": {
+        "create": "Delningen skapades inte.",
+        "invite": "Ingen ny inbjudningslänk skapades.",
+        "change": "Delningen ändrades inte.",
+        "extend": "Delningen förlängdes inte.",
+        "end": "Delningen avslutades inte.",
+        "accept": "Delningen godkändes inte."
+      },
+      "what": {
+        "recipes": "Recept",
+        "mealPlan": "Måltidsplan"
+      },
+      "durations": {
+        "1day": "1 dag",
+        "1week": "1 vecka",
+        "1month": "1 månad",
+        "1year": "1 år",
+        "forever": "För alltid"
+      },
+      "until": "Till {date, date, medium}",
+      "hoursLeft": "{hours} h kvar",
+      "expired": "Utgånget"
+    }
   },
   "photos": {
     "pickFailedTitle": "Det gick inte att välja foto",
@@ -316,5 +368,14 @@
     "cameraDeniedTitle": "Kameraåtkomst är avstängd",
     "cameraDeniedMessage": "Tillåt kameraåtkomst i Inställningar för att ta ett foto.",
     "openSettings": "Öppna inställningar"
+  },
+  "links": {
+    "openInApp": "Öppna i appen",
+    "otherServer": "Den här länken hör till en annan server.",
+    "offline": "Den här länken behöver en anslutning"
+  },
+  "completions": {
+    "label": "Kompletteringar",
+    "fill": "Fyll i {text}"
   }
 }

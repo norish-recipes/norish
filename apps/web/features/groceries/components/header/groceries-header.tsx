@@ -9,7 +9,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useTranslations } from "next-intl";
 
 import { addBasePath } from "@norish/shared/lib/base-path";
-import { cssHeaderIcon, cssHeaderTab } from "@norish/web/config/css-tokens";
+import { cssHeaderIcon, cssHeaderTab, cssHeaderTabList } from "@norish/web/config/css-tokens";
 
 import { GroceriesListActions } from "./list-actions";
 
@@ -78,7 +78,7 @@ export function GroceriesHeader({ view }: { view: GroceriesView }) {
           }
         >
           <Tabs.ListContainer className="shrink-0">
-            <Tabs.List aria-label={t("views")} className="p-0.5">
+            <Tabs.List aria-label={t("views")} className={cssHeaderTabList}>
               {(
                 [
                   ["list", ClipboardDocumentListIcon],

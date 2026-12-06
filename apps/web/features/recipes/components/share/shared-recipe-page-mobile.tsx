@@ -1,6 +1,8 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { AuthLanguageSelector } from "@/components/shared/auth-language-selector";
+import { OpenInApp } from "@/components/shared/open-in-app";
 import CookingTimeCard from "@/features/recipes/components/read-only/cooking-time-card";
 import { ReadonlyNutritionCard } from "@/features/recipes/components/read-only/readonly-nutrition";
 import {
@@ -27,12 +29,18 @@ import { ShareRecipeSteps } from "./share-recipe-steps";
  * no favourites, rating, provenance, actions menu or cook button. There are
  * no Hidden Items either, so everything the recipe stores is shown.
  */
-export function SharedRecipePageMobile() {
+export function SharedRecipePageMobile({
+  heading,
+  actions,
+}: {
+  heading?: ReactNode;
+  actions: ReactNode;
+}) {
   const t = useTranslations("recipes.detail");
   const recipe = useSharedRecipe();
 
   return (
-    <div className="-mx-4 -mt-4 flex w-[calc(100%+2rem)] flex-col md:hidden">
+    <div className="-mx-4 -mt-4 flex w-[calc(100%+2rem)] flex-1 flex-col md:hidden">
       <div
         className="relative w-full overflow-hidden"
         style={{ height: MOBILE_RECIPE_MEDIA_HEIGHT_STYLE }}
@@ -45,7 +53,12 @@ export function SharedRecipePageMobile() {
           recipe={recipe}
           rounded={false}
           showAuthorFallback={false}
-          topRightContent={<AuthLanguageSelector />}
+          topRightContent={
+            <div className="flex items-center gap-2">
+              <OpenInApp />
+              <AuthLanguageSelector />
+            </div>
+          }
         />
 
         {/* The same dissolve the app's page draws: the photo runs out into
@@ -56,14 +69,15 @@ export function SharedRecipePageMobile() {
         />
       </div>
 
-      <div className="relative z-10 -mt-24 flex flex-col gap-4 px-4 pb-6">
+      <div className="relative z-10 -mt-24 flex flex-1 flex-col gap-4 px-4 pb-6">
         {/* The Glance Bar restates what the sections render, so it reads the
             servings the ingredients are actually scaled to. */}
+        {heading}
         <ShareRecipeHeader />
 
         <Card className="rounded-2xl">
           <Card.Content className="space-y-4 p-5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold">{t("ingredients")}</h2>
               <div className="flex shrink-0 items-center gap-2">
                 <ShareRecipeControls />
@@ -95,6 +109,7 @@ export function SharedRecipePageMobile() {
         <ReadonlyNutritionCard recipe={recipe} />
 
         <SourceCard recipe={recipe} />
+        {actions}
       </div>
     </div>
   );

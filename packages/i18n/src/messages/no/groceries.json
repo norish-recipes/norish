@@ -15,8 +15,7 @@
     "views": "Handlelistevisninger"
   },
   "empty": {
-    "title": "Handlelisten din venter",
-    "description": "Legg til varer ved å bruke knappen \"Legg til vare\" ovenfor for å komme i gang.",
+    "title": "Ingen varer ennå",
     "manual": "Manuelle varer"
   },
   "item": {
@@ -54,7 +53,6 @@
     },
     "confirmDelete": "Er du sikker på at du vil slette {storeName}?",
     "noStoresYet": "Ingen butikker ennå",
-    "createStoreHint": "Opprett en butikk for å organisere handleturene dine",
     "hasItems": "Denne butikken har {count} handlevare.",
     "hasItemsPlural": "Denne butikken har {count} handlevarer.",
     "whatToDo": "Hva vil du gjøre med dem?",
@@ -88,7 +86,6 @@
     "aisleDuplicate": "Denne butikken har allerede en gang med det navnet"
   },
   "pantry": {
-    "hint": "Ingredienser du allerede har.",
     "empty": "Ingenting i spiskammeret ennå",
     "unavailable": "Spiskammeret kunne ikke leses. Ingenting er endret; prøv igjen når du er tilkoblet.",
     "fieldLabel": "Finn eller legg til en matvare",
@@ -98,16 +95,15 @@
     "fromCatalogue": "Legg til en matvare",
     "addFood": "Legg {name} i spiskammeret",
     "putOnTheList": "Legg til i handleliste",
-    "onTheList": "På listen",
-    "putOnTheListToast": "{name} står på listen",
-    "undo": "Angre",
+    "onTheList": "I handlelisten",
     "keepFailed": "{name} kunne ikke legges i spiskammeret",
     "fromYourRecipes": "Fra oppskriftene dine",
     "fromYourRecipesHint": "Mest brukte ingredienser",
     "inRecipes": "{count, plural, one {i # oppskrift} other {i # oppskrifter}}",
     "showMore": "Vis flere",
     "inYourPantry": "I spiskammeret ditt",
-    "offlineDetails": "Detaljene for en matvare åpnes når du er tilkoblet igjen."
+    "notInYourPantry": "Ikke i spiskammeret ditt",
+    "notInGroceries": "Ikke i handlelisten"
   },
   "panel": {
     "addTitle": "Legg til handlevare",
@@ -134,7 +130,6 @@
     "noAisle": "Ingen gang",
     "toBuy": "Skal kjøpes",
     "inPantry": "I spiskammeret ditt",
-    "weKeepThis": "Har vi alltid",
     "keepFailed": "Det kunne ikke legges i spiskammeret"
   },
   "picker": {
@@ -153,6 +148,7 @@
     "cannotSearchHint": "Norish klarte ikke å lese en søkeside ut av butikklenken til {store}. Rett den under Administrer butikker, så følger prisene.",
     "packAmount": "Mengde per pakke",
     "packUnit": "Enhet",
+    "noUnit": "Ingen enhet",
     "productPage": "Produktside",
     "invalidUrl": "Skriv inn en nettadresse, som https://www.dirk.nl/…",
     "invalidPack": "Skriv inn både en mengde og en enhet, eller ingen av delene",
@@ -185,7 +181,6 @@
     "viewByStore": "Etter butikk",
     "viewByRecipe": "Etter oppskrift",
     "listSettings": "Listeinnstillinger",
-    "emptyHint": "Legg til varer med knappen nedenfor.",
     "addTitle": "Legg til varer",
     "editTitle": "Rediger vare",
     "store": "Butikk",

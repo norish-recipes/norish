@@ -3,6 +3,7 @@
 import "@formatjs/intl-listformat/polyfill-force.js";
 import "@formatjs/intl-listformat/locale-data/ar.js";
 import "@formatjs/intl-listformat/locale-data/bg.js";
+import "@formatjs/intl-listformat/locale-data/cs.js";
 import "@formatjs/intl-listformat/locale-data/da.js";
 import "@formatjs/intl-listformat/locale-data/de.js";
 import "@formatjs/intl-listformat/locale-data/en.js";

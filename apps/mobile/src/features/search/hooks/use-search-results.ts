@@ -11,7 +11,12 @@ export function useSearchResults(input: {
   confirmed: boolean;
   hasChips: boolean;
   focused: boolean;
-}): { list: ReturnType<typeof useLibraryList>; view: SearchView; loading: boolean } {
+}): {
+  list: ReturnType<typeof useLibraryList>;
+  view: SearchView;
+  loading: boolean;
+  pending: boolean;
+} {
   const filters = useSearchFilters();
   const { isOffline } = useConnectivity();
   // Recipes only, and an explicit sort beats rank; nothing is read until Results show. A read
@@ -27,8 +32,17 @@ export function useSearchResults(input: {
     offline: isOffline,
     held: list.held,
     failed: list.error != null,
-    resultCount: list.isLoading ? null : list.recipes.length,
+    // The old list's count says nothing about the search being read.
+    resultCount: list.isLoading || list.isPlaceholderData ? null : list.recipes.length,
   });
 
-  return { list, view, loading: view !== "offline" && view !== "failed" && list.isLoading };
+  const loading = view !== "offline" && view !== "failed" && list.isLoading;
+
+  return {
+    list,
+    view,
+    loading,
+    // An empty old answer is no rows to keep: until the next answers, neither it nor "none" shows.
+    pending: !loading && list.isPlaceholderData && list.recipes.length === 0,
+  };
 }

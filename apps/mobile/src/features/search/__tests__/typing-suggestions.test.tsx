@@ -8,23 +8,38 @@ import { describe, expect, it, vi } from "vitest";
 import type { RecipeDashboardDTO } from "@norish/shared/contracts";
 
 import type { NarrowRow } from "../utils/search-suggestions";
+import { useTabScroll } from "../../../../__tests__/mocks/use-tab-scroll";
 import { TypingSuggestions } from "../components/typing-suggestions";
 
 type Box = { children?: ReactNode; testID?: string };
-type RowProps = Box & { label: ReactNode; onPress?: () => void };
+type RowProps = Box & { label?: ReactNode; after?: ReactNode; onPress?: () => void };
+type Label = { accessibilityLabel?: string };
 
 vi.mock("react-native", () => ({
+  I18nManager: { isRTL: false },
   ScrollView: ({ children, testID }: Box) => <div data-testid={testID}>{children}</div>,
   View: ({ children }: Box) => <div>{children}</div>,
   Text: ({ children }: Box) => <span>{children}</span>,
+  Pressable: ({ children, testID, onPress, accessibilityLabel }: RowProps & Label) => (
+    <button aria-label={accessibilityLabel} data-testid={testID} onClick={onPress}>
+      {children}
+    </button>
+  ),
+}));
+vi.mock("../components/search-scroll", () => ({
+  SearchScroll: ({ children, testID }: Box) => <div data-testid={testID}>{children}</div>,
 }));
 vi.mock("@/components/card", () => ({
   Card: ({ children, testID }: Box) => <div data-testid={testID}>{children}</div>,
-  CardRow: ({ label, testID, onPress, children }: RowProps) => (
-    <button data-testid={testID} onClick={onPress}>
-      {label}
-      {children}
-    </button>
+  // `after` sits beside the row's button, as on the device.
+  CardRow: ({ label, testID, onPress, children, after }: RowProps) => (
+    <div>
+      <button data-testid={testID} onClick={onPress}>
+        {label}
+        {children}
+      </button>
+      {after}
+    </div>
   ),
 }));
 vi.mock("@/components/card-photo", () => ({ CardPhoto: () => null }));
@@ -66,10 +81,12 @@ const base = {
   recipes: [recipe],
   narrowRows: [
     { kind: "tag" as const, name: "chicken" },
-    { kind: "category" as const, name: "Dinner", label: "Diner" },
+    { kind: "category" as const, name: "Poultry", label: "Chicken dishes" },
   ],
   searchWords: "chick",
+  scroll: useTabScroll(),
   onConfirm: vi.fn(),
+  onFill: vi.fn(),
   onNarrow: vi.fn(),
 };
 
@@ -88,16 +105,67 @@ describe("the typing state", () => {
     expect(onNarrow).toHaveBeenCalledWith({ kind: "tag", name: "chicken" });
   });
 
+  it("fills a row's whole text from its arrow, without opening, narrowing or confirming", () => {
+    const onFill = vi.fn();
+    const onNarrow = vi.fn();
+    const onConfirm = vi.fn();
+    mocks.open.mockClear();
+
+    render(
+      <TypingSuggestions {...base} onConfirm={onConfirm} onFill={onFill} onNarrow={onNarrow} />
+    );
+    fireEvent.click(screen.getByLabelText("common.completions.fill(Hoisin Chicken)"));
+    fireEvent.click(screen.getByTestId("search-fill-tag-chicken"));
+    fireEvent.click(screen.getByLabelText("common.completions.fill(Chicken dishes)"));
+
+    expect(onFill.mock.calls).toEqual([["Hoisin Chicken"], ["chicken"], ["Chicken dishes"]]);
+    expect(mocks.open).not.toHaveBeenCalled();
+    expect(onNarrow).not.toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it("puts no arrow on a row the field's text no longer matches, which still opens", () => {
+    mocks.open.mockClear();
+
+    render(<TypingSuggestions {...base} text="rice" />);
+
+    expect(screen.queryByLabelText("common.completions.fill(Hoisin Chicken)")).toBeNull();
+    expect(screen.queryByTestId("search-fill-tag-chicken")).toBeNull();
+    fireEvent.click(screen.getByTestId("search-suggestion-recipe-r1"));
+    expect(mocks.open).toHaveBeenCalledWith("r1");
+  });
+
+  it("keeps the arrow on a row asked for the field's text that does not match it by name", () => {
+    const found = { id: "r2", name: "Hoisin Stir-fry", image: null } as RecipeDashboardDTO;
+
+    render(<TypingSuggestions {...base} recipes={[found]} />);
+
+    expect(screen.getByTestId("search-fill-recipe-r2")).toBeTruthy();
+  });
+
+  it("keeps the arrow on a row from older text that still matches the field's text", () => {
+    render(<TypingSuggestions {...base} text="chicke" />);
+
+    expect(screen.getByTestId("search-fill-recipe-r1")).toBeTruthy();
+    expect(screen.getByTestId("search-fill-tag-chicken")).toBeTruthy();
+  });
+
   it("shows a Category by its label and narrows by its stored name", () => {
     const onNarrow = vi.fn();
 
     render(<TypingSuggestions {...base} onNarrow={onNarrow} />);
 
-    expect(screen.getByTestId("search-narrow-category-Dinner").textContent).toContain("Diner");
+    expect(screen.getByTestId("search-narrow-category-Poultry").textContent).toContain(
+      "Chicken dishes"
+    );
 
-    fireEvent.click(screen.getByTestId("search-narrow-category-Dinner"));
+    fireEvent.click(screen.getByTestId("search-narrow-category-Poultry"));
 
-    expect(onNarrow).toHaveBeenCalledWith({ kind: "category", name: "Dinner", label: "Diner" });
+    expect(onNarrow).toHaveBeenCalledWith({
+      kind: "category",
+      name: "Poultry",
+      label: "Chicken dishes",
+    });
   });
 
   it("shows the Search for row and skeletons while loading, never an empty area", () => {

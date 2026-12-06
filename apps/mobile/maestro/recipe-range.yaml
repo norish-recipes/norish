@@ -1,0 +1,45 @@
+# A range on a line: the recipe shows "1–2 tablespoons", and Add to Groceries puts the upper amount
+# on the list, so there is enough.
+appId: dev.norish.app
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      RECIPES: '[{"name": "Range Pancakes", "key": "range", "ingredients": ["400-500 g flour", "1-2 tbsp olive oil"]}]'
+- extendedWaitUntil:
+    visible:
+      id: recipe-card-${output.range}
+    timeout: 20000
+- tapOn:
+    id: recipe-card-${output.range}
+- extendedWaitUntil:
+    visible:
+      id: recipe-ingredient-0
+      text: 400–500 grams flour
+    timeout: 20000
+- assertVisible:
+    id: recipe-ingredient-1
+    text: 1–2 tablespoons olive oil
+# A native header item exposes no id; its accessibility name is "Back".
+- tapOn: Back
+- extendedWaitUntil:
+    visible:
+      id: recipe-card-${output.range}
+    timeout: 20000
+- swipe:
+    from:
+      id: recipe-card-${output.range}
+    direction: LEFT
+- tapOn:
+    id: recipe-swipe-groceries-${output.range}
+# Add is the sheet's native header item, which has no id.
+- extendedWaitUntil:
+    visible: ^Add$
+    timeout: 20000
+- tapOn: ^Add$
+- extendedWaitUntil:
+    notVisible:
+      id: add-to-groceries-sheet
+    timeout: 20000
+- evalScript: ${output.amounts = json(http.get(NORISH_PROXY_CONTROL_URL + '/grocery-amounts?min=2').body).amounts.sort().join(',')}
+- assertTrue: ${output.amounts == '2 tablespoon,500 gram'}

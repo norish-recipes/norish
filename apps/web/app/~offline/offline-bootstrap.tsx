@@ -4,7 +4,6 @@ import type { ComponentType, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import DashboardPage from "@/app/(app)/(library)/(dashboard)/page";
 import { AppShell } from "@/app/(app)/app-shell";
-import CalendarPage from "@/app/(app)/calendar/page";
 import { OfflineCookbook } from "@/app/~offline/offline-cookbook";
 import { OfflineRecipeDetail } from "@/app/~offline/offline-recipe-detail";
 import { OfflineUnavailable } from "@/app/~offline/offline-unavailable";
@@ -20,6 +19,7 @@ import { addBasePath, stripBasePath } from "@norish/shared/lib/base-path";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface OfflineScreens {
+  calendar: ReactNode;
   groceries: ReactNode;
   library: ComponentType<{ filters: PersistedRecipeFilters | undefined; children: ReactNode }>;
   recipe: ComponentType<{ recipeId: string; libraryType: LibraryTypeFilter }>;
@@ -29,7 +29,7 @@ interface OfflineScreens {
 function offlineSurface(
   pathname: string,
   filters: PersistedRecipeFilters | null,
-  { groceries, library: LibraryRoot, recipe, recipeSkeleton }: OfflineScreens
+  { calendar, groceries, library: LibraryRoot, recipe, recipeSkeleton }: OfflineScreens
 ) {
   const path = pathname.replace(/(?<!\/)\/+$/, "") || "/";
 
@@ -41,7 +41,7 @@ function offlineSurface(
     );
   }
   if (path === "/groceries" || path === "/groceries/pantry") return groceries;
-  if (path === "/calendar") return <CalendarPage />;
+  if (path === "/calendar") return calendar;
 
   const recipeId = /^\/recipes\/([^/]+)$/.exec(path)?.[1];
 
@@ -83,8 +83,8 @@ function offlineSurface(
  * The worker serves this document only when a navigation failed, so the
  * reader is Offline: the last reader's cache is restored before anything
  * renders, and the first frame already carries their Device Preferences.
- * The page hands in the groceries and library roots, the recipe screen and its skeleton: only a
- * route file imports a screen.
+ * The page hands in the calendar, the groceries and library roots, the recipe screen and its
+ * skeleton: only a route file imports a screen.
  */
 export function OfflineBootstrap(screens: OfflineScreens) {
   const [surface, setSurface] = useState<{

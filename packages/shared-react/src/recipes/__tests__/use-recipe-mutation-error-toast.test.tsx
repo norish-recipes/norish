@@ -4,7 +4,7 @@ import { TRPCClientError } from "@trpc/client";
 import { describe, expect, it } from "vitest";
 
 import { PlatformProvider } from "@norish/shared-react/platform";
-import { fakePlatformAdapter } from "@norish/shared-react/platform/testing";
+import { fakePlatformAdapter, sendRateLimited } from "@norish/shared-react/platform/testing";
 
 import { useRecipeMutationErrorToast } from "..";
 
@@ -43,6 +43,18 @@ describe("useRecipeMutationErrorToast", () => {
       severity: "default",
       title: "common.errors.operationFailed",
       description: "common.errors.technicalDetails",
+    });
+  });
+
+  it("adds nothing to the demo's own toast when a rate-limited import fails", async () => {
+    const { show, onError } = render();
+    const error: unknown = await sendRateLimited("recipes.importFromUrl").catch((e: unknown) => e);
+
+    onError(error, "importFromUrl");
+
+    expect(show).toHaveBeenCalledExactlyOnceWith({
+      severity: "danger",
+      title: "common.errors.demoRateLimited",
     });
   });
 });

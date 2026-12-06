@@ -6,6 +6,7 @@
 import type { ReactNode } from "react";
 import { StoreManagerPanel } from "@/features/groceries/components/stores/store-manager-panel";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
@@ -34,6 +35,7 @@ const storesMutations = {
 vi.mock("@norish/shared-react/groceries", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useStoresMutations: () => storesMutations,
+  useStoreGroceryCount: () => 2,
 }));
 vi.mock("../../../../../packages/shared-react/src/groceries/use-stores-mutations", () => ({
   useStoresMutations: () => storesMutations,
@@ -83,7 +85,12 @@ vi.mock("@/components/shared/action-button", () => ({
       {children}
     </button>
   ),
-  ActionButtonGroup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  ActionButtonGroup: ({ children, start }: { children: ReactNode; start?: ReactNode }) => (
+    <div>
+      {start}
+      {children}
+    </div>
+  ),
   IconActionButton: ({ label, onPress, action }: any) => (
     <button aria-label={label} data-testid={`icon-${action}`} type="button" onClick={onPress} />
   ),
@@ -111,10 +118,6 @@ vi.mock("motion/react", () => ({
   useDragControls: () => ({ start: () => undefined }),
 }));
 
-vi.mock("@/features/groceries/components/stores/delete-store-modal", () => ({
-  DeleteStoreModal: () => null,
-}));
-
 const DIRK = {
   id: "store-dirk",
   name: "Dirk",
@@ -134,6 +137,7 @@ beforeEach(() => {
   createStore.mockClear();
   updateStore.mockClear();
   reorderStores.mockClear();
+  storesMutations.deleteStore.mockClear();
 });
 
 describe("StoreManagerPanel", () => {
@@ -259,6 +263,15 @@ describe("StoreManagerPanel", () => {
       aisles: [],
     });
     expect(screen.queryByRole("region", { name: "addStore" })).not.toBeInTheDocument();
+  });
+
+  it("deletes a Store with its groceries from the delete modal", async () => {
+    render(<StoreManagerPanel open={true} stores={[DIRK]} onOpenChange={() => undefined} />);
+    fireEvent.click(screen.getByTestId("icon-delete"));
+    await userEvent.click(await screen.findByRole("radio", { name: /deleteItems/ }));
+    await userEvent.click(screen.getByTestId("action-delete"));
+
+    expect(storesMutations.deleteStore).toHaveBeenCalledWith("store-dirk", true);
   });
 
   it("keeps a refused new Store in its editor and says the save failed", async () => {

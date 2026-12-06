@@ -7,6 +7,7 @@ import { PlusIcon } from "@heroicons/react/16/solid";
 import { Button, Card, Separator } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
+import type { CalendarEntry } from "@norish/shared-react/calendar";
 import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
 
 import { TimelineSlotContainer } from "./timeline-slot-container";
@@ -16,9 +17,11 @@ type TimelineDaySectionProps = {
   dateKey: string;
   isDragOver?: boolean;
   isToday: boolean;
-  items: PlannedItemFromQuery[];
+  items: CalendarEntry[];
   dateFormatter: Intl.DateTimeFormat;
   onAddItem: (dateKey: string, slot: Slot) => void;
+  /** False on another household's plan, which nothing is added to. */
+  canAdd?: boolean;
   onNoteClick?: (item: PlannedItemFromQuery) => void;
   onRecipeClick?: (item: PlannedItemFromQuery) => void;
   /** On a panel the card takes the panel's secondary surface, flat, instead of the page's. */
@@ -32,6 +35,7 @@ export const TimelineDaySection = memo(function TimelineDaySection({
   items,
   dateFormatter,
   onAddItem,
+  canAdd = true,
   onNoteClick,
   onRecipeClick,
   inPanel = false,
@@ -66,17 +70,19 @@ export const TimelineDaySection = memo(function TimelineDaySection({
             )}
           </div>
 
-          <SlotDropdown onSelectSlot={(slot) => onAddItem(dateKey, slot)}>
-            <Button
-              isIconOnly
-              aria-label={t("addItem")}
-              className={`${inPanel ? "bg-surface" : "bg-surface-secondary"} text-muted hover:text-accent h-8 min-w-8 rounded-full shadow-sm transition-transform active:scale-95`}
-              size="sm"
-              variant="tertiary"
-            >
-              <PlusIcon className="h-4 w-4" />
-            </Button>
-          </SlotDropdown>
+          {canAdd && (
+            <SlotDropdown onSelectSlot={(slot) => onAddItem(dateKey, slot)}>
+              <Button
+                isIconOnly
+                aria-label={t("addItem")}
+                className={`${inPanel ? "bg-surface" : "bg-surface-secondary"} text-muted hover:text-accent h-8 min-w-8 rounded-full shadow-sm transition-transform active:scale-95`}
+                size="sm"
+                variant="tertiary"
+              >
+                <PlusIcon className="h-4 w-4" />
+              </Button>
+            </SlotDropdown>
+          )}
         </div>
 
         {hasItems && (

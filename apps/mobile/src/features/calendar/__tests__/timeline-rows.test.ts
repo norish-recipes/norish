@@ -19,6 +19,8 @@ import {
 function planned(id: string, date: string, slot: Slot, sortOrder = 0): PlannedItemFromQuery {
   return {
     id,
+    householdId: "household",
+    joinedHouseholdId: null,
     userId: "u",
     date,
     slot,

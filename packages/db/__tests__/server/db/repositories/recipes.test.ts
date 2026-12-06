@@ -9,7 +9,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { deleteRecipesByIds } from "@norish/db/repositories/recipes";
+import { deleteRecipesByIds, writeConvertedCopy } from "@norish/db/repositories/recipes";
 import { recipes as recipesTable } from "@norish/db/schema";
 
 import {
@@ -251,7 +251,7 @@ describe("Recipe Repository - updateRecipeWithRefs", () => {
       await updateRecipeWithRefs(testRecipeId, testUserId, {
         images: [
           {
-            image: "/new-image.jpg",
+            image: `/recipes/${testRecipeId}/new-image.jpg`,
             order: 0,
           },
         ],
@@ -562,6 +562,67 @@ describe("Recipe Repository - updateRecipeWithRefs", () => {
     });
   });
 
+  describe("Line creation", () => {
+    it("stores no unit as null, and a unit word as its id", async () => {
+      const recipeId = crypto.randomUUID();
+
+      await createRecipeWithRefs(recipeId, testUserId, {
+        name: "Unit Recipe",
+        systemUsed: "metric",
+        recipeIngredients: [
+          { ingredientId: null, ingredientName: "eggs", amount: 3, unit: null, order: 0 },
+          { ingredientId: null, ingredientName: "salt", amount: 1, unit: "", order: 1 },
+          { ingredientId: null, ingredientName: "oil", amount: 2, unit: "EL", order: 2 },
+        ],
+        steps: [{ step: "Mix", order: 0, systemUsed: "metric" }],
+      });
+
+      const lines = await getRecipeIngredients(recipeId);
+
+      expect(
+        lines.sort((a, b) => Number(a.order) - Number(b.order)).map((line) => line.unit)
+      ).toEqual([null, null, "tablespoon"]);
+    });
+
+    it("stores a size sent as a unit at the front of its name, as written", async () => {
+      const recipeId = crypto.randomUUID();
+      const sent = (unit: string, ingredientName: string, order: number) => ({
+        ingredientId: null,
+        ingredientName,
+        amount: 2,
+        unit,
+        order,
+      });
+      const stored = async () =>
+        (await getRecipeIngredients(recipeId))
+          .sort((a, b) => Number(a.order) - Number(b.order))
+          .map((line) => [line.unit, line.name]);
+
+      await createRecipeWithRefs(recipeId, testUserId, {
+        name: "Size Recipe",
+        systemUsed: "metric",
+        recipeIngredients: [
+          sent("Large", "eggs", 0),
+          sent("generous_pinch", "salt", 1),
+          sent("large", "pinch salt", 2),
+        ],
+        steps: [{ step: "Mix", order: 0, systemUsed: "metric" }],
+      });
+      // As the 0.28 upgrade moves a stored size: "large pinch" then reads as its unit.
+      expect(await stored()).toEqual([
+        [null, "Large eggs"],
+        ["generous_pinch", "salt"],
+        ["generous_pinch", "salt"],
+      ]);
+
+      await updateRecipeWithRefs(recipeId, testUserId, {
+        systemUsed: "metric",
+        recipeIngredients: [{ ...sent("md.", "onions", 0), systemUsed: "metric" }],
+      });
+      expect(await stored()).toEqual([[null, "md. onions"]]);
+    });
+  });
+
   describe("Step creation", () => {
     it("defaults an omitted step measurement system to metric", async () => {
       const result = await addStepsAndIngredientsToRecipeByInput(
@@ -698,5 +759,66 @@ describe("Recipe Repository - deleteRecipesByIds", () => {
 
     expect(left.map((row) => row.id)).toContain(edited.id);
     expect(left.map((row) => row.id)).not.toContain(unchanged.id);
+  });
+});
+
+describe("Recipe Repository - writeConvertedCopy", () => {
+  let recipeId: string;
+  let version: number;
+  const testBase = new RepositoryTestBase("test_recipes_converted_copy");
+
+  beforeAll(async () => {
+    await testBase.setup();
+  });
+
+  beforeEach(async () => {
+    const [, recipe] = await testBase.beforeEachTest();
+    const flour = await createTestIngredient({ name: "Flour" });
+
+    recipeId = recipe.id;
+    version = recipe.version;
+    await createTestRecipeIngredients(recipeId, flour.id, "metric", { amount: "250", unit: "g" });
+    await createTestRecipeIngredients(recipeId, flour.id, "us", { amount: "2", unit: "cup" });
+  });
+
+  afterAll(async () => {
+    await testBase.teardown();
+  });
+
+  const write = (at: number) =>
+    writeConvertedCopy(recipeId, { from: "metric", to: "us" }, at, [], [], new Map());
+
+  it("writes the copy and switches to it at the version it was asked on", async () => {
+    const result = await write(version);
+    const [row] = await getTestDb()
+      .select()
+      .from(recipesTable)
+      .where(eq(recipesTable.id, recipeId));
+
+    expect(result.stale).toBe(false);
+    expect(row).toMatchObject({ systemUsed: "us", version: version + 1, originalSystem: "metric" });
+    expect((await getRecipeIngredients(recipeId)).map((line) => line.systemUsed)).toEqual([
+      "metric",
+    ]);
+  });
+
+  it("leaves a recipe edited since untouched", async () => {
+    await getTestDb()
+      .update(recipesTable)
+      .set({ version: version + 1 })
+      .where(eq(recipesTable.id, recipeId));
+
+    const result = await write(version);
+    const [row] = await getTestDb()
+      .select()
+      .from(recipesTable)
+      .where(eq(recipesTable.id, recipeId));
+
+    expect(result.stale).toBe(true);
+    expect(row).toMatchObject({ systemUsed: "metric", version: version + 1, originalSystem: null });
+    expect((await getRecipeIngredients(recipeId)).map((line) => line.systemUsed).sort()).toEqual([
+      "metric",
+      "us",
+    ]);
   });
 });

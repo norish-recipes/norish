@@ -9,6 +9,7 @@ import type { Page } from "@playwright/test";
 import type { OfflineHarness } from "./fixture";
 import { readDevicePreferences, setDevicePreferences } from "../harness/device-preferences";
 import { readOfflineStore } from "../harness/offline-store";
+import { callTrpc } from "../harness/trpc";
 import {
   expect,
   persistedReadsHold,
@@ -470,6 +471,13 @@ test("a link copied while the backend is down is offered, and Import is Queued",
 });
 
 test("the Pantry boots from a cold offline start, and Put on the list is Queued", async () => {
+  // The account switch above dropped A's saved reads: wait for the Live re-warm to save what the
+  // offline scenarios below read, the Pantry, the list and the warmed recipe.
+  await expect
+    .poll(() =>
+      persistedReadsHold(page, SEEDED_PANTRY_FOOD, SEEDED_GROCERY_NAME, SEEDED_RECIPE_LINE)
+    )
+    .toBe(true);
   await offline.transition("stopped");
 
   // An address never visited in this profile: the offline shell boots it.
@@ -492,16 +500,20 @@ test("the Pantry boots from a cold offline start, and Put on the list is Queued"
   await expect.poll(() => readOutbox(page), { timeout: 30_000 }).toHaveLength(0);
 });
 
-test("offline, typed foods and We keep this join the Pantry queued, and sync when back", async () => {
+test("offline, typed foods and Add to pantry join the Pantry queued, and sync when back", async () => {
   await offline.transition("stopped");
   await page.goto("/groceries/pantry");
 
-  // A food's details are read from the server: offline its row opens nothing, and says why.
-  await expect(page.getByTestId("pantry-offline-details")).toBeVisible();
+  // The pantry panel needs only the cached Pantry and groceries, so a row opens offline.
   const honey = page.locator(`[data-pantry-ingredient="${SEEDED_PANTRY_FOOD}"]`);
 
   await expect(honey).toBeVisible();
-  await expect(honey.getByRole("button", { name: SEEDED_PANTRY_FOOD })).toHaveCount(0);
+  await honey.getByRole("button", { name: SEEDED_PANTRY_FOOD, exact: true }).click();
+  await expect(
+    page.getByRole("dialog", { name: SEEDED_PANTRY_FOOD }).getByTestId("pantry-food-keep")
+  ).toContainText("In your pantry");
+  await page.getByRole("button", { name: "Close panel" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // Typed text joins the Pantry at once and is resolved once synced.
   await page.getByTestId("pantry-name").fill("warm set oats");
@@ -512,12 +524,12 @@ test("offline, typed foods and We keep this join the Pantry queued, and sync whe
     .poll(async () => (await readOutbox(page)).map(({ path }) => path))
     .toEqual(["pantry.add"]);
 
-  // We keep this, while adding the warmed recipe: the line moves under In your pantry.
+  // Add to pantry, while adding the warmed recipe: the line moves under In your pantry.
   await page.goto(`/recipes/${SEEDED_RECIPE_ID}`);
   await page.getByRole("button", { name: "Add", exact: true }).first().click();
   const panel = page.getByRole("dialog", { name: "Add to Groceries" });
 
-  await panel.getByRole("button", { name: "We keep this", exact: true }).click();
+  await panel.getByRole("button", { name: "Add to pantry", exact: true }).click();
   await expect(
     panel.getByTestId("pantry-section").getByRole("checkbox", { name: SEEDED_RECIPE_LINE })
   ).not.toBeChecked();
@@ -525,14 +537,53 @@ test("offline, typed foods and We keep this join the Pantry queued, and sync whe
     .poll(async () => (await readOutbox(page)).map(({ path }) => path))
     .toEqual(["pantry.add", "pantry.add"]);
 
-  // Both reach the server once it is back, and the rows open their panels again.
+  // Unsynced, neither row opens anything yet.
+  await page.goto("/groceries/pantry");
+  await expect(page.locator('[data-pantry-ingredient="warm set oats"]')).toBeVisible();
+  await expect(page.locator(`[data-pantry-ingredient="${SEEDED_RECIPE_LINE}"]`)).toBeVisible();
+  await expect(page.getByRole("button", { name: "warm set oats", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: SEEDED_RECIPE_LINE, exact: true })).toHaveCount(0);
+
+  // Both reach the server once it is back, and the rows open their panels.
   await offline.transition("live");
   await page.goto("/");
   await expect.poll(() => readOutbox(page), { timeout: 30_000 }).toHaveLength(0);
   await page.goto("/groceries/pantry");
-  await expect(page.getByTestId("pantry-offline-details")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "warm set oats", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "warm set oats", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "warm set oats" })).toBeVisible();
+  await page.getByRole("button", { name: "Close panel" }).click();
   await expect(page.getByRole("button", { name: SEEDED_RECIPE_LINE, exact: true })).toBeVisible();
+});
+
+test("offline, Remove from the Pantry and Save leaves it at once, and syncs when back", async () => {
+  const name = "warm set oats";
+  const serverNames = async () =>
+    (
+      await callTrpc<{ name: string }[]>(
+        offline.baseURL,
+        await offline.context.cookies(),
+        "pantry.list"
+      )
+    ).map((food) => food.name);
+
+  expect(await serverNames()).toContain(name);
+  await offline.transition("stopped");
+  await page.goto("/groceries/pantry");
+  await page.getByRole("button", { name, exact: true }).click();
+  const panel = page.getByRole("dialog", { name });
+
+  await panel.getByTestId("pantry-food-keep").getByRole("button", { name: "Remove" }).click();
+  await panel.getByTestId("pantry-food-save").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator(`[data-pantry-ingredient="${name}"]`)).toHaveCount(0);
+  await expect
+    .poll(async () => (await readOutbox(page)).map(({ path }) => path))
+    .toEqual(["pantry.remove"]);
+
+  await offline.transition("live");
+  await page.goto("/");
+  await expect.poll(() => readOutbox(page), { timeout: 30_000 }).toHaveLength(0);
+  await expect.poll(serverNames).not.toContain(name);
 });
 
 /**

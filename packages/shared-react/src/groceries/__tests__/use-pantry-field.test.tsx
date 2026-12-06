@@ -2,16 +2,15 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { PantryIngredientDto } from "@norish/shared/contracts";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import { usePantryField } from "../use-pantry-field";
 import { usePutOnTheList } from "../use-put-on-the-list";
+import { createMockPantryIngredient } from "./test-utils";
 
 const mutations = vi.hoisted(() => ({
   add: vi.fn(),
   create: vi.fn(),
-  remove: vi.fn(),
 }));
 
 vi.mock("../use-pantry-mutations", () => ({
@@ -20,19 +19,10 @@ vi.mock("../use-pantry-mutations", () => ({
 vi.mock("../use-groceries-mutations", () => ({
   useGroceriesMutations: () => ({
     createGroceriesFromData: mutations.create,
-    deleteGroceries: mutations.remove,
   }),
 }));
 
-const SALT: PantryIngredientDto = {
-  id: "p-salt",
-  userId: "u1",
-  ingredientId: "i-salt",
-  name: "Salt",
-  version: 1,
-  ancestorIds: [],
-  localeNames: {},
-};
+const SALT = createMockPantryIngredient({ id: "p-salt", ingredientId: "i-salt", name: "Salt" });
 
 describe("usePantryField", () => {
   beforeEach(() => {
@@ -73,30 +63,22 @@ describe("usePantryField", () => {
 describe("usePutOnTheList", () => {
   beforeEach(() => {
     mutations.create.mockReset();
-    mutations.remove.mockReset();
   });
 
-  it("creates one grocery named as read, with no amount, and undo deletes it", async () => {
+  it("creates one grocery named as read, with no amount", () => {
     mutations.create.mockResolvedValue(["g1"]);
     const { result } = renderHook(() => usePutOnTheList("nl"));
-    const put = result.current({ name: "onion", localeNames: { nl: "ui" } });
 
-    expect(put.name).toBe("ui");
+    result.current.put({ name: "onion", localeNames: { nl: "ui" } });
+
     expect(mutations.create).toHaveBeenCalledWith([{ name: "ui", amount: null, unit: null }]);
-
-    put.undo();
-    await vi.waitFor(() => expect(mutations.remove).toHaveBeenCalledWith(["g1"]));
   });
 
-  it("deletes nothing on undo when the create failed", async () => {
+  it("swallows a failed create, which says so itself", async () => {
     mutations.create.mockRejectedValue(new Error("offline refused"));
     const { result } = renderHook(() => usePutOnTheList("en"));
-    const put = result.current({ name: "salt" });
 
-    put.undo();
+    result.current.put({ name: "salt" });
     await Promise.resolve();
-    await Promise.resolve();
-
-    expect(mutations.remove).not.toHaveBeenCalled();
   });
 });

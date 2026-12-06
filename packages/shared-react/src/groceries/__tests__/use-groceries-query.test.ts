@@ -12,9 +12,11 @@ import { createTestQueryClient, createTestWrapper } from "@norish/shared-react/p
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import type { GroceriesData } from "../types";
+import { useLinesOnTheList } from "../use-groceries-query";
 import {
   createMockGroceriesData,
   createMockGrocery,
+  createMockPantryIngredient,
   createMockRecurringGrocery,
 } from "./test-utils";
 
@@ -228,24 +230,8 @@ describe("the list's selects", () => {
 
   it("re-renders an on-the-list reader only when its answer changes", async () => {
     const kept = [
-      {
-        id: "p-milk",
-        userId: "u",
-        ingredientId: "i-milk",
-        name: "milk",
-        ancestorIds: [],
-        localeNames: {},
-        version: 1,
-      },
-      {
-        id: "p-salt",
-        userId: "u",
-        ingredientId: "i-salt",
-        name: "salt",
-        ancestorIds: [],
-        localeNames: {},
-        version: 1,
-      },
+      createMockPantryIngredient({ id: "p-milk", ingredientId: "i-milk", name: "milk" }),
+      createMockPantryIngredient({ id: "p-salt", ingredientId: "i-salt", name: "salt" }),
     ];
     const { result, renders } = renderCounted(() => useOnTheList(kept), queryClient);
 
@@ -259,6 +245,39 @@ describe("the list's selects", () => {
     // Milk bought: no longer still to buy.
     await tick("g1");
     expect(result.current).toEqual([]);
+  });
+
+  it("gives a Pantry food's lines with their repeat, re-rendering only when they change", async () => {
+    const weekly = createMockRecurringGrocery({ id: "r1" });
+    const oatMilk = createMockGrocery({ id: "g3", name: "Milk", recurringGroceryId: "r1" });
+    const milkFood = createMockPantryIngredient({ ingredientId: "i-milk", name: "milk" });
+
+    await write(() => createMockGroceriesData([milk, bread, oatMilk], [weekly]));
+    const { result, renders } = renderCounted(() => useLinesOnTheList(milkFood), queryClient);
+
+    expect(result.current).toEqual([
+      { grocery: milk, recurring: null },
+      { grocery: oatMilk, recurring: weekly },
+    ]);
+    const before = renders();
+
+    await tick("g2");
+    expect(renders()).toBe(before);
+
+    await tick("g1");
+    expect(result.current).toEqual([{ grocery: oatMilk, recurring: weekly }]);
+  });
+
+  it("answers null for a Pantry food's lines until the list has loaded", () => {
+    const milkFood = createMockPantryIngredient({ ingredientId: "i-milk", name: "milk" });
+    queryClient.removeQueries({ queryKey: mockQueryKey });
+    mockQueryOptions.mockReturnValue({
+      queryKey: mockQueryKey,
+      queryFn: () => new Promise(() => {}),
+    });
+    const { result } = renderCounted(() => useLinesOnTheList(milkFood), queryClient);
+
+    expect(result.current).toBeNull();
   });
 
   it("finds a grocery's recurring row, re-rendering its reader only when that row changes", async () => {

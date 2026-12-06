@@ -2,12 +2,19 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
-import { usePantryMutations } from "@norish/shared-react/groceries";
+import {
+  isUnsyncedPantryItem,
+  mergePantryAdded,
+  usePantryMutations,
+} from "@norish/shared-react/groceries";
 import {
   createTestQueryClient,
   createTestWrapper,
   fakePlatformAdapter,
 } from "@norish/shared-react/platform/testing";
+
+import { READER as MEMBER } from "../../reader/__tests__/test-utils";
+import { createMockPantryIngredient } from "./test-utils";
 
 /** The Pantry list's key, as the mocked `pantry.list` gives it. */
 const PANTRY_KEY = vi.hoisted(() => ["pantry", "list"]);
@@ -32,15 +39,8 @@ vi.mock("../../trpc", () => {
   };
 });
 
-const SALT: PantryIngredientDto = {
-  id: "salt",
-  userId: "u1",
-  ingredientId: "i-salt",
-  name: "Salt",
-  version: 1,
-  ancestorIds: [],
-  localeNames: {},
-};
+const SALT = createMockPantryIngredient({ id: "salt", ingredientId: "i-salt", name: "Salt" });
+const PICKED_SALT = { ingredientId: "i-salt", name: "Salt", ancestorIds: [], localeNames: {} };
 
 /** Answers the next send of a procedure when the test says, the way a slow server does. */
 function answerLater(send: typeof sent.add) {
@@ -62,6 +62,10 @@ describe("usePantryMutations", () => {
 
   const render = () =>
     renderHook(() => usePantryMutations(), { wrapper: createTestWrapper(queryClient) });
+  const renderMember = () =>
+    renderHook(() => usePantryMutations(), {
+      wrapper: createTestWrapper(queryClient, fakePlatformAdapter("phone", MEMBER)),
+    });
   const settled = () =>
     act(async () => {
       await vi.waitFor(() => expect(queryClient.isMutating()).toBe(0));
@@ -90,6 +94,57 @@ describe("usePantryMutations", () => {
     expect(
       queryClient.getQueryData<PantryIngredientDto[]>(PANTRY_KEY)?.map((row) => row.name)
     ).toEqual(["Pepper"]);
+  });
+
+  it("keeps both of two overlapping adds when each is answered before its echo", async () => {
+    queryClient.setQueryData(PANTRY_KEY, []);
+    const { result } = render();
+    const first = answerLater(sent.add);
+    const second = answerLater(sent.add);
+
+    act(() => void result.current.addPantryIngredient("Salt"));
+    act(() => void result.current.addPantryIngredient("Pepper"));
+    await vi.waitFor(() => expect(sent.add).toHaveBeenCalledTimes(2));
+    await act(async () => first.resolve((sent.add.mock.calls[0]![0] as { id: string }).id));
+    await act(async () => second.resolve((sent.add.mock.calls[1]![0] as { id: string }).id));
+    await settled();
+
+    expect(
+      queryClient.getQueryData<PantryIngredientDto[]>(PANTRY_KEY)?.map((row) => row.name)
+    ).toEqual(["Salt", "Pepper"]);
+    expect(queryClient.getQueryState(PANTRY_KEY)?.isInvalidated).toBe(false);
+  });
+
+  it("marks an answered add synced as the member, so it opens without its echo", async () => {
+    queryClient.setQueryData(PANTRY_KEY, []);
+    const { result } = renderMember();
+
+    sent.add.mockImplementationOnce((input: { id: string }) => input.id);
+    await act(async () => {
+      await result.current.addPantryIngredient(PICKED_SALT);
+    });
+    await settled();
+
+    const [row] = queryClient.getQueryData<PantryIngredientDto[]>(PANTRY_KEY) ?? [];
+
+    expect(row?.userId).toBe(MEMBER.id);
+    expect(isUnsyncedPantryItem(row!)).toBe(false);
+  });
+
+  it("leaves the synced row as it is when its echo arrives after the answer", async () => {
+    queryClient.setQueryData(PANTRY_KEY, []);
+    const { result } = renderMember();
+
+    sent.add.mockImplementationOnce((input: { id: string }) => input.id);
+    await act(async () => {
+      await result.current.addPantryIngredient(PICKED_SALT);
+    });
+    await settled();
+
+    const held = queryClient.getQueryData<PantryIngredientDto[]>(PANTRY_KEY)!;
+    const echoed = mergePantryAdded(held, { ...held[0]! });
+
+    expect(echoed).toBe(held);
   });
 
   it("keeps an add Queued in the Outbox on the list, under the id it was sent with", async () => {

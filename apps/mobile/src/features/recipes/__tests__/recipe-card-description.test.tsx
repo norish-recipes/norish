@@ -18,10 +18,14 @@ vi.mock("react-intl", () => ({
   useIntl: () => ({ formatMessage: ({ id }: { id: string }) => id }),
 }));
 vi.mock("@/components/card-photo", () => ({ CardPhoto: () => null }));
+vi.mock("@/components/household-mark", () => ({
+  SharedFromMark: ({ household }: { household: { name: string } }) => `shared by ${household.name}`,
+}));
 vi.mock("@/components/highlighted-text", () => ({ HighlightedText: () => null }));
 vi.mock("@/components/pill", () => ({ Pill: () => null }));
 vi.mock("@/components/press-tap", () => ({ PressTap: ({ children }: Kids) => children }));
 vi.mock("@/lib/haptics", () => ({ lightImpact: () => {} }));
+vi.mock("expo-router", () => ({ useRouter: () => ({ push: () => {} }) }));
 vi.mock("@/lib/tab-routes", () => ({ recipeRoute: () => "/" }));
 vi.mock("@norish/shared-react/platform", () => ({
   usePlatform: () => ({ navigation: { toRecipe: () => {} } }),
@@ -55,7 +59,10 @@ vi.mock("@/features/recipes/components/tag-chips", () => ({ TAG_GAP: 4, TagChips
 
 const { RecipeCard } = await import("@/features/recipes/components/recipe-card");
 
-const actions = { canDelete: () => false, canRemoveFromCookbook: false } as never;
+const actions = {
+  rights: () => ({ canUse: true, canEdit: false, canDelete: false, sharedFrom: null }),
+  canRemoveFromCookbook: false,
+} as never;
 
 describe("RecipeCard description", () => {
   it.each(["list", "grid"] as const)("shows it as plain text on the %s card", (variant) => {
@@ -78,4 +85,31 @@ describe("RecipeCard description", () => {
 
     expect(screen.getByText("Quick weeknight dinner")).toBeTruthy();
   });
+
+  it.each(["list", "grid"] as const)(
+    "marks a recipe another household shares with its name on the %s card",
+    (variant) => {
+      render(
+        <RecipeCard
+          actions={
+            {
+              rights: () => ({
+                canUse: false,
+                canEdit: false,
+                canDelete: false,
+                sharedFrom: { id: "smiths", name: "The Smiths", expiresAt: null },
+              }),
+              canRemoveFromCookbook: false,
+            } as never
+          }
+          allergies={[]}
+          isFavorite={false}
+          recipe={{ id: "r1", name: "Pasta", image: null, description: "Soup" } as never}
+          variant={variant}
+        />
+      );
+
+      expect(screen.getByText("shared by The Smiths")).toBeTruthy();
+    }
+  );
 });

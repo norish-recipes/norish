@@ -1,6 +1,5 @@
 {
   "name": "@norish/nutrition-sources",
-  "version": "0.27.0-beta",
   "private": true,
   "type": "module",
   "description": "Builds Ingredient Nutrition's committed source table from CIQUAL, CALNUT, USDA FoodData Central and CoFID (ADR-0039).",

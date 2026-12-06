@@ -43,7 +43,8 @@
     "error": "Errore",
     "success": "Successo",
     "noResults": "Nessun risultato trovato",
-    "changing": "Modifica in corso…"
+    "changing": "Modifica in corso…",
+    "copied": "Copiato"
   },
   "filters": {
     "title": "Filtri",
@@ -64,6 +65,7 @@
     "cookingTimeUnder30": "<30 min",
     "cookingTimeUnder60": "<60 min",
     "cookingTimeUnder120": "<120 min",
+    "from": "Da",
     "categories": "Categorie",
     "sortByTitle": "Titolo",
     "sortByDate": "Data",
@@ -83,7 +85,10 @@
   "errors": {
     "operationFailed": "Operazione non riuscita",
     "nameCannotBeEmpty": "Il nome non può essere vuoto",
-    "technicalDetails": "Qualcosa è andato storto. Controlla la console del browser per i dettagli tecnici."
+    "technicalDetails": "Qualcosa è andato storto. Controlla la console del browser per i dettagli tecnici.",
+    "noAnswer": "Il server non ha risposto. Riprova.",
+    "notInDemo": "Non disponibile nella demo.",
+    "demoRateLimited": "Troppe modifiche, riprova più tardi."
   },
   "slots": {
     "breakfast": "Colazione",
@@ -105,7 +110,8 @@
     "code": "404",
     "title": "Nora è confusa.",
     "message": "Sta annusando in giro per capire dove volevi andare.",
-    "imageAlt": "Nora con aria confusa"
+    "imageAlt": "Nora con aria confusa",
+    "shareLink": "Questo link non funziona più."
   },
   "errorPage": {
     "title": "Qualcosa è andato storto.",
@@ -261,6 +267,7 @@
       "syncing": "{count, plural, =0 {Sincronizzazione} one {Sincronizzazione di # modifica} other {Sincronizzazione di # modifiche}}",
       "syncNow": "Sincronizza ora",
       "retryAll": "Riprova tutto",
+      "otherHousehold": "Alcune modifiche sono state fatte per un'altra famiglia. «Riprova tutto» le invia alla famiglia di cui fai parte ora.",
       "discardAll": "Scarta tutto",
       "discardConfirmBody": "{count, plural, one {Scartare definitivamente # modifica in coda? Non verrà inviata.} other {Scartare definitivamente # modifiche in coda? Non verranno inviate.}}",
       "discardConfirm": "Scarta",
@@ -294,6 +301,9 @@
   "changedElsewhere": {
     "title": "Non salvato: è stato modificato prima altrove"
   },
+  "lateAnswer": {
+    "title": "Il server ha risposto in ritardo: alla fine è andato a buon fine."
+  },
   "storageUnavailable": {
     "title": "Archiviazione non disponibile",
     "description": "Norish non è riuscito a leggere il portachiavi di questo iPhone.",
@@ -308,7 +318,49 @@
     "adminTransferred": "Privilegi di amministratore trasferiti a {name}",
     "unknownMember": "Sconosciuto",
     "removedTitle": "Rimosso dalla famiglia",
-    "removedDescription": "Un amministratore ti ha rimosso dalla famiglia."
+    "removedDescription": "Un amministratore ti ha rimosso dalla famiglia.",
+    "renameRefused": "La famiglia non è stata rinominata.",
+    "joinRefused": {
+      "invalidCode": "Questo codice di invito non è valido.",
+      "expired": "Questo codice di invito è scaduto. Chiedine uno nuovo.",
+      "alreadyMember": "Fai già parte di questa famiglia.",
+      "shared": "Lascia prima la tua famiglia per unirti a un'altra.",
+      "busy": "Quella famiglia era in fase di modifica. Riprova.",
+      "tooManyTries": "Troppi codici di accesso provati. Riprova più tardi."
+    },
+    "shares": {
+      "accepted": "Condivisione accettata",
+      "refused": {
+        "gone": "Questo invito non funziona più.",
+        "used": "Questo invito è già stato usato.",
+        "expired": "Questo invito è scaduto.",
+        "own": "Questo invito viene da questa famiglia.",
+        "already": "Questa famiglia condivide già con te.",
+        "notAdmin": "Solo l’amministratore della famiglia può accettare."
+      },
+      "failed": {
+        "create": "La condivisione non è stata creata.",
+        "invite": "Non è stato creato nessun nuovo link d’invito.",
+        "change": "La condivisione non è stata modificata.",
+        "extend": "La condivisione non è stata estesa.",
+        "end": "La condivisione non è stata terminata.",
+        "accept": "La condivisione non è stata accettata."
+      },
+      "what": {
+        "recipes": "Ricette",
+        "mealPlan": "Piano pasti"
+      },
+      "durations": {
+        "1day": "1 giorno",
+        "1week": "1 settimana",
+        "1month": "1 mese",
+        "1year": "1 anno",
+        "forever": "Per sempre"
+      },
+      "until": "Fino al {date, date, medium}",
+      "hoursLeft": "Ancora {hours} h",
+      "expired": "Scaduta"
+    }
   },
   "photos": {
     "pickFailedTitle": "Impossibile scegliere la foto",
@@ -316,5 +368,14 @@
     "cameraDeniedTitle": "L’accesso alla fotocamera è disattivato",
     "cameraDeniedMessage": "Consenti l’accesso alla fotocamera nelle Impostazioni per scattare una foto.",
     "openSettings": "Apri impostazioni"
+  },
+  "links": {
+    "openInApp": "Apri nell'app",
+    "otherServer": "Questo link appartiene a un altro server.",
+    "offline": "Questo link richiede una connessione"
+  },
+  "completions": {
+    "label": "Completamenti",
+    "fill": "Completa con {text}"
   }
 }

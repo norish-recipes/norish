@@ -4,12 +4,16 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { RecipeExtractionOutput } from "@norish/api/parser/extraction.schema";
+import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { FullRecipeInsertDTO } from "@norish/shared/contracts/dto/recipe";
 import {
   getExtractionLogContext,
   normalizeExtractionOutput,
   validateExtractionOutput,
 } from "@norish/api/parser/extraction-normalizer";
+import defaultUnits from "@norish/config/units.default.json";
+import { getUnits } from "@norish/shared-server/config/server-config-loader";
+import { GOLDEN_LINES } from "@norish/shared/__tests__/lib/golden-lines";
 import { BUILT_IN_CATEGORIES } from "@norish/shared/lib/categories";
 
 // Mock the normalizeExtractionOutput dependencies for isolation
@@ -358,6 +362,58 @@ describe("normalizeExtractionOutput - HTML Entity Decoding", () => {
     expect(
       result?.recipeIngredients?.filter((i) => i.systemUsed === "us").map((i) => i.ingredientName)
     ).toEqual(["# For the sauce", "milk"]);
+  });
+
+  it("stores the US copy as the shared parse reads it", async () => {
+    const { normalizeRecipeFromJson } = await import("@norish/api/parser/normalize");
+
+    vi.mocked(getUnits).mockResolvedValueOnce(defaultUnits as UnitsMap);
+    vi.mocked(normalizeRecipeFromJson).mockResolvedValue({
+      name: "Golden",
+      recipeIngredients: [],
+      steps: [],
+      systemUsed: "metric",
+      tags: [],
+      images: [],
+      categories: [],
+    } as unknown as FullRecipeInsertDTO);
+
+    const result = await normalizeExtractionOutput(
+      createPartialOutput({
+        recipeIngredient: { metric: ["1 egg"], us: GOLDEN_LINES.map(({ text }) => text) },
+      }),
+      { recipeId: "recipe-123", householdCategories: BUILT_IN_CATEGORIES }
+    );
+
+    expect(
+      result?.recipeIngredients
+        ?.filter((i) => i.systemUsed === "us")
+        .map(({ amount, unit, ingredientName }) => ({ amount, unit, name: ingredientName }))
+    ).toEqual(GOLDEN_LINES.map(({ line: { amountMax: _, ...line } }) => line));
+  });
+
+  it("stores the metric copy as the shared parse reads it", async () => {
+    const { normalizeRecipeFromJson } = await import("@norish/api/parser/normalize");
+    const actual = await vi.importActual<typeof import("@norish/api/parser/normalize")>(
+      "@norish/api/parser/normalize"
+    );
+
+    vi.mocked(getUnits).mockResolvedValue(defaultUnits as UnitsMap);
+    vi.mocked(normalizeRecipeFromJson).mockImplementationOnce(actual.normalizeRecipeFromJson);
+
+    const result = await normalizeExtractionOutput(
+      createPartialOutput({
+        recipeIngredient: { metric: GOLDEN_LINES.map(({ text }) => text), us: ["1 egg"] },
+      }),
+      { recipeId: "recipe-123", householdCategories: BUILT_IN_CATEGORIES }
+    );
+
+    vi.mocked(getUnits).mockResolvedValue([] as unknown as UnitsMap);
+    expect(
+      result?.recipeIngredients
+        ?.filter((i) => i.systemUsed === "metric")
+        .map(({ amount, unit, ingredientName }) => ({ amount, unit, name: ingredientName }))
+    ).toEqual(GOLDEN_LINES.map(({ line: { amountMax: _, ...line } }) => line));
   });
 
   it("keeps metric and US systems separated even when base normalizer infers US", async () => {

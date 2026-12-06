@@ -5,6 +5,7 @@
     "cookbooksTitle": "Dine kogebøger",
     "searchPlaceholder": "Søg eller tilføj opskrift...",
     "searchRecipesPlaceholder": "Søg opskrifter...",
+    "clearSearch": "Ryd søgning",
     "libraryCount": "{count, plural, one {# post} other {# poster}}",
     "addRecipe": "Tilføj opskrift",
     "importFromUrl": "URL",
@@ -40,13 +41,9 @@
     "generic": "Tilbage"
   },
   "empty": {
-    "title": "Dit bibliotek venter",
-    "description": "Indsæt en opskrift-URL i søgefeltet ovenfor, og lad magien ske.",
+    "title": "Ingen opskrifter endnu",
     "noResults": "Ingen opskrifter fundet",
-    "noResultsHint": "Prøv at justere eller rydde dine filtre.",
-    "noCookbooks": "Ingen kogebøger endnu",
-    "noCookbooksHint": "En kogebog er et navngivet sæt opskrifter. Opret din første for at organisere dit bibliotek.",
-    "descriptionMobile": "Tilføj din første opskrift fra et link, tekst eller billeder."
+    "noCookbooks": "Ingen kogebøger endnu"
   },
   "card": {
     "noImage": "Intet billede tilgængeligt",
@@ -67,6 +64,7 @@
     "addToGroceries": "Tilføj til indkøbsliste",
     "ratingPrompt": "Hvad syntes du om denne opskrift?",
     "notFound": "Opskrift ikke fundet",
+    "offline": "Denne opskrift kræver en forbindelse",
     "notFoundMessage": "Denne opskrift eksisterer ikke, eller du har ikke adgang til at se den.",
     "prep": "forberedelse",
     "total": "i alt",
@@ -116,14 +114,16 @@
   },
   "sharePanel": {
     "title": "Del opskrift",
-    "description": "Opret og administrer offentlige links til {recipeName}.",
+    "cookbookTitle": "Del kogebog",
+    "plannedRecipeTitle": "Del planlagt opskrift",
+    "description": "Opret og administrer offentlige links til {name}.",
     "expiryLabel": "Linkudløb",
     "createLink": "Opret link",
-    "latestLink": "Seneste link",
     "currentLinks": "Aktuelle links",
     "empty": "Ingen delelinks endnu.",
     "createSuccess": "Delelink oprettet",
     "copySuccess": "Link kopieret",
+    "copyFailed": "Linket blev ikke kopieret",
     "copyLink": "Kopier",
     "openLink": "Åbn",
     "createdAt": "Oprettet: {value}",
@@ -144,25 +144,33 @@
     },
     "revokeModal": {
       "title": "Tilbagekald link",
-      "message": "Dette link til {recipeName} holder op med at virke, indtil du genaktiverer det.",
+      "message": "Dette link til {name} holder op med at virke, indtil du genaktiverer det.",
       "confirm": "Tilbagekald"
     },
     "reactivateModal": {
       "title": "Genaktiver link",
-      "message": "Dette link til {recipeName} bliver aktivt igen.",
+      "message": "Dette link til {name} bliver aktivt igen.",
       "confirm": "Genaktiver"
     },
     "deleteModal": {
       "title": "Slet link",
-      "message": "Slet dette delelink til {recipeName}? Dette kan ikke fortrydes.",
+      "message": "Slet dette delelink til {name}? Dette kan ikke fortrydes.",
       "confirm": "Slet link"
     },
     "expiresAfter": "Udløber efter",
     "expiresOn": "Udløber {date}",
     "expiredOn": "Udløb {date}",
+    "revokedOn": "Tilbagekaldt {date}",
     "lastOpenedOn": "Sidst åbnet {date}",
     "neverExpires": "Udløber aldrig",
-    "linkCreated": "Oprettet {date}"
+    "linkCreated": "Oprettet {date}",
+    "kinds": {
+      "recipe": "Opskrift",
+      "cookbook": "Kogebog",
+      "plannedRecipe": "Planlagt opskrift"
+    },
+    "earlierLinks": "Tidligere links",
+    "copyLinkButton": "Kopiér link"
   },
   "convert": {
     "ariaLabel": "Konverter målesystem",
@@ -203,7 +211,7 @@
     "notesPlaceholder": "Tilføj forberedelsesnoter, justeringer eller serveringstips til denne opskrift...",
     "ingredientsHelp": "Skriv ingredienser som \"2 dl mel\" – vi analyserer automatisk mængder og enheder.",
     "instructionsHelp": "Skriv klare trin-for-trin instruktioner. Tryk Enter for at gå til næste trin.",
-    "tagsHelp": "Skriv tags og klik på forslag for at tilføje. Tags på opskriften er udfyldte, nye tags har stiplet kant.",
+    "tagsHelp": "Vælg et tag eller opret et nyt.",
     "tagsAndCategories": "Tags og kategorier",
     "categoriesHelp": "Vælg måltidskategorier for denne opskrift.",
     "addCategory": "Tilføj kategori",
@@ -224,7 +232,7 @@
     "originRegion": "Region",
     "originRegionPlaceholder": "f.eks. Sicilien",
     "cuisines": "Køkkener",
-    "cuisinesHelp": "Vælg fra din installations liste. Flere giver mening ved en fusionsret.",
+    "cuisinesHelp": "Vælg fra listen, eller opret din egen. Flere giver mening til en fusionsret.",
     "provenanceNote": "Note",
     "provenanceNotePlaceholder": "Et par sætninger om, hvor denne ret kommer fra …",
     "servings": "Portioner",
@@ -441,7 +449,6 @@
     "singular": "Kogebog",
     "notFound": "Kogebogen blev ikke fundet",
     "notFoundHint": "Den er måske slettet, eller den er ikke synlig for dig.",
-    "emptyHint": "Tilføj opskrifter fra en opskrifts handlingsmenu.",
     "panelTitle": "Tilføj til kogebog",
     "newWithRecipe": "Ny kogebog med denne opskrift",
     "noneEditable": "Der er ingen kogebøger, du kan redigere.",
@@ -545,7 +552,7 @@
     "tagsAndCategories": "Tags og kategorier",
     "categories": "Kategorier",
     "tags": "Tags",
-    "tagsHint": "Vælg et forslag eller skriv et nyt tag; nye tags har en stiplet kant.",
+    "tagsHint": "Vælg et tag fra listen, eller opret et nyt.",
     "addTag": "Tilføj et tag",
     "removeNamed": "Fjern {name}",
     "servingsAndTime": "Portioner og tid",
@@ -561,6 +568,13 @@
     "discardMessage": "Du har ikke-gemte ændringer.",
     "keepEditing": "Fortsæt redigering",
     "discard": "Kassér"
+  },
+  "picker": {
+    "create": "Opret \"{name}\"",
+    "createOffline": "Du kan oprette \"{name}\", når du er online.",
+    "tooLong": "Navne må højst have {max} tegn.",
+    "createFailed": "\"{name}\" kunne ikke oprettes. Prøv igen.",
+    "loadFailed": "Listen kunne ikke indlæses."
   },
   "search": {
     "sortBestMatch": "Bedste match",
@@ -592,5 +606,18 @@
     "fourAndUp": "4 og op",
     "editRecent": "Rediger “{text}”",
     "offline": "Søgning kræver en forbindelse"
+  },
+  "savedCopy": {
+    "save": "Gem",
+    "saveCookbook": "Gem kogebog",
+    "open": "Åbn kopi",
+    "openRecipe": "Åbn opskrift",
+    "openCookbook": "Åbn kogebog",
+    "notSaved": "Opskriften blev ikke gemt.",
+    "cookbookNotSaved": "Kogebogen blev ikke gemt.",
+    "plan": "Planlæg",
+    "openPlan": "Åbn plan",
+    "notPlanned": "Opskriften blev ikke føjet til planen.",
+    "sharedBy": "Delt af {name}"
   }
 }

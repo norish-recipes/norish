@@ -10,6 +10,7 @@ import {
   foodKey,
   ingredientAliasFold,
   joinedParts,
+  noteAt,
   sameFood,
   spellingKeys,
   spellingRules,
@@ -360,6 +361,11 @@ describe("spelling keys", () => {
     expect(sameFood("sliced ham", "ham", phrases, wholeFoodKey)).toBe(false);
     expect(sameFood("guajillo chilies", "guajillo chili", phrases, wholeFoodKey)).toBe(true);
     expect(sameFood("broccolini", "broccoli", phrases, wholeFoodKey)).toBe(false);
+  });
+
+  it("ends no English possessive at its folded s: lamb's lettuce and e.v. olive oil have no note", () => {
+    expect(noteAt(["lamb", "s", "lettuce"], phrases)).toBe(-1);
+    expect(noteAt(["e", "v", "olive", "oil"], phrases)).toBe(-1);
   });
 
   it.each(SPELLING_CASES)("offline, a Pantry %j covers a line %j: %s", (pantry, line, covered) => {

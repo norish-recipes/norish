@@ -2,6 +2,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createTestQueryClient, createTestWrapper } from "@norish/shared-react/platform/testing";
+
 const server = vi.hoisted(() => ({
   uploadGalleryImageData: vi.fn(),
   deleteGalleryImage: vi.fn(async () => undefined),
@@ -32,6 +34,10 @@ vi.mock("@norish/shared-react/recipes", () => ({
 vi.mock("@norish/shared/lib/upload-form", () => ({ uploadForm: (fields: object) => fields }));
 
 const { useEditorUploads } = await import("../hooks/use-editor-uploads");
+const uploads = () =>
+  renderHook(() => useEditorUploads("r1"), {
+    wrapper: createTestWrapper(createTestQueryClient()),
+  });
 
 const photo = { uri: "file:///photo.heic" } as Parameters<
   ReturnType<typeof useEditorUploads>["uploadGallery"]
@@ -45,7 +51,7 @@ describe("useEditorUploads", () => {
 
   it("releases Save when a photo cannot be read", async () => {
     server.unreadable = true;
-    const { result } = renderHook(() => useEditorUploads("r1"));
+    const { result } = uploads();
 
     await act(async () => {
       await result.current.uploadGallery([photo], 0);
@@ -58,7 +64,7 @@ describe("useEditorUploads", () => {
     const answer = Promise.withResolvers<object>();
 
     server.uploadGalleryImageData.mockReturnValue(answer.promise);
-    const { result } = renderHook(() => useEditorUploads("r1"));
+    const { result } = uploads();
     let added: unknown[] = [];
 
     act(() => {

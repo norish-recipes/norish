@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { sourceNutritionSchema } from "@norish/api/parser/extraction.schema";
-import { extractNutrition, parseMilligrams } from "@norish/api/parser/parsers/nutrition";
+import { extractNutrition } from "@norish/api/parser/parsers/nutrition";
 
 describe("the nutrients a source states beyond the four", () => {
   it("reads schema.org's other nutrients per serving, sodium and cholesterol in milligrams", () => {
@@ -28,16 +28,6 @@ describe("the nutrients a source states beyond the four", () => {
 
   it("states none where the source states none", () => {
     expect(extractNutrition({ nutrition: { calories: "300 kcal" } }).extras).toBeNull();
-  });
-
-  it.each([
-    ["480 mg", 480],
-    ["0.48 g", 480],
-    ["480", 480],
-    ["1200 µg", 1.2],
-    [480, 480],
-  ])("reads %j as %j milligrams", (raw, mg) => {
-    expect(parseMilligrams(raw)).toBe(mg);
   });
 });
 

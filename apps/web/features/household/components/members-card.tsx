@@ -1,17 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import DataTable from "@/components/settings/data-table";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { ActionButton } from "@/components/shared/action-button";
+import { ActionButton, IconActionButton } from "@/components/shared/action-button";
 import ConfirmModal from "@/components/shared/confirm-modal";
 import { ShieldCheckIcon, UserMinusIcon } from "@heroicons/react/16/solid";
 import { UserGroupIcon } from "@heroicons/react/24/outline";
-import { Chip, Table } from "@heroui/react";
+import { Chip } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import { useHousehold, useHouseholdMutations } from "@norish/shared-react/reader";
+import {
+  allowedMemberActions,
+  useHousehold,
+  useHouseholdMutations,
+} from "@norish/shared-react/reader";
 
 type ChosenMember = { id: string; name: string };
+type Member = NonNullable<ReturnType<typeof useHousehold>["household"]>["users"][number];
 
 export default function MembersCard() {
   const t = useTranslations("settings.household.members");
@@ -22,6 +28,7 @@ export default function MembersCard() {
   const [showTransferModal, setShowTransferModal] = useState(false);
   const [userToKick, setUserToKick] = useState<ChosenMember | null>(null);
   const [userToTransfer, setUserToTransfer] = useState<ChosenMember | null>(null);
+
   if (!household) return null;
 
   const handleKickUser = () => {
@@ -36,86 +43,86 @@ export default function MembersCard() {
     setShowTransferModal(false);
     setUserToTransfer(null);
   };
+  const role = (user: Member) => (
+    <Chip color={user.isAdmin === true ? "accent" : "default"} size="sm" variant="soft">
+      {user.isAdmin === true ? ti("admin") : ti("member")}
+    </Chip>
+  );
+  const memberActions = (user: Member) => {
+    const actions = allowedMemberActions({
+      viewerIsAdmin: isAdmin,
+      isSelf: user.id === currentUserId,
+      memberIsAdmin: user.isAdmin === true,
+    });
+    const chosen = { id: user.id, name: user.name || t("unknown") };
+
+    return (
+      <div className="flex justify-end gap-2">
+        {actions.includes("kick") && (
+          <IconActionButton
+            action="remove"
+            icon={UserMinusIcon}
+            label={t("kickButton")}
+            size="sm"
+            onPress={() => {
+              setUserToKick(chosen);
+              setShowKickModal(true);
+            }}
+          />
+        )}
+        {actions.includes("kick") && actions.includes("transferAdmin") && (
+          <IconActionButton
+            action="edit"
+            icon={ShieldCheckIcon}
+            label={t("makeAdminButton")}
+            size="sm"
+            onPress={() => {
+              setUserToTransfer(chosen);
+              setShowTransferModal(true);
+            }}
+          />
+        )}
+      </div>
+    );
+  };
+  // A phone keeps the name and the actions, the role moving under the name.
+  const columns = [
+    {
+      key: "name",
+      label: t("tableHeaders.name"),
+      isRowHeader: true,
+      render: (user: Member) => (
+        <div className="flex flex-col items-start gap-1">
+          <div className="flex items-center gap-2">
+            {user.name}
+            {user.id === currentUserId && (
+              <Chip color="default" size="sm" variant="soft">
+                {t("you")}
+              </Chip>
+            )}
+          </div>
+          <span className="sm:hidden">{role(user)}</span>
+        </div>
+      ),
+    },
+    { key: "role", label: t("tableHeaders.role"), hideOnNarrow: true, render: role },
+    {
+      key: "actions",
+      label: t("tableHeaders.actions"),
+      align: "end" as const,
+      render: memberActions,
+    },
+  ];
+
   return (
     <>
       <SettingsCard icon={UserGroupIcon} title={t("title")}>
-        <Table>
-          <Table.ScrollContainer>
-            <Table.Content aria-label={t("title")}>
-              <Table.Header>
-                <Table.Column id="name" isRowHeader>
-                  {t("tableHeaders.name")}
-                </Table.Column>
-                <Table.Column id="role">{t("tableHeaders.role")}</Table.Column>
-                <Table.Column id="actions">{t("tableHeaders.actions")}</Table.Column>
-              </Table.Header>
-              <Table.Body>
-                {household.users.map((user) => {
-                  const isSelf = user.id === currentUserId;
-                  const isUserAdmin = user.isAdmin === true;
-
-                  return (
-                    <Table.Row key={user.id} id={user.id}>
-                      <Table.Cell>
-                        <div className="flex items-center gap-2">
-                          {user.name}
-                          {isSelf && (
-                            <Chip color="default" size="sm" variant="soft">
-                              {t("you")}
-                            </Chip>
-                          )}
-                        </div>
-                      </Table.Cell>
-                      <Table.Cell>
-                        <Chip color={isUserAdmin ? "accent" : "default"} size="sm" variant="soft">
-                          {isUserAdmin ? ti("admin") : ti("member")}
-                        </Chip>
-                      </Table.Cell>
-                      <Table.Cell>
-                        <div className="flex gap-2">
-                          {isAdmin && !isSelf && (
-                            <>
-                              <ActionButton
-                                action="remove"
-                                icon={UserMinusIcon}
-                                size="sm"
-                                onPress={() => {
-                                  setUserToKick({
-                                    id: user.id,
-                                    name: user.name || t("unknown"),
-                                  });
-                                  setShowKickModal(true);
-                                }}
-                              >
-                                {t("kickButton")}
-                              </ActionButton>
-                              {!isUserAdmin && (
-                                <ActionButton
-                                  action="edit"
-                                  icon={ShieldCheckIcon}
-                                  size="sm"
-                                  onPress={() => {
-                                    setUserToTransfer({
-                                      id: user.id,
-                                      name: user.name || t("unknown"),
-                                    });
-                                    setShowTransferModal(true);
-                                  }}
-                                >
-                                  {t("makeAdminButton")}
-                                </ActionButton>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      </Table.Cell>
-                    </Table.Row>
-                  );
-                })}
-              </Table.Body>
-            </Table.Content>
-          </Table.ScrollContainer>
-        </Table>
+        <DataTable
+          aria-label={t("title")}
+          columns={columns}
+          rowKey={(user) => user.id}
+          rows={household.users}
+        />
       </SettingsCard>
 
       <ConfirmModal

@@ -4,7 +4,7 @@ import { APIError } from "better-auth/api";
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { getPublisherClient } from "@norish/shared-server/valkey/client";
 
-import { valkeySecondaryStorage } from "./secondary-storage";
+import { consumeFixedWindow } from "./secondary-storage";
 
 export function apiKeyRateLimited(retryAfterSeconds: number): APIError {
   return new APIError(
@@ -20,14 +20,13 @@ export function apiKeyRateLimited(retryAfterSeconds: number): APIError {
  */
 export async function consumeApiKeyRequest(key: string): Promise<true> {
   const counter = `api-key-rate:${createHash("sha256").update(key).digest("base64url")}`;
-  const count = await valkeySecondaryStorage.increment(
+  const within = await consumeFixedWindow(
     counter,
-    SERVER_CONFIG.API_KEY_RATE_LIMIT_WINDOW
+    SERVER_CONFIG.API_KEY_RATE_LIMIT_WINDOW,
+    SERVER_CONFIG.API_KEY_RATE_LIMIT_MAX
   );
 
-  if (count <= SERVER_CONFIG.API_KEY_RATE_LIMIT_MAX) {
-    return true;
-  }
+  if (within) return true;
 
   const ttl = await (await getPublisherClient()).ttl(counter);
 

@@ -1,26 +1,32 @@
 // One merge per cached range for the realtime echo and the actor's own result, keyed by
 // item id and placed by date alone, so whichever lands second is a no-op.
 
+import type { QueryKey } from "@tanstack/react-query";
+
 import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
 import type { CalendarRealtime } from "@norish/shared/contracts/realtime/calendar";
 import type { PayloadOf } from "@norish/shared/contracts/realtime/catalogue";
 import type { PlannedItemWithRecipePayload } from "@norish/shared/contracts/zod";
 import type { CalendarRange } from "@norish/shared/lib/helpers";
+import { calendarInputOf } from "@norish/shared/lib/shared-plan";
 
-/** Where a moved item lands in its new slot: after its owner's plans there, as the server orders. */
+import { queryInputOf } from "../trpc/query-input";
+
+/** Whether two entries may be on one household's plan, so one's order moves the other's; an
+ * entry whose household is not known yet (an optimistic one) orders with any. */
+const samePlanAs = (a: Pick<PlannedItemFromQuery, "householdId">) => (b: PlannedItemFromQuery) =>
+  !a.householdId || !b.householdId || a.householdId === b.householdId;
+
+/** Where a moved item lands in its new slot: after the household's plans there, as the server orders. */
 export function moveTargetIndex(
   items: PlannedItemFromQuery[],
-  moved: Pick<PlannedItemFromQuery, "id" | "userId">,
+  moved: Pick<PlannedItemFromQuery, "id" | "householdId">,
   dayKey: string,
   slot: Slot
 ) {
-  return items.filter(
-    (item) =>
-      item.id !== moved.id &&
-      item.userId === moved.userId &&
-      item.date === dayKey &&
-      item.slot === slot
-  ).length;
+  return items
+    .filter(samePlanAs(moved))
+    .filter((item) => item.id !== moved.id && item.date === dayKey && item.slot === slot).length;
 }
 
 function isDateInRange(date: string, { startISO, endISO }: CalendarRange) {
@@ -42,6 +48,8 @@ function toPlannedItemFromPayload(
 ): PlannedItemFromQuery {
   return {
     id: item.id,
+    householdId: item.householdId,
+    joinedHouseholdId: item.joinedHouseholdId,
     userId: item.userId,
     date: item.date,
     slot: item.slot,
@@ -112,23 +120,10 @@ export function knownItemsInRange(
   return sortCalendarItems([...known.values()]);
 }
 
-/**
- * The range a `calendar.listItems` query key was made for, or null for a key
- * that is not one — the bare path prefix, or a key shaped differently.
- */
-export function calendarRangeOfQueryKey(queryKey: readonly unknown[]): CalendarRange | null {
-  const options = queryKey[1];
-
-  if (!options || typeof options !== "object" || !("input" in options)) return null;
-
-  const input = (options as { input?: unknown }).input;
-
-  if (!input || typeof input !== "object") return null;
-
-  const { startISO, endISO } = input as Partial<CalendarRange>;
-
-  return typeof startISO === "string" && typeof endISO === "string" ? { startISO, endISO } : null;
-}
+/** The range and plan a `calendar.listItems` query key was made for, or null for a key that is not
+ * one: the bare path prefix, or a key shaped differently. */
+export const calendarInputOfQueryKey = (queryKey: QueryKey) =>
+  calendarInputOf(queryInputOf(queryKey));
 
 /**
  * A move as one range sees it: `moved` leaves its slot and lands at `target.sortOrder`, one version up.
@@ -145,8 +140,10 @@ export function moveItemInRange(
   if (!keepsItem && !isDateInRange(moved.date, range)) return prev;
 
   const isSameSlot = moved.date === target.date && moved.slot === target.slot;
+  const onItsPlan = samePlanAs(moved);
   const shifted = prev.flatMap((item) => {
     if (item.id === moved.id) return [];
+    if (!onItsPlan(item)) return [item];
 
     if (item.date === target.date && item.slot === target.slot) {
       if (isSameSlot) {

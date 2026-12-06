@@ -4,6 +4,7 @@ import defaultIngredientWords from "@norish/config/ingredient-words.default.json
 import { foldName } from "@norish/shared/lib/fold-name";
 import { stripBracketed } from "@norish/shared/lib/helpers";
 import { catalogueLanguagesFor } from "@norish/shared/lib/ingredient-names";
+import { isHeadingText } from "@norish/shared/lib/ingredient-text";
 import { MEASURE_MAP_IDS } from "@norish/shared/lib/units";
 
 /**
@@ -668,4 +669,32 @@ export function sameFood(
   const keysOfA = new Set(keysOf(a));
 
   return keysOf(b).some((key) => keysOfA.has(key));
+}
+
+/** What may directly follow a size word: closing punctuation. A word that goes on is no size. */
+const AFTER_SIZE = /^[,.;:)]/;
+
+/**
+ * The size word a name starts with, as written, and the rest of the name: shown like a unit, never
+ * stored as one. `joined` says the rest follows with no space ("large, eggs"). Null for a heading,
+ * a first word that is no size ("largest", "large-ish", "large's"), or no rules yet.
+ */
+export function sizeOfLine(
+  name: string | null | undefined,
+  rules: Pick<SpellingRules, "sizes"> | null | undefined
+): { size: string; rest: string; joined: boolean } | null {
+  if (!rules || !name || isHeadingText(name)) return null;
+
+  const text = name.trimStart();
+  const size = /^[\p{L}\p{M}\p{N}]+/u.exec(text)?.[0];
+
+  if (!size || !rules.sizes.has(foldName(size))) return null;
+
+  const after = text.slice(size.length);
+  const rest = after.trimStart().trimEnd();
+  const joined = rest !== "" && rest.length === after.trimEnd().length;
+
+  if (joined && !AFTER_SIZE.test(rest)) return null;
+
+  return { size, rest, joined };
 }

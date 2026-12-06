@@ -4,7 +4,7 @@ import { useIntl } from "react-intl";
 
 import type { LibraryMatchDTO } from "@norish/shared/contracts";
 import { useAmountDisplayPreference, useUnitFormatter } from "@norish/shared-react/recipes";
-import { formatAmount } from "@norish/shared/lib/format-amount";
+import { formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
 
 import { matchLine } from "../utils/match-line";
 
@@ -16,7 +16,10 @@ export function MatchText({ match, search }: { match: LibraryMatchDTO; search: s
   // The amount and unit read as on the recipe page.
   const prefix =
     match.field === "ingredients"
-      ? [formatAmount(match.amount, mode, match.unit), formatUnitOnly(match.unit, match.amount)]
+      ? [
+          formatLineAmount(match.amount, match.amountMax, mode, match.unit),
+          formatUnitOnly(match.unit, pluralAmount(match)),
+        ]
           .filter(Boolean)
           .join(" ")
       : "";

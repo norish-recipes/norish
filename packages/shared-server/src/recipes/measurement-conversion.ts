@@ -10,7 +10,12 @@ import type { NutritionNode } from "@norish/db/repositories/ingredient-nutrition
 import type { FullRecipeDTO, MeasurementSystem } from "@norish/shared/contracts";
 import type { FoodMeasure } from "@norish/shared/lib/measurement-conversion";
 import { findNutritionLineage } from "@norish/db/repositories/ingredient-nutrition";
-import { convertMeasure, convertStepText } from "@norish/shared/lib/measurement-conversion";
+import { rangeTop } from "@norish/shared/lib/ingredient-line";
+import {
+  convertMeasure,
+  convertRange,
+  convertStepText,
+} from "@norish/shared/lib/measurement-conversion";
 
 import type { NutritionReader } from "../ingredients/nutrition/ingredient-nutrition";
 import { resolveIngredientNutrition } from "../ingredients/nutrition/ingredient-nutrition";
@@ -84,21 +89,26 @@ export async function convertRecipeMeasurements(
 
   return {
     ingredients: recipe.recipeIngredients.map((line) => {
-      const converted =
-        line.amount != null && line.unit
-          ? convertMeasure(
-              Number(line.amount),
-              line.unit,
-              target,
-              line.ingredientId ? foods.get(line.ingredientId) : null
-            )
+      const amount = line.amount == null ? null : Number(line.amount);
+      const amountMax = rangeTop(amount, line.amountMax);
+      const food = line.ingredientId ? foods.get(line.ingredientId) : null;
+      // A line with no upper amount converts as one amount and never gains one.
+      const range =
+        amount != null && amountMax != null && line.unit
+          ? convertRange(amount, amountMax, line.unit, target, food)
           : null;
+      const converted =
+        range ??
+        (amount != null && amountMax == null && line.unit
+          ? convertMeasure(amount, line.unit, target, food)
+          : null);
 
       return {
         ingredientId: null,
         ingredientName: line.ingredientName,
         order: line.order,
-        amount: converted ? converted.amount : line.amount == null ? null : Number(line.amount),
+        amount: converted ? converted.amount : amount,
+        amountMax: range ? range.amountMax : amountMax,
         unit: converted ? converted.unit : line.unit,
         systemUsed: target,
       };

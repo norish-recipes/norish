@@ -7,31 +7,13 @@
 
 import { z } from "zod";
 
-import type { FullRecipeDTO, RecipeDashboardDTO } from "@norish/shared/contracts";
+import type { FullRecipeDTO, RecipeConversion, RecipeDashboardDTO } from "@norish/shared/contracts";
 import type {
   RecipeEnrichmentKind,
   RecipeEnrichmentLifecycleEventDto,
 } from "@norish/shared/lib/recipe-enrichment";
-import { RecipeShareLifecycleEventSchema } from "@norish/shared/contracts/zod/recipe-shares";
 
 import { defineRealtimeCatalogue } from "./catalogue";
-
-export const recipeShareEventKinds = [
-  "created",
-  "updated",
-  "revoked",
-  "reactivated",
-  "deleted",
-] as const;
-
-export type RecipeShareEventKind = (typeof recipeShareEventKinds)[number];
-
-export const RecipeShareEventSchema = z.object({
-  kind: z.enum(recipeShareEventKinds),
-  share: RecipeShareLifecycleEventSchema,
-});
-
-export type RecipeShareEvent = z.infer<typeof RecipeShareEventSchema>;
 
 /** The `failed` reason of an import whose page is clearly not a recipe, which clients translate. */
 export const NOT_A_RECIPE_REASON = "This page doesn't look like a recipe.";
@@ -58,8 +40,6 @@ export const recipesRealtime = defineRealtimeCatalogue("recipe", {
       incomplete?: boolean;
     }>(),
   },
-  /** One event for every share lifecycle transition; `kind` says which. */
-  shareEvent: { scope: "policy", payload: RecipeShareEventSchema },
   // z.custom: FullRecipeDTO has no standalone zod schema yet.
   updated: {
     scope: "policy",
@@ -73,8 +53,16 @@ export const recipesRealtime = defineRealtimeCatalogue("recipe", {
   deleted: { scope: "policy", payload: z.object({ ids: z.array(z.string()) }) },
   /** The caller's delete found these recipes edited elsewhere, so they were kept. */
   deleteKept: { scope: "user", payload: z.object({ ids: z.array(z.string()) }) },
-  // z.custom: FullRecipeDTO has no standalone zod schema yet.
-  converted: { scope: "policy", payload: z.custom<{ recipe: FullRecipeDTO }>() },
+  /** A conversion settled: the recipe as it now is, and whether the conversion asked found it
+   * edited since (`stale`) and changed nothing. z.custom: FullRecipeDTO has no zod schema yet. */
+  converted: {
+    scope: "policy",
+    payload: z.custom<{
+      recipe: FullRecipeDTO;
+      conversion: RecipeConversion;
+      stale: boolean;
+    }>(),
+  },
   failed: {
     scope: "policy",
     payload: z.object({

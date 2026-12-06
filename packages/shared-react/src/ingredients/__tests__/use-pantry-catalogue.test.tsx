@@ -58,7 +58,7 @@ describe("usePantryCatalogue", () => {
   it("offers the matches once typing pauses, without the kept ones", async () => {
     const { result } = render("oli", new Set(["a"]));
 
-    expect(result.current).toEqual({ matches: [], searching: true });
+    expect(result.current).toEqual({ matches: [], searching: true, loading: true });
     await act(() => vi.advanceTimersByTimeAsync(300));
     await waitFor(() =>
       expect(result.current.matches.map((item) => item.name)).toEqual(["Olives"])
@@ -66,7 +66,7 @@ describe("usePantryCatalogue", () => {
     expect(result.current.searching).toBe(false);
   });
 
-  it("asks nothing for one character, and offers nothing for a text not yet asked", async () => {
+  it("asks nothing for one character, and offers nothing before a first answer", async () => {
     const { result, rerender } = render("o");
 
     await act(() => vi.advanceTimersByTimeAsync(300));
@@ -74,7 +74,22 @@ describe("usePantryCatalogue", () => {
     expect(result.current.searching).toBe(false);
 
     rerender({ text: "oli" });
-    expect(result.current).toEqual({ matches: [], searching: true });
+    expect(result.current).toEqual({ matches: [], searching: true, loading: true });
+  });
+
+  it("keeps the last answer's foods, without a skeleton, while the next text is read", async () => {
+    const { result, rerender } = render("oli");
+
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    await waitFor(() => expect(result.current.matches).toHaveLength(2));
+
+    rerender({ text: "oliv" });
+    expect(result.current.matches).toHaveLength(2);
+    expect(result.current.searching).toBe(true);
+    expect(result.current.loading).toBe(false);
+
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    await waitFor(() => expect(result.current.searching).toBe(false));
   });
 
   it("asks nothing offline", async () => {
@@ -83,6 +98,6 @@ describe("usePantryCatalogue", () => {
 
     await act(() => vi.advanceTimersByTimeAsync(300));
     expect(mocks.asked).toEqual([]);
-    expect(result.current).toEqual({ matches: [], searching: false });
+    expect(result.current).toEqual({ matches: [], searching: false, loading: false });
   });
 });

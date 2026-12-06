@@ -5,14 +5,12 @@ import React from "react";
 import { View } from "react-native";
 import { FiltersButton } from "@/components/filters-button";
 import { TabRootHeader } from "@/components/tab-root-header";
-import { useCategoryLabel } from "@/hooks/use-category-label";
 import { useSearchConfirmed } from "@/lib/search-session";
 import { useTabScroll } from "@/lib/use-tab-scroll";
 import { Stack } from "expo-router";
 import { useIntl } from "react-intl";
 
 import { useLibraryFilters } from "@norish/shared-react/recipes";
-import { hasSearchText } from "@norish/shared/lib/search-terms";
 
 import { Discover } from "../components/discover";
 import { SearchFailed, SearchNoResults, SearchOffline } from "../components/no-results";
@@ -26,10 +24,9 @@ import { useSearchResults } from "../hooks/use-search-results";
 import { useTypingSuggestions } from "../hooks/use-typing-suggestions";
 import { filterChips } from "../utils/search-chips";
 import { ALL_SCOPE, isScopeNarrowed } from "../utils/search-scope";
-import { noResultsVariant } from "../utils/search-state";
-import { narrowRows } from "../utils/search-suggestions";
+import { noResultsVariant, showsScope } from "../utils/search-state";
 
-/** Search: the field in the tab bar, its Search Scope while it has text, and Results once confirmed.
+/** Search: the field in the tab bar, its Search Scope while it is focused or has text, and Results once confirmed.
  * `Results` is the Recipes feature's card list, which the route file hands in. */
 export function SearchScreen({ Results }: { Results: ComponentType<RecipeResultsProps> }) {
   const intl = useIntl();
@@ -40,18 +37,13 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
   const chips = filterChips(filters);
   const setFilters = useLibraryFilters((state) => state.setFilters);
   const clearFilters = useLibraryFilters((state) => state.clearFilters);
-  const { list, view, loading } = useSearchResults({
+  const { list, view, loading, pending } = useSearchResults({
     text: field.text,
     confirmed,
     hasChips: chips.length > 0,
     focused: field.focused,
   });
   const typing = useTypingSuggestions(field.text, view === "typing");
-  const categoryLabel = useCategoryLabel();
-  const rows = narrowRows(
-    { suggestions: typing.narrow, locale: intl.locale, text: typing.asked, categoryLabel },
-    filters
-  );
   const narrowTo = useNarrowTo(field.narrowed);
   const chipCount = chips.length;
   const funnel: HeaderItem = {
@@ -111,13 +103,15 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
           header={
             <View className="pt-2">
               <ChipRow chips={chips} />
-              {view === "results" && !loading ? <RecipeCount count={list.total} /> : null}
+              {view === "results" && !loading && !pending ? (
+                <RecipeCount count={list.total} />
+              ) : null}
             </View>
           }
           isFetchingNextPage={list.isFetchingNextPage}
           isLoading={loading}
           matches={{ byId: list.matches, search: filters.rawInput.trim() }}
-          noResults={noResults}
+          noResults={pending ? <View /> : noResults}
           recipes={list.recipes}
           scroll={scroll}
           testID="search-results"
@@ -126,22 +120,25 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
       ) : view === "typing" ? (
         <TypingSuggestions
           loading={typing.loading}
-          narrowRows={rows}
+          narrowRows={typing.narrowRows}
           recipes={typing.recipes}
+          scroll={scroll}
           searchWords={typing.asked}
           text={field.text}
           onConfirm={field.confirm}
+          onFill={field.edit}
           onNarrow={narrowTo}
         />
       ) : (
         <Discover
           focused={field.focused}
+          scroll={scroll}
           onEdit={field.edit}
           onPicked={field.blur}
           onRun={field.run}
         />
       )}
-      {hasSearchText(field.text) ? <ScopeRow /> : null}
+      <ScopeRow visible={showsScope(field.focused, field.text)} />
     </>
   );
 }

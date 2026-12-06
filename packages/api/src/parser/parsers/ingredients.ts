@@ -8,18 +8,10 @@ import { decode } from "html-entities";
 
 import type { UnitsMap } from "@norish/shared-server/config/server-config-loader";
 import type { MeasurementSystem } from "@norish/shared/contracts/dto/recipe";
-import { inferSystemUsedFromParsed } from "@norish/shared/lib/determine-recipe-system";
-import { parseIngredientWithDefaults } from "@norish/shared/lib/helpers";
-import { normalizeUnit } from "@norish/shared/lib/unit-localization";
+import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
+import { parseIngredientLines, recipeIngredientOf } from "@norish/shared/lib/ingredient-line";
 
-export interface ParsedIngredient {
-  ingredientId: null;
-  ingredientName: string;
-  amount: number | null;
-  unit: string | null;
-  systemUsed: MeasurementSystem;
-  order: number;
-}
+export type ParsedIngredient = ReturnType<typeof recipeIngredientOf>;
 
 export interface IngredientParseResult {
   ingredients: ParsedIngredient[];
@@ -34,22 +26,6 @@ function ingredientEntryText(entry: unknown): string {
   if (typeof text === "string") return text;
 
   return typeof name === "string" ? name : "";
-}
-
-/**
- * A source's own heading line ("For the sauce:", "## SAUCE") in Norish's "# " form. A flagged line
- * with a colon or comma before its end still names a food ("For serving: ice cream").
- */
-export function headingOrName({
-  description,
-  isGroupHeader,
-  quantity,
-}: ReturnType<typeof parseIngredientWithDefaults>[number]): string {
-  const isHeading =
-    description.startsWith("#") ||
-    (isGroupHeader && quantity == null && !/[:,]./.test(description));
-
-  return isHeading ? `# ${description.replace(/^#+/, "").replace(/:$/, "").trim()}` : description;
 }
 
 /**
@@ -85,17 +61,12 @@ export function parseIngredients(
   const ingSource = json.recipeIngredient ?? json.ingredients;
   const rawIngredients = normalizeIngredientSource(ingSource);
 
-  const parsed = parseIngredientWithDefaults(rawIngredients, units);
-  const systemUsed = inferSystemUsedFromParsed(parsed);
+  const lines = parseIngredientLines(rawIngredients, units);
+  const systemUsed = inferSystemUsed(lines);
 
-  const ingredients: ParsedIngredient[] = parsed.map((ing, i) => ({
-    ingredientId: null,
-    ingredientName: headingOrName(ing),
-    amount: ing.quantity != null ? ing.quantity : null,
-    unit: normalizeUnit(ing.unitOfMeasure ?? "", units),
-    systemUsed,
-    order: i,
-  }));
+  const ingredients: ParsedIngredient[] = lines.map((line, i) =>
+    recipeIngredientOf(line, systemUsed, i)
+  );
 
   return { ingredients, systemUsed };
 }

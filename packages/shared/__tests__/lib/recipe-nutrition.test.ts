@@ -20,7 +20,9 @@ import {
   bracketedGrams,
   lineKey,
   nutritionLinesOf,
+  rekeyedShares,
   seasoningPhrases,
+  sharesCopied,
   suppliesNutrition,
   withStatedExtras,
   workedOutSources,
@@ -257,17 +259,19 @@ describe("workOutNutrition", () => {
     expect(workOut([line(1, null, "onion", "(200 g) onion")]).counted[0]!.grams).toBe(150);
   });
 
-  it("reads a unit an older import left at the start of a unitless line's text", () => {
+  it("reads a unitless line in pieces, whatever its text opens with", () => {
+    // The 0.28 boot upgrade moved a unit older imports left in the text to the line's unit.
     const worked = workOut([
       line(150, null, "rice", "GR rice"),
       line(150, "", "rice", "gram rice"),
-      line(2, null, "flour", "TBSP flour"),
-      // A count or a container there is the food's words, and the line counts pieces.
       line(2, null, "onion", "stuks onion"),
     ]);
 
-    expect(worked.counted.map((counted) => counted.grams)).toEqual([150, 150, 300]);
-    expect(worked.leftOut.map((named) => named.reason)).toEqual(["no-spoon-weight"]);
+    expect(worked.counted.map((counted) => counted.grams)).toEqual([300]);
+    expect(worked.leftOut.map((named) => named.reason)).toEqual([
+      "no-piece-weight",
+      "no-piece-weight",
+    ]);
   });
 
   it("counts a size word stored as the unit as one piece", () => {
@@ -507,7 +511,7 @@ describe("a recipe's lines and supplied numbers", () => {
   };
 
   it("works out from the recipe's own measurement system, without its headings", () => {
-    expect(nutritionLinesOf(recipe)).toEqual([
+    expect(nutritionLinesOf(recipe, {})).toEqual([
       { id: "b", name: "200 g onion", amount: 200, unit: "gram", ingredientId: "onion" },
     ]);
   });
@@ -526,11 +530,14 @@ describe("a recipe's lines and supplied numbers", () => {
       unit: "gram",
       systemUsed: "metric",
     });
-    const lines = nutritionLinesOf({
-      ...recipe,
-      servings: 1,
-      recipeIngredients: [joined("alternatives", "d"), joined("together", "e")],
-    });
+    const lines = nutritionLinesOf(
+      {
+        ...recipe,
+        servings: 1,
+        recipeIngredients: [joined("alternatives", "d"), joined("together", "e")],
+      },
+      {}
+    );
 
     expect(lines).toEqual([
       { id: "d", name: "rice", amount: 100, unit: "gram", ingredientId: "rice" },
@@ -541,6 +548,84 @@ describe("a recipe's lines and supplied numbers", () => {
       workOutNutrition({ lines, servings: 1, nutrition: NUTRITION, seasoning: [] }).perServing
         ?.calories
     ).toBe(350 + 350 + 40);
+  });
+
+  it("finds the model's share of a line read through the reader's catalogue as the line was stored", () => {
+    const stored = {
+      ...recipe,
+      servings: 1,
+      recipeIngredients: [
+        {
+          id: "f",
+          ingredientName: "brandy",
+          ingredientId: "their-brandy",
+          amount: 50,
+          unit: "milliliter",
+          systemUsed: "metric",
+        },
+      ],
+    };
+    const [asStored] = nutritionLinesOf(stored, {});
+    const lines = nutritionLinesOf(stored, {
+      f: { ingredientId: "mine", joined: null, foods: [{ ingredientId: "mine", name: "brandy" }] },
+    });
+    const result = workOutNutrition({
+      lines,
+      servings: 1,
+      nutrition: NUTRITION,
+      seasoning: [],
+      estimate: {
+        lines: [{ key: lineKey(asStored!), calories: 10, fat: 0, carbs: 0, protein: 0 }],
+      },
+    });
+
+    // The reader's food decides the numbers (it has none); the stored line finds the share.
+    expect(lines.map((one) => one.ingredientId)).toEqual(["mine"]);
+    expect(result.leftOut).toMatchObject([{ name: "brandy", estimatedByAI: true }]);
+    expect(nutritionLinesOf(stored, undefined)).toBeUndefined();
+  });
+
+  it("keeps both stored shares of two foods the reader's catalogue reads as one", () => {
+    const stored = {
+      ...recipe,
+      servings: 1,
+      recipeIngredients: [
+        {
+          id: "g",
+          ingredientName: "sjalot en ui",
+          ingredientId: "their-shallot",
+          joined: "together" as const,
+          foods: [
+            { ingredientId: "their-shallot", name: "sjalot" },
+            { ingredientId: "their-onion", name: "ui" },
+          ],
+          amount: 50,
+          unit: "gram",
+          systemUsed: "metric",
+        },
+      ],
+    };
+    const shares = nutritionLinesOf(stored, {}).map((one) => ({
+      key: lineKey(one),
+      calories: 10,
+      fat: 0,
+      carbs: 0,
+      protein: 0,
+    }));
+    const lines = nutritionLinesOf(stored, {
+      g: { ingredientId: "mine", joined: null, foods: [{ ingredientId: "mine", name: "ui" }] },
+    });
+    const result = workOutNutrition({
+      lines,
+      servings: 1,
+      nutrition: NUTRITION,
+      seasoning: [],
+      estimate: { lines: shares },
+    });
+
+    expect(lines.map((one) => one.ingredientId)).toEqual(["mine"]);
+    expect(result.leftOut).toMatchObject([{ name: "sjalot en ui", estimatedByAI: true }]);
+    expect(result.perServing?.calories).toBe(20);
   });
 
   it("takes any value the recipe supplies as the whole group, and works nothing out beside it", () => {
@@ -648,5 +733,141 @@ describe("withStatedExtras", () => {
       nutritionExtras: { fiber: 9 },
       extrasCoverage: { fiber: 1 },
     });
+  });
+});
+
+describe("rekeyedShares", () => {
+  it("keys a share again for its line's new food, and leaves a line keyed by text", () => {
+    const moved = lineKey({ name: "soja", amount: 2, unit: "tbsp", ingredientId: "old" });
+    const kept = lineKey({ name: "salt", amount: null, unit: null, ingredientId: "other" });
+    const byText = lineKey({ name: "mystery", amount: 1, unit: null, ingredientId: null });
+    const shares = [moved, kept, byText].map((key) => ({
+      key,
+      calories: 1,
+      fat: 0,
+      carbs: 0,
+      protein: 0,
+    }));
+    const share = (key: string) => ({ key, calories: 1, fat: 0, carbs: 0, protein: 0 });
+
+    expect(rekeyedShares(shares, new Map([["old", "new"]]))).toEqual([
+      share(lineKey({ name: "soja", amount: 2, unit: "tbsp", ingredientId: "new" })),
+      share(kept),
+      share(byText),
+    ]);
+    expect(rekeyedShares(shares, new Map([["absent", "new"]]))).toBeNull();
+  });
+
+  it("adds up two shares whose keys become one", () => {
+    const key = (ingredientId: string) =>
+      lineKey({ name: "soja", amount: 2, unit: "tbsp", ingredientId });
+    const shares = [
+      { key: key("a"), calories: 10, fat: 1, carbs: 2, protein: 3, extras: { fiber: 1 } },
+      { key: key("b"), calories: 5, fat: 1, carbs: 0, protein: 1, extras: { fiber: 2, salt: 1 } },
+    ];
+
+    expect(rekeyedShares(shares, new Map([["a", "b"]]))).toEqual([
+      {
+        key: key("b"),
+        combined: true,
+        calories: 15,
+        fat: 2,
+        carbs: 2,
+        protein: 4,
+        extras: { fiber: 3, salt: 1 },
+      },
+    ]);
+  });
+});
+
+describe("sharesCopied", () => {
+  const share = (key: string, calories = 10, combined?: boolean) => ({
+    key,
+    calories,
+    fat: 1,
+    carbs: 1,
+    protein: 1,
+    ...(combined ? { combined: true } : {}),
+  });
+  const key = (ingredientId: string, amount: number | null, unit: string | null) =>
+    lineKey({ name: "", amount, unit, ingredientId });
+
+  it("copies only a non-combined share of a single-food line whose unit changed", () => {
+    const oldKey = key("a", 1, null);
+    const newKey = key("a", 1, "tablespoon");
+
+    expect(
+      sharesCopied([share(oldKey)], [{ from: [oldKey], to: [newKey], singleFood: true }], new Set())
+    ).toEqual([share(newKey)]);
+
+    // Combined share is never copied.
+    expect(
+      sharesCopied(
+        [share(oldKey, 10, true)],
+        [
+          { from: [oldKey], to: [newKey], singleFood: true },
+          { from: [oldKey], to: [key("a", 1, "teaspoon")], singleFood: true },
+        ],
+        new Set()
+      )
+    ).toEqual([]);
+
+    // Non-single-food line (0 foods or multi-food) never copies.
+    expect(
+      sharesCopied(
+        [share(oldKey)],
+        [{ from: [oldKey], to: [newKey], singleFood: false }],
+        new Set()
+      )
+    ).toEqual([]);
+
+    // Food changed or amount changed never copies.
+    expect(
+      sharesCopied(
+        [share(oldKey)],
+        [{ from: [oldKey], to: [key("b", 1, "tablespoon")], singleFood: true }],
+        new Set()
+      )
+    ).toEqual([]);
+    expect(
+      sharesCopied(
+        [share(oldKey)],
+        [{ from: [oldKey], to: [key("a", 2, "tablespoon")], singleFood: true }],
+        new Set()
+      )
+    ).toEqual([]);
+  });
+
+  it("never copies on [A, B] -> [B, C] and keeps held or existing target shares", () => {
+    const kA = key("a", 1, "tablespoon");
+    const kB = key("b", 1, "tablespoon");
+    const kC = key("c", 1, "tablespoon");
+
+    expect(
+      sharesCopied(
+        [share(kA, 10), share(kB, 20)],
+        [{ from: [kA, kB], to: [kB, kC], singleFood: false }],
+        new Set()
+      )
+    ).toEqual([share(kB, 20)]);
+
+    const oldKey = key("a", 1, null);
+    const newKey = key("a", 1, "tablespoon");
+
+    expect(
+      sharesCopied(
+        [share(oldKey, 10)],
+        [{ from: [oldKey], to: [newKey], singleFood: true }],
+        new Set([oldKey])
+      )
+    ).toEqual([share(oldKey, 10), share(newKey, 10)]);
+
+    expect(
+      sharesCopied(
+        [share(oldKey, 10), share(newKey, 99)],
+        [{ from: [oldKey], to: [newKey], singleFood: true }],
+        new Set()
+      )
+    ).toEqual([share(newKey, 99)]);
   });
 });

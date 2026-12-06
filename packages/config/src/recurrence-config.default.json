@@ -1082,6 +1082,70 @@
           "rule": "year"
         }
       ]
+    },
+    "cs": {
+      "everyWords": ["každá", "každé", "každou", "každých", "každý", "co"],
+      "otherWords": ["druhý", "druhá", "druhé", "druhou"],
+      "onWords": ["v", "ve", "na"],
+      "numberWords": {
+        "jeden": 1,
+        "jednu": 1,
+        "dva": 2,
+        "dvě": 2,
+        "tři": 3,
+        "čtyři": 4,
+        "pět": 5,
+        "šest": 6,
+        "sedm": 7,
+        "osm": 8,
+        "devět": 9,
+        "deset": 10
+      },
+      "unitWords": {
+        "day": ["den", "dny", "dní", "dnů"],
+        "week": ["týden", "týdny", "týdnů"],
+        "month": ["měsíc", "měsíce", "měsíců"],
+        "year": ["rok", "roky", "let"]
+      },
+      "weekdayWords": {
+        "neděle": 0,
+        "neděli": 0,
+        "pondělí": 1,
+        "úterý": 2,
+        "středa": 3,
+        "středu": 3,
+        "čtvrtek": 4,
+        "pátek": 5,
+        "sobota": 6,
+        "sobotu": 6
+      },
+      "intervalHints": [
+        {
+          "phrases": ["jednou denně", "denně"],
+          "interval": 1,
+          "rule": "day"
+        },
+        {
+          "phrases": ["jednou týdně", "týdně"],
+          "interval": 1,
+          "rule": "week"
+        },
+        {
+          "phrases": ["jednou měsíčně", "měsíčně"],
+          "interval": 1,
+          "rule": "month"
+        },
+        {
+          "phrases": ["jednou ročně", "ročně"],
+          "interval": 1,
+          "rule": "year"
+        },
+        {
+          "phrases": ["obden"],
+          "interval": 2,
+          "rule": "day"
+        }
+      ]
     }
   }
 }

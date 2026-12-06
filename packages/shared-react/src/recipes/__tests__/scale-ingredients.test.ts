@@ -25,4 +25,18 @@ describe("scaleIngredients", () => {
   it("keeps a line without an amount as it is", () => {
     expect(scaleIngredients(lines, 2, 4)[1]).toBe(lines[1]);
   });
+
+  it("scales both ends of a range, and leaves a line without one without one", () => {
+    const ranged = [
+      { id: "oil", amount: 1, amountMax: 2 },
+      { id: "flour", amount: 100, amountMax: null },
+      { id: "eggs", amount: 2 },
+    ];
+
+    expect(scaleIngredients(ranged, 2, 3)).toEqual([
+      { id: "oil", amount: 1.5, amountMax: 3 },
+      { id: "flour", amount: 150, amountMax: null },
+      { id: "eggs", amount: 3 },
+    ]);
+  });
 });

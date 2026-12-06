@@ -1,0 +1,161 @@
+diff --git a/apps/landing/app/page.tsx b/apps/landing/app/page.tsx
+index 766bd3189..4c6707f95 100644
+--- a/apps/landing/app/page.tsx
++++ b/apps/landing/app/page.tsx
+@@ -1,6 +1,7 @@
+ import { ScrollEffects } from "@/components/scroll-effects";
+ import { Features } from "@/components/sections/features";
+ import { Hero } from "@/components/sections/hero";
++import { IPhone } from "@/components/sections/iphone";
+ import { Nora } from "@/components/sections/nora";
+ import { SelfHost } from "@/components/sections/self-host";
+ import { Sources } from "@/components/sections/sources";
+@@ -15,6 +16,7 @@ export default function HomePage() {
+         <Hero />
+         <Sources />
+         <Features />
++        <IPhone />
+         <Nora />
+         <SelfHost />
+       </main>
+diff --git a/apps/landing/components/button.ts b/apps/landing/components/button.ts
+index 4526dff80..68b7b2286 100644
+--- a/apps/landing/components/button.ts
++++ b/apps/landing/components/button.ts
+@@ -5,6 +5,8 @@ const base =
+ export const button = {
+   primary: `${base} bg-accent text-accent-foreground hover:bg-accent-deep`,
+   secondary: `${base} bg-surface text-foreground ring-border hover:bg-surface-secondary ring-1`,
++  /** The TestFlight badge: ink on the page, inverted in the dark theme. */
++  badge: `${base} gap-2.5 bg-foreground pr-6 pl-4.5 text-background hover:bg-foreground/85 [&>svg]:size-6`,
+   /** On the green self-host band. */
+   onAccent: `${base} bg-paper text-accent hover:bg-paper/85`,
+   onAccentQuiet: `${base} bg-accent-deep text-accent-foreground hover:bg-foreground hover:text-background`,
+diff --git a/apps/landing/components/sections/hero.tsx b/apps/landing/components/sections/hero.tsx
+index 9732c800d..e456d0fe4 100644
+--- a/apps/landing/components/sections/hero.tsx
++++ b/apps/landing/components/sections/hero.tsx
+@@ -1,5 +1,5 @@
+ import { links } from "@/lib/css-tokens";
+-import { BookOpenIcon, CommandLineIcon } from "@heroicons/react/24/outline";
++import { DevicePhoneMobileIcon, PlayIcon } from "@heroicons/react/24/outline";
+ 
+ import { button } from "../button";
+ import { Shot } from "../shot";
+@@ -15,13 +15,16 @@ export function Hero() {
+         One recipe app for the whole household to enjoy.
+       </p>
+       <div className="hero-in flex flex-wrap justify-center gap-3 [--delay:240ms]">
+-        <a className={button.primary} href="#self-host">
+-          <CommandLineIcon />
+-          Self-host it
++        <a className={button.primary} href={links.demo}>
++          <PlayIcon />
++          Try the demo
+         </a>
+-        <a className={button.secondary} href={links.docs}>
+-          <BookOpenIcon />
+-          Read the docs
++        <a className={button.badge} href={links.testflight}>
++          <DevicePhoneMobileIcon />
++          <span className="flex flex-col items-start leading-tight">
++            <span className="text-[0.6875rem] font-medium opacity-80">Join the beta on</span>
++            <span className="text-[1.0625rem]">TestFlight</span>
++          </span>
+         </a>
+       </div>
+ 
+diff --git a/apps/landing/components/sections/iphone.tsx b/apps/landing/components/sections/iphone.tsx
+new file mode 100644
+index 000000000..ca03998b1
+--- /dev/null
++++ b/apps/landing/components/sections/iphone.tsx
+@@ -0,0 +1,74 @@
++import type { CSSProperties, ReactNode } from "react";
++import { links } from "@/lib/css-tokens";
++import { DevicePhoneMobileIcon } from "@heroicons/react/24/outline";
++
++import { button } from "../button";
++import { Shot } from "../shot";
++
++const steps: ReactNode[] = [
++  "Install TestFlight from the App Store",
++  "Open the invite on your iPhone",
++  <>
++    Enter <strong className="font-semibold">demo.norish.dev</strong>, or your own server
++  </>,
++];
++
++/** The iPhone beta: how to join it on TestFlight and point it at the demo. */
++export function IPhone() {
++  return (
++    <section
++      className="mx-auto flex max-w-6xl scroll-mt-24 flex-wrap items-center gap-16 px-4 pb-28 sm:px-10"
++      id="iphone"
++    >
++      <div className="reveal reveal-left tint-green flex h-[37.5rem] min-w-0 flex-1 basis-[22rem] items-end justify-center overflow-hidden rounded-[2rem]">
++        <Shot
++          alt="The Norish iPhone app on the Steak Bowls recipe"
++          base="recipe-mobile"
++          className="phone h-[32.5rem] w-[18.75rem] rounded-b-none border-b-0 object-cover object-top"
++          sizes="19rem"
++        />
++      </div>
++
++      <div className="reveal flex min-w-0 flex-1 basis-[26rem] flex-col gap-5">
++        <h2 className="text-[clamp(2.5rem,5vw,3.5rem)] leading-[1.02] font-semibold tracking-[-0.022em]">
++          Norish on <span className="text-accent-text">your iPhone.</span>
++        </h2>
++        <p className="text-muted max-w-[40ch] text-lg text-pretty">
++          The iPhone app is in beta. Join on TestFlight, then connect it to the demo or to your own
++          server.
++        </p>
++        <ol className="mt-2 flex flex-col gap-3.5">
++          {steps.map((step, index) => (
++            <li
++              key={index}
++              className="reveal reveal-pop flex items-center gap-3.5 text-[1.0625rem]"
++              style={{ "--delay": `${index * 90}ms` } as CSSProperties}
++            >
++              <span className="bg-accent text-accent-foreground grid size-8 shrink-0 place-items-center rounded-full text-[0.9375rem] font-semibold">
++                {index + 1}
++              </span>
++              <span>{step}</span>
++            </li>
++          ))}
++        </ol>
++        <div className="mt-3 flex flex-wrap items-center gap-6">
++          <a className={button.primary} href={links.testflight}>
++            <DevicePhoneMobileIcon />
++            Join the beta
++          </a>
++          <div className="bg-surface ring-border flex items-center pointer-coarse:hidden gap-3.5 rounded-[1.25rem] py-2.5 pr-4.5 pl-2.5 ring-1">
++            {/* Phones and tablets get the button only; the QR is for scanning from a computer. */}
++            {/* ponytail: placeholder until the TestFlight link exists to encode */}
++            <div className="border-border text-muted grid size-21 place-items-center rounded-xl border-2 border-dashed text-xs font-semibold">
++              QR
++            </div>
++            <span className="flex flex-col gap-0.5">
++              <strong className="text-[0.9375rem] font-semibold">On a computer?</strong>
++              <span className="text-muted text-sm">Scan it with your iPhone camera</span>
++            </span>
++          </div>
++        </div>
++      </div>
++    </section>
++  );
++}
+diff --git a/apps/landing/lib/css-tokens.ts b/apps/landing/lib/css-tokens.ts
+index eb28a5c1d..e438b588f 100644
+--- a/apps/landing/lib/css-tokens.ts
++++ b/apps/landing/lib/css-tokens.ts
+@@ -2,6 +2,9 @@
+ export const links = {
+   github: "https://github.com/norish-recipes/norish",
+   docs: "https://docs.norish.dev",
++  demo: "https://demo.norish.dev",
++  // ponytail: placeholder until the public TestFlight link exists (ticket 14)
++  testflight: "#iphone",
+   selfHost: "https://docs.norish.dev/quick-start",
+   keyGen: "https://docs.norish.dev/quick-start",
+   dockerHub: "https://hub.docker.com/r/norishapp/norish",

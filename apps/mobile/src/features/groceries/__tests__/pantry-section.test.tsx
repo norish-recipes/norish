@@ -91,6 +91,7 @@ vi.mock("@norish/shared-react/ingredients", () => ({
   useIngredientIcons: () => undefined,
 }));
 vi.mock("@norish/shared-react/groceries", () => ({
+  isUnsyncedPantryItem: () => false,
   useOnTheList: () => [],
   usePantryField: () => ({
     draft: "",
@@ -99,7 +100,7 @@ vi.mock("@norish/shared-react/groceries", () => ({
     canAdd: false,
     keep: vi.fn(),
   }),
-  usePutOnTheList: () => vi.fn(),
+  usePutOnTheList: () => ({ put: vi.fn() }),
   usePantryQuery: () => pantry,
   usePantrySuggestions: () => ({ suggestions: [] }),
 }));

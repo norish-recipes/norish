@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   NORISH_ARCHIVE_FORMAT,
   NORISH_ARCHIVE_FORMAT_VERSION,
+  NORISH_ARCHIVE_LINE_FORMAT,
+  NorishManifestSchema,
 } from "@norish/shared-server/archive/norish-format";
 
 // @vitest-environment node
@@ -18,10 +20,16 @@ vi.mock("@norish/shared-server/media/storage", () => ({
   saveVideoBytes: mockSaveVideoBytes,
 }));
 
+// An older release's lines are read with the units map.
+vi.mock("@norish/db/repositories/units", async () => ({
+  getUnits: vi.fn(async () => (await import("@norish/config/units.default.json")).default),
+}));
+
 const {
   assertSupportedNorishFormatVersion,
   countNorishRecipes,
   extractNorishRecipes,
+  hasOlderLines,
   isNorishArchive,
   parseNorishRecipeToDTO,
   readNorishManifest,
@@ -205,6 +213,61 @@ describe("norish recipe extraction", () => {
   });
 });
 
+describe("an archive from an older release", () => {
+  it("is one whose manifest has no line format", () => {
+    expect(hasOlderLines(NorishManifestSchema.parse(buildManifest()))).toBe(true);
+    expect(
+      hasOlderLines(
+        NorishManifestSchema.parse(buildManifest({ lineFormat: NORISH_ARCHIVE_LINE_FORMAT }))
+      )
+    ).toBe(false);
+  });
+
+  it("imports 1 | – | EL Austernsauce as 1 tablespoon Austernsauce, an old id as today's", async () => {
+    const line = (
+      amount: number | null,
+      unit: string | null,
+      ingredientName: string,
+      order: number
+    ) => ({
+      ingredientId: null,
+      ingredientName,
+      amount,
+      unit,
+      systemUsed: "metric",
+      order,
+    });
+    const json = buildArchiveRecipeJson({
+      recipeIngredients: [
+        line(1, null, "EL Austernsauce", 0),
+        line(2, "el", "Öl", 1),
+        line(2, null, "m.-große Knoblauchzehe(n)", 2),
+      ],
+    });
+    const read = async (olderLines: boolean) =>
+      (
+        await parseNorishRecipeToDTO(json, RECIPE_ID, new Map(), null, [], true, olderLines)
+      ).dto.recipeIngredients.map(({ amount, amountMax, unit, ingredientName }) => ({
+        amount,
+        amountMax: amountMax ?? null,
+        unit,
+        ingredientName,
+      }));
+
+    expect(await read(true)).toEqual([
+      { amount: 1, amountMax: null, unit: "tablespoon", ingredientName: "Austernsauce" },
+      { amount: 2, amountMax: null, unit: "tablespoon", ingredientName: "Öl" },
+      { amount: 2, amountMax: null, unit: null, ingredientName: "m.-große Knoblauchzehe(n)" },
+    ]);
+    expect((await read(false))[0]).toEqual({
+      amount: 1,
+      amountMax: null,
+      unit: null,
+      ingredientName: "EL Austernsauce",
+    });
+  });
+});
+
 describe("parseNorishRecipeToDTO", () => {
   beforeEach(() => {
     mockSaveImageBytes.mockResolvedValue(`/recipes/${RECIPE_ID}/saved-image.jpg`);
@@ -308,6 +371,16 @@ describe("parseNorishRecipeToDTO", () => {
 
     expect(dto.name).toBe("Archived Soup");
     expect(dto).not.toHaveProperty("futureField");
+  });
+
+  it("keeps the known extra nutrients of a newer archive and drops the rest", async () => {
+    const { dto } = await parseNorishRecipeToDTO(
+      buildArchiveRecipeJson({ nutritionExtras: { sodium: 500, vitaminD: 15 } }),
+      RECIPE_ID,
+      cuisineLookup
+    );
+
+    expect(dto.nutritionExtras).toEqual({ sodium: 500 });
   });
 
   it("throws a clear error for an entry that fails the schema", async () => {

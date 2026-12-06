@@ -10,15 +10,17 @@ In **Groceries**, use **View mode** to group the list **By Store** or **By Recip
 
 ## Add ingredients for planned meals {#add-ingredients-to-groceries}
 
-Planning a recipe opens the groceries panel by default. It lists foods from
-your [pantry](#pantry) separately. To add the ingredients automatically
+Planning a recipe opens the groceries panel by default. To add the ingredients automatically
 or skip the panel, change **After planning a recipe** in account preferences.
 
 ## Pantry
 
-Norish leaves foods marked **In your pantry** off the list when you add a
-recipe. Use the box icon to add a food to the pantry. You can still add it
-to your list by hand.
+Norish leaves foods in the Pantry off the grocery list when you add a recipe.
+
+![Pantry food panel on web](/img/screenshots/pantry-panel-web.png)
+![Pantry food sheet on iPhone](/img/screenshots/pantry-sheet-iphone.png)
+
+Use the cart button on a food in the Pantry to add it to groceries.
 
 Use **Ingredients at home** to find recipes you have most of the ingredients for.
 
@@ -32,7 +34,7 @@ order.
 
 Drag a grocery to another store or aisle, or set its **Aisle** when you edit it.
 Norish remembers the aisle for that ingredient at that store. Deleting an aisle
-leaves its groceries on the list without an aisle.
+leaves its groceries at the store it belongs to.
 
 ## Prices
 
@@ -42,11 +44,7 @@ In **Manage Stores**, paste the shop's homepage or a search page into
 
 ![A shop link and the search address derived from it](/img/screenshots/groceries-store-link.png)
 
-Open a grocery to choose a product. Norish suggests a pack count. For example,
-700 g of flour needs two 500 g packs. Use **Amount to buy** to change the count
-or **Unlink product** to remove the price. The store total covers unchecked items.
-
-## Clear the list
+## Clearing your groceries
 
 Choose **Clear list** from the list menu to empty the list. To empty just
 one Store or recipe group, use **Clear all** in that heading's menu.

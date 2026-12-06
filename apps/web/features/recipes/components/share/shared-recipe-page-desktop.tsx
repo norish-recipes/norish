@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { ReadonlyNutritionCard } from "@/features/recipes/components/read-only/readonly-nutrition";
 import {
   ReadonlyRecipeMedia,
@@ -14,12 +15,13 @@ import { ShareRecipeControls } from "./share-recipe-controls";
 import { ShareRecipeIngredients } from "./share-recipe-ingredients";
 import { ShareRecipeSteps } from "./share-recipe-steps";
 
-export function SharedRecipePageDesktop() {
+/** `actions` floats at the column's bottom end. */
+export function SharedRecipePageDesktop({ actions }: { actions: ReactNode }) {
   const t = useTranslations("recipes.detail");
   const recipe = useSharedRecipe();
 
   return (
-    <div className="hidden flex-col space-y-6 px-6 pt-6 pb-10 md:flex">
+    <div className="hidden flex-1 flex-col space-y-6 px-6 pt-6 pb-10 md:flex">
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
         <div className="flex flex-col gap-6 md:col-span-1 lg:col-span-2">
           <Card className="bg-surface rounded-2xl shadow-md">
@@ -67,6 +69,7 @@ export function SharedRecipePageDesktop() {
           </Card>
         </div>
       </div>
+      {actions}
     </div>
   );
 }

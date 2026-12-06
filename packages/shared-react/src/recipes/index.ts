@@ -11,7 +11,12 @@ export { useRecipeImages } from "./use-recipe-images";
 export { useRecipeIngredients } from "./use-recipe-ingredients";
 export { useHeldReads, useHeldRecipeName } from "./use-held-reads";
 export { usePrefetchRecipe } from "./use-prefetch-recipe";
-export { useRecipeQuery } from "./use-recipe-query";
+export {
+  recipeReadState,
+  useMayUseRecipe,
+  useRecipeQuery,
+  type RecipeReadState,
+} from "./use-recipe-query";
 export { useRecipeSubscription } from "./use-recipe-subscription";
 export { useRecipeVideos } from "./use-recipe-videos";
 export { useFavoritesMutation } from "./use-favorites-mutation";
@@ -23,6 +28,7 @@ export { useLibraryQuery } from "./use-library-query";
 export { useLibraryDiscover } from "./use-library-discover";
 export { useLibrarySuggestions } from "./use-library-suggestions";
 export {
+  useAppliedLibraryFilters,
   useCookbookList,
   useLibraryCards,
   useLibraryList,
@@ -38,22 +44,34 @@ export type { ImportOptions, ImportSettled } from "./use-import-mutations";
 export { useImportMutations } from "./use-import-mutations";
 export { isPasteTooLong, useImportRecipe } from "./use-import-recipe";
 export { useRecipeMutationErrorToast } from "./use-recipe-mutation-error-toast";
-export { useRecipesMutations, type RecipesMutationsResult } from "./use-recipes-mutations";
+export {
+  RecipeChangedElsewhereError,
+  useRecipesMutations,
+  type RecipesMutationsResult,
+  type SaveCallbacks,
+} from "./use-recipes-mutations";
 export { useRecipesQuery } from "./use-recipes-query";
 export {
   useRecipeListSubscription,
   useRecipeOutcomesSubscription,
 } from "./use-recipes-subscription";
-export { useRecipeShareMutations } from "./use-recipe-share-mutations";
-export { useRecipeShareSubscription } from "./use-recipe-share-subscription";
+export type { ShareLinkAction } from "./share-link-rules";
+export { revokeIsFinal, shareLinkActions } from "./share-link-rules";
+export { useAdminShareLinkMutations } from "./use-admin-share-link-mutations";
+export type { ShareLinkMutations } from "./use-share-link-mutations";
+export { useShareLinkMutations } from "./use-share-link-mutations";
+export { useShareLinkSubscription } from "./use-share-link-subscription";
 export {
-  useAdminRecipeSharesQuery,
-  useMyRecipeSharesQuery,
-  useRecipeSharesQuery,
-} from "./use-recipe-shares-query";
+  useAdminShareLinksQuery,
+  useMyShareLinksQuery,
+  useShareLinksQuery,
+} from "./use-share-links-query";
+export { useShareLink, useShareLinkUrl } from "./use-share-link";
 export { useSharePublicConfigQuery } from "./use-share-public-config-query";
-export { useSharedRecipeQuery } from "./use-shared-recipe-query";
+export { useSharedCopy, type CopySource, type SharedCopy } from "./use-shared-copy";
+export { useSharedViewQuery } from "./use-shared-view-query";
 export { useWorkedOutNutrition } from "./use-worked-out-nutrition";
+export { useLineReadings } from "./use-line-readings";
 export { useCookbookAddRecipes } from "./use-cookbook-add-recipes";
 export { useNewCookbook } from "./use-new-cookbook";
 export { useCookbookEdit, useCookbookTitleEdit, type CookbookCover } from "./use-cookbook-edit";
@@ -76,6 +94,11 @@ export { useRecipeFoodsToBuy } from "./use-recipe-foods-to-buy";
 export { useUnitFormatter } from "./use-unit-formatter";
 export {
   createRecipePageStore,
+  LoadedPageRecipe,
+  lineIconKey,
+  ShownPageRecipe,
+  type RecipePageAbilities,
+  type ShownLink,
   RecipePageProvider,
   RecipePageStores,
   useRecipePageStore,
@@ -83,12 +106,16 @@ export {
 } from "./recipe-page-store";
 export {
   useLoadedPageRecipe,
+  usePageAbilities,
   usePageEnrichment,
+  usePageIconOf,
   usePageIngredients,
   usePageRecipe,
   usePageServings,
   useRecipeConversion,
+  useRecipeLinksOpen,
 } from "./use-recipe-page";
+export { sharedCookbookAsPage, sharedRecipeAsPage } from "./shared-recipe-as-page";
 export {
   COOKING_TIME_OPTIONS,
   nextSortOrder,
@@ -149,7 +176,6 @@ export {
   ingredientRowsToLines,
   ingredientSuggestionsOf,
   ingredientTriggerAt,
-  isHeadingText,
   inDraggedOrder,
   lineMoves,
   matchIngredientSuggestions,
@@ -177,4 +203,5 @@ export {
   type StepRow,
   type TriggerMatch,
 } from "./recipe-editor-rows";
+export { useIngredientLinesChange, useIngredientRows } from "./use-ingredient-lines-change";
 export { useRecipeEditorForm } from "./use-recipe-editor-form";

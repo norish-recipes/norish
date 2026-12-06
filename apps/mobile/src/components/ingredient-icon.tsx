@@ -9,38 +9,52 @@ import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 /** Whether another food of the list has an icon, so a food without one keeps an empty slot. */
 const IconSlotContext = createContext(false);
 
-/** Wraps a list of rows: each row's `foodId` is its food's Ingredient id, whose icon says whether the list has slots. */
+/** Wraps a list of rows whose food icons (or a row's own `icon`) say whether it has slots; `always`
+ * keeps them, for a list whose rows change under a search. */
 export function IngredientIconSlots({
   rows,
+  always = false,
   children,
 }: {
-  rows: readonly { foodId?: string | null }[];
+  rows: readonly { foodId?: string | null; icon?: string | null }[];
+  always?: boolean;
   children: ReactNode;
 }) {
-  return (
-    <IconSlotContext value={useListHasIcon(rows.map((row) => row.foodId))}>
-      {children}
-    </IconSlotContext>
-  );
+  const hasIcon = useListHasIcon(rows.map((row) => row.foodId));
+  const given = rows.some((row) => Boolean(row.icon));
+
+  return <IconSlotContext value={always || hasIcon || given}>{children}</IconSlotContext>;
 }
 
-/** A food's icon; where it has none, an empty slot of its size if its list has icons, else nothing. */
+/** A food's icon, or the `icon` address its row already has; where it has none, an empty slot of
+ * its size if its list has icons, else nothing. */
 export function IngredientIcon({
   ingredientId,
+  icon,
   size = 28,
 }: {
   ingredientId: string | null | undefined;
+  icon?: string | null;
   size?: number;
 }) {
   const { showIngredientIcons } = useHiddenItemVisibility();
 
   if (!showIngredientIcons) return null;
 
-  return <Icon ingredientId={ingredientId ?? ""} size={size} />;
+  return <Icon icon={icon} ingredientId={ingredientId ?? ""} size={size} />;
 }
 
-function Icon({ ingredientId, size }: { ingredientId: string; size: number }) {
-  const address = useIngredientIconAddress(ingredientId);
+function Icon({
+  ingredientId,
+  icon,
+  size,
+}: {
+  ingredientId: string;
+  icon: string | null | undefined;
+  size: number;
+}) {
+  const read = useIngredientIconAddress(ingredientId);
+  const address = icon === undefined ? read : icon;
   const slot = use(IconSlotContext);
 
   if (!address && !slot) return null;

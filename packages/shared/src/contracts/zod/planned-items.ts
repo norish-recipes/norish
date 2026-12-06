@@ -4,6 +4,11 @@ import { DateStringSchema } from "../../lib/validation/schemas";
 
 export const slotSchema = z.enum(["Breakfast", "Lunch", "Dinner", "Snack"]);
 
+/** Where a plan holds an item: its day (no time zone) and slot. */
+export const PlanPlaceSchema = z.object({ date: DateStringSchema, slot: slotSchema });
+
+export type PlanPlace = z.infer<typeof PlanPlaceSchema>;
+
 const plannedItemTypeSchema = z.enum(["recipe", "note"]);
 
 export const PlannedItemMoveInputSchema = z.object({
@@ -36,10 +41,7 @@ export type PlannedItemEdit = Omit<
 >;
 
 /** Where an edit takes the item: undefined while its day and slot stay as they are. */
-export function plannedItemEditTarget(
-  item: { date: string; slot: z.infer<typeof slotSchema> },
-  edit: PlannedItemEdit
-) {
+export function plannedItemEditTarget(item: PlanPlace, edit: PlannedItemEdit) {
   const target = { date: edit.date ?? item.date, slot: edit.slot ?? item.slot };
 
   return target.date !== item.date || target.slot !== item.slot ? target : undefined;
@@ -47,17 +49,21 @@ export function plannedItemEditTarget(
 
 export const PlannedItemEventPayloadSchema = z.object({
   id: z.string(),
+  /** The household whose plan the entry is on. */
+  householdId: z.string(),
   date: z.string(),
   slot: slotSchema,
   sortOrder: z.number(),
   itemType: plannedItemTypeSchema,
   recipeId: z.string().nullable(),
   title: z.string().nullable(),
-  userId: z.string(),
+  userId: z.string().nullable(),
   version: z.number(),
 });
 
 export const PlannedItemWithRecipePayloadSchema = PlannedItemEventPayloadSchema.extend({
+  /** The household of the shared entry it reads as one with, as the plan read answers it. */
+  joinedHouseholdId: z.string().nullable(),
   recipeName: z.string().nullable(),
   recipeImage: z.string().nullable(),
   servings: z.number().nullable(),

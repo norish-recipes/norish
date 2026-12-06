@@ -28,7 +28,7 @@ import {
 } from "@norish/shared/contracts/realtime/recipes";
 import { ErrorWithDetail } from "@norish/shared/lib/error-extensions";
 import { hasRecipeName, hasSteps, isVideoUrl } from "@norish/shared/lib/helpers";
-import { isIngredientHeading } from "@norish/shared/lib/ingredient-text";
+import { isHeadingText } from "@norish/shared/lib/ingredient-text";
 
 export interface ParseRecipeResult {
   recipe: FullRecipeInsertDTO;
@@ -172,7 +172,7 @@ async function extractWithAIPreference(
   ingredientLines: string[] = []
 ): Promise<FullRecipeInsertDTO | null> {
   const jsonLd = extractRecipeNodesFromJsonLd(html);
-  const sectioned = jsonLd.length === 1 && ingredientLines.some(isIngredientHeading);
+  const sectioned = jsonLd.length === 1 && ingredientLines.some(isHeadingText);
 
   return tryExtractWithAI(
     html,

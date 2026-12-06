@@ -12,9 +12,10 @@
  * recipe says, and a unit a household adds to it has no magnitude Norish
  * could price with. A unit this table does not know prices as one pack.
  */
+import type { UnitsMap } from "@norish/config/zod/server-config";
 import unitsMap from "@norish/config/units.default.json" with { type: "json" };
 
-import { foldUnitWord } from "./unit-localization";
+import { foldUnitWord, unitSpellings } from "./unit-localization";
 
 /** Mass in grams, volume in millilitres, count in pieces; a container on a grocery means packs. */
 export type UnitFamily = "mass" | "volume" | "count" | "pack";
@@ -90,7 +91,7 @@ const TABLE: UnitEntry[] = [
     magnitude: 0.001,
     label: "mg",
     spellings: ["mg", "milligram", "milligrams"],
-    mapIds: [],
+    mapIds: ["milligram"],
   },
   {
     id: "ounce",
@@ -146,7 +147,7 @@ const TABLE: UnitEntry[] = [
     magnitude: 29.57353,
     label: "fl oz",
     spellings: ["fl oz", "floz", "fl. oz", "fluid ounce", "fluid ounces", "fl ounce", "fl ounces"],
-    mapIds: [],
+    mapIds: ["fluid_ounce"],
   },
   {
     id: "teaspoon",
@@ -198,21 +199,6 @@ const TABLE: UnitEntry[] = [
   },
 ];
 
-type MapEntry = { short: { name: string }[]; plural: { name: string }[]; alternates: string[] };
-
-function mapSpellings(id: string): string[] {
-  const entry = (unitsMap as Record<string, MapEntry>)[id];
-
-  if (!entry) return [];
-
-  return [
-    id,
-    ...entry.short.map((form) => form.name),
-    ...entry.plural.map((form) => form.name),
-    ...entry.alternates,
-  ];
-}
-
 /**
  * Every spelling to the unit it names. Built once; the first unit to claim a
  * spelling keeps it, and the table above is ordered so the specific claim
@@ -227,7 +213,7 @@ const BY_SPELLING: Map<string, ResolvedUnit> = (() => {
       entry.id,
       entry.label,
       ...entry.spellings,
-      ...entry.mapIds.flatMap(mapSpellings),
+      ...entry.mapIds.flatMap((id) => unitSpellings(id, (unitsMap as UnitsMap)[id])),
     ];
 
     for (const spelling of spellings) {

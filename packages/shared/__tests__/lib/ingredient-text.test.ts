@@ -1,14 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import type { UnitsMap } from "@norish/config/zod/server-config";
-import defaultUnits from "@norish/config/units.default.json";
-import { lineFoodText, namesNoFood } from "@norish/shared/lib/ingredient-text";
+import { lineMeaning, namesNoFood } from "@norish/shared/lib/ingredient-text";
 
-const units = defaultUnits as UnitsMap;
-
-/** The text a line's food is read from, by the default units map. */
-const food = (text: string, amount: number | string | null, unit: string | null = null) =>
-  lineFoodText({ text, amount, unit }, units);
+/** The text a line's foods are read from. */
+const meaning = (text: string, amount: number | string | null) => lineMeaning({ text, amount });
 
 describe("ingredient text", () => {
   it("names no food in a heading, punctuation alone or an old import's object", () => {
@@ -39,23 +34,13 @@ describe("ingredient text", () => {
     expect(namesNoFood("drop")).toBe(false);
   });
 
-  it("reads a line's food past the unit an import left in its text beside the number", () => {
-    expect(food("GR CHERRYTOMATEN", 150)).toBe("CHERRYTOMATEN");
-    expect(food("rol bladerdeeg", 1)).toBe("bladerdeeg");
-    expect(food("krop ijsbergsla", "0.250")).toBe("ijsbergsla");
-    expect(food("Teen Knoflook", 1)).toBe("Knoflook");
-    expect(food("heaped tablespoons peanut butter", 3)).toBe("peanut butter");
-    expect(food("can of chickpeas", 1)).toBe("chickpeas");
-  });
-
-  it("reads a line as written where no number stands apart, a unit does, or nothing follows the unit", () => {
-    // Alone, a unit word may be the food's own.
-    expect(food("glass noodles", null)).toBe("glass noodles");
-    expect(food("rol bladerdeeg", "")).toBe("rol bladerdeeg");
-    // The line's unit is its own; the text is the food's.
-    expect(food("bol mozzarella", 150, "gram")).toBe("bol mozzarella");
-    expect(food("eieren", 2)).toBe("eieren");
-    expect(food("el", 1)).toBe("el");
-    expect(food("onions, diced", 2)).toBe("onions, diced");
+  it("reads a line's foods from its name as written, nothing from one naming none", () => {
+    // What the readers before 0.28 read past a unit in the name is frozen in older-release-lines.json.
+    expect(meaning("EL Austernsauce", 1)).toBe("EL Austernsauce");
+    expect(meaning("m.-große Knoblauchzehe(n)", 2)).toBe("m.-große Knoblauchzehe(n)");
+    expect(meaning("glass noodles", null)).toBe("glass noodles");
+    expect(meaning("# Für den Teig", null)).toBe("");
+    expect(meaning("Voor de salade:", null)).toBe("");
+    expect(meaning("Voor de salade:", 2)).toBe("Voor de salade:");
   });
 });

@@ -9,6 +9,7 @@
 
 import { once } from "node:events";
 import http from "node:http";
+import net from "node:net";
 import type { AddressInfo } from "node:net";
 import { initTRPC } from "@trpc/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -137,6 +138,17 @@ describe("isTrustedWebSocketOrigin", () => {
   });
 });
 
+describe("message size", () => {
+  it("closes a socket that sends a message over 1 MB with 1009", async () => {
+    const ws = await connectAuthenticated();
+    const done = closed(ws);
+
+    ws.send("x".repeat(1024 * 1024 + 1));
+
+    expect((await done).code).toBe(1009);
+  });
+});
+
 describe("upgrade", () => {
   it("verifies the session exactly once per connection and hands the user to the context", async () => {
     const ws = await connectAuthenticated();
@@ -149,10 +161,17 @@ describe("upgrade", () => {
     const req = {
       realtimeIdentity: identity,
       connectionId: "conn-1",
+      headers: {},
+      socket: { remoteAddress: "127.0.0.1" },
     } as unknown as http.IncomingMessage;
     const ctx = await createWsContext({ req, res: ws, info: {} } as never);
 
-    expect(ctx).toEqual({ user: identity, household: null, connectionId: "conn-1" });
+    expect(ctx).toEqual({
+      user: identity,
+      household: null,
+      connectionId: "conn-1",
+      clientIp: "127.0.0.1",
+    });
     expect("operationId" in ctx).toBe(false);
     expect(getVerifiedSession).toHaveBeenCalledTimes(1);
 
@@ -211,6 +230,21 @@ describe("upgrade", () => {
     if (outcome.kind !== "open") return;
 
     await expect(closed(outcome.ws)).resolves.toMatchObject({ code: 4401 });
+  });
+
+  it("destroys the socket of an upgrade that declares a body", async () => {
+    const socket = net.connect(port, "127.0.0.1");
+    const ended = new Promise<void>((resolve) => socket.on("close", () => resolve()));
+
+    socket.on("error", () => {});
+    socket.write(
+      "GET /trpc HTTP/1.1\r\nHost: a\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n" +
+        "Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n" +
+        "Content-Length: 10\r\n\r\n"
+    );
+
+    await ended;
+    expect(getVerifiedSession).not.toHaveBeenCalled();
   });
 
   it("rejects an upgrade on another path", async () => {

@@ -1,8 +1,8 @@
 // @vitest-environment node
-import { initTRPC } from "@trpc/server";
-import superjson from "superjson";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
+import defaultUnits from "@norish/config/units.default.json";
 import { trpcLogger } from "@norish/shared-server/logger";
 
 import {
@@ -18,30 +18,29 @@ import { createGroceriesData } from "../../src/routers/groceries/groceries-helpe
 import { recurringGroceriesProcedures } from "../../src/routers/groceries/recurring";
 import { router } from "../../src/trpc";
 import { createMockCallerContext } from "../calendar/test-utils";
+import { getUnits } from "../mocks/config";
 // Import mocks for assertions
 import {
   assignGroceryToStore,
   createGroceries,
-  deleteDoneInStore,
   deleteGroceryByIds,
   getGroceriesByIds,
-  getGroceryOwnerIds,
+  getGroceryRecipeLine,
   getRecipeInfoForGroceries,
-  listGroceriesByUsers,
+  listGroceriesByHousehold,
   lockGroceryList,
   markAllDoneInStore,
+  ownGroceryIds,
   reorderGroceriesInStore,
   updateGroceries,
 } from "../mocks/db";
 import { TX } from "../mocks/drizzle";
-import { parseIngredientWithDefaults } from "../mocks/helpers";
 import { resolveGroceryNames } from "../mocks/ingredient-groceries";
-import { assertHouseholdAccess } from "../mocks/permissions";
 import { groceries } from "../mocks/realtime/groceries";
 import { stores } from "../mocks/realtime/stores";
 import {
   createRecurringGroceries,
-  listRecurringGroceriesByUsers,
+  listRecurringGroceriesByHousehold,
 } from "../mocks/recurring-groceries";
 // Import test utilities
 import {
@@ -54,11 +53,11 @@ import {
 
 const storesRepository = vi.hoisted(() => ({
   findBestIngredientStorePreference: vi.fn(),
-  getStoreOwnerId: vi.fn(),
+  ownStoreExists: vi.fn(),
   upsertIngredientStorePreference: vi.fn(),
   // A household with no Store that points at a shop: pricing notices the
   // groceries, finds nothing to ask, and visits nothing.
-  listStoresByUserIds: vi.fn(async () => []),
+  listStoresByHousehold: vi.fn(async () => []),
 }));
 
 const storeProductsRepository = vi.hoisted(() => ({
@@ -67,6 +66,7 @@ const storeProductsRepository = vi.hoisted(() => ({
 }));
 
 // Setup mocks before any imports that use them
+vi.mock("@norish/db/repositories/household-shares", () => import("../mocks/household-shares"));
 vi.mock("@norish/db", () => import("../mocks/db"));
 vi.mock("@norish/db/drizzle", () => import("../mocks/drizzle"));
 vi.mock("@norish/db/repositories/stores", () => storesRepository);
@@ -89,27 +89,6 @@ vi.mock("@norish/shared-server/logger", () => ({
   createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }));
 
-// Create a test tRPC instance
-const t = initTRPC.context<ReturnType<typeof createMockAuthedContext>>().create({
-  transformer: superjson,
-});
-
-// Create test caller
-function createTestCaller(ctx: ReturnType<typeof createMockAuthedContext>) {
-  const testRouter = t.router({
-    list: t.procedure.query(async () => {
-      const [groceries, recurringGroceries] = await Promise.all([
-        listGroceriesByUsers(ctx.userIds),
-        listRecurringGroceriesByUsers(ctx.userIds),
-      ]);
-
-      return { groceries, recurringGroceries };
-    }),
-  });
-
-  return t.createCallerFactory(testRouter)(ctx);
-}
-
 const openApiGroceriesRouter = router({
   listGroceries: listGroceriesProcedure,
   createGrocery: createGroceryProcedure,
@@ -119,50 +98,9 @@ const openApiGroceriesRouter = router({
   assignGroceryToStore: assignGroceryToStoreProcedure,
 });
 
-describe("groceries procedures", () => {
-  const mockUser = createMockUser();
-  const mockHousehold = createMockHousehold();
-  let ctx: ReturnType<typeof createMockAuthedContext>;
-
-  beforeEach(() => {
-    // Every Store a test files a grocery under is the household's own.
-    storesRepository.getStoreOwnerId.mockResolvedValue("user-1");
-    ctx = createMockAuthedContext(mockUser, mockHousehold);
-  });
-
-  describe("list", () => {
-    it("returns groceries and recurring groceries for user and household", async () => {
-      const mockGroceries = [
-        createMockGrocery({ id: "g1", name: "Milk" }),
-        createMockGrocery({ id: "g2", name: "Bread" }),
-      ];
-      const mockRecurring = [
-        { id: "r1", name: "Weekly Eggs", recurrenceRule: "week", recurrenceInterval: 1 },
-      ];
-
-      listGroceriesByUsers.mockResolvedValue(mockGroceries);
-      listRecurringGroceriesByUsers.mockResolvedValue(mockRecurring);
-
-      const caller = createTestCaller(ctx);
-      const result = await caller.list();
-
-      expect(listGroceriesByUsers).toHaveBeenCalledWith(ctx.userIds);
-      expect(listRecurringGroceriesByUsers).toHaveBeenCalledWith(ctx.userIds);
-      expect(result.groceries).toEqual(mockGroceries);
-      expect(result.recurringGroceries).toEqual(mockRecurring);
-    });
-
-    it("returns empty arrays when no groceries exist", async () => {
-      listGroceriesByUsers.mockResolvedValue([]);
-      listRecurringGroceriesByUsers.mockResolvedValue([]);
-
-      const caller = createTestCaller(ctx);
-      const result = await caller.list();
-
-      expect(result.groceries).toEqual([]);
-      expect(result.recurringGroceries).toEqual([]);
-    });
-  });
+// The real parse, against the default units map.
+beforeEach(() => {
+  getUnits.mockResolvedValue(defaultUnits as UnitsMap);
 });
 
 describe("groceries openapi procedures", () => {
@@ -172,7 +110,7 @@ describe("groceries openapi procedures", () => {
 
   beforeEach(() => {
     // Every Store a test files a grocery under is the household's own.
-    storesRepository.getStoreOwnerId.mockResolvedValue("user-1");
+    storesRepository.ownStoreExists.mockResolvedValue(true);
     ctx = createMockAuthedContext(mockUser, mockHousehold);
     getRecipeInfoForGroceries.mockResolvedValue(new Map());
     storesRepository.findBestIngredientStorePreference.mockResolvedValue(null);
@@ -184,8 +122,8 @@ describe("groceries openapi procedures", () => {
       createMockGrocery({ id: crypto.randomUUID(), name: "Bread" }),
     ];
 
-    listGroceriesByUsers.mockResolvedValue(mockGroceries);
-    listRecurringGroceriesByUsers.mockResolvedValue([{ id: "recurring-1" }]);
+    listGroceriesByHousehold.mockResolvedValue(mockGroceries);
+    listRecurringGroceriesByHousehold.mockResolvedValue([{ id: "recurring-1" }]);
 
     const caller = openApiGroceriesRouter.createCaller(createMockCallerContext(ctx));
     const result = await caller.listGroceries();
@@ -196,7 +134,7 @@ describe("groceries openapi procedures", () => {
   it("creates and returns the groceries for the API endpoint", async () => {
     const storeId = crypto.randomUUID();
 
-    listGroceriesByUsers.mockResolvedValue([]);
+    listGroceriesByHousehold.mockResolvedValue([]);
     createGroceries.mockImplementation(
       async (items: Array<{ id: string; groceries: { name: string | null } }>) => ({
         created: items.map(({ id, groceries }) => createMockGrocery({ id, name: groceries.name })),
@@ -218,7 +156,7 @@ describe("groceries openapi procedures", () => {
   });
 
   it("answers the API with a grocery per food a name joins", async () => {
-    listGroceriesByUsers.mockResolvedValue([]);
+    listGroceriesByHousehold.mockResolvedValue([]);
     createGroceries.mockImplementation(
       async (items: Array<{ id: string; groceries: { name: string | null } }>) => ({
         created: items.map(({ id, groceries }) => createMockGrocery({ id, name: groceries.name })),
@@ -241,7 +179,7 @@ describe("groceries openapi procedures", () => {
   });
 
   it("toasts a failed create to the actor alone, never the household", async () => {
-    listGroceriesByUsers.mockResolvedValue([]);
+    listGroceriesByHousehold.mockResolvedValue([]);
     createGroceries.mockRejectedValue(new Error("db down"));
 
     const caller = openApiGroceriesRouter.createCaller(createMockCallerContext(ctx));
@@ -258,7 +196,7 @@ describe("groceries openapi procedures", () => {
     expect(groceries.publish).not.toHaveBeenCalledWith(
       "failed",
       expect.anything(),
-      expect.objectContaining({ householdKey: expect.anything() })
+      expect.objectContaining({ householdId: expect.anything() })
     );
   });
 
@@ -266,7 +204,7 @@ describe("groceries openapi procedures", () => {
     const clientId = crypto.randomUUID();
 
     // No existing groceries → no merge, so the create path runs.
-    listGroceriesByUsers.mockResolvedValue([]);
+    listGroceriesByHousehold.mockResolvedValue([]);
     createGroceries.mockImplementation(
       async (items: Array<{ id: string; groceries: { name: string | null } }>) => ({
         created: items.map(({ id, groceries }) => createMockGrocery({ id, name: groceries.name })),
@@ -292,7 +230,7 @@ describe("groceries openapi procedures", () => {
   it("mints a server-side id when the client supplies none (existing clients unaffected)", async () => {
     const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-    listGroceriesByUsers.mockResolvedValue([]);
+    listGroceriesByHousehold.mockResolvedValue([]);
     createGroceries.mockImplementation(
       async (items: Array<{ id: string; groceries: { name: string | null } }>) => ({
         created: items.map(({ id, groceries }) => createMockGrocery({ id, name: groceries.name })),
@@ -313,7 +251,7 @@ describe("groceries openapi procedures", () => {
     const storeId = crypto.randomUUID();
     const existing = createMockGrocery({ name: "Milk", unit: null, amount: 1, storeId: null });
 
-    listGroceriesByUsers.mockResolvedValue([existing]);
+    listGroceriesByHousehold.mockResolvedValue([existing]);
     updateGroceries.mockImplementation(
       async (updates: Array<{ id: string; amount: number | null; storeId?: string | null }>) =>
         updates.map((u) => createMockGrocery({ ...existing, ...u }))
@@ -326,7 +264,7 @@ describe("groceries openapi procedures", () => {
     expect(createGroceries).not.toHaveBeenCalled();
     expect(updateGroceries).toHaveBeenCalledWith(
       [{ id: existing.id, amount: 3, storeId }],
-      ctx.userIds,
+      ctx.householdId,
       TX
     );
     expect(result.ids).toEqual([existing.id]);
@@ -337,7 +275,7 @@ describe("groceries openapi procedures", () => {
     // carries them, and so does the household's updated event.
     const sibling = createMockGrocery({ id: "sibling", name: "Peer", sortOrder: 1 });
 
-    listGroceriesByUsers.mockResolvedValue([]);
+    listGroceriesByHousehold.mockResolvedValue([]);
     createGroceries.mockImplementation(
       async (items: Array<{ id: string; groceries: { name: string | null } }>) => ({
         created: items.map(({ id, groceries }) => createMockGrocery({ id, name: groceries.name })),
@@ -355,7 +293,7 @@ describe("groceries openapi procedures", () => {
       {
         changedGroceries: [sibling],
       },
-      { householdKey: ctx.householdKey }
+      { householdId: ctx.householdId }
     );
   });
 
@@ -363,7 +301,7 @@ describe("groceries openapi procedures", () => {
     const storeId = crypto.randomUUID();
     const existing = createMockGrocery({ name: "Milk", unit: null, amount: 1, storeId });
 
-    listGroceriesByUsers.mockResolvedValue([existing]);
+    listGroceriesByHousehold.mockResolvedValue([existing]);
     updateGroceries.mockImplementation(
       async (updates: Array<{ id: string; amount: number | null; storeId?: string | null }>) =>
         updates.map((u) => createMockGrocery({ ...existing, ...u }))
@@ -373,21 +311,20 @@ describe("groceries openapi procedures", () => {
 
     expect(updateGroceries).toHaveBeenCalledWith(
       [{ id: existing.id, amount: 2, storeId }],
-      ctx.userIds,
+      ctx.householdId,
       TX
     );
   });
 
   it("marks a grocery done and returns the updated grocery", async () => {
     const groceryId = crypto.randomUUID();
-    const ownerIds = new Map([[groceryId, ctx.user.id]]);
+    const ownerIds = new Set([groceryId]);
     const grocery = createMockGrocery({ id: groceryId, isDone: false, version: 2 });
     const updated = { ...grocery, isDone: true };
 
-    getGroceryOwnerIds.mockResolvedValue(ownerIds);
+    ownGroceryIds.mockResolvedValue(ownerIds);
     getGroceriesByIds.mockResolvedValue([grocery]);
     updateGroceries.mockResolvedValue([updated]);
-    assertHouseholdAccess.mockResolvedValue(undefined);
 
     const caller = openApiGroceriesRouter.createCaller(createMockCallerContext(ctx));
     const result = await caller.markGroceryDone({ id: groceryId, version: 2 });
@@ -398,8 +335,7 @@ describe("groceries openapi procedures", () => {
   it("deletes a grocery and reports stale state", async () => {
     const groceryId = crypto.randomUUID();
 
-    getGroceryOwnerIds.mockResolvedValue(new Map([[groceryId, ctx.user.id]]));
-    assertHouseholdAccess.mockResolvedValue(undefined);
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
     deleteGroceryByIds.mockResolvedValue({ deletedIds: [], staleIds: [groceryId] });
 
     const caller = openApiGroceriesRouter.createCaller(createMockCallerContext(ctx));
@@ -427,7 +363,7 @@ describe("groceries openapi procedures", () => {
         c.assignGroceryToStore({ id, version: 1, storeId: null, savePreference: false }),
     ],
   ])("%s answers NOT_FOUND for a grocery that does not exist", async (_, call) => {
-    getGroceryOwnerIds.mockResolvedValue(new Map());
+    ownGroceryIds.mockResolvedValue(new Set());
     getGroceriesByIds.mockResolvedValue([]);
 
     await expect(call(caller(), crypto.randomUUID())).rejects.toMatchObject({
@@ -441,14 +377,13 @@ describe("groceries openapi procedures", () => {
 
   it("marks a grocery as undone and returns the updated grocery", async () => {
     const groceryId = crypto.randomUUID();
-    const ownerIds = new Map([[groceryId, ctx.user.id]]);
+    const ownerIds = new Set([groceryId]);
     const grocery = createMockGrocery({ id: groceryId, isDone: true, version: 4 });
     const updated = { ...grocery, isDone: false };
 
-    getGroceryOwnerIds.mockResolvedValue(ownerIds);
+    ownGroceryIds.mockResolvedValue(ownerIds);
     getGroceriesByIds.mockResolvedValue([grocery]);
     updateGroceries.mockResolvedValue([updated]);
-    assertHouseholdAccess.mockResolvedValue(undefined);
 
     const caller = openApiGroceriesRouter.createCaller(createMockCallerContext(ctx));
     const result = await caller.markGroceryUndone({ id: groceryId, version: 4 });
@@ -462,181 +397,16 @@ describe("groceries openapi procedures", () => {
     const grocery = createMockGrocery({ id: groceryId, name: "Milk", storeId: null });
     const updated = { ...grocery, storeId };
 
-    getGroceryOwnerIds.mockResolvedValue(new Map([[groceryId, ctx.user.id]]));
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
     getGroceriesByIds.mockResolvedValue([grocery]);
-    storesRepository.getStoreOwnerId.mockResolvedValue(ctx.user.id);
-    assertHouseholdAccess.mockResolvedValue(undefined);
+    storesRepository.ownStoreExists.mockResolvedValue(true);
     assignGroceryToStore.mockResolvedValue(updated);
 
     const caller = openApiGroceriesRouter.createCaller(createMockCallerContext(ctx));
     const result = await caller.assignGroceryToStore({ id: groceryId, version: 2, storeId });
 
-    expect(assignGroceryToStore).toHaveBeenCalledWith(groceryId, storeId, ctx.userIds, 2);
+    expect(assignGroceryToStore).toHaveBeenCalledWith(groceryId, storeId, ctx.householdId, 2);
     expect(result).toEqual({ grocery: updated, stale: false });
-  });
-});
-
-describe("grocery permission checks", () => {
-  const _mockUser = createMockUser({ id: "user-1" });
-  const _mockHousehold = createMockHousehold({
-    users: [
-      { id: "user-1", name: "User 1", version: 1 },
-      { id: "user-2", name: "User 2", version: 1 },
-    ],
-  });
-
-  beforeEach(() => {
-    // Every Store a test files a grocery under is the household's own.
-    storesRepository.getStoreOwnerId.mockResolvedValue("user-1");
-  });
-
-  describe("update permission", () => {
-    it("allows owner to update their grocery", async () => {
-      const groceryId = "grocery-1";
-      const ownerIds = new Map([[groceryId, "user-1"]]);
-
-      getGroceryOwnerIds.mockResolvedValue(ownerIds);
-      assertHouseholdAccess.mockResolvedValue(undefined);
-
-      await assertHouseholdAccess("user-1", "user-1");
-
-      expect(assertHouseholdAccess).toHaveBeenCalledWith("user-1", "user-1");
-    });
-
-    it("allows household member to update grocery", async () => {
-      const groceryId = "grocery-1";
-      const ownerIds = new Map([[groceryId, "user-2"]]);
-
-      getGroceryOwnerIds.mockResolvedValue(ownerIds);
-      assertHouseholdAccess.mockResolvedValue(undefined);
-
-      await assertHouseholdAccess("user-1", "user-2");
-
-      expect(assertHouseholdAccess).toHaveBeenCalledWith("user-1", "user-2");
-    });
-
-    it("throws when grocery not found", async () => {
-      getGroceryOwnerIds.mockResolvedValue(new Map());
-
-      const ownerIds = await getGroceryOwnerIds(["non-existent"]);
-
-      expect(ownerIds.size).toBe(0);
-    });
-  });
-
-  describe("delete permission", () => {
-    it("allows deleting multiple groceries when all are accessible", async () => {
-      const _groceryIds = ["g1", "g2"];
-      const ownerIds = new Map([
-        ["g1", "user-1"],
-        ["g2", "user-2"],
-      ]);
-
-      getGroceryOwnerIds.mockResolvedValue(ownerIds);
-      assertHouseholdAccess.mockResolvedValue(undefined);
-      deleteGroceryByIds.mockResolvedValue(undefined);
-
-      for (const ownerId of ownerIds.values()) {
-        await assertHouseholdAccess("user-1", ownerId);
-      }
-
-      expect(assertHouseholdAccess).toHaveBeenCalledTimes(2);
-    });
-  });
-});
-
-describe("grocery emitter", () => {
-  beforeEach(() => {
-    // Every Store a test files a grocery under is the household's own.
-    storesRepository.getStoreOwnerId.mockResolvedValue("user-1");
-  });
-
-  it("emits created event after successful creation", async () => {
-    const mockGroceries = [createMockGrocery({ id: "new-1", name: "New Item" })];
-
-    createGroceries.mockResolvedValue({ created: mockGroceries, shifted: [] });
-
-    void groceries.publish(
-      "created",
-      { groceries: mockGroceries },
-      { householdKey: "household-1" }
-    );
-
-    expect(groceries.publish).toHaveBeenCalledWith(
-      "created",
-      {
-        groceries: mockGroceries,
-      },
-      { householdKey: "household-1" }
-    );
-  });
-
-  it("emits updated event after successful update", async () => {
-    const mockUpdated = [createMockGrocery({ id: "g1", name: "Updated" })];
-
-    updateGroceries.mockResolvedValue(mockUpdated);
-
-    void groceries.publish(
-      "updated",
-      { changedGroceries: mockUpdated },
-      { householdKey: "household-1" }
-    );
-
-    expect(groceries.publish).toHaveBeenCalledWith(
-      "updated",
-      {
-        changedGroceries: mockUpdated,
-      },
-      { householdKey: "household-1" }
-    );
-  });
-
-  it("emits deleted event after successful deletion", async () => {
-    const groceryIds = ["g1", "g2"];
-
-    deleteGroceryByIds.mockResolvedValue(undefined);
-
-    void groceries.publish("deleted", { groceryIds }, { householdKey: "household-1" });
-
-    expect(groceries.publish).toHaveBeenCalledWith(
-      "deleted",
-      {
-        groceryIds,
-      },
-      { householdKey: "household-1" }
-    );
-  });
-});
-
-describe("toggle procedure logic", () => {
-  beforeEach(() => {
-    // Every Store a test files a grocery under is the household's own.
-    storesRepository.getStoreOwnerId.mockResolvedValue("user-1");
-  });
-
-  it("toggles isDone for multiple groceries", async () => {
-    const groceryIds = ["g1", "g2"];
-    const ownerIds = new Map([
-      ["g1", "user-1"],
-      ["g2", "user-1"],
-    ]);
-    const groceries = [
-      createMockGrocery({ id: "g1", isDone: false }),
-      createMockGrocery({ id: "g2", isDone: false }),
-    ];
-
-    getGroceryOwnerIds.mockResolvedValue(ownerIds);
-    getGroceriesByIds.mockResolvedValue(groceries);
-    assertHouseholdAccess.mockResolvedValue(undefined);
-    updateGroceries.mockResolvedValue(groceries.map((g) => ({ ...g, isDone: true })));
-
-    const fetchedGroceries = await getGroceriesByIds(groceryIds);
-    const updatedGroceries = fetchedGroceries.map((g: ReturnType<typeof createMockGrocery>) => ({
-      ...g,
-      isDone: true,
-    }));
-
-    expect(updatedGroceries.every((g: { isDone: boolean }) => g.isDone)).toBe(true);
   });
 });
 
@@ -647,16 +417,15 @@ describe("stale grocery updates", () => {
 
   beforeEach(() => {
     // Every Store a test files a grocery under is the household's own.
-    storesRepository.getStoreOwnerId.mockResolvedValue("user-1");
-    listGroceriesByUsers.mockResolvedValue([]);
+    storesRepository.ownStoreExists.mockResolvedValue(true);
+    listGroceriesByHousehold.mockResolvedValue([]);
     ctx = createMockAuthedContext(mockUser, mockHousehold);
   });
 
   it("drops stale grocery row updates and asks clients to refresh", async () => {
     const groceryId = crypto.randomUUID();
 
-    getGroceryOwnerIds.mockResolvedValue(new Map([[groceryId, ctx.user.id]]));
-    assertHouseholdAccess.mockResolvedValue(undefined);
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
     updateGroceries.mockResolvedValue([]);
 
     const caller = groceriesProcedures.createCaller(createMockCallerContext(ctx));
@@ -670,14 +439,14 @@ describe("stale grocery updates", () => {
       "Stale grocery update; requesting client refresh"
     );
     expect(groceries.publish).not.toHaveBeenCalledWith("updated", expect.anything(), {
-      householdKey: ctx.householdKey,
+      householdId: ctx.householdId,
     });
     expect(groceries.publish).toHaveBeenCalledWith(
       "stale",
       {
         reason: expect.any(String),
       },
-      { householdKey: ctx.householdKey }
+      { householdId: ctx.householdId }
     );
   });
 
@@ -685,11 +454,8 @@ describe("stale grocery updates", () => {
     const groceryId = crypto.randomUUID();
     const recipeIngredientId = crypto.randomUUID();
 
-    getGroceryOwnerIds.mockResolvedValue(new Map([[groceryId, ctx.user.id]]));
-    getGroceriesByIds.mockResolvedValue([
-      createMockGrocery({ id: groceryId, name: "onions, diced", recipeIngredientId }),
-    ]);
-    assertHouseholdAccess.mockResolvedValue(undefined);
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
+    getGroceryRecipeLine.mockResolvedValue(recipeIngredientId);
     updateGroceries.mockResolvedValue([]);
 
     const caller = groceriesProcedures.createCaller(createMockCallerContext(ctx));
@@ -699,7 +465,7 @@ describe("stale grocery updates", () => {
 
     expect(resolveGroceryNames).toHaveBeenCalledWith(
       [expect.objectContaining({ recipeIngredientId, groceryId })],
-      { userId: ctx.user.id }
+      { userId: ctx.user.id, householdId: ctx.householdId }
     );
   });
 
@@ -707,8 +473,7 @@ describe("stale grocery updates", () => {
     const groceryId = crypto.randomUUID();
     const storeId = crypto.randomUUID();
 
-    getGroceryOwnerIds.mockResolvedValue(new Map([[groceryId, ctx.user.id]]));
-    assertHouseholdAccess.mockResolvedValue(undefined);
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
     updateGroceries.mockResolvedValue([
       createMockGrocery({ id: groceryId, name: "Oat Milk", storeId }),
     ]);
@@ -720,6 +485,7 @@ describe("stale grocery updates", () => {
     await flushAsync();
 
     expect(storesRepository.upsertIngredientStorePreference).toHaveBeenCalledWith(
+      ctx.householdId,
       ctx.user.id,
       "ingredient:oat milk",
       storeId
@@ -730,8 +496,7 @@ describe("stale grocery updates", () => {
     const groceryId = crypto.randomUUID();
     const storeId = crypto.randomUUID();
 
-    getGroceryOwnerIds.mockResolvedValue(new Map([[groceryId, ctx.user.id]]));
-    assertHouseholdAccess.mockResolvedValue(undefined);
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
     updateGroceries.mockResolvedValue([
       createMockGrocery({ id: groceryId, name: "Oat Milk", storeId }),
     ]);
@@ -761,16 +526,17 @@ describe("stale grocery updates", () => {
       product: { id: crypto.randomUUID(), storeId, name: "Cola 1 L", price: 1.49 },
     };
 
-    getGroceryOwnerIds.mockResolvedValue(new Map([[groceryId, ctx.user.id]]));
-    assertHouseholdAccess.mockResolvedValue(undefined);
-    storesRepository.getStoreOwnerId.mockResolvedValue(ctx.user.id);
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
+    storesRepository.ownStoreExists.mockResolvedValue(true);
     getGroceriesByIds.mockResolvedValue([createMockGrocery({ id: groceryId, name: "cola" })]);
     reorderGroceriesInStore.mockResolvedValue([
       createMockGrocery({ id: groceryId, name: "cola", storeId }),
     ]);
     storeProductsRepository.resolveProductLinks.mockResolvedValue([link]);
     // Pricing answers only for the household's own Stores.
-    storesRepository.listStoresByUserIds.mockResolvedValue([{ id: storeId, searchAddress: null }]);
+    storesRepository.listStoresByHousehold.mockResolvedValue([
+      { id: storeId, searchAddress: null },
+    ]);
 
     const caller = groceriesProcedures.createCaller(createMockCallerContext(ctx));
 
@@ -788,7 +554,7 @@ describe("stale grocery updates", () => {
       {
         link,
       },
-      { householdKey: ctx.householdKey }
+      { householdId: ctx.householdId }
     );
   });
 
@@ -796,8 +562,7 @@ describe("stale grocery updates", () => {
     const groceryId = crypto.randomUUID();
     const storeId = crypto.randomUUID();
 
-    getGroceryOwnerIds.mockResolvedValue(new Map([[groceryId, ctx.user.id]]));
-    assertHouseholdAccess.mockResolvedValue(undefined);
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
     updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId, storeId })]);
 
     const caller = groceriesProcedures.createCaller(createMockCallerContext(ctx));
@@ -824,8 +589,7 @@ describe("stale grocery updates", () => {
     const groceryId = crypto.randomUUID();
     const currentStoreId = crypto.randomUUID();
 
-    getGroceryOwnerIds.mockResolvedValue(new Map([[groceryId, ctx.user.id]]));
-    assertHouseholdAccess.mockResolvedValue(undefined);
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
     updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId, storeId: null })]);
 
     const caller = groceriesProcedures.createCaller(createMockCallerContext(ctx));
@@ -849,8 +613,7 @@ describe("stale grocery updates", () => {
   it("omits storeId from updateData when not provided", async () => {
     const groceryId = crypto.randomUUID();
 
-    getGroceryOwnerIds.mockResolvedValue(new Map([[groceryId, ctx.user.id]]));
-    assertHouseholdAccess.mockResolvedValue(undefined);
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
     updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId })]);
 
     const caller = groceriesProcedures.createCaller(createMockCallerContext(ctx));
@@ -877,8 +640,8 @@ describe("grocery names through Ingredient Aliases", () => {
   const ctx = createMockAuthedContext(createMockUser(), createMockHousehold());
 
   beforeEach(() => {
-    storesRepository.getStoreOwnerId.mockResolvedValue("user-1");
-    listGroceriesByUsers.mockResolvedValue([]);
+    storesRepository.ownStoreExists.mockResolvedValue(true);
+    listGroceriesByHousehold.mockResolvedValue([]);
     createGroceries.mockImplementation(
       async (items: Array<{ id: string; groceries: { name: string | null } }>) => ({
         created: items.map(({ id, groceries }) => createMockGrocery({ id, name: groceries.name })),
@@ -887,8 +650,32 @@ describe("grocery names through Ingredient Aliases", () => {
     );
   });
 
+  it("refuses a line from a recipe the household may not view, and stores nothing", async () => {
+    getRecipeInfoForGroceries.mockResolvedValue(new Map());
+
+    await expect(
+      createGroceriesData(ctx, [
+        {
+          id: crypto.randomUUID(),
+          name: "onions",
+          unit: null,
+          amount: 1,
+          isDone: false,
+          recipeIngredientId: crypto.randomUUID(),
+        },
+      ])
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(getRecipeInfoForGroceries).toHaveBeenCalledWith(expect.any(Array), ctx.householdId);
+  });
+
   it("stores a new grocery with the alias its name resolved to, and its text as written", async () => {
     const recipeIngredientId = crypto.randomUUID();
+
+    getRecipeInfoForGroceries.mockResolvedValue(
+      new Map([
+        [recipeIngredientId, { recipeId: crypto.randomUUID(), recipeName: "Soup", usable: true }],
+      ])
+    );
 
     await createGroceriesData(ctx, [
       { id: crypto.randomUUID(), name: "Uien", unit: null, amount: 1, isDone: false },
@@ -905,10 +692,10 @@ describe("grocery names through Ingredient Aliases", () => {
     // A line from a recipe is resolved knowing which line it came from.
     expect(resolveGroceryNames).toHaveBeenCalledWith(
       [
-        expect.objectContaining({ name: "Uien", recipeIngredientId: null }),
+        expect.objectContaining({ name: "Uien" }),
         expect.objectContaining({ name: "onions, diced", recipeIngredientId }),
       ],
-      { userId: ctx.user.id }
+      { userId: ctx.user.id, householdId: ctx.householdId }
     );
     expect(createGroceries).toHaveBeenCalledWith(
       [
@@ -927,8 +714,35 @@ describe("grocery names through Ingredient Aliases", () => {
     );
   });
 
+  it("adds a line from a recipe only shared with the household as hand-added, in one read", async () => {
+    const recipeIngredientId = crypto.randomUUID();
+
+    getRecipeInfoForGroceries.mockResolvedValue(
+      new Map([
+        [recipeIngredientId, { recipeId: crypto.randomUUID(), recipeName: "Soup", usable: false }],
+      ])
+    );
+
+    await createGroceriesData(ctx, [
+      {
+        id: crypto.randomUUID(),
+        name: "onions",
+        unit: null,
+        amount: 2,
+        isDone: false,
+        recipeIngredientId,
+      },
+    ]);
+
+    expect(getRecipeInfoForGroceries).toHaveBeenCalledOnce();
+    expect(resolveGroceryNames).toHaveBeenCalledWith(
+      [expect.objectContaining({ name: "onions", recipeIngredientId: null })],
+      expect.anything()
+    );
+  });
+
   it("merges a same-unit add into the line already there, as before", async () => {
-    listGroceriesByUsers.mockResolvedValue([
+    listGroceriesByHousehold.mockResolvedValue([
       createMockGrocery({ id: "g1", name: "Milk", unit: "l", amount: 1 }),
     ]);
     updateGroceries.mockResolvedValue([]);
@@ -940,7 +754,7 @@ describe("grocery names through Ingredient Aliases", () => {
     expect(createGroceries).not.toHaveBeenCalled();
     expect(updateGroceries).toHaveBeenCalledWith(
       [expect.objectContaining({ id: "g1", amount: 3 })],
-      ctx.userIds,
+      ctx.householdId,
       TX
     );
   });
@@ -948,7 +762,7 @@ describe("grocery names through Ingredient Aliases", () => {
   it("adds a grocery per food a typed name joins, each announced like any created grocery", async () => {
     const id = crypto.randomUUID();
     const result = await createGroceriesData(ctx, [
-      { id, name: "zout en peper", unit: "el", amount: 2, isDone: false },
+      { id, name: "zout en peper", unit: "tablespoon", amount: 2, isDone: false },
     ]);
 
     expect(createGroceries).toHaveBeenCalledWith(
@@ -958,7 +772,7 @@ describe("grocery names through Ingredient Aliases", () => {
           groceries: expect.objectContaining({
             name: "zout",
             amount: 2,
-            unit: "el",
+            unit: "tablespoon",
             ingredientAliasId: "alias:zout",
           }),
         },
@@ -967,7 +781,7 @@ describe("grocery names through Ingredient Aliases", () => {
           groceries: expect.objectContaining({
             name: "peper",
             amount: 2,
-            unit: "el",
+            unit: "tablespoon",
             ingredientAliasId: "alias:peper",
           }),
         },
@@ -984,12 +798,12 @@ describe("grocery names through Ingredient Aliases", () => {
           expect.objectContaining({ name: "peper" }),
         ],
       },
-      { householdKey: ctx.householdKey }
+      { householdId: ctx.householdId }
     );
   });
 
   it("merges each food of a typed name into its own line already there", async () => {
-    listGroceriesByUsers.mockResolvedValue([
+    listGroceriesByHousehold.mockResolvedValue([
       createMockGrocery({ id: "g1", name: "Zout", unit: null, amount: 1 }),
     ]);
     updateGroceries.mockResolvedValue([]);
@@ -1000,7 +814,7 @@ describe("grocery names through Ingredient Aliases", () => {
 
     expect(updateGroceries).toHaveBeenCalledWith(
       [expect.objectContaining({ id: "g1", amount: 2 })],
-      ctx.userIds,
+      ctx.householdId,
       TX
     );
     expect(createGroceries).toHaveBeenCalledWith(
@@ -1014,12 +828,8 @@ describe("grocery names through Ingredient Aliases", () => {
     const groceryId = crypto.randomUUID();
     const storeId = crypto.randomUUID();
 
-    getGroceryOwnerIds.mockResolvedValue(new Map([[groceryId, ctx.user.id]]));
-    assertHouseholdAccess.mockResolvedValue(undefined);
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
     getGroceriesByIds.mockResolvedValue([createMockGrocery({ id: groceryId, name: "zout" })]);
-    parseIngredientWithDefaults.mockReturnValueOnce([
-      { description: "zout en peper", quantity: 2, unitOfMeasure: "el" },
-    ]);
     updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId, name: "zout" })]);
 
     await groceriesProcedures
@@ -1030,7 +840,7 @@ describe("grocery names through Ingredient Aliases", () => {
       expect(groceries.publish).toHaveBeenCalledWith(
         "created",
         { groceries: [expect.objectContaining({ name: "peper" })] },
-        { householdKey: ctx.householdKey }
+        { householdId: ctx.householdId }
       )
     );
     expect(updateGroceries).toHaveBeenCalledWith(
@@ -1039,15 +849,15 @@ describe("grocery names through Ingredient Aliases", () => {
           id: groceryId,
           name: "zout",
           amount: 2,
-          unit: "el",
+          unit: "tablespoon",
           ingredientAliasId: "alias:zout",
         }),
       ],
-      ctx.userIds,
+      ctx.householdId,
       TX
     );
     // The list is held before the rename locks its row, so a create elsewhere waits, not deadlocks.
-    expect(lockGroceryList).toHaveBeenCalledWith(TX, ctx.userIds);
+    expect(lockGroceryList).toHaveBeenCalledWith(TX, ctx.householdId);
     expect(lockGroceryList.mock.invocationCallOrder[0]).toBeLessThan(
       updateGroceries.mock.invocationCallOrder[0]!
     );
@@ -1058,7 +868,7 @@ describe("grocery names through Ingredient Aliases", () => {
           groceries: expect.objectContaining({
             name: "peper",
             amount: 2,
-            unit: "el",
+            unit: "tablespoon",
             ingredientAliasId: "alias:peper",
             storeId: null,
             purchaseAmount: undefined,
@@ -1070,15 +880,36 @@ describe("grocery names through Ingredient Aliases", () => {
     );
   });
 
+  it("splits a line from a recipe out of view, keeping the reference it already had", async () => {
+    const groceryId = crypto.randomUUID();
+    const recipeLine = crypto.randomUUID();
+
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
+    getGroceryRecipeLine.mockResolvedValue(recipeLine);
+    // The recipe the line came from is out of view now.
+    getRecipeInfoForGroceries.mockResolvedValue(new Map());
+    updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId, name: "zout" })]);
+
+    await groceriesProcedures
+      .createCaller(createMockCallerContext(ctx))
+      .update({ groceryId, raw: "2 el zout en peper", version: 4 });
+
+    expect(createGroceries).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          groceries: expect.objectContaining({ name: "peper", recipeIngredientId: recipeLine }),
+        }),
+      ],
+      expect.anything(),
+      TX
+    );
+  });
+
   it("writes none of a renamed grocery's other foods when the rename was stale", async () => {
     const groceryId = crypto.randomUUID();
 
-    getGroceryOwnerIds.mockResolvedValue(new Map([[groceryId, ctx.user.id]]));
-    assertHouseholdAccess.mockResolvedValue(undefined);
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
     getGroceriesByIds.mockResolvedValue([createMockGrocery({ id: groceryId, name: "zout" })]);
-    parseIngredientWithDefaults.mockReturnValueOnce([
-      { description: "zout en peper", quantity: 1, unitOfMeasure: null },
-    ]);
     updateGroceries.mockResolvedValue([]);
 
     await groceriesProcedures
@@ -1087,20 +918,19 @@ describe("grocery names through Ingredient Aliases", () => {
 
     await vi.waitFor(() =>
       expect(groceries.publish).toHaveBeenCalledWith("stale", expect.anything(), {
-        householdKey: ctx.householdKey,
+        householdId: ctx.householdId,
       })
     );
     expect(createGroceries).not.toHaveBeenCalled();
     expect(groceries.publish).not.toHaveBeenCalledWith("created", expect.anything(), {
-      householdKey: ctx.householdKey,
+      householdId: ctx.householdId,
     });
   });
 
   it("resolves a renamed grocery's new name", async () => {
     const groceryId = crypto.randomUUID();
 
-    getGroceryOwnerIds.mockResolvedValue(new Map([[groceryId, ctx.user.id]]));
-    assertHouseholdAccess.mockResolvedValue(undefined);
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
     updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId })]);
 
     await groceriesProcedures
@@ -1111,7 +941,7 @@ describe("grocery names through Ingredient Aliases", () => {
     await vi.waitFor(() =>
       expect(updateGroceries).toHaveBeenCalledWith(
         [expect.objectContaining({ id: groceryId, name: "Test", ingredientAliasId: "alias:test" })],
-        ctx.userIds,
+        ctx.householdId,
         TX
       )
     );
@@ -1127,15 +957,19 @@ describe("a grocery write answers whether it was refused as stale", () => {
   const row = createMockGrocery({ id });
 
   beforeEach(() => {
-    storesRepository.getStoreOwnerId.mockResolvedValue("user-1");
-    listGroceriesByUsers.mockResolvedValue([]);
+    storesRepository.ownStoreExists.mockResolvedValue(true);
+    listGroceriesByHousehold.mockResolvedValue([]);
     ctx = createMockAuthedContext(mockUser, mockHousehold);
-    getGroceryOwnerIds.mockResolvedValue(new Map([[id, ctx.user.id]]));
+    ownGroceryIds.mockResolvedValue(new Set([id]));
     getGroceriesByIds.mockResolvedValue([row]);
-    assertHouseholdAccess.mockResolvedValue(undefined);
   });
 
   const caller = () => groceriesProcedures.createCaller(createMockCallerContext(ctx));
+  const removed = (applied: boolean) => async (items: Array<{ id: string }>) => {
+    const ids = items.map((item) => item.id);
+
+    return applied ? { deletedIds: ids, staleIds: [] } : { deletedIds: [], staleIds: ids };
+  };
   const writes: Array<[string, (applied: boolean) => void, () => Promise<unknown>]> = [
     [
       "update",
@@ -1149,13 +983,13 @@ describe("a grocery write answers whether it was refused as stale", () => {
     ],
     [
       "delete",
-      (applied) =>
-        deleteGroceryByIds.mockImplementation(async (items: Array<{ id: string }>) => {
-          const ids = items.map((item) => item.id);
-
-          return applied ? { deletedIds: ids, staleIds: [] } : { deletedIds: [], staleIds: ids };
-        }),
+      (applied) => deleteGroceryByIds.mockImplementation(removed(applied)),
       () => caller().delete({ groceries: [{ id, version: 1 }] }),
+    ],
+    [
+      "clear",
+      (applied) => deleteGroceryByIds.mockImplementation(removed(applied)),
+      () => caller().clear({ groceries: [{ id, version: 1 }] }),
     ],
     [
       "assignToStore",
@@ -1171,11 +1005,6 @@ describe("a grocery write answers whether it was refused as stale", () => {
       "markAllDone",
       (applied) => markAllDoneInStore.mockResolvedValue(applied ? [row] : []),
       () => caller().markAllDone({ storeId: null, groceries: [{ id, version: 1 }] }),
-    ],
-    [
-      "deleteDone",
-      (applied) => deleteDoneInStore.mockResolvedValue(applied ? [id] : []),
-      () => caller().deleteDone({ storeId: null, groceries: [{ id, version: 1 }] }),
     ],
   ];
 
@@ -1195,9 +1024,8 @@ describe("a grocery write answers whether it was refused as stale", () => {
     "%s rejects a write that failed, so Replay parks it",
     async (_, answer, write) => {
       answer(true);
-      getGroceryOwnerIds.mockRejectedValue(new Error("database down"));
+      ownGroceryIds.mockRejectedValue(new Error("database down"));
       markAllDoneInStore.mockRejectedValue(new Error("database down"));
-      deleteDoneInStore.mockRejectedValue(new Error("database down"));
 
       await expect(write()).rejects.toThrow();
       // The app's own client toasts the rejection; a `failed` event would toast it twice.
@@ -1226,13 +1054,13 @@ describe("a grocery write answers whether it was refused as stale", () => {
     });
   });
 
-  const deletes = ["delete", "deleteDone"];
+  const deletes = ["delete", "clear"];
 
   it.each(writes.filter(([name]) => !deletes.includes(name)))(
     "%s answers stale: true for a line another member deleted",
     async (_, answer, write) => {
       answer(false);
-      getGroceryOwnerIds.mockResolvedValue(new Map());
+      ownGroceryIds.mockResolvedValue(new Set());
       getGroceriesByIds.mockResolvedValue([]);
 
       await expect(write()).resolves.toEqual({ success: true, stale: true });
@@ -1243,21 +1071,246 @@ describe("a grocery write answers whether it was refused as stale", () => {
     "%s of a line already gone succeeds as a no-op",
     async (_, answer, write) => {
       answer(false);
-      getGroceryOwnerIds.mockResolvedValue(new Map());
+      ownGroceryIds.mockResolvedValue(new Set());
       getGroceriesByIds.mockResolvedValue([]);
 
       await expect(write()).resolves.toEqual({ success: true, stale: false });
     }
   );
+});
 
-  it.each(writes.filter(([name]) => !["markAllDone", "deleteDone"].includes(name)))(
-    "%s refuses a line of another household",
-    async (_, answer, write) => {
-      answer(true);
-      getGroceryOwnerIds.mockResolvedValue(new Map([[id, "stranger"]]));
-      assertHouseholdAccess.mockRejectedValue(new Error("FORBIDDEN"));
+describe("removing groceries", () => {
+  const id = crypto.randomUUID();
+  let ctx: ReturnType<typeof createMockAuthedContext>;
 
-      await expect(write()).rejects.toThrow("FORBIDDEN");
+  beforeEach(() => {
+    ctx = createMockAuthedContext(createMockUser(), createMockHousehold());
+    ownGroceryIds.mockResolvedValue(new Set([id]));
+    deleteGroceryByIds.mockResolvedValue({ deletedIds: [id], staleIds: [] });
+  });
+
+  const caller = () => groceriesProcedures.createCaller(createMockCallerContext(ctx));
+
+  it.each([
+    ["clear", true],
+    ["delete", false],
+  ] as const)(
+    "%s deletes, remembering only a bulk removal, and tells every member",
+    async (path, remember) => {
+      await caller()[path]({ groceries: [{ id, version: 1 }] });
+
+      expect(deleteGroceryByIds).toHaveBeenCalledWith([{ id, version: 1 }], ctx.householdId, {
+        remember,
+        doneIn: undefined,
+      });
+      expect(groceries.publish).toHaveBeenCalledWith(
+        "deleted",
+        { groceryIds: [id] },
+        { householdId: ctx.householdId }
+      );
     }
   );
+});
+
+describe("grocery units are stored as unit ids", () => {
+  const ctx = createMockAuthedContext(createMockUser(), createMockHousehold());
+  const unitsStored = () =>
+    createGroceries.mock.calls[0]![0].map(
+      ({ groceries: grocery }: { groceries: { unit: string | null } }) => grocery.unit
+    );
+
+  beforeEach(() => {
+    storesRepository.ownStoreExists.mockResolvedValue(true);
+    getRecipeInfoForGroceries.mockResolvedValue(new Map());
+    listGroceriesByHousehold.mockResolvedValue([]);
+    createGroceries.mockImplementation(
+      async (items: Array<{ id: string; groceries: { name: string | null } }>) => ({
+        created: items.map(({ id, groceries }) => createMockGrocery({ id, name: groceries.name })),
+        shifted: [],
+      })
+    );
+  });
+
+  it("stores a word as typed as its id, and an id, an unknown word or no unit as sent", async () => {
+    const row = (name: string, unit: string | null) => ({
+      id: crypto.randomUUID(),
+      name,
+      unit,
+      amount: 2,
+      isDone: false,
+    });
+
+    // What tRPC `create` and an offline replay of it hand over.
+    await createGroceriesData(ctx, [
+      row("Öl", "EL"),
+      row("butter", "tablespoon"),
+      row("eggs", "Trays"),
+      row("salt", ""),
+      row("pepper", null),
+    ]);
+
+    expect(unitsStored()).toEqual(["tablespoon", "tablespoon", "Trays", null, null]);
+  });
+
+  it("stores the id for a unit sent to the REST endpoint", async () => {
+    await openApiGroceriesRouter
+      .createCaller(createMockCallerContext(ctx))
+      .createGrocery({ name: "Öl", amount: 2, unit: "EL", isDone: false });
+
+    expect(unitsStored()).toEqual(["tablespoon"]);
+  });
+
+  it("stores the id for a typed edit", async () => {
+    const groceryId = crypto.randomUUID();
+
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
+    updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId, name: "Öl" })]);
+
+    await groceriesProcedures
+      .createCaller(createMockCallerContext(ctx))
+      .update({ groceryId, raw: "2 EL Öl", version: 1 });
+
+    expect(updateGroceries).toHaveBeenCalledWith(
+      [expect.objectContaining({ name: "Öl", amount: 2, unit: "tablespoon" })],
+      ctx.householdId,
+      TX
+    );
+  });
+
+  // The row as stored is 2 | Trays | eggs, shown and sent back as "2 Trays eggs".
+  it.each([
+    ["a changed amount", "3 Trays eggs", undefined, { amount: 3 }],
+    ["an unchanged text with a new Store", "2 Trays eggs", crypto.randomUUID(), { amount: 2 }],
+  ])("keeps a unit the map doesn't know on %s", async (_case, raw, storeId, expected) => {
+    const groceryId = crypto.randomUUID();
+
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
+    getGroceriesByIds.mockResolvedValue([
+      createMockGrocery({ id: groceryId, name: "eggs", unit: "Trays", amount: 2 }),
+    ]);
+    updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId, name: "eggs" })]);
+
+    await groceriesProcedures
+      .createCaller(createMockCallerContext(ctx))
+      .update({ groceryId, raw, version: 1, ...(storeId ? { storeId } : {}) });
+
+    expect(updateGroceries).toHaveBeenCalledWith(
+      [expect.objectContaining({ name: "eggs", unit: "Trays", ...expected })],
+      ctx.householdId,
+      TX
+    );
+  });
+
+  // A client older than this release seeds its field with the stored fields joined by spaces.
+  it.each([
+    ["2 fluid_ounce Salz", { name: "Salz", unit: "fluid_ounce", amount: 2 }],
+    ["fluid_ounce Salz", { name: "Salz", unit: "fluid_ounce", amount: null }],
+    ["tablespoon Öl", { name: "Öl", unit: "tablespoon", amount: null }],
+    ["heaping_tablespoon Zucker", { name: "Zucker", unit: "heaping_tablespoon", amount: null }],
+  ])("keeps the stored unit and name for an old client's %j", async (raw, stored) => {
+    const groceryId = crypto.randomUUID();
+
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
+    getGroceriesByIds.mockResolvedValue([createMockGrocery({ id: groceryId, ...stored })]);
+    updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId, name: stored.name })]);
+
+    await groceriesProcedures
+      .createCaller(createMockCallerContext(ctx))
+      .update({ groceryId, raw, version: 1 });
+
+    expect(updateGroceries).toHaveBeenCalledWith(
+      [expect.objectContaining(stored)],
+      ctx.householdId,
+      TX
+    );
+  });
+
+  it("stores a typed range as its upper amount", async () => {
+    const groceryId = crypto.randomUUID();
+
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
+    updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId, name: "Äpfel" })]);
+
+    await groceriesProcedures
+      .createCaller(createMockCallerContext(ctx))
+      .update({ groceryId, raw: "1-2 Äpfel", version: 1 });
+
+    expect(updateGroceries).toHaveBeenCalledWith(
+      [expect.objectContaining({ name: "Äpfel", amount: 2, unit: null })],
+      ctx.householdId,
+      TX
+    );
+  });
+
+  it("stores a unit the parser knows by the map's id for it, on tRPC and REST", async () => {
+    await createGroceriesData(ctx, [
+      { id: crypto.randomUUID(), name: "beef", unit: "lbs", amount: 2, isDone: false },
+    ]);
+    await openApiGroceriesRouter
+      .createCaller(createMockCallerContext(ctx))
+      .createGrocery({ name: "pork", amount: 1, unit: "lbs", isDone: false });
+
+    expect(createGroceries.mock.calls.map(([[{ groceries: grocery }]]) => grocery.unit)).toEqual([
+      "pound",
+      "pound",
+    ]);
+  });
+
+  it("merges an add of lbs into the line a typed 2 lbs beef stored", async () => {
+    listGroceriesByHousehold.mockResolvedValue([
+      createMockGrocery({ id: "g1", name: "beef", unit: "pound", amount: 2 }),
+    ]);
+    updateGroceries.mockResolvedValue([]);
+
+    await createGroceriesData(ctx, [
+      { id: crypto.randomUUID(), name: "beef", unit: "lbs", amount: 1, isDone: false },
+    ]);
+
+    expect(createGroceries).not.toHaveBeenCalled();
+    expect(updateGroceries).toHaveBeenCalledWith(
+      [expect.objectContaining({ id: "g1", amount: 3 })],
+      ctx.householdId,
+      TX
+    );
+  });
+
+  it.each([
+    ["Eggs:", "Eggs:"],
+    ["For the kids", "For the kids"],
+    ["# Eggs", "# Eggs"],
+    ["100 g #foo", "#foo"],
+  ])("stores the typed edit %j under the name %j, never a heading", async (raw, name) => {
+    const groceryId = crypto.randomUUID();
+
+    ownGroceryIds.mockResolvedValue(new Set([groceryId]));
+    updateGroceries.mockResolvedValue([createMockGrocery({ id: groceryId, name })]);
+
+    await groceriesProcedures
+      .createCaller(createMockCallerContext(ctx))
+      .update({ groceryId, raw, version: 1 });
+
+    expect(updateGroceries).toHaveBeenCalledWith(
+      [expect.objectContaining({ name })],
+      ctx.householdId,
+      TX
+    );
+  });
+
+  it("merges an add into an older line that still holds the word as typed", async () => {
+    listGroceriesByHousehold.mockResolvedValue([
+      createMockGrocery({ id: "g1", name: "Öl", unit: "EL", amount: 1 }),
+    ]);
+    updateGroceries.mockResolvedValue([]);
+
+    await createGroceriesData(ctx, [
+      { id: crypto.randomUUID(), name: "öl", unit: "tablespoon", amount: 2, isDone: false },
+    ]);
+
+    expect(createGroceries).not.toHaveBeenCalled();
+    expect(updateGroceries).toHaveBeenCalledWith(
+      [expect.objectContaining({ id: "g1", amount: 3 })],
+      ctx.householdId,
+      TX
+    );
+  });
 });

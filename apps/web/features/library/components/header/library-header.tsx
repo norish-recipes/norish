@@ -21,7 +21,7 @@ export default function LibraryHeader() {
       </div>
 
       <div className="flex min-w-0 flex-col gap-2">
-        <SearchInput />
+        <SearchInput completions />
         <LibraryTypeChips />
       </div>
     </div>

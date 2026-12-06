@@ -15,8 +15,7 @@
     "views": "장보기 보기"
   },
   "empty": {
-    "title": "아직 장보기 목록이 비어 있어요",
-    "description": "시작하려면 위의 '항목 추가' 버튼을 사용하여 항목을 추가하세요.",
+    "title": "아직 장보기 항목이 없어요",
     "manual": "직접 추가한 항목"
   },
   "item": {
@@ -54,7 +53,6 @@
     },
     "confirmDelete": "{storeName}을(를) 삭제하시겠습니까?",
     "noStoresYet": "아직 매장이 없습니다.",
-    "createStoreHint": "장보기 목록을 정리할 매장을 만드세요",
     "hasItems": "이 매장에는 {count}개의 항목이 있습니다.",
     "hasItemsPlural": "이 매장에는 {count}개의 항목이 있습니다.",
     "whatToDo": "해당 항목을 어떻게 처리하시겠습니까?",
@@ -88,7 +86,6 @@
     "aisleDuplicate": "이 매장에는 이미 같은 이름의 통로가 있습니다"
   },
   "pantry": {
-    "hint": "이미 가지고 있는 재료입니다.",
     "empty": "팬트리가 비어 있습니다",
     "unavailable": "팬트리를 불러오지 못했습니다. 변경된 내용은 없습니다. 다시 온라인이 되면 시도해 주세요.",
     "fieldLabel": "식품 찾기 또는 추가",
@@ -98,16 +95,15 @@
     "fromCatalogue": "식품 추가",
     "addFood": "{name}을(를) 팬트리에 추가",
     "putOnTheList": "장보기에 추가",
-    "onTheList": "목록에 있음",
-    "putOnTheListToast": "{name}이(가) 목록에 있습니다",
-    "undo": "실행 취소",
+    "onTheList": "장보기에 있음",
     "keepFailed": "{name}을(를) 팬트리에 추가하지 못했습니다",
     "fromYourRecipes": "내 레시피에서",
     "fromYourRecipesHint": "가장 많이 쓰는 재료",
     "inRecipes": "{count, plural, other {레시피 #개}}",
     "showMore": "더 보기",
     "inYourPantry": "팬트리에 있음",
-    "offlineDetails": "식품 상세 정보는 다시 온라인이 되면 열립니다."
+    "notInYourPantry": "팬트리에 없음",
+    "notInGroceries": "장보기에 없음"
   },
   "panel": {
     "addTitle": "장보기 추가",
@@ -134,7 +130,6 @@
     "noAisle": "통로 없음",
     "toBuy": "살 것",
     "inPantry": "팬트리에 있음",
-    "weKeepThis": "늘 있어요",
     "keepFailed": "팬트리에 추가하지 못했습니다"
   },
   "picker": {
@@ -153,6 +148,7 @@
     "cannotSearchHint": "Norish가 {store}의 상점 링크에서 검색 페이지를 읽지 못했습니다. 상점 관리에서 고치면 가격이 따라옵니다.",
     "packAmount": "포장 단위 수량",
     "packUnit": "단위",
+    "noUnit": "단위 없음",
     "productPage": "제품 페이지",
     "invalidUrl": "https://www.dirk.nl/… 같은 웹 주소를 입력하세요",
     "invalidPack": "수량과 단위를 모두 입력하거나 둘 다 비워 두세요",
@@ -185,7 +181,6 @@
     "viewByStore": "매장별",
     "viewByRecipe": "레시피별",
     "listSettings": "목록 설정",
-    "emptyHint": "아래 버튼으로 항목을 추가하세요.",
     "addTitle": "식료품 추가",
     "editTitle": "식료품 수정",
     "store": "매장",

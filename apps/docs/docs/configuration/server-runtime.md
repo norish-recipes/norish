@@ -10,18 +10,40 @@ description: Core server settings, the encryption key, health checks, networking
 
 | Variable     | Description                                                             | Default                                |
 | ------------ | ----------------------------------------------------------------------- | -------------------------------------- |
-| `MASTER_KEY` | Encryption key, at least 32 characters                                  | (required)                             |
 | `AUTH_URL`   | Public URL used for auth callbacks and links                            | `http://localhost:3000`                |
 | `NODE_ENV`   | Runtime environment                                                     | `production` (set by the Docker image) |
 | `HOST`       | Server bind address                                                     | `0.0.0.0`                              |
 | `PORT`       | Server port                                                             | `3000`                                 |
 | `VALKEY_URL` | Valkey connection URL (`valkey://` or `valkeys://`) for events and jobs | (required)                             |
 
-:::info Generate a `MASTER_KEY`
-Generate a key with `openssl rand -base64 32`. Keep it when you move or update
-Norish so it can still read your saved secrets.
+## Master key
 
-:::
+The master key is used to encrypt personal data. Leave `MASTER_KEY` unset or blank to generate a
+key at `<UPLOADS_DIR>/.norish/master-key.json` on first start. Manually setting a master key can be done via
+`MASTER_KEY` env variable. A key set for the first time, or a new rotation key, must be
+base64; generate one with `openssl rand -base64 32`.
+
+If the key is wrong or missing, Norish refuses to start and names the missing
+key. Restore `MASTER_KEY` or the uploads volume from a backup. There is no reset.
+If the instance ran under an earlier `MASTER_KEY`, put that key in
+`MASTER_KEY_PREVIOUS` beside the current `MASTER_KEY`. This will rotate the key.
+
+### Rotate the master key
+
+For a generated key, open **Admin**, then **System**, and select **Rotate master
+key**. Confirm with **Rotate**. Configure your deployment to restart Norish
+automatically, for example with `restart: always` in Compose.
+
+![Rotate master key in System settings](/img/screenshots/admin-rotate-master-key-card.png)
+
+![Rotate master key confirmation](/img/screenshots/admin-rotate-master-key.png)
+
+For a manual key, set `MASTER_KEY_PREVIOUS` to the current `MASTER_KEY` and set
+`MASTER_KEY` to a new key. Restart Norish, then remove `MASTER_KEY_PREVIOUS`
+after the rotating start succeeds.
+
+After pinning a key on an instance that used a generated key, `<UPLOADS_DIR>/.norish/master-key.json` holds a retired key and
+can be deleted.
 
 ## Database
 
@@ -107,7 +129,7 @@ host and users connect at a different address, add that origin to
 If CalDAV reports an untrusted certificate, verify its fingerprint before
 choosing **Trust** for that connection.
 
-To trust a private certificate authority across Norish, mount its certificate
+To trust a private certificate authority in Norish, mount its certificate
 and set `NODE_EXTRA_CA_CERTS`.
 
 ```yaml
@@ -119,6 +141,15 @@ services:
       - ./my-ca.pem:/certs/my-ca.pem:ro
 ```
 
+Norish passes only these variables to yt-dlp, ffmpeg, ffprobe and the embedded
+parser:
+
+- `PATH`, `HOME`, `LANG`, `LC_*`, `TZ` and `TMPDIR`
+- `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` and their lower-case forms
+- `SSL_CERT_FILE`, `SSL_CERT_DIR`, `REQUESTS_CA_BUNDLE` and `CURL_CA_BUNDLE`
+
+Other variables do not reach those processes.
+
 ## Base path
 
 Build a custom image to serve Norish under a path such as `/norish`.
@@ -126,7 +157,6 @@ Build a custom image to serve Norish under a path such as `/norish`.
 ```bash
 docker build -f docker/Dockerfile \
   --build-arg NEXT_PUBLIC_BASE_PATH=/norish \
-  --build-arg NORISH_VERSION_REPORT_JSON="$(node tooling/monorepo/scripts/print-package-versions.mjs)" \
   -t norish:base-path .
 ```
 
@@ -173,16 +203,25 @@ Set `NEXT_PUBLIC_LOG_LEVEL` to `debug`, `info`, `warn` or `error`. The default i
 
 ## Uploads
 
-| Variable               | Description                    | Default                                           |
-| ---------------------- | ------------------------------ | ------------------------------------------------- |
-| `UPLOADS_DIR`          | Upload storage directory       | `./.runtime/uploads` (dev), `/app/uploads` (prod) |
-| `MAX_AVATAR_FILE_SIZE` | Max avatar upload size (bytes) | `5242880`                                         |
-| `MAX_IMAGE_FILE_SIZE`  | Max image upload size (bytes)  | `10485760`                                        |
-| `MAX_VIDEO_FILE_SIZE`  | Max video upload size (bytes)  | `104857600`                                       |
+| Variable                     | Description                                                | Default                                           |
+| ---------------------------- | ---------------------------------------------------------- | ------------------------------------------------- |
+| `UPLOADS_DIR`                | Upload storage directory                                   | `./.runtime/uploads` (dev), `/app/uploads` (prod) |
+| `MAX_AVATAR_FILE_SIZE`       | Max avatar upload size (bytes)                             | `5242880`                                         |
+| `MAX_IMAGE_FILE_SIZE`        | Max image upload size (bytes)                              | `10485760`                                        |
+| `MAX_VIDEO_FILE_SIZE`        | Max video upload size (bytes)                              | `104857600`                                       |
+| `ARCHIVE_MAX_FILES`          | Max files in a recipe archive import, counting nested zips | `50000`                                           |
+| `ARCHIVE_MAX_UNPACKED_BYTES` | Max unpacked size of a recipe archive import (bytes)       | `2147483648`                                      |
+
+Uploads, including recipe archives, are refused if they exceed a full photo import or a video at the video size limit, whichever is larger.
 
 ## Scheduler
 
-Set `SCHEDULER_CLEANUP_MONTHS` to change the cleanup period. The default is three months.
+| Variable                   | Description                                                        | Default     |
+| -------------------------- | ------------------------------------------------------------------ | ----------- |
+| `SCHEDULER_CRON`           | When the nightly tasks run, as a cron pattern in the server's `TZ` | `0 0 * * *` |
+| `SCHEDULER_CLEANUP_MONTHS` | How many months of history the cleanup keeps                       | `3`         |
+
+For a server that is off at night, set `SCHEDULER_CRON: "0 18 * * *"` to run the tasks at 18:00.
 
 ## Ingredient catalogue
 

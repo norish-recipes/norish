@@ -1,15 +1,21 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
+import defaultUnits from "@norish/config/units.default.json";
 import { recurringGroceriesProcedures } from "@norish/trpc/routers/groceries/recurring";
 
 // Import test utilities
 import { createMockCallerContext } from "../calendar/test-utils";
-import { createGroceries, listGroceriesByUsers, lockGroceryList } from "../mocks/db";
+import { getUnits } from "../mocks/config";
+import {
+  createGroceries,
+  getGroceriesByIds,
+  listGroceriesByHousehold,
+  lockGroceryList,
+} from "../mocks/db";
 import { TX } from "../mocks/drizzle";
-import { parseIngredientWithDefaults } from "../mocks/helpers";
 import { resolveGroceryNames } from "../mocks/ingredient-groceries";
-import { assertHouseholdAccess } from "../mocks/permissions";
 import { groceries } from "../mocks/realtime/groceries";
 import { stores } from "../mocks/realtime/stores";
 import { calculateNextOccurrence } from "../mocks/recurrence";
@@ -20,7 +26,7 @@ import {
   deleteRecurringGroceryById,
   detachRecurringGrocery,
   getRecurringGroceryById,
-  getRecurringGroceryOwnerId,
+  ownRecurringGroceryExists,
   updateRecurringGrocery,
   updateRecurringGroceryWithGrocery,
 } from "../mocks/recurring-groceries";
@@ -35,11 +41,11 @@ import {
 
 const storesRepository = vi.hoisted(() => ({
   findBestIngredientStorePreference: vi.fn(),
-  getStoreOwnerId: vi.fn(),
+  ownStoreExists: vi.fn(),
   upsertIngredientStorePreference: vi.fn(),
   // A household with no Store that points at a shop: pricing notices the
   // groceries, finds nothing to ask, and visits nothing.
-  listStoresByUserIds: vi.fn(async () => []),
+  listStoresByHousehold: vi.fn(async () => []),
 }));
 
 const storeProductsRepository = vi.hoisted(() => ({
@@ -97,6 +103,11 @@ const groceriesAsAsked = async (
   shifted: [],
 });
 
+// The real parse, against the default units map.
+beforeEach(() => {
+  getUnits.mockResolvedValue(defaultUnits as UnitsMap);
+});
+
 describe("recurring groceries procedures", () => {
   const mockUser = createMockUser();
   const mockHousehold = createMockHousehold();
@@ -104,10 +115,10 @@ describe("recurring groceries procedures", () => {
 
   beforeEach(() => {
     ctx = createMockAuthedContext(mockUser, mockHousehold);
-    getRecurringGroceryOwnerId.mockResolvedValue(ctx.user.id);
-    assertHouseholdAccess.mockResolvedValue(undefined);
+    ownRecurringGroceryExists.mockResolvedValue(true);
+    storesRepository.ownStoreExists.mockResolvedValue(true);
     createRecurringGroceries.mockImplementation(madeAsAsked);
-    listGroceriesByUsers.mockResolvedValue([]);
+    listGroceriesByHousehold.mockResolvedValue([]);
     createGroceries.mockImplementation(groceriesAsAsked);
   });
 
@@ -135,6 +146,43 @@ describe("recurring groceries procedures", () => {
       });
     });
 
+    it("stores a unit as typed as its id, on the recurring grocery and its grocery", async () => {
+      await recurringGroceriesProcedures
+        .createCaller(createMockCallerContext(ctx))
+        .createRecurring({
+          name: "Öl",
+          amount: 2,
+          unit: "EL",
+          recurrenceRule: "week",
+          recurrenceInterval: 1,
+          recurrenceWeekday: null,
+          nextPlannedFor: "2025-12-01",
+        });
+
+      const [[{ recurring, grocery }]] = createRecurringGroceries.mock.calls[0]!;
+
+      expect(recurring.unit).toBe("tablespoon");
+      expect(grocery.groceries.unit).toBe("tablespoon");
+    });
+
+    it("stores a unit the parser knows by the map's id for it (lbs is pound)", async () => {
+      await recurringGroceriesProcedures
+        .createCaller(createMockCallerContext(ctx))
+        .createRecurring({
+          name: "beef",
+          amount: 2,
+          unit: "lbs",
+          recurrenceRule: "week",
+          recurrenceInterval: 1,
+          recurrenceWeekday: null,
+          nextPlannedFor: "2025-12-01",
+        });
+
+      const [[{ recurring }]] = createRecurringGroceries.mock.calls[0]!;
+
+      expect(recurring.unit).toBe("pound");
+    });
+
     it("emits recurringCreated event after success", () => {
       const mockRecurring = createMockRecurringGrocery({ id: "r1" });
       const mockGrocery = createMockGrocery({ id: "g1", recurringGroceryId: "r1" });
@@ -145,7 +193,7 @@ describe("recurring groceries procedures", () => {
           recurringGrocery: mockRecurring,
           grocery: mockGrocery,
         },
-        { householdKey: ctx.householdKey }
+        { householdId: ctx.householdId }
       );
 
       expect(groceries.publish).toHaveBeenCalledWith(
@@ -154,7 +202,7 @@ describe("recurring groceries procedures", () => {
           recurringGrocery: mockRecurring,
           grocery: mockGrocery,
         }),
-        { householdKey: ctx.householdKey }
+        { householdId: ctx.householdId }
       );
     });
 
@@ -175,7 +223,7 @@ describe("recurring groceries procedures", () => {
 
       expect(createRecurringGroceries).toHaveBeenCalledWith(
         [expect.objectContaining({ recurring: expect.objectContaining({ id: clientId }) })],
-        ctx.userIds
+        ctx.householdId
       );
     });
 
@@ -217,7 +265,7 @@ describe("recurring groceries procedures", () => {
             }),
           }),
         ],
-        ctx.userIds
+        ctx.householdId
       );
       for (const name of ["zout", "peper"]) {
         expect(groceries.publish).toHaveBeenCalledWith(
@@ -226,7 +274,7 @@ describe("recurring groceries procedures", () => {
             recurringGrocery: expect.objectContaining({ name }),
             grocery: expect.objectContaining({ name }),
           },
-          { householdKey: ctx.householdKey }
+          { householdId: ctx.householdId }
         );
       }
     });
@@ -255,7 +303,7 @@ describe("recurring groceries procedures", () => {
             }),
           },
         ],
-        ctx.userIds
+        ctx.householdId
       );
     });
   });
@@ -287,11 +335,11 @@ describe("recurring groceries procedures", () => {
 
       expect(resolveGroceryNames).toHaveBeenCalledWith(
         [expect.objectContaining({ name: "Melk", groceryId })],
-        { userId: ctx.user.id }
+        { userId: ctx.user.id, householdId: ctx.householdId }
       );
-      expect(resolveGroceryNames).toHaveBeenCalledWith(
-        [expect.objectContaining({ name: "Test", groceryId })],
-        { userId: ctx.user.id }
+      expect(resolveGroceryNames).toHaveBeenLastCalledWith(
+        [expect.objectContaining({ name: "Melk", groceryId })],
+        { userId: ctx.user.id, householdId: ctx.householdId }
       );
     });
 
@@ -334,11 +382,12 @@ describe("recurring groceries procedures", () => {
               }),
             }),
           ],
-          ctx.userIds,
+          ctx.householdId,
           TX
         )
       );
       expect(updateRecurringGroceryWithGrocery).toHaveBeenCalledWith(
+        ctx.householdId,
         expect.objectContaining({ id: recurringGroceryId, name: "zout" }),
         expect.anything(),
         TX
@@ -348,8 +397,8 @@ describe("recurring groceries procedures", () => {
       );
       // The new food keeps nothing of the grocery being renamed.
       expect(resolveGroceryNames).toHaveBeenCalledWith(
-        [{ name: "zout", groceryId }, { name: "peper" }],
-        { userId: ctx.user.id }
+        [{ name: "zout", groceryId, householdId: ctx.householdId }, { name: "peper" }],
+        { userId: ctx.user.id, householdId: ctx.householdId }
       );
     });
 
@@ -368,7 +417,7 @@ describe("recurring groceries procedures", () => {
       await flushAsync();
 
       expect(groceries.publish).toHaveBeenCalledWith("stale", expect.anything(), {
-        householdKey: ctx.householdKey,
+        householdId: ctx.householdId,
       });
       expect(createRecurringGroceries).not.toHaveBeenCalled();
     });
@@ -376,10 +425,6 @@ describe("recurring groceries procedures", () => {
     it("detaches a grocery renamed to a name joining foods as a grocery per food", async () => {
       const recurringGroceryId = crypto.randomUUID();
       const groceryId = crypto.randomUUID();
-
-      parseIngredientWithDefaults.mockReturnValueOnce([
-        { description: "zout en peper", quantity: 1, unitOfMeasure: null },
-      ]);
       detachRecurringGrocery.mockResolvedValue({
         stale: false,
         value: createMockGrocery({ id: groceryId, name: "zout" }),
@@ -399,17 +444,18 @@ describe("recurring groceries procedures", () => {
         expect(groceries.publish).toHaveBeenCalledWith(
           "created",
           { groceries: [expect.objectContaining({ name: "peper" })] },
-          { householdKey: ctx.householdKey }
+          { householdId: ctx.householdId }
         )
       );
       // The detach and the new grocery are one transaction.
       expect(detachRecurringGrocery).toHaveBeenCalledWith(
+        ctx.householdId,
         expect.objectContaining({ grocery: expect.objectContaining({ name: "zout" }) }),
         TX
       );
       expect(createGroceries).toHaveBeenCalledWith(
         [expect.objectContaining({ groceries: expect.objectContaining({ name: "peper" }) })],
-        ctx.userIds,
+        ctx.householdId,
         TX
       );
     });
@@ -444,7 +490,7 @@ describe("recurring groceries procedures", () => {
           recurringGrocery: mockRecurring,
           grocery: mockGrocery,
         },
-        { householdKey: ctx.householdKey }
+        { householdId: ctx.householdId }
       );
 
       expect(groceries.publish).toHaveBeenCalledWith(
@@ -453,7 +499,7 @@ describe("recurring groceries procedures", () => {
           recurringGrocery: mockRecurring,
           grocery: mockGrocery,
         }),
-        { householdKey: ctx.householdKey }
+        { householdId: ctx.householdId }
       );
     });
   });
@@ -475,13 +521,13 @@ describe("recurring groceries procedures", () => {
         {
           recurringGroceryId,
         },
-        { householdKey: ctx.householdKey }
+        { householdId: ctx.householdId }
       );
 
       expect(groceries.publish).toHaveBeenCalledWith(
         "recurringDeleted",
         { recurringGroceryId },
-        { householdKey: ctx.householdKey }
+        { householdId: ctx.householdId }
       );
     });
 
@@ -501,18 +547,18 @@ describe("recurring groceries procedures", () => {
       await flushAsync();
 
       expect(result).toEqual({ success: true, stale: false });
-      expect(deleteRecurringGroceryById).toHaveBeenCalledWith("r1", 4);
+      expect(deleteRecurringGroceryById).toHaveBeenCalledWith(ctx.householdId, "r1", 4);
       expect(groceries.publish).toHaveBeenCalledWith(
         "deleted",
         {
           groceryIds: ["g1", "g2"],
         },
-        { householdKey: ctx.householdKey }
+        { householdId: ctx.householdId }
       );
       expect(groceries.publish).toHaveBeenCalledWith(
         "recurringDeleted",
         { recurringGroceryId: "r1" },
-        { householdKey: ctx.householdKey }
+        { householdId: ctx.householdId }
       );
     });
 
@@ -529,16 +575,16 @@ describe("recurring groceries procedures", () => {
       expect(result).toEqual({ success: true, stale: true });
       await flushAsync();
 
-      expect(deleteRecurringGroceryById).toHaveBeenCalledWith("r1", 4);
+      expect(deleteRecurringGroceryById).toHaveBeenCalledWith(ctx.householdId, "r1", 4);
       expect(groceries.publish).not.toHaveBeenCalledWith("recurringDeleted", expect.anything(), {
-        householdKey: ctx.householdKey,
+        householdId: ctx.householdId,
       });
       expect(groceries.publish).toHaveBeenCalledWith(
         "stale",
         {
           reason: expect.any(String),
         },
-        { householdKey: ctx.householdKey }
+        { householdId: ctx.householdId }
       );
     });
   });
@@ -568,6 +614,7 @@ describe("recurring groceries procedures", () => {
 
       expect(result).toEqual({ success: true, stale: false });
       expect(updateRecurringGroceryWithGrocery).toHaveBeenCalledWith(
+        ctx.householdId,
         {
           id: "r1",
           version: 2,
@@ -581,8 +628,35 @@ describe("recurring groceries procedures", () => {
       expect(groceries.publish).toHaveBeenCalledWith(
         "recurringUpdated",
         { recurringGrocery: mockRecurring, grocery: mockGrocery },
-        { householdKey: ctx.householdKey }
+        { householdId: ctx.householdId }
       );
+    });
+
+    it("stores a unit as typed as its id, and an id or no unit as sent", async () => {
+      const caller = recurringGroceriesProcedures.createCaller(createMockCallerContext(ctx));
+      const update = (unit: string | null) =>
+        caller.updateRecurring({
+          recurringGroceryId: "r1",
+          recurringVersion: 2,
+          groceryId: "g1",
+          groceryVersion: 3,
+          data: { unit },
+        });
+
+      updateRecurringGroceryWithGrocery.mockResolvedValue({
+        applied: true,
+        stale: false,
+        value: { recurringGrocery: createMockRecurringGrocery(), grocery: createMockGrocery() },
+      });
+
+      await update("EL");
+      await update("tablespoon");
+      await update("");
+      await update(null);
+
+      expect(
+        updateRecurringGroceryWithGrocery.mock.calls.map(([, recurring]) => recurring.unit)
+      ).toEqual(["tablespoon", "tablespoon", null, null]);
     });
 
     it("saves the ingredient store preference when a store change rides along", async () => {
@@ -610,6 +684,7 @@ describe("recurring groceries procedures", () => {
       await flushAsync();
 
       expect(updateRecurringGroceryWithGrocery).toHaveBeenCalledWith(
+        ctx.householdId,
         {
           id: "r1",
           version: 2,
@@ -621,6 +696,7 @@ describe("recurring groceries procedures", () => {
         TX
       );
       expect(storesRepository.upsertIngredientStorePreference).toHaveBeenCalledWith(
+        ctx.householdId,
         ctx.user.id,
         "ingredient:oat milk",
         storeId
@@ -648,15 +724,71 @@ describe("recurring groceries procedures", () => {
         {
           reason: expect.any(String),
         },
-        { householdKey: ctx.householdKey }
+        { householdId: ctx.householdId }
       );
       expect(groceries.publish).not.toHaveBeenCalledWith("recurringUpdated", expect.anything(), {
-        householdKey: ctx.householdKey,
+        householdId: ctx.householdId,
       });
     });
   });
 
   describe("detachRecurring", () => {
+    it("keeps a typed name that reads like a recipe heading as written", async () => {
+      const groceryId = crypto.randomUUID();
+
+      detachRecurringGrocery.mockResolvedValue({
+        applied: true,
+        stale: false,
+        value: createMockGrocery({ id: groceryId }),
+      });
+
+      await recurringGroceriesProcedures
+        .createCaller(createMockCallerContext(ctx))
+        .detachRecurring({
+          recurringGroceryId: crypto.randomUUID(),
+          recurringVersion: 1,
+          groceryId,
+          groceryVersion: 1,
+          raw: "Eggs:",
+        });
+
+      expect(resolveGroceryNames).toHaveBeenLastCalledWith(
+        [expect.objectContaining({ name: "Eggs:" })],
+        expect.anything()
+      );
+    });
+
+    it("keeps a unit the map doesn't know when the text still opens with it", async () => {
+      const groceryId = crypto.randomUUID();
+
+      getGroceriesByIds.mockResolvedValue([
+        createMockGrocery({ id: groceryId, name: "eggs", unit: "Trays", amount: 2 }),
+      ]);
+      detachRecurringGrocery.mockResolvedValue({
+        applied: true,
+        stale: false,
+        value: createMockGrocery({ id: groceryId }),
+      });
+
+      await recurringGroceriesProcedures
+        .createCaller(createMockCallerContext(ctx))
+        .detachRecurring({
+          recurringGroceryId: crypto.randomUUID(),
+          recurringVersion: 1,
+          groceryId,
+          groceryVersion: 1,
+          raw: "2 Trays eggs",
+        });
+
+      expect(detachRecurringGrocery).toHaveBeenCalledWith(
+        ctx.householdId,
+        expect.objectContaining({
+          grocery: expect.objectContaining({ name: "eggs", unit: "Trays", amount: 2 }),
+        }),
+        TX
+      );
+    });
+
     it("deletes the recurring row and applies the grocery edit as one mutation", async () => {
       const recurringGroceryId = crypto.randomUUID();
       const groceryId = crypto.randomUUID();
@@ -671,14 +803,14 @@ describe("recurring groceries procedures", () => {
         recurringVersion: 2,
         groceryId,
         groceryVersion: 3,
-        raw: "Oat milk",
+        raw: "1 piece Test",
       });
 
       await flushAsync();
 
       expect(result).toEqual({ success: true, stale: false });
-      // Parsed ingredient comes from the mocked parseIngredientWithDefaults
       expect(detachRecurringGrocery).toHaveBeenCalledWith(
+        ctx.householdId,
         {
           recurringGroceryId,
           recurringVersion: 2,
@@ -697,14 +829,14 @@ describe("recurring groceries procedures", () => {
       expect(groceries.publish).toHaveBeenCalledWith(
         "recurringDeleted",
         { recurringGroceryId },
-        { householdKey: ctx.householdKey }
+        { householdId: ctx.householdId }
       );
       expect(groceries.publish).toHaveBeenCalledWith(
         "updated",
         {
           changedGroceries: [detached],
         },
-        { householdKey: ctx.householdKey }
+        { householdId: ctx.householdId }
       );
     });
 
@@ -728,13 +860,14 @@ describe("recurring groceries procedures", () => {
         recurringVersion: 2,
         groceryId,
         groceryVersion: 3,
-        raw: "Oat milk",
+        raw: "1 piece Test",
         storeId,
       });
 
       await flushAsync();
 
       expect(detachRecurringGrocery).toHaveBeenCalledWith(
+        ctx.householdId,
         {
           recurringGroceryId,
           recurringVersion: 2,
@@ -752,6 +885,7 @@ describe("recurring groceries procedures", () => {
         TX
       );
       expect(storesRepository.upsertIngredientStorePreference).toHaveBeenCalledWith(
+        ctx.householdId,
         ctx.user.id,
         "ingredient:test",
         storeId
@@ -782,13 +916,13 @@ describe("recurring groceries procedures", () => {
         {
           reason: expect.any(String),
         },
-        { householdKey: ctx.householdKey }
+        { householdId: ctx.householdId }
       );
       expect(groceries.publish).not.toHaveBeenCalledWith("recurringDeleted", expect.anything(), {
-        householdKey: ctx.householdKey,
+        householdId: ctx.householdId,
       });
       expect(groceries.publish).not.toHaveBeenCalledWith("updated", expect.anything(), {
-        householdKey: ctx.householdKey,
+        householdId: ctx.householdId,
       });
     });
   });
@@ -829,6 +963,7 @@ describe("recurring groceries procedures", () => {
 
       expect(result).toEqual({ success: true, stale: false });
       expect(checkRecurringGrocery).toHaveBeenCalledWith({
+        householdId: ctx.householdId,
         groceryId: "g1",
         groceryVersion: 3,
         isDone: true,
@@ -842,7 +977,7 @@ describe("recurring groceries procedures", () => {
       expect(groceries.publish).toHaveBeenCalledWith(
         "recurringUpdated",
         { recurringGrocery: advancedRecurring, grocery: checkedGrocery },
-        { householdKey: ctx.householdKey }
+        { householdId: ctx.householdId }
       );
     });
 
@@ -870,6 +1005,7 @@ describe("recurring groceries procedures", () => {
       await flushAsync();
 
       expect(checkRecurringGrocery).toHaveBeenCalledWith({
+        householdId: ctx.householdId,
         groceryId: "g1",
         groceryVersion: 3,
         isDone: false,
@@ -878,7 +1014,7 @@ describe("recurring groceries procedures", () => {
       expect(groceries.publish).toHaveBeenCalledWith(
         "recurringUpdated",
         { recurringGrocery: mockRecurring, grocery: uncheckedGrocery },
-        { householdKey: ctx.householdKey }
+        { householdId: ctx.householdId }
       );
     });
 
@@ -907,10 +1043,10 @@ describe("recurring groceries procedures", () => {
         {
           reason: expect.any(String),
         },
-        { householdKey: ctx.householdKey }
+        { householdId: ctx.householdId }
       );
       expect(groceries.publish).not.toHaveBeenCalledWith("recurringUpdated", expect.anything(), {
-        householdKey: ctx.householdKey,
+        householdId: ctx.householdId,
       });
     });
   });
@@ -968,7 +1104,7 @@ describe("a failed repeat edit rejects, so Replay parks it", () => {
     ["deleteRecurring", () => caller().deleteRecurring({ recurringGroceryId: "r1", version: 2 })],
     ["checkRecurring", () => caller().checkRecurring({ ...versions, isDone: true })],
   ])("%s", async (_, write) => {
-    getRecurringGroceryOwnerId.mockResolvedValue(null);
+    ownRecurringGroceryExists.mockResolvedValue(false);
 
     await expect(write()).rejects.toThrow("Recurring grocery not found");
     // The app's own client toasts the rejection; a `failed` event would toast it twice.
@@ -992,11 +1128,13 @@ describe("a repeating grocery asks its Store what it knows", () => {
 
   beforeEach(() => {
     ctx = createMockAuthedContext(mockUser, mockHousehold);
-    getRecurringGroceryOwnerId.mockResolvedValue(ctx.user.id);
-    assertHouseholdAccess.mockResolvedValue(undefined);
+    ownRecurringGroceryExists.mockResolvedValue(true);
+    storesRepository.ownStoreExists.mockResolvedValue(true);
     storeProductsRepository.resolveProductLinks.mockResolvedValue([link]);
     // Pricing answers only for the household's own Stores.
-    storesRepository.listStoresByUserIds.mockResolvedValue([{ id: storeId, searchAddress: null }]);
+    storesRepository.listStoresByHousehold.mockResolvedValue([
+      { id: storeId, searchAddress: null },
+    ]);
   });
 
   // Every other way a grocery lands on the list under a Store asks that Store
@@ -1020,14 +1158,14 @@ describe("a repeating grocery asks its Store what it knows", () => {
     });
 
     expect(storeProductsRepository.resolveProductLinks).toHaveBeenCalledWith([
-      { storeId, ingredientId: "ingredient:melk", name: "melk" },
+      { storeId, ingredientId: "ingredient:melk", name: "melk", groceryId: expect.any(String) },
     ]);
     expect(stores.publish).toHaveBeenCalledWith(
       "linkUpdated",
       {
         link,
       },
-      { householdKey: ctx.householdKey }
+      { householdId: ctx.householdId }
     );
   });
 
@@ -1058,7 +1196,7 @@ describe("a repeating grocery asks its Store what it knows", () => {
       {
         link,
       },
-      { householdKey: ctx.householdKey }
+      { householdId: ctx.householdId }
     );
   });
 
@@ -1091,7 +1229,7 @@ describe("a repeating grocery asks its Store what it knows", () => {
       {
         link,
       },
-      { householdKey: ctx.householdKey }
+      { householdId: ctx.householdId }
     );
   });
 });

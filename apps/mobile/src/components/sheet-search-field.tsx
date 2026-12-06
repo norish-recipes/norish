@@ -18,6 +18,9 @@ export function SheetSearchField({
   className = SHEET_FIELD,
   onChange,
   onSubmit,
+  completes = false,
+  onFocus,
+  onBlur,
 }: {
   label: string;
   testID: string;
@@ -27,6 +30,10 @@ export function SheetSearchField({
   className?: string;
   onChange?: (value: string) => void;
   onSubmit?: () => void;
+  /** Completions take the keyboard's prediction row, so its own predictions go off. */
+  completes?: boolean;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }) {
   return (
     <SearchField isDisabled={!onChange} value={value} onChange={onChange}>
@@ -41,7 +48,10 @@ export function SheetSearchField({
           maxLength={maxLength}
           placeholder={label}
           returnKeyType="search"
+          spellCheck={!completes}
           testID={testID}
+          onBlur={onBlur}
+          onFocus={onFocus}
           onSubmitEditing={onSubmit}
         />
         <SearchField.ClearButton />

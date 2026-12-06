@@ -13,7 +13,7 @@ import { twMerge } from "tailwind-merge";
 
 import type { SelectedRecipe } from "@norish/shared-react/recipes";
 import type { CookbookSummaryDTO } from "@norish/shared/contracts";
-import { ownerAllows, useRecipePermissions } from "@norish/shared-react/reader";
+import { useRights } from "@norish/shared-react/reader";
 import { useCookbooksMutations, useRecipeSelection } from "@norish/shared-react/recipes";
 
 import { ActionBar, actionBarButtonClassName } from "./action-bar";
@@ -39,7 +39,7 @@ export default function RecipeSelectionBar({
   const tActions = useTranslations("common.actions");
   const tToasts = useTranslations("recipes.toasts");
   const router = useRouter();
-  const { canDeleteRecipe, canEditRecipe } = useRecipePermissions();
+  const rights = useRights();
   const { deleteRecipes } = useRecipesMutations();
   const { setMembership } = useCookbooksMutations();
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -47,9 +47,9 @@ export default function RecipeSelectionBar({
   // Each selected recipe at the newest version this page has seen.
   const loaded = new Map(recipes.map((recipe) => [recipe.id, recipe]));
   const selected = [...selectedById.values()].map((recipe) => {
-    const { id, version, userId } = loaded.get(recipe.id) ?? recipe;
+    const { id, version, householdId } = loaded.get(recipe.id) ?? recipe;
 
-    return { id, version, userId };
+    return { id, version, householdId };
   });
   const count = selected.length;
   const isSelecting = count > 0;
@@ -75,11 +75,11 @@ export default function RecipeSelectionBar({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [isSelecting, clear]);
 
-  // Orphaned recipes are anyone's to delete, as a single delete has it.
-  const deletable = selected.filter((recipe) => ownerAllows(recipe.userId, canDeleteRecipe));
+  const deletable = selected.filter((recipe) => rights.of(recipe).canDelete);
   const recipeIds = selected.map((recipe) => recipe.id);
+  const filable = selected.filter((recipe) => rights.of(recipe).canUse).map(({ id }) => id);
   // Cookbooks answer to the recipe permission policy (ADR-0027).
-  const canRemove = cookbook ? ownerAllows(cookbook.userId, canEditRecipe) : false;
+  const canRemove = cookbook ? rights.of(cookbook).canEdit : false;
 
   const confirmDelete = () => {
     setDeleteOpen(false);
@@ -122,15 +122,17 @@ export default function RecipeSelectionBar({
           {t("count", { count: shownCount })}
         </ActionBar.Prefix>
         <ActionBar.Content>
-          <Button
-            className={actionBarButtonClassName}
-            size="sm"
-            variant="ghost"
-            onPress={() => setCookbooksOpen(true)}
-          >
-            <BookOpenIcon className="size-4" />
-            <ActionBar.Label>{t("addToCookbook")}</ActionBar.Label>
-          </Button>
+          {filable.length > 0 && (
+            <Button
+              className={actionBarButtonClassName}
+              size="sm"
+              variant="ghost"
+              onPress={() => setCookbooksOpen(true)}
+            >
+              <BookOpenIcon className="size-4" />
+              <ActionBar.Label>{t("addToCookbook")}</ActionBar.Label>
+            </Button>
+          )}
           {canRemove && (
             <Button
               className={twMerge(actionBarButtonClassName, "text-warning")}
@@ -178,11 +180,11 @@ export default function RecipeSelectionBar({
       <MiniCookbooks
         excludeCookbookId={cookbook?.id}
         open={cookbooksOpen}
-        recipeIds={recipeIds}
+        recipeIds={filable}
         onOpenChange={setCookbooksOpen}
         onSaved={(filed) => {
           clear();
-          announceFiled(filed, recipeIds.length);
+          announceFiled(filed, filable.length);
         }}
       />
     </>

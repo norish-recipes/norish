@@ -6,11 +6,17 @@
  */
 import { describe, expect, it } from "vitest";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { GroceryDto } from "@norish/shared/contracts";
+import defaultUnits from "@norish/config/units.default.json";
 import {
   groupGroceriesByIngredient,
   normalizeIngredientNameForGrouping,
+  normalizeUnitForGrouping,
 } from "@norish/shared/lib/grocery-grouping";
+import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
+
+const units = defaultUnits as UnitsMap;
 
 let nextSortOrder = 0;
 
@@ -39,7 +45,7 @@ function groupsOf(
   aisleOf?: (grocery: GroceryDto) => string | null,
   storeId: string | null = "store-a"
 ) {
-  return groupGroceriesByIngredient(groceries, () => null, undefined, aisleOf).get(storeId) ?? [];
+  return groupGroceriesByIngredient(groceries, () => null, units, aisleOf).get(storeId) ?? [];
 }
 
 /** What a group says it is: its total, its unit, and how many lines are under it. */
@@ -70,6 +76,41 @@ describe("groupGroceriesByIngredient", () => {
 
     expect(shapeOf(groups)).toEqual([
       { name: "bloem", totalAmount: 600, displayUnit: "gram", sources: 3 },
+    ]);
+  });
+
+  it("groups a typed German unit with a recipe's unit id", () => {
+    const groups = groupsOf([grocery("Öl", 2, "EL"), grocery("Öl", 1, "tablespoon")]);
+
+    expect(shapeOf(groups)).toEqual([
+      { name: "Öl", totalAmount: 3, displayUnit: "tablespoon", sources: 2 },
+    ]);
+  });
+
+  it("groups a unit the map doesn't know in any case", () => {
+    const groups = groupsOf([grocery("eggs", 2, "Trays"), grocery("eggs", 1, "trays")]);
+
+    expect(shapeOf(groups)).toEqual([
+      { name: "eggs", totalAmount: 3, displayUnit: "trays", sources: 2 },
+    ]);
+  });
+
+  it("never sums T and t with a map that is still empty", () => {
+    const lines = [grocery("butter", 1, "T"), grocery("butter", 1, "t")];
+    const unmapped = groupGroceriesByIngredient(lines, () => null, {}).get("store-a") ?? [];
+
+    expect(unmapped).toHaveLength(2);
+  });
+
+  it("groups Packs with packs, with or without a map that knows them", () => {
+    const lines = [grocery("chips", 2, "Packs"), grocery("chips", 1, "packs")];
+    const unmapped = groupGroceriesByIngredient(lines, () => null, {}).get("store-a") ?? [];
+
+    expect(shapeOf(groupsOf(lines))).toEqual([
+      { name: "chips", totalAmount: 3, displayUnit: "pack", sources: 2 },
+    ]);
+    expect(shapeOf(unmapped)).toEqual([
+      { name: "chips", totalAmount: 3, displayUnit: "packs", sources: 2 },
     ]);
   });
 
@@ -170,5 +211,28 @@ describe("normalizeIngredientNameForGrouping", () => {
     const [group] = groupsOf([grocery("Tomatoes (canned (400 g))", 1)]);
 
     expect(group?.displayName).toBe("Tomatoes");
+  });
+});
+
+describe("normalizeUnitForGrouping", () => {
+  it("compares unit ids, and other words in lower case", () => {
+    expect(normalizeUnitForGrouping("EL", units)).toBe("tablespoon");
+    expect(normalizeUnitForGrouping("tablespoon", units)).toBe("tablespoon");
+    expect(normalizeUnitForGrouping(" Trays ", units)).toBe("trays");
+    expect(normalizeUnitForGrouping("  ", units)).toBe("");
+    expect(normalizeUnitForGrouping(null, units)).toBe("");
+  });
+
+  it("keeps T and t apart with an empty map, as every unit word folds", () => {
+    expect(normalizeUnitForGrouping("T", {})).toBe("T");
+    expect(normalizeUnitForGrouping("t", {})).toBe("t");
+    expect(normalizeUnitForGrouping("Packs", {})).toBe(normalizeUnitForGrouping("packs", {}));
+  });
+
+  it("gives a unit sent as a word the key of the unit the same word parses to", () => {
+    expect(normalizeUnitForGrouping("lbs", units)).toBe("pound");
+    expect(normalizeUnitForGrouping("lbs", units)).toBe(
+      normalizeUnitForGrouping(parseIngredientLine("2 lbs beef", units)!.unit, units)
+    );
   });
 });

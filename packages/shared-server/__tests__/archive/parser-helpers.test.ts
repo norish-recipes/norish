@@ -1,30 +1,18 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
+import defaultUnits from "@norish/config/units.default.json";
 import {
   buildRecipeDTO,
   parseHumanDurationToMinutes,
 } from "@norish/shared-server/archive/parser-helpers";
+import { getUnits } from "@norish/shared-server/config/server-config-loader";
+import { GOLDEN_LINES } from "@norish/shared/__tests__/lib/golden-lines";
 
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   getUnits: vi.fn().mockResolvedValue({}),
 }));
-
-vi.mock("@norish/shared/lib/helpers", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@norish/shared/lib/helpers")>();
-
-  return {
-    ...original,
-    parseIngredientWithDefaults: vi.fn((lines: string | string[]) =>
-      [lines].flat().map((line) => ({
-        quantity: null,
-        unitOfMeasureID: null,
-        description: line.includes("Header") ? "" : line,
-        isGroupHeader: false,
-      }))
-    ),
-  };
-});
 
 describe("parseHumanDurationToMinutes", () => {
   it.each([
@@ -48,15 +36,31 @@ describe("parseHumanDurationToMinutes", () => {
 });
 
 describe("buildRecipeDTO", () => {
-  it("filters parsed ingredients with empty names", async () => {
+  it("drops a line that is only a list marker", async () => {
     const dto = await buildRecipeDTO({
-      name: "Header Recipe",
-      ingredientsText: "1 cup quinoa\nHeader section",
+      name: "Marker Recipe",
+      ingredientsText: "1 cup quinoa\n•",
       instructionsText: "Mix well",
     });
-    const ingredients = dto.recipeIngredients || [];
 
-    expect(ingredients).toHaveLength(1);
-    expect(ingredients[0]?.ingredientName).toBe("1 cup quinoa");
+    expect(dto.recipeIngredients?.map((line) => line.ingredientName)).toEqual(["quinoa"]);
+  });
+
+  it("stores the lines as the shared parse reads them", async () => {
+    vi.mocked(getUnits).mockResolvedValueOnce(defaultUnits as UnitsMap);
+
+    const dto = await buildRecipeDTO({
+      name: "Golden",
+      ingredientsText: GOLDEN_LINES.map(({ text }) => text).join("\n"),
+      instructionsText: "Cook",
+    });
+
+    expect(
+      dto.recipeIngredients?.map(({ amount, unit, ingredientName }) => ({
+        amount,
+        unit,
+        name: ingredientName,
+      }))
+    ).toEqual(GOLDEN_LINES.map(({ line: { amountMax: _, ...line } }) => line));
   });
 });

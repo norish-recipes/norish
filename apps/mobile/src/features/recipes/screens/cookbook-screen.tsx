@@ -1,20 +1,26 @@
 import React from "react";
 import { Text, View } from "react-native";
+import { Ionicons } from "@/components/icon";
 import { useCardActions } from "@/hooks/use-card-actions";
+import { useCopyHeaderItem } from "@/hooks/use-copy-header-item";
+import { useBackHeaderItem } from "@/lib/back-header-item";
 import { useTabScroll } from "@/lib/use-tab-scroll";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
-import type { CookbookSummaryDTO } from "@norish/shared/contracts";
-import { useDevicePreference } from "@norish/shared-react/reader";
+import type { CookbookSummaryDTO, PublicCookbookViewDTO } from "@norish/shared/contracts";
+import { PlatformProvider, usePlatform } from "@norish/shared-react/platform";
+import { NoRightsContext, useDevicePreference } from "@norish/shared-react/reader";
 import {
+  sharedCookbookAsPage,
   useCookbookList,
   useCookbookQuery,
   useCookbookTitleEdit,
+  useShareLinkSubscription,
 } from "@norish/shared-react/recipes";
 
+import { CardList } from "../components/card-list";
 import { CookbookHero, CookbookHeroSkeleton } from "../components/cookbook-hero";
 import { LibraryCards } from "../components/library-cards";
 import { LibraryHeader } from "../components/library-header";
@@ -64,15 +70,14 @@ function useCookbookMenu(cookbook: CookbookSummaryDTO) {
   const actions = useCardActions();
   const { saveCover, coverDisabled } = useCookbookCover(cookbook);
   const { items } = useCardActionMenu(
-    cookbookPageActions({
-      canEdit: actions.canEdit(cookbook),
-      canDelete: actions.canDelete(cookbook),
-    }),
+    cookbookPageActions(actions.rights(cookbook)),
     (key) => COOKBOOK_ACTION_DEFINITIONS[key],
     {
       addRecipes: () => actions.addRecipes(cookbook),
       rename: () => actions.renameCookbook(cookbook),
       changeCover: saveCover,
+      share: () =>
+        router.push({ pathname: "/cookbook-share", params: { cookbookId: cookbook.id } }),
       delete: () => actions.deleteCookbook(cookbook, () => router.back()),
     }
   );
@@ -101,7 +106,11 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
   const intl = useIntl();
   const { recipes, isLoading, isFetchingNextPage, loadMore } = useCookbookList(cookbook.id);
   const menu = useCookbookMenu(cookbook);
+  const shared = useCardActions().rights(cookbook).sharedFrom !== null;
+  const copyItem = useCopyHeaderItem(shared ? { kind: "cookbook", id: cookbook.id } : null);
   const scroll = useTabScroll();
+
+  useShareLinkSubscription({ kind: "cookbook", id: cookbook.id });
 
   return (
     <LibraryCards
@@ -112,18 +121,20 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
         <>
           <Stack.Screen
             options={{
-              unstable_headerRightItems: () =>
-                menu.length === 0
+              unstable_headerRightItems: () => [
+                ...copyItem,
+                ...(menu.length === 0
                   ? []
                   : [
                       {
-                        type: "menu",
+                        type: "menu" as const,
                         label: intl.formatMessage({ id: "recipes.cookbooks.options" }),
-                        icon: { type: "sfSymbol", name: "ellipsis" },
+                        icon: { type: "sfSymbol" as const, name: "ellipsis" as const },
                         identifier: "cookbook-menu",
-                        menu: { items: menu },
+                        menu: { multiselectable: true, items: menu },
                       },
-                    ],
+                    ]),
+              ],
             }}
           />
           <CookbookHero cookbook={cookbook} />
@@ -150,16 +161,88 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
   );
 }
 
+type SharedCookbookProps = { token: string; id: string; cookbook: PublicCookbookViewDTO };
+
+/** A Share Link's cookbook as it is now, Save, Open copy or Open cookbook in its header; below it
+ * the reader holds no rights, and a recipe opens under the same link and server. */
+export function SharedCookbookPage(props: SharedCookbookProps) {
+  const platform = usePlatform();
+  const router = useRouter();
+  const { server } = useLocalSearchParams<{ server: string }>();
+  const toRecipe = (recipeId: string) =>
+    router.push({
+      pathname: "/share/[token]/recipes/[recipeId]",
+      params: { token: props.token, recipeId, server },
+    });
+
+  return (
+    <NoRightsContext value>
+      <PlatformProvider adapter={{ ...platform, navigation: { ...platform.navigation, toRecipe } }}>
+        <SharedCookbookCards {...props} />
+      </PlatformProvider>
+    </NoRightsContext>
+  );
+}
+
+function SharedCookbookCards({ token, id, cookbook: view }: SharedCookbookProps) {
+  const { cookbook, recipes } = sharedCookbookAsPage(view, id);
+  const [variant] = useDevicePreference("recipeViewMode");
+  const actions = useCardActions();
+  const copyItem = useCopyHeaderItem({ token, recipeId: null });
+  const scroll = useTabScroll();
+
+  return (
+    <CardList
+      empty={<CookbookNoRecipes />}
+      fadeHeight={COOKBOOK_FADE_HEIGHT}
+      header={
+        <>
+          <Stack.Screen options={{ unstable_headerRightItems: () => copyItem }} />
+          <CookbookHero cookbook={cookbook} />
+        </>
+      }
+      query={id}
+      renderCard={(recipe, shown) => (
+        <RecipeCard
+          actions={actions}
+          allergies={[]}
+          isFavorite={false}
+          recipe={recipe}
+          variant={shown}
+        />
+      )}
+      rowKey={(recipe) => recipe.id}
+      rows={recipes}
+      scroll={scroll}
+      testID="shared-cookbook-screen"
+      variant={variant}
+    />
+  );
+}
+
 /** A cookbook's page: the Library scoped to it, under its cover and title. */
 export function CookbookScreen() {
+  const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const back = useBackHeaderItem("cookbook-back", () => router.back());
   const { cookbook, isNotFound } = useCookbookQuery(id ?? "");
-
-  if (isNotFound) return <CookbookNotFound />;
-
-  return cookbook ? (
+  const page = isNotFound ? (
+    <CookbookNotFound />
+  ) : cookbook ? (
     <CookbookPage key={cookbook.id} cookbook={cookbook} />
   ) : (
     <CookbookPageSkeleton />
+  );
+
+  // Back in every state: a copy opened from a link is the first screen of its stack.
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          unstable_headerLeftItems: () => [back],
+        }}
+      />
+      {page}
+    </>
   );
 }

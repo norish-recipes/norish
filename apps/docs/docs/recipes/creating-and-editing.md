@@ -7,17 +7,12 @@ description: The recipe form, with headings (#), recipe links (/) and step ingre
 # Creating and editing recipes
 
 Choose **Add Recipe**, or **Edit** in a recipe's menu. Enter one ingredient per
-line, such as `200 g spaghetti`. Enter one step per row and drag to reorder.
+line, such as `200 g spaghetti` or `1–2 tbsp olive oil`. A size such as `large` or `small` stays in the ingredient name and is highlighted like a unit on the recipe page. Ranges scale and convert with the recipe. Add to Groceries uses the upper amount. Enter one step per row and drag to reorder.
 Add photos to the recipe or to a step.
 
-## Categories
+## Search the Library
 
-Under **Tags & Categories**, type a name in **Add a category** and press Enter.
-Your household can then select it or use it as a filter.
-
-![Drinks added beside the built-in Categories on the recipe form](/img/screenshots/recipe-form-add-category.png)
-
-A category stays on the list while a recipe in your household uses it.
+Library search offers Completions below the field and grey text after what you type. Click a Completion or press the forward arrow (→, or ← in right-to-left languages) at the end of the text to fill it. Tab moves focus, and Enter searches what you typed. Library search offers no Completions offline.
 
 ## Headings with `#`
 
@@ -51,28 +46,21 @@ Choose **Amount…** on the chip to change the quantity. Tap the chip to remove 
 Linked amounts scale with servings. **Link Ingredients to Steps** in the
 recipe menu fills steps that have no links.
 
-## Recipe origin
-
-Set the country, region, cuisines and note in the provenance fields. The
-country flag appears beside the recipe title.
-
-![Editing recipe provenance in the recipe form](/img/screenshots/provenance-form.png)
-
 ## Fill in recipe details with AI
 
 With AI enabled, use the recipe's **⋯** menu for **Auto-tag**, **Detect
 Allergies**, **Auto Categorize**, **Estimate Nutrition**, **Work Out Provenance**,
 **Link Ingredients to Steps** or **Generate Picture**. **Detect Allergies**
 requires household allergies, and **Generate Picture** needs an
-[image provider](../configuration/ai-provider.md#image-generation).
+[image provider](/configuration/ai-provider#image-generation).
 
 These actions can replace categories, nutrition, provenance or the main
-picture. [Automatic enrichment](../configuration/ai-provider.md#automatic-enrichment)
+picture. [Automatic enrichment](/configuration/ai-provider#automatic-enrichment)
 keeps details you entered or imported.
 
 ## Cookbooks
 
 Use the recipe's quick actions to add it to a cookbook. Cookbooks follow
-your server's [recipe permissions](../configuration/admin-settings.md#permissions).
+your server's recipe permissions.
 Deleting a cookbook keeps its recipes. Deleting a recipe removes it from
 every cookbook.

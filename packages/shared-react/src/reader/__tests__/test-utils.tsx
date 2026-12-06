@@ -65,7 +65,7 @@ export function createMockHouseholdAdminSettings(
     name: "Test Household",
     version: 1,
     joinCode: "123456",
-    joinCodeExpiresAt: new Date(Date.now() + 10 * 60 * 1000), // 10 minutes from now
+    joinCodeExpiresAt: new Date(Date.now() + 60 * 1000),
     users: [createMockHouseholdUser({ isAdmin: true })],
     allergies: [],
     ...overrides,
@@ -79,5 +79,5 @@ export function createMockHouseholdData(
   household: HouseholdSettingsDto | HouseholdAdminSettingsDto | null = null,
   currentUserId: string = "current-user-id"
 ): HouseholdData {
-  return { household, currentUserId };
+  return { household, currentUserId, claimsNameHouseholds: false };
 }

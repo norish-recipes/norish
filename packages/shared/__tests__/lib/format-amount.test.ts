@@ -4,6 +4,8 @@ import {
   formatAmount,
   formatAmountAsDecimal,
   formatAmountAsFraction,
+  formatLineAmount,
+  pluralAmount,
 } from "@norish/shared/lib/format-amount";
 
 describe("formatAmountAsDecimal", () => {
@@ -199,5 +201,56 @@ describe("small amounts and sixteenths", () => {
     expect(formatAmount(1 / 16, "fraction", "tsp")).toBe("1/16");
     expect(formatAmount(1 + 3 / 16, "fraction", "cup")).toBe("1 3/16");
     expect(formatAmount(0.125, "fraction", "tsp")).toBe("⅛");
+  });
+});
+
+describe("formatLineAmount", () => {
+  it("shows a range with an en dash, in either mode", () => {
+    expect(formatLineAmount(1, 2, "decimal", "tablespoon")).toBe("1–2");
+    expect(formatLineAmount(0.5, 1, "fraction", "cup")).toBe("½–1");
+    expect(formatLineAmount(400, 500, "fraction", "gram")).toBe("400–500");
+  });
+
+  it("spaces the dash beside a mixed number", () => {
+    expect(formatLineAmount(0.5, 1.5, "fraction", "cup")).toBe("½ – 1 ½");
+    expect(formatLineAmount(2.5, 5, "fraction", "tablespoon")).toBe("2 ½ – 5");
+    expect(formatLineAmount(35, 43.75, "fraction", "ounce")).toBe("35 – 43 ¾");
+  });
+
+  it("reads an end the fraction form rounds to a whole number as a fraction form", () => {
+    expect(formatLineAmount(0.999, 1.5, "fraction", "cup")).toBe("1 – 1 ½");
+    expect(formatLineAmount(2.001, 4.5, "fraction", "cup")).toBe("2 – 4 ½");
+  });
+
+  it("shows one amount where both ends read the same", () => {
+    expect(formatLineAmount(10, 10.25, "decimal", "gram")).toBe("10");
+    expect(formatLineAmount(1.001, 1.004, "decimal", "cup")).toBe("1");
+    expect(formatLineAmount(1.001, 1.004, "fraction", "cup")).toBe("1");
+  });
+
+  it("writes both ends as decimals where one has no fraction", () => {
+    expect(formatLineAmount(0.25, 0.3, "fraction", "teaspoon")).toBe("0.25–0.3");
+    expect(formatLineAmount(0.3, 1, "fraction", "teaspoon")).toBe("0.3–1");
+  });
+
+  it("formats each end with the formatter given, as the editor's unrounded decimals", () => {
+    expect(formatLineAmount(0.25, 0.3, "fraction", "teaspoon", String)).toBe("0.25–0.3");
+    expect(formatLineAmount(1.333, 2, "decimal", "cup", String)).toBe("1.333–2");
+  });
+
+  it("shows a line without a range, or without an amount, as formatAmount does", () => {
+    for (const amountMax of [null, undefined]) {
+      expect(formatLineAmount(1.5, amountMax, "fraction", "cup")).toBe("1 ½");
+      expect(formatLineAmount(null, amountMax)).toBe("");
+    }
+    expect(formatLineAmount(null, 2)).toBe("");
+  });
+});
+
+describe("pluralAmount", () => {
+  it("is a range's upper end, else the amount", () => {
+    expect(pluralAmount({ amount: 1, amountMax: 2 })).toBe(2);
+    expect(pluralAmount({ amount: 1, amountMax: null })).toBe(1);
+    expect(pluralAmount({ amount: 1 })).toBe(1);
   });
 });

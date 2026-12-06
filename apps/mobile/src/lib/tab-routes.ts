@@ -1,3 +1,5 @@
+import type { ShownLink } from "@norish/shared-react/recipes";
+
 /** Each tab's path and the routes its stack presents, as Expo Router's typed hrefs. The tab bar
  * tells the tab by its path; screens and accessories push these. */
 export const TAB_ROUTES = {
@@ -28,12 +30,21 @@ export const TAB_ROUTES = {
     item: "/calendar/item",
     planRecipe: "/calendar/plan-recipe",
     addToGroceries: "/calendar/add-to-groceries",
+    share: "/calendar/share",
   },
 } as const;
 
 /** An Add to groceries a tab's stack presents. */
 export type AddToGroceriesRoute =
   typeof TAB_ROUTES.recipes.addToGroceries | typeof TAB_ROUTES.calendar.addToGroceries;
+
+/** A shared plan's recipe, read-only, opened from its entry for Add to plan. */
+export const sharedEntryRoute = (recipeId: string, entryId: string) =>
+  ({ pathname: TAB_ROUTES.recipes.recipe, params: { id: recipeId, entry: entryId } }) as const;
+
+/** The calendar opened on a day (`YYYY-MM-DD`). */
+export const calendarDayRoute = (day: string) =>
+  ({ pathname: TAB_ROUTES.calendar.root, params: { day } }) as const;
 
 /** A recipe's page, or one of the routes its own stack presents. */
 export const recipeRoute = (
@@ -57,20 +68,58 @@ export type ViewerStep = { order: number } | { stepNumber: number };
 /** The viewer route's own params: `step` names a page step, `cook` a cook-mode step. */
 export type ViewerParams = { start?: string; step?: string; cook?: string };
 
+const viewerParams = (start: number, step?: ViewerStep) => ({
+  start: String(start),
+  ...(step === undefined
+    ? {}
+    : "order" in step
+      ? { step: String(step.order) }
+      : { cook: String(step.stepNumber) }),
+});
+
 /** The full-screen media viewer: the hero's items, or one step's photos, from `start`. */
 export const mediaViewerRoute = (recipeId: string, start: number, step?: ViewerStep) =>
   ({
     pathname: TAB_ROUTES.recipes.viewer,
-    params: {
-      id: recipeId,
-      start: String(start),
-      ...(step === undefined
-        ? {}
-        : "order" in step
-          ? { step: String(step.order) }
-          : { cook: String(step.stepNumber) }),
-    },
+    params: { id: recipeId, ...viewerParams(start, step) },
   }) as const;
+
+/** The routes a Share Link's recipe page presents, for the link itself and a cookbook's recipe. */
+const SHARED_PAGE_ROUTES = {
+  viewer: { link: "/share/[token]/viewer", recipe: "/share/[token]/recipes/[recipeId]/viewer" },
+  servings: {
+    link: "/share/[token]/servings",
+    recipe: "/share/[token]/recipes/[recipeId]/servings",
+  },
+} as const;
+
+/** A route a Share Link's recipe page presents, under the same link and server. */
+function sharedPageRoute(
+  { token, recipeId, server }: ShownLink,
+  route: keyof typeof SHARED_PAGE_ROUTES,
+  params: Record<string, string> = {}
+) {
+  return recipeId
+    ? ({
+        pathname: SHARED_PAGE_ROUTES[route].recipe,
+        params: { token, recipeId, server, ...params },
+      } as const)
+    : ({ pathname: SHARED_PAGE_ROUTES[route].link, params: { token, server, ...params } } as const);
+}
+
+/** Where a recipe page's viewer and Servings sheet open: its own stack's routes, or a Share Link's. */
+export function recipePageRoutes(recipeId: string, link: ShownLink | null) {
+  return link
+    ? {
+        viewer: (start: number, step?: ViewerStep) =>
+          sharedPageRoute(link, "viewer", viewerParams(start, step)),
+        servings: sharedPageRoute(link, "servings"),
+      }
+    : {
+        viewer: (start: number, step?: ViewerStep) => mediaViewerRoute(recipeId, start, step),
+        servings: recipeRoute(recipeId, "servings"),
+      };
+}
 
 /** `mediaViewerRoute`'s params read back: where to start, and the step, none for the hero. */
 export function viewerParamsOf({ start, step, cook }: ViewerParams) {

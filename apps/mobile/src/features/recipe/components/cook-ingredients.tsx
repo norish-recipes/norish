@@ -3,13 +3,15 @@ import { ScrollView, Text, View } from "react-native";
 import { IngredientIconSlots } from "@/components/ingredient-icon";
 import { useIntl } from "react-intl";
 
+import { useLoadedSpellingRules } from "@norish/shared-react/config";
 import {
   useAmountDisplayPreference,
   useLoadedPageRecipe,
   usePageIngredients,
   useUnitFormatter,
 } from "@norish/shared-react/recipes";
-import { formatAmount } from "@norish/shared/lib/format-amount";
+import { formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
+import { sizeOfLine } from "@norish/shared/lib/spelling-keys";
 
 import { ingredientRows } from "../utils/recipe-rows";
 import { Line, OptionsMenu, ServingsControl } from "./ingredients-section";
@@ -27,6 +29,7 @@ export function CookIngredients({
   const display = usePageIngredients();
   const { mode } = useAmountDisplayPreference();
   const { formatUnitOnly } = useUnitFormatter(intl.locale);
+  const sizeRules = useLoadedSpellingRules();
   const toggle = (index: number) => {
     const next = new Set(checked);
 
@@ -70,12 +73,13 @@ export function CookIngredients({
             <Line
               key={row.key}
               large
-              amount={formatAmount(row.line.amount, mode, row.line.unit)}
+              amount={formatLineAmount(row.line.amount, row.line.amountMax, mode, row.line.unit)}
               checked={checked.has(row.index)}
               foodId={row.foodId}
               index={row.index}
               name={row.line.ingredientName}
-              unit={row.line.unit ? formatUnitOnly(row.line.unit, row.line.amount) : ""}
+              size={sizeOfLine(row.line.ingredientName, sizeRules)}
+              unit={row.line.unit ? formatUnitOnly(row.line.unit, pluralAmount(row.line)) : ""}
               onToggle={toggle}
             />
           )

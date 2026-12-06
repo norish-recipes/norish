@@ -10,10 +10,6 @@ vi.mock("@/features/groceries/components/panels/edit-grocery-panel", () => ({
     <p data-testid="edit-panel">{grocery.name}</p>
   ),
 }));
-vi.mock("@norish/shared-react/groceries", async (importOriginal) => ({
-  ...(await importOriginal()),
-  useGroceryEdit: () => ({ save: vi.fn(), remove: vi.fn() }),
-}));
 vi.mock("@norish/shared-react/trpc", () => {
   const trpc = {
     groceries: {

@@ -3,11 +3,11 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
-import type { PantryIngredientDto } from "@norish/shared/contracts";
 import { createTestQueryClient, createTestWrapper } from "@norish/shared-react/platform/testing";
 import { foodsToBuy } from "@norish/shared/lib/line-foods";
 
 import { useAddAtOnce } from "../use-add-at-once";
+import { createMockPantryIngredient } from "./test-utils";
 
 const state = vi.hoisted(() => ({
   pantry: [] as unknown[],
@@ -49,15 +49,8 @@ const line = (id: string, name: string, ingredientId: string | null = `i-${name}
   order: 0,
 });
 
-const kept = (name: string): PantryIngredientDto => ({
-  id: `p-${name}`,
-  userId: "u1",
-  ingredientId: `i-${name}`,
-  name,
-  version: 1,
-  ancestorIds: [],
-  localeNames: {},
-});
+const kept = (name: string) =>
+  createMockPantryIngredient({ id: `p-${name}`, ingredientId: `i-${name}`, name });
 
 const addedNames = () =>
   (state.create.mock.calls[0]?.[0] ?? []).map((added: { name: string }) => added.name);

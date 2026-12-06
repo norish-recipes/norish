@@ -1,0 +1,28 @@
+"use client";
+
+import { Chip } from "@heroui/react";
+import { useTranslations } from "next-intl";
+
+import type { ShareLinkSummaryDto } from "@norish/shared/contracts";
+
+type Props = {
+  status: ShareLinkSummaryDto["status"];
+};
+
+const statusColors: Record<Props["status"], "success" | "warning" | "default"> = {
+  active: "success",
+  expired: "warning",
+  revoked: "default",
+};
+
+export function ShareLinkStatusChip({ status }: Props) {
+  const t = useTranslations("recipes.sharePanel.status");
+
+  return (
+    <Chip color={statusColors[status]} size="sm" variant="soft">
+      {t(status)}
+    </Chip>
+  );
+}
+
+export default ShareLinkStatusChip;

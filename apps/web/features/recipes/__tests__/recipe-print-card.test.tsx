@@ -2,9 +2,15 @@ import type { RecipePrintCardProps } from "@/features/recipes/components/page/re
 import RecipePrintCard from "@/features/recipes/components/page/recipe-print-card";
 import { render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import recipes from "@norish/i18n/messages/en/recipes.json";
+
+// The page's rights decide recipe links; these tests are about the text around them.
+vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@norish/shared-react/recipes")>()),
+  useRecipeLinksOpen: () => true,
+}));
 
 const props: RecipePrintCardProps = {
   recipe: {
@@ -112,5 +118,24 @@ describe("RecipePrintCard", () => {
   it("does not highlight durations when timer detection is disabled", () => {
     renderCard({ timerConfig: { ...props.timerConfig, enabled: false } });
     expect(screen.getByText(/for 10 minutes/).querySelector("[data-timer-duration]")).toBeNull();
+  });
+
+  it("prints a range with the upper amount's plural, and a step's share from the lower amount", () => {
+    renderCard({
+      ingredients: [
+        {
+          ingredientName: "Flour",
+          amount: 1,
+          amountMax: 2,
+          unit: "cup",
+          order: 1,
+          systemUsed: "metric",
+        },
+      ],
+      formatUnitOnly: (unit, amount) => (amount != null && amount > 1 ? `${unit}s` : `${unit}`),
+    });
+
+    expect(screen.getByRole("region", { name: "Ingredients" })).toHaveTextContent("1–2 cups Flour");
+    expect(screen.getByRole("region", { name: "Instructions" })).toHaveTextContent("½ cup Flour");
   });
 });

@@ -9,18 +9,9 @@ import { useCookbookQuery, useHeldRecipeName } from "@norish/shared-react/recipe
 
 type BackDestination = { href: string; label: string };
 
-/**
- * The way back from a page that can be reached from several places.
- *
- * "Back to recipes" was a guess that happened to be right on the Library and
- * wrong everywhere else — a recipe opened from inside a cookbook offered to
- * take the reader somewhere they had not been. The origin travels in the URL,
- * so this resolves it to a real destination and names it.
- *
- * With no origin the answer is the Library, named by `libraryType`, the lens the
- * reader left lit: that is genuinely where "/" lands them, so the label is not a guess.
- */
-export function useBackDestination(libraryType: LibraryTypeFilter): BackDestination {
+/** The way back, named, to the origin the URL carries; with none, the Library by its lens
+ * (`libraryType`), or plain Back from a page it does not list (`listed` false). */
+export function useBackDestination(libraryType: LibraryTypeFilter, listed = true): BackDestination {
   const t = useTranslations("recipes.back");
   const from = safeOrigin(useSearchParams().get("from"));
 
@@ -53,5 +44,5 @@ export function useBackDestination(libraryType: LibraryTypeFilter): BackDestinat
   }
 
   // Named by the lens rather than by the page, because that is what "/" shows.
-  return { href: "/", label: t(libraryType) };
+  return { href: "/", label: listed ? t(libraryType) : t("generic") };
 }

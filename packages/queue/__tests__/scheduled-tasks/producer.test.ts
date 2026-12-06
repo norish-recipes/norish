@@ -6,11 +6,15 @@
  * every one of them until somebody empties the Valkey they sit in.
  */
 import type { Job, Queue } from "bullmq";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ScheduledTaskJobData } from "@norish/queue/scheduled-tasks/tasks";
 import { initializeScheduledJobs } from "@norish/queue/scheduled-tasks/producer";
 import { SCHEDULED_TASKS } from "@norish/queue/scheduled-tasks/tasks";
+
+const serverConfig = vi.hoisted(() => ({ DEMO_MODE: false, SCHEDULER_CRON: "0 0 * * *" }));
+
+vi.mock("@norish/config/env-config-server", () => ({ SERVER_CONFIG: serverConfig }));
 
 vi.mock("@norish/shared-server/logger", () => ({
   createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
@@ -37,6 +41,21 @@ function fakeQueue(queued: FakeJob[]) {
 }
 
 describe("initializeScheduledJobs", () => {
+  afterEach(() => {
+    serverConfig.DEMO_MODE = false;
+    serverConfig.SCHEDULER_CRON = "0 0 * * *";
+  });
+
+  it("schedules no task and skips the boot catalogue refresh on a Demo Instance", async () => {
+    serverConfig.DEMO_MODE = true;
+    const queue = fakeQueue([]);
+
+    await initializeScheduledJobs(queue);
+
+    expect(queue.upsertJobScheduler).not.toHaveBeenCalled();
+    expect(queue.add).not.toHaveBeenCalled();
+  });
+
   it("registers every task this build knows, and only those", async () => {
     const queue = fakeQueue([]);
 
@@ -52,6 +71,17 @@ describe("initializeScheduledJobs", () => {
       ])
     );
     expect(SCHEDULED_TASKS).toContain("ingredient-catalogue-refresh");
+  });
+
+  it("runs the tasks on the configured SCHEDULER_CRON", async () => {
+    serverConfig.SCHEDULER_CRON = "30 18 * * *";
+    const queue = fakeQueue([]);
+
+    await initializeScheduledJobs(queue);
+
+    for (const [, repeat] of vi.mocked(queue.upsertJobScheduler).mock.calls) {
+      expect(repeat).toEqual({ pattern: "30 18 * * *" });
+    }
   });
 
   it("asks for the ingredient catalogue at once, so a new instance does not wait for midnight", async () => {

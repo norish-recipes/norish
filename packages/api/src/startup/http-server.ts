@@ -8,6 +8,9 @@ import { resolveExistingWorkspacePath } from "@norish/shared-server/lib/workspac
 import { serverLogger } from "@norish/shared-server/logger";
 import { initTrpcWebSocket } from "@norish/trpc/server";
 
+import { writePeerAddress } from "./peer-address";
+import { capRequestBody } from "./request-body-cap";
+
 const WEB_APP_DIR = resolveExistingWorkspacePath(join("apps", "web"));
 
 export async function createServer() {
@@ -34,6 +37,8 @@ export async function createServer() {
 
   const server = http.createServer(async (req, res) => {
     try {
+      if (!(await capRequestBody(req, res))) return;
+      writePeerAddress(req);
       // Next parses the URL itself; the WebSocket's upgrade never reaches here.
       await handle(req, res);
     } catch (err) {

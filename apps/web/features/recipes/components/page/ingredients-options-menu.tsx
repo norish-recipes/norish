@@ -1,29 +1,21 @@
 "use client";
 
+import type { PillMenuItemProps } from "@/components/shared/pill-menu-item";
 import { useState } from "react";
+import { PillMenuItem } from "@/components/shared/pill-menu-item";
 import {
   AdjustmentsHorizontalIcon,
   ArrowsRightLeftIcon,
   CalculatorIcon,
   SparklesIcon,
 } from "@heroicons/react/20/solid";
-import { Button, Dropdown, Label } from "@heroui/react";
+import { Button, Dropdown } from "@heroui/react";
 import { useTranslations } from "next-intl";
-import { twMerge } from "tailwind-merge";
 
 import { useAmountDisplayPreference, useSystemConversion } from "@norish/shared-react/recipes";
-import { cssAIGradientText, cssAIIconColor, cssButtonPill } from "@norish/web/config/css-tokens";
+import { cssAIGradientText, cssAIIconColor } from "@norish/web/config/css-tokens";
 
-type OptionItem = {
-  key: string;
-  label: string;
-  icon: React.ReactNode;
-  onPress: () => void;
-  labelClassName?: string;
-  iconClassName?: string;
-  description?: string;
-  isDisabled?: boolean;
-};
+type OptionItem = Omit<PillMenuItemProps, "id"> & { key: string };
 
 /**
  * The two things a reader changes about the ingredients themselves: whether
@@ -97,33 +89,19 @@ export default function IngredientsOptionsMenu() {
       <Dropdown.Popover className="bg-overlay z-[500]">
         <Dropdown.Menu aria-label={t("ingredientOptions")} items={items}>
           {(item: OptionItem) => (
-            <Dropdown.Item
+            <PillMenuItem
+              description={item.description}
+              icon={item.icon}
+              iconClassName={item.iconClassName}
               id={item.key}
-              key={item.key}
-              className="py-1 data-[focus=true]:bg-transparent data-[hovered=true]:bg-transparent"
-              textValue={item.label}
-            >
-              <Button
-                className={twMerge("w-full justify-start bg-transparent", cssButtonPill)}
-                isDisabled={item.isDisabled}
-                size="md"
-                variant="tertiary"
-                onPress={() => {
-                  setIsOpen(false);
-                  item.onPress();
-                }}
-              >
-                <span className={item.iconClassName ?? "text-muted"}>{item.icon}</span>
-                <span className="flex flex-col items-start">
-                  <Label className={twMerge("text-sm font-medium", item.labelClassName)}>
-                    {item.label}
-                  </Label>
-                  {item.description && (
-                    <span className="text-muted text-xs">{item.description}</span>
-                  )}
-                </span>
-              </Button>
-            </Dropdown.Item>
+              isDisabled={item.isDisabled}
+              label={item.label}
+              labelClassName={item.labelClassName}
+              onPress={() => {
+                setIsOpen(false);
+                item.onPress();
+              }}
+            />
           )}
         </Dropdown.Menu>
       </Dropdown.Popover>

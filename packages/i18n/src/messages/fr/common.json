@@ -43,7 +43,8 @@
     "error": "Erreur",
     "success": "Succès",
     "noResults": "Auncun resultat trouvé",
-    "changing": "Modification…"
+    "changing": "Modification…",
+    "copied": "Copié"
   },
   "filters": {
     "title": "Filtres",
@@ -64,6 +65,7 @@
     "cookingTimeUnder30": "<30 min",
     "cookingTimeUnder60": "<60 min",
     "cookingTimeUnder120": "<120 min",
+    "from": "De",
     "categories": "Catégories",
     "sortByTitle": "Titre",
     "sortByDate": "Date",
@@ -83,7 +85,10 @@
   "errors": {
     "operationFailed": "L'opération a échoué",
     "nameCannotBeEmpty": "Le nom ne peut pas être vide",
-    "technicalDetails": "Une erreur s'est produite. Consultez la console du navigateur pour les détails techniques."
+    "technicalDetails": "Une erreur s'est produite. Consultez la console du navigateur pour les détails techniques.",
+    "noAnswer": "Le serveur n'a pas répondu. Réessayez.",
+    "notInDemo": "Non disponible dans la démo.",
+    "demoRateLimited": "Trop de modifications, réessayez plus tard."
   },
   "slots": {
     "breakfast": "Petit déjeuner",
@@ -105,7 +110,8 @@
     "code": "404",
     "title": "Nora est perdue.",
     "message": "Elle renifle partout pour retrouver où vous vouliez aller.",
-    "imageAlt": "Nora a l'air perdue"
+    "imageAlt": "Nora a l'air perdue",
+    "shareLink": "Ce lien ne fonctionne plus."
   },
   "errorPage": {
     "title": "Une erreur s'est produite.",
@@ -261,6 +267,7 @@
       "syncing": "{count, plural, =0 {Synchronisation} one {Synchronisation de # modification} other {Synchronisation de # modifications}}",
       "syncNow": "Synchroniser maintenant",
       "retryAll": "Tout réessayer",
+      "otherHousehold": "Certaines modifications ont été faites pour un autre foyer. « Tout réessayer » les envoie au foyer dont vous faites partie maintenant.",
       "discardAll": "Tout abandonner",
       "discardConfirmBody": "{count, plural, one {Abandonner définitivement # modification en attente ? Elle ne sera pas envoyée.} other {Abandonner définitivement # modifications en attente ? Elles ne seront pas envoyées.}}",
       "discardConfirm": "Abandonner",
@@ -294,6 +301,9 @@
   "changedElsewhere": {
     "title": "Non enregistré : modifié ailleurs entre-temps"
   },
+  "lateAnswer": {
+    "title": "Le serveur a répondu tard : c'est passé quand même."
+  },
   "storageUnavailable": {
     "title": "Stockage indisponible",
     "description": "Norish n'a pas pu lire le trousseau de cet iPhone.",
@@ -308,7 +318,49 @@
     "adminTransferred": "Privilèges admin transférés à {name}",
     "unknownMember": "Inconnu",
     "removedTitle": "Retiré du foyer",
-    "removedDescription": "Un administrateur vous a retiré du foyer."
+    "removedDescription": "Un administrateur vous a retiré du foyer.",
+    "renameRefused": "Le foyer n'a pas été renommé.",
+    "joinRefused": {
+      "invalidCode": "Ce code d'invitation n'est pas valide.",
+      "expired": "Ce code d'invitation a expiré. Demandez-en un nouveau.",
+      "alreadyMember": "Vous faites déjà partie de ce foyer.",
+      "shared": "Quittez d'abord votre foyer pour en rejoindre un autre.",
+      "busy": "Ce foyer était en cours de modification. Réessayez.",
+      "tooManyTries": "Trop de codes d'invitation essayés. Réessayez plus tard."
+    },
+    "shares": {
+      "accepted": "Partage accepté",
+      "refused": {
+        "gone": "Cette invitation ne fonctionne plus.",
+        "used": "Cette invitation a déjà été utilisée.",
+        "expired": "Cette invitation a expiré.",
+        "own": "Cette invitation vient de ce foyer.",
+        "already": "Ce foyer partage déjà avec vous.",
+        "notAdmin": "Seul l’administrateur du foyer peut accepter."
+      },
+      "failed": {
+        "create": "Le partage n’a pas été créé.",
+        "invite": "Aucun nouveau lien d’invitation n’a été créé.",
+        "change": "Le partage n’a pas été modifié.",
+        "extend": "Le partage n’a pas été prolongé.",
+        "end": "Le partage n’a pas été arrêté.",
+        "accept": "Le partage n’a pas été accepté."
+      },
+      "what": {
+        "recipes": "Recettes",
+        "mealPlan": "Planning de repas"
+      },
+      "durations": {
+        "1day": "1 jour",
+        "1week": "1 semaine",
+        "1month": "1 mois",
+        "1year": "1 an",
+        "forever": "Pour toujours"
+      },
+      "until": "Jusqu’au {date, date, medium}",
+      "hoursLeft": "{hours} h restantes",
+      "expired": "Expiré"
+    }
   },
   "photos": {
     "pickFailedTitle": "Impossible de choisir la photo",
@@ -316,5 +368,14 @@
     "cameraDeniedTitle": "L’accès à l’appareil photo est désactivé",
     "cameraDeniedMessage": "Autorisez l’accès à l’appareil photo dans les Réglages pour prendre une photo.",
     "openSettings": "Ouvrir les réglages"
+  },
+  "links": {
+    "openInApp": "Ouvrir dans l'app",
+    "otherServer": "Ce lien appartient à un autre serveur.",
+    "offline": "Ce lien nécessite une connexion"
+  },
+  "completions": {
+    "label": "Complétions",
+    "fill": "Remplir avec {text}"
   }
 }

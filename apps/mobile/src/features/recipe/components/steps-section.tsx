@@ -4,13 +4,12 @@ import type { LayoutRectangle } from "react-native";
 import React, { useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
+import { Ionicons } from "@/components/icon";
 import { IngredientIcon, IngredientIconSlots } from "@/components/ingredient-icon";
 import { ServerImage } from "@/components/server-image";
 import { lightImpact } from "@/lib/haptics";
 import { SPRING_ZOOM_IN, SPRING_ZOOM_OUT } from "@/lib/motion/layout";
 import { plainText } from "@/lib/plain-text";
-import { mediaViewerRoute } from "@/lib/tab-routes";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
@@ -19,6 +18,7 @@ import type { StepIngredientRefLike } from "@norish/shared/lib/step-ingredients"
 import {
   useAmountDisplayPreference,
   useLoadedPageRecipe,
+  usePageIconOf,
   usePageIngredients,
   useUnitFormatter,
 } from "@norish/shared-react/recipes";
@@ -26,6 +26,7 @@ import { formatAmount } from "@norish/shared/lib/format-amount";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 import { resolveStepIngredients } from "@norish/shared/lib/step-ingredients";
 
+import { usePageRoutes } from "../hooks/use-page-routes";
 import { useStepTimers } from "../hooks/use-step-timers";
 import { imageItems } from "../utils/hero-items";
 import { stepRows } from "../utils/recipe-rows";
@@ -48,7 +49,7 @@ export function StepPhotos({
   step: ViewerStep;
 }) {
   const router = useRouter();
-  const { id } = useLoadedPageRecipe();
+  const routes = usePageRoutes();
 
   return (
     <View className="flex-row flex-wrap gap-2">
@@ -57,7 +58,7 @@ export function StepPhotos({
           key={item.key}
           accessibilityLabel={`${label} ${index + 1}`}
           accessibilityRole="button"
-          onPress={() => router.push(mediaViewerRoute(id, index, step))}
+          onPress={() => router.push(routes.viewer(index, step))}
         >
           <ServerImage
             className="bg-default size-16 rounded-lg"
@@ -159,6 +160,7 @@ export function StepChips({
   const { mode } = useAmountDisplayPreference();
   const { formatUnitOnly } = useUnitFormatter(intl.locale);
   const tint = useTint();
+  const iconOf = usePageIconOf();
   const resolved = resolveStepIngredients(
     step.stepIngredients ?? [],
     lines.map((line) => ({
@@ -177,17 +179,20 @@ export function StepChips({
     lines.filter((line) => line.systemUsed === systemUsed).map((line) => [line.order, line])
   );
 
-  const chips = resolved.map((item) => ({
-    item,
-    foodId: namesNoFood(item.name)
-      ? null
-      : (lineAt.get(item.ingredientOrder)?.ingredientId ?? null),
-  }));
+  const chips = resolved.map((item) => {
+    const named = !namesNoFood(item.name);
+
+    return {
+      item,
+      foodId: named ? (lineAt.get(item.ingredientOrder)?.ingredientId ?? null) : null,
+      icon: named ? iconOf({ systemUsed, order: item.ingredientOrder }) : undefined,
+    };
+  });
 
   return (
     <IngredientIconSlots rows={chips}>
       <View className="flex-row flex-wrap gap-1.5">
-        {chips.map(({ item, foodId }) => {
+        {chips.map(({ item, foodId, icon }) => {
           const label = [
             item.amount != null ? formatAmount(item.amount, mode, item.unit) : "",
             item.unit ? formatUnitOnly(item.unit, item.amount) : "",
@@ -203,7 +208,7 @@ export function StepChips({
               className={`bg-default max-w-full flex-row items-center gap-1.5 py-1 pr-2.5 ${large ? "min-h-[38px] rounded-[19px] pl-1.5" : "min-h-[30px] rounded-[15px] pl-1"}`}
               style={tint ? { backgroundColor: tint.soft } : undefined}
             >
-              <IngredientIcon ingredientId={foodId} size={large ? 26 : 22} />
+              <IngredientIcon icon={icon} ingredientId={foodId} size={large ? 26 : 22} />
               <Text className={`text-foreground shrink ${large ? "text-[15px]" : "text-[13px]"}`}>
                 {label}
               </Text>

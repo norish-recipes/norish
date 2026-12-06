@@ -8,10 +8,13 @@ import { useUnitFormatter } from "@/hooks/use-unit-formatter";
 import { useLocale } from "next-intl";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
+import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
+import { useLoadedSpellingRules } from "@norish/shared-react/config";
 import { useDevicePreference } from "@norish/shared-react/reader";
 import { useAmountDisplayPreference } from "@norish/shared-react/recipes";
-import { formatAmount } from "@norish/shared/lib/format-amount";
+import { formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
+import { sizeOfLine } from "@norish/shared/lib/spelling-keys";
 import { createUnitFormatter } from "@norish/shared/lib/unit-localization";
 
 import { AnimatedNumber } from "./animated-number";
@@ -19,6 +22,7 @@ import { AnimatedNumber } from "./animated-number";
 type IngredientLike = {
   ingredientName: string;
   amount: number | null;
+  amountMax?: number | null;
   unit: string | null;
   systemUsed: string;
   order: number;
@@ -33,6 +37,8 @@ type ReadonlyIngredientsListProps = {
   systemUsed: string;
   interactive?: boolean;
   units?: UnitsMap;
+  /** A public surface's size words, which it cannot read through a session. */
+  sizeRules?: Pick<SpellingRules, "sizes"> | null;
   checkedIndices?: Set<number>;
   onCheckedIndicesChange?: (indices: Set<number>) => void;
 };
@@ -46,6 +52,7 @@ function ReadonlyIngredientsListContent({
   systemUsed,
   interactive = false,
   formatUnitOnly,
+  sizeRules,
   checkedIndices: controlledCheckedIndices,
   onCheckedIndicesChange,
 }: ReadonlyIngredientsListContentProps) {
@@ -93,14 +100,15 @@ function ReadonlyIngredientsListContent({
           return (
             <IngredientLine
               key={it.order}
-              amount={formatAmount(it.amount, mode, it.unit)}
+              amount={formatLineAmount(it.amount, it.amountMax, mode, it.unit)}
               icon={it.icon}
               idx={idx}
               ingredientId={it.ingredientId}
               ingredientName={it.ingredientName}
+              size={sizeOfLine(it.ingredientName, sizeRules)}
               interactive={interactive}
               isChecked={checked.has(idx)}
-              unit={it.unit ? formatUnitOnly(it.unit, it.amount) : ""}
+              unit={it.unit ? formatUnitOnly(it.unit, pluralAmount(it)) : ""}
               onToggle={toggle}
             />
           );
@@ -120,6 +128,7 @@ function IngredientLine({
   icon,
   amount,
   unit,
+  size,
   idx,
   isChecked,
   interactive,
@@ -130,6 +139,7 @@ function IngredientLine({
   icon?: string | null;
   amount: string;
   unit: string;
+  size: ReturnType<typeof sizeOfLine>;
   idx: number;
   isChecked: boolean;
   interactive: boolean;
@@ -163,6 +173,10 @@ function IngredientLine({
         isChecked ? "bg-surface-secondary/50" : "hover:bg-surface-secondary"
       }`
     : "flex items-start gap-2 rounded-xl px-3 py-2.5 md:gap-3";
+
+  const unitClass = `text-base font-bold ${
+    interactive && isChecked ? "text-muted line-through" : "text-accent"
+  }`;
 
   return (
     <li>
@@ -211,19 +225,16 @@ function IngredientLine({
               value={amount}
             />
           )}
-          {unit && (
-            <span
-              className={`text-base font-bold ${
-                interactive && isChecked ? "text-muted line-through" : "text-accent"
-              }`}
-            >
-              {unit}
-            </span>
-          )}
+          {unit && <span className={unitClass}>{unit}</span>}
+          {size && !size.joined && <span className={unitClass}>{size.size}</span>}
           <span
             className={`text-base ${interactive && isChecked ? "text-muted line-through" : "text-base"}`}
           >
-            <SmartMarkdownRenderer disableLinks={interactive && isChecked} text={ingredientName} />
+            {size?.joined && <span className={unitClass}>{size.size}</span>}
+            <SmartMarkdownRenderer
+              disableLinks={interactive && isChecked}
+              text={size ? size.rest : ingredientName}
+            />
           </span>
         </div>
       </div>
@@ -242,10 +253,19 @@ function ReadonlyIngredientsListWithConfiguredUnits({
   return <ReadonlyIngredientsListContent {...props} formatUnitOnly={formatUnitOnly} />;
 }
 
-function ReadonlyIngredientsListWithUserUnits(props: Omit<ReadonlyIngredientsListProps, "units">) {
+function ReadonlyIngredientsListWithUserUnits(
+  props: Omit<ReadonlyIngredientsListProps, "units" | "sizeRules">
+) {
   const { formatUnitOnly } = useUnitFormatter();
+  const sizeRules = useLoadedSpellingRules();
 
-  return <ReadonlyIngredientsListContent {...props} formatUnitOnly={formatUnitOnly} />;
+  return (
+    <ReadonlyIngredientsListContent
+      {...props}
+      formatUnitOnly={formatUnitOnly}
+      sizeRules={sizeRules}
+    />
+  );
 }
 
 export function ReadonlyIngredientsList(props: ReadonlyIngredientsListProps) {

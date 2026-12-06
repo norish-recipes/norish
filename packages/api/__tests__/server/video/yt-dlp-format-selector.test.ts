@@ -54,7 +54,6 @@ describe("the metadata probe", () => {
    */
   it("names no format, so reading a URL cannot fail on format selection", () => {
     expect(METADATA_PROBE_ARGS).toEqual(["--dump-json"]);
-    expect(METADATA_PROBE_ARGS).not.toContain("-f");
   });
 });
 

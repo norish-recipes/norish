@@ -1,16 +1,13 @@
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { MeasurementSystem } from "@norish/shared/contracts";
 import type { AmountDisplayMode } from "@norish/shared/lib/format-amount";
-import { formatAmount } from "@norish/shared/lib/format-amount";
-import { parseIngredientWithDefaults } from "@norish/shared/lib/helpers";
+import type { IngredientLine } from "@norish/shared/lib/ingredient-line";
+import { formatAmount, formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
+import { keptUnit, parseIngredientLine } from "@norish/shared/lib/ingredient-line";
+import { isHeadingText } from "@norish/shared/lib/ingredient-text";
 import { deriveStepIngredientAmount, toLineAmount } from "@norish/shared/lib/step-ingredients";
 
 import type { ParsedIngredient, Step, StepImage } from "./recipe-editor";
-
-/** A row starting with `#` is a section heading, not a line or a step. */
-export function isHeadingText(text: string): boolean {
-  return text.trim().startsWith("#");
-}
 
 /** Each row's number counting only non-heading rows; a heading gets null. */
 export function rowNumbers(texts: string[]): (number | null)[] {
@@ -41,25 +38,25 @@ export function createIngredientRow(
   return { id: `ing-${nextIngredientRowId++}`, text, ...meta };
 }
 
-/** A row's amount: in `mode`'s fraction where the page shows one, else unrounded, so Save keeps it. */
-function editableAmount(amount: number, mode: AmountDisplayMode | undefined, unit: string | null) {
-  const shown = mode ? formatAmount(amount, mode, unit) : "";
-
-  return /[^\d.-]/.test(shown) ? shown : String(amount);
-}
+/** A unit id as the reader sees it, for an amount; "" for none. */
+type UnitLabel = (unit: string | null | undefined, amount?: number | null) => string;
 
 /** The editor's rows for the given lines, plus the empty row to type into; the stored line
  * is the one parsed back. */
 export function seedIngredientRows(
   ingredients: ParsedIngredient[],
+  unitLabel: UnitLabel,
   mode?: AmountDisplayMode
 ): IngredientRow[] {
   return [
     ...ingredients.map((ing) => {
       const parts: string[] = [];
 
-      if (ing.amount !== null) parts.push(editableAmount(ing.amount, mode, ing.unit));
-      if (ing.unit) parts.push(ing.unit);
+      // In `mode`'s fractions where the page shows them, else unrounded, so Save keeps it.
+      const amount = formatLineAmount(ing.amount, ing.amountMax, mode, ing.unit, String);
+
+      if (amount) parts.push(amount);
+      if (ing.unit) parts.push(unitLabel(ing.unit, pluralAmount(ing)));
       if (ing.ingredientName) parts.push(ing.ingredientName);
 
       const text = parts.join(" ");
@@ -74,6 +71,37 @@ export function seedIngredientRows(
   ];
 }
 
+const MAX_CACHED_LINES = 500;
+let cachedUnits: UnitsMap | null = null;
+const cachedLines = new Map<string, IngredientLine | null>();
+
+/** Parses one line, reusing its result while the units map identity is unchanged. */
+function cachedParseLine(trimmed: string, units: UnitsMap): IngredientLine | null {
+  if (units !== cachedUnits) {
+    cachedLines.clear();
+    cachedUnits = units;
+  }
+  if (cachedLines.has(trimmed)) {
+    const hit = cachedLines.get(trimmed) ?? null;
+
+    cachedLines.delete(trimmed);
+    cachedLines.set(trimmed, hit);
+
+    return hit;
+  }
+
+  const line = parseIngredientLine(trimmed, units);
+
+  if (cachedLines.size >= MAX_CACHED_LINES) {
+    const oldest = cachedLines.keys().next().value;
+
+    if (oldest !== undefined) cachedLines.delete(oldest);
+  }
+  cachedLines.set(trimmed, line);
+
+  return line;
+}
+
 /** A row's line as Save reads it; null for an empty row. An untouched row is never re-parsed. */
 export function parseIngredientRow(
   row: IngredientRow,
@@ -85,14 +113,21 @@ export function parseIngredientRow(
 
   if (!trimmed) return null;
   if (row.seed && row.text === row.seed.text) return { ...row.seed.line, order, systemUsed };
-  const first = parseIngredientWithDefaults(trimmed, units)?.[0];
+  const parsed = cachedParseLine(trimmed, units);
+  // A line stored with a unit and no amount keeps that unit while its text still opens with it.
+  const kept =
+    parsed && parsed.amount == null && parsed.unit == null && row.seed?.line.amount == null
+      ? keptUnit(parsed.name, row.seed?.line.unit, units)
+      : null;
+  const line = parsed && kept?.rest ? { ...parsed, unit: kept.unit, name: kept.rest } : parsed;
 
   return {
     id: row.recipeIngredientId,
     version: row.version,
-    ingredientName: first ? first.description || trimmed : trimmed,
-    amount: first?.quantity ? Number(first.quantity) : null,
-    unit: first ? first.unitOfMeasure || null : null,
+    ingredientName: line?.name || trimmed,
+    amount: line?.amount || null,
+    ...(line?.amountMax != null && { amountMax: line.amountMax }),
+    unit: line?.unit ?? null,
     order,
     systemUsed,
   };
@@ -361,16 +396,19 @@ export function mentionIngredient(
  * amount ("2.5 g salt"), and only an amountless line falls back to the fraction. */
 export function stepChipLabel(
   line: { ingredientName: string; amount?: number | string | null; unit?: string | null },
-  share: number
+  share: number,
+  unitLabel: UnitLabel
 ): string {
   if (Math.abs(share - 1) < 0.0001) return line.ingredientName;
   const lineAmount = toLineAmount(line.amount);
 
   if (lineAmount == null) return `${formatAmount(share, "fraction")} × ${line.ingredientName}`;
 
+  const amount = deriveStepIngredientAmount(lineAmount, share);
+
   return [
-    formatAmount(deriveStepIngredientAmount(lineAmount, share), "decimal", line.unit),
-    line.unit ?? "",
+    formatAmount(amount, "decimal", line.unit),
+    unitLabel(line.unit, amount),
     line.ingredientName,
   ]
     .filter(Boolean)

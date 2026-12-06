@@ -10,12 +10,8 @@ export const UUIDSchema = z.uuid("Invalid UUID format");
  */
 export const UserIdSchema = z.string().min(1, "User ID is required").max(64, "User ID too long");
 
-/**
- * Date string in YYYY-MM-DD format
- */
-export const DateStringSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format (expected YYYY-MM-DD)");
+/** A real calendar date as `YYYY-MM-DD`: `2026-13-01` and `2026-02-30` are not. */
+export const DateStringSchema = z.iso.date("Not a real date (expected YYYY-MM-DD)");
 
 /**
  * URL validation with max length
@@ -39,15 +35,6 @@ export const NoteTitleSchema = z.string().min(1, "Title is required").max(200, "
 // ============================================================================
 // Household Schemas
 // ============================================================================
-
-/**
- * Household name (optional, with length constraints)
- */
-export const HouseholdNameSchema = z
-  .string()
-  .min(1, "Name is required")
-  .max(100, "Name too long")
-  .optional();
 
 /**
  * 6-digit household join code

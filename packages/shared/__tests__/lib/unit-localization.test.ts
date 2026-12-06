@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import defaultUnits from "@norish/config/units.default.json";
-import { parseIngredientWithDefaults } from "@norish/shared/lib/helpers";
+import { parseIngredientLine } from "@norish/shared/lib/ingredient-line";
 import {
   createUnitFormatter,
   flattenForLibrary,
@@ -81,10 +81,10 @@ describe("every word of the default units map names one unit", () => {
     ["2 heaped tsp cumin seeds", "heaping_teaspoon", "cumin seeds"],
     ["4 heaped tbsp Greek-style yogurt", "heaping_tablespoon", "Greek-style yogurt"],
   ])("stores %s in a %s", (line, unitId, description) => {
-    const [parsed] = parseIngredientWithDefaults(line, storedMap);
+    const parsed = parseIngredientLine(line, storedMap);
 
-    expect(normalizeUnit(parsed?.unitOfMeasure ?? "", storedMap)).toBe(unitId);
-    expect(parsed?.description).toBe(description);
+    expect(parsed?.unit).toBe(unitId);
+    expect(parsed?.name).toBe(description);
   });
 });
 
@@ -235,10 +235,10 @@ describe("Unit Localization", () => {
       ["2 łyżki oliwy", "tablespoon", "oliwy"],
       ["3 brins de thym", "sprig", "de thym"],
     ])("reads %s as a unit written in that language", (line, unitId, description) => {
-      const parsed = parseIngredientWithDefaults(line, unitsConfig)[0];
+      const parsed = parseIngredientLine(line, unitsConfig);
 
-      expect(normalizeUnit(parsed.unitOfMeasure ?? "", unitsConfig)).toBe(unitId);
-      expect(parsed.description).toBe(description);
+      expect(parsed?.unit).toBe(unitId);
+      expect(parsed?.name).toBe(description);
     });
 
     it("keeps a locale's abbreviation for a single item and spells it out beyond one", () => {
@@ -260,11 +260,11 @@ describe("Unit Localization", () => {
       ["2 dl mjöl", 2, "deciliter", "mjöl"],
       ["3 klyftor vitlök", 3, "clove", "vitlök"],
     ])("parses %s", (line, quantity, unitId, description) => {
-      const parsed = parseIngredientWithDefaults(line, unitsConfig)[0];
+      const parsed = parseIngredientLine(line, unitsConfig);
 
-      expect(parsed.quantity).toBe(quantity);
-      expect(parsed.unitOfMeasureID).toBe(unitId);
-      expect(parsed.description).toBe(description);
+      expect(parsed?.amount).toBe(quantity);
+      expect(parsed?.unit).toBe(unitId);
+      expect(parsed?.name).toBe(description);
     });
   });
 
@@ -313,6 +313,32 @@ describe("Unit Localization", () => {
 
     it("writes units out by default", () => {
       expect(formatUnit("gram", "en", units, 500)).toBe("grams");
+    });
+
+    it("abbreviates milligram in Arabic", () => {
+      expect(formatUnit("milligram", "ar", units, 500, "abbreviated")).toBe("مغ");
+    });
+  });
+
+  describe("milligram forms across languages", () => {
+    it.each([
+      "mgs",
+      "milligrammen",
+      "밀리그람",
+      "мг.",
+      "миллиграммов",
+      "miligramów",
+      "міліграмів",
+      "مغ",
+      "ملليغرامات",
+      "ملليجرام",
+      "مجم",
+    ])("reads 500 %s salt as milligram", (form) => {
+      const parsed = parseIngredientLine(`500 ${form} salt`, unitsConfig);
+
+      expect(parsed?.amount).toBe(500);
+      expect(parsed?.unit).toBe("milligram");
+      expect(parsed?.name).toBe("salt");
     });
   });
 });

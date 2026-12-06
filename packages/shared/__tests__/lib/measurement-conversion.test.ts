@@ -5,7 +5,11 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { convertMeasure, convertStepText } from "@norish/shared/lib/measurement-conversion";
+import {
+  convertMeasure,
+  convertRange,
+  convertStepText,
+} from "@norish/shared/lib/measurement-conversion";
 
 const flour = { density: 0.52, poured: false };
 const milk = { density: 1.02, poured: true };
@@ -108,5 +112,57 @@ describe("convertStepText", () => {
     ["Bake at 350°F", "Bake at 350°F"],
   ])("to US: %s", (text, expected) => {
     expect(convertStepText(text, "us")).toBe(expected);
+  });
+});
+
+describe("convertRange", () => {
+  it.each([
+    // The upper end's unit, unless rounding there zeroes the lower end or meets it.
+    ["400–500 g: pounds round both to 1", 400, 500, "gram", "us", null, [14, 17.5, "ounce"]],
+    ["50–250 ml in cups", 50, 250, "milliliter", "us", null, [0.25, 1, "cup"]],
+    ["100–125 g", 100, 125, "gram", "us", null, [3.5, 4.5, "ounce"]],
+    ["1–2 kg", 1, 2, "kg", "us", null, [2.25, 4.5, "pound"]],
+    ["300–600 g across the pound", 300, 600, "gram", "us", null, [0.75, 1.25, "pound"]],
+    ["10–80 ml: cups zero the lower end", 10, 80, "milliliter", "us", null, [2, 16, "teaspoon"]],
+    ["1–2 cups", 1, 2, "cup", "metric", null, [240, 480, "milliliter"]],
+    ["8–12 oz", 8, 12, "ounce", "metric", null, [225, 340, "gram"]],
+    ["1–2 lb", 1, 2, "pound", "metric", null, [455, 905, "gram"]],
+    ["1–3 lb across the kilogram", 1, 3, "pound", "metric", null, [0.45, 1.36, "kg"]],
+    ["1–2 cups of flour weighed", 1, 2, "cup", "metric", flour, [125, 250, "gram"]],
+    // Ends equal in either unit leave one amount.
+    ["1000–1001 g", 1000, 1001, "gram", "us", null, [2.25, null, "pound"]],
+  ] as const)("%s", (_, amount, amountMax, unit, target, food, [low, high, toUnit]) => {
+    expect(convertRange(amount, amountMax, unit, target, food)).toEqual({
+      amount: low,
+      amountMax: high,
+      unit: toUnit,
+    });
+  });
+
+  it("converts a range of one amount as convertMeasure does", () => {
+    for (const [amount, unit] of [
+      [400, "gram"],
+      [2, "cup"],
+      [12, "ounce"],
+      [3, "liter"],
+      [6.42, "liter"],
+    ] as const) {
+      const one = convertMeasure(amount, unit, "us") ?? convertMeasure(amount, unit, "metric");
+      const target = convertMeasure(amount, unit, "us") ? "us" : "metric";
+
+      expect(convertRange(amount, amount, unit, target)).toEqual({ ...one, amountMax: null });
+    }
+  });
+
+  it("reads an upper amount not above the lower one as one amount", () => {
+    expect(convertRange(2, 1, "liter", "us")).toEqual({
+      ...convertMeasure(2, "liter", "us"),
+      amountMax: null,
+    });
+  });
+
+  it("leaves a range as written where its lower end stays as written", () => {
+    expect(convertRange(1, 2, "tablespoon", "us")).toBeNull();
+    expect(convertRange(10, 20, "gram", "us")).toBeNull();
   });
 });

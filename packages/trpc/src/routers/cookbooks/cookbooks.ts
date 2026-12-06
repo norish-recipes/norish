@@ -12,6 +12,11 @@ import {
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { saveCookbookImageBytes, sweepCookbookImages } from "@norish/shared-server/media/storage";
 import {
+  acrossShares,
+  cookbookAudience,
+  policyAudience,
+} from "@norish/shared-server/realtime/audience";
+import {
   CookbookCreateInputSchema,
   CookbookDeleteInputSchema,
   CookbookGetInputSchema,
@@ -20,6 +25,7 @@ import {
   CookbookSummarySchema,
   CookbookUpdateInputSchema,
 } from "@norish/shared/contracts/zod";
+import { mediaId } from "@norish/shared/lib/recipe-media";
 
 import { formDataInputSchema, getFormDataString } from "../../form-data";
 import { authedProcedure, viewerOf } from "../../middleware";
@@ -63,9 +69,9 @@ const create = authedProcedure
   .input(CookbookCreateInputSchema)
   .output(CookbookSummarySchema)
   .mutation(async ({ ctx, input }) => {
-    // View rights on each recipe suffice and no recipe is written (ADR-0027); one gone or
-    // unseen by the time a queued create replays is left out, and the cookbook still lands.
-    const access = await recipeAccess(ctx, input.recipeIds, "view");
+    // Use rights on each recipe suffice and no recipe is written (ADR-0027); one gone, unseen or
+    // only shared by the time a queued create replays is left out, and the cookbook still lands.
+    const access = await recipeAccess(ctx, input.recipeIds, "use");
     const recipeIds = input.recipeIds.filter((recipeId) => access.get(recipeId) === true);
 
     const created = await createCookbook({
@@ -79,10 +85,12 @@ const create = authedProcedure
     const cookbook = { ...created, memberCount: recipeIds.length };
 
     log.info({ userId: ctx.user.id, cookbookId: cookbook.id }, "Cookbook created");
-    await emitCookbookEvent(ctx, "created", { cookbook });
+    const audience = await acrossShares(await cookbookAudience(cookbook.id));
+
+    await emitCookbookEvent(audience, "created", { cookbook });
 
     if (recipeIds.length > 0) {
-      await emitCookbookEvent(ctx, "membershipChanged", {
+      await emitCookbookEvent(audience, "membershipChanged", {
         cookbookId: cookbook.id,
         recipeIds,
         isMember: true,
@@ -113,8 +121,7 @@ const update = authedProcedure
       return null;
     }
 
-    // The member summaries are viewer-scoped, so the echo carries the actor's
-    // own view of the updated cookbook rather than a bare row.
+    // The reply is the actor's view of the members; the event carries the row, the same for all.
     const [cookbook] = await withMemberSummaries(viewerOf(ctx), [outcome.value]);
 
     if (!cookbook) return null;
@@ -122,7 +129,9 @@ const update = authedProcedure
     if (input.image !== undefined) await sweepCookbookImages(cookbook.id, input.image);
 
     log.info({ userId: ctx.user.id, cookbookId: cookbook.id }, "Cookbook updated");
-    await emitCookbookEvent(ctx, "updated", { cookbook });
+    await emitCookbookEvent(await acrossShares(await cookbookAudience(cookbook.id)), "updated", {
+      cookbook: outcome.value,
+    });
 
     return cookbook;
   });
@@ -145,7 +154,12 @@ const remove = authedProcedure.input(CookbookDeleteInputSchema).mutation(async (
   // go with it, through the join table's cascade.
   await sweepCookbookImages(input.id);
   log.info({ userId: ctx.user.id, cookbookId: input.id }, "Cookbook deleted");
-  await emitCookbookEvent(ctx, "deleted", { id: input.id });
+  // Gone, so its audience is the household the delete took it from.
+  if (outcome.value) {
+    const audience = await acrossShares(await policyAudience(outcome.value));
+
+    await emitCookbookEvent(audience, "deleted", { id: input.id });
+  }
 
   return { id: input.id, deleted: true };
 });
@@ -155,7 +169,7 @@ const remove = authedProcedure.input(CookbookDeleteInputSchema).mutation(async (
  * until an `update` saves it, which also sweeps away uploads never saved.
  */
 const uploadImage = authedProcedure.input(formDataInputSchema).mutation(async ({ ctx, input }) => {
-  const cookbookId = getFormDataString(input, "cookbookId");
+  const cookbookId = mediaId(getFormDataString(input, "cookbookId"));
 
   if (!cookbookId) return { success: false as const, error: "Cookbook ID is required" };
 

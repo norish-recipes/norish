@@ -2,15 +2,20 @@ import { dehydrate, hydrate } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { PlatformAdapter } from "@norish/shared-react/platform";
+import defaultUnits from "@norish/config/units.default.json";
 import { useGroceriesMutations } from "@norish/shared-react/groceries";
 import {
   createTestQueryClient,
   createTestWrapper,
   fakePlatformAdapter,
+  sendRateLimited,
 } from "@norish/shared-react/platform/testing";
+import { parseEditedGroceryLine } from "@norish/shared/lib/ingredient-line";
 import { isQueuedOutboxSignal, markOutboxAdmissionFailed } from "@norish/shared/lib/trpc-errors";
 
+import { markGone, removeGone } from "../use-groceries-mutations";
 import {
   createMockGroceriesData,
   createMockGrocery,
@@ -31,7 +36,7 @@ const _mockMutations = {
   assignToStore: vi.fn(),
   reorderInStore: vi.fn(),
   markAllDone: vi.fn(),
-  deleteDone: vi.fn(),
+  clear: vi.fn(),
 };
 
 /** A procedure's mutation options as tRPC builds them: the caller's own, and its send. */
@@ -59,7 +64,7 @@ vi.mock("../../trpc", () => ({
       detachRecurring: procedure(_mockMutations.detachRecurring),
       checkRecurring: procedure(_mockMutations.checkRecurring),
       markAllDone: procedure(_mockMutations.markAllDone),
-      deleteDone: procedure(_mockMutations.deleteDone),
+      clear: procedure(_mockMutations.clear),
       assignToStore: procedure(_mockMutations.assignToStore),
       reorderInStore: procedure(_mockMutations.reorderInStore),
     },
@@ -86,34 +91,11 @@ vi.mock("../../trpc", () => ({
   }),
 }));
 
-vi.mock("../../config", () => ({
-  useUnitsQuery: () => ({
-    units: {
-      volumeUnits: [
-        { name: "ml", aliases: ["milliliter"], type: "volume", metricEquivalent: 1 },
-        { name: "l", aliases: ["liter"], type: "volume", metricEquivalent: 1000 },
-        { name: "cup", aliases: ["cups"], type: "volume", metricEquivalent: 236.588 },
-      ],
-      weightUnits: [
-        { name: "g", aliases: ["gram"], type: "weight", metricEquivalent: 1 },
-        { name: "kg", aliases: ["kilogram"], type: "weight", metricEquivalent: 1000 },
-      ],
-      defaultUnit: "piece",
-    },
-    isLoading: false,
-    error: null,
-  }),
-}));
+vi.mock("../../config", async () => {
+  const { default: units } = await import("@norish/config/units.default.json");
 
-vi.mock("@norish/shared/lib/helpers", () => ({
-  parseIngredientWithDefaults: vi.fn((raw: string) => [
-    {
-      description: raw.trim().replace(/^\d+(?:\.\d+)?\s+\S+\s+/u, ""),
-      quantity: 1,
-      unitOfMeasure: "piece",
-    },
-  ]),
-}));
+  return { useUnitsQuery: () => ({ units, isLoading: false, error: null }) };
+});
 
 vi.mock("@norish/shared/lib/recurrence/calculator", () => ({
   calculateNextOccurrence: vi.fn(() => "2025-01-22"),
@@ -406,6 +388,175 @@ describe("useGroceriesMutations", () => {
       });
     });
 
+    it("stores a typed unit as its id, and the server's answer replaces the row in place", async () => {
+      queryClient.setQueryData(["groceries", "list"], createMockGroceriesData([], []));
+
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+
+      _mockMutations.create.mockImplementationOnce(
+        async ([sent]: Array<{ id: string; unit: string }>) => {
+          const oil = createMockGrocery({ id: sent!.id, name: "Öl", amount: 2, unit: sent!.unit });
+
+          return { ids: [oil.id], createdGroceries: [oil], returnedGroceries: [oil] };
+        }
+      );
+      act(() => result.current.createGrocery("2 EL Öl"));
+
+      expect(list()?.groceries).toEqual([
+        expect.objectContaining({ name: "Öl", amount: 2, unit: "tablespoon" }),
+      ]);
+      await settled();
+
+      expect(_mockMutations.create.mock.calls[0]![0]).toEqual([
+        expect.objectContaining({ name: "Öl", amount: 2, unit: "tablespoon" }),
+      ]);
+      expect(list()?.groceries).toEqual([
+        expect.objectContaining({ name: "Öl", amount: 2, unit: "tablespoon" }),
+      ]);
+    });
+
+    it.each([
+      ["Eggs:", "Eggs:"],
+      ["For the kids", "For the kids"],
+      ["# Eggs", "# Eggs"],
+    ])("adds the typed %j under the name %j, never a heading", async (raw, name) => {
+      queryClient.setQueryData(["groceries", "list"], createMockGroceriesData([], []));
+
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+
+      _mockMutations.create.mockImplementationOnce(() => new Promise(() => {}));
+      act(() => result.current.createGrocery(raw));
+
+      expect(list()?.groceries).toEqual([expect.objectContaining({ name })]);
+      await vi.waitFor(() => expect(_mockMutations.create).toHaveBeenCalled());
+      expect(_mockMutations.create.mock.calls[0]![0]).toEqual([expect.objectContaining({ name })]);
+    });
+
+    it("keeps a typed edit that reads like a heading as written", () => {
+      queryClient.setQueryData(
+        ["groceries", "list"],
+        createMockGroceriesData([createMockGrocery({ id: "eggs", name: "eggs" })], [])
+      );
+
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+
+      _mockMutations.update.mockImplementationOnce(() => new Promise(() => {}));
+      act(() => result.current.updateGrocery("eggs", "Eggs:"));
+
+      expect(list()?.groceries).toEqual([expect.objectContaining({ id: "eggs", name: "Eggs:" })]);
+    });
+
+    it("sends and caches a unit added as typed as its id", async () => {
+      queryClient.setQueryData(["groceries", "list"], createMockGroceriesData([], []));
+
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+
+      _mockMutations.create.mockImplementationOnce(() => new Promise(() => {}));
+      act(() => {
+        void result.current.createGroceriesFromData([{ name: "Öl", amount: 2, unit: "EL" }]);
+      });
+      await vi.waitFor(() => expect(_mockMutations.create).toHaveBeenCalled());
+
+      expect(_mockMutations.create.mock.calls[0]![0]).toEqual([
+        expect.objectContaining({ unit: "tablespoon" }),
+      ]);
+      expect(list()?.groceries).toEqual([expect.objectContaining({ unit: "tablespoon" })]);
+    });
+
+    it("shows an edited unit as its id before the server answers", async () => {
+      queryClient.setQueryData(
+        ["groceries", "list"],
+        createMockGroceriesData([createMockGrocery({ id: "oil", name: "Öl", unit: "EL" })], [])
+      );
+
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+
+      _mockMutations.update.mockImplementationOnce(() => new Promise(() => {}));
+      act(() => result.current.updateGrocery("oil", "3 EL Öl"));
+
+      expect(list()?.groceries).toEqual([
+        expect.objectContaining({ id: "oil", amount: 3, unit: "tablespoon" }),
+      ]);
+    });
+
+    describe("a row whose unit the units map doesn't know", () => {
+      const eggs = createMockGrocery({
+        id: "eggs",
+        name: "eggs",
+        unit: "Trays",
+        amount: 2,
+        recurringGroceryId: "r-eggs",
+      });
+      // What the server stores for the text, read against the row as stored.
+      const stored = (raw: string) => {
+        const { name, amount, unit } = parseEditedGroceryLine(raw, eggs, defaultUnits as UnitsMap)!;
+
+        return { name, amount, unit };
+      };
+      const mount = () => {
+        queryClient.setQueryData(
+          ["groceries", "list"],
+          createMockGroceriesData([eggs], [createMockRecurringGrocery({ id: "r-eggs" })])
+        );
+
+        return renderHook(() => useGroceriesMutations(), {
+          wrapper: createTestWrapper(queryClient, adapter),
+        }).result;
+      };
+
+      it("keeps it through an edit, as the server stores it", () => {
+        const result = mount();
+
+        _mockMutations.update.mockImplementationOnce(() => new Promise(() => {}));
+        act(() => result.current.updateGrocery("eggs", "3 Trays eggs"));
+
+        expect(stored("3 Trays eggs")).toEqual({ name: "eggs", amount: 3, unit: "Trays" });
+        expect(list()?.groceries).toEqual([
+          expect.objectContaining({ id: "eggs", ...stored("3 Trays eggs") }),
+        ]);
+      });
+
+      it("keeps it through a detach, as the server stores it", () => {
+        const result = mount();
+
+        _mockMutations.detachRecurring.mockImplementationOnce(() => new Promise(() => {}));
+        act(() => result.current.updateRecurringGrocery("r-eggs", "eggs", "2 Trays eggs", null));
+
+        expect(list()?.groceries).toEqual([
+          expect.objectContaining({ id: "eggs", name: "eggs", amount: 2, unit: "Trays" }),
+        ]);
+        expect(list()?.groceries[0]).toMatchObject(stored("2 Trays eggs"));
+      });
+
+      it("keeps it through a change of the repeat", async () => {
+        const result = mount();
+
+        _mockMutations.updateRecurring.mockImplementationOnce(() => new Promise(() => {}));
+        act(() =>
+          result.current.updateRecurringGrocery("r-eggs", "eggs", "2 Trays eggs", {
+            rule: "week",
+            interval: 2,
+          })
+        );
+        await vi.waitFor(() => expect(_mockMutations.updateRecurring).toHaveBeenCalled());
+
+        expect(_mockMutations.updateRecurring.mock.calls[0]![0]).toMatchObject({
+          data: { name: "eggs", amount: 2, unit: "Trays" },
+        });
+        expect(list()?.groceries[0]).toMatchObject(stored("2 Trays eggs"));
+      });
+    });
+
     it("keeps the sort order and version the answer gives a row the new one moved down", async () => {
       queryClient.setQueryData(
         ["groceries", "list"],
@@ -524,9 +675,31 @@ describe("useGroceriesMutations", () => {
       expect(list()?.groceries[0]).toMatchObject({ id: "g1", isDone: false, version: 3 });
     });
 
+    it("rolls back a rate-limited tick and says only that the demo's limit is reached", async () => {
+      queryClient.setQueryData(
+        ["groceries", "list"],
+        createMockGroceriesData([createMockGrocery({ id: "g1", isDone: false, version: 3 })], [])
+      );
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+
+      _mockMutations.toggle.mockImplementationOnce(() => sendRateLimited("groceries.toggle"));
+      act(() => result.current.toggleGroceries(["g1"], true));
+      await settled();
+
+      expect(adapter.toast.show).toHaveBeenCalledExactlyOnceWith({
+        severity: "danger",
+        title: "common.errors.demoRateLimited",
+      });
+      expect(adapter.showError).not.toHaveBeenCalled();
+      expect(list()?.groceries[0]).toMatchObject({ id: "g1", isDone: false, version: 3 });
+    });
+
     it.each([
       ["toggle", (m: ReturnType<typeof useGroceriesMutations>) => m.toggleGroceries(["g1"], true)],
       ["delete", (m: ReturnType<typeof useGroceriesMutations>) => m.deleteGroceries(["g1"])],
+      ["clear", (m: ReturnType<typeof useGroceriesMutations>) => m.clearGroceries(["g1"])],
     ] as const)("a %s the server refused toasts once", async (path, write) => {
       queryClient.setQueryData(
         ["groceries", "list"],
@@ -543,6 +716,55 @@ describe("useGroceriesMutations", () => {
       // The server sends no `failed` event for the app's own writes, so this is the only toast.
       expect(adapter.showError).toHaveBeenCalledTimes(1);
       expect(list()?.groceries[0]).toMatchObject({ id: "g1", version: 3 });
+    });
+
+    it("does not put back a row a housemate removed while the failed write was on its way", async () => {
+      queryClient.setQueryData(
+        ["groceries", "list"],
+        createMockGroceriesData(
+          [
+            createMockGrocery({ id: "g1", isDone: false, version: 3 }),
+            createMockGrocery({ id: "g2", isDone: true, version: 5 }),
+          ],
+          []
+        )
+      );
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+      const toggle = answerLater(_mockMutations.toggle);
+
+      act(() => result.current.toggleGroceries(["g1"], true));
+      // The housemate's clear arrives as a `deleted` event.
+      act(() => removeGone(queryClient, ["groceries", "list"], { groceryIds: ["g2"] }));
+      await act(async () => toggle.reject(new Error("database down")));
+      await settled();
+
+      expect(list()?.groceries.map((grocery) => [grocery.id, grocery.isDone])).toEqual([
+        ["g1", false],
+      ]);
+    });
+
+    it("does not put back a recurring definition deleted while the failed write was on its way", async () => {
+      queryClient.setQueryData(
+        ["groceries", "list"],
+        createMockGroceriesData(
+          [createMockGrocery({ id: "g1", recurringGroceryId: "bread", version: 3 })],
+          [createMockRecurringGrocery({ id: "bread" })]
+        )
+      );
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+      const toggle = answerLater(_mockMutations.toggle);
+
+      act(() => result.current.toggleGroceries(["g1"], true));
+      act(() => removeGone(queryClient, ["groceries", "list"], { recurringIds: ["bread"] }));
+      await act(async () => toggle.reject(new Error("database down")));
+      await settled();
+
+      expect(list()?.recurringGroceries).toEqual([]);
+      expect(list()?.groceries[0]).toMatchObject({ id: "g1", recurringGroceryId: null });
     });
 
     it("rolls back two saves that overlap and both fail, in the order they were sent", async () => {
@@ -572,6 +794,150 @@ describe("useGroceriesMutations", () => {
       expect(list()?.groceries).toEqual(before.groceries);
       expect(adapter.showError).toHaveBeenCalledTimes(2);
     });
+  });
+
+  describe("a create answered after a housemate removed its row", () => {
+    const render = () => {
+      queryClient.setQueryData(
+        ["groceries", "list"],
+        createMockGroceriesData([createMockGrocery({ id: "milk", name: "Milk" })], [])
+      );
+
+      return renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      }).result;
+    };
+    const sentId = (send: (typeof _mockMutations)[keyof typeof _mockMutations]) =>
+      (send.mock.calls[0]?.[0] as Array<{ id: string }>)[0]!.id;
+
+    it.each(["createGrocery", "createGroceriesFromData"] as const)(
+      "does not put the row back through %s",
+      async (action) => {
+        const result = render();
+        const answer = answerLater(_mockMutations.create);
+
+        act(() => {
+          if (action === "createGrocery") result.current.createGrocery("Apples");
+          else void result.current.createGroceriesFromData([{ name: "Apples" }]);
+        });
+        await act(async () => {
+          await vi.waitFor(() => expect(_mockMutations.create).toHaveBeenCalledOnce());
+        });
+        const id = sentId(_mockMutations.create);
+        const apples = createMockGrocery({ id, name: "Apples" });
+
+        act(() => removeGone(queryClient, ["groceries", "list"], { groceryIds: [id] }));
+        await act(async () =>
+          answer.resolve({ ids: [id], createdGroceries: [apples], returnedGroceries: [apples] })
+        );
+        await settled();
+
+        expect(list()?.groceries.map((grocery) => grocery.id)).toEqual(["milk"]);
+      }
+    );
+
+    it("does not put the line back through a recurring create", async () => {
+      const result = render();
+      const answer = answerLater(_mockMutations.createRecurring);
+      const line = createMockGrocery({ id: "bread-line", name: "Bread" });
+      const recurring = createMockRecurringGrocery({ id: "bread" });
+
+      act(() => result.current.createRecurringGrocery("Bread", { rule: "week", interval: 1 }));
+      act(() => removeGone(queryClient, ["groceries", "list"], { groceryIds: [line.id] }));
+      await act(async () => answer.resolve({ recurringGrocery: recurring, grocery: line }));
+      await settled();
+
+      expect(list()?.groceries.map((grocery) => grocery.id)).toEqual(["milk"]);
+    });
+  });
+
+  describe("a create answered after a housemate changed its row", () => {
+    const listKey = ["groceries", "list"];
+    const render = () => {
+      queryClient.setQueryData(listKey, createMockGroceriesData([], []));
+
+      return renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      }).result;
+    };
+    /** The housemate's rename, already on the list at a version the answer is behind. */
+    const renamed = (row: ReturnType<typeof createMockGrocery>) =>
+      queryClient.setQueryData<ReturnType<typeof createMockGroceriesData>>(
+        listKey,
+        (prev) => prev && { ...prev, groceries: [{ ...row, name: "Rye", version: 2 }] }
+      );
+
+    it.each(["createGrocery", "createGroceriesFromData"] as const)(
+      "keeps the newer row through %s",
+      async (action) => {
+        const result = render();
+        const answer = answerLater(_mockMutations.create);
+
+        act(() => {
+          if (action === "createGrocery") result.current.createGrocery("Bread");
+          else void result.current.createGroceriesFromData([{ name: "Bread" }]);
+        });
+        await act(async () => {
+          await vi.waitFor(() => expect(_mockMutations.create).toHaveBeenCalledOnce());
+        });
+        const id = (_mockMutations.create.mock.calls[0]?.[0] as Array<{ id: string }>)[0]!.id;
+        const bread = createMockGrocery({ id, name: "Bread", version: 1 });
+
+        act(() => renamed(bread));
+        await act(async () =>
+          answer.resolve({ ids: [id], createdGroceries: [bread], returnedGroceries: [bread] })
+        );
+        await settled();
+
+        expect(list()?.groceries).toEqual([
+          expect.objectContaining({ id, name: "Rye", version: 2 }),
+        ]);
+      }
+    );
+
+    it("keeps the newer line and definition through a recurring create", async () => {
+      const result = render();
+      const answer = answerLater(_mockMutations.createRecurring);
+      const line = createMockGrocery({ id: "bread-line", name: "Bread", version: 1 });
+      const recurring = createMockRecurringGrocery({ id: "bread", version: 1 });
+
+      act(() => result.current.createRecurringGrocery("Bread", { rule: "week", interval: 1 }));
+      act(() => {
+        renamed(line);
+        queryClient.setQueryData<ReturnType<typeof createMockGroceriesData>>(
+          listKey,
+          (prev) =>
+            prev && { ...prev, recurringGroceries: [{ ...recurring, name: "Rye", version: 2 }] }
+        );
+      });
+      await act(async () => answer.resolve({ recurringGrocery: recurring, grocery: line }));
+      await settled();
+
+      expect(list()?.groceries).toEqual([expect.objectContaining({ name: "Rye", version: 2 })]);
+      expect(list()?.recurringGroceries).toEqual([
+        expect.objectContaining({ name: "Rye", version: 2 }),
+      ]);
+    });
+  });
+
+  it("does not put a recurring definition back after its recurringDeleted event", async () => {
+    queryClient.setQueryData(
+      ["groceries", "list"],
+      createMockGroceriesData([createMockGrocery({ id: "milk", name: "Milk" })], [])
+    );
+    const { result } = renderHook(() => useGroceriesMutations(), {
+      wrapper: createTestWrapper(queryClient, adapter),
+    });
+    const answer = answerLater(_mockMutations.createRecurring);
+    const line = createMockGrocery({ id: "bread-line", name: "Bread" });
+    const recurring = createMockRecurringGrocery({ id: "bread" });
+
+    act(() => result.current.createRecurringGrocery("Bread", { rule: "week", interval: 1 }));
+    act(() => markGone([recurring.id]));
+    await act(async () => answer.resolve({ recurringGrocery: recurring, grocery: line }));
+    await settled();
+
+    expect(list()?.recurringGroceries).toEqual([]);
   });
 
   describe("a list read already under way", () => {
@@ -775,7 +1141,36 @@ describe("useGroceriesMutations", () => {
       );
     });
 
-    it("sends an id/version snapshot when deleting done groceries in a store", async () => {
+    it("clears a bulk removal with versions and takes the rows off the list at once", async () => {
+      const groceries = [
+        createMockGrocery({ id: "g1", version: 2 }),
+        createMockGrocery({ id: "g2", version: 5, isDone: true }),
+        createMockGrocery({ id: "g3", version: 8 }),
+      ];
+
+      queryClient.setQueryData(["groceries", "list"], createMockGroceriesData(groceries, []));
+      _mockMutations.clear.mockReturnValueOnce(new Promise(() => undefined));
+
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+
+      act(() => result.current.clearGroceries(["g1", "g2"]));
+
+      await vi.waitFor(() => expect(list()?.groceries.map((g) => g.id)).toEqual(["g3"]));
+      expect(_mockMutations.clear).toHaveBeenCalledWith(
+        {
+          groceries: [
+            { id: "g1", version: 2 },
+            { id: "g2", version: 5 },
+          ],
+        },
+        expect.any(Object)
+      );
+      expect(_mockMutations.delete).not.toHaveBeenCalled();
+    });
+
+    it("clears the done groceries of a store, naming the Store for the server", async () => {
       const groceries = [
         createMockGrocery({ id: "g1", version: 2, storeId: "store-1", isDone: true }),
         createMockGrocery({ id: "g2", version: 5, storeId: "store-1", isDone: true }),
@@ -788,15 +1183,15 @@ describe("useGroceriesMutations", () => {
         wrapper: createTestWrapper(queryClient, adapter),
       });
 
-      await act(async () => result.current.deleteDoneInStore("store-1"));
+      await act(async () => result.current.clearDoneInStore("store-1"));
 
-      expect(_mockMutations.deleteDone).toHaveBeenCalledWith(
+      expect(_mockMutations.clear).toHaveBeenCalledWith(
         {
-          storeId: "store-1",
           groceries: [
             { id: "g1", version: 2 },
             { id: "g2", version: 5 },
           ],
+          done: { storeId: "store-1" },
         },
         expect.any(Object)
       );

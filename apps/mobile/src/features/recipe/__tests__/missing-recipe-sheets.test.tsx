@@ -13,6 +13,10 @@ vi.mock("@/components/card", () => ({ Card: () => null }));
 vi.mock("@/components/pill", () => ({ Pill: () => null }));
 vi.mock("@/components/pill-button", () => ({ PillButton: () => null }));
 vi.mock("@/components/native-menu", () => ({ NativeMenu: () => null }));
+vi.mock("@/components/segmented", () => ({ Segmented: () => null }));
+vi.mock("@/hooks/use-copy-to-clipboard", () => ({
+  useCopyToClipboard: () => ({ copy: () => Promise.resolve(true), copied: null }),
+}));
 vi.mock("@/components/stepper", () => ({ Stepper: () => null }));
 vi.mock("@/components/servings-stepper", () => ({ useServingsStepper: () => ({}) }));
 vi.mock("react-native", () => ({
@@ -41,7 +45,8 @@ vi.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ id: "gone" }),
   useRouter: () => ({ back: vi.fn() }),
 }));
-vi.mock("expo-clipboard", () => ({}));
+vi.mock("@/components/copy-field", () => ({ CopyField: () => null }));
+vi.mock("../hooks/use-shared-link", () => ({ useSharedLink: () => ({ view: null }) }));
 vi.mock("@/lib/network/server-url", () => ({ useServerUrl: () => (url: string) => url }));
 vi.mock("@/components/sheet", () => ({
   Sheet: ({ children, name }: Props & { name: string }) => <div data-testid={name}>{children}</div>,
@@ -49,21 +54,19 @@ vi.mock("@/components/sheet", () => ({
   SheetScrollView: ({ children }: Props) => <div>{children}</div>,
 }));
 vi.mock("@norish/shared-react/platform", () => ({ usePlatform: () => ({ toast: {} }) }));
-vi.mock("@norish/shared-react/recipes", async () => {
-  const { TRPCClientError } = await import("@trpc/client");
-
+vi.mock("@norish/shared-react/recipes", () => {
   return {
     servingsDown: (servings: number) => servings,
     servingsUp: (servings: number) => servings,
-    useRecipeQuery: () => ({ recipe: null, error: new TRPCClientError("") }),
+    useRecipeQuery: () => ({ recipe: null, state: "not-found" }),
     // As the real hook: it throws without a recipe.
     useLoadedPageRecipe: () => {
       throw new Error("Recipe not loaded");
     },
     usePageServings: () => 1,
     useRecipePageStore: () => vi.fn(),
-    useRecipeShareMutations: () => ({}),
-    useRecipeSharesQuery: () => ({ shares: [], isLoading: false }),
+    useShareLinkMutations: () => ({}),
+    useShareLinksQuery: () => ({ shares: [], isLoading: false }),
   };
 });
 

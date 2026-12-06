@@ -43,7 +43,8 @@
     "error": "Błąd",
     "success": "Sukces",
     "noResults": "Brak wyników",
-    "changing": "Zmiana…"
+    "changing": "Zmiana…",
+    "copied": "Skopiowano"
   },
   "filters": {
     "title": "Filtry",
@@ -64,6 +65,7 @@
     "cookingTimeUnder30": "<30 min",
     "cookingTimeUnder60": "<60 min",
     "cookingTimeUnder120": "<120 min",
+    "from": "Od",
     "categories": "Kategorie",
     "sortByTitle": "Tytuł",
     "sortByDate": "Data",
@@ -83,7 +85,10 @@
   "errors": {
     "operationFailed": "Operacja nie powiodła się",
     "nameCannotBeEmpty": "Nazwa nie może być pusta",
-    "technicalDetails": "Coś poszło nie tak. Sprawdź konsolę przeglądarki."
+    "technicalDetails": "Coś poszło nie tak. Sprawdź konsolę przeglądarki.",
+    "noAnswer": "Serwer nie odpowiedział. Spróbuj ponownie.",
+    "notInDemo": "Niedostępne w wersji demonstracyjnej.",
+    "demoRateLimited": "Zbyt wiele zmian, spróbuj ponownie później."
   },
   "slots": {
     "breakfast": "Śniadanie",
@@ -105,7 +110,8 @@
     "code": "404",
     "title": "Nora jest zdezorientowana.",
     "message": "Węszy dookoła, żeby znaleźć stronę, której szukasz.",
-    "imageAlt": "Zdezorientowana Nora"
+    "imageAlt": "Zdezorientowana Nora",
+    "shareLink": "Ten link już nie działa."
   },
   "errorPage": {
     "title": "Coś poszło nie tak.",
@@ -261,6 +267,7 @@
       "syncing": "{count, plural, =0 {Synchronizacja} one {Synchronizacja # zmiany} few {Synchronizacja # zmian} many {Synchronizacja # zmian} other {Synchronizacja # zmiany}}",
       "syncNow": "Synchronizuj teraz",
       "retryAll": "Ponów wszystkie",
+      "otherHousehold": "Niektóre zmiany wprowadzono dla innego gospodarstwa domowego. „Ponów wszystkie” wysyła je do gospodarstwa, w którym jesteś teraz.",
       "discardAll": "Odrzuć wszystkie",
       "discardConfirmBody": "{count, plural, one {Trwale odrzucić # oczekującą zmianę? Nie zostanie wysłana.} few {Trwale odrzucić # oczekujące zmiany? Nie zostaną wysłane.} many {Trwale odrzucić # oczekujących zmian? Nie zostaną wysłane.} other {Trwale odrzucić # oczekującej zmiany? Nie zostaną wysłane.}}",
       "discardConfirm": "Odrzuć",
@@ -294,6 +301,9 @@
   "changedElsewhere": {
     "title": "Nie zapisano: najpierw zmieniono to gdzie indziej"
   },
+  "lateAnswer": {
+    "title": "Serwer odpowiedział z opóźnieniem: jednak się udało."
+  },
   "storageUnavailable": {
     "title": "Pamięć niedostępna",
     "description": "Norish nie mógł odczytać pęku kluczy tego iPhone'a.",
@@ -308,7 +318,49 @@
     "adminTransferred": "Przekazano administratora użytkownikowi {name}",
     "unknownMember": "Nieznany",
     "removedTitle": "Usunięto z gospodarstwa domowego",
-    "removedDescription": "Administrator usunął Cię z gospodarstwa domowego."
+    "removedDescription": "Administrator usunął Cię z gospodarstwa domowego.",
+    "renameRefused": "Nazwa gospodarstwa domowego nie została zmieniona.",
+    "joinRefused": {
+      "invalidCode": "Ten kod dołączenia jest nieprawidłowy.",
+      "expired": "Ten kod dołączenia wygasł. Poproś o nowy.",
+      "alreadyMember": "Jesteś już w tym gospodarstwie domowym.",
+      "shared": "Najpierw opuść swoje gospodarstwo domowe, aby dołączyć do innego.",
+      "busy": "To gospodarstwo domowe było właśnie zmieniane. Spróbuj ponownie.",
+      "tooManyTries": "Wypróbowano zbyt wiele kodów dołączenia. Spróbuj ponownie później."
+    },
+    "shares": {
+      "accepted": "Udostępnienie zaakceptowane",
+      "refused": {
+        "gone": "To zaproszenie już nie działa.",
+        "used": "To zaproszenie zostało już użyte.",
+        "expired": "To zaproszenie wygasło.",
+        "own": "To zaproszenie pochodzi z tego gospodarstwa.",
+        "already": "To gospodarstwo już wam udostępnia.",
+        "notAdmin": "Tylko administrator gospodarstwa może zaakceptować."
+      },
+      "failed": {
+        "create": "Nie utworzono udostępnienia.",
+        "invite": "Nie utworzono nowego linku z zaproszeniem.",
+        "change": "Nie zmieniono udostępnienia.",
+        "extend": "Nie przedłużono udostępnienia.",
+        "end": "Nie zakończono udostępnienia.",
+        "accept": "Nie zaakceptowano udostępnienia."
+      },
+      "what": {
+        "recipes": "Przepisy",
+        "mealPlan": "Plan posiłków"
+      },
+      "durations": {
+        "1day": "1 dzień",
+        "1week": "1 tydzień",
+        "1month": "1 miesiąc",
+        "1year": "1 rok",
+        "forever": "Na zawsze"
+      },
+      "until": "Do {date, date, medium}",
+      "hoursLeft": "Zostało {hours} godz.",
+      "expired": "Wygasło"
+    }
   },
   "photos": {
     "pickFailedTitle": "Nie udało się wybrać zdjęcia",
@@ -316,5 +368,14 @@
     "cameraDeniedTitle": "Dostęp do aparatu jest wyłączony",
     "cameraDeniedMessage": "Zezwól na dostęp do aparatu w Ustawieniach, aby zrobić zdjęcie.",
     "openSettings": "Otwórz ustawienia"
+  },
+  "links": {
+    "openInApp": "Otwórz w aplikacji",
+    "otherServer": "Ten link należy do innego serwera.",
+    "offline": "Ten link wymaga połączenia"
+  },
+  "completions": {
+    "label": "Podpowiedzi",
+    "fill": "Wpisz {text}"
   }
 }

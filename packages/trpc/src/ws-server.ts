@@ -36,6 +36,9 @@ export const WS_CLOSE_SERVICE_RESTART = 1012;
 /** How long a client gets to answer the 1012 close frame before its socket is dropped. */
 const CLOSE_GRACE_MS = 2_000;
 
+/** The largest message a client may send; tRPC subscription traffic is small. */
+const WS_MAX_PAYLOAD = 1024 * 1024;
+
 /** The socket path, under the base path. */
 const TRPC_WS_PATH = addBasePath("/trpc");
 
@@ -131,7 +134,7 @@ export function initTrpcWebSocket(server: Server) {
     return;
   }
 
-  const wss = new WsServer({ noServer: true });
+  const wss = new WsServer({ noServer: true, maxPayload: WS_MAX_PAYLOAD });
 
   trpcWss = wss;
   globalForWs.trpcWss = wss;
@@ -149,6 +152,15 @@ export function initTrpcWebSocket(server: Server) {
   globalForWs.trpcHandler = trpcHandler;
 
   const onUpgrade: UpgradeListener = async (req, socket, head) => {
+    // Node reads a declared body as HTTP request data, outside the body cap.
+    const { "content-length": length, "transfer-encoding": transferEncoding } = req.headers;
+
+    if (transferEncoding !== undefined || (length !== undefined && Number(length) !== 0)) {
+      socket.destroy();
+
+      return;
+    }
+
     const host = req.headers.host || "localhost";
     const url = new URL(req.url || "/", `http://${host}`);
 

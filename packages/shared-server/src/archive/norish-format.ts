@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { knownExtras } from "@norish/shared/contracts/nutrients";
 import {
   FullRecipeInsertSchema,
   RecipeIngredientInputSchema,
@@ -15,6 +16,10 @@ import {
  */
 export const NORISH_ARCHIVE_FORMAT = "norish-recipes";
 export const NORISH_ARCHIVE_FORMAT_VERSION = 1;
+
+/** How this release stores ingredient lines: the unit apart from the name (0.28). An archive
+ * without it comes from an older release, and its lines are read through `fromOlderRelease`. */
+export const NORISH_ARCHIVE_LINE_FORMAT = 2;
 export const NORISH_ARCHIVE_MANIFEST_FILE = "manifest.json";
 export const NORISH_ARCHIVE_RECIPE_FILE = "recipe.json";
 export const NORISH_ARCHIVE_EXTENSION = ".norishrecipes";
@@ -52,6 +57,8 @@ export const NorishManifestSchema = z.object({
     origin: z.string(),
   }),
   recipeCount: z.number().int().nonnegative(),
+  /** `NORISH_ARCHIVE_LINE_FORMAT` of the release that wrote it (added within version 1). */
+  lineFormat: z.number().int().positive().optional(),
 });
 
 export type NorishManifest = z.output<typeof NorishManifestSchema>;
@@ -69,6 +76,9 @@ export type NorishManifest = z.output<typeof NorishManifestSchema>;
  *   ownership never transfers), the exporter's own rating and favourite
  *   mark, and the titles of the cookbooks the exporter can see that hold the
  *   recipe (added within version 1, so an older importer ignores them).
+ *
+ * `nutritionExtras` (added within version 1) is the canonical field: an older
+ * importer drops it, and an older archive leaves it unset.
  *
  * Ingredient references likewise travel by name: `ingredientId` is
  * instance-local, so the writer nulls it and fills `ingredientName`. A line's
@@ -96,6 +106,15 @@ export const NorishArchiveRecipeSchema = FullRecipeInsertSchema.omit({
     )
     .default([]),
   cuisines: z.array(z.string()).default([]),
+  // A newer instance may know more nutrients: keep the ones this one stores.
+  nutritionExtras: z
+    .record(z.string(), z.unknown())
+    .nullish()
+    .transform((extras) => {
+      const known = extras && knownExtras(extras);
+
+      return known && Object.keys(known).length === 0 ? null : known;
+    }),
   authorName: z.string().nullable().optional(),
   rating: z.number().int().min(1).max(5).optional(),
   favorite: z.boolean().optional(),

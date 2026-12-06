@@ -5,6 +5,7 @@
     "cookbooksTitle": "Twoje książki kucharskie",
     "searchPlaceholder": "Szukaj lub dodaj przepis...",
     "searchRecipesPlaceholder": "Szukaj przepisów...",
+    "clearSearch": "Wyczyść wyszukiwanie",
     "libraryCount": "{count, plural, one {# element} other {# elementy}}",
     "addRecipe": "Dodaj przepis",
     "importFromUrl": "URL",
@@ -40,13 +41,9 @@
     "generic": "Wstecz"
   },
   "empty": {
-    "title": "Twoja biblioteka czeka",
-    "description": "Wklej URL przepisu w pole wyszukiwania powyżej i obserwuj magię.",
+    "title": "Brak przepisów",
     "noResults": "Nie znaleziono przepisów",
-    "noResultsHint": "Spróbuj zmienić lub wyczyścić filtry.",
-    "noCookbooks": "Brak książek kucharskich",
-    "noCookbooksHint": "Książka kucharska to nazwany zbiór przepisów. Utwórz pierwszą, aby uporządkować bibliotekę.",
-    "descriptionMobile": "Dodaj swój pierwszy przepis z linku, tekstu lub zdjęć."
+    "noCookbooks": "Brak książek kucharskich"
   },
   "card": {
     "noImage": "Brak obrazu",
@@ -67,6 +64,7 @@
     "addToGroceries": "Dodaj do zakupów",
     "ratingPrompt": "Co sądzisz o tym przepisie?",
     "notFound": "Nie znaleziono przepisu",
+    "offline": "Ten przepis wymaga połączenia",
     "notFoundMessage": "Ten przepis nie istnieje lub nie masz uprawnień do jego wyświetlenia.",
     "prep": "przygot.",
     "total": "łącznie",
@@ -116,14 +114,16 @@
   },
   "sharePanel": {
     "title": "Udostępnij przepis",
-    "description": "Twórz i zarządzaj publicznymi linkami dla {recipeName}.",
+    "cookbookTitle": "Udostępnij książkę kucharską",
+    "plannedRecipeTitle": "Udostępnij zaplanowany przepis",
+    "description": "Twórz i zarządzaj publicznymi linkami dla {name}.",
     "expiryLabel": "Wygaśnięcie linku",
     "createLink": "Utwórz link",
-    "latestLink": "Najnowszy link",
     "currentLinks": "Aktualne linki",
     "empty": "Brak linków do udostępniania.",
     "createSuccess": "Link do udostępniania utworzony",
     "copySuccess": "Link skopiowany",
+    "copyFailed": "Nie skopiowano linku",
     "copyLink": "Kopiuj",
     "openLink": "Otwórz",
     "createdAt": "Utworzono: {value}",
@@ -144,25 +144,33 @@
     },
     "revokeModal": {
       "title": "Odwołaj link",
-      "message": "Ten link do {recipeName} przestanie działać do momentu reaktywacji.",
+      "message": "Ten link do {name} przestanie działać do momentu reaktywacji.",
       "confirm": "Odwołaj"
     },
     "reactivateModal": {
       "title": "Reaktywuj link",
-      "message": "Ten link do {recipeName} znowu stanie się aktywny.",
+      "message": "Ten link do {name} znowu stanie się aktywny.",
       "confirm": "Reaktywuj"
     },
     "deleteModal": {
       "title": "Usuń link",
-      "message": "Usunąć ten link do {recipeName}? Tej operacji nie można cofnąć.",
+      "message": "Usunąć ten link do {name}? Tej operacji nie można cofnąć.",
       "confirm": "Usuń link"
     },
     "expiresAfter": "Wygasa po",
     "expiresOn": "Wygasa {date}",
     "expiredOn": "Wygasł {date}",
+    "revokedOn": "Odwołany {date}",
     "lastOpenedOn": "Ostatnio otwarto {date}",
     "neverExpires": "Nigdy nie wygasa",
-    "linkCreated": "Utworzono {date}"
+    "linkCreated": "Utworzono {date}",
+    "kinds": {
+      "recipe": "Przepis",
+      "cookbook": "Książka kucharska",
+      "plannedRecipe": "Zaplanowany przepis"
+    },
+    "earlierLinks": "Wcześniejsze linki",
+    "copyLinkButton": "Kopiuj link"
   },
   "convert": {
     "ariaLabel": "Przelicz system miar",
@@ -203,7 +211,7 @@
     "notesPlaceholder": "Uwagi, wskazówki dotyczące podania...",
     "ingredientsHelp": "Wpisuj składniki jak \"2 szklanki mąki\" – automatycznie przetworzymy ilości i jednostki.",
     "instructionsHelp": "Pisz jasne instrukcje krok po kroku. Naciśnij Enter, aby przejść do następnego kroku.",
-    "tagsHelp": "Wpisuj tagi i klikaj sugestie, aby dodać.",
+    "tagsHelp": "Wybierz tag lub utwórz nowy.",
     "tagsAndCategories": "Tagi i kategorie",
     "categoriesHelp": "Wybierz kategorie posiłku.",
     "addCategory": "Dodaj kategorię",
@@ -224,7 +232,7 @@
     "originRegion": "Region",
     "originRegionPlaceholder": "np. Sycylia",
     "cuisines": "Kuchnie",
-    "cuisinesHelp": "Wybierz z listy swojej instalacji. Kilka ma sens przy daniu fusion.",
+    "cuisinesHelp": "Wybierz z listy lub utwórz własną. W daniu fusion sensowne bywa kilka.",
     "provenanceNote": "Notatka",
     "provenanceNotePlaceholder": "Kilka zdań o tym, skąd pochodzi to danie…",
     "servings": "Porcje",
@@ -441,7 +449,6 @@
     "singular": "Książka kucharska",
     "notFound": "Nie znaleziono książki kucharskiej",
     "notFoundHint": "Mogła zostać usunięta lub nie jest dla Ciebie widoczna.",
-    "emptyHint": "Dodawaj przepisy z menu szybkich akcji przepisu.",
     "panelTitle": "Dodaj do książki kucharskiej",
     "newWithRecipe": "Nowa książka z tym przepisem",
     "noneEditable": "Nie ma jeszcze książek kucharskich, które możesz edytować.",
@@ -545,7 +552,7 @@
     "tagsAndCategories": "Tagi i kategorie",
     "categories": "Kategorie",
     "tags": "Tagi",
-    "tagsHint": "Wybierz podpowiedź lub wpisz nowy tag; nowe tagi mają przerywaną ramkę.",
+    "tagsHint": "Wybierz tag z listy lub utwórz nowy.",
     "addTag": "Dodaj tag",
     "removeNamed": "Usuń {name}",
     "servingsAndTime": "Porcje i czas",
@@ -561,6 +568,13 @@
     "discardMessage": "Masz niezapisane zmiany.",
     "keepEditing": "Edytuj dalej",
     "discard": "Odrzuć"
+  },
+  "picker": {
+    "create": "Utwórz \"{name}\"",
+    "createOffline": "Możesz utworzyć \"{name}\", gdy będziesz online.",
+    "tooLong": "Nazwa może mieć najwyżej {max} znaków.",
+    "createFailed": "Nie udało się utworzyć \"{name}\". Spróbuj ponownie.",
+    "loadFailed": "Nie udało się wczytać listy."
   },
   "search": {
     "sortBestMatch": "Najlepsze dopasowanie",
@@ -592,5 +606,18 @@
     "fourAndUp": "4 i więcej",
     "editRecent": "Edytuj „{text}”",
     "offline": "Wyszukiwanie wymaga połączenia"
+  },
+  "savedCopy": {
+    "save": "Zapisz",
+    "saveCookbook": "Zapisz książkę kucharską",
+    "open": "Otwórz kopię",
+    "openRecipe": "Otwórz przepis",
+    "openCookbook": "Otwórz książkę kucharską",
+    "notSaved": "Przepis nie został zapisany.",
+    "cookbookNotSaved": "Książka kucharska nie została zapisana.",
+    "plan": "Zaplanuj",
+    "openPlan": "Otwórz plan",
+    "notPlanned": "Przepis nie został dodany do planu.",
+    "sharedBy": "Udostępnione przez {name}"
   }
 }

@@ -1,19 +1,30 @@
 import type { ComponentProps } from "react";
 import React from "react";
 import { Pressable } from "react-native";
+import { Ionicons } from "@/components/icon";
 import { useTokenColor } from "@/hooks/use-token-color";
-import Ionicons from "@expo/vector-icons/Ionicons";
 
 const TONE_TOKEN = { default: "foreground", accent: "accent-text", danger: "danger" } as const;
 
+/** The circle of an icon button or menu: solid with a small shadow, or beside a `field` as tall
+ * as it and in its fill. */
+export const iconCircle = (size: "small" | "field" | "standard") =>
+  `items-center justify-center rounded-full ${
+    size === "field"
+      ? "bg-sand border-stroke size-12 border-[0.5px]"
+      : `bg-thumb shadow-sm ${size === "small" ? "size-7" : "size-10"}`
+  }`;
+
 /** The kit's body icon button: a solid 40 pt circle with a small shadow, never glass; `small` is
- * the 28 pt one on a photo. A `disabled` one is dimmed to 40% and gives no press. */
+ * the 28 pt one on a photo, `field` the 48 pt one in a field's fill beside it. A `disabled` one
+ * is dimmed to 40% and gives no press. */
 export function IconButton({
   icon,
   label,
   testID,
   tone = "default",
   small = false,
+  field = false,
   disabled = false,
   onPress,
 }: {
@@ -22,6 +33,7 @@ export function IconButton({
   testID?: string;
   tone?: keyof typeof TONE_TOKEN;
   small?: boolean;
+  field?: boolean;
   disabled?: boolean;
   onPress: () => void;
 }) {
@@ -32,7 +44,7 @@ export function IconButton({
       accessibilityLabel={label}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      className={`bg-thumb ${small ? "size-7" : "size-10"} items-center justify-center rounded-full shadow-sm ${disabled ? "opacity-40" : ""}`}
+      className={`${iconCircle(small ? "small" : field ? "field" : "standard")} ${disabled ? "opacity-40" : ""}`}
       disabled={disabled}
       testID={testID}
       onPress={onPress}

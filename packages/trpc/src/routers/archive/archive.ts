@@ -1,21 +1,32 @@
+import type JSZip from "jszip";
+
 import type { CookbookFiling, ImportProgressListener } from "@norish/shared-server/archive/parser";
 import type {
   ArchiveImportError,
   ArchiveImportNote,
   RecipeDashboardDTO,
 } from "@norish/shared/contracts";
+import { getRecipeHouseholdIds } from "@norish/db/repositories/recipes";
 import { announceUsableRecipe } from "@norish/queue/enrichment/announce";
+import { ArchiveLimitError, loadArchive } from "@norish/shared-server/archive/limits";
 import {
   ArchiveFormat,
   calculateBatchSize,
   getArchiveInfo,
   importArchive as runArchiveImport,
 } from "@norish/shared-server/archive/parser";
-import { getRecipePermissionPolicy } from "@norish/shared-server/config/server-config-loader";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { archive } from "@norish/shared-server/realtime/archive";
+import {
+  acrossShares,
+  cookbookAudience,
+  policyAudience,
+  shareAudiences,
+  sharedCard,
+} from "@norish/shared-server/realtime/audience";
 import { cookbooks } from "@norish/shared-server/realtime/cookbooks";
 import { recipes } from "@norish/shared-server/realtime/recipes";
+import { ARCHIVE_LIMIT_CODE } from "@norish/shared/contracts/uploads";
 
 import type { AuthedProcedureContext } from "../../middleware";
 import { formDataInputSchema, getUploadedFile } from "../../form-data";
@@ -65,12 +76,7 @@ const importArchive = authedProcedure
       // Parse archive and detect format + count using shared function
       const buffer = Buffer.from(await file.arrayBuffer());
 
-      const JSZip = (await import("jszip")).default;
-      const arrayBuffer = buffer.buffer.slice(
-        buffer.byteOffset,
-        buffer.byteOffset + buffer.byteLength
-      ) as ArrayBuffer;
-      const zip = await JSZip.loadAsync(arrayBuffer);
+      const zip = await loadArchive(buffer);
 
       const { format, count: total } = await getArchiveInfo(zip);
 
@@ -98,7 +104,7 @@ const importArchive = authedProcedure
       );
 
       // Run import in background (fire-and-forget)
-      runArchiveImportAsync(ctx, buffer, total).catch((err) => {
+      runArchiveImportAsync(ctx, zip, total).catch((err) => {
         log.error({ err, userId: ctx.user.id }, "Archive import failed");
         void archive.publish(
           "archiveCompleted",
@@ -109,6 +115,12 @@ const importArchive = authedProcedure
 
       return { success: true, total };
     } catch (error) {
+      if (error instanceof ArchiveLimitError) {
+        log.warn({ userId: ctx.user.id, fileName: file.name }, "Archive import: over the limits");
+
+        return { success: false, error: error.message, code: ARCHIVE_LIMIT_CODE };
+      }
+
       const message = error instanceof Error ? error.message : "Failed to parse archive";
 
       log.error({ userId: ctx.user.id, error }, "Failed to parse archive");
@@ -122,20 +134,15 @@ const importArchive = authedProcedure
  * The parser detects the format and picks the reader for it.
  */
 async function runArchiveImportAsync(
-  ctx: Pick<AuthedProcedureContext, "user" | "userIds" | "householdKey" | "householdUserIds">,
-  buffer: Buffer,
+  ctx: Pick<AuthedProcedureContext, "user" | "householdId" | "isServerAdmin">,
+  zip: JSZip,
   total: number
 ): Promise<void> {
-  const { userIds, householdKey, householdUserIds } = ctx;
+  const { householdId, isServerAdmin } = ctx;
   const userId = ctx.user.id;
   const allImported: RecipeDashboardDTO[] = [];
   const allErrors: ArchiveImportError[] = [];
   const allNotes: ArchiveImportNote[] = [];
-  // Archive-created recipes reach whoever the view policy says may see them,
-  // like every other recipe create.
-  const viewPolicy = (await getRecipePermissionPolicy()).view;
-  const target = { viewPolicy, userId, householdKey };
-
   // Calculate dynamic batch size based on total
   const batchSize = Math.max(1, calculateBatchSize(total));
 
@@ -147,25 +154,41 @@ async function runArchiveImportAsync(
   // Landed recipes reach the household a batch at a time, and so do the
   // cookbooks the import filed them into: a cookbook it made appears, and
   // each filing refreshes what it touched, as for a recipe filed by hand.
-  const publishBatch = () => {
-    if (batchRecipes.length > 0) {
-      void recipes.publish("recipeBatchCreated", { recipes: batchRecipes }, target);
-    }
-
-    for (const { filing } of batchFilings) {
-      if (filing.created) void cookbooks.publish("created", { cookbook: filing.created }, target);
-    }
-
-    for (const { recipeId, filing } of batchFilings) {
-      void cookbooks.publish(
-        "membershipChanged",
-        { cookbookId: filing.cookbookId, recipeIds: [recipeId], isMember: true },
-        target
-      );
-    }
+  // Each reaches whoever may see it when it is published, from its row's household then.
+  const publishBatch = async () => {
+    const landed = batchRecipes;
+    const filings = batchFilings;
 
     batchRecipes = [];
     batchFilings = [];
+
+    const households = await getRecipeHouseholdIds(landed.map(({ id }) => id));
+
+    for (const household of new Set(households.values())) {
+      const batch = landed.filter(({ id }) => households.get(id) === household);
+
+      void recipes.publish(
+        "recipeBatchCreated",
+        { recipes: batch },
+        await policyAudience(household)
+      );
+      // The imported ratings are the household's own: a receiving household's cards carry none.
+      for (const shared of await shareAudiences(household)) {
+        void recipes.publish("recipeBatchCreated", { recipes: batch.map(sharedCard) }, shared);
+      }
+    }
+
+    for (const { recipeId, filing } of filings) {
+      const audience = await acrossShares(await cookbookAudience(filing.cookbookId));
+
+      if (!audience) continue;
+      if (filing.created) void cookbooks.publish("created", { cookbook: filing.created }, audience);
+      void cookbooks.publish(
+        "membershipChanged",
+        { cookbookId: filing.cookbookId, recipeIds: [recipeId], isMember: true },
+        audience
+      );
+    }
   };
 
   let current = 0;
@@ -179,7 +202,7 @@ async function runArchiveImportAsync(
     const inserted = landed?.inserted;
 
     if (inserted) {
-      announceUsableRecipe(inserted, { userId, householdKey, householdUserIds }).catch((err) =>
+      announceUsableRecipe(inserted, { userId, householdId }).catch((err) =>
         log.warn({ err, recipeId: inserted.recipeId }, "Failed to announce archive recipe")
       );
     }
@@ -210,7 +233,7 @@ async function runArchiveImportAsync(
       const batchLanded = batchRecipes.length;
 
       // Emit recipe batch to household (so all members see new recipes)
-      publishBatch();
+      void publishBatch();
 
       // Always emit progress to importing user
       void archive.publish(
@@ -243,11 +266,11 @@ async function runArchiveImportAsync(
 
   try {
     // Import archive (auto-detects format)
-    const result = await runArchiveImport(userId, userIds, buffer, onProgress);
+    const result = await runArchiveImport({ userId, householdId, isServerAdmin }, zip, onProgress);
 
     // An archive whose entries outnumber or fall short of its count never
     // reaches the last boundary, so whatever landed since is sent now.
-    publishBatch();
+    await publishBatch();
 
     log.info(
       {

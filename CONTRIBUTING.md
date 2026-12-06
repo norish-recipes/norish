@@ -36,7 +36,6 @@ Edit `.env.local` with your local configuration. At minimum, you need:
 - `DATABASE_URL` - PostgreSQL connection string
 - `VALKEY_URL` - Valkey connection string
 - `AUTH_URL` - Your local URL (e.g., `http://localhost:3000`)
-- `MASTER_KEY` - Generate with `openssl rand -base64 32`
 
 ### 4. Start Required Services
 
@@ -62,14 +61,12 @@ pnpm dev
 | `pnpm dev:mobile`    | Start the Expo app (`apps/mobile`)       |
 | `pnpm build`         | Create production build                  |
 | `pnpm start`         | Run production server                    |
-| `pnpm test`          | Run tests via Turbo (all workspaces)     |
-| `pnpm test:run`      | Alias for `pnpm test`                    |
+| `pnpm test:run`      | Run tests via Turbo (all workspaces)     |
 | `pnpm test:coverage` | Run tests with coverage report           |
 | `pnpm lint`          | Check for linting errors                 |
 | `pnpm typecheck`     | Type-check every workspace               |
 | `pnpm format`        | Format every workspace with Prettier     |
 | `pnpm format:check`  | Check formatting without changes         |
-| `pnpm i18n:check`    | Check for missing locale keys            |
 | `pnpm db:push`       | Push schema changes to database          |
 
 ## Project Structure
@@ -150,6 +147,7 @@ Web and mobile use the same layout and share logic in `packages/shared-react`. [
   - `offline/` holds the Outbox and the optimistic updates every domain's mutations use, so every write is Queued and replayed the same way while Offline.
   - `config/` holds `useAuthProvidersQuery` and reference data such as units, tags and recurrence, which every domain reads and none owns.
   - `reader/` holds the signed-in Reader and Account: identity, household, profile, allergies, Sign-in Methods, site tokens, their writes, permissions and Device Preferences, which every domain checks without fetching its own copy. `reader/session-end.ts` holds `useSignOut`, `useSessionExpiry` and `expireSession`, each app's 401 and 4401 callback. Web mounts `useSessionExpiry` in the signed-in shell; mobile mounts it in `AuthProviders` from sign-in until leaving. Web's sign-in screen forgets the Offline Cache when reached with a `callbackUrl`, except after sign-out.
+  - `lists/` holds shared household list and ingredient catalogue hooks.
   - `realtime/` holds the hook every domain's realtime subscription is built on, so each one rereads once live and recovers from a lag the same way.
   - `page-store/` provides `createPageStoreContext`, which returns a provider that creates a store once from the page's key and a hook that selects a slice of it.
 
@@ -270,7 +268,6 @@ git checkout -b fix/your-bug-fix
 pnpm lint
 pnpm typecheck
 pnpm test:run
-pnpm i18n:check
 pnpm build
 ```
 
@@ -411,18 +408,11 @@ Recipes and groceries are read in every language, so add your language's words t
 
 ### 3. Verify Translations
 
-Run the locale check to ensure all keys are present:
+`packages/i18n/__tests__/locale-keys.test.ts` fails when your locale is missing a key that `en` has. It runs with the tests:
 
 ```bash
-pnpm i18n:check
+pnpm --filter @norish/i18n test
 ```
-
-This command uses `en` as the source of truth and reports:
-
-- **Missing keys**: Keys that exist in `en` but not in your locale (CI will fail)
-- **Extra keys**: Keys in your locale that don't exist in `en` (warning only)
-
-The check runs automatically in CI and will block PRs with missing translations.
 
 ### 4. Enable the Locale
 

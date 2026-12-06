@@ -79,6 +79,9 @@
     --shop-foreground: oklch(25% 0.03 85);
     --plan: oklch(58.82% 0.1533 253.28);
     --avatar: oklch(88% 0.07 75);
+    /* The household mark: another household's users icon, on warm clay. */
+    --household: oklch(89% 0.06 40);
+    --household-foreground: oklch(42% 0.09 40);
     --thumb: oklch(100% 0.0008 150.36);
     --radius: 0.5rem;
     --field-radius: 0.75rem;
@@ -143,6 +146,9 @@
     --shop-foreground: oklch(25% 0.03 85);
     --plan: oklch(62% 0.14 252.72);
     --avatar: oklch(45% 0.06 70);
+    /* 8.7:1, AA for the chip's 12 px name, over a photo too: the chip is opaque. */
+    --household: oklch(34% 0.06 40);
+    --household-foreground: oklch(90% 0.06 40);
     --thumb: oklch(43% 0.008 80);
     --radius: 0.5rem;
     --field-radius: 0.75rem;
@@ -164,6 +170,8 @@
   --color-shop-foreground: var(--shop-foreground);
   --color-plan: var(--plan);
   --color-avatar: var(--avatar);
+  --color-household: var(--household);
+  --color-household-foreground: var(--household-foreground);
   --color-thumb: var(--thumb);
   --color-nutrition-calories: var(--nutrition-calories);
   --color-nutrition-calories-soft: var(--nutrition-calories-soft);

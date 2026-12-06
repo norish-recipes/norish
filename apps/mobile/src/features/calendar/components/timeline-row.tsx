@@ -5,12 +5,15 @@ import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { CardSlice, ItemSlice } from "@/components/card-slice";
 import { DayTitle, formatDay } from "@/components/day-card";
 import { DragPressable, useIsCarried, useIsLifted } from "@/components/drag-list/drag-list";
+import { SharedFromMark } from "@/components/household-mark";
+import { Ionicons } from "@/components/icon";
 import { PlannedThumb } from "@/components/planned-thumb";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { spokenLabel } from "@/lib/spoken-label";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
-import { usePlannedItemText } from "@norish/shared-react/calendar";
+import type { EntryMark } from "@norish/shared-react/calendar";
+import { usePlannedItemText, usePlanRights } from "@norish/shared-react/calendar";
 import { slotTranslationKeys } from "@norish/shared-react/calendar/todays-meals";
 
 import type { TimelineHeading, TimelineItem } from "../utils/timeline-rows";
@@ -35,13 +38,14 @@ function TodayRing({ edge }: { edge: Edge }) {
   );
 }
 
-/** A day card's top: the date, Today named, and the add that opens add-to-day. */
+/** A day card's top: the date, Today named, and the add that opens add-to-day; none on another
+ * household's plan (no `onAdd`). */
 export function DayHeadingRow({
   heading,
   onAdd,
 }: {
   heading: Extract<TimelineHeading, { type: "day" }>;
-  onAdd: () => void;
+  onAdd?: () => void;
 }) {
   const intl = useIntl();
   const { fontScale } = useWindowDimensions();
@@ -62,16 +66,21 @@ export function DayHeadingRow({
           isToday={heading.isToday}
           title="text-xl leading-7"
         />
-        <Pressable
-          accessibilityLabel={intl.formatMessage({ id: "calendar.panel.addToDay" }, { day })}
-          accessibilityRole="button"
-          className="bg-default size-9 items-center justify-center rounded-full"
-          hitSlop={4}
-          testID={`calendar-add-${heading.dayKey}`}
-          onPress={onAdd}
-        >
-          <Ionicons color={foreground} name="add" size={20} />
-        </Pressable>
+        {onAdd ? (
+          <Pressable
+            accessibilityLabel={intl.formatMessage({ id: "calendar.panel.addToDay" }, { day })}
+            accessibilityRole="button"
+            className="bg-default size-9 items-center justify-center rounded-full"
+            hitSlop={4}
+            testID={`calendar-add-${heading.dayKey}`}
+            onPress={onAdd}
+          >
+            <Ionicons color={foreground} name="add" size={20} />
+          </Pressable>
+        ) : (
+          // The row keeps its height without the add.
+          <View className="size-9" />
+        )}
         {heading.empty ? null : (
           <View className="bg-separator absolute inset-x-[18px] bottom-0 h-px" />
         )}
@@ -100,10 +109,30 @@ export function SlotLabelRow({ heading }: { heading: Extract<TimelineHeading, { 
   );
 }
 
-/** A planned item: its photo or a note's tile, its name and details; a tap opens its sheet, a hold lifts it. */
-export function PlannedItemRow({ row, onOpen }: { row: TimelineItem; onOpen: () => void }) {
+/** An entry's chip: a solid accent one naming both households for an own entry joined with a
+ * shared one, else the shared plan's household. */
+function EntryChip({ mark }: { mark: EntryMark }) {
+  const intl = useIntl();
+
+  if (mark.kind === "shared") return <SharedFromMark inline household={mark.household} />;
+
+  return (
+    <View className="bg-accent h-6 max-w-40 flex-row items-center rounded-full px-2">
+      <Text className="text-accent-foreground text-xs font-medium" numberOfLines={1}>
+        {intl.formatMessage({ id: "calendar.plans.withHousehold" }, { name: mark.household.name })}
+      </Text>
+    </View>
+  );
+}
+
+/** A planned item: its photo or a note's tile, its name and details; a tap opens it (`onOpen`), a
+ * hold lifts the reader's own. Its chip and ring come from the calendar's rights answer. */
+export function PlannedItemRow({ row, onOpen }: { row: TimelineItem; onOpen?: () => void }) {
   const { fontScale } = useWindowDimensions();
   const { title, subtitle } = usePlannedItemText()(row.item);
+  const { mark, ringed } = usePlanRights().ofEntry(row.item);
+  const chip = mark ? <EntryChip mark={mark} /> : null;
+
   const lifted = useIsLifted();
   const carried = useIsCarried();
   const edge = { top: false, bottom: row.lastOfDay };
@@ -117,15 +146,18 @@ export function PlannedItemRow({ row, onOpen }: { row: TimelineItem; onOpen: () 
   const slice = (
     <ItemSlice edge={edge} separated={false}>
       <DragPressable
-        accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
-        accessibilityRole="button"
+        accessibilityLabel={spokenLabel(title, subtitle)}
+        accessibilityRole={onOpen ? "button" : "text"}
         className="justify-start px-4"
         style={size}
         testID={`calendar-item-${row.item.id}`}
         onPress={onOpen}
       >
-        <PlannedItemLine height={line} subtitle={subtitle} title={title}>
-          <PlannedThumb className="size-[52px] rounded-[14px]" item={row.item} />
+        <PlannedItemLine height={line} mark={chip} subtitle={subtitle} title={title}>
+          <PlannedThumb
+            className={`size-[52px] rounded-[14px] ${ringed ? "border-household border-2" : ""}`}
+            item={row.item}
+          />
         </PlannedItemLine>
       </DragPressable>
       {row.isToday && !lifted ? <TodayRing edge={edge} /> : null}
@@ -141,11 +173,14 @@ function PlannedItemLine({
   title,
   subtitle,
   height,
+  mark,
   children,
 }: {
   title: string;
   subtitle: string | null;
   height: number;
+  /** A chip at the line's end: the household of a shared entry. */
+  mark?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -161,6 +196,7 @@ function PlannedItemLine({
           </Text>
         ) : null}
       </View>
+      {mark}
     </View>
   );
 }

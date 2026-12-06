@@ -1,6 +1,7 @@
 import { BackLink } from "@/components/page-transition";
 import DoubleTapContainer from "@/components/shared/double-tap-container";
 import HeartButton from "@/components/shared/heart-button";
+import { SharedFromChip } from "@/components/shared/household-mark";
 import {
   CookingTimeCard,
   ReadonlyRecipeMedia,
@@ -18,7 +19,11 @@ import { Card } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { LibraryTypeFilter } from "@norish/shared/contracts";
-import { useActiveAllergies, useHiddenItemVisibility } from "@norish/shared-react/reader";
+import {
+  useActiveAllergies,
+  useHiddenItemVisibility,
+  useRights,
+} from "@norish/shared-react/reader";
 import {
   useFavoritesMutation,
   useFavoritesQuery,
@@ -69,8 +74,12 @@ export default function RecipePageMobile({
   const { userRating, averageRating, isLoading: isRatingLoading } = useRatingQuery(recipe.id);
   const { rateRecipe, isRating } = useRatingsMutation();
   const t = useTranslations("recipes.detail");
-  const back = useBackDestination(libraryType);
-  const { showRatings, showFavorites, showNutrition } = useHiddenItemVisibility();
+  const visibility = useHiddenItemVisibility();
+  const { showNutrition } = visibility;
+  const { canUse, sharedFrom, listed } = useRights().of(recipe);
+  const back = useBackDestination(libraryType, listed);
+  const showRatings = visibility.showRatings && canUse;
+  const showFavorites = visibility.showFavorites && canUse;
 
   const isFavorite = checkFavorite(recipe.id);
   const handleToggleFavorite = () => toggleFavorite(recipe.id);
@@ -120,6 +129,7 @@ export default function RecipePageMobile({
             }
             topRightContent={
               <>
+                {sharedFrom && <SharedFromChip household={sharedFrom} />}
                 {showFavorites && (
                   <HeartButton
                     showBackground
@@ -206,7 +216,7 @@ export default function RecipePageMobile({
         <SourceCard recipe={recipe} />
 
         {/* The cookbooks this recipe is filed into, last on the page. */}
-        <CookbooksCard />
+        {canUse && <CookbooksCard />}
 
         {showRatings && (
           <Card className="rounded-2xl">
@@ -224,7 +234,8 @@ export default function RecipePageMobile({
       </div>
 
       {/* Out of the content flow entirely, so it never scrolls away. */}
-      <CookingMode floating />
+      {/* Save takes the left corner on a shared recipe, so Cook moves right. */}
+      <CookingMode floating align={sharedFrom ? "end" : "start"} />
     </div>
   );
 }
@@ -234,7 +245,7 @@ function PageRecipeHeader({ showCalories }: { showCalories: boolean }) {
   const recipe = useLoadedPageRecipe();
   const servings = usePageServings();
   const { allergies, allergySet } = useActiveAllergies();
-  const workedOut = useWorkedOutNutrition(recipe);
+  const { nutrition: workedOut } = useWorkedOutNutrition(recipe);
 
   return (
     <RecipeHeaderMobile
