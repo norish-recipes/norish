@@ -393,6 +393,19 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
         ["1.000", null, "EL Öl (0,5 l)"],
         ["1.000", null, "tablespoon", "Öl (0,5 l)"],
       ],
+      [
+        ["2.000", "large", "eggs"],
+        ["2.000", null, null, "large eggs"],
+      ],
+      [
+        ["2.000", "Large", "eggs"],
+        ["2.000", null, null, "Large eggs"],
+      ],
+      [
+        ["1.000", "large", "pinch salt"],
+        ["1.000", null, "generous_pinch", "salt"],
+      ],
+      [["2.000", "large", "# Sauce"], null],
       [[null, null, "# 1. Für den Teig"], null],
       [["1.000", null, ". Für den Teig:"], null],
       [["500.000", null, "Weizenmehl Type 405"], null],
@@ -538,13 +551,14 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
 
     await line(recipe.id, "1.000", null, "EL Austernsauce", "Austernsauce");
     await line(recipe.id, null, null, "n. B. Salz");
+    await line(recipe.id, "2.000", "large", "eggs");
     await addGrocery("el", "Öl");
 
     const first = await upgradeRecipeLines();
     const after = await snapshot();
     const second = await upgradeRecipeLines();
 
-    expect(first.recipeLinesRewritten).toBe(2);
+    expect(first.recipeLinesRewritten).toBe(3);
     expect(second).toMatchObject({
       recipeLinesRewritten: 0,
       groceriesRewritten: 0,
@@ -643,7 +657,7 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
       writes.failFrom = 0;
       await upgradeLinesFromOlderReleases();
 
-      expect((await readIngredientSeedState()).upgradesVersion).toBe(3);
+      expect((await readIngredientSeedState()).upgradesVersion).toBe(4);
       for (const [index, recipe] of recipes.entries()) {
         const lines = await listRecipeLinesOf(recipe.id);
 
@@ -726,18 +740,82 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     await upgradeLinesFromOlderReleases();
 
     expect((await lineNow(row.id)).name).toBe("Austernsauce");
-    expect((await readIngredientSeedState()).upgradesVersion).toBe(3);
+    expect((await readIngredientSeedState()).upgradesVersion).toBe(4);
   });
 
-  it("never runs on an instance above version 3, nor lowers its version", async () => {
+  it("never runs on an instance above version 4, nor lowers its version", async () => {
     const recipe = await createTestRecipe(userId);
     const row = await line(recipe.id, "1.000", null, "EL Austernsauce");
 
-    await instanceAt(4);
+    await instanceAt(5);
     await upgradeLinesFromOlderReleases();
 
     expect((await lineNow(row.id)).name).toBe("EL Austernsauce");
+    expect((await readIngredientSeedState()).upgradesVersion).toBe(5);
+  });
+
+  it("runs again where an earlier 0.28 RC ran it (version 3), changing only its stored sizes", async () => {
+    const upgraded = await createTestRecipe(userId);
+    const sized = await createTestRecipe(userId);
+
+    // As the earlier pass left them, and as that RC stored new lines and groceries.
+    await line(upgraded.id, "1.000", "tablespoon", "Austernsauce", "Austernsauce");
+    await line(upgraded.id, "500.000", null, "Weizenmehl Type 405");
+    await line(upgraded.id, null, "to_taste", "Salz", "Salz");
+    const oil = await line(sized.id, "2.000", "tablespoon", "Öl", "Öl");
+    const large = await line(sized.id, "2.000", "large", "eggs");
+    const range = await insertTestRecipeLine({
+      recipeId: sized.id,
+      amount: "2.000",
+      amountMax: "3.000",
+      unit: "Large",
+      name: "eggs",
+      order: "1",
+    });
+
+    await addGrocery("tablespoon", "Öl");
+    await addGrocery("large", "eggs");
+    await addRecurring("teaspoon", "Salz");
+    await instanceAt(3);
+    const before = await snapshot();
+    const sizedBefore = await recipeNow(sized.id);
+
+    await upgradeLinesFromOlderReleases();
+
+    const after = await snapshot();
+    const moved = new Set([large.id, range.id]);
+    const untouched = (rows: typeof before.lines) => rows.filter((row) => !moved.has(row.id));
+
     expect((await readIngredientSeedState()).upgradesVersion).toBe(4);
+    expect(untouched(after.lines)).toEqual(untouched(before.lines));
+    // Its foods are read again from the new name, which counts as a change of the line.
+    expect(await lineNow(large.id)).toEqual({
+      ...before.lines.find((row) => row.id === large.id),
+      unit: null,
+      name: "large eggs",
+      version: expect.any(Number),
+    });
+    expect(await lineNow(range.id)).toEqual({
+      ...before.lines.find((row) => row.id === range.id),
+      unit: null,
+      name: "Large eggs",
+      version: expect.any(Number),
+    });
+    expect(after.recipes).toEqual(
+      before.recipes.map((row) =>
+        row.id === sized.id ? { ...sizedBefore, version: sizedBefore.version + 1 } : row
+      )
+    );
+    expect(after.lineFoods.filter((row) => !moved.has(row.recipeIngredientId))).toEqual(
+      before.lineFoods.filter((row) => !moved.has(row.recipeIngredientId))
+    );
+    expect((await lineNow(oil.id)).version).toBe(
+      before.lines.find((row) => row.id === oil.id)!.version
+    );
+    // Groceries keep what the earlier pass left: only old ids are mapped there.
+    expect(after.groceries).toEqual(before.groceries);
+    expect(after.recurring).toEqual(before.recurring);
+    expect(after.estimates).toEqual(before.estimates);
   });
 
   it("holds the catalogue cleanup, which reads lines by their text, until the lines are upgraded", async () => {
@@ -1054,7 +1132,7 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     await upgradeLinesFromOlderReleases();
 
     expect((await lineNow(stuck.id)).name).toBe("Öl");
-    expect((await readIngredientSeedState()).upgradesVersion).toBe(3);
+    expect((await readIngredientSeedState()).upgradesVersion).toBe(4);
   });
 
   it("logs a failed write by its recipe, class and code, never the line's text", async () => {
@@ -1095,7 +1173,7 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     expect(await testLineFoodNames(stuck.id)).toEqual([]);
     expect((await testLineFoodNames(done.id)).map((one) => one.spelling)).toEqual(["Öl"]);
     expect(writes.calls).toBe(1);
-    expect((await readIngredientSeedState()).upgradesVersion).toBe(3);
+    expect((await readIngredientSeedState()).upgradesVersion).toBe(4);
     const summary = logged.find(
       (call) =>
         call[2] ===
@@ -1128,7 +1206,7 @@ describe("the upgrade of ingredient lines from before 0.28", () => {
     // resolveAgain committed its new food before the share step failed.
     expect((await testLineFoodNames(stuck.id)).map((one) => one.spelling)).toEqual(["Zucker"]);
     expect((await testLineFoodNames(done.id)).map((one) => one.spelling)).toEqual(["Öl"]);
-    expect((await readIngredientSeedState()).upgradesVersion).toBe(3);
+    expect((await readIngredientSeedState()).upgradesVersion).toBe(4);
     const summary = logged.find(
       (call) =>
         call[2] ===

@@ -100,7 +100,7 @@ describe("the data upgrades by version", () => {
     expect(mocks.upgradeHouseholdNames).toHaveBeenCalledTimes(names ? 1 : 0);
   });
 
-  it("records version 2 before the seed corrections, and 3 after the line pass", async () => {
+  it("records version 2 before the seed corrections, and 4 after the line pass", async () => {
     mocks.oncePerVersion.mockResolvedValue(null);
 
     await upgradeDataFromOlderReleases();
@@ -108,14 +108,15 @@ describe("the data upgrades by version", () => {
 
     expect(mocks.oncePerVersion.mock.calls.map(([key, version]) => [key, version])).toEqual([
       ["upgradesVersion", 2],
-      ["upgradesVersion", 3],
+      ["upgradesVersion", 4],
     ]);
   });
 
   it.each([
     ["below 2 waits for the earlier passes", 1, false],
     ["at 2 runs the line pass", 2, true],
-    ["above 3 leaves it", 4, false],
+    ["at 3, upgraded by an earlier 0.28 RC, runs it again", 3, true],
+    ["at 4 leaves it", 4, false],
   ])("the line pass on an instance %s", async (_case, from, runs) => {
     mocks.oncePerVersion.mockImplementation(async (_key, _version, { pass }) => await pass(from));
 
