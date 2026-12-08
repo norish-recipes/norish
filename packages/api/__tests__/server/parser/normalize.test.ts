@@ -5,8 +5,16 @@ import { normalizeRecipeFromJson } from "@norish/api/parser/normalize";
 import { BUILT_IN_CATEGORIES } from "@norish/shared/lib/categories";
 
 // Mock dependencies
-vi.mock("@norish/shared-server/media/storage", () => ({
+vi.mock("@norish/shared-server/media/storage", async (importOriginal) => ({
+  normalizeJsonLdImages: (
+    await importOriginal<typeof import("@norish/shared-server/media/storage")>()
+  ).normalizeJsonLdImages,
   downloadAllImagesFromJsonLd: vi.fn().mockResolvedValue([]),
+  downloadStepImage: vi.fn(async (url: string, recipeId: string) => {
+    if (url.includes("broken")) throw new Error("404");
+
+    return `/recipes/${recipeId}/steps/${url.split("/").pop()}`;
+  }),
 }));
 
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
@@ -1154,5 +1162,36 @@ describe("recipeCategory extraction", () => {
     const result = await normalizeRecipeFromJson(json, "recipe-123", BUILT_IN_CATEGORIES);
 
     expect(result?.categories).toEqual(["Dinner"]);
+  });
+});
+
+describe("normalizeRecipeFromJson - step images", () => {
+  it("stores HowToStep images as step images", async () => {
+    const result = await normalizeRecipeFromJson(
+      {
+        name: "Test Recipe",
+        recipeIngredient: ["1 egg"],
+        recipeInstructions: [
+          {
+            "@type": "HowToStep",
+            text: "Whisk",
+            image: ["https://cdn.test/whisk.jpg", "https://cdn.test/broken.jpg"],
+          },
+          { "@type": "HowToStep", text: "Bake" },
+        ],
+      },
+      "recipe-123",
+      BUILT_IN_CATEGORIES
+    );
+
+    expect(result?.steps).toEqual([
+      {
+        step: "Whisk",
+        systemUsed: "metric",
+        order: 1,
+        images: [{ image: "/recipes/recipe-123/steps/whisk.jpg", order: 0 }],
+      },
+      { step: "Bake", systemUsed: "metric", order: 2, images: [] },
+    ]);
   });
 });
