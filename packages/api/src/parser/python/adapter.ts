@@ -3,7 +3,7 @@ import { parseImages } from "@norish/api/parser/parsers/images";
 import { parseIngredients } from "@norish/api/parser/parsers/ingredients";
 import { getServings } from "@norish/api/parser/parsers/metadata";
 import { extractNutrition } from "@norish/api/parser/parsers/nutrition";
-import { parseSteps } from "@norish/api/parser/parsers/steps";
+import { downloadStepImages, parseSteps } from "@norish/api/parser/parsers/steps";
 import { parseVideos } from "@norish/api/parser/parsers/videos";
 import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { parserLogger as log } from "@norish/shared-server/logger";
@@ -207,7 +207,10 @@ export async function adaptRecipeScrapersResponse(
     { ingredients: ingredientStrings },
     units
   );
-  const steps = parseSteps(collectInstructionSource(recipe), systemUsed);
+  const steps = await downloadStepImages(
+    parseSteps(collectInstructionSource(recipe), systemUsed),
+    recipeId
+  );
   const imageSource = recipe.image ?? success.media.images;
   const { images } = await parseImages(imageSource, recipeId);
   const { videos } = await parseVideos(adaptEmbeddedVideos(success.media.videos), recipeId);

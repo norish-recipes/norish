@@ -417,9 +417,29 @@ async function deleteImageByUrlCore(
  * URL: /recipes/{recipeId}/{hash}.jpg
  */
 export async function downloadImage(url: string, recipeId: string): Promise<string> {
-  const recipeDir = path.join(RECIPES_BASE_DIR, recipeId);
+  return downloadImageCore(url, {
+    directory: path.join(RECIPES_BASE_DIR, recipeId),
+    webPrefix: `/recipes/${recipeId}`,
+  });
+}
 
-  await ensureDir(recipeDir);
+/**
+ * Download a step photo from URL and save to the recipe's steps directory.
+ * Path: uploads/recipes/{recipeId}/steps/{hash}.jpg
+ * URL: /recipes/{recipeId}/steps/{hash}.jpg
+ */
+export async function downloadStepImage(url: string, recipeId: string): Promise<string> {
+  return downloadImageCore(url, {
+    directory: path.join(RECIPES_BASE_DIR, recipeId, "steps"),
+    webPrefix: `/recipes/${recipeId}/steps`,
+  });
+}
+
+async function downloadImageCore(
+  url: string,
+  options: Pick<SaveImageOptions, "directory" | "webPrefix">
+): Promise<string> {
+  await ensureDir(options.directory);
 
   // Validate URL
   try {
@@ -483,13 +503,13 @@ export async function downloadImage(url: string, recipeId: string): Promise<stri
 
   const id = uuidFromBytes(bytes);
   const fileName = `${id}.jpg`;
-  const filePath = path.join(recipeDir, fileName);
+  const filePath = path.join(options.directory, fileName);
 
   if (!(await fileExists(filePath))) {
     await fs.writeFile(filePath, bytes);
   }
 
-  return `/recipes/${recipeId}/${fileName}`;
+  return `${options.webPrefix}/${fileName}`;
 }
 
 /**

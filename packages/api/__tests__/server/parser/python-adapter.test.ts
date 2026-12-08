@@ -20,6 +20,9 @@ vi.mock("@norish/api/parser/parsers/ingredients", () => ({
 
 vi.mock("@norish/api/parser/parsers/steps", () => ({
   parseSteps: mockParseSteps,
+  downloadStepImages: vi.fn(async (steps: { imageUrls?: string[] }[]) =>
+    steps.map(({ imageUrls: _imageUrls, ...step }) => ({ ...step, images: [] }))
+  ),
 }));
 
 vi.mock("@norish/api/parser/parsers/images", () => ({
