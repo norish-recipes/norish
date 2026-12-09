@@ -87,13 +87,12 @@ export default function ActionsMenu({ id, pageKind, buttonClassName, onPrint }: 
     arrange.cancel();
     setOpenArrange(false);
   };
-  const leaveArrange = useEffectEvent(() => {
-    if (openArrange) cancelArrange();
-  });
+  const dropDraft = useEffectEvent(() => arrange.cancel());
 
-  // The other page kind on screen drops the draft of this one.
+  // The other page kind on screen closes this one's panel and drops its draft.
+  if (openArrange && !onScreen) setOpenArrange(false);
   useEffect(() => {
-    if (!onScreen) leaveArrange();
+    if (!onScreen) dropDraft();
   }, [onScreen]);
 
   const handleDeleteClick = () => {
