@@ -50,11 +50,7 @@ export function ClampedText({
 
   return (
     <div className="space-y-1">
-      <div
-        ref={bodyRef}
-        className={`${className} ${isExpanded ? "" : clampClass}`}
-        id={bodyId}
-      >
+      <div ref={bodyRef} className={`${className} ${isExpanded ? "" : clampClass}`} id={bodyId}>
         {children}
       </div>
 
