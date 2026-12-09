@@ -110,7 +110,8 @@
     "favourite": "Favourite",
     "unfavourite": "Unfavourite",
     "ai": "AI",
-    "shareLink": "Share link"
+    "shareLink": "Share link",
+    "arrangePage": "Arrange page"
   },
   "sharePanel": {
     "title": "Share recipe",
@@ -616,5 +617,33 @@
     "openPlan": "Open plan",
     "notPlanned": "The recipe was not added to the plan.",
     "sharedBy": "Shared by {name}"
+  },
+  "arrange": {
+    "reset": "Reset to default",
+    "leftColumn": "Left column",
+    "rightColumn": "Right column",
+    "drag": "Drag {name}",
+    "show": "Show {name}",
+    "ratingHintLabel": "About rating",
+    "ratingHint": "Hiding it also removes the rating chip and filter in the Library.",
+    "pinned": {
+      "summary": "Summary",
+      "photo": "Photo"
+    },
+    "pageColor": {
+      "label": "Recipe page color",
+      "dish": "Dish",
+      "theme": "Theme"
+    },
+    "sections": {
+      "ingredients": "Ingredients",
+      "steps": "Steps",
+      "notes": "Notes",
+      "rating": "Rating",
+      "cookbooks": "Cookbooks",
+      "nutrition": "Nutrition",
+      "provenance": "Provenance",
+      "source": "Source"
+    }
   }
 }

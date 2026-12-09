@@ -110,7 +110,8 @@
     "favourite": "Favorit",
     "unfavourite": "Fjern fra favoritter",
     "ai": "AI",
-    "shareLink": "Del link"
+    "shareLink": "Del link",
+    "arrangePage": "Arranger side"
   },
   "sharePanel": {
     "title": "Del opskrift",
@@ -616,5 +617,33 @@
     "openPlan": "Åbn plan",
     "notPlanned": "Opskriften blev ikke føjet til planen.",
     "sharedBy": "Delt af {name}"
+  },
+  "arrange": {
+    "reset": "Nulstil til standard",
+    "leftColumn": "Venstre kolonne",
+    "rightColumn": "Højre kolonne",
+    "drag": "Træk {name}",
+    "show": "Vis {name}",
+    "ratingHintLabel": "Om bedømmelse",
+    "ratingHint": "Skjuler du den, forsvinder også bedømmelsesmærket og filteret i biblioteket.",
+    "pinned": {
+      "summary": "Resumé",
+      "photo": "Foto"
+    },
+    "pageColor": {
+      "label": "Farve på opskriftssider",
+      "dish": "Ret",
+      "theme": "Tema"
+    },
+    "sections": {
+      "ingredients": "Ingredienser",
+      "steps": "Trin",
+      "notes": "Noter",
+      "rating": "Bedømmelse",
+      "cookbooks": "Kogebøger",
+      "nutrition": "Næring",
+      "provenance": "Oprindelse",
+      "source": "Kilde"
+    }
   }
 }

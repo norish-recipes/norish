@@ -110,7 +110,8 @@
     "favourite": "Favorito",
     "unfavourite": "Quitar de favoritos",
     "ai": "IA",
-    "shareLink": "Compartir enlace"
+    "shareLink": "Compartir enlace",
+    "arrangePage": "Organizar página"
   },
   "sharePanel": {
     "title": "Compartir receta",
@@ -616,5 +617,33 @@
     "openPlan": "Abrir plan",
     "notPlanned": "La receta no se añadió al plan.",
     "sharedBy": "Compartido por {name}"
+  },
+  "arrange": {
+    "reset": "Restablecer valores",
+    "leftColumn": "Columna izquierda",
+    "rightColumn": "Columna derecha",
+    "drag": "Arrastrar {name}",
+    "show": "Mostrar {name}",
+    "ratingHintLabel": "Sobre la valoración",
+    "ratingHint": "Al ocultarla, también desaparecen la etiqueta de valoración y el filtro de la biblioteca.",
+    "pinned": {
+      "summary": "Resumen",
+      "photo": "Foto"
+    },
+    "pageColor": {
+      "label": "Color de las páginas de recetas",
+      "dish": "Plato",
+      "theme": "Tema"
+    },
+    "sections": {
+      "ingredients": "Ingredientes",
+      "steps": "Pasos",
+      "notes": "Notas",
+      "rating": "Valoración",
+      "cookbooks": "Libros de cocina",
+      "nutrition": "Valores nutricionales",
+      "provenance": "Procedencia",
+      "source": "Fuente"
+    }
   }
 }
