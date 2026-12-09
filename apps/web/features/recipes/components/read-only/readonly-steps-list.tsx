@@ -215,7 +215,7 @@ function StepLine({
   const done = interactive && isDone;
 
   return (
-    <li className="border-border border-t first:border-t-0">
+    <li>
       <div
         aria-pressed={interactive ? isDone : undefined}
         className={`flex flex-col gap-2.5 py-4 select-none ${

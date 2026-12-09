@@ -210,3 +210,16 @@ describe("Step Ingredients under steps", () => {
     expect(screen.getByRole("button", { pressed: false })).toBeInTheDocument();
   });
 });
+
+describe("Steps", () => {
+  it("draws no separator between steps", () => {
+    renderSteps([
+      { step: "Boil the water.", systemUsed: "metric", order: 0 },
+      { step: "Add the salt.", systemUsed: "metric", order: 1 },
+    ]);
+
+    for (const item of screen.getAllByRole("listitem")) {
+      expect(item.className).not.toMatch(/\bborder/);
+    }
+  });
+});

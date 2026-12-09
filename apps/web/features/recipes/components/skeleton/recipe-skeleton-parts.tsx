@@ -146,7 +146,7 @@ export function SkeletonSection({
         <StepsCard>
           <div>
             {Array.from({ length: 4 }, (_, i) => (
-              <div key={i} className="border-border flex gap-2.5 border-t py-4 first:border-t-0">
+              <div key={i} className="flex gap-2.5 py-4">
                 <Skeleton className="h-7 w-5 shrink-0 rounded-md" />
                 <div className="flex-1 space-y-2 pt-1.5">
                   <Skeleton className="h-4 w-full rounded-md" />
