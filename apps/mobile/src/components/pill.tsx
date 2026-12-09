@@ -3,11 +3,12 @@ import React from "react";
 import { Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
 import { useTokenColor } from "@/hooks/use-token-color";
+import { PILL_TEXT_SCALE } from "@/lib/text-scale";
 
 type Size = "row" | "footer" | "overlay" | "tag";
 type Tone = "default" | "surface" | "warning" | "active" | "expired";
 
-// Fully rounded: the radius is half the height.
+// The height at the default text size; a scaled label grows it.
 const HEIGHT: Record<Size, number> = { row: 24, footer: 22, overlay: 24, tag: 24 };
 const PADDING: Record<Size, string> = {
   row: "px-2",
@@ -58,8 +59,8 @@ export function Pill({
 
   return (
     <View
-      className={`flex-none flex-row items-center ${size === "tag" ? "gap-[5px]" : "gap-1"} ${PADDING[size]} ${GROUND[tone]} ${size === "overlay" ? "shadow-md" : ""}`}
-      style={{ height: HEIGHT[size], borderRadius: HEIGHT[size] / 2, maxWidth }}
+      className={`flex-none flex-row items-center ${size === "tag" ? "gap-[5px]" : "gap-1"} ${PADDING[size]} rounded-full py-0.5 ${GROUND[tone]} ${size === "overlay" ? "shadow-md" : ""}`}
+      style={{ minHeight: HEIGHT[size], maxWidth }}
       testID={testID}
     >
       {icon ? (
@@ -69,7 +70,11 @@ export function Pill({
           size={size === "footer" ? 11 : 13}
         />
       ) : null}
-      <Text className={`shrink ${TEXT[size]} ${LABEL[tone]}`} numberOfLines={1}>
+      <Text
+        className={`shrink ${TEXT[size]} ${LABEL[tone]}`}
+        maxFontSizeMultiplier={PILL_TEXT_SCALE}
+        numberOfLines={1}
+      >
         {children}
       </Text>
     </View>

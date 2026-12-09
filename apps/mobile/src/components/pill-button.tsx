@@ -3,6 +3,7 @@ import React from "react";
 import { Pressable, Text } from "react-native";
 import { Ionicons } from "@/components/icon";
 import { useTokenColor } from "@/hooks/use-token-color";
+import { PILL_TEXT_SCALE } from "@/lib/text-scale";
 
 const TONE_TEXT = {
   default: "text-foreground font-medium",
@@ -46,7 +47,9 @@ export function PillButton({
       onPress={onPress}
     >
       {icon ? <Ionicons color={accentText} name={icon} size={17} /> : null}
-      <Text className={`text-[15px] ${TONE_TEXT[tone]}`}>{label}</Text>
+      <Text className={`text-[15px] ${TONE_TEXT[tone]}`} maxFontSizeMultiplier={PILL_TEXT_SCALE}>
+        {label}
+      </Text>
     </Pressable>
   );
 }

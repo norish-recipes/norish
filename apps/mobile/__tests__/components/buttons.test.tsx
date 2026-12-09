@@ -12,10 +12,19 @@ type Props = {
   disabled?: boolean;
   testID?: string;
   onPress?: () => void;
+  maxFontSizeMultiplier?: number;
+  style?: object;
 };
 
 vi.mock("react-native", () => ({
-  Text: ({ children }: Props) => <span>{children}</span>,
+  Text: ({ children, maxFontSizeMultiplier }: Props) => (
+    <span data-max-scale={maxFontSizeMultiplier}>{children}</span>
+  ),
+  View: ({ children, testID, style }: Props) => (
+    <div data-style={JSON.stringify(style)} data-testid={testID}>
+      {children}
+    </div>
+  ),
   Pressable: ({ children, className, accessibilityLabel, disabled, testID, onPress }: Props) => (
     <button
       aria-label={accessibilityLabel}
@@ -33,6 +42,8 @@ vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
 
 const { IconButton } = await import("@/components/icon-button");
 const { PillButton } = await import("@/components/pill-button");
+const { Pill } = await import("@/components/pill");
+const { PILL_TEXT_SCALE } = await import("@/lib/text-scale");
 
 describe("IconButton", () => {
   it("presses", () => {
@@ -64,5 +75,26 @@ describe("PillButton", () => {
 
     expect(screen.getByText("Select all")).toBeTruthy();
     expect(onPress).toHaveBeenCalledOnce();
+  });
+
+  it("caps its label at the pill text scale", () => {
+    render(<PillButton label="Manage" onPress={() => {}} />);
+
+    expect(screen.getByText("Manage").dataset.maxScale).toBe(String(PILL_TEXT_SCALE));
+  });
+});
+
+describe("Pill", () => {
+  it("caps its label at the pill text scale and grows past its height rather than clip it", () => {
+    render(
+      <Pill size="tag" testID="pill">
+        Estimated
+      </Pill>
+    );
+
+    expect(screen.getByText("Estimated").dataset.maxScale).toBe(String(PILL_TEXT_SCALE));
+    expect(JSON.parse(screen.getByTestId("pill").dataset.style ?? "{}")).toMatchObject({
+      minHeight: 24,
+    });
   });
 });
