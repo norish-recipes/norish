@@ -155,7 +155,7 @@
         "description": "보고 싶지 않은 UI 요소를 숨깁니다",
         "placeholder": "숨긴 항목 없음",
         "options": {
-          "provenance": "출처",
+          "provenance": "유래",
           "nutrition": "영양 정보",
           "notes": "메모",
           "rating": "평점",
