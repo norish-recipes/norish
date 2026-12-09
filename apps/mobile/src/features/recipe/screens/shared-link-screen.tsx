@@ -129,9 +129,9 @@ function SharedLinkView({ Cookbook }: { Cookbook: SharedCookbook }) {
     return <Cookbook key={key} cookbook={view.cookbook} id={key} token={link.token} />;
   }
 
-  // The reader's own choices apply, as on the web's; a change lasts for the visit.
+  // The reader's own choices apply, as on the web's; a change lasts for this link's visit.
   return (
-    <DevicePreferencesForVisit>
+    <DevicePreferencesForVisit key={key}>
       <ShownPageRecipe id={key} link={link} view={view.recipe}>
         <ScreenKeepAwake />
         <RecipePage

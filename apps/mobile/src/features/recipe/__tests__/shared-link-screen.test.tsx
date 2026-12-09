@@ -255,6 +255,31 @@ describe("SharedLinkScreen", () => {
     );
   });
 
+  it("starts the next link opened on the screen from the reader's choices again", () => {
+    held.read = { view: recipeView, error: null };
+    const queryClient = createTestQueryClient();
+    const Wrapper = createTestWrapper(queryClient);
+    const { rerender } = render(
+      <Wrapper>
+        <Screen Cookbook={Cookbook} />
+      </Wrapper>
+    );
+
+    fireEvent.click(screen.getByText("ingredients"));
+    expect(screen.getByText("ingredients").getAttribute("value")).toBe("decimal");
+
+    held.params = { ...HERE, token: "b".repeat(32) };
+    rerender(
+      <Wrapper>
+        <Screen Cookbook={Cookbook} />
+      </Wrapper>
+    );
+
+    expect(screen.getByText("ingredients").getAttribute("value")).toBe(
+      DEVICE_PREFERENCE_DEFAULTS.amountDisplay
+    );
+  });
+
   it("opens a link naming no server, or a token this server never issues, as a dead link", () => {
     for (const params of [
       { token: TOKEN },

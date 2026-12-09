@@ -6,7 +6,7 @@ import { deviceBlocks } from "@norish/shared/contracts/zod/device-preferences";
 
 /**
  * A signed-in reader gets their own Device Preferences, a signed-out one the defaults; a change
- * lasts for the visit.
+ * lasts for this link's visit.
  */
 export default async function ShareLinkLayout({ children, params }: LayoutProps<"/share/[token]">) {
   const { token } = await params;
@@ -24,7 +24,7 @@ export default async function ShareLinkLayout({ children, params }: LayoutProps<
         return [config];
       }}
     >
-      <DevicePreferencesForVisit>{children}</DevicePreferencesForVisit>
+      <DevicePreferencesForVisit key={token}>{children}</DevicePreferencesForVisit>
     </QuerySeed>
   );
 }
