@@ -46,8 +46,8 @@ describe("Nutrition bar", () => {
     // 90, 40 and 40 kcal of 170.
     expect(segments(container)).toEqual({ protein: 24, carbs: 23, fat: 53 });
     expect(
-      Array.from(container.querySelectorAll("[data-testid^='nutrition-bar-']")).map(
-        (segment) => segment.getAttribute("data-testid")
+      Array.from(container.querySelectorAll("[data-testid^='nutrition-bar-']")).map((segment) =>
+        segment.getAttribute("data-testid")
       )
     ).toEqual(["nutrition-bar-protein", "nutrition-bar-carbs", "nutrition-bar-fat"]);
   });
