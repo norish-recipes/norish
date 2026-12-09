@@ -29,7 +29,7 @@ import { PrefetchIngredientIcons } from "../components/ingredient-icon-prefetch"
 import { RecipeHeader } from "../components/recipe-header";
 import { HERO_HEIGHT, RecipeHero } from "../components/recipe-hero";
 import { RecipeNotFound } from "../components/recipe-not-found";
-import { RecipeSectionCard } from "../components/recipe-sections";
+import { RecipeSection } from "../components/recipe-sections";
 import { TintContext } from "../components/tint";
 import { useRecipeHeaderItems } from "../hooks/use-recipe-menu";
 import { dishTint } from "../utils/dish-tint";
@@ -110,7 +110,7 @@ export function RecipePage({
           <RecipeHeader recipe={recipe} />
           <View className="gap-4 px-5">
             {sections.flat().map((name) => (
-              <RecipeSectionCard key={name} canUse={canUse} name={name} />
+              <RecipeSection key={name} name={name} />
             ))}
           </View>
         </View>

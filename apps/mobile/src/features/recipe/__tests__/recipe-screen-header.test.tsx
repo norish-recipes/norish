@@ -28,10 +28,11 @@ vi.mock("@/hooks/use-resolved-color-scheme", () => ({ useResolvedColorScheme: ()
 vi.mock("@/lib/home-indicator", () => ({ homeIndicator: 0 }));
 vi.mock("@/lib/i18n/use-text", () => ({ useText: () => (id: string) => id }));
 vi.mock("@/lib/tab-bar-placement", () => ({ tabListBottomInset: () => 0 }));
-vi.mock("@norish/shared-react/reader", () => ({
+vi.mock("@norish/shared-react/reader", async (importOriginal) => ({
+  sharedPageSections: (await importOriginal<typeof import("@norish/shared-react/reader")>())
+    .sharedPageSections,
   useDevicePreference: () => ["theme"],
   useArrangedSections: () => [held.arranged],
-  sharedPageSections: () => [["ingredients", "steps", "notes"]],
   useHiddenItemVisibility: () => ({ showFavorites: true }),
   useRights: () => ({ of: () => ({ canUse: true, sharedFrom: null }) }),
 }));
@@ -47,7 +48,7 @@ vi.mock("../hooks/use-recipe-menu", () => ({ useRecipeHeaderItems: () => ["favou
 vi.mock("../components/recipe-not-found", () => ({ RecipeNotFound: () => null }));
 vi.mock("../components/ingredient-icon-prefetch", () => ({ PrefetchIngredientIcons: () => null }));
 vi.mock("../components/recipe-sections", () => ({
-  RecipeSectionCard: ({ name }: { name: string }) => <p data-testid="section">{name}</p>,
+  RecipeSection: ({ name }: { name: string }) => <p data-testid="section">{name}</p>,
 }));
 vi.mock("../components/recipe-header", () => ({ RecipeHeader: () => null }));
 vi.mock("../components/recipe-hero", () => ({ HERO_HEIGHT: 0, RecipeHero: () => null }));
@@ -100,6 +101,6 @@ describe("RecipePage's sections", () => {
   it("draws a Share Link's default order, whatever the reader arranged", () => {
     held.arranged = ["notes", "source"];
     render(<RecipePage shared />);
-    expect(drawn()).toEqual(["ingredients", "steps", "notes"]);
+    expect(drawn()).toEqual(["ingredients", "steps", "notes", "nutrition", "provenance", "source"]);
   });
 });

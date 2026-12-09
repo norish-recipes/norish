@@ -1,6 +1,8 @@
 import React from "react";
 
-import type { RecipeSection } from "@norish/shared/contracts/zod/device-preferences";
+import type { RecipeSection as RecipeSectionName } from "@norish/shared/contracts/zod/device-preferences";
+import { useRights } from "@norish/shared-react/reader";
+import { useLoadedPageRecipe } from "@norish/shared-react/recipes";
 
 import { CookbooksSection } from "./cookbooks-section";
 import { IngredientsSection } from "./ingredients-section";
@@ -11,9 +13,9 @@ import { RatingSection } from "./rating-section";
 import { SourceSection } from "./source-section";
 import { StepsSection } from "./steps-section";
 
-/** The one mapping from a Recipe Section name to its card. A section with nothing to show renders
- * null, and `canUse` is whether the reader owns the recipe's rating and cookbooks. */
-export function RecipeSectionCard({ name, canUse }: { name: RecipeSection; canUse: boolean }) {
+/** The one mapping from a Recipe Section name to its section. A section with nothing to show
+ * renders null; rating and cookbooks are the reader's to use, so they check the right. */
+export function RecipeSection({ name }: { name: RecipeSectionName }) {
   switch (name) {
     case "ingredients":
       return <IngredientsSection />;
@@ -22,9 +24,9 @@ export function RecipeSectionCard({ name, canUse }: { name: RecipeSection; canUs
     case "notes":
       return <NotesSection />;
     case "rating":
-      return canUse ? <RatingSection /> : null;
+      return <UsableRating />;
     case "cookbooks":
-      return canUse ? <CookbooksSection /> : null;
+      return <UsableCookbooks />;
     case "nutrition":
       return <NutritionSection />;
     case "provenance":
@@ -32,4 +34,16 @@ export function RecipeSectionCard({ name, canUse }: { name: RecipeSection; canUs
     case "source":
       return <SourceSection />;
   }
+}
+
+function UsableRating() {
+  const { canUse } = useRights().of(useLoadedPageRecipe());
+
+  return canUse ? <RatingSection /> : null;
+}
+
+function UsableCookbooks() {
+  const { canUse } = useRights().of(useLoadedPageRecipe());
+
+  return canUse ? <CookbooksSection /> : null;
 }
