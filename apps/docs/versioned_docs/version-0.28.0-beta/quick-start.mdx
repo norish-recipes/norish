@@ -1,0 +1,46 @@
+---
+id: quick-start
+title: Quick start
+slug: /quick-start
+sidebar_position: 2
+description: Run Norish with Docker Compose.
+---
+
+import { DocLinkCard, LinkCardGrid } from "@site/src/components/LinkCard";
+import QuickStartCompose from "@site/src/components/QuickStartCompose";
+
+# Quick start
+
+Save the file below as `docker-compose.yml` and run:
+
+```bash
+docker compose up -d
+```
+
+Open [http://localhost:3000](http://localhost:3000) and [create your account](#first-run).
+
+<QuickStartCompose />
+
+:::info Secrets
+The example generates an `OBSCURA_CDP_TOKEN` in your browser. Keep it secret, or generate your own with `openssl rand -hex 32` and use the same value on both services.
+
+Norish generates a Master Key on first start and refuses to start with a wrong key. See [Master key](/configuration/server-runtime#master-key) to back up or rotate it.
+:::
+
+:::tip Production template
+See
+[`docker-compose.example.yml`](https://github.com/norish-recipes/Norish/blob/main/docker/docker-compose.example.yml) for production settings.
+:::
+
+## First run
+
+Sign in with your email and password. The first account owns the server. Norish then closes registration. Manage registration and other sign-in methods in **Settings**, under **Admin**.
+
+## Next steps
+
+<LinkCardGrid>
+  <DocLinkCard doc="configuration/authentication" />
+  <DocLinkCard doc="configuration/ai-provider" />
+  <DocLinkCard doc="configuration/server-runtime" />
+  <DocLinkCard doc="configuration/admin-settings" />
+</LinkCardGrid>
