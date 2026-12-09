@@ -17,12 +17,7 @@ const globalsCss = fs.readFileSync(
   "utf8"
 );
 
-const TINTED_TOKENS = [
-  "background",
-  "surface-secondary",
-  "surface-tertiary",
-  "default",
-] as const;
+const TINTED_TOKENS = ["background", "surface-secondary", "surface-tertiary", "default"] as const;
 
 function blockOf(source: string, selector: string): string {
   const start = source.indexOf(selector);
