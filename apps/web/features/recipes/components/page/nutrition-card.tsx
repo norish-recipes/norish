@@ -33,14 +33,8 @@ const REASON_KEYS = {
   "no-piece-weight": "reasons.noPieceWeight",
 } as const satisfies Record<LeftOutReason, string>;
 
-/**
- * Whether the Nutrition Information section has anything to show: something
- * stored, a total worked out from the lines, or a run in flight. Queued and
- * processing both render as "working"; a quiet automatic failure simply
- * leaves the panel showing whatever is there. A reader who has hidden
- * Nutrition Information sees no section at all, even mid-run — the four
- * values leave together, and enrichment keeps storing regardless.
- */
+/** Whether Nutrition Information has anything to show: stored values, a worked-out total or a
+ * run in flight. A reader who hid it sees no section, even mid-run. */
 export function useNutritionSectionVisible(): boolean {
   const recipe = usePageRecipe();
   const enrichment = usePageEnrichment();
@@ -57,21 +51,8 @@ export function useNutritionSectionVisible(): boolean {
   );
 }
 
-/**
- * Nutrition Information on the recipe page, following the Recipe Provenance
- * rules: the section is absent when nothing is stored, nothing can be worked
- * out and nothing is running, a run in flight renders as working rather than
- * naming its lifecycle state, and both asking for a run and seeing that one
- * failed live in the actions menu — the card itself never reports enrichment
- * state.
- *
- * What the recipe supplies always wins. Without it, the total is worked out
- * from the lines for the reader's household (ADR-0039): it says when it is
- * estimated, names the lines it could not count, and credits the datasets
- * it used. The values themselves are the shared rendering, so the macro bar
- * is one picture kept honest in one place across mobile, desktop and the
- * share page.
- */
+/** Nutrition Information: what the recipe stores wins, else a total worked out from the lines
+ * (ADR-0039). Enrichment state lives in the actions menu, never in the card. */
 export default function NutritionCard() {
   const recipe = usePageRecipe();
   const enrichment = usePageEnrichment();
@@ -80,7 +61,6 @@ export default function NutritionCard() {
   const tStatus = useTranslations("common.status");
   const isVisible = useNutritionSectionVisible();
   const { nutrition: workedOut, isLoading } = useWorkedOutNutrition(recipe ?? null);
-  // Independent portion state - defaults to 1 (per serving)
   const [portions, setPortions] = useState(1);
 
   if (!recipe || !isVisible) return null;

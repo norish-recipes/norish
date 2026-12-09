@@ -46,11 +46,7 @@ type RecipeHeaderProps = {
   actions?: ReactNode;
   allergies?: string[];
   allergySet?: ReadonlySet<string>;
-  /**
-   * Calories are Nutrition Information, which is a Hidden Item — a reader who
-   * has hidden it loses the entry here too, because a bar that restates a
-   * hidden fact is exactly the bug a restating bar invites.
-   */
+  /** False when the reader hid Nutrition Information, so the bar does not restate it. */
   showCalories?: boolean;
 };
 
@@ -61,19 +57,8 @@ type GlanceEntry = {
   label: string;
 };
 
-/**
- * The Glance Bar: total time, servings and calories, so the whole answer to
- * "can I cook this tonight?" arrives before any scrolling. It restates facts
- * the sections below own and holds none of its own, so an entry the recipe
- * does not store is simply absent and a recipe storing none of the three
- * renders no bar at all.
- *
- * One filled bar floating on the page background, not an outlined box: the
- * cards below already carry the page's edges, and a second kind of edge
- * around three numbers reads as a form field. Each entry is its icon and its
- * value on one line — the icon does the naming the library's own cards let
- * it do — with the written label kept for anyone reading by ear.
- */
+/** The Glance Bar: total time, servings and calories the sections below own. A missing entry is
+ * left out, and a recipe with none of the three draws no bar. */
 function GlanceBar({ entries }: { entries: GlanceEntry[] }) {
   if (entries.length === 0) return null;
 
@@ -98,16 +83,8 @@ function GlanceBar({ entries }: { entries: GlanceEntry[] }) {
   );
 }
 
-/**
- * What the recipe is filed under, as one quiet line rather than a paragraph of
- * chips: a dozen chips below the title compete with the title for the eye, and
- * none of them is what the reader came for.
- *
- * Allergen tags are the exception and keep their fill and their place at the
- * front, because a warning that reads like the rest of the list is not a
- * warning. Categories join the same line — they are another way the recipe is
- * filed, and the library and the calendar are where filing earns its space.
- */
+/** Categories and tags as one quiet line; allergen tags lead it, filled, so they still read as
+ * a warning. */
 function TagLine({
   categories,
   tags,
@@ -134,9 +111,7 @@ function TagLine({
 
   if (allergens.length === 0 && plain.length === 0) return null;
 
-  // Inline flow rather than a flex row: the icon leads the sentence and wraps
-  // with it, instead of being stranded on a line of its own once the list is
-  // longer than the screen.
+  // Inline flow, so the icon wraps with the list instead of standing on a line of its own.
   return (
     <p className="text-muted text-xs leading-relaxed">
       <TagIcon aria-hidden className="mr-1.5 inline size-3.5 -translate-y-px" />
@@ -170,13 +145,8 @@ function RecipeDescription({ text, balanced }: { text: string; balanced: boolean
   );
 }
 
-/**
- * The recipe header on the page ground rather than in a card: what the dish is, what it is like,
- * and the Glance Bar, before the first section starts. Shared by the recipe and share pages.
- *
- * Who added the recipe is not here — it sits with where the recipe came from,
- * in the Source card, which is the same question asked twice.
- */
+/** The recipe header on the page ground, shared by the recipe and share pages. Who added the
+ * recipe sits in the Source card instead. */
 export default function RecipeHeader({
   recipe,
   kind,
