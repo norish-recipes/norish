@@ -284,21 +284,61 @@ test("desktop: a section dragged to the other column sits there, live and after 
       }
     );
     await finger.up();
-    // dnd-kit swallows clicks for 50 ms after a drop; a page timer set now fires after its own.
-    await page.evaluate(() => new Promise((done) => setTimeout(done, 60)));
 
     await expect.poll(() => panelRows(page).then(([left]) => left)).toContain("steps");
     await expect
       .poll(() => pageSections(page, "desktop").then(([left]) => left))
       .toContain("Steps");
 
-    await save(page);
+    // dnd-kit swallows clicks for a moment after a drop: press Save until the panel closes.
+    await expect(async () => {
+      await save(page);
+      await expect(panel(page)).toBeHidden({ timeout: 1000 });
+    }).toPass();
     await expect
       .poll(async () => ((await stored("desktop", "sectionOrder")) as { left: string[] }).left)
       .toContain("steps");
     await page.reload();
     expect((await pageSections(page, "desktop"))[0]).toContain("Steps");
     expect((await pageSections(page, "desktop"))[1]).not.toContain("Steps");
+  } finally {
+    await context.close();
+  }
+});
+
+test("a desktop reader on a phone-width window arranges the one list they see, in their own block", async ({
+  browser,
+}) => {
+  const context = await signedInContext(browser, stack.baseURL, OWNER, {
+    viewport: PHONE,
+    userAgent: DESKTOP_USER_AGENT,
+  });
+  const page = await context.newPage();
+
+  try {
+    await page.goto(`/recipes/${recipeId}`);
+    expect(await pageSections(page, "phone")).toEqual(DEFAULTS.phone);
+
+    const before = (await stored("desktop", "sectionOrder")) as { left: string[]; right: string[] };
+
+    await openArrange(page);
+    expect(await panelRows(page)).toHaveLength(1);
+    await keyboardDrag(page, "Nutrition", Array(5).fill("ArrowUp"));
+    await expect
+      .poll(() => pageSections(page, "phone").then(([list]) => list?.[0]))
+      .toBe("Nutrition");
+
+    await save(page);
+    await expect(panel(page)).toBeHidden();
+    await expect
+      .poll(async () => ((await stored("desktop", "sectionOrder")) as { list: string[] }).list[0])
+      .toBe("nutrition");
+    const order = (await stored("desktop", "sectionOrder")) as { left: string[]; right: string[] };
+
+    expect([order.left, order.right]).toEqual([before.left, before.right]);
+
+    await page.reload();
+    expect((await pageSections(page, "phone"))[0]?.[0]).toBe("Nutrition");
   } finally {
     await context.close();
   }
