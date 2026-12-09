@@ -9,8 +9,12 @@ import { OWNER } from "./fixture";
 type Owner = Pick<AIE2EStack, "baseURL" | "ownerCookies">;
 
 /** A recipe of the owner's with these amount-less lines, seeded past any AI pass; its id. */
-export async function seedRecipe(name: string, lines: readonly string[] = []): Promise<string> {
-  return seedRecipeFor(await userIdOf(OWNER), name, lines);
+export async function seedRecipe(
+  name: string,
+  lines: readonly string[] = [],
+  extra: Parameters<typeof seedRecipeFor>[3] = {}
+): Promise<string> {
+  return seedRecipeFor(await userIdOf(OWNER), name, lines, extra);
 }
 
 /** A cookbook of the owner's holding these recipes, filed as the membership panel files them. */

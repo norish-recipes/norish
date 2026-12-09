@@ -21,7 +21,10 @@ test("another household saves a shared planned recipe, plans it and finds it on 
   browser,
 }) => {
   const name = `Planned Share Curry ${Date.now()}`;
-  const recipeId = await seedRecipe(name);
+  // A page draws no Steps card for a recipe without steps, and the buttons line up with that card.
+  const recipeId = await seedRecipe(name, [], {
+    steps: [{ step: "Simmer.", order: 0, systemUsed: "metric" }],
+  });
   // Well past the calendar's opening weeks, so only Open plan's day brings it into view.
   const day = new Date(parseDateKey(new Date().toLocaleDateString("en-CA")));
 
