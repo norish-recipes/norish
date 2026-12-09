@@ -435,6 +435,33 @@ export async function downloadStepImage(url: string, recipeId: string): Promise<
   });
 }
 
+/**
+ * Read a body in chunks and stop as soon as it grows past `max` bytes, so a download without
+ * (or with a wrong) content-length never sits in memory whole.
+ */
+async function readBodyWithin(body: ReadableStream<Uint8Array>, max: number): Promise<Buffer> {
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  for (;;) {
+    const { done, value } = await reader.read();
+
+    if (done) break;
+
+    total += value.byteLength;
+
+    if (total > max) {
+      await reader.cancel();
+      throw new Error(`Image too large: more than ${max} bytes (max: ${max})`);
+    }
+
+    chunks.push(value);
+  }
+
+  return Buffer.concat(chunks, total);
+}
+
 async function downloadImageCore(
   url: string,
   options: Pick<SaveImageOptions, "directory" | "webPrefix">
@@ -464,6 +491,7 @@ async function downloadImageCore(
   const contentType = res.headers.get("content-type") || undefined;
 
   if (contentType && !contentType.startsWith("image/")) {
+    await res.body.cancel();
     throw new Error(`URL does not return an image (content-type: ${contentType})`);
   }
 
@@ -471,21 +499,13 @@ async function downloadImageCore(
   const contentLength = res.headers.get("content-length");
 
   if (contentLength && parseInt(contentLength) > SERVER_CONFIG.MAX_IMAGE_FILE_SIZE) {
+    await res.body.cancel();
     throw new Error(
       `Image too large: ${contentLength} bytes (max: ${SERVER_CONFIG.MAX_IMAGE_FILE_SIZE})`
     );
   }
 
-  const arrayBuffer = await res.arrayBuffer();
-
-  // Check actual size
-  if (arrayBuffer.byteLength > SERVER_CONFIG.MAX_IMAGE_FILE_SIZE) {
-    throw new Error(
-      `Image too large: ${arrayBuffer.byteLength} bytes (max: ${SERVER_CONFIG.MAX_IMAGE_FILE_SIZE})`
-    );
-  }
-
-  let bytes = Buffer.from(new Uint8Array(arrayBuffer));
+  let bytes = await readBodyWithin(res.body, SERVER_CONFIG.MAX_IMAGE_FILE_SIZE);
 
   const ext = deriveExtFromBytes(url, contentType, bytes);
 
