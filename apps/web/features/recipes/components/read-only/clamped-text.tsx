@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
@@ -21,6 +21,7 @@ export function ClampedText({
   toggleClassName?: string;
 }) {
   const t = useTranslations("recipes.detail");
+  const bodyId = useId();
   const bodyRef = useRef<HTMLDivElement>(null);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isClamped, setIsClamped] = useState(false);
@@ -49,12 +50,18 @@ export function ClampedText({
 
   return (
     <div className="space-y-1">
-      <div ref={bodyRef} className={`${className} ${isExpanded ? "" : clampClass}`}>
+      <div
+        ref={bodyRef}
+        className={`${className} ${isExpanded ? "" : clampClass}`}
+        id={bodyId}
+      >
         {children}
       </div>
 
       {(isClamped || isExpanded) && (
         <Button
+          aria-controls={bodyId}
+          aria-expanded={isExpanded}
           className={`h-auto min-h-0 px-2 py-1 text-xs font-medium ${toggleClassName}`}
           size="sm"
           variant="tertiary"
