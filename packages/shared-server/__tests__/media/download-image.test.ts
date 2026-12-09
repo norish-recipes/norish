@@ -32,6 +32,8 @@ const { downloadImage } = await import("@norish/shared-server/media/storage");
 const RECIPE_ID = "0c7fcd0e-4f1a-4f5f-9a5e-92b1a54d21aa";
 let server: http.Server;
 let url: string;
+let endlessUrl: string;
+let endlessClosed = false;
 
 beforeAll(async () => {
   const jpeg = await sharp({
@@ -40,12 +42,32 @@ beforeAll(async () => {
     .jpeg()
     .toBuffer();
 
-  server = http.createServer((_request, response) => {
+  server = http.createServer((request, response) => {
     response.setHeader("content-type", "image/jpeg");
-    response.end(jpeg);
+
+    if (request.url !== "/endless.jpg") {
+      response.end(jpeg);
+
+      return;
+    }
+
+    // No content-length, and a body that never ends: only a size cap while reading stops it.
+    const chunk = Buffer.alloc(64 * 1024);
+    const write = () => {
+      while (!response.destroyed && response.write(chunk));
+    };
+
+    response.on("drain", write);
+    response.on("close", () => {
+      endlessClosed = true;
+    });
+    write();
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/dish.jpg`;
+  const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
+  url = `${origin}/dish.jpg`;
+  endlessUrl = `${origin}/endless.jpg`;
 });
 
 afterAll(() => server.close());
@@ -65,5 +87,12 @@ describe("downloadImage", () => {
     await expect(downloadImage(url, RECIPE_ID)).resolves.toMatch(
       new RegExp(`/recipes/${RECIPE_ID}/.+\\.jpg$`)
     );
+  });
+
+  it("stops reading a body without content-length once it passes the size limit", async () => {
+    renderers.allowPrivateAddresses = true;
+
+    await expect(downloadImage(endlessUrl, RECIPE_ID)).rejects.toThrow(/Image too large/);
+    await vi.waitFor(() => expect(endlessClosed).toBe(true));
   });
 });
