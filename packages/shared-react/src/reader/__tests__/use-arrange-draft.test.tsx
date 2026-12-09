@@ -160,19 +160,58 @@ describe("useArrangeDraft", () => {
     expect(result.current.page.flat()[0]).toBe("nutrition");
   });
 
-  it("writes nothing when nothing changed", () => {
-    const { result } = arranging();
+  describe("writes nothing when nothing changed", () => {
+    // A real colour change after the no-op Save settles the queue: any earlier write would show.
+    async function onlyTheColourIsWritten(result: ReturnType<typeof arranging>["result"]) {
+      act(() => result.current.arrange.begin());
+      act(() => result.current.arrange.setColor("theme"));
+      act(() => result.current.arrange.save());
 
-    act(() => result.current.arrange.begin());
-    act(() => result.current.arrange.moveTo("nutrition", 1, 0));
-    act(() => result.current.arrange.moveTo("nutrition", 1, 1));
-    act(() => result.current.arrange.save());
+      await waitFor(() => expect(writes).toHaveLength(1));
 
-    expect(writes).toEqual([]);
+      expect(writes[0]?.preferences).toEqual({ recipePageColor: "theme" });
+    }
+
+    it("on an untouched Save", async () => {
+      const { result } = arranging();
+
+      act(() => result.current.arrange.begin());
+      act(() => result.current.arrange.save());
+
+      await onlyTheColourIsWritten(result);
+    });
+
+    it("on a section moved and moved back", async () => {
+      const { result } = arranging();
+      const start = result.current.arrange.columns;
+      const home = start.findIndex((column) => column.includes("nutrition"));
+
+      act(() => result.current.arrange.begin());
+      act(() => result.current.arrange.moveTo("nutrition", 1 - home, 0));
+      act(() =>
+        result.current.arrange.moveTo("nutrition", home, start[home]!.indexOf("nutrition"))
+      );
+      act(() => result.current.arrange.save());
+
+      await onlyTheColourIsWritten(result);
+    });
+
+    it("on a switch flipped and flipped back", async () => {
+      const { result } = arranging();
+
+      act(() => result.current.arrange.begin());
+      act(() => result.current.arrange.setShown("notes", false));
+      act(() => result.current.arrange.setShown("notes", true));
+      act(() => result.current.arrange.save());
+
+      await onlyTheColourIsWritten(result);
+    });
   });
 
   it("keeps a Hidden Item stored elsewhere while the panel was open", async () => {
     const { result } = arranging();
+
+    await storedLoaded();
 
     act(() => result.current.arrange.begin());
     changedElsewhere({ hiddenItems: ["favorites", "mystery"] });
@@ -186,6 +225,8 @@ describe("useArrangeDraft", () => {
 
   it("keeps a section name stored elsewhere while the panel was open", async () => {
     const { result } = arranging();
+
+    await storedLoaded();
     const order = DEVICE_PREFERENCE_DEFAULTS.sectionOrder;
 
     act(() => result.current.arrange.begin());
