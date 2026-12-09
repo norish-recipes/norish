@@ -14,10 +14,12 @@ Add photos to the recipe or to a step.
 
 Open a recipe's **⋯** menu and choose **Arrange page**. Drag sections to reorder them and use the switches to show or hide them. Choose **Dish** or **Theme** for the recipe page color, then select **Save**. Closing without saving discards your changes. **Reset to default** restores the section order and shows every section.
 
+On iPhone, **Arrange page** requires server version 0.29.0 or later.
+
 ![Arrange page panel with two columns on web](/img/screenshots/recipe-arrange-web.png)
 ![Arrange page sheet with a section list on iPhone](/img/screenshots/recipe-arrange-iphone.png)
 
-Your phone and desktop layouts are saved separately. The phone browser and iPhone app share the phone layout. Shared links use the default order.
+Your phone and desktop each keep their own section order. The phone browser and iPhone app share the phone's order. Shared links use the default order.
 
 ## Search the Library
 
