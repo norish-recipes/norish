@@ -161,9 +161,7 @@ describe("RecipePageDesktop Section Order", () => {
 
 describe("RecipeSkeleton Section Order", () => {
   const titles = (column: Element) =>
-    Array.from(column.querySelectorAll("h2, [data-skeleton-part=rating]")).map(
-      (node) => node.textContent ?? ""
-    );
+    Array.from(column.querySelectorAll("h2")).map((node) => node.textContent ?? "");
 
   it("follows a saved order on desktop, leaving hidden sections out", () => {
     mocks.sectionOrder = {
@@ -188,9 +186,12 @@ describe("RecipeSkeleton Section Order", () => {
     const { container } = render(<RecipeSkeleton />);
     const phone = container.querySelector<HTMLElement>(".md\\:hidden");
 
-    expect(Array.from(phone?.querySelectorAll("h2") ?? []).map((node) => node.textContent)).toEqual(
-      ["recipes.nutrition.title", "recipes.detail.steps", "recipes.detail.ingredients"]
-    );
+    expect(phone && titles(phone)).toEqual([
+      "recipes.nutrition.title",
+      "recipes.detail.steps",
+      "recipes.arrange.sections.rating",
+      "recipes.detail.ingredients",
+    ]);
   });
 
   it("draws a shared link's skeleton in the default order whatever was saved", () => {

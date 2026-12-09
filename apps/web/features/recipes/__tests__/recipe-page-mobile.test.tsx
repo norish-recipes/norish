@@ -245,7 +245,7 @@ const CARD_TITLES = {
   nutrition: "recipes.nutrition.title",
   source: "recipes.detail.source",
   cookbooks: "recipes.cookbooks.cardTitle",
-  rating: "recipes.detail.ratingPrompt",
+  rating: "recipes.arrange.sections.rating",
 } as const;
 
 /** Every card that rendered, in the order it appears in the DOM. */

@@ -24,17 +24,18 @@ export type RecipeSkeletonParts = {
   inApp: boolean;
 };
 
-/** Ingredient rows as the list draws them: the tick, the icon and the line. */
+/** Ingredient rows as the list draws them: the tick, the icon, the name and the amount. */
 export function IngredientRowsSkeleton() {
   const { showIngredientIcons } = useHiddenItemVisibility();
 
   return (
     <div>
       {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className="flex items-center gap-3 py-3">
+        <div key={i} className="border-border flex items-center gap-3 border-t py-2.5">
           <Skeleton className="size-5 shrink-0 rounded-full" />
           {showIngredientIcons && <Skeleton className="size-6 shrink-0 rounded-full md:size-8" />}
-          <Skeleton className="h-4 w-2/3 rounded-md" />
+          <Skeleton className="h-4 w-1/2 rounded-md" />
+          <Skeleton className="ml-auto h-4 w-12 rounded-md" />
         </div>
       ))}
     </div>
@@ -88,18 +89,6 @@ export function NutritionCardSkeleton() {
   );
 }
 
-/** The rating prompt and its stars, as the page draws them while the rating loads. */
-export function RatingPlaceholder({ className }: { className: string }) {
-  const t = useTranslations("recipes.detail");
-
-  return (
-    <div className={className} data-skeleton-part="rating">
-      <p className="text-muted font-medium">{t("ratingPrompt")}</p>
-      <StarRating isLoading value={null} onChange={() => {}} />
-    </div>
-  );
-}
-
 /** The sections the page knows before it loads; the rest have no shape to draw until it has. */
 export function SkeletonSection({
   name,
@@ -111,6 +100,7 @@ export function SkeletonSection({
   inApp: boolean;
 }) {
   const t = useTranslations("recipes.detail");
+  const tRecipes = useTranslations("recipes");
   const desktop = kind === "desktop";
 
   switch (name) {
@@ -146,42 +136,31 @@ export function SkeletonSection({
           </Card.Content>
         </Card>
       );
-    case "steps": {
-      const rows = Array.from({ length: 4 }, (_, i) => (
-        <div key={i} className={desktop ? "flex gap-4 px-3 py-2" : "flex gap-3"}>
-          <Skeleton className={`shrink-0 rounded-full ${desktop ? "size-8" : "size-6"}`} />
-          <div className="flex-1 space-y-2">
-            <Skeleton className="h-4 w-full rounded-md" />
-            <Skeleton className="h-4 w-3/4 rounded-md" />
-          </div>
-        </div>
-      ));
-
+    case "steps":
       return (
-        <Card className="rounded-2xl">
-          {desktop ? (
-            <>
-              <Card.Header className="flex-row items-center justify-between px-6 pt-6 text-left">
-                <h2 className="text-lg font-semibold">{t("steps")}</h2>
-              </Card.Header>
-              <Card.Content className="space-y-4 px-3 pt-2 pb-0">{rows}</Card.Content>
-            </>
-          ) : (
-            <Card.Content className="space-y-4 p-5">
-              <h2 className="text-lg font-semibold">{t("steps")}</h2>
-              {rows}
-            </Card.Content>
-          )}
-        </Card>
+        <SectionFrame title={t("steps")}>
+          <div>
+            {Array.from({ length: 4 }, (_, i) => (
+              <div key={i} className="border-border flex gap-2.5 border-t py-4 first:border-t-0">
+                <Skeleton className="h-7 w-5 shrink-0 rounded-md" />
+                <div className="flex-1 space-y-2 pt-1.5">
+                  <Skeleton className="h-4 w-full rounded-md" />
+                  <Skeleton className="h-4 w-3/4 rounded-md" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </SectionFrame>
       );
-    }
     case "nutrition":
       return <NutritionCardSkeleton />;
     case "rating":
       return (
-        <Card className="rounded-2xl">
-          <RatingPlaceholder className="flex flex-col items-center gap-4 p-5" />
-        </Card>
+        <SectionFrame
+          action={<StarRating isLoading value={null} onChange={() => {}} />}
+          part="rating"
+          title={tRecipes("arrange.sections.rating")}
+        />
       );
     case "notes":
     case "cookbooks":
