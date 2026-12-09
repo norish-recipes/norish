@@ -10,7 +10,6 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Skeleton, useThemeColor } from "heroui-native";
 
 import {
-  sharedPageSections,
   useArrangedSections,
   useDevicePreference,
   useHiddenItemVisibility,
@@ -73,9 +72,7 @@ export function RecipePage({
   const headerItems = useRecipeHeaderItems();
   const tint = colorMode === "dish" ? dishTint(recipe.dishColor, scheme) : null;
   const { conversion, icons } = usePageAbilities();
-  const arranged = useArrangedSections("phone");
-  const [hidden] = useDevicePreference("hiddenItems");
-  const sections = shared ? sharedPageSections("phone", hidden) : arranged;
+  const sections = useArrangedSections("phone", { shared });
 
   return (
     <TintContext value={tint}>

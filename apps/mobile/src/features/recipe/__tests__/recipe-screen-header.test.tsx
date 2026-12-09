@@ -28,14 +28,17 @@ vi.mock("@/hooks/use-resolved-color-scheme", () => ({ useResolvedColorScheme: ()
 vi.mock("@/lib/home-indicator", () => ({ homeIndicator: 0 }));
 vi.mock("@/lib/i18n/use-text", () => ({ useText: () => (id: string) => id }));
 vi.mock("@/lib/tab-bar-placement", () => ({ tabListBottomInset: () => 0 }));
-vi.mock("@norish/shared-react/reader", async (importOriginal) => ({
-  sharedPageSections: (await importOriginal<typeof import("@norish/shared-react/reader")>())
-    .sharedPageSections,
-  useDevicePreference: () => ["theme"],
-  useArrangedSections: () => [held.arranged],
-  useHiddenItemVisibility: () => ({ showFavorites: true }),
-  useRights: () => ({ of: () => ({ canUse: true, sharedFrom: null }) }),
-}));
+vi.mock("@norish/shared-react/reader", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@norish/shared-react/reader")>();
+
+  return {
+    useDevicePreference: () => ["theme"],
+    useArrangedSections: (kind: "phone", { shared = false } = {}) =>
+      shared ? original.sharedPageSections(kind, []) : [held.arranged],
+    useHiddenItemVisibility: () => ({ showFavorites: true }),
+    useRights: () => ({ of: () => ({ canUse: true, sharedFrom: null }) }),
+  };
+});
 vi.mock("@norish/shared-react/recipes", () => ({
   LoadedPageRecipe: ({ children }: { children?: ReactNode }) => children,
   useAutoConversion: () => {},

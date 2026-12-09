@@ -42,6 +42,7 @@ function arranging() {
     () => ({
       arrange: useArrangeDraft(),
       page: useArrangedSections("desktop"),
+      shared: useArrangedSections("desktop", { shared: true }),
       color: useDevicePreference("recipePageColor")[0],
     }),
     { wrapper }
@@ -69,6 +70,17 @@ beforeEach(() => {
 });
 
 describe("useArrangeDraft", () => {
+  it("keeps a Share Link's sections at the default order while the page is rearranged", () => {
+    const { result } = arranging();
+    const link = result.current.shared;
+
+    act(() => result.current.arrange.begin());
+    act(() => result.current.arrange.moveTo("nutrition", 1, 0));
+
+    expect(result.current.page).not.toEqual(link);
+    expect(result.current.shared).toEqual(link);
+  });
+
   it("shows the page a draft as it is made, and Cancel puts the stored page back", () => {
     const { result } = arranging();
     const stored = result.current.page;

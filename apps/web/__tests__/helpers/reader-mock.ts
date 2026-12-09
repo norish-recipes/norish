@@ -36,10 +36,12 @@ export async function mockDevicePreferences(
     arrangedSections,
     sharedPageSections,
     useDeviceKind: kind,
-    useArrangedSections: (arrangedKind: DeviceKind) => {
+    useArrangedSections: (arrangedKind: DeviceKind, { shared = false } = {}) => {
       const { sectionOrder, hiddenItems } = { ...DEVICE_PREFERENCE_DEFAULTS, ...read() };
 
-      return arrangedSections(arrangedKind, sectionOrder, hiddenItems);
+      return shared
+        ? sharedPageSections(arrangedKind, hiddenItems)
+        : arrangedSections(arrangedKind, sectionOrder, hiddenItems);
     },
     useDevicePreference: <K extends DevicePreferenceKey>(key: K) =>
       [

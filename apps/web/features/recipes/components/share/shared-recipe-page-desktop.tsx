@@ -9,13 +9,12 @@ import {
 import { useSharedRecipe } from "@/features/recipes/lib/share-page-store";
 import { Card } from "@heroui/react";
 
-import { sharedPageSections, useDevicePreference } from "@norish/shared-react/reader";
+import { useArrangedSections } from "@norish/shared-react/reader";
 
 /** `actions` floats at the column's bottom end. */
 export function SharedRecipePageDesktop({ actions }: { actions: ReactNode }) {
   const recipe = useSharedRecipe();
-  const [hidden] = useDevicePreference("hiddenItems");
-  const [left = [], right = []] = sharedPageSections("desktop", hidden);
+  const [left = [], right = []] = useArrangedSections("desktop", { shared: true });
 
   return (
     <div className="hidden flex-1 flex-col space-y-6 px-6 pt-6 pb-10 md:flex">

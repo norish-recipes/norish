@@ -9,11 +9,7 @@ import RecipeHeaderMobile from "@/features/recipes/components/read-only/recipe-h
 import { MOBILE_RECIPE_MEDIA_HEIGHT_STYLE } from "@/features/recipes/lib/recipe-layout-constants";
 import { useSharedRecipe, useShareServings } from "@/features/recipes/lib/share-page-store";
 
-import {
-  sharedPageSections,
-  useDevicePreference,
-  useHiddenItemVisibility,
-} from "@norish/shared-react/reader";
+import { useArrangedSections, useHiddenItemVisibility } from "@norish/shared-react/reader";
 
 /**
  * The share page's phone layout, deliberately the app's own (ticket 12): the
@@ -30,8 +26,7 @@ export function SharedRecipePageMobile({
   heading?: ReactNode;
   actions: ReactNode;
 }) {
-  const [hidden] = useDevicePreference("hiddenItems");
-  const sections = sharedPageSections("phone", hidden).flat();
+  const sections = useArrangedSections("phone", { shared: true }).flat();
   const recipe = useSharedRecipe();
 
   return (
