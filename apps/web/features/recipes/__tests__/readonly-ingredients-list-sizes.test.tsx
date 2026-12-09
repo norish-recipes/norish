@@ -43,13 +43,13 @@ describe("ReadonlyIngredientsList sizes", () => {
     expect(screen.getByText("eggs").className).not.toContain("text-accent");
   });
 
-  it("keeps the words in order with no space inside either part", () => {
+  it("puts the name first and the amount at the row end, no space inside either part", () => {
     loaded.rules = spellingRules(null);
     render(<ReadonlyIngredientsList ingredients={[line("large eggs", 2)]} systemUsed="metric" />);
 
     expect(screen.getByText("large").textContent).toBe("large");
     expect(screen.getByText("eggs").textContent).toBe("eggs");
-    expect(screen.getByRole("listitem").textContent).toBe("2largeeggs");
+    expect(screen.getByRole("listitem").textContent).toBe("large eggs2");
   });
 
   it("draws a size after a unit and on a line with no amount", () => {
@@ -63,7 +63,7 @@ describe("ReadonlyIngredientsList sizes", () => {
 
     const [shrimp, eggs] = screen.getAllByRole("listitem");
 
-    expect(shrimp!.textContent).toBe("1cuplargeshrimp");
+    expect(shrimp!.textContent).toBe("large shrimp1cup");
     expect(within(shrimp!).getByText("cup").className).toContain("font-bold text-accent");
     expect(within(shrimp!).getByText("large").className).toContain("font-bold text-accent");
     expect(within(eggs!).getByText("large").className).toContain("font-bold text-accent");
@@ -118,5 +118,21 @@ describe("ReadonlyIngredientsList sizes", () => {
     render(<ReadonlyIngredientsList ingredients={[line("large eggs", 2)]} systemUsed="metric" />);
 
     expect(screen.getByText("large eggs")).toBeTruthy();
+  });
+});
+
+describe("ReadonlyIngredientsList notes", () => {
+  it("puts a closing parenthetical on its own line under the name, the stored text unchanged", () => {
+    loaded.rules = spellingRules(null);
+    render(
+      <ReadonlyIngredientsList
+        ingredients={[line("chicken thighs (or breast cutlets)", 1, "lb")]}
+        systemUsed="metric"
+      />
+    );
+
+    expect(screen.getByText("chicken thighs")).toBeTruthy();
+    expect(screen.getByTestId("ingredient-note")).toHaveTextContent("or breast cutlets");
+    expect(screen.getByRole("listitem").textContent).toBe("chicken thighsor breast cutlets1lb");
   });
 });

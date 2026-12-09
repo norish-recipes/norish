@@ -11,7 +11,7 @@ import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { useLoadedSpellingRules } from "@norish/shared-react/config";
 import { useDevicePreference } from "@norish/shared-react/reader";
-import { useAmountDisplayPreference } from "@norish/shared-react/recipes";
+import { nameAndNote, useAmountDisplayPreference } from "@norish/shared-react/recipes";
 import { formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 import { sizeOfLine } from "@norish/shared/lib/spelling-keys";
@@ -78,7 +78,7 @@ function ReadonlyIngredientsListContent({
   };
 
   return (
-    <ul className="space-y-2">
+    <ul>
       {ingredients
         .filter((it) => it.systemUsed === systemUsed)
         .sort((a, b) => a.order - b.order)
@@ -90,9 +90,7 @@ function ReadonlyIngredientsListContent({
 
             return (
               <li key={it.order} className="list-none">
-                <div className="px-3 py-2">
-                  <h3 className="text-foreground text-base font-semibold">{headingText}</h3>
-                </div>
+                <h3 className="text-muted pt-4 pb-1.5 text-sm font-semibold">{headingText}</h3>
               </li>
             );
           }
@@ -118,9 +116,8 @@ function ReadonlyIngredientsListContent({
 }
 
 /**
- * One line of the list. Its own component so that a change to one line, or to
- * every line's amount when the servings change, re-renders the text alone and
- * not the checkbox and icon beside it.
+ * One line of the list: the name first, with a closing parenthetical on a muted second line,
+ * and the amount at the row's end. Its own component, so a servings change re-renders the text.
  */
 function IngredientLine({
   ingredientName,
@@ -168,21 +165,19 @@ function IngredientLine({
     onToggle(idx);
   };
 
-  const wrapperClassName = interactive
-    ? `group flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 md:gap-3 transition-all duration-200 select-none ${
-        isChecked ? "bg-surface-secondary/50" : "hover:bg-surface-secondary"
-      }`
-    : "flex items-start gap-2 rounded-xl px-3 py-2.5 md:gap-3";
-
-  const unitClass = `text-base font-bold ${
-    interactive && isChecked ? "text-muted line-through" : "text-accent"
-  }`;
+  const done = interactive && isChecked;
+  const { name, note } = nameAndNote(size ? size.rest : ingredientName);
+  const unitClass = `font-bold ${done ? "text-muted" : "text-accent"}`;
 
   return (
-    <li>
+    <li className="border-border border-t">
       <div
         aria-pressed={interactive ? isChecked : undefined}
-        className={wrapperClassName}
+        className={`flex items-center gap-3 py-2.5 ${
+          interactive
+            ? "focus-visible:ring-focus cursor-pointer rounded-sm select-none focus-visible:ring-2 focus-visible:outline-none"
+            : ""
+        }`}
         role={interactive ? "button" : undefined}
         tabIndex={interactive ? 0 : undefined}
         onClick={onRowClick}
@@ -198,45 +193,51 @@ function IngredientLine({
             />
           </span>
         ) : (
-          <span className="bg-surface-secondary mt-1 h-2.5 w-2.5 shrink-0 rounded-full" />
+          <span className="bg-surface-secondary h-2.5 w-2.5 shrink-0 rounded-full" />
         )}
 
         {/* A line that names no food ("200 g" alone) gets no icon, like a heading. */}
         {namesNoFood(ingredientName) ? null : (
           <IngredientIcon
-            className={interactive && isChecked ? "opacity-50" : undefined}
+            className={done ? "opacity-50" : undefined}
             ingredientId={ingredientId}
             src={icon}
           />
         )}
 
         <div
-          className={`flex flex-1 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 transition-opacity duration-200 ${
-            interactive && isChecked ? "opacity-50" : ""
+          className={`min-w-0 flex-1 text-base leading-snug motion-safe:transition-opacity motion-safe:duration-200 ${
+            done ? "text-muted opacity-60" : ""
           }`}
         >
-          {amount !== "" && (
-            // Servings and unit conversions both rewrite this in
-            // place, so it moves rather than blinks.
-            <AnimatedNumber
-              className={`text-base font-bold ${
-                interactive && isChecked ? "text-muted line-through" : "text-foreground"
-              }`}
-              value={amount}
-            />
-          )}
-          {unit && <span className={unitClass}>{unit}</span>}
-          {size && !size.joined && <span className={unitClass}>{size.size}</span>}
-          <span
-            className={`text-base ${interactive && isChecked ? "text-muted line-through" : "text-base"}`}
-          >
-            {size?.joined && <span className={unitClass}>{size.size}</span>}
-            <SmartMarkdownRenderer
-              disableLinks={interactive && isChecked}
-              text={size ? size.rest : ingredientName}
-            />
+          <span className={done ? "line-through" : undefined}>
+            {size && !size.joined && <span className={unitClass}>{size.size}</span>}
+            {size && !size.joined && " "}
+            <span>
+              {size?.joined && <span className={unitClass}>{size.size}</span>}
+              <SmartMarkdownRenderer disableLinks={done} text={name} />
+            </span>
           </span>
+          {note && (
+            <span className="text-muted block text-sm" data-testid="ingredient-note">
+              <SmartMarkdownRenderer disableLinks={done} text={note} />
+            </span>
+          )}
         </div>
+
+        {(amount !== "" || unit) && (
+          <span
+            className={`flex shrink-0 items-baseline gap-1 pl-1 text-base whitespace-nowrap ${
+              done ? "text-muted line-through opacity-60" : ""
+            }`}
+          >
+            {amount !== "" && (
+              // Servings and unit conversions both rewrite this in place, so it moves rather than blinks.
+              <AnimatedNumber className="font-bold" value={amount} />
+            )}
+            {unit && <span className={unitClass}>{unit}</span>}
+          </span>
+        )}
       </div>
     </li>
   );

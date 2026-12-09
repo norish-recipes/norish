@@ -77,10 +77,7 @@ function PageIngredientsCard({ kind }: { kind: DeviceKind }) {
       }
       kind={kind}
     >
-      {/* The rows' highlight reaches into the card's padding, so they start where the heading does. */}
-      <div className={desktop ? undefined : "-mx-3"}>
-        <IngredientsList />
-      </div>
+      <IngredientsList />
 
       <AddToGroceries recipeId={recipe.id} />
     </IngredientsCard>
