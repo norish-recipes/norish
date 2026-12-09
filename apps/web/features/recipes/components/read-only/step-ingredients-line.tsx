@@ -115,7 +115,9 @@ function StepIngredientsLineContent({
               ))}
             </span>
             <span className="min-w-0 truncate">
-              {shown.map((item) => nameAndNote(item.name).name).join(", ")}
+              {shown.length > 0
+                ? shown.map((item) => nameAndNote(item.name).name).join(", ")
+                : t("stepIngredients", { count: resolved.length })}
             </span>
             {more > 0 && <span className="text-foreground shrink-0 font-semibold">+{more}</span>}
           </>

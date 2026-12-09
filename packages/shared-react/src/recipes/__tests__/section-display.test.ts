@@ -32,13 +32,21 @@ describe("nutritionBarSegments", () => {
   });
 });
 
+const named = (...names: string[]) => names.map((name) => ({ name }));
+
 describe("collapsedStepIngredients", () => {
   it("names up to three and counts the rest", () => {
-    expect(collapsedStepIngredients(["a", "b"])).toEqual({ shown: ["a", "b"], more: 0 });
-    expect(collapsedStepIngredients(["a", "b", "c", "d", "e"])).toEqual({
-      shown: ["a", "b", "c"],
+    expect(collapsedStepIngredients(named("a", "b"))).toEqual({ shown: named("a", "b"), more: 0 });
+    expect(collapsedStepIngredients(named("a", "b", "c", "d", "e"))).toEqual({
+      shown: named("a", "b", "c"),
       more: 2,
     });
+  });
+
+  it("leaves blank names out", () => {
+    expect(
+      collapsedStepIngredients([{ name: "" }, { name: "salt" }, { name: "  " }, { name: "oil" }])
+    ).toEqual({ shown: [{ name: "salt" }, { name: "oil" }], more: 0 });
   });
 });
 

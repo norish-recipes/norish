@@ -47,11 +47,16 @@ export function nutritionBarSegments(macros: {
 /** How many Step Ingredients a step's line names before it says "+N". */
 export const STEP_INGREDIENT_NAMES_SHOWN = 3;
 
-/** A step's Step Ingredients as its one line names them: the first three and how many more. */
-export function collapsedStepIngredients<T>(items: readonly T[]): { shown: T[]; more: number } {
+/** A step's Step Ingredients as its one line names them: the first three named and how many more.
+ * A blank name is left out; with none left the line counts them instead. */
+export function collapsedStepIngredients<T extends { name: string }>(
+  items: readonly T[]
+): { shown: T[]; more: number } {
+  const named = items.filter((item) => item.name.trim() !== "");
+
   return {
-    shown: items.slice(0, STEP_INGREDIENT_NAMES_SHOWN),
-    more: Math.max(0, items.length - STEP_INGREDIENT_NAMES_SHOWN),
+    shown: named.slice(0, STEP_INGREDIENT_NAMES_SHOWN),
+    more: Math.max(0, named.length - STEP_INGREDIENT_NAMES_SHOWN),
   };
 }
 

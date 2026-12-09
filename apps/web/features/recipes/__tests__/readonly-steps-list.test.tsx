@@ -162,6 +162,32 @@ describe("Step Ingredients under steps", () => {
     expect(screen.getByRole("button", { expanded: true })).toHaveTextContent("stepIngredients: 5");
   });
 
+  it("leaves blank names out of the line, and counts the lines when every name is blank", () => {
+    const lines = ["", "salt", " "].map((ingredientName, order) => ({
+      ingredientName,
+      amount: null,
+      unit: null,
+      systemUsed: "metric",
+      order,
+    }));
+    const step = (refs: number[]) => ({
+      step: "Mix everything.",
+      systemUsed: "metric",
+      order: 0,
+      stepIngredients: refs.map((order) => ({ ingredientOrder: order, share: 1, order })),
+    });
+
+    const { unmount } = renderSteps([step([0, 1, 2])], lines);
+
+    expect(screen.getByRole("button", { expanded: false })).toHaveAccessibleName("salt");
+    unmount();
+
+    renderSteps([step([0, 2])], lines);
+    expect(screen.getByRole("button", { expanded: false })).toHaveAccessibleName(
+      "stepIngredients: 2"
+    );
+  });
+
   it("opens the line without marking the step done", () => {
     render(
       <ReadonlyStepsList
