@@ -18,10 +18,10 @@ import type {
   WorkedOutNutrition,
 } from "@norish/shared/lib/recipe-nutrition";
 import { getIngredientWords, getUnits } from "@norish/shared-server/config/server-config-loader";
+import { suppliesNutrition } from "@norish/shared/lib/nutrition-macros";
 import {
   nutritionLinesOf,
   seasoningPhrases,
-  suppliesNutrition,
   withStatedExtras,
   workOutNutrition,
 } from "@norish/shared/lib/recipe-nutrition";

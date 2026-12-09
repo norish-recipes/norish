@@ -144,6 +144,12 @@ describe("nutritionValues", () => {
     expect(extras).toEqual({ fiber: 6 });
   });
 
+  it("reads an empty stored macro as none, never NaN", () => {
+    expect(
+      nutritionValues({ calories: 200, fat: "", carbs: null, protein: "4" }, 1).values
+    ).toEqual({ calories: 200, fat: null, carbs: null, protein: 4 });
+  });
+
   it("has nothing to show for zero macros and no calories", () => {
     expect(nutritionValues({ calories: null, fat: 0, carbs: 0, protein: 0 }, 1).hasData).toBe(
       false

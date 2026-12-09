@@ -9,7 +9,11 @@ import type {
 import { EXTRA_NUTRIENT_UNITS, knownExtras } from "@norish/shared/contracts/nutrients";
 import { reconcileCookingTime } from "@norish/shared/lib/cooking-time";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
-import { macroCalorieShares } from "@norish/shared/lib/nutrition-macros";
+import {
+  macroCalorieShares,
+  storedGrams,
+  suppliesNutrition,
+} from "@norish/shared/lib/nutrition-macros";
 import { withStatedExtras } from "@norish/shared/lib/recipe-nutrition";
 import { resolveStepIngredients } from "@norish/shared/lib/step-ingredients";
 
@@ -160,20 +164,17 @@ export type NutritionFigures = {
   extrasCoverage?: Partial<Record<ExtraNutrient, number>>;
 };
 
-const grams = (value: number | string | null) =>
-  typeof value === "string" ? parseFloat(value) : value;
-
 /** The figures at `portions`; `hasData` is false when zero macros and no calories leave nothing to draw. */
 export function nutritionValues(recipe: NutritionFigures, portions: number) {
   const scale = (value: number | null) => (value != null ? value * portions : null);
 
   return {
-    hasData: recipe.calories != null || nutritionBarSegments(recipe).length > 0,
+    hasData: suppliesNutrition(recipe),
     values: {
-      calories: scale(recipe.calories),
-      fat: scale(grams(recipe.fat)),
-      carbs: scale(grams(recipe.carbs)),
-      protein: scale(grams(recipe.protein)),
+      calories: scale(storedGrams(recipe.calories)),
+      fat: scale(storedGrams(recipe.fat)),
+      carbs: scale(storedGrams(recipe.carbs)),
+      protein: scale(storedGrams(recipe.protein)),
     },
     extras: Object.fromEntries(
       Object.entries(knownExtras(recipe.nutritionExtras)).map(([key, value]) => [

@@ -76,16 +76,6 @@ export interface RecipeForNutrition {
 }
 
 /**
- * Whether a recipe stores Nutrition Information of its own: any substantive
- * value makes the group authoritative, and nothing is worked out beside it.
- */
-export function suppliesNutrition(recipe: RecipeForNutrition): boolean {
-  return [recipe.calories, recipe.fat, recipe.carbs, recipe.protein].some(
-    (value) => value !== null && value !== "" && Number.isFinite(Number(value))
-  );
-}
-
-/**
  * The lines a total is worked out from, as the reader's household reads them (`linesAsRead`): those
  * in the recipe's own measurement system, without the `#` headings, each food as it is counted
  * (`foodsToBuy`). A line read otherwise keeps its stored line's `key`; undefined while not loaded.

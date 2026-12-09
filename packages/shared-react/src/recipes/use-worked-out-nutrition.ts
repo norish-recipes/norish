@@ -3,10 +3,10 @@
 import { useQuery } from "@tanstack/react-query";
 
 import type { RecipeForNutrition, WorkedOutNutrition } from "@norish/shared/lib/recipe-nutrition";
+import { suppliesNutrition } from "@norish/shared/lib/nutrition-macros";
 import {
   nutritionLinesOf,
   seasoningPhrases,
-  suppliesNutrition,
   workOutNutrition,
 } from "@norish/shared/lib/recipe-nutrition";
 

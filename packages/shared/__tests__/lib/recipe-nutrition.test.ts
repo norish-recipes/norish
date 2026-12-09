@@ -16,6 +16,7 @@ import type {
 } from "@norish/shared/contracts/ingredient-nutrition";
 import type { NutritionGapEstimate, NutritionLine } from "@norish/shared/lib/recipe-nutrition";
 import defaultUnits from "@norish/config/units.default.json";
+import { suppliesNutrition } from "@norish/shared/lib/nutrition-macros";
 import {
   bracketedGrams,
   lineKey,
@@ -23,7 +24,6 @@ import {
   rekeyedShares,
   seasoningPhrases,
   sharesCopied,
-  suppliesNutrition,
   withStatedExtras,
   workedOutSources,
   workOutNutrition,
@@ -633,6 +633,10 @@ describe("a recipe's lines and supplied numbers", () => {
     expect(suppliesNutrition({ ...recipe, calories: 320 })).toBe(true);
     expect(suppliesNutrition({ ...recipe, fat: "12.5" })).toBe(true);
     expect(suppliesNutrition({ ...recipe, fat: "" })).toBe(false);
+  });
+
+  it("reads zero macros with no calories as nothing stored", () => {
+    expect(suppliesNutrition({ ...recipe, fat: "0", carbs: "0", protein: "0" })).toBe(false);
   });
 });
 

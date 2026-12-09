@@ -31,8 +31,9 @@ import { NO_CORRECTIONS } from "@norish/shared-server/ingredients/nutrition/ingr
 import { workOutRecipeNutrition } from "@norish/shared-server/ingredients/nutrition/recipe-nutrition";
 import { createLogger } from "@norish/shared-server/logger";
 import { foodsToBuy } from "@norish/shared/lib/line-foods";
+import { suppliesNutrition } from "@norish/shared/lib/nutrition-macros";
 import { enrichmentWriteMode } from "@norish/shared/lib/recipe-enrichment";
-import { nutritionLinesOf, suppliesNutrition } from "@norish/shared/lib/recipe-nutrition";
+import { nutritionLinesOf } from "@norish/shared/lib/recipe-nutrition";
 
 import { createWorker } from "../create-worker";
 import { handleEnrichmentJobFailure, runEnrichmentJob } from "../enrichment/worker-runner";
