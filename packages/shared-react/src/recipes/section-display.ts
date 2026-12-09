@@ -234,10 +234,8 @@ export type NutritionDetailRow = {
   shown: { value: number; unit: string; partial: boolean } | null;
 };
 
-/**
- * What the Nutrition section draws at `portions`: the bar's segments, the scaled values, the
- * Details rows, and whether Details explains the star (`marked` says the section does).
- */
+/** What Nutrition draws at `portions`: bar segments, scaled values, Details rows, and whether
+ * Details explains the star (`marked` says the section does). */
 export function nutritionDetails(recipe: NutritionFigures, portions: number, marked: boolean) {
   // The bar reads the stored macros, so portions move the grams and not the split.
   const segments = nutritionBarSegments(recipe);
