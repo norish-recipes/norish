@@ -68,3 +68,20 @@ export function arrangedSections(
     column.filter((name): name is RecipeSection => isSection(name) && !hiddenItems.includes(name))
   );
 }
+
+/** The `sectionOrder` to store after the reader rearranges: the new arrangement for `kind`, with
+ * each column's unknown names kept and the other Device Kind's lists untouched. */
+export function withArrangedSections(
+  stored: SectionOrder,
+  kind: DeviceKind,
+  arranged: readonly (readonly RecipeSection[])[]
+): SectionOrder {
+  const withUnknown = (column: string[], index: number) => [
+    ...(arranged[index] ?? []),
+    ...column.filter((name) => !isSection(name)),
+  ];
+
+  return kind === "phone"
+    ? { ...stored, list: withUnknown(stored.list, 0) }
+    : { ...stored, left: withUnknown(stored.left, 0), right: withUnknown(stored.right, 1) };
+}

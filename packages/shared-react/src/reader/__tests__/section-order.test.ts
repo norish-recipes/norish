@@ -5,7 +5,7 @@ import {
   DevicePreferencesSchema,
 } from "@norish/shared/contracts/zod/device-preferences";
 
-import { arrangedSections } from "../section-order";
+import { arrangedSections, withArrangedSections } from "../section-order";
 
 const order = (over: Partial<typeof DEFAULT_SECTION_ORDER>) => ({
   ...DEFAULT_SECTION_ORDER,
@@ -107,5 +107,38 @@ describe("arrangedSections", () => {
       DEFAULT_SECTION_ORDER
     );
     expect(DevicePreferencesSchema.parse({}).sectionOrder).toEqual(DEFAULT_SECTION_ORDER);
+  });
+});
+
+describe("withArrangedSections", () => {
+  const stored = order({
+    list: ["from-the-future", ...DEFAULT_SECTION_ORDER.list],
+    left: ["ingredients", "left-newer", "nutrition"],
+    right: ["right-newer", ...DEFAULT_SECTION_ORDER.right],
+  });
+
+  it("keeps unknown names in their desktop column and draws the new arrangement", () => {
+    const written = withArrangedSections(stored, "desktop", [
+      ["nutrition"],
+      ["ingredients", "steps", "notes", "rating", "cookbooks", "provenance", "source"],
+    ]);
+
+    expect(written.left).toContain("left-newer");
+    expect(written.right).toContain("right-newer");
+    expect(written.list).toEqual(stored.list);
+    expect(arrangedSections("desktop", written, [])).toEqual([
+      ["nutrition"],
+      ["ingredients", "steps", "notes", "rating", "cookbooks", "provenance", "source"],
+    ]);
+  });
+
+  it("keeps an unknown name in the phone list and leaves the desktop columns alone", () => {
+    const sections = [...DEFAULT_SECTION_ORDER.list].reverse();
+    const written = withArrangedSections(stored, "phone", [sections]);
+
+    expect(written.list).toContain("from-the-future");
+    expect(written.left).toEqual(stored.left);
+    expect(written.right).toEqual(stored.right);
+    expect(arrangedSections("phone", written, [])).toEqual([sections]);
   });
 });

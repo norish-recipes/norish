@@ -99,4 +99,4 @@ export {
   orderedSiteAuthTokens,
   siteAuthTokenForm,
 } from "./token-rules";
-export { arrangedSections } from "./section-order";
+export { arrangedSections, withArrangedSections } from "./section-order";
