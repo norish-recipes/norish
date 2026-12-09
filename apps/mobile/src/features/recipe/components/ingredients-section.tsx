@@ -206,6 +206,8 @@ export function IngredientsSection() {
     setChecked(next);
   };
 
+  if (rows.length === 0) return null;
+
   return (
     <IngredientIconSlots rows={rows}>
       <SectionCard
