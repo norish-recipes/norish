@@ -428,11 +428,8 @@
     "servings": "{count, plural, one {porce} few {porce} many {porce} other {porcí}}"
   },
   "cookingTime": {
-    "title": "Doba přípravy",
     "prep": "Příprava",
-    "cook": "Vaření",
-    "other": "Ostatní čas",
-    "total": "Celkem"
+    "cook": "Vaření"
   },
   "cookbooks": {
     "addCookbook": "Přidat kuchařku",

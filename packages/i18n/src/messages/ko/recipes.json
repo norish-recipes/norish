@@ -428,11 +428,8 @@
     "servings": "인분"
   },
   "cookingTime": {
-    "title": "조리 시간",
     "prep": "준비",
-    "cook": "조리",
-    "other": "기타 시간",
-    "total": "합계"
+    "cook": "조리"
   },
   "cookbooks": {
     "addCookbook": "요리책 추가",

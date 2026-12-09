@@ -428,11 +428,8 @@
     "servings": "{count, plural, one {portion} other {portioner}}"
   },
   "cookingTime": {
-    "title": "Tilberedningstid",
     "prep": "Forberedelse",
-    "cook": "Tilberedning",
-    "other": "Anden tid",
-    "total": "I alt"
+    "cook": "Tilberedning"
   },
   "cookbooks": {
     "addCookbook": "Tilføj kogebog",

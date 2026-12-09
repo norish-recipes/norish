@@ -428,11 +428,8 @@
     "servings": "{count, plural, one {حصة} two {حصتان} few {حصص} many {حصة} other {حصة}}"
   },
   "cookingTime": {
-    "title": "وقت الطبخ",
     "prep": "التحضير",
-    "cook": "الطبخ",
-    "other": "وقت آخر",
-    "total": "المجموع"
+    "cook": "الطبخ"
   },
   "cookbooks": {
     "addCookbook": "إضافة كتاب طبخ",

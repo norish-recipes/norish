@@ -428,11 +428,8 @@
     "servings": "{count, plural, one {porzione} other {porzioni}}"
   },
   "cookingTime": {
-    "title": "Tempo di cucina",
     "prep": "Preparazione",
-    "cook": "Cottura",
-    "other": "Altro tempo",
-    "total": "Totale"
+    "cook": "Cottura"
   },
   "cookbooks": {
     "addCookbook": "Aggiungi libro",

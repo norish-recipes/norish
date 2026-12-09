@@ -428,11 +428,8 @@
     "servings": "{count, plural, one {annos} other {annosta}}"
   },
   "cookingTime": {
-    "title": "Valmistusaika",
     "prep": "Valmistelu",
-    "cook": "Kypsennys",
-    "other": "Muu aika",
-    "total": "Yhteensä"
+    "cook": "Kypsennys"
   },
   "cookbooks": {
     "addCookbook": "Lisää keittokirja",

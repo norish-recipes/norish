@@ -428,11 +428,8 @@
     "servings": "{count, plural, one {portie} other {porties}}"
   },
   "cookingTime": {
-    "title": "Kooktijd",
     "prep": "Voorbereiden",
-    "cook": "Koken",
-    "other": "Overige tijd",
-    "total": "Totaal"
+    "cook": "Koken"
   },
   "cookbooks": {
     "addCookbook": "Kookboek toevoegen",

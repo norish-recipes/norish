@@ -428,11 +428,8 @@
     "servings": "{count, plural, one {порція} few {порції} many {порцій} other {порції}}"
   },
   "cookingTime": {
-    "title": "Час приготування",
     "prep": "Підготовка",
-    "cook": "Приготування",
-    "other": "Інший час",
-    "total": "Загалом"
+    "cook": "Приготування"
   },
   "cookbooks": {
     "addCookbook": "Додати кулінарну книгу",
