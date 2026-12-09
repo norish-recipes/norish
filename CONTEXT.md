@@ -123,12 +123,20 @@ A picture of a dish that AI drew rather than a camera captured, stored in the re
 _Avoid_: AI Photo (it is a photograph of nothing), Placeholder Image (it is the recipe's real primary image, not a stand-in for one)
 
 **Hidden Item**:
-Something a reader has chosen not to be shown: Recipe Provenance, Nutrition Information, a recipe's notes, its rating, favourites, the cookbooks it is in, the measurement conversion control, recipe timers, or Ingredient Icons. Hiding belongs to that reader alone and is a Device Preference — a cramped phone can hide what a desktop keeps. It suppresses the item everywhere it would appear for them, so hiding the rating takes the recipe page's stars, the Library chip and the rating filter together, while the items that exist only on the recipe page simply make it slimmer. It settles nothing about the recipe: what is stored, what may be edited and what Recipe Enrichment produces are all unchanged, and a recipe read by someone signed out shows everything. An origin flag beside a recipe's title is chrome rather than Recipe Provenance, so it stays when Recipe Provenance is hidden.
+Something a reader has chosen not to be shown: any Recipe Section, favourites, the measurement conversion control, recipe timers, or Ingredient Icons. Hiding belongs to that reader alone and is a Device Preference — a cramped phone can hide what a desktop keeps. It suppresses the item everywhere it would appear for them, so hiding the rating takes the recipe page's stars, the Library chip and the rating filter together, while the items that exist only on the recipe page simply make it slimmer. It settles nothing about the recipe: what is stored, what may be edited and what Recipe Enrichment produces are all unchanged, and a recipe read by someone signed out shows what every reader starts with. An origin flag beside a recipe's title is chrome rather than Recipe Provenance, so it stays when Recipe Provenance is hidden.
 _Avoid_: Disabled (suggests the thing stops working), Hidden Section (not every hidden item is a section), Display Preference (names where it is stored, not what it is)
 
 **Glance Bar**:
 The short row of facts a recipe leads with on a phone — its total time, its servings, and its calories — placed between the description and the first section so the whole answer to "can I cook this tonight?" arrives before any scrolling. It restates facts the sections below own rather than holding any of its own, so a Hidden Item takes its entry with it and a recipe that stores none of them has no bar at all.
 _Avoid_: Meta row (names the position, not the purpose), Quick facts
+
+**Recipe Section**:
+One block of a recipe page that a reader can place: its ingredients, steps, notes, rating, cookbooks, Nutrition Information, Recipe Provenance or source. The page's top is not a section and stays where it is: the title and summary, the primary image, the Glance Bar and the way into cook mode. A section with nothing to show for a recipe, such as steps for a recipe that has none, is not drawn at all. Cook mode has its own layout and shows no sections.
+_Avoid_: Card (a desktop drawing of a section, not the section), Block, Widget
+
+**Section Order**:
+Where a reader wants each Recipe Section on the recipe page: one list on a phone, two columns on a desktop, each column in its own order. It is a Device Preference, so a phone and a desktop are arranged apart and both phone apps share the phone's. The reader arranges it on the recipe page itself, where hiding a section is the same Hidden Item it always was. A section the reader has never placed, such as one a newer version adds, takes its default position beside its default neighbours, so a saved order never buries something new at the bottom. A signed-out reader sees the default order.
+_Avoid_: Layout (also covers what the page does not let a reader move), Card order
 
 **Other Time**:
 The part of a recipe's total time that is neither preparation nor cooking — resting, chilling, proving, marinating. It is never stored and never entered: it is what remains when a recipe's prep and cook times fall short of its total, and Norish shows it rather than quietly redrawing the total to fit. Its nature is unknown by definition, so it is named for what it is not.
