@@ -30,6 +30,9 @@ export function DevicePreferencesDraftProvider({
   return <page.Provider pageKey={pageKey}>{children}</page.Provider>;
 }
 
+/** Shares a recipe's draft between the screens below that show it (the page and its Arrange sheet). */
+export const DevicePreferencesDraftStores = page.SharedStores;
+
 /** The draft store of this page, for the panel that edits it. */
 export const useDraftStoreApi = page.usePageStoreApi;
 

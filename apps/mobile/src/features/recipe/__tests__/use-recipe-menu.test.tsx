@@ -13,15 +13,19 @@ type Item = {
   menu?: { multiselectable?: boolean; items: Item[] };
 };
 
+const held = vi.hoisted(() => ({ link: null as null | object, push: vi.fn() }));
+
 vi.mock("expo-router", () => ({
-  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push: held.push, back: vi.fn() }),
   useLocalSearchParams: () => ({}),
 }));
 vi.mock("heroui-native", () => ({ useThemeColor: (names: string[]) => names }));
 vi.mock("@/hooks/use-card-actions", () => ({ useCardActions: () => ({}) }));
 vi.mock("@/hooks/use-copy-header-item", () => ({ useCopyHeaderItem: () => [] }));
 vi.mock("@/lib/i18n/use-text", () => ({ useText: () => (id: string) => id }));
-vi.mock("@/lib/tab-routes", () => ({ recipeRoute: () => "/recipe" }));
+vi.mock("@/lib/tab-routes", () => ({
+  recipeRoute: (id: string, route: string) => `/recipe/${id}/${route}`,
+}));
 vi.mock("@norish/shared-react/reader", () => ({
   useActiveAllergies: () => ({ allergies: [] }),
   useHiddenItemVisibility: () => ({ showFavorites: false }),
@@ -33,7 +37,7 @@ vi.mock("@norish/shared-react/reader", () => ({
 vi.mock("@norish/shared-react/recipes", () => ({
   useFavoritesQuery: () => ({ isFavorite: () => false }),
   useLoadedPageRecipe: () => ({ id: "recipe-1" }),
-  usePageAbilities: () => ({ link: null }),
+  usePageAbilities: () => ({ link: held.link }),
   usePageEnrichment: () => ({
     states: new Proxy({}, { get: (_, kind) => (kind === "auto-tagging" ? "queued" : "idle") }),
     request: vi.fn(),
@@ -76,5 +80,22 @@ describe("the recipe's actions menu", () => {
         description: "recipes.enrichment.states.queued",
       })
     );
+  });
+
+  it("offers Arrange page, opening its sheet, to a recipe the reader opened by its id", () => {
+    held.link = null;
+    const arrange = menuOf()?.items.find((item) => item.label === "recipes.actions.arrangePage");
+
+    (arrange as unknown as { onPress: () => void }).onPress();
+    expect(held.push).toHaveBeenCalledWith("/recipe/recipe-1/arrange");
+  });
+
+  it("offers no Arrange page on a recipe shown from a Share Link", () => {
+    held.link = { token: "t", recipeId: null, server: "s" };
+
+    expect(menuOf()?.items.some((item) => item.label === "recipes.actions.arrangePage")).toBe(
+      false
+    );
+    held.link = null;
   });
 });

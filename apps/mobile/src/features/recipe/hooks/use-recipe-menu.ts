@@ -128,6 +128,17 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
           },
         ]
       : []),
+    // Arranging is the reader's own, so a recipe shown from a Share Link, which has defaults, has none.
+    ...(link
+      ? []
+      : [
+          {
+            type: "action" as const,
+            label: label("recipes.actions.arrangePage"),
+            icon: { type: "sfSymbol" as const, name: "arrow.up.arrow.down" as const },
+            onPress: () => router.push(recipeRoute(recipe.id, "arrange")),
+          },
+        ]),
     {
       type: "action" as const,
       label: label(keepAwake ? "recipes.actions.screenOn" : "recipes.actions.keepScreenOn"),
