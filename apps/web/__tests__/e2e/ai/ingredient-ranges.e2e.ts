@@ -313,9 +313,10 @@ test("the recipe page and a public share draw a size like a unit, in English and
     );
 
     await open(other);
+    // The row reads name first, its amount and unit at the end.
     await expect(lineOf(reader, "shrimp").locator("span.text-accent.font-bold")).toHaveText([
-      /^(cup|cups)$/,
       "large",
+      /^(cup|cups)$/,
     ]);
     await expect(lineOf(reader, "pears").locator("span.text-accent.font-bold")).toHaveText("large");
   }
