@@ -141,4 +141,79 @@ describe("withArrangedSections", () => {
     expect(written.right).toEqual(stored.right);
     expect(arrangedSections("phone", written, [])).toEqual([sections]);
   });
+
+  const sections = DEFAULT_SECTION_ORDER.list;
+  const between = order({
+    list: [
+      "ingredients",
+      "newer",
+      "steps",
+      "notes",
+      "rating",
+      "cookbooks",
+      "nutrition",
+      "provenance",
+      "source",
+    ],
+  });
+
+  it("keeps an unknown name between its stored neighbours", () => {
+    const written = withArrangedSections(between, "phone", [sections]);
+
+    expect(written.list.slice(0, 3)).toEqual(["ingredients", "newer", "steps"]);
+  });
+
+  it("moves an unknown name with the section before it", () => {
+    const moved = [
+      "steps",
+      "ingredients",
+      "notes",
+      "rating",
+      "cookbooks",
+      "nutrition",
+      "provenance",
+      "source",
+    ];
+
+    expect(withArrangedSections(between, "phone", [moved]).list.slice(0, 3)).toEqual([
+      "steps",
+      "ingredients",
+      "newer",
+    ]);
+  });
+
+  it("anchors to an earlier name when the predecessor left the column", () => {
+    const stored = order({ left: ["ingredients", "a", "nutrition", "newer"], right: ["steps"] });
+    const written = withArrangedSections(stored, "desktop", [
+      ["ingredients"],
+      ["steps", "nutrition"],
+    ]);
+
+    expect(written.left).toEqual(["ingredients", "a", "newer"]);
+  });
+
+  it("keeps a hidden section's stored position", () => {
+    const stored = order({ list: ["rating", ...sections.filter((s) => s !== "rating")] });
+    const shown = arrangedSections("phone", stored, ["rating"]);
+    const written = withArrangedSections(stored, "phone", shown);
+
+    expect(arrangedSections("phone", written, [])[0][0]).toBe("rating");
+  });
+
+  it("stores a section moved between desktop columns once", () => {
+    const written = withArrangedSections(DEFAULT_SECTION_ORDER, "desktop", [
+      ["ingredients", "nutrition", "notes"],
+      ["provenance", "steps", "rating", "cookbooks", "source"],
+    ]);
+
+    expect([...written.left, ...written.right].filter((n) => n === "notes")).toHaveLength(1);
+  });
+
+  it("is idempotent and leaves the other Device Kind alone", () => {
+    const arranged = [["nutrition"], ["steps", "ingredients"]];
+    const once = withArrangedSections(stored, "desktop", arranged);
+
+    expect(withArrangedSections(once, "desktop", arranged)).toEqual(once);
+    expect(once.list).toEqual(stored.list);
+  });
 });

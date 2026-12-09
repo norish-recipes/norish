@@ -68,19 +68,36 @@ export function arrangedSections(
   );
 }
 
-/** The `sectionOrder` to store after the reader rearranges: the new arrangement for `kind`, with
- * each column's unknown names kept and the other Device Kind's lists untouched. */
+/** The `sectionOrder` to store after the reader rearranges: the new arrangement for `kind`. A
+ * stored name it leaves unmentioned (unknown or hidden) stays after its nearest earlier stored name. */
 export function withArrangedSections(
   stored: SectionOrder,
   kind: DeviceKind,
   arranged: readonly (readonly RecipeSection[])[]
 ): SectionOrder {
-  const withUnknown = (column: string[], index: number) => [
-    ...(arranged[index] ?? []),
-    ...column.filter((name) => !isSection(name)),
-  ];
+  const mentioned = new Set<string>(arranged.flat());
+  const keepUnmentioned = (column: string[], index: number) => {
+    const result: string[] = [...(arranged[index] ?? [])];
+
+    column.forEach((name, at) => {
+      if (mentioned.has(name) || result.includes(name)) return;
+
+      const anchor = column
+        .slice(0, at)
+        .reverse()
+        .find((earlier) => result.includes(earlier));
+
+      result.splice(anchor === undefined ? 0 : result.indexOf(anchor) + 1, 0, name);
+    });
+
+    return result;
+  };
 
   return kind === "phone"
-    ? { ...stored, list: withUnknown(stored.list, 0) }
-    : { ...stored, left: withUnknown(stored.left, 0), right: withUnknown(stored.right, 1) };
+    ? { ...stored, list: keepUnmentioned(stored.list, 0) }
+    : {
+        ...stored,
+        left: keepUnmentioned(stored.left, 0),
+        right: keepUnmentioned(stored.right, 1),
+      };
 }
