@@ -2,14 +2,16 @@ import { useQuery } from "@tanstack/react-query";
 
 import { isUpdateAvailable } from "@norish/shared/lib/version";
 
-const GITHUB_TAGS_URL = "https://api.github.com/repos/norish-recipes/norish/tags";
+/** The newest published release; release-candidate tags never count. */
+const GITHUB_LATEST_RELEASE_URL =
+  "https://api.github.com/repos/norish-recipes/norish/releases/latest";
 
 /** A GitHub read, not a tRPC one: no generated key exists for it. */
 const LATEST_VERSION_KEY = ["version", "latest"] as const;
 
 async function fetchLatestVersion(): Promise<string | null> {
   try {
-    const response = await fetch(GITHUB_TAGS_URL, {
+    const response = await fetch(GITHUB_LATEST_RELEASE_URL, {
       headers: {
         Accept: "application/vnd.github+json",
       },
@@ -17,11 +19,9 @@ async function fetchLatestVersion(): Promise<string | null> {
 
     if (!response.ok) return null;
 
-    const tags = (await response.json()) as Array<{ name: string }>;
+    const release = (await response.json()) as { tag_name: string };
 
-    if (tags.length === 0) return null;
-
-    return tags[0]!.name.replace(/^v/, "");
+    return release.tag_name.replace(/^v/, "");
   } catch {
     return null;
   }
