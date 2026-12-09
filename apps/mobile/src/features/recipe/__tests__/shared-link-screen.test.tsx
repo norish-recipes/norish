@@ -4,6 +4,13 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createTestQueryClient, createTestWrapper } from "@norish/shared-react/platform/testing";
+import { useDevicePreference } from "@norish/shared-react/reader";
+import {
+  DEVICE_PREFERENCE_DEFAULTS,
+  deviceBlocks,
+} from "@norish/shared/contracts/zod/device-preferences";
+
 const TOKEN = "a".repeat(32);
 const RECIPE = "123e4567-e89b-12d3-a456-426614174000";
 const HERE = { token: TOKEN, server: "https://norish.example" };
@@ -62,14 +69,23 @@ vi.mock("@/lib/network/server-address", async () => ({
 vi.mock("@norish/shared-react/offline/react", () => ({
   useConnectivity: () => ({ isOffline: held.offline }),
 }));
-vi.mock("@norish/shared-react/trpc", () => ({
-  isNotFoundError: (error: unknown) => error === "not-found",
-}));
-vi.mock("@norish/shared-react/reader", () => ({
-  DevicePreferencesForVisit: ({ children }: { children?: ReactNode }) => (
-    <div data-testid="for-visit">{children}</div>
-  ),
-}));
+vi.mock("@norish/shared-react/trpc", () => {
+  const key = [["user", "getDevicePreferences"], { type: "query" }];
+  const trpc = {
+    user: {
+      getDevicePreferences: {
+        queryKey: () => key,
+        queryOptions: () => ({ queryKey: key, queryFn: () => Promise.reject(new Error("unread")) }),
+      },
+      setDevicePreferences: {
+        mutationKey: () => [["user", "setDevicePreferences"]],
+        mutationOptions: (options: object) => options,
+      },
+    },
+  };
+
+  return { isNotFoundError: (error: unknown) => error === "not-found", useTRPC: () => trpc };
+});
 vi.mock("@norish/shared-react/recipes", () => ({
   ShownPageRecipe: ({ link, children }: { link: unknown; children?: ReactNode }) => (
     held.shown(link),
@@ -83,11 +99,21 @@ vi.mock("@norish/shared-react/recipes", () => ({
 }));
 vi.mock("../components/screen-keep-awake", () => ({ ScreenKeepAwake: () => null }));
 vi.mock("../screens/recipe-screen", () => ({
-  RecipePage: ({ heading, shared }: { heading?: ReactNode; shared?: boolean }) => (
-    <main data-shared={shared} data-testid="recipe-page">
-      {heading}
-    </main>
-  ),
+  RecipePage: ({ heading, shared }: { heading?: ReactNode; shared?: boolean }) => {
+    const [amounts] = useDevicePreference("amountDisplay");
+    const [hidden] = useDevicePreference("hiddenItems");
+
+    return (
+      <main
+        data-amounts={amounts}
+        data-hidden={hidden.join()}
+        data-shared={shared}
+        data-testid="recipe-page"
+      >
+        {heading}
+      </main>
+    );
+  },
   RecipeSkeleton: () => <p data-testid="recipe-skeleton" />,
 }));
 
@@ -95,7 +121,28 @@ const { SharedLinkScreen: Screen } = await import("../screens/shared-link-screen
 const { default: NotFoundRoute } = await import("@/app/+not-found");
 
 const Cookbook = ({ token }: { token: string }) => <p data-testid={`cookbook-${token}`} />;
-const SharedLinkScreen = () => <Screen Cookbook={Cookbook} />;
+// The signed-in reader's own choices sit in the cache, as the app holds them.
+function SharedLinkScreen() {
+  const queryClient = createTestQueryClient();
+  const Wrapper = createTestWrapper(queryClient);
+
+  queryClient.setQueryData(
+    [["user", "getDevicePreferences"], { type: "query" }],
+    deviceBlocks({
+      phone: {
+        ...DEVICE_PREFERENCE_DEFAULTS,
+        amountDisplay: "decimal",
+        hiddenItems: ["nutrition"],
+      },
+    })
+  );
+
+  return (
+    <Wrapper>
+      <Screen Cookbook={Cookbook} />
+    </Wrapper>
+  );
+}
 
 const recipeView = { kind: "recipe", recipe: {}, copy: null };
 
@@ -127,8 +174,9 @@ describe("SharedLinkScreen", () => {
 
     expect(held.asked).toHaveBeenCalledWith(TOKEN, null);
     expect(screen.getByTestId("recipe-page").dataset.shared).toBe("true");
-    // The reader's own Hidden Items never apply to a link.
-    expect(screen.getByTestId("recipe-page").closest("[data-testid=for-visit]")).not.toBeNull();
+    // The reader's own Hidden Items and choices never apply to a link.
+    expect(screen.getByTestId("recipe-page").dataset.amounts).toBe("fraction");
+    expect(screen.getByTestId("recipe-page").dataset.hidden).toBe("");
     expect(held.shown).toHaveBeenCalledWith({
       token: TOKEN,
       recipeId: null,

@@ -2,7 +2,7 @@
 
 import type { Mutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { createContext, use, useEffect } from "react";
+import { createContext, use, useEffect, useState } from "react";
 import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type {
@@ -28,14 +28,19 @@ function withWrite(blocks: DeviceBlocks | undefined, { kind, preferences }: Writ
   return { ...base, [kind]: { ...base[kind], ...preferences } };
 }
 
-const ForVisitContext = createContext(false);
+type Visit = readonly [Partial<DevicePreferences>, (write: DevicePreferencesUpdate) => void];
+
+const ForVisitContext = createContext<Visit | null>(null);
 
 /**
- * Below it a change lasts for the visit, in the query cache, and is never read or written: a
- * shared recipe, whoever reads it. The page seeds a signed-in reader's own choices.
+ * Below it every reader starts from the defaults and a change lasts for the visit, held here and
+ * never in the reader's own cached choices or on the server: a shared recipe, whoever reads it.
  */
 export function DevicePreferencesForVisit({ children }: { children: ReactNode }) {
-  return <ForVisitContext value>{children}</ForVisitContext>;
+  const [changes, setChanges] = useState<Partial<DevicePreferences>>({});
+  const write = (next: DevicePreferencesUpdate) => setChanges((prev) => ({ ...prev, ...next }));
+
+  return <ForVisitContext value={[changes, write]}>{children}</ForVisitContext>;
 }
 
 /** The Device Kind the reader's choices apply to: a platform fact, from the adapter. */
@@ -57,13 +62,13 @@ export function useDevicePreference<K extends keyof DevicePreferences>(
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const kind = useDeviceKind();
-  const forVisit = use(ForVisitContext);
+  const visit = use(ForVisitContext);
   const mutationKey = trpc.user.setDevicePreferences.mutationKey();
 
   const { data: stored = DEVICE_PREFERENCE_DEFAULTS[key] } = useQuery({
     ...trpc.user.getDevicePreferences.queryOptions(),
     select: (blocks) => blocks[kind][key],
-    enabled: !forVisit,
+    enabled: !visit,
     // Leaf components read it on every row: the seed, the Warm Set and the writes keep it current.
     refetchOnMount: false,
   });
@@ -74,13 +79,13 @@ export function useDevicePreference<K extends keyof DevicePreferences>(
     const devicePreferences = trpc.user.getDevicePreferences.queryKey();
     const savedAt = queryClient.getQueryState(devicePreferences)?.dataUpdatedAt ?? 0;
 
-    if (savedAt > 0 && savedAt < performance.timeOrigin) {
+    if (!visit && savedAt > 0 && savedAt < performance.timeOrigin) {
       void queryClient.refetchQueries(
         { queryKey: devicePreferences, exact: true },
         { cancelRefetch: false }
       );
     }
-  }, [queryClient, trpc, stored]);
+  }, [queryClient, trpc, stored, visit]);
   // A write still on its way stays over any read that lands before it (the Warm Set's, a focus).
   const unsettled = useMutationState({
     filters: {
@@ -95,7 +100,9 @@ export function useDevicePreference<K extends keyof DevicePreferences>(
     select: (mutation: Mutation<unknown, unknown, Write>) =>
       mutation.state.variables?.preferences[key] as DevicePreferences[K],
   });
-  const value = unsettled.at(-1) ?? stored;
+  const value = visit
+    ? (visit[0][key] ?? DEVICE_PREFERENCE_DEFAULTS[key])
+    : (unsettled.at(-1) ?? stored);
 
   const { mutate } = useMutation({
     ...trpc.user.setDevicePreferences.mutationOptions({
@@ -135,11 +142,8 @@ export function useDevicePreference<K extends keyof DevicePreferences>(
         : next;
     const write: Write = { kind, preferences: { [key]: resolved } };
 
-    if (forVisit) {
-      queryClient.setQueryData(trpc.user.getDevicePreferences.queryKey(), (blocks) =>
-        withWrite(blocks, write)
-      );
-    } else mutate(write);
+    if (visit) visit[1](write.preferences);
+    else mutate(write);
   };
 
   return [value, setValue] as const;

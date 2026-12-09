@@ -81,6 +81,12 @@ function AmountProbe() {
   return <span data-testid="amount">{amount}</span>;
 }
 
+function Shows({ name, testId = name }: { name: keyof DevicePreferences; testId?: string }) {
+  const [value] = useDevicePreference(name);
+
+  return <span data-testid={testId}>{String(value)}</span>;
+}
+
 function renderProbe({
   kind = "phone",
   children,
@@ -402,6 +408,50 @@ describe("useDevicePreference", () => {
     expect(shown()).toBe("recipe:true");
     expect(server.write).not.toHaveBeenCalled();
     expect(server.read).not.toHaveBeenCalled();
+  });
+
+  it("on a shared recipe, draws the defaults over the reader's own choices", () => {
+    hydrate(
+      queryClient,
+      copyOf({ phone: { amountDisplay: "decimal", hiddenItems: ["nutrition"] } })
+    );
+    renderProbe({
+      children: (
+        <>
+          <Shows name="amountDisplay" />
+          <DevicePreferencesForVisit>
+            <Shows name="amountDisplay" testId="visit-amount" />
+            <Shows name="hiddenItems" testId="visit-hidden" />
+          </DevicePreferencesForVisit>
+        </>
+      ),
+    });
+
+    expect(screen.getByTestId("amountDisplay").textContent).toBe("decimal");
+    expect(screen.getByTestId("visit-amount").textContent).toBe("fraction");
+    expect(screen.getByTestId("visit-hidden").textContent).toBe("");
+  });
+
+  it("on a shared recipe, keeps a change out of the reader's own choices", async () => {
+    hydrate(queryClient, copyOf({ phone: { amountDisplay: "decimal" } }));
+    renderProbe({
+      children: (
+        <>
+          <Shows name="amountDisplay" />
+          <DevicePreferencesForVisit>
+            <Probe />
+          </DevicePreferencesForVisit>
+        </>
+      ),
+    });
+
+    act(() => setView("recipe"));
+    await settle();
+
+    expect(shown()).toBe("recipe:true");
+    expect(screen.getByTestId("amountDisplay").textContent).toBe("decimal");
+    expect(cached()).toEqual(blocks({ phone: { amountDisplay: "decimal" } }));
+    expect(server.write).not.toHaveBeenCalled();
   });
 
   it("signed out on a shared recipe, starts from the defaults without reading", () => {
