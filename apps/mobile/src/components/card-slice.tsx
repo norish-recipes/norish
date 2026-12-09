@@ -72,10 +72,19 @@ const sliceClass = (
 ) =>
   `overflow-hidden ${className} ${edge.top ? size.top : separated ? HAIRLINE_ROOM : ""} ${edge.bottom ? size.bottom : ""}`;
 
-/** The hairline above a slice, a view of its own laid over the clear border. */
-function Hairline({ edge, separated }: { edge: Edge; separated: boolean }) {
+/** The hairline above a slice, a view of its own over the clear border; `hidden` keeps it
+ * mounted but clear, so a lift leaves the native tree as it was. */
+function Hairline({
+  edge,
+  separated,
+  hidden = false,
+}: {
+  edge: Edge;
+  separated: boolean;
+  hidden?: boolean;
+}) {
   return !edge.top && separated ? (
-    <View className="bg-line absolute inset-x-0 -top-px h-px" />
+    <View className={`${hidden ? "bg-transparent" : "bg-line"} absolute inset-x-0 -top-px h-px`} />
   ) : null;
 }
 
@@ -125,7 +134,7 @@ export function ItemSlice({
       >
         {/* The carried pill's shadow would be clipped with it, so its row clips one level down. */}
         {carried ? <View className={`overflow-hidden ${sized.lifted}`}>{children}</View> : children}
-        {lifted ? null : <Hairline edge={edge} separated={separated} />}
+        <Hairline edge={edge} hidden={Boolean(lifted)} separated={separated} />
       </View>
     </View>
   );
