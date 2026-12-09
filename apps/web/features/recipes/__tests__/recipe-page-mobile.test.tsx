@@ -226,6 +226,7 @@ vi.mock("@heroui/react", () => ({
 
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
+  useFormatter: () => ({ list: (items: string[]) => items.join(", "), number: String }),
   useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
 }));
 

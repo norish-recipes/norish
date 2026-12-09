@@ -1,6 +1,7 @@
 "use client";
 
 import { ActionButton } from "@/components/shared/action-button";
+import { SectionFrame } from "@/features/recipes/components/read-only/section-frame";
 import { FireIcon } from "@heroicons/react/20/solid";
 import { AdjustmentsHorizontalIcon } from "@heroicons/react/24/outline";
 import { Button, Card, Skeleton } from "@heroui/react";
@@ -70,25 +71,20 @@ export function NutritionCardSkeleton() {
   const t = useTranslations("recipes.nutrition");
 
   return (
-    <Card className="rounded-2xl" data-skeleton-part="nutrition">
-      <Card.Content className="p-5">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">{t("title")}</h2>
-          <Skeleton className="h-8 w-24 rounded-full" />
+    <SectionFrame
+      action={<Skeleton className="h-8 w-24 rounded-full" />}
+      part="nutrition"
+      title={t("title")}
+    >
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-12 w-32 rounded-lg" />
+        <Skeleton className="h-2 w-full rounded-full" />
+        <Skeleton className="h-4 w-2/3 rounded-md" />
+        <div className="border-border flex min-h-11 items-center border-t text-sm font-medium">
+          {t("details")}
         </div>
-        <div className="flex items-center gap-5">
-          <Skeleton className="size-32 shrink-0 rounded-full" />
-          <div className="flex-1 space-y-3">
-            {Array.from({ length: 4 }, (_, i) => (
-              <div key={i} className="flex items-center justify-between">
-                <Skeleton className="h-4 w-16 rounded-md" />
-                <Skeleton className="h-4 w-12 rounded-md" />
-              </div>
-            ))}
-          </div>
-        </div>
-      </Card.Content>
-    </Card>
+      </div>
+    </SectionFrame>
   );
 }
 

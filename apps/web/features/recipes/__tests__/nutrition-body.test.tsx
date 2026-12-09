@@ -6,54 +6,63 @@ import "@testing-library/jest-dom";
 import { NutritionBody } from "@/features/recipes/components/read-only/readonly-nutrition";
 
 vi.mock("next-intl", () => ({
-  useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
+  useTranslations: (namespace: string) => (key: string, values?: Record<string, unknown>) =>
+    values?.shares
+      ? `${namespace}.${key}: ${values.shares}`
+      : values?.percent !== undefined
+        ? `${values.percent}% of ${values.amount}`
+        : `${namespace}.${key}`,
+  useFormatter: () => ({
+    list: (items: string[]) => items.join(", "),
+    number: (value: number) => String(value),
+  }),
 }));
 
-function arcs(container: HTMLElement): SVGCircleElement[] {
-  return Array.from(container.querySelectorAll("circle"));
-}
-
-function arcLengths(container: HTMLElement): number[] {
-  return arcs(container).map((arc) =>
-    Number.parseFloat((arc.getAttribute("stroke-dasharray") ?? "").split(" ")[0] ?? "0")
+/** Each bar segment's flex grow, which is its share of the calories in whole percent. */
+function segments(container: HTMLElement): Record<string, number> {
+  return Object.fromEntries(
+    Array.from(container.querySelectorAll<HTMLElement>("[data-testid^='nutrition-bar-']")).map(
+      (segment) => [
+        segment.dataset.testid!.replace("nutrition-bar-", ""),
+        Number.parseFloat(segment.style.flex),
+      ]
+    )
   );
 }
 
+const openDetails = () => fireEvent.click(screen.getByTestId("nutrition-details-toggle"));
+
 /**
- * The arcs are calorie contribution and the centre is the recipe's own
+ * The bar is calorie contribution and the large figure is the recipe's own
  * stored calories: the two are allowed to disagree, and a figure computed
  * from macros is never printed as the recipe's.
  */
-describe("Nutrition donut", () => {
-  it("sizes the arcs by calorie contribution, not by grams", () => {
+describe("Nutrition bar", () => {
+  it("sizes the segments by calorie contribution, not by grams, protein first", () => {
     const { container } = render(
       <NutritionBody portions={1} recipe={{ calories: 400, fat: 10, carbs: 10, protein: 10 }} />
     );
 
-    const [fat, carbs, protein] = arcLengths(container);
-
-    expect(fat).toBeCloseTo((90 / 170) * 100);
-    expect(carbs).toBeCloseTo((40 / 170) * 100);
-    expect(protein).toBeCloseTo((40 / 170) * 100);
+    // 90, 40 and 40 kcal of 170.
+    expect(segments(container)).toEqual({ protein: 24, carbs: 23, fat: 53 });
+    expect(
+      Array.from(container.querySelectorAll("[data-testid^='nutrition-bar-']")).map(
+        (segment) => segment.getAttribute("data-testid")
+      )
+    ).toEqual(["nutrition-bar-protein", "nutrition-bar-carbs", "nutrition-bar-fat"]);
   });
 
-  it("starts each arc where the arcs before it end", () => {
-    const { container } = render(
-      <NutritionBody portions={1} recipe={{ calories: 400, fat: 10, carbs: 10, protein: 10 }} />
+  it("names each share for a screen reader", () => {
+    render(
+      <NutritionBody portions={1} recipe={{ calories: 238, fat: 14, carbs: 7, protein: 21 }} />
     );
 
-    const [fat = 0, carbs = 0] = arcLengths(container);
-    const offsets = arcs(container).map((arc) =>
-      Number.parseFloat(arc.getAttribute("stroke-dashoffset") ?? "")
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "recipes.nutrition.barLabel: recipes.nutrition.protein 35%, recipes.nutrition.carbs 12%, recipes.nutrition.fat 53%"
     );
-
-    expect(offsets).toHaveLength(3);
-    expect(offsets[0]).toBeCloseTo(0);
-    expect(offsets[1]).toBeCloseTo(-fat);
-    expect(offsets[2]).toBeCloseTo(-(fat + carbs));
   });
 
-  it("puts the stored calories in the centre, not a computed figure", () => {
+  it("shows the stored calories, not a computed figure", () => {
     render(
       <NutritionBody portions={1} recipe={{ calories: 400, fat: 10, carbs: 10, protein: 10 }} />
     );
@@ -68,8 +77,8 @@ describe("Nutrition donut", () => {
       <NutritionBody portions={1} recipe={{ calories: null, fat: 10, carbs: 10, protein: 10 }} />
     );
 
-    expect(arcs(container)).toHaveLength(3);
-    expect(screen.queryByText("recipes.nutrition.calories")).not.toBeInTheDocument();
+    expect(Object.keys(segments(container))).toHaveLength(3);
+    expect(screen.queryByText("kcal")).not.toBeInTheDocument();
   });
 
   it("marks the calories with an asterisk for a total that left lines out, and only then", () => {
@@ -91,7 +100,7 @@ describe("Nutrition donut", () => {
     expect(screen.queryByTestId("nutrition-calories-mark")).not.toBeInTheDocument();
   });
 
-  it("draws no ring for a recipe with calories and no macros", () => {
+  it("draws no bar for a recipe with calories and no macros", () => {
     const { container } = render(
       <NutritionBody
         portions={1}
@@ -99,29 +108,29 @@ describe("Nutrition donut", () => {
       />
     );
 
-    expect(arcs(container)).toHaveLength(0);
+    expect(segments(container)).toEqual({});
     expect(screen.getByText("400")).toBeInTheDocument();
   });
 
-  it("draws only the arcs the recipe stores", () => {
+  it("draws only the segments the recipe stores", () => {
     const { container } = render(
       <NutritionBody portions={1} recipe={{ calories: 400, fat: 10, carbs: null, protein: 10 }} />
     );
 
-    expect(arcs(container)).toHaveLength(2);
+    expect(Object.keys(segments(container))).toEqual(["protein", "fat"]);
     expect(screen.queryByText("recipes.nutrition.carbs")).not.toBeInTheDocument();
   });
 
-  it("scales the legend with the portion control and leaves the arcs alone", () => {
+  it("scales the grams with the portion control and leaves the split alone", () => {
     const recipe = { calories: 400, fat: 10, carbs: 10, protein: 10 };
     const single = render(<NutritionBody portions={1} recipe={recipe} />);
-    const before = arcLengths(single.container);
+    const before = segments(single.container);
 
     single.unmount();
 
     const doubled = render(<NutritionBody portions={2} recipe={recipe} />);
 
-    expect(arcLengths(doubled.container)).toEqual(before);
+    expect(segments(doubled.container)).toEqual(before);
     // Two portions: 20g of each macro, 800 kcal.
     expect(screen.getAllByText("20")).toHaveLength(3);
     expect(screen.getByText("800")).toBeInTheDocument();
@@ -137,9 +146,25 @@ describe("Nutrition donut", () => {
 
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("draws what the page gives it beside the calories and at the end of the details", () => {
+    render(
+      <NutritionBody
+        badge={<span data-testid="badge" />}
+        details={<p data-testid="notes" />}
+        portions={1}
+        recipe={{ calories: 400, fat: 10, carbs: 10, protein: 10 }}
+      />
+    );
+
+    expect(screen.getByTestId("badge")).toBeInTheDocument();
+    expect(screen.queryByTestId("notes")).not.toBeInTheDocument();
+    openDetails();
+    expect(screen.getByTestId("notes")).toBeInTheDocument();
+  });
 });
 
-describe("Nutrition donut with the other nutrients", () => {
+describe("Nutrition details", () => {
   const recipe = {
     calories: 450,
     fat: 10,
@@ -148,39 +173,37 @@ describe("Nutrition donut with the other nutrients", () => {
     nutritionExtras: { saturatedFat: 3, sugars: 10, fiber: 10, sodium: 480 },
   };
 
-  it("keeps the ring to fat, carbs and protein", () => {
+  it("keeps the bar to protein, carbs and fat", () => {
     const { container } = render(<NutritionBody portions={1} recipe={recipe} />);
-    const [fat, carbs, protein] = arcLengths(container);
 
-    expect(arcs(container)).toHaveLength(3);
-    expect(fat).toBeCloseTo((90 / 210) * 100);
-    expect(carbs).toBeCloseTo((80 / 210) * 100);
-    expect(protein).toBeCloseTo((40 / 210) * 100);
+    // 40, 80 and 90 kcal of 210.
+    expect(segments(container)).toEqual({ protein: 19, carbs: 38, fat: 43 });
+  });
+
+  it("keeps everything but the calories and the bar behind Details until it is opened", () => {
+    render(<NutritionBody portions={1} recipe={recipe} />);
+    const toggle = screen.getByTestId("nutrition-details-toggle");
+
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveTextContent("recipes.nutrition.details");
+    expect(screen.queryByTestId("nutrition-sodium")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("nutrition-intake-note")).not.toBeInTheDocument();
+
+    openDetails();
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId("nutrition-fiber")).toHaveTextContent("10g");
+    expect(screen.getByTestId("nutrition-sodium")).toHaveTextContent("480mg");
   });
 
   it("lists saturates under fat and sugars under carbs", () => {
     render(<NutritionBody portions={1} recipe={recipe} />);
+    openDetails();
 
     expect(screen.getByTestId("nutrition-saturatedFat")).toHaveTextContent(
       "recipes.nutrition.saturatedFat3g"
     );
     expect(screen.getByTestId("nutrition-sugars")).toHaveTextContent("10g");
-  });
-
-  it("keeps fiber and sodium behind More nutrients until it is opened", () => {
-    render(<NutritionBody portions={1} recipe={recipe} />);
-    const toggle = screen.getByTestId("nutrition-more-toggle");
-
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).toHaveTextContent("recipes.nutrition.moreNutrients");
-    expect(screen.queryByTestId("nutrition-sodium")).not.toBeInTheDocument();
-
-    fireEvent.click(toggle);
-
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(toggle).toHaveTextContent("recipes.nutrition.fewerNutrients");
-    expect(screen.getByTestId("nutrition-fiber")).toHaveTextContent("10g");
-    expect(screen.getByTestId("nutrition-sodium")).toHaveTextContent("480mg");
   });
 
   it("stars a nutrient that not every counted line's food knew, and says why", () => {
@@ -190,6 +213,7 @@ describe("Nutrition donut with the other nutrients", () => {
         recipe={{ ...recipe, extrasCoverage: { sugars: 0.6, saturatedFat: 1 } }}
       />
     );
+    openDetails();
 
     expect(screen.getByTestId("nutrition-sugars")).toHaveTextContent("10*g");
     expect(screen.getByTestId("nutrition-saturatedFat")).not.toHaveTextContent("*");
@@ -202,6 +226,7 @@ describe("Nutrition donut with the other nutrients", () => {
     render(
       <NutritionBody marked portions={1} recipe={{ ...recipe, extrasCoverage: { sugars: 0.6 } }} />
     );
+    openDetails();
 
     expect(screen.getByTestId("nutrition-sugars")).toHaveTextContent("*");
     expect(screen.queryByTestId("nutrition-star-note")).not.toBeInTheDocument();
@@ -218,9 +243,10 @@ describe("Nutrition donut with the other nutrients", () => {
         }}
       />
     );
+    openDetails();
 
     expect(screen.queryByTestId("nutrition-saturatedFat")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("nutrition-more-toggle")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("nutrition-sodium")).not.toBeInTheDocument();
     expect(screen.queryByTestId("nutrition-star-note")).not.toBeInTheDocument();
     // A value every line knew is a real zero.
     expect(screen.getByTestId("nutrition-sugars")).toHaveTextContent("0g");
@@ -228,8 +254,7 @@ describe("Nutrition donut with the other nutrients", () => {
 
   it("shows each value's share of an adult's reference intake, and says what it is", () => {
     render(<NutritionBody portions={1} recipe={recipe} />);
-
-    fireEvent.click(screen.getByTestId("nutrition-more-toggle"));
+    openDetails();
 
     expect(screen.getByTestId("nutrition-calories-percent")).toHaveTextContent("23%");
     expect(screen.getByTestId("nutrition-fat-percent")).toHaveTextContent("14%");
@@ -246,6 +271,7 @@ describe("Nutrition donut with the other nutrients", () => {
 
   it("scales the shares with the portion control", () => {
     render(<NutritionBody portions={2} recipe={recipe} />);
+    openDetails();
 
     expect(screen.getByTestId("nutrition-calories-percent")).toHaveTextContent("45%");
     expect(screen.getByTestId("nutrition-protein-percent")).toHaveTextContent("40%");
@@ -258,17 +284,19 @@ describe("Nutrition donut with the other nutrients", () => {
         recipe={{ calories: 400, fat: null, carbs: null, protein: null }}
       />
     );
+    openDetails();
 
     expect(screen.getByTestId("nutrition-calories-percent")).toHaveTextContent("20%");
     expect(screen.getByTestId("nutrition-intake-note")).toBeInTheDocument();
   });
 
-  it("draws no sub-rows or More nutrients for a recipe that knows none of them", () => {
+  it("lists no sub-rows for a recipe that knows none of them", () => {
     render(
       <NutritionBody portions={1} recipe={{ calories: 400, fat: 10, carbs: 10, protein: 10 }} />
     );
+    openDetails();
 
     expect(screen.queryByTestId("nutrition-sugars")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("nutrition-more-toggle")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("nutrition-fiber")).not.toBeInTheDocument();
   });
 });

@@ -72,23 +72,40 @@ function renderCard() {
 
 vi.mock("@/features/recipes/components/read-only/readonly-nutrition", () => ({
   getNutritionData: () => ({ hasData: mocks.hasData, values: {} }),
-  NutritionBody: ({ recipe, marked }: { recipe: unknown; marked?: boolean }) => {
+  // The body draws the badge and, once Details is open, the card's notes; here both always show.
+  NutritionBody: ({
+    recipe,
+    marked,
+    badge,
+    details,
+  }: {
+    recipe: unknown;
+    marked?: boolean;
+    badge?: React.ReactNode;
+    details?: React.ReactNode;
+  }) => {
     mocks.shown = recipe;
     mocks.marked = marked;
 
-    return <div data-testid="nutrition-body" />;
+    return (
+      <div data-testid="nutrition-body">
+        {badge}
+        {details}
+      </div>
+    );
   },
-}));
-
-vi.mock("@/features/recipes/components/read-only/nutrition-portion-control", () => ({
-  default: () => null,
+  NutritionFrame: ({ children }: { children: React.ReactNode }) => (
+    <section>
+      <h2>title</h2>
+      {children}
+    </section>
+  ),
 }));
 
 vi.mock("@heroui/react", () => ({
-  Card: Object.assign(({ children }: { children: React.ReactNode }) => <div>{children}</div>, {
-    Content: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  }),
-  Chip: ({ children, ...props }: any) => <span {...props}>{children}</span>,
+  Chip: ({ children, ...props }: React.ComponentProps<"span">) => (
+    <span {...props}>{children}</span>
+  ),
   Separator: () => <hr />,
   Skeleton: () => <span data-testid="skeleton" />,
 }));
@@ -219,7 +236,6 @@ describe("NutritionCard", () => {
       credits: ["ciqual", "off"],
       household: true,
     };
-    const openList = () => fireEvent.click(screen.getByTestId("nutrition-left-out-toggle"));
     const listed = () =>
       screen.getAllByTestId("nutrition-left-out-line").map((line) => line.textContent);
 
@@ -251,32 +267,20 @@ describe("NutritionCard", () => {
       );
     });
 
-    it("marks the calories and says how many lines it left out, the list closed until asked", () => {
+    it("marks the calories and says how many lines it left out", () => {
       mocks.workedOut = workedOut;
 
       renderCard();
 
       expect(mocks.marked).toBe(true);
-      expect(screen.getByTestId("nutrition-left-out-toggle")).toHaveTextContent(
-        "leftOutStarred: 4"
-      );
-      expect(screen.getByTestId("nutrition-left-out-toggle")).toHaveAttribute(
-        "aria-expanded",
-        "false"
-      );
-      expect(screen.queryByTestId("nutrition-left-out")).not.toBeInTheDocument();
+      expect(screen.getByTestId("nutrition-left-out-count")).toHaveTextContent("* leftOut: 4");
     });
 
-    it("opens the list in place, each line with why it was left out", () => {
+    it("lists each left-out line with why it was left out", () => {
       mocks.workedOut = workedOut;
 
       renderCard();
-      openList();
 
-      expect(screen.getByTestId("nutrition-left-out-toggle")).toHaveAttribute(
-        "aria-expanded",
-        "true"
-      );
       expect(listed()).toEqual([
         "olive oil for fryingreasons.noAmount",
         "1 tl komijnreasons.noSpoonWeight",
@@ -289,7 +293,6 @@ describe("NutritionCard", () => {
       mocks.workedOut = workedOut;
 
       renderCard();
-      openList();
 
       expect(screen.getByText("1 tl komijn").tagName).toBe("BUTTON");
       expect(screen.getByText("olive oil for frying").tagName).toBe("SPAN");
@@ -311,7 +314,6 @@ describe("NutritionCard", () => {
       };
 
       renderCard();
-      openList();
 
       expect(listed()).toEqual([
         "olive oil for fryingestimatedByAI",
@@ -326,7 +328,7 @@ describe("NutritionCard", () => {
 
       expect(mocks.marked).toBe(false);
       expect(screen.queryByTestId("nutrition-estimated")).not.toBeInTheDocument();
-      expect(screen.queryByTestId("nutrition-left-out-toggle")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("nutrition-left-out-count")).not.toBeInTheDocument();
     });
 
     it("leaves what the recipe supplies alone", () => {
