@@ -18,12 +18,11 @@ export default function RecipeTimes({
   labelled?: boolean;
 }) {
   const t = useTranslations("recipes.detail");
-  const times = [
-    { key: "prep", icon: WrenchScrewdriverIcon, minutes: recipe.prepMinutes },
-    { key: "cook", icon: FireIcon, minutes: recipe.cookMinutes },
-    { key: "total", icon: ClockIcon, minutes: recipe.totalMinutes },
-  ] as const;
-  const stored = times.filter(({ minutes }) => minutes != null && minutes > 0);
+  const stored = [
+    { key: "prep" as const, icon: WrenchScrewdriverIcon, minutes: recipe.prepMinutes },
+    { key: "cook" as const, icon: FireIcon, minutes: recipe.cookMinutes },
+    { key: "total" as const, icon: ClockIcon, minutes: recipe.totalMinutes },
+  ].flatMap(({ minutes, ...time }) => (minutes && minutes > 0 ? [{ ...time, minutes }] : []));
 
   if (stored.length === 0) return null;
 
