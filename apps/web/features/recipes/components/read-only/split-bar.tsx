@@ -10,25 +10,34 @@ export type SplitBarSegment = {
   testId?: string;
 };
 
-/** One bar split into coloured segments, each with its name and value under it. */
+/**
+ * One bar split into coloured segments sized by weight alone, with every name and value in a
+ * row of their own beneath it; a zero weight draws no segment but keeps its label.
+ */
 export function SplitBar({ label, segments }: { label: string; segments: SplitBarSegment[] }) {
   return (
-    <div aria-label={label} className="flex gap-1" role="img">
-      {segments.map((segment) => (
-        // A narrow segment widens to fit its label, so its value never overlaps the next.
-        <div
-          key={segment.key}
-          className="flex min-w-fit flex-col gap-2"
-          data-testid={segment.testId}
-          style={{ flex: `${segment.weight} 1 0%` }}
-        >
-          <span className={`block h-2 rounded-full ${segment.colorClassName}`} />
-          <span aria-hidden className="flex items-baseline gap-1.5 pr-3 text-sm">
+    <div aria-label={label} className="flex flex-col gap-2" role="img">
+      <div className="flex gap-1">
+        {segments
+          .filter((segment) => segment.weight > 0)
+          .map((segment) => (
+            <span
+              key={segment.key}
+              className={`block h-2 rounded-full ${segment.colorClassName}`}
+              data-testid={segment.testId}
+              style={{ flex: `${segment.weight} 1 0%` }}
+            />
+          ))}
+      </div>
+      <div aria-hidden className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm">
+        {segments.map((segment) => (
+          <span key={segment.key} className="flex min-w-0 items-center gap-1.5">
+            <span className={`size-2 shrink-0 rounded-full ${segment.colorClassName}`} />
             <span className="text-muted">{segment.name}</span>
             <span className="font-semibold">{segment.value}</span>
           </span>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }

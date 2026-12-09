@@ -300,3 +300,24 @@ describe("Nutrition details", () => {
     expect(screen.queryByTestId("nutrition-fiber")).not.toBeInTheDocument();
   });
 });
+
+describe("Nutrition bar widths", () => {
+  it("draws no segment for a 0 g macro, and still lists it", () => {
+    const { container } = render(
+      <NutritionBody portions={1} recipe={{ calories: 400, fat: 0, carbs: 10, protein: 10 }} />
+    );
+
+    expect(Object.keys(segments(container))).toEqual(["protein", "carbs"]);
+    expect(screen.getByText("recipes.nutrition.fat")).toBeInTheDocument();
+  });
+
+  it("sizes a segment by its share alone, with no label inside to widen it", () => {
+    const { container } = render(
+      <NutritionBody portions={1} recipe={{ calories: 400, fat: 10, carbs: 1, protein: 10 }} />
+    );
+    const carbs = container.querySelector<HTMLElement>("[data-testid='nutrition-bar-carbs']")!;
+
+    expect(carbs).toBeEmptyDOMElement();
+    expect(carbs.className).not.toContain("min-w-fit");
+  });
+});
