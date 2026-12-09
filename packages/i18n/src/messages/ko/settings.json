@@ -155,14 +155,9 @@
         "description": "보고 싶지 않은 UI 요소를 숨깁니다",
         "placeholder": "숨긴 항목 없음",
         "options": {
-          "provenance": "유래",
-          "nutrition": "영양 정보",
-          "notes": "메모",
-          "rating": "평점",
           "favorites": "즐겨찾기",
           "conversion": "재료 단위 변환",
           "timers": "레시피 타이머",
-          "cookbooks": "요리책",
           "ingredientIcons": "재료 아이콘"
         }
       },
@@ -173,14 +168,6 @@
           "always": "항상 표시",
           "planned": "계획된 식사만 표시",
           "hidden": "숨기기"
-        }
-      },
-      "recipePageColor": {
-        "title": "레시피 페이지 색상",
-        "description": "레시피 페이지를 동적으로 물들이거나 테마 색상을 따릅니다",
-        "options": {
-          "dish": "요리 사진에서",
-          "theme": "기본 테마 색상"
         }
       },
       "unitStyle": {

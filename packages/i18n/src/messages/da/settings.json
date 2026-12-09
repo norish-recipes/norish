@@ -155,14 +155,9 @@
         "description": "Skjul elementer, du ikke vil se",
         "placeholder": "Intet skjult",
         "options": {
-          "provenance": "Oprindelse",
-          "nutrition": "Næring",
-          "notes": "Noter",
-          "rating": "Bedømmelser",
           "favorites": "Favoritter",
           "conversion": "Ingredienskonvertering",
           "timers": "Opskriftstimere",
-          "cookbooks": "Kogebøger",
           "ingredientIcons": "Ingrediensikoner"
         }
       },
@@ -173,14 +168,6 @@
           "always": "Altid synlig",
           "planned": "Kun planlagte måltider",
           "hidden": "Skjult"
-        }
-      },
-      "recipePageColor": {
-        "title": "Farve på opskriftssider",
-        "description": "Ton opskriftssiden dynamisk eller følg temaets farver",
-        "options": {
-          "dish": "Fra rettens foto",
-          "theme": "Temaets farver"
         }
       },
       "unitStyle": {

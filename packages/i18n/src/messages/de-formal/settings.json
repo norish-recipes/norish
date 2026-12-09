@@ -155,14 +155,9 @@
         "description": "Blenden Sie Elemente aus, die Sie nicht sehen möchten",
         "placeholder": "Nichts ausgeblendet",
         "options": {
-          "provenance": "Herkunft",
-          "nutrition": "Nährwerte",
-          "notes": "Notizen",
-          "rating": "Bewertungen",
           "favorites": "Favoriten",
           "conversion": "Zutatenumrechnung",
           "timers": "Rezept-Timer",
-          "cookbooks": "Kochbücher",
           "ingredientIcons": "Zutatensymbole"
         }
       },
@@ -173,14 +168,6 @@
           "always": "Immer sichtbar",
           "planned": "Nur geplante Mahlzeiten",
           "hidden": "Ausgeblendet"
-        }
-      },
-      "recipePageColor": {
-        "title": "Farbe der Rezeptseiten",
-        "description": "Rezeptseite dynamisch einfärben oder den Themenfarben folgen",
-        "options": {
-          "dish": "Aus dem Foto des Gerichts",
-          "theme": "Normale Themenfarben"
         }
       },
       "unitStyle": {

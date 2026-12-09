@@ -16,17 +16,8 @@ type PreferenceItem = Exclude<(typeof HIDDEN_ITEMS)[number], RecipeSection>;
 
 type HiddenItem = (typeof HIDDEN_ITEMS)[number];
 
-/** Sections the Arrange panel owns; native Preferences still hides them until the sheet lands. */
-export const ARRANGE_ONLY: readonly RecipeSection[] = ["ingredients", "steps", "source"];
-
-/** Timers can be switched off for the whole deployment, which leaves nothing to offer. */
-export const offeredHiddenItems = (timersEnabled: boolean): readonly HiddenItem[] =>
-  HIDDEN_ITEMS.filter(
-    (item) => !ARRANGE_ONLY.some((own) => own === item) && (timersEnabled || item !== "timers")
-  );
-
-/** The Hidden Items Preferences offers on web: the ones that are not sections, which the Arrange
- * panel owns. Timers can be switched off for the deployment, which leaves nothing to offer. */
+/** The Hidden Items Preferences offers: the ones that are not sections, which the Arrange
+ * page owns. Timers can be switched off for the deployment, which leaves nothing to offer. */
 export const offeredPreferenceItems = (timersEnabled: boolean): readonly PreferenceItem[] =>
   HIDDEN_ITEMS.filter(
     (item): item is PreferenceItem =>

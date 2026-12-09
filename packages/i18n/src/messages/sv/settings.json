@@ -155,14 +155,9 @@
         "description": "Dölj de delar av gränssnittet du inte vill se",
         "placeholder": "Inget dolt",
         "options": {
-          "provenance": "Ursprung",
-          "nutrition": "Näringsvärden",
-          "notes": "Anteckningar",
-          "rating": "Betyg",
           "favorites": "Favoriter",
           "conversion": "Omvandling av ingredienser",
           "timers": "Recepttimrar",
-          "cookbooks": "Kokböcker",
           "ingredientIcons": "Ingrediensikoner"
         }
       },
@@ -173,14 +168,6 @@
           "always": "Alltid synlig",
           "planned": "Endast planerade måltider",
           "hidden": "Dold"
-        }
-      },
-      "recipePageColor": {
-        "title": "Receptsidans färg",
-        "description": "Välj om receptsidan ska färgas efter bilden eller följa temats färger",
-        "options": {
-          "dish": "Från bilden av rätten",
-          "theme": "Temats vanliga färger"
         }
       },
       "unitStyle": {
