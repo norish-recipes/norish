@@ -43,7 +43,7 @@ type StepIngredientsLineContentProps = Omit<StepIngredientsLineProps, "units"> &
   formatUnitOnly: (unit: string | null | undefined, amount?: number | null | undefined) => string;
 };
 
-type StepItem = ReturnType<typeof stepIngredientItems>[number];
+type StepItem = ReturnType<typeof stepIngredientItems<IngredientLike>>[number];
 
 /** The collapsed line's stacked icons; nothing at all when no food shows one, so the names start
  * at the line's edge. */
