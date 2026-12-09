@@ -3,13 +3,12 @@
 import type { ReactNode } from "react";
 import { AuthLanguageSelector } from "@/components/shared/auth-language-selector";
 import { OpenInApp } from "@/components/shared/open-in-app";
+import { RecipeSection } from "@/features/recipes/components/page/recipe-sections";
 import { ReadonlyRecipeMedia } from "@/features/recipes/components/read-only/readonly-recipe-sections";
 import RecipeHeaderMobile from "@/features/recipes/components/read-only/recipe-header-mobile";
 import { MOBILE_RECIPE_MEDIA_HEIGHT_STYLE } from "@/features/recipes/lib/recipe-layout-constants";
 import { useSharedRecipe, useShareServings } from "@/features/recipes/lib/share-page-store";
 import { sharedPageSections } from "@/features/recipes/lib/shared-page-sections";
-
-import { SharedRecipeSection } from "./shared-recipe-section";
 
 /**
  * The share page's phone layout, deliberately the app's own (ticket 12): the
@@ -66,7 +65,7 @@ export function SharedRecipePageMobile({
         <ShareRecipeHeader />
 
         {sections.map((name) => (
-          <SharedRecipeSection key={name} layout="mobile" name={name} />
+          <RecipeSection shared key={name} layout="phone" name={name} />
         ))}
 
         {actions}

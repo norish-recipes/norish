@@ -142,7 +142,7 @@ export default function RecipePageMobile({
         <PageRecipeHeader showCalories={showNutrition} />
 
         {sections.map((name) => (
-          <RecipeSection key={name} layout="mobile" name={name} />
+          <RecipeSection key={name} layout="phone" name={name} />
         ))}
       </div>
 

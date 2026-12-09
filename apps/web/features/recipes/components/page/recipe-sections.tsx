@@ -1,10 +1,20 @@
 "use client";
 
 import { AmountDisplayToggle, SourceCard } from "@/features/recipes/components/read-only";
+import { ReadonlyNutritionCard } from "@/features/recipes/components/read-only/readonly-nutrition";
+import {
+  IngredientsCard,
+  NotesTextCard,
+  StepsCard,
+} from "@/features/recipes/components/read-only/section-cards";
+import { useSharedRecipe } from "@/features/recipes/lib/share-page-store";
 import { Card } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import type { RecipeSection as RecipeSectionName } from "@norish/shared/contracts/zod/device-preferences";
+import type {
+  DeviceKind,
+  RecipeSection as RecipeSectionName,
+} from "@norish/shared/contracts/zod/device-preferences";
 import { useRights } from "@norish/shared-react/reader";
 import {
   useLoadedPageRecipe,
@@ -13,6 +23,9 @@ import {
 } from "@norish/shared-react/recipes";
 import StarRating from "@norish/ui/star-rating";
 
+import { ShareRecipeControls } from "../share/share-recipe-controls";
+import { ShareRecipeIngredients } from "../share/share-recipe-ingredients";
+import { ShareRecipeSteps } from "../share/share-recipe-steps";
 import AddToGroceries from "./add-to-groceries-button";
 import CookbooksCard from "./cookbooks-card";
 import IngredientsList from "./ingredient-list";
@@ -24,130 +37,128 @@ import ServingsControl from "./servings-control";
 import StepsList from "./steps-list";
 import SystemConvertMenu from "./system-convert-menu";
 
-export type SectionLayout = "desktop" | "mobile";
-
-/** The one place a Recipe Section name becomes its component. A section with nothing to show
- * renders null, so it leaves no card, heading or gap. */
+/** The app's page and a share link draw their sections here. A section with nothing to show renders
+ * null, so it leaves no card, heading or gap; `shared` is the signed-out link, which has no rating,
+ * cookbooks or provenance and reads the shared recipe rather than a loaded one. */
 export function RecipeSection({
   name,
   layout,
+  shared = false,
 }: {
   name: RecipeSectionName;
-  layout: SectionLayout;
+  layout: DeviceKind;
+  shared?: boolean;
 }) {
   switch (name) {
     case "ingredients":
-      return layout === "desktop" ? <DesktopIngredients /> : <MobileIngredients />;
+      return shared ? (
+        <SharedIngredientsCard layout={layout} />
+      ) : (
+        <PageIngredientsCard layout={layout} />
+      );
     case "steps":
-      return layout === "desktop" ? <DesktopSteps /> : <MobileSteps />;
+      return shared ? <SharedStepsCard layout={layout} /> : <PageStepsCard layout={layout} />;
     case "notes":
-      return <NotesCard />;
+      return shared ? <SharedNotesCard /> : <NotesCard />;
     case "rating":
-      return <RatingCard />;
+      return shared ? null : <PageRatingCard />;
     case "cookbooks":
-      return <Cookbooks />;
+      return shared ? null : <PageCookbooksCard />;
     case "nutrition":
-      return <NutritionCard />;
+      return shared ? <SharedNutritionCard /> : <NutritionCard />;
     case "provenance":
-      return <ProvenanceCard />;
+      return shared ? null : <ProvenanceCard />;
     case "source":
-      return <Source />;
+      return shared ? <SharedSourceCard /> : <PageSourceCard />;
   }
 }
 
-function DesktopIngredients() {
+function PageIngredientsCard({ layout }: { layout: DeviceKind }) {
   const recipe = useLoadedPageRecipe();
-  const t = useTranslations("recipes.detail");
+  const desktop = layout === "desktop";
 
   if (recipe.recipeIngredients.length === 0) return null;
 
   return (
-    <Card className="rounded-2xl">
-      <Card.Content className="space-y-4 p-6">
-        <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-center">
-          <h2 className="text-lg font-semibold">{t("ingredients")}</h2>
-          <div className="flex flex-wrap items-center gap-2">
+    <IngredientsCard
+      // The stepper scales what is under it and the options act on it, so both sit on the list.
+      controls={
+        desktop ? (
+          <>
             <AmountDisplayToggle />
             {recipe.servings > 0 && <ServingsControl />}
             {recipe.systemUsed && <SystemConvertMenu />}
-          </div>
-        </div>
-
+          </>
+        ) : (
+          <>
+            {recipe.servings ? <ServingsControl /> : null}
+            <IngredientsOptionsMenu />
+          </>
+        )
+      }
+      layout={layout}
+    >
+      {/* The rows' highlight reaches into the card's padding, so they start where the heading does. */}
+      <div className={desktop ? undefined : "-mx-3"}>
         <IngredientsList />
+      </div>
 
-        <AddToGroceries recipeId={recipe.id} />
-      </Card.Content>
-    </Card>
+      <AddToGroceries recipeId={recipe.id} />
+    </IngredientsCard>
   );
 }
 
-function MobileIngredients() {
-  const recipe = useLoadedPageRecipe();
-  const t = useTranslations("recipes.detail");
+function SharedIngredientsCard({ layout }: { layout: DeviceKind }) {
+  const recipe = useSharedRecipe();
 
   if (recipe.recipeIngredients.length === 0) return null;
 
   return (
-    <Card className="rounded-2xl">
-      <Card.Content className="space-y-4 p-5">
-        {/* The stepper scales what is under it and the options act on it, so both sit on the list. */}
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">{t("ingredients")}</h2>
-          <div className="flex shrink-0 items-center gap-1">
-            {recipe.servings ? <ServingsControl /> : null}
-            <IngredientsOptionsMenu />
-          </div>
-        </div>
-
-        {/* The rows' highlight reaches into the card's padding, so they start where the heading does. */}
-        <div className="-mx-3">
-          <IngredientsList />
-        </div>
-
-        <AddToGroceries recipeId={recipe.id} />
-      </Card.Content>
-    </Card>
+    <IngredientsCard controls={<ShareRecipeControls />} layout={layout}>
+      <ShareRecipeIngredients />
+    </IngredientsCard>
   );
 }
 
-function DesktopSteps() {
+function PageStepsCard({ layout }: { layout: DeviceKind }) {
   const recipe = useLoadedPageRecipe();
-  const t = useTranslations("recipes.detail");
 
   if (!recipe.steps?.length) return null;
 
   return (
-    <Card className="rounded-2xl">
-      <Card.Header className="flex-row items-center justify-between px-6 pt-6 text-left">
-        <h2 className="text-lg font-semibold">{t("steps")}</h2>
-      </Card.Header>
-      <Card.Content className="px-3 pt-2 pb-4 text-left">
-        <StepsList />
-      </Card.Content>
-    </Card>
+    <StepsCard layout={layout}>
+      <StepsList />
+    </StepsCard>
   );
 }
 
-function MobileSteps() {
-  const recipe = useLoadedPageRecipe();
-  const t = useTranslations("recipes.detail");
+function SharedStepsCard({ layout }: { layout: DeviceKind }) {
+  const recipe = useSharedRecipe();
 
-  if (!recipe.steps?.length) return null;
+  if (recipe.steps.length === 0) return null;
 
   return (
-    <Card className="rounded-2xl">
-      <Card.Content className="space-y-4 p-5 text-left">
-        <h2 className="text-lg font-semibold">{t("steps")}</h2>
-        {/* As the ingredients: the step numbers line up with the heading. */}
-        <div className="-mx-3">
-          <StepsList />
-        </div>
-      </Card.Content>
-    </Card>
+    <StepsCard layout={layout}>
+      <ShareRecipeSteps />
+    </StepsCard>
   );
 }
 
-function RatingCard() {
+function SharedNotesCard() {
+  const { notes } = useSharedRecipe();
+
+  return notes ? <NotesTextCard notes={notes} /> : null;
+}
+
+function SharedNutritionCard() {
+  return <ReadonlyNutritionCard recipe={useSharedRecipe()} />;
+}
+
+function SharedSourceCard() {
+  return <SourceCard recipe={useSharedRecipe()} />;
+}
+
+function PageRatingCard() {
   const recipe = useLoadedPageRecipe();
   const { canUse } = useRights().of(recipe);
   const { userRating, averageRating, isLoading } = useRatingQuery(recipe.id);
@@ -171,12 +182,12 @@ function RatingCard() {
   );
 }
 
-function Cookbooks() {
+function PageCookbooksCard() {
   const { canUse } = useRights().of(useLoadedPageRecipe());
 
   return canUse ? <CookbooksCard /> : null;
 }
 
-function Source() {
+function PageSourceCard() {
   return <SourceCard recipe={useLoadedPageRecipe()} />;
 }

@@ -1,8 +1,6 @@
 "use client";
 
-import { ReadonlyRecipeNotes } from "@/features/recipes/components/read-only";
-import { Card } from "@heroui/react";
-import { useTranslations } from "next-intl";
+import { NotesTextCard } from "@/features/recipes/components/read-only/section-cards";
 
 import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import { usePageRecipe } from "@norish/shared-react/recipes";
@@ -24,19 +22,9 @@ export function useNotesSectionVisible(): boolean {
 /** The notes card, on both recipe pages. */
 export default function NotesCard() {
   const recipe = usePageRecipe();
-  const t = useTranslations("recipes.detail");
   const isVisible = useNotesSectionVisible();
 
   if (!recipe?.notes || !isVisible) return null;
 
-  return (
-    <Card className="rounded-2xl">
-      <Card.Header className="flex-row items-center justify-between px-6 pt-6 text-left">
-        <h2 className="text-lg font-semibold">{t("notes")}</h2>
-      </Card.Header>
-      <Card.Content className="p-6 pt-0">
-        <ReadonlyRecipeNotes notes={recipe.notes} />
-      </Card.Content>
-    </Card>
-  );
+  return <NotesTextCard notes={recipe.notes} />;
 }
