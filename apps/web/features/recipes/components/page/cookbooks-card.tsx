@@ -4,8 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { CookbookIconSolid } from "@/components/cookbooks/cookbook-icon";
 import MiniCookbooks from "@/components/Panel/consumers/mini-cookbooks";
+import { SectionFrame } from "@/features/recipes/components/read-only/section-frame";
 import { withOrigin } from "@/lib/back-destination";
-import { Button, Card, Chip } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import { useHiddenItemVisibility } from "@norish/shared-react/reader";
@@ -35,9 +36,8 @@ export default function CookbooksCard() {
 
   return (
     <>
-      <Card className="rounded-2xl" data-testid="cookbooks-card">
-        <Card.Header className="flex-row items-center justify-between px-6 pt-6 text-left">
-          <h2 className="text-lg font-semibold">{t("cardTitle")}</h2>
+      <SectionFrame
+        action={
           <Button
             className="rounded-full"
             data-testid="file-into-cookbook"
@@ -48,27 +48,28 @@ export default function CookbooksCard() {
             <CookbookIconSolid className="size-4" />
             {t("manage")}
           </Button>
-        </Card.Header>
-        <Card.Content className="p-6 pt-0">
-          <div className="flex flex-wrap gap-2">
-            {cookbooks.map((cookbook) => (
-              <Link
-                key={cookbook.id}
-                href={withOrigin(`/cookbooks/${cookbook.id}`, `/recipes/${recipe.id}`)}
+        }
+        testId="cookbooks-card"
+        title={t("cardTitle")}
+      >
+        <div className="flex flex-wrap gap-2">
+          {cookbooks.map((cookbook) => (
+            <Link
+              key={cookbook.id}
+              href={withOrigin(`/cookbooks/${cookbook.id}`, `/recipes/${recipe.id}`)}
+            >
+              <Chip
+                className="cursor-pointer rounded-full px-3"
+                data-cookbook-chip={cookbook.title}
+                size="lg"
+                variant="tertiary"
               >
-                <Chip
-                  className="cursor-pointer rounded-full px-3"
-                  data-cookbook-chip={cookbook.title}
-                  size="md"
-                  variant="tertiary"
-                >
-                  <Chip.Label>{cookbook.title}</Chip.Label>
-                </Chip>
-              </Link>
-            ))}
-          </div>
-        </Card.Content>
-      </Card>
+                <Chip.Label>{cookbook.title}</Chip.Label>
+              </Chip>
+            </Link>
+          ))}
+        </div>
+      </SectionFrame>
 
       <MiniCookbooks open={panelOpen} recipeIds={[recipe.id]} onOpenChange={setPanelOpen} />
     </>
