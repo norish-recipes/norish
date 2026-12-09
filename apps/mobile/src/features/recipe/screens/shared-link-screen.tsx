@@ -13,6 +13,7 @@ import { useIntl } from "react-intl";
 import type { PublicCookbookViewDTO } from "@norish/shared/contracts";
 import type { PlanPlace } from "@norish/shared/contracts/zod";
 import { useConnectivity } from "@norish/shared-react/offline/react";
+import { DevicePreferencesForVisit } from "@norish/shared-react/reader";
 import { ShownPageRecipe } from "@norish/shared-react/recipes";
 import { isNotFoundError } from "@norish/shared-react/trpc";
 
@@ -128,15 +129,18 @@ function SharedLinkView({ Cookbook }: { Cookbook: SharedCookbook }) {
     return <Cookbook key={key} cookbook={view.cookbook} id={key} token={link.token} />;
   }
 
+  // The reader's own Hidden Items and page choices never apply to a link, as on the web's.
   return (
-    <ShownPageRecipe id={key} link={link} view={view.recipe}>
-      <ScreenKeepAwake />
-      <RecipePage
-        key={key}
-        shared
-        heading={view.kind === "plannedRecipe" ? <PlannedFor place={view.place} /> : undefined}
-      />
-    </ShownPageRecipe>
+    <DevicePreferencesForVisit>
+      <ShownPageRecipe id={key} link={link} view={view.recipe}>
+        <ScreenKeepAwake />
+        <RecipePage
+          key={key}
+          shared
+          heading={view.kind === "plannedRecipe" ? <PlannedFor place={view.place} /> : undefined}
+        />
+      </ShownPageRecipe>
+    </DevicePreferencesForVisit>
   );
 }
 

@@ -65,6 +65,11 @@ vi.mock("@norish/shared-react/offline/react", () => ({
 vi.mock("@norish/shared-react/trpc", () => ({
   isNotFoundError: (error: unknown) => error === "not-found",
 }));
+vi.mock("@norish/shared-react/reader", () => ({
+  DevicePreferencesForVisit: ({ children }: { children?: ReactNode }) => (
+    <div data-testid="for-visit">{children}</div>
+  ),
+}));
 vi.mock("@norish/shared-react/recipes", () => ({
   ShownPageRecipe: ({ link, children }: { link: unknown; children?: ReactNode }) => (
     held.shown(link),
@@ -122,6 +127,8 @@ describe("SharedLinkScreen", () => {
 
     expect(held.asked).toHaveBeenCalledWith(TOKEN, null);
     expect(screen.getByTestId("recipe-page").dataset.shared).toBe("true");
+    // The reader's own Hidden Items never apply to a link.
+    expect(screen.getByTestId("recipe-page").closest("[data-testid=for-visit]")).not.toBeNull();
     expect(held.shown).toHaveBeenCalledWith({
       token: TOKEN,
       recipeId: null,
