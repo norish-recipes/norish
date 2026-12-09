@@ -140,10 +140,6 @@ vi.mock("@/features/recipes/components/page/system-convert-menu", () => ({
 vi.mock("@/features/recipes/components/page/wake-lock-toggle", () => ({
   default: () => <div>wake-lock-toggle</div>,
 }));
-vi.mock("@/features/recipes/components/read-only/author-chip", () => ({
-  default: () => <div>author-chip</div>,
-}));
-
 function renderOnPage(ui: React.ReactElement, recipe: object = stubRecipe) {
   return render(ui, { wrapper: onRecipePage({ ...recipe, id: "r1" }).wrapper });
 }

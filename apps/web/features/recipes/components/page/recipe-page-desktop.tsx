@@ -5,7 +5,6 @@ import DoubleTapContainer from "@/components/shared/double-tap-container";
 import HeartButton from "@/components/shared/heart-button";
 import { SharedFromChip } from "@/components/shared/household-mark";
 import {
-  AuthorChip,
   ReadonlyRecipeMedia,
   ReadonlyRecipeSummary,
 } from "@/features/recipes/components/read-only";
@@ -100,15 +99,6 @@ export default function RecipePageDesktop({
               className="h-[clamp(360px,42vw,520px)] rounded-2xl"
               mediaClassName="min-h-0"
               recipe={recipe}
-              topLeftContent={
-                recipe.author ? (
-                  <AuthorChip
-                    image={recipe.author.image}
-                    name={recipe.author.name}
-                    userId={recipe.author.id}
-                  />
-                ) : null
-              }
               topRightContent={
                 sharedFrom ? (
                   <SharedFromChip household={sharedFrom} />

@@ -47,7 +47,6 @@ export function SharedRecipePageMobile({
           expandControlSlot="topLeft"
           recipe={recipe}
           rounded={false}
-          showAuthorFallback={false}
           topRightContent={
             <div className="flex items-center gap-2">
               <OpenInApp />

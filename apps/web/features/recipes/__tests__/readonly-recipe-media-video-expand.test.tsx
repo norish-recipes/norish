@@ -24,9 +24,6 @@ import { RECIPE_HERO_CHROME_BUTTON_CLASS } from "@/features/recipes/lib/recipe-l
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
-vi.mock("@/features/recipes/components/read-only/author-chip", () => ({
-  default: () => <div data-testid="author-chip" />,
-}));
 vi.mock("@/components/recipes/origin-flag", () => ({
   default: () => <span />,
 }));

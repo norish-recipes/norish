@@ -88,7 +88,6 @@ export default function RecipePageMobile({
             expandControlSlot="topLeft"
             recipe={recipe}
             rounded={false}
-            showAuthorFallback={false}
             topLeftContent={
               <BackLink
                 aria-label={back.label}

@@ -17,7 +17,6 @@ import {
   sortTagsWithAllergyPriority,
 } from "@norish/shared/lib/helpers";
 
-import AuthorChip from "./author-chip";
 import RecipeTimes from "./recipe-times";
 
 type RecipeTagLike = { name: string };
@@ -54,18 +53,11 @@ type ReadonlyRecipeSummaryProps = {
 };
 
 type ReadonlyRecipeMediaProps = {
-  recipe: RecipeMediaLike & {
-    author?: { id?: string; name?: string | null; image?: string | null } | null;
-  };
+  recipe: RecipeMediaLike;
   aspectRatio?: "video" | "square" | "4/3";
   className?: string;
   mediaClassName?: string;
   rounded?: boolean;
-  /**
-   * The author chip drawn on the photo when nothing else claims the top-left
-   * slot. Off where the header underneath already names the author.
-   */
-  showAuthorFallback?: boolean;
   /**
    * Carried by every control floating on the photo, so a page that has to
    * clear a status bar moves the whole row by one amount rather than each
@@ -104,7 +96,6 @@ export function ReadonlyRecipeMedia({
   className = "",
   mediaClassName = "",
   rounded = false,
-  showAuthorFallback = true,
   chromeClassName = "",
   expandControlSlot,
   topLeftContent,
@@ -135,14 +126,7 @@ export function ReadonlyRecipeMedia({
         <ArrowsPointingOutIcon />
       </Button>
     ) : null;
-  // The author chip claims the same corner when the page leaves it empty, so
-  // the left slot is one row rather than two blocks pinned on top of each
-  // other.
-  const leadingContent =
-    topLeftContent ??
-    (showAuthorFallback && recipe.author ? (
-      <AuthorChip image={recipe.author.image} name={recipe.author.name} userId={recipe.author.id} />
-    ) : null);
+  const leadingContent = topLeftContent;
   const leftExpandControl = expandControlSlot === "topLeft" ? expandVideoButton : null;
   const rightExpandControl = expandControlSlot === "topRight" ? expandVideoButton : null;
   const topLeftRow =

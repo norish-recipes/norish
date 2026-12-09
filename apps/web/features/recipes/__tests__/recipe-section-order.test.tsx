@@ -48,8 +48,9 @@ vi.mock("@/features/recipes/components/page/cooking-mode/cooking-mode", () => ({
   default: () => null,
 }));
 vi.mock("@/features/recipes/components/read-only", () => ({
-  AuthorChip: () => null,
-  ReadonlyRecipeMedia: () => <div data-testid="media" />,
+  ReadonlyRecipeMedia: ({ topLeftContent }: { topLeftContent?: React.ReactNode }) => (
+    <div data-testid="media">{topLeftContent}</div>
+  ),
   ReadonlyRecipeSummary: () => <div data-testid="summary" />,
 }));
 vi.mock("@/components/shared/double-tap-container", () => ({
@@ -93,6 +94,15 @@ describe("RecipePageDesktop Section Order", () => {
       ["ingredients", "nutrition"],
       ["provenance", "notes", "steps", "rating", "cookbooks", "source"],
     ]);
+  });
+
+  it("leaves the author to the Source section, not the photo", () => {
+    render(<RecipePageDesktop libraryType="all" onPrint={() => {}} />, {
+      wrapper: onRecipePage({ ...recipe, author: { id: "u1", name: "Maria", image: null } })
+        .wrapper,
+    });
+
+    expect(screen.getByTestId("media")).toBeEmptyDOMElement();
   });
 
   it("draws a saved order, a section moved between columns, and a hidden one left out", () => {

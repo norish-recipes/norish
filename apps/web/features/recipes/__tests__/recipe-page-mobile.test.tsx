@@ -149,9 +149,6 @@ const recipeCookbooks = vi.hoisted(() => ({
   current: [{ id: "cookbook-1", title: "Weeknights" }] as { id: string; title: string }[],
 }));
 
-vi.mock("@/features/recipes/components/read-only/author-chip", () => ({
-  default: () => <div data-testid="author-chip" />,
-}));
 vi.mock("@/features/recipes/components/read-only/nutrition-portion-control", () => ({
   default: () => <div data-testid="nutrition-portion-control" />,
 }));
