@@ -10,6 +10,15 @@ Choose **Add Recipe**, or **Edit** in a recipe's menu. Enter one ingredient per
 line, such as `200 g spaghetti` or `1–2 tbsp olive oil`. A size such as `large` or `small` stays in the ingredient name and is highlighted like a unit on the recipe page. Ranges scale and convert with the recipe. Add to Groceries uses the upper amount. Enter one step per row and drag to reorder.
 Add photos to the recipe or to a step.
 
+## Arrange the recipe page
+
+Open a recipe's **⋯** menu and choose **Arrange page**. Drag sections to reorder them and use the switches to show or hide them. Choose **Dish** or **Theme** for the recipe page color, then select **Save**. Closing without saving discards your changes. **Reset to default** restores the section order and shows every section.
+
+![Arrange page panel with two columns on web](/img/screenshots/recipe-arrange-web.png)
+![Arrange page sheet with a section list on iPhone](/img/screenshots/recipe-arrange-iphone.png)
+
+Your phone and desktop layouts are saved separately. The phone browser and iPhone app share the phone layout. Shared links use the default order.
+
 ## Search the Library
 
 Library search offers Completions below the field and grey text after what you type. Click a Completion or press the forward arrow (→, or ← in right-to-left languages) at the end of the text to fill it. Tab moves focus, and Enter searches what you typed. Library search offers no Completions offline.
