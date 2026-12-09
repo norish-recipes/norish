@@ -2,6 +2,7 @@ export {
   HIDDEN_ITEMS,
   hiddenItemVisibility,
   offeredHiddenItems,
+  offeredPreferenceItems,
   partitionHiddenItems,
   withoutHiddenFilters,
   type HiddenItemVisibility,

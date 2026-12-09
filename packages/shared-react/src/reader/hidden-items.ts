@@ -12,15 +12,25 @@ export const HIDDEN_ITEMS = [
   "ingredientIcons",
 ] as const;
 
+type PreferenceItem = Exclude<(typeof HIDDEN_ITEMS)[number], RecipeSection>;
+
 type HiddenItem = (typeof HIDDEN_ITEMS)[number];
 
-/** Sections the Arrange panel will own; the Preferences lists don't offer them yet. */
+/** Sections the Arrange panel owns; native Preferences still hides them until the sheet lands. */
 export const ARRANGE_ONLY: readonly RecipeSection[] = ["ingredients", "steps", "source"];
 
 /** Timers can be switched off for the whole deployment, which leaves nothing to offer. */
 export const offeredHiddenItems = (timersEnabled: boolean): readonly HiddenItem[] =>
   HIDDEN_ITEMS.filter(
     (item) => !ARRANGE_ONLY.some((own) => own === item) && (timersEnabled || item !== "timers")
+  );
+
+/** The Hidden Items Preferences offers on web: the ones that are not sections, which the Arrange
+ * panel owns. Timers can be switched off for the deployment, which leaves nothing to offer. */
+export const offeredPreferenceItems = (timersEnabled: boolean): readonly PreferenceItem[] =>
+  HIDDEN_ITEMS.filter(
+    (item): item is PreferenceItem =>
+      !RECIPE_SECTIONS.some((section) => section === item) && (timersEnabled || item !== "timers")
   );
 
 /** `selected` is what a control ticks, in contract order; `carried` is a stored name it can't offer

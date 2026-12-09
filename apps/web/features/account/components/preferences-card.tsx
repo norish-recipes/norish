@@ -11,7 +11,7 @@ import { useTranslations } from "next-intl";
 import { useLocaleConfigQuery, useTimersEnabledQuery } from "@norish/shared-react/config";
 import {
   measurementChoices,
-  offeredHiddenItems,
+  offeredPreferenceItems,
   partitionHiddenItems,
   shownMeasurement,
   useDeviceKind,
@@ -21,7 +21,6 @@ import {
   useProfileQuery,
 } from "@norish/shared-react/reader";
 import {
-  RECIPE_PAGE_COLORS,
   TODAY_SECTION_VISIBILITIES,
   UNIT_STYLES,
 } from "@norish/shared/contracts/zod/device-preferences";
@@ -45,7 +44,6 @@ export default function PreferencesCard() {
   const [todaySectionVisibility, setTodaySectionVisibility] =
     useDevicePreference("todaySectionVisibility");
   const [hiddenItems, setHiddenItems] = useDevicePreference("hiddenItems");
-  const [recipePageColor, setRecipePageColor] = useDevicePreference("recipePageColor");
   const [unitStyle, setUnitStyle] = useDevicePreference("unitStyle");
   const deviceKind = useDeviceKind();
 
@@ -54,7 +52,7 @@ export default function PreferencesCard() {
     ? currentLocale
     : undefined;
 
-  const offeredHidden = offeredHiddenItems(globalEnabled);
+  const offeredHidden = offeredPreferenceItems(globalEnabled);
   const measurementSystem = getMeasurementSystemPreference(user);
 
   const { selected: selectedHidden, carried } = partitionHiddenItems(hiddenItems, offeredHidden);
@@ -177,17 +175,6 @@ export default function PreferencesCard() {
         />
       </SettingRow>
 
-      {/* A choice between two colourings, not a Hidden Item: nothing is
-            hidden and the page is no slimmer for it (ADR-0023). */}
-      <SettingRow description={t("recipePageColor.description")} title={t("recipePageColor.title")}>
-        <ChoiceSelect
-          label={t("recipePageColor.title")}
-          optionLabel={(option) => t(`recipePageColor.options.${option}`)}
-          options={RECIPE_PAGE_COLORS}
-          value={recipePageColor}
-          onChange={setRecipePageColor}
-        />
-      </SettingRow>
       <SettingRow description={t("unitStyle.description")} title={t("unitStyle.title")}>
         <ChoiceSelect
           label={t("unitStyle.title")}

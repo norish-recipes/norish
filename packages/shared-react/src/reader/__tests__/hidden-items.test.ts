@@ -5,6 +5,7 @@ import {
   HIDDEN_ITEMS,
   hiddenItemVisibility,
   offeredHiddenItems,
+  offeredPreferenceItems,
   partitionHiddenItems,
 } from "../hidden-items";
 
@@ -19,6 +20,18 @@ describe("offeredHiddenItems", () => {
   it("does not offer the sections only the Arrange panel owns", () => {
     expect(offeredHiddenItems(true)).not.toContain("ingredients");
     expect(HIDDEN_ITEMS).toEqual(expect.arrayContaining([...ARRANGE_ONLY]));
+  });
+});
+
+describe("offeredPreferenceItems", () => {
+  it("offers only what is not a section, and drops timers the deployment has off", () => {
+    expect(offeredPreferenceItems(true)).toEqual([
+      "favorites",
+      "conversion",
+      "timers",
+      "ingredientIcons",
+    ]);
+    expect(offeredPreferenceItems(false)).not.toContain("timers");
   });
 });
 

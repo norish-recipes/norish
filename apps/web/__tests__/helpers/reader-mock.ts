@@ -69,6 +69,7 @@ export async function mockReader(read: () => MockReader = () => ({})) {
     HIDDEN_ITEMS,
     partitionHiddenItems,
     offeredHiddenItems,
+    offeredPreferenceItems,
     measurementChoices,
     shownMeasurement,
   } = await vi.importActual<typeof import("@norish/shared-react/reader")>(
@@ -87,6 +88,7 @@ export async function mockReader(read: () => MockReader = () => ({})) {
     hiddenItemVisibility,
     partitionHiddenItems,
     offeredHiddenItems,
+    offeredPreferenceItems,
     measurementChoices,
     shownMeasurement,
     useHiddenItemVisibility: () => hiddenItemVisibility([]),
