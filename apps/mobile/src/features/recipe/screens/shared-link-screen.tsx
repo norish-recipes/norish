@@ -129,7 +129,7 @@ function SharedLinkView({ Cookbook }: { Cookbook: SharedCookbook }) {
     return <Cookbook key={key} cookbook={view.cookbook} id={key} token={link.token} />;
   }
 
-  // The reader's own Hidden Items and page choices never apply to a link, as on the web's.
+  // The reader's own choices apply, as on the web's; a change lasts for the visit.
   return (
     <DevicePreferencesForVisit>
       <ShownPageRecipe id={key} link={link} view={view.recipe}>
