@@ -4,13 +4,18 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `recipe-page-desktop.tsx` draws the summary and the image pinned, then each column in the reader's order. `recipe-page-mobile.tsx` draws one list.
-- [ ] Rating is its own section, out of the steps card. Source is its own section on desktop. The web phone cooking-time card is gone.
-- [ ] A section with nothing to show isn't drawn.
-- [ ] Both skeletons follow the reader's Section Order.
-- [ ] Shared links (`app/share/[token]`) show the default order.
-- [ ] **Tests:** the web component cases from "Testing Decisions" 3, and the existing recipe-page tests follow.
+- [x] `recipe-page-desktop.tsx` draws the summary and the image pinned, then each column in the reader's order. `recipe-page-mobile.tsx` draws one list.
+- [x] Rating is its own section, out of the steps card. Source is its own section on desktop. The web phone cooking-time card is gone.
+- [x] A section with nothing to show isn't drawn.
+- [x] Both skeletons follow the reader's Section Order.
+- [x] Shared links (`app/share/[token]`) show the default order.
+- [x] **Tests:** the web component cases from "Testing Decisions" 3, and the existing recipe-page tests follow.
 
 ## Comments
+- The one mapping from Recipe Section name to component is `RecipeSection` in `apps/web/features/recipes/components/page/recipe-sections.tsx`, with a `layout` ("desktop" | "mobile") for the two cards that differ. The share pages have their own, `SharedRecipeSection` in `components/share/shared-recipe-section.tsx`. Tickets 05 and 07 touch these.
+- Pages call `useArrangedSections(kind)` (new, `packages/shared-react/src/reader`; wraps `arrangedSections` over the seeded `sectionOrder` and `hiddenItems`). Both skeletons get the same arrays from `RecipeSkeleton` and draw ingredients, steps, nutrition and rating by name; the other sections have no known shape before load.
+- An empty section is detected by the section itself returning null: no ingredient lines, no steps, no source or author, no cookbooks, the existing notes, provenance and nutrition rules. Wrappers sit inside the cards, so no gap is left in the flex columns.
+- Deviations: shared links draw `sharedPageSections` (default order without rating, cookbooks, provenance), so the shared desktop gains Source and both shared pages lose the cooking-time card. The summary's link icon beside the title is gone with Source in its own section. `CookingTimeCard` and its test are deleted (web had no other user); `recipes.cookingTime` keys stay for native.
+- Gates green; E2E run: recipe-mobile-layout (spec updated), cookbooks, recipe-provenance, 27 passed. Not added: web E2E for arranging (ticket 05).
