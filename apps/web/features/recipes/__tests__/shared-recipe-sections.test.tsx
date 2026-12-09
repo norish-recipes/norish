@@ -8,8 +8,10 @@ vi.mock("@/features/recipes/components/read-only/readonly-nutrition", () => ({
   ReadonlyNutritionCard: () => null,
 }));
 vi.mock("@/features/recipes/components/read-only/section-cards", () => ({
-  IngredientsCard: () => null,
   NotesTextCard: () => null,
+}));
+vi.mock("@/features/recipes/components/read-only/section-frame", () => ({
+  IngredientsCard: () => null,
   StepsCard: () => null,
 }));
 vi.mock("@/features/recipes/lib/share-page-store", () => ({ useSharedRecipe: () => ({}) }));
