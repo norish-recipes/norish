@@ -179,7 +179,7 @@ describe("Step Ingredients under steps", () => {
 
     const { unmount } = renderSteps([step([0, 1, 2])], lines);
 
-    expect(screen.getByRole("button", { expanded: false })).toHaveAccessibleName("salt");
+    expect(screen.getByRole("button", { expanded: false })).toHaveAccessibleName("salt+2");
     unmount();
 
     renderSteps([step([0, 2])], lines);

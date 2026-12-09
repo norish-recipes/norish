@@ -43,10 +43,18 @@ describe("collapsedStepIngredients", () => {
     });
   });
 
+  it("counts every row the expanded list draws beyond those shown", () => {
+    const items = [{ name: "" }, ...named("a", "b", "c", "d")];
+    const { shown, more } = collapsedStepIngredients(items);
+
+    expect(shown.length + more).toBe(items.length);
+    expect(collapsedStepIngredients([{ name: "" }, { name: " " }])).toEqual({ shown: [], more: 0 });
+  });
+
   it("leaves blank names out", () => {
     expect(
       collapsedStepIngredients([{ name: "" }, { name: "salt" }, { name: "  " }, { name: "oil" }])
-    ).toEqual({ shown: [{ name: "salt" }, { name: "oil" }], more: 0 });
+    ).toEqual({ shown: [{ name: "salt" }, { name: "oil" }], more: 2 });
   });
 });
 

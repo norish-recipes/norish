@@ -52,12 +52,11 @@ export const STEP_INGREDIENT_NAMES_SHOWN = 3;
 export function collapsedStepIngredients<T extends { name: string }>(
   items: readonly T[]
 ): { shown: T[]; more: number } {
-  const named = items.filter((item) => item.name.trim() !== "");
+  const shown = items
+    .filter((item) => item.name.trim() !== "")
+    .slice(0, STEP_INGREDIENT_NAMES_SHOWN);
 
-  return {
-    shown: named.slice(0, STEP_INGREDIENT_NAMES_SHOWN),
-    more: Math.max(0, named.length - STEP_INGREDIENT_NAMES_SHOWN),
-  };
+  return { shown, more: shown.length ? items.length - shown.length : 0 };
 }
 
 /** A name ending in its only parenthetical, ASCII or full-width, with something before it. */
