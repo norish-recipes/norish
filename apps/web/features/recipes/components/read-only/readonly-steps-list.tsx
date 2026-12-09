@@ -239,7 +239,7 @@ function StepLine({
               <CheckIcon aria-hidden className="size-4" />
             </span>
           ) : (
-            <span className="text-muted float-left mr-2.5 min-w-5 text-[1.75rem] leading-7 font-semibold tracking-tight tabular-nums">
+            <span className="text-muted float-left mr-2.5 min-w-5 text-3xl leading-7 font-semibold tracking-tight tabular-nums">
               {stepNumber}
             </span>
           )}
