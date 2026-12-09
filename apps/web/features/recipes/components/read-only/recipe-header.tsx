@@ -131,12 +131,22 @@ function TagLine({
   );
 }
 
-/** A long import can run to a dozen centred lines and push the ingredients off the screen, so a
- * description gets four lines and a way to ask for the rest. */
-function RecipeDescription({ text, balanced }: { text: string; balanced: boolean }) {
+/** The phone clamps a long description to four lines with a way to ask for the rest; the
+ * desktop shows it whole. */
+function RecipeDescription({ text, desktop }: { text: string; desktop: boolean }) {
+  const className = "text-muted text-base leading-relaxed";
+
+  if (desktop) {
+    return (
+      <div className={className}>
+        <SmartMarkdownRenderer text={text} />
+      </div>
+    );
+  }
+
   return (
     <ClampedText
-      className={`text-muted text-base leading-relaxed ${balanced ? "text-balance" : ""}`}
+      className={`${className} text-balance`}
       clampClass="line-clamp-4"
       toggleClassName="text-muted"
     >
@@ -207,7 +217,7 @@ export default function RecipeHeader({
         {actions && <div className="shrink-0">{actions}</div>}
       </div>
 
-      {recipe.description && <RecipeDescription balanced={!desktop} text={recipe.description} />}
+      {recipe.description && <RecipeDescription desktop={desktop} text={recipe.description} />}
 
       <GlanceBar entries={entries} />
 

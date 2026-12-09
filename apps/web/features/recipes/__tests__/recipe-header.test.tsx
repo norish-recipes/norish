@@ -94,6 +94,16 @@ describe("Glance Bar", () => {
 });
 
 describe("RecipeHeader", () => {
+  it("clamps the description on the phone and shows it whole on the desktop", () => {
+    const { unmount } = render(<RecipeHeader kind="phone" recipe={baseRecipe()} />);
+
+    expect(screen.getByText("A Roman classic.").closest(".line-clamp-4")).not.toBeNull();
+    unmount();
+
+    render(<RecipeHeader kind="desktop" recipe={baseRecipe()} />);
+    expect(screen.getByText("A Roman classic.").closest(".line-clamp-4")).toBeNull();
+  });
+
   it("reads title, description, glance bar, then the filing line", () => {
     render(
       <RecipeHeader
