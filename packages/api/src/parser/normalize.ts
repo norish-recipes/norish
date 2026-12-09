@@ -18,6 +18,7 @@ import { isUrl } from "@norish/shared/lib/helpers";
 import { normalizeEnrichmentTagNames } from "@norish/shared/lib/recipe-enrichment";
 
 import {
+  downloadStepImages,
   extractNutrition,
   parseImages,
   parseIngredients,
@@ -143,7 +144,10 @@ export async function normalizeRecipeFromJson(
   const { ingredients: recipeIngredients, systemUsed } = parseIngredients(jsonObj, units);
 
   // --- STEPS (with HowToSection heading support and bold step names) ---
-  const steps = parseSteps(jsonObj.recipeInstructions, systemUsed);
+  const steps = await downloadStepImages(
+    parseSteps(jsonObj.recipeInstructions, systemUsed),
+    recipeId
+  );
 
   // --- NUTRITION ---
   const nutrition = extractNutrition(jsonObj);

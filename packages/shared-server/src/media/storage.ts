@@ -417,9 +417,56 @@ async function deleteImageByUrlCore(
  * URL: /recipes/{recipeId}/{hash}.jpg
  */
 export async function downloadImage(url: string, recipeId: string): Promise<string> {
-  const recipeDir = path.join(RECIPES_BASE_DIR, recipeId);
+  return downloadImageCore(url, {
+    directory: path.join(RECIPES_BASE_DIR, recipeId),
+    webPrefix: `/recipes/${recipeId}`,
+  });
+}
 
-  await ensureDir(recipeDir);
+/**
+ * Download a step photo from URL and save to the recipe's steps directory.
+ * Path: uploads/recipes/{recipeId}/steps/{hash}.jpg
+ * URL: /recipes/{recipeId}/steps/{hash}.jpg
+ */
+export async function downloadStepImage(url: string, recipeId: string): Promise<string> {
+  return downloadImageCore(url, {
+    directory: path.join(RECIPES_BASE_DIR, recipeId, "steps"),
+    webPrefix: `/recipes/${recipeId}/steps`,
+  });
+}
+
+/**
+ * Read a body in chunks and stop as soon as it grows past `max` bytes, so a download without
+ * (or with a wrong) content-length never sits in memory whole.
+ */
+async function readBodyWithin(body: ReadableStream<Uint8Array>, max: number): Promise<Buffer> {
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  for (;;) {
+    const { done, value } = await reader.read();
+
+    if (done) break;
+
+    total += value.byteLength;
+
+    if (total > max) {
+      await reader.cancel();
+      throw new Error(`Image too large: more than ${max} bytes (max: ${max})`);
+    }
+
+    chunks.push(value);
+  }
+
+  return Buffer.concat(chunks, total);
+}
+
+async function downloadImageCore(
+  url: string,
+  options: Pick<SaveImageOptions, "directory" | "webPrefix">
+): Promise<string> {
+  await ensureDir(options.directory);
 
   // Validate URL
   try {
@@ -444,6 +491,7 @@ export async function downloadImage(url: string, recipeId: string): Promise<stri
   const contentType = res.headers.get("content-type") || undefined;
 
   if (contentType && !contentType.startsWith("image/")) {
+    await res.body.cancel();
     throw new Error(`URL does not return an image (content-type: ${contentType})`);
   }
 
@@ -451,21 +499,13 @@ export async function downloadImage(url: string, recipeId: string): Promise<stri
   const contentLength = res.headers.get("content-length");
 
   if (contentLength && parseInt(contentLength) > SERVER_CONFIG.MAX_IMAGE_FILE_SIZE) {
+    await res.body.cancel();
     throw new Error(
       `Image too large: ${contentLength} bytes (max: ${SERVER_CONFIG.MAX_IMAGE_FILE_SIZE})`
     );
   }
 
-  const arrayBuffer = await res.arrayBuffer();
-
-  // Check actual size
-  if (arrayBuffer.byteLength > SERVER_CONFIG.MAX_IMAGE_FILE_SIZE) {
-    throw new Error(
-      `Image too large: ${arrayBuffer.byteLength} bytes (max: ${SERVER_CONFIG.MAX_IMAGE_FILE_SIZE})`
-    );
-  }
-
-  let bytes = Buffer.from(new Uint8Array(arrayBuffer));
+  let bytes = await readBodyWithin(res.body, SERVER_CONFIG.MAX_IMAGE_FILE_SIZE);
 
   const ext = deriveExtFromBytes(url, contentType, bytes);
 
@@ -483,13 +523,13 @@ export async function downloadImage(url: string, recipeId: string): Promise<stri
 
   const id = uuidFromBytes(bytes);
   const fileName = `${id}.jpg`;
-  const filePath = path.join(recipeDir, fileName);
+  const filePath = path.join(options.directory, fileName);
 
   if (!(await fileExists(filePath))) {
     await fs.writeFile(filePath, bytes);
   }
 
-  return `/recipes/${recipeId}/${fileName}`;
+  return `${options.webPrefix}/${fileName}`;
 }
 
 /**

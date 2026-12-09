@@ -3,16 +3,35 @@
  *
  * Handles Schema.org HowToStep, HowToSection, HowToDirection, and ListItem structures.
  * Extracts section headings as `# Section Name` format for frontend rendering.
+ * A step's `image` is kept as photo URLs for the step, downloaded by `downloadStepImages`.
  */
 
 import { decode } from "html-entities";
 
 import type { MeasurementSystem } from "@norish/shared/contracts/dto/recipe";
+import { parserLogger as log } from "@norish/shared-server/logger";
+import { downloadStepImage, normalizeJsonLdImages } from "@norish/shared-server/media/storage";
+import { MAX_STEP_IMAGES } from "@norish/shared/contracts/zod";
 
 export interface ParsedStep {
   step: string;
   systemUsed: MeasurementSystem;
   order: number;
+  /** Photo URLs from the step's JSON-LD `image`, not yet downloaded. */
+  imageUrls: string[];
+}
+
+export interface StepWithImages {
+  step: string;
+  systemUsed: MeasurementSystem;
+  order: number;
+  images: { image: string; order: number }[];
+}
+
+/** A step's text with the photo URLs its JSON-LD node carries. */
+export interface CollectedStep {
+  text: string;
+  imageUrls: string[];
 }
 
 /**
@@ -85,6 +104,10 @@ function extractTextFromNode(node: Record<string, unknown>): string | null {
   return text ?? name ?? null;
 }
 
+function imageUrlsOf(node: Record<string, unknown>): string[] {
+  return normalizeJsonLdImages(node.image).map((candidate) => candidate.url);
+}
+
 /**
  * Collect all steps from JSON-LD recipeInstructions.
  *
@@ -101,7 +124,21 @@ function extractTextFromNode(node: Record<string, unknown>): string | null {
  * @returns Array of raw step strings (including heading strings prefixed with #)
  */
 export function collectSteps(node: unknown): string[] {
-  const rawSteps: string[] = [];
+  return collectStepsWithImages(node).map((s) => s.text);
+}
+
+/**
+ * Like `collectSteps`, with each step's photo URLs. A section's photos go to
+ * its first step, since a heading row has none.
+ */
+export function collectStepsWithImages(node: unknown): CollectedStep[] {
+  const rawSteps: CollectedStep[] = [];
+  let pendingSectionImages: string[] = [];
+
+  const push = (text: string, imageUrls: string[]): void => {
+    rawSteps.push({ text, imageUrls: [...pendingSectionImages, ...imageUrls] });
+    pendingSectionImages = [];
+  };
 
   const visit = (current: unknown): void => {
     if (!current) return;
@@ -110,7 +147,7 @@ export function collectSteps(node: unknown): string[] {
     if (typeof current === "string") {
       const s = decode(current).trim();
 
-      if (s) rawSteps.push(s);
+      if (s) push(s, []);
 
       return;
     }
@@ -133,12 +170,16 @@ export function collectSteps(node: unknown): string[] {
 
         // Add section name as a heading (prefixed with #)
         if (sectionName) {
-          rawSteps.push(`# ${sectionName}`);
+          rawSteps.push({ text: `# ${sectionName}`, imageUrls: [] });
         }
+
+        pendingSectionImages.push(...imageUrlsOf(obj));
 
         // Continue to process children (itemListElement, etc.)
         if (obj.itemListElement) visit(obj.itemListElement);
         if (obj.item) visit(obj.item);
+
+        pendingSectionImages = [];
 
         return;
       }
@@ -149,7 +190,7 @@ export function collectSteps(node: unknown): string[] {
       if (text) {
         // Only push as a step if it's a step-like type OR has no nested content
         if (isStepType(type) || (!obj.itemListElement && !obj.item)) {
-          rawSteps.push(text);
+          push(text, imageUrlsOf(obj));
         }
       }
 
@@ -175,24 +216,42 @@ export function collectSteps(node: unknown): string[] {
  * @returns Deduplicated array
  */
 export function deduplicateSteps(rawSteps: string[]): string[] {
-  const seenSteps = new Set<string>();
+  return deduplicateStepsWithImages(rawSteps.map((text) => ({ text, imageUrls: [] }))).map(
+    (s) => s.text
+  );
+}
 
-  return rawSteps.filter((s) => {
-    const trimmed = s?.trim();
+/** Like `deduplicateSteps`; a dropped duplicate's photos join the step it repeats. */
+export function deduplicateStepsWithImages(rawSteps: CollectedStep[]): CollectedStep[] {
+  const kept = new Map<string, CollectedStep>();
+  const result: CollectedStep[] = [];
 
-    if (!trimmed) return false;
+  for (const s of rawSteps) {
+    const trimmed = s.text?.trim();
+
+    if (!trimmed) continue;
 
     // Don't deduplicate headings - they're structural
-    if (trimmed.startsWith("#")) return true;
+    if (trimmed.startsWith("#")) {
+      result.push(s);
+      continue;
+    }
 
     const key = trimmed.toLowerCase();
+    const first = kept.get(key);
 
-    if (seenSteps.has(key)) return false;
+    if (first) {
+      first.imageUrls = [...new Set([...first.imageUrls, ...s.imageUrls])];
+      continue;
+    }
 
-    seenSteps.add(key);
+    const step = { text: s.text, imageUrls: [...new Set(s.imageUrls)] };
 
-    return true;
-  });
+    kept.set(key, step);
+    result.push(step);
+  }
+
+  return result;
 }
 
 /**
@@ -206,12 +265,40 @@ export function parseSteps(
   recipeInstructions: unknown,
   systemUsed: MeasurementSystem
 ): ParsedStep[] {
-  const rawSteps = collectSteps(recipeInstructions);
-  const deduplicated = deduplicateSteps(rawSteps);
+  const rawSteps = collectStepsWithImages(recipeInstructions);
+  const deduplicated = deduplicateStepsWithImages(rawSteps);
 
-  return deduplicated.map((text, i) => ({
+  return deduplicated.map(({ text, imageUrls }, i) => ({
     step: text,
     systemUsed,
     order: i + 1,
+    imageUrls,
   }));
+}
+
+/**
+ * Download each step's first `MAX_STEP_IMAGES` photos into the recipe's step
+ * folder. A photo that cannot be downloaded is left out; the step is kept.
+ */
+export async function downloadStepImages(
+  steps: ParsedStep[],
+  recipeId: string
+): Promise<StepWithImages[]> {
+  const result: StepWithImages[] = [];
+
+  for (const { imageUrls, ...step } of steps) {
+    const images: StepWithImages["images"] = [];
+
+    for (const url of imageUrls.slice(0, MAX_STEP_IMAGES)) {
+      try {
+        images.push({ image: await downloadStepImage(url, recipeId), order: images.length });
+      } catch (error) {
+        log.debug({ url, error }, "Failed to download step image, skipping it");
+      }
+    }
+
+    result.push({ ...step, images });
+  }
+
+  return result;
 }

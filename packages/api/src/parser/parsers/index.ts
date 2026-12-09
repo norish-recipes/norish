@@ -8,8 +8,8 @@
 export { extractNutrition } from "./nutrition";
 export type { ParsedNutrition } from "./nutrition";
 
-export { parseSteps, collectSteps, deduplicateSteps } from "./steps";
-export type { ParsedStep } from "./steps";
+export { parseSteps, collectSteps, deduplicateSteps, downloadStepImages } from "./steps";
+export type { ParsedStep, StepWithImages } from "./steps";
 
 export { parseIngredients } from "./ingredients";
 export type { ParsedIngredient, IngredientParseResult } from "./ingredients";
