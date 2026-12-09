@@ -430,7 +430,8 @@
   },
   "cookingTime": {
     "prep": "Подготовка",
-    "cook": "Готовка"
+    "cook": "Готовка",
+    "other": "Прочее время"
   },
   "cookbooks": {
     "addCookbook": "Добавить книгу",

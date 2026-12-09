@@ -9,6 +9,7 @@ import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { RecipeCategory } from "@norish/shared/contracts";
+import { reconcileCookingTime } from "@norish/shared/lib/cooking-time";
 import {
   formatMinutesHM,
   isAllergenTag,
@@ -235,7 +236,13 @@ export default function RecipeHeaderMobile({
   const tNutrition = useTranslations("recipes.nutrition");
 
   const entries: GlanceEntry[] = [];
-  const totalTime = recipe.totalMinutes ? formatMinutesHM(recipe.totalMinutes) : undefined;
+  const times = {
+    prepMinutes: recipe.prepMinutes ?? null,
+    cookMinutes: recipe.cookMinutes ?? null,
+    totalMinutes: recipe.totalMinutes,
+  };
+  const reconciled = reconcileCookingTime(times);
+  const totalTime = reconciled ? formatMinutesHM(reconciled.totalMinutes) : undefined;
 
   if (totalTime) {
     entries.push({
@@ -275,14 +282,7 @@ export default function RecipeHeaderMobile({
 
       <GlanceBar entries={entries} />
 
-      <RecipeTimes
-        labelled
-        recipe={{
-          prepMinutes: recipe.prepMinutes ?? null,
-          cookMinutes: recipe.cookMinutes ?? null,
-          totalMinutes: null,
-        }}
-      />
+      <RecipeTimes labelled recipe={times} withTotal={false} />
 
       <TagLine
         allergies={allergies}

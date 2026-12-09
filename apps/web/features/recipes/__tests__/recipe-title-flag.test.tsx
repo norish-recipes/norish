@@ -5,7 +5,6 @@ import "@testing-library/jest-dom";
 
 import { ReadonlyRecipeSummary } from "@/features/recipes/components/read-only/readonly-recipe-sections";
 
-vi.mock("@/features/recipes/components/read-only/author-chip", () => ({ default: () => null }));
 vi.mock("@/features/recipes/components/media/media-carousel", () => ({
   default: () => null,
   buildMediaItems: () => [],
@@ -83,5 +82,24 @@ describe("recipe title flag", () => {
 
     // Two stray regional-indicator letters would be worse than nothing.
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Spaghetti Carbonara$/);
+  });
+});
+
+describe("recipe summary times", () => {
+  it("names the Other Time a larger total leaves, and the total", () => {
+    render(
+      <ReadonlyRecipeSummary
+        recipe={{ ...RECIPE, prepMinutes: 10, cookMinutes: 20, totalMinutes: 60 }}
+      />
+    );
+
+    expect(screen.getByText(/30m other/)).toBeInTheDocument();
+    expect(screen.getByText("1:00h")).toBeInTheDocument();
+  });
+
+  it("sums prep and cook into the total when none is stored", () => {
+    render(<ReadonlyRecipeSummary recipe={{ ...RECIPE, prepMinutes: 10, cookMinutes: 20 }} />);
+
+    expect(screen.getAllByText("30m")).toHaveLength(1);
   });
 });

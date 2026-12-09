@@ -430,7 +430,8 @@
   },
   "cookingTime": {
     "prep": "Voorbereiden",
-    "cook": "Koken"
+    "cook": "Koken",
+    "other": "Overige tijd"
   },
   "cookbooks": {
     "addCookbook": "Kookboek toevoegen",

@@ -430,7 +430,8 @@
   },
   "cookingTime": {
     "prep": "Valmistelu",
-    "cook": "Kypsennys"
+    "cook": "Kypsennys",
+    "other": "Muu aika"
   },
   "cookbooks": {
     "addCookbook": "Lisää keittokirja",

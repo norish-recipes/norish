@@ -430,7 +430,8 @@
   },
   "cookingTime": {
     "prep": "Příprava",
-    "cook": "Vaření"
+    "cook": "Vaření",
+    "other": "Ostatní čas"
   },
   "cookbooks": {
     "addCookbook": "Přidat kuchařku",

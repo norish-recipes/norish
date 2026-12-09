@@ -168,8 +168,7 @@ describe("Times", () => {
       />
     );
 
-    expect(screen.getByText(/15m/)).toBeInTheDocument();
-    expect(screen.getByText(/recipes\.detail\.prep/)).toBeInTheDocument();
+    expect(screen.getByText(/15m recipes\.detail\.prep/)).toBeInTheDocument();
   });
 
   it("shows the total once, in the Glance Bar", () => {
@@ -190,5 +189,32 @@ describe("Times", () => {
 
     expect(screen.getAllByText(/45m/)).toHaveLength(1);
     expect(screen.queryByText(/recipes\.detail\.(prep|cook|total)/)).not.toBeInTheDocument();
+  });
+});
+
+describe("RecipeHeaderMobile times", () => {
+  const timed = (times: Record<string, number | null>) =>
+    render(<RecipeHeaderMobile recipe={{ ...baseRecipe(), totalMinutes: null, ...times }} />);
+
+  it("sums prep and cook into the Glance Bar total when none is stored", () => {
+    timed({ prepMinutes: 10, cookMinutes: 20 });
+
+    expect(screen.getAllByText("30m")).toHaveLength(1);
+    expect(screen.getByText(TOTAL_TIME)).toBeInTheDocument();
+    expect(screen.queryByText(/recipes\.detail\.total/)).not.toBeInTheDocument();
+  });
+
+  it("names the Other Time a larger total leaves", () => {
+    timed({ prepMinutes: 10, cookMinutes: 20, totalMinutes: 60 });
+
+    expect(screen.getByText("1:00h")).toBeInTheDocument();
+    expect(screen.getByText(/30m recipes\.cookingTime\.other/)).toBeInTheDocument();
+  });
+
+  it("shows a lone total once and draws no time line", () => {
+    timed({ totalMinutes: 45 });
+
+    expect(screen.getAllByText("45m")).toHaveLength(1);
+    expect(screen.queryByText(/recipes\.(detail|cookingTime)\.(prep|cook|other)/)).toBeNull();
   });
 });

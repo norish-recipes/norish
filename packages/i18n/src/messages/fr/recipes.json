@@ -430,7 +430,8 @@
   },
   "cookingTime": {
     "prep": "Préparation",
-    "cook": "Cuisson"
+    "cook": "Cuisson",
+    "other": "Autre temps"
   },
   "cookbooks": {
     "addCookbook": "Ajouter un livre",

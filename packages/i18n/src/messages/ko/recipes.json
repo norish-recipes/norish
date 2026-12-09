@@ -430,7 +430,8 @@
   },
   "cookingTime": {
     "prep": "준비",
-    "cook": "조리"
+    "cook": "조리",
+    "other": "기타 시간"
   },
   "cookbooks": {
     "addCookbook": "요리책 추가",

@@ -430,7 +430,8 @@
   },
   "cookingTime": {
     "prep": "التحضير",
-    "cook": "الطبخ"
+    "cook": "الطبخ",
+    "other": "وقت آخر"
   },
   "cookbooks": {
     "addCookbook": "إضافة كتاب طبخ",
