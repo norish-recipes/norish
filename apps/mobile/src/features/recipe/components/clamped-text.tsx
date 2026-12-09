@@ -33,7 +33,7 @@ export function ClampedText({
       <Text className={className} numberOfLines={open ? undefined : lines}>
         {text}
       </Text>
-      {clamped || open ? (
+      {clamped ? (
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
