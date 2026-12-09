@@ -227,11 +227,11 @@ function StepLine({
           className={`text-base leading-7 ${done ? "text-muted line-through" : "text-foreground"}`}
           disableLinks={done}
           lead={
-            <View
-              className="h-0 min-w-6 overflow-hidden pe-2.5"
-              testID={`recipe-step-${number}-lead`}
-            >
-              <NumeralSpace number={number} />
+            <View className="h-0 overflow-hidden pe-2.5" testID={`recipe-step-${number}-lead`}>
+              {/* Outside the gap, so the room is the tick's or the numeral's, whichever is wider. */}
+              <View className="min-w-6">
+                <NumeralSpace number={number} />
+              </View>
             </View>
           }
           size="page"
