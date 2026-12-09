@@ -4,10 +4,13 @@
 
 **Blocked by:** 05, 06, 07, 08
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The release note says what Arrange page does.
-- [ ] The docs show the panel on desktop and phone. Phone shots come from the real app on the simulator.
-- [ ] The Preferences docs no longer list the section Hidden Items or recipe page colour.
+- [x] The release note says what Arrange page does.
+- [x] The docs show the panel on desktop and phone. Phone shots come from the real app on the simulator.
+- [x] The Preferences docs no longer list the section Hidden Items or recipe page colour.
 
 ## Comments
+
+- Added Arrange page to Creating and editing recipes, alongside the recipe menu and editor guidance.
+- No current Preferences page lists these controls; historical release notes remain unchanged. Nothing is left open.
