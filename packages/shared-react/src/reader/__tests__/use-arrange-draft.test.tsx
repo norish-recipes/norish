@@ -40,12 +40,12 @@ function wrapper({ children }: { children: ReactNode }) {
   );
 }
 
-function arranging(layout: DeviceKind = "desktop") {
+function arranging(pageKind: DeviceKind = "desktop") {
   return renderHook(
     () => ({
-      arrange: useArrangeDraft(layout),
-      page: useArrangedSections(layout),
-      shared: useArrangedSections(layout, { shared: true }),
+      arrange: useArrangeDraft(pageKind),
+      page: useArrangedSections(pageKind),
+      shared: useArrangedSections(pageKind, { shared: true }),
       color: useDevicePreference("recipePageColor")[0],
     }),
     { wrapper }

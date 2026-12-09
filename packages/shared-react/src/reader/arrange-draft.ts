@@ -18,17 +18,17 @@ export type ArrangeDraft = Pick<
 >;
 
 /** Every section, hidden ones too, in the draft's columns (a phone's one list, or left and right). */
-export const draftColumns = (kind: DeviceKind, draft: ArrangeDraft): RecipeSection[][] =>
-  arrangedSections(kind, draft.sectionOrder, []);
+export const draftColumns = (pageKind: DeviceKind, draft: ArrangeDraft): RecipeSection[][] =>
+  arrangedSections(pageKind, draft.sectionOrder, []);
 
-/** `draft` with `columns` as the arrangement for `kind`; names it does not know keep their place. */
+/** `draft` with `columns` as the arrangement for `pageKind`; names it does not know keep their place. */
 export const withDraftColumns = (
-  kind: DeviceKind,
+  pageKind: DeviceKind,
   draft: ArrangeDraft,
   columns: readonly (readonly RecipeSection[])[]
 ): ArrangeDraft => ({
   ...draft,
-  sectionOrder: withArrangedSections(draft.sectionOrder, kind, columns),
+  sectionOrder: withArrangedSections(draft.sectionOrder, pageKind, columns),
 });
 
 /** Shows or hides one section: its Hidden Item, other stored names untouched. */
@@ -47,13 +47,13 @@ export function withSectionShown(
   };
 }
 
-/** The default order for `kind` with every section shown; other Hidden Items and the colour stay. */
-export function resetDraftSections(kind: DeviceKind, draft: ArrangeDraft): ArrangeDraft {
-  const defaults = arrangedSections(kind, DEFAULT_SECTION_ORDER, []);
+/** The default order for `pageKind` with every section shown; other Hidden Items and the colour stay. */
+export function resetDraftSections(pageKind: DeviceKind, draft: ArrangeDraft): ArrangeDraft {
+  const defaults = arrangedSections(pageKind, DEFAULT_SECTION_ORDER, []);
   const sections = new Set<string>(defaults.flat());
 
   return {
-    ...withDraftColumns(kind, draft, defaults),
+    ...withDraftColumns(pageKind, draft, defaults),
     hiddenItems: draft.hiddenItems.filter((item) => !sections.has(item)),
   };
 }
@@ -79,7 +79,7 @@ export function moveSection(
  * now, so a name or choice changed elsewhere meanwhile, or one this app does not know, stays.
  */
 export function changesToSave(
-  layout: DeviceKind,
+  pageKind: DeviceKind,
   base: ArrangeDraft,
   draft: ArrangeDraft,
   stored: ArrangeDraft
@@ -92,8 +92,8 @@ export function changesToSave(
   if (JSON.stringify(base.sectionOrder) !== JSON.stringify(draft.sectionOrder)) {
     changes.sectionOrder = withArrangedSections(
       stored.sectionOrder,
-      layout,
-      draftColumns(layout, draft)
+      pageKind,
+      draftColumns(pageKind, draft)
     );
   }
   if (flipped.length > 0) {

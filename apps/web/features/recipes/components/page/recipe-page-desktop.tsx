@@ -70,7 +70,7 @@ export default function RecipePageDesktop({
           <Card className="rounded-2xl">
             <Card.Content className="space-y-5 p-6">
               <ReadonlyRecipeSummary
-                actions={<ActionsMenu id={recipe.id} layout="desktop" onPrint={onPrint} />}
+                actions={<ActionsMenu id={recipe.id} pageKind="desktop" onPrint={onPrint} />}
                 allergies={allergies}
                 allergySet={allergySet}
                 recipe={recipe}

@@ -19,11 +19,11 @@ import { useStoredDevicePreference } from "./use-device-preference";
 import { useDraft, useDraftStoreApi } from "./use-device-preferences-draft";
 
 /**
- * Arranging the recipe page as `layout` draws it (a phone's one list, or left and right): a draft
+ * Arranging the recipe page as `pageKind` draws it (a phone's one list, or left and right): a draft
  * over the order, the Hidden Items and the page colour. While it is open every reader below the
  * provider sees it as if saved; `save` writes what changed, `cancel` drops it.
  */
-export function useArrangeDraft(layout: DeviceKind) {
+export function useArrangeDraft(pageKind: DeviceKind) {
   const store = useDraftStoreApi();
   const draft = useDraft();
   const [sectionOrder, setSectionOrder] = useStoredDevicePreference("sectionOrder");
@@ -35,15 +35,15 @@ export function useArrangeDraft(layout: DeviceKind) {
   const edit = (next: ArrangeDraft) => store.setState({ draft: next });
 
   return {
-    layout,
-    columns: draftColumns(layout, current),
+    pageKind,
+    columns: draftColumns(pageKind, current),
     hiddenItems: current.hiddenItems,
     recipePageColor: current.recipePageColor,
     begin: () => store.setState({ base: stored, draft: stored }),
     cancel: () => store.setState({ base: null, draft: null }),
     save: () => {
       const { base } = store.getState();
-      const changes = base ? changesToSave(layout, base, current, stored) : {};
+      const changes = base ? changesToSave(pageKind, base, current, stored) : {};
 
       if (changes.sectionOrder) setSectionOrder(changes.sectionOrder);
       if (changes.hiddenItems) setHiddenItems(changes.hiddenItems);
@@ -53,14 +53,14 @@ export function useArrangeDraft(layout: DeviceKind) {
     moveTo: (section: RecipeSection, column: number, index: number) =>
       edit(
         withDraftColumns(
-          layout,
+          pageKind,
           current,
-          moveSection(draftColumns(layout, current), section, column, index)
+          moveSection(draftColumns(pageKind, current), section, column, index)
         )
       ),
     setShown: (section: RecipeSection, shown: boolean) =>
       edit(withSectionShown(current, section, shown)),
     setColor: (color: RecipePageColorMode) => edit({ ...current, recipePageColor: color }),
-    reset: () => edit(resetDraftSections(layout, current)),
+    reset: () => edit(resetDraftSections(pageKind, current)),
   };
 }

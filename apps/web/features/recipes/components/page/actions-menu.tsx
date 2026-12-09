@@ -44,14 +44,14 @@ import { usePageWakeLock } from "./page-wake-lock";
 
 type Props = {
   id: string;
-  /** The page layout this menu sits on, the one Arrange page edits. */
-  layout: DeviceKind;
+  /** The page this menu sits on, the one Arrange page edits. */
+  pageKind: DeviceKind;
   onPrint: () => void;
   /** Lets a caller draw the trigger as chrome floating on the recipe photo. */
   buttonClassName?: string;
 };
 type MenuItem = Omit<PillMenuItemProps, "id"> & { key: string };
-export default function ActionsMenu({ id, layout, buttonClassName, onPrint }: Props) {
+export default function ActionsMenu({ id, pageKind, buttonClassName, onPrint }: Props) {
   const [isDropdownOpen, setIsDropdownOpen] = React.useState(false);
   const [openCalendar, setOpenCalendar] = React.useState(false);
   const [openGroceries, setOpenGroceries] = React.useState(false);
@@ -70,7 +70,7 @@ export default function ActionsMenu({ id, layout, buttonClassName, onPrint }: Pr
   const { deleteRecipes } = useRecipesMutations();
   const recipe = useLoadedPageRecipe();
   const { canUse, canEdit, canDelete } = useRights().of(recipe);
-  const arrange = useArrangeDraft(layout);
+  const arrange = useArrangeDraft(pageKind);
   const enrichment = useRecipeEnrichment(id);
 
   const { allergies } = useActiveAllergies();
