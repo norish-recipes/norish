@@ -287,6 +287,12 @@ An unavailable or environmentally blocked browser run is reported as blocked, no
   (maintainer PRs may reference a Linear issue id such as `GEZ-46` instead)
 - Ensure CI checks pass
 
+## Releases
+
+Versions use `MAJOR.MINOR.PATCH`. Patch releases contain fixes only and can be installed without reading upgrade notes. Minor releases add features and list any required admin actions in Upgrade notes. Major releases, starting with 1.0.0, require admin action.
+
+Cut `rc/<version>`, such as `rc/0.29.0` or `rc/0.29.1`, then run `pnpm docs_update` followed by `pnpm version:sync`. Each green push creates a numbered release candidate, such as git tag `v0.29.0-rc.1` and Docker tag `0.29.0-rc.1`. Merging to main tags `v0.29.0` and promotes the last candidate to Docker tags `0.29.0`, `0.29`, and `latest`.
+
 ## Testing
 
 Tests live in `__tests__/` directories: a workspace's own (e.g., `apps/web/__tests__/...`, `apps/mobile/__tests__/...`, `packages/shared/__tests__/...`), or a feature's (`apps/web/features/groceries/__tests__/`, `apps/mobile/src/features/auth/__tests__/`, `packages/shared-react/src/groceries/__tests__/`), one flat folder per feature. Mobile's shared tests mirror `src/` without the `src/` segment, such as `src/lib/auth/x.ts` in `__tests__/lib/auth/x.test.ts`. We use Vitest with React Testing Library.
