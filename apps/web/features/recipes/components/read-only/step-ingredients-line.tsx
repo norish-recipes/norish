@@ -12,11 +12,10 @@ import { useDevicePreference } from "@norish/shared-react/reader";
 import {
   collapsedStepIngredients,
   nameAndNote,
+  stepIngredientItems,
   useAmountDisplayPreference,
 } from "@norish/shared-react/recipes";
 import { formatAmount } from "@norish/shared/lib/format-amount";
-import { namesNoFood } from "@norish/shared/lib/ingredient-text";
-import { resolveStepIngredients } from "@norish/shared/lib/step-ingredients";
 import { createUnitFormatter } from "@norish/shared/lib/unit-localization";
 
 type IngredientLike = {
@@ -56,33 +55,19 @@ function StepIngredientsLineContent({
   const t = useTranslations("recipes.detail");
   const { mode } = useAmountDisplayPreference();
   const [open, setOpen] = useState(false);
-  const resolved = resolveStepIngredients(
-    refs,
-    ingredients.map((ingredient) => ({
-      ingredientName: ingredient.ingredientName,
-      amount:
-        ingredient.amount == null || ingredient.amount === "" ? null : Number(ingredient.amount),
-      unit: ingredient.unit ?? null,
-      systemUsed: ingredient.systemUsed,
-      order: ingredient.order,
-    })),
-    systemUsed
-  );
+  const resolved = stepIngredientItems(refs, ingredients, systemUsed);
 
   if (resolved.length === 0) return null;
 
-  const lineAt = new Map(
-    ingredients.filter((line) => line.systemUsed === systemUsed).map((line) => [line.order, line])
-  );
   const icon = (item: (typeof resolved)[number], size: "chip" | "line", className?: string) =>
-    namesNoFood(item.name) ? null : (
+    item.named ? (
       <IngredientIcon
         className={className}
-        ingredientId={lineAt.get(item.ingredientOrder)?.ingredientId}
+        ingredientId={item.line.ingredientId}
         size={size}
-        src={lineAt.get(item.ingredientOrder)?.icon}
+        src={item.line.icon}
       />
-    );
+    ) : null;
   const { shown, more } = collapsedStepIngredients(resolved);
 
   return (

@@ -14,21 +14,18 @@ import type { StepIngredientRefLike } from "@norish/shared/lib/step-ingredients"
 import {
   collapsedStepIngredients,
   nameAndNote,
+  stepIngredientItems,
   useAmountDisplayPreference,
   usePageIconOf,
   usePageIngredients,
   useUnitFormatter,
 } from "@norish/shared-react/recipes";
 import { formatAmount } from "@norish/shared/lib/format-amount";
-import { namesNoFood } from "@norish/shared/lib/ingredient-text";
-import { resolveStepIngredients } from "@norish/shared/lib/step-ingredients";
 
 type Line = ReturnType<typeof usePageIngredients>[number];
 
-/**
- * A step's Step Ingredients as one muted line under it: their icons stacked and up to three
- * names, "+N" for the rest. It opens in place to every line with its amount; `large` is cook mode's.
- */
+/** A step's Step Ingredients as one muted line: icons, up to three names and "+N".
+ * It opens in place to every line with its amount; `large` is cook mode's. */
 export function StepIngredientsLine({
   refs,
   lines,
@@ -46,37 +43,18 @@ export function StepIngredientsLine({
   const iconOf = usePageIconOf();
   const [muted] = useThemeColor(["muted"] as const);
   const [open, setOpen] = useState(false);
-  const resolved = resolveStepIngredients(
-    refs,
-    lines.map((line) => ({
-      ingredientName: line.ingredientName,
-      amount: line.amount == null ? null : Number(line.amount),
-      unit: line.unit ?? null,
-      systemUsed: line.systemUsed,
-      order: line.order,
-    })),
-    systemUsed
-  );
+  const items = stepIngredientItems(refs, lines, systemUsed).map((item) => ({
+    ...item,
+    foodId: item.named ? (item.line.ingredientId ?? null) : null,
+    icon: item.named ? iconOf({ systemUsed, order: item.ingredientOrder }) : null,
+  }));
 
-  if (resolved.length === 0) return null;
+  if (items.length === 0) return null;
 
-  const lineAt = new Map(
-    lines.filter((line) => line.systemUsed === systemUsed).map((line) => [line.order, line])
-  );
-  const items = resolved.map((item) => {
-    const named = !namesNoFood(item.name);
-
-    return {
-      ...item,
-      foodId: named ? (lineAt.get(item.ingredientOrder)?.ingredientId ?? null) : null,
-      icon: named ? iconOf({ systemUsed, order: item.ingredientOrder }) : null,
-      named,
-    };
-  });
   const { shown, more } = collapsedStepIngredients(items);
   const count = intl.formatMessage(
     { id: "recipes.detail.stepIngredients" },
-    { count: resolved.length }
+    { count: items.length }
   );
   const text = large ? "text-base" : "text-sm";
   const iconSize = large ? 26 : 20;

@@ -214,6 +214,7 @@ export {
   nutritionValues,
   recipeTimes,
   STEP_INGREDIENT_NAMES_SHOWN,
+  stepIngredientItems,
   type NutritionBarSegment,
   type NutritionDetailRow,
   type NutritionFigures,

@@ -8,7 +8,9 @@ import {
   nutritionShown,
   nutritionValues,
   recipeTimes,
+  stepIngredientItems,
 } from "@norish/shared-react/recipes";
+import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 
 describe("nutritionBarSegments", () => {
   it("sizes protein, carbs and fat by their calories, in that order", () => {
@@ -237,5 +239,46 @@ describe("nutritionDetails", () => {
 
     expect(rows.map((row) => row.nutrient)).toEqual(["calories", "sodium"]);
     expect(starNote).toBe(false);
+  });
+});
+
+describe("stepIngredientItems", () => {
+  const line = (order: number, amount: number | string | null, ingredientName = "flour") => ({
+    ingredientName,
+    amount,
+    unit: "g",
+    systemUsed: "metric",
+    order,
+  });
+
+  it("reads an empty or missing amount as none, and a stored string as its number", () => {
+    const items = stepIngredientItems(
+      [
+        { ingredientOrder: 0, share: 1 },
+        { ingredientOrder: 1, share: 1 },
+        { ingredientOrder: 2, share: 0.5 },
+      ],
+      [line(0, ""), line(1, null), line(2, "200")],
+      "metric"
+    );
+
+    expect(items.map((item) => item.amount)).toEqual([null, null, 100]);
+  });
+
+  it("keeps each item's line and says whether its name is a food", () => {
+    const lines = [line(0, 1, "salt"), line(1, 1, "to taste")];
+    const items = stepIngredientItems(
+      [
+        { ingredientOrder: 0, share: 1 },
+        { ingredientOrder: 1, share: 1 },
+      ],
+      lines,
+      "metric"
+    );
+
+    expect(items.map((item) => [item.line, item.named])).toEqual([
+      [lines[0], true],
+      [lines[1], !namesNoFood("to taste")],
+    ]);
   });
 });

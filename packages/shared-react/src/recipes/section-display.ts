@@ -6,6 +6,12 @@ import { EXTRA_NUTRIENT_UNITS, knownExtras } from "@norish/shared/contracts/nutr
 import { reconcileCookingTime } from "@norish/shared/lib/cooking-time";
 import { macroCalorieShares } from "@norish/shared/lib/nutrition-macros";
 import { withStatedExtras } from "@norish/shared/lib/recipe-nutrition";
+import type {
+  ResolvedStepIngredient,
+  StepIngredientRefLike,
+} from "@norish/shared/lib/step-ingredients";
+import { namesNoFood } from "@norish/shared/lib/ingredient-text";
+import { resolveStepIngredients } from "@norish/shared/lib/step-ingredients";
 
 /**
  * How the recipe page's sections lay out what they show, shared by web and
@@ -53,8 +59,50 @@ export function nutritionBarSegments(macros: {
 /** How many Step Ingredients a step's line names before it says "+N". */
 export const STEP_INGREDIENT_NAMES_SHOWN = 3;
 
-/** A step's Step Ingredients as its one line names them: the first three named and how many more.
- * A blank name is left out; with none left the line counts them instead. */
+/** A step's linked lines as display items, each with its line and whether it names a food.
+ * An empty or missing amount is none. */
+export function stepIngredientItems<
+  L extends {
+    ingredientName: string;
+    amount?: number | string | null;
+    unit?: string | null;
+    systemUsed: string;
+    order: number;
+  },
+>(
+  refs: readonly StepIngredientRefLike[],
+  lines: readonly L[],
+  systemUsed: string
+): (ResolvedStepIngredient & { line: L; named: boolean })[] {
+  // The line resolveStepIngredients picked: the first non-heading of that order in the system.
+  const lineAt = (order: number) =>
+    lines.find(
+      (line) =>
+        line.systemUsed === systemUsed &&
+        line.order === order &&
+        !line.ingredientName.trim().startsWith("#")
+    )!;
+  const resolved = resolveStepIngredients(
+    refs,
+    lines.map((line) => ({
+      ingredientName: line.ingredientName,
+      amount: line.amount == null || line.amount === "" ? null : Number(line.amount),
+      unit: line.unit ?? null,
+      systemUsed: line.systemUsed,
+      order: line.order,
+    })),
+    systemUsed
+  );
+
+  return resolved.map((item) => ({
+    ...item,
+    line: lineAt(item.ingredientOrder),
+    named: !namesNoFood(item.name),
+  }));
+}
+
+/** A step's Step Ingredients as its one line names them: the first three and how many more;
+ * blank names are left out, and with none left the line counts them instead. */
 export function collapsedStepIngredients<T extends { name: string }>(
   items: readonly T[]
 ): { shown: T[]; more: number } {
