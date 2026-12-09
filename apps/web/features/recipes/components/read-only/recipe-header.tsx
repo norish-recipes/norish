@@ -158,10 +158,10 @@ function TagLine({
 
 /** A long import can run to a dozen centred lines and push the ingredients off the screen, so a
  * description gets four lines and a way to ask for the rest. */
-function RecipeDescription({ text }: { text: string }) {
+function RecipeDescription({ text, balanced }: { text: string; balanced: boolean }) {
   return (
     <ClampedText
-      className="text-muted text-base leading-relaxed text-balance"
+      className={`text-muted text-base leading-relaxed ${balanced ? "text-balance" : ""}`}
       clampClass="line-clamp-4"
       toggleClassName="text-muted"
     >
@@ -237,11 +237,11 @@ export default function RecipeHeader({
         {actions && <div className="shrink-0">{actions}</div>}
       </div>
 
-      {recipe.description && <RecipeDescription text={recipe.description} />}
+      {recipe.description && <RecipeDescription balanced={!desktop} text={recipe.description} />}
 
       <GlanceBar entries={entries} />
 
-      <RecipeTimes labelled recipe={times} withTotal={false} />
+      <RecipeTimes recipe={times} />
 
       <TagLine
         allergies={allergies}

@@ -17,6 +17,7 @@ import {
 import { AnimatedNumber } from "./animated-number";
 import NutritionPortionControl from "./nutrition-portion-control";
 import { SectionFrame } from "./section-frame";
+import { SplitBar } from "./split-bar";
 
 type NutritionRecipeLike = {
   calories: number | null;
@@ -198,34 +199,26 @@ export function NutritionBody({
       </div>
 
       {segments.length > 0 && (
-        <div
-          aria-label={t("barLabel", {
+        <SplitBar
+          label={t("barLabel", {
             shares: format.list(
               segments.map((segment) => `${t(segment.key)} ${segment.percent}%`),
               { type: "conjunction" }
             ),
           })}
-          className="flex gap-1"
-          role="img"
-        >
-          {segments.map((segment) => (
-            // A narrow segment widens to fit its label, so its grams never overlap the next.
-            <div
-              key={segment.key}
-              className="flex min-w-fit flex-col gap-2"
-              data-testid={`nutrition-bar-${segment.key}`}
-              style={{ flex: `${segment.percent} 1 0%` }}
-            >
-              <span className={`block h-2 rounded-full ${MACRO_COLORS[segment.key]}`} />
-              <span aria-hidden className="flex items-baseline gap-1.5 pr-3 text-sm">
-                <span className="text-muted">{t(segment.key)}</span>
-                <span className="font-semibold">
-                  <AnimatedNumber value={String(Math.round(values[segment.key] ?? 0))} /> g
-                </span>
-              </span>
-            </div>
-          ))}
-        </div>
+          segments={segments.map((segment) => ({
+            key: segment.key,
+            weight: segment.percent,
+            colorClassName: MACRO_COLORS[segment.key],
+            name: t(segment.key),
+            value: (
+              <>
+                <AnimatedNumber value={String(Math.round(values[segment.key] ?? 0))} /> g
+              </>
+            ),
+            testId: `nutrition-bar-${segment.key}`,
+          }))}
+        />
       )}
 
       {portions !== 1 && (

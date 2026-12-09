@@ -12,6 +12,7 @@ vi.mock("@/components/shared/smart-markdown-renderer", () => ({
   default: ({ text }: { text: string }) => <p>{text}</p>,
 }));
 vi.mock("next-intl", () => ({
+  useFormatter: () => ({ list: (items: string[]) => items.join(", ") }),
   useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
 }));
 
@@ -167,7 +168,7 @@ describe("RecipeHeader", () => {
 
 /** The phone has no separate time card: the header carries prep and cook, as the desktop summary does. */
 describe("Times", () => {
-  it("shows a prep time alone for a recipe that stores only that", () => {
+  it("leaves a lone prep time to the Glance Bar", () => {
     render(
       <RecipeHeader
         kind="phone"
@@ -175,7 +176,8 @@ describe("Times", () => {
       />
     );
 
-    expect(screen.getByText(/15m recipes\.detail\.prep/)).toBeInTheDocument();
+    expect(screen.getAllByText("15m")).toHaveLength(1);
+    expect(screen.queryByRole("img")).toBeNull();
   });
 
   it("shows the total once, in the Glance Bar", () => {
@@ -186,8 +188,10 @@ describe("Times", () => {
       />
     );
 
-    expect(screen.getByText(/15m\s*recipes\.detail\.prep/)).toBeInTheDocument();
-    expect(screen.getByText(/30m\s*recipes\.detail\.cook/)).toBeInTheDocument();
+    expect(screen.getByRole("img")).toHaveAttribute(
+      "aria-label",
+      "recipes.cookingTime.prep 15m, recipes.cookingTime.cook 30m"
+    );
     expect(screen.getAllByText(/45m/)).toHaveLength(1);
     expect(screen.queryByText(/recipes\.detail\.total/)).not.toBeInTheDocument();
   });
@@ -218,7 +222,7 @@ describe("RecipeHeader times", () => {
     timed({ prepMinutes: 10, cookMinutes: 20, totalMinutes: 60 });
 
     expect(screen.getByText("1:00h")).toBeInTheDocument();
-    expect(screen.getByText(/30m recipes\.cookingTime\.other/)).toBeInTheDocument();
+    expect(screen.getByRole("img")).toHaveAccessibleName(/recipes\.cookingTime\.other 30m/);
   });
 
   it("shows a lone total once and draws no time line", () => {

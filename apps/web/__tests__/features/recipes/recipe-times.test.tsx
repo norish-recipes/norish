@@ -3,40 +3,34 @@ import { render } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it } from "vitest";
 
-const messages = {
-  recipes: {
-    detail: { prep: "Prep", cook: "Cook", total: "Total" },
-    cookingTime: { other: "Other time" },
-  },
-};
+const messages = { recipes: { cookingTime: { prep: "Prep", cook: "Cook", other: "Other time" } } };
 
-function shown(prep: number | null, cook: number | null, total: number | null) {
+function bar(prep: number | null, cook: number | null, total: number | null) {
   const { container } = render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <RecipeTimes recipe={{ prepMinutes: prep, cookMinutes: cook, totalMinutes: total }} />
     </NextIntlClientProvider>
   );
 
-  return Array.from(container.querySelectorAll("span"), (span) => span.textContent);
+  return container.querySelector("[role=img]");
 }
 
-describe("RecipeTimes on the desktop summary", () => {
-  it("shows a lone prep time once", () => {
-    expect(shown(20, null, null)).toHaveLength(1);
+describe("RecipeTimes split bar", () => {
+  it("draws nothing for one time, which the Glance Bar already shows", () => {
+    expect(bar(20, null, null)).toBeNull();
+    expect(bar(null, null, 45)).toBeNull();
   });
 
-  it("shows a lone cook time once", () => {
-    expect(shown(null, 45, null)).toHaveLength(1);
+  it("splits prep and cook by their minutes", () => {
+    const shown = bar(15, 45, null);
+
+    expect(shown).toHaveAttribute("aria-label", "Prep 15m and Cook 45m");
+    expect(shown?.querySelector("[data-testid=recipe-times-cook]")).toHaveStyle({
+      flex: "45 1 0%",
+    });
   });
 
-  it("shows prep, cook and the total", () => {
-    expect(shown(20, 40, null)).toHaveLength(3);
-  });
-
-  it("shows Other Time and the total beside a split with a larger total", () => {
-    const texts = shown(20, 40, 90);
-
-    expect(texts).toHaveLength(4);
-    expect(texts.some((text) => text?.includes("Other time"))).toBe(true);
+  it("names the Other Time a larger total leaves", () => {
+    expect(bar(20, 40, 90)).toHaveAttribute("aria-label", "Prep 20m, Cook 40m, and Other time 30m");
   });
 });

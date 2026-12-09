@@ -13,6 +13,7 @@ const userPreferencesState = {
 };
 
 vi.mock("next-intl", () => ({
+  useFormatter: () => ({ list: (items: string[]) => items.join(", ") }),
   useLocale: () => "en",
   useTranslations: () => (key: string) => key,
 }));

@@ -8,6 +8,7 @@ import { SharedRecipePageDesktop } from "@/features/recipes/components/share/sha
 
 vi.mock("@norish/shared-react/trpc", () => import("@/__tests__/helpers/device-preferences-trpc"));
 vi.mock("next-intl", () => ({
+  useFormatter: () => ({ list: (items: string[]) => items.join(", ") }),
   useLocale: () => "en",
   useTranslations: () => (key: string) => key,
 }));
