@@ -213,12 +213,12 @@ function NutritionBody({
             colorClassName: MACRO_COLORS[segment.key],
             name: name(segment.key),
             value: (
-              <View className="flex-row items-baseline">
+              <View className="flex-row items-baseline gap-1">
                 <AnimatedNumber
                   className="text-foreground text-sm font-semibold"
                   value={String(Math.round(values[segment.key] ?? 0))}
                 />
-                <Text className="text-foreground text-sm font-semibold"> g</Text>
+                <Text className="text-foreground text-sm font-semibold">g</Text>
               </View>
             ),
             testID: `nutrition-bar-${segment.key}`,
