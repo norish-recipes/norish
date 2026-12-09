@@ -121,10 +121,22 @@ async function runManualLinking(): Promise<void> {
   await page.keyboard.press("Escape");
 }
 
+/** Opens every collapsed Step Ingredients line on screen, so the amounts show. */
+async function openStepIngredients(on: Page): Promise<void> {
+  const collapsed = on
+    .getByTestId("step-ingredients")
+    .filter({ visible: true })
+    .locator("button[aria-expanded=false]");
+
+  // Each click leaves the collapsed set, so the first is always the next one.
+  while ((await collapsed.count()) > 0) await collapsed.first().click();
+}
+
 /** Poll the open recipe page until the assertion holds, reloading each attempt. */
 async function eventuallyOnRecipe(assertion: () => Promise<void>): Promise<void> {
   await expect(async () => {
     await page.reload();
+    await openStepIngredients(page);
     await assertion();
   }).toPass({ timeout: 60_000, intervals: [1_000, 2_000, 5_000] });
 }
@@ -180,7 +192,17 @@ test("cooking mode presents the active step's ingredients with resolved amounts"
 
   await page.getByRole("button", { name: "Cook", exact: true }).first().click();
 
-  // Step 1 is the aggregate: its three lines are in front of the cook.
+  // Step 1 is the aggregate: its three lines are in front of the cook, a tap away.
+  await expect(page.getByRole("dialog").getByTestId("step-ingredients").first()).toBeVisible({
+    timeout: 15_000,
+  });
+  // Not a click: Playwright scrolls the cook mode's overflow-hidden step track, moving the next step over it.
+  await page
+    .getByRole("dialog")
+    .getByTestId("step-ingredients")
+    .first()
+    .locator("button[aria-expanded=false]")
+    .dispatchEvent("click");
   await expect(page.getByRole("dialog").getByText("5 grams salt").first()).toBeVisible({
     timeout: 15_000,
   });
@@ -210,6 +232,12 @@ test("a share-link recipient sees the same amounts beneath steps", async () => {
   const shared = await anonymous.newPage();
 
   await shared.goto(shareUrl!);
+  await expect(
+    shared.getByTestId("step-ingredients").filter({ visible: true }).first()
+  ).toBeVisible({
+    timeout: 15_000,
+  });
+  await openStepIngredients(shared);
   await expect(shared.getByText("25 milliliters water").first()).toBeVisible({ timeout: 15_000 });
   await expect(shared.getByText("5 grams salt").first()).toBeVisible();
   await anonymous.close();

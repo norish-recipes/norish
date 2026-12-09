@@ -94,12 +94,13 @@ test("a recipe without nutrition shows one worked out from its lines, estimated 
   await expect(card).toContainText(TOTAL);
   await expect(card.getByTestId("nutrition-estimated")).toBeVisible();
   await expect(card.getByTestId("nutrition-calories-mark")).toBeVisible();
+  // The credit and what was left out sit behind Details.
+  await card.getByTestId("nutrition-details-toggle").click();
   await expect(card.getByTestId("nutrition-credit")).toContainText("CIQUAL 2025");
   await expect(card.getByTestId("nutrition-credit")).toContainText("Open Food Facts");
 
-  // Behind the asterisk, every line left out, each with why.
-  await expect(card.getByTestId("nutrition-left-out-toggle")).toHaveText(/3 lines not counted/);
-  await card.getByTestId("nutrition-left-out-toggle").click();
+  // Every line left out, each with why.
+  await expect(card.getByTestId("nutrition-left-out-count")).toHaveText(/3 lines not counted/);
   await expect(card.getByTestId("nutrition-left-out-line")).toHaveText([
     /flour\s*no spoon weight yet/,
     /olive oil for frying\s*no amount/,

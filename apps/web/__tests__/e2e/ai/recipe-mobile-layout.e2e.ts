@@ -160,7 +160,7 @@ test.afterAll(async () => {
 test("the Glance Bar answers above the fold and the cards follow cooking order", async () => {
   await page.goto(`/recipes/${recipeId}`);
 
-  const glanceBar = page.getByTestId("glance-bar");
+  const glanceBar = page.getByTestId("glance-bar").filter({ visible: true });
 
   await expect(glanceBar).toBeVisible();
   await expect(glanceBar).toContainText("45m");
@@ -181,6 +181,7 @@ test("the Glance Bar answers above the fold and the cards follow cooking order",
   await expect(page.locator("h2:visible")).toHaveText([
     "Ingredients",
     "Steps",
+    "Rating",
     "Nutrition",
     "Source",
   ]);
@@ -285,7 +286,7 @@ test("hiding Nutrition Information takes the card and the Glance Bar's calories 
   try {
     await page.goto(`/recipes/${recipeId}`);
 
-    const glanceBar = page.getByTestId("glance-bar");
+    const glanceBar = page.getByTestId("glance-bar").filter({ visible: true });
 
     await expect(glanceBar).toBeVisible();
     await expect(glanceBar).toContainText("45m");
