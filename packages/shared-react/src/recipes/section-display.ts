@@ -1,5 +1,11 @@
-import type { MacroKey } from "@norish/shared/lib/nutrition-macros";
+import type { ExtraNutrient, ExtraNutrients } from "@norish/shared/contracts/nutrients";
+import type { CookingTimeSegment } from "@norish/shared/lib/cooking-time";
+import type { MacroKey, ReferenceIntakeNutrient } from "@norish/shared/lib/nutrition-macros";
+import type { WorkedOutNutrition } from "@norish/shared/lib/recipe-nutrition";
+import { EXTRA_NUTRIENT_UNITS, knownExtras } from "@norish/shared/contracts/nutrients";
+import { reconcileCookingTime } from "@norish/shared/lib/cooking-time";
 import { macroCalorieShares } from "@norish/shared/lib/nutrition-macros";
+import { withStatedExtras } from "@norish/shared/lib/recipe-nutrition";
 
 /**
  * How the recipe page's sections lay out what they show, shared by web and
@@ -72,4 +78,168 @@ export function nameAndNote(name: string): { name: string; note: string | null }
   const note = (match?.[2] ?? match?.[3])?.trim();
 
   return head && note ? { name: head, note } : { name, note: null };
+}
+
+/** A part of the time bar: prep, cook or Other Time. */
+export type TimePart = CookingTimeSegment & { kind: "prep" | "cook" | "other" };
+
+/** A recipe's times as the Glance Bar and the bar under it show them: the headline total, and
+ * the parts of the split. A lone total has no parts, so it draws no bar. */
+export function recipeTimes(times: {
+  prepMinutes?: number | null;
+  cookMinutes?: number | null;
+  totalMinutes?: number | null;
+}): { totalMinutes: number | null; parts: TimePart[] } {
+  const reconciled = reconcileCookingTime(times);
+
+  return {
+    totalMinutes: reconciled?.totalMinutes ?? null,
+    parts: (reconciled?.segments ?? []).filter(
+      (segment): segment is TimePart => segment.kind !== "total"
+    ),
+  };
+}
+
+/** The figures the Nutrition section draws, per serving. */
+export type NutritionFigures = {
+  calories: number | null;
+  fat: number | string | null;
+  carbs: number | string | null;
+  protein: number | string | null;
+  /** The other nutrients per serving, only those known. */
+  nutritionExtras?: ExtraNutrients | null;
+  /** For a worked-out extra, the share of the counted lines' weight whose food knew it. */
+  extrasCoverage?: Partial<Record<ExtraNutrient, number>>;
+};
+
+const grams = (value: number | string | null) =>
+  typeof value === "string" ? parseFloat(value) : value;
+
+/** The figures at `portions`; `hasData` is false when zero macros and no calories leave nothing to draw. */
+export function nutritionValues(recipe: NutritionFigures, portions: number) {
+  const scale = (value: number | null) => (value != null ? value * portions : null);
+
+  return {
+    hasData: recipe.calories != null || nutritionBarSegments(recipe).length > 0,
+    values: {
+      calories: scale(recipe.calories),
+      fat: scale(grams(recipe.fat)),
+      carbs: scale(grams(recipe.carbs)),
+      protein: scale(grams(recipe.protein)),
+    },
+    extras: Object.fromEntries(
+      Object.entries(knownExtras(recipe.nutritionExtras)).map(([key, value]) => [
+        key,
+        value * portions,
+      ])
+    ) as ExtraNutrients,
+  };
+}
+
+/** What Nutrition shows: the stored figures when they draw anything, else the total worked out
+ * from the lines (ADR-0039), with the extras either states. */
+export function nutritionShown(
+  recipe: NutritionFigures,
+  workedOut: WorkedOutNutrition | null
+): { stored: boolean; shown: NutritionFigures | null } {
+  const stored = nutritionValues(recipe, 1).hasData;
+  const extras = withStatedExtras(recipe.nutritionExtras, workedOut);
+  const perServing = workedOut?.perServing;
+
+  if (stored) return { stored, shown: { ...recipe, ...extras } };
+
+  return {
+    stored,
+    shown: perServing
+      ? {
+          calories: perServing.calories,
+          fat: perServing.fat,
+          carbs: perServing.carbs,
+          protein: perServing.protein,
+          ...extras,
+        }
+      : null,
+  };
+}
+
+/** The part of a macro listed beneath it: saturates under fat, sugars under carbs. */
+const PART_OF: Partial<Record<MacroKey, "saturatedFat" | "sugars">> = {
+  fat: "saturatedFat",
+  carbs: "sugars",
+};
+
+/** The nutrients listed after the macros, in this order. */
+const MORE_NUTRIENTS = ["fiber", "sodium"] as const satisfies ExtraNutrient[];
+
+/** Grams to a tenth, as labels give them; milligrams and micrograms whole. */
+function roundedAmount(nutrient: ExtraNutrient, value: number) {
+  return EXTRA_NUTRIENT_UNITS[nutrient] === "g" ? Math.round(value * 10) / 10 : Math.round(value);
+}
+
+/** One row of the open Details: a nutrient's share of its reference intake, and for one of the
+ * other nutrients its rounded amount, starred when `partial` says it may be higher. */
+export type NutritionDetailRow = {
+  nutrient: ReferenceIntakeNutrient;
+  amount: number;
+  /** Listed under its macro, indented. */
+  sub: boolean;
+  shown: { value: number; unit: string; partial: boolean } | null;
+};
+
+/**
+ * What the Nutrition section draws at `portions`: the bar's segments, the scaled values, the
+ * Details rows, and whether Details explains the star (`marked` says the section does).
+ */
+export function nutritionDetails(recipe: NutritionFigures, portions: number, marked: boolean) {
+  // The bar reads the stored macros, so portions move the grams and not the split.
+  const segments = nutritionBarSegments(recipe);
+  const { values, extras } = nutritionValues(recipe, portions);
+  const partial = (key: ExtraNutrient) => (recipe.extrasCoverage?.[key] ?? 1) < 1;
+  // A value that may be higher and rounds to nothing says nothing, so it has no row.
+  const hasValue = (key: ExtraNutrient) => {
+    const value = extras[key];
+
+    return value !== undefined && !(partial(key) && roundedAmount(key, value) === 0);
+  };
+  const extraRow = (
+    key: (typeof MORE_NUTRIENTS)[number] | "saturatedFat" | "sugars",
+    sub: boolean
+  ) => {
+    const amount = extras[key]!;
+
+    return {
+      nutrient: key,
+      amount,
+      sub,
+      shown: {
+        value: roundedAmount(key, amount),
+        unit: EXTRA_NUTRIENT_UNITS[key],
+        partial: partial(key),
+      },
+    };
+  };
+  const more = MORE_NUTRIENTS.filter(hasValue);
+  const parts = segments.flatMap((segment) => PART_OF[segment.key] ?? []).filter(hasValue);
+  const rows: NutritionDetailRow[] = [
+    ...(values.calories != null
+      ? [{ nutrient: "calories" as const, amount: values.calories, sub: false, shown: null }]
+      : []),
+    ...segments.flatMap((segment) => {
+      const part = PART_OF[segment.key];
+
+      return [
+        { nutrient: segment.key, amount: values[segment.key] ?? 0, sub: false, shown: null },
+        ...(part && hasValue(part) ? [extraRow(part, true)] : []),
+      ];
+    }),
+    ...more.map((key) => extraRow(key, false)),
+  ];
+
+  return {
+    segments,
+    values,
+    rows,
+    // Lines left out explain the star elsewhere; otherwise Details says it.
+    starNote: !marked && [...parts, ...more].some(partial),
+  };
 }

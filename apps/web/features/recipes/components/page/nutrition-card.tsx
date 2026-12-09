@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { IngredientPanel } from "@/components/ingredients/ingredient-panel";
 import {
-  getNutritionData,
   NutritionBody,
   NutritionFrame,
 } from "@/features/recipes/components/read-only/readonly-nutrition";
@@ -14,15 +13,13 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { LeftOutReason, WorkedOutNutrition } from "@norish/shared/lib/recipe-nutrition";
 import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import {
+  nutritionShown,
+  nutritionValues,
   usePageEnrichment,
   usePageRecipe,
   useWorkedOutNutrition,
 } from "@norish/shared-react/recipes";
-import {
-  PANEL_REASONS,
-  withStatedExtras,
-  workedOutSources,
-} from "@norish/shared/lib/recipe-nutrition";
+import { PANEL_REASONS, workedOutSources } from "@norish/shared/lib/recipe-nutrition";
 
 /** Why a line was left out, in the card's words. */
 const REASON_KEYS = {
@@ -45,7 +42,7 @@ export function useNutritionSectionVisible(): boolean {
   if (!recipe || !showNutrition) return false;
 
   return (
-    getNutritionData(recipe, 1).hasData ||
+    nutritionValues(recipe, 1).hasData ||
     workedOut?.perServing != null ||
     isLoading ||
     enrichment.isBusy("nutrition-estimation")
@@ -66,19 +63,7 @@ export default function NutritionCard() {
 
   if (!recipe || !isVisible) return null;
 
-  const stored = getNutritionData(recipe, 1).hasData;
-  const extras = withStatedExtras(recipe.nutritionExtras, workedOut);
-  const shown = stored
-    ? { ...recipe, ...extras }
-    : workedOut?.perServing
-      ? {
-          calories: workedOut.perServing.calories,
-          fat: workedOut.perServing.fat,
-          carbs: workedOut.perServing.carbs,
-          protein: workedOut.perServing.protein,
-          ...extras,
-        }
-      : null;
+  const { stored, shown } = nutritionShown(recipe, workedOut);
 
   return (
     <NutritionFrame

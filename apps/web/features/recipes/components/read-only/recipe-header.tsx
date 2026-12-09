@@ -10,7 +10,7 @@ import { useTranslations } from "next-intl";
 
 import type { RecipeCategory } from "@norish/shared/contracts";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
-import { reconcileCookingTime } from "@norish/shared/lib/cooking-time";
+import { recipeTimes } from "@norish/shared-react/recipes";
 import {
   formatMinutesHM,
   isAllergenTag,
@@ -175,8 +175,8 @@ export default function RecipeHeader({
     cookMinutes: recipe.cookMinutes ?? null,
     totalMinutes: recipe.totalMinutes,
   };
-  const reconciled = reconcileCookingTime(times);
-  const totalTime = reconciled ? formatMinutesHM(reconciled.totalMinutes) : undefined;
+  const { totalMinutes, parts } = recipeTimes(times);
+  const totalTime = totalMinutes != null ? formatMinutesHM(totalMinutes) : undefined;
 
   if (totalTime) {
     entries.push({
@@ -221,7 +221,7 @@ export default function RecipeHeader({
 
       <GlanceBar entries={entries} />
 
-      <RecipeTimes recipe={times} />
+      <RecipeTimes parts={parts} />
 
       <TagLine
         allergies={allergies}

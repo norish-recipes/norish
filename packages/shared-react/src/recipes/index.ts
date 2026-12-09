@@ -209,6 +209,13 @@ export {
   collapsedStepIngredients,
   nameAndNote,
   nutritionBarSegments,
+  nutritionDetails,
+  nutritionShown,
+  nutritionValues,
+  recipeTimes,
   STEP_INGREDIENT_NAMES_SHOWN,
   type NutritionBarSegment,
+  type NutritionDetailRow,
+  type NutritionFigures,
+  type TimePart,
 } from "./section-display";

@@ -3,12 +3,16 @@ import { render } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it } from "vitest";
 
+import { recipeTimes } from "@norish/shared-react/recipes";
+
 const messages = { recipes: { cookingTime: { prep: "Prep", cook: "Cook", other: "Other time" } } };
 
 function bar(prep: number | null, cook: number | null, total: number | null) {
   const { container } = render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <RecipeTimes recipe={{ prepMinutes: prep, cookMinutes: cook, totalMinutes: total }} />
+      <RecipeTimes
+        parts={recipeTimes({ prepMinutes: prep, cookMinutes: cook, totalMinutes: total }).parts}
+      />
     </NextIntlClientProvider>
   );
 

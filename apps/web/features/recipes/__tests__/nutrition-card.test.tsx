@@ -59,7 +59,8 @@ function renderCard() {
     {
       id: "recipe-1",
       userId: "owner-1",
-      calories: null,
+      // A stored figure makes the recipe supply its own nutrition.
+      calories: mocks.hasData ? 400 : null,
       fat: null,
       carbs: null,
       protein: null,
@@ -71,7 +72,6 @@ function renderCard() {
 }
 
 vi.mock("@/features/recipes/components/read-only/readonly-nutrition", () => ({
-  getNutritionData: () => ({ hasData: mocks.hasData, values: {} }),
   // The body draws the badge and, once Details is open, the card's notes; here both always show.
   NutritionBody: ({
     recipe,

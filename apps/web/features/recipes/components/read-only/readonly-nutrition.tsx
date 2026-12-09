@@ -5,10 +5,10 @@ import { useState } from "react";
 import { ChevronDownIcon } from "@heroicons/react/16/solid";
 import { useFormatter, useTranslations } from "next-intl";
 
-import type { ExtraNutrient, ExtraNutrients } from "@norish/shared/contracts/nutrients";
+import type { NutritionFigures } from "@norish/shared-react/recipes";
 import type { MacroKey, ReferenceIntakeNutrient } from "@norish/shared/lib/nutrition-macros";
-import { nutritionBarSegments } from "@norish/shared-react/recipes";
-import { EXTRA_NUTRIENT_UNITS, knownExtras } from "@norish/shared/contracts/nutrients";
+import { nutritionDetails, nutritionValues } from "@norish/shared-react/recipes";
+import { EXTRA_NUTRIENT_UNITS } from "@norish/shared/contracts/nutrients";
 import {
   ADULT_REFERENCE_INTAKE,
   percentOfReferenceIntake,
@@ -19,31 +19,11 @@ import NutritionPortionControl from "./nutrition-portion-control";
 import { SectionFrame } from "./section-frame";
 import { SplitBar } from "./split-bar";
 
-type NutritionRecipeLike = {
-  calories: number | null;
-  fat: number | string | null;
-  carbs: number | string | null;
-  protein: number | string | null;
-  /** The other nutrients per serving, only those known. */
-  nutritionExtras?: ExtraNutrients | null;
-  /** For a worked-out extra, the share of the counted lines' weight whose food knew it. */
-  extrasCoverage?: Partial<Record<ExtraNutrient, number>>;
-};
-
 const MACRO_COLORS: Record<MacroKey, string> = {
   fat: "bg-nutrition-fat",
   carbs: "bg-nutrition-carbs",
   protein: "bg-nutrition-protein",
 };
-
-/** The part of a macro a label lists beneath it: saturates under fat, sugars under carbs. */
-const PART_OF: Partial<Record<MacroKey, "saturatedFat" | "sugars">> = {
-  fat: "saturatedFat",
-  carbs: "sugars",
-};
-
-/** The nutrients listed after the macros, in this order. */
-const MORE_NUTRIENTS = ["fiber", "sodium"] as const satisfies ExtraNutrient[];
 
 /** Each reference intake's unit, for "of 2,000 kcal". */
 const INTAKE_UNITS: Record<ReferenceIntakeNutrient, string> = {
@@ -54,29 +34,6 @@ const INTAKE_UNITS: Record<ReferenceIntakeNutrient, string> = {
   ...EXTRA_NUTRIENT_UNITS,
 };
 
-export function getNutritionData(recipe: NutritionRecipeLike, portions: number) {
-  const parsedFat = typeof recipe.fat === "string" ? parseFloat(recipe.fat) : recipe.fat;
-  const parsedCarbs = typeof recipe.carbs === "string" ? parseFloat(recipe.carbs) : recipe.carbs;
-  const parsedProtein =
-    typeof recipe.protein === "string" ? parseFloat(recipe.protein) : recipe.protein;
-
-  const extras = knownExtras(recipe.nutritionExtras);
-
-  return {
-    // Zero macros draw no bar, so without calories there is nothing to show.
-    hasData: recipe.calories != null || nutritionBarSegments(recipe).length > 0,
-    values: {
-      calories: recipe.calories != null ? recipe.calories * portions : null,
-      fat: parsedFat != null ? parsedFat * portions : null,
-      carbs: parsedCarbs != null ? parsedCarbs * portions : null,
-      protein: parsedProtein != null ? parsedProtein * portions : null,
-    },
-    extras: Object.fromEntries(
-      Object.entries(extras).map(([key, value]) => [key, value * portions])
-    ) as ExtraNutrients,
-  };
-}
-
 /** The asterisk after a value that may be higher, explained beneath the values. */
 function Star({ testId }: { testId?: string }) {
   return (
@@ -84,11 +41,6 @@ function Star({ testId }: { testId?: string }) {
       *
     </span>
   );
-}
-
-/** Grams to a tenth, as labels give them; milligrams and micrograms whole. */
-function roundedAmount(nutrient: ExtraNutrient, value: number) {
-  return EXTRA_NUTRIENT_UNITS[nutrient] === "g" ? Math.round(value * 10) / 10 : Math.round(value);
 }
 
 /** An amount's share of an adult's reference intake: "12% of 2,000 kcal". */
@@ -150,7 +102,7 @@ export function NutritionBody({
   badge,
   details,
 }: {
-  recipe: NutritionRecipeLike;
+  recipe: NutritionFigures;
   portions: number;
   marked?: boolean;
   badge?: ReactNode;
@@ -159,21 +111,7 @@ export function NutritionBody({
   const t = useTranslations("recipes.nutrition");
   const format = useFormatter();
   const [detailsOpen, setDetailsOpen] = useState(false);
-  // The bar reads the stored macros, so the portion control moves the grams and not the split.
-  const segments = nutritionBarSegments(recipe);
-  const { values, extras } = getNutritionData(recipe, portions);
-  // A worked-out extra that not every counted line knew may be higher than it says.
-  const partial = (key: ExtraNutrient) => (recipe.extrasCoverage?.[key] ?? 1) < 1;
-  // A value that may be higher and rounds to nothing says nothing, so it has no row.
-  const hasValue = (key: ExtraNutrient) => {
-    const value = extras[key];
-
-    return value !== undefined && !(partial(key) && roundedAmount(key, value) === 0);
-  };
-  const more = MORE_NUTRIENTS.filter(hasValue);
-  const parts = segments.flatMap((segment) => PART_OF[segment.key] ?? []).filter(hasValue);
-  // The card explains the asterisk when lines were left out; otherwise it is said here.
-  const starNote = !marked && [...parts, ...more].some(partial);
+  const { segments, values, rows, starNote } = nutritionDetails(recipe, portions, marked);
 
   if (segments.length === 0 && values.calories == null) return null;
 
@@ -242,31 +180,21 @@ export function NutritionBody({
         {detailsOpen ? (
           <div className="flex flex-col gap-4 pb-1" data-testid="nutrition-details">
             <dl>
-              {values.calories != null && (
-                <DetailRow label={t("calories")}>
-                  <IntakePercent amount={values.calories} nutrient="calories" />
-                </DetailRow>
-              )}
-              {segments.map((segment) => {
-                const part = PART_OF[segment.key];
-                const partValue = part && hasValue(part) ? extras[part] : undefined;
-
-                return (
-                  <div key={segment.key}>
-                    <DetailRow label={t(segment.key)}>
-                      <IntakePercent amount={values[segment.key] ?? 0} nutrient={segment.key} />
-                    </DetailRow>
-                    {part !== undefined && partValue !== undefined ? (
-                      <DetailRow sub label={t(part)} testId={`nutrition-${part}`}>
-                        <NutrientValue nutrient={part} partial={partial(part)} value={partValue} />
-                      </DetailRow>
-                    ) : null}
-                  </div>
-                );
-              })}
-              {more.map((key) => (
-                <DetailRow key={key} label={t(key)} testId={`nutrition-${key}`}>
-                  <NutrientValue nutrient={key} partial={partial(key)} value={extras[key]!} />
+              {rows.map((row) => (
+                <DetailRow
+                  key={row.nutrient}
+                  label={t(row.nutrient)}
+                  sub={row.sub}
+                  testId={row.shown ? `nutrition-${row.nutrient}` : undefined}
+                >
+                  {row.shown ? (
+                    <>
+                      <AnimatedNumber value={String(row.shown.value)} />
+                      {row.shown.partial ? <Star testId="nutrition-partial" /> : null}
+                      <span className="ml-1">{row.shown.unit}</span>
+                    </>
+                  ) : null}
+                  <IntakePercent amount={row.amount} nutrient={row.nutrient} />
                 </DetailRow>
               ))}
             </dl>
@@ -283,26 +211,6 @@ export function NutritionBody({
         ) : null}
       </div>
     </div>
-  );
-}
-
-/** One of the other nutrients in its own unit, starred where it may be higher. */
-function NutrientValue({
-  nutrient,
-  value,
-  partial,
-}: {
-  nutrient: ExtraNutrient & ReferenceIntakeNutrient;
-  value: number;
-  partial: boolean;
-}) {
-  return (
-    <>
-      <AnimatedNumber value={String(roundedAmount(nutrient, value))} />
-      {partial ? <Star testId="nutrition-partial" /> : null}
-      <span className="ml-1">{EXTRA_NUTRIENT_UNITS[nutrient]}</span>
-      <IntakePercent amount={value} nutrient={nutrient} />
-    </>
   );
 }
 
@@ -334,10 +242,10 @@ export function NutritionFrame({
   );
 }
 
-export function ReadonlyNutritionCard({ recipe }: { recipe: NutritionRecipeLike }) {
+export function ReadonlyNutritionCard({ recipe }: { recipe: NutritionFigures }) {
   const [portions, setPortions] = useState(1);
 
-  if (!getNutritionData(recipe, portions).hasData) {
+  if (!nutritionValues(recipe, portions).hasData) {
     return null;
   }
 

@@ -4,10 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom";
 
 import {
-  getNutritionData,
   NutritionBody,
   ReadonlyNutritionCard,
 } from "@/features/recipes/components/read-only/readonly-nutrition";
+
+import { nutritionValues } from "@norish/shared-react/recipes";
 
 vi.mock("next-intl", () => ({
   useTranslations: (namespace: string) => (key: string, values?: Record<string, unknown>) =>
@@ -309,7 +310,7 @@ describe("Nutrition with nothing to show", () => {
   const zeroes = { calories: null, fat: 0, carbs: 0, protein: 0 };
 
   it("draws no section for zero macros and no calories", () => {
-    expect(getNutritionData(zeroes, 1).hasData).toBe(false);
+    expect(nutritionValues(zeroes, 1).hasData).toBe(false);
 
     const { container } = render(<ReadonlyNutritionCard recipe={zeroes} />);
 

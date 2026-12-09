@@ -2,7 +2,7 @@ export { default as AmountDisplayToggle } from "./amount-display-toggle";
 export { AnimatedNumber } from "./animated-number";
 export { default as NutritionPortionControl } from "./nutrition-portion-control";
 export { ReadonlyIngredientsList } from "./readonly-ingredients-list";
-export { NutritionBody, getNutritionData } from "./readonly-nutrition";
+export { NutritionBody } from "./readonly-nutrition";
 export { ReadonlyRecipeMedia, ReadonlyRecipeNotes } from "./readonly-recipe-sections";
 export { ReadonlyStepsList } from "./readonly-steps-list";
 export { default as RecipeHeader } from "./recipe-header";

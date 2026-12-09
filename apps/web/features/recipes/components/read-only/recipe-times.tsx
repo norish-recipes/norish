@@ -1,28 +1,21 @@
 import { useFormatter, useTranslations } from "next-intl";
 
-import type { CookingTimeSegment } from "@norish/shared/lib/cooking-time";
-import { reconcileCookingTime } from "@norish/shared/lib/cooking-time";
+import type { TimePart } from "@norish/shared-react/recipes";
 import { formatMinutesHM } from "@norish/shared/lib/helpers";
 
 import { SplitBar } from "./split-bar";
 
-export type RecipeTimesRecipe = {
-  prepMinutes: number | null;
-  cookMinutes: number | null;
-  totalMinutes: number | null;
+const COLORS: Record<TimePart["kind"], string> = {
+  prep: "bg-warning",
+  cook: "bg-success",
+  other: "bg-muted",
 };
-
-const COLORS = { prep: "bg-warning", cook: "bg-success", other: "bg-muted" };
 
 /** Prep, cook and Other Time as one split bar, a lone prep or cook keeping its label. A lone
  * total is the Glance Bar's alone, so it draws nothing. */
-export default function RecipeTimes({ recipe }: { recipe: RecipeTimesRecipe }) {
+export default function RecipeTimes({ parts: segments }: { parts: TimePart[] }) {
   const t = useTranslations("recipes.cookingTime");
   const format = useFormatter();
-  const segments = (reconcileCookingTime(recipe)?.segments ?? []).filter(
-    (segment): segment is CookingTimeSegment & { kind: keyof typeof COLORS } =>
-      segment.kind !== "total"
-  );
 
   if (segments.length === 0) return null;
 

@@ -3,7 +3,6 @@
 import type { SmartMarkdownTimerConfig } from "@/components/shared/smart-markdown-renderer";
 import Image from "next/image";
 import SmartMarkdownRenderer from "@/components/shared/smart-markdown-renderer";
-import { getNutritionData } from "@/features/recipes/components/read-only";
 import { useTranslations } from "next-intl";
 
 import type { FullRecipeDTO } from "@norish/shared/contracts";
@@ -12,6 +11,7 @@ import type {
   StepIngredientLineLike,
   StepIngredientRefLike,
 } from "@norish/shared/lib/step-ingredients";
+import { nutritionValues } from "@norish/shared-react/recipes";
 import { addBasePath } from "@norish/shared/lib/base-path";
 import { reconcileCookingTime } from "@norish/shared/lib/cooking-time";
 import { formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
@@ -77,7 +77,7 @@ export default function RecipePrintCard({
       .filter((step) => step.systemUsed === recipe.systemUsed)
       .sort((a, b) => a.order - b.order)
   );
-  const nutrition = getNutritionData(recipe, 1);
+  const nutrition = nutritionValues(recipe, 1);
   const cookingTime = reconcileCookingTime(recipe);
 
   const ingredientLabel = (
