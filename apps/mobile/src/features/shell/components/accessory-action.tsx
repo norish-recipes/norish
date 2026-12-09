@@ -4,6 +4,7 @@ import { Ionicons } from "@/components/icon";
 import { useAccentTextColor } from "@/hooks/use-accent-text-color";
 import { labelFits } from "@/lib/label-fits";
 import { closeOpenRow } from "@/lib/open-row";
+import { PILL_TEXT_SCALE } from "@/lib/text-scale";
 import { useRouter } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { useIntl } from "react-intl";
@@ -41,6 +42,7 @@ export function AccessoryAction({ action: { icon, labelId, testID, route } }: { 
       {fits !== false ? (
         <Text
           className={`text-foreground text-base font-semibold ${fits === null ? "opacity-0" : ""}`}
+          maxFontSizeMultiplier={PILL_TEXT_SCALE}
           numberOfLines={1}
         >
           {label}
@@ -55,6 +57,7 @@ export function AccessoryAction({ action: { icon, labelId, testID, route } }: { 
       >
         <Text
           className="text-base font-semibold"
+          maxFontSizeMultiplier={PILL_TEXT_SCALE}
           numberOfLines={1}
           onLayout={(event) => setLabelWidth(event.nativeEvent.layout.width)}
         >
