@@ -83,7 +83,7 @@ export default function ProvenanceCard() {
             <ClampedText
               className="text-base leading-relaxed"
               clampClass="line-clamp-3"
-              toggleClassName="text-accent -ml-2 self-start"
+              toggleClassName="text-muted -ml-2"
             >
               {recipe.provenanceNote}
             </ClampedText>
