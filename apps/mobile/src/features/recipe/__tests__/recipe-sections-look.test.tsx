@@ -14,6 +14,8 @@ const press = ({ children, testID, onPress }: Props) => (
 
 const held = vi.hoisted(() => ({
   recipe: {} as Record<string, unknown>,
+  showIcons: true,
+  icons: {} as Record<string, string>,
 }));
 
 vi.mock("react-native", () => ({ View: host, Text: host, Pressable: press }));
@@ -23,11 +25,13 @@ vi.mock("@/components/animated-number", () => ({
 vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
 vi.mock("@/components/pill", () => ({ Pill: host }));
 vi.mock("@/components/stepper", () => ({ Stepper: () => null }));
-vi.mock("@/components/ingredient-icon", () => ({
-  IngredientIcon: () => <i data-testid="icon" />,
-  IngredientIconSlots: host,
-  IngredientIconStack: ({ items }: { items: unknown[] }) =>
-    items.map((_, i) => <i key={i} data-testid="icon" />),
+vi.mock("@/components/server-image", () => ({ ServerImage: () => <i data-testid="icon" /> }));
+vi.mock("@norish/shared-react/ingredients", () => ({
+  useIngredientIconAddress: (id: string) => held.icons[id] ?? null,
+  useListHasIcon: (ids: (string | null | undefined)[]) => ids.some((id) => id && held.icons[id]),
+}));
+vi.mock("@norish/shared-react/reader", () => ({
+  useHiddenItemVisibility: () => ({ showIngredientIcons: held.showIcons }),
 }));
 vi.mock("heroui-native", () => ({ Skeleton: host, useThemeColor: (names: string[]) => names }));
 vi.mock("react-intl", () => ({
@@ -59,7 +63,7 @@ const lines = ["garlic", "salt", "pepper", "  ", "oil (or butter)"].map(
   (ingredientName, order) => ({
     id: `line-${order}`,
     version: 1,
-    ingredientId: null,
+    ingredientId: `food-${order}`,
     ingredientName,
     amount: 1,
     unit: "tsp",
@@ -79,12 +83,25 @@ function drawLine(orders: number[]) {
 }
 
 describe("StepIngredientsLine", () => {
+  beforeEach(() => {
+    held.showIcons = true;
+    held.icons = { "food-0": "/icons/garlic.svg", "food-1": "/icons/salt.svg" };
+  });
+
   it("names three, skips a blank name, and counts every further row", () => {
     drawLine([3, 0, 1, 2, 4]);
 
     expect(screen.getByText("garlic, salt, pepper")).toBeTruthy();
     expect(screen.getByText("+2")).toBeTruthy();
-    expect(screen.getAllByTestId("icon")).toHaveLength(3);
+    // Pepper's food has no icon, so the stack draws two.
+    expect(screen.getAllByTestId("icon")).toHaveLength(2);
+  });
+
+  it("stacks no icons when the reader hides them", () => {
+    held.showIcons = false;
+    drawLine([0, 1]);
+
+    expect(screen.queryByTestId("icon")).toBeNull();
   });
 
   it("leaves a name's parenthetical out of the line and opens to every row with its amount", () => {
