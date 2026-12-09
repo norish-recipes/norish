@@ -9,41 +9,40 @@ import {
 } from "@norish/shared/contracts/zod/device-preferences";
 
 const isSection = (name: string): name is RecipeSection =>
-  (RECIPE_SECTIONS as readonly string[]).includes(name);
+  RECIPE_SECTIONS.some((section) => section === name);
 
 /** `columns` with each section in `defaults` that none holds put beside its nearest default
  * neighbour: after the one before it, else before the one after it, else at the column's start. */
 function slotMissing(columns: string[][], defaults: readonly (readonly string[])[]): string[][] {
   const placed = columns.map((column) => [...column]);
 
-  defaults.forEach((defaultColumn, home) => {
-    defaultColumn.forEach((name, at) => {
+  defaults.forEach((defaultColumn, defaultColumnIndex) => {
+    defaultColumn.forEach((name, defaultIndex) => {
       if (placed.some((column) => column.includes(name))) return;
 
-      const before = defaultColumn.slice(0, at).reverse();
-      const after = defaultColumn.slice(at + 1);
+      const before = defaultColumn.slice(0, defaultIndex).reverse();
+      const after = defaultColumn.slice(defaultIndex + 1);
       const anchor = [...before, ...after].find((other) =>
         placed.some((column) => column.includes(other))
       );
-      const column = placed.find((c) => anchor !== undefined && c.includes(anchor)) ?? placed[home];
+      const column =
+        placed.find((candidate) => anchor !== undefined && candidate.includes(anchor)) ??
+        placed[defaultColumnIndex];
 
       if (!column) return;
 
-      const next =
+      const insertAt =
         anchor === undefined ? 0 : column.indexOf(anchor) + (before.includes(anchor) ? 1 : 0);
 
-      column.splice(next, 0, name);
+      column.splice(insertAt, 0, name);
     });
   });
 
   return placed;
 }
 
-/**
- * The sections to draw, one array per column: a single list on a phone, left and right on a
- * desktop. Unknown stored names and Hidden Items are left out, a section never placed lands by
- * its default neighbours, and an empty column stays as an empty array.
- */
+/** The sections to draw, one array per column (phone list; desktop left and right). Unknown and
+ * hidden names are left out, a never-placed section lands by its default neighbours. */
 export function arrangedSections(
   kind: DeviceKind,
   stored: SectionOrder,
@@ -55,7 +54,7 @@ export function arrangedSections(
     ? [DEFAULT_SECTION_ORDER.list]
     : [DEFAULT_SECTION_ORDER.left, DEFAULT_SECTION_ORDER.right];
   const seen = new Set<string>();
-  const known = columns.map((column) =>
+  const knownColumns = columns.map((column) =>
     column.filter((name) => {
       if (!isSection(name) || seen.has(name)) return false;
       seen.add(name);
@@ -64,7 +63,7 @@ export function arrangedSections(
     })
   );
 
-  return slotMissing(known, defaults).map((column) =>
+  return slotMissing(knownColumns, defaults).map((column) =>
     column.filter((name): name is RecipeSection => isSection(name) && !hiddenItems.includes(name))
   );
 }
