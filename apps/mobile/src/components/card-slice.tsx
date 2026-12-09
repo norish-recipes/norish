@@ -32,6 +32,7 @@ export function CardSlice({
     <View className={`${inset} ${gap ? "pt-3.5" : ""}`}>
       <View className={sliceClass(edge, fill, separated)} onLayout={onCardLayout}>
         {children}
+        <Hairline edge={edge} separated={separated} />
       </View>
     </View>
   );
@@ -60,13 +61,23 @@ const SIZES: Record<
   },
 };
 
+// A clear border keeps the hairline's room; iOS bends a drawn one down a rounded slice's sides.
+const HAIRLINE_ROOM = "border-t border-transparent";
+
 const sliceClass = (
   edge: Edge,
   className: string,
   separated: boolean,
   size: (typeof SIZES)[keyof typeof SIZES] = SIZES.page
 ) =>
-  `overflow-hidden ${className} ${edge.top ? size.top : separated ? "border-line border-t" : ""} ${edge.bottom ? size.bottom : ""}`;
+  `overflow-hidden ${className} ${edge.top ? size.top : separated ? HAIRLINE_ROOM : ""} ${edge.bottom ? size.bottom : ""}`;
+
+/** The hairline above a slice, a view of its own laid over the clear border. */
+function Hairline({ edge, separated }: { edge: Edge; separated: boolean }) {
+  return !edge.top && separated ? (
+    <View className="bg-line absolute inset-x-0 -top-px h-px" />
+  ) : null;
+}
 
 const TILT = { transform: [{ rotate: "-1.5deg" }] };
 
@@ -93,8 +104,8 @@ export function ItemSlice({
   const ground = useSliceFill();
   const fill = className ?? ground;
 
-  // The pill keeps the slice's hairline as a clear border, so the faded copy's cell never resizes.
-  const hairline = !edge.top && separated ? "border-t border-transparent" : "";
+  // The pill keeps the slice's hairline room, so the faded copy's cell never resizes.
+  const hairline = !edge.top && separated ? HAIRLINE_ROOM : "";
 
   return (
     <View
@@ -114,6 +125,7 @@ export function ItemSlice({
       >
         {/* The carried pill's shadow would be clipped with it, so its row clips one level down. */}
         {carried ? <View className={`overflow-hidden ${sized.lifted}`}>{children}</View> : children}
+        {lifted ? null : <Hairline edge={edge} separated={separated} />}
       </View>
     </View>
   );
