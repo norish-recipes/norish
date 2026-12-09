@@ -25,6 +25,7 @@ const held = vi.hoisted(() => ({
   save: vi.fn(),
   back: vi.fn(),
   list: {} as { onDrop: (drop: Drop<never, Item>) => boolean },
+  focused: true,
   initial: null as unknown as ArrangeDraft,
 }));
 
@@ -43,7 +44,10 @@ vi.mock("react-intl", () => ({
       values ? `${id} ${values.name}` : id,
   }),
 }));
-vi.mock("expo-router", () => ({ useRouter: () => ({ back: held.back }) }));
+vi.mock("expo-router", () => ({
+  useRouter: () => ({ back: held.back }),
+  useIsFocused: () => held.focused,
+}));
 vi.mock("@/components/card-slice", () => ({ ItemSlice: ({ children }: Children) => children }));
 vi.mock("@/components/drag-list/drag-grip", () => ({
   DragGrip: ({ label, testID }: { label: string; testID: string }) => (
@@ -174,6 +178,7 @@ describe("the Arrange page sheet", () => {
       hiddenItems: ["notes", "favorites"],
       recipePageColor: "dish",
     };
+    held.focused = true;
     for (const fn of [held.begin, held.cancel, held.save, held.back]) fn.mockReset();
   });
   afterEach(cleanup);
@@ -206,6 +211,17 @@ describe("the Arrange page sheet", () => {
     expect(held.cancel).not.toHaveBeenCalled();
     unmount();
     expect(held.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops the draft when a screen covers the sheet and begins it again on return", () => {
+    const { rerender } = render(<RecipeArrangeScreen />);
+
+    held.focused = false;
+    rerender(<RecipeArrangeScreen />);
+    expect(held.cancel).toHaveBeenCalledTimes(1);
+    held.focused = true;
+    rerender(<RecipeArrangeScreen />);
+    expect(held.begin).toHaveBeenCalledTimes(2);
   });
 
   it("writes a switch to the draft, not to the stored choices", () => {

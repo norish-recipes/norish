@@ -34,6 +34,9 @@ function RecipeSubscriptions({ recipeId }: { recipeId: string }) {
   return null;
 }
 
+/** The screens that see an Arrange draft: the page it restyles and the sheet that holds it. */
+const DRAFT_SCREENS: ReadonlySet<string> = new Set(["index", "arrange"]);
+
 /** The recipe a screen of this stack shows: each route it presents names it in `id`. */
 const recipeOf = (params: object | undefined, focused: string) =>
   params && "id" in params && typeof params.id === "string" ? params.id : focused;
@@ -57,9 +60,13 @@ export function RecipeLayout() {
           <Stack
             screenLayout={({ route, children }) => (
               <RecipePageProvider recipeId={recipeOf(route.params, id)}>
-                <DevicePreferencesDraftProvider pageKey={recipeOf(route.params, id)}>
-                  {children}
-                </DevicePreferencesDraftProvider>
+                {DRAFT_SCREENS.has(route.name) ? (
+                  <DevicePreferencesDraftProvider pageKey={recipeOf(route.params, id)}>
+                    {children}
+                  </DevicePreferencesDraftProvider>
+                ) : (
+                  children
+                )}
               </RecipePageProvider>
             )}
             screenOptions={{

@@ -11,7 +11,7 @@ import { Segmented } from "@/components/segmented";
 import { SHEET_SCROLL_END } from "@/components/sheet";
 import { Switch } from "@/components/switch";
 import { edgeAt } from "@/lib/card-edges";
-import { useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
 import type { RecipeSection } from "@norish/shared/contracts/zod/device-preferences";
@@ -72,6 +72,7 @@ function ArrangeRow({
 export function RecipeArrangeScreen() {
   const intl = useIntl();
   const router = useRouter();
+  const focused = useIsFocused();
   const arrange = useArrangeDraft("phone");
   const begin = useEffectEvent(arrange.begin);
   const cancel = useEffectEvent(arrange.cancel);
@@ -86,11 +87,13 @@ export function RecipeArrangeScreen() {
     },
   }));
 
+  // A screen pushed over the sheet drops the draft too; coming back begins it again.
   useEffect(() => {
+    if (!focused) return;
     begin();
 
     return () => cancel();
-  }, []);
+  }, [focused]);
 
   // The row's place among the rows as they land is its place in the one list.
   const drop = ({ item, rows: landed }: Drop<never, Item>) => {

@@ -24,6 +24,8 @@ export { changesAllergies } from "./allergy-set";
 export {
   DevicePreferencesDraftProvider,
   DevicePreferencesDraftStores,
+  useDraftedPreference,
+  useDraftStoreApi,
 } from "./use-device-preferences-draft";
 export {
   DevicePreferencesForVisit,
