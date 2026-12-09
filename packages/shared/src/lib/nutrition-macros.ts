@@ -9,6 +9,8 @@
  * disagree.
  */
 
+import { EXTRA_NUTRIENT_UNITS } from "@norish/shared/contracts/nutrients";
+
 export type MacroKey = "fat" | "carbs" | "protein";
 
 export type MacroCalorieShare = {
@@ -40,6 +42,15 @@ export const ADULT_REFERENCE_INTAKE = {
 } as const;
 
 export type ReferenceIntakeNutrient = keyof typeof ADULT_REFERENCE_INTAKE;
+
+/** Each reference intake's unit, for "of 2,000 kcal". */
+export const REFERENCE_INTAKE_UNITS: Record<ReferenceIntakeNutrient, string> = {
+  calories: "kcal",
+  fat: "g",
+  carbs: "g",
+  protein: "g",
+  ...EXTRA_NUTRIENT_UNITS,
+};
 
 /** An amount in the nutrient's own unit as a whole percentage of its reference intake. */
 export function percentOfReferenceIntake(nutrient: ReferenceIntakeNutrient, amount: number) {

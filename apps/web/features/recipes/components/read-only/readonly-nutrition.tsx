@@ -8,10 +8,10 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { NutritionFigures } from "@norish/shared-react/recipes";
 import type { MacroKey, ReferenceIntakeNutrient } from "@norish/shared/lib/nutrition-macros";
 import { nutritionDetails, nutritionValues } from "@norish/shared-react/recipes";
-import { EXTRA_NUTRIENT_UNITS } from "@norish/shared/contracts/nutrients";
 import {
   ADULT_REFERENCE_INTAKE,
   percentOfReferenceIntake,
+  REFERENCE_INTAKE_UNITS,
 } from "@norish/shared/lib/nutrition-macros";
 
 import { AnimatedNumber } from "./animated-number";
@@ -23,15 +23,6 @@ const MACRO_COLORS: Record<MacroKey, string> = {
   fat: "bg-nutrition-fat",
   carbs: "bg-nutrition-carbs",
   protein: "bg-nutrition-protein",
-};
-
-/** Each reference intake's unit, for "of 2,000 kcal". */
-const INTAKE_UNITS: Record<ReferenceIntakeNutrient, string> = {
-  calories: "kcal",
-  fat: "g",
-  carbs: "g",
-  protein: "g",
-  ...EXTRA_NUTRIENT_UNITS,
 };
 
 /** The asterisk after a value that may be higher, explained beneath the values. */
@@ -61,7 +52,7 @@ function IntakePercent({
     >
       {t("percentOfReference", {
         percent: percentOfReferenceIntake(nutrient, amount),
-        amount: `${format.number(ADULT_REFERENCE_INTAKE[nutrient])} ${INTAKE_UNITS[nutrient]}`,
+        amount: `${format.number(ADULT_REFERENCE_INTAKE[nutrient])} ${REFERENCE_INTAKE_UNITS[nutrient]}`,
       })}
     </span>
   );

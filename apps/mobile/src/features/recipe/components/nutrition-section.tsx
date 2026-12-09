@@ -20,10 +20,10 @@ import {
   usePageEnrichment,
   useWorkedOutNutrition,
 } from "@norish/shared-react/recipes";
-import { EXTRA_NUTRIENT_UNITS } from "@norish/shared/contracts/nutrients";
 import {
   ADULT_REFERENCE_INTAKE,
   percentOfReferenceIntake,
+  REFERENCE_INTAKE_UNITS,
 } from "@norish/shared/lib/nutrition-macros";
 import { workedOutSources } from "@norish/shared/lib/recipe-nutrition";
 
@@ -44,15 +44,6 @@ const MACRO_COLORS: Record<MacroKey, string> = {
   fat: "bg-nutrition-fat",
   carbs: "bg-nutrition-carbs",
   protein: "bg-nutrition-protein",
-};
-
-/** Each reference intake's unit, for "of 2,000 kcal". */
-const INTAKE_UNITS: Record<ReferenceIntakeNutrient, string> = {
-  calories: "kcal",
-  fat: "g",
-  carbs: "g",
-  protein: "g",
-  ...EXTRA_NUTRIENT_UNITS,
 };
 
 /** "2 portions" with the 2 rolling and the word still. */
@@ -174,7 +165,7 @@ function NutritionBody({
       { id: "recipes.nutrition.percentOfReference" },
       {
         percent: percentOfReferenceIntake(nutrient, amount),
-        amount: `${intl.formatNumber(ADULT_REFERENCE_INTAKE[nutrient])} ${INTAKE_UNITS[nutrient]}`,
+        amount: `${intl.formatNumber(ADULT_REFERENCE_INTAKE[nutrient])} ${REFERENCE_INTAKE_UNITS[nutrient]}`,
       }
     );
 
