@@ -54,11 +54,19 @@ describe("nameAndNote", () => {
     });
   });
 
-  it("keeps nested brackets inside the note", () => {
-    expect(nameAndNote("flour (type 00 (or plain))")).toEqual({
-      name: "flour",
-      note: "type 00 (or plain)",
-    });
+  it("splits a closing full-width parenthetical", () => {
+    expect(nameAndNote("小麦粉（薄力粉）")).toEqual({ name: "小麦粉", note: "薄力粉" });
+  });
+
+  it("splits only a name with exactly one parenthetical, at its end", () => {
+    for (const name of [
+      "flour (plain) or (self-raising)",
+      "flour (type 00 (or plain))",
+      "flour (plain）",
+      "小麦粉（薄力粉）（または中力粉）",
+    ]) {
+      expect(nameAndNote(name)).toEqual({ name, note: null });
+    }
   });
 
   it("leaves a name alone when nothing closes it, or nothing stands before the bracket", () => {

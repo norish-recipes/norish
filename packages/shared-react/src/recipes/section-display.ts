@@ -55,27 +55,17 @@ export function collapsedStepIngredients<T>(items: readonly T[]): { shown: T[]; 
   };
 }
 
+/** A name ending in its only parenthetical, ASCII or full-width, with something before it. */
+const TRAILING_NOTE = /^([^()（）]+)(?:\(([^()（）]+)\)|（([^()（）]+)）)$/;
+
 /**
  * A line's name with a closing parenthetical split off as its note, so "chicken
  * thighs (or breast)" reads as the name over a muted "or breast". Display only.
  */
 export function nameAndNote(name: string): { name: string; note: string | null } {
-  const text = name.trim();
+  const match = TRAILING_NOTE.exec(name.trim());
+  const head = match?.[1]?.trim().replace(/[,;]$/, "").trim();
+  const note = (match?.[2] ?? match?.[3])?.trim();
 
-  if (!text.endsWith(")")) return { name, note: null };
-
-  let depth = 0;
-
-  for (let index = text.length - 1; index >= 0; index--) {
-    if (text[index] === ")") depth++;
-    if (text[index] === "(") depth--;
-    if (depth !== 0) continue;
-
-    const head = text.slice(0, index).trim().replace(/[,;]$/, "").trim();
-    const note = text.slice(index + 1, -1).trim();
-
-    return head && note ? { name: head, note } : { name, note: null };
-  }
-
-  return { name, note: null };
+  return head && note ? { name: head, note } : { name, note: null };
 }
