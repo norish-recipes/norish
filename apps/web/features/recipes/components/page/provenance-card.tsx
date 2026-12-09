@@ -1,7 +1,9 @@
 "use client";
 
 import OriginFlag from "@/components/recipes/origin-flag";
-import { Card, Chip, Skeleton } from "@heroui/react";
+import { ClampedText } from "@/features/recipes/components/read-only/clamped-text";
+import { SectionFrame } from "@/features/recipes/components/read-only/section-frame";
+import { Chip, Skeleton } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useHiddenItemVisibility } from "@norish/shared-react/reader";
@@ -60,14 +62,15 @@ export default function ProvenanceCard() {
     ? null
     : (recipe.originCountryName ?? countryEndonym(recipe.originCountry, locale));
 
-  const content = (
-    <>
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-lg font-semibold">
+  return (
+    <SectionFrame
+      title={
+        <>
           {!isInferring && <OriginFlag originCountry={recipe.originCountry} />}
           {country ?? t("title")}
-        </h2>
-      </div>
+        </>
+      }
+    >
       {isInferring ? (
         <div className="space-y-2">
           <Skeleton className="h-6 w-40 rounded-md" />
@@ -76,6 +79,15 @@ export default function ProvenanceCard() {
         </div>
       ) : (
         <div className="flex flex-col gap-3">
+          {recipe.provenanceNote && (
+            <ClampedText
+              className="text-base leading-relaxed"
+              clampClass="line-clamp-3"
+              toggleClassName="text-accent -ml-2 self-start"
+            >
+              {recipe.provenanceNote}
+            </ClampedText>
+          )}
           {recipe.originRegion && (
             <div className="flex items-baseline gap-2">
               <span className="text-muted text-sm">{t("region")}</span>
@@ -93,17 +105,8 @@ export default function ProvenanceCard() {
               ))}
             </div>
           )}
-          {recipe.provenanceNote && (
-            <p className="text-base leading-relaxed">{recipe.provenanceNote}</p>
-          )}
         </div>
       )}
-    </>
-  );
-
-  return (
-    <Card className="rounded-2xl">
-      <Card.Content className="p-5">{content}</Card.Content>
-    </Card>
+    </SectionFrame>
   );
 }
