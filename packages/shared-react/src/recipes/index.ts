@@ -205,3 +205,10 @@ export {
 } from "./recipe-editor-rows";
 export { useIngredientLinesChange, useIngredientRows } from "./use-ingredient-lines-change";
 export { useRecipeEditorForm } from "./use-recipe-editor-form";
+export {
+  collapsedStepIngredients,
+  nameAndNote,
+  nutritionBarSegments,
+  STEP_INGREDIENT_NAMES_SHOWN,
+  type NutritionBarSegment,
+} from "./section-display";

@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  collapsedStepIngredients,
+  nameAndNote,
+  nutritionBarSegments,
+} from "@norish/shared-react/recipes";
+
+describe("nutritionBarSegments", () => {
+  it("sizes protein, carbs and fat by their calories, in that order", () => {
+    // 21 g protein = 84 kcal, 7 g carbs = 28, 14 g fat = 126; 238 in all.
+    expect(nutritionBarSegments({ protein: 21, carbs: 7, fat: 14 })).toEqual([
+      { key: "protein", grams: 21, percent: 35 },
+      { key: "carbs", grams: 7, percent: 12 },
+      { key: "fat", grams: 14, percent: 53 },
+    ]);
+  });
+
+  it("rounds so the percents always sum to 100", () => {
+    const segments = nutritionBarSegments({ protein: 10, carbs: 10, fat: 10 });
+
+    expect(segments.reduce((sum, segment) => sum + segment.percent, 0)).toBe(100);
+  });
+
+  it("draws only the macros the recipe stores, and nothing for none or zeroes", () => {
+    expect(nutritionBarSegments({ protein: "12", carbs: null, fat: 0 })).toEqual([
+      { key: "protein", grams: 12, percent: 100 },
+      { key: "fat", grams: 0, percent: 0 },
+    ]);
+    expect(nutritionBarSegments({ protein: null, carbs: null, fat: null })).toEqual([]);
+    expect(nutritionBarSegments({ protein: 0, carbs: 0, fat: 0 })).toEqual([]);
+  });
+});
+
+describe("collapsedStepIngredients", () => {
+  it("names up to three and counts the rest", () => {
+    expect(collapsedStepIngredients(["a", "b"])).toEqual({ shown: ["a", "b"], more: 0 });
+    expect(collapsedStepIngredients(["a", "b", "c", "d", "e"])).toEqual({
+      shown: ["a", "b", "c"],
+      more: 2,
+    });
+  });
+});
+
+describe("nameAndNote", () => {
+  it("splits a closing parenthetical off as the note", () => {
+    expect(nameAndNote("boneless chicken thighs (or chicken breast cutlets)")).toEqual({
+      name: "boneless chicken thighs",
+      note: "or chicken breast cutlets",
+    });
+    expect(nameAndNote("cooked rice (and green beans, for serving)")).toEqual({
+      name: "cooked rice",
+      note: "and green beans, for serving",
+    });
+  });
+
+  it("keeps nested brackets inside the note", () => {
+    expect(nameAndNote("flour (type 00 (or plain))")).toEqual({
+      name: "flour",
+      note: "type 00 (or plain)",
+    });
+  });
+
+  it("leaves a name alone when nothing closes it, or nothing stands before the bracket", () => {
+    expect(nameAndNote("green onions")).toEqual({ name: "green onions", note: null });
+    expect(nameAndNote("tomatoes (ripe) chopped")).toEqual({
+      name: "tomatoes (ripe) chopped",
+      note: null,
+    });
+    expect(nameAndNote("(optional)")).toEqual({ name: "(optional)", note: null });
+    expect(nameAndNote("salt ()")).toEqual({ name: "salt ()", note: null });
+    expect(nameAndNote("oil)")).toEqual({ name: "oil)", note: null });
+  });
+});
