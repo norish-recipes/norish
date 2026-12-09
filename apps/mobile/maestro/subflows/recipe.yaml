@@ -1,5 +1,5 @@
 # Saves recipes on the server and keeps each id as output[key]. Callers pass RECIPES via runFlow env:
-# a JSON array of { name, key, ingredients?, steps?, tags?, categories? }.
+# a JSON array of { name, key, ingredients?, steps?, tags?, categories?, notes?, calories? }.
 appId: dev.norish.app
 ---
 - evalScript: |
@@ -12,6 +12,8 @@ appId: dev.norish.app
             steps: recipe.steps || [],
             tags: recipe.tags || [],
             categories: recipe.categories || [],
+            notes: recipe.notes,
+            calories: recipe.calories,
           }),
         });
         output[recipe.key] = json(answer.body).id;

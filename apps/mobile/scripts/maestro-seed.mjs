@@ -192,7 +192,7 @@ export function seeder({ trpc, query }) {
         "API keys"
       ),
     // A recipe as the recipe form saves one; answers its id.
-    /** @param {{ name: string, ingredients?: string[], steps?: string[], tags?: string[], categories?: string[], minutes?: number }} recipe */
+    /** @param {{ name: string, ingredients?: string[], steps?: string[], tags?: string[], categories?: string[], minutes?: number, notes?: string, calories?: number }} recipe */
     async createRecipe({
       name,
       ingredients = [],
@@ -200,6 +200,8 @@ export function seeder({ trpc, query }) {
       tags = [],
       categories = [],
       minutes,
+      notes,
+      calories,
     }) {
       // The form's save only attaches entries the list has, so the entries are made first.
       for (const tag of tags) await trpc("lists.add", { kind: "tag", name: tag });
@@ -212,6 +214,8 @@ export function seeder({ trpc, query }) {
         systemUsed: "metric",
         servings: 2,
         ...(minutes && { totalMinutes: minutes }),
+        ...(notes && { notes }),
+        ...(calories && { calories, fat: "10", carbs: "20", protein: "5" }),
         recipeIngredients: ingredients.map((text, order) => {
           // The shipped units map, as the form's save reads a line.
           const line = parseIngredientLine(text, units);
