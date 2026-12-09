@@ -25,10 +25,8 @@ import {
 } from "./use-device-preference";
 import { useDraft, useDraftStoreApi } from "./use-device-preferences-draft";
 
-/**
- * Arranging the recipe page as `pageKind` draws it, as a draft every reader below the provider sees
- * as if saved. It begins only once the stored choices have loaded; `save` resolves false if refused.
- */
+/** The recipe page as `pageKind` draws it, as a draft read below the provider as if saved. It
+ * begins only once the stored choices load; `save` resolves false when refused. */
 export function useArrangeDraft(pageKind: DeviceKind) {
   const store = useDraftStoreApi();
   const draft = useDraft();
