@@ -12,7 +12,7 @@ import StarRating from "@norish/ui/star-rating";
 
 // Pieces both recipe skeletons draw. Controls are real but inert: nothing behind them has loaded.
 
-/** Which parts a recipe skeleton draws: the Recipe Sections per layout, in the reader's order. */
+/** Which parts a recipe skeleton draws: the Recipe Sections per device, in the reader's order. */
 export type RecipeSkeletonParts = {
   /** The desktop's `[left, right]` columns. */
   desktopSections: RecipeSection[][];
@@ -107,15 +107,15 @@ export function RatingPlaceholder({ className }: { className: string }) {
 /** The sections the page knows before it loads; the rest have no shape to draw until it has. */
 export function SkeletonSection({
   name,
-  layout,
+  kind,
   inApp,
 }: {
   name: RecipeSection;
-  layout: DeviceKind;
+  kind: DeviceKind;
   inApp: boolean;
 }) {
   const t = useTranslations("recipes.detail");
-  const desktop = layout === "desktop";
+  const desktop = kind === "desktop";
 
   switch (name) {
     case "ingredients":

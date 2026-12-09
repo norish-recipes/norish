@@ -84,7 +84,7 @@ export default function RecipeSkeletonMobile({
         </div>
 
         {phoneSections.map((name) => (
-          <SkeletonSection key={name} inApp={inApp} layout="phone" name={name} />
+          <SkeletonSection key={name} inApp={inApp} kind="phone" name={name} />
         ))}
       </div>
 

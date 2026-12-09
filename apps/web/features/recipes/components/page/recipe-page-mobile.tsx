@@ -32,9 +32,8 @@ import CookingMode from "./cooking-mode/cooking-mode";
 import { RecipeSection } from "./recipe-sections";
 
 /**
- * The phone's recipe page: a header on the page background, then one list of Recipe Sections in
- * the reader's Section Order. A section with nothing to show draws no card, so a bare recipe is
- * a shorter page rather than a page of empty boxes.
+ * The phone's recipe page: a header on the page background, then the Recipe Sections in the
+ * reader's Section Order; a section with nothing to show draws no card.
  */
 export default function RecipePageMobile({
   libraryType,
@@ -141,7 +140,7 @@ export default function RecipePageMobile({
         <PageRecipeHeader showCalories={showNutrition} />
 
         {sections.map((name) => (
-          <RecipeSection key={name} layout="phone" name={name} />
+          <RecipeSection key={name} kind="phone" name={name} />
         ))}
       </div>
 

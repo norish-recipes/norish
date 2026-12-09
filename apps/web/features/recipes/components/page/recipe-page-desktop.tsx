@@ -82,7 +82,7 @@ export default function RecipePageDesktop({
           </Card>
 
           {left.map((name) => (
-            <RecipeSection key={name} layout="desktop" name={name} />
+            <RecipeSection key={name} kind="desktop" name={name} />
           ))}
         </div>
 
@@ -115,7 +115,7 @@ export default function RecipePageDesktop({
           </DoubleTapContainer>
 
           {right.map((name) => (
-            <RecipeSection key={name} layout="desktop" name={name} />
+            <RecipeSection key={name} kind="desktop" name={name} />
           ))}
         </div>
       </div>

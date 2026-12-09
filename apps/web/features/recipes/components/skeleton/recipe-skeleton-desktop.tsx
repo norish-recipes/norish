@@ -46,7 +46,7 @@ export default function RecipeSkeletonDesktop({
           </Card>
 
           {left.map((name) => (
-            <SkeletonSection key={name} inApp={inApp} layout="desktop" name={name} />
+            <SkeletonSection key={name} inApp={inApp} kind="desktop" name={name} />
           ))}
         </div>
 
@@ -61,7 +61,7 @@ export default function RecipeSkeletonDesktop({
           </div>
 
           {right.map((name) => (
-            <SkeletonSection key={name} inApp={inApp} layout="desktop" name={name} />
+            <SkeletonSection key={name} inApp={inApp} kind="desktop" name={name} />
           ))}
         </div>
       </div>

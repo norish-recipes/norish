@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { RecipeSection } from "@/features/recipes/components/page/recipe-sections";
 import {
   ReadonlyRecipeMedia,
   ReadonlyRecipeSummary,
@@ -10,6 +9,8 @@ import { useSharedRecipe } from "@/features/recipes/lib/share-page-store";
 import { Card } from "@heroui/react";
 
 import { useArrangedSections } from "@norish/shared-react/reader";
+
+import { SharedRecipeSection } from "./shared-recipe-section";
 
 /** `actions` floats at the column's bottom end. */
 export function SharedRecipePageDesktop({ actions }: { actions: ReactNode }) {
@@ -27,7 +28,7 @@ export function SharedRecipePageDesktop({ actions }: { actions: ReactNode }) {
           </Card>
 
           {left.map((name) => (
-            <RecipeSection shared key={name} layout="desktop" name={name} />
+            <SharedRecipeSection key={name} kind="desktop" name={name} />
           ))}
         </div>
 
@@ -35,7 +36,7 @@ export function SharedRecipePageDesktop({ actions }: { actions: ReactNode }) {
           <ReadonlyRecipeMedia rounded recipe={recipe} />
 
           {right.map((name) => (
-            <RecipeSection shared key={name} layout="desktop" name={name} />
+            <SharedRecipeSection key={name} kind="desktop" name={name} />
           ))}
         </div>
       </div>
