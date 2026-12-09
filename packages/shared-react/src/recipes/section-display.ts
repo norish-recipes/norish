@@ -71,11 +71,7 @@ export function nameAndNote(name: string): { name: string; note: string | null }
     if (text[index] === "(") depth--;
     if (depth !== 0) continue;
 
-    const head = text
-      .slice(0, index)
-      .trim()
-      .replace(/[,;]$/, "")
-      .trim();
+    const head = text.slice(0, index).trim().replace(/[,;]$/, "").trim();
     const note = text.slice(index + 1, -1).trim();
 
     return head && note ? { name: head, note } : { name, note: null };
