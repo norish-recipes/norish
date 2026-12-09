@@ -796,11 +796,9 @@
           >
           <p>
             One Dish Colour is extracted server-side from a recipe's primary image and kept on the
-            recipe; the page container scopes it as hue and clamped saturation only, so lightness
-            stays with the reader's theme and contrast is unchanged by construction. Rejects
-            browser-side extraction on render, using the colour directly with luminance-chosen text,
-            and tinting the page while leaving cards neutral. Not a reversal of ADR-0020: a tinted
-            surface is still an opaque object.
+            recipe; the page uses its hue and clamped saturation for the background and chips, while
+            sections use the plain theme surface. Rejects browser-side extraction on render and
+            using the colour directly. Surfaces remain opaque, as ADR-0020 requires.
           </p>
         </li>
       </ul>
