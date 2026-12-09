@@ -11,8 +11,10 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
 
 import type { RecipeEnrichmentKind } from "@norish/shared/lib/recipe-enrichment";
+import { useServerVersionQuery } from "@norish/shared-react/config";
 import {
   useActiveAllergies,
+  useDevicePreferencesLoaded,
   useHiddenItemVisibility,
   usePermissions,
   useRights,
@@ -25,6 +27,10 @@ import {
   usePageServings,
   useRecipePageStore,
 } from "@norish/shared-react/recipes";
+import { isUpdateAvailable } from "@norish/shared/lib/version";
+
+/** The first server that stores a Section Order. */
+const ARRANGE_SERVER_VERSION = "0.29.0";
 
 /** The AI actions a reader who may edit can ask for, in the order web's menu lists them. */
 const AI_ACTIONS = [
@@ -64,6 +70,12 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
   const isAIEnabled = usePermissions((p) => p.isAIEnabled);
   const label = useText();
   const favourite = isFavorite(recipe.id);
+  const serverVersion = useServerVersionQuery();
+  // Begun before the stored choices load, the draft would be the defaults.
+  const arrangeable =
+    useDevicePreferencesLoaded() &&
+    serverVersion !== undefined &&
+    !isUpdateAvailable(serverVersion, ARRANGE_SERVER_VERSION);
 
   const ai = AI_ACTIONS.filter(
     ([kind]) => kind !== "allergy-detection" || allergies.length > 0
@@ -129,7 +141,7 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
         ]
       : []),
     // Arranging is the reader's own, so a recipe shown from a Share Link, which has defaults, has none.
-    ...(link
+    ...(link || !arrangeable
       ? []
       : [
           {

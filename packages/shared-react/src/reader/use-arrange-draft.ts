@@ -7,6 +7,8 @@ import type {
 } from "@norish/shared/contracts/zod/device-preferences";
 
 import type { ArrangeDraft } from "./arrange-draft";
+import { shouldPreserveOptimisticUpdate } from "../offline/optimistic-updates";
+import { usePlatform } from "../platform";
 import {
   changesToSave,
   draftColumns,
@@ -15,52 +17,87 @@ import {
   withDraftColumns,
   withSectionShown,
 } from "./arrange-draft";
-import { useStoredDevicePreference } from "./use-device-preference";
+import {
+  useDeviceKind,
+  useDevicePreferencesLoaded,
+  useDevicePreferencesWrite,
+  useStoredDevicePreference,
+} from "./use-device-preference";
 import { useDraft, useDraftStoreApi } from "./use-device-preferences-draft";
 
 /**
- * Arranging the recipe page as `pageKind` draws it (a phone's one list, or left and right): a draft
- * over the order, the Hidden Items and the page colour. While it is open every reader below the
- * provider sees it as if saved; `save` writes what changed, `cancel` drops it.
+ * Arranging the recipe page as `pageKind` draws it, as a draft every reader below the provider sees
+ * as if saved. It begins only once the stored choices have loaded; `save` resolves false if refused.
  */
 export function useArrangeDraft(pageKind: DeviceKind) {
   const store = useDraftStoreApi();
   const draft = useDraft();
-  const [sectionOrder, setSectionOrder] = useStoredDevicePreference("sectionOrder");
-  const [hiddenItems, setHiddenItems] = useStoredDevicePreference("hiddenItems");
-  const [recipePageColor, setRecipePageColor] = useStoredDevicePreference("recipePageColor");
+  const loaded = useDevicePreferencesLoaded();
+  const kind = useDeviceKind();
+  const { mutateAsync } = useDevicePreferencesWrite();
+  const { showError } = usePlatform();
+  const [sectionOrder] = useStoredDevicePreference("sectionOrder");
+  const [hiddenItems] = useStoredDevicePreference("hiddenItems");
+  const [recipePageColor] = useStoredDevicePreference("recipePageColor");
   const stored: ArrangeDraft = { sectionOrder, hiddenItems, recipePageColor };
-  // Draft or stored, whichever the page is showing now.
   const current: ArrangeDraft = { ...stored, ...draft };
-  const edit = (next: ArrangeDraft) => store.setState({ draft: next });
+  // From the store at call time, so two edits before a render both count.
+  const now = (): ArrangeDraft => ({ ...stored, ...store.getState().draft });
+  const edit = (next: ArrangeDraft) => {
+    if (store.getState().base) store.setState({ draft: next });
+  };
+  const close = () => store.setState({ base: null, draft: null, reset: false });
 
   return {
     pageKind,
+    loaded,
     columns: draftColumns(pageKind, current),
     hiddenItems: current.hiddenItems,
     recipePageColor: current.recipePageColor,
-    begin: () => store.setState({ base: stored, draft: stored }),
-    cancel: () => store.setState({ base: null, draft: null }),
-    save: () => {
-      const { base } = store.getState();
-      const changes = base ? changesToSave(pageKind, base, current, stored) : {};
-
-      if (changes.sectionOrder) setSectionOrder(changes.sectionOrder);
-      if (changes.hiddenItems) setHiddenItems(changes.hiddenItems);
-      if (changes.recipePageColor) setRecipePageColor(changes.recipePageColor);
-      store.setState({ base: null, draft: null });
+    begin: () => {
+      if (loaded) store.setState({ base: stored, draft: stored, reset: false });
     },
-    moveTo: (section: RecipeSection, column: number, index: number) =>
+    cancel: close,
+    save: async (): Promise<boolean> => {
+      const { base, reset } = store.getState();
+
+      if (!base) return true;
+      const changes = changesToSave(pageKind, base, now(), stored, reset);
+
+      if (Object.keys(changes).length > 0) {
+        try {
+          await mutateAsync({ kind, preferences: changes });
+        } catch (error) {
+          // Queued in the Outbox is saved; anything else keeps the draft open.
+          if (!shouldPreserveOptimisticUpdate(error)) {
+            showError(error, "recipe:arrange");
+
+            return false;
+          }
+        }
+      }
+      close();
+
+      return true;
+    },
+    moveTo: (section: RecipeSection, column: number, index: number) => {
+      const next = now();
+
       edit(
         withDraftColumns(
           pageKind,
-          current,
-          moveSection(draftColumns(pageKind, current), section, column, index)
+          next,
+          moveSection(draftColumns(pageKind, next), section, column, index)
         )
-      ),
+      );
+    },
     setShown: (section: RecipeSection, shown: boolean) =>
-      edit(withSectionShown(current, section, shown)),
-    setColor: (color: RecipePageColorMode) => edit({ ...current, recipePageColor: color }),
-    reset: () => edit(resetDraftSections(pageKind, current)),
+      edit(withSectionShown(now(), section, shown)),
+    setColor: (color: RecipePageColorMode) => edit({ ...now(), recipePageColor: color }),
+    reset: () => {
+      if (store.getState().base) {
+        store.setState({ draft: resetDraftSections(pageKind, now()), reset: true });
+      }
+    },
   };
 }

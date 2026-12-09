@@ -92,13 +92,14 @@ export function RecipeArrangeScreen() {
     },
   }));
 
-  // A screen pushed over the sheet drops the draft too; coming back begins it again.
+  // A screen pushed over the sheet drops the draft too; coming back begins it again. It begins
+  // only from the stored choices, never the defaults read before they load.
   useEffect(() => {
-    if (!focused) return;
+    if (!focused || !arrange.loaded) return;
     begin();
 
     return () => cancel();
-  }, [focused]);
+  }, [focused, arrange.loaded]);
 
   // The row's place among the rows as they land is its place in the one list.
   const drop = ({ item, rows: landed }: Drop<never, Item>) => {
@@ -116,9 +117,9 @@ export function RecipeArrangeScreen() {
       actions={{
         confirm: {
           label: intl.formatMessage({ id: "common.actions.save" }),
-          onPress: () => {
-            arrange.save();
-            router.back();
+          // A refused Save keeps the sheet and its draft; the app's error toast says why.
+          onPress: async () => {
+            if (await arrange.save()) router.back();
           },
         },
         secondary: [

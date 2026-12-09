@@ -66,6 +66,60 @@ export function useDevicePreference<K extends keyof DevicePreferences>(
   return [drafted ?? stored, setStored];
 }
 
+/** Whether the reader's stored Device Preferences have loaded; until then a read is the defaults. */
+export function useDevicePreferencesLoaded(): boolean {
+  const trpc = useTRPC();
+  const visit = use(ForVisitContext);
+  const { data } = useQuery({
+    ...trpc.user.getDevicePreferences.queryOptions(),
+    select: () => true,
+    enabled: !visit,
+    refetchOnMount: false,
+  });
+
+  return data === true;
+}
+
+/**
+ * Writes Device Preferences for one Device Kind: optimistic, one at a time, and through the Outbox
+ * while Offline; a refused write is read again.
+ */
+export function useDevicePreferencesWrite() {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const mutationKey = trpc.user.setDevicePreferences.mutationKey();
+
+  return useMutation({
+    ...trpc.user.setDevicePreferences.mutationOptions({
+      onMutate: (write) => {
+        const queryKey = trpc.user.getDevicePreferences.queryKey();
+
+        queryClient.setQueryData(queryKey, (blocks) => withWrite(blocks, write));
+        // After the write: a cancelled read reverts to the last value set by hand, which a copy
+        // restored from the Offline Cache mid-read is not.
+        void queryClient.cancelQueries({ queryKey });
+      },
+      // Again, over any read that landed while it was on its way.
+      onSuccess: (_result, write) =>
+        queryClient.setQueryData(trpc.user.getDevicePreferences.queryKey(), (blocks) =>
+          withWrite(blocks, write)
+        ),
+      onSettled: (_result, error) => {
+        // Queued in the Outbox: keep the change. Otherwise read again once the last write settles,
+        // which also puts a refused one back; this write still counts until it returns.
+        if (error && shouldPreserveOptimisticUpdate(error)) return;
+        if (queryClient.isMutating({ mutationKey }) === 1) {
+          void queryClient.invalidateQueries({
+            queryKey: trpc.user.getDevicePreferences.queryKey(),
+          });
+        }
+      },
+    }),
+    // One at a time, so two quick changes land in the order they were made.
+    scope: { id: "device-preferences" },
+  });
+}
+
 /**
  * The stored Device Preference for the platform's Device Kind and its setter, like `useState`. The
  * read selects that one choice; a change is optimistic and written through the Outbox while Offline.
@@ -116,35 +170,7 @@ export function useStoredDevicePreference<K extends keyof DevicePreferences>(
   });
   const value = visit ? (visit[0][key] ?? stored) : (unsettled.at(-1) ?? stored);
 
-  const { mutate } = useMutation({
-    ...trpc.user.setDevicePreferences.mutationOptions({
-      onMutate: (write) => {
-        const queryKey = trpc.user.getDevicePreferences.queryKey();
-
-        queryClient.setQueryData(queryKey, (blocks) => withWrite(blocks, write));
-        // After the write: a cancelled read reverts to the last value set by hand, which a copy
-        // restored from the Offline Cache mid-read is not.
-        void queryClient.cancelQueries({ queryKey });
-      },
-      // Again, over any read that landed while it was on its way.
-      onSuccess: (_result, write) =>
-        queryClient.setQueryData(trpc.user.getDevicePreferences.queryKey(), (blocks) =>
-          withWrite(blocks, write)
-        ),
-      onSettled: (_result, error) => {
-        // Queued in the Outbox: keep the change. Otherwise read again once the last write settles,
-        // which also puts a refused one back; this write still counts until it returns.
-        if (error && shouldPreserveOptimisticUpdate(error)) return;
-        if (queryClient.isMutating({ mutationKey }) === 1) {
-          void queryClient.invalidateQueries({
-            queryKey: trpc.user.getDevicePreferences.queryKey(),
-          });
-        }
-      },
-    }),
-    // One at a time, so two quick changes land in the order they were made.
-    scope: { id: "device-preferences" },
-  });
+  const { mutate } = useDevicePreferencesWrite();
 
   const setValue: SetDevicePreference<DevicePreferences[K]> = (next) => {
     // typeof cannot narrow an unconstrained value-or-updater union.

@@ -7,14 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ArrangeDraft } from "@norish/shared-react/reader";
 import type { RecipeSection } from "@norish/shared/contracts/zod/device-preferences";
+import { arrangedSections } from "@norish/shared-react/reader";
 import {
-  draftColumns,
-  moveSection,
-  resetDraftSections,
-  withDraftColumns,
-  withSectionShown,
-} from "@norish/shared-react/reader";
-import { DEVICE_PREFERENCE_DEFAULTS } from "@norish/shared/contracts/zod/device-preferences";
+  DEFAULT_SECTION_ORDER,
+  DEVICE_PREFERENCE_DEFAULTS,
+  RECIPE_SECTIONS,
+} from "@norish/shared/contracts/zod/device-preferences";
 
 type Children = { children?: ReactNode };
 type Item = { section: RecipeSection };
@@ -137,27 +135,40 @@ vi.mock("@norish/shared-react/reader", async (importActual) => ({
   // The draft over the stored choices, as the real hook holds it; Save and the rest are observed.
   useArrangeDraft: () => {
     const [draft, setDraft] = useState(held.initial);
+    const list = arrangedSections("phone", draft.sectionOrder, []).flat();
+    const withList = (next: RecipeSection[]) =>
+      setDraft({ ...draft, sectionOrder: { ...draft.sectionOrder, list: next } });
 
     return {
-      columns: draftColumns("phone", draft),
+      loaded: true,
+      columns: [list],
       hiddenItems: draft.hiddenItems,
       recipePageColor: draft.recipePageColor,
       begin: held.begin,
       cancel: held.cancel,
       save: held.save,
-      moveTo: (section: RecipeSection, column: number, index: number) =>
-        setDraft(
-          withDraftColumns(
-            "phone",
-            draft,
-            moveSection(draftColumns("phone", draft), section, column, index)
-          )
-        ),
+      moveTo: (section: RecipeSection, _column: number, index: number) => {
+        const rest = list.filter((name) => name !== section);
+
+        withList([...rest.slice(0, index), section, ...rest.slice(index)]);
+      },
       setShown: (section: RecipeSection, shown: boolean) =>
-        setDraft(withSectionShown(draft, section, shown)),
+        setDraft({
+          ...draft,
+          hiddenItems: shown
+            ? draft.hiddenItems.filter((item) => item !== section)
+            : [...draft.hiddenItems, section],
+        }),
       setColor: (recipePageColor: ArrangeDraft["recipePageColor"]) =>
         setDraft({ ...draft, recipePageColor }),
-      reset: () => setDraft(resetDraftSections("phone", draft)),
+      reset: () =>
+        setDraft({
+          ...draft,
+          sectionOrder: DEFAULT_SECTION_ORDER,
+          hiddenItems: draft.hiddenItems.filter(
+            (item) => !RECIPE_SECTIONS.some((section) => section === item)
+          ),
+        }),
     };
   },
 }));
@@ -180,6 +191,7 @@ describe("the Arrange page sheet", () => {
     };
     held.focused = true;
     for (const fn of [held.begin, held.cancel, held.save, held.back]) fn.mockReset();
+    held.save.mockResolvedValue(true);
   });
   afterEach(cleanup);
 
@@ -270,11 +282,22 @@ describe("the Arrange page sheet", () => {
     expect(shown("notes")).toBe("true");
   });
 
-  it("saves through the hook and closes", () => {
+  it("saves through the hook and closes", async () => {
     render(<RecipeArrangeScreen />);
-    fireEvent.click(screen.getByTestId("save"));
+    await act(async () => fireEvent.click(screen.getByTestId("save")));
 
     expect(held.save).toHaveBeenCalledTimes(1);
     expect(held.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays open with the draft when the Save is refused", async () => {
+    held.save.mockResolvedValue(false);
+    render(<RecipeArrangeScreen />);
+    fireEvent.click(screen.getByTestId("arrange-show-notes"));
+    await act(async () => fireEvent.click(screen.getByTestId("save")));
+
+    expect(held.back).not.toHaveBeenCalled();
+    expect(held.cancel).not.toHaveBeenCalled();
+    expect(shown("notes")).toBe("true");
   });
 });

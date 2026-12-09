@@ -80,22 +80,25 @@ const sameColumns = (a: RecipeSection[][], b: RecipeSection[][]) =>
 
 /**
  * What Save writes: only what the reader changed since `base`, applied on top of `stored` as it is
- * now, so a name or choice changed elsewhere meanwhile, or one this app does not know, stays.
+ * now, so a name or choice changed elsewhere meanwhile, or one this app does not know, stays. After
+ * Reset the order and sections are compared with `stored` instead, so the defaults always land.
  */
 export function changesToSave(
   pageKind: DeviceKind,
   base: ArrangeDraft,
   draft: ArrangeDraft,
-  stored: ArrangeDraft
+  stored: ArrangeDraft,
+  reset = false
 ): Partial<ArrangeDraft> {
   const changes: Partial<ArrangeDraft> = {};
+  const from = reset ? stored : base;
   const flipped = RECIPE_SECTIONS.filter(
-    (section) => base.hiddenItems.includes(section) !== draft.hiddenItems.includes(section)
+    (section) => from.hiddenItems.includes(section) !== draft.hiddenItems.includes(section)
   );
 
   const drawn = draftColumns(pageKind, draft);
 
-  if (!sameColumns(draftColumns(pageKind, base), drawn)) {
+  if (!sameColumns(draftColumns(pageKind, from), drawn)) {
     changes.sectionOrder = withArrangedSections(stored.sectionOrder, pageKind, drawn);
   }
   if (flipped.length > 0) {

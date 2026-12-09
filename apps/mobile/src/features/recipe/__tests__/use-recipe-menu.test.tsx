@@ -13,7 +13,12 @@ type Item = {
   menu?: { multiselectable?: boolean; items: Item[] };
 };
 
-const held = vi.hoisted(() => ({ link: null as null | object, push: vi.fn() }));
+const held = vi.hoisted(() => ({
+  link: null as null | object,
+  push: vi.fn(),
+  loaded: true,
+  server: "0.29.0" as string | undefined,
+}));
 
 vi.mock("expo-router", () => ({
   useRouter: () => ({ push: held.push, back: vi.fn() }),
@@ -26,7 +31,9 @@ vi.mock("@/lib/i18n/use-text", () => ({ useText: () => (id: string) => id }));
 vi.mock("@/lib/tab-routes", () => ({
   recipeRoute: (id: string, route: string) => `/recipe/${id}/${route}`,
 }));
+vi.mock("@norish/shared-react/config", () => ({ useServerVersionQuery: () => held.server }));
 vi.mock("@norish/shared-react/reader", () => ({
+  useDevicePreferencesLoaded: () => held.loaded,
   useActiveAllergies: () => ({ allergies: [] }),
   useHiddenItemVisibility: () => ({ showFavorites: false }),
   usePermissions: (pick: (p: { isAIEnabled: boolean }) => boolean) => pick({ isAIEnabled: true }),
@@ -97,5 +104,18 @@ describe("the recipe's actions menu", () => {
       false
     );
     held.link = null;
+  });
+
+  it.each([
+    ["before the stored choices load", { loaded: false, server: "0.29.0" }],
+    ["before the server's version is known", { loaded: true, server: undefined }],
+    ["on a server older than 0.29.0", { loaded: true, server: "0.28.4" }],
+  ])("offers no Arrange page %s", (_, state) => {
+    Object.assign(held, state);
+
+    expect(menuOf()?.items.some((item) => item.label === "recipes.actions.arrangePage")).toBe(
+      false
+    );
+    Object.assign(held, { loaded: true, server: "0.29.0" });
   });
 });

@@ -12,9 +12,12 @@ type DraftState = {
   /** The stored values the draft started from; null while nothing is being arranged. */
   base: ArrangeDraft | null;
   draft: Partial<DevicePreferences> | null;
+  /** Reset was pressed: Save writes the defaults over whatever is stored by then. */
+  reset: boolean;
 };
 
-const createDraftStore = () => createStore<DraftState>()(() => ({ base: null, draft: null }));
+const createDraftStore = () =>
+  createStore<DraftState>()(() => ({ base: null, draft: null, reset: false }));
 
 const page = createPageStoreContext("DevicePreferencesDraftProvider", createDraftStore);
 

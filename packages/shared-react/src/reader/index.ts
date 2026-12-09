@@ -30,6 +30,7 @@ export {
 export {
   DevicePreferencesForVisit,
   useDeviceKind,
+  useDevicePreferencesLoaded,
   useDevicePreference,
 } from "./use-device-preference";
 export { useArrangeDraft } from "./use-arrange-draft";
