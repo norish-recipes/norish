@@ -31,7 +31,8 @@ vi.mock("@norish/shared-react/reader", () => ({
   useHiddenItemVisibility: () => ({ showIngredientIcons: state.show }),
 }));
 
-const { IngredientIcon, IngredientIconSlots, IngredientIconStack } = await import("@/components/ingredient-icon");
+const { IngredientIcon, IngredientIconSlots, IngredientIconStack } =
+  await import("@/components/ingredient-icon");
 
 describe("IngredientIcon", () => {
   beforeEach(() => {
