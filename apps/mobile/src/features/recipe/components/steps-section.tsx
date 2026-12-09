@@ -99,6 +99,8 @@ export function StepText({
   return (
     <View ref={containerRef} onLayout={() => setLayouts((count) => count + 1)}>
       <Text className={className}>
+        {/* iOS takes the line height from the first character, and an inline view has none. */}
+        {lead ? "⁠" : null}
         {lead}
         <InlineMarkdown
           disableLinks={disableLinks}
