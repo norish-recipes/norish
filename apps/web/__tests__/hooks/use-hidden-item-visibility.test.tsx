@@ -24,9 +24,9 @@ beforeEach(() => {
 describe("Hidden Items", () => {
   it("drive visibility from the first frame", () => {
     function VisibilityProbe() {
-      const { showRatings, showFavorites, showNotes } = useHiddenItemVisibility();
+      const { showRatings, showFavorites, showNutrition } = useHiddenItemVisibility();
 
-      return <span data-testid="flags">{`${showRatings}:${showFavorites}:${showNotes}`}</span>;
+      return <span data-testid="flags">{`${showRatings}:${showFavorites}:${showNutrition}`}</span>;
     }
 
     renderWithHidden(["rating", "favorites"], <VisibilityProbe />);
