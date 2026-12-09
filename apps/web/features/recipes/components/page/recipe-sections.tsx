@@ -1,8 +1,11 @@
 "use client";
 
 import AmountDisplayToggle from "@/features/recipes/components/read-only/amount-display-toggle";
-import { IngredientsCard, StepsCard } from "@/features/recipes/components/read-only/section-cards";
-import { SectionFrame } from "@/features/recipes/components/read-only/section-frame";
+import {
+  IngredientsCard,
+  SectionFrame,
+  StepsCard,
+} from "@/features/recipes/components/read-only/section-frame";
 import SourceCard from "@/features/recipes/components/read-only/source-card";
 import { useTranslations } from "next-intl";
 

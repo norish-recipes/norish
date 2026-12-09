@@ -1,11 +1,8 @@
 "use client";
 
 import { ReadonlyNutritionCard } from "@/features/recipes/components/read-only/readonly-nutrition";
-import {
-  IngredientsCard,
-  NotesTextCard,
-  StepsCard,
-} from "@/features/recipes/components/read-only/section-cards";
+import { NotesTextCard } from "@/features/recipes/components/read-only/section-cards";
+import { IngredientsCard, StepsCard } from "@/features/recipes/components/read-only/section-frame";
 import SourceCard from "@/features/recipes/components/read-only/source-card";
 import { useSharedRecipe } from "@/features/recipes/lib/share-page-store";
 

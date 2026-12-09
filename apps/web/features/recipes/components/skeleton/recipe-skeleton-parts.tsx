@@ -1,10 +1,14 @@
 "use client";
 
 import { ActionButton } from "@/components/shared/action-button";
-import { SectionFrame } from "@/features/recipes/components/read-only/section-frame";
+import {
+  IngredientsCard,
+  SectionFrame,
+  StepsCard,
+} from "@/features/recipes/components/read-only/section-frame";
 import { FireIcon } from "@heroicons/react/20/solid";
 import { AdjustmentsHorizontalIcon } from "@heroicons/react/24/outline";
-import { Button, Card, Skeleton } from "@heroui/react";
+import { Button, Skeleton } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { DeviceKind, RecipeSection } from "@norish/shared/contracts/zod/device-preferences";
@@ -99,46 +103,38 @@ export function SkeletonSection({
   kind: DeviceKind;
   inApp: boolean;
 }) {
-  const t = useTranslations("recipes.detail");
   const tRecipes = useTranslations("recipes");
   const desktop = kind === "desktop";
 
   switch (name) {
     case "ingredients":
       return (
-        <Card className="rounded-2xl">
-          <Card.Content className={`space-y-4 ${desktop ? "p-6" : "p-5"}`}>
-            <div
-              className={
-                desktop
-                  ? "flex flex-col justify-between gap-4 xl:flex-row xl:items-center"
-                  : "flex items-center justify-between gap-2"
-              }
-            >
-              <h2 className="text-lg font-semibold">{t("ingredients")}</h2>
-              {desktop ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <Skeleton className="size-8 rounded-full" />
-                  <Skeleton className="h-8 w-24 rounded-full" />
-                  <Skeleton className="h-8 w-14 rounded-full" />
-                </div>
-              ) : (
-                <div className="flex shrink-0 items-center gap-1">
-                  <Skeleton className="h-8 w-28 rounded-full" />
-                  <span className="bg-surface-secondary text-muted flex size-8 items-center justify-center rounded-xl">
-                    <AdjustmentsHorizontalIcon className="size-4" />
-                  </span>
-                </div>
-              )}
-            </div>
-            <IngredientRowsSkeleton />
-            {inApp && <AddToGroceriesPlaceholder />}
-          </Card.Content>
-        </Card>
+        <IngredientsCard
+          controls={
+            desktop ? (
+              <>
+                <Skeleton className="size-8 rounded-full" />
+                <Skeleton className="h-8 w-24 rounded-full" />
+                <Skeleton className="h-8 w-14 rounded-full" />
+              </>
+            ) : (
+              <>
+                <Skeleton className="h-8 w-28 rounded-full" />
+                <span className="bg-surface-secondary text-muted flex size-8 items-center justify-center rounded-xl">
+                  <AdjustmentsHorizontalIcon className="size-4" />
+                </span>
+              </>
+            )
+          }
+          kind={kind}
+        >
+          <IngredientRowsSkeleton />
+          {inApp && <AddToGroceriesPlaceholder />}
+        </IngredientsCard>
       );
     case "steps":
       return (
-        <SectionFrame title={t("steps")}>
+        <StepsCard>
           <div>
             {Array.from({ length: 4 }, (_, i) => (
               <div key={i} className="border-border flex gap-2.5 border-t py-4 first:border-t-0">
@@ -150,7 +146,7 @@ export function SkeletonSection({
               </div>
             ))}
           </div>
-        </SectionFrame>
+        </StepsCard>
       );
     case "nutrition":
       return <NutritionCardSkeleton />;
