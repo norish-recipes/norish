@@ -10,6 +10,7 @@ import { Card, Skeleton } from "@heroui/react";
 import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
 
+import type { RecipeSection } from "@norish/shared/contracts/zod/device-preferences";
 import {
   cssFloatingDockContentClearance,
   cssFloatingDockPill,
@@ -40,18 +41,68 @@ function CookPillPlaceholder() {
   );
 }
 
+/** The sections the page knows before it loads; the rest have no shape to draw until it has. */
+function SkeletonSection({ name, inApp }: { name: RecipeSection; inApp: boolean }) {
+  const t = useTranslations("recipes.detail");
+
+  switch (name) {
+    case "ingredients":
+      return (
+        <Card className="rounded-2xl">
+          <Card.Content className="space-y-4 p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold">{t("ingredients")}</h2>
+              <div className="flex shrink-0 items-center gap-1">
+                <Skeleton className="h-8 w-28 rounded-full" />
+                <span className="bg-surface-secondary text-muted flex size-8 items-center justify-center rounded-xl">
+                  <AdjustmentsHorizontalIcon className="size-4" />
+                </span>
+              </div>
+            </div>
+            <IngredientRowsSkeleton />
+            {inApp && <AddToGroceriesPlaceholder />}
+          </Card.Content>
+        </Card>
+      );
+    case "steps":
+      return (
+        <Card className="rounded-2xl">
+          <Card.Content className="space-y-4 p-5">
+            <h2 className="text-lg font-semibold">{t("steps")}</h2>
+            {Array.from({ length: 4 }, (_, i) => (
+              <div key={i} className="flex gap-3">
+                <Skeleton className="size-6 shrink-0 rounded-full" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-full rounded-md" />
+                  <Skeleton className="h-4 w-3/4 rounded-md" />
+                </div>
+              </div>
+            ))}
+          </Card.Content>
+        </Card>
+      );
+    case "nutrition":
+      return <NutritionCardSkeleton />;
+    case "rating":
+      return (
+        <Card className="rounded-2xl">
+          <RatingPlaceholder className="flex flex-col items-center gap-4 p-5" />
+        </Card>
+      );
+    default:
+      return null;
+  }
+}
+
 /**
- * The phone page while it loads, without its optional cards and header lines;
+ * The phone page while it loads, in the reader's order, without its header lines;
  * {@link RecipeSkeleton} decides the parts.
  */
 export default function RecipeSkeletonMobile({
-  showRatings,
-  showNutrition,
+  phoneSections,
   showFavorites,
   inApp,
 }: RecipeSkeletonParts) {
-  const t = useTranslations("recipes.detail");
-
   return (
     <div
       className="flex w-full flex-col"
@@ -93,44 +144,9 @@ export default function RecipeSkeletonMobile({
           <Skeleton className="h-8 w-3/4 rounded-lg" />
         </div>
 
-        <Card className="rounded-2xl">
-          <Card.Content className="space-y-4 p-5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold">{t("ingredients")}</h2>
-              <div className="flex shrink-0 items-center gap-1">
-                <Skeleton className="h-8 w-28 rounded-full" />
-                <span className="bg-surface-secondary text-muted flex size-8 items-center justify-center rounded-xl">
-                  <AdjustmentsHorizontalIcon className="size-4" />
-                </span>
-              </div>
-            </div>
-            <IngredientRowsSkeleton />
-            {inApp && <AddToGroceriesPlaceholder />}
-          </Card.Content>
-        </Card>
-
-        <Card className="rounded-2xl">
-          <Card.Content className="space-y-4 p-5">
-            <h2 className="text-lg font-semibold">{t("steps")}</h2>
-            {Array.from({ length: 4 }, (_, i) => (
-              <div key={i} className="flex gap-3">
-                <Skeleton className="size-6 shrink-0 rounded-full" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-4 w-full rounded-md" />
-                  <Skeleton className="h-4 w-3/4 rounded-md" />
-                </div>
-              </div>
-            ))}
-          </Card.Content>
-        </Card>
-
-        {showNutrition && <NutritionCardSkeleton />}
-
-        {showRatings && (
-          <Card className="rounded-2xl">
-            <RatingPlaceholder className="flex flex-col items-center gap-4 p-5" />
-          </Card>
-        )}
+        {phoneSections.map((name) => (
+          <SkeletonSection key={name} inApp={inApp} name={name} />
+        ))}
       </div>
 
       {inApp && <CookPillPlaceholder />}

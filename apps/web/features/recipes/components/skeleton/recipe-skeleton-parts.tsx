@@ -5,15 +5,18 @@ import { FireIcon } from "@heroicons/react/20/solid";
 import { Button, Card, Skeleton } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
+import type { RecipeSection } from "@norish/shared/contracts/zod/device-preferences";
 import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import StarRating from "@norish/ui/star-rating";
 
 // Pieces both recipe skeletons draw. Controls are real but inert: nothing behind them has loaded.
 
-/** Which optional parts a recipe skeleton draws. */
+/** Which parts a recipe skeleton draws: the Recipe Sections per layout, in the reader's order. */
 export type RecipeSkeletonParts = {
-  showRatings: boolean;
-  showNutrition: boolean;
+  /** The desktop's `[left, right]` columns. */
+  desktopSections: RecipeSection[][];
+  /** The phone's one list. */
+  phoneSections: RecipeSection[];
   showFavorites: boolean;
   /** The app's own page: its back link, actions, cook and add-to-groceries buttons. */
   inApp: boolean;

@@ -46,6 +46,8 @@ const stubRecipe = {
   notes: null,
   servings: 2,
   systemUsed: null,
+  recipeIngredients: [{}],
+  steps: [{}],
 };
 
 vi.mock("@/components/Panel/consumers/mini-cookbooks", () => ({

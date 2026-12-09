@@ -1,7 +1,6 @@
 export { default as AmountDisplayToggle } from "./amount-display-toggle";
 export { AnimatedNumber } from "./animated-number";
 export { default as AuthorChip } from "./author-chip";
-export { default as CookingTimeCard } from "./cooking-time-card";
 export { default as NutritionPortionControl } from "./nutrition-portion-control";
 export { ReadonlyIngredientsList } from "./readonly-ingredients-list";
 export { NutritionBody, getNutritionData } from "./readonly-nutrition";

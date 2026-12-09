@@ -3,31 +3,21 @@
 import type { ReactNode } from "react";
 import { AuthLanguageSelector } from "@/components/shared/auth-language-selector";
 import { OpenInApp } from "@/components/shared/open-in-app";
-import CookingTimeCard from "@/features/recipes/components/read-only/cooking-time-card";
-import { ReadonlyNutritionCard } from "@/features/recipes/components/read-only/readonly-nutrition";
-import {
-  ReadonlyRecipeMedia,
-  ReadonlyRecipeNotes,
-} from "@/features/recipes/components/read-only/readonly-recipe-sections";
+import { ReadonlyRecipeMedia } from "@/features/recipes/components/read-only/readonly-recipe-sections";
 import RecipeHeaderMobile from "@/features/recipes/components/read-only/recipe-header-mobile";
-import SourceCard from "@/features/recipes/components/read-only/source-card";
 import { MOBILE_RECIPE_MEDIA_HEIGHT_STYLE } from "@/features/recipes/lib/recipe-layout-constants";
 import { useSharedRecipe, useShareServings } from "@/features/recipes/lib/share-page-store";
-import { Card } from "@heroui/react";
-import { useTranslations } from "next-intl";
+import { sharedPageSections } from "@/features/recipes/lib/shared-page-sections";
 
-import { ShareRecipeControls } from "./share-recipe-controls";
-import { ShareRecipeIngredients } from "./share-recipe-ingredients";
-import { ShareRecipeSteps } from "./share-recipe-steps";
+import { SharedRecipeSection } from "./shared-recipe-section";
 
 /**
  * The share page's phone layout, deliberately the app's own (ticket 12): the
  * photo runs edge to edge and dissolves into the page ground, the shared
  * header and Glance Bar sit on that ground, and each section is a card in
- * cooking order — Ingredients, Steps, Notes, Cooking Time, Nutrition,
- * Source. What a signed-out reader has no business with simply is not here:
- * no favourites, rating, provenance, actions menu or cook button. There are
- * no Hidden Items either, so everything the recipe stores is shown.
+ * the default Section Order. What a signed-out reader has no business with
+ * simply is not here: no favourites, rating, provenance, actions menu or cook
+ * button. There are no Hidden Items either, so everything the recipe stores is shown.
  */
 export function SharedRecipePageMobile({
   heading,
@@ -36,7 +26,7 @@ export function SharedRecipePageMobile({
   heading?: ReactNode;
   actions: ReactNode;
 }) {
-  const t = useTranslations("recipes.detail");
+  const sections = sharedPageSections("phone").flat();
   const recipe = useSharedRecipe();
 
   return (
@@ -75,40 +65,10 @@ export function SharedRecipePageMobile({
         {heading}
         <ShareRecipeHeader />
 
-        <Card className="rounded-2xl">
-          <Card.Content className="space-y-4 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold">{t("ingredients")}</h2>
-              <div className="flex shrink-0 items-center gap-2">
-                <ShareRecipeControls />
-              </div>
-            </div>
+        {sections.map((name) => (
+          <SharedRecipeSection key={name} layout="mobile" name={name} />
+        ))}
 
-            <ShareRecipeIngredients />
-          </Card.Content>
-        </Card>
-
-        <Card className="rounded-2xl">
-          <Card.Content className="space-y-4 p-5 text-left">
-            <h2 className="text-lg font-semibold">{t("steps")}</h2>
-            <ShareRecipeSteps />
-          </Card.Content>
-        </Card>
-
-        {recipe.notes && (
-          <Card className="rounded-2xl">
-            <Card.Content className="space-y-4 p-5">
-              <h2 className="text-lg font-semibold">{t("notes")}</h2>
-              <ReadonlyRecipeNotes notes={recipe.notes} />
-            </Card.Content>
-          </Card>
-        )}
-
-        <CookingTimeCard recipe={recipe} />
-
-        <ReadonlyNutritionCard recipe={recipe} />
-
-        <SourceCard recipe={recipe} />
         {actions}
       </div>
     </div>

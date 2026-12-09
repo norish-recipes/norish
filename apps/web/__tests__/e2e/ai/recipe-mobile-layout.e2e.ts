@@ -181,7 +181,6 @@ test("the Glance Bar answers above the fold and the cards follow cooking order",
   await expect(page.locator("h2:visible")).toHaveText([
     "Ingredients",
     "Steps",
-    "Cooking time",
     "Nutrition",
     "Source",
   ]);

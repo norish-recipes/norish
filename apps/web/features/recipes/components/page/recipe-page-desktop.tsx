@@ -5,7 +5,6 @@ import DoubleTapContainer from "@/components/shared/double-tap-container";
 import HeartButton from "@/components/shared/heart-button";
 import { SharedFromChip } from "@/components/shared/household-mark";
 import {
-  AmountDisplayToggle,
   AuthorChip,
   ReadonlyRecipeMedia,
   ReadonlyRecipeSummary,
@@ -13,11 +12,11 @@ import {
 import { useBackDestination } from "@/hooks/use-back-destination";
 import { ArrowLeftIcon } from "@heroicons/react/16/solid";
 import { Card } from "@heroui/react";
-import { useTranslations } from "next-intl";
 
 import type { LibraryTypeFilter } from "@norish/shared/contracts";
 import {
   useActiveAllergies,
+  useArrangedSections,
   useHiddenItemVisibility,
   useRights,
 } from "@norish/shared-react/reader";
@@ -25,22 +24,11 @@ import {
   useFavoritesMutation,
   useFavoritesQuery,
   useLoadedPageRecipe,
-  useRatingQuery,
-  useRatingsMutation,
 } from "@norish/shared-react/recipes";
-import StarRating from "@norish/ui/star-rating";
 
 import ActionsMenu from "./actions-menu";
-import AddToGroceries from "./add-to-groceries-button";
-import CookbooksCard from "./cookbooks-card";
 import CookingMode from "./cooking-mode/cooking-mode";
-import IngredientsList from "./ingredient-list";
-import NotesCard from "./notes-card";
-import NutritionCard from "./nutrition-card";
-import ProvenanceCard from "./provenance-card";
-import ServingsControl from "./servings-control";
-import StepsList from "./steps-list";
-import SystemConvertMenu from "./system-convert-menu";
+import { RecipeSection } from "./recipe-sections";
 
 export default function RecipePageDesktop({
   libraryType,
@@ -53,18 +41,14 @@ export default function RecipePageDesktop({
   const { allergies, allergySet } = useActiveAllergies();
   const { isFavorite: checkFavorite } = useFavoritesQuery();
   const { toggleFavorite } = useFavoritesMutation();
-  const { userRating, averageRating, isLoading: isRatingLoading } = useRatingQuery(recipe.id);
-  const { rateRecipe, isRating } = useRatingsMutation();
-  const t = useTranslations("recipes.detail");
   const visibility = useHiddenItemVisibility();
+  const [left = [], right = []] = useArrangedSections("desktop");
   const { canUse, sharedFrom, listed } = useRights().of(recipe);
   const back = useBackDestination(libraryType, listed);
-  const showRatings = visibility.showRatings && canUse;
   const showFavorites = visibility.showFavorites && canUse;
 
   const isFavorite = checkFavorite(recipe.id);
   const handleToggleFavorite = () => toggleFavorite(recipe.id);
-  const handleRateRecipe = (rating: number | null) => rateRecipe(recipe.id, rating);
 
   return (
     <div className="hidden flex-col space-y-6 px-6 pb-10 md:flex">
@@ -98,27 +82,9 @@ export default function RecipePageDesktop({
             </Card.Content>
           </Card>
 
-          {/* Ingredients Card (separate) */}
-          <Card className="rounded-2xl">
-            <Card.Content className="space-y-4 p-6">
-              <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-center">
-                <h2 className="text-lg font-semibold">{t("ingredients")}</h2>
-                <div className="flex flex-wrap items-center gap-2">
-                  <AmountDisplayToggle />
-                  {recipe.servings > 0 && <ServingsControl />}
-                  {recipe.systemUsed && <SystemConvertMenu />}
-                </div>
-              </div>
-
-              <IngredientsList />
-
-              {/* Add to groceries button */}
-              <AddToGroceries recipeId={recipe.id} />
-            </Card.Content>
-          </Card>
-
-          {/* Nutrition Card */}
-          <NutritionCard />
+          {left.map((name) => (
+            <RecipeSection key={name} layout="desktop" name={name} />
+          ))}
         </div>
 
         {/* RIGHT column: Image + Steps (stacked) */}
@@ -158,38 +124,9 @@ export default function RecipePageDesktop({
             />
           </DoubleTapContainer>
 
-          {/* Recipe Provenance — above the notes, because where a dish comes
-              from frames the cook's own notes about it. */}
-          <ProvenanceCard />
-
-          {/* Notes */}
-          <NotesCard />
-
-          {/* Steps Card (below image in right column) */}
-          <Card className="rounded-2xl">
-            <Card.Header className="flex-row items-center justify-between px-6 pt-6 text-left">
-              <h2 className="text-lg font-semibold">{t("steps")}</h2>
-            </Card.Header>
-            <Card.Content className="px-3 pt-2 pb-0 text-left">
-              <StepsList />
-            </Card.Content>
-
-            {/* Rating Section */}
-            {showRatings && (
-              <div className="bg-surface-secondary mx-3 mt-4 mb-3 flex flex-col items-center gap-4 rounded-xl py-6">
-                <p className="text-muted font-medium">{t("ratingPrompt")}</p>
-                <StarRating
-                  allowClear={userRating !== null}
-                  isLoading={isRating || isRatingLoading}
-                  value={userRating ?? averageRating}
-                  onChange={handleRateRecipe}
-                />
-              </div>
-            )}
-          </Card>
-
-          {/* The cookbooks this recipe is filed into, last on the page. */}
-          {canUse && <CookbooksCard />}
+          {right.map((name) => (
+            <RecipeSection key={name} layout="desktop" name={name} />
+          ))}
         </div>
       </div>
     </div>

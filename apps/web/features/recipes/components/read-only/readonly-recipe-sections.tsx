@@ -8,12 +8,11 @@ import { RECIPE_HERO_CHROME_BUTTON_CLASS } from "@/features/recipes/lib/recipe-l
 import { CategoryIcon, useCategoryLabel } from "@/lib/category-display";
 import {
   ArrowsPointingOutIcon,
-  ArrowTopRightOnSquareIcon,
   ClockIcon,
   FireIcon,
   WrenchScrewdriverIcon,
 } from "@heroicons/react/16/solid";
-import { Button, Chip, Link } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { RecipeCategory } from "@norish/shared/contracts";
@@ -42,7 +41,6 @@ type RecipeMediaLike = {
 type RecipeSummaryLike = RecipeMediaLike & {
   name: string;
   description: string | null;
-  url: string | null;
   categories: RecipeCategory[];
   prepMinutes: number | null;
   cookMinutes: number | null;
@@ -208,17 +206,6 @@ export function ReadonlyRecipeSummary({
           <h1 className="text-2xl leading-tight font-bold">
             <OriginFlag className="mr-2" originCountry={recipe.originCountry} />
             {recipe.name}
-            {recipe.url && (
-              <Link
-                aria-label={t("viewOriginal")}
-                className="ml-2 inline-block align-middle"
-                href={recipe.url}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                <ArrowTopRightOnSquareIcon className="text-muted hover:text-accent inline h-4 w-4" />
-              </Link>
-            )}
           </h1>
         </div>
 

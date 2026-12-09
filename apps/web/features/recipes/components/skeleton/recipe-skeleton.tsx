@@ -1,25 +1,29 @@
 "use client";
 
-import { useHiddenItemVisibility } from "@norish/shared-react/reader";
+import { sharedPageSections } from "@/features/recipes/lib/shared-page-sections";
+
+import { useArrangedSections, useHiddenItemVisibility } from "@norish/shared-react/reader";
 
 import type { RecipeSkeletonParts } from "./recipe-skeleton-parts";
 import RecipeSkeletonDesktop from "./recipe-skeleton-desktop";
 import RecipeSkeletonMobile from "./recipe-skeleton-mobile";
 
 /**
- * The recipe page while it loads, without what the reader hid. A shared recipe has no
+ * The recipe page while it loads, in the reader's Section Order without what they hid. A shared recipe has no
  * app controls, always shows its nutrition and never its rating.
  */
 export default function RecipeSkeleton({ shared = false }: { shared?: boolean }) {
-  const shows = useHiddenItemVisibility();
+  const { showFavorites } = useHiddenItemVisibility();
+  const desktop = useArrangedSections("desktop");
+  const phone = useArrangedSections("phone");
   const parts: RecipeSkeletonParts = shared
-    ? { showRatings: false, showNutrition: true, showFavorites: false, inApp: false }
-    : {
-        showRatings: shows.showRatings,
-        showNutrition: shows.showNutrition,
-        showFavorites: shows.showFavorites,
-        inApp: true,
-      };
+    ? {
+        desktopSections: sharedPageSections("desktop"),
+        phoneSections: sharedPageSections("phone").flat(),
+        showFavorites: false,
+        inApp: false,
+      }
+    : { desktopSections: desktop, phoneSections: phone.flat(), showFavorites, inApp: true };
 
   return (
     <>
