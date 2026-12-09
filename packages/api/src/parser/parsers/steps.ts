@@ -11,7 +11,7 @@ import { decode } from "html-entities";
 import type { MeasurementSystem } from "@norish/shared/contracts/dto/recipe";
 import { parserLogger as log } from "@norish/shared-server/logger";
 import { downloadStepImage, normalizeJsonLdImages } from "@norish/shared-server/media/storage";
-import { MAX_RECIPE_IMAGES } from "@norish/shared/contracts/zod";
+import { MAX_STEP_IMAGES } from "@norish/shared/contracts/zod";
 
 export interface ParsedStep {
   step: string;
@@ -277,8 +277,8 @@ export function parseSteps(
 }
 
 /**
- * Download each step's photos into the recipe's step folder. A photo that
- * cannot be downloaded is left out; the step is kept.
+ * Download each step's first `MAX_STEP_IMAGES` photos into the recipe's step
+ * folder. A photo that cannot be downloaded is left out; the step is kept.
  */
 export async function downloadStepImages(
   steps: ParsedStep[],
@@ -289,7 +289,7 @@ export async function downloadStepImages(
   for (const { imageUrls, ...step } of steps) {
     const images: StepWithImages["images"] = [];
 
-    for (const url of imageUrls.slice(0, MAX_RECIPE_IMAGES)) {
+    for (const url of imageUrls.slice(0, MAX_STEP_IMAGES)) {
       try {
         images.push({ image: await downloadStepImage(url, recipeId), order: images.length });
       } catch (error) {

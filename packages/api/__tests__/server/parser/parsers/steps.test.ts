@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { collectSteps, downloadStepImages, parseSteps } from "@norish/api/parser/parsers/steps";
 import { downloadStepImage } from "@norish/shared-server/media/storage";
+import { MAX_STEP_IMAGES } from "@norish/shared/contracts/zod";
 
 vi.mock("@norish/shared-server/media/storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/shared-server/media/storage")>()),
@@ -123,5 +124,27 @@ describe("downloadStepImages", () => {
       { step: "Fry", systemUsed: "metric", order: 2, images: [] },
     ]);
     expect(downloadStepImageMock).toHaveBeenCalledWith("https://cdn.test/a.jpg", "r1");
+  });
+
+  it("downloads at most MAX_STEP_IMAGES photos per step, even when some fail", async () => {
+    downloadStepImageMock.mockImplementation(async (url) => {
+      if (url.includes("broken")) throw new Error("404");
+
+      return `/recipes/r1/steps/${url.split("/").pop()}`;
+    });
+    const urls = [
+      "https://cdn.test/broken.jpg",
+      ...Array.from({ length: MAX_STEP_IMAGES + 2 }, (_, i) => `https://cdn.test/${i}.jpg`),
+    ];
+
+    const [step] = await downloadStepImages(
+      parseSteps([{ "@type": "HowToStep", text: "Chop", image: urls }], "metric"),
+      "r1"
+    );
+
+    expect(downloadStepImageMock).toHaveBeenCalledTimes(MAX_STEP_IMAGES);
+    expect(step?.images.map((i) => i.image)).toEqual(
+      urls.slice(1, MAX_STEP_IMAGES).map((u) => `/recipes/r1/steps/${u.split("/").pop()}`)
+    );
   });
 });
