@@ -168,7 +168,7 @@ describe("RecipeHeader", () => {
 
 /** The phone has no separate time card: the header carries prep and cook, as the desktop summary does. */
 describe("Times", () => {
-  it("leaves a lone prep time to the Glance Bar", () => {
+  it("labels a lone prep time under the Glance Bar's total", () => {
     render(
       <RecipeHeader
         kind="phone"
@@ -176,8 +176,8 @@ describe("Times", () => {
       />
     );
 
-    expect(screen.getAllByText("15m")).toHaveLength(1);
-    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.getAllByText("15m")).toHaveLength(2);
+    expect(screen.getByRole("img")).toHaveAttribute("aria-label", "recipes.cookingTime.prep 15m");
   });
 
   it("shows the total once, in the Glance Bar", () => {
