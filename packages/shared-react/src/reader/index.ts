@@ -100,3 +100,4 @@ export {
   siteAuthTokenForm,
 } from "./token-rules";
 export { arrangedSections, withArrangedSections } from "./section-order";
+export { useArrangedSections } from "./use-arranged-sections";
