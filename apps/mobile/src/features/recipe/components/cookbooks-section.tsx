@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
-import { IconButton } from "@/components/icon-button";
+import { PillButton } from "@/components/pill-button";
 import { cookbookRoute } from "@/lib/tab-routes";
 import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
@@ -22,7 +22,7 @@ export function CookbooksSection() {
   return (
     <SectionCard
       right={
-        <IconButton
+        <PillButton
           icon="book-outline"
           label={intl.formatMessage({ id: "recipes.cookbooks.manage" })}
           testID="recipe-manage-cookbooks"

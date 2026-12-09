@@ -50,6 +50,10 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
   useAmountDisplayPreference: () => ({ mode: "decimal" }),
   useUnitFormatter: () => ({ formatUnitOnly: () => "" }),
 }));
+vi.mock("@norish/shared-react/reader", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@norish/shared-react/reader")>()),
+  useHiddenItemVisibility: () => ({ showIngredientIcons: true }),
+}));
 vi.mock("../components/tint", () => ({ SectionCard: host, useTint: () => null }));
 vi.mock("@/components/ingredient-icon", () => ({
   IngredientIcon: () => null,

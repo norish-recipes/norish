@@ -1,5 +1,4 @@
 import React from "react";
-import { Text, View } from "react-native";
 import { StarRating } from "@/components/star-rating";
 import { useIntl } from "react-intl";
 
@@ -11,7 +10,7 @@ import {
 
 import { SectionCard } from "./tint";
 
-/** Five stars; the star that is already yours clears the rating. */
+/** Rating as one row: its title and five stars; the star that is already yours clears it. */
 export function RatingSection() {
   const intl = useIntl();
   const recipe = useLoadedPageRecipe();
@@ -19,11 +18,8 @@ export function RatingSection() {
   const { rateRecipe } = useRatingsMutation();
 
   return (
-    <SectionCard testID="recipe-rating">
-      <View className="items-center gap-3 pt-3.5 pb-1">
-        <Text className="text-muted text-base font-medium">
-          {intl.formatMessage({ id: "recipes.detail.ratingPrompt" })}
-        </Text>
+    <SectionCard
+      right={
         <StarRating
           fallback={averageRating}
           labelFor={(count) => intl.formatMessage({ id: "recipes.detail.rateStars" }, { count })}
@@ -31,7 +27,9 @@ export function RatingSection() {
           value={userRating}
           onChange={(next) => rateRecipe(recipe.id, next)}
         />
-      </View>
-    </SectionCard>
+      }
+      testID="recipe-rating"
+      title={intl.formatMessage({ id: "recipes.arrange.sections.rating" })}
+    />
   );
 }

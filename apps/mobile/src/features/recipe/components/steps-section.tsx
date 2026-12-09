@@ -5,34 +5,23 @@ import React, { useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { Ionicons } from "@/components/icon";
-import { IngredientIcon, IngredientIconSlots } from "@/components/ingredient-icon";
 import { ServerImage } from "@/components/server-image";
 import { lightImpact } from "@/lib/haptics";
 import { SPRING_ZOOM_IN, SPRING_ZOOM_OUT } from "@/lib/motion/layout";
-import { plainText } from "@/lib/plain-text";
 import { useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
-import type { StepIngredientRefLike } from "@norish/shared/lib/step-ingredients";
-import {
-  useAmountDisplayPreference,
-  useLoadedPageRecipe,
-  usePageIconOf,
-  usePageIngredients,
-  useUnitFormatter,
-} from "@norish/shared-react/recipes";
-import { formatAmount } from "@norish/shared/lib/format-amount";
-import { namesNoFood } from "@norish/shared/lib/ingredient-text";
-import { resolveStepIngredients } from "@norish/shared/lib/step-ingredients";
+import { useLoadedPageRecipe, usePageIngredients } from "@norish/shared-react/recipes";
 
 import { usePageRoutes } from "../hooks/use-page-routes";
 import { useStepTimers } from "../hooks/use-step-timers";
 import { imageItems } from "../utils/hero-items";
 import { stepRows } from "../utils/recipe-rows";
 import { InlineMarkdown } from "./inline-markdown";
+import { StepIngredientsLine } from "./step-ingredients-line";
 import { TimerChip, TimerChipButton } from "./timer-chip";
-import { SectionCard, useTint } from "./tint";
+import { SectionCard } from "./tint";
 
 type Recipe = ReturnType<typeof useLoadedPageRecipe>;
 type Step = Recipe["steps"][number];
@@ -144,86 +133,12 @@ export function StepText({
   );
 }
 
-/** The lines a step uses, as chips with their amounts at the page's servings; larger in cook mode. */
-export function StepChips({
-  step,
-  lines,
-  systemUsed,
-  large = false,
-}: {
-  step: { stepIngredients?: StepIngredientRefLike[] };
-  lines: Line[];
-  systemUsed: string;
-  large?: boolean;
-}) {
-  const intl = useIntl();
-  const { mode } = useAmountDisplayPreference();
-  const { formatUnitOnly } = useUnitFormatter(intl.locale);
-  const tint = useTint();
-  const iconOf = usePageIconOf();
-  const resolved = resolveStepIngredients(
-    step.stepIngredients ?? [],
-    lines.map((line) => ({
-      ingredientName: line.ingredientName,
-      amount: line.amount == null ? null : Number(line.amount),
-      unit: line.unit ?? null,
-      systemUsed: line.systemUsed,
-      order: line.order,
-    })),
-    systemUsed
-  );
-
-  if (resolved.length === 0) return null;
-
-  const lineAt = new Map(
-    lines.filter((line) => line.systemUsed === systemUsed).map((line) => [line.order, line])
-  );
-
-  const chips = resolved.map((item) => {
-    const named = !namesNoFood(item.name);
-
-    return {
-      item,
-      foodId: named ? (lineAt.get(item.ingredientOrder)?.ingredientId ?? null) : null,
-      icon: named ? iconOf({ systemUsed, order: item.ingredientOrder }) : undefined,
-    };
-  });
-
-  return (
-    <IngredientIconSlots rows={chips}>
-      <View className="flex-row flex-wrap gap-1.5">
-        {chips.map(({ item, foodId, icon }) => {
-          const label = [
-            item.amount != null ? formatAmount(item.amount, mode, item.unit) : "",
-            item.unit ? formatUnitOnly(item.unit, item.amount) : "",
-            plainText(item.name),
-          ]
-            .filter(Boolean)
-            .join(" ");
-
-          return (
-            // A long name wraps inside the chip, which grows from a pill to a rounded card.
-            <View
-              key={item.ingredientOrder}
-              className={`bg-default max-w-full flex-row items-center gap-1.5 py-1 pr-2.5 ${large ? "min-h-[38px] rounded-[19px] pl-1.5" : "min-h-[30px] rounded-[15px] pl-1"}`}
-              style={tint ? { backgroundColor: tint.soft } : undefined}
-            >
-              <IngredientIcon icon={icon} ingredientId={foodId} size={large ? 26 : 22} />
-              <Text className={`text-foreground shrink ${large ? "text-[15px]" : "text-[13px]"}`}>
-                {label}
-              </Text>
-            </View>
-          );
-        })}
-      </View>
-    </IngredientIconSlots>
-  );
-}
-
+/** One step: a large numeral that ticks it off, its text, its Step Ingredients line and photos. */
 function StepLine({
   step,
   number,
   done,
+  first,
   lines,
   systemUsed,
   onToggle,
@@ -231,6 +146,7 @@ function StepLine({
   step: Step;
   number: number;
   done: boolean;
+  first: boolean;
   lines: Line[];
   systemUsed: string;
   onToggle: (number: number) => void;
@@ -246,7 +162,7 @@ function StepLine({
     // Not one button, so VoiceOver reaches the step's timer chips; the number is the toggle.
     <Pressable
       accessible={false}
-      className="flex-row gap-3"
+      className={`flex-row gap-3 py-4 ${first ? "" : "border-separator border-t"}`}
       testID={`recipe-step-${number}`}
       onPress={toggle}
     >
@@ -254,25 +170,29 @@ function StepLine({
         accessibilityLabel={intl.formatMessage({ id: "recipes.cookMode.stepLabel" }, { number })}
         accessibilityRole="button"
         accessibilityState={{ selected: done }}
-        className={`size-6 items-center justify-center rounded-full ${done ? "bg-accent" : "bg-accent/15"}`}
+        className="min-w-7 items-center"
+        hitSlop={8}
         testID={`recipe-step-${number}-toggle`}
         onPress={toggle}
       >
-        {/* The number and the check swap by scale; each is laid over the other while one leaves. */}
+        {/* The numeral and the tick swap by scale; each is laid over the other while one leaves. */}
         <Animated.View
           key={done ? "check" : "number"}
-          className="absolute"
           entering={SPRING_ZOOM_IN}
           exiting={SPRING_ZOOM_OUT}
         >
           {done ? (
-            <Ionicons color={accentForeground} name="checkmark" size={14} />
+            <View className="bg-accent mt-0.5 size-6 items-center justify-center rounded-full">
+              <Ionicons color={accentForeground} name="checkmark" size={16} />
+            </View>
           ) : (
-            <Text className="text-accent-text text-[13px] font-semibold">{number}</Text>
+            <Text className="text-muted text-3xl leading-7 font-semibold tracking-tight tabular-nums">
+              {number}
+            </Text>
           )}
         </Animated.View>
       </Pressable>
-      <View className="min-w-0 flex-1 gap-3">
+      <View className="min-w-0 flex-1 gap-2.5">
         <StepText
           // 28 pt lines leave room between timer chips that wrap onto lines of their own.
           className={`text-base leading-7 ${done ? "text-muted line-through" : "text-foreground"}`}
@@ -281,9 +201,15 @@ function StepLine({
           stepIndex={number - 1}
           text={step.step}
         />
-        <View className={done ? "opacity-50" : ""}>
-          <StepChips lines={lines} step={step} systemUsed={systemUsed} />
-        </View>
+        {step.stepIngredients?.length ? (
+          <View className={done ? "opacity-50" : ""}>
+            <StepIngredientsLine
+              lines={lines}
+              refs={step.stepIngredients}
+              systemUsed={systemUsed}
+            />
+          </View>
+        ) : null}
         {step.images && step.images.length > 0 ? (
           <StepPhotos
             images={step.images}
@@ -296,7 +222,7 @@ function StepLine({
   );
 }
 
-/** The Steps card: numbered steps that tick off, their ingredient chips and photos. */
+/** The Steps card: numbered steps with hairlines between, each ticking off. */
 export function StepsSection() {
   const intl = useIntl();
   const recipe = useLoadedPageRecipe();
@@ -314,16 +240,17 @@ export function StepsSection() {
 
   return (
     <SectionCard testID="recipe-steps" title={intl.formatMessage({ id: "recipes.detail.steps" })}>
-      <View className="gap-[18px]">
-        {rows.map((row) =>
+      <View>
+        {rows.map((row, index) =>
           row.kind === "heading" ? (
-            <Text key={row.key} className="text-muted text-[15px] font-semibold">
+            <Text key={row.key} className="text-muted pt-4 pb-1 text-sm font-semibold">
               {row.text}
             </Text>
           ) : (
             <StepLine
               key={row.key}
               done={done.has(row.number)}
+              first={index === 0 || rows[index - 1]?.kind === "heading"}
               lines={lines}
               number={row.number}
               step={row.step}

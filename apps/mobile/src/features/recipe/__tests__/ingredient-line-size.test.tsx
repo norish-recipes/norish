@@ -36,7 +36,9 @@ vi.mock("react-intl", () => ({
 }));
 vi.mock("@norish/shared-react/config", () => ({}));
 vi.mock("@norish/shared-react/reader", () => ({}));
-vi.mock("@norish/shared-react/recipes", () => ({}));
+vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
+  nameAndNote: (await importOriginal<typeof import("@norish/shared-react/recipes")>()).nameAndNote,
+}));
 vi.mock("../hooks/use-page-routes", () => ({ usePageRoutes: () => ({}) }));
 vi.mock("../components/inline-markdown", () => ({
   InlineMarkdown: ({ text }: { text: string }) => <span data-testid="name">{text}</span>,
@@ -75,9 +77,9 @@ describe("Line size", () => {
   it("reads a size after a unit as the line's text, both in the unit style", () => {
     draw("large shrimp", "cup", "1");
 
-    expect(screen.getByText("cup").className).toContain("text-accent-text font-bold");
+    expect(screen.getByText("cup").className).toContain("text-accent-text");
     expect(screen.getByText("large").className).toContain("text-accent-text font-bold");
-    expect(screen.getByText("large").parentElement?.textContent).toBe("cup large shrimp");
+    expect(screen.getByText("large").parentElement?.textContent).toBe("large shrimp");
   });
 
   it("draws a size on a line with no amount", () => {
@@ -111,7 +113,26 @@ describe("Line size", () => {
   it("leaves a real unit as it was", () => {
     draw("olive oil", "tbsp", "1");
 
-    expect(screen.getByText("tbsp").className).toContain("text-accent-text font-bold");
+    expect(screen.getByText("tbsp").className).toContain("text-accent-text");
     expect(screen.getByTestId("name").textContent).toBe("olive oil");
+  });
+});
+
+describe("Line layout", () => {
+  it("puts a closing parenthetical on a muted line under the name", () => {
+    draw("chicken thighs (or breast)", "lb", "1");
+
+    expect(screen.getAllByTestId("name").map((node) => node.textContent)).toEqual([
+      "chicken thighs",
+      "or breast",
+    ]);
+    expect(screen.getByTestId("ingredient-note").className).toContain("text-muted");
+  });
+
+  it("keeps egg(s) whole on one line", () => {
+    draw("egg(s)");
+
+    expect(screen.getByTestId("name").textContent).toBe("egg(s)");
+    expect(screen.queryByTestId("ingredient-note")).toBeNull();
   });
 });

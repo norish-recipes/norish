@@ -52,7 +52,8 @@ vi.mock("@norish/shared-react/config", () => ({
 vi.mock("@norish/shared-react/reader", () => ({
   useRights: () => ({ of: () => ({ readOnly: false }) }),
 }));
-vi.mock("@norish/shared-react/recipes", () => ({
+vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
+  nameAndNote: (await importOriginal<typeof import("@norish/shared-react/recipes")>()).nameAndNote,
   formatServings: String,
   servingsDown: (n: number) => n - 1,
   servingsUp: (n: number) => n + 1,
@@ -78,10 +79,10 @@ describe("a line's size through each parent", () => {
   it.each([
     ["the recipe page's Ingredients card", () => <IngredientsSection />],
     ["cook mode's list", () => <CookIngredients checked={new Set()} onCheckedChange={() => {}} />],
-  ])("%s draws 'large' in the unit style after the unit", (_, parent) => {
+  ])("%s draws 'large' in the unit style, the unit at the row's end", (_, parent) => {
     render(parent());
 
-    expect(screen.getByText("cup").className).toContain("text-accent-text font-bold");
+    expect(screen.getByText("cup").className).toContain("text-accent-text");
     expect(screen.getByText("large").className).toContain("text-accent-text font-bold");
     expect(screen.getByText("shrimp").className).not.toContain("text-accent-text");
   });

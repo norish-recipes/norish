@@ -20,6 +20,7 @@ import { useLoadedSpellingRules } from "@norish/shared-react/config";
 import { useRights } from "@norish/shared-react/reader";
 import {
   formatServings,
+  nameAndNote,
   servingsDown,
   servingsUp,
   useAmountDisplayPreference,
@@ -112,7 +113,8 @@ export function OptionsMenu() {
   );
 }
 
-/** One ingredient line that ticks; `large` is cook mode's, read from across the counter. */
+/** One ingredient line that ticks: the name first, a closing parenthetical muted beneath it, and
+ * the amount at the row's end; `large` is cook mode's, read from across the counter. */
 export function Line({
   index,
   amount,
@@ -140,6 +142,9 @@ export function Line({
 }) {
   const plain = plainText(name);
   const fade = useFadeTo(checked ? 0.5 : 1);
+  const shown = nameAndNote(size ? size.rest : name);
+  const text = large ? "text-xl leading-[26px]" : "text-base leading-[22px]";
+  const ink = checked ? "text-muted line-through" : "text-foreground";
 
   return (
     <Pressable
@@ -158,25 +163,38 @@ export function Line({
       >
         <Tick selected={checked} />
         <IngredientIcon icon={icon} ingredientId={foodId} size={large ? 34 : undefined} />
-        <View className="min-w-0 flex-1 flex-row items-baseline gap-1">
-          {amount ? (
-            <AnimatedNumber
-              className={`${large ? "text-xl leading-[26px]" : "text-base leading-[22px]"} font-bold ${checked ? "text-muted line-through" : "text-foreground"}`}
-              value={amount}
-            />
-          ) : null}
-          <Text
-            className={`min-w-0 flex-1 ${large ? "text-xl leading-[26px]" : "text-base leading-[22px]"} ${checked ? "text-muted line-through" : "text-foreground"}`}
-          >
-            {unit ? <Text className="text-accent-text font-bold">{`${unit} `}</Text> : null}
+        <View className="min-w-0 flex-1">
+          <Text className={`${text} ${ink}`}>
             {size ? (
               <Text className="text-accent-text font-bold">
                 {size.joined || !size.rest ? size.size : `${size.size} `}
               </Text>
             ) : null}
-            <InlineMarkdown disableLinks={checked} text={size ? size.rest : name} />
+            <InlineMarkdown disableLinks={checked} text={shown.name} />
           </Text>
+          {shown.note ? (
+            <Text
+              className={`text-muted ${large ? "text-base" : "text-sm"}`}
+              testID="ingredient-note"
+            >
+              <InlineMarkdown disableLinks={checked} text={shown.note} />
+            </Text>
+          ) : null}
         </View>
+        {amount || unit ? (
+          <View className="shrink-0 flex-row items-baseline gap-1 pl-1">
+            {amount ? (
+              <AnimatedNumber className={`${text} font-bold ${ink}`} value={amount} />
+            ) : null}
+            {unit ? (
+              <Text
+                className={`${text} font-bold ${checked ? "text-muted line-through" : "text-accent-text"}`}
+              >
+                {unit}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
       </Animated.View>
     </Pressable>
   );

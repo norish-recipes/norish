@@ -9,36 +9,32 @@ export const TintContext = createContext<DishTint | null>(null);
 
 export const useTint = () => use(TintContext);
 
-/** One section's card: a title with room for controls beside it, then its content. */
+/** One section's plain card: a title with room for a control beside it, then its content. */
 export function SectionCard({
   title,
   right,
   children,
   testID,
 }: {
-  title?: string;
+  title?: ReactNode;
   right?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
   testID?: string;
 }) {
-  const tint = useTint();
-
   return (
-    <View
-      className="bg-surface rounded-3xl px-[18px] pt-2 pb-4"
-      style={tint ? { backgroundColor: tint.card } : undefined}
-      testID={testID}
-    >
+    <View className="bg-surface rounded-3xl px-[18px] pt-2 pb-4" testID={testID}>
       {title || right ? (
-        <View className="h-[52px] flex-row items-center justify-between gap-2">
-          {title ? (
+        <View className="min-h-[52px] flex-row flex-wrap items-center justify-between gap-2">
+          {typeof title === "string" ? (
             <Text
               accessibilityRole="header"
-              className="text-foreground text-xl font-semibold tracking-[-0.4px]"
+              className="text-foreground shrink text-xl font-semibold tracking-[-0.4px]"
             >
               {title}
             </Text>
-          ) : null}
+          ) : (
+            title
+          )}
           {right}
         </View>
       ) : null}

@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import React from "react";
+import { Text, View } from "react-native";
 import { AnimatedNumber } from "@/components/animated-number";
 import { SharedFromMark } from "@/components/household-mark";
 import { Ionicons } from "@/components/icon";
@@ -9,6 +9,7 @@ import { plainText } from "@/lib/plain-text";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
+import type { TimePart } from "@norish/shared-react/recipes";
 import type { FullRecipeDTO } from "@norish/shared/contracts";
 import {
   useActiveAllergies,
@@ -18,42 +19,14 @@ import {
 import {
   formatServings,
   recipeCardFacts,
+  recipeTimes,
   usePageServings,
   useWorkedOutNutrition,
 } from "@norish/shared-react/recipes";
-import { reconcileCookingTime } from "@norish/shared/lib/cooking-time";
-import { isAllergenTag, tagsBesideCategories } from "@norish/shared/lib/helpers";
+import { formatMinutesHM, isAllergenTag, tagsBesideCategories } from "@norish/shared/lib/helpers";
 
-import { useTint } from "./tint";
-
-function Description({ text }: { text: string }) {
-  const intl = useIntl();
-  const [open, setOpen] = useState(false);
-  const [clamped, setClamped] = useState(false);
-
-  return (
-    <View className="items-center gap-1">
-      <Text
-        className="text-muted text-center text-base leading-[23px]"
-        numberOfLines={open ? undefined : 4}
-        onTextLayout={(event) => {
-          if (!open) setClamped(event.nativeEvent.lines.length > 4);
-        }}
-      >
-        {plainText(text)}
-      </Text>
-      {clamped || open ? (
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setOpen(!open)}>
-          <Text className="text-muted text-xs font-medium">
-            {intl.formatMessage({
-              id: open ? "recipes.detail.showLess" : "recipes.detail.showMore",
-            })}
-          </Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
+import { ClampedText } from "./clamped-text";
+import { SplitBar } from "./split-bar";
 
 /** One fact of the glance bar; `rolling` ones are figures that change under the reader. */
 function Fact({
@@ -81,34 +54,36 @@ function Fact({
   );
 }
 
-/** The time bar under the glance bar: preparation and cooking as two bars of their own hue. */
-function TimeBar({ recipe }: { recipe: FullRecipeDTO }) {
+const TIME_COLORS: Record<TimePart["kind"], string> = {
+  prep: "bg-warning",
+  cook: "bg-success",
+  other: "bg-muted",
+};
+
+/** Prep, cook and Other Time as one split bar under the Glance Bar; a lone total draws none. */
+function TimeBar({ parts }: { parts: TimePart[] }) {
   const intl = useIntl();
-  const prep = useTokenColor("cooking-prep");
-  const cook = useTokenColor("cooking-cook");
-  const breakdown = reconcileCookingTime(recipe);
-  const parts = breakdown?.segments.filter(({ kind }) => kind === "prep" || kind === "cook") ?? [];
+  const name = (kind: TimePart["kind"]) =>
+    intl.formatMessage({ id: `recipes.cookingTime.${kind}` });
 
   if (parts.length === 0) return null;
 
   return (
-    <View className="gap-1.5 self-stretch px-1.5">
-      <View className="h-1.5 flex-row gap-[3px]">
-        {parts.map(({ kind, share }) => (
-          <View
-            key={kind}
-            className="rounded-[3px]"
-            style={{ flex: share, backgroundColor: kind === "prep" ? prep : cook }}
-          />
-        ))}
-      </View>
-      <View className="flex-row justify-between">
-        {parts.map(({ kind, minutes }) => (
-          <Text key={kind} className="text-muted text-[13px]">
-            {`${intl.formatMessage({ id: `recipes.cookingTime.${kind}` })} ${minutes}m`}
-          </Text>
-        ))}
-      </View>
+    <View className="self-stretch px-1.5" testID="recipe-times">
+      <SplitBar
+        label={intl.formatList(
+          parts.map(({ kind, minutes }) => `${name(kind)} ${formatMinutesHM(minutes)}`),
+          { type: "conjunction" }
+        )}
+        segments={parts.map(({ kind, minutes }) => ({
+          key: kind,
+          weight: minutes,
+          colorClassName: TIME_COLORS[kind],
+          name: name(kind),
+          value: formatMinutesHM(minutes) ?? "",
+          testID: `recipe-times-${kind}`,
+        }))}
+      />
     </View>
   );
 }
@@ -120,7 +95,6 @@ export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
   const { allergies } = useActiveAllergies();
   const { showNutrition } = useHiddenItemVisibility();
   const { nutrition: workedOut } = useWorkedOutNutrition(recipe);
-  const tint = useTint();
   const calories = useTokenColor("nutrition-calories");
   const facts = recipeCardFacts(recipe, allergies);
   const kcal = recipe.calories ?? workedOut?.perServing?.calories ?? null;
@@ -129,11 +103,11 @@ export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
   const allergens = facts.tagNames.filter((tag) => isAllergenTag(tag, facts.allergySet));
   const shown = [...categories, ...tagsBesideCategories(plainTags, recipe.categories)].join(", ");
   const { sharedFrom } = useRights().of(recipe);
+  const { totalMinutes, parts } = recipeTimes(recipe);
+  const totalTime = totalMinutes != null ? formatMinutesHM(totalMinutes) : undefined;
 
   const glance = [
-    recipe.totalMinutes || facts.timeLabel
-      ? { key: "time", node: <Fact icon="time-outline">{facts.timeLabel ?? ""}</Fact> }
-      : null,
+    totalTime ? { key: "time", node: <Fact icon="time-outline">{totalTime}</Fact> } : null,
     recipe.servings
       ? {
           key: "servings",
@@ -166,20 +140,28 @@ export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
       >
         {recipe.name}
       </Text>
-      {recipe.description ? <Description text={recipe.description} /> : null}
-      <View
-        className="bg-surface mt-1 h-[52px] flex-row items-center self-stretch rounded-full"
-        style={tint ? { backgroundColor: tint.card } : undefined}
-        testID="recipe-glance"
-      >
-        {glance.map((fact, index) => (
-          <React.Fragment key={fact.key}>
-            {index > 0 ? <View className="bg-separator h-6 w-px" /> : null}
-            {fact.node}
-          </React.Fragment>
-        ))}
-      </View>
-      <TimeBar recipe={recipe} />
+      {recipe.description ? (
+        <ClampedText
+          centred
+          className="text-muted text-center text-base leading-[23px]"
+          lines={4}
+          text={plainText(recipe.description)}
+        />
+      ) : null}
+      {glance.length > 0 ? (
+        <View
+          className="bg-surface mt-1 h-[52px] flex-row items-center self-stretch rounded-full"
+          testID="recipe-glance"
+        >
+          {glance.map((fact, index) => (
+            <React.Fragment key={fact.key}>
+              {index > 0 ? <View className="bg-separator h-6 w-px" /> : null}
+              {fact.node}
+            </React.Fragment>
+          ))}
+        </View>
+      ) : null}
+      <TimeBar parts={parts} />
       {allergens.length > 0 || shown ? (
         <View
           className="flex-row flex-wrap items-center justify-center gap-1.5"

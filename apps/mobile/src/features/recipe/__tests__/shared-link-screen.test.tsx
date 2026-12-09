@@ -120,12 +120,13 @@ const recipe = {
   totalMinutes: null,
 };
 vi.mock("@norish/shared-react/recipes", async (importOriginal) => {
-  const { formatServings, recipeCardFacts } =
+  const { formatServings, recipeCardFacts, recipeTimes } =
     await importOriginal<typeof import("@norish/shared-react/recipes")>();
 
   return {
     formatServings,
     recipeCardFacts,
+    recipeTimes,
     ShownPageRecipe: ({ link, children }: { link: unknown; children?: ReactNode }) => (
       held.shown(link),
       children

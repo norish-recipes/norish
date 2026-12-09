@@ -1,15 +1,14 @@
 import { dishHueChroma, srgbFromOklab } from "@norish/shared/lib/oklab";
 
-export type DishTint = { page: string; card: string; soft: string };
+export type DishTint = { page: string; soft: string };
 
-/** The share of the page's chroma the card and the chips on it take, as web's CSS does. */
-const CARD_CHROMA_SHARE = 0.3;
+/** The share of the page's chroma the chips take, as web's CSS does; cards stay the plain surface. */
 const SOFT_CHROMA_SHARE = 0.7;
 
-/** The theme's own lightness for the ground, the card and the chips on it, in light and dark. */
+/** The theme's own lightness for the ground and the chips, in light and dark. */
 const LIGHTNESS = {
-  light: { page: 0.964, card: 0.99, soft: 0.912 },
-  dark: { page: 0.18, card: 0.235, soft: 0.264 },
+  light: { page: 0.964, soft: 0.912 },
+  dark: { page: 0.18, soft: 0.264 },
 } as const;
 
 function hex({ r, g, b }: { r: number; g: number; b: number }): string {
@@ -27,7 +26,7 @@ function oklch(lightness: number, chroma: number, hue: number): string {
   return hex(srgbFromOklab(lightness, chroma * Math.cos(radians), chroma * Math.sin(radians)));
 }
 
-/** The page, card and chip colours a Dish Colour tints the theme with, or null with nothing to tint by. */
+/** The page and chip colours a Dish Colour tints the theme with, or null with nothing to tint by. */
 export function dishTint(
   dishColor: string | null | undefined,
   scheme: "light" | "dark"
@@ -41,7 +40,6 @@ export function dishTint(
 
   return {
     page: oklch(lightness.page, chroma, h),
-    card: oklch(lightness.card, chroma * CARD_CHROMA_SHARE, h),
     soft: oklch(lightness.soft, chroma * SOFT_CHROMA_SHARE, h),
   };
 }
