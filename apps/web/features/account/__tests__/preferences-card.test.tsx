@@ -228,14 +228,14 @@ describe("PreferencesCard", () => {
     render(<PreferencesCard />);
 
     expect(hiddenOptions().map((option) => option.value)).toEqual([
-      "provenance",
-      "nutrition",
       "notes",
       "rating",
+      "cookbooks",
+      "nutrition",
+      "provenance",
       "favorites",
       "conversion",
       "timers",
-      "cookbooks",
       "ingredientIcons",
     ]);
   });

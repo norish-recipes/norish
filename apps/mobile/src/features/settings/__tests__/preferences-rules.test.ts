@@ -8,7 +8,7 @@ describe("the hidden items", () => {
   it("flip one, keeping the others in contract order", () => {
     const offered = offeredHiddenItems(true);
 
-    expect(toggledHiddenItems(["notes"], offered, "provenance")).toEqual(["provenance", "notes"]);
+    expect(toggledHiddenItems(["notes"], offered, "provenance")).toEqual(["notes", "provenance"]);
     expect(toggledHiddenItems(["provenance", "notes"], offered, "provenance")).toEqual(["notes"]);
   });
 
