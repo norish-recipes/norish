@@ -137,7 +137,7 @@ describe("the expand control on a recipe photo", () => {
     const row = expandControl()?.parentElement;
 
     expect(row).toHaveTextContent("favourite");
-    expect(row).toHaveClass("right-4");
+    expect(row).toHaveClass("end-4");
   });
 
   it("is not drawn at all on a page that names no slot", async () => {
