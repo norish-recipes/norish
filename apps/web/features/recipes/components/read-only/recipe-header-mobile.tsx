@@ -17,6 +17,8 @@ import {
   tagsBesideCategories,
 } from "@norish/shared/lib/helpers";
 
+import RecipeTimes from "./recipe-times";
+
 type RecipeTagLike = { name: string };
 
 type RecipeHeaderRecipeLike = {
@@ -24,6 +26,8 @@ type RecipeHeaderRecipeLike = {
   description: string | null;
   categories: RecipeCategory[];
   tags: RecipeTagLike[];
+  prepMinutes?: number | null;
+  cookMinutes?: number | null;
   totalMinutes: number | null;
   servings?: number | null;
   calories?: number | null;
@@ -270,6 +274,15 @@ export default function RecipeHeaderMobile({
       {recipe.description && <RecipeDescription text={recipe.description} />}
 
       <GlanceBar entries={entries} />
+
+      <RecipeTimes
+        labelled
+        recipe={{
+          prepMinutes: recipe.prepMinutes ?? null,
+          cookMinutes: recipe.cookMinutes ?? null,
+          totalMinutes: recipe.totalMinutes,
+        }}
+      />
 
       <TagLine
         allergies={allergies}

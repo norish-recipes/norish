@@ -158,3 +158,29 @@ describe("RecipeHeaderMobile", () => {
     expect(screen.queryByText("Nonna")).not.toBeInTheDocument();
   });
 });
+
+/** The phone has no separate time card: the header carries prep and cook, as the desktop summary does. */
+describe("Times", () => {
+  it("shows a prep time alone for a recipe that stores only that", () => {
+    render(
+      <RecipeHeaderMobile
+        recipe={{ ...baseRecipe(), prepMinutes: 15, cookMinutes: null, totalMinutes: null }}
+      />
+    );
+
+    expect(screen.getByText(/15m/)).toBeInTheDocument();
+    expect(screen.getByText(/recipes\.detail\.prep/)).toBeInTheDocument();
+  });
+
+  it("shows prep, cook and total", () => {
+    render(
+      <RecipeHeaderMobile
+        recipe={{ ...baseRecipe(), prepMinutes: 15, cookMinutes: 30, totalMinutes: 45 }}
+      />
+    );
+
+    expect(screen.getByText(/15m\s*recipes\.detail\.prep/)).toBeInTheDocument();
+    expect(screen.getByText(/30m\s*recipes\.detail\.cook/)).toBeInTheDocument();
+    expect(screen.getByText(/45m\s*recipes\.detail\.total/)).toBeInTheDocument();
+  });
+});

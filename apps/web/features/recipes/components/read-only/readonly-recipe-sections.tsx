@@ -6,24 +6,19 @@ import SmartMarkdownRenderer from "@/components/shared/smart-markdown-renderer";
 import MediaCarousel, { buildMediaItems } from "@/features/recipes/components/media/media-carousel";
 import { RECIPE_HERO_CHROME_BUTTON_CLASS } from "@/features/recipes/lib/recipe-layout-constants";
 import { CategoryIcon, useCategoryLabel } from "@/lib/category-display";
-import {
-  ArrowsPointingOutIcon,
-  ClockIcon,
-  FireIcon,
-  WrenchScrewdriverIcon,
-} from "@heroicons/react/16/solid";
+import { ArrowsPointingOutIcon } from "@heroicons/react/16/solid";
 import { Button, Chip } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { RecipeCategory } from "@norish/shared/contracts";
 import {
-  formatMinutesHM,
   isAllergenTag,
   NO_ALLERGIES,
   sortTagsWithAllergyPriority,
 } from "@norish/shared/lib/helpers";
 
 import AuthorChip from "./author-chip";
+import RecipeTimes from "./recipe-times";
 
 type RecipeTagLike = { name: string };
 
@@ -56,7 +51,6 @@ type ReadonlyRecipeSummaryProps = {
   actions?: React.ReactNode;
   allergies?: string[];
   allergySet?: ReadonlySet<string>;
-  timeVariant?: "desktop" | "mobile";
 };
 
 type ReadonlyRecipeMediaProps = {
@@ -194,9 +188,7 @@ export function ReadonlyRecipeSummary({
   actions,
   allergies = [],
   allergySet = NO_ALLERGIES,
-  timeVariant = "desktop",
 }: ReadonlyRecipeSummaryProps) {
-  const t = useTranslations("recipes.detail");
   const categoryLabel = useCategoryLabel();
 
   return (
@@ -229,31 +221,7 @@ export function ReadonlyRecipeSummary({
         </div>
       )}
 
-      {(recipe.prepMinutes || recipe.cookMinutes || recipe.totalMinutes) && (
-        <div className="text-muted flex flex-wrap items-center gap-x-4 gap-y-2 text-base">
-          {recipe.prepMinutes && recipe.prepMinutes > 0 && (
-            <span className="flex items-center gap-1">
-              <WrenchScrewdriverIcon className="h-4 w-4" />
-              {formatMinutesHM(recipe.prepMinutes)}
-              {timeVariant === "mobile" ? ` ${t("prep")}` : ""}
-            </span>
-          )}
-          {recipe.cookMinutes && recipe.cookMinutes > 0 && (
-            <span className="flex items-center gap-1">
-              <FireIcon className="h-4 w-4" />
-              {formatMinutesHM(recipe.cookMinutes)}
-              {timeVariant === "mobile" ? ` ${t("cook")}` : ""}
-            </span>
-          )}
-          {recipe.totalMinutes && recipe.totalMinutes > 0 && (
-            <span className="flex items-center gap-1">
-              <ClockIcon className="h-4 w-4" />
-              {formatMinutesHM(recipe.totalMinutes)}
-              {timeVariant === "mobile" ? ` ${t("total")}` : ""}
-            </span>
-          )}
-        </div>
-      )}
+      <RecipeTimes recipe={recipe} />
 
       {recipe.tags.length > 0 && (
         <div className="flex flex-wrap gap-2">
