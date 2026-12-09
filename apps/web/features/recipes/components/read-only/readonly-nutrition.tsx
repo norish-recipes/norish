@@ -63,8 +63,8 @@ export function getNutritionData(recipe: NutritionRecipeLike, portions: number) 
   const extras = knownExtras(recipe.nutritionExtras);
 
   return {
-    hasData:
-      recipe.calories != null || parsedFat != null || parsedCarbs != null || parsedProtein != null,
+    // Zero macros draw no bar, so without calories there is nothing to show.
+    hasData: recipe.calories != null || nutritionBarSegments(recipe).length > 0,
     values: {
       calories: recipe.calories != null ? recipe.calories * portions : null,
       fat: parsedFat != null ? parsedFat * portions : null,

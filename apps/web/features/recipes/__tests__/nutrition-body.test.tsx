@@ -3,7 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
 
-import { NutritionBody } from "@/features/recipes/components/read-only/readonly-nutrition";
+import {
+  getNutritionData,
+  NutritionBody,
+  ReadonlyNutritionCard,
+} from "@/features/recipes/components/read-only/readonly-nutrition";
 
 vi.mock("next-intl", () => ({
   useTranslations: (namespace: string) => (key: string, values?: Record<string, unknown>) =>
@@ -301,7 +305,17 @@ describe("Nutrition details", () => {
   });
 });
 
-describe("Nutrition bar widths", () => {
+describe("Nutrition with nothing to show", () => {
+  const zeroes = { calories: null, fat: 0, carbs: 0, protein: 0 };
+
+  it("draws no section for zero macros and no calories", () => {
+    expect(getNutritionData(zeroes, 1).hasData).toBe(false);
+
+    const { container } = render(<ReadonlyNutritionCard recipe={zeroes} />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("draws no segment for a 0 g macro, and still lists it", () => {
     const { container } = render(
       <NutritionBody portions={1} recipe={{ calories: 400, fat: 0, carbs: 10, protein: 10 }} />
