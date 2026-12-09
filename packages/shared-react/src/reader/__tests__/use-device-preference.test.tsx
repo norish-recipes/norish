@@ -410,26 +410,37 @@ describe("useDevicePreference", () => {
     expect(server.read).not.toHaveBeenCalled();
   });
 
-  it("on a shared recipe, draws the defaults over the reader's own choices", () => {
+  it("on a shared recipe, draws the reader's own choices", () => {
     hydrate(
       queryClient,
       copyOf({ phone: { amountDisplay: "decimal", hiddenItems: ["nutrition"] } })
     );
     renderProbe({
       children: (
-        <>
-          <Shows name="amountDisplay" />
-          <DevicePreferencesForVisit>
-            <Shows name="amountDisplay" testId="visit-amount" />
-            <Shows name="hiddenItems" testId="visit-hidden" />
-          </DevicePreferencesForVisit>
-        </>
+        <DevicePreferencesForVisit>
+          <Shows name="amountDisplay" testId="visit-amount" />
+          <Shows name="hiddenItems" testId="visit-hidden" />
+        </DevicePreferencesForVisit>
       ),
     });
 
-    expect(screen.getByTestId("amountDisplay").textContent).toBe("decimal");
-    expect(screen.getByTestId("visit-amount").textContent).toBe("fraction");
-    expect(screen.getByTestId("visit-hidden").textContent).toBe("");
+    expect(screen.getByTestId("visit-amount").textContent).toBe("decimal");
+    expect(screen.getByTestId("visit-hidden").textContent).toBe("nutrition");
+  });
+
+  it("on a shared recipe, follows the reader's choices that arrive after it opens", async () => {
+    renderProbe({
+      children: (
+        <DevicePreferencesForVisit>
+          <Shows name="hiddenItems" testId="visit-hidden" />
+        </DevicePreferencesForVisit>
+      ),
+    });
+
+    act(() => hydrate(queryClient, copyOf({ phone: { hiddenItems: ["nutrition"] } })));
+    await settle();
+
+    expect(screen.getByTestId("visit-hidden").textContent).toBe("nutrition");
   });
 
   it("on a shared recipe, keeps a change out of the reader's own choices", async () => {
@@ -437,7 +448,7 @@ describe("useDevicePreference", () => {
     renderProbe({
       children: (
         <>
-          <Shows name="amountDisplay" />
+          <Shows name="groceryViewMode" />
           <DevicePreferencesForVisit>
             <Probe />
           </DevicePreferencesForVisit>
@@ -449,7 +460,7 @@ describe("useDevicePreference", () => {
     await settle();
 
     expect(shown()).toBe("recipe:true");
-    expect(screen.getByTestId("amountDisplay").textContent).toBe("decimal");
+    expect(screen.getByTestId("groceryViewMode").textContent).toBe("store");
     expect(cached()).toEqual(blocks({ phone: { amountDisplay: "decimal" } }));
     expect(server.write).not.toHaveBeenCalled();
   });

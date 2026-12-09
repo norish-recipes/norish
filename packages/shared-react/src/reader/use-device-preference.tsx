@@ -33,8 +33,8 @@ type Visit = readonly [Partial<DevicePreferences>, (write: DevicePreferencesUpda
 const ForVisitContext = createContext<Visit | null>(null);
 
 /**
- * Below it every reader starts from the defaults and a change lasts for the visit, held here and
- * never in the reader's own cached choices or on the server: a shared recipe, whoever reads it.
+ * Below it a reader sees their own cached choices, or the defaults, and a change lasts for the visit,
+ * held here and never in the cache or on the server: a shared recipe, whoever reads it.
  */
 export function DevicePreferencesForVisit({ children }: { children: ReactNode }) {
   const [changes, setChanges] = useState<Partial<DevicePreferences>>({});
@@ -100,9 +100,7 @@ export function useDevicePreference<K extends keyof DevicePreferences>(
     select: (mutation: Mutation<unknown, unknown, Write>) =>
       mutation.state.variables?.preferences[key] as DevicePreferences[K],
   });
-  const value = visit
-    ? (visit[0][key] ?? DEVICE_PREFERENCE_DEFAULTS[key])
-    : (unsettled.at(-1) ?? stored);
+  const value = visit ? (visit[0][key] ?? stored) : (unsettled.at(-1) ?? stored);
 
   const { mutate } = useMutation({
     ...trpc.user.setDevicePreferences.mutationOptions({
