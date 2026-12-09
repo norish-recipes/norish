@@ -52,12 +52,12 @@ export default function RecipeSkeletonMobile({
         <Skeleton className="h-full w-full rounded-none" />
         {inApp && (
           <>
-            <div className={`absolute top-4 left-4 ${RECIPE_HERO_CHROME_OFFSET_CLASS}`}>
+            <div className={`absolute start-4 top-4 ${RECIPE_HERO_CHROME_OFFSET_CLASS}`}>
               <span className={RECIPE_HERO_CHROME_BUTTON_CLASS}>
                 <ArrowLeftIcon />
               </span>
             </div>
-            <div className={`absolute top-4 right-4 flex gap-2 ${RECIPE_HERO_CHROME_OFFSET_CLASS}`}>
+            <div className={`absolute end-4 top-4 flex gap-2 ${RECIPE_HERO_CHROME_OFFSET_CLASS}`}>
               {showFavorites && (
                 <span className={`${RECIPE_HERO_CHROME_BUTTON_CLASS} text-muted`}>
                   <HeartIcon />

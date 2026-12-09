@@ -47,7 +47,7 @@ function IntakePercent({
 
   return (
     <span
-      className="text-muted ml-2 text-sm tabular-nums"
+      className="text-muted ms-2 text-sm tabular-nums"
       data-testid={`nutrition-${nutrient}-percent`}
     >
       {t("percentOfReference", {
@@ -72,7 +72,7 @@ function DetailRow({
 }) {
   return (
     <div
-      className={`flex items-baseline justify-between gap-3 py-0.5 text-sm ${sub ? "text-muted pl-4" : ""}`}
+      className={`flex items-baseline justify-between gap-3 py-0.5 text-sm ${sub ? "text-muted ps-4" : ""}`}
       data-testid={testId}
     >
       <dt className="min-w-0 truncate">{label}</dt>
@@ -182,7 +182,7 @@ export function NutritionBody({
                     <>
                       <AnimatedNumber value={String(row.shown.value)} />
                       {row.shown.partial ? <Star testId="nutrition-partial" /> : null}
-                      <span className="ml-1">{row.shown.unit}</span>
+                      <span className="ms-1">{row.shown.unit}</span>
                     </>
                   ) : null}
                   <IntakePercent amount={row.amount} nutrient={row.nutrient} />

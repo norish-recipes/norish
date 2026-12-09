@@ -98,7 +98,7 @@ export function ReadonlyRecipeMedia({
   const rightExpandControl = expandControlSlot === "topRight" ? expandVideoButton : null;
   const topLeftRow =
     leadingContent || leftExpandControl ? (
-      <div className={`absolute top-4 left-4 z-50 flex items-center gap-2 ${chromeClassName}`}>
+      <div className={`absolute start-4 top-4 z-50 flex items-center gap-2 ${chromeClassName}`}>
         {leadingContent}
         {leftExpandControl}
       </div>
@@ -122,13 +122,13 @@ export function ReadonlyRecipeMedia({
 
       {topLeftRow}
       {(topRightContent || rightExpandControl) && (
-        <div className={`absolute top-4 right-4 z-50 flex items-center gap-2 ${chromeClassName}`}>
+        <div className={`absolute end-4 top-4 z-50 flex items-center gap-2 ${chromeClassName}`}>
           {topRightContent}
           {rightExpandControl}
         </div>
       )}
       {bottomRightContent && (
-        <div className="absolute right-4 bottom-8 z-50">{bottomRightContent}</div>
+        <div className="absolute end-4 bottom-8 z-50">{bottomRightContent}</div>
       )}
     </div>
   );

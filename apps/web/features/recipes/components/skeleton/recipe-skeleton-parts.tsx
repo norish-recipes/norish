@@ -39,7 +39,7 @@ export function IngredientRowsSkeleton() {
           <Skeleton className="size-5 shrink-0 rounded-full" />
           {showIngredientIcons && <Skeleton className="size-6 shrink-0 rounded-full md:size-8" />}
           <Skeleton className="h-4 w-1/2 rounded-md" />
-          <Skeleton className="ml-auto h-4 w-12 rounded-md" />
+          <Skeleton className="ms-auto h-4 w-12 rounded-md" />
         </div>
       ))}
     </div>

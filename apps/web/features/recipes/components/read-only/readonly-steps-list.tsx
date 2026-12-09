@@ -235,11 +235,11 @@ function StepLine({
         >
           {/* The numeral is a drop cap the text wraps around; a done step shows a tick instead. */}
           {done ? (
-            <span className="bg-accent text-accent-foreground float-left mt-0.5 mr-2.5 flex size-6 items-center justify-center rounded-full">
+            <span className="bg-accent text-accent-foreground float-start me-2.5 mt-0.5 flex size-6 items-center justify-center rounded-full">
               <CheckIcon aria-hidden className="size-4" />
             </span>
           ) : (
-            <span className="text-muted float-left mr-2.5 min-w-5 text-3xl leading-7 font-semibold tracking-tight tabular-nums">
+            <span className="text-muted float-start me-2.5 min-w-5 text-3xl leading-7 font-semibold tracking-tight tabular-nums">
               {stepNumber}
             </span>
           )}

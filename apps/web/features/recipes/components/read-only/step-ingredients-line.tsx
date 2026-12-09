@@ -74,7 +74,7 @@ function StepIngredientsLineContent({
     <div className="@container text-sm" data-testid="step-ingredients">
       <button
         aria-expanded={open}
-        className="text-muted hover:text-foreground focus-visible:ring-focus flex min-h-8 max-w-full items-center gap-2 rounded-sm text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        className="text-muted hover:text-foreground focus-visible:ring-focus flex min-h-8 max-w-full items-center gap-2 rounded-sm text-start transition-colors focus-visible:ring-2 focus-visible:outline-none"
         type="button"
         onClick={(event) => {
           // The step row toggles done on a click; this one only opens the lines.
@@ -94,7 +94,7 @@ function StepIngredientsLineContent({
                   {icon(
                     item,
                     "chip",
-                    "bg-surface ring-surface -ml-1.5 rounded-full ring-2 first:ml-0"
+                    "bg-surface ring-surface -ms-1.5 rounded-full ring-2 first:ms-0"
                   )}
                 </Fragment>
               ))}

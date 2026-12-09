@@ -198,7 +198,7 @@ function StepLine({
           accessibilityLabel={intl.formatMessage({ id: "recipes.cookMode.stepLabel" }, { number })}
           accessibilityRole="button"
           accessibilityState={{ selected: done }}
-          className="absolute top-0 left-0 z-10 min-w-6 items-center justify-center"
+          className="absolute start-0 top-0 z-10 min-w-6 items-center justify-center"
           hitSlop={8}
           style={{ height: STEP_LINE * fontScale }}
           testID={`recipe-step-${number}-toggle`}
@@ -228,7 +228,7 @@ function StepLine({
           disableLinks={done}
           lead={
             <View
-              className="h-0 min-w-6 overflow-hidden pr-2.5"
+              className="h-0 min-w-6 overflow-hidden pe-2.5"
               testID={`recipe-step-${number}-lead`}
             >
               <NumeralSpace number={number} />

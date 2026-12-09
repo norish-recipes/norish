@@ -114,13 +114,13 @@ function TagLine({
   // Inline flow, so the icon wraps with the list instead of standing on a line of its own.
   return (
     <p className="text-muted text-xs leading-relaxed">
-      <TagIcon aria-hidden className="mr-1.5 inline size-3.5 -translate-y-px" />
+      <TagIcon aria-hidden className="me-1.5 inline size-3.5 -translate-y-px" />
       <span className="sr-only">{tForm("tags")}</span>
 
       {allergens.map((tag) => (
         <span
           key={tag.name}
-          className="bg-warning text-warning-foreground mr-1.5 rounded-full px-2 py-0.5 font-medium"
+          className="bg-warning text-warning-foreground me-1.5 rounded-full px-2 py-0.5 font-medium"
         >
           {tag.name}
         </span>
@@ -206,12 +206,12 @@ export default function RecipeHeader({
   }
 
   return (
-    <header className={`space-y-4 ${desktop ? "text-left" : "text-center"}`}>
+    <header className={`space-y-4 ${desktop ? "text-start" : "text-center"}`}>
       <div className="flex items-start gap-4">
         <h1
           className={`min-w-0 flex-1 leading-tight font-bold text-balance ${desktop ? "text-4xl" : "text-3xl"}`}
         >
-          <OriginFlag className="mr-2" originCountry={recipe.originCountry} />
+          <OriginFlag className="me-2" originCountry={recipe.originCountry} />
           {recipe.name}
         </h1>
         {actions && <div className="shrink-0">{actions}</div>}

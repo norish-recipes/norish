@@ -227,7 +227,7 @@ function IngredientLine({
 
         {(amount !== "" || unit) && (
           <span
-            className={`flex shrink-0 items-baseline gap-1 pl-1 text-base whitespace-nowrap ${
+            className={`flex shrink-0 items-baseline gap-1 ps-1 text-base whitespace-nowrap ${
               done ? "text-muted line-through opacity-60" : ""
             }`}
           >

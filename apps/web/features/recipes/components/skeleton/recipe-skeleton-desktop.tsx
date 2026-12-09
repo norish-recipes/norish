@@ -48,7 +48,7 @@ export default function RecipeSkeletonDesktop({
           <div className="relative">
             <Skeleton className="h-[clamp(360px,42vw,520px)] w-full rounded-2xl" />
             {showFavorites && (
-              <span className="bg-surface text-muted absolute top-4 right-4 flex size-10 items-center justify-center rounded-full shadow-md">
+              <span className="bg-surface text-muted absolute end-4 top-4 flex size-10 items-center justify-center rounded-full shadow-md">
                 <HeartIcon className="size-5" />
               </span>
             )}
