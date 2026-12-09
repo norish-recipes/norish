@@ -286,7 +286,7 @@
     "sugars": "منها سكريات",
     "sodium": "صوديوم",
     "details": "التفاصيل",
-    "barLabel": "السعرات حسب العناصر الكبرى: {shares}",
+    "barLabel": "السعرات حسب العناصر الغذائية: {shares}",
     "starredMayBeHigher": "ليست كل المكونات لها هذه القيمة، لذا قد تكون القيم المميزة بـ * أعلى",
     "referenceIntake": "% من الكمية اليومية المرجعية للبالغين ({calories} kcal)",
     "showingPortions": "القيم معروضة لـ {count, plural, one {حصة واحدة} two {حصتين} few {# حصص} many {# حصة} other {# حصة}}",

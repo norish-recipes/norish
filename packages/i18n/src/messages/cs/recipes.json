@@ -286,7 +286,7 @@
     "sugars": "z toho cukry",
     "sodium": "Sodík",
     "details": "Podrobnosti",
-    "barLabel": "Kalorie podle makroživin: {shares}",
+    "barLabel": "Kalorie podle živin: {shares}",
     "starredMayBeHigher": "U některých surovin hodnota chybí, takže údaje s hvězdičkou mohou být ve skutečnosti vyšší",
     "referenceIntake": "% referenční hodnoty příjmu průměrného dospělého ({calories} kcal)",
     "showingPortions": "Hodnoty pro {count} {count, plural, one {porci} few {porce} many {porce} other {porcí}}",

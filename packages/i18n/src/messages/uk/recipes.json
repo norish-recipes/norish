@@ -286,7 +286,7 @@
     "sugars": "у т. ч. цукри",
     "sodium": "Натрій",
     "details": "Докладніше",
-    "barLabel": "Калорії за макронутрієнтами: {shares}",
+    "barLabel": "Калорії за поживними речовинами: {shares}",
     "starredMayBeHigher": "Не всі інгредієнти мають це значення, тому значення із * можуть бути вищими",
     "referenceIntake": "% від добової референтної норми для дорослого ({calories} kcal)",
     "showingPortions": "Значення для {count} {count, plural, one {порції} few {порцій} many {порцій} other {порції}}",

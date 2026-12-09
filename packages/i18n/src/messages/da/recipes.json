@@ -286,7 +286,7 @@
     "sugars": "heraf sukkerarter",
     "sodium": "Natrium",
     "details": "Detaljer",
-    "barLabel": "Kalorier fordelt på makronæringsstoffer: {shares}",
+    "barLabel": "Kalorier fordelt på næringsstoffer: {shares}",
     "starredMayBeHigher": "Ikke alle ingredienser har denne værdi, så værdier med * kan være højere",
     "referenceIntake": "% af det daglige referenceindtag for en voksen ({calories} kcal)",
     "showingPortions": "Viser værdier for {count} {count, plural, one {portion} other {portioner}}",

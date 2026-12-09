@@ -286,7 +286,7 @@
     "sugars": "в т. ч. сахара",
     "sodium": "Натрий",
     "details": "Подробнее",
-    "barLabel": "Калории по макронутриентам: {shares}",
+    "barLabel": "Калории по питательным веществам: {shares}",
     "starredMayBeHigher": "Не у всех ингредиентов есть это значение, поэтому значения со * могут быть выше",
     "referenceIntake": "% от суточной референсной нормы для взрослого ({calories} kcal)",
     "showingPortions": "Показаны значения для {count} {count, plural, one {порции} few {порций} many {порций} other {порции}}",

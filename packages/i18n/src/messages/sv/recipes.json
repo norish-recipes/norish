@@ -286,7 +286,7 @@
     "sugars": "varav sockerarter",
     "sodium": "Natrium",
     "details": "Detaljer",
-    "barLabel": "Kalorier per makronäringsämne: {shares}",
+    "barLabel": "Kalorier per näringsämne: {shares}",
     "starredMayBeHigher": "Alla ingredienser har inte detta värde, så värden med * kan vara högre",
     "referenceIntake": "% av det dagliga referensintaget för en vuxen ({calories} kcal)",
     "showingPortions": "Visar värden för {count} {count, plural, one {portion} other {portioner}}",

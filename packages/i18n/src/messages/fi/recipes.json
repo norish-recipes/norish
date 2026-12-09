@@ -286,7 +286,7 @@
     "sugars": "josta sokereita",
     "sodium": "Natrium",
     "details": "Tiedot",
-    "barLabel": "Kalorit makroravinteittain: {shares}",
+    "barLabel": "Kalorit ravintoaineittain: {shares}",
     "starredMayBeHigher": "Kaikilla ainesosilla ei ole tätä arvoa, joten tähdellä merkityt arvot voivat olla suurempia",
     "referenceIntake": "% aikuisen päivittäisestä saannin vertailuarvosta ({calories} kcal)",
     "showingPortions": "Näytetään arvot {count} {count, plural, one {annokselle} other {annokselle}}",

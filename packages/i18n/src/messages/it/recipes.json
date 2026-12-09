@@ -286,7 +286,7 @@
     "sugars": "di cui zuccheri",
     "sodium": "Sodio",
     "details": "Dettagli",
-    "barLabel": "Calorie per macronutriente: {shares}",
+    "barLabel": "Calorie per nutriente: {shares}",
     "starredMayBeHigher": "Non tutti gli ingredienti hanno questo valore, quindi i valori con * potrebbero essere più alti",
     "referenceIntake": "% dell’assunzione giornaliera di riferimento per un adulto ({calories} kcal)",
     "showingPortions": "Valori mostrati per {count} {count, plural, one {porzione} other {porzioni}}",

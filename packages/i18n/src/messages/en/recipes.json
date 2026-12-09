@@ -286,7 +286,7 @@
     "sugars": "of which sugars",
     "sodium": "Sodium",
     "details": "Details",
-    "barLabel": "Calories by macro: {shares}",
+    "barLabel": "Calories by nutrient: {shares}",
     "starredMayBeHigher": "Not every ingredient has this value, so starred values may be higher",
     "referenceIntake": "% of the daily reference intake for an adult ({calories} kcal)",
     "showingPortions": "Showing values for {count} {count, plural, one {portion} other {portions}}",
