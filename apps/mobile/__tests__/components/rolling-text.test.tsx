@@ -6,9 +6,11 @@ import { describe, expect, it, vi } from "vitest";
 
 const motion = vi.hoisted(() => ({ reduced: false }));
 
-type Props = { children?: ReactNode; accessibilityLabel?: string };
-const host = ({ children, accessibilityLabel }: Props) => (
-  <span aria-label={accessibilityLabel}>{children}</span>
+type Props = { children?: ReactNode; accessibilityLabel?: string; style?: { direction?: string } };
+const host = ({ children, accessibilityLabel, style }: Props) => (
+  <span aria-label={accessibilityLabel} data-direction={style?.direction}>
+    {children}
+  </span>
 );
 
 vi.mock("react-native", () => ({ View: host, Text: host }));
@@ -39,6 +41,18 @@ describe("RollingText", () => {
     const { container } = render(<RollingText growth="end" rising value="a b" />);
 
     expect(container.textContent).toBe("aa  bb");
+  });
+
+  it("lays a number's slots out left to right, as digits read in right-to-left locales too", () => {
+    render(<RollingText rising value="320" />);
+
+    expect(screen.getByLabelText("320").dataset.direction).toBe("ltr");
+  });
+
+  it("lets a word's slots follow the locale's direction", () => {
+    render(<RollingText growth="end" rising value="ab" />);
+
+    expect(screen.getByLabelText("ab").dataset.direction).toBeUndefined();
   });
 
   it("draws plain text under Reduce Motion", () => {

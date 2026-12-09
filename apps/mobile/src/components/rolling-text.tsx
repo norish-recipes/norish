@@ -10,6 +10,8 @@ import { springTo } from "@/lib/motion/spring";
 import { toSlots } from "@norish/shared/lib/rolling-slots";
 
 const TABULAR = { fontVariant: ["tabular-nums"] } as const;
+// Digits read left to right in right-to-left locales too; a mirrored row would reverse them.
+const NUMBER_ROW = { direction: "ltr" } as const;
 
 /** A layout animation moving a character from one place and opacity to another, on the app's spring. */
 function slide(fromY: number, toY: number, fromOpacity: number, toOpacity: number) {
@@ -109,7 +111,12 @@ export function RollingText({
 
   return (
     // One label for the row: read per character it would say "five, zero".
-    <View accessible accessibilityLabel={value} className="flex-row">
+    <View
+      accessible
+      accessibilityLabel={value}
+      className="flex-row"
+      style={growth === "start" ? NUMBER_ROW : undefined}
+    >
       <LayoutAnimationConfig skipEntering>
         {characters.map((character, index) => (
           <Slot
