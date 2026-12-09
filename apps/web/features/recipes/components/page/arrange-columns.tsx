@@ -197,7 +197,6 @@ function ArrangeRow({
       ref={setNodeRef}
       className={twMerge(
         "bg-default flex items-center gap-1.5 rounded-xl py-2 ps-1.5 pe-2",
-        hidden && "opacity-60",
         isDragging && "relative z-10 shadow-lg"
       )}
       data-section={section}
@@ -206,14 +205,19 @@ function ArrangeRow({
     >
       <button
         aria-label={t("drag", { name })}
-        className="text-muted shrink-0 cursor-grab touch-none rounded-md p-1.5 active:cursor-grabbing"
+        className={twMerge(
+          "text-muted shrink-0 cursor-grab touch-none rounded-md p-1.5 active:cursor-grabbing",
+          hidden && "opacity-60"
+        )}
         type="button"
         {...attributes}
         {...listeners}
       >
         <Bars3Icon className="size-4" />
       </button>
-      <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
+      <span className={twMerge("min-w-0 flex-1 truncate text-sm", hidden && "opacity-60")}>
+        {name}
+      </span>
       {section === "rating" && (
         <PanelPortal>
           <InfoHint label={t("ratingHintLabel")}>{t("ratingHint")}</InfoHint>
