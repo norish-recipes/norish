@@ -147,7 +147,7 @@ export function Line({
   const plain = plainText(name);
   const fade = useFadeTo(checked ? 0.5 : 1);
   const shown = nameAndNote(size ? size.rest : name);
-  const text = large ? "text-xl leading-[26px]" : "text-base leading-[22px]";
+  const text = large ? "text-xl leading-6.5" : "text-base leading-5.5";
   const ink = checked ? "text-muted line-through" : "text-foreground";
   const stacked = useWindowDimensions().fontScale >= ACCESSIBILITY_TEXT_SCALE;
 

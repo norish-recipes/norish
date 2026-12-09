@@ -17,7 +17,7 @@ export function SectionCard({
 }) {
   return (
     <View
-      className={`bg-surface rounded-3xl px-[18px] pt-2 ${children ? "pb-4" : "pb-2"}`}
+      className={`bg-surface rounded-3xl px-4.5 pt-2 ${children ? "pb-4" : "pb-2"}`}
       testID={testID}
     >
       {title || right ? (
