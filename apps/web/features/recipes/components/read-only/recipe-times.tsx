@@ -14,8 +14,8 @@ export type RecipeTimesRecipe = {
 
 const COLORS = { prep: "bg-warning", cook: "bg-success", other: "bg-muted" };
 
-/** Prep, cook and Other Time as one split bar. A single time is the Glance Bar's total, so it
- * draws nothing. */
+/** Prep, cook and Other Time as one split bar, a lone prep or cook keeping its label. A lone
+ * total is the Glance Bar's alone, so it draws nothing. */
 export default function RecipeTimes({ recipe }: { recipe: RecipeTimesRecipe }) {
   const t = useTranslations("recipes.cookingTime");
   const format = useFormatter();
@@ -24,7 +24,7 @@ export default function RecipeTimes({ recipe }: { recipe: RecipeTimesRecipe }) {
       segment.kind !== "total"
   );
 
-  if (segments.length < 2) return null;
+  if (segments.length === 0) return null;
 
   return (
     <SplitBar

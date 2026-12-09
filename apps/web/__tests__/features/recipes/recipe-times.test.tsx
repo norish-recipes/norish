@@ -16,9 +16,14 @@ function bar(prep: number | null, cook: number | null, total: number | null) {
 }
 
 describe("RecipeTimes split bar", () => {
-  it("draws nothing for one time, which the Glance Bar already shows", () => {
-    expect(bar(20, null, null)).toBeNull();
+  it("names a lone prep or cook time, and draws nothing for a lone total", () => {
+    expect(bar(20, null, null)).toHaveAttribute("aria-label", "Prep 20m");
+    expect(bar(null, 45, null)).toHaveAttribute("aria-label", "Cook 45m");
     expect(bar(null, null, 45)).toBeNull();
+  });
+
+  it("never appends the total to a lone time", () => {
+    expect(bar(20, null, 20)?.querySelectorAll("[data-testid^=recipe-times-]")).toHaveLength(1);
   });
 
   it("splits prep and cook by their minutes", () => {
