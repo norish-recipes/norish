@@ -1,7 +1,6 @@
 /**
- * Arrange page, end to end (ticket 05 of .scratch/recipe-page): a reader orders and hides the
- * recipe's sections from the panel, the page behind follows each change, Save keeps it across a
- * reload, Cancel and Reset behave, and a shared link keeps the defaults. Desktop and phone.
+ * Arrange page, end to end: ordering and hiding sections, Save, Cancel and Reset, and a shared
+ * link keeping the defaults. Desktop and phone.
  */
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 
