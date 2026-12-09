@@ -2,7 +2,7 @@ import type { ViewerStep } from "@/lib/tab-routes";
 import type { ComponentRef, ReactNode } from "react";
 import type { LayoutRectangle } from "react-native";
 import React, { useRef, useState } from "react";
-import { Pressable, Text, useWindowDimensions, View } from "react-native";
+import { I18nManager, Pressable, Text, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { Ionicons } from "@/components/icon";
 import { ServerImage } from "@/components/server-image";
@@ -98,7 +98,9 @@ export function StepText({
 
   return (
     <View ref={containerRef} onLayout={() => setLayouts((count) => count + 1)}>
-      <Text className={className}>
+      {/* Written in the layout's direction, as the web's page is: a step in a language read the
+          other way still opens its first line at the numeral. */}
+      <Text className={className} style={{ writingDirection: I18nManager.isRTL ? "rtl" : "ltr" }}>
         {/* iOS takes the line height from the first character, and an inline view has none. */}
         {lead ? "\u2060" : null}
         {lead}

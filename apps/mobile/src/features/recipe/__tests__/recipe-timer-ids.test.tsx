@@ -11,16 +11,19 @@ const host = ({
   children,
   accessibilityElementsHidden,
   accessibilityLabel,
+  style,
 }: {
   testID?: string;
   children?: ReactNode;
   accessibilityElementsHidden?: boolean;
   accessibilityLabel?: string;
+  style?: { writingDirection?: string };
 }) => (
   <div
     aria-hidden={accessibilityElementsHidden}
     aria-label={accessibilityLabel}
     data-testid={testID}
+    data-writing-direction={style?.writingDirection}
   >
     {children}
   </div>
@@ -34,7 +37,10 @@ const STEPS = [
 ].map((step, order) => ({ step, systemUsed: "metric", order, images: [] }));
 const RECIPE = { id: "recipe-1", name: "Stew", systemUsed: "metric", steps: STEPS };
 
+const layout = vi.hoisted(() => ({ isRTL: false }));
+
 vi.mock("react-native", () => ({
+  I18nManager: layout,
   View: host,
   Text: host,
   Pressable: host,
@@ -131,5 +137,17 @@ describe("Recipe Timer ids on mobile", () => {
     const run = step.getByTestId("recipe-step-1-lead").parentElement;
 
     expect(run?.contains(step.getByTestId("timer"))).toBe(true);
+  });
+
+  it("writes a step in the layout's direction, so its numeral's room opens the line it starts", () => {
+    for (const isRTL of [false, true]) {
+      layout.isRTL = isRTL;
+      render(<StepsSection />);
+      const run = screen.getByTestId("recipe-step-1-lead").parentElement;
+
+      expect(run?.dataset.writingDirection).toBe(isRTL ? "rtl" : "ltr");
+      cleanup();
+    }
+    layout.isRTL = false;
   });
 });
