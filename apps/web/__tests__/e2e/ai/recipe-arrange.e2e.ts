@@ -4,6 +4,8 @@
  */
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 
+import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
+
 import type { AIE2EStack } from "./fixture";
 import { signedInContext } from "../harness/auth";
 import {
@@ -54,18 +56,16 @@ test.beforeEach(async () => {
   await clearDevicePreferences();
 });
 
-type Layout = "desktop" | "phone";
-
-async function readerOn(browser: Browser, layout: Layout): Promise<BrowserContext> {
+async function readerOn(browser: Browser, kind: DeviceKind): Promise<BrowserContext> {
   return signedInContext(browser, stack.baseURL, OWNER, {
-    viewport: layout === "desktop" ? DESKTOP : PHONE,
-    userAgent: layout === "desktop" ? DESKTOP_USER_AGENT : IPHONE_USER_AGENT,
-    hasTouch: layout === "phone",
+    viewport: kind === "desktop" ? DESKTOP : PHONE,
+    userAgent: kind === "desktop" ? DESKTOP_USER_AGENT : IPHONE_USER_AGENT,
+    hasTouch: kind === "phone",
   });
 }
 
 /** The visible section headings: a phone's one list, or a desktop's left and right column. */
-async function pageSections(page: Page, layout: Layout): Promise<string[][]> {
+async function pageSections(page: Page, kind: DeviceKind): Promise<string[][]> {
   const headings = page.locator("main h2:visible");
 
   await expect(headings.first()).toBeVisible();
@@ -77,7 +77,7 @@ async function pageSections(page: Page, layout: Layout): Promise<string[][]> {
   }, DESKTOP.width * 0.3);
   const named = placed.filter(({ text }) => SECTIONS.includes(text));
 
-  return layout === "phone"
+  return kind === "phone"
     ? [named.map(({ text }) => text)]
     : [false, true].map((right) =>
         named.filter((heading) => heading.right === right).map(({ text }) => text)
@@ -85,7 +85,7 @@ async function pageSections(page: Page, layout: Layout): Promise<string[][]> {
 }
 
 const PHONE_DEFAULT = ["Ingredients", "Steps", "Notes", "Nutrition", "Source"];
-const DEFAULTS: Record<Layout, string[][]> = {
+const DEFAULTS: Record<DeviceKind, string[][]> = {
   phone: [PHONE_DEFAULT],
   desktop: [
     ["Ingredients", "Nutrition"],
@@ -136,22 +136,22 @@ async function keyboardDrag(page: Page, section: string, keys: string[]): Promis
   await expect(handle).not.toHaveAttribute("aria-pressed", "true");
 }
 
-/** One of the reader's stored choices for this layout, as the server has it. */
-const stored = async (layout: Layout, key: string) =>
-  (await readDevicePreferences(stack.baseURL, stack.ownerCookies))[layout][key];
+/** One of the reader's stored choices for this kind, as the server has it. */
+const stored = async (kind: DeviceKind, key: string) =>
+  (await readDevicePreferences(stack.baseURL, stack.ownerCookies))[kind][key];
 
 const save = (page: Page) => panel(page).getByRole("button", { name: "Save" }).click();
 
-for (const layout of ["desktop", "phone"] as const) {
-  test.describe(layout, () => {
+for (const kind of ["desktop", "phone"] as const) {
+  test.describe(kind, () => {
     let context: BrowserContext;
     let page: Page;
 
     test.beforeEach(async ({ browser }) => {
-      context = await readerOn(browser, layout);
+      context = await readerOn(browser, kind);
       page = await context.newPage();
       await page.goto(`/recipes/${recipeId}`);
-      expect(await pageSections(page, layout)).toEqual(DEFAULTS[layout]);
+      expect(await pageSections(page, kind)).toEqual(DEFAULTS[kind]);
     });
 
     test.afterEach(async () => {
@@ -163,10 +163,10 @@ for (const layout of ["desktop", "phone"] as const) {
       await keyboardDrag(
         page,
         "Nutrition",
-        layout === "desktop" ? ["ArrowUp"] : Array(5).fill("ArrowUp")
+        kind === "desktop" ? ["ArrowUp"] : Array(5).fill("ArrowUp")
       );
       expect((await panelRows(page))[0]).toEqual(
-        layout === "desktop"
+        kind === "desktop"
           ? ["nutrition", "ingredients"]
           : [
               "nutrition",
@@ -181,22 +181,22 @@ for (const layout of ["desktop", "phone"] as const) {
       );
 
       // The page behind follows before anything is saved.
-      await expect.poll(() => pageSections(page, layout).then((s) => s[0]?.[0])).toBe("Nutrition");
+      await expect.poll(() => pageSections(page, kind).then((s) => s[0]?.[0])).toBe("Nutrition");
 
       await save(page);
       await expect(panel(page)).toBeHidden();
-      expect((await pageSections(page, layout))[0]?.[0]).toBe("Nutrition");
+      expect((await pageSections(page, kind))[0]?.[0]).toBe("Nutrition");
 
       // A reload before the write lands would drop it.
       await expect
         .poll(async () => {
-          const order = (await stored(layout, "sectionOrder")) as Record<string, string[]>;
+          const order = (await stored(kind, "sectionOrder")) as Record<string, string[]>;
 
-          return order?.[layout === "desktop" ? "left" : "list"]?.[0];
+          return order?.[kind === "desktop" ? "left" : "list"]?.[0];
         })
         .toBe("nutrition");
       await page.reload();
-      expect((await pageSections(page, layout))[0]?.[0]).toBe("Nutrition");
+      expect((await pageSections(page, kind))[0]?.[0]).toBe("Nutrition");
     });
 
     test("Cancel drops the draft: the page and a reload keep the stored arrangement", async () => {
@@ -207,9 +207,9 @@ for (const layout of ["desktop", "phone"] as const) {
       await panel(page).getByRole("button", { name: "Cancel" }).click();
       await expect(panel(page)).toBeHidden();
 
-      expect(await pageSections(page, layout)).toEqual(DEFAULTS[layout]);
+      expect(await pageSections(page, kind)).toEqual(DEFAULTS[kind]);
       await page.reload();
-      expect(await pageSections(page, layout)).toEqual(DEFAULTS[layout]);
+      expect(await pageSections(page, kind)).toEqual(DEFAULTS[kind]);
     });
 
     test("switching Notes off takes it off the page, keeps its row dimmed, and Save keeps it off", async () => {
@@ -224,13 +224,13 @@ for (const layout of ["desktop", "phone"] as const) {
       await expect(toggle).not.toBeChecked();
 
       await save(page);
-      await expect.poll(() => stored(layout, "hiddenItems")).toEqual(["notes"]);
+      await expect.poll(() => stored(kind, "hiddenItems")).toEqual(["notes"]);
       await page.reload();
-      expect((await pageSections(page, layout)).flat()).not.toContain("Notes");
+      expect((await pageSections(page, kind)).flat()).not.toContain("Notes");
     });
 
     test("Reset to default brings the default order and every section back once saved", async () => {
-      await setDevicePreferences(stack.baseURL, stack.ownerCookies, layout, {
+      await setDevicePreferences(stack.baseURL, stack.ownerCookies, kind, {
         hiddenItems: ["notes", "favorites"],
         sectionOrder: {
           list: ["nutrition", "source", "steps"],
@@ -239,17 +239,17 @@ for (const layout of ["desktop", "phone"] as const) {
         },
       });
       await page.reload();
-      expect(await pageSections(page, layout)).not.toEqual(DEFAULTS[layout]);
+      expect(await pageSections(page, kind)).not.toEqual(DEFAULTS[kind]);
 
       await openArrange(page);
       await panel(page).getByRole("button", { name: "Reset to default" }).click();
-      await expect.poll(() => pageSections(page, layout)).toEqual(DEFAULTS[layout]);
+      await expect.poll(() => pageSections(page, kind)).toEqual(DEFAULTS[kind]);
       await save(page);
       // Only the section Hidden Items go: a favourites choice is not the panel's.
-      await expect.poll(() => stored(layout, "hiddenItems")).toEqual(["favorites"]);
+      await expect.poll(() => stored(kind, "hiddenItems")).toEqual(["favorites"]);
 
       await page.reload();
-      expect(await pageSections(page, layout)).toEqual(DEFAULTS[layout]);
+      expect(await pageSections(page, kind)).toEqual(DEFAULTS[kind]);
     });
   });
 }
@@ -310,13 +310,19 @@ test("a desktop reader on a phone-width window arranges the one list they see, i
   browser,
 }) => {
   const context = await signedInContext(browser, stack.baseURL, OWNER, {
-    viewport: PHONE,
+    viewport: DESKTOP,
     userAgent: DESKTOP_USER_AGENT,
   });
   const page = await context.newPage();
 
   try {
     await page.goto(`/recipes/${recipeId}`);
+    // A panel opened on the wide page closes, its draft dropped, once the window narrows.
+    await openArrange(page);
+    await panel(page).getByRole("switch", { name: "Show Notes" }).press("Space");
+    await expect(page.locator("main h2:visible", { hasText: "Notes" })).toHaveCount(0);
+    await page.setViewportSize(PHONE);
+    await expect(panel(page)).toBeHidden();
     expect(await pageSections(page, "phone")).toEqual(DEFAULTS.phone);
 
     const before = (await stored("desktop", "sectionOrder")) as { left: string[]; right: string[] };

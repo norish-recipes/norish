@@ -1,7 +1,7 @@
 "use client";
 
 import type { PillMenuItemProps } from "@/components/shared/pill-menu-item";
-import React from "react";
+import React, { useEffect, useEffectEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CookbookIconSolid } from "@/components/cookbooks/cookbook-icon";
 import MiniCalendar from "@/components/Panel/consumers/mini-calendar";
@@ -11,6 +11,7 @@ import ShareLinkPanel from "@/components/share-link-panel";
 import { DeleteRecipeModal } from "@/components/shared/delete-recipe-modal";
 import { PillMenuItem } from "@/components/shared/pill-menu-item";
 import { useRecipeEnrichment } from "@/features/recipes/hooks/use-recipe-enrichment";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useRecipesMutations } from "@/hooks/use-recipes-mutations";
 import {
   CalendarDaysIcon,
@@ -71,6 +72,8 @@ export default function ActionsMenu({ id, pageKind, buttonClassName, onPrint }: 
   const recipe = useLoadedPageRecipe();
   const { canUse, canEdit, canDelete } = useRights().of(recipe);
   const arrange = useArrangeDraft(pageKind);
+  // Both page trees mount; only the one the window's width shows (Tailwind's md) is on screen.
+  const onScreen = useMediaQuery("(min-width: 48rem)") === (pageKind === "desktop");
   const enrichment = useRecipeEnrichment(id);
 
   const { allergies } = useActiveAllergies();
@@ -79,6 +82,19 @@ export default function ActionsMenu({ id, pageKind, buttonClassName, onPrint }: 
   const t = useTranslations("recipes.actions");
   const tPrint = useTranslations("recipes.print");
   const tEnrichment = useTranslations("recipes.enrichment");
+
+  const cancelArrange = () => {
+    arrange.cancel();
+    setOpenArrange(false);
+  };
+  const leaveArrange = useEffectEvent(() => {
+    if (openArrange) cancelArrange();
+  });
+
+  // The other page kind on screen drops the draft of this one.
+  useEffect(() => {
+    if (!onScreen) leaveArrange();
+  }, [onScreen]);
 
   const handleDeleteClick = () => {
     onDeleteModalOpen();
@@ -146,6 +162,8 @@ export default function ActionsMenu({ id, pageKind, buttonClassName, onPrint }: 
     key: "arrange",
     label: t("arrangePage"),
     icon: <Squares2X2Icon className="size-4" />,
+    // Begun before the stored choices load, the draft would be the defaults.
+    isDisabled: !arrange.loaded,
     onPress: () => {
       arrange.begin();
       setOpenArrange(true);
@@ -307,13 +325,9 @@ export default function ActionsMenu({ id, pageKind, buttonClassName, onPrint }: 
       <ArrangePanel
         arrange={arrange}
         open={openArrange}
-        onCancel={() => {
-          arrange.cancel();
-          setOpenArrange(false);
-        }}
-        onSave={() => {
-          arrange.save();
-          setOpenArrange(false);
+        onCancel={cancelArrange}
+        onSave={async () => {
+          if (await arrange.save()) setOpenArrange(false);
         }}
       />
 
