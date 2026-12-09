@@ -26,10 +26,11 @@ appId: dev.norish.app
     timeout: 20000
 - assertVisible:
     id: arrange-row-notes
-# Nutrition's grip, held, is carried up over the other rows.
+# Nutrition's grip, held, is carried up over the other rows to the top of the list.
 - swipe:
-    start: 11%,80%
-    end: 11%,50%
+    from:
+      id: arrange-grip-nutrition
+    direction: UP
     duration: 10000
 - tapOn:
     id: arrange-show-notes
