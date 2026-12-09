@@ -248,7 +248,7 @@
 
    A recipe page container carries `data-dish-tint` plus two OKLCH channel
    variables (--dish-h, --dish-c) derived in features/recipes/lib/dish-tint.ts from the stored
-   Dish Colour. Inside that scope the page background and the card surfaces
+   Dish Colour. Inside that scope the page background and the in-card surfaces
    are rebuilt from the dish's hue and clamped chroma at the THEME's own
    lightness — captured below into --untinted-* before the scope overrides
    anything — so contrast between text and every tinted surface is unchanged
@@ -264,28 +264,15 @@
   .dark,
   [data-theme="dark"] {
     --untinted-background: var(--background);
-    --untinted-surface: var(--surface);
     --untinted-surface-secondary: var(--surface-secondary);
     --untinted-surface-tertiary: var(--surface-tertiary);
     --untinted-default: var(--default);
   }
 
-  /* One hue, three strengths: the page ground carries the dish's chroma in
-     full — the enveloping warmth is most of the effect — while the cards
-     take a light wash of the same hue so they stand off the ground instead
-     of melting into it, and the in-card surfaces and chips sit in between
-     so nothing on a warm page reads cold. Every surface adjusts, none at
-     the same strength; the contrast between card and ground is chroma's,
-     lightness stays the theme's. */
+  /* The ground takes the dish's chroma in full and the chips some of it; the cards stay the
+     theme's plain surface, so a section reads the same on every recipe. */
   [data-dish-tint] {
     --background: oklch(from var(--untinted-background) l var(--dish-c, 0) var(--dish-h, 0));
-    /* The light theme's card is pure white, and at lightness 1 no chroma
-       survives gamut mapping — the card could never take any hue at all.
-       The 0.99 ceiling is the theme's own, dish-independent allowance for a
-       tinted card; every other lightness passes through untouched. */
-    --surface: oklch(
-      from var(--untinted-surface) calc(min(l, 0.99)) calc(var(--dish-c, 0) * 0.3) var(--dish-h, 0)
-    );
     --surface-secondary: oklch(
       from var(--untinted-surface-secondary) l calc(var(--dish-c, 0) * 0.7) var(--dish-h, 0)
     );

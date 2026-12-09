@@ -2,8 +2,8 @@
 
 /**
  * The tint's safety argument, pinned at the source (ADR-0023): inside the
- * `[data-dish-tint]` scope only the page background and the card surfaces
- * are rebuilt, each from its own untinted token's lightness — so a recipe
+ * `[data-dish-tint]` scope only the page background and the in-card surfaces
+ * are rebuilt (the cards stay plain), each from its own untinted token's lightness — so a recipe
  * decides what colour its page is and never decides how readable it is,
  * and borders, text and the accent cannot start moving without this suite
  * noticing. Prior art for a source-reading gate: design-invariants.test.ts.
@@ -19,7 +19,6 @@ const globalsCss = fs.readFileSync(
 
 const TINTED_TOKENS = [
   "background",
-  "surface",
   "surface-secondary",
   "surface-tertiary",
   "default",
@@ -48,9 +47,8 @@ describe("dish tint CSS invariants", () => {
   });
 
   it("rebuilds each tinted token from its own untinted lightness and the dish channels", () => {
-    // The chroma may be the dish's in full or scaled down by a fixed factor
-    // (ground at full strength, cards light, chips between); the hue is
-    // always the dish's, the lightness always the untinted token's own.
+    // The chroma may be the dish's in full or scaled down by a fixed factor;
+    // the hue is always the dish's, the lightness always the untinted token's own.
     for (const token of TINTED_TOKENS) {
       const declaration = new RegExp(
         `--${token}:\\s*oklch\\(\\s*from var\\(--untinted-${token}\\)\\s*(l|calc\\(min\\(l,[^)]*\\)\\))\\s*(var\\(--dish-c[^)]*\\)|calc\\(var\\(--dish-c[^)]*\\)\\s*\\*\\s*[\\d.]+\\s*\\))\\s*var\\(--dish-h[^)]*\\)\\s*\\)`
@@ -60,7 +58,7 @@ describe("dish tint CSS invariants", () => {
     }
   });
 
-  it("moves nothing but the page background and the card surfaces", () => {
+  it("moves nothing but the page background and the in-card surfaces", () => {
     const overridden = [...tintScope.matchAll(/--([a-z-]+):/g)]
       .map((match) => match[1])
       .filter((name) => !name!.startsWith("untinted-") && !name!.startsWith("dish-"));
