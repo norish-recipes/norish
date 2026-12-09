@@ -219,12 +219,22 @@ describe("withArrangedSections", () => {
 });
 
 describe("sharedPageSections", () => {
-  it("is the default order without a rating or cookbooks", () => {
-    expect(sharedPageSections("phone")).toEqual([
+  it("draws every default section a signed-out reader may see, never a rating or cookbooks", () => {
+    expect(sharedPageSections("phone", [])).toEqual([
       ["ingredients", "steps", "notes", "nutrition", "provenance", "source"],
     ]);
-    expect(sharedPageSections("desktop")).toEqual([
+    expect(sharedPageSections("desktop", [])).toEqual([
       ["ingredients", "nutrition"],
+      ["provenance", "notes", "steps", "source"],
+    ]);
+  });
+
+  it("ignores the stored order and leaves out what the reader hid", () => {
+    expect(sharedPageSections("phone", ["nutrition", "notes"])).toEqual([
+      ["ingredients", "steps", "provenance", "source"],
+    ]);
+    expect(sharedPageSections("desktop", ["nutrition"])).toEqual([
+      ["ingredients"],
       ["provenance", "notes", "steps", "source"],
     ]);
   });

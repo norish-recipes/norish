@@ -74,7 +74,8 @@ export function RecipePage({
   const tint = colorMode === "dish" ? dishTint(recipe.dishColor, scheme) : null;
   const { conversion, icons } = usePageAbilities();
   const arranged = useArrangedSections("phone");
-  const sections = shared ? sharedPageSections("phone") : arranged;
+  const [hidden] = useDevicePreference("hiddenItems");
+  const sections = shared ? sharedPageSections("phone", hidden) : arranged;
 
   return (
     <TintContext value={tint}>

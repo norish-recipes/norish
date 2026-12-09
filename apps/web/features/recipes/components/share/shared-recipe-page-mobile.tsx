@@ -9,7 +9,7 @@ import RecipeHeaderMobile from "@/features/recipes/components/read-only/recipe-h
 import { MOBILE_RECIPE_MEDIA_HEIGHT_STYLE } from "@/features/recipes/lib/recipe-layout-constants";
 import { useSharedRecipe, useShareServings } from "@/features/recipes/lib/share-page-store";
 
-import { sharedPageSections } from "@norish/shared-react/reader";
+import { sharedPageSections, useDevicePreference } from "@norish/shared-react/reader";
 
 /**
  * The share page's phone layout, deliberately the app's own (ticket 12): the
@@ -17,7 +17,7 @@ import { sharedPageSections } from "@norish/shared-react/reader";
  * header and Glance Bar sit on that ground, and each section is a card in
  * the default Section Order. What a signed-out reader has no business with
  * simply is not here: no favourites, rating, actions menu or cook
- * button. There are no Hidden Items either, so everything the recipe stores is shown.
+ * button. A signed-in reader's Hidden Items stay hidden here too.
  */
 export function SharedRecipePageMobile({
   heading,
@@ -26,7 +26,8 @@ export function SharedRecipePageMobile({
   heading?: ReactNode;
   actions: ReactNode;
 }) {
-  const sections = sharedPageSections("phone").flat();
+  const [hidden] = useDevicePreference("hiddenItems");
+  const sections = sharedPageSections("phone", hidden).flat();
   const recipe = useSharedRecipe();
 
   return (

@@ -3,6 +3,7 @@
 import {
   sharedPageSections,
   useArrangedSections,
+  useDevicePreference,
   useHiddenItemVisibility,
 } from "@norish/shared-react/reader";
 
@@ -12,16 +13,17 @@ import RecipeSkeletonMobile from "./recipe-skeleton-mobile";
 
 /**
  * The recipe page while it loads, in the reader's Section Order without what they hid. A shared recipe has no
- * app controls, always shows its nutrition and never its rating.
+ * app controls and the default order, without what they hid or its rating.
  */
 export default function RecipeSkeleton({ shared = false }: { shared?: boolean }) {
   const { showFavorites } = useHiddenItemVisibility();
   const desktop = useArrangedSections("desktop");
   const phone = useArrangedSections("phone");
+  const [hidden] = useDevicePreference("hiddenItems");
   const parts: RecipeSkeletonParts = shared
     ? {
-        desktopSections: sharedPageSections("desktop"),
-        phoneSections: sharedPageSections("phone").flat(),
+        desktopSections: sharedPageSections("desktop", hidden),
+        phoneSections: sharedPageSections("phone", hidden).flat(),
         showFavorites: false,
         inApp: false,
       }

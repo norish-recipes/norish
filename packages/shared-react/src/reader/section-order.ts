@@ -103,10 +103,11 @@ export function withArrangedSections(
 }
 
 /** What a signed-out reader has no business with: they own no rating or cookbooks. */
-const NOT_SHARED: RecipeSection[] = ["rating", "cookbooks"];
+const NOT_SHARED: readonly string[] = ["rating", "cookbooks"];
 
-/** A Share Link's page draws the default order, whatever the visitor stored on their device. */
-export const sharedPageSections = (kind: DeviceKind): RecipeSection[][] =>
-  arrangedSections(kind, DEFAULT_SECTION_ORDER, []).map((column) =>
-    column.filter((name) => !NOT_SHARED.includes(name))
-  );
+/** A Share Link's page: the default order, whatever the reader stored, less what they hid. */
+export const sharedPageSections = (
+  kind: DeviceKind,
+  hiddenItems: readonly string[]
+): RecipeSection[][] =>
+  arrangedSections(kind, DEFAULT_SECTION_ORDER, [...hiddenItems, ...NOT_SHARED]);
