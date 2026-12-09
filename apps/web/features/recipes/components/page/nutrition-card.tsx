@@ -7,7 +7,8 @@ import {
   NutritionBody,
   NutritionFrame,
 } from "@/features/recipes/components/read-only/readonly-nutrition";
-import { Chip, Skeleton } from "@heroui/react";
+import { NutritionValuesSkeleton } from "@/features/recipes/components/skeleton/recipe-skeleton-parts";
+import { Chip } from "@heroui/react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { LeftOutReason, WorkedOutNutrition } from "@norish/shared/lib/recipe-nutrition";
@@ -86,9 +87,7 @@ export default function NutritionCard() {
     >
       {isEstimatingNutrition ? (
         <div className="flex flex-col gap-4">
-          <Skeleton className="h-12 w-32 rounded-lg" />
-          <Skeleton className="h-2 w-full rounded-full" />
-          <Skeleton className="h-4 w-2/3 rounded-md" />
+          <NutritionValuesSkeleton />
         </div>
       ) : isLoading ? (
         <p className="text-muted text-sm" data-testid="nutrition-loading">

@@ -72,6 +72,17 @@ export function AddToGroceriesPlaceholder() {
   );
 }
 
+/** The calories, the bar and its labels while they load; the page's card draws it mid-estimate. */
+export function NutritionValuesSkeleton() {
+  return (
+    <>
+      <Skeleton className="h-12 w-32 rounded-lg" />
+      <Skeleton className="h-2 w-full rounded-full" />
+      <Skeleton className="h-4 w-2/3 rounded-md" />
+    </>
+  );
+}
+
 export function NutritionCardSkeleton() {
   const t = useTranslations("recipes.nutrition");
 
@@ -82,9 +93,7 @@ export function NutritionCardSkeleton() {
       title={t("title")}
     >
       <div className="flex flex-col gap-4">
-        <Skeleton className="h-12 w-32 rounded-lg" />
-        <Skeleton className="h-2 w-full rounded-full" />
-        <Skeleton className="h-4 w-2/3 rounded-md" />
+        <NutritionValuesSkeleton />
         <div className="border-border flex min-h-11 items-center border-t text-sm font-medium">
           {t("details")}
         </div>
