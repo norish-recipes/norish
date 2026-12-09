@@ -3,8 +3,12 @@ import type {
   DevicePreferences,
   RecipeSection,
 } from "@norish/shared/contracts/zod/device-preferences";
-import { DEFAULT_SECTION_ORDER } from "@norish/shared/contracts/zod/device-preferences";
+import {
+  DEFAULT_SECTION_ORDER,
+  RECIPE_SECTIONS,
+} from "@norish/shared/contracts/zod/device-preferences";
 
+import { partitionHiddenItems } from "./hidden-items";
 import { arrangedSections, withArrangedSections } from "./section-order";
 
 /** What the Arrange page panel edits before Save: the order, which sections show, and the colour. */
@@ -68,4 +72,43 @@ export function moveSection(
   target.splice(Math.min(Math.max(index, 0), target.length), 0, section);
 
   return without;
+}
+
+/**
+ * What Save writes: only what the reader changed since `base`, applied on top of `stored` as it is
+ * now, so a name or choice changed elsewhere meanwhile, or one this app does not know, stays.
+ */
+export function changesToSave(
+  layout: DeviceKind,
+  base: ArrangeDraft,
+  draft: ArrangeDraft,
+  stored: ArrangeDraft
+): Partial<ArrangeDraft> {
+  const changes: Partial<ArrangeDraft> = {};
+  const flipped = RECIPE_SECTIONS.filter(
+    (section) => base.hiddenItems.includes(section) !== draft.hiddenItems.includes(section)
+  );
+
+  if (JSON.stringify(base.sectionOrder) !== JSON.stringify(draft.sectionOrder)) {
+    changes.sectionOrder = withArrangedSections(
+      stored.sectionOrder,
+      layout,
+      draftColumns(layout, draft)
+    );
+  }
+  if (flipped.length > 0) {
+    const { selected, carried } = partitionHiddenItems(stored.hiddenItems, RECIPE_SECTIONS);
+    const hidden = new Set<string>(selected);
+
+    for (const section of flipped) {
+      if (draft.hiddenItems.includes(section)) hidden.add(section);
+      else hidden.delete(section);
+    }
+    changes.hiddenItems = [...hidden, ...carried];
+  }
+  if (draft.recipePageColor !== base.recipePageColor) {
+    changes.recipePageColor = draft.recipePageColor;
+  }
+
+  return changes;
 }

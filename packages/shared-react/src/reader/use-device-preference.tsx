@@ -19,6 +19,7 @@ import {
 import { shouldPreserveOptimisticUpdate } from "../offline/optimistic-updates";
 import { usePlatform } from "../platform";
 import { useTRPC } from "../trpc";
+import { useDraftedPreference } from "./use-device-preferences-draft";
 
 type Write = { kind: DeviceKind; preferences: DevicePreferencesUpdate };
 
@@ -43,22 +44,6 @@ export function DevicePreferencesForVisit({ children }: { children: ReactNode })
   return <ForVisitContext value={[changes, write]}>{children}</ForVisitContext>;
 }
 
-type Draft = readonly [
-  Partial<DevicePreferences> | null,
-  (draft: Partial<DevicePreferences> | null) => void,
-];
-
-const DraftContext = createContext<Draft>([null, () => {}]);
-
-/** Below it a draft can stand over the reader's own choices, read as if saved but never written. */
-export function DevicePreferencesDraftProvider({ children }: { children: ReactNode }) {
-  const draft = useState<Partial<DevicePreferences> | null>(null);
-
-  return <DraftContext value={draft}>{children}</DraftContext>;
-}
-
-export const useDevicePreferencesDraft = () => use(DraftContext);
-
 /** The Device Kind the reader's choices apply to: a platform fact, from the adapter. */
 export function useDeviceKind(): DeviceKind {
   return usePlatform().deviceKind;
@@ -69,17 +54,29 @@ type SetDevicePreference<V> = (next: V | ((prev: V) => V)) => void;
 type DevicePreferenceState<V> = readonly [V, SetDevicePreference<V>];
 
 /**
- * One Device Preference for the platform's Device Kind and its setter, like `useState`. The read
- * selects that one choice; a change is optimistic and written through the Outbox while Offline.
+ * One Device Preference for the platform's Device Kind and its setter, like `useState`. An Arrange
+ * draft stands over the read; the setter writes what is stored.
  */
 export function useDevicePreference<K extends keyof DevicePreferences>(
+  key: K
+): DevicePreferenceState<DevicePreferences[K]> {
+  const [stored, setStored] = useStoredDevicePreference(key);
+  const drafted = useDraftedPreference(key);
+
+  return [drafted ?? stored, setStored];
+}
+
+/**
+ * The stored Device Preference for the platform's Device Kind and its setter, like `useState`. The
+ * read selects that one choice; a change is optimistic and written through the Outbox while Offline.
+ */
+export function useStoredDevicePreference<K extends keyof DevicePreferences>(
   key: K
 ): DevicePreferenceState<DevicePreferences[K]> {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const kind = useDeviceKind();
   const visit = use(ForVisitContext);
-  const [draft] = use(DraftContext);
   const mutationKey = trpc.user.setDevicePreferences.mutationKey();
 
   const { data: stored = DEVICE_PREFERENCE_DEFAULTS[key] } = useQuery({
@@ -117,7 +114,7 @@ export function useDevicePreference<K extends keyof DevicePreferences>(
     select: (mutation: Mutation<unknown, unknown, Write>) =>
       mutation.state.variables?.preferences[key] as DevicePreferences[K],
   });
-  const value = draft?.[key] ?? (visit ? (visit[0][key] ?? stored) : (unsettled.at(-1) ?? stored));
+  const value = visit ? (visit[0][key] ?? stored) : (unsettled.at(-1) ?? stored);
 
   const { mutate } = useMutation({
     ...trpc.user.setDevicePreferences.mutationOptions({

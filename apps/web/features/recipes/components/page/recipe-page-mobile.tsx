@@ -111,6 +111,7 @@ export default function RecipePageMobile({
                 <ActionsMenu
                   buttonClassName={RECIPE_HERO_CHROME_BUTTON_CLASS}
                   id={recipe.id}
+                  layout="phone"
                   onPrint={onPrint}
                 />
               </>

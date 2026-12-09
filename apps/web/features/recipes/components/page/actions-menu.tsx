@@ -28,6 +28,7 @@ import { Button, Dropdown, useOverlayState } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { twMerge } from "tailwind-merge";
 
+import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
 import type { RecipeEnrichmentKind } from "@norish/shared/lib/recipe-enrichment";
 import {
   useActiveAllergies,
@@ -43,12 +44,14 @@ import { usePageWakeLock } from "./page-wake-lock";
 
 type Props = {
   id: string;
+  /** The page layout this menu sits on, the one Arrange page edits. */
+  layout: DeviceKind;
   onPrint: () => void;
   /** Lets a caller draw the trigger as chrome floating on the recipe photo. */
   buttonClassName?: string;
 };
 type MenuItem = Omit<PillMenuItemProps, "id"> & { key: string };
-export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
+export default function ActionsMenu({ id, layout, buttonClassName, onPrint }: Props) {
   const [isDropdownOpen, setIsDropdownOpen] = React.useState(false);
   const [openCalendar, setOpenCalendar] = React.useState(false);
   const [openGroceries, setOpenGroceries] = React.useState(false);
@@ -67,7 +70,7 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
   const { deleteRecipes } = useRecipesMutations();
   const recipe = useLoadedPageRecipe();
   const { canUse, canEdit, canDelete } = useRights().of(recipe);
-  const arrange = useArrangeDraft();
+  const arrange = useArrangeDraft(layout);
   const enrichment = useRecipeEnrichment(id);
 
   const { allergies } = useActiveAllergies();

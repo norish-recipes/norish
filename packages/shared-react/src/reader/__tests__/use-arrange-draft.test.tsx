@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, render, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { DevicePreferences } from "@norish/shared/contracts/zod/device-preferences";
+import type {
+  DeviceKind,
+  DevicePreferences,
+} from "@norish/shared/contracts/zod/device-preferences";
 import { PlatformProvider } from "@norish/shared-react/platform";
 import { fakePlatformAdapter } from "@norish/shared-react/platform/testing";
 import {
@@ -14,7 +17,7 @@ import {
 } from "@norish/shared-react/reader";
 import { DEVICE_PREFERENCE_DEFAULTS } from "@norish/shared/contracts/zod/device-preferences";
 
-import { resetTRPCFake, serveTRPC } from "../../trpc/testing";
+import { keyOf, resetTRPCFake, serveTRPC } from "../../trpc/testing";
 
 vi.mock("../../trpc", async () => (await import("../../trpc/testing")).mockTRPC());
 
@@ -22,36 +25,55 @@ type Write = { kind: string; preferences: Partial<DevicePreferences> };
 
 let writes: Write[];
 let desktop: DevicePreferences;
+let client: QueryClient;
+let pageKey: string;
 
 function wrapper({ children }: { children: ReactNode }) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { networkMode: "always", retry: 0 } },
-  });
-
   return (
     <QueryClientProvider client={client}>
       <PlatformProvider adapter={fakePlatformAdapter("desktop")}>
-        <DevicePreferencesDraftProvider>{children}</DevicePreferencesDraftProvider>
+        <DevicePreferencesDraftProvider pageKey={pageKey}>
+          {children}
+        </DevicePreferencesDraftProvider>
       </PlatformProvider>
     </QueryClientProvider>
   );
 }
 
-function arranging() {
+function arranging(layout: DeviceKind = "desktop") {
   return renderHook(
     () => ({
-      arrange: useArrangeDraft(),
-      page: useArrangedSections("desktop"),
-      shared: useArrangedSections("desktop", { shared: true }),
+      arrange: useArrangeDraft(layout),
+      page: useArrangedSections(layout),
+      shared: useArrangedSections(layout, { shared: true }),
       color: useDevicePreference("recipePageColor")[0],
     }),
     { wrapper }
   );
 }
 
+/** Another tab or device changes the reader's choices while the panel is open. */
+function changedElsewhere(change: Partial<DevicePreferences>) {
+  desktop = { ...desktop, ...change };
+  act(() => {
+    client.setQueryData(keyOf("user.getDevicePreferences"), {
+      phone: DEVICE_PREFERENCE_DEFAULTS,
+      desktop,
+    });
+  });
+}
+
+function written(): Partial<DevicePreferences> {
+  return Object.assign({}, ...writes.map((write) => write.preferences));
+}
+
 beforeEach(() => {
   writes = [];
   desktop = DEVICE_PREFERENCE_DEFAULTS;
+  pageKey = "recipe-a";
+  client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { networkMode: "always", retry: 0 } },
+  });
   resetTRPCFake();
   serveTRPC((path, input) => {
     if (path === "user.getDevicePreferences") {
@@ -101,23 +123,125 @@ describe("useArrangeDraft", () => {
     expect(writes).toEqual([]);
   });
 
-  it("writes the order, the Hidden Items and the colour on Save, for this kind", async () => {
+  it("writes the changed order, Hidden Items and colour on Save, for this kind", async () => {
     const { result } = arranging();
 
     act(() => result.current.arrange.begin());
     act(() => result.current.arrange.moveTo("nutrition", 1, 0));
     act(() => result.current.arrange.setShown("notes", false));
+    act(() => result.current.arrange.setColor("theme"));
     act(() => result.current.arrange.save());
 
     await waitFor(() => expect(writes).toHaveLength(3));
-    const written = Object.assign(
-      {},
-      ...writes.map((write) => write.preferences)
-    ) as Partial<DevicePreferences>;
 
     expect(writes.every((write) => write.kind === "desktop")).toBe(true);
-    expect(written.hiddenItems).toEqual(["notes"]);
-    expect(written.sectionOrder?.right[0]).toBe("nutrition");
+    expect(written().hiddenItems).toEqual(["notes"]);
+    expect(written().sectionOrder?.right[0]).toBe("nutrition");
+    expect(written().recipePageColor).toBe("theme");
     expect(result.current.page[1]?.[0]).toBe("nutrition");
+  });
+
+  it("arranges the layout on screen: a desktop reader's phone page saves the list", async () => {
+    const { result } = arranging("phone");
+
+    expect(result.current.arrange.columns).toHaveLength(1);
+
+    act(() => result.current.arrange.begin());
+    act(() => result.current.arrange.moveTo("nutrition", 0, 0));
+    act(() => result.current.arrange.save());
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+
+    const order = written().sectionOrder;
+
+    expect(order?.list[0]).toBe("nutrition");
+    expect(order?.left).toEqual(DEVICE_PREFERENCE_DEFAULTS.sectionOrder.left);
+    expect(order?.right).toEqual(DEVICE_PREFERENCE_DEFAULTS.sectionOrder.right);
+    expect(result.current.page.flat()[0]).toBe("nutrition");
+  });
+
+  it("writes nothing when nothing changed", () => {
+    const { result } = arranging();
+
+    act(() => result.current.arrange.begin());
+    act(() => result.current.arrange.moveTo("nutrition", 1, 0));
+    act(() => result.current.arrange.moveTo("nutrition", 1, 1));
+    act(() => result.current.arrange.save());
+
+    expect(writes).toEqual([]);
+  });
+
+  it("keeps a Hidden Item stored elsewhere while the panel was open", async () => {
+    const { result } = arranging();
+
+    act(() => result.current.arrange.begin());
+    changedElsewhere({ hiddenItems: ["favorites", "mystery"] });
+    act(() => result.current.arrange.setShown("notes", false));
+    act(() => result.current.arrange.save());
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+
+    expect(written().hiddenItems).toEqual(["notes", "favorites", "mystery"]);
+  });
+
+  it("keeps a section name stored elsewhere while the panel was open", async () => {
+    const { result } = arranging();
+    const order = DEVICE_PREFERENCE_DEFAULTS.sectionOrder;
+
+    act(() => result.current.arrange.begin());
+    changedElsewhere({ sectionOrder: { ...order, right: [...order.right, "newer-section"] } });
+    act(() => result.current.arrange.moveTo("nutrition", 1, 0));
+    act(() => result.current.arrange.save());
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+
+    expect(written().sectionOrder?.right).toContain("newer-section");
+    expect(written().sectionOrder?.right[0]).toBe("nutrition");
+  });
+
+  it("drops the draft when the page goes to another recipe", () => {
+    const { result, rerender } = arranging();
+    const stored = result.current.page;
+
+    act(() => result.current.arrange.begin());
+    act(() => result.current.arrange.moveTo("nutrition", 1, 0));
+    expect(result.current.page).not.toEqual(stored);
+
+    pageKey = "recipe-b";
+    rerender();
+
+    expect(result.current.page).toEqual(stored);
+  });
+
+  it("re-renders a reader of another key not at all while a section is dragged", () => {
+    let renders = 0;
+    let arrange: ReturnType<typeof useArrangeDraft> | undefined;
+
+    function Color() {
+      useDevicePreference("recipePageColor");
+      renders += 1;
+
+      return null;
+    }
+    function Panel() {
+      arrange = useArrangeDraft("desktop");
+
+      return null;
+    }
+
+    render(
+      <>
+        <Color />
+        <Panel />
+      </>,
+      { wrapper }
+    );
+    act(() => arrange?.begin());
+    const before = renders;
+
+    act(() => arrange?.moveTo("nutrition", 1, 0));
+    act(() => arrange?.setShown("notes", false));
+
+    expect(renders).toBe(before);
   });
 });

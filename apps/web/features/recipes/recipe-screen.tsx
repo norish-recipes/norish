@@ -67,7 +67,7 @@ function RecipePageContent({ recipeId, libraryType, entryId }: RecipeScreenProps
   return (
     <LoadedPageRecipe recipe={recipe}>
       {/* Arrange page edits a draft the whole page reads, so it follows each change. */}
-      <DevicePreferencesDraftProvider>
+      <DevicePreferencesDraftProvider pageKey={recipe.id}>
         <RecipePageTint dishColor={recipe.dishColor}>
           {/* Desktop layout - smooth fade in */}
           <div key={`${recipe?.id}-desktop`} className="fade-in hidden md:block">
