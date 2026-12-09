@@ -107,7 +107,6 @@ vi.mock("@/features/recipes/components/page/nutrition-card", () => ({
 
 vi.mock("@/features/recipes/components/page/notes-card", () => ({
   default: () => <div>notes-card</div>,
-  useNotesSectionVisible: () => false,
 }));
 
 vi.mock("@/features/recipes/components/page/actions-menu", () => ({
