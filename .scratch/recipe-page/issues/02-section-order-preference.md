@@ -6,10 +6,14 @@
 
 **Status:** ready-for-agent
 
-- [ ] `sectionOrder` is in `DevicePreferencesSchema`, with one list for phone and two columns for desktop, and the spec's defaults. Unknown names survive a write, and a broken value reads as the default.
-- [ ] `HIDDEN_ITEMS` gains `ingredients`, `steps` and `source`.
-- [ ] One pure function in `packages/shared-react/src/reader` turns the stored order, the defaults and the Hidden Items into the sections to draw. A never-placed section lands beside its default neighbours.
-- [ ] The server's first-frame seed reads the same function, so the first frame is already in order.
-- [ ] **Tests:** the unit cases from the spec's "Testing Decisions" 1.
+- [x] `sectionOrder` is in `DevicePreferencesSchema`, with one list for phone and two columns for desktop, and the spec's defaults. Unknown names survive a write, and a broken value reads as the default.
+- [x] `HIDDEN_ITEMS` gains `ingredients`, `steps` and `source`.
+- [x] One pure function in `packages/shared-react/src/reader` turns the stored order, the defaults and the Hidden Items into the sections to draw. A never-placed section lands beside its default neighbours.
+- [x] The server's first-frame seed reads the same function, so the first frame is already in order.
+- [x] **Tests:** the unit cases from the spec's "Testing Decisions" 1.
 
 ## Comments
+- `sectionOrder` is stored as `{ list: string[], left: string[], right: string[] }` (`list` for phone, `left`/`right` for desktop); defaults are `DEFAULT_SECTION_ORDER`, section names `RECIPE_SECTIONS`, both in `packages/shared/src/contracts/zod/device-preferences.ts`. Any name is kept; a broken value `.catch`es to the default.
+- `arrangedSections(kind, sectionOrder, hiddenItems): RecipeSection[][]` in `packages/shared-react/src/reader/section-order.ts`: one array for phone, `[left, right]` for desktop; drops unknown and hidden names, slots never-placed ones beside their default neighbour (their column on desktop).
+- `offeredHiddenItems` filters out `ingredients`, `steps` and `source`, so both Preferences lists show what they do today; tickets 05/06 should drop `ARRANGE_ONLY` in `hidden-items.ts` and move the five other section items out.
+- First-frame seed: preferences already carry `sectionOrder` through the schema; the recipe layout's cookbooks seed now asks `arrangedSections` instead of the Hidden Item flag. No deviations.
