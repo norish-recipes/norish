@@ -179,7 +179,12 @@ function StepLine({
         onPress={toggle}
       >
         {/* An unseen numeral sizes the column; the numeral and the tick swap by scale over it. */}
-        <Text className={`${NUMERAL} opacity-0`} maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}>
+        <Text
+          accessibilityElementsHidden
+          className={`${NUMERAL} opacity-0`}
+          importantForAccessibility="no-hide-descendants"
+          maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
+        >
           {number}
         </Text>
         <Animated.View

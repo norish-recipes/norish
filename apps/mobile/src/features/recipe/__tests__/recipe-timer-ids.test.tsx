@@ -6,8 +6,18 @@ import { describe, expect, it, vi } from "vitest";
 
 import { recipeTimerId } from "@norish/shared-react/recipes/timers";
 
-const host = ({ testID, children }: { testID?: string; children?: ReactNode }) => (
-  <div data-testid={testID}>{children}</div>
+const host = ({
+  testID,
+  children,
+  accessibilityElementsHidden,
+}: {
+  testID?: string;
+  children?: ReactNode;
+  accessibilityElementsHidden?: boolean;
+}) => (
+  <div aria-hidden={accessibilityElementsHidden} data-testid={testID}>
+    {children}
+  </div>
 );
 const STEPS = [
   "# Sauce",
@@ -97,5 +107,12 @@ describe("Recipe Timer ids on mobile", () => {
 
     expect(page).toEqual(["recipe-1-s0-0", "recipe-1-s1-0", "recipe-1-s2-0"]);
     expect(cook).toEqual(page);
+  });
+
+  it("exposes each step number once to accessibility", () => {
+    render(<StepsSection />);
+    const shown = screen.getAllByText("1").filter((node) => !node.closest("[aria-hidden=true]"));
+
+    expect(shown).toHaveLength(1);
   });
 });
