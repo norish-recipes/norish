@@ -280,7 +280,7 @@ export default function RecipeHeaderMobile({
         recipe={{
           prepMinutes: recipe.prepMinutes ?? null,
           cookMinutes: recipe.cookMinutes ?? null,
-          totalMinutes: recipe.totalMinutes,
+          totalMinutes: null,
         }}
       />
 

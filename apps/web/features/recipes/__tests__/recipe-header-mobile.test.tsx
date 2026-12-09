@@ -172,7 +172,7 @@ describe("Times", () => {
     expect(screen.getByText(/recipes\.detail\.prep/)).toBeInTheDocument();
   });
 
-  it("shows prep, cook and total", () => {
+  it("shows the total once, in the Glance Bar", () => {
     render(
       <RecipeHeaderMobile
         recipe={{ ...baseRecipe(), prepMinutes: 15, cookMinutes: 30, totalMinutes: 45 }}
@@ -181,6 +181,14 @@ describe("Times", () => {
 
     expect(screen.getByText(/15m\s*recipes\.detail\.prep/)).toBeInTheDocument();
     expect(screen.getByText(/30m\s*recipes\.detail\.cook/)).toBeInTheDocument();
-    expect(screen.getByText(/45m\s*recipes\.detail\.total/)).toBeInTheDocument();
+    expect(screen.getAllByText(/45m/)).toHaveLength(1);
+    expect(screen.queryByText(/recipes\.detail\.total/)).not.toBeInTheDocument();
+  });
+
+  it("draws no time line for a recipe that stores only a total", () => {
+    render(<RecipeHeaderMobile recipe={baseRecipe()} />);
+
+    expect(screen.getAllByText(/45m/)).toHaveLength(1);
+    expect(screen.queryByText(/recipes\.detail\.(prep|cook|total)/)).not.toBeInTheDocument();
   });
 });
