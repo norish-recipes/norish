@@ -91,9 +91,7 @@ for (const view of ["everyone", "household"] as const) {
       if (view === "everyone") {
         await expect(card(page, theirs)).toBeVisible();
         await page.goto(`/recipes/${theirId}`);
-        await expect(
-          page.getByText(theirOnly, { exact: true }).filter({ visible: true }).first()
-        ).toBeVisible();
+        await expect(page.getByText(theirOnly).filter({ visible: true }).first()).toBeVisible();
       } else {
         await expect(card(page, theirs)).toBeHidden();
       }

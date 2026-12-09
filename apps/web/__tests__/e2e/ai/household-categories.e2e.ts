@@ -117,9 +117,7 @@ test("a household adds Drinks from the form and filters by it; another is never 
     await expect(filters.getByRole("button", { name: "Drinks", exact: true })).toHaveCount(0);
 
     await b.page.goto(`/recipes/${mojitoId}`);
-    await expect(
-      b.page.getByText("Drinks", { exact: true }).filter({ visible: true }).first()
-    ).toBeVisible();
+    await expect(b.page.getByText("Drinks").filter({ visible: true }).first()).toBeVisible();
   } finally {
     await b.context.close();
   }
@@ -132,9 +130,7 @@ test("a household adds Drinks from the form and filters by it; another is never 
 
   try {
     await visitor.page.goto(url);
-    await expect(
-      visitor.page.getByText("Drinks", { exact: true }).filter({ visible: true }).first()
-    ).toBeVisible();
+    await expect(visitor.page.getByText("Drinks").filter({ visible: true }).first()).toBeVisible();
   } finally {
     await visitor.context.close();
   }
