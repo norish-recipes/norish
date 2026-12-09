@@ -8,9 +8,17 @@ import {
 } from "../hidden-items";
 
 describe("offeredHiddenItems", () => {
+  const arrangeOnly = ["ingredients", "steps", "source"];
+  const preferences = HIDDEN_ITEMS.filter((item) => !arrangeOnly.includes(item));
+
   it("leaves out timers when the deployment has them off", () => {
-    expect(offeredHiddenItems(true)).toEqual(HIDDEN_ITEMS);
-    expect(offeredHiddenItems(false)).toEqual(HIDDEN_ITEMS.filter((item) => item !== "timers"));
+    expect(offeredHiddenItems(true)).toEqual(preferences);
+    expect(offeredHiddenItems(false)).toEqual(preferences.filter((item) => item !== "timers"));
+  });
+
+  it("does not offer the sections only the Arrange panel owns", () => {
+    expect(offeredHiddenItems(true)).not.toContain("ingredients");
+    expect(HIDDEN_ITEMS).toEqual(expect.arrayContaining(arrangeOnly));
   });
 });
 
