@@ -59,6 +59,12 @@ describe("collapsedStepIngredients", () => {
 });
 
 describe("nameAndNote", () => {
+  it("keeps an optional plural suffix with its name", () => {
+    expect(nameAndNote("egg(s)")).toEqual({ name: "egg(s)", note: null });
+    expect(nameAndNote("tomato(es)")).toEqual({ name: "tomato(es)", note: null });
+    expect(nameAndNote("rice（cooked）")).toEqual({ name: "rice", note: "cooked" });
+  });
+
   it("splits a closing parenthetical off as the note", () => {
     expect(nameAndNote("boneless chicken thighs (or chicken breast cutlets)")).toEqual({
       name: "boneless chicken thighs",

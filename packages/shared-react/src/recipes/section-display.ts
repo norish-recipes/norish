@@ -59,8 +59,8 @@ export function collapsedStepIngredients<T extends { name: string }>(
   return { shown, more: shown.length ? items.length - shown.length : 0 };
 }
 
-/** A name ending in its only parenthetical, ASCII or full-width, with something before it. */
-const TRAILING_NOTE = /^([^()（）]+)(?:\(([^()（）]+)\)|（([^()（）]+)）)$/;
+/** A name ending in its only parenthetical: ASCII after a space ("egg(s)" is no note), or full-width. */
+const TRAILING_NOTE = /^([^()（）]+)(?:\s\(([^()（）]+)\)|（([^()（）]+)）)$/;
 
 /**
  * A line's name with a closing parenthetical split off as its note, so "chicken
