@@ -9,7 +9,11 @@ import { useLocale, useTranslations } from "next-intl";
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { StepIngredientRefLike } from "@norish/shared/lib/step-ingredients";
 import { useDevicePreference } from "@norish/shared-react/reader";
-import { collapsedStepIngredients, useAmountDisplayPreference } from "@norish/shared-react/recipes";
+import {
+  collapsedStepIngredients,
+  nameAndNote,
+  useAmountDisplayPreference,
+} from "@norish/shared-react/recipes";
 import { formatAmount } from "@norish/shared/lib/format-amount";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 import { resolveStepIngredients } from "@norish/shared/lib/step-ingredients";
@@ -110,7 +114,9 @@ function StepIngredientsLineContent({
                 </Fragment>
               ))}
             </span>
-            <span className="min-w-0 truncate">{shown.map((item) => item.name).join(", ")}</span>
+            <span className="min-w-0 truncate">
+              {shown.map((item) => nameAndNote(item.name).name).join(", ")}
+            </span>
             {more > 0 && <span className="text-foreground shrink-0 font-semibold">+{more}</span>}
           </>
         )}
