@@ -28,7 +28,7 @@ jobs:
 
   # The tag and the image are named after the root package.json version, so a
   # branch that was cut without bumping it would publish the new release's code
-  # under the previous release's tag. Fails in seconds, well before quality.
+  # as a candidate of the previous release. Fails in seconds, well before quality.
   version:
     name: Version matches branch
     runs-on: ubuntu-latest
@@ -58,7 +58,7 @@ jobs:
     timeout-minutes: 15
     needs: [quality, version]
     outputs:
-      tag: ${{ steps.tag.outputs.tag }}
+      image-tag: ${{ steps.tag.outputs.image-tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -75,8 +75,7 @@ jobs:
         id: tag
         uses: ./tooling/github/tag-release
         with:
-          tag-prefix: rc-v
-          require-beta: "true"
+          release-candidate: "true"
 
   docker-publish:
     name: Publish
@@ -86,4 +85,4 @@ jobs:
     with:
       push: true
       primary-image: docker.io/norishapp/norish
-      tags: ${{ needs.prepare-release.outputs.tag }}
+      tags: ${{ needs.prepare-release.outputs.image-tag }}

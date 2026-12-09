@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 15
     needs: [quality]
     outputs:
-      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
       rc_tag: ${{ steps.rc_tag.outputs.tag }}
     steps:
       - name: Checkout
@@ -38,15 +38,19 @@ jobs:
         with:
           node-version-file: ".nvmrc"
 
+      # The rc branch is squash-merged, so its candidates are found by name, not
+      # by commit: the newest one is the image being promoted.
+      - name: Find the last release candidate
+        id: rc_tag
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          RC=$(git tag --list "v$VERSION-rc.*" --sort=-v:refname | head -n1)
+          test -n "$RC" || { echo "::error::No release candidate tagged for $VERSION"; exit 1; }
+          echo "tag=${RC#v}" >> "$GITHUB_OUTPUT"
+
       - name: Create release tag
         id: tag
         uses: ./tooling/github/tag-release
-        with:
-          tag-prefix: v
-
-      - name: Compute RC tag name
-        id: rc_tag
-        run: echo "tag=rc-v${{ steps.tag.outputs.version }}" >> "$GITHUB_OUTPUT"
 
   docker-promote:
     name: Promote images
@@ -66,11 +70,15 @@ jobs:
           dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
           dockerhub-password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
+      # X.Y.Z, X.Y for pinning a minor and still getting its patches, and latest.
       - name: Promote Docker Hub image
+        env:
+          IMAGE: docker.io/norishapp/norish
+          VERSION: ${{ needs.prepare-release.outputs.version }}
+          RC_TAG: ${{ needs.prepare-release.outputs.rc_tag }}
         run: |
-          SOURCE="docker.io/norishapp/norish:${{ needs.prepare-release.outputs.rc_tag }}"
-          VERSION_TAG="docker.io/norishapp/norish:${{ needs.prepare-release.outputs.tag }}"
           docker buildx imagetools create \
-            --tag "$VERSION_TAG" \
-            --tag "docker.io/norishapp/norish:latest" \
-            "$SOURCE"
+            --tag "$IMAGE:$VERSION" \
+            --tag "$IMAGE:${VERSION%.*}" \
+            --tag "$IMAGE:latest" \
+            "$IMAGE:$RC_TAG"
