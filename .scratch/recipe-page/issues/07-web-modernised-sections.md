@@ -17,7 +17,7 @@
 - 2026-12-09, implementer. Each section, with where it departs from the canvas:
   - Pinned top A: desktop and phone share one `RecipeHeader` (read-only/recipe-header.tsx) on the page ground. `ReadonlyRecipeSummary` is gone. Prep, cook and Other Time are a split bar (`SplitBar`, also drawn by Nutrition). Every label sits on the left; the canvas puts Cook on the right.
   - Nutrition D: kcal, the split bar, then Details (reference intake, left-out lines, credit). The portion stepper still shows only the number, not "1 portion".
-  - Ingredients D: name first, amount and unit at the end, a closing parenthetical as a muted second line. Steps D: drop-cap numerals with hairlines.
+  - Ingredients D: name first, amount and unit at the end, a closing parenthetical as a muted second line. Steps D: drop-cap numerals the text wraps under, steps set apart by space alone (no hairlines).
   - Step Ingredients line: icon stack, three names and "+N". It always opens, even with three or fewer, so the amounts stay reachable; the canvas draws no chevron there.
   - Rating C, Cookbooks C, Notes C and Source C sit on one `SectionFrame`. Provenance C clamps the note to three lines (`ClampedText`); the cuisines chips are kept. Cards are plain: `--surface` is no longer dish-tinted.
 - For ticket 08, `@norish/shared-react/recipes` exports `nutritionBarSegments`, `collapsedStepIngredients` and `nameAndNote`. On the web, `StepIngredientsLine` is shared by the page and cook mode.
