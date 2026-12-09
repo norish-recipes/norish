@@ -21,6 +21,7 @@ import {
   ShareIcon,
   ShoppingCartIcon,
   SparklesIcon,
+  Squares2X2Icon,
   TrashIcon,
 } from "@heroicons/react/16/solid";
 import { Button, Dropdown, useOverlayState } from "@heroui/react";
@@ -28,10 +29,16 @@ import { useTranslations } from "next-intl";
 import { twMerge } from "tailwind-merge";
 
 import type { RecipeEnrichmentKind } from "@norish/shared/lib/recipe-enrichment";
-import { useActiveAllergies, usePermissions, useRights } from "@norish/shared-react/reader";
+import {
+  useActiveAllergies,
+  useArrangeDraft,
+  usePermissions,
+  useRights,
+} from "@norish/shared-react/reader";
 import { useLoadedPageRecipe } from "@norish/shared-react/recipes";
 import { cssAIGradientText, cssAIIconColor } from "@norish/web/config/css-tokens";
 
+import { ArrangePanel } from "./arrange-panel";
 import { usePageWakeLock } from "./page-wake-lock";
 
 type Props = {
@@ -47,6 +54,7 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
   const [openGroceries, setOpenGroceries] = React.useState(false);
   const [openCookbooks, setOpenCookbooks] = React.useState(false);
   const [openSharePanel, setOpenSharePanel] = React.useState(false);
+  const [openArrange, setOpenArrange] = React.useState(false);
 
   const {
     isOpen: isDeleteModalOpen,
@@ -59,6 +67,7 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
   const { deleteRecipes } = useRecipesMutations();
   const recipe = useLoadedPageRecipe();
   const { canUse, canEdit, canDelete } = useRights().of(recipe);
+  const arrange = useArrangeDraft();
   const enrichment = useRecipeEnrichment(id);
 
   const { allergies } = useActiveAllergies();
@@ -130,6 +139,15 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
       onPress: () => router.push(`/recipes/edit/${id}`),
     });
   }
+  menuItems.push({
+    key: "arrange",
+    label: t("arrangePage"),
+    icon: <Squares2X2Icon className="size-4" />,
+    onPress: () => {
+      arrange.begin();
+      setOpenArrange(true);
+    },
+  });
   if (isSupported) {
     menuItems.push({
       key: "wake-lock",
@@ -281,6 +299,19 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
         open={openSharePanel}
         target={{ kind: "recipe", id: recipe.id }}
         onOpenChange={setOpenSharePanel}
+      />
+
+      <ArrangePanel
+        arrange={arrange}
+        open={openArrange}
+        onCancel={() => {
+          arrange.cancel();
+          setOpenArrange(false);
+        }}
+        onSave={() => {
+          arrange.save();
+          setOpenArrange(false);
+        }}
       />
 
       <DeleteRecipeModal
