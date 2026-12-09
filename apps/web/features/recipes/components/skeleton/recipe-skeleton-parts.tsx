@@ -2,10 +2,11 @@
 
 import { ActionButton } from "@/components/shared/action-button";
 import { FireIcon } from "@heroicons/react/20/solid";
+import { AdjustmentsHorizontalIcon } from "@heroicons/react/24/outline";
 import { Button, Card, Skeleton } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import type { RecipeSection } from "@norish/shared/contracts/zod/device-preferences";
+import type { DeviceKind, RecipeSection } from "@norish/shared/contracts/zod/device-preferences";
 import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import StarRating from "@norish/ui/star-rating";
 
@@ -101,4 +102,95 @@ export function RatingPlaceholder({ className }: { className: string }) {
       <StarRating isLoading value={null} onChange={() => {}} />
     </div>
   );
+}
+
+/** The sections the page knows before it loads; the rest have no shape to draw until it has. */
+export function SkeletonSection({
+  name,
+  layout,
+  inApp,
+}: {
+  name: RecipeSection;
+  layout: DeviceKind;
+  inApp: boolean;
+}) {
+  const t = useTranslations("recipes.detail");
+  const desktop = layout === "desktop";
+
+  switch (name) {
+    case "ingredients":
+      return (
+        <Card className="rounded-2xl">
+          <Card.Content className={`space-y-4 ${desktop ? "p-6" : "p-5"}`}>
+            <div
+              className={
+                desktop
+                  ? "flex flex-col justify-between gap-4 xl:flex-row xl:items-center"
+                  : "flex items-center justify-between gap-2"
+              }
+            >
+              <h2 className="text-lg font-semibold">{t("ingredients")}</h2>
+              {desktop ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Skeleton className="size-8 rounded-full" />
+                  <Skeleton className="h-8 w-24 rounded-full" />
+                  <Skeleton className="h-8 w-14 rounded-full" />
+                </div>
+              ) : (
+                <div className="flex shrink-0 items-center gap-1">
+                  <Skeleton className="h-8 w-28 rounded-full" />
+                  <span className="bg-surface-secondary text-muted flex size-8 items-center justify-center rounded-xl">
+                    <AdjustmentsHorizontalIcon className="size-4" />
+                  </span>
+                </div>
+              )}
+            </div>
+            <IngredientRowsSkeleton />
+            {inApp && <AddToGroceriesPlaceholder />}
+          </Card.Content>
+        </Card>
+      );
+    case "steps": {
+      const rows = Array.from({ length: 4 }, (_, i) => (
+        <div key={i} className={desktop ? "flex gap-4 px-3 py-2" : "flex gap-3"}>
+          <Skeleton className={`shrink-0 rounded-full ${desktop ? "size-8" : "size-6"}`} />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-full rounded-md" />
+            <Skeleton className="h-4 w-3/4 rounded-md" />
+          </div>
+        </div>
+      ));
+
+      return (
+        <Card className="rounded-2xl">
+          {desktop ? (
+            <>
+              <Card.Header className="flex-row items-center justify-between px-6 pt-6 text-left">
+                <h2 className="text-lg font-semibold">{t("steps")}</h2>
+              </Card.Header>
+              <Card.Content className="space-y-4 px-3 pt-2 pb-0">{rows}</Card.Content>
+            </>
+          ) : (
+            <Card.Content className="space-y-4 p-5">
+              <h2 className="text-lg font-semibold">{t("steps")}</h2>
+              {rows}
+            </Card.Content>
+          )}
+        </Card>
+      );
+    }
+    case "nutrition":
+      return <NutritionCardSkeleton />;
+    case "rating":
+      return (
+        <Card className="rounded-2xl">
+          <RatingPlaceholder className="flex flex-col items-center gap-4 p-5" />
+        </Card>
+      );
+    case "notes":
+    case "cookbooks":
+    case "provenance":
+    case "source":
+      return null;
+  }
 }
