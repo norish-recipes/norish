@@ -48,7 +48,8 @@ export function SourceSection() {
           className={`min-h-12 flex-row items-center gap-3 py-2 ${recipe.url ? "border-separator border-t" : ""}`}
         >
           <View className="bg-avatar size-8 items-center justify-center rounded-full">
-            <Text className="text-foreground text-sm font-semibold">
+            {/* An initial in a fixed disc, like an icon: it keeps its size. */}
+            <Text allowFontScaling={false} className="text-foreground text-sm font-semibold">
               {author.slice(0, 1).toUpperCase()}
             </Text>
           </View>

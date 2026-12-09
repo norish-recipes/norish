@@ -8,6 +8,7 @@ import { Ionicons } from "@/components/icon";
 import { ServerImage } from "@/components/server-image";
 import { lightImpact } from "@/lib/haptics";
 import { SPRING_ZOOM_IN, SPRING_ZOOM_OUT } from "@/lib/motion/layout";
+import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
 import { useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
@@ -186,7 +187,10 @@ function StepLine({
               <Ionicons color={accentForeground} name="checkmark" size={16} />
             </View>
           ) : (
-            <Text className="text-muted text-3xl leading-7 font-semibold tracking-tight tabular-nums">
+            <Text
+              className="text-muted text-3xl leading-7 font-semibold tracking-tight tabular-nums"
+              maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
+            >
               {number}
             </Text>
           )}

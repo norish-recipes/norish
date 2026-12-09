@@ -11,6 +11,7 @@ import { Segmented } from "@/components/segmented";
 import { SHEET_SCROLL_END } from "@/components/sheet";
 import { Switch } from "@/components/switch";
 import { edgeAt } from "@/lib/card-edges";
+import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
 import { useIsFocused, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
@@ -46,7 +47,11 @@ function ArrangeRow({
             testID={`arrange-grip-${section}`}
           />
         </View>
-        <Text className={`text-foreground flex-1 text-[16px] ${dim}`} numberOfLines={2}>
+        <Text
+          className={`text-foreground flex-1 text-[16px] ${dim}`}
+          maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
+          numberOfLines={2}
+        >
           {name}
         </Text>
         {section === "rating" ? (

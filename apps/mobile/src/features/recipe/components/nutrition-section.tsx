@@ -6,6 +6,7 @@ import { Ionicons } from "@/components/icon";
 import { Pill } from "@/components/pill";
 import { Stepper } from "@/components/stepper";
 import { plainText } from "@/lib/plain-text";
+import { DISPLAY_TEXT_SCALE, PILL_TEXT_SCALE } from "@/lib/text-scale";
 import { Skeleton, useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
@@ -59,18 +60,22 @@ function PortionsLabel({ portions }: { portions: number }) {
   const intl = useIntl();
   const label = intl.formatMessage({ id: "recipes.nutrition.portions" }, { count: portions });
   const around = aroundCount(label, intl.formatNumber(portions));
-  const className = "text-foreground text-sm font-semibold";
+  // The stepper is a 44 pt pill.
+  const text = {
+    className: "text-foreground text-sm font-semibold",
+    maxFontSizeMultiplier: PILL_TEXT_SCALE,
+  };
 
   return (
     <View className="min-w-14 flex-row items-center justify-center">
       {around ? (
         <>
-          {around[0] ? <Text className={className}>{around[0]}</Text> : null}
-          <AnimatedNumber className={className} value={intl.formatNumber(portions)} />
-          {around[1] ? <Text className={className}>{around[1]}</Text> : null}
+          {around[0] ? <Text {...text}>{around[0]}</Text> : null}
+          <AnimatedNumber {...text} value={intl.formatNumber(portions)} />
+          {around[1] ? <Text {...text}>{around[1]}</Text> : null}
         </>
       ) : (
-        <Text className={className}>{label}</Text>
+        <Text {...text}>{label}</Text>
       )}
     </View>
   );
@@ -180,9 +185,14 @@ function NutritionBody({
           <View className="flex-row items-baseline gap-1.5" testID="nutrition-calories">
             <AnimatedNumber
               className="text-foreground text-5xl font-semibold tracking-tight"
+              maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
               value={String(Math.round(values.calories))}
             />
-            {marked ? <Text className="text-muted text-2xl">*</Text> : null}
+            {marked ? (
+              <Text className="text-muted text-2xl" maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}>
+                *
+              </Text>
+            ) : null}
             <Text className="text-muted text-base font-medium">kcal</Text>
           </View>
         ) : (

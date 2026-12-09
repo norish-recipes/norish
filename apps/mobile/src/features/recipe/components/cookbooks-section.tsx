@@ -45,7 +45,7 @@ export function CookbooksSection() {
             onPress={() => router.push(cookbookRoute(cookbook.id))}
           >
             <View
-              className="bg-default h-9 justify-center rounded-full px-3.5"
+              className="bg-default min-h-9 justify-center rounded-full px-3.5"
               style={tint ? { backgroundColor: tint.soft } : undefined}
             >
               <Text className="text-foreground text-sm font-medium">{cookbook.title}</Text>

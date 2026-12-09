@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { AnimatedNumber } from "@/components/animated-number";
 import { Ionicons } from "@/components/icon";
@@ -12,6 +12,7 @@ import { useCardActions } from "@/hooks/use-card-actions";
 import { lightImpact } from "@/lib/haptics";
 import { useFadeTo } from "@/lib/motion/fade-to";
 import { plainText } from "@/lib/plain-text";
+import { ACCESSIBILITY_TEXT_SCALE, PILL_TEXT_SCALE } from "@/lib/text-scale";
 import { useRouter } from "expo-router";
 import { Button, useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
@@ -62,12 +63,15 @@ export function ServingsControl() {
           { count: servings }
         )}
         accessibilityRole="button"
-        className="min-w-8 items-center py-2"
+        className="min-w-8 items-center"
+        // Padding would take the 44 pt track's height from the figure at large text sizes.
+        hitSlop={{ top: 8, bottom: 8 }}
         testID="recipe-servings-value"
         onPress={() => router.push(routes.servings)}
       >
         <AnimatedNumber
           className="text-foreground text-base font-semibold"
+          maxFontSizeMultiplier={PILL_TEXT_SCALE}
           value={formatServings(servings)}
         />
       </Pressable>
@@ -145,6 +149,7 @@ export function Line({
   const shown = nameAndNote(size ? size.rest : name);
   const text = large ? "text-xl leading-[26px]" : "text-base leading-[22px]";
   const ink = checked ? "text-muted line-through" : "text-foreground";
+  const stacked = useWindowDimensions().fontScale >= ACCESSIBILITY_TEXT_SCALE;
 
   return (
     <Pressable
@@ -163,38 +168,43 @@ export function Line({
       >
         <Tick selected={checked} />
         <IngredientIcon icon={icon} ingredientId={foodId} size={large ? 34 : undefined} />
-        <View className="min-w-0 flex-1">
-          <Text className={`${text} ${ink}`}>
-            {size ? (
-              <Text className="text-accent-text font-bold">
-                {size.joined || !size.rest ? size.size : `${size.size} `}
-              </Text>
-            ) : null}
-            <InlineMarkdown disableLinks={checked} text={shown.name} />
-          </Text>
-          {shown.note ? (
-            <Text
-              className={`text-muted ${large ? "text-base" : "text-sm"}`}
-              testID="ingredient-note"
-            >
-              <InlineMarkdown disableLinks={checked} text={shown.note} />
+        {/* At accessibility text sizes the amount takes a line of its own, under the name. */}
+        <View className={`min-w-0 flex-1 ${stacked ? "gap-0.5" : "flex-row items-center"}`}>
+          <View className={stacked ? "" : "min-w-0 flex-1"}>
+            <Text className={`${text} ${ink}`}>
+              {size ? (
+                <Text className="text-accent-text font-bold">
+                  {size.joined || !size.rest ? size.size : `${size.size} `}
+                </Text>
+              ) : null}
+              <InlineMarkdown disableLinks={checked} text={shown.name} />
             </Text>
-          ) : null}
-        </View>
-        {amount || unit ? (
-          <View className="shrink-0 flex-row items-baseline gap-1 pl-1">
-            {amount ? (
-              <AnimatedNumber className={`${text} font-bold ${ink}`} value={amount} />
-            ) : null}
-            {unit ? (
+            {shown.note ? (
               <Text
-                className={`${text} font-bold ${checked ? "text-muted line-through" : "text-accent-text"}`}
+                className={`text-muted ${large ? "text-base" : "text-sm"}`}
+                testID="ingredient-note"
               >
-                {unit}
+                <InlineMarkdown disableLinks={checked} text={shown.note} />
               </Text>
             ) : null}
           </View>
-        ) : null}
+          {amount || unit ? (
+            <View
+              className={`flex-row items-baseline gap-1 ${stacked ? "flex-wrap" : "shrink-0 pl-1"}`}
+            >
+              {amount ? (
+                <AnimatedNumber className={`${text} font-bold ${ink}`} value={amount} />
+              ) : null}
+              {unit ? (
+                <Text
+                  className={`${text} font-bold ${checked ? "text-muted line-through" : "text-accent-text"}`}
+                >
+                  {unit}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
       </Animated.View>
     </Pressable>
   );
@@ -269,7 +279,7 @@ export function IngredientsSection() {
             onPress={() => actions.addToGroceries(recipe, servings)}
           >
             <Ionicons color={accentForeground} name="bag-outline" size={18} />
-            <Button.Label>
+            <Button.Label maxFontSizeMultiplier={PILL_TEXT_SCALE}>
               {intl.formatMessage({ id: "recipes.detail.addToGroceries" })}
             </Button.Label>
           </Button>

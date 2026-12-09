@@ -29,10 +29,12 @@ function Slot({
   character,
   rising,
   className,
+  maxFontSizeMultiplier,
 }: {
   character: string;
   rising: boolean;
   className: string;
+  maxFontSizeMultiplier: number | undefined;
 }) {
   const height = useSharedValue(0);
 
@@ -41,6 +43,7 @@ function Slot({
       {/* In flow, unseen: sizes the slot for the rolling characters on top. */}
       <Text
         className={`${className} opacity-0`}
+        maxFontSizeMultiplier={maxFontSizeMultiplier}
         style={TABULAR}
         onLayout={(event) => height.set(event.nativeEvent.layout.height)}
       >
@@ -49,6 +52,7 @@ function Slot({
       <Animated.Text
         key={character}
         className={`${className} absolute top-0 left-0`}
+        maxFontSizeMultiplier={maxFontSizeMultiplier}
         entering={() => {
           "worklet";
 
@@ -75,6 +79,7 @@ export function RollingText({
   slots,
   growth = "start",
   className = "",
+  maxFontSizeMultiplier,
 }: {
   value: string;
   /** Whether the value moved forward, so the characters roll up. */
@@ -85,12 +90,14 @@ export function RollingText({
   growth?: "start" | "end";
   /** The text's classes: its size, weight and colour. */
   className?: string;
+  /** The largest text scale, as React Native's `maxFontSizeMultiplier`. */
+  maxFontSizeMultiplier?: number;
 }) {
   const reduceMotion = useReducedMotion();
 
   if (reduceMotion) {
     return (
-      <Text className={className} style={TABULAR}>
+      <Text className={className} maxFontSizeMultiplier={maxFontSizeMultiplier} style={TABULAR}>
         {value}
       </Text>
     );
@@ -111,6 +118,7 @@ export function RollingText({
             key={growth === "end" ? index : characters.length - index}
             character={character}
             className={className}
+            maxFontSizeMultiplier={maxFontSizeMultiplier}
             rising={rising}
           />
         ))}

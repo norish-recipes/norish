@@ -6,6 +6,7 @@ import { Ionicons } from "@/components/icon";
 import { useCategoryLabel } from "@/hooks/use-category-label";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { plainText } from "@/lib/plain-text";
+import { DISPLAY_TEXT_SCALE, PILL_TEXT_SCALE } from "@/lib/text-scale";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
@@ -46,9 +47,18 @@ function Fact({
     <View className="flex-1 flex-row items-center justify-center gap-[7px]">
       <Ionicons color={color ?? muted} name={icon as "time-outline"} size={18} />
       {rolling ? (
-        <AnimatedNumber className="text-foreground text-base font-semibold" value={children} />
+        <AnimatedNumber
+          className="text-foreground text-base font-semibold"
+          maxFontSizeMultiplier={PILL_TEXT_SCALE}
+          value={children}
+        />
       ) : (
-        <Text className="text-foreground text-base font-semibold tabular-nums">{children}</Text>
+        <Text
+          className="text-foreground text-base font-semibold tabular-nums"
+          maxFontSizeMultiplier={PILL_TEXT_SCALE}
+        >
+          {children}
+        </Text>
       )}
     </View>
   );
@@ -136,6 +146,7 @@ export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
       <Text
         accessibilityRole="header"
         className="text-foreground text-center text-[32px] leading-[38px] font-semibold tracking-[-0.7px]"
+        maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
         testID="recipe-name"
       >
         {recipe.name}
@@ -150,7 +161,7 @@ export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
       ) : null}
       {glance.length > 0 ? (
         <View
-          className="bg-surface mt-1 h-[52px] flex-row items-center self-stretch rounded-full"
+          className="bg-surface mt-1 min-h-[52px] flex-row items-center self-stretch rounded-full"
           testID="recipe-glance"
         >
           {glance.map((fact, index) => (

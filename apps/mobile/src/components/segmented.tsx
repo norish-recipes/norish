@@ -9,6 +9,7 @@ import Animated, {
 import { sharedLabelScale, STANDARD_INSET } from "@/components/segmented-scale";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { springTo } from "@/lib/motion/spring";
+import { PILL_TEXT_SCALE } from "@/lib/text-scale";
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -98,6 +99,7 @@ export function Segmented<Value extends string>({
             <Text
               key={segment.value}
               className="font-semibold"
+              maxFontSizeMultiplier={PILL_TEXT_SCALE}
               numberOfLines={1}
               style={{ fontSize: 15 }}
               onLayout={({ nativeEvent: { layout } }) =>
@@ -131,6 +133,7 @@ export function Segmented<Value extends string>({
             {iconOnly ? null : (
               <Text
                 className={`shrink ${selected ? "font-semibold" : "font-medium"}`}
+                maxFontSizeMultiplier={PILL_TEXT_SCALE}
                 numberOfLines={1}
                 style={{ color, fontSize }}
                 onLayout={({ nativeEvent: { layout } }) =>

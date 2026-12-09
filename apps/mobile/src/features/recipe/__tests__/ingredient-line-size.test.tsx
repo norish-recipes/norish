@@ -13,7 +13,14 @@ const host = ({ children, className, testID }: Props) => (
   </span>
 );
 
-vi.mock("react-native", () => ({ View: host, Text: host, Pressable: host }));
+const screenText = vi.hoisted(() => ({ fontScale: 1 }));
+
+vi.mock("react-native", () => ({
+  View: host,
+  Text: host,
+  Pressable: host,
+  useWindowDimensions: () => screenText,
+}));
 vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
 vi.mock("expo-haptics", () => ({}));
 vi.mock("@/components/animated-number", () => ({ AnimatedNumber: host }));
@@ -49,7 +56,7 @@ const { Line } = await import("../components/ingredients-section");
 const rules = spellingRules(null);
 
 function draw(name: string, unit = "", amount = "2") {
-  render(
+  return render(
     <Line
       amount={amount}
       checked={false}
@@ -134,5 +141,20 @@ describe("Line layout", () => {
 
     expect(screen.getByTestId("name").textContent).toBe("egg(s)");
     expect(screen.queryByTestId("ingredient-note")).toBeNull();
+  });
+
+  it("keeps the amount beside the name, and under it at accessibility text sizes", () => {
+    // The name's text, in its view, in the row's name-and-amount view.
+    const nameAndAmount = () =>
+      screen.getByTestId("name").parentElement?.parentElement?.parentElement?.className;
+
+    const { unmount } = draw("hoisin sauce", "tbsp", "3");
+    expect(nameAndAmount()).toContain("flex-row");
+    unmount();
+
+    screenText.fontScale = 2;
+    draw("hoisin sauce", "tbsp", "3");
+    screenText.fontScale = 1;
+    expect(nameAndAmount()).not.toContain("flex-row");
   });
 });

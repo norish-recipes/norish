@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import React, { createContext, use } from "react";
 import { Text, View } from "react-native";
+import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
 
 import type { DishTint } from "../utils/dish-tint";
 
@@ -31,6 +32,7 @@ export function SectionCard({
           {typeof title === "string" ? (
             <Text
               accessibilityRole="header"
+              maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
               className="text-foreground shrink text-xl font-semibold tracking-[-0.4px]"
             >
               {title}

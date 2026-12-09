@@ -22,7 +22,13 @@ const line = {
   unit: "cup",
 };
 
-vi.mock("react-native", () => ({ View: host, Text: host, Pressable: host, ScrollView: host }));
+vi.mock("react-native", () => ({
+  View: host,
+  Text: host,
+  Pressable: host,
+  ScrollView: host,
+  useWindowDimensions: () => ({ fontScale: 1 }),
+}));
 vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
 vi.mock("expo-haptics", () => ({}));
 vi.mock("@/components/animated-number", () => ({ AnimatedNumber: host }));
