@@ -20,9 +20,9 @@ import { useStepTimers } from "../hooks/use-step-timers";
 import { imageItems } from "../utils/hero-items";
 import { stepRows } from "../utils/recipe-rows";
 import { InlineMarkdown } from "./inline-markdown";
+import { SectionCard } from "./section-card";
 import { StepIngredientsLine } from "./step-ingredients-line";
 import { TimerChip, TimerChipButton } from "./timer-chip";
-import { SectionCard } from "./section-card";
 
 type Recipe = ReturnType<typeof useLoadedPageRecipe>;
 type Step = Recipe["steps"][number];
@@ -135,6 +135,8 @@ export function StepText({
 }
 
 /** One step: a large numeral that ticks it off, its text, its Step Ingredients line and photos. */
+const NUMERAL = "text-3xl leading-7 font-semibold tracking-tight tabular-nums";
+
 function StepLine({
   step,
   number,
@@ -176,9 +178,13 @@ function StepLine({
         testID={`recipe-step-${number}-toggle`}
         onPress={toggle}
       >
-        {/* The numeral and the tick swap by scale; each is laid over the other while one leaves. */}
+        {/* An unseen numeral sizes the column; the numeral and the tick swap by scale over it. */}
+        <Text className={`${NUMERAL} opacity-0`} maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}>
+          {number}
+        </Text>
         <Animated.View
           key={done ? "check" : "number"}
+          className="absolute inset-x-0 top-0 items-center"
           entering={SPRING_ZOOM_IN}
           exiting={SPRING_ZOOM_OUT}
         >
@@ -187,10 +193,7 @@ function StepLine({
               <Ionicons color={accentForeground} name="checkmark" size={16} />
             </View>
           ) : (
-            <Text
-              className="text-muted text-3xl leading-7 font-semibold tracking-tight tabular-nums"
-              maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
-            >
+            <Text className={`text-muted ${NUMERAL}`} maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}>
               {number}
             </Text>
           )}
