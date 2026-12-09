@@ -8,7 +8,8 @@ import { ReadonlyRecipeMedia } from "@/features/recipes/components/read-only/rea
 import RecipeHeaderMobile from "@/features/recipes/components/read-only/recipe-header-mobile";
 import { MOBILE_RECIPE_MEDIA_HEIGHT_STYLE } from "@/features/recipes/lib/recipe-layout-constants";
 import { useSharedRecipe, useShareServings } from "@/features/recipes/lib/share-page-store";
-import { sharedPageSections } from "@/features/recipes/lib/shared-page-sections";
+
+import { sharedPageSections } from "@norish/shared-react/reader";
 
 /**
  * The share page's phone layout, deliberately the app's own (ticket 12): the

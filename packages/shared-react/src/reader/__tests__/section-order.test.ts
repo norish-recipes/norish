@@ -5,7 +5,7 @@ import {
   DevicePreferencesSchema,
 } from "@norish/shared/contracts/zod/device-preferences";
 
-import { arrangedSections, withArrangedSections } from "../section-order";
+import { arrangedSections, sharedPageSections, withArrangedSections } from "../section-order";
 
 const order = (over: Partial<typeof DEFAULT_SECTION_ORDER>) => ({
   ...DEFAULT_SECTION_ORDER,
@@ -215,5 +215,17 @@ describe("withArrangedSections", () => {
 
     expect(withArrangedSections(once, "desktop", arranged)).toEqual(once);
     expect(once.list).toEqual(stored.list);
+  });
+});
+
+describe("sharedPageSections", () => {
+  it("is the default order without what a signed-out reader has no use for", () => {
+    expect(sharedPageSections("phone")).toEqual([
+      ["ingredients", "steps", "notes", "nutrition", "source"],
+    ]);
+    expect(sharedPageSections("desktop")).toEqual([
+      ["ingredients", "nutrition"],
+      ["notes", "steps", "source"],
+    ]);
   });
 });

@@ -7,8 +7,9 @@ import {
   ReadonlyRecipeSummary,
 } from "@/features/recipes/components/read-only/readonly-recipe-sections";
 import { useSharedRecipe } from "@/features/recipes/lib/share-page-store";
-import { sharedPageSections } from "@/features/recipes/lib/shared-page-sections";
 import { Card } from "@heroui/react";
+
+import { sharedPageSections } from "@norish/shared-react/reader";
 
 /** `actions` floats at the column's bottom end. */
 export function SharedRecipePageDesktop({ actions }: { actions: ReactNode }) {

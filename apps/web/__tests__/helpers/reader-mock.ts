@@ -26,7 +26,7 @@ export async function mockDevicePreferences(
     reader?: () => MockReader;
   } = {}
 ) {
-  const { arrangedSections, hiddenItemVisibility } = await vi.importActual<
+  const { arrangedSections, hiddenItemVisibility, sharedPageSections } = await vi.importActual<
     typeof import("@norish/shared-react/reader")
   >("@norish/shared-react/reader");
 
@@ -34,6 +34,7 @@ export async function mockDevicePreferences(
     ...(await mockReader(reader)),
     useHiddenItemVisibility: () => hiddenItemVisibility(read().hiddenItems ?? []),
     arrangedSections,
+    sharedPageSections,
     useDeviceKind: kind,
     useArrangedSections: (arrangedKind: DeviceKind) => {
       const { sectionOrder, hiddenItems } = { ...DEVICE_PREFERENCE_DEFAULTS, ...read() };

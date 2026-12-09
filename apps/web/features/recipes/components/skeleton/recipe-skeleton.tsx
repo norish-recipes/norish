@@ -1,8 +1,10 @@
 "use client";
 
-import { sharedPageSections } from "@/features/recipes/lib/shared-page-sections";
-
-import { useArrangedSections, useHiddenItemVisibility } from "@norish/shared-react/reader";
+import {
+  sharedPageSections,
+  useArrangedSections,
+  useHiddenItemVisibility,
+} from "@norish/shared-react/reader";
 
 import type { RecipeSkeletonParts } from "./recipe-skeleton-parts";
 import RecipeSkeletonDesktop from "./recipe-skeleton-desktop";

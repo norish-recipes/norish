@@ -5,7 +5,6 @@ import "@testing-library/jest-dom";
 
 import RecipePageDesktop from "@/features/recipes/components/page/recipe-page-desktop";
 import RecipeSkeleton from "@/features/recipes/components/skeleton/recipe-skeleton";
-import { sharedPageSections } from "@/features/recipes/lib/shared-page-sections";
 
 import type { SectionOrder } from "@norish/shared/contracts/zod/device-preferences";
 
@@ -193,17 +192,5 @@ describe("RecipeSkeleton Section Order", () => {
     expect(Array.from(phone?.querySelectorAll("h2") ?? []).map((node) => node.textContent)).toEqual(
       ["recipes.detail.ingredients", "recipes.detail.steps", "recipes.nutrition.title"]
     );
-  });
-});
-
-describe("sharedPageSections", () => {
-  it("is the default order without what a signed-out reader has no use for", () => {
-    expect(sharedPageSections("phone")).toEqual([
-      ["ingredients", "steps", "notes", "nutrition", "source"],
-    ]);
-    expect(sharedPageSections("desktop")).toEqual([
-      ["ingredients", "nutrition"],
-      ["notes", "steps", "source"],
-    ]);
   });
 });
