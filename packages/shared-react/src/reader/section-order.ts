@@ -102,8 +102,8 @@ export function withArrangedSections(
       };
 }
 
-/** What a signed-out reader has no business with: they own no rating, cookbooks or provenance. */
-const NOT_SHARED: RecipeSection[] = ["rating", "cookbooks", "provenance"];
+/** What a signed-out reader has no business with: they own no rating or cookbooks. */
+const NOT_SHARED: RecipeSection[] = ["rating", "cookbooks"];
 
 /** A Share Link's page draws the default order, whatever the visitor stored on their device. */
 export const sharedPageSections = (kind: DeviceKind): RecipeSection[][] =>

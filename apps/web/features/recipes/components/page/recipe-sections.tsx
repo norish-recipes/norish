@@ -38,8 +38,8 @@ import StepsList from "./steps-list";
 import SystemConvertMenu from "./system-convert-menu";
 
 /** The app's page and a share link draw their sections here. A section with nothing to show renders
- * null, so it leaves no card, heading or gap; `shared` is the signed-out link, which has no rating,
- * cookbooks or provenance and reads the shared recipe rather than a loaded one. */
+ * null, so it leaves no card, heading or gap; `shared` is the signed-out link, which has no rating
+ * or cookbooks, carries no provenance, and reads the shared recipe rather than a loaded one. */
 export function RecipeSection({
   name,
   layout,

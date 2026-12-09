@@ -219,13 +219,13 @@ describe("withArrangedSections", () => {
 });
 
 describe("sharedPageSections", () => {
-  it("is the default order without what a signed-out reader has no use for", () => {
+  it("is the default order without a rating or cookbooks", () => {
     expect(sharedPageSections("phone")).toEqual([
-      ["ingredients", "steps", "notes", "nutrition", "source"],
+      ["ingredients", "steps", "notes", "nutrition", "provenance", "source"],
     ]);
     expect(sharedPageSections("desktop")).toEqual([
       ["ingredients", "nutrition"],
-      ["notes", "steps", "source"],
+      ["provenance", "notes", "steps", "source"],
     ]);
   });
 });

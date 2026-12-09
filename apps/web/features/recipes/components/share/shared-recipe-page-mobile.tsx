@@ -16,7 +16,7 @@ import { sharedPageSections } from "@norish/shared-react/reader";
  * photo runs edge to edge and dissolves into the page ground, the shared
  * header and Glance Bar sit on that ground, and each section is a card in
  * the default Section Order. What a signed-out reader has no business with
- * simply is not here: no favourites, rating, provenance, actions menu or cook
+ * simply is not here: no favourites, rating, actions menu or cook
  * button. There are no Hidden Items either, so everything the recipe stores is shown.
  */
 export function SharedRecipePageMobile({
