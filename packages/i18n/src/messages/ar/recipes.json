@@ -60,6 +60,7 @@
     "showMore": "عرض المزيد",
     "showLess": "عرض أقل",
     "steps": "الخطوات",
+    "stepIngredients": "{count, plural, one {مكوّن واحد} two {مكوّنان} few {# مكوّنات} many {# مكوّنًا} other {# مكوّن}}",
     "notes": "ملاحظات",
     "addToGroceries": "إضافة إلى المشتريات",
     "ratingPrompt": "ما رأيك في هذه الوصفة؟",

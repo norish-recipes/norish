@@ -25,7 +25,7 @@ export function SharedRecipeSection({ name, kind }: { name: RecipeSectionName; k
     case "ingredients":
       return <SharedIngredientsCard kind={kind} />;
     case "steps":
-      return <SharedStepsCard kind={kind} />;
+      return <SharedStepsCard />;
     case "notes":
       return <SharedNotesCard />;
     case "nutrition":
@@ -51,13 +51,13 @@ function SharedIngredientsCard({ kind }: { kind: DeviceKind }) {
   );
 }
 
-function SharedStepsCard({ kind }: { kind: DeviceKind }) {
+function SharedStepsCard() {
   const recipe = useSharedRecipe();
 
   if (recipe.steps.length === 0) return null;
 
   return (
-    <StepsCard kind={kind}>
+    <StepsCard>
       <ShareRecipeSteps />
     </StepsCard>
   );

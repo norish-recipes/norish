@@ -12,4 +12,4 @@ export { ReadonlyStepsList } from "./readonly-steps-list";
 export { default as RecipeHeaderMobile } from "./recipe-header-mobile";
 export { default as RecipePageTint } from "./recipe-page-tint";
 export { default as SourceCard } from "./source-card";
-export { StepIngredientsRow } from "./step-ingredients-row";
+export { StepIngredientsLine } from "./step-ingredients-line";

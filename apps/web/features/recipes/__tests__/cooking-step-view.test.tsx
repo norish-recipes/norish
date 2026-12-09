@@ -79,7 +79,10 @@ describe("CookingStepView Step Ingredients", () => {
   it("presents the active step's ingredients with resolved amounts", () => {
     renderStep(1);
 
-    expect(screen.getByText("25 ml water")).toBeInTheDocument();
+    // The page's one line: the name until it is opened, then the amount.
+    expect(screen.getByText("water")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { expanded: false }));
+    expect(screen.getByTestId("step-ingredients")).toHaveTextContent("25 ml water");
   });
 });
 

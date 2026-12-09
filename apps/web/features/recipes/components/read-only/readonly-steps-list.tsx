@@ -11,7 +11,7 @@ import type { StepIngredientRefLike } from "@norish/shared/lib/step-ingredients"
 import { addBasePath } from "@norish/shared/lib/base-path";
 
 import { SmartInstruction } from "./smart-instruction";
-import { StepIngredientsRow } from "./step-ingredients-row";
+import { StepIngredientsLine } from "./step-ingredients-line";
 
 type StepLike = {
   step: string;
@@ -110,16 +110,14 @@ export function ReadonlyStepsList({
 
   return (
     <>
-      <ol className="space-y-3">
+      <ol>
         {filteredSteps.map((s, i) => {
           if (isHeading(s)) {
             const headingText = s.step.trim().replace(/^#+\s*/, "");
 
             return (
               <li key={s.order} className="list-none">
-                <div className="px-3 py-2">
-                  <h3 className="text-foreground text-base font-semibold">{headingText}</h3>
-                </div>
+                <h3 className="text-muted pt-4 pb-1 text-sm font-semibold">{headingText}</h3>
               </li>
             );
           }
@@ -214,109 +212,106 @@ function StepLine({
     }
   };
 
+  const done = interactive && isDone;
+
   return (
-    <li>
+    <li className="border-border border-t first:border-t-0">
       <div
         aria-pressed={interactive ? isDone : undefined}
-        className={`flex gap-3 rounded-xl p-3 transition-all duration-200 select-none md:gap-4 ${
-          interactive ? "group hover:bg-surface-secondary cursor-pointer" : "bg-transparent"
+        className={`flex flex-col gap-2.5 py-4 select-none ${
+          interactive
+            ? "focus-visible:ring-focus cursor-pointer rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+            : ""
         }`}
         role={interactive ? "button" : undefined}
         tabIndex={interactive ? 0 : undefined}
         onClick={() => onToggle(index)}
         onKeyDown={onKeyToggle}
       >
-        <div className="bg-accent text-accent-foreground relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
-          <span
-            className={`absolute inset-0 flex items-center justify-center transition-all duration-200 ${
-              interactive && isDone ? "scale-0 opacity-0" : "scale-100 opacity-100"
-            }`}
-          >
-            {stepNumber}
-          </span>
-          {interactive ? (
-            <CheckIcon
-              className={`h-4 w-4 transition-all duration-200 ${
-                isDone ? "scale-100 opacity-100" : "scale-0 opacity-0"
-              }`}
-            />
-          ) : null}
+        <div
+          className={`text-base leading-7 motion-safe:transition-colors motion-safe:duration-200 ${
+            done ? "text-muted line-through" : "text-foreground"
+          }`}
+        >
+          {/* The numeral is a drop cap the text wraps around; a done step shows a tick instead. */}
+          {done ? (
+            <span className="bg-accent text-accent-foreground float-left mt-0.5 mr-2.5 flex size-6 items-center justify-center rounded-full">
+              <CheckIcon aria-hidden className="size-4" />
+            </span>
+          ) : (
+            <span className="text-muted float-left mr-2.5 min-w-5 text-[1.75rem] leading-7 font-semibold tracking-tight tabular-nums">
+              {stepNumber}
+            </span>
+          )}
+          {interactive && !isDone && enableTimers ? (
+            InstructionComponent ? (
+              <InstructionComponent
+                recipeId={recipeId || ""}
+                recipeName={recipeName}
+                stepIndex={stepNumber - 1}
+                text={step.step}
+                token={token ?? ""}
+              />
+            ) : (
+              <SmartInstruction
+                recipeId={recipeId || ""}
+                recipeName={recipeName}
+                stepIndex={stepNumber - 1}
+                text={step.step}
+              />
+            )
+          ) : (
+            <SmartMarkdownRenderer disableLinks={done} text={step.step} />
+          )}
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <div
-            className={`text-base leading-relaxed transition-all duration-200 ${
-              interactive && isDone ? "text-muted line-through" : "text-foreground"
-            }`}
-          >
-            {interactive && !isDone && enableTimers ? (
-              InstructionComponent ? (
-                <InstructionComponent
-                  recipeId={recipeId || ""}
-                  recipeName={recipeName}
-                  stepIndex={stepNumber - 1}
-                  text={step.step}
-                  token={token ?? ""}
-                />
-              ) : (
-                <SmartInstruction
-                  recipeId={recipeId || ""}
-                  recipeName={recipeName}
-                  stepIndex={stepNumber - 1}
-                  text={step.step}
-                />
-              )
-            ) : (
-              <SmartMarkdownRenderer disableLinks={interactive && isDone} text={step.step} />
-            )}
-          </div>
-
-          {(step.stepIngredients?.length ?? 0) > 0 && (
-            <StepIngredientsRow
+        {(step.stepIngredients?.length ?? 0) > 0 && (
+          <div className={done ? "opacity-50" : undefined}>
+            <StepIngredientsLine
               ingredients={ingredients}
               refs={step.stepIngredients ?? []}
               systemUsed={systemUsed}
               units={units}
             />
-          )}
+          </div>
+        )}
 
-          {stepImages.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {stepImages.map((img, imgIndex) => (
-                <button
-                  // The same picture can sit here twice (uploads are named by content hash), so
-                  // only its place tells the two apart; the list keeps its stored order.
-                  // eslint-disable-next-line @eslint-react/no-array-index-key
-                  key={imgIndex}
-                  className={`group/img ring-border focus:ring-accent relative h-16 w-16 overflow-hidden rounded-lg shadow-sm ring-1 transition-all duration-200 focus:ring-2 focus:outline-none md:h-20 md:w-20 ${
-                    interactive && isDone
-                      ? "opacity-50 grayscale"
-                      : "hover:ring-accent hover:scale-105 hover:shadow-md"
-                  }`}
-                  type="button"
-                  onClick={(e) =>
-                    onOpenLightbox(
-                      stepImages.map((si, imageIndex) => ({
-                        src: si.image,
-                        alt: `Step ${stepNumber} image ${imageIndex + 1}`,
-                      })),
-                      imgIndex,
-                      e
-                    )
-                  }
-                >
-                  <Image
-                    fill
-                    alt={`Step ${stepNumber} image ${imgIndex + 1}`}
-                    className="object-cover"
-                    src={addBasePath(img.image)}
-                  />
-                  <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        {stepImages.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {stepImages.map((img, imgIndex) => (
+              <button
+                // The same picture can sit here twice (uploads are named by content hash), so
+                // only its place tells the two apart; the list keeps its stored order.
+                // eslint-disable-next-line @eslint-react/no-array-index-key
+                key={imgIndex}
+                className={`group/img ring-border focus:ring-accent relative h-16 w-16 overflow-hidden rounded-lg shadow-sm ring-1 transition-all duration-200 focus:ring-2 focus:outline-none md:h-20 md:w-20 ${
+                  done
+                    ? "opacity-50 grayscale"
+                    : "hover:ring-accent hover:scale-105 hover:shadow-md"
+                }`}
+                type="button"
+                onClick={(e) =>
+                  onOpenLightbox(
+                    stepImages.map((si, imageIndex) => ({
+                      src: si.image,
+                      alt: `Step ${stepNumber} image ${imageIndex + 1}`,
+                    })),
+                    imgIndex,
+                    e
+                  )
+                }
+              >
+                <Image
+                  fill
+                  alt={`Step ${stepNumber} image ${imgIndex + 1}`}
+                  className="object-cover"
+                  src={addBasePath(img.image)}
+                />
+                <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </li>
   );

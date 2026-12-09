@@ -60,6 +60,7 @@
     "showMore": "Zobrazit více",
     "showLess": "Zobrazit méně",
     "steps": "Kroky",
+    "stepIngredients": "{count, plural, one {# surovina} few {# suroviny} many {# suroviny} other {# surovin}}",
     "notes": "Poznámky",
     "addToGroceries": "Přidat na nákupní seznam",
     "ratingPrompt": "Jak vám recept chutnal?",

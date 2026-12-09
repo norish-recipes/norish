@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
@@ -28,6 +28,8 @@ vi.mock("@/hooks/use-unit-formatter", () => ({
 }));
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
+  useTranslations: () => (key: string, values?: { count?: number }) =>
+    values?.count === undefined ? key : `${key}: ${values.count}`,
 }));
 
 const LINES = [
@@ -35,6 +37,17 @@ const LINES = [
   { ingredientName: "salt", amount: null, unit: null, systemUsed: "metric", order: 1 },
   { ingredientName: "flour", amount: 300, unit: "g", systemUsed: "metric", order: 2 },
 ];
+
+/** The opened lines' text, after a tap on the step's line. */
+function openedLines(): string[] {
+  fireEvent.click(screen.getByRole("button", { expanded: false }));
+
+  return screen
+    .getAllByRole("listitem")
+    .flatMap((item) =>
+      item.closest("[data-testid='step-ingredients']") ? [item.textContent ?? ""] : []
+    );
+}
 
 function renderSteps(
   steps: React.ComponentProps<typeof ReadonlyStepsList>["steps"],
@@ -55,7 +68,7 @@ describe("Step Ingredients under steps", () => {
     ]);
 
     // 0.5 × 50 ml, derived at display time — never stored.
-    expect(screen.getByText("25 ml water")).toBeInTheDocument();
+    expect(openedLines()).toEqual(["25 ml water"]);
   });
 
   it("shows the name only for a line with no amount", () => {
@@ -68,7 +81,7 @@ describe("Step Ingredients under steps", () => {
       },
     ]);
 
-    expect(screen.getByText("salt")).toBeInTheDocument();
+    expect(openedLines()).toEqual(["salt"]);
   });
 
   it("lists every line an aggregate step references, in reference order", () => {
@@ -84,12 +97,7 @@ describe("Step Ingredients under steps", () => {
       },
     ]);
 
-    const items = screen.getAllByRole("listitem").filter((item) => item.closest("ul") !== null);
-    const labels = items.map((item) => item.textContent);
-
-    expect(labels).toContain("300 g flour");
-    expect(labels).toContain("25 ml water");
-    expect(labels.indexOf("300 g flour")).toBeLessThan(labels.indexOf("25 ml water"));
+    expect(openedLines()).toEqual(["300 g flour", "25 ml water"]);
   });
 
   it("renders nothing extra for a step without references", () => {
@@ -110,7 +118,7 @@ describe("Step Ingredients under steps", () => {
     ];
     const { rerender } = renderSteps(steps);
 
-    expect(screen.getByText("25 ml water")).toBeInTheDocument();
+    expect(openedLines()).toEqual(["25 ml water"]);
 
     rerender(
       <ReadonlyStepsList
@@ -120,6 +128,59 @@ describe("Step Ingredients under steps", () => {
       />
     );
 
-    expect(screen.getByText("40 ml water")).toBeInTheDocument();
+    expect(screen.getByTestId("step-ingredients")).toHaveTextContent("40 ml water");
+  });
+
+  it("names up to three on one line, says how many more, and opens to every line", () => {
+    const lines = ["water", "salt", "flour", "yeast", "oil"].map((ingredientName, order) => ({
+      ingredientName,
+      amount: null,
+      unit: null,
+      systemUsed: "metric",
+      order,
+    }));
+
+    renderSteps(
+      [
+        {
+          step: "Mix everything.",
+          systemUsed: "metric",
+          order: 0,
+          stepIngredients: lines.map((line) => ({
+            ingredientOrder: line.order,
+            share: 1,
+            order: line.order,
+          })),
+        },
+      ],
+      lines
+    );
+
+    expect(screen.getByText("water, salt, flour")).toBeInTheDocument();
+    expect(screen.getByText("+2")).toBeInTheDocument();
+    expect(openedLines()).toEqual(["water", "salt", "flour", "yeast", "oil"]);
+    expect(screen.getByRole("button", { expanded: true })).toHaveTextContent("stepIngredients: 5");
+  });
+
+  it("opens the line without marking the step done", () => {
+    render(
+      <ReadonlyStepsList
+        interactive
+        ingredients={LINES}
+        steps={[
+          {
+            step: "Add half the water.",
+            systemUsed: "metric",
+            order: 0,
+            stepIngredients: [{ ingredientOrder: 0, share: 0.5, order: 0 }],
+          },
+        ]}
+        systemUsed="metric"
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { expanded: false }));
+
+    expect(screen.getByRole("button", { pressed: false })).toBeInTheDocument();
   });
 });

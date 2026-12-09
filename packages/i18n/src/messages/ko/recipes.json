@@ -60,6 +60,7 @@
     "showMore": "더 보기",
     "showLess": "간략히 보기",
     "steps": "단계",
+    "stepIngredients": "{count, plural, other {재료 #개}}",
     "notes": "메모",
     "addToGroceries": "장보기에 추가",
     "ratingPrompt": "이 레시피에 대해 어떻게 생각하시나요?",

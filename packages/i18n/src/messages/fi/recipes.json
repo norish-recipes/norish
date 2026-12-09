@@ -60,6 +60,7 @@
     "showMore": "Näytä lisää",
     "showLess": "Näytä vähemmän",
     "steps": "Työvaiheet",
+    "stepIngredients": "{count, plural, one {# ainesosa} other {# ainesosaa}}",
     "notes": "Muistiinpanot",
     "addToGroceries": "Lisää ostoslistalle",
     "ratingPrompt": "Mitä pidit tästä reseptistä?",

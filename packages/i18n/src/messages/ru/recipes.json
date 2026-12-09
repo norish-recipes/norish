@@ -60,6 +60,7 @@
     "showMore": "Показать больше",
     "showLess": "Показать меньше",
     "steps": "Шаги",
+    "stepIngredients": "{count, plural, one {# ингредиент} few {# ингредиента} many {# ингредиентов} other {# ингредиента}}",
     "notes": "Заметки",
     "addToGroceries": "Добавить в список покупок",
     "ratingPrompt": "Что вы думаете об этом рецепте?",

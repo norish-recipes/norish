@@ -60,6 +60,7 @@
     "showMore": "Показати більше",
     "showLess": "Показати менше",
     "steps": "Кроки",
+    "stepIngredients": "{count, plural, one {# інгредієнт} few {# інгредієнти} many {# інгредієнтів} other {# інгредієнта}}",
     "notes": "Нотатки",
     "addToGroceries": "Додати до покупок",
     "ratingPrompt": "Як вам цей рецепт?",

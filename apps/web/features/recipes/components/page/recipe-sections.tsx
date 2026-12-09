@@ -36,7 +36,7 @@ export function RecipeSection({ name, kind }: { name: RecipeSectionName; kind: D
     case "ingredients":
       return <PageIngredientsCard kind={kind} />;
     case "steps":
-      return <PageStepsCard kind={kind} />;
+      return <PageStepsCard />;
     case "notes":
       return <NotesCard />;
     case "rating":
@@ -84,13 +84,13 @@ function PageIngredientsCard({ kind }: { kind: DeviceKind }) {
   );
 }
 
-function PageStepsCard({ kind }: { kind: DeviceKind }) {
+function PageStepsCard() {
   const recipe = useLoadedPageRecipe();
 
   if (!recipe.steps?.length) return null;
 
   return (
-    <StepsCard kind={kind}>
+    <StepsCard>
       <StepsList />
     </StepsCard>
   );

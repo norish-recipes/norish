@@ -60,6 +60,7 @@
     "showMore": "Mostrar más",
     "showLess": "Mostrar menos",
     "steps": "Pasos",
+    "stepIngredients": "{count, plural, one {# ingrediente} other {# ingredientes}}",
     "notes": "Notas",
     "addToGroceries": "Añadir a la lista de la compra",
     "ratingPrompt": "¿Qué te ha parecido esta receta?",

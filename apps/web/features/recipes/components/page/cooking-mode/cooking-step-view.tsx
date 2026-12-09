@@ -2,8 +2,8 @@
 
 import type { Transition } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { StepIngredientsRow } from "@/features/recipes/components/read-only";
 import { SmartInstruction } from "@/features/recipes/components/read-only/smart-instruction";
+import { StepIngredientsLine } from "@/features/recipes/components/read-only/step-ingredients-line";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { BookOpenIcon } from "@heroicons/react/20/solid";
 import { Chip, ScrollShadow, Surface } from "@heroui/react";
@@ -269,7 +269,7 @@ export function CookingStepView({
                     </div>
 
                     {step.stepIngredients.length > 0 && (
-                      <StepIngredientsRow
+                      <StepIngredientsLine
                         ingredients={displayIngredients}
                         refs={step.stepIngredients}
                         systemUsed={recipe.systemUsed}

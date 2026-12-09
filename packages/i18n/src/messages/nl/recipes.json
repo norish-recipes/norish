@@ -60,6 +60,7 @@
     "showMore": "Meer tonen",
     "showLess": "Minder tonen",
     "steps": "Stappen",
+    "stepIngredients": "{count, plural, one {# ingrediënt} other {# ingrediënten}}",
     "notes": "Notities",
     "addToGroceries": "Toevoegen aan boodschappen",
     "ratingPrompt": "Wat vond je van dit recept?",

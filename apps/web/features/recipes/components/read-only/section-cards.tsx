@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
 
 import { ReadonlyRecipeNotes } from "./readonly-recipe-sections";
+import { SectionFrame } from "./section-frame";
 
 /** The ingredients card's frame, for the page and a share link; the caller brings the controls and the list. */
 export function IngredientsCard({
@@ -47,27 +48,10 @@ export function IngredientsCard({
 }
 
 /** The steps card's frame, for the page and a share link; the caller brings the list. */
-export function StepsCard({ kind, children }: { kind: DeviceKind; children: ReactNode }) {
+export function StepsCard({ children }: { children: ReactNode }) {
   const t = useTranslations("recipes.detail");
 
-  return (
-    <Card className="rounded-2xl">
-      {kind === "desktop" ? (
-        <>
-          <Card.Header className="flex-row items-center justify-between px-6 pt-6 text-left">
-            <h2 className="text-lg font-semibold">{t("steps")}</h2>
-          </Card.Header>
-          <Card.Content className="px-3 pt-2 pb-4 text-left">{children}</Card.Content>
-        </>
-      ) : (
-        <Card.Content className="space-y-4 p-5 text-left">
-          <h2 className="text-lg font-semibold">{t("steps")}</h2>
-          {/* The step numbers line up with the heading. */}
-          <div className="-mx-3">{children}</div>
-        </Card.Content>
-      )}
-    </Card>
-  );
+  return <SectionFrame title={t("steps")}>{children}</SectionFrame>;
 }
 
 /** The notes card, for the page and a share link. */
@@ -75,13 +59,10 @@ export function NotesTextCard({ notes }: { notes: string }) {
   const t = useTranslations("recipes.detail");
 
   return (
-    <Card className="rounded-2xl">
-      <Card.Header className="flex-row items-center justify-between px-6 pt-6 text-left">
-        <h2 className="text-lg font-semibold">{t("notes")}</h2>
-      </Card.Header>
-      <Card.Content className="p-6 pt-0">
+    <SectionFrame title={t("notes")}>
+      <div className="text-base leading-relaxed">
         <ReadonlyRecipeNotes notes={notes} />
-      </Card.Content>
-    </Card>
+      </div>
+    </SectionFrame>
   );
 }

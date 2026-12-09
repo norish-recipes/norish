@@ -60,6 +60,7 @@
     "showMore": "Visa mer",
     "showLess": "Visa mindre",
     "steps": "Steg",
+    "stepIngredients": "{count, plural, one {# ingrediens} other {# ingredienser}}",
     "notes": "Anteckningar",
     "addToGroceries": "Lägg till i inköpslistan",
     "ratingPrompt": "Vad tyckte du om det här receptet?",
