@@ -188,7 +188,8 @@ export function CookingStepView({
   return (
     <div
       ref={containerRef}
-      className="@container relative h-full w-full touch-pan-y overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_12%,black_88%,transparent)]"
+      data-testid="cooking-step-track"
+      className="@container relative h-full w-full touch-pan-y overflow-clip [mask-image:linear-gradient(to_bottom,transparent,black_12%,black_88%,transparent)]"
       onWheel={handleWheel}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
@@ -232,9 +233,8 @@ export function CookingStepView({
                 transition={
                   prefersReducedMotion || !enableTransitions ? { duration: 0 } : PAGE_TRANSITION
                 }
-                className={`mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-5 md:px-8 ${
-                  isCenter ? "pointer-events-auto" : "pointer-events-none"
-                }`}
+                className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-5 md:px-8"
+                inert={!isCenter}
               >
                 <ScrollShadow
                   size={64}

@@ -86,6 +86,17 @@ describe("CookingStepView Step Ingredients", () => {
   });
 });
 
+describe("CookingStepView focus", () => {
+  it("keeps the steps around the active one out of reach", () => {
+    renderStep(1);
+
+    expect(screen.getByText("Boil the water.").closest("[inert]")).not.toBeNull();
+    expect(screen.getByText("Serve at once.").closest("[inert]")).not.toBeNull();
+    expect(screen.getByText("Add half the water.").closest("[inert]")).toBeNull();
+    expect(screen.getByTestId("cooking-step-track")).toHaveClass("overflow-clip");
+  });
+});
+
 describe("CookingStepView discrete scroll layout", () => {
   it("renders only the visible window of steps", () => {
     renderStep(1);

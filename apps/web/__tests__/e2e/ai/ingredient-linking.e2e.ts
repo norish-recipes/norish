@@ -196,13 +196,22 @@ test("cooking mode presents the active step's ingredients with resolved amounts"
   await expect(page.getByRole("dialog").getByTestId("step-ingredients").first()).toBeVisible({
     timeout: 15_000,
   });
-  // Not a click: Playwright scrolls the cook mode's overflow-hidden step track, moving the next step over it.
-  await page
-    .getByRole("dialog")
+  const dialog = page.getByRole("dialog");
+  const trackScroll = () =>
+    dialog.getByTestId("cooking-step-track").evaluate((track) => track.scrollTop);
+
+  // Tab from the active step stays out of the next step and never shifts the track.
+  await dialog.getByTestId("step-ingredients").first().getByRole("button").focus();
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByTestId("step-ingredients").nth(1).getByRole("button")).not.toBeFocused();
+  expect(await trackScroll()).toBe(0);
+
+  await dialog
     .getByTestId("step-ingredients")
     .first()
     .locator("button[aria-expanded=false]")
-    .dispatchEvent("click");
+    .click();
+  expect(await trackScroll()).toBe(0);
   await expect(page.getByRole("dialog").getByText("5 grams salt").first()).toBeVisible({
     timeout: 15_000,
   });
