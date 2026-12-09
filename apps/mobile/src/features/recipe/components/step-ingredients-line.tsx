@@ -1,13 +1,16 @@
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
-import { IngredientIcon, IngredientIconSlots } from "@/components/ingredient-icon";
+import {
+  IngredientIcon,
+  IngredientIconSlots,
+  IngredientIconStack,
+} from "@/components/ingredient-icon";
 import { plainText } from "@/lib/plain-text";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
 import type { StepIngredientRefLike } from "@norish/shared/lib/step-ingredients";
-import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import {
   collapsedStepIngredients,
   nameAndNote,
@@ -41,7 +44,6 @@ export function StepIngredientsLine({
   const { mode } = useAmountDisplayPreference();
   const { formatUnitOnly } = useUnitFormatter(intl.locale);
   const iconOf = usePageIconOf();
-  const { showIngredientIcons } = useHiddenItemVisibility();
   const [muted] = useThemeColor(["muted"] as const);
   const [open, setOpen] = useState(false);
   const resolved = resolveStepIngredients(
@@ -94,18 +96,7 @@ export function StepIngredientsLine({
             <Text className={`text-foreground font-semibold ${text}`}>{count}</Text>
           ) : (
             <>
-              <View className="flex-row">
-                {shown
-                  .filter((item) => item.named && showIngredientIcons)
-                  .map((item, index) => (
-                    <View
-                      key={item.ingredientOrder}
-                      className={`bg-surface border-surface rounded-full border-2 ${index > 0 ? "-ml-1.5" : ""}`}
-                    >
-                      <IngredientIcon icon={item.icon} ingredientId={item.foodId} size={iconSize} />
-                    </View>
-                  ))}
-              </View>
+              <IngredientIconStack items={shown.filter((item) => item.named)} size={iconSize} />
               <Text className={`text-muted min-w-0 shrink ${text}`} numberOfLines={1}>
                 {shown.length > 0
                   ? shown.map((item) => plainText(nameAndNote(item.name).name)).join(", ")

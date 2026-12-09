@@ -20,13 +20,17 @@ export function ClampedText({
 
   return (
     <View className={`gap-1 ${centred ? "items-center" : "items-start"}`}>
+      {/* iOS reports only the shown lines of a clamped text, so an unclamped hidden copy counts them. */}
       <Text
-        className={className}
-        numberOfLines={open ? undefined : lines}
-        onTextLayout={(event) => {
-          if (!open) setClamped(event.nativeEvent.lines.length > lines);
-        }}
+        accessibilityElementsHidden
+        className={`absolute inset-x-0 top-0 opacity-0 ${className}`}
+        importantForAccessibility="no-hide-descendants"
+        style={{ pointerEvents: "none" }}
+        onTextLayout={(event) => setClamped(event.nativeEvent.lines.length > lines)}
       >
+        {text}
+      </Text>
+      <Text className={className} numberOfLines={open ? undefined : lines}>
         {text}
       </Text>
       {clamped || open ? (

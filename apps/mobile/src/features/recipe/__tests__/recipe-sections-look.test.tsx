@@ -26,6 +26,8 @@ vi.mock("@/components/stepper", () => ({ Stepper: () => null }));
 vi.mock("@/components/ingredient-icon", () => ({
   IngredientIcon: () => <i data-testid="icon" />,
   IngredientIconSlots: host,
+  IngredientIconStack: ({ items }: { items: unknown[] }) =>
+    items.map((_, i) => <i key={i} data-testid="icon" />),
 }));
 vi.mock("heroui-native", () => ({ Skeleton: host, useThemeColor: (names: string[]) => names }));
 vi.mock("react-intl", () => ({
@@ -36,9 +38,6 @@ vi.mock("react-intl", () => ({
     formatList: (items: string[]) => items.join(", "),
     formatNumber: String,
   }),
-}));
-vi.mock("@norish/shared-react/reader", () => ({
-  useHiddenItemVisibility: () => ({ showIngredientIcons: true }),
 }));
 vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/shared-react/recipes")>()),

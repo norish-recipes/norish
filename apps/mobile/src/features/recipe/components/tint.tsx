@@ -22,7 +22,10 @@ export function SectionCard({
   testID?: string;
 }) {
   return (
-    <View className="bg-surface rounded-3xl px-[18px] pt-2 pb-4" testID={testID}>
+    <View
+      className={`bg-surface rounded-3xl px-[18px] pt-2 ${children ? "pb-4" : "pb-2"}`}
+      testID={testID}
+    >
       {title || right ? (
         <View className="min-h-[52px] flex-row flex-wrap items-center justify-between gap-2">
           {typeof title === "string" ? (

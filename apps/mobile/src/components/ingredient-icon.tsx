@@ -27,31 +27,35 @@ export function IngredientIconSlots({
 }
 
 /** A food's icon, or the `icon` address its row already has; where it has none, an empty slot of
- * its size if its list has icons, else nothing. */
+ * its size if its list has icons, else nothing. `className` styles the icon's own view. */
 export function IngredientIcon({
   ingredientId,
   icon,
   size = 28,
+  className,
 }: {
   ingredientId: string | null | undefined;
   icon?: string | null;
   size?: number;
+  className?: string;
 }) {
   const { showIngredientIcons } = useHiddenItemVisibility();
 
   if (!showIngredientIcons) return null;
 
-  return <Icon icon={icon} ingredientId={ingredientId ?? ""} size={size} />;
+  return <Icon className={className} icon={icon} ingredientId={ingredientId ?? ""} size={size} />;
 }
 
 function Icon({
   ingredientId,
   icon,
   size,
+  className,
 }: {
   ingredientId: string;
   icon: string | null | undefined;
   size: number;
+  className?: string;
 }) {
   const read = useIngredientIconAddress(ingredientId);
   const address = icon === undefined ? read : icon;
@@ -62,7 +66,7 @@ function Icon({
   // The slot is a view of its own that never collapses: a picture arriving or leaving beside its
   // siblings otherwise unmounts out of order and Fabric asserts on the child index.
   return (
-    <View collapsable={false} style={{ width: size, height: size }}>
+    <View className={className} collapsable={false} style={{ width: size, height: size }}>
       {address ? (
         <ServerImage
           accessibilityElementsHidden
@@ -72,5 +76,36 @@ function Icon({
         />
       ) : null}
     </View>
+  );
+}
+
+/** Food icons overlapping in a row; nothing when none of them has one, so no gap is left. */
+export function IngredientIconStack({
+  items,
+  size,
+}: {
+  items: { ingredientOrder: number; foodId: string | null; icon: string | null | undefined }[];
+  size: number;
+}) {
+  const { showIngredientIcons } = useHiddenItemVisibility();
+  const hasIcon = useListHasIcon(items.map((item) => item.foodId));
+
+  if (!showIngredientIcons || !(hasIcon || items.some((item) => Boolean(item.icon)))) return null;
+
+  // No slots inside: a food without an icon leaves no hole in the stack.
+  return (
+    <IngredientIconSlots rows={[]}>
+      <View className="flex-row pl-1.5">
+        {items.map((item) => (
+          <IngredientIcon
+            key={item.ingredientOrder}
+            className="bg-surface border-surface -ml-1.5 rounded-full border-2"
+            icon={item.icon}
+            ingredientId={item.foodId}
+            size={size}
+          />
+        ))}
+      </View>
+    </IngredientIconSlots>
   );
 }
