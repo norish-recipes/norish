@@ -5,6 +5,7 @@ import { ActionSheetIOS, Pressable, Text, useWindowDimensions, View } from "reac
 import { Ionicons } from "@/components/icon";
 import { TimerRing } from "@/components/timer-ring";
 import { mediumImpact } from "@/lib/haptics";
+import { PILL_TEXT_SCALE } from "@/lib/text-scale";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
@@ -131,6 +132,8 @@ export function TimerChip({
   const faceRef = useRef<ComponentRef<typeof View>>(null);
   // A text size change re-lays the text natively; reading it re-renders the chip to re-measure.
   const { fontScale } = useWindowDimensions();
+  // The label stops at the pill scale; the chip grows with it rather than clip it.
+  const scale = Math.min(Math.max(fontScale, 1), PILL_TEXT_SCALE);
 
   // A view inside Text gets no onLayout, and Text places it after the commit: measured a frame later.
   useEffect(() => {
@@ -153,7 +156,7 @@ export function TimerChip({
       ref={faceRef}
       className={`flex-row items-center gap-1.5 rounded-full pr-2.5 pl-2 ${done ? "bg-accent" : "bg-default"}`}
       style={[
-        { height, transform: [{ translateY: shift }] },
+        { height: height * scale, transform: [{ translateY: shift * scale }] },
         !done && tint ? { backgroundColor: tint.soft } : null,
       ]}
     >
@@ -173,6 +176,7 @@ export function TimerChip({
       )}
       <Text
         className={`${text} font-medium ${done ? "text-accent-foreground" : timer?.status === "paused" ? "text-muted" : "text-foreground"}`}
+        maxFontSizeMultiplier={PILL_TEXT_SCALE}
         style={timer && !done ? { fontVariant: ["tabular-nums"] } : undefined}
       >
         {!timer
