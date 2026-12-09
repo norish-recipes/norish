@@ -24,7 +24,10 @@ vi.mock("@/hooks/use-card-actions", () => ({ useCardActions: () => ({}) }));
 vi.mock("@/lib/haptics", () => ({ lightImpact: () => {} }));
 vi.mock("@/lib/motion/fade-to", () => ({ useFadeTo: () => ({}) }));
 vi.mock("expo-router", () => ({ useRouter: () => ({}) }));
-vi.mock("heroui-native", () => ({ Button: Object.assign(host, { Label: host }), useThemeColor: (names: string[]) => names }));
+vi.mock("heroui-native", () => ({
+  Button: Object.assign(host, { Label: host }),
+  useThemeColor: (names: string[]) => names,
+}));
 vi.mock("react-intl", () => ({
   useIntl: () => ({ locale: "en", formatMessage: ({ id }: { id: string }) => id }),
 }));
