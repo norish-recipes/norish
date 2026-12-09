@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Each section matches its picked direction on desktop and phone. The look changes and the content stays the same.
 - [x] Cook mode follows: `cooking-ingredients-view.tsx` uses the picked ingredient rows, and `cooking-step-view.tsx` lists each step's Step Ingredients as the page does.
@@ -26,4 +26,11 @@
   - ADR-0023 still says the cards are tinted (for ticket 09's docs).
   - An ingredient's comma note ("green onions, divided") is not a parenthetical, so it stays on the name line; the canvas splits it.
   - Recipes created twice with the same source URL return an id that `recipes.get` does not find. Seen while seeding the screenshots; not investigated.
-
+- Review (Neon: Standards low, Spec medium, then Spec medium on the fix range), range 673e3bfe0..770166ae5. Fixed (ea8695cb4..809f13202, beaa192f4..770166ae5):
+  - Cook mode: steps other than the active one are `inert` and the track is `overflow-clip`, so the E2E spec clicks for real again (the `dispatchEvent` note above no longer holds).
+  - Split bar: widths follow weight alone, a 0 g macro draws no segment, and the labels sit in their own wrapping row with a colour dot (a departure from the canvas, where each label starts at its segment).
+  - Nutrition with zero macros and no calories draws nothing. A lone prep or cook time keeps its label.
+  - `nameAndNote` splits only one balanced parenthetical at the very end, after a space ("egg(s)" stays whole; full-width brackets need no space). Blank linked names are skipped and "+N" counts every row the expanded list draws.
+  - Show more carries `aria-expanded`. The desktop description is not clamped (the canvas draws a plain paragraph); the phone keeps four lines.
+  - Standards: step numeral on `text-3xl`, comments cut to two lines, one nutrition skeleton, skeletons draw the real ingredients and steps frames (`section-frame.tsx`).
+- Checked and left: desktop categories are plain text, as the canvas Main board draws them. Rejected: the split bar's inline `flex` (the width is data); renaming the `*Card` components (the glossary calls the desktop drawing of a section a card). For ticket 09: CONTEXT.md still says the Glance Bar leads "on a phone", and it now shows on desktop too. Asked: none.
