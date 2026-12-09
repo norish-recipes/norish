@@ -48,7 +48,7 @@ function ArrangeRow({
           />
         </View>
         <Text
-          className={`text-foreground flex-1 text-[16px] ${dim}`}
+          className={`text-foreground flex-1 text-base ${dim}`}
           maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
           numberOfLines={2}
         >
