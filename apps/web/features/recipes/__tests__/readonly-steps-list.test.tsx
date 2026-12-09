@@ -212,6 +212,21 @@ describe("Step Ingredients under steps", () => {
 });
 
 describe("Steps", () => {
+  it("starts the line with the names when no food shows an icon", () => {
+    renderSteps([
+      {
+        step: "Add the water.",
+        systemUsed: "metric",
+        order: 0,
+        stepIngredients: [{ ingredientOrder: 0, share: 1, order: 0 }],
+      },
+    ]);
+
+    expect(screen.getByRole("button", { expanded: false }).firstElementChild).toHaveTextContent(
+      "water"
+    );
+  });
+
   it("draws no separator between steps", () => {
     renderSteps([
       { step: "Boil the water.", systemUsed: "metric", order: 0 },

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { IngredientIcon } from "@/components/ingredients/ingredient-icon";
 import { useUnitFormatter } from "@/hooks/use-unit-formatter";
 import { ChevronDownIcon } from "@heroicons/react/16/solid";
@@ -8,7 +8,8 @@ import { useLocale, useTranslations } from "next-intl";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { StepIngredientRefLike } from "@norish/shared/lib/step-ingredients";
-import { useDevicePreference } from "@norish/shared-react/reader";
+import { useListHasIcon } from "@norish/shared-react/ingredients";
+import { useDevicePreference, useHiddenItemVisibility } from "@norish/shared-react/reader";
 import {
   collapsedStepIngredients,
   nameAndNote,
@@ -42,6 +43,50 @@ type StepIngredientsLineContentProps = Omit<StepIngredientsLineProps, "units"> &
   formatUnitOnly: (unit: string | null | undefined, amount?: number | null | undefined) => string;
 };
 
+type StepItem = ReturnType<typeof stepIngredientItems>[number];
+
+/** The collapsed line's stacked icons; nothing at all when no food shows one, so the names start
+ * at the line's edge. */
+function IconStack({ items }: { items: StepItem[] }) {
+  const named = items.filter((item) => item.named);
+  const stated = named.some((item) => item.line.icon);
+  const ids = named.flatMap((item) =>
+    item.line.icon === undefined && item.line.ingredientId ? [item.line.ingredientId] : []
+  );
+
+  if (!stated && ids.length === 0) return null;
+
+  return <ReadIconStack ids={ids} items={named} stated={stated} />;
+}
+
+function ReadIconStack({
+  ids,
+  items,
+  stated,
+}: {
+  ids: string[];
+  items: StepItem[];
+  stated: boolean;
+}) {
+  const read = useListHasIcon(ids);
+
+  if (!stated && !read) return null;
+
+  return (
+    <span aria-hidden className="flex shrink-0">
+      {items.map((item) => (
+        <IngredientIcon
+          key={item.ingredientOrder}
+          className="bg-surface ring-surface -ms-1.5 rounded-full ring-2 first:ms-0"
+          ingredientId={item.line.ingredientId}
+          size="chip"
+          src={item.line.icon}
+        />
+      ))}
+    </span>
+  );
+}
+
 /**
  * A step's Step Ingredients as one muted line under it: their icons stacked and up to three
  * names, with "+N" for the rest. It opens in place to every line with its derived amount.
@@ -56,6 +101,8 @@ function StepIngredientsLineContent({
   const { mode } = useAmountDisplayPreference();
   const [open, setOpen] = useState(false);
   const resolved = stepIngredientItems(refs, ingredients, systemUsed);
+  const { shown, more } = collapsedStepIngredients(resolved);
+  const { showIngredientIcons } = useHiddenItemVisibility();
 
   if (resolved.length === 0) return null;
 
@@ -68,7 +115,6 @@ function StepIngredientsLineContent({
         src={item.line.icon}
       />
     ) : null;
-  const { shown, more } = collapsedStepIngredients(resolved);
 
   return (
     <div className="@container text-sm" data-testid="step-ingredients">
@@ -88,17 +134,7 @@ function StepIngredientsLineContent({
           </span>
         ) : (
           <>
-            <span aria-hidden className="flex shrink-0">
-              {shown.map((item) => (
-                <Fragment key={item.ingredientOrder}>
-                  {icon(
-                    item,
-                    "chip",
-                    "bg-surface ring-surface -ms-1.5 rounded-full ring-2 first:ms-0"
-                  )}
-                </Fragment>
-              ))}
-            </span>
+            {showIngredientIcons && <IconStack items={shown} />}
             <span className="min-w-0 truncate">
               {shown.length > 0
                 ? shown.map((item) => nameAndNote(item.name).name).join(", ")
