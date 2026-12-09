@@ -9,7 +9,6 @@ import { withOrigin } from "@/lib/back-destination";
 import { Button, Chip } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import { usePageRecipe, useRecipeCookbooksQuery } from "@norish/shared-react/recipes";
 
 /**
@@ -28,11 +27,10 @@ import { usePageRecipe, useRecipeCookbooksQuery } from "@norish/shared-react/rec
 export default function CookbooksCard() {
   const recipe = usePageRecipe();
   const t = useTranslations("recipes.cookbooks");
-  const { showCookbooks } = useHiddenItemVisibility();
   const [panelOpen, setPanelOpen] = useState(false);
-  const { cookbooks } = useRecipeCookbooksQuery(showCookbooks && recipe ? recipe.id : null);
+  const { cookbooks } = useRecipeCookbooksQuery(recipe ? recipe.id : null);
 
-  if (!recipe || !showCookbooks || cookbooks.length === 0) return null;
+  if (!recipe || cookbooks.length === 0) return null;
 
   return (
     <>

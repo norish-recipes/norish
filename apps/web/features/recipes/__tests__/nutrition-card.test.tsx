@@ -12,7 +12,6 @@ import { onRecipePage } from "./recipe-page";
 const mocks = vi.hoisted(() => ({
   hasData: false,
   state: "idle" as "idle" | "queued" | "processing" | "succeeded" | "failed",
-  hidden: [] as string[],
   workedOut: null as WorkedOutNutrition | null,
   loading: false,
   shown: null as unknown,
@@ -43,14 +42,9 @@ vi.mock("@norish/shared-react/trpc", async () =>
 );
 
 vi.mock("@norish/shared-react/reader", async () =>
-  (await import("@/__tests__/helpers/reader-mock")).mockDevicePreferences(
-    () => ({
-      hiddenItems: mocks.hidden,
-    }),
-    {
-      reader: () => ({ user: { id: "owner-1" } }),
-    }
-  )
+  (await import("@/__tests__/helpers/reader-mock")).mockDevicePreferences(() => ({}), {
+    reader: () => ({ user: { id: "owner-1" } }),
+  })
 );
 
 /** The card on a page showing a recipe with no nutrition of its own. */
@@ -136,7 +130,6 @@ describe("NutritionCard", () => {
     mocks.hasData = false;
     mocks.panel = null;
     mocks.state = "idle";
-    mocks.hidden = [];
     mocks.workedOut = null;
     mocks.loading = false;
     mocks.shown = null;
@@ -188,24 +181,6 @@ describe("NutritionCard", () => {
     expect(screen.getByRole("heading", { name: "title" })).toBeInTheDocument();
     expect(screen.queryByText("Last run failed")).not.toBeInTheDocument();
     expect(screen.queryByTestId("skeleton")).not.toBeInTheDocument();
-  });
-
-  it("is absent when the reader has hidden Nutrition Information", () => {
-    mocks.hasData = true;
-    mocks.hidden = ["nutrition"];
-
-    const { container } = renderCard();
-
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it("stays absent for a hiding reader even while a run is in flight", () => {
-    mocks.hidden = ["nutrition"];
-    mocks.state = "processing";
-
-    const { container } = renderCard();
-
-    expect(container).toBeEmptyDOMElement();
   });
 
   describe("a total worked out from the lines", () => {

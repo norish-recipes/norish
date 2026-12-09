@@ -34,14 +34,7 @@ export {
   useDevicePreference,
 } from "./use-device-preference";
 export { useArrangeDraft } from "./use-arrange-draft";
-export {
-  draftColumns,
-  moveSection,
-  resetDraftSections,
-  withDraftColumns,
-  withSectionShown,
-  type ArrangeDraft,
-} from "./arrange-draft";
+export type { ArrangeDraft } from "./arrange-draft";
 export {
   useHousehold,
   useHouseholdCacheHelpers,
@@ -115,5 +108,5 @@ export {
   orderedSiteAuthTokens,
   siteAuthTokenForm,
 } from "./token-rules";
-export { arrangedSections, sharedPageSections, withArrangedSections } from "./section-order";
+export { arrangedSections, sharedPageSections } from "./section-order";
 export { useArrangedSections } from "./use-arranged-sections";

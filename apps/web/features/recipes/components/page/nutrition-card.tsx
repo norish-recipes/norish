@@ -11,7 +11,6 @@ import { Chip } from "@heroui/react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { LeftOutReason, WorkedOutNutrition } from "@norish/shared/lib/recipe-nutrition";
-import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import {
   nutritionShown,
   nutritionValues,
@@ -31,24 +30,6 @@ const REASON_KEYS = {
   "no-piece-weight": "reasons.noPieceWeight",
 } as const satisfies Record<LeftOutReason, string>;
 
-/** Whether Nutrition Information has anything to show: stored values, a worked-out total or a
- * run in flight. A reader who hid it sees no section, even mid-run. */
-export function useNutritionSectionVisible(): boolean {
-  const recipe = usePageRecipe();
-  const enrichment = usePageEnrichment();
-  const { showNutrition } = useHiddenItemVisibility();
-  const { nutrition: workedOut, isLoading } = useWorkedOutNutrition(recipe ?? null);
-
-  if (!recipe || !showNutrition) return false;
-
-  return (
-    nutritionValues(recipe, 1).hasData ||
-    workedOut?.perServing != null ||
-    isLoading ||
-    enrichment.isBusy("nutrition-estimation")
-  );
-}
-
 /** Nutrition Information: what the recipe stores wins, else a total worked out from the lines
  * (ADR-0039). Enrichment state lives in the actions menu, never in the card. */
 export default function NutritionCard() {
@@ -57,11 +38,17 @@ export default function NutritionCard() {
   const isEstimatingNutrition = enrichment.isBusy("nutrition-estimation");
   const t = useTranslations("recipes.nutrition");
   const tStatus = useTranslations("common.status");
-  const isVisible = useNutritionSectionVisible();
   const { nutrition: workedOut, isLoading } = useWorkedOutNutrition(recipe ?? null);
   const [portions, setPortions] = useState(1);
+  // Stored values, a worked-out total, or a read or run in flight.
+  const hasSomething =
+    !!recipe &&
+    (nutritionValues(recipe, 1).hasData ||
+      workedOut?.perServing != null ||
+      isLoading ||
+      isEstimatingNutrition);
 
-  if (!recipe || !isVisible) return null;
+  if (!recipe || !hasSomething) return null;
 
   const { stored, shown } = nutritionShown(recipe, workedOut);
 

@@ -33,10 +33,7 @@ const everything = {
   showRatings: true,
   showFavorites: true,
   showConversion: true,
-  showProvenance: true,
   showNutrition: true,
-  showNotes: true,
-  showCookbooks: true,
   showIngredientIcons: true,
 };
 

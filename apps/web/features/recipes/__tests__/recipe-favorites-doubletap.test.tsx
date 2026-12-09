@@ -98,12 +98,10 @@ vi.mock("@/features/recipes/components/media/media-carousel", () => ({
 
 vi.mock("@/features/recipes/components/page/provenance-card", () => ({
   default: () => <div>provenance-card</div>,
-  useProvenanceSectionVisible: () => true,
 }));
 
 vi.mock("@/features/recipes/components/page/nutrition-card", () => ({
   default: () => <div>nutrition-card</div>,
-  useNutritionSectionVisible: () => true,
 }));
 
 vi.mock("@/features/recipes/components/page/notes-card", () => ({

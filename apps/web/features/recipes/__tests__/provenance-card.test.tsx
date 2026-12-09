@@ -12,7 +12,6 @@ type LifecycleState = "idle" | "queued" | "processing" | "succeeded" | "failed";
 
 const mocks = vi.hoisted(() => ({
   state: "idle" as LifecycleState,
-  hidden: [] as string[],
   recipe: {
     id: "recipe-1",
     userId: "owner-1",
@@ -25,14 +24,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@norish/shared-react/reader", async () =>
-  (await import("@/__tests__/helpers/reader-mock")).mockDevicePreferences(
-    () => ({
-      hiddenItems: mocks.hidden,
-    }),
-    {
-      reader: () => ({ user: { id: "owner-1" } }),
-    }
-  )
+  (await import("@/__tests__/helpers/reader-mock")).mockDevicePreferences(() => ({}), {
+    reader: () => ({ user: { id: "owner-1" } }),
+  })
 );
 
 vi.mock("@norish/shared-react/trpc", async () =>
@@ -72,7 +66,6 @@ vi.mock("next-intl", () => ({
 
 beforeEach(() => {
   mocks.state = "idle";
-  mocks.hidden = [];
   mocks.recipe = {
     id: "recipe-1",
     userId: "owner-1",
@@ -236,23 +229,5 @@ describe("Recipe Provenance section", () => {
     renderCard();
 
     expect(screen.getByText("Italia")).toBeInTheDocument();
-  });
-
-  it("is absent when the reader has hidden Recipe Provenance", () => {
-    mocks.hidden = ["provenance"];
-    mocks.recipe.originCountry = "IT";
-
-    const { container } = renderCard();
-
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it("stays absent for a hiding reader even while a run is in flight", () => {
-    mocks.hidden = ["provenance"];
-    mocks.state = "processing";
-
-    const { container } = renderCard();
-
-    expect(container).toBeEmptyDOMElement();
   });
 });

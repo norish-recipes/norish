@@ -6,28 +6,9 @@ import { SectionFrame } from "@/features/recipes/components/read-only/section-fr
 import { Chip, Skeleton } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import { usePageEnrichment, usePageRecipe } from "@norish/shared-react/recipes";
 import { hasSubstantiveProvenance } from "@norish/shared/lib/recipe-enrichment";
 import { countryEndonym } from "@norish/shared/lib/recipe-provenance";
-
-/**
- * Whether the Recipe Provenance section has anything to show: something
- * stored, or a run in flight. Queued and processing both read as "working";
- * a quiet automatic failure simply leaves the section showing whatever is
- * stored. A reader who has hidden Recipe Provenance sees no section at all,
- * even mid-run — hiding is a reading preference, and enrichment keeps
- * storing regardless.
- */
-export function useProvenanceSectionVisible(): boolean {
-  const recipe = usePageRecipe();
-  const enrichment = usePageEnrichment();
-  const { showProvenance } = useHiddenItemVisibility();
-
-  if (!recipe || !showProvenance) return false;
-
-  return hasSubstantiveProvenance(recipe) || enrichment.isBusy("recipe-provenance");
-}
 
 /**
  * Recipe Provenance on the recipe page.
@@ -52,11 +33,10 @@ export default function ProvenanceCard() {
   const enrichment = usePageEnrichment();
   const locale = useLocale();
   const t = useTranslations("recipes.provenance");
-  const isVisible = useProvenanceSectionVisible();
-
   const isInferring = enrichment.isBusy("recipe-provenance");
 
-  if (!recipe || !isVisible) return null;
+  // Something stored, or a run in flight; a quiet failure leaves whatever is stored.
+  if (!recipe || !(hasSubstantiveProvenance(recipe) || isInferring)) return null;
 
   const country = isInferring
     ? null
