@@ -63,7 +63,6 @@
     "stepIngredients": "{count, plural, one {# съставка} other {# съставки}}",
     "notes": "Бележки",
     "addToGroceries": "Добави в продуктите",
-    "ratingPrompt": "Какво мислиш за тази рецепта?",
     "notFound": "Рецептата не е намерена",
     "offline": "Тази рецепта изисква връзка",
     "notFoundMessage": "Тази рецепта не съществува или нямаш права да я преглеждаш.",
@@ -307,8 +306,7 @@
     "decreasePortions": "По-малко порции",
     "increasePortions": "Повече порции",
     "portions": "{count, plural, one {# порция} other {# порции}}",
-    "percentOfReference": "{percent}% от {amount}",
-    "percentOfDailyReference": "{percent}% от дневната референция {amount}"
+    "percentOfReference": "{percent}% от {amount}"
   },
   "measurementSystem": {
     "label": "Мерна система",

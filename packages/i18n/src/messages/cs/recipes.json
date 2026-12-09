@@ -63,7 +63,6 @@
     "stepIngredients": "{count, plural, one {# surovina} few {# suroviny} many {# suroviny} other {# surovin}}",
     "notes": "Poznámky",
     "addToGroceries": "Přidat na nákupní seznam",
-    "ratingPrompt": "Jak vám recept chutnal?",
     "notFound": "Recept nenalezen",
     "offline": "Tento recept vyžaduje připojení",
     "notFoundMessage": "Recept neexistuje nebo k němu nemáte přístup.",
@@ -307,8 +306,7 @@
     "decreasePortions": "Snížit počet porcí",
     "increasePortions": "Zvýšit počet porcí",
     "portions": "{count, plural, one {# porce} few {# porce} many {# porce} other {# porcí}}",
-    "percentOfReference": "{percent} % z {amount}",
-    "percentOfDailyReference": "{percent} % z denního referenčního příjmu {amount}"
+    "percentOfReference": "{percent} % z {amount}"
   },
   "measurementSystem": {
     "label": "Měrná soustava",

@@ -63,7 +63,6 @@
     "stepIngredients": "{count, plural, one {# ингредиент} few {# ингредиента} many {# ингредиентов} other {# ингредиента}}",
     "notes": "Заметки",
     "addToGroceries": "Добавить в список покупок",
-    "ratingPrompt": "Что вы думаете об этом рецепте?",
     "notFound": "Рецепт не найден",
     "offline": "Для этого рецепта нужно подключение",
     "notFoundMessage": "Такого рецепта не существует или у вас нет прав на просмотр.",
@@ -307,8 +306,7 @@
     "decreasePortions": "Меньше порций",
     "increasePortions": "Больше порций",
     "portions": "{count, plural, one {# порция} few {# порции} many {# порций} other {# порции}}",
-    "percentOfReference": "{percent}% от {amount}",
-    "percentOfDailyReference": "{percent}% от суточной нормы {amount}"
+    "percentOfReference": "{percent}% от {amount}"
   },
   "measurementSystem": {
     "label": "Система мер",

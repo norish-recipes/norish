@@ -63,7 +63,6 @@
     "stepIngredients": "{count, plural, one {مكوّن واحد} two {مكوّنان} few {# مكوّنات} many {# مكوّنًا} other {# مكوّن}}",
     "notes": "ملاحظات",
     "addToGroceries": "إضافة إلى المشتريات",
-    "ratingPrompt": "ما رأيك في هذه الوصفة؟",
     "notFound": "الوصفة غير موجودة",
     "offline": "تحتاج هذه الوصفة إلى اتصال",
     "notFoundMessage": "هذه الوصفة غير موجودة أو ليست لديك صلاحية لعرضها.",
@@ -307,8 +306,7 @@
     "decreasePortions": "حصص أقل",
     "increasePortions": "حصص أكثر",
     "portions": "{count, plural, one {# حصة} two {# حصتان} few {# حصص} many {# حصة} other {# حصة}}",
-    "percentOfReference": "{percent}% من {amount}",
-    "percentOfDailyReference": "{percent}% من المرجع اليومي {amount}"
+    "percentOfReference": "{percent}% من {amount}"
   },
   "measurementSystem": {
     "label": "نظام القياس",

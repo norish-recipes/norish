@@ -63,7 +63,6 @@
     "stepIngredients": "{count, plural, one {# ainesosa} other {# ainesosaa}}",
     "notes": "Muistiinpanot",
     "addToGroceries": "Lisää ostoslistalle",
-    "ratingPrompt": "Mitä pidit tästä reseptistä?",
     "notFound": "Reseptiä ei löytynyt",
     "offline": "Tämä resepti tarvitsee yhteyden",
     "notFoundMessage": "Tätä reseptiä ei ole olemassa tai sinulla ei ole oikeutta nähdä sitä.",
@@ -307,8 +306,7 @@
     "decreasePortions": "Vähemmän annoksia",
     "increasePortions": "Enemmän annoksia",
     "portions": "{count, plural, one {# annos} other {# annosta}}",
-    "percentOfReference": "{percent} % määrästä {amount}",
-    "percentOfDailyReference": "{percent} % päiväviitearvosta {amount}"
+    "percentOfReference": "{percent} % määrästä {amount}"
   },
   "measurementSystem": {
     "label": "Mittajärjestelmä",

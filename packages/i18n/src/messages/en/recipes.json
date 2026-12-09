@@ -63,7 +63,6 @@
     "stepIngredients": "{count, plural, one {# ingredient} other {# ingredients}}",
     "notes": "Notes",
     "addToGroceries": "Add to groceries",
-    "ratingPrompt": "What did you think of this recipe?",
     "notFound": "Recipe Not Found",
     "offline": "This recipe needs a connection",
     "notFoundMessage": "This recipe doesn't exist or you don't have permission to view it.",
@@ -307,8 +306,7 @@
     "decreasePortions": "Decrease portions",
     "increasePortions": "Increase portions",
     "portions": "{count, plural, one {# portion} other {# portions}}",
-    "percentOfReference": "{percent}% of {amount}",
-    "percentOfDailyReference": "{percent}% of {amount} daily reference"
+    "percentOfReference": "{percent}% of {amount}"
   },
   "measurementSystem": {
     "label": "Measurement System",

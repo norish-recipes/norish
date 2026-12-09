@@ -63,7 +63,6 @@
     "stepIngredients": "{count, plural, one {# інгредієнт} few {# інгредієнти} many {# інгредієнтів} other {# інгредієнта}}",
     "notes": "Нотатки",
     "addToGroceries": "Додати до покупок",
-    "ratingPrompt": "Як вам цей рецепт?",
     "notFound": "Рецепт не знайдено",
     "offline": "Для цього рецепта потрібне з’єднання",
     "notFoundMessage": "Цього рецепта не існує або у вас немає дозволу на його перегляд.",
@@ -307,8 +306,7 @@
     "decreasePortions": "Менше порцій",
     "increasePortions": "Більше порцій",
     "portions": "{count, plural, one {# порція} few {# порції} many {# порцій} other {# порції}}",
-    "percentOfReference": "{percent}% від {amount}",
-    "percentOfDailyReference": "{percent}% від добової норми {amount}"
+    "percentOfReference": "{percent}% від {amount}"
   },
   "measurementSystem": {
     "label": "Система мір",

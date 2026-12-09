@@ -63,7 +63,6 @@
     "stepIngredients": "{count, plural, other {재료 #개}}",
     "notes": "메모",
     "addToGroceries": "장보기에 추가",
-    "ratingPrompt": "이 레시피에 대해 어떻게 생각하시나요?",
     "notFound": "레시피를 찾을 수 없음",
     "offline": "이 레시피를 보려면 연결이 필요합니다",
     "notFoundMessage": "이 레시피는 존재하지 않거나 볼 수 있는 권한이 없습니다.",
@@ -307,8 +306,7 @@
     "decreasePortions": "인분 줄이기",
     "increasePortions": "인분 늘리기",
     "portions": "{count, plural, other {#인분}}",
-    "percentOfReference": "{amount}의 {percent}%",
-    "percentOfDailyReference": "하루 기준 {amount}의 {percent}%"
+    "percentOfReference": "{amount}의 {percent}%"
   },
   "measurementSystem": {
     "label": "측정 시스템",
