@@ -63,6 +63,12 @@ function changedElsewhere(change: Partial<DevicePreferences>) {
   });
 }
 
+async function storedLoaded() {
+  await waitFor(() =>
+    expect(client.getQueryData(keyOf("user.getDevicePreferences"))).toBeDefined()
+  );
+}
+
 function written(): Partial<DevicePreferences> {
   return Object.assign({}, ...writes.map((write) => write.preferences));
 }
@@ -206,12 +212,59 @@ describe("useArrangeDraft", () => {
 
       await onlyTheColourIsWritten(result);
     });
+
+    describe("for a reader who never arranged", () => {
+      beforeEach(() => {
+        desktop = { ...desktop, sectionOrder: { list: [], left: [], right: [] } };
+      });
+
+      it("on a section moved and moved back", async () => {
+        const { result } = arranging();
+
+        await storedLoaded();
+        const start = result.current.arrange.columns;
+        const home = start.findIndex((column) => column.includes("nutrition"));
+
+        act(() => result.current.arrange.begin());
+        act(() => result.current.arrange.moveTo("nutrition", 1 - home, 0));
+        act(() =>
+          result.current.arrange.moveTo("nutrition", home, start[home]!.indexOf("nutrition"))
+        );
+        act(() => result.current.arrange.save());
+
+        await onlyTheColourIsWritten(result);
+      });
+
+      it("on Reset while the page shows the defaults", async () => {
+        const { result } = arranging();
+
+        await storedLoaded();
+
+        act(() => result.current.arrange.begin());
+        act(() => result.current.arrange.reset());
+        act(() => result.current.arrange.save());
+
+        await onlyTheColourIsWritten(result);
+      });
+
+      it("once for one real move", async () => {
+        const { result } = arranging();
+
+        await storedLoaded();
+
+        act(() => result.current.arrange.begin());
+        act(() => result.current.arrange.moveTo("nutrition", 1, 0));
+        act(() => result.current.arrange.save());
+
+        await waitFor(() => expect(writes).toHaveLength(1));
+
+        expect(written().sectionOrder?.right[0]).toBe("nutrition");
+      });
+    });
   });
 
   it("keeps a Hidden Item stored elsewhere while the panel was open", async () => {
     const { result } = arranging();
-
-    await storedLoaded();
 
     act(() => result.current.arrange.begin());
     changedElsewhere({ hiddenItems: ["favorites", "mystery"] });
@@ -225,8 +278,6 @@ describe("useArrangeDraft", () => {
 
   it("keeps a section name stored elsewhere while the panel was open", async () => {
     const { result } = arranging();
-
-    await storedLoaded();
     const order = DEVICE_PREFERENCE_DEFAULTS.sectionOrder;
 
     act(() => result.current.arrange.begin());

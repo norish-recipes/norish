@@ -74,6 +74,10 @@ export function moveSection(
   return without;
 }
 
+const sameColumns = (a: RecipeSection[][], b: RecipeSection[][]) =>
+  a.length === b.length &&
+  a.every((column, i) => column.length === b[i]?.length && column.every((s, j) => s === b[i]?.[j]));
+
 /**
  * What Save writes: only what the reader changed since `base`, applied on top of `stored` as it is
  * now, so a name or choice changed elsewhere meanwhile, or one this app does not know, stays.
@@ -89,12 +93,10 @@ export function changesToSave(
     (section) => base.hiddenItems.includes(section) !== draft.hiddenItems.includes(section)
   );
 
-  if (JSON.stringify(base.sectionOrder) !== JSON.stringify(draft.sectionOrder)) {
-    changes.sectionOrder = withArrangedSections(
-      stored.sectionOrder,
-      pageKind,
-      draftColumns(pageKind, draft)
-    );
+  const drawn = draftColumns(pageKind, draft);
+
+  if (!sameColumns(draftColumns(pageKind, base), drawn)) {
+    changes.sectionOrder = withArrangedSections(stored.sectionOrder, pageKind, drawn);
   }
   if (flipped.length > 0) {
     const { selected, carried } = partitionHiddenItems(stored.hiddenItems, RECIPE_SECTIONS);
