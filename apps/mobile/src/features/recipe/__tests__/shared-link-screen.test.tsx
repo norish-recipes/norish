@@ -78,8 +78,10 @@ vi.mock("@norish/shared-react/recipes", () => ({
 }));
 vi.mock("../components/screen-keep-awake", () => ({ ScreenKeepAwake: () => null }));
 vi.mock("../screens/recipe-screen", () => ({
-  RecipePage: ({ heading }: { heading?: ReactNode }) => (
-    <main data-testid="recipe-page">{heading}</main>
+  RecipePage: ({ heading, shared }: { heading?: ReactNode; shared?: boolean }) => (
+    <main data-shared={shared} data-testid="recipe-page">
+      {heading}
+    </main>
   ),
   RecipeSkeleton: () => <p data-testid="recipe-skeleton" />,
 }));
@@ -119,7 +121,7 @@ describe("SharedLinkScreen", () => {
     render(<SharedLinkScreen />);
 
     expect(held.asked).toHaveBeenCalledWith(TOKEN, null);
-    expect(screen.queryByTestId("recipe-page")).not.toBeNull();
+    expect(screen.getByTestId("recipe-page").dataset.shared).toBe("true");
     expect(held.shown).toHaveBeenCalledWith({
       token: TOKEN,
       recipeId: null,

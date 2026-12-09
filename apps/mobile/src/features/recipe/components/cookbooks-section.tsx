@@ -5,7 +5,6 @@ import { cookbookRoute } from "@/lib/tab-routes";
 import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
-import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import { useLoadedPageRecipe, useRecipeCookbooksQuery } from "@norish/shared-react/recipes";
 
 import { SectionCard, useTint } from "./tint";
@@ -15,11 +14,10 @@ export function CookbooksSection() {
   const intl = useIntl();
   const router = useRouter();
   const recipe = useLoadedPageRecipe();
-  const { showCookbooks } = useHiddenItemVisibility();
-  const { cookbooks } = useRecipeCookbooksQuery(showCookbooks ? recipe.id : null);
+  const { cookbooks } = useRecipeCookbooksQuery(recipe.id);
   const tint = useTint();
 
-  if (!showCookbooks || cookbooks.length === 0) return null;
+  if (cookbooks.length === 0) return null;
 
   return (
     <SectionCard

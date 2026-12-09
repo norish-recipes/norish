@@ -3,7 +3,6 @@ import { Text, View } from "react-native";
 import { Chip } from "heroui-native";
 import { useIntl } from "react-intl";
 
-import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import { useLoadedPageRecipe, usePageEnrichment } from "@norish/shared-react/recipes";
 import { hasSubstantiveProvenance } from "@norish/shared/lib/recipe-enrichment";
 import { countryEndonym, countryFlagEmoji } from "@norish/shared/lib/recipe-provenance";
@@ -15,10 +14,9 @@ export function ProvenanceSection() {
   const intl = useIntl();
   const recipe = useLoadedPageRecipe();
   const enrichment = usePageEnrichment();
-  const { showProvenance } = useHiddenItemVisibility();
   const inferring = enrichment.isBusy("recipe-provenance");
 
-  if (!showProvenance || (!hasSubstantiveProvenance(recipe) && !inferring)) return null;
+  if (!hasSubstantiveProvenance(recipe) && !inferring) return null;
 
   const flag = countryFlagEmoji(recipe.originCountry);
   const country = inferring

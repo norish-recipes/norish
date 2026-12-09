@@ -133,6 +133,7 @@ function SharedLinkView({ Cookbook }: { Cookbook: SharedCookbook }) {
       <ScreenKeepAwake />
       <RecipePage
         key={key}
+        shared
         heading={view.kind === "plannedRecipe" ? <PlannedFor place={view.place} /> : undefined}
       />
     </ShownPageRecipe>

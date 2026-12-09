@@ -11,7 +11,6 @@ import { plainText } from "@/lib/plain-text";
 import { Skeleton, useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
-import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import {
   useLoadedPageRecipe,
   usePageEnrichment,
@@ -171,7 +170,6 @@ export function NutritionSection() {
   const intl = useIntl();
   const recipe = useLoadedPageRecipe();
   const enrichment = usePageEnrichment();
-  const { showNutrition } = useHiddenItemVisibility();
   const { nutrition: workedOut, isLoading } = useWorkedOutNutrition(recipe);
   const [portions, setPortions] = useState(1);
   const [listOpen, setListOpen] = useState(false);
@@ -195,7 +193,7 @@ export function NutritionSection() {
       : null);
   const estimating = enrichment.isBusy("nutrition-estimation");
 
-  if (!showNutrition || (!shown && !estimating && !isLoading)) return null;
+  if (!shown && !estimating && !isLoading) return null;
 
   const leftOut = !stored ? (workedOut?.leftOut ?? []) : [];
   const step = (next: number) => setPortions(Math.max(1, portions + next));

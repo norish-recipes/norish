@@ -10,6 +10,8 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Skeleton, useThemeColor } from "heroui-native";
 
 import {
+  sharedPageSections,
+  useArrangedSections,
   useDevicePreference,
   useHiddenItemVisibility,
   useRights,
@@ -23,18 +25,11 @@ import {
   useRecipeQuery,
 } from "@norish/shared-react/recipes";
 
-import { CookbooksSection } from "../components/cookbooks-section";
 import { PrefetchIngredientIcons } from "../components/ingredient-icon-prefetch";
-import { IngredientsSection } from "../components/ingredients-section";
-import { NotesSection } from "../components/notes-section";
-import { NutritionSection } from "../components/nutrition-section";
-import { ProvenanceSection } from "../components/provenance-section";
-import { RatingSection } from "../components/rating-section";
 import { RecipeHeader } from "../components/recipe-header";
 import { HERO_HEIGHT, RecipeHero } from "../components/recipe-hero";
 import { RecipeNotFound } from "../components/recipe-not-found";
-import { SourceSection } from "../components/source-section";
-import { StepsSection } from "../components/steps-section";
+import { RecipeSectionCard } from "../components/recipe-sections";
 import { TintContext } from "../components/tint";
 import { useRecipeHeaderItems } from "../hooks/use-recipe-menu";
 import { dishTint } from "../utils/dish-tint";
@@ -59,9 +54,15 @@ function AutoConversion() {
   return null;
 }
 
-/** The recipe read from the Warm Set or the server, or shown from a Share Link (headed by
- * `heading`), sections in the order the board sets. */
-export function RecipePage({ heading }: { heading?: React.ReactNode }) {
+/** The recipe read from the Warm Set or the server, or shown from a Share Link (`shared`, headed by
+ * `heading`), sections in the reader's order, or the default for a link. */
+export function RecipePage({
+  heading,
+  shared = false,
+}: {
+  heading?: React.ReactNode;
+  shared?: boolean;
+}) {
   const recipe = useLoadedPageRecipe();
   const scheme = useResolvedColorScheme();
   const [colorMode] = useDevicePreference("recipePageColor");
@@ -72,6 +73,8 @@ export function RecipePage({ heading }: { heading?: React.ReactNode }) {
   const headerItems = useRecipeHeaderItems();
   const tint = colorMode === "dish" ? dishTint(recipe.dishColor, scheme) : null;
   const { conversion, icons } = usePageAbilities();
+  const arranged = useArrangedSections("phone");
+  const sections = shared ? sharedPageSections("phone") : arranged;
 
   return (
     <TintContext value={tint}>
@@ -106,14 +109,9 @@ export function RecipePage({ heading }: { heading?: React.ReactNode }) {
           {heading}
           <RecipeHeader recipe={recipe} />
           <View className="gap-4 px-5">
-            <NotesSection />
-            <IngredientsSection />
-            <StepsSection />
-            {canUse ? <RatingSection /> : null}
-            {canUse ? <CookbooksSection /> : null}
-            <NutritionSection />
-            <ProvenanceSection />
-            <SourceSection />
+            {sections.flat().map((name) => (
+              <RecipeSectionCard key={name} canUse={canUse} name={name} />
+            ))}
           </View>
         </View>
       </ScrollView>

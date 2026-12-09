@@ -3,7 +3,6 @@ import { Text } from "react-native";
 import { plainText } from "@/lib/plain-text";
 import { useIntl } from "react-intl";
 
-import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import { useLoadedPageRecipe } from "@norish/shared-react/recipes";
 
 import { SectionCard } from "./tint";
@@ -11,9 +10,8 @@ import { SectionCard } from "./tint";
 export function NotesSection() {
   const intl = useIntl();
   const recipe = useLoadedPageRecipe();
-  const { showNotes } = useHiddenItemVisibility();
 
-  if (!recipe.notes || !showNotes) return null;
+  if (!recipe.notes) return null;
 
   return (
     <SectionCard testID="recipe-notes" title={intl.formatMessage({ id: "recipes.detail.notes" })}>

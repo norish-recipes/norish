@@ -3,7 +3,6 @@ import { Text, View } from "react-native";
 import { StarRating } from "@/components/star-rating";
 import { useIntl } from "react-intl";
 
-import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import {
   useLoadedPageRecipe,
   useRatingQuery,
@@ -16,11 +15,8 @@ import { SectionCard } from "./tint";
 export function RatingSection() {
   const intl = useIntl();
   const recipe = useLoadedPageRecipe();
-  const { showRatings } = useHiddenItemVisibility();
   const { userRating, averageRating } = useRatingQuery(recipe.id);
   const { rateRecipe } = useRatingsMutation();
-
-  if (!showRatings) return null;
 
   return (
     <SectionCard testID="recipe-rating">

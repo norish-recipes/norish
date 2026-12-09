@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import React from "react";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Options = { unstable_headerRightItems?: () => unknown[] };
@@ -10,6 +10,7 @@ const held = vi.hoisted(() => ({
   state: "not-found" as string,
   recipe: null as { id: string } | null,
   options: [] as Options[],
+  arranged: [] as string[],
 }));
 
 vi.mock("react-native", () => ({
@@ -29,6 +30,8 @@ vi.mock("@/lib/i18n/use-text", () => ({ useText: () => (id: string) => id }));
 vi.mock("@/lib/tab-bar-placement", () => ({ tabListBottomInset: () => 0 }));
 vi.mock("@norish/shared-react/reader", () => ({
   useDevicePreference: () => ["theme"],
+  useArrangedSections: () => [held.arranged],
+  sharedPageSections: () => [["ingredients", "steps", "notes"]],
   useHiddenItemVisibility: () => ({ showFavorites: true }),
   useRights: () => ({ of: () => ({ canUse: true, sharedFrom: null }) }),
 }));
@@ -42,23 +45,18 @@ vi.mock("@norish/shared-react/recipes", () => ({
 }));
 vi.mock("../hooks/use-recipe-menu", () => ({ useRecipeHeaderItems: () => ["favourite", "menu"] }));
 vi.mock("../components/recipe-not-found", () => ({ RecipeNotFound: () => null }));
-vi.mock("../components/cookbooks-section", () => ({ CookbooksSection: () => null }));
 vi.mock("../components/ingredient-icon-prefetch", () => ({ PrefetchIngredientIcons: () => null }));
-vi.mock("../components/ingredients-section", () => ({ IngredientsSection: () => null }));
-vi.mock("../components/notes-section", () => ({ NotesSection: () => null }));
-vi.mock("../components/nutrition-section", () => ({ NutritionSection: () => null }));
-vi.mock("../components/provenance-section", () => ({ ProvenanceSection: () => null }));
-vi.mock("../components/rating-section", () => ({ RatingSection: () => null }));
+vi.mock("../components/recipe-sections", () => ({
+  RecipeSectionCard: ({ name }: { name: string }) => <p data-testid="section">{name}</p>,
+}));
 vi.mock("../components/recipe-header", () => ({ RecipeHeader: () => null }));
-vi.mock("../components/source-section", () => ({ SourceSection: () => null }));
-vi.mock("../components/steps-section", () => ({ StepsSection: () => null }));
 vi.mock("../components/recipe-hero", () => ({ HERO_HEIGHT: 0, RecipeHero: () => null }));
 vi.mock("../components/tint", () => ({
   TintContext: ({ children }: { children?: ReactNode }) => children,
 }));
 vi.mock("../utils/dish-tint", () => ({ dishTint: () => null }));
 
-const { RecipeScreen } = await import("../screens/recipe-screen");
+const { RecipePage, RecipeScreen } = await import("../screens/recipe-screen");
 
 const rightItems = () =>
   held.options
@@ -87,5 +85,21 @@ describe("RecipeScreen's header", () => {
     held.recipe = null;
     page.rerender(<RecipeScreen />);
     expect(rightItems()).toEqual([]);
+  });
+});
+
+describe("RecipePage's sections", () => {
+  const drawn = () => screen.getAllByTestId("section").map((node) => node.textContent);
+
+  it("draws the reader's phone order and nothing else", () => {
+    held.arranged = ["notes", "ingredients", "source"];
+    render(<RecipePage />);
+    expect(drawn()).toEqual(["notes", "ingredients", "source"]);
+  });
+
+  it("draws a Share Link's default order, whatever the reader arranged", () => {
+    held.arranged = ["notes", "source"];
+    render(<RecipePage shared />);
+    expect(drawn()).toEqual(["ingredients", "steps", "notes"]);
   });
 });
