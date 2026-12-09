@@ -48,7 +48,7 @@ vi.mock("@norish/shared-react/recipes", () => ({
 }));
 vi.mock("../hooks/use-page-routes", () => ({ usePageRoutes: () => ({}) }));
 vi.mock("../components/inline-markdown", () => ({ InlineMarkdown: () => null }));
-vi.mock("../components/tint", () => ({
+vi.mock("../components/section-card", () => ({
   SectionCard: ({ children, testID }: Props) => <section data-testid={testID}>{children}</section>,
 }));
 

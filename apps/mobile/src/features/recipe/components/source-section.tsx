@@ -6,7 +6,7 @@ import { useIntl } from "react-intl";
 
 import { useLoadedPageRecipe } from "@norish/shared-react/recipes";
 
-import { SectionCard } from "./tint";
+import { SectionCard } from "./section-card";
 
 const hostOf = (url: string) => {
   try {

@@ -13,7 +13,7 @@ import type { MeasurementSystem } from "@norish/shared/contracts";
 import { chosenEntries, useListEntries } from "@norish/shared-react/lists";
 import { countryFlagEmoji, listCountryOptions } from "@norish/shared/lib/recipe-provenance";
 
-import { SectionCard } from "../tint";
+import { SectionCard } from "../section-card";
 import { choiceRoute, requestChoice } from "./choice-request";
 import { RemovableChip } from "./detail-cards";
 import { EditorField, EditorInput } from "./editor-parts";

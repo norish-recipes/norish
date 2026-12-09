@@ -14,7 +14,7 @@ import type { RecipeCategory } from "@norish/shared/contracts";
 import { hasName } from "@norish/shared-react/lists";
 import { servingsDown, servingsUp } from "@norish/shared-react/recipes";
 
-import { SectionCard } from "../tint";
+import { SectionCard } from "../section-card";
 import { EditorInput } from "./editor-parts";
 import { EntryField } from "./entry-field";
 

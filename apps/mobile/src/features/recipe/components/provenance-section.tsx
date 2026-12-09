@@ -8,7 +8,7 @@ import { hasSubstantiveProvenance } from "@norish/shared/lib/recipe-enrichment";
 import { countryEndonym, countryFlagEmoji } from "@norish/shared/lib/recipe-provenance";
 
 import { ClampedText } from "./clamped-text";
-import { SectionCard } from "./tint";
+import { SectionCard } from "./section-card";
 
 /** Where the dish comes from: the country as its title, the note clamped to three lines, the
  * region and the cuisines. */

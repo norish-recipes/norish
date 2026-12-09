@@ -76,7 +76,7 @@ vi.mock("../hooks/use-page-routes", () => ({ usePageRoutes: () => ({}) }));
 vi.mock("../components/inline-markdown", () => ({
   InlineMarkdown: ({ text }: { text: string }) => <span>{text}</span>,
 }));
-vi.mock("../components/tint", () => ({ SectionCard: host }));
+vi.mock("../components/section-card", () => ({ SectionCard: host }));
 
 const { IngredientsSection } = await import("../components/ingredients-section");
 const { CookIngredients } = await import("../components/cook-ingredients");

@@ -50,7 +50,8 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
   useAmountDisplayPreference: () => ({ mode: "decimal" }),
   useUnitFormatter: () => ({ formatUnitOnly: () => "" }),
 }));
-vi.mock("../components/tint", () => ({ SectionCard: host, useTint: () => null }));
+vi.mock("../components/section-card", () => ({ SectionCard: host }));
+vi.mock("../components/tint", () => ({ useTint: () => null }));
 vi.mock("@/components/ingredient-icon", () => ({
   IngredientIcon: () => null,
   IngredientIconSlots: ({ children }: { children: React.ReactNode }) => children,

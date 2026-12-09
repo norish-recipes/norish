@@ -39,7 +39,7 @@ import { sizeOfLine } from "@norish/shared/lib/spelling-keys";
 import { usePageRoutes } from "../hooks/use-page-routes";
 import { ingredientRows } from "../utils/recipe-rows";
 import { InlineMarkdown } from "./inline-markdown";
-import { SectionCard } from "./tint";
+import { SectionCard } from "./section-card";
 
 /** The servings stepper; the number opens the Servings sheet. */
 export function ServingsControl() {

@@ -7,7 +7,8 @@ import { useIntl } from "react-intl";
 
 import { useLoadedPageRecipe, useRecipeCookbooksQuery } from "@norish/shared-react/recipes";
 
-import { SectionCard, useTint } from "./tint";
+import { SectionCard } from "./section-card";
+import { useTint } from "./tint";
 
 /** The cookbooks the recipe is in, as chips that open them; Manage files it into more. */
 export function CookbooksSection() {

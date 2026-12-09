@@ -57,7 +57,7 @@ vi.mock("@/components/drag-list/drag-list", () => ({
 }));
 vi.mock("@/components/modal-header", () => import("../../../../__tests__/mocks/modal-header"));
 vi.mock("@/hooks/use-category-label", () => ({ useCategoryLabel: () => (name: string) => name }));
-vi.mock("../components/tint", () => ({
+vi.mock("../components/section-card", () => ({
   SectionCard: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("../components/editor/detail-cards", () => ({

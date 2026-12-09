@@ -29,7 +29,7 @@ import { workedOutSources } from "@norish/shared/lib/recipe-nutrition";
 
 import { aroundCount } from "../utils/portions-label";
 import { SplitBar } from "./split-bar";
-import { SectionCard } from "./tint";
+import { SectionCard } from "./section-card";
 
 const REASON_KEYS = {
   seasoning: "seasoning",

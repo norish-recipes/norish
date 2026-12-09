@@ -113,7 +113,7 @@ vi.mock("expo-router", () => ({
   useRouter: () => ({ back: mocks.back, push: vi.fn() }),
   useLocalSearchParams: () => ({ name: "editor-cuisine", title: "Cuisines", multiple: "1" }),
 }));
-vi.mock("../components/tint", () => ({
+vi.mock("../components/section-card", () => ({
   SectionCard: ({ children }: Props) => <div>{children}</div>,
 }));
 vi.mock("../components/editor/editor-parts", () => ({

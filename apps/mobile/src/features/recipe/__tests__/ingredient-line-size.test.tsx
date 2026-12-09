@@ -50,7 +50,7 @@ vi.mock("../hooks/use-page-routes", () => ({ usePageRoutes: () => ({}) }));
 vi.mock("../components/inline-markdown", () => ({
   InlineMarkdown: ({ text }: { text: string }) => <span data-testid="name">{text}</span>,
 }));
-vi.mock("../components/tint", () => ({ SectionCard: host }));
+vi.mock("../components/section-card", () => ({ SectionCard: host }));
 
 const { Line } = await import("../components/ingredients-section");
 const rules = spellingRules(null);

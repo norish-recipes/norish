@@ -22,7 +22,7 @@ import { stepRows } from "../utils/recipe-rows";
 import { InlineMarkdown } from "./inline-markdown";
 import { StepIngredientsLine } from "./step-ingredients-line";
 import { TimerChip, TimerChipButton } from "./timer-chip";
-import { SectionCard } from "./tint";
+import { SectionCard } from "./section-card";
 
 type Recipe = ReturnType<typeof useLoadedPageRecipe>;
 type Step = Recipe["steps"][number];

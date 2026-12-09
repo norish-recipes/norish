@@ -8,7 +8,7 @@ import {
   useRatingsMutation,
 } from "@norish/shared-react/recipes";
 
-import { SectionCard } from "./tint";
+import { SectionCard } from "./section-card";
 
 /** Rating as one row: its title and five stars; the star that is already yours clears it. */
 export function RatingSection() {

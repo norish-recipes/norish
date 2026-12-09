@@ -48,7 +48,7 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
   usePageEnrichment: () => ({ isBusy: () => false }),
   useWorkedOutNutrition: () => ({ nutrition: null, isLoading: false }),
 }));
-vi.mock("../components/tint", () => ({
+vi.mock("../components/section-card", () => ({
   SectionCard: ({ children, testID }: Props) => <section data-testid={testID}>{children}</section>,
 }));
 

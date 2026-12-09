@@ -34,7 +34,7 @@ import { MediaStrip } from "../components/editor/media-strip";
 import { ProvenanceCard, SourceCard } from "../components/editor/provenance-cards";
 import { StepRows } from "../components/editor/step-rows";
 import { RecipeNotFound } from "../components/recipe-not-found";
-import { SectionCard } from "../components/tint";
+import { SectionCard } from "../components/section-card";
 import { useEditorUploads } from "../hooks/use-editor-uploads";
 
 /** Below the last field and above the keyboard, kept clear when a field is brought into view. */
