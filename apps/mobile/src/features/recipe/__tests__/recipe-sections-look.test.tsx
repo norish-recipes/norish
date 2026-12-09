@@ -4,6 +4,8 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { WorkedOutNutrition } from "@norish/shared/lib/recipe-nutrition";
+
 type Props = { children?: ReactNode; testID?: string; onPress?: () => void };
 const host = ({ children, testID }: Props) => <span data-testid={testID}>{children}</span>;
 const press = ({ children, testID, onPress }: Props) => (
@@ -16,6 +18,7 @@ const held = vi.hoisted(() => ({
   recipe: {} as Record<string, unknown>,
   showIcons: true,
   icons: {} as Record<string, string>,
+  workedOut: null as WorkedOutNutrition | null,
 }));
 
 vi.mock("react-native", () => ({ View: host, Text: host, Pressable: press }));
@@ -50,7 +53,7 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
   usePageIconOf: () => () => undefined,
   useLoadedPageRecipe: () => held.recipe,
   usePageEnrichment: () => ({ isBusy: () => false }),
-  useWorkedOutNutrition: () => ({ nutrition: null, isLoading: false }),
+  useWorkedOutNutrition: () => ({ nutrition: held.workedOut, isLoading: false }),
 }));
 vi.mock("../components/section-card", () => ({
   SectionCard: ({ children, testID }: Props) => <section data-testid={testID}>{children}</section>,
@@ -119,6 +122,7 @@ describe("StepIngredientsLine", () => {
 describe("NutritionSection", () => {
   beforeEach(() => {
     held.recipe = { id: "r", calories: null, fat: 0, carbs: 0, protein: 0 };
+    held.workedOut = null;
   });
 
   it("is not drawn for zero macros and no calories", () => {
@@ -140,5 +144,38 @@ describe("NutritionSection", () => {
 
     expect(screen.getByTestId("nutrition-details")).toBeTruthy();
     expect(screen.getByTestId("nutrition-calories-row")).toBeTruthy();
+  });
+
+  it("marks a worked-out total that left lines out, and says why and from what in Details", () => {
+    held.workedOut = {
+      perServing: { calories: 300, fat: 10, carbs: 30, protein: 20, extras: {} },
+      extrasCoverage: {},
+      leftOut: [
+        {
+          lineId: "l1",
+          name: "salt",
+          ingredientId: null,
+          key: "salt",
+          reason: "seasoning",
+          estimatedByAI: false,
+        },
+      ],
+      counted: [],
+      estimated: true,
+      credits: [],
+      household: true,
+    };
+    render(<NutritionSection />);
+
+    expect(screen.getByText("*")).toBeTruthy();
+    expect(screen.getByTestId("nutrition-estimated")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("nutrition-details-toggle"));
+
+    expect(screen.getByTestId("nutrition-left-out-count").textContent).toBe(
+      "* recipes.nutrition.leftOut:1"
+    );
+    expect(screen.getByText("recipes.nutrition.reasons.seasoning")).toBeTruthy();
+    expect(screen.getByTestId("nutrition-credit")).toBeTruthy();
   });
 });
