@@ -23,10 +23,20 @@ export { useHiddenItemVisibility } from "./use-hidden-item-visibility";
 export { useActiveAllergies } from "./use-active-allergies";
 export { changesAllergies } from "./allergy-set";
 export {
+  DevicePreferencesDraftProvider,
   DevicePreferencesForVisit,
   useDeviceKind,
   useDevicePreference,
 } from "./use-device-preference";
+export { useArrangeDraft } from "./use-arrange-draft";
+export {
+  draftColumns,
+  moveSection,
+  resetDraftSections,
+  withDraftColumns,
+  withSectionShown,
+  type ArrangeDraft,
+} from "./arrange-draft";
 export {
   useHousehold,
   useHouseholdCacheHelpers,

@@ -43,6 +43,22 @@ export function DevicePreferencesForVisit({ children }: { children: ReactNode })
   return <ForVisitContext value={[changes, write]}>{children}</ForVisitContext>;
 }
 
+type Draft = readonly [
+  Partial<DevicePreferences> | null,
+  (draft: Partial<DevicePreferences> | null) => void,
+];
+
+const DraftContext = createContext<Draft>([null, () => {}]);
+
+/** Below it a draft can stand over the reader's own choices, read as if saved but never written. */
+export function DevicePreferencesDraftProvider({ children }: { children: ReactNode }) {
+  const draft = useState<Partial<DevicePreferences> | null>(null);
+
+  return <DraftContext value={draft}>{children}</DraftContext>;
+}
+
+export const useDevicePreferencesDraft = () => use(DraftContext);
+
 /** The Device Kind the reader's choices apply to: a platform fact, from the adapter. */
 export function useDeviceKind(): DeviceKind {
   return usePlatform().deviceKind;
@@ -63,6 +79,7 @@ export function useDevicePreference<K extends keyof DevicePreferences>(
   const queryClient = useQueryClient();
   const kind = useDeviceKind();
   const visit = use(ForVisitContext);
+  const [draft] = use(DraftContext);
   const mutationKey = trpc.user.setDevicePreferences.mutationKey();
 
   const { data: stored = DEVICE_PREFERENCE_DEFAULTS[key] } = useQuery({
@@ -100,7 +117,7 @@ export function useDevicePreference<K extends keyof DevicePreferences>(
     select: (mutation: Mutation<unknown, unknown, Write>) =>
       mutation.state.variables?.preferences[key] as DevicePreferences[K],
   });
-  const value = visit ? (visit[0][key] ?? stored) : (unsettled.at(-1) ?? stored);
+  const value = draft?.[key] ?? (visit ? (visit[0][key] ?? stored) : (unsettled.at(-1) ?? stored));
 
   const { mutate } = useMutation({
     ...trpc.user.setDevicePreferences.mutationOptions({
