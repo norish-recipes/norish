@@ -8,7 +8,10 @@ import { SharedRecipePageDesktop } from "@/features/recipes/components/share/sha
 import { SharedRecipePageMobile } from "@/features/recipes/components/share/shared-recipe-page-mobile";
 
 vi.mock("@norish/shared-react/trpc", () => import("@/__tests__/helpers/device-preferences-trpc"));
-vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: () => (key: string) => key }));
+vi.mock("next-intl", () => ({
+  useLocale: () => "en",
+  useTranslations: () => (key: string) => key,
+}));
 vi.mock("@/components/shared/open-in-app", () => ({ OpenInApp: () => null }));
 vi.mock("@/components/shared/auth-language-selector", () => ({ AuthLanguageSelector: () => null }));
 vi.mock("@/features/recipes/components/read-only/readonly-recipe-sections", () => ({

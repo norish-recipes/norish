@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
+import type { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import React from "react";
-import type { QueryClient } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
