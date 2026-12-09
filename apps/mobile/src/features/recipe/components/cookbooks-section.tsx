@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { PillButton } from "@/components/pill-button";
 import { cookbookRoute } from "@/lib/tab-routes";
+import { PILL_TEXT_SCALE } from "@/lib/text-scale";
 import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
@@ -49,7 +50,12 @@ export function CookbooksSection() {
               className="bg-default min-h-9 justify-center rounded-full px-3.5"
               style={tint ? { backgroundColor: tint.soft } : undefined}
             >
-              <Text className="text-foreground text-sm font-medium">{cookbook.title}</Text>
+              <Text
+                className="text-foreground text-sm font-medium"
+                maxFontSizeMultiplier={PILL_TEXT_SCALE}
+              >
+                {cookbook.title}
+              </Text>
             </View>
           </Pressable>
         ))}
