@@ -10,12 +10,18 @@ const host = ({
   testID,
   children,
   accessibilityElementsHidden,
+  accessibilityLabel,
 }: {
   testID?: string;
   children?: ReactNode;
   accessibilityElementsHidden?: boolean;
+  accessibilityLabel?: string;
 }) => (
-  <div aria-hidden={accessibilityElementsHidden} data-testid={testID}>
+  <div
+    aria-hidden={accessibilityElementsHidden}
+    aria-label={accessibilityLabel}
+    data-testid={testID}
+  >
     {children}
   </div>
 );
@@ -114,5 +120,16 @@ describe("Recipe Timer ids on mobile", () => {
     const shown = screen.getAllByText("1").filter((node) => !node.closest("[aria-hidden=true]"));
 
     expect(shown).toHaveLength(1);
+  });
+
+  it("names a step once and starts its text with the numeral, in no column of its own", () => {
+    render(<StepsSection />);
+    const step = within(screen.getByTestId("recipe-step-1"));
+
+    expect(step.getAllByLabelText("recipes.cookMode.stepLabel")).toHaveLength(1);
+    // The numeral's room opens the same text run the step's timer chip sits in.
+    const run = step.getByTestId("recipe-step-1-lead").parentElement;
+
+    expect(run?.contains(step.getByTestId("timer"))).toBe(true);
   });
 });
