@@ -29,11 +29,11 @@ export default function RecipeTimes({
 
   const icons = { prep: WrenchScrewdriverIcon, cook: FireIcon, other: ClockIcon, total: ClockIcon };
   const { segments, totalMinutes } = breakdown;
-  // A lone total is its own segment; with a split, the total follows it.
+  // A lone prep, cook or total is already the total; a split gets the total after it.
   const all =
-    segments[0]?.kind === "total"
-      ? segments
-      : [...segments, { kind: "total" as const, minutes: totalMinutes }];
+    segments.length > 1
+      ? [...segments, { kind: "total" as const, minutes: totalMinutes }]
+      : segments;
   const shown = all.filter(({ kind }) => withTotal || kind !== "total");
 
   if (shown.length === 0) return null;
