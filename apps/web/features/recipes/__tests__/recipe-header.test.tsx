@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
 
-import RecipeHeaderMobile from "@/features/recipes/components/read-only/recipe-header-mobile";
+import RecipeHeader from "@/features/recipes/components/read-only/recipe-header";
 
 vi.mock("@/components/recipes/origin-flag", () => ({
   default: () => <span data-testid="origin-flag" />,
@@ -15,7 +15,7 @@ vi.mock("next-intl", () => ({
   useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
 }));
 
-type HeaderRecipe = Parameters<typeof RecipeHeaderMobile>[0]["recipe"];
+type HeaderRecipe = Parameters<typeof RecipeHeader>[0]["recipe"];
 
 const baseRecipe = (): HeaderRecipe => ({
   name: "Cacio e Pepe",
@@ -43,7 +43,7 @@ function glanceLabels(): string[] {
  */
 describe("Glance Bar", () => {
   it("shows total time, servings and calories", () => {
-    render(<RecipeHeaderMobile recipe={baseRecipe()} />);
+    render(<RecipeHeader kind="phone" recipe={baseRecipe()} />);
 
     expect(glanceLabels()).toEqual([TOTAL_TIME, SERVINGS, CALORIES]);
     expect(screen.getByText("45m")).toBeInTheDocument();
@@ -52,26 +52,27 @@ describe("Glance Bar", () => {
   });
 
   it("omits the total time a recipe does not store", () => {
-    render(<RecipeHeaderMobile recipe={{ ...baseRecipe(), totalMinutes: null }} />);
+    render(<RecipeHeader kind="phone" recipe={{ ...baseRecipe(), totalMinutes: null }} />);
 
     expect(glanceLabels()).toEqual([SERVINGS, CALORIES]);
   });
 
   it("omits the calories a recipe does not store", () => {
-    render(<RecipeHeaderMobile recipe={{ ...baseRecipe(), calories: null }} />);
+    render(<RecipeHeader kind="phone" recipe={{ ...baseRecipe(), calories: null }} />);
 
     expect(glanceLabels()).toEqual([TOTAL_TIME, SERVINGS]);
   });
 
   it("drops the calories entry for a reader who has hidden Nutrition Information", () => {
-    render(<RecipeHeaderMobile recipe={baseRecipe()} showCalories={false} />);
+    render(<RecipeHeader kind="phone" recipe={baseRecipe()} showCalories={false} />);
 
     expect(glanceLabels()).toEqual([TOTAL_TIME, SERVINGS]);
   });
 
   it("keeps a single default serving, because servings is always stored", () => {
     render(
-      <RecipeHeaderMobile
+      <RecipeHeader
+        kind="phone"
         recipe={{ ...baseRecipe(), servings: 1, totalMinutes: null, calories: null }}
       />
     );
@@ -81,7 +82,8 @@ describe("Glance Bar", () => {
 
   it("renders no bar at all when the recipe stores none of the three", () => {
     render(
-      <RecipeHeaderMobile
+      <RecipeHeader
+        kind="phone"
         recipe={{ ...baseRecipe(), totalMinutes: null, servings: null, calories: null }}
       />
     );
@@ -90,10 +92,11 @@ describe("Glance Bar", () => {
   });
 });
 
-describe("RecipeHeaderMobile", () => {
+describe("RecipeHeader", () => {
   it("reads title, description, glance bar, then the filing line", () => {
     render(
-      <RecipeHeaderMobile
+      <RecipeHeader
+        kind="phone"
         allergies={["Nuts"]}
         allergySet={new Set(["nuts"])}
         recipe={{ ...baseRecipe(), tags: [{ name: "Quick" }, { name: "Nuts" }] }}
@@ -116,7 +119,8 @@ describe("RecipeHeaderMobile", () => {
 
   it("files categories and tags on one quiet line rather than a wall of chips", () => {
     render(
-      <RecipeHeaderMobile
+      <RecipeHeader
+        kind="phone"
         recipe={{ ...baseRecipe(), tags: [{ name: "Quick" }, { name: "Weeknight" }] }}
       />
     );
@@ -126,7 +130,8 @@ describe("RecipeHeaderMobile", () => {
 
   it("names a Category once when a tag repeats it, whatever language labels the Category", () => {
     render(
-      <RecipeHeaderMobile
+      <RecipeHeader
+        kind="phone"
         recipe={{ ...baseRecipe(), tags: [{ name: "dinner" }, { name: "Quick" }] }}
       />
     );
@@ -136,7 +141,8 @@ describe("RecipeHeaderMobile", () => {
 
   it("keeps allergen tags at the front of that line, and marked", () => {
     render(
-      <RecipeHeaderMobile
+      <RecipeHeader
+        kind="phone"
         allergies={["Nuts"]}
         allergySet={new Set(["nuts"])}
         recipe={{ ...baseRecipe(), tags: [{ name: "Quick" }, { name: "Nuts" }] }}
@@ -152,7 +158,7 @@ describe("RecipeHeaderMobile", () => {
   });
 
   it("names neither the author nor a source — both belong to the Source card", () => {
-    render(<RecipeHeaderMobile recipe={baseRecipe()} />);
+    render(<RecipeHeader kind="phone" recipe={baseRecipe()} />);
 
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(screen.queryByText("Nonna")).not.toBeInTheDocument();
@@ -163,7 +169,8 @@ describe("RecipeHeaderMobile", () => {
 describe("Times", () => {
   it("shows a prep time alone for a recipe that stores only that", () => {
     render(
-      <RecipeHeaderMobile
+      <RecipeHeader
+        kind="phone"
         recipe={{ ...baseRecipe(), prepMinutes: 15, cookMinutes: null, totalMinutes: null }}
       />
     );
@@ -173,7 +180,8 @@ describe("Times", () => {
 
   it("shows the total once, in the Glance Bar", () => {
     render(
-      <RecipeHeaderMobile
+      <RecipeHeader
+        kind="phone"
         recipe={{ ...baseRecipe(), prepMinutes: 15, cookMinutes: 30, totalMinutes: 45 }}
       />
     );
@@ -185,16 +193,18 @@ describe("Times", () => {
   });
 
   it("draws no time line for a recipe that stores only a total", () => {
-    render(<RecipeHeaderMobile recipe={baseRecipe()} />);
+    render(<RecipeHeader kind="phone" recipe={baseRecipe()} />);
 
     expect(screen.getAllByText(/45m/)).toHaveLength(1);
     expect(screen.queryByText(/recipes\.detail\.(prep|cook|total)/)).not.toBeInTheDocument();
   });
 });
 
-describe("RecipeHeaderMobile times", () => {
+describe("RecipeHeader times", () => {
   const timed = (times: Record<string, number | null>) =>
-    render(<RecipeHeaderMobile recipe={{ ...baseRecipe(), totalMinutes: null, ...times }} />);
+    render(
+      <RecipeHeader kind="phone" recipe={{ ...baseRecipe(), totalMinutes: null, ...times }} />
+    );
 
   it("sums prep and cook into the Glance Bar total when none is stored", () => {
     timed({ prepMinutes: 10, cookMinutes: 20 });

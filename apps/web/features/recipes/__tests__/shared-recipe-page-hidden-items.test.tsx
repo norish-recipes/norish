@@ -16,7 +16,6 @@ vi.mock("@/components/shared/open-in-app", () => ({ OpenInApp: () => null }));
 vi.mock("@/components/shared/auth-language-selector", () => ({ AuthLanguageSelector: () => null }));
 vi.mock("@/features/recipes/components/read-only/readonly-recipe-sections", () => ({
   ReadonlyRecipeMedia: () => null,
-  ReadonlyRecipeSummary: () => null,
 }));
 vi.mock("@/features/recipes/components/share/shared-recipe-section", () => ({
   SharedRecipeSection: ({ name }: { name: string }) => <p data-testid="section">{name}</p>,

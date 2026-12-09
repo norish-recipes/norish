@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
 
-import { ReadonlyRecipeSummary } from "@/features/recipes/components/read-only/readonly-recipe-sections";
+import RecipeHeader from "@/features/recipes/components/read-only/recipe-header";
 
 vi.mock("@/features/recipes/components/media/media-carousel", () => ({
   default: () => null,
@@ -14,6 +14,7 @@ vi.mock("@/components/shared/smart-markdown-renderer", () => ({
 }));
 
 vi.mock("@heroui/react", () => ({
+  Button: ({ children }: { children: React.ReactNode }) => <button>{children}</button>,
   Chip: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }));
@@ -36,7 +37,7 @@ const RECIPE = {
 
 describe("recipe title flag", () => {
   it("flies the origin country's flag before the name", () => {
-    render(<ReadonlyRecipeSummary recipe={{ ...RECIPE, originCountry: "IT" }} />);
+    render(<RecipeHeader kind="desktop" recipe={{ ...RECIPE, originCountry: "IT" }} />);
 
     const heading = screen.getByRole("heading", { level: 1 });
 
@@ -49,7 +50,7 @@ describe("recipe title flag", () => {
 
   it("names the country in the reader's language on hover", () => {
     const { container } = render(
-      <ReadonlyRecipeSummary recipe={{ ...RECIPE, originCountry: "IT" }} />
+      <RecipeHeader kind="desktop" recipe={{ ...RECIPE, originCountry: "IT" }} />
     );
 
     // Dutch locale: the stored code decides nothing about how it reads.
@@ -57,7 +58,7 @@ describe("recipe title flag", () => {
   });
 
   it("keeps the country out of the heading's accessible name", () => {
-    render(<ReadonlyRecipeSummary recipe={{ ...RECIPE, originCountry: "IT" }} />);
+    render(<RecipeHeader kind="desktop" recipe={{ ...RECIPE, originCountry: "IT" }} />);
 
     // The Provenance section already announces it; twice is noise, and a
     // country does not belong in a heading a reader navigates by.
@@ -65,41 +66,22 @@ describe("recipe title flag", () => {
   });
 
   it("shows no flag when the recipe has no origin country", () => {
-    render(<ReadonlyRecipeSummary recipe={{ ...RECIPE, originCountry: null }} />);
+    render(<RecipeHeader kind="desktop" recipe={{ ...RECIPE, originCountry: null }} />);
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Spaghetti Carbonara$/);
   });
 
   it("shows no flag for a recipe type that never carried an origin", () => {
     // Shared recipes reach this component without the field at all.
-    render(<ReadonlyRecipeSummary recipe={RECIPE} />);
+    render(<RecipeHeader kind="desktop" recipe={RECIPE} />);
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Spaghetti Carbonara$/);
   });
 
   it("shows no flag for a stored value that is not a country code", () => {
-    render(<ReadonlyRecipeSummary recipe={{ ...RECIPE, originCountry: "Italy" }} />);
+    render(<RecipeHeader kind="desktop" recipe={{ ...RECIPE, originCountry: "Italy" }} />);
 
     // Two stray regional-indicator letters would be worse than nothing.
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Spaghetti Carbonara$/);
-  });
-});
-
-describe("recipe summary times", () => {
-  it("names the Other Time a larger total leaves, and the total", () => {
-    render(
-      <ReadonlyRecipeSummary
-        recipe={{ ...RECIPE, prepMinutes: 10, cookMinutes: 20, totalMinutes: 60 }}
-      />
-    );
-
-    expect(screen.getByText(/30m other/)).toBeInTheDocument();
-    expect(screen.getByText("1:00h")).toBeInTheDocument();
-  });
-
-  it("sums prep and cook into the total when none is stored", () => {
-    render(<ReadonlyRecipeSummary recipe={{ ...RECIPE, prepMinutes: 10, cookMinutes: 20 }} />);
-
-    expect(screen.getAllByText("30m")).toHaveLength(1);
   });
 });

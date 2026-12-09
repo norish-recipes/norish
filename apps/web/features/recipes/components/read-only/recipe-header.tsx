@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Fragment } from "react";
 import OriginFlag from "@/components/recipes/origin-flag";
 import SmartMarkdownRenderer from "@/components/shared/smart-markdown-renderer";
@@ -8,6 +9,7 @@ import { ClockIcon, FireIcon, TagIcon, UserGroupIcon } from "@heroicons/react/16
 import { useTranslations } from "next-intl";
 
 import type { RecipeCategory } from "@norish/shared/contracts";
+import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
 import { reconcileCookingTime } from "@norish/shared/lib/cooking-time";
 import {
   formatMinutesHM,
@@ -36,8 +38,12 @@ type RecipeHeaderRecipeLike = {
   originCountry?: string | null;
 };
 
-type RecipeHeaderMobileProps = {
+type RecipeHeaderProps = {
   recipe: RecipeHeaderRecipeLike;
+  /** The phone centres it under the photo; the desktop sets it left, beside the photo. */
+  kind: DeviceKind;
+  /** Beside the title on the desktop. */
+  actions?: ReactNode;
   allergies?: string[];
   allergySet?: ReadonlySet<string>;
   /**
@@ -132,7 +138,7 @@ function TagLine({
   // with it, instead of being stranded on a line of its own once the list is
   // longer than the screen.
   return (
-    <p className="text-muted text-center text-xs leading-relaxed">
+    <p className="text-muted text-xs leading-relaxed">
       <TagIcon aria-hidden className="mr-1.5 inline size-3.5 -translate-y-px" />
       <span className="sr-only">{tForm("tags")}</span>
 
@@ -165,21 +171,21 @@ function RecipeDescription({ text }: { text: string }) {
 }
 
 /**
- * The phone's recipe header, centred under the photo it fades out of rather
- * than inside a card: what the dish is, what it is like, and the Glance Bar,
- * before the first section starts. Shared by the recipe page and the share
- * page so a shared link looks like Norish; the desktop pages keep
- * `ReadonlyRecipeSummary` untouched.
+ * The recipe header on the page ground rather than in a card: what the dish is, what it is like,
+ * and the Glance Bar, before the first section starts. Shared by the recipe and share pages.
  *
  * Who added the recipe is not here — it sits with where the recipe came from,
  * in the Source card, which is the same question asked twice.
  */
-export default function RecipeHeaderMobile({
+export default function RecipeHeader({
   recipe,
+  kind,
+  actions,
   allergies = [],
   allergySet = NO_ALLERGIES,
   showCalories = true,
-}: RecipeHeaderMobileProps) {
+}: RecipeHeaderProps) {
+  const desktop = kind === "desktop";
   const t = useTranslations("recipes.glanceBar");
   const tNutrition = useTranslations("recipes.nutrition");
 
@@ -220,11 +226,16 @@ export default function RecipeHeaderMobile({
   }
 
   return (
-    <header className="space-y-4 text-center">
-      <h1 className="text-3xl leading-tight font-bold text-balance">
-        <OriginFlag className="mr-2" originCountry={recipe.originCountry} />
-        {recipe.name}
-      </h1>
+    <header className={`space-y-4 ${desktop ? "text-left" : "text-center"}`}>
+      <div className="flex items-start gap-4">
+        <h1
+          className={`min-w-0 flex-1 leading-tight font-bold text-balance ${desktop ? "text-4xl" : "text-3xl"}`}
+        >
+          <OriginFlag className="mr-2" originCountry={recipe.originCountry} />
+          {recipe.name}
+        </h1>
+        {actions && <div className="shrink-0">{actions}</div>}
+      </div>
 
       {recipe.description && <RecipeDescription text={recipe.description} />}
 

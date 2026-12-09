@@ -4,17 +4,12 @@ import { BackLink } from "@/components/page-transition";
 import DoubleTapContainer from "@/components/shared/double-tap-container";
 import HeartButton from "@/components/shared/heart-button";
 import { SharedFromChip } from "@/components/shared/household-mark";
-import {
-  ReadonlyRecipeMedia,
-  ReadonlyRecipeSummary,
-} from "@/features/recipes/components/read-only";
+import { ReadonlyRecipeMedia } from "@/features/recipes/components/read-only";
 import { useBackDestination } from "@/hooks/use-back-destination";
 import { ArrowLeftIcon } from "@heroicons/react/16/solid";
-import { Card } from "@heroui/react";
 
 import type { LibraryTypeFilter } from "@norish/shared/contracts";
 import {
-  useActiveAllergies,
   useArrangedSections,
   useHiddenItemVisibility,
   useRights,
@@ -27,6 +22,7 @@ import {
 
 import ActionsMenu from "./actions-menu";
 import CookingMode from "./cooking-mode/cooking-mode";
+import PageRecipeHeader from "./page-recipe-header";
 import { RecipeSection } from "./recipe-sections";
 
 export default function RecipePageDesktop({
@@ -37,7 +33,6 @@ export default function RecipePageDesktop({
   onPrint: () => void;
 }) {
   const recipe = useLoadedPageRecipe();
-  const { allergies, allergySet } = useActiveAllergies();
   const { isFavorite: checkFavorite } = useFavoritesQuery();
   const { toggleFavorite } = useFavoritesMutation();
   const visibility = useHiddenItemVisibility();
@@ -64,22 +59,16 @@ export default function RecipePageDesktop({
 
       {/* Main content grid: 2 columns */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
-        {/* LEFT column: Info card + Ingredients card (stacked) */}
+        {/* LEFT column: the header on the page ground, then its sections */}
         <div className="flex flex-col gap-6 md:col-span-1 lg:col-span-2">
-          {/* Info Card */}
-          <Card className="rounded-2xl">
-            <Card.Content className="space-y-5 p-6">
-              <ReadonlyRecipeSummary
-                actions={<ActionsMenu id={recipe.id} pageKind="desktop" onPrint={onPrint} />}
-                allergies={allergies}
-                allergySet={allergySet}
-                recipe={recipe}
-              />
-              <div className="pt-2">
-                <CookingMode fullWidth />
-              </div>
-            </Card.Content>
-          </Card>
+          <div className="space-y-5">
+            <PageRecipeHeader
+              actions={<ActionsMenu id={recipe.id} pageKind="desktop" onPrint={onPrint} />}
+              kind="desktop"
+              showCalories={visibility.showNutrition}
+            />
+            <CookingMode fullWidth />
+          </div>
 
           {left.map((name) => (
             <RecipeSection key={name} kind="desktop" name={name} />

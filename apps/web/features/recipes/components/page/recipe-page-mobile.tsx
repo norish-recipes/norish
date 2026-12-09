@@ -2,7 +2,7 @@ import { BackLink } from "@/components/page-transition";
 import DoubleTapContainer from "@/components/shared/double-tap-container";
 import HeartButton from "@/components/shared/heart-button";
 import { SharedFromChip } from "@/components/shared/household-mark";
-import { ReadonlyRecipeMedia, RecipeHeaderMobile } from "@/features/recipes/components/read-only";
+import { ReadonlyRecipeMedia } from "@/features/recipes/components/read-only";
 import {
   MOBILE_RECIPE_MEDIA_HEIGHT_STYLE,
   RECIPE_HERO_CHROME_BUTTON_CLASS,
@@ -13,7 +13,6 @@ import { ArrowLeftIcon } from "@heroicons/react/16/solid";
 
 import type { LibraryTypeFilter } from "@norish/shared/contracts";
 import {
-  useActiveAllergies,
   useArrangedSections,
   useHiddenItemVisibility,
   useRights,
@@ -22,13 +21,12 @@ import {
   useFavoritesMutation,
   useFavoritesQuery,
   useLoadedPageRecipe,
-  usePageServings,
-  useWorkedOutNutrition,
 } from "@norish/shared-react/recipes";
 import { cssFloatingDockContentClearance } from "@norish/web/config/css-tokens";
 
 import ActionsMenu from "./actions-menu";
 import CookingMode from "./cooking-mode/cooking-mode";
+import PageRecipeHeader from "./page-recipe-header";
 import { RecipeSection } from "./recipe-sections";
 
 /**
@@ -138,7 +136,7 @@ export default function RecipePageMobile({
             the servings the ingredients are actually scaled to rather than the
             stored figure — a bar disagreeing with the row under it is exactly
             the bug a restating bar invites. */}
-        <PageRecipeHeader showCalories={showNutrition} />
+        <PageRecipeHeader kind="phone" showCalories={showNutrition} />
 
         {sections.map((name) => (
           <RecipeSection key={name} kind="phone" name={name} />
@@ -149,27 +147,5 @@ export default function RecipePageMobile({
       {/* Save takes the left corner on a shared recipe, so Cook moves right. */}
       <CookingMode floating align={sharedFrom ? "end" : "start"} />
     </div>
-  );
-}
-
-/** The Glance Bar, apart from the page, so a change of servings renders only it. */
-function PageRecipeHeader({ showCalories }: { showCalories: boolean }) {
-  const recipe = useLoadedPageRecipe();
-  const servings = usePageServings();
-  const { allergies, allergySet } = useActiveAllergies();
-  const { nutrition: workedOut } = useWorkedOutNutrition(recipe);
-
-  return (
-    <RecipeHeaderMobile
-      allergies={allergies}
-      allergySet={allergySet}
-      recipe={{
-        ...recipe,
-        servings,
-        // A total worked out from the lines is restated too, as the card shows it.
-        calories: recipe.calories ?? workedOut?.perServing?.calories ?? null,
-      }}
-      showCalories={showCalories}
-    />
   );
 }

@@ -1,6 +1,6 @@
 import { ArrowLeftIcon, HeartIcon } from "@heroicons/react/16/solid";
 import { EllipsisHorizontalIcon } from "@heroicons/react/24/outline";
-import { Card, Skeleton } from "@heroui/react";
+import { Skeleton } from "@heroui/react";
 
 import type { RecipeSkeletonParts } from "./recipe-skeleton-parts";
 import { CookButtonPlaceholder, SkeletonSection } from "./recipe-skeleton-parts";
@@ -27,23 +27,17 @@ export default function RecipeSkeletonDesktop({
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
         <div className="flex flex-col gap-6 md:col-span-1 lg:col-span-2">
-          <Card className="rounded-2xl">
-            <Card.Content className="space-y-5 p-6">
-              <div className="flex items-start justify-between gap-4">
-                <Skeleton className="h-8 w-3/4 rounded-lg" />
-                {inApp && (
-                  <span className="text-muted flex size-8 shrink-0 items-center justify-center">
-                    <EllipsisHorizontalIcon className="h-5 w-5" />
-                  </span>
-                )}
-              </div>
+          <div className="space-y-5">
+            <div className="flex items-start justify-between gap-4">
+              <Skeleton className="h-10 w-3/4 rounded-lg" />
               {inApp && (
-                <div className="pt-2">
-                  <CookButtonPlaceholder />
-                </div>
+                <span className="text-muted flex size-8 shrink-0 items-center justify-center">
+                  <EllipsisHorizontalIcon className="h-5 w-5" />
+                </span>
               )}
-            </Card.Content>
-          </Card>
+            </div>
+            {inApp && <CookButtonPlaceholder />}
+          </div>
 
           {left.map((name) => (
             <SkeletonSection key={name} inApp={inApp} kind="desktop" name={name} />

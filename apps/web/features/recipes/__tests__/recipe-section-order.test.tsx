@@ -43,6 +43,9 @@ vi.mock("@/hooks/use-floating-dock", () => ({
 vi.mock("@/features/recipes/components/page/recipe-sections", () => ({
   RecipeSection: ({ name }: { name: string }) => <div data-testid="section">{name}</div>,
 }));
+vi.mock("@/features/recipes/components/page/page-recipe-header", () => ({
+  default: () => <div data-testid="summary" />,
+}));
 vi.mock("@/features/recipes/components/page/actions-menu", () => ({ default: () => null }));
 vi.mock("@/features/recipes/components/page/cooking-mode/cooking-mode", () => ({
   default: () => null,
@@ -51,7 +54,6 @@ vi.mock("@/features/recipes/components/read-only", () => ({
   ReadonlyRecipeMedia: ({ topLeftContent }: { topLeftContent?: React.ReactNode }) => (
     <div data-testid="media">{topLeftContent}</div>
   ),
-  ReadonlyRecipeSummary: () => <div data-testid="summary" />,
 }));
 vi.mock("@/components/shared/double-tap-container", () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,

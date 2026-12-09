@@ -1,25 +1,12 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import OriginFlag from "@/components/recipes/origin-flag";
 import SmartMarkdownRenderer from "@/components/shared/smart-markdown-renderer";
 import MediaCarousel, { buildMediaItems } from "@/features/recipes/components/media/media-carousel";
 import { RECIPE_HERO_CHROME_BUTTON_CLASS } from "@/features/recipes/lib/recipe-layout-constants";
-import { CategoryIcon, useCategoryLabel } from "@/lib/category-display";
 import { ArrowsPointingOutIcon } from "@heroicons/react/16/solid";
-import { Button, Chip } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
-
-import type { RecipeCategory } from "@norish/shared/contracts";
-import {
-  isAllergenTag,
-  NO_ALLERGIES,
-  sortTagsWithAllergyPriority,
-} from "@norish/shared/lib/helpers";
-
-import RecipeTimes from "./recipe-times";
-
-type RecipeTagLike = { name: string };
 
 type RecipeMediaLike = {
   image?: string | null;
@@ -30,26 +17,6 @@ type RecipeMediaLike = {
     duration?: number | null;
     order: number;
   }>;
-};
-
-type RecipeSummaryLike = RecipeMediaLike & {
-  name: string;
-  description: string | null;
-  categories: RecipeCategory[];
-  prepMinutes: number | null;
-  cookMinutes: number | null;
-  totalMinutes: number | null;
-  tags: RecipeTagLike[];
-  author?: { id?: string; name?: string | null; image?: string | null } | null;
-  /** Alpha-2, so the flag and its label are resolved at render time. */
-  originCountry?: string | null;
-};
-
-type ReadonlyRecipeSummaryProps = {
-  recipe: RecipeSummaryLike;
-  actions?: React.ReactNode;
-  allergies?: string[];
-  allergySet?: ReadonlySet<string>;
 };
 
 type ReadonlyRecipeMediaProps = {
@@ -162,68 +129,6 @@ export function ReadonlyRecipeMedia({
       )}
       {bottomRightContent && (
         <div className="absolute right-4 bottom-8 z-50">{bottomRightContent}</div>
-      )}
-    </div>
-  );
-}
-
-export function ReadonlyRecipeSummary({
-  recipe,
-  actions,
-  allergies = [],
-  allergySet = NO_ALLERGIES,
-}: ReadonlyRecipeSummaryProps) {
-  const categoryLabel = useCategoryLabel();
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-2xl leading-tight font-bold">
-            <OriginFlag className="mr-2" originCountry={recipe.originCountry} />
-            {recipe.name}
-          </h1>
-        </div>
-
-        {actions ? <div className="shrink-0">{actions}</div> : null}
-      </div>
-
-      {recipe.description && (
-        <div className="text-base leading-relaxed">
-          <SmartMarkdownRenderer text={recipe.description} />
-        </div>
-      )}
-
-      {recipe.categories.length > 0 && (
-        <div className="text-muted flex flex-wrap items-center gap-x-4 gap-y-2 text-base">
-          {recipe.categories.map((category) => (
-            <span key={category} className="flex items-center gap-1">
-              <CategoryIcon className="h-4 w-4" name={category} />
-              {categoryLabel(category)}
-            </span>
-          ))}
-        </div>
-      )}
-
-      <RecipeTimes recipe={recipe} />
-
-      {recipe.tags.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {sortTagsWithAllergyPriority(recipe.tags, allergies).map((tag) => {
-            const isAllergen = isAllergenTag(tag.name, allergySet);
-
-            return (
-              <Chip
-                key={tag.name}
-                className={isAllergen ? "bg-warning text-warning-foreground" : ""}
-                size="sm"
-                variant="tertiary"
-              >
-                {tag.name}
-              </Chip>
-            );
-          })}
-        </div>
       )}
     </div>
   );

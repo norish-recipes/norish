@@ -4,10 +4,11 @@ import type { ReactNode } from "react";
 import { AuthLanguageSelector } from "@/components/shared/auth-language-selector";
 import { OpenInApp } from "@/components/shared/open-in-app";
 import { ReadonlyRecipeMedia } from "@/features/recipes/components/read-only/readonly-recipe-sections";
-import RecipeHeaderMobile from "@/features/recipes/components/read-only/recipe-header-mobile";
+import RecipeHeader from "@/features/recipes/components/read-only/recipe-header";
 import { MOBILE_RECIPE_MEDIA_HEIGHT_STYLE } from "@/features/recipes/lib/recipe-layout-constants";
 import { useSharedRecipe, useShareServings } from "@/features/recipes/lib/share-page-store";
 
+import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
 import { useArrangedSections, useHiddenItemVisibility } from "@norish/shared-react/reader";
 
 import { SharedRecipeSection } from "./shared-recipe-section";
@@ -56,7 +57,7 @@ export function SharedRecipePageMobile({
         {/* The Glance Bar restates what the sections render, so it reads the
             servings the ingredients are actually scaled to. */}
         {heading}
-        <ShareRecipeHeader />
+        <ShareRecipeHeader kind="phone" />
 
         {sections.map((name) => (
           <SharedRecipeSection key={name} kind="phone" name={name} />
@@ -69,10 +70,10 @@ export function SharedRecipePageMobile({
 }
 
 /** The Glance Bar, apart from the page, so a change of servings renders only it. */
-function ShareRecipeHeader() {
+export function ShareRecipeHeader({ kind }: { kind: DeviceKind }) {
   const recipe = useSharedRecipe();
   const servings = useShareServings();
   const { showNutrition } = useHiddenItemVisibility();
 
-  return <RecipeHeaderMobile recipe={{ ...recipe, servings }} showCalories={showNutrition} />;
+  return <RecipeHeader kind={kind} recipe={{ ...recipe, servings }} showCalories={showNutrition} />;
 }
