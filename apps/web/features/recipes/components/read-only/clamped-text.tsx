@@ -31,11 +31,16 @@ export function ClampedText({
 
     if (!body) return;
 
-    // Measured while clamped, so expanding cannot make the answer flip back.
-    const measure = () =>
-      setIsClamped((wasClamped) =>
-        isExpanded ? wasClamped : body.scrollHeight > body.clientHeight
-      );
+    // Measured as if clamped, also while open, so the toggle leaves once the text fits again.
+    const measure = () => {
+      const added = clampClass
+        .split(/\s+/)
+        .filter((name) => name && !body.classList.contains(name));
+
+      body.classList.add(...added);
+      setIsClamped(body.scrollHeight > body.clientHeight);
+      body.classList.remove(...added);
+    };
 
     measure();
 
@@ -46,7 +51,7 @@ export function ClampedText({
     observer.observe(body);
 
     return () => observer.disconnect();
-  }, [isExpanded, children]);
+  }, [clampClass, children]);
 
   return (
     <div className="space-y-1">
@@ -54,7 +59,7 @@ export function ClampedText({
         {children}
       </div>
 
-      {(isClamped || isExpanded) && (
+      {isClamped && (
         <Button
           aria-controls={bodyId}
           aria-expanded={isExpanded}
