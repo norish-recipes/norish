@@ -11,6 +11,6 @@ This does not reverse ADR-0020: the surfaces remain opaque.
 
 ## Consequences
 
-- A reader can choose the plain theme per Device Kind. Recipes without a colour use that same theme.
+- A reader can choose the plain theme per Device Kind in Preferences. Recipes without a colour use that same theme.
 - The colour is derived from the image, not Supplied Recipe Data, and does not travel in a Recipe Archive. The receiving instance extracts its own.
 - Every path that introduces a primary image must compute its colour.
