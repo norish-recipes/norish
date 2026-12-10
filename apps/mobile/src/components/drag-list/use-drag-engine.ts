@@ -387,11 +387,8 @@ export function useDragEngine({
     if (layout) {
       const [left, right] = layout.sides;
       const x = carried.x + travelX.get() + carried.width / 2;
-      const tops: number[] = [];
 
-      for (const key of layout.pages) tops.push(pages.get()[key]?.top ?? 0);
-
-      over = columnAt(tops, (left!.x + left!.width + right!.x) / 2, x, middle);
+      over = columnAt(layout.pages, pages.get(), (left!.x + left!.width + right!.x) / 2, x, middle);
       cardLeft.set(carried.x + travelX.get());
       const width = layout.sides[over % 2]!.width;
 

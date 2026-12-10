@@ -38,15 +38,25 @@ export function inColumn(
   return slots.map((slot, index) => (columns[index] === column ? slot : null));
 }
 
-/** The column at (`x`, `y`): the side of `mid` in the last page starting at or above `y`. Pages
- * hold a left and a right column, so a column is `page * 2 + side`. */
-export function columnAt(tops: readonly number[], mid: number, x: number, y: number) {
+/** The column at (`x`, `y`): the side of `mid` in the last drawn page starting at or above `y`, else
+ * the first drawn. Pages hold a left and a right column, so a column is `page * 2 + side`. */
+export function columnAt(
+  pages: readonly string[],
+  boxes: Readonly<Record<string, Box>>,
+  mid: number,
+  x: number,
+  y: number
+) {
   "worklet";
-  let page = 0;
+  let page = -1;
 
-  for (let index = 1; index < tops.length; index++) if (tops[index]! <= y) page = index;
+  for (let index = 0; index < pages.length; index++) {
+    const top = boxes[pages[index]!]?.top;
 
-  return page * 2 + (x < mid ? 0 : 1);
+    if (top !== undefined && (page === -1 || top <= y)) page = index;
+  }
+
+  return Math.max(0, page) * 2 + (x < mid ? 0 : 1);
 }
 
 /** Each row's section: a heading's from `sectionOf` (its key by default), an item's from the heading above it. Rows above

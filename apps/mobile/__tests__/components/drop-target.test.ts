@@ -269,9 +269,20 @@ describe("two columns", () => {
   });
 
   it("picks the column by the side of the fold and the page under the finger", () => {
-    expect(columnAt([0, 600], 475, 100, 10)).toBe(0);
-    expect(columnAt([0, 600], 475, 600, 10)).toBe(1);
-    expect(columnAt([0, 600], 475, 600, 700)).toBe(3);
+    const page = (top: number) => ({ top, height: 600, x: 0, width: 951 });
+    const boxes = { p0: page(0), p1: page(600) };
+
+    expect(columnAt(["p0", "p1"], boxes, 475, 100, 10)).toBe(0);
+    expect(columnAt(["p0", "p1"], boxes, 475, 600, 10)).toBe(1);
+    expect(columnAt(["p0", "p1"], boxes, 475, 600, 700)).toBe(3);
+  });
+
+  it("skips pages the list has not drawn", () => {
+    const page = (top: number) => ({ top, height: 600, x: 0, width: 951 });
+
+    // p2 is windowed out below the finger; p0 above it.
+    expect(columnAt(["p0", "p1", "p2"], { p1: page(600) }, 475, 100, 700)).toBe(2);
+    expect(columnAt(["p0", "p1", "p2"], { p1: page(600) }, 475, 100, 500)).toBe(2);
   });
 
   it("closes up the column left and makes room in the one joined", () => {
