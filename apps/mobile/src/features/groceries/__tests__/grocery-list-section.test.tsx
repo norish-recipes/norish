@@ -58,7 +58,11 @@ vi.mock("../components/groceries-states", () => ({
 }));
 vi.mock("@/components/tab-root-header", () => ({ TabRootHeader: () => null }));
 vi.mock("../components/list-switch", () => ({ ListSwitchSpace: () => null }));
-vi.mock("../utils/list-rows", () => ({ recipeListRows: () => [], storeListRows: () => [] }));
+vi.mock("../utils/list-rows", () => ({
+  DONE_ROW_HEIGHT: 44,
+  recipeListRows: () => [],
+  storeListRows: () => [],
+}));
 vi.mock("../utils/grocery-drop", () => ({ planRecipeRowDrop: vi.fn(), planStoreRowDrop: vi.fn() }));
 
 const { GroceryListSection } = await import("../components/grocery-list-section");

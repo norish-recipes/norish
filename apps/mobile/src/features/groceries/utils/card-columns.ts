@@ -1,8 +1,16 @@
 import type { ListRow } from "./list-rows";
+import { DONE_ROW_HEIGHT } from "./list-rows";
 
-/** A card's drawn heights: its heading, and each line it holds. */
-const HEADING = 56;
-const LINE = 63;
+/** The heights a card's rows draw at, the skeleton's too, and the gap above a card. */
+export const CARD_ROWS = { heading: 56, line: 63, aisle: 36, done: DONE_ROW_HEIGHT, gap: 14 };
+
+// Rows are counted at one line: a wrapped name or a larger text size is not.
+const heightOf = (row: ListRow) => {
+  if (row.kind === "item") return CARD_ROWS.line;
+  const { type } = row.value;
+
+  return type === "aisle" ? CARD_ROWS.aisle : type === "done" ? CARD_ROWS.done : CARD_ROWS.heading;
+};
 
 export type CardSide = "left" | "right";
 
@@ -25,26 +33,27 @@ export function placeCards(heights: readonly number[]): CardSide[] {
 
 /** The rows' cards: each opens at a Store's or a recipe's heading. */
 function cardsOf(rows: readonly ListRow[]) {
-  const cards: { key: string; lines: number; rows: ListRow[] }[] = [];
+  const cards: { key: string; rows: ListRow[] }[] = [];
 
   for (const row of rows) {
     const heading = row.kind === "heading" ? row.value : null;
 
-    if (heading?.type === "store" || heading?.type === "recipe") {
-      cards.push({ key: row.key, lines: heading.ids.length, rows: [] });
-    }
+    if (heading?.type === "store" || heading?.type === "recipe")
+      cards.push({ key: row.key, rows: [] });
     cards.at(-1)?.rows.push(row);
   }
 
   return cards;
 }
 
-/** Each card's column by its key, from every line it holds, done or folded, so ticking moves none. */
+/** Each card's column by its key, from the rows it draws when placed; held, so ticking moves none. */
 export type Placement = ReadonlyMap<string, CardSide>;
 
 export function placementOf(rows: readonly ListRow[]): Placement {
   const cards = cardsOf(rows);
-  const sides = placeCards(cards.map(({ lines }) => HEADING + LINE * lines));
+  const sides = placeCards(
+    cards.map((card) => card.rows.reduce((sum, row) => sum + heightOf(row), CARD_ROWS.gap))
+  );
 
   return new Map(cards.map(({ key }, index) => [key, sides[index]!]));
 }

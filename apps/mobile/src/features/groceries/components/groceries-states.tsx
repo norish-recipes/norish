@@ -7,6 +7,8 @@ import { useWindowLayout } from "@/lib/window-layout";
 import { Skeleton } from "heroui-native";
 import { useIntl } from "react-intl";
 
+import { CARD_ROWS } from "../utils/card-columns";
+
 /** Nothing on the list yet: groceries come from a recipe or from Add items. */
 export function GroceriesEmpty() {
   const intl = useIntl();
@@ -25,12 +27,14 @@ export function GroceriesEmpty() {
 export function SkeletonCard({
   rows,
   rowClassName,
+  rowHeight,
   heading,
   className = "bg-surface",
   children,
 }: {
   rows: number;
   rowClassName: string;
+  rowHeight?: number;
   heading?: ReactNode;
   /** The card's fill; a sheet's is `bg-sand`. */
   className?: string;
@@ -43,6 +47,7 @@ export function SkeletonCard({
         <View
           key={index}
           className={`flex-row items-center ${rowClassName} ${heading || index > 0 ? "border-separator border-t" : ""}`}
+          style={rowHeight === undefined ? undefined : { height: rowHeight }}
         >
           {children}
         </View>
@@ -58,12 +63,16 @@ export function GroceriesSkeleton() {
     <SkeletonCard
       key={rows}
       heading={
-        <View className="bg-default h-14 flex-row items-center gap-2.5 px-4">
+        <View
+          className="bg-default flex-row items-center gap-2.5 px-4"
+          style={{ height: CARD_ROWS.heading }}
+        >
           <Skeleton className="size-2.5 rounded-full" />
           <Skeleton className="h-5 w-28 rounded-md" />
         </View>
       }
-      rowClassName="h-[63px] gap-3.5 px-4"
+      rowClassName="gap-3.5 px-4"
+      rowHeight={CARD_ROWS.line}
       rows={rows}
     >
       <Skeleton className="size-6 rounded-full" />

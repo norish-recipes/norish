@@ -10,6 +10,8 @@ const heading = (key: string, lines: number) =>
     value: { type: "store", ids: Array.from({ length: lines }, (_, at) => `${key}-${at}`) },
   }) as unknown as ListRow;
 const item = (key: string) => ({ kind: "item", key, value: {} }) as unknown as ListRow;
+const subhead = (key: string, type: "aisle" | "done") =>
+  ({ kind: "heading", key, value: { type } }) as unknown as ListRow;
 const rows = [heading("a", 6), item("a1"), heading("b", 1), item("b1"), heading("c", 1)];
 
 describe("placeCards", () => {
@@ -28,8 +30,27 @@ describe("placeCards", () => {
 describe("card columns", () => {
   const placement = placementOf(rows);
 
-  it("places cards by every line they hold", () => {
+  it("places cards by the rows they draw", () => {
     expect([...placement]).toEqual([
+      ["a", "left"],
+      ["b", "right"],
+      ["c", "left"],
+    ]);
+  });
+
+  it("counts aisle subheads and a folded done tail, and a collapsed card as its heading", () => {
+    const drawn = [
+      heading("a", 3),
+      subhead("a-aisle", "aisle"),
+      item("a1"),
+      subhead("a-done", "done"),
+      heading("b", 2),
+      item("b1"),
+      item("b2"),
+      heading("c", 4),
+    ];
+
+    expect([...placementOf(drawn)]).toEqual([
       ["a", "left"],
       ["b", "right"],
       ["c", "right"],
@@ -39,7 +60,7 @@ describe("card columns", () => {
   it("orders the left column's cards first and splits at the right one", () => {
     const ordered = inColumns(rows, new Map([...placement, ["b", "left"], ["a", "right"]]));
 
-    expect(ordered.map((row) => row.key)).toEqual(["b", "b1", "a", "a1", "c"]);
+    expect(ordered.map((row) => row.key)).toEqual(["b", "b1", "c", "a", "a1"]);
     expect(cardPages(rows, placement)).toEqual([{ key: "cards", start: 0, split: 2, end: 5 }]);
     expect(cardPages([], placement)).toEqual([]);
   });
