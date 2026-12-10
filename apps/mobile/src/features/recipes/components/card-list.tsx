@@ -24,22 +24,11 @@ import { useIsFocused } from "expo-router";
 
 import type { RecipeViewMode } from "@norish/shared/contracts/zod/device-preferences";
 
+import { cellSpacing, libraryColumns } from "../utils/card-grid";
 import { LOAD_MORE_FOOTER_HEIGHT, loadMoreFooterBox } from "../utils/load-more-footer";
 
 /** The height of the page-coloured fade over a list's end: one height, or one at rest and one once scrolled. */
 export type FadeHeight = number | { rest: number; scrolled: number };
-
-// The cards' outer edge and the gap between columns.
-const GRID_EDGE = 20;
-const GRID_GAP = 12;
-
-/** A cell's side padding; the list's cells are equally wide, so the edges and gaps are shared out. */
-function cellPadding(column: number, columns: number) {
-  const each = (2 * GRID_EDGE + (columns - 1) * GRID_GAP) / columns;
-  const paddingLeft = GRID_EDGE + column * (GRID_GAP - each);
-
-  return { paddingLeft, paddingRight: each - paddingLeft };
-}
 
 type ScrollRefs = { animated: AnimatedRef<Animated.ScrollView>; marked: boolean };
 const ScrollRefsContext = createContext<ScrollRefs | null>(null);
@@ -113,7 +102,7 @@ export function CardList<Row>({
   }));
   const listRef = useRef<FlashListRef<Row>>(null);
   const { unfolded, endBleed } = useWindowLayout();
-  const columns = (variant === "grid" ? 2 : 1) * (unfolded ? 2 : 1);
+  const columns = libraryColumns(variant, unfolded);
   // The view and its columns switch a commit after FlashList drops its layouts, which it would
   // otherwise carry from grid to list, leaving gaps once a card was deleted.
   const [shown, setShown] = useState({ variant, columns });
@@ -183,7 +172,7 @@ export function CardList<Row>({
             <View
               key={`${shown.variant}:${shown.columns}`}
               className={isGrid ? "flex-1 flex-row pb-3" : "pb-3"}
-              style={cellPadding(index % shown.columns, shown.columns)}
+              style={cellSpacing(index % shown.columns, shown.columns)}
             >
               {renderCard(item, shown.variant)}
             </View>
