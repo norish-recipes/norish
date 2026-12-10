@@ -28,3 +28,14 @@ export function useWindowLayout() {
 export function useSideBar() {
   return useSafeAreaInsets().right;
 }
+
+/** The side-bar rule for `Stack` screen options: `padded` clears the bar, and `edgeToEdge` runs a
+ * screen under it, one that pads its own content or whose nested stack does. */
+export function useSideBarScreens() {
+  const sideBar = useSideBar();
+
+  return {
+    padded: { contentStyle: { paddingRight: sideBar } },
+    edgeToEdge: { contentStyle: { paddingRight: 0 } },
+  };
+}

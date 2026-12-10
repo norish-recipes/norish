@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const screens = vi.hoisted(() => new Map<string, { sheetAllowedDetents?: unknown }>());
 
-vi.mock("@/lib/window-layout", () => ({ useSideBar: () => 0 }));
+vi.mock("@/lib/window-layout", () => ({ useSideBarScreens: () => ({}) }));
 vi.mock("expo-router", () => {
   const Stack = ({ children }: { children: ReactNode }) => children;
 

@@ -7,14 +7,14 @@ import {
   SHEET_OPTIONS,
 } from "@/components/sheet-options";
 import { HEADER_TITLE_STYLE } from "@/lib/header-title";
-import { useSideBar } from "@/lib/window-layout";
+import { useSideBarScreens } from "@/lib/window-layout";
 import { Stack } from "expo-router";
 
 import { SettingsWriteNotice } from "./settings-write-notice";
 
 /** Settings' stack, pushed over the tabs: each page draws its own back header (`SettingsPage`). */
 export function SettingsStack() {
-  const sideBar = useSideBar();
+  const sideBarScreens = useSideBarScreens();
 
   return (
     <>
@@ -23,7 +23,7 @@ export function SettingsStack() {
         screenOptions={{
           ...EDITOR_OPTIONS,
           headerTitleStyle: HEADER_TITLE_STYLE,
-          contentStyle: { paddingRight: sideBar },
+          ...sideBarScreens.padded,
         }}
       >
         <Stack.Screen name="index" />

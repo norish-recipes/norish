@@ -39,7 +39,7 @@ import {
 } from "@/lib/preferences/appearance-preference-context";
 import { useOpenHeldLink } from "@/lib/redirect-link";
 import { TrpcProvider } from "@/lib/trpc/trpc-provider";
-import { useSideBar } from "@/lib/window-layout";
+import { useSideBarScreens } from "@/lib/window-layout";
 import { FiraCode_400Regular } from "@expo-google-fonts/fira-code/400Regular";
 import { Fraunces_500Medium } from "@expo-google-fonts/fraunces/500Medium";
 import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
@@ -283,7 +283,7 @@ const FIT_SHEETS = [
 
 function RootStack({ signedIn }: { signedIn: boolean }) {
   const sheetExit = useSheetExit();
-  const sideBar = useSideBar();
+  const sideBarScreens = useSideBarScreens();
 
   return (
     <Stack
@@ -296,7 +296,7 @@ function RootStack({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="share" />
         <Stack.Screen
           name="recipe/new"
-          options={{ ...EDITOR_OPTIONS, contentStyle: { paddingRight: sideBar } }}
+          options={{ ...EDITOR_OPTIONS, ...sideBarScreens.padded }}
         />
         <Stack.Screen name="editor-choice" options={SEARCH_SHEET_OPTIONS} />
         {FIT_SHEETS.map((name) => (

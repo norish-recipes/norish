@@ -20,7 +20,7 @@ const routes: Route[] = [
   { key: "b-cook", name: "cook", params: { id: "b" } },
 ];
 
-vi.mock("@/lib/window-layout", () => ({ useSideBar: () => 0 }));
+vi.mock("@/lib/window-layout", () => ({ useSideBarScreens: () => ({}) }));
 vi.mock("expo-router", () => {
   const Stack = ({ screenLayout }: { screenLayout: ScreenLayout }) =>
     routes.map((route) => (

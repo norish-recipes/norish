@@ -1,7 +1,7 @@
 import React from "react";
 import { FIT_SHEET_OPTIONS, SEARCH_SHEET_OPTIONS, SHEET_OPTIONS } from "@/components/sheet-options";
 import { useSheetExit } from "@/lib/after-sheet";
-import { useSideBar } from "@/lib/window-layout";
+import { useSideBarScreens } from "@/lib/window-layout";
 import { Stack } from "expo-router";
 
 import { CalendarRangeProvider } from "@norish/shared-react/calendar";
@@ -11,12 +11,12 @@ import { useToday } from "@norish/shared-react/reader";
  * it (planned item, add-to-day, Add to groceries, Share), which read its range too. */
 export function CalendarStack() {
   const sheetExit = useSheetExit();
-  const sideBar = useSideBar();
+  const sideBarScreens = useSideBarScreens();
 
   return (
     <CalendarRangeProvider today={useToday()}>
       <Stack
-        screenOptions={{ headerShown: false, contentStyle: { paddingRight: sideBar } }}
+        screenOptions={{ headerShown: false, ...sideBarScreens.padded }}
         unstable_nativeProps={{ onFinishTransitioning: sheetExit }}
       >
         <Stack.Screen name="index" />
