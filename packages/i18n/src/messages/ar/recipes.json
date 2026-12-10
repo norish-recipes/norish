@@ -80,7 +80,8 @@
     "increaseServings": "حصص أكثر",
     "multiplier": "المضاعف",
     "rateStars": "قيّم {count} من 5",
-    "stepPhoto": "صورة الخطوة"
+    "stepPhoto": "صورة الخطوة",
+    "rating": "التقييم"
   },
   "actions": {
     "plan": "تخطيط",
@@ -110,8 +111,7 @@
     "favourite": "المفضلة",
     "unfavourite": "إزالة من المفضلة",
     "ai": "الذكاء الاصطناعي",
-    "shareLink": "مشاركة الرابط",
-    "arrangePage": "ترتيب الصفحة"
+    "shareLink": "مشاركة الرابط"
   },
   "sharePanel": {
     "title": "مشاركة الوصفة",
@@ -616,33 +616,5 @@
     "openPlan": "افتح الخطة",
     "notPlanned": "لم تتم إضافة الوصفة إلى الخطة.",
     "sharedBy": "مشاركة من {name}"
-  },
-  "arrange": {
-    "reset": "إعادة الضبط إلى الافتراضي",
-    "leftColumn": "العمود الأيسر",
-    "rightColumn": "العمود الأيمن",
-    "drag": "اسحب {name}",
-    "show": "إظهار {name}",
-    "ratingHintLabel": "حول التقييم",
-    "ratingHint": "إخفاؤه يزيل أيضًا شارة التقييم والمرشّح في المكتبة.",
-    "pinned": {
-      "summary": "الملخص",
-      "photo": "الصورة"
-    },
-    "pageColor": {
-      "label": "لون صفحة الوصفة",
-      "dish": "الطبق",
-      "theme": "السمة"
-    },
-    "sections": {
-      "ingredients": "المكونات",
-      "steps": "الخطوات",
-      "notes": "الملاحظات",
-      "rating": "التقييم",
-      "cookbooks": "كتب الطبخ",
-      "nutrition": "القيم الغذائية",
-      "provenance": "الأصل",
-      "source": "المصدر"
-    }
   }
 }

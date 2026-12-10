@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { ReadonlyRecipeMedia } from "@/features/recipes/components/read-only/readonly-recipe-sections";
 import { useSharedRecipe } from "@/features/recipes/lib/share-page-store";
 
-import { useArrangedSections } from "@norish/shared-react/reader";
+import { useRecipeSections } from "@norish/shared-react/reader";
 
 import { ShareRecipeHeader } from "./shared-recipe-page-mobile";
 import { SharedRecipeSection } from "./shared-recipe-section";
@@ -12,7 +12,7 @@ import { SharedRecipeSection } from "./shared-recipe-section";
 /** `actions` floats at the column's bottom end. */
 export function SharedRecipePageDesktop({ actions }: { actions: ReactNode }) {
   const recipe = useSharedRecipe();
-  const [left = [], right = []] = useArrangedSections("desktop", { shared: true });
+  const [left = [], right = []] = useRecipeSections("desktop", { shared: true });
 
   return (
     <div className="hidden flex-1 flex-col space-y-6 px-6 pt-6 pb-10 md:flex">

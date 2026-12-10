@@ -1,7 +1,7 @@
 "use client";
 
 import type { PillMenuItemProps } from "@/components/shared/pill-menu-item";
-import React, { useEffect, useEffectEvent } from "react";
+import React from "react";
 import { useRouter } from "next/navigation";
 import { CookbookIconSolid } from "@/components/cookbooks/cookbook-icon";
 import MiniCalendar from "@/components/Panel/consumers/mini-calendar";
@@ -11,7 +11,6 @@ import ShareLinkPanel from "@/components/share-link-panel";
 import { DeleteRecipeModal } from "@/components/shared/delete-recipe-modal";
 import { PillMenuItem } from "@/components/shared/pill-menu-item";
 import { useRecipeEnrichment } from "@/features/recipes/hooks/use-recipe-enrichment";
-import { useMediaQuery } from "@/hooks/use-media-query";
 import { useRecipesMutations } from "@/hooks/use-recipes-mutations";
 import {
   CalendarDaysIcon,
@@ -22,43 +21,32 @@ import {
   ShareIcon,
   ShoppingCartIcon,
   SparklesIcon,
-  Squares2X2Icon,
   TrashIcon,
 } from "@heroicons/react/16/solid";
 import { Button, Dropdown, useOverlayState } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { twMerge } from "tailwind-merge";
 
-import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
 import type { RecipeEnrichmentKind } from "@norish/shared/lib/recipe-enrichment";
-import {
-  useActiveAllergies,
-  useArrangeDraft,
-  usePermissions,
-  useRights,
-} from "@norish/shared-react/reader";
+import { useActiveAllergies, usePermissions, useRights } from "@norish/shared-react/reader";
 import { useLoadedPageRecipe } from "@norish/shared-react/recipes";
 import { cssAIGradientText, cssAIIconColor } from "@norish/web/config/css-tokens";
 
-import { ArrangePanel } from "./arrange-panel";
 import { usePageWakeLock } from "./page-wake-lock";
 
 type Props = {
   id: string;
-  /** The page this menu sits on, the one Arrange page edits. */
-  pageKind: DeviceKind;
   onPrint: () => void;
   /** Lets a caller draw the trigger as chrome floating on the recipe photo. */
   buttonClassName?: string;
 };
 type MenuItem = Omit<PillMenuItemProps, "id"> & { key: string };
-export default function ActionsMenu({ id, pageKind, buttonClassName, onPrint }: Props) {
+export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
   const [isDropdownOpen, setIsDropdownOpen] = React.useState(false);
   const [openCalendar, setOpenCalendar] = React.useState(false);
   const [openGroceries, setOpenGroceries] = React.useState(false);
   const [openCookbooks, setOpenCookbooks] = React.useState(false);
   const [openSharePanel, setOpenSharePanel] = React.useState(false);
-  const [openArrange, setOpenArrange] = React.useState(false);
 
   const {
     isOpen: isDeleteModalOpen,
@@ -71,9 +59,6 @@ export default function ActionsMenu({ id, pageKind, buttonClassName, onPrint }: 
   const { deleteRecipes } = useRecipesMutations();
   const recipe = useLoadedPageRecipe();
   const { canUse, canEdit, canDelete } = useRights().of(recipe);
-  const arrange = useArrangeDraft(pageKind);
-  // Both page trees mount; only the one the window's width shows (Tailwind's md) is on screen.
-  const onScreen = useMediaQuery("(min-width: 48rem)") === (pageKind === "desktop");
   const enrichment = useRecipeEnrichment(id);
 
   const { allergies } = useActiveAllergies();
@@ -82,18 +67,6 @@ export default function ActionsMenu({ id, pageKind, buttonClassName, onPrint }: 
   const t = useTranslations("recipes.actions");
   const tPrint = useTranslations("recipes.print");
   const tEnrichment = useTranslations("recipes.enrichment");
-
-  const cancelArrange = () => {
-    arrange.cancel();
-    setOpenArrange(false);
-  };
-  const dropDraft = useEffectEvent(() => arrange.cancel());
-
-  // The other page kind on screen closes this one's panel and drops its draft.
-  if (openArrange && !onScreen) setOpenArrange(false);
-  useEffect(() => {
-    if (!onScreen) dropDraft();
-  }, [onScreen]);
 
   const handleDeleteClick = () => {
     onDeleteModalOpen();
@@ -157,17 +130,6 @@ export default function ActionsMenu({ id, pageKind, buttonClassName, onPrint }: 
       onPress: () => router.push(`/recipes/edit/${id}`),
     });
   }
-  menuItems.push({
-    key: "arrange",
-    label: t("arrangePage"),
-    icon: <Squares2X2Icon className="size-4" />,
-    // Begun before the stored choices load, the draft would be the defaults.
-    isDisabled: !arrange.loaded,
-    onPress: () => {
-      arrange.begin();
-      setOpenArrange(true);
-    },
-  });
   if (isSupported) {
     menuItems.push({
       key: "wake-lock",
@@ -319,15 +281,6 @@ export default function ActionsMenu({ id, pageKind, buttonClassName, onPrint }: 
         open={openSharePanel}
         target={{ kind: "recipe", id: recipe.id }}
         onOpenChange={setOpenSharePanel}
-      />
-
-      <ArrangePanel
-        arrange={arrange}
-        open={openArrange}
-        onCancel={cancelArrange}
-        onSave={async () => {
-          if (await arrange.save()) setOpenArrange(false);
-        }}
       />
 
       <DeleteRecipeModal

@@ -36,39 +36,6 @@ export type RecipeViewMode = (typeof RECIPE_VIEW_MODES)[number];
  */
 const HiddenItemsSchema = z.array(z.string().min(1).max(64)).max(64);
 
-/** The Recipe Sections a reader can arrange; each is also a Hidden Item of the same name. */
-export const RECIPE_SECTIONS = [
-  "ingredients",
-  "steps",
-  "notes",
-  "rating",
-  "cookbooks",
-  "nutrition",
-  "provenance",
-  "source",
-] as const;
-
-export type RecipeSection = (typeof RECIPE_SECTIONS)[number];
-
-/** Section names as stored: any name is kept, so one a newer version adds survives a write. */
-const SectionNamesSchema = z.array(z.string().min(1).max(64)).max(64);
-
-const SectionOrderSchema = z.object({
-  /** The phone's single list. */
-  list: SectionNamesSchema,
-  /** The desktop's two columns. */
-  left: SectionNamesSchema,
-  right: SectionNamesSchema,
-});
-
-export type SectionOrder = z.output<typeof SectionOrderSchema>;
-
-export const DEFAULT_SECTION_ORDER: SectionOrder = {
-  list: [...RECIPE_SECTIONS],
-  left: ["ingredients", "nutrition"],
-  right: ["provenance", "notes", "steps", "rating", "cookbooks", "source"],
-};
-
 /**
  * Every Device Preference with its values and its default, the one place a
  * preference is declared. A stored block holds only the choices made on its
@@ -82,7 +49,6 @@ export const DevicePreferencesSchema = z.object({
   amountDisplay: z.enum(AMOUNT_DISPLAY_MODES).catch("fraction"),
   unitStyle: z.enum(UNIT_STYLES).catch("written"),
   hiddenItems: HiddenItemsSchema.catch([]),
-  sectionOrder: SectionOrderSchema.catch(DEFAULT_SECTION_ORDER),
   recipePageColor: z.enum(RECIPE_PAGE_COLORS).catch("dish"),
   todaySectionVisibility: z.enum(TODAY_SECTION_VISIBILITIES).catch("always"),
   recipeViewMode: z.enum(RECIPE_VIEW_MODES).catch("grid"),

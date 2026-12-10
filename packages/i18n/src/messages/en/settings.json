@@ -155,9 +155,14 @@
         "description": "Hide UI elements you don't want to see",
         "placeholder": "Nothing hidden",
         "options": {
+          "provenance": "Provenance",
+          "nutrition": "Nutrition",
+          "notes": "Notes",
+          "rating": "Ratings",
           "favorites": "Favorites",
           "conversion": "Ingredient conversion",
           "timers": "Recipe timers",
+          "cookbooks": "Cookbooks",
           "ingredientIcons": "Ingredient icons"
         }
       },
@@ -168,6 +173,14 @@
           "always": "Always visible",
           "planned": "Only planned meals",
           "hidden": "Hidden"
+        }
+      },
+      "recipePageColor": {
+        "title": "Recipe page color",
+        "description": "Choose to tint the recipe page dynamically or follow the theme colors",
+        "options": {
+          "dish": "From the dish photo",
+          "theme": "Plain theme colors"
         }
       },
       "unitStyle": {

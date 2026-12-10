@@ -11,13 +11,14 @@ import { AdjustmentsHorizontalIcon } from "@heroicons/react/24/outline";
 import { Button, Skeleton } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import type { DeviceKind, RecipeSection } from "@norish/shared/contracts/zod/device-preferences";
+import type { RecipeSection } from "@norish/shared-react/reader";
+import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
 import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import StarRating from "@norish/ui/star-rating";
 
 // Pieces both recipe skeletons draw. Controls are real but inert: nothing behind them has loaded.
 
-/** Which parts a recipe skeleton draws: the Recipe Sections per device, in the reader's order. */
+/** Which parts a recipe skeleton draws: the page's sections per device. */
 export type RecipeSkeletonParts = {
   /** The desktop's `[left, right]` columns. */
   desktopSections: RecipeSection[][];
@@ -164,7 +165,7 @@ export function SkeletonSection({
         <SectionFrame
           action={<StarRating isLoading value={null} onChange={() => {}} />}
           part="rating"
-          title={tRecipes("arrange.sections.rating")}
+          title={tRecipes("detail.rating")}
         />
       );
     case "notes":

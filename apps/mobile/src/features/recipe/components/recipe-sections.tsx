@@ -1,6 +1,6 @@
 import React from "react";
 
-import type { RecipeSection as RecipeSectionName } from "@norish/shared/contracts/zod/device-preferences";
+import type { RecipeSection as RecipeSectionName } from "@norish/shared-react/reader";
 import { useRights } from "@norish/shared-react/reader";
 import { useLoadedPageRecipe } from "@norish/shared-react/recipes";
 

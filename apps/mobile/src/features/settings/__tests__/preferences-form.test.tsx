@@ -30,19 +30,20 @@ vi.mock("@norish/shared-react/reader", async (importActual) => ({
   useProfileQuery: () => ({ user: null }),
 }));
 
+const { HIDDEN_ITEMS } = await import("@norish/shared-react/reader");
 const { PreferencesForm } = await import("../components/preferences-form");
 
 describe("Preferences", () => {
   afterEach(cleanup);
 
-  it("offers the Hidden Items that are not sections, and no recipe page colour", () => {
+  it("offers every Hidden Item and the recipe page colour", () => {
     render(<PreferencesForm />);
 
     const hidden = screen
       .getAllByTestId(/^settings-preferences-hidden-/)
       .map((row) => row.dataset.testid?.slice("settings-preferences-hidden-".length));
 
-    expect(hidden).toEqual(["favorites", "conversion", "timers", "ingredientIcons"]);
-    expect(screen.queryByTestId("settings-preferences-page-color")).toBeNull();
+    expect(hidden).toEqual([...HIDDEN_ITEMS]);
+    expect(screen.getByTestId("settings-preferences-page-color")).toBeTruthy();
   });
 });

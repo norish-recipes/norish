@@ -6,7 +6,7 @@ import type { RecipeSkeletonParts } from "./recipe-skeleton-parts";
 import { CookButtonPlaceholder, SkeletonSection } from "./recipe-skeleton-parts";
 
 /**
- * The desktop page while it loads, in the reader's order;
+ * The desktop page while it loads;
  * {@link RecipeSkeleton} decides the parts.
  */
 export default function RecipeSkeletonDesktop({

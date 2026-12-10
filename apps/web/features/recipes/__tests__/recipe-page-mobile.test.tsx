@@ -6,7 +6,6 @@ import "@testing-library/jest-dom";
 import { fakeProcedure } from "@/__tests__/helpers/trpc-fake";
 import RecipePageMobile from "@/features/recipes/components/page/recipe-page-mobile";
 
-import type { SectionOrder } from "@norish/shared/contracts/zod/device-preferences";
 import type { RecipeEnrichmentKind } from "@norish/shared/lib/recipe-enrichment";
 
 import { onRecipePage } from "./recipe-page";
@@ -86,7 +85,6 @@ const mocks = vi.hoisted(() => ({
   /** The enrichment kinds with a run in flight. */
   busyKinds: new Set<RecipeEnrichmentKind>(),
   hidden: [] as string[],
-  sectionOrder: undefined as SectionOrder | undefined,
   currentServings: 2,
 }));
 
@@ -188,10 +186,7 @@ vi.mock("@norish/ui/star-rating", () => ({
 
 vi.mock("@norish/shared-react/reader", async () =>
   (await import("@/__tests__/helpers/reader-mock")).mockDevicePreferences(
-    () => ({
-      hiddenItems: mocks.hidden,
-      ...(mocks.sectionOrder && { sectionOrder: mocks.sectionOrder }),
-    }),
+    () => ({ hiddenItems: mocks.hidden }),
     {
       reader: () => ({ user: { id: "owner-1" } }),
     }
@@ -234,7 +229,6 @@ beforeEach(() => {
   mocks.recipe = baseRecipe();
   mocks.busyKinds = new Set();
   mocks.hidden = [];
-  mocks.sectionOrder = undefined;
   mocks.currentServings = 2;
 });
 
@@ -245,7 +239,7 @@ const CARD_TITLES = {
   nutrition: "recipes.nutrition.title",
   source: "recipes.detail.source",
   cookbooks: "recipes.cookbooks.cardTitle",
-  rating: "recipes.arrange.sections.rating",
+  rating: "recipes.detail.rating",
 } as const;
 
 /** Every card that rendered, in the order it appears in the DOM. */
@@ -274,7 +268,7 @@ function cardCount(): number {
  * absence renders as a slimmer page rather than as an empty box.
  */
 describe("RecipePageMobile card body", () => {
-  it("orders the cards by the default Section Order", () => {
+  it("draws the cards in cooking order", () => {
     renderPage();
 
     expect(cardTitlesInOrder()).toEqual([
@@ -373,32 +367,7 @@ describe("RecipePageMobile card body", () => {
   });
 });
 
-describe("RecipePageMobile Section Order", () => {
-  it("follows a saved order", () => {
-    mocks.sectionOrder = {
-      list: [
-        "nutrition",
-        "steps",
-        "ingredients",
-        "notes",
-        "rating",
-        "cookbooks",
-        "provenance",
-        "source",
-      ],
-      left: [],
-      right: [],
-    };
-
-    renderPage();
-
-    expect(cardTitlesInOrder().slice(0, 3)).toEqual([
-      CARD_TITLES.nutrition,
-      CARD_TITLES.steps,
-      CARD_TITLES.ingredients,
-    ]);
-  });
-
+describe("RecipePageMobile sections", () => {
   it("draws no card for steps a recipe does not have", () => {
     mocks.recipe = { ...baseRecipe(), steps: [] };
 
@@ -416,27 +385,15 @@ describe("RecipePageMobile Section Order", () => {
     expect(screen.queryByText(CARD_TITLES.ingredients)).not.toBeInTheDocument();
   });
 
-  it("drops a section the reader hid, wherever it sits in their order", () => {
-    mocks.sectionOrder = {
-      list: [
-        "notes",
-        "steps",
-        "ingredients",
-        "rating",
-        "cookbooks",
-        "nutrition",
-        "provenance",
-        "source",
-      ],
-      left: [],
-      right: [],
-    };
-    mocks.hidden = ["steps"];
+  it("drops what the reader hid, and never ingredients, steps or source", () => {
+    mocks.hidden = ["notes", "ingredients", "steps", "source"];
 
     renderPage();
 
-    expect(cardTitlesInOrder().slice(0, 2)).toEqual([CARD_TITLES.notes, CARD_TITLES.ingredients]);
-    expect(screen.queryByText(CARD_TITLES.steps)).not.toBeInTheDocument();
+    expect(screen.queryByText(CARD_TITLES.notes)).not.toBeInTheDocument();
+    for (const title of [CARD_TITLES.ingredients, CARD_TITLES.steps, CARD_TITLES.source]) {
+      expect(screen.getByText(title)).toBeInTheDocument();
+    }
   });
 });
 

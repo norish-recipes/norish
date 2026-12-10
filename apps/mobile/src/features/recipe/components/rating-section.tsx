@@ -29,7 +29,7 @@ export function RatingSection() {
         />
       }
       testID="recipe-rating"
-      title={intl.formatMessage({ id: "recipes.arrange.sections.rating" })}
+      title={intl.formatMessage({ id: "recipes.detail.rating" })}
     />
   );
 }

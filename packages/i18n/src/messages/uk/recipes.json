@@ -80,7 +80,8 @@
     "increaseServings": "Більше порцій",
     "multiplier": "Множник",
     "rateStars": "Оцінити на {count} із 5",
-    "stepPhoto": "Фото кроку"
+    "stepPhoto": "Фото кроку",
+    "rating": "Оцінка"
   },
   "actions": {
     "plan": "Запланувати",
@@ -110,8 +111,7 @@
     "favourite": "В обране",
     "unfavourite": "Прибрати з обраного",
     "ai": "ШІ",
-    "shareLink": "Поділитися посиланням",
-    "arrangePage": "Розташувати сторінку"
+    "shareLink": "Поділитися посиланням"
   },
   "sharePanel": {
     "title": "Поділитися рецептом",
@@ -616,33 +616,5 @@
     "openPlan": "Відкрити план",
     "notPlanned": "Рецепт не додано до плану.",
     "sharedBy": "Поділилися: {name}"
-  },
-  "arrange": {
-    "reset": "Скинути до типових",
-    "leftColumn": "Ліва колонка",
-    "rightColumn": "Права колонка",
-    "drag": "Перетягнути: {name}",
-    "show": "Показати: {name}",
-    "ratingHintLabel": "Про оцінку",
-    "ratingHint": "Якщо приховати її, зникнуть також значок оцінки та фільтр у бібліотеці.",
-    "pinned": {
-      "summary": "Опис",
-      "photo": "Фото"
-    },
-    "pageColor": {
-      "label": "Колір сторінки рецепта",
-      "dish": "Страва",
-      "theme": "Тема"
-    },
-    "sections": {
-      "ingredients": "Інгредієнти",
-      "steps": "Кроки",
-      "notes": "Нотатки",
-      "rating": "Оцінка",
-      "cookbooks": "Кулінарні книги",
-      "nutrition": "Поживна цінність",
-      "provenance": "Походження",
-      "source": "Джерело"
-    }
   }
 }

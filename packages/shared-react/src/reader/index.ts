@@ -1,7 +1,7 @@
 export {
   HIDDEN_ITEMS,
   hiddenItemVisibility,
-  offeredPreferenceItems,
+  offeredHiddenItems,
   partitionHiddenItems,
   withoutHiddenFilters,
   type HiddenItemVisibility,
@@ -22,19 +22,10 @@ export { useHiddenItemVisibility } from "./use-hidden-item-visibility";
 export { useActiveAllergies } from "./use-active-allergies";
 export { changesAllergies } from "./allergy-set";
 export {
-  DevicePreferencesDraftProvider,
-  DevicePreferencesDraftStores,
-  useDraftedPreference,
-  useDraftStoreApi,
-} from "./use-device-preferences-draft";
-export {
   DevicePreferencesForVisit,
   useDeviceKind,
-  useDevicePreferencesLoaded,
   useDevicePreference,
 } from "./use-device-preference";
-export { useArrangeDraft } from "./use-arrange-draft";
-export type { ArrangeDraft } from "./arrange-draft";
 export {
   useHousehold,
   useHouseholdCacheHelpers,
@@ -108,5 +99,4 @@ export {
   orderedSiteAuthTokens,
   siteAuthTokenForm,
 } from "./token-rules";
-export { arrangedSections, sharedPageSections } from "./section-order";
-export { useArrangedSections } from "./use-arranged-sections";
+export { recipeSections, useRecipeSections, type RecipeSection } from "./recipe-sections";

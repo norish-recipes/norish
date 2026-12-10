@@ -155,9 +155,14 @@
         "description": "Přizpůsobte si prvky, které chcete zobrazovat",
         "placeholder": "Nic skrytého",
         "options": {
+          "provenance": "Původ",
+          "nutrition": "Nutriční hodnoty",
+          "notes": "Poznámky",
+          "rating": "Hodnocení",
           "favorites": "Oblíbené",
           "conversion": "Převod jednotek",
           "timers": "Časovače receptů",
+          "cookbooks": "Kuchařky",
           "ingredientIcons": "Ikony surovin"
         }
       },
@@ -168,6 +173,14 @@
           "always": "Vždy viditelné",
           "planned": "Pouze plánovaná jídla",
           "hidden": "Skryté"
+        }
+      },
+      "recipePageColor": {
+        "title": "Barva stránky receptu",
+        "description": "Vyberte barvy stránky podle fotky pokrmu nebo vzhledu aplikace",
+        "options": {
+          "dish": "Z fotky jídla",
+          "theme": "Jednoduché barvy motivu"
         }
       },
       "unitStyle": {

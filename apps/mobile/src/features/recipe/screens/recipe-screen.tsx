@@ -10,9 +10,9 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Skeleton, useThemeColor } from "heroui-native";
 
 import {
-  useArrangedSections,
   useDevicePreference,
   useHiddenItemVisibility,
+  useRecipeSections,
   useRights,
 } from "@norish/shared-react/reader";
 import {
@@ -54,7 +54,7 @@ function AutoConversion() {
 }
 
 /** The recipe read from the Warm Set or the server, or shown from a Share Link (`shared`, headed by
- * `heading`), sections in the reader's order, or the default for a link. */
+ * `heading`). */
 export function RecipePage({
   heading,
   shared = false,
@@ -72,7 +72,7 @@ export function RecipePage({
   const headerItems = useRecipeHeaderItems();
   const tint = colorMode === "dish" ? dishTint(recipe.dishColor, scheme) : null;
   const { conversion, icons } = usePageAbilities();
-  const sections = useArrangedSections("phone", { shared });
+  const sections = useRecipeSections("phone", { shared });
 
   return (
     <TintContext value={tint}>

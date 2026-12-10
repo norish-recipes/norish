@@ -58,6 +58,11 @@ const hiddenItemsMock = vi.hoisted(() => ({
   setHidden: vi.fn(),
 }));
 
+const recipePageColorMock = vi.hoisted(() => ({
+  mode: "dish" as "dish" | "theme",
+  setMode: vi.fn(),
+}));
+
 const deviceKindMock = vi.hoisted(() => ({ kind: "phone" as DeviceKind }));
 
 vi.mock("@norish/shared-react/reader", async () => ({
@@ -68,6 +73,7 @@ vi.mock("@norish/shared-react/reader", async () => ({
     () => ({
       todaySectionVisibility: todaysMealsMock.visibility,
       hiddenItems: hiddenItemsMock.hidden,
+      recipePageColor: recipePageColorMock.mode,
     }),
     {
       kind: () => deviceKindMock.kind,
@@ -76,6 +82,7 @@ vi.mock("@norish/shared-react/reader", async () => ({
         const setters: Record<string, (next: unknown) => void> = {
           todaySectionVisibility: todaysMealsMock.setVisibility,
           hiddenItems: hiddenItemsMock.setHidden,
+          recipePageColor: recipePageColorMock.setMode,
         };
 
         setters[key]?.(next);
@@ -215,15 +222,20 @@ describe("PreferencesCard", () => {
       .filter((option) => option.selected)
       .map((option) => option.value);
 
-  it("offers the hideable items that are not sections from one control", () => {
+  it("offers every hideable item from one control", () => {
     timersMock = timers(true);
 
     render(<PreferencesCard />);
 
     expect(hiddenOptions().map((option) => option.value)).toEqual([
+      "provenance",
+      "nutrition",
+      "notes",
+      "rating",
       "favorites",
       "conversion",
       "timers",
+      "cookbooks",
       "ingredientIcons",
     ]);
   });
@@ -237,17 +249,17 @@ describe("PreferencesCard", () => {
   });
 
   it("reflects the stored hidden list", () => {
-    hiddenItemsMock.hidden = ["conversion", "ingredientIcons"];
+    hiddenItemsMock.hidden = ["rating", "conversion"];
 
     timersMock = timers(true);
 
     render(<PreferencesCard />);
 
-    expect(hiddenSelection()).toEqual(["conversion", "ingredientIcons"]);
+    expect(hiddenSelection()).toEqual(["rating", "conversion"]);
   });
 
   it("writes the chosen items to the hidden list", () => {
-    hiddenItemsMock.hidden = ["conversion"];
+    hiddenItemsMock.hidden = ["rating"];
 
     timersMock = timers(true);
 
@@ -258,19 +270,19 @@ describe("PreferencesCard", () => {
     favorites.selected = true;
     fireEvent.change(hiddenControl());
 
-    expect(hiddenItemsMock.setHidden).toHaveBeenCalledWith(["favorites", "conversion"]);
+    expect(hiddenItemsMock.setHidden).toHaveBeenCalledWith(["rating", "favorites"]);
   });
 
   it("keeps a stored name it does not recognise", () => {
-    hiddenItemsMock.hidden = ["conversion", "something-newer"];
+    hiddenItemsMock.hidden = ["rating", "something-newer"];
 
     timersMock = timers(true);
 
     render(<PreferencesCard />);
 
-    const conversion = hiddenOptions().find((option) => option.value === "conversion")!;
+    const rating = hiddenOptions().find((option) => option.value === "rating")!;
 
-    conversion.selected = false;
+    rating.selected = false;
     fireEvent.change(hiddenControl());
 
     expect(hiddenItemsMock.setHidden).toHaveBeenCalledWith(["something-newer"]);
@@ -283,11 +295,11 @@ describe("PreferencesCard", () => {
 
     expect(hiddenOptions().map((option) => option.value)).not.toContain("timers");
     // The rest of the control is unaffected.
-    expect(hiddenOptions()).toHaveLength(3);
+    expect(hiddenOptions()).toHaveLength(8);
   });
 
   it("keeps a hidden timers choice through an administrator switching them off", () => {
-    hiddenItemsMock.hidden = ["timers", "conversion"];
+    hiddenItemsMock.hidden = ["timers", "rating"];
 
     timersMock = timers(false);
 
@@ -295,14 +307,14 @@ describe("PreferencesCard", () => {
 
     // Not offered, so not ticked — but changing something else must not drop it,
     // or turning the capability back on would silently unhide timers.
-    expect(hiddenSelection()).toEqual(["conversion"]);
+    expect(hiddenSelection()).toEqual(["rating"]);
 
     const favorites = hiddenOptions().find((option) => option.value === "favorites")!;
 
     favorites.selected = true;
     fireEvent.change(hiddenControl());
 
-    expect(hiddenItemsMock.setHidden).toHaveBeenCalledWith(["favorites", "conversion", "timers"]);
+    expect(hiddenItemsMock.setHidden).toHaveBeenCalledWith(["rating", "favorites", "timers"]);
   });
 
   it("renders language dropdown with current locale", () => {
@@ -346,10 +358,20 @@ describe("PreferencesCard", () => {
     }
   });
 
-  it("leaves the recipe page colour to the Arrange page panel", () => {
+  it("offers the recipe page colour as a choice between the dish and the theme", () => {
+    recipePageColorMock.mode = "dish";
+
     render(<PreferencesCard />);
 
-    expect(screen.queryByRole("combobox", { name: /recipePageColor\.title/i })).toBeNull();
+    const control = screen.getByRole("combobox", { name: /recipePageColor\.title/i });
+    const options = within(control).getAllByRole("option") as HTMLOptionElement[];
+
+    expect(options.map((option) => option.value)).toEqual(["dish", "theme"]);
+    expect((control as HTMLSelectElement).value).toBe("dish");
+
+    fireEvent.change(control, { target: { value: "theme" } });
+
+    expect(recipePageColorMock.setMode).toHaveBeenCalledWith("theme");
   });
 
   it("reflects the stored today's-meals rule and writes a new one", () => {

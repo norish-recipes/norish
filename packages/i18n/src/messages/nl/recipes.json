@@ -80,7 +80,8 @@
     "increaseServings": "Meer porties",
     "multiplier": "Factor",
     "rateStars": "Geef {count} van de 5",
-    "stepPhoto": "Stapfoto"
+    "stepPhoto": "Stapfoto",
+    "rating": "Beoordeling"
   },
   "actions": {
     "plan": "Plannen",
@@ -110,8 +111,7 @@
     "favourite": "Favoriet",
     "unfavourite": "Favoriet verwijderen",
     "ai": "AI",
-    "shareLink": "Link delen",
-    "arrangePage": "Pagina indelen"
+    "shareLink": "Link delen"
   },
   "sharePanel": {
     "title": "Recept delen",
@@ -616,33 +616,5 @@
     "openPlan": "Planning openen",
     "notPlanned": "Het recept is niet aan de planning toegevoegd.",
     "sharedBy": "Gedeeld door {name}"
-  },
-  "arrange": {
-    "reset": "Standaard herstellen",
-    "leftColumn": "Linkerkolom",
-    "rightColumn": "Rechterkolom",
-    "drag": "Sleep {name}",
-    "show": "Toon {name}",
-    "ratingHintLabel": "Over beoordeling",
-    "ratingHint": "Als je dit verbergt, verdwijnen ook de beoordelingschip en het filter in de bibliotheek.",
-    "pinned": {
-      "summary": "Samenvatting",
-      "photo": "Foto"
-    },
-    "pageColor": {
-      "label": "Kleur van receptpagina's",
-      "dish": "Gerecht",
-      "theme": "Thema"
-    },
-    "sections": {
-      "ingredients": "Ingrediënten",
-      "steps": "Stappen",
-      "notes": "Notities",
-      "rating": "Beoordeling",
-      "cookbooks": "Kookboeken",
-      "nutrition": "Voedingswaarden",
-      "provenance": "Herkomst",
-      "source": "Bron"
-    }
   }
 }

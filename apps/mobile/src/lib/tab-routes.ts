@@ -10,7 +10,6 @@ export const TAB_ROUTES = {
     servings: "/recipe/[id]/servings",
     edit: "/recipe/[id]/edit",
     share: "/recipe/[id]/share",
-    arrange: "/recipe/[id]/arrange",
     viewer: "/recipe/[id]/viewer",
     cookbook: "/cookbook/[id]",
     newCookbook: "/new-cookbook",
@@ -50,7 +49,7 @@ export const calendarDayRoute = (day: string) =>
 /** A recipe's page, or one of the routes its own stack presents. */
 export const recipeRoute = (
   id: string,
-  route: "recipe" | "servings" | "edit" | "share" | "arrange" = "recipe"
+  route: "recipe" | "servings" | "edit" | "share" = "recipe"
 ) => ({ pathname: TAB_ROUTES.recipes[route], params: { id } }) as const;
 
 /** The recipe whose page, or a route its stack presents, `path` is: `recipeRoute` read back. */

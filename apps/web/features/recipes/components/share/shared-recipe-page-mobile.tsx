@@ -9,7 +9,7 @@ import { MOBILE_RECIPE_MEDIA_HEIGHT_STYLE } from "@/features/recipes/lib/recipe-
 import { useSharedRecipe, useShareServings } from "@/features/recipes/lib/share-page-store";
 
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
-import { useArrangedSections, useHiddenItemVisibility } from "@norish/shared-react/reader";
+import { useHiddenItemVisibility, useRecipeSections } from "@norish/shared-react/reader";
 
 import { SharedRecipeSection } from "./shared-recipe-section";
 
@@ -21,7 +21,7 @@ export function SharedRecipePageMobile({
   heading?: ReactNode;
   actions: ReactNode;
 }) {
-  const sections = useArrangedSections("phone", { shared: true }).flat();
+  const sections = useRecipeSections("phone", { shared: true }).flat();
   const recipe = useSharedRecipe();
 
   return (

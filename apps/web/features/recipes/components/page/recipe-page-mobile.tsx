@@ -12,11 +12,7 @@ import { useBackDestination } from "@/hooks/use-back-destination";
 import { ArrowLeftIcon } from "@heroicons/react/16/solid";
 
 import type { LibraryTypeFilter } from "@norish/shared/contracts";
-import {
-  useArrangedSections,
-  useHiddenItemVisibility,
-  useRights,
-} from "@norish/shared-react/reader";
+import { useHiddenItemVisibility, useRecipeSections, useRights } from "@norish/shared-react/reader";
 import {
   useFavoritesMutation,
   useFavoritesQuery,
@@ -30,8 +26,8 @@ import PageRecipeHeader from "./page-recipe-header";
 import { RecipeSection } from "./recipe-sections";
 
 /**
- * The phone's recipe page: a header on the page background, then the Recipe Sections in the
- * reader's Section Order; a section with nothing to show draws no card.
+ * The phone's recipe page: a header on the page background, then its sections; one with nothing
+ * to show draws no card.
  */
 export default function RecipePageMobile({
   libraryType,
@@ -45,7 +41,7 @@ export default function RecipePageMobile({
   const { toggleFavorite } = useFavoritesMutation();
   const visibility = useHiddenItemVisibility();
   const { showNutrition } = visibility;
-  const sections = useArrangedSections("phone").flat();
+  const sections = useRecipeSections("phone").flat();
   const { canUse, sharedFrom, listed } = useRights().of(recipe);
   const back = useBackDestination(libraryType, listed);
   const showFavorites = visibility.showFavorites && canUse;
@@ -109,7 +105,6 @@ export default function RecipePageMobile({
                 <ActionsMenu
                   buttonClassName={RECIPE_HERO_CHROME_BUTTON_CLASS}
                   id={recipe.id}
-                  pageKind="phone"
                   onPrint={onPrint}
                 />
               </>

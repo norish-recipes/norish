@@ -155,9 +155,14 @@
         "description": "Nascondi gli elementi che non vuoi vedere",
         "placeholder": "Niente nascosto",
         "options": {
+          "provenance": "Provenienza",
+          "nutrition": "Valori nutrizionali",
+          "notes": "Note",
+          "rating": "Valutazioni",
           "favorites": "Preferiti",
           "conversion": "Conversione ingredienti",
           "timers": "Timer delle ricette",
+          "cookbooks": "Libri di cucina",
           "ingredientIcons": "Icone degli ingredienti"
         }
       },
@@ -168,6 +173,14 @@
           "always": "Sempre visibile",
           "planned": "Solo pasti pianificati",
           "hidden": "Nascosta"
+        }
+      },
+      "recipePageColor": {
+        "title": "Colore delle pagine delle ricette",
+        "description": "Tingi la pagina della ricetta in modo dinamico o segui i colori del tema",
+        "options": {
+          "dish": "Dalla foto del piatto",
+          "theme": "Colori del tema"
         }
       },
       "unitStyle": {

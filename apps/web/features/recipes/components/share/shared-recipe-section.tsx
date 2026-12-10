@@ -6,10 +6,8 @@ import { IngredientsCard, StepsCard } from "@/features/recipes/components/read-o
 import SourceCard from "@/features/recipes/components/read-only/source-card";
 import { useSharedRecipe } from "@/features/recipes/lib/share-page-store";
 
-import type {
-  DeviceKind,
-  RecipeSection as RecipeSectionName,
-} from "@norish/shared/contracts/zod/device-preferences";
+import type { RecipeSection as RecipeSectionName } from "@norish/shared-react/reader";
+import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
 
 import { ShareRecipeControls } from "./share-recipe-controls";
 import { ShareRecipeIngredients } from "./share-recipe-ingredients";

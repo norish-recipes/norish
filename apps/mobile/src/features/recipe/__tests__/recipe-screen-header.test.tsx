@@ -10,7 +10,6 @@ const held = vi.hoisted(() => ({
   state: "not-found" as string,
   recipe: null as { id: string } | null,
   options: [] as Options[],
-  arranged: [] as string[],
 }));
 
 vi.mock("react-native", () => ({
@@ -33,8 +32,8 @@ vi.mock("@norish/shared-react/reader", async (importOriginal) => {
 
   return {
     useDevicePreference: () => ["theme"],
-    useArrangedSections: (kind: "phone", { shared = false } = {}) =>
-      shared ? original.sharedPageSections(kind, []) : [held.arranged],
+    useRecipeSections: (kind: "phone", options?: { shared?: boolean }) =>
+      original.recipeSections(kind, [], options),
     useHiddenItemVisibility: () => ({ showFavorites: true }),
     useRights: () => ({ of: () => ({ canUse: true, sharedFrom: null }) }),
   };
@@ -95,14 +94,21 @@ describe("RecipeScreen's header", () => {
 describe("RecipePage's sections", () => {
   const drawn = () => screen.getAllByTestId("section").map((node) => node.textContent);
 
-  it("draws the reader's phone order and nothing else", () => {
-    held.arranged = ["notes", "ingredients", "source"];
+  it("draws the fixed phone order", () => {
     render(<RecipePage />);
-    expect(drawn()).toEqual(["notes", "ingredients", "source"]);
+    expect(drawn()).toEqual([
+      "ingredients",
+      "steps",
+      "notes",
+      "rating",
+      "cookbooks",
+      "nutrition",
+      "provenance",
+      "source",
+    ]);
   });
 
-  it("draws a Share Link's default order, whatever the reader arranged", () => {
-    held.arranged = ["notes", "source"];
+  it("draws a Share Link without rating or cookbooks", () => {
     render(<RecipePage shared />);
     expect(drawn()).toEqual(["ingredients", "steps", "notes", "nutrition", "provenance", "source"]);
   });

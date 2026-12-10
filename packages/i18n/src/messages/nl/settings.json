@@ -155,9 +155,14 @@
         "description": "Verberg onderdelen die je niet wilt zien",
         "placeholder": "Niets verborgen",
         "options": {
+          "provenance": "Herkomst",
+          "nutrition": "Voedingswaarden",
+          "notes": "Notities",
+          "rating": "Beoordelingen",
           "favorites": "Favorieten",
           "conversion": "Ingrediëntconversie",
           "timers": "Recepttimers",
+          "cookbooks": "Kookboeken",
           "ingredientIcons": "Ingrediënticonen"
         }
       },
@@ -168,6 +173,14 @@
           "always": "Altijd zichtbaar",
           "planned": "Alleen geplande maaltijden",
           "hidden": "Verborgen"
+        }
+      },
+      "recipePageColor": {
+        "title": "Kleur van receptpagina's",
+        "description": "Kleur de receptpagina dynamisch of volg de themakleuren",
+        "options": {
+          "dish": "Uit de foto van het gerecht",
+          "theme": "Gewone themakleuren"
         }
       },
       "unitStyle": {

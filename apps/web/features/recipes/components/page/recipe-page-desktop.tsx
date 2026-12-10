@@ -9,11 +9,7 @@ import { useBackDestination } from "@/hooks/use-back-destination";
 import { ArrowLeftIcon } from "@heroicons/react/16/solid";
 
 import type { LibraryTypeFilter } from "@norish/shared/contracts";
-import {
-  useArrangedSections,
-  useHiddenItemVisibility,
-  useRights,
-} from "@norish/shared-react/reader";
+import { useHiddenItemVisibility, useRecipeSections, useRights } from "@norish/shared-react/reader";
 import {
   useFavoritesMutation,
   useFavoritesQuery,
@@ -36,7 +32,7 @@ export default function RecipePageDesktop({
   const { isFavorite: checkFavorite } = useFavoritesQuery();
   const { toggleFavorite } = useFavoritesMutation();
   const visibility = useHiddenItemVisibility();
-  const [left = [], right = []] = useArrangedSections("desktop");
+  const [left = [], right = []] = useRecipeSections("desktop");
   const { canUse, sharedFrom, listed } = useRights().of(recipe);
   const back = useBackDestination(libraryType, listed);
   const showFavorites = visibility.showFavorites && canUse;
@@ -63,7 +59,7 @@ export default function RecipePageDesktop({
         <div className="flex flex-col gap-6 md:col-span-1 lg:col-span-2">
           <div className="space-y-5">
             <PageRecipeHeader
-              actions={<ActionsMenu id={recipe.id} pageKind="desktop" onPrint={onPrint} />}
+              actions={<ActionsMenu id={recipe.id} onPrint={onPrint} />}
               kind="desktop"
               showCalories={visibility.showNutrition}
             />

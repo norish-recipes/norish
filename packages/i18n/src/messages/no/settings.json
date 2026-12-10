@@ -155,9 +155,14 @@
         "description": "Skjul elementer du ikke vil se",
         "placeholder": "Ingenting skjult",
         "options": {
+          "provenance": "Opphav",
+          "nutrition": "Næring",
+          "notes": "Notater",
+          "rating": "Vurderinger",
           "favorites": "Favoritter",
           "conversion": "Ingredienskonvertering",
           "timers": "Oppskriftstimere",
+          "cookbooks": "Kokebøker",
           "ingredientIcons": "Ingrediensikoner"
         }
       },
@@ -168,6 +173,14 @@
           "always": "Alltid synlig",
           "planned": "Kun planlagte måltider",
           "hidden": "Skjult"
+        }
+      },
+      "recipePageColor": {
+        "title": "Farge på oppskriftssider",
+        "description": "Ton oppskriftssiden dynamisk eller følg temaets farger",
+        "options": {
+          "dish": "Fra rettens foto",
+          "theme": "Temaets farger"
         }
       },
       "unitStyle": {
