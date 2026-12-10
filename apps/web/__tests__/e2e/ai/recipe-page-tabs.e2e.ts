@@ -185,6 +185,12 @@ async function expectOneLineHeader(page: Page) {
   const stepper = await middle(card.getByRole("button", { name: "More servings" }));
 
   expect(Math.abs(title - stepper)).toBeLessThan(4);
+  // On one line by fitting, not by cutting the title short.
+  expect(
+    await card
+      .getByRole("heading", { name: "Ingredients" })
+      .evaluate((node) => node.scrollWidth - node.clientWidth)
+  ).toBeLessThanOrEqual(0);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   ).toBeLessThanOrEqual(0);

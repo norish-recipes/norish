@@ -55,11 +55,18 @@ export function IngredientsCard({
 
   return (
     <Card className="min-h-0 rounded-2xl" data-testid="ingredients-card">
-      <Card.Content className={`flex min-h-0 flex-col gap-4 ${desktop ? "p-4 xl:p-6" : "p-5"}`}>
+      <Card.Content
+        className={`flex min-h-0 flex-col gap-4 ${desktop ? "p-3 lg:p-4 xl:p-6" : "p-5"}`}
+      >
         {/* One line: the card's own width picks which controls show beside the title. */}
         <div className="@container/ingredients flex items-center justify-between gap-2">
-          <h2 className="min-w-0 truncate text-lg font-semibold">{t("ingredients")}</h2>
-          <div className={`flex shrink-0 items-center gap-1 ${desktop ? "xl:gap-2" : ""}`}>
+          <h2 className="min-w-0 truncate text-base font-semibold @sm/ingredients:text-lg">
+            {t("ingredients")}
+          </h2>
+          {/* A narrow card closes the stepper up, so the longest "Ingredients" still fits. */}
+          <div
+            className={`flex shrink-0 items-center gap-1 @max-sm/ingredients:*:gap-1 ${desktop ? "xl:gap-2" : ""}`}
+          >
             {controls}
           </div>
         </div>
