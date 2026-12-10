@@ -1,0 +1,72 @@
+# Search on the closed iPhone Duo: the page before typing, the suggestions while typing, the × beside
+# the field, narrowing to a tag, and a result that opens and comes back. Unfolded, Maestro's taps miss.
+appId: dev.norish.app
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      RECIPES: '[{"name": "Lemon Lentil Soup", "key": "soup", "tags": ["zesty"], "categories": ["Dinner"]}, {"name": "Berry Tart", "key": "tart"}]'
+- extendedWaitUntil:
+    visible:
+      id: recipe-card-${output.soup}
+    timeout: 20000
+- tapOn: Search
+- extendedWaitUntil:
+    visible:
+      id: search-screen
+    timeout: 10000
+- assertVisible:
+    id: search-categories
+- assertVisible:
+    id: search-scope-title
+- inputText: zest
+- extendedWaitUntil:
+    visible:
+      id: search-for-row
+    timeout: 10000
+- assertVisible:
+    id: search-scope-title
+# The × with the keyboard up only lowers it: Search, the text and the scope stay. The keyboard comes
+# up late after typed text, and a tap aimed at the × before that lands on its search key.
+- extendedWaitUntil:
+    visible: space
+    timeout: 10000
+- tapOn: Close
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: search-for-row
+- assertVisible:
+    id: search-scope-title
+- assertVisible:
+    text: zest
+- tapOn:
+    id: search-narrow-tag-zesty
+- extendedWaitUntil:
+    visible:
+      id: search-chip-tag:zesty
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: search-count
+      text: 1 recipe.*
+    timeout: 20000
+- assertVisible:
+    id: recipe-card-${output.soup}
+- assertNotVisible:
+    id: recipe-card-${output.tart}
+- tapOn:
+    id: recipe-card-${output.soup}
+- extendedWaitUntil:
+    visible:
+      id: recipe-name
+      text: Lemon Lentil Soup
+    timeout: 20000
+- tapOn: Back
+- extendedWaitUntil:
+    visible:
+      id: search-count
+      text: 1 recipe.*
+    timeout: 10000
+- assertVisible:
+    id: recipe-card-${output.soup}
