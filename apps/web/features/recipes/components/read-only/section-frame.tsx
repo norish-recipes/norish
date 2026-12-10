@@ -50,20 +50,11 @@ export function IngredientsCard({
 
   return (
     <Card className="min-h-0 rounded-2xl" data-testid="ingredients-card">
-      <Card.Content className={`flex min-h-0 flex-col gap-4 ${desktop ? "p-6" : "p-5"}`}>
-        <div
-          className={
-            desktop
-              ? "flex flex-col justify-between gap-4 xl:flex-row xl:items-center"
-              : "flex items-center justify-between gap-2"
-          }
-        >
+      <Card.Content className={`flex min-h-0 flex-col gap-4 ${desktop ? "p-4 xl:p-6" : "p-5"}`}>
+        {/* The controls never break; in a narrow desktop column they move under the title. */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">{t("ingredients")}</h2>
-          <div
-            className={
-              desktop ? "flex flex-wrap items-center gap-2" : "flex shrink-0 items-center gap-1"
-            }
-          >
+          <div className={`flex shrink-0 items-center gap-1 ${desktop ? "xl:gap-2" : ""}`}>
             {controls}
           </div>
         </div>

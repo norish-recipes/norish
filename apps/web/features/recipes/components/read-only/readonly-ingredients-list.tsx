@@ -78,7 +78,8 @@ function ReadonlyIngredientsListContent({
   };
 
   return (
-    <ul>
+    // Every row shares these columns, so amounts and units line up at the widest of each.
+    <ul className="grid grid-cols-[auto_auto_auto_auto_minmax(0,1fr)]">
       {ingredients
         .filter((it) => it.systemUsed === systemUsed)
         .sort((a, b) => a.order - b.order)
@@ -89,7 +90,7 @@ function ReadonlyIngredientsListContent({
             const headingText = it.ingredientName.trim().replace(/^#+\s*/, "");
 
             return (
-              <li key={it.order} className="list-none">
+              <li key={it.order} className="border-border col-span-full list-none border-t">
                 <h3 className="text-muted pt-4 pb-1.5 text-sm font-semibold">{headingText}</h3>
               </li>
             );
@@ -116,8 +117,8 @@ function ReadonlyIngredientsListContent({
 }
 
 /**
- * One line of the list: the name first, with a closing parenthetical on a muted second line,
- * and the amount at the row's end. Its own component, so a servings change re-renders the text.
+ * One line of the list: amount, unit, then the name with its note on a muted second line.
+ * Its own component, so a servings change re-renders the text.
  */
 function IngredientLine({
   ingredientName,
@@ -168,12 +169,13 @@ function IngredientLine({
   const done = interactive && isChecked;
   const { name, note } = nameAndNote(size ? size.rest : ingredientName);
   const unitClass = `font-bold ${done ? "text-muted" : "text-accent"}`;
+  const amountClass = done ? "text-muted line-through opacity-60" : "";
 
   return (
-    <li className="border-border border-t">
+    <li className="border-border col-span-full grid grid-cols-subgrid border-t">
       <div
         aria-pressed={interactive ? isChecked : undefined}
-        className={`flex items-center gap-3 py-2.5 ${
+        className={`col-span-full grid grid-cols-subgrid items-center py-2.5 ${
           interactive
             ? "focus-visible:ring-focus cursor-pointer rounded-sm select-none focus-visible:ring-2 focus-visible:outline-none"
             : ""
@@ -184,7 +186,7 @@ function IngredientLine({
         onKeyDown={onKeyToggle}
       >
         {interactive ? (
-          <span data-ingredient-checkbox className="shrink-0">
+          <span data-ingredient-checkbox className="pe-2.5">
             <RoundCheckbox
               aria-label={ingredientName}
               isSelected={isChecked}
@@ -193,20 +195,38 @@ function IngredientLine({
             />
           </span>
         ) : (
-          <span className="bg-surface-secondary h-2.5 w-2.5 shrink-0 rounded-full" />
+          <span className="pe-2.5">
+            <span className="bg-surface-secondary block h-2.5 w-2.5 rounded-full" />
+          </span>
         )}
 
         {/* A line that names no food ("200 g" alone) gets no icon, like a heading. */}
-        {namesNoFood(ingredientName) ? null : (
-          <IngredientIcon
-            className={done ? "opacity-50" : undefined}
-            ingredientId={ingredientId}
-            src={icon}
-          />
-        )}
+        <span className="flex pe-2 empty:pe-0">
+          {namesNoFood(ingredientName) ? null : (
+            <IngredientIcon
+              className={done ? "opacity-50" : undefined}
+              ingredientId={ingredientId}
+              src={icon}
+            />
+          )}
+        </span>
+
+        <span
+          className={`pe-2 text-end text-base font-bold whitespace-nowrap empty:pe-0 ${amountClass}`}
+          data-slot="ingredient-amount"
+        >
+          {/* Servings and unit conversions both rewrite this in place, so it moves rather than blinks. */}
+          {amount === "" ? null : <AnimatedNumber value={amount} />}
+        </span>
+        <span
+          className={`pe-2 text-base whitespace-nowrap empty:pe-0 ${amountClass}`}
+          data-slot="ingredient-unit"
+        >
+          {unit ? <span className={unitClass}>{unit}</span> : null}
+        </span>
 
         <div
-          className={`min-w-0 flex-1 text-base leading-snug motion-safe:transition-opacity motion-safe:duration-200 ${
+          className={`min-w-0 text-base leading-snug wrap-break-word motion-safe:transition-opacity motion-safe:duration-200 ${
             done ? "text-muted opacity-60" : ""
           }`}
         >
@@ -224,20 +244,6 @@ function IngredientLine({
             </span>
           )}
         </div>
-
-        {(amount !== "" || unit) && (
-          <span
-            className={`flex shrink-0 items-baseline gap-1 ps-1 text-base whitespace-nowrap ${
-              done ? "text-muted line-through opacity-60" : ""
-            }`}
-          >
-            {amount !== "" && (
-              // Servings and unit conversions both rewrite this in place, so it moves rather than blinks.
-              <AnimatedNumber className="font-bold" value={amount} />
-            )}
-            {unit && <span className={unitClass}>{unit}</span>}
-          </span>
-        )}
       </div>
     </li>
   );

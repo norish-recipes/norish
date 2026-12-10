@@ -33,7 +33,7 @@ export function RatingRowSkeleton({ kind }: { kind: DeviceKind }) {
   );
 }
 
-/** Ingredient rows as the list draws them: the tick, the icon, the name and the amount. */
+/** Ingredient rows as the list draws them: the tick, the icon, the amount, the unit and the name. */
 export function IngredientRowsSkeleton() {
   const { showIngredientIcons } = useHiddenItemVisibility();
 
@@ -43,8 +43,9 @@ export function IngredientRowsSkeleton() {
         <div key={i} className="border-border flex items-center gap-3 border-t py-2.5">
           <Skeleton className="size-5 shrink-0 rounded-full" />
           {showIngredientIcons && <Skeleton className="size-6 shrink-0 rounded-full md:size-8" />}
+          <Skeleton className="h-4 w-6 shrink-0 rounded-md" />
+          <Skeleton className="h-4 w-8 shrink-0 rounded-md" />
           <Skeleton className="h-4 w-1/2 rounded-md" />
-          <Skeleton className="ms-auto h-4 w-12 rounded-md" />
         </div>
       ))}
     </div>
