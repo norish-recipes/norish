@@ -68,4 +68,17 @@ describe("RecipeTabs", () => {
       "true"
     );
   });
+
+  it("stays on its tab when one appears before it", () => {
+    const view = draw({ content: { steps: true } });
+
+    view.rerender(
+      <RecipeTabs
+        renderSection={(name) => <Section name={name} />}
+        tabs={recipeTabs([], { content: { ingredients: true, steps: true } })}
+      />
+    );
+
+    expect(screen.getByRole("tab", { name: "steps" })).toHaveAttribute("aria-selected", "true");
+  });
 });

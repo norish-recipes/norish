@@ -141,6 +141,21 @@ describe("RecipeTabs", () => {
     expect(shown("info")).toBe(true);
   });
 
+  it.each([
+    ["steps", "ingredients"],
+    ["ingredients", "steps"],
+  ])("keeps %s and its state when %s appears", (first, added) => {
+    held.content = { [first]: true };
+    const view = draw();
+
+    fireEvent.click(screen.getByText(first));
+    held.content = { [first]: true, [added]: true };
+    view.rerender(<RecipeTabs shared={false} onSwitch={onSwitch} />);
+
+    expect([shown(first), shown(added)]).toEqual([true, false]);
+    expect(screen.getByText(first).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("keeps the switch with the two tabs left, in order", () => {
     held.content = { ...ALL, steps: false };
     draw();
