@@ -127,7 +127,7 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => {
     await importOriginal<typeof import("@norish/shared-react/recipes")>();
 
   return {
-    // Everything but cookbooks has something to show.
+    // Everything has something to show, cookbooks too: leaving them out is the link's doing.
     usePageSectionContent: () => ({
       ingredients: true,
       steps: true,
