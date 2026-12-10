@@ -368,6 +368,68 @@ describe("useArrangeDraft", () => {
     expect(result.current.page[1]?.[0]).toBe("nutrition");
   });
 
+  describe("after a Save the server refused, with no read to put it back", () => {
+    let refusing: boolean;
+
+    beforeEach(() => {
+      refusing = true;
+      desktop = { ...desktop, hiddenItems: ["notes"] };
+      let reads = 0;
+
+      serveTRPC((path, input) => {
+        if (path === "user.getDevicePreferences") {
+          reads += 1;
+
+          return reads === 1
+            ? Promise.resolve({ phone: DEVICE_PREFERENCE_DEFAULTS, desktop })
+            : Promise.reject(new Error("unreachable"));
+        }
+        if (refusing) return Promise.reject(new Error("BAD_REQUEST"));
+        writes.push(input as Write);
+
+        return Promise.resolve({ success: true });
+      });
+    });
+
+    it("sends a Reset again on the next Save", async () => {
+      const { result } = arranging();
+
+      await begun(result);
+      act(() => result.current.arrange.reset());
+      let saved: boolean | undefined;
+
+      await act(async () => {
+        saved = await result.current.arrange.save();
+      });
+      expect(saved).toBe(false);
+      // TanStack's notifications wait for the next task.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+      refusing = false;
+      await act(async () => {
+        saved = await result.current.arrange.save();
+      });
+
+      expect(saved).toBe(true);
+      expect(written().hiddenItems).toEqual([]);
+    });
+
+    it("shows the stored page at once on Cancel", async () => {
+      const { result } = arranging();
+
+      await begun(result);
+      const stored = result.current.page;
+
+      act(() => result.current.arrange.setShown("notes", true));
+      await act(async () => {
+        await result.current.arrange.save();
+      });
+      act(() => result.current.arrange.cancel());
+
+      expect(result.current.page).toEqual(stored);
+    });
+  });
+
   it("counts a Save queued while Offline as saved", async () => {
     serveTRPC((path) =>
       path === "user.getDevicePreferences"

@@ -81,37 +81,37 @@ export function useDevicePreferencesLoaded(): boolean {
 }
 
 /**
- * Writes Device Preferences for one Device Kind: optimistic, one at a time, and through the Outbox
- * while Offline; a refused write is read again.
+ * Writes Device Preferences for one Device Kind: one at a time, and through the Outbox while Offline.
+ * The cache takes a write once stored or queued; until then the reader draws it over the cache.
  */
 export function useDevicePreferencesWrite() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const mutationKey = trpc.user.setDevicePreferences.mutationKey();
+  const queryKey = trpc.user.getDevicePreferences.queryKey();
+  const store = (write: Write) =>
+    queryClient.setQueryData(queryKey, (blocks) => withWrite(blocks, write));
 
   return useMutation({
     ...trpc.user.setDevicePreferences.mutationOptions({
-      onMutate: (write) => {
-        const queryKey = trpc.user.getDevicePreferences.queryKey();
+      onMutate: () => {
+        const held = queryClient.getQueryData(queryKey);
 
-        queryClient.setQueryData(queryKey, (blocks) => withWrite(blocks, write));
-        // After the write: a cancelled read reverts to the last value set by hand, which a copy
-        // restored from the Offline Cache mid-read is not.
+        // Set by hand first: a cancelled read reverts to that, which a copy restored from the
+        // Offline Cache mid-read is not. The cancel keeps a read from before the write off it.
+        if (!held) return;
+        queryClient.setQueryData(queryKey, held);
         void queryClient.cancelQueries({ queryKey });
       },
-      // Again, over any read that landed while it was on its way.
-      onSuccess: (_result, write) =>
-        queryClient.setQueryData(trpc.user.getDevicePreferences.queryKey(), (blocks) =>
-          withWrite(blocks, write)
-        ),
+      onSuccess: (_result, write) => store(write),
+      onError: (error, write) => {
+        if (shouldPreserveOptimisticUpdate(error)) store(write);
+      },
       onSettled: (_result, error) => {
-        // Queued in the Outbox: keep the change. Otherwise read again once the last write settles,
-        // which also puts a refused one back; this write still counts until it returns.
+        // Queued in the Outbox: nothing to read. Otherwise read again once the last write settles.
         if (error && shouldPreserveOptimisticUpdate(error)) return;
         if (queryClient.isMutating({ mutationKey }) === 1) {
-          void queryClient.invalidateQueries({
-            queryKey: trpc.user.getDevicePreferences.queryKey(),
-          });
+          void queryClient.invalidateQueries({ queryKey });
         }
       },
     }),
@@ -154,7 +154,7 @@ export function useStoredDevicePreference<K extends keyof DevicePreferences>(
       );
     }
   }, [queryClient, trpc, stored, visit]);
-  // A write still on its way stays over any read that lands before it (the Warm Set's, a focus).
+  // A write still on its way is drawn over the cache, and over any read that lands before it.
   const unsettled = useMutationState({
     filters: {
       mutationKey,

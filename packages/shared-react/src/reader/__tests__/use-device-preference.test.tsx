@@ -117,6 +117,28 @@ function holdWrite() {
   return () => act(async () => land());
 }
 
+/** The next write is refused when the test says so. */
+function holdRefusal() {
+  let refuse!: () => void;
+
+  server.write.mockReturnValueOnce(
+    new Promise((_resolve, reject) => {
+      refuse = () =>
+        reject(
+          TRPCClientError.from({
+            error: {
+              code: -32600,
+              message: "refused",
+              data: { code: "BAD_REQUEST", httpStatus: 400 },
+            },
+          })
+        );
+    })
+  );
+
+  return () => act(async () => refuse());
+}
+
 beforeEach(() => {
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { networkMode: "always", retry: 0 } },
@@ -144,7 +166,7 @@ describe("useDevicePreference", () => {
     expect(server.read).not.toHaveBeenCalled();
   });
 
-  it("applies a change at once, lands it on the query and writes it for this kind", async () => {
+  it("applies a change at once, writes it for this kind and lands it on the query", async () => {
     const land = holdWrite();
 
     hydrate(queryClient, copyOf({ phone: { groceryViewMode: "recipe" } }));
@@ -153,16 +175,15 @@ describe("useDevicePreference", () => {
     act(() => setView("recipe"));
     await settle();
 
-    // Shown and cached before the write returns.
+    // Shown before the write returns, cached once it is stored.
     expect(shown()).toBe("recipe:true");
-    expect(cached()).toEqual(
-      blocks({ phone: { groceryViewMode: "recipe" }, desktop: { groceryViewMode: "recipe" } })
-    );
+    expect(cached()?.desktop.groceryViewMode).toBe("store");
     expect(server.write).toHaveBeenCalledWith({
       kind: "desktop",
       preferences: { groceryViewMode: "recipe" },
     });
     await land();
+    expect(cached()?.desktop.groceryViewMode).toBe("recipe");
   });
 
   it("takes an updater over the current choice", async () => {
@@ -287,22 +308,8 @@ describe("useDevicePreference", () => {
   });
 
   it("puts the stored choice back when the server refuses a change", async () => {
-    let refuse!: () => void;
+    const refuse = holdRefusal();
 
-    server.write.mockReturnValueOnce(
-      new Promise((_resolve, reject) => {
-        refuse = () =>
-          reject(
-            TRPCClientError.from({
-              error: {
-                code: -32600,
-                message: "refused",
-                data: { code: "BAD_REQUEST", httpStatus: 400 },
-              },
-            })
-          );
-      })
-    );
     hydrate(queryClient, copyOf({}));
     renderProbe();
 
@@ -310,8 +317,42 @@ describe("useDevicePreference", () => {
     await settle();
 
     expect(shown()).toBe("recipe:true");
-    await act(async () => refuse());
+    await refuse();
     await waitFor(() => expect(shown()).toBe("store:true"));
+  });
+
+  it("takes a refused change out of the cache, with no read to put it back", async () => {
+    const refuse = holdRefusal();
+
+    hydrate(queryClient, copyOf({}));
+    renderProbe();
+    server.read.mockRejectedValue(new Error("unreachable"));
+
+    act(() => setView("recipe"));
+    await settle();
+    await refuse();
+    await settle();
+
+    expect(cached()?.phone.groceryViewMode).toBe("store");
+    expect(shown()).toBe("store:true");
+  });
+
+  it("takes out only the refused one of two writes in flight", async () => {
+    const refuse = holdRefusal();
+
+    hydrate(queryClient, copyOf({}));
+    renderProbe();
+    server.read.mockRejectedValue(new Error("unreachable"));
+
+    act(() => setView("recipe"));
+    act(() => setGrouped(false));
+    await settle();
+    await refuse();
+    await waitFor(() => expect(server.write).toHaveBeenCalledTimes(2));
+    await settle();
+
+    expect(cached()?.phone).toMatchObject({ groceryViewMode: "store", groceryGroupSimilar: false });
+    expect(shown()).toBe("store:false");
   });
 
   it("keeps a change the Outbox queued while Offline", async () => {
@@ -328,7 +369,7 @@ describe("useDevicePreference", () => {
     expect(server.read).not.toHaveBeenCalled();
   });
 
-  it("keeps a copy restored from the Offline Cache while a read was on its way", () => {
+  it("keeps a copy restored from the Offline Cache while a read was on its way", async () => {
     // A read that started before the offline copy was restored...
     void queryClient.fetchQuery({
       queryKey: KEY,
@@ -336,14 +377,18 @@ describe("useDevicePreference", () => {
     });
     // ...and the copy put back the way a restore does it, not by hand.
     hydrate(queryClient, copyOf({ phone: { groceryGroupSimilar: false } }, AN_HOUR_AGO));
+    server.read.mockRejectedValue(new Error("unreachable"));
     renderProbe();
 
     act(() => setView("recipe"));
 
-    expect(cached()?.phone).toMatchObject({
-      groceryViewMode: "recipe",
-      groceryGroupSimilar: false,
-    });
+    expect(cached()?.phone.groceryGroupSimilar).toBe(false);
+    await waitFor(() =>
+      expect(cached()?.phone).toMatchObject({
+        groceryViewMode: "recipe",
+        groceryGroupSimilar: false,
+      })
+    );
   });
 
   it("starts with no server pass from this kind's block in the restored copy", () => {
