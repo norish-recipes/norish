@@ -1,6 +1,6 @@
 import React from "react";
 
-import type { RecipeSection as RecipeSectionName } from "@norish/shared-react/reader";
+import type { RecipeSection as RecipeSectionName } from "@norish/shared-react/recipes";
 
 import { CookbooksSection } from "./cookbooks-section";
 import { IngredientsSection } from "./ingredients-section";

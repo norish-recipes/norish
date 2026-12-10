@@ -35,7 +35,7 @@ vi.mock("@/hooks/use-floating-dock", () => ({
   useFloatingDock: () => ({ animate: {}, className: "", style: {}, transition: {} }),
 }));
 vi.mock("@/features/recipes/components/page/recipe-sections", async () => {
-  const { recipeTabs } = await import("@norish/shared-react/reader");
+  const { recipeTabs } = await import("@norish/shared-react/recipes");
 
   return {
     usePageRecipeTabs: () => recipeTabs(mocks.hidden),

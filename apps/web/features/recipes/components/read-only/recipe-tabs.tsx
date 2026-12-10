@@ -5,8 +5,8 @@ import { Fragment, useRef } from "react";
 import { Tabs } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import type { RecipeSection, RecipeTab, RecipeTabKey } from "@norish/shared-react/reader";
-import { usePickedTab } from "@norish/shared-react/reader";
+import type { RecipeSection, RecipeTab, RecipeTabKey } from "@norish/shared-react/recipes";
+import { usePickedTab } from "@norish/shared-react/recipes";
 
 type RenderSection = (section: RecipeSection) => ReactNode;
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useHiddenItemVisibility, useRecipeTabs } from "@norish/shared-react/reader";
+import { useHiddenItemVisibility } from "@norish/shared-react/reader";
+import { useRecipeTabs } from "@norish/shared-react/recipes";
 
 import type { RecipeSkeletonParts } from "./recipe-skeleton-parts";
 import RecipeSkeletonDesktop from "./recipe-skeleton-desktop";

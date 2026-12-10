@@ -26,14 +26,12 @@ export async function mockDevicePreferences(
     reader?: () => MockReader;
   } = {}
 ) {
-  const { hiddenItemVisibility, recipeTabs } = await vi.importActual<
+  const { hiddenItemVisibility } = await vi.importActual<
     typeof import("@norish/shared-react/reader")
   >("@norish/shared-react/reader");
 
   return {
     ...(await mockReader(reader)),
-    useRecipeTabs: (options?: Parameters<typeof recipeTabs>[1]) =>
-      recipeTabs(read().hiddenItems ?? [], options),
     useHiddenItemVisibility: () => hiddenItemVisibility(read().hiddenItems ?? []),
     useDeviceKind: kind,
     useDevicePreference: <K extends DevicePreferenceKey>(key: K) =>
@@ -62,8 +60,6 @@ export async function mockReader(read: () => MockReader = () => ({})) {
     selectRights,
     hiddenItemVisibility,
     HIDDEN_ITEMS,
-    recipeTabs,
-    usePickedTab,
     partitionHiddenItems,
     offeredHiddenItems,
     measurementChoices,
@@ -81,15 +77,14 @@ export async function mockReader(read: () => MockReader = () => ({})) {
     selectAllows,
     selectRights,
     HIDDEN_ITEMS,
-    recipeTabs,
-    usePickedTab,
-    useRecipeTabs: (options?: Parameters<typeof recipeTabs>[1]) => recipeTabs([], options),
     hiddenItemVisibility,
     partitionHiddenItems,
     offeredHiddenItems,
     measurementChoices,
     shownMeasurement,
     useHiddenItemVisibility: () => hiddenItemVisibility([]),
+    useDevicePreference: <K extends DevicePreferenceKey>(key: K) =>
+      [DEVICE_PREFERENCE_DEFAULTS[key], () => {}] as const,
     useReader: () => ({
       user: read().user ?? null,
       isLoading: false,

@@ -7,7 +7,7 @@ import "@testing-library/jest-dom";
 import { RecipeTabs } from "@/features/recipes/components/read-only/recipe-tabs";
 import { SharedLinkScreen } from "@/features/recipes/shared-link-screen";
 
-import { recipeTabs } from "@norish/shared-react/reader";
+import { recipeTabs } from "@norish/shared-react/recipes";
 
 Element.prototype.getAnimations ??= () => [];
 

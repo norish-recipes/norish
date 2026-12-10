@@ -1,7 +1,7 @@
 "use client";
 
+import { useDevicePreference } from "../reader";
 import { recipeTabs } from "./recipe-tabs";
-import { useDevicePreference } from "./use-device-preference";
 
 /** `recipeTabs` over the reader's own Hidden Items. */
 export function useRecipeTabs(options?: Parameters<typeof recipeTabs>[1]) {

@@ -4,8 +4,7 @@ import { View } from "react-native";
 import { Segmented } from "@/components/segmented";
 import { useText } from "@/lib/i18n/use-text";
 
-import { usePickedTab, useRecipeTabs } from "@norish/shared-react/reader";
-import { usePageSectionContent } from "@norish/shared-react/recipes";
+import { usePageSectionContent, usePickedTab, useRecipeTabs } from "@norish/shared-react/recipes";
 
 import { RecipeSection } from "./recipe-sections";
 import { TabShownContext } from "./tab-shown";

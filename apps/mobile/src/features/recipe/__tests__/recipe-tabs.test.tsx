@@ -4,7 +4,7 @@ import React, { useImperativeHandle, useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { RecipeSection } from "@norish/shared-react/reader";
+import type { RecipeSection } from "@norish/shared-react/recipes";
 
 const held = vi.hoisted(() => ({
   hidden: [] as string[],
@@ -50,16 +50,15 @@ vi.mock("@/components/segmented", () => ({
       />
     )),
 }));
-vi.mock("@norish/shared-react/reader", async (importOriginal) => {
-  const { recipeTabs, usePickedTab } =
-    await importOriginal<typeof import("@norish/shared-react/reader")>();
+vi.mock("@norish/shared-react/reader", () => ({
+  useDevicePreference: () => [held.hidden, () => {}],
+}));
+vi.mock("@norish/shared-react/recipes", async (importOriginal) => {
+  const { usePickedTab, useRecipeTabs } =
+    await importOriginal<typeof import("@norish/shared-react/recipes")>();
 
-  return {
-    usePickedTab,
-    useRecipeTabs: (options: Parameters<typeof recipeTabs>[1]) => recipeTabs(held.hidden, options),
-  };
+  return { usePickedTab, useRecipeTabs, usePageSectionContent: () => held.content };
 });
-vi.mock("@norish/shared-react/recipes", () => ({ usePageSectionContent: () => held.content }));
 vi.mock("../components/recipe-sections", () => ({
   RecipeSection: ({ name }: { name: RecipeSection }) => {
     const [ticked, setTicked] = useState(false);

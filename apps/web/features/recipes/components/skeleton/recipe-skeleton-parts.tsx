@@ -13,7 +13,7 @@ import { AdjustmentsHorizontalIcon } from "@heroicons/react/24/outline";
 import { Button, Skeleton } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import type { RecipeSection, RecipeTab } from "@norish/shared-react/reader";
+import type { RecipeSection, RecipeTab } from "@norish/shared-react/recipes";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
 import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import StarRating from "@norish/ui/star-rating";

@@ -139,10 +139,12 @@ const recipe = {
   totalMinutes: null,
 };
 vi.mock("@norish/shared-react/recipes", async (importOriginal) => {
-  const { formatServings, recipeCardFacts, recipeTimes } =
+  const { formatServings, recipeCardFacts, recipeTimes, usePickedTab, useRecipeTabs } =
     await importOriginal<typeof import("@norish/shared-react/recipes")>();
 
   return {
+    usePickedTab,
+    useRecipeTabs,
     // Everything has something to show, cookbooks too: leaving them out is the link's doing.
     usePageSectionContent: () => ({
       ingredients: true,

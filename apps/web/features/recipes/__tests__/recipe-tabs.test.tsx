@@ -6,7 +6,7 @@ import "@testing-library/jest-dom";
 
 import { useState } from "react";
 
-import { recipeTabs } from "@norish/shared-react/reader";
+import { recipeTabs } from "@norish/shared-react/recipes";
 
 // jsdom has no Web Animations, which the tab indicator reads on a switch.
 Element.prototype.getAnimations ??= () => [];

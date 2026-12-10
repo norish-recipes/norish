@@ -229,3 +229,6 @@ export {
 export { labelMargins, segmentStarts } from "./split-bar";
 export { fittedNameCount, stepLineWidth } from "./fitted-line";
 export { ratingSummary } from "./rating-summary";
+export { recipeTabs, type RecipeSection, type RecipeTab, type RecipeTabKey } from "./recipe-tabs";
+export { useRecipeTabs } from "./use-recipe-tabs";
+export { usePickedTab } from "./use-picked-tab";
