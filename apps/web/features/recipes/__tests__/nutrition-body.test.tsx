@@ -335,6 +335,10 @@ describe("Nutrition with nothing to show", () => {
 
     expect(carbs).toBeEmptyDOMElement();
     expect(carbs.style.flex).toBe("3 1 0%");
+    expect(screen.getByText("recipes.nutrition.carbs")).toBeVisible();
+    expect(screen.getByText("recipes.nutrition.carbs").parentElement).toHaveTextContent(
+      "recipes.nutrition.carbs1 g"
+    );
   });
 
   it("keeps a 1% share's label and value readable, with nothing to clip them", () => {
