@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] On the Duo, the page action (Cook, Add recipe, Add items, Plan recipe) is a bottom-bar item drawn as one custom label, so it stays bottom right as system glass beside Search. The accessory is not shown there.
 - [x] Back, Favourite and More on the recipe, Filters on Recipes, the Stores gear on Groceries (today's list-settings menu), Add tag on Content, and Close in cook mode are icon bar items that iOS puts in the side bar.
@@ -21,3 +21,4 @@
 - Review round 1: all 11 findings fixed. Screens now declare header items through `ScreenHeader` (`components/screen-header.tsx`), which always adds the timer badge (none on a sheet), so every state of the recipe, cookbook and share-link screens and the Settings pages (via `ModalHeader`) gets it; Groceries draws its page action once over both sections, because a leaving section's toolbar cleared the new one's (Pantry had no action).
 - The RNS patch keeps an item whose badge or label alone changes and toggles its `hidden` to redraw the badge; without that toggle UIKit kept drawing the old badge, and rebuilding the item every second dropped taps on it (2 of 7 Maestro runs). Spacing items are no longer sent `updateFromConfig`, which crashed. The hero and `FadeEdge` fades redraw when the window resizes (this caused the seam after unfolding). The badge adds the capsule's dot when one timer is done and another runs. Maestro signs in with the Go key, because the keyboard covered Sign in. `duo-bar-items` then passed 7 runs in a row, closed.
 - Review round 2: both patch findings held and are fixed. The bar item blocks hold the header config weakly (the item cache had made a cycle), and `prepareForRecycle` clears both item caches so a recycled config cannot hand another screen the old items. On the Duo, closed: the badge ticks, the More menu stayed open 10 s with a timer running, Back / Favourite / the badge act after a push, back and a second push, and `duo-bar-items` passed.
+- Gatekeeper: done with box 5 open on purpose. Closed passes in Maestro, unfolded was walked with agent-device (Maestro cannot tap there), and the normal-iPhone accessory flows run in the final pass. Rejected: the duplicated index-insert block inside the RNS patch (follows upstream). Open observation, not this ticket: Back does nothing on a recipe opened only by deep link (`router.back()` with no history).
