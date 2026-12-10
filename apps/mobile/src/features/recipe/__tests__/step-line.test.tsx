@@ -54,8 +54,11 @@ vi.mock("heroui-native", () => ({ useThemeColor: (colors: string[]) => colors })
 vi.mock("react-intl", () => ({
   useIntl: () => ({
     locale: "en",
-    formatMessage: ({ id }: { id: string }, values?: { total?: number }) =>
-      values?.total ? `of ${values.total}` : id,
+    formatMessage: ({ id }: { id: string }, values?: { number?: number; total?: number }) => {
+      if (values?.number) return `Step ${values.number} of ${values.total}`;
+
+      return values?.total ? `of ${values.total}` : id;
+    },
   }),
 }));
 vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
@@ -92,6 +95,7 @@ describe("a step on the page", () => {
     const toggle = screen.getByTestId("recipe-step-1-toggle");
 
     expect(toggle.textContent).toBe("1of 2");
+    expect(toggle.getAttribute("aria-label")).toBe("Step 1 of 2");
     fireEvent.click(toggle);
 
     expect(toggle.getAttribute("aria-selected")).toBe("true");

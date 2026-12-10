@@ -62,6 +62,7 @@
     "steps": "단계",
     "stepIngredients": "{count, plural, other {재료 #개}}",
     "stepOf": "/ {total}",
+    "stepOfTotal": "총 {total}단계 중 {number}단계",
     "ratingSummary": "<b>{average}</b> · {count, plural, other {평가 #개}}",
     "notes": "메모",
     "addToGroceries": "장보기에 추가",

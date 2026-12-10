@@ -170,7 +170,10 @@ function StepLine({
     >
       <View className="gap-2.5">
         <Pressable
-          accessibilityLabel={intl.formatMessage({ id: "recipes.cookMode.stepLabel" }, { number })}
+          accessibilityLabel={intl.formatMessage(
+            { id: "recipes.detail.stepOfTotal" },
+            { number, total }
+          )}
           accessibilityRole="button"
           accessibilityState={{ selected: done }}
           className="flex-row items-baseline gap-1.5 self-start"

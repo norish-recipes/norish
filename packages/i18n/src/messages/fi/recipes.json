@@ -62,6 +62,7 @@
     "steps": "Työvaiheet",
     "stepIngredients": "{count, plural, one {# ainesosa} other {# ainesosaa}}",
     "stepOf": "/ {total}",
+    "stepOfTotal": "Vaihe {number} / {total}",
     "ratingSummary": "<b>{average}</b> · {count, plural, one {# arvio} other {# arviota}}",
     "notes": "Muistiinpanot",
     "addToGroceries": "Lisää ostoslistalle",

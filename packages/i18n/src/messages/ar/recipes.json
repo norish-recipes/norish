@@ -62,6 +62,7 @@
     "steps": "الخطوات",
     "stepIngredients": "{count, plural, one {مكوّن واحد} two {مكوّنان} few {# مكوّنات} many {# مكوّنًا} other {# مكوّن}}",
     "stepOf": "من {total}",
+    "stepOfTotal": "الخطوة {number} من {total}",
     "ratingSummary": "<b>{average}</b> · {count, plural, zero {# تقييم} one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييمًا} other {# تقييم}}",
     "notes": "ملاحظات",
     "addToGroceries": "إضافة إلى المشتريات",

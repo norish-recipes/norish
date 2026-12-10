@@ -62,6 +62,7 @@
     "steps": "Pasos",
     "stepIngredients": "{count, plural, one {# ingrediente} other {# ingredientes}}",
     "stepOf": "de {total}",
+    "stepOfTotal": "Paso {number} de {total}",
     "ratingSummary": "<b>{average}</b> · {count, plural, one {# valoración} many {# de valoraciones} other {# valoraciones}}",
     "notes": "Notas",
     "addToGroceries": "Añadir a la lista de la compra",

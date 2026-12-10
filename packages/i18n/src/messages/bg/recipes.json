@@ -62,6 +62,7 @@
     "steps": "Стъпки",
     "stepIngredients": "{count, plural, one {# съставка} other {# съставки}}",
     "stepOf": "от {total}",
+    "stepOfTotal": "Стъпка {number} от {total}",
     "ratingSummary": "<b>{average}</b> · {count, plural, one {# оценка} other {# оценки}}",
     "notes": "Бележки",
     "addToGroceries": "Добави в продуктите",

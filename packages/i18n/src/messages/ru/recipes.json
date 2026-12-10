@@ -62,6 +62,7 @@
     "steps": "Шаги",
     "stepIngredients": "{count, plural, one {# ингредиент} few {# ингредиента} many {# ингредиентов} other {# ингредиента}}",
     "stepOf": "из {total}",
+    "stepOfTotal": "Шаг {number} из {total}",
     "ratingSummary": "<b>{average}</b> · {count, plural, one {# оценка} few {# оценки} many {# оценок} other {# оценки}}",
     "notes": "Заметки",
     "addToGroceries": "Добавить в список покупок",

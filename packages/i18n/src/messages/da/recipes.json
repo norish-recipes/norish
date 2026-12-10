@@ -62,6 +62,7 @@
     "steps": "Fremgangsmåde",
     "stepIngredients": "{count, plural, one {# ingrediens} other {# ingredienser}}",
     "stepOf": "af {total}",
+    "stepOfTotal": "Trin {number} af {total}",
     "ratingSummary": "<b>{average}</b> · {count, plural, one {# vurdering} other {# vurderinger}}",
     "notes": "Noter",
     "addToGroceries": "Tilføj til indkøbsliste",
