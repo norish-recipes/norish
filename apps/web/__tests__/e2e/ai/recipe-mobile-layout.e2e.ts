@@ -173,9 +173,8 @@ test("the Glance Bar answers above the fold and the cards follow cooking order",
   expect(barBox).not.toBeNull();
   expect(barBox!.y + barBox!.height).toBeLessThan(PHONE_VIEWPORT.height);
 
-  // The phone tree's tabs, in cooking order (the hidden desktop tree keeps its
-  // own, so only visible ones count). The recipe stores no notes, no provenance
-  // and is in no cookbook, so Info draws none of those cards.
+  // Visible ones only: the hidden desktop tree has its own tabs. The recipe has no notes,
+  // provenance or cookbook, so Info draws none of those cards.
   await expect(page.getByRole("tab").filter({ visible: true })).toHaveText([
     "Ingredients",
     "Steps",

@@ -1,8 +1,5 @@
-/**
- * The recipe page's tabs (ticket 02 of .scratch/recipe-page-tabs): a phone switches between
- * Ingredients, Steps and Info, a desktop keeps the ingredients in view beside the steps, and a
- * Share Link's page takes the same layout.
- */
+// The recipe page's tabs on a phone, the desktop's sticky ingredients beside the steps, and a
+// Share Link's page taking the same layout.
 import type { Page } from "@playwright/test";
 
 import type { AIE2EStack } from "./fixture";
