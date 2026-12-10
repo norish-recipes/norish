@@ -228,3 +228,4 @@ export {
 } from "./section-display";
 export { labelMargins, segmentStarts } from "./split-bar";
 export { fittedNameCount, stepLineWidth } from "./fitted-line";
+export { ratingSummary } from "./rating-summary";
