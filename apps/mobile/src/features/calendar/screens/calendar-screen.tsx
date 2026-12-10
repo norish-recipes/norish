@@ -45,7 +45,6 @@ import {
   rowDay,
   rowHeight,
   rowLayout,
-  TIMELINE,
   timelineLanding,
   timelineRows,
 } from "../utils/timeline-rows";
@@ -85,15 +84,16 @@ export function CalendarScreen() {
   // A day scrolled to sits just under the bar, not behind it.
   const { barBottom } = bar;
   const listTop = barBottom + 12;
-  // Unfolded, a screenful of days is a page of two columns.
-  const pagesOf = (shown: readonly TimelineRow[]) =>
-    dayPages(shown, todayKey, height - barBottom - TIMELINE.gap, fontScale);
-  /** The offset that puts the day at `index` of `shown` just under the bar. */
+  // Unfolded, a screenful of days is a page of two columns, between the bar and Plan recipe.
+  const pageSize = { fit: height - listTop - tabListBottomInset(homeIndicator), length: height };
+  const pagesOf = (shown: readonly TimelineRow[]) => dayPages(shown, todayKey, pageSize, fontScale);
+  /** The offset that puts the day at `index` of `shown` (unfolded, its page) just under the bar. */
   const offsetOf = (shown: readonly TimelineRow[], index: number) => {
     if (!unfolded) return openingOffset(shown, index, fontScale, 0, listTop);
-    const top = dayTop(pagesOf(shown), shown, rowDay(shown[index]!), fontScale);
+    const all = pagesOf(shown);
+    const page = all[pageOf(all, index)];
 
-    return Math.max(0, (top ?? 0) - listTop);
+    return Math.max(-barBottom, (page?.offset ?? 0) - listTop);
   };
   const scrollToRow = (index: number, animated: boolean) => {
     listRef.current?.scrollToOffset({ offset: offsetOf(shownRowsRef.current, index), animated });

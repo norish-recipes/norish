@@ -42,12 +42,13 @@ function fits(cards: readonly DayCard[], height: number) {
   return Math.min(count, cards.length);
 }
 
-/** The days as pages of two columns, in date order. `anchor` (today) opens a page, so pages before it
- * take their days backwards from it and a grown past never moves the days from it on. */
+/** The days as pages of two columns, in date order, each column at most `fit` tall and each page a
+ * screen (`length`) tall. `anchor` (today) opens a page, so pages before it take their days
+ * backwards from it and a grown past never moves the days from it on. */
 export function dayPages(
   rows: readonly TimelineRow[],
   anchor: string,
-  height: number,
+  { fit: height, length }: { fit: number; length: number },
   scale = 1
 ): DayPage[] {
   const cards = dayCards(rows, scale);
@@ -88,7 +89,11 @@ export function dayPages(
       split: left.length > 0 ? left.at(-1)!.end : first.start,
       end: last.end,
       offset,
-      length: Math.max(columnHeight(left), columnHeight(right)) + TIMELINE.gap,
+      length: Math.max(
+        length,
+        columnHeight(left) + TIMELINE.gap,
+        columnHeight(right) + TIMELINE.gap
+      ),
     };
 
     offset += page.length;

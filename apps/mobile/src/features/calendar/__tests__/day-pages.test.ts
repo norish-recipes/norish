@@ -14,7 +14,7 @@ const keys = (start: number, end: number) =>
   days.slice(start, end).map((day) => dateKey(day).slice(-2));
 
 describe("dayPages", () => {
-  const pages = dayPages(rows, "2026-12-10", THREE);
+  const pages = dayPages(rows, "2026-12-10", { fit: THREE, length: 600 });
 
   it("opens today at the top left, filling left then right in date order", () => {
     // One row per empty day, so row indexes are day indexes.
@@ -33,14 +33,14 @@ describe("dayPages", () => {
     ]);
   });
 
-  it("stacks the pages, a gap under each", () => {
-    expect(pages.map((p) => p.offset)).toEqual([0, THREE + 14, 2 * (THREE + 14)]);
-    expect(pages[2]!.length).toBe(CARD + 14);
+  it("makes each page a screen tall, so the next one stays off it", () => {
+    expect(pages.map((p) => p.offset)).toEqual([0, 600, 1200]);
+    expect(pages[2]!.length).toBe(600);
   });
 
   it("puts a day under the ones above it in its own column", () => {
-    expect(dayTop(pages, rows, "2026-12-10")).toBe(THREE + 14);
-    expect(dayTop(pages, rows, "2026-12-14")).toBe(THREE + 14 + CARD + 14);
+    expect(dayTop(pages, rows, "2026-12-10")).toBe(600);
+    expect(dayTop(pages, rows, "2026-12-14")).toBe(600 + CARD + 14);
     expect(dayTop(pages, rows, "2027-01-01")).toBeNull();
   });
 
@@ -53,7 +53,11 @@ describe("dayPages", () => {
 
   it("keeps a day taller than the screen in a column of its own", () => {
     expect(
-      dayPages(rows.slice(0, 2), "2026-12-07", 1).map((p) => [p.start, p.split, p.end])
+      dayPages(rows.slice(0, 2), "2026-12-07", { fit: 1, length: 1 }).map((p) => [
+        p.start,
+        p.split,
+        p.end,
+      ])
     ).toEqual([[0, 1, 2]]);
   });
 });
