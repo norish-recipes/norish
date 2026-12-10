@@ -62,6 +62,7 @@
     "steps": "Étapes",
     "stepIngredients": "{count, plural, one {# ingrédient} other {# ingrédients}}",
     "stepOf": "sur {total}",
+    "ratingSummary": "<b>{average}</b> · {count, plural, one {# note} many {# de notes} other {# notes}}",
     "notes": "Notes",
     "addToGroceries": "Ajouter aux courses",
     "notFound": "Recette introuvable",

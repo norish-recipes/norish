@@ -46,6 +46,7 @@ export default function StarRating(props: StarRatingProps) {
           <button
             key={starValue}
             aria-label={`Rate ${starValue} out of 5`}
+            aria-pressed={value === starValue}
             className={
               size === "lg"
                 ? "cursor-pointer transition-transform hover:scale-110 disabled:cursor-default disabled:opacity-50"
@@ -60,7 +61,7 @@ export default function StarRating(props: StarRatingProps) {
               isFilled ? (
                 <StarSolid className="text-warning h-8 w-8" />
               ) : (
-                <StarOutline className="text-default-300 h-8 w-8" />
+                <StarOutline className="text-muted/50 h-8 w-8" />
               )
             ) : (
               <StarSolidSmall

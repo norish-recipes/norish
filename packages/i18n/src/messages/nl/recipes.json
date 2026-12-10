@@ -62,6 +62,7 @@
     "steps": "Stappen",
     "stepIngredients": "{count, plural, one {# ingrediënt} other {# ingrediënten}}",
     "stepOf": "van {total}",
+    "ratingSummary": "<b>{average}</b> · {count, plural, one {# beoordeling} other {# beoordelingen}}",
     "notes": "Notities",
     "addToGroceries": "Toevoegen aan boodschappen",
     "notFound": "Recept niet gevonden",

@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { RatingRow } from "@/features/recipes/components/read-only/rating-row";
 import RecipeHeader from "@/features/recipes/components/read-only/recipe-header";
+import { useFormatter, useTranslations } from "next-intl";
 
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
 import {
@@ -62,17 +63,28 @@ function PageRating({ kind }: { kind: DeviceKind }) {
 }
 
 function RatingStars({ kind, recipeId }: { kind: DeviceKind; recipeId: string }) {
-  const { userRating, averageRating, isLoading } = useRatingQuery(recipeId);
+  const { userRating, averageRating, ratingCount, isLoading } = useRatingQuery(recipeId);
   const { rateRecipe, isRating } = useRatingsMutation();
+  const t = useTranslations("recipes.detail");
+  const format = useFormatter();
 
   return (
     <RatingRow data-testid="recipe-rating" kind={kind}>
       <StarRating
         allowClear={userRating !== null}
         isLoading={isRating || isLoading}
-        value={userRating ?? averageRating}
+        value={userRating}
         onChange={(rating) => rateRecipe(recipeId, rating)}
       />
+      {ratingCount > 0 && averageRating !== null && (
+        <span className="text-muted text-sm" data-slot="rating-summary">
+          {t.rich("ratingSummary", {
+            average: format.number(averageRating, { maximumFractionDigits: 1 }),
+            count: ratingCount,
+            b: (chunks) => <b className="text-foreground font-semibold">{chunks}</b>,
+          })}
+        </span>
+      )}
     </RatingRow>
   );
 }

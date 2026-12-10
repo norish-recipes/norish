@@ -62,6 +62,7 @@
     "steps": "Кроки",
     "stepIngredients": "{count, plural, one {# інгредієнт} few {# інгредієнти} many {# інгредієнтів} other {# інгредієнта}}",
     "stepOf": "з {total}",
+    "ratingSummary": "<b>{average}</b> · {count, plural, one {# оцінка} few {# оцінки} many {# оцінок} other {# оцінки}}",
     "notes": "Нотатки",
     "addToGroceries": "Додати до покупок",
     "notFound": "Рецепт не знайдено",

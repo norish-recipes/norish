@@ -62,6 +62,7 @@
     "steps": "Fremgangsmåte",
     "stepIngredients": "{count, plural, one {# ingrediens} other {# ingredienser}}",
     "stepOf": "av {total}",
+    "ratingSummary": "<b>{average}</b> · {count, plural, one {# vurdering} other {# vurderinger}}",
     "notes": "Notater",
     "addToGroceries": "Legg til i handleliste",
     "notFound": "Oppskrift ikke funnet",
