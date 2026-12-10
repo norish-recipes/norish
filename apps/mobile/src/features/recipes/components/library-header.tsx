@@ -69,8 +69,17 @@ function LibraryFiltersButton() {
 
 const HEADING_CLASS = "text-foreground text-2xl font-semibold";
 
+/** The lenses' width beside the heading unfolded, as the board draws them. */
+const UNFOLDED_LENSES_WIDTH = 306;
+
 /** The Library's heading word, rolling to the lens's word the way the lens moved in LIBRARY_TYPE_FILTERS. */
-function LibraryHeading({ type, steady }: { type: LibraryTypeFilter; steady: boolean }) {
+function LibraryHeading({
+  type,
+  reserveWidest,
+}: {
+  type: LibraryTypeFilter;
+  reserveWidest: boolean;
+}) {
   const intl = useIntl();
   const index = LIBRARY_TYPE_FILTERS.indexOf(type);
   const [shown, setShown] = useState({ index, rising: true });
@@ -80,7 +89,7 @@ function LibraryHeading({ type, steady }: { type: LibraryTypeFilter; steady: boo
   return (
     <View testID="library-heading">
       {/* As wide as the longest word, so the lenses beside it stay under the finger. */}
-      {steady ? (
+      {reserveWidest ? (
         <View aria-hidden className="h-0 opacity-0">
           {LIBRARY_TYPE_FILTERS.map((word) => (
             <Text key={word} className={HEADING_CLASS} numberOfLines={1}>
@@ -142,8 +151,8 @@ export function LibraryHeader({ scoped = false }: { scoped?: boolean }) {
   if (unfolded) {
     return (
       <View className="flex-row items-center gap-5 px-5 pt-7 pb-4">
-        <LibraryHeading steady type={type} />
-        <View className="w-[306px]">
+        <LibraryHeading reserveWidest type={type} />
+        <View style={{ width: UNFOLDED_LENSES_WIDTH }}>
           <LibraryLenses />
         </View>
         <View className="ml-auto">
@@ -156,7 +165,7 @@ export function LibraryHeader({ scoped = false }: { scoped?: boolean }) {
   return (
     <View className="gap-3.5 pt-7 pb-4">
       <View className="flex-row items-center justify-between px-5">
-        <LibraryHeading steady={false} type={type} />
+        <LibraryHeading reserveWidest={false} type={type} />
         <ViewToggle />
       </View>
       <View className="px-5">
