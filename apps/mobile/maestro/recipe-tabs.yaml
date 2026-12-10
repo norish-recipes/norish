@@ -1,0 +1,58 @@
+# The recipe page's tabs: it opens on Ingredients, rates from the header, marks a step done, which
+# outlives a switch, and keeps Notes under Info.
+appId: dev.norish.app
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      RECIPES: '[{"name": "Tabbed Soup", "key": "soup", "ingredients": ["200 g flour"], "steps": ["Chop the onions.", "Serve warm."], "notes": "Freezes well."}]'
+- extendedWaitUntil:
+    visible:
+      id: recipe-card-${output.soup}
+    timeout: 20000
+- tapOn:
+    id: recipe-card-${output.soup}
+- extendedWaitUntil:
+    visible:
+      id: recipe-tabs
+    timeout: 20000
+- assertVisible:
+    id: recipe-ingredient-0
+- assertNotVisible:
+    id: recipe-step-1
+- tapOn:
+    id: recipe-rate-4
+# iOS reads a radio's state as its value, not as `checked`.
+- assertVisible:
+    id: recipe-rate-4
+    text: .*checked.*
+- tapOn:
+    id: recipe-tab-steps
+- assertNotVisible:
+    id: recipe-ingredient-0
+- scrollUntilVisible:
+    element:
+      id: recipe-step-1-toggle
+- tapOn:
+    id: recipe-step-1-toggle
+- assertVisible:
+    id: recipe-step-1-toggle
+    selected: true
+- tapOn:
+    id: recipe-tab-info
+- scrollUntilVisible:
+    element:
+      id: recipe-notes
+- assertVisible: Freezes well.
+- assertNotVisible:
+    id: recipe-step-1-toggle
+# The done step is still done after the switch.
+- scrollUntilVisible:
+    element:
+      id: recipe-tab-steps
+    direction: UP
+- tapOn:
+    id: recipe-tab-steps
+- assertVisible:
+    id: recipe-step-1-toggle
+    selected: true
