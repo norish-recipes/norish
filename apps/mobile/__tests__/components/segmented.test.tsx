@@ -23,7 +23,8 @@ const platform = vi.hoisted(() => ({ OS: "android" }));
 
 vi.mock("react-native", () => ({
   Platform: platform,
-  PixelRatio: { get: () => 3 },
+  PixelRatio: { get: () => 3, getFontScale: () => 1 },
+  I18nManager: { isRTL: false },
   View: host,
   Text: ({ children }: Props) => <span>{children}</span>,
   Pressable: ({

@@ -66,7 +66,9 @@ export function Segmented<Value extends string>({
   const fit = evenLabels
     ? sharedLabelScale(segments, natural, labels, boxes, 1 / PixelRatio.get())
     : 1;
-  const fontSize = Math.floor(Math.max(fit, 0.8) * (compact ? 13 : 15) * 2) / 2;
+  // Large text may shrink a label further: no smaller on screen than 80% at the default size.
+  const floor = 0.8 / Math.min(Math.max(PixelRatio.getFontScale(), 1), PILL_TEXT_SCALE);
+  const fontSize = Math.floor(Math.max(fit, floor) * (compact ? 13 : 15) * 2) / 2;
 
   useEffect(() => {
     if (!box) return;
