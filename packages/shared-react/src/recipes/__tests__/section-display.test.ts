@@ -65,6 +65,30 @@ describe("collapsedStepIngredients", () => {
 });
 
 describe("nameAndNote", () => {
+  it("splits at the first comma outside brackets", () => {
+    expect(nameAndNote("garlic, minced")).toEqual({ name: "garlic", note: "minced" });
+    expect(nameAndNote("Fresh parsley, chopped, for garnish")).toEqual({
+      name: "Fresh parsley",
+      note: "chopped, for garnish",
+    });
+    expect(nameAndNote("tomatoes (ripe, soft), diced")).toEqual({
+      name: "tomatoes (ripe, soft)",
+      note: "diced",
+    });
+  });
+
+  it("keeps a name whole where one word leads a longer rest", () => {
+    for (const name of ["boneless, skinless chicken breasts", "Broccoli, bloemkool"]) {
+      expect(nameAndNote(name)).toEqual({ name, note: null });
+    }
+  });
+
+  it("keeps a decimal comma and a comma with nothing on one side", () => {
+    for (const name of ["Griekse yoghurt 3,5% vet", ", eggs", "flour,"]) {
+      expect(nameAndNote(name)).toEqual({ name, note: null });
+    }
+  });
+
   it("keeps an optional plural suffix with its name", () => {
     expect(nameAndNote("egg(s)")).toEqual({ name: "egg(s)", note: null });
     expect(nameAndNote("tomato(es)")).toEqual({ name: "tomato(es)", note: null });

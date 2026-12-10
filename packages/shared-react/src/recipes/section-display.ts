@@ -120,11 +120,43 @@ export function collapsedStepIngredients<T extends { name: string }>(
 /** A name ending in its only parenthetical: ASCII after a space ("egg(s)" is no note), or full-width. */
 const TRAILING_NOTE = /^([^()（）]+)(?:\s\(([^()（）]+)\)|（([^()（）]+)）)$/;
 
+/** Where a name's first comma outside brackets sits, or -1; a decimal comma ("3,5%") is none. */
+function noteComma(name: string): number {
+  let depth = 0;
+
+  for (let i = 0; i < name.length; i++) {
+    const char = name[i]!;
+
+    if ("([（".includes(char)) depth++;
+    else if (")]）".includes(char)) depth = Math.max(0, depth - 1);
+    else if (depth === 0 && ",，".includes(char)) {
+      if (!/\d,\d/.test(name.slice(i - 1, i + 2))) return i;
+    }
+  }
+
+  return -1;
+}
+
+/** What follows the first comma, unless one word leads a longer rest ("boneless, skinless …"). */
+function commaNote(name: string): { name: string; note: string } | null {
+  const at = noteComma(name);
+  if (at < 0) return null;
+
+  const head = name.slice(0, at).trim();
+  const note = name.slice(at + 1).trim();
+  const kept = !head || !note || (!/\s/.test(head) && note.length > head.length);
+
+  return kept ? null : { name: head, note };
+}
+
 /**
- * A line's name with a closing parenthetical split off as its note, so "chicken
- * thighs (or breast)" reads as the name over a muted "or breast". Display only.
+ * A line's name with its note split off, at the first comma or else at a closing parenthetical, so
+ * "chicken thighs (or breast)" reads as the name over a muted "or breast". Display only.
  */
 export function nameAndNote(name: string): { name: string; note: string | null } {
+  const split = commaNote(name.trim());
+  if (split) return split;
+
   const match = TRAILING_NOTE.exec(name.trim());
   const head = match?.[1]?.trim().replace(/[,;]$/, "").trim();
   const note = (match?.[2] ?? match?.[3])?.trim();
