@@ -340,6 +340,21 @@ describe("parseTimerDurations", () => {
       expect(matches[0].originalText).toBe("15 minutes");
     });
 
+    it("ends a keyword at a bold or italic marker, as the editor stores it", () => {
+      const durations = (text: string) =>
+        parseTimerDurations(text).map((match) => [match.originalText, match.durationSeconds]);
+
+      expect(durations("Bake **20 minutes** until golden")).toEqual([["20 minutes", 1200]]);
+      expect(durations("Simmer **20–25 minutes**")).toEqual([["20–25 minutes", 1500]]);
+      expect(durations("Rest _5 min_ and *1 hour*")).toEqual([
+        ["5 min", 300],
+        ["1 hour", 3600],
+      ]);
+      expect(markTimers("Bake **20 minutes**", parseTimerDurations("Bake **20 minutes**"))).toBe(
+        "Bake **[20 minutes](norish-timer:0)**"
+      );
+    });
+
     it("handles case insensitivity", () => {
       const matches = parseTimerDurations("Bake for 20 MINUTES");
 
