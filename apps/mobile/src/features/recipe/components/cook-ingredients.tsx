@@ -7,7 +7,8 @@ import { useLoadedPageRecipe, usePageIngredients } from "@norish/shared-react/re
 import { toggled } from "@norish/shared/lib/toggled";
 
 import { ingredientRows } from "../utils/recipe-rows";
-import { IngredientLines, OptionsMenu, ServingsControl } from "./ingredients-section";
+import { IngredientLines } from "./ingredient-lines";
+import { OptionsMenu, ServingsControl } from "./ingredients-section";
 
 /** The recipe's lines at the page's servings, large and tickable for this Cooking Session. */
 export function CookIngredients({

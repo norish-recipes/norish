@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { sizeOfLine, spellingRules } from "@norish/shared/lib/spelling-keys";
+import { spellingRules } from "@norish/shared/lib/spelling-keys";
 
 type Props = { children?: ReactNode; className?: string; value?: string; testID?: string };
 const host = ({ children, className, testID }: Props) => (
@@ -41,12 +41,16 @@ vi.mock("@/lib/motion/fade-to", () => ({ useFadeTo: () => ({}) }));
 vi.mock("expo-router", () => ({ useRouter: () => ({}) }));
 vi.mock("heroui-native", () => ({ Button: host, useThemeColor: (names: string[]) => names }));
 vi.mock("react-intl", () => ({
-  useIntl: () => ({ formatMessage: ({ id }: { id: string }) => id }),
+  useIntl: () => ({ formatMessage: ({ id }: { id: string }) => id, locale: "en" }),
 }));
-vi.mock("@norish/shared-react/config", () => ({}));
+vi.mock("@norish/shared-react/config", () => ({
+  useLoadedSpellingRules: () => spellingRules(null),
+}));
 vi.mock("@norish/shared-react/reader", () => ({}));
 vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
   nameAndNote: (await importOriginal<typeof import("@norish/shared-react/recipes")>()).nameAndNote,
+  useAmountDisplayPreference: () => ({ mode: "decimal" }),
+  useUnitFormatter: () => ({ formatUnitOnly: String }),
 }));
 vi.mock("../hooks/use-page-routes", () => ({ usePageRoutes: () => ({}) }));
 vi.mock("../components/inline-markdown", () => ({
@@ -54,23 +58,33 @@ vi.mock("../components/inline-markdown", () => ({
 }));
 vi.mock("../components/section-card", () => ({ SectionCard: host }));
 
-const { Line } = await import("../components/ingredients-section");
-const rules = spellingRules(null);
+const { IngredientLines } = await import("../components/ingredient-lines");
+const { ingredientRows } = await import("../utils/recipe-rows");
 
 function draw(name: string, unit = "", amount = "2") {
+  const line = {
+    id: "line",
+    version: 1,
+    order: 0,
+    systemUsed: "metric" as const,
+    ingredientName: name,
+    ingredientId: null,
+    amount: amount ? Number(amount) : null,
+    amountMax: null,
+    unit: unit || null,
+  };
+
   return render(
-    <Line
-      amount={amount}
-      checked={false}
-      foodId={null}
-      index={0}
-      name={name}
-      size={sizeOfLine(name, rules)}
-      unit={unit}
+    <IngredientLines
+      checked={new Set()}
+      rows={ingredientRows([line], "metric")}
       onToggle={() => {}}
     />
   );
 }
+
+/** The drawn line, leaving the unseen ruler out. */
+const inRow = () => within(screen.getByTestId("recipe-ingredient-0"));
 
 describe("Line size", () => {
   it("reads as the line's own text, with no doubled or missing space", () => {
@@ -86,7 +100,7 @@ describe("Line size", () => {
   it("reads a size after a unit as the line's text, both in the unit style", () => {
     draw("large shrimp", "cup", "1");
 
-    expect(screen.getByText("cup").className).toContain("text-accent-text");
+    expect(inRow().getByText("cup").className).toContain("text-accent-text");
     expect(screen.getByText("large").className).toContain("text-accent-text font-bold");
     expect(screen.getByText("large").parentElement?.textContent).toBe("large shrimp");
   });
@@ -122,7 +136,7 @@ describe("Line size", () => {
   it("leaves a real unit as it was", () => {
     draw("olive oil", "tbsp", "1");
 
-    expect(screen.getByText("tbsp").className).toContain("text-accent-text");
+    expect(inRow().getByText("tbsp").className).toContain("text-accent-text");
     expect(screen.getByTestId("name").textContent).toBe("olive oil");
   });
 });

@@ -89,7 +89,7 @@ vi.mock("../components/inline-markdown", () => ({
 }));
 vi.mock("../components/section-card", () => ({ SectionCard: Host }));
 
-const { IngredientLines } = await import("../components/ingredients-section");
+const { IngredientLines } = await import("../components/ingredient-lines");
 const { ingredientRows } = await import("../utils/recipe-rows");
 
 function widths(testID: string) {
