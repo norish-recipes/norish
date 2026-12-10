@@ -1,15 +1,12 @@
 import { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-/** The native bar's height under the status bar (54 pt on an iPhone, the only device the app
- * runs on): fixed, as the measured header height arrives a few renders late. */
-const BAR_HEIGHT = 54;
+import { useWindowLayout } from "@/lib/window-layout";
 
 /** A tab's list scroll, wired once: `onScroll` goes on a ScrollView (`CardList` sets `offset` from its
  * own), and `offset` (points scrolled past the rest under the bar, on the UI thread) drives the title. */
 export function useTabScroll() {
-  // The window's inset, not the screen's measured header, which reads 0 on its first frame.
-  const barBottom = useSafeAreaInsets().top + BAR_HEIGHT;
+  // The window's inset and a fixed bar, as the measured header height reads 0 on its first frame.
+  const barBottom = useSafeAreaInsets().top + useWindowLayout().barHeight;
   const offset = useSharedValue(0);
 
   const onScroll = useAnimatedScrollHandler((event) => {

@@ -2,8 +2,9 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-const insets = { top: 62, bottom: 34 };
+const insets = { top: 62, bottom: 34, right: 0 };
 
+vi.mock("react-native", () => ({ useWindowDimensions: () => ({ width: 402, height: 874 }) }));
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => insets }));
 // The scroll handler runs as plain JS; shared values live across renders.
 vi.mock("react-native-reanimated", async () => {
@@ -46,5 +47,13 @@ describe("useTabScroll", () => {
     expect(bar.result.current.barBottom).toBe(116);
     act(() => onScroll(scroll(-116 + 20)));
     expect(bar.result.current.offset.value).toBe(20);
+  });
+
+  it("rests a Duo list under its bar, which has no top inset", () => {
+    Object.assign(insets, { top: 0, right: 84 });
+
+    expect(render().bar.result.current.barBottom).toBe(82);
+
+    Object.assign(insets, { top: 62, right: 0 });
   });
 });

@@ -15,6 +15,8 @@ export function windowLayout(width: number, height: number, sideBar: number) {
     sheetSideBar: unfolded ? 0 : sideBar,
     /** Too short for cook mode's full peek slots: the Duo closed or unfolded sideways. */
     shortWithSideBar: sideBar > 0 && height < 700,
+    /** The native bar under the top inset; the Duo reports no inset and ends its bar at 82. */
+    barHeight: sideBar > 0 ? 82 : 54,
     /** The page action and the timer are bar items iOS places; elsewhere the tab bar's accessory. */
     barItems: sideBar > 0,
   };

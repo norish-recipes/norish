@@ -16,6 +16,11 @@ describe("windowLayout", () => {
     expect(windowLayout(874, 402, 0).unfolded).toBe(false);
   });
 
+  it("ends the bar lower on a side-bar window, which has no top inset", () => {
+    expect(windowLayout(466, 678, 84).barHeight).toBe(82);
+    expect(windowLayout(402, 874, 0).barHeight).toBe(54);
+  });
+
   it("keeps a sheet clear of the side bar only where the sheet reaches it", () => {
     expect(windowLayout(466, 678, 84).sheetSideBar).toBe(84);
     expect(windowLayout(951, 669, 84).sheetSideBar).toBe(0);
