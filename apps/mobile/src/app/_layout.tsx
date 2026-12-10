@@ -294,10 +294,7 @@ function RootStack({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="share" />
-        <Stack.Screen
-          name="recipe/new"
-          options={{ ...EDITOR_OPTIONS, ...sideBarScreens.padded }}
-        />
+        <Stack.Screen name="recipe/new" options={{ ...EDITOR_OPTIONS, ...sideBarScreens.padded }} />
         <Stack.Screen name="editor-choice" options={SEARCH_SHEET_OPTIONS} />
         {FIT_SHEETS.map((name) => (
           <Stack.Screen key={name} name={name} options={FIT_SHEET_OPTIONS} />
