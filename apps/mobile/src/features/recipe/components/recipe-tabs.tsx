@@ -1,11 +1,10 @@
 import type { ComponentRef } from "react";
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
 import { View } from "react-native";
 import { Segmented } from "@/components/segmented";
 import { useText } from "@/lib/i18n/use-text";
 
-import type { RecipeTabKey } from "@norish/shared-react/reader";
-import { useRecipeTabs } from "@norish/shared-react/reader";
+import { usePickedTab, useRecipeTabs } from "@norish/shared-react/reader";
 import { usePageSectionContent } from "@norish/shared-react/recipes";
 
 import { RecipeSection } from "./recipe-sections";
@@ -21,9 +20,8 @@ export function RecipeTabs({
 }) {
   const text = useText();
   const tabs = useRecipeTabs({ shared, content: usePageSectionContent() });
-  const [picked, setPicked] = useState<RecipeTabKey | null>(null);
+  const [selected, setPicked] = usePickedTab(tabs);
   const switchRef = useRef<ComponentRef<typeof View>>(null);
-  const selected = tabs.find((tab) => tab.key === picked)?.key ?? tabs[0]?.key;
 
   return (
     <>

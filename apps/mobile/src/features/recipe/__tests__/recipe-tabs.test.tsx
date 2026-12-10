@@ -51,9 +51,11 @@ vi.mock("@/components/segmented", () => ({
     )),
 }));
 vi.mock("@norish/shared-react/reader", async (importOriginal) => {
-  const { recipeTabs } = await importOriginal<typeof import("@norish/shared-react/reader")>();
+  const { recipeTabs, usePickedTab } =
+    await importOriginal<typeof import("@norish/shared-react/reader")>();
 
   return {
+    usePickedTab,
     useRecipeTabs: (options: Parameters<typeof recipeTabs>[1]) => recipeTabs(held.hidden, options),
   };
 });
