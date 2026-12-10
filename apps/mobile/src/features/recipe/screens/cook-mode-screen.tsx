@@ -241,7 +241,8 @@ function useNoHostBackSwipe() {
   const navigation = useNavigation();
 
   useEffect(() => {
-    const host = navigation.getParent();
+    // Cook mode's own stack, then the recipe's route in the Recipes stack.
+    const host = navigation.getParent()?.getParent();
 
     host?.setOptions({ gestureEnabled: false });
 

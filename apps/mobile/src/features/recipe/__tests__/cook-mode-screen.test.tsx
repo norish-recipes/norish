@@ -41,7 +41,9 @@ vi.mock("@/lib/tab-bar-visibility", () => ({ useHideTabBar: () => {} }));
 vi.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ id: "missing" }),
   useRouter: () => ({ back }),
-  useNavigation: () => ({ getParent: () => ({ setOptions: setHostOptions }) }),
+  useNavigation: () => ({
+    getParent: () => ({ getParent: () => ({ setOptions: setHostOptions }) }),
+  }),
 }));
 vi.mock("heroui-native", () => ({ useThemeColor: (names: string[]) => names }));
 vi.mock("react-intl", () => ({
