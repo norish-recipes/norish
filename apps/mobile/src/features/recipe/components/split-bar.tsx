@@ -70,7 +70,8 @@ export function ColumnSplitBar({
     <View accessible accessibilityLabel={label} accessibilityRole="image" className="gap-2">
       <Bar segments={segments} />
       <View
-        className={`flex-row gap-x-3 gap-y-1 ${margins ? "" : "flex-wrap"}`}
+        // Unseen until measured, so they never jump under their segments.
+        className={`flex-row gap-x-3 gap-y-1 ${margins ? "" : "flex-wrap"} ${measured ? "" : "opacity-0"}`}
         // A hidden tab reports no width; the last one stands.
         onLayout={({ nativeEvent: { layout } }) => layout.width && record("row", layout.width)}
       >
