@@ -224,6 +224,7 @@ function IngredientLine({
           className={`min-w-0 text-base leading-snug wrap-break-word motion-safe:transition-opacity motion-safe:duration-200 ${
             done ? "text-muted opacity-60" : ""
           }`}
+          data-slot="ingredient-name"
         >
           <span className={done ? "line-through" : undefined}>
             {size && !size.joined && (
