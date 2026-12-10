@@ -42,10 +42,11 @@ appId: dev.norish.app
 - assertVisible: Freezes well.
 - assertNotVisible:
     id: recipe-step-1-toggle
-# Info's last card rates.
+# Info's last card rates; centred, as the floating Cook button covers the page's foot.
 - scrollUntilVisible:
     element:
       id: recipe-rate-4
+    centerElement: true
 - tapOn:
     id: recipe-rate-4
 # iOS reads a radio's state as its value, not as `checked`.
