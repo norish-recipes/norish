@@ -207,15 +207,16 @@ index 12f2272070030a771ca521140d99a3cfc854bf5f..977a402e31b2873f5a6a5255e2a91e63
    _lastSendState = react::RNSScreenStackHeaderConfigState(react::Size{}, react::EdgeInsets{}, react::Point{});
  }
 diff --git a/ios/RNSSearchBar.h b/ios/RNSSearchBar.h
-index 32efddb55b0522aee21df09351c53957680d2abf..d737262bb79d887f23c81dc97e67a8b2e67ccdcd 100644
+index 32efddb55b0522aee21df09351c53957680d2abf..60529c46f10268882d7638143099312ca9cd7492 100644
 --- a/ios/RNSSearchBar.h
 +++ b/ios/RNSSearchBar.h
-@@ -25,6 +25,14 @@
+@@ -25,6 +25,15 @@
  
  @property (nonatomic, retain) UISearchController *controller;
  
-+/// The search bar with the keyboard, kept through the run loop turn that ends its editing. UIKit asks to
-+/// leave the search tab on its x just after that end, or on the Duo before it: how that x is told apart.
++/// The search bar with the software keyboard, kept through the run loop turn that ends its editing. UIKit
++/// asks to leave the search tab on its x just after that end, or on the Duo before it: how that x is told
++/// apart. Nil with a hardware keyboard, where the tabs stay on screen and a tab tap leaves.
 ++ (nullable RNSSearchBar *)searchBarWithKeyboard;
 +
 +/// The search tab stays on its x: the search comes back after the cancel, with its text and its x,
@@ -226,7 +227,7 @@ index 32efddb55b0522aee21df09351c53957680d2abf..d737262bb79d887f23c81dc97e67a8b2
  - (UINavigationItemSearchBarPlacement)placementAsUINavigationItemSearchBarPlacement API_AVAILABLE(ios(16.0))
      API_UNAVAILABLE(tvos, watchos);
 diff --git a/ios/RNSSearchBar.mm b/ios/RNSSearchBar.mm
-index 2345734e9142c5f2ace02ba4f1e6463e53783e29..6541caf3e741097e8915c51c4096e2d351bc2a67 100644
+index 2345734e9142c5f2ace02ba4f1e6463e53783e29..0dee904cef1368a3683f5745c521575fe0315c2c 100644
 --- a/ios/RNSSearchBar.mm
 +++ b/ios/RNSSearchBar.mm
 @@ -14,6 +14,9 @@
@@ -239,7 +240,7 @@ index 2345734e9142c5f2ace02ba4f1e6463e53783e29..6541caf3e741097e8915c51c4096e2d3
  @implementation RNSSearchBar {
    UISearchController *_controller;
    UIColor *_textColor;
-@@ -22,10 +25,29 @@ @implementation RNSSearchBar {
+@@ -22,10 +25,55 @@ @implementation RNSSearchBar {
    // default behavior after setting explicit value for the prop.
    BOOL _isObscureBackgroundSet;
    BOOL _isHideNavigationBarSet;
@@ -254,10 +255,36 @@ index 2345734e9142c5f2ace02ba4f1e6463e53783e29..6541caf3e741097e8915c51c4096e2d3
  @synthesize controller = _controller;
  
 +static __weak RNSSearchBar *sSearchBarWithKeyboard = nil;
++// A software keyboard covers the screen: a hardware keyboard's shortcut bar is shorter than 100 pt.
++// Cleared a run loop turn late, like the bar, so the x that lowers it still reads it up.
++static BOOL sKeyboardCovers = NO;
++static BOOL sSoftwareKeyboardUp = NO;
++
+++ (void)initialize
++{
++  if (self != RNSSearchBar.class) {
++    return;
++  }
++  [NSNotificationCenter.defaultCenter addObserverForName:UIKeyboardWillChangeFrameNotification
++                                                  object:nil
++                                                   queue:nil
++                                              usingBlock:^(NSNotification *note) {
++                                                CGRect end = [note.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
++                                                CGRect shown = CGRectIntersection(end, UIScreen.mainScreen.bounds);
++                                                sKeyboardCovers = CGRectGetHeight(shown) > 100;
++                                                if (sKeyboardCovers) {
++                                                  sSoftwareKeyboardUp = YES;
++                                                  return;
++                                                }
++                                                dispatch_async(dispatch_get_main_queue(), ^{
++                                                  sSoftwareKeyboardUp = sKeyboardCovers;
++                                                });
++                                              }];
++}
 +
 ++ (RNSSearchBar *)searchBarWithKeyboard
 +{
-+  return sSearchBarWithKeyboard;
++  return sSoftwareKeyboardUp ? sSearchBarWithKeyboard : nil;
 +}
 +
 +- (void)keepSearchOverCancel
@@ -269,7 +296,7 @@ index 2345734e9142c5f2ace02ba4f1e6463e53783e29..6541caf3e741097e8915c51c4096e2d3
  - (instancetype)init
  {
    if (self = [super init]) {
-@@ -46,6 +68,7 @@ - (void)initCommonProps
+@@ -46,6 +94,7 @@ - (void)initCommonProps
  #endif
  
    _controller.searchBar.delegate = self;
@@ -277,7 +304,7 @@ index 2345734e9142c5f2ace02ba4f1e6463e53783e29..6541caf3e741097e8915c51c4096e2d3
  
    _isObscureBackgroundSet = NO;
    _isHideNavigationBarSet = NO;
-@@ -248,6 +271,24 @@ - (UINavigationItemSearchBarPlacement)placementAsUINavigationItemSearchBarPlacem
+@@ -248,6 +297,24 @@ - (UINavigationItemSearchBarPlacement)placementAsUINavigationItemSearchBarPlacem
  
  #pragma mark delegate methods
  
@@ -302,7 +329,7 @@ index 2345734e9142c5f2ace02ba4f1e6463e53783e29..6541caf3e741097e8915c51c4096e2d3
  - (void)searchBarTextDidBeginEditing:(UISearchBar *)searchBar
  {
  #if !TARGET_OS_TV
-@@ -258,6 +299,7 @@ - (void)searchBarTextDidBeginEditing:(UISearchBar *)searchBar
+@@ -258,6 +325,7 @@ - (void)searchBarTextDidBeginEditing:(UISearchBar *)searchBar
    }
  #endif
  
@@ -310,7 +337,7 @@ index 2345734e9142c5f2ace02ba4f1e6463e53783e29..6541caf3e741097e8915c51c4096e2d3
    [self showCancelButton];
    [self becomeFirstResponder];
    [self emitOnFocusEvent];
-@@ -265,6 +307,11 @@ - (void)searchBarTextDidBeginEditing:(UISearchBar *)searchBar
+@@ -265,6 +333,11 @@ - (void)searchBarTextDidBeginEditing:(UISearchBar *)searchBar
  
  - (void)searchBarTextDidEndEditing:(UISearchBar *)searchBar
  {
@@ -322,7 +349,7 @@ index 2345734e9142c5f2ace02ba4f1e6463e53783e29..6541caf3e741097e8915c51c4096e2d3
    [self emitOnBlurEvent];
    [self hideCancelButton];
  }
-@@ -282,7 +329,9 @@ - (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar
+@@ -282,7 +355,9 @@ - (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar
  #if !TARGET_OS_TV
  - (void)searchBarCancelButtonClicked:(UISearchBar *)searchBar
  {
