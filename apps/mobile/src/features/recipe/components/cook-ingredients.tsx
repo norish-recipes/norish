@@ -3,18 +3,10 @@ import { ScrollView, Text, View } from "react-native";
 import { IngredientIconSlots } from "@/components/ingredient-icon";
 import { useIntl } from "react-intl";
 
-import { useLoadedSpellingRules } from "@norish/shared-react/config";
-import {
-  useAmountDisplayPreference,
-  useLoadedPageRecipe,
-  usePageIngredients,
-  useUnitFormatter,
-} from "@norish/shared-react/recipes";
-import { formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
-import { sizeOfLine } from "@norish/shared/lib/spelling-keys";
+import { useLoadedPageRecipe, usePageIngredients } from "@norish/shared-react/recipes";
 
 import { ingredientRows } from "../utils/recipe-rows";
-import { Line, OptionsMenu, ServingsControl } from "./ingredients-section";
+import { IngredientLines, OptionsMenu, ServingsControl } from "./ingredients-section";
 
 /** The recipe's lines at the page's servings, large and tickable for this Cooking Session. */
 export function CookIngredients({
@@ -27,9 +19,6 @@ export function CookIngredients({
   const intl = useIntl();
   const recipe = useLoadedPageRecipe();
   const display = usePageIngredients();
-  const { mode } = useAmountDisplayPreference();
-  const { formatUnitOnly } = useUnitFormatter(intl.locale);
-  const sizeRules = useLoadedSpellingRules();
   const toggle = (index: number) => {
     const next = new Set(checked);
 
@@ -61,29 +50,7 @@ export function CookIngredients({
             <OptionsMenu />
           </View>
         </View>
-        {rows.map((row) =>
-          row.kind === "heading" ? (
-            <Text
-              key={row.key}
-              className="text-muted border-separator border-t pt-[18px] pb-2 text-[15px] font-semibold"
-            >
-              {row.text}
-            </Text>
-          ) : (
-            <Line
-              key={row.key}
-              large
-              amount={formatLineAmount(row.line.amount, row.line.amountMax, mode, row.line.unit)}
-              checked={checked.has(row.index)}
-              foodId={row.foodId}
-              index={row.index}
-              name={row.line.ingredientName}
-              size={sizeOfLine(row.line.ingredientName, sizeRules)}
-              unit={row.line.unit ? formatUnitOnly(row.line.unit, pluralAmount(row.line)) : ""}
-              onToggle={toggle}
-            />
-          )
-        )}
+        <IngredientLines large checked={checked} rows={rows} onToggle={toggle} />
       </ScrollView>
     </IngredientIconSlots>
   );

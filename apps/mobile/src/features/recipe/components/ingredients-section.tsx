@@ -39,7 +39,10 @@ import { sizeOfLine } from "@norish/shared/lib/spelling-keys";
 import { usePageRoutes } from "../hooks/use-page-routes";
 import { ingredientRows } from "../utils/recipe-rows";
 import { InlineMarkdown } from "./inline-markdown";
+import { Ruler } from "./ruler";
 import { SectionCard } from "./section-card";
+
+type PageLine = ReturnType<typeof usePageIngredients>[number];
 
 /** The servings stepper; the number opens the Servings sheet. */
 export function ServingsControl() {
@@ -117,8 +120,13 @@ export function OptionsMenu() {
   );
 }
 
-/** One ingredient line that ticks: the name first, a closing parenthetical muted beneath it, and
- * the amount at the row's end; `large` is cook mode's, read from across the counter. */
+const lineText = (large: boolean) => (large ? "text-xl leading-6.5" : "text-base leading-5.5");
+
+/** The amount and unit columns' widths: unmeasured while undefined, zero where no line has one. */
+type Columns = { amount?: number; unit?: number };
+
+/** One ingredient line that ticks: amount, unit, then the name with its note muted beneath it;
+ * `large` is cook mode's, read from across the counter. */
 export function Line({
   index,
   amount,
@@ -130,6 +138,7 @@ export function Line({
   checked,
   onToggle,
   large = false,
+  columns = {},
 }: {
   index: number;
   amount: string;
@@ -143,13 +152,41 @@ export function Line({
   checked: boolean;
   onToggle: (index: number) => void;
   large?: boolean;
+  columns?: Columns;
 }) {
   const plain = plainText(name);
   const fade = useFadeTo(checked ? 0.5 : 1);
   const shown = nameAndNote(size ? size.rest : name);
-  const text = large ? "text-xl leading-6.5" : "text-base leading-5.5";
+  const text = lineText(large);
   const ink = checked ? "text-muted line-through" : "text-foreground";
   const stacked = useWindowDimensions().fontScale >= ACCESSIBILITY_TEXT_SCALE;
+  const amountText = amount ? (
+    <AnimatedNumber className={`${text} font-bold ${ink}`} value={amount} />
+  ) : null;
+  const unitText = unit ? (
+    <Text
+      className={`${text} font-bold ${checked ? "text-muted line-through" : "text-accent-text"}`}
+    >
+      {unit}
+    </Text>
+  ) : null;
+  const nameText = (
+    <>
+      <Text className={`${text} ${ink}`}>
+        {size ? (
+          <Text className="text-accent-text font-bold">
+            {size.joined || !size.rest ? size.size : `${size.size} `}
+          </Text>
+        ) : null}
+        <InlineMarkdown disableLinks={checked} text={shown.name} />
+      </Text>
+      {shown.note ? (
+        <Text className={`text-muted ${large ? "text-base" : "text-sm"}`} testID="ingredient-note">
+          <InlineMarkdown disableLinks={checked} text={shown.note} />
+        </Text>
+      ) : null}
+    </>
+  );
 
   return (
     <Pressable
@@ -163,50 +200,136 @@ export function Line({
       }}
     >
       <Animated.View
-        className={`border-separator flex-row items-center border-t ${large ? "gap-3 py-3" : "gap-2.5 py-2"}`}
+        className={`border-separator flex-row items-center gap-2 border-t ${large ? "py-3" : "py-2"}`}
         style={fade}
       >
         <Tick selected={checked} />
         <IngredientIcon icon={icon} ingredientId={foodId} size={large ? 34 : undefined} />
-        {/* At accessibility text sizes the amount takes a line of its own, under the name. */}
-        <View className={`min-w-0 flex-1 ${stacked ? "gap-0.5" : "flex-row items-center"}`}>
-          <View className={stacked ? "" : "min-w-0 flex-1"}>
-            <Text className={`${text} ${ink}`}>
-              {size ? (
-                <Text className="text-accent-text font-bold">
-                  {size.joined || !size.rest ? size.size : `${size.size} `}
-                </Text>
-              ) : null}
-              <InlineMarkdown disableLinks={checked} text={shown.name} />
-            </Text>
-            {shown.note ? (
-              <Text
-                className={`text-muted ${large ? "text-base" : "text-sm"}`}
-                testID="ingredient-note"
-              >
-                <InlineMarkdown disableLinks={checked} text={shown.note} />
-              </Text>
+        {/* At accessibility text sizes the columns would leave the name no room, so amount and unit
+            take a line of their own above it. */}
+        {stacked ? (
+          <View className="min-w-0 flex-1 gap-0.5">
+            {amount || unit ? (
+              <View className="flex-row flex-wrap items-baseline gap-1">
+                {amountText}
+                {unitText}
+              </View>
             ) : null}
+            {nameText}
           </View>
-          {amount || unit ? (
-            <View
-              className={`flex-row items-baseline gap-1 ${stacked ? "flex-wrap" : "shrink-0 pl-1"}`}
-            >
-              {amount ? (
-                <AnimatedNumber className={`${text} font-bold ${ink}`} value={amount} />
-              ) : null}
-              {unit ? (
-                <Text
-                  className={`${text} font-bold ${checked ? "text-muted line-through" : "text-accent-text"}`}
-                >
-                  {unit}
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
-        </View>
+        ) : (
+          <>
+            {amount || columns.amount ? (
+              <View
+                className="items-end"
+                style={{ width: columns.amount }}
+                testID="ingredient-amount-column"
+              >
+                {amountText}
+              </View>
+            ) : null}
+            {unit || columns.unit ? (
+              <View
+                className="max-w-[35%]"
+                style={{ width: columns.unit }}
+                testID="ingredient-unit-column"
+              >
+                {unitText}
+              </View>
+            ) : null}
+            <View className="min-w-0 flex-1">{nameText}</View>
+          </>
+        )}
       </Animated.View>
     </Pressable>
+  );
+}
+
+/** A recipe's lines under their headings, every amount and unit in a column as wide as the
+ * widest one. */
+export function IngredientLines({
+  rows,
+  checked,
+  onToggle,
+  large = false,
+}: {
+  rows: (ReturnType<typeof ingredientRows<PageLine>>[number] & { icon?: string | null })[];
+  checked: ReadonlySet<number>;
+  onToggle: (index: number) => void;
+  large?: boolean;
+}) {
+  const intl = useIntl();
+  const { mode } = useAmountDisplayPreference();
+  const { formatUnitOnly } = useUnitFormatter(intl.locale);
+  const sizeRules = useLoadedSpellingRules();
+  const [widths, setWidths] = useState<Columns>({});
+  const shown = rows.map((row) =>
+    row.kind === "heading"
+      ? row
+      : {
+          ...row,
+          amount: formatLineAmount(row.line.amount, row.line.amountMax, mode, row.line.unit),
+          unit: row.line.unit ? formatUnitOnly(row.line.unit, pluralAmount(row.line)) : "",
+        }
+  );
+  const values = (column: keyof Columns) => [
+    ...new Set(shown.flatMap((row) => (row.kind === "line" && row[column] ? [row[column]] : []))),
+  ];
+  const columns = [
+    { column: "amount", values: values("amount") },
+    { column: "unit", values: values("unit") },
+  ] as const;
+  // A hidden tab reports no width; the last one stands. A point spare keeps rounding off a wrap.
+  const measure = (column: keyof Columns, width: number) => {
+    const next = Math.ceil(width) + 1;
+
+    if (width) setWidths((all) => (all[column] === next ? all : { ...all, [column]: next }));
+  };
+  const widthOf = (column: keyof Columns) => (values(column).length ? widths[column] : 0);
+
+  return (
+    <>
+      <Ruler>
+        {columns.map(({ column, values }) => (
+          <View
+            key={column}
+            testID={`ingredient-${column}-ruler`}
+            onLayout={({ nativeEvent: { layout } }) => measure(column, layout.width)}
+          >
+            {values.map((value) => (
+              <Text key={value} className={`${lineText(large)} font-bold tabular-nums`}>
+                {value}
+              </Text>
+            ))}
+          </View>
+        ))}
+      </Ruler>
+      {shown.map((row) =>
+        row.kind === "heading" ? (
+          <Text
+            key={row.key}
+            className="text-muted border-separator border-t pt-[18px] pb-2 text-[15px] font-semibold"
+          >
+            {row.text}
+          </Text>
+        ) : (
+          <Line
+            key={row.key}
+            amount={row.amount}
+            checked={checked.has(row.index)}
+            columns={{ amount: widthOf("amount"), unit: widthOf("unit") }}
+            foodId={row.foodId}
+            icon={row.icon}
+            index={row.index}
+            large={large}
+            name={row.line.ingredientName}
+            size={sizeOfLine(row.line.ingredientName, sizeRules)}
+            unit={row.unit}
+            onToggle={onToggle}
+          />
+        )
+      )}
+    </>
   );
 }
 
@@ -219,9 +342,6 @@ export function IngredientsSection() {
   const display = usePageIngredients();
   const { readOnly } = useRights().of(recipe);
   const iconOf = usePageIconOf();
-  const { mode } = useAmountDisplayPreference();
-  const { formatUnitOnly } = useUnitFormatter(intl.locale);
-  const sizeRules = useLoadedSpellingRules();
   const [checked, setChecked] = useState<ReadonlySet<number>>(() => new Set());
   const [accentForeground] = useThemeColor(["accent-foreground"] as const);
   const rows = ingredientRows(display, recipe.systemUsed).map((row) =>
@@ -248,29 +368,7 @@ export function IngredientsSection() {
         testID="recipe-ingredients"
         title={intl.formatMessage({ id: "recipes.detail.ingredients" })}
       >
-        {rows.map((row) =>
-          row.kind === "heading" ? (
-            <Text
-              key={row.key}
-              className="text-muted border-separator border-t pt-[18px] pb-2 text-[15px] font-semibold"
-            >
-              {row.text}
-            </Text>
-          ) : (
-            <Line
-              key={row.key}
-              amount={formatLineAmount(row.line.amount, row.line.amountMax, mode, row.line.unit)}
-              checked={checked.has(row.index)}
-              foodId={row.foodId}
-              icon={row.icon}
-              index={row.index}
-              name={row.line.ingredientName}
-              size={sizeOfLine(row.line.ingredientName, sizeRules)}
-              unit={row.line.unit ? formatUnitOnly(row.line.unit, pluralAmount(row.line)) : ""}
-              onToggle={toggle}
-            />
-          )
-        )}
+        <IngredientLines checked={checked} rows={rows} onToggle={toggle} />
         {readOnly ? null : (
           <Button
             className="mt-3 rounded-full"

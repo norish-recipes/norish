@@ -23,7 +23,9 @@ vi.mock("react-native", () => ({
 }));
 vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
 vi.mock("expo-haptics", () => ({}));
-vi.mock("@/components/animated-number", () => ({ AnimatedNumber: host }));
+vi.mock("@/components/animated-number", () => ({
+  AnimatedNumber: ({ value }: { value: string }) => <span>{value}</span>,
+}));
 vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
 vi.mock("@/components/icon-menu", () => ({ IconMenu: () => null }));
 vi.mock("@/components/ingredient-icon", () => ({
@@ -143,18 +145,18 @@ describe("Line layout", () => {
     expect(screen.queryByTestId("ingredient-note")).toBeNull();
   });
 
-  it("keeps the amount beside the name, and under it at accessibility text sizes", () => {
-    // The name's text, in its view, in the row's name-and-amount view.
-    const nameAndAmount = () =>
-      screen.getByTestId("name").parentElement?.parentElement?.parentElement?.className;
+  it("reads amount, unit, name, in columns that give way at accessibility text sizes", () => {
+    const row = () => screen.getByTestId("recipe-ingredient-0").textContent;
 
     const { unmount } = draw("hoisin sauce", "tbsp", "3");
-    expect(nameAndAmount()).toContain("flex-row");
+    expect(row()).toBe("3tbsphoisin sauce");
+    expect(screen.getByTestId("ingredient-unit-column").textContent).toBe("tbsp");
     unmount();
 
     screenText.fontScale = 2;
     draw("hoisin sauce", "tbsp", "3");
     screenText.fontScale = 1;
-    expect(nameAndAmount()).not.toContain("flex-row");
+    expect(row()).toBe("3tbsphoisin sauce");
+    expect(screen.queryByTestId("ingredient-unit-column")).toBeNull();
   });
 });

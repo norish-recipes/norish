@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { spellingRules } from "@norish/shared/lib/spelling-keys";
@@ -85,11 +85,12 @@ describe("a line's size through each parent", () => {
   it.each([
     ["the recipe page's Ingredients card", () => <IngredientsSection />],
     ["cook mode's list", () => <CookIngredients checked={new Set()} onCheckedChange={() => {}} />],
-  ])("%s draws 'large' in the unit style, the unit at the row's end", (_, parent) => {
+  ])("%s draws 'large' in the unit style, as the unit is", (_, parent) => {
     render(parent());
+    const row = within(screen.getByTestId("recipe-ingredient-0"));
 
-    expect(screen.getByText("cup").className).toContain("text-accent-text");
-    expect(screen.getByText("large").className).toContain("text-accent-text font-bold");
-    expect(screen.getByText("shrimp").className).not.toContain("text-accent-text");
+    expect(row.getByText("cup").className).toContain("text-accent-text");
+    expect(row.getByText("large").className).toContain("text-accent-text font-bold");
+    expect(row.getByText("shrimp").className).not.toContain("text-accent-text");
   });
 });
