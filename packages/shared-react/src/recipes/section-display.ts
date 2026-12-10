@@ -154,9 +154,9 @@ function commaNote(name: string): { name: string; note: string } | null {
 
   const head = name.slice(0, at).trim();
   const note = name.slice(at + 1).trim();
-  const kept = !head || !note || (!/\s/.test(head) && note.length > head.length);
+  const keepWhole = !head || !note || (!/\s/.test(head) && note.length > head.length);
 
-  return kept ? null : { name: head, note };
+  return keepWhole ? null : { name: head, note };
 }
 
 /**
