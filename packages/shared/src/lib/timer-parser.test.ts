@@ -371,6 +371,24 @@ describe("parseTimerDurations", () => {
         expect(marked("Add 2 **10 minutes**")).toBe("Add 2 **[10 minutes](norish-timer:0)**");
         expect(parseTimerDurations("Add 2 **10 minutes**")[0]?.durationSeconds).toBe(600);
       });
+
+      it("takes a time whose number alone is bold or italic whole, its markers gone", () => {
+        expect(marked("Bake **20** minutes")).toBe("Bake [20 minutes](norish-timer:0)");
+        expect(marked("Rest *20* min, then __2__ hours")).toBe(
+          "Rest [20 min](norish-timer:0), then [2 hours](norish-timer:1)"
+        );
+        expect(parseTimerDurations("Bake **20** minutes")).toEqual([
+          expect.objectContaining({
+            originalText: "20 minutes",
+            label: "20 minutes",
+            durationSeconds: 1200,
+          }),
+        ]);
+      });
+
+      it("leaves a closing marker without its opening one as text", () => {
+        expect(marked("**Bake 20** minutes")).toBe("**Bake 20** minutes");
+      });
     });
 
     it("handles case insensitivity", () => {

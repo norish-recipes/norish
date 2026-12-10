@@ -119,4 +119,13 @@ describe("a step's timers around emphasis", () => {
       { kind: "link", href: "norish-timer:0", children: [{ kind: "text", text: "15 minutes" }] },
     ]);
   });
+
+  it("takes a time whose number alone is bold or italic as one timer, no marker left", () => {
+    expect(rendered("Bake **20** minutes, rest *5* min")).toEqual([
+      { kind: "text", text: "Bake " },
+      { kind: "link", href: "norish-timer:0", children: [{ kind: "text", text: "20 minutes" }] },
+      { kind: "text", text: ", rest " },
+      { kind: "link", href: "norish-timer:1", children: [{ kind: "text", text: "5 min" }] },
+    ]);
+  });
 });

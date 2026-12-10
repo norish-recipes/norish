@@ -151,9 +151,9 @@ export function parseTimerDurations(text: string, keywords?: TimerKeywords): Tim
   }
 
   // "20 minutes", "1,5 uur" (a comma and a space stay a list separator); a bold or italic marker
-  // ends the keyword too ("**20 minutes**").
+  // ends the keyword ("**20 minutes**") or closes on the number alone ("**20** minutes").
   const TIME_PATTERN = new RegExp(
-    `(${DECIMAL_NUMBER})\\s*(${timeUnits})(?=$|\\s|[.,!?;:()\\[\\]{}\"'*_${ARABIC_PUNCTUATION}])`,
+    `(${DECIMAL_NUMBER})(\\*{1,3}|_{1,3})?\\s*(${timeUnits})(?=$|\\s|[.,!?;:()\\[\\]{}\"'*_${ARABIC_PUNCTUATION}])`,
     "gi"
   );
 
@@ -161,16 +161,19 @@ export function parseTimerDurations(text: string, keywords?: TimerKeywords): Tim
 
   while (match !== null) {
     const primaryNumberRaw = match[1];
-    const unitRaw = match[2];
+    const marker = match[2] ?? "";
+    const unitRaw = match[3];
+    // A marker after the number needs its opening right before it; the time takes both.
+    const opened = !marker || text.slice(match.index - marker.length, match.index) === marker;
 
-    if (!primaryNumberRaw || !unitRaw) {
+    if (!primaryNumberRaw || !unitRaw || !opened) {
       match = TIME_PATTERN.exec(text);
       continue;
     }
 
     const primaryNumber = parseDecimal(primaryNumberRaw);
     const unit = unitRaw.toLowerCase();
-    const matchStart = match.index;
+    const matchStart = match.index - marker.length;
     const matchEnd = match.index + match[0].length;
 
     // Skip if this match overlaps with an already-matched colon pattern
@@ -204,8 +207,9 @@ export function parseTimerDurations(text: string, keywords?: TimerKeywords): Tim
       const duration = rangeStart !== null ? Math.max(rangeStart, primaryNumber) : primaryNumber;
       const durationSeconds = duration * multiplier;
 
-      // Construct the original text (include range if found)
-      const originalText = text.substring(fullMatchStart, matchEnd);
+      // Construct the original text (include range if found), without a number's own markers
+      const span = text.substring(fullMatchStart, matchEnd);
+      const originalText = marker ? span.replaceAll(marker, "") : span;
 
       matches.push({
         originalText: originalText.trim(),

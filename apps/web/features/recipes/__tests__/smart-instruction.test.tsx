@@ -64,5 +64,17 @@ describe("SmartInstruction", () => {
       expect(container.querySelector("strong")).toHaveTextContent("10");
       expect(container).not.toHaveTextContent("*");
     });
+
+    it("draws a time whose number alone is bold as one chip, no marker left", () => {
+      const { container } = render(
+        <SmartInstruction recipeId="r1" recipeName="R" stepIndex={0} text="Bake **20** minutes" />
+      );
+
+      expect(screen.getAllByTestId("timer-chip").map((chip) => chip.textContent)).toEqual([
+        "20 minutes",
+      ]);
+      expect(container.querySelector("strong")).toBeNull();
+      expect(container).not.toHaveTextContent("*");
+    });
   });
 });
