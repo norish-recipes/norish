@@ -1,5 +1,5 @@
 import type { ComponentRef } from "react";
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import { View } from "react-native";
 import { Segmented } from "@/components/segmented";
 import { useText } from "@/lib/i18n/use-text";
@@ -9,8 +9,8 @@ import { usePageSectionContent } from "@norish/shared-react/recipes";
 
 import { RecipeSection } from "./recipe-sections";
 
-/** The page's tabs; one tab draws no switch. Panels stay mounted, so a ticked row or a done step
- * outlives a switch. */
+/** The page's tabs; one tab draws no switch. A panel mounts when first picked and stays, so a
+ * ticked row or a done step outlives a switch. */
 export function RecipeTabs({
   shared,
   onSwitch,
@@ -22,6 +22,8 @@ export function RecipeTabs({
   const tabs = useRecipeTabs({ shared, content: usePageSectionContent() });
   const [selected, setPicked] = usePickedTab(tabs);
   const switchRef = useRef<ComponentRef<typeof View>>(null);
+  // The tabs left behind, whose panels stay mounted.
+  const [visited, setVisited] = useState<readonly string[]>([]);
 
   return (
     <>
@@ -37,6 +39,7 @@ export function RecipeTabs({
             testID="recipe-tabs"
             value={selected}
             onChange={(key) => {
+              setVisited((keys) => [...keys, ...(selected ? [selected] : []), key]);
               setPicked(key);
               if (switchRef.current) onSwitch(switchRef.current);
             }}
@@ -49,9 +52,9 @@ export function RecipeTabs({
           className={key === selected ? "gap-4" : "hidden"}
           testID={`recipe-panel-${key}`}
         >
-          {sections.map((name) => (
-            <RecipeSection key={name} name={name} />
-          ))}
+          {key === selected || visited.includes(key)
+            ? sections.map((name) => <RecipeSection key={name} name={name} />)
+            : null}
         </View>
       ))}
     </>

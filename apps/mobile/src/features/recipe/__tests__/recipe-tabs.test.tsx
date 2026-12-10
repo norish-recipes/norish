@@ -108,7 +108,6 @@ describe("RecipeTabs", () => {
   it("opens on Ingredients and shows the picked tab, keeping the others' state", () => {
     draw();
     expect(tabs()).toEqual(["ingredients", "steps", "info"]);
-    expect(panel("info")).toEqual(["notes", "nutrition", "provenance", "source", "cookbooks"]);
     expect([shown("ingredients"), shown("steps"), shown("info")]).toEqual([true, false, false]);
 
     fireEvent.click(screen.getByText("ingredients"));
@@ -117,6 +116,21 @@ describe("RecipeTabs", () => {
     expect([shown("ingredients"), shown("steps")]).toEqual([false, true]);
     expect(screen.getByText("ingredients").getAttribute("aria-pressed")).toBe("true");
     expect(onSwitch).toHaveBeenCalledOnce();
+  });
+
+  it("mounts a panel when its tab is first picked, and keeps it and its state after", () => {
+    draw();
+    expect([panel("steps"), panel("info")]).toEqual([[], []]);
+
+    fireEvent.click(screen.getByTestId("recipe-tab-info"));
+    expect(panel("info")).toEqual(["notes", "nutrition", "provenance", "source", "cookbooks"]);
+    expect(panel("steps")).toEqual([]);
+
+    fireEvent.click(screen.getByText("notes"));
+    fireEvent.click(screen.getByTestId("recipe-tab-ingredients"));
+    fireEvent.click(screen.getByTestId("recipe-tab-info"));
+
+    expect(screen.getByText("notes").getAttribute("aria-pressed")).toBe("true");
   });
 
   it("draws no tab with nothing to show, and opens on the first that is left", () => {
@@ -147,6 +161,7 @@ describe("RecipeTabs", () => {
   it("leaves out Hidden Items, and cookbooks on a Share Link", () => {
     held.hidden = ["nutrition", "notes"];
     draw(true);
+    fireEvent.click(screen.getByTestId("recipe-tab-info"));
 
     expect(panel("info")).toEqual(["provenance", "source"]);
   });

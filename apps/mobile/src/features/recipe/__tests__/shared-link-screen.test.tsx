@@ -38,7 +38,23 @@ vi.mock("react-native", () => ({
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
 }));
 vi.mock("expo-router/react-navigation", () => ({ useHeaderHeight: () => 0 }));
-vi.mock("@/components/segmented", () => ({ Segmented: () => null }));
+vi.mock("@/components/segmented", () => ({
+  Segmented: ({
+    segments,
+    onChange,
+  }: {
+    segments: { value: string; testID: string }[];
+    onChange: (value: string) => void;
+  }) =>
+    segments.map((segment) => (
+      <button
+        key={segment.value}
+        data-testid={segment.testID}
+        type="button"
+        onClick={() => onChange(segment.value)}
+      />
+    )),
+}));
 vi.mock("../components/rating-row", () => ({ RatingRow: () => null }));
 vi.mock("heroui-native", () => ({ Skeleton: () => null, useThemeColor: (n: string[]) => n }));
 vi.mock("expo-router", () => ({
@@ -201,6 +217,9 @@ function SharedLinkScreen() {
 
 const recipeView = { kind: "recipe", recipe: {}, copy: null };
 const drawn = () => screen.getAllByTestId("section").map((node) => node.textContent);
+// A tab's panel mounts when first picked.
+const openTabs = () =>
+  ["steps", "info"].forEach((key) => fireEvent.click(screen.getByTestId(`recipe-tab-${key}`)));
 const facts = () => screen.queryAllByTestId("fact").map((node) => node.textContent);
 
 describe("SharedLinkScreen", () => {
@@ -242,6 +261,7 @@ describe("SharedLinkScreen", () => {
   it("draws Nutrition and its calories in the default order for a reader who hid nothing", () => {
     held.read = { view: recipeView, error: null };
     render(<SharedLinkScreen />);
+    openTabs();
 
     expect(drawn()).toEqual(["ingredients", "steps", "notes", "nutrition", "provenance", "source"]);
     expect(facts()).toContain("420");
@@ -251,6 +271,7 @@ describe("SharedLinkScreen", () => {
     held.hidden = ["nutrition"];
     held.read = { view: recipeView, error: null };
     render(<SharedLinkScreen />);
+    openTabs();
 
     expect(drawn()).toEqual(["ingredients", "steps", "notes", "provenance", "source"]);
     expect(facts()).not.toContain("420");
