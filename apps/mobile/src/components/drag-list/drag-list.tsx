@@ -56,7 +56,7 @@ export type ColumnPage = {
 
 /** Two columns on the fold, in pages down the list. */
 export type ListColumns<H, T> = {
-  fold: WindowLayout["columns"];
+  fold: Pick<WindowLayout, "rowColumns">;
   pages: (rows: DragRow<H, T>[]) => ColumnPage[];
 };
 
@@ -508,14 +508,7 @@ export function DragList<H, T>({
   // The rows in the order a drag counts in, with each one's section, for the UI thread.
   const sections = sectionsOf(shown, sectionOf);
   const columnPages = columns?.pages(shown);
-  // A column's rows pad their own sides, so each reaches a margin past its half.
-  const margin = columns?.fold.left.left ?? 0;
-  const sides = columns
-    ? [columns.fold.left, columns.fold.right].map(({ left, width }) => ({
-        x: left - margin,
-        width: width + 2 * margin,
-      }))
-    : [];
+  const rowColumns = columns?.fold.rowColumns;
   const placeOf = (index: number) => {
     const at = columnPages?.findIndex((one) => index < one.end) ?? -1;
     const on = columnPages?.[at];
@@ -541,7 +534,10 @@ export function DragList<H, T>({
       section: sections[index] ?? null,
       ...placeOf(index),
     })),
-    columns: columnPages ? { sides, pages: columnPages.map((one) => one.key) } : null,
+    columns:
+      columnPages && rowColumns
+        ? { sides: rowColumns.sides, pages: columnPages.map((one) => one.key) }
+        : null,
     page,
     insets: { top: edgeInsets?.top ?? 0, bottom: edgeInsets?.bottom ?? 0 },
     events: {
@@ -660,9 +656,9 @@ export function DragList<H, T>({
     );
   }
 
-  if (columnPages) {
+  if (columnPages && rowColumns) {
     const column = (from: number, to: number) => (
-      <View className="-mx-5">
+      <View style={{ marginHorizontal: -rowColumns.margin }}>
         {shown.slice(from, to).map((row, at) => (
           <DragCell key={row.key} index={from + at} item={row}>
             {renderRow(row, from + at, at === 0)}

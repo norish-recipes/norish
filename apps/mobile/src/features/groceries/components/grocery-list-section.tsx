@@ -70,7 +70,8 @@ export function GroceryListSection({
   const [grouped, setGrouped] = useDevicePreference("groceryGroupSimilar");
   const { doneOpen, setDoneOpen, collapsed, setCollapsed, openGroups, setOpenGroups } = state;
   const { placement, setPlacement } = state;
-  const { unfolded, columns: fold } = useWindowLayout();
+  const layout = useWindowLayout();
+  const { unfolded } = layout;
 
   // Until a read holds data an empty list is unknown, not empty: a failed first read stays a skeleton.
   const isListRead = groceries.length > 0 || (isRead && (view === "recipe" || storesRead));
@@ -174,7 +175,9 @@ export function GroceryListSection({
       <GroceriesList
         actions={actions}
         empty={loading ? <GroceriesSkeleton /> : nothing ? <GroceriesEmpty /> : null}
-        columns={unfolded ? { fold, pages: (shown) => cardPages(shown, placed) } : undefined}
+        columns={
+          unfolded ? { fold: layout, pages: (shown) => cardPages(shown, placed) } : undefined
+        }
         header={<ListSwitchSpace />}
         loaded={!loading}
         openGroups={openGroups}

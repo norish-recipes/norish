@@ -67,6 +67,14 @@ export function windowLayout(width: number, height: number, sideBar: number, fon
     unfolded,
     fold: width / 2,
     columns,
+    /** The columns of rows that pad their own page-margin sides, `margin` wider each side. */
+    rowColumns: {
+      margin: PAGE_MARGIN,
+      sides: [columns.left, columns.right].map(({ left, width: wide }) => ({
+        x: left - PAGE_MARGIN,
+        width: wide + 2 * PAGE_MARGIN,
+      })),
+    },
     /** The search tab's field where there is a side bar, `top` up from the bottom; else null. */
     searchField,
     searchScope,

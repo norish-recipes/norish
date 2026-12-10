@@ -70,7 +70,8 @@ export function CalendarScreen() {
   // A widget opens the Calendar on a day; without one it opens on today.
   const { day } = useLocalSearchParams<{ day?: string }>();
   const { fontScale, height } = useWindowDimensions();
-  const { unfolded, columns: fold } = useWindowLayout();
+  const layout = useWindowLayout();
+  const { unfolded } = layout;
   const homeIndicator = useHomeIndicator();
   const todayKey = useToday();
   const { days, grow, calendarData, isRead } = useCalendarRangeQuery();
@@ -259,7 +260,7 @@ export function CalendarScreen() {
           canLift={(item) => rights.canAdd && rights.ofEntry(item.item).canChange}
           initialNumToRender={12}
           initialScrollIndex={openItem < 0 ? undefined : openItem}
-          columns={unfolded ? { fold, pages: pagesOf } : undefined}
+          columns={unfolded ? { fold: layout, pages: pagesOf } : undefined}
           // As web: a drop lands on its day by the rule, which outlines the day and draws no line.
           landAt={(drop, shown) => timelineLanding(drop, shown, calendarData)}
           // Rows added above keep the ones on screen where they are. No layout spring, as web: a
