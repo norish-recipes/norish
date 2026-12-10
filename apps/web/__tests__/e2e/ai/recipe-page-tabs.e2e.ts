@@ -1,6 +1,6 @@
 // The recipe page's tabs on a phone, the desktop's sticky ingredients beside the steps, and a
 // Share Link's page taking the same layout.
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import type { AIE2EStack } from "./fixture";
 import { waitForRecipe } from "../harness/recipes";
@@ -173,6 +173,41 @@ test("on a desktop the ingredients stay in view while the steps scroll", async (
   expect(await rows.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
 });
 
+/** The card's title and its servings stepper sit on one line, with nothing wider than the window. */
+async function expectOneLineHeader(page: Page) {
+  const card = page.getByTestId("ingredients-card").filter({ visible: true });
+  const middle = async (locator: Locator) => {
+    const box = (await locator.boundingBox())!;
+
+    return box.y + box.height / 2;
+  };
+  const title = await middle(card.getByRole("heading", { name: "Ingredients" }));
+  const stepper = await middle(card.getByRole("button", { name: "More servings" }));
+
+  expect(Math.abs(title - stepper)).toBeLessThan(4);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  ).toBeLessThanOrEqual(0);
+}
+
+test("the desktop's ingredients title and controls stay on one line", async ({ page }) => {
+  const options = page.getByRole("button", { name: "Ingredient options" });
+  const metric = page.getByRole("button", { name: "Metric", exact: true });
+
+  // A narrow column draws the phone's controls, a wide one all of them.
+  for (const [width, shown, left] of [
+    [768, options, metric],
+    [1440, metric, options],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/recipes/${recipeId}`);
+
+    await expect(shown.filter({ visible: true })).toBeVisible();
+    await expect(left.filter({ visible: true })).toHaveCount(0);
+    await expectOneLineHeader(page);
+  }
+});
+
 test("a shared link takes the tabs, without a rating or cookbooks", async ({ browser }) => {
   const { url } = await callTrpc<{ url: string }>(
     stack.baseURL,
@@ -197,6 +232,9 @@ test("a shared link takes the tabs, without a rating or cookbooks", async ({ bro
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(tab(page, "Steps").filter({ visible: true })).toBeVisible();
     await expect(page.getByTestId("ingredients-card").filter({ visible: true })).toBeVisible();
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await expect(page.getByRole("button", { name: "Ingredient options" })).toBeVisible();
+    await expectOneLineHeader(page);
   } finally {
     await context.close();
   }

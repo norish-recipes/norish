@@ -2,7 +2,12 @@
 
 import { ActionButton } from "@/components/shared/action-button";
 import { RatingRow } from "@/features/recipes/components/read-only/rating-row";
-import { IngredientsCard, StepsCard } from "@/features/recipes/components/read-only/section-frame";
+import {
+  IngredientsCard,
+  StepsCard,
+  WHEN_NARROW,
+  WHEN_WIDE,
+} from "@/features/recipes/components/read-only/section-frame";
 import { FireIcon } from "@heroicons/react/20/solid";
 import { AdjustmentsHorizontalIcon } from "@heroicons/react/24/outline";
 import { Button, Skeleton } from "@heroui/react";
@@ -23,6 +28,14 @@ export type RecipeSkeletonParts = {
   /** The app's own page: its back link, actions, cook and add-to-groceries buttons. */
   inApp: boolean;
 };
+
+function OptionsPlaceholder() {
+  return (
+    <span className="bg-surface-secondary text-muted flex size-8 items-center justify-center rounded-xl">
+      <AdjustmentsHorizontalIcon className="size-4" />
+    </span>
+  );
+}
 
 /** The rating row under the title, its stars still loading. */
 export function RatingRowSkeleton({ kind }: { kind: DeviceKind }) {
@@ -108,16 +121,21 @@ export function SkeletonSection({
           controls={
             desktop ? (
               <>
-                <Skeleton className="size-8 rounded-full" />
+                <span className={WHEN_WIDE}>
+                  <Skeleton className="size-8 rounded-full" />
+                </span>
                 <Skeleton className="h-8 w-24 rounded-full" />
-                <Skeleton className="h-8 w-14 rounded-full" />
+                <span className={WHEN_WIDE}>
+                  <Skeleton className="h-8 w-14 rounded-full" />
+                </span>
+                <span className={WHEN_NARROW}>
+                  <OptionsPlaceholder />
+                </span>
               </>
             ) : (
               <>
                 <Skeleton className="h-8 w-28 rounded-full" />
-                <span className="bg-surface-secondary text-muted flex size-8 items-center justify-center rounded-xl">
-                  <AdjustmentsHorizontalIcon className="size-4" />
-                </span>
+                <OptionsPlaceholder />
               </>
             )
           }

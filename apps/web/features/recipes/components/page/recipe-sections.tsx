@@ -1,7 +1,12 @@
 "use client";
 
 import AmountDisplayToggle from "@/features/recipes/components/read-only/amount-display-toggle";
-import { IngredientsCard, StepsCard } from "@/features/recipes/components/read-only/section-frame";
+import {
+  IngredientsCard,
+  StepsCard,
+  WHEN_NARROW,
+  WHEN_WIDE,
+} from "@/features/recipes/components/read-only/section-frame";
 import SourceCard from "@/features/recipes/components/read-only/source-card";
 
 import type { RecipeSection as RecipeSectionName, RecipeTab } from "@norish/shared-react/reader";
@@ -58,9 +63,18 @@ function PageIngredientsCard({ kind }: { kind: DeviceKind }) {
       controls={
         desktop ? (
           <>
-            <AmountDisplayToggle />
+            <span className={WHEN_WIDE}>
+              <AmountDisplayToggle />
+            </span>
             {recipe.servings > 0 && <ServingsControl />}
-            {recipe.systemUsed && <SystemConvertMenu />}
+            {recipe.systemUsed && (
+              <span className={WHEN_WIDE}>
+                <SystemConvertMenu />
+              </span>
+            )}
+            <span className={WHEN_NARROW}>
+              <IngredientsOptionsMenu />
+            </span>
           </>
         ) : (
           <>

@@ -32,6 +32,11 @@ export function SectionFrame({
   );
 }
 
+/** Wraps a header control drawn only where the ingredients card is wide enough for all of them. */
+export const WHEN_WIDE = "hidden @sm/ingredients:contents";
+/** Wraps the options button that stands in for those controls in a narrow card. */
+export const WHEN_NARROW = "contents @sm/ingredients:hidden";
+
 /** The ingredients card's frame, for the page and a share link; the caller brings the controls and the
  * list. In a height-limited box only the list scrolls: the title and `footer` stay put. */
 export function IngredientsCard({
@@ -51,9 +56,9 @@ export function IngredientsCard({
   return (
     <Card className="min-h-0 rounded-2xl" data-testid="ingredients-card">
       <Card.Content className={`flex min-h-0 flex-col gap-4 ${desktop ? "p-4 xl:p-6" : "p-5"}`}>
-        {/* The controls never break; in a narrow desktop column they move under the title. */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">{t("ingredients")}</h2>
+        {/* One line: the card's own width picks which controls show beside the title. */}
+        <div className="@container/ingredients flex items-center justify-between gap-2">
+          <h2 className="min-w-0 truncate text-lg font-semibold">{t("ingredients")}</h2>
           <div className={`flex shrink-0 items-center gap-1 ${desktop ? "xl:gap-2" : ""}`}>
             {controls}
           </div>
