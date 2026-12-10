@@ -8,6 +8,7 @@ import { usePickedTab, useRecipeTabs } from "@norish/shared-react/reader";
 import { usePageSectionContent } from "@norish/shared-react/recipes";
 
 import { RecipeSection } from "./recipe-sections";
+import { TabShownContext } from "./tab-shown";
 
 /** The page's tabs; one tab draws no switch. A panel mounts when first picked and stays, so a
  * ticked row or a done step outlives a switch. */
@@ -52,9 +53,11 @@ export function RecipeTabs({
           className={key === selected ? "gap-4" : "hidden"}
           testID={`recipe-panel-${key}`}
         >
-          {key === selected || visited.includes(key)
-            ? sections.map((name) => <RecipeSection key={name} name={name} />)
-            : null}
+          <TabShownContext value={key === selected}>
+            {key === selected || visited.includes(key)
+              ? sections.map((name) => <RecipeSection key={name} name={name} />)
+              : null}
+          </TabShownContext>
         </View>
       ))}
     </>

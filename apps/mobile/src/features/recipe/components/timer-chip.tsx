@@ -1,6 +1,6 @@
 import type { ComponentRef, RefObject } from "react";
 import type { LayoutRectangle } from "react-native";
-import React, { useEffect, useRef } from "react";
+import React, { use, useEffect, useRef } from "react";
 import { ActionSheetIOS, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@/components/icon";
 import { TimerRing } from "@/components/timer-ring";
@@ -16,6 +16,7 @@ import { formatTimerMs } from "@norish/shared/lib/helpers";
 
 import { askTimerNotifications } from "../hooks/use-recipe-timers";
 import { toggleTimer } from "../utils/toggle-timer";
+import { TabShownContext } from "./tab-shown";
 import { useTint } from "./tint";
 
 // Text sets an inline view's foot on the font's descent, which a 28 pt chip in the 28 pt line needed
@@ -135,8 +136,11 @@ export function TimerChip({
   // The label stops at the pill scale; the chip grows with it rather than clip it.
   const scale = Math.min(Math.max(fontScale, 1), PILL_TEXT_SCALE);
 
+  const shown = use(TabShownContext);
+
   // A view inside Text gets no onLayout, and Text places it after the commit: measured a frame later.
   useEffect(() => {
+    if (!shown) return;
     const frame = requestAnimationFrame(() =>
       withinRef.current?.measureInWindow((left, top) =>
         faceRef.current?.measureInWindow((x, y, width, height) =>
@@ -146,7 +150,7 @@ export function TimerChip({
     );
 
     return () => cancelAnimationFrame(frame);
-  }, [withinRef, onPlace, layouts, fontScale, timer?.status, left]);
+  }, [shown, withinRef, onPlace, layouts, fontScale, timer?.status, left]);
 
   return (
     // Text sizes an inline view only as it lays out, so a chip that changes face or text length
