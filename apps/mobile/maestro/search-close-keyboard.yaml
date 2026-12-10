@@ -25,6 +25,10 @@ appId: dev.norish.app
     visible:
       id: search-scope-title
     timeout: 10000
+# The keyboard is up before the ×: on the Duo it comes up late after typed text.
+- extendedWaitUntil:
+    visible: space
+    timeout: 10000
 - tapOn: Close
 # Still on Search, with the typing page, the scope and the text in the field.
 - extendedWaitUntil:
@@ -47,6 +51,9 @@ appId: dev.norish.app
 - assertVisible:
     text: lentils
 # The × with the keyboard up again only lowers it; the × with it down leaves Search for Recipes.
+- extendedWaitUntil:
+    visible: space
+    timeout: 10000
 - tapOn: Close
 - extendedWaitUntil:
     visible:
