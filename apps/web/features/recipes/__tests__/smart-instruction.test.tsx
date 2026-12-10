@@ -76,5 +76,23 @@ describe("SmartInstruction", () => {
       expect(container.querySelector("strong")).toBeNull();
       expect(container).not.toHaveTextContent("*");
     });
+
+    it("keeps a recipe link whole beside the time after it", () => {
+      const id = "0b9c7d1e-1f2a-4b3c-9d8e-7f6a5b4c3d21";
+
+      render(
+        <SmartInstruction
+          recipeId="r1"
+          recipeName="R"
+          stepIndex={0}
+          text={`Stir in [Pesto](id:${id}) 10 minutes`}
+        />
+      );
+
+      expect(screen.getByRole("link", { name: "Pesto" })).toHaveAttribute("href", `/recipes/${id}`);
+      expect(screen.getAllByTestId("timer-chip").map((chip) => chip.textContent)).toEqual([
+        "10 minutes",
+      ]);
+    });
   });
 });

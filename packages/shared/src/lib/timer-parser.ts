@@ -17,6 +17,9 @@ const DECIMAL_NUMBER = "\\d+(?:[.,]\\d+)?";
 /** The Arabic comma, semicolon and question mark, which end a word as their Latin forms do. */
 const ARABIC_PUNCTUATION = "،؛؟";
 
+/** A Markdown link or recipe link (`[Name](id:…)`), as the renderers read one. */
+const MARKDOWN_LINK = /\[[^\]]{0,200}\]\((?:[^()\s]|\([^()\s]*\)){0,500}\)/g;
+
 const parseDecimal = (value: string): number => parseFloat(value.replace(",", "."));
 
 /**
@@ -41,7 +44,12 @@ const parseDecimal = (value: string): number => parseFloat(value.replace(",", ".
  */
 export function parseTimerDurations(text: string, keywords?: TimerKeywords): TimerMatch[] {
   const matches: TimerMatch[] = [];
-  const matchedRanges: Array<{ start: number; end: number }> = [];
+  // A link's label and target are never read for a time, nor reached across for a range.
+  const links = Array.from(text.matchAll(MARKDOWN_LINK), (link) => ({
+    start: link.index,
+    end: link.index + link[0].length,
+  }));
+  const matchedRanges: Array<{ start: number; end: number }> = [...links];
 
   // Build keyword groups with their multipliers
   const hourKeywords = keywords?.hours ?? ["hour", "hours", "hr", "hrs", "h"];
@@ -93,6 +101,11 @@ export function parseTimerDurations(text: string, keywords?: TimerKeywords): Tim
     const second = parseInt(secondPart, 10);
     const third = colonMatch[3] ? parseInt(colonMatch[3], 10) : 0;
     const colonEnd = colonMatch.index + colonMatch[0].length;
+
+    if (overlaps(colonMatch.index, colonEnd)) {
+      colonMatch = colonPattern.exec(text);
+      continue;
+    }
 
     // Look ahead for time unit keyword after the colon pattern
     const afterText = text.substring(colonEnd, colonEnd + 20);
@@ -184,7 +197,12 @@ export function parseTimerDurations(text: string, keywords?: TimerKeywords): Tim
     // Skip if this match overlaps with an already-matched colon pattern
     if (!overlaps(matchStart, matchEnd)) {
       // Look backwards from the match to find another number within ~2-3 words
-      const beforeText = text.substring(Math.max(0, matchStart - 30), matchStart);
+      const lookFrom = Math.max(
+        0,
+        matchStart - 30,
+        ...links.filter((link) => link.end <= matchStart).map((link) => link.end)
+      );
+      const beforeText = text.substring(lookFrom, matchStart);
 
       // A range's first number ("12 tot 15", "12-15"), never across a comma ("10 mins, 5 hrs") or
       // a marker; before an emphasised number only a connector joins it ("5–_10_", not "2 **10**").

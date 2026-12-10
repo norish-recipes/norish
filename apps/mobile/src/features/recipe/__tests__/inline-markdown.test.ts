@@ -128,4 +128,15 @@ describe("a step's timers around emphasis", () => {
       { kind: "link", href: "norish-timer:1", children: [{ kind: "text", text: "5 min" }] },
     ]);
   });
+
+  it("keeps a recipe link whole beside the time after it", () => {
+    const id = "0b9c7d1e-1f2a-4b3c-9d8e-7f6a5b4c3d21";
+
+    expect(rendered(`Stir in [Pesto](id:${id}) 10 minutes`)).toEqual([
+      { kind: "text", text: "Stir in " },
+      { kind: "link", href: `id:${id}`, children: [{ kind: "text", text: "Pesto" }] },
+      { kind: "text", text: " " },
+      { kind: "link", href: "norish-timer:0", children: [{ kind: "text", text: "10 minutes" }] },
+    ]);
+  });
 });

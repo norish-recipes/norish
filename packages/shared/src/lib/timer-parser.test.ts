@@ -404,6 +404,27 @@ describe("parseTimerDurations", () => {
       });
     });
 
+    describe("links in a step", () => {
+      const marked = (text: string) => markTimers(text, parseTimerDurations(text));
+      const pesto = "[Pesto](id:0b9c7d1e-1f2a-4b3c-9d8e-7f6a5b4c3d21)";
+
+      it("never reaches into a recipe link for a range's first number", () => {
+        expect(marked(`Stir in ${pesto} 10 minutes`)).toBe(
+          `Stir in ${pesto} [10 minutes](norish-timer:0)`
+        );
+        expect(marked("[sauce](id:recipe-2) 10 minutes")).toBe(
+          "[sauce](id:recipe-2) [10 minutes](norish-timer:0)"
+        );
+      });
+
+      it("never reads a time inside a link's label or target", () => {
+        expect(marked("[bake 10 minutes](https://x.y/a)")).toBe("[bake 10 minutes](https://x.y/a)");
+        expect(marked("Open [x](https://x.y/10:30) then 5 min")).toBe(
+          "Open [x](https://x.y/10:30) then [5 min](norish-timer:0)"
+        );
+      });
+    });
+
     it("handles case insensitivity", () => {
       const matches = parseTimerDurations("Bake for 20 MINUTES");
 
