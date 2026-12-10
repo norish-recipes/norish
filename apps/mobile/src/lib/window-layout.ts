@@ -7,9 +7,14 @@ const FOLD_GUTTER = 40;
 // Where iOS puts the search tab's field on the Duo, measured: its distance from the screen's sides,
 // up from the bottom with the keyboard down, and over the keyboard with it up.
 const FIELD = { height: 48, closedRest: 28, closed: 24, unfolded: 152, rest: 72, keyboardGap: 8 };
-// Over the keyboard it grows upward with the text size, 20 pt per unit of font scale over 8 (48, 51, 61,
-// 79 at Large, AX Large, XL, XXXL); at rest it does not. Measured: JS cannot read the native field's frame.
-const FIELD_GROWTH = { perScale: 20, base: 8 };
+// Over the keyboard it grows upward from AX Large text, at the font scales iOS gives (measured: JS cannot
+// read the native field's frame); up to AX Medium, and at rest, it keeps 48.
+const FIELD_GROWTH: [fontScale: number, height: number][] = [
+  [3.571, 79], // AX XXXL
+  [3.143, 214 / 3], // AX XXL
+  [2.643, 61], // AX XL
+  [2.143, 51], // AX Large
+];
 /** The glass Close beside a floating field, with the gap before it. */
 const FIELD_CLOSE = 56;
 /** The scope chips over that field: a chip's height, the gap under them and the row's padding. */
@@ -28,7 +33,7 @@ export function windowLayout(width: number, height: number, sideBar: number, fon
     right: { left: rightColumn, width: width - sideBar - rightColumn },
   };
 
-  const fieldHeight = Math.max(FIELD.height, FIELD_GROWTH.perScale * fontScale + FIELD_GROWTH.base);
+  const fieldHeight = FIELD_GROWTH.find(([scale]) => fontScale >= scale)?.[1] ?? FIELD.height;
   const searchField = (keyboard: number) => {
     if (sideBar === 0) return null;
     if (keyboard === 0) {

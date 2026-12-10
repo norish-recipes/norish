@@ -80,11 +80,25 @@ describe("searchField", () => {
     expect(windowLayout(669, 951, 0).searchField(300)).toBeNull();
   });
 
-  it("grows upward over the keyboard from AX Large text, as iOS grows the field", () => {
-    expect(windowLayout(466, 678, 84, 1.786).searchField(304)?.top).toBe(360);
-    expect(windowLayout(466, 678, 84, 2.643).searchField(304)?.top).toBeCloseTo(373, 0);
-    expect(windowLayout(466, 678, 84, 3.571).searchField(304)?.top).toBeCloseTo(391, 0);
-    expect(windowLayout(466, 678, 84, 3.571).searchField(0)?.top).toBe(72);
+  it("grows upward over the keyboard from AX Large text, as measured on the closed Duo", () => {
+    // Font scale to the field's measured height over a 304 pt keyboard, and the list's end above it.
+    const measured: [number, number][] = [
+      [1, 48],
+      [1.353, 48],
+      [1.786, 48],
+      [2.143, 51],
+      [2.643, 61],
+      [3.143, 71.33],
+      [3.571, 79],
+    ];
+
+    for (const [fontScale, height] of measured) {
+      const layout = windowLayout(466, 678, 84, fontScale);
+
+      expect(layout.searchField(304)?.top).toBeCloseTo(304 + height + 8, 1);
+      expect(layout.searchListEnd(304)).toBeCloseTo(304 + height + 18, 1);
+      expect(layout.searchField(0)?.top).toBe(72);
+    }
   });
 });
 
