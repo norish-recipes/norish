@@ -392,6 +392,13 @@ describe("parseTimerDurations", () => {
         expect(marked("Simmer _5_–_10_ min")).toBe("Simmer _5_–[10 min](norish-timer:0)");
       });
 
+      it("reads underscores inside a word as text, as the renderers do, not as emphasis", () => {
+        expect(marked("step_20_min")).toBe("step_20_min");
+        expect(marked("foo_20_ minutes")).toBe("foo_20_ minutes");
+        expect(marked("Rest _20_min")).toBe("Rest _20_min");
+        expect(marked("Rest _20_ minutes")).toBe("Rest [20 minutes](norish-timer:0)");
+      });
+
       it("leaves a closing marker without its opening one as text", () => {
         expect(marked("**Bake 20** minutes")).toBe("**Bake 20** minutes");
       });

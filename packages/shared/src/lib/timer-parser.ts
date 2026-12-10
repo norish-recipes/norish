@@ -153,7 +153,7 @@ export function parseTimerDurations(text: string, keywords?: TimerKeywords): Tim
   // "20 minutes", "1,5 uur" (a comma and a space stay a list separator); a bold or italic marker
   // ends the keyword ("**20 minutes**") or closes on the number alone ("**20** minutes").
   const TIME_PATTERN = new RegExp(
-    `(${DECIMAL_NUMBER})(\\*{1,3}|_{1,3})?\\s*(${timeUnits})(?=$|\\s|[.,!?;:()\\[\\]{}\"'*_${ARABIC_PUNCTUATION}])`,
+    `(${DECIMAL_NUMBER})(\\*{1,3}|_{1,3}(?!\\w))?\\s*(${timeUnits})(?=$|\\s|[.,!?;:()\\[\\]{}\"'*_${ARABIC_PUNCTUATION}])`,
     "gi"
   );
 
@@ -163,8 +163,13 @@ export function parseTimerDurations(text: string, keywords?: TimerKeywords): Tim
     const primaryNumberRaw = match[1];
     const marker = match[2] ?? "";
     const unitRaw = match[3];
-    // A marker after the number needs its opening right before it; the time takes both.
-    const opened = !marker || text.slice(match.index - marker.length, match.index) === marker;
+    // A marker after the number needs its opening right before it; the time takes both. As the
+    // renderers read them, underscores mark emphasis only at a word's edge ("step_20_min" is text).
+    const openAt = match.index - marker.length;
+    const opened =
+      !marker ||
+      (text.slice(openAt, match.index) === marker &&
+        !(marker.startsWith("_") && /\w/.test(text.charAt(openAt - 1))));
 
     if (!primaryNumberRaw || !unitRaw || !opened) {
       match = TIME_PATTERN.exec(text);
@@ -173,7 +178,7 @@ export function parseTimerDurations(text: string, keywords?: TimerKeywords): Tim
 
     const primaryNumber = parseDecimal(primaryNumberRaw);
     const unit = unitRaw.toLowerCase();
-    const matchStart = match.index - marker.length;
+    const matchStart = openAt;
     const matchEnd = match.index + match[0].length;
 
     // Skip if this match overlaps with an already-matched colon pattern
