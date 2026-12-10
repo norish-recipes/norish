@@ -14,6 +14,11 @@ test.beforeEach(async () => {
   await clearDevicePreferences();
 });
 
+// The owner is shared by every spec: a section left hidden would be missing from the next one.
+test.afterEach(async () => {
+  await clearDevicePreferences();
+});
+
 test("quick Hidden Items changes all land, and none drops out while the next is queued", async ({
   aiStack,
   page,
