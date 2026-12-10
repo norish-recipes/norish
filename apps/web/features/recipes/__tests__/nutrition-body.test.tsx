@@ -7,6 +7,7 @@ import {
   NutritionBody,
   ReadonlyNutritionCard,
 } from "@/features/recipes/components/read-only/readonly-nutrition";
+import { labelMargins } from "@/features/recipes/components/read-only/split-bar";
 
 import { nutritionValues } from "@norish/shared-react/recipes";
 
@@ -23,20 +24,17 @@ vi.mock("next-intl", () => ({
   }),
 }));
 
-/** Each segment column's flex grow, which is its share of the calories in whole percent. */
+/** Each bar segment's flex grow, which is its share of the calories in whole percent. */
 function segments(container: HTMLElement): Record<string, number> {
   return Object.fromEntries(
     Array.from(container.querySelectorAll<HTMLElement>("[data-testid^='nutrition-bar-']")).map(
       (segment) => [
         segment.dataset.testid!.replace("nutrition-bar-", ""),
-        Number.parseFloat(segment.parentElement!.style.flex),
+        Number.parseFloat(segment.style.flex),
       ]
     )
   );
 }
-
-const segmentColumn = (container: HTMLElement, key: string) =>
-  container.querySelector<HTMLElement>(`[data-testid='nutrition-bar-${key}']`)!.parentElement!;
 
 const openDetails = () => fireEvent.click(screen.getByTestId("nutrition-details-toggle"));
 
@@ -333,21 +331,38 @@ describe("Nutrition with nothing to show", () => {
     const { container } = render(
       <NutritionBody portions={1} recipe={{ calories: 400, fat: 10, carbs: 1, protein: 10 }} />
     );
-    const column = segmentColumn(container, "carbs");
-
-    // jsdom lays nothing out: a column may go narrower than its label only with these.
-    expect(column).toHaveClass("min-w-0", "overflow-hidden");
-    expect(Number.parseFloat(column.style.flex)).toBe(segments(container).carbs);
-    expect(screen.getByText("recipes.nutrition.carbs")).toHaveClass("truncate");
-  });
-
-  it("puts each label under its own segment", () => {
-    const { container } = render(
-      <NutritionBody portions={1} recipe={{ calories: 400, fat: 10, carbs: 1, protein: 10 }} />
-    );
     const carbs = container.querySelector<HTMLElement>("[data-testid='nutrition-bar-carbs']")!;
 
     expect(carbs).toBeEmptyDOMElement();
-    expect(carbs.parentElement).toHaveTextContent("recipes.nutrition.carbs1 g");
+    expect(carbs.style.flex).toBe("3 1 0%");
+  });
+
+  it("keeps a 1% share's label and value readable, with nothing to clip them", () => {
+    render(
+      <NutritionBody portions={1} recipe={{ calories: 400, fat: 40, carbs: 1, protein: 40 }} />
+    );
+
+    const name = screen.getByText("recipes.nutrition.carbs");
+
+    expect(name.parentElement).toHaveTextContent("recipes.nutrition.carbs1 g");
+    for (let node: HTMLElement | null = name; node; node = node.parentElement) {
+      expect(node).not.toHaveClass("truncate");
+      expect(node).not.toHaveClass("overflow-hidden");
+    }
+  });
+});
+
+describe("nutrition label placement", () => {
+  it("starts each label under its own segment when there is room", () => {
+    expect(labelMargins([0, 100, 200], [60, 60, 60], 10, 300)).toEqual([0, 30, 30]);
+  });
+
+  it("pushes a label only as far as its neighbour needs, and back inside the bar", () => {
+    expect(labelMargins([0, 100, 104], [60, 60, 60], 10, 300)).toEqual([0, 30, 0]);
+    expect(labelMargins([0, 200, 290], [60, 60, 60], 10, 300)).toEqual([0, 100, 0]);
+  });
+
+  it("leaves labels that cannot share a line to wrap", () => {
+    expect(labelMargins([0, 100, 200], [110, 110, 110], 10, 300)).toBeNull();
   });
 });
