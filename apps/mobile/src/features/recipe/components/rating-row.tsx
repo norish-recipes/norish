@@ -4,6 +4,7 @@ import { StarRating } from "@/components/star-rating";
 import { useIntl } from "react-intl";
 
 import {
+  ratingSummary,
   useLoadedPageRecipe,
   useRatingQuery,
   useRatingsMutation,
@@ -16,6 +17,9 @@ export function RatingRow() {
   const recipe = useLoadedPageRecipe();
   const { userRating, averageRating, ratingCount } = useRatingQuery(recipe.id);
   const { rateRecipe } = useRatingsMutation();
+  const summary = ratingSummary({ averageRating, ratingCount }, (value, options) =>
+    intl.formatNumber(value, options)
+  );
 
   return (
     <View
@@ -28,13 +32,12 @@ export function RatingRow() {
         value={userRating}
         onChange={(next) => rateRecipe(recipe.id, next)}
       />
-      {ratingCount > 0 && averageRating !== null ? (
+      {summary ? (
         <Text className="text-muted text-sm" testID="recipe-rating-summary">
           {intl.formatMessage(
             { id: "recipes.detail.ratingSummary" },
             {
-              average: intl.formatNumber(averageRating, { maximumFractionDigits: 1 }),
-              count: ratingCount,
+              ...summary,
               b: (chunks) => <Text className="text-foreground font-semibold">{chunks}</Text>,
             }
           )}

@@ -12,6 +12,7 @@ import {
   useRights,
 } from "@norish/shared-react/reader";
 import {
+  ratingSummary,
   useLoadedPageRecipe,
   usePageServings,
   useRatingQuery,
@@ -67,6 +68,9 @@ function RatingStars({ kind, recipeId }: { kind: DeviceKind; recipeId: string })
   const { rateRecipe, isRating } = useRatingsMutation();
   const t = useTranslations("recipes.detail");
   const format = useFormatter();
+  const summary = ratingSummary({ averageRating, ratingCount }, (value, options) =>
+    format.number(value, options)
+  );
 
   return (
     <RatingRow aria-label={t("rating")} data-testid="recipe-rating" kind={kind} role="group">
@@ -76,11 +80,10 @@ function RatingStars({ kind, recipeId }: { kind: DeviceKind; recipeId: string })
         value={userRating}
         onChange={(rating) => rateRecipe(recipeId, rating)}
       />
-      {ratingCount > 0 && averageRating !== null && (
+      {summary && (
         <span className="text-muted text-sm" data-slot="rating-summary">
           {t.rich("ratingSummary", {
-            average: format.number(averageRating, { maximumFractionDigits: 1 }),
-            count: ratingCount,
+            ...summary,
             b: (chunks) => <b className="text-foreground font-semibold">{chunks}</b>,
           })}
         </span>
