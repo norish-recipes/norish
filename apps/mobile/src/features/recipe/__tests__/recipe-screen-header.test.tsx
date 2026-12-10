@@ -13,6 +13,10 @@ const held = vi.hoisted(() => ({
   arranged: [] as string[],
 }));
 
+vi.mock("@/components/side-bar-items", () => ({
+  PageActionBarItem: () => null,
+  useTimerBarItems: () => [],
+}));
 vi.mock("@/lib/window-layout", () => ({ useSideBar: () => 0 }));
 vi.mock("react-native", () => ({
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,

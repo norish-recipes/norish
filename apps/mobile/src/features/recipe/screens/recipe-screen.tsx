@@ -1,6 +1,7 @@
 import React from "react";
 import { ScrollView, View } from "react-native";
 import { EmptyCard } from "@/components/empty-card";
+import { PageActionBarItem, useTimerBarItems } from "@/components/side-bar-items";
 import { useResolvedColorScheme } from "@/hooks/use-resolved-color-scheme";
 import { useBackHeaderItem } from "@/lib/back-header-item";
 import { useHomeIndicator } from "@/lib/home-indicator";
@@ -75,6 +76,7 @@ export function RecipePage({
   const { toggleFavorite } = useFavoritesMutation();
   const [background] = useThemeColor(["background"] as const);
   const headerItems = useRecipeHeaderItems();
+  const timer = useTimerBarItems();
   const tint = colorMode === "dish" ? dishTint(recipe.dishColor, scheme) : null;
   const { conversion, icons } = usePageAbilities();
   const sections = useArrangedSections("phone", { shared });
@@ -94,7 +96,7 @@ export function RecipePage({
           // The header floats over the photo: its items stay pinned, with no bar or title behind
           // them, and content scrolled under the status bar blurs softly.
           scrollEdgeEffects: { top: "soft" },
-          unstable_headerRightItems: () => headerItems,
+          unstable_headerRightItems: () => [...headerItems, ...timer],
         }}
       />
       <ScrollView
@@ -133,6 +135,7 @@ export function RecipeScreen() {
   const back = useBackHeaderItem("recipe-back", () => router.back());
   const { recipe, state, retry } = useRecipeQuery(id);
   const sideBar = useSideBar();
+  const timer = useTimerBarItems();
   const page =
     state === "not-found" ? (
       <RecipeNotFound />
@@ -172,9 +175,10 @@ export function RecipeScreen() {
   // Without a recipe the page's actions go, also those a recipe shown before it left.
   return (
     <>
+      <PageActionBarItem />
       <Stack.Screen
         options={{
-          ...(state === "ready" ? {} : { unstable_headerRightItems: () => [] }),
+          ...(state === "ready" ? {} : { unstable_headerRightItems: () => timer }),
           unstable_headerLeftItems: () => [back],
         }}
       />

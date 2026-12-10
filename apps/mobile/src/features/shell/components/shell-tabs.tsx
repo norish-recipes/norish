@@ -4,15 +4,18 @@ import {
   accessoryPlan,
   accessoryScreen,
   shellTab,
+  showsAccessory,
   tabPage,
 } from "@/features/shell/utils/accessory-plan";
 import { useAccentTextColor } from "@/hooks/use-accent-text-color";
 import { useGroceriesSection } from "@/lib/groceries-section";
 import { useLibraryLens } from "@/lib/library-lens";
+import { setPageAction } from "@/lib/page-action";
 import { useShownRecipe } from "@/lib/shown-recipe";
 import { TabAccessoryPlacementProbe } from "@/lib/tab-accessory-placement";
 import { useTabBarHidden } from "@/lib/tab-bar-visibility";
 import { cookbookIdOf, recipeIdOf, TAB_ROUTES } from "@/lib/tab-routes";
+import { useWindowLayout } from "@/lib/window-layout";
 import { usePathname, useSegments } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { useIntl } from "react-intl";
@@ -31,6 +34,8 @@ export function ShellTabs() {
   const accent = useAccentTextColor();
   const path = usePathname();
   const hidden = useTabBarHidden();
+  // On a side-bar window each page draws the action and timer as bar items, not the accessory.
+  const { barItems } = useWindowLayout();
   const hasTimers = useTimerStore((state) => state.timers.length > 0);
   // A root sheet (the timers, Add recipe, the editor) is outside the tabs, over the page it opened on.
   const segments = useSegments();
@@ -76,6 +81,8 @@ export function ShellTabs() {
   // switch, after which it follows the new tab's list.
   const [barTab, setBarTab] = useState(tab);
 
+  useEffect(() => setPageAction(plan.add), [plan.add]);
+
   useEffect(() => {
     const settle = setTimeout(() => setBarTab(tab), TAB_SWITCH_MS);
 
@@ -92,14 +99,14 @@ export function ShellTabs() {
       minimizeBehavior={tab === barTab ? "onScrollDown" : "never"}
       tintColor={accent}
     >
-      {hidden || (!plan.add && !hasTimers) ? null : (
+      {showsAccessory(plan, hidden, barItems) ? (
         <NativeTabs.BottomAccessory>
           <ShellAccessory plan={plan} />
           {/* Rendered twice (a regular and an inline copy), both in the one accessory: each reads its
            * shared trait, so the two report the same placement together. */}
           <TabAccessoryPlacementProbe />
         </NativeTabs.BottomAccessory>
-      )}
+      ) : null}
       <NativeTabs.Trigger disableAutomaticContentInsets name="(recipes)" testID="tab-recipes">
         <NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} />
         <NativeTabs.Trigger.Label>

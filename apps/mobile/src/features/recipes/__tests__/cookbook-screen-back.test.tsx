@@ -11,6 +11,10 @@ const held = vi.hoisted(() => ({
   read: { cookbook: null, isNotFound: false } as { cookbook: null; isNotFound: boolean },
 }));
 
+vi.mock("@/components/side-bar-items", () => ({
+  PageActionBarItem: () => null,
+  useTimerBarItems: () => [],
+}));
 vi.mock("react-native", () => ({ Text: () => null, View: () => null }));
 vi.mock("heroui-native", () => ({ useThemeColor: (names: string[]) => names }));
 vi.mock("react-intl", () => ({ useIntl: () => ({ formatMessage: () => "" }) }));

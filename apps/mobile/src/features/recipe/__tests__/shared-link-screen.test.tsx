@@ -27,6 +27,10 @@ const held = vi.hoisted(() => ({
   queryClient: null as QueryClient | null,
 }));
 
+vi.mock("@/components/side-bar-items", () => ({
+  PageActionBarItem: () => null,
+  useTimerBarItems: () => [],
+}));
 vi.mock("@/lib/window-layout", () => ({ useSideBar: () => 0 }));
 vi.mock("react-native", () => ({
   View: ({ children, testID }: { children?: ReactNode; testID?: string }) => (

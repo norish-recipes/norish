@@ -17,14 +17,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FadeEdge } from "@/components/fade-edge";
 import { GlassCloseButton } from "@/components/glass";
 import { ServerImage } from "@/components/server-image";
+import { useTimerBarItems } from "@/components/side-bar-items";
 import { useCategoryLabel } from "@/hooks/use-category-label";
 import { useResolvedColorScheme } from "@/hooks/use-resolved-color-scheme";
 import { lightImpact } from "@/lib/haptics";
+import { useText } from "@/lib/i18n/use-text";
 import { sprung } from "@/lib/motion/spring";
 import { useHideTabBar } from "@/lib/tab-bar-visibility";
 import { cookStepOf } from "@/lib/tab-routes";
-import { useSideBar, useWindowLayout } from "@/lib/window-layout";
-import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { useWindowLayout } from "@/lib/window-layout";
+import { Stack, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
 
 import { useTimersEnabledQuery } from "@norish/shared-react/config";
@@ -79,7 +81,38 @@ function viewSwitch(side: "left" | "right", reduceMotion: boolean) {
 /** Where the header and the loading close button start; the floor is for the Duo's 0 pt top inset. */
 const headerTop = (inset: number) => Math.max(inset + 6, 20);
 
-function CookHeader({ onClose }: { onClose: () => void }) {
+/** On a side-bar window, Close and the timer as header items, which iOS puts in the side bar; the
+ * timer opens `onTimers`, else the timer list. Elsewhere no header, set again as the window folds. */
+function CookSideBar({ onTimers }: { onTimers?: () => void }) {
+  const router = useRouter();
+  const text = useText();
+  const { barItems } = useWindowLayout();
+  const timer = useTimerBarItems(onTimers);
+
+  return (
+    <Stack.Screen
+      options={{
+        headerShown: barItems,
+        headerTransparent: true,
+        headerShadowVisible: false,
+        headerBackVisible: false,
+        title: "",
+        unstable_headerRightItems: () => [
+          {
+            type: "button",
+            label: text("common.actions.close"),
+            icon: { type: "sfSymbol", name: "xmark" },
+            identifier: "cook-close",
+            onPress: () => router.back(),
+          },
+          ...timer,
+        ],
+      }}
+    />
+  );
+}
+
+function CookHeader({ onClose }: { onClose?: () => void }) {
   const categoryLabel = useCategoryLabel();
   const recipe = useLoadedPageRecipe();
   const { top } = useSafeAreaInsets();
@@ -106,7 +139,7 @@ function CookHeader({ onClose }: { onClose: () => void }) {
           </Text>
         ) : null}
       </View>
-      <GlassCloseButton testID="cook-close" onPress={onClose} />
+      {onClose ? <GlassCloseButton testID="cook-close" onPress={onClose} /> : null}
     </View>
   );
 }
@@ -139,7 +172,7 @@ function CookMode() {
   const [timersOpen, setTimersOpen] = useState(false);
   const [pillWidth, setPillWidth] = useState(0);
   const { timersEnabled } = useTimersEnabledQuery();
-  const { width, sideBar, shortWithSideBar } = useWindowLayout();
+  const { width, sideBar, shortWithSideBar, barItems } = useWindowLayout();
   const room = shortWithSideBar ? SHORT : TALL;
   const [checked, setChecked] = useState<ReadonlySet<number>>(() => new Set());
   const [readyAt] = useState(() =>
@@ -182,6 +215,8 @@ function CookMode() {
 
   return (
     <TintContext value={tint}>
+      {/* Ticket 06 points the timer at cook mode's own list; until then it opens the timer pill. */}
+      <CookSideBar onTimers={() => setTimersOpen(true)} />
       <View className="flex-1" style={{ backgroundColor: page }} testID="cook-mode">
         <View className="flex-1" style={{ marginRight: sideBar }}>
           <GestureDetector gesture={swipe}>
@@ -204,7 +239,7 @@ function CookMode() {
           <FadeEdge color={page} edge="top" {...room.fadeTop} />
           <FadeEdge color={page} edge="bottom" {...room.fadeBottom} />
           <View className="absolute top-0 right-0 left-0">
-            <CookHeader onClose={() => router.back()} />
+            <CookHeader onClose={barItems ? undefined : () => router.back()} />
           </View>
           {timersOpen ? <TimerScrim onClose={() => setTimersOpen(false)} /> : null}
           <CookBar
@@ -256,7 +291,7 @@ export function CookModeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { recipe, state } = useRecipeQuery(id);
   const { top } = useSafeAreaInsets();
-  const sideBar = useSideBar();
+  const { sideBar, barItems } = useWindowLayout();
 
   useNoHostBackSwipe();
   useHideTabBar();
@@ -276,9 +311,12 @@ export function CookModeScreen() {
           <RecipeNotFound />
         </View>
       ) : null}
-      <View className="absolute" style={{ top: headerTop(top), right: 16 + sideBar }}>
-        <GlassCloseButton testID="cook-close" onPress={() => router.back()} />
-      </View>
+      <CookSideBar />
+      {barItems ? null : (
+        <View className="absolute" style={{ top: headerTop(top), right: 16 + sideBar }}>
+          <GlassCloseButton testID="cook-close" onPress={() => router.back()} />
+        </View>
+      )}
     </View>
   );
 }

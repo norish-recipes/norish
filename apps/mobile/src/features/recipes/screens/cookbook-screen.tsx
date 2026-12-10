@@ -1,6 +1,7 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
+import { PageActionBarItem, useTimerBarItems } from "@/components/side-bar-items";
 import { useCardActions } from "@/hooks/use-card-actions";
 import { useCopyHeaderItem } from "@/hooks/use-copy-header-item";
 import { useBackHeaderItem } from "@/lib/back-header-item";
@@ -109,6 +110,7 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
   const shared = useCardActions().rights(cookbook).sharedFrom !== null;
   const copyItem = useCopyHeaderItem(shared ? { kind: "cookbook", id: cookbook.id } : null);
   const scroll = useTabScroll();
+  const timer = useTimerBarItems();
 
   useShareLinkSubscription({ kind: "cookbook", id: cookbook.id });
 
@@ -134,6 +136,7 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
                         menu: { multiselectable: true, items: menu },
                       },
                     ]),
+                ...timer,
               ],
             }}
           />
@@ -237,6 +240,7 @@ export function CookbookScreen() {
   // Back in every state: a copy opened from a link is the first screen of its stack.
   return (
     <>
+      <PageActionBarItem />
       <Stack.Screen
         options={{
           unstable_headerLeftItems: () => [back],

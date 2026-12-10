@@ -27,4 +27,12 @@ describe("windowLayout", () => {
     // An iPhone SE is as low, with no side bar: it keeps its layout.
     expect(windowLayout(375, 667, 0).shortWithSideBar).toBe(false);
   });
+
+  it("draws bar items, not the accessory, only where there is a side bar", () => {
+    expect(windowLayout(466, 678, 84).barItems).toBe(true);
+    expect(windowLayout(951, 669, 84).barItems).toBe(true);
+    // The Duo unfolded upright and every other iPhone keep the accessory.
+    expect(windowLayout(669, 951, 0).barItems).toBe(false);
+    expect(windowLayout(402, 874, 0).barItems).toBe(false);
+  });
 });

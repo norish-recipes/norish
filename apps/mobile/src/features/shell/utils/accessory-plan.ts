@@ -1,7 +1,5 @@
-import type { Ionicons } from "@/components/icon";
 import type { GroceriesSection } from "@/lib/groceries-section";
-import type { Href } from "expo-router";
-import type { ComponentProps } from "react";
+import type { PageAction } from "@/lib/page-action";
 import { cookbookIdOf, cookModeRoute, TAB_ROUTES } from "@/lib/tab-routes";
 
 import type { LibraryTypeFilter } from "@norish/shared/contracts";
@@ -11,12 +9,7 @@ import type { LibraryTypeFilter } from "@norish/shared/contracts";
 export type AccessoryScreen = { path: string; recipeId?: string; search?: boolean };
 
 /** One action the accessory holds: its icon, label, test id and the route it opens. */
-export type Action = {
-  icon: ComponentProps<typeof Ionicons>["name"];
-  labelId: string;
-  testID: string;
-  route: Href;
-};
+export type Action = PageAction;
 
 /** What the accessory holds: an action (none on Search's own pages), and the timer capsule while a timer exists. */
 export type AccessoryPlan = { add: Action | null; capsule: boolean };
@@ -147,6 +140,14 @@ export function accessoryPlan(
 
   return { add, capsule: hasTimers };
 }
+
+/** Whether the tab bar shows the accessory: not while hidden, nor on a side-bar window (`barItems`),
+ * whose pages draw the action and timer as bar items, nor with nothing to hold. */
+export const showsAccessory = (
+  { add, capsule }: AccessoryPlan,
+  hidden: boolean,
+  barItems: boolean
+) => !hidden && !barItems && (add !== null || capsule);
 
 /** The action icon's size. */
 export const ACTION_ICON = 22;

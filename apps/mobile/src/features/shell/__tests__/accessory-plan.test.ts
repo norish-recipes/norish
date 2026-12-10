@@ -4,7 +4,13 @@ import { describe, expect, it } from "vitest";
 
 import type { LibraryTypeFilter } from "@norish/shared/contracts";
 
-import { accessoryPlan, accessoryScreen, shellTab, tabPage } from "../utils/accessory-plan";
+import {
+  accessoryPlan,
+  accessoryScreen,
+  shellTab,
+  showsAccessory,
+  tabPage,
+} from "../utils/accessory-plan";
 
 // The action a plan holds, by its test id.
 const holds = (
@@ -235,5 +241,20 @@ describe("the accessory in Search's stack", () => {
 
     expect(screen).toEqual({ path: "/search", search: true });
     expect(accessoryPlan(screen, false, "all").add).toBeNull();
+  });
+});
+
+describe("showsAccessory", () => {
+  const plan = accessoryPlan({ path: "/" }, true, "all");
+
+  it("shows the accessory on an iPhone while it holds an action or a timer", () => {
+    expect(showsAccessory(plan, false, false)).toBe(true);
+    expect(showsAccessory({ add: null, capsule: true }, false, false)).toBe(true);
+    expect(showsAccessory({ add: null, capsule: false }, false, false)).toBe(false);
+  });
+
+  it("leaves it out on a side-bar window, whose pages draw bar items, and while the bar hides", () => {
+    expect(showsAccessory(plan, false, true)).toBe(false);
+    expect(showsAccessory(plan, true, false)).toBe(false);
   });
 });
