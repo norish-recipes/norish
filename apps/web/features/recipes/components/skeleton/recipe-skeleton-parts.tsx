@@ -1,6 +1,7 @@
 "use client";
 
 import { ActionButton } from "@/components/shared/action-button";
+import { RatingRow } from "@/features/recipes/components/read-only/rating-row";
 import { IngredientsCard, StepsCard } from "@/features/recipes/components/read-only/section-frame";
 import { FireIcon } from "@heroicons/react/20/solid";
 import { AdjustmentsHorizontalIcon } from "@heroicons/react/24/outline";
@@ -26,12 +27,9 @@ export type RecipeSkeletonParts = {
 /** The rating row under the title, its stars still loading. */
 export function RatingRowSkeleton({ kind }: { kind: DeviceKind }) {
   return (
-    <div
-      className={`flex ${kind === "desktop" ? "justify-start" : "justify-center"}`}
-      data-skeleton-part="rating"
-    >
+    <RatingRow data-skeleton-part="rating" kind={kind}>
       <StarRating isLoading value={null} onChange={() => {}} />
-    </div>
+    </RatingRow>
   );
 }
 

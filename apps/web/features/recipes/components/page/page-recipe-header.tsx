@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { RatingRow } from "@/features/recipes/components/read-only/rating-row";
 import RecipeHeader from "@/features/recipes/components/read-only/recipe-header";
 
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
@@ -65,16 +66,13 @@ function RatingStars({ kind, recipeId }: { kind: DeviceKind; recipeId: string })
   const { rateRecipe, isRating } = useRatingsMutation();
 
   return (
-    <div
-      className={`flex ${kind === "desktop" ? "justify-start" : "justify-center"}`}
-      data-testid="recipe-rating"
-    >
+    <RatingRow data-testid="recipe-rating" kind={kind}>
       <StarRating
         allowClear={userRating !== null}
         isLoading={isRating || isLoading}
         value={userRating ?? averageRating}
         onChange={(rating) => rateRecipe(recipeId, rating)}
       />
-    </div>
+    </RatingRow>
   );
 }
