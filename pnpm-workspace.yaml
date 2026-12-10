@@ -113,7 +113,6 @@ auditConfig:
     - GHSA-vfj7-8cjw-p6xm
 
 patchedDependencies:
-  # Mobile Search: the search tab's x lowers the keyboard and stays on Search, instead of returning to the
-  # previous tab (UIKit's cancel). Header items: one whose config changes only in its badge is kept, so the
-  # Duo's ticking timer badge never closes an open bar menu. Re-make it with `pnpm patch` on a version bump.
+  # The search tab's x stays on Search, and a header item whose badge or label alone changes is kept.
+  # Re-make it with `pnpm patch` on a version bump.
   react-native-screens@4.30.1: patches/react-native-screens@4.30.1.patch

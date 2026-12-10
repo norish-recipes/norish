@@ -1,6 +1,5 @@
-# The iPhone Duo, closed: each page's action is the glass bar item beside Search, its icon actions
-# sit in the side bar, and a running timer is the side bar's clock with the system badge. Run with
-# the Duo closed: unfolded, Maestro's iOS driver reports element frames offset and its taps miss.
+# The iPhone Duo's glass page action, side-bar icons and timer badge, run closed (unfolded,
+# Maestro's taps miss).
 appId: dev.norish.app
 ---
 - runFlow:
