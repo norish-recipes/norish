@@ -61,6 +61,7 @@
     "showLess": "Покажи по-малко",
     "steps": "Стъпки",
     "stepIngredients": "{count, plural, one {# съставка} other {# съставки}}",
+    "stepOf": "от {total}",
     "notes": "Бележки",
     "addToGroceries": "Добави в продуктите",
     "notFound": "Рецептата не е намерена",

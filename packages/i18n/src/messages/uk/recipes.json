@@ -61,6 +61,7 @@
     "showLess": "Показати менше",
     "steps": "Кроки",
     "stepIngredients": "{count, plural, one {# інгредієнт} few {# інгредієнти} many {# інгредієнтів} other {# інгредієнта}}",
+    "stepOf": "з {total}",
     "notes": "Нотатки",
     "addToGroceries": "Додати до покупок",
     "notFound": "Рецепт не знайдено",

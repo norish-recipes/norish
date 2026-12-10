@@ -61,6 +61,7 @@
     "showLess": "Zobrazit méně",
     "steps": "Kroky",
     "stepIngredients": "{count, plural, one {# surovina} few {# suroviny} many {# suroviny} other {# surovin}}",
+    "stepOf": "z {total}",
     "notes": "Poznámky",
     "addToGroceries": "Přidat na nákupní seznam",
     "notFound": "Recept nenalezen",

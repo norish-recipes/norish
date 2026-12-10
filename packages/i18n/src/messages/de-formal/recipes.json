@@ -61,6 +61,7 @@
     "showLess": "Weniger anzeigen",
     "steps": "Schritte",
     "stepIngredients": "{count, plural, one {# Zutat} other {# Zutaten}}",
+    "stepOf": "von {total}",
     "notes": "Notizen",
     "addToGroceries": "Zur Einkaufsliste hinzufügen",
     "notFound": "Rezept nicht gefunden",

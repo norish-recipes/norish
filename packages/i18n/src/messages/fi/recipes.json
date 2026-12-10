@@ -61,6 +61,7 @@
     "showLess": "Näytä vähemmän",
     "steps": "Työvaiheet",
     "stepIngredients": "{count, plural, one {# ainesosa} other {# ainesosaa}}",
+    "stepOf": "/ {total}",
     "notes": "Muistiinpanot",
     "addToGroceries": "Lisää ostoslistalle",
     "notFound": "Reseptiä ei löytynyt",

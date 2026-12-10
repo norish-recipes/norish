@@ -61,6 +61,7 @@
     "showLess": "간략히 보기",
     "steps": "단계",
     "stepIngredients": "{count, plural, other {재료 #개}}",
+    "stepOf": "/ {total}",
     "notes": "메모",
     "addToGroceries": "장보기에 추가",
     "notFound": "레시피를 찾을 수 없음",

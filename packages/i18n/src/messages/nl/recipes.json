@@ -61,6 +61,7 @@
     "showLess": "Minder tonen",
     "steps": "Stappen",
     "stepIngredients": "{count, plural, one {# ingrediënt} other {# ingrediënten}}",
+    "stepOf": "van {total}",
     "notes": "Notities",
     "addToGroceries": "Toevoegen aan boodschappen",
     "notFound": "Recept niet gevonden",

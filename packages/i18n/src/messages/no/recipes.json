@@ -61,6 +61,7 @@
     "showLess": "Vis mindre",
     "steps": "Fremgangsmåte",
     "stepIngredients": "{count, plural, one {# ingrediens} other {# ingredienser}}",
+    "stepOf": "av {total}",
     "notes": "Notater",
     "addToGroceries": "Legg til i handleliste",
     "notFound": "Oppskrift ikke funnet",

@@ -251,3 +251,28 @@ describe("Steps", () => {
     }
   });
 });
+
+describe("a done step", () => {
+  it("strikes through and keeps its numeral, with no tick", () => {
+    render(
+      <ReadonlyStepsList
+        interactive
+        steps={[
+          { step: "# Sauce", systemUsed: "metric", order: 0 },
+          { step: "Whisk it.", systemUsed: "metric", order: 1 },
+          { step: "Pour it.", systemUsed: "metric", order: 2 },
+        ]}
+        systemUsed="metric"
+      />
+    );
+    const [first] = screen.getAllByRole("button");
+
+    fireEvent.click(first!);
+
+    expect(first).toHaveAttribute("aria-pressed", "true");
+    // Headings are not counted, so the two steps read "of 2".
+    expect(first).toHaveTextContent("1stepOfWhisk it.");
+    expect(screen.getByText("Whisk it.").parentElement).toHaveClass("line-through");
+    expect(first!.querySelector("svg")).toBeNull();
+  });
+});

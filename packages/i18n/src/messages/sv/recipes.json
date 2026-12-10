@@ -61,6 +61,7 @@
     "showLess": "Visa mindre",
     "steps": "Steg",
     "stepIngredients": "{count, plural, one {# ingrediens} other {# ingredienser}}",
+    "stepOf": "av {total}",
     "notes": "Anteckningar",
     "addToGroceries": "Lägg till i inköpslistan",
     "notFound": "Receptet hittades inte",

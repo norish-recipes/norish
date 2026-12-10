@@ -61,6 +61,7 @@
     "showLess": "عرض أقل",
     "steps": "الخطوات",
     "stepIngredients": "{count, plural, one {مكوّن واحد} two {مكوّنان} few {# مكوّنات} many {# مكوّنًا} other {# مكوّن}}",
+    "stepOf": "من {total}",
     "notes": "ملاحظات",
     "addToGroceries": "إضافة إلى المشتريات",
     "notFound": "الوصفة غير موجودة",
