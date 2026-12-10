@@ -1,5 +1,5 @@
-import type { ComponentRef, ReactNode } from "react";
-import React, { useRef, useState } from "react";
+import type { ReactNode } from "react";
+import React from "react";
 import { View } from "react-native";
 import { useWindowLayout } from "@/lib/window-layout";
 
@@ -14,14 +14,10 @@ export function FoldColumns({
   left: ReactNode;
   right: ReactNode;
   className?: string;
-  /** Where the parent puts this box, for one that knows; measured otherwise. */
-  at?: number;
+  /** Where the parent puts this box, from the screen's left edge: its padding on a full-width page. */
+  at: number;
 }) {
   const { unfolded, columns } = useWindowLayout();
-  const ref = useRef<ComponentRef<typeof View>>(null);
-  // Where the parent puts this box on screen; until measured, at the left column as most pages pad.
-  const [measured, setMeasured] = useState(columns.left.left);
-  const x = at ?? measured;
 
   if (!unfolded) {
     return (
@@ -33,27 +29,18 @@ export function FoldColumns({
   }
 
   return (
-    <View
-      ref={ref}
-      onLayout={
-        at === undefined
-          ? () => ref.current?.measureInWindow((left) => setMeasured(left))
-          : undefined
-      }
-    >
-      <View className="flex-row" style={{ marginLeft: columns.left.left - x }}>
-        <View className={className} style={{ width: columns.left.width }}>
-          {left}
-        </View>
-        <View
-          className={className}
-          style={{
-            marginLeft: columns.right.left - columns.left.left - columns.left.width,
-            width: columns.right.width,
-          }}
-        >
-          {right}
-        </View>
+    <View className="flex-row" style={{ marginLeft: columns.left.left - at }}>
+      <View className={className} style={{ width: columns.left.width }}>
+        {left}
+      </View>
+      <View
+        className={className}
+        style={{
+          marginLeft: columns.right.left - columns.left.left - columns.left.width,
+          width: columns.right.width,
+        }}
+      >
+        {right}
       </View>
     </View>
   );

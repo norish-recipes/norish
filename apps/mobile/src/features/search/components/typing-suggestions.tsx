@@ -230,6 +230,7 @@ export function TypingSuggestions({
         />
       </Card>
       <FoldColumns
+        at={20}
         className="gap-4.5"
         left={
           <SuggestionSection
