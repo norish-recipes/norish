@@ -216,10 +216,8 @@ function CollapsedLine({ items }: { items: StepItem[] }) {
   );
 }
 
-/**
- * A step's Step Ingredients as one muted line under it: their icons stacked and as many names as
- * fit, with "+N" for the rest. It opens in place to every line with its derived amount.
- */
+/** A step's Step Ingredients as one muted line under it: their icons stacked and as many names as
+ * fit, with "+N" for the rest. It opens in place to every line with its derived amount. */
 function StepIngredientsLineContent({
   refs,
   ingredients,

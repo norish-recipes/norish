@@ -46,10 +46,8 @@ function placeLabels(row: HTMLElement, weights: number[]) {
   });
 }
 
-/**
- * One bar split into coloured segments sized by weight alone, each label under its own segment
- * where it has room; a zero weight draws no segment but keeps its label.
- */
+/** One bar split into coloured segments sized by weight alone, each label under its own segment
+ * where it has room; a zero weight draws no segment but keeps its label. */
 export function ColumnSplitBar({ label, segments }: SplitBarProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   // What decides the placing: which labels there are and each one's weight.

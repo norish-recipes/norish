@@ -34,10 +34,8 @@ function CookPillPlaceholder() {
   );
 }
 
-/**
- * The phone page while it loads, without its header lines;
- * {@link RecipeSkeleton} decides the parts.
- */
+/** The phone page while it loads, without its header lines;
+ * {@link RecipeSkeleton} decides the parts. */
 export default function RecipeSkeletonMobile({
   tabs,
   showFavorites,

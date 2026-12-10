@@ -18,10 +18,8 @@ const HIDEABLE: readonly RecipeSection[] = ["notes", "nutrition", "provenance", 
 /** What a Share Link's reader has no business with: they own no cookbooks. */
 const NOT_SHARED: readonly RecipeSection[] = ["cookbooks"];
 
-/**
- * The recipe page's tabs, less the reader's Hidden Items and the sections `content` says have
- * nothing to show. A tab left with no section isn't drawn.
- */
+/** The recipe page's tabs, less the reader's Hidden Items and the sections `content` says have
+ * nothing to show. A tab left with no section isn't drawn. */
 export function recipeTabs(
   hiddenItems: readonly string[],
   {

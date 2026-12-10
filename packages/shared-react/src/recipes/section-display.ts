@@ -151,10 +151,8 @@ function commaNote(name: string): { name: string; note: string } | null {
   return keepWhole ? null : { name: head, note };
 }
 
-/**
- * A line's name with its note split off, at the first comma or else at a closing parenthetical, so
- * "chicken thighs (or breast)" reads as the name over a muted "or breast". Display only.
- */
+/** A line's name with its note split off, at the first comma or else at a closing parenthetical, so
+ * "chicken thighs (or breast)" reads as the name over a muted "or breast". Display only. */
 export function nameAndNote(name: string): { name: string; note: string | null } {
   const split = commaNote(name.trim());
   if (split) return split;

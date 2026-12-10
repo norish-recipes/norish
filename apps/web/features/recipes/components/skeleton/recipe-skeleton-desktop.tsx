@@ -6,10 +6,8 @@ import { Skeleton } from "@heroui/react";
 import type { RecipeSkeletonParts } from "./recipe-skeleton-parts";
 import { CookButtonPlaceholder, RatingRowSkeleton, SkeletonSection } from "./recipe-skeleton-parts";
 
-/**
- * The desktop page while it loads;
- * {@link RecipeSkeleton} decides the parts.
- */
+/** The desktop page while it loads;
+ * {@link RecipeSkeleton} decides the parts. */
 export default function RecipeSkeletonDesktop({
   tabs,
   showFavorites,

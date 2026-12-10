@@ -7,10 +7,8 @@ import type { RecipeSkeletonParts } from "./recipe-skeleton-parts";
 import RecipeSkeletonDesktop from "./recipe-skeleton-desktop";
 import RecipeSkeletonMobile from "./recipe-skeleton-mobile";
 
-/**
- * The recipe page while it loads, without what the reader hid. A shared recipe has no app controls
- * and no rating.
- */
+/** The recipe page while it loads, without what the reader hid. A shared recipe has no app controls
+ * and no rating. */
 export default function RecipeSkeleton({ shared = false }: { shared?: boolean }) {
   const { showFavorites, showRatings } = useHiddenItemVisibility();
   const tabs = useRecipeTabs({ shared });

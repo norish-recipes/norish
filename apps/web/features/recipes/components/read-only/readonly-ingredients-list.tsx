@@ -116,10 +116,8 @@ function ReadonlyIngredientsListContent({
   );
 }
 
-/**
- * One line of the list: amount, unit, then the name with its note on a muted second line.
- * Its own component, so a servings change re-renders the text.
- */
+/** One line of the list: amount, unit, then the name with its note on a muted second line.
+ * Its own component, so a servings change re-renders the text. */
 function IngredientLine({
   ingredientName,
   ingredientId,
