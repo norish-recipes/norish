@@ -1,11 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useRef } from "react";
 import { Tabs } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { RecipeSection, RecipeTab, RecipeTabKey } from "@norish/shared-react/reader";
+import { usePickedTab } from "@norish/shared-react/reader";
 
 type RenderSection = (section: RecipeSection) => ReactNode;
 
@@ -23,13 +24,10 @@ export function RecipeTabs({
   scrollBack?: boolean;
 }) {
   const t = useTranslations("recipes.detail");
-  const [picked, setPicked] = useState<RecipeTabKey | null>(null);
+  const [selected, setPicked] = usePickedTab(tabs);
   const switchRef = useRef<HTMLDivElement>(null);
-  const first = tabs[0];
 
-  if (!first) return null;
-
-  const selected = tabs.find((tab) => tab.key === picked)?.key ?? first.key;
+  if (!selected) return null;
 
   const select = (key: RecipeTabKey) => {
     setPicked(key);
