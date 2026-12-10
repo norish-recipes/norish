@@ -9,15 +9,19 @@ export function FoldColumns({
   left,
   right,
   className,
+  at,
 }: {
   left: ReactNode;
   right: ReactNode;
   className?: string;
+  /** Where the parent puts this box, for one that knows; measured otherwise. */
+  at?: number;
 }) {
   const { unfolded, columns } = useWindowLayout();
   const ref = useRef<ComponentRef<typeof View>>(null);
   // Where the parent puts this box on screen; until measured, at the left column as most pages pad.
-  const [x, setX] = useState(columns.left.left);
+  const [measured, setMeasured] = useState(columns.left.left);
+  const x = at ?? measured;
 
   if (!unfolded) {
     return (
@@ -29,7 +33,14 @@ export function FoldColumns({
   }
 
   return (
-    <View ref={ref} onLayout={() => ref.current?.measureInWindow((at) => setX(at))}>
+    <View
+      ref={ref}
+      onLayout={
+        at === undefined
+          ? () => ref.current?.measureInWindow((left) => setMeasured(left))
+          : undefined
+      }
+    >
       <View className="flex-row" style={{ marginLeft: columns.left.left - x }}>
         <View className={className} style={{ width: columns.left.width }}>
           {left}

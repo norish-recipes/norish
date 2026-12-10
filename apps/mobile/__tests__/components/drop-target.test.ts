@@ -1,8 +1,10 @@
 import type { Slot } from "@/components/drag-list/drop-target";
 import type { DragRow } from "@/components/drag-list/resolve-drop";
 import {
+  columnAt,
   dropAt,
   gapAt,
+  inColumn,
   landingTop,
   placeAt,
   sectionBox,
@@ -248,5 +250,54 @@ describe("landingTop", () => {
     const drawn = slots.map((slot, index) => (index === 4 ? null : slot));
 
     expect(landingTop(drawn, null, 4, own(4))).toBe(200);
+  });
+});
+
+describe("two columns", () => {
+  // Store A on the left (rows 0-2), Stores B and C on the right (3-5); the right one starts at the top.
+  const columns = [0, 0, 0, 1, 1, 1];
+  const side: Slot[] = slots.map((slot, index) => slot && { ...slot, top: (index % 3) * 50 });
+  const own5 = { top: 100, height: 50 };
+
+  it("targets only the finger's column", () => {
+    const right = inColumn(side, columns, 1);
+
+    expect(targetAt(right, 40)).toEqual({ gap: 4, section: "B" });
+    expect(targetAt(inColumn(side, columns, 0), 40)).toEqual({ gap: 1, section: "A" });
+    // Above a column's first heading there is nowhere to land.
+    expect(targetAt(right, -1)).toBeNull();
+  });
+
+  it("picks the column by the side of the fold and the page under the finger", () => {
+    expect(columnAt([0, 600], 475, 100, 10)).toBe(0);
+    expect(columnAt([0, 600], 475, 600, 10)).toBe(1);
+    expect(columnAt([0, 600], 475, 600, 700)).toBe(3);
+  });
+
+  it("closes up the column left and makes room in the one joined", () => {
+    // a1 (row 1) lands under b1 (gap 5), 475 across.
+    const cross = { dx: 475, width: 372, fromEnd: 3, toEnd: 6 };
+    const place = placeAt(inColumn(side, columns, 1), 5, 1, { top: 50, height: 50 }, cross);
+
+    expect(place).toEqual({ from: 1, gap: 5, height: 50, offset: 50, cross });
+    expect(columns.map((_, index) => shiftOf(index, place))).toEqual([0, 50, -50, 0, 0, 50]);
+  });
+
+  it("places across even where the row would not move down", () => {
+    // From the right's last row to the left, level with it.
+    const cross = { dx: -475, width: 435, fromEnd: 6, toEnd: 3 };
+
+    expect(landingTop(inColumn(side, columns, 0), 3, 5, own5, cross)).toBe(150);
+    expect(placeAt(inColumn(side, columns, 0), 2, 5, own5, cross)?.cross).toBe(cross);
+  });
+
+  it("outlines the joined section at its own column's width", () => {
+    const wide = side.map((slot, index) =>
+      slot && columns[index] === 1 ? { ...slot, card: { ...slot.card, x: 495, width: 372 } } : slot
+    );
+    const cross = { dx: 475, width: 372, fromEnd: 3, toEnd: 6 };
+    const place = placeAt(inColumn(wide, columns, 1), 5, 1, { top: 50, height: 50 }, cross);
+
+    expect(sectionBox(wide, "B", 1, place)).toMatchObject({ x: 495, width: 372 });
   });
 });

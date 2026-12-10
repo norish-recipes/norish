@@ -1,3 +1,4 @@
+import type { WindowLayout } from "@/lib/window-layout";
 import type { ComponentProps, ReactElement, ReactNode, Ref, RefObject } from "react";
 import type {
   FlatListProps,
@@ -30,6 +31,7 @@ import Animated, {
   useSharedValue,
 } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
+import { FoldColumns } from "@/components/fold-columns";
 import { mediumImpact } from "@/lib/haptics";
 import { EASE_OUT_CSS } from "@/lib/motion/ease";
 
@@ -41,6 +43,22 @@ import { SHIFT_MS, useDragEngine } from "./use-drag-engine";
 import { useHeldRows } from "./use-held-rows";
 
 export type { Drop, DragRow };
+
+/** One screenful in two columns: the rows from `start` to `split` on the left, to `end` on the
+ * right. `length` is its height where the list lays pages out unmeasured. */
+export type ColumnPage = {
+  key: string;
+  start: number;
+  split: number;
+  end: number;
+  length?: number;
+};
+
+/** Two columns on the fold, in pages down the list. */
+export type ListColumns<H, T> = {
+  fold: WindowLayout["columns"];
+  pages: (rows: DragRow<H, T>[]) => ColumnPage[];
+};
 
 /** How long a row is held before it lifts, as web's touch drag. */
 const HOLD_MS = 250;
@@ -85,8 +103,9 @@ type LayoutAnimation = ComponentProps<typeof Animated.View>["layout"];
 type DragState = {
   cells: Boxes;
   cards: Boxes;
+  pages: Boxes;
   start: (key: string) => void;
-  move: (key: string, translation: number) => void;
+  move: (key: string, x: number, y: number) => void;
   release: (key: string, canceled: boolean) => void;
   canLift: (index: number) => boolean;
   lifted: string | null;
@@ -179,7 +198,7 @@ function ItemHandle({
     },
     onUpdate: (event) => {
       "worklet";
-      move(key, event.translationY);
+      move(key, event.translationX, event.translationY);
     },
     // Failed or cancelled (the app left, a system gesture): the row goes back.
     onDeactivate: (event) => {
@@ -246,6 +265,11 @@ function DragCell({
     drag?.lifted ? shiftOf(index, places.get()) : 0
   );
 
+  // The carried row's after-image crosses to the column it lands in.
+  const cross = useSyncExternalStore(places.subscribe, () =>
+    drag?.lifted === key ? places.get()?.cross : undefined
+  );
+
   // A cell that leaves the window takes its layout with it, so only drawn rows are hit.
   useEffect(() => {
     if (!cells || !cards) return;
@@ -264,7 +288,8 @@ function DragCell({
       layout={drag.dropped ? undefined : drag.layout}
       style={[
         style,
-        { transform: [{ translateY: shift }] },
+        { transform: [{ translateX: cross?.dx ?? 0 }, { translateY: shift }] },
+        cross ? { width: cross.width } : null,
         drag.moving && !drag.still ? MAKING_ROOM : null,
         key === drag.lifted ? { opacity: GHOST_OPACITY } : null,
       ]}
@@ -288,6 +313,43 @@ function DragCell({
   );
 }
 
+/** A page's cell in a list of columns: records where it sits for the drag. */
+export function PageCell({
+  item,
+  onLayout,
+  style,
+  children,
+}: {
+  item: ColumnPage;
+  onLayout?: (event: LayoutChangeEvent) => void;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const pages = use(DragContext)?.pages;
+  const { key } = item;
+
+  useEffect(() => {
+    if (!pages) return;
+
+    return () => writeBox(pages, key, null);
+  }, [pages, key]);
+
+  return (
+    // Turning off maintainVisibleContentPosition at a lift lets the scroll view flatten its children,
+    // which would move the held row to another native parent and cancel the drag.
+    <View
+      collapsable={false}
+      style={style}
+      onLayout={(event) => {
+        if (pages) recordInto(pages, key)(event);
+        onLayout?.(event);
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
 /** The list's scroll view with the drag's overlay drawn over its rows, in content coordinates. */
 function OverlayScrollView({
   overlay,
@@ -306,15 +368,22 @@ function OverlayScrollView({
 function LiftedCard({
   top,
   opacity,
+  left,
+  width,
   children,
 }: {
   top: SharedValue<number>;
   opacity: SharedValue<number>;
+  /** Its column's place; 0 wide in a list of one column, which it spans. */
+  left: SharedValue<number>;
+  width: SharedValue<number>;
   children: ReactNode;
 }) {
+  // Moved across by a transform: an animated `left` stayed where the card mounted.
   const style = useAnimatedStyle(() => ({
     opacity: opacity.get(),
-    transform: [{ translateY: top.get() }],
+    transform: [{ translateX: left.get() }, { translateY: top.get() }],
+    ...(width.get() ? { width: width.get() } : null),
   }));
 
   return (
@@ -367,7 +436,7 @@ type DragListProps<H, T> = Omit<
 > & {
   rows: DragRow<H, T>[];
   /** `index` counts in the rows shown, which a drag holds still. */
-  renderHeading: (heading: H, index: number) => ReactNode;
+  renderHeading: (heading: H, index: number, columnStart: boolean) => ReactNode;
   /** The row; it marks the part a hold lifts it by with `DragHandle`. */
   renderItem: (item: T) => ReactNode;
   /** Fired after a drop that moved the row, counted in the rows shown at the lift. The list shows
@@ -387,6 +456,7 @@ type DragListProps<H, T> = Omit<
    * is also where scrolling up stops. */
   edgeInsets?: { top?: number; bottom?: number };
   itemLayoutAnimation?: LayoutAnimation;
+  columns?: ListColumns<H, T>;
   onScroll?: ScrollHandler;
   /** Laid out at full height inside a `DragScrollView`, which scrolls instead. */
   nested?: boolean;
@@ -419,6 +489,7 @@ export function DragList<H, T>({
   landAt,
   edgeInsets,
   itemLayoutAnimation,
+  columns,
   nested = false,
   ref,
   shownRef,
@@ -436,44 +507,72 @@ export function DragList<H, T>({
   const still = useReducedMotion();
   // The rows in the order a drag counts in, with each one's section, for the UI thread.
   const sections = sectionsOf(shown, sectionOf);
-  const { listRef, layerRef, cells, cards, card, outline, contentHeight, start, move, release } =
-    useDragEngine({
-      order: shown.map((row, index) => ({
-        key: row.key,
-        heading: row.kind === "heading",
-        section: sections[index] ?? null,
-      })),
-      page,
-      insets: { top: edgeInsets?.top ?? 0, bottom: edgeInsets?.bottom ?? 0 },
-      events: {
-        lifted: (key) => {
-          mediumImpact();
-          heldRows.lift();
-          places.set(null);
-          setLifted(key);
-          setMoving(true);
-          setDropped(false);
-        },
-        placed: places.set,
-        // A kept drop renders the new order with every transform cleared in the same commit; a
-        // refused one leaves the order, and the rows slide back.
-        finished: (key, gap) => {
-          const kept = heldRows.drop(key, gap);
+  const columnPages = columns?.pages(shown);
+  // A column's rows pad their own sides, so each reaches a margin past its half.
+  const margin = columns?.fold.left.left ?? 0;
+  const sides = columns
+    ? [columns.fold.left, columns.fold.right].map(({ left, width }) => ({
+        x: left - margin,
+        width: width + 2 * margin,
+      }))
+    : [];
+  const placeOf = (index: number) => {
+    const at = columnPages?.findIndex((one) => index < one.end) ?? -1;
+    const on = columnPages?.[at];
 
-          if (kept) mediumImpact();
-          setLifted(null);
-          setMoving(!kept);
-          setDropped(kept);
-        },
-        rule: landAt
-          ? (key, gap) => {
-              const drop = heldRows.dropOf(key, gap);
-
-              return drop && landAt(drop, heldRows.shown);
-            }
-          : undefined,
+    return on ? { page: on.key, column: at * 2 + (index < on.split ? 0 : 1) } : undefined;
+  };
+  const {
+    listRef,
+    layerRef,
+    cells,
+    cards,
+    pages,
+    card,
+    outline,
+    contentHeight,
+    start,
+    move,
+    release,
+  } = useDragEngine({
+    order: shown.map((row, index) => ({
+      key: row.key,
+      heading: row.kind === "heading",
+      section: sections[index] ?? null,
+      ...placeOf(index),
+    })),
+    columns: columnPages ? { sides, pages: columnPages.map((one) => one.key) } : null,
+    page,
+    insets: { top: edgeInsets?.top ?? 0, bottom: edgeInsets?.bottom ?? 0 },
+    events: {
+      lifted: (key) => {
+        mediumImpact();
+        heldRows.lift();
+        places.set(null);
+        setLifted(key);
+        setMoving(true);
+        setDropped(false);
       },
-    });
+      placed: places.set,
+      // A kept drop renders the new order with every transform cleared in the same commit; a
+      // refused one leaves the order, and the rows slide back.
+      finished: (key, gap) => {
+        const kept = heldRows.drop(key, gap);
+
+        if (kept) mediumImpact();
+        setLifted(null);
+        setMoving(!kept);
+        setDropped(kept);
+      },
+      rule: landAt
+        ? (key, gap) => {
+            const drop = heldRows.dropOf(key, gap);
+
+            return drop && landAt(drop, heldRows.shown);
+          }
+        : undefined,
+    },
+  });
 
   useImperativeHandle(ref, () => ({
     scrollToOffset: (params) => listRef.current?.scrollToOffset(params),
@@ -512,6 +611,7 @@ export function DragList<H, T>({
   const drag: DragState = {
     cells,
     cards,
+    pages,
     lifted,
     places,
     moving,
@@ -529,8 +629,8 @@ export function DragList<H, T>({
   };
 
   const liftedRow = lifted ? shown.find((row) => row.key === lifted) : undefined;
-  const renderRow = (row: DragRow<H, T>, index: number) =>
-    row.kind === "heading" ? renderHeading(row.value, index) : renderItem(row.value);
+  const renderRow = (row: DragRow<H, T>, index: number, columnStart = false) =>
+    row.kind === "heading" ? renderHeading(row.value, index, columnStart) : renderItem(row.value);
   const overlay = (
     <Animated.View
       ref={layerRef}
@@ -560,9 +660,63 @@ export function DragList<H, T>({
     );
   }
 
+  if (columnPages) {
+    const column = (from: number, to: number) => (
+      <View className="-mx-5">
+        {shown.slice(from, to).map((row, at) => (
+          <DragCell key={row.key} index={from + at} item={row}>
+            {renderRow(row, from + at, at === 0)}
+          </DragCell>
+        ))}
+      </View>
+    );
+    // The rows' own layout reads rows, where these cells are pages.
+    const { getItemLayout: _rows, ...paged } = rest;
+    let offset = 0;
+    const layouts = columnPages.map(({ length = 0 }) => {
+      const layout = { offset, length };
+
+      offset += length;
+
+      return layout;
+    });
+
+    return (
+      <DragContext value={drag}>
+        <RowList<ColumnPage>
+          key="columns"
+          ref={listRef as Ref<FlatList<ColumnPage>>}
+          {...(paged as unknown as Partial<FlatListProps<ColumnPage>>)}
+          CellRendererComponent={PageCell}
+          data={columnPages}
+          getItemLayout={
+            columnPages[0]?.length === undefined
+              ? undefined
+              : (_data, index) => ({ ...layouts[index]!, index })
+          }
+          keyExtractor={(one) => one.key}
+          maintainVisibleContentPosition={moving ? undefined : rest.maintainVisibleContentPosition}
+          removeClippedSubviews={false}
+          renderItem={({ item }: { item: ColumnPage }) => (
+            <View style={item.length === undefined ? undefined : { height: item.length }}>
+              <FoldColumns
+                at={0}
+                left={column(item.start, item.split)}
+                right={column(item.split, item.end)}
+              />
+            </View>
+          )}
+          renderScrollComponent={(props) => <OverlayScrollView {...props} overlay={overlay} />}
+          onContentSizeChange={recordHeight(contentHeight, onContentSizeChange)}
+        />
+      </DragContext>
+    );
+  }
+
   return (
     <DragContext value={drag}>
       <RowList
+        key="rows"
         ref={listRef}
         {...rest}
         CellRendererComponent={DragCell}

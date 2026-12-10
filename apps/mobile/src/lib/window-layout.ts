@@ -100,6 +100,8 @@ export function windowLayout(width: number, height: number, sideBar: number, fon
   };
 }
 
+export type WindowLayout = ReturnType<typeof windowLayout>;
+
 export function useWindowLayout() {
   const { width, height, fontScale } = useWindowDimensions();
 

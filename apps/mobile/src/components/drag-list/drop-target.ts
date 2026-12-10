@@ -22,7 +22,32 @@ export type Target = { gap: number; section: string };
 
 /** Where the held row's after-image sits while carried: the row at `from` moves by `offset`, and
  * the rows between it and `gap` move by `height` the other way to make room. */
-export type Place = { from: number; gap: number; height: number; offset: number };
+export type Place = { from: number; gap: number; height: number; offset: number; cross?: Cross };
+
+/** A landing in another column: how far across, its width, and where the left and joined columns end. */
+export type Cross = { dx: number; width: number; fromEnd: number; toEnd: number };
+
+/** `slots` with only `column`'s rows, so a finger there targets none beside or above it. */
+export function inColumn(
+  slots: readonly Slot[],
+  columns: readonly number[],
+  column: number
+): Slot[] {
+  "worklet";
+
+  return slots.map((slot, index) => (columns[index] === column ? slot : null));
+}
+
+/** The column at (`x`, `y`): the side of `mid` in the last page starting at or above `y`. Pages
+ * hold a left and a right column, so a column is `page * 2 + side`. */
+export function columnAt(tops: readonly number[], mid: number, x: number, y: number) {
+  "worklet";
+  let page = 0;
+
+  for (let index = 1; index < tops.length; index++) if (tops[index]! <= y) page = index;
+
+  return page * 2 + (x < mid ? 0 : 1);
+}
 
 /** Each row's section: a heading's from `sectionOf` (its key by default), an item's from the heading above it. Rows above
  * the first heading have none (a drop there snaps back); a list without headings is one section. */
@@ -85,9 +110,15 @@ export function targetAt(slots: readonly Slot[], y: number): Target | null {
 export function shiftOf(index: number, place: Place | null) {
   "worklet";
   if (!place) return 0;
-  const { from, gap, height, offset } = place;
+  const { from, gap, height, offset, cross } = place;
 
   if (index === from) return offset;
+  // Across columns, the left one closes up behind the row and the joined one makes room.
+  if (cross) {
+    if (index > from && index < cross.fromEnd) return -height;
+
+    return index >= gap && index < cross.toEnd ? height : 0;
+  }
   if (gap > from && index > from && index < gap) return -height;
   if (gap < from && index >= gap && index < from) return height;
 
@@ -97,9 +128,15 @@ export function shiftOf(index: number, place: Place | null) {
 // Above placeAt: a worklet captures what it calls as it is defined, so callees go first.
 /** Where the held row's cell top lands for `gap`, in the content as it is now: rows between close
  * up behind it, or make room in front. `own` is where it was, its top when it lands in place. */
-export function landingTop(slots: readonly Slot[], gap: number | null, from: number, own: Span) {
+export function landingTop(
+  slots: readonly Slot[],
+  gap: number | null,
+  from: number,
+  own: Span,
+  cross?: Cross
+) {
   "worklet";
-  if (gap === null || gap === from || gap === from + 1) return own.top;
+  if (gap === null || (!cross && (gap === from || gap === from + 1))) return own.top;
   // The edge between the rows either side; null when neither is drawn, as a `landAt` gap can be.
   const above = slots[gap - 1];
   const below = slots[gap];
@@ -107,7 +144,8 @@ export function landingTop(slots: readonly Slot[], gap: number | null, from: num
 
   if (edge === null) return null;
 
-  return gap > from ? edge - own.height : edge;
+  // Nothing is taken from above it in another column.
+  return gap > from && !cross ? edge - own.height : edge;
 }
 
 /** The held row at `from` (laid out at `own`) sitting at `gap`; null where nothing moves: it lands
@@ -116,14 +154,15 @@ export function placeAt(
   slots: readonly Slot[],
   gap: number | null,
   from: number,
-  own: Span
+  own: Span,
+  cross?: Cross
 ): Place | null {
   "worklet";
-  const top = landingTop(slots, gap, from, own);
+  const top = landingTop(slots, gap, from, own, cross);
 
-  return gap === null || top === null || top === own.top
+  return gap === null || top === null || (top === own.top && !cross)
     ? null
-    : { from, gap, height: own.height, offset: top - own.top };
+    : { from, gap, height: own.height, offset: top - own.top, cross };
 }
 
 /** The outline around a section's drawn cards where they sit, moved by `place`, with the held row's
@@ -143,10 +182,16 @@ export function sectionBox(
 
     if (!slot || (slot.section !== section && !(index === from && place))) continue;
     const top = slot.top + shiftOf(index, place) + slot.card.top;
+    // The carried row's old column says nothing about the section's width.
+    const own = index !== from || !place;
     const upper = Math.min(box?.top ?? Infinity, top);
     const lower = Math.max(box ? box.top + box.height : -Infinity, top + slot.card.height);
 
-    box = { top: upper, height: lower - upper, x: slot.card.x, width: slot.card.width };
+    const across: Box | null = own
+      ? slot.card
+      : (box ?? { ...slot.card, x: slot.card.x + (place.cross?.dx ?? 0) });
+
+    box = { top: upper, height: lower - upper, x: across.x, width: across.width };
   }
 
   return box;

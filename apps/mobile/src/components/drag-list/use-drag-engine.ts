@@ -14,8 +14,8 @@ import { lightImpact } from "@/lib/haptics";
 import { EASE_OUT } from "@/lib/motion/ease";
 import { timedTo } from "@/lib/motion/timed";
 
-import type { Box, Place, Slot, Span, Target } from "./drop-target";
-import { landingTop, placeAt, sectionBox, targetAt } from "./drop-target";
+import type { Box, Cross, Place, Slot, Span, Target } from "./drop-target";
+import { columnAt, inColumn, landingTop, placeAt, sectionBox, targetAt } from "./drop-target";
 
 /** The band at either end of the visible list that scrolls it, and the speed at its far edge. */
 const EDGE = 80;
@@ -27,9 +27,18 @@ const SETTLE_MS = 180;
 export const SHIFT_MS = 150;
 
 /** The lifted row: where its cell was, and where the list's content started on screen then. */
-type Lift = Span & { key: string; origin: number };
-/** The rows a drag counts in, with each one's section. */
-export type Order = { key: string; heading: boolean; section: string | null }[];
+type Lift = Span & { key: string; origin: number; x: number; width: number };
+/** The rows a drag counts in, with each one's section; in columns, its page and column too. */
+export type Order = {
+  key: string;
+  heading: boolean;
+  section: string | null;
+  page?: string;
+  column?: number;
+}[];
+
+/** The two columns' places across the list, and their pages' keys top to bottom. */
+export type Columns = { sides: { x: number; width: number }[]; pages: string[] };
 
 /** The page a `nested` list sits in, which it scrolls and holds still while a row is carried. */
 export type Page = {
@@ -51,7 +60,15 @@ type Events = {
 const samePlace = (a: Place | null, b: Place | null) => {
   "worklet";
 
-  return a === b || (!!a && !!b && a.gap === b.gap && a.from === b.from && a.offset === b.offset);
+  return (
+    a === b ||
+    (!!a &&
+      !!b &&
+      a.gap === b.gap &&
+      a.from === b.from &&
+      a.offset === b.offset &&
+      a.cross?.dx === b.cross?.dx)
+  );
 };
 
 const sameBox = (a: Box | null, b: Box | null) => {
@@ -67,11 +84,13 @@ const sameBox = (a: Box | null, b: Box | null) => {
  * and the settle before a drop commits. `insets` are the bars over the list's ends. */
 export function useDragEngine({
   order,
+  columns,
   page,
   insets,
   events,
 }: {
   order: Order;
+  columns: Columns | null;
   page: Page | null;
   insets: { top: number; bottom: number };
   events: Events;
@@ -81,10 +100,20 @@ export function useDragEngine({
   const cells = useSharedValue<Record<string, Box>>({});
   const cards = useSharedValue<Record<string, Box>>({});
   const rowsNow = useSharedValue<Order>([]);
+  const columnsNow = useSharedValue<Columns | null>(null);
+  // Each row's column, listed here: React Compiler moves a worklet's own arrows out of it.
+  const columnsOfRows = useSharedValue<number[]>([]);
+  // Each page's frame in the content, by key.
+  const pages = useSharedValue<Record<string, Box>>({});
   const lift = useSharedValue<Lift | null>(null);
   const dragging = useSharedValue(false);
   // How far the finger has moved since the lift; a sheet's gestures count from its own top.
   const travel = useSharedValue(0);
+  const travelX = useSharedValue(0);
+  const cardLeft = useSharedValue(0);
+  const cardWidth = useSharedValue(0);
+  // The column the row lands in.
+  const landColumn = useSharedValue(0);
   const cardTop = useSharedValue(0);
   const cardOpacity = useSharedValue(1);
   const target = useSharedValue<Target | null>(null);
@@ -104,6 +133,8 @@ export function useDragEngine({
 
   useEffect(() => {
     rowsNow.set(order);
+    columnsNow.set(columns);
+    columnsOfRows.set(order.map((row) => row.column ?? 0));
   });
 
   // The worklets reach React through the latest render's events, as they are kept.
@@ -117,17 +148,22 @@ export function useDragEngine({
     const laid = cells.get();
     const drawn = cards.get();
 
-    return rowsNow.get().map(({ key, heading, section }): Slot => {
+    const sides = columnsNow.get()?.sides;
+    const tops = pages.get();
+
+    return rowsNow.get().map(({ key, heading, section, page: on, column }): Slot => {
       const cell = laid[key];
 
       if (!cell) return null;
+      const card = drawn[key] ?? { ...cell, top: 0 };
+      const x = sides && column !== undefined ? sides[column % 2]!.x : 0;
 
       return {
-        top: cell.top,
+        top: cell.top + (on === undefined ? 0 : (tops[on]?.top ?? 0)),
         height: cell.height,
         heading,
         section,
-        card: drawn[key] ?? { ...cell, top: 0 },
+        card: x ? { ...card, x: card.x + x } : card,
       };
     });
   };
@@ -142,23 +178,67 @@ export function useDragEngine({
     return -1;
   };
 
+  const columnOf = (index: number) => {
+    "worklet";
+
+    return rowsNow.get()[index]?.column ?? 0;
+  };
+
+  /** Where a row from `from` goes across when it lands in `column`; undefined in its own. */
+  const crossTo = (from: number, column: number): Cross | undefined => {
+    "worklet";
+    const sides = columnsNow.get()?.sides;
+    const home = columnOf(from);
+
+    if (!sides || column === home) return;
+    const all = columnsOfRows.get();
+    const to = sides[column % 2]!;
+
+    return {
+      dx: to.x - sides[home % 2]!.x,
+      width: to.width,
+      fromEnd: all.lastIndexOf(home) + 1,
+      toEnd: all.lastIndexOf(column) + 1,
+    };
+  };
+
+  /** The slots a row bound for `column` lands among. */
+  const slotsIn = (slots: Slot[], column: number) => {
+    "worklet";
+
+    return columnsNow.get() ? inColumn(slots, columnsOfRows.get(), column) : slots;
+  };
+
   const start = (key: string) => {
     "worklet";
     const content = measure(layerRef);
     const cell = cells.get()[key];
 
     if (lift.get() || !content || !cell) return;
-    lift.set({ key, top: cell.top, height: cell.height, origin: content.pageY });
+    const from = indexOf(key);
+    const slot = slotsNow()[from];
+    const side = columnsNow.get()?.sides[columnOf(from) % 2];
+
+    if (!slot) return;
+    const { top, height } = slot;
+    const x = side?.x ?? 0;
+    const width = side?.width ?? 0;
+
+    lift.set({ key, top, height, x, width, origin: content.pageY });
     dragging.set(true);
     travel.set(0);
-    cardTop.set(cell.top);
+    travelX.set(0);
+    cardLeft.set(x);
+    cardWidth.set(width);
+    landColumn.set(columnOf(from));
+    cardTop.set(top);
     cardOpacity.set(1);
     target.set(null);
     aimed.set(null);
     landGap.set(null);
     place.set(null);
     outline.set(null);
-    overSection.set(rowsNow.get()[indexOf(key)]?.section ?? null);
+    overSection.set(rowsNow.get()[from]?.section ?? null);
     scheduleOnRN(onLifted, key);
   };
 
@@ -185,20 +265,25 @@ export function useDragEngine({
   // A rule's answer for the gap the finger still points at.
   const aimRuled = (key: string, gap: number, landed: number | null) => {
     "worklet";
-    if (lift.get()?.key === key && aimed.get() === gap) landGap.set(landed);
+    if (lift.get()?.key !== key || aimed.get() !== gap) return;
+    landGap.set(landed);
+    // A rule's gap sits under a row of the section it lands in.
+    if (landed !== null) landColumn.set(columnOf(landed - 1));
   };
 
   const onAim = (key: string, gap: number) =>
     scheduleOnUI(aimRuled, key, gap, eventsRef.current.rule?.(key, gap) ?? null);
 
   // Another finger's row is not the one carried.
-  const move = (key: string, translation: number) => {
+  const move = (key: string, x: number, y: number) => {
     "worklet";
-    if (lift.get()?.key === key) travel.set(translation);
+    if (lift.get()?.key !== key) return;
+    travelX.set(x);
+    travel.set(y);
   };
 
   // The card slides to where the row lands, or back to its place, then the drop commits.
-  const settle = (key: string, gap: number | null) => {
+  const settle = (key: string, gap: number | null, column: number) => {
     "worklet";
     const carried = lift.get();
 
@@ -209,31 +294,43 @@ export function useDragEngine({
       scheduleOnRN(onFinished, key, gap);
     };
 
-    const slots = slotsNow();
     const from = indexOf(key);
-    const top = landingTop(slots, gap, from, carried);
+    const to = gap === null ? columnOf(from) : column;
+    const slots = slotsIn(slotsNow(), to);
+    const cross = crossTo(from, to);
+    const top = landingTop(slots, gap, from, carried, cross);
 
     // The rows make room where it lands, or close up again, while the card settles.
-    placeRows(placeAt(slots, gap, from, carried));
+    placeRows(placeAt(slots, gap, from, carried, cross));
+    if (carried.width) {
+      cardLeft.set(timedTo(carried.x + (cross?.dx ?? 0), SETTLE_MS));
+      cardWidth.set(timedTo(cross?.width ?? carried.width, SETTLE_MS));
+    }
     // A landing off screen has no top to slide to: the card fades where it is.
     if (top === null) cardOpacity.set(timedTo(0, SETTLE_MS, {}, done));
     else cardTop.set(timedTo(top, SETTLE_MS, {}, done));
   };
 
+  const settleRuled = (key: string, gap: number | null) => {
+    "worklet";
+    settle(key, gap, gap === null ? 0 : columnOf(gap - 1));
+  };
+
   const onRuled = (key: string, gap: number) =>
-    scheduleOnUI(settle, key, eventsRef.current.rule?.(key, gap) ?? null);
+    scheduleOnUI(settleRuled, key, eventsRef.current.rule?.(key, gap) ?? null);
 
   const release = (key: string, canceled: boolean) => {
     "worklet";
     if (lift.get()?.key !== key || !dragging.get()) return;
     dragging.set(false);
     const gap = canceled ? null : (target.get()?.gap ?? null);
+    const column = landColumn.get();
 
     target.set(null);
     drawOutline(null);
     // A list with a rule asks it where the row lands first.
     if (ruled && gap !== null) scheduleOnRN(onRuled, key, gap);
-    else settle(key, gap);
+    else settle(key, gap, column);
   };
 
   const loop = useFrameCallback(({ timeSincePreviousFrame }) => {
@@ -281,9 +378,26 @@ export function useDragEngine({
 
     // The card's top in the content, which the list scrolled under by `shift` this frame.
     const cardY = carried.top + travel.get() + carried.origin - content.pageY + shift;
-    const slots = slotsNow();
+    const all = slotsNow();
     const from = indexOf(carried.key);
-    const now = targetAt(slots, cardY + carried.height / 2);
+    const middle = cardY + carried.height / 2;
+    const layout = columnsNow.get();
+    let over = columnOf(from);
+
+    if (layout) {
+      const [left, right] = layout.sides;
+      const x = carried.x + travelX.get() + carried.width / 2;
+      const tops: number[] = [];
+
+      for (const key of layout.pages) tops.push(pages.get()[key]?.top ?? 0);
+
+      over = columnAt(tops, (left!.x + left!.width + right!.x) / 2, x, middle);
+      cardLeft.set(carried.x + travelX.get());
+      const width = layout.sides[over % 2]!.width;
+
+      if (width !== cardWidth.get()) cardWidth.set(width);
+    }
+    const now = targetAt(slotsIn(all, over), middle);
     const gap = now?.gap ?? null;
 
     cardTop.set(cardY);
@@ -294,10 +408,13 @@ export function useDragEngine({
       if (ruled && gap !== null) scheduleOnRN(onAim, carried.key, gap);
       else landGap.set(gap);
     }
-    const at = placeAt(slots, landGap.get(), from, carried);
+    if (!ruled) landColumn.set(over);
+    const column = landGap.get() === null ? columnOf(from) : landColumn.get();
+    const slots = slotsIn(all, column);
+    const at = placeAt(slots, landGap.get(), from, carried, crossTo(from, column));
 
     placeRows(at);
-    drawOutline(now ? sectionBox(slots, now.section, from, at) : null);
+    drawOutline(now ? sectionBox(all, now.section, from, at) : null);
     if (now && now.section !== overSection.get()) {
       overSection.set(now.section);
       scheduleOnRN(lightImpact);
@@ -324,7 +441,8 @@ export function useDragEngine({
     layerRef,
     cells,
     cards,
-    card: { top: cardTop, opacity: cardOpacity },
+    pages,
+    card: { top: cardTop, opacity: cardOpacity, left: cardLeft, width: cardWidth },
     outline: { box: outline, top: outlineTop, height: outlineHeight },
     contentHeight,
     start,

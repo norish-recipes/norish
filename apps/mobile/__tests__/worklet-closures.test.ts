@@ -11,6 +11,9 @@ const files = readdirSync(src, { recursive: true, encoding: "utf8" })
   )
   .sort();
 
+/** Its gesture runs on the JS thread (`runOnJS`), where an outlined function is callable. */
+const ON_JS = "features/recipe/components/recipe-hero.tsx";
+
 /** What each worklet captures before it is assigned: the plugin builds a worklet by passing them to
  * a `…Factory` call, so a `var` declared later is `undefined` there and on the UI thread. */
 function unassignedCaptures(file: string) {
@@ -28,6 +31,9 @@ function unassignedCaptures(file: string) {
       for (const element of captured.elements ?? []) {
         if (element?.type !== "Identifier" || !element.name) continue;
         const binding = path.scope.getBinding(element.name);
+
+        // React Compiler moves a capture-free arrow out of a worklet, where it is no worklet.
+        if (/^_temp\d*$/.test(element.name) && !file.endsWith(ON_JS)) found.push(element.name);
 
         // Only a binding of the body that builds the worklet can still be unassigned: an outer
         // one's body has run by then, and function declarations are hoisted.
@@ -54,7 +60,7 @@ describe("worklet closures in a release build", () => {
     expect(files).toContain("components/drag-list/drop-target.ts");
   });
 
-  it.each(files)("%s captures nothing before it is assigned", (file) => {
+  it.each(files)("%s captures nothing unassigned or outlined", (file) => {
     expect(captures.get(file)).toEqual([]);
   });
 });
