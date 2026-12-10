@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
 
-export type SplitBarSegment = {
+type SplitBarSegment = {
   key: string;
   /** Its share of the bar, in any unit the segments share. */
   weight: number;
