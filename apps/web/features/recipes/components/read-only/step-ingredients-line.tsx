@@ -16,7 +16,6 @@ import { useDevicePreference, useHiddenItemVisibility } from "@norish/shared-rea
 import {
   collapsedStepIngredients,
   fittedNameCount,
-  nameAndNote,
   stepIngredientItems,
   stepLineWidth,
   useAmountDisplayPreference,
@@ -177,7 +176,7 @@ function CollapsedLine({ items }: { items: StepItem[] }) {
   const line = useRef<HTMLSpanElement>(null);
   const { shown: named } = collapsedStepIngredients(items);
   const { showIngredientIcons } = useHiddenItemVisibility();
-  const names = named.map((item) => nameAndNote(item.name).name);
+  const names = named.map((item) => item.name);
   const fitted = useFittedCount(line, items.length, names.join("\n"), showIngredientIcons);
   const count = fitted ?? named.length;
   const { more } = collapsedStepIngredients(items, count);

@@ -113,57 +113,6 @@ export function collapsedStepIngredients<T extends { name: string }>(
   return { shown, more: shown.length ? items.length - shown.length : 0 };
 }
 
-/** A name ending in its only parenthetical: ASCII after a space ("egg(s)" is no note), or full-width. */
-const TRAILING_NOTE = /^([^()（）]+)(?:\s\(([^()（）]+)\)|（([^()（）]+)）)$/;
-
-/** The commas a note can follow: ASCII, full-width and Arabic. */
-const COMMAS = ",，،";
-const TRAILING_SEPARATOR = new RegExp(`[${COMMAS};]$`);
-
-/** Where a name's first comma outside brackets sits, or -1; a decimal comma ("3,5%") is none. */
-function noteComma(name: string): number {
-  let depth = 0;
-
-  for (let i = 0; i < name.length; i++) {
-    const char = name[i]!;
-
-    if ("([（".includes(char)) depth++;
-    else if (")]）".includes(char)) depth = Math.max(0, depth - 1);
-    else if (depth === 0 && COMMAS.includes(char)) {
-      if (!/\d[,，]\d/.test(name.slice(i - 1, i + 2))) return i;
-    }
-  }
-
-  return -1;
-}
-
-/** What follows the first comma, unless one word leads a longer rest ("boneless, skinless …"). */
-function commaNote(name: string): { name: string; note: string } | null {
-  const at = noteComma(name);
-  if (at < 0) return null;
-
-  const head = name.slice(0, at).trim();
-  const note = name.slice(at + 1).trim();
-  // The guard weighs the words after the comma, not a closing parenthetical.
-  const words = note.replace(/(\([^()]*\)|（[^（）]*）)$/, "").trim();
-  const keepWhole = !head || !words || (!/\s/.test(head) && words.length > head.length);
-
-  return keepWhole ? null : { name: head, note };
-}
-
-/** A line's name with its note split off, at the first comma or else at a closing parenthetical, so
- * "chicken thighs (or breast)" reads as the name over a muted "or breast". Display only. */
-export function nameAndNote(name: string): { name: string; note: string | null } {
-  const split = commaNote(name.trim());
-  if (split) return split;
-
-  const match = TRAILING_NOTE.exec(name.trim());
-  const head = match?.[1]?.trim().replace(TRAILING_SEPARATOR, "").trim();
-  const note = (match?.[2] ?? match?.[3])?.trim();
-
-  return head && note ? { name: head, note } : { name, note: null };
-}
-
 /** A part of the time bar: prep, cook or Other Time. */
 export type TimePart = CookingTimeSegment & { kind: "prep" | "cook" | "other" };
 

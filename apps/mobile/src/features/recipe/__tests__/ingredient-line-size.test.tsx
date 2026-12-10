@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import React from "react";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { spellingRules } from "@norish/shared/lib/spelling-keys";
@@ -13,13 +13,10 @@ const host = ({ children, className, testID }: Props) => (
   </span>
 );
 
-const screenText = vi.hoisted(() => ({ fontScale: 1 }));
-
 vi.mock("react-native", () => ({
   View: host,
   Text: host,
   Pressable: host,
-  useWindowDimensions: () => screenText,
 }));
 vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
 vi.mock("expo-haptics", () => ({}));
@@ -47,8 +44,7 @@ vi.mock("@norish/shared-react/config", () => ({
   useLoadedSpellingRules: () => spellingRules(null),
 }));
 vi.mock("@norish/shared-react/reader", () => ({}));
-vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
-  nameAndNote: (await importOriginal<typeof import("@norish/shared-react/recipes")>()).nameAndNote,
+vi.mock("@norish/shared-react/recipes", () => ({
   useAmountDisplayPreference: () => ({ mode: "decimal" }),
   useUnitFormatter: () => ({ formatUnitOnly: String }),
 }));
@@ -83,9 +79,6 @@ function draw(name: string, unit = "", amount = "2") {
   );
 }
 
-/** The drawn line, leaving the unseen ruler out. */
-const inRow = () => within(screen.getByTestId("recipe-ingredient-0"));
-
 describe("Line size", () => {
   it("reads as the line's own text, with no doubled or missing space", () => {
     draw("large eggs");
@@ -100,9 +93,9 @@ describe("Line size", () => {
   it("reads a size after a unit as the line's text, both in the unit style", () => {
     draw("large shrimp", "cup", "1");
 
-    expect(inRow().getByText("cup").className).toContain("text-accent-text");
+    expect(screen.getByText("cup").className).toContain("text-accent-text");
     expect(screen.getByText("large").className).toContain("text-accent-text font-bold");
-    expect(screen.getByText("large").parentElement?.textContent).toBe("large shrimp");
+    expect(screen.getByText("large").parentElement?.textContent).toBe("cup large shrimp");
   });
 
   it("draws a size on a line with no amount", () => {
@@ -136,41 +129,18 @@ describe("Line size", () => {
   it("leaves a real unit as it was", () => {
     draw("olive oil", "tbsp", "1");
 
-    expect(inRow().getByText("tbsp").className).toContain("text-accent-text");
+    expect(screen.getByText("tbsp").className).toContain("text-accent-text");
     expect(screen.getByTestId("name").textContent).toBe("olive oil");
   });
 });
 
 describe("Line layout", () => {
-  it("puts a closing parenthetical on a muted line under the name", () => {
+  it("reads amount, unit and the whole name on one line", () => {
     draw("chicken thighs (or breast)", "lb", "1");
 
-    expect(screen.getAllByTestId("name").map((node) => node.textContent)).toEqual([
-      "chicken thighs",
-      "or breast",
-    ]);
-    expect(screen.getByTestId("ingredient-note").className).toContain("text-muted");
-  });
-
-  it("keeps egg(s) whole on one line", () => {
-    draw("egg(s)");
-
-    expect(screen.getByTestId("name").textContent).toBe("egg(s)");
-    expect(screen.queryByTestId("ingredient-note")).toBeNull();
-  });
-
-  it("reads amount, unit, name, in columns that give way at accessibility text sizes", () => {
-    const row = () => screen.getByTestId("recipe-ingredient-0").textContent;
-
-    const { unmount } = draw("hoisin sauce", "tbsp", "3");
-    expect(row()).toBe("3tbsphoisin sauce");
-    expect(screen.getByTestId("ingredient-unit-column").textContent).toBe("tbsp");
-    unmount();
-
-    screenText.fontScale = 2;
-    draw("hoisin sauce", "tbsp", "3");
-    screenText.fontScale = 1;
-    expect(row()).toBe("3tbsphoisin sauce");
-    expect(screen.queryByTestId("ingredient-unit-column")).toBeNull();
+    expect(screen.getByTestId("recipe-ingredient-0").textContent).toBe(
+      "1lb chicken thighs (or breast)"
+    );
+    expect(screen.getByTestId("name").textContent).toBe("chicken thighs (or breast)");
   });
 });

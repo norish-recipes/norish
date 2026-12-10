@@ -19,7 +19,6 @@ import type { StepIngredientRefLike } from "@norish/shared/lib/step-ingredients"
 import {
   collapsedStepIngredients,
   fittedNameCount,
-  nameAndNote,
   stepIngredientItems,
   stepLineWidth,
   useAmountDisplayPreference,
@@ -47,7 +46,7 @@ type Item = ReturnType<typeof stepIngredientItems<Line>>[number] & {
 /** The line's named foods and how many of them fit, from its parts laid out unseen. */
 function useFittedNames(items: Item[], text: string, iconSize: number) {
   const named = collapsedStepIngredients(items).shown;
-  const names = named.map((item) => plainText(nameAndNote(item.name).name));
+  const names = named.map((item) => plainText(item.name));
   const written = names.map((_, index) => names.slice(0, index + 1).join(", "));
   // The line's own width, "+N", each run of names by its text and each food's icon.
   const [widths, record] = useWidths();

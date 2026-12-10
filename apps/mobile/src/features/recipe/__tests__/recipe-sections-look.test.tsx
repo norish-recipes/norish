@@ -98,7 +98,7 @@ describe("StepIngredientsLine", () => {
   it("names every food before it is measured, skipping a blank name but counting it", () => {
     drawLine([3, 0, 1, 2, 4]);
 
-    expect(shownNames()).toBe("garlic, salt, pepper, oil");
+    expect(shownNames()).toBe("garlic, salt, pepper, oil (or butter)");
     expect(screen.getByTestId("step-ingredients-toggle").textContent).toContain("+1");
     // Only garlic's and salt's foods have an icon, so the stack draws two.
     expect(
@@ -113,18 +113,17 @@ describe("StepIngredientsLine", () => {
     expect(screen.queryByTestId("icon")).toBeNull();
   });
 
-  it("leaves a name's parenthetical out of the line and keeps the line as it folds open", () => {
+  it("names an ingredient as stored and keeps the line as it folds open", () => {
     drawLine([4]);
     const toggle = screen.getByTestId("step-ingredients-toggle");
     const closed = toggle.textContent;
 
-    expect(shownNames()).toBe("oil");
+    expect(shownNames()).toBe("oil (or butter)");
     fireEvent.click(toggle);
 
     expect(toggle.textContent).toBe(closed);
     expect(screen.queryByText("recipes.detail.stepIngredients:1")).toBeNull();
-    expect(screen.getByText("oil (or butter)")).toBeTruthy();
-    expect(screen.getByText("tsp")).toBeTruthy();
+    expect(screen.getByText("tsp").parentElement?.textContent).toContain("tsp oil (or butter)");
   });
 });
 

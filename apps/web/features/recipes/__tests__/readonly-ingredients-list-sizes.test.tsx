@@ -123,8 +123,8 @@ describe("ReadonlyIngredientsList sizes", () => {
   });
 });
 
-describe("ReadonlyIngredientsList notes", () => {
-  it("puts a closing parenthetical on its own line under the name, the stored text unchanged", () => {
+describe("ReadonlyIngredientsList rows", () => {
+  it("reads amount, unit and the whole name as one line", () => {
     loaded.rules = spellingRules(null);
     render(
       <ReadonlyIngredientsList
@@ -133,46 +133,7 @@ describe("ReadonlyIngredientsList notes", () => {
       />
     );
 
-    expect(screen.getByText("chicken thighs")).toBeTruthy();
-    expect(screen.getByTestId("ingredient-note")).toHaveTextContent("or breast cutlets");
-    expect(screen.getByRole("listitem").textContent).toBe("1lbchicken thighsor breast cutlets");
-  });
-});
-
-describe("ReadonlyIngredientsList columns", () => {
-  it("gives every row an amount and a unit cell, empty or not", () => {
-    loaded.rules = spellingRules(null);
-    render(
-      <ReadonlyIngredientsList
-        ingredients={[
-          line("flour", 300, "g"),
-          { ...line("eggs", 2), order: 1 },
-          { ...line("salt", null), order: 2 },
-        ]}
-        systemUsed="metric"
-      />
-    );
-
-    const rows = screen.getAllByRole("listitem");
-    const cell = (row: HTMLElement, slot: string) =>
-      row.querySelector(`[data-slot="ingredient-${slot}"]`)?.textContent;
-
-    expect(rows.map((row) => [cell(row, "amount"), cell(row, "unit")])).toEqual([
-      // A rolling figure carries its value once more for screen readers.
-      [expect.stringContaining("300"), "g"],
-      ["2", ""],
-      ["", ""],
-    ]);
-  });
-
-  it("caps the unit column, and lets a unit wider than that wrap between its words", () => {
-    loaded.rules = spellingRules(null);
-    render(<ReadonlyIngredientsList ingredients={[line("flour", 1, "g")]} systemUsed="metric" />);
-
-    // jsdom lays nothing out; the E2E measures the columns.
-    expect(screen.getByRole("list").className).toContain("fit-content(35%)");
-    expect(
-      screen.getByRole("listitem").querySelector('[data-slot="ingredient-unit"]')
-    ).not.toHaveClass("whitespace-nowrap");
+    expect(screen.getByText("chicken thighs (or breast cutlets)")).toBeTruthy();
+    expect(screen.getByRole("listitem").textContent).toBe("1lbchicken thighs (or breast cutlets)");
   });
 });

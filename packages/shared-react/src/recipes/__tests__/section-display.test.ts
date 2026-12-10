@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   collapsedStepIngredients,
-  nameAndNote,
   nutritionBarSegments,
   nutritionDetails,
   nutritionShown,
@@ -64,124 +63,6 @@ describe("collapsedStepIngredients", () => {
     expect(
       collapsedStepIngredients([{ name: "" }, { name: "salt" }, { name: "  " }, { name: "oil" }])
     ).toEqual({ shown: [{ name: "salt" }, { name: "oil" }], more: 2 });
-  });
-});
-
-describe("nameAndNote", () => {
-  it("splits at the comma and keeps a trailing parenthetical in the note", () => {
-    expect(nameAndNote("garlic, minced (optional)")).toEqual({
-      name: "garlic",
-      note: "minced (optional)",
-    });
-    expect(nameAndNote("lime, juiced (optional)")).toEqual({
-      name: "lime, juiced",
-      note: "optional",
-    });
-  });
-
-  it("leaves a lone parenthetical after the comma to the trailing rule", () => {
-    for (const [name, head, note] of [
-      ["garlic, (peeled and minced)", "garlic", "peeled and minced"],
-      ["lime, (juiced)", "lime", "juiced"],
-      ["tortillas, (up to 15)", "tortillas", "up to 15"],
-      [
-        "cauliflower, (small, cut or broken into florets)",
-        "cauliflower",
-        "small, cut or broken into florets",
-      ],
-      ["chicken breasts, (diced)", "chicken breasts", "diced"],
-    ]) {
-      expect(nameAndNote(name!)).toEqual({ name: head, note });
-    }
-    expect(nameAndNote("garlic, ()")).toEqual({ name: "garlic, ()", note: null });
-    expect(nameAndNote("butter, melted (regular or vegan)")).toEqual({
-      name: "butter",
-      note: "melted (regular or vegan)",
-    });
-  });
-
-  it("splits at an Arabic comma like any other, under the same guard", () => {
-    expect(nameAndNote("الثوم، مفروم")).toEqual({ name: "الثوم", note: "مفروم" });
-    expect(nameAndNote("بصل، مقطع إلى شرائح")).toEqual({ name: "بصل، مقطع إلى شرائح", note: null });
-  });
-
-  it.each([",", "，", "،"])("leaves no %s on a name before a lone parenthetical", (comma) => {
-    expect(nameAndNote(`garlic${comma} (minced)`)).toEqual({ name: "garlic", note: "minced" });
-  });
-
-  it("keeps a full-width decimal comma whole", () => {
-    expect(nameAndNote("yoghurt 3，5% vet")).toEqual({ name: "yoghurt 3，5% vet", note: null });
-  });
-
-  it("does not split at the enumeration comma, which separates list items", () => {
-    expect(nameAndNote("塩、こしょう")).toEqual({ name: "塩、こしょう", note: null });
-  });
-
-  it("splits at the first comma outside brackets", () => {
-    expect(nameAndNote("garlic, minced")).toEqual({ name: "garlic", note: "minced" });
-    expect(nameAndNote("Fresh parsley, chopped, for garnish")).toEqual({
-      name: "Fresh parsley",
-      note: "chopped, for garnish",
-    });
-    expect(nameAndNote("tomatoes (ripe, soft), diced")).toEqual({
-      name: "tomatoes (ripe, soft)",
-      note: "diced",
-    });
-  });
-
-  it("keeps a name whole where one word leads a longer rest", () => {
-    for (const name of ["boneless, skinless chicken breasts", "Broccoli, bloemkool"]) {
-      expect(nameAndNote(name)).toEqual({ name, note: null });
-    }
-  });
-
-  it("keeps a decimal comma and a comma with nothing on one side", () => {
-    for (const name of ["Griekse yoghurt 3,5% vet", ", eggs", "flour,"]) {
-      expect(nameAndNote(name)).toEqual({ name, note: null });
-    }
-  });
-
-  it("keeps an optional plural suffix with its name", () => {
-    expect(nameAndNote("egg(s)")).toEqual({ name: "egg(s)", note: null });
-    expect(nameAndNote("tomato(es)")).toEqual({ name: "tomato(es)", note: null });
-    expect(nameAndNote("rice（cooked）")).toEqual({ name: "rice", note: "cooked" });
-  });
-
-  it("splits a closing parenthetical off as the note", () => {
-    expect(nameAndNote("boneless chicken thighs (or chicken breast cutlets)")).toEqual({
-      name: "boneless chicken thighs",
-      note: "or chicken breast cutlets",
-    });
-    expect(nameAndNote("cooked rice (and green beans, for serving)")).toEqual({
-      name: "cooked rice",
-      note: "and green beans, for serving",
-    });
-  });
-
-  it("splits a closing full-width parenthetical", () => {
-    expect(nameAndNote("小麦粉（薄力粉）")).toEqual({ name: "小麦粉", note: "薄力粉" });
-  });
-
-  it("splits only a name with exactly one parenthetical, at its end", () => {
-    for (const name of [
-      "flour (plain) or (self-raising)",
-      "flour (type 00 (or plain))",
-      "flour (plain）",
-      "小麦粉（薄力粉）（または中力粉）",
-    ]) {
-      expect(nameAndNote(name)).toEqual({ name, note: null });
-    }
-  });
-
-  it("leaves a name alone when nothing closes it, or nothing stands before the bracket", () => {
-    expect(nameAndNote("green onions")).toEqual({ name: "green onions", note: null });
-    expect(nameAndNote("tomatoes (ripe) chopped")).toEqual({
-      name: "tomatoes (ripe) chopped",
-      note: null,
-    });
-    expect(nameAndNote("(optional)")).toEqual({ name: "(optional)", note: null });
-    expect(nameAndNote("salt ()")).toEqual({ name: "salt ()", note: null });
-    expect(nameAndNote("oil)")).toEqual({ name: "oil)", note: null });
   });
 });
 

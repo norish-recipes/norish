@@ -214,7 +214,6 @@ export { useIngredientLinesChange, useIngredientRows } from "./use-ingredient-li
 export { useRecipeEditorForm } from "./use-recipe-editor-form";
 export {
   collapsedStepIngredients,
-  nameAndNote,
   nutritionBarSegments,
   nutritionDetails,
   nutritionShown,
