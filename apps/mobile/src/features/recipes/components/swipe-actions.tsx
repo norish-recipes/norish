@@ -160,6 +160,7 @@ export function SwipeActions({
   const [leftKey, setLeftKey] = useState<string | null>(null);
   const leaving = leftKey === itemKey;
   const screenWidth = useWindowDimensions().width;
+  const { unfolded } = useWindowLayout();
   // The card's travel when it has left the screen, the Delete circle after it.
   const slideBy = screenWidth + FULL_SWIPE_OVERSHOOT;
   const slide = useSharedValue(0);
@@ -177,7 +178,8 @@ export function SwipeActions({
   const fullAt = fullSwipeAt(openWidth, rightEdge);
   const layout: Layout = { ...look, width: openWidth, count: actions.length, fullAt };
   // Only a one-column list closes up under a deleted card; beside a neighbour it just slides out.
-  const stacked = variant === "list" && !useWindowLayout().unfolded;
+  const stacked = variant === "list" && !unfolded;
+  const leaveAfter = leaveMs(stacked ? "list" : "grid");
   const collapses = leaving && stacked;
   // The card sits `openWidth` out while held, so only the rest of its travel is its own.
   const extra = useDerivedValue(() =>
@@ -243,7 +245,7 @@ export function SwipeActions({
           setLeftKey(null);
           resetMotion();
         }, HIDDEN_MS);
-      }, leaveMs(stacked ? "list" : "grid"));
+      }, leaveAfter);
     },
     restore: () => {
       if (held.get() === 0) return;
