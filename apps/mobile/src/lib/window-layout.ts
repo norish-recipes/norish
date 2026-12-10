@@ -14,7 +14,7 @@ export function windowLayout(width: number, height: number, sideBar: number) {
     /** What a sheet keeps clear: unfolded it floats centred, short of the side bar. */
     sheetSideBar: unfolded ? 0 : sideBar,
     /** Too short for cook mode's full peek slots: the Duo closed or unfolded sideways. */
-    short: sideBar > 0 && height < 700,
+    shortWithSideBar: sideBar > 0 && height < 700,
   };
 }
 

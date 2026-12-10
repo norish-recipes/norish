@@ -38,18 +38,18 @@ export function useStepPager({
   count,
   current,
   reduceMotion,
-  short = false,
+  shortWithSideBar = false,
   onStepChange,
 }: {
   count: number;
   current: number;
   reduceMotion: boolean;
-  short?: boolean;
+  shortWithSideBar?: boolean;
   onStepChange: (step: number) => void;
 }): StepPager {
-  const topSlot = short ? SHORT_PEEK_SLOT : PEEK_SLOT;
-  const bottomSlot = short ? 0 : PEEK_SLOT;
-  const peekMaxHeight = short ? SHORT_PEEK_MAX_HEIGHT : PEEK_MAX_HEIGHT;
+  const topSlot = shortWithSideBar ? SHORT_PEEK_SLOT : PEEK_SLOT;
+  const bottomSlot = shortWithSideBar ? 0 : PEEK_SLOT;
+  const peekMaxHeight = shortWithSideBar ? SHORT_PEEK_MAX_HEIGHT : PEEK_MAX_HEIGHT;
   const position = useSharedValue(current);
   // The step the last spring ran to, so a release's own step change doesn't restart it.
   const goal = useSharedValue(current);

@@ -41,7 +41,7 @@ const layout = vi.hoisted(() => ({ isRTL: false }));
 
 vi.mock("@/lib/window-layout", () => ({
   useSideBar: () => 0,
-  useWindowLayout: () => ({ width: 400, sideBar: 0, short: false }),
+  useWindowLayout: () => ({ width: 400, sideBar: 0, shortWithSideBar: false }),
 }));
 vi.mock("react-native", () => ({
   I18nManager: layout,

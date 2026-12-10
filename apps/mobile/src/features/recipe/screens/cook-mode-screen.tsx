@@ -139,8 +139,8 @@ function CookMode() {
   const [timersOpen, setTimersOpen] = useState(false);
   const [pillWidth, setPillWidth] = useState(0);
   const { timersEnabled } = useTimersEnabledQuery();
-  const { width, sideBar, short } = useWindowLayout();
-  const room = short ? SHORT : TALL;
+  const { width, sideBar, shortWithSideBar } = useWindowLayout();
+  const room = shortWithSideBar ? SHORT : TALL;
   const [checked, setChecked] = useState<ReadonlySet<number>>(() => new Set());
   const [readyAt] = useState(() =>
     recipe.totalMinutes && recipe.totalMinutes > 0

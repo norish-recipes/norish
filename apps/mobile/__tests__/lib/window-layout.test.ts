@@ -21,10 +21,10 @@ describe("windowLayout", () => {
     expect(windowLayout(951, 669, 84).sheetSideBar).toBe(0);
   });
 
-  it("is short only where a side bar window is low", () => {
-    expect(windowLayout(466, 678, 84).short).toBe(true);
-    expect(windowLayout(951, 669, 84).short).toBe(true);
+  it("is shortWithSideBar only where a side bar window is low", () => {
+    expect(windowLayout(466, 678, 84).shortWithSideBar).toBe(true);
+    expect(windowLayout(951, 669, 84).shortWithSideBar).toBe(true);
     // An iPhone SE is as low, with no side bar: it keeps its layout.
-    expect(windowLayout(375, 667, 0).short).toBe(false);
+    expect(windowLayout(375, 667, 0).shortWithSideBar).toBe(false);
   });
 });
