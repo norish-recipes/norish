@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { todayControlPlace, todayDirection } from "../utils/today-control";
+import { sideOfToday, todayControlPlace, todayDirection } from "../utils/today-control";
 
 describe("todayDirection", () => {
   it("is null while today's card is on screen, or nothing is measured yet", () => {
@@ -28,5 +28,15 @@ describe("todayControlPlace", () => {
   it("drops with the accessory where there is no home indicator", () => {
     expect(todayControlPlace(0, true).bottom).toBe(63);
     expect(todayControlPlace(0, false).bottom).toBe(112);
+  });
+});
+
+describe("sideOfToday", () => {
+  it("is null while any of the card shows, else points to it", () => {
+    expect(sideOfToday(100, 500, 90, 60)).toBeNull();
+    expect(sideOfToday(100, 500, 599, 60)).toBeNull();
+    expect(sideOfToday(150, 500, 90, 60)).toBe("up");
+    expect(sideOfToday(0, 500, 600, 60)).toBe("down");
+    expect(sideOfToday(0, 500, null, 60)).toBeNull();
   });
 });

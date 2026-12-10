@@ -23,3 +23,18 @@ export function todayDirection(
 
   return (shownDays[0] ?? "") > todayKey ? "up" : "down";
 }
+
+/** Which way a card at `top`, `height` tall, lies from a screen `visible` tall scrolled to `offset`;
+ * null while any of it shows, or with no card. */
+export function sideOfToday(
+  offset: number,
+  visible: number,
+  top: number | null,
+  height: number
+): "up" | "down" | null {
+  "worklet";
+  if (top === null) return null;
+  if (top + height <= offset) return "up";
+
+  return top >= offset + visible ? "down" : null;
+}
