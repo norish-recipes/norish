@@ -47,7 +47,7 @@ const stubRecipe = {
   notes: null,
   servings: 2,
   systemUsed: null,
-  recipeIngredients: [{}],
+  recipeIngredients: [{ ingredientName: "flour", systemUsed: "metric" }],
   steps: [{}],
 };
 

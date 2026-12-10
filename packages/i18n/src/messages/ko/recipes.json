@@ -81,7 +81,9 @@
     "multiplier": "배율",
     "rateStars": "5점 중 {count}점 주기",
     "stepPhoto": "단계 사진",
-    "rating": "평점"
+    "rating": "평점",
+    "info": "정보",
+    "sections": "레시피 섹션"
   },
   "actions": {
     "plan": "계획",

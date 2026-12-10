@@ -15,7 +15,7 @@ import { StepsSection } from "./steps-section";
 
 /** The one mapping from a Recipe Section name to its section. A section with nothing to show
  * renders null; rating and cookbooks are the reader's to use, so they check the right. */
-export function RecipeSection({ name }: { name: RecipeSectionName }) {
+export function RecipeSection({ name }: { name: RecipeSectionName | "rating" }) {
   switch (name) {
     case "ingredients":
       return <IngredientsSection />;

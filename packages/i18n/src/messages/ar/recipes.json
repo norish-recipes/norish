@@ -81,7 +81,9 @@
     "multiplier": "المضاعف",
     "rateStars": "قيّم {count} من 5",
     "stepPhoto": "صورة الخطوة",
-    "rating": "التقييم"
+    "rating": "التقييم",
+    "info": "معلومات",
+    "sections": "أقسام الوصفة"
   },
   "actions": {
     "plan": "تخطيط",

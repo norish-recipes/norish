@@ -81,7 +81,9 @@
     "multiplier": "Kerroin",
     "rateStars": "Anna {count}/5",
     "stepPhoto": "Vaiheen kuva",
-    "rating": "Arvosana"
+    "rating": "Arvosana",
+    "info": "Tiedot",
+    "sections": "Reseptin osiot"
   },
   "actions": {
     "plan": "Suunnittele",

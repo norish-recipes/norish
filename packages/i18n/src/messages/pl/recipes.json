@@ -81,7 +81,9 @@
     "multiplier": "Mnożnik",
     "rateStars": "Oceń na {count} z 5",
     "stepPhoto": "Zdjęcie kroku",
-    "rating": "Ocena"
+    "rating": "Ocena",
+    "info": "Informacje",
+    "sections": "Sekcje przepisu"
   },
   "actions": {
     "plan": "Zaplanuj",

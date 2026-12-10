@@ -81,7 +81,9 @@
     "multiplier": "Faktor",
     "rateStars": "Giv {count} af 5",
     "stepPhoto": "Trinbillede",
-    "rating": "Bedømmelse"
+    "rating": "Bedømmelse",
+    "info": "Info",
+    "sections": "Opskriftens afsnit"
   },
   "actions": {
     "plan": "Planlæg",

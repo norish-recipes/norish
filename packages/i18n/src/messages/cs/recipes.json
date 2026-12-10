@@ -81,7 +81,9 @@
     "multiplier": "Multiplikátor",
     "rateStars": "Ohodnotit {count} z 5",
     "stepPhoto": "Fotka kroku",
-    "rating": "Hodnocení"
+    "rating": "Hodnocení",
+    "info": "Info",
+    "sections": "Části receptu"
   },
   "actions": {
     "plan": "Naplánovat",

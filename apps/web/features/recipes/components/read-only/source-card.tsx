@@ -4,6 +4,8 @@ import UserAvatar from "@/components/shared/user-avatar";
 import { ArrowTopRightOnSquareIcon, GlobeAltIcon } from "@heroicons/react/16/solid";
 import { useTranslations } from "next-intl";
 
+import { hasSource } from "@norish/shared-react/recipes";
+
 import { SectionFrame } from "./section-frame";
 
 type SourceRecipeLike = {
@@ -41,7 +43,7 @@ export default function SourceCard({ recipe }: SourceCardProps) {
   // "Added by null".
   const author = recipe.author?.name ? { ...recipe.author, name: recipe.author.name } : null;
 
-  if (!recipe.url && !author) return null;
+  if (!hasSource(recipe)) return null;
 
   return (
     <SectionFrame title={t("source")}>

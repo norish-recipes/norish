@@ -81,7 +81,9 @@
     "multiplier": "Faktor",
     "rateStars": "Gi {count} av 5",
     "stepPhoto": "Trinnbilde",
-    "rating": "Vurdering"
+    "rating": "Vurdering",
+    "info": "Info",
+    "sections": "Oppskriftens deler"
   },
   "actions": {
     "plan": "Planlegg",

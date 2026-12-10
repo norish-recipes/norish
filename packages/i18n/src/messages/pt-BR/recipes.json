@@ -81,7 +81,9 @@
     "multiplier": "Multiplicador",
     "rateStars": "Avaliar com {count} de 5",
     "stepPhoto": "Foto do passo",
-    "rating": "Avaliação"
+    "rating": "Avaliação",
+    "info": "Informações",
+    "sections": "Seções da receita"
   },
   "actions": {
     "plan": "Planejar",

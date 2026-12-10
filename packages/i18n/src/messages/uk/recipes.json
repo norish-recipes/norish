@@ -81,7 +81,9 @@
     "multiplier": "Множник",
     "rateStars": "Оцінити на {count} із 5",
     "stepPhoto": "Фото кроку",
-    "rating": "Оцінка"
+    "rating": "Оцінка",
+    "info": "Інфо",
+    "sections": "Розділи рецепта"
   },
   "actions": {
     "plan": "Запланувати",

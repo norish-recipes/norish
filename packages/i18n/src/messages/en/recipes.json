@@ -81,7 +81,9 @@
     "multiplier": "Multiplier",
     "rateStars": "Rate {count} out of 5",
     "stepPhoto": "Step photo",
-    "rating": "Rating"
+    "rating": "Rating",
+    "info": "Info",
+    "sections": "Recipe sections"
   },
   "actions": {
     "plan": "Plan",

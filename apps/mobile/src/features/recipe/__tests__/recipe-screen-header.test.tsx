@@ -27,17 +27,12 @@ vi.mock("@/hooks/use-resolved-color-scheme", () => ({ useResolvedColorScheme: ()
 vi.mock("@/lib/home-indicator", () => ({ homeIndicator: 0 }));
 vi.mock("@/lib/i18n/use-text", () => ({ useText: () => (id: string) => id }));
 vi.mock("@/lib/tab-bar-placement", () => ({ tabListBottomInset: () => 0 }));
-vi.mock("@norish/shared-react/reader", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@norish/shared-react/reader")>();
-
-  return {
-    useDevicePreference: () => ["theme"],
-    useRecipeSections: (kind: "phone", options?: { shared?: boolean }) =>
-      original.recipeSections(kind, [], options),
-    useHiddenItemVisibility: () => ({ showFavorites: true }),
-    useRights: () => ({ of: () => ({ canUse: true, sharedFrom: null }) }),
-  };
-});
+vi.mock("@norish/shared-react/reader", async (importOriginal) => ({
+  recipeTabs: (await importOriginal<typeof import("@norish/shared-react/reader")>()).recipeTabs,
+  useDevicePreference: (key: string) => [key === "hiddenItems" ? [] : "theme"],
+  useHiddenItemVisibility: () => ({ showFavorites: true, showRatings: true }),
+  useRights: () => ({ of: () => ({ canUse: true, sharedFrom: null }) }),
+}));
 vi.mock("@norish/shared-react/recipes", () => ({
   LoadedPageRecipe: ({ children }: { children?: ReactNode }) => children,
   useAutoConversion: () => {},
@@ -97,14 +92,14 @@ describe("RecipePage's sections", () => {
   it("draws the fixed phone order", () => {
     render(<RecipePage />);
     expect(drawn()).toEqual([
+      "rating",
       "ingredients",
       "steps",
       "notes",
-      "rating",
-      "cookbooks",
       "nutrition",
       "provenance",
       "source",
+      "cookbooks",
     ]);
   });
 

@@ -1,23 +1,13 @@
 "use client";
 
 import AmountDisplayToggle from "@/features/recipes/components/read-only/amount-display-toggle";
-import {
-  IngredientsCard,
-  SectionFrame,
-  StepsCard,
-} from "@/features/recipes/components/read-only/section-frame";
+import { IngredientsCard, StepsCard } from "@/features/recipes/components/read-only/section-frame";
 import SourceCard from "@/features/recipes/components/read-only/source-card";
-import { useTranslations } from "next-intl";
 
-import type { RecipeSection as RecipeSectionName } from "@norish/shared-react/reader";
+import type { RecipeSection as RecipeSectionName, RecipeTab } from "@norish/shared-react/reader";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
-import { useRights } from "@norish/shared-react/reader";
-import {
-  useLoadedPageRecipe,
-  useRatingQuery,
-  useRatingsMutation,
-} from "@norish/shared-react/recipes";
-import StarRating from "@norish/ui/star-rating";
+import { recipeTabs, useDevicePreference, useRights } from "@norish/shared-react/reader";
+import { useLoadedPageRecipe, usePageSectionContent } from "@norish/shared-react/recipes";
 
 import AddToGroceries from "./add-to-groceries-button";
 import CookbooksCard from "./cookbooks-card";
@@ -30,6 +20,13 @@ import ServingsControl from "./servings-control";
 import StepsList from "./steps-list";
 import SystemConvertMenu from "./system-convert-menu";
 
+/** The tabs of the app's page: what the reader hid and what has nothing to show draws none. */
+export function usePageRecipeTabs(): RecipeTab[] {
+  const [hiddenItems] = useDevicePreference("hiddenItems");
+
+  return recipeTabs(hiddenItems, { content: usePageSectionContent() });
+}
+
 /** The app's page draws its sections here; one with nothing to show renders null, so it leaves no
  * card, heading or gap. */
 export function RecipeSection({ name, kind }: { name: RecipeSectionName; kind: DeviceKind }) {
@@ -40,8 +37,6 @@ export function RecipeSection({ name, kind }: { name: RecipeSectionName; kind: D
       return <PageStepsCard />;
     case "notes":
       return <NotesCard />;
-    case "rating":
-      return <PageRatingCard />;
     case "cookbooks":
       return <PageCookbooksCard />;
     case "nutrition":
@@ -76,11 +71,10 @@ function PageIngredientsCard({ kind }: { kind: DeviceKind }) {
           </>
         )
       }
+      footer={<AddToGroceries recipeId={recipe.id} />}
       kind={kind}
     >
       <IngredientsList />
-
-      <AddToGroceries recipeId={recipe.id} />
     </IngredientsCard>
   );
 }
@@ -94,31 +88,6 @@ function PageStepsCard() {
     <StepsCard>
       <StepsList />
     </StepsCard>
-  );
-}
-
-function PageRatingCard() {
-  const recipe = useLoadedPageRecipe();
-  const { canUse } = useRights().of(recipe);
-  const { userRating, averageRating, isLoading } = useRatingQuery(recipe.id);
-  const { rateRecipe, isRating } = useRatingsMutation();
-  const t = useTranslations("recipes");
-
-  if (!canUse) return null;
-
-  return (
-    <SectionFrame
-      action={
-        <StarRating
-          allowClear={userRating !== null}
-          isLoading={isRating || isLoading}
-          value={userRating ?? averageRating}
-          onChange={(rating) => rateRecipe(recipe.id, rating)}
-        />
-      }
-      testId="rating-card"
-      title={t("detail.rating")}
-    />
   );
 }
 

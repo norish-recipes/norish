@@ -81,7 +81,9 @@
     "multiplier": "Multiplicateur",
     "rateStars": "Noter {count} sur 5",
     "stepPhoto": "Photo de l’étape",
-    "rating": "Note"
+    "rating": "Note",
+    "info": "Infos",
+    "sections": "Sections de la recette"
   },
   "actions": {
     "plan": "Planifier",

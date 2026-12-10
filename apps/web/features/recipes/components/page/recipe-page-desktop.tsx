@@ -5,11 +5,12 @@ import DoubleTapContainer from "@/components/shared/double-tap-container";
 import HeartButton from "@/components/shared/heart-button";
 import { SharedFromChip } from "@/components/shared/household-mark";
 import { ReadonlyRecipeMedia } from "@/features/recipes/components/read-only";
+import { RecipeColumns } from "@/features/recipes/components/read-only/recipe-tabs";
 import { useBackDestination } from "@/hooks/use-back-destination";
 import { ArrowLeftIcon } from "@heroicons/react/16/solid";
 
 import type { LibraryTypeFilter } from "@norish/shared/contracts";
-import { useHiddenItemVisibility, useRecipeSections, useRights } from "@norish/shared-react/reader";
+import { useHiddenItemVisibility, useRights } from "@norish/shared-react/reader";
 import {
   useFavoritesMutation,
   useFavoritesQuery,
@@ -19,7 +20,7 @@ import {
 import ActionsMenu from "./actions-menu";
 import CookingMode from "./cooking-mode/cooking-mode";
 import PageRecipeHeader from "./page-recipe-header";
-import { RecipeSection } from "./recipe-sections";
+import { RecipeSection, usePageRecipeTabs } from "./recipe-sections";
 
 export default function RecipePageDesktop({
   libraryType,
@@ -32,7 +33,7 @@ export default function RecipePageDesktop({
   const { isFavorite: checkFavorite } = useFavoritesQuery();
   const { toggleFavorite } = useFavoritesMutation();
   const visibility = useHiddenItemVisibility();
-  const [left = [], right = []] = useRecipeSections("desktop");
+  const tabs = usePageRecipeTabs();
   const { canUse, sharedFrom, listed } = useRights().of(recipe);
   const back = useBackDestination(libraryType, listed);
   const showFavorites = visibility.showFavorites && canUse;
@@ -53,10 +54,8 @@ export default function RecipePageDesktop({
         </BackLink>
       </div>
 
-      {/* Main content grid: 2 columns */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
-        {/* LEFT column: the header on the page ground, then its sections */}
-        <div className="flex flex-col gap-6 md:col-span-1 lg:col-span-2">
+      <RecipeColumns
+        header={
           <div className="space-y-5">
             <PageRecipeHeader
               actions={<ActionsMenu id={recipe.id} onPrint={onPrint} />}
@@ -65,14 +64,8 @@ export default function RecipePageDesktop({
             />
             <CookingMode fullWidth />
           </div>
-
-          {left.map((name) => (
-            <RecipeSection key={name} kind="desktop" name={name} />
-          ))}
-        </div>
-
-        {/* RIGHT column: Image + Steps (stacked) */}
-        <div className="flex flex-col gap-6 md:col-span-1 lg:col-span-3">
+        }
+        media={
           <DoubleTapContainer
             className="overflow-hidden rounded-2xl"
             doubleTapEnabled={showFavorites}
@@ -98,12 +91,12 @@ export default function RecipePageDesktop({
               }
             />
           </DoubleTapContainer>
-
-          {right.map((name) => (
-            <RecipeSection key={name} kind="desktop" name={name} />
-          ))}
-        </div>
-      </div>
+        }
+        renderSection={(name) => <RecipeSection kind="desktop" name={name} />}
+        // Under the fixed navbar, which ends 5rem down.
+        stickyClassName="top-24 max-h-[calc(100dvh-7rem)]"
+        tabs={tabs}
+      />
     </div>
   );
 }

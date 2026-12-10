@@ -10,9 +10,9 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Skeleton, useThemeColor } from "heroui-native";
 
 import {
+  recipeTabs,
   useDevicePreference,
   useHiddenItemVisibility,
-  useRecipeSections,
   useRights,
 } from "@norish/shared-react/reader";
 import {
@@ -66,13 +66,16 @@ export function RecipePage({
   const scheme = useResolvedColorScheme();
   const [colorMode] = useDevicePreference("recipePageColor");
   const { canUse } = useRights().of(recipe);
-  const showFavorites = useHiddenItemVisibility().showFavorites && canUse;
+  const visibility = useHiddenItemVisibility();
+  const showFavorites = visibility.showFavorites && canUse;
   const { toggleFavorite } = useFavoritesMutation();
   const [background] = useThemeColor(["background"] as const);
   const headerItems = useRecipeHeaderItems();
   const tint = colorMode === "dish" ? dishTint(recipe.dishColor, scheme) : null;
   const { conversion, icons } = usePageAbilities();
-  const sections = useRecipeSections("phone", { shared });
+  const [hiddenItems] = useDevicePreference("hiddenItems");
+  // Until the page has its tabs, their sections in one column.
+  const sections = recipeTabs(hiddenItems, { shared }).flatMap((tab) => tab.sections);
 
   return (
     <TintContext value={tint}>
@@ -107,7 +110,8 @@ export function RecipePage({
           {heading}
           <RecipeHeader recipe={recipe} />
           <View className="gap-4 px-5">
-            {sections.flat().map((name) => (
+            {!shared && visibility.showRatings ? <RecipeSection name="rating" /> : null}
+            {sections.map((name) => (
               <RecipeSection key={name} name={name} />
             ))}
           </View>

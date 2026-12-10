@@ -1,33 +1,39 @@
 "use client";
 
 import { ActionButton } from "@/components/shared/action-button";
-import {
-  IngredientsCard,
-  SectionFrame,
-  StepsCard,
-} from "@/features/recipes/components/read-only/section-frame";
+import { IngredientsCard, StepsCard } from "@/features/recipes/components/read-only/section-frame";
 import { FireIcon } from "@heroicons/react/20/solid";
 import { AdjustmentsHorizontalIcon } from "@heroicons/react/24/outline";
 import { Button, Skeleton } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import type { RecipeSection } from "@norish/shared-react/reader";
+import type { RecipeSection, RecipeTab } from "@norish/shared-react/reader";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
 import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import StarRating from "@norish/ui/star-rating";
 
 // Pieces both recipe skeletons draw. Controls are real but inert: nothing behind them has loaded.
 
-/** Which parts a recipe skeleton draws: the page's sections per device. */
+/** Which parts a recipe skeleton draws. */
 export type RecipeSkeletonParts = {
-  /** The desktop's `[left, right]` columns. */
-  desktopSections: RecipeSection[][];
-  /** The phone's one list. */
-  phoneSections: RecipeSection[];
+  tabs: RecipeTab[];
   showFavorites: boolean;
+  showRating: boolean;
   /** The app's own page: its back link, actions, cook and add-to-groceries buttons. */
   inApp: boolean;
 };
+
+/** The rating row under the title, its stars still loading. */
+export function RatingRowSkeleton({ kind }: { kind: DeviceKind }) {
+  return (
+    <div
+      className={`flex ${kind === "desktop" ? "justify-start" : "justify-center"}`}
+      data-skeleton-part="rating"
+    >
+      <StarRating isLoading value={null} onChange={() => {}} />
+    </div>
+  );
+}
 
 /** Ingredient rows as the list draws them: the tick, the icon, the name and the amount. */
 export function IngredientRowsSkeleton() {
@@ -84,26 +90,7 @@ export function NutritionValuesSkeleton() {
   );
 }
 
-export function NutritionCardSkeleton() {
-  const t = useTranslations("recipes.nutrition");
-
-  return (
-    <SectionFrame
-      action={<Skeleton className="h-8 w-24 rounded-full" />}
-      part="nutrition"
-      title={t("title")}
-    >
-      <div className="flex flex-col gap-4">
-        <NutritionValuesSkeleton />
-        <div className="border-border flex min-h-11 items-center border-t text-sm font-medium">
-          {t("details")}
-        </div>
-      </div>
-    </SectionFrame>
-  );
-}
-
-/** The sections the page knows before it loads; the rest have no shape to draw until it has. */
+/** The default tab's sections; the other tabs show nothing until they are picked. */
 export function SkeletonSection({
   name,
   kind,
@@ -113,7 +100,6 @@ export function SkeletonSection({
   kind: DeviceKind;
   inApp: boolean;
 }) {
-  const tRecipes = useTranslations("recipes");
   const desktop = kind === "desktop";
 
   switch (name) {
@@ -136,10 +122,10 @@ export function SkeletonSection({
               </>
             )
           }
+          footer={inApp ? <AddToGroceriesPlaceholder /> : null}
           kind={kind}
         >
           <IngredientRowsSkeleton />
-          {inApp && <AddToGroceriesPlaceholder />}
         </IngredientsCard>
       );
     case "steps":
@@ -158,20 +144,11 @@ export function SkeletonSection({
           </div>
         </StepsCard>
       );
-    case "nutrition":
-      return <NutritionCardSkeleton />;
-    case "rating":
-      return (
-        <SectionFrame
-          action={<StarRating isLoading value={null} onChange={() => {}} />}
-          part="rating"
-          title={tRecipes("detail.rating")}
-        />
-      );
     case "notes":
-    case "cookbooks":
+    case "nutrition":
     case "provenance":
     case "source":
+    case "cookbooks":
       return null;
   }
 }

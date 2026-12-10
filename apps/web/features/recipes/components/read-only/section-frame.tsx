@@ -32,22 +32,25 @@ export function SectionFrame({
   );
 }
 
-/** The ingredients card's frame, for the page and a share link; the caller brings the controls and the list. */
+/** The ingredients card's frame, for the page and a share link; the caller brings the controls and the
+ * list. In a height-limited box only the list scrolls: the title and `footer` stay put. */
 export function IngredientsCard({
   kind,
   controls,
   children,
+  footer,
 }: {
   kind: DeviceKind;
   controls: ReactNode;
   children: ReactNode;
+  footer?: ReactNode;
 }) {
   const t = useTranslations("recipes.detail");
   const desktop = kind === "desktop";
 
   return (
-    <Card className="rounded-2xl">
-      <Card.Content className={desktop ? "space-y-4 p-6" : "space-y-4 p-5"}>
+    <Card className="min-h-0 rounded-2xl" data-testid="ingredients-card">
+      <Card.Content className={`flex min-h-0 flex-col gap-4 ${desktop ? "p-6" : "p-5"}`}>
         <div
           className={
             desktop
@@ -64,7 +67,8 @@ export function IngredientsCard({
             {controls}
           </div>
         </div>
-        {children}
+        <div className="min-h-0 overflow-y-auto">{children}</div>
+        {footer}
       </Card.Content>
     </Card>
   );

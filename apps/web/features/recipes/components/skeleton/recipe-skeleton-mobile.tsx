@@ -1,3 +1,4 @@
+import { RecipeTabs } from "@/features/recipes/components/read-only/recipe-tabs";
 import {
   MOBILE_RECIPE_MEDIA_HEIGHT_STYLE,
   RECIPE_HERO_CHROME_BUTTON_CLASS,
@@ -15,7 +16,7 @@ import {
 } from "@norish/web/config/css-tokens";
 
 import type { RecipeSkeletonParts } from "./recipe-skeleton-parts";
-import { CookButtonPlaceholder, SkeletonSection } from "./recipe-skeleton-parts";
+import { CookButtonPlaceholder, RatingRowSkeleton, SkeletonSection } from "./recipe-skeleton-parts";
 
 /** The page's floating cook pill, where the page keeps it. */
 function CookPillPlaceholder() {
@@ -38,8 +39,9 @@ function CookPillPlaceholder() {
  * {@link RecipeSkeleton} decides the parts.
  */
 export default function RecipeSkeletonMobile({
-  phoneSections,
+  tabs,
   showFavorites,
+  showRating,
   inApp,
 }: RecipeSkeletonParts) {
   return (
@@ -83,9 +85,12 @@ export default function RecipeSkeletonMobile({
           <Skeleton className="h-8 w-3/4 rounded-lg" />
         </div>
 
-        {phoneSections.map((name) => (
-          <SkeletonSection key={name} inApp={inApp} kind="phone" name={name} />
-        ))}
+        {showRating && <RatingRowSkeleton kind="phone" />}
+
+        <RecipeTabs
+          renderSection={(name) => <SkeletonSection inApp={inApp} kind="phone" name={name} />}
+          tabs={tabs}
+        />
       </div>
 
       {inApp && <CookPillPlaceholder />}

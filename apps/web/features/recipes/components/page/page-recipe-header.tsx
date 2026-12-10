@@ -4,12 +4,19 @@ import type { ReactNode } from "react";
 import RecipeHeader from "@/features/recipes/components/read-only/recipe-header";
 
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
-import { useActiveAllergies } from "@norish/shared-react/reader";
+import {
+  useActiveAllergies,
+  useHiddenItemVisibility,
+  useRights,
+} from "@norish/shared-react/reader";
 import {
   useLoadedPageRecipe,
   usePageServings,
+  useRatingQuery,
+  useRatingsMutation,
   useWorkedOutNutrition,
 } from "@norish/shared-react/recipes";
+import StarRating from "@norish/ui/star-rating";
 
 /** The page's header, apart from the page, so a change of servings renders only it. */
 export default function PageRecipeHeader({
@@ -32,6 +39,7 @@ export default function PageRecipeHeader({
       allergies={allergies}
       allergySet={allergySet}
       kind={kind}
+      rating={<PageRating kind={kind} />}
       recipe={{
         ...recipe,
         servings,
@@ -40,5 +48,33 @@ export default function PageRecipeHeader({
       }}
       showCalories={showCalories}
     />
+  );
+}
+
+/** The reader's own rating, or nothing where they may not rate or hid ratings. */
+function PageRating({ kind }: { kind: DeviceKind }) {
+  const recipe = useLoadedPageRecipe();
+  const { canUse } = useRights().of(recipe);
+  const { showRatings } = useHiddenItemVisibility();
+
+  return canUse && showRatings ? <RatingStars kind={kind} recipeId={recipe.id} /> : null;
+}
+
+function RatingStars({ kind, recipeId }: { kind: DeviceKind; recipeId: string }) {
+  const { userRating, averageRating, isLoading } = useRatingQuery(recipeId);
+  const { rateRecipe, isRating } = useRatingsMutation();
+
+  return (
+    <div
+      className={`flex ${kind === "desktop" ? "justify-start" : "justify-center"}`}
+      data-testid="recipe-rating"
+    >
+      <StarRating
+        allowClear={userRating !== null}
+        isLoading={isRating || isLoading}
+        value={userRating ?? averageRating}
+        onChange={(rating) => rateRecipe(recipeId, rating)}
+      />
+    </div>
   );
 }

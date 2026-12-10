@@ -81,7 +81,9 @@
     "multiplier": "Faktor",
     "rateStars": "Betygsätt {count} av 5",
     "stepPhoto": "Stegbild",
-    "rating": "Betyg"
+    "rating": "Betyg",
+    "info": "Info",
+    "sections": "Receptets delar"
   },
   "actions": {
     "plan": "Planera",

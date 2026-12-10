@@ -5,13 +5,14 @@ import { AuthLanguageSelector } from "@/components/shared/auth-language-selector
 import { OpenInApp } from "@/components/shared/open-in-app";
 import { ReadonlyRecipeMedia } from "@/features/recipes/components/read-only/readonly-recipe-sections";
 import RecipeHeader from "@/features/recipes/components/read-only/recipe-header";
+import { RecipeTabs } from "@/features/recipes/components/read-only/recipe-tabs";
 import { MOBILE_RECIPE_MEDIA_HEIGHT_STYLE } from "@/features/recipes/lib/recipe-layout-constants";
 import { useSharedRecipe, useShareServings } from "@/features/recipes/lib/share-page-store";
 
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
-import { useHiddenItemVisibility, useRecipeSections } from "@norish/shared-react/reader";
+import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 
-import { SharedRecipeSection } from "./shared-recipe-section";
+import { SharedRecipeSection, useSharedRecipeTabs } from "./shared-recipe-section";
 
 /** The share page's phone layout: the app's own, without favourites, rating, actions or cook. */
 export function SharedRecipePageMobile({
@@ -21,7 +22,7 @@ export function SharedRecipePageMobile({
   heading?: ReactNode;
   actions: ReactNode;
 }) {
-  const sections = useRecipeSections("phone", { shared: true }).flat();
+  const tabs = useSharedRecipeTabs();
   const recipe = useSharedRecipe();
 
   return (
@@ -59,9 +60,11 @@ export function SharedRecipePageMobile({
         {heading}
         <ShareRecipeHeader kind="phone" />
 
-        {sections.map((name) => (
-          <SharedRecipeSection key={name} kind="phone" name={name} />
-        ))}
+        <RecipeTabs
+          scrollBack
+          renderSection={(name) => <SharedRecipeSection kind="phone" name={name} />}
+          tabs={tabs}
+        />
 
         {actions}
       </div>

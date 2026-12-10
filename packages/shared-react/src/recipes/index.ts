@@ -71,6 +71,12 @@ export { useSharePublicConfigQuery } from "./use-share-public-config-query";
 export { useSharedCopy, type CopySource, type SharedCopy } from "./use-shared-copy";
 export { useSharedViewQuery } from "./use-shared-view-query";
 export { useWorkedOutNutrition } from "./use-worked-out-nutrition";
+export {
+  hasNutrition,
+  hasProvenance,
+  hasSource,
+  usePageSectionContent,
+} from "./use-page-section-content";
 export { useLineReadings } from "./use-line-readings";
 export { useCookbookAddRecipes } from "./use-cookbook-add-recipes";
 export { useNewCookbook } from "./use-new-cookbook";

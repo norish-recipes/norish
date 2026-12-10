@@ -81,7 +81,9 @@
     "multiplier": "Faktor",
     "rateStars": "{count} von 5 vergeben",
     "stepPhoto": "Schrittfoto",
-    "rating": "Bewertung"
+    "rating": "Bewertung",
+    "info": "Info",
+    "sections": "Rezeptabschnitte"
   },
   "actions": {
     "plan": "Planen",

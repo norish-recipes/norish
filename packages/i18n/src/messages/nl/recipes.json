@@ -81,7 +81,9 @@
     "multiplier": "Factor",
     "rateStars": "Geef {count} van de 5",
     "stepPhoto": "Stapfoto",
-    "rating": "Beoordeling"
+    "rating": "Beoordeling",
+    "info": "Info",
+    "sections": "Onderdelen van het recept"
   },
   "actions": {
     "plan": "Plannen",

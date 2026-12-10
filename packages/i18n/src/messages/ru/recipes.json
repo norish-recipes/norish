@@ -81,7 +81,9 @@
     "multiplier": "Множитель",
     "rateStars": "Оценить на {count} из 5",
     "stepPhoto": "Фото шага",
-    "rating": "Оценка"
+    "rating": "Оценка",
+    "info": "Инфо",
+    "sections": "Разделы рецепта"
   },
   "actions": {
     "plan": "Запланировать",

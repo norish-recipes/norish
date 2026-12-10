@@ -99,4 +99,4 @@ export {
   orderedSiteAuthTokens,
   siteAuthTokenForm,
 } from "./token-rules";
-export { recipeSections, useRecipeSections, type RecipeSection } from "./recipe-sections";
+export { recipeTabs, type RecipeSection, type RecipeTab, type RecipeTabKey } from "./recipe-tabs";

@@ -1,6 +1,10 @@
 "use client";
 
-import { useHiddenItemVisibility, useRecipeSections } from "@norish/shared-react/reader";
+import {
+  recipeTabs,
+  useDevicePreference,
+  useHiddenItemVisibility,
+} from "@norish/shared-react/reader";
 
 import type { RecipeSkeletonParts } from "./recipe-skeleton-parts";
 import RecipeSkeletonDesktop from "./recipe-skeleton-desktop";
@@ -11,11 +15,12 @@ import RecipeSkeletonMobile from "./recipe-skeleton-mobile";
  * and no rating.
  */
 export default function RecipeSkeleton({ shared = false }: { shared?: boolean }) {
-  const { showFavorites } = useHiddenItemVisibility();
+  const { showFavorites, showRatings } = useHiddenItemVisibility();
+  const [hiddenItems] = useDevicePreference("hiddenItems");
   const parts: RecipeSkeletonParts = {
-    desktopSections: useRecipeSections("desktop", { shared }),
-    phoneSections: useRecipeSections("phone", { shared }).flat(),
+    tabs: recipeTabs(hiddenItems, { shared }),
     showFavorites: showFavorites && !shared,
+    showRating: showRatings && !shared,
     inApp: !shared,
   };
 

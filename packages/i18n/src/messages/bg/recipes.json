@@ -81,7 +81,9 @@
     "multiplier": "Множител",
     "rateStars": "Оценка {count} от 5",
     "stepPhoto": "Снимка на стъпката",
-    "rating": "Оценка"
+    "rating": "Оценка",
+    "info": "Инфо",
+    "sections": "Раздели на рецептата"
   },
   "actions": {
     "plan": "Планирай",
