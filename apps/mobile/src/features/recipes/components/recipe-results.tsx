@@ -23,10 +23,12 @@ export function RecipeResults({
   onEndReached,
   noResults,
   scroll,
+  bottomInset,
   testID,
 }: RecipeResultsProps) {
   return (
     <LibraryCards
+      bottomInset={bottomInset}
       fadeHeight={FADE_HEIGHT}
       header={header}
       insets="automatic"

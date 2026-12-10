@@ -208,12 +208,15 @@ function TagsSection({
 /** The page with no text: Recent Searches, Categories, and with the keyboard down Quick filters and
  * Tags. It shows only with no chip applied, so a tap's chip is the only one; `onPicked` follows. */
 export function Discover({
+  bottomInset,
   focused,
   scroll,
   onRun,
   onEdit,
   onPicked,
 }: {
+  /** Where the page ends above a floating field and its chips; else its own end. */
+  bottomInset?: number;
   focused: boolean;
   scroll: TabScroll;
   onRun: (text: string) => void;
@@ -259,7 +262,8 @@ export function Discover({
 
   return (
     <SearchScroll
-      contentContainerClassName="gap-[22px] px-5 pt-5 pb-96"
+      bottomInset={bottomInset}
+      contentContainerClassName="gap-[22px] px-5 pt-5"
       scroll={scroll}
       testID="search-screen"
     >

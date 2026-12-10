@@ -2,8 +2,8 @@
 /** The typing state: the "Search for" row at once, skeletons while loading, a heading only for a kind with rows. */
 import type { ReactNode } from "react";
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { RecipeDashboardDTO } from "@norish/shared/contracts";
 
@@ -11,14 +11,15 @@ import type { NarrowRow } from "../utils/search-suggestions";
 import { useTabScroll } from "../../../../__tests__/mocks/use-tab-scroll";
 import { TypingSuggestions } from "../components/typing-suggestions";
 
-type Box = { children?: ReactNode; testID?: string };
+type Box = { children?: ReactNode; testID?: string; style?: { width?: number } };
 type RowProps = Box & { label?: ReactNode; after?: ReactNode; onPress?: () => void };
 type Label = { accessibilityLabel?: string };
 
 vi.mock("react-native", () => ({
   I18nManager: { isRTL: false },
   ScrollView: ({ children, testID }: Box) => <div data-testid={testID}>{children}</div>,
-  View: ({ children }: Box) => <div>{children}</div>,
+  // A column keeps its width, so a test can tell the fold's columns apart.
+  View: ({ children, style }: Box) => <div data-width={style?.width}>{children}</div>,
   Text: ({ children }: Box) => <span>{children}</span>,
   Pressable: ({ children, testID, onPress, accessibilityLabel }: RowProps & Label) => (
     <button aria-label={accessibilityLabel} data-testid={testID} onClick={onPress}>
@@ -26,10 +27,20 @@ vi.mock("react-native", () => ({
     </button>
   ),
 }));
-// One column, as on every iPhone.
-vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ unfolded: false }) }));
+// One column, as on every iPhone, unless a case unfolds the Duo.
+vi.mock("@/lib/window-layout", async () => {
+  const { windowLayout } =
+    await vi.importActual<typeof import("@/lib/window-layout")>("@/lib/window-layout");
+
+  return { useWindowLayout: () => windowLayout(...mocks.window) };
+});
+vi.mock("react-native-safe-area-context", () => ({}));
 vi.mock("../components/search-scroll", () => ({
-  SearchScroll: ({ children, testID }: Box) => <div data-testid={testID}>{children}</div>,
+  SearchScroll: ({ children, testID, bottomInset }: Box & { bottomInset?: number }) => (
+    <div data-inset={String(bottomInset)} data-testid={testID}>
+      {children}
+    </div>
+  ),
 }));
 vi.mock("@/components/card", () => ({
   Card: ({ children, testID }: Box) => <div data-testid={testID}>{children}</div>,
@@ -74,7 +85,11 @@ vi.mock("@norish/shared-react/recipes", () => ({
   recipeCardFacts: () => ({ timeLabel: "30m", servings: 4 }),
 }));
 
-const mocks = vi.hoisted(() => ({ open: vi.fn(), icons: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  open: vi.fn(),
+  icons: vi.fn(),
+  window: [402, 874, 0] as [number, number, number],
+}));
 
 const recipe = { id: "r1", name: "Hoisin Chicken", image: null } as RecipeDashboardDTO;
 const base = {
@@ -202,5 +217,37 @@ describe("the typing state", () => {
     render(<TypingSuggestions {...base} narrowRows={narrowRows} />);
 
     expect(mocks.icons).toHaveBeenLastCalledWith(["f1"]);
+  });
+});
+
+describe("the typing state on the Duo", () => {
+  afterEach(() => {
+    cleanup();
+    mocks.window = [402, 874, 0];
+  });
+
+  it("puts the recipes left of the fold and Narrow to right of it, unfolded", () => {
+    mocks.window = [951, 669, 84];
+    render(<TypingSuggestions {...base} />);
+
+    const recipes = screen.getByTestId("search-suggestion-recipe-r1").closest("[data-width]");
+    const narrow = screen.getByTestId("search-narrow-tag-chicken").closest("[data-width]");
+
+    expect(recipes?.getAttribute("data-width")).toBe("435.5");
+    expect(narrow?.getAttribute("data-width")).toBe("371.5");
+  });
+
+  it("stacks them in one column closed", () => {
+    mocks.window = [466, 678, 84];
+    render(<TypingSuggestions {...base} />);
+
+    expect(screen.getByTestId("search-suggestion-recipe-r1").closest("[data-width]")).toBeNull();
+    expect(screen.getByTestId("search-narrow-tag-chicken").closest("[data-width]")).toBeNull();
+  });
+
+  it("ends the rows where it is told, above the chips", () => {
+    render(<TypingSuggestions {...base} bottomInset={426} />);
+
+    expect(screen.getByTestId("search-typing").dataset.inset).toBe("426");
   });
 });

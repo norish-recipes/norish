@@ -65,6 +65,7 @@ export function CardList<Row>({
   insets = "never",
   scroll,
   query,
+  bottomInset,
   testID,
 }: {
   rows: Row[];
@@ -84,6 +85,8 @@ export function CardList<Row>({
   scroll: TabScroll;
   /** What the rows answer: a new one shows from the list's top. */
   query: unknown;
+  /** Where the list ends, up from the bottom, in place of the tab bar's. */
+  bottomInset?: number;
   testID?: string;
 }) {
   const { offset, barBottom } = scroll;
@@ -159,7 +162,9 @@ export function CardList<Row>({
             ) : undefined
           }
           ListHeaderComponent={header}
-          contentContainerStyle={{ paddingBottom: tabListBottomInset(homeIndicator) }}
+          contentContainerStyle={{
+            paddingBottom: bottomInset ?? tabListBottomInset(homeIndicator),
+          }}
           contentInsetAdjustmentBehavior={insets}
           data={rows}
           keyExtractor={rowKey}

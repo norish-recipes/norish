@@ -1,5 +1,5 @@
 import React from "react";
-import { ScrollView, Text } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedProps,
@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
+import { FadeEdge } from "@/components/fade-edge";
 import { GlassSurface } from "@/components/glass";
 import { PressableScale } from "@/components/pressable-scale";
 import { useHomeIndicator } from "@/lib/home-indicator";
@@ -31,9 +32,6 @@ const ABOVE_KEYBOARD = 62;
 const ABOVE_TAB_BAR = 48;
 // The timer accessory sits between the row and the tab bar's field while a timer runs; the keyboard hides it.
 const ACCESSORY = 54;
-// Over a field iOS places (the Duo): the gap under the chips, and the row's own padding below them.
-const CHIP_GAP = 8;
-const ROW_PADDING = 6;
 // The row waits for the field to finish extending, then settles in as one: a fade from a slightly smaller size.
 const FIELD_EXTENDS_MS = 400;
 const FADE_OUT_MS = 120;
@@ -109,14 +107,16 @@ function ScopeChip({ field }: { field: SearchField }) {
   );
 }
 
-/** The Search Scope: glass chips above the field, one per field searched; on the Duo no wider than it.
+/** The Search Scope: glass chips above the field, one per field searched; on the Duo no wider than it, over a fade.
  * Mounted throughout to follow the keyboard; `visible` settles it in once the field has extended. */
 export function ScopeRow({ visible }: { visible: boolean }) {
   const intl = useIntl();
   const keyboard = useKeyboardHeight();
   const homeIndicator = useHomeIndicator();
-  const { searchField } = useWindowLayout();
-  const field = searchField(keyboard);
+  const { searchScope, searchFade } = useWindowLayout();
+  const field = searchScope(keyboard);
+  const fade = searchFade(keyboard);
+  const [page] = useThemeColor(["background"] as const);
   const hasTimers = useTimerStore((state) => state.timers.length > 0);
   const reduceMotion = useReducedMotion();
   const shown = useFadeProgress(visible ? 1 : 0, FIELD_EXTENDS_MS, FADE_OUT_MS);
@@ -127,37 +127,47 @@ export function ScopeRow({ visible }: { visible: boolean }) {
   }));
 
   return (
-    <Animated.View
-      accessibilityElementsHidden={!visible}
-      className="absolute"
-      importantForAccessibility={visible ? "auto" : "no-hide-descendants"}
-      pointerEvents={visible ? "box-none" : "none"}
-      style={[
-        field
-          ? { left: field.left, width: field.width, bottom: field.top + CHIP_GAP - ROW_PADDING }
-          : {
-              left: 0,
-              right: 0,
-              bottom:
-                keyboard > 0
-                  ? keyboard + ABOVE_KEYBOARD
-                  : homeIndicator + ABOVE_TAB_BAR + (hasTimers ? ACCESSORY : 0),
-            },
-        style,
-      ]}
-      testID="search-scope"
-    >
-      <ScrollView
-        horizontal
-        accessibilityLabel={intl.formatMessage({ id: "common.filters.searchIn" })}
-        contentContainerClassName={field ? "gap-2 py-1.5" : "gap-2 px-4 py-1.5"}
-        keyboardShouldPersistTaps="always"
-        showsHorizontalScrollIndicator={false}
+    <>
+      {fade ? <FadeEdge color={page} edge="bottom" {...fade} /> : null}
+      <Animated.View
+        accessibilityElementsHidden={!visible}
+        className="absolute"
+        importantForAccessibility={visible ? "auto" : "no-hide-descendants"}
+        pointerEvents={visible ? "box-none" : "none"}
+        style={[
+          field
+            ? { left: field.left, width: field.width, bottom: field.bottom }
+            : {
+                left: 0,
+                right: 0,
+                bottom:
+                  keyboard > 0
+                    ? keyboard + ABOVE_KEYBOARD
+                    : homeIndicator + ABOVE_TAB_BAR + (hasTimers ? ACCESSORY : 0),
+              },
+          style,
+        ]}
+        testID="search-scope"
       >
-        {SCOPE_FIELDS.map((field) => (
-          <ScopeChip key={field} field={field} />
-        ))}
-      </ScrollView>
-    </Animated.View>
+        <ScrollView
+          horizontal
+          accessibilityLabel={intl.formatMessage({ id: "common.filters.searchIn" })}
+          contentContainerClassName={field ? "gap-2 py-1.5 pr-10" : "gap-2 px-4 py-1.5"}
+          keyboardShouldPersistTaps="always"
+          showsHorizontalScrollIndicator={false}
+        >
+          {SCOPE_FIELDS.map((field) => (
+            <ScopeChip key={field} field={field} />
+          ))}
+        </ScrollView>
+        {/* On the Duo the chips fade out at the field's end, into the page colour behind them. */}
+        {field ? (
+          <View
+            className="from-background/0 to-background absolute inset-y-0 right-0 w-10 bg-linear-to-r"
+            pointerEvents="none"
+          />
+        ) : null}
+      </Animated.View>
+    </>
   );
 }

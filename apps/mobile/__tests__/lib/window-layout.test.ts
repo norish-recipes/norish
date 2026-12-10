@@ -52,15 +52,6 @@ describe("windowLayout", () => {
   });
 });
 
-describe("searchFieldFloats", () => {
-  it("floats Search's field only beside a side bar", () => {
-    expect(windowLayout(466, 678, 84).searchFieldFloats).toBe(true);
-    expect(windowLayout(951, 669, 84).searchFieldFloats).toBe(true);
-    expect(windowLayout(669, 951, 0).searchFieldFloats).toBe(false);
-    expect(windowLayout(402, 874, 0).searchFieldFloats).toBe(false);
-  });
-});
-
 describe("fold columns", () => {
   it("splits an unfolded page 20-455 and 495-867, the gutter on the fold", () => {
     expect(windowLayout(951, 669, 84).columns).toEqual({
@@ -87,5 +78,47 @@ describe("searchField", () => {
   it("is not placed on a window with no side bar", () => {
     expect(windowLayout(402, 874, 0).searchField(0)).toBeNull();
     expect(windowLayout(669, 951, 0).searchField(300)).toBeNull();
+  });
+
+  it("grows upward over the keyboard from AX Large text, as iOS grows the field", () => {
+    expect(windowLayout(466, 678, 84, 1.786).searchField(304)?.top).toBe(360);
+    expect(windowLayout(466, 678, 84, 2.643).searchField(304)?.top).toBeCloseTo(373, 0);
+    expect(windowLayout(466, 678, 84, 3.571).searchField(304)?.top).toBeCloseTo(391, 0);
+    expect(windowLayout(466, 678, 84, 3.571).searchField(0)?.top).toBe(72);
+  });
+});
+
+describe("Search over a floating field", () => {
+  const closed = windowLayout(466, 678, 84);
+  const unfolded = windowLayout(951, 669, 84);
+
+  it("floats only beside a side bar", () => {
+    expect(closed.searchFieldFloats).toBe(true);
+    expect(unfolded.searchFieldFloats).toBe(true);
+    expect(windowLayout(669, 951, 0).searchFieldFloats).toBe(false);
+    expect(windowLayout(402, 874, 0).searchFieldFloats).toBe(false);
+  });
+
+  it("puts the chips' row over the field, as wide as it", () => {
+    expect(closed.searchScope(0)).toEqual({ left: 28, width: 354, bottom: 74, top: 122 });
+    expect(unfolded.searchScope(264)).toEqual({ left: 152, width: 591, bottom: 322, top: 370 });
+  });
+
+  it("ends every list above the chips, keyboard up or down, past iOS's own inset", () => {
+    expect(closed.searchListEnd(0)).toBe(82);
+    expect(closed.searchListEnd(304)).toBe(370);
+    expect(unfolded.searchListEnd(264)).toBe(330);
+  });
+
+  it("fades the page colour in above the chips, solid behind them", () => {
+    expect(closed.searchFade(0)).toEqual({ height: 154, solidFraction: 122 / 154 });
+  });
+
+  it("leaves every other iPhone its own ends", () => {
+    const iphone = windowLayout(402, 874, 0);
+
+    expect(iphone.searchScope(0)).toBeNull();
+    expect(iphone.searchListEnd(300)).toBeNull();
+    expect(iphone.searchFade(0)).toBeNull();
   });
 });

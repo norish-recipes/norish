@@ -18,6 +18,7 @@ import { SearchFailed, SearchNoResults, SearchOffline } from "../components/no-r
 import { ChipRow, RecipeCount } from "../components/results-chrome";
 import { ScopeRow } from "../components/scope-row";
 import { TypingSuggestions } from "../components/typing-suggestions";
+import { useKeyboardHeight } from "../hooks/use-keyboard-height";
 import { useNarrowTo } from "../hooks/use-narrow-to";
 import { useSearchField } from "../hooks/use-search-field";
 import { useSearchFilters } from "../hooks/use-search-filters";
@@ -34,7 +35,8 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
   const [barRef, field] = useSearchField();
   const scroll = useTabScroll();
   // On the Duo the scope shows before typing too, and the count sits beside the sort chip.
-  const { searchFieldFloats } = useWindowLayout();
+  const { searchFieldFloats, searchListEnd } = useWindowLayout();
+  const bottomInset = searchListEnd(useKeyboardHeight()) ?? undefined;
   const confirmed = useSearchConfirmed();
   const filters = useSearchFilters();
   const chips = filterChips(filters);
@@ -113,6 +115,7 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
               {searchFieldFloats ? null : count}
             </View>
           }
+          bottomInset={bottomInset}
           isFetchingNextPage={list.isFetchingNextPage}
           isLoading={loading}
           matches={{ byId: list.matches, search: filters.rawInput.trim() }}
@@ -124,6 +127,7 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
         />
       ) : view === "typing" ? (
         <TypingSuggestions
+          bottomInset={bottomInset}
           loading={typing.loading}
           narrowRows={typing.narrowRows}
           recipes={typing.recipes}
@@ -136,6 +140,7 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
         />
       ) : (
         <Discover
+          bottomInset={bottomInset}
           focused={field.focused}
           scroll={scroll}
           onEdit={field.edit}

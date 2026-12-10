@@ -45,6 +45,7 @@ export function LibraryCards<Row>({
   fadeHeight,
   insets,
   scroll,
+  bottomInset,
   testID,
   variant: forced,
 }: {
@@ -63,6 +64,8 @@ export function LibraryCards<Row>({
   fadeHeight: FadeHeight;
   insets?: "automatic" | "never";
   scroll: TabScroll;
+  /** Where the list ends, up from the bottom, in place of the tab bar's. */
+  bottomInset?: number;
   testID?: string;
   /** Draws the cards in this view instead of the reader's Library view. */
   variant?: RecipeViewMode;
@@ -88,6 +91,7 @@ export function LibraryCards<Row>({
           empty
         )
       }
+      bottomInset={bottomInset}
       fadeHeight={fadeHeight}
       header={header}
       insets={insets}

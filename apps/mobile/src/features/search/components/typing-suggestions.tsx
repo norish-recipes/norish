@@ -178,6 +178,7 @@ function NarrowRowView({
 /** The typing state: the "Search for" row, the top recipes, and what to narrow to. Rows come with the
  * suggestions; until then the first row shows at once and skeletons stand for the rest. */
 export function TypingSuggestions({
+  bottomInset,
   text,
   loading,
   recipes,
@@ -188,6 +189,8 @@ export function TypingSuggestions({
   onFill,
   onNarrow,
 }: {
+  /** Where the rows end above a floating field and its chips; else their own end. */
+  bottomInset?: number;
   text: string;
   loading: boolean;
   recipes: RecipeDashboardDTO[];
@@ -211,7 +214,8 @@ export function TypingSuggestions({
 
   return (
     <SearchScroll
-      contentContainerClassName="gap-4.5 px-5 pt-5 pb-96"
+      bottomInset={bottomInset}
+      contentContainerClassName="gap-4.5 px-5 pt-5"
       scroll={scroll}
       testID="search-typing"
     >

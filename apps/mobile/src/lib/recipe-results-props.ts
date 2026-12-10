@@ -18,5 +18,7 @@ export type RecipeResultsProps = {
   onEndReached: () => void;
   noResults: ReactElement;
   scroll: TabScroll;
+  /** Where the list ends, up from the bottom, in place of the tab bar's. */
+  bottomInset?: number;
   testID?: string;
 };

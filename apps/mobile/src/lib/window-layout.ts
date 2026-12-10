@@ -7,11 +7,18 @@ const FOLD_GUTTER = 40;
 // Where iOS puts the search tab's field on the Duo, measured: its distance from the screen's sides,
 // up from the bottom with the keyboard down, and over the keyboard with it up.
 const FIELD = { height: 48, closedRest: 28, closed: 24, unfolded: 152, rest: 72, keyboardGap: 8 };
+// Over the keyboard it grows upward with the text size, 20 pt per unit of font scale over 8 (48, 51, 61,
+// 79 at Large, AX Large, XL, XXXL); at rest it does not. Measured: JS cannot read the native field's frame.
+const FIELD_GROWTH = { perScale: 20, base: 8 };
 /** The glass Close beside a floating field, with the gap before it. */
 const FIELD_CLOSE = 56;
+/** The scope chips over that field: a chip's height, the gap under them and the row's padding. */
+const SCOPE = { chip: 36, gap: 8, padding: 6 };
+/** How far the fade rises above the chips, where a Search list's last row ends clear of it. */
+const ABOVE_CHIPS = 32;
 
 /** The window rules, here only. The Duo's side bar is iOS's right safe-area inset (84 pt). */
-export function windowLayout(width: number, height: number, sideBar: number) {
+export function windowLayout(width: number, height: number, sideBar: number, fontScale = 1) {
   // The Duo open in landscape, split down the middle at `fold`.
   const unfolded = width > height && height >= 600;
   const rightColumn = width / 2 + FOLD_GUTTER / 2;
@@ -21,6 +28,34 @@ export function windowLayout(width: number, height: number, sideBar: number) {
     right: { left: rightColumn, width: width - sideBar - rightColumn },
   };
 
+  const fieldHeight = Math.max(FIELD.height, FIELD_GROWTH.perScale * fontScale + FIELD_GROWTH.base);
+  const searchField = (keyboard: number) => {
+    if (sideBar === 0) return null;
+    if (keyboard === 0) {
+      const left = unfolded ? rightColumn : FIELD.closedRest;
+
+      return { left, width: width - sideBar - left, top: FIELD.rest };
+    }
+    const left = unfolded ? FIELD.unfolded : FIELD.closed;
+    const top = keyboard + fieldHeight + FIELD.keyboardGap;
+
+    return { left, width: width - 2 * left - FIELD_CLOSE, top };
+  };
+  // The chips' row, padding included, `bottom` and `top` up from the screen's bottom.
+  const searchScope = (keyboard: number) => {
+    const field = searchField(keyboard);
+
+    if (!field) return null;
+    const bottom = field.top + SCOPE.gap - SCOPE.padding;
+
+    return {
+      left: field.left,
+      width: field.width,
+      bottom,
+      top: bottom + SCOPE.chip + 2 * SCOPE.padding,
+    };
+  };
+
   return {
     width,
     sideBar,
@@ -28,18 +63,29 @@ export function windowLayout(width: number, height: number, sideBar: number) {
     fold: width / 2,
     columns,
     /** The search tab's field where there is a side bar, `top` up from the bottom; else null. */
-    searchField(keyboard: number) {
-      if (sideBar === 0) return null;
-      if (keyboard === 0) {
-        const left = unfolded ? rightColumn : FIELD.closedRest;
+    searchField,
+    searchScope,
+    /** A Search list's end padding, so its last row clears the chips; else null. iOS's safe area
+     * already insets the list by the resting field, so that part is left out. */
+    searchListEnd: (keyboard: number) => {
+      const scope = searchScope(keyboard);
+      const rest = searchField(0);
 
-        return { left, width: width - sideBar - left, top: FIELD.rest };
-      }
-      const left = unfolded ? FIELD.unfolded : FIELD.closed;
-      const top = keyboard + FIELD.height + FIELD.keyboardGap;
-
-      return { left, width: width - 2 * left - FIELD_CLOSE, top };
+      return scope && rest && scope.top + ABOVE_CHIPS - rest.top;
     },
+    /** The page colour behind the chips and field, rising `fade` above them; else null. */
+    searchFade: (keyboard: number) => {
+      const scope = searchScope(keyboard);
+
+      return (
+        scope && {
+          height: scope.top + ABOVE_CHIPS,
+          solidFraction: scope.top / (scope.top + ABOVE_CHIPS),
+        }
+      );
+    },
+    /** Search's field floats beside a side bar: its scope stays up, Categories lead, the count sits inline. */
+    searchFieldFloats: sideBar > 0,
     /** How far a page with 20 pt sides reaches right, so unfolded it ends at the side bar. */
     endBleed: unfolded ? 20 : 0,
     /** What a sheet keeps clear: unfolded it floats centred, short of the side bar. */
@@ -51,15 +97,13 @@ export function windowLayout(width: number, height: number, sideBar: number) {
     barHeight: sideBar > 0 ? 82 : width >= 600 && height > width ? 0 : 54,
     /** The page action and the timer are bar items iOS places; elsewhere the tab bar's accessory. */
     barItems: sideBar > 0,
-    /** Search's field floats beside a side bar: its scope stays up, Categories lead, the count sits inline. */
-    searchFieldFloats: sideBar > 0,
   };
 }
 
 export function useWindowLayout() {
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
 
-  return windowLayout(width, height, useSideBar());
+  return windowLayout(width, height, useSideBar(), fontScale);
 }
 
 /** What content keeps clear on the right; 0 on every other iPhone. */
