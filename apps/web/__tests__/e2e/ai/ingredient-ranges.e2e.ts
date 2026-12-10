@@ -30,6 +30,9 @@ const PASTE = [
 
 let recipeId: string;
 
+const UNIT = '[data-slot="ingredient-unit"]';
+const SIZE = '[data-slot="ingredient-size"]';
+
 /** The recipe page's line naming `name`. */
 function lineOf(page: Page, name: string): Locator {
   return page.getByRole("listitem").filter({ hasText: name, visible: true }).first();
@@ -292,7 +295,9 @@ test("the recipe page and a public share draw a size like a unit, in English and
 
   expect(html).toMatch(/text-accent">large</);
 
-  // The size and the unit carry the same unit style; the rest of the name does not.
+  // A line's unit and its size word, in reading order.
+  const unitAndSize = `${UNIT}:not(:empty), ${SIZE}`;
+
   for (const [reader, open] of [
     [page, (recipe: typeof counted) => page.goto(`/recipes/${recipe.id}`)],
     [shared, (recipe: typeof counted) => shared.goto(recipe.url)],
@@ -303,22 +308,31 @@ test("the recipe page and a public share draw a size like a unit, in English and
       ["Eier", "große"],
       ["olive oil", "tbsp|tablespoon"],
     ] as const) {
-      await expect(lineOf(reader, line).locator("span.text-accent.font-bold")).toHaveText(
+      await expect(lineOf(reader, line).locator(unitAndSize)).toHaveText(
         new RegExp(`^(${styled})$`)
       );
     }
 
-    await expect(lineOf(reader, "Eier").getByText("Eier", { exact: true })).not.toHaveClass(
-      /text-accent/
+    const colourOf = (word: Locator) => word.evaluate((node) => getComputedStyle(node).color);
+    const accent = await colourOf(lineOf(reader, "eggs").locator(SIZE));
+
+    // A unit takes the size's colour; the rest of the name does not.
+    await expect(
+      lineOf(reader, "olive oil")
+        .locator(UNIT)
+        .getByText(/^(tbsp|tablespoon)$/)
+    ).toHaveCSS("color", accent);
+    expect(await colourOf(lineOf(reader, "Eier").getByText("Eier", { exact: true }))).not.toBe(
+      accent
     );
 
     await open(other);
     // The row reads amount, unit, then name.
-    await expect(lineOf(reader, "shrimp").locator("span.text-accent.font-bold")).toHaveText([
+    await expect(lineOf(reader, "shrimp").locator(unitAndSize)).toHaveText([
       /^(cup|cups)$/,
       "large",
     ]);
-    await expect(lineOf(reader, "pears").locator("span.text-accent.font-bold")).toHaveText("large");
+    await expect(lineOf(reader, "pears").locator(unitAndSize)).toHaveText("large");
   }
 
   await visitor.close();

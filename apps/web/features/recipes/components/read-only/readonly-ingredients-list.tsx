@@ -231,10 +231,18 @@ function IngredientLine({
           }`}
         >
           <span className={done ? "line-through" : undefined}>
-            {size && !size.joined && <span className={unitClass}>{size.size}</span>}
+            {size && !size.joined && (
+              <span data-slot="ingredient-size" className={unitClass}>
+                {size.size}
+              </span>
+            )}
             {size && !size.joined && " "}
             <span>
-              {size?.joined && <span className={unitClass}>{size.size}</span>}
+              {size?.joined && (
+                <span data-slot="ingredient-size" className={unitClass}>
+                  {size.size}
+                </span>
+              )}
               <SmartMarkdownRenderer disableLinks={done} text={name} />
             </span>
           </span>
