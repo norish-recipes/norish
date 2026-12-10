@@ -19,7 +19,7 @@ describe("dayPages", () => {
   it("opens today at the top left, filling left then right in date order", () => {
     // One row per empty day, so row indexes are day indexes.
     expect(pages.map((p) => [keys(p.start, p.split), keys(p.split, p.end)])).toEqual([
-      [[], ["07", "08", "09"]],
+      [["07", "08", "09"], []],
       [
         ["10", "11", "12"],
         ["13", "14", "15"],

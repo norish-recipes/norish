@@ -43,7 +43,7 @@ function fits(cards: readonly DayCard[], height: number) {
 }
 
 /** The days as pages of two columns, in date order. `anchor` (today) opens a page, so pages before it
- * fill backwards from it and a grown past never moves the days from it on. */
+ * take their days backwards from it and a grown past never moves the days from it on. */
 export function dayPages(
   rows: readonly TimelineRow[],
   anchor: string,
@@ -69,10 +69,12 @@ export function dayPages(
   for (let before = cards.slice(0, from); before.length > 0;) {
     const backwards = before.toReversed();
     const right = fits(backwards, height);
-    const left = fits(backwards.slice(right), height);
+    const page = before.slice(-right - fits(backwards.slice(right), height));
+    // Filled left first, as every page.
+    const left = page.slice(0, fits(page, height));
 
-    past.unshift([before.slice(-right - left, -right), before.slice(-right)]);
-    before = before.slice(0, -right - left);
+    past.unshift([left, page.slice(left.length)]);
+    before = before.slice(0, -page.length);
   }
   let offset = 0;
 
