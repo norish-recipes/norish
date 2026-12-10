@@ -215,17 +215,16 @@ export { useRecipeEditorForm } from "./use-recipe-editor-form";
 export {
   collapsedStepIngredients,
   fittedNameCount,
-  labelMargins,
   nameAndNote,
   nutritionBarSegments,
   nutritionDetails,
   nutritionShown,
   nutritionValues,
   recipeTimes,
-  segmentStarts,
   stepIngredientItems,
   type NutritionBarSegment,
   type NutritionDetailRow,
   type NutritionFigures,
   type TimePart,
 } from "./section-display";
+export { labelMargins, segmentStarts } from "./split-bar";
