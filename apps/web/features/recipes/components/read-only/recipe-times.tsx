@@ -3,7 +3,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { TimePart } from "@norish/shared-react/recipes";
 import { formatMinutesHM } from "@norish/shared/lib/helpers";
 
-import { SplitBar } from "./split-bar";
+import { EndSplitBar } from "./split-bar";
 
 const COLORS: Record<TimePart["kind"], string> = {
   prep: "bg-warning",
@@ -20,8 +20,7 @@ export default function RecipeTimes({ parts: segments }: { parts: TimePart[] }) 
   if (segments.length === 0) return null;
 
   return (
-    <SplitBar
-      labels="ends"
+    <EndSplitBar
       label={format.list(
         segments.map(({ kind, minutes }) => `${t(kind)} ${formatMinutesHM(minutes)}`),
         { type: "conjunction" }
@@ -33,6 +32,8 @@ export default function RecipeTimes({ parts: segments }: { parts: TimePart[] }) 
         name: t(kind),
         value: formatMinutesHM(minutes),
         testId: `recipe-times-${kind}`,
+        // A cook time stays at the right end even with no prep beside it.
+        atEnd: kind === "cook",
       }))}
     />
   );
