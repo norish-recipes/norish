@@ -15,6 +15,10 @@ const scroll = vi.hoisted(() => {
   };
 });
 
+const windowed = vi.hoisted(() => ({ unfolded: false }));
+
+vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => windowed }));
+
 vi.mock("@/components/side-bar-items", () => ({ PageActionBarItem: () => null }));
 vi.mock("react-native", async () => {
   const { createElement } = await import("react");
@@ -59,8 +63,15 @@ vi.mock("../hooks/use-pantry-screen", async () => {
 });
 // A tap folds the Markt Store.
 vi.mock("../components/grocery-list-section", () => ({
-  GroceryListSection: ({ state }: { state: GroceryListState }) => (
+  GroceryListSection: ({
+    state,
+    headerItems,
+  }: {
+    state: GroceryListState;
+    headerItems?: unknown[];
+  }) => (
     <p
+      data-header-items={headerItems?.length ?? 0}
       data-collapsed={[...state.collapsed].join()}
       data-testid="list-section"
       onClick={() => state.setCollapsed(new Set(["markt"]))}
@@ -82,6 +93,7 @@ vi.mock("../components/pantry-section", () => ({
   ),
 }));
 vi.mock("../components/list-switch", () => ({
+  listSwitchItem: () => ({ type: "custom" }),
   ListSwitch: ({ section, onChange }: { section: string; onChange: (to: string) => void }) => (
     <button
       data-section={section}
@@ -96,8 +108,17 @@ const { showGroceriesSection } = await import("@/lib/groceries-section");
 
 describe("the Groceries page", () => {
   beforeEach(() => {
+    windowed.unfolded = false;
     act(() => showGroceriesSection("list"));
     scroll.offset.set(0);
+  });
+
+  it("moves the switch into the bar on an unfolded Duo", () => {
+    windowed.unfolded = true;
+    render(<GroceriesScreen />);
+
+    expect(screen.queryByTestId("switch")).toBeNull();
+    expect(screen.getByTestId("list-section").getAttribute("data-header-items")).toBe("1");
   });
 
   it("mounts only the shown section, the switch swapping one for the other", () => {

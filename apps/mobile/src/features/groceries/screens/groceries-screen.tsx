@@ -1,3 +1,4 @@
+import type { GroceriesSection } from "@/lib/groceries-section";
 import React, { useLayoutEffect } from "react";
 import { View } from "react-native";
 import Animated, {
@@ -11,9 +12,10 @@ import { PageActionBarItem } from "@/components/side-bar-items";
 import { showGroceriesSection, useGroceriesSection } from "@/lib/groceries-section";
 import { sprung } from "@/lib/motion/spring";
 import { useTabScroll } from "@/lib/use-tab-scroll";
+import { useWindowLayout } from "@/lib/window-layout";
 
 import { GroceryListSection } from "../components/grocery-list-section";
-import { ListSwitch } from "../components/list-switch";
+import { ListSwitch, listSwitchItem } from "../components/list-switch";
 import { PantrySection } from "../components/pantry-section";
 import { useGroceryListState } from "../hooks/use-grocery-list-state";
 import { usePantryScreen } from "../hooks/use-pantry-screen";
@@ -32,6 +34,13 @@ export function GroceriesScreen() {
   const scroll = useTabScroll();
   const listState = useGroceryListState();
   const pantry = usePantryScreen();
+  const { unfolded } = useWindowLayout();
+  const show = (next: GroceriesSection) => {
+    scroll.offset.set(0);
+    showGroceriesSection(next);
+  };
+  // Unfolded the switch sits in the bar, top right; elsewhere over the lists.
+  const switchItems = unfolded ? [listSwitchItem(section, show)] : [];
 
   // The new list opens at its top, so the switch riding the scroll starts there too: a tap resets it
   // before the switch, a link before the frame that shows the new section.
@@ -44,15 +53,14 @@ export function GroceriesScreen() {
       {/* One toolbar for both sections: a leaving section's own would clear the new one's. */}
       <PageActionBarItem />
       {/* First in the tree; its z-index draws it over the lists. */}
-      <ListSwitch
-        offset={scroll.offset}
-        section={section}
-        top={scroll.barBottom}
-        onChange={(next) => {
-          scroll.offset.set(0);
-          showGroceriesSection(next);
-        }}
-      />
+      {unfolded ? null : (
+        <ListSwitch
+          offset={scroll.offset}
+          section={section}
+          top={scroll.barBottom}
+          onChange={show}
+        />
+      )}
       {/* The page's first frame shows its list in place; only a switch slides. */}
       <LayoutAnimationConfig skipEntering>
         {section === "list" ? (
@@ -66,7 +74,7 @@ export function GroceriesScreen() {
                 view's subtree to skip its rows' own exits. */}
             <LayoutAnimationConfig skipExiting>
               <View collapsable={false} className="flex-1">
-                <GroceryListSection scroll={scroll} state={listState} />
+                <GroceryListSection headerItems={switchItems} scroll={scroll} state={listState} />
               </View>
             </LayoutAnimationConfig>
           </Animated.View>
@@ -79,7 +87,7 @@ export function GroceriesScreen() {
           >
             <LayoutAnimationConfig skipExiting>
               <View collapsable={false} className="flex-1">
-                <PantrySection pantry={pantry} scroll={scroll} />
+                <PantrySection headerItems={switchItems} pantry={pantry} scroll={scroll} />
               </View>
             </LayoutAnimationConfig>
           </Animated.View>

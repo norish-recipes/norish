@@ -9,6 +9,8 @@ const read = vi.hoisted(() => ({
   stores: { isLoading: false, isSuccess: true, isRead: true, stores: [] as unknown[] },
 }));
 
+vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ unfolded: false }) }));
+
 vi.mock("react-native", async () => {
   const { createElement } = await import("react");
 
@@ -69,6 +71,8 @@ const state = {
   setCollapsed: vi.fn(),
   openGroups: new Set<string>(),
   setOpenGroups: vi.fn(),
+  placement: new Map(),
+  setPlacement: vi.fn(),
 };
 
 describe("the Groceries list's first frame", () => {

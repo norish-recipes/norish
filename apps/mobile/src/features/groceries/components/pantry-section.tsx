@@ -1,3 +1,4 @@
+import type { HeaderItem } from "@/lib/header-item";
 import type { TabScroll } from "@/lib/use-tab-scroll";
 import React from "react";
 import { Text, View } from "react-native";
@@ -18,7 +19,15 @@ import { PantryRowView, PantrySkeleton } from "./pantry-rows";
 
 /** The Groceries page's Pantry: the foods the household keeps, narrowed by its field, which only
  * filters; its title fills the bar, riding the list's scroll. The page keeps its `pantry` state. */
-export function PantrySection({ scroll, pantry }: { scroll: TabScroll; pantry: PantryScreen }) {
+export function PantrySection({
+  scroll,
+  pantry,
+  headerItems,
+}: {
+  scroll: TabScroll;
+  pantry: PantryScreen;
+  headerItems?: HeaderItem[];
+}) {
   const intl = useIntl();
   const { rows, actions, field, isRead, isUnavailable } = pantry;
   const homeIndicator = useHomeIndicator();
@@ -43,6 +52,7 @@ export function PantrySection({ scroll, pantry }: { scroll: TabScroll; pantry: P
       <View className="bg-background flex-1" testID="pantry-screen">
         <TabRootHeader
           action={false}
+          items={headerItems}
           offset={scroll.offset}
           title={intl.formatMessage({ id: "groceries.page.pantry" })}
         />

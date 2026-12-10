@@ -14,6 +14,8 @@ import { useTabScroll } from "../../../../__tests__/mocks/use-tab-scroll";
 const sent = vi.hoisted(() => vi.fn((_path: string, _input: unknown) => new Promise(() => {})));
 const view = vi.hoisted(() => ({ mode: "store" }));
 
+vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ unfolded: false }) }));
+
 vi.mock("@/components/side-bar-items", () => ({
   PageActionBarItem: () => null,
   useTimerBarItems: () => [],
@@ -226,6 +228,8 @@ const state = {
   setCollapsed: vi.fn(),
   openGroups: new Set<string>(),
   setOpenGroups: vi.fn(),
+  placement: new Map(),
+  setPlacement: vi.fn(),
 };
 const scroll = useTabScroll();
 
