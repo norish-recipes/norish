@@ -245,7 +245,7 @@ function StepIngredientsLineContent({
     ) : null;
 
   return (
-    <div className="@container text-sm" data-slot="step-ingredients" data-testid="step-ingredients">
+    <div className="@container text-sm" data-slot="step-ingredients">
       <button
         aria-expanded={open}
         className="text-muted hover:text-foreground focus-visible:ring-focus flex min-h-8 max-w-full items-center gap-2 rounded-sm text-start transition-colors focus-visible:ring-2 focus-visible:outline-none"

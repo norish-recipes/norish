@@ -45,7 +45,7 @@ function openedLines(): string[] {
   return screen
     .getAllByRole("listitem")
     .flatMap((item) =>
-      item.closest("[data-testid='step-ingredients']") ? [item.textContent ?? ""] : []
+      item.closest("[data-slot='step-ingredients']") ? [item.textContent ?? ""] : []
     );
 }
 
@@ -130,7 +130,9 @@ describe("Step Ingredients under steps", () => {
       />
     );
 
-    expect(screen.getByTestId("step-ingredients")).toHaveTextContent("40 ml water");
+    expect(document.querySelector('[data-slot="step-ingredients"]')).toHaveTextContent(
+      "40 ml water"
+    );
   });
 
   it("names as many as fit whole, says how many more, and opens to every line", () => {
