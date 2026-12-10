@@ -184,8 +184,9 @@ function CookMode() {
             )}
           </View>
         </GestureDetector>
-        <FadeEdge color={page} edge="top" height={170} solidFraction={0.7} />
-        <FadeEdge color={page} edge="bottom" height={250} solidFraction={0.52} />
+        {/* The fades end where the step column starts, so a step drawn whole is never washed out. */}
+        <FadeEdge color={page} edge="top" height={COLUMN_TOP} solidFraction={0.85} />
+        <FadeEdge color={page} edge="bottom" height={COLUMN_BOTTOM} solidFraction={0.68} />
         <View className="absolute top-0 right-0 left-0">
           <CookHeader onClose={() => router.back()} />
         </View>
