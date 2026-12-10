@@ -40,6 +40,37 @@ const recipe = (name: string, steps: number) => ({
   videos: [],
 });
 
+const LINKED = [
+  "boneless chicken thighs",
+  "toasted sesame oil",
+  "less sodium soy sauce",
+  "rice wine vinegar",
+  "spring onions",
+  "fresh ginger root",
+  "garlic cloves",
+  "cooked jasmine rice",
+];
+
+/** One step linked to more lines than its closed line can name. */
+const linked = {
+  ...recipe("Linked Stew", 1),
+  recipeIngredients: LINKED.map((ingredientName, order) => ({
+    ingredientName,
+    ingredientId: null,
+    amount: 1,
+    unit: "tbsp",
+    order,
+  })),
+  steps: [
+    {
+      step: "Combine everything.",
+      order: 0,
+      systemUsed: "metric",
+      stepIngredients: LINKED.map((_, order) => ({ ingredientOrder: order, share: 1, order })),
+    },
+  ],
+};
+
 let stack: AIE2EStack;
 let recipeId: string;
 let stepless: string;
@@ -126,7 +157,7 @@ test("on a desktop the ingredients stay in view while the steps scroll", async (
   await expect(tab(page, "Ingredients")).toHaveCount(0);
   await expect(card).toBeVisible();
 
-  await page.getByText("round 9.").filter({ visible: true }).first().scrollIntoViewIfNeeded();
+  await page.getByText("round 6.").filter({ visible: true }).first().scrollIntoViewIfNeeded();
   await page.mouse.wheel(0, 300);
 
   await expect.poll(async () => Math.round((await card.boundingBox())!.y)).toBe(96);
@@ -168,4 +199,49 @@ test("a shared link takes the tabs, without a rating or cookbooks", async ({ bro
   } finally {
     await context.close();
   }
+});
+
+test("the rating under the title rates", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto(`/recipes/${recipeId}`);
+
+  const rating = page.getByTestId("recipe-rating").filter({ visible: true });
+  const star = rating.getByRole("button", { name: "Rate 4 out of 5" });
+  const summary = rating.locator('[data-slot="rating-summary"]');
+
+  await expect(summary).toHaveCount(0);
+  await star.click();
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  await expect(summary).toHaveText("4 · 1 rating");
+
+  await page.reload();
+  await expect(summary).toHaveText("4 · 1 rating");
+});
+
+test("a step's line names what fits whole, and follows a resize", async ({ page }) => {
+  const id = await callTrpc<string>(stack.baseURL, stack.ownerCookies, "recipes.create", linked);
+
+  await waitForRecipe(
+    stack.baseURL,
+    stack.ownerCookies,
+    id,
+    (stored) => stored.recipeIngredients.length === LINKED.length
+  );
+  await page.setViewportSize(PHONE);
+  await page.goto(`/recipes/${id}`);
+  await tab(page, "Steps").click();
+
+  const line = page.locator('[data-slot="step-ingredients"]').filter({ visible: true });
+  const names = line.locator('[data-slot="step-ingredient-names"]');
+  const more = line.locator('[data-slot="step-ingredients-more"]');
+  const hidden = () => more.textContent().then((text) => Number(text?.slice(1)));
+  const truncated = () => names.evaluate((node) => node.scrollWidth > node.clientWidth);
+
+  await expect(more).toBeVisible();
+  expect(await truncated()).toBe(false);
+  const onPhone = await hidden();
+
+  await page.setViewportSize({ width: 740, height: 844 });
+  await expect.poll(hidden).toBeLessThan(onPhone);
+  expect(await truncated()).toBe(false);
 });
