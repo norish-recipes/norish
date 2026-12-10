@@ -28,7 +28,9 @@ vi.mock("@/lib/home-indicator", () => ({ homeIndicator: 0 }));
 vi.mock("@/lib/i18n/use-text", () => ({ useText: () => (id: string) => id }));
 vi.mock("@/lib/tab-bar-placement", () => ({ tabListBottomInset: () => 0 }));
 vi.mock("@norish/shared-react/reader", async (importOriginal) => ({
-  recipeTabs: (await importOriginal<typeof import("@norish/shared-react/reader")>()).recipeTabs,
+  useRecipeTabs: (
+    await importOriginal<typeof import("@norish/shared-react/reader")>()
+  ).recipeTabs.bind(null, []),
   useDevicePreference: (key: string) => [key === "hiddenItems" ? [] : "theme"],
   useHiddenItemVisibility: () => ({ showFavorites: true, showRatings: true }),
   useRights: () => ({ of: () => ({ canUse: true, sharedFrom: null }) }),

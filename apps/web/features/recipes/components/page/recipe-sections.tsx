@@ -6,7 +6,7 @@ import SourceCard from "@/features/recipes/components/read-only/source-card";
 
 import type { RecipeSection as RecipeSectionName, RecipeTab } from "@norish/shared-react/reader";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
-import { recipeTabs, useDevicePreference, useRights } from "@norish/shared-react/reader";
+import { useRecipeTabs, useRights } from "@norish/shared-react/reader";
 import { useLoadedPageRecipe, usePageSectionContent } from "@norish/shared-react/recipes";
 
 import AddToGroceries from "./add-to-groceries-button";
@@ -22,9 +22,7 @@ import SystemConvertMenu from "./system-convert-menu";
 
 /** The tabs of the app's page: what the reader hid and what has nothing to show draws none. */
 export function usePageRecipeTabs(): RecipeTab[] {
-  const [hiddenItems] = useDevicePreference("hiddenItems");
-
-  return recipeTabs(hiddenItems, { content: usePageSectionContent() });
+  return useRecipeTabs({ content: usePageSectionContent() });
 }
 
 /** The app's page draws its sections here; one with nothing to show renders null, so it leaves no

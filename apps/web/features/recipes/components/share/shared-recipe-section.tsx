@@ -8,7 +8,7 @@ import { useSharedRecipe } from "@/features/recipes/lib/share-page-store";
 
 import type { RecipeSection as RecipeSectionName, RecipeTab } from "@norish/shared-react/reader";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
-import { recipeTabs, useDevicePreference } from "@norish/shared-react/reader";
+import { useRecipeTabs } from "@norish/shared-react/reader";
 import { hasSource, nutritionValues } from "@norish/shared-react/recipes";
 
 import { ShareRecipeControls } from "./share-recipe-controls";
@@ -18,9 +18,7 @@ import { ShareRecipeSteps } from "./share-recipe-steps";
 /** The tabs of a shared recipe. A link carries no cookbooks or provenance. */
 export function useSharedRecipeTabs(): RecipeTab[] {
   const recipe = useSharedRecipe();
-  const [hiddenItems] = useDevicePreference("hiddenItems");
-
-  return recipeTabs(hiddenItems, {
+  return useRecipeTabs({
     shared: true,
     content: {
       ingredients: recipe.recipeIngredients.length > 0,
