@@ -215,7 +215,6 @@ function CookMode() {
 
   return (
     <TintContext value={tint}>
-      {/* Ticket 06 points the timer at cook mode's own list; until then it opens the timer pill. */}
       <CookSideBar onTimers={() => setTimersOpen(true)} />
       <View className="flex-1" style={{ backgroundColor: page }} testID="cook-mode">
         <View className="flex-1" style={{ marginRight: sideBar }}>
@@ -270,19 +269,19 @@ function CookMode() {
   );
 }
 
+/** The recipe's route in the Recipes stack, seen from a screen of cook mode's own stack. */
+const useRecipeRoute = () => useNavigation().getParent()?.getParent();
+
 /** Turns off the Recipes stack's full-screen back swipe while open: it would pop the recipe route
  * under deep-linked cook mode before the screen's own fling. */
 function useNoHostBackSwipe() {
-  const navigation = useNavigation();
+  const host = useRecipeRoute();
 
   useEffect(() => {
-    // Cook mode's own stack, then the recipe's route in the Recipes stack.
-    const host = navigation.getParent()?.getParent();
-
     host?.setOptions({ gestureEnabled: false });
 
     return () => host?.setOptions({ gestureEnabled: true });
-  }, [navigation]);
+  }, [host]);
 }
 
 /** Cook mode once its recipe loads; until then, or when it is gone, a close so a notification tap never strands. */
