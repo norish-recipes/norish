@@ -40,6 +40,11 @@ vi.mock("@/lib/calendar-widgets", () => ({ clearCalendarWidgets: async () => {} 
 vi.mock("@/lib/trpc/trpc-provider", () => ({ closeMobileTrpcConnections: vi.fn() }));
 vi.mock("@/lib/auth/auth-client", () => ({ resetAuthClientStorage: vi.fn() }));
 
+// Loaded before any test: transforming this graph under a busy run can outlast a test's timeout.
+const { useTimerNotificationTaps } = await import("../hooks/use-recipe-timers");
+const { useTimerStore } = await import("@norish/shared-react/recipes/timers");
+const { endSession } = await import("@/lib/auth/end-session");
+
 const response = (identifier: string, data: Record<string, unknown>, action = "default") => ({
   actionIdentifier: action,
   notification: { request: { identifier, content: { data } } },
@@ -58,8 +63,6 @@ describe("useTimerNotificationTaps", () => {
   });
 
   it("opens cook mode on the timer's step from a cold start, once though the launch tap is replayed", async () => {
-    const { useTimerNotificationTaps } = await import("../hooks/use-recipe-timers");
-
     launch = response("timer:r-s2-0@1", { recipeId: "r", step: 2 });
     renderHook(() => useTimerNotificationTaps());
     listener?.(launch);
@@ -69,8 +72,6 @@ describe("useTimerNotificationTaps", () => {
   });
 
   it("opens on a tap while running and ignores other notifications and actions", async () => {
-    const { useTimerNotificationTaps } = await import("../hooks/use-recipe-timers");
-
     renderHook(() => useTimerNotificationTaps());
     listener?.(response("other", { kind: "something-else" }));
     listener?.(response("timer:r-s0-0@2", { recipeId: "r", step: 0 }, "dismiss"));
@@ -81,10 +82,6 @@ describe("useTimerNotificationTaps", () => {
   });
 
   it("forgets the device's timers at Sign-out, so a tap from before it is not replayed at the next sign-in", async () => {
-    const { useTimerNotificationTaps } = await import("../hooks/use-recipe-timers");
-    const { useTimerStore } = await import("@norish/shared-react/recipes/timers");
-    const { endSession } = await import("@/lib/auth/end-session");
-
     useTimerStore
       .getState()
       .addTimer({ id: "r-s0-0", recipeId: "r", label: "Step 1", durationMs: 60_000 });
