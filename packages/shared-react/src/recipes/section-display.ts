@@ -139,8 +139,8 @@ function noteComma(name: string): number {
 
     if ("([（".includes(char)) depth++;
     else if (")]）".includes(char)) depth = Math.max(0, depth - 1);
-    else if (depth === 0 && ",，".includes(char)) {
-      if (!/\d,\d/.test(name.slice(i - 1, i + 2))) return i;
+    else if (depth === 0 && ",，،".includes(char)) {
+      if (!/\d[,，]\d/.test(name.slice(i - 1, i + 2))) return i;
     }
   }
 

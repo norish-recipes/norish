@@ -96,6 +96,19 @@ describe("nameAndNote", () => {
     });
   });
 
+  it("splits at an Arabic comma like any other, under the same guard", () => {
+    expect(nameAndNote("الثوم، مفروم")).toEqual({ name: "الثوم", note: "مفروم" });
+    expect(nameAndNote("بصل، مقطع إلى شرائح")).toEqual({ name: "بصل، مقطع إلى شرائح", note: null });
+  });
+
+  it("keeps a full-width decimal comma whole", () => {
+    expect(nameAndNote("yoghurt 3，5% vet")).toEqual({ name: "yoghurt 3，5% vet", note: null });
+  });
+
+  it("does not split at the enumeration comma, which separates list items", () => {
+    expect(nameAndNote("塩、こしょう")).toEqual({ name: "塩、こしょう", note: null });
+  });
+
   it("splits at the first comma outside brackets", () => {
     expect(nameAndNote("garlic, minced")).toEqual({ name: "garlic", note: "minced" });
     expect(nameAndNote("Fresh parsley, chopped, for garnish")).toEqual({
