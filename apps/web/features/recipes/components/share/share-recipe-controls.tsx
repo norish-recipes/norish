@@ -6,7 +6,7 @@ import {
   useAmountDisplayOption,
 } from "@/features/recipes/components/page/ingredients-options-menu";
 import AmountDisplayToggle from "@/features/recipes/components/read-only/amount-display-toggle";
-import { WHEN_NARROW, WHEN_WIDE } from "@/features/recipes/components/read-only/section-frame";
+import { IngredientControls } from "@/features/recipes/components/read-only/section-frame";
 import {
   useSharePageStore,
   useShareServings,
@@ -16,10 +16,12 @@ import {
 import { ArrowsRightLeftIcon } from "@heroicons/react/20/solid";
 import { useTranslations } from "next-intl";
 
+import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
+
 import { ShareServingsControl } from "./share-servings-control";
 import { ShareSystemSwitcher } from "./share-system-switcher";
 
-export function ShareRecipeControls() {
+export function ShareRecipeControls({ kind }: { kind: DeviceKind }) {
   const servings = useShareServings();
   const system = useShareSystem();
   const systems = useShareSystems();
@@ -39,21 +41,18 @@ export function ShareRecipeControls() {
   ];
 
   return (
-    <>
-      <span className={WHEN_WIDE}>
-        <AmountDisplayToggle />
-      </span>
-      <ShareServingsControl servings={servings} onChange={setServings} />
-      <span className={WHEN_WIDE}>
+    <IngredientControls
+      amounts={<AmountDisplayToggle />}
+      kind={kind}
+      options={<IngredientOptionsButton items={options} />}
+      servings={<ShareServingsControl servings={servings} onChange={setServings} />}
+      system={
         <ShareSystemSwitcher
           activeSystem={system}
           availableSystems={systems}
           onChange={setSystem}
         />
-      </span>
-      <span className={WHEN_NARROW}>
-        <IngredientOptionsButton items={options} />
-      </span>
-    </>
+      }
+    />
   );
 }

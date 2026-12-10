@@ -3,10 +3,9 @@
 import { ActionButton } from "@/components/shared/action-button";
 import { RatingRow } from "@/features/recipes/components/read-only/rating-row";
 import {
+  IngredientControls,
   IngredientsCard,
   StepsCard,
-  WHEN_NARROW,
-  WHEN_WIDE,
 } from "@/features/recipes/components/read-only/section-frame";
 import { FireIcon } from "@heroicons/react/20/solid";
 import { AdjustmentsHorizontalIcon } from "@heroicons/react/24/outline";
@@ -119,25 +118,13 @@ export function SkeletonSection({
       return (
         <IngredientsCard
           controls={
-            desktop ? (
-              <>
-                <span className={WHEN_WIDE}>
-                  <Skeleton className="size-8 rounded-full" />
-                </span>
-                <Skeleton className="h-8 w-24 rounded-full" />
-                <span className={WHEN_WIDE}>
-                  <Skeleton className="h-8 w-14 rounded-full" />
-                </span>
-                <span className={WHEN_NARROW}>
-                  <OptionsPlaceholder />
-                </span>
-              </>
-            ) : (
-              <>
-                <Skeleton className="h-8 w-28 rounded-full" />
-                <OptionsPlaceholder />
-              </>
-            )
+            <IngredientControls
+              amounts={<Skeleton className="size-8 rounded-full" />}
+              kind={kind}
+              options={<OptionsPlaceholder />}
+              servings={<Skeleton className={`h-8 rounded-full ${desktop ? "w-24" : "w-28"}`} />}
+              system={<Skeleton className="h-8 w-14 rounded-full" />}
+            />
           }
           footer={inApp ? <AddToGroceriesPlaceholder /> : null}
           kind={kind}

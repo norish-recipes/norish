@@ -2,10 +2,9 @@
 
 import AmountDisplayToggle from "@/features/recipes/components/read-only/amount-display-toggle";
 import {
+  IngredientControls,
   IngredientsCard,
   StepsCard,
-  WHEN_NARROW,
-  WHEN_WIDE,
 } from "@/features/recipes/components/read-only/section-frame";
 import SourceCard from "@/features/recipes/components/read-only/source-card";
 
@@ -57,7 +56,6 @@ export function RecipeSection({ name, kind }: { name: RecipeSectionName; kind: D
 
 function PageIngredientsCard({ kind }: { kind: DeviceKind }) {
   const recipe = useLoadedPageRecipe();
-  const desktop = kind === "desktop";
 
   if (recipe.recipeIngredients.length === 0) return null;
 
@@ -65,27 +63,13 @@ function PageIngredientsCard({ kind }: { kind: DeviceKind }) {
     <IngredientsCard
       // The stepper scales what is under it and the options act on it, so both sit on the list.
       controls={
-        desktop ? (
-          <>
-            <span className={WHEN_WIDE}>
-              <AmountDisplayToggle />
-            </span>
-            {recipe.servings > 0 && <ServingsControl />}
-            {recipe.systemUsed && (
-              <span className={WHEN_WIDE}>
-                <SystemConvertMenu />
-              </span>
-            )}
-            <span className={WHEN_NARROW}>
-              <IngredientsOptionsMenu />
-            </span>
-          </>
-        ) : (
-          <>
-            {recipe.servings ? <ServingsControl /> : null}
-            <IngredientsOptionsMenu />
-          </>
-        )
+        <IngredientControls
+          amounts={<AmountDisplayToggle />}
+          kind={kind}
+          options={<IngredientsOptionsMenu />}
+          servings={recipe.servings > 0 ? <ServingsControl /> : null}
+          system={recipe.systemUsed ? <SystemConvertMenu /> : null}
+        />
       }
       footer={<AddToGroceries recipeId={recipe.id} />}
       kind={kind}

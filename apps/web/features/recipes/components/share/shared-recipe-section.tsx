@@ -50,7 +50,7 @@ function SharedIngredientsCard({ kind }: { kind: DeviceKind }) {
   if (recipe.recipeIngredients.length === 0) return null;
 
   return (
-    <IngredientsCard controls={<ShareRecipeControls />} kind={kind}>
+    <IngredientsCard controls={<ShareRecipeControls kind={kind} />} kind={kind}>
       <ShareRecipeIngredients />
     </IngredientsCard>
   );

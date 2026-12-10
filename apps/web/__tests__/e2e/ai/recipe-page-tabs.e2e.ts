@@ -228,6 +228,17 @@ test("a shared link takes the tabs, without a rating or cookbooks", async ({ bro
     await page.goto(url);
 
     await expect(tab(page, "Ingredients")).toHaveAttribute("aria-selected", "true");
+    // The app's phone controls, however wide the phone: a large one, or one on its side.
+    for (const width of [440, 740]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(
+        page.getByRole("button", { name: "Ingredient options" }).filter({ visible: true })
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Metric", exact: true }).filter({ visible: true })
+      ).toHaveCount(0);
+    }
+    await page.setViewportSize(PHONE);
     await tab(page, "Steps").click();
     await expect(heading(page, "Steps")).toBeVisible();
     await tab(page, "Info").click();
