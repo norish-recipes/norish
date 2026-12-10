@@ -76,6 +76,9 @@ function viewSwitch(side: "left" | "right", reduceMotion: boolean) {
   return { entering: sprung(FadeInRight.springify()), exiting: sprung(FadeOutRight.springify()) };
 }
 
+/** Where the header and the loading close button start; the floor is for the Duo's 0 pt top inset. */
+const headerTop = (inset: number) => Math.max(inset + 6, 20);
+
 function CookHeader({ onClose }: { onClose: () => void }) {
   const categoryLabel = useCategoryLabel();
   const recipe = useLoadedPageRecipe();
@@ -89,10 +92,7 @@ function CookHeader({ onClose }: { onClose: () => void }) {
     .join(" · ");
 
   return (
-    <View
-      className="flex-row items-center gap-3 pr-4 pl-5"
-      style={{ paddingTop: Math.max(top + 6, 20) }}
-    >
+    <View className="flex-row items-center gap-3 pr-4 pl-5" style={{ paddingTop: headerTop(top) }}>
       {image ? (
         <ServerImage className="bg-default size-[46px] rounded-[14px]" path={image} />
       ) : null}
@@ -275,7 +275,7 @@ export function CookModeScreen() {
           <RecipeNotFound />
         </View>
       ) : null}
-      <View className="absolute" style={{ top: top + 6, right: 16 + sideBar }}>
+      <View className="absolute" style={{ top: headerTop(top), right: 16 + sideBar }}>
         <GlassCloseButton testID="cook-close" onPress={() => router.back()} />
       </View>
     </View>
