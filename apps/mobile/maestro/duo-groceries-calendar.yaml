@@ -1,0 +1,57 @@
+# A grocery ticked and a recipe planned from a day's + on the closed iPhone Duo. Unfolded, where the
+# stores and days are in two columns, Maestro's taps miss.
+appId: dev.norish.app
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      RECIPES: '[{"name": "Duo Pasta", "key": "pasta", "ingredients": ["2 eggs", "100 g flour"]}]'
+- runFlow:
+    file: subflows/grocery.yaml
+    env:
+      GROCERIES: '[{"name": "Duo Milk"}, {"name": "Duo Bread"}]'
+- tapOn:
+    id: tab-groceries
+- extendedWaitUntil:
+    visible:
+      id: (group|grocery)-tick-.*
+      text: .*Duo Milk.*
+    timeout: 20000
+- tapOn:
+    id: (group|grocery)-tick-.*
+    text: .*Duo Milk.*
+- extendedWaitUntil:
+    visible:
+      id: done-heading-.*
+      text: 1 done.*
+    timeout: 20000
+- evalScript: ${output.milk = json(http.get(NORISH_PROXY_CONTROL_URL + '/grocery?done=true&name=Duo%20Milk').body)}
+- assertTrue: ${output.milk.done}
+- tapOn:
+    id: tab-calendar
+- evalScript: ${output.target = json(http.get(NORISH_PROXY_CONTROL_URL + '/day?offset=1').body).key}
+- scrollUntilVisible:
+    element:
+      id: calendar-add-${output.target}
+- tapOn:
+    id: calendar-add-${output.target}
+- extendedWaitUntil:
+    visible:
+      id: plan-recipe-${output.pasta}
+    timeout: 20000
+- tapOn:
+    id: plan-recipe-slot-Dinner
+- tapOn:
+    id: plan-recipe-${output.pasta}
+- extendedWaitUntil:
+    visible:
+      id: add-to-groceries-sheet
+    timeout: 20000
+- tapOn: Close
+- extendedWaitUntil:
+    visible:
+      id: calendar-item-.*
+      text: Duo Pasta.*
+    timeout: 20000
+- evalScript: ${output.planned = json(http.get(NORISH_PROXY_CONTROL_URL + '/planned?name=Duo%20Pasta&date=' + output.target + '&slot=Dinner').body)}
+- assertTrue: ${output.planned.date == output.target && output.planned.slot == 'Dinner'}
