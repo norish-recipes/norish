@@ -3,6 +3,8 @@ import { ReadonlyIngredientsList } from "@/features/recipes/components/read-only
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import "@testing-library/jest-dom";
+
 import { spellingRules } from "@norish/shared/lib/spelling-keys";
 
 const loaded = vi.hoisted(() => ({ rules: null as unknown }));
@@ -138,7 +140,7 @@ describe("ReadonlyIngredientsList notes", () => {
 });
 
 describe("ReadonlyIngredientsList columns", () => {
-  it("gives every row an amount and a unit cell on one shared grid, empty or not", () => {
+  it("gives every row an amount and a unit cell, empty or not", () => {
     loaded.rules = spellingRules(null);
     render(
       <ReadonlyIngredientsList
@@ -161,7 +163,16 @@ describe("ReadonlyIngredientsList columns", () => {
       ["2", ""],
       ["", ""],
     ]);
-    expect(screen.getByRole("list")).toHaveClass("grid");
-    for (const row of rows) expect(row).toHaveClass("grid-cols-subgrid");
+  });
+
+  it("caps the unit column, and lets a unit wider than that wrap between its words", () => {
+    loaded.rules = spellingRules(null);
+    render(<ReadonlyIngredientsList ingredients={[line("flour", 1, "g")]} systemUsed="metric" />);
+
+    // jsdom lays nothing out; the E2E measures the columns.
+    expect(screen.getByRole("list").className).toContain("fit-content(35%)");
+    expect(
+      screen.getByRole("listitem").querySelector('[data-slot="ingredient-unit"]')
+    ).not.toHaveClass("whitespace-nowrap");
   });
 });

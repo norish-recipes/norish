@@ -77,8 +77,9 @@ function ReadonlyIngredientsListContent({
   };
 
   return (
-    // Every row shares these columns, so amounts and units line up at the widest of each.
-    <ul className="grid grid-cols-[auto_auto_auto_auto_minmax(0,1fr)]">
+    // Every row shares these columns, so amounts and units line up at the widest of each; the unit
+    // column stops at the app's cap, and a longer unit wraps between its words.
+    <ul className="grid grid-cols-[auto_auto_auto_fit-content(35%)_minmax(0,1fr)]">
       {ingredients
         .filter((it) => it.systemUsed === systemUsed)
         .sort((a, b) => a.order - b.order)
@@ -217,10 +218,7 @@ function IngredientLine({
           {/* Servings and unit conversions both rewrite this in place, so it moves rather than blinks. */}
           {amount === "" ? null : <AnimatedNumber value={amount} />}
         </span>
-        <span
-          className={`pe-2 text-base whitespace-nowrap empty:pe-0 ${amountClass}`}
-          data-slot="ingredient-unit"
-        >
+        <span className={`pe-2 text-base empty:pe-0 ${amountClass}`} data-slot="ingredient-unit">
           {unit ? <span className={unitClass}>{unit}</span> : null}
         </span>
 
