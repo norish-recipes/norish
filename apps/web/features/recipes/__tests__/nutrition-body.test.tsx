@@ -35,6 +35,9 @@ function segments(container: HTMLElement): Record<string, number> {
   );
 }
 
+const segmentColumn = (container: HTMLElement, key: string) =>
+  container.querySelector<HTMLElement>(`[data-testid='nutrition-bar-${key}']`)!.parentElement!;
+
 const openDetails = () => fireEvent.click(screen.getByTestId("nutrition-details-toggle"));
 
 /**
@@ -324,6 +327,18 @@ describe("Nutrition with nothing to show", () => {
 
     expect(Object.keys(segments(container))).toEqual(["protein", "carbs"]);
     expect(screen.getByText("recipes.nutrition.fat")).toBeInTheDocument();
+  });
+
+  it("sizes a segment by its share alone, with no label to widen it", () => {
+    const { container } = render(
+      <NutritionBody portions={1} recipe={{ calories: 400, fat: 10, carbs: 1, protein: 10 }} />
+    );
+    const column = segmentColumn(container, "carbs");
+
+    // jsdom lays nothing out: a column may go narrower than its label only with these.
+    expect(column).toHaveClass("min-w-0", "overflow-hidden");
+    expect(Number.parseFloat(column.style.flex)).toBe(segments(container).carbs);
+    expect(screen.getByText("recipes.nutrition.carbs")).toHaveClass("truncate");
   });
 
   it("puts each label under its own segment", () => {

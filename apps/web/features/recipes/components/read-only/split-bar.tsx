@@ -36,13 +36,14 @@ export function ColumnSplitBar({ label, segments }: SplitBarProps) {
         <div
           key={segment.key}
           aria-hidden
-          className="flex flex-col gap-2"
+          className="flex min-w-0 flex-col gap-2 overflow-hidden"
           style={{ flex: segment.weight > 0 ? share(segment) : "0 0 auto" }}
         >
           {segment.weight > 0 ? <Bar segment={segment} /> : <span className="block h-2" />}
-          <span className="flex items-baseline gap-1.5 pe-2 text-sm whitespace-nowrap">
-            <span className="text-muted">{segment.name}</span>
-            <span className="font-semibold">{segment.value}</span>
+          {/* The value drops under the name in a narrow column, and each cuts off at its edge. */}
+          <span className="flex flex-wrap items-baseline gap-x-1.5 pe-2 text-sm">
+            <span className="text-muted max-w-full truncate">{segment.name}</span>
+            <span className="max-w-full truncate font-semibold">{segment.value}</span>
           </span>
         </div>
       ))}
