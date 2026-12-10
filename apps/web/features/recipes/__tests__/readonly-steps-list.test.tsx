@@ -167,7 +167,7 @@ describe("Step Ingredients under steps", () => {
     );
 
     expect(screen.getByRole("button", { expanded: false })).toHaveAccessibleName(
-      "water,salt,flouryeastoil+2"
+      "water,salt,flour+2"
     );
     expect(screen.getByText("yeast").parentElement).toHaveClass("invisible");
     expect(screen.getByText("flour").parentElement).not.toHaveClass("invisible");

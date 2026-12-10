@@ -56,7 +56,13 @@ const LEFT_OUT = "invisible absolute";
 
 /** How many names fit the step's width, measured from the line's own parts; every name until it
  * has a width, so the server and the first client render agree. */
-function useFittedCount(line: RefObject<HTMLElement | null>, total: number) {
+function useFittedCount(
+  line: RefObject<HTMLElement | null>,
+  total: number,
+  // What changes the line's parts without resizing anything observed.
+  names: string,
+  icons: boolean
+) {
   const [count, setCount] = useState<number | null>(null);
 
   useLayoutEffect(() => {
@@ -102,8 +108,13 @@ function useFittedCount(line: RefObject<HTMLElement | null>, total: number) {
     observer.observe(root);
     observer.observe(row);
 
+    // Icons arrive after the names, and a line already full keeps its own width.
+    const stack = row.querySelector("[data-fit-stack]");
+
+    if (stack) observer.observe(stack);
+
     return () => observer.disconnect();
-  });
+  }, [line, total, names, icons]);
 
   return count;
 }
@@ -164,19 +175,28 @@ function CollapsedLine({ items }: { items: StepItem[] }) {
   const t = useTranslations("recipes.detail");
   const line = useRef<HTMLSpanElement>(null);
   const { shown: named } = collapsedStepIngredients(items);
-  const fitted = useFittedCount(line, items.length);
+  const { showIngredientIcons } = useHiddenItemVisibility();
+  const names = named.map((item) => nameAndNote(item.name).name);
+  const fitted = useFittedCount(line, items.length, names.join("\n"), showIngredientIcons);
   const count = fitted ?? named.length;
   const { more } = collapsedStepIngredients(items, count);
-  const { showIngredientIcons } = useHiddenItemVisibility();
 
   return (
     <span ref={line} className="relative flex min-w-0 items-center gap-2 overflow-hidden">
-      {showIngredientIcons && <IconStack count={count} items={named} />}
+      {showIngredientIcons && (
+        <span className="flex shrink-0 empty:hidden" data-fit-stack>
+          <IconStack count={count} items={named} />
+        </span>
+      )}
       <span className="min-w-0 truncate" data-slot="step-ingredient-names">
         {named.length > 0
           ? named.map((item, index) => (
-              <span key={item.ingredientOrder} className={index < count ? undefined : LEFT_OUT}>
-                <span data-fit="name">{nameAndNote(item.name).name}</span>
+              <span
+                key={item.ingredientOrder}
+                aria-hidden={index < count ? undefined : true}
+                className={index < count ? undefined : LEFT_OUT}
+              >
+                <span data-fit="name">{names[index]}</span>
                 {index < count - 1 && ", "}
               </span>
             ))
