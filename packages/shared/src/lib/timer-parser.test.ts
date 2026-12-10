@@ -386,6 +386,12 @@ describe("parseTimerDurations", () => {
         ]);
       });
 
+      it("takes a number before an emphasised one as a range's start only when a connector joins them", () => {
+        expect(marked("Add 2 **10** minutes")).toBe("Add 2 [10 minutes](norish-timer:0)");
+        expect(marked("Simmer 5–_10_ min")).toBe("Simmer [5–10 min](norish-timer:0)");
+        expect(marked("Simmer _5_–_10_ min")).toBe("Simmer _5_–[10 min](norish-timer:0)");
+      });
+
       it("leaves a closing marker without its opening one as text", () => {
         expect(marked("**Bake 20** minutes")).toBe("**Bake 20** minutes");
       });

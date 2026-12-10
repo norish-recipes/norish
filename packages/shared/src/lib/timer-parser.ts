@@ -182,8 +182,11 @@ export function parseTimerDurations(text: string, keywords?: TimerKeywords): Tim
       const beforeText = text.substring(Math.max(0, matchStart - 30), matchStart);
 
       // A range's first number ("12 tot 15", "12-15"), never across a comma ("10 mins, 5 hrs") or
-      // a bold or italic marker, so a range never splits one.
-      const priorNumberPattern = new RegExp(`(${DECIMAL_NUMBER})\\s*[^\\s,،*_]*\\s*$`);
+      // a marker; before an emphasised number only a connector joins it ("5–_10_", not "2 **10**").
+      const connector = marker ? "+" : "*";
+      const priorNumberPattern = new RegExp(
+        `(${DECIMAL_NUMBER})\\s*[^\\s\\d,،*_]${connector}\\s*$`
+      );
       const priorMatch = beforeText.match(priorNumberPattern);
 
       let rangeStart: number | null = null;
