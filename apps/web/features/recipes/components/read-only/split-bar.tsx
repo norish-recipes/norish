@@ -32,6 +32,9 @@ const share = (segment: SplitBarSegment) => `${segment.weight} 1 0%`;
 const BAR_GAP = 4;
 
 function placeLabels(row: HTMLElement, weights: number[]) {
+  // A hidden tab gives the row no width; the observer places the labels once it is shown.
+  if (!row.clientWidth) return;
+
   const labels = Array.from(row.children) as HTMLElement[];
   const margins = labelMargins(
     segmentStarts(weights, row.clientWidth, BAR_GAP),
@@ -52,13 +55,15 @@ function placeLabels(row: HTMLElement, weights: number[]) {
  */
 export function ColumnSplitBar({ label, segments }: SplitBarProps) {
   const rowRef = useRef<HTMLDivElement>(null);
+  // What decides the placing: which labels there are and each one's weight.
+  const placed = JSON.stringify(segments.map((segment) => [segment.key, segment.weight]));
 
   useLayoutEffect(() => {
     const row = rowRef.current;
 
     if (!row) return;
 
-    const weights = segments.map((segment) => segment.weight);
+    const weights = (JSON.parse(placed) as [string, number][]).map(([, weight]) => weight);
     // Also fires when a hidden tab is shown and when a rolling figure changes width.
     const observer = new ResizeObserver(() => placeLabels(row, weights));
 
@@ -66,7 +71,7 @@ export function ColumnSplitBar({ label, segments }: SplitBarProps) {
     for (const element of [row, ...row.children]) observer.observe(element);
 
     return () => observer.disconnect();
-  });
+  }, [placed]);
 
   return (
     <div aria-label={label} className="flex flex-col gap-2" role="img">
