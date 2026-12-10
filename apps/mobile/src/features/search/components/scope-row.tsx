@@ -109,9 +109,8 @@ function ScopeChip({ field }: { field: SearchField }) {
   );
 }
 
-/** The Search Scope: glass chips floating above the field, one per field the search looks in, and on
- * the Duo never wider than it. It stays
- * mounted so it always knows where the keyboard is; `visible` settles it in once the field has extended. */
+/** The Search Scope: glass chips above the field, one per field searched; on the Duo no wider than it.
+ * Mounted throughout to follow the keyboard; `visible` settles it in once the field has extended. */
 export function ScopeRow({ visible }: { visible: boolean }) {
   const intl = useIntl();
   const keyboard = useKeyboardHeight();
