@@ -1,3 +1,21 @@
+/** The room between two of a split bar's segments, which both apps draw as `gap-1`. */
+export const SPLIT_BAR_GAP = 4;
+
+/** The segments the bar draws; one of zero weight keeps only its label. */
+export function drawnSegments<Segment extends { weight: number }>(segments: readonly Segment[]) {
+  return segments.filter((segment) => segment.weight > 0);
+}
+
+/** `labelMargins` under the segments of a bar `width` wide. */
+export function splitLabelMargins(
+  weights: readonly number[],
+  labelWidths: number[],
+  labelGap: number,
+  width: number
+) {
+  return labelMargins(segmentStarts(weights, width, SPLIT_BAR_GAP), labelWidths, labelGap, width);
+}
+
 /** Where each segment of a split bar `width` wide starts; a zero weight draws nothing. */
 export function segmentStarts(weights: readonly number[], width: number, gap: number) {
   const total = weights.reduce((sum, weight) => sum + weight, 0);

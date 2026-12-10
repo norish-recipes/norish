@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import React from "react";
 import { Text, View } from "react-native";
 
-import { labelMargins, segmentStarts } from "@norish/shared-react/recipes";
+import { drawnSegments, splitLabelMargins } from "@norish/shared-react/recipes";
 
 import { useWidths } from "./use-widths";
 
@@ -17,24 +17,21 @@ type SplitBarSegment = {
   testID?: string;
 };
 
-/** The bar's `gap-1` and the labels' `gap-x-3`, in points. */
-const BAR_GAP = 4;
+/** The labels' `gap-x-3`, in points. */
 const LABEL_GAP = 12;
 
 /** The coloured segments, sized by weight alone; a zero weight draws none. */
 function Bar({ segments }: { segments: SplitBarSegment[] }) {
   return (
     <View className="h-2 flex-row gap-1">
-      {segments
-        .filter((segment) => segment.weight > 0)
-        .map((segment) => (
-          <View
-            key={segment.key}
-            className={`rounded-full ${segment.colorClassName}`}
-            style={{ flex: segment.weight }}
-            testID={segment.testID}
-          />
-        ))}
+      {drawnSegments(segments).map((segment) => (
+        <View
+          key={segment.key}
+          className={`rounded-full ${segment.colorClassName}`}
+          style={{ flex: segment.weight }}
+          testID={segment.testID}
+        />
+      ))}
     </View>
   );
 }
@@ -61,12 +58,8 @@ export function ColumnSplitBar({
   const row = widths.row ?? 0;
   const measured = row > 0 && segments.every((segment) => widths[segment.key]);
   const margins = measured
-    ? labelMargins(
-        segmentStarts(
-          segments.map((segment) => segment.weight),
-          row,
-          BAR_GAP
-        ),
+    ? splitLabelMargins(
+        segments.map((segment) => segment.weight),
         segments.map((segment) => widths[segment.key]!),
         LABEL_GAP,
         row

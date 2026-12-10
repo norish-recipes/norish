@@ -226,7 +226,7 @@ export {
   type NutritionFigures,
   type TimePart,
 } from "./section-display";
-export { labelMargins, segmentStarts } from "./split-bar";
+export { drawnSegments, splitLabelMargins } from "./split-bar";
 export { fittedNameCount, stepLineWidth } from "./fitted-line";
 export { ratingSummary } from "./rating-summary";
 export { recipeTabs, type RecipeSection, type RecipeTab, type RecipeTabKey } from "./recipe-tabs";
