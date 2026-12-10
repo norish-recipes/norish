@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { markTimers, parseTimerDurations } from "@norish/shared/lib/timer-parser";
+
 import { liftLinks, linkTarget, parseInline } from "../utils/inline-markdown";
 
 describe("parseInline", () => {
@@ -96,5 +98,25 @@ describe("liftLinks", () => {
     const nodes = parseInline("**[salt](https://x.y)**");
 
     expect(liftLinks(nodes, timer)).toEqual(nodes);
+  });
+});
+
+describe("a step's timers around emphasis", () => {
+  const rendered = (text: string) =>
+    liftLinks(parseInline(markTimers(text, parseTimerDurations(text))), (href) =>
+      href.startsWith("norish-timer:")
+    );
+
+  it("keeps a bold number before a range's dash bold, the time after it one timer", () => {
+    expect(rendered("Simmer **10**–15 minutes")).toEqual([
+      { kind: "text", text: "Simmer " },
+      { kind: "bold", children: [{ kind: "text", text: "10" }] },
+      { kind: "text", text: "–" },
+      { kind: "link", href: "norish-timer:0", children: [{ kind: "text", text: "15 minutes" }] },
+    ]);
+    expect(rendered("Simmer 10–**15 minutes**")).toEqual([
+      { kind: "text", text: "Simmer 10–" },
+      { kind: "link", href: "norish-timer:0", children: [{ kind: "text", text: "15 minutes" }] },
+    ]);
   });
 });

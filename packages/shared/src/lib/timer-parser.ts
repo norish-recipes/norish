@@ -178,10 +178,9 @@ export function parseTimerDurations(text: string, keywords?: TimerKeywords): Tim
       // Look backwards from the match to find another number within ~2-3 words
       const beforeText = text.substring(Math.max(0, matchStart - 30), matchStart);
 
-      // Pattern to find a number before this match (looks for last number in the preceding text)
-      // This handles: "12 tot 15", "12-15", "12 to 15", "12 or 15", etc.
-      // Exclude commas (Latin and Arabic) from range detection to avoid treating "10 mins, 5 hrs" as a range
-      const priorNumberPattern = new RegExp(`(${DECIMAL_NUMBER})\\s*[^\\s,،]*\\s*$`);
+      // A range's first number ("12 tot 15", "12-15"), never across a comma ("10 mins, 5 hrs") or
+      // a bold or italic marker, so a range never splits one.
+      const priorNumberPattern = new RegExp(`(${DECIMAL_NUMBER})\\s*[^\\s,،*_]*\\s*$`);
       const priorMatch = beforeText.match(priorNumberPattern);
 
       let rangeStart: number | null = null;

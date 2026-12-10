@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
 
@@ -14,16 +14,20 @@ vi.mock("@norish/shared/lib/logger", () => ({
   createClientLogger: () => () => ({ warn: () => {} }),
 }));
 
+const timers = vi.hoisted(() => ({ enabled: false }));
+
 vi.mock("@norish/shared-react/config", () => ({
-  useTimersEnabledQuery: () => ({ timersEnabled: false }),
+  useTimersEnabledQuery: () => ({ timersEnabled: timers.enabled }),
   useTimerKeywordsQuery: () => ({
-    timerKeywords: { enabled: true, hours: [], minutes: [], seconds: [] },
+    timerKeywords: { enabled: true, hours: ["hours"], minutes: ["minutes"], seconds: [] },
   }),
 }));
 
-// Replace the TimerChip with a simple marker to detect it if rendered
+// A chip shows the time it starts.
 vi.mock("@/components/timer-chip", () => ({
-  TimerChip: ({ _children }: any) => <span>TIMER_CHIP</span>,
+  TimerChip: ({ originalText }: { originalText: string }) => (
+    <span data-testid="timer-chip">{originalText}</span>
+  ),
 }));
 
 describe("SmartInstruction", () => {
@@ -32,7 +36,33 @@ describe("SmartInstruction", () => {
       <SmartInstruction recipeId="r1" recipeName="R" stepIndex={0} text={"Bake for 10 minutes"} />
     );
 
-    expect(screen.queryByText("TIMER_CHIP")).toBeNull();
+    expect(screen.queryByTestId("timer-chip")).toBeNull();
     expect(screen.getByText(/Bake for 10 minutes/)).toBeInTheDocument();
+  });
+
+  describe("with timers on", () => {
+    beforeEach(() => {
+      timers.enabled = true;
+    });
+    afterEach(() => {
+      timers.enabled = false;
+    });
+
+    it("keeps a bold number before a range's dash as bold text, the time after it one chip", () => {
+      const { container } = render(
+        <SmartInstruction
+          recipeId="r1"
+          recipeName="R"
+          stepIndex={0}
+          text="Simmer **10**–15 minutes"
+        />
+      );
+
+      expect(screen.getAllByTestId("timer-chip").map((chip) => chip.textContent)).toEqual([
+        "15 minutes",
+      ]);
+      expect(container.querySelector("strong")).toHaveTextContent("10");
+      expect(container).not.toHaveTextContent("*");
+    });
   });
 });

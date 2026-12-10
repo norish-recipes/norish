@@ -355,6 +355,24 @@ describe("parseTimerDurations", () => {
       );
     });
 
+    describe("emphasis around a time", () => {
+      const marked = (text: string) => markTimers(text, parseTimerDurations(text));
+
+      it("never reaches back across a bold marker for a range's first number", () => {
+        expect(marked("Simmer **10**–15 minutes")).toBe(
+          "Simmer **10**–[15 minutes](norish-timer:0)"
+        );
+        expect(marked("Simmer 10–**15 minutes**")).toBe(
+          "Simmer 10–**[15 minutes](norish-timer:0)**"
+        );
+      });
+
+      it("takes no number outside the emphasis as the start of a range", () => {
+        expect(marked("Add 2 **10 minutes**")).toBe("Add 2 **[10 minutes](norish-timer:0)**");
+        expect(parseTimerDurations("Add 2 **10 minutes**")[0]?.durationSeconds).toBe(600);
+      });
+    });
+
     it("handles case insensitivity", () => {
       const matches = parseTimerDurations("Bake for 20 MINUTES");
 
