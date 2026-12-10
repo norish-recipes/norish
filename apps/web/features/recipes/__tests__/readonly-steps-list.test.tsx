@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
 
@@ -57,6 +57,8 @@ function renderSteps(
 }
 
 describe("Step Ingredients under steps", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it("renders the derived amount beneath the step", () => {
     renderSteps([
       {
@@ -131,7 +133,7 @@ describe("Step Ingredients under steps", () => {
     expect(screen.getByTestId("step-ingredients")).toHaveTextContent("40 ml water");
   });
 
-  it("names up to three on one line, says how many more, and opens to every line", () => {
+  it("names as many as fit whole, says how many more, and opens to every line", () => {
     const lines = ["water", "salt", "flour", "yeast", "oil"].map((ingredientName, order) => ({
       ingredientName,
       amount: null,
@@ -139,6 +141,14 @@ describe("Step Ingredients under steps", () => {
       systemUsed: "metric",
       order,
     }));
+
+    // 220px holds three 50px names and the "+N", not a fourth.
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(220);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (
+      this: HTMLElement
+    ) {
+      return { name: 50, separator: 10, more: 20 }[this.dataset.fit ?? ""] ?? 0;
+    });
 
     renderSteps(
       [
@@ -156,8 +166,11 @@ describe("Step Ingredients under steps", () => {
       lines
     );
 
-    expect(screen.getByText("water, salt, flour")).toBeInTheDocument();
-    expect(screen.getByText("+2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { expanded: false })).toHaveAccessibleName(
+      "water,salt,flouryeastoil+2"
+    );
+    expect(screen.getByText("yeast").parentElement).toHaveClass("invisible");
+    expect(screen.getByText("flour").parentElement).not.toHaveClass("invisible");
     expect(openedLines()).toEqual(["water", "salt", "flour", "yeast", "oil"]);
     expect(screen.getByRole("button", { expanded: true })).toHaveTextContent("stepIngredients: 5");
   });

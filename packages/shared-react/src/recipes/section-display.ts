@@ -60,9 +60,6 @@ export function nutritionBarSegments(macros: {
   }));
 }
 
-/** How many Step Ingredients a step's line names before it says "+N". */
-export const STEP_INGREDIENT_NAMES_SHOWN = 3;
-
 /** A step's linked lines as display items, each with its line and whether it names a food.
  * An empty or missing amount is none. */
 export function stepIngredientItems<
@@ -105,16 +102,29 @@ export function stepIngredientItems<
   }));
 }
 
-/** A step's Step Ingredients as its one line names them: the first three and how many more;
+/** A step's Step Ingredients as its one line names them: the first `count` and how many more;
  * blank names are left out, and with none left the line counts them instead. */
 export function collapsedStepIngredients<T extends { name: string }>(
-  items: readonly T[]
+  items: readonly T[],
+  count = Infinity
 ): { shown: T[]; more: number } {
-  const shown = items
-    .filter((item) => item.name.trim() !== "")
-    .slice(0, STEP_INGREDIENT_NAMES_SHOWN);
+  const shown = items.filter((item) => item.name.trim() !== "").slice(0, count);
 
   return { shown, more: shown.length ? items.length - shown.length : 0 };
+}
+
+/** How many of a line's names show whole: the most whose width, from `widthOf`, is within
+ * `available`. Never none while there is a name: the first one then truncates. */
+export function fittedNameCount(
+  total: number,
+  available: number,
+  widthOf: (count: number) => number
+): number {
+  for (let count = total; count > 1; count--) {
+    if (widthOf(count) <= available) return count;
+  }
+
+  return Math.min(total, 1);
 }
 
 /** A name ending in its only parenthetical: ASCII after a space ("egg(s)" is no note), or full-width. */

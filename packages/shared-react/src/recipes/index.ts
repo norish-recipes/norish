@@ -214,13 +214,13 @@ export { useIngredientLinesChange, useIngredientRows } from "./use-ingredient-li
 export { useRecipeEditorForm } from "./use-recipe-editor-form";
 export {
   collapsedStepIngredients,
+  fittedNameCount,
   nameAndNote,
   nutritionBarSegments,
   nutritionDetails,
   nutritionShown,
   nutritionValues,
   recipeTimes,
-  STEP_INGREDIENT_NAMES_SHOWN,
   stepIngredientItems,
   type NutritionBarSegment,
   type NutritionDetailRow,

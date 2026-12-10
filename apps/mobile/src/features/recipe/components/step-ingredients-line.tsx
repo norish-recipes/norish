@@ -24,6 +24,9 @@ import { formatAmount } from "@norish/shared/lib/format-amount";
 
 type Line = ReturnType<typeof usePageIngredients>[number];
 
+/** The names the collapsed line shows; web fits them to the width instead. */
+const NAMES_SHOWN = 3;
+
 /** A step's Step Ingredients as one muted line: icons, up to three names and "+N".
  * It opens in place to every line with its amount; `large` is cook mode's. */
 export function StepIngredientsLine({
@@ -51,7 +54,7 @@ export function StepIngredientsLine({
 
   if (items.length === 0) return null;
 
-  const { shown, more } = collapsedStepIngredients(items);
+  const { shown, more } = collapsedStepIngredients(items, NAMES_SHOWN);
   const count = intl.formatMessage(
     { id: "recipes.detail.stepIngredients" },
     { count: items.length }
