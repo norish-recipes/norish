@@ -23,6 +23,7 @@ const held = vi.hoisted(() => ({
 
 vi.mock("react-native", () => ({ View: host, Text: host, Pressable: press }));
 vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
+vi.mock("react-native-worklets", () => ({ scheduleOnRN: () => {} }));
 vi.mock("@/components/animated-number", () => ({
   AnimatedNumber: ({ value }: { value: string }) => <span>{value}</span>,
 }));

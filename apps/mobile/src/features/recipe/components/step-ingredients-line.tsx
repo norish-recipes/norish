@@ -3,6 +3,7 @@ import type { SharedValue } from "react-native-reanimated";
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import { Ionicons } from "@/components/icon";
 import {
   IngredientIcon,
@@ -153,11 +154,14 @@ export function StepIngredientsLine({
   lines,
   systemUsed,
   large = false,
+  onOpened,
 }: {
   refs: StepIngredientRefLike[];
   lines: Line[];
   systemUsed: string;
   large?: boolean;
+  /** Once the lines have folded open, as cook mode scrolls them into view. */
+  onOpened?: () => void;
 }) {
   const intl = useIntl();
   const { mode } = useAmountDisplayPreference();
@@ -200,7 +204,13 @@ export function StepIngredientsLine({
           testID="step-ingredients-toggle"
           onPress={() => {
             setOpen(!open);
-            fold.set(timedTo(open ? 0 : 1, 200));
+            fold.set(
+              timedTo(open ? 0 : 1, 200, {}, (finished) => {
+                "worklet";
+
+                if (finished && !open && onOpened) scheduleOnRN(onOpened);
+              })
+            );
           }}
         >
           <IngredientIconStack items={shown.filter((item) => item.named)} size={iconSize} />

@@ -96,7 +96,11 @@ export function StepSlot({
               onContentSizeChange={(_, height) => content.set(height)}
               onLayout={(event) => viewport.set(event.nativeEvent.layout.height)}
             >
-              <StepBody step={step} />
+              {/* The slot is fixed: the lines a step opens scroll into view, its text up if need be. */}
+              <StepBody
+                step={step}
+                onIngredientsOpened={() => scrollRef.current?.scrollToEnd({ animated: true })}
+              />
             </Animated.ScrollView>
           </GestureDetector>
         </Animated.View>
