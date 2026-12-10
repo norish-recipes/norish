@@ -10,7 +10,11 @@ import {
   clampToReach,
   DRAG_DISTANCE,
   onStep,
+  PEEK_MAX_HEIGHT,
+  PEEK_SLOT,
   settleTarget,
+  SHORT_PEEK_MAX_HEIGHT,
+  SHORT_PEEK_SLOT,
   springStart,
   stepReach,
 } from "../utils/cook-pager";
@@ -22,6 +26,10 @@ export type StepPager = {
   scrollAt: SharedValue<number>;
   scrollMax: SharedValue<number>;
   pan: PanGesture;
+  /** The peek slots' heights, and the most a peek lays out. */
+  topSlot: number;
+  bottomSlot: number;
+  peekMaxHeight: number;
 };
 
 /** The column's `position`, fractional mid-page: a drag moves it, a release or step change springs
@@ -30,13 +38,18 @@ export function useStepPager({
   count,
   current,
   reduceMotion,
+  short = false,
   onStepChange,
 }: {
   count: number;
   current: number;
   reduceMotion: boolean;
+  short?: boolean;
   onStepChange: (step: number) => void;
 }): StepPager {
+  const topSlot = short ? SHORT_PEEK_SLOT : PEEK_SLOT;
+  const bottomSlot = short ? 0 : PEEK_SLOT;
+  const peekMaxHeight = short ? SHORT_PEEK_MAX_HEIGHT : PEEK_MAX_HEIGHT;
   const position = useSharedValue(current);
   // The step the last spring ran to, so a release's own step change doesn't restart it.
   const goal = useSharedValue(current);
@@ -71,7 +84,7 @@ export function useStepPager({
       dragged.set(position.get());
       const startY = event.y - event.translationY;
 
-      pagingFrom.set(onStep(startY, height.get()) ? null : event.translationY);
+      pagingFrom.set(onStep(startY, height.get(), topSlot, bottomSlot) ? null : event.translationY);
     },
     onUpdate: (event) => {
       "worklet";
@@ -102,5 +115,5 @@ export function useStepPager({
     },
   });
 
-  return { position, height, scrollAt, scrollMax, pan };
+  return { position, height, scrollAt, scrollMax, pan, topSlot, bottomSlot, peekMaxHeight };
 }

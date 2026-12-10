@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Text, useWindowDimensions, View } from "react-native";
+import { Text, View } from "react-native";
 import {
   Directions,
   GestureDetector,
@@ -23,6 +23,7 @@ import { lightImpact } from "@/lib/haptics";
 import { sprung } from "@/lib/motion/spring";
 import { useHideTabBar } from "@/lib/tab-bar-visibility";
 import { cookStepOf } from "@/lib/tab-routes";
+import { useSideBar, useWindowLayout } from "@/lib/window-layout";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
 
@@ -50,9 +51,20 @@ import { TimerPill } from "../components/timer-pill";
 import { TintContext } from "../components/tint";
 import { dishTint } from "../utils/dish-tint";
 
-// The column clears the header above, and the bar with its progress row below.
-const COLUMN_TOP = 140;
-const COLUMN_BOTTOM = BAR_BOTTOM + BAR_HEIGHT + 108;
+// The column clears the header above, and the bar with its progress row below. A short window
+// gives the step that room instead, so its fades stay clear of the text.
+const TALL = {
+  top: 140,
+  bottom: BAR_BOTTOM + BAR_HEIGHT + 108,
+  fadeTop: { height: 170, solidFraction: 0.7 },
+  fadeBottom: { height: 250, solidFraction: 0.52 },
+};
+const SHORT = {
+  top: 76,
+  bottom: BAR_BOTTOM + BAR_HEIGHT + 50,
+  fadeTop: { height: 110, solidFraction: 0.7 },
+  fadeBottom: { height: 170, solidFraction: 0.75 },
+};
 
 /** The Steps ↔ Ingredients switch: a view slides in from `side` on the pager's spring. */
 function viewSwitch(side: "left" | "right", reduceMotion: boolean) {
@@ -77,7 +89,10 @@ function CookHeader({ onClose }: { onClose: () => void }) {
     .join(" · ");
 
   return (
-    <View className="flex-row items-center gap-3 pr-4 pl-5" style={{ paddingTop: top + 6 }}>
+    <View
+      className="flex-row items-center gap-3 pr-4 pl-5"
+      style={{ paddingTop: Math.max(top + 6, 20) }}
+    >
       {image ? (
         <ServerImage className="bg-default size-[46px] rounded-[14px]" path={image} />
       ) : null}
@@ -124,7 +139,8 @@ function CookMode() {
   const [timersOpen, setTimersOpen] = useState(false);
   const [pillWidth, setPillWidth] = useState(0);
   const { timersEnabled } = useTimersEnabledQuery();
-  const { width } = useWindowDimensions();
+  const { width, sideBar, short } = useWindowLayout();
+  const room = short ? SHORT : TALL;
   const [checked, setChecked] = useState<ReadonlySet<number>>(() => new Set());
   const [readyAt] = useState(() =>
     recipe.totalMinutes && recipe.totalMinutes > 0
@@ -167,51 +183,53 @@ function CookMode() {
   return (
     <TintContext value={tint}>
       <View className="flex-1" style={{ backgroundColor: page }} testID="cook-mode">
-        <GestureDetector gesture={swipe}>
-          <View className="flex-1" style={{ paddingTop: COLUMN_TOP, paddingBottom: COLUMN_BOTTOM }}>
-            {view === "ingredients" ? (
-              <Animated.View
-                className="absolute inset-0"
-                style={{ top: COLUMN_TOP - 10 }}
-                {...viewSwitch("right", reduceMotion)}
-              >
-                <CookIngredients checked={checked} onCheckedChange={setChecked} />
-              </Animated.View>
-            ) : (
-              <Animated.View className="flex-1" {...viewSwitch("left", reduceMotion)}>
-                <CookSteps current={current} steps={steps} onStepChange={goTo} />
-              </Animated.View>
-            )}
+        <View className="flex-1" style={{ marginRight: sideBar }}>
+          <GestureDetector gesture={swipe}>
+            <View className="flex-1" style={{ paddingTop: room.top, paddingBottom: room.bottom }}>
+              {view === "ingredients" ? (
+                <Animated.View
+                  className="absolute inset-0"
+                  style={{ top: room.top - 10 }}
+                  {...viewSwitch("right", reduceMotion)}
+                >
+                  <CookIngredients checked={checked} onCheckedChange={setChecked} />
+                </Animated.View>
+              ) : (
+                <Animated.View className="flex-1" {...viewSwitch("left", reduceMotion)}>
+                  <CookSteps current={current} steps={steps} onStepChange={goTo} />
+                </Animated.View>
+              )}
+            </View>
+          </GestureDetector>
+          <FadeEdge color={page} edge="top" {...room.fadeTop} />
+          <FadeEdge color={page} edge="bottom" {...room.fadeBottom} />
+          <View className="absolute top-0 right-0 left-0">
+            <CookHeader onClose={() => router.back()} />
           </View>
-        </GestureDetector>
-        <FadeEdge color={page} edge="top" height={170} solidFraction={0.7} />
-        <FadeEdge color={page} edge="bottom" height={250} solidFraction={0.52} />
-        <View className="absolute top-0 right-0 left-0">
-          <CookHeader onClose={() => router.back()} />
-        </View>
-        {timersOpen ? <TimerScrim onClose={() => setTimersOpen(false)} /> : null}
-        <CookBar
-          current={current}
-          nextHidden={timersOpen}
-          pillWidth={pillWidth}
-          readyAt={readyAt}
-          total={steps.length}
-          view={view}
-          onDone={() => router.back()}
-          onStepChange={goTo}
-          onViewChange={setView}
-        />
-        {timersEnabled ? (
-          <TimerPill
-            {...COOK_PILL}
-            listLeft={BAR_SIDE}
-            listWidth={width - BAR_SIDE * 2}
-            open={timersOpen}
-            testID="cook-timers"
-            onOpenChange={setTimersOpen}
-            onWidthChange={setPillWidth}
+          {timersOpen ? <TimerScrim onClose={() => setTimersOpen(false)} /> : null}
+          <CookBar
+            current={current}
+            nextHidden={timersOpen}
+            pillWidth={pillWidth}
+            readyAt={readyAt}
+            total={steps.length}
+            view={view}
+            onDone={() => router.back()}
+            onStepChange={goTo}
+            onViewChange={setView}
           />
-        ) : null}
+          {timersEnabled ? (
+            <TimerPill
+              {...COOK_PILL}
+              listLeft={BAR_SIDE}
+              listWidth={width - sideBar - BAR_SIDE * 2}
+              open={timersOpen}
+              testID="cook-timers"
+              onOpenChange={setTimersOpen}
+              onWidthChange={setPillWidth}
+            />
+          ) : null}
+        </View>
       </View>
     </TintContext>
   );
@@ -237,6 +255,7 @@ export function CookModeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { recipe, state } = useRecipeQuery(id);
   const { top } = useSafeAreaInsets();
+  const sideBar = useSideBar();
 
   useNoHostBackSwipe();
   useHideTabBar();
@@ -251,8 +270,12 @@ export function CookModeScreen() {
 
   return (
     <View className="bg-background flex-1" testID="cook-mode-loading">
-      {state === "not-found" ? <RecipeNotFound /> : null}
-      <View className="absolute right-4" style={{ top: top + 6 }}>
+      {state === "not-found" ? (
+        <View className="flex-1" style={{ paddingRight: sideBar }}>
+          <RecipeNotFound />
+        </View>
+      ) : null}
+      <View className="absolute" style={{ top: top + 6, right: 16 + sideBar }}>
         <GlassCloseButton testID="cook-close" onPress={() => router.back()} />
       </View>
     </View>

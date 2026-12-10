@@ -17,6 +17,15 @@ import {
 const COLUMN = 600;
 const PEEK = 110;
 
+describe("a column with no bottom slot", () => {
+  it("shows no next-step peek and lets the step run to the column's end", () => {
+    expect(slotPose(1, COLUMN, PEEK, 48, 0).peekOpacity).toBe(0);
+    expect(slotPose(-1, COLUMN, PEEK, 48, 0).peekOpacity).toBeCloseTo(PEEK_OPACITY);
+    expect(onStep(COLUMN - 1, COLUMN, 48, 0)).toBe(true);
+    expect(onStep(24, COLUMN, 48, 0)).toBe(false);
+  });
+});
+
 describe("slotPose", () => {
   it("rests the current step centred at full size with its peek hidden", () => {
     expect(slotPose(0, COLUMN, PEEK)).toEqual({

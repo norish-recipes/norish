@@ -14,7 +14,7 @@ import { useIntl } from "react-intl";
 import type { ResolvedCookingModeStep } from "@norish/shared-react/recipes";
 
 import type { StepPager } from "../hooks/use-step-pager";
-import { PEEK_MAX_HEIGHT, PEEK_SLOT, slotPose } from "../utils/cook-pager";
+import { slotPose } from "../utils/cook-pager";
 import { PeekBody, StepBody } from "./cook-step-body";
 
 /** One step, posed by its distance from the pager's position: full in the middle or as its
@@ -35,7 +35,7 @@ export function StepSlot({
   const intl = useIntl();
   const side = index - current;
   const isCurrent = side === 0;
-  const isPeek = Math.abs(side) === 1;
+  const isPeek = side === -1 || (side === 1 && pager.bottomSlot > 0);
   const peekHeight = useSharedValue(0);
   const viewport = useSharedValue(0);
   const content = useSharedValue(0);
@@ -44,7 +44,13 @@ export function StepSlot({
   // The step's scroll and the column's pan run together; the pan pages only from a scroll edge.
   const scroll = useNativeGesture({ simultaneousWith: pager.pan });
   const pose = useDerivedValue(() =>
-    slotPose(index - pager.position.get(), pager.height.get(), peekHeight.get())
+    slotPose(
+      index - pager.position.get(),
+      pager.height.get(),
+      peekHeight.get(),
+      pager.topSlot,
+      pager.bottomSlot
+    )
   );
   const fullStyle = useAnimatedStyle(() => {
     const { y, scale, fullOpacity } = pose.get();
@@ -74,8 +80,8 @@ export function StepSlot({
       <View
         className="absolute inset-x-0 overflow-hidden"
         style={{
-          top: PEEK_SLOT,
-          bottom: PEEK_SLOT,
+          top: pager.topSlot,
+          bottom: pager.bottomSlot,
           pointerEvents: isCurrent ? "box-none" : "none",
         }}
       >
@@ -107,7 +113,7 @@ export function StepSlot({
         importantForAccessibility={isPeek ? "auto" : "no-hide-descendants"}
         style={[
           {
-            maxHeight: PEEK_MAX_HEIGHT,
+            maxHeight: pager.peekMaxHeight,
             overflow: "hidden",
             transformOrigin: "left center",
             pointerEvents: isPeek ? "auto" : "none",

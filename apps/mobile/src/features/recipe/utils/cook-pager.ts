@@ -2,9 +2,12 @@ export const PEEK_SCALE = 0.86;
 export const PEEK_OPACITY = 0.22;
 /** The fixed height of the peek slots above and below the current step. */
 export const PEEK_SLOT = 96;
+/** A short window keeps a line above and no peek below, so the current step has room to show in full. */
+export const SHORT_PEEK_SLOT = 48;
 /** The tallest a peek lays out: two lines of step text and the padding above them, which at
  * `PEEK_SCALE` sits inside its slot; a two-line step's chips are left out. */
 export const PEEK_MAX_HEIGHT = 12 + 2 * 44;
+export const SHORT_PEEK_MAX_HEIGHT = 12 + 44;
 /** The finger travel that moves the column by one step. */
 export const DRAG_DISTANCE = 220;
 /** Seconds of release velocity a settle carries the column on. */
@@ -35,28 +38,36 @@ export function clampToReach(position: number, reach: StepReach) {
 }
 
 /** Whether a touch at `y` lands on the current step rather than a peek slot. */
-export function onStep(y: number, column: number) {
+export function onStep(y: number, column: number, top = PEEK_SLOT, bottom = top) {
   "worklet";
 
-  return y > PEEK_SLOT && y < column - PEEK_SLOT;
+  return y > top && y < column - bottom;
 }
 
 /** A step `offset` steps from the column's position: 0 centred full size, ±1 a peek. The full
  * step is gone by `HANDOVER` before its peek fades in, so a slot never shows its text twice. */
-export function slotPose(offset: number, column: number, peekHeight: number): SlotPose {
+export function slotPose(
+  offset: number,
+  column: number,
+  peekHeight: number,
+  top = PEEK_SLOT,
+  bottom = top
+): SlotPose {
   "worklet";
 
   const away = clamp(Math.abs(offset), 0, 1);
   const beyond = clamp(Math.abs(offset) - 1, 0, 1);
   // A resting peek's inner edge sits on its slot's inner edge.
-  const peekCentre = column / 2 - PEEK_SLOT + (PEEK_SCALE * peekHeight) / 2;
+  const slot = offset < 0 ? top : bottom;
+  const peekCentre = column / 2 - slot + (PEEK_SCALE * peekHeight) / 2;
 
   return {
-    y: Math.sign(offset) * (away * peekCentre + beyond * PEEK_SLOT),
+    y: Math.sign(offset) * (away * peekCentre + beyond * slot),
     scale: 1 - away * (1 - PEEK_SCALE),
     // Eased out, so mid-page the full step is as visible as a linear fade over the whole page.
     fullOpacity: 1 - clamp(away / HANDOVER, 0, 1) ** 2,
-    peekOpacity: PEEK_OPACITY * (clamp((away - HANDOVER) / (1 - HANDOVER), 0, 1) - beyond),
+    // No slot, no peek.
+    peekOpacity: slot && PEEK_OPACITY * (clamp((away - HANDOVER) / (1 - HANDOVER), 0, 1) - beyond),
   };
 }
 
