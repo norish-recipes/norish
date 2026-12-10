@@ -15,5 +15,7 @@ appId: dev.norish.app
     id: connect-server-url
 - inputText: ${NORISH_CONNECT_URL}
 - hideKeyboard
+# On the iPhone Duo hiding the keyboard already submits the address, and the button is gone.
 - tapOn:
     id: connect-submit
+    optional: true
