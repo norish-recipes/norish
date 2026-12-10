@@ -135,7 +135,7 @@ describe("Step Ingredients under steps", () => {
     );
   });
 
-  it("names as many as fit whole, says how many more, and opens to every line", () => {
+  it("names as many as fit whole, says how many more, and folds open beneath the names", () => {
     const lines = ["water", "salt", "flour", "yeast", "oil"].map((ingredientName, order) => ({
       ingredientName,
       amount: null,
@@ -174,7 +174,9 @@ describe("Step Ingredients under steps", () => {
     expect(screen.getByText("yeast").parentElement).toHaveClass("invisible");
     expect(screen.getByText("flour").parentElement).not.toHaveClass("invisible");
     expect(openedLines()).toEqual(["water", "salt", "flour", "yeast", "oil"]);
-    expect(screen.getByRole("button", { expanded: true })).toHaveTextContent("stepIngredients: 5");
+    expect(screen.getByRole("button", { expanded: true })).toHaveAccessibleName(
+      "water,salt,flour+2"
+    );
   });
 
   it("leaves blank names out of the line, and counts the lines when every name is blank", () => {

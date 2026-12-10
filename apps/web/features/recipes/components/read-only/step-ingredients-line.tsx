@@ -3,8 +3,10 @@
 import type { RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { IngredientIcon } from "@/components/ingredients/ingredient-icon";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { useUnitFormatter } from "@/hooks/use-unit-formatter";
 import { ChevronDownIcon } from "@heroicons/react/16/solid";
+import { AnimatePresence, motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
@@ -217,15 +219,15 @@ function CollapsedLine({ items }: { items: StepItem[] }) {
 }
 
 /** A step's Step Ingredients as one muted line under it: their icons stacked and as many names as
- * fit, with "+N" for the rest. It opens in place to every line with its derived amount. */
+ * fit, with "+N" for the rest. The line stays as it is and folds open every line with its amount. */
 function StepIngredientsLineContent({
   refs,
   ingredients,
   systemUsed,
   formatUnitOnly,
 }: StepIngredientsLineContentProps) {
-  const t = useTranslations("recipes.detail");
   const { mode } = useAmountDisplayPreference();
+  const reduceMotion = usePrefersReducedMotion();
   const [open, setOpen] = useState(false);
   const resolved = stepIngredientItems(refs, ingredients, systemUsed);
 
@@ -253,39 +255,44 @@ function StepIngredientsLineContent({
           setOpen((wasOpen) => !wasOpen);
         }}
       >
-        {open ? (
-          <span className="text-foreground font-semibold">
-            {t("stepIngredients", { count: resolved.length })}
-          </span>
-        ) : (
-          <CollapsedLine items={resolved} />
-        )}
+        <CollapsedLine items={resolved} />
         <ChevronDownIcon
           aria-hidden
           className={`size-4 shrink-0 motion-safe:transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
-      {open && (
-        <ul className="mt-1 grid grid-cols-1 gap-x-5 @md:grid-cols-2">
-          {resolved.map((item) => {
-            const amount = item.amount != null ? formatAmount(item.amount, mode, item.unit) : "";
-            const unit = item.unit ? formatUnitOnly(item.unit, item.amount) : "";
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            animate={{ height: "auto", opacity: 1 }}
+            className="overflow-hidden"
+            exit={{ height: 0, opacity: 0 }}
+            initial={{ height: 0, opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
+          >
+            <ul className="mt-1 grid grid-cols-1 gap-x-5 @md:grid-cols-2">
+              {resolved.map((item) => {
+                const amount =
+                  item.amount != null ? formatAmount(item.amount, mode, item.unit) : "";
+                const unit = item.unit ? formatUnitOnly(item.unit, item.amount) : "";
 
-            return (
-              <li key={item.ingredientOrder} className="flex min-w-0 items-center gap-2.5 py-1">
-                {icon(item, "line", "md:size-6")}
-                <span className="min-w-0 text-base">
-                  {amount && <span className="font-bold">{amount}</span>}
-                  {amount && " "}
-                  {unit && <span className="text-accent font-bold">{unit}</span>}
-                  {unit && " "}
-                  {item.name}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                return (
+                  <li key={item.ingredientOrder} className="flex min-w-0 items-center gap-2.5 py-1">
+                    {icon(item, "line", "md:size-6")}
+                    <span className="min-w-0 text-base">
+                      {amount && <span className="font-bold">{amount}</span>}
+                      {amount && " "}
+                      {unit && <span className="text-accent font-bold">{unit}</span>}
+                      {unit && " "}
+                      {item.name}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

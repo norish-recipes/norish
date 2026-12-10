@@ -41,6 +41,7 @@ vi.mock("react-native", async () => {
 
   return { I18nManager: { isRTL: false }, View: Host, Text: Host, Pressable: Host };
 });
+vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
 vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
 vi.mock("@/components/server-image", () => ({ ServerImage: () => null }));
 vi.mock("@/components/ingredient-icon", () => ({

@@ -22,6 +22,7 @@ const held = vi.hoisted(() => ({
 }));
 
 vi.mock("react-native", () => ({ View: host, Text: host, Pressable: press }));
+vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
 vi.mock("@/components/animated-number", () => ({
   AnimatedNumber: ({ value }: { value: string }) => <span>{value}</span>,
 }));
@@ -111,13 +112,16 @@ describe("StepIngredientsLine", () => {
     expect(screen.queryByTestId("icon")).toBeNull();
   });
 
-  it("leaves a name's parenthetical out of the line and opens to every row with its amount", () => {
+  it("leaves a name's parenthetical out of the line and keeps the line as it folds open", () => {
     drawLine([4]);
+    const toggle = screen.getByTestId("step-ingredients-toggle");
+    const closed = toggle.textContent;
 
     expect(shownNames()).toBe("oil");
-    fireEvent.click(screen.getByTestId("step-ingredients-toggle"));
+    fireEvent.click(toggle);
 
-    expect(screen.getByText("recipes.detail.stepIngredients:1")).toBeTruthy();
+    expect(toggle.textContent).toBe(closed);
+    expect(screen.queryByText("recipes.detail.stepIngredients:1")).toBeNull();
     expect(screen.getByText("oil (or butter)")).toBeTruthy();
     expect(screen.getByText("tsp")).toBeTruthy();
   });
