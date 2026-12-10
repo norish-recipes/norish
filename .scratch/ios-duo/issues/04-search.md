@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Before typing: Categories spans the width, Recent sits on the left, and Quick filters and Tags on the right (`discover.tsx`).
 - [x] The field sits bottom right with the scope chips right above it, never wider than the field, in every state, closed too.
@@ -20,3 +20,4 @@
 - Tests box open: `maestro/duo-search.yaml` passes closed (3 of 3); unfolded was an agent-device walk with fold and unfold. `search-close-keyboard` fails on the Duo only because Maestro taps before the late keyboard is up; the normal-iPhone flows run in the final pass.
 - Review round 1: fixed 1, 2 (`searchFieldFloats`), 3 and 4 (a `FadeEdge` behind the chips, their end faded), 5 and 6 (every Search list ends from `searchListEnd`; iOS's safe area already clears the resting field's 72 pt), 7b (the field grows over the keyboard from AX Large; measured, as JS cannot read its frame), 9, 10 and 11 (waits before each keyboard-up ×; 4 of 4, `duo-search` 3 of 3).
 - Not fixed: 7a held (chips follow a fold at once with the keyboard up). 8 does not reproduce: closed and unfolded, the side bar sits under the keyboard while typing, so a tab tap lands on the keyboard; the hardware-keyboard case needs a Simulator setting shared with another run, so it is untested.
+- Gatekeeper: done with the Tests box open on purpose (Maestro closed only; unfolded walked with agent-device; normal-iPhone flows in the final pass). Rejected: the closed field sitting 8 pt off the board (iOS places it). Open: the patch treats any tab switch while the field is editing as the ×; not reachable by touch (the keyboard covers the tabs) but untested with a hardware keyboard.
