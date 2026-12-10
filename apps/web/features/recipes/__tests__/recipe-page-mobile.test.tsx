@@ -307,7 +307,7 @@ describe("RecipePageMobile card body", () => {
     expect(cardTitlesInOrder().at(-1)).toBe(CARD_TITLES.rating);
   });
 
-  it("keeps ingredients and steps for a recipe that stores nothing else", () => {
+  it("shows only ingredients, steps, cookbooks and rating for a recipe that stores nothing else", () => {
     mocks.recipe = bareRecipe();
 
     renderPage();
