@@ -145,7 +145,9 @@ vi.mock("../components/grocery-sheet", async () => {
 vi.mock("@/components/sheet", () => ({ Sheet: () => null, SheetBody: () => null }));
 vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
 vi.mock("react-native-worklets", () => ({ scheduleOnRN: () => {} }));
-vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
+vi.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
 vi.mock(
   "@/components/tab-list-marker",
   () => import("../../../../__tests__/mocks/tab-list-marker")

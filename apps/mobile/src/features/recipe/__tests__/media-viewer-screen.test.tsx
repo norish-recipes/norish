@@ -14,7 +14,9 @@ type Props = { testID?: string; children?: ReactNode; onPress?: () => void };
 vi.mock("react-native", () => ({
   View: ({ testID, children }: Props) => <div data-testid={testID}>{children}</div>,
 }));
-vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0 }) }));
+vi.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
 vi.mock("@/components/glass", () => ({
   GlassCloseButton: ({ testID, onPress }: Props) => (
     <button data-testid={testID} type="button" onClick={onPress} />
