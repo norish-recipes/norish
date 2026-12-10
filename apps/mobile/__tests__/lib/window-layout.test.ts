@@ -27,6 +27,10 @@ describe("windowLayout", () => {
     expect(windowLayout(402, 874, 0).barHeight).toBe(54);
   });
 
+  it("adds no bar under the top inset on the Duo upright, whose inset already holds it", () => {
+    expect(windowLayout(669, 951, 0).barHeight).toBe(0);
+  });
+
   it("keeps a sheet clear of the side bar only where the sheet reaches it", () => {
     expect(windowLayout(466, 678, 84).sheetSideBar).toBe(84);
     expect(windowLayout(951, 669, 84).sheetSideBar).toBe(0);
