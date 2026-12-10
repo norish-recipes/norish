@@ -5,9 +5,10 @@
  * lets it go, so the queue the reader builds by clicking quickly is the same
  * on every run.
  */
-import type { Route } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 
 import { clearDevicePreferences, readDevicePreferences } from "../harness/device-preferences";
+import { createRecipe } from "../harness/recipes";
 import { expect, test } from "./fixture";
 
 test.beforeEach(async () => {
@@ -59,4 +60,48 @@ test("quick Hidden Items changes all land, and none drops out while the next is 
       );
     })
     .toEqual(["notes", "nutrition", "rating"]);
+});
+
+/** Flips one Hidden Item in Preferences and waits for the write to land. */
+async function toggleHidden(page: Page, name: string) {
+  await page.goto("/settings/account");
+  await page.getByRole("button", { name: /Hidden items/ }).click();
+  const saved = page.waitForResponse((response) =>
+    response.url().includes("user.setDevicePreferences")
+  );
+
+  await page.getByRole("option", { name, exact: true }).click();
+  expect((await saved).ok()).toBe(true);
+}
+
+test("Preferences takes the Nutrition card out of a recipe's Info tab, and puts it back", async ({
+  aiStack,
+  page,
+}) => {
+  const id = await createRecipe(
+    aiStack.baseURL,
+    aiStack.ownerCookies,
+    "Hidden Nutrition Stew",
+    ["lentils"],
+    // With a step there is a switch to Info; a lone tab draws none.
+    {
+      calories: 640,
+      url: "https://example.com/hidden-nutrition",
+      steps: [{ step: "Stir.", order: 0, systemUsed: "metric" }],
+    }
+  );
+  const nutrition = page.getByRole("heading", { name: "Nutrition", exact: true });
+  const openInfo = async () => {
+    await page.goto(`/recipes/${id}`);
+    await page.getByRole("tab", { name: "Info", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Source", exact: true })).toBeVisible();
+  };
+
+  await toggleHidden(page, "Nutrition");
+  await openInfo();
+  await expect(nutrition).toHaveCount(0);
+
+  await toggleHidden(page, "Nutrition");
+  await openInfo();
+  await expect(nutrition).toBeVisible();
 });
