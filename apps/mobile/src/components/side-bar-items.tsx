@@ -89,8 +89,8 @@ function ActionLabel({
   );
 }
 
-/** On a side-bar window, the running timers as a clock with the system badge (the soonest's time
- * left), for a screen's header items. It opens the timer list, or `onPress` where a screen has its own. */
+/** On a side-bar window, the timers as a clock whose system badge reads as the accessory's capsule;
+ * it opens the timer list, or `onPress` where a screen has its own. */
 export function useTimerBarItems(onPress?: () => void): HeaderItem[] {
   const intl = useIntl();
   const router = useRouter();
@@ -101,18 +101,18 @@ export function useTimerBarItems(onPress?: () => void): HeaderItem[] {
 
   if (!barItems || timers.length === 0) return [];
 
-  const { soonest } = timerGlance(timers);
+  const { soonest, anyDone } = timerGlance(timers);
+  const left = soonest
+    ? formatTimerMs(soonest.remainingMs)
+    : intl.formatMessage({ id: "common.timer.done" });
 
   return [
     {
       type: "button",
       label: name,
       icon: { type: "sfSymbol", name: "timer" },
-      badge: {
-        value: soonest
-          ? formatTimerMs(soonest.remainingMs)
-          : intl.formatMessage({ id: "common.timer.done" }),
-      },
+      // A done timer beside a running one is the dot the accessory's capsule draws.
+      badge: { value: anyDone && soonest ? `${left} •` : left },
       accessibilityLabel: spoken,
       identifier: "timer-badge",
       sharesBackground: false,
