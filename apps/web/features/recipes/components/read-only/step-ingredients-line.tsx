@@ -16,6 +16,7 @@ import {
   fittedNameCount,
   nameAndNote,
   stepIngredientItems,
+  stepLineWidth,
   useAmountDisplayPreference,
 } from "@norish/shared-react/recipes";
 import { formatAmount } from "@norish/shared/lib/format-amount";
@@ -84,19 +85,17 @@ function useFittedCount(
       const [separator = 0] = widths("separator");
       const [more = 0] = widths("more");
       const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-      const widthOf = (shown: number) => {
-        const drawn = icons.slice(0, shown).filter(Boolean);
-        const stack = drawn.reduce((sum, width) => sum + width - ICON_OVERLAP, ICON_OVERLAP);
-        // offsetWidth rounds, so each name gets a pixel of slack.
-        const text = names.slice(0, shown).reduce((sum, width) => sum + width + 1, 0);
-
-        return (
-          (drawn.length ? stack + gap : 0) +
-          text +
-          separator * (shown - 1) +
-          (shown < total ? gap + more : 0)
-        );
-      };
+      const widthOf = (shown: number) =>
+        stepLineWidth({
+          icons: icons.slice(0, shown),
+          overlap: ICON_OVERLAP,
+          gap,
+          // offsetWidth rounds, so each name gets a pixel of slack.
+          names:
+            names.slice(0, shown).reduce((sum, width) => sum + width + 1, 0) +
+            separator * (shown - 1),
+          more: shown < total ? more : null,
+        });
 
       setCount(fittedNameCount(names.length, root.clientWidth - gap - CHEVRON, widthOf));
     };

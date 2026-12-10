@@ -16,6 +16,7 @@ import {
   fittedNameCount,
   nameAndNote,
   stepIngredientItems,
+  stepLineWidth,
   useAmountDisplayPreference,
   usePageIconOf,
   usePageIngredients,
@@ -47,13 +48,15 @@ function useFittedNames(items: Item[], text: string, iconSize: number) {
   const [lengths, setLengths] = useState<Record<number, number>>({});
   const [more, setMore] = useState(0);
   const [icons, setIcons] = useState<Record<number, number>>({});
-  const widthOf = (count: number) => {
-    const drawn = names.slice(0, count).filter((_, index) => icons[index]).length;
-    const stack = drawn ? ICON_OVERLAP + drawn * (iconSize - ICON_OVERLAP) + GAP : 0;
-
-    // A point spare keeps a rounded width from truncating the last name.
-    return stack + (lengths[count - 1] ?? 0) + 1 + (count < items.length ? GAP + more : 0);
-  };
+  const widthOf = (count: number) =>
+    stepLineWidth({
+      icons: names.slice(0, count).map((_, index) => (icons[index] ? iconSize : 0)),
+      overlap: ICON_OVERLAP,
+      gap: GAP,
+      // A point spare keeps a rounded width from truncating the last name.
+      names: (lengths[count - 1] ?? 0) + 1,
+      more: count < items.length ? more : null,
+    });
   const measured = width > 0 && names.every((_, index) => lengths[index]);
 
   return {
