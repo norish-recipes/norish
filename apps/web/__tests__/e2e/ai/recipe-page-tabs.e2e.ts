@@ -95,6 +95,7 @@ async function seed(name: string, steps: number): Promise<string> {
 
 const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true });
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
+const ratingOf = (page: Page) => page.getByRole("group", { name: "Rating", exact: true });
 
 test.beforeAll(async ({ aiStack }) => {
   stack = aiStack;
@@ -190,7 +191,7 @@ test("a shared link takes the tabs, without a rating or cookbooks", async ({ bro
     await expect(heading(page, "Steps")).toBeVisible();
     await tab(page, "Info").click();
     await expect(heading(page, "Notes")).toBeVisible();
-    await expect(page.getByTestId("recipe-rating")).toHaveCount(0);
+    await expect(ratingOf(page)).toHaveCount(0);
     await expect(page.getByTestId("cookbooks-card")).toHaveCount(0);
 
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -205,7 +206,7 @@ test("the rating under the title rates", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await page.goto(`/recipes/${recipeId}`);
 
-  const rating = page.getByTestId("recipe-rating").filter({ visible: true });
+  const rating = ratingOf(page).filter({ visible: true });
   const star = rating.getByRole("button", { name: "Rate 4 out of 5" });
   const summary = rating.locator('[data-slot="rating-summary"]');
 

@@ -69,7 +69,7 @@ function RatingStars({ kind, recipeId }: { kind: DeviceKind; recipeId: string })
   const format = useFormatter();
 
   return (
-    <RatingRow data-testid="recipe-rating" kind={kind}>
+    <RatingRow aria-label={t("rating")} data-testid="recipe-rating" kind={kind} role="group">
       <StarRating
         allowClear={userRating !== null}
         isLoading={isRating || isLoading}
