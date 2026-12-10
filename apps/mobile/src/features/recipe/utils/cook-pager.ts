@@ -35,9 +35,11 @@ export function clampToReach(position: number, reach: StepReach) {
 }
 
 /** How far the current step sits in from the column's ends: the peek slots while it fits
- * between them, less as it grows, none once it is taller than the column and scrolls. */
+ * between them, less as it grows, none once it scrolls; null until both heights are laid out. */
 export function stepInset(column: number, stepHeight: number) {
   "worklet";
+
+  if (!column || !stepHeight) return null;
 
   return clamp((column - stepHeight) / 2, 0, PEEK_SLOT);
 }

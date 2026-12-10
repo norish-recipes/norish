@@ -76,6 +76,11 @@ describe("slotPose", () => {
 });
 
 describe("stepInset", () => {
+  it("gives nothing until both the column's and the step's heights are known", () => {
+    expect(stepInset(0, 500)).toBeNull();
+    expect(stepInset(COLUMN, 0)).toBeNull();
+  });
+
   it("keeps the peek slots while the step fits between them", () => {
     expect(stepInset(COLUMN, COLUMN - 2 * PEEK_SLOT)).toBe(PEEK_SLOT);
     expect(stepInset(COLUMN, 120)).toBe(PEEK_SLOT);

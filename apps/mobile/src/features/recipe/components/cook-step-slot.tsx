@@ -74,7 +74,7 @@ export function StepSlot({
 
   // The current step is drawn whole: the peeks give way as it grows and come back as it shrinks.
   useAnimatedReaction(
-    () => (isCurrent && stepHeight.get() ? stepInset(pager.height.get(), stepHeight.get()) : null),
+    () => (isCurrent ? stepInset(pager.height.get(), stepHeight.get()) : null),
     (inset, previous) => {
       if (inset !== null && inset !== previous) pager.inset.set(timedTo(inset, 200));
     },
