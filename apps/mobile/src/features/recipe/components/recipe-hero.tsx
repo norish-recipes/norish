@@ -3,8 +3,8 @@ import React, { useState } from "react";
 import { ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { GestureDetector, useExclusiveGestures, useTapGesture } from "react-native-gesture-handler";
 import Animated, { ZoomIn, ZoomOut } from "react-native-reanimated";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
+import { FadeEdge } from "@/components/fade-edge";
 import { GlassIconButton } from "@/components/glass";
 import { Ionicons } from "@/components/icon";
 import { ServerImage } from "@/components/server-image";
@@ -36,21 +36,9 @@ const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
 
 /** The hero's last 52% dissolves into the page, so the title sits on the ground. */
-function Fade({ color }: { color: string }) {
-  return (
-    <View className="absolute inset-x-0 bottom-0 h-[210px]" pointerEvents="none">
-      <Svg height="100%" width="100%">
-        <Defs>
-          <LinearGradient id="fade" x1="0" x2="0" y1="0" y2="1">
-            <Stop offset="0" stopColor={color} stopOpacity="0" />
-            <Stop offset="1" stopColor={color} stopOpacity="1" />
-          </LinearGradient>
-        </Defs>
-        <Rect fill="url(#fade)" height="100%" width="100%" />
-      </Svg>
-    </View>
-  );
-}
+const Fade = ({ color }: { color: string }) => (
+  <FadeEdge color={color} edge="bottom" height={210} solidFraction={0} />
+);
 
 /** A heart that pops over the photo and, a beat later, `onDone` takes it away so it leaves. */
 function HeartPop({ onDone }: { onDone: () => void }) {

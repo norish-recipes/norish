@@ -1,5 +1,5 @@
 import React from "react";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 /** The page colour fading in over scrolled content, so a floating bar or header reads on a quiet ground. */
@@ -16,13 +16,15 @@ export function FadeEdge({
   solidFraction?: number;
 }) {
   const id = `fade-${edge}`;
+  const window = useWindowDimensions();
 
   return (
     <View
       pointerEvents="none"
       style={{ position: "absolute", left: 0, right: 0, height, [edge]: 0 }}
     >
-      <Svg height="100%" width="100%">
+      {/* Drawn anew as the window resizes: the gradient keeps its first size, as the Duo unfolds. */}
+      <Svg key={`${window.width}x${window.height}`} height="100%" width="100%">
         <Defs>
           <LinearGradient
             id={id}
