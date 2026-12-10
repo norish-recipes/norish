@@ -29,7 +29,7 @@ import { formatMinutesHM, isAllergenTag, tagsBesideCategories } from "@norish/sh
 import { countryFlagEmoji } from "@norish/shared/lib/recipe-provenance";
 
 import { ClampedText } from "./clamped-text";
-import { SplitBar } from "./split-bar";
+import { EndSplitBar } from "./split-bar";
 
 /** One fact of the glance bar; `rolling` ones are figures that change under the reader. */
 function Fact({
@@ -82,7 +82,7 @@ function TimeBar({ parts }: { parts: TimePart[] }) {
 
   return (
     <View className="self-stretch px-1.5" testID="recipe-times">
-      <SplitBar
+      <EndSplitBar
         label={intl.formatList(
           parts.map(({ kind, minutes }) => `${name(kind)} ${formatMinutesHM(minutes)}`),
           { type: "conjunction" }
@@ -93,6 +93,7 @@ function TimeBar({ parts }: { parts: TimePart[] }) {
           colorClassName: TIME_COLORS[kind],
           name: name(kind),
           value: formatMinutesHM(minutes) ?? "",
+          atEnd: kind === "cook",
           testID: `recipe-times-${kind}`,
         }))}
       />
