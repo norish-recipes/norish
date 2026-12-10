@@ -78,11 +78,8 @@ const sameColumns = (a: RecipeSection[][], b: RecipeSection[][]) =>
   a.length === b.length &&
   a.every((column, i) => column.length === b[i]?.length && column.every((s, j) => s === b[i]?.[j]));
 
-/**
- * What Save writes: only what the reader changed since `base`, applied on top of `stored` as it is
- * now, so a name or choice changed elsewhere meanwhile, or one this app does not know, stays. After
- * Reset the order and sections are compared with `stored` instead, so the defaults always land.
- */
+/** What Save writes: what changed since `base` (since `stored` after Reset, so the defaults land),
+ * applied on `stored` as it is now, so a choice changed elsewhere or unknown here stays. */
 export function changesToSave(
   pageKind: DeviceKind,
   base: ArrangeDraft,
