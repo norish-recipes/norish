@@ -4,11 +4,12 @@ import React, { useState } from "react";
 import Image from "next/image";
 import SmartMarkdownRenderer from "@/components/shared/smart-markdown-renderer";
 import ImageLightbox from "@/features/recipes/components/media/image-lightbox";
-import { CheckIcon } from "@heroicons/react/16/solid";
+import { useTranslations } from "next-intl";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { StepIngredientRefLike } from "@norish/shared/lib/step-ingredients";
 import { addBasePath } from "@norish/shared/lib/base-path";
+import { toggled } from "@norish/shared/lib/toggled";
 
 import { SmartInstruction } from "./smart-instruction";
 import { StepIngredientsLine } from "./step-ingredients-line";
@@ -77,14 +78,7 @@ export function ReadonlyStepsList({
       return;
     }
 
-    setDone((prev) => {
-      const next = new Set(prev);
-
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
-
-      return next;
-    });
+    setDone((prev) => toggled(prev, i));
   };
 
   const openLightbox = (
@@ -135,6 +129,7 @@ export function ReadonlyStepsList({
               recipeName={recipeName}
               step={s}
               stepNumber={stepNumbers[i] ?? 0}
+              stepTotal={stepNumbers.at(-1) ?? 0}
               systemUsed={systemUsed}
               token={instruction.token}
               units={units}
@@ -164,6 +159,7 @@ function StepLine({
   step,
   index,
   stepNumber,
+  stepTotal,
   isDone,
   interactive,
   enableTimers,
@@ -180,6 +176,7 @@ function StepLine({
   step: StepLike;
   index: number;
   stepNumber: number;
+  stepTotal: number;
   isDone: boolean;
   interactive: boolean;
   enableTimers: boolean;
@@ -198,6 +195,7 @@ function StepLine({
   ) => void;
 }) {
   const stepImages = step.images || [];
+  const t = useTranslations("recipes.detail");
 
   const onKeyToggle = (e: React.KeyboardEvent) => {
     // A key pressed on a control inside the step (a timer, an image) is that
@@ -218,7 +216,7 @@ function StepLine({
     <li>
       <div
         aria-pressed={interactive ? isDone : undefined}
-        className={`flex flex-col gap-2.5 py-4 select-none ${
+        className={`flex flex-col gap-2.5 py-3.5 select-none ${
           interactive
             ? "focus-visible:ring-focus cursor-pointer rounded-sm focus-visible:ring-2 focus-visible:outline-none"
             : ""
@@ -228,21 +226,25 @@ function StepLine({
         onClick={() => onToggle(index)}
         onKeyDown={onKeyToggle}
       >
+        <p className="flex items-baseline gap-1.5">
+          <span
+            className={`text-4xl leading-none font-semibold tracking-tight tabular-nums motion-safe:transition-colors motion-safe:duration-200 ${
+              done ? "text-muted" : "text-accent"
+            }`}
+            data-slot="step-number"
+          >
+            {stepNumber}
+          </span>
+          <span className="text-muted text-base font-medium">
+            {t("stepOf", { total: stepTotal })}
+          </span>
+        </p>
+
         <div
           className={`text-base leading-7 motion-safe:transition-colors motion-safe:duration-200 ${
             done ? "text-muted line-through" : "text-foreground"
           }`}
         >
-          {/* The numeral is a drop cap the text wraps around; a done step shows a tick instead. */}
-          {done ? (
-            <span className="bg-accent text-accent-foreground float-start me-2.5 mt-0.5 flex size-6 items-center justify-center rounded-full">
-              <CheckIcon aria-hidden className="size-4" />
-            </span>
-          ) : (
-            <span className="text-muted float-start me-2.5 min-w-5 text-3xl leading-7 font-semibold tracking-tight tabular-nums">
-              {stepNumber}
-            </span>
-          )}
           {interactive && !isDone && enableTimers ? (
             InstructionComponent ? (
               <InstructionComponent

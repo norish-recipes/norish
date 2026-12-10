@@ -61,6 +61,9 @@
     "showLess": "Visa mindre",
     "steps": "Steg",
     "stepIngredients": "{count, plural, one {# ingrediens} other {# ingredienser}}",
+    "stepOf": "av {total}",
+    "stepOfTotal": "Steg {number} av {total}",
+    "ratingSummary": "<b>{average}</b> · {count, plural, one {# betyg} other {# betyg}}",
     "notes": "Anteckningar",
     "addToGroceries": "Lägg till i inköpslistan",
     "notFound": "Receptet hittades inte",
@@ -80,7 +83,10 @@
     "increaseServings": "Fler portioner",
     "multiplier": "Faktor",
     "rateStars": "Betygsätt {count} av 5",
-    "stepPhoto": "Stegbild"
+    "stepPhoto": "Stegbild",
+    "rating": "Betyg",
+    "info": "Info",
+    "sections": "Receptets delar"
   },
   "actions": {
     "plan": "Planera",
@@ -110,8 +116,7 @@
     "favourite": "Favorit",
     "unfavourite": "Ta bort som favorit",
     "ai": "AI",
-    "shareLink": "Dela länk",
-    "arrangePage": "Ordna sidan"
+    "shareLink": "Dela länk"
   },
   "sharePanel": {
     "title": "Dela recept",
@@ -616,33 +621,5 @@
     "openPlan": "Öppna plan",
     "notPlanned": "Receptet lades inte till i planen.",
     "sharedBy": "Delat av {name}"
-  },
-  "arrange": {
-    "reset": "Återställ till standard",
-    "leftColumn": "Vänster kolumn",
-    "rightColumn": "Höger kolumn",
-    "drag": "Dra {name}",
-    "show": "Visa {name}",
-    "ratingHintLabel": "Om betyg",
-    "ratingHint": "Döljer du det försvinner även betygsmärket och filtret i biblioteket.",
-    "pinned": {
-      "summary": "Sammanfattning",
-      "photo": "Foto"
-    },
-    "pageColor": {
-      "label": "Receptsidans färg",
-      "dish": "Rätt",
-      "theme": "Tema"
-    },
-    "sections": {
-      "ingredients": "Ingredienser",
-      "steps": "Steg",
-      "notes": "Anteckningar",
-      "rating": "Betyg",
-      "cookbooks": "Kokböcker",
-      "nutrition": "Näringsvärden",
-      "provenance": "Ursprung",
-      "source": "Källa"
-    }
   }
 }

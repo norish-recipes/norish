@@ -6,7 +6,7 @@ import { useText } from "@/lib/i18n/use-text";
 import { useTimersEnabledQuery } from "@norish/shared-react/config";
 import {
   measurementChoices,
-  offeredPreferenceItems,
+  offeredHiddenItems,
   shownMeasurement,
   useDevicePreference,
   usePermissions,
@@ -14,6 +14,7 @@ import {
   useProfileQuery,
 } from "@norish/shared-react/reader";
 import {
+  RECIPE_PAGE_COLORS,
   TODAY_SECTION_VISIBILITIES,
   UNIT_STYLES,
 } from "@norish/shared/contracts/zod/device-preferences";
@@ -29,7 +30,7 @@ import { ChoiceRow } from "./choice-row";
 import { SettingsGroup } from "./settings-group";
 import { SettingsRow } from "./settings-row";
 
-/** Preferences: the choices that follow the account, those of the phone Device Kind, and the Hidden Items that are not sections. */
+/** Preferences: the choices that follow the account, those of the phone Device Kind, and its Hidden Items. */
 export function PreferencesForm() {
   const { user } = useProfileQuery();
   const { updatePreferences, isUpdatingPreferences } = usePreferencesMutation();
@@ -37,10 +38,11 @@ export function PreferencesForm() {
   const isAIEnabled = usePermissions((permissions) => permissions.isAIEnabled);
   const { locale, options, setLocale } = useMobileLocaleSettings();
   const [today, setToday] = useDevicePreference("todaySectionVisibility");
+  const [pageColor, setPageColor] = useDevicePreference("recipePageColor");
   const [unitStyle, setUnitStyle] = useDevicePreference("unitStyle");
   const [hidden, setHidden] = useDevicePreference("hiddenItems");
   const text = useText();
-  const offered = offeredPreferenceItems(globalEnabled);
+  const offered = offeredHiddenItems(globalEnabled);
 
   return (
     <>
@@ -85,6 +87,16 @@ export function PreferencesForm() {
           title={text("settings.user.preferences.todaySection.title")}
           value={today}
           onChange={settingsWrite(setToday)}
+        />
+        <ChoiceRow
+          optionLabel={(choice) =>
+            text(`settings.user.preferences.recipePageColor.options.${choice}`)
+          }
+          options={RECIPE_PAGE_COLORS}
+          testID="settings-preferences-page-color"
+          title={text("settings.user.preferences.recipePageColor.title")}
+          value={pageColor}
+          onChange={settingsWrite(setPageColor)}
         />
         <ChoiceRow
           optionLabel={(choice) => text(`settings.user.preferences.unitStyle.options.${choice}`)}

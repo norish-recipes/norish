@@ -61,6 +61,9 @@
     "showLess": "Vis mindre",
     "steps": "Fremgangsmåte",
     "stepIngredients": "{count, plural, one {# ingrediens} other {# ingredienser}}",
+    "stepOf": "av {total}",
+    "stepOfTotal": "Trinn {number} av {total}",
+    "ratingSummary": "<b>{average}</b> · {count, plural, one {# vurdering} other {# vurderinger}}",
     "notes": "Notater",
     "addToGroceries": "Legg til i handleliste",
     "notFound": "Oppskrift ikke funnet",
@@ -80,7 +83,10 @@
     "increaseServings": "Flere porsjoner",
     "multiplier": "Faktor",
     "rateStars": "Gi {count} av 5",
-    "stepPhoto": "Trinnbilde"
+    "stepPhoto": "Trinnbilde",
+    "rating": "Vurdering",
+    "info": "Info",
+    "sections": "Oppskriftens deler"
   },
   "actions": {
     "plan": "Planlegg",
@@ -110,8 +116,7 @@
     "favourite": "Favoritt",
     "unfavourite": "Fjern fra favoritter",
     "ai": "KI",
-    "shareLink": "Del lenke",
-    "arrangePage": "Ordne siden"
+    "shareLink": "Del lenke"
   },
   "sharePanel": {
     "title": "Del oppskrift",
@@ -616,33 +621,5 @@
     "openPlan": "Åpne plan",
     "notPlanned": "Oppskriften ble ikke lagt til i planen.",
     "sharedBy": "Delt av {name}"
-  },
-  "arrange": {
-    "reset": "Tilbakestill til standard",
-    "leftColumn": "Venstre kolonne",
-    "rightColumn": "Høyre kolonne",
-    "drag": "Dra {name}",
-    "show": "Vis {name}",
-    "ratingHintLabel": "Om vurdering",
-    "ratingHint": "Skjuler du den, forsvinner også vurderingsmerket og filteret i biblioteket.",
-    "pinned": {
-      "summary": "Sammendrag",
-      "photo": "Bilde"
-    },
-    "pageColor": {
-      "label": "Farge på oppskriftssider",
-      "dish": "Rett",
-      "theme": "Tema"
-    },
-    "sections": {
-      "ingredients": "Ingredienser",
-      "steps": "Trinn",
-      "notes": "Notater",
-      "rating": "Vurdering",
-      "cookbooks": "Kokebøker",
-      "nutrition": "Næring",
-      "provenance": "Opphav",
-      "source": "Kilde"
-    }
   }
 }

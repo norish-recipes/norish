@@ -31,7 +31,7 @@ import {
   setDevicePreferences,
 } from "../harness/device-preferences";
 import { removePlans } from "../harness/plans";
-import { readRecipe, waitForRecipe } from "../harness/recipes";
+import { openTab, readRecipe, waitForRecipe } from "../harness/recipes";
 import { callTrpc, queryTrpc } from "../harness/trpc";
 import { pathsNotLive, recordFrames, waitForLive } from "../realtime/support";
 import { expect, OWNER, test } from "./fixture";
@@ -478,39 +478,30 @@ async function amountFormatShown(page: Page): Promise<"fraction" | "decimal"> {
   return (await page.getByText("½", { exact: false }).count()) > 0 ? "fraction" : "decimal";
 }
 
-/** The rating and nutrition placeholders the server's recipe skeleton drew for one kind. */
-async function recipeSkeletonAsServed(browser: Browser, kind: DeviceKind, id: string) {
+/** Whether the server's recipe skeleton drew the rating's placeholder for one kind. */
+async function ratingInSkeletonAsServed(browser: Browser, kind: DeviceKind, id: string) {
   const { context, page } = await openStatic(browser, kind);
 
   try {
     await page.goto(`/recipes/${id}`);
     await expect(page.locator(".skeleton").first()).toBeAttached();
 
-    return {
-      rating: (await page.locator('[data-skeleton-part="rating"]').count()) > 0,
-      nutrition: (await page.locator('[data-skeleton-part="nutrition"]').count()) > 0,
-    };
+    return (await page.locator('[data-skeleton-part="rating"]').count()) > 0;
   } finally {
     await context.close();
   }
 }
 
-test("a recipe skeleton leaves out the rating and nutrition hidden on the phone, only on a phone", async ({
+test("a recipe skeleton leaves out the rating hidden on the phone, only on a phone", async ({
   browser,
 }) => {
   const id = await ensureRecipe();
 
-  await seed("phone", { hiddenItems: ["rating", "nutrition"] });
+  await seed("phone", { hiddenItems: ["rating"] });
 
-  expect(await recipeSkeletonAsServed(browser, "phone", id)).toEqual({
-    rating: false,
-    nutrition: false,
-  });
-  // Nothing hidden: both placeholders.
-  expect(await recipeSkeletonAsServed(browser, "desktop", id)).toEqual({
-    rating: true,
-    nutrition: true,
-  });
+  expect(await ratingInSkeletonAsServed(browser, "phone", id)).toBe(false);
+  // Nothing hidden: the placeholder.
+  expect(await ratingInSkeletonAsServed(browser, "desktop", id)).toBe(true);
 });
 
 test("a full load of a recipe page carries the recipe in the server's markup", async ({
@@ -664,7 +655,11 @@ test("a Hidden Item stored for the phone is hidden only on a phone", async ({ br
 
     try {
       await page.goto(`/recipes/${id}`);
-      await expect(page.getByText(RECIPE.steps[0]!.step).first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toBeVisible({
+        timeout: 15_000,
+      });
+      await openTab(page, "Info");
+      await expect(page.locator("h2:visible").filter({ hasText: "Source" })).toHaveCount(1);
       await expect(page.locator("h2:visible").filter({ hasText: "Nutrition" })).toHaveCount(shown);
     } finally {
       await context.close();

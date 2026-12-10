@@ -26,12 +26,9 @@ vi.mock("@/features/recipes/components/share/share-recipe-steps", () => ({
 }));
 
 describe("a shared page's Recipe Section", () => {
-  it.each(["provenance", "rating", "cookbooks"] as const)(
-    "draws no %s: a link carries none",
-    (name) => {
-      const { container } = render(<SharedRecipeSection kind="phone" name={name} />);
+  it.each(["provenance", "cookbooks"] as const)("draws no %s: a link carries none", (name) => {
+    const { container } = render(<SharedRecipeSection kind="phone" name={name} />);
 
-      expect(container).toBeEmptyDOMElement();
-    }
-  );
+    expect(container).toBeEmptyDOMElement();
+  });
 });

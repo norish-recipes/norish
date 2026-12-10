@@ -74,4 +74,10 @@ describe("RecipeHeader", () => {
     expect(screen.queryByTestId("recipe-glance")).toBeNull();
     expect(screen.queryByTestId("recipe-times")).toBeNull();
   });
+
+  it("puts the origin's flag before the name", () => {
+    render(<RecipeHeader recipe={recipe({ originCountry: "IT" })} />);
+
+    expect(screen.getByTestId("recipe-name").textContent).toBe("\u{1F1EE}\u{1F1F9} Soup");
+  });
 });

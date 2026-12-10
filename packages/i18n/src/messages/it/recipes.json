@@ -61,6 +61,9 @@
     "showLess": "Mostra meno",
     "steps": "Passaggi",
     "stepIngredients": "{count, plural, one {# ingrediente} other {# ingredienti}}",
+    "stepOf": "di {total}",
+    "stepOfTotal": "Passaggio {number} di {total}",
+    "ratingSummary": "<b>{average}</b> · {count, plural, one {# valutazione} many {# di valutazioni} other {# valutazioni}}",
     "notes": "Note",
     "addToGroceries": "Aggiungi alla spesa",
     "notFound": "Ricetta non trovata",
@@ -80,7 +83,10 @@
     "increaseServings": "Più porzioni",
     "multiplier": "Moltiplicatore",
     "rateStars": "Valuta {count} su 5",
-    "stepPhoto": "Foto del passaggio"
+    "stepPhoto": "Foto del passaggio",
+    "rating": "Valutazione",
+    "info": "Info",
+    "sections": "Sezioni della ricetta"
   },
   "actions": {
     "plan": "Pianifica",
@@ -110,8 +116,7 @@
     "favourite": "Preferito",
     "unfavourite": "Rimuovi dai preferiti",
     "ai": "IA",
-    "shareLink": "Condividi link",
-    "arrangePage": "Organizza pagina"
+    "shareLink": "Condividi link"
   },
   "sharePanel": {
     "title": "Condividi ricetta",
@@ -616,33 +621,5 @@
     "openPlan": "Apri piano",
     "notPlanned": "La ricetta non è stata aggiunta al piano.",
     "sharedBy": "Condiviso da {name}"
-  },
-  "arrange": {
-    "reset": "Ripristina predefiniti",
-    "leftColumn": "Colonna sinistra",
-    "rightColumn": "Colonna destra",
-    "drag": "Trascina {name}",
-    "show": "Mostra {name}",
-    "ratingHintLabel": "Informazioni sulla valutazione",
-    "ratingHint": "Nasconderla rimuove anche il chip della valutazione e il filtro nella libreria.",
-    "pinned": {
-      "summary": "Riepilogo",
-      "photo": "Foto"
-    },
-    "pageColor": {
-      "label": "Colore delle pagine delle ricette",
-      "dish": "Piatto",
-      "theme": "Tema"
-    },
-    "sections": {
-      "ingredients": "Ingredienti",
-      "steps": "Passaggi",
-      "notes": "Note",
-      "rating": "Valutazione",
-      "cookbooks": "Libri di cucina",
-      "nutrition": "Valori nutrizionali",
-      "provenance": "Provenienza",
-      "source": "Fonte"
-    }
   }
 }

@@ -14,7 +14,10 @@ vi.mock("@heroui/react", () => ({
   ),
 }));
 
-vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string, values?: { count: number }) =>
+    values ? `${key}: ${values.count}` : key,
+}));
 
 // Mock Heroicons
 vi.mock("@heroicons/react/16/solid", () => ({
@@ -33,24 +36,24 @@ describe("NutritionPortionControl", () => {
     it("renders with initial portions value", () => {
       render(<NutritionPortionControl portions={1} onChange={onChange} />);
 
-      expect(screen.getByText("1")).toBeInTheDocument();
+      expect(screen.getByText("portions: 1")).toBeInTheDocument();
       expect(screen.getByLabelText("decreasePortions")).toBeInTheDocument();
       expect(screen.getByLabelText("increasePortions")).toBeInTheDocument();
     });
 
     it("displays fractional portions correctly", () => {
       render(<NutritionPortionControl portions={0.5} onChange={onChange} />);
-      expect(screen.getByText("0.5")).toBeInTheDocument();
+      expect(screen.getByText("portions: 0.5")).toBeInTheDocument();
     });
 
     it("displays whole numbers without decimal places", () => {
       render(<NutritionPortionControl portions={4} onChange={onChange} />);
-      expect(screen.getByText("4")).toBeInTheDocument();
+      expect(screen.getByText("portions: 4")).toBeInTheDocument();
     });
 
     it("removes trailing zeros from decimal numbers", () => {
       render(<NutritionPortionControl portions={2.5} onChange={onChange} />);
-      expect(screen.getByText("2.5")).toBeInTheDocument();
+      expect(screen.getByText("portions: 2.5")).toBeInTheDocument();
     });
   });
 
@@ -160,11 +163,11 @@ describe("NutritionPortionControl", () => {
       // and doesn't depend on any context
       const { rerender } = render(<NutritionPortionControl portions={1} onChange={onChange} />);
 
-      expect(screen.getByText("1")).toBeInTheDocument();
+      expect(screen.getByText("portions: 1")).toBeInTheDocument();
 
       // Parent can update portions independently
       rerender(<NutritionPortionControl portions={4} onChange={onChange} />);
-      expect(screen.getByText("4")).toBeInTheDocument();
+      expect(screen.getByText("portions: 4")).toBeInTheDocument();
     });
   });
 });

@@ -6,8 +6,7 @@ import { SectionFrame } from "@/features/recipes/components/read-only/section-fr
 import { Chip, Skeleton } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { usePageEnrichment, usePageRecipe } from "@norish/shared-react/recipes";
-import { hasSubstantiveProvenance } from "@norish/shared/lib/recipe-enrichment";
+import { hasProvenance, usePageEnrichment, usePageRecipe } from "@norish/shared-react/recipes";
 import { countryEndonym } from "@norish/shared/lib/recipe-provenance";
 
 /**
@@ -35,8 +34,7 @@ export default function ProvenanceCard() {
   const t = useTranslations("recipes.provenance");
   const isInferring = enrichment.isBusy("recipe-provenance");
 
-  // Something stored, or a run in flight; a quiet failure leaves whatever is stored.
-  if (!recipe || !(hasSubstantiveProvenance(recipe) || isInferring)) return null;
+  if (!recipe || !hasProvenance(recipe, isInferring)) return null;
 
   const country = isInferring
     ? null

@@ -5,7 +5,6 @@ import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import { servingsDown, servingsUp } from "@norish/shared-react/recipes";
-import { formatAmountAsDecimal } from "@norish/shared/lib/format-amount";
 
 import { AnimatedNumber } from "./animated-number";
 
@@ -34,8 +33,8 @@ export default function NutritionPortionControl({
         <MinusIcon className="h-4 w-4" />
       </Button>
       <AnimatedNumber
-        className="min-w-8 justify-center text-sm"
-        value={formatAmountAsDecimal(portions)}
+        className="min-w-20 justify-center text-sm"
+        value={t("portions", { count: portions })}
       />
       <Button
         isIconOnly

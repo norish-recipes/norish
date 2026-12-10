@@ -12,8 +12,8 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import type { LeftOutReason, WorkedOutNutrition } from "@norish/shared/lib/recipe-nutrition";
 import {
+  hasNutrition,
   nutritionShown,
-  nutritionValues,
   usePageEnrichment,
   usePageRecipe,
   useWorkedOutNutrition,
@@ -38,17 +38,10 @@ export default function NutritionCard() {
   const isEstimatingNutrition = enrichment.isBusy("nutrition-estimation");
   const t = useTranslations("recipes.nutrition");
   const tStatus = useTranslations("common.status");
-  const { nutrition: workedOut, isLoading } = useWorkedOutNutrition(recipe ?? null);
+  const totals = useWorkedOutNutrition(recipe ?? null);
+  const { nutrition: workedOut, isLoading } = totals;
   const [portions, setPortions] = useState(1);
-  // Stored values, a worked-out total, or a read or run in flight.
-  const hasSomething =
-    !!recipe &&
-    (nutritionValues(recipe, 1).hasData ||
-      workedOut?.perServing != null ||
-      isLoading ||
-      isEstimatingNutrition);
-
-  if (!recipe || !hasSomething) return null;
+  if (!recipe || !hasNutrition(recipe, totals, isEstimatingNutrition)) return null;
 
   const { stored, shown } = nutritionShown(recipe, workedOut);
 

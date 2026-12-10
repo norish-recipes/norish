@@ -61,6 +61,9 @@
     "showLess": "Zobrazit méně",
     "steps": "Kroky",
     "stepIngredients": "{count, plural, one {# surovina} few {# suroviny} many {# suroviny} other {# surovin}}",
+    "stepOf": "z {total}",
+    "stepOfTotal": "Krok {number} z {total}",
+    "ratingSummary": "<b>{average}</b> · {count, plural, one {# hodnocení} few {# hodnocení} many {# hodnocení} other {# hodnocení}}",
     "notes": "Poznámky",
     "addToGroceries": "Přidat na nákupní seznam",
     "notFound": "Recept nenalezen",
@@ -80,7 +83,10 @@
     "increaseServings": "Více porcí",
     "multiplier": "Multiplikátor",
     "rateStars": "Ohodnotit {count} z 5",
-    "stepPhoto": "Fotka kroku"
+    "stepPhoto": "Fotka kroku",
+    "rating": "Hodnocení",
+    "info": "Info",
+    "sections": "Části receptu"
   },
   "actions": {
     "plan": "Naplánovat",
@@ -110,8 +116,7 @@
     "favourite": "Přidat k oblíbeným",
     "unfavourite": "Odebrat z oblíbených",
     "ai": "AI",
-    "shareLink": "Sdílet odkaz",
-    "arrangePage": "Uspořádat stránku"
+    "shareLink": "Sdílet odkaz"
   },
   "sharePanel": {
     "title": "Sdílet recept",
@@ -616,33 +621,5 @@
     "openPlan": "Otevřít plán",
     "notPlanned": "Recept se nepodařilo přidat do plánu.",
     "sharedBy": "Sdílí {name}"
-  },
-  "arrange": {
-    "reset": "Obnovit výchozí",
-    "leftColumn": "Levý sloupec",
-    "rightColumn": "Pravý sloupec",
-    "drag": "Přetáhnout: {name}",
-    "show": "Zobrazit: {name}",
-    "ratingHintLabel": "O hodnocení",
-    "ratingHint": "Skrytím zmizí také štítek hodnocení a filtr v knihovně.",
-    "pinned": {
-      "summary": "Shrnutí",
-      "photo": "Fotka"
-    },
-    "pageColor": {
-      "label": "Barva stránky receptu",
-      "dish": "Jídlo",
-      "theme": "Motiv"
-    },
-    "sections": {
-      "ingredients": "Suroviny",
-      "steps": "Kroky",
-      "notes": "Poznámky",
-      "rating": "Hodnocení",
-      "cookbooks": "Kuchařky",
-      "nutrition": "Nutriční hodnoty",
-      "provenance": "Původ",
-      "source": "Zdroj"
-    }
   }
 }

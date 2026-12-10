@@ -61,6 +61,7 @@ vi.mock("../components/tint", () => ({ useTint: () => null }));
 
 const { TimerChip, TimerChipButton } = await import("../components/timer-chip");
 const { useTimerStore } = await import("@norish/shared-react/recipes/timers");
+const { TabShownContext } = await import("../components/tab-shown");
 
 const match = {
   originalText: "10 min",
@@ -172,5 +173,31 @@ describe("TimerChip", () => {
     left(598_000);
     rerender(face);
     expect(container.firstChild).toBe(nineMinutes);
+  });
+
+  it("measures nothing while its tab is hidden, and measures again once shown", () => {
+    const frames = vi.fn(() => 0);
+
+    vi.stubGlobal("requestAnimationFrame", frames);
+    const face = (shown: boolean) => (
+      <TabShownContext value={shown}>
+        <TimerChip
+          index={0}
+          layouts={0}
+          match={match}
+          size="page"
+          stepIndex={1}
+          withinRef={{ current: null }}
+          onPlace={() => {}}
+        />
+      </TabShownContext>
+    );
+    const { rerender } = render(face(false));
+
+    expect(frames).not.toHaveBeenCalled();
+
+    rerender(face(true));
+    expect(frames).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
   });
 });

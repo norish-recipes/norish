@@ -50,8 +50,8 @@ function SharedLinkContent({ token, recipeId }: { token: string; recipeId: strin
         <AuthLanguageSelector />
       </div>
       <RecipePageTint dishColor={view.recipe.dishColor}>
-        <SharedRecipePageDesktop actions={actions} />
-        <SharedRecipePageMobile actions={actions} heading={heading} />
+        <SharedRecipePageDesktop key={`${recipeId}-desktop`} actions={actions} />
+        <SharedRecipePageMobile key={`${recipeId}-mobile`} actions={actions} heading={heading} />
       </RecipePageTint>
     </SharedRecipeLoaded>
   );

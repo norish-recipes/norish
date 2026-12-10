@@ -61,6 +61,9 @@
     "showLess": "Показать меньше",
     "steps": "Шаги",
     "stepIngredients": "{count, plural, one {# ингредиент} few {# ингредиента} many {# ингредиентов} other {# ингредиента}}",
+    "stepOf": "из {total}",
+    "stepOfTotal": "Шаг {number} из {total}",
+    "ratingSummary": "<b>{average}</b> · {count, plural, one {# оценка} few {# оценки} many {# оценок} other {# оценки}}",
     "notes": "Заметки",
     "addToGroceries": "Добавить в список покупок",
     "notFound": "Рецепт не найден",
@@ -80,7 +83,10 @@
     "increaseServings": "Больше порций",
     "multiplier": "Множитель",
     "rateStars": "Оценить на {count} из 5",
-    "stepPhoto": "Фото шага"
+    "stepPhoto": "Фото шага",
+    "rating": "Оценка",
+    "info": "Инфо",
+    "sections": "Разделы рецепта"
   },
   "actions": {
     "plan": "Запланировать",
@@ -110,8 +116,7 @@
     "favourite": "В избранное",
     "unfavourite": "Убрать из избранного",
     "ai": "ИИ",
-    "shareLink": "Поделиться ссылкой",
-    "arrangePage": "Расположить страницу"
+    "shareLink": "Поделиться ссылкой"
   },
   "sharePanel": {
     "title": "Поделиться рецептом",
@@ -616,33 +621,5 @@
     "openPlan": "Открыть план",
     "notPlanned": "Рецепт не добавлен в план.",
     "sharedBy": "Поделились: {name}"
-  },
-  "arrange": {
-    "reset": "Сбросить по умолчанию",
-    "leftColumn": "Левая колонка",
-    "rightColumn": "Правая колонка",
-    "drag": "Перетащить: {name}",
-    "show": "Показать: {name}",
-    "ratingHintLabel": "Об оценке",
-    "ratingHint": "Если скрыть её, пропадут также значок оценки и фильтр в библиотеке.",
-    "pinned": {
-      "summary": "Описание",
-      "photo": "Фото"
-    },
-    "pageColor": {
-      "label": "Цвет страниц рецептов",
-      "dish": "Блюдо",
-      "theme": "Тема"
-    },
-    "sections": {
-      "ingredients": "Ингредиенты",
-      "steps": "Шаги",
-      "notes": "Заметки",
-      "rating": "Оценка",
-      "cookbooks": "Кулинарные книги",
-      "nutrition": "Пищевая ценность",
-      "provenance": "Происхождение",
-      "source": "Источник"
-    }
   }
 }

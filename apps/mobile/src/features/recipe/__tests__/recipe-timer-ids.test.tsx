@@ -132,22 +132,11 @@ describe("Recipe Timer ids on mobile", () => {
     expect(shown).toHaveLength(1);
   });
 
-  it("names a step once and starts its text with the numeral, in no column of its own", () => {
-    render(<StepsSection />);
-    const step = within(screen.getByTestId("recipe-step-1"));
-
-    expect(step.getAllByLabelText("recipes.cookMode.stepLabel")).toHaveLength(1);
-    // The numeral's room opens the same text run the step's timer chip sits in.
-    const run = step.getByTestId("recipe-step-1-lead").parentElement;
-
-    expect(run?.contains(step.getByTestId("timer"))).toBe(true);
-  });
-
-  it("writes a step in the layout's direction, so its numeral's room opens the line it starts", () => {
+  it("writes a step in the layout's direction, whatever the step's language", () => {
     for (const isRTL of [false, true]) {
       layout.isRTL = isRTL;
       render(<StepsSection />);
-      const run = screen.getByTestId("recipe-step-1-lead").parentElement;
+      const run = screen.getAllByTestId("timer")[0]!.parentElement;
 
       expect(run?.dataset.writingDirection).toBe(isRTL ? "rtl" : "ltr");
       cleanup();

@@ -32,39 +32,48 @@ export function SectionFrame({
   );
 }
 
-/** The ingredients card's frame, for the page and a share link; the caller brings the controls and the list. */
+/** Wraps a header control drawn only where the ingredients card is wide enough for all of them. */
+export const WHEN_WIDE = "hidden @sm/ingredients:contents";
+/** Wraps the options button that stands in for those controls in a narrow card. */
+export const WHEN_NARROW = "contents @sm/ingredients:hidden";
+
+/** The ingredients card's frame, for the page and a share link; the caller brings the controls and the
+ * list. In a height-limited box only the list scrolls: the title and `footer` stay put. */
 export function IngredientsCard({
   kind,
   controls,
   children,
+  footer,
 }: {
   kind: DeviceKind;
   controls: ReactNode;
   children: ReactNode;
+  footer?: ReactNode;
 }) {
   const t = useTranslations("recipes.detail");
   const desktop = kind === "desktop";
 
   return (
-    <Card className="rounded-2xl">
-      <Card.Content className={desktop ? "space-y-4 p-6" : "space-y-4 p-5"}>
-        <div
-          className={
-            desktop
-              ? "flex flex-col justify-between gap-4 xl:flex-row xl:items-center"
-              : "flex items-center justify-between gap-2"
-          }
-        >
-          <h2 className="text-lg font-semibold">{t("ingredients")}</h2>
+    <Card className="min-h-0 rounded-2xl" data-testid="ingredients-card">
+      <Card.Content
+        className={`flex min-h-0 flex-col gap-4 ${desktop ? "p-3 lg:p-4 xl:p-6" : "p-5"}`}
+      >
+        {/* One line: the card's own width picks which controls show beside the title. */}
+        <div className="@container/ingredients flex items-center justify-between gap-2">
+          <h2 className="min-w-0 truncate text-base font-semibold @sm/ingredients:text-lg">
+            {t("ingredients")}
+          </h2>
+          {/* A narrow card closes the stepper up, so the longest "Ingredients" still fits. */}
           <div
-            className={
-              desktop ? "flex flex-wrap items-center gap-2" : "flex shrink-0 items-center gap-1"
-            }
+            className={`flex shrink-0 items-center gap-1 @max-sm/ingredients:*:gap-1 ${desktop ? "xl:gap-2" : ""}`}
           >
             {controls}
           </div>
         </div>
-        {children}
+        <div className="min-h-0 overflow-y-auto" data-slot="ingredients-rows">
+          {children}
+        </div>
+        {footer}
       </Card.Content>
     </Card>
   );

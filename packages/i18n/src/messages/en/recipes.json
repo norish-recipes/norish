@@ -61,6 +61,9 @@
     "showLess": "Show less",
     "steps": "Steps",
     "stepIngredients": "{count, plural, one {# ingredient} other {# ingredients}}",
+    "stepOf": "of {total}",
+    "stepOfTotal": "Step {number} of {total}",
+    "ratingSummary": "<b>{average}</b> · {count, plural, one {# rating} other {# ratings}}",
     "notes": "Notes",
     "addToGroceries": "Add to groceries",
     "notFound": "Recipe Not Found",
@@ -80,7 +83,10 @@
     "increaseServings": "More servings",
     "multiplier": "Multiplier",
     "rateStars": "Rate {count} out of 5",
-    "stepPhoto": "Step photo"
+    "stepPhoto": "Step photo",
+    "rating": "Rating",
+    "info": "Info",
+    "sections": "Recipe sections"
   },
   "actions": {
     "plan": "Plan",
@@ -110,8 +116,7 @@
     "favourite": "Favourite",
     "unfavourite": "Unfavourite",
     "ai": "AI",
-    "shareLink": "Share link",
-    "arrangePage": "Arrange page"
+    "shareLink": "Share link"
   },
   "sharePanel": {
     "title": "Share recipe",
@@ -616,33 +621,5 @@
     "openPlan": "Open plan",
     "notPlanned": "The recipe was not added to the plan.",
     "sharedBy": "Shared by {name}"
-  },
-  "arrange": {
-    "reset": "Reset to default",
-    "leftColumn": "Left column",
-    "rightColumn": "Right column",
-    "drag": "Drag {name}",
-    "show": "Show {name}",
-    "ratingHintLabel": "About rating",
-    "ratingHint": "Hiding it also removes the rating chip and filter in the Library.",
-    "pinned": {
-      "summary": "Summary",
-      "photo": "Photo"
-    },
-    "pageColor": {
-      "label": "Recipe page color",
-      "dish": "Dish",
-      "theme": "Theme"
-    },
-    "sections": {
-      "ingredients": "Ingredients",
-      "steps": "Steps",
-      "notes": "Notes",
-      "rating": "Rating",
-      "cookbooks": "Cookbooks",
-      "nutrition": "Nutrition",
-      "provenance": "Provenance",
-      "source": "Source"
-    }
   }
 }

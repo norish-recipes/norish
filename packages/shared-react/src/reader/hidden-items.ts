@@ -1,34 +1,30 @@
 import type { CanonicalRecipeFilters } from "@norish/shared/contracts/filter-contract";
-import type { RecipeSection } from "@norish/shared/contracts/zod/device-preferences";
-import { RECIPE_SECTIONS } from "@norish/shared/contracts/zod/device-preferences";
 
 /** What a reader can hide. An administrator can turn `timers` off for everyone, hiding the choice;
  * the stored name survives, so turning timers back on restores the reader's choice. */
 export const HIDDEN_ITEMS = [
-  ...RECIPE_SECTIONS,
+  "provenance",
+  "nutrition",
+  "notes",
+  "rating",
   "favorites",
   "conversion",
   "timers",
+  "cookbooks",
   "ingredientIcons",
 ] as const;
 
-type PreferenceItem = Exclude<(typeof HIDDEN_ITEMS)[number], RecipeSection>;
-
 type HiddenItem = (typeof HIDDEN_ITEMS)[number];
 
-/** The Hidden Items Preferences offers: the ones that are not sections, which the Arrange
- * page owns. Timers can be switched off for the deployment, which leaves nothing to offer. */
-export const offeredPreferenceItems = (timersEnabled: boolean): readonly PreferenceItem[] =>
-  HIDDEN_ITEMS.filter(
-    (item): item is PreferenceItem =>
-      !RECIPE_SECTIONS.some((section) => section === item) && (timersEnabled || item !== "timers")
-  );
+/** Timers can be switched off for the whole deployment, which leaves nothing to offer. */
+export const offeredHiddenItems = (timersEnabled: boolean): readonly HiddenItem[] =>
+  timersEnabled ? HIDDEN_ITEMS : HIDDEN_ITEMS.filter((item) => item !== "timers");
 
 /** `selected` is what a control ticks, in contract order; `carried` is a stored name it can't offer
  * (newer or gated off), written back as `[...chosen, ...carried]` so it is never dropped. */
 export function partitionHiddenItems(
   stored: readonly string[],
-  offered: readonly HiddenItem[]
+  offered: readonly HiddenItem[] = HIDDEN_ITEMS
 ): { selected: HiddenItem[]; carried: string[] } {
   const offeredNames = new Set<string>(offered);
 

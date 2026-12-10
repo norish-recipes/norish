@@ -61,6 +61,9 @@
     "showLess": "Pokaż mniej",
     "steps": "Kroki",
     "stepIngredients": "{count, plural, one {# składnik} few {# składniki} many {# składników} other {# składnika}}",
+    "stepOf": "z {total}",
+    "stepOfTotal": "Krok {number} z {total}",
+    "ratingSummary": "<b>{average}</b> · {count, plural, one {# ocena} few {# oceny} many {# ocen} other {# oceny}}",
     "notes": "Notatki",
     "addToGroceries": "Dodaj do zakupów",
     "notFound": "Nie znaleziono przepisu",
@@ -80,7 +83,10 @@
     "increaseServings": "Więcej porcji",
     "multiplier": "Mnożnik",
     "rateStars": "Oceń na {count} z 5",
-    "stepPhoto": "Zdjęcie kroku"
+    "stepPhoto": "Zdjęcie kroku",
+    "rating": "Ocena",
+    "info": "Informacje",
+    "sections": "Sekcje przepisu"
   },
   "actions": {
     "plan": "Zaplanuj",
@@ -110,8 +116,7 @@
     "favourite": "Ulubione",
     "unfavourite": "Usuń z ulubionych",
     "ai": "SI",
-    "shareLink": "Udostępnij link",
-    "arrangePage": "Ułóż stronę"
+    "shareLink": "Udostępnij link"
   },
   "sharePanel": {
     "title": "Udostępnij przepis",
@@ -616,33 +621,5 @@
     "openPlan": "Otwórz plan",
     "notPlanned": "Przepis nie został dodany do planu.",
     "sharedBy": "Udostępnione przez {name}"
-  },
-  "arrange": {
-    "reset": "Przywróć domyślne",
-    "leftColumn": "Lewa kolumna",
-    "rightColumn": "Prawa kolumna",
-    "drag": "Przeciągnij: {name}",
-    "show": "Pokaż: {name}",
-    "ratingHintLabel": "O ocenie",
-    "ratingHint": "Ukrycie jej usuwa też znacznik oceny i filtr w bibliotece.",
-    "pinned": {
-      "summary": "Podsumowanie",
-      "photo": "Zdjęcie"
-    },
-    "pageColor": {
-      "label": "Kolor stron przepisów",
-      "dish": "Danie",
-      "theme": "Motyw"
-    },
-    "sections": {
-      "ingredients": "Składniki",
-      "steps": "Kroki",
-      "notes": "Notatki",
-      "rating": "Ocena",
-      "cookbooks": "Książki kucharskie",
-      "nutrition": "Wartości odżywcze",
-      "provenance": "Pochodzenie",
-      "source": "Źródło"
-    }
   }
 }

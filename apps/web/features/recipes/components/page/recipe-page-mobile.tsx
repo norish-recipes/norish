@@ -3,6 +3,7 @@ import DoubleTapContainer from "@/components/shared/double-tap-container";
 import HeartButton from "@/components/shared/heart-button";
 import { SharedFromChip } from "@/components/shared/household-mark";
 import { ReadonlyRecipeMedia } from "@/features/recipes/components/read-only";
+import { RecipeTabs } from "@/features/recipes/components/read-only/recipe-tabs";
 import {
   MOBILE_RECIPE_MEDIA_HEIGHT_STYLE,
   RECIPE_HERO_CHROME_BUTTON_CLASS,
@@ -12,11 +13,7 @@ import { useBackDestination } from "@/hooks/use-back-destination";
 import { ArrowLeftIcon } from "@heroicons/react/16/solid";
 
 import type { LibraryTypeFilter } from "@norish/shared/contracts";
-import {
-  useArrangedSections,
-  useHiddenItemVisibility,
-  useRights,
-} from "@norish/shared-react/reader";
+import { useHiddenItemVisibility, useRights } from "@norish/shared-react/reader";
 import {
   useFavoritesMutation,
   useFavoritesQuery,
@@ -27,11 +24,11 @@ import { cssFloatingDockContentClearance } from "@norish/web/config/css-tokens";
 import ActionsMenu from "./actions-menu";
 import CookingMode from "./cooking-mode/cooking-mode";
 import PageRecipeHeader from "./page-recipe-header";
-import { RecipeSection } from "./recipe-sections";
+import { RecipeSection, usePageRecipeTabs } from "./recipe-sections";
 
 /**
- * The phone's recipe page: a header on the page background, then the Recipe Sections in the
- * reader's Section Order; a section with nothing to show draws no card.
+ * The phone's recipe page: a header on the page background, then its tabs; a section with nothing
+ * to show draws no card.
  */
 export default function RecipePageMobile({
   libraryType,
@@ -45,7 +42,7 @@ export default function RecipePageMobile({
   const { toggleFavorite } = useFavoritesMutation();
   const visibility = useHiddenItemVisibility();
   const { showNutrition } = visibility;
-  const sections = useArrangedSections("phone").flat();
+  const tabs = usePageRecipeTabs();
   const { canUse, sharedFrom, listed } = useRights().of(recipe);
   const back = useBackDestination(libraryType, listed);
   const showFavorites = visibility.showFavorites && canUse;
@@ -109,7 +106,6 @@ export default function RecipePageMobile({
                 <ActionsMenu
                   buttonClassName={RECIPE_HERO_CHROME_BUTTON_CLASS}
                   id={recipe.id}
-                  pageKind="phone"
                   onPrint={onPrint}
                 />
               </>
@@ -138,9 +134,11 @@ export default function RecipePageMobile({
             the bug a restating bar invites. */}
         <PageRecipeHeader kind="phone" showCalories={showNutrition} />
 
-        {sections.map((name) => (
-          <RecipeSection key={name} kind="phone" name={name} />
-        ))}
+        <RecipeTabs
+          scrollBack
+          renderSection={(name) => <RecipeSection kind="phone" name={name} />}
+          tabs={tabs}
+        />
       </div>
 
       {/* Out of the content flow entirely, so it never scrolls away. */}

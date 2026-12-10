@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CookbookIconSolid } from "@/components/cookbooks/cookbook-icon";
 import MiniCookbooks from "@/components/Panel/consumers/mini-cookbooks";
 import { SectionFrame } from "@/features/recipes/components/read-only/section-frame";
 import { withOrigin } from "@/lib/back-destination";
@@ -43,7 +42,6 @@ export default function CookbooksCard() {
             variant="tertiary"
             onPress={() => setPanelOpen(true)}
           >
-            <CookbookIconSolid className="size-4" />
             {t("manage")}
           </Button>
         }

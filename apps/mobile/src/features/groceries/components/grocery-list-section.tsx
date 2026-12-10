@@ -21,6 +21,7 @@ import {
 } from "@norish/shared-react/groceries";
 import { useDevicePreference } from "@norish/shared-react/reader";
 import { groupGroceriesByIngredient } from "@norish/shared/lib/grocery-grouping";
+import { toggled } from "@norish/shared/lib/toggled";
 
 import type { GroceryListState } from "../hooks/use-grocery-list-state";
 import type { GroceryDrop } from "../utils/grocery-drop";
@@ -31,15 +32,6 @@ import { GroceriesList } from "./groceries-list";
 import { GroceriesEmpty, GroceriesSkeleton } from "./groceries-states";
 import { listSettingsItem } from "./list-settings-item";
 import { ListSwitchSpace } from "./list-switch";
-
-/** Adds or removes `key`: the sets of folded sections and of open done tails. */
-function flipped(set: ReadonlySet<string>, key: string): Set<string> {
-  const next = new Set(set);
-
-  if (!next.delete(key)) next.add(key);
-
-  return next;
-}
 
 /** The Groceries page's list, by Store or by recipe, ticked in place, edited on a tap; its title
  * and settings fill the bar, the title riding the list's scroll. The page keeps its `state`. */
@@ -133,8 +125,8 @@ export function GroceryListSection({
       toggleGroceries(ids, isDone);
     },
     edit: (id) => router.push({ pathname: "/groceries/edit", params: { id } }),
-    toggleCollapsed: (key) => setCollapsed(flipped(collapsed, key)),
-    toggleDone: (key) => setDoneOpen(flipped(doneOpen, key)),
+    toggleCollapsed: (key) => setCollapsed(toggled(collapsed, key)),
+    toggleDone: (key) => setDoneOpen(toggled(doneOpen, key)),
     toggleGroup: (group) => setOpenGroups(toggledGroup(openGroups, group, groceries)),
     markAllDone: markAllDoneInStore,
     clearDone: clearDoneInStore,

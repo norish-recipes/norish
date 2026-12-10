@@ -60,9 +60,6 @@ export function nutritionBarSegments(macros: {
   }));
 }
 
-/** How many Step Ingredients a step's line names before it says "+N". */
-export const STEP_INGREDIENT_NAMES_SHOWN = 3;
-
 /** A step's linked lines as display items, each with its line and whether it names a food.
  * An empty or missing amount is none. */
 export function stepIngredientItems<
@@ -105,14 +102,13 @@ export function stepIngredientItems<
   }));
 }
 
-/** A step's Step Ingredients as its one line names them: the first three and how many more;
+/** A step's Step Ingredients as its one line names them: the first `count` and how many more;
  * blank names are left out, and with none left the line counts them instead. */
 export function collapsedStepIngredients<T extends { name: string }>(
-  items: readonly T[]
+  items: readonly T[],
+  count = Infinity
 ): { shown: T[]; more: number } {
-  const shown = items
-    .filter((item) => item.name.trim() !== "")
-    .slice(0, STEP_INGREDIENT_NAMES_SHOWN);
+  const shown = items.filter((item) => item.name.trim() !== "").slice(0, count);
 
   return { shown, more: shown.length ? items.length - shown.length : 0 };
 }
@@ -120,11 +116,45 @@ export function collapsedStepIngredients<T extends { name: string }>(
 /** A name ending in its only parenthetical: ASCII after a space ("egg(s)" is no note), or full-width. */
 const TRAILING_NOTE = /^([^()（）]+)(?:\s\(([^()（）]+)\)|（([^()（）]+)）)$/;
 
+/** Where a name's first comma outside brackets sits, or -1; a decimal comma ("3,5%") is none. */
+function noteComma(name: string): number {
+  let depth = 0;
+
+  for (let i = 0; i < name.length; i++) {
+    const char = name[i]!;
+
+    if ("([（".includes(char)) depth++;
+    else if (")]）".includes(char)) depth = Math.max(0, depth - 1);
+    else if (depth === 0 && ",，،".includes(char)) {
+      if (!/\d[,，]\d/.test(name.slice(i - 1, i + 2))) return i;
+    }
+  }
+
+  return -1;
+}
+
+/** What follows the first comma, unless one word leads a longer rest ("boneless, skinless …"). */
+function commaNote(name: string): { name: string; note: string } | null {
+  const at = noteComma(name);
+  if (at < 0) return null;
+
+  const head = name.slice(0, at).trim();
+  const note = name.slice(at + 1).trim();
+  // The guard weighs the words after the comma, not a closing parenthetical.
+  const words = note.replace(/(\([^()]*\)|（[^（）]*）)$/, "").trim();
+  const keepWhole = !head || !words || (!/\s/.test(head) && words.length > head.length);
+
+  return keepWhole ? null : { name: head, note };
+}
+
 /**
- * A line's name with a closing parenthetical split off as its note, so "chicken
- * thighs (or breast)" reads as the name over a muted "or breast". Display only.
+ * A line's name with its note split off, at the first comma or else at a closing parenthetical, so
+ * "chicken thighs (or breast)" reads as the name over a muted "or breast". Display only.
  */
 export function nameAndNote(name: string): { name: string; note: string | null } {
+  const split = commaNote(name.trim());
+  if (split) return split;
+
   const match = TRAILING_NOTE.exec(name.trim());
   const head = match?.[1]?.trim().replace(/[,;]$/, "").trim();
   const note = (match?.[2] ?? match?.[3])?.trim();

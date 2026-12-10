@@ -10,16 +10,13 @@ Choose **Add Recipe**, or **Edit** in a recipe's menu. Enter one ingredient per
 line, such as `200 g spaghetti` or `1–2 tbsp olive oil`. A size such as `large` or `small` stays in the ingredient name and is highlighted like a unit on the recipe page. Ranges scale and convert with the recipe. Add to Groceries uses the upper amount. Enter one step per row and drag to reorder.
 Add photos to the recipe or to a step.
 
-## Arrange the recipe page
+## The recipe page
 
-Open a recipe's **⋯** menu and choose **Arrange page**. Drag sections to reorder them and use the switches to show or hide them. Choose **Dish** or **Theme** for the recipe page color, then select **Save**. Closing without saving discards your changes. **Reset to default** restores the section order and shows every section.
+On desktop, ingredients sit beside the steps and stay in view as you scroll. The photo and a **Steps** / **Info** switch sit on the right.
 
-On iPhone, **Arrange page** requires server version 0.29.0 or later.
+On a phone, use the **Ingredients**, **Steps** and **Info** tabs on the web or in the iPhone app.
 
-![Arrange page panel with two columns on web](/img/screenshots/recipe-arrange-web.png)
-![Arrange page sheet with a section list on iPhone](/img/screenshots/recipe-arrange-iphone.png)
-
-Your phone and desktop each keep their own section order. The phone browser and iPhone app share the phone's order. Shared links use the default order.
+**Info** holds notes, nutrition, provenance, source and cookbooks when available. A tab with nothing to show is left out. Under the title, your stars appear beside the average rating and count. Tap a star to rate the recipe.
 
 ## Search the Library
 

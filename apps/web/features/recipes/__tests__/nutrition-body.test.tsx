@@ -326,13 +326,31 @@ describe("Nutrition with nothing to show", () => {
     expect(screen.getByText("recipes.nutrition.fat")).toBeInTheDocument();
   });
 
-  it("sizes a segment by its share alone, with no label inside to widen it", () => {
+  it("sizes a segment by its share alone, with no label to widen it", () => {
     const { container } = render(
       <NutritionBody portions={1} recipe={{ calories: 400, fat: 10, carbs: 1, protein: 10 }} />
     );
     const carbs = container.querySelector<HTMLElement>("[data-testid='nutrition-bar-carbs']")!;
 
     expect(carbs).toBeEmptyDOMElement();
-    expect(carbs.className).not.toContain("min-w-fit");
+    expect(carbs.style.flex).toBe("3 1 0%");
+    expect(screen.getByText("recipes.nutrition.carbs")).toBeVisible();
+    expect(screen.getByText("recipes.nutrition.carbs").parentElement).toHaveTextContent(
+      "recipes.nutrition.carbs1 g"
+    );
+  });
+
+  it("keeps a 1% share's label and value readable, with nothing to clip them", () => {
+    render(
+      <NutritionBody portions={1} recipe={{ calories: 400, fat: 40, carbs: 1, protein: 40 }} />
+    );
+
+    const name = screen.getByText("recipes.nutrition.carbs");
+
+    expect(name.parentElement).toHaveTextContent("recipes.nutrition.carbs1 g");
+    for (let node: HTMLElement | null = name; node; node = node.parentElement) {
+      expect(node).not.toHaveClass("truncate");
+      expect(node).not.toHaveClass("overflow-hidden");
+    }
   });
 });

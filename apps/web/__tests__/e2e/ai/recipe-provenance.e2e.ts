@@ -13,6 +13,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 
 import type { AIE2EStack } from "./fixture";
+import { openTab } from "../harness/recipes";
 import { settled } from "../harness/settled";
 import { expect, test } from "./fixture";
 import { submitPasteImport } from "./import-support";
@@ -112,6 +113,7 @@ async function importAndOpen(name: string, directives: unknown[]): Promise<void>
 async function eventuallyOnRecipe(assertion: () => Promise<void>): Promise<void> {
   await expect(async () => {
     await page.reload();
+    await openTab(page, "Info");
     await assertion();
   }).toPass({ timeout: 60_000, intervals: [1_000, 2_000, 5_000] });
 }
@@ -356,6 +358,8 @@ test("a rendered recipe updates in place when provenance arrives", async () => {
   await setAutomaticEnrichment(stack, {});
 
   await importAndOpen("Live Provenance Stew", [bareRecipe("Live Provenance Stew")]);
+
+  await openTab(page, "Info");
 
   // Nothing stored and nothing running: the eventual provenance content is absent.
   await expect(page.getByRole("heading", { name: "日本", exact: true, level: 2 })).toHaveCount(0);

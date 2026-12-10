@@ -61,6 +61,9 @@
     "showLess": "عرض أقل",
     "steps": "الخطوات",
     "stepIngredients": "{count, plural, one {مكوّن واحد} two {مكوّنان} few {# مكوّنات} many {# مكوّنًا} other {# مكوّن}}",
+    "stepOf": "من {total}",
+    "stepOfTotal": "الخطوة {number} من {total}",
+    "ratingSummary": "<b>{average}</b> · {count, plural, zero {# تقييم} one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييمًا} other {# تقييم}}",
     "notes": "ملاحظات",
     "addToGroceries": "إضافة إلى المشتريات",
     "notFound": "الوصفة غير موجودة",
@@ -80,7 +83,10 @@
     "increaseServings": "حصص أكثر",
     "multiplier": "المضاعف",
     "rateStars": "قيّم {count} من 5",
-    "stepPhoto": "صورة الخطوة"
+    "stepPhoto": "صورة الخطوة",
+    "rating": "التقييم",
+    "info": "معلومات",
+    "sections": "أقسام الوصفة"
   },
   "actions": {
     "plan": "تخطيط",
@@ -110,8 +116,7 @@
     "favourite": "المفضلة",
     "unfavourite": "إزالة من المفضلة",
     "ai": "الذكاء الاصطناعي",
-    "shareLink": "مشاركة الرابط",
-    "arrangePage": "ترتيب الصفحة"
+    "shareLink": "مشاركة الرابط"
   },
   "sharePanel": {
     "title": "مشاركة الوصفة",
@@ -616,33 +621,5 @@
     "openPlan": "افتح الخطة",
     "notPlanned": "لم تتم إضافة الوصفة إلى الخطة.",
     "sharedBy": "مشاركة من {name}"
-  },
-  "arrange": {
-    "reset": "إعادة الضبط إلى الافتراضي",
-    "leftColumn": "العمود الأيسر",
-    "rightColumn": "العمود الأيمن",
-    "drag": "اسحب {name}",
-    "show": "إظهار {name}",
-    "ratingHintLabel": "حول التقييم",
-    "ratingHint": "إخفاؤه يزيل أيضًا شارة التقييم والمرشّح في المكتبة.",
-    "pinned": {
-      "summary": "الملخص",
-      "photo": "الصورة"
-    },
-    "pageColor": {
-      "label": "لون صفحة الوصفة",
-      "dish": "الطبق",
-      "theme": "السمة"
-    },
-    "sections": {
-      "ingredients": "المكونات",
-      "steps": "الخطوات",
-      "notes": "الملاحظات",
-      "rating": "التقييم",
-      "cookbooks": "كتب الطبخ",
-      "nutrition": "القيم الغذائية",
-      "provenance": "الأصل",
-      "source": "المصدر"
-    }
   }
 }

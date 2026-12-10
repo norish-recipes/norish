@@ -61,6 +61,9 @@
     "showLess": "Näytä vähemmän",
     "steps": "Työvaiheet",
     "stepIngredients": "{count, plural, one {# ainesosa} other {# ainesosaa}}",
+    "stepOf": "/ {total}",
+    "stepOfTotal": "Vaihe {number} / {total}",
+    "ratingSummary": "<b>{average}</b> · {count, plural, one {# arvio} other {# arviota}}",
     "notes": "Muistiinpanot",
     "addToGroceries": "Lisää ostoslistalle",
     "notFound": "Reseptiä ei löytynyt",
@@ -80,7 +83,10 @@
     "increaseServings": "Enemmän annoksia",
     "multiplier": "Kerroin",
     "rateStars": "Anna {count}/5",
-    "stepPhoto": "Vaiheen kuva"
+    "stepPhoto": "Vaiheen kuva",
+    "rating": "Arvosana",
+    "info": "Tiedot",
+    "sections": "Reseptin osiot"
   },
   "actions": {
     "plan": "Suunnittele",
@@ -110,8 +116,7 @@
     "favourite": "Suosikki",
     "unfavourite": "Poista suosikeista",
     "ai": "Tekoäly",
-    "shareLink": "Jaa linkki",
-    "arrangePage": "Järjestä sivu"
+    "shareLink": "Jaa linkki"
   },
   "sharePanel": {
     "title": "Jaa resepti",
@@ -616,33 +621,5 @@
     "openPlan": "Avaa suunnitelma",
     "notPlanned": "Reseptiä ei lisätty suunnitelmaan.",
     "sharedBy": "Jakaja: {name}"
-  },
-  "arrange": {
-    "reset": "Palauta oletukset",
-    "leftColumn": "Vasen sarake",
-    "rightColumn": "Oikea sarake",
-    "drag": "Vedä {name}",
-    "show": "Näytä {name}",
-    "ratingHintLabel": "Arvosanasta",
-    "ratingHint": "Piilottaminen poistaa myös arvosanamerkin ja suodattimen kirjastosta.",
-    "pinned": {
-      "summary": "Yhteenveto",
-      "photo": "Kuva"
-    },
-    "pageColor": {
-      "label": "Reseptisivun väri",
-      "dish": "Ruoka",
-      "theme": "Teema"
-    },
-    "sections": {
-      "ingredients": "Ainekset",
-      "steps": "Vaiheet",
-      "notes": "Muistiinpanot",
-      "rating": "Arvosana",
-      "cookbooks": "Keittokirjat",
-      "nutrition": "Ravintosisältö",
-      "provenance": "Alkuperä",
-      "source": "Lähde"
-    }
   }
 }

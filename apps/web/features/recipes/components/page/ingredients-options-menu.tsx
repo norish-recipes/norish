@@ -15,7 +15,7 @@ import { useTranslations } from "next-intl";
 import { useAmountDisplayPreference, useSystemConversion } from "@norish/shared-react/recipes";
 import { cssAIGradientText, cssAIIconColor } from "@norish/web/config/css-tokens";
 
-type OptionItem = Omit<PillMenuItemProps, "id"> & { key: string };
+export type OptionItem = Omit<PillMenuItemProps, "id"> & { key: string };
 
 /**
  * The two things a reader changes about the ingredients themselves: whether
@@ -28,22 +28,9 @@ type OptionItem = Omit<PillMenuItemProps, "id"> & { key: string };
  * for exactly one control beside the title, so both fold into one menu.
  */
 export default function IngredientsOptionsMenu() {
-  const [isOpen, setIsOpen] = useState(false);
-  const { mode, toggleMode } = useAmountDisplayPreference();
   const conversion = useSystemConversion();
-  const t = useTranslations("recipes.detail");
   const tConvert = useTranslations("recipes.convert");
-
-  const items: OptionItem[] = [
-    {
-      key: "amount-display",
-      label: mode === "fraction" ? t("switchToDecimal") : t("switchToFraction"),
-      // A solid icon like the two beside it: a text glyph at this size reads
-      // as a different weight and never lines up with them.
-      icon: <CalculatorIcon className="size-5" />,
-      onPress: toggleMode,
-    },
-  ];
+  const items: OptionItem[] = [useAmountDisplayOption()];
 
   // The system the recipe is already in is not somewhere to convert to, so
   // only the reachable ones are drawn; with AI it is, since AI writes it again.
@@ -71,6 +58,29 @@ export default function IngredientsOptionsMenu() {
       });
     }
   }
+
+  return <IngredientOptionsButton items={items} />;
+}
+
+/** The fractions or decimals choice, as one of the options. */
+export function useAmountDisplayOption(): OptionItem {
+  const { mode, toggleMode } = useAmountDisplayPreference();
+  const t = useTranslations("recipes.detail");
+
+  return {
+    key: "amount-display",
+    label: mode === "fraction" ? t("switchToDecimal") : t("switchToFraction"),
+    // A solid icon like the others in the menu: a text glyph at this size reads
+    // as a different weight and never lines up with them.
+    icon: <CalculatorIcon className="size-5" />,
+    onPress: toggleMode,
+  };
+}
+
+/** The header's options button and its menu, for the page and a share link. */
+export function IngredientOptionsButton({ items }: { items: OptionItem[] }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const t = useTranslations("recipes.detail");
 
   return (
     <Dropdown isOpen={isOpen} onOpenChange={setIsOpen}>

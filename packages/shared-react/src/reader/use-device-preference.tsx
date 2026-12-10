@@ -19,7 +19,6 @@ import {
 import { shouldPreserveOptimisticUpdate } from "../offline/optimistic-updates";
 import { usePlatform } from "../platform";
 import { useTRPC } from "../trpc";
-import { useDraftedPreference } from "./use-device-preferences-draft";
 
 type Write = { kind: DeviceKind; preferences: DevicePreferencesUpdate };
 
@@ -54,37 +53,10 @@ type SetDevicePreference<V> = (next: V | ((prev: V) => V)) => void;
 type DevicePreferenceState<V> = readonly [V, SetDevicePreference<V>];
 
 /**
- * One Device Preference for the platform's Device Kind and its setter, like `useState`. An Arrange
- * draft stands over the read; the setter writes what is stored.
- */
-export function useDevicePreference<K extends keyof DevicePreferences>(
-  key: K
-): DevicePreferenceState<DevicePreferences[K]> {
-  const [stored, setStored] = useStoredDevicePreference(key);
-  const drafted = useDraftedPreference(key);
-
-  return [drafted ?? stored, setStored];
-}
-
-/** Whether the reader's stored Device Preferences have loaded; until then a read is the defaults. */
-export function useDevicePreferencesLoaded(): boolean {
-  const trpc = useTRPC();
-  const visit = use(ForVisitContext);
-  const { data } = useQuery({
-    ...trpc.user.getDevicePreferences.queryOptions(),
-    select: () => true,
-    enabled: !visit,
-    refetchOnMount: false,
-  });
-
-  return data === true;
-}
-
-/**
  * Writes Device Preferences for one Device Kind: one at a time, and through the Outbox while Offline.
  * The cache takes a write once stored or queued; until then the reader draws it over the cache.
  */
-export function useDevicePreferencesWrite() {
+function useDevicePreferencesWrite() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const mutationKey = trpc.user.setDevicePreferences.mutationKey();
@@ -121,10 +93,10 @@ export function useDevicePreferencesWrite() {
 }
 
 /**
- * The stored Device Preference for the platform's Device Kind and its setter, like `useState`. The
- * read selects that one choice; a change is optimistic and written through the Outbox while Offline.
+ * One Device Preference for the platform's Device Kind and its setter, like `useState`. The read
+ * selects that one choice; a change is optimistic and written through the Outbox while Offline.
  */
-export function useStoredDevicePreference<K extends keyof DevicePreferences>(
+export function useDevicePreference<K extends keyof DevicePreferences>(
   key: K
 ): DevicePreferenceState<DevicePreferences[K]> {
   const trpc = useTRPC();

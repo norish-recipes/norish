@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { WorkedOutNutrition } from "@norish/shared/lib/recipe-nutrition";
@@ -85,19 +85,23 @@ function drawLine(orders: number[]) {
   );
 }
 
+const shownNames = () => screen.getByTestId("step-ingredients-names").textContent;
+
 describe("StepIngredientsLine", () => {
   beforeEach(() => {
     held.showIcons = true;
     held.icons = { "food-0": "/icons/garlic.svg", "food-1": "/icons/salt.svg" };
   });
 
-  it("names three, skips a blank name, and counts every further row", () => {
+  it("names every food before it is measured, skipping a blank name but counting it", () => {
     drawLine([3, 0, 1, 2, 4]);
 
-    expect(screen.getByText("garlic, salt, pepper")).toBeTruthy();
-    expect(screen.getByText("+2")).toBeTruthy();
-    // Pepper's food has no icon, so the stack draws two.
-    expect(screen.getAllByTestId("icon")).toHaveLength(2);
+    expect(shownNames()).toBe("garlic, salt, pepper, oil");
+    expect(screen.getByTestId("step-ingredients-toggle").textContent).toContain("+1");
+    // Only garlic's and salt's foods have an icon, so the stack draws two.
+    expect(
+      within(screen.getByTestId("step-ingredients-toggle")).getAllByTestId("icon")
+    ).toHaveLength(2);
   });
 
   it("stacks no icons when the reader hides them", () => {
@@ -110,7 +114,7 @@ describe("StepIngredientsLine", () => {
   it("leaves a name's parenthetical out of the line and opens to every row with its amount", () => {
     drawLine([4]);
 
-    expect(screen.getByText("oil")).toBeTruthy();
+    expect(shownNames()).toBe("oil");
     fireEvent.click(screen.getByTestId("step-ingredients-toggle"));
 
     expect(screen.getByText("recipes.detail.stepIngredients:1")).toBeTruthy();

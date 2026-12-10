@@ -1,6 +1,14 @@
 import type { ReactNode } from "react";
 import React, { useEffect, useState } from "react";
-import { PixelRatio, Platform, Pressable, Text, View } from "react-native";
+import {
+  I18nManager,
+  PixelRatio,
+  Platform,
+  Pressable,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -50,6 +58,8 @@ export function Segmented<Value extends string>({
   const compact = size === "compact";
   const roles = tabsLabel ? tabRoles() : ({ list: "radiogroup", tab: "radio" } as const);
   const reduceMotion = useReducedMotion();
+  // Reactive: the reader can change the text size with the app open.
+  const { fontScale } = useWindowDimensions();
   // Each segment's frame in the track, so the thumb can travel between them.
   const [boxes, setBoxes] = useState<Partial<Record<Value, Box>>>({});
   const box = value === null ? undefined : boxes[value];
@@ -58,7 +68,9 @@ export function Segmented<Value extends string>({
   const placed = useSharedValue(false);
   // Until the thumb is placed, after the segments' first layout, the pick is filled in place.
   const [thumbShown, setThumbShown] = useState(false);
-  const thumbStyle = useAnimatedStyle(() => ({ left: left.get(), width: width.get() }));
+  // A frame's x is from the left, and right-to-left swaps `left` for `right`: name the other.
+  const edge = I18nManager.isRTL && I18nManager.doLeftAndRightSwapInRTL ? "right" : "left";
+  const thumbStyle = useAnimatedStyle(() => ({ [edge]: left.get(), width: width.get() }));
   // Even segments share one label size: the largest at which every label fits in semibold.
   const evenLabels = !compact && !iconOnly;
   const [natural, setNatural] = useState<Partial<Record<Value, number>>>({});
@@ -66,7 +78,9 @@ export function Segmented<Value extends string>({
   const fit = evenLabels
     ? sharedLabelScale(segments, natural, labels, boxes, 1 / PixelRatio.get())
     : 1;
-  const fontSize = Math.floor(Math.max(fit, 0.8) * (compact ? 13 : 15) * 2) / 2;
+  // Large text may shrink a label further: no smaller on screen than 80% at the default size.
+  const floor = 0.8 / Math.min(Math.max(fontScale, 1), PILL_TEXT_SCALE);
+  const fontSize = Math.floor(Math.max(fit, floor) * (compact ? 13 : 15) * 2) / 2;
 
   useEffect(() => {
     if (!box) return;

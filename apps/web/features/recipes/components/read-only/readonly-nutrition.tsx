@@ -17,7 +17,7 @@ import {
 import { AnimatedNumber } from "./animated-number";
 import NutritionPortionControl from "./nutrition-portion-control";
 import { SectionFrame } from "./section-frame";
-import { SplitBar } from "./split-bar";
+import { ColumnSplitBar } from "./split-bar";
 
 const MACRO_COLORS: Record<MacroKey, string> = {
   fat: "bg-nutrition-fat",
@@ -128,7 +128,7 @@ export function NutritionBody({
       </div>
 
       {segments.length > 0 && (
-        <SplitBar
+        <ColumnSplitBar
           label={t("barLabel", {
             shares: format.list(
               segments.map((segment) => `${t(segment.key)} ${segment.percent}%`),

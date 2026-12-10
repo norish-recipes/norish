@@ -43,13 +43,13 @@ describe("ReadonlyIngredientsList sizes", () => {
     expect(screen.getByText("eggs").className).not.toContain("text-accent");
   });
 
-  it("puts the name first and the amount at the row end, no space inside either part", () => {
+  it("puts the amount before the name, no space inside either part", () => {
     loaded.rules = spellingRules(null);
     render(<ReadonlyIngredientsList ingredients={[line("large eggs", 2)]} systemUsed="metric" />);
 
     expect(screen.getByText("large").textContent).toBe("large");
     expect(screen.getByText("eggs").textContent).toBe("eggs");
-    expect(screen.getByRole("listitem").textContent).toBe("large eggs2");
+    expect(screen.getByRole("listitem").textContent).toBe("2large eggs");
   });
 
   it("draws a size after a unit and on a line with no amount", () => {
@@ -63,7 +63,7 @@ describe("ReadonlyIngredientsList sizes", () => {
 
     const [shrimp, eggs] = screen.getAllByRole("listitem");
 
-    expect(shrimp!.textContent).toBe("large shrimp1cup");
+    expect(shrimp!.textContent).toBe("1cuplarge shrimp");
     expect(within(shrimp!).getByText("cup").className).toContain("font-bold text-accent");
     expect(within(shrimp!).getByText("large").className).toContain("font-bold text-accent");
     expect(within(eggs!).getByText("large").className).toContain("font-bold text-accent");
@@ -133,6 +133,35 @@ describe("ReadonlyIngredientsList notes", () => {
 
     expect(screen.getByText("chicken thighs")).toBeTruthy();
     expect(screen.getByTestId("ingredient-note")).toHaveTextContent("or breast cutlets");
-    expect(screen.getByRole("listitem").textContent).toBe("chicken thighsor breast cutlets1lb");
+    expect(screen.getByRole("listitem").textContent).toBe("1lbchicken thighsor breast cutlets");
+  });
+});
+
+describe("ReadonlyIngredientsList columns", () => {
+  it("gives every row an amount and a unit cell on one shared grid, empty or not", () => {
+    loaded.rules = spellingRules(null);
+    render(
+      <ReadonlyIngredientsList
+        ingredients={[
+          line("flour", 300, "g"),
+          { ...line("eggs", 2), order: 1 },
+          { ...line("salt", null), order: 2 },
+        ]}
+        systemUsed="metric"
+      />
+    );
+
+    const rows = screen.getAllByRole("listitem");
+    const cell = (row: HTMLElement, slot: string) =>
+      row.querySelector(`[data-slot="ingredient-${slot}"]`)?.textContent;
+
+    expect(rows.map((row) => [cell(row, "amount"), cell(row, "unit")])).toEqual([
+      // A rolling figure carries its value once more for screen readers.
+      [expect.stringContaining("300"), "g"],
+      ["2", ""],
+      ["", ""],
+    ]);
+    expect(screen.getByRole("list")).toHaveClass("grid");
+    for (const row of rows) expect(row).toHaveClass("grid-cols-subgrid");
   });
 });

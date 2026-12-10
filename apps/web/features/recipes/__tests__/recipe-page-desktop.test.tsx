@@ -6,12 +6,9 @@ import "@testing-library/jest-dom";
 import RecipePageDesktop from "@/features/recipes/components/page/recipe-page-desktop";
 import RecipeSkeleton from "@/features/recipes/components/skeleton/recipe-skeleton";
 
-import type { SectionOrder } from "@norish/shared/contracts/zod/device-preferences";
-
 import { onRecipePage } from "./recipe-page";
 
 const mocks = vi.hoisted(() => ({
-  sectionOrder: undefined as SectionOrder | undefined,
   hidden: [] as string[],
 }));
 
@@ -22,10 +19,7 @@ vi.mock("next-intl", () => ({
 
 vi.mock("@norish/shared-react/reader", async () =>
   (await import("@/__tests__/helpers/reader-mock")).mockDevicePreferences(
-    () => ({
-      hiddenItems: mocks.hidden,
-      ...(mocks.sectionOrder && { sectionOrder: mocks.sectionOrder }),
-    }),
+    () => ({ hiddenItems: mocks.hidden }),
     { reader: () => ({ user: { id: "owner-1" } }) }
   )
 );
@@ -40,9 +34,14 @@ vi.mock("@/hooks/use-back-destination", () => ({
 vi.mock("@/hooks/use-floating-dock", () => ({
   useFloatingDock: () => ({ animate: {}, className: "", style: {}, transition: {} }),
 }));
-vi.mock("@/features/recipes/components/page/recipe-sections", () => ({
-  RecipeSection: ({ name }: { name: string }) => <div data-testid="section">{name}</div>,
-}));
+vi.mock("@/features/recipes/components/page/recipe-sections", async () => {
+  const { recipeTabs } = await import("@norish/shared-react/reader");
+
+  return {
+    usePageRecipeTabs: () => recipeTabs(mocks.hidden),
+    RecipeSection: ({ name }: { name: string }) => <div data-testid="section">{name}</div>,
+  };
+});
 vi.mock("@/features/recipes/components/page/page-recipe-header", () => ({
   default: () => <div data-testid="summary" />,
 }));
@@ -63,20 +62,13 @@ vi.mock("@/components/shared/action-button", () => ({ ActionButton: () => null }
 
 const recipe = { id: "r1", name: "Soup", servings: 2, recipeIngredients: [], steps: [] };
 
-const ORDER: SectionOrder = {
-  list: ["nutrition", "steps", "ingredients"],
-  left: ["steps", "nutrition"],
-  right: ["notes", "ingredients"],
-};
-
 beforeEach(() => {
-  mocks.sectionOrder = undefined;
   mocks.hidden = [];
 });
 
-/** The grid's two columns: what each column draws, in order. */
+/** The two columns: what each draws, in order. */
 function columnsOf(container: HTMLElement, read: (column: Element) => string[]): string[][] {
-  const grid = container.querySelector(".grid");
+  const grid = container.querySelector("[data-testid=recipe-columns]");
 
   return Array.from(grid?.children ?? []).map(read);
 }
@@ -86,15 +78,15 @@ const drawn = (column: Element) =>
     (node) => node.textContent ?? ""
   );
 
-describe("RecipePageDesktop Section Order", () => {
+describe("RecipePageDesktop", () => {
   it("draws the default columns", () => {
     const { container } = render(<RecipePageDesktop libraryType="all" onPrint={() => {}} />, {
       wrapper: onRecipePage(recipe).wrapper,
     });
 
     expect(columnsOf(container, drawn)).toEqual([
-      ["ingredients", "nutrition"],
-      ["provenance", "notes", "steps", "rating", "cookbooks", "source"],
+      ["ingredients"],
+      ["steps", "notes", "nutrition", "provenance", "source", "cookbooks"],
     ]);
   });
 
@@ -107,103 +99,50 @@ describe("RecipePageDesktop Section Order", () => {
     expect(screen.getByTestId("media")).toBeEmptyDOMElement();
   });
 
-  it("draws a saved order, a section moved between columns, and a hidden one left out", () => {
-    mocks.sectionOrder = {
-      list: [],
-      left: ["steps", "nutrition", "rating"],
-      right: ["ingredients", "notes", "provenance", "cookbooks", "source"],
-    };
-    mocks.hidden = ["notes"];
-
+  it("keeps the summary and the image at the head of their columns", () => {
     const { container } = render(<RecipePageDesktop libraryType="all" onPrint={() => {}} />, {
       wrapper: onRecipePage(recipe).wrapper,
     });
-
-    expect(columnsOf(container, drawn)).toEqual([
-      ["steps", "nutrition", "rating"],
-      ["ingredients", "provenance", "cookbooks", "source"],
-    ]);
-  });
-
-  it("draws a column with nothing in it as its pinned head alone", () => {
-    mocks.sectionOrder = {
-      list: [],
-      left: [],
-      right: [
-        "ingredients",
-        "nutrition",
-        "provenance",
-        "notes",
-        "steps",
-        "rating",
-        "cookbooks",
-        "source",
-      ],
-    };
-
-    const { container } = render(<RecipePageDesktop libraryType="all" onPrint={() => {}} />, {
-      wrapper: onRecipePage(recipe).wrapper,
-    });
-
-    expect(columnsOf(container, drawn)[0]).toEqual([]);
-  });
-
-  it("keeps the summary and the image pinned at the head of their columns", () => {
-    mocks.sectionOrder = { list: [], left: [], right: [] };
-
-    const { container } = render(<RecipePageDesktop libraryType="all" onPrint={() => {}} />, {
-      wrapper: onRecipePage(recipe).wrapper,
-    });
-    const [left, right] = Array.from(container.querySelector(".grid")?.children ?? []);
+    const [left, right] = Array.from(
+      container.querySelector("[data-testid=recipe-columns]")?.children ?? []
+    );
 
     expect(left?.firstElementChild).toContainElement(screen.getByTestId("summary"));
     expect(right?.firstElementChild).toContainElement(screen.getByTestId("media"));
   });
 });
 
-describe("RecipeSkeleton Section Order", () => {
+describe("RecipeSkeleton", () => {
   const titles = (column: Element) =>
     Array.from(column.querySelectorAll("h2")).map((node) => node.textContent ?? "");
+  const tabs = (page: HTMLElement) =>
+    Array.from(page.querySelectorAll("[role=tab]")).map((node) => node.textContent ?? "");
 
-  it("follows a saved order on desktop, leaving hidden sections out", () => {
-    mocks.sectionOrder = {
-      list: ["nutrition", "ingredients"],
-      left: ["nutrition", "ingredients"],
-      right: ["steps", "rating"],
-    };
-    mocks.hidden = ["rating"];
+  const view = (container: HTMLElement, selector: string) =>
+    container.querySelector<HTMLElement>(selector)!;
 
+  it("draws the two columns, the right one on Steps", () => {
     const { container } = render(<RecipeSkeleton />);
-    const desktop = container.querySelector<HTMLElement>(".hidden.md\\:block");
+    const desktop = view(container, ".hidden.md\\:block");
 
-    expect(desktop && columnsOf(desktop, titles)).toEqual([
-      ["recipes.nutrition.title", "recipes.detail.ingredients"],
+    expect(columnsOf(desktop, titles)).toEqual([
+      ["recipes.detail.ingredients"],
       ["recipes.detail.steps"],
     ]);
+    expect(tabs(desktop)).toEqual(["recipes.detail.steps", "recipes.detail.info"]);
   });
 
-  it("follows a saved order on the phone", () => {
-    mocks.sectionOrder = ORDER;
-
+  it("draws the phone on Ingredients, under all three tabs", () => {
     const { container } = render(<RecipeSkeleton />);
-    const phone = container.querySelector<HTMLElement>(".md\\:hidden");
+    const phone = view(container, ".md\\:hidden");
 
-    expect(phone && titles(phone)).toEqual([
-      "recipes.nutrition.title",
-      "recipes.detail.steps",
-      "recipes.arrange.sections.rating",
+    expect(tabs(phone)).toEqual([
       "recipes.detail.ingredients",
+      "recipes.detail.steps",
+      "recipes.detail.info",
     ]);
-  });
-
-  it("draws a shared link's skeleton in the default order whatever was saved", () => {
-    mocks.sectionOrder = ORDER;
-
-    const { container } = render(<RecipeSkeleton shared />);
-    const phone = container.querySelector<HTMLElement>(".md\\:hidden");
-
-    expect(Array.from(phone?.querySelectorAll("h2") ?? []).map((node) => node.textContent)).toEqual(
-      ["recipes.detail.ingredients", "recipes.detail.steps", "recipes.nutrition.title"]
+    expect(phone.querySelector("[role=tab][aria-selected=true]")?.textContent).toBe(
+      "recipes.detail.ingredients"
     );
   });
 });

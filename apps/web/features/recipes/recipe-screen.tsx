@@ -18,7 +18,7 @@ import { useTranslations } from "next-intl";
 import type { LibraryTypeFilter } from "@norish/shared/contracts";
 import { useIngredientsSubscription } from "@norish/shared-react/config";
 import { useIngredientIcons } from "@norish/shared-react/ingredients";
-import { DevicePreferencesDraftProvider, useRights } from "@norish/shared-react/reader";
+import { useRights } from "@norish/shared-react/reader";
 import {
   LoadedPageRecipe,
   RecipePageProvider,
@@ -66,30 +66,27 @@ function RecipePageContent({ recipeId, libraryType, entryId }: RecipeScreenProps
 
   return (
     <LoadedPageRecipe recipe={recipe}>
-      {/* Arrange page edits a draft the whole page reads, so it follows each change. */}
-      <DevicePreferencesDraftProvider pageKey={recipe.id}>
-        <RecipePageTint dishColor={recipe.dishColor}>
-          {/* Desktop layout - smooth fade in */}
-          <div key={`${recipe?.id}-desktop`} className="fade-in hidden md:block">
-            <RecipePageDesktop libraryType={libraryType} onPrint={() => setPrintOpen(true)} />
-          </div>
+      <RecipePageTint dishColor={recipe.dishColor}>
+        {/* Desktop layout - smooth fade in */}
+        <div key={`${recipe?.id}-desktop`} className="fade-in hidden md:block">
+          <RecipePageDesktop libraryType={libraryType} onPrint={() => setPrintOpen(true)} />
+        </div>
 
-          {/* Mobile layout - full width, smooth fade in */}
-          <div
-            key={`${recipe?.id}-mobile`}
-            className="fade-in -mx-4 -mt-10 flex w-[calc(100%+2rem)] flex-col md:hidden"
-          >
-            <RecipePageMobile libraryType={libraryType} onPrint={() => setPrintOpen(true)} />
-          </div>
-          <RecipePrint open={printOpen} onOpenChange={setPrintOpen} />
-          <HouseholdCopyPill
-            entryId={entryId}
-            id={recipe.id}
-            kind="recipe"
-            shared={rights.of(recipe).sharedFrom !== null}
-          />
-        </RecipePageTint>
-      </DevicePreferencesDraftProvider>
+        {/* Mobile layout - full width, smooth fade in */}
+        <div
+          key={`${recipe?.id}-mobile`}
+          className="fade-in -mx-4 -mt-10 flex w-[calc(100%+2rem)] flex-col md:hidden"
+        >
+          <RecipePageMobile libraryType={libraryType} onPrint={() => setPrintOpen(true)} />
+        </div>
+        <RecipePrint open={printOpen} onOpenChange={setPrintOpen} />
+        <HouseholdCopyPill
+          entryId={entryId}
+          id={recipe.id}
+          kind="recipe"
+          shared={rights.of(recipe).sharedFrom !== null}
+        />
+      </RecipePageTint>
     </LoadedPageRecipe>
   );
 }

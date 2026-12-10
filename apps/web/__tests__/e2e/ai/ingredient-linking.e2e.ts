@@ -124,7 +124,7 @@ async function runManualLinking(): Promise<void> {
 /** Opens every collapsed Step Ingredients line on screen, so the amounts show. */
 async function openStepIngredients(on: Page): Promise<void> {
   const collapsed = on
-    .getByTestId("step-ingredients")
+    .locator('[data-slot="step-ingredients"]')
     .filter({ visible: true })
     .locator("button[aria-expanded=false]");
 
@@ -193,7 +193,9 @@ test("cooking mode presents the active step's ingredients with resolved amounts"
   await page.getByRole("button", { name: "Cook", exact: true }).first().click();
 
   // Step 1 is the aggregate: its three lines are in front of the cook, a tap away.
-  await expect(page.getByRole("dialog").getByTestId("step-ingredients").first()).toBeVisible({
+  await expect(
+    page.getByRole("dialog").locator('[data-slot="step-ingredients"]').first()
+  ).toBeVisible({
     timeout: 15_000,
   });
   const dialog = page.getByRole("dialog");
@@ -201,13 +203,15 @@ test("cooking mode presents the active step's ingredients with resolved amounts"
     dialog.getByTestId("cooking-step-track").evaluate((track) => track.scrollTop);
 
   // Tab from the active step stays out of the next step and never shifts the track.
-  await dialog.getByTestId("step-ingredients").first().getByRole("button").focus();
+  await dialog.locator('[data-slot="step-ingredients"]').first().getByRole("button").focus();
   await page.keyboard.press("Tab");
-  await expect(dialog.getByTestId("step-ingredients").nth(1).getByRole("button")).not.toBeFocused();
+  await expect(
+    dialog.locator('[data-slot="step-ingredients"]').nth(1).getByRole("button")
+  ).not.toBeFocused();
   expect(await trackScroll()).toBe(0);
 
   await dialog
-    .getByTestId("step-ingredients")
+    .locator('[data-slot="step-ingredients"]')
     .first()
     .locator("button[aria-expanded=false]")
     .click();
@@ -242,7 +246,7 @@ test("a share-link recipient sees the same amounts beneath steps", async () => {
 
   await shared.goto(shareUrl!);
   await expect(
-    shared.getByTestId("step-ingredients").filter({ visible: true }).first()
+    shared.locator('[data-slot="step-ingredients"]').filter({ visible: true }).first()
   ).toBeVisible({
     timeout: 15_000,
   });

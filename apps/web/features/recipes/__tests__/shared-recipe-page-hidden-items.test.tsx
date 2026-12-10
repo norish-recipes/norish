@@ -18,7 +18,8 @@ vi.mock("@/components/shared/auth-language-selector", () => ({ AuthLanguageSelec
 vi.mock("@/features/recipes/components/read-only/readonly-recipe-sections", () => ({
   ReadonlyRecipeMedia: () => null,
 }));
-vi.mock("@/features/recipes/components/share/shared-recipe-section", () => ({
+vi.mock("@/features/recipes/components/share/shared-recipe-section", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   SharedRecipeSection: ({ name }: { name: string }) => <p data-testid="section">{name}</p>,
 }));
 vi.mock("@/features/recipes/lib/share-page-store", () => ({
@@ -30,6 +31,13 @@ vi.mock("@/features/recipes/lib/share-page-store", () => ({
     totalMinutes: null,
     servings: 2,
     calories: 420,
+    notes: "Stir.",
+    url: "https://example.test/soup",
+    fat: null,
+    carbs: null,
+    protein: null,
+    recipeIngredients: [{}],
+    steps: [{}],
   }),
   useShareServings: () => 2,
 }));
@@ -51,26 +59,26 @@ describe("a shared recipe page", () => {
   it("on a phone, leaves out the Nutrition the reader hid, calories included", () => {
     renderShared("phone", ["nutrition"]);
 
-    expect(drawn()).toEqual(["ingredients", "steps", "notes", "provenance", "source"]);
+    expect(drawn()).toEqual(["ingredients", "steps", "notes", "source"]);
     expect(screen.queryByText("calories")).not.toBeInTheDocument();
   });
 
   it("on a phone, draws Nutrition and calories for a reader who hid nothing", () => {
     renderShared("phone", []);
 
-    expect(drawn()).toEqual(["ingredients", "steps", "notes", "nutrition", "provenance", "source"]);
+    expect(drawn()).toEqual(["ingredients", "steps", "notes", "nutrition", "source"]);
     expect(screen.getByText("calories")).toBeInTheDocument();
   });
 
   it("on a desktop, leaves out the Nutrition the reader hid", () => {
     renderShared("desktop", ["nutrition"]);
 
-    expect(drawn()).toEqual(["ingredients", "provenance", "notes", "steps", "source"]);
+    expect(drawn()).toEqual(["ingredients", "steps", "notes", "source"]);
   });
 
   it("on a desktop, draws Nutrition for a reader who hid nothing", () => {
     renderShared("desktop", []);
 
-    expect(drawn()).toEqual(["ingredients", "nutrition", "provenance", "notes", "steps", "source"]);
+    expect(drawn()).toEqual(["ingredients", "steps", "notes", "nutrition", "source"]);
   });
 });

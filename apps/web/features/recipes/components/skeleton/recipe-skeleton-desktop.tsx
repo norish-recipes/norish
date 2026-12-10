@@ -1,21 +1,21 @@
+import { RecipeColumns } from "@/features/recipes/components/read-only/recipe-tabs";
 import { ArrowLeftIcon, HeartIcon } from "@heroicons/react/16/solid";
 import { EllipsisHorizontalIcon } from "@heroicons/react/24/outline";
 import { Skeleton } from "@heroui/react";
 
 import type { RecipeSkeletonParts } from "./recipe-skeleton-parts";
-import { CookButtonPlaceholder, SkeletonSection } from "./recipe-skeleton-parts";
+import { CookButtonPlaceholder, RatingRowSkeleton, SkeletonSection } from "./recipe-skeleton-parts";
 
 /**
- * The desktop page while it loads, in the reader's order;
+ * The desktop page while it loads;
  * {@link RecipeSkeleton} decides the parts.
  */
 export default function RecipeSkeletonDesktop({
-  desktopSections,
+  tabs,
   showFavorites,
+  showRating,
   inApp,
 }: RecipeSkeletonParts) {
-  const [left = [], right = []] = desktopSections;
-
   return (
     <div className={`hidden flex-col space-y-6 px-6 pb-10 md:flex ${inApp ? "" : "pt-6"}`}>
       {inApp && (
@@ -25,8 +25,8 @@ export default function RecipeSkeletonDesktop({
         </div>
       )}
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
-        <div className="flex flex-col gap-6 md:col-span-1 lg:col-span-2">
+      <RecipeColumns
+        header={
           <div className="space-y-5">
             <div className="flex items-start justify-between gap-4">
               <Skeleton className="h-10 w-3/4 rounded-lg" />
@@ -36,15 +36,11 @@ export default function RecipeSkeletonDesktop({
                 </span>
               )}
             </div>
+            {showRating && <RatingRowSkeleton kind="desktop" />}
             {inApp && <CookButtonPlaceholder />}
           </div>
-
-          {left.map((name) => (
-            <SkeletonSection key={name} inApp={inApp} kind="desktop" name={name} />
-          ))}
-        </div>
-
-        <div className="flex flex-col gap-6 md:col-span-1 lg:col-span-3">
+        }
+        media={
           <div className="relative">
             <Skeleton className="h-[clamp(360px,42vw,520px)] w-full rounded-2xl" />
             {showFavorites && (
@@ -53,12 +49,11 @@ export default function RecipeSkeletonDesktop({
               </span>
             )}
           </div>
-
-          {right.map((name) => (
-            <SkeletonSection key={name} inApp={inApp} kind="desktop" name={name} />
-          ))}
-        </div>
-      </div>
+        }
+        renderSection={(name) => <SkeletonSection inApp={inApp} kind="desktop" name={name} />}
+        page="static"
+        tabs={tabs}
+      />
     </div>
   );
 }

@@ -6,14 +6,23 @@ import { IngredientsCard, StepsCard } from "@/features/recipes/components/read-o
 import SourceCard from "@/features/recipes/components/read-only/source-card";
 import { useSharedRecipe } from "@/features/recipes/lib/share-page-store";
 
-import type {
-  DeviceKind,
-  RecipeSection as RecipeSectionName,
-} from "@norish/shared/contracts/zod/device-preferences";
+import type { RecipeSection as RecipeSectionName, RecipeTab } from "@norish/shared-react/reader";
+import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
+import { useRecipeTabs } from "@norish/shared-react/reader";
+import { nutritionValues, recipeSectionContent } from "@norish/shared-react/recipes";
 
 import { ShareRecipeControls } from "./share-recipe-controls";
 import { ShareRecipeIngredients } from "./share-recipe-ingredients";
 import { ShareRecipeSteps } from "./share-recipe-steps";
+
+/** The tabs of a shared recipe. A link carries no cookbooks or provenance. */
+export function useSharedRecipeTabs(): RecipeTab[] {
+  const recipe = useSharedRecipe();
+  return useRecipeTabs({
+    shared: true,
+    content: { ...recipeSectionContent(recipe), nutrition: nutritionValues(recipe, 1).hasData },
+  });
+}
 
 /** A share link's sections: no rating, cookbooks or provenance, and the shared recipe is what it
  * reads. One with nothing to show renders null. */
@@ -29,7 +38,6 @@ export function SharedRecipeSection({ name, kind }: { name: RecipeSectionName; k
       return <SharedNutritionCard />;
     case "source":
       return <SharedSourceCard />;
-    case "rating":
     case "cookbooks":
     case "provenance":
       return null;

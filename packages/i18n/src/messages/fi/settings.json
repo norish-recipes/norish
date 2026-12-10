@@ -155,9 +155,14 @@
         "description": "Piilota osiot, joita et halua nähdä",
         "placeholder": "Mitään ei ole piilotettu",
         "options": {
+          "provenance": "Alkuperä",
+          "nutrition": "Ravintosisältö",
+          "notes": "Muistiinpanot",
+          "rating": "Arvosanat",
           "favorites": "Suosikit",
           "conversion": "Ainesosien muunnos",
           "timers": "Reseptien ajastimet",
+          "cookbooks": "Keittokirjat",
           "ingredientIcons": "Ainesosien kuvakkeet"
         }
       },
@@ -168,6 +173,14 @@
           "always": "Aina näkyvissä",
           "planned": "Vain suunnitellut ateriat",
           "hidden": "Piilotettu"
+        }
+      },
+      "recipePageColor": {
+        "title": "Reseptisivun väri",
+        "description": "Sävytä reseptisivu dynaamisesti tai käytä teeman värejä",
+        "options": {
+          "dish": "Ruoan kuvasta",
+          "theme": "Teeman perusvärit"
         }
       },
       "unitStyle": {

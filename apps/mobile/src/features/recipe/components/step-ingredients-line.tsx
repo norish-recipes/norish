@@ -13,8 +13,10 @@ import { useIntl } from "react-intl";
 import type { StepIngredientRefLike } from "@norish/shared/lib/step-ingredients";
 import {
   collapsedStepIngredients,
+  fittedNameCount,
   nameAndNote,
   stepIngredientItems,
+  stepLineWidth,
   useAmountDisplayPreference,
   usePageIconOf,
   usePageIngredients,
@@ -22,9 +24,92 @@ import {
 } from "@norish/shared-react/recipes";
 import { formatAmount } from "@norish/shared/lib/format-amount";
 
+import { Ruler } from "./ruler";
+import { useWidths } from "./use-widths";
+
 type Line = ReturnType<typeof usePageIngredients>[number];
 
-/** A step's Step Ingredients as one muted line: icons, up to three names and "+N".
+/** The line's `gap-2`, the chevron's size and the icon stack's overlap, in points. */
+const GAP = 8;
+const CHEVRON = 16;
+const ICON_OVERLAP = 6;
+
+type Item = ReturnType<typeof stepIngredientItems<Line>>[number] & {
+  foodId: string | null;
+  icon: string | null | undefined;
+};
+
+/** The line's named foods and how many of them fit, from its parts laid out unseen. */
+function useFittedNames(items: Item[], text: string, iconSize: number) {
+  const named = collapsedStepIngredients(items).shown;
+  const names = named.map((item) => plainText(nameAndNote(item.name).name));
+  const written = names.map((_, index) => names.slice(0, index + 1).join(", "));
+  // The line's own width, "+N", each run of names by its text and each food's icon.
+  const [widths, record] = useWidths();
+  const nameKey = (index: number) => `names:${written[index]}`;
+  const iconKey = (index: number) => `icon:${named[index]!.ingredientOrder}`;
+  const widthOf = (count: number) =>
+    stepLineWidth({
+      icons: names.slice(0, count).map((_, index) => (widths[iconKey(index)] ? iconSize : 0)),
+      overlap: ICON_OVERLAP,
+      gap: GAP,
+      // A point spare keeps a rounded width from truncating the last name.
+      names: (widths[nameKey(count - 1)] ?? 0) + 1,
+      more: count < items.length ? (widths.more ?? 0) : null,
+    });
+  const { line: width = 0, more = 0 } = widths;
+  const measured =
+    width > 0 &&
+    more > 0 &&
+    named.every(
+      (_, index) => widths[nameKey(index)] !== undefined && widths[iconKey(index)] !== undefined
+    );
+
+  return {
+    names,
+    measured,
+    count: measured ? fittedNameCount(names.length, width - GAP - CHEVRON, widthOf) : names.length,
+    // A hidden tab reports no width, here and below; the last one stands.
+    onWidth: (next: number) => next && record("line", next),
+    ruler: (
+      <Ruler>
+        {written.map((run, index) => (
+          <Text
+            key={run}
+            className={text}
+            testID="step-ingredients-ruler-names"
+            onLayout={({ nativeEvent: { layout } }) =>
+              layout.width && record(nameKey(index), layout.width)
+            }
+          >
+            {run}
+          </Text>
+        ))}
+        <Text
+          className={`font-semibold ${text}`}
+          testID="step-ingredients-ruler-more"
+          onLayout={({ nativeEvent: { layout } }) => layout.width && record("more", layout.width)}
+        >
+          {`+${items.length}`}
+        </Text>
+        <IngredientIconSlots rows={[]}>
+          {named.map((item, index) => (
+            <View
+              key={item.ingredientOrder}
+              onLayout={({ nativeEvent: { layout } }) => record(iconKey(index), layout.width)}
+            >
+              {item.named ? (
+                <IngredientIcon icon={item.icon} ingredientId={item.foodId} size={iconSize} />
+              ) : null}
+            </View>
+          ))}
+        </IngredientIconSlots>
+      </Ruler>
+    ),
+  };
+}
+
+/** A step's Step Ingredients as one muted line: icons, as many whole names as fit and "+N".
  * It opens in place to every line with its amount; `large` is cook mode's. */
 export function StepIngredientsLine({
   refs,
@@ -49,36 +134,45 @@ export function StepIngredientsLine({
     icon: item.named ? iconOf({ systemUsed, order: item.ingredientOrder }) : null,
   }));
 
+  const text = large ? "text-base" : "text-sm";
+  const iconSize = large ? 26 : 20;
+  const { names, count, measured, onWidth, ruler } = useFittedNames(items, text, iconSize);
+
   if (items.length === 0) return null;
 
-  const { shown, more } = collapsedStepIngredients(items);
-  const count = intl.formatMessage(
+  const { shown, more } = collapsedStepIngredients(items, count);
+  const label = intl.formatMessage(
     { id: "recipes.detail.stepIngredients" },
     { count: items.length }
   );
-  const text = large ? "text-base" : "text-sm";
-  const iconSize = large ? 26 : 20;
 
   return (
     <IngredientIconSlots rows={items}>
-      <View testID="step-ingredients">
+      <View
+        testID="step-ingredients"
+        onLayout={({ nativeEvent: { layout } }) => onWidth(layout.width)}
+      >
+        {ruler}
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
-          className="min-h-8 flex-row items-center gap-2 self-start"
+          // Held back, in its place, until the names are fitted.
+          className={`min-h-8 flex-row items-center gap-2 self-start ${open || measured ? "" : "opacity-0"}`}
           hitSlop={4}
           testID="step-ingredients-toggle"
           onPress={() => setOpen(!open)}
         >
           {open ? (
-            <Text className={`text-foreground font-semibold ${text}`}>{count}</Text>
+            <Text className={`text-foreground font-semibold ${text}`}>{label}</Text>
           ) : (
             <>
               <IngredientIconStack items={shown.filter((item) => item.named)} size={iconSize} />
-              <Text className={`text-muted min-w-0 shrink ${text}`} numberOfLines={1}>
-                {shown.length > 0
-                  ? shown.map((item) => plainText(nameAndNote(item.name).name)).join(", ")
-                  : count}
+              <Text
+                className={`text-muted min-w-0 shrink ${text}`}
+                numberOfLines={1}
+                testID="step-ingredients-names"
+              >
+                {shown.length > 0 ? names.slice(0, shown.length).join(", ") : label}
               </Text>
               {more > 0 ? (
                 <Text className={`text-foreground font-semibold ${text}`}>{`+${more}`}</Text>

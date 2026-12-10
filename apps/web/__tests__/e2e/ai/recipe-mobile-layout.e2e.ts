@@ -13,7 +13,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 import type { AIE2EStack } from "./fixture";
 import { clearDevicePreferences, setDevicePreferences } from "../harness/device-preferences";
-import { waitForRecipe } from "../harness/recipes";
+import { openTab, waitForRecipe } from "../harness/recipes";
 import { callTrpc } from "../harness/trpc";
 import { expect, test } from "./fixture";
 import { setAutomaticEnrichment } from "./recipe-enrichment-support";
@@ -173,27 +173,24 @@ test("the Glance Bar answers above the fold and the cards follow cooking order",
   expect(barBox).not.toBeNull();
   expect(barBox!.y + barBox!.height).toBeLessThan(PHONE_VIEWPORT.height);
 
-  // Card order on the phone tree (the hidden desktop tree keeps its own
-  // headings, so only visible ones count). No notes and no provenance are
-  // stored, so neither card renders — a bare section is a shorter page. The
-  // cookbooks card is absent for the same reason: it states a fact when there
-  // is one, and this recipe is in no cookbook.
-  await expect(page.locator("h2:visible")).toHaveText([
+  // Visible ones only: the hidden desktop tree has its own tabs. The recipe has no notes,
+  // provenance or cookbook, so Info draws none of those cards.
+  await expect(page.getByRole("tab").filter({ visible: true })).toHaveText([
     "Ingredients",
     "Steps",
-    "Rating",
-    "Nutrition",
-    "Source",
+    "Info",
   ]);
+  await expect(page.locator("h2:visible")).toHaveText(["Ingredients"]);
+
+  await openTab(page, "Info");
+  await expect(page.locator("h2:visible")).toHaveText(["Nutrition", "Source"]);
+  await openTab(page, "Ingredients");
 });
 
 test("the cook pill stays reachable at full scroll and covers neither nav nor timers", async () => {
   // This suite is serial on one shared page, so the page arrives during the
-  // test before this one. Wait for the last card to settle before measuring:
-  // a section still resolving re-lays the page out under the locator.
-  await expect(
-    page.getByRole("heading", { name: "Source", exact: true }).locator("visible=true")
-  ).toBeVisible();
+  // test before this one; the timed step is on the Steps tab.
+  await openTab(page, "Steps");
 
   // A running timer first, so the corner the dock rises into is occupied.
   // Both page trees render the chip; only the phone tree's copy is visible.

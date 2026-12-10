@@ -155,9 +155,14 @@
         "description": "Ukryj elementy, których nie chcesz widzieć",
         "placeholder": "Nic nie ukryto",
         "options": {
+          "provenance": "Pochodzenie",
+          "nutrition": "Wartości odżywcze",
+          "notes": "Notatki",
+          "rating": "Oceny",
           "favorites": "Ulubione",
           "conversion": "Konwersja składników",
           "timers": "Minutniki przepisów",
+          "cookbooks": "Książki kucharskie",
           "ingredientIcons": "Ikony składników"
         }
       },
@@ -168,6 +173,14 @@
           "always": "Zawsze widoczna",
           "planned": "Tylko zaplanowane posiłki",
           "hidden": "Ukryta"
+        }
+      },
+      "recipePageColor": {
+        "title": "Kolor stron przepisów",
+        "description": "Zabarwiaj stronę przepisu dynamicznie lub używaj kolorów motywu",
+        "options": {
+          "dish": "Ze zdjęcia potrawy",
+          "theme": "Kolory motywu"
         }
       },
       "unitStyle": {

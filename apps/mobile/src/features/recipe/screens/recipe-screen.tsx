@@ -1,4 +1,5 @@
-import React from "react";
+import type { ComponentRef } from "react";
+import React, { useRef } from "react";
 import { ScrollView, View } from "react-native";
 import { EmptyCard } from "@/components/empty-card";
 import { ScreenHeader } from "@/components/screen-header";
@@ -9,10 +10,10 @@ import { useText } from "@/lib/i18n/use-text";
 import { tabListBottomInset } from "@/lib/tab-bar-placement";
 import { useSideBar } from "@/lib/window-layout";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import { Skeleton, useThemeColor } from "heroui-native";
 
 import {
-  useArrangedSections,
   useDevicePreference,
   useHiddenItemVisibility,
   useRights,
@@ -27,10 +28,11 @@ import {
 } from "@norish/shared-react/recipes";
 
 import { PrefetchIngredientIcons } from "../components/ingredient-icon-prefetch";
+import { RatingRow } from "../components/rating-row";
 import { RecipeHeader } from "../components/recipe-header";
 import { HERO_HEIGHT, RecipeHero } from "../components/recipe-hero";
 import { RecipeNotFound } from "../components/recipe-not-found";
-import { RecipeSection } from "../components/recipe-sections";
+import { RecipeTabs } from "../components/recipe-tabs";
 import { TintContext } from "../components/tint";
 import { useRecipeHeaderItems } from "../hooks/use-recipe-menu";
 import { dishTint } from "../utils/dish-tint";
@@ -58,7 +60,7 @@ function AutoConversion() {
 }
 
 /** The recipe read from the Warm Set or the server, or shown from a Share Link (`shared`, headed by
- * `heading`), sections in the reader's order, or the default for a link. */
+ * `heading`). */
 export function RecipePage({
   heading,
   shared = false,
@@ -72,13 +74,27 @@ export function RecipePage({
   const scheme = useResolvedColorScheme();
   const [colorMode] = useDevicePreference("recipePageColor");
   const { canUse } = useRights().of(recipe);
-  const showFavorites = useHiddenItemVisibility().showFavorites && canUse;
+  const visibility = useHiddenItemVisibility();
+  const showFavorites = visibility.showFavorites && canUse;
   const { toggleFavorite } = useFavoritesMutation();
   const [background] = useThemeColor(["background"] as const);
   const headerItems = useRecipeHeaderItems();
   const tint = colorMode === "dish" ? dishTint(recipe.dishColor, scheme) : null;
   const { conversion, icons } = usePageAbilities();
-  const sections = useArrangedSections("phone", { shared });
+  const headerHeight = useHeaderHeight();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const contentRef = useRef<ComponentRef<typeof View>>(null);
+  const offsetRef = useRef(0);
+
+  // Switching from below the switch brings it back to the top, under the header.
+  const scrollBack = (switchView: ComponentRef<typeof View>) => {
+    if (!contentRef.current) return;
+    switchView.measureLayout(contentRef.current, (_x, y) => {
+      const top = y - headerHeight;
+
+      if (offsetRef.current > top) scrollRef.current?.scrollTo({ y: top, animated: false });
+    });
+  };
 
   return (
     <TintContext value={tint}>
@@ -94,27 +110,35 @@ export function RecipePage({
           them, and content scrolled under the status bar blurs softly. */}
       <ScreenHeader options={{ scrollEdgeEffects: { top: "soft" } }} right={headerItems} />
       <ScrollView
+        ref={scrollRef}
         contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
         style={{ backgroundColor: tint?.page ?? background }}
         testID="recipe-screen"
+        scrollEventThrottle={16}
+        onScroll={(event) => {
+          offsetRef.current = event.nativeEvent.contentOffset.y;
+        }}
       >
-        <RecipeHero
-          pageColor={tint?.page ?? background}
-          recipe={recipe}
-          onDoubleTap={showFavorites ? () => toggleFavorite(recipe.id) : undefined}
-        />
-        {/* The photo runs edge to edge; what is under it keeps clear of the side bar. */}
-        <View
-          className="-mt-12 gap-4"
-          style={{ paddingBottom: tabListBottomInset(homeIndicator), paddingRight: sideBar }}
-        >
-          {heading}
-          <RecipeHeader recipe={recipe} />
-          <View className="gap-4 px-5">
-            {sections.flat().map((name) => (
-              <RecipeSection key={name} name={name} />
-            ))}
+        <View ref={contentRef} collapsable={false}>
+          <RecipeHero
+            pageColor={tint?.page ?? background}
+            recipe={recipe}
+            onDoubleTap={showFavorites ? () => toggleFavorite(recipe.id) : undefined}
+          />
+          {/* The photo runs edge to edge; what is under it keeps clear of the side bar. */}
+          <View
+            className="-mt-12 gap-4"
+            style={{ paddingBottom: tabListBottomInset(homeIndicator), paddingRight: sideBar }}
+          >
+            {heading}
+            <RecipeHeader
+              rating={!shared && canUse && visibility.showRatings ? <RatingRow /> : null}
+              recipe={recipe}
+            />
+            <View className="gap-4 px-5">
+              <RecipeTabs shared={shared} onSwitch={scrollBack} />
+            </View>
           </View>
         </View>
       </ScrollView>

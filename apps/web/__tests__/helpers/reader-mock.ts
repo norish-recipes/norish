@@ -26,23 +26,16 @@ export async function mockDevicePreferences(
     reader?: () => MockReader;
   } = {}
 ) {
-  const { arrangedSections, hiddenItemVisibility, sharedPageSections } = await vi.importActual<
+  const { hiddenItemVisibility, recipeTabs } = await vi.importActual<
     typeof import("@norish/shared-react/reader")
   >("@norish/shared-react/reader");
 
   return {
     ...(await mockReader(reader)),
+    useRecipeTabs: (options?: Parameters<typeof recipeTabs>[1]) =>
+      recipeTabs(read().hiddenItems ?? [], options),
     useHiddenItemVisibility: () => hiddenItemVisibility(read().hiddenItems ?? []),
-    arrangedSections,
-    sharedPageSections,
     useDeviceKind: kind,
-    useArrangedSections: (arrangedKind: DeviceKind, { shared = false } = {}) => {
-      const { sectionOrder, hiddenItems } = { ...DEVICE_PREFERENCE_DEFAULTS, ...read() };
-
-      return shared
-        ? sharedPageSections(arrangedKind, hiddenItems)
-        : arrangedSections(arrangedKind, sectionOrder, hiddenItems);
-    },
     useDevicePreference: <K extends DevicePreferenceKey>(key: K) =>
       [
         { ...DEVICE_PREFERENCE_DEFAULTS, ...read() }[key],
@@ -69,8 +62,10 @@ export async function mockReader(read: () => MockReader = () => ({})) {
     selectRights,
     hiddenItemVisibility,
     HIDDEN_ITEMS,
+    recipeTabs,
+    usePickedTab,
     partitionHiddenItems,
-    offeredPreferenceItems,
+    offeredHiddenItems,
     measurementChoices,
     shownMeasurement,
   } = await vi.importActual<typeof import("@norish/shared-react/reader")>(
@@ -86,9 +81,12 @@ export async function mockReader(read: () => MockReader = () => ({})) {
     selectAllows,
     selectRights,
     HIDDEN_ITEMS,
+    recipeTabs,
+    usePickedTab,
+    useRecipeTabs: (options?: Parameters<typeof recipeTabs>[1]) => recipeTabs([], options),
     hiddenItemVisibility,
     partitionHiddenItems,
-    offeredPreferenceItems,
+    offeredHiddenItems,
     measurementChoices,
     shownMeasurement,
     useHiddenItemVisibility: () => hiddenItemVisibility([]),

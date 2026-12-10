@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
 import type { LineResolution } from "@norish/db/repositories/ingredients";
@@ -157,4 +158,12 @@ export async function waitForRecipe(
     .toBe(true);
 
   return recipe!;
+}
+
+/** Picks a tab of the recipe page, as its reader does; the other layout's tabs are not drawn. */
+export async function openTab(page: Page, name: "Ingredients" | "Steps" | "Info"): Promise<void> {
+  const tab = page.getByRole("tab", { name, exact: true }).filter({ visible: true });
+
+  await tab.click();
+  await expect(tab).toHaveAttribute("aria-selected", "true");
 }

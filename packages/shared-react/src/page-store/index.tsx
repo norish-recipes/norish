@@ -46,13 +46,6 @@ export function createPageStoreContext<K, S>(name: string, create: (key: K) => S
     return store;
   }
 
-  /** The page's store, or null where no Provider stands above, for readers that work without one. */
-  function useOptionalPageStoreApi(): StoreApi<S> | null {
-    "use memo";
-
-    return use(Context);
-  }
-
   /** One slice of the page's store; renders when that slice changes. */
   function usePageStore<T>(selector: (state: S) => T): T {
     "use memo";
@@ -60,7 +53,7 @@ export function createPageStoreContext<K, S>(name: string, create: (key: K) => S
     return useStore(usePageStoreApi(), selector);
   }
 
-  return { Provider, SharedStores, usePageStoreApi, useOptionalPageStoreApi, usePageStore };
+  return { Provider, SharedStores, usePageStoreApi, usePageStore };
 }
 
 // A plain function, so the compiler leaves the shared map's get-or-add alone.

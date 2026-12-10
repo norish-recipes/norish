@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { toggled } from "@norish/shared/lib/toggled";
+
 import type { IngredientItem } from "./types";
 import { useIngredientKinds } from "./use-ingredient-query";
 
@@ -57,14 +59,7 @@ export function useIngredientTree(
   }
 
   const toggle = (id: string) => {
-    setExpanded((current) => {
-      const next = new Set(current);
-
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-
-      return next;
-    });
+    setExpanded((current) => toggled(current, id));
   };
 
   return { rows, toggle };

@@ -61,6 +61,9 @@
     "showLess": "간략히 보기",
     "steps": "단계",
     "stepIngredients": "{count, plural, other {재료 #개}}",
+    "stepOf": "/ {total}",
+    "stepOfTotal": "총 {total}단계 중 {number}단계",
+    "ratingSummary": "<b>{average}</b> · {count, plural, other {평가 #개}}",
     "notes": "메모",
     "addToGroceries": "장보기에 추가",
     "notFound": "레시피를 찾을 수 없음",
@@ -80,7 +83,10 @@
     "increaseServings": "인분 늘리기",
     "multiplier": "배율",
     "rateStars": "5점 중 {count}점 주기",
-    "stepPhoto": "단계 사진"
+    "stepPhoto": "단계 사진",
+    "rating": "평점",
+    "info": "정보",
+    "sections": "레시피 섹션"
   },
   "actions": {
     "plan": "계획",
@@ -110,8 +116,7 @@
     "favourite": "즐겨찾기",
     "unfavourite": "즐겨찾기 해제",
     "ai": "AI",
-    "shareLink": "링크 공유",
-    "arrangePage": "페이지 정렬"
+    "shareLink": "링크 공유"
   },
   "sharePanel": {
     "title": "레시피 공유",
@@ -616,33 +621,5 @@
     "openPlan": "식단 열기",
     "notPlanned": "레시피가 식단에 추가되지 않았습니다.",
     "sharedBy": "{name}에서 공유"
-  },
-  "arrange": {
-    "reset": "기본값으로 되돌리기",
-    "leftColumn": "왼쪽 열",
-    "rightColumn": "오른쪽 열",
-    "drag": "{name} 끌기",
-    "show": "{name} 표시",
-    "ratingHintLabel": "평점 정보",
-    "ratingHint": "숨기면 라이브러리의 평점 칩과 필터도 함께 사라집니다.",
-    "pinned": {
-      "summary": "요약",
-      "photo": "사진"
-    },
-    "pageColor": {
-      "label": "레시피 페이지 색상",
-      "dish": "요리",
-      "theme": "테마"
-    },
-    "sections": {
-      "ingredients": "재료",
-      "steps": "단계",
-      "notes": "메모",
-      "rating": "평점",
-      "cookbooks": "요리책",
-      "nutrition": "영양 정보",
-      "provenance": "유래",
-      "source": "출처"
-    }
   }
 }
