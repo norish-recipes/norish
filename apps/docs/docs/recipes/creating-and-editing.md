@@ -14,6 +14,8 @@ Add photos to the recipe or to a step.
 
 On desktop, ingredients sit beside the steps and stay in view as you scroll. The photo and a **Steps** / **Info** switch sit on the right.
 
+![The recipe page on desktop, with ingredients beside the photo and steps](/img/screenshots/recipe-page-desktop.png)
+
 On a phone, use the **Ingredients**, **Steps** and **Info** tabs on the web or in the iPhone app.
 
 ![The recipe page on iPhone, with the Ingredients, Steps and Info tabs](/img/screenshots/mobile-recipe-tabs.png)
