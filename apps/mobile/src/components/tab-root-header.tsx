@@ -18,11 +18,14 @@ export function TabRootHeader({
   items = [],
   offset,
   drawsTitle = true,
+  action = true,
 }: {
   title: string;
   items?: HeaderItem[];
   offset: DerivedValue<number>;
   drawsTitle?: boolean;
+  /** False where the screen draws the page action once over sections that swap. */
+  action?: boolean;
 }) {
   const titleStyle = useAnimatedStyle(() => ({
     opacity: interpolate(offset.value, [0, TITLE_FADE], [1, 0], Extrapolation.CLAMP),
@@ -31,7 +34,7 @@ export function TabRootHeader({
 
   return (
     <ScreenHeader
-      action
+      action={action}
       left={
         drawsTitle
           ? [

@@ -7,6 +7,7 @@ import Animated, {
   SlideOutLeft,
   SlideOutRight,
 } from "react-native-reanimated";
+import { PageActionBarItem } from "@/components/side-bar-items";
 import { showGroceriesSection, useGroceriesSection } from "@/lib/groceries-section";
 import { sprung } from "@/lib/motion/spring";
 import { useTabScroll } from "@/lib/use-tab-scroll";
@@ -40,6 +41,8 @@ export function GroceriesScreen() {
 
   return (
     <View className="bg-background flex-1">
+      {/* One toolbar for both sections: a leaving section's own would clear the new one's. */}
+      <PageActionBarItem />
       {/* First in the tree; its z-index draws it over the lists. */}
       <ListSwitch
         offset={scroll.offset}

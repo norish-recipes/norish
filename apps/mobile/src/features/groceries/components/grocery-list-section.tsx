@@ -145,6 +145,7 @@ export function GroceryListSection({
   return (
     <View className="bg-background flex-1" testID="groceries-screen">
       <TabRootHeader
+        action={false}
         items={[
           listSettingsItem(intl, {
             canClear: groceries.length > 0,

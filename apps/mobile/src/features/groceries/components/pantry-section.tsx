@@ -42,6 +42,7 @@ export function PantrySection({ scroll, pantry }: { scroll: TabScroll; pantry: P
     <IngredientIconSlots rows={rows}>
       <View className="bg-background flex-1" testID="pantry-screen">
         <TabRootHeader
+          action={false}
           offset={scroll.offset}
           title={intl.formatMessage({ id: "groceries.page.pantry" })}
         />

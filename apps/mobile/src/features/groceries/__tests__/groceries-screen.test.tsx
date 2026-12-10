@@ -15,6 +15,7 @@ const scroll = vi.hoisted(() => {
   };
 });
 
+vi.mock("@/components/side-bar-items", () => ({ PageActionBarItem: () => null }));
 vi.mock("react-native", async () => {
   const { createElement } = await import("react");
 
