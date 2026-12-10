@@ -30,6 +30,7 @@ import {
 import { useToday } from "@norish/shared-react/reader";
 import { dateKey } from "@norish/shared/lib/helpers";
 
+import type { DayPage } from "../utils/day-pages";
 import type { TimelineRow } from "../utils/timeline-rows";
 import { planSwitchItems } from "../components/plan-switch-item";
 import { DayHeadingRow, PlannedItemRow, SlotLabelRow } from "../components/timeline-row";
@@ -88,9 +89,9 @@ export function CalendarScreen() {
   const pageSize = { fit: height - listTop - tabListBottomInset(homeIndicator), length: height };
   const pagesOf = (shown: readonly TimelineRow[]) => dayPages(shown, todayKey, pageSize, fontScale);
   /** The offset that puts the day at `index` of `shown` (unfolded, its page) just under the bar. */
-  const offsetOf = (shown: readonly TimelineRow[], index: number) => {
+  const offsetOf = (shown: readonly TimelineRow[], index: number, laid?: DayPage[]) => {
     if (!unfolded) return openingOffset(shown, index, fontScale, 0, listTop);
-    const all = pagesOf(shown);
+    const all = laid ?? pagesOf(shown);
     const page = all[pageOf(all, index)];
 
     return Math.max(-barBottom, (page?.offset ?? 0) - listTop);
@@ -116,8 +117,9 @@ export function CalendarScreen() {
   const above = hiddenAbove(rows, shownDays[0] ?? "");
   const { fresh } = useFreshRows(rows, isRead, `${span}|${above}`);
   const todayIndex = rows.findIndex((row) => row.key === dayRowKey(todayKey));
+  const pages = unfolded ? pagesOf(rows) : [];
   // A page is as tall as the screen, so unfolded today's card is told by the scroll instead.
-  const todayAt = unfolded ? dayTop(pagesOf(rows), rows, todayKey, fontScale) : null;
+  const todayAt = unfolded ? dayTop(pages, rows, todayKey, fontScale) : null;
   const todayHeight = rows
     .filter((row) => rowDay(row) === todayKey)
     .reduce((sum, row) => sum + rowHeight(row, fontScale), 0);
@@ -135,7 +137,7 @@ export function CalendarScreen() {
   const dayIndex = day ? rows.findIndex((row) => row.key === dayRowKey(day)) : -1;
   const openIndex = dayIndex < 0 ? todayIndex : dayIndex;
   // Unfolded the list counts in pages. Without it the list takes itself to be at the top.
-  const openItem = unfolded ? pageOf(pagesOf(rows), openIndex) : openIndex;
+  const openItem = unfolded ? pageOf(pages, openIndex) : openIndex;
 
   // The offset the list mounts at, fixed on the first render of rows: a day sits just under the
   // bar from the first frame, and rows added above later are kept in place by the list.
@@ -144,7 +146,7 @@ export function CalendarScreen() {
 
   // A fold or an unfold lays the list out anew, so it opens again.
   if (isRead && opening?.unfolded !== unfolded) {
-    setOpening({ y: openIndex < 0 ? 0 : offsetOf(rows, openIndex), unfolded });
+    setOpening({ y: openIndex < 0 ? 0 : offsetOf(rows, openIndex, pages), unfolded });
     setOpened(false);
   }
   // Emptied reads (a household change) unmount the list, so the next one opens afresh.
@@ -254,7 +256,11 @@ export function CalendarScreen() {
           canLift={(item) => rights.canAdd && rights.ofEntry(item.item).canChange}
           initialNumToRender={12}
           initialScrollIndex={openItem < 0 ? undefined : openItem}
-          columns={unfolded ? { fold: layout, pages: pagesOf } : undefined}
+          columns={
+            unfolded
+              ? { fold: layout, pages: (shown) => (shown === rows ? pages : pagesOf(shown)) }
+              : undefined
+          }
           // As web: a drop lands on its day by the rule, which outlines the day and draws no line.
           landAt={(drop, shown) => timelineLanding(drop, shown, calendarData)}
           // Rows added above keep the ones on screen where they are. No layout spring, as web: a
