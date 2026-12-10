@@ -20,6 +20,7 @@ const swipe = vi.hoisted(() => ({
   close: vi.fn(),
   reset: vi.fn(),
 }));
+const duo = vi.hoisted(() => ({ unfolded: false }));
 const haptics = vi.hoisted(() => ({ lightImpact: vi.fn(), mediumImpact: vi.fn() }));
 
 vi.mock("react-native", () => ({
@@ -93,6 +94,7 @@ vi.mock("react-native-worklets", () => ({
   scheduleOnRN: (run: () => void) => run(),
 }));
 vi.mock("@/lib/haptics", () => haptics);
+vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => duo }));
 vi.mock("@/components/pressable-scale", () => ({
   PressableScale: ({
     testID,
@@ -139,6 +141,7 @@ describe("SwipeActions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     swipe.translation.value = 0;
+    duo.unfolded = false;
   });
 
   it("runs the outermost action once on the release of a full swipe, holding a delete's card open", () => {
@@ -283,6 +286,22 @@ describe("SwipeActions", () => {
     // The removed card's cell, recycled for another recipe, is not hidden.
     rerender(ui(ref, "r2"));
     expect(queryByTestId("card-leaving")).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("deletes a card in the unfolded list's two columns without collapsing it beside its neighbour", () => {
+    vi.useFakeTimers();
+    duo.unfolded = true;
+    const ref = React.createRef<Handle>();
+    const remove = vi.fn();
+    const { getByTestId } = render(ui(ref));
+
+    act(() => ref.current!.leave(remove));
+    expect(JSON.parse(getByTestId("card-leaving").getAttribute("data-style")!)).toEqual({});
+
+    // The slide and the circle's exit only, as a grid card's.
+    act(() => void vi.advanceTimersByTime(leaveMs("grid")));
+    expect(remove).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
   });
 

@@ -21,6 +21,7 @@ import { PressableScale } from "@/components/pressable-scale";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { lightImpact, mediumImpact } from "@/lib/haptics";
 import { closeOpenRow, useOpenRow } from "@/lib/open-row";
+import { useWindowLayout } from "@/lib/window-layout";
 import { useThemeColor } from "heroui-native";
 
 import type { RecipeViewMode } from "@norish/shared/contracts/zod/device-preferences";
@@ -175,7 +176,9 @@ export function SwipeActions({
   const [rightEdge, setRightEdge] = useState(screenWidth);
   const fullAt = fullSwipeAt(openWidth, rightEdge);
   const layout: Layout = { ...look, width: openWidth, count: actions.length, fullAt };
-  const collapses = leaving && variant === "list";
+  // Only a one-column list closes up under a deleted card; beside a neighbour it just slides out.
+  const stacked = variant === "list" && !useWindowLayout().unfolded;
+  const collapses = leaving && stacked;
   // The card sits `openWidth` out while held, so only the rest of its travel is its own.
   const extra = useDerivedValue(() =>
     leaving ? cardTravel(held.get(), slide.get(), fullAt, slideBy) - openWidth * held.get() : 0
@@ -224,7 +227,7 @@ export function SwipeActions({
       setLeftKey(itemKey);
       slide.set(withTiming(1, { duration: SLIDE_MS, easing: SLIDE_EASE }));
       gone.set(withDelay(AFTER_SLIDE_MS, withTiming(1, { duration: CIRCLE_EXIT_MS })));
-      if (variant === "list")
+      if (stacked)
         collapse.set(
           withDelay(AFTER_SLIDE_MS, withTiming(1, { duration: COLLAPSE_MS, easing: LEAVE_EASE }))
         );
@@ -240,7 +243,7 @@ export function SwipeActions({
           setLeftKey(null);
           resetMotion();
         }, HIDDEN_MS);
-      }, leaveMs(variant));
+      }, leaveMs(stacked ? "list" : "grid"));
     },
     restore: () => {
       if (held.get() === 0) return;
