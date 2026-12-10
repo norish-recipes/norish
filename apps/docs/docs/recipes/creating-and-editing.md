@@ -16,6 +16,8 @@ On desktop, ingredients sit beside the steps and stay in view as you scroll. The
 
 On a phone, use the **Ingredients**, **Steps** and **Info** tabs on the web or in the iPhone app.
 
+![The recipe page on iPhone, with the Ingredients, Steps and Info tabs](/img/screenshots/mobile-recipe-tabs.png)
+
 **Info** holds notes, nutrition, provenance, source and cookbooks when available. A tab with nothing to show is left out. Under the title, your stars appear beside the average rating and count. Tap a star to rate the recipe.
 
 ## Search the Library
