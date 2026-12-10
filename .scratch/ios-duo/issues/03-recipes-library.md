@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Unfolded, the grid has 4 columns and the list 2 (`card-list.tsx`).
 - [x] "Your library", the All / Recipes / Cookbooks switch and the grid/list toggle share one row (`library-header.tsx`).
@@ -20,3 +20,4 @@
 - Seen, not changed: upright (669 x 951) draws no "Recipes" title at rest; that path is untouched here.
 - Review round 1: fixed 1-7 (d90536b84, a8a4f2cb3, 2a933033e, cb68793b4, c88f5e701, c35248e51) and 10 (ff746f6bc: upright's 82 pt inset already holds the bar, which also hid the Groceries switch).
   Not fixed: 8 did not hold (shared pages already clear the side bar) and 9 did not hold (Groceries, Pantry and Calendar rest right, closed and unfolded). `duo-recipes` passes closed.
+- Gatekeeper: done with the Tests box open on purpose (Maestro closed only; unfolded walked with agent-device; normal-iPhone flows in the final pass). Rejected: the side commits and the 120 pt fade as scope creep (asked for, a real Duo bug, and the board). Findings 8 and 9 did not hold on the device. Exit gates taken from the fix round (all six 0).
