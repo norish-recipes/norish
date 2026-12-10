@@ -18,3 +18,5 @@
 - Found and fixed: on the Duo `useTabScroll` read a 54 pt bar (it ends at 82, no top inset), so a lens switch rested the list 28 pt under the title. This also moves Groceries' and Calendar's title fade.
 - Box 5 open: `maestro/duo-recipes.yaml` passes closed (3 of 3); unfolded landscape was an agent-device walk with screenshots, as Maestro's taps miss there. The normal-iPhone flows run in the final pass.
 - Seen, not changed: upright (669 x 951) draws no "Recipes" title at rest; that path is untouched here.
+- Review round 1: fixed 1-7 (d90536b84, a8a4f2cb3, 2a933033e, cb68793b4, c88f5e701, c35248e51) and 10 (ff746f6bc: upright's 82 pt inset already holds the bar, which also hid the Groceries switch).
+  Not fixed: 8 did not hold (shared pages already clear the side bar) and 9 did not hold (Groceries, Pantry and Calendar rest right, closed and unfolded). `duo-recipes` passes closed.
