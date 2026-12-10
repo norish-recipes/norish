@@ -8,16 +8,13 @@ import type { LibraryTypeFilter } from "@norish/shared/contracts";
  * `search` when it is in the Search tab's stack, whose pages have no path of their own to say so. */
 export type AccessoryScreen = { path: string; recipeId?: string; search?: boolean };
 
-/** One action the accessory holds: its icon, label, test id and the route it opens. */
-export type Action = PageAction;
-
 /** What the accessory holds: an action (none on Search's own pages), and the timer capsule while a timer exists. */
-export type AccessoryPlan = { add: Action | null; capsule: boolean };
+export type AccessoryPlan = { add: PageAction | null; capsule: boolean };
 
 // Recipes is every other path.
 const PATH_TABS = ["groceries", "calendar"] as const;
 
-const TAB_ACTIONS: Record<(typeof PATH_TABS)[number], Action> = {
+const TAB_ACTIONS: Record<(typeof PATH_TABS)[number], PageAction> = {
   groceries: {
     icon: "add-circle-outline",
     labelId: "groceries.page.addItems",
@@ -32,28 +29,28 @@ const TAB_ACTIONS: Record<(typeof PATH_TABS)[number], Action> = {
   },
 };
 
-const ADD_TO_PANTRY: Action = {
+const ADD_TO_PANTRY: PageAction = {
   icon: "add-circle-outline",
   labelId: "groceries.pantry.add",
   testID: "add-pantry",
   route: TAB_ROUTES.groceries.pantryAdd,
 };
 
-const ADD_COOKBOOK: Action = {
+const ADD_COOKBOOK: PageAction = {
   icon: "add-circle-outline",
   labelId: "recipes.cookbooks.addCookbook",
   testID: "add-cookbook",
   route: TAB_ROUTES.recipes.newCookbook,
 };
 
-const ADD_RECIPE: Action = {
+const ADD_RECIPE: PageAction = {
   icon: "add-circle-outline",
   labelId: "recipes.dashboard.addRecipe",
   testID: "add-recipe",
   route: "/add-recipe",
 };
 
-const addRecipesTo = (cookbookId: string): Action => ({
+const addRecipesTo = (cookbookId: string): PageAction => ({
   icon: "add-circle-outline",
   labelId: "recipes.cookbooks.addRecipes",
   testID: "cookbook-add-recipes-accessory",
@@ -72,7 +69,7 @@ const recipesAdd = (path: string, lens: LibraryTypeFilter, editableCookbook: str
   return cookbookId === editableCookbook ? addRecipesTo(cookbookId) : null;
 };
 
-const cookAction = (recipeId: string): Action => ({
+const cookAction = (recipeId: string): PageAction => ({
   icon: "play-circle-outline",
   labelId: "recipes.detail.cook",
   testID: "cook-recipe",
