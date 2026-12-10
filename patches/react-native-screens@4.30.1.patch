@@ -43,7 +43,7 @@ index c435fdd1dab11f39dc78367860e8f568c953ea8c..17d0bf25a12f489f5e085b428892f184
  - (void)setBadgeFromConfig:(NSDictionary *)badgeObj
  {
 diff --git a/ios/RNSScreenStackHeaderConfig.mm b/ios/RNSScreenStackHeaderConfig.mm
-index 12f2272070030a771ca521140d99a3cfc854bf5f..f7987794e2f52aef1b1d767ce2980508cef91abe 100644
+index 12f2272070030a771ca521140d99a3cfc854bf5f..977a402e31b2873f5a6a5255e2a91e6399d6119a 100644
 --- a/ios/RNSScreenStackHeaderConfig.mm
 +++ b/ios/RNSScreenStackHeaderConfig.mm
 @@ -63,6 +63,9 @@ @implementation RNSScreenStackHeaderConfig {
@@ -129,7 +129,7 @@ index 12f2272070030a771ca521140d99a3cfc854bf5f..f7987794e2f52aef1b1d767ce2980508
    if (dicts.count == 0) {
      return currentItems;
    }
-@@ -909,6 +925,24 @@ - (void)applySemanticContentAttributeIfNeededToNavCtrl:(UINavigationController *
+@@ -909,11 +925,35 @@ - (void)applySemanticContentAttributeIfNeededToNavCtrl:(UINavigationController *
    [items addObjectsFromArray:currentItems];
    for (NSUInteger i = 0; i < dicts.count; i++) {
      NSDictionary *dict = dicts[i];
@@ -152,9 +152,35 @@ index 12f2272070030a771ca521140d99a3cfc854bf5f..f7987794e2f52aef1b1d767ce2980508
 +      continue;
 +    }
      if (dict[@"buttonId"] || dict[@"menu"]) {
++      // Weak, because the item cache on self keeps these blocks alive.
++      __weak RNSScreenStackHeaderConfig *weakSelf = self;
        RNSBarButtonItem *item = [[RNSBarButtonItem alloc] initWithConfig:dict
            action:^(NSString *buttonId) {
-@@ -930,6 +964,7 @@ - (void)applySemanticContentAttributeIfNeededToNavCtrl:(UINavigationController *
++            RNSScreenStackHeaderConfig *strongSelf = weakSelf;
++            if (strongSelf == nil) {
++              return;
++            }
+             auto eventEmitter = std::static_pointer_cast<const facebook::react::RNSScreenStackHeaderConfigEventEmitter>(
+-                self->_eventEmitter);
++                strongSelf->_eventEmitter);
+             if (eventEmitter && buttonId) {
+               eventEmitter->onPressHeaderBarButtonItem(
+                   facebook::react::RNSScreenStackHeaderConfigEventEmitter::OnPressHeaderBarButtonItem{
+@@ -921,8 +961,12 @@ - (void)applySemanticContentAttributeIfNeededToNavCtrl:(UINavigationController *
+             }
+           }
+           menuAction:^(NSString *menuId) {
++            RNSScreenStackHeaderConfig *strongSelf = weakSelf;
++            if (strongSelf == nil) {
++              return;
++            }
+             auto eventEmitter = std::static_pointer_cast<const facebook::react::RNSScreenStackHeaderConfigEventEmitter>(
+-                self->_eventEmitter);
++                strongSelf->_eventEmitter);
+             if (eventEmitter && menuId) {
+               eventEmitter->onPressHeaderBarButtonMenuItem(
+                   facebook::react::RNSScreenStackHeaderConfigEventEmitter::OnPressHeaderBarButtonMenuItem{
+@@ -930,6 +974,7 @@ - (void)applySemanticContentAttributeIfNeededToNavCtrl:(UINavigationController *
              }
            }
            imageLoader:_imageLoader];
@@ -162,7 +188,7 @@ index 12f2272070030a771ca521140d99a3cfc854bf5f..f7987794e2f52aef1b1d767ce2980508
        NSNumber *index = dict[@"index"];
        if (index.integerValue < items.count) {
          [items insertObject:item atIndex:index.integerValue];
-@@ -942,6 +977,7 @@ - (void)applySemanticContentAttributeIfNeededToNavCtrl:(UINavigationController *
+@@ -942,6 +987,7 @@ - (void)applySemanticContentAttributeIfNeededToNavCtrl:(UINavigationController *
                                                                              action:nil];
        NSNumber *spacingValue = dict[@"spacing"];
        item.width = [spacingValue doubleValue];
@@ -170,6 +196,16 @@ index 12f2272070030a771ca521140d99a3cfc854bf5f..f7987794e2f52aef1b1d767ce2980508
        NSNumber *index = dict[@"index"];
        if (index.integerValue < items.count) {
          [items insertObject:item atIndex:index.integerValue];
+@@ -1109,6 +1155,9 @@ - (void)prepareForRecycle
+ {
+   [super prepareForRecycle];
+   _initialPropsSet = NO;
++  // A recycled config must not hand another screen this screen's items.
++  _leftItemCache = nil;
++  _rightItemCache = nil;
+ 
+   _lastSendState = react::RNSScreenStackHeaderConfigState(react::Size{}, react::EdgeInsets{}, react::Point{});
+ }
 diff --git a/ios/RNSSearchBar.h b/ios/RNSSearchBar.h
 index 32efddb55b0522aee21df09351c53957680d2abf..6912927cdb24d52bb377c004f06a7b051050f0b2 100644
 --- a/ios/RNSSearchBar.h
