@@ -73,6 +73,8 @@ function TodayRow({ today }: { today: Today }) {
 /** Today's date, then its slots; a skeleton the size of the cards until the plan is known. */
 export function TodaySection({ today }: { today: Today }) {
   const intl = useIntl();
+  // Closed the row shows three cards, the last cut off; unfolded all four slots.
+  const { unfolded } = useWindowLayout();
 
   return (
     <View testID="today-section">
@@ -89,7 +91,7 @@ export function TodaySection({ today }: { today: Today }) {
           className={`flex-row overflow-hidden px-5 pt-[18px] ${TODAY_ROW_GAP}`}
           testID="today-skeleton"
         >
-          {[0, 1, 2].map((key) => (
+          {Array.from({ length: unfolded ? 4 : 3 }, (_, key) => (
             <Skeleton key={key} className={TODAY_CARD} />
           ))}
         </View>
