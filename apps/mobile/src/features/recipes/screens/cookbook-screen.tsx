@@ -6,6 +6,7 @@ import { useCardActions } from "@/hooks/use-card-actions";
 import { useCopyHeaderItem } from "@/hooks/use-copy-header-item";
 import { useBackHeaderItem } from "@/lib/back-header-item";
 import { useTabScroll } from "@/lib/use-tab-scroll";
+import { useWindowLayout } from "@/lib/window-layout";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
@@ -35,9 +36,15 @@ import { COOKBOOK_ACTION_DEFINITIONS, cookbookPageActions } from "../utils/card-
 /** What the cookbook page shows until the cookbook is read: the hero's and the cards' shells. */
 function CookbookPageSkeleton() {
   const [variant] = useDevicePreference("recipeViewMode");
+  const { endBleed } = useWindowLayout();
 
   return (
-    <View className="bg-background flex-1" testID="cookbook-screen">
+    // As wide as the loaded page's list.
+    <View
+      className="bg-background flex-1"
+      style={{ marginRight: -endBleed }}
+      testID="cookbook-screen"
+    >
       <CookbookHeroSkeleton />
       <LibraryHeader scoped />
       <LibrarySkeleton variant={variant} />
