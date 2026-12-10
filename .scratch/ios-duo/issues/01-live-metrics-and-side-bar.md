@@ -20,3 +20,4 @@
 - `app.json` unchanged: despite `portrait`, the Duo's inner screen rotates to landscape. Sheets pad only where they reach the side bar (not unfolded).
 - Closed (and unfolded landscape, until ticket 06) cook mode drops the next-step peek and shrinks the previous one; a longer step still scrolls.
 - Maestro: closed flows pass from committed files. Unfolded landscape they can't: Maestro's iOS driver reports element frames offset, so taps miss. Not fixable in the flows.
+- Review round 1: fixed 1-4 and 6-8. Not 5: the sheet header is not inset by the side bar (its buttons sit in that column), so the title has room; subtracting it would truncate titles. Only sheets pass a subtitle.
