@@ -4,14 +4,19 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Window metrics are read live; nothing freezes them at launch (`lib/home-indicator.ts`, `lib/use-tab-scroll.ts`, `components/sheet.tsx`).
-- [ ] On the simulator, find out whether iOS reports the side bar as a safe-area inset. Use it, or a measured inset keyed on window size, and note which in Comments.
-- [ ] A shared helper says whether the window is unfolded-wide and where the fold is (width / 2).
-- [ ] Tabs, the recipe screen, cook mode, Settings and sheets keep content clear of the side bar, closed and unfolded. Closed, cook mode's close button is no longer under the clock.
-- [ ] Closed, a long step in cook mode shows in full.
-- [ ] Check whether `app.json`'s portrait lock blocks unfolded landscape, and add only what is needed. Watch for the Search button stretching on unfold.
-- [ ] **Tests:** unit tests for the helpers. Screenshots of each tab closed and unfolded on the Duo simulator. Normal-iPhone Maestro flows unchanged.
+- [x] Window metrics are read live; nothing freezes them at launch (`lib/home-indicator.ts`, `lib/use-tab-scroll.ts`, `components/sheet.tsx`).
+- [x] On the simulator, find out whether iOS reports the side bar as a safe-area inset. Use it, or a measured inset keyed on window size, and note which in Comments.
+- [x] A shared helper says whether the window is unfolded-wide and where the fold is (width / 2).
+- [x] Tabs, the recipe screen, cook mode, Settings and sheets keep content clear of the side bar, closed and unfolded. Closed, cook mode's close button is no longer under the clock.
+- [x] Closed, a long step in cook mode shows in full.
+- [x] Check whether `app.json`'s portrait lock blocks unfolded landscape, and add only what is needed. Watch for the Search button stretching on unfold.
+- [x] **Tests:** unit tests for the helpers. Screenshots of each tab closed and unfolded on the Duo simulator. Normal-iPhone Maestro flows unchanged.
 
 ## Comments
+
+- iOS reports the side bar as the right safe-area inset (84, closed and unfolded landscape), so no measured inset. `lib/window-layout.ts` holds the window rules.
+- `app.json` unchanged: despite `portrait`, the Duo's inner screen rotates to landscape. Sheets pad only where they reach the side bar (not unfolded).
+- Closed (and unfolded landscape, until ticket 06) cook mode drops the next-step peek and shrinks the previous one; a longer step still scrolls.
+- Maestro: closed flows pass from committed files. Unfolded landscape they can't: Maestro's iOS driver reports element frames offset, so taps miss. Not fixable in the flows.
