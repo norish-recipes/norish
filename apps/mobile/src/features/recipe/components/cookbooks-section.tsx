@@ -25,7 +25,6 @@ export function CookbooksSection() {
     <SectionCard
       right={
         <PillButton
-          icon="book-outline"
           label={intl.formatMessage({ id: "recipes.cookbooks.manage" })}
           testID="recipe-manage-cookbooks"
           onPress={() =>
