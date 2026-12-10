@@ -3,6 +3,7 @@ import React from "react";
 import { FIT_SHEET_OPTIONS, SEARCH_SHEET_OPTIONS, SHEET_OPTIONS } from "@/components/sheet-options";
 import { HEADER_TITLE_STYLE } from "@/lib/header-title";
 import { TAB_ROUTES } from "@/lib/tab-routes";
+import { useSideBar } from "@/lib/window-layout";
 import { Stack } from "expo-router";
 
 import { AddAtOnceHost } from "./add-at-once-host";
@@ -26,6 +27,7 @@ const FIT_SHEETS = ["cookbook-rename", "move"] as const;
  * `Provider` holding Search's own filters and the stack rooted at Search's screen. */
 export function RecipesStack({ Provider }: { Provider?: ComponentType<{ children: ReactNode }> }) {
   const Root = Provider ?? LibraryRoot;
+  const sideBar = useSideBar();
 
   return (
     <Root>
@@ -35,6 +37,7 @@ export function RecipesStack({ Provider }: { Provider?: ComponentType<{ children
             headerTransparent: true,
             headerShadowVisible: false,
             headerTitleStyle: HEADER_TITLE_STYLE,
+            contentStyle: { paddingRight: sideBar },
           }}
         >
           {/* The root screen sets its header itself: Recipes a bar-item title, Search its field. */}
@@ -49,7 +52,11 @@ export function RecipesStack({ Provider }: { Provider?: ComponentType<{ children
             }}
           />
           {/* A recipe opens inside this stack too, with its own nested stack for its sheets. */}
-          <Stack.Screen name="recipe/[id]" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="recipe/[id]"
+            // Its own stack pads its screens; here it runs edge to edge.
+            options={{ headerShown: false, contentStyle: { paddingRight: 0 } }}
+          />
           {SHEETS.map((name) => (
             <Stack.Screen key={name} name={name} options={SHEET_OPTIONS} />
           ))}

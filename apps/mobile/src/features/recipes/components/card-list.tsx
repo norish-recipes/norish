@@ -14,7 +14,7 @@ import Animated, {
 import { Loader } from "@/components/loader";
 import { TabListMarker } from "@/components/tab-list-marker";
 import { SCROLLED_PAST } from "@/components/tab-root-header";
-import { homeIndicator } from "@/lib/home-indicator";
+import { useHomeIndicator } from "@/lib/home-indicator";
 import { closeOpenRow } from "@/lib/open-row";
 import { useTabBarMinimised } from "@/lib/tab-accessory-placement";
 import { tabListBottomInset } from "@/lib/tab-bar-placement";
@@ -89,6 +89,7 @@ export function CardList<Row>({
   testID?: string;
 }) {
   const { offset, barBottom } = scroll;
+  const homeIndicator = useHomeIndicator();
   const minimised = useTabBarMinimised();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrolled = useScrollOffset(scrollRef);

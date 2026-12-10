@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const subscription = vi.hoisted(() => vi.fn());
 
+vi.mock("@/lib/window-layout", () => ({ useSideBar: () => 0 }));
 vi.mock("@/components/sheet-options", () => ({
   FIT_SHEET_OPTIONS: {},
   SEARCH_SHEET_OPTIONS: {},

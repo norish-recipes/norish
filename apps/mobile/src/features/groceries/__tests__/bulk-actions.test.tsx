@@ -154,7 +154,7 @@ vi.mock("heroui-native", () => ({ useThemeColor: () => ["grey"], Skeleton: () =>
 vi.mock("uniwind", () => ({ useCSSVariable: () => "grey" }));
 vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
 vi.mock("@/lib/haptics", () => ({ lightImpact: () => {} }));
-vi.mock("@/lib/home-indicator", () => ({ homeIndicator: 0 }));
+vi.mock("@/lib/home-indicator", () => ({ useHomeIndicator: () => 0 }));
 vi.mock("@/hooks/use-resolved-color-scheme", () => ({ useResolvedColorScheme: () => "light" }));
 vi.mock("expo-router", () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),

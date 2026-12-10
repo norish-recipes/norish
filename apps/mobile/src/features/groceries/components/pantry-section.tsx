@@ -6,7 +6,7 @@ import { IngredientIconSlots } from "@/components/ingredient-icon";
 import { SheetSearchField } from "@/components/sheet-search-field";
 import { TabListMarker } from "@/components/tab-list-marker";
 import { TabRootHeader } from "@/components/tab-root-header";
-import { homeIndicator } from "@/lib/home-indicator";
+import { useHomeIndicator } from "@/lib/home-indicator";
 import { tabListBottomInset } from "@/lib/tab-bar-placement";
 import { useIntl } from "react-intl";
 
@@ -21,6 +21,7 @@ import { PantryRowView, PantrySkeleton } from "./pantry-rows";
 export function PantrySection({ scroll, pantry }: { scroll: TabScroll; pantry: PantryScreen }) {
   const intl = useIntl();
   const { rows, actions, field, isRead, isUnavailable } = pantry;
+  const homeIndicator = useHomeIndicator();
   const header = (
     <View>
       <ListSwitchSpace />

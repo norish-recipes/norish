@@ -7,6 +7,7 @@ import {
 } from "@/components/sheet-options";
 import { HEADER_TITLE_STYLE } from "@/lib/header-title";
 import { useMarkRecipeShown } from "@/lib/shown-recipe";
+import { useSideBar } from "@/lib/window-layout";
 import { Stack, useLocalSearchParams } from "expo-router";
 
 import { useIngredientsSubscription } from "@norish/shared-react/config";
@@ -49,6 +50,7 @@ export function RecipeLayout() {
   const { id } = useLocalSearchParams<{ id: string }>();
 
   useMarkRecipeShown(id);
+  const sideBar = useSideBar();
 
   // Each screen keeps its own recipe's store, so a page under a linked recipe still has its recipe.
   return (
@@ -73,9 +75,11 @@ export function RecipeLayout() {
               headerTransparent: true,
               headerShadowVisible: false,
               headerTitleStyle: HEADER_TITLE_STYLE,
+              contentStyle: { paddingRight: sideBar },
             }}
           >
-            <Stack.Screen name="index" options={{ title: "" }} />
+            {/* The page and cook mode run edge to edge and pad their own content. */}
+            <Stack.Screen name="index" options={{ title: "", contentStyle: { paddingRight: 0 } }} />
             <Stack.Screen name="servings" options={FIT_SHEET_OPTIONS} />
             <Stack.Screen name="share" options={SHEET_OPTIONS} />
             <Stack.Screen name="arrange" options={SHEET_OPTIONS} />
@@ -83,7 +87,11 @@ export function RecipeLayout() {
             <Stack.Screen name="viewer" options={VIEWER_OPTIONS} />
             <Stack.Screen
               name="cook"
-              options={{ headerShown: false, presentation: "fullScreenModal" }}
+              options={{
+                headerShown: false,
+                presentation: "fullScreenModal",
+                contentStyle: { paddingRight: 0 },
+              }}
             />
           </Stack>
         </RecipePageProvider>

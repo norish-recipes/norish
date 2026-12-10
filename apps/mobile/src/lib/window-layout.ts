@@ -1,0 +1,30 @@
+import { useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+/** The window rules, here only. The Duo's side bar is iOS's right safe-area inset (84 pt). */
+export function windowLayout(width: number, height: number, sideBar: number) {
+  // The Duo open in landscape, split down the middle at `fold`.
+  const unfolded = width > height && height >= 600;
+
+  return {
+    width,
+    sideBar,
+    unfolded,
+    fold: width / 2,
+    /** What a sheet keeps clear: unfolded it floats centred, short of the side bar. */
+    sheetSideBar: unfolded ? 0 : sideBar,
+    /** Too short for cook mode's full peek slots: the Duo closed or unfolded sideways. */
+    short: sideBar > 0 && height < 700,
+  };
+}
+
+export function useWindowLayout() {
+  const { width, height } = useWindowDimensions();
+
+  return windowLayout(width, height, useSideBar());
+}
+
+/** What content keeps clear on the right; 0 on every other iPhone. */
+export function useSideBar() {
+  return useSafeAreaInsets().right;
+}

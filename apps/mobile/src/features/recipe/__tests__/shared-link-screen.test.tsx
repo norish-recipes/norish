@@ -27,6 +27,7 @@ const held = vi.hoisted(() => ({
   queryClient: null as QueryClient | null,
 }));
 
+vi.mock("@/lib/window-layout", () => ({ useSideBar: () => 0 }));
 vi.mock("react-native", () => ({
   View: ({ children, testID }: { children?: ReactNode; testID?: string }) => (
     <div data-testid={testID}>{children}</div>
@@ -74,7 +75,7 @@ vi.mock("@/components/animated-number", () => ({
   AnimatedNumber: ({ value }: { value: string }) => <span data-testid="fact">{value}</span>,
 }));
 vi.mock("@/components/household-mark", () => ({ SharedFromMark: () => null }));
-vi.mock("@/lib/home-indicator", () => ({ homeIndicator: 0 }));
+vi.mock("@/lib/home-indicator", () => ({ useHomeIndicator: () => 0 }));
 vi.mock("@/lib/tab-bar-placement", () => ({ tabListBottomInset: () => 0 }));
 vi.mock("@/lib/after-sheet", () => ({ closeSheet: vi.fn() }));
 vi.mock("@/lib/i18n/use-text", () => ({ useText: () => (id: string) => id }));

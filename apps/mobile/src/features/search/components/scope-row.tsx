@@ -12,7 +12,7 @@ import Animated, {
 import Svg, { Path } from "react-native-svg";
 import { GlassSurface } from "@/components/glass";
 import { PressableScale } from "@/components/pressable-scale";
-import { homeIndicator } from "@/lib/home-indicator";
+import { useHomeIndicator } from "@/lib/home-indicator";
 import { useFadeProgress } from "@/lib/motion/fade-to";
 import { springTo } from "@/lib/motion/spring";
 import { useThemeColor } from "heroui-native";
@@ -25,9 +25,9 @@ import { useTimerStore } from "@norish/shared-react/recipes/timers";
 import { useKeyboardHeight } from "../hooks/use-keyboard-height";
 import { SCOPE_FIELDS, toggleScope } from "../utils/search-scope";
 
-// Clear of the field: the keyboard's top, or the tab bar's search pill at rest.
+// Clear of the field: the keyboard's top, or the tab bar's search pill over the home indicator.
 const ABOVE_KEYBOARD = 62;
-const ABOVE_TAB_BAR = homeIndicator + 48;
+const ABOVE_TAB_BAR = 48;
 // The timer accessory sits between the row and the tab bar's field while a timer runs; the keyboard hides it.
 const ACCESSORY = 54;
 // The row waits for the field to finish extending, then settles in as one: a fade from a slightly smaller size.
@@ -110,6 +110,7 @@ function ScopeChip({ field }: { field: SearchField }) {
 export function ScopeRow({ visible }: { visible: boolean }) {
   const intl = useIntl();
   const keyboard = useKeyboardHeight();
+  const homeIndicator = useHomeIndicator();
   const hasTimers = useTimerStore((state) => state.timers.length > 0);
   const reduceMotion = useReducedMotion();
   const shown = useFadeProgress(visible ? 1 : 0, FIELD_EXTENDS_MS, FADE_OUT_MS);
@@ -128,7 +129,9 @@ export function ScopeRow({ visible }: { visible: boolean }) {
       style={[
         {
           bottom:
-            keyboard > 0 ? keyboard + ABOVE_KEYBOARD : ABOVE_TAB_BAR + (hasTimers ? ACCESSORY : 0),
+            keyboard > 0
+              ? keyboard + ABOVE_KEYBOARD
+              : homeIndicator + ABOVE_TAB_BAR + (hasTimers ? ACCESSORY : 0),
         },
         style,
       ]}

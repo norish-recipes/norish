@@ -3,9 +3,10 @@ import { ScrollView, View } from "react-native";
 import { EmptyCard } from "@/components/empty-card";
 import { useResolvedColorScheme } from "@/hooks/use-resolved-color-scheme";
 import { useBackHeaderItem } from "@/lib/back-header-item";
-import { homeIndicator } from "@/lib/home-indicator";
+import { useHomeIndicator } from "@/lib/home-indicator";
 import { useText } from "@/lib/i18n/use-text";
 import { tabListBottomInset } from "@/lib/tab-bar-placement";
+import { useSideBar } from "@/lib/window-layout";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Skeleton, useThemeColor } from "heroui-native";
 
@@ -34,10 +35,12 @@ import { useRecipeHeaderItems } from "../hooks/use-recipe-menu";
 import { dishTint } from "../utils/dish-tint";
 
 export function RecipeSkeleton() {
+  const sideBar = useSideBar();
+
   return (
     <View className="bg-background flex-1" testID="recipe-skeleton">
       <Skeleton className="w-full rounded-none" style={{ height: HERO_HEIGHT - 48 }} />
-      <View className="items-center gap-3 px-5 pt-4">
+      <View className="items-center gap-3 px-5 pt-4" style={{ marginRight: sideBar }}>
         <Skeleton className="h-[38px] w-64 rounded-lg" />
         <Skeleton className="h-[52px] w-full rounded-full" />
         <Skeleton className="h-60 w-full rounded-3xl" />
@@ -63,6 +66,8 @@ export function RecipePage({
   shared?: boolean;
 }) {
   const recipe = useLoadedPageRecipe();
+  const homeIndicator = useHomeIndicator();
+  const sideBar = useSideBar();
   const scheme = useResolvedColorScheme();
   const [colorMode] = useDevicePreference("recipePageColor");
   const { canUse } = useRights().of(recipe);
@@ -103,7 +108,11 @@ export function RecipePage({
           recipe={recipe}
           onDoubleTap={showFavorites ? () => toggleFavorite(recipe.id) : undefined}
         />
-        <View className="-mt-12 gap-4" style={{ paddingBottom: tabListBottomInset(homeIndicator) }}>
+        {/* The photo runs edge to edge; what is under it keeps clear of the side bar. */}
+        <View
+          className="-mt-12 gap-4"
+          style={{ paddingBottom: tabListBottomInset(homeIndicator), paddingRight: sideBar }}
+        >
           {heading}
           <RecipeHeader recipe={recipe} />
           <View className="gap-4 px-5">
@@ -123,6 +132,7 @@ export function RecipeScreen() {
   const text = useText();
   const back = useBackHeaderItem("recipe-back", () => router.back());
   const { recipe, state, retry } = useRecipeQuery(id);
+  const sideBar = useSideBar();
   const page =
     state === "not-found" ? (
       <RecipeNotFound />
@@ -168,7 +178,13 @@ export function RecipeScreen() {
           unstable_headerLeftItems: () => [back],
         }}
       />
-      {page}
+      {state === "not-found" || state === "offline" || state === "failed" ? (
+        <View className="bg-background flex-1" style={{ paddingRight: sideBar }}>
+          {page}
+        </View>
+      ) : (
+        page
+      )}
     </>
   );
 }

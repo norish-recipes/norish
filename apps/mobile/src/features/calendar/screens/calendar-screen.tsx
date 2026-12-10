@@ -8,7 +8,7 @@ import { DragList } from "@/components/drag-list/drag-list";
 import { TabListMarker } from "@/components/tab-list-marker";
 import { TabRootHeader } from "@/components/tab-root-header";
 import { useFreshRows } from "@/hooks/use-fresh-rows";
-import { homeIndicator } from "@/lib/home-indicator";
+import { useHomeIndicator } from "@/lib/home-indicator";
 import { SPRING_FADE_IN, SPRING_FADE_OUT } from "@/lib/motion/layout";
 import { tabListBottomInset } from "@/lib/tab-bar-placement";
 import { sharedEntryRoute, TAB_ROUTES } from "@/lib/tab-routes";
@@ -63,6 +63,7 @@ export function CalendarScreen() {
   // A widget opens the Calendar on a day; without one it opens on today.
   const { day } = useLocalSearchParams<{ day?: string }>();
   const { fontScale } = useWindowDimensions();
+  const homeIndicator = useHomeIndicator();
   const todayKey = useToday();
   const { days, grow, calendarData, isRead } = useCalendarRangeQuery();
   const { moveItem } = useCalendarMutations();

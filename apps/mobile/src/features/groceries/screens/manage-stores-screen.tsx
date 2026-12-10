@@ -5,7 +5,7 @@ import { Alert, Text, View } from "react-native";
 import { DragList } from "@/components/drag-list/drag-list";
 import { EmptyCard } from "@/components/empty-card";
 import { Ionicons } from "@/components/icon";
-import { Sheet, SHEET_SCROLL_END, SheetBody } from "@/components/sheet";
+import { Sheet, SheetBody, useSheetScrollEnd } from "@/components/sheet";
 import { useCancelButton } from "@/hooks/use-cancel-button";
 import { edgeAt } from "@/lib/card-edges";
 import { useText } from "@/lib/i18n/use-text";
@@ -64,6 +64,7 @@ export function ManageStoresScreen() {
   const intl = useIntl();
   const cancel = useCancelButton();
   const text = useText();
+  const sheetEnd = useSheetScrollEnd();
   const { stores, isRead } = useStoresQuery();
   const { groceries } = useGroceriesQuery();
   const { deleteStore, reorderStores } = useStoresMutations();
@@ -179,7 +180,7 @@ export function ManageStoresScreen() {
             ) : undefined
           }
           className="flex-1"
-          contentContainerStyle={SHEET_SCROLL_END}
+          contentContainerStyle={sheetEnd}
           contentInsetAdjustmentBehavior="never"
           renderHeading={() => null}
           renderItem={({ store, edge }) => (

@@ -31,7 +31,8 @@ export function AuthLayout({
           flexGrow: 1,
           paddingTop: insets.top,
           paddingBottom: insets.bottom,
-          paddingHorizontal: 24,
+          paddingLeft: 24,
+          paddingRight: 24 + insets.right,
         }}
         keyboardShouldPersistTaps="handled"
       >

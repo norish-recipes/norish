@@ -1,4 +1,6 @@
-import { initialWindowMetrics } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-/** The window's bottom safe area: the home indicator the tab bar sits over. */
-export const homeIndicator = initialWindowMetrics?.insets.bottom ?? 0;
+/** The window's bottom safe area, which the tab bar sits over; live, as folding changes it. */
+export function useHomeIndicator() {
+  return useSafeAreaInsets().bottom;
+}

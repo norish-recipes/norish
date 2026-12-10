@@ -7,8 +7,9 @@ import type {
 } from "react-native";
 import React, { useEffect, useState } from "react";
 import { FlatList, Keyboard, Platform, ScrollView, useWindowDimensions, View } from "react-native";
-import { initialWindowMetrics } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMarkSheetOpen } from "@/lib/tab-bar-visibility";
+import { useWindowLayout } from "@/lib/window-layout";
 
 import type { SheetActions } from "./modal-header";
 import { ModalHeader } from "./modal-header";
@@ -39,13 +40,17 @@ const contentClass = ({ inset = true, contentClassName = "" }: BodyLayout) =>
 const SHEET_HEADER = 70;
 
 /** A nested body ends above the home indicator, which a sheet at its full height reaches. */
-const NESTED_SCROLL_END = { paddingBottom: 16 + (initialWindowMetrics?.insets.bottom ?? 0) };
+function useNestedScrollEnd() {
+  return { paddingBottom: 16 + useSafeAreaInsets().bottom };
+}
 
 /** iOS react-native-screens sizes a sheet's first scroll view to the whole sheet, header included,
  * so it runs a header's height past the sheet's bottom: its end pads past that too. */
-export const SHEET_SCROLL_END = {
-  paddingBottom: NESTED_SCROLL_END.paddingBottom + (Platform.OS === "ios" ? SHEET_HEADER : 0),
-};
+export function useSheetScrollEnd() {
+  const { paddingBottom } = useNestedScrollEnd();
+
+  return { paddingBottom: paddingBottom + (Platform.OS === "ios" ? SHEET_HEADER : 0) };
+}
 
 /** What both scrolling bodies share: they fill the sheet and meet the keyboard the same way. */
 const SCROLLER = {
@@ -62,12 +67,14 @@ export function SheetScrollView({
   contentClassName,
   ...props
 }: Omit<ScrollViewProps, SheetOwnedProps> & BodyLayout) {
+  const end = useSheetScrollEnd();
+
   return (
     <ScrollView
       {...SCROLLER}
       {...props}
       contentContainerClassName={contentClass({ inset, contentClassName })}
-      contentContainerStyle={SHEET_SCROLL_END}
+      contentContainerStyle={end}
     />
   );
 }
@@ -84,12 +91,15 @@ export function SheetList<T>({
     nested?: boolean;
     ref?: Ref<FlatList<T>>;
   }) {
+  const end = useSheetScrollEnd();
+  const nestedEnd = useNestedScrollEnd();
+
   return (
     <FlatList
       {...SCROLLER}
       {...props}
       contentContainerClassName={contentClass({ inset, contentClassName })}
-      contentContainerStyle={nested ? NESTED_SCROLL_END : SHEET_SCROLL_END}
+      contentContainerStyle={nested ? nestedEnd : end}
     />
   );
 }
@@ -157,15 +167,15 @@ export function SheetStrip({
 }
 
 /** The top of a sheet at its full height, the window's safe-area top. */
-export const FULL_SHEET_TOP = initialWindowMetrics?.insets.top ?? 0;
-
-/** Where a sheet's content starts at the sheet's full height, under the native header. */
-export const SHEET_BODY_TOP = FULL_SHEET_TOP + SHEET_HEADER;
+export function useFullSheetTop() {
+  return useSafeAreaInsets().top;
+}
 
 /** The most the content can take: down to the keyboard or the screen's bottom. UIKit lifts a sheet
  * that then fits onto the keyboard, so nothing laid out feeds back into it. */
 function useSheetRoom() {
   const { height } = useWindowDimensions();
+  const top = useFullSheetTop();
   const [keyboardTop, setKeyboardTop] = useState<number | null>(null);
 
   useEffect(() => {
@@ -179,7 +189,7 @@ function useSheetRoom() {
     return () => subscriptions.forEach((subscription) => subscription.remove());
   }, []);
 
-  return (keyboardTop ?? height) - SHEET_BODY_TOP;
+  return (keyboardTop ?? height) - top - SHEET_HEADER;
 }
 
 /** The one sheet layout: the native header (title, Close, secondary actions, confirm), then the
@@ -210,6 +220,7 @@ export function Sheet({
   children?: ReactNode;
 }) {
   const room = useSheetRoom();
+  const { sheetSideBar } = useWindowLayout();
 
   useMarkSheetOpen();
 
@@ -219,7 +230,7 @@ export function Sheet({
       <View
         className="grow"
         collapsable={false}
-        style={{ maxHeight: room }}
+        style={{ maxHeight: room, paddingRight: sheetSideBar }}
         testID={`${name}-sheet`}
       >
         <ModalHeader

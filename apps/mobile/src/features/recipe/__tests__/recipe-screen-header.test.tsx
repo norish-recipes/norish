@@ -13,6 +13,7 @@ const held = vi.hoisted(() => ({
   arranged: [] as string[],
 }));
 
+vi.mock("@/lib/window-layout", () => ({ useSideBar: () => 0 }));
 vi.mock("react-native", () => ({
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   ScrollView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
@@ -25,7 +26,7 @@ vi.mock("expo-router", () => ({
 vi.mock("heroui-native", () => ({ Skeleton: () => null, useThemeColor: (n: string[]) => n }));
 vi.mock("@/components/empty-card", () => ({ EmptyCard: () => null }));
 vi.mock("@/hooks/use-resolved-color-scheme", () => ({ useResolvedColorScheme: () => "light" }));
-vi.mock("@/lib/home-indicator", () => ({ homeIndicator: 0 }));
+vi.mock("@/lib/home-indicator", () => ({ useHomeIndicator: () => 0 }));
 vi.mock("@/lib/i18n/use-text", () => ({ useText: () => (id: string) => id }));
 vi.mock("@/lib/tab-bar-placement", () => ({ tabListBottomInset: () => 0 }));
 vi.mock("@norish/shared-react/reader", async (importOriginal) => {

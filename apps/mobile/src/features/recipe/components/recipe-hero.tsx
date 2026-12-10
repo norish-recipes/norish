@@ -10,6 +10,7 @@ import { Ionicons } from "@/components/icon";
 import { ServerImage } from "@/components/server-image";
 import { lightImpact } from "@/lib/haptics";
 import { sprung } from "@/lib/motion/spring";
+import { useSideBar } from "@/lib/window-layout";
 import { useRouter } from "expo-router";
 import { VideoView } from "expo-video";
 import { useThemeColor } from "heroui-native";
@@ -116,6 +117,7 @@ function VideoPage({
   const intl = useIntl();
   const [started, setStarted] = useState(false);
   const [muted, setMuted] = useState(true);
+  const sideBar = useSideBar();
 
   return (
     <View style={{ width, height: HERO_HEIGHT }}>
@@ -141,7 +143,7 @@ function VideoPage({
         </>
       )}
       {item.duration ? (
-        <View className="absolute top-[330px] right-5">
+        <View className="absolute top-[330px]" style={{ right: 20 + sideBar }}>
           <Pill>{clock(item.duration)}</Pill>
         </View>
       ) : null}

@@ -2,11 +2,9 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-// The hook's inset reads 0 on a first render, as a screen's provider measures after its layout.
-vi.mock("react-native-safe-area-context", () => ({
-  initialWindowMetrics: { insets: { top: 62, bottom: 34 } },
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0 }),
-}));
+const insets = { top: 62, bottom: 34 };
+
+vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => insets }));
 // The scroll handler runs as plain JS; shared values live across renders.
 vi.mock("react-native-reanimated", async () => {
   const reanimated = await import("../mocks/reanimated");
@@ -33,6 +31,15 @@ function render() {
 }
 
 describe("useTabScroll", () => {
+  it("follows the window's inset as the device folds", () => {
+    const { bar } = render();
+
+    insets.top = 0;
+    bar.rerender();
+    expect(bar.result.current.barBottom).toBe(54);
+    insets.top = 62;
+  });
+
   it("measures the offset from the list's rest under the bar, from the first frame", () => {
     const { bar, onScroll } = render();
 

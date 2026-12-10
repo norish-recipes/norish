@@ -92,7 +92,7 @@ vi.mock("@/components/segmented", () => ({
       />
     )),
 }));
-vi.mock("@/components/sheet", () => ({ SHEET_SCROLL_END: {} }));
+vi.mock("@/components/sheet", () => ({ useSheetScrollEnd: () => ({}) }));
 vi.mock("../components/recipe-sheet-gate", () => ({
   RecipeSheetGate: ({
     actions,

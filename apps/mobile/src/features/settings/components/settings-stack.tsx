@@ -7,16 +7,25 @@ import {
   SHEET_OPTIONS,
 } from "@/components/sheet-options";
 import { HEADER_TITLE_STYLE } from "@/lib/header-title";
+import { useSideBar } from "@/lib/window-layout";
 import { Stack } from "expo-router";
 
 import { SettingsWriteNotice } from "./settings-write-notice";
 
 /** Settings' stack, pushed over the tabs: each page draws its own back header (`SettingsPage`). */
 export function SettingsStack() {
+  const sideBar = useSideBar();
+
   return (
     <>
       <SettingsWriteNotice />
-      <Stack screenOptions={{ ...EDITOR_OPTIONS, headerTitleStyle: HEADER_TITLE_STYLE }}>
+      <Stack
+        screenOptions={{
+          ...EDITOR_OPTIONS,
+          headerTitleStyle: HEADER_TITLE_STYLE,
+          contentStyle: { paddingRight: sideBar },
+        }}
+      >
         <Stack.Screen name="index" />
         <Stack.Screen name="password" options={FIT_SHEET_OPTIONS} />
         <Stack.Screen name="token-new" options={FIT_SHEET_OPTIONS} />

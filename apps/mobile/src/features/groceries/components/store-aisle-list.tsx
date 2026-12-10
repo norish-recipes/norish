@@ -6,7 +6,7 @@ import { AddField } from "@/components/add-field";
 import { ItemSlice } from "@/components/card-slice";
 import { DragHandle, DragList } from "@/components/drag-list/drag-list";
 import { Ionicons } from "@/components/icon";
-import { FULL_SHEET_TOP, SHEET_SCROLL_END } from "@/components/sheet";
+import { useFullSheetTop, useSheetScrollEnd } from "@/components/sheet";
 import { useFocusedFieldInView } from "@/hooks/use-focused-field-in-view";
 import { useText } from "@/lib/i18n/use-text";
 import { Input, useThemeColor } from "heroui-native";
@@ -85,10 +85,12 @@ export function StoreAisleList({
 }) {
   const text = useText();
   const [draft, setDraft] = useState("");
+  const sheetTop = useFullSheetTop();
+  const sheetEnd = useSheetScrollEnd();
   const { scrollRef, onScroll, onFieldFocus, onContentSizeChange } =
     useFocusedFieldInView<DragListHandle>(
       // A field measures from the sheet's top, the keyboard from the screen's.
-      FULL_SHEET_TOP + ACTIONS_HEIGHT + 8,
+      sheetTop + ACTIONS_HEIGHT + 8,
       SHEET_SETTLE_MS
     );
   const { canAdd, duplicate, listDuplicate } = aisleDraftState(aisles, draft);
@@ -141,7 +143,7 @@ export function StoreAisleList({
       // The sheet stretches its first list past the keyboard, so the field needs the inset to scroll up.
       automaticallyAdjustKeyboardInsets
       className="flex-1"
-      contentContainerStyle={SHEET_SCROLL_END}
+      contentContainerStyle={sheetEnd}
       contentInsetAdjustmentBehavior="never"
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"

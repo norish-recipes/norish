@@ -11,7 +11,7 @@ const pantry = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks/use-token-color", () => ({ useTokenColor: () => undefined }));
-vi.mock("@/lib/home-indicator", () => ({ homeIndicator: 0 }));
+vi.mock("@/lib/home-indicator", () => ({ useHomeIndicator: () => 0 }));
 vi.mock("react-native", async () => {
   const { createElement } = await import("react");
   const box = ({ children, testID }: { children?: React.ReactNode; testID?: string }) =>

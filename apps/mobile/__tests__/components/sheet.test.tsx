@@ -68,16 +68,18 @@ vi.mock("react-native-reanimated", () => ({
   useAnimatedStyle: (style: () => object) => style(),
   withTiming: (value: number) => value,
 }));
-vi.mock("react-native-safe-area-context", () => ({
-  initialWindowMetrics: { insets: { top: TOP, bottom: BOTTOM } },
-}));
+const insets = vi.hoisted(() => ({ top: 0, bottom: 0, right: 0 }));
+
+vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => insets }));
 vi.mock("@/lib/tab-bar-visibility", () => ({ useMarkSheetOpen: () => {} }));
 vi.mock("@/components/modal-header", () => ({ ModalHeader: () => null }));
 
-const { FitSheet, Sheet, SheetBody, SheetList, SheetScrollView, SHEET_BODY_TOP, FULL_SHEET_TOP } =
+const { FitSheet, Sheet, SheetBody, SheetList, SheetScrollView } =
   await import("@/components/sheet");
-// The native header: where the body starts under the sheet's top.
-const HEADER = SHEET_BODY_TOP - FULL_SHEET_TOP;
+// The native header, and where the body starts under the sheet's top.
+const HEADER = 70;
+const SHEET_BODY_TOP = TOP + HEADER;
+Object.assign(insets, { top: TOP, bottom: BOTTOM });
 
 const styleOf = (testID: string) =>
   JSON.parse(screen.getByTestId(testID).getAttribute("data-style") ?? "{}") as Record<

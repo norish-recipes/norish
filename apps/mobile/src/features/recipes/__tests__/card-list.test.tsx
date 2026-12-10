@@ -12,7 +12,7 @@ const renders = vi.hoisted(() => [] as string[]);
 // Each programmatic scroll's offset.
 const scrolls = vi.hoisted(() => [] as number[]);
 
-vi.mock("@/lib/home-indicator", () => ({ homeIndicator: 0 }));
+vi.mock("@/lib/home-indicator", () => ({ useHomeIndicator: () => 0 }));
 vi.mock("react-native", () => ({ View: ({ children }: { children?: ReactNode }) => children }));
 vi.mock("expo-router", () => ({ useIsFocused: () => true }));
 vi.mock(

@@ -8,7 +8,7 @@ import { DragList } from "@/components/drag-list/drag-list";
 import { HintButton } from "@/components/hint-button";
 import { SectionLabel } from "@/components/section-label";
 import { Segmented } from "@/components/segmented";
-import { SHEET_SCROLL_END } from "@/components/sheet";
+import { useSheetScrollEnd } from "@/components/sheet";
 import { Switch } from "@/components/switch";
 import { edgeAt } from "@/lib/card-edges";
 import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
@@ -75,6 +75,7 @@ function ArrangeRow({
 /** Arrange page: the sections' order and visibility and the page colour, as a draft the page behind
  * follows. Save writes it; closing the sheet drops it. */
 export function RecipeArrangeScreen() {
+  const sheetEnd = useSheetScrollEnd();
   const intl = useIntl();
   const router = useRouter();
   const focused = useIsFocused();
@@ -152,7 +153,7 @@ export function RecipeArrangeScreen() {
           </View>
         }
         className="flex-1"
-        contentContainerStyle={SHEET_SCROLL_END}
+        contentContainerStyle={sheetEnd}
         contentInsetAdjustmentBehavior="never"
         renderHeading={() => null}
         renderItem={(item) => (

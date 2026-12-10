@@ -125,7 +125,7 @@ export function MediaViewer({
           <View
             className="absolute inset-x-0 flex-row items-center justify-between px-5"
             pointerEvents="box-none"
-            style={{ top: insets.top + 6 }}
+            style={{ top: insets.top + 6, paddingRight: 20 + insets.right }}
           >
             <View className="size-10" />
             <Text

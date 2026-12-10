@@ -8,7 +8,7 @@ import { CardSlice, ItemSlice } from "@/components/card-slice";
 import { DragList, useIsCarried } from "@/components/drag-list/drag-list";
 import { TabListMarker } from "@/components/tab-list-marker";
 import { useFreshRows } from "@/hooks/use-fresh-rows";
-import { homeIndicator } from "@/lib/home-indicator";
+import { useHomeIndicator } from "@/lib/home-indicator";
 import { SPRING_FADE_IN, SPRING_FADE_OUT, SPRING_LAYOUT } from "@/lib/motion/layout";
 import { tabListBottomInset } from "@/lib/tab-bar-placement";
 
@@ -99,6 +99,7 @@ export function GroceriesList({
   topInset: number;
 }) {
   const recurrence = useRecurrenceLabel();
+  const homeIndicator = useHomeIndicator();
   const { fresh } = useFreshRows(rows, loaded);
   const { exitingFor, leaveThen, doneRef, itemRef } = useLeaveToDone(rows);
   // What sits under a row's name: how it repeats, else the recipe it came from.

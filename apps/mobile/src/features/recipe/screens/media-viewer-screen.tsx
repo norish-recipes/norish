@@ -62,7 +62,7 @@ function RecipeMediaViewer({
   const router = useRouter();
   const params = useLocalSearchParams<ViewerParams>();
   const { start, step } = viewerParamsOf(params);
-  const { top } = useSafeAreaInsets();
+  const { top, right } = useSafeAreaInsets();
   const items = recipe ? viewerItems(recipe, step) : [];
   const empty = !isLoading && items.length === 0;
 
@@ -75,7 +75,7 @@ function RecipeMediaViewer({
   if (!recipe || items.length === 0) {
     return (
       <View className="flex-1 bg-black">
-        <View className="absolute right-5" style={{ top: top + 6 }}>
+        <View className="absolute" style={{ top: top + 6, right: 20 + right }}>
           <GlassCloseButton
             color="accent-foreground"
             testID="media-viewer-close"

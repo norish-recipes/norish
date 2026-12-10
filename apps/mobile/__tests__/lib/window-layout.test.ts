@@ -1,0 +1,30 @@
+import { windowLayout } from "@/lib/window-layout";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("react-native", () => ({}));
+vi.mock("react-native-safe-area-context", () => ({}));
+
+describe("windowLayout", () => {
+  it("splits the Duo unfolded in landscape at half its width", () => {
+    expect(windowLayout(951, 669, 84)).toMatchObject({ unfolded: true, fold: 475.5, sideBar: 84 });
+  });
+
+  it("does not split the closed Duo, the unfolded Duo upright or an iPhone", () => {
+    expect(windowLayout(466, 678, 84).unfolded).toBe(false);
+    expect(windowLayout(669, 951, 0).unfolded).toBe(false);
+    expect(windowLayout(402, 874, 0).unfolded).toBe(false);
+    expect(windowLayout(874, 402, 0).unfolded).toBe(false);
+  });
+
+  it("keeps a sheet clear of the side bar only where the sheet reaches it", () => {
+    expect(windowLayout(466, 678, 84).sheetSideBar).toBe(84);
+    expect(windowLayout(951, 669, 84).sheetSideBar).toBe(0);
+  });
+
+  it("is short only where a side bar window is low", () => {
+    expect(windowLayout(466, 678, 84).short).toBe(true);
+    expect(windowLayout(951, 669, 84).short).toBe(true);
+    // An iPhone SE is as low, with no side bar: it keeps its layout.
+    expect(windowLayout(375, 667, 0).short).toBe(false);
+  });
+});
