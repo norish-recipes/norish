@@ -23,13 +23,13 @@ vi.mock("next-intl", () => ({
   }),
 }));
 
-/** Each bar segment's flex grow, which is its share of the calories in whole percent. */
+/** Each segment column's flex grow, which is its share of the calories in whole percent. */
 function segments(container: HTMLElement): Record<string, number> {
   return Object.fromEntries(
     Array.from(container.querySelectorAll<HTMLElement>("[data-testid^='nutrition-bar-']")).map(
       (segment) => [
         segment.dataset.testid!.replace("nutrition-bar-", ""),
-        Number.parseFloat(segment.style.flex),
+        Number.parseFloat(segment.parentElement!.style.flex),
       ]
     )
   );
@@ -326,13 +326,13 @@ describe("Nutrition with nothing to show", () => {
     expect(screen.getByText("recipes.nutrition.fat")).toBeInTheDocument();
   });
 
-  it("sizes a segment by its share alone, with no label inside to widen it", () => {
+  it("puts each label under its own segment", () => {
     const { container } = render(
       <NutritionBody portions={1} recipe={{ calories: 400, fat: 10, carbs: 1, protein: 10 }} />
     );
     const carbs = container.querySelector<HTMLElement>("[data-testid='nutrition-bar-carbs']")!;
 
     expect(carbs).toBeEmptyDOMElement();
-    expect(carbs.className).not.toContain("min-w-fit");
+    expect(carbs.parentElement).toHaveTextContent("recipes.nutrition.carbs1 g");
   });
 });

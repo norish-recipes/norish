@@ -129,6 +129,7 @@ export function NutritionBody({
 
       {segments.length > 0 && (
         <SplitBar
+          labels="under"
           label={t("barLabel", {
             shares: format.list(
               segments.map((segment) => `${t(segment.key)} ${segment.percent}%`),

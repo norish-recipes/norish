@@ -21,6 +21,7 @@ export default function RecipeTimes({ parts: segments }: { parts: TimePart[] }) 
 
   return (
     <SplitBar
+      labels="ends"
       label={format.list(
         segments.map(({ kind, minutes }) => `${t(kind)} ${formatMinutesHM(minutes)}`),
         { type: "conjunction" }
