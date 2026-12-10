@@ -22,6 +22,11 @@ appId: dev.norish.app
     visible:
       id: timer-chip-1-0
     timeout: 20000
+# Clear of the Cook bar floating over the foot of the page.
+- scrollUntilVisible:
+    element:
+      id: timer-chip-1-0
+    centerElement: true
 - tapOn:
     id: timer-chip-1-0
 # The first timer asks for notification permission; the prompt is the system's, so it is tapped by its label.

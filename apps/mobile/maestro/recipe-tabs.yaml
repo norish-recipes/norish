@@ -26,6 +26,12 @@ appId: dev.norish.app
 - assertVisible:
     id: recipe-rate-4
     text: .*checked.*
+# The average and count are written beside the reader's stars.
+- extendedWaitUntil:
+    visible:
+      id: recipe-rating-summary
+      text: 4 · 1 rating
+    timeout: 20000
 - tapOn:
     id: recipe-tab-steps
 - assertNotVisible:
