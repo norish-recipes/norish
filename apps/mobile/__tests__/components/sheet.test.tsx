@@ -74,11 +74,10 @@ vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => inse
 vi.mock("@/lib/tab-bar-visibility", () => ({ useMarkSheetOpen: () => {} }));
 vi.mock("@/components/modal-header", () => ({ ModalHeader: () => null }));
 
-const { FitSheet, Sheet, SheetBody, SheetList, SheetScrollView } =
+const { FitSheet, Sheet, SheetBody, SheetList, SheetScrollView, SHEET_HEADER } =
   await import("@/components/sheet");
-// The native header, and where the body starts under the sheet's top.
-const HEADER = 70;
-const SHEET_BODY_TOP = TOP + HEADER;
+// Where the body starts under the sheet's top.
+const SHEET_BODY_TOP = TOP + SHEET_HEADER;
 Object.assign(insets, { top: TOP, bottom: BOTTOM });
 
 const styleOf = (testID: string) =>
@@ -178,8 +177,8 @@ describe("Sheet", () => {
     );
 
     // Stretched to the sheet's height from below the header, it ends a header below the sheet.
-    expect(contentOf("scroll-body").paddingBottom).toBe(16 + BOTTOM + HEADER);
-    expect(contentOf("list-body").paddingBottom).toBe(16 + BOTTOM + HEADER);
+    expect(contentOf("scroll-body").paddingBottom).toBe(16 + BOTTOM + SHEET_HEADER);
+    expect(contentOf("list-body").paddingBottom).toBe(16 + BOTTOM + SHEET_HEADER);
     // Under other content it keeps its laid-out height, which ends at the sheet's bottom.
     expect(contentOf("nested-body").paddingBottom).toBe(16 + BOTTOM);
   });

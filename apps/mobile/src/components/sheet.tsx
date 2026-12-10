@@ -37,7 +37,7 @@ const contentClass = ({ inset = true, contentClassName = "" }: BodyLayout) =>
   `${inset ? "px-4" : ""} pt-1 pb-4 ${contentClassName}`;
 
 /** The native header's height over a sheet's content, measured on iOS 26 and 27. */
-const SHEET_HEADER = 70;
+export const SHEET_HEADER = 70;
 
 /** A nested body ends above the home indicator, which a sheet at its full height reaches. */
 function useNestedScrollEnd() {
