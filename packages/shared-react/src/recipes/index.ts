@@ -75,6 +75,7 @@ export {
   hasNutrition,
   hasProvenance,
   hasSource,
+  recipeSectionContent,
   usePageSectionContent,
 } from "./use-page-section-content";
 export { useLineReadings } from "./use-line-readings";

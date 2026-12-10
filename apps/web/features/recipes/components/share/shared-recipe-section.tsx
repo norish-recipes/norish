@@ -9,7 +9,7 @@ import { useSharedRecipe } from "@/features/recipes/lib/share-page-store";
 import type { RecipeSection as RecipeSectionName, RecipeTab } from "@norish/shared-react/reader";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
 import { useRecipeTabs } from "@norish/shared-react/reader";
-import { hasSource, nutritionValues } from "@norish/shared-react/recipes";
+import { nutritionValues, recipeSectionContent } from "@norish/shared-react/recipes";
 
 import { ShareRecipeControls } from "./share-recipe-controls";
 import { ShareRecipeIngredients } from "./share-recipe-ingredients";
@@ -20,13 +20,7 @@ export function useSharedRecipeTabs(): RecipeTab[] {
   const recipe = useSharedRecipe();
   return useRecipeTabs({
     shared: true,
-    content: {
-      ingredients: recipe.recipeIngredients.length > 0,
-      steps: recipe.steps.length > 0,
-      notes: Boolean(recipe.notes),
-      nutrition: nutritionValues(recipe, 1).hasData,
-      source: hasSource(recipe),
-    },
+    content: { ...recipeSectionContent(recipe), nutrition: nutritionValues(recipe, 1).hasData },
   });
 }
 

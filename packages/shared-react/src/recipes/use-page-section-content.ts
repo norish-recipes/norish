@@ -41,6 +41,22 @@ export function hasSource(recipe: {
   return Boolean(recipe.url || recipe.author?.name);
 }
 
+/** The sections whose content the recipe alone decides, for the page and a Share Link. */
+export function recipeSectionContent(recipe: {
+  recipeIngredients: readonly unknown[];
+  steps?: readonly unknown[] | null;
+  notes?: string | null;
+  url: string | null;
+  author?: { name?: string | null } | null;
+}) {
+  return {
+    ingredients: recipe.recipeIngredients.length > 0,
+    steps: Boolean(recipe.steps?.length),
+    notes: Boolean(recipe.notes),
+    source: hasSource(recipe),
+  };
+}
+
 /** Which of the page recipe's sections have something to show, which is what its tabs draw. */
 export function usePageSectionContent(): Record<RecipeSection, boolean> {
   const recipe = useLoadedPageRecipe();
@@ -53,12 +69,9 @@ export function usePageSectionContent(): Record<RecipeSection, boolean> {
   );
 
   return {
-    ingredients: recipe.recipeIngredients.length > 0,
-    steps: Boolean(recipe.steps?.length),
-    notes: Boolean(recipe.notes),
+    ...recipeSectionContent(recipe),
     nutrition: hasNutrition(recipe, workedOut, enrichment.isBusy("nutrition-estimation")),
     provenance: hasProvenance(recipe, enrichment.isBusy("recipe-provenance")),
-    source: hasSource(recipe),
     cookbooks: canUse && cookbooks.length > 0,
   };
 }
