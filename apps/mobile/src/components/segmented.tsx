@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import React, { useEffect, useState } from "react";
-import { PixelRatio, Platform, Pressable, Text, View } from "react-native";
+import { I18nManager, PixelRatio, Platform, Pressable, Text, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -58,7 +58,9 @@ export function Segmented<Value extends string>({
   const placed = useSharedValue(false);
   // Until the thumb is placed, after the segments' first layout, the pick is filled in place.
   const [thumbShown, setThumbShown] = useState(false);
-  const thumbStyle = useAnimatedStyle(() => ({ left: left.get(), width: width.get() }));
+  // A frame's x is from the left, and right-to-left swaps `left` for `right`: name the other.
+  const edge = I18nManager.isRTL && I18nManager.doLeftAndRightSwapInRTL ? "right" : "left";
+  const thumbStyle = useAnimatedStyle(() => ({ [edge]: left.get(), width: width.get() }));
   // Even segments share one label size: the largest at which every label fits in semibold.
   const evenLabels = !compact && !iconOnly;
   const [natural, setNatural] = useState<Partial<Record<Value, number>>>({});
