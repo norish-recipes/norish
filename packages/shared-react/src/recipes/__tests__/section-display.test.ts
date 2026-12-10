@@ -85,6 +85,17 @@ describe("fittedNameCount", () => {
 });
 
 describe("nameAndNote", () => {
+  it("splits at the comma and keeps a trailing parenthetical in the note", () => {
+    expect(nameAndNote("garlic, minced (optional)")).toEqual({
+      name: "garlic",
+      note: "minced (optional)",
+    });
+    expect(nameAndNote("lime, juiced (optional)")).toEqual({
+      name: "lime, juiced",
+      note: "optional",
+    });
+  });
+
   it("splits at the first comma outside brackets", () => {
     expect(nameAndNote("garlic, minced")).toEqual({ name: "garlic", note: "minced" });
     expect(nameAndNote("Fresh parsley, chopped, for garnish")).toEqual({
