@@ -1,5 +1,5 @@
-# A grocery ticked and a recipe planned from a day's + on the closed iPhone Duo. Unfolded, where the
-# stores and days are in two columns, Maestro's taps miss.
+# A grocery ticked and a recipe planned from a day's + on the closed iPhone Duo, with the Stores gear
+# and the glass Add items and Plan recipe. Unfolded, in two columns, Maestro's taps miss.
 appId: dev.norish.app
 ---
 - runFlow:
@@ -27,8 +27,36 @@ appId: dev.norish.app
     timeout: 20000
 - evalScript: ${output.milk = json(http.get(NORISH_PROXY_CONTROL_URL + '/grocery?done=true&name=Duo%20Milk').body)}
 - assertTrue: ${output.milk.done}
+# The Stores gear in the side bar, and Add items as the glass action.
+- tapOn:
+    text: List settings
+- tapOn: Manage stores
+- extendedWaitUntil:
+    visible:
+      id: (stores-empty|stores-list)
+    timeout: 20000
+- tapOn: Close
+- tapOn:
+    id: add-grocery
+- extendedWaitUntil:
+    visible:
+      id: add-grocery-field
+    timeout: 20000
+- tapOn: Close
 - tapOn:
     id: tab-calendar
+# Plan recipe as the glass action.
+- extendedWaitUntil:
+    visible:
+      id: plan-recipe-accessory
+    timeout: 20000
+- tapOn:
+    id: plan-recipe-accessory
+- extendedWaitUntil:
+    visible:
+      id: plan-recipe-${output.pasta}
+    timeout: 20000
+- tapOn: Close
 - evalScript: ${output.target = json(http.get(NORISH_PROXY_CONTROL_URL + '/day?offset=1').body).key}
 - scrollUntilVisible:
     element:
