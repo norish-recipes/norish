@@ -10,6 +10,14 @@ Choose **Add Recipe**, or **Edit** in a recipe's menu. Enter one ingredient per
 line, such as `200 g spaghetti` or `1–2 tbsp olive oil`. A size such as `large` or `small` stays in the ingredient name and is highlighted like a unit on the recipe page. Ranges scale and convert with the recipe. Add to Groceries uses the upper amount. Enter one step per row and drag to reorder.
 Add photos to the recipe or to a step.
 
+## The recipe page
+
+On desktop, ingredients sit beside the steps and stay in view as you scroll. The photo and a **Steps** / **Info** switch sit on the right.
+
+On a phone, use the **Ingredients**, **Steps** and **Info** tabs on the web or in the iPhone app.
+
+**Info** holds notes, nutrition, provenance, source and cookbooks when available. A tab with nothing to show is left out. Under the title, your stars appear beside the average rating and count. Tap a star to rate the recipe.
+
 ## Search the Library
 
 Library search offers Completions below the field and grey text after what you type. Click a Completion or press the forward arrow (→, or ← in right-to-left languages) at the end of the text to fill it. Tab moves focus, and Enter searches what you typed. Library search offers no Completions offline.
