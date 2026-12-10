@@ -10,6 +10,8 @@ const held = vi.hoisted(() => ({
   state: "not-found" as string,
   recipe: null as { id: string } | null,
   options: [] as Options[],
+  canUse: true,
+  showRatings: true,
 }));
 
 vi.mock("react-native", () => ({
@@ -27,13 +29,11 @@ vi.mock("@/hooks/use-resolved-color-scheme", () => ({ useResolvedColorScheme: ()
 vi.mock("@/lib/home-indicator", () => ({ homeIndicator: 0 }));
 vi.mock("@/lib/i18n/use-text", () => ({ useText: () => (id: string) => id }));
 vi.mock("@/lib/tab-bar-placement", () => ({ tabListBottomInset: () => 0 }));
-vi.mock("@norish/shared-react/reader", async (importOriginal) => ({
-  useRecipeTabs: (
-    await importOriginal<typeof import("@norish/shared-react/reader")>()
-  ).recipeTabs.bind(null, []),
+vi.mock("expo-router/react-navigation", () => ({ useHeaderHeight: () => 0 }));
+vi.mock("@norish/shared-react/reader", () => ({
   useDevicePreference: (key: string) => [key === "hiddenItems" ? [] : "theme"],
-  useHiddenItemVisibility: () => ({ showFavorites: true, showRatings: true }),
-  useRights: () => ({ of: () => ({ canUse: true, sharedFrom: null }) }),
+  useHiddenItemVisibility: () => ({ showFavorites: true, showRatings: held.showRatings }),
+  useRights: () => ({ of: () => ({ canUse: held.canUse, sharedFrom: null }) }),
 }));
 vi.mock("@norish/shared-react/recipes", () => ({
   LoadedPageRecipe: ({ children }: { children?: ReactNode }) => children,
@@ -46,10 +46,11 @@ vi.mock("@norish/shared-react/recipes", () => ({
 vi.mock("../hooks/use-recipe-menu", () => ({ useRecipeHeaderItems: () => ["favourite", "menu"] }));
 vi.mock("../components/recipe-not-found", () => ({ RecipeNotFound: () => null }));
 vi.mock("../components/ingredient-icon-prefetch", () => ({ PrefetchIngredientIcons: () => null }));
-vi.mock("../components/recipe-sections", () => ({
-  RecipeSection: ({ name }: { name: string }) => <p data-testid="section">{name}</p>,
+vi.mock("../components/recipe-tabs", () => ({ RecipeTabs: () => null }));
+vi.mock("../components/rating-row", () => ({ RatingRow: () => <p data-testid="rating" /> }));
+vi.mock("../components/recipe-header", () => ({
+  RecipeHeader: ({ rating }: { rating?: ReactNode }) => rating,
 }));
-vi.mock("../components/recipe-header", () => ({ RecipeHeader: () => null }));
 vi.mock("../components/recipe-hero", () => ({ HERO_HEIGHT: 0, RecipeHero: () => null }));
 vi.mock("../components/tint", () => ({
   TintContext: ({ children }: { children?: ReactNode }) => children,
@@ -67,6 +68,8 @@ const rightItems = () =>
 describe("RecipeScreen's header", () => {
   beforeEach(() => {
     held.options = [];
+    held.canUse = true;
+    held.showRatings = true;
   });
 
   it("offers the recipe's actions on a shown recipe", () => {
@@ -88,25 +91,23 @@ describe("RecipeScreen's header", () => {
   });
 });
 
-describe("RecipePage's sections", () => {
-  const drawn = () => screen.getAllByTestId("section").map((node) => node.textContent);
+describe("RecipePage's rating row", () => {
+  const rating = () => screen.queryByTestId("rating");
 
-  it("draws the fixed phone order", () => {
-    render(<RecipePage />);
-    expect(drawn()).toEqual([
-      "rating",
-      "ingredients",
-      "steps",
-      "notes",
-      "nutrition",
-      "provenance",
-      "source",
-      "cookbooks",
-    ]);
-  });
+  it("sits under the title, unless hidden, shared or not the reader's to use", () => {
+    const page = render(<RecipePage />);
+    expect(rating()).not.toBeNull();
 
-  it("draws a Share Link without rating or cookbooks", () => {
-    render(<RecipePage shared />);
-    expect(drawn()).toEqual(["ingredients", "steps", "notes", "nutrition", "provenance", "source"]);
+    page.rerender(<RecipePage shared />);
+    expect(rating()).toBeNull();
+
+    held.showRatings = false;
+    page.rerender(<RecipePage />);
+    expect(rating()).toBeNull();
+
+    held.showRatings = true;
+    held.canUse = false;
+    page.rerender(<RecipePage />);
+    expect(rating()).toBeNull();
   });
 });

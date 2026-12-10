@@ -37,6 +37,9 @@ vi.mock("react-native", () => ({
   Pressable: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
 }));
+vi.mock("expo-router/react-navigation", () => ({ useHeaderHeight: () => 0 }));
+vi.mock("@/components/segmented", () => ({ Segmented: () => null }));
+vi.mock("../components/rating-row", () => ({ RatingRow: () => null }));
 vi.mock("heroui-native", () => ({ Skeleton: () => null, useThemeColor: (n: string[]) => n }));
 vi.mock("expo-router", () => ({
   Stack: { Screen: () => null },
@@ -124,6 +127,16 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => {
     await importOriginal<typeof import("@norish/shared-react/recipes")>();
 
   return {
+    // Everything but cookbooks has something to show.
+    usePageSectionContent: () => ({
+      ingredients: true,
+      steps: true,
+      notes: true,
+      nutrition: true,
+      provenance: true,
+      source: true,
+      cookbooks: true,
+    }),
     formatServings,
     recipeCardFacts,
     recipeTimes,

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import React from "react";
 import { Text, View } from "react-native";
 import { AnimatedNumber } from "@/components/animated-number";
@@ -25,6 +26,7 @@ import {
   useWorkedOutNutrition,
 } from "@norish/shared-react/recipes";
 import { formatMinutesHM, isAllergenTag, tagsBesideCategories } from "@norish/shared/lib/helpers";
+import { countryFlagEmoji } from "@norish/shared/lib/recipe-provenance";
 
 import { ClampedText } from "./clamped-text";
 import { SplitBar } from "./split-bar";
@@ -98,8 +100,8 @@ function TimeBar({ parts }: { parts: TimePart[] }) {
   );
 }
 
-/** The title block: name, description, glance bar, time bar and tags, on the page ground. */
-export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
+/** The title block: flag and name, the `rating` row, description, glance bar, time bar and tags. */
+export function RecipeHeader({ recipe, rating }: { recipe: FullRecipeDTO; rating?: ReactNode }) {
   const categoryLabel = useCategoryLabel();
   const servings = usePageServings();
   const { allergies } = useActiveAllergies();
@@ -113,6 +115,7 @@ export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
   const allergens = facts.tagNames.filter((tag) => isAllergenTag(tag, facts.allergySet));
   const shown = [...categories, ...tagsBesideCategories(plainTags, recipe.categories)].join(", ");
   const { sharedFrom } = useRights().of(recipe);
+  const flag = countryFlagEmoji(recipe.originCountry);
   const { totalMinutes, parts } = recipeTimes(recipe);
   const totalTime = totalMinutes != null ? formatMinutesHM(totalMinutes) : undefined;
 
@@ -144,13 +147,16 @@ export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
     <View className="items-center gap-3.5 px-5 pt-1">
       {sharedFrom ? <SharedFromMark inline household={sharedFrom} /> : null}
       <Text
+        accessibilityLabel={recipe.name}
         accessibilityRole="header"
         className="text-foreground text-center text-[32px] leading-[38px] font-semibold tracking-[-0.7px]"
         maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
         testID="recipe-name"
       >
+        {flag ? `${flag} ` : null}
         {recipe.name}
       </Text>
+      {rating}
       {recipe.description ? (
         <ClampedText
           centred
