@@ -96,6 +96,27 @@ describe("nameAndNote", () => {
     });
   });
 
+  it("leaves a lone parenthetical after the comma to the trailing rule", () => {
+    for (const [name, head, note] of [
+      ["garlic, (peeled and minced)", "garlic", "peeled and minced"],
+      ["lime, (juiced)", "lime", "juiced"],
+      ["tortillas, (up to 15)", "tortillas", "up to 15"],
+      [
+        "cauliflower, (small, cut or broken into florets)",
+        "cauliflower",
+        "small, cut or broken into florets",
+      ],
+      ["chicken breasts, (diced)", "chicken breasts", "diced"],
+    ]) {
+      expect(nameAndNote(name!)).toEqual({ name: head, note });
+    }
+    expect(nameAndNote("garlic, ()")).toEqual({ name: "garlic, ()", note: null });
+    expect(nameAndNote("butter, melted (regular or vegan)")).toEqual({
+      name: "butter",
+      note: "melted (regular or vegan)",
+    });
+  });
+
   it("splits at an Arabic comma like any other, under the same guard", () => {
     expect(nameAndNote("الثوم، مفروم")).toEqual({ name: "الثوم", note: "مفروم" });
     expect(nameAndNote("بصل، مقطع إلى شرائح")).toEqual({ name: "بصل، مقطع إلى شرائح", note: null });

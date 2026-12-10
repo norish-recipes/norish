@@ -156,7 +156,7 @@ function commaNote(name: string): { name: string; note: string } | null {
   const note = name.slice(at + 1).trim();
   // The guard weighs the words after the comma, not a closing parenthetical.
   const words = note.replace(/(\([^()]*\)|（[^（）]*）)$/, "").trim();
-  const keepWhole = !head || !note || (!/\s/.test(head) && words.length > head.length);
+  const keepWhole = !head || !words || (!/\s/.test(head) && words.length > head.length);
 
   return keepWhole ? null : { name: head, note };
 }
