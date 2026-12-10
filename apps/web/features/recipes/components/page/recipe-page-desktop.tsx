@@ -94,7 +94,7 @@ export default function RecipePageDesktop({
         }
         renderSection={(name) => <RecipeSection kind="desktop" name={name} />}
         // Under the fixed navbar, which ends 5rem down.
-        stickyClassName="top-24 max-h-[calc(100dvh-7rem)]"
+        page="app"
         tabs={tabs}
       />
     </div>

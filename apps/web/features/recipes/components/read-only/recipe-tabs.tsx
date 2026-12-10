@@ -78,22 +78,29 @@ export function RecipeTabs({
   );
 }
 
+/** Where the desktop ingredients stick: under the app's navbar, at a shared page's top, or not. */
+const STICKY = {
+  app: "sticky top-24 max-h-[calc(100dvh-7rem)]",
+  shared: "sticky top-4 max-h-[calc(100dvh-2rem)]",
+  static: "",
+};
+
 /**
  * The desktop's two equal columns: the header and the sticky ingredients, then the photo and the
- * other tabs. `stickyClassName` places the ingredients under whatever is fixed above the page.
+ * other tabs.
  */
 export function RecipeColumns({
   header,
   media,
   tabs,
   renderSection,
-  stickyClassName,
+  page,
 }: {
   header: ReactNode;
   media: ReactNode;
   tabs: RecipeTab[];
   renderSection: RenderSection;
-  stickyClassName: string;
+  page: keyof typeof STICKY;
 }) {
   const ingredients = tabs.some((tab) => tab.key === "ingredients");
 
@@ -102,9 +109,7 @@ export function RecipeColumns({
       <div className="flex min-w-0 flex-col gap-6">
         {header}
         {ingredients && (
-          <div className={`sticky flex flex-col ${stickyClassName}`}>
-            {renderSection("ingredients")}
-          </div>
+          <div className={`flex flex-col ${STICKY[page]}`}>{renderSection("ingredients")}</div>
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-6">

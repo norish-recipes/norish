@@ -51,7 +51,7 @@ export default function RecipeSkeletonDesktop({
           </div>
         }
         renderSection={(name) => <SkeletonSection inApp={inApp} kind="desktop" name={name} />}
-        stickyClassName=""
+        page="static"
         tabs={tabs}
       />
     </div>
