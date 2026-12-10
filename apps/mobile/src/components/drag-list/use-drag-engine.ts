@@ -1,7 +1,7 @@
 import type { FlatList, View } from "react-native";
 import type Animated from "react-native-reanimated";
 import type { SharedValue } from "react-native-reanimated";
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import {
   measure,
   scrollTo,
@@ -332,6 +332,21 @@ export function useDragEngine({
     if (ruled && gap !== null) scheduleOnRN(onRuled, key, gap);
     else settle(key, gap, column);
   };
+
+  const cancel = () => {
+    "worklet";
+    const carried = lift.get();
+
+    if (carried) release(carried.key, true);
+  };
+
+  // Between one column and two the list is laid out anew: a carried row goes back.
+  const twoColumns = columns !== null;
+  const relaidOut = useEffectEvent(() => scheduleOnUI(cancel));
+
+  useEffect(() => {
+    relaidOut();
+  }, [twoColumns]);
 
   const loop = useFrameCallback(({ timeSincePreviousFrame }) => {
     "worklet";
