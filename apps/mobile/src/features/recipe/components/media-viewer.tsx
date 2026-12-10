@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { GlassCloseButton } from "@/components/glass";
 import { settleTo } from "@/lib/motion/settle-to";
+import { useSideBar } from "@/lib/window-layout";
 import { VideoView } from "expo-video";
 
 import type { Item } from "../utils/hero-items";
@@ -53,6 +54,7 @@ export function MediaViewer({
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const sideBar = useSideBar();
   const reduceMotion = useReducedMotion();
   const [page, setPage] = useState(start);
   const [zoomed, setZoomed] = useState(false);
@@ -125,7 +127,7 @@ export function MediaViewer({
           <View
             className="absolute inset-x-0 flex-row items-center justify-between px-5"
             pointerEvents="box-none"
-            style={{ top: insets.top + 6, paddingRight: 20 + insets.right }}
+            style={{ top: insets.top + 6, paddingRight: 20 + sideBar }}
           >
             <View className="size-10" />
             <Text

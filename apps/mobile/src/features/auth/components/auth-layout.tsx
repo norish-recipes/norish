@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import React from "react";
 import { KeyboardAvoidingView, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSideBar } from "@/lib/window-layout";
 
 interface AuthLayoutProps {
   /** The block centred vertically in the space above the footer. */
@@ -22,6 +23,7 @@ export function AuthLayout({
   status = false,
 }: AuthLayoutProps) {
   const insets = useSafeAreaInsets();
+  const sideBar = useSideBar();
 
   return (
     <KeyboardAvoidingView behavior="padding" className="flex-1">
@@ -32,7 +34,7 @@ export function AuthLayout({
           paddingTop: insets.top,
           paddingBottom: insets.bottom,
           paddingLeft: 24,
-          paddingRight: 24 + insets.right,
+          paddingRight: 24 + sideBar,
         }}
         keyboardShouldPersistTaps="handled"
       >

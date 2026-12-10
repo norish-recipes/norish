@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassCloseButton } from "@/components/glass";
 import { useHideTabBar } from "@/lib/tab-bar-visibility";
 import { viewerParamsOf } from "@/lib/tab-routes";
+import { useSideBar } from "@/lib/window-layout";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
@@ -62,7 +63,8 @@ function RecipeMediaViewer({
   const router = useRouter();
   const params = useLocalSearchParams<ViewerParams>();
   const { start, step } = viewerParamsOf(params);
-  const { top, right } = useSafeAreaInsets();
+  const { top } = useSafeAreaInsets();
+  const sideBar = useSideBar();
   const items = recipe ? viewerItems(recipe, step) : [];
   const empty = !isLoading && items.length === 0;
 
@@ -75,7 +77,7 @@ function RecipeMediaViewer({
   if (!recipe || items.length === 0) {
     return (
       <View className="flex-1 bg-black">
-        <View className="absolute" style={{ top: top + 6, right: 20 + right }}>
+        <View className="absolute" style={{ top: top + 6, right: 20 + sideBar }}>
           <GlassCloseButton
             color="accent-foreground"
             testID="media-viewer-close"
