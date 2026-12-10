@@ -8,11 +8,7 @@ import { CookButtonPlaceholder, SkeletonSection } from "./recipe-skeleton-parts"
 
 /** The desktop page while it loads;
  * {@link RecipeSkeleton} decides the parts. */
-export default function RecipeSkeletonDesktop({
-  tabs,
-  showFavorites,
-  inApp,
-}: RecipeSkeletonParts) {
+export default function RecipeSkeletonDesktop({ tabs, showFavorites, inApp }: RecipeSkeletonParts) {
   return (
     <div className={`hidden flex-col space-y-6 px-6 pb-10 md:flex ${inApp ? "" : "pt-6"}`}>
       {inApp && (
