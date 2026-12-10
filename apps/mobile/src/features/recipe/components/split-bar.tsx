@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
-import React, { useState } from "react";
+import React from "react";
 import { Text, View } from "react-native";
 
 import { labelMargins, segmentStarts } from "@norish/shared-react/recipes";
+
+import { useWidths } from "./use-widths";
 
 type SplitBarSegment = {
   key: string;
@@ -54,8 +56,9 @@ export function ColumnSplitBar({
   label: string;
   segments: SplitBarSegment[];
 }) {
-  const [row, setRow] = useState(0);
-  const [widths, setWidths] = useState<Record<string, number>>({});
+  const [widths, record] = useWidths();
+  // The labels' widths by segment, and the label row's own.
+  const row = widths.row ?? 0;
   const measured = row > 0 && segments.every((segment) => widths[segment.key]);
   const margins = measured
     ? labelMargins(
@@ -76,7 +79,7 @@ export function ColumnSplitBar({
       <View
         className={`flex-row gap-x-3 gap-y-1 ${margins ? "" : "flex-wrap"}`}
         // A hidden tab reports no width; the last one stands.
-        onLayout={({ nativeEvent: { layout } }) => layout.width && setRow(layout.width)}
+        onLayout={({ nativeEvent: { layout } }) => layout.width && record("row", layout.width)}
       >
         {segments.map((segment, index) => (
           <View
@@ -85,7 +88,7 @@ export function ColumnSplitBar({
             style={{ marginStart: margins?.[index] ?? 0 }}
             testID={`split-label-${segment.key}`}
             onLayout={({ nativeEvent: { layout } }) =>
-              layout.width && setWidths((all) => ({ ...all, [segment.key]: layout.width }))
+              layout.width && record(segment.key, layout.width)
             }
           >
             <Text className="text-muted text-sm">{segment.name}</Text>

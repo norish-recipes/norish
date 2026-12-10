@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
-import React from "react";
+import React, { Profiler } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MeasuringHost as Host, measure } from "../../../../__tests__/mocks/measuring-host";
+import {
+  MeasuringHost as Host,
+  layoutAll,
+  measure,
+} from "../../../../__tests__/mocks/measuring-host";
 
 type Props = { children?: ReactNode };
 
@@ -14,9 +18,13 @@ const LINES = names.map((ingredientName, order) => ({
   ingredientId: null,
   amount: 1,
   unit: "tbsp",
-  systemUsed: "metric",
+  systemUsed: "metric" as const,
+  id: `line-${order}`,
+  version: 1,
   order,
 }));
+const refsTo = (...orders: number[]) =>
+  orders.map((order) => ({ ingredientOrder: order, share: 1 }));
 const RECIPE = {
   systemUsed: "metric",
   steps: ["Whisk.", "Pour."].map((step, order) => ({
@@ -24,7 +32,7 @@ const RECIPE = {
     systemUsed: "metric",
     order,
     images: [],
-    stepIngredients: order === 0 ? LINES.map((_, i) => ({ ingredientOrder: i, share: 1 })) : [],
+    stepIngredients: order === 0 ? refsTo(0, 1, 2, 3) : [],
   })),
 };
 
@@ -69,11 +77,14 @@ vi.mock("../hooks/use-step-timers", () => ({
 vi.mock("../components/timer-chip", () => ({ TimerChip: () => null }));
 
 const { StepsSection } = await import("../components/steps-section");
+const { StepIngredientsLine } = await import("../components/step-ingredients-line");
 
 describe("a step on the page", () => {
   beforeEach(() => {
     measure.outerTestID = "step-ingredients";
+    measure.held = false;
     measure.width = 0;
+    RECIPE.steps[0]!.stepIngredients = refsTo(0, 1, 2, 3);
   });
 
   it("greys and strikes a done step, keeping its numeral", () => {
@@ -104,5 +115,51 @@ describe("a step on the page", () => {
 
     if (more) expect(toggle.textContent).toContain(more);
     else expect(toggle.textContent).not.toContain("+");
+  });
+
+  const names = () => screen.getByTestId("step-ingredients-names").textContent;
+  const heldBack = () =>
+    screen.getByTestId("step-ingredients-toggle").className.includes("opacity-0");
+
+  it("holds the line back until it is measured", () => {
+    measure.held = true;
+    measure.width = 220;
+    render(<StepsSection />);
+
+    expect(heldBack()).toBe(true);
+    layoutAll();
+
+    expect(heldBack()).toBe(false);
+    expect(names()).toBe("hoisin, water");
+  });
+
+  it("fits again from fresh widths when the names change", () => {
+    measure.width = 220;
+    const view = render(<StepsSection />);
+
+    measure.held = true;
+    RECIPE.steps[0]!.stepIngredients = refsTo(3, 2, 1, 0);
+    view.rerender(<StepsSection />);
+
+    expect(heldBack()).toBe(true);
+    layoutAll();
+
+    expect(heldBack()).toBe(false);
+    expect(names()).toBe("sesame, vinegar");
+  });
+
+  it("renders nothing more when a layout reports the same widths", () => {
+    const rendered = vi.fn();
+
+    measure.width = 220;
+    render(
+      <Profiler id="line" onRender={rendered}>
+        <StepIngredientsLine lines={LINES} refs={refsTo(0, 1, 2, 3)} systemUsed="metric" />
+      </Profiler>
+    );
+    rendered.mockClear();
+    layoutAll();
+
+    expect(rendered).not.toHaveBeenCalled();
   });
 });

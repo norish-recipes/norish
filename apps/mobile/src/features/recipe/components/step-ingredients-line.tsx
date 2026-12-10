@@ -25,6 +25,7 @@ import {
 import { formatAmount } from "@norish/shared/lib/format-amount";
 
 import { Ruler } from "./ruler";
+import { useWidths } from "./use-widths";
 
 type Line = ReturnType<typeof usePageIngredients>[number];
 
@@ -38,52 +39,56 @@ type Item = ReturnType<typeof stepIngredientItems<Line>>[number] & {
   icon: string | null | undefined;
 };
 
-/** The line's named foods and how many of them fit, from its parts laid out unseen; every name
- * until measured. */
+/** The line's named foods and how many of them fit, from its parts laid out unseen. */
 function useFittedNames(items: Item[], text: string, iconSize: number) {
   const named = collapsedStepIngredients(items).shown;
   const names = named.map((item) => plainText(nameAndNote(item.name).name));
-  const [width, setWidth] = useState(0);
-  // The width of the first 1, 2, … names written out, of "+N", and of each food's icon.
-  const [lengths, setLengths] = useState<Record<number, number>>({});
-  const [more, setMore] = useState(0);
-  const [icons, setIcons] = useState<Record<number, number>>({});
+  const written = names.map((_, index) => names.slice(0, index + 1).join(", "));
+  // The line's own width, "+N", each run of names by its text and each food's icon.
+  const [widths, record] = useWidths();
+  const nameKey = (index: number) => `names:${written[index]}`;
+  const iconKey = (index: number) => `icon:${named[index]!.ingredientOrder}`;
   const widthOf = (count: number) =>
     stepLineWidth({
-      icons: names.slice(0, count).map((_, index) => (icons[index] ? iconSize : 0)),
+      icons: names.slice(0, count).map((_, index) => (widths[iconKey(index)] ? iconSize : 0)),
       overlap: ICON_OVERLAP,
       gap: GAP,
       // A point spare keeps a rounded width from truncating the last name.
-      names: (lengths[count - 1] ?? 0) + 1,
-      more: count < items.length ? more : null,
+      names: (widths[nameKey(count - 1)] ?? 0) + 1,
+      more: count < items.length ? (widths.more ?? 0) : null,
     });
-  const measured = width > 0 && names.every((_, index) => lengths[index]);
+  const { line: width = 0, more = 0 } = widths;
+  const measured =
+    width > 0 &&
+    more > 0 &&
+    named.every(
+      (_, index) => widths[nameKey(index)] !== undefined && widths[iconKey(index)] !== undefined
+    );
 
   return {
     names,
+    measured,
     count: measured ? fittedNameCount(names.length, width - GAP - CHEVRON, widthOf) : names.length,
     // A hidden tab reports no width, here and below; the last one stands.
-    onWidth: (next: number) => next && setWidth(next),
+    onWidth: (next: number) => next && record("line", next),
     ruler: (
       <Ruler>
-        {names
-          .map((_, index) => names.slice(0, index + 1).join(", "))
-          .map((written, index) => (
-            <Text
-              key={written}
-              className={text}
-              testID="step-ingredients-ruler-names"
-              onLayout={({ nativeEvent: { layout } }) =>
-                layout.width && setLengths((all) => ({ ...all, [index]: layout.width }))
-              }
-            >
-              {written}
-            </Text>
-          ))}
+        {written.map((run, index) => (
+          <Text
+            key={run}
+            className={text}
+            testID="step-ingredients-ruler-names"
+            onLayout={({ nativeEvent: { layout } }) =>
+              layout.width && record(nameKey(index), layout.width)
+            }
+          >
+            {run}
+          </Text>
+        ))}
         <Text
           className={`font-semibold ${text}`}
           testID="step-ingredients-ruler-more"
-          onLayout={({ nativeEvent: { layout } }) => layout.width && setMore(layout.width)}
+          onLayout={({ nativeEvent: { layout } }) => layout.width && record("more", layout.width)}
         >
           {`+${items.length}`}
         </Text>
@@ -91,9 +96,7 @@ function useFittedNames(items: Item[], text: string, iconSize: number) {
           {named.map((item, index) => (
             <View
               key={item.ingredientOrder}
-              onLayout={({ nativeEvent: { layout } }) =>
-                setIcons((all) => ({ ...all, [index]: layout.width }))
-              }
+              onLayout={({ nativeEvent: { layout } }) => record(iconKey(index), layout.width)}
             >
               {item.named ? (
                 <IngredientIcon icon={item.icon} ingredientId={item.foodId} size={iconSize} />
@@ -133,7 +136,7 @@ export function StepIngredientsLine({
 
   const text = large ? "text-base" : "text-sm";
   const iconSize = large ? 26 : 20;
-  const { names, count, onWidth, ruler } = useFittedNames(items, text, iconSize);
+  const { names, count, measured, onWidth, ruler } = useFittedNames(items, text, iconSize);
 
   if (items.length === 0) return null;
 
@@ -153,7 +156,8 @@ export function StepIngredientsLine({
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
-          className="min-h-8 flex-row items-center gap-2 self-start"
+          // Held back, in its place, until the names are fitted.
+          className={`min-h-8 flex-row items-center gap-2 self-start ${open || measured ? "" : "opacity-0"}`}
           hitSlop={4}
           testID="step-ingredients-toggle"
           onPress={() => setOpen(!open)}

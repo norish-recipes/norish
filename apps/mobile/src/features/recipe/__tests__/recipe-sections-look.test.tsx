@@ -93,7 +93,7 @@ describe("StepIngredientsLine", () => {
     held.icons = { "food-0": "/icons/garlic.svg", "food-1": "/icons/salt.svg" };
   });
 
-  it("names every food until it is measured, skipping a blank name but counting it", () => {
+  it("names every food before it is measured, skipping a blank name but counting it", () => {
     drawLine([3, 0, 1, 2, 4]);
 
     expect(shownNames()).toBe("garlic, salt, pepper, oil");
