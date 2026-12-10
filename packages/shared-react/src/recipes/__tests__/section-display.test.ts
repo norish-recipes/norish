@@ -105,6 +105,10 @@ describe("nameAndNote", () => {
     expect(nameAndNote("بصل، مقطع إلى شرائح")).toEqual({ name: "بصل، مقطع إلى شرائح", note: null });
   });
 
+  it.each([",", "，", "،"])("leaves no %s on a name before a lone parenthetical", (comma) => {
+    expect(nameAndNote(`garlic${comma} (minced)`)).toEqual({ name: "garlic", note: "minced" });
+  });
+
   it("keeps a full-width decimal comma whole", () => {
     expect(nameAndNote("yoghurt 3，5% vet")).toEqual({ name: "yoghurt 3，5% vet", note: null });
   });

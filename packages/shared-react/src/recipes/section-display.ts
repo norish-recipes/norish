@@ -116,6 +116,10 @@ export function collapsedStepIngredients<T extends { name: string }>(
 /** A name ending in its only parenthetical: ASCII after a space ("egg(s)" is no note), or full-width. */
 const TRAILING_NOTE = /^([^()（）]+)(?:\s\(([^()（）]+)\)|（([^()（）]+)）)$/;
 
+/** The commas a note can follow: ASCII, full-width and Arabic. */
+const COMMAS = ",，،";
+const TRAILING_SEPARATOR = new RegExp(`[${COMMAS};]$`);
+
 /** Where a name's first comma outside brackets sits, or -1; a decimal comma ("3,5%") is none. */
 function noteComma(name: string): number {
   let depth = 0;
@@ -125,7 +129,7 @@ function noteComma(name: string): number {
 
     if ("([（".includes(char)) depth++;
     else if (")]）".includes(char)) depth = Math.max(0, depth - 1);
-    else if (depth === 0 && ",，،".includes(char)) {
+    else if (depth === 0 && COMMAS.includes(char)) {
       if (!/\d[,，]\d/.test(name.slice(i - 1, i + 2))) return i;
     }
   }
@@ -156,7 +160,7 @@ export function nameAndNote(name: string): { name: string; note: string | null }
   if (split) return split;
 
   const match = TRAILING_NOTE.exec(name.trim());
-  const head = match?.[1]?.trim().replace(/[,;]$/, "").trim();
+  const head = match?.[1]?.trim().replace(TRAILING_SEPARATOR, "").trim();
   const note = (match?.[2] ?? match?.[3])?.trim();
 
   return head && note ? { name: head, note } : { name, note: null };
