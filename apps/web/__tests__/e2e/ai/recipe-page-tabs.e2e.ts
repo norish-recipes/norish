@@ -1,0 +1,172 @@
+/**
+ * The recipe page's tabs (ticket 02 of .scratch/recipe-page-tabs): a phone switches between
+ * Ingredients, Steps and Info, a desktop keeps the ingredients in view beside the steps, and a
+ * Share Link's page takes the same layout.
+ */
+import type { Page } from "@playwright/test";
+
+import type { AIE2EStack } from "./fixture";
+import { waitForRecipe } from "../harness/recipes";
+import { callTrpc } from "../harness/trpc";
+import { expect, test } from "./fixture";
+
+test.describe.configure({ mode: "serial" });
+
+const PHONE = { width: 390, height: 844 };
+
+const recipe = (name: string, steps: number) => ({
+  name,
+  url: `https://example.com/${encodeURIComponent(name)}`,
+  notes: "Better the next day.",
+  servings: 4,
+  calories: 640,
+  fat: "20",
+  carbs: "70",
+  protein: "30",
+  systemUsed: "metric",
+  recipeIngredients: Array.from({ length: 14 }, (_, order) => ({
+    ingredientName: `Spice ${order + 1}`,
+    ingredientId: null,
+    amount: order + 1,
+    unit: "g",
+    order,
+  })),
+  steps: Array.from({ length: steps }, (_, order) => ({
+    step: `Stir the pot slowly and taste it again, round ${order + 1}. `.repeat(3),
+    order,
+    systemUsed: "metric",
+  })),
+  tags: [],
+  cuisines: [],
+  categories: [],
+  images: [],
+  videos: [],
+});
+
+let stack: AIE2EStack;
+let recipeId: string;
+let stepless: string;
+
+async function seed(name: string, steps: number): Promise<string> {
+  const id = await callTrpc<string>(
+    stack.baseURL,
+    stack.ownerCookies,
+    "recipes.create",
+    recipe(name, steps)
+  );
+
+  await waitForRecipe(
+    stack.baseURL,
+    stack.ownerCookies,
+    id,
+    (stored) => stored.recipeIngredients.length === 14
+  );
+
+  return id;
+}
+
+const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true });
+const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
+
+test.beforeAll(async ({ aiStack }) => {
+  stack = aiStack;
+  recipeId = await seed("Tabbed Stew", 12);
+  stepless = await seed("Stepless Stew", 0);
+});
+
+test("a phone switches tabs, and returns to a switch it had scrolled past", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto(`/recipes/${recipeId}`);
+
+  await expect(tab(page, "Ingredients")).toHaveAttribute("aria-selected", "true");
+  await expect(heading(page, "Ingredients")).toBeVisible();
+  await expect(heading(page, "Steps")).toBeHidden();
+
+  // A ticked row outlives a switch.
+  const row = page.getByText("Spice 1", { exact: true }).filter({ visible: true });
+
+  await row.click();
+  await tab(page, "Steps").click();
+  await expect(heading(page, "Steps")).toBeVisible();
+  await expect(heading(page, "Ingredients")).toBeHidden();
+
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const switchTop = () => tab(page, "Info").evaluate((node) => node.getBoundingClientRect().top);
+
+  expect(await switchTop()).toBeLessThan(0);
+  // A click would scroll the tab into view first, which is what is under test.
+  await tab(page, "Info").dispatchEvent("click");
+  await expect.poll(switchTop).toBeGreaterThanOrEqual(0);
+  await expect.poll(switchTop).toBeLessThan(60);
+
+  for (const name of ["Notes", "Nutrition", "Source"]) {
+    await expect(heading(page, name)).toBeVisible();
+  }
+
+  await tab(page, "Ingredients").click();
+  await expect(row.locator('xpath=ancestor::*[contains(@class, "line-through")]')).toHaveCount(1);
+});
+
+test("a recipe without steps has no Steps tab", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto(`/recipes/${stepless}`);
+
+  await expect(tab(page, "Ingredients")).toBeVisible();
+  await expect(tab(page, "Info")).toBeVisible();
+  await expect(tab(page, "Steps")).toHaveCount(0);
+});
+
+test("on a desktop the ingredients stay in view while the steps scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/recipes/${recipeId}`);
+
+  const card = page.getByTestId("ingredients-card").filter({ visible: true });
+  const add = card.getByRole("button", { name: "Add", exact: true });
+
+  await expect(tab(page, "Steps")).toHaveAttribute("aria-selected", "true");
+  await expect(tab(page, "Ingredients")).toHaveCount(0);
+  await expect(card).toBeVisible();
+
+  await page.getByText("round 9.").filter({ visible: true }).first().scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 300);
+
+  await expect.poll(async () => Math.round((await card.boundingBox())!.y)).toBe(96);
+  await expect(add).toBeInViewport();
+
+  // Too tall for a short window: the rows scroll, the title and the button stay.
+  await page.setViewportSize({ width: 1440, height: 600 });
+  await expect(add).toBeInViewport();
+  await expect(card.getByRole("heading", { name: "Ingredients" })).toBeInViewport();
+  const rows = card.locator("div.overflow-y-auto");
+
+  expect(await rows.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+});
+
+test("a shared link takes the tabs, without a rating or cookbooks", async ({ browser }) => {
+  const { url } = await callTrpc<{ url: string }>(
+    stack.baseURL,
+    stack.ownerCookies,
+    "shareLinks.create",
+    { target: { kind: "recipe", id: recipeId } }
+  );
+  const context = await browser.newContext({ baseURL: stack.baseURL, viewport: PHONE });
+  const page = await context.newPage();
+
+  try {
+    await page.goto(url);
+
+    await expect(tab(page, "Ingredients")).toHaveAttribute("aria-selected", "true");
+    await tab(page, "Steps").click();
+    await expect(heading(page, "Steps")).toBeVisible();
+    await tab(page, "Info").click();
+    await expect(heading(page, "Notes")).toBeVisible();
+    await expect(page.getByTestId("recipe-rating")).toHaveCount(0);
+    await expect(page.getByTestId("cookbooks-card")).toHaveCount(0);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(tab(page, "Steps").filter({ visible: true })).toBeVisible();
+    await expect(page.getByTestId("ingredients-card").filter({ visible: true })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
