@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
 
+import { labelMargins, segmentStarts } from "@norish/shared-react/recipes";
+
 type SplitBarSegment = {
   key: string;
   /** Its share of the bar, in any unit the segments share. */
@@ -26,55 +28,13 @@ function Bar({ segment, style }: { segment: SplitBarSegment; style?: CSSProperti
 
 const share = (segment: SplitBarSegment) => `${segment.weight} 1 0%`;
 
-/**
- * Each label's left margin in a flex row: under its own segment's start, pushed along only as far
- * as its neighbours need. Null when the labels cannot share one line.
- */
-export function labelMargins(starts: number[], widths: number[], gap: number, width: number) {
-  const used = widths.reduce((sum, next) => sum + next + gap, -gap);
-
-  if (used > width) return null;
-
-  let end = -gap;
-  const lefts = widths.map((own, index) => {
-    const left = Math.max(starts[index] ?? 0, end + gap);
-
-    end = left + own;
-
-    return left;
-  });
-  let limit = width + gap;
-
-  for (let index = lefts.length - 1; index >= 0; index--) {
-    lefts[index] = Math.min(lefts[index]!, limit - gap - widths[index]!);
-    limit = lefts[index]!;
-  }
-
-  return lefts.map((left, index) =>
-    index === 0 ? left : left - lefts[index - 1]! - widths[index - 1]! - gap
-  );
-}
-
 /** The bar's `gap-1`, in px. */
 const BAR_GAP = 4;
 
 function placeLabels(row: HTMLElement, weights: number[]) {
   const labels = Array.from(row.children) as HTMLElement[];
-  const total = weights.reduce((sum, weight) => sum + weight, 0);
-  const drawn = weights.filter((weight) => weight > 0).length;
-  const barWidth = row.clientWidth - BAR_GAP * Math.max(drawn - 1, 0);
-  let before = 0;
-  let drawnBefore = 0;
-  const starts = weights.map((weight) => {
-    const start = (total ? (before / total) * barWidth : 0) + BAR_GAP * drawnBefore;
-
-    before += weight;
-    drawnBefore += weight > 0 ? 1 : 0;
-
-    return start;
-  });
   const margins = labelMargins(
-    starts,
+    segmentStarts(weights, row.clientWidth, BAR_GAP),
     labels.map((label) => label.offsetWidth),
     Number.parseFloat(getComputedStyle(row).columnGap) || 0,
     row.clientWidth

@@ -7,7 +7,6 @@ import {
   NutritionBody,
   ReadonlyNutritionCard,
 } from "@/features/recipes/components/read-only/readonly-nutrition";
-import { labelMargins } from "@/features/recipes/components/read-only/split-bar";
 
 import { nutritionValues } from "@norish/shared-react/recipes";
 
@@ -353,20 +352,5 @@ describe("Nutrition with nothing to show", () => {
       expect(node).not.toHaveClass("truncate");
       expect(node).not.toHaveClass("overflow-hidden");
     }
-  });
-});
-
-describe("nutrition label placement", () => {
-  it("starts each label under its own segment when there is room", () => {
-    expect(labelMargins([0, 100, 200], [60, 60, 60], 10, 300)).toEqual([0, 30, 30]);
-  });
-
-  it("pushes a label only as far as its neighbour needs, and back inside the bar", () => {
-    expect(labelMargins([0, 100, 104], [60, 60, 60], 10, 300)).toEqual([0, 30, 0]);
-    expect(labelMargins([0, 200, 290], [60, 60, 60], 10, 300)).toEqual([0, 100, 0]);
-  });
-
-  it("leaves labels that cannot share a line to wrap", () => {
-    expect(labelMargins([0, 100, 200], [110, 110, 110], 10, 300)).toBeNull();
   });
 });
