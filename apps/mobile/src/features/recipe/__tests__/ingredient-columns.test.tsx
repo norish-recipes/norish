@@ -14,7 +14,7 @@ import {
 
 type Props = { children?: ReactNode };
 
-const held = vi.hoisted(() => ({ lines: [] as Record<string, unknown>[] }));
+const held = vi.hoisted(() => ({ lines: [] as Record<string, unknown>[], fontScale: 1 }));
 const line = (order: number, amount: number | null, unit: string | null, amountMax?: number) => ({
   order,
   id: `line-${order}`,
@@ -34,7 +34,7 @@ vi.mock("react-native", async () => {
     View: Host,
     Text: Host,
     Pressable: Host,
-    useWindowDimensions: () => ({ fontScale: 1 }),
+    useWindowDimensions: () => ({ fontScale: held.fontScale }),
   };
 });
 vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
@@ -89,6 +89,7 @@ const hidden = () => screen.getByTestId("ingredient-rows").className.includes("o
 describe("ingredient columns", () => {
   beforeEach(() => {
     measure.held = false;
+    held.fontScale = 1;
   });
 
   it("holds the rows back until their columns are measured", () => {
@@ -136,5 +137,31 @@ describe("ingredient columns", () => {
 
     expect(widths("ingredient-amount-column")).toEqual(["11", "11"]);
     expect(widths("ingredient-unit-column")).toEqual([]);
+  });
+
+  it("never narrows the capped unit column below its longest word", () => {
+    held.lines = [line(0, 1, "fluid tablespoons")];
+    draw();
+
+    const [column] = screen.getAllByTestId("ingredient-unit-column");
+
+    expect(column!.className).toContain("max-w-[35%]");
+    // "tablespoons" is 110 points, with a spare one.
+    expect(column!.getAttribute("data-min-width")).toBe("111");
+  });
+
+  it("stacks at accessibility sizes with no cap, each unit word whole", () => {
+    held.fontScale = 2;
+    held.lines = [line(0, 2, "fluid tablespoons")];
+    draw();
+
+    expect(screen.queryByTestId("ingredient-unit-column")).toBeNull();
+    for (const word of ["fluid", "tablespoons"]) {
+      const text = screen.getByText(word, { selector: "[data-fit]" });
+
+      // One line each, shrunk to fit rather than broken.
+      expect(text.getAttribute("data-fit")).toBe("1");
+      expect(text.className).not.toContain("max-w-[35%]");
+    }
   });
 });

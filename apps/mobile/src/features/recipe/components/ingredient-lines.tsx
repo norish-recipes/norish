@@ -29,8 +29,8 @@ type PageLine = ReturnType<typeof usePageIngredients>[number];
 
 const lineText = (large: boolean) => (large ? "text-xl leading-6.5" : "text-base leading-5.5");
 
-/** The amount and unit columns' widths: unmeasured while undefined, zero where no line has one. */
-type Columns = { amount?: number; unit?: number };
+/** The columns' widths and the longest unit word's: undefined while unmeasured, zero with none. */
+type Columns = { amount?: number; unit?: number; unitWord?: number };
 
 /** One ingredient line that ticks: amount, unit, then the name with its note muted beneath it;
  * `large` is cook mode's, read from across the counter. */
@@ -72,13 +72,7 @@ function Line({
   const amountText = amount ? (
     <AnimatedNumber className={`${text} font-bold ${ink}`} value={amount} />
   ) : null;
-  const unitText = unit ? (
-    <Text
-      className={`${text} font-bold ${checked ? "text-muted line-through" : "text-accent-text"}`}
-    >
-      {unit}
-    </Text>
-  ) : null;
+  const unitClass = `${text} font-bold ${checked ? "text-muted line-through" : "text-accent-text"}`;
   const nameText = (
     <>
       <Text className={`${text} ${ink}`}>
@@ -121,7 +115,19 @@ function Line({
             {amount || unit ? (
               <View className="flex-row flex-wrap items-baseline gap-1">
                 {amountText}
-                {unitText}
+                {/* A word to a Text, shrunk to fit at the largest sizes rather than broken. */}
+                {unit
+                  ? unit.split(" ").map((word) => (
+                      <Text
+                        key={word}
+                        adjustsFontSizeToFit
+                        className={`max-w-full shrink ${unitClass}`}
+                        numberOfLines={1}
+                      >
+                        {word}
+                      </Text>
+                    ))
+                  : null}
               </View>
             ) : null}
             {nameText}
@@ -140,10 +146,11 @@ function Line({
             {unit || columns.unit ? (
               <View
                 className="max-w-[35%]"
-                style={{ width: columns.unit }}
+                // The longest word outweighs the cap: a unit wraps between words only.
+                style={{ width: columns.unit, minWidth: columns.unitWord }}
                 testID="ingredient-unit-column"
               >
-                {unitText}
+                {unit ? <Text className={unitClass}>{unit}</Text> : null}
               </View>
             ) : null}
             <View className="min-w-0 flex-1">{nameText}</View>
@@ -182,18 +189,23 @@ export function IngredientLines({
           unit: row.line.unit ? formatUnitOnly(row.line.unit, pluralAmount(row.line)) : "",
         }
   );
-  const values = (column: keyof Columns) => [
+  const values = (column: "amount" | "unit") => [
     ...new Set(shown.flatMap((row) => (row.kind === "line" && row[column] ? [row[column]] : []))),
   ];
   const columns = [
     { column: "amount", values: values("amount") },
     { column: "unit", values: values("unit") },
+    {
+      column: "unitWord",
+      values: [...new Set(values("unit").flatMap((unit) => unit.split(" ")))],
+    },
   ] as const;
   // A hidden tab reports no width; the last one stands. A point spare keeps rounding off a wrap.
   const measure = (column: keyof Columns, width: number) => {
     if (width) record(column, Math.ceil(width) + 1);
   };
-  const widthOf = (column: keyof Columns) => (values(column).length ? widths[column] : 0);
+  const widthOf = (column: keyof Columns) =>
+    columns.some((it) => it.column === column && it.values.length) ? widths[column] : 0;
   // Rows keep their place unseen until every column in use has a width.
   const ready = stacked || columns.every(({ column }) => widthOf(column) !== undefined);
 
@@ -228,7 +240,11 @@ export function IngredientLines({
               key={row.key}
               amount={row.amount}
               checked={checked.has(row.index)}
-              columns={{ amount: widthOf("amount"), unit: widthOf("unit") }}
+              columns={{
+                amount: widthOf("amount"),
+                unit: widthOf("unit"),
+                unitWord: widthOf("unitWord"),
+              }}
               foodId={row.foodId}
               icon={row.icon}
               index={row.index}

@@ -8,7 +8,9 @@ type Props = {
   value?: string;
   className?: string;
   testID?: string;
-  style?: { width?: number };
+  style?: { width?: number; minWidth?: number };
+  numberOfLines?: number;
+  adjustsFontSizeToFit?: boolean;
   accessibilityLabel?: string;
   accessibilityState?: { selected?: boolean };
   onPress?: () => void;
@@ -33,6 +35,8 @@ export function MeasuringHost({
   className,
   testID,
   style,
+  numberOfLines,
+  adjustsFontSizeToFit,
   accessibilityLabel,
   accessibilityState,
   onPress,
@@ -69,6 +73,8 @@ export function MeasuringHost({
       className={className}
       data-testid={testID}
       data-width={style?.width}
+      data-min-width={style?.minWidth}
+      data-fit={adjustsFontSizeToFit ? numberOfLines : undefined}
       onClick={(event) => {
         event.stopPropagation();
         onPress?.();
