@@ -28,6 +28,10 @@ const held = vi.hoisted(() => ({
   unitsLoaded: true,
 }));
 
+vi.mock("@/components/side-bar-items", () => ({
+  PageActionBarItem: () => null,
+  useTimerBarItems: () => [],
+}));
 vi.mock("react-native", () => ({ Text: () => null }));
 vi.mock("heroui-native", () => ({ Skeleton: () => null }));
 vi.mock("react-intl", () => ({

@@ -1,12 +1,12 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
-import { PageActionBarItem, useTimerBarItems } from "@/components/side-bar-items";
+import { ScreenHeader } from "@/components/screen-header";
 import { useCardActions } from "@/hooks/use-card-actions";
 import { useCopyHeaderItem } from "@/hooks/use-copy-header-item";
 import { useBackHeaderItem } from "@/lib/back-header-item";
 import { useTabScroll } from "@/lib/use-tab-scroll";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
@@ -110,7 +110,6 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
   const shared = useCardActions().rights(cookbook).sharedFrom !== null;
   const copyItem = useCopyHeaderItem(shared ? { kind: "cookbook", id: cookbook.id } : null);
   const scroll = useTabScroll();
-  const timer = useTimerBarItems();
 
   useShareLinkSubscription({ kind: "cookbook", id: cookbook.id });
 
@@ -121,24 +120,21 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
       fadeHeight={COOKBOOK_FADE_HEIGHT}
       header={
         <>
-          <Stack.Screen
-            options={{
-              unstable_headerRightItems: () => [
-                ...copyItem,
-                ...(menu.length === 0
-                  ? []
-                  : [
-                      {
-                        type: "menu" as const,
-                        label: intl.formatMessage({ id: "recipes.cookbooks.options" }),
-                        icon: { type: "sfSymbol" as const, name: "ellipsis" as const },
-                        identifier: "cookbook-menu",
-                        menu: { multiselectable: true, items: menu },
-                      },
-                    ]),
-                ...timer,
-              ],
-            }}
+          <ScreenHeader
+            right={[
+              ...copyItem,
+              ...(menu.length === 0
+                ? []
+                : [
+                    {
+                      type: "menu" as const,
+                      label: intl.formatMessage({ id: "recipes.cookbooks.options" }),
+                      icon: { type: "sfSymbol" as const, name: "ellipsis" as const },
+                      identifier: "cookbook-menu",
+                      menu: { multiselectable: true, items: menu },
+                    },
+                  ]),
+            ]}
           />
           <CookbookHero cookbook={cookbook} />
           {cookbook.memberCount > 0 ? <LibraryHeader scoped /> : null}
@@ -200,7 +196,7 @@ function SharedCookbookCards({ token, id, cookbook: view }: SharedCookbookProps)
       fadeHeight={COOKBOOK_FADE_HEIGHT}
       header={
         <>
-          <Stack.Screen options={{ unstable_headerRightItems: () => copyItem }} />
+          <ScreenHeader right={copyItem} />
           <CookbookHero cookbook={cookbook} />
         </>
       }
@@ -240,12 +236,7 @@ export function CookbookScreen() {
   // Back in every state: a copy opened from a link is the first screen of its stack.
   return (
     <>
-      <PageActionBarItem />
-      <Stack.Screen
-        options={{
-          unstable_headerLeftItems: () => [back],
-        }}
-      />
+      <ScreenHeader action left={[back]} right={cookbook && !isNotFound ? undefined : []} />
       {page}
     </>
   );

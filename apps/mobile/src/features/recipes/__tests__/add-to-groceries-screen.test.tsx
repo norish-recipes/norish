@@ -14,6 +14,10 @@ const state = vi.hoisted(() => ({
   pantrySelected: 0,
 }));
 
+vi.mock("@/components/side-bar-items", () => ({
+  PageActionBarItem: () => null,
+  useTimerBarItems: () => [],
+}));
 vi.mock("react-native", () => ({
   Text: () => null,
   View: () => null,

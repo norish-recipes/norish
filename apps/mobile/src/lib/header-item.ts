@@ -1,7 +1,8 @@
 import type { Stack } from "expo-router";
 import type { ComponentProps } from "react";
 
-type ScreenOptions = Exclude<
+/** A native stack screen's options, as an object. */
+export type ScreenOptions = Exclude<
   NonNullable<ComponentProps<typeof Stack.Screen>["options"]>,
   (...args: never[]) => unknown
 >;

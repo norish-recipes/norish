@@ -1,9 +1,9 @@
 import type { HeaderItem } from "@/lib/header-item";
 import React, { useEffect, useRef } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
+import { ScreenHeader } from "@/components/screen-header";
 import { closeSheet } from "@/lib/after-sheet";
 import { HEADER_SUBTITLE_SIZE, HEADER_TITLE_STYLE, headerTitleWidth } from "@/lib/header-title";
-import { Stack } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
@@ -45,7 +45,7 @@ export const destructiveAction = (
 ): HeaderAction => ({ label, symbol: "trash", destructive: true, onPress });
 
 /** A sheet's or modal's native header: the title (with an optional subtitle), a glass Close (Back with `back`) on the left, and
- * on the right the secondary actions (one a glass item, several one menu) then the confirm. */
+ * on the right the secondary actions (one a glass item, several one menu), the confirm and, off a sheet, the timer. */
 export function ModalHeader({
   title,
   subtitle,
@@ -147,7 +147,17 @@ export function ModalHeader({
   });
 
   return (
-    <Stack.Screen
+    <ScreenHeader
+      left={[
+        {
+          type: "button",
+          label: leftLabel,
+          accessibilityLabel: leftLabel,
+          icon: { type: "sfSymbol", name: back ? "chevron.backward" : "xmark" },
+          disabled: !closable,
+          onPress: onClose ?? closeSheet,
+        },
+      ]}
       options={{
         title,
         headerTitle: subtitle
@@ -163,34 +173,24 @@ export function ModalHeader({
             )
           : undefined,
         headerBackVisible: false,
-        unstable_headerLeftItems: () => [
-          {
-            type: "button",
-            label: leftLabel,
-            accessibilityLabel: leftLabel,
-            icon: { type: "sfSymbol", name: back ? "chevron.backward" : "xmark" },
-            disabled: !closable,
-            onPress: onClose ?? closeSheet,
-          },
-        ],
-        unstable_headerRightItems: () => [
-          ...secondaryItems(),
-          ...(confirm
-            ? ([
-                {
-                  type: "button",
-                  label: confirm.label,
-                  accessibilityLabel: confirm.label,
-                  variant: confirm.destructive ? "plain" : "prominent",
-                  tintColor: confirmOff ? undefined : confirm.destructive ? danger : accent,
-                  disabled: confirmOff,
-                  // The native item type requires a handler; `disabled` above keeps it from firing.
-                  onPress: () => run(latestRef.current.confirm),
-                },
-              ] as const)
-            : []),
-        ],
       }}
+      right={[
+        ...secondaryItems(),
+        ...(confirm
+          ? ([
+              {
+                type: "button",
+                label: confirm.label,
+                accessibilityLabel: confirm.label,
+                variant: confirm.destructive ? "plain" : "prominent",
+                tintColor: confirmOff ? undefined : confirm.destructive ? danger : accent,
+                disabled: confirmOff,
+                // The native item type requires a handler; `disabled` above keeps it from firing.
+                onPress: () => run(latestRef.current.confirm),
+              },
+            ] as const)
+          : []),
+      ]}
     />
   );
 }

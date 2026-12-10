@@ -24,6 +24,10 @@ type Options = {
   unstable_headerRightItems: () => Item[];
 };
 
+vi.mock("@/components/side-bar-items", () => ({
+  PageActionBarItem: () => null,
+  useTimerBarItems: () => [],
+}));
 vi.mock("expo-router", () => ({
   router: { back: header.back, canGoBack: () => true },
   Stack: {

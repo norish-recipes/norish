@@ -21,6 +21,10 @@ const held = vi.hoisted(() => ({
   mayUse: true,
 }));
 
+vi.mock("@/components/side-bar-items", () => ({
+  PageActionBarItem: () => null,
+  useTimerBarItems: () => [],
+}));
 vi.mock(
   "react-native",
   async () => (await import("../../../../__tests__/mocks/plan-sheet")).reactNative

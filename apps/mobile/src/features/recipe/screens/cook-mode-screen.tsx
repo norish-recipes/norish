@@ -16,8 +16,8 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FadeEdge } from "@/components/fade-edge";
 import { GlassCloseButton } from "@/components/glass";
+import { ScreenHeader } from "@/components/screen-header";
 import { ServerImage } from "@/components/server-image";
-import { useTimerBarItems } from "@/components/side-bar-items";
 import { useCategoryLabel } from "@/hooks/use-category-label";
 import { useResolvedColorScheme } from "@/hooks/use-resolved-color-scheme";
 import { lightImpact } from "@/lib/haptics";
@@ -26,7 +26,7 @@ import { sprung } from "@/lib/motion/spring";
 import { useHideTabBar } from "@/lib/tab-bar-visibility";
 import { cookStepOf } from "@/lib/tab-routes";
 import { useWindowLayout } from "@/lib/window-layout";
-import { Stack, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
 
 import { useTimersEnabledQuery } from "@norish/shared-react/config";
@@ -87,27 +87,26 @@ function CookSideBar({ onTimers }: { onTimers?: () => void }) {
   const router = useRouter();
   const text = useText();
   const { barItems } = useWindowLayout();
-  const timer = useTimerBarItems(onTimers);
 
   return (
-    <Stack.Screen
+    <ScreenHeader
       options={{
         headerShown: barItems,
         headerTransparent: true,
         headerShadowVisible: false,
         headerBackVisible: false,
         title: "",
-        unstable_headerRightItems: () => [
-          {
-            type: "button",
-            label: text("common.actions.close"),
-            icon: { type: "sfSymbol", name: "xmark" },
-            identifier: "cook-close",
-            onPress: () => router.back(),
-          },
-          ...timer,
-        ],
       }}
+      right={[
+        {
+          type: "button",
+          label: text("common.actions.close"),
+          icon: { type: "sfSymbol", name: "xmark" },
+          identifier: "cook-close",
+          onPress: () => router.back(),
+        },
+      ]}
+      onTimers={onTimers}
     />
   );
 }
