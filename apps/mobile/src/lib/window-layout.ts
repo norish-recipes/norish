@@ -52,6 +52,8 @@ export function windowLayout(width: number, height: number, sideBar: number) {
     barHeight: sideBar > 0 ? 82 : width >= 600 && height > width ? 0 : 54,
     /** The page action and the timer are bar items iOS places; elsewhere the tab bar's accessory. */
     barItems: sideBar > 0,
+    /** Search's field floats beside a side bar: its scope stays up, Categories lead, the count sits inline. */
+    searchFieldFloats: sideBar > 0,
   };
 }
 

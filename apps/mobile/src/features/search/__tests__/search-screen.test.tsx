@@ -22,7 +22,7 @@ vi.mock("react-intl", () => ({
 vi.mock("@/components/filters-button", () => ({ FiltersButton: () => null }));
 vi.mock("@/components/tab-root-header", () => ({ TabRootHeader: () => null }));
 vi.mock("@/hooks/use-category-label", () => ({ useCategoryLabel: () => () => "" }));
-vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ barItems: false }) }));
+vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ searchFieldFloats: false }) }));
 vi.mock("@/lib/use-tab-scroll", () => ({ useTabScroll: () => ({ offset: 0 }) }));
 vi.mock("@/lib/search-session", async () => ({
   ...(await vi.importActual<object>("@/lib/search-session")),

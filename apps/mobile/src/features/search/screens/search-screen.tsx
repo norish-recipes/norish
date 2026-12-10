@@ -34,7 +34,7 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
   const [barRef, field] = useSearchField();
   const scroll = useTabScroll();
   // On the Duo the scope shows before typing too, and the count sits beside the sort chip.
-  const { barItems } = useWindowLayout();
+  const { searchFieldFloats } = useWindowLayout();
   const confirmed = useSearchConfirmed();
   const filters = useSearchFilters();
   const chips = filterChips(filters);
@@ -80,7 +80,7 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
     );
   const count =
     view === "results" && !loading && !pending ? (
-      <RecipeCount count={list.total} inline={barItems} />
+      <RecipeCount count={list.total} inline={searchFieldFloats} />
     ) : null;
   const showsList =
     view === "results" || view === "none" || view === "offline" || view === "failed";
@@ -108,9 +108,9 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
       {showsList ? (
         <Results
           header={
-            <View className={barItems ? "pt-2 pb-3" : "pt-2"}>
-              <ChipRow chips={chips} trailing={barItems ? count : undefined} />
-              {barItems ? null : count}
+            <View className={searchFieldFloats ? "pt-2 pb-3" : "pt-2"}>
+              <ChipRow chips={chips} trailing={searchFieldFloats ? count : undefined} />
+              {searchFieldFloats ? null : count}
             </View>
           }
           isFetchingNextPage={list.isFetchingNextPage}
@@ -143,7 +143,7 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
           onRun={field.run}
         />
       )}
-      <ScopeRow visible={barItems || showsScope(field.focused, field.text)} />
+      <ScopeRow visible={searchFieldFloats || showsScope(field.focused, field.text)} />
     </>
   );
 }

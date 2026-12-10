@@ -52,6 +52,15 @@ describe("windowLayout", () => {
   });
 });
 
+describe("searchFieldFloats", () => {
+  it("floats Search's field only beside a side bar", () => {
+    expect(windowLayout(466, 678, 84).searchFieldFloats).toBe(true);
+    expect(windowLayout(951, 669, 84).searchFieldFloats).toBe(true);
+    expect(windowLayout(669, 951, 0).searchFieldFloats).toBe(false);
+    expect(windowLayout(402, 874, 0).searchFieldFloats).toBe(false);
+  });
+});
+
 describe("fold columns", () => {
   it("splits an unfolded page 20-455 and 495-867, the gutter on the fold", () => {
     expect(windowLayout(951, 669, 84).columns).toEqual({
