@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { AnimatedNumber } from "@/components/animated-number";
@@ -23,6 +23,7 @@ import { sizeOfLine } from "@norish/shared/lib/spelling-keys";
 import { ingredientRows } from "../utils/recipe-rows";
 import { InlineMarkdown } from "./inline-markdown";
 import { Ruler } from "./ruler";
+import { useWidths } from "./use-widths";
 
 type PageLine = ReturnType<typeof usePageIngredients>[number];
 
@@ -44,7 +45,8 @@ function Line({
   checked,
   onToggle,
   large = false,
-  columns = {},
+  stacked,
+  columns,
 }: {
   index: number;
   amount: string;
@@ -58,14 +60,15 @@ function Line({
   checked: boolean;
   onToggle: (index: number) => void;
   large?: boolean;
-  columns?: Columns;
+  /** Amount and unit above the name instead of in columns. */
+  stacked: boolean;
+  columns: Columns;
 }) {
   const plain = plainText(name);
   const fade = useFadeTo(checked ? 0.5 : 1);
   const shown = nameAndNote(size ? size.rest : name);
   const text = lineText(large);
   const ink = checked ? "text-muted line-through" : "text-foreground";
-  const stacked = useWindowDimensions().fontScale >= ACCESSIBILITY_TEXT_SCALE;
   const amountText = amount ? (
     <AnimatedNumber className={`${text} font-bold ${ink}`} value={amount} />
   ) : null;
@@ -168,7 +171,8 @@ export function IngredientLines({
   const { mode } = useAmountDisplayPreference();
   const { formatUnitOnly } = useUnitFormatter(intl.locale);
   const sizeRules = useLoadedSpellingRules();
-  const [widths, setWidths] = useState<Columns>({});
+  const [widths, record] = useWidths();
+  const stacked = useWindowDimensions().fontScale >= ACCESSIBILITY_TEXT_SCALE;
   const shown = rows.map((row) =>
     row.kind === "heading"
       ? row
@@ -187,11 +191,11 @@ export function IngredientLines({
   ] as const;
   // A hidden tab reports no width; the last one stands. A point spare keeps rounding off a wrap.
   const measure = (column: keyof Columns, width: number) => {
-    const next = Math.ceil(width) + 1;
-
-    if (width) setWidths((all) => (all[column] === next ? all : { ...all, [column]: next }));
+    if (width) record(column, Math.ceil(width) + 1);
   };
   const widthOf = (column: keyof Columns) => (values(column).length ? widths[column] : 0);
+  // Rows keep their place unseen until every column in use has a width.
+  const ready = stacked || columns.every(({ column }) => widthOf(column) !== undefined);
 
   return (
     <>
@@ -210,31 +214,34 @@ export function IngredientLines({
           </View>
         ))}
       </Ruler>
-      {shown.map((row) =>
-        row.kind === "heading" ? (
-          <Text
-            key={row.key}
-            className="text-muted border-separator border-t pt-[18px] pb-2 text-[15px] font-semibold"
-          >
-            {row.text}
-          </Text>
-        ) : (
-          <Line
-            key={row.key}
-            amount={row.amount}
-            checked={checked.has(row.index)}
-            columns={{ amount: widthOf("amount"), unit: widthOf("unit") }}
-            foodId={row.foodId}
-            icon={row.icon}
-            index={row.index}
-            large={large}
-            name={row.line.ingredientName}
-            size={sizeOfLine(row.line.ingredientName, sizeRules)}
-            unit={row.unit}
-            onToggle={onToggle}
-          />
-        )
-      )}
+      <View className={ready ? "" : "opacity-0"} testID="ingredient-rows">
+        {shown.map((row) =>
+          row.kind === "heading" ? (
+            <Text
+              key={row.key}
+              className="text-muted border-separator border-t pt-[18px] pb-2 text-[15px] font-semibold"
+            >
+              {row.text}
+            </Text>
+          ) : (
+            <Line
+              key={row.key}
+              amount={row.amount}
+              checked={checked.has(row.index)}
+              columns={{ amount: widthOf("amount"), unit: widthOf("unit") }}
+              foodId={row.foodId}
+              icon={row.icon}
+              index={row.index}
+              large={large}
+              stacked={stacked}
+              name={row.line.ingredientName}
+              size={sizeOfLine(row.line.ingredientName, sizeRules)}
+              unit={row.unit}
+              onToggle={onToggle}
+            />
+          )
+        )}
+      </View>
     </>
   );
 }
