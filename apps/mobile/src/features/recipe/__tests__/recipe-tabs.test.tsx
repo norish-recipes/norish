@@ -128,6 +128,13 @@ describe("RecipeTabs", () => {
     expect(shown("info")).toBe(true);
   });
 
+  it("keeps the switch with the two tabs left, in order", () => {
+    held.content = { ...ALL, steps: false };
+    draw();
+
+    expect(tabs()).toEqual(["ingredients", "info"]);
+  });
+
   it("draws no switch with one tab left, only its card", () => {
     held.content = { ingredients: true };
     draw();
