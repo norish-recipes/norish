@@ -30,7 +30,6 @@ import {
 import { useToday } from "@norish/shared-react/reader";
 import { dateKey } from "@norish/shared/lib/helpers";
 
-import type { DayPage } from "../utils/day-pages";
 import type { TimelineRow } from "../utils/timeline-rows";
 import { planSwitchItems } from "../components/plan-switch-item";
 import { DayHeadingRow, PlannedItemRow, SlotLabelRow } from "../components/timeline-row";
@@ -104,12 +103,7 @@ export function CalendarScreen() {
   // Stable: FlatList refuses a new viewability callback after its first render.
   const [onViewable] = useState(() => {
     const changed: ViewableChange = ({ viewableItems }) => {
-      // In columns the list's items are pages, each a run of the shown rows.
-      const rows = viewableItems.flatMap(({ item }: { item: TimelineRow | DayPage }) =>
-        "start" in item ? shownRowsRef.current.slice(item.start, item.end) : [item]
-      );
-
-      setShownDays([...new Set(rows.map(rowDay))]);
+      setShownDays([...new Set(viewableItems.map(({ item }) => rowDay(item)))]);
     };
 
     return changed;

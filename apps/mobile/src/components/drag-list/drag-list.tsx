@@ -574,6 +574,32 @@ export function DragList<H, T>({
     scrollToOffset: (params) => listRef.current?.scrollToOffset(params),
   }));
 
+  // In columns the list's items are pages, so its viewable items are told as the rows they hold.
+  const viewableRef = useRef({ shown, onViewable: rest.onViewableItemsChanged });
+
+  useEffect(() => {
+    viewableRef.current = { shown, onViewable: rest.onViewableItemsChanged };
+  });
+  // Stable: FlatList refuses a new viewability callback after its first render.
+  const [pagesViewable] = useState(() => {
+    const told: NonNullable<FlatListProps<ColumnPage>["onViewableItemsChanged"]> = (info) => {
+      const { shown: now, onViewable } = viewableRef.current;
+      const rowsOf = (tokens: typeof info.changed) =>
+        tokens.flatMap((token) =>
+          now.slice(token.item.start, token.item.end).map((row, at) => ({
+            ...token,
+            item: row,
+            key: row.key,
+            index: token.item.start + at,
+          }))
+        );
+
+      onViewable?.({ viewableItems: rowsOf(info.viewableItems), changed: rowsOf(info.changed) });
+    };
+
+    return told;
+  });
+
   useEffect(() => {
     if (shownRef) shownRef.current = shown;
   });
@@ -693,6 +719,7 @@ export function DragList<H, T>({
           keyExtractor={(one) => one.key}
           maintainVisibleContentPosition={moving ? undefined : rest.maintainVisibleContentPosition}
           removeClippedSubviews={false}
+          onViewableItemsChanged={rest.onViewableItemsChanged ? pagesViewable : undefined}
           renderItem={({ item }: { item: ColumnPage }) => (
             <View style={item.length === undefined ? undefined : { height: item.length }}>
               <FoldColumns
