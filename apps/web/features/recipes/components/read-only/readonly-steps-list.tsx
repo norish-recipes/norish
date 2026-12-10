@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { StepIngredientRefLike } from "@norish/shared/lib/step-ingredients";
 import { addBasePath } from "@norish/shared/lib/base-path";
+import { toggled } from "@norish/shared/lib/toggled";
 
 import { SmartInstruction } from "./smart-instruction";
 import { StepIngredientsLine } from "./step-ingredients-line";
@@ -77,14 +78,7 @@ export function ReadonlyStepsList({
       return;
     }
 
-    setDone((prev) => {
-      const next = new Set(prev);
-
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
-
-      return next;
-    });
+    setDone((prev) => toggled(prev, i));
   };
 
   const openLightbox = (

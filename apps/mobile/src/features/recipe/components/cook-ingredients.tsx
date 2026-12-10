@@ -4,6 +4,7 @@ import { IngredientIconSlots } from "@/components/ingredient-icon";
 import { useIntl } from "react-intl";
 
 import { useLoadedPageRecipe, usePageIngredients } from "@norish/shared-react/recipes";
+import { toggled } from "@norish/shared/lib/toggled";
 
 import { ingredientRows } from "../utils/recipe-rows";
 import { IngredientLines, OptionsMenu, ServingsControl } from "./ingredients-section";
@@ -19,12 +20,7 @@ export function CookIngredients({
   const intl = useIntl();
   const recipe = useLoadedPageRecipe();
   const display = usePageIngredients();
-  const toggle = (index: number) => {
-    const next = new Set(checked);
-
-    if (!next.delete(index)) next.add(index);
-    onCheckedChange(next);
-  };
+  const toggle = (index: number) => onCheckedChange(toggled(checked, index));
 
   const rows = ingredientRows(display, recipe.systemUsed);
 

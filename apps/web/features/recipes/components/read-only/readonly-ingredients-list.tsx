@@ -15,6 +15,7 @@ import { nameAndNote, useAmountDisplayPreference } from "@norish/shared-react/re
 import { formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 import { sizeOfLine } from "@norish/shared/lib/spelling-keys";
+import { toggled } from "@norish/shared/lib/toggled";
 import { createUnitFormatter } from "@norish/shared/lib/unit-localization";
 
 import { AnimatedNumber } from "./animated-number";
@@ -66,9 +67,7 @@ function ReadonlyIngredientsListContent({
       return;
     }
 
-    const next = new Set(checked);
-    if (next.has(idx)) next.delete(idx);
-    else next.add(idx);
+    const next = toggled(checked, idx);
 
     if (onCheckedIndicesChange) {
       onCheckedIndicesChange(next);

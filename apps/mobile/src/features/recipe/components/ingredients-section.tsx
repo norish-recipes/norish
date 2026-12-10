@@ -35,6 +35,7 @@ import {
 } from "@norish/shared-react/recipes";
 import { formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
 import { sizeOfLine } from "@norish/shared/lib/spelling-keys";
+import { toggled } from "@norish/shared/lib/toggled";
 
 import { usePageRoutes } from "../hooks/use-page-routes";
 import { ingredientRows } from "../utils/recipe-rows";
@@ -347,12 +348,7 @@ export function IngredientsSection() {
   const rows = ingredientRows(display, recipe.systemUsed).map((row) =>
     row.kind === "line" ? { ...row, icon: iconOf(row.line) } : row
   );
-  const toggle = (index: number) => {
-    const next = new Set(checked);
-
-    if (!next.delete(index)) next.add(index);
-    setChecked(next);
-  };
+  const toggle = (index: number) => setChecked(toggled(checked, index));
 
   if (rows.length === 0) return null;
 

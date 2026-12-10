@@ -10,6 +10,7 @@ import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
 import { useLoadedPageRecipe, usePageIngredients } from "@norish/shared-react/recipes";
+import { toggled } from "@norish/shared/lib/toggled";
 
 import { usePageRoutes } from "../hooks/use-page-routes";
 import { useStepTimers } from "../hooks/use-step-timers";
@@ -228,12 +229,7 @@ export function StepsSection() {
   const [done, setDone] = useState<ReadonlySet<number>>(() => new Set());
   const rows = stepRows(recipe.steps ?? [], recipe.systemUsed ?? "metric");
   const total = rows.filter((row) => row.kind === "step").length;
-  const toggle = (number: number) => {
-    const next = new Set(done);
-
-    if (!next.delete(number)) next.add(number);
-    setDone(next);
-  };
+  const toggle = (number: number) => setDone(toggled(done, number));
 
   if (rows.length === 0) return null;
 
