@@ -207,16 +207,16 @@ index 12f2272070030a771ca521140d99a3cfc854bf5f..977a402e31b2873f5a6a5255e2a91e63
    _lastSendState = react::RNSScreenStackHeaderConfigState(react::Size{}, react::EdgeInsets{}, react::Point{});
  }
 diff --git a/ios/RNSSearchBar.h b/ios/RNSSearchBar.h
-index 32efddb55b0522aee21df09351c53957680d2abf..6912927cdb24d52bb377c004f06a7b051050f0b2 100644
+index 32efddb55b0522aee21df09351c53957680d2abf..d737262bb79d887f23c81dc97e67a8b2e67ccdcd 100644
 --- a/ios/RNSSearchBar.h
 +++ b/ios/RNSSearchBar.h
 @@ -25,6 +25,14 @@
  
  @property (nonatomic, retain) UISearchController *controller;
  
-+/// The search bar whose editing ended in this run loop turn, if any. UIKit ends the editing before it
-+/// asks to leave the search tab on its x, which is how the tab bar controller tells that x apart.
-++ (nullable RNSSearchBar *)searchBarThatJustEndedEditing;
++/// The search bar with the keyboard, kept through the run loop turn that ends its editing. UIKit asks to
++/// leave the search tab on its x just after that end, or on the Duo before it: how that x is told apart.
+++ (nullable RNSSearchBar *)searchBarWithKeyboard;
 +
 +/// The search tab stays on its x: the search comes back after the cancel, with its text and its x,
 +/// without the keyboard.
@@ -226,7 +226,7 @@ index 32efddb55b0522aee21df09351c53957680d2abf..6912927cdb24d52bb377c004f06a7b05
  - (UINavigationItemSearchBarPlacement)placementAsUINavigationItemSearchBarPlacement API_AVAILABLE(ios(16.0))
      API_UNAVAILABLE(tvos, watchos);
 diff --git a/ios/RNSSearchBar.mm b/ios/RNSSearchBar.mm
-index 2345734e9142c5f2ace02ba4f1e6463e53783e29..406cc4f9d1efd2486d10d55398f31475bc0810b7 100644
+index 2345734e9142c5f2ace02ba4f1e6463e53783e29..6541caf3e741097e8915c51c4096e2d351bc2a67 100644
 --- a/ios/RNSSearchBar.mm
 +++ b/ios/RNSSearchBar.mm
 @@ -14,6 +14,9 @@
@@ -253,11 +253,11 @@ index 2345734e9142c5f2ace02ba4f1e6463e53783e29..406cc4f9d1efd2486d10d55398f31475
  
  @synthesize controller = _controller;
  
-+static __weak RNSSearchBar *sSearchBarThatJustEndedEditing = nil;
++static __weak RNSSearchBar *sSearchBarWithKeyboard = nil;
 +
-++ (RNSSearchBar *)searchBarThatJustEndedEditing
+++ (RNSSearchBar *)searchBarWithKeyboard
 +{
-+  return sSearchBarThatJustEndedEditing;
++  return sSearchBarWithKeyboard;
 +}
 +
 +- (void)keepSearchOverCancel
@@ -302,18 +302,27 @@ index 2345734e9142c5f2ace02ba4f1e6463e53783e29..406cc4f9d1efd2486d10d55398f31475
  - (void)searchBarTextDidBeginEditing:(UISearchBar *)searchBar
  {
  #if !TARGET_OS_TV
-@@ -265,6 +306,10 @@ - (void)searchBarTextDidBeginEditing:(UISearchBar *)searchBar
+@@ -258,6 +299,7 @@ - (void)searchBarTextDidBeginEditing:(UISearchBar *)searchBar
+   }
+ #endif
+ 
++  sSearchBarWithKeyboard = self;
+   [self showCancelButton];
+   [self becomeFirstResponder];
+   [self emitOnFocusEvent];
+@@ -265,6 +307,11 @@ - (void)searchBarTextDidBeginEditing:(UISearchBar *)searchBar
  
  - (void)searchBarTextDidEndEditing:(UISearchBar *)searchBar
  {
-+  sSearchBarThatJustEndedEditing = self;
 +  dispatch_async(dispatch_get_main_queue(), ^{
-+    sSearchBarThatJustEndedEditing = nil;
++    if (!searchBar.searchTextField.isEditing) {
++      sSearchBarWithKeyboard = nil;
++    }
 +  });
    [self emitOnBlurEvent];
    [self hideCancelButton];
  }
-@@ -282,7 +327,9 @@ - (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar
+@@ -282,7 +329,9 @@ - (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar
  #if !TARGET_OS_TV
  - (void)searchBarCancelButtonClicked:(UISearchBar *)searchBar
  {
@@ -325,7 +334,7 @@ index 2345734e9142c5f2ace02ba4f1e6463e53783e29..406cc4f9d1efd2486d10d55398f31475
    [self hideCancelButton];
  
 diff --git a/ios/tabs/host/RNSTabBarController.mm b/ios/tabs/host/RNSTabBarController.mm
-index 4e0e1118e1aca72354dbb92d6b1bef43c3605510..bbf517d949d4ac59e3b0b6813b234ed62936030c 100644
+index 4e0e1118e1aca72354dbb92d6b1bef43c3605510..9df23c91f6af1209aae7891ecc143876a6274b1d 100644
 --- a/ios/tabs/host/RNSTabBarController.mm
 +++ b/ios/tabs/host/RNSTabBarController.mm
 @@ -9,6 +9,7 @@
@@ -371,8 +380,8 @@ index 4e0e1118e1aca72354dbb92d6b1bef43c3605510..bbf517d949d4ac59e3b0b6813b234ed6
 +#if RNS_UITAB_API_SDK_AVAILABLE && RNS_IPHONE_OS_VERSION_AVAILABLE(26_0) && !TARGET_OS_TV && !TARGET_OS_VISION
 +  if (@available(iOS 26.0, *)) {
 +    // The search tab's x with the keyboard up leaves the tab: stay, with the keyboard down. With the
-+    // keyboard already down, no editing ends first, and the x leaves as UIKit has it.
-+    RNSSearchBar *searchBar = RNSSearchBar.searchBarThatJustEndedEditing;
++    // keyboard already down, no search bar holds it, and the x leaves as UIKit has it.
++    RNSSearchBar *searchBar = RNSSearchBar.searchBarWithKeyboard;
 +    if (RNS_UITAB_API_ENABLED && searchBar != nil && [self.selectedTab isKindOfClass:UISearchTab.class] &&
 +        viewController.tab != nil && viewController.tab != self.selectedTab) {
 +      [searchBar keepSearchOverCancel];
