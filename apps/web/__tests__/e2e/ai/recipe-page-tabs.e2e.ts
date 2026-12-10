@@ -101,7 +101,9 @@ test("a phone switches tabs, and returns to a switch it had scrolled past", asyn
   }
 
   await tab(page, "Ingredients").click();
-  await expect(row.locator('xpath=ancestor::*[contains(@class, "line-through")]')).toHaveCount(1);
+  await expect(
+    page.getByRole("checkbox", { name: "Spice 1", exact: true }).filter({ visible: true })
+  ).toBeChecked();
 });
 
 test("a recipe without steps has no Steps tab", async ({ page }) => {
@@ -134,7 +136,7 @@ test("on a desktop the ingredients stay in view while the steps scroll", async (
   await page.setViewportSize({ width: 1440, height: 600 });
   await expect(add).toBeInViewport();
   await expect(card.getByRole("heading", { name: "Ingredients" })).toBeInViewport();
-  const rows = card.locator("div.overflow-y-auto");
+  const rows = card.locator('[data-slot="ingredients-rows"]');
 
   expect(await rows.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
 });

@@ -67,7 +67,9 @@ export function IngredientsCard({
             {controls}
           </div>
         </div>
-        <div className="min-h-0 overflow-y-auto">{children}</div>
+        <div className="min-h-0 overflow-y-auto" data-slot="ingredients-rows">
+          {children}
+        </div>
         {footer}
       </Card.Content>
     </Card>
