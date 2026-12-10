@@ -1,55 +1,12 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-type Layout = { nativeEvent: { layout: { width: number } } };
-type Props = {
-  children?: ReactNode;
-  className?: string;
-  testID?: string;
-  accessibilityState?: { selected?: boolean };
-  onPress?: () => void;
-  onLayout?: (event: Layout) => void;
-};
+import { MeasuringHost as Host, measure } from "../../../../__tests__/mocks/measuring-host";
 
-/** The line is `held.width` wide, and anything laid out unseen 10 points a character. */
-const held = vi.hoisted(() => ({ width: 0 }));
-
-function Host({
-  children,
-  className,
-  testID,
-  accessibilityState,
-  onPress,
-  onLayout,
-}: Readonly<Props>) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const width =
-      testID === "step-ingredients" ? held.width : (ref.current?.textContent?.length ?? 0) * 10;
-
-    onLayout?.({ nativeEvent: { layout: { width } } });
-    // Once, as a native view lays out.
-  }, []);
-
-  return (
-    <div
-      ref={ref}
-      aria-selected={accessibilityState?.selected}
-      className={className}
-      data-testid={testID}
-      onClick={(event) => {
-        event.stopPropagation();
-        onPress?.();
-      }}
-    >
-      {children}
-    </div>
-  );
-}
+type Props = { children?: ReactNode };
 
 const names = ["hoisin", "water", "vinegar", "sesame"];
 const LINES = names.map((ingredientName, order) => ({
@@ -71,12 +28,11 @@ const RECIPE = {
   })),
 };
 
-vi.mock("react-native", () => ({
-  I18nManager: { isRTL: false },
-  View: Host,
-  Text: Host,
-  Pressable: Host,
-}));
+vi.mock("react-native", async () => {
+  const { MeasuringHost: Host } = await import("../../../../__tests__/mocks/measuring-host");
+
+  return { I18nManager: { isRTL: false }, View: Host, Text: Host, Pressable: Host };
+});
 vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
 vi.mock("@/components/server-image", () => ({ ServerImage: () => null }));
 vi.mock("@/components/ingredient-icon", () => ({
@@ -116,7 +72,8 @@ const { StepsSection } = await import("../components/steps-section");
 
 describe("a step on the page", () => {
   beforeEach(() => {
-    held.width = 0;
+    measure.outerTestID = "step-ingredients";
+    measure.width = 0;
   });
 
   it("greys and strikes a done step, keeping its numeral", () => {
@@ -139,7 +96,7 @@ describe("a step on the page", () => {
     // Never none: the first name truncates.
     [40, "hoisin", "+3"],
   ])("fits whole names in %i points, then counts the rest", (width, shown, more) => {
-    held.width = width;
+    measure.width = width;
     render(<StepsSection />);
 
     expect(screen.getByTestId("step-ingredients-names").textContent).toBe(shown);

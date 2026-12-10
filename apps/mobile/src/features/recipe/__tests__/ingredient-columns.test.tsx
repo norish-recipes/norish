@@ -1,37 +1,14 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { spellingRules } from "@norish/shared/lib/spelling-keys";
 
-type Layout = { nativeEvent: { layout: { width: number } } };
-type Props = {
-  children?: ReactNode;
-  value?: string;
-  testID?: string;
-  style?: { width?: number };
-  onLayout?: (event: Layout) => void;
-};
+import { MeasuringHost as Host } from "../../../../__tests__/mocks/measuring-host";
 
-/** Everything laid out is as wide as its longest child's text, 10 points a character. */
-function Host({ children, value, testID, style, onLayout }: Readonly<Props>) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const widths = Array.from(ref.current?.children ?? [], (node) => node.textContent.length * 10);
-
-    onLayout?.({ nativeEvent: { layout: { width: Math.max(0, ...widths) } } });
-    // Once, as a native view lays out.
-  }, []);
-
-  return (
-    <div ref={ref} data-testid={testID} data-width={style?.width}>
-      {value ?? children}
-    </div>
-  );
-}
+type Props = { children?: ReactNode };
 
 const held = vi.hoisted(() => ({ lines: [] as Record<string, unknown>[] }));
 const line = (order: number, amount: number | null, unit: string | null, amountMax?: number) => ({
@@ -46,12 +23,16 @@ const line = (order: number, amount: number | null, unit: string | null, amountM
   unit,
 });
 
-vi.mock("react-native", () => ({
-  View: Host,
-  Text: Host,
-  Pressable: Host,
-  useWindowDimensions: () => ({ fontScale: 1 }),
-}));
+vi.mock("react-native", async () => {
+  const { MeasuringHost: Host } = await import("../../../../__tests__/mocks/measuring-host");
+
+  return {
+    View: Host,
+    Text: Host,
+    Pressable: Host,
+    useWindowDimensions: () => ({ fontScale: 1 }),
+  };
+});
 vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
 vi.mock("@/components/animated-number", () => ({ AnimatedNumber: Host }));
 vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
