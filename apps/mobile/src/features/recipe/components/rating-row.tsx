@@ -1,5 +1,5 @@
 import React from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import { StarRating } from "@/components/star-rating";
 import { useIntl } from "react-intl";
 
@@ -9,22 +9,37 @@ import {
   useRatingsMutation,
 } from "@norish/shared-react/recipes";
 
-/** The stars under the title; the star that is already yours clears it. */
+/** The reader's own stars under the title, with the average and count beside them; the star that
+ * is already yours clears it. */
 export function RatingRow() {
   const intl = useIntl();
   const recipe = useLoadedPageRecipe();
-  const { userRating, averageRating } = useRatingQuery(recipe.id);
+  const { userRating, averageRating, ratingCount } = useRatingQuery(recipe.id);
   const { rateRecipe } = useRatingsMutation();
 
   return (
-    <View testID="recipe-rating">
+    <View
+      className="flex-row flex-wrap items-center justify-center gap-x-2.5 gap-y-1"
+      testID="recipe-rating"
+    >
       <StarRating
-        fallback={averageRating}
         labelFor={(count) => intl.formatMessage({ id: "recipes.detail.rateStars" }, { count })}
         testID="recipe-rate"
         value={userRating}
         onChange={(next) => rateRecipe(recipe.id, next)}
       />
+      {ratingCount > 0 && averageRating !== null ? (
+        <Text className="text-muted text-sm" testID="recipe-rating-summary">
+          {intl.formatMessage(
+            { id: "recipes.detail.ratingSummary" },
+            {
+              average: intl.formatNumber(averageRating, { maximumFractionDigits: 1 }),
+              count: ratingCount,
+              b: (chunks) => <Text className="text-foreground font-semibold">{chunks}</Text>,
+            }
+          )}
+        </Text>
+      ) : null}
     </View>
   );
 }

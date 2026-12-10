@@ -50,22 +50,19 @@ function Star({ filled, motion }: { filled: boolean; motion: StarMotion | null }
   );
 }
 
-/** Five stars picking `value`; tapping the picked star clears it. With no value the stars show
- * `fallback` rounded. Star n's testID is `${testID}-n`, and `labelFor(n)` what VoiceOver reads. */
+/** Five stars picking `value`; tapping the picked star clears it. Star n's testID is `${testID}-n`, and `labelFor(n)` what VoiceOver reads. */
 export function StarRating({
   value,
-  fallback = null,
   testID,
   labelFor,
   onChange,
 }: {
   value: number | null;
-  fallback?: number | null;
   testID: string;
   labelFor: (star: number) => string;
   onChange: (next: number | null) => void;
 }) {
-  const shownFor = (picked: number | null) => Math.round(picked ?? fallback ?? 0);
+  const shownFor = (picked: number | null) => Math.round(picked ?? 0);
   const shown = shownFor(value);
   // The last tap: only its own change animates, once.
   const [tap, setTap] = useState<StarTap | null>(null);
