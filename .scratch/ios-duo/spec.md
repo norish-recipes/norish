@@ -43,7 +43,7 @@ Layout follows the window, not the device model. Content always stays clear of t
   - Results come in two columns under the sort and the count.
   - Filters stays beside the avatar.
 - **Recipe:**
-  - The photo and the facts (title, rating, description, Glance Bar, tags) share the first row.
+  - The photo and the facts (title, description, Glance Bar, tags) share the first row. The rating is the last card in Info, as on every iPhone (Mike, 2026-12-10, `.scratch/recipe-page-tabs/issues/07-phone-round.md`; the boards still draw it under the title).
   - Then Ingredients on the left, beside Steps / Info on the right.
   - On scroll, the photo row leaves and the Ingredients card stays in view, scrolling on its own when it is taller than the screen.
 - **Cook mode:**

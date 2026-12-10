@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] The first row holds the photo on the left, and the title, rating, description, Glance Bar and tags on the right.
+- [ ] The first row holds the photo on the left, and the title, description, Glance Bar and tags on the right. The rating is the last card in Info, and ingredient rows and step ingredient lines are the ones `.scratch/recipe-page-tabs/issues/07-phone-round.md` leaves in the app; where that ticket and a board disagree, the ticket wins.
 - [ ] Below it, Ingredients sits on the left beside Steps / Info on the right.
 - [ ] On scroll, the photo row leaves and the Ingredients card stays in view, scrolling its own rows when taller than the screen.
 - [ ] Back, Favourite and More are in the side bar, and Cook is the glass action (ticket 02).
