@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   collapsedStepIngredients,
-  fittedNameCount,
   nameAndNote,
   nutritionBarSegments,
   nutritionDetails,
@@ -65,22 +64,6 @@ describe("collapsedStepIngredients", () => {
     expect(
       collapsedStepIngredients([{ name: "" }, { name: "salt" }, { name: "  " }, { name: "oil" }])
     ).toEqual({ shown: [{ name: "salt" }, { name: "oil" }], more: 2 });
-  });
-});
-
-describe("fittedNameCount", () => {
-  // Names 50 wide each, "+N" 20 wide while any are left out.
-  const widthOf = (count: number) => count * 50 + (count < 4 ? 20 : 0);
-
-  it("shows the most whole names that fit beside the count of the rest", () => {
-    expect(fittedNameCount(4, 200, widthOf)).toBe(4);
-    expect(fittedNameCount(4, 199, widthOf)).toBe(3);
-    expect(fittedNameCount(4, 120, widthOf)).toBe(2);
-  });
-
-  it("keeps one name, to truncate, when none fits, and none when there is none", () => {
-    expect(fittedNameCount(4, 10, widthOf)).toBe(1);
-    expect(fittedNameCount(0, 10, widthOf)).toBe(0);
   });
 });
 

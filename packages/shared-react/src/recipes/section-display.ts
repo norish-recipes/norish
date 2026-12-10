@@ -113,20 +113,6 @@ export function collapsedStepIngredients<T extends { name: string }>(
   return { shown, more: shown.length ? items.length - shown.length : 0 };
 }
 
-/** How many of a line's names show whole: the most whose width, from `widthOf`, is within
- * `available`. Never none while there is a name: the first one then truncates. */
-export function fittedNameCount(
-  total: number,
-  available: number,
-  widthOf: (count: number) => number
-): number {
-  for (let count = total; count > 1; count--) {
-    if (widthOf(count) <= available) return count;
-  }
-
-  return Math.min(total, 1);
-}
-
 /** A name ending in its only parenthetical: ASCII after a space ("egg(s)" is no note), or full-width. */
 const TRAILING_NOTE = /^([^()（）]+)(?:\s\(([^()（）]+)\)|（([^()（）]+)）)$/;
 
