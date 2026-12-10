@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import React from "react";
 import { ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
@@ -53,8 +54,8 @@ function SortChip() {
   );
 }
 
-/** Under the title: a chip for each of `chips` (× removes it) and the sort chip. */
-export function ChipRow({ chips }: { chips: FilterChip[] }) {
+/** Under the title: a chip for each of `chips` (× removes it), the sort chip and `trailing`. */
+export function ChipRow({ chips, trailing }: { chips: FilterChip[]; trailing?: ReactNode }) {
   const filters = useSearchFilters();
   const setFilters = useLibraryFilters((state) => state.setFilters);
 
@@ -76,16 +77,20 @@ export function ChipRow({ chips }: { chips: FilterChip[] }) {
         />
       ))}
       <SortChip />
+      {trailing}
     </ScrollView>
   );
 }
 
-/** "3 recipes", under the chips. */
-export function RecipeCount({ count }: { count: number }) {
+/** "3 recipes", under the chips, or `inline` beside the sort chip. */
+export function RecipeCount({ count, inline }: { count: number; inline?: boolean }) {
   const intl = useIntl();
 
   return (
-    <Text className="text-muted mt-4 mb-2.5 px-6 text-sm" testID="search-count">
+    <Text
+      className={inline ? "text-muted ml-2 text-sm" : "text-muted mt-4 mb-2.5 px-6 text-sm"}
+      testID="search-count"
+    >
       {intl.formatMessage({ id: "recipes.search.count" }, { count })}
     </Text>
   );

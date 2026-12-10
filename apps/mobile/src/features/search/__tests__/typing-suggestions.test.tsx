@@ -26,6 +26,8 @@ vi.mock("react-native", () => ({
     </button>
   ),
 }));
+// One column, as on every iPhone.
+vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ unfolded: false }) }));
 vi.mock("../components/search-scroll", () => ({
   SearchScroll: ({ children, testID }: Box) => <div data-testid={testID}>{children}</div>,
 }));

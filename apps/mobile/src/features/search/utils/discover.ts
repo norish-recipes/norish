@@ -12,6 +12,8 @@ export type DiscoverInput = {
   tags: SectionRead;
   /** The app is Offline: a read with nothing cached will not resolve, so it shows nothing. */
   offline: boolean;
+  /** Categories come before Recent, as on the Duo. */
+  categoriesFirst?: boolean;
 };
 
 // A loading section shows its skeleton, except Offline; a failed or empty one is left out.
@@ -26,11 +28,12 @@ export function discoverSections({
   categories,
   tags,
   offline,
+  categoriesFirst = false,
 }: DiscoverInput): DiscoverSection[] {
   const sections: DiscoverSection[] = [];
 
   if (recentCount > 0) sections.push("recent");
-  if (shows(categories, offline)) sections.push("categories");
+  if (shows(categories, offline)) sections[categoriesFirst ? "unshift" : "push"]("categories");
   if (focused) return sections;
 
   sections.push("quickFilters");

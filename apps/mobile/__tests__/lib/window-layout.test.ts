@@ -51,3 +51,33 @@ describe("windowLayout", () => {
     expect(windowLayout(402, 874, 0).barItems).toBe(false);
   });
 });
+
+describe("fold columns", () => {
+  it("splits an unfolded page 20-455 and 495-867, the gutter on the fold", () => {
+    expect(windowLayout(951, 669, 84).columns).toEqual({
+      left: { left: 20, width: 435.5 },
+      gutter: 40,
+      right: { left: 495.5, width: 371.5 },
+    });
+  });
+});
+
+describe("searchField", () => {
+  const closed = windowLayout(466, 678, 84);
+  const unfolded = windowLayout(951, 669, 84);
+
+  it("sits left of the side bar with the keyboard down, unfolded in the right column", () => {
+    expect(closed.searchField(0)).toEqual({ left: 28, width: 354, top: 72 });
+    expect(unfolded.searchField(0)).toEqual({ left: 495.5, width: 371.5, top: 72 });
+  });
+
+  it("floats over the keyboard with room for its Close", () => {
+    expect(closed.searchField(304)).toEqual({ left: 24, width: 362, top: 360 });
+    expect(unfolded.searchField(264)).toEqual({ left: 152, width: 591, top: 320 });
+  });
+
+  it("is not placed on a window with no side bar", () => {
+    expect(windowLayout(402, 874, 0).searchField(0)).toBeNull();
+    expect(windowLayout(669, 951, 0).searchField(300)).toBeNull();
+  });
+});

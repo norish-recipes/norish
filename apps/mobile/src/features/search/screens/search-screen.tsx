@@ -7,6 +7,7 @@ import { FiltersButton } from "@/components/filters-button";
 import { TabRootHeader } from "@/components/tab-root-header";
 import { useSearchConfirmed } from "@/lib/search-session";
 import { useTabScroll } from "@/lib/use-tab-scroll";
+import { useWindowLayout } from "@/lib/window-layout";
 import { Stack } from "expo-router";
 import { useIntl } from "react-intl";
 
@@ -32,6 +33,8 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
   const intl = useIntl();
   const [barRef, field] = useSearchField();
   const scroll = useTabScroll();
+  // On the Duo the scope shows before typing too, and the count sits beside the sort chip.
+  const { barItems } = useWindowLayout();
   const confirmed = useSearchConfirmed();
   const filters = useSearchFilters();
   const chips = filterChips(filters);
@@ -75,6 +78,10 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
         onSearchAllFields={() => setFilters({ searchFields: [...ALL_SCOPE] })}
       />
     );
+  const count =
+    view === "results" && !loading && !pending ? (
+      <RecipeCount count={list.total} inline={barItems} />
+    ) : null;
   const showsList =
     view === "results" || view === "none" || view === "offline" || view === "failed";
 
@@ -101,11 +108,9 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
       {showsList ? (
         <Results
           header={
-            <View className="pt-2">
-              <ChipRow chips={chips} />
-              {view === "results" && !loading && !pending ? (
-                <RecipeCount count={list.total} />
-              ) : null}
+            <View className={barItems ? "pt-2 pb-3" : "pt-2"}>
+              <ChipRow chips={chips} trailing={barItems ? count : undefined} />
+              {barItems ? null : count}
             </View>
           }
           isFetchingNextPage={list.isFetchingNextPage}
@@ -138,7 +143,7 @@ export function SearchScreen({ Results }: { Results: ComponentType<RecipeResults
           onRun={field.run}
         />
       )}
-      <ScopeRow visible={showsScope(field.focused, field.text)} />
+      <ScopeRow visible={barItems || showsScope(field.focused, field.text)} />
     </>
   );
 }

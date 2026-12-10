@@ -3,12 +3,14 @@ import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { Card, CardRow } from "@/components/card";
 import { CardPhoto } from "@/components/card-photo";
+import { FoldColumns } from "@/components/fold-columns";
 import { Ionicons } from "@/components/icon";
 import { PressableScale } from "@/components/pressable-scale";
 import { Section } from "@/components/section";
 import { ToggleChip } from "@/components/toggle-chip";
 import { useCategoryLabel } from "@/hooks/use-category-label";
 import { useTokenColor } from "@/hooks/use-token-color";
+import { useWindowLayout } from "@/lib/window-layout";
 import { Skeleton } from "heroui-native";
 import { useIntl } from "react-intl";
 
@@ -17,7 +19,7 @@ import { useConnectivity } from "@norish/shared-react/offline/react";
 import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import { useLibraryDiscover, useLibraryFilters } from "@norish/shared-react/recipes";
 
-import type { SectionRead } from "../utils/discover";
+import type { DiscoverSection, SectionRead } from "../utils/discover";
 import { useRecentSearches } from "../hooks/use-recent-searches";
 import { discoverSections } from "../utils/discover";
 import { quickFilters } from "../utils/search-chips";
@@ -84,10 +86,13 @@ function RecentSection({
 function CategoryTile({
   name,
   image,
+  width,
   onPress,
 }: {
   name: string;
   image: string | null;
+  /** Its width class: two to a row, or all in one unfolded. */
+  width: string;
   onPress: () => void;
 }) {
   const label = useCategoryLabel()(name);
@@ -95,7 +100,7 @@ function CategoryTile({
   return (
     <PressableScale
       accessibilityRole="button"
-      className="h-[84px] w-[48.5%] justify-end overflow-hidden rounded-[20px]"
+      className={`h-[84px] justify-end overflow-hidden rounded-[20px] ${width}`}
       testID={`search-category-${name}`}
       onPress={onPress}
     >
@@ -114,21 +119,27 @@ function CategoriesSection({
   onPick: (patch: Partial<CanonicalRecipeFilters>) => void;
 }) {
   const intl = useIntl();
+  const { unfolded } = useWindowLayout();
+  const width = unfolded ? "flex-1" : "w-[48.5%]";
 
   return (
     <Section dense title={intl.formatMessage({ id: "common.filters.categories" })}>
-      <View className="flex-row flex-wrap justify-between gap-y-2.5" testID="search-categories">
+      <View
+        className={unfolded ? "flex-row gap-2.5" : "flex-row flex-wrap justify-between gap-y-2.5"}
+        testID="search-categories"
+      >
         {categories
           ? categories.map((category) => (
               <CategoryTile
                 key={category.name}
                 image={category.image}
                 name={category.name}
+                width={width}
                 onPress={() => onPick({ categories: [category.name] })}
               />
             ))
           : Array.from({ length: TILE_COUNT }, (_, index) => (
-              <Skeleton key={index} className="h-[84px] w-[48.5%] rounded-[20px]" />
+              <Skeleton key={index} className={`h-[84px] rounded-[20px] ${width}`} />
             ))}
       </View>
     </Section>
@@ -213,6 +224,7 @@ export function Discover({
   const { recents } = useRecentSearches();
   const discover = useLibraryDiscover();
   const { isOffline } = useConnectivity();
+  const { unfolded, barItems } = useWindowLayout();
   const read = (count: number | undefined): SectionRead =>
     count ?? (discover.isError ? "failed" : "loading");
   const sections = discoverSections({
@@ -221,11 +233,29 @@ export function Discover({
     categories: read(discover.data?.categories.length),
     tags: read(discover.data?.tags.length),
     offline: isOffline,
+    categoriesFirst: barItems,
   });
   const pick = (patch: Partial<CanonicalRecipeFilters>) => {
     setFilters(patch);
     onPicked();
   };
+
+  const section = (name: DiscoverSection) => {
+    switch (name) {
+      case "recent":
+        return <RecentSection key={name} onEdit={onEdit} onRun={onRun} />;
+      case "categories":
+        return (
+          <CategoriesSection key={name} categories={discover.data?.categories} onPick={pick} />
+        );
+      case "quickFilters":
+        return <QuickFiltersSection key={name} onPick={pick} />;
+      case "tags":
+        return <TagsSection key={name} tags={discover.data?.tags} onPick={pick} />;
+    }
+  };
+  const only = (...names: DiscoverSection[]) =>
+    sections.filter((name) => names.includes(name)).map(section);
 
   return (
     <SearchScroll
@@ -233,24 +263,18 @@ export function Discover({
       scroll={scroll}
       testID="search-screen"
     >
-      {sections.map((section) => {
-        switch (section) {
-          case "recent":
-            return <RecentSection key={section} onEdit={onEdit} onRun={onRun} />;
-          case "categories":
-            return (
-              <CategoriesSection
-                key={section}
-                categories={discover.data?.categories}
-                onPick={pick}
-              />
-            );
-          case "quickFilters":
-            return <QuickFiltersSection key={section} onPick={pick} />;
-          case "tags":
-            return <TagsSection key={section} tags={discover.data?.tags} onPick={pick} />;
-        }
-      })}
+      {unfolded ? (
+        <>
+          {only("categories")}
+          <FoldColumns
+            className="gap-[22px]"
+            left={only("recent")}
+            right={only("quickFilters", "tags")}
+          />
+        </>
+      ) : (
+        sections.map(section)
+      )}
     </SearchScroll>
   );
 }

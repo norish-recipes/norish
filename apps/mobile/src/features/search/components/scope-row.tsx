@@ -15,6 +15,7 @@ import { PressableScale } from "@/components/pressable-scale";
 import { useHomeIndicator } from "@/lib/home-indicator";
 import { useFadeProgress } from "@/lib/motion/fade-to";
 import { springTo } from "@/lib/motion/spring";
+import { useWindowLayout } from "@/lib/window-layout";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
@@ -30,6 +31,9 @@ const ABOVE_KEYBOARD = 62;
 const ABOVE_TAB_BAR = 48;
 // The timer accessory sits between the row and the tab bar's field while a timer runs; the keyboard hides it.
 const ACCESSORY = 54;
+// Over a field iOS places (the Duo): the gap under the chips, and the row's own padding below them.
+const CHIP_GAP = 8;
+const ROW_PADDING = 6;
 // The row waits for the field to finish extending, then settles in as one: a fade from a slightly smaller size.
 const FIELD_EXTENDS_MS = 400;
 const FADE_OUT_MS = 120;
@@ -105,12 +109,15 @@ function ScopeChip({ field }: { field: SearchField }) {
   );
 }
 
-/** The Search Scope: glass chips floating above the field, one per field the search looks in. It stays
+/** The Search Scope: glass chips floating above the field, one per field the search looks in, and on
+ * the Duo never wider than it. It stays
  * mounted so it always knows where the keyboard is; `visible` settles it in once the field has extended. */
 export function ScopeRow({ visible }: { visible: boolean }) {
   const intl = useIntl();
   const keyboard = useKeyboardHeight();
   const homeIndicator = useHomeIndicator();
+  const { searchField } = useWindowLayout();
+  const field = searchField(keyboard);
   const hasTimers = useTimerStore((state) => state.timers.length > 0);
   const reduceMotion = useReducedMotion();
   const shown = useFadeProgress(visible ? 1 : 0, FIELD_EXTENDS_MS, FADE_OUT_MS);
@@ -123,16 +130,20 @@ export function ScopeRow({ visible }: { visible: boolean }) {
   return (
     <Animated.View
       accessibilityElementsHidden={!visible}
-      className="absolute inset-x-0"
+      className="absolute"
       importantForAccessibility={visible ? "auto" : "no-hide-descendants"}
       pointerEvents={visible ? "box-none" : "none"}
       style={[
-        {
-          bottom:
-            keyboard > 0
-              ? keyboard + ABOVE_KEYBOARD
-              : homeIndicator + ABOVE_TAB_BAR + (hasTimers ? ACCESSORY : 0),
-        },
+        field
+          ? { left: field.left, width: field.width, bottom: field.top + CHIP_GAP - ROW_PADDING }
+          : {
+              left: 0,
+              right: 0,
+              bottom:
+                keyboard > 0
+                  ? keyboard + ABOVE_KEYBOARD
+                  : homeIndicator + ABOVE_TAB_BAR + (hasTimers ? ACCESSORY : 0),
+            },
         style,
       ]}
       testID="search-scope"
@@ -140,7 +151,7 @@ export function ScopeRow({ visible }: { visible: boolean }) {
       <ScrollView
         horizontal
         accessibilityLabel={intl.formatMessage({ id: "common.filters.searchIn" })}
-        contentContainerClassName="gap-2 px-4 py-1.5"
+        contentContainerClassName={field ? "gap-2 py-1.5" : "gap-2 px-4 py-1.5"}
         keyboardShouldPersistTaps="always"
         showsHorizontalScrollIndicator={false}
       >

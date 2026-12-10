@@ -14,6 +14,13 @@ describe("discoverSections", () => {
     ]);
   });
 
+  it("puts Categories before Recent where asked", () => {
+    expect(discoverSections({ ...shown, focused: true, categoriesFirst: true })).toEqual([
+      "categories",
+      "recent",
+    ]);
+  });
+
   it("shows only Recent and Categories behind the keyboard", () => {
     expect(discoverSections({ ...shown, focused: true })).toEqual(["recent", "categories"]);
   });
