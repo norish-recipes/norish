@@ -1,0 +1,139 @@
+# The iPhone Duo, closed: each page's action is the glass bar item beside Search, its icon actions
+# sit in the side bar, and a running timer is the side bar's clock with the system badge. Run with
+# the Duo closed: unfolded, Maestro's iOS driver reports element frames offset and its taps miss.
+appId: dev.norish.app
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      RECIPES: '[{"name": "Duo Stew", "key": "stew", "steps": ["Simmer for 10 minutes."]}]'
+- extendedWaitUntil:
+    visible:
+      id: recipe-card-${output.stew}
+    timeout: 20000
+# Recipes: Filters in the side bar, Add recipe as the glass action. Header items expose no id.
+- assertVisible: Filters
+- assertNotVisible:
+    id: timer-capsule
+- tapOn:
+    id: add-recipe
+- extendedWaitUntil:
+    visible:
+      id: add-recipe-link
+    timeout: 20000
+- tapOn: Close
+- tapOn: Filters
+- extendedWaitUntil:
+    visible:
+      id: filters-mode
+    timeout: 20000
+- tapOn: Close
+# Groceries: Add items, and the Stores gear opening the list settings.
+- tapOn:
+    id: tab-groceries
+- extendedWaitUntil:
+    visible:
+      id: add-grocery
+    timeout: 20000
+- tapOn:
+    text: List settings
+- tapOn: Manage stores
+- extendedWaitUntil:
+    visible:
+      id: stores-empty
+    timeout: 20000
+- tapOn: Close
+- tapOn:
+    id: add-grocery
+- extendedWaitUntil:
+    visible:
+      id: add-grocery-field
+    timeout: 20000
+- tapOn: Close
+# Calendar: Plan recipe.
+- tapOn:
+    id: tab-calendar
+- extendedWaitUntil:
+    visible:
+      id: plan-recipe-accessory
+    timeout: 20000
+- tapOn:
+    id: plan-recipe-accessory
+- extendedWaitUntil:
+    visible:
+      id: plan-recipe-${output.stew}
+    timeout: 20000
+- tapOn: Close
+# The recipe: Back, Favourite and More in the side bar, Cook as the glass action.
+- tapOn:
+    id: tab-recipes
+- tapOn:
+    id: recipe-card-${output.stew}
+- extendedWaitUntil:
+    visible:
+      id: cook-recipe
+    timeout: 20000
+- assertVisible: Back
+- assertVisible: Favourite
+- assertVisible: Actions
+- tapOn: Favourite
+- tapOn: Actions
+- extendedWaitUntil:
+    visible: Plan
+    timeout: 20000
+- tapOn: Plan
+- extendedWaitUntil:
+    visible:
+      id: plan-day-add-.*
+    timeout: 20000
+- tapOn: Close
+# A running timer: the side bar's badge, in place of the accessory's capsule, opens the timer list.
+- tapOn:
+    id: timer-chip-0-0
+# The first timer asks for notification permission; the prompt is the system's, so it is tapped by its label.
+- tapOn:
+    text: Allow
+    optional: true
+- extendedWaitUntil:
+    visible: Timers, .* left
+    timeout: 20000
+- assertNotVisible:
+    id: timer-capsule
+- tapOn: Timers, .* left
+- extendedWaitUntil:
+    visible: Dismiss timer
+    timeout: 20000
+- tapOn: Dismiss timer
+- extendedWaitUntil:
+    notVisible: Timers, .* left
+    timeout: 20000
+# Cook mode: Close in the side bar.
+- tapOn:
+    id: cook-recipe
+- extendedWaitUntil:
+    visible:
+      id: cook-mode
+    timeout: 20000
+- tapOn: Close
+- extendedWaitUntil:
+    notVisible:
+      id: cook-mode
+    timeout: 20000
+- tapOn: Back
+- extendedWaitUntil:
+    visible:
+      id: add-recipe
+    timeout: 20000
+# Settings → Content: Add tag in the side bar.
+- runFlow: subflows/open-settings.yaml
+- tapOn:
+    id: settings-root-content
+- extendedWaitUntil:
+    visible:
+      id: settings-content-screen
+    timeout: 20000
+- tapOn: Add tag
+- extendedWaitUntil:
+    visible:
+      id: content-add-name
+    timeout: 20000
