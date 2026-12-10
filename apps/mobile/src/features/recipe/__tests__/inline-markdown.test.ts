@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { linkTarget, parseInline } from "../utils/inline-markdown";
+import { liftLinks, linkTarget, parseInline } from "../utils/inline-markdown";
 
 describe("parseInline", () => {
   it("keeps plain text as one node", () => {
@@ -65,5 +65,36 @@ describe("linkTarget", () => {
     expect(linkTarget("mailto:a@b.nl")).toEqual({ to: "web", url: "mailto:a@b.nl" });
     expect(linkTarget("javascript:alert(1)")).toBeNull();
     expect(linkTarget("tel:123")).toBeNull();
+  });
+});
+
+describe("liftLinks", () => {
+  const timer = (href: string) => href.startsWith("norish-timer:");
+
+  it("takes a timer out of bold and italic, the text around it keeping its style", () => {
+    expect(
+      liftLinks(
+        parseInline("rest **for [5 min](norish-timer:0) _then [2 min](norish-timer:1)_**"),
+        timer
+      )
+    ).toEqual([
+      { kind: "text", text: "rest " },
+      { kind: "bold", children: [{ kind: "text", text: "for " }] },
+      { kind: "link", href: "norish-timer:0", children: [{ kind: "text", text: "5 min" }] },
+      {
+        kind: "bold",
+        children: [
+          { kind: "text", text: " " },
+          { kind: "italic", children: [{ kind: "text", text: "then " }] },
+        ],
+      },
+      { kind: "link", href: "norish-timer:1", children: [{ kind: "text", text: "2 min" }] },
+    ]);
+  });
+
+  it("leaves other links where they are", () => {
+    const nodes = parseInline("**[salt](https://x.y)**");
+
+    expect(liftLinks(nodes, timer)).toEqual(nodes);
   });
 });

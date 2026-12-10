@@ -46,6 +46,23 @@ export function parseInline(markdown: string): InlineNode[] {
   }, []);
 }
 
+/** The text with the links `lifted` picks moved out of bold and italic, which keep the text around them. */
+export function liftLinks(nodes: InlineNode[], lifted: (href: string) => boolean): InlineNode[] {
+  return nodes.flatMap((node) => {
+    if (node.kind !== "bold" && node.kind !== "italic") return [node];
+
+    return liftLinks(node.children, lifted).reduce<InlineNode[]>((out, child) => {
+      const last = out.at(-1);
+
+      if (child.kind === "link" && lifted(child.href)) out.push(child);
+      else if (last?.kind === node.kind) last.children.push(child);
+      else out.push({ kind: node.kind, children: [child] });
+
+      return out;
+    }, []);
+  });
+}
+
 /** Where a link goes: the web or a mail address, another recipe (`id:`), or nowhere, so its label reads as text. */
 export function linkTarget(
   href: string

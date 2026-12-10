@@ -6,7 +6,7 @@ import { useRecipeLinksOpen } from "@norish/shared-react/recipes";
 import { TIMER_HREF_PREFIX } from "@norish/shared/lib/timer-parser";
 
 import type { InlineNode } from "../utils/inline-markdown";
-import { linkTarget, parseInline } from "../utils/inline-markdown";
+import { liftLinks, linkTarget, parseInline } from "../utils/inline-markdown";
 
 /** A recipe's text with links, bold and italic, nested in a Text; `norish-timer:` links go to `renderTimer`. */
 export function InlineMarkdown({
@@ -64,5 +64,6 @@ export function InlineMarkdown({
       );
     });
 
-  return <>{render(parseInline(text))}</>;
+  // A view inside a nested Text gets no layout, so a timer chip there could not place its button.
+  return <>{render(liftLinks(parseInline(text), (href) => href.startsWith(TIMER_HREF_PREFIX)))}</>;
 }
