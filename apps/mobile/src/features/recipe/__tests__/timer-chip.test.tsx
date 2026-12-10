@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +11,7 @@ type Props = {
   children?: ReactNode;
   onPress?: () => void;
   onLongPress?: () => void;
+  ref?: Ref<HTMLDivElement>;
 };
 const host = ({
   testID,
@@ -19,8 +20,10 @@ const host = ({
   children,
   onPress,
   onLongPress,
+  ref,
 }: Props) => (
   <div
+    ref={ref}
     aria-label={accessibilityLabel}
     data-testid={testID}
     role={accessibilityRole}
@@ -173,6 +176,38 @@ describe("TimerChip", () => {
     left(598_000);
     rerender(face);
     expect(container.firstChild).toBe(nineMinutes);
+  });
+
+  it("places its button by layout, untouched by a pose that scales the step", () => {
+    const placed = vi.fn();
+    const within = document.createElement("div");
+    // A peek is drawn at 0.86: the window shows the chip scaled, its layout does not.
+    const inWindow = (x: number, y: number, width: number, height: number) =>
+      vi.fn((done: (...values: number[]) => void) =>
+        done(x * 0.86, y * 0.86, width * 0.86, height * 0.86)
+      );
+
+    Object.assign(within, { measureInWindow: inWindow(0, 0, 0, 0) });
+    Object.assign(HTMLElement.prototype, {
+      measureInWindow: inWindow(10, 40, 80, 24),
+      measureLayout: (_: unknown, done: (...values: number[]) => void) => done(10, 37, 80, 24),
+    });
+    vi.stubGlobal("requestAnimationFrame", (run: () => void) => (run(), 0));
+    render(
+      <TimerChip
+        index={0}
+        layouts={0}
+        match={match}
+        size="page"
+        stepIndex={1}
+        withinRef={{ current: within } as never}
+        onPlace={placed}
+      />
+    );
+
+    // The face's own 3 pt shift, which a layout leaves out, is added back.
+    expect(placed).toHaveBeenLastCalledWith({ x: 10, y: 40, width: 80, height: 24 });
+    vi.unstubAllGlobals();
   });
 
   it("measures nothing while its tab is hidden, and measures again once shown", () => {

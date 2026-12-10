@@ -139,18 +139,20 @@ export function TimerChip({
   const shown = use(TabShownContext);
 
   // A view inside Text gets no onLayout, and Text places it after the commit: measured a frame later.
+  // By layout, which leaves out a cook mode slot's pose and the face's own shift, added back here.
   useEffect(() => {
     if (!shown) return;
-    const frame = requestAnimationFrame(() =>
-      withinRef.current?.measureInWindow((left, top) =>
-        faceRef.current?.measureInWindow((x, y, width, height) =>
-          onPlace({ x: x - left, y: y - top, width, height })
-        )
-      )
-    );
+    const frame = requestAnimationFrame(() => {
+      const within = withinRef.current;
+
+      if (!within) return;
+      faceRef.current?.measureLayout(within, (x, y, width, height) =>
+        onPlace({ x, y: y + shift * scale, width, height })
+      );
+    });
 
     return () => cancelAnimationFrame(frame);
-  }, [shown, withinRef, onPlace, layouts, fontScale, timer?.status, left]);
+  }, [shown, withinRef, onPlace, layouts, fontScale, timer?.status, left, shift, scale]);
 
   return (
     // Text sizes an inline view only as it lays out, so a chip that changes face or text length
