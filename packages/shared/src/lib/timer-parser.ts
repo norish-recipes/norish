@@ -150,10 +150,8 @@ export function parseTimerDurations(text: string, keywords?: TimerKeywords): Tim
     colonMatch = colonPattern.exec(text);
   }
 
-  // Pattern to match "number + unit" (e.g., "15 minuten", "20 minutes")
-  // Keywords should include all forms (singular, plural, abbreviations) directly
-  // The decimal separator may be "." or "," ("1,5 uur"); a comma followed by a space stays a list separator.
-  // A bold or italic marker ends the keyword too, as in "**20 minutes**".
+  // "20 minutes", "1,5 uur" (a comma and a space stay a list separator); a bold or italic marker
+  // ends the keyword too ("**20 minutes**").
   const TIME_PATTERN = new RegExp(
     `(${DECIMAL_NUMBER})\\s*(${timeUnits})(?=$|\\s|[.,!?;:()\\[\\]{}\"'*_${ARABIC_PUNCTUATION}])`,
     "gi"
