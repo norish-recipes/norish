@@ -1,3 +1,163 @@
+diff --git a/ios/RNSBarButtonItem.h b/ios/RNSBarButtonItem.h
+index a26d1254eafd89268f65d968988cf6a3b8c1e457..b30bd347d527573d2bde13b6d3e0039f04cc74b7 100644
+--- a/ios/RNSBarButtonItem.h
++++ b/ios/RNSBarButtonItem.h
+@@ -17,4 +17,7 @@ typedef void (^RNSBarButtonMenuItemAction)(NSString *menuId);
+                    imageLoader:(RCTImageLoader *)imageLoader;
+ #endif // defined(__cplusplus)
+ 
++/// Norish patch: sets the badge from a config's `badge` entry, or clears it when nil.
++- (void)updateBadgeFromConfig:(NSDictionary *)badgeObj;
++
+ @end
+diff --git a/ios/RNSBarButtonItem.mm b/ios/RNSBarButtonItem.mm
+index c435fdd1dab11f39dc78367860e8f568c953ea8c..a6a8c217a0ba7cac8e4f04370bb48d42c98ea8ec 100644
+--- a/ios/RNSBarButtonItem.mm
++++ b/ios/RNSBarButtonItem.mm
+@@ -341,6 +341,19 @@ - (void)setTitleStyleFromConfig:(NSDictionary *)titleStyle
+   [self setTitleTextAttributes:attrs forState:UIControlStateFocused];
+ }
+ 
++- (void)updateBadgeFromConfig:(NSDictionary *)badgeObj
++{
++#if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0)
++  if (@available(iOS 26.0, *)) {
++    if (badgeObj != nil) {
++      [self setBadgeFromConfig:badgeObj];
++    } else {
++      self.badge = nil;
++    }
++  }
++#endif
++}
++
+ #if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0)
+ - (void)setBadgeFromConfig:(NSDictionary *)badgeObj
+ {
+diff --git a/ios/RNSScreenStackHeaderConfig.mm b/ios/RNSScreenStackHeaderConfig.mm
+index 12f2272070030a771ca521140d99a3cfc854bf5f..fb73232c6af021d162827fc7a1b12bf77d8cd80c 100644
+--- a/ios/RNSScreenStackHeaderConfig.mm
++++ b/ios/RNSScreenStackHeaderConfig.mm
+@@ -63,6 +63,9 @@ @implementation RNSScreenStackHeaderConfig {
+   /// Consumed & reset in `mountingTransactionDidMount:withSurfaceTelemetry:`.
+   bool _needsViewControllerUpdateInCurrentTransaction;
+   RCTImageLoader *_imageLoader;
++  /// Norish patch: the items built from each side's configs, keyed by their config without its badge.
++  NSMutableDictionary<NSDictionary *, UIBarButtonItem *> *_leftItemCache;
++  NSMutableDictionary<NSDictionary *, UIBarButtonItem *> *_rightItemCache;
+ }
+ 
+ - (instancetype)initWithFrame:(CGRect)frame
+@@ -676,8 +679,9 @@ + (void)updateViewController:(UIViewController *)vc
+   navitem.leftItemsSupplementBackButton = config.backButtonInCustomView;
+ #endif
+   navitem.titleView = nil;
+-  navitem.leftBarButtonItems = nil;
+-  navitem.rightBarButtonItems = nil;
++  // Norish patch: the items are gathered first and set once, so unchanged items stay in the bar.
++  NSMutableArray<UIBarButtonItem *> *leftItems = [NSMutableArray new];
++  NSMutableArray<UIBarButtonItem *> *rightItems = [NSMutableArray new];
+ 
+ #if !TARGET_OS_TV
+   // We want to set navitem.searchController to nil only if we are sure
+@@ -690,17 +694,11 @@ + (void)updateViewController:(UIViewController *)vc
+     // `- [RNSScreenStackHeaderConfig replaceNavigationBarViewsWithSnapshotOfSubview:]` method.
+     switch (subview.type) {
+       case RNSScreenStackHeaderSubviewTypeLeft: {
+-        NSArray<UIBarButtonItem *> *currentItems = navitem.leftBarButtonItems ?: @[];
+-        NSMutableArray<UIBarButtonItem *> *mutableItems = [currentItems mutableCopy];
+-        [mutableItems addObject:[subview getUIBarButtonItem]];
+-        navitem.leftBarButtonItems = mutableItems;
++        [leftItems addObject:[subview getUIBarButtonItem]];
+         break;
+       }
+       case RNSScreenStackHeaderSubviewTypeRight: {
+-        NSArray<UIBarButtonItem *> *currentItems = navitem.rightBarButtonItems ?: @[];
+-        NSMutableArray<UIBarButtonItem *> *mutableItems = [currentItems mutableCopy];
+-        [mutableItems addObject:[subview getUIBarButtonItem]];
+-        navitem.rightBarButtonItems = mutableItems;
++        [rightItems addObject:[subview getUIBarButtonItem]];
+         break;
+       }
+       case RNSScreenStackHeaderSubviewTypeCenter:
+@@ -765,10 +763,18 @@ + (void)updateViewController:(UIViewController *)vc
+   // This assignment should be done after `navitem.titleView = ...` assignment (iOS 16.0 bug).
+   // See: https://github.com/software-mansion/react-native-screens/issues/1570 (comments)
+   navitem.title = config.title;
+-  navitem.leftBarButtonItems = [config barButtonItemsFromConfigs:config.headerLeftBarButtonItems
+-                                                withCurrentItems:navitem.leftBarButtonItems];
+-  navitem.rightBarButtonItems = [config barButtonItemsFromConfigs:config.headerRightBarButtonItems
+-                                                 withCurrentItems:navitem.rightBarButtonItems];
++  NSArray<UIBarButtonItem *> *left = [config barButtonItemsFromConfigs:config.headerLeftBarButtonItems
++                                                       withCurrentItems:leftItems
++                                                                  right:NO];
++  NSArray<UIBarButtonItem *> *right = [config barButtonItemsFromConfigs:config.headerRightBarButtonItems
++                                                        withCurrentItems:rightItems
++                                                                   right:YES];
++  if (![navitem.leftBarButtonItems isEqualToArray:left]) {
++    navitem.leftBarButtonItems = left;
++  }
++  if (![navitem.rightBarButtonItems isEqualToArray:right]) {
++    navitem.rightBarButtonItems = right;
++  }
+ 
+   // Setting navigation bar visibility is split to mitigate iOS 26 bug with bar button items
+   // (setting nav bar visibility should be done after `navitem.*BarButtonItems`).
+@@ -901,7 +907,17 @@ - (void)applySemanticContentAttributeIfNeededToNavCtrl:(UINavigationController *
+ 
+ - (NSArray<UIBarButtonItem *> *)barButtonItemsFromConfigs:(NSArray<NSDictionary<NSString *, id> *> *)dicts
+                                          withCurrentItems:(NSArray<UIBarButtonItem *> *)currentItems
++                                                    right:(BOOL)right
+ {
++  // Norish patch: an item whose config changed only in its badge is kept and its badge set, so a
++  // ticking badge does not rebuild the bar, which would close an item's open menu.
++  NSMutableDictionary<NSDictionary *, UIBarButtonItem *> *previous = right ? _rightItemCache : _leftItemCache;
++  NSMutableDictionary<NSDictionary *, UIBarButtonItem *> *next = [NSMutableDictionary new];
++  if (right) {
++    _rightItemCache = next;
++  } else {
++    _leftItemCache = next;
++  }
+   if (dicts.count == 0) {
+     return currentItems;
+   }
+@@ -909,6 +925,20 @@ - (void)applySemanticContentAttributeIfNeededToNavCtrl:(UINavigationController *
+   [items addObjectsFromArray:currentItems];
+   for (NSUInteger i = 0; i < dicts.count; i++) {
+     NSDictionary *dict = dicts[i];
++    NSMutableDictionary *key = [dict mutableCopy];
++    [key removeObjectForKey:@"badge"];
++    RNSBarButtonItem *kept = (RNSBarButtonItem *)previous[key];
++    if (kept != nil && next[key] == nil) {
++      [kept updateBadgeFromConfig:dict[@"badge"]];
++      next[key] = kept;
++      NSNumber *index = dict[@"index"];
++      if (index.integerValue < items.count) {
++        [items insertObject:kept atIndex:index.integerValue];
++      } else {
++        [items addObject:kept];
++      }
++      continue;
++    }
+     if (dict[@"buttonId"] || dict[@"menu"]) {
+       RNSBarButtonItem *item = [[RNSBarButtonItem alloc] initWithConfig:dict
+           action:^(NSString *buttonId) {
+@@ -930,6 +960,7 @@ - (void)applySemanticContentAttributeIfNeededToNavCtrl:(UINavigationController *
+             }
+           }
+           imageLoader:_imageLoader];
++      next[key] = item;
+       NSNumber *index = dict[@"index"];
+       if (index.integerValue < items.count) {
+         [items insertObject:item atIndex:index.integerValue];
+@@ -942,6 +973,7 @@ - (void)applySemanticContentAttributeIfNeededToNavCtrl:(UINavigationController *
+                                                                             action:nil];
+       NSNumber *spacingValue = dict[@"spacing"];
+       item.width = [spacingValue doubleValue];
++      next[key] = item;
+       NSNumber *index = dict[@"index"];
+       if (index.integerValue < items.count) {
+         [items insertObject:item atIndex:index.integerValue];
 diff --git a/ios/RNSSearchBar.h b/ios/RNSSearchBar.h
 index 32efddb55b0522aee21df09351c53957680d2abf..6912927cdb24d52bb377c004f06a7b051050f0b2 100644
 --- a/ios/RNSSearchBar.h
