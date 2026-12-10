@@ -1,11 +1,12 @@
 import type { HeaderItem } from "@/lib/header-item";
 import React, { useState } from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import { FiltersButton } from "@/components/filters-button";
 import { Ionicons } from "@/components/icon";
 import { RollingText } from "@/components/rolling-text";
 import { Segmented } from "@/components/segmented";
 import { lightImpact } from "@/lib/haptics";
+import { useWindowLayout } from "@/lib/window-layout";
 import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
@@ -66,8 +67,10 @@ function LibraryFiltersButton() {
   );
 }
 
+const HEADING_CLASS = "text-foreground text-2xl font-semibold";
+
 /** The Library's heading word, rolling to the lens's word the way the lens moved in LIBRARY_TYPE_FILTERS. */
-function LibraryHeading({ type }: { type: LibraryTypeFilter }) {
+function LibraryHeading({ type, steady }: { type: LibraryTypeFilter; steady: boolean }) {
   const intl = useIntl();
   const index = LIBRARY_TYPE_FILTERS.indexOf(type);
   const [shown, setShown] = useState({ index, rising: true });
@@ -76,8 +79,18 @@ function LibraryHeading({ type }: { type: LibraryTypeFilter }) {
 
   return (
     <View testID="library-heading">
+      {/* As wide as the longest word, so the lenses beside it stay under the finger. */}
+      {steady ? (
+        <View aria-hidden className="h-0 opacity-0">
+          {LIBRARY_TYPE_FILTERS.map((word) => (
+            <Text key={word} className={HEADING_CLASS} numberOfLines={1}>
+              {intl.formatMessage({ id: HEADING_KEYS[word] })}
+            </Text>
+          ))}
+        </View>
+      ) : null}
       <RollingText
-        className="text-foreground text-2xl font-semibold"
+        className={HEADING_CLASS}
         growth="end"
         rising={shown.rising}
         value={intl.formatMessage({ id: HEADING_KEYS[type] })}
@@ -86,14 +99,36 @@ function LibraryHeading({ type }: { type: LibraryTypeFilter }) {
   );
 }
 
+/** The All, Recipes and Cookbooks switch. */
+function LibraryLenses() {
+  const intl = useIntl();
+  const type = useLibraryFilters((state) => state.filters.libraryType);
+  const setFilters = useLibraryFilters((state) => state.setFilters);
+
+  return (
+    <Segmented
+      segments={LIBRARY_TYPE_FILTERS.map((value) => ({
+        value,
+        label: intl.formatMessage({ id: `recipes.dashboard.libraryType.${value}` }),
+        testID: `library-lens-${value}`,
+      }))}
+      testID="library-lenses"
+      value={type}
+      onChange={(next) => {
+        if (next !== type) lightImpact();
+        setFilters({ libraryType: next });
+      }}
+    />
+  );
+}
+
 /**
- * The Library's heading and its grid or list toggle, the lenses and the Filters button. `scoped`,
- * for a cookbook's page, keeps only the toggle and Filters, at the page's right.
+ * The Library's heading, lenses and grid or list toggle, on one row unfolded. `scoped`, for a
+ * cookbook's page, keeps only the toggle and Filters, at the page's right.
  */
 export function LibraryHeader({ scoped = false }: { scoped?: boolean }) {
-  const intl = useIntl();
-  const filters = useLibraryFilters((state) => state.filters);
-  const setFilters = useLibraryFilters((state) => state.setFilters);
+  const type = useLibraryFilters((state) => state.filters.libraryType);
+  const { unfolded } = useWindowLayout();
 
   if (scoped) {
     return (
@@ -104,26 +139,28 @@ export function LibraryHeader({ scoped = false }: { scoped?: boolean }) {
     );
   }
 
+  if (unfolded) {
+    return (
+      <View className="flex-row items-center gap-5 px-5 pt-7 pb-4">
+        <LibraryHeading steady type={type} />
+        <View className="w-[306px]">
+          <LibraryLenses />
+        </View>
+        <View className="ml-auto">
+          <ViewToggle />
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View className="gap-3.5 pt-7 pb-4">
       <View className="flex-row items-center justify-between px-5">
-        <LibraryHeading type={filters.libraryType} />
+        <LibraryHeading steady={false} type={type} />
         <ViewToggle />
       </View>
       <View className="px-5">
-        <Segmented
-          segments={LIBRARY_TYPE_FILTERS.map((type) => ({
-            value: type,
-            label: intl.formatMessage({ id: `recipes.dashboard.libraryType.${type}` }),
-            testID: `library-lens-${type}`,
-          }))}
-          testID="library-lenses"
-          value={filters.libraryType}
-          onChange={(type) => {
-            if (type !== filters.libraryType) lightImpact();
-            setFilters({ libraryType: type });
-          }}
-        />
+        <LibraryLenses />
       </View>
     </View>
   );

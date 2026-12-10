@@ -18,6 +18,7 @@ import { useHomeIndicator } from "@/lib/home-indicator";
 import { closeOpenRow } from "@/lib/open-row";
 import { useTabBarMinimised } from "@/lib/tab-accessory-placement";
 import { tabListBottomInset } from "@/lib/tab-bar-placement";
+import { useWindowLayout } from "@/lib/window-layout";
 import { FlashList } from "@shopify/flash-list";
 import { useIsFocused } from "expo-router";
 
@@ -28,9 +29,17 @@ import { LOAD_MORE_FOOTER_HEIGHT, loadMoreFooterBox } from "../utils/load-more-f
 /** The height of the page-coloured fade over a list's end: one height, or one at rest and one once scrolled. */
 export type FadeHeight = number | { rest: number; scrolled: number };
 
-// The grid's outer edge and the gap between its two columns.
+// The cards' outer edge and the gap between columns.
 const GRID_EDGE = 20;
 const GRID_GAP = 12;
+
+/** A cell's side padding; the list's cells are equally wide, so the edges and gaps are shared out. */
+function cellPadding(column: number, columns: number) {
+  const each = (2 * GRID_EDGE + (columns - 1) * GRID_GAP) / columns;
+  const paddingLeft = GRID_EDGE + column * (GRID_GAP - each);
+
+  return { paddingLeft, paddingRight: each - paddingLeft };
+}
 
 type ScrollRefs = { animated: AnimatedRef<Animated.ScrollView>; marked: boolean };
 const ScrollRefsContext = createContext<ScrollRefs | null>(null);
@@ -103,10 +112,12 @@ export function CardList<Row>({
           : fadeHeight.rest,
   }));
   const listRef = useRef<FlashListRef<Row>>(null);
-  // The view switches a commit after FlashList drops its layouts, which it would otherwise carry
-  // from grid to list, leaving gaps once a card was deleted.
-  const [shown, setShown] = useState(variant);
-  const isGrid = shown === "grid";
+  const { unfolded, endBleed } = useWindowLayout();
+  const columns = (variant === "grid" ? 2 : 1) * (unfolded ? 2 : 1);
+  // The view and its columns switch a commit after FlashList drops its layouts, which it would
+  // otherwise carry from grid to list, leaving gaps once a card was deleted.
+  const [shown, setShown] = useState({ variant, columns });
+  const isGrid = shown.variant === "grid";
   const focused = useIsFocused();
   const [shownQuery, setShownQuery] = useState(query);
 
@@ -117,10 +128,10 @@ export function CardList<Row>({
   );
 
   useLayoutEffect(() => {
-    if (shown === variant) return;
+    if (shown.variant === variant && shown.columns === columns) return;
     listRef.current?.clearLayoutCacheOnUpdate();
-    setShown(variant);
-  }, [shown, variant]);
+    setShown({ variant, columns });
+  }, [shown, variant, columns]);
 
   // A new query lands at rest, a no-op when the list is there already. The automatic inset rests
   // above 0, which a scroll reaches only with scrollToOverflowEnabled.
@@ -165,29 +176,22 @@ export function CardList<Row>({
           keyExtractor={rowKey}
           // Its default keeps the old first card in place, so a new query lands part-way down.
           maintainVisibleContentPosition={{ disabled: true }}
-          numColumns={isGrid ? 2 : 1}
+          numColumns={shown.columns}
           renderItem={({ item, index }) => (
-            // Keyed by the view, so a toggle mounts fresh cards: a native card kept across it could
-            // keep the other view's width, as a list-wide card overlapping its grid neighbour.
+            // Keyed by the layout, so a toggle or a fold mounts fresh cards: a native card kept across
+            // it could keep the other width, as a list-wide card overlapping its grid neighbour.
             <View
-              key={shown}
-              className={isGrid ? "flex-1 flex-row pb-3" : "px-5 pb-3"}
-              style={
-                isGrid
-                  ? {
-                      paddingLeft: index % 2 === 0 ? GRID_EDGE : GRID_GAP / 2,
-                      paddingRight: index % 2 === 0 ? GRID_GAP / 2 : GRID_EDGE,
-                    }
-                  : undefined
-              }
+              key={`${shown.variant}:${shown.columns}`}
+              className={isGrid ? "flex-1 flex-row pb-3" : "pb-3"}
+              style={cellPadding(index % shown.columns, shown.columns)}
             >
-              {renderCard(item, shown)}
+              {renderCard(item, shown.variant)}
             </View>
           )}
           renderScrollComponent={TabScrollView}
           scrollEventThrottle={16}
           scrollToOverflowEnabled
-          style={{ flex: 1 }}
+          style={{ flex: 1, marginRight: -endBleed }}
           testID={testID}
           onEndReached={onEndReached}
           onEndReachedThreshold={0.6}

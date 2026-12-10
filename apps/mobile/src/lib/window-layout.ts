@@ -11,6 +11,8 @@ export function windowLayout(width: number, height: number, sideBar: number) {
     sideBar,
     unfolded,
     fold: width / 2,
+    /** How far a page with 20 pt sides reaches right, so unfolded it ends at the side bar. */
+    endBleed: unfolded ? 20 : 0,
     /** What a sheet keeps clear: unfolded it floats centred, short of the side bar. */
     sheetSideBar: unfolded ? 0 : sideBar,
     /** Too short for cook mode's full peek slots: the Duo closed or unfolded sideways. */

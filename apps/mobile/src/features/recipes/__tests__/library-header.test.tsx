@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 
 const setView = vi.hoisted(() => vi.fn());
 
-vi.mock("react-native", () => ({ View: () => null }));
+vi.mock("react-native", () => ({ Text: () => null, View: () => null }));
+vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ unfolded: false }) }));
 vi.mock("@/components/glass", () => ({ GlassIconButton: () => null }));
 vi.mock("@/components/rolling-text", () => ({ RollingText: () => null }));
 vi.mock("@/lib/haptics", () => ({ lightImpact: () => {} }));

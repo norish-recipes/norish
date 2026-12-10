@@ -1,0 +1,50 @@
+# The Recipes page on the closed iPhone Duo: Today, then the library's heading, view toggle and
+# lenses, the cards in grid and list, and Filters and Add recipe. Unfolded, Maestro's taps miss.
+appId: dev.norish.app
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      RECIPES: '[{"name": "Alpha Soup", "key": "alpha"}, {"name": "Berry Tart", "key": "berry"}]'
+- extendedWaitUntil:
+    visible:
+      id: recipe-card-${output.alpha}
+    timeout: 20000
+- assertVisible:
+    id: today-section
+- assertVisible:
+    id: library-heading
+- assertVisible: Filters
+- assertVisible:
+    id: add-recipe
+# Both views show both cards.
+- tapOn:
+    id: library-view-list
+- assertVisible:
+    id: recipe-card-${output.alpha}
+- tapOn:
+    id: library-view-grid
+- assertVisible:
+    id: recipe-card-${output.berry}
+# The lenses switch what the library lists.
+- tapOn:
+    id: library-lens-cookbooks
+- assertVisible:
+    id: library-cookbooks-empty
+- tapOn:
+    id: library-lens-recipes
+- assertVisible:
+    id: recipe-card-${output.alpha}
+- tapOn:
+    id: library-lens-all
+- assertVisible:
+    id: recipe-card-${output.berry}
+# A lens switch lands at the list's rest: Today stays below the bar, where it can be seen.
+- assertVisible:
+    id: today-date
+# Scrolled down, the cards stay and Add recipe is still beside Search.
+- scroll
+- assertVisible:
+    id: recipe-card-${output.alpha}
+- assertVisible:
+    id: add-recipe

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import React from "react";
 import { TabRootHeader } from "@/components/tab-root-header";
 import { useTabScroll } from "@/lib/use-tab-scroll";
+import { useWindowLayout } from "@/lib/window-layout";
 
 import type { LibraryGridItem } from "@norish/shared-react/recipes";
 import {
@@ -36,6 +37,8 @@ export function LibraryList({
   const filters = useLibraryFilters((state) => state.filters);
   const filtersItem = useFiltersItem();
   const scroll = useTabScroll();
+  // The tall rest fade would wash out the one row of cards the Duo shows unfolded.
+  const { unfolded } = useWindowLayout();
   const { pendingRecipes, pendingRecipeIds } = usePendingRecipesQuery();
   const { items, isLoading, isFetchingNextPage, loadMore } = useLibraryList();
   const rows = libraryGridItems(items, pendingRecipeIds, filters.libraryType);
@@ -70,7 +73,7 @@ export function LibraryList({
   return (
     <LibraryCards
       empty={filters.libraryType === "cookbooks" ? <CookbooksEmpty /> : <LibraryEmpty />}
-      fadeHeight={LIST_FADE_HEIGHT}
+      fadeHeight={unfolded ? LIST_FADE_HEIGHT.scrolled : LIST_FADE_HEIGHT}
       header={
         <>
           <TabRootHeader items={[filtersItem]} offset={scroll.offset} title={title} />

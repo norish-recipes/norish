@@ -12,6 +12,11 @@ const renders = vi.hoisted(() => [] as string[]);
 // Each programmatic scroll's offset.
 const scrolls = vi.hoisted(() => [] as number[]);
 
+const duo = vi.hoisted(() => ({ unfolded: false }));
+
+vi.mock("@/lib/window-layout", () => ({
+  useWindowLayout: () => ({ unfolded: duo.unfolded, endBleed: 0 }),
+}));
 vi.mock("@/lib/home-indicator", () => ({ useHomeIndicator: () => 0 }));
 vi.mock("react-native", () => ({ View: ({ children }: { children?: ReactNode }) => children }));
 vi.mock("expo-router", () => ({ useIsFocused: () => true }));
@@ -97,6 +102,19 @@ describe("CardList", () => {
     renders.length = 0;
     drawn.cards.length = 0;
     scrolls.length = 0;
+    duo.unfolded = false;
+  });
+
+  it("draws twice the columns unfolded, a grid of 4 and a list of 2, and follows a fold", () => {
+    const { rerender } = render(list("grid"));
+
+    duo.unfolded = true;
+    rerender(list("grid"));
+    rerender(list("list"));
+    duo.unfolded = false;
+    rerender(list("list"));
+
+    expect(renders).toEqual(["2", "clear", "4", "clear", "2", "clear", "1"]);
   });
 
   it("lands a new query at the automatic inset's rest, and leaves the list be otherwise", () => {
