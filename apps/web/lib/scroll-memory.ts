@@ -59,25 +59,25 @@ export function scrollOnArrival(pathname: string): (() => void) | undefined {
   return scrollWhenReachable(target.top);
 }
 
-// A page can arrive as its loading.tsx skeleton, too short to scroll that far, so this retries as
-// the page grows until it gets there or the reader scrolls themselves.
+// A page can arrive as its loading.tsx skeleton, whose heights are not the page's: it scrolls down
+// to the place whenever the page grows, with anchoring off, until the reader scrolls themselves.
 function scrollWhenReachable(top: number) {
-  const reached = () => {
-    scrollTo(0, top);
-
-    return scrollY >= top - 1;
+  const root = document.documentElement;
+  const reach = () => {
+    if (scrollY < top - 1) scrollTo(0, top);
   };
 
-  if (reached()) return;
+  scrollTo(0, top);
+  if (top === 0) return;
 
-  const observer = new ResizeObserver(() => {
-    if (reached()) stop();
-  });
+  const observer = new ResizeObserver(reach);
   const stop = () => {
     observer.disconnect();
+    root.style.overflowAnchor = "";
     for (const type of READER_INPUT) removeEventListener(type, stop);
   };
 
+  root.style.overflowAnchor = "none";
   observer.observe(document.body);
   for (const type of READER_INPUT) addEventListener(type, stop, { passive: true });
 

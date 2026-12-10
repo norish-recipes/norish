@@ -348,7 +348,7 @@ test("a back link returns a recipe to where it was scrolled, also when the recip
     await expect(page).toHaveURL(/\/cookbooks\//);
     await expect.poll(scrollY).toBe(0);
 
-    // A slow recipe arrives as its loading.tsx skeleton first, too short to scroll back into.
+    // A slow recipe arrives as its loading.tsx skeleton first, whose heights are not the page's.
     await page.route(
       (url) => url.pathname === `/recipes/${id}` && url.searchParams.has("_rsc"),
       async (route) => {
