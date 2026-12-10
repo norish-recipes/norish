@@ -1,6 +1,6 @@
 import type { HeaderItem } from "@/lib/header-item";
 import type { TabScroll } from "@/lib/use-tab-scroll";
-import React from "react";
+import React, { useEffect } from "react";
 import { View } from "react-native";
 import { TabRootHeader } from "@/components/tab-root-header";
 import { useConfirm } from "@/hooks/use-confirm";
@@ -98,7 +98,10 @@ export function GroceryListSection({
   const stands = loading || placesAll(placement, listed);
   const placed = stands ? placement : placementOf(listed);
 
-  if (!stands) setPlacement(placed);
+  // The page keeps the new placement once it is drawn.
+  useEffect(() => {
+    if (placed !== placement) setPlacement(placed);
+  }, [placed, placement, setPlacement]);
   const rows = unfolded ? inColumns(listed, placed) : listed;
   // Planned against the list as it is when the row lands, and written as web writes a drop.
   const drop = (landed: GroceryDrop) => {
