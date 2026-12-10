@@ -18,7 +18,6 @@ export function windowLayout(width: number, height: number, sideBar: number) {
   // Unfolded, pages split 20-455 and 495-867.
   const columns = {
     left: { left: PAGE_MARGIN, width: width / 2 - FOLD_GUTTER / 2 - PAGE_MARGIN },
-    gutter: FOLD_GUTTER,
     right: { left: rightColumn, width: width - sideBar - rightColumn },
   };
 

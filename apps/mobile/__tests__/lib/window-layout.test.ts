@@ -65,7 +65,6 @@ describe("fold columns", () => {
   it("splits an unfolded page 20-455 and 495-867, the gutter on the fold", () => {
     expect(windowLayout(951, 669, 84).columns).toEqual({
       left: { left: 20, width: 435.5 },
-      gutter: 40,
       right: { left: 495.5, width: 371.5 },
     });
   });
