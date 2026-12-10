@@ -12,13 +12,7 @@ import { StepPhotos, StepText } from "./steps-section";
 const STEP_TEXT = "text-foreground text-[28px] leading-[44px] font-medium tracking-[-0.3px]";
 
 /** A step's Step Ingredients as the page lists them, at cook mode's size. */
-function CookStepIngredients({
-  step,
-  onOpened,
-}: {
-  step: ResolvedCookingModeStep;
-  onOpened?: () => void;
-}) {
+function CookStepIngredients({ step }: { step: ResolvedCookingModeStep }) {
   const recipe = useLoadedPageRecipe();
   const lines = usePageIngredients();
 
@@ -28,19 +22,12 @@ function CookStepIngredients({
       lines={lines}
       refs={step.stepIngredients}
       systemUsed={recipe.systemUsed ?? "metric"}
-      onOpened={onOpened}
     />
   );
 }
 
 /** A cook mode step at full size: heading, text, Step Ingredients and photos. */
-export function StepBody({
-  step,
-  onIngredientsOpened,
-}: {
-  step: ResolvedCookingModeStep;
-  onIngredientsOpened?: () => void;
-}) {
+export function StepBody({ step }: { step: ResolvedCookingModeStep }) {
   const intl = useIntl();
 
   return (
@@ -54,7 +41,7 @@ export function StepBody({
         stepIndex={step.stepNumber - 1}
         text={step.text}
       />
-      <CookStepIngredients step={step} onOpened={onIngredientsOpened} />
+      <CookStepIngredients step={step} />
       {step.images.length > 0 ? (
         <StepPhotos
           images={step.images}

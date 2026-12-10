@@ -34,29 +34,45 @@ export function clampToReach(position: number, reach: StepReach) {
   return clamp(position, reach.first, reach.last);
 }
 
-/** Whether a touch at `y` lands on the current step rather than a peek slot. */
-export function onStep(y: number, column: number) {
+/** How far the current step sits in from the column's ends: the peek slots while it fits
+ * between them, less as it grows, none once it is taller than the column and scrolls. */
+export function stepInset(column: number, stepHeight: number) {
   "worklet";
 
-  return y > PEEK_SLOT && y < column - PEEK_SLOT;
+  return clamp((column - stepHeight) / 2, 0, PEEK_SLOT);
+}
+
+/** Whether a touch at `y` lands on the current step rather than a peek slot. */
+export function onStep(y: number, column: number, inset: number) {
+  "worklet";
+
+  return y > inset && y < column - inset;
 }
 
 /** A step `offset` steps from the column's position: 0 centred full size, ±1 a peek. The full
  * step is gone by `HANDOVER` before its peek fades in, so a slot never shows its text twice. */
-export function slotPose(offset: number, column: number, peekHeight: number): SlotPose {
+export function slotPose(
+  offset: number,
+  column: number,
+  peekHeight: number,
+  inset: number
+): SlotPose {
   "worklet";
 
   const away = clamp(Math.abs(offset), 0, 1);
   const beyond = clamp(Math.abs(offset) - 1, 0, 1);
-  // A resting peek's inner edge sits on its slot's inner edge.
-  const peekCentre = column / 2 - PEEK_SLOT + (PEEK_SCALE * peekHeight) / 2;
+  // A resting peek's inner edge sits on the current step's edge; it fades as its slot narrows.
+  const peekCentre = column / 2 - inset + (PEEK_SCALE * peekHeight) / 2;
 
   return {
     y: Math.sign(offset) * (away * peekCentre + beyond * PEEK_SLOT),
     scale: 1 - away * (1 - PEEK_SCALE),
     // Eased out, so mid-page the full step is as visible as a linear fade over the whole page.
     fullOpacity: 1 - clamp(away / HANDOVER, 0, 1) ** 2,
-    peekOpacity: PEEK_OPACITY * (clamp((away - HANDOVER) / (1 - HANDOVER), 0, 1) - beyond),
+    peekOpacity:
+      PEEK_OPACITY *
+      (inset / PEEK_SLOT) *
+      (clamp((away - HANDOVER) / (1 - HANDOVER), 0, 1) - beyond),
   };
 }
 

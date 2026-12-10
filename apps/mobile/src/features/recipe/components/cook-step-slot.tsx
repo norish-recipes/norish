@@ -9,12 +9,13 @@ import Animated, {
   useScrollOffset,
   useSharedValue,
 } from "react-native-reanimated";
+import { timedTo } from "@/lib/motion/timed";
 import { useIntl } from "react-intl";
 
 import type { ResolvedCookingModeStep } from "@norish/shared-react/recipes";
 
 import type { StepPager } from "../hooks/use-step-pager";
-import { PEEK_MAX_HEIGHT, PEEK_SLOT, slotPose } from "../utils/cook-pager";
+import { PEEK_MAX_HEIGHT, slotPose, stepInset } from "../utils/cook-pager";
 import { PeekBody, StepBody } from "./cook-step-body";
 
 /** One step, posed by its distance from the pager's position: full in the middle or as its
@@ -39,13 +40,15 @@ export function StepSlot({
   const peekHeight = useSharedValue(0);
   const viewport = useSharedValue(0);
   const content = useSharedValue(0);
+  const stepHeight = useSharedValue(0);
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrollAt = useScrollOffset(scrollRef);
   // The step's scroll and the column's pan run together; the pan pages only from a scroll edge.
   const scroll = useNativeGesture({ simultaneousWith: pager.pan });
   const pose = useDerivedValue(() =>
-    slotPose(index - pager.position.get(), pager.height.get(), peekHeight.get())
+    slotPose(index - pager.position.get(), pager.height.get(), peekHeight.get(), pager.inset.get())
   );
+  const clipStyle = useAnimatedStyle(() => ({ top: pager.inset.get(), bottom: pager.inset.get() }));
   const fullStyle = useAnimatedStyle(() => {
     const { y, scale, fullOpacity } = pose.get();
 
@@ -69,15 +72,20 @@ export function StepSlot({
     [isCurrent]
   );
 
+  // The current step is drawn whole: the peeks give way as it grows and come back as it shrinks.
+  useAnimatedReaction(
+    () => (isCurrent && stepHeight.get() ? stepInset(pager.height.get(), stepHeight.get()) : null),
+    (inset, previous) => {
+      if (inset !== null && inset !== previous) pager.inset.set(timedTo(inset, 200));
+    },
+    [isCurrent]
+  );
+
   return (
     <View className="absolute inset-0" style={{ pointerEvents: "box-none" }}>
-      <View
+      <Animated.View
         className="absolute inset-x-0 overflow-hidden"
-        style={{
-          top: PEEK_SLOT,
-          bottom: PEEK_SLOT,
-          pointerEvents: isCurrent ? "box-none" : "none",
-        }}
+        style={[{ pointerEvents: isCurrent ? "box-none" : "none" }, clipStyle]}
       >
         <Animated.View
           accessibilityElementsHidden={!isCurrent}
@@ -96,15 +104,14 @@ export function StepSlot({
               onContentSizeChange={(_, height) => content.set(height)}
               onLayout={(event) => viewport.set(event.nativeEvent.layout.height)}
             >
-              {/* The slot is fixed: the lines a step opens scroll into view, its text up if need be. */}
-              <StepBody
-                step={step}
-                onIngredientsOpened={() => scrollRef.current?.scrollToEnd({ animated: true })}
-              />
+              {/* Its own height, which the grown content container would hide. */}
+              <View onLayout={(event) => stepHeight.set(event.nativeEvent.layout.height)}>
+                <StepBody step={step} />
+              </View>
             </Animated.ScrollView>
           </GestureDetector>
         </Animated.View>
-      </View>
+      </Animated.View>
       <Animated.View
         accessibilityElementsHidden={!isPeek}
         className="absolute inset-x-0 top-0"

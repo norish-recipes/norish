@@ -10,6 +10,7 @@ import {
   clampToReach,
   DRAG_DISTANCE,
   onStep,
+  PEEK_SLOT,
   settleTarget,
   springStart,
   stepReach,
@@ -21,6 +22,8 @@ export type StepPager = {
   height: SharedValue<number>;
   scrollAt: SharedValue<number>;
   scrollMax: SharedValue<number>;
+  /** How far the current step sits in from the column's ends; see `stepInset`. */
+  inset: SharedValue<number>;
   pan: PanGesture;
 };
 
@@ -43,6 +46,7 @@ export function useStepPager({
   const height = useSharedValue(0);
   const scrollAt = useSharedValue(0);
   const scrollMax = useSharedValue(0);
+  const inset = useSharedValue(PEEK_SLOT);
   const dragStart = useSharedValue(0);
   // Where the drag has taken the column; `position` follows it unless `reduceMotion`.
   const dragged = useSharedValue(0);
@@ -71,7 +75,7 @@ export function useStepPager({
       dragged.set(position.get());
       const startY = event.y - event.translationY;
 
-      pagingFrom.set(onStep(startY, height.get()) ? null : event.translationY);
+      pagingFrom.set(onStep(startY, height.get(), inset.get()) ? null : event.translationY);
     },
     onUpdate: (event) => {
       "worklet";
@@ -102,5 +106,5 @@ export function useStepPager({
     },
   });
 
-  return { position, height, scrollAt, scrollMax, pan };
+  return { position, height, scrollAt, scrollMax, inset, pan };
 }
