@@ -73,5 +73,6 @@ export function usePageSectionContent(): Record<RecipeSection, boolean> {
     nutrition: hasNutrition(recipe, workedOut, enrichment.isBusy("nutrition-estimation")),
     provenance: hasProvenance(recipe, enrichment.isBusy("recipe-provenance")),
     cookbooks: canUse && cookbooks.length > 0,
+    rating: canUse,
   };
 }

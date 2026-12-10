@@ -1,7 +1,6 @@
 "use client";
 
 import { ActionButton } from "@/components/shared/action-button";
-import { RatingRow } from "@/features/recipes/components/read-only/rating-row";
 import {
   IngredientControls,
   IngredientsCard,
@@ -15,7 +14,6 @@ import { useTranslations } from "next-intl";
 import type { RecipeSection, RecipeTab } from "@norish/shared-react/recipes";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
 import { useHiddenItemVisibility } from "@norish/shared-react/reader";
-import StarRating from "@norish/ui/star-rating";
 
 // Pieces both recipe skeletons draw. Controls are real but inert: nothing behind them has loaded.
 
@@ -23,7 +21,6 @@ import StarRating from "@norish/ui/star-rating";
 export type RecipeSkeletonParts = {
   tabs: RecipeTab[];
   showFavorites: boolean;
-  showRating: boolean;
   /** The app's own page: its back link, actions, cook and add-to-groceries buttons. */
   inApp: boolean;
 };
@@ -33,15 +30,6 @@ function OptionsPlaceholder() {
     <span className="bg-surface-secondary text-muted flex size-8 items-center justify-center rounded-xl">
       <AdjustmentsHorizontalIcon className="size-4" />
     </span>
-  );
-}
-
-/** The rating row under the title, its stars still loading. */
-export function RatingRowSkeleton({ kind }: { kind: DeviceKind }) {
-  return (
-    <RatingRow data-skeleton-part="rating" kind={kind}>
-      <StarRating isLoading value={null} onChange={() => {}} />
-    </RatingRow>
   );
 }
 
@@ -153,6 +141,7 @@ export function SkeletonSection({
     case "provenance":
     case "source":
     case "cookbooks":
+    case "rating":
       return null;
   }
 }

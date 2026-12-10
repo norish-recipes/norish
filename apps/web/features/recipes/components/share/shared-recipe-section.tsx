@@ -40,6 +40,7 @@ export function SharedRecipeSection({ name, kind }: { name: RecipeSectionName; k
       return <SharedSourceCard />;
     case "cookbooks":
     case "provenance":
+    case "rating":
       return null;
   }
 }

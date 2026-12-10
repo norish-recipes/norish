@@ -1,5 +1,5 @@
-# The recipe page's tabs: it opens on Ingredients, rates from the header, marks a step done, which
-# outlives a switch, and keeps Notes under Info.
+# The recipe page's tabs: it opens on Ingredients with no rating in the header, marks a step done,
+# which outlives a switch, and keeps Notes and the rating card under Info.
 appId: dev.norish.app
 ---
 - runFlow:
@@ -20,18 +20,8 @@ appId: dev.norish.app
     id: recipe-ingredient-0
 - assertNotVisible:
     id: recipe-step-1
-- tapOn:
+- assertNotVisible:
     id: recipe-rate-4
-# iOS reads a radio's state as its value, not as `checked`.
-- assertVisible:
-    id: recipe-rate-4
-    text: .*checked.*
-# The average and count are written beside the reader's stars.
-- extendedWaitUntil:
-    visible:
-      id: recipe-rating-summary
-      text: 4 · 1 rating
-    timeout: 20000
 - tapOn:
     id: recipe-tab-steps
 - assertNotVisible:
@@ -52,6 +42,22 @@ appId: dev.norish.app
 - assertVisible: Freezes well.
 - assertNotVisible:
     id: recipe-step-1-toggle
+# Info's last card rates.
+- scrollUntilVisible:
+    element:
+      id: recipe-rate-4
+- tapOn:
+    id: recipe-rate-4
+# iOS reads a radio's state as its value, not as `checked`.
+- assertVisible:
+    id: recipe-rate-4
+    text: .*checked.*
+# The average and count are written beside the reader's stars.
+- extendedWaitUntil:
+    visible:
+      id: recipe-rating-summary
+      text: 4 · 1 rating
+    timeout: 20000
 # The done step is still done after the switch.
 - scrollUntilVisible:
     element:

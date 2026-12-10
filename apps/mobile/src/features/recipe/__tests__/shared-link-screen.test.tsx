@@ -55,7 +55,6 @@ vi.mock("@/components/segmented", () => ({
       />
     )),
 }));
-vi.mock("../components/rating-row", () => ({ RatingRow: () => null }));
 vi.mock("heroui-native", () => ({ Skeleton: () => null, useThemeColor: (n: string[]) => n }));
 vi.mock("expo-router", () => ({
   Stack: { Screen: () => null },
@@ -145,7 +144,7 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => {
   return {
     usePickedTab,
     useRecipeTabs,
-    // Everything has something to show, cookbooks too: leaving them out is the link's doing.
+    // All has something to show, cookbooks and rating too: leaving them out is the link's doing.
     usePageSectionContent: () => ({
       ingredients: true,
       steps: true,
@@ -154,6 +153,7 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => {
       provenance: true,
       source: true,
       cookbooks: true,
+      rating: true,
     }),
     formatServings,
     recipeCardFacts,

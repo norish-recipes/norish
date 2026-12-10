@@ -24,6 +24,7 @@ import IngredientsOptionsMenu from "./ingredients-options-menu";
 import NotesCard from "./notes-card";
 import NutritionCard from "./nutrition-card";
 import ProvenanceCard from "./provenance-card";
+import RatingCard from "./rating-card";
 import ServingsControl from "./servings-control";
 import StepsList from "./steps-list";
 import SystemConvertMenu from "./system-convert-menu";
@@ -51,6 +52,8 @@ export function RecipeSection({ name, kind }: { name: RecipeSectionName; kind: D
       return <ProvenanceCard />;
     case "source":
       return <PageSourceCard />;
+    case "rating":
+      return <PageRatingCard />;
   }
 }
 
@@ -95,6 +98,12 @@ function PageCookbooksCard() {
   const { canUse } = useRights().of(useLoadedPageRecipe());
 
   return canUse ? <CookbooksCard /> : null;
+}
+
+function PageRatingCard() {
+  const { canUse } = useRights().of(useLoadedPageRecipe());
+
+  return canUse ? <RatingCard /> : null;
 }
 
 function PageSourceCard() {

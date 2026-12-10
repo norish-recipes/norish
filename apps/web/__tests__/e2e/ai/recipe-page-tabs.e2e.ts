@@ -257,9 +257,11 @@ test("a shared link takes the tabs, without a rating or cookbooks", async ({ bro
   }
 });
 
-test("the rating under the title rates", async ({ page }) => {
+test("the rating card in Info rates, and nothing of it stays in the header", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await page.goto(`/recipes/${recipeId}`);
+  await expect(page.locator("header").getByRole("button", { name: /^Rate / })).toHaveCount(0);
+  await tab(page, "Info").click();
 
   const rating = ratingOf(page).filter({ visible: true });
   const star = rating.getByRole("button", { name: "Rate 4 out of 5" });
@@ -271,6 +273,7 @@ test("the rating under the title rates", async ({ page }) => {
   await expect(summary).toHaveText("4 · 1 rating");
 
   await page.reload();
+  await tab(page, "Info").click();
   await expect(summary).toHaveText("4 · 1 rating");
 });
 

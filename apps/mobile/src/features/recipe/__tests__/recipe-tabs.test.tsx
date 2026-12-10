@@ -86,6 +86,7 @@ const ALL = {
   provenance: true,
   source: true,
   cookbooks: true,
+  rating: true,
 };
 const onSwitch = vi.fn();
 const draw = (shared = false) => render(<RecipeTabs shared={shared} onSwitch={onSwitch} />);
@@ -122,7 +123,14 @@ describe("RecipeTabs", () => {
     expect([panel("steps"), panel("info")]).toEqual([[], []]);
 
     fireEvent.click(screen.getByTestId("recipe-tab-info"));
-    expect(panel("info")).toEqual(["notes", "nutrition", "provenance", "source", "cookbooks"]);
+    expect(panel("info")).toEqual([
+      "notes",
+      "nutrition",
+      "provenance",
+      "source",
+      "cookbooks",
+      "rating",
+    ]);
     expect(panel("steps")).toEqual([]);
 
     fireEvent.click(screen.getByText("notes"));
@@ -172,7 +180,7 @@ describe("RecipeTabs", () => {
     expect(shown("ingredients")).toBe(true);
   });
 
-  it("leaves out Hidden Items, and cookbooks on a Share Link", () => {
+  it("leaves out Hidden Items, and cookbooks and the rating on a Share Link", () => {
     held.hidden = ["nutrition", "notes"];
     draw(true);
     fireEvent.click(screen.getByTestId("recipe-tab-info"));

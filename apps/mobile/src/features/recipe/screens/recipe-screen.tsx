@@ -26,7 +26,6 @@ import {
 } from "@norish/shared-react/recipes";
 
 import { PrefetchIngredientIcons } from "../components/ingredient-icon-prefetch";
-import { RatingRow } from "../components/rating-row";
 import { RecipeHeader } from "../components/recipe-header";
 import { HERO_HEIGHT, RecipeHero } from "../components/recipe-hero";
 import { RecipeNotFound } from "../components/recipe-not-found";
@@ -130,10 +129,7 @@ export function RecipePage({
             style={{ paddingBottom: tabListBottomInset(homeIndicator) }}
           >
             {heading}
-            <RecipeHeader
-              rating={!shared && canUse && visibility.showRatings ? <RatingRow /> : null}
-              recipe={recipe}
-            />
+            <RecipeHeader recipe={recipe} />
             <View className="gap-4 px-5">
               <RecipeTabs shared={shared} onSwitch={scrollBack} />
             </View>

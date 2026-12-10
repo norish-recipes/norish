@@ -86,7 +86,7 @@ describe("RecipePageDesktop", () => {
 
     expect(columnsOf(container, drawn)).toEqual([
       ["ingredients"],
-      ["steps", "notes", "nutrition", "provenance", "source", "cookbooks"],
+      ["steps", "notes", "nutrition", "provenance", "source", "cookbooks", "rating"],
     ]);
   });
 
