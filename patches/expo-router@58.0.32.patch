@@ -1,5 +1,5 @@
 diff --git a/ios/Toolbar/RouterToolbarItemView.swift b/ios/Toolbar/RouterToolbarItemView.swift
-index b54fc86db46e567809cb70994dcb3f44f6b87333..0382efb7d415a55d2d779dd9ced2615d09a87a47 100644
+index b54fc86db46e567809cb70994dcb3f44f6b87333..dee03147f7dafb2c27a3597cc809319062821c30 100644
 --- a/ios/Toolbar/RouterToolbarItemView.swift
 +++ b/ios/Toolbar/RouterToolbarItemView.swift
 @@ -37,6 +37,7 @@ class RouterToolbarItemView: RouterViewWithLogger {
@@ -10,18 +10,19 @@ index b54fc86db46e567809cb70994dcb3f44f6b87333..0382efb7d415a55d2d779dd9ced2615d
  
    let onSelected = EventDispatcher()
  
-@@ -212,13 +213,37 @@ class RouterToolbarItemView: RouterViewWithLogger {
+@@ -212,13 +213,42 @@ class RouterToolbarItemView: RouterViewWithLogger {
        )
        return
      }
 -    customView = childComponentView
 +    // UIKit keeps laying out a custom view after the item drops it, so it gets a holder, not the
-+    // React Native view, which is recycled; the holder takes the size React gives the child.
++    // React Native view, which is recycled; UIKit sizes the holder by the size React gives the child.
 +    let holder = ToolbarItemHolder(frame: CGRect(origin: .zero, size: childComponentView.bounds.size))
 +    holder.addSubview(childComponentView)
 +    holder.setNeedsLayout()
 +    let follow = { [weak holder] (layer: CALayer) in
 +      holder?.frame.size = layer.bounds.size
++      holder?.invalidateIntrinsicContentSize()
 +      holder?.setNeedsLayout()
 +    }
 +    customViewSize = [
@@ -42,12 +43,16 @@ index b54fc86db46e567809cb70994dcb3f44f6b87333..0382efb7d415a55d2d779dd9ced2615d
 +  }
 +}
 +
-+/// Keeps a toolbar item's React view at its origin, at the holder's size when UIKit resizes it.
++/// Holds a toolbar item's React view at its origin and asks UIKit for that view's size.
 +private final class ToolbarItemHolder: UIView {
++  override var intrinsicContentSize: CGSize {
++    subviews.first?.bounds.size ?? .zero
++  }
++
 +  override func layoutSubviews() {
 +    super.layoutSubviews()
-+    if let child = subviews.first, child.frame != bounds {
-+      child.frame = bounds
++    if let child = subviews.first, child.frame.origin != .zero {
++      child.frame.origin = .zero
      }
    }
  }
