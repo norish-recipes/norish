@@ -8,12 +8,7 @@ export type Box = Span & { x: number; width: number };
 
 /** Sets `key`'s box in `all` as written by cell `owner`, or with null deletes it if `owner` wrote it:
  * a cell remounted elsewhere can be laid out before its old cell's cleanup runs. */
-export function recordBox(
-  all: Record<string, Box>,
-  key: string,
-  box: Box | null,
-  owner: string
-) {
+export function recordBox(all: Record<string, Box>, key: string, box: Box | null, owner: string) {
   "worklet";
   const was = all[key];
   const owned = box && { ...box, owner };
