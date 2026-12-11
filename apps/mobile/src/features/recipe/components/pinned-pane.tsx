@@ -47,7 +47,7 @@ export function PinnedPane({
         scrollEnabled={pinned}
         showsVerticalScrollIndicator={false}
         style={pinned ? { maxHeight: pinnedPane.maxHeight } : undefined}
-        testID="recipe-pinned-pane"
+        testID={pinned ? "recipe-pinned-pane" : undefined}
       >
         {children}
       </ScrollView>
