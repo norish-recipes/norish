@@ -28,7 +28,9 @@ export function RecipeTabs({
   const text = useText();
   const all = useRecipeTabs({ shared, content: usePageSectionContent() });
   const tabs = all.filter((tab) => !apart || tab.key !== "ingredients");
-  const [selected, setPicked] = usePickedTab(tabs);
+  // The pick spans every tab, so Ingredients picked closed is picked again after an unfold.
+  const [picked, setPicked] = usePickedTab(all);
+  const selected = tabs.some(({ key }) => key === picked) ? picked : tabs[0]?.key;
   const others = all.filter(({ key }) => key !== "ingredients");
   const switchRef = useRef<ComponentRef<typeof View>>(null);
   const shows = (key: string) => key === selected || (apart && key === "ingredients");

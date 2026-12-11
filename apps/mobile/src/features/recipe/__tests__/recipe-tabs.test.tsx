@@ -235,4 +235,14 @@ describe("RecipeTabs", () => {
 
     expect(seen.at(-1)).toBeNull();
   });
+
+  it("keeps the closed pick when Ingredients goes apart and back unpicked", () => {
+    const view = draw();
+
+    fireEvent.click(screen.getByTestId("recipe-tab-ingredients"));
+    view.rerender(<RecipeTabs apart arrange={arrange} shared={false} onSwitch={onSwitch} />);
+    view.rerender(<RecipeTabs arrange={arrange} shared={false} onSwitch={onSwitch} />);
+
+    expect([shown("ingredients"), shown("steps")]).toEqual([true, false]);
+  });
 });
