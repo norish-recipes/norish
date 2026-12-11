@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
-import React from "react";
+import React, { useEffect } from "react";
 import { act, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const held = vi.hoisted(() => ({
   width: 466,
   height: 678,
+  // The tab's bar bottom and how far down the list it reaches.
+  barBottom: 0,
+  offset: 0,
   list: null as null | {
     contentOffset: { y: number };
     onViewableItemsChanged: (info: { viewableItems: { item: unknown }[] }) => void;
@@ -22,10 +25,27 @@ vi.mock("react-native", () => {
     useWindowDimensions: () => ({ width: held.width, height: held.height, fontScale: 1 }),
   };
 });
-vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
+vi.mock("react-native-reanimated", async () => ({
+  ...(await import("../../../../__tests__/mocks/reanimated")),
+  // A reaction runs after each render, as the UI thread would after a frame.
+  useAnimatedReaction: <T,>(prepare: () => T, react: (now: T, was: T | null) => void) =>
+    useEffect(() => react(prepare(), null)),
+}));
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ right: 0 }) }));
-vi.mock("react-native-worklets", () => ({ scheduleOnRN: () => {} }));
-vi.mock("@/lib/use-tab-scroll", () => import("../../../../__tests__/mocks/use-tab-scroll"));
+vi.mock("react-native-worklets", () => ({
+  scheduleOnRN: <A extends unknown[]>(run: (...args: A) => void, ...args: A) => run(...args),
+}));
+vi.mock("@/lib/use-tab-scroll", async () => {
+  const { useTabScroll } = await import("../../../../__tests__/mocks/use-tab-scroll");
+
+  return {
+    useTabScroll: () => ({
+      ...useTabScroll(),
+      barBottom: held.barBottom,
+      offset: { get: () => held.offset },
+    }),
+  };
+});
 vi.mock("@/components/drag-list/drag-list", () => ({
   DragList: (props: NonNullable<typeof held.list>) => {
     held.list = props;
@@ -103,5 +123,44 @@ describe("CalendarScreen across a fold", () => {
     rerender(<CalendarScreen />);
 
     expect(held.list?.contentOffset.y).toBe(openingOffset(rows, nextWeek, 1, 0, 12));
+  });
+
+  it("keeps the first day seen below the bar, not one hidden under it", async () => {
+    const { windowLayout } = await import("@/lib/window-layout");
+    const rows = timelineRows(
+      Array.from({ length: 28 }, (_, day) => new Date(2026, 11, day + 1)),
+      {},
+      "2026-12-11"
+    );
+    const today = rows.findIndex((row) => row.key === dayRowKey("2026-12-11"));
+    const unfoldedOnToday = () => {
+      held.width = 951;
+      held.height = 669;
+      const fresh = render(<CalendarScreen />);
+      const y = held.list?.contentOffset.y;
+
+      fresh.unmount();
+
+      return y;
+    };
+    held.barBottom = windowLayout(466, 678, 84).barHeight;
+    const onToday = unfoldedOnToday();
+
+    held.width = 466;
+    held.height = 678;
+    const { rerender } = render(<CalendarScreen />);
+
+    // Today sits under the bar, which hides the end of the day before, still on screen.
+    held.offset = (held.list?.contentOffset.y ?? 0) + held.barBottom;
+    act(() =>
+      held.list?.onViewableItemsChanged({
+        viewableItems: rows.slice(today - 1, today + 8).map((item) => ({ item })),
+      })
+    );
+    held.width = 951;
+    held.height = 669;
+    rerender(<CalendarScreen />);
+
+    expect(held.list?.contentOffset.y).toBe(onToday);
   });
 });

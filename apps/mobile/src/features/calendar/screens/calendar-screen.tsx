@@ -46,6 +46,7 @@ import {
   rowDay,
   rowHeight,
   rowLayout,
+  rowMiddles,
   timelineLanding,
   timelineRows,
 } from "../utils/timeline-rows";
@@ -99,18 +100,33 @@ export function CalendarScreen() {
   const scrollToRow = (index: number, animated: boolean) => {
     listRef.current?.scrollToOffset({ offset: offsetOf(shownRowsRef.current, index), animated });
   };
-  // The days a row of which is on screen, for the way back to today.
-  const [shownDays, setShownDays] = useState<string[]>([]);
+  // The rows on screen, bar included, and the days they belong to, for the way back to today.
+  const [shownRows, setShownRows] = useState<TimelineRow[]>([]);
+  const shownDays = [...new Set(shownRows.map(rowDay))];
   // Stable: FlatList refuses a new viewability callback after its first render.
   const [onViewable] = useState(() => {
     const changed: ViewableChange = ({ viewableItems }) => {
-      setShownDays([...new Set(viewableItems.map(({ item }) => rowDay(item)))]);
+      setShownRows(viewableItems.map(({ item }) => item));
     };
 
     return changed;
   });
 
   const rows = timelineRows(days, calendarData, todayKey);
+  // Closed, the shown rows' middles down the list; a row half under the bar is not seen. Unfolded
+  // a page sits whole below it.
+  const shownMids = unfolded ? [] : rowMiddles(rows, shownRows, fontScale);
+  const [seen, setSeen] = useState(0);
+
+  useAnimatedReaction(
+    () => Math.max(0, shownMids.findIndex((middle) => middle > bar.offset.get())),
+    (at, was) => {
+      if (at !== was) scheduleOnRN(setSeen, at);
+    },
+    [shownMids]
+  );
+  const topRow = shownRows[seen] ?? shownRows[0];
+  const topDay = topRow ? rowDay(topRow) : "";
   // The days the timeline spans and the rows above the shown ones: a change to either adds or
   // removes rows that do not fade in, so the list keeps its place.
   const span = `${dateKey(days[0]!)}..${dateKey(days.at(-1)!)}`;
@@ -145,7 +161,7 @@ export function CalendarScreen() {
 
   // A fold or an unfold lays the list out anew, so it opens again on the top shown day.
   if (isRead && opening?.unfolded !== unfolded) {
-    const topIndex = rows.findIndex((row) => row.key === dayRowKey(shownDays[0] ?? ""));
+    const topIndex = rows.findIndex((row) => row.key === dayRowKey(topDay));
     const index = opening && topIndex >= 0 ? topIndex : openIndex;
 
     setOpening({ y: index < 0 ? 0 : offsetOf(rows, index, pages), unfolded, index });

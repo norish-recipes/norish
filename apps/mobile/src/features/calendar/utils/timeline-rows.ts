@@ -191,6 +191,16 @@ export function openingOffset(
   return Math.max(0, rowLayout(rows, index, scale).offset + headerHeight - top);
 }
 
+/** How far down the list each of `shown` reaches its middle, among `rows`; above all for one gone. */
+export function rowMiddles(rows: TimelineRow[], shown: readonly TimelineRow[], scale = 1) {
+  return shown.map((row) => {
+    const index = rows.findIndex((laid) => laid.key === row.key);
+    const layout = index < 0 ? null : rowLayout(rows, index, scale);
+
+    return layout ? layout.offset + layout.length / 2 : -Infinity;
+  });
+}
+
 /** Where a held item dropped: resolved by id against the plan as it is when it lands, onto the
  * day of the heading above, in its own slot, last. Null for a drop that means nothing. */
 export function planTimelineDrop(drop: Drop<TimelineHeading, TimelineItem>, data: CalendarData) {
