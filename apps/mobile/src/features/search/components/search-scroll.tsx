@@ -14,7 +14,7 @@ export function SearchScroll({
   bottomInset = PAGE_END,
   ...props
 }: ComponentProps<typeof Animated.ScrollView> & { scroll: TabScroll; bottomInset?: number }) {
-  useEffect(() => scroll.offset.set(0), [scroll.offset]);
+  useEffect(() => scroll.scrolled.set(null), [scroll.scrolled]);
   const { endBleed } = useWindowLayout();
 
   return (

@@ -113,10 +113,9 @@ export function CardList<Row>({
   const focused = useIsFocused();
   const [shownQuery, setShownQuery] = useState(query);
 
-  // An automatic inset rests the list at minus the bar's bottom.
   useAnimatedReaction(
     () => scrolled.value,
-    (y) => offset.set(y + barBottom)
+    (y) => scroll.scrolled.set(y)
   );
 
   useLayoutEffect(() => {

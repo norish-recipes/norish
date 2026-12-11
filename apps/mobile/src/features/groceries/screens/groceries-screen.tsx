@@ -36,7 +36,7 @@ export function GroceriesScreen() {
   const pantry = usePantryScreen();
   const { unfolded } = useWindowLayout();
   const show = (next: GroceriesSection) => {
-    scroll.offset.set(0);
+    scroll.scrolled.set(null);
     showGroceriesSection(next);
   };
   // Unfolded the switch sits in the bar, top right; elsewhere over the lists.
@@ -45,8 +45,8 @@ export function GroceriesScreen() {
   // The new list opens at its top, so the switch riding the scroll starts there too: a tap resets it
   // before the switch, a link before the frame that shows the new section.
   useLayoutEffect(() => {
-    scroll.offset.set(0);
-  }, [section, scroll.offset]);
+    scroll.scrolled.set(null);
+  }, [section, scroll.scrolled]);
 
   return (
     <View className="bg-background flex-1">

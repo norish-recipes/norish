@@ -15,6 +15,13 @@ vi.mock("react-native-reanimated", async () => {
     ...reanimated,
     useAnimatedScrollHandler: (handler: unknown) => handler,
     useSharedValue: <T,>(value: T) => useState(() => reanimated.useSharedValue(value))[0],
+    // Read on demand, as the UI thread recomputes it when an input changes.
+    useDerivedValue: <T,>(compute: () => T) => ({
+      get: compute,
+      get value() {
+        return compute();
+      },
+    }),
   };
 });
 
@@ -47,6 +54,17 @@ describe("useTabScroll", () => {
     expect(bar.result.current.barBottom).toBe(116);
     act(() => onScroll(scroll(-116 + 20)));
     expect(bar.result.current.offset.value).toBe(20);
+  });
+
+  it("keeps the offset true to the bar when the inset settles after the list's first scroll", () => {
+    insets.top = 0;
+    const { bar, onScroll } = render();
+
+    // The list rests under the real bar before this tab's inset catches up.
+    act(() => onScroll(scroll(-116)));
+    insets.top = 62;
+    bar.rerender();
+    expect(bar.result.current.offset.get()).toBe(0);
   });
 
   it("rests a Duo list under its bar, which has no top inset", () => {
