@@ -36,16 +36,16 @@ import { COOKBOOK_ACTION_DEFINITIONS, cookbookPageActions } from "../utils/card-
 /** What the cookbook page shows until the cookbook is read: the hero's and the cards' shells. */
 function CookbookPageSkeleton() {
   const [variant] = useDevicePreference("recipeViewMode");
-  const { endBleed } = useWindowLayout();
+  const { sideBar, underSideBar } = useWindowLayout();
 
   return (
-    // As wide as the loaded page's list.
+    // As wide as the loaded page's list, under the side bar.
     <View
       className="bg-background flex-1"
-      style={{ marginRight: -endBleed }}
+      style={{ marginRight: -sideBar, paddingRight: underSideBar }}
       testID="cookbook-screen"
     >
-      <CookbookHeroSkeleton />
+      <CookbookHeroSkeleton bleed={underSideBar} />
       <LibraryHeader scoped />
       <LibrarySkeleton variant={variant} />
     </View>
@@ -117,6 +117,7 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
   const shared = useCardActions().rights(cookbook).sharedFrom !== null;
   const copyItem = useCopyHeaderItem(shared ? { kind: "cookbook", id: cookbook.id } : null);
   const scroll = useTabScroll();
+  const { underSideBar } = useWindowLayout();
 
   useShareLinkSubscription({ kind: "cookbook", id: cookbook.id });
 
@@ -143,7 +144,7 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
                   ]),
             ]}
           />
-          <CookbookHero cookbook={cookbook} />
+          <CookbookHero bleed={underSideBar} cookbook={cookbook} />
           {cookbook.memberCount > 0 ? <LibraryHeader scoped /> : null}
         </>
       }
@@ -162,6 +163,7 @@ function CookbookPage({ cookbook }: { cookbook: CookbookSummaryDTO }) {
       rows={recipes}
       scroll={scroll}
       testID="cookbook-screen"
+      underSideBar
       onEndReached={loadMore}
     />
   );

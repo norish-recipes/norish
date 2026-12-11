@@ -58,6 +58,7 @@ export function windowLayout(
   // The Duo closed or unfolded sideways: too short for cook mode's full peek slots.
   const lowWithSideBar = sideBar > 0 && height < 700;
   const rightColumn = width / 2 + FOLD_GUTTER / 2;
+  const endBleed = unfolded ? PAGE_MARGIN : 0;
   // Unfolded, pages split 20-455 and 495-867.
   const columns = {
     left: { left: PAGE_MARGIN, width: width / 2 - FOLD_GUTTER / 2 - PAGE_MARGIN },
@@ -160,7 +161,9 @@ export function windowLayout(
         : photo.full;
     },
     /** How far a page with 20 pt sides reaches right, so unfolded it ends at the side bar. */
-    endBleed: unfolded ? 20 : 0,
+    endBleed,
+    /** What a list running under the side bar pads on its right, so its rows end where a padded page's do. */
+    underSideBar: sideBar - endBleed,
     /** Closed beside a side bar a timer row is too narrow for its name: its buttons wrap under it. */
     timerButtonsWrap: sideBar > 0 && !unfolded,
     /** What a sheet keeps clear: unfolded it floats centred, short of the side bar. */

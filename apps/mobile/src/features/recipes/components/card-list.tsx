@@ -66,6 +66,7 @@ export function CardList<Row>({
   scroll,
   query,
   bottomInset,
+  underSideBar = false,
   testID,
 }: {
   rows: Row[];
@@ -87,6 +88,8 @@ export function CardList<Row>({
   query: unknown;
   /** Where the list ends, up from the bottom, in place of the tab bar's. */
   bottomInset?: number;
+  /** The list runs on under the side bar its screen clears, its rows padded where they would end. */
+  underSideBar?: boolean;
   testID?: string;
 }) {
   const { offset, barBottom } = scroll;
@@ -104,7 +107,8 @@ export function CardList<Row>({
           : fadeHeight.rest,
   }));
   const listRef = useRef<FlashListRef<Row>>(null);
-  const { unfolded, endBleed } = useWindowLayout();
+  const layout = useWindowLayout();
+  const { unfolded } = layout;
   const columns = libraryColumns(variant, unfolded);
   // The view and its columns switch a commit after FlashList drops its layouts, which it would
   // otherwise carry from grid to list, leaving gaps once a card was deleted.
@@ -163,6 +167,7 @@ export function CardList<Row>({
           ListHeaderComponent={header}
           contentContainerStyle={{
             paddingBottom: bottomInset ?? tabListBottomInset(homeIndicator),
+            paddingRight: underSideBar ? layout.underSideBar : 0,
           }}
           contentInsetAdjustmentBehavior={insets}
           data={rows}
@@ -184,7 +189,7 @@ export function CardList<Row>({
           renderScrollComponent={TabScrollView}
           scrollEventThrottle={16}
           scrollToOverflowEnabled
-          style={{ flex: 1, marginRight: -endBleed }}
+          style={{ flex: 1, marginRight: underSideBar ? -layout.sideBar : -layout.endBleed }}
           testID={testID}
           onEndReached={onEndReached}
           onEndReachedThreshold={0.6}

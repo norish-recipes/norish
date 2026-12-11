@@ -22,6 +22,12 @@ describe("windowLayout", () => {
     expect(windowLayout(669, 951, 0).endBleed).toBe(0);
   });
 
+  it("pads a list under the side bar to where a padded page's rows end", () => {
+    expect(windowLayout(466, 678, 84).underSideBar).toBe(84);
+    expect(windowLayout(951, 669, 84).underSideBar).toBe(64);
+    expect(windowLayout(402, 874, 0).underSideBar).toBe(0);
+  });
+
   it("wraps a timer row's buttons only on the closed Duo", () => {
     expect(windowLayout(466, 678, 84).timerButtonsWrap).toBe(true);
     expect(windowLayout(951, 669, 84).timerButtonsWrap).toBe(false);
