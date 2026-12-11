@@ -2,13 +2,10 @@ import type { WallColumn } from "@/features/auth/utils/sign-in-wall";
 import React, { useEffect } from "react";
 import { Image, View } from "react-native";
 import Animated, {
-  cancelAnimation,
-  Easing,
   useAnimatedStyle,
+  useFrameCallback,
   useReducedMotion,
   useSharedValue,
-  withRepeat,
-  withTiming,
 } from "react-native-reanimated";
 import bowlSoup from "@/assets/sign-in/bowl-soup.jpg";
 import foodBurger from "@/assets/sign-in/food-burger.jpg";
@@ -28,6 +25,7 @@ import {
   WALL_GAP,
   WALL_RADIUS,
 } from "@/features/auth/utils/sign-in-wall";
+import { useIsFocused } from "expo-router";
 
 import type { SignInPhoto } from "@norish/shared/lib/sign-in-photos";
 
@@ -49,21 +47,23 @@ const PHOTOS: Record<SignInPhoto, number> = {
 
 function Column({ column, width }: { column: WallColumn; width: number }) {
   const reduceMotion = useReducedMotion();
+  const focused = useIsFocused();
   const { start, end } = columnDrift(column, reduceMotion);
-  const y = useSharedValue(start);
+  const duration = column.seconds * 1000;
+  // How far into its loop the column is, in ms; kept while paused, so the drift resumes there.
+  const elapsed = useSharedValue(0);
+  const drift = useFrameCallback(({ timeSincePreviousFrame }) => {
+    elapsed.set((elapsed.get() + (timeSincePreviousFrame ?? 0)) % duration);
+  }, false);
 
+  // Still while another screen covers sign-in.
   useEffect(() => {
-    y.set(start);
-    if (end !== start) {
-      y.set(
-        withRepeat(withTiming(end, { duration: column.seconds * 1000, easing: Easing.linear }), -1)
-      );
-    }
+    drift.setActive(focused && end !== start);
+  }, [drift, focused, start, end]);
 
-    return () => cancelAnimation(y);
-  }, [start, end, column.seconds, y]);
-
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateY: start + ((end - start) * elapsed.get()) / duration }],
+  }));
 
   // The tiles twice, so a whole loop's travel never shows the column's end.
   return (
