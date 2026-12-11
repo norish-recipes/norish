@@ -16,4 +16,37 @@ describe("the Maestro seeder", () => {
 
     expect(calls).toEqual(["lists.add tag soup", "lists.add category Brunch", "recipes.create"]);
   });
+
+  it("links each step to the lines `uses` names, and none to a step it leaves out", async () => {
+    const saved: unknown[] = [];
+    const trpc = async (path: string, input: unknown) => {
+      if (path === "recipes.create") saved.push(input);
+
+      return "recipe-1";
+    };
+    const seed = seeder({ trpc, query: async () => ({}) });
+
+    await seed.createRecipe({
+      name: "Soup",
+      ingredients: ["2 onions", "1 l stock"],
+      steps: ["Chop.", "Simmer.", "Serve."],
+      uses: [[0], [0, 1]],
+    });
+
+    expect(saved).toMatchObject([
+      {
+        steps: [
+          { step: "Chop.", stepIngredients: [{ ingredientOrder: 0, share: 1 }] },
+          {
+            step: "Simmer.",
+            stepIngredients: [
+              { ingredientOrder: 0, share: 1 },
+              { ingredientOrder: 1, share: 1 },
+            ],
+          },
+          { step: "Serve.", stepIngredients: [] },
+        ],
+      },
+    ]);
+  });
 });

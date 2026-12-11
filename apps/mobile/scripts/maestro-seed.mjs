@@ -192,11 +192,13 @@ export function seeder({ trpc, query }) {
         "API keys"
       ),
     // A recipe as the recipe form saves one; answers its id.
-    /** @param {{ name: string, ingredients?: string[], steps?: string[], tags?: string[], categories?: string[], minutes?: number, notes?: string, calories?: number }} recipe */
+    // `uses[i]` lists the ingredient lines (by index) step i uses, as its Step Ingredients.
+    /** @param {{ name: string, ingredients?: string[], steps?: string[], uses?: number[][], tags?: string[], categories?: string[], minutes?: number, notes?: string, calories?: number }} recipe */
     async createRecipe({
       name,
       ingredients = [],
       steps = [],
+      uses = [],
       tags = [],
       categories = [],
       minutes,
@@ -229,7 +231,15 @@ export function seeder({ trpc, query }) {
             order,
           };
         }),
-        steps: steps.map((step, order) => ({ step, order, systemUsed: "metric" })),
+        steps: steps.map((step, order) => ({
+          step,
+          order,
+          systemUsed: "metric",
+          stepIngredients: (uses[order] ?? []).map((ingredientOrder) => ({
+            ingredientOrder,
+            share: 1,
+          })),
+        })),
         tags: tags.map((tag) => ({ name: tag })),
         cuisines: [],
         categories,

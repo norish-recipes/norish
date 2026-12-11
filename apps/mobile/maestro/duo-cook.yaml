@@ -1,0 +1,135 @@
+# Cook mode on the iPhone Duo. Closed: the step's one ingredient line, the Steps ↔ Ingredients toggle
+# with every line, and the side bar's timer badge opening the glass timer list. Unfolded: the left side
+# lists only the current step's lines, none for a step with none, and the badge opens the same list.
+# Unfolded, Maestro's taps miss on this simulator, so that half runs only where they land.
+appId: dev.norish.app
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      RECIPES: '[{"name": "Folded Soup", "key": "soup", "ingredients": ["2 onions", "1 l stock", "1 tbsp butter"], "steps": ["Chop the onions.", "Wash up the board.", "Simmer the stock for 10 minutes.", "Serve warm."], "uses": [[0], [], [1, 2]]}]'
+- extendedWaitUntil:
+    visible:
+      id: recipe-card-${output.soup}
+    timeout: 20000
+- tapOn:
+    id: recipe-card-${output.soup}
+- extendedWaitUntil:
+    visible:
+      id: cook-recipe
+    timeout: 20000
+- tapOn:
+    id: cook-recipe
+- extendedWaitUntil:
+    visible:
+      id: cook-mode
+    timeout: 20000
+- assertVisible: 1 / 4
+- runFlow:
+    when:
+      visible:
+        id: cook-view-toggle
+    commands:
+      # Closed: the step keeps its one ingredient line, and the toggle lists every line.
+      - assertVisible:
+          id: step-ingredients
+      - tapOn:
+          id: cook-view-toggle
+      - extendedWaitUntil:
+          visible:
+            id: cook-ingredients
+          timeout: 20000
+      - assertVisible:
+          id: recipe-ingredient-0
+      - assertVisible:
+          id: recipe-ingredient-2
+      - tapOn:
+          id: cook-view-toggle
+      - extendedWaitUntil:
+          notVisible:
+            id: cook-ingredients
+          timeout: 20000
+      - tapOn:
+          id: cook-next
+      - extendedWaitUntil:
+          visible: 2 / 4
+          timeout: 20000
+      - tapOn:
+          id: cook-next
+- runFlow:
+    when:
+      notVisible:
+        id: cook-view-toggle
+    commands:
+      # Unfolded: the left side follows the step.
+      - assertVisible:
+          id: recipe-ingredient-0
+      - assertNotVisible:
+          id: recipe-ingredient-1
+      - tapOn:
+          id: cook-next
+      - extendedWaitUntil:
+          visible: 2 / 4
+          timeout: 20000
+      - extendedWaitUntil:
+          notVisible:
+            id: cook-ingredients
+          timeout: 20000
+      - tapOn:
+          id: cook-next
+      - extendedWaitUntil:
+          visible: 3 / 4
+          timeout: 20000
+      - assertVisible:
+          id: recipe-ingredient-1
+      - assertVisible:
+          id: recipe-ingredient-2
+      - assertNotVisible:
+          id: recipe-ingredient-0
+- extendedWaitUntil:
+    visible: 3 / 4
+    timeout: 20000
+# The step's timer runs as the side bar's badge, which opens the glass list across the bottom.
+- tapOn:
+    id: timer-chip-2-0
+- tapOn:
+    text: Allow
+    optional: true
+- extendedWaitUntil:
+    visible: Timers, .* left
+    timeout: 20000
+- assertNotVisible:
+    id: cook-timers
+- tapOn: Timers, .* left
+- extendedWaitUntil:
+    visible:
+      id: timer-list
+    timeout: 20000
+- assertVisible:
+    id: timer-row-.*
+- tapOn:
+    id: timer-list-scrim
+    point: 50%,15%
+- extendedWaitUntil:
+    notVisible:
+      id: timer-list
+    timeout: 20000
+# Dismissing the last timer from the list closes it and takes the badge away.
+- tapOn: Timers, .* left
+- extendedWaitUntil:
+    visible:
+      id: timer-list
+    timeout: 20000
+- tapOn: Dismiss timer
+- extendedWaitUntil:
+    notVisible:
+      id: timer-list
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible: Timers, .* left
+    timeout: 20000
+- tapOn: Close
+- extendedWaitUntil:
+    notVisible:
+      id: cook-mode
+    timeout: 20000
