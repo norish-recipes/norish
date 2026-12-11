@@ -1,3 +1,4 @@
+import type { StepIngredientRefLike } from "@norish/shared/lib/step-ingredients";
 import { headingText } from "@norish/shared/lib/heading-line";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 
@@ -37,6 +38,16 @@ export function ingredientRows<T extends Ingredient>(
           }
         : { kind: "heading", key: line.order, text: heading };
     });
+}
+
+/** The lines a step uses, in the list's order and keeping their indexes; headings left out. */
+export function stepIngredientRows<T extends Ingredient>(
+  rows: IngredientRow<T>[],
+  refs: readonly StepIngredientRefLike[]
+) {
+  const used = new Set(refs.map((ref) => ref.ingredientOrder));
+
+  return rows.filter((row) => row.kind === "line" && used.has(row.line.order));
 }
 
 export type StepRow<T extends Step> =

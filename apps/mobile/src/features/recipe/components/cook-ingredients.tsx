@@ -3,27 +3,34 @@ import { ScrollView, Text, View } from "react-native";
 import { IngredientIconSlots } from "@/components/ingredient-icon";
 import { useIntl } from "react-intl";
 
+import type { ResolvedCookingModeStep } from "@norish/shared-react/recipes";
 import { useLoadedPageRecipe, usePageIngredients } from "@norish/shared-react/recipes";
 import { toggled } from "@norish/shared/lib/toggled";
 
-import { ingredientRows } from "../utils/recipe-rows";
+import { ingredientRows, stepIngredientRows } from "../utils/recipe-rows";
 import { IngredientLines } from "./ingredient-lines";
 import { OptionsMenu, ServingsControl } from "./ingredients-section";
 
-/** The recipe's lines at the page's servings, large and tickable for this Cooking Session. */
+/** The recipe's lines at the page's servings, large and tickable for this Cooking Session; with
+ * `step`, only the lines it uses, and nothing when it uses none. */
 export function CookIngredients({
   checked,
   onCheckedChange,
+  step,
 }: {
   checked: ReadonlySet<number>;
   onCheckedChange: (checked: ReadonlySet<number>) => void;
+  step?: ResolvedCookingModeStep;
 }) {
   const intl = useIntl();
   const recipe = useLoadedPageRecipe();
   const display = usePageIngredients();
   const toggle = (index: number) => onCheckedChange(toggled(checked, index));
 
-  const rows = ingredientRows(display, recipe.systemUsed);
+  const all = ingredientRows(display, recipe.systemUsed);
+  const rows = step ? stepIngredientRows(all, step.stepIngredients) : all;
+
+  if (step && rows.length === 0) return null;
 
   return (
     <IngredientIconSlots rows={rows}>

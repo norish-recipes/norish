@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ingredientRows, stepRows } from "../utils/recipe-rows";
+import { ingredientRows, stepIngredientRows, stepRows } from "../utils/recipe-rows";
 
 describe("ingredientRows", () => {
   const lines = [
@@ -57,5 +57,30 @@ describe("stepRows", () => {
       "Cook",
       2,
     ]);
+  });
+});
+
+describe("stepIngredientRows", () => {
+  const rows = ingredientRows(
+    [
+      { ingredientName: "# Sauce", systemUsed: "metric", order: 0 },
+      { ingredientName: "flour", systemUsed: "metric", order: 1 },
+      { ingredientName: "salt", systemUsed: "metric", order: 2 },
+      { ingredientName: "milk", systemUsed: "metric", order: 3 },
+    ],
+    "metric"
+  );
+
+  it("keeps the step's lines in the list's order, their indexes and no headings", () => {
+    const shown = stepIngredientRows(rows, [
+      { ingredientOrder: 3, share: 1 },
+      { ingredientOrder: 1, share: 0.5 },
+    ]);
+
+    expect(shown.map((row) => (row.kind === "line" ? row.index : row.text))).toEqual([0, 2]);
+  });
+
+  it("is empty for a step with none", () => {
+    expect(stepIngredientRows(rows, [])).toEqual([]);
   });
 });
