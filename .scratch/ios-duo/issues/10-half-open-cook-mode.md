@@ -21,3 +21,4 @@
 - Not changed: the unfolded first-frame jump. At AX XXXL the ingredients title is already under the measured header in the first frame cook mode paints (frames 30 ms apart, `device/t10-fix/ax-*-montage.png`).
 - The peek sits at the bottom of its slot, as the unfolded layout's does, not directly under the step as the board draws it. Device walk and Maestro closed (`duo-cook` x3, `duo-recipe`, `duo-bar-items`) pass.
 - Review finding (8e51445f2): the current step measures its room against the top slot it has, so half open step 1 (top slot 0) keeps its next-step peek until it passes 287.5 pt instead of 239.5 pt; with no slots at all the room is all while the step fits. Normal iPhone (96/96) and closed Duo (48/0) keep their values. Checked half open on Stuffed Peppers step 1 (`device/t10-room/`).
+- Dropped on 2026-12-11 by the owner (no custom native module); the hinge module and the half-open cook layout are removed from the code.

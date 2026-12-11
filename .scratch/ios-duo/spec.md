@@ -56,13 +56,15 @@ Layout follows the window, not the device model. Content always stays clear of t
 - **Calendar:** day cards with today ringed and a + per day. Days run down the left half and then the right, in date order.
 - **Settings:** two panes split on the fold, with today's list on the left and the picked page on the right. Back leaves Settings. Page actions ("Add token", "Create key") are the glass button. Sheets don't change.
 
-**Half open.** When the Duo stands half open, cook mode puts the step in the top half, and the step's ingredients plus the cook bar (with the running timer in it) in the bottom half. Close sits in the content's top right, since there is no side bar in this position.
+~~**Half open.** When the Duo stands half open, cook mode puts the step in the top half, and the step's ingredients plus the cook bar (with the running timer in it) in the bottom half. Close sits in the content's top right, since there is no side bar in this position.~~
+
+Dropped 2026-12-11 by the owner (no custom native module): half open shows the normal layouts, and the struck half-open lines are not built.
 
 ## User Stories
 
 1. As a Duo owner, I want nothing hidden under the side bar.
 2. As a cook on an unfolded Duo, I want the step and its ingredients side by side.
-3. As a cook with the Duo half open on the counter, I want the step on the upright half.
+3. ~~As a cook with the Duo half open on the counter, I want the step on the upright half.~~
 4. As a reader, I want the wide screen used: more recipes per row, and ingredients beside the steps.
 5. As a cook, I want running timers visible from any screen.
 
@@ -79,7 +81,7 @@ Layout follows the window, not the device model. Content always stays clear of t
   - A bottom-bar item drawn as one custom label (no `buttonStyle`) stays bottom right as system glass. Icon items move into the side bar.
   - Both were verified in a throwaway SwiftUI app (canvas "How it was checked"), not yet in Norish. Expo Router `Stack.Toolbar` (with `Badge`) is the first thing to try; a native item is the fallback.
   - Normal iPhones keep today's accessory.
-- **Half open** needs a small native module over `UIHingeInteraction` / `onHingeChange` (posture and angle). It lives beside the other modules in `apps/mobile/modules/` and is built from the hinge demo.
+- ~~**Half open** needs a small native module over `UIHingeInteraction` / `onHingeChange` (posture and angle). It lives beside the other modules in `apps/mobile/modules/` and is built from the hinge demo.~~
 - **Sign-in photos:**
   - The twelve StockSnap CC0 photos are listed in `.scratch/ios-duo/sign-in-photos.md`. They ship inside both apps.
   - Each StockSnap page must be opened once by hand to confirm the licence before release. The site blocks automated reads.
