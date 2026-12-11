@@ -38,11 +38,12 @@ test("sign-in shows the photo wall from 1024 px and signs in beside it", async (
         );
         const loop = (next ?? 0) - (first ?? 0);
 
-        return Math.round(element.getBoundingClientRect().height - 4 * loop);
+        return element.getBoundingClientRect().height - 4 * loop;
       })
     );
 
-    expect(seams).toEqual([0, 0, 0, 0]);
+    expect(seams).toHaveLength(4);
+    for (const seam of seams) expect(seam).toBeCloseTo(0, 0);
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(column).toHaveCSS("animation-name", "none");
