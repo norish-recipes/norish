@@ -301,12 +301,7 @@ function CookMode() {
             </GestureDetector>
             {/* The fades end where the step column starts, so a step drawn whole is never washed out. */}
             <FadeEdge color={page} edge="top" height={room.top} solidFraction={0.85} />
-            <FadeEdge
-              color={page}
-              edge="bottom"
-              height={room.bottom}
-              solidFraction={0.68}
-            />
+            <FadeEdge color={page} edge="bottom" height={room.bottom} solidFraction={0.68} />
             {unfolded ? null : <View className="absolute top-0 right-0 left-0">{header}</View>}
             {timersOpen && !barItems ? <TimerScrim onClose={() => setTimersOpen(false)} /> : null}
             <CookBar
