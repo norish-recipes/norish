@@ -1,9 +1,9 @@
-import type { LaunchHandoff, LaunchPhase } from "@/lib/boot/launch-motion";
+import type { GlideTarget, LaunchHandoff, LaunchPhase } from "@/lib/boot/launch-motion";
 import type { ReactNode } from "react";
 import type { LayoutChangeEvent } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
 import React, { createContext, use, useEffect, useState } from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, useWindowDimensions } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -14,7 +14,12 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 import { Brand, useSplashBrandTop } from "@/components/brand";
 import { BrandLoader } from "@/components/brand-loader";
-import { resolveLaunchMotion, resolveSloganStart, stepLaunchClock } from "@/lib/boot/launch-motion";
+import {
+  glideTravel,
+  resolveLaunchMotion,
+  resolveSloganStart,
+  stepLaunchClock,
+} from "@/lib/boot/launch-motion";
 import { useMobileLocaleSettings } from "@/lib/i18n/mobile-i18n-context";
 import { SPRING_FADE_IN } from "@/lib/motion/layout";
 import { progress } from "@/lib/motion/progress";
@@ -47,9 +52,9 @@ type Launch = {
   /** Whether the hold ended with no handoff, so the loader shows under the logo; kept here so a remount keeps it. */
   loader: boolean;
   setLoader: (loader: boolean) => void;
-  /** Server address's brand top, in window points: where the glide lands. */
-  target: number | null;
-  setTarget: (top: number) => void;
+  /** Server address's brand: where the glide lands. */
+  target: GlideTarget | null;
+  setTarget: (target: GlideTarget) => void;
 };
 
 const LaunchContext = createContext<Launch | null>(null);
@@ -59,7 +64,7 @@ export function LaunchProvider({ children }: { children: ReactNode }) {
   const clock = useSharedValue(0);
   const sloganStart = useSharedValue<number | null>(null);
   const [done, setDone] = useState(false);
-  const [target, setTarget] = useState<number | null>(null);
+  const [target, setTarget] = useState<GlideTarget | null>(null);
   const [motion, setMotion] = useState<LaunchHandoff | null>(null);
   const [loader, setLoader] = useState(false);
 
@@ -115,8 +120,10 @@ function LaunchOverlay({ handoff, launch }: { handoff: LaunchHandoff | null; lau
   // The clock starts once this frame is on screen, so the slogan fades in visibly.
   const [shown, setShown] = useState(() => clock.get() > 0);
   const top = useSplashBrandTop();
-  const decided = held ? resolveLaunchMotion(handoff, reduceMotion, target) : null;
+  const { width } = useWindowDimensions();
+  const decided = held ? resolveLaunchMotion(handoff, reduceMotion, target?.top ?? null) : null;
   const glide = motion === "glide";
+  const travel = glide && target !== null ? glideTravel(target, top, width) : { x: 0, y: 0 };
 
   // Decided once the hold ends, so a target landing mid-fade can't turn it into a glide.
   useEffect(() => {
@@ -164,14 +171,12 @@ function LaunchOverlay({ handoff, launch }: { handoff: LaunchHandoff | null; lau
     opacity: glide && clock.get() > HOLD_END ? 0 : 1,
   }));
   const brandStyle = useAnimatedStyle(() => {
-    const glided = progress(clock.get(), HOLD_END, GLIDE_END);
+    const glided = glideEasing(progress(clock.get(), HOLD_END, GLIDE_END));
 
     return {
       // Server address shows its own brand on the same frame this one hides.
       opacity: glide && clock.get() >= GLIDE_END ? 0 : 1,
-      transform: [
-        { translateY: glide && target !== null ? glideEasing(glided) * (target - top) : 0 },
-      ],
+      transform: [{ translateX: glided * travel.x }, { translateY: glided * travel.y }],
     };
   });
   const sloganStyle = useAnimatedStyle(() => {
@@ -229,7 +234,9 @@ export function useLaunchEntrance() {
 
   const onBrandLayout = ({ currentTarget }: LayoutChangeEvent) => {
     if (typeof currentTarget !== "number") {
-      currentTarget.measureInWindow((_x, y) => launch?.setTarget(y));
+      currentTarget.measureInWindow((x, y, width) =>
+        launch?.setTarget({ top: y, centre: x + width / 2 })
+      );
     }
   };
 

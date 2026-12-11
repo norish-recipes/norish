@@ -1,4 +1,9 @@
-import { resolveLaunchMotion, resolveSloganStart, stepLaunchClock } from "@/lib/boot/launch-motion";
+import {
+  glideTravel,
+  resolveLaunchMotion,
+  resolveSloganStart,
+  stepLaunchClock,
+} from "@/lib/boot/launch-motion";
 import { describe, expect, it } from "vitest";
 
 describe("resolveLaunchMotion", () => {
@@ -58,5 +63,16 @@ describe("stepLaunchClock", () => {
 
   it("never moves back when the stop point is behind it", () => {
     expect(stepLaunchClock(1200, 16.7, 900)).toBe(1200);
+  });
+});
+
+describe("glideTravel", () => {
+  it("lands the window-centred splash brand on Server address's brand, side bar and all", () => {
+    // The unfolded Duo: 951 pt wide, the brand centred between 24 pt and the side bar's 108 pt.
+    expect(glideTravel({ top: 163, centre: 433.5 }, 280, 951)).toEqual({ x: -42, y: -117 });
+  });
+
+  it("travels straight down when the brand is centred on the window", () => {
+    expect(glideTravel({ top: 300, centre: 195 }, 280, 390)).toEqual({ x: 0, y: 20 });
   });
 });

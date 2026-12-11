@@ -1,6 +1,14 @@
 /** After the splash: glide into Server address, or fade to the screen underneath. */
 export type LaunchHandoff = "glide" | "fade";
 
+/** Server address's brand in window points: its top, and its centre across the window. */
+export type GlideTarget = { top: number; centre: number };
+
+/** How far the splash brand, centred on a `windowWidth` window at `top`, travels to land on `target`. */
+export function glideTravel(target: GlideTarget, top: number, windowWidth: number) {
+  return { x: target.centre - windowWidth / 2, y: target.top - top };
+}
+
 /**
  * How the splash leaves once its hold ends; `null` holds it until the boot phase decides.
  * A glide needs Server address's measured brand, so without one the splash fades.
