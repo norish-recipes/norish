@@ -6,10 +6,15 @@
 
 **Status:** ready-for-agent
 
-- [ ] The twelve CC0 photos from `.scratch/ios-duo/sign-in-photos.md` ship in both apps, resized for their slots.
-- [ ] Duo, unfolded: three columns of photos on the left, each drifting slowly the other way from its neighbour, and still with Reduce Motion (Reanimated, `useReducedMotion`). Today's form sits in a card on the right, with the logo above it. Closed, sign-in is as today.
-- [ ] Web from 1024 px: the same wall on the left (CSS, `prefers-reduced-motion`) and today's AuthFrame card on the right. Below 1024 px nothing changes. Sign up and the auth error page follow, since they share the frame. The margin drawings go.
+- [x] The twelve CC0 photos from `.scratch/ios-duo/sign-in-photos.md` ship in both apps, resized for their slots.
+- [x] Duo, unfolded: three columns of photos on the left, each drifting slowly the other way from its neighbour, and still with Reduce Motion (Reanimated, `useReducedMotion`). Today's form sits in a card on the right, with the logo above it. Closed, sign-in is as today.
+- [x] Web from 1024 px: the same wall on the left (CSS, `prefers-reduced-motion`) and today's AuthFrame card on the right. Below 1024 px nothing changes. Sign up and the auth error page follow, since they share the frame. The margin drawings go.
 - [ ] **Tests:** a web E2E signs in at 1280 px with the wall shown. A Maestro flow signs in on the unfolded Duo.
 - [ ] **Before release (Mike):** open each StockSnap page once and confirm CC0. The site blocks automated reads.
 
 ## Comments
+
+- 09: photos live per app, cropped to their slots from StockSnap's 960w files (no third copy): `apps/mobile/assets/sign-in/<title>@2x|@3x.jpg` (147x190/230 pt, JPEG q70, 1.1 MB) and `apps/web/public/sign-in/<title>.webp` (460x620, q70, 296 KB); the proxy now serves `/sign-in/` signed out.
+- Web follows its board's four columns of three (fixed 250/310 px tiles, fluid width); the Duo has three of four. The margin drawings went at every width, with `Mark` and marks.css, now unused.
+- Duo, unfolded: every signed-out screen shares `AuthLayout`, so Connect and the status screens get the wall too, centred in the right column; only Sign in / Sign up get the card (logo over it, "Sign in" / "Sign up" heading). Web dark keeps today's green logo.
+- Tests box open: web E2E (`ai/sign-in-wall.e2e.ts`) passes, but Maestro cannot tap unfolded, so the unfolded sign-in was an agent-device walk; closed, `wrong-credentials` passed 3/3. `sign-out.yaml` fails closed at its second sign-in with and without this change (pre-existing).
