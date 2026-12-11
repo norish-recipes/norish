@@ -48,7 +48,7 @@ import { BAR_BOTTOM, BAR_HEIGHT, BAR_SIDE, COOK_PILL, CookBar } from "../compone
 import { CookIngredients } from "../components/cook-ingredients";
 import { CookSteps, CROSSFADE_IN, CROSSFADE_OUT } from "../components/cook-steps";
 import { RecipeNotFound } from "../components/recipe-not-found";
-import { TimerScrim } from "../components/timer-list";
+import { GlassTimerList, TimerScrim } from "../components/timer-list";
 import { TimerPill } from "../components/timer-pill";
 import { TintContext } from "../components/tint";
 import { dishTint } from "../utils/dish-tint";
@@ -63,6 +63,10 @@ const SHORT = {
   top: 76,
   bottom: BAR_BOTTOM + BAR_HEIGHT + 50,
 };
+// Unfolded the header sits over the ingredients, so the step's column starts near the top.
+const UNFOLDED = { top: 20, bottom: SHORT.bottom };
+/** Unfolded, where the ingredients' scroll starts: its 24 pt padding puts the title at 84, under the header. */
+const UNFOLDED_INGREDIENTS = 60;
 
 /** The Steps ↔ Ingredients switch: a view slides in from `side` on the pager's spring. */
 function viewSwitch(side: "left" | "right", reduceMotion: boolean) {
@@ -167,8 +171,11 @@ function CookMode() {
   const [timersOpen, setTimersOpen] = useState(false);
   const [pillWidth, setPillWidth] = useState(0);
   const { timersEnabled } = useTimersEnabledQuery();
-  const { width, sideBar, shortWithSideBar, barItems } = useWindowLayout();
-  const room = shortWithSideBar ? SHORT : TALL;
+  const { width, sideBar, shortWithSideBar, barItems, unfolded, columns, endBleed } =
+    useWindowLayout();
+  const room = unfolded ? UNFOLDED : shortWithSideBar ? SHORT : TALL;
+  // Unfolded the step's ingredients sit beside it, so there is no Ingredients view.
+  const shown = unfolded ? "steps" : view;
   const [checked, setChecked] = useState<ReadonlySet<number>>(() => new Set());
   const [readyAt] = useState(() =>
     recipe.totalMinutes && recipe.totalMinutes > 0
@@ -201,6 +208,7 @@ function CookMode() {
   // The step column's own pan pages the steps, under Reduce Motion too.
   const fling = (direction: Directions, onActivate: () => void) => ({
     direction,
+    enabled: !unfolded,
     runOnJS: true,
     onActivate,
   });
@@ -208,47 +216,76 @@ function CookMode() {
   const right = useFlingGesture(fling(Directions.RIGHT, () => setView("steps")));
   const swipe = useCompetingGestures(left, right);
 
+  const header = <CookHeader onClose={barItems ? undefined : () => router.back()} />;
+
   return (
     <TintContext value={tint}>
       <CookSideBar onTimers={() => setTimersOpen(true)} />
       <View className="flex-1" style={{ backgroundColor: page }} testID="cook-mode">
         <View className="flex-1" style={{ marginRight: sideBar }}>
-          <GestureDetector gesture={swipe}>
-            <View className="flex-1" style={{ paddingTop: room.top, paddingBottom: room.bottom }}>
-              {view === "ingredients" ? (
-                <Animated.View
-                  className="absolute inset-0"
-                  style={{ top: room.top - 10 }}
-                  {...viewSwitch("right", reduceMotion)}
-                >
-                  <CookIngredients checked={checked} onCheckedChange={setChecked} />
-                </Animated.View>
-              ) : (
-                <Animated.View className="flex-1" {...viewSwitch("left", reduceMotion)}>
-                  <CookSteps current={current} steps={steps} onStepChange={goTo} />
-                </Animated.View>
-              )}
+          {unfolded ? (
+            <View
+              className="absolute top-0 bottom-0 left-0"
+              style={{ width: columns.left.left + columns.left.width }}
+            >
+              <View className="absolute inset-x-0 bottom-0" style={{ top: UNFOLDED_INGREDIENTS }}>
+                <CookIngredients
+                  checked={checked}
+                  step={steps[current]}
+                  onCheckedChange={setChecked}
+                />
+              </View>
+              {header}
             </View>
-          </GestureDetector>
-          {/* The fades end where the step column starts, so a step drawn whole is never washed out. */}
-          <FadeEdge color={page} edge="top" height={room.top} solidFraction={0.85} />
-          <FadeEdge color={page} edge="bottom" height={room.bottom} solidFraction={0.68} />
-          <View className="absolute top-0 right-0 left-0">
-            <CookHeader onClose={barItems ? undefined : () => router.back()} />
+          ) : null}
+          {/* Unfolded, the step and its bar take the right column, its 20 pt sides reaching the side bar. */}
+          <View
+            className="absolute top-0 bottom-0"
+            style={{ left: unfolded ? columns.right.left - BAR_SIDE : 0, right: -endBleed }}
+          >
+            <GestureDetector gesture={swipe}>
+              <View className="flex-1" style={{ paddingTop: room.top, paddingBottom: room.bottom }}>
+                {shown === "ingredients" ? (
+                  <Animated.View
+                    className="absolute inset-0"
+                    style={{ top: room.top - 10 }}
+                    {...viewSwitch("right", reduceMotion)}
+                  >
+                    <CookIngredients checked={checked} onCheckedChange={setChecked} />
+                  </Animated.View>
+                ) : (
+                  <Animated.View className="flex-1" {...viewSwitch("left", reduceMotion)}>
+                    <CookSteps current={current} steps={steps} onStepChange={goTo} />
+                  </Animated.View>
+                )}
+              </View>
+            </GestureDetector>
+            {/* The fades end where the step column starts, so a step drawn whole is never washed out. */}
+            <FadeEdge color={page} edge="top" height={room.top} solidFraction={0.85} />
+            <FadeEdge color={page} edge="bottom" height={room.bottom} solidFraction={0.68} />
+            {unfolded ? null : <View className="absolute top-0 right-0 left-0">{header}</View>}
+            {timersOpen && !barItems ? <TimerScrim onClose={() => setTimersOpen(false)} /> : null}
+            <CookBar
+              current={current}
+              nextHidden={timersOpen}
+              pillWidth={pillWidth}
+              readyAt={readyAt}
+              total={steps.length}
+              view={shown}
+              onDone={() => router.back()}
+              onStepChange={goTo}
+              onViewChange={setView}
+            />
           </View>
-          {timersOpen ? <TimerScrim onClose={() => setTimersOpen(false)} /> : null}
-          <CookBar
-            current={current}
-            nextHidden={timersOpen}
-            pillWidth={pillWidth}
-            readyAt={readyAt}
-            total={steps.length}
-            view={view}
-            onDone={() => router.back()}
-            onStepChange={goTo}
-            onViewChange={setView}
-          />
-          {timersEnabled ? (
+          {timersOpen && barItems ? (
+            <GlassTimerList
+              bottom={BAR_BOTTOM}
+              left={BAR_SIDE}
+              width={width - sideBar - 2 * BAR_SIDE + endBleed}
+              onClose={() => setTimersOpen(false)}
+            />
+          ) : null}
+          {timersEnabled && !barItems ? (
             <TimerPill
               {...COOK_PILL}
               listLeft={BAR_SIDE}

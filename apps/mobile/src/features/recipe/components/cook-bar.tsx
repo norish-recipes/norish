@@ -6,6 +6,7 @@ import { Ionicons } from "@/components/icon";
 import { useTimersName } from "@/components/timer-glance";
 import { labelFits } from "@/lib/label-fits";
 import { useFadeTo } from "@/lib/motion/fade-to";
+import { useWindowLayout } from "@/lib/window-layout";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
@@ -116,6 +117,8 @@ export function CookBar({
 }) {
   const intl = useIntl();
   const { timersEnabled } = useTimersEnabledQuery();
+  // Beside a side bar the timers are its badge; unfolded the ingredients sit beside the step.
+  const { barItems, unfolded } = useWindowLayout();
   const keepAwake = useRecipePageStore((state) => state.wakeLock !== "off");
   const setWakeLock = useRecipePageStore((state) => state.setWakeLock);
   const [foreground, accent, accentForeground] = useThemeColor([
@@ -180,18 +183,22 @@ export function CookBar({
           >
             <Ionicons color={foreground} name="chevron-up" size={21} />
           </BarButton>
-          {timersEnabled ? <TimersButton pillWidth={pillWidth} /> : null}
-          <BarButton
-            label={intl.formatMessage({
-              id:
-                view === "ingredients" ? "recipes.cookMode.steps" : "recipes.cookMode.ingredients",
-            })}
-            selected={view === "ingredients"}
-            testID="cook-view-toggle"
-            onPress={() => onViewChange(view === "ingredients" ? "steps" : "ingredients")}
-          >
-            <Ionicons color={foreground} name="book-outline" size={21} />
-          </BarButton>
+          {timersEnabled && !barItems ? <TimersButton pillWidth={pillWidth} /> : null}
+          {unfolded ? null : (
+            <BarButton
+              label={intl.formatMessage({
+                id:
+                  view === "ingredients"
+                    ? "recipes.cookMode.steps"
+                    : "recipes.cookMode.ingredients",
+              })}
+              selected={view === "ingredients"}
+              testID="cook-view-toggle"
+              onPress={() => onViewChange(view === "ingredients" ? "steps" : "ingredients")}
+            >
+              <Ionicons color={foreground} name="book-outline" size={21} />
+            </BarButton>
+          )}
           <BarButton
             label={intl.formatMessage({ id: "recipes.wakeLock.ariaLabel" })}
             pressed={keepAwake}

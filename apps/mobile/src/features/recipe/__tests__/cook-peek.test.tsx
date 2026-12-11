@@ -12,6 +12,9 @@ vi.mock("react-native", () => ({
   ),
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
 }));
+const layout = vi.hoisted(() => ({ unfolded: false }));
+
+vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => layout }));
 vi.mock("react-intl", () => ({ useIntl: () => ({ formatMessage: () => "" }) }));
 vi.mock("@norish/shared-react/recipes", () => ({
   useLoadedPageRecipe: () => ({ systemUsed: "metric" }),
@@ -22,7 +25,7 @@ vi.mock("../components/step-ingredients-line", () => ({
 }));
 vi.mock("../components/steps-section", () => ({ StepPhotos: () => null, StepText: () => null }));
 
-const { PeekBody } = await import("../components/cook-step-body");
+const { PeekBody, StepBody } = await import("../components/cook-step-body");
 
 describe("PeekBody", () => {
   it("draws the Step Ingredients line where no press reaches it", () => {
@@ -32,5 +35,27 @@ describe("PeekBody", () => {
     expect(
       screen.getByTestId("step-ingredients-toggle").closest("[data-pointer-events=none]")
     ).not.toBeNull();
+  });
+});
+
+describe("StepBody", () => {
+  const step = {
+    text: "Stir",
+    stepNumber: 1,
+    images: [],
+    stepIngredients: [],
+  } as unknown as ResolvedCookingModeStep;
+
+  it("keeps the Step Ingredients line closed, and leaves it to the left side unfolded", () => {
+    layout.unfolded = false;
+    const { unmount } = render(<StepBody step={step} />);
+
+    expect(screen.queryByTestId("step-ingredients-toggle")).not.toBeNull();
+    unmount();
+
+    layout.unfolded = true;
+    render(<StepBody step={step} />);
+    expect(screen.queryByTestId("step-ingredients-toggle")).toBeNull();
+    layout.unfolded = false;
   });
 });
