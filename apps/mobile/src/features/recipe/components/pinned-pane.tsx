@@ -15,13 +15,15 @@ export function pinnedOffset(scrolled: number, inset: number, row: PaneRow, pane
   return Math.min(Math.max(scrolled + inset - row.top, 0), Math.max(row.height - pane, 0));
 }
 
-/** A pane that stays in view while its page scrolls past `row`, scrolling its own content when it
- * is taller than the screen. */
+/** A pane that, `pinned`, stays in view while its page scrolls past `row`, scrolling its own
+ * content when it is taller than the screen; otherwise it lies in the page as it is. */
 export function PinnedPane({
+  pinned,
   scrolled,
   row,
   children,
 }: {
+  pinned: boolean;
   scrolled: SharedValue<number>;
   row: SharedValue<PaneRow>;
   children: ReactNode;
@@ -30,7 +32,11 @@ export function PinnedPane({
   const height = useSharedValue(0);
   const style = useAnimatedStyle(() => ({
     transform: [
-      { translateY: pinnedOffset(scrolled.get(), pinnedPane.top, row.get(), height.get()) },
+      {
+        translateY: pinned
+          ? pinnedOffset(scrolled.get(), pinnedPane.top, row.get(), height.get())
+          : 0,
+      },
     ],
   }));
 
@@ -38,8 +44,9 @@ export function PinnedPane({
     <Animated.View style={style} onLayout={(event) => height.set(event.nativeEvent.layout.height)}>
       <ScrollView
         className="rounded-3xl"
+        scrollEnabled={pinned}
         showsVerticalScrollIndicator={false}
-        style={{ maxHeight: pinnedPane.maxHeight }}
+        style={pinned ? { maxHeight: pinnedPane.maxHeight } : undefined}
         testID="recipe-pinned-pane"
       >
         {children}

@@ -33,10 +33,17 @@ vi.mock("@/components/side-bar-items", () => ({
 }));
 vi.mock("@/lib/window-layout", () => ({
   useSideBar: () => 0,
-  useWindowLayout: () => ({ sideBar: 0, unfolded: false, actionLine: null }),
+  useWindowLayout: () => ({
+    sideBar: 0,
+    unfolded: false,
+    columns: { left: { left: 0, width: 0 }, right: { left: 0, width: 0 } },
+    recipeHero: () => 430,
+  }),
 }));
 vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
-vi.mock("../components/pinned-pane", () => ({ PinnedPane: () => null }));
+vi.mock("../components/pinned-pane", () => ({
+  PinnedPane: ({ children }: { children?: ReactNode }) => children,
+}));
 vi.mock("../components/ingredients-section", () => ({ IngredientsSection: () => null }));
 vi.mock("react-native", () => ({
   View: ({ children, testID }: { children?: ReactNode; testID?: string }) => (
@@ -189,7 +196,12 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => {
 vi.mock("../components/screen-keep-awake", () => ({ ScreenKeepAwake: () => null }));
 vi.mock("../hooks/use-recipe-menu", () => ({ useRecipeHeaderItems: () => [] }));
 vi.mock("../components/ingredient-icon-prefetch", () => ({ PrefetchIngredientIcons: () => null }));
-vi.mock("../components/recipe-hero", () => ({ HERO_HEIGHT: 0, RecipeHero: () => null }));
+vi.mock("../components/recipe-hero", () => ({
+  HERO_HEIGHT: 0,
+  HERO_OVERLAP: 0,
+  heroPhoto: () => ({ full: 0, overlap: 0, least: 0 }),
+  RecipeHero: () => null,
+}));
 vi.mock("../components/recipe-sections", () => ({
   RecipeSection: ({ name }: { name: string }) => {
     const [amounts, setAmounts] = useDevicePreference("amountDisplay");
@@ -276,7 +288,8 @@ describe("SharedLinkScreen", () => {
     render(<SharedLinkScreen />);
     openTabs();
 
-    expect(drawn()).toEqual(["ingredients", "steps", "notes", "nutrition", "provenance", "source"]);
+    // Ingredients comes after the other panels, in the column it keeps when the Duo unfolds.
+    expect(drawn()).toEqual(["steps", "notes", "nutrition", "provenance", "source", "ingredients"]);
     expect(facts()).toContain("420");
   });
 
@@ -286,7 +299,7 @@ describe("SharedLinkScreen", () => {
     render(<SharedLinkScreen />);
     openTabs();
 
-    expect(drawn()).toEqual(["ingredients", "steps", "notes", "provenance", "source"]);
+    expect(drawn()).toEqual(["steps", "notes", "provenance", "source", "ingredients"]);
     expect(facts()).not.toContain("420");
   });
 

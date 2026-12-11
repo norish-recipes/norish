@@ -89,7 +89,14 @@ const ALL = {
   rating: true,
 };
 const onSwitch = vi.fn();
-const draw = (shared = false) => render(<RecipeTabs shared={shared} onSwitch={onSwitch} />);
+const arrange = (tabs: ReactNode, ingredients: ReactNode) => (
+  <>
+    {tabs}
+    {ingredients}
+  </>
+);
+const draw = (shared = false) =>
+  render(<RecipeTabs arrange={arrange} shared={shared} onSwitch={onSwitch} />);
 const tabs = () =>
   screen.queryAllByTestId(/^recipe-tab-/).map((tab) => tab.dataset.testid!.slice(11));
 const panel = (key: string) =>
@@ -158,7 +165,7 @@ describe("RecipeTabs", () => {
 
     fireEvent.click(screen.getByText(first));
     held.content = { [first]: true, [added]: true };
-    view.rerender(<RecipeTabs shared={false} onSwitch={onSwitch} />);
+    view.rerender(<RecipeTabs arrange={arrange} shared={false} onSwitch={onSwitch} />);
 
     expect([shown(first), shown(added)]).toEqual([true, false]);
     expect(screen.getByText(first).getAttribute("aria-pressed")).toBe("true");
@@ -188,11 +195,26 @@ describe("RecipeTabs", () => {
     expect(panel("info")).toEqual(["provenance", "source"]);
   });
 
-  it("leaves Ingredients to the page when it draws it apart, opening on Steps", () => {
-    render(<RecipeTabs apart shared={false} onSwitch={onSwitch} />);
+  it("drops Ingredients from the switch when drawn apart, showing it beside Steps", () => {
+    render(<RecipeTabs apart arrange={arrange} shared={false} onSwitch={onSwitch} />);
 
     expect(tabs()).toEqual(["steps", "info"]);
-    expect(screen.queryByTestId("recipe-panel-ingredients")).toBeNull();
-    expect(shown("steps")).toBe(true);
+    expect([shown("ingredients"), shown("steps")]).toEqual([true, true]);
+  });
+
+  it("keeps every panel's state and the picked tab when Ingredients goes apart and back", () => {
+    const view = draw();
+
+    fireEvent.click(screen.getByText("ingredients"));
+    fireEvent.click(screen.getByTestId("recipe-tab-steps"));
+    fireEvent.click(screen.getByText("steps"));
+    fireEvent.click(screen.getByTestId("recipe-tab-info"));
+    view.rerender(<RecipeTabs apart arrange={arrange} shared={false} onSwitch={onSwitch} />);
+    view.rerender(<RecipeTabs arrange={arrange} shared={false} onSwitch={onSwitch} />);
+
+    expect(shown("info")).toBe(true);
+    for (const name of ["ingredients", "steps"]) {
+      expect(screen.getByText(name).getAttribute("aria-pressed")).toBe("true");
+    }
   });
 });
