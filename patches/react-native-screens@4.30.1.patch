@@ -228,7 +228,7 @@ index 32efddb55b0522aee21df09351c53957680d2abf..8efd6cd5100de181bceb42306feffbe9
  - (UINavigationItemSearchBarPlacement)placementAsUINavigationItemSearchBarPlacement API_AVAILABLE(ios(16.0))
      API_UNAVAILABLE(tvos, watchos);
 diff --git a/ios/RNSSearchBar.mm b/ios/RNSSearchBar.mm
-index 2345734e9142c5f2ace02ba4f1e6463e53783e29..4e5f95f5f90d7a6cf7750f38e4e465b4c7b476fc 100644
+index 2345734e9142c5f2ace02ba4f1e6463e53783e29..212751e272444fd0a9bfce0c0d38031e9dfece70 100644
 --- a/ios/RNSSearchBar.mm
 +++ b/ios/RNSSearchBar.mm
 @@ -14,6 +14,9 @@
@@ -248,8 +248,8 @@ index 2345734e9142c5f2ace02ba4f1e6463e53783e29..4e5f95f5f90d7a6cf7750f38e4e465b4
 +
 +  // The search tab stays on its x: the text to put back once the cancel has dismissed the search.
 +  NSString *_textKeptOverCancel;
-+  // Reselecting the search tab focuses the field a moment later, around the search presenting again:
-+  // refuse that one focus.
++  // Reselecting the search tab queues a focus of the field, which lands around the search presenting
++  // again: refuse that one focus.
 +  BOOL _refusesFocus;
  }
  
@@ -367,7 +367,7 @@ index 2345734e9142c5f2ace02ba4f1e6463e53783e29..4e5f95f5f90d7a6cf7750f38e4e465b4
    [self hideCancelButton];
  
 diff --git a/ios/tabs/host/RNSTabBarController.mm b/ios/tabs/host/RNSTabBarController.mm
-index 4e0e1118e1aca72354dbb92d6b1bef43c3605510..bbc03b305a772318ecee3e603cce123a0519f725 100644
+index 4e0e1118e1aca72354dbb92d6b1bef43c3605510..350800f8a47ae483f44be5684ac0d0c7036709d7 100644
 --- a/ios/tabs/host/RNSTabBarController.mm
 +++ b/ios/tabs/host/RNSTabBarController.mm
 @@ -9,6 +9,7 @@
@@ -378,20 +378,18 @@ index 4e0e1118e1aca72354dbb92d6b1bef43c3605510..bbc03b305a772318ecee3e603cce123a
  #import "RNSTabsHostComponentView.h"
  #import "RNSTabsNavigationStateObserverRegistry.h"
  
-@@ -268,6 +269,30 @@ - (void)setSelectedViewController:(__kindof UIViewController *)selectedViewContr
+@@ -268,6 +269,32 @@ - (void)setSelectedViewController:(__kindof UIViewController *)selectedViewContr
  }
  
  #if RNS_UITAB_API_SDK_AVAILABLE
 +/// The x's cancel collapses the search tab's field; selecting the tab again brings it back. Out to `other`
-+/// and back, unseen by JS and without animation; `searchBar` takes focus again once that has settled.
++/// and back, unseen by JS and without animation; `searchBar` refuses the refocus that selecting queues.
 +- (void)reselectSearchTabVia:(UITab *)other searchBar:(RNSSearchBar *)searchBar API_AVAILABLE(ios(18.0))
 +{
 +  UITab *searchTab = self.selectedTab;
 +  dispatch_async(dispatch_get_main_queue(), ^{
-+    dispatch_async(dispatch_get_main_queue(), ^{
-+      [searchBar endRefusingFocus];
-+    });
 +    if (self.selectedTab != searchTab) {
++      [searchBar endRefusingFocus];
 +      return;
 +    }
 +    self->_isApplyingProgrammaticTabSelection = YES;
@@ -403,13 +401,17 @@ index 4e0e1118e1aca72354dbb92d6b1bef43c3605510..bbc03b305a772318ecee3e603cce123a
 +    }];
 +    self->_isHandlingExplicitSelectionUpdate = NO;
 +    self->_isApplyingProgrammaticTabSelection = NO;
++    // Selecting the search tab queued the field's refocus on the main queue: release the latch behind it.
++    dispatch_async(dispatch_get_main_queue(), ^{
++      [searchBar endRefusingFocus];
++    });
 +  });
 +}
 +
  - (void)setSelectedTab:(UITab *)selectedTab API_AVAILABLE(ios(18.0))
  {
    [super setSelectedTab:selectedTab];
-@@ -462,6 +487,19 @@ - (BOOL)shouldPreventNativeTabSelection:(nonnull UIViewController *)nextViewCont
+@@ -462,6 +489,19 @@ - (BOOL)shouldPreventNativeTabSelection:(nonnull UIViewController *)nextViewCont
  /// `tabBarController:shouldSelectViewController:` and the `UITab` `tabBarController:shouldSelectTab:`.
  - (BOOL)interceptUserSelectionOfViewController:(nonnull UIViewController *)viewController
  {
