@@ -68,6 +68,23 @@
   [data-theme="dark"] .hero-wash {
     background: none;
   }
+
+  /* The sign-in wall's columns; each sets its own duration and direction. */
+  .sign-in-wall-column {
+    animation: sign-in-wall-drift linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sign-in-wall-column {
+      animation: none;
+    }
+  }
+}
+
+@keyframes sign-in-wall-drift {
+  to {
+    transform: translateY(-25%);
+  }
 }
 
 /* Custom fade-in animation */
