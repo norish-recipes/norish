@@ -98,7 +98,9 @@ export function useTimerNotificationTaps() {
         return;
       if (typeof recipeId !== "string") return;
       lastOpened = identifier;
-      router.push(cookModeRoute(recipeId, typeof step === "number" ? step : 0));
+      router.push(cookModeRoute(recipeId, typeof step === "number" ? step : 0), {
+        withAnchor: true,
+      });
     };
     const launch = Notifications.getLastNotificationResponse();
 

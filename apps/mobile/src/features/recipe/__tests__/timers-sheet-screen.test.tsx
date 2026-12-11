@@ -56,10 +56,10 @@ describe("TimersSheetScreen", () => {
     act(() => stack.result.current());
 
     expect(router.push).toHaveBeenCalledTimes(1);
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: expect.any(String),
-      params: { id: "r", step: "2" },
-    });
+    expect(router.push).toHaveBeenCalledWith(
+      { pathname: expect.any(String), params: { id: "r", step: "2" } },
+      { withAnchor: true }
+    );
     stack.unmount();
   });
 

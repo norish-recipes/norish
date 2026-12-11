@@ -36,8 +36,9 @@ export function TimersSheetScreen() {
               onOpen={(timer) => {
                 const cook = cookModeRoute(timer.recipeId, timer.stepIndex);
 
-                // UIKit cannot present cook mode while the sheet is still leaving.
-                openAfterSheet(sheet, () => router.push(cook));
+                // UIKit cannot present cook mode while the sheet is still leaving. The anchor puts
+                // the recipe under it, so cook mode presents over the recipe from any tab.
+                openAfterSheet(sheet, () => router.push(cook, { withAnchor: true }));
               }}
             />
           </Card>

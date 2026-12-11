@@ -68,7 +68,7 @@ describe("useTimerNotificationTaps", () => {
     listener?.(launch);
 
     expect(push).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith(cook("r", "2"));
+    expect(push).toHaveBeenCalledWith(cook("r", "2"), { withAnchor: true });
   });
 
   it("opens on a tap while running and ignores other notifications and actions", async () => {
@@ -78,7 +78,7 @@ describe("useTimerNotificationTaps", () => {
     listener?.(response("timer:r-s0-0@3", { recipeId: "r", step: 0 }));
 
     expect(push).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith(cook("r", "0"));
+    expect(push).toHaveBeenCalledWith(cook("r", "0"), { withAnchor: true });
   });
 
   it("forgets the device's timers at Sign-out, so a tap from before it is not replayed at the next sign-in", async () => {
