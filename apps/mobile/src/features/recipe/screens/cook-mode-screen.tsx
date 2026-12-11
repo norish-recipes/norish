@@ -294,9 +294,15 @@ function CookMode() {
                 )}
               </View>
             </GestureDetector>
-            {/* The fades end where the step column starts, so a step drawn whole is never washed out. */}
+            {/* The fades end where the step column starts, so a step drawn whole is never washed out.
+                Half open the flat half is solid from the fold, so no step shows past it. */}
             <FadeEdge color={page} edge="top" height={room.top} solidFraction={0.85} />
-            <FadeEdge color={page} edge="bottom" height={room.bottom} solidFraction={0.68} />
+            <FadeEdge
+              color={page}
+              edge="bottom"
+              height={room.bottom}
+              solidFraction={halfOpen ? 1 : 0.68}
+            />
             {/* Half open, the step's ingredients lie on the flat half, from the fold to the bar. */}
             {halfOpen ? (
               <View
