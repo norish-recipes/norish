@@ -19,10 +19,10 @@ export function SiteTokensScreen() {
   return (
     <SettingsPage
       action={{
-        label: text("settings.user.siteAuthTokens.addButton"),
+        labelId: "settings.user.siteAuthTokens.addButton",
         icon: "add-circle-outline",
         testID: "settings-tokens-add",
-        onPress: () => router.push("/settings/token-new"),
+        route: "/settings/token-new",
       }}
       testID="settings-tokens-screen"
       title={text("settings.user.siteAuthTokens.title")}

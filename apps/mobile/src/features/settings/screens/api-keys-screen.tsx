@@ -37,10 +37,10 @@ export function ApiKeysScreen() {
   return (
     <SettingsPage
       action={{
-        label: text("settings.user.apiKeys.createKey"),
+        labelId: "settings.user.apiKeys.createKey",
         icon: "add-circle-outline",
         testID: "settings-api-keys-add",
-        onPress: () => router.push("/settings/api-key-new"),
+        route: "/settings/api-key-new",
       }}
       testID="settings-api-keys-screen"
       title={text("settings.user.apiKeys.title")}

@@ -15,10 +15,11 @@ import { useIntl } from "react-intl";
 import { timerGlance, useTimerStore } from "@norish/shared-react/recipes/timers";
 import { formatTimerMs } from "@norish/shared/lib/helpers";
 
-/** On a side-bar window, the page's action as one custom label in the bottom bar: iOS keeps it
- * bottom right as glass beside Search, where an icon item would move into the side bar. */
-export function PageActionBarItem() {
-  const action = usePageAction();
+/** On a side-bar window, the page's action (the tab bar's, or `own`) as one custom label in the bottom
+ * bar: iOS keeps it bottom right as glass beside Search, where an icon item would move into the side bar. */
+export function PageActionBarItem({ action: own }: { action?: PageAction }) {
+  const shown = usePageAction();
+  const action = own ?? shown;
   const { barItems } = useWindowLayout();
   const [width, setWidth] = useState(0);
 
