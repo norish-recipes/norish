@@ -18,13 +18,15 @@ test("sign-in shows the photo wall from 1024 px and signs in beside it", async (
     const column = wall.locator(":scope > div").first();
 
     await expect(wall).toBeVisible();
-    await expect(wall.locator("img").first()).toHaveJSProperty("complete", true);
-    expect(
-      await wall
-        .locator("img")
-        .first()
-        .evaluate((img: HTMLImageElement) => img.naturalWidth)
-    ).toBeGreaterThan(0);
+    // Loaded signed out: the proxy leaves the photos' folder to anyone.
+    await expect
+      .poll(() =>
+        wall
+          .locator("img")
+          .first()
+          .evaluate((img: HTMLImageElement) => img.naturalWidth)
+      )
+      .toBeGreaterThan(0);
     await expect(column).toHaveCSS("animation-name", "sign-in-wall-drift");
 
     await page.emulateMedia({ reducedMotion: "reduce" });
