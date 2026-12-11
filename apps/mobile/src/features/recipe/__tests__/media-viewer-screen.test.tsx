@@ -13,6 +13,7 @@ type Props = { testID?: string; children?: ReactNode; onPress?: () => void };
 
 vi.mock("react-native", () => ({
   View: ({ testID, children }: Props) => <div data-testid={testID}>{children}</div>,
+  useWindowDimensions: () => ({ width: 402, height: 874, fontScale: 1 }),
 }));
 vi.mock("react-native-safe-area-context", () => ({
   SafeAreaProvider: ({ children }: { children?: ReactNode }) => children,

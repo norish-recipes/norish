@@ -9,7 +9,7 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 import { GlassCloseButton } from "@/components/glass";
 import { settleTo } from "@/lib/motion/settle-to";
-import { useSideBar, useWindowInsets, useWindowSize } from "@/lib/window-layout";
+import { useWindowInsets, useWindowLayout, useWindowSize } from "@/lib/window-layout";
 import { VideoView } from "expo-video";
 
 import type { Item } from "../utils/hero-items";
@@ -53,7 +53,7 @@ export function MediaViewer({
 }) {
   const { width, height } = useWindowSize();
   const insets = useWindowInsets();
-  const sideBar = useSideBar();
+  const { sideBar, sideBarClose } = useWindowLayout();
   const reduceMotion = useReducedMotion();
   const [page, setPage] = useState(start);
   const [zoomed, setZoomed] = useState(false);
@@ -135,12 +135,26 @@ export function MediaViewer({
             >
               {counterLabel(page, items.length)}
             </Text>
-            <GlassCloseButton
-              color="accent-foreground"
-              testID="media-viewer-close"
-              onPress={() => close()}
-            />
+            {sideBarClose ? (
+              <View className="size-10" />
+            ) : (
+              <GlassCloseButton
+                color="accent-foreground"
+                testID="media-viewer-close"
+                onPress={() => close()}
+              />
+            )}
           </View>
+          {/* Beside a side bar the Close sits in it, under the status, where cook mode's does. */}
+          {sideBarClose ? (
+            <View className="absolute" style={sideBarClose}>
+              <GlassCloseButton
+                color="accent-foreground"
+                testID="media-viewer-close"
+                onPress={() => close()}
+              />
+            </View>
+          ) : null}
         </Animated.View>
       </GestureDetector>
     </View>

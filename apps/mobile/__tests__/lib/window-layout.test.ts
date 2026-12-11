@@ -36,6 +36,13 @@ describe("windowLayout", () => {
     expect(windowLayout(402, 874, 0).centredColumnSide).toBeNull();
   });
 
+  it("puts a full-screen Close in the side bar, under its status, only beside one", () => {
+    expect(windowLayout(466, 678, 84).sideBarClose).toEqual({ top: 174, right: 22 });
+    expect(windowLayout(951, 669, 84).sideBarClose).toEqual({ top: 124, right: 22 });
+    expect(windowLayout(669, 951, 0).sideBarClose).toBeNull();
+    expect(windowLayout(402, 874, 0).sideBarClose).toBeNull();
+  });
+
   it("wraps a timer row's buttons only on the closed Duo", () => {
     expect(windowLayout(466, 678, 84).timerButtonsWrap).toBe(true);
     expect(windowLayout(951, 669, 84).timerButtonsWrap).toBe(false);

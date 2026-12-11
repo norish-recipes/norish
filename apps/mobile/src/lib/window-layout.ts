@@ -29,6 +29,10 @@ const FIELD_CLOSE = 56;
 /** How far up from the screen's bottom the glass page action reaches beside a side bar, measured,
  * with the gap a control resting above it keeps. */
 const GLASS_ACTION = 72 + 8;
+/** Where iOS puts a screen's first side-bar item, cook mode's Close, from the screen's top: measured. */
+const SIDE_BAR_ITEM_TOP = { closed: 174, unfolded: 124 };
+/** A glass Close button's size. */
+const CLOSE_SIZE = 40;
 /** The recipe page's tab switch and the gap over it, under the title block. */
 const TAB_SWITCH = { height: 44, gap: 16 };
 /** Unfolded, the recipe photo's height in its column. */
@@ -175,6 +179,14 @@ export function windowLayout(
     /** Cook mode's peek slots: `short` there and in the standing half, half open; `below` the step,
      * a peek of the next one, except there. */
     cookPeeks: { short: lowWithSideBar || halfOpen !== null, below: !lowWithSideBar },
+    /** Beside a side bar, a full-screen Close in the side bar where cook mode's sits; else null. */
+    sideBarClose:
+      sideBar > 0
+        ? {
+            top: unfolded ? SIDE_BAR_ITEM_TOP.unfolded : SIDE_BAR_ITEM_TOP.closed,
+            right: (sideBar - CLOSE_SIZE) / 2,
+          }
+        : null,
     /** The native bar under the top inset. The Duo ends it at 82: with a side bar it reports no
      * inset, and open upright its 82 pt inset already holds the bar. */
     barHeight: sideBar > 0 ? 82 : openUpright ? 0 : 54,

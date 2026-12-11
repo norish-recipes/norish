@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { GlassCloseButton } from "@/components/glass";
 import { useHideTabBar } from "@/lib/tab-bar-visibility";
 import { viewerParamsOf } from "@/lib/tab-routes";
-import { FullScreenWindow, useSideBar, useWindowInsets } from "@/lib/window-layout";
+import { FullScreenWindow, useWindowInsets, useWindowLayout } from "@/lib/window-layout";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
@@ -71,7 +71,7 @@ function RecipeMediaViewer({
   const params = useLocalSearchParams<ViewerParams>();
   const { start, step } = viewerParamsOf(params);
   const { top } = useWindowInsets();
-  const sideBar = useSideBar();
+  const { sideBar, sideBarClose } = useWindowLayout();
   const items = recipe ? viewerItems(recipe, step) : [];
   const empty = !isLoading && items.length === 0;
 
@@ -84,7 +84,7 @@ function RecipeMediaViewer({
   if (!recipe || items.length === 0) {
     return (
       <View className="flex-1 bg-black">
-        <View className="absolute" style={{ top: top + 6, right: 20 + sideBar }}>
+        <View className="absolute" style={sideBarClose ?? { top: top + 6, right: 20 + sideBar }}>
           <GlassCloseButton
             color="accent-foreground"
             testID="media-viewer-close"
