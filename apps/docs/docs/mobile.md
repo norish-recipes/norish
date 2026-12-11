@@ -29,13 +29,11 @@ If you see **Update your server**, ask your administrator to update the server v
 
 ## iPhone Duo
 
-Use Norish on the closed screen or unfold it and turn it sideways to see recipes, groceries, the calendar and settings in two columns. In cook mode, half open the phone upright to see the current step above its ingredients.
+Use Norish on the closed screen or unfold it and turn it sideways to see recipes, groceries, the calendar and settings in two columns.
 
 ![Recipe on the closed iPhone Duo](/img/screenshots/mobile-duo-closed.png)
 
 ![Recipe on the unfolded iPhone Duo](/img/screenshots/mobile-duo-unfolded.png)
-
-![Cook mode showing a step above its ingredients on the half-open iPhone Duo](/img/screenshots/mobile-duo-half-open.png)
 
 ## Widgets
 
