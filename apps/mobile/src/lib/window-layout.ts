@@ -154,6 +154,8 @@ export function windowLayout(
     sheetSideBar: unfolded ? 0 : sideBar,
     /** Too short for cook mode's full peek slots: the Duo closed or unfolded sideways. */
     shortWithSideBar: sideBar > 0 && height < 700,
+    /** Cook mode's step column takes the short peek slots there and in the standing half, half open. */
+    shortSteps: (sideBar > 0 && height < 700) || halfOpen !== null,
     /** The native bar under the top inset. The Duo ends it at 82: with a side bar it reports no
      * inset, and open upright (no iPhone is 600 pt wide) its 82 pt inset already holds the bar. */
     barHeight: sideBar > 0 ? 82 : width >= 600 && height > width ? 0 : 54,

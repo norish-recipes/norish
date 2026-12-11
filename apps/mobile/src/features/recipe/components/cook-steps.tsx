@@ -34,12 +34,12 @@ function StepColumn({
   reduceMotion: boolean;
   onStepChange: (step: number) => void;
 }) {
-  const { shortWithSideBar, cookSplit } = useWindowLayout();
+  const { shortSteps, cookSplit } = useWindowLayout();
   const pager = useStepPager({
     count: steps.length,
     current,
     reduceMotion,
-    shortWithSideBar,
+    shortWithSideBar: shortSteps,
     topAligned: cookSplit,
     onStepChange,
   });

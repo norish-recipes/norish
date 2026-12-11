@@ -210,6 +210,7 @@ describe("windowLayout's hinge posture", () => {
       halfOpen: { fold: 475.5 },
       cookSplit: true,
       unfolded: false,
+      shortSteps: true,
     });
   });
 
@@ -222,6 +223,7 @@ describe("windowLayout's hinge posture", () => {
     expect(windowLayout(669, 951, 0, 1, "open")).toMatchObject({
       halfOpen: null,
       cookSplit: false,
+      shortSteps: false,
     });
     expect(windowLayout(466, 678, 84, 1, "closed")).toMatchObject({
       halfOpen: null,
