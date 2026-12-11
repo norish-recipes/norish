@@ -1,3 +1,6 @@
+import type { SignInPhoto } from "@norish/shared/lib/sign-in-photos";
+import { SIGN_IN_PHOTOS } from "@norish/shared/lib/sign-in-photos";
+
 /** The gap between the wall's photos and columns, and a photo's corner radius. */
 export const WALL_GAP = 10;
 export const WALL_RADIUS = 22;
@@ -5,8 +8,8 @@ const SHORT = 190;
 const TALL = 230;
 
 export type WallColumn = {
-  /** Each photo's row in `.scratch/ios-duo/sign-in-photos.md`, top to bottom, with its height. */
-  tiles: readonly { photo: number; height: number }[];
+  /** The column's photos top to bottom, with their heights. */
+  tiles: readonly { photo: SignInPhoto; height: number }[];
   up: boolean;
   /** One loop's duration. */
   seconds: number;
@@ -14,37 +17,30 @@ export type WallColumn = {
   offset: number;
 };
 
+// The photos from `from` on, one per height.
+function tiles(from: number, heights: readonly number[]) {
+  return SIGN_IN_PHOTOS.slice(from, from + heights.length).map((photo, index) => ({
+    photo,
+    height: heights[index] ?? SHORT,
+  }));
+}
+
 /** The unfolded sign-in's photo wall, left to right; each column drifts the other way from its neighbour. */
 export const WALL_COLUMNS: readonly WallColumn[] = [
   {
-    tiles: [
-      { photo: 0, height: SHORT },
-      { photo: 1, height: TALL },
-      { photo: 2, height: SHORT },
-      { photo: 3, height: SHORT },
-    ],
+    tiles: tiles(0, [SHORT, TALL, SHORT, SHORT]),
     up: true,
     seconds: 60,
     offset: 70,
   },
   {
-    tiles: [
-      { photo: 4, height: TALL },
-      { photo: 5, height: SHORT },
-      { photo: 6, height: TALL },
-      { photo: 7, height: SHORT },
-    ],
+    tiles: tiles(4, [TALL, SHORT, TALL, SHORT]),
     up: false,
     seconds: 72,
     offset: 150,
   },
   {
-    tiles: [
-      { photo: 8, height: SHORT },
-      { photo: 9, height: SHORT },
-      { photo: 10, height: TALL },
-      { photo: 11, height: SHORT },
-    ],
+    tiles: tiles(8, [SHORT, SHORT, TALL, SHORT]),
     up: true,
     seconds: 52,
     offset: 26,

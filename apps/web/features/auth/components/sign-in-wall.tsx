@@ -1,30 +1,15 @@
 import Image from "next/image";
 
 import { addBasePath } from "@norish/shared/lib/base-path";
-
-// In the order of `.scratch/ios-duo/sign-in-photos.md`.
-const PHOTOS = [
-  "pancakes-syrup",
-  "salad-lettuce",
-  "food-burger",
-  "mexican-tacos",
-  "waffles-breakfast",
-  "salmon-zucchini",
-  "pasta-salad",
-  "pho-soup",
-  "bowl-soup",
-  "tomatoes-bocconcini",
-  "pizza-cheese",
-  "pancake-raspberry",
-];
+import { SIGN_IN_PHOTOS } from "@norish/shared/lib/sign-in-photos";
 
 /** Left to right, three photos each; every column drifts the other way from its neighbour and
  * starts `offset` px into its loop. */
 export const WALL_COLUMNS = [
-  { photos: PHOTOS.slice(0, 3), up: true, seconds: 60, offset: 40 },
-  { photos: PHOTOS.slice(3, 6), up: false, seconds: 72, offset: 190 },
-  { photos: PHOTOS.slice(6, 9), up: true, seconds: 52, offset: 110 },
-  { photos: PHOTOS.slice(9), up: false, seconds: 66, offset: 250 },
+  { photos: SIGN_IN_PHOTOS.slice(0, 3), up: true, seconds: 60, offset: 40 },
+  { photos: SIGN_IN_PHOTOS.slice(3, 6), up: false, seconds: 72, offset: 190 },
+  { photos: SIGN_IN_PHOTOS.slice(6, 9), up: true, seconds: 52, offset: 110 },
+  { photos: SIGN_IN_PHOTOS.slice(9), up: false, seconds: 66, offset: 250 },
 ];
 
 // The drift moves a column by one copy of its photos (a quarter); four copies cover windows ~2300 px tall.

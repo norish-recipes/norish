@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 describe("the sign-in photo wall", () => {
   it("holds the twelve photos once, four per column in the list's order", () => {
     expect(WALL_COLUMNS.map((column) => column.tiles.map((tile) => tile.photo))).toEqual([
-      [0, 1, 2, 3],
-      [4, 5, 6, 7],
-      [8, 9, 10, 11],
+      ["pancakes-syrup", "salad-lettuce", "food-burger", "mexican-tacos"],
+      ["waffles-breakfast", "salmon-zucchini", "pasta-salad", "pho-soup"],
+      ["bowl-soup", "tomatoes-bocconcini", "pizza-cheese", "pancake-raspberry"],
     ]);
   });
 

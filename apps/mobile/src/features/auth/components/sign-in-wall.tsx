@@ -29,21 +29,23 @@ import {
   WALL_RADIUS,
 } from "@/features/auth/utils/sign-in-wall";
 
-// In the order of `.scratch/ios-duo/sign-in-photos.md`.
-const PHOTOS = [
-  pancakesSyrup,
-  saladLettuce,
-  foodBurger,
-  mexicanTacos,
-  wafflesBreakfast,
-  salmonZucchini,
-  pastaSalad,
-  phoSoup,
-  bowlSoup,
-  tomatoesBocconcini,
-  pizzaCheese,
-  pancakeRaspberry,
-];
+import type { SignInPhoto } from "@norish/shared/lib/sign-in-photos";
+
+// Metro needs a static require per file, so each shared name maps to its photo here.
+const PHOTOS: Record<SignInPhoto, number> = {
+  "pancakes-syrup": pancakesSyrup,
+  "salad-lettuce": saladLettuce,
+  "food-burger": foodBurger,
+  "mexican-tacos": mexicanTacos,
+  "waffles-breakfast": wafflesBreakfast,
+  "salmon-zucchini": salmonZucchini,
+  "pasta-salad": pastaSalad,
+  "pho-soup": phoSoup,
+  "bowl-soup": bowlSoup,
+  "tomatoes-bocconcini": tomatoesBocconcini,
+  "pizza-cheese": pizzaCheese,
+  "pancake-raspberry": pancakeRaspberry,
+};
 
 function Column({ column, width }: { column: WallColumn; width: number }) {
   const reduceMotion = useReducedMotion();
