@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import React, { useEffect, useRef } from "react";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ResolvedCookingModeStep } from "@norish/shared-react/recipes";
@@ -21,10 +21,26 @@ const Host = ({ children, onLayout }: HostProps) => {
 };
 
 vi.mock("react-native", () => ({ View: Host }));
+const pass = ({ children }: { children?: ReactNode }) => children;
+
 vi.mock("react-native-gesture-handler", () => ({
-  GestureDetector: ({ children }: { children?: ReactNode }) => children,
-  Pressable: ({ children }: { children?: ReactNode }) => children,
+  InterceptingGestureDetector: pass,
+  VirtualGestureDetector: pass,
+  Pressable: pass,
   useNativeGesture: () => ({}),
+}));
+vi.mock("react-native-screens/experimental", () => ({
+  ScrollViewMarker: ({
+    children,
+    scrollEdgeEffects,
+  }: {
+    children?: ReactNode;
+    scrollEdgeEffects?: object;
+  }) => (
+    <div data-edges={JSON.stringify(scrollEdgeEffects)} data-testid="marker">
+      {children}
+    </div>
+  ),
 }));
 // A reaction reruns when its dependencies change, or on every render without them, as Reanimated's.
 vi.mock("react-native-reanimated", async () => {
@@ -56,7 +72,10 @@ vi.mock("@/lib/window-layout", () => {
   return { useWindowLayout: layout, useCookLayout: layout };
 });
 vi.mock("react-intl", () => ({ useIntl: () => ({ formatMessage: () => "" }) }));
-vi.mock("../components/cook-step-body", () => ({ PeekBody: () => null, StepBody: () => null }));
+vi.mock("../components/cook-step-body", () => ({
+  PeekBody: () => null,
+  StepBody: () => <p data-testid="step-body" />,
+}));
 
 const { StepSlot } = await import("../components/cook-step-slot");
 
@@ -113,5 +132,31 @@ describe("StepSlot", () => {
 
     expect(at(0)).toBe(1);
     expect(at(1)).toBeCloseTo(60 / 96);
+  });
+
+  it("keeps every system scroll edge effect off the step, whose fades are cook mode's own", () => {
+    const room = value(1) as unknown as StepPager["room"];
+
+    render(
+      <StepSlot
+        current={0}
+        index={0}
+        pager={pagerWith({ topSlot: 48, bottomSlot: 48 }, room)}
+        step={step}
+        onPeekPress={() => {}}
+      />
+    );
+
+    const marker = screen.getByTestId("marker");
+
+    expect(JSON.parse(marker.dataset.edges ?? "{}")).toEqual({
+      bottom: "hidden",
+      left: "hidden",
+      right: "hidden",
+      top: "hidden",
+    });
+    // The marker finds its scroll view only as its one direct child.
+    expect(marker.children).toHaveLength(1);
+    expect(marker.firstElementChild?.contains(screen.getByTestId("step-body"))).toBe(true);
   });
 });

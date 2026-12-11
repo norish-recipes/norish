@@ -1,6 +1,11 @@
 import React from "react";
 import { View } from "react-native";
-import { GestureDetector, Pressable, useNativeGesture } from "react-native-gesture-handler";
+import {
+  InterceptingGestureDetector,
+  Pressable,
+  useNativeGesture,
+  VirtualGestureDetector,
+} from "react-native-gesture-handler";
 import Animated, {
   useAnimatedReaction,
   useAnimatedRef,
@@ -9,6 +14,7 @@ import Animated, {
   useScrollOffset,
   useSharedValue,
 } from "react-native-reanimated";
+import { PlainEdgesMarker } from "@/components/tab-list-marker";
 import { timedTo } from "@/lib/motion/timed";
 import { useCookLayout } from "@/lib/window-layout";
 import { useIntl } from "react-intl";
@@ -107,26 +113,31 @@ export function StepSlot({
           style={[{ transformOrigin: "left center" }, fullStyle]}
           testID={isCurrent ? "cook-step" : undefined}
         >
-          <GestureDetector gesture={scroll}>
-            <Animated.ScrollView
-              ref={scrollRef}
-              bounces={false}
-              contentContainerClassName={cookSplit ? "grow" : "grow justify-center"}
-              scrollEnabled={isCurrent}
-              showsVerticalScrollIndicator={false}
-              onContentSizeChange={(_, height) => content.set(height)}
-              onLayout={(event) => viewport.set(event.nativeEvent.layout.height)}
-            >
-              {/* Its own height, which the grown content container would hide. Unfolded, step 1's
-                  text rises over its top padding to the column's 22 pt line. */}
-              <View
-                className={unfolded && index === 0 ? "-mt-1.5" : undefined}
-                onLayout={(event) => stepHeight.set(event.nativeEvent.layout.height)}
-              >
-                <StepBody step={step} />
-              </View>
-            </Animated.ScrollView>
-          </GestureDetector>
+          {/* The marker must be the scroll view's parent; a virtual detector adds no view between. */}
+          <InterceptingGestureDetector>
+            <PlainEdgesMarker>
+              <VirtualGestureDetector gesture={scroll}>
+                <Animated.ScrollView
+                  ref={scrollRef}
+                  bounces={false}
+                  contentContainerClassName={cookSplit ? "grow" : "grow justify-center"}
+                  scrollEnabled={isCurrent}
+                  showsVerticalScrollIndicator={false}
+                  onContentSizeChange={(_, height) => content.set(height)}
+                  onLayout={(event) => viewport.set(event.nativeEvent.layout.height)}
+                >
+                  {/* Its own height, which the grown content container would hide. Unfolded, step 1's
+                      text rises over its top padding to the column's 22 pt line. */}
+                  <View
+                    className={unfolded && index === 0 ? "-mt-1.5" : undefined}
+                    onLayout={(event) => stepHeight.set(event.nativeEvent.layout.height)}
+                  >
+                    <StepBody step={step} />
+                  </View>
+                </Animated.ScrollView>
+              </VirtualGestureDetector>
+            </PlainEdgesMarker>
+          </InterceptingGestureDetector>
         </Animated.View>
       </Animated.View>
       <Animated.View

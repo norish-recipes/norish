@@ -57,9 +57,14 @@ vi.mock("react-native", () => ({
 vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
 vi.mock("react-native-gesture-handler", () => ({
   GestureDetector: ({ children }: { children: React.ReactNode }) => children,
+  InterceptingGestureDetector: ({ children }: { children: React.ReactNode }) => children,
+  VirtualGestureDetector: ({ children }: { children: React.ReactNode }) => children,
   Pressable: host,
   useNativeGesture: () => ({}),
   usePanGesture: () => ({}),
+}));
+vi.mock("@/components/tab-list-marker", () => ({
+  PlainEdgesMarker: ({ children }: { children: React.ReactNode }) => children,
 }));
 vi.mock("react-native-worklets", () => ({ scheduleOnRN: () => {}, scheduleOnUI: () => {} }));
 vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));

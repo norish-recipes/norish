@@ -9,7 +9,7 @@
 - [x] The step ingredient line keeps its names when it opens; the list folds open beneath it, animated. Both apps, recipe page and cook mode.
 - [x] Ingredient rows are exactly as before the branch on both apps: one line of text, no aligned columns, no note on its own line. The comma rule goes.
 - [x] The rating is the last card in the Info tab on both apps, not under the title.
-- [x] Cook mode on iPhone never blurs or covers the current step.
+- [ ] Cook mode on iPhone never blurs or covers the current step.
 - [x] A timer chip in the current step can always be pressed (the "20–25 minutes" chip could not, with "4:00" waiting in the bar).
 - [x] A time inside bold text is detected and can be pressed, on both apps.
 - [ ] Spec, docs, release note and every image that shows the changed parts follow.
@@ -22,3 +22,4 @@ Not decided: how a step reads. Mike finds the large numeral above the step text 
 - The blur had two causes: the current step drew in a fixed slot and was cut when it grew (`547cc78ec`: the previews give way), and the app's own header fade reached into the step (`4bb41996e`). Not reproduced on iOS 26 (no such simulator here); Mike's phone is the check.
 - Reviews (Neon): standards one finding (`80c143dc6`); spec and re-review findings all fixed: partly bold ranges `d6320adac`, number-only bold `8ea8881c2`, a number before a bold number `75a548d6d`, underscores inside words `0591d003b`, times never read inside a link `26e7ae5dc` (older bug), inset waits for both heights `9cb29dce2`, test name `b9f0749b4`. A browser test covers bold timers on the web (`d39c231fc`).
 - Docs prose `14ef4b54f`. Open: the images (landing, docs, README) still show aligned rows and the rating under the title; held until Mike settles the step look.
+- 2026-12-11 Mike, on the build of `5d08aa6bb`: the blur "can still happen if you scroll down all the way and go up, maybe fast". His iPhone runs iOS 27.2.1, as the simulators do, so the iOS 26 theory above was wrong. Reopened.

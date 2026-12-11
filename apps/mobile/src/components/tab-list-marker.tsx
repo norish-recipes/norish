@@ -12,3 +12,15 @@ export function TabListMarker({ children }: { children: ReactElement }) {
     </ScrollViewMarker>
   );
 }
+
+/** Cook mode's steps draw their own fades, so no edge of their scroll views gets the system effect. */
+export function PlainEdgesMarker({ children }: { children: ReactElement }) {
+  return (
+    <ScrollViewMarker
+      scrollEdgeEffects={{ bottom: "hidden", left: "hidden", right: "hidden", top: "hidden" }}
+      style={{ flex: 1 }}
+    >
+      {children}
+    </ScrollViewMarker>
+  );
+}
