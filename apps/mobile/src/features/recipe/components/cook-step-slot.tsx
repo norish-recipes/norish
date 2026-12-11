@@ -82,8 +82,7 @@ export function StepSlot({
       if (!edge) return;
       pager.scrollAt.set(edge.at);
       pager.scrollMax.set(edge.max);
-    },
-    [isCurrent]
+    }
   );
 
   // The current step is drawn whole: the peeks give way as it grows and come back as it shrinks.
@@ -94,8 +93,7 @@ export function StepSlot({
         : null,
     (room, previous) => {
       if (room !== null && room !== previous) pager.room.set(timedTo(room, 200));
-    },
-    [isCurrent]
+    }
   );
 
   return (
