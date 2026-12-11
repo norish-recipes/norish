@@ -55,7 +55,7 @@ export function SignInWall() {
                 alt=""
                 className={`mb-3 w-full rounded-[22px] object-cover ${index === 1 ? "h-[310px]" : "h-[250px]"}`}
                 height={620}
-                src={addBasePath(`/sign-in/${photo}.webp`)}
+                src={addBasePath(`/brand/sign-in/${photo}.webp`)}
                 width={460}
               />
             ))

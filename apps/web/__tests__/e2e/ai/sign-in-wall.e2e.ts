@@ -18,7 +18,7 @@ test("sign-in shows the photo wall from 1024 px and signs in beside it", async (
     const column = wall.locator(":scope > div").first();
 
     await expect(wall).toBeVisible();
-    // Loaded signed out: the proxy leaves the photos' folder to anyone.
+    // Loaded signed out: the proxy leaves /brand to anyone.
     await expect
       .poll(() =>
         wall

@@ -61,10 +61,6 @@ describe("the proxy matcher", () => {
     expect(proxied.test("/logo-small.svg")).toBe(false);
   });
 
-  it("leaves the sign-in wall's photos out, so the signed-out auth pages show them", () => {
-    expect(proxied.test("/sign-in/pho-soup.webp")).toBe(false);
-  });
-
   it("leaves Ingredient Icons out, so a shared recipe shows them signed out", () => {
     expect(proxied.test("/ingredient-icons/0123456789abcdef0123456789abcdef.webp")).toBe(false);
     expect(proxied.test("/recipes/123e4567-e89b-12d3-a456-426614174000/cover.jpg")).toBe(true);
