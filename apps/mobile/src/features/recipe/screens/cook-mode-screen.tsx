@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import {
@@ -152,6 +153,21 @@ function CookHeader({ onClose }: { onClose?: () => void }) {
   );
 }
 
+/** The current step's ingredients apart from it, scrolling in under a fade over the `gap` above
+ * their title. */
+function SplitIngredients({
+  gap,
+  page,
+  ...list
+}: { gap: number; page: string } & Omit<ComponentProps<typeof CookIngredients>, "top">) {
+  return (
+    <>
+      <CookIngredients {...list} top={gap} />
+      <FadeEdge color={page} edge="top" height={gap} solidFraction={0} />
+    </>
+  );
+}
+
 /** Turns `wakeLock` on while open, which ScreenKeepAwake makes the native hold; hands back only its own. */
 function useCookKeepAwake() {
   const wakeLock = useRecipePageStore((state) => state.wakeLock);
@@ -255,13 +271,13 @@ function CookMode() {
                   width: layout.listPane.width + layout.rowColumns.margin,
                 }}
               >
-                <CookIngredients
+                <SplitIngredients
                   checked={checked}
+                  gap={UNFOLDED_FADE}
+                  page={page}
                   step={{ steps, current }}
-                  top={UNFOLDED_FADE}
                   onCheckedChange={setChecked}
                 />
-                <FadeEdge color={page} edge="top" height={UNFOLDED_FADE} solidFraction={0} />
               </View>
               <View
                 className="absolute top-0 left-0"
@@ -309,14 +325,14 @@ function CookMode() {
                 className="absolute right-0 left-0"
                 style={{ top: halfOpen.fold, bottom: SHORT.bottom }}
               >
-                <CookIngredients
+                <SplitIngredients
                   columns
                   checked={checked}
+                  gap={HALF_OPEN_GAP}
+                  page={page}
                   step={{ steps, current }}
-                  top={HALF_OPEN_GAP}
                   onCheckedChange={setChecked}
                 />
-                <FadeEdge color={page} edge="top" height={HALF_OPEN_GAP} solidFraction={0} />
               </View>
             ) : null}
             {unfolded ? null : <View className="absolute top-0 right-0 left-0">{header}</View>}
