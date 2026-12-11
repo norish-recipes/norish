@@ -124,7 +124,11 @@ export function CalendarScreen() {
   const [seen, setSeen] = useState(0);
 
   useAnimatedReaction(
-    () => Math.max(0, shownMids.findIndex((middle) => middle > bar.offset.get())),
+    () =>
+      Math.max(
+        0,
+        shownMids.findIndex((middle) => middle > bar.offset.get())
+      ),
     (at, was) => {
       if (at !== was) scheduleOnRN(setSeen, at);
     },
