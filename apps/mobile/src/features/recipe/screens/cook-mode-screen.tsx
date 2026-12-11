@@ -277,14 +277,6 @@ function CookMode() {
               onViewChange={setView}
             />
           </View>
-          {timersOpen && barItems ? (
-            <GlassTimerList
-              bottom={BAR_BOTTOM}
-              left={BAR_SIDE}
-              width={width - sideBar - 2 * BAR_SIDE + endBleed}
-              onClose={() => setTimersOpen(false)}
-            />
-          ) : null}
           {timersEnabled && !barItems ? (
             <TimerPill
               {...COOK_PILL}
@@ -297,6 +289,15 @@ function CookMode() {
             />
           ) : null}
         </View>
+        {/* Out past the side bar's margin, so its scrim dims the whole screen. */}
+        {timersOpen && barItems ? (
+          <GlassTimerList
+            bottom={BAR_BOTTOM}
+            left={BAR_SIDE}
+            width={width - sideBar - 2 * BAR_SIDE + endBleed}
+            onClose={() => setTimersOpen(false)}
+          />
+        ) : null}
       </View>
     </TintContext>
   );
