@@ -1,5 +1,5 @@
 import type { ComponentRef } from "react";
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import { View } from "react-native";
 import Animated, { useAnimatedRef, useScrollOffset, useSharedValue } from "react-native-reanimated";
 import { EmptyCard } from "@/components/empty-card";
@@ -34,13 +34,17 @@ import { PrefetchIngredientIcons } from "../components/ingredient-icon-prefetch"
 import { IngredientsSection } from "../components/ingredients-section";
 import { PinnedPane } from "../components/pinned-pane";
 import { RecipeHeader } from "../components/recipe-header";
-import { HERO_HEIGHT, RecipeHero } from "../components/recipe-hero";
+import { HERO_HEIGHT, HERO_OVERLAP, RecipeHero } from "../components/recipe-hero";
 import { RecipeNotFound } from "../components/recipe-not-found";
 import { RecipeTabs } from "../components/recipe-tabs";
 import { TintContext } from "../components/tint";
 import { useRecipeHeaderItems } from "../hooks/use-recipe-menu";
 import { dishTint } from "../utils/dish-tint";
 
+/** The gap over the tab switch and its height, under the title block. */
+const SWITCH_BAND = 16 + 44;
+/** The shortest a photo gets to lift the switch clear of the glass action. */
+const MIN_HERO = 240;
 /** The unfolded photo's height in its column. */
 const FRAMED_HERO_HEIGHT = 272;
 
@@ -77,7 +81,7 @@ export function RecipePage({
 }) {
   const recipe = useLoadedPageRecipe();
   const homeIndicator = useHomeIndicator();
-  const { sideBar, unfolded, columns } = useWindowLayout();
+  const { sideBar, unfolded, columns, actionLine } = useWindowLayout();
   const scheme = useResolvedColorScheme();
   const [colorMode] = useDevicePreference("recipePageColor");
   const { canUse } = useRights().of(recipe);
@@ -93,6 +97,12 @@ export function RecipePage({
   const scrolled = useScrollOffset(scrollRef);
   const contentRef = useRef<ComponentRef<typeof View>>(null);
   const pinnedRow = useSharedValue<PaneRow>({ top: 0, height: 0 });
+  // The title block's height, which sizes a photo that must leave the switch above the glass action.
+  const [facts, setFacts] = useState(0);
+  const heroHeight =
+    actionLine !== null && facts > 0
+      ? Math.min(Math.max(actionLine - facts - SWITCH_BAND + HERO_OVERLAP, MIN_HERO), HERO_HEIGHT)
+      : HERO_HEIGHT;
   const pageColor = tint?.page ?? background;
   const onDoubleTap = showFavorites ? () => toggleFavorite(recipe.id) : undefined;
 
@@ -171,13 +181,21 @@ export function RecipePage({
           </View>
         ) : (
           <View ref={contentRef} collapsable={false}>
-            <RecipeHero pageColor={pageColor} recipe={recipe} onDoubleTap={onDoubleTap} />
+            <RecipeHero
+              height={heroHeight}
+              pageColor={pageColor}
+              recipe={recipe}
+              onDoubleTap={onDoubleTap}
+            />
             {/* The photo runs edge to edge; what is under it keeps clear of the side bar. */}
             <View
               className="-mt-12 gap-4"
               style={{ paddingBottom: tabListBottomInset(homeIndicator), paddingRight: sideBar }}
             >
-              <View className="gap-4 px-5">
+              <View
+                className="gap-4 px-5"
+                onLayout={({ nativeEvent: { layout } }) => setFacts(layout.height)}
+              >
                 {heading}
                 <RecipeHeader recipe={recipe} />
               </View>

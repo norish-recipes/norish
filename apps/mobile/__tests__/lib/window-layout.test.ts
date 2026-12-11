@@ -141,8 +141,14 @@ describe("Search over a floating field", () => {
   });
 });
 
-describe("windowLayout's pinned pane", () => {
+describe("windowLayout's pinned pane and glass action", () => {
   it("pins a pane 20 pt under the top, as tall as the screen less both margins", () => {
     expect(windowLayout(951, 669, 84).pinnedPane).toEqual({ top: 20, maxHeight: 629 });
+  });
+
+  it("ends a resting control 80 pt above the bottom beside a side bar, nowhere else", () => {
+    expect(windowLayout(466, 678, 84).actionLine).toBe(598);
+    expect(windowLayout(951, 669, 84).actionLine).toBe(589);
+    expect(windowLayout(402, 874, 0).actionLine).toBeNull();
   });
 });

@@ -17,6 +17,9 @@ const FIELD_GROWTH: [fontScale: number, height: number][] = [
 ];
 /** The glass Close beside a floating field, with the gap before it. */
 const FIELD_CLOSE = 56;
+/** How far up from the screen's bottom the glass page action reaches beside a side bar, measured,
+ * with the gap a control resting above it keeps. */
+const GLASS_ACTION = 72 + 8;
 /** The scope chips over that field: a chip's height, the gap under them and the row's padding. */
 const SCOPE = { chip: 36, gap: 8, padding: 6 };
 /** How far the fade rises above the chips, where a Search list's last row ends clear of it. */
@@ -108,6 +111,8 @@ export function windowLayout(width: number, height: number, sideBar: number, fon
     /** Unfolded, a pane that stays in view while its page scrolls: `top` off the screen's top, at
      * most `maxHeight` tall. */
     pinnedPane: { top: PAGE_MARGIN, maxHeight: height - 2 * PAGE_MARGIN },
+    /** Beside a side bar, where a control resting above the glass page action ends, from the top. */
+    actionLine: sideBar > 0 ? height - GLASS_ACTION : null,
     /** How far a page with 20 pt sides reaches right, so unfolded it ends at the side bar. */
     endBleed: unfolded ? 20 : 0,
     /** What a sheet keeps clear: unfolded it floats centred, short of the side bar. */
