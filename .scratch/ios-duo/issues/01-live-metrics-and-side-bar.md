@@ -26,3 +26,6 @@
 - Final pass: the expo-router holder pins its view's origin and takes that view's size; the search field's focus latch clears once its reselect settles.
 - Final pass, not changed: a side-bar inset after rotation (UIKit's window reports upright insets at once, on-window providers converge), page-action leaks (none seen), placed nutrition labels (they are measured live).
 - Open: Groceries opened first after rotating upright leaves the list switch 82 pt low until the list scrolls (the switch keeps the list's first, pre-adjustment scroll event).
+- Fixed: a tab's scroll offset follows its bar's current bottom, so Groceries' switch rests in place when first opened after a rotation (`5b0861724`). On a fresh build every glass action draws, closed and unfolded.
+- Open: JS safe-area providers get one `onInsetsChange` per launch; native sends correct values after rotations and folds but none reach JS (logged both sides). Calendar first opened after upright to landscape starts 53 pt low; window rules hide the rest.
+- Device and Maestro: sign-in field row, input across folds, Calendar top day, one Search fade, no Cook on a pop to Search all hold; 9 closed flows pass 3 of 3. Hardware-keyboard × check not run (headless simulator).
