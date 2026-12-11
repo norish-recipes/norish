@@ -11,9 +11,19 @@ const NativeProbe = requireOptionalNativeModule("HingePosture")
   ? requireNativeView<ViewProps & { onHingeChange: (event: HingeEvent) => void }>("HingePosture")
   : null;
 
-/** Reports the hinge's posture while mounted, and "open" again once it unmounts. */
+// The probes mounted, as two cook screens can overlap.
+let probes = 0;
+
+/** Reports the hinge's posture while mounted, and "open" again once the last probe unmounts. */
 export function HingeProbe() {
-  useEffect(() => () => hingePosture.set("open"), []);
+  useEffect(() => {
+    probes += 1;
+
+    return () => {
+      probes -= 1;
+      if (probes === 0) hingePosture.set("open");
+    };
+  }, []);
 
   if (!NativeProbe) return null;
 
