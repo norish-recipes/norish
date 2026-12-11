@@ -1,0 +1,37 @@
+diff --git a/ios/Toolbar/RouterToolbarItemView.swift b/ios/Toolbar/RouterToolbarItemView.swift
+index b54fc86db46e567809cb70994dcb3f44f6b87333..ffee4105e5a206935edecc2467a4fa0e67bb0ed2 100644
+--- a/ios/Toolbar/RouterToolbarItemView.swift
++++ b/ios/Toolbar/RouterToolbarItemView.swift
+@@ -37,6 +37,7 @@ class RouterToolbarItemView: RouterViewWithLogger {
+ 
+   weak var host: RouterToolbarHostView?
+   private var currentBarButtonItem: UIBarButtonItem?
++  private var customViewSize: NSKeyValueObservation?
+ 
+   let onSelected = EventDispatcher()
+ 
+@@ -212,13 +213,21 @@ class RouterToolbarItemView: RouterViewWithLogger {
+       )
+       return
+     }
+-    customView = childComponentView
++    // UIKit keeps laying out a custom view after the item drops it, so it gets a host view, not
++    // the React Native view, which is recycled; the host takes the child's size.
++    let host = UIView(frame: CGRect(origin: .zero, size: childComponentView.bounds.size))
++    host.addSubview(childComponentView)
++    customViewSize = childComponentView.layer.observe(\.bounds) { [weak host] layer, _ in
++      host?.frame.size = layer.bounds.size
++    }
++    customView = host
+   }
+ 
+   override func unmountChildComponentView(_ childComponentView: UIView, index: Int) {
+-    if customView == childComponentView {
++    if let customView, childComponentView.superview == customView {
++      customViewSize = nil
+       childComponentView.removeFromSuperview()
+-      customView = nil
++      self.customView = nil
+     }
+   }
+ }
