@@ -153,8 +153,12 @@ const serwist = new Serwist({
     // capped nothing; defaultCache's 64-entry image LRUs are below the Warm Set
     // floor (50 recipes × primary image plus grid thumbnails), so recently-viewed
     // recipe images would evict each other (ADR-0006 ports the image caching).
+    // Public /brand/ pictures fall through to defaultCache: sign-out clears this cache.
     {
-      matcher: ({ request, sameOrigin }) => sameOrigin && request.destination === "image",
+      matcher: ({ request, url, sameOrigin }) =>
+        sameOrigin &&
+        request.destination === "image" &&
+        !url.pathname.startsWith(`${SW_BASE_PATH}/brand/`),
       handler: new CacheFirst({
         // Shared name: the Cache Warmer writes warmed primary images here (ADR-0009).
         cacheName: IMAGE_CACHE_NAME,
