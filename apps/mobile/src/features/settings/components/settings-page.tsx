@@ -18,53 +18,33 @@ import { useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
 
 /** A settings page: the native back header with its small centred title, and the scrolling groups.
- * Offline, a glass capsule says why the page's changes are off. An `action` floats at the foot, as the
- * glass bar item beside a side bar. As the unfolded list's `pane`, there is no native header. */
+ * Offline, a capsule says why changes are off; an `action` floats at the foot, or is the bar's glass item. */
 export function SettingsPage({
   title,
   testID,
   action,
-  pane = false,
   children,
 }: {
   title: string;
   testID: string;
   action?: PageAction;
-  pane?: boolean;
   children?: ReactNode;
 }) {
   const { bottom } = useSafeAreaInsets();
-  const [background, foreground] = useThemeColor(["background", "foreground"] as const);
-  const { endBleed, barItems, barHeight } = useWindowLayout();
+  const [background] = useThemeColor(["background"] as const);
+  const { endBleed, barItems } = useWindowLayout();
   const back = useSettingsBack();
   const pill = action && !barItems;
 
   return (
     <>
-      {pane ? null : <ModalHeader back title={title} onClose={back} />}
+      <ModalHeader back title={title} onClose={back} />
       {action ? <PageActionBarItem action={action} /> : null}
       <View className="bg-background flex-1">
-        {pane ? (
-          <View className="justify-center px-5" style={{ height: barHeight }}>
-            <Text numberOfLines={1} style={{ ...HEADER_TITLE_STYLE, color: foreground }}>
-              {title}
-            </Text>
-          </View>
-        ) : null}
-        <ScrollView
-          className="flex-1"
-          // Grows to the page, so an empty state can centre in what the groups leave.
-          contentContainerClassName={`grow px-5 ${pill ? "pb-32" : "pb-16"}`}
-          automaticallyAdjustKeyboardInsets
-          contentInsetAdjustmentBehavior="never"
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          style={{ marginRight: pane ? 0 : -endBleed }}
-          testID={testID}
-        >
-          {pane ? null : <OfflineCapsule />}
+        <SettingsScroll bleed={endBleed} clearPill={!!pill} testID={testID}>
+          <OfflineCapsule />
           {children}
-        </ScrollView>
+        </SettingsScroll>
         {pill ? (
           <>
             <FadeEdge color={background} edge="bottom" height={bottom + 96} />
@@ -75,6 +55,60 @@ export function SettingsPage({
         ) : null}
       </View>
     </>
+  );
+}
+
+/** The unfolded list's left pane: its title drawn where iOS puts the native one, over the groups. */
+export function SettingsPane({
+  title,
+  testID,
+  children,
+}: {
+  title: string;
+  testID: string;
+  children?: ReactNode;
+}) {
+  const [foreground] = useThemeColor(["foreground"] as const);
+  const { barHeight } = useWindowLayout();
+
+  return (
+    <View className="bg-background flex-1">
+      <View className="justify-center px-5" style={{ height: barHeight }}>
+        <Text numberOfLines={1} style={{ ...HEADER_TITLE_STYLE, color: foreground }}>
+          {title}
+        </Text>
+      </View>
+      <SettingsScroll testID={testID}>{children}</SettingsScroll>
+    </View>
+  );
+}
+
+/** The groups' scroll, running `bleed` past the page's right side and clearing a floating pill. */
+function SettingsScroll({
+  testID,
+  bleed = 0,
+  clearPill = false,
+  children,
+}: {
+  testID: string;
+  bleed?: number;
+  clearPill?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <ScrollView
+      className="flex-1"
+      // Grows to the page, so an empty state can centre in what the groups leave.
+      contentContainerClassName={`grow px-5 ${clearPill ? "pb-32" : "pb-16"}`}
+      automaticallyAdjustKeyboardInsets
+      contentInsetAdjustmentBehavior="never"
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+      style={{ marginRight: -bleed }}
+      testID={testID}
+    >
+      {children}
+    </ScrollView>
   );
 }
 

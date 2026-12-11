@@ -36,6 +36,7 @@ vi.mock("@norish/shared-react/reader", () => ({
 vi.mock("../components/profile-card", () => ({ ProfileCard: () => null }));
 vi.mock("../components/settings-page", () => ({
   SettingsPage: ({ children }: { children: ReactNode }) => children,
+  SettingsPane: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("../components/settings-group", () => ({
   SettingsGroup: ({ children }: { children: ReactNode }) => children,

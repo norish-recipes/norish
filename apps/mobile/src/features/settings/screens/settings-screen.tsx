@@ -16,7 +16,7 @@ import { useAllergiesQuery, useHousehold, useReader } from "@norish/shared-react
 
 import { ProfileCard } from "../components/profile-card";
 import { SettingsGroup } from "../components/settings-group";
-import { SettingsPage } from "../components/settings-page";
+import { SettingsPage, SettingsPane } from "../components/settings-page";
 import { SettingsRow } from "../components/settings-row";
 import { versionLine } from "../utils/version-line";
 
@@ -64,13 +64,10 @@ export function SettingsScreen({ pane = false }: { pane?: boolean }) {
   }, [unfolded, focused, pane, router]);
 
   if (unfolded && !pane) return null;
+  const Frame = pane ? SettingsPane : SettingsPage;
 
   return (
-    <SettingsPage
-      pane={pane}
-      testID="settings-root-screen"
-      title={text("navbar.userMenu.settings.title")}
-    >
+    <Frame testID="settings-root-screen" title={text("navbar.userMenu.settings.title")}>
       <SettingsGroup className="pt-1">
         <ProfileCard
           email={user?.email ?? ""}
@@ -167,6 +164,6 @@ export function SettingsScreen({ pane = false }: { pane?: boolean }) {
       <Text className="text-muted pt-4 text-center text-[13px]" testID="settings-root-version">
         {version}
       </Text>
-    </SettingsPage>
+    </Frame>
   );
 }
