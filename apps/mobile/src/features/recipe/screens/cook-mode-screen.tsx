@@ -107,6 +107,7 @@ function CookSideBar({ onTimers }: { onTimers?: () => void }) {
         {
           type: "button",
           label: text("common.actions.close"),
+          accessibilityLabel: text("common.actions.close"),
           icon: { type: "sfSymbol", name: "xmark" },
           identifier: "cook-close",
           onPress: () => router.back(),
