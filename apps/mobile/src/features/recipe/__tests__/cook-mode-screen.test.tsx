@@ -111,6 +111,7 @@ vi.doMock("../components/cook-bar", () => ({
 vi.doMock("../components/cook-steps", () => ({ CookSteps: () => null }));
 vi.doMock("../components/cook-ingredients", () => ({ CookIngredients: () => null }));
 vi.doMock("@/components/fade-edge", () => ({ FadeEdge: () => null }));
+vi.doMock("@/lib/hinge-probe", () => ({ HingeProbe: () => null }));
 vi.doMock("../components/timer-list", () => ({
   GlassTimerList: () => <div data-testid="glass-timer-list" />,
   TimerScrim: () => null,

@@ -21,6 +21,7 @@ import { ServerImage } from "@/components/server-image";
 import { useCategoryLabel } from "@/hooks/use-category-label";
 import { useResolvedColorScheme } from "@/hooks/use-resolved-color-scheme";
 import { lightImpact } from "@/lib/haptics";
+import { HingeProbe } from "@/lib/hinge-probe";
 import { useText } from "@/lib/i18n/use-text";
 import { sprung } from "@/lib/motion/spring";
 import { useHideTabBar } from "@/lib/tab-bar-visibility";
@@ -69,6 +70,8 @@ const UNFOLDED = { top: 20, bottom: SHORT.bottom };
 const HEADER_ROW = 46;
 /** Unfolded, the ingredients scroll from under the header, fading in over this gap to their title. */
 const UNFOLDED_FADE = 18;
+/** Half open, the gap from the fold to the ingredients' title. */
+const HALF_OPEN_GAP = 40;
 
 /** The Steps ↔ Ingredients switch: a view slides in from `side` on the pager's spring. */
 function viewSwitch(side: "left" | "right", reduceMotion: boolean) {
@@ -182,9 +185,17 @@ function CookMode() {
   const { top } = useSafeAreaInsets();
   const layout = useWindowLayout();
   const { width, sideBar, shortWithSideBar, barItems, unfolded, columns, endBleed } = layout;
-  const room = unfolded ? UNFOLDED : shortWithSideBar ? SHORT : TALL;
-  // Unfolded the step's ingredients sit beside it, so there is no Ingredients view.
-  const shown = unfolded ? "steps" : view;
+  const { halfOpen, cookSplit } = layout;
+  // Half open the step takes the standing half, down to the fold.
+  const room = unfolded
+    ? UNFOLDED
+    : halfOpen
+      ? { top: TALL.top, bottom: layout.height - halfOpen.fold }
+      : shortWithSideBar
+        ? SHORT
+        : TALL;
+  // Unfolded or half open the step's ingredients show apart from it, so there is no Ingredients view.
+  const shown = cookSplit ? "steps" : view;
   const [checked, setChecked] = useState<ReadonlySet<string>>(() => new Set());
   const [readyAt] = useState(() =>
     recipe.totalMinutes && recipe.totalMinutes > 0
@@ -217,7 +228,7 @@ function CookMode() {
   // The step column's own pan pages the steps, under Reduce Motion too.
   const fling = (direction: Directions, onActivate: () => void) => ({
     direction,
-    enabled: !unfolded,
+    enabled: !cookSplit,
     runOnJS: true,
     onActivate,
   });
@@ -230,6 +241,7 @@ function CookMode() {
   return (
     <TintContext value={tint}>
       <CookSideBar onTimers={() => setTimersOpen(!timersOpen)} />
+      <HingeProbe />
       <View className="flex-1" style={{ backgroundColor: page }} testID="cook-mode">
         <View className="flex-1" style={{ marginRight: sideBar }}>
           {unfolded ? (
@@ -285,6 +297,22 @@ function CookMode() {
             {/* The fades end where the step column starts, so a step drawn whole is never washed out. */}
             <FadeEdge color={page} edge="top" height={room.top} solidFraction={0.85} />
             <FadeEdge color={page} edge="bottom" height={room.bottom} solidFraction={0.68} />
+            {/* Half open, the step's ingredients lie on the flat half, from the fold to the bar. */}
+            {halfOpen ? (
+              <View
+                className="absolute right-0 left-0"
+                style={{ top: halfOpen.fold, bottom: SHORT.bottom }}
+              >
+                <CookIngredients
+                  columns
+                  checked={checked}
+                  step={{ steps, current }}
+                  top={HALF_OPEN_GAP}
+                  onCheckedChange={setChecked}
+                />
+                <FadeEdge color={page} edge="top" height={HALF_OPEN_GAP} solidFraction={0} />
+              </View>
+            ) : null}
             {unfolded ? null : <View className="absolute top-0 right-0 left-0">{header}</View>}
             {timersOpen && !barItems ? <TimerScrim onClose={() => setTimersOpen(false)} /> : null}
             <CookBar

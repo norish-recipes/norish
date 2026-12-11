@@ -23,6 +23,10 @@ import { InlineMarkdown } from "./inline-markdown";
 
 type PageLine = ReturnType<typeof usePageIngredients>[number];
 
+// Two columns 20 pt apart: a lone last line keeps a column's width, a heading spans both.
+const HALF = { flexBasis: "40%", flexGrow: 1, maxWidth: "50%" } as const;
+const WHOLE = { width: "100%" } as const;
+
 const lineText = (large: boolean) => (large ? "text-xl leading-6.5" : "text-base leading-5.5");
 
 /** One ingredient line that ticks: its amount, then unit and name as one run of text that wraps;
@@ -97,11 +101,14 @@ export function IngredientLines({
   checked,
   onToggle,
   large = false,
+  columns = false,
 }: {
   rows: (ReturnType<typeof ingredientRows<PageLine>>[number] & { icon?: string | null })[];
   checked: ReadonlySet<number>;
   onToggle: (index: number) => void;
   large?: boolean;
+  /** Two columns, for a wide pane. */
+  columns?: boolean;
 }) {
   const intl = useIntl();
   const { mode } = useAmountDisplayPreference();
@@ -109,31 +116,40 @@ export function IngredientLines({
   const sizeRules = useLoadedSpellingRules();
 
   return (
-    <View testID="ingredient-rows">
-      {rows.map((row) =>
-        row.kind === "heading" ? (
-          <Text
-            key={row.key}
-            className="text-muted border-separator border-t pt-[18px] pb-2 text-[15px] font-semibold"
-          >
-            {row.text}
-          </Text>
+    <View className={columns ? "flex-row flex-wrap gap-x-5" : undefined} testID="ingredient-rows">
+      {rows.map((row) => {
+        const item =
+          row.kind === "heading" ? (
+            <Text
+              key={row.key}
+              className="text-muted border-separator border-t pt-[18px] pb-2 text-[15px] font-semibold"
+            >
+              {row.text}
+            </Text>
+          ) : (
+            <Line
+              key={row.key}
+              amount={formatLineAmount(row.line.amount, row.line.amountMax, mode, row.line.unit)}
+              checked={checked.has(row.index)}
+              foodId={row.foodId}
+              icon={row.icon}
+              index={row.index}
+              large={large}
+              name={row.line.ingredientName}
+              size={sizeOfLine(row.line.ingredientName, sizeRules)}
+              unit={row.line.unit ? formatUnitOnly(row.line.unit, pluralAmount(row.line)) : ""}
+              onToggle={onToggle}
+            />
+          );
+
+        return columns ? (
+          <View key={row.key} style={row.kind === "heading" ? WHOLE : HALF}>
+            {item}
+          </View>
         ) : (
-          <Line
-            key={row.key}
-            amount={formatLineAmount(row.line.amount, row.line.amountMax, mode, row.line.unit)}
-            checked={checked.has(row.index)}
-            foodId={row.foodId}
-            icon={row.icon}
-            index={row.index}
-            large={large}
-            name={row.line.ingredientName}
-            size={sizeOfLine(row.line.ingredientName, sizeRules)}
-            unit={row.line.unit ? formatUnitOnly(row.line.unit, pluralAmount(row.line)) : ""}
-            onToggle={onToggle}
-          />
-        )
-      )}
+          item
+        );
+      })}
     </View>
   );
 }

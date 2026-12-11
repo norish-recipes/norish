@@ -12,14 +12,14 @@ import { StepPhotos, StepText } from "./steps-section";
 
 const STEP_TEXT = "text-foreground text-[28px] leading-[44px] font-medium tracking-[-0.3px]";
 
-/** A step's Step Ingredients as the page lists them, at cook mode's size; unfolded they are
- * listed beside the step instead. */
+/** A step's Step Ingredients as the page lists them, at cook mode's size; unfolded or half open
+ * they are listed apart from the step instead. */
 function CookStepIngredients({ step }: { step: ResolvedCookingModeStep }) {
   const recipe = useLoadedPageRecipe();
   const lines = usePageIngredients();
-  const { unfolded } = useWindowLayout();
+  const { cookSplit } = useWindowLayout();
 
-  if (unfolded) return null;
+  if (cookSplit) return null;
 
   return (
     <StepIngredientsLine
