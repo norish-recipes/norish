@@ -1,4 +1,4 @@
-# The iPhone Duo's glass page action, side-bar icons and timer badge, run closed (unfolded,
+# The iPhone Duo's glass page action, side-bar icons and timer badge on every page, run closed (unfolded,
 # Maestro's taps miss).
 appId: dev.norish.app
 ---
@@ -98,6 +98,69 @@ appId: dev.norish.app
     timeout: 20000
 - assertNotVisible:
     id: timer-capsule
+# The badge ticks in place: a menu open beside it stays open through three seconds of it.
+- tapOn: Actions
+- extendedWaitUntil:
+    visible: Plan
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible: Plan
+    timeout: 3000
+    optional: true
+- assertVisible: Plan
+- tapOn: Plan
+- extendedWaitUntil:
+    visible:
+      id: plan-day-add-.*
+    timeout: 20000
+- tapOn: Close
+# The badge shows on every tab, Search included, and on a Settings page.
+- tapOn: Search
+- extendedWaitUntil:
+    visible:
+      id: search-screen
+    timeout: 20000
+- assertVisible: Timers, .* left
+- extendedWaitUntil:
+    visible: space
+    timeout: 10000
+- tapOn: Close
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: tab-groceries
+- extendedWaitUntil:
+    visible:
+      id: add-grocery
+    timeout: 20000
+- assertVisible: Timers, .* left
+- tapOn:
+    id: tab-calendar
+- extendedWaitUntil:
+    visible:
+      id: plan-recipe-accessory
+    timeout: 20000
+- assertVisible: Timers, .* left
+- runFlow: subflows/open-settings.yaml
+- tapOn:
+    id: settings-root-content
+- extendedWaitUntil:
+    visible:
+      id: settings-content-screen
+    timeout: 20000
+- assertVisible: Timers, .* left
+- tapOn: Back
+- extendedWaitUntil:
+    visible:
+      id: settings-root-profile
+    timeout: 10000
+- tapOn: Back
+- tapOn:
+    id: tab-recipes
+- extendedWaitUntil:
+    visible:
+      id: cook-recipe
+    timeout: 20000
 - tapOn: Timers, .* left
 - extendedWaitUntil:
     visible: Dismiss timer
