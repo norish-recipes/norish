@@ -114,7 +114,7 @@ async function exists(target: string): Promise<boolean> {
 }
 
 /** What a filesystem answers when it cannot flush a folder at all, as opposed to failing to. */
-const FLUSH_UNSUPPORTED = new Set(["EINVAL", "ENOTSUP", "EOPNOTSUPP", "EISDIR", "ENOSYS"]);
+const FLUSH_UNSUPPORTED = new Set(["EINVAL", "ENOTSUP", "EOPNOTSUPP", "EISDIR", "ENOSYS", "EPERM"]);
 
 /** Flush `target`, a folder or, opened with "r+" as Windows needs, a file, to disk. */
 async function flush(target: string, flags = "r"): Promise<void> {
