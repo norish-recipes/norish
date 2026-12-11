@@ -1,5 +1,4 @@
-/** The sign-in wall's food photos, in the order of `.scratch/ios-duo/sign-in-photos.md`; each app
- * ships its own file per name. */
+/** The sign-in wall's food photos, in the order the walls place them; each app ships one file per name. */
 export const SIGN_IN_PHOTOS = [
   "pancakes-syrup",
   "salad-lettuce",

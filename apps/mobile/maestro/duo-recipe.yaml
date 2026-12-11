@@ -1,6 +1,5 @@
-# The recipe page on the iPhone Duo. Closed: the Info tab at rest sits clear of the glass Cook, and
-# the steps scroll. Unfolded: the steps scroll with the ingredients still in view, then Info.
-# Unfolded, Maestro's taps miss on this simulator, so that half runs only where they land.
+# The recipe page on the iPhone Duo: closed, Info clears the glass Cook and the steps scroll;
+# unfolded (only where Maestro's taps land), the steps scroll with the ingredients in view.
 appId: dev.norish.app
 ---
 - runFlow:

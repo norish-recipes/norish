@@ -10,10 +10,8 @@ import { usePageSectionContent, usePickedTab, useRecipeTabs } from "@norish/shar
 import { RecipeSection } from "./recipe-sections";
 import { TabShownContext } from "./tab-shown";
 
-/** The page's tabs, less Ingredients in the switch when the page draws it `apart`; one tab draws no
- * switch. A panel mounts when first shown and stays, so a ticked row or a done step outlives a
- * switch. `arrange` places the switch with the other panels (null when there are none), and the
- * Ingredients panel, which shows apart or when picked. */
+/** The page's tabs, less Ingredients when drawn `apart`; a panel mounts when first shown and stays.
+ * `arrange` places the switch with the panels (null when none) and the Ingredients panel. */
 export function RecipeTabs({
   shared,
   apart = false,

@@ -42,9 +42,8 @@ function fits(cards: readonly DayCard[], height: number) {
   return Math.min(count, cards.length);
 }
 
-/** The days as pages of two columns, in date order, each column at most `fit` tall and each page a
- * screen (`length`) tall. `anchor` (today) opens a page, so pages before it take their days
- * backwards from it and a grown past never moves the days from it on. */
+/** The days as pages of two columns at most `fit` tall, each page `length` tall; pages before
+ * `anchor` (today) fill backwards from it, so a grown past never moves the days from it on. */
 export function dayPages(
   rows: readonly TimelineRow[],
   anchor: string,

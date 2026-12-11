@@ -260,9 +260,8 @@ function Player({
   );
 }
 
-/** The recipe's photo, its gallery paged with dots, or its video, fading into the page across the
- * window, or `framed` in a rounded box `width` wide; a double tap favourites with a light haptic.
- * Without a photo it draws an empty box `height` tall. */
+/** The recipe's photo, gallery or video, faded into the page or `framed` `width` wide; a double tap
+ * favourites. Without a photo it draws an empty box `height` tall. */
 export function RecipeHero({
   recipe,
   pageColor,
