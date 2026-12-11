@@ -136,19 +136,24 @@ export function CalendarScreen() {
   const direction = unfolded ? scrolledSide : todayDirection(shownDays, todayKey, todayIndex >= 0);
   const dayIndex = day ? rows.findIndex((row) => row.key === dayRowKey(day)) : -1;
   const openIndex = dayIndex < 0 ? todayIndex : dayIndex;
-  // Unfolded the list counts in pages. Without it the list takes itself to be at the top.
-  const openItem = unfolded ? pageOf(pages, openIndex) : openIndex;
-
   // The offset the list mounts at, fixed on the first render of rows: a day sits just under the
   // bar from the first frame, and rows added above later are kept in place by the list.
-  const [opening, setOpening] = useState<{ y: number; unfolded: boolean } | null>(null);
+  const [opening, setOpening] = useState<{ y: number; unfolded: boolean; index: number } | null>(
+    null
+  );
   const [opened, setOpened] = useState(false);
 
-  // A fold or an unfold lays the list out anew, so it opens again.
+  // A fold or an unfold lays the list out anew, so it opens again on the top shown day.
   if (isRead && opening?.unfolded !== unfolded) {
-    setOpening({ y: openIndex < 0 ? 0 : offsetOf(rows, openIndex, pages), unfolded });
+    const topIndex = rows.findIndex((row) => row.key === dayRowKey(shownDays[0] ?? ""));
+    const index = opening && topIndex >= 0 ? topIndex : openIndex;
+
+    setOpening({ y: index < 0 ? 0 : offsetOf(rows, index, pages), unfolded, index });
     setOpened(false);
   }
+  const shownIndex = opening?.index ?? openIndex;
+  // Unfolded the list counts in pages. Without it the list takes itself to be at the top.
+  const openItem = unfolded ? pageOf(pages, shownIndex) : shownIndex;
   // Emptied reads (a household change) unmount the list, so the next one opens afresh.
   if (!isRead && (opening !== null || opened)) {
     setOpening(null);
