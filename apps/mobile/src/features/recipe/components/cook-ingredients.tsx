@@ -18,15 +18,12 @@ export function CookIngredients({
   onCheckedChange,
   step,
   top = 24,
-  columns = false,
 }: {
   checked: ReadonlySet<string>;
   onCheckedChange: (checked: ReadonlySet<string>) => void;
   step?: { steps: readonly ResolvedCookingModeStep[]; current: number };
   /** The space above the title. */
   top?: number;
-  /** The lines in two columns, for a wide pane. */
-  columns?: boolean;
 }) {
   const intl = useIntl();
   const recipe = useLoadedPageRecipe();
@@ -67,7 +64,7 @@ export function CookIngredients({
             <OptionsMenu />
           </View>
         </View>
-        <IngredientLines large checked={shown} columns={columns} rows={rows} onToggle={toggle} />
+        <IngredientLines large checked={shown} rows={rows} onToggle={toggle} />
       </ScrollView>
     </IngredientIconSlots>
   );

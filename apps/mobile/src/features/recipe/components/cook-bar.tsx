@@ -6,7 +6,7 @@ import { Ionicons } from "@/components/icon";
 import { useTimersName } from "@/components/timer-glance";
 import { labelFits } from "@/lib/label-fits";
 import { useFadeTo } from "@/lib/motion/fade-to";
-import { useCookLayout } from "@/lib/window-layout";
+import { useWindowLayout } from "@/lib/window-layout";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
@@ -117,8 +117,8 @@ export function CookBar({
 }) {
   const intl = useIntl();
   const { timersEnabled } = useTimersEnabledQuery();
-  // Beside a side bar the timers are its badge; unfolded or half open the step's ingredients show.
-  const { barItems, cookSplit } = useCookLayout();
+  // Beside a side bar the timers are its badge; unfolded the step's ingredients show.
+  const { barItems, cookSplit } = useWindowLayout();
   const keepAwake = useRecipePageStore((state) => state.wakeLock !== "off");
   const setWakeLock = useRecipePageStore((state) => state.setWakeLock);
   const [foreground, accent, accentForeground] = useThemeColor([

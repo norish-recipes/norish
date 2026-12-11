@@ -237,53 +237,18 @@ describe("windowLayout().recipeHero", () => {
   });
 });
 
-describe("windowLayout's hinge posture", () => {
-  it("splits cook mode at the fold across the window only half open upright", () => {
-    expect(windowLayout(669, 951, 0, 1, "halfOpen")).toMatchObject({
-      halfOpen: { fold: 475.5 },
-      cookSplit: true,
-      unfolded: false,
-      cookPeeks: { short: true },
-    });
-  });
-
-  it("keeps the unfolded split sideways, and no split open upright, closed or on an iPhone", () => {
-    expect(windowLayout(951, 669, 84, 1, "halfOpen")).toMatchObject({
-      halfOpen: null,
-      unfolded: true,
-      cookSplit: true,
-    });
-    expect(windowLayout(669, 951, 0, 1, "open")).toMatchObject({
-      halfOpen: null,
+describe("cook mode's split", () => {
+  it("splits only unfolded, never upright, closed or on an iPhone", () => {
+    expect(windowLayout(951, 669, 84)).toMatchObject({ unfolded: true, cookSplit: true });
+    expect(windowLayout(669, 951, 0)).toMatchObject({
       cookSplit: false,
       cookPeeks: { short: false, below: true },
     });
-    expect(windowLayout(466, 678, 84, 1, "closed")).toMatchObject({
-      halfOpen: null,
-      cookSplit: false,
-    });
-    expect(windowLayout(402, 874, 0)).toMatchObject({ halfOpen: null, cookSplit: false });
+    expect(windowLayout(466, 678, 84)).toMatchObject({ cookSplit: false });
+    expect(windowLayout(402, 874, 0)).toMatchObject({ cookSplit: false });
   });
 
-  it("never splits the closed Duo's cover screen, which is also upright", () => {
-    expect(windowLayout(466, 678, 84, 1, "halfOpen")).toMatchObject({
-      halfOpen: null,
-      cookSplit: false,
-    });
-  });
-
-  it("gives the flat half's height under the fold, as the standing half's", () => {
-    expect(windowLayout(669, 951, 0, 1, "halfOpen").halfOpen).toEqual({
-      fold: 475.5,
-      below: 475.5,
-    });
-  });
-
-  it("peeks the next step under the step half open, in a short slot ending at the fold", () => {
-    expect(windowLayout(669, 951, 0, 1, "halfOpen").cookPeeks).toEqual({
-      short: true,
-      below: true,
-    });
+  it("gives the closed Duo short peeks with none below the step", () => {
     expect(windowLayout(466, 678, 84).cookPeeks).toEqual({ short: true, below: false });
   });
 });

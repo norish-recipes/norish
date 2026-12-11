@@ -69,7 +69,7 @@ vi.mock("@/lib/motion/timed", () => ({ timedTo: (value: number) => value }));
 vi.mock("@/lib/window-layout", () => {
   const layout = () => ({ unfolded: false, cookSplit: true });
 
-  return { useWindowLayout: layout, useCookLayout: layout };
+  return { useWindowLayout: layout };
 });
 vi.mock("react-intl", () => ({ useIntl: () => ({ formatMessage: () => "" }) }));
 vi.mock("../components/cook-step-body", () => ({

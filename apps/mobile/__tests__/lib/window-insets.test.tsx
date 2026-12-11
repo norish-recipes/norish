@@ -17,7 +17,6 @@ vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => use(Nearest),
   useSafeAreaFrame: () => use(NearestFrame),
 }));
-vi.mock("@/lib/hinge-posture", () => ({ useHingePosture: () => "open" }));
 
 const { useSideBar, useWindowInsets, useWindowLayout, WindowInsetsProvider } =
   await import("@/lib/window-layout");

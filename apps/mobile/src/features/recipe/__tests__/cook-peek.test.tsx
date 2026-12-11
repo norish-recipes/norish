@@ -14,7 +14,7 @@ vi.mock("react-native", () => ({
 }));
 const layout = vi.hoisted(() => ({ unfolded: false, cookSplit: false }));
 
-vi.mock("@/lib/window-layout", () => ({ useCookLayout: () => layout }));
+vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => layout }));
 vi.mock("react-intl", () => ({ useIntl: () => ({ formatMessage: () => "" }) }));
 vi.mock("@norish/shared-react/recipes", () => ({
   useLoadedPageRecipe: () => ({ systemUsed: "metric" }),
@@ -46,7 +46,7 @@ describe("StepBody", () => {
     stepIngredients: [],
   } as unknown as ResolvedCookingModeStep;
 
-  it("keeps the Step Ingredients line closed, and leaves it to the split's list unfolded or half open", () => {
+  it("keeps the Step Ingredients line closed, and leaves it to the split's list unfolded", () => {
     layout.cookSplit = false;
     const { unmount } = render(<StepBody step={step} />);
 

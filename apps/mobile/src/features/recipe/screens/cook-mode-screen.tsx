@@ -21,12 +21,11 @@ import { ServerImage } from "@/components/server-image";
 import { useCategoryLabel } from "@/hooks/use-category-label";
 import { useResolvedColorScheme } from "@/hooks/use-resolved-color-scheme";
 import { lightImpact } from "@/lib/haptics";
-import { HingeProbe } from "@/lib/hinge-probe";
 import { useText } from "@/lib/i18n/use-text";
 import { sprung } from "@/lib/motion/spring";
 import { useHideTabBar } from "@/lib/tab-bar-visibility";
 import { cookStepOf } from "@/lib/tab-routes";
-import { useCookLayout, useWindowInsets, useWindowLayout } from "@/lib/window-layout";
+import { useWindowInsets, useWindowLayout } from "@/lib/window-layout";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
 
@@ -70,8 +69,6 @@ const UNFOLDED = { top: 20, bottom: SHORT.bottom };
 const HEADER_ROW = 46;
 /** Unfolded, the ingredients scroll from under the header, fading in over this gap to their title. */
 const UNFOLDED_FADE = 18;
-/** Half open, the gap from the fold to the ingredients' title. */
-const HALF_OPEN_GAP = 40;
 
 /** The Steps ↔ Ingredients switch: a view slides in from `side` on the pager's spring. */
 function viewSwitch(side: "left" | "right", reduceMotion: boolean) {
@@ -199,18 +196,11 @@ function CookMode() {
   const [headerEnd, setHeaderEnd] = useState<number | null>(null);
   const { timersEnabled } = useTimersEnabledQuery();
   const { top } = useWindowInsets();
-  const layout = useCookLayout();
+  const layout = useWindowLayout();
   const { width, sideBar, shortWithSideBar, barItems, unfolded, columns, endBleed } = layout;
-  const { halfOpen, cookSplit } = layout;
-  // Half open the step takes the standing half, down to the fold.
-  const room = unfolded
-    ? UNFOLDED
-    : halfOpen
-      ? { top: TALL.top, bottom: halfOpen.below }
-      : shortWithSideBar
-        ? SHORT
-        : TALL;
-  // Unfolded or half open the step's ingredients show apart from it, so there is no Ingredients view.
+  const { cookSplit } = layout;
+  const room = unfolded ? UNFOLDED : shortWithSideBar ? SHORT : TALL;
+  // Unfolded the step's ingredients show beside it, so there is no Ingredients view.
   const shown = cookSplit ? "steps" : view;
   const [checked, setChecked] = useState<ReadonlySet<string>>(() => new Set());
   const [readyAt] = useState(() =>
@@ -257,7 +247,6 @@ function CookMode() {
   return (
     <TintContext value={tint}>
       <CookSideBar onTimers={() => setTimersOpen(!timersOpen)} />
-      <HingeProbe />
       <View className="flex-1" style={{ backgroundColor: page }} testID="cook-mode">
         <View className="flex-1" style={{ marginRight: sideBar }}>
           {unfolded ? (
@@ -310,31 +299,14 @@ function CookMode() {
                 )}
               </View>
             </GestureDetector>
-            {/* The fades end where the step column starts, so a step drawn whole is never washed out.
-                Half open the flat half is solid from the fold, so no step shows past it. */}
+            {/* The fades end where the step column starts, so a step drawn whole is never washed out. */}
             <FadeEdge color={page} edge="top" height={room.top} solidFraction={0.85} />
             <FadeEdge
               color={page}
               edge="bottom"
               height={room.bottom}
-              solidFraction={halfOpen ? 1 : 0.68}
+              solidFraction={0.68}
             />
-            {/* Half open, the step's ingredients lie on the flat half, from the fold to the bar. */}
-            {halfOpen ? (
-              <View
-                className="absolute right-0 left-0"
-                style={{ top: halfOpen.fold, bottom: SHORT.bottom }}
-              >
-                <SplitIngredients
-                  columns
-                  checked={checked}
-                  gap={HALF_OPEN_GAP}
-                  page={page}
-                  step={{ steps, current }}
-                  onCheckedChange={setChecked}
-                />
-              </View>
-            ) : null}
             {unfolded ? null : <View className="absolute top-0 right-0 left-0">{header}</View>}
             {timersOpen && !barItems ? <TimerScrim onClose={() => setTimersOpen(false)} /> : null}
             <CookBar

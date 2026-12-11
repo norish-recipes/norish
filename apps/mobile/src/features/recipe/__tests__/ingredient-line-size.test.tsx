@@ -6,15 +6,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { spellingRules } from "@norish/shared/lib/spelling-keys";
 
-type Props = {
-  children?: ReactNode;
-  className?: string;
-  value?: string;
-  testID?: string;
-  style?: object;
-};
-const host = ({ children, className, testID, style }: Props) => (
-  <span className={className} data-style={JSON.stringify(style)} data-testid={testID}>
+type Props = { children?: ReactNode; className?: string; value?: string; testID?: string };
+const host = ({ children, className, testID }: Props) => (
+  <span className={className} data-testid={testID}>
     {children}
   </span>
 );
@@ -148,36 +142,5 @@ describe("Line layout", () => {
       "1lb chicken thighs (or breast)"
     );
     expect(screen.getByTestId("name").textContent).toBe("chicken thighs (or breast)");
-  });
-});
-
-describe("Line columns", () => {
-  it("keeps a lone last line at a column's width, not past the gutter", () => {
-    const lines = ["onion", "garlic", "salt"].map((name, order) => ({
-      id: name,
-      version: 1,
-      order,
-      systemUsed: "metric" as const,
-      ingredientName: name,
-      ingredientId: null,
-      amount: 1,
-      amountMax: null,
-      unit: null,
-    }));
-
-    render(
-      <IngredientLines
-        columns
-        checked={new Set()}
-        rows={ingredientRows(lines, "metric")}
-        onToggle={() => {}}
-      />
-    );
-    const cells = [0, 1, 2].map(
-      (index) => screen.getByTestId(`recipe-ingredient-${index}`).parentElement?.dataset.style
-    );
-
-    expect(new Set(cells).size).toBe(1);
-    expect(JSON.parse(cells[0] ?? "{}")).toMatchObject({ width: "50%" });
   });
 });

@@ -16,7 +16,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { PlainEdgesMarker } from "@/components/tab-list-marker";
 import { timedTo } from "@/lib/motion/timed";
-import { useCookLayout } from "@/lib/window-layout";
+import { useWindowLayout } from "@/lib/window-layout";
 import { useIntl } from "react-intl";
 
 import type { ResolvedCookingModeStep } from "@norish/shared-react/recipes";
@@ -41,8 +41,8 @@ export function StepSlot({
   onPeekPress: () => void;
 }) {
   const intl = useIntl();
-  // Unfolded or half open the step starts at the column's top, under its previous step's peek.
-  const { unfolded, cookSplit } = useCookLayout();
+  // Unfolded the step starts at the column's top, under its previous step's peek.
+  const { unfolded, cookSplit } = useWindowLayout();
   const side = index - current;
   const isCurrent = side === 0;
   const isPeek = side === -1 || (side === 1 && pager.bottomSlot > 0);

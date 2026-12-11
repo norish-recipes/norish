@@ -59,7 +59,6 @@ vi.mock("@/components/icon-button", () => ({
 }));
 
 vi.mock("react-native-safe-area-context", () => ({}));
-vi.mock("@/lib/hinge-posture", () => ({}));
 vi.mock("@/lib/window-layout", async () =>
   (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [
     held.width,

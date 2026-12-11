@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { plainText } from "@/lib/plain-text";
-import { useCookLayout } from "@/lib/window-layout";
+import { useWindowLayout } from "@/lib/window-layout";
 import { useIntl } from "react-intl";
 
 import type { ResolvedCookingModeStep } from "@norish/shared-react/recipes";
@@ -12,12 +12,12 @@ import { StepPhotos, StepText } from "./steps-section";
 
 const STEP_TEXT = "text-foreground text-[28px] leading-[44px] font-medium tracking-[-0.3px]";
 
-/** A step's Step Ingredients as the page lists them, at cook mode's size; unfolded or half open
+/** A step's Step Ingredients as the page lists them, at cook mode's size; unfolded
  * they are listed apart from the step instead. */
 function CookStepIngredients({ step }: { step: ResolvedCookingModeStep }) {
   const recipe = useLoadedPageRecipe();
   const lines = usePageIngredients();
-  const { cookSplit } = useCookLayout();
+  const { cookSplit } = useWindowLayout();
 
   if (cookSplit) return null;
 

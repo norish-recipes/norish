@@ -1,4 +1,3 @@
-import type { Posture } from "@/lib/hinge-posture";
 import type { ReactNode } from "react";
 import type { EdgeInsets, Rect } from "react-native-safe-area-context";
 import { createContext, createElement, use } from "react";
@@ -8,7 +7,6 @@ import {
   useSafeAreaFrame,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
-import { useHingePosture } from "@/lib/hinge-posture";
 
 /** An unfolded page's margin, and the gutter on the fold. */
 const PAGE_MARGIN = 20;
@@ -48,17 +46,12 @@ export function windowLayout(
   width: number,
   height: number,
   sideBar: number,
-  fontScale = 1,
-  posture: Posture = "open"
+  fontScale = 1
 ) {
   // The Duo open in landscape, split down the middle at `fold`.
   const unfolded = width > height && height >= 600;
   // The Duo's inner display upright: no iPhone is 600 pt wide, and the cover screen has a side bar.
   const openUpright = sideBar === 0 && width >= 600 && height > width;
-  // Half open upright the fold runs across the window: the top half stands, the bottom lies flat.
-  // Sideways iOS reports the unfolded window, which already splits at the fold.
-  const halfOpen =
-    posture === "halfOpen" && openUpright ? { fold: height / 2, below: height - height / 2 } : null;
   // The Duo closed or unfolded sideways: too short for cook mode's full peek slots.
   const lowWithSideBar = sideBar > 0 && height < 700;
   const rightColumn = width / 2 + FOLD_GUTTER / 2;
@@ -102,11 +95,8 @@ export function windowLayout(
     height,
     sideBar,
     unfolded,
-    /** Half open upright, where the fold crosses the window from its top and the flat half's
-     * height under it; else null. */
-    halfOpen,
-    /** Cook mode lists the step's ingredients apart from it: beside it unfolded, past the fold half open. */
-    cookSplit: unfolded || halfOpen !== null,
+    /** Cook mode lists the step's ingredients beside it unfolded. */
+    cookSplit: unfolded,
     columns,
     /** Unfolded, the side margins that centre a column as wide as the right one short of the side
      * bar; else null. */
@@ -176,9 +166,8 @@ export function windowLayout(
     /** What a sheet keeps clear: unfolded it floats centred, short of the side bar. */
     sheetSideBar: unfolded ? 0 : sideBar,
     shortWithSideBar: lowWithSideBar,
-    /** Cook mode's peek slots: `short` there and in the standing half, half open; `below` the step,
-     * a peek of the next one, except there. */
-    cookPeeks: { short: lowWithSideBar || halfOpen !== null, below: !lowWithSideBar },
+    /** Cook mode's peek slots: `short` there; `below` the step, a peek of the next one, except there. */
+    cookPeeks: { short: lowWithSideBar, below: !lowWithSideBar },
     /** Beside a side bar, a full-screen Close in the side bar where cook mode's sits; else null. */
     sideBarClose:
       sideBar > 0
@@ -201,18 +190,13 @@ export function windowLayout(
 
 export type WindowLayout = ReturnType<typeof windowLayout>;
 
-function useLayout(posture: Posture) {
+/** The window rules for the current window. */
+export function useWindowLayout() {
   const { fontScale } = useWindowDimensions();
   const { width, height } = useWindowSize();
 
-  return windowLayout(width, height, useSideBar(), fontScale, posture);
+  return windowLayout(width, height, useSideBar(), fontScale);
 }
-
-/** The window rules, open flat: a posture change re-renders no screen that reads them. */
-export const useWindowLayout = () => useLayout("open");
-
-/** The window rules with the hinge's posture, for cook mode, the one screen that splits on it. */
-export const useCookLayout = () => useLayout(useHingePosture());
 
 const WindowAreaContext = createContext<{ insets: EdgeInsets; frame: Rect } | null>(null);
 
