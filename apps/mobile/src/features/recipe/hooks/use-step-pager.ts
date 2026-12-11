@@ -90,7 +90,9 @@ export function useStepPager({
       const share = room.get();
 
       pagingFrom.set(
-        onStep(startY, height.get(), topSlot * share, bottomSlot * share) ? null : event.translationY
+        onStep(startY, height.get(), topSlot * share, bottomSlot * share)
+          ? null
+          : event.translationY
       );
     },
     onUpdate: (event) => {

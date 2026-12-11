@@ -11,8 +11,8 @@ import {
   settleTarget,
   slotPose,
   springStart,
-  stepRoom,
   stepReach,
+  stepRoom,
 } from "../utils/cook-pager";
 
 const COLUMN = 600;
