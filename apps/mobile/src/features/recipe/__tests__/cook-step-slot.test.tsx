@@ -66,10 +66,14 @@ const value = <T,>(initial: T) => {
   return { get: () => current, set: (next: T) => void (current = next) };
 };
 
-function pagerWith(slots: { topSlot: number; bottomSlot: number }, room: StepPager["room"]) {
+function pagerWith(
+  slots: { topSlot: number; bottomSlot: number; firstTop?: number },
+  room: StepPager["room"],
+  column = 300
+) {
   return {
     position: value(0),
-    height: value(300),
+    height: value(column),
     scrollAt: value(0),
     scrollMax: value(0),
     room,
@@ -91,7 +95,23 @@ describe("StepSlot", () => {
     const { rerender } = render(slot(pagerWith({ topSlot: 48, bottomSlot: 0 }, room)));
 
     expect(room.get()).toBe(1);
-    rerender(slot(pagerWith({ topSlot: 96, bottomSlot: 96 }, room)));
+    rerender(slot(pagerWith({ topSlot: 96, bottomSlot: 96, firstTop: 96 }, room)));
     expect(room.get()).toBeCloseTo(100 / 192);
+  });
+
+  it("measures step 1's room against the top slot it has, none where steps are top-aligned", () => {
+    const at = (index: number) => {
+      const room = value(1) as unknown as StepPager["room"];
+      const pager = pagerWith({ topSlot: 48, bottomSlot: 48, firstTop: 0 }, room, 260);
+
+      render(
+        <StepSlot current={index} index={index} pager={pager} step={step} onPeekPress={() => {}} />
+      );
+
+      return room.get();
+    };
+
+    expect(at(0)).toBe(1);
+    expect(at(1)).toBeCloseTo(60 / 96);
   });
 });

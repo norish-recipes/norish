@@ -89,7 +89,7 @@ export function StepSlot({
   useAnimatedReaction(
     () =>
       isCurrent
-        ? stepRoom(pager.height.get(), stepHeight.get(), pager.topSlot, pager.bottomSlot)
+        ? stepRoom(pager.height.get(), stepHeight.get(), topSlot, pager.bottomSlot)
         : null,
     (room, previous) => {
       if (room !== null && room !== previous) pager.room.set(timedTo(room, 200));

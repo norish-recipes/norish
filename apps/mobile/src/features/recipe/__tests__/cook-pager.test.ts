@@ -103,7 +103,12 @@ describe("stepRoom", () => {
   it("gives the step the whole column once it is taller, where it scrolls", () => {
     expect(stepRoom(COLUMN, COLUMN)).toBe(0);
     expect(stepRoom(COLUMN, COLUMN * 2)).toBe(0);
-    expect(stepRoom(COLUMN, 120, 0, 0)).toBe(0);
+    expect(stepRoom(COLUMN, COLUMN + 1, 0, 0)).toBe(0);
+  });
+
+  it("leaves a step with no slots all their room while it fits the column", () => {
+    expect(stepRoom(COLUMN, 120, 0, 0)).toBe(1);
+    expect(stepRoom(COLUMN, COLUMN, 0, 0)).toBe(1);
   });
 });
 

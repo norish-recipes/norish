@@ -43,7 +43,7 @@ export function stepRoom(column: number, stepHeight: number, top = PEEK_SLOT, bo
   "worklet";
 
   if (!column || !stepHeight) return null;
-  if (!top && !bottom) return 0;
+  if (!top && !bottom) return stepHeight > column ? 0 : 1;
 
   return clamp((column - stepHeight) / (top + bottom), 0, 1);
 }
