@@ -134,6 +134,9 @@ export function windowLayout(
     /** Unfolded, a pane that stays in view while its page scrolls: `top` off the screen's top, at
      * most `maxHeight` tall. */
     pinnedPane: { top: PAGE_MARGIN, maxHeight: height - 2 * PAGE_MARGIN },
+    /** Beside a side bar, the end padding that keeps a page's last row 24 pt over the glass page
+     * action; else null. */
+    glassActionEnd: sideBar > 0 ? GLASS_ACTION + 16 : null,
     /** The recipe photo's height over a title block `block` tall (0 before it is measured); closed
      * it shrinks so the tab switch rests above the glass action, or stays full if the block is too tall. */
     recipeHero: (block: number, photo: { full: number; overlap: number; least: number }) => {

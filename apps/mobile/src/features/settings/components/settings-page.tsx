@@ -32,16 +32,22 @@ export function SettingsPage({
 }) {
   const { bottom } = useSafeAreaInsets();
   const [background] = useThemeColor(["background"] as const);
-  const { endBleed, barItems } = useWindowLayout();
+  const { endBleed, barItems, glassActionEnd } = useWindowLayout();
   const back = useSettingsBack();
   const pill = action && !barItems;
+  const glassEnd = action && barItems ? glassActionEnd : null;
 
   return (
     <>
       <ModalHeader back title={title} onClose={back} />
       {action ? <PageActionBarItem action={action} /> : null}
       <View className="bg-background flex-1">
-        <SettingsScroll bleed={endBleed} clearPill={!!pill} testID={testID}>
+        <SettingsScroll
+          bleed={endBleed}
+          clearPill={!!pill}
+          endPadding={glassEnd ?? undefined}
+          testID={testID}
+        >
           <OfflineCapsule />
           {children}
         </SettingsScroll>
@@ -83,16 +89,19 @@ export function SettingsPane({
   );
 }
 
-/** The groups' scroll, running `bleed` past the page's right side and clearing a floating pill. */
+/** The groups' scroll, running `bleed` past the page's right side and clearing a floating pill,
+ * or ending `endPadding` under its last row. */
 function SettingsScroll({
   testID,
   bleed = 0,
   clearPill = false,
+  endPadding,
   children,
 }: {
   testID: string;
   bleed?: number;
   clearPill?: boolean;
+  endPadding?: number;
   children: ReactNode;
 }) {
   return (
@@ -100,6 +109,7 @@ function SettingsScroll({
       className="flex-1"
       // Grows to the page, so an empty state can centre in what the groups leave.
       contentContainerClassName={`grow px-5 ${clearPill ? "pb-32" : "pb-16"}`}
+      contentContainerStyle={endPadding === undefined ? undefined : { paddingBottom: endPadding }}
       automaticallyAdjustKeyboardInsets
       contentInsetAdjustmentBehavior="never"
       keyboardShouldPersistTaps="handled"
