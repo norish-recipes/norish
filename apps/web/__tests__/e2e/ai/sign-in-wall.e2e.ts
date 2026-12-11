@@ -29,6 +29,19 @@ test("sign-in shows the photo wall from 1024 px and signs in beside it", async (
       .toBeGreaterThan(0);
     await expect(column).toHaveCSS("animation-name", "sign-in-wall-drift");
 
+    // The drift moves a column a quarter of its height, so each column must be exactly four
+    // copies tall (one copy: from its first photo to the next copy's) or the loop snaps.
+    const seams = await wall.locator(":scope > div").evaluateAll((columns) =>
+      columns.map((element) => {
+        const photos = element.querySelectorAll("img");
+        const loop = photos[3].getBoundingClientRect().top - photos[0].getBoundingClientRect().top;
+
+        return Math.round(element.getBoundingClientRect().height - 4 * loop);
+      })
+    );
+
+    expect(seams).toEqual([0, 0, 0, 0]);
+
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(column).toHaveCSS("animation-name", "none");
     await page.emulateMedia({ reducedMotion: null });

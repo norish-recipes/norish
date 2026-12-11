@@ -35,7 +35,7 @@ export function SignInWall() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/2 grid-cols-4 gap-3 overflow-hidden lg:grid"
+      className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/2 grid-cols-4 items-start gap-3 overflow-hidden lg:grid"
       data-testid="sign-in-wall"
     >
       {WALL_COLUMNS.map((column) => (
