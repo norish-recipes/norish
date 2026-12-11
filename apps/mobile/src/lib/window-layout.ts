@@ -1,9 +1,9 @@
 import type { Posture } from "@/lib/hinge-posture";
 import type { ReactNode } from "react";
-import type { EdgeInsets } from "react-native-safe-area-context";
+import type { EdgeInsets, Rect } from "react-native-safe-area-context";
 import { createContext, createElement, use } from "react";
 import { useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHingePosture } from "@/lib/hinge-posture";
 
 /** An unfolded page's margin, and the gutter on the fold. */
@@ -175,7 +175,8 @@ export function windowLayout(
 export type WindowLayout = ReturnType<typeof windowLayout>;
 
 function useLayout(posture: Posture) {
-  const { width, height, fontScale } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
+  const { width, height } = useWindowSize();
 
   return windowLayout(width, height, useSideBar(), fontScale, posture);
 }
@@ -186,11 +187,13 @@ export const useWindowLayout = () => useLayout("open");
 /** The window rules with the hinge's posture, for cook mode, the one screen that splits on it. */
 export const useCookLayout = () => useLayout(useHingePosture());
 
-const WindowInsetsContext = createContext<EdgeInsets | null>(null);
+const WindowAreaContext = createContext<{ insets: EdgeInsets; frame: Rect } | null>(null);
 
-/** Hands the root provider's insets, the window's, to every screen under it. */
+/** Hands the root provider's insets and frame, the window's, to every screen under it. */
 export function WindowInsetsProvider({ children }: { children: ReactNode }) {
-  return createElement(WindowInsetsContext, { value: useSafeAreaInsets() }, children);
+  const value = { insets: useSafeAreaInsets(), frame: useSafeAreaFrame() };
+
+  return createElement(WindowAreaContext, { value }, children);
 }
 
 /** The window's safe area. A native tab's own provider adds its bar, and UIKit leaves it unmeasured
@@ -198,7 +201,14 @@ export function WindowInsetsProvider({ children }: { children: ReactNode }) {
 export function useWindowInsets() {
   const nearest = useSafeAreaInsets();
 
-  return use(WindowInsetsContext) ?? nearest;
+  return use(WindowAreaContext)?.insets ?? nearest;
+}
+
+/** The window's size, from the event that brings its insets: iOS's own size lands a render sooner. */
+function useWindowSize() {
+  const dimensions = useWindowDimensions();
+
+  return use(WindowAreaContext)?.frame ?? dimensions;
 }
 
 /** What content keeps clear on the right; 0 on every other iPhone. */
