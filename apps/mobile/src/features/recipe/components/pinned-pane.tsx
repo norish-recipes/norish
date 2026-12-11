@@ -43,6 +43,7 @@ export function PinnedPane({
   return (
     <Animated.View style={style} onLayout={(event) => height.set(event.nativeEvent.layout.height)}>
       <ScrollView
+        bounces={false}
         className="rounded-3xl"
         scrollEnabled={pinned}
         showsVerticalScrollIndicator={false}
