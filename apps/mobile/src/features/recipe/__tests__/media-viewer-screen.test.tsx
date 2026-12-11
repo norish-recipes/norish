@@ -15,7 +15,9 @@ vi.mock("react-native", () => ({
   View: ({ testID, children }: Props) => <div data-testid={testID}>{children}</div>,
 }));
 vi.mock("react-native-safe-area-context", () => ({
+  SafeAreaProvider: ({ children }: { children?: ReactNode }) => children,
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  useSafeAreaFrame: () => ({ x: 0, y: 0, width: 402, height: 874 }),
 }));
 vi.mock("@/components/glass", () => ({
   GlassCloseButton: ({ testID, onPress }: Props) => (

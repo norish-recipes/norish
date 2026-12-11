@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { GlassCloseButton } from "@/components/glass";
 import { useHideTabBar } from "@/lib/tab-bar-visibility";
 import { viewerParamsOf } from "@/lib/tab-routes";
-import { useSideBar, useWindowInsets } from "@/lib/window-layout";
+import { FullScreenWindow, useSideBar, useWindowInsets } from "@/lib/window-layout";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
@@ -39,7 +39,11 @@ export function MediaViewerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { recipe, isLoading } = useRecipeQuery(id);
 
-  return <RecipeMediaViewer isLoading={isLoading} recipe={recipe} />;
+  return (
+    <FullScreenWindow>
+      <RecipeMediaViewer isLoading={isLoading} recipe={recipe} />
+    </FullScreenWindow>
+  );
 }
 
 /** The viewer of a Share Link's recipe, read under its link. */
@@ -47,7 +51,11 @@ export function SharedMediaViewerScreen() {
   const { view, error, place, key } = useSharedLink();
   const recipe = view && view.kind !== "cookbook" ? sharedRecipeAsPage(view.recipe, key) : null;
 
-  return <RecipeMediaViewer isLoading={place === "here" && !view && !error} recipe={recipe} />;
+  return (
+    <FullScreenWindow>
+      <RecipeMediaViewer isLoading={place === "here" && !view && !error} recipe={recipe} />
+    </FullScreenWindow>
+  );
 }
 
 /** With nothing to show, a gone recipe or a step without photos, it leaves: it has no back swipe. */

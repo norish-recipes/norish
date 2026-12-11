@@ -3,7 +3,11 @@ import type { ReactNode } from "react";
 import type { EdgeInsets, Rect } from "react-native-safe-area-context";
 import { createContext, createElement, use } from "react";
 import { useWindowDimensions } from "react-native";
-import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  SafeAreaProvider,
+  useSafeAreaFrame,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { useHingePosture } from "@/lib/hinge-posture";
 
 /** An unfolded page's margin, and the gutter on the fold. */
@@ -194,6 +198,12 @@ export function WindowInsetsProvider({ children }: { children: ReactNode }) {
   const value = { insets: useSafeAreaInsets(), frame: useSafeAreaFrame() };
 
   return createElement(WindowAreaContext, { value }, children);
+}
+
+/** A full-screen modal's window, measured in it: UIKit stops laying out the views the modal covers,
+ * so the root's frame keeps its size from before a fold until the modal closes. */
+export function FullScreenWindow({ children }: { children: ReactNode }) {
+  return createElement(SafeAreaProvider, null, createElement(WindowInsetsProvider, null, children));
 }
 
 /** The window's safe area. A native tab's own provider adds its bar, and UIKit leaves it unmeasured
