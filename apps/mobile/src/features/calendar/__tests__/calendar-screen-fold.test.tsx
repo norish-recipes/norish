@@ -163,4 +163,39 @@ describe("CalendarScreen across a fold", () => {
 
     expect(held.list?.contentOffset.y).toBe(onToday);
   });
+
+  it("keeps the first day seen below the bar when unfolded between two pages", async () => {
+    const { windowLayout } = await import("@/lib/window-layout");
+    const { tabListBottomInset } = await import("@/lib/tab-bar-placement");
+    const { dayPages, dayTop } = await import("../utils/day-pages");
+    const rows = timelineRows(
+      Array.from({ length: 28 }, (_, day) => new Date(2026, 11, day + 1)),
+      {},
+      "2026-12-11"
+    );
+    const at = (day: string) => rows.findIndex((row) => row.key === dayRowKey(day));
+
+    held.width = 951;
+    held.height = 669;
+    held.barBottom = windowLayout(951, 669, 84).barHeight;
+    const listTop = held.barBottom + 12;
+    const pages = dayPages(rows, "2026-12-11", {
+      fit: 669 - listTop - tabListBottomInset(0),
+      length: 669,
+    });
+    const { rerender } = render(<CalendarScreen />);
+
+    // Scrolled on until today and the day after are under the bar, their page still on screen.
+    held.offset = (dayTop(pages, rows, "2026-12-13") ?? 0) - 10;
+    act(() =>
+      held.list?.onViewableItemsChanged({
+        viewableItems: rows.slice(at("2026-12-11"), at("2026-12-25")).map((item) => ({ item })),
+      })
+    );
+    held.width = 466;
+    held.height = 678;
+    rerender(<CalendarScreen />);
+
+    expect(held.list?.contentOffset.y).toBe(openingOffset(rows, at("2026-12-13"), 1, 0, listTop));
+  });
 });

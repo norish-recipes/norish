@@ -1,5 +1,5 @@
 import type { TimelineRow } from "./timeline-rows";
-import { rowDay, rowHeight, TIMELINE } from "./timeline-rows";
+import { rowDay, rowHeight, rowLayout, TIMELINE } from "./timeline-rows";
 
 /** A day's card among the rows: where it starts and its height, without the gap above it. */
 type DayCard = { dayKey: string; start: number; end: number; height: number };
@@ -121,3 +121,31 @@ export function dayTop(
 /** The page holding the row at `index`, which a list of pages counts in; -1 with no such row. */
 export const pageOf = (pages: readonly DayPage[], index: number) =>
   index < 0 ? -1 : pages.findIndex((page) => index < page.end);
+
+/** How far down the list each of `shown` reaches its middle among `rows`, laid out in `pages`
+ * when unfolded; above all for one gone. */
+export function rowMiddles(
+  rows: readonly TimelineRow[],
+  shown: readonly TimelineRow[],
+  scale = 1,
+  pages?: readonly DayPage[]
+) {
+  return shown.map((row) => {
+    const index = rows.findIndex((laid) => laid.key === row.key);
+
+    if (index < 0) return -Infinity;
+    if (!pages) {
+      const { offset, length } = rowLayout(rows, index, scale);
+
+      return offset + length / 2;
+    }
+    const day = rowDay(row);
+    const top = dayTop(pages, rows, day, scale);
+    const above = rows
+      .slice(0, index)
+      .filter((laid) => rowDay(laid) === day)
+      .reduce((sum, laid) => sum + rowHeight(laid, scale), 0);
+
+    return top === null ? -Infinity : top + above + rowHeight(row, scale) / 2;
+  });
+}

@@ -37,7 +37,7 @@ import { DayHeadingRow, PlannedItemRow, SlotLabelRow } from "../components/timel
 import { TodayControl } from "../components/today-control";
 import { useCalendarLinkArrivals } from "../hooks/use-calendar-link-arrivals";
 import { useHeldGrowth } from "../hooks/use-held-growth";
-import { dayPages, dayTop, pageOf } from "../utils/day-pages";
+import { dayPages, dayTop, pageOf, rowMiddles } from "../utils/day-pages";
 import {
   dayRowKey,
   hiddenAbove,
@@ -46,7 +46,6 @@ import {
   rowDay,
   rowHeight,
   rowLayout,
-  rowMiddles,
   timelineLanding,
   timelineRows,
 } from "../utils/timeline-rows";
@@ -113,9 +112,15 @@ export function CalendarScreen() {
   });
 
   const rows = timelineRows(days, calendarData, todayKey);
-  // Closed, the shown rows' middles down the list; a row half under the bar is not seen. Unfolded
-  // a page sits whole below it.
-  const shownMids = unfolded ? [] : rowMiddles(rows, shownRows, fontScale);
+  // The days the timeline spans and the rows above the shown ones: a change to either adds or
+  // removes rows that do not fade in, so the list keeps its place.
+  const span = `${dateKey(days[0]!)}..${dateKey(days.at(-1)!)}`;
+  const above = hiddenAbove(rows, shownDays[0] ?? "");
+  const { fresh } = useFreshRows(rows, isRead, `${span}|${above}`);
+  const todayIndex = rows.findIndex((row) => row.key === dayRowKey(todayKey));
+  const pages = unfolded ? pagesOf(rows) : [];
+  // The shown rows' middles down the list: a row half under the bar is not seen.
+  const shownMids = rowMiddles(rows, shownRows, fontScale, unfolded ? pages : undefined);
   const [seen, setSeen] = useState(0);
 
   useAnimatedReaction(
@@ -127,13 +132,6 @@ export function CalendarScreen() {
   );
   const topRow = shownRows[seen] ?? shownRows[0];
   const topDay = topRow ? rowDay(topRow) : "";
-  // The days the timeline spans and the rows above the shown ones: a change to either adds or
-  // removes rows that do not fade in, so the list keeps its place.
-  const span = `${dateKey(days[0]!)}..${dateKey(days.at(-1)!)}`;
-  const above = hiddenAbove(rows, shownDays[0] ?? "");
-  const { fresh } = useFreshRows(rows, isRead, `${span}|${above}`);
-  const todayIndex = rows.findIndex((row) => row.key === dayRowKey(todayKey));
-  const pages = unfolded ? pagesOf(rows) : [];
   // A page is as tall as the screen, so unfolded today's card is told by the scroll instead.
   const todayAt = unfolded ? dayTop(pages, rows, todayKey, fontScale) : null;
   const todayHeight = rows
