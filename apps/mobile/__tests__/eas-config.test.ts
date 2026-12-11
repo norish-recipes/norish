@@ -97,8 +97,8 @@ describe("App Store build config", () => {
     );
     expect(plist.NSFaceIDUsageDescription).toBeUndefined();
     expect(config.version).toBe(readJson(path.join(mobile, "../../package.json")).version);
-    expect(plist.CFBundleShortVersionString).toMatch(/^\d+(\.\d+){0,2}$/);
-    expect(plist.CFBundleShortVersionString).toBe(config.version.replace(/-.*$/, ""));
+    // iOS stays on the version Apple reviewed.
+    expect(plist.CFBundleShortVersionString).toBe("0.28.0");
     expect(config.ios.privacyManifests).toMatchObject({
       NSPrivacyAccessedAPITypes: [
         {
