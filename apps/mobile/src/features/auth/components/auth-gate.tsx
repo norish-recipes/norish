@@ -91,7 +91,7 @@ function ConfigGate({
   // The spinner stands alone, so the block never moves when the content replaces it.
   if (status === "loading") {
     return (
-      <AuthLayout footer={footer}>
+      <AuthLayout wall footer={footer}>
         <Loader centred />
       </AuthLayout>
     );
@@ -100,7 +100,7 @@ function ConfigGate({
   // A failed background refetch leaves loaded config up, so the form keeps its state.
   if (status === "failed") {
     return (
-      <AuthLayout footer={footer}>
+      <AuthLayout wall footer={footer}>
         <AuthBlock mode={mode}>
           <AuthStatus
             action={{
@@ -116,7 +116,7 @@ function ConfigGate({
   }
 
   const form = (
-    <AuthLayout footer={footer} topAligned={topAligned?.(config)}>
+    <AuthLayout wall footer={footer} topAligned={topAligned?.(config)}>
       <AuthBlock fades={!fadeIn} mode={mode}>
         {children(authClient, config)}
       </AuthBlock>
@@ -134,7 +134,7 @@ export function AuthGate({ mode, footer, fadeIn = false, topAligned, children }:
 
   if (authClient === null) {
     return (
-      <AuthLayout footer={footer}>
+      <AuthLayout wall footer={footer}>
         <AuthBlock mode={mode}>
           <AuthStatus
             action={{

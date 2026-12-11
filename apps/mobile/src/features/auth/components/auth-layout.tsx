@@ -14,18 +14,21 @@ interface AuthLayoutProps {
   topAligned?: boolean;
   /** Centres the block in the whole space above the footer, with no bounce, for status screens. */
   status?: boolean;
+  /** Unfolded, puts the photo wall in the left pane and the block in the right column. */
+  wall?: boolean;
 }
 
-/** The signed-out screens' frame: a centred block over an optional pinned footer. Unfolded, the
- * photo wall fills the left pane and the block, centred, the right column. */
+/** The signed-out screens' frame: a centred block over an optional pinned footer. */
 export function AuthLayout({
   children,
   footer,
   topAligned = false,
   status = false,
+  wall = false,
 }: AuthLayoutProps) {
   const insets = useSafeAreaInsets();
   const { sideBar, unfolded, listPane, columns } = useWindowLayout();
+  const split = wall && unfolded;
 
   const form = (
     <KeyboardAvoidingView behavior="padding" className="flex-1">
@@ -35,18 +38,18 @@ export function AuthLayout({
           flexGrow: 1,
           paddingTop: insets.top,
           paddingBottom: insets.bottom,
-          paddingLeft: unfolded ? columns.right.left - listPane.width : 24,
-          paddingRight: unfolded ? sideBar : 24 + sideBar,
+          paddingLeft: split ? columns.right.left - listPane.width : 24,
+          paddingRight: split ? sideBar : 24 + sideBar,
         }}
         keyboardShouldPersistTaps="handled"
       >
         <View
           className={
-            topAligned && !unfolded
+            topAligned && !split
               ? "flex-1 pt-10"
               : status
                 ? "flex-1 justify-center"
-                : unfolded
+                : split
                   ? "flex-1 justify-center py-5"
                   : "flex-1 justify-center pb-10"
           }
@@ -58,7 +61,7 @@ export function AuthLayout({
     </KeyboardAvoidingView>
   );
 
-  if (!unfolded) return form;
+  if (!split) return form;
 
   return (
     <View className="flex-1 flex-row">
