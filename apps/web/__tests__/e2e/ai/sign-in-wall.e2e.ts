@@ -33,8 +33,10 @@ test("sign-in shows the photo wall from 1024 px and signs in beside it", async (
     // copies tall (one copy: from its first photo to the next copy's) or the loop snaps.
     const seams = await wall.locator(":scope > div").evaluateAll((columns) =>
       columns.map((element) => {
-        const photos = element.querySelectorAll("img");
-        const loop = photos[3].getBoundingClientRect().top - photos[0].getBoundingClientRect().top;
+        const [first, , , next] = [...element.querySelectorAll("img")].map(
+          (photo) => photo.getBoundingClientRect().top
+        );
+        const loop = (next ?? 0) - (first ?? 0);
 
         return Math.round(element.getBoundingClientRect().height - 4 * loop);
       })
