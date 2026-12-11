@@ -48,7 +48,8 @@ export function SettingsScreen({ pane = false }: { pane?: boolean }) {
   const signOut = useConfirmedSignOut();
   const text = useText();
   const open = (path: SettingsPath) => () => {
-    if (!pane) router.push(`/settings/${path}`);
+    // `/settings` is the index route, which stays under every page.
+    if (!pane || pathname === "/settings") router.push(`/settings/${path}`);
     else if (pathname !== `/settings/${path}`) router.replace(`/settings/${path}`);
   };
   // The release's own label; iOS gets only its numeric part as the bundle version.

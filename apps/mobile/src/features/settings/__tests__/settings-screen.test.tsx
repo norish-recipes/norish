@@ -70,6 +70,14 @@ describe("Settings' rows", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it("pushes a row's page while the list route is on top, so a tap never replaces it", () => {
+    place.unfolded = true;
+    render(<SettingsScreen pane />);
+    fireEvent.click(screen.getByTestId("settings-root-tokens"));
+    expect(router.push).toHaveBeenCalledExactlyOnceWith("/settings/tokens");
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
   it("pushes Profile over the list when Settings opens unfolded, so folding keeps the list under it", () => {
     place.unfolded = true;
     render(<SettingsScreen />);
