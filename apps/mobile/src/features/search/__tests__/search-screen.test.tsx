@@ -30,12 +30,9 @@ vi.mock("react-intl", () => ({
 vi.mock("@/components/filters-button", () => ({ FiltersButton: () => null }));
 vi.mock("@/components/tab-root-header", () => ({ TabRootHeader: () => null }));
 vi.mock("@/hooks/use-category-label", () => ({ useCategoryLabel: () => () => "" }));
-vi.mock("@/lib/window-layout", async () => {
-  const { windowLayout } =
-    await vi.importActual<typeof import("@/lib/window-layout")>("@/lib/window-layout");
-
-  return { useWindowLayout: () => windowLayout(...world.window) };
-});
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => world.window)
+);
 vi.mock("react-native-safe-area-context", () => ({}));
 vi.mock("../hooks/use-keyboard-height", () => ({ useKeyboardHeight: () => world.keyboard }));
 vi.mock("@/lib/use-tab-scroll", () => ({ useTabScroll: () => ({ offset: 0 }) }));

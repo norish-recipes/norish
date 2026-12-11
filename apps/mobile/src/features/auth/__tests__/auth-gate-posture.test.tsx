@@ -37,11 +37,13 @@ vi.mock("@/features/auth/utils/motion", () => ({ FADE_IN: undefined }));
 vi.mock("@/features/auth/utils/sign-in-methods", () => ({ resolveMethodsStatus: () => "ready" }));
 vi.mock("@/lib/auth/use-auth-client", () => ({ useAuthClient: () => ({}) }));
 vi.mock("@norish/shared-react/config", () => ({ useAuthProvidersQuery: () => ({}) }));
-vi.mock("@/lib/window-layout", async (actual) => {
-  const real = await actual<typeof import("@/lib/window-layout")>();
-
-  return { ...real, useWindowLayout: () => real.windowLayout(held.width, held.height, 84) };
-});
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [
+    held.width,
+    held.height,
+    84,
+  ])
+);
 
 const { AuthGate } = await import("@/features/auth/components/auth-gate");
 

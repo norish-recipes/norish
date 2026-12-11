@@ -28,12 +28,9 @@ vi.mock("react-native", () => ({
   ),
 }));
 // One column, as on every iPhone, unless a case unfolds the Duo.
-vi.mock("@/lib/window-layout", async () => {
-  const { windowLayout } =
-    await vi.importActual<typeof import("@/lib/window-layout")>("@/lib/window-layout");
-
-  return { useWindowLayout: () => windowLayout(...mocks.window) };
-});
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => mocks.window)
+);
 vi.mock("react-native-safe-area-context", () => ({}));
 vi.mock("../components/search-scroll", () => ({
   SearchScroll: ({ children, testID, bottomInset }: Box & { bottomInset?: number }) => (

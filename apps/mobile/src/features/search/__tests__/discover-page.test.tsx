@@ -17,12 +17,9 @@ vi.mock("react-native", () => ({
   Text: ({ children }: Box) => <span>{children}</span>,
   Pressable: ({ children }: Box) => <button>{children}</button>,
 }));
-vi.mock("@/lib/window-layout", async () => {
-  const { windowLayout } =
-    await vi.importActual<typeof import("@/lib/window-layout")>("@/lib/window-layout");
-
-  return { useWindowLayout: () => windowLayout(...world.window) };
-});
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => world.window)
+);
 vi.mock("react-native-safe-area-context", () => ({}));
 vi.mock("../components/search-scroll", () => ({
   SearchScroll: ({ children, bottomInset }: Box & { bottomInset?: number }) => (

@@ -17,11 +17,9 @@ vi.mock("react-native", () => ({
   ),
 }));
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ right: 84 }) }));
-vi.mock("@/lib/window-layout", async (actual) => {
-  const real = await actual<typeof import("@/lib/window-layout")>();
-
-  return { ...real, useWindowLayout: () => real.windowLayout(held.width, held.height, 84) };
-});
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../mocks/window-layout")).windowAt(() => [held.width, held.height, 84])
+);
 
 const { FoldColumns } = await import("@/components/fold-columns");
 

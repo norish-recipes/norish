@@ -43,11 +43,13 @@ vi.mock("@/hooks/use-fresh-rows", () => ({ useFreshRows: () => ({ fresh: new Set
 vi.mock("@/lib/home-indicator", () => ({ useHomeIndicator: () => 0 }));
 vi.mock("@/lib/use-tab-reselect", () => ({ useTabReselect: () => {} }));
 vi.mock("@/lib/tab-routes", () => ({ sharedEntryRoute: () => "", TAB_ROUTES: {} }));
-vi.mock("@/lib/window-layout", async (actual) => {
-  const real = await actual<typeof import("@/lib/window-layout")>();
-
-  return { ...real, useWindowLayout: () => real.windowLayout(held.width, held.height, 84) };
-});
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [
+    held.width,
+    held.height,
+    84,
+  ])
+);
 vi.mock("expo-router", () => ({ useLocalSearchParams: () => ({}), useRouter: () => ({}) }));
 vi.mock("react-intl", () => ({ useIntl: () => ({ formatMessage: () => "" }) }));
 vi.mock("@norish/shared-react/reader", () => ({ useToday: () => "2026-12-11" }));

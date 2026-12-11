@@ -17,11 +17,13 @@ vi.mock("react-native-safe-area-context", () => ({
 vi.mock("@/features/auth/components/sign-in-wall", () => ({
   SignInWall: () => <div data-testid="sign-in-wall" />,
 }));
-vi.mock("@/lib/window-layout", async (actual) => {
-  const real = await actual<typeof import("@/lib/window-layout")>();
-
-  return { ...real, useWindowLayout: () => real.windowLayout(held.width, held.height, 84) };
-});
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [
+    held.width,
+    held.height,
+    84,
+  ])
+);
 
 const { AuthLayout } = await import("@/features/auth/components/auth-layout");
 
