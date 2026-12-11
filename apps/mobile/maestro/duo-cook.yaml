@@ -1,7 +1,5 @@
-# Cook mode on the iPhone Duo. Closed: the step's one ingredient line, the Steps ↔ Ingredients toggle
-# with every line, and the side bar's timer badge opening the glass timer list. Unfolded: the left side
-# lists only the current step's lines, none for a step with none, and the badge opens the same list.
-# Unfolded, Maestro's taps miss on this simulator, so that half runs only where they land.
+# Duo cook mode: closed, the step's ingredient line, Steps ↔ Ingredients and the badge's timer list;
+# unfolded, the left side follows the step (only where Maestro's unfolded taps land).
 appId: dev.norish.app
 ---
 - runFlow:
