@@ -22,6 +22,13 @@ describe("windowLayout", () => {
     expect(windowLayout(669, 951, 0).endBleed).toBe(0);
   });
 
+  it("wraps a timer row's buttons only on the closed Duo", () => {
+    expect(windowLayout(466, 678, 84).timerButtonsWrap).toBe(true);
+    expect(windowLayout(951, 669, 84).timerButtonsWrap).toBe(false);
+    expect(windowLayout(669, 951, 0).timerButtonsWrap).toBe(false);
+    expect(windowLayout(402, 874, 0).timerButtonsWrap).toBe(false);
+  });
+
   it("ends the bar lower on a side-bar window, which has no top inset", () => {
     expect(windowLayout(466, 678, 84).barHeight).toBe(82);
     expect(windowLayout(402, 874, 0).barHeight).toBe(54);

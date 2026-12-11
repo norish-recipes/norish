@@ -161,6 +161,8 @@ export function windowLayout(
     },
     /** How far a page with 20 pt sides reaches right, so unfolded it ends at the side bar. */
     endBleed: unfolded ? 20 : 0,
+    /** Closed beside a side bar a timer row is too narrow for its name: its buttons wrap under it. */
+    timerButtonsWrap: sideBar > 0 && !unfolded,
     /** What a sheet keeps clear: unfolded it floats centred, short of the side bar. */
     sheetSideBar: unfolded ? 0 : sideBar,
     shortWithSideBar: lowWithSideBar,

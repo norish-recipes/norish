@@ -8,6 +8,7 @@ import { PressableScale } from "@/components/pressable-scale";
 import { SliceHairline } from "@/components/slice-row";
 import { TimerRing } from "@/components/timer-ring";
 import { lightImpact } from "@/lib/haptics";
+import { useWindowLayout } from "@/lib/window-layout";
 import * as Notifications from "expo-notifications";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
@@ -25,10 +26,12 @@ function TimerRow({
   timer,
   first,
   onOpen,
+  wrap,
 }: {
   timer: Timer;
   first: boolean;
   onOpen?: (timer: Timer) => void;
+  wrap: boolean;
 }) {
   const intl = useIntl();
   const resetTimer = useTimerStore((state) => state.resetTimer);
@@ -48,13 +51,16 @@ function TimerRow({
         );
 
   return (
-    <View className="flex-row items-center gap-1.5 py-2 pr-3 pl-4" testID={`timer-row-${timer.id}`}>
+    <View
+      className={`flex-row items-center gap-1.5 py-2 pr-3 pl-4 ${wrap ? "flex-wrap justify-end" : ""}`}
+      testID={`timer-row-${timer.id}`}
+    >
       <SliceHairline first={first} />
       {/* Cook mode's own pill has nothing to open, so its rows are no button. */}
       <PressableScale
         accessibilityLabel={onOpen ? openLabel : undefined}
         accessibilityRole={onOpen ? "button" : undefined}
-        className="min-w-0 flex-1 flex-row items-center gap-1.5 self-stretch"
+        className={`min-w-0 flex-row items-center gap-1.5 self-stretch ${wrap ? "w-full" : "flex-1"}`}
         disabled={!onOpen}
         testID={`timer-open-${timer.id}`}
         onPress={() => onOpen?.(timer)}
@@ -156,9 +162,12 @@ function useNotificationsRefused(): boolean {
 export function AllTimers({
   onEmpty,
   onOpen,
+  wrap = false,
 }: {
   onEmpty: () => void;
   onOpen?: (timer: Timer) => void;
+  /** Its rows' buttons wrap under the name, where the list is too narrow for both. */
+  wrap?: boolean;
 }) {
   const intl = useIntl();
   const timers = sortTimers(useTimerStore((state) => state.timers));
@@ -174,7 +183,7 @@ export function AllTimers({
   return (
     <>
       {timers.map((timer, index) => (
-        <TimerRow key={timer.id} first={index === 0} timer={timer} onOpen={onOpen} />
+        <TimerRow key={timer.id} first={index === 0} timer={timer} wrap={wrap} onOpen={onOpen} />
       ))}
       {refused ? (
         <Text className="text-muted border-separator border-t px-4 py-2.5 text-[13px]">
@@ -222,6 +231,7 @@ export function GlassTimerList({
   onClose: () => void;
 }) {
   const intl = useIntl();
+  const { timerButtonsWrap } = useWindowLayout();
 
   return (
     <>
@@ -235,7 +245,7 @@ export function GlassTimerList({
         testID="timer-list"
       >
         <GlassSurface radius={LIST_RADIUS} />
-        <AllTimers onEmpty={onClose} />
+        <AllTimers wrap={timerButtonsWrap} onEmpty={onClose} />
       </Animated.View>
     </>
   );

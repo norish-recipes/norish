@@ -32,6 +32,7 @@ const host = ({
 );
 
 const haptics = vi.hoisted(() => ({ impact: vi.fn(async () => {}) }));
+const held = vi.hoisted(() => ({ width: 951, height: 669 }));
 
 vi.mock("react-native", () => ({ View: host, Text: host, Pressable: host }));
 vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
@@ -56,6 +57,16 @@ vi.mock("@/components/icon-button", () => ({
   IconButton: ({ label, onPress }: { label: string; onPress: () => void }) =>
     host({ accessibilityLabel: label, onPress }),
 }));
+
+vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock("@/lib/hinge-posture", () => ({}));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [
+    held.width,
+    held.height,
+    84,
+  ])
+);
 
 const { AllTimers, GlassTimerList } = await import("../components/timer-list");
 const { useTimerStore } = await import("@norish/shared-react/recipes/timers");
@@ -141,5 +152,19 @@ describe("GlassTimerList", () => {
 
     act(() => fireEvent.click(screen.getByLabelText("recipes.cookMode.dismissTimer")));
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("wraps a row's buttons under its name only on the closed Duo", () => {
+    const { unmount } = render(
+      <GlassTimerList bottom={34} left={20} width={847} onClose={() => {}} />
+    );
+
+    expect(screen.getByTestId("timer-row-a").className).not.toContain("flex-wrap");
+    unmount();
+    held.width = 466;
+    held.height = 678;
+    render(<GlassTimerList bottom={34} left={20} width={342} onClose={() => {}} />);
+    expect(screen.getByTestId("timer-row-a").className).toContain("flex-wrap");
+    expect(screen.getByTestId("timer-open-a").className).toContain("w-full");
   });
 });
