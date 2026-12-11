@@ -82,7 +82,7 @@ function viewSwitch(side: "left" | "right", reduceMotion: boolean) {
 const headerTop = (inset: number) => Math.max(inset + 6, 20);
 
 /** On a side-bar window, Close and the timer as header items, which iOS puts in the side bar; the
- * timer opens `onTimers`, else the timer list. Elsewhere no header, set again as the window folds. */
+ * timer calls `onTimers`, else opens the timer list. Elsewhere no header, set again as the window folds. */
 function CookSideBar({ onTimers }: { onTimers?: () => void }) {
   const router = useRouter();
   const text = useText();
@@ -220,7 +220,7 @@ function CookMode() {
 
   return (
     <TintContext value={tint}>
-      <CookSideBar onTimers={() => setTimersOpen(true)} />
+      <CookSideBar onTimers={() => setTimersOpen(!timersOpen)} />
       <View className="flex-1" style={{ backgroundColor: page }} testID="cook-mode">
         <View className="flex-1" style={{ marginRight: sideBar }}>
           {unfolded ? (
