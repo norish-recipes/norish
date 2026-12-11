@@ -10,6 +10,12 @@ const held = vi.hoisted(() => ({
   // The tab's bar bottom and how far down the list it reaches.
   barBottom: 0,
   offset: 0,
+  isRead: true,
+  // The skeleton's scroll view.
+  scroll: null as null | {
+    contentContainerClassName?: string;
+    contentContainerStyle?: { paddingRight?: number };
+  },
   list: null as null | {
     contentOffset: { y: number };
     style?: { marginRight: number };
@@ -19,10 +25,16 @@ const held = vi.hoisted(() => ({
 }));
 
 vi.mock("react-native", () => {
-  const Box = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
+  const Box = ({ children, className }: { children?: ReactNode; className?: string }) => (
+    <div className={className}>{children}</div>
+  );
 
   return {
-    ScrollView: Box,
+    ScrollView: (props: NonNullable<typeof held.scroll> & { children?: ReactNode }) => {
+      held.scroll = props;
+
+      return <Box>{props.children}</Box>;
+    },
     View: Box,
     useWindowDimensions: () => ({ width: held.width, height: held.height, fontScale: 1 }),
   };
@@ -55,7 +67,9 @@ vi.mock("@/components/drag-list/drag-list", () => ({
     return null;
   },
 }));
-vi.mock("@/components/day-card", () => ({ DayCardSkeleton: () => null }));
+vi.mock("@/components/day-card", () => ({
+  DayCardSkeleton: () => <i data-testid="day-card-skeleton" />,
+}));
 vi.mock("@/components/fold-columns", () => ({ FoldColumns: () => null }));
 vi.mock("@/components/tab-list-marker", () => ({
   TabListMarker: ({ children }: { children?: ReactNode }) => children,
@@ -81,7 +95,7 @@ vi.mock("@norish/shared-react/calendar", async (actual) => ({
     days: Array.from({ length: 28 }, (_, day) => new Date(2026, 11, day + 1)),
     grow: () => {},
     calendarData: {},
-    isRead: true,
+    isRead: held.isRead,
   }),
   useCalendarMutations: () => ({ moveItem: () => {} }),
   usePlanRights: () => ({ canAdd: true, ofEntry: () => ({ canChange: true, opens: "entry" }) }),
@@ -210,5 +224,17 @@ describe("CalendarScreen beside a side bar", () => {
 
     expect(held.list?.style).toEqual({ marginRight: -84 });
     expect(held.list?.contentContainerStyle?.paddingRight).toBe(84);
+  });
+
+  it("keeps the loading skeleton's page margin beside the side bar's room", () => {
+    held.width = 466;
+    held.height = 678;
+    held.isRead = false;
+    const { getAllByTestId } = render(<CalendarScreen />);
+    held.isRead = true;
+
+    expect(held.scroll?.contentContainerStyle).toEqual({ paddingRight: 84 });
+    expect(held.scroll?.contentContainerClassName).toBeUndefined();
+    expect(getAllByTestId("day-card-skeleton")[0]?.parentElement?.className).toContain("px-5");
   });
 });

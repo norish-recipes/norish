@@ -238,7 +238,6 @@ export function CalendarScreen() {
       <View className="bg-background flex-1" testID="calendar-screen">
         {header}
         <ScrollView
-          contentContainerClassName={unfolded ? "" : "gap-3.5 px-5"}
           contentContainerStyle={underSideBar.pad}
           // The list's inset, so nothing moves when it replaces the skeleton.
           contentInset={{ top: barBottom }}
@@ -258,7 +257,12 @@ export function CalendarScreen() {
               ))}
             />
           ) : (
-            SKELETONS.map((key) => <DayCardSkeleton key={key} className="bg-surface" />)
+            // The margin each loaded row's slice has, inside the side bar's room.
+            <View className="gap-3.5 px-5">
+              {SKELETONS.map((key) => (
+                <DayCardSkeleton key={key} className="bg-surface" />
+              ))}
+            </View>
           )}
         </ScrollView>
       </View>
