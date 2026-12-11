@@ -70,7 +70,9 @@ export function CalendarScreen() {
   const { day } = useLocalSearchParams<{ day?: string }>();
   const { fontScale } = useWindowDimensions();
   const layout = useWindowLayout();
-  const { unfolded, height } = layout;
+  const { unfolded, height, sideBar } = layout;
+  // The list runs on under the side bar, so its soft top edge spans the screen; its rows stay clear.
+  const underSideBar = { style: { marginRight: -sideBar }, pad: { paddingRight: sideBar } };
   const homeIndicator = useHomeIndicator();
   const todayKey = useToday();
   const { days, grow, calendarData, isRead } = useCalendarRangeQuery();
@@ -237,10 +239,12 @@ export function CalendarScreen() {
         {header}
         <ScrollView
           contentContainerClassName={unfolded ? "" : "gap-3.5 px-5"}
+          contentContainerStyle={underSideBar.pad}
           // The list's inset, so nothing moves when it replaces the skeleton.
           contentInset={{ top: barBottom }}
           contentInsetAdjustmentBehavior="never"
           scrollEnabled={false}
+          style={underSideBar.style}
         >
           {unfolded ? (
             <FoldColumns
@@ -268,7 +272,10 @@ export function CalendarScreen() {
         <DragList
           ref={listRef}
           className="flex-1"
-          contentContainerStyle={{ paddingBottom: tabListBottomInset(homeIndicator) }}
+          contentContainerStyle={{
+            paddingBottom: tabListBottomInset(homeIndicator),
+            ...underSideBar.pad,
+          }}
           // The bar's inset set here, not by UIKit, which shifts an offset given before it applies.
           contentInset={{ top: barBottom }}
           contentInsetAdjustmentBehavior="never"
@@ -325,6 +332,7 @@ export function CalendarScreen() {
           rows={rows}
           scrollIndicatorInsets={{ top: barBottom }}
           sectionOf={(heading) => heading.dayKey}
+          style={underSideBar.style}
           shownRef={shownRowsRef}
           testID="calendar-list"
           viewabilityConfig={VIEWABILITY}

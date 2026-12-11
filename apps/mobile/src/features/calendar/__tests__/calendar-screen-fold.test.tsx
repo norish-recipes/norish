@@ -12,6 +12,8 @@ const held = vi.hoisted(() => ({
   offset: 0,
   list: null as null | {
     contentOffset: { y: number };
+    style?: { marginRight: number };
+    contentContainerStyle?: { paddingRight?: number };
     onViewableItemsChanged: (info: { viewableItems: { item: unknown }[] }) => void;
   },
 }));
@@ -197,5 +199,16 @@ describe("CalendarScreen across a fold", () => {
     rerender(<CalendarScreen />);
 
     expect(held.list?.contentOffset.y).toBe(openingOffset(rows, at("2026-12-13"), 1, 0, listTop));
+  });
+});
+
+describe("CalendarScreen beside a side bar", () => {
+  it("runs the list under the side bar and keeps its rows clear of it", () => {
+    held.width = 466;
+    held.height = 678;
+    render(<CalendarScreen />);
+
+    expect(held.list?.style).toEqual({ marginRight: -84 });
+    expect(held.list?.contentContainerStyle?.paddingRight).toBe(84);
   });
 });
