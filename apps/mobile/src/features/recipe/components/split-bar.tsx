@@ -78,7 +78,8 @@ export function ColumnSplitBar({
         {segments.map((segment, index) => (
           <View
             key={segment.key}
-            className="max-w-full shrink-0 flex-row flex-wrap items-baseline gap-x-1.5"
+            // Placed labels fit whole by construction, so only an unplaced one wraps within itself.
+            className={`max-w-full shrink-0 flex-row items-baseline gap-x-1.5 ${margins ? "" : "flex-wrap"}`}
             style={{ marginStart: margins?.[index] ?? 0 }}
             testID={`split-label-${segment.key}`}
             onLayout={({ nativeEvent: { layout } }) =>
