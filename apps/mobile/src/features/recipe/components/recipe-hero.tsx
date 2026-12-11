@@ -1,6 +1,6 @@
 import type { VideoPlayer } from "expo-video";
 import React, { useState } from "react";
-import { ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { GestureDetector, useExclusiveGestures, useTapGesture } from "react-native-gesture-handler";
 import Animated, { ZoomIn, ZoomOut } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
@@ -10,7 +10,7 @@ import { Ionicons } from "@/components/icon";
 import { ServerImage } from "@/components/server-image";
 import { lightImpact } from "@/lib/haptics";
 import { sprung } from "@/lib/motion/spring";
-import { useSideBar } from "@/lib/window-layout";
+import { useSideBar, useWindowLayout } from "@/lib/window-layout";
 import { useRouter } from "expo-router";
 import { VideoView } from "expo-video";
 import { useThemeColor } from "heroui-native";
@@ -276,7 +276,7 @@ export function RecipeHero({
   onDoubleTap?: () => void;
 }) {
   const intl = useIntl();
-  const window = useWindowDimensions();
+  const window = useWindowLayout();
   const width = framed?.width ?? window.width;
   const fade = framed ? null : pageColor;
   const items = heroItems(recipe);

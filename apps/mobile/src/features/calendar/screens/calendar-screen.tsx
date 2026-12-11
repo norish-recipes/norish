@@ -68,9 +68,9 @@ export function CalendarScreen() {
   const intl = useIntl();
   // A widget opens the Calendar on a day; without one it opens on today.
   const { day } = useLocalSearchParams<{ day?: string }>();
-  const { fontScale, height } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
   const layout = useWindowLayout();
-  const { unfolded } = layout;
+  const { unfolded, height } = layout;
   const homeIndicator = useHomeIndicator();
   const todayKey = useToday();
   const { days, grow, calendarData, isRead } = useCalendarRangeQuery();
@@ -154,6 +154,7 @@ export function CalendarScreen() {
   const shownIndex = opening?.index ?? openIndex;
   // Unfolded the list counts in pages. Without it the list takes itself to be at the top.
   const openItem = unfolded ? pageOf(pages, shownIndex) : shownIndex;
+
   // Emptied reads (a household change) unmount the list, so the next one opens afresh.
   if (!isRead && (opening !== null || opened)) {
     setOpening(null);

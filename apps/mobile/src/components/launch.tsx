@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { LayoutChangeEvent } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
 import React, { createContext, use, useEffect, useState } from "react";
-import { StyleSheet, useWindowDimensions } from "react-native";
+import { StyleSheet } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -23,6 +23,7 @@ import {
 import { useMobileLocaleSettings } from "@/lib/i18n/mobile-i18n-context";
 import { SPRING_FADE_IN } from "@/lib/motion/layout";
 import { progress } from "@/lib/motion/progress";
+import { useWindowLayout } from "@/lib/window-layout";
 import * as SplashScreen from "expo-splash-screen";
 import { useThemeColor } from "heroui-native";
 
@@ -120,7 +121,7 @@ function LaunchOverlay({ handoff, launch }: { handoff: LaunchHandoff | null; lau
   // The clock starts once this frame is on screen, so the slogan fades in visibly.
   const [shown, setShown] = useState(() => clock.get() > 0);
   const top = useSplashBrandTop();
-  const { width } = useWindowDimensions();
+  const { width } = useWindowLayout();
   const decided = held ? resolveLaunchMotion(handoff, reduceMotion, target?.top ?? null) : null;
   const glide = motion === "glide";
   const travel = glide && target !== null ? glideTravel(target, top, width) : { x: 0, y: 0 };
