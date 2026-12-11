@@ -347,7 +347,7 @@ describe("the key file", () => {
     expect(await readKeyFile()).toEqual(keys);
   });
 
-  it.each(["EINVAL", "ENOTSUP", "EOPNOTSUPP", "EISDIR", "ENOSYS"])(
+  it.each(["EINVAL", "ENOTSUP", "EOPNOTSUPP", "EISDIR", "ENOSYS", "EPERM"])(
     "places the key file when its folder cannot be flushed (%s), and says so",
     async (code) => {
       const keys = { current: newKey() };
