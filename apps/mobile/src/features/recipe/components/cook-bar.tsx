@@ -118,7 +118,7 @@ export function CookBar({
   const intl = useIntl();
   const { timersEnabled } = useTimersEnabledQuery();
   // Beside a side bar the timers are its badge; unfolded the step's ingredients show.
-  const { barItems, cookSplit } = useWindowLayout();
+  const { barItems, unfolded } = useWindowLayout();
   const keepAwake = useRecipePageStore((state) => state.wakeLock !== "off");
   const setWakeLock = useRecipePageStore((state) => state.setWakeLock);
   const [foreground, accent, accentForeground] = useThemeColor([
@@ -184,7 +184,7 @@ export function CookBar({
             <Ionicons color={foreground} name="chevron-up" size={21} />
           </BarButton>
           {timersEnabled && !barItems ? <TimersButton pillWidth={pillWidth} /> : null}
-          {cookSplit ? null : (
+          {unfolded ? null : (
             <BarButton
               label={intl.formatMessage({
                 id:

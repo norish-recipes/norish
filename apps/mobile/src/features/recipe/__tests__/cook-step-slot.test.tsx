@@ -67,7 +67,7 @@ vi.mock("react-native-reanimated", async () => {
 });
 vi.mock("@/lib/motion/timed", () => ({ timedTo: (value: number) => value }));
 vi.mock("@/lib/window-layout", () => {
-  const layout = () => ({ unfolded: false, cookSplit: true });
+  const layout = () => ({ unfolded: true });
 
   return { useWindowLayout: layout };
 });

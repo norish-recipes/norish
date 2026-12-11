@@ -12,7 +12,7 @@ vi.mock("react-native", () => ({
   ),
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
 }));
-const layout = vi.hoisted(() => ({ unfolded: false, cookSplit: false }));
+const layout = vi.hoisted(() => ({ unfolded: false }));
 
 vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => layout }));
 vi.mock("react-intl", () => ({ useIntl: () => ({ formatMessage: () => "" }) }));
@@ -47,15 +47,15 @@ describe("StepBody", () => {
   } as unknown as ResolvedCookingModeStep;
 
   it("keeps the Step Ingredients line closed, and leaves it to the split's list unfolded", () => {
-    layout.cookSplit = false;
+    layout.unfolded = false;
     const { unmount } = render(<StepBody step={step} />);
 
     expect(screen.queryByTestId("step-ingredients-toggle")).not.toBeNull();
     unmount();
 
-    layout.cookSplit = true;
+    layout.unfolded = true;
     render(<StepBody step={step} />);
     expect(screen.queryByTestId("step-ingredients-toggle")).toBeNull();
-    layout.cookSplit = false;
+    layout.unfolded = false;
   });
 });

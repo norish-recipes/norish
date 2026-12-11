@@ -198,10 +198,9 @@ function CookMode() {
   const { top } = useWindowInsets();
   const layout = useWindowLayout();
   const { width, sideBar, shortWithSideBar, barItems, unfolded, columns, endBleed } = layout;
-  const { cookSplit } = layout;
   const room = unfolded ? UNFOLDED : shortWithSideBar ? SHORT : TALL;
   // Unfolded the step's ingredients show beside it, so there is no Ingredients view.
-  const shown = cookSplit ? "steps" : view;
+  const shown = unfolded ? "steps" : view;
   const [checked, setChecked] = useState<ReadonlySet<string>>(() => new Set());
   const [readyAt] = useState(() =>
     recipe.totalMinutes && recipe.totalMinutes > 0
@@ -234,7 +233,7 @@ function CookMode() {
   // The step column's own pan pages the steps, under Reduce Motion too.
   const fling = (direction: Directions, onActivate: () => void) => ({
     direction,
-    enabled: !cookSplit,
+    enabled: !unfolded,
     runOnJS: true,
     onActivate,
   });

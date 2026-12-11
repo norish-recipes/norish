@@ -239,13 +239,13 @@ describe("windowLayout().recipeHero", () => {
 
 describe("cook mode's split", () => {
   it("splits only unfolded, never upright, closed or on an iPhone", () => {
-    expect(windowLayout(951, 669, 84)).toMatchObject({ unfolded: true, cookSplit: true });
+    expect(windowLayout(951, 669, 84)).toMatchObject({ unfolded: true });
     expect(windowLayout(669, 951, 0)).toMatchObject({
-      cookSplit: false,
+      unfolded: false,
       cookPeeks: { short: false, below: true },
     });
-    expect(windowLayout(466, 678, 84)).toMatchObject({ cookSplit: false });
-    expect(windowLayout(402, 874, 0)).toMatchObject({ cookSplit: false });
+    expect(windowLayout(466, 678, 84)).toMatchObject({ unfolded: false });
+    expect(windowLayout(402, 874, 0)).toMatchObject({ unfolded: false });
   });
 
   it("gives the closed Duo short peeks with none below the step", () => {

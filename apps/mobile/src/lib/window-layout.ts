@@ -91,8 +91,6 @@ export function windowLayout(width: number, height: number, sideBar: number, fon
     height,
     sideBar,
     unfolded,
-    /** Cook mode lists the step's ingredients beside it unfolded. */
-    cookSplit: unfolded,
     columns,
     /** Unfolded, the side margins that centre a column as wide as the right one short of the side
      * bar; else null. */
@@ -181,7 +179,7 @@ export function windowLayout(width: number, height: number, sideBar: number, fon
     /** How far down a side-bar window's native bar centres its title, measured: the bar spans 24-82,
      * under a band it does not report as inset. Elsewhere the title sits in the bar's middle. */
     barTitleCentre: sideBar > 0 ? 48 : openUpright ? 0 : 27,
-    /** Beside a side bar the page action and timer are bar items iOS places, and Search's field
+    /** Beside a side bar the timer is a bar item, the app draws the page action, and Search's field
      * floats (its scope stays up, Categories lead, the count sits inline). */
     barItems: sideBar > 0,
   };

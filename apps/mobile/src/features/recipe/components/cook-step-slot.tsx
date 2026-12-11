@@ -42,7 +42,7 @@ export function StepSlot({
 }) {
   const intl = useIntl();
   // Unfolded the step starts at the column's top, under its previous step's peek.
-  const { unfolded, cookSplit } = useWindowLayout();
+  const { unfolded } = useWindowLayout();
   const side = index - current;
   const isCurrent = side === 0;
   const isPeek = side === -1 || (side === 1 && pager.bottomSlot > 0);
@@ -120,7 +120,7 @@ export function StepSlot({
                 <Animated.ScrollView
                   ref={scrollRef}
                   bounces={false}
-                  contentContainerClassName={cookSplit ? "grow" : "grow justify-center"}
+                  contentContainerClassName={unfolded ? "grow" : "grow justify-center"}
                   scrollEnabled={isCurrent}
                   showsVerticalScrollIndicator={false}
                   onContentSizeChange={(_, height) => content.set(height)}

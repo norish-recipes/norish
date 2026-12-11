@@ -34,13 +34,13 @@ function StepColumn({
   reduceMotion: boolean;
   onStepChange: (step: number) => void;
 }) {
-  const { cookPeeks, cookSplit } = useWindowLayout();
+  const { cookPeeks, unfolded } = useWindowLayout();
   const pager = useStepPager({
     count: steps.length,
     current,
     reduceMotion,
     peeks: cookPeeks,
-    topAligned: cookSplit,
+    topAligned: unfolded,
     onStepChange,
   });
   const first = Math.max(current - WINDOW, 0);

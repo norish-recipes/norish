@@ -17,9 +17,9 @@ const STEP_TEXT = "text-foreground text-[28px] leading-[44px] font-medium tracki
 function CookStepIngredients({ step }: { step: ResolvedCookingModeStep }) {
   const recipe = useLoadedPageRecipe();
   const lines = usePageIngredients();
-  const { cookSplit } = useWindowLayout();
+  const { unfolded } = useWindowLayout();
 
-  if (cookSplit) return null;
+  if (unfolded) return null;
 
   return (
     <StepIngredientsLine
