@@ -1,4 +1,4 @@
-import React, { use } from "react";
+import React, { use, useEffect } from "react";
 import { Linking, Text } from "react-native";
 import { changeServerAddress } from "@/hooks/use-change-server-address";
 import { useConfirmedSignOut } from "@/hooks/use-confirmed-sign-out";
@@ -9,7 +9,7 @@ import { ServerAddressContext } from "@/lib/network/server-address";
 import { useWindowLayout } from "@/lib/window-layout";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
-import { Redirect, usePathname, useRouter } from "expo-router";
+import { useIsFocused, usePathname, useRouter } from "expo-router";
 
 import { useServerVersionQuery } from "@norish/shared-react/config";
 import { useAllergiesQuery, useHousehold, useReader } from "@norish/shared-react/reader";
@@ -38,6 +38,7 @@ export function SettingsScreen({ pane = false }: { pane?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const { unfolded } = useWindowLayout();
+  const focused = useIsFocused();
   const { user } = useReader();
   const { allergies } = useAllergiesQuery();
   const { household } = useHousehold();
@@ -57,8 +58,12 @@ export function SettingsScreen({ pane = false }: { pane?: boolean }) {
     serverVersion ? text("settings.mobile.versionServer", { server: serverVersion }) : null
   );
 
-  // Unfolded, the list is the stack's left pane, and the right one opens on Profile.
-  if (unfolded && !pane) return <Redirect href="/settings/profile" />;
+  // Unfolded, the list is the left pane: this screen stays under the page, which opens on Profile.
+  useEffect(() => {
+    if (unfolded && focused && !pane) router.push("/settings/profile");
+  }, [unfolded, focused, pane, router]);
+
+  if (unfolded && !pane) return null;
 
   return (
     <SettingsPage

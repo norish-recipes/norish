@@ -6,12 +6,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "../../../../__tests__/mocks/content-setup";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
-const place = vi.hoisted(() => ({ unfolded: false, pathname: "/settings" }));
+const place = vi.hoisted(() => ({ unfolded: false, pathname: "/settings", focused: true }));
 
 vi.mock("expo-router", () => ({
   useRouter: () => router,
   usePathname: () => place.pathname,
-  Redirect: ({ href }: { href: string }) => <a data-testid="redirect" href={href} />,
+  useIsFocused: () => place.focused,
 }));
 vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ unfolded: place.unfolded }) }));
 vi.mock("expo-application", () => ({ nativeBuildVersion: "1" }));
@@ -51,7 +51,7 @@ const { SettingsScreen } = await import("../screens/settings-screen");
 describe("Settings' rows", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    Object.assign(place, { unfolded: false, pathname: "/settings" });
+    Object.assign(place, { unfolded: false, pathname: "/settings", focused: true });
   });
 
   it("opens Content", () => {
@@ -69,9 +69,16 @@ describe("Settings' rows", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("opens Profile beside the list when Settings opens unfolded", () => {
+  it("pushes Profile over the list when Settings opens unfolded, so folding keeps the list under it", () => {
     place.unfolded = true;
     render(<SettingsScreen />);
-    expect(screen.getByTestId("redirect").getAttribute("href")).toBe("/settings/profile");
+    expect(router.push).toHaveBeenCalledExactlyOnceWith("/settings/profile");
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("stays under the page beside the unfolded list", () => {
+    Object.assign(place, { unfolded: true, focused: false });
+    render(<SettingsScreen />);
+    expect(router.push).not.toHaveBeenCalled();
   });
 });

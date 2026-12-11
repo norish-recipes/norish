@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 const screens = vi.hoisted(() => new Map<string, { sheetAllowedDetents?: unknown }>());
 
 const layout = vi.hoisted(() => ({ unfolded: false }));
+const stack = vi.hoisted(() => ({ screenOptions: {} as { gestureEnabled?: boolean } }));
 
 vi.mock("@/lib/window-layout", () => ({
   useSideBarScreens: () => ({}),
@@ -18,7 +19,17 @@ vi.mock("../screens/settings-screen", () => ({
   SettingsScreen: ({ pane }: { pane?: boolean }) => (pane ? <nav data-testid="list-pane" /> : null),
 }));
 vi.mock("expo-router", () => {
-  const Stack = ({ children }: { children: ReactNode }) => children;
+  const Stack = ({
+    children,
+    screenOptions,
+  }: {
+    children: ReactNode;
+    screenOptions: { gestureEnabled?: boolean };
+  }) => {
+    stack.screenOptions = screenOptions;
+
+    return children;
+  };
 
   Stack.Screen = ({
     name,
@@ -59,5 +70,14 @@ describe("SettingsStack", () => {
     layout.unfolded = true;
     render(<SettingsStack />);
     expect(screen.getByTestId("list-pane")).toBeTruthy();
+  });
+
+  it("swipes back to the list only closed, as unfolded it sits beside the page", () => {
+    layout.unfolded = false;
+    render(<SettingsStack />);
+    expect(stack.screenOptions.gestureEnabled).toBe(true);
+    layout.unfolded = true;
+    render(<SettingsStack />);
+    expect(stack.screenOptions.gestureEnabled).toBe(false);
   });
 });

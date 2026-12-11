@@ -38,6 +38,8 @@ export function SettingsStack() {
           screenOptions={{
             ...EDITOR_OPTIONS,
             headerTitleStyle: HEADER_TITLE_STYLE,
+            // Unfolded, the list under a page is the left pane's.
+            gestureEnabled: !unfolded,
             ...sideBarScreens.padded,
           }}
         >

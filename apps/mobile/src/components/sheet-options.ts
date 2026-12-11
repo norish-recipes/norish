@@ -11,6 +11,8 @@ export const EDITOR_OPTIONS = {
 const FORM_SHEET = {
   ...EDITOR_OPTIONS,
   presentation: "formSheet",
+  // Swiped down to close, even in a stack that turns its pages' swipe-back off.
+  gestureEnabled: true,
   // The glass shows through the header, as through the rest of the sheet.
   headerStyle: { backgroundColor: "transparent" },
 } as const satisfies NativeStackNavigationOptions;
