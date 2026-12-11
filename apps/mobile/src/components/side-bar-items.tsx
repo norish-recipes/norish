@@ -28,7 +28,7 @@ export function PageActionBarItem({ action: own }: { action?: PageAction }) {
   const action = own ?? shown;
   const { actionPill, width, height } = useWindowLayout();
   // Where the parent sits in the window, so the pill takes the window's corner from any pane.
-  const anchor = useRef<ComponentRef<typeof View>>(null);
+  const anchorRef = useRef<ComponentRef<typeof View>>(null);
   const [origin, setOrigin] = useState({ x: 0, y: 0 });
 
   if (!actionPill || !action) return null;
@@ -36,10 +36,10 @@ export function PageActionBarItem({ action: own }: { action?: PageAction }) {
 
   return (
     <View
-      ref={anchor}
+      ref={anchorRef}
       className="absolute inset-0 z-10"
       pointerEvents="box-none"
-      onLayout={() => anchor.current?.measureInWindow((x, y) => setOrigin({ x, y }))}
+      onLayout={() => anchorRef.current?.measureInWindow((x, y) => setOrigin({ x, y }))}
     >
       <View
         className="absolute"
