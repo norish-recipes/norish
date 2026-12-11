@@ -136,6 +136,17 @@ describe("AllTimers", () => {
 
     expect(screen.getByTestId("timer-open-a").getAttribute("role")).toBeNull();
   });
+
+  it("wraps its rows on the closed Duo without being told to", () => {
+    held.width = 466;
+    held.height = 678;
+    useTimerStore.setState({ timers: [timer("a", "running")] });
+    render(<AllTimers onEmpty={() => {}} />);
+    held.width = 951;
+    held.height = 669;
+
+    expect(screen.getByTestId("timer-row-a").className).toContain("flex-wrap");
+  });
 });
 
 describe("GlassTimerList", () => {

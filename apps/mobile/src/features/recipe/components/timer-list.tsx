@@ -162,14 +162,12 @@ function useNotificationsRefused(): boolean {
 export function AllTimers({
   onEmpty,
   onOpen,
-  wrap = false,
 }: {
   onEmpty: () => void;
   onOpen?: (timer: Timer) => void;
-  /** Its rows' buttons wrap under the name, where the list is too narrow for both. */
-  wrap?: boolean;
 }) {
   const intl = useIntl();
+  const { timerButtonsWrap } = useWindowLayout();
   const timers = sortTimers(useTimerStore((state) => state.timers));
   const refused = useNotificationsRefused();
 
@@ -183,7 +181,13 @@ export function AllTimers({
   return (
     <>
       {timers.map((timer, index) => (
-        <TimerRow key={timer.id} first={index === 0} timer={timer} wrap={wrap} onOpen={onOpen} />
+        <TimerRow
+          key={timer.id}
+          first={index === 0}
+          timer={timer}
+          wrap={timerButtonsWrap}
+          onOpen={onOpen}
+        />
       ))}
       {refused ? (
         <Text className="text-muted border-separator border-t px-4 py-2.5 text-[13px]">
@@ -231,7 +235,6 @@ export function GlassTimerList({
   onClose: () => void;
 }) {
   const intl = useIntl();
-  const { timerButtonsWrap } = useWindowLayout();
 
   return (
     <>
@@ -245,7 +248,7 @@ export function GlassTimerList({
         testID="timer-list"
       >
         <GlassSurface radius={LIST_RADIUS} />
-        <AllTimers wrap={timerButtonsWrap} onEmpty={onClose} />
+        <AllTimers onEmpty={onClose} />
       </Animated.View>
     </>
   );
