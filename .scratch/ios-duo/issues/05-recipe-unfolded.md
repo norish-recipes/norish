@@ -4,7 +4,7 @@
 
 **Blocked by:** 02, and `.scratch/recipe-page-tabs/` tickets 04 and 05
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The first row holds the photo on the left, and the title, description, Glance Bar and tags on the right. The rating is the last card in Info, and ingredient rows and step ingredient lines are the ones `.scratch/recipe-page-tabs/issues/07-phone-round.md` leaves in the app; where that ticket and a board disagree, the ticket wins.
 - [x] Below it, Ingredients sits on the left beside Steps / Info on the right.
@@ -18,4 +18,7 @@
 - Closed Info under Cook: closed beside the side bar the photo shrinks (to 240 at least) so the switch rests above the glass action (`actionLine`); seen on the device at the top and tapped. Nutrition wrap: a placed split-bar label no longer wraps within itself.
 - Folding rebuilds the page, so ingredient ticks and the picked tab reset on a fold; the scroll offset stays. Upright unfolded is the iPhone page (checked).
 - Tests box open: `maestro/duo-recipe.yaml` passes closed 3 of 3 (`recipe-tabs`, `duo-bar-items` pass closed); unfolded is the agent-device walk in scratchpad `device/t05/`, as Maestro's taps miss there.
-
+- Review round 1 (3fc65d5fe, 0e64f7ef9, 991d5c55c): one tree for both postures (`RecipeTabs arrange`), so ticks, done steps, the picked tab, nutrition portions and the hero keep across folds (seen on the device); the pinned row holds the bottom padding, so Ingredients stays 20 pt under the top to the page's end from either column.
+- Closed photo: `windowLayout().recipeHero` shrinks it (floor where fullscreen clears mute; no-photo box from its own 310), and a block too tall keeps the full photo so the switch starts below the screen; Info tapped at rest and after a scroll. Fade scales with the photo; hero controls named `mute`/`badge`/`fullscreen`, passed as one frame.
+- Rejected: the nested-scroll finding did not hold on the device: a drag on a card that fits scrolled the page, and a long card handed the drag to the page at its end; rubber-band inside the card not observed either way.
+- Maestro closed: `duo-recipe` 3 of 3, `recipe-tabs`, `duo-bar-items`, `duo-cook` pass (screenshots in scratchpad `device/t05-fix/`). Most recipes' photo files are missing in this data, so photos show blank.
