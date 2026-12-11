@@ -1,5 +1,7 @@
+import type { Posture } from "@/lib/hinge-posture";
 import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useHingePosture } from "@/lib/hinge-posture";
 
 /** An unfolded page's margin, and the gutter on the fold. */
 const PAGE_MARGIN = 20;
@@ -31,9 +33,18 @@ const SCOPE = { chip: 36, gap: 8, padding: 6 };
 const ABOVE_CHIPS = 32;
 
 /** The window rules, here only. The Duo's side bar is iOS's right safe-area inset (84 pt). */
-export function windowLayout(width: number, height: number, sideBar: number, fontScale = 1) {
+export function windowLayout(
+  width: number,
+  height: number,
+  sideBar: number,
+  fontScale = 1,
+  posture: Posture = "open"
+) {
   // The Duo open in landscape, split down the middle at `fold`.
   const unfolded = width > height && height >= 600;
+  // Half open upright the fold runs across the window: the top half stands, the bottom lies flat.
+  // Sideways iOS reports the unfolded window, which already splits at the fold.
+  const halfOpen = posture === "halfOpen" && height > width ? { fold: height / 2 } : null;
   const rightColumn = width / 2 + FOLD_GUTTER / 2;
   // Unfolded, pages split 20-455 and 495-867.
   const columns = {
@@ -71,9 +82,14 @@ export function windowLayout(width: number, height: number, sideBar: number, fon
 
   return {
     width,
+    height,
     sideBar,
     unfolded,
     fold: width / 2,
+    /** Half open upright, where the fold crosses the window from its top; else null. */
+    halfOpen,
+    /** Cook mode lists the step's ingredients apart from it: beside it unfolded, past the fold half open. */
+    cookSplit: unfolded || halfOpen !== null,
     columns,
     /** Unfolded, a pane from the screen's edge to the left column's end, and the gap after it
      * before a page whose 20 pt sides then fill the right column. */
@@ -151,7 +167,7 @@ export type WindowLayout = ReturnType<typeof windowLayout>;
 export function useWindowLayout() {
   const { width, height, fontScale } = useWindowDimensions();
 
-  return windowLayout(width, height, useSideBar(), fontScale);
+  return windowLayout(width, height, useSideBar(), fontScale, useHingePosture());
 }
 
 /** What content keeps clear on the right; 0 on every other iPhone. */

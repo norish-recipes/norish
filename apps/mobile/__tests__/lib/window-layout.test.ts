@@ -203,3 +203,30 @@ describe("windowLayout().recipeHero", () => {
     expect(closed.recipeHero(100, empty)).toBe(310);
   });
 });
+
+describe("windowLayout's hinge posture", () => {
+  it("splits cook mode at the fold across the window only half open upright", () => {
+    expect(windowLayout(669, 951, 0, 1, "halfOpen")).toMatchObject({
+      halfOpen: { fold: 475.5 },
+      cookSplit: true,
+      unfolded: false,
+    });
+  });
+
+  it("keeps the unfolded split sideways, and no split open upright, closed or on an iPhone", () => {
+    expect(windowLayout(951, 669, 84, 1, "halfOpen")).toMatchObject({
+      halfOpen: null,
+      unfolded: true,
+      cookSplit: true,
+    });
+    expect(windowLayout(669, 951, 0, 1, "open")).toMatchObject({
+      halfOpen: null,
+      cookSplit: false,
+    });
+    expect(windowLayout(466, 678, 84, 1, "closed")).toMatchObject({
+      halfOpen: null,
+      cookSplit: false,
+    });
+    expect(windowLayout(402, 874, 0)).toMatchObject({ halfOpen: null, cookSplit: false });
+  });
+});
