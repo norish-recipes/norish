@@ -42,21 +42,22 @@ export function useStepPager({
   count,
   current,
   reduceMotion,
-  shortWithSideBar = false,
+  peeks = { short: false, below: true },
   topAligned = false,
   onStepChange,
 }: {
   count: number;
   current: number;
   reduceMotion: boolean;
-  shortWithSideBar?: boolean;
+  /** Short peek slots, and whether the next step peeks below. */
+  peeks?: { short: boolean; below: boolean };
   topAligned?: boolean;
   onStepChange: (step: number) => void;
 }): StepPager {
-  const topSlot = shortWithSideBar ? SHORT_PEEK_SLOT : PEEK_SLOT;
-  const bottomSlot = shortWithSideBar ? 0 : PEEK_SLOT;
+  const topSlot = peeks.short ? SHORT_PEEK_SLOT : PEEK_SLOT;
+  const bottomSlot = peeks.below ? topSlot : 0;
   const firstTop = topAligned ? 0 : topSlot;
-  const peekMaxHeight = shortWithSideBar ? SHORT_PEEK_MAX_HEIGHT : PEEK_MAX_HEIGHT;
+  const peekMaxHeight = peeks.short ? SHORT_PEEK_MAX_HEIGHT : PEEK_MAX_HEIGHT;
   const position = useSharedValue(current);
   // The step the last spring ran to, so a release's own step change doesn't restart it.
   const goal = useSharedValue(current);

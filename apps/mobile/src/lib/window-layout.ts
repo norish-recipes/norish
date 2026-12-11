@@ -48,6 +48,8 @@ export function windowLayout(
   // Sideways iOS reports the unfolded window, which already splits at the fold.
   const halfOpen =
     posture === "halfOpen" && openUpright ? { fold: height / 2, below: height - height / 2 } : null;
+  // The Duo closed or unfolded sideways: too short for cook mode's full peek slots.
+  const lowWithSideBar = sideBar > 0 && height < 700;
   const rightColumn = width / 2 + FOLD_GUTTER / 2;
   // Unfolded, pages split 20-455 and 495-867.
   const columns = {
@@ -156,10 +158,10 @@ export function windowLayout(
     endBleed: unfolded ? 20 : 0,
     /** What a sheet keeps clear: unfolded it floats centred, short of the side bar. */
     sheetSideBar: unfolded ? 0 : sideBar,
-    /** Too short for cook mode's full peek slots: the Duo closed or unfolded sideways. */
-    shortWithSideBar: sideBar > 0 && height < 700,
-    /** Cook mode's step column takes the short peek slots there and in the standing half, half open. */
-    shortSteps: (sideBar > 0 && height < 700) || halfOpen !== null,
+    shortWithSideBar: lowWithSideBar,
+    /** Cook mode's peek slots: `short` there and in the standing half, half open; `below` the step,
+     * a peek of the next one, except there and half open. */
+    cookPeeks: { short: lowWithSideBar || halfOpen !== null, below: !lowWithSideBar && !halfOpen },
     /** The native bar under the top inset. The Duo ends it at 82: with a side bar it reports no
      * inset, and open upright its 82 pt inset already holds the bar. */
     barHeight: sideBar > 0 ? 82 : openUpright ? 0 : 54,
