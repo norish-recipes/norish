@@ -71,4 +71,33 @@ describe("useDragEngine", () => {
     rerender({ columns: null });
     expect(finished).toHaveBeenCalledWith("a1", null);
   });
+
+  it("lifts no row whose page is not measured yet", () => {
+    const lifted = vi.fn();
+    const paged: Order = [
+      { key: "A", heading: true, section: "A", page: "from:1", column: 0 },
+      { key: "a1", heading: false, section: "A", page: "from:1", column: 0 },
+      { key: "a2", heading: false, section: "A", page: "from:2", column: 2 },
+    ];
+    const { result } = renderHook(() =>
+      useDragEngine({
+        order: paged,
+        columns: { ...twoColumns, pages: ["from:1", "from:2"] },
+        page: null,
+        insets: { top: 0, bottom: 0 },
+        events: { lifted, placed: () => {}, finished: () => {} },
+      })
+    );
+
+    result.current.pages.set({ "from:1": { top: 0, height: 600, x: 0, width: 887 } });
+    result.current.cells.set({
+      a1: { top: 50, height: 50, x: 0, width: 475 },
+      a2: { top: 50, height: 50, x: 0, width: 475 },
+    });
+    act(() => result.current.start("a2"));
+    expect(lifted).not.toHaveBeenCalled();
+
+    act(() => result.current.start("a1"));
+    expect(lifted).toHaveBeenCalledWith("a1");
+  });
 });

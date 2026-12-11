@@ -153,13 +153,15 @@ export function useDragEngine({
 
     return rowsNow.get().map(({ key, heading, section, page: on, column }): Slot => {
       const cell = laid[key];
+      // A row in a page not measured yet has no place in the content.
+      const pageTop = on === undefined ? 0 : tops[on]?.top;
 
-      if (!cell) return null;
+      if (!cell || pageTop === undefined) return null;
       const card = drawn[key] ?? { ...cell, top: 0 };
       const x = sides && column !== undefined ? sides[column % 2]!.x : 0;
 
       return {
-        top: cell.top + (on === undefined ? 0 : (tops[on]?.top ?? 0)),
+        top: cell.top + pageTop,
         height: cell.height,
         heading,
         section,
