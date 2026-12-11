@@ -40,6 +40,8 @@ export function SettingsStack() {
           }}
         >
           <Stack.Screen name="index" />
+          {/* Unfolded, it takes over from the index screen drawing it, so nothing may move. */}
+          <Stack.Screen name="profile" options={unfolded ? { animation: "none" } : undefined} />
           <Stack.Screen name="password" options={FIT_SHEET_OPTIONS} />
           <Stack.Screen name="token-new" options={FIT_SHEET_OPTIONS} />
           <Stack.Screen name="household-name" options={FIT_SHEET_OPTIONS} />

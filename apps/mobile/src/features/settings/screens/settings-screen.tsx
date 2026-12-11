@@ -19,6 +19,7 @@ import { SettingsGroup } from "../components/settings-group";
 import { SettingsPage, SettingsPane } from "../components/settings-page";
 import { SettingsRow } from "../components/settings-row";
 import { versionLine } from "../utils/version-line";
+import { ProfileScreen } from "./profile-screen";
 
 type SettingsPath =
   | "profile"
@@ -59,12 +60,12 @@ export function SettingsScreen({ pane = false }: { pane?: boolean }) {
     serverVersion ? text("settings.mobile.versionServer", { server: serverVersion }) : null
   );
 
-  // Unfolded, the list is the left pane: this screen stays under the page, which opens on Profile.
+  // Native holds the push while Settings slides in, so this screen already draws what it pushes.
   useEffect(() => {
     if (unfolded && focused && !pane) router.push("/settings/profile");
   }, [unfolded, focused, pane, router]);
 
-  if (unfolded && !pane) return null;
+  if (unfolded && !pane) return <ProfileScreen />;
   const Frame = pane ? SettingsPane : SettingsPage;
 
   return (

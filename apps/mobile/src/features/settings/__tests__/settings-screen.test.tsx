@@ -33,6 +33,9 @@ vi.mock("@norish/shared-react/reader", () => ({
   useAllergiesQuery: () => ({ allergies: [] }),
   useHousehold: () => ({ household: { name: "Home" } }),
 }));
+vi.mock("../screens/profile-screen", () => ({
+  ProfileScreen: () => <div data-testid="settings-profile-screen" />,
+}));
 vi.mock("../components/profile-card", () => ({ ProfileCard: () => null }));
 vi.mock("../components/settings-page", () => ({
   SettingsPage: ({ children }: { children: ReactNode }) => children,
@@ -81,6 +84,8 @@ describe("Settings' rows", () => {
   it("pushes Profile over the list when Settings opens unfolded, so folding keeps the list under it", () => {
     place.unfolded = true;
     render(<SettingsScreen />);
+    // Drawn here too: native holds the push until Settings has slid in.
+    expect(screen.getByTestId("settings-profile-screen")).toBeDefined();
     expect(router.push).toHaveBeenCalledExactlyOnceWith("/settings/profile");
     expect(router.replace).not.toHaveBeenCalled();
   });
