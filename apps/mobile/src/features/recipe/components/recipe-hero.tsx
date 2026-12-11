@@ -28,15 +28,47 @@ import { pageAt } from "../utils/viewer-pages";
 export const HERO_HEIGHT = 430;
 /** The title's overlap of an unframed photo. */
 export const HERO_OVERLAP = 48;
+/** A recipe with no photo draws an empty box this much shorter. */
+const EMPTY_SHORTFALL = 120;
+/** The fullscreen button's top under Back, and how far over the shown photo's end mute sits. */
+const UNDER_BACK = 116;
+const MUTE_RISE = 60;
+const BUTTON = 44;
+const FADE_HEIGHT = 210;
 
-/** Where the controls over a photo `height` tall sit; a framed one has no title over its end. */
-function heroSpots(height: number, framed: boolean) {
-  const shown = framed ? height : height - HERO_OVERLAP;
-
-  return { centre: shown / 2 - 41, low: shown - 60, under: shown - 52, top: framed ? 16 : 116 };
+/** An unframed photo's full height, its overlap by the title, and the least it shrinks to: a
+ * photo keeps fullscreen clear above mute, an empty box keeps clear of Back. */
+export function heroPhoto(hasPhoto: boolean) {
+  return hasPhoto
+    ? {
+        full: HERO_HEIGHT,
+        overlap: HERO_OVERLAP,
+        least: HERO_OVERLAP + UNDER_BACK + BUTTON + 8 + MUTE_RISE,
+      }
+    : {
+        full: HERO_HEIGHT - EMPTY_SHORTFALL,
+        overlap: HERO_OVERLAP,
+        least: HERO_OVERLAP + UNDER_BACK,
+      };
 }
 
-type Spots = ReturnType<typeof heroSpots>;
+/** A photo's size and where its controls sit; a framed one has no title over its end. */
+function heroFrame(width: number, height: number, framed: boolean) {
+  const shown = framed ? height : height - HERO_OVERLAP;
+
+  return {
+    width,
+    height,
+    spots: {
+      centre: shown / 2 - 41,
+      mute: shown - MUTE_RISE,
+      badge: shown - 52,
+      fullscreen: framed ? 16 : UNDER_BACK,
+    },
+  };
+}
+
+type Frame = ReturnType<typeof heroFrame>;
 
 /** The player is a native object, so it is set from outside the component. */
 const muteVideo = (player: VideoPlayer, muted: boolean) => {
@@ -46,9 +78,14 @@ const muteVideo = (player: VideoPlayer, muted: boolean) => {
 const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
 
-/** The hero's last 52% dissolves into the page, so the title sits on the ground. */
-const Fade = ({ color }: { color: string }) => (
-  <FadeEdge color={color} edge="bottom" height={210} solidFraction={0} />
+/** The hero's lower half dissolves into the page, so the title sits on the ground. */
+const Fade = ({ color, height }: { color: string; height: number }) => (
+  <FadeEdge
+    color={color}
+    edge="bottom"
+    height={(height * FADE_HEIGHT) / HERO_HEIGHT}
+    solidFraction={0}
+  />
 );
 
 /** A heart that pops over the photo and, a beat later, `onDone` takes it away so it leaves. */
@@ -107,17 +144,14 @@ function MuteButton({ muted, top, onPress }: { muted: boolean; top: number; onPr
 /** A video that plays in place once started; before that its poster, play, mute and length. */
 function VideoPage({
   item,
-  width,
-  height,
-  spots,
+  frame,
   pageColor,
 }: {
   item: Extract<Item, { kind: "video" }>;
-  width: number;
-  height: number;
-  spots: Spots;
+  frame: Frame;
   pageColor: string | null;
 }) {
+  const { width, height, spots } = frame;
   const intl = useIntl();
   const [started, setStarted] = useState(false);
   const [muted, setMuted] = useState(true);
@@ -131,14 +165,7 @@ function VideoPage({
         <View className="bg-default" style={{ width, height }} />
       )}
       {started ? (
-        <Player
-          height={height}
-          item={item}
-          muted={muted}
-          spots={spots}
-          width={width}
-          onMuted={setMuted}
-        />
+        <Player frame={frame} item={item} muted={muted} onMuted={setMuted} />
       ) : (
         <>
           <View className="absolute inset-x-0 items-center" style={{ top: spots.centre }}>
@@ -150,18 +177,18 @@ function VideoPage({
               onPress={() => setStarted(true)}
             />
           </View>
-          <MuteButton muted={muted} top={spots.low} onPress={() => setMuted(!muted)} />
+          <MuteButton muted={muted} top={spots.mute} onPress={() => setMuted(!muted)} />
         </>
       )}
       {item.duration ? (
         <View
           className="absolute"
-          style={{ top: spots.under, right: pageColor ? 20 + sideBar : 16 }}
+          style={{ top: spots.badge, right: pageColor ? 20 + sideBar : 16 }}
         >
           <Pill>{clock(item.duration)}</Pill>
         </View>
       ) : null}
-      {pageColor ? <Fade color={pageColor} /> : null}
+      {pageColor ? <Fade color={pageColor} height={height} /> : null}
     </View>
   );
 }
@@ -169,16 +196,12 @@ function VideoPage({
 /** The playing video: pause over it, mute at the bottom-left and fullscreen under Back. */
 function Player({
   item,
-  width,
-  height,
-  spots,
+  frame: { width, height, spots },
   muted,
   onMuted,
 }: {
   item: Extract<Item, { kind: "video" }>;
-  width: number;
-  height: number;
-  spots: Spots;
+  frame: Frame;
   muted: boolean;
   onMuted: (muted: boolean) => void;
 }) {
@@ -219,13 +242,13 @@ function Player({
       </View>
       <MuteButton
         muted={muted}
-        top={spots.low}
+        top={spots.mute}
         onPress={() => {
           muteVideo(player, !muted);
           onMuted(!muted);
         }}
       />
-      <View className="absolute left-5" style={{ top: spots.top }}>
+      <View className="absolute left-5" style={{ top: spots.fullscreen }}>
         <GlassIconButton
           label={intl.formatMessage({ id: "recipes.carousel.videoPlayer.fullscreen" })}
           symbol="arrow.up.left.and.arrow.down.right"
@@ -238,17 +261,18 @@ function Player({
 }
 
 /** The recipe's photo, its gallery paged with dots, or its video, fading into the page across the
- * window, or `framed` in a rounded box `width` wide; a double tap favourites with a light haptic. */
+ * window, or `framed` in a rounded box `width` wide; a double tap favourites with a light haptic.
+ * Without a photo it draws an empty box `height` tall. */
 export function RecipeHero({
   recipe,
   pageColor,
-  height = HERO_HEIGHT,
+  height,
   framed,
   onDoubleTap,
 }: {
   recipe: Pick<FullRecipeDTO, "id" | "images" | "videos" | "name">;
   pageColor: string;
-  height?: number;
+  height: number;
   framed?: { width: number };
   onDoubleTap?: () => void;
 }) {
@@ -256,11 +280,12 @@ export function RecipeHero({
   const window = useWindowDimensions();
   const width = framed?.width ?? window.width;
   const fade = framed ? null : pageColor;
-  const spots = heroSpots(height, framed !== undefined);
+  const items = heroItems(recipe);
+  const frame = heroFrame(width, height, framed !== undefined);
+  const { spots } = frame;
   const [page, setPage] = useState(0);
   const router = useRouter();
   const [heart, setHeart] = useState<number | null>(null);
-  const items = heroItems(recipe);
   const doubleTap = useTapGesture({
     numberOfTaps: 2,
     runOnJS: true,
@@ -283,7 +308,7 @@ export function RecipeHero({
     return (
       <View
         className={`bg-default ${framed ? "rounded-3xl" : ""}`}
-        style={{ height: framed ? height : height - 120 }}
+        style={{ height }}
         testID="recipe-photo-empty"
       />
     );
@@ -315,17 +340,10 @@ export function RecipeHero({
                   style={{ width, height }}
                   testID="recipe-photo"
                 />
-                {fade ? <Fade color={fade} /> : null}
+                {fade ? <Fade color={fade} height={height} /> : null}
               </View>
             ) : (
-              <VideoPage
-                key={item.key}
-                height={height}
-                item={item}
-                pageColor={fade}
-                spots={spots}
-                width={width}
-              />
+              <VideoPage key={item.key} frame={frame} item={item} pageColor={fade} />
             )
           )}
         </ScrollView>
@@ -336,7 +354,7 @@ export function RecipeHero({
               { current: page + 1, total: items.length }
             )}
             className="bg-background/60 absolute h-6 flex-row items-center gap-[7px] self-center rounded-xl px-2.5"
-            style={{ top: spots.under }}
+            style={{ top: spots.badge }}
             testID="recipe-dots"
           >
             {items.map((item, index) => (

@@ -152,3 +152,54 @@ describe("windowLayout's pinned pane and glass action", () => {
     expect(windowLayout(402, 874, 0).actionLine).toBeNull();
   });
 });
+
+describe("windowLayout().recipeHero", () => {
+  const photo = { full: 430, overlap: 48, least: 276 };
+  const empty = { full: 310, overlap: 48, least: 164 };
+  const closed = windowLayout(466, 678, 84);
+  const actionLine = closed.actionLine ?? 0;
+  // The switch's top and bottom on the screen under a photo `hero` tall and a block `block` tall.
+  const switchAt = (hero: number, block: number, overlap = 48) => {
+    const top = hero - overlap + block + 16;
+
+    return { top, bottom: top + 44 };
+  };
+
+  it("keeps a normal iPhone's and the upright Duo's photo full", () => {
+    expect(windowLayout(402, 874, 0).recipeHero(300, photo)).toBe(430);
+    expect(windowLayout(669, 951, 0).recipeHero(300, photo)).toBe(430);
+    expect(windowLayout(402, 874, 0).recipeHero(300, empty)).toBe(310);
+  });
+
+  it("frames the photo at 272 unfolded", () => {
+    expect(windowLayout(951, 669, 84).recipeHero(300, photo)).toBe(272);
+  });
+
+  it("stays full closed until the title block is measured", () => {
+    expect(closed.recipeHero(0, photo)).toBe(430);
+  });
+
+  it("rests the switch above the glass action under a block that fits", () => {
+    const hero = closed.recipeHero(220, photo);
+
+    expect(hero).toBeLessThan(430);
+    expect(switchAt(hero, 220).bottom).toBe(actionLine);
+  });
+
+  it("never leaves the switch under the glass action, a photo or none, whatever the block", () => {
+    for (const bounds of [photo, empty]) {
+      for (let block = 1; block <= 700; block++) {
+        const hero = closed.recipeHero(block, bounds);
+        const { top, bottom } = switchAt(hero, block);
+
+        expect(hero).toBeLessThanOrEqual(bounds.full);
+        expect(bottom <= actionLine || top >= 678, `block ${block}, hero ${hero}`).toBe(true);
+      }
+    }
+  });
+
+  it("shrinks an empty box from its own height, not a photo's", () => {
+    expect(closed.recipeHero(300, empty)).toBe(closed.recipeHero(300, photo));
+    expect(closed.recipeHero(100, empty)).toBe(310);
+  });
+});
