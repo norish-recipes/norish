@@ -61,11 +61,10 @@ export function AuthLayout({
     </KeyboardAvoidingView>
   );
 
-  if (!split) return form;
-
+  // One tree in both postures, so a fold keeps what the form holds.
   return (
     <View className="flex-1 flex-row">
-      <SignInWall width={listPane.width} />
+      {split && <SignInWall width={listPane.width} />}
       {form}
     </View>
   );

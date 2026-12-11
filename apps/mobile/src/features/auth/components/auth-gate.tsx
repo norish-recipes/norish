@@ -49,25 +49,33 @@ function AuthBlock({
 
   return (
     <Animated.View entering={fades ? FADE_IN : undefined}>
-      {unfolded ? (
-        <View className="items-center gap-4">
-          <Brand compact slogan={false} />
-          <View className="bg-surface border-border w-full gap-1 rounded-3xl border px-[22px] py-5">
+      {/* One tree in both postures, so a fold keeps what the form holds. */}
+      <View className={unfolded ? "items-center gap-4" : undefined}>
+        <Brand
+          compact
+          prefix={unfolded ? undefined : intl.formatMessage({ id: TITLES[mode].title })}
+          slogan={!unfolded}
+        />
+        <View
+          className={
+            unfolded
+              ? "bg-surface border-border w-full gap-1 rounded-3xl border px-[22px] py-5"
+              : "mt-7"
+          }
+        >
+          {unfolded && (
             <Text className="text-foreground text-center text-[22px] leading-7 font-semibold">
               {intl.formatMessage({ id: TITLES[mode].heading })}
             </Text>
+          )}
+          {unfolded && (
             <Text className="text-muted text-center text-[15px]">
               {intl.formatMessage({ id: "auth.login.subtitle" })}
             </Text>
-            <View className="mt-5">{children}</View>
-          </View>
+          )}
+          <View className={unfolded ? "mt-5" : undefined}>{children}</View>
         </View>
-      ) : (
-        <>
-          <Brand compact prefix={intl.formatMessage({ id: TITLES[mode].title })} />
-          <View className="mt-7">{children}</View>
-        </>
-      )}
+      </View>
     </Animated.View>
   );
 }
@@ -154,7 +162,6 @@ export function AuthGate({ mode, footer, fadeIn = false, topAligned, children }:
       authClient={authClient}
       fadeIn={fadeIn}
       footer={footer}
-
       mode={mode}
       topAligned={topAligned}
     >
