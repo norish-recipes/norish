@@ -90,7 +90,6 @@ export function windowLayout(
     height,
     sideBar,
     unfolded,
-    fold: width / 2,
     /** Half open upright, where the fold crosses the window from its top and the flat half's
      * height under it; else null. */
     halfOpen,
@@ -111,8 +110,7 @@ export function windowLayout(
         width: wide + 2 * PAGE_MARGIN,
       })),
     },
-    /** The search tab's field where there is a side bar, `top` up from the bottom; else null. */
-    searchField,
+    /** The search tab's scope chips over its field where there is a side bar; else null. */
     searchScope,
     /** A Search list's end padding, so its last row clears the chips; else null. iOS's safe area
      * already insets the list by the resting field, so that part is left out. */
@@ -133,17 +131,11 @@ export function windowLayout(
         }
       );
     },
-    /** Search's field floats beside a side bar: its scope stays up, Categories lead, the count sits inline. */
-    searchFieldFloats: sideBar > 0,
     /** Unfolded, a pane that stays in view while its page scrolls: `top` off the screen's top, at
      * most `maxHeight` tall. */
     pinnedPane: { top: PAGE_MARGIN, maxHeight: height - 2 * PAGE_MARGIN },
-    /** Beside a side bar, where a control resting above the glass page action ends, from the top. */
-    actionLine: sideBar > 0 ? height - GLASS_ACTION : null,
-    /** The recipe photo's height over a title block `block` tall (0 before it is measured).
-     * Closed beside a side bar it shrinks, `photo.overlap` of it under the block and never under
-     * `photo.least`, so the tab switch rests above the glass action; a block too tall for that keeps
-     * `photo.full`, and the floor is lowered so the switch then starts below the screen. */
+    /** The recipe photo's height over a title block `block` tall (0 before it is measured); closed
+     * it shrinks so the tab switch rests above the glass action, or stays full if the block is too tall. */
     recipeHero: (block: number, photo: { full: number; overlap: number; least: number }) => {
       if (unfolded) return FRAMED_HERO;
       if (sideBar === 0 || block === 0) return photo.full;
@@ -165,7 +157,8 @@ export function windowLayout(
     /** The native bar under the top inset. The Duo ends it at 82: with a side bar it reports no
      * inset, and open upright its 82 pt inset already holds the bar. */
     barHeight: sideBar > 0 ? 82 : openUpright ? 0 : 54,
-    /** The page action and the timer are bar items iOS places; elsewhere the tab bar's accessory. */
+    /** Beside a side bar the page action and timer are bar items iOS places, and Search's field
+     * floats (its scope stays up, Categories lead, the count sits inline). */
     barItems: sideBar > 0,
   };
 }

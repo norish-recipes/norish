@@ -227,7 +227,7 @@ export function Discover({
   const { recents } = useRecentSearches();
   const discover = useLibraryDiscover();
   const { isOffline } = useConnectivity();
-  const { unfolded, searchFieldFloats } = useWindowLayout();
+  const { unfolded, barItems } = useWindowLayout();
   const read = (count: number | undefined): SectionRead =>
     count ?? (discover.isError ? "failed" : "loading");
   const sections = discoverSections({
@@ -236,7 +236,7 @@ export function Discover({
     categories: read(discover.data?.categories.length),
     tags: read(discover.data?.tags.length),
     offline: isOffline,
-    categoriesFirst: searchFieldFloats,
+    categoriesFirst: barItems,
   });
   const pick = (patch: Partial<CanonicalRecipeFilters>) => {
     setFilters(patch);

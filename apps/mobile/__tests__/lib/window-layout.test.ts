@@ -6,7 +6,7 @@ vi.mock("react-native-safe-area-context", () => ({}));
 
 describe("windowLayout", () => {
   it("splits the Duo unfolded in landscape at half its width", () => {
-    expect(windowLayout(951, 669, 84)).toMatchObject({ unfolded: true, fold: 475.5, sideBar: 84 });
+    expect(windowLayout(951, 669, 84)).toMatchObject({ unfolded: true, sideBar: 84 });
   });
 
   it("does not split the closed Duo, the unfolded Duo upright or an iPhone", () => {
@@ -65,23 +65,23 @@ describe("fold columns", () => {
   });
 });
 
-describe("searchField", () => {
+describe("the search field under the scope chips", () => {
   const closed = windowLayout(466, 678, 84);
   const unfolded = windowLayout(951, 669, 84);
 
   it("sits left of the side bar with the keyboard down, unfolded in the right column", () => {
-    expect(closed.searchField(0)).toEqual({ left: 28, width: 354, top: 72 });
-    expect(unfolded.searchField(0)).toEqual({ left: 495.5, width: 371.5, top: 72 });
+    expect(closed.searchScope(0)).toEqual({ left: 28, width: 354, bottom: 74, top: 122 });
+    expect(unfolded.searchScope(0)).toEqual({ left: 495.5, width: 371.5, bottom: 74, top: 122 });
   });
 
   it("floats over the keyboard with room for its Close", () => {
-    expect(closed.searchField(304)).toEqual({ left: 24, width: 362, top: 360 });
-    expect(unfolded.searchField(264)).toEqual({ left: 152, width: 591, top: 320 });
+    expect(closed.searchScope(304)).toMatchObject({ left: 24, width: 362, bottom: 362 });
+    expect(unfolded.searchScope(264)).toMatchObject({ left: 152, width: 591, bottom: 322 });
   });
 
   it("is not placed on a window with no side bar", () => {
-    expect(windowLayout(402, 874, 0).searchField(0)).toBeNull();
-    expect(windowLayout(669, 951, 0).searchField(300)).toBeNull();
+    expect(windowLayout(402, 874, 0).searchScope(0)).toBeNull();
+    expect(windowLayout(669, 951, 0).searchScope(300)).toBeNull();
   });
 
   it("grows upward over the keyboard from AX Large text, as measured on the closed Duo", () => {
@@ -99,9 +99,9 @@ describe("searchField", () => {
     for (const [fontScale, height] of measured) {
       const layout = windowLayout(466, 678, 84, fontScale);
 
-      expect(layout.searchField(304)?.top).toBeCloseTo(304 + height + 8, 1);
+      expect(layout.searchScope(304)?.bottom).toBeCloseTo(304 + height + 10, 1);
       expect(layout.searchListEnd(304)).toBeCloseTo(304 + height + 18, 1);
-      expect(layout.searchField(0)?.top).toBe(72);
+      expect(layout.searchScope(0)?.bottom).toBe(74);
     }
   });
 });
@@ -109,13 +109,6 @@ describe("searchField", () => {
 describe("Search over a floating field", () => {
   const closed = windowLayout(466, 678, 84);
   const unfolded = windowLayout(951, 669, 84);
-
-  it("floats only beside a side bar", () => {
-    expect(closed.searchFieldFloats).toBe(true);
-    expect(unfolded.searchFieldFloats).toBe(true);
-    expect(windowLayout(669, 951, 0).searchFieldFloats).toBe(false);
-    expect(windowLayout(402, 874, 0).searchFieldFloats).toBe(false);
-  });
 
   it("puts the chips' row over the field, as wide as it", () => {
     expect(closed.searchScope(0)).toEqual({ left: 28, width: 354, bottom: 74, top: 122 });
@@ -141,15 +134,9 @@ describe("Search over a floating field", () => {
   });
 });
 
-describe("windowLayout's pinned pane and glass action", () => {
+describe("windowLayout's pinned pane", () => {
   it("pins a pane 20 pt under the top, as tall as the screen less both margins", () => {
     expect(windowLayout(951, 669, 84).pinnedPane).toEqual({ top: 20, maxHeight: 629 });
-  });
-
-  it("ends a resting control 80 pt above the bottom beside a side bar, nowhere else", () => {
-    expect(windowLayout(466, 678, 84).actionLine).toBe(598);
-    expect(windowLayout(951, 669, 84).actionLine).toBe(589);
-    expect(windowLayout(402, 874, 0).actionLine).toBeNull();
   });
 });
 
@@ -157,7 +144,8 @@ describe("windowLayout().recipeHero", () => {
   const photo = { full: 430, overlap: 48, least: 276 };
   const empty = { full: 310, overlap: 48, least: 164 };
   const closed = windowLayout(466, 678, 84);
-  const actionLine = closed.actionLine ?? 0;
+  // Where a control resting above the closed Duo's glass action ends, 80 pt up from the bottom.
+  const actionLine = 678 - 80;
   // The switch's top and bottom on the screen under a photo `hero` tall and a block `block` tall.
   const switchAt = (hero: number, block: number, overlap = 48) => {
     const top = hero - overlap + block + 16;
