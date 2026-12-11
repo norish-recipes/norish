@@ -29,6 +29,10 @@ describe("todayControlPlace", () => {
     expect(todayControlPlace(0, true).bottom).toBe(63);
     expect(todayControlPlace(0, false).bottom).toBe(112);
   });
+
+  it("rests on the Duo's glass page action, where no accessory is drawn", () => {
+    expect(todayControlPlace(0, false, 80)).toEqual({ right: 21, bottom: 80 });
+  });
 });
 
 describe("sideOfToday", () => {

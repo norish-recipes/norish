@@ -134,6 +134,9 @@ export function windowLayout(
     /** Unfolded, a pane that stays in view while its page scrolls: `top` off the screen's top, at
      * most `maxHeight` tall. */
     pinnedPane: { top: PAGE_MARGIN, maxHeight: height - 2 * PAGE_MARGIN },
+    /** Beside a side bar, where a control resting above the glass page action starts, up from the
+     * bottom; else null. */
+    glassActionRest: sideBar > 0 ? GLASS_ACTION : null,
     /** Beside a side bar, the end padding that keeps a page's last row 24 pt over the glass page
      * action; else null. */
     glassActionEnd: sideBar > 0 ? GLASS_ACTION + 16 : null,

@@ -144,6 +144,11 @@ describe("windowLayout's pinned pane and glass action", () => {
     expect(windowLayout(951, 669, 84).glassActionEnd).toBe(96);
     expect(windowLayout(402, 874, 0).glassActionEnd).toBeNull();
   });
+
+  it("rests a control on the glass page action, 80 pt up, beside a side bar only", () => {
+    expect(windowLayout(466, 678, 84).glassActionRest).toBe(80);
+    expect(windowLayout(402, 874, 0).glassActionRest).toBeNull();
+  });
 });
 
 describe("windowLayout().recipeHero", () => {

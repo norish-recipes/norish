@@ -14,6 +14,7 @@ import { FADE_REDUCED_IN, FADE_REDUCED_OUT } from "@/lib/motion/layout";
 import { springTo } from "@/lib/motion/spring";
 import { useTabBarMinimised } from "@/lib/tab-accessory-placement";
 import { PILL_TEXT_SCALE } from "@/lib/text-scale";
+import { useWindowLayout } from "@/lib/window-layout";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
@@ -39,7 +40,8 @@ export function TodayControl({
   const minimised = useTabBarMinimised();
   const reduceMotion = useReducedMotion();
   const [foreground] = useThemeColor(["foreground"] as const);
-  const { right, bottom } = todayControlPlace(homeIndicator, minimised);
+  const { glassActionRest } = useWindowLayout();
+  const { right, bottom } = todayControlPlace(homeIndicator, minimised, glassActionRest);
   // Springs on the edges: a transform or layout move left the pill's glass blank. Reduce Motion jumps.
   const lift = useDerivedValue(() => (reduceMotion ? bottom : springTo(bottom)));
   const inset = useDerivedValue(() => (reduceMotion ? right : springTo(right)));
