@@ -7,6 +7,7 @@ import {
   inColumn,
   landingTop,
   placeAt,
+  recordBox,
   sectionBox,
   sectionsOf,
   shiftOf,
@@ -62,6 +63,17 @@ describe("sectionsOf", () => {
 
   it("makes a list without headings one section", () => {
     expect(sectionsOf([item("x"), item("y")], () => "never")).toEqual(["", ""]);
+  });
+});
+
+describe("recordBox", () => {
+  // A row remounted in another parent can be laid out before its old cell's cleanup runs.
+  it("lets a cell clear only the box it wrote", () => {
+    const box = { top: 10, height: 50, x: 0, width: 400 };
+    const all = recordBox({}, "a", box, "new");
+
+    expect(recordBox(all, "a", null, "old").a).toMatchObject(box);
+    expect(recordBox(all, "a", null, "new").a).toBeUndefined();
   });
 });
 

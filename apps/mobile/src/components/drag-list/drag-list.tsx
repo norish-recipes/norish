@@ -15,6 +15,7 @@ import {
   use,
   useEffect,
   useEffectEvent,
+  useId,
   useImperativeHandle,
   useRef,
   useState,
@@ -38,7 +39,7 @@ import { EASE_OUT_CSS } from "@/lib/motion/ease";
 import type { Box, Place } from "./drop-target";
 import type { DragRow, Drop } from "./resolve-drop";
 import type { Page } from "./use-drag-engine";
-import { sectionsOf, shiftOf } from "./drop-target";
+import { recordBox, sectionsOf, shiftOf } from "./drop-target";
 import { SHIFT_MS, useDragEngine } from "./use-drag-engine";
 import { useHeldRows } from "./use-held-rows";
 
@@ -212,25 +213,28 @@ function ItemHandle({
 
 type Boxes = SharedValue<Record<string, Box>>;
 
-/** Sets a row's box in `into` on the UI thread, or with null deletes it. */
-function writeBox(into: Boxes, key: string, box: Box | null) {
+/** Sets a row's box in `into` on the UI thread as cell `owner`'s, or with null deletes owner's. */
+function writeBox(into: Boxes, key: string, box: Box | null, owner: string) {
   scheduleOnUI(() => {
     "worklet";
     into.modify((all) => {
       "worklet";
-      if (box) all[key] = box;
-      else delete all[key];
 
-      return all;
+      return recordBox(all, key, box, owner);
     });
   });
 }
 
 /** An `onLayout` that records the view's box, in its parent, as row `key`'s in `into`. */
 const recordInto =
-  (into: Boxes, key: string) =>
+  (into: Boxes, key: string, owner: string) =>
   ({ nativeEvent: { layout } }: LayoutChangeEvent) =>
-    writeBox(into, key, { top: layout.y, height: layout.height, x: layout.x, width: layout.width });
+    writeBox(
+      into,
+      key,
+      { top: layout.y, height: layout.height, x: layout.x, width: layout.width },
+      owner
+    );
 
 /** An `onContentSizeChange` that records the content's height in `into`, then calls `then`. */
 const recordHeight =
@@ -259,6 +263,7 @@ function DragCell({
   const { key } = row;
   const cells = drag?.cells;
   const cards = drag?.cards;
+  const owner = useId();
   const places = drag?.places ?? NO_PLACES;
   // Layout counts rows unshifted: a transform never reaches onLayout, so hit-testing holds still.
   const shift = useSyncExternalStore(places.subscribe, () =>
@@ -275,13 +280,13 @@ function DragCell({
     if (!cells || !cards) return;
 
     return () => {
-      writeBox(cells, key, null);
-      writeBox(cards, key, null);
+      writeBox(cells, key, null, owner);
+      writeBox(cards, key, null, owner);
     };
-  }, [cells, cards, key]);
+  }, [cells, cards, key, owner]);
 
   if (!drag || !cells || !cards) return children;
-  const recordCard = recordInto(cards, key);
+  const recordCard = recordInto(cards, key, owner);
 
   return (
     <Animated.View
@@ -294,7 +299,7 @@ function DragCell({
         key === drag.lifted ? { opacity: GHOST_OPACITY } : null,
       ]}
       onLayout={(event) => {
-        recordInto(cells, key)(event);
+        recordInto(cells, key, owner)(event);
         onLayout?.(event);
       }}
     >
@@ -327,12 +332,13 @@ export function PageCell({
 }) {
   const pages = use(DragContext)?.pages;
   const { key } = item;
+  const owner = useId();
 
   useEffect(() => {
     if (!pages) return;
 
-    return () => writeBox(pages, key, null);
-  }, [pages, key]);
+    return () => writeBox(pages, key, null, owner);
+  }, [pages, key, owner]);
 
   return (
     // Turning off maintainVisibleContentPosition at a lift lets the scroll view flatten its children,
@@ -341,7 +347,7 @@ export function PageCell({
       collapsable={false}
       style={style}
       onLayout={(event) => {
-        if (pages) recordInto(pages, key)(event);
+        if (pages) recordInto(pages, key, owner)(event);
         onLayout?.(event);
       }}
     >

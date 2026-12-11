@@ -6,6 +6,24 @@ export type Span = { top: number; height: number };
 /** A view's frame in its parent. */
 export type Box = Span & { x: number; width: number };
 
+/** Sets `key`'s box in `all` as written by cell `owner`, or with null deletes it if `owner` wrote it:
+ * a cell remounted elsewhere can be laid out before its old cell's cleanup runs. */
+export function recordBox(
+  all: Record<string, Box>,
+  key: string,
+  box: Box | null,
+  owner: string
+) {
+  "worklet";
+  const was = all[key];
+  const owned = box && { ...box, owner };
+
+  if (owned) all[key] = owned;
+  else if (was && "owner" in was && was.owner === owner) delete all[key];
+
+  return all;
+}
+
 /** A laid-out row in the list's content: its cell, and the card drawn in it (`card` is relative to
  * the cell's top). Null for a row not on screen. */
 export type Slot =
