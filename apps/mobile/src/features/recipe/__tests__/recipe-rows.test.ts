@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ingredientRows, stepIngredientRows, stepRows } from "../utils/recipe-rows";
+import { ingredientRows, lineTick, stepIngredientRows, stepRows } from "../utils/recipe-rows";
 
 describe("ingredientRows", () => {
   const lines = [
@@ -61,26 +61,60 @@ describe("stepRows", () => {
 });
 
 describe("stepIngredientRows", () => {
-  const rows = ingredientRows(
+  type Line = {
+    ingredientName: string;
+    amount: number | null;
+    amountMax?: number | null;
+    systemUsed: string;
+    order: number;
+  };
+  const rows = ingredientRows<Line>(
     [
-      { ingredientName: "# Sauce", systemUsed: "metric", order: 0 },
-      { ingredientName: "flour", systemUsed: "metric", order: 1 },
-      { ingredientName: "salt", systemUsed: "metric", order: 2 },
-      { ingredientName: "milk", systemUsed: "metric", order: 3 },
+      { ingredientName: "# Sauce", amount: null, systemUsed: "metric", order: 0 },
+      { ingredientName: "flour", amount: 300, amountMax: 400, systemUsed: "metric", order: 1 },
+      { ingredientName: "salt", amount: 2, systemUsed: "metric", order: 2 },
+      { ingredientName: "milk", amount: 500, systemUsed: "metric", order: 3 },
     ],
     "metric"
   );
+  const steps = [
+    { stepIngredients: [{ ingredientOrder: 1, share: 0.5 }] },
+    {
+      stepIngredients: [
+        { ingredientOrder: 3, share: 1 },
+        { ingredientOrder: 1, share: 0.5 },
+      ],
+    },
+    { stepIngredients: [] },
+  ];
 
   it("keeps the step's lines in the list's order, their indexes and no headings", () => {
-    const shown = stepIngredientRows(rows, [
-      { ingredientOrder: 3, share: 1 },
-      { ingredientOrder: 1, share: 0.5 },
-    ]);
+    const shown = stepIngredientRows(rows, steps, 1);
 
-    expect(shown.map((row) => (row.kind === "line" ? row.index : row.text))).toEqual([0, 2]);
+    expect(shown.map((row) => row.index)).toEqual([0, 2]);
   });
 
   it("is empty for a step with none", () => {
-    expect(stepIngredientRows(rows, [])).toEqual([]);
+    expect(stepIngredientRows(rows, steps, 2)).toEqual([]);
+  });
+
+  it("shows the step's share of a line's amount, a range's lower end alone", () => {
+    const shown = stepIngredientRows(rows, steps, 1);
+
+    expect(shown.map((row) => [row.line.amount, row.line.amountMax])).toEqual([
+      [150, null],
+      [500, null],
+    ]);
+  });
+
+  it("ticks a line the step shares with another step for that step alone", () => {
+    const first = stepIngredientRows(rows, steps, 0);
+    const second = stepIngredientRows(rows, steps, 1);
+
+    expect(first.map((row) => row.tick)).not.toEqual(
+      second.filter((row) => row.index === 0).map((row) => row.tick)
+    );
+    // A whole line no other step uses keeps the full list's tick.
+    expect(second.find((row) => row.index === 2)?.tick).toBe(lineTick(2));
   });
 });

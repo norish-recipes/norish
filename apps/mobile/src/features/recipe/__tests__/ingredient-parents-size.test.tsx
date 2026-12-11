@@ -96,10 +96,18 @@ describe("a line's size through each parent", () => {
 });
 
 describe("cook mode's list for one step", () => {
-  const step = (orders: number[]) =>
-    ({
-      stepIngredients: orders.map((ingredientOrder) => ({ ingredientOrder, share: 1, order: 0 })),
-    }) as unknown as ResolvedCookingModeStep;
+  const step = (orders: number[]) => ({
+    steps: [
+      {
+        stepIngredients: orders.map((ingredientOrder) => ({
+          ingredientOrder,
+          share: 1,
+          order: 0,
+        })),
+      } as unknown as ResolvedCookingModeStep,
+    ],
+    current: 0,
+  });
 
   it("lists the lines the step uses, and nothing for a step with none", () => {
     const { unmount } = render(

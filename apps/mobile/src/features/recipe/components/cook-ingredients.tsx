@@ -7,28 +7,34 @@ import type { ResolvedCookingModeStep } from "@norish/shared-react/recipes";
 import { useLoadedPageRecipe, usePageIngredients } from "@norish/shared-react/recipes";
 import { toggled } from "@norish/shared/lib/toggled";
 
-import { ingredientRows, stepIngredientRows } from "../utils/recipe-rows";
+import { ingredientRows, lineTick, stepIngredientRows } from "../utils/recipe-rows";
 import { IngredientLines } from "./ingredient-lines";
 import { OptionsMenu, ServingsControl } from "./ingredients-section";
 
 /** The recipe's lines at the page's servings, large and tickable for this Cooking Session; with
- * `step`, only the lines it uses, and nothing when it uses none. */
+ * `step`, only the lines its current step uses at its share, and nothing when it uses none. */
 export function CookIngredients({
   checked,
   onCheckedChange,
   step,
 }: {
-  checked: ReadonlySet<number>;
-  onCheckedChange: (checked: ReadonlySet<number>) => void;
-  step?: ResolvedCookingModeStep;
+  checked: ReadonlySet<string>;
+  onCheckedChange: (checked: ReadonlySet<string>) => void;
+  step?: { steps: readonly ResolvedCookingModeStep[]; current: number };
 }) {
   const intl = useIntl();
   const recipe = useLoadedPageRecipe();
   const display = usePageIngredients();
-  const toggle = (index: number) => onCheckedChange(toggled(checked, index));
 
   const all = ingredientRows(display, recipe.systemUsed);
-  const rows = step ? stepIngredientRows(all, step.stepIngredients) : all;
+  const rows = step
+    ? stepIngredientRows(all, step.steps, step.current)
+    : all.map((row) => (row.kind === "line" ? { ...row, tick: lineTick(row.index) } : row));
+  const ticks = new Map(
+    rows.flatMap((row) => (row.kind === "line" ? [[row.index, row.tick]] : []))
+  );
+  const shown = new Set([...ticks].filter(([, tick]) => checked.has(tick)).map(([index]) => index));
+  const toggle = (index: number) => onCheckedChange(toggled(checked, ticks.get(index)!));
 
   if (step && rows.length === 0) return null;
 
@@ -54,7 +60,7 @@ export function CookIngredients({
             <OptionsMenu />
           </View>
         </View>
-        <IngredientLines large checked={checked} rows={rows} onToggle={toggle} />
+        <IngredientLines large checked={shown} rows={rows} onToggle={toggle} />
       </ScrollView>
     </IngredientIconSlots>
   );

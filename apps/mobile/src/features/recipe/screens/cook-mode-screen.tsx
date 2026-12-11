@@ -176,7 +176,7 @@ function CookMode() {
   const room = unfolded ? UNFOLDED : shortWithSideBar ? SHORT : TALL;
   // Unfolded the step's ingredients sit beside it, so there is no Ingredients view.
   const shown = unfolded ? "steps" : view;
-  const [checked, setChecked] = useState<ReadonlySet<number>>(() => new Set());
+  const [checked, setChecked] = useState<ReadonlySet<string>>(() => new Set());
   const [readyAt] = useState(() =>
     recipe.totalMinutes && recipe.totalMinutes > 0
       ? Date.now() + recipe.totalMinutes * 60_000
@@ -231,7 +231,7 @@ function CookMode() {
               <View className="absolute inset-x-0 bottom-0" style={{ top: UNFOLDED_INGREDIENTS }}>
                 <CookIngredients
                   checked={checked}
-                  step={steps[current]}
+                  step={{ steps, current }}
                   onCheckedChange={setChecked}
                 />
               </View>

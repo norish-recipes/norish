@@ -1,6 +1,7 @@
 import type { StepIngredientRefLike } from "@norish/shared/lib/step-ingredients";
 import { headingText } from "@norish/shared/lib/heading-line";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
+import { deriveStepIngredientAmount } from "@norish/shared/lib/step-ingredients";
 
 type Ingredient = {
   ingredientName: string;
@@ -40,14 +41,42 @@ export function ingredientRows<T extends Ingredient>(
     });
 }
 
-/** The lines a step uses, in the list's order and keeping their indexes; headings left out. */
-export function stepIngredientRows<T extends Ingredient>(
-  rows: IngredientRow<T>[],
-  refs: readonly StepIngredientRefLike[]
-) {
-  const used = new Set(refs.map((ref) => ref.ingredientOrder));
+/** The key a line's tick is kept under in the full list. */
+export const lineTick = (index: number) => `line:${index}`;
 
-  return rows.filter((row) => row.kind === "line" && used.has(row.line.order));
+/** Step `current`'s lines in the list's order, keeping their indexes, each at the step's share of
+ * its amount. A line the step uses whole and alone keeps the list's tick; else the tick is the step's. */
+export function stepIngredientRows<
+  T extends Ingredient & { amount: number | null; amountMax?: number | null },
+>(
+  rows: IngredientRow<T>[],
+  steps: readonly { stepIngredients: readonly StepIngredientRefLike[] }[],
+  current: number
+) {
+  const refs = steps[current]?.stepIngredients ?? [];
+  const users = (order: number) =>
+    steps.filter((step) => step.stepIngredients.some((ref) => ref.ingredientOrder === order))
+      .length;
+
+  return rows.flatMap((row) => {
+    const ref =
+      row.kind === "line" ? refs.find((use) => use.ingredientOrder === row.line.order) : undefined;
+
+    if (row.kind !== "line" || !ref) return [];
+    const own = ref.share === 1 && users(row.line.order) === 1;
+
+    return [
+      {
+        ...row,
+        line: {
+          ...row.line,
+          amount: deriveStepIngredientAmount(row.line.amount, ref.share),
+          amountMax: null,
+        },
+        tick: own ? lineTick(row.index) : `step:${current}:${row.index}`,
+      },
+    ];
+  });
 }
 
 export type StepRow<T extends Step> =
