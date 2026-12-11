@@ -176,6 +176,8 @@ function CookMode() {
   const [view, setView] = useState<CookView>("steps");
   const [timersOpen, setTimersOpen] = useState(false);
   const [pillWidth, setPillWidth] = useState(0);
+  // Unfolded, the header's measured bottom, which grows with Dynamic Type.
+  const [headerEnd, setHeaderEnd] = useState<number | null>(null);
   const { timersEnabled } = useTimersEnabledQuery();
   const { top } = useSafeAreaInsets();
   const layout = useWindowLayout();
@@ -236,7 +238,7 @@ function CookMode() {
                 className="absolute bottom-0"
                 // The rows pad their own sides, so they end at the left column's edge.
                 style={{
-                  top: headerTop(top) + HEADER_ROW,
+                  top: headerEnd ?? headerTop(top) + HEADER_ROW,
                   left: 0,
                   width: layout.listPane.width + layout.rowColumns.margin,
                 }}
@@ -249,7 +251,11 @@ function CookMode() {
                 />
                 <FadeEdge color={page} edge="top" height={UNFOLDED_FADE} solidFraction={0} />
               </View>
-              <View className="absolute top-0 left-0" style={{ width: layout.listPane.width }}>
+              <View
+                className="absolute top-0 left-0"
+                style={{ width: layout.listPane.width }}
+                onLayout={({ nativeEvent }) => setHeaderEnd(nativeEvent.layout.height)}
+              >
                 {header}
               </View>
             </>
