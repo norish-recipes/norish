@@ -1,6 +1,7 @@
 {
   "cli": {
     "appVersionSource": "remote",
+    "requireCommit": true,
     "promptToConfigurePushNotifications": false
   },
   "build": {
