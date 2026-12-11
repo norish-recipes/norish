@@ -43,6 +43,7 @@ vi.mock("@/components/segmented", async () => {
   };
 });
 vi.mock("@/hooks/use-settings-back", () => ({ useSettingsBack: () => undefined }));
+vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ endBleed: 0 }) }));
 vi.mock("@/components/offline-capsule", () => ({ OfflineCapsule: () => null }));
 vi.mock("../components/entry-list", () => ({
   EntryList: ({ list, onOpen }: { list: string; onOpen: (id: string) => void }) => {

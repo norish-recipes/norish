@@ -8,6 +8,7 @@ import { PageControls } from "@/components/page-controls";
 import { Segmented } from "@/components/segmented";
 import { useSettingsBack } from "@/hooks/use-settings-back";
 import { useText } from "@/lib/i18n/use-text";
+import { useWindowLayout } from "@/lib/window-layout";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import type { ContentList, EntryContentList, PickerKind } from "@norish/shared-react/lists";
@@ -59,6 +60,7 @@ const LISTS: Record<ContentList, ListScreen> = {
 export function ContentScreen() {
   const text = useText();
   const back = useSettingsBack();
+  const { endBleed } = useWindowLayout();
   const router = useRouter();
   const { isOffline } = useConnectivity();
   const { list: asked } = useLocalSearchParams<{ list?: string }>();
@@ -93,7 +95,11 @@ export function ContentScreen() {
         title={text("settings.tabs.content")}
         onClose={back}
       />
-      <View className="bg-background flex-1" testID="settings-content-screen">
+      <View
+        className="bg-background flex-1"
+        style={{ marginRight: -endBleed }}
+        testID="settings-content-screen"
+      >
         <OfflineCapsule />
         <PageControls>
           <Segmented
