@@ -54,11 +54,15 @@ export function useSheetPresenting(): string {
   return sheetId;
 }
 
-/** Leaves the sheet showing: back to the screen under it, else, as the stack's first screen
- * (opened by a link), to home. */
-export function closeSheet() {
-  if (router.canGoBack()) router.back();
+/** Goes back in `stack`, else, as its first screen (opened by a link), to home. */
+export function backOrHome(stack: { canGoBack: () => boolean; goBack: () => void }) {
+  if (stack.canGoBack()) stack.goBack();
   else router.replace("/");
+}
+
+/** Leaves the sheet showing: back to the screen under it, else home. */
+export function closeSheet() {
+  backOrHome({ canGoBack: router.canGoBack, goBack: router.back });
 }
 
 /** Closes `sheet` once presented and runs `open` once it has gone (on the stack's first screen,
