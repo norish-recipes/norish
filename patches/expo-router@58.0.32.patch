@@ -1,37 +1,53 @@
 diff --git a/ios/Toolbar/RouterToolbarItemView.swift b/ios/Toolbar/RouterToolbarItemView.swift
-index b54fc86db46e567809cb70994dcb3f44f6b87333..ffee4105e5a206935edecc2467a4fa0e67bb0ed2 100644
+index b54fc86db46e567809cb70994dcb3f44f6b87333..0382efb7d415a55d2d779dd9ced2615d09a87a47 100644
 --- a/ios/Toolbar/RouterToolbarItemView.swift
 +++ b/ios/Toolbar/RouterToolbarItemView.swift
 @@ -37,6 +37,7 @@ class RouterToolbarItemView: RouterViewWithLogger {
  
    weak var host: RouterToolbarHostView?
    private var currentBarButtonItem: UIBarButtonItem?
-+  private var customViewSize: NSKeyValueObservation?
++  private var customViewSize: [NSKeyValueObservation] = []
  
    let onSelected = EventDispatcher()
  
-@@ -212,13 +213,21 @@ class RouterToolbarItemView: RouterViewWithLogger {
+@@ -212,13 +213,37 @@ class RouterToolbarItemView: RouterViewWithLogger {
        )
        return
      }
 -    customView = childComponentView
-+    // UIKit keeps laying out a custom view after the item drops it, so it gets a host view, not
-+    // the React Native view, which is recycled; the host takes the child's size.
-+    let host = UIView(frame: CGRect(origin: .zero, size: childComponentView.bounds.size))
-+    host.addSubview(childComponentView)
-+    customViewSize = childComponentView.layer.observe(\.bounds) { [weak host] layer, _ in
-+      host?.frame.size = layer.bounds.size
++    // UIKit keeps laying out a custom view after the item drops it, so it gets a holder, not the
++    // React Native view, which is recycled; the holder takes the size React gives the child.
++    let holder = ToolbarItemHolder(frame: CGRect(origin: .zero, size: childComponentView.bounds.size))
++    holder.addSubview(childComponentView)
++    holder.setNeedsLayout()
++    let follow = { [weak holder] (layer: CALayer) in
++      holder?.frame.size = layer.bounds.size
++      holder?.setNeedsLayout()
 +    }
-+    customView = host
++    customViewSize = [
++      childComponentView.layer.observe(\.bounds) { layer, _ in follow(layer) },
++      childComponentView.layer.observe(\.position) { layer, _ in follow(layer) },
++    ]
++    customView = holder
    }
  
    override func unmountChildComponentView(_ childComponentView: UIView, index: Int) {
 -    if customView == childComponentView {
 +    if let customView, childComponentView.superview == customView {
-+      customViewSize = nil
++      customViewSize = []
        childComponentView.removeFromSuperview()
 -      customView = nil
 +      self.customView = nil
++    }
++  }
++}
++
++/// Keeps a toolbar item's React view at its origin, at the holder's size when UIKit resizes it.
++private final class ToolbarItemHolder: UIView {
++  override func layoutSubviews() {
++    super.layoutSubviews()
++    if let child = subviews.first, child.frame != bounds {
++      child.frame = bounds
      }
    }
  }
