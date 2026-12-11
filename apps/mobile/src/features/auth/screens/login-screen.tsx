@@ -103,7 +103,7 @@ export function LoginScreen({ fadeIn = false }: { fadeIn?: boolean }) {
     <AuthGate
       fadeIn={fadeIn}
       footer={serverAddress ? <ServerChip address={serverAddress} /> : null}
-      titleId={mode === "sign-up" ? "auth.signup.title" : "auth.login.title"}
+      mode={mode}
       topAligned={(config) => !resolveSignInMethods(config).noMethod}
     >
       {(authClient, config) => (

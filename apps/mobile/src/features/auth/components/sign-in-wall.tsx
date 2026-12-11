@@ -1,0 +1,100 @@
+import type { WallColumn } from "@/features/auth/utils/sign-in-wall";
+import React, { useEffect } from "react";
+import { Image, View } from "react-native";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
+import bowlSoup from "@/assets/sign-in/bowl-soup.jpg";
+import foodBurger from "@/assets/sign-in/food-burger.jpg";
+import mexicanTacos from "@/assets/sign-in/mexican-tacos.jpg";
+import pancakeRaspberry from "@/assets/sign-in/pancake-raspberry.jpg";
+import pancakesSyrup from "@/assets/sign-in/pancakes-syrup.jpg";
+import pastaSalad from "@/assets/sign-in/pasta-salad.jpg";
+import phoSoup from "@/assets/sign-in/pho-soup.jpg";
+import pizzaCheese from "@/assets/sign-in/pizza-cheese.jpg";
+import saladLettuce from "@/assets/sign-in/salad-lettuce.jpg";
+import salmonZucchini from "@/assets/sign-in/salmon-zucchini.jpg";
+import tomatoesBocconcini from "@/assets/sign-in/tomatoes-bocconcini.jpg";
+import wafflesBreakfast from "@/assets/sign-in/waffles-breakfast.jpg";
+import {
+  columnDrift,
+  WALL_COLUMNS,
+  WALL_GAP,
+  WALL_RADIUS,
+} from "@/features/auth/utils/sign-in-wall";
+
+// In the order of `.scratch/ios-duo/sign-in-photos.md`.
+const PHOTOS = [
+  pancakesSyrup,
+  saladLettuce,
+  foodBurger,
+  mexicanTacos,
+  wafflesBreakfast,
+  salmonZucchini,
+  pastaSalad,
+  phoSoup,
+  bowlSoup,
+  tomatoesBocconcini,
+  pizzaCheese,
+  pancakeRaspberry,
+];
+
+function Column({ column, width }: { column: WallColumn; width: number }) {
+  const reduceMotion = useReducedMotion();
+  const { start, end } = columnDrift(column, reduceMotion);
+  const y = useSharedValue(start);
+
+  useEffect(() => {
+    y.set(start);
+    if (end !== start) {
+      y.set(
+        withRepeat(withTiming(end, { duration: column.seconds * 1000, easing: Easing.linear }), -1)
+      );
+    }
+
+    return () => cancelAnimation(y);
+  }, [start, end, column.seconds, y]);
+
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
+
+  // The tiles twice, so a whole loop's travel never shows the column's end.
+  return (
+    <Animated.View style={[{ width, gap: WALL_GAP }, style]}>
+      {[0, 1].flatMap((copy) =>
+        column.tiles.map((tile) => (
+          <Image
+            key={`${copy}-${tile.photo}`}
+            source={PHOTOS[tile.photo]}
+            style={{ width, height: tile.height, borderRadius: WALL_RADIUS }}
+          />
+        ))
+      )}
+    </Animated.View>
+  );
+}
+
+/** The unfolded sign-in's drifting food photos, filling a pane `width` wide; decorative. */
+export function SignInWall({ width }: { width: number }) {
+  const columnWidth = (width - WALL_GAP * (WALL_COLUMNS.length - 1)) / WALL_COLUMNS.length;
+
+  return (
+    <View
+      accessibilityElementsHidden
+      className="flex-row overflow-hidden"
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      style={{ width, gap: WALL_GAP }}
+      testID="sign-in-wall"
+    >
+      {WALL_COLUMNS.map((column) => (
+        <Column key={column.tiles[0].photo} column={column} width={columnWidth} />
+      ))}
+    </View>
+  );
+}
