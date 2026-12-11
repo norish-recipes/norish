@@ -6,13 +6,15 @@ import type { Timer } from "@norish/shared-react/recipes/timers";
 
 vi.mock("react-native", () => ({ Pressable: () => null, Text: () => null, View: () => null }));
 vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
+vi.mock("@/components/glass", () => ({ GlassSurface: () => null }));
+vi.mock("@/components/pressable-scale", () => ({ PressableScale: () => null }));
 vi.mock("@/components/timer-glance", () => ({
   useTimersName: () => "Timers",
   useTimersLabel: () => "spoken",
 }));
 vi.mock("@/hooks/use-accent-text-color", () => ({ useAccentTextColor: () => "accent" }));
 vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ barItems: true }) }));
-vi.mock("expo-router", () => ({ Stack: {}, useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("expo-router", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("react-intl", () => ({
   useIntl: () => ({ formatMessage: ({ id }: { id: string }) => id }),
 }));

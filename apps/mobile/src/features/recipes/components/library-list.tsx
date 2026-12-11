@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import React from "react";
+import { PageActionBarItem } from "@/components/side-bar-items";
 import { TabRootHeader } from "@/components/tab-root-header";
 import { useTabScroll } from "@/lib/use-tab-scroll";
 import { useWindowLayout } from "@/lib/window-layout";
@@ -71,25 +72,34 @@ export function LibraryList({
     );
 
   return (
-    <LibraryCards
-      empty={filters.libraryType === "cookbooks" ? <CookbooksEmpty /> : <LibraryEmpty />}
-      fadeHeight={unfolded ? LIST_FADE_HEIGHT.scrolled : LIST_FADE_HEIGHT}
-      header={
-        <>
-          <TabRootHeader items={[filtersItem]} offset={scroll.offset} title={title} />
-          {header}
-          <LibraryHeader />
-        </>
-      }
-      insets="automatic"
-      isFetchingNextPage={isFetchingNextPage}
-      isLoading={isLoading}
-      renderCard={renderCard}
-      rowKey={(row) => `${row.kind}-${row.id}`}
-      rows={rows}
-      scroll={scroll}
-      testID={testID}
-      onEndReached={loadMore}
-    />
+    <>
+      <LibraryCards
+        empty={filters.libraryType === "cookbooks" ? <CookbooksEmpty /> : <LibraryEmpty />}
+        fadeHeight={unfolded ? LIST_FADE_HEIGHT.scrolled : LIST_FADE_HEIGHT}
+        header={
+          <>
+            <TabRootHeader
+              action={false}
+              items={[filtersItem]}
+              offset={scroll.offset}
+              title={title}
+            />
+            {header}
+            <LibraryHeader />
+          </>
+        }
+        insets="automatic"
+        isFetchingNextPage={isFetchingNextPage}
+        isLoading={isLoading}
+        renderCard={renderCard}
+        rowKey={(row) => `${row.kind}-${row.id}`}
+        rows={rows}
+        scroll={scroll}
+        testID={testID}
+        onEndReached={loadMore}
+      />
+      {/* Out of the list header, which scrolls: the pill stays at the screen's corner. */}
+      <PageActionBarItem />
+    </>
   );
 }

@@ -1,92 +1,79 @@
 import type { HeaderItem } from "@/lib/header-item";
 import type { PageAction } from "@/lib/page-action";
-import React, { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import type { ComponentRef } from "react";
+import React, { useRef, useState } from "react";
+import { Text, View } from "react-native";
+import { GlassSurface } from "@/components/glass";
 import { Ionicons } from "@/components/icon";
+import { PressableScale } from "@/components/pressable-scale";
 import { useTimersLabel, useTimersName } from "@/components/timer-glance";
 import { useAccentTextColor } from "@/hooks/use-accent-text-color";
 import { closeOpenRow } from "@/lib/open-row";
 import { usePageAction } from "@/lib/page-action";
 import { PILL_TEXT_SCALE } from "@/lib/text-scale";
 import { useWindowLayout } from "@/lib/window-layout";
-import { Stack, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
 import { timerGlance, useTimerStore } from "@norish/shared-react/recipes/timers";
 import { formatTimerMs } from "@norish/shared/lib/helpers";
 
-/** On a side-bar window, the page's action (the tab bar's, or `own`) as one custom label in the bottom
- * bar: iOS keeps it bottom right as glass beside Search, where an icon item would move into the side bar. */
+/** On a side-bar window, the page's action (the tab bar's, or `own`) as a glass pill bottom right,
+ * beside Search. */
 export function PageActionBarItem({ action: own }: { action?: PageAction }) {
-  const shown = usePageAction();
-  const action = own ?? shown;
-  const { barItems } = useWindowLayout();
-  const [width, setWidth] = useState(0);
-
-  if (!barItems || !action) return null;
-
-  return (
-    <>
-      <Stack.Toolbar placement="bottom">
-        {/* Pushed right, beside Search. */}
-        <Stack.Toolbar.Spacer />
-        {/* Absolute and sized in place: a remounted custom item never shows. */}
-        <Stack.Toolbar.View>
-          <View style={{ position: "absolute", width: width || 1, height: ACTION_HEIGHT }}>
-            <ActionLabel action={action} />
-          </View>
-        </Stack.Toolbar.View>
-      </Stack.Toolbar>
-      {/* The item is outside React Native's layout, so an unseen copy here measures the label. */}
-      <View
-        accessibilityElementsHidden
-        className="absolute top-0 left-0 opacity-0"
-        importantForAccessibility="no-hide-descendants"
-        pointerEvents="none"
-        onLayout={(event) => setWidth(Math.ceil(event.nativeEvent.layout.width))}
-      >
-        <ActionLabel action={action} measuring />
-      </View>
-    </>
-  );
-}
-
-const ACTION_HEIGHT = 48;
-
-function ActionLabel({
-  action: { icon, labelId, testID, route },
-  measuring = false,
-}: {
-  action: PageAction;
-  measuring?: boolean;
-}) {
   const intl = useIntl();
   const router = useRouter();
   const accent = useAccentTextColor();
-  const label = intl.formatMessage({ id: labelId });
+  const shown = usePageAction();
+  const action = own ?? shown;
+  const { actionPill, width, height } = useWindowLayout();
+  // Where the parent sits in the window, so the pill takes the window's corner from any pane.
+  const anchor = useRef<ComponentRef<typeof View>>(null);
+  const [origin, setOrigin] = useState({ x: 0, y: 0 });
+
+  if (!actionPill || !action) return null;
+  const label = intl.formatMessage({ id: action.labelId });
 
   return (
-    <Pressable
-      accessibilityLabel={label}
-      accessibilityRole="button"
-      className="flex-row items-center gap-2 self-start pr-[22px] pl-[18px]"
-      style={{ height: ACTION_HEIGHT }}
-      testID={measuring ? undefined : testID}
-      onPress={() => {
-        closeOpenRow();
-        router.push(route);
-      }}
+    <View
+      ref={anchor}
+      className="absolute inset-0 z-10"
+      pointerEvents="box-none"
+      onLayout={() => anchor.current?.measureInWindow((x, y) => setOrigin({ x, y }))}
     >
-      <Ionicons color={accent} name={icon} size={22} />
-      <Text
-        className="text-[17px] font-semibold"
-        maxFontSizeMultiplier={PILL_TEXT_SCALE}
-        numberOfLines={1}
-        style={{ color: accent }}
+      <View
+        className="absolute"
+        pointerEvents="box-none"
+        style={{ left: -origin.x, top: -origin.y, width, height }}
       >
-        {label}
-      </Text>
-    </Pressable>
+        <View
+          className="absolute"
+          style={{ right: actionPill.right, bottom: actionPill.bottom, height: actionPill.height }}
+        >
+          <PressableScale
+            accessibilityLabel={label}
+            accessibilityRole="button"
+            className="flex-1 flex-row items-center gap-2 rounded-full pr-[22px] pl-[18px]"
+            testID={action.testID}
+            onPress={() => {
+              closeOpenRow();
+              router.push(action.route);
+            }}
+          >
+            <GlassSurface radius={actionPill.height / 2} />
+            <Ionicons color={accent} name={action.icon} size={22} />
+            <Text
+              className="text-[17px] font-semibold"
+              maxFontSizeMultiplier={PILL_TEXT_SCALE}
+              numberOfLines={1}
+              style={{ color: accent }}
+            >
+              {label}
+            </Text>
+          </PressableScale>
+        </View>
+      </View>
+    </View>
   );
 }
 

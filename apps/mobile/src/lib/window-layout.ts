@@ -24,9 +24,10 @@ const FIELD_GROWTH: [fontScale: number, height: number][] = [
 ];
 /** The glass Close beside a floating field, with the gap before it. */
 const FIELD_CLOSE = 56;
-/** How far up from the screen's bottom the glass page action reaches beside a side bar, measured,
- * with the gap a control resting above it keeps. */
-const GLASS_ACTION = 72 + 8;
+/** Beside a side bar the glass page action's height and its gap over the screen's bottom, measured
+ * where iOS put it; `GLASS_ACTION` is how far up it reaches, with the gap a control above it keeps. */
+const ACTION_PILL = { height: 48, bottom: 24 };
+const GLASS_ACTION = ACTION_PILL.bottom + ACTION_PILL.height + 8;
 /** Where iOS puts a screen's first side-bar item, cook mode's Close, from the screen's top: measured. */
 const SIDE_BAR_ITEM_TOP = { closed: 174, unfolded: 124 };
 /** A glass Close button's size. */
@@ -42,12 +43,7 @@ const SCOPE = { chip: 36, gap: 8, padding: 6 };
 const ABOVE_CHIPS = 32;
 
 /** The window rules, here only. The Duo's side bar is iOS's right safe-area inset (84 pt). */
-export function windowLayout(
-  width: number,
-  height: number,
-  sideBar: number,
-  fontScale = 1
-) {
+export function windowLayout(width: number, height: number, sideBar: number, fontScale = 1) {
   // The Duo open in landscape, split down the middle at `fold`.
   const unfolded = width > height && height >= 600;
   // The Duo's inner display upright: no iPhone is 600 pt wide, and the cover screen has a side bar.
@@ -139,6 +135,9 @@ export function windowLayout(
     /** Unfolded, a pane that stays in view while its page scrolls: `top` off the screen's top, at
      * most `maxHeight` tall. */
     pinnedPane: { top: PAGE_MARGIN, maxHeight: height - 2 * PAGE_MARGIN },
+    /** Beside a side bar, the glass page action's height and place: its right edge at the side bar,
+     * `bottom` up from the screen's bottom; else null. */
+    actionPill: sideBar > 0 ? { ...ACTION_PILL, right: sideBar } : null,
     /** Beside a side bar, where a control resting above the glass page action starts, up from the
      * bottom; else null. */
     glassActionRest: sideBar > 0 ? GLASS_ACTION : null,
