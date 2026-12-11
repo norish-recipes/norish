@@ -35,6 +35,8 @@ Use Norish on the closed screen or unfold it and turn it sideways to see recipes
 
 ![Recipe on the unfolded iPhone Duo](/img/screenshots/mobile-duo-unfolded.png)
 
+![Cook mode showing a step above its ingredients on the half-open iPhone Duo](/img/screenshots/mobile-duo-half-open.png)
+
 ## Widgets
 
 The app comes with two widgets, one to vew your upcoming meal, and one to see the meal plan for the upcoming week.
