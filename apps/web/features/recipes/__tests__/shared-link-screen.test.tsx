@@ -7,7 +7,7 @@ import "@testing-library/jest-dom";
 import { RecipeTabs } from "@/features/recipes/components/read-only/recipe-tabs";
 import { SharedLinkScreen } from "@/features/recipes/shared-link-screen";
 
-import { recipeTabs } from "@norish/shared-react/reader";
+import { recipeTabs } from "@norish/shared-react/recipes";
 
 Element.prototype.getAnimations ??= () => [];
 
@@ -42,6 +42,19 @@ describe("a share link's page", () => {
 
     await userEvent.click(screen.getByRole("tab", { name: "steps" }));
     rerender(<SharedLinkScreen recipeId="stew" token="t" />);
+
+    expect(screen.getByRole("tab", { name: "ingredients" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+  });
+
+  it("opens another link's recipe on its first tab", async () => {
+    window.scrollTo = vi.fn();
+    const { rerender } = render(<SharedLinkScreen recipeId={null} token="soup" />);
+
+    await userEvent.click(screen.getByRole("tab", { name: "steps" }));
+    rerender(<SharedLinkScreen recipeId={null} token="stew" />);
 
     expect(screen.getByRole("tab", { name: "ingredients" })).toHaveAttribute(
       "aria-selected",

@@ -6,7 +6,7 @@ directly; `pnpm --filter @norish/landing shots` renders them into
 After replacing any of them, run that script and commit both.
 
 - `<screen>-mobile-<light|dark>.jpg`: the iOS app, 804x1748 (an iPhone
-  simulator capture at 2x): the Steak Bowls recipe, cooking it on step 3, the
+  simulator capture at 2x): the Steak Bowls recipe, cooking it on step 4, the
   planned week, its grocery list under Albert Heijn with prices, and the
   pantry. `<screen>-mobile-down-<theme>.jpg` (recipe, calendar, groceries) are
   the same screens scrolled, so the tab bar has minimised and its accessory

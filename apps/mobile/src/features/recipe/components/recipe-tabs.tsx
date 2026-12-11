@@ -4,8 +4,7 @@ import { View } from "react-native";
 import { Segmented } from "@/components/segmented";
 import { useText } from "@/lib/i18n/use-text";
 
-import { usePickedTab, useRecipeTabs } from "@norish/shared-react/reader";
-import { usePageSectionContent } from "@norish/shared-react/recipes";
+import { usePageSectionContent, usePickedTab, useRecipeTabs } from "@norish/shared-react/recipes";
 
 import { RecipeSection } from "./recipe-sections";
 import { TabShownContext } from "./tab-shown";
@@ -23,8 +22,10 @@ export function RecipeTabs({
   const tabs = useRecipeTabs({ shared, content: usePageSectionContent() });
   const [selected, setPicked] = usePickedTab(tabs);
   const switchRef = useRef<ComponentRef<typeof View>>(null);
-  // The tabs left behind, whose panels stay mounted.
+  // Every tab that has been shown; its panel stays mounted.
   const [visited, setVisited] = useState<readonly string[]>([]);
+
+  if (selected && !visited.includes(selected)) setVisited([...visited, selected]);
 
   return (
     <>
@@ -40,7 +41,6 @@ export function RecipeTabs({
             testID="recipe-tabs"
             value={selected}
             onChange={(key) => {
-              setVisited((keys) => [...keys, ...(selected ? [selected] : []), key]);
               setPicked(key);
               if (switchRef.current) onSwitch(switchRef.current);
             }}
@@ -54,7 +54,7 @@ export function RecipeTabs({
           testID={`recipe-panel-${key}`}
         >
           <TabShownContext value={key === selected}>
-            {key === selected || visited.includes(key)
+            {visited.includes(key)
               ? sections.map((name) => <RecipeSection key={name} name={name} />)
               : null}
           </TabShownContext>

@@ -16,7 +16,7 @@ import {
 } from "@norish/web/config/css-tokens";
 
 import type { RecipeSkeletonParts } from "./recipe-skeleton-parts";
-import { CookButtonPlaceholder, RatingRowSkeleton, SkeletonSection } from "./recipe-skeleton-parts";
+import { CookButtonPlaceholder, SkeletonSection } from "./recipe-skeleton-parts";
 
 /** The page's floating cook pill, where the page keeps it. */
 function CookPillPlaceholder() {
@@ -34,16 +34,9 @@ function CookPillPlaceholder() {
   );
 }
 
-/**
- * The phone page while it loads, without its header lines;
- * {@link RecipeSkeleton} decides the parts.
- */
-export default function RecipeSkeletonMobile({
-  tabs,
-  showFavorites,
-  showRating,
-  inApp,
-}: RecipeSkeletonParts) {
+/** The phone page while it loads, without its header lines;
+ * {@link RecipeSkeleton} decides the parts. */
+export default function RecipeSkeletonMobile({ tabs, showFavorites, inApp }: RecipeSkeletonParts) {
   return (
     <div
       className="flex w-full flex-col"
@@ -61,7 +54,10 @@ export default function RecipeSkeletonMobile({
             </div>
             <div className={`absolute end-4 top-4 flex gap-2 ${RECIPE_HERO_CHROME_OFFSET_CLASS}`}>
               {showFavorites && (
-                <span className={`${RECIPE_HERO_CHROME_BUTTON_CLASS} text-muted`}>
+                <span
+                  className={`${RECIPE_HERO_CHROME_BUTTON_CLASS} text-muted`}
+                  data-skeleton-part="favorite"
+                >
                   <HeartIcon />
                 </span>
               )}
@@ -84,8 +80,6 @@ export default function RecipeSkeletonMobile({
         <div className="flex justify-center py-0.5">
           <Skeleton className="h-8 w-3/4 rounded-lg" />
         </div>
-
-        {showRating && <RatingRowSkeleton kind="phone" />}
 
         <RecipeTabs
           renderSection={(name) => <SkeletonSection inApp={inApp} kind="phone" name={name} />}

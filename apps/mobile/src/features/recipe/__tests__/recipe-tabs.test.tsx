@@ -4,7 +4,7 @@ import React, { useImperativeHandle, useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { RecipeSection } from "@norish/shared-react/reader";
+import type { RecipeSection } from "@norish/shared-react/recipes";
 
 const held = vi.hoisted(() => ({
   hidden: [] as string[],
@@ -50,16 +50,15 @@ vi.mock("@/components/segmented", () => ({
       />
     )),
 }));
-vi.mock("@norish/shared-react/reader", async (importOriginal) => {
-  const { recipeTabs, usePickedTab } =
-    await importOriginal<typeof import("@norish/shared-react/reader")>();
+vi.mock("@norish/shared-react/reader", () => ({
+  useDevicePreference: () => [held.hidden, () => {}],
+}));
+vi.mock("@norish/shared-react/recipes", async (importOriginal) => {
+  const { usePickedTab, useRecipeTabs } =
+    await importOriginal<typeof import("@norish/shared-react/recipes")>();
 
-  return {
-    usePickedTab,
-    useRecipeTabs: (options: Parameters<typeof recipeTabs>[1]) => recipeTabs(held.hidden, options),
-  };
+  return { usePickedTab, useRecipeTabs, usePageSectionContent: () => held.content };
 });
-vi.mock("@norish/shared-react/recipes", () => ({ usePageSectionContent: () => held.content }));
 vi.mock("../components/recipe-sections", () => ({
   RecipeSection: ({ name }: { name: RecipeSection }) => {
     const [ticked, setTicked] = useState(false);
@@ -87,6 +86,7 @@ const ALL = {
   provenance: true,
   source: true,
   cookbooks: true,
+  rating: true,
 };
 const onSwitch = vi.fn();
 const draw = (shared = false) => render(<RecipeTabs shared={shared} onSwitch={onSwitch} />);
@@ -123,7 +123,14 @@ describe("RecipeTabs", () => {
     expect([panel("steps"), panel("info")]).toEqual([[], []]);
 
     fireEvent.click(screen.getByTestId("recipe-tab-info"));
-    expect(panel("info")).toEqual(["notes", "nutrition", "provenance", "source", "cookbooks"]);
+    expect(panel("info")).toEqual([
+      "notes",
+      "nutrition",
+      "provenance",
+      "source",
+      "cookbooks",
+      "rating",
+    ]);
     expect(panel("steps")).toEqual([]);
 
     fireEvent.click(screen.getByText("notes"));
@@ -142,6 +149,21 @@ describe("RecipeTabs", () => {
     expect(shown("info")).toBe(true);
   });
 
+  it.each([
+    ["steps", "ingredients"],
+    ["ingredients", "steps"],
+  ])("keeps %s and its state when %s appears", (first, added) => {
+    held.content = { [first]: true };
+    const view = draw();
+
+    fireEvent.click(screen.getByText(first));
+    held.content = { [first]: true, [added]: true };
+    view.rerender(<RecipeTabs shared={false} onSwitch={onSwitch} />);
+
+    expect([shown(first), shown(added)]).toEqual([true, false]);
+    expect(screen.getByText(first).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("keeps the switch with the two tabs left, in order", () => {
     held.content = { ...ALL, steps: false };
     draw();
@@ -158,7 +180,7 @@ describe("RecipeTabs", () => {
     expect(shown("ingredients")).toBe(true);
   });
 
-  it("leaves out Hidden Items, and cookbooks on a Share Link", () => {
+  it("leaves out Hidden Items, and cookbooks and the rating on a Share Link", () => {
     held.hidden = ["nutrition", "notes"];
     draw(true);
     fireEvent.click(screen.getByTestId("recipe-tab-info"));

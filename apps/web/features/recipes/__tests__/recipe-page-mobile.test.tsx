@@ -237,6 +237,7 @@ const CARD_TITLES = {
   nutrition: "recipes.nutrition.title",
   source: "recipes.detail.source",
   cookbooks: "recipes.cookbooks.cardTitle",
+  rating: "recipes.detail.rating",
 } as const;
 
 /** Every card's heading, in the order the page draws it, tabs after one another. */
@@ -274,6 +275,7 @@ describe("RecipePageMobile card body", () => {
       "🇮🇹Italia",
       CARD_TITLES.source,
       CARD_TITLES.cookbooks,
+      CARD_TITLES.rating,
     ]);
   });
 
@@ -295,19 +297,17 @@ describe("RecipePageMobile card body", () => {
     expect(screen.queryAllByRole("separator")).toHaveLength(0);
   });
 
-  it("draws the rating under the title, outside every card", () => {
+  it("draws the rating as Info's last card, and nothing of it in the header", () => {
     renderPage();
 
     const rating = screen.getByTestId("recipe-rating");
 
-    expect(rating.closest("[data-testid='section-card']")).toBeNull();
-    expect(
-      screen.getByRole("heading", { level: 1 }).compareDocumentPosition(rating) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+    expect(rating.closest("header")).toBeNull();
+    expect(rating.closest("[data-testid='section-card']")).not.toBeNull();
+    expect(cardTitlesInOrder().at(-1)).toBe(CARD_TITLES.rating);
   });
 
-  it("keeps ingredients and steps for a recipe that stores nothing else", () => {
+  it("shows only ingredients, steps, cookbooks and rating for a recipe that stores nothing else", () => {
     mocks.recipe = bareRecipe();
 
     renderPage();
@@ -316,8 +316,9 @@ describe("RecipePageMobile card body", () => {
       CARD_TITLES.ingredients,
       CARD_TITLES.steps,
       CARD_TITLES.cookbooks,
+      CARD_TITLES.rating,
     ]);
-    expect(cardCount()).toBe(3);
+    expect(cardCount()).toBe(4);
   });
 
   it("renders a section with a run in flight as working", () => {
@@ -398,7 +399,7 @@ describe("RecipePageMobile hidden items", () => {
 
     renderPage();
 
-    expect(cardTitlesInOrder()).toHaveLength(7);
+    expect(cardTitlesInOrder()).toHaveLength(8);
   });
 
   it("drops the provenance card but keeps the origin flag beside the title", () => {

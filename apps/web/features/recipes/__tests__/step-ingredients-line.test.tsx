@@ -85,3 +85,17 @@ describe("a step's closed line", () => {
     expect(screen.getByText("water").parentElement).not.toHaveAttribute("aria-hidden");
   });
 });
+
+describe("opening a step's line", () => {
+  it("keeps the names as they are and folds the lines open beneath them", () => {
+    render(line);
+    const toggle = screen.getByRole("button");
+    const closed = toggle.textContent;
+
+    act(() => toggle.click());
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(toggle.textContent).toBe(closed);
+    expect(screen.getAllByRole("listitem")).toHaveLength(LINES.length);
+  });
+});

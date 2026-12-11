@@ -1,11 +1,15 @@
+import type { ReactNode } from "react";
+import type { SharedValue } from "react-native-reanimated";
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { Ionicons } from "@/components/icon";
 import {
   IngredientIcon,
   IngredientIconSlots,
   IngredientIconStack,
 } from "@/components/ingredient-icon";
+import { timedTo } from "@/lib/motion/timed";
 import { plainText } from "@/lib/plain-text";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
@@ -14,7 +18,6 @@ import type { StepIngredientRefLike } from "@norish/shared/lib/step-ingredients"
 import {
   collapsedStepIngredients,
   fittedNameCount,
-  nameAndNote,
   stepIngredientItems,
   stepLineWidth,
   useAmountDisplayPreference,
@@ -42,7 +45,7 @@ type Item = ReturnType<typeof stepIngredientItems<Line>>[number] & {
 /** The line's named foods and how many of them fit, from its parts laid out unseen. */
 function useFittedNames(items: Item[], text: string, iconSize: number) {
   const named = collapsedStepIngredients(items).shown;
-  const names = named.map((item) => plainText(nameAndNote(item.name).name));
+  const names = named.map((item) => plainText(item.name));
   const written = names.map((_, index) => names.slice(0, index + 1).join(", "));
   // The line's own width, "+N", each run of names by its text and each food's icon.
   const [widths, record] = useWidths();
@@ -109,8 +112,41 @@ function useFittedNames(items: Item[], text: string, iconSize: number) {
   };
 }
 
+/** `children` folding open beneath the line and shut again, their height and opacity together;
+ * Reduce Motion snaps `progress`. Hidden from VoiceOver while shut. */
+function Fold({
+  open,
+  progress,
+  children,
+}: {
+  open: boolean;
+  progress: SharedValue<number>;
+  children: ReactNode;
+}) {
+  const height = useSharedValue(0);
+  const style = useAnimatedStyle(() => ({
+    height: progress.get() * height.get(),
+    opacity: progress.get(),
+  }));
+
+  return (
+    <Animated.View
+      accessibilityElementsHidden={!open}
+      importantForAccessibility={open ? "auto" : "no-hide-descendants"}
+      style={[{ overflow: "hidden" }, style]}
+    >
+      <View
+        className="absolute inset-x-0 top-0"
+        onLayout={({ nativeEvent: { layout } }) => height.set(layout.height)}
+      >
+        {children}
+      </View>
+    </Animated.View>
+  );
+}
+
 /** A step's Step Ingredients as one muted line: icons, as many whole names as fit and "+N".
- * It opens in place to every line with its amount; `large` is cook mode's. */
+ * The line stays as it is and folds open every line with its amount; `large` is cook mode's. */
 export function StepIngredientsLine({
   refs,
   lines,
@@ -128,6 +164,7 @@ export function StepIngredientsLine({
   const iconOf = usePageIconOf();
   const [muted] = useThemeColor(["muted"] as const);
   const [open, setOpen] = useState(false);
+  const fold = useSharedValue(0);
   const items = stepIngredientItems(refs, lines, systemUsed).map((item) => ({
     ...item,
     foodId: item.named ? (item.line.ingredientId ?? null) : null,
@@ -160,29 +197,26 @@ export function StepIngredientsLine({
           className={`min-h-8 flex-row items-center gap-2 self-start ${open || measured ? "" : "opacity-0"}`}
           hitSlop={4}
           testID="step-ingredients-toggle"
-          onPress={() => setOpen(!open)}
+          onPress={() => {
+            setOpen(!open);
+            fold.set(timedTo(open ? 0 : 1, 200));
+          }}
         >
-          {open ? (
-            <Text className={`text-foreground font-semibold ${text}`}>{label}</Text>
-          ) : (
-            <>
-              <IngredientIconStack items={shown.filter((item) => item.named)} size={iconSize} />
-              <Text
-                className={`text-muted min-w-0 shrink ${text}`}
-                numberOfLines={1}
-                testID="step-ingredients-names"
-              >
-                {shown.length > 0 ? names.slice(0, shown.length).join(", ") : label}
-              </Text>
-              {more > 0 ? (
-                <Text className={`text-foreground font-semibold ${text}`}>{`+${more}`}</Text>
-              ) : null}
-            </>
-          )}
+          <IngredientIconStack items={shown.filter((item) => item.named)} size={iconSize} />
+          <Text
+            className={`text-muted min-w-0 shrink ${text}`}
+            numberOfLines={1}
+            testID="step-ingredients-names"
+          >
+            {shown.length > 0 ? names.slice(0, shown.length).join(", ") : label}
+          </Text>
+          {more > 0 ? (
+            <Text className={`text-foreground font-semibold ${text}`}>{`+${more}`}</Text>
+          ) : null}
           <Ionicons color={muted} name={open ? "chevron-up" : "chevron-down"} size={16} />
         </Pressable>
-        {open ? (
-          <View className="mt-1">
+        <Fold open={open} progress={fold}>
+          <View className="pt-1">
             {items.map((item) => {
               const amount = item.amount != null ? formatAmount(item.amount, mode, item.unit) : "";
               const unit = item.unit ? formatUnitOnly(item.unit, item.amount) : "";
@@ -207,7 +241,7 @@ export function StepIngredientsLine({
               );
             })}
           </View>
-        ) : null}
+        </Fold>
       </View>
     </IngredientIconSlots>
   );

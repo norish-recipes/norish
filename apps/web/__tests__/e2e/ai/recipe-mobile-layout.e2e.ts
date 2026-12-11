@@ -174,7 +174,7 @@ test("the Glance Bar answers above the fold and the cards follow cooking order",
   expect(barBox!.y + barBox!.height).toBeLessThan(PHONE_VIEWPORT.height);
 
   // Visible ones only: the hidden desktop tree has its own tabs. The recipe has no notes,
-  // provenance or cookbook, so Info draws none of those cards.
+  // provenance or cookbook, so Info draws none of those cards; the rating card comes last.
   await expect(page.getByRole("tab").filter({ visible: true })).toHaveText([
     "Ingredients",
     "Steps",
@@ -183,7 +183,7 @@ test("the Glance Bar answers above the fold and the cards follow cooking order",
   await expect(page.locator("h2:visible")).toHaveText(["Ingredients"]);
 
   await openTab(page, "Info");
-  await expect(page.locator("h2:visible")).toHaveText(["Nutrition", "Source"]);
+  await expect(page.locator("h2:visible")).toHaveText(["Nutrition", "Source", "Rating"]);
   await openTab(page, "Ingredients");
 });
 
@@ -321,4 +321,49 @@ test("tapping the servings opens a panel that multiplies the recipe or takes any
   await page.keyboard.press("Enter");
   await expect(panel).toBeHidden();
   await expect(figure("10")).toBeVisible();
+});
+
+test("a time inside bold text is a timer chip that starts, on the page and in cooking mode", async () => {
+  const id = await callTrpc<string>(stack.baseURL, stack.ownerCookies, "recipes.create", {
+    ...RECIPE,
+    name: "Bold Timer Bake",
+    url: "https://example.com/bold-timer-bake",
+    steps: [
+      { step: "Rest the dough **5 minutes** under a cloth.", order: 0, systemUsed: "metric" },
+      { step: "Cool the loaf **10 minutes** before slicing.", order: 1, systemUsed: "metric" },
+    ],
+  });
+
+  await waitForRecipe(stack.baseURL, stack.ownerCookies, id, (recipe) => recipe.steps.length === 2);
+  await page.goto(`/recipes/${id}`);
+  await openTab(page, "Steps");
+
+  // The chip sits inside the bold text; both page trees draw it, only the phone's is visible.
+  const onPage = page.locator("strong [data-slot=chip]").filter({ hasText: /^5 minutes$/ });
+
+  await onPage.locator("visible=true").first().click();
+  await expect(
+    page
+      .locator("strong [data-slot=chip]")
+      .filter({ hasText: /^\d+:\d\d$/ })
+      .locator("visible=true")
+  ).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Cook", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+
+  await dialog.getByRole("button", { name: "Next step" }).click();
+  await expect(dialog.getByText("2 / 2")).toBeVisible();
+  await dialog
+    .locator("strong [data-slot=chip]")
+    .filter({ hasText: /^10 minutes$/ })
+    .locator("visible=true")
+    .click();
+  await expect(
+    dialog
+      .locator("strong [data-slot=chip]")
+      .filter({ hasText: /^(9:\d\d|10:00)$/ })
+      .locator("visible=true")
+  ).toHaveCount(1);
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
 });

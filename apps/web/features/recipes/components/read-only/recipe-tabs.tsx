@@ -5,15 +5,13 @@ import { Fragment, useRef } from "react";
 import { Tabs } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import type { RecipeSection, RecipeTab, RecipeTabKey } from "@norish/shared-react/reader";
-import { usePickedTab } from "@norish/shared-react/reader";
+import type { RecipeSection, RecipeTab, RecipeTabKey } from "@norish/shared-react/recipes";
+import { usePickedTab } from "@norish/shared-react/recipes";
 
 type RenderSection = (section: RecipeSection) => ReactNode;
 
-/**
- * The recipe's tabs. One tab draws no switch; panels stay mounted, so a ticked row or a done step
- * outlives a switch. `scrollBack` returns to the switch when it was scrolled past.
- */
+/** The recipe's tabs. One tab draws no switch; panels stay mounted, so a ticked row or a done step
+ * outlives a switch. `scrollBack` returns to the switch when it was scrolled past. */
 export function RecipeTabs({
   tabs,
   renderSection,
@@ -83,10 +81,8 @@ const STICKY = {
   static: "",
 };
 
-/**
- * The desktop's two equal columns: the header and the sticky ingredients, then the photo and the
- * other tabs.
- */
+/** The desktop's two equal columns: the header and the sticky ingredients, then the photo and the
+ * other tabs. */
 export function RecipeColumns({
   header,
   media,

@@ -340,6 +340,91 @@ describe("parseTimerDurations", () => {
       expect(matches[0].originalText).toBe("15 minutes");
     });
 
+    it("ends a keyword at a bold or italic marker, as the editor stores it", () => {
+      const durations = (text: string) =>
+        parseTimerDurations(text).map((match) => [match.originalText, match.durationSeconds]);
+
+      expect(durations("Bake **20 minutes** until golden")).toEqual([["20 minutes", 1200]]);
+      expect(durations("Simmer **20–25 minutes**")).toEqual([["20–25 minutes", 1500]]);
+      expect(durations("Rest _5 min_ and *1 hour*")).toEqual([
+        ["5 min", 300],
+        ["1 hour", 3600],
+      ]);
+      expect(markTimers("Bake **20 minutes**", parseTimerDurations("Bake **20 minutes**"))).toBe(
+        "Bake **[20 minutes](norish-timer:0)**"
+      );
+    });
+
+    describe("emphasis around a time", () => {
+      const marked = (text: string) => markTimers(text, parseTimerDurations(text));
+
+      it("never reaches back across a bold marker for a range's first number", () => {
+        expect(marked("Simmer **10**–15 minutes")).toBe(
+          "Simmer **10**–[15 minutes](norish-timer:0)"
+        );
+        expect(marked("Simmer 10–**15 minutes**")).toBe(
+          "Simmer 10–**[15 minutes](norish-timer:0)**"
+        );
+      });
+
+      it("takes no number outside the emphasis as the start of a range", () => {
+        expect(marked("Add 2 **10 minutes**")).toBe("Add 2 **[10 minutes](norish-timer:0)**");
+        expect(parseTimerDurations("Add 2 **10 minutes**")[0]?.durationSeconds).toBe(600);
+      });
+
+      it("takes a time whose number alone is bold or italic whole, its markers gone", () => {
+        expect(marked("Bake **20** minutes")).toBe("Bake [20 minutes](norish-timer:0)");
+        expect(marked("Rest *20* min, then __2__ hours")).toBe(
+          "Rest [20 min](norish-timer:0), then [2 hours](norish-timer:1)"
+        );
+        expect(parseTimerDurations("Bake **20** minutes")).toEqual([
+          expect.objectContaining({
+            originalText: "20 minutes",
+            label: "20 minutes",
+            durationSeconds: 1200,
+          }),
+        ]);
+      });
+
+      it("takes a number before an emphasised one as a range's start only when a connector joins them", () => {
+        expect(marked("Add 2 **10** minutes")).toBe("Add 2 [10 minutes](norish-timer:0)");
+        expect(marked("Simmer 5–_10_ min")).toBe("Simmer [5–10 min](norish-timer:0)");
+        expect(marked("Simmer _5_–_10_ min")).toBe("Simmer _5_–[10 min](norish-timer:0)");
+      });
+
+      it("reads underscores inside a word as text, as the renderers do, not as emphasis", () => {
+        expect(marked("step_20_min")).toBe("step_20_min");
+        expect(marked("foo_20_ minutes")).toBe("foo_20_ minutes");
+        expect(marked("Rest _20_min")).toBe("Rest _20_min");
+        expect(marked("Rest _20_ minutes")).toBe("Rest [20 minutes](norish-timer:0)");
+      });
+
+      it("leaves a closing marker without its opening one as text", () => {
+        expect(marked("**Bake 20** minutes")).toBe("**Bake 20** minutes");
+      });
+    });
+
+    describe("links in a step", () => {
+      const marked = (text: string) => markTimers(text, parseTimerDurations(text));
+      const pesto = "[Pesto](id:0b9c7d1e-1f2a-4b3c-9d8e-7f6a5b4c3d21)";
+
+      it("never reaches into a recipe link for a range's first number", () => {
+        expect(marked(`Stir in ${pesto} 10 minutes`)).toBe(
+          `Stir in ${pesto} [10 minutes](norish-timer:0)`
+        );
+        expect(marked("[sauce](id:recipe-2) 10 minutes")).toBe(
+          "[sauce](id:recipe-2) [10 minutes](norish-timer:0)"
+        );
+      });
+
+      it("never reads a time inside a link's label or target", () => {
+        expect(marked("[bake 10 minutes](https://x.y/a)")).toBe("[bake 10 minutes](https://x.y/a)");
+        expect(marked("Open [x](https://x.y/10:30) then 5 min")).toBe(
+          "Open [x](https://x.y/10:30) then [5 min](norish-timer:0)"
+        );
+      });
+    });
+
     it("handles case insensitivity", () => {
       const matches = parseTimerDurations("Bake for 20 MINUTES");
 

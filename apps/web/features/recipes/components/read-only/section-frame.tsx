@@ -32,10 +32,40 @@ export function SectionFrame({
   );
 }
 
-/** Wraps a header control drawn only where the ingredients card is wide enough for all of them. */
-export const WHEN_WIDE = "hidden @sm/ingredients:contents";
-/** Wraps the options button that stands in for those controls in a narrow card. */
-export const WHEN_NARROW = "contents @sm/ingredients:hidden";
+/** The ingredients card's controls. A phone has the stepper and the options button; a desktop card
+ * wide enough draws the toggles too, and the options button stands in where it is narrow. */
+export function IngredientControls({
+  kind,
+  amounts,
+  servings,
+  system,
+  options,
+}: {
+  kind: DeviceKind;
+  amounts: ReactNode;
+  servings: ReactNode;
+  system: ReactNode;
+  options: ReactNode;
+}) {
+  if (kind !== "desktop") {
+    return (
+      <>
+        {servings}
+        {options}
+      </>
+    );
+  }
+  const whenWide = "hidden @sm/ingredients:contents";
+
+  return (
+    <>
+      <span className={whenWide}>{amounts}</span>
+      {servings}
+      {system ? <span className={whenWide}>{system}</span> : null}
+      <span className="contents @sm/ingredients:hidden">{options}</span>
+    </>
+  );
+}
 
 /** The ingredients card's frame, for the page and a share link; the caller brings the controls and the
  * list. In a height-limited box only the list scrolls: the title and `footer` stay put. */

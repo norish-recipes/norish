@@ -11,7 +11,7 @@ import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { useLoadedSpellingRules } from "@norish/shared-react/config";
 import { useDevicePreference } from "@norish/shared-react/reader";
-import { nameAndNote, useAmountDisplayPreference } from "@norish/shared-react/recipes";
+import { useAmountDisplayPreference } from "@norish/shared-react/recipes";
 import { formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 import { sizeOfLine } from "@norish/shared/lib/spelling-keys";
@@ -77,8 +77,7 @@ function ReadonlyIngredientsListContent({
   };
 
   return (
-    // Every row shares these columns, so amounts and units line up at the widest of each.
-    <ul className="grid grid-cols-[auto_auto_auto_auto_minmax(0,1fr)]">
+    <ul>
       {ingredients
         .filter((it) => it.systemUsed === systemUsed)
         .sort((a, b) => a.order - b.order)
@@ -89,7 +88,7 @@ function ReadonlyIngredientsListContent({
             const headingText = it.ingredientName.trim().replace(/^#+\s*/, "");
 
             return (
-              <li key={it.order} className="border-border col-span-full list-none border-t">
+              <li key={it.order} className="border-border list-none border-t">
                 <h3 className="text-muted pt-4 pb-1.5 text-sm font-semibold">{headingText}</h3>
               </li>
             );
@@ -115,10 +114,8 @@ function ReadonlyIngredientsListContent({
   );
 }
 
-/**
- * One line of the list: amount, unit, then the name with its note on a muted second line.
- * Its own component, so a servings change re-renders the text.
- */
+/** One line of the list: amount, unit and name, wrapping as one line of text.
+ * Its own component, so a servings change re-renders the text. */
 function IngredientLine({
   ingredientName,
   ingredientId,
@@ -166,15 +163,13 @@ function IngredientLine({
   };
 
   const done = interactive && isChecked;
-  const { name, note } = nameAndNote(size ? size.rest : ingredientName);
   const unitClass = `font-bold ${done ? "text-muted" : "text-accent"}`;
-  const amountClass = done ? "text-muted line-through opacity-60" : "";
 
   return (
-    <li className="border-border col-span-full grid grid-cols-subgrid border-t">
+    <li className="border-border border-t">
       <div
         aria-pressed={interactive ? isChecked : undefined}
-        className={`col-span-full grid grid-cols-subgrid items-center py-2.5 ${
+        className={`flex items-center gap-2.5 py-2.5 ${
           interactive
             ? "focus-visible:ring-focus cursor-pointer rounded-sm select-none focus-visible:ring-2 focus-visible:outline-none"
             : ""
@@ -185,7 +180,7 @@ function IngredientLine({
         onKeyDown={onKeyToggle}
       >
         {interactive ? (
-          <span data-ingredient-checkbox className="pe-2.5">
+          <span data-ingredient-checkbox className="flex shrink-0">
             <RoundCheckbox
               aria-label={ingredientName}
               isSelected={isChecked}
@@ -194,62 +189,44 @@ function IngredientLine({
             />
           </span>
         ) : (
-          <span className="pe-2.5">
-            <span className="bg-surface-secondary block h-2.5 w-2.5 rounded-full" />
-          </span>
+          <span className="bg-surface-secondary block h-2.5 w-2.5 shrink-0 rounded-full" />
         )}
 
         {/* A line that names no food ("200 g" alone) gets no icon, like a heading. */}
-        <span className="flex pe-2 empty:pe-0">
-          {namesNoFood(ingredientName) ? null : (
-            <IngredientIcon
-              className={done ? "opacity-50" : undefined}
-              ingredientId={ingredientId}
-              src={icon}
-            />
-          )}
-        </span>
-
-        <span
-          className={`pe-2 text-end text-base font-bold whitespace-nowrap empty:pe-0 ${amountClass}`}
-          data-slot="ingredient-amount"
-        >
-          {/* Servings and unit conversions both rewrite this in place, so it moves rather than blinks. */}
-          {amount === "" ? null : <AnimatedNumber value={amount} />}
-        </span>
-        <span
-          className={`pe-2 text-base whitespace-nowrap empty:pe-0 ${amountClass}`}
-          data-slot="ingredient-unit"
-        >
-          {unit ? <span className={unitClass}>{unit}</span> : null}
-        </span>
+        {namesNoFood(ingredientName) ? null : (
+          <IngredientIcon
+            className={done ? "opacity-50" : undefined}
+            ingredientId={ingredientId}
+            src={icon}
+          />
+        )}
 
         <div
-          className={`min-w-0 text-base leading-snug wrap-break-word motion-safe:transition-opacity motion-safe:duration-200 ${
-            done ? "text-muted opacity-60" : ""
+          className={`flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 text-base leading-snug wrap-break-word motion-safe:transition-opacity motion-safe:duration-200 ${
+            done ? "text-muted line-through opacity-60" : ""
           }`}
         >
-          <span className={done ? "line-through" : undefined}>
+          {/* Servings and unit conversions both rewrite this in place, so it moves rather than blinks. */}
+          {amount === "" ? null : <AnimatedNumber className="font-bold" value={amount} />}
+          {unit ? (
+            <span data-slot="ingredient-unit">
+              <span className={unitClass}>{unit}</span>
+            </span>
+          ) : null}
+          <span>
             {size && !size.joined && (
               <span data-slot="ingredient-size" className={unitClass}>
                 {size.size}
               </span>
             )}
             {size && !size.joined && " "}
-            <span>
-              {size?.joined && (
-                <span data-slot="ingredient-size" className={unitClass}>
-                  {size.size}
-                </span>
-              )}
-              <SmartMarkdownRenderer disableLinks={done} text={name} />
-            </span>
+            {size?.joined && (
+              <span data-slot="ingredient-size" className={unitClass}>
+                {size.size}
+              </span>
+            )}
+            <SmartMarkdownRenderer disableLinks={done} text={size ? size.rest : ingredientName} />
           </span>
-          {note && (
-            <span className="text-muted block text-sm" data-testid="ingredient-note">
-              <SmartMarkdownRenderer disableLinks={done} text={note} />
-            </span>
-          )}
         </div>
       </div>
     </li>

@@ -57,15 +57,16 @@ export default function StarRating(props: StarRatingProps) {
             onClick={() => handleSelect(starValue)}
             onMouseEnter={() => setHoverValue(starValue)}
           >
+            {/* The icon swaps on hover, so it never takes the pointer: a press keeps one target. */}
             {size === "lg" ? (
               isFilled ? (
-                <StarSolid className="text-warning h-8 w-8" />
+                <StarSolid className="text-warning pointer-events-none h-8 w-8" />
               ) : (
-                <StarOutline className="text-muted/50 h-8 w-8" />
+                <StarOutline className="text-muted/50 pointer-events-none h-8 w-8" />
               )
             ) : (
               <StarSolidSmall
-                className={`size-5 transition-colors ${
+                className={`pointer-events-none size-5 transition-colors ${
                   isFilled ? "text-warning" : "text-default-300"
                 }`}
               />

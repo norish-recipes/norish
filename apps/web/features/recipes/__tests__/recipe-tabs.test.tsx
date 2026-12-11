@@ -6,7 +6,7 @@ import "@testing-library/jest-dom";
 
 import { useState } from "react";
 
-import { recipeTabs } from "@norish/shared-react/reader";
+import { recipeTabs } from "@norish/shared-react/recipes";
 
 // jsdom has no Web Animations, which the tab indicator reads on a switch.
 Element.prototype.getAnimations ??= () => [];
@@ -67,5 +67,18 @@ describe("RecipeTabs", () => {
       "aria-pressed",
       "true"
     );
+  });
+
+  it("stays on its tab when one appears before it", () => {
+    const view = draw({ content: { steps: true } });
+
+    view.rerender(
+      <RecipeTabs
+        renderSection={(name) => <Section name={name} />}
+        tabs={recipeTabs([], { content: { ingredients: true, steps: true } })}
+      />
+    );
+
+    expect(screen.getByRole("tab", { name: "steps" })).toHaveAttribute("aria-selected", "true");
   });
 });

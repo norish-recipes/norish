@@ -1,0 +1,49 @@
+import { SharedRecipeSection } from "@/features/recipes/components/share/shared-recipe-section";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import "@testing-library/jest-dom";
+
+vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+vi.mock("@/features/recipes/lib/share-page-store", () => ({
+  useSharedRecipe: () => ({ recipeIngredients: [{}] }),
+  useShareServings: () => 4,
+  useShareSystem: () => "metric",
+  useShareSystems: () => ["metric", "us"],
+  useSharePageStore: () => () => {},
+}));
+vi.mock("@/features/recipes/components/page/ingredients-options-menu", () => ({
+  IngredientOptionsButton: () => <button type="button">options</button>,
+  useAmountDisplayOption: () => ({ key: "amounts" }),
+}));
+vi.mock("@/features/recipes/components/read-only/amount-display-toggle", () => ({
+  default: () => <button type="button">amounts</button>,
+}));
+vi.mock("@/features/recipes/components/share/share-servings-control", () => ({
+  ShareServingsControl: () => <button type="button">servings</button>,
+}));
+vi.mock("@/features/recipes/components/share/share-system-switcher", () => ({
+  ShareSystemSwitcher: () => <button type="button">system</button>,
+}));
+vi.mock("@/features/recipes/components/share/share-recipe-ingredients", () => ({
+  ShareRecipeIngredients: () => null,
+}));
+vi.mock("@/features/recipes/components/share/share-recipe-steps", () => ({
+  ShareRecipeSteps: () => null,
+}));
+
+const controls = (kind: "phone" | "desktop") => {
+  render(<SharedRecipeSection kind={kind} name="ingredients" />);
+
+  return screen.getAllByRole("button").map((button) => button.textContent);
+};
+
+describe("a shared page's ingredient controls", () => {
+  it("are the app's phone controls on a phone, however wide", () => {
+    expect(controls("phone")).toEqual(["servings", "options"]);
+  });
+
+  it("are all there on a desktop, with the options button for a narrow card", () => {
+    expect(controls("desktop")).toEqual(["amounts", "servings", "system", "options"]);
+  });
+});

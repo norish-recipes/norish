@@ -17,6 +17,9 @@ const DECIMAL_NUMBER = "\\d+(?:[.,]\\d+)?";
 /** The Arabic comma, semicolon and question mark, which end a word as their Latin forms do. */
 const ARABIC_PUNCTUATION = "،؛؟";
 
+/** A Markdown link or recipe link (`[Name](id:…)`), as the renderers read one. */
+const MARKDOWN_LINK = /\[[^\]]{0,200}\]\((?:[^()\s]|\([^()\s]*\)){0,500}\)/g;
+
 const parseDecimal = (value: string): number => parseFloat(value.replace(",", "."));
 
 /**
@@ -41,7 +44,12 @@ const parseDecimal = (value: string): number => parseFloat(value.replace(",", ".
  */
 export function parseTimerDurations(text: string, keywords?: TimerKeywords): TimerMatch[] {
   const matches: TimerMatch[] = [];
-  const matchedRanges: Array<{ start: number; end: number }> = [];
+  // A link's label and target are never read for a time, nor reached across for a range.
+  const links = Array.from(text.matchAll(MARKDOWN_LINK), (link) => ({
+    start: link.index,
+    end: link.index + link[0].length,
+  }));
+  const matchedRanges: Array<{ start: number; end: number }> = [...links];
 
   // Build keyword groups with their multipliers
   const hourKeywords = keywords?.hours ?? ["hour", "hours", "hr", "hrs", "h"];
@@ -93,6 +101,11 @@ export function parseTimerDurations(text: string, keywords?: TimerKeywords): Tim
     const second = parseInt(secondPart, 10);
     const third = colonMatch[3] ? parseInt(colonMatch[3], 10) : 0;
     const colonEnd = colonMatch.index + colonMatch[0].length;
+
+    if (overlaps(colonMatch.index, colonEnd)) {
+      colonMatch = colonPattern.exec(text);
+      continue;
+    }
 
     // Look ahead for time unit keyword after the colon pattern
     const afterText = text.substring(colonEnd, colonEnd + 20);
@@ -150,11 +163,10 @@ export function parseTimerDurations(text: string, keywords?: TimerKeywords): Tim
     colonMatch = colonPattern.exec(text);
   }
 
-  // Pattern to match "number + unit" (e.g., "15 minuten", "20 minutes")
-  // Keywords should include all forms (singular, plural, abbreviations) directly
-  // The decimal separator may be "." or "," ("1,5 uur"); a comma followed by a space stays a list separator
+  // "20 minutes", "1,5 uur" (a comma and a space stay a list separator); a bold or italic marker
+  // ends the keyword ("**20 minutes**") or closes on the number alone ("**20** minutes").
   const TIME_PATTERN = new RegExp(
-    `(${DECIMAL_NUMBER})\\s*(${timeUnits})(?=$|\\s|[.,!?;:()\\[\\]{}\"'${ARABIC_PUNCTUATION}])`,
+    `(${DECIMAL_NUMBER})(\\*{1,3}|_{1,3}(?!\\w))?\\s*(${timeUnits})(?=$|\\s|[.,!?;:()\\[\\]{}\"'*_${ARABIC_PUNCTUATION}])`,
     "gi"
   );
 
@@ -162,27 +174,42 @@ export function parseTimerDurations(text: string, keywords?: TimerKeywords): Tim
 
   while (match !== null) {
     const primaryNumberRaw = match[1];
-    const unitRaw = match[2];
+    const marker = match[2] ?? "";
+    const unitRaw = match[3];
+    // A marker after the number needs its opening right before it; the time takes both. As the
+    // renderers read them, underscores mark emphasis only at a word's edge ("step_20_min" is text).
+    const openAt = match.index - marker.length;
+    const opened =
+      !marker ||
+      (text.slice(openAt, match.index) === marker &&
+        !(marker.startsWith("_") && /\w/.test(text.charAt(openAt - 1))));
 
-    if (!primaryNumberRaw || !unitRaw) {
+    if (!primaryNumberRaw || !unitRaw || !opened) {
       match = TIME_PATTERN.exec(text);
       continue;
     }
 
     const primaryNumber = parseDecimal(primaryNumberRaw);
     const unit = unitRaw.toLowerCase();
-    const matchStart = match.index;
+    const matchStart = openAt;
     const matchEnd = match.index + match[0].length;
 
     // Skip if this match overlaps with an already-matched colon pattern
     if (!overlaps(matchStart, matchEnd)) {
       // Look backwards from the match to find another number within ~2-3 words
-      const beforeText = text.substring(Math.max(0, matchStart - 30), matchStart);
+      const lookFrom = Math.max(
+        0,
+        matchStart - 30,
+        ...links.filter((link) => link.end <= matchStart).map((link) => link.end)
+      );
+      const beforeText = text.substring(lookFrom, matchStart);
 
-      // Pattern to find a number before this match (looks for last number in the preceding text)
-      // This handles: "12 tot 15", "12-15", "12 to 15", "12 or 15", etc.
-      // Exclude commas (Latin and Arabic) from range detection to avoid treating "10 mins, 5 hrs" as a range
-      const priorNumberPattern = new RegExp(`(${DECIMAL_NUMBER})\\s*[^\\s,،]*\\s*$`);
+      // A range's first number ("12 tot 15", "12-15"), never across a comma ("10 mins, 5 hrs") or
+      // a marker; before an emphasised number only a connector joins it ("5–_10_", not "2 **10**").
+      const connector = marker ? "+" : "*";
+      const priorNumberPattern = new RegExp(
+        `(${DECIMAL_NUMBER})\\s*[^\\s\\d,،*_]${connector}\\s*$`
+      );
       const priorMatch = beforeText.match(priorNumberPattern);
 
       let rangeStart: number | null = null;
@@ -206,8 +233,9 @@ export function parseTimerDurations(text: string, keywords?: TimerKeywords): Tim
       const duration = rangeStart !== null ? Math.max(rangeStart, primaryNumber) : primaryNumber;
       const durationSeconds = duration * multiplier;
 
-      // Construct the original text (include range if found)
-      const originalText = text.substring(fullMatchStart, matchEnd);
+      // Construct the original text (include range if found), without a number's own markers
+      const span = text.substring(fullMatchStart, matchEnd);
+      const originalText = marker ? span.replaceAll(marker, "") : span;
 
       matches.push({
         originalText: originalText.trim(),

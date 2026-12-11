@@ -11,7 +11,10 @@ describe("recipeTabs", () => {
     expect(recipeTabs([])).toEqual([
       { key: "ingredients", sections: ["ingredients"] },
       { key: "steps", sections: ["steps"] },
-      { key: "info", sections: ["notes", "nutrition", "provenance", "source", "cookbooks"] },
+      {
+        key: "info",
+        sections: ["notes", "nutrition", "provenance", "source", "cookbooks", "rating"],
+      },
     ]);
   });
 
@@ -22,6 +25,15 @@ describe("recipeTabs", () => {
       "provenance",
       "source",
       "cookbooks",
+      "rating",
+    ]);
+    expect(sections(["rating"])).not.toContain("rating");
+  });
+
+  it("draws Info for a rating alone", () => {
+    expect(keys([], { content: { ingredients: true, rating: true } })).toEqual([
+      "ingredients",
+      "info",
     ]);
   });
 
@@ -36,7 +48,8 @@ describe("recipeTabs", () => {
     ]);
   });
 
-  it("gives a Share Link no cookbooks", () => {
+  it("gives a Share Link no cookbooks and no rating", () => {
     expect(sections([], { shared: true })).not.toContain("cookbooks");
+    expect(sections([], { shared: true })).not.toContain("rating");
   });
 });

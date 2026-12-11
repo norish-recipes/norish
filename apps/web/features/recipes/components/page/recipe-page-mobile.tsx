@@ -26,10 +26,8 @@ import CookingMode from "./cooking-mode/cooking-mode";
 import PageRecipeHeader from "./page-recipe-header";
 import { RecipeSection, usePageRecipeTabs } from "./recipe-sections";
 
-/**
- * The phone's recipe page: a header on the page background, then its tabs; a section with nothing
- * to show draws no card.
- */
+/** The phone's recipe page: a header on the page background, then its tabs; a section with nothing
+ * to show draws no card. */
 export default function RecipePageMobile({
   libraryType,
   onPrint,

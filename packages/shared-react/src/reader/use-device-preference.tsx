@@ -92,10 +92,8 @@ function useDevicePreferencesWrite() {
   });
 }
 
-/**
- * One Device Preference for the platform's Device Kind and its setter, like `useState`. The read
- * selects that one choice; a change is optimistic and written through the Outbox while Offline.
- */
+/** One Device Preference for the platform's Device Kind and its setter, like `useState`. The read
+ * selects that one choice; a change is optimistic and written through the Outbox while Offline. */
 export function useDevicePreference<K extends keyof DevicePreferences>(
   key: K
 ): DevicePreferenceState<DevicePreferences[K]> {

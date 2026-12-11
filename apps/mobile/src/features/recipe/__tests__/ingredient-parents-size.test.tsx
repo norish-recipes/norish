@@ -58,8 +58,7 @@ vi.mock("@norish/shared-react/config", () => ({
 vi.mock("@norish/shared-react/reader", () => ({
   useRights: () => ({ of: () => ({ readOnly: false }) }),
 }));
-vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
-  nameAndNote: (await importOriginal<typeof import("@norish/shared-react/recipes")>()).nameAndNote,
+vi.mock("@norish/shared-react/recipes", () => ({
   formatServings: String,
   servingsDown: (n: number) => n - 1,
   servingsUp: (n: number) => n + 1,

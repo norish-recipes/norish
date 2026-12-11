@@ -478,30 +478,30 @@ async function amountFormatShown(page: Page): Promise<"fraction" | "decimal"> {
   return (await page.getByText("½", { exact: false }).count()) > 0 ? "fraction" : "decimal";
 }
 
-/** Whether the server's recipe skeleton drew the rating's placeholder for one kind. */
-async function ratingInSkeletonAsServed(browser: Browser, kind: DeviceKind, id: string) {
+/** Whether the server's recipe skeleton drew the favourite's placeholder for one kind. */
+async function favoriteInSkeletonAsServed(browser: Browser, kind: DeviceKind, id: string) {
   const { context, page } = await openStatic(browser, kind);
 
   try {
     await page.goto(`/recipes/${id}`);
     await expect(page.locator(".skeleton").first()).toBeAttached();
 
-    return (await page.locator('[data-skeleton-part="rating"]').count()) > 0;
+    return (await page.locator('[data-skeleton-part="favorite"]').count()) > 0;
   } finally {
     await context.close();
   }
 }
 
-test("a recipe skeleton leaves out the rating hidden on the phone, only on a phone", async ({
+test("a recipe skeleton leaves out the favourite hidden on the phone, only on a phone", async ({
   browser,
 }) => {
   const id = await ensureRecipe();
 
-  await seed("phone", { hiddenItems: ["rating"] });
+  await seed("phone", { hiddenItems: ["favorites"] });
 
-  expect(await ratingInSkeletonAsServed(browser, "phone", id)).toBe(false);
+  expect(await favoriteInSkeletonAsServed(browser, "phone", id)).toBe(false);
   // Nothing hidden: the placeholder.
-  expect(await ratingInSkeletonAsServed(browser, "desktop", id)).toBe(true);
+  expect(await favoriteInSkeletonAsServed(browser, "desktop", id)).toBe(true);
 });
 
 test("a full load of a recipe page carries the recipe in the server's markup", async ({

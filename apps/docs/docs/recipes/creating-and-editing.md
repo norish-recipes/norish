@@ -14,9 +14,13 @@ Add photos to the recipe or to a step.
 
 On desktop, ingredients sit beside the steps and stay in view as you scroll. The photo and a **Steps** / **Info** switch sit on the right.
 
+![The recipe page on desktop, with ingredients beside the photo and steps](/img/screenshots/recipe-page-desktop.png)
+
 On a phone, use the **Ingredients**, **Steps** and **Info** tabs on the web or in the iPhone app.
 
-**Info** holds notes, nutrition, provenance, source and cookbooks when available. A tab with nothing to show is left out. Under the title, your stars appear beside the average rating and count. Tap a star to rate the recipe.
+![The recipe page on iPhone, with the Ingredients, Steps and Info tabs](/img/screenshots/mobile-recipe-tabs.png)
+
+**Info** holds your rating, notes, nutrition, provenance, source and cookbooks when available. A tab with nothing to show is left out. In Info, your stars appear beside the average rating and count. Tap a star to rate the recipe.
 
 ## Search the Library
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Options = { unstable_headerRightItems?: () => unknown[] };
@@ -11,7 +11,6 @@ const held = vi.hoisted(() => ({
   recipe: null as { id: string } | null,
   options: [] as Options[],
   canUse: true,
-  showRatings: true,
 }));
 
 vi.mock("@/components/side-bar-items", () => ({
@@ -37,7 +36,7 @@ vi.mock("@/lib/tab-bar-placement", () => ({ tabListBottomInset: () => 0 }));
 vi.mock("expo-router/react-navigation", () => ({ useHeaderHeight: () => 0 }));
 vi.mock("@norish/shared-react/reader", () => ({
   useDevicePreference: (key: string) => [key === "hiddenItems" ? [] : "theme"],
-  useHiddenItemVisibility: () => ({ showFavorites: true, showRatings: held.showRatings }),
+  useHiddenItemVisibility: () => ({ showFavorites: true }),
   useRights: () => ({ of: () => ({ canUse: held.canUse, sharedFrom: null }) }),
 }));
 vi.mock("@norish/shared-react/recipes", () => ({
@@ -52,17 +51,14 @@ vi.mock("../hooks/use-recipe-menu", () => ({ useRecipeHeaderItems: () => ["favou
 vi.mock("../components/recipe-not-found", () => ({ RecipeNotFound: () => null }));
 vi.mock("../components/ingredient-icon-prefetch", () => ({ PrefetchIngredientIcons: () => null }));
 vi.mock("../components/recipe-tabs", () => ({ RecipeTabs: () => null }));
-vi.mock("../components/rating-row", () => ({ RatingRow: () => <p data-testid="rating" /> }));
-vi.mock("../components/recipe-header", () => ({
-  RecipeHeader: ({ rating }: { rating?: ReactNode }) => rating,
-}));
+vi.mock("../components/recipe-header", () => ({ RecipeHeader: () => null }));
 vi.mock("../components/recipe-hero", () => ({ HERO_HEIGHT: 0, RecipeHero: () => null }));
 vi.mock("../components/tint", () => ({
   TintContext: ({ children }: { children?: ReactNode }) => children,
 }));
 vi.mock("../utils/dish-tint", () => ({ dishTint: () => null }));
 
-const { RecipePage, RecipeScreen } = await import("../screens/recipe-screen");
+const { RecipeScreen } = await import("../screens/recipe-screen");
 
 const rightItems = () =>
   held.options
@@ -74,7 +70,6 @@ describe("RecipeScreen's header", () => {
   beforeEach(() => {
     held.options = [];
     held.canUse = true;
-    held.showRatings = true;
   });
 
   it("offers the recipe's actions on a shown recipe", () => {
@@ -93,26 +88,5 @@ describe("RecipeScreen's header", () => {
     held.recipe = null;
     page.rerender(<RecipeScreen />);
     expect(rightItems()).toEqual([]);
-  });
-});
-
-describe("RecipePage's rating row", () => {
-  const rating = () => screen.queryByTestId("rating");
-
-  it("sits under the title, unless hidden, shared or not the reader's to use", () => {
-    const page = render(<RecipePage />);
-    expect(rating()).not.toBeNull();
-
-    page.rerender(<RecipePage shared />);
-    expect(rating()).toBeNull();
-
-    held.showRatings = false;
-    page.rerender(<RecipePage />);
-    expect(rating()).toBeNull();
-
-    held.showRatings = true;
-    held.canUse = false;
-    page.rerender(<RecipePage />);
-    expect(rating()).toBeNull();
   });
 });

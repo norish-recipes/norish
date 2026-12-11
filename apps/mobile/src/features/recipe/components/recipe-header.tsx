@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import React from "react";
 import { Text, View } from "react-native";
 import { AnimatedNumber } from "@/components/animated-number";
@@ -101,8 +100,8 @@ function TimeBar({ parts }: { parts: TimePart[] }) {
   );
 }
 
-/** The title block: flag and name, the `rating` row, description, glance bar, time bar and tags. */
-export function RecipeHeader({ recipe, rating }: { recipe: FullRecipeDTO; rating?: ReactNode }) {
+/** The title block: flag and name, description, glance bar, time bar and tags. */
+export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
   const categoryLabel = useCategoryLabel();
   const servings = usePageServings();
   const { allergies } = useActiveAllergies();
@@ -157,7 +156,6 @@ export function RecipeHeader({ recipe, rating }: { recipe: FullRecipeDTO; rating
         {flag ? `${flag} ` : null}
         {recipe.name}
       </Text>
-      {rating}
       {recipe.description ? (
         <ClampedText
           centred

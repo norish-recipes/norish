@@ -54,18 +54,14 @@ import { TintContext } from "../components/tint";
 import { dishTint } from "../utils/dish-tint";
 
 // The column clears the header above, and the bar with its progress row below. A short window
-// gives the step that room instead, so its fades stay clear of the text.
+// gives the step that room instead.
 const TALL = {
   top: 140,
   bottom: BAR_BOTTOM + BAR_HEIGHT + 108,
-  fadeTop: { height: 170, solidFraction: 0.7 },
-  fadeBottom: { height: 250, solidFraction: 0.52 },
 };
 const SHORT = {
   top: 76,
   bottom: BAR_BOTTOM + BAR_HEIGHT + 50,
-  fadeTop: { height: 110, solidFraction: 0.7 },
-  fadeBottom: { height: 170, solidFraction: 0.75 },
 };
 
 /** The Steps ↔ Ingredients switch: a view slides in from `side` on the pager's spring. */
@@ -234,8 +230,9 @@ function CookMode() {
               )}
             </View>
           </GestureDetector>
-          <FadeEdge color={page} edge="top" {...room.fadeTop} />
-          <FadeEdge color={page} edge="bottom" {...room.fadeBottom} />
+          {/* The fades end where the step column starts, so a step drawn whole is never washed out. */}
+          <FadeEdge color={page} edge="top" height={room.top} solidFraction={0.85} />
+          <FadeEdge color={page} edge="bottom" height={room.bottom} solidFraction={0.68} />
           <View className="absolute top-0 right-0 left-0">
             <CookHeader onClose={barItems ? undefined : () => router.back()} />
           </View>

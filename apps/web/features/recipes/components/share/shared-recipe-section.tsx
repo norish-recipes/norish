@@ -6,10 +6,9 @@ import { IngredientsCard, StepsCard } from "@/features/recipes/components/read-o
 import SourceCard from "@/features/recipes/components/read-only/source-card";
 import { useSharedRecipe } from "@/features/recipes/lib/share-page-store";
 
-import type { RecipeSection as RecipeSectionName, RecipeTab } from "@norish/shared-react/reader";
+import type { RecipeSection as RecipeSectionName, RecipeTab } from "@norish/shared-react/recipes";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
-import { useRecipeTabs } from "@norish/shared-react/reader";
-import { nutritionValues, recipeSectionContent } from "@norish/shared-react/recipes";
+import { nutritionValues, recipeSectionContent, useRecipeTabs } from "@norish/shared-react/recipes";
 
 import { ShareRecipeControls } from "./share-recipe-controls";
 import { ShareRecipeIngredients } from "./share-recipe-ingredients";
@@ -18,6 +17,7 @@ import { ShareRecipeSteps } from "./share-recipe-steps";
 /** The tabs of a shared recipe. A link carries no cookbooks or provenance. */
 export function useSharedRecipeTabs(): RecipeTab[] {
   const recipe = useSharedRecipe();
+
   return useRecipeTabs({
     shared: true,
     content: { ...recipeSectionContent(recipe), nutrition: nutritionValues(recipe, 1).hasData },
@@ -40,6 +40,7 @@ export function SharedRecipeSection({ name, kind }: { name: RecipeSectionName; k
       return <SharedSourceCard />;
     case "cookbooks":
     case "provenance":
+    case "rating":
       return null;
   }
 }
@@ -50,7 +51,7 @@ function SharedIngredientsCard({ kind }: { kind: DeviceKind }) {
   if (recipe.recipeIngredients.length === 0) return null;
 
   return (
-    <IngredientsCard controls={<ShareRecipeControls />} kind={kind}>
+    <IngredientsCard controls={<ShareRecipeControls kind={kind} />} kind={kind}>
       <ShareRecipeIngredients />
     </IngredientsCard>
   );

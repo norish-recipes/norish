@@ -44,8 +44,6 @@ type RecipeHeaderProps = {
   kind: DeviceKind;
   /** Beside the title on the desktop. */
   actions?: ReactNode;
-  /** The reader's rating row, under the title. */
-  rating?: ReactNode;
   allergies?: string[];
   allergySet?: ReadonlySet<string>;
   /** False when the reader hid Nutrition Information, so the bar does not restate it. */
@@ -163,7 +161,6 @@ export default function RecipeHeader({
   recipe,
   kind,
   actions,
-  rating,
   allergies = [],
   allergySet = NO_ALLERGIES,
   showCalories = true,
@@ -219,8 +216,6 @@ export default function RecipeHeader({
         </h1>
         {actions && <div className="shrink-0">{actions}</div>}
       </div>
-
-      {rating}
 
       {recipe.description && <RecipeDescription desktop={desktop} text={recipe.description} />}
 

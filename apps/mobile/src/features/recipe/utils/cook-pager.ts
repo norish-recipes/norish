@@ -37,6 +37,17 @@ export function clampToReach(position: number, reach: StepReach) {
   return clamp(position, reach.first, reach.last);
 }
 
+/** The share of its peek slots the current step leaves them: all while it fits between them,
+ * less as it grows, none once it scrolls; null until both heights are laid out. */
+export function stepRoom(column: number, stepHeight: number, top = PEEK_SLOT, bottom = top) {
+  "worklet";
+
+  if (!column || !stepHeight) return null;
+  if (!top && !bottom) return 0;
+
+  return clamp((column - stepHeight) / (top + bottom), 0, 1);
+}
+
 /** Whether a touch at `y` lands on the current step rather than a peek slot. */
 export function onStep(y: number, column: number, top = PEEK_SLOT, bottom = top) {
   "worklet";
@@ -51,15 +62,16 @@ export function slotPose(
   column: number,
   peekHeight: number,
   top = PEEK_SLOT,
-  bottom = top
+  bottom = top,
+  room = 1
 ): SlotPose {
   "worklet";
 
   const away = clamp(Math.abs(offset), 0, 1);
   const beyond = clamp(Math.abs(offset) - 1, 0, 1);
-  // A resting peek's inner edge sits on its slot's inner edge.
+  // A resting peek's inner edge sits on the current step's edge; it fades as its slot narrows.
   const slot = offset < 0 ? top : bottom;
-  const peekCentre = column / 2 - slot + (PEEK_SCALE * peekHeight) / 2;
+  const peekCentre = column / 2 - slot * room + (PEEK_SCALE * peekHeight) / 2;
 
   return {
     y: Math.sign(offset) * (away * peekCentre + beyond * slot),
@@ -67,7 +79,8 @@ export function slotPose(
     // Eased out, so mid-page the full step is as visible as a linear fade over the whole page.
     fullOpacity: 1 - clamp(away / HANDOVER, 0, 1) ** 2,
     // No slot, no peek.
-    peekOpacity: slot && PEEK_OPACITY * (clamp((away - HANDOVER) / (1 - HANDOVER), 0, 1) - beyond),
+    peekOpacity:
+      slot && PEEK_OPACITY * room * (clamp((away - HANDOVER) / (1 - HANDOVER), 0, 1) - beyond),
   };
 }
 

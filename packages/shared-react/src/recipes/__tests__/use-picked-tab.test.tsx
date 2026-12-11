@@ -22,4 +22,23 @@ describe("usePickedTab", () => {
     rerender([]);
     expect(result.current[0]).toBeUndefined();
   });
+
+  it("stays on the tab it opened on when one appears before it", () => {
+    const steps = all.filter((tab) => tab.key === "steps");
+    const { result, rerender } = renderHook((tabs) => usePickedTab(tabs), { initialProps: steps });
+
+    rerender(all);
+    expect(result.current[0]).toBe("steps");
+  });
+
+  it("stays on the fallback when the tab it had comes back", () => {
+    const { result, rerender } = renderHook((tabs) => usePickedTab(tabs), { initialProps: all });
+
+    act(() => result.current[1]("steps"));
+    rerender(all.filter((tab) => tab.key !== "steps"));
+    expect(result.current[0]).toBe("ingredients");
+
+    rerender(all);
+    expect(result.current[0]).toBe("ingredients");
+  });
 });

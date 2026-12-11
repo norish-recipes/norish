@@ -3,7 +3,7 @@
 import type { WorkedOutNutrition } from "@norish/shared/lib/recipe-nutrition";
 import { hasSubstantiveProvenance } from "@norish/shared/lib/recipe-enrichment";
 
-import type { RecipeSection } from "../reader/recipe-tabs";
+import type { RecipeSection } from "./recipe-tabs";
 import type { NutritionFigures } from "./section-display";
 import { useDevicePreference, useRights } from "../reader";
 import { nutritionValues } from "./section-display";
@@ -73,5 +73,6 @@ export function usePageSectionContent(): Record<RecipeSection, boolean> {
     nutrition: hasNutrition(recipe, workedOut, enrichment.isBusy("nutrition-estimation")),
     provenance: hasProvenance(recipe, enrichment.isBusy("recipe-provenance")),
     cookbooks: canUse && cookbooks.length > 0,
+    rating: canUse,
   };
 }

@@ -4,18 +4,11 @@ import { EllipsisHorizontalIcon } from "@heroicons/react/24/outline";
 import { Skeleton } from "@heroui/react";
 
 import type { RecipeSkeletonParts } from "./recipe-skeleton-parts";
-import { CookButtonPlaceholder, RatingRowSkeleton, SkeletonSection } from "./recipe-skeleton-parts";
+import { CookButtonPlaceholder, SkeletonSection } from "./recipe-skeleton-parts";
 
-/**
- * The desktop page while it loads;
- * {@link RecipeSkeleton} decides the parts.
- */
-export default function RecipeSkeletonDesktop({
-  tabs,
-  showFavorites,
-  showRating,
-  inApp,
-}: RecipeSkeletonParts) {
+/** The desktop page while it loads;
+ * {@link RecipeSkeleton} decides the parts. */
+export default function RecipeSkeletonDesktop({ tabs, showFavorites, inApp }: RecipeSkeletonParts) {
   return (
     <div className={`hidden flex-col space-y-6 px-6 pb-10 md:flex ${inApp ? "" : "pt-6"}`}>
       {inApp && (
@@ -36,7 +29,6 @@ export default function RecipeSkeletonDesktop({
                 </span>
               )}
             </div>
-            {showRating && <RatingRowSkeleton kind="desktop" />}
             {inApp && <CookButtonPlaceholder />}
           </div>
         }
@@ -44,7 +36,10 @@ export default function RecipeSkeletonDesktop({
           <div className="relative">
             <Skeleton className="h-[clamp(360px,42vw,520px)] w-full rounded-2xl" />
             {showFavorites && (
-              <span className="bg-surface text-muted absolute end-4 top-4 flex size-10 items-center justify-center rounded-full shadow-md">
+              <span
+                className="bg-surface text-muted absolute end-4 top-4 flex size-10 items-center justify-center rounded-full shadow-md"
+                data-skeleton-part="favorite"
+              >
                 <HeartIcon className="size-5" />
               </span>
             )}

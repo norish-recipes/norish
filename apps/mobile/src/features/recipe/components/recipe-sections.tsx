@@ -1,12 +1,13 @@
 import React from "react";
 
-import type { RecipeSection as RecipeSectionName } from "@norish/shared-react/reader";
+import type { RecipeSection as RecipeSectionName } from "@norish/shared-react/recipes";
 
 import { CookbooksSection } from "./cookbooks-section";
 import { IngredientsSection } from "./ingredients-section";
 import { NotesSection } from "./notes-section";
 import { NutritionSection } from "./nutrition-section";
 import { ProvenanceSection } from "./provenance-section";
+import { RatingSection } from "./rating-section";
 import { SourceSection } from "./source-section";
 import { StepsSection } from "./steps-section";
 
@@ -28,5 +29,7 @@ export function RecipeSection({ name }: { name: RecipeSectionName }) {
       return <ProvenanceSection />;
     case "source":
       return <SourceSection />;
+    case "rating":
+      return <RatingSection />;
   }
 }

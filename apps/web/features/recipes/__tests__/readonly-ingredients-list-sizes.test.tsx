@@ -3,6 +3,8 @@ import { ReadonlyIngredientsList } from "@/features/recipes/components/read-only
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import "@testing-library/jest-dom";
+
 import { spellingRules } from "@norish/shared/lib/spelling-keys";
 
 const loaded = vi.hoisted(() => ({ rules: null as unknown }));
@@ -121,8 +123,8 @@ describe("ReadonlyIngredientsList sizes", () => {
   });
 });
 
-describe("ReadonlyIngredientsList notes", () => {
-  it("puts a closing parenthetical on its own line under the name, the stored text unchanged", () => {
+describe("ReadonlyIngredientsList rows", () => {
+  it("reads amount, unit and the whole name as one line", () => {
     loaded.rules = spellingRules(null);
     render(
       <ReadonlyIngredientsList
@@ -131,37 +133,7 @@ describe("ReadonlyIngredientsList notes", () => {
       />
     );
 
-    expect(screen.getByText("chicken thighs")).toBeTruthy();
-    expect(screen.getByTestId("ingredient-note")).toHaveTextContent("or breast cutlets");
-    expect(screen.getByRole("listitem").textContent).toBe("1lbchicken thighsor breast cutlets");
-  });
-});
-
-describe("ReadonlyIngredientsList columns", () => {
-  it("gives every row an amount and a unit cell on one shared grid, empty or not", () => {
-    loaded.rules = spellingRules(null);
-    render(
-      <ReadonlyIngredientsList
-        ingredients={[
-          line("flour", 300, "g"),
-          { ...line("eggs", 2), order: 1 },
-          { ...line("salt", null), order: 2 },
-        ]}
-        systemUsed="metric"
-      />
-    );
-
-    const rows = screen.getAllByRole("listitem");
-    const cell = (row: HTMLElement, slot: string) =>
-      row.querySelector(`[data-slot="ingredient-${slot}"]`)?.textContent;
-
-    expect(rows.map((row) => [cell(row, "amount"), cell(row, "unit")])).toEqual([
-      // A rolling figure carries its value once more for screen readers.
-      [expect.stringContaining("300"), "g"],
-      ["2", ""],
-      ["", ""],
-    ]);
-    expect(screen.getByRole("list")).toHaveClass("grid");
-    for (const row of rows) expect(row).toHaveClass("grid-cols-subgrid");
+    expect(screen.getByText("chicken thighs (or breast cutlets)")).toBeTruthy();
+    expect(screen.getByRole("listitem").textContent).toBe("1lbchicken thighs (or breast cutlets)");
   });
 });

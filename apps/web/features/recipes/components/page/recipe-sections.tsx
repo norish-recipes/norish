@@ -2,17 +2,20 @@
 
 import AmountDisplayToggle from "@/features/recipes/components/read-only/amount-display-toggle";
 import {
+  IngredientControls,
   IngredientsCard,
   StepsCard,
-  WHEN_NARROW,
-  WHEN_WIDE,
 } from "@/features/recipes/components/read-only/section-frame";
 import SourceCard from "@/features/recipes/components/read-only/source-card";
 
-import type { RecipeSection as RecipeSectionName, RecipeTab } from "@norish/shared-react/reader";
+import type { RecipeSection as RecipeSectionName, RecipeTab } from "@norish/shared-react/recipes";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
-import { useRecipeTabs, useRights } from "@norish/shared-react/reader";
-import { useLoadedPageRecipe, usePageSectionContent } from "@norish/shared-react/recipes";
+import { useRights } from "@norish/shared-react/reader";
+import {
+  useLoadedPageRecipe,
+  usePageSectionContent,
+  useRecipeTabs,
+} from "@norish/shared-react/recipes";
 
 import AddToGroceries from "./add-to-groceries-button";
 import CookbooksCard from "./cookbooks-card";
@@ -21,6 +24,7 @@ import IngredientsOptionsMenu from "./ingredients-options-menu";
 import NotesCard from "./notes-card";
 import NutritionCard from "./nutrition-card";
 import ProvenanceCard from "./provenance-card";
+import RatingCard from "./rating-card";
 import ServingsControl from "./servings-control";
 import StepsList from "./steps-list";
 import SystemConvertMenu from "./system-convert-menu";
@@ -48,12 +52,13 @@ export function RecipeSection({ name, kind }: { name: RecipeSectionName; kind: D
       return <ProvenanceCard />;
     case "source":
       return <PageSourceCard />;
+    case "rating":
+      return <PageRatingCard />;
   }
 }
 
 function PageIngredientsCard({ kind }: { kind: DeviceKind }) {
   const recipe = useLoadedPageRecipe();
-  const desktop = kind === "desktop";
 
   if (recipe.recipeIngredients.length === 0) return null;
 
@@ -61,27 +66,13 @@ function PageIngredientsCard({ kind }: { kind: DeviceKind }) {
     <IngredientsCard
       // The stepper scales what is under it and the options act on it, so both sit on the list.
       controls={
-        desktop ? (
-          <>
-            <span className={WHEN_WIDE}>
-              <AmountDisplayToggle />
-            </span>
-            {recipe.servings > 0 && <ServingsControl />}
-            {recipe.systemUsed && (
-              <span className={WHEN_WIDE}>
-                <SystemConvertMenu />
-              </span>
-            )}
-            <span className={WHEN_NARROW}>
-              <IngredientsOptionsMenu />
-            </span>
-          </>
-        ) : (
-          <>
-            {recipe.servings ? <ServingsControl /> : null}
-            <IngredientsOptionsMenu />
-          </>
-        )
+        <IngredientControls
+          amounts={<AmountDisplayToggle />}
+          kind={kind}
+          options={<IngredientsOptionsMenu />}
+          servings={recipe.servings > 0 ? <ServingsControl /> : null}
+          system={recipe.systemUsed ? <SystemConvertMenu /> : null}
+        />
       }
       footer={<AddToGroceries recipeId={recipe.id} />}
       kind={kind}
@@ -107,6 +98,12 @@ function PageCookbooksCard() {
   const { canUse } = useRights().of(useLoadedPageRecipe());
 
   return canUse ? <CookbooksCard /> : null;
+}
+
+function PageRatingCard() {
+  const { canUse } = useRights().of(useLoadedPageRecipe());
+
+  return canUse ? <RatingCard /> : null;
 }
 
 function PageSourceCard() {
