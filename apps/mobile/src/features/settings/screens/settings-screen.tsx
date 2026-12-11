@@ -6,9 +6,10 @@ import { useMobileLocaleSettings } from "@/lib/i18n/mobile-i18n-context";
 import { useText } from "@/lib/i18n/use-text";
 import { hostOf } from "@/lib/network/host-of";
 import { ServerAddressContext } from "@/lib/network/server-address";
+import { useWindowLayout } from "@/lib/window-layout";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
-import { useRouter } from "expo-router";
+import { Redirect, usePathname, useRouter } from "expo-router";
 
 import { useServerVersionQuery } from "@norish/shared-react/config";
 import { useAllergiesQuery, useHousehold, useReader } from "@norish/shared-react/reader";
@@ -31,9 +32,12 @@ type SettingsPath =
 
 const SUPPORT_URL = "https://github.com/norish-recipes/norish/issues";
 
-/** Settings, pushed from the avatar menu: the account's rows, Connections, the App and Sign out. */
-export function SettingsScreen() {
+/** Settings, pushed from the avatar menu: the account's rows, Connections, the App and Sign out. As the
+ * unfolded list's `pane`, a row swaps the page beside it instead of pushing one. */
+export function SettingsScreen({ pane = false }: { pane?: boolean }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const { unfolded } = useWindowLayout();
   const { user } = useReader();
   const { allergies } = useAllergiesQuery();
   const { household } = useHousehold();
@@ -42,7 +46,10 @@ export function SettingsScreen() {
   const { locale, options } = useMobileLocaleSettings();
   const signOut = useConfirmedSignOut();
   const text = useText();
-  const open = (path: SettingsPath) => () => router.push(`/settings/${path}`);
+  const open = (path: SettingsPath) => () => {
+    if (!pane) router.push(`/settings/${path}`);
+    else if (pathname !== `/settings/${path}`) router.replace(`/settings/${path}`);
+  };
   // The release's own label; iOS gets only its numeric part as the bundle version.
   const version = versionLine(
     Constants.expoConfig?.version ?? null,
@@ -50,8 +57,15 @@ export function SettingsScreen() {
     serverVersion ? text("settings.mobile.versionServer", { server: serverVersion }) : null
   );
 
+  // Unfolded, the list is the stack's left pane, and the right one opens on Profile.
+  if (unfolded && !pane) return <Redirect href="/settings/profile" />;
+
   return (
-    <SettingsPage testID="settings-root-screen" title={text("navbar.userMenu.settings.title")}>
+    <SettingsPage
+      pane={pane}
+      testID="settings-root-screen"
+      title={text("navbar.userMenu.settings.title")}
+    >
       <SettingsGroup className="pt-1">
         <ProfileCard
           email={user?.email ?? ""}

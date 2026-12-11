@@ -6,6 +6,7 @@ import { ModalHeader } from "@/components/modal-header";
 import { OfflineCapsule } from "@/components/offline-capsule";
 import { PageControls } from "@/components/page-controls";
 import { Segmented } from "@/components/segmented";
+import { useSettingsBack } from "@/hooks/use-settings-back";
 import { useText } from "@/lib/i18n/use-text";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
@@ -57,6 +58,7 @@ const LISTS: Record<ContentList, ListScreen> = {
 /** Content: Tags, Cuisines, Categories and Ingredients as segmented tabs on one screen; the plus adds to the one shown. */
 export function ContentScreen() {
   const text = useText();
+  const back = useSettingsBack();
   const router = useRouter();
   const { isOffline } = useConnectivity();
   const { list: asked } = useLocalSearchParams<{ list?: string }>();
@@ -89,6 +91,7 @@ export function ContentScreen() {
           },
         ]}
         title={text("settings.tabs.content")}
+        onClose={back}
       />
       <View className="bg-background flex-1" testID="settings-content-screen">
         <OfflineCapsule />
