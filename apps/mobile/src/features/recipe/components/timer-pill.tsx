@@ -1,11 +1,11 @@
 import React, { useEffect, useEffectEvent, useState } from "react";
-import { Pressable, useWindowDimensions } from "react-native";
+import { Pressable } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 import { TimerGlance, useTimersLabel } from "@/components/timer-glance";
 import { lightImpact } from "@/lib/haptics";
 import { useFadeTo } from "@/lib/motion/fade-to";
 import { NATIVE_SPRING } from "@/lib/motion/native-spring";
-import { useWindowInsets } from "@/lib/window-layout";
+import { useWindowInsets, useWindowSize } from "@/lib/window-layout";
 import { Host, HStack, Rectangle, RNHostView } from "@expo/ui/swift-ui";
 import {
   Animation,
@@ -64,7 +64,7 @@ export function TimerPill({
   const label = useTimersLabel(timers);
   // Under Reduce Motion the glass steps back once the rows have faded, with nothing to wait out.
   const { large, drawn } = useMorphFrame(open, reduceMotion ? MORPH.hide : undefined);
-  const { height: screenHeight } = useWindowDimensions();
+  const { height: screenHeight } = useWindowSize();
   const { top } = useWindowInsets();
   const [pillWidth, setPillWidth] = useState(0);
   const [listHeight, setListHeight] = useState(0);

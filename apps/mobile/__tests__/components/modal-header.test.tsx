@@ -24,6 +24,7 @@ type Options = {
   unstable_headerRightItems: () => Item[];
 };
 
+vi.mock("@/lib/window-layout", () => ({ useWindowSize: () => ({ width: 402, height: 874 }) }));
 vi.mock("@/components/side-bar-items", () => ({
   PageActionBarItem: () => null,
   useTimerBarItems: () => [],
@@ -41,7 +42,6 @@ vi.mock("expo-router", () => ({
 vi.mock("react-native", () => ({
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
-  useWindowDimensions: () => ({ width: 402, height: 874 }),
 }));
 vi.mock("heroui-native", () => ({
   useThemeColor: (names: string[]) =>

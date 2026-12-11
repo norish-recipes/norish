@@ -28,6 +28,7 @@ const held = vi.hoisted(() => ({
   unitsLoaded: true,
 }));
 
+vi.mock("@/lib/window-layout", () => ({ useWindowSize: () => ({ width: 402, height: 874 }) }));
 vi.mock("@/components/side-bar-items", () => ({
   PageActionBarItem: () => null,
   useTimerBarItems: () => [],

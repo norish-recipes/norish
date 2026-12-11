@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   pantrySelected: 0,
 }));
 
+vi.mock("@/lib/window-layout", () => ({ useWindowSize: () => ({ width: 402, height: 874 }) }));
 vi.mock("@/components/side-bar-items", () => ({
   PageActionBarItem: () => null,
   useTimerBarItems: () => [],
@@ -21,7 +22,6 @@ vi.mock("@/components/side-bar-items", () => ({
 vi.mock("react-native", () => ({
   Text: () => null,
   View: () => null,
-  useWindowDimensions: () => ({ width: 402, height: 874 }),
 }));
 vi.mock("react-intl", () => ({
   useIntl: () => ({ formatMessage: ({ id }: { id: string }) => id, locale: "en" }),

@@ -6,9 +6,9 @@ import type {
   ScrollViewProps,
 } from "react-native";
 import React, { useEffect, useState } from "react";
-import { FlatList, Keyboard, Platform, ScrollView, useWindowDimensions, View } from "react-native";
+import { FlatList, Keyboard, Platform, ScrollView, View } from "react-native";
 import { useMarkSheetOpen } from "@/lib/tab-bar-visibility";
-import { useWindowInsets, useWindowLayout } from "@/lib/window-layout";
+import { useWindowInsets, useWindowLayout, useWindowSize } from "@/lib/window-layout";
 
 import type { SheetActions } from "./modal-header";
 import { ModalHeader } from "./modal-header";
@@ -173,7 +173,7 @@ export function useFullSheetTop() {
 /** The most the content can take: down to the keyboard or the screen's bottom. UIKit lifts a sheet
  * that then fits onto the keyboard, so nothing laid out feeds back into it. */
 function useSheetRoom() {
-  const { height } = useWindowDimensions();
+  const { height } = useWindowSize();
   const top = useFullSheetTop();
   const [keyboardTop, setKeyboardTop] = useState<number | null>(null);
 

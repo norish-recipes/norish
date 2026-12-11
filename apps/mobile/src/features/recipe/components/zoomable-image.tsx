@@ -1,5 +1,4 @@
 import React from "react";
-import { useWindowDimensions } from "react-native";
 import {
   GestureDetector,
   usePanGesture,
@@ -15,6 +14,7 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 import { ServerImage } from "@/components/server-image";
 import { settleTo } from "@/lib/motion/settle-to";
+import { useWindowSize } from "@/lib/window-layout";
 
 import { clampOffset } from "../utils/zoom-offset";
 
@@ -34,7 +34,7 @@ export function ZoomableImage({
   zoomed: boolean;
   onZoomed: (zoomed: boolean) => void;
 }) {
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useWindowSize();
   const reduceMotion = useReducedMotion();
   const scale = useSharedValue(1);
   const startScale = useSharedValue(1);

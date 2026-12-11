@@ -1,9 +1,10 @@
 import React from "react";
-import { ScrollView, useWindowDimensions, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Card } from "@/components/card";
 import { Sheet, SheetScrollGuard } from "@/components/sheet";
 import { openAfterSheet, useSheetPresenting } from "@/lib/after-sheet";
 import { cookModeRoute } from "@/lib/tab-routes";
+import { useWindowSize } from "@/lib/window-layout";
 import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
@@ -16,7 +17,7 @@ const MAX_HEIGHT_SHARE = 0.62;
 export function TimersSheetScreen() {
   const intl = useIntl();
   const router = useRouter();
-  const { height } = useWindowDimensions();
+  const { height } = useWindowSize();
 
   const sheet = useSheetPresenting();
 

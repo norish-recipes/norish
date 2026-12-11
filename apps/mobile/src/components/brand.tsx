@@ -1,11 +1,12 @@
 import type { ComponentProps } from "react";
 import React from "react";
-import { Text, useWindowDimensions, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
 import LogoCream from "@/assets/brand/logo-cream.svg";
 import Logo from "@/assets/brand/logo.svg";
 import { useResolvedColorScheme } from "@/hooks/use-resolved-color-scheme";
 import { SPRING_FADE_IN, SPRING_FADE_OUT } from "@/lib/motion/layout";
+import { useWindowSize } from "@/lib/window-layout";
 import { useIntl } from "react-intl";
 
 // The native splash draws the logo at this width too (app.json's imageWidth); the viewBox is 2370 x 639.
@@ -20,7 +21,7 @@ const COMPACT_LOGO_WIDTH = 144;
 
 /** The splash brand's top in window points: the native splash centres the group on the window. */
 export function useSplashBrandTop() {
-  return (useWindowDimensions().height - BRAND_HEIGHT) / 2;
+  return (useWindowSize().height - BRAND_HEIGHT) / 2;
 }
 
 interface BrandProps {

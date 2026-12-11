@@ -2,7 +2,7 @@ import type { ComponentProps, ComponentRef, ReactNode, Ref } from "react";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import type { SharedValue } from "react-native-reanimated";
 import React, { useEffect, useImperativeHandle, useRef, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { View } from "react-native";
 import { GestureDetector, useManualGesture } from "react-native-gesture-handler";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, {
@@ -159,8 +159,7 @@ export function SwipeActions({
   const reduceMotion = useReducedMotion();
   const [leftKey, setLeftKey] = useState<string | null>(null);
   const leaving = leftKey === itemKey;
-  const screenWidth = useWindowDimensions().width;
-  const { unfolded } = useWindowLayout();
+  const { width: screenWidth, unfolded } = useWindowLayout();
   // The card's travel when it has left the screen, the Delete circle after it.
   const slideBy = screenWidth + FULL_SWIPE_OVERSHOOT;
   const slide = useSharedValue(0);

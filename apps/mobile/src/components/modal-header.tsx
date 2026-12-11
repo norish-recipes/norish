@@ -1,9 +1,10 @@
 import type { HeaderItem } from "@/lib/header-item";
 import React, { useEffect, useRef } from "react";
-import { Text, useWindowDimensions, View } from "react-native";
+import { Text, View } from "react-native";
 import { ScreenHeader } from "@/components/screen-header";
 import { closeSheet } from "@/lib/after-sheet";
 import { HEADER_SUBTITLE_SIZE, HEADER_TITLE_STYLE, headerTitleWidth } from "@/lib/header-title";
+import { useWindowSize } from "@/lib/window-layout";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
@@ -68,7 +69,7 @@ export function ModalHeader({
   secondary?: HeaderAction[];
 }) {
   const intl = useIntl();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth } = useWindowSize();
   const [danger, accent, foreground, muted] = useThemeColor([
     "danger",
     "accent",

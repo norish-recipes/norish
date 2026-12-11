@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
   useAnimatedStyle,
@@ -9,7 +9,7 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 import { GlassCloseButton } from "@/components/glass";
 import { settleTo } from "@/lib/motion/settle-to";
-import { useSideBar, useWindowInsets } from "@/lib/window-layout";
+import { useSideBar, useWindowInsets, useWindowSize } from "@/lib/window-layout";
 import { VideoView } from "expo-video";
 
 import type { Item } from "../utils/hero-items";
@@ -24,7 +24,7 @@ function ViewerVideo({
   item: Extract<Item, { kind: "video" }>;
   active: boolean;
 }) {
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useWindowSize();
   const player = useServerVideoPlayer(item.path, (created) => {
     created.loop = true;
   });
@@ -51,7 +51,7 @@ export function MediaViewer({
   label: string;
   onClose: () => void;
 }) {
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useWindowSize();
   const insets = useWindowInsets();
   const sideBar = useSideBar();
   const reduceMotion = useReducedMotion();

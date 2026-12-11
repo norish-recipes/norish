@@ -20,13 +20,12 @@ const swipe = vi.hoisted(() => ({
   close: vi.fn(),
   reset: vi.fn(),
 }));
-const duo = vi.hoisted(() => ({ unfolded: false }));
+const duo = vi.hoisted(() => ({ width: 402, unfolded: false }));
 const haptics = vi.hoisted(() => ({ lightImpact: vi.fn(), mediumImpact: vi.fn() }));
 
 vi.mock("react-native", () => ({
   Text: () => null,
   View: ({ children }: { children?: ReactNode }) => children,
-  useWindowDimensions: () => ({ width: 402 }),
 }));
 vi.mock("react-native-reanimated", async () => {
   const mock = await import("../../../../__tests__/mocks/reanimated");

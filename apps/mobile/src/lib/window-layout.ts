@@ -205,10 +205,11 @@ export function useWindowInsets() {
 }
 
 /** The window's size, from the event that brings its insets: iOS's own size lands a render sooner. */
-function useWindowSize() {
+export function useWindowSize() {
   const dimensions = useWindowDimensions();
+  const { width, height } = use(WindowAreaContext)?.frame ?? dimensions;
 
-  return use(WindowAreaContext)?.frame ?? dimensions;
+  return { width, height };
 }
 
 /** What content keeps clear on the right; 0 on every other iPhone. */
