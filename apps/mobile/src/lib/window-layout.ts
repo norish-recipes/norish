@@ -42,9 +42,11 @@ export function windowLayout(
 ) {
   // The Duo open in landscape, split down the middle at `fold`.
   const unfolded = width > height && height >= 600;
+  // The Duo's inner display upright: no iPhone is 600 pt wide, and the cover screen has a side bar.
+  const openUpright = sideBar === 0 && width >= 600 && height > width;
   // Half open upright the fold runs across the window: the top half stands, the bottom lies flat.
   // Sideways iOS reports the unfolded window, which already splits at the fold.
-  const halfOpen = posture === "halfOpen" && height > width ? { fold: height / 2 } : null;
+  const halfOpen = posture === "halfOpen" && openUpright ? { fold: height / 2 } : null;
   const rightColumn = width / 2 + FOLD_GUTTER / 2;
   // Unfolded, pages split 20-455 and 495-867.
   const columns = {
@@ -157,8 +159,8 @@ export function windowLayout(
     /** Cook mode's step column takes the short peek slots there and in the standing half, half open. */
     shortSteps: (sideBar > 0 && height < 700) || halfOpen !== null,
     /** The native bar under the top inset. The Duo ends it at 82: with a side bar it reports no
-     * inset, and open upright (no iPhone is 600 pt wide) its 82 pt inset already holds the bar. */
-    barHeight: sideBar > 0 ? 82 : width >= 600 && height > width ? 0 : 54,
+     * inset, and open upright its 82 pt inset already holds the bar. */
+    barHeight: sideBar > 0 ? 82 : openUpright ? 0 : 54,
     /** The page action and the timer are bar items iOS places; elsewhere the tab bar's accessory. */
     barItems: sideBar > 0,
   };

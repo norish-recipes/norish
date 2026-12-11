@@ -231,4 +231,11 @@ describe("windowLayout's hinge posture", () => {
     });
     expect(windowLayout(402, 874, 0)).toMatchObject({ halfOpen: null, cookSplit: false });
   });
+
+  it("never splits the closed Duo's cover screen, which is also upright", () => {
+    expect(windowLayout(466, 678, 84, 1, "halfOpen")).toMatchObject({
+      halfOpen: null,
+      cookSplit: false,
+    });
+  });
 });
