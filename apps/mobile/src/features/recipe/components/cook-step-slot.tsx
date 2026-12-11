@@ -58,8 +58,9 @@ export function StepSlot({
       pager.room.get()
     )
   );
+  const topSlot = index === 0 ? pager.firstTop : pager.topSlot;
   const clipStyle = useAnimatedStyle(() => ({
-    top: pager.topSlot * pager.room.get(),
+    top: topSlot * pager.room.get(),
     bottom: pager.bottomSlot * pager.room.get(),
   }));
   const fullStyle = useAnimatedStyle(() => {
