@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Props = {
@@ -50,13 +50,14 @@ vi.mock("react-intl", () => ({
   }),
 }));
 vi.mock("@/components/timer-ring", () => ({ TimerRing: () => null }));
+vi.mock("@/components/glass", () => ({ GlassSurface: () => null }));
 vi.mock("@/components/pressable-scale", () => ({ PressableScale: host }));
 vi.mock("@/components/icon-button", () => ({
   IconButton: ({ label, onPress }: { label: string; onPress: () => void }) =>
     host({ accessibilityLabel: label, onPress }),
 }));
 
-const { AllTimers } = await import("../components/timer-list");
+const { AllTimers, GlassTimerList } = await import("../components/timer-list");
 const { useTimerStore } = await import("@norish/shared-react/recipes/timers");
 
 const timer = (id: string, status: "running" | "paused" | "completed") => ({
@@ -123,5 +124,22 @@ describe("AllTimers", () => {
     render(<AllTimers onEmpty={() => {}} />);
 
     expect(screen.getByTestId("timer-open-a").getAttribute("role")).toBeNull();
+  });
+});
+
+describe("GlassTimerList", () => {
+  beforeEach(() => useTimerStore.setState({ timers: [timer("a", "running")] }));
+
+  it("closes from its scrim, and when its last timer is dismissed", () => {
+    const onClose = vi.fn();
+
+    render(<GlassTimerList bottom={34} left={20} width={847} onClose={onClose} />);
+    expect(screen.getByTestId("timer-row-a")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("timer-list-scrim"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    act(() => fireEvent.click(screen.getByLabelText("recipes.cookMode.dismissTimer")));
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 });

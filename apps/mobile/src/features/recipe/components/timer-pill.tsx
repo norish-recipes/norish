@@ -23,9 +23,8 @@ import { useIntl } from "react-intl";
 import { timerGlance, useTimerStore } from "@norish/shared-react/recipes/timers";
 
 import { MORPH, useMorphFrame } from "../hooks/use-morph-frame";
-import { AllTimers } from "./timer-list";
+import { AllTimers, LIST_RADIUS } from "./timer-list";
 
-const LIST_RADIUS = 26;
 // The rows are gone before the glass starts to shrink past them.
 const SHRINK = NATIVE_SPRING.delay(MORPH.hide / 1000);
 // Reduce Motion: the glass takes its size in one step, after the rows have faded on a close.

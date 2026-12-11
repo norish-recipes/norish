@@ -1,6 +1,7 @@
 import React, { useEffect, useEffectEvent, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { GlassSurface } from "@/components/glass";
 import { Ionicons } from "@/components/icon";
 import { IconButton } from "@/components/icon-button";
 import { PressableScale } from "@/components/pressable-scale";
@@ -16,6 +17,9 @@ import { sortTimers, timerAdjustStep, useTimerStore } from "@norish/shared-react
 import { formatTimerMs } from "@norish/shared/lib/helpers";
 
 import { toggleTimer } from "../utils/toggle-timer";
+
+/** The open list's corner radius, the pill's grown and the side bar's alike. */
+export const LIST_RADIUS = 26;
 
 function TimerRow({
   timer,
@@ -201,5 +205,38 @@ export function TimerScrim({ onClose }: { onClose: () => void }) {
         }}
       />
     </Animated.View>
+  );
+}
+
+/** Every timer on a glass list across the bottom, `left` and `width` from the screen's left, over
+ * a scrim that closes it: cook mode's, opened from the side bar's badge. */
+export function GlassTimerList({
+  left,
+  width,
+  bottom,
+  onClose,
+}: {
+  left: number;
+  width: number;
+  bottom: number;
+  onClose: () => void;
+}) {
+  const intl = useIntl();
+
+  return (
+    <>
+      <TimerScrim onClose={onClose} />
+      <Animated.View
+        accessibilityLabel={intl.formatMessage({ id: "recipes.cookMode.timers" })}
+        className="absolute py-1"
+        entering={FadeIn.duration(150)}
+        exiting={FadeOut.duration(150)}
+        style={{ left, width, bottom }}
+        testID="timer-list"
+      >
+        <GlassSurface radius={LIST_RADIUS} />
+        <AllTimers onEmpty={onClose} />
+      </Animated.View>
+    </>
   );
 }
