@@ -55,6 +55,12 @@ describe("windowLayout", () => {
     expect(windowLayout(402, 874, 0).barHeight).toBe(54);
   });
 
+  it("centres a side-bar window's bar title in the bar, below the band it does not report", () => {
+    expect(windowLayout(951, 669, 84).barTitleCentre).toBe(48);
+    expect(windowLayout(466, 678, 84).barTitleCentre).toBe(48);
+    expect(windowLayout(402, 874, 0).barTitleCentre).toBe(27);
+  });
+
   it("adds no bar under the top inset on the Duo upright, whose inset already holds it", () => {
     expect(windowLayout(669, 951, 0).barHeight).toBe(0);
   });

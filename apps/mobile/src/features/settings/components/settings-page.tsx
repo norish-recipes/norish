@@ -74,11 +74,15 @@ export function SettingsPane({
   children?: ReactNode;
 }) {
   const [foreground] = useThemeColor(["foreground"] as const);
-  const { barHeight } = useWindowLayout();
+  const { barHeight, barTitleCentre } = useWindowLayout();
 
   return (
     <View className="bg-background flex-1">
-      <View className="justify-center px-5" style={{ height: barHeight }}>
+      {/* Centred where the native bar beside it centres its title, the box still ending with the bar. */}
+      <View
+        className="justify-center px-5"
+        style={{ height: barHeight, paddingTop: 2 * barTitleCentre - barHeight }}
+      >
         <Text numberOfLines={1} style={{ ...HEADER_TITLE_STYLE, color: foreground }}>
           {title}
         </Text>

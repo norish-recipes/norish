@@ -190,6 +190,9 @@ export function windowLayout(
     /** The native bar under the top inset. The Duo ends it at 82: with a side bar it reports no
      * inset, and open upright its 82 pt inset already holds the bar. */
     barHeight: sideBar > 0 ? 82 : openUpright ? 0 : 54,
+    /** How far down a side-bar window's native bar centres its title, measured: the bar spans 24-82,
+     * under a band it does not report as inset. Elsewhere the title sits in the bar's middle. */
+    barTitleCentre: sideBar > 0 ? 48 : openUpright ? 0 : 27,
     /** Beside a side bar the page action and timer are bar items iOS places, and Search's field
      * floats (its scope stays up, Categories lead, the count sits inline). */
     barItems: sideBar > 0,
