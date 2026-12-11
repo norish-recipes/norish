@@ -59,6 +59,10 @@ describe("fold columns", () => {
       right: { left: 495.5, width: 371.5 },
     });
   });
+
+  it("draws a list pane to the left column's end, its page's 20 pt sides then filling the right", () => {
+    expect(windowLayout(951, 669, 84).listPane).toEqual({ width: 455.5, gap: 20 });
+  });
 });
 
 describe("searchField", () => {

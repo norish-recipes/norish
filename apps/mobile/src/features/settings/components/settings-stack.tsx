@@ -18,22 +18,18 @@ import { SettingsWriteNotice } from "./settings-write-notice";
  * Unfolded, the list is a left pane and the stack shows the picked page in the right column. */
 export function SettingsStack() {
   const sideBarScreens = useSideBarScreens();
-  const { unfolded, columns } = useWindowLayout();
-  const paneWidth = columns.left.left + columns.left.width;
+  const { unfolded, listPane } = useWindowLayout();
 
   return (
     <View className="bg-background flex-1 flex-row">
       <SettingsWriteNotice />
       {/* Always the same children, so folding never remounts the stack. */}
       {unfolded ? (
-        <View style={{ width: paneWidth }}>
+        <View style={{ width: listPane.width }}>
           <SettingsScreen pane />
         </View>
       ) : null}
-      <View
-        className="flex-1"
-        style={unfolded ? { marginLeft: columns.right.left - columns.left.left - paneWidth } : null}
-      >
+      <View className="flex-1" style={unfolded ? { marginLeft: listPane.gap } : null}>
         <Stack
           screenOptions={{
             ...EDITOR_OPTIONS,

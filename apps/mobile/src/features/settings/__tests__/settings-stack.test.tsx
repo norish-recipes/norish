@@ -12,7 +12,7 @@ vi.mock("@/lib/window-layout", () => ({
   useSideBarScreens: () => ({}),
   useWindowLayout: () => ({
     unfolded: layout.unfolded,
-    columns: { left: { left: 20, width: 435 }, right: { left: 495, width: 372 } },
+    listPane: { width: 455, gap: 20 },
   }),
 }));
 vi.mock("../screens/settings-screen", () => ({

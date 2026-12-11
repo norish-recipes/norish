@@ -67,6 +67,12 @@ export function windowLayout(width: number, height: number, sideBar: number, fon
     unfolded,
     fold: width / 2,
     columns,
+    /** Unfolded, a pane from the screen's edge to the left column's end, and the gap after it
+     * before a page whose 20 pt sides then fill the right column. */
+    listPane: {
+      width: columns.left.left + columns.left.width,
+      gap: rightColumn - PAGE_MARGIN - (columns.left.left + columns.left.width),
+    },
     /** The columns of rows that pad their own page-margin sides, `margin` wider each side. */
     rowColumns: {
       margin: PAGE_MARGIN,
