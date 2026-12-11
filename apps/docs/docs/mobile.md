@@ -27,6 +27,14 @@ If you see **Update your server**, ask your administrator to update the server v
 
 ![Update your server screen showing the installed and required versions](/img/screenshots/mobile-update-your-server.png)
 
+## iPhone Duo
+
+Use Norish on the closed screen or unfold it and turn it sideways to see recipes, groceries, the calendar and settings in two columns. In cook mode, half open the phone upright to see the current step above its ingredients.
+
+![Recipe on the closed iPhone Duo](/img/screenshots/mobile-duo-closed.png)
+
+![Recipe on the unfolded iPhone Duo](/img/screenshots/mobile-duo-unfolded.png)
+
 ## Widgets
 
 The app comes with two widgets, one to vew your upcoming meal, and one to see the meal plan for the upcoming week.
