@@ -172,11 +172,17 @@ export function windowLayout(
 
 export type WindowLayout = ReturnType<typeof windowLayout>;
 
-export function useWindowLayout() {
+function useLayout(posture: Posture) {
   const { width, height, fontScale } = useWindowDimensions();
 
-  return windowLayout(width, height, useSideBar(), fontScale, useHingePosture());
+  return windowLayout(width, height, useSideBar(), fontScale, posture);
 }
+
+/** The window rules, open flat: a posture change re-renders no screen that reads them. */
+export const useWindowLayout = () => useLayout("open");
+
+/** The window rules with the hinge's posture, for cook mode, the one screen that splits on it. */
+export const useCookLayout = () => useLayout(useHingePosture());
 
 /** What content keeps clear on the right; 0 on every other iPhone. */
 export function useSideBar() {

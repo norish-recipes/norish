@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { plainText } from "@/lib/plain-text";
-import { useWindowLayout } from "@/lib/window-layout";
+import { useCookLayout } from "@/lib/window-layout";
 import { useIntl } from "react-intl";
 
 import type { ResolvedCookingModeStep } from "@norish/shared-react/recipes";
@@ -17,7 +17,7 @@ const STEP_TEXT = "text-foreground text-[28px] leading-[44px] font-medium tracki
 function CookStepIngredients({ step }: { step: ResolvedCookingModeStep }) {
   const recipe = useLoadedPageRecipe();
   const lines = usePageIngredients();
-  const { cookSplit } = useWindowLayout();
+  const { cookSplit } = useCookLayout();
 
   if (cookSplit) return null;
 

@@ -14,7 +14,7 @@ vi.mock("react-native", () => ({
 }));
 const layout = vi.hoisted(() => ({ unfolded: false, cookSplit: false }));
 
-vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => layout }));
+vi.mock("@/lib/window-layout", () => ({ useCookLayout: () => layout }));
 vi.mock("react-intl", () => ({ useIntl: () => ({ formatMessage: () => "" }) }));
 vi.mock("@norish/shared-react/recipes", () => ({
   useLoadedPageRecipe: () => ({ systemUsed: "metric" }),

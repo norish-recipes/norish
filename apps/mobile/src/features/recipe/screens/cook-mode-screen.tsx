@@ -26,7 +26,7 @@ import { useText } from "@/lib/i18n/use-text";
 import { sprung } from "@/lib/motion/spring";
 import { useHideTabBar } from "@/lib/tab-bar-visibility";
 import { cookStepOf } from "@/lib/tab-routes";
-import { useWindowLayout } from "@/lib/window-layout";
+import { useCookLayout, useWindowLayout } from "@/lib/window-layout";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
 
@@ -183,7 +183,7 @@ function CookMode() {
   const [headerEnd, setHeaderEnd] = useState<number | null>(null);
   const { timersEnabled } = useTimersEnabledQuery();
   const { top } = useSafeAreaInsets();
-  const layout = useWindowLayout();
+  const layout = useCookLayout();
   const { width, sideBar, shortWithSideBar, barItems, unfolded, columns, endBleed } = layout;
   const { halfOpen, cookSplit } = layout;
   // Half open the step takes the standing half, down to the fold.
