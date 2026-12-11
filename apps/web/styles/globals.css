@@ -4,7 +4,6 @@
 @import "@fontsource-variable/fraunces/wght.css";
 @import "./heroui.css";
 @import "@norish/tailwind-config/heroui-theme";
-@import "@norish/tailwind-config/marks";
 @source "../node_modules/@heroui/styles/dist/**/*.{css,js,ts,jsx,tsx}";
 
 @custom-variant light (&:is(:root, .light *, [data-theme="light"] *));
