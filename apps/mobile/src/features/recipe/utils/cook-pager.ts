@@ -2,7 +2,7 @@ export const PEEK_SCALE = 0.86;
 export const PEEK_OPACITY = 0.22;
 /** The fixed height of the peek slots above and below the current step. */
 export const PEEK_SLOT = 96;
-/** A short window keeps a line above and no peek below, so the current step has room to show in full. */
+/** A short window keeps a line of peek, so the current step has room to show in full. */
 export const SHORT_PEEK_SLOT = 48;
 /** The tallest a peek lays out: two lines of step text and the padding above them, which at
  * `PEEK_SCALE` sits inside its slot; a two-line step's chips are left out. */

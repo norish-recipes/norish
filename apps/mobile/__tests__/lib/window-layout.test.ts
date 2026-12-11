@@ -245,4 +245,12 @@ describe("windowLayout's hinge posture", () => {
       below: 475.5,
     });
   });
+
+  it("peeks the next step under the step half open, in a short slot ending at the fold", () => {
+    expect(windowLayout(669, 951, 0, 1, "halfOpen").cookPeeks).toEqual({
+      short: true,
+      below: true,
+    });
+    expect(windowLayout(466, 678, 84).cookPeeks).toEqual({ short: true, below: false });
+  });
 });

@@ -160,8 +160,8 @@ export function windowLayout(
     sheetSideBar: unfolded ? 0 : sideBar,
     shortWithSideBar: lowWithSideBar,
     /** Cook mode's peek slots: `short` there and in the standing half, half open; `below` the step,
-     * a peek of the next one, except there and half open. */
-    cookPeeks: { short: lowWithSideBar || halfOpen !== null, below: !lowWithSideBar && !halfOpen },
+     * a peek of the next one, except there. */
+    cookPeeks: { short: lowWithSideBar || halfOpen !== null, below: !lowWithSideBar },
     /** The native bar under the top inset. The Duo ends it at 82: with a side bar it reports no
      * inset, and open upright its 82 pt inset already holds the bar. */
     barHeight: sideBar > 0 ? 82 : openUpright ? 0 : 54,
