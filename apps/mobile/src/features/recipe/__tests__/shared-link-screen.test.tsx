@@ -31,7 +31,13 @@ vi.mock("@/components/side-bar-items", () => ({
   PageActionBarItem: () => null,
   useTimerBarItems: () => [],
 }));
-vi.mock("@/lib/window-layout", () => ({ useSideBar: () => 0 }));
+vi.mock("@/lib/window-layout", () => ({
+  useSideBar: () => 0,
+  useWindowLayout: () => ({ sideBar: 0, unfolded: false, actionLine: null }),
+}));
+vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
+vi.mock("../components/pinned-pane", () => ({ PinnedPane: () => null }));
+vi.mock("../components/ingredients-section", () => ({ IngredientsSection: () => null }));
 vi.mock("react-native", () => ({
   View: ({ children, testID }: { children?: ReactNode; testID?: string }) => (
     <div data-testid={testID}>{children}</div>

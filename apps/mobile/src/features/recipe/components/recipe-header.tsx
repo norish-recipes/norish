@@ -144,7 +144,7 @@ export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
   ].filter((fact) => fact !== null);
 
   return (
-    <View className="items-center gap-3.5 px-5 pt-1">
+    <View className="items-center gap-3.5 pt-1">
       {sharedFrom ? <SharedFromMark inline household={sharedFrom} /> : null}
       <Text
         accessibilityLabel={recipe.name}

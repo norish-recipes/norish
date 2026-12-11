@@ -9,17 +9,21 @@ import { usePageSectionContent, usePickedTab, useRecipeTabs } from "@norish/shar
 import { RecipeSection } from "./recipe-sections";
 import { TabShownContext } from "./tab-shown";
 
-/** The page's tabs; one tab draws no switch. A panel mounts when first picked and stays, so a
- * ticked row or a done step outlives a switch. */
+/** The page's tabs, less Ingredients when the page draws it `apart`; one tab draws no switch. A
+ * panel mounts when first picked and stays, so a ticked row or a done step outlives a switch. */
 export function RecipeTabs({
   shared,
+  apart = false,
   onSwitch,
 }: {
   shared: boolean;
+  apart?: boolean;
   onSwitch: (switchView: ComponentRef<typeof View>) => void;
 }) {
   const text = useText();
-  const tabs = useRecipeTabs({ shared, content: usePageSectionContent() });
+  const tabs = useRecipeTabs({ shared, content: usePageSectionContent() }).filter(
+    (tab) => !apart || tab.key !== "ingredients"
+  );
   const [selected, setPicked] = usePickedTab(tabs);
   const switchRef = useRef<ComponentRef<typeof View>>(null);
   // Every tab that has been shown; its panel stays mounted.

@@ -26,6 +26,17 @@ import { heroItems } from "../utils/hero-items";
 import { pageAt } from "../utils/viewer-pages";
 
 export const HERO_HEIGHT = 430;
+/** The title's overlap of an unframed photo. */
+export const HERO_OVERLAP = 48;
+
+/** Where the controls over a photo `height` tall sit; a framed one has no title over its end. */
+function heroSpots(height: number, framed: boolean) {
+  const shown = framed ? height : height - HERO_OVERLAP;
+
+  return { centre: shown / 2 - 41, low: shown - 60, under: shown - 52, top: framed ? 16 : 116 };
+}
+
+type Spots = ReturnType<typeof heroSpots>;
 
 /** The player is a native object, so it is set from outside the component. */
 const muteVideo = (player: VideoPlayer, muted: boolean) => {
@@ -41,14 +52,15 @@ const Fade = ({ color }: { color: string }) => (
 );
 
 /** A heart that pops over the photo and, a beat later, `onDone` takes it away so it leaves. */
-function HeartPop({ onDone }: { onDone: () => void }) {
+function HeartPop({ top, onDone }: { top: number; onDone: () => void }) {
   const [color] = useThemeColor(["accent-foreground"] as const);
   // An icon takes no class; its shadow's colour comes from one.
   const { color: shadow } = useResolveClassNames("text-black/30");
 
   return (
     <Animated.View
-      className="absolute inset-x-0 top-[150px] items-center"
+      className="absolute inset-x-0 items-center"
+      style={{ top }}
       entering={sprung(ZoomIn.springify()).withCallback((finished) => {
         "worklet";
         if (finished) scheduleOnRN(onDone);
@@ -75,11 +87,11 @@ function Pill({ children }: { children: string }) {
 }
 
 /** The mute toggle at the poster's bottom-left, in the same place before and during play. */
-function MuteButton({ muted, onPress }: { muted: boolean; onPress: () => void }) {
+function MuteButton({ muted, top, onPress }: { muted: boolean; top: number; onPress: () => void }) {
   const intl = useIntl();
 
   return (
-    <View className="absolute top-[322px] left-5">
+    <View className="absolute left-5" style={{ top }}>
       <GlassIconButton
         label={intl.formatMessage({
           id: muted ? "recipes.carousel.videoPlayer.unmute" : "recipes.carousel.videoPlayer.mute",
@@ -96,11 +108,15 @@ function MuteButton({ muted, onPress }: { muted: boolean; onPress: () => void })
 function VideoPage({
   item,
   width,
+  height,
+  spots,
   pageColor,
 }: {
   item: Extract<Item, { kind: "video" }>;
   width: number;
-  pageColor: string;
+  height: number;
+  spots: Spots;
+  pageColor: string | null;
 }) {
   const intl = useIntl();
   const [started, setStarted] = useState(false);
@@ -108,17 +124,24 @@ function VideoPage({
   const sideBar = useSideBar();
 
   return (
-    <View style={{ width, height: HERO_HEIGHT }}>
+    <View style={{ width, height }}>
       {item.poster ? (
-        <ServerImage contentFit="cover" path={item.poster} style={{ width, height: HERO_HEIGHT }} />
+        <ServerImage contentFit="cover" path={item.poster} style={{ width, height }} />
       ) : (
-        <View className="bg-default" style={{ width, height: HERO_HEIGHT }} />
+        <View className="bg-default" style={{ width, height }} />
       )}
       {started ? (
-        <Player item={item} muted={muted} width={width} onMuted={setMuted} />
+        <Player
+          height={height}
+          item={item}
+          muted={muted}
+          spots={spots}
+          width={width}
+          onMuted={setMuted}
+        />
       ) : (
         <>
-          <View className="absolute inset-x-0 top-[150px] items-center">
+          <View className="absolute inset-x-0 items-center" style={{ top: spots.centre }}>
             <GlassIconButton
               label={intl.formatMessage({ id: "recipes.carousel.videoPlayer.play" })}
               size="large"
@@ -127,15 +150,18 @@ function VideoPage({
               onPress={() => setStarted(true)}
             />
           </View>
-          <MuteButton muted={muted} onPress={() => setMuted(!muted)} />
+          <MuteButton muted={muted} top={spots.low} onPress={() => setMuted(!muted)} />
         </>
       )}
       {item.duration ? (
-        <View className="absolute top-[330px]" style={{ right: 20 + sideBar }}>
+        <View
+          className="absolute"
+          style={{ top: spots.under, right: pageColor ? 20 + sideBar : 16 }}
+        >
           <Pill>{clock(item.duration)}</Pill>
         </View>
       ) : null}
-      <Fade color={pageColor} />
+      {pageColor ? <Fade color={pageColor} /> : null}
     </View>
   );
 }
@@ -144,11 +170,15 @@ function VideoPage({
 function Player({
   item,
   width,
+  height,
+  spots,
   muted,
   onMuted,
 }: {
   item: Extract<Item, { kind: "video" }>;
   width: number;
+  height: number;
+  spots: Spots;
   muted: boolean;
   onMuted: (muted: boolean) => void;
 }) {
@@ -168,9 +198,9 @@ function Player({
         contentFit="cover"
         nativeControls={false}
         player={player}
-        style={{ position: "absolute", width, height: HERO_HEIGHT }}
+        style={{ position: "absolute", width, height }}
       />
-      <View className="absolute inset-x-0 top-[150px] items-center">
+      <View className="absolute inset-x-0 items-center" style={{ top: spots.centre }}>
         <GlassIconButton
           label={intl.formatMessage({
             id: playing
@@ -189,12 +219,13 @@ function Player({
       </View>
       <MuteButton
         muted={muted}
+        top={spots.low}
         onPress={() => {
           muteVideo(player, !muted);
           onMuted(!muted);
         }}
       />
-      <View className="absolute top-[116px] left-5">
+      <View className="absolute left-5" style={{ top: spots.top }}>
         <GlassIconButton
           label={intl.formatMessage({ id: "recipes.carousel.videoPlayer.fullscreen" })}
           symbol="arrow.up.left.and.arrow.down.right"
@@ -206,19 +237,26 @@ function Player({
   );
 }
 
-/** The recipe's photo, its gallery paged with dots, or its video, fading into the page; a double
- * tap favourites with a light haptic. */
+/** The recipe's photo, its gallery paged with dots, or its video, fading into the page across the
+ * window, or `framed` in a rounded box `width` wide; a double tap favourites with a light haptic. */
 export function RecipeHero({
   recipe,
   pageColor,
+  height = HERO_HEIGHT,
+  framed,
   onDoubleTap,
 }: {
   recipe: Pick<FullRecipeDTO, "id" | "images" | "videos" | "name">;
   pageColor: string;
+  height?: number;
+  framed?: { width: number };
   onDoubleTap?: () => void;
 }) {
   const intl = useIntl();
-  const { width } = useWindowDimensions();
+  const window = useWindowDimensions();
+  const width = framed?.width ?? window.width;
+  const fade = framed ? null : pageColor;
+  const spots = heroSpots(height, framed !== undefined);
   const [page, setPage] = useState(0);
   const router = useRouter();
   const [heart, setHeart] = useState<number | null>(null);
@@ -244,8 +282,8 @@ export function RecipeHero({
   if (items.length === 0) {
     return (
       <View
-        className="bg-default"
-        style={{ height: HERO_HEIGHT - 120 }}
+        className={`bg-default ${framed ? "rounded-3xl" : ""}`}
+        style={{ height: framed ? height : height - 120 }}
         testID="recipe-photo-empty"
       />
     );
@@ -253,7 +291,11 @@ export function RecipeHero({
 
   return (
     <GestureDetector gesture={gesture}>
-      <View style={{ height: HERO_HEIGHT }} testID="recipe-hero">
+      <View
+        className={framed ? "overflow-hidden rounded-3xl" : ""}
+        style={{ height }}
+        testID="recipe-hero"
+      >
         <ScrollView
           horizontal
           pagingEnabled
@@ -265,18 +307,25 @@ export function RecipeHero({
         >
           {items.map((item) =>
             item.kind === "image" ? (
-              <View key={item.key} style={{ width, height: HERO_HEIGHT }}>
+              <View key={item.key} style={{ width, height }}>
                 <ServerImage
                   accessibilityLabel={recipe.name}
                   contentFit="cover"
                   path={item.path}
-                  style={{ width, height: HERO_HEIGHT }}
+                  style={{ width, height }}
                   testID="recipe-photo"
                 />
-                <Fade color={pageColor} />
+                {fade ? <Fade color={fade} /> : null}
               </View>
             ) : (
-              <VideoPage key={item.key} item={item} pageColor={pageColor} width={width} />
+              <VideoPage
+                key={item.key}
+                height={height}
+                item={item}
+                pageColor={fade}
+                spots={spots}
+                width={width}
+              />
             )
           )}
         </ScrollView>
@@ -286,7 +335,8 @@ export function RecipeHero({
               { id: "recipes.carousel.photoOf" },
               { current: page + 1, total: items.length }
             )}
-            className="bg-background/60 absolute top-[330px] h-6 flex-row items-center gap-[7px] self-center rounded-xl px-2.5"
+            className="bg-background/60 absolute h-6 flex-row items-center gap-[7px] self-center rounded-xl px-2.5"
+            style={{ top: spots.under }}
             testID="recipe-dots"
           >
             {items.map((item, index) => (
@@ -298,7 +348,9 @@ export function RecipeHero({
             ))}
           </View>
         ) : null}
-        {heart === null ? null : <HeartPop key={heart} onDone={() => setHeart(null)} />}
+        {heart === null ? null : (
+          <HeartPop key={heart} top={spots.centre} onDone={() => setHeart(null)} />
+        )}
       </View>
     </GestureDetector>
   );

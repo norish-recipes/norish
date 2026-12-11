@@ -187,4 +187,12 @@ describe("RecipeTabs", () => {
 
     expect(panel("info")).toEqual(["provenance", "source"]);
   });
+
+  it("leaves Ingredients to the page when it draws it apart, opening on Steps", () => {
+    render(<RecipeTabs apart shared={false} onSwitch={onSwitch} />);
+
+    expect(tabs()).toEqual(["steps", "info"]);
+    expect(screen.queryByTestId("recipe-panel-ingredients")).toBeNull();
+    expect(shown("steps")).toBe(true);
+  });
 });

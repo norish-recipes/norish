@@ -105,6 +105,9 @@ export function windowLayout(width: number, height: number, sideBar: number, fon
     },
     /** Search's field floats beside a side bar: its scope stays up, Categories lead, the count sits inline. */
     searchFieldFloats: sideBar > 0,
+    /** Unfolded, a pane that stays in view while its page scrolls: `top` off the screen's top, at
+     * most `maxHeight` tall. */
+    pinnedPane: { top: PAGE_MARGIN, maxHeight: height - 2 * PAGE_MARGIN },
     /** How far a page with 20 pt sides reaches right, so unfolded it ends at the side bar. */
     endBleed: unfolded ? 20 : 0,
     /** What a sheet keeps clear: unfolded it floats centred, short of the side bar. */

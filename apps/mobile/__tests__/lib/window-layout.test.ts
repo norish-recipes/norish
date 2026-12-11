@@ -140,3 +140,9 @@ describe("Search over a floating field", () => {
     expect(iphone.searchFade(0)).toBeNull();
   });
 });
+
+describe("windowLayout's pinned pane", () => {
+  it("pins a pane 20 pt under the top, as tall as the screen less both margins", () => {
+    expect(windowLayout(951, 669, 84).pinnedPane).toEqual({ top: 20, maxHeight: 629 });
+  });
+});

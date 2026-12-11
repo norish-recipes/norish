@@ -1,14 +1,16 @@
 import type { ComponentRef } from "react";
 import React, { useRef } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
+import Animated, { useAnimatedRef, useScrollOffset, useSharedValue } from "react-native-reanimated";
 import { EmptyCard } from "@/components/empty-card";
+import { FoldColumns } from "@/components/fold-columns";
 import { ScreenHeader } from "@/components/screen-header";
 import { useResolvedColorScheme } from "@/hooks/use-resolved-color-scheme";
 import { useBackHeaderItem } from "@/lib/back-header-item";
 import { useHomeIndicator } from "@/lib/home-indicator";
 import { useText } from "@/lib/i18n/use-text";
 import { tabListBottomInset } from "@/lib/tab-bar-placement";
-import { useSideBar } from "@/lib/window-layout";
+import { useSideBar, useWindowLayout } from "@/lib/window-layout";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Skeleton, useThemeColor } from "heroui-native";
@@ -27,7 +29,10 @@ import {
   useRecipeQuery,
 } from "@norish/shared-react/recipes";
 
+import type { PaneRow } from "../components/pinned-pane";
 import { PrefetchIngredientIcons } from "../components/ingredient-icon-prefetch";
+import { IngredientsSection } from "../components/ingredients-section";
+import { PinnedPane } from "../components/pinned-pane";
 import { RecipeHeader } from "../components/recipe-header";
 import { HERO_HEIGHT, RecipeHero } from "../components/recipe-hero";
 import { RecipeNotFound } from "../components/recipe-not-found";
@@ -35,6 +40,9 @@ import { RecipeTabs } from "../components/recipe-tabs";
 import { TintContext } from "../components/tint";
 import { useRecipeHeaderItems } from "../hooks/use-recipe-menu";
 import { dishTint } from "../utils/dish-tint";
+
+/** The unfolded photo's height in its column. */
+const FRAMED_HERO_HEIGHT = 272;
 
 export function RecipeSkeleton() {
   const sideBar = useSideBar();
@@ -69,7 +77,7 @@ export function RecipePage({
 }) {
   const recipe = useLoadedPageRecipe();
   const homeIndicator = useHomeIndicator();
-  const sideBar = useSideBar();
+  const { sideBar, unfolded, columns } = useWindowLayout();
   const scheme = useResolvedColorScheme();
   const [colorMode] = useDevicePreference("recipePageColor");
   const { canUse } = useRights().of(recipe);
@@ -81,9 +89,12 @@ export function RecipePage({
   const tint = colorMode === "dish" ? dishTint(recipe.dishColor, scheme) : null;
   const { conversion, icons } = usePageAbilities();
   const headerHeight = useHeaderHeight();
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const scrolled = useScrollOffset(scrollRef);
   const contentRef = useRef<ComponentRef<typeof View>>(null);
-  const offsetRef = useRef(0);
+  const pinnedRow = useSharedValue<PaneRow>({ top: 0, height: 0 });
+  const pageColor = tint?.page ?? background;
+  const onDoubleTap = showFavorites ? () => toggleFavorite(recipe.id) : undefined;
 
   // Switching from below the switch brings it back to the top, under the header.
   const scrollBack = (switchView: ComponentRef<typeof View>) => {
@@ -91,7 +102,7 @@ export function RecipePage({
     switchView.measureLayout(contentRef.current, (_x, y) => {
       const top = y - headerHeight;
 
-      if (offsetRef.current > top) scrollRef.current?.scrollTo({ y: top, animated: false });
+      if (scrolled.get() > top) scrollRef.current?.scrollTo({ y: top, animated: false });
     });
   };
 
@@ -108,36 +119,75 @@ export function RecipePage({
       {/* The header floats over the photo: its items stay pinned, with no bar or title behind
           them, and content scrolled under the status bar blurs softly. */}
       <ScreenHeader options={{ scrollEdgeEffects: { top: "soft" } }} right={headerItems} />
-      <ScrollView
+      <Animated.ScrollView
         ref={scrollRef}
         contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
-        style={{ backgroundColor: tint?.page ?? background }}
+        style={{ backgroundColor: pageColor }}
         testID="recipe-screen"
-        scrollEventThrottle={16}
-        onScroll={(event) => {
-          offsetRef.current = event.nativeEvent.contentOffset.y;
-        }}
       >
-        <View ref={contentRef} collapsable={false}>
-          <RecipeHero
-            pageColor={tint?.page ?? background}
-            recipe={recipe}
-            onDoubleTap={showFavorites ? () => toggleFavorite(recipe.id) : undefined}
-          />
-          {/* The photo runs edge to edge; what is under it keeps clear of the side bar. */}
+        {unfolded ? (
+          // The photo and the title block share a row; Ingredients stays in view beside the tabs.
           <View
-            className="-mt-12 gap-4"
+            ref={contentRef}
+            className="gap-4 pt-5"
+            collapsable={false}
             style={{ paddingBottom: tabListBottomInset(homeIndicator), paddingRight: sideBar }}
           >
-            {heading}
-            <RecipeHeader recipe={recipe} />
-            <View className="gap-4 px-5">
-              <RecipeTabs shared={shared} onSwitch={scrollBack} />
+            <FoldColumns
+              at={0}
+              left={
+                <RecipeHero
+                  framed={columns.left}
+                  height={FRAMED_HERO_HEIGHT}
+                  pageColor={pageColor}
+                  recipe={recipe}
+                  onDoubleTap={onDoubleTap}
+                />
+              }
+              right={
+                <View className="flex-1 justify-center gap-4">
+                  {heading}
+                  <RecipeHeader recipe={recipe} />
+                </View>
+              }
+            />
+            <View
+              onLayout={({ nativeEvent: { layout } }) =>
+                pinnedRow.set({ top: layout.y, height: layout.height })
+              }
+            >
+              <FoldColumns
+                at={0}
+                className="gap-4"
+                left={
+                  <PinnedPane row={pinnedRow} scrolled={scrolled}>
+                    <IngredientsSection />
+                  </PinnedPane>
+                }
+                right={<RecipeTabs apart shared={shared} onSwitch={scrollBack} />}
+              />
             </View>
           </View>
-        </View>
-      </ScrollView>
+        ) : (
+          <View ref={contentRef} collapsable={false}>
+            <RecipeHero pageColor={pageColor} recipe={recipe} onDoubleTap={onDoubleTap} />
+            {/* The photo runs edge to edge; what is under it keeps clear of the side bar. */}
+            <View
+              className="-mt-12 gap-4"
+              style={{ paddingBottom: tabListBottomInset(homeIndicator), paddingRight: sideBar }}
+            >
+              <View className="gap-4 px-5">
+                {heading}
+                <RecipeHeader recipe={recipe} />
+              </View>
+              <View className="gap-4 px-5">
+                <RecipeTabs shared={shared} onSwitch={scrollBack} />
+              </View>
+            </View>
+          </View>
+        )}
+      </Animated.ScrollView>
     </TintContext>
   );
 }

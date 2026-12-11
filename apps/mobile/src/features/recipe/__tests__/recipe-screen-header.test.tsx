@@ -17,7 +17,13 @@ vi.mock("@/components/side-bar-items", () => ({
   PageActionBarItem: () => null,
   useTimerBarItems: () => [],
 }));
-vi.mock("@/lib/window-layout", () => ({ useSideBar: () => 0 }));
+vi.mock("@/lib/window-layout", () => ({
+  useSideBar: () => 0,
+  useWindowLayout: () => ({ sideBar: 0, unfolded: false, actionLine: null }),
+}));
+vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
+vi.mock("../components/pinned-pane", () => ({ PinnedPane: () => null }));
+vi.mock("../components/ingredients-section", () => ({ IngredientsSection: () => null }));
 vi.mock("react-native", () => ({
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   ScrollView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
@@ -52,7 +58,11 @@ vi.mock("../components/recipe-not-found", () => ({ RecipeNotFound: () => null })
 vi.mock("../components/ingredient-icon-prefetch", () => ({ PrefetchIngredientIcons: () => null }));
 vi.mock("../components/recipe-tabs", () => ({ RecipeTabs: () => null }));
 vi.mock("../components/recipe-header", () => ({ RecipeHeader: () => null }));
-vi.mock("../components/recipe-hero", () => ({ HERO_HEIGHT: 0, RecipeHero: () => null }));
+vi.mock("../components/recipe-hero", () => ({
+  HERO_HEIGHT: 0,
+  HERO_OVERLAP: 0,
+  RecipeHero: () => null,
+}));
 vi.mock("../components/tint", () => ({
   TintContext: ({ children }: { children?: ReactNode }) => children,
 }));

@@ -1,0 +1,58 @@
+# The recipe page on the iPhone Duo. Closed: the Info tab at rest sits clear of the glass Cook, and
+# the steps scroll. Unfolded: the steps scroll with the ingredients still in view, then Info.
+# Unfolded, Maestro's taps miss on this simulator, so that half runs only where they land.
+appId: dev.norish.app
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      RECIPES: '[{"name": "Folded Stew", "key": "stew", "calories": 420, "tags": ["easy", "one-pot", "winter"], "categories": ["Dinner"], "ingredients": ["2 onions", "3 carrots", "500 g beef", "1 l stock", "2 tbsp flour"], "steps": ["Chop the onions and the carrots into even pieces.", "Brown the beef in batches over a high heat.", "Stir in the flour and cook it for a minute.", "Pour in the stock and bring it to a simmer.", "Cover and simmer gently until the beef is tender.", "Season and rest it before serving."]}]'
+- extendedWaitUntil:
+    visible:
+      id: recipe-card-${output.stew}
+    timeout: 20000
+- tapOn:
+    id: recipe-card-${output.stew}
+- extendedWaitUntil:
+    visible:
+      id: recipe-screen
+    timeout: 20000
+- runFlow:
+    when:
+      notVisible:
+        id: recipe-pinned-pane
+    commands:
+      # At rest, Info takes the tap, not the glass Cook beside it.
+      - tapOn:
+          id: recipe-tab-info
+      - assertVisible:
+          id: recipe-panel-info
+      - assertNotVisible:
+          id: cook-mode
+      - tapOn:
+          id: recipe-tab-steps
+      - scrollUntilVisible:
+          element:
+            id: recipe-step-5-toggle
+      - assertVisible:
+          id: recipe-step-5-toggle
+- runFlow:
+    when:
+      visible:
+        id: recipe-pinned-pane
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: recipe-step-5-toggle
+      - assertVisible:
+          id: recipe-ingredient-0
+      - scrollUntilVisible:
+          element:
+            id: recipe-tab-info
+          direction: UP
+      - tapOn:
+          id: recipe-tab-info
+      - assertVisible:
+          id: recipe-panel-info
+      - assertVisible:
+          id: recipe-ingredient-0

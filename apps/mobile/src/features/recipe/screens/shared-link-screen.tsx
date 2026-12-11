@@ -78,7 +78,7 @@ function PlannedFor({ place }: { place: PlanPlace }) {
   });
 
   return (
-    <View className="flex-row items-center justify-center gap-2 px-5" testID="shared-planned-for">
+    <View className="flex-row items-center justify-center gap-2" testID="shared-planned-for">
       <Ionicons color={muted} name="calendar-outline" size={18} />
       <Text className="text-foreground text-base font-semibold">
         {day} · {intl.formatMessage({ id: `common.slots.${place.slot.toLowerCase()}` })}
