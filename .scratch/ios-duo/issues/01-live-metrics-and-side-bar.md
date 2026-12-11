@@ -21,3 +21,8 @@
 - Closed (and unfolded landscape, until ticket 06) cook mode drops the next-step peek and shrinks the previous one; a longer step still scrolls.
 - Maestro: closed flows pass from committed files. Unfolded landscape they can't: Maestro's iOS driver reports element frames offset, so taps miss. Not fixable in the flows.
 - Review round 1: fixed 1-4 and 6-8. Not 5: the sheet header is not inset by the side bar (its buttons sit in that column), so the title has room; subtracting it would truncate titles. Only sheets pass a subtitle.
+- Final pass: a fold keeps the sign-in form's input and the Calendar's top day; window-layout lost `fold`, `searchField`, `actionLine` and `searchFieldFloats` (now `barItems`) and gained `glassActionRest`/`glassActionEnd`, used by Settings pages and the Today control.
+- Final pass: Search results draw one fade on the Duo; cook mode's Close has a label; tests share `__tests__/mocks/window-layout.ts`; `duo-bar-items` checks the badge on every page and a menu through a tick.
+- Final pass: the expo-router holder pins its view's origin and takes that view's size; the search field's focus latch clears once its reselect settles.
+- Final pass, not changed: a side-bar inset after rotation (UIKit's window reports upright insets at once, on-window providers converge), page-action leaks (none seen), placed nutrition labels (they are measured live).
+- Open: Groceries opened first after rotating upright leaves the list switch 82 pt low until the list scrolls (the switch keeps the list's first, pre-adjustment scroll event).
