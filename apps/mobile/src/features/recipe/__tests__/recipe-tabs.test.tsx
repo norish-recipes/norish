@@ -217,4 +217,22 @@ describe("RecipeTabs", () => {
       expect(screen.getByText(name).getAttribute("aria-pressed")).toBe("true");
     }
   });
+
+  it("hands over no tab column when Ingredients is the only tab", () => {
+    held.content = { ingredients: true };
+    const seen: ReactNode[] = [];
+    render(
+      <RecipeTabs
+        arrange={(tabs, ingredients) => {
+          seen.push(tabs);
+
+          return ingredients;
+        }}
+        shared={false}
+        onSwitch={onSwitch}
+      />
+    );
+
+    expect(seen.at(-1)).toBeNull();
+  });
 });

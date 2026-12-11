@@ -12,8 +12,8 @@ import { TabShownContext } from "./tab-shown";
 
 /** The page's tabs, less Ingredients in the switch when the page draws it `apart`; one tab draws no
  * switch. A panel mounts when first shown and stays, so a ticked row or a done step outlives a
- * switch. `arrange` places the switch with the other panels, and the Ingredients panel, which shows
- * apart or when picked. */
+ * switch. `arrange` places the switch with the other panels (null when there are none), and the
+ * Ingredients panel, which shows apart or when picked. */
 export function RecipeTabs({
   shared,
   apart = false,
@@ -29,6 +29,7 @@ export function RecipeTabs({
   const all = useRecipeTabs({ shared, content: usePageSectionContent() });
   const tabs = all.filter((tab) => !apart || tab.key !== "ingredients");
   const [selected, setPicked] = usePickedTab(tabs);
+  const others = all.filter(({ key }) => key !== "ingredients");
   const switchRef = useRef<ComponentRef<typeof View>>(null);
   const shows = (key: string) => key === selected || (apart && key === "ingredients");
   // Every tab that has been shown; its panel stays mounted.
@@ -49,27 +50,29 @@ export function RecipeTabs({
   const ingredients = all.find(({ key }) => key === "ingredients");
 
   return arrange(
-    <>
-      {tabs.length > 1 ? (
-        <View ref={switchRef} collapsable={false}>
-          <Segmented
-            segments={tabs.map(({ key }) => ({
-              value: key,
-              label: text(`recipes.detail.${key}`),
-              testID: `recipe-tab-${key}`,
-            }))}
-            tabsLabel={text("recipes.detail.sections")}
-            testID="recipe-tabs"
-            value={selected}
-            onChange={(key) => {
-              setPicked(key);
-              if (switchRef.current) onSwitch(switchRef.current);
-            }}
-          />
-        </View>
-      ) : null}
-      {all.filter(({ key }) => key !== "ingredients").map(panel)}
-    </>,
+    others.length > 0 ? (
+      <>
+        {tabs.length > 1 ? (
+          <View ref={switchRef} collapsable={false}>
+            <Segmented
+              segments={tabs.map(({ key }) => ({
+                value: key,
+                label: text(`recipes.detail.${key}`),
+                testID: `recipe-tab-${key}`,
+              }))}
+              tabsLabel={text("recipes.detail.sections")}
+              testID="recipe-tabs"
+              value={selected}
+              onChange={(key) => {
+                setPicked(key);
+                if (switchRef.current) onSwitch(switchRef.current);
+              }}
+            />
+          </View>
+        ) : null}
+        {others.map(panel)}
+      </>
+    ) : null,
     ingredients ? panel(ingredients) : null,
     ingredients !== undefined && shows("ingredients")
   );

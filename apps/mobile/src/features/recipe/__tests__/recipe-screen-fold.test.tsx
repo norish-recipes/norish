@@ -4,7 +4,11 @@ import React, { useState } from "react";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const held = vi.hoisted(() => ({ unfolded: false, mounts: {} as Record<string, number> }));
+const held = vi.hoisted(() => ({
+  unfolded: false,
+  tabs: true,
+  mounts: {} as Record<string, number>,
+}));
 
 /** Counts its own mounts, so a remount on a fold shows. */
 function Mounted({ name }: { name: string }) {
@@ -15,11 +19,16 @@ function Mounted({ name }: { name: string }) {
   return null;
 }
 
-type ViewProps = { children?: ReactNode; testID?: string; style?: React.CSSProperties };
+type ViewProps = {
+  children?: ReactNode;
+  testID?: string;
+  className?: string;
+  style?: React.CSSProperties;
+};
 
 vi.mock("react-native", () => ({
-  View: ({ children, testID, style }: ViewProps) => (
-    <div data-testid={testID} style={style}>
+  View: ({ children, testID, className, style }: ViewProps) => (
+    <div className={className} data-testid={testID} style={style}>
       {children}
     </div>
   ),
@@ -47,7 +56,7 @@ vi.mock("../components/recipe-tabs", () => ({
     arrange?: (tabs: ReactNode, ingredients: ReactNode, shown: boolean) => ReactNode;
   }) =>
     arrange ? (
-      arrange(<Mounted name="tabs" />, <Mounted name="ingredients" />, true)
+      arrange(held.tabs ? <Mounted name="tabs" /> : null, <Mounted name="ingredients" />, true)
     ) : (
       <Mounted name="tabs" />
     ),
@@ -99,6 +108,7 @@ const { RecipePage } = await import("../screens/recipe-screen");
 describe("RecipePage on the Duo", () => {
   beforeEach(() => {
     held.unfolded = false;
+    held.tabs = true;
     held.mounts = {};
   });
 
@@ -118,5 +128,12 @@ describe("RecipePage on the Duo", () => {
     render(<RecipePage />);
 
     expect(screen.getByTestId("recipe-pinned-row").style.paddingBottom).toBe("100px");
+  });
+
+  it("closed, leaves no gap for a tab column with nothing in it", () => {
+    held.tabs = false;
+    render(<RecipePage />);
+
+    expect(screen.getByTestId("recipe-pinned-row").firstElementChild?.className).toBe("hidden");
   });
 });

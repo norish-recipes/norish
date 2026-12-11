@@ -181,8 +181,9 @@ export function RecipePage({
                   pinnedRow.set({ top: layout.y, height: layout.height })
                 }
               >
+                {/* Closed, an empty tab column would add a second gap above Ingredients. */}
                 <View
-                  className="gap-4"
+                  className={tabs || unfolded ? "gap-4" : "hidden"}
                   style={unfolded ? { width: columns.right.width } : undefined}
                 >
                   {tabs}
