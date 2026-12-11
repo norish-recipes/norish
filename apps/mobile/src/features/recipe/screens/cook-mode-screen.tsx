@@ -190,7 +190,7 @@ function CookMode() {
   const room = unfolded
     ? UNFOLDED
     : halfOpen
-      ? { top: TALL.top, bottom: layout.height - halfOpen.fold }
+      ? { top: TALL.top, bottom: halfOpen.below }
       : shortWithSideBar
         ? SHORT
         : TALL;

@@ -238,4 +238,11 @@ describe("windowLayout's hinge posture", () => {
       cookSplit: false,
     });
   });
+
+  it("gives the flat half's height under the fold, as the standing half's", () => {
+    expect(windowLayout(669, 951, 0, 1, "halfOpen").halfOpen).toEqual({
+      fold: 475.5,
+      below: 475.5,
+    });
+  });
 });

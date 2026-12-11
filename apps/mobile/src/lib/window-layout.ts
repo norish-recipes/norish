@@ -46,7 +46,8 @@ export function windowLayout(
   const openUpright = sideBar === 0 && width >= 600 && height > width;
   // Half open upright the fold runs across the window: the top half stands, the bottom lies flat.
   // Sideways iOS reports the unfolded window, which already splits at the fold.
-  const halfOpen = posture === "halfOpen" && openUpright ? { fold: height / 2 } : null;
+  const halfOpen =
+    posture === "halfOpen" && openUpright ? { fold: height / 2, below: height - height / 2 } : null;
   const rightColumn = width / 2 + FOLD_GUTTER / 2;
   // Unfolded, pages split 20-455 and 495-867.
   const columns = {
@@ -88,7 +89,8 @@ export function windowLayout(
     sideBar,
     unfolded,
     fold: width / 2,
-    /** Half open upright, where the fold crosses the window from its top; else null. */
+    /** Half open upright, where the fold crosses the window from its top and the flat half's
+     * height under it; else null. */
     halfOpen,
     /** Cook mode lists the step's ingredients apart from it: beside it unfolded, past the fold half open. */
     cookSplit: unfolded || halfOpen !== null,
