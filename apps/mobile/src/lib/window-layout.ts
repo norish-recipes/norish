@@ -104,6 +104,9 @@ export function windowLayout(
     /** Cook mode lists the step's ingredients apart from it: beside it unfolded, past the fold half open. */
     cookSplit: unfolded || halfOpen !== null,
     columns,
+    /** Unfolded, the side margins that centre a column as wide as the right one short of the side
+     * bar; else null. */
+    centredColumnSide: unfolded ? (width - sideBar - columns.right.width) / 2 : null,
     /** Unfolded, a pane from the screen's edge to the left column's end, and the gap after it
      * before a page whose 20 pt sides then fill the right column. */
     listPane: {

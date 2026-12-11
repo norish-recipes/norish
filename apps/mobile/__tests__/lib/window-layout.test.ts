@@ -28,6 +28,14 @@ describe("windowLayout", () => {
     expect(windowLayout(402, 874, 0).underSideBar).toBe(0);
   });
 
+  it("centres a column as wide as the right one only unfolded", () => {
+    const unfolded = windowLayout(951, 669, 84);
+
+    expect(unfolded.centredColumnSide! * 2 + unfolded.columns.right.width + 84).toBe(951);
+    expect(windowLayout(466, 678, 84).centredColumnSide).toBeNull();
+    expect(windowLayout(402, 874, 0).centredColumnSide).toBeNull();
+  });
+
   it("wraps a timer row's buttons only on the closed Duo", () => {
     expect(windowLayout(466, 678, 84).timerButtonsWrap).toBe(true);
     expect(windowLayout(951, 669, 84).timerButtonsWrap).toBe(false);

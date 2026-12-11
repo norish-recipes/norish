@@ -8,8 +8,23 @@ const held = vi.hoisted(() => ({ width: 951, height: 669 }));
 
 vi.mock("react-native", () => {
   const Box = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
+  const Scroll = ({
+    children,
+    contentContainerStyle,
+  }: {
+    children?: ReactNode;
+    contentContainerStyle?: { paddingLeft: number; paddingRight: number };
+  }) => (
+    <div
+      data-left={contentContainerStyle?.paddingLeft}
+      data-right={contentContainerStyle?.paddingRight}
+      data-testid="auth-scroll"
+    >
+      {children}
+    </div>
+  );
 
-  return { KeyboardAvoidingView: Box, ScrollView: Box, View: Box };
+  return { KeyboardAvoidingView: Box, ScrollView: Scroll, View: Box };
 });
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0 }),
@@ -38,6 +53,21 @@ describe("AuthLayout's photo wall", () => {
     render(<AuthLayout status>connect</AuthLayout>);
 
     expect(screen.queryByTestId("sign-in-wall")).toBeNull();
+  });
+
+  it("keeps Connect's block to the form column's width unfolded, and 24 pt sides closed", () => {
+    const { unmount } = render(<AuthLayout>connect</AuthLayout>);
+    const unfolded = screen.getByTestId("auth-scroll");
+
+    expect(Number(unfolded.dataset.left)).toBeCloseTo(247.75);
+    expect(Number(unfolded.dataset.right)).toBeCloseTo(247.75 + 84);
+    unmount();
+    held.width = 466;
+    held.height = 678;
+    render(<AuthLayout>connect</AuthLayout>);
+    expect(screen.getByTestId("auth-scroll").dataset).toMatchObject({ left: "24", right: "108" });
+    held.width = 951;
+    held.height = 669;
   });
 
   it("stays off sign-in when closed", () => {

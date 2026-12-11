@@ -27,8 +27,10 @@ export function AuthLayout({
   wall = false,
 }: AuthLayoutProps) {
   const insets = useWindowInsets();
-  const { sideBar, unfolded, listPane, columns } = useWindowLayout();
+  const { sideBar, unfolded, listPane, columns, centredColumnSide } = useWindowLayout();
   const split = wall && unfolded;
+  // Unfolded without the wall, the block keeps the width of the wall's form column.
+  const side = centredColumnSide ?? 24;
 
   const form = (
     <KeyboardAvoidingView behavior="padding" className="flex-1">
@@ -38,8 +40,8 @@ export function AuthLayout({
           flexGrow: 1,
           paddingTop: insets.top,
           paddingBottom: insets.bottom,
-          paddingLeft: split ? columns.right.left - listPane.width : 24,
-          paddingRight: split ? sideBar : 24 + sideBar,
+          paddingLeft: split ? columns.right.left - listPane.width : side,
+          paddingRight: split ? sideBar : side + sideBar,
         }}
         keyboardShouldPersistTaps="handled"
       >
