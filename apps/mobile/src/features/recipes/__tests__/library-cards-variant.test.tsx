@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 const seen = vi.hoisted(() => ({ cards: [] as string[] }));
 
 vi.mock("@/hooks/use-card-actions", () => ({ useCardActions: () => ({}) }));
+vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ barItems: false }) }));
 vi.mock("@norish/shared-react/reader", () => ({ useDevicePreference: () => ["grid", () => {}] }));
 vi.mock("@norish/shared-react/recipes", () => ({
   useLibraryCards: () => ({ isFavorite: () => false, allergies: [] }),

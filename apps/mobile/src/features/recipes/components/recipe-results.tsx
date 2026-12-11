@@ -1,5 +1,6 @@
 import type { RecipeResultsProps, SearchHit } from "@/lib/recipe-results-props";
 import React from "react";
+import { useWindowLayout } from "@/lib/window-layout";
 
 import { LibraryCards } from "./library-cards";
 import { RecipeCard } from "./recipe-card";
@@ -26,10 +27,13 @@ export function RecipeResults({
   bottomInset,
   testID,
 }: RecipeResultsProps) {
+  // Beside a side bar the scope row draws the fade over the list's end.
+  const { barItems } = useWindowLayout();
+
   return (
     <LibraryCards
       bottomInset={bottomInset}
-      fadeHeight={FADE_HEIGHT}
+      fadeHeight={barItems ? 0 : FADE_HEIGHT}
       header={header}
       insets="automatic"
       isFetchingNextPage={isFetchingNextPage}
