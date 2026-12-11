@@ -113,9 +113,6 @@ auditConfig:
     - GHSA-vfj7-8cjw-p6xm
 
 patchedDependencies:
-  # A toolbar item hands UIKit a holder of its own, so UIKit never lays out a recycled view.
-  # Re-make it with `pnpm patch` on an expo-router bump.
-  expo-router@58.0.32: patches/expo-router@58.0.32.patch
   # The search tab's x stays on Search, and a header item whose badge or label alone changes is kept.
   # Re-make it with `pnpm patch` on a version bump.
   react-native-screens@4.30.1: patches/react-native-screens@4.30.1.patch
