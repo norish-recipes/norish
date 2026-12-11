@@ -121,8 +121,12 @@ export function StepSlot({
               onContentSizeChange={(_, height) => content.set(height)}
               onLayout={(event) => viewport.set(event.nativeEvent.layout.height)}
             >
-              {/* Its own height, which the grown content container would hide. */}
-              <View onLayout={(event) => stepHeight.set(event.nativeEvent.layout.height)}>
+              {/* Its own height, which the grown content container would hide. Unfolded, step 1's
+                  text rises over its top padding to the column's 22 pt line. */}
+              <View
+                className={unfolded && index === 0 ? "-mt-1.5" : undefined}
+                onLayout={(event) => stepHeight.set(event.nativeEvent.layout.height)}
+              >
                 <StepBody step={step} />
               </View>
             </Animated.ScrollView>
