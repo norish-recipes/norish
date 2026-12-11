@@ -1,0 +1,46 @@
+// From 1024 px sign-in stands beside a drifting photo wall, still under reduced motion; below
+// that the page is as before. Signing in works with the wall shown.
+import { expect, OWNER, test } from "./fixture";
+
+test("sign-in shows the photo wall from 1024 px and signs in beside it", async ({
+  browser,
+  aiStack,
+}) => {
+  const context = await browser.newContext({
+    baseURL: aiStack.baseURL,
+    viewport: { width: 1280, height: 800 },
+  });
+  const page = await context.newPage();
+
+  try {
+    await page.goto("/login");
+    const wall = page.getByTestId("sign-in-wall");
+    const column = wall.locator(":scope > div").first();
+
+    await expect(wall).toBeVisible();
+    await expect(wall.locator("img").first()).toHaveJSProperty("complete", true);
+    expect(
+      await wall
+        .locator("img")
+        .first()
+        .evaluate((img: HTMLImageElement) => img.naturalWidth)
+    ).toBeGreaterThan(0);
+    await expect(column).toHaveCSS("animation-name", "sign-in-wall-drift");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(column).toHaveCSS("animation-name", "none");
+    await page.emulateMedia({ reducedMotion: null });
+
+    await page.setViewportSize({ width: 800, height: 800 });
+    await expect(wall).toBeHidden();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(wall).toBeVisible();
+
+    await page.getByLabel("Email").fill(OWNER.email);
+    await page.getByLabel("Password").fill(OWNER.password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
+  } finally {
+    await context.close();
+  }
+});
