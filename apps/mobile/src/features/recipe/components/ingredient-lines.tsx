@@ -23,9 +23,11 @@ import { InlineMarkdown } from "./inline-markdown";
 
 type PageLine = ReturnType<typeof usePageIngredients>[number];
 
-// Two columns 20 pt apart: a lone last line keeps a column's width, a heading spans both.
-const HALF = { flexBasis: "40%", flexGrow: 1, maxWidth: "50%" } as const;
-const WHOLE = { width: "100%" } as const;
+// Two columns 20 pt apart, the gutter split between the cells' sides, so a lone last line keeps a
+// column's width; a heading spans both.
+const GUTTER = { marginHorizontal: -10 } as const;
+const HALF = { width: "50%", paddingHorizontal: 10 } as const;
+const WHOLE = { width: "100%", paddingHorizontal: 10 } as const;
 
 const lineText = (large: boolean) => (large ? "text-xl leading-6.5" : "text-base leading-5.5");
 
@@ -116,7 +118,11 @@ export function IngredientLines({
   const sizeRules = useLoadedSpellingRules();
 
   return (
-    <View className={columns ? "flex-row flex-wrap gap-x-5" : undefined} testID="ingredient-rows">
+    <View
+      className={columns ? "flex-row flex-wrap" : undefined}
+      style={columns ? GUTTER : undefined}
+      testID="ingredient-rows"
+    >
       {rows.map((row) => {
         const item =
           row.kind === "heading" ? (
