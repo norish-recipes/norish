@@ -17,10 +17,13 @@ export function CookIngredients({
   checked,
   onCheckedChange,
   step,
+  top = 24,
 }: {
   checked: ReadonlySet<string>;
   onCheckedChange: (checked: ReadonlySet<string>) => void;
   step?: { steps: readonly ResolvedCookingModeStep[]; current: number };
+  /** The space above the title. */
+  top?: number;
 }) {
   const intl = useIntl();
   const recipe = useLoadedPageRecipe();
@@ -41,7 +44,8 @@ export function CookIngredients({
   return (
     <IngredientIconSlots rows={rows}>
       <ScrollView
-        contentContainerClassName="px-5 pt-6 pb-48"
+        contentContainerClassName="px-5 pb-48"
+        contentContainerStyle={{ paddingTop: top }}
         showsVerticalScrollIndicator={false}
         testID="cook-ingredients"
       >

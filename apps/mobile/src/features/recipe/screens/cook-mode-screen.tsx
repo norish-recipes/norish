@@ -65,8 +65,10 @@ const SHORT = {
 };
 // Unfolded the header sits over the ingredients, so the step's column starts near the top.
 const UNFOLDED = { top: 20, bottom: SHORT.bottom };
-/** Unfolded, where the ingredients' scroll starts: its 24 pt padding puts the title at 84, under the header. */
-const UNFOLDED_INGREDIENTS = 60;
+/** The header's row: its photo, the tallest part. */
+const HEADER_ROW = 46;
+/** Unfolded, the ingredients scroll from under the header, fading in over this gap to their title. */
+const UNFOLDED_FADE = 18;
 
 /** The Steps ↔ Ingredients switch: a view slides in from `side` on the pager's spring. */
 function viewSwitch(side: "left" | "right", reduceMotion: boolean) {
@@ -126,7 +128,11 @@ function CookHeader({ onClose }: { onClose?: () => void }) {
   return (
     <View className="flex-row items-center gap-3 pr-4 pl-5" style={{ paddingTop: headerTop(top) }}>
       {image ? (
-        <ServerImage className="bg-default size-[46px] rounded-[14px]" path={image} />
+        <ServerImage
+          className="bg-default rounded-[14px]"
+          path={image}
+          style={{ width: HEADER_ROW, height: HEADER_ROW }}
+        />
       ) : null}
       <View className="min-w-0 flex-1 gap-px">
         <Text className="text-foreground text-[17px] font-semibold" numberOfLines={1}>
@@ -171,8 +177,9 @@ function CookMode() {
   const [timersOpen, setTimersOpen] = useState(false);
   const [pillWidth, setPillWidth] = useState(0);
   const { timersEnabled } = useTimersEnabledQuery();
-  const { width, sideBar, shortWithSideBar, barItems, unfolded, columns, endBleed } =
-    useWindowLayout();
+  const { top } = useSafeAreaInsets();
+  const layout = useWindowLayout();
+  const { width, sideBar, shortWithSideBar, barItems, unfolded, columns, endBleed } = layout;
   const room = unfolded ? UNFOLDED : shortWithSideBar ? SHORT : TALL;
   // Unfolded the step's ingredients sit beside it, so there is no Ingredients view.
   const shown = unfolded ? "steps" : view;
@@ -224,19 +231,28 @@ function CookMode() {
       <View className="flex-1" style={{ backgroundColor: page }} testID="cook-mode">
         <View className="flex-1" style={{ marginRight: sideBar }}>
           {unfolded ? (
-            <View
-              className="absolute top-0 bottom-0 left-0"
-              style={{ width: columns.left.left + columns.left.width }}
-            >
-              <View className="absolute inset-x-0 bottom-0" style={{ top: UNFOLDED_INGREDIENTS }}>
+            <>
+              <View
+                className="absolute bottom-0"
+                // The rows pad their own sides, so they end at the left column's edge.
+                style={{
+                  top: headerTop(top) + HEADER_ROW,
+                  left: 0,
+                  width: layout.listPane.width + layout.rowColumns.margin,
+                }}
+              >
                 <CookIngredients
                   checked={checked}
                   step={{ steps, current }}
+                  top={UNFOLDED_FADE}
                   onCheckedChange={setChecked}
                 />
+                <FadeEdge color={page} edge="top" height={UNFOLDED_FADE} solidFraction={0} />
               </View>
-              {header}
-            </View>
+              <View className="absolute top-0 left-0" style={{ width: layout.listPane.width }}>
+                {header}
+              </View>
+            </>
           ) : null}
           {/* Unfolded, the step and its bar take the right column, its 20 pt sides reaching the side bar. */}
           <View
