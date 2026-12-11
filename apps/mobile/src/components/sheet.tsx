@@ -7,9 +7,8 @@ import type {
 } from "react-native";
 import React, { useEffect, useState } from "react";
 import { FlatList, Keyboard, Platform, ScrollView, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMarkSheetOpen } from "@/lib/tab-bar-visibility";
-import { useWindowLayout } from "@/lib/window-layout";
+import { useWindowInsets, useWindowLayout } from "@/lib/window-layout";
 
 import type { SheetActions } from "./modal-header";
 import { ModalHeader } from "./modal-header";
@@ -41,7 +40,7 @@ export const SHEET_HEADER = 70;
 
 /** A nested body ends above the home indicator, which a sheet at its full height reaches. */
 function useNestedScrollEnd() {
-  return { paddingBottom: 16 + useSafeAreaInsets().bottom };
+  return { paddingBottom: 16 + useWindowInsets().bottom };
 }
 
 /** iOS react-native-screens sizes a sheet's first scroll view to the whole sheet, header included,
@@ -168,7 +167,7 @@ export function SheetStrip({
 
 /** The top of a sheet at its full height, the window's safe-area top. */
 export function useFullSheetTop() {
-  return useSafeAreaInsets().top;
+  return useWindowInsets().top;
 }
 
 /** The most the content can take: down to the keyboard or the screen's bottom. UIKit lifts a sheet

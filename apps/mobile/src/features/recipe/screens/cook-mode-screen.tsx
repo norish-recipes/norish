@@ -14,7 +14,6 @@ import Animated, {
   FadeOutRight,
   useReducedMotion,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FadeEdge } from "@/components/fade-edge";
 import { GlassCloseButton } from "@/components/glass";
 import { ScreenHeader } from "@/components/screen-header";
@@ -27,7 +26,7 @@ import { useText } from "@/lib/i18n/use-text";
 import { sprung } from "@/lib/motion/spring";
 import { useHideTabBar } from "@/lib/tab-bar-visibility";
 import { cookStepOf } from "@/lib/tab-routes";
-import { useCookLayout, useWindowLayout } from "@/lib/window-layout";
+import { useCookLayout, useWindowInsets, useWindowLayout } from "@/lib/window-layout";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
 
@@ -121,7 +120,7 @@ function CookSideBar({ onTimers }: { onTimers?: () => void }) {
 function CookHeader({ onClose }: { onClose?: () => void }) {
   const categoryLabel = useCategoryLabel();
   const recipe = useLoadedPageRecipe();
-  const { top } = useSafeAreaInsets();
+  const { top } = useWindowInsets();
   const image = primaryRecipeImage(recipe);
   const subtitle = [
     recipe.categories.map(categoryLabel).join(", "),
@@ -199,7 +198,7 @@ function CookMode() {
   // Unfolded, the header's measured bottom, which grows with Dynamic Type.
   const [headerEnd, setHeaderEnd] = useState<number | null>(null);
   const { timersEnabled } = useTimersEnabledQuery();
-  const { top } = useSafeAreaInsets();
+  const { top } = useWindowInsets();
   const layout = useCookLayout();
   const { width, sideBar, shortWithSideBar, barItems, unfolded, columns, endBleed } = layout;
   const { halfOpen, cookSplit } = layout;
@@ -396,7 +395,7 @@ export function CookModeScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { recipe, state } = useRecipeQuery(id);
-  const { top } = useSafeAreaInsets();
+  const { top } = useWindowInsets();
   const { sideBar, barItems } = useWindowLayout();
 
   useNoHostBackSwipe();

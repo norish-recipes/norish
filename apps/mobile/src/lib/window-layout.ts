@@ -1,4 +1,7 @@
 import type { Posture } from "@/lib/hinge-posture";
+import type { ReactNode } from "react";
+import type { EdgeInsets } from "react-native-safe-area-context";
+import { createContext, createElement, use } from "react";
 import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHingePosture } from "@/lib/hinge-posture";
@@ -183,9 +186,24 @@ export const useWindowLayout = () => useLayout("open");
 /** The window rules with the hinge's posture, for cook mode, the one screen that splits on it. */
 export const useCookLayout = () => useLayout(useHingePosture());
 
+const WindowInsetsContext = createContext<EdgeInsets | null>(null);
+
+/** Hands the root provider's insets, the window's, to every screen under it. */
+export function WindowInsetsProvider({ children }: { children: ReactNode }) {
+  return createElement(WindowInsetsContext, { value: useSafeAreaInsets() }, children);
+}
+
+/** The window's safe area. A native tab's own provider adds its bar, and UIKit leaves it unmeasured
+ * while the tab is off screen, so it keeps the insets from before a turn or a fold until shown. */
+export function useWindowInsets() {
+  const nearest = useSafeAreaInsets();
+
+  return use(WindowInsetsContext) ?? nearest;
+}
+
 /** What content keeps clear on the right; 0 on every other iPhone. */
 export function useSideBar() {
-  return useSafeAreaInsets().right;
+  return useWindowInsets().right;
 }
 
 /** The side-bar rule for `Stack` screen options: `padded` clears the bar, and `edgeToEdge` runs a

@@ -6,11 +6,10 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { GlassCloseButton } from "@/components/glass";
 import { settleTo } from "@/lib/motion/settle-to";
-import { useSideBar } from "@/lib/window-layout";
+import { useSideBar, useWindowInsets } from "@/lib/window-layout";
 import { VideoView } from "expo-video";
 
 import type { Item } from "../utils/hero-items";
@@ -53,7 +52,7 @@ export function MediaViewer({
   onClose: () => void;
 }) {
   const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  const insets = useWindowInsets();
   const sideBar = useSideBar();
   const reduceMotion = useReducedMotion();
   const [page, setPage] = useState(start);

@@ -39,7 +39,7 @@ import {
 } from "@/lib/preferences/appearance-preference-context";
 import { useOpenHeldLink } from "@/lib/redirect-link";
 import { TrpcProvider } from "@/lib/trpc/trpc-provider";
-import { useSideBarScreens } from "@/lib/window-layout";
+import { useSideBarScreens, WindowInsetsProvider } from "@/lib/window-layout";
 import { FiraCode_400Regular } from "@expo-google-fonts/fira-code/400Regular";
 import { Fraunces_500Medium } from "@expo-google-fonts/fraunces/500Medium";
 import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
@@ -82,13 +82,15 @@ const FONTS = {
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
-      <HeroUINativeProvider>
-        <AppearancePreferenceProvider>
-          <LaunchProvider>
-            <RootLayoutContent />
-          </LaunchProvider>
-        </AppearancePreferenceProvider>
-      </HeroUINativeProvider>
+      <WindowInsetsProvider>
+        <HeroUINativeProvider>
+          <AppearancePreferenceProvider>
+            <LaunchProvider>
+              <RootLayoutContent />
+            </LaunchProvider>
+          </AppearancePreferenceProvider>
+        </HeroUINativeProvider>
+      </WindowInsetsProvider>
     </GestureHandlerRootView>
   );
 }

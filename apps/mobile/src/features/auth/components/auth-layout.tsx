@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 import React from "react";
 import { KeyboardAvoidingView, ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SignInWall } from "@/features/auth/components/sign-in-wall";
-import { useWindowLayout } from "@/lib/window-layout";
+import { useWindowInsets, useWindowLayout } from "@/lib/window-layout";
 
 interface AuthLayoutProps {
   /** The block centred vertically in the space above the footer. */
@@ -26,7 +25,7 @@ export function AuthLayout({
   status = false,
   wall = false,
 }: AuthLayoutProps) {
-  const insets = useSafeAreaInsets();
+  const insets = useWindowInsets();
   const { sideBar, unfolded, listPane, columns } = useWindowLayout();
   const split = wall && unfolded;
 

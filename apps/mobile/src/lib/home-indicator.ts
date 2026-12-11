@@ -1,6 +1,6 @@
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useWindowInsets } from "@/lib/window-layout";
 
 /** The window's bottom safe area, which the tab bar sits over; live, as folding changes it. */
 export function useHomeIndicator() {
-  return useSafeAreaInsets().bottom;
+  return useWindowInsets().bottom;
 }

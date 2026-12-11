@@ -1,11 +1,10 @@
 import type { ViewerParams, ViewerStep } from "@/lib/tab-routes";
 import React, { useEffect } from "react";
 import { View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassCloseButton } from "@/components/glass";
 import { useHideTabBar } from "@/lib/tab-bar-visibility";
 import { viewerParamsOf } from "@/lib/tab-routes";
-import { useSideBar } from "@/lib/window-layout";
+import { useSideBar, useWindowInsets } from "@/lib/window-layout";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
@@ -63,7 +62,7 @@ function RecipeMediaViewer({
   const router = useRouter();
   const params = useLocalSearchParams<ViewerParams>();
   const { start, step } = viewerParamsOf(params);
-  const { top } = useSafeAreaInsets();
+  const { top } = useWindowInsets();
   const sideBar = useSideBar();
   const items = recipe ? viewerItems(recipe, step) : [];
   const empty = !isLoading && items.length === 0;

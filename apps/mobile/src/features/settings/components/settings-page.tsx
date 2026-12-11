@@ -2,7 +2,6 @@ import type { PageAction } from "@/lib/page-action";
 import type { ReactNode } from "react";
 import React from "react";
 import { ScrollView, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FadeEdge } from "@/components/fade-edge";
 import { GlassPill } from "@/components/glass";
 import { Ionicons } from "@/components/icon";
@@ -13,7 +12,7 @@ import { useSettingsBack } from "@/hooks/use-settings-back";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { HEADER_TITLE_STYLE } from "@/lib/header-title";
 import { useText } from "@/lib/i18n/use-text";
-import { useWindowLayout } from "@/lib/window-layout";
+import { useWindowInsets, useWindowLayout } from "@/lib/window-layout";
 import { useRouter } from "expo-router";
 import { useThemeColor } from "heroui-native";
 
@@ -30,7 +29,7 @@ export function SettingsPage({
   action?: PageAction;
   children?: ReactNode;
 }) {
-  const { bottom } = useSafeAreaInsets();
+  const { bottom } = useWindowInsets();
   const [background] = useThemeColor(["background"] as const);
   const { endBleed, barItems, glassActionEnd } = useWindowLayout();
   const back = useSettingsBack();
