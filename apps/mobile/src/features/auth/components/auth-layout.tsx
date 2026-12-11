@@ -9,7 +9,8 @@ interface AuthLayoutProps {
   children: ReactNode;
   /** Pinned to the bottom, above the home indicator. */
   footer?: ReactNode;
-  /** Sets the block 40pt under the top instead of centring it, as sign-in does. */
+  /** Sets the block 40pt under the top instead of centring it, as sign-in does, and 52pt over the
+   * footer, which the keyboard would otherwise close up. */
   topAligned?: boolean;
   /** Centres the block in the whole space above the footer, with no bounce, for status screens. */
   status?: boolean;
@@ -45,7 +46,7 @@ export function AuthLayout({
         <View
           className={
             topAligned && !split
-              ? "flex-1 pt-10"
+              ? "flex-1 pt-10 pb-13"
               : status
                 ? "flex-1 justify-center"
                 : split
