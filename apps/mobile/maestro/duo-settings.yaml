@@ -1,0 +1,52 @@
+# Settings on the closed iPhone Duo: today's stack, its pages clear of the side bar, Add token and
+# Create key as the glass action, their sheets, and Back. Unfolded, Maestro's taps miss.
+appId: dev.norish.app
+---
+- runFlow: subflows/start.yaml
+- runFlow: subflows/open-settings.yaml
+- tapOn:
+    id: settings-root-tokens
+- extendedWaitUntil:
+    visible:
+      id: settings-tokens-screen
+    timeout: 10000
+# The glass action opens today's sheet.
+- tapOn:
+    id: settings-tokens-add
+- extendedWaitUntil:
+    visible:
+      id: settings-token-new-domain
+    timeout: 10000
+- tapOn: Close
+- tapOn: Back
+- tapOn:
+    id: settings-root-api-keys
+- extendedWaitUntil:
+    visible:
+      id: settings-api-keys-screen
+    timeout: 10000
+- tapOn:
+    id: settings-api-keys-add
+- extendedWaitUntil:
+    visible:
+      id: settings-api-key-new-name
+    timeout: 10000
+- tapOn: Close
+- tapOn: Back
+- tapOn:
+    id: settings-root-household
+- extendedWaitUntil:
+    visible:
+      id: settings-household-screen
+    timeout: 10000
+- tapOn: Back
+# Back on the list leaves Settings.
+- extendedWaitUntil:
+    visible:
+      id: settings-root-profile
+    timeout: 10000
+- tapOn: Back
+- extendedWaitUntil:
+    visible:
+      id: recipes-screen
+    timeout: 20000
