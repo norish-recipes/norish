@@ -44,7 +44,8 @@ vi.mock("@norish/shared-react/config", () => ({
   useLoadedSpellingRules: () => spellingRules(null),
 }));
 vi.mock("@norish/shared-react/reader", () => ({}));
-vi.mock("@norish/shared-react/recipes", () => ({
+vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@norish/shared-react/recipes")>()),
   useAmountDisplayPreference: () => ({ mode: "decimal" }),
   useUnitFormatter: () => ({ formatUnitOnly: String }),
 }));

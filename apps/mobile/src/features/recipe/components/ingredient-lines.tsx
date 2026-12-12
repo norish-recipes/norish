@@ -11,6 +11,7 @@ import { useIntl } from "react-intl";
 
 import { useLoadedSpellingRules } from "@norish/shared-react/config";
 import {
+  hasRowHairline,
   useAmountDisplayPreference,
   usePageIngredients,
   useUnitFormatter,
@@ -38,6 +39,7 @@ function Line({
   checked,
   onToggle,
   large = false,
+  hairline,
 }: {
   index: number;
   amount: string;
@@ -51,11 +53,14 @@ function Line({
   checked: boolean;
   onToggle: (index: number) => void;
   large?: boolean;
+  hairline: boolean;
 }) {
   const plain = plainText(name);
   const fade = useFadeTo(checked ? 0.5 : 1);
   const text = lineText(large);
   const ink = checked ? "text-muted line-through" : "text-foreground";
+  const amountInk = checked ? "text-muted line-through" : "text-accent-text";
+  const figure = `${checked ? "text-muted" : "text-accent-text"} font-bold`;
 
   return (
     <Pressable
@@ -69,17 +74,19 @@ function Line({
       }}
     >
       <Animated.View
-        className={`border-separator flex-row items-center border-t ${large ? "gap-3 py-3" : "gap-2.5 py-2"}`}
+        className={`flex-row items-center ${hairline ? "border-separator border-t" : ""} ${large ? "gap-3 py-3" : "gap-2.5 py-2"}`}
         style={fade}
       >
         <Tick selected={checked} />
         <IngredientIcon icon={icon} ingredientId={foodId} size={large ? 34 : undefined} />
         <View className="min-w-0 flex-1 flex-row items-baseline gap-1">
-          {amount ? <AnimatedNumber className={`${text} font-bold ${ink}`} value={amount} /> : null}
+          {amount ? (
+            <AnimatedNumber className={`${text} font-bold ${amountInk}`} value={amount} />
+          ) : null}
           <Text className={`min-w-0 flex-1 ${text} ${ink}`}>
-            {unit ? <Text className="text-accent-text font-bold">{`${unit} `}</Text> : null}
+            {unit ? <Text className={figure}>{`${unit} `}</Text> : null}
             {size ? (
-              <Text className="text-accent-text font-bold">
+              <Text className={figure}>
                 {size.joined || !size.rest ? size.size : `${size.size} `}
               </Text>
             ) : null}
@@ -110,11 +117,11 @@ export function IngredientLines({
 
   return (
     <View testID="ingredient-rows">
-      {rows.map((row) =>
+      {rows.map((row, position) =>
         row.kind === "heading" ? (
           <Text
             key={row.key}
-            className="text-muted border-separator border-t pt-[18px] pb-2 text-[15px] font-semibold"
+            className={`text-accent-text pb-2 text-[15px] font-semibold ${position === 0 ? "pt-1" : "pt-4"}`}
           >
             {row.text}
           </Text>
@@ -124,6 +131,7 @@ export function IngredientLines({
             amount={formatLineAmount(row.line.amount, row.line.amountMax, mode, row.line.unit)}
             checked={checked.has(row.index)}
             foodId={row.foodId}
+            hairline={hasRowHairline(rows, position, ({ kind }) => kind === "heading")}
             icon={row.icon}
             index={row.index}
             large={large}
