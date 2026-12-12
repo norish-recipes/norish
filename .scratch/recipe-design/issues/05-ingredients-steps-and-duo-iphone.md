@@ -33,3 +33,8 @@
   8. Not a defect: icons show in the rows and in the step line, closed and opened. Foods without a catalogue icon keep an empty slot.
   - Found on the way: `duo-cook.yaml` could tap a second Cook on the library sliding out underneath: 76880b8a5.
   - Decided, not changed: the stepper shows the figure only; a done step fades as well as being struck through; the hairline rule in `packages/shared-react` stays; the unfolded Maestro branches stay unrun.
+- Review, second round:
+  1. A card dragged between Duo columns in right to left follows the finger and lands in the column under it: bdb000dba.
+  2. Window layout mocks are built from the real rules: f430a7e4d.
+  3. Each page declares its own Duo action, so the library no longer shows Cook after leaving a recipe: 34340f080.
+  - Open: `calendar-drag.yaml` fails on the closed Duo and passes on the iPhone 18 Pro. The sign-in screen unfolded in landscape is unseen, as the simulator stopped rotating.
