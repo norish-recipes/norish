@@ -16,11 +16,13 @@ On desktop, ingredients sit beside the steps and stay in view as you scroll. The
 
 ![The recipe page on desktop, with ingredients beside the photo and steps](/img/screenshots/recipe-page-desktop.png)
 
-On a phone, use the **Ingredients**, **Steps** and **Info** tabs on the web or in the iPhone app.
+On a phone, use the **Ingredients**, **Steps** and **Info** tabs on the web or in the iPhone app. Swipe between tabs on a touch screen. The switch stays in view as you scroll. On the unfolded iPhone Duo, ingredients sit beside the steps and Info.
 
 ![The recipe page on iPhone, with the Ingredients, Steps and Info tabs](/img/screenshots/mobile-recipe-tabs.png)
 
-**Info** holds your rating, notes, nutrition, provenance, source and cookbooks when available. A tab with nothing to show is left out. In Info, your stars appear beside the average rating and count. Tap a star to rate the recipe.
+**Info** holds notes and your rating, nutrition, categories, cuisines and tags, origin, and the added by, cookbooks and source rows when available. Your stars appear beside the average rating and count. Tap a star to rate the recipe. The Cookbooks row shows three cookbooks; tap **+N more** to show the rest. A tab with nothing to show is left out.
+
+In **Steps**, tap the ingredient line under a step to see its amounts.
 
 ## Search the Library
 
