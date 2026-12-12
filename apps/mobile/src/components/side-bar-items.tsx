@@ -12,7 +12,7 @@ import { closeOpenRow } from "@/lib/open-row";
 import { usePageAction } from "@/lib/page-action";
 import { PILL_TEXT_SCALE } from "@/lib/text-scale";
 import { useWindowLayout } from "@/lib/window-layout";
-import { useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
 import { timerGlance, useTimerStore } from "@norish/shared-react/recipes/timers";
@@ -25,11 +25,16 @@ export function PageActionBarItem({ action: own }: { action?: PageAction }) {
   const router = useRouter();
   const accent = useAccentTextColor();
   const shown = usePageAction();
-  const action = own ?? shown;
+  const focused = useIsFocused();
+  const [kept, setKept] = useState<PageAction | null>(null);
+  const action = own ?? kept;
   const { actionPill, width, height } = useWindowLayout();
   // Where the parent sits in the window, so the pill takes the window's corner from any pane.
   const anchorRef = useRef<ComponentRef<typeof View>>(null);
   const [origin, setOrigin] = useState({ x: 0, y: 0 });
+
+  // A page another one slides over keeps its own action, not a second copy of the new page's.
+  if (focused && shown !== kept) setKept(shown);
 
   if (!actionPill || !action) return null;
   const label = intl.formatMessage({ id: action.labelId });
