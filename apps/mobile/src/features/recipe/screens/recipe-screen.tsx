@@ -42,7 +42,7 @@ import { dishTint } from "../utils/dish-tint";
 import { heroItems } from "../utils/hero-items";
 
 export function RecipeSkeleton() {
-  const { barRoom, unfolded, pinnedPane, recipeHero } = useWindowLayout();
+  const { barRoom, unfolded, pageMargin, pinnedPane, recipeHero } = useWindowLayout();
   const title = <Skeleton className="h-[38px] w-64 self-center rounded-lg" />;
   const facts = <Skeleton className="h-[52px] w-full rounded-full" />;
   const tabs = <Skeleton className="h-11 w-full rounded-full" />;
@@ -85,7 +85,7 @@ export function RecipeSkeleton() {
       <Skeleton className="w-full rounded-none" style={{ height: HERO_HEIGHT - HERO_OVERLAP }} />
       <View
         className="gap-4 pt-4"
-        style={{ paddingLeft: 20 + barRoom.left, paddingRight: 20 + barRoom.right }}
+        style={{ paddingLeft: pageMargin + barRoom.left, paddingRight: pageMargin + barRoom.right }}
       >
         {title}
         {facts}
@@ -124,6 +124,7 @@ export function RecipePage({
     pinnedPane,
     recipeHero,
     tabSwitch,
+    pageMargin,
   } = useWindowLayout();
   const { left, right } = columns;
   const scheme = useResolvedColorScheme();
@@ -145,7 +146,7 @@ export function RecipePage({
   const heroHeight = recipeHero(titleBlockHeight, heroPhoto(heroItems(recipe).length > 0));
   const bottomInset = tabListBottomInset(homeIndicator);
   // Closed, the photo runs edge to edge and what is under it keeps clear of the side bar.
-  const closedSides = { left: 20 + barRoom.left, right: 20 + barRoom.right };
+  const closedSides = { left: pageMargin + barRoom.left, right: pageMargin + barRoom.right };
   const closedPadding = { paddingLeft: closedSides.left, paddingRight: closedSides.right };
   const pageColor = tint?.page ?? background;
   const onDoubleTap = showFavorites ? () => toggleFavorite(recipe.id) : undefined;
