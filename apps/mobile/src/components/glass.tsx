@@ -19,7 +19,8 @@ import { useIntl } from "react-intl";
 export function GlassSurface({ radius, tint }: { radius: number; tint?: string }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Host style={StyleSheet.absoluteFill}>
+      {/* Over the home indicator the Host would cut the glass short of its control. */}
+      <Host ignoreSafeArea="all" style={StyleSheet.absoluteFill}>
         <Rectangle
           modifiers={[
             foregroundStyle("#00000000"),
