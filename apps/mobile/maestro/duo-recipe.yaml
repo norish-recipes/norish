@@ -1,4 +1,5 @@
-# The recipe page on the iPhone Duo: closed, Info and the last step clear the glass Cook;
+# The recipe page on the iPhone Duo: closed, Info and the last step clear the glass Cook, and swipes
+# go between the tabs and back to the Library;
 # unfolded (only where Maestro's taps land), the steps scroll with the ingredients in view.
 appId: dev.norish.app
 ---
@@ -40,6 +41,44 @@ appId: dev.norish.app
           selected: true
       - assertNotVisible:
           id: cook-mode
+      # Swiped to from the steps' end, with the switch stuck, each tab starts at its top.
+      - swipe:
+          from:
+            id: recipe-step-6-toggle
+          direction: LEFT
+      - extendedWaitUntil:
+          visible:
+            id: recipe-tab-info
+            selected: true
+          timeout: 5000
+      - swipe:
+          from:
+            id: recipe-classification
+          direction: RIGHT
+      - extendedWaitUntil:
+          visible:
+            id: recipe-tab-steps
+            selected: true
+          timeout: 5000
+      - swipe:
+          from:
+            id: recipe-step-1-toggle
+          direction: RIGHT
+      - extendedWaitUntil:
+          visible:
+            id: recipe-tab-ingredients
+            selected: true
+          timeout: 5000
+      # On the first tab it goes back. iOS's own gesture springs back from a swipe that starts mid-row.
+      - swipe:
+          start: 10%, 60%
+          end: 90%, 60%
+      - extendedWaitUntil:
+          visible:
+            id: recipe-card-${output.stew}
+          timeout: 5000
+      - assertNotVisible:
+          id: recipe-screen
 - runFlow:
     when:
       visible:
