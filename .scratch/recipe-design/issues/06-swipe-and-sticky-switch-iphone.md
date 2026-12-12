@@ -25,3 +25,21 @@
 - Unfolded and scrolled far down, a switch takes the page back to where the switch sticks, as in the prototype. Ingredients don't slide, but their pinned card comes down with the page and the photo shows again.
 - Sideways drags on the unfolded Ingredients press nothing now; they used to tick a row.
 - Not fixed: `calendar-drag.yaml` fails on the closed Duo, as its fixed start point misses the row there. By hand the drag works.
+
+### Review
+
+1. A sliding Ingredients was too wide: `63c497d20`. On the closed Duo no sliding tab shows under the side bar any more, and the next tab waits right beside it.
+2. A fold while a swipe settles: `b091a947d`. Every end of a swipe goes through `restOn`.
+3. A tap after a drag past the last tab: `b091a947d`, same path.
+4. Scroll and reserve split out as `use-stuck-switch.ts`, its release rule tested: `d271c8c59`.
+5. One `tabDistance`, and `panelOffset` reads the places itself: `b091a947d`.
+6. The literal 16 is `tabSwitch.gap`: `63c497d20`.
+7. The three-line comment: `b091a947d`.
+8. Panels found by role, and checked for what assistive technology reaches: `1dad17605`.
+9. The unfolded Ingredients' offset is tested on `panelOffset`: `b091a947d`.
+10. The pan's limits are named and tested by name, as the mock has no recogniser: `b091a947d`.
+11. `duo-recipe.yaml` swipes in the right column: `f97db1825`. Not run there: unfolded, Maestro's taps miss on this simulator from sign-in on. By hand the swipes work.
+
+- Folding shut in the middle of a swipe is covered by unit tests only, as no simulator tool can swipe and fold at once unfolded. Unfolding mid-swipe was checked by hand.
+- Decided, not changed: the settle rule stays shared with the web, and the two open boxes wait for a real phone.
+- Not from this ticket: in forced right to left, unfolding a running app blows iOS's Search button up over the page. The build before these fixes does it too.
