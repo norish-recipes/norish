@@ -21,7 +21,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { FlatList, Pressable, ScrollView, View } from "react-native";
+import { FlatList, I18nManager, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
   useAnimatedRef,
@@ -72,6 +72,10 @@ const MAKING_ROOM = {
   transitionDuration: SHIFT_MS,
   transitionTimingFunction: EASE_OUT_CSS,
 } as const;
+
+/** The sign of a screen x that moves towards a row's end: the drag counts across from the start edge,
+ * as styles do, while a gesture's and a transform's x stay left to right in every language. */
+const towardsEnd = () => (I18nManager.isRTL ? -1 : 1);
 
 /** Where the rows make room, outside React state: each cell subscribes to its own shift, so a new
  * gap re-renders only the cells it moves. */
@@ -181,6 +185,7 @@ function ItemHandle({
   const { key } = row;
   // The worklets capture these alone, not the whole drag state (its layout animation can't copy).
   const { start, move, release } = drag;
+  const sign = towardsEnd();
   const liftedRef = useRef(false);
   const touched = (lifted: boolean) => {
     liftedRef.current = lifted;
@@ -199,7 +204,7 @@ function ItemHandle({
     },
     onUpdate: (event) => {
       "worklet";
-      move(key, event.translationX, event.translationY);
+      move(key, event.translationX * sign, event.translationY);
     },
     // Failed or cancelled (the app left, a system gesture): the row goes back.
     onDeactivate: (event) => {
@@ -293,7 +298,7 @@ function DragCell({
       layout={drag.dropped ? undefined : drag.layout}
       style={[
         style,
-        { transform: [{ translateX: cross?.dx ?? 0 }, { translateY: shift }] },
+        { transform: [{ translateX: cross ? cross.dx * towardsEnd() : 0 }, { translateY: shift }] },
         cross ? { width: cross.width } : null,
         drag.moving && !drag.still ? MAKING_ROOM : null,
         key === drag.lifted ? { opacity: GHOST_OPACITY } : null,
@@ -385,10 +390,11 @@ function LiftedCard({
   width: SharedValue<number>;
   children: ReactNode;
 }) {
+  const sign = towardsEnd();
   // Moved across by a transform: an animated `left` stayed where the card mounted.
   const style = useAnimatedStyle(() => ({
     opacity: opacity.get(),
-    transform: [{ translateX: left.get() }, { translateY: top.get() }],
+    transform: [{ translateX: left.get() * sign }, { translateY: top.get() }],
     ...(width.get() ? { width: width.get() } : null),
   }));
 
@@ -659,12 +665,15 @@ export function DragList<H, T>({
   const liftedRow = lifted ? shown.find((row) => row.key === lifted) : undefined;
   const renderRow = (row: DragRow<H, T>, index: number, columnStart = false) =>
     row.kind === "heading" ? renderHeading(row.value, index, columnStart) : renderItem(row.value);
+  // An absolute layer ignores the content's padding, which in right to left leads its rows.
+  const { paddingLeft } = StyleSheet.flatten(rest.contentContainerStyle) ?? {};
   const overlay = (
     <Animated.View
       ref={layerRef}
-      className="absolute inset-x-0 top-0 h-0"
+      className="absolute top-0 right-0 h-0"
       collapsable={false}
       pointerEvents="none"
+      style={{ left: paddingLeft ?? 0 }}
     >
       <SectionOutline {...outline} />
       {liftedRow?.kind === "item" ? (

@@ -37,7 +37,8 @@ export type Order = {
   column?: number;
 }[];
 
-/** The two columns' places across the list, and their pages' keys top to bottom. */
+/** The two columns' places across the list from its start edge, as every `x` here counts, and their
+ * pages' keys top to bottom. */
 export type Columns = { sides: { x: number; width: number }[]; pages: string[] };
 
 /** The page a `nested` list sits in, which it scrolls and holds still while a row is carried. */

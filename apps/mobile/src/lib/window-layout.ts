@@ -137,7 +137,8 @@ export function windowLayout(
       gap: FOLD_GUTTER - PAGE_MARGIN,
       pageBesideBar: !rtl,
     },
-    /** The columns of rows that pad their own page-margin sides, `margin` wider each side. */
+    /** The columns of rows that pad their own page-margin sides, `margin` wider each side; each `x`
+     * from where a page clear of the side bar starts. */
     rowColumns: {
       margin: PAGE_MARGIN,
       sides: [columns.left, columns.right].map(({ left, width: wide }) => ({
