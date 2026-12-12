@@ -21,8 +21,16 @@ vi.mock("@/hooks/use-unit-formatter", () => ({
 }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 
-const LINES = ["water", "salt", "flour"].map((ingredientName, order) => ({
+const LINES = (
+  [
+    ["water", 200, "ml"],
+    ["salt", 5, "g"],
+    ["flour", 300, "g"],
+  ] as const
+).map(([ingredientName, amount, unit], order) => ({
   ingredientName,
+  amount,
+  unit,
   systemUsed: "metric",
   order,
   icon: "/icon.png",
@@ -98,6 +106,21 @@ describe("opening a step's line", () => {
     expect(toggle.textContent).toBe(closed);
     expect(screen.getAllByRole("listitem")).toHaveLength(LINES.length);
     expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("prints each line's amount, scaled with the servings", () => {
+    const { rerender } = render(line);
+    const amounts = () => screen.getAllByRole("listitem").map((item) => item.textContent);
+
+    act(() => screen.getByRole("button").click());
+
+    expect(amounts()).toEqual(["200 ml water", "5 g salt", "300 g flour"]);
+
+    const doubled = LINES.map((it) => ({ ...it, amount: it.amount * 2 }));
+
+    rerender(<StepIngredientsLine ingredients={doubled} refs={REFS} systemUsed="metric" />);
+
+    expect(amounts()).toEqual(["400 ml water", "10 g salt", "600 g flour"]);
   });
 
   it("shows no lines while it is closed", () => {
