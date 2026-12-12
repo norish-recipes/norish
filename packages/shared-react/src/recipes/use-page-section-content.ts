@@ -26,6 +26,17 @@ export function hasNutrition(
   );
 }
 
+/** The tags Info lists: those that don't repeat a category. */
+export function infoTags(recipe: {
+  categories: readonly string[];
+  tags: readonly { name: string }[];
+}): string[] {
+  return tagsBesideCategories(
+    recipe.tags.map((tag) => tag.name),
+    recipe.categories
+  );
+}
+
 /** The fields the recipe alone decides, for the page and a Share Link. */
 export function recipeSectionContent(recipe: {
   recipeIngredients: readonly unknown[];
@@ -46,11 +57,7 @@ export function recipeSectionContent(recipe: {
     steps: Boolean(recipe.steps?.length),
     notes: Boolean(recipe.notes),
     categories: recipe.categories.length > 0,
-    tags:
-      tagsBesideCategories(
-        recipe.tags.map((tag) => tag.name),
-        recipe.categories
-      ).length > 0,
+    tags: infoTags(recipe).length > 0,
     cuisines: Boolean(recipe.cuisines?.length),
     country: Boolean(
       recipe.originCountryName?.trim() || normalizeOriginCountry(recipe.originCountry)

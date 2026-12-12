@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 import type { RecipeField } from "@norish/shared-react/recipes";
 import type { RecipeCategory } from "@norish/shared/contracts";
-import { tagsBesideCategories } from "@norish/shared/lib/helpers";
+import { infoTags } from "@norish/shared-react/recipes";
 
 import { Fields, FieldsCard } from "./fields-card";
 
@@ -27,10 +27,6 @@ export default function ClassificationCard({
   const tForm = useTranslations("recipes.form");
   const tProvenance = useTranslations("recipes.provenance");
   const categoryLabel = useCategoryLabel();
-  const tags = tagsBesideCategories(
-    recipe.tags.map((tag) => tag.name),
-    recipe.categories
-  );
 
   return (
     <FieldsCard testId="classification-card">
@@ -48,7 +44,7 @@ export default function ClassificationCard({
         ]}
       />
       <Fields
-        fields={[fields.includes("tags") && { label: tForm("tags"), value: tags.join(", ") }]}
+        fields={[fields.includes("tags") && { label: tForm("tags"), value: infoTags(recipe).join(", ") }]}
       />
     </FieldsCard>
   );

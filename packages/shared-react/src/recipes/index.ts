@@ -73,6 +73,7 @@ export { useSharedViewQuery } from "./use-shared-view-query";
 export { useWorkedOutNutrition } from "./use-worked-out-nutrition";
 export {
   hasNutrition,
+  infoTags,
   recipeSectionContent,
   usePageSectionContent,
 } from "./use-page-section-content";
