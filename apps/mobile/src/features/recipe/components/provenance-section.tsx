@@ -5,7 +5,7 @@ import { useIntl } from "react-intl";
 
 import { useLoadedPageRecipe, usePageEnrichment } from "@norish/shared-react/recipes";
 import { hasSubstantiveProvenance } from "@norish/shared/lib/recipe-enrichment";
-import { countryEndonym, countryFlagEmoji } from "@norish/shared/lib/recipe-provenance";
+import { countryFlagEmoji, originCountryLabel } from "@norish/shared/lib/recipe-provenance";
 
 import { ClampedText } from "./clamped-text";
 import { SectionCard } from "./section-card";
@@ -21,9 +21,7 @@ export function ProvenanceSection() {
   if (!hasSubstantiveProvenance(recipe) && !inferring) return null;
 
   const flag = countryFlagEmoji(recipe.originCountry);
-  const country = inferring
-    ? null
-    : (recipe.originCountryName ?? countryEndonym(recipe.originCountry, intl.locale));
+  const country = inferring ? null : originCountryLabel(recipe, intl.locale);
   const title = `${flag ? `${flag} ` : ""}${country ?? intl.formatMessage({ id: "recipes.provenance.title" })}`;
 
   return (

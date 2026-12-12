@@ -172,6 +172,12 @@ describe("Info's groups", () => {
     expect(screen.getByTestId("origin-card")).toHaveTextContent("Italia");
   });
 
+  it.each(["", "  "])("names a country whose written name is blank (%j)", (originCountryName) => {
+    renderInfo({ ...full, originCountry: "IT", originCountryName });
+
+    expect(screen.getByTestId("origin-card")).toHaveTextContent("Italia");
+  });
+
   it("draws the author with the date, the cookbooks and the source as three rows", () => {
     renderInfo(full);
 

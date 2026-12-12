@@ -132,3 +132,11 @@ export function countryEndonym(
 
   return countryDisplayName(normalized, fallbackLocale);
 }
+
+/** The name to print for a recipe's origin: the stored written name, else the code's endonym. */
+export function originCountryLabel(
+  origin: { originCountry?: string | null; originCountryName?: string | null },
+  fallbackLocale: string
+): string | null {
+  return origin.originCountryName?.trim() || countryEndonym(origin.originCountry, fallbackLocale);
+}

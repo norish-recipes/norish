@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import type { RecipeField } from "@norish/shared-react/recipes";
 import { useLoadedPageRecipe, usePageEnrichment } from "@norish/shared-react/recipes";
-import { countryEndonym } from "@norish/shared/lib/recipe-provenance";
+import { originCountryLabel } from "@norish/shared/lib/recipe-provenance";
 
 /**
  * Where the dish comes from. The country reads as its stored written name, else the code's endonym;
@@ -42,7 +42,7 @@ export default function ProvenanceCard({ fields }: { fields: readonly RecipeFiel
             value: (
               <>
                 <OriginFlag className="me-1.5" originCountry={recipe.originCountry} />
-                {recipe.originCountryName ?? countryEndonym(recipe.originCountry, locale)}
+                {originCountryLabel(recipe, locale)}
               </>
             ),
           },

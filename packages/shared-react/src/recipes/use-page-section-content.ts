@@ -2,7 +2,7 @@
 
 import type { WorkedOutNutrition } from "@norish/shared/lib/recipe-nutrition";
 import { tagsBesideCategories } from "@norish/shared/lib/helpers";
-import { normalizeOriginCountry } from "@norish/shared/lib/recipe-enrichment";
+import { originCountryLabel } from "@norish/shared/lib/recipe-provenance";
 
 import type { RecipeField } from "./recipe-tabs";
 import type { NutritionFigures } from "./section-display";
@@ -59,9 +59,8 @@ export function recipeSectionContent(recipe: {
     categories: recipe.categories.length > 0,
     tags: infoTags(recipe).length > 0,
     cuisines: Boolean(recipe.cuisines?.length),
-    country: Boolean(
-      recipe.originCountryName?.trim() || normalizeOriginCountry(recipe.originCountry)
-    ),
+    // The locale picks which name, never whether there is one.
+    country: originCountryLabel(recipe, "en") !== null,
     region: Boolean(recipe.originRegion?.trim()),
     provenanceNote: Boolean(recipe.provenanceNote?.trim()),
     author: Boolean(recipe.author?.name),

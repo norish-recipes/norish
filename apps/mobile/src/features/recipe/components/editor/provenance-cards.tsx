@@ -11,7 +11,11 @@ import type { PickerEntry } from "@norish/shared-react/lists";
 import type { ProvenanceFormValue } from "@norish/shared-react/recipes";
 import type { MeasurementSystem } from "@norish/shared/contracts";
 import { chosenEntries, useListEntries } from "@norish/shared-react/lists";
-import { countryFlagEmoji, listCountryOptions } from "@norish/shared/lib/recipe-provenance";
+import {
+  countryFlagEmoji,
+  listCountryOptions,
+  originCountryLabel,
+} from "@norish/shared/lib/recipe-provenance";
 
 import { SectionCard } from "../section-card";
 import { choiceRoute, requestChoice } from "./choice-request";
@@ -113,7 +117,7 @@ export function ProvenanceCard({
             className={`text-[17px] leading-6 ${value.originCountry ? "text-foreground" : "text-muted"}`}
           >
             {value.originCountry
-              ? `${flag ? `${flag} ` : ""}${value.originCountryName ?? value.originCountry}`
+              ? `${flag ? `${flag} ` : ""}${originCountryLabel(value, intl.locale) ?? value.originCountry}`
               : text("recipes.form.originCountryPlaceholder")}
           </Text>
         </View>
