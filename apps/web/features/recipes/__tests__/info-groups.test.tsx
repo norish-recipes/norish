@@ -218,7 +218,7 @@ describe("Info's groups", () => {
     ["rating", "recipe-rating", "recipes.detail.notes"],
     ["nutrition", "nutrition-card", "classification-card"],
     ["provenance", "origin-card", "credits-card"],
-    ["cookbooks", "cookbooks-card", "credits-card"],
+    ["cookbooks", "cookbooks-row", "credits-card"],
   ])("hides only its own part for the Hidden Item %s", (item, gone, kept) => {
     mocks.hidden = [item];
     renderInfo(full);

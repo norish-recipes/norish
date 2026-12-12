@@ -464,7 +464,7 @@ test("a housemate filing the open recipe into a cookbook shows on its cookbooks 
 
   try {
     await expect(page.getByRole("heading", { name: "realtime-ingelegd-recept" })).toBeVisible();
-    await expect(page.getByTestId("cookbooks-card")).toHaveCount(0);
+    await expect(page.getByTestId("cookbooks-row")).toHaveCount(0);
 
     const filed = await callMutation(pageB, stack.baseURL, "cookbooks.setMembership", {
       cookbookId: created.data!.id,
@@ -474,7 +474,7 @@ test("a housemate filing the open recipe into a cookbook shows on its cookbooks 
 
     expect(filed.ok).toBe(true);
     await expect(
-      page.locator('[data-cookbook-chip="realtime-kookboek"]').filter({ visible: true })
+      page.locator('[data-cookbook-link="realtime-kookboek"]').filter({ visible: true })
     ).toBeVisible();
   } finally {
     await context.close();

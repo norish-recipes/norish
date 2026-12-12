@@ -96,8 +96,8 @@ vi.mock("@/features/recipes/components/media/media-carousel", () => ({
   buildMediaItems: () => [],
 }));
 
-vi.mock("@/features/recipes/components/page/provenance-card", () => ({
-  default: () => <div>provenance-card</div>,
+vi.mock("@/features/recipes/components/page/origin-card", () => ({
+  default: () => <div>origin-card</div>,
 }));
 
 vi.mock("@/features/recipes/components/page/nutrition-card", () => ({

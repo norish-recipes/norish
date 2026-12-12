@@ -288,7 +288,7 @@ test("filing a recipe from its quick actions shows it on the recipe page card", 
   await expect(page.getByRole("heading", { name: RECIPE_NAME })).toBeVisible();
 
   // Nothing is said about cookbooks yet, because the recipe is in none.
-  await expect(page.getByTestId("cookbooks-card")).toHaveCount(0);
+  await expect(page.getByTestId("cookbooks-row")).toHaveCount(0);
 
   await openMembershipPanel();
 
@@ -299,9 +299,9 @@ test("filing a recipe from its quick actions shows it on the recipe page card", 
   await saveMembership();
 
   // Now there is a fact to state, so the card appears with the cookbook on it.
-  const card = page.getByTestId("cookbooks-card").first();
+  const card = page.getByTestId("cookbooks-row").first();
 
-  await expect(card.locator(`[data-cookbook-chip="${COOKBOOK_TITLE}"]`)).toBeVisible();
+  await expect(card.locator(`[data-cookbook-link="${COOKBOOK_TITLE}"]`)).toBeVisible();
   await expect(async () => {
     expect(await readCookbookMembers(stack, COOKBOOK_TITLE)).toEqual([RECIPE_NAME]);
   }).toPass({ timeout: 10_000 });
@@ -345,14 +345,14 @@ test("the same panel takes the recipe out again", async () => {
   await recipeCard().click();
 
   // Both recipe page layouts are in the DOM; the desktop one comes first.
-  const card = page.getByTestId("cookbooks-card").first();
+  const card = page.getByTestId("cookbooks-row").first();
 
   await card.getByTestId("file-into-cookbook").click();
   await page.locator(`[data-cookbook-toggle="${COOKBOOK_TITLE}"]`).click();
   await saveMembership();
 
   // The recipe is in nothing again, so the card goes with the last chip.
-  await expect(page.getByTestId("cookbooks-card")).toHaveCount(0);
+  await expect(page.getByTestId("cookbooks-row")).toHaveCount(0);
 
   await expect(async () => {
     expect(await readCookbookMembers(stack, COOKBOOK_TITLE)).toEqual([]);
@@ -367,7 +367,7 @@ test("closing the membership panel without saving changes nothing", async () => 
   await page.locator(`[data-cookbook-toggle="${COOKBOOK_TITLE}"]`).click();
   await closePanel();
 
-  await expect(page.getByTestId("cookbooks-card")).toHaveCount(0);
+  await expect(page.getByTestId("cookbooks-row")).toHaveCount(0);
   expect(await readCookbookMembers(stack, COOKBOOK_TITLE)).toEqual([]);
 });
 

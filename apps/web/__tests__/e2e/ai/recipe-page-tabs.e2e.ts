@@ -245,7 +245,7 @@ test("a shared link takes the tabs, without a rating or cookbooks", async ({ bro
     await tab(page, "Info").click();
     await expect(heading(page, "Notes")).toBeVisible();
     await expect(ratingOf(page)).toHaveCount(0);
-    await expect(page.getByTestId("cookbooks-card")).toHaveCount(0);
+    await expect(page.getByTestId("cookbooks-row")).toHaveCount(0);
     await expect(page.getByTestId("origin-card")).toHaveCount(0);
     // The source stays; who added the recipe and when doesn't.
     await expect(page.getByRole("link", { name: /example\.com/ })).toBeVisible();

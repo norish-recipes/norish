@@ -23,7 +23,7 @@ import IngredientsList from "./ingredient-list";
 import IngredientsOptionsMenu from "./ingredients-options-menu";
 import NotesCard from "./notes-card";
 import NutritionCard from "./nutrition-card";
-import ProvenanceCard from "./provenance-card";
+import OriginCard from "./origin-card";
 import ServingsControl from "./servings-control";
 import StepsList from "./steps-list";
 import SystemConvertMenu from "./system-convert-menu";
@@ -50,7 +50,7 @@ export function RecipeSection({ section, kind }: { section: RecipeTabSection; ki
     case "classification":
       return <PageClassificationCard fields={fields} />;
     case "origin":
-      return <ProvenanceCard fields={fields} />;
+      return <OriginCard fields={fields} />;
     case "credits":
       return <PageCreditsCard fields={fields} />;
   }

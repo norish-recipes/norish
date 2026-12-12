@@ -24,7 +24,7 @@ export default function CookbooksRow() {
   return (
     <>
       <CreditRow
-        data-testid="cookbooks-card"
+        data-testid="cookbooks-row"
         end={
           <Button
             className="rounded-full"
@@ -49,7 +49,7 @@ export default function CookbooksRow() {
               {index > 0 && ", "}
               <Link
                 className="text-foreground no-underline hover:underline"
-                data-cookbook-chip={cookbook.title}
+                data-cookbook-link={cookbook.title}
                 href={withOrigin(`/cookbooks/${cookbook.id}`, `/recipes/${recipe.id}`)}
               >
                 {cookbook.title}

@@ -14,7 +14,7 @@ import { originCountryLabel } from "@norish/shared/lib/recipe-provenance";
  * Where the dish comes from. The country reads as its stored written name, else the code's endonym;
  * that, the region and the note are recipe content and are never translated.
  */
-export default function ProvenanceCard({ fields }: { fields: readonly RecipeField[] }) {
+export default function OriginCard({ fields }: { fields: readonly RecipeField[] }) {
   const recipe = useLoadedPageRecipe();
   const enrichment = usePageEnrichment();
   const locale = useLocale();

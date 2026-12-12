@@ -283,7 +283,7 @@ describe("RecipePageMobile card body", () => {
 
     renderPage();
 
-    expect(screen.queryByTestId("cookbooks-card")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("cookbooks-row")).not.toBeInTheDocument();
 
     recipeCookbooks.current = [{ id: "cookbook-1", title: "Weeknights" }];
   });
@@ -312,7 +312,7 @@ describe("RecipePageMobile card body", () => {
 
     expect(cardTitlesInOrder()).toEqual([CARD_TITLES.ingredients, CARD_TITLES.steps]);
     expect(screen.getByTestId("recipe-rating")).toBeInTheDocument();
-    expect(screen.getByTestId("cookbooks-card")).toBeInTheDocument();
+    expect(screen.getByTestId("cookbooks-row")).toBeInTheDocument();
     // Ingredients, steps, the rating's own card and the credits.
     expect(cardCount()).toBe(4);
   });
