@@ -84,32 +84,51 @@ describe("a step on the page", () => {
     RECIPE.steps[0]!.stepIngredients = refsTo(0, 1, 2, 3);
   });
 
-  it("leads each sentence with its number, and greys and strikes a done step", () => {
+  it("leads each sentence with its number, and reports a done step as selected", () => {
     render(<StepsSection />);
     const sentence = screen.getByTestId("recipe-step-1-toggle");
+    const selected = () => sentence.getAttribute("aria-selected");
 
+    expect(sentence.textContent).toBe("1. Whisk.");
+    expect(selected()).toBe("false");
+    fireEvent.click(sentence);
+
+    expect(selected()).toBe("true");
     expect(sentence.textContent).toBe("1. Whisk.");
     fireEvent.click(sentence);
 
-    expect(sentence.getAttribute("aria-selected")).toBe("true");
-    expect(sentence.textContent).toBe("1. Whisk.");
-    expect(sentence.className).toContain("line-through");
-    expect(screen.getByText("1.").className).toContain("text-muted");
+    expect(selected()).toBe("false");
   });
 
   it("opens the step's lines with their amounts and nothing to tick, keeping the line", () => {
     measure.width = 400;
     render(<StepsSection />);
     const toggle = screen.getByTestId("step-ingredients-toggle");
+    const sesame = screen.getAllByText((_, line) => line?.textContent === "1 tbsp sesame");
+    const spoken = () => sesame[0]!.closest("[aria-hidden=true]") === null;
     const closed = toggle.textContent;
 
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(spoken()).toBe(false);
     fireEvent.click(toggle);
 
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(spoken()).toBe(true);
     expect(toggle.textContent).toBe(closed);
-    expect(screen.getByTestId("step-ingredients").textContent).toContain("1 tbsp sesame");
     expect(screen.queryByRole("checkbox")).toBeNull();
-    // The step itself is not ticked off by opening its lines.
+    // The step itself is not marked done by opening its lines, which sit inside its press.
     expect(screen.getByTestId("recipe-step-1-toggle").getAttribute("aria-selected")).toBe("false");
+    fireEvent.click(toggle);
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(spoken()).toBe(false);
+  });
+
+  it("marks the step done from a press beside its sentence and line", () => {
+    render(<StepsSection />);
+    fireEvent.click(screen.getByTestId("recipe-step-1"));
+
+    expect(screen.getByTestId("recipe-step-1-toggle").getAttribute("aria-selected")).toBe("true");
   });
 
   it.each([

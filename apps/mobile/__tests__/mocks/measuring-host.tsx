@@ -12,7 +12,7 @@ type Props = {
   numberOfLines?: number;
   adjustsFontSizeToFit?: boolean;
   accessibilityLabel?: string;
-  accessibilityState?: { selected?: boolean };
+  accessibilityState?: { selected?: boolean; expanded?: boolean };
   onPress?: () => void;
   onLayout?: (event: Layout) => void;
 };
@@ -69,6 +69,7 @@ export function MeasuringHost({
     <div
       ref={ref}
       aria-label={accessibilityLabel}
+      aria-expanded={accessibilityState?.expanded}
       aria-selected={accessibilityState?.selected}
       className={className}
       data-testid={testID}
@@ -76,8 +77,10 @@ export function MeasuringHost({
       data-min-width={style?.minWidth}
       data-fit={adjustsFontSizeToFit ? numberOfLines : undefined}
       onClick={(event) => {
+        // The innermost view with a press takes it, as React Native's responder does.
+        if (!onPress) return;
         event.stopPropagation();
-        onPress?.();
+        onPress();
       }}
     >
       {value ?? children}

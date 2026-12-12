@@ -3,8 +3,18 @@
 import type { ReactNode } from "react";
 import React from "react";
 
-const host = ({ testID, children }: { testID?: string; children?: ReactNode }) => (
-  <div data-testid={testID}>{children}</div>
+const host = ({
+  testID,
+  accessibilityElementsHidden,
+  children,
+}: {
+  testID?: string;
+  accessibilityElementsHidden?: boolean;
+  children?: ReactNode;
+}) => (
+  <div aria-hidden={accessibilityElementsHidden} data-testid={testID}>
+    {children}
+  </div>
 );
 // Layout animation builders chain (`FadeIn.duration(200).reduceMotion(...)`) to the same inert one.
 const animation: object = new Proxy(() => animation, { get: () => () => animation });
