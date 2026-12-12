@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ElementType, ReactNode } from "react";
 import UserAvatar from "@/components/shared/user-avatar";
 import { ArrowTopRightOnSquareIcon, GlobeAltIcon } from "@heroicons/react/16/solid";
 import { useFormatter, useTranslations } from "next-intl";
@@ -40,7 +40,7 @@ export function CreditRow({
   children,
   ...props
 }: ComponentProps<"a"> & { lead: ReactNode; end?: ReactNode; "data-testid"?: string }) {
-  const Row = props.href ? "a" : "div";
+  const Row = (props.href ? "a" : "div") as ElementType;
 
   return (
     <Row {...props} className="text-foreground flex min-h-14 items-center gap-3 py-2 no-underline">
