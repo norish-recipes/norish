@@ -12,6 +12,7 @@ import { TabRootHeader } from "@/components/tab-root-header";
 import { useFreshRows } from "@/hooks/use-fresh-rows";
 import { useHomeIndicator } from "@/lib/home-indicator";
 import { SPRING_FADE_IN, SPRING_FADE_OUT } from "@/lib/motion/layout";
+import { PLAN_RECIPE } from "@/lib/page-action";
 import { tabListBottomInset } from "@/lib/tab-bar-placement";
 import { sharedEntryRoute, TAB_ROUTES } from "@/lib/tab-routes";
 import { useTabReselect } from "@/lib/use-tab-reselect";
@@ -225,6 +226,7 @@ export function CalendarScreen() {
   const atRest = useSharedValue(0);
   const header = (
     <TabRootHeader
+      action={rights.canAdd ? PLAN_RECIPE : null}
       drawsTitle={unfolded}
       items={planSwitchItems(intl, planSwitch)}
       offset={unfolded ? atRest : bar.offset}

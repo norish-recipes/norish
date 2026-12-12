@@ -1,4 +1,5 @@
 import type { HeaderItem } from "@/lib/header-item";
+import type { PageAction } from "@/lib/page-action";
 import type { DerivedValue } from "react-native-reanimated";
 import React from "react";
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from "react-native-reanimated";
@@ -18,14 +19,14 @@ export function TabRootHeader({
   items = [],
   offset,
   drawsTitle = true,
-  action = true,
+  action,
 }: {
   title: string;
   items?: HeaderItem[];
   offset: DerivedValue<number>;
   drawsTitle?: boolean;
-  /** False where the screen draws the page action once over sections that swap. */
-  action?: boolean;
+  /** Left out where the screen draws it itself, outside a list or over sections that swap. */
+  action?: PageAction | null;
 }) {
   const titleStyle = useAnimatedStyle(() => ({
     opacity: interpolate(offset.value, [0, TITLE_FADE], [1, 0], Extrapolation.CLAMP),

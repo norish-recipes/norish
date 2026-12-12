@@ -11,6 +11,7 @@ import Animated, {
 import { PageActionBarItem } from "@/components/side-bar-items";
 import { showGroceriesSection, useGroceriesSection } from "@/lib/groceries-section";
 import { sprung } from "@/lib/motion/spring";
+import { groceriesAction } from "@/lib/page-action";
 import { useTabScroll } from "@/lib/use-tab-scroll";
 import { useWindowLayout } from "@/lib/window-layout";
 
@@ -51,7 +52,7 @@ export function GroceriesScreen() {
   return (
     <View className="bg-background flex-1">
       {/* One toolbar for both sections: a leaving section's own would clear the new one's. */}
-      <PageActionBarItem />
+      <PageActionBarItem action={groceriesAction(section)} />
       {/* First in the tree; its z-index draws it over the lists. */}
       {unfolded ? null : (
         <ListSwitch

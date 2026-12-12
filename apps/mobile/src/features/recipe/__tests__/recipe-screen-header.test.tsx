@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import React from "react";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Options = { unstable_headerRightItems?: () => unknown[] };
@@ -14,7 +14,7 @@ const held = vi.hoisted(() => ({
 }));
 
 vi.mock("@/components/side-bar-items", () => ({
-  PageActionBarItem: () => null,
+  PageActionBarItem: ({ action }: { action: { labelId: string } }) => <p>{action.labelId}</p>,
   useTimerBarItems: () => [],
 }));
 vi.mock("react-native-safe-area-context", () => ({}));
@@ -90,6 +90,7 @@ describe("RecipeScreen's header", () => {
     held.recipe = { id: "recipe-1" };
     render(<RecipeScreen />);
     expect(rightItems()).toEqual(["favourite", "menu"]);
+    expect(screen.queryByText("recipes.detail.cook")).not.toBeNull();
   });
 
   it("clears the actions a recipe left behind once it is not found", () => {
@@ -101,5 +102,6 @@ describe("RecipeScreen's header", () => {
     held.recipe = null;
     page.rerender(<RecipeScreen />);
     expect(rightItems()).toEqual([]);
+    expect(screen.queryByText("recipes.detail.cook")).toBeNull();
   });
 });

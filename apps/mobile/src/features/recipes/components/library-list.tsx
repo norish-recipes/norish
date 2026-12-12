@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import React from "react";
 import { PageActionBarItem } from "@/components/side-bar-items";
 import { TabRootHeader } from "@/components/tab-root-header";
+import { libraryAction } from "@/lib/page-action";
 import { useTabScroll } from "@/lib/use-tab-scroll";
 import { useWindowLayout } from "@/lib/window-layout";
 
@@ -78,12 +79,7 @@ export function LibraryList({
         fadeHeight={unfolded ? LIST_FADE_HEIGHT.scrolled : LIST_FADE_HEIGHT}
         header={
           <>
-            <TabRootHeader
-              action={false}
-              items={[filtersItem]}
-              offset={scroll.offset}
-              title={title}
-            />
+            <TabRootHeader items={[filtersItem]} offset={scroll.offset} title={title} />
             {header}
             <LibraryHeader />
           </>
@@ -99,7 +95,7 @@ export function LibraryList({
         onEndReached={loadMore}
       />
       {/* Out of the list header, which scrolls: the pill stays at the screen's corner. */}
-      <PageActionBarItem />
+      <PageActionBarItem action={libraryAction(filters.libraryType)} />
     </>
   );
 }

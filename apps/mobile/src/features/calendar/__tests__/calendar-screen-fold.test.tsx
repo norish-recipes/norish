@@ -78,7 +78,6 @@ vi.mock("@/components/tab-root-header", () => ({ TabRootHeader: () => null }));
 vi.mock("@/hooks/use-fresh-rows", () => ({ useFreshRows: () => ({ fresh: new Set() }) }));
 vi.mock("@/lib/home-indicator", () => ({ useHomeIndicator: () => 0 }));
 vi.mock("@/lib/use-tab-reselect", () => ({ useTabReselect: () => {} }));
-vi.mock("@/lib/tab-routes", () => ({ sharedEntryRoute: () => "", TAB_ROUTES: {} }));
 vi.mock("@/lib/window-layout", async () =>
   (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [
     held.width,

@@ -1,10 +1,12 @@
-import React from "react";
+import React, { use } from "react";
 import { Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
 import { ScreenHeader } from "@/components/screen-header";
 import { useCardActions } from "@/hooks/use-card-actions";
 import { useCopyHeaderItem } from "@/hooks/use-copy-header-item";
 import { useBackHeaderItem } from "@/lib/back-header-item";
+import { InSearchContext } from "@/lib/in-search";
+import { addRecipesAction } from "@/lib/page-action";
 import { useTabScroll } from "@/lib/use-tab-scroll";
 import { useWindowLayout } from "@/lib/window-layout";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -13,7 +15,7 @@ import { useIntl } from "react-intl";
 
 import type { CookbookSummaryDTO, PublicCookbookViewDTO } from "@norish/shared/contracts";
 import { PlatformProvider, usePlatform } from "@norish/shared-react/platform";
-import { NoRightsContext, useDevicePreference } from "@norish/shared-react/reader";
+import { NoRightsContext, useDevicePreference, useRights } from "@norish/shared-react/reader";
 import {
   sharedCookbookAsPage,
   useCookbookList,
@@ -234,6 +236,8 @@ export function CookbookScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const back = useBackHeaderItem("cookbook-back", () => router.back());
   const { cookbook, isNotFound } = useCookbookQuery(id ?? "");
+  const rights = useRights();
+  const inSearch = use(InSearchContext);
   const page = isNotFound ? (
     <CookbookNotFound />
   ) : cookbook ? (
@@ -245,7 +249,15 @@ export function CookbookScreen() {
   // Back in every state: a copy opened from a link is the first screen of its stack.
   return (
     <>
-      <ScreenHeader action left={[back]} right={cookbook && !isNotFound ? undefined : []} />
+      <ScreenHeader
+        action={
+          cookbook && rights.of(cookbook).canEdit && !inSearch
+            ? addRecipesAction(cookbook.id)
+            : null
+        }
+        left={[back]}
+        right={cookbook && !isNotFound ? undefined : []}
+      />
       {page}
     </>
   );

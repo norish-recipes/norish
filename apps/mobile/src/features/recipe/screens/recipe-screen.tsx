@@ -9,6 +9,7 @@ import { useResolvedColorScheme } from "@/hooks/use-resolved-color-scheme";
 import { useBackHeaderItem } from "@/lib/back-header-item";
 import { useHomeIndicator } from "@/lib/home-indicator";
 import { useText } from "@/lib/i18n/use-text";
+import { cookAction } from "@/lib/page-action";
 import { tabListBottomInset } from "@/lib/tab-bar-placement";
 import { useWindowLayout } from "@/lib/window-layout";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -290,7 +291,11 @@ export function RecipeScreen() {
   // Without a recipe the page's actions go, also those a recipe shown before it left.
   return (
     <>
-      <ScreenHeader action left={[back]} right={state === "ready" ? undefined : []} />
+      <ScreenHeader
+        action={recipe ? cookAction(recipe.id) : null}
+        left={[back]}
+        right={state === "ready" ? undefined : []}
+      />
       {state === "not-found" || state === "offline" || state === "failed" ? (
         <View className="bg-background flex-1" style={barSide.padding(sideBar)}>
           {page}

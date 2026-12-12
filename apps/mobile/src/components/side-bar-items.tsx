@@ -9,34 +9,25 @@ import { PressableScale } from "@/components/pressable-scale";
 import { useTimersLabel, useTimersName } from "@/components/timer-glance";
 import { useAccentTextColor } from "@/hooks/use-accent-text-color";
 import { closeOpenRow } from "@/lib/open-row";
-import { usePageAction } from "@/lib/page-action";
 import { PILL_TEXT_SCALE } from "@/lib/text-scale";
 import { useWindowLayout } from "@/lib/window-layout";
-import { useIsFocused, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
 import { timerGlance, useTimerStore } from "@norish/shared-react/recipes/timers";
 import { formatTimerMs } from "@norish/shared/lib/helpers";
 
-/** On a side-bar window, the page's action (the tab bar's, or `own`) as a glass pill bottom right,
- * beside Search. */
-export function PageActionBarItem({ action: own }: { action?: PageAction }) {
+/** On a side-bar window, the page's `action` as a glass pill bottom right, beside Search. */
+export function PageActionBarItem({ action }: { action: PageAction }) {
   const intl = useIntl();
   const router = useRouter();
   const accent = useAccentTextColor();
-  const shown = usePageAction();
-  const focused = useIsFocused();
-  const [kept, setKept] = useState<PageAction | null>(null);
-  const action = own ?? kept;
   const { actionPill, width, height } = useWindowLayout();
   // Where the parent sits in the window, so the pill takes the window's corner from any pane.
   const anchorRef = useRef<ComponentRef<typeof View>>(null);
   const [origin, setOrigin] = useState({ x: 0, y: 0 });
 
-  // A page another one slides over keeps its own action, not a second copy of the new page's.
-  if (focused && shown !== kept) setKept(shown);
-
-  if (!actionPill || !action) return null;
+  if (!actionPill) return null;
   const label = intl.formatMessage({ id: action.labelId });
 
   return (

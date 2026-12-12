@@ -1,22 +1,13 @@
 // @vitest-environment jsdom
-import type { ReactNode } from "react";
-import { act, render, renderHook, screen } from "@testing-library/react";
+import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Timer } from "@norish/shared-react/recipes/timers";
 
-const nav = vi.hoisted(() => ({ focused: true }));
-
-vi.mock("react-native", async () => {
-  const { MeasuringHost } = await import("../mocks/measuring-host");
-
-  return { I18nManager: { isRTL: false }, Text: MeasuringHost, View: MeasuringHost };
-});
+vi.mock("react-native", () => ({ I18nManager: {}, Text: () => null, View: () => null }));
 vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
 vi.mock("@/components/glass", () => ({ GlassSurface: () => null }));
-vi.mock("@/components/pressable-scale", () => ({
-  PressableScale: ({ children }: { children: ReactNode }) => <button>{children}</button>,
-}));
+vi.mock("@/components/pressable-scale", () => ({ PressableScale: () => null }));
 vi.mock("@/components/timer-glance", () => ({
   useTimersName: () => "Timers",
   useTimersLabel: () => "spoken",
@@ -29,15 +20,13 @@ vi.mock("@/lib/window-layout", async () => {
 });
 vi.mock("react-native-safe-area-context", () => ({}));
 vi.mock("expo-router", () => ({
-  useIsFocused: () => nav.focused,
   useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("react-intl", () => ({
   useIntl: () => ({ formatMessage: ({ id }: { id: string }) => id }),
 }));
 
-const { PageActionBarItem, useTimerBarItems } = await import("@/components/side-bar-items");
-const { setPageAction } = await import("@/lib/page-action");
+const { useTimerBarItems } = await import("@/components/side-bar-items");
 const { useTimerStore } = await import("@norish/shared-react/recipes/timers");
 
 const timer = (id: string, status: Timer["status"], remainingMs: number): Timer => ({
@@ -68,24 +57,5 @@ describe("useTimerBarItems", () => {
 
   it("says Done once every timer is done", () => {
     expect(badge([timer("a", "completed", 0)])).toBe("common.timer.done");
-  });
-});
-
-describe("PageActionBarItem", () => {
-  const action = (labelId: string) =>
-    ({ icon: "add", labelId, testID: labelId, route: "/" }) as const;
-
-  it("keeps a page's action while another page slides over it, and follows again once back", () => {
-    setPageAction(action("Add recipe"));
-    const page = render(<PageActionBarItem />);
-
-    nav.focused = false;
-    page.rerender(<PageActionBarItem />);
-    act(() => setPageAction(action("Cook")));
-    expect(screen.getByRole("button").textContent).toBe("Add recipe");
-
-    nav.focused = true;
-    page.rerender(<PageActionBarItem />);
-    expect(screen.getByRole("button").textContent).toBe("Cook");
   });
 });

@@ -1,6 +1,13 @@
 import type { GroceriesSection } from "@/lib/groceries-section";
 import type { PageAction } from "@/lib/page-action";
-import { cookbookIdOf, cookModeRoute, TAB_ROUTES } from "@/lib/tab-routes";
+import {
+  addRecipesAction,
+  cookAction,
+  groceriesAction,
+  libraryAction,
+  PLAN_RECIPE,
+} from "@/lib/page-action";
+import { cookbookIdOf, TAB_ROUTES } from "@/lib/tab-routes";
 
 import type { LibraryTypeFilter } from "@norish/shared/contracts";
 
@@ -14,67 +21,16 @@ export type AccessoryPlan = { add: PageAction | null; capsule: boolean };
 // Recipes is every other path.
 const PATH_TABS = ["groceries", "calendar"] as const;
 
-const TAB_ACTIONS: Record<(typeof PATH_TABS)[number], PageAction> = {
-  groceries: {
-    icon: "add-circle-outline",
-    labelId: "groceries.page.addItems",
-    testID: "add-grocery",
-    route: TAB_ROUTES.groceries.add,
-  },
-  calendar: {
-    icon: "calendar-outline",
-    labelId: "calendar.mobile.planRecipe",
-    testID: "plan-recipe-accessory",
-    route: TAB_ROUTES.calendar.planRecipe,
-  },
-};
-
-const ADD_TO_PANTRY: PageAction = {
-  icon: "add-circle-outline",
-  labelId: "groceries.pantry.add",
-  testID: "add-pantry",
-  route: TAB_ROUTES.groceries.pantryAdd,
-};
-
-const ADD_COOKBOOK: PageAction = {
-  icon: "add-circle-outline",
-  labelId: "recipes.cookbooks.addCookbook",
-  testID: "add-cookbook",
-  route: TAB_ROUTES.recipes.newCookbook,
-};
-
-const ADD_RECIPE: PageAction = {
-  icon: "add-circle-outline",
-  labelId: "recipes.dashboard.addRecipe",
-  testID: "add-recipe",
-  route: "/add-recipe",
-};
-
-const addRecipesTo = (cookbookId: string): PageAction => ({
-  icon: "add-circle-outline",
-  labelId: "recipes.cookbooks.addRecipes",
-  testID: "cookbook-add-recipes-accessory",
-  route: { pathname: TAB_ROUTES.recipes.cookbookAddRecipes, params: { cookbookId } },
-});
-
 /** What the Recipes tab adds: a cookbook on the Cookbooks lens at the root, recipes to a cookbook
  * the Reader may edit on its page (nothing on any other cookbook's), else a recipe. */
 const recipesAdd = (path: string, lens: LibraryTypeFilter, editableCookbook: string | null) => {
-  if (path === TAB_ROUTES.recipes.root && lens === "cookbooks") return ADD_COOKBOOK;
-
   const cookbookId = cookbookIdOf(path);
 
-  if (cookbookId === undefined) return ADD_RECIPE;
+  if (cookbookId === undefined)
+    return libraryAction(path === TAB_ROUTES.recipes.root ? lens : "all");
 
-  return cookbookId === editableCookbook ? addRecipesTo(cookbookId) : null;
+  return cookbookId === editableCookbook ? addRecipesAction(cookbookId) : null;
 };
-
-const cookAction = (recipeId: string): PageAction => ({
-  icon: "play-circle-outline",
-  labelId: "recipes.detail.cook",
-  testID: "cook-recipe",
-  route: cookModeRoute(recipeId),
-});
 
 const tabOf = (path: string) => PATH_TABS.find((tab) => path.startsWith(TAB_ROUTES[tab].root));
 
@@ -127,13 +83,13 @@ export function accessoryPlan(
     ? cookAction(recipeId)
     : search
       ? null
-      : tab === "groceries" && groceries === "pantry"
-        ? ADD_TO_PANTRY
-        : tab === "calendar" && !calendarAdds
-          ? null
-          : tab
-            ? TAB_ACTIONS[tab]
-            : recipesAdd(path, lens, editableCookbook);
+      : tab === "groceries"
+        ? groceriesAction(groceries)
+        : tab === "calendar"
+          ? calendarAdds
+            ? PLAN_RECIPE
+            : null
+          : recipesAdd(path, lens, editableCookbook);
 
   return { add, capsule: hasTimers };
 }

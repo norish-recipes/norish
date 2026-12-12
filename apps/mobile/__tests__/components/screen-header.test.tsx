@@ -13,7 +13,7 @@ type Options = {
 const held = vi.hoisted(() => ({ options: {} as Options, timersOpened: null as unknown }));
 
 vi.mock("@/components/side-bar-items", () => ({
-  PageActionBarItem: () => <p data-testid="page-action" />,
+  PageActionBarItem: ({ action }: { action: { labelId: string } }) => <p>{action.labelId}</p>,
   useTimerBarItems: (onPress?: () => void) => {
     held.timersOpened = onPress;
 
@@ -30,6 +30,7 @@ vi.mock("expo-router", () => ({
   },
 }));
 
+const { cookAction } = await import("@/lib/page-action");
 const { ScreenHeader } = await import("@/components/screen-header");
 
 const item = (label: string): HeaderItem => ({ type: "button", label, onPress: () => {} });
@@ -69,14 +70,14 @@ describe("ScreenHeader", () => {
     expect(held.options.unstable_headerRightItems?.()).toEqual([save]);
   });
 
-  it("draws the page action only where asked, and hands the badge its own press", () => {
+  it("draws the action a page declares, and hands the badge its own press", () => {
     const onTimers = vi.fn();
-    const { queryByTestId, rerender } = render(<ScreenHeader right={[]} onTimers={onTimers} />);
+    const { queryByText, rerender } = render(<ScreenHeader right={[]} onTimers={onTimers} />);
 
-    expect(queryByTestId("page-action")).toBeNull();
+    expect(queryByText("recipes.detail.cook")).toBeNull();
     expect(held.timersOpened).toBe(onTimers);
 
-    rerender(<ScreenHeader action right={[]} />);
-    expect(queryByTestId("page-action")).not.toBeNull();
+    rerender(<ScreenHeader action={cookAction("r1")} right={[]} />);
+    expect(queryByText("recipes.detail.cook")).not.toBeNull();
   });
 });

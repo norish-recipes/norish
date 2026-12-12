@@ -155,7 +155,6 @@ export function GroceryListSection({
   return (
     <View className="bg-background flex-1" testID="groceries-screen">
       <TabRootHeader
-        action={false}
         items={[
           ...headerItems,
           listSettingsItem(intl, {

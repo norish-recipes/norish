@@ -10,7 +10,6 @@ import {
 import { useAccentTextColor } from "@/hooks/use-accent-text-color";
 import { useGroceriesSection } from "@/lib/groceries-section";
 import { useLibraryLens } from "@/lib/library-lens";
-import { setPageAction } from "@/lib/page-action";
 import { useShownRecipe } from "@/lib/shown-recipe";
 import { TabAccessoryPlacementProbe } from "@/lib/tab-accessory-placement";
 import { useTabBarHidden } from "@/lib/tab-bar-visibility";
@@ -80,8 +79,6 @@ export function ShellTabs() {
   // UIKit keeps one minimised state for every tab: a switch holds the bar expanded through the
   // switch, after which it follows the new tab's list.
   const [barTab, setBarTab] = useState(tab);
-
-  useEffect(() => setPageAction(plan.add), [plan.add]);
 
   useEffect(() => {
     const settle = setTimeout(() => setBarTab(tab), TAB_SWITCH_MS);
