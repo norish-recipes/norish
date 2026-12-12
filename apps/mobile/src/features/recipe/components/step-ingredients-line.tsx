@@ -27,6 +27,7 @@ import {
 } from "@norish/shared-react/recipes";
 import { formatAmount } from "@norish/shared/lib/format-amount";
 
+import { rowHairline } from "../utils/row-hairline";
 import { Ruler } from "./ruler";
 import { useWidths } from "./use-widths";
 
@@ -229,7 +230,7 @@ export function StepIngredientsLine({
               return (
                 <View
                   key={item.ingredientOrder}
-                  className={`flex-row items-center gap-2.5 py-2 ${index > 0 ? "border-separator border-t" : ""}`}
+                  className={`flex-row items-center gap-2.5 py-2 ${rowHairline(items, index)}`}
                 >
                   {item.named ? (
                     <IngredientIcon

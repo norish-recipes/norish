@@ -11,7 +11,6 @@ import { useIntl } from "react-intl";
 
 import { useLoadedSpellingRules } from "@norish/shared-react/config";
 import {
-  hasRowHairline,
   useAmountDisplayPreference,
   usePageIngredients,
   useUnitFormatter,
@@ -20,6 +19,7 @@ import { formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount
 import { sizeOfLine } from "@norish/shared/lib/spelling-keys";
 
 import { ingredientRows } from "../utils/recipe-rows";
+import { rowHairline } from "../utils/row-hairline";
 import { InlineMarkdown } from "./inline-markdown";
 
 type PageLine = ReturnType<typeof usePageIngredients>[number];
@@ -53,7 +53,8 @@ function Line({
   checked: boolean;
   onToggle: (index: number) => void;
   large?: boolean;
-  hairline: boolean;
+  /** The class that parts it from the row above. */
+  hairline: string;
 }) {
   const plain = plainText(name);
   const fade = useFadeTo(checked ? 0.5 : 1);
@@ -74,7 +75,7 @@ function Line({
       }}
     >
       <Animated.View
-        className={`flex-row items-center ${hairline ? "border-separator border-t" : ""} ${large ? "gap-3 py-3" : "gap-2.5 py-2"}`}
+        className={`flex-row items-center ${hairline} ${large ? "gap-3 py-3" : "gap-2.5 py-2"}`}
         style={fade}
       >
         <Tick selected={checked} />
@@ -131,7 +132,7 @@ export function IngredientLines({
             amount={formatLineAmount(row.line.amount, row.line.amountMax, mode, row.line.unit)}
             checked={checked.has(row.index)}
             foodId={row.foodId}
-            hairline={hasRowHairline(rows, position, ({ kind }) => kind === "heading")}
+            hairline={rowHairline(rows, position)}
             icon={row.icon}
             index={row.index}
             large={large}

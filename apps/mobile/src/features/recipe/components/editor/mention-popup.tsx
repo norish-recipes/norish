@@ -6,6 +6,8 @@ import { useIntl } from "react-intl";
 
 import type { IngredientSuggestion } from "@norish/shared-react/recipes";
 
+import { rowHairline } from "../../utils/row-hairline";
+
 /** The lines an `@` query matches, under the step's field; a tap links one to the step. */
 export function MentionPopup({
   matches,
@@ -38,7 +40,7 @@ export function MentionPopup({
           <Pressable
             key={suggestion.key}
             accessibilityRole="button"
-            className={`min-h-11 flex-row items-center gap-2.5 px-3.5 ${position === 0 ? "" : "border-separator border-t"}`}
+            className={`min-h-11 flex-row items-center gap-2.5 px-3.5 ${rowHairline(choices, position)}`}
             testID={`editor-mention-${suggestion.ingredientOrder}`}
             onPress={() => onPick(suggestion)}
           >

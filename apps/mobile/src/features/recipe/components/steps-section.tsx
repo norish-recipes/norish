@@ -8,17 +8,14 @@ import { lightImpact } from "@/lib/haptics";
 import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
-import {
-  hasRowHairline,
-  useLoadedPageRecipe,
-  usePageIngredients,
-} from "@norish/shared-react/recipes";
+import { useLoadedPageRecipe, usePageIngredients } from "@norish/shared-react/recipes";
 import { toggled } from "@norish/shared/lib/toggled";
 
 import { usePageRoutes } from "../hooks/use-page-routes";
 import { useStepTimers } from "../hooks/use-step-timers";
 import { imageItems } from "../utils/hero-items";
 import { stepRows } from "../utils/recipe-rows";
+import { rowHairline } from "../utils/row-hairline";
 import { InlineMarkdown } from "./inline-markdown";
 import { SectionCard } from "./section-card";
 import { StepIngredientsLine } from "./step-ingredients-line";
@@ -161,7 +158,8 @@ function StepLine({
   step: Step;
   number: number;
   done: boolean;
-  hairline: boolean;
+  /** The class that parts it from the row above. */
+  hairline: string;
   first: boolean;
   last: boolean;
   lines: Line[];
@@ -178,7 +176,7 @@ function StepLine({
     // Not one button, so VoiceOver reaches the step's timer chips; the sentence is the toggle.
     <Pressable
       accessible={false}
-      className={`${hairline ? "border-separator border-t" : ""} ${first ? "pt-2" : "pt-3.5"} ${last ? "" : "pb-3.5"}`}
+      className={`${hairline} ${first ? "pt-2" : "pt-3.5"} ${last ? "" : "pb-3.5"}`}
       testID={`recipe-step-${number}`}
       onPress={toggle}
     >
@@ -246,7 +244,7 @@ export function StepsSection() {
               key={row.key}
               done={done.has(row.number)}
               first={position === 0}
-              hairline={hasRowHairline(rows, position, ({ kind }) => kind === "heading")}
+              hairline={rowHairline(rows, position)}
               last={position === rows.length - 1}
               lines={lines}
               number={row.number}

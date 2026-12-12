@@ -4,6 +4,8 @@ import { Text, useWindowDimensions, View } from "react-native";
 
 import type { RecipeField } from "@norish/shared-react/recipes";
 
+import { rowHairline } from "../utils/row-hairline";
+
 /** The narrowest a card may be, in points at the default text size, to hold two fields abreast. */
 const ABREAST_WIDTH = 240;
 
@@ -11,8 +13,8 @@ const ABREAST_WIDTH = 240;
 export function FieldsCard({ children, testID }: { children: ReactNode; testID: string }) {
   return (
     <View className="bg-surface rounded-3xl px-4.5 py-1" testID={testID}>
-      {React.Children.toArray(children).map((row, index) => (
-        <View key={index} className={index > 0 ? "border-separator border-t" : undefined}>
+      {React.Children.toArray(children).map((row, index, rows) => (
+        <View key={index} className={rowHairline(rows, index)}>
           {row}
         </View>
       ))}
