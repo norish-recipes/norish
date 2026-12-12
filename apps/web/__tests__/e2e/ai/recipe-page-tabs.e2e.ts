@@ -547,16 +547,19 @@ test.describe("by touch", () => {
     await expect(line.getByRole("listitem")).toHaveCount(0);
   });
 
+  /** From the switch down to the start of the tab's panel. */
+  const gap = async (page: Page, name: TabName) => {
+    const above = (await page.getByRole("tablist").boundingBox())!;
+    const below = (await panel(page, name).boundingBox())!;
+
+    return Math.round(below.y - (above.y + above.height));
+  };
+  const pageHeight = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight);
+
   test("switching while the switch is stuck starts the new tab right under it", async ({
     page,
   }) => {
-    const gap = async (name: TabName) => {
-      const above = (await page.getByRole("tablist").boundingBox())!;
-      const below = (await panel(page, name).boundingBox())!;
-
-      return Math.round(below.y - (above.y + above.height));
-    };
-    const atRest = await gap("Ingredients");
+    const atRest = await gap(page, "Ingredients");
 
     for (const name of ["Steps", "Info"] as const) {
       await toBottom(page);
@@ -565,18 +568,63 @@ test.describe("by touch", () => {
       await swipe(page, RIGHT_SIDE, LEFT_SIDE);
       await settledOn(page, name);
       await expectStuck(page);
-      expect(await gap(name)).toBe(atRest);
+      expect(await gap(page, name)).toBe(atRest);
     }
 
     await tab(page, "Steps").click();
     await toBottom(page);
     await tab(page, "Ingredients").click();
     await expectStuck(page);
-    expect(await gap("Ingredients")).toBe(atRest);
+    expect(await gap(page, "Ingredients")).toBe(atRest);
+  });
+
+  test("a stuck switch stays put between long and short tabs, until the page scrolls up", async ({
+    page,
+  }) => {
+    // Tall enough that Info can't fill the screen under the switch on its own.
+    await page.setViewportSize({ ...PHONE, height: 1180 });
+    // On a whole pixel, scrolling puts the switch's place exactly where it sticks.
+    const offPixel = (await settled(page, () => switchTop(page))) % 1;
+
+    await page.evaluate((by) => (document.body.style.paddingTop = `${by}px`), 1 - offPixel);
+    const atRest = await gap(page, "Ingredients");
+    const scrollTo = async (top: number) => {
+      await page.evaluate((to) => window.scrollTo(0, to), top);
+      await settled(page, () => page.evaluate(() => window.scrollY));
+    };
+
+    await tab(page, "Info").click();
+    await settledOn(page, "Info");
+    const ownHeight = await pageHeight(page);
+
+    await tab(page, "Steps").click();
+    await toBottom(page);
+    await expectStuck(page);
+    const stuckAt = await switchTop(page);
+    const switchTo = async (name: TabName) => {
+      await tab(page, name).click();
+      await settledOn(page, name);
+      expect(await settled(page, () => switchTop(page))).toBeCloseTo(stuckAt, 0);
+      expect(await gap(page, name)).toBe(atRest);
+    };
+
+    await switchTo("Info");
+    const start = await page.evaluate(() => window.scrollY);
+
+    await switchTo("Steps");
+    // Down the steps and back to their start, where the switch only just sticks.
+    await scrollTo(start + 300);
+    await scrollTo(start);
+    await switchTo("Info");
+    await switchTo("Steps");
+    await switchTo("Info");
+
+    await scrollTo(0);
+    await expect.poll(() => pageHeight(page)).toBe(ownHeight);
+    expect(await switchTop(page)).toBeGreaterThan(STUCK_ABOVE);
   });
 
   test("a short tab keeps no more empty page than the stuck switch needs", async ({ page }) => {
-    const pageHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
     const left = () =>
       page.evaluate(
         () => document.documentElement.scrollHeight - window.innerHeight - window.scrollY
@@ -584,7 +632,7 @@ test.describe("by touch", () => {
 
     await tab(page, "Info").click();
     await settledOn(page, "Info");
-    const ownHeight = await pageHeight();
+    const ownHeight = await pageHeight(page);
 
     // Just far enough down the steps for the switch to stick.
     await tab(page, "Steps").click();
@@ -599,7 +647,7 @@ test.describe("by touch", () => {
     expect(await left()).toBeLessThan(200);
 
     await page.evaluate(() => window.scrollTo(0, 0));
-    await expect.poll(pageHeight).toBe(ownHeight);
+    await expect.poll(() => pageHeight(page)).toBe(ownHeight);
   });
 
   test("a flick faster than a frame doesn't press what it started on", async ({ page }) => {
@@ -663,6 +711,56 @@ test.describe("by touch", () => {
     await swipe(page, LEFT_SIDE, RIGHT_SIDE);
     await settledOn(page, "Steps");
   });
+
+  /** Ways the browser takes a finger from the page without a pointerup or a pointercancel. */
+  const TAKEN: Record<string, (page: Page) => Promise<void>> = {
+    "loses its capture": (page) =>
+      page.evaluate(() => {
+        const area = document.querySelector("[data-captured]")!;
+
+        area.releasePointerCapture(Number(area.getAttribute("data-captured")));
+      }),
+    "is left on a hidden page": (page) =>
+      page.evaluate(() => {
+        Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+        document.dispatchEvent(new Event("visibilitychange"));
+        Reflect.deleteProperty(document, "visibilityState");
+      }),
+  };
+
+  for (const [name, take] of Object.entries(TAKEN)) {
+    test(`a drag that ${name} springs back, and the tabs still switch`, async ({ page }) => {
+      const errors: Error[] = [];
+
+      page.on("pageerror", (error) => errors.push(error));
+      await page.evaluate(() =>
+        document.addEventListener("gotpointercapture", ({ target, pointerId }) =>
+          (target as Element).setAttribute("data-captured", String(pointerId))
+        )
+      );
+      const { send, release } = await touches(page);
+      const drag = (x: number, y = 600) => ({ x, y, id: 1 });
+
+      await send("touchStart", drag(320));
+      for (const x of [300, 260, 220]) await send("touchMove", drag(x));
+      await expect.poll(() => leftOf(panel(page, "Ingredients"))).toBeLessThan(GUTTER);
+      await take(page);
+
+      // The finger moves nothing any more, and lifts outside the panels. Chromium tells of a
+      // released capture with the next move.
+      await send("touchMove", drag(160));
+      await settledOn(page, "Ingredients");
+      await send("touchMove", drag(160, 20));
+      await send("touchEnd");
+      await release();
+
+      await tab(page, "Info").click();
+      await settledOn(page, "Info");
+      await swipe(page, LEFT_SIDE, RIGHT_SIDE);
+      await settledOn(page, "Steps");
+      expect(errors).toEqual([]);
+    });
+  }
 
   test("a second finger neither moves nor ends a swipe", async ({ page }) => {
     const { send, release } = await touches(page);
