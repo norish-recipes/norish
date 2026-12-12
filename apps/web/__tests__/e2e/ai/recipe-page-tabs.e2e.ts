@@ -278,6 +278,24 @@ test("the rating under the notes rates, and nothing of it stays in the header", 
   await expect(summary).toHaveText("4 · 1 rating");
 });
 
+test("a tapped step is struck through and greyed until it is tapped again", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto(`/recipes/${recipeId}`);
+  await tab(page, "Steps").click();
+
+  const number = page.locator('[data-slot="step-number"]').filter({ visible: true }).first();
+  const text = number.locator("..");
+  const color = await text.evaluate((node) => getComputedStyle(node).color);
+
+  await expect(text).toHaveCSS("text-decoration-line", "none");
+  await number.click();
+  await expect(text).toHaveCSS("text-decoration-line", "line-through");
+  await expect(text).not.toHaveCSS("color", color);
+  await number.click();
+  await expect(text).toHaveCSS("text-decoration-line", "none");
+  await expect(text).toHaveCSS("color", color);
+});
+
 test("a step's line names what fits whole, and follows a resize", async ({ page }) => {
   const id = await callTrpc<string>(stack.baseURL, stack.ownerCookies, "recipes.create", linked);
 

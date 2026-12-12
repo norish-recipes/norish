@@ -76,5 +76,6 @@ describe("a step row", () => {
     const row = screen.getByRole("button", { pressed: true });
 
     expect(row).toHaveTextContent("1. Whisk it.");
+    expect(screen.queryByRole("checkbox")).toBeNull();
   });
 });
