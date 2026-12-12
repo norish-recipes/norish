@@ -65,7 +65,7 @@ function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {})
       travel,
       least: 500,
       scrollRef: "page" as never,
-      scrolled: value(scrolled),
+      past: value(scrolled - STUCK_AT),
       stuckAt: value(STUCK_AT),
       onSelect: setPicked,
     });

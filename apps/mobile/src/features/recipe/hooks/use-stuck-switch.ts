@@ -32,7 +32,7 @@ export function useStuckSwitch({
   sliding,
   least,
   scrollRef,
-  scrolled,
+  past,
   stuckAt,
 }: {
   selected: RecipeTabKey | undefined;
@@ -41,23 +41,18 @@ export function useStuckSwitch({
   /** The least height of the selected tab that lets the page rest with the switch stuck. */
   least: number;
   scrollRef: TabPage["scrollRef"];
-  scrolled: TabPage["scrolled"];
+  /** How far the page is scrolled past where the switch sticks, below 0 short of it. */
+  past: SharedValue<number>;
   /** How far the page is scrolled once the switch sticks. */
   stuckAt: SharedValue<number>;
 }) {
   const heights = useSharedValue<Partial<Record<RecipeTabKey, number>>>({});
   const [reserved, setReserved] = useState(false);
 
-  /** How far the page is scrolled past where the switch sticks. */
-  const past = () => {
-    "worklet";
-
-    return Math.max(0, scrolled.get() - stuckAt.get());
-  };
   /** Scrolls the page back to where the switch sticks; returns how far that was. */
   const scrollBack = () => {
     "worklet";
-    const by = past();
+    const by = Math.max(0, past.get());
 
     if (by > 0) scrollTo(scrollRef, 0, stuckAt.get(), false);
 
@@ -68,14 +63,13 @@ export function useStuckSwitch({
     () =>
       reserved &&
       !sliding &&
-      canLoseReserve(selected && heights.get()[selected], least, scrolled.get() - stuckAt.get()),
+      canLoseReserve(selected && heights.get()[selected], least, past.get()),
     (free, was) => {
       if (free && !was) scheduleOnRN(setReserved, false);
     }
   );
 
   return {
-    past,
     scrollBack,
     /** Keeps the selected tab's `least` height from the next render on. */
     reserve: () => setReserved(true),

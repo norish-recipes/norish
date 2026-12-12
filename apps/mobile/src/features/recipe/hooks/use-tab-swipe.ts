@@ -62,6 +62,7 @@ export function useTabSwipe({
   width,
   travel,
   onSelect,
+  past,
   ...page
 }: {
   keys: readonly RecipeTabKey[];
@@ -90,9 +91,10 @@ export function useTabSwipe({
   /** The tab drawn beside the selected one while it slides, and what the UI thread last asked for. */
   const [neighbour, setNeighbour] = useState<RecipeTabKey | null>(null);
   const asked = useSharedValue<RecipeTabKey | null>(null);
-  const { past, scrollBack, reserve, reserved, setHeight } = useStuckSwitch({
+  const { scrollBack, reserve, reserved, setHeight } = useStuckSwitch({
     selected,
     sliding: neighbour !== null,
+    past,
     ...page,
   });
 
@@ -192,7 +194,7 @@ export function useTabSwipe({
       const from = panelOffset(at, places).x;
 
       start.set(from === 0 ? 0 : from + Math.sign(from) * SWIPE_SLOP - event.translationX);
-      placed.set({ arrangement, at, anchor: at, lift: past(), beside: true });
+      placed.set({ arrangement, at, anchor: at, lift: Math.max(0, past.get()), beside: true });
       follow(start.get() + event.translationX);
     },
     onUpdate: (event: { translationX: number }) => {

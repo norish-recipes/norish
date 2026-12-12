@@ -104,21 +104,22 @@ export function RecipeTabs({
   // Unknown until laid out, and until then the switch is never past its place.
   const switchTop = useSharedValue(Infinity);
   const stuckAt = useDerivedValue(() => columnTop.get() + switchTop.get() - stick);
+  const past = useDerivedValue(() => scrolled.get() - stuckAt.get());
   const swipe = useTabSwipe({
     keys: tabs.map(({ key }) => key),
     selected,
     ...tabSwipe,
     least: tabSwitch.tabLeast(header, end),
     scrollRef: page.scrollRef,
-    scrolled,
+    past,
     stuckAt,
     onSelect: setPicked,
   });
   const switchStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: Math.max(0, scrolled.get() - stuckAt.get()) }],
+    transform: [{ translateY: Math.max(0, past.get()) }],
   }));
   const groundStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(Math.max(0, 1 + (scrolled.get() - stuckAt.get()) / GROUND_FADE), 1),
+    opacity: Math.min(Math.max(0, 1 + past.get() / GROUND_FADE), 1),
   }));
   const placeOf = (key: RecipeTabKey): PanelPlace =>
     key === selected || (apart && key === "ingredients")
