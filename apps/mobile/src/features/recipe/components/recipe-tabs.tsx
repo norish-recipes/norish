@@ -44,18 +44,10 @@ function TabPanel({
   swipe: TabSwipe;
   children: ReactNode;
 }) {
-  const { keys, at, anchor, slide, lift, step, beside } = swipe.places;
+  const { places } = swipe;
   const pan = usePanGesture(swipe.panWhen(!apart));
   const style = useAnimatedStyle(() => {
-    const { x, y } = panelOffset(key, {
-      keys,
-      at: at.get(),
-      anchor: anchor.get(),
-      slide: slide.get(),
-      lift: lift.get(),
-      step,
-      beside: beside.get(),
-    });
+    const { x, y } = panelOffset(key, places);
 
     return { transform: [{ translateX: x }, { translateY: y }] };
   });
@@ -84,9 +76,8 @@ function TabPanel({
   );
 }
 
-/** The page's tabs, less Ingredients when drawn `apart`: a panel mounts when first shown and stays.
- * `arrange` places the switch with the panels (null when none) and the Ingredients panel, whose card
- * `frame` wraps. */
+/** The page's tabs, less Ingredients when drawn `apart`; a panel mounts when first shown and stays.
+ * `arrange` places the switch with its panels (null when none) and Ingredients, whose card `frame` wraps. */
 export function RecipeTabs({
   shared,
   apart = false,

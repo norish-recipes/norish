@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import type { SharedValue } from "react-native-reanimated";
+import { useEffect, useEffectEvent, useState } from "react";
 import { I18nManager } from "react-native";
-import { cancelAnimation, useReducedMotion, useSharedValue } from "react-native-reanimated";
+import { useReducedMotion, useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { settleTo } from "@/lib/motion/settle-to";
 
@@ -9,36 +10,46 @@ import { SWIPE_SLOP, swipeDrawn, swipedTo, swipeNeighbour } from "@norish/shared
 
 import { useStuckSwitch } from "./use-stuck-switch";
 
-/** A pan offset no finger reaches. */
-const NEVER = 10_000;
+/** A pan offset no finger reaches, for the side a drag may go without starting or failing the pan. */
+export const OUT_OF_REACH = 10_000;
 
-/** Where a tab's panel is drawn, off its own place: `x` of `slide` with `anchor` at 0 and the next tab
- * `step` further; every tab but the one `at` rest is moved down by `lift`. */
-export function panelOffset(
-  key: RecipeTabKey,
-  {
-    keys,
-    at,
-    anchor,
-    slide,
-    lift,
-    step,
-    beside,
-  }: {
-    keys: readonly RecipeTabKey[];
-    at: RecipeTabKey | undefined;
-    anchor: RecipeTabKey | undefined;
-    slide: number;
-    lift: number;
-    step: number;
-    beside: boolean;
-  }
+/** Where the panels are drawn. `at` is the tab at rest, or the one a swipe starts from or ends on. While
+ * `beside`, `slide` moves them all, `anchor` at 0; every tab but `at` lies `lift` lower. */
+type Placed = {
+  arrangement: string;
+  at: RecipeTabKey | undefined;
+  anchor: RecipeTabKey | undefined;
+  lift: number;
+  beside: boolean;
+};
+type Places = {
+  keys: readonly RecipeTabKey[];
+  step: number;
+  placed: SharedValue<Placed>;
+  slide: SharedValue<number>;
+};
+
+/** How far `to` is drawn from `from`, the next tab being `step` further. */
+function tabDistance(
+  from: RecipeTabKey | undefined,
+  to: RecipeTabKey | undefined,
+  { keys, step }: Pick<Places, "keys" | "step">
 ) {
   "worklet";
-  if (!keys.includes(key)) return { x: 0, y: 0 };
+
+  return (keys.indexOf(to!) - keys.indexOf(from!)) * step;
+}
+
+/** How far a tab's panel is drawn from its own place. One that isn't among the tabs stays there. */
+export function panelOffset(key: RecipeTabKey, places: Places) {
+  "worklet";
+  const { at, anchor, lift, beside } = places.placed.get();
+  const slide = places.slide.get();
+
+  if (!places.keys.includes(key)) return { x: 0, y: 0 };
 
   return {
-    x: beside ? slide + (keys.indexOf(key) - keys.indexOf(anchor!)) * step : 0,
+    x: beside ? slide + tabDistance(anchor, key, places) : 0,
     y: key === at ? 0 : lift,
   };
 }
@@ -62,99 +73,91 @@ export function useTabSwipe({
   const reduceMotion = useReducedMotion();
   const rtl = I18nManager.isRTL;
   const step = rtl ? -travel : travel;
-  const at = useSharedValue(selected);
-  const anchor = useSharedValue(selected);
+  // A swipe belongs to the tabs and the width it began in.
+  const arrangement = `${keys.join()} ${step}`;
+  const placed = useSharedValue<Placed>({
+    arrangement,
+    at: selected,
+    anchor: selected,
+    lift: 0,
+    beside: false,
+  });
   const slide = useSharedValue(0);
-  const goal = useSharedValue(0);
-  const lift = useSharedValue(0);
-  const beside = useSharedValue(false);
+  const places = { keys, step, placed, slide };
   const held = useSharedValue(false);
   // Where the finger would have been at `slide` 0.
   const start = useSharedValue(0);
-  // The tab last drawn beside the selected one, so it is asked for once.
-  const peeked = useSharedValue<RecipeTabKey | undefined>(undefined);
+  /** The tab drawn beside the selected one while it slides, and what the UI thread last asked for. */
   const [neighbour, setNeighbour] = useState<RecipeTabKey | null>(null);
-  // The last tab this hook asked for, which tells its own switches from any other's.
-  const askedRef = useRef(selected);
-  const swiping = neighbour !== null;
+  const asked = useSharedValue<RecipeTabKey | null>(null);
   const { past, scrollBack, reserve, reserved, setHeight } = useStuckSwitch({
     selected,
-    sliding: swiping,
+    sliding: neighbour !== null,
     ...page,
   });
+
+  /** The one way a swipe ends, finished or overtaken: `key` rests in its own place. The tab it leaves
+   * is drawn until the next render, so it moves up with a page scrolled back `by`. */
+  const restOn = (key: RecipeTabKey | undefined, by = 0) => {
+    "worklet";
+    held.set(false);
+    slide.set(0);
+    // A neighbour that is still drawn waits beside the tab until it is hidden.
+    placed.set({ arrangement, at: key, anchor: key, lift: -by, beside: asked.get() !== null });
+    asked.set(null);
+    scheduleOnRN(setNeighbour, null);
+  };
+
+  // The tabs, their width or the selected one changed some other way, as by a fold.
+  const catchUp = useEffectEvent(() =>
+    scheduleOnUI(() => {
+      "worklet";
+      const now = placed.get();
+
+      if (now.at !== selected || now.arrangement !== arrangement) restOn(selected);
+    })
+  );
+
+  useEffect(() => catchUp(), [arrangement, selected]);
+
+  // Every other tab is hidden now, so none has to wait beside the selected one.
+  const stack = useEffectEvent(() =>
+    scheduleOnUI(() => {
+      "worklet";
+      if (!held.get() && slide.get() === 0) restOn(placed.get().at);
+    })
+  );
+
+  useEffect(() => {
+    if (neighbour === null) stack();
+  }, [neighbour, selected]);
 
   const peek = (key: RecipeTabKey) => {
     setNeighbour(key);
     reserve();
   };
-  const rest = () => setNeighbour(null);
   /** `left` is the tab that slides away, none when nothing slides. */
   const arrive = (key: RecipeTabKey, left: RecipeTabKey | null) => {
-    askedRef.current = key;
     setNeighbour(left);
     reserve();
     onSelect(key);
   };
-
-  /** Makes `key` the tab at rest: from below the switch the page goes back to where it sticks, and the
-   * tab that leaves moves up as far, in the same frame. */
-  const turnTo = (key: RecipeTabKey) => {
-    "worklet";
-    lift.set(-scrollBack());
-    at.set(key);
-  };
   /** Switches without sliding. */
-  const turnStill = (key: RecipeTabKey) => {
+  const switchTo = (key: RecipeTabKey) => {
     "worklet";
-    held.set(false);
-    cancelAnimation(slide);
-    if (beside.get()) {
-      goal.set((keys.indexOf(anchor.get()!) - keys.indexOf(key)) * step);
-      slide.set(goal.get());
-    }
-    turnTo(key);
+    restOn(key, scrollBack());
     scheduleOnRN(arrive, key, null);
   };
-
-  // With its neighbour hidden the tab rests in its own place.
-  useEffect(() => {
-    if (swiping) return;
-    scheduleOnUI(() => {
-      "worklet";
-      if (held.get() || slide.get() !== goal.get()) return;
-      anchor.set(at.get());
-      peeked.set(undefined);
-      beside.set(false);
-      slide.set(0);
-      goal.set(0);
-    });
-  }, [swiping, at, anchor, peeked, beside, slide, goal, held]);
-
-  // A tab selected some other way, as by a fold, ends the swipe.
-  useEffect(() => {
-    if (askedRef.current === selected) return;
-    askedRef.current = selected;
-    scheduleOnUI(() => {
-      "worklet";
-      held.set(false);
-      cancelAnimation(slide);
-      at.set(selected);
-      anchor.set(selected);
-      slide.set(0);
-      goal.set(0);
-      scheduleOnRN(setNeighbour, null);
-    });
-  }, [selected, at, anchor, slide, goal, held]);
 
   /** Draws the content for a finger at `offset`, and the tab that uncovers beside it. */
   const follow = (offset: number) => {
     "worklet";
-    const place = { keys, selected: at.get(), rtl };
+    const place = { keys, selected: placed.get().at, rtl };
     const key = swipeNeighbour(offset, place);
 
     slide.set(swipeDrawn(offset, place));
-    if (!key || key === peeked.get()) return;
-    peeked.set(key);
+    if (!key || key === asked.get()) return;
+    asked.set(key);
     scheduleOnRN(peek, key);
   };
 
@@ -163,14 +166,14 @@ export function useTabSwipe({
     // On the first tab a swipe back leaves the page, which is iOS's own gesture.
     activeOffsetX: (first
       ? rtl
-        ? [-NEVER, SWIPE_SLOP]
-        : [-SWIPE_SLOP, NEVER]
+        ? [-OUT_OF_REACH, SWIPE_SLOP]
+        : [-SWIPE_SLOP, OUT_OF_REACH]
       : [-SWIPE_SLOP, SWIPE_SLOP]) as [number, number],
     failOffsetX: (first
       ? rtl
-        ? [-SWIPE_SLOP, NEVER]
-        : [-NEVER, SWIPE_SLOP]
-      : [-NEVER, NEVER]) as [number, number],
+        ? [-SWIPE_SLOP, OUT_OF_REACH]
+        : [-OUT_OF_REACH, SWIPE_SLOP]
+      : [-OUT_OF_REACH, OUT_OF_REACH]) as [number, number],
     failOffsetY: [-SWIPE_SLOP, SWIPE_SLOP] as [number, number],
     maxPointers: 1,
   };
@@ -184,23 +187,12 @@ export function useTabSwipe({
 
         return;
       }
-      cancelAnimation(slide);
+      const at = placed.get().at!;
       // Caught while it settles, the tab stays under the finger.
-      const from = panelOffset(at.get()!, {
-        keys,
-        at: at.get(),
-        anchor: anchor.get(),
-        slide: slide.get(),
-        lift: 0,
-        step,
-        beside: beside.get(),
-      }).x;
+      const from = panelOffset(at, places).x;
 
       start.set(from === 0 ? 0 : from + Math.sign(from) * SWIPE_SLOP - event.translationX);
-      anchor.set(at.get());
-      lift.set(past());
-      beside.set(true);
-      peeked.set(undefined);
+      placed.set({ arrangement, at, anchor: at, lift: past(), beside: true });
       follow(start.get() + event.translationX);
     },
     onUpdate: (event: { translationX: number }) => {
@@ -212,12 +204,13 @@ export function useTabSwipe({
       "worklet";
       if (!held.get()) return;
       held.set(false);
+      const left = placed.get().at!;
       const velocity = event.velocityX;
       const key = event.canceled
         ? undefined
         : swipedTo({
             keys,
-            selected: at.get(),
+            selected: left,
             rtl,
             offset: start.get() + event.translationX,
             velocity,
@@ -225,22 +218,21 @@ export function useTabSwipe({
           });
 
       if (reduceMotion) {
-        if (key) turnStill(key);
+        if (key) switchTo(key);
 
         return;
       }
-      goal.set(key ? (keys.indexOf(at.get()!) - keys.indexOf(key)) * step : 0);
-      if (key) {
-        const left = at.get()!;
+      const end = key ?? left;
 
-        turnTo(key);
-        peeked.set(left);
+      if (key) {
+        placed.set({ ...placed.get(), at: key, lift: -scrollBack() });
+        asked.set(left);
         scheduleOnRN(arrive, key, left);
       }
       slide.set(
-        settleTo(goal.get(), { reduceMotion, velocity }, (finished) => {
+        settleTo(tabDistance(end, left, places), { reduceMotion, velocity }, (finished) => {
           "worklet";
-          if (finished) scheduleOnRN(rest);
+          if (finished) restOn(end);
         })
       );
     },
@@ -249,13 +241,12 @@ export function useTabSwipe({
   return {
     /** One panel's pan. Where the panel doesn't swipe it still takes the drag, which then presses nothing. */
     panWhen: (swipes: boolean) => (swipes && keys.length > 1 ? pan : sideways),
-    /** The tab drawn beside the selected one while it slides. */
     neighbour,
+    places,
     least: reserved,
-    places: { keys, at, anchor, slide, lift, step, beside },
     setHeight,
     select: (key: RecipeTabKey) => {
-      if (key !== selected) scheduleOnUI(turnStill, key);
+      if (key !== selected) scheduleOnUI(switchTo, key);
     },
   };
 }

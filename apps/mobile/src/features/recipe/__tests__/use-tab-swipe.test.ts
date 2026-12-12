@@ -4,12 +4,17 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RecipeTabKey } from "@norish/shared-react/recipes";
+import { SWIPE_SLOP } from "@norish/shared-react/recipes";
+
+type Arrangement = { keys: RecipeTabKey[]; travel: number };
 
 const held = vi.hoisted(() => ({
   rtl: false,
   reduceMotion: false,
   /** Where a settling slide is stopped, or null to let it end. */
   caught: null as number | null,
+  /** Ends the settling slide, once it is where it goes. */
+  land: null as (() => void) | null,
   scrollTo: vi.fn(),
 }));
 
@@ -34,35 +39,38 @@ vi.mock("react-native-worklets", () => import("../../../../__tests__/mocks/tab-p
 vi.mock("@/lib/motion/settle-to", () => ({
   settleTo: (to: number, _config: object, done: (finished: boolean) => void) => {
     if (held.caught !== null) return held.caught;
-    done(true);
+    held.land = () => done(true);
 
     return to;
   },
 }));
 
-const { panelOffset, useTabSwipe } = await import("../hooks/use-tab-swipe");
+const { OUT_OF_REACH, panelOffset, useTabSwipe } = await import("../hooks/use-tab-swipe");
 
-const KEYS: RecipeTabKey[] = ["ingredients", "steps", "info"];
 const TRAVEL = 402;
+const CLOSED: Arrangement = { keys: ["ingredients", "steps", "info"], travel: TRAVEL };
+const UNFOLDED: Arrangement = { keys: ["steps", "info"], travel: 435 };
 const STUCK_AT = 300;
 
-function mount(first: RecipeTabKey, scrolled = 0) {
+function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {}) {
   const value = (at: number) => ({ get: () => at }) as never;
   const { result } = renderHook(() => {
-    const [selected, setSelected] = useState<RecipeTabKey>(first);
+    const [picked, setPicked] = useState<RecipeTabKey>(first);
+    const [{ keys, travel }, fold] = useState(arrangement);
+    const selected = keys.includes(picked) ? picked : keys[0]!;
     const swipe = useTabSwipe({
-      keys: KEYS,
+      keys,
       selected,
       width: 362,
-      travel: TRAVEL,
+      travel,
       least: 500,
       scrollRef: "page" as never,
       scrolled: value(scrolled),
       stuckAt: value(STUCK_AT),
-      onSelect: setSelected,
+      onSelect: setPicked,
     });
 
-    return { swipe, selected, setSelected };
+    return { swipe, selected, fold };
   });
   const pan = () =>
     result.current.swipe.panWhen(true) as unknown as Record<string, (event: object) => void>;
@@ -77,29 +85,27 @@ function mount(first: RecipeTabKey, scrolled = 0) {
       moves.forEach(move);
     },
     move,
-    release: (translationX: number, velocityX = 0, canceled = false) =>
-      call("onDeactivate", { translationX, velocityX, canceled }),
+    release(translationX: number, velocityX = 0, canceled = false) {
+      call("onDeactivate", { translationX, velocityX, canceled });
+      act(() => held.land?.());
+      held.land = null;
+    },
+    tap: (key: RecipeTabKey) => act(() => result.current.swipe.select(key)),
+    fold: (to: Arrangement) => act(() => result.current.fold(to)),
     selected: () => result.current.selected,
     neighbour: () => result.current.swipe.neighbour,
     place(key: RecipeTabKey) {
-      const { keys, step, at, anchor, slide, lift, beside } = result.current.swipe.places;
+      const { x, y } = panelOffset(key, result.current.swipe.places);
 
-      return panelOffset(key, {
-        keys,
-        step,
-        at: at.get(),
-        anchor: anchor.get(),
-        slide: slide.get(),
-        lift: lift.get(),
-        beside: beside.get(),
-      });
+      // A place at 0 can be worked out as -0.
+      return { x: x + 0, y: y + 0 };
     },
   };
 }
 
 describe("useTabSwipe", () => {
   beforeEach(() => {
-    Object.assign(held, { rtl: false, reduceMotion: false, caught: null });
+    Object.assign(held, { rtl: false, reduceMotion: false, caught: null, land: null });
     held.scrollTo.mockClear();
   });
 
@@ -143,7 +149,7 @@ describe("useTabSwipe", () => {
   });
 
   it("starts the new tab at its top under the stuck switch, the old one staying where it was", () => {
-    const tabs = mount("steps", STUCK_AT + 500);
+    const tabs = mount("steps", { scrolled: STUCK_AT + 500 });
 
     held.caught = -200;
     tabs.drag(-10, -200);
@@ -156,9 +162,9 @@ describe("useTabSwipe", () => {
   });
 
   it("leaves the page where it is while the switch isn't stuck", () => {
-    const tabs = mount("steps", STUCK_AT - 100);
+    const tabs = mount("steps", { scrolled: STUCK_AT - 100 });
 
-    act(() => tabs.result.current.swipe.select("info"));
+    tabs.tap("info");
 
     expect(tabs.selected()).toBe("info");
     expect(held.scrollTo).not.toHaveBeenCalled();
@@ -179,35 +185,117 @@ describe("useTabSwipe", () => {
     expect(tabs.place("steps").x).toBe(caught + 28);
   });
 
-  it("drops a drag when the tab changes some other way, as by a fold", () => {
-    const tabs = mount("ingredients");
+  it.each([
+    { does: "unfolds", first: "ingredients", from: CLOSED, to: UNFOLDED, x: -200, ends: "steps" },
+    { does: "unfolds", first: "steps", from: CLOSED, to: UNFOLDED, x: -200, ends: "info" },
+    { does: "unfolds", first: "info", from: CLOSED, to: UNFOLDED, x: 200, ends: "steps" },
+    { does: "unfolds", first: "steps", from: CLOSED, to: UNFOLDED, x: 200, ends: "steps" },
+    { does: "folds", first: "steps", from: UNFOLDED, to: CLOSED, x: -200, ends: "info" },
+    { does: "folds", first: "info", from: UNFOLDED, to: CLOSED, x: 200, ends: "steps" },
+  ] as const)(
+    "puts the tab in its place when the Duo $does as $first settles from a drag of $x",
+    ({ first, from, to, x, ends }) => {
+      const tabs = mount(first, { arrangement: from });
 
-    tabs.drag(-10, -200);
-    act(() => tabs.result.current.setSelected("info"));
-    expect(tabs.place("info")).toEqual({ x: 0, y: 0 });
+      held.caught = x;
+      tabs.drag(Math.sign(x) * 10, x);
+      tabs.release(x);
+      tabs.fold(to);
 
-    tabs.release(-200, -900);
-    expect([tabs.selected(), tabs.neighbour()]).toEqual(["info", null]);
+      expect([tabs.selected(), tabs.neighbour()]).toEqual([ends, null]);
+      for (const key of to.keys) expect(tabs.place(key)).toEqual({ x: 0, y: 0 });
+    }
+  );
+
+  it.each([
+    { first: "ingredients", x: -200, ends: "steps" },
+    { first: "steps", x: -200, ends: "steps" },
+    { first: "info", x: 200, ends: "info" },
+  ] as const)("drops a drag of $first when the Duo unfolds under it", ({ first, x, ends }) => {
+    const tabs = mount(first);
+
+    tabs.drag(Math.sign(x) * 10, x);
+    tabs.fold(UNFOLDED);
+    tabs.release(x, x * 5);
+
+    expect([tabs.selected(), tabs.neighbour()]).toEqual([ends, null]);
+    expect(tabs.place(ends)).toEqual({ x: 0, y: 0 });
   });
 
-  it("leaves a swipe back on the first tab to iOS, mirrored right to left", () => {
-    const first = mount("ingredients").range();
+  it.each(["held", "settling"])(
+    "goes to a tapped tab with the last one %s past the end, and folds from there",
+    (state) => {
+      const tabs = mount("info");
 
-    expect([first.activeOffsetX, first.failOffsetX]).toEqual([
-      [-10, 10_000],
-      [-10_000, 10],
-    ]);
-    expect(mount("steps").range().activeOffsetX).toEqual([-10, 10]);
+      held.caught = -30;
+      tabs.drag(-10, -160);
+      if (state === "settling") tabs.release(-160);
+      tabs.tap("steps");
+      expect(tabs.place("steps")).toEqual({ x: 0, y: 0 });
 
+      tabs.fold(UNFOLDED);
+      tabs.fold(CLOSED);
+      expect([tabs.selected(), tabs.neighbour()]).toEqual(["steps", null]);
+      for (const key of CLOSED.keys) expect(tabs.place(key)).toEqual({ x: 0, y: 0 });
+    }
+  );
+
+  it("goes to a tapped tab while another settles", () => {
+    const tabs = mount("ingredients");
+
+    held.caught = -200;
+    tabs.drag(-10, -200);
+    tabs.release(-200);
+    tabs.tap("info");
+
+    expect([tabs.selected(), tabs.neighbour()]).toEqual(["info", null]);
+    for (const key of CLOSED.keys) expect(tabs.place(key)).toEqual({ x: 0, y: 0 });
+  });
+
+  it("slides only the right column's tabs unfolded, never Ingredients beside them", () => {
+    const tabs = mount("steps", { arrangement: UNFOLDED });
+
+    tabs.drag(-10, -60);
+
+    expect(tabs.place("steps").x).toBe(-50);
+    expect(tabs.place("ingredients")).toEqual({ x: 0, y: 0 });
+  });
+
+  it.each([
+    { read: "left to right", rtl: false, first: "right", next: "left" },
+    { read: "right to left", rtl: true, first: "left", next: "right" },
+  ])("leaves a swipe back on the first tab to iOS, read $read", ({ rtl, first, next }) => {
+    const side = {
+      left: [-SWIPE_SLOP, OUT_OF_REACH],
+      right: [-OUT_OF_REACH, SWIPE_SLOP],
+    } as Record<string, number[]>;
+
+    held.rtl = rtl;
+    expect(mount("ingredients").range()).toMatchObject({
+      activeOffsetX: side[next],
+      failOffsetX: side[first],
+    });
+    expect(mount("steps").range()).toMatchObject({
+      activeOffsetX: [-SWIPE_SLOP, SWIPE_SLOP],
+      failOffsetX: [-OUT_OF_REACH, OUT_OF_REACH],
+    });
+  });
+
+  it.each(["ingredients", "steps"] as const)(
+    "leaves a drag on %s that goes up or down first to the page",
+    (key) => {
+      expect(mount(key).range().failOffsetY).toEqual([-SWIPE_SLOP, SWIPE_SLOP]);
+    }
+  );
+
+  it("slides the other way right to left", () => {
     held.rtl = true;
-    const mirrored = mount("ingredients");
+    const tabs = mount("ingredients");
 
-    expect(mirrored.range().activeOffsetX).toEqual([-10_000, 10]);
-    expect(mirrored.range().failOffsetX).toEqual([-10, 10_000]);
-    mirrored.drag(10, 150);
-    expect(mirrored.place("steps").x).toBe(140 - TRAVEL);
-    mirrored.release(150);
-    expect(mirrored.selected()).toBe("steps");
+    tabs.drag(10, 150);
+    expect(tabs.place("steps").x).toBe(140 - TRAVEL);
+    tabs.release(150);
+    expect(tabs.selected()).toBe("steps");
   });
 
   it("switches without sliding under Reduce Motion", () => {
