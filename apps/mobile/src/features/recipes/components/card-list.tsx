@@ -167,7 +167,7 @@ export function CardList<Row>({
           ListHeaderComponent={header}
           contentContainerStyle={{
             paddingBottom: bottomInset ?? tabListBottomInset(homeIndicator),
-            paddingRight: underSideBar ? layout.underSideBar : 0,
+            ...layout.barSide.padding(underSideBar ? layout.underSideBar : 0),
           }}
           contentInsetAdjustmentBehavior={insets}
           data={rows}
@@ -189,7 +189,10 @@ export function CardList<Row>({
           renderScrollComponent={TabScrollView}
           scrollEventThrottle={16}
           scrollToOverflowEnabled
-          style={{ flex: 1, marginRight: underSideBar ? -layout.sideBar : -layout.endBleed }}
+          style={{
+            flex: 1,
+            ...layout.barSide.margin(underSideBar ? -layout.sideBar : -layout.endBleed),
+          }}
           testID={testID}
           onEndReached={onEndReached}
           onEndReachedThreshold={0.6}

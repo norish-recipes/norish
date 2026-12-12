@@ -15,7 +15,7 @@ export function SearchScroll({
   ...props
 }: ComponentProps<typeof Animated.ScrollView> & { scroll: TabScroll; bottomInset?: number }) {
   useEffect(() => scroll.scrolled.set(null), [scroll.scrolled]);
-  const { endBleed } = useWindowLayout();
+  const { barSide, endBleed } = useWindowLayout();
 
   return (
     <Animated.ScrollView
@@ -23,7 +23,7 @@ export function SearchScroll({
       keyboardShouldPersistTaps="handled"
       scrollEventThrottle={16}
       onScroll={scroll.onScroll}
-      style={{ marginRight: -endBleed }}
+      style={barSide.margin(-endBleed)}
       {...props}
       contentContainerStyle={{ paddingBottom: bottomInset }}
     />

@@ -70,9 +70,9 @@ export function CalendarScreen() {
   const { day } = useLocalSearchParams<{ day?: string }>();
   const { fontScale } = useWindowDimensions();
   const layout = useWindowLayout();
-  const { unfolded, height, sideBar } = layout;
+  const { unfolded, height, sideBar, barSide } = layout;
   // The list runs on under the side bar, so its soft top edge spans the screen; its rows stay clear.
-  const underSideBar = { style: { marginRight: -sideBar }, pad: { paddingRight: sideBar } };
+  const underSideBar = { style: barSide.margin(-sideBar), pad: barSide.padding(sideBar) };
   const homeIndicator = useHomeIndicator();
   const todayKey = useToday();
   const { days, grow, calendarData, isRead } = useCalendarRangeQuery();

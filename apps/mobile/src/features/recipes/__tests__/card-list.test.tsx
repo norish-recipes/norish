@@ -14,9 +14,12 @@ const scrolls = vi.hoisted(() => [] as number[]);
 
 const duo = vi.hoisted(() => ({ unfolded: false }));
 
-vi.mock("@/lib/window-layout", () => ({
-  useWindowLayout: () => ({ unfolded: duo.unfolded, endBleed: 0 }),
-}));
+vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() =>
+    duo.unfolded ? [951, 669, 84] : [466, 678, 84]
+  )
+);
 vi.mock("@/lib/home-indicator", () => ({ useHomeIndicator: () => 0 }));
 vi.mock("react-native", () => ({ View: ({ children }: { children?: ReactNode }) => children }));
 vi.mock("expo-router", () => ({ useIsFocused: () => true }));

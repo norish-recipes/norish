@@ -53,7 +53,7 @@ export function MediaViewer({
 }) {
   const { width, height } = useWindowSize();
   const insets = useWindowInsets();
-  const { sideBar, sideBarClose } = useWindowLayout();
+  const { barSide, sideBar, sideBarClose } = useWindowLayout();
   const reduceMotion = useReducedMotion();
   const [page, setPage] = useState(start);
   const [zoomed, setZoomed] = useState(false);
@@ -126,7 +126,7 @@ export function MediaViewer({
           <View
             className="absolute inset-x-0 flex-row items-center justify-between px-5"
             pointerEvents="box-none"
-            style={{ top: insets.top + 6, paddingRight: 20 + sideBar }}
+            style={{ top: insets.top + 6, ...barSide.padding(20 + sideBar) }}
           >
             <View className="size-10" />
             <Text

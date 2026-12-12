@@ -22,6 +22,7 @@ const host = ({ testID, children, onPress }: Props) => (
 );
 
 vi.mock("react-native", () => ({
+  I18nManager: { isRTL: false },
   View: host,
   Text: host,
   Pressable: host,

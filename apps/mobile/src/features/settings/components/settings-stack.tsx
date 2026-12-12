@@ -36,7 +36,9 @@ export function SettingsStack() {
             headerTitleStyle: HEADER_TITLE_STYLE,
             // Unfolded, the list under a page is the left pane's.
             gestureEnabled: !unfolded,
-            ...sideBarScreens.padded,
+            ...(unfolded && !listPane.pageBesideBar
+              ? sideBarScreens.edgeToEdge
+              : sideBarScreens.padded),
           }}
         >
           <Stack.Screen name="index" />

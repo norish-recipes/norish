@@ -95,7 +95,51 @@ describe("fold columns", () => {
   });
 
   it("draws a list pane to the left column's end, its page's 20 pt sides then filling the right", () => {
-    expect(windowLayout(951, 669, 84).listPane).toEqual({ width: 455.5, gap: 20 });
+    expect(windowLayout(951, 669, 84).listPane).toMatchObject({ width: 455.5, gap: 20 });
+  });
+});
+
+describe("right to left, where the side bar stays on the screen's right", () => {
+  const unfolded = windowLayout(951, 669, 84, 1, true);
+  const closed = windowLayout(466, 678, 84, 1, true);
+  // React Native counts `left` from the screen's right there, and a page starts past the side bar.
+  const onScreen = ({ left, width }: { left: number; width: number }) => {
+    const end = 951 - unfolded.barRoom.left - left;
+
+    return [end - width, end];
+  };
+
+  it("mirrors the fold's columns, the first one ending at the side bar", () => {
+    expect(onScreen(unfolded.columns.left)).toEqual([495.5, 867]);
+    expect(onScreen(unfolded.columns.right)).toEqual([20, 455.5]);
+  });
+
+  it("clears the side bar on the side it is on", () => {
+    expect(closed.barSide.padding(84)).toEqual({ paddingLeft: 84 });
+    expect(closed.actionPill).toMatchObject({ left: 84, bottom: 24 });
+    expect(closed.sideBarClose).toEqual({ top: 174, left: 22 });
+    expect(windowLayout(466, 678, 84).actionPill).toMatchObject({ right: 84, bottom: 24 });
+  });
+
+  it("keeps the scope chips on the mirrored field, clear of the tab bar", () => {
+    const screenEnd = (width: number, scope: { left: number } | null) =>
+      scope && width - 84 - scope.left;
+
+    expect(screenEnd(466, closed.searchScope(0))).toBe(382);
+    expect(screenEnd(466, closed.searchScope(304))).toBe(442);
+    expect(screenEnd(951, unfolded.searchScope(0))).toBe(455.5);
+    expect(screenEnd(951, unfolded.searchScope(264))).toBe(799);
+    expect(unfolded.searchScope(0)?.width).toBe(371.5);
+  });
+
+  it("ends the pinned pane above the page action, which is on its side there", () => {
+    const { pinnedPane, glassActionRest } = unfolded;
+
+    expect(pinnedPane.top + pinnedPane.maxHeight).toBe(669 - (glassActionRest ?? 0));
+  });
+
+  it("leaves an iPhone without a side bar as it is", () => {
+    expect(windowLayout(402, 874, 0, 1, true).barRoom).toEqual({ left: 0, right: 0 });
   });
 });
 

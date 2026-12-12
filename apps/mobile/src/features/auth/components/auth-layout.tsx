@@ -27,7 +27,7 @@ export function AuthLayout({
   wall = false,
 }: AuthLayoutProps) {
   const insets = useWindowInsets();
-  const { sideBar, unfolded, listPane, columns, centredColumnSide } = useWindowLayout();
+  const { barRoom, unfolded, listPane, foldGutter, endRoom, centredColumnSide } = useWindowLayout();
   const split = wall && unfolded;
   // Unfolded without the wall, the block keeps the width of the wall's form column.
   const side = centredColumnSide ?? 24;
@@ -40,8 +40,8 @@ export function AuthLayout({
           flexGrow: 1,
           paddingTop: insets.top,
           paddingBottom: insets.bottom,
-          paddingLeft: split ? columns.right.left - listPane.width : side,
-          paddingRight: split ? sideBar : side + sideBar,
+          paddingLeft: split ? foldGutter : side + barRoom.left,
+          paddingRight: split ? endRoom : side + barRoom.right,
         }}
         keyboardShouldPersistTaps="handled"
       >

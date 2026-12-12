@@ -60,7 +60,7 @@ const LISTS: Record<ContentList, ListScreen> = {
 export function ContentScreen() {
   const text = useText();
   const back = useSettingsBack();
-  const { endBleed } = useWindowLayout();
+  const { barSide, endBleed, listPane } = useWindowLayout();
   const router = useRouter();
   const { isOffline } = useConnectivity();
   const { list: asked } = useLocalSearchParams<{ list?: string }>();
@@ -97,7 +97,7 @@ export function ContentScreen() {
       />
       <View
         className="bg-background flex-1"
-        style={{ marginRight: -endBleed }}
+        style={listPane.pageBesideBar ? barSide.margin(-endBleed) : undefined}
         testID="settings-content-screen"
       >
         <OfflineCapsule />

@@ -14,10 +14,11 @@ export function FoldColumns({
   left: ReactNode;
   right: ReactNode;
   className?: string;
-  /** Where the parent puts this box, from the screen's left edge: its padding on a full-width page. */
-  at: number;
+  /** Where the parent puts this box, from where a page clear of the side bar starts; left out on a
+   * page with 20 pt sides, whose rows start on the first column already. */
+  at?: number;
 }) {
-  const { unfolded, columns } = useWindowLayout();
+  const { unfolded, columns, foldGutter } = useWindowLayout();
 
   if (!unfolded) {
     return (
@@ -29,14 +30,17 @@ export function FoldColumns({
   }
 
   return (
-    <View className="flex-row" style={{ marginLeft: columns.left.left - at }}>
+    <View
+      className="flex-row"
+      style={{ marginLeft: at === undefined ? 0 : columns.left.left - at }}
+    >
       <View className={className} style={{ width: columns.left.width }}>
         {left}
       </View>
       <View
         className={className}
         style={{
-          marginLeft: columns.right.left - columns.left.left - columns.left.width,
+          marginLeft: foldGutter,
           width: columns.right.width,
         }}
       >

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { EdgeInsets, Rect } from "react-native-safe-area-context";
 import { createContext, createElement, use } from "react";
-import { useWindowDimensions } from "react-native";
+import { I18nManager, useWindowDimensions } from "react-native";
 import {
   SafeAreaProvider,
   useSafeAreaFrame,
@@ -42,34 +42,61 @@ const SCOPE = { chip: 36, gap: 8, padding: 6 };
 /** How far the fade rises above the chips, where a Search list's last row ends clear of it. */
 const ABOVE_CHIPS = 32;
 
-/** The window rules, here only. The Duo's side bar is iOS's right safe-area inset (84 pt). */
-export function windowLayout(width: number, height: number, sideBar: number, fontScale = 1) {
+/** The window rules, here only. The Duo's side bar is iOS's right safe-area inset (84 pt). In right to
+ * left (`rtl`) the bar stays on the screen's right, where a page starts: React Native swaps left and right. */
+export function windowLayout(
+  width: number,
+  height: number,
+  sideBar: number,
+  fontScale = 1,
+  rtl = false
+) {
   // The Duo open in landscape, split down the middle at `fold`.
   const unfolded = width > height && height >= 600;
   // The Duo's inner display upright: no iPhone is 600 pt wide, and the cover screen has a side bar.
   const openUpright = sideBar === 0 && width >= 600 && height > width;
   // The Duo closed or unfolded sideways: too short for cook mode's full peek slots.
   const lowWithSideBar = sideBar > 0 && height < 700;
-  const rightColumn = width / 2 + FOLD_GUTTER / 2;
+  const halfPane = width / 2 - FOLD_GUTTER / 2;
   const endBleed = unfolded ? PAGE_MARGIN : 0;
-  // Unfolded, pages split 20-455 and 495-867.
+  /** What the side bar takes of a page, by the style side it is on. */
+  const barRoom = { left: rtl ? sideBar : 0, right: rtl ? 0 : sideBar };
+  const barSide = {
+    padding: (room: number) => (rtl ? { paddingLeft: room } : { paddingRight: room }),
+    margin: (room: number) => (rtl ? { marginLeft: room } : { marginRight: room }),
+    place: (from: number) => (rtl ? { left: from } : { right: from }),
+  };
+  // Unfolded, pages split 20-455 and 495-867, measured from where a page clear of the side bar starts.
+  const marginColumn = halfPane - PAGE_MARGIN;
+  const barColumn = halfPane - sideBar;
+  const firstColumn = {
+    left: rtl ? 0 : PAGE_MARGIN,
+    width: rtl ? barColumn : marginColumn,
+  };
   const columns = {
-    left: { left: PAGE_MARGIN, width: width / 2 - FOLD_GUTTER / 2 - PAGE_MARGIN },
-    right: { left: rightColumn, width: width - sideBar - rightColumn },
+    left: firstColumn,
+    right: {
+      left: firstColumn.left + firstColumn.width + FOLD_GUTTER,
+      width: rtl ? marginColumn : barColumn,
+    },
   };
 
   const fieldHeight = FIELD_GROWTH.find(([scale]) => fontScale >= scale)?.[1] ?? FIELD.height;
   const searchField = (keyboard: number) => {
     if (sideBar === 0) return null;
     if (keyboard === 0) {
-      const left = unfolded ? rightColumn : FIELD.closedRest;
+      if (unfolded) return { left: columns.right.left, width: barColumn, top: FIELD.rest };
+      const clear = width - sideBar - FIELD.closedRest;
 
-      return { left, width: width - sideBar - left, top: FIELD.rest };
+      // In right to left the field runs on under the tab bar; what sits over it ends at the side bar.
+      return rtl
+        ? { left: 0, width: clear - FIELD_CLOSE, top: FIELD.rest }
+        : { left: FIELD.closedRest, width: clear, top: FIELD.rest };
     }
     const left = unfolded ? FIELD.unfolded : FIELD.closed;
     const top = keyboard + fieldHeight + FIELD.keyboardGap;
 
-    return { left, width: width - 2 * left - FIELD_CLOSE, top };
+    return { left: left - barRoom.left, width: width - 2 * left - FIELD_CLOSE, top };
   };
   // The chips' row, padding included, `bottom` and `top` up from the screen's bottom.
   const searchScope = (keyboard: number) => {
@@ -91,15 +118,24 @@ export function windowLayout(width: number, height: number, sideBar: number, fon
     height,
     sideBar,
     unfolded,
+    barRoom,
+    /** Styles for a page's side with the side bar, whichever the language puts it on. */
+    barSide,
     columns,
+    /** The gap on the fold, between the columns. */
+    foldGutter: FOLD_GUTTER,
+    /** Unfolded, what the right column leaves to the screen's end. */
+    endRoom: rtl ? PAGE_MARGIN : sideBar,
     /** Unfolded, the side margins that centre a column as wide as the right one short of the side
      * bar; else null. */
-    centredColumnSide: unfolded ? (width - sideBar - columns.right.width) / 2 : null,
+    centredColumnSide: unfolded ? (width - sideBar - barColumn) / 2 : null,
     /** Unfolded, a pane from the screen's edge to the left column's end, and the gap after it
-     * before a page whose 20 pt sides then fill the right column. */
+     * before a page whose 20 pt sides then fill the right column, ending at the side bar if
+     * `pageBesideBar`. */
     listPane: {
-      width: columns.left.left + columns.left.width,
-      gap: rightColumn - PAGE_MARGIN - (columns.left.left + columns.left.width),
+      width: halfPane,
+      gap: FOLD_GUTTER - PAGE_MARGIN,
+      pageBesideBar: !rtl,
     },
     /** The columns of rows that pad their own page-margin sides, `margin` wider each side. */
     rowColumns: {
@@ -131,11 +167,14 @@ export function windowLayout(width: number, height: number, sideBar: number, fon
       );
     },
     /** Unfolded, a pane that stays in view while its page scrolls: `top` off the screen's top, at
-     * most `maxHeight` tall. */
-    pinnedPane: { top: PAGE_MARGIN, maxHeight: height - 2 * PAGE_MARGIN },
-    /** Beside a side bar, the glass page action's height and place: its right edge at the side bar,
+     * most `maxHeight` tall, which in right to left ends it over the glass page action. */
+    pinnedPane: {
+      top: PAGE_MARGIN,
+      maxHeight: height - PAGE_MARGIN - (rtl ? GLASS_ACTION : PAGE_MARGIN),
+    },
+    /** Beside a side bar, the glass page action's height and place: its edge at the side bar,
      * `bottom` up from the screen's bottom; else null. */
-    actionPill: sideBar > 0 ? { ...ACTION_PILL, right: sideBar } : null,
+    actionPill: sideBar > 0 ? { ...ACTION_PILL, ...barSide.place(sideBar) } : null,
     /** Beside a side bar, where a control resting above the glass page action starts, up from the
      * bottom; else null. */
     glassActionRest: sideBar > 0 ? GLASS_ACTION : null,
@@ -154,10 +193,12 @@ export function windowLayout(width: number, height: number, sideBar: number, fon
         ? Math.min(fitted + photo.overlap, photo.full)
         : photo.full;
     },
-    /** How far a page with 20 pt sides reaches right, so unfolded it ends at the side bar. */
+    /** How far a page with 20 pt sides reaches out, so unfolded it ends at the side bar. */
     endBleed,
-    /** What a list running under the side bar pads on its right, so its rows end where a padded page's do. */
+    /** What a list running under the side bar pads there, so its rows end where a padded page's do. */
     underSideBar: sideBar - endBleed,
+    /** Where a page with 20 pt sides starts, from the screen's edge. */
+    pageStart: rtl ? sideBar - endBleed : 0,
     /** Closed beside a side bar a timer row is too narrow for its name: its buttons wrap under it. */
     timerButtonsWrap: sideBar > 0 && !unfolded,
     /** What a sheet keeps clear: unfolded it floats centred, short of the side bar. */
@@ -170,7 +211,7 @@ export function windowLayout(width: number, height: number, sideBar: number, fon
       sideBar > 0
         ? {
             top: unfolded ? SIDE_BAR_ITEM_TOP.unfolded : SIDE_BAR_ITEM_TOP.closed,
-            right: (sideBar - CLOSE_SIZE) / 2,
+            ...barSide.place((sideBar - CLOSE_SIZE) / 2),
           }
         : null,
     /** The native bar under the top inset. The Duo ends it at 82: with a side bar it reports no
@@ -192,7 +233,7 @@ export function useWindowLayout() {
   const { fontScale } = useWindowDimensions();
   const { width, height } = useWindowSize();
 
-  return windowLayout(width, height, useSideBar(), fontScale);
+  return windowLayout(width, height, useSideBar(), fontScale, I18nManager.isRTL);
 }
 
 const WindowAreaContext = createContext<{ insets: EdgeInsets; frame: Rect } | null>(null);
@@ -226,7 +267,7 @@ export function useWindowSize() {
   return { width, height };
 }
 
-/** What content keeps clear on the right; 0 on every other iPhone. */
+/** What content keeps clear for the side bar, on the screen's right; 0 on every other iPhone. */
 export function useSideBar() {
   return useWindowInsets().right;
 }
@@ -234,10 +275,10 @@ export function useSideBar() {
 /** The side-bar rule for `Stack` screen options: `padded` clears the bar, and `edgeToEdge` runs a
  * screen under it, one that pads its own content or whose nested stack does. */
 export function useSideBarScreens() {
-  const sideBar = useSideBar();
+  const { barSide, sideBar } = useWindowLayout();
 
   return {
-    padded: { contentStyle: { paddingRight: sideBar } },
-    edgeToEdge: { contentStyle: { paddingRight: 0 } },
+    padded: { contentStyle: barSide.padding(sideBar) },
+    edgeToEdge: { contentStyle: barSide.padding(0) },
   };
 }

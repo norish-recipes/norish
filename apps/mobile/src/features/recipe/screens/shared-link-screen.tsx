@@ -8,7 +8,7 @@ import { useTokenColor } from "@/hooks/use-token-color";
 import { closeSheet } from "@/lib/after-sheet";
 import { useBackHeaderItem } from "@/lib/back-header-item";
 import { useText } from "@/lib/i18n/use-text";
-import { useSideBar } from "@/lib/window-layout";
+import { useWindowLayout } from "@/lib/window-layout";
 import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
@@ -25,10 +25,10 @@ import { RecipePage, RecipeSkeleton } from "./recipe-screen";
 
 /** The screen's one outcome line, when it shows nothing of the link. */
 function LinkOutcome(props: Omit<ComponentProps<typeof EmptyCard>, "placement">) {
-  const sideBar = useSideBar();
+  const { barSide, sideBar } = useWindowLayout();
 
   return (
-    <View className="bg-background flex-1 justify-center" style={{ paddingRight: sideBar }}>
+    <View className="bg-background flex-1 justify-center" style={barSide.padding(sideBar)}>
       <ScreenHeader right={[]} />
       <EmptyCard placement="screen" {...props} />
     </View>
@@ -99,7 +99,7 @@ function SharedLinkView({ Cookbook }: { Cookbook: SharedCookbook }) {
   const text = useText();
   const { place, view, error, link, key } = useSharedLink();
   const { isOffline } = useConnectivity();
-  const sideBar = useSideBar();
+  const { barSide, sideBar } = useWindowLayout();
 
   if (place === "elsewhere") {
     return (
@@ -140,7 +140,7 @@ function SharedLinkView({ Cookbook }: { Cookbook: SharedCookbook }) {
 
   if (view.kind === "cookbook") {
     return (
-      <View className="flex-1" style={{ paddingRight: sideBar }}>
+      <View className="flex-1" style={barSide.padding(sideBar)}>
         <Cookbook key={key} cookbook={view.cookbook} id={key} token={link.token} />
       </View>
     );

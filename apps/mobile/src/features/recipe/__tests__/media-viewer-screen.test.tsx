@@ -12,6 +12,7 @@ const back = vi.hoisted(() => vi.fn());
 type Props = { testID?: string; children?: ReactNode; onPress?: () => void };
 
 vi.mock("react-native", () => ({
+  I18nManager: { isRTL: false },
   View: ({ testID, children }: Props) => <div data-testid={testID}>{children}</div>,
   useWindowDimensions: () => ({ width: 402, height: 874, fontScale: 1 }),
 }));

@@ -43,7 +43,10 @@ vi.mock("@/components/segmented", async () => {
   };
 });
 vi.mock("@/hooks/use-settings-back", () => ({ useSettingsBack: () => undefined }));
-vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ endBleed: 0 }) }));
+vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [402, 874, 0])
+);
 vi.mock("@/components/offline-capsule", () => ({ OfflineCapsule: () => null }));
 vi.mock("../components/entry-list", () => ({
   EntryList: ({ list, onOpen }: { list: string; onOpen: (id: string) => void }) => {

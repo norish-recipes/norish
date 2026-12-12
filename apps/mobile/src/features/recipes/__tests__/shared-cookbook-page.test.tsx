@@ -38,7 +38,10 @@ vi.mock("@/hooks/use-card-actions", () => ({
   useCardActions: () => ({ readOnly: use(NoRightsContext) }),
 }));
 vi.mock("@/hooks/use-copy-header-item", () => ({ useCopyHeaderItem: () => [] }));
-vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ endBleed: 0 }) }));
+vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [402, 874, 0])
+);
 vi.mock("@/lib/use-tab-scroll", () => ({ useTabScroll: () => ({}) }));
 vi.mock("../components/cookbook-hero", () => ({
   CookbookHero: () => null,

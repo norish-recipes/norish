@@ -197,7 +197,7 @@ function CookMode() {
   const { timersEnabled } = useTimersEnabledQuery();
   const { top } = useWindowInsets();
   const layout = useWindowLayout();
-  const { width, sideBar, shortWithSideBar, barItems, unfolded, columns, endBleed } = layout;
+  const { width, sideBar, shortWithSideBar, barItems, unfolded, columns, barSide } = layout;
   const room = unfolded ? UNFOLDED : shortWithSideBar ? SHORT : TALL;
   // Unfolded the step's ingredients show beside it, so there is no Ingredients view.
   const shown = unfolded ? "steps" : view;
@@ -247,7 +247,7 @@ function CookMode() {
     <TintContext value={tint}>
       <CookSideBar onTimers={() => setTimersOpen(!timersOpen)} />
       <View className="flex-1" style={{ backgroundColor: page }} testID="cook-mode">
-        <View className="flex-1" style={{ marginRight: sideBar }}>
+        <View className="flex-1" style={barSide.margin(sideBar)}>
           {unfolded ? (
             <>
               <View
@@ -255,8 +255,8 @@ function CookMode() {
                 // The rows pad their own sides, so they end at the left column's edge.
                 style={{
                   top: headerEnd ?? headerTop(top) + HEADER_ROW,
-                  left: 0,
-                  width: layout.listPane.width + layout.rowColumns.margin,
+                  left: columns.left.left - BAR_SIDE,
+                  width: columns.left.width + 2 * BAR_SIDE,
                 }}
               >
                 <SplitIngredients
@@ -268,18 +268,25 @@ function CookMode() {
                 />
               </View>
               <View
-                className="absolute top-0 left-0"
-                style={{ width: layout.listPane.width }}
+                className="absolute top-0"
+                style={{
+                  left: columns.left.left - BAR_SIDE,
+                  width: columns.left.width + BAR_SIDE,
+                }}
                 onLayout={({ nativeEvent }) => setHeaderEnd(nativeEvent.layout.height)}
               >
                 {header}
               </View>
             </>
           ) : null}
-          {/* Unfolded, the step and its bar take the right column, its 20 pt sides reaching the side bar. */}
+          {/* Unfolded, the step and its bar take the right column, its 20 pt sides filling it. */}
           <View
             className="absolute top-0 bottom-0"
-            style={{ left: unfolded ? columns.right.left - BAR_SIDE : 0, right: -endBleed }}
+            style={
+              unfolded
+                ? { left: columns.right.left - BAR_SIDE, width: columns.right.width + 2 * BAR_SIDE }
+                : { left: 0, right: 0 }
+            }
           >
             <GestureDetector gesture={swipe}>
               <View className="flex-1" style={{ paddingTop: room.top, paddingBottom: room.bottom }}>
@@ -331,8 +338,8 @@ function CookMode() {
         {timersOpen && barItems ? (
           <GlassTimerList
             bottom={BAR_BOTTOM}
-            left={BAR_SIDE}
-            width={width - sideBar - 2 * BAR_SIDE + endBleed}
+            left={BAR_SIDE + layout.pageStart}
+            width={width - layout.underSideBar - 2 * BAR_SIDE}
             onClose={() => setTimersOpen(false)}
           />
         ) : null}
@@ -362,7 +369,7 @@ export function CookModeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { recipe, state } = useRecipeQuery(id);
   const { top } = useWindowInsets();
-  const { sideBar, barItems } = useWindowLayout();
+  const { barSide, sideBar, barItems } = useWindowLayout();
 
   useNoHostBackSwipe();
   useHideTabBar();
@@ -378,13 +385,13 @@ export function CookModeScreen() {
   return (
     <View className="bg-background flex-1" testID="cook-mode-loading">
       {state === "not-found" ? (
-        <View className="flex-1" style={{ paddingRight: sideBar }}>
+        <View className="flex-1" style={barSide.padding(sideBar)}>
           <RecipeNotFound />
         </View>
       ) : null}
       <CookSideBar />
       {barItems ? null : (
-        <View className="absolute" style={{ top: headerTop(top), right: 16 + sideBar }}>
+        <View className="absolute" style={{ top: headerTop(top), right: 16 }}>
           <GlassCloseButton testID="cook-close" onPress={() => router.back()} />
         </View>
       )}

@@ -271,7 +271,6 @@ export function Discover({
         <>
           {only("categories")}
           <FoldColumns
-            at={20}
             className="gap-[22px]"
             left={only("recent")}
             right={only("quickFilters", "tags")}

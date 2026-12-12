@@ -37,7 +37,10 @@ vi.mock("@norish/shared-react/reader", () => ({
 }));
 vi.mock("@/hooks/use-card-actions", () => ({ useCardActions: () => ({}) }));
 vi.mock("@/hooks/use-copy-header-item", () => ({ useCopyHeaderItem: () => [] }));
-vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ endBleed: 0 }) }));
+vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [402, 874, 0])
+);
 vi.mock("@/lib/use-tab-scroll", () => ({ useTabScroll: () => ({}) }));
 vi.mock("../components/card-list", () => ({ CardList: () => null }));
 vi.mock("../components/library-cards", () => ({ LibraryCards: () => null }));

@@ -1,3 +1,4 @@
+import type { WindowLayout } from "@/lib/window-layout";
 import type { VideoPlayer } from "expo-video";
 import React, { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -10,7 +11,7 @@ import { Ionicons } from "@/components/icon";
 import { ServerImage } from "@/components/server-image";
 import { lightImpact } from "@/lib/haptics";
 import { sprung } from "@/lib/motion/spring";
-import { useSideBar, useWindowLayout } from "@/lib/window-layout";
+import { useWindowLayout } from "@/lib/window-layout";
 import { useRouter } from "expo-router";
 import { VideoView } from "expo-video";
 import { useThemeColor } from "heroui-native";
@@ -52,8 +53,14 @@ export function heroPhoto(hasPhoto: boolean) {
       };
 }
 
-/** A photo's size and where its controls sit; a framed one has no title over its end. */
-function heroFrame(width: number, height: number, framed: boolean) {
+/** A photo's size and where its controls sit; a framed one has no title over its end, and an
+ * unframed one runs under the side bar. */
+function heroFrame(
+  width: number,
+  height: number,
+  framed: boolean,
+  barRoom: WindowLayout["barRoom"]
+) {
   const shown = framed ? height : height - HERO_OVERLAP;
 
   return {
@@ -64,6 +71,8 @@ function heroFrame(width: number, height: number, framed: boolean) {
       mute: shown - MUTE_RISE,
       badge: shown - 52,
       fullscreen: framed ? 16 : UNDER_BACK,
+      start: framed ? 20 : 20 + barRoom.left,
+      end: framed ? 16 : 20 + barRoom.right,
     },
   };
 }
@@ -124,11 +133,19 @@ function Pill({ children }: { children: string }) {
 }
 
 /** The mute toggle at the poster's bottom-left, in the same place before and during play. */
-function MuteButton({ muted, top, onPress }: { muted: boolean; top: number; onPress: () => void }) {
+function MuteButton({
+  muted,
+  spots,
+  onPress,
+}: {
+  muted: boolean;
+  spots: Frame["spots"];
+  onPress: () => void;
+}) {
   const intl = useIntl();
 
   return (
-    <View className="absolute left-5" style={{ top }}>
+    <View className="absolute" style={{ top: spots.mute, left: spots.start }}>
       <GlassIconButton
         label={intl.formatMessage({
           id: muted ? "recipes.carousel.videoPlayer.unmute" : "recipes.carousel.videoPlayer.mute",
@@ -155,7 +172,6 @@ function VideoPage({
   const intl = useIntl();
   const [started, setStarted] = useState(false);
   const [muted, setMuted] = useState(true);
-  const sideBar = useSideBar();
 
   return (
     <View style={{ width, height }}>
@@ -177,14 +193,11 @@ function VideoPage({
               onPress={() => setStarted(true)}
             />
           </View>
-          <MuteButton muted={muted} top={spots.mute} onPress={() => setMuted(!muted)} />
+          <MuteButton muted={muted} spots={spots} onPress={() => setMuted(!muted)} />
         </>
       )}
       {item.duration ? (
-        <View
-          className="absolute"
-          style={{ top: spots.badge, right: pageColor ? 20 + sideBar : 16 }}
-        >
+        <View className="absolute" style={{ top: spots.badge, right: spots.end }}>
           <Pill>{clock(item.duration)}</Pill>
         </View>
       ) : null}
@@ -242,13 +255,13 @@ function Player({
       </View>
       <MuteButton
         muted={muted}
-        top={spots.mute}
+        spots={spots}
         onPress={() => {
           muteVideo(player, !muted);
           onMuted(!muted);
         }}
       />
-      <View className="absolute left-5" style={{ top: spots.fullscreen }}>
+      <View className="absolute" style={{ top: spots.fullscreen, left: spots.start }}>
         <GlassIconButton
           label={intl.formatMessage({ id: "recipes.carousel.videoPlayer.fullscreen" })}
           symbol="arrow.up.left.and.arrow.down.right"
@@ -280,7 +293,7 @@ export function RecipeHero({
   const width = framed?.width ?? window.width;
   const fade = framed ? null : pageColor;
   const items = heroItems(recipe);
-  const frame = heroFrame(width, height, framed !== undefined);
+  const frame = heroFrame(width, height, framed !== undefined, window.barRoom);
   const { spots } = frame;
   const [page, setPage] = useState(0);
   const router = useRouter();

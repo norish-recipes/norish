@@ -17,15 +17,10 @@ vi.mock("@/components/side-bar-items", () => ({
   PageActionBarItem: () => null,
   useTimerBarItems: () => [],
 }));
-vi.mock("@/lib/window-layout", () => ({
-  useSideBar: () => 0,
-  useWindowLayout: () => ({
-    sideBar: 0,
-    unfolded: false,
-    columns: { left: { left: 0, width: 0 }, right: { left: 0, width: 0 } },
-    recipeHero: () => 430,
-  }),
-}));
+vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [402, 874, 0])
+);
 vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
 vi.mock("../components/pinned-pane", () => ({
   PinnedPane: ({ children }: { children?: ReactNode }) => children,

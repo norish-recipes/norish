@@ -4,7 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 
 const insets = { top: 62, bottom: 34, right: 0 };
 
-vi.mock("react-native", () => ({ useWindowDimensions: () => ({ width: 402, height: 874 }) }));
+vi.mock("react-native", () => ({
+  I18nManager: { isRTL: false },
+  useWindowDimensions: () => ({ width: 402, height: 874 }),
+}));
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => insets }));
 // The scroll handler runs as plain JS; shared values live across renders.
 vi.mock("react-native-reanimated", async () => {

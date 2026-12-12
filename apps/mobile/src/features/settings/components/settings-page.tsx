@@ -1,5 +1,6 @@
 import type { PageAction } from "@/lib/page-action";
 import type { ReactNode } from "react";
+import type { ViewStyle } from "react-native";
 import React from "react";
 import { ScrollView, Text, View } from "react-native";
 import { FadeEdge } from "@/components/fade-edge";
@@ -31,7 +32,7 @@ export function SettingsPage({
 }) {
   const { bottom } = useWindowInsets();
   const [background] = useThemeColor(["background"] as const);
-  const { endBleed, barItems, glassActionEnd } = useWindowLayout();
+  const { barSide, endBleed, listPane, barItems, glassActionEnd } = useWindowLayout();
   const back = useSettingsBack();
   const pill = action && !barItems;
   const glassEnd = action && barItems ? glassActionEnd : null;
@@ -42,7 +43,7 @@ export function SettingsPage({
       {action ? <PageActionBarItem action={action} /> : null}
       <View className="bg-background flex-1">
         <SettingsScroll
-          bleed={endBleed}
+          place={listPane.pageBesideBar ? barSide.margin(-endBleed) : undefined}
           clearPill={!!pill}
           endPadding={glassEnd ?? undefined}
           testID={testID}
@@ -74,10 +75,10 @@ export function SettingsPane({
   children?: ReactNode;
 }) {
   const [foreground] = useThemeColor(["foreground"] as const);
-  const { barHeight, barTitleCentre } = useWindowLayout();
+  const { barHeight, barTitleCentre, pageStart } = useWindowLayout();
 
   return (
-    <View className="bg-background flex-1">
+    <View className="bg-background flex-1" style={{ paddingLeft: pageStart }}>
       {/* Centred where the native bar beside it centres its title, the box still ending with the bar. */}
       <View
         className="justify-center px-5"
@@ -92,17 +93,17 @@ export function SettingsPane({
   );
 }
 
-/** The groups' scroll, running `bleed` past the page's right side and clearing a floating pill,
+/** The groups' scroll, its `place` running it on to the side bar, clearing a floating pill,
  * or ending `endPadding` under its last row. */
 function SettingsScroll({
   testID,
-  bleed = 0,
+  place,
   clearPill = false,
   endPadding,
   children,
 }: {
   testID: string;
-  bleed?: number;
+  place?: ViewStyle;
   clearPill?: boolean;
   endPadding?: number;
   children: ReactNode;
@@ -117,7 +118,7 @@ function SettingsScroll({
       contentInsetAdjustmentBehavior="never"
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
-      style={{ marginRight: -bleed }}
+      style={place}
       testID={testID}
     >
       {children}

@@ -46,6 +46,7 @@ const host =
   );
 
 vi.mock("react-native", () => ({
+  I18nManager: { isRTL: false },
   View: host("view"),
   ScrollView: host("scroll"),
   FlatList: host("list"),

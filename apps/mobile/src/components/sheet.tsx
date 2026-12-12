@@ -219,7 +219,7 @@ export function Sheet({
   children?: ReactNode;
 }) {
   const room = useSheetRoom();
-  const { sheetSideBar } = useWindowLayout();
+  const { barSide, sheetSideBar } = useWindowLayout();
 
   useMarkSheetOpen();
 
@@ -229,7 +229,7 @@ export function Sheet({
       <View
         className="grow"
         collapsable={false}
-        style={{ maxHeight: room, paddingRight: sheetSideBar }}
+        style={{ maxHeight: room, ...barSide.padding(sheetSideBar) }}
         testID={`${name}-sheet`}
       >
         <ModalHeader

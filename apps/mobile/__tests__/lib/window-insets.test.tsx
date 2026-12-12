@@ -12,7 +12,10 @@ const NearestFrame = createContext({ x: 0, y: 0, width: 951, height: 669 });
 // iOS's window size, which reaches JS a render before the safe area that turns with it.
 const dimensions = { width: 951, height: 669, fontScale: 1 };
 
-vi.mock("react-native", () => ({ useWindowDimensions: () => dimensions }));
+vi.mock("react-native", () => ({
+  I18nManager: { isRTL: false },
+  useWindowDimensions: () => dimensions,
+}));
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => use(Nearest),
   useSafeAreaFrame: () => use(NearestFrame),

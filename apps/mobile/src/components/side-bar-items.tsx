@@ -2,7 +2,7 @@ import type { HeaderItem } from "@/lib/header-item";
 import type { PageAction } from "@/lib/page-action";
 import type { ComponentRef } from "react";
 import React, { useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { I18nManager, Text, View } from "react-native";
 import { GlassSurface } from "@/components/glass";
 import { Ionicons } from "@/components/icon";
 import { PressableScale } from "@/components/pressable-scale";
@@ -44,17 +44,19 @@ export function PageActionBarItem({ action: own }: { action?: PageAction }) {
       ref={anchorRef}
       className="absolute inset-0 z-10"
       pointerEvents="box-none"
-      onLayout={() => anchorRef.current?.measureInWindow((x, y) => setOrigin({ x, y }))}
+      onLayout={() =>
+        anchorRef.current?.measureInWindow((x, y, wide) =>
+          // In right to left `left` counts from the right edge, which the window measure does not.
+          setOrigin({ x: I18nManager.isRTL ? width - x - wide : x, y })
+        )
+      }
     >
       <View
         className="absolute"
         pointerEvents="box-none"
         style={{ left: -origin.x, top: -origin.y, width, height }}
       >
-        <View
-          className="absolute"
-          style={{ right: actionPill.right, bottom: actionPill.bottom, height: actionPill.height }}
-        >
+        <View className="absolute" style={actionPill}>
           <PressableScale
             accessibilityLabel={label}
             accessibilityRole="button"
