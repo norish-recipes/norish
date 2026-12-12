@@ -35,3 +35,5 @@
 10. Sleeps: the remaining ones only pace synthetic touches, now named constants, in 4f932c4e4.
 11. Magic numbers: named in f612cbbc8 and 4f932c4e4.
 12. Duplicated E2E helpers: one each in 4f932c4e4.
+13. Reserve and "stuck" disagree: held, a switch exactly at its sticking place reserved nothing and jumped 299px. Fixed in 3ca6960c3, test in 6a03b674f.
+14. A drag that ends without pointerup or pointercancel: held, the panels stayed half dragged. Fixed in cfe7fb800, tests for a lost capture and a hidden page in 6a03b674f.
