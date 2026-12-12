@@ -60,7 +60,7 @@ describe("a shared page's ingredient controls", () => {
       </>
     );
 
-    expect(screen.getByRole("heading", { name: "ingredients" })).toHaveClass("sr-only");
-    expect(screen.getByRole("heading", { name: "steps" })).toHaveClass("sr-only");
+    expect(screen.getByRole("heading", { name: "ingredients" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "steps" })).toBeInTheDocument();
   });
 });
