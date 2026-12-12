@@ -69,7 +69,7 @@ async function openPantry(): Promise<void> {
 /** The recipe's add-to-groceries panel, opened from its ingredients card. */
 async function openAddToGroceries(): Promise<Locator> {
   await page.goto(`/recipes/${recipeId}`);
-  await page.getByRole("button", { name: "Add", exact: true }).first().click();
+  await page.getByRole("button", { name: "Add to groceries" }).first().click();
 
   const panel = page.getByRole("dialog", { name: "Add to Groceries" });
 

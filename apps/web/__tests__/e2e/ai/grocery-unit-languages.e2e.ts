@@ -172,7 +172,7 @@ test("a unit typed in German reads in English, edits untouched and groups with a
     expect(recipe.recipeIngredients[0]).toMatchObject({ unit: "tablespoon", ingredientName: "Öl" });
 
     await page.goto(`/recipes/${recipe.id}`);
-    await page.getByRole("button", { name: "Add", exact: true }).first().click();
+    await page.getByRole("button", { name: "Add to groceries" }).first().click();
 
     const adding = page.getByRole("dialog", { name: "Add to Groceries" });
 

@@ -44,6 +44,8 @@ type ReadonlyIngredientsListProps = {
   onCheckedIndicesChange?: (indices: Set<number>) => void;
 };
 
+const isHeading = (line: IngredientLike) => line.ingredientName.trim().startsWith("#");
+
 type ReadonlyIngredientsListContentProps = Omit<ReadonlyIngredientsListProps, "units"> & {
   formatUnitOnly: (unit: string | null | undefined, amount?: number | null | undefined) => string;
 };
@@ -76,40 +78,41 @@ function ReadonlyIngredientsListContent({
     }
   };
 
+  const rows = ingredients
+    .filter((it) => it.systemUsed === systemUsed)
+    .sort((a, b) => a.order - b.order);
+
   return (
     <ul>
-      {ingredients
-        .filter((it) => it.systemUsed === systemUsed)
-        .sort((a, b) => a.order - b.order)
-        .map((it, idx) => {
-          const isHeading = it.ingredientName.trim().startsWith("#");
-
-          if (isHeading) {
-            const headingText = it.ingredientName.trim().replace(/^#+\s*/, "");
-
-            return (
-              <li key={it.order} className="border-border list-none border-t">
-                <h3 className="text-muted pt-4 pb-1.5 text-sm font-semibold">{headingText}</h3>
-              </li>
-            );
-          }
+      {rows.map((it, idx) => {
+        if (isHeading(it)) {
+          const headingText = it.ingredientName.trim().replace(/^#+\s*/, "");
 
           return (
-            <IngredientLine
-              key={it.order}
-              amount={formatLineAmount(it.amount, it.amountMax, mode, it.unit)}
-              icon={it.icon}
-              idx={idx}
-              ingredientId={it.ingredientId}
-              ingredientName={it.ingredientName}
-              size={sizeOfLine(it.ingredientName, sizeRules)}
-              interactive={interactive}
-              isChecked={checked.has(idx)}
-              unit={it.unit ? formatUnitOnly(it.unit, pluralAmount(it)) : ""}
-              onToggle={toggle}
-            />
+            <li key={it.order} className="list-none pt-4 first:pt-0">
+              <h3 className="text-accent pb-1.5 text-sm font-semibold">{headingText}</h3>
+            </li>
           );
-        })}
+        }
+
+        return (
+          <IngredientLine
+            key={it.order}
+            amount={formatLineAmount(it.amount, it.amountMax, mode, it.unit)}
+            icon={it.icon}
+            idx={idx}
+            ingredientId={it.ingredientId}
+            ingredientName={it.ingredientName}
+            size={sizeOfLine(it.ingredientName, sizeRules)}
+            interactive={interactive}
+            isChecked={checked.has(idx)}
+            // A hairline parts two rows; none touches a group heading.
+            ruled={idx > 0 && !isHeading(rows[idx - 1]!)}
+            unit={it.unit ? formatUnitOnly(it.unit, pluralAmount(it)) : ""}
+            onToggle={toggle}
+          />
+        );
+      })}
     </ul>
   );
 }
@@ -126,6 +129,7 @@ function IngredientLine({
   idx,
   isChecked,
   interactive,
+  ruled,
   onToggle,
 }: {
   ingredientName: string;
@@ -137,6 +141,7 @@ function IngredientLine({
   idx: number;
   isChecked: boolean;
   interactive: boolean;
+  ruled: boolean;
   onToggle: (idx: number) => void;
 }) {
   const onKeyToggle = (e: React.KeyboardEvent) => {
@@ -163,10 +168,10 @@ function IngredientLine({
   };
 
   const done = interactive && isChecked;
-  const unitClass = `font-bold ${done ? "text-muted" : "text-accent"}`;
+  const amountClass = `font-bold ${done ? "text-muted" : "text-accent"}`;
 
   return (
-    <li className="border-border border-t">
+    <li className={ruled ? "border-border border-t" : undefined}>
       <div
         aria-pressed={interactive ? isChecked : undefined}
         className={`flex items-center gap-2.5 py-2.5 ${
@@ -207,21 +212,21 @@ function IngredientLine({
           }`}
         >
           {/* Servings and unit conversions both rewrite this in place, so it moves rather than blinks. */}
-          {amount === "" ? null : <AnimatedNumber className="font-bold" value={amount} />}
+          {amount === "" ? null : <AnimatedNumber className={amountClass} value={amount} />}
           {unit ? (
             <span data-slot="ingredient-unit">
-              <span className={unitClass}>{unit}</span>
+              <span className={amountClass}>{unit}</span>
             </span>
           ) : null}
           <span>
             {size && !size.joined && (
-              <span data-slot="ingredient-size" className={unitClass}>
+              <span data-slot="ingredient-size" className={amountClass}>
                 {size.size}
               </span>
             )}
             {size && !size.joined && " "}
             {size?.joined && (
-              <span data-slot="ingredient-size" className={unitClass}>
+              <span data-slot="ingredient-size" className={amountClass}>
                 {size.size}
               </span>
             )}

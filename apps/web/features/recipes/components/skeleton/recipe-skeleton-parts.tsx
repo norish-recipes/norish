@@ -1,7 +1,7 @@
 "use client";
 
-import { ActionButton } from "@/components/shared/action-button";
 import {
+  AddToGroceriesTextButton,
   IngredientControls,
   IngredientsCard,
   StepsCard,
@@ -40,7 +40,10 @@ export function IngredientRowsSkeleton() {
   return (
     <div>
       {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className="border-border flex items-center gap-3 border-t py-2.5">
+        <div
+          key={i}
+          className="border-border flex items-center gap-3 border-t py-2.5 first:border-t-0"
+        >
           <Skeleton className="size-5 shrink-0 rounded-full" />
           {showIngredientIcons && <Skeleton className="size-6 shrink-0 rounded-full md:size-8" />}
           <Skeleton className="h-4 w-6 shrink-0 rounded-md" />
@@ -67,13 +70,9 @@ export function CookButtonPlaceholder({ className }: { className?: string }) {
 }
 
 export function AddToGroceriesPlaceholder() {
-  const tActions = useTranslations("common.actions");
-
   return (
-    <div inert>
-      <ActionButton fullWidth action="add">
-        {tActions("add")}
-      </ActionButton>
+    <div inert className="flex justify-center">
+      <AddToGroceriesTextButton />
     </div>
   );
 }
@@ -123,14 +122,11 @@ export function SkeletonSection({
     case "steps":
       return (
         <StepsCard>
-          <div>
+          <div className="divide-border divide-y">
             {Array.from({ length: 4 }, (_, i) => (
-              <div key={i} className="flex flex-col gap-2.5 py-3.5">
-                <Skeleton className="h-9 w-16 rounded-md" />
-                <div className="space-y-2">
-                  <Skeleton className="h-4 w-full rounded-md" />
-                  <Skeleton className="h-4 w-3/4 rounded-md" />
-                </div>
+              <div key={i} className="space-y-3 py-3.5 first:pt-0 last:pb-0">
+                <Skeleton className="h-4 w-full rounded-md" />
+                <Skeleton className="h-4 w-3/4 rounded-md" />
               </div>
             ))}
           </div>

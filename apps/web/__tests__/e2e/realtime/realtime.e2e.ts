@@ -555,7 +555,7 @@ test("a housemate renaming a planned recipe shows the new name on an open calend
 const addToGroceries = (page: Page) => page.getByRole("dialog", { name: "Add to Groceries" });
 
 async function openAddToGroceries(page: Page) {
-  await page.getByRole("button", { name: "Add", exact: true }).first().click();
+  await page.getByRole("button", { name: "Add to groceries" }).first().click();
   await expect(addToGroceries(page)).toBeVisible();
 }
 

@@ -91,7 +91,7 @@ test("the recipe page shows a range with an en dash, and scales both ends", asyn
 
 test("Add to Groceries shows and adds a range's upper amount", async ({ aiStack, page }) => {
   await page.goto(`/recipes/${recipeId}`);
-  await page.getByRole("button", { name: "Add", exact: true }).first().click();
+  await page.getByRole("button", { name: "Add to groceries" }).first().click();
 
   const panel = page.getByRole("dialog", { name: "Add to Groceries" });
 
@@ -127,7 +127,7 @@ test("after scaling, Add to Groceries shows and adds the scaled upper amount", a
   await page.goto(`/recipes/${recipeId}`);
   await page.getByRole("button", { name: "More servings" }).first().click();
   await expect(lineOf(page, "beef")).toContainText(/600–750\s*grams/);
-  await page.getByRole("button", { name: "Add", exact: true }).first().click();
+  await page.getByRole("button", { name: "Add to groceries" }).first().click();
 
   const panel = page.getByRole("dialog", { name: "Add to Groceries" });
 

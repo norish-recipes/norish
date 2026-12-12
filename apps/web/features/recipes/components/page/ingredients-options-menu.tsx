@@ -24,8 +24,8 @@ export type OptionItem = Omit<PillMenuItemProps, "id"> & { key: string };
  *
  * They live on the Ingredients card rather than in the page's `⋯` menu
  * because that is what they act on — a reader looking at "1½ cups" and
- * wanting "1.5" looks at the list, not at the page. The card header has room
- * for exactly one control beside the title, so both fold into one menu.
+ * wanting "1.5" looks at the list, not at the page. A narrow card has room for
+ * one button beside the stepper, so both fold into one menu.
  */
 export default function IngredientsOptionsMenu() {
   const conversion = useSystemConversion();
@@ -77,15 +77,15 @@ export function useAmountDisplayOption(): OptionItem {
   };
 }
 
-/** The header's options button and its menu, for the page and a share link. */
+/** The ingredients card's options button and its menu, for the page and a share link. */
 export function IngredientOptionsButton({ items }: { items: OptionItem[] }) {
   const [isOpen, setIsOpen] = useState(false);
   const t = useTranslations("recipes.detail");
 
   return (
     <Dropdown isOpen={isOpen} onOpenChange={setIsOpen}>
-      {/* Sized exactly as the stepper beside it: three controls in one header
-          that are almost the same size read as a mistake. */}
+      {/* Sized exactly as the stepper beside it: controls in one row that are
+          almost the same size read as a mistake. */}
       <Button
         isIconOnly
         aria-label={t("ingredientOptions")}

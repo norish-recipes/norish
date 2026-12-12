@@ -526,7 +526,7 @@ test("offline, typed foods and Add to pantry join the Pantry queued, and sync wh
 
   // Add to pantry, while adding the warmed recipe: the line moves under In your pantry.
   await page.goto(`/recipes/${SEEDED_RECIPE_ID}`);
-  await page.getByRole("button", { name: "Add", exact: true }).first().click();
+  await page.getByRole("button", { name: "Add to groceries" }).first().click();
   const panel = page.getByRole("dialog", { name: "Add to Groceries" });
 
   await panel.getByRole("button", { name: "Add to pantry", exact: true }).click();

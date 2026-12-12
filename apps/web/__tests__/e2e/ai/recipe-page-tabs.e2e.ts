@@ -153,7 +153,7 @@ test("on a desktop the ingredients stay in view while the steps scroll", async (
   await page.goto(`/recipes/${recipeId}`);
 
   const card = page.getByTestId("ingredients-card").filter({ visible: true });
-  const add = card.getByRole("button", { name: "Add", exact: true });
+  const add = card.getByRole("button", { name: "Add to groceries" });
 
   await expect(tab(page, "Steps")).toHaveAttribute("aria-selected", "true");
   await expect(tab(page, "Ingredients")).toHaveCount(0);
@@ -165,53 +165,45 @@ test("on a desktop the ingredients stay in view while the steps scroll", async (
   await expect.poll(async () => Math.round((await card.boundingBox())!.y)).toBe(96);
   await expect(add).toBeInViewport();
 
-  // Too tall for a short window: the rows scroll, the title and the button stay.
+  // Too tall for a short window: the rows scroll, the controls and the button stay.
   await page.setViewportSize({ width: 1440, height: 600 });
   await expect(add).toBeInViewport();
-  await expect(card.getByRole("heading", { name: "Ingredients" })).toBeInViewport();
+  await expect(card.getByRole("button", { name: "More servings" })).toBeInViewport();
   const rows = card.locator('[data-slot="ingredients-rows"]');
 
   expect(await rows.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
 });
 
-/** The card's title and its servings stepper sit on one line, with nothing wider than the window. */
-async function expectOneLineHeader(page: Page) {
-  const card = page.getByTestId("ingredients-card").filter({ visible: true });
-  const middle = async (locator: Locator) => {
-    const box = (await locator.boundingBox())!;
+/** Two of the card's controls on one line, `start` before `end`, nothing wider than the window. */
+async function expectControlsRow(page: Page, start: Locator, end: Locator) {
+  const boxOf = async (locator: Locator) =>
+    (await locator.filter({ visible: true }).boundingBox())!;
+  const [first, last] = [await boxOf(start), await boxOf(end)];
 
-    return box.y + box.height / 2;
-  };
-  const title = await middle(card.getByRole("heading", { name: "Ingredients" }));
-  const stepper = await middle(card.getByRole("button", { name: "More servings" }));
-
-  expect(Math.abs(title - stepper)).toBeLessThan(4);
-  // On one line by fitting, not by cutting the title short.
-  expect(
-    await card
-      .getByRole("heading", { name: "Ingredients" })
-      .evaluate((node) => node.scrollWidth - node.clientWidth)
-  ).toBeLessThanOrEqual(0);
+  expect(Math.abs(first.y + first.height / 2 - (last.y + last.height / 2))).toBeLessThan(4);
+  expect(first.x + first.width).toBeLessThanOrEqual(last.x);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   ).toBeLessThanOrEqual(0);
 }
 
-test("the desktop's ingredients title and controls stay on one line", async ({ page }) => {
+const stepperOf = (page: Page) => page.getByRole("button", { name: "More servings" });
+
+test("the desktop's ingredient controls follow the column's width", async ({ page }) => {
   const options = page.getByRole("button", { name: "Ingredient options" });
   const metric = page.getByRole("button", { name: "Metric", exact: true });
 
-  // A narrow column draws the phone's controls, a wide one all of them.
-  for (const [width, shown, left] of [
-    [768, options, metric],
-    [1440, metric, options],
+  // A narrow column draws the phone's controls, a wide one all of them with the stepper last.
+  for (const [width, start, end, left] of [
+    [768, stepperOf(page), options, metric],
+    [1440, metric, stepperOf(page), options],
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/recipes/${recipeId}`);
 
-    await expect(shown.filter({ visible: true })).toBeVisible();
+    await expect(start.filter({ visible: true })).toBeVisible();
     await expect(left.filter({ visible: true })).toHaveCount(0);
-    await expectOneLineHeader(page);
+    await expectControlsRow(page, start, end);
   }
 });
 
@@ -255,8 +247,10 @@ test("a shared link takes the tabs, without a rating or cookbooks", async ({ bro
     await expect(tab(page, "Steps").filter({ visible: true })).toBeVisible();
     await expect(page.getByTestId("ingredients-card").filter({ visible: true })).toBeVisible();
     await page.setViewportSize({ width: 768, height: 1024 });
-    await expect(page.getByRole("button", { name: "Ingredient options" })).toBeVisible();
-    await expectOneLineHeader(page);
+    const options = page.getByRole("button", { name: "Ingredient options" });
+
+    await expect(options).toBeVisible();
+    await expectControlsRow(page, stepperOf(page), options);
   } finally {
     await context.close();
   }
@@ -305,6 +299,16 @@ test("a step's line names what fits whole, and follows a resize", async ({ page 
 
   await expect(more).toBeVisible();
   expect(await truncated()).toBe(false);
+  // Opening keeps the line as it is and unfolds every ingredient beneath it, with no ticks.
+  const toggle = line.getByRole("button");
+  const closed = await toggle.textContent();
+
+  await toggle.click();
+  await expect(line.getByRole("listitem")).toHaveCount(LINKED.length);
+  await expect(line.getByRole("checkbox")).toHaveCount(0);
+  expect(await toggle.textContent()).toBe(closed);
+  await toggle.click();
+
   const onPhone = await hidden();
 
   await page.setViewportSize({ width: 740, height: 844 });

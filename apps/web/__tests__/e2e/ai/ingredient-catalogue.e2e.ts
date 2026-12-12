@@ -147,7 +147,7 @@ test("a Dutch 'ui' in the Pantry leaves an English recipe's 'onion' off the list
   await expect.poll(() => readPantryNames(stack)).toEqual(["onion"]);
 
   await page.goto(`/recipes/${recipeId}`);
-  await page.getByRole("button", { name: "Add", exact: true }).first().click();
+  await page.getByRole("button", { name: "Add to groceries" }).first().click();
 
   const panel = page.getByRole("dialog", { name: "Add to Groceries" });
   const held = panel.getByTestId("pantry-section");
@@ -581,7 +581,7 @@ test("a recipe line naming two foods puts each on the list as a grocery of its o
   await expect.poll(lineFoods).toEqual(["zout", "peper"]);
 
   await page.goto(`/recipes/${id}`);
-  await page.getByRole("button", { name: "Add", exact: true }).first().click();
+  await page.getByRole("button", { name: "Add to groceries" }).first().click();
 
   const panel = page.getByRole("dialog", { name: "Add to Groceries" });
 

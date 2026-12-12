@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Card } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
@@ -35,8 +35,8 @@ export function SectionFrame({
   );
 }
 
-/** The ingredients card's controls. A phone has the stepper and the options button; a desktop card
- * wide enough draws the toggles too, and the options button stands in where it is narrow. */
+/** The ingredients card's controls: the stepper first and the options button at the end. A desktop
+ * card wide enough draws the toggles first instead, with the stepper at the end. */
 export function IngredientControls({
   kind,
   amounts,
@@ -54,24 +54,25 @@ export function IngredientControls({
     return (
       <>
         {servings}
-        {options}
+        <span className="ms-auto">{options}</span>
       </>
     );
   }
-  const whenWide = "hidden @sm/ingredients:contents";
 
   return (
     <>
-      <span className={whenWide}>{amounts}</span>
+      <span className="hidden items-center gap-2 @sm/ingredients:flex">
+        {amounts}
+        {system}
+      </span>
       {servings}
-      {system ? <span className={whenWide}>{system}</span> : null}
-      <span className="contents @sm/ingredients:hidden">{options}</span>
+      <span className="ms-auto @sm/ingredients:hidden">{options}</span>
     </>
   );
 }
 
 /** The ingredients card's frame, for the page and a share link; the caller brings the controls and the
- * list. In a height-limited box only the list scrolls: the title and `footer` stay put. */
+ * list. In a height-limited box only the list scrolls: the controls and `footer` stay put. */
 export function IngredientsCard({
   kind,
   controls,
@@ -91,17 +92,10 @@ export function IngredientsCard({
       <Card.Content
         className={`flex min-h-0 flex-col gap-4 ${desktop ? "p-3 lg:p-4 xl:p-6" : "p-5"}`}
       >
-        {/* One line: the card's own width picks which controls show beside the title. */}
+        {/* The card's own width picks which controls show; its title is for screen readers only. */}
         <div className="@container/ingredients flex items-center justify-between gap-2">
-          <h2 className="min-w-0 truncate text-base font-semibold @sm/ingredients:text-lg">
-            {t("ingredients")}
-          </h2>
-          {/* A narrow card closes the stepper up, so the longest "Ingredients" still fits. */}
-          <div
-            className={`flex shrink-0 items-center gap-1 @max-sm/ingredients:*:gap-1 ${desktop ? "xl:gap-2" : ""}`}
-          >
-            {controls}
-          </div>
+          <h2 className="sr-only">{t("ingredients")}</h2>
+          {controls}
         </div>
         <div className="min-h-0 overflow-y-auto" data-slot="ingredients-rows">
           {children}
@@ -112,9 +106,25 @@ export function IngredientsCard({
   );
 }
 
+/** The quiet text button at the end of the ingredients card; its skeleton draws it inert. */
+export function AddToGroceriesTextButton({ onPress }: { onPress?: () => void }) {
+  const t = useTranslations("recipes.detail");
+
+  return (
+    <Button className="text-accent self-center font-semibold" variant="ghost" onPress={onPress}>
+      {t("addToGroceries")}
+    </Button>
+  );
+}
+
 /** The steps card's frame, for the page and a share link; the caller brings the list. */
 export function StepsCard({ children }: { children: ReactNode }) {
   const t = useTranslations("recipes.detail");
 
-  return <SectionFrame title={t("steps")}>{children}</SectionFrame>;
+  return (
+    <SectionFrame>
+      <h2 className="sr-only">{t("steps")}</h2>
+      {children}
+    </SectionFrame>
+  );
 }

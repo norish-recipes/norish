@@ -31,8 +31,7 @@ const MULTIPLIERS = [0.5, 1, 2, 3, 4];
 /**
  * Servings, as the same stepper the Nutrition card uses for portions: the two
  * do the same job on the same page, and drawing them differently says they do
- * not. It sits inline with the Ingredients heading rather than as a row of its
- * own, so the card starts with the list.
+ * not. It shares one row with the other ingredient controls, above the list.
  */
 export default function ServingsControl({
   compact = false,

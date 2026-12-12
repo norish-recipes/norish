@@ -2,8 +2,7 @@
 
 import React, { useState } from "react";
 import MiniGroceries from "@/components/Panel/consumers/mini-groceries";
-import { ActionButton } from "@/components/shared/action-button";
-import { useTranslations } from "next-intl";
+import { AddToGroceriesTextButton } from "@/features/recipes/components/read-only/section-frame";
 
 import { useLoadedPageRecipe, usePageServings } from "@norish/shared-react/recipes";
 
@@ -14,12 +13,9 @@ export default function AddToGroceries({ recipeId }: Props) {
   const [open, setOpen] = useState(false);
   const recipe = useLoadedPageRecipe();
   const currentServings = usePageServings();
-  const tActions = useTranslations("common.actions");
   return (
     <>
-      <ActionButton fullWidth action="add" onPress={() => setOpen(true)}>
-        {tActions("add")}
-      </ActionButton>
+      <AddToGroceriesTextButton onPress={() => setOpen(true)} />
       <MiniGroceries
         initialServings={currentServings}
         open={open}
