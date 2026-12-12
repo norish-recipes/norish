@@ -1,18 +1,14 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import React, { useImperativeHandle, useState } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { TabPage } from "../hooks/use-tab-swipe";
 
-type Pan = Record<string, (event: object) => void>;
-
 const held = vi.hoisted(() => ({
   hidden: [] as string[],
   content: {} as Partial<Record<string, boolean>>,
-  /** The pan of the panel last touched. */
-  pan: {} as Pan,
   fullPageBack: vi.fn(),
 }));
 
@@ -30,19 +26,18 @@ vi.mock("react-native", () => ({
     useImperativeHandle(ref, () => testID ?? "switch", [testID]);
 
     return (
-      <div aria-hidden={accessibilityElementsHidden} className={className} data-testid={testID}>
+      <div
+        aria-hidden={accessibilityElementsHidden}
+        data-testid={testID}
+        hidden={className === "hidden"}
+      >
         {children}
       </div>
     );
   },
 }));
 vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
-vi.mock("react-native-gesture-handler", async () => ({
-  ...(await import("../../../../__tests__/mocks/tab-pan")),
-  GestureDetector: ({ gesture, children }: { gesture: Pan; children: ReactNode }) => (
-    <div onTouchStart={() => (held.pan = gesture)}>{children}</div>
-  ),
-}));
+vi.mock("react-native-gesture-handler", () => import("../../../../__tests__/mocks/tab-pan"));
 vi.mock("react-native-worklets", () => import("../../../../__tests__/mocks/tab-pan"));
 vi.mock("react-native-safe-area-context", () => ({}));
 vi.mock("@/lib/window-layout", async () =>
@@ -102,6 +97,7 @@ vi.mock("../components/recipe-sections", () => ({
   },
 }));
 
+const { dragFrom } = await import("../../../../__tests__/mocks/tab-pan");
 const { RecipeTabs } = await import("../components/recipe-tabs");
 
 const ALL = {
@@ -124,17 +120,6 @@ const page = {
   end: 100,
   color: "white",
 } as unknown as TabPage;
-/** A finger put down on a tab's panel, then dragged sideways by each of `moves`. */
-function drag(key: string, ...moves: number[]) {
-  const call = (name: string, translationX: number) =>
-    act(() => held.pan[name]?.({ translationX, velocityX: 0, canceled: false }));
-
-  fireEvent.touchStart(screen.getByTestId(`recipe-panel-${key}`).firstElementChild!);
-  call("onActivate", 0);
-  for (const move of moves) call("onUpdate", move);
-
-  return { release: () => call("onDeactivate", moves.at(-1) ?? 0) };
-}
 const arrange = (tabs: ReactNode, ingredients: ReactNode) => (
   <>
     {tabs}
@@ -149,7 +134,13 @@ const panel = (key: string) =>
   [...screen.getByTestId(`recipe-panel-${key}`).querySelectorAll("button")].map(
     (section) => section.textContent
   );
-const shown = (key: string) => screen.getByTestId(`recipe-panel-${key}`).className !== "hidden";
+/** Each tab's first section, as its place in the page. */
+const FIRST = { ingredients: "ingredients", steps: "steps", info: "notes" };
+type Tab = keyof typeof FIRST;
+/** Whether the tab's panel can be read and pressed, also by VoiceOver. */
+const shown = (key: Tab) => screen.queryByRole("button", { name: FIRST[key] }) !== null;
+const drag = (key: Tab, ...moves: number[]) =>
+  dragFrom(screen.getByRole("button", { name: FIRST[key] }), ...moves);
 
 describe("RecipeTabs", () => {
   beforeEach(() => {
@@ -196,7 +187,7 @@ describe("RecipeTabs", () => {
   it.each([
     ["steps", "ingredients"],
     ["ingredients", "steps"],
-  ])("keeps %s and its state when %s appears", (first, added) => {
+  ] as const)("keeps %s and its state when %s appears", (first, added) => {
     held.content = { [first]: true };
     const view = draw();
 
@@ -295,17 +286,15 @@ describe("RecipeTabs", () => {
     draw();
     const finger = drag("ingredients", -20, -200);
 
-    expect([shown("ingredients"), shown("steps"), shown("info")]).toEqual([true, true, false]);
-    expect(panel("steps")).toEqual(["steps"]);
-    expect(screen.getByTestId("recipe-panel-steps").getAttribute("aria-hidden")).toBe("true");
+    expect([shown("ingredients"), shown("steps"), shown("info")]).toEqual([true, false, false]);
+    expect(screen.getByText("steps").closest("[hidden]")).toBeNull();
 
     finger.release();
 
     expect([shown("ingredients"), shown("steps")]).toEqual([false, true]);
-    expect(screen.getByTestId("recipe-panel-steps").getAttribute("aria-hidden")).not.toBe("true");
   });
 
-  it("swipes Steps and Info beside Ingredients drawn apart, which a drag neither moves nor hides", () => {
+  it("swipes Steps and Info beside Ingredients drawn apart, which a drag on them leaves as it is", () => {
     render(<RecipeTabs apart arrange={arrange} page={page} shared={false} />);
 
     drag("ingredients", -20, -300).release();
