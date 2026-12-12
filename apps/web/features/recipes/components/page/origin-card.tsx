@@ -1,7 +1,11 @@
 "use client";
 
 import OriginFlag from "@/components/recipes/origin-flag";
-import { Fields, FieldsCard } from "@/features/recipes/components/read-only/fields-card";
+import {
+  Fields,
+  FieldsCard,
+  shownField,
+} from "@/features/recipes/components/read-only/fields-card";
 import { SectionFrame } from "@/features/recipes/components/read-only/section-frame";
 import { Skeleton } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -37,16 +41,16 @@ export default function OriginCard({ fields }: { fields: readonly RecipeField[] 
     <FieldsCard testId="origin-card">
       <Fields
         fields={[
-          fields.includes("country") && {
-            label: tForm("originCountry"),
-            value: (
-              <>
-                <OriginFlag className="me-1.5" originCountry={recipe.originCountry} />
-                {originCountryLabel(recipe, locale)}
-              </>
-            ),
-          },
-          fields.includes("region") && { label: t("region"), value: recipe.originRegion },
+          shownField(
+            fields,
+            "country",
+            tForm("originCountry"),
+            <>
+              <OriginFlag className="me-1.5" originCountry={recipe.originCountry} />
+              {originCountryLabel(recipe, locale)}
+            </>
+          ),
+          shownField(fields, "region", t("region"), recipe.originRegion),
         ]}
       />
       {fields.includes("provenanceNote") && (

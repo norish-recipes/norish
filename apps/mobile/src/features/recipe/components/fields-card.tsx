@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import React, { useState } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 
+import type { RecipeField } from "@norish/shared-react/recipes";
+
 /** The narrowest a card may be, in points at the default text size, to hold two fields abreast. */
 const ABREAST_WIDTH = 240;
 
@@ -19,6 +21,16 @@ export function FieldsCard({ children, testID }: { children: ReactNode; testID: 
 }
 
 export type Field = { label: string; value: string };
+
+/** A field while the shared model shows it, else false. */
+export function shownField(
+  fields: readonly RecipeField[],
+  name: RecipeField,
+  label: string,
+  value: string
+): Field | false {
+  return fields.includes(name) && { label, value };
+}
 
 /** Short values side by side, stacked in a narrow card or at large text; a lone one takes the row. */
 function Fields({ fields }: { fields: Field[] }) {
