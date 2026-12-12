@@ -92,7 +92,7 @@ export function RecipeTabs({
   arrange: (tabs: ReactNode, ingredients: ReactNode, place: PanelPlace) => ReactNode;
 }) {
   const text = useText();
-  const { tabSwitch, tabSwipe, pageMargin, barRoom } = useWindowLayout();
+  const { tabSwitch, tabSwipe, pageMargin, barRoom, height } = useWindowLayout();
   const all = useRecipeTabs({ shared, content: usePageSectionContent() });
   const tabs = all.filter((tab) => !apart || tab.key !== "ingredients");
   // The pick spans every tab, so Ingredients picked closed is picked again after an unfold.
@@ -189,7 +189,8 @@ export function RecipeTabs({
             />
           </Animated.View>
         ) : null}
-        {/* Unfolded the panels slide within their column, clear of the ingredients beside it. */}
+        {/* Unfolded the panels slide within their column, clear of the ingredients beside it, and as
+            far down as the window, past the end of a column shorter than the tab sliding in. */}
         <View
           collapsable={false}
           style={
@@ -199,8 +200,8 @@ export function RecipeTabs({
                   overflow: "hidden",
                   marginHorizontal: -pageMargin,
                   paddingHorizontal: pageMargin,
-                  marginBottom: -end,
-                  paddingBottom: end,
+                  marginBottom: -height,
+                  paddingBottom: height,
                 }
               : undefined
           }
