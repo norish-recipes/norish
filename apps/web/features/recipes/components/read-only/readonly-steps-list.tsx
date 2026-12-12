@@ -150,11 +150,7 @@ export function ReadonlyStepsList({
   );
 }
 
-/**
- * One step of the list. Its own component so that a change to one step, or to
- * the ingredients every step's chips scale with, re-renders what changed and
- * not each step's instruction text.
- */
+/** One step of the list, its own component so a change re-renders that step's text only. */
 function StepLine({
   step,
   index,

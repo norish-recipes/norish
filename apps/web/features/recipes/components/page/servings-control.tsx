@@ -28,11 +28,7 @@ type ServingsControlProps = {
 /** The quick picks, as multiples of the servings the recipe was written for. */
 const MULTIPLIERS = [0.5, 1, 2, 3, 4];
 
-/**
- * Servings, as the same stepper the Nutrition card uses for portions: the two
- * do the same job on the same page, and drawing them differently says they do
- * not. It shares one row with the other ingredient controls, above the list.
- */
+/** The servings stepper, drawn like the Nutrition card's portions stepper. */
 export default function ServingsControl({
   compact = false,
   withPanel = true,

@@ -17,16 +17,8 @@ import { cssAIGradientText, cssAIIconColor } from "@norish/web/config/css-tokens
 
 export type OptionItem = Omit<PillMenuItemProps, "id"> & { key: string };
 
-/**
- * The two things a reader changes about the ingredients themselves: whether
- * amounts read as fractions or decimals, and which measurement system they
- * are in.
- *
- * They live on the Ingredients card rather than in the page's `⋯` menu
- * because that is what they act on — a reader looking at "1½ cups" and
- * wanting "1.5" looks at the list, not at the page. A narrow card has room for
- * one button beside the stepper, so both fold into one menu.
- */
+/** The Ingredients card's options button: fractions or decimals, and the measurement system,
+ * folded into one menu for a card with room for only one button beside the stepper. */
 export default function IngredientsOptionsMenu() {
   const conversion = useSystemConversion();
   const tConvert = useTranslations("recipes.convert");
