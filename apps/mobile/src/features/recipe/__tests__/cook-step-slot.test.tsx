@@ -66,11 +66,10 @@ vi.mock("react-native-reanimated", async () => {
   };
 });
 vi.mock("@/lib/motion/timed", () => ({ timedTo: (value: number) => value }));
-vi.mock("@/lib/window-layout", () => {
-  const layout = () => ({ unfolded: true });
-
-  return { useWindowLayout: layout };
-});
+vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [951, 669, 84])
+);
 vi.mock("react-intl", () => ({ useIntl: () => ({ formatMessage: () => "" }) }));
 vi.mock("../components/cook-step-body", () => ({
   PeekBody: () => null,

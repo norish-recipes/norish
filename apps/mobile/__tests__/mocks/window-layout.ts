@@ -6,5 +6,11 @@ import { vi } from "vitest";
 export async function windowAt(window: () => Parameters<typeof windowLayout>) {
   const real = await vi.importActual<typeof import("@/lib/window-layout")>("@/lib/window-layout");
 
-  return { ...real, useWindowLayout: () => real.windowLayout(...window()) };
+  const useWindowLayout = () => real.windowLayout(...window());
+
+  return {
+    ...real,
+    useWindowLayout,
+    useSideBarScreens: () => real.sideBarScreens(useWindowLayout()),
+  };
 }

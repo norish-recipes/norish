@@ -14,7 +14,12 @@ vi.mock("react-native", () => ({
 }));
 const layout = vi.hoisted(() => ({ unfolded: false }));
 
-vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => layout }));
+vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() =>
+    layout.unfolded ? [951, 669, 84] : [466, 678, 84]
+  )
+);
 vi.mock("react-intl", () => ({ useIntl: () => ({ formatMessage: () => "" }) }));
 vi.mock("@norish/shared-react/recipes", () => ({
   useLoadedPageRecipe: () => ({ systemUsed: "metric" }),

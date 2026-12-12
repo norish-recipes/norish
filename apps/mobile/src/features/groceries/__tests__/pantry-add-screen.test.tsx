@@ -12,7 +12,10 @@ const suggestions = vi.hoisted(() => [
   { ingredientId: "i-garlic", name: "Garlic", localeNames: {}, recipeCount: 3 },
 ]);
 
-vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ unfolded: false }) }));
+vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [402, 874, 0])
+);
 
 vi.mock("@/hooks/use-token-color", () => ({ useTokenColor: () => undefined }));
 vi.mock("react-native", async () => {

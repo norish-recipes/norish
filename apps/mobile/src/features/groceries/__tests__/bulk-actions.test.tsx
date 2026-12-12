@@ -14,7 +14,9 @@ import { useTabScroll } from "../../../../__tests__/mocks/use-tab-scroll";
 const sent = vi.hoisted(() => vi.fn((_path: string, _input: unknown) => new Promise(() => {})));
 const view = vi.hoisted(() => ({ mode: "store" }));
 
-vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ unfolded: false }) }));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [402, 874, 0])
+);
 
 vi.mock("@/components/side-bar-items", () => ({
   PageActionBarItem: () => null,

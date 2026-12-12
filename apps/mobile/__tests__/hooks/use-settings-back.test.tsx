@@ -7,7 +7,13 @@ const layout = vi.hoisted(() => ({ unfolded: true }));
 const root = vi.hoisted(() => ({ canGoBack: vi.fn(() => true), goBack: vi.fn() }));
 const router = vi.hoisted(() => ({ canGoBack: vi.fn(), back: vi.fn(), replace: vi.fn() }));
 
-vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => layout }));
+vi.mock("react-native", () => ({}));
+vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../mocks/window-layout")).windowAt(() =>
+    layout.unfolded ? [951, 669, 84] : [466, 678, 84]
+  )
+);
 vi.mock("expo-router", () => ({ router, useNavigation: () => ({ getParent: () => root }) }));
 
 beforeEach(() => {

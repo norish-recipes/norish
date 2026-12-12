@@ -17,7 +17,12 @@ const scroll = vi.hoisted(() => {
 
 const windowed = vi.hoisted(() => ({ unfolded: false }));
 
-vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => windowed }));
+vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() =>
+    windowed.unfolded ? [951, 669, 84] : [402, 874, 0]
+  )
+);
 
 vi.mock("@/components/side-bar-items", () => ({ PageActionBarItem: () => null }));
 vi.mock("react-native", async () => {

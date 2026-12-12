@@ -39,11 +39,10 @@ const RECIPE = { id: "recipe-1", name: "Stew", systemUsed: "metric", steps: STEP
 
 const layout = vi.hoisted(() => ({ isRTL: false }));
 
-vi.mock("@/lib/window-layout", () => {
-  const window = () => ({ width: 400, sideBar: 0, shortWithSideBar: false });
-
-  return { useSideBar: () => 0, useWindowLayout: window };
-});
+vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [402, 874, 0])
+);
 vi.mock("react-native", () => ({
   I18nManager: layout,
   View: host,

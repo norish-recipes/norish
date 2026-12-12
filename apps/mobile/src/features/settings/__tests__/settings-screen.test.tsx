@@ -13,7 +13,12 @@ vi.mock("expo-router", () => ({
   usePathname: () => place.pathname,
   useIsFocused: () => place.focused,
 }));
-vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ unfolded: place.unfolded }) }));
+vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() =>
+    place.unfolded ? [951, 669, 84] : [466, 678, 84]
+  )
+);
 vi.mock("expo-application", () => ({ nativeBuildVersion: "1" }));
 vi.mock("expo-constants", () => ({ default: { expoConfig: { version: "1" } } }));
 vi.mock("@/hooks/use-change-server-address", () => ({ changeServerAddress: vi.fn() }));

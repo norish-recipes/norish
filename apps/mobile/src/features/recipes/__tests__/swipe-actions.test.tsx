@@ -93,7 +93,12 @@ vi.mock("react-native-worklets", () => ({
   scheduleOnRN: (run: () => void) => run(),
 }));
 vi.mock("@/lib/haptics", () => haptics);
-vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => duo }));
+vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() =>
+    duo.unfolded ? [951, 669, 84] : [402, 874, 0]
+  )
+);
 vi.mock("@/components/pressable-scale", () => ({
   PressableScale: ({
     testID,

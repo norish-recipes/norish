@@ -275,11 +275,10 @@ export function useSideBar() {
 
 /** The side-bar rule for `Stack` screen options: `padded` clears the bar, and `edgeToEdge` runs a
  * screen under it, one that pads its own content or whose nested stack does. */
-export function useSideBarScreens() {
-  const { barSide, sideBar } = useWindowLayout();
+export const sideBarScreens = ({ barSide, sideBar }: WindowLayout) => ({
+  padded: { contentStyle: barSide.padding(sideBar) },
+  edgeToEdge: { contentStyle: barSide.padding(0) },
+});
 
-  return {
-    padded: { contentStyle: barSide.padding(sideBar) },
-    edgeToEdge: { contentStyle: barSide.padding(0) },
-  };
-}
+/** `sideBarScreens` for the current window. */
+export const useSideBarScreens = () => sideBarScreens(useWindowLayout());

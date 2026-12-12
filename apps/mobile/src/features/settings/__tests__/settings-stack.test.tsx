@@ -1,20 +1,20 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const screens = vi.hoisted(() => new Map<string, { sheetAllowedDetents?: unknown }>());
 
-const layout = vi.hoisted(() => ({ unfolded: false }));
-const stack = vi.hoisted(() => ({ screenOptions: {} as { gestureEnabled?: boolean } }));
+const layout = vi.hoisted(() => ({ unfolded: false, rtl: false }));
+type ScreenOptions = { gestureEnabled?: boolean; contentStyle?: object };
+const stack = vi.hoisted(() => ({ screenOptions: {} as ScreenOptions }));
 
-vi.mock("@/lib/window-layout", () => ({
-  useSideBarScreens: () => ({}),
-  useWindowLayout: () => ({
-    unfolded: layout.unfolded,
-    listPane: { width: 455, gap: 20 },
-  }),
-}));
+vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() =>
+    layout.unfolded ? [951, 669, 84, 1, layout.rtl] : [466, 678, 84, 1, layout.rtl]
+  )
+);
 vi.mock("../screens/settings-screen", () => ({
   SettingsScreen: ({ pane }: { pane?: boolean }) => (pane ? <nav data-testid="list-pane" /> : null),
 }));
@@ -24,7 +24,7 @@ vi.mock("expo-router", () => {
     screenOptions,
   }: {
     children: ReactNode;
-    screenOptions: { gestureEnabled?: boolean };
+    screenOptions: ScreenOptions;
   }) => {
     stack.screenOptions = screenOptions;
 
@@ -53,6 +53,10 @@ vi.mock("@/lib/header-title", () => ({ HEADER_TITLE_STYLE: {} }));
 
 const { SettingsStack } = await import("../components/settings-stack");
 
+beforeEach(() => {
+  Object.assign(layout, { unfolded: false, rtl: false });
+});
+
 describe("SettingsStack", () => {
   it("fits the Content sheets to their content, with no detents", () => {
     render(<SettingsStack />);
@@ -73,11 +77,23 @@ describe("SettingsStack", () => {
   });
 
   it("swipes back to the list only closed, as unfolded it sits beside the page", () => {
-    layout.unfolded = false;
     render(<SettingsStack />);
     expect(stack.screenOptions.gestureEnabled).toBe(true);
     layout.unfolded = true;
     render(<SettingsStack />);
     expect(stack.screenOptions.gestureEnabled).toBe(false);
+  });
+
+  it.each([
+    { where: "closed, left to right", unfolded: false, rtl: false, room: { paddingRight: 84 } },
+    { where: "closed, right to left", unfolded: false, rtl: true, room: { paddingLeft: 84 } },
+    { where: "unfolded, left to right", unfolded: true, rtl: false, room: { paddingRight: 84 } },
+    // There the side bar is beside the list, and the pages are on the other side of it.
+    { where: "unfolded, right to left", unfolded: true, rtl: true, room: { paddingLeft: 0 } },
+  ])("keeps its pages clear of the side bar $where", ({ unfolded, rtl, room }) => {
+    Object.assign(layout, { unfolded, rtl });
+    render(<SettingsStack />);
+
+    expect(stack.screenOptions.contentStyle).toEqual(room);
   });
 });

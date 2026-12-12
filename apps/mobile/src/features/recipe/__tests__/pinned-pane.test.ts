@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("react-native", () => ({ ScrollView: () => null }));
 vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
-vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({}) }));
+vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [402, 874, 0])
+);
 
 const { pinnedOffset } = await import("../components/pinned-pane");
 

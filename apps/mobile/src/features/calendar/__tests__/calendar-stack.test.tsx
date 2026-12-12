@@ -6,7 +6,11 @@ import { describe, expect, it, vi } from "vitest";
 
 const subscription = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/window-layout", () => ({ useSideBarScreens: () => ({}) }));
+vi.mock("react-native", () => ({}));
+vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [402, 874, 0])
+);
 vi.mock("@/components/sheet-options", () => ({
   FIT_SHEET_OPTIONS: {},
   SEARCH_SHEET_OPTIONS: {},

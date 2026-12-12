@@ -53,7 +53,9 @@ const list = vi.hoisted(
     }
 );
 
-vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ unfolded: false }) }));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [402, 874, 0])
+);
 
 vi.mock("react-native", async () => {
   const { createElement } = await import("react");
