@@ -53,7 +53,7 @@ export function PageActionBarItem({ action: own }: { action?: PageAction }) {
           <PressableScale
             accessibilityLabel={label}
             accessibilityRole="button"
-            className="flex-1 flex-row items-center gap-2 rounded-full pr-[22px] pl-[18px]"
+            className="flex-1 flex-row items-center justify-center gap-2 rounded-full px-5"
             testID={action.testID}
             onPress={() => {
               closeOpenRow();
