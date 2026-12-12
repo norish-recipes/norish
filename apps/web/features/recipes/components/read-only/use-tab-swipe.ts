@@ -1,7 +1,7 @@
 "use client";
 
 import type { PointerEvent, TouchEvent } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { animate, useMotionValue } from "motion/react";
 
@@ -47,6 +47,16 @@ function scrollsSideways(target: EventTarget | null, until: EventTarget | null):
   }
 
   return false;
+}
+
+/** Ends the finger's swipe, however it ends. True when it had dragged the panels. */
+function letGo(touch: Touch | null): boolean {
+  if (!touch?.active) return false;
+  touch.active = false;
+  // The browser may have taken the finger already, and releasing that one throws.
+  if (touch.area.hasPointerCapture(touch.id)) touch.area.releasePointerCapture(touch.id);
+
+  return touch.dragged;
 }
 
 type Place = { keys: RecipeTabKey[]; selected: RecipeTabKey | undefined; rtl: boolean };
@@ -103,18 +113,30 @@ export function useTabSwipe({
     animate(x, 0, { ...SPRING, velocity, onComplete: () => setPeek(null) });
   };
 
+  const springBack = () => {
+    if (letGo(touchRef.current)) settle(0);
+  };
+
+  const onVisibilityChange = useEffectEvent(() => {
+    if (document.visibilityState === "hidden") springBack();
+  });
+
+  useEffect(() => {
+    const listener = () => onVisibilityChange();
+
+    document.addEventListener("visibilitychange", listener);
+
+    return () => document.removeEventListener("visibilitychange", listener);
+  }, []);
+
   useLayoutEffect(() => {
     const arrive = arriveRef.current;
-    const touch = touchRef.current;
 
     arriveRef.current = null;
     if (arrive) return arrive();
 
     // Picked some other way: a drag still under way ends here, and the new panel is at rest.
-    if (touch?.active) {
-      touch.active = false;
-      if (touch.dragged) touch.area.releasePointerCapture(touch.id);
-    }
+    letGo(touchRef.current);
     x.jump(0);
     setPeek(null);
   }, [selected, x]);
@@ -133,11 +155,12 @@ export function useTabSwipe({
     if (event.pointerType !== "touch" || !area.contains(event.target as Node)) return;
     if (!event.isPrimary) {
       // A second finger before the first has dragged starts a pinch.
-      if (touchRef.current && !touchRef.current.dragged) touchRef.current.active = false;
+      if (!touchRef.current?.dragged) letGo(touchRef.current);
 
       return;
     }
 
+    springBack();
     touchRef.current = {
       id: event.pointerId,
       target: event.target,
@@ -163,7 +186,7 @@ export function useTabSwipe({
 
       if (Math.max(Math.abs(offset), down) <= SLOP) return;
       if (down >= Math.abs(offset) || scrollsSideways(touch.target, area)) {
-        touch.active = false;
+        letGo(touch);
 
         return;
       }
@@ -188,9 +211,7 @@ export function useTabSwipe({
   const onPointerUpCapture = (event: PointerEvent) => {
     const touch = touchOf(event);
 
-    if (!touch) return;
-    touch.active = false;
-    if (!touch.dragged) return;
+    if (!touch || !letGo(touch)) return;
 
     const { moments, area, rtl, past } = touch;
     const offset = event.clientX - moments[0].x;
@@ -214,11 +235,12 @@ export function useTabSwipe({
   };
 
   const onPointerCancelCapture = (event: PointerEvent) => {
-    const touch = touchOf(event);
+    if (touchOf(event)) springBack();
+  };
 
-    if (!touch) return;
-    touch.active = false;
-    if (touch.dragged) settle(0);
+  // What the drag started on loses the finger too, to the panels.
+  const onLostPointerCaptureCapture = (event: PointerEvent) => {
+    if (event.target === event.currentTarget) onPointerCancelCapture(event);
   };
 
   // The browser's own slop is wider, so it may still call a short drag a tap.
@@ -234,6 +256,7 @@ export function useTabSwipe({
       onPointerMoveCapture,
       onPointerUpCapture,
       onPointerCancelCapture,
+      onLostPointerCaptureCapture,
       onTouchEndCapture,
     },
   };
