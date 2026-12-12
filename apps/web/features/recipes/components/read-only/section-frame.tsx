@@ -122,7 +122,7 @@ export function StepsCard({ children }: { children: ReactNode }) {
   const t = useTranslations("recipes.detail");
 
   return (
-    <SectionFrame>
+    <SectionFrame testId="steps-card">
       <h2 className="sr-only">{t("steps")}</h2>
       {children}
     </SectionFrame>

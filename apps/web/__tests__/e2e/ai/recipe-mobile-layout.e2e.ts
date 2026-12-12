@@ -180,7 +180,10 @@ test("the Glance Bar answers above the fold and the cards follow cooking order",
     "Steps",
     "Info",
   ]);
-  await expect(page.locator("h2:visible")).toHaveText(["Ingredients"]);
+  await expect(page.getByTestId("ingredients-card").filter({ visible: true })).toBeVisible();
+  for (const card of ["steps-card", "rating-card", "nutrition-card", "credits-card"]) {
+    await expect(page.getByTestId(card).filter({ visible: true })).toHaveCount(0);
+  }
 
   await openTab(page, "Info");
   await expect(page.locator("h2:visible")).toHaveText(["Nutrition"]);

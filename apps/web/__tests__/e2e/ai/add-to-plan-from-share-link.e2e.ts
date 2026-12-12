@@ -68,13 +68,12 @@ test("another household saves a shared planned recipe, plans it and finds it on 
     await shared.goto(url);
     // On a desktop the buttons end where the page's content column ends, not at the far left.
     const column = await shared
-      .getByRole("heading", { name: "Steps" })
+      .getByTestId("steps-card")
       .filter({ visible: true })
-      .evaluate((heading) => heading.closest('[data-slot="card"]')?.getBoundingClientRect().right);
+      .evaluate((card) => card.getBoundingClientRect().right);
     const planEnd = await planButton(shared).evaluate((pill) => pill.getBoundingClientRect().right);
 
-    expect(column).toBeDefined();
-    expect(Math.abs(planEnd - (column ?? 0))).toBeLessThan(2);
+    expect(Math.abs(planEnd - column)).toBeLessThan(2);
 
     // Save keeps the recipe alone: an Open copy, and nothing on the plan yet.
     await saveButton(shared).click();

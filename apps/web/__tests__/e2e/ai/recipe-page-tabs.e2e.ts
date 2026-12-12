@@ -95,6 +95,7 @@ async function seed(name: string, steps: number): Promise<string> {
 
 const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true });
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
+const cardOf = (page: Page, testId: string) => page.getByTestId(testId).filter({ visible: true });
 const ratingOf = (page: Page) => page.getByRole("group", { name: "Rating", exact: true });
 
 test.beforeAll(async ({ aiStack }) => {
@@ -108,16 +109,16 @@ test("a phone switches tabs, and returns to a switch it had scrolled past", asyn
   await page.goto(`/recipes/${recipeId}`);
 
   await expect(tab(page, "Ingredients")).toHaveAttribute("aria-selected", "true");
-  await expect(heading(page, "Ingredients")).toBeVisible();
-  await expect(heading(page, "Steps")).toBeHidden();
+  await expect(cardOf(page, "ingredients-card")).toBeVisible();
+  await expect(cardOf(page, "steps-card")).toHaveCount(0);
 
   // A ticked row outlives a switch.
   const row = page.getByText("Spice 1", { exact: true }).filter({ visible: true });
 
   await row.click();
   await tab(page, "Steps").click();
-  await expect(heading(page, "Steps")).toBeVisible();
-  await expect(heading(page, "Ingredients")).toBeHidden();
+  await expect(cardOf(page, "steps-card")).toBeVisible();
+  await expect(cardOf(page, "ingredients-card")).toHaveCount(0);
 
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const switchTop = () => tab(page, "Info").evaluate((node) => node.getBoundingClientRect().top);
@@ -233,7 +234,7 @@ test("a shared link takes the tabs, without a rating or cookbooks", async ({ bro
     }
     await page.setViewportSize(PHONE);
     await tab(page, "Steps").click();
-    await expect(heading(page, "Steps")).toBeVisible();
+    await expect(cardOf(page, "steps-card")).toBeVisible();
     await tab(page, "Info").click();
     await expect(heading(page, "Notes")).toBeVisible();
     await expect(ratingOf(page)).toHaveCount(0);
