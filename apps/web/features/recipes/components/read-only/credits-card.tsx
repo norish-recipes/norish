@@ -6,6 +6,7 @@ import { ArrowTopRightOnSquareIcon, GlobeAltIcon } from "@heroicons/react/16/sol
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { RecipeField } from "@norish/shared-react/recipes";
+import { urlHost } from "@norish/shared/lib/url-host";
 
 import { FieldsCard } from "./fields-card";
 
@@ -14,15 +15,6 @@ type CreditedRecipe = {
   author?: { id?: string; name?: string | null; image?: string | null } | null;
   createdAt?: Date | string;
 };
-
-/** The host a recipe came from, or the stored string when it will not parse. */
-function sourceLabel(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-}
 
 /** The round disc a row without a picture leads with. */
 export function CreditDisc({ children }: { children: ReactNode }) {
@@ -95,7 +87,7 @@ export default function CreditsCard({
           title={t("viewOriginal")}
         >
           <p className="text-muted text-sm">{t("source")}</p>
-          <p className="truncate text-base font-semibold">{sourceLabel(url)}</p>
+          <p className="truncate text-base font-semibold">{urlHost(url)}</p>
         </CreditRow>
       )}
     </FieldsCard>

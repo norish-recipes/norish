@@ -12,17 +12,10 @@ import { useIntl } from "react-intl";
 
 import type { RecipeField } from "@norish/shared-react/recipes";
 import { useLoadedPageRecipe, useRecipeCookbooksQuery } from "@norish/shared-react/recipes";
+import { urlHost } from "@norish/shared/lib/url-host";
 
 import { FieldsCard } from "./fields-card";
 import { useTint } from "./tint";
-
-const hostOf = (url: string) => {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-};
 
 /** The round disc a row without a picture leads with. */
 function CreditDisc({ icon }: { icon: ComponentProps<typeof Ionicons>["name"] }) {
@@ -148,7 +141,7 @@ export function CreditsSection({ fields }: { fields: readonly RecipeField[] }) {
             <Text className="text-muted text-sm">
               {intl.formatMessage({ id: "recipes.detail.source" })}
             </Text>
-            <Text className="text-foreground text-base font-semibold">{hostOf(url)}</Text>
+            <Text className="text-foreground text-base font-semibold">{urlHost(url)}</Text>
           </CreditRow>
         </Pressable>
       )}
