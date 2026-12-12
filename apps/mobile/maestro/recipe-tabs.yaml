@@ -1,11 +1,11 @@
 # The recipe page's tabs: it opens on Ingredients with no rating in the header, marks a step done,
-# which outlives a switch, and keeps Notes and the rating card under Info.
+# which outlives a switch, and keeps the grouped cards, notes and rating first, under Info.
 appId: dev.norish.app
 ---
 - runFlow:
     file: subflows/start.yaml
     env:
-      RECIPES: '[{"name": "Tabbed Soup", "key": "soup", "ingredients": ["200 g flour"], "steps": ["Chop the onions.", "Serve warm."], "notes": "Freezes well."}]'
+      RECIPES: '[{"name": "Tabbed Soup", "key": "soup", "ingredients": ["200 g flour"], "steps": ["Chop the onions.", "Serve warm."], "notes": "Freezes well.", "tags": ["quick"], "categories": ["Dinner"]}]'
 - extendedWaitUntil:
     visible:
       id: recipe-card-${output.soup}
@@ -42,7 +42,7 @@ appId: dev.norish.app
 - assertVisible: Freezes well.
 - assertNotVisible:
     id: recipe-step-1-toggle
-# Info's last card rates; centred, as the floating Cook button covers the page's foot.
+# Stars sit under the notes; centred, as the floating Cook button covers the page's foot.
 - scrollUntilVisible:
     element:
       id: recipe-rate-4
@@ -59,6 +59,16 @@ appId: dev.norish.app
       id: recipe-rating-summary
       text: 4 · 1 rating
     timeout: 20000
+# Categories and tags sit below, then who added the recipe.
+- scrollUntilVisible:
+    element:
+      id: recipe-classification
+    centerElement: true
+- assertVisible: .*quick.*
+- scrollUntilVisible:
+    element:
+      id: recipe-credits
+- assertVisible: .*Added by.*
 # The done step is still done after the switch.
 - scrollUntilVisible:
     element:
