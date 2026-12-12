@@ -39,14 +39,23 @@ export function RecipeTabs({
   const [selected, setPicked] = usePickedTab(tabs);
   const rootRef = useRef<HTMLDivElement>(null);
   const switchRef = useRef<HTMLDivElement>(null);
+  const panelsRef = useRef<HTMLDivElement>(null);
   const { scrollY } = useScroll();
 
   const switchTop = () => parseFloat(getComputedStyle(switchRef.current!).top) || 0;
   const scrolledPast = () => switchTop() - rootRef.current!.getBoundingClientRect().top;
 
+  // The reserve under a short tab goes once the page can lose it without moving.
+  const releaseReserve = () => {
+    const filled = panelsRef.current!.getBoundingClientRect().bottom >= window.innerHeight;
+
+    if (filled || window.scrollY <= 0) rootRef.current!.style.minHeight = "";
+  };
+
   useMotionValueEvent(scrollY, "change", () => {
     if (!switchRef.current) return;
     switchRef.current.toggleAttribute("data-stuck", scrolledPast() >= -STUCK_TOLERANCE);
+    releaseReserve();
   });
 
   const scrollToRef = useRef<number | null>(null);
@@ -55,16 +64,19 @@ export function RecipeTabs({
     if (scrollToRef.current === null) return;
     window.scrollTo({ top: scrollToRef.current, behavior: "instant" });
     scrollToRef.current = null;
+    releaseReserve();
   }, [selected]);
 
-  // Switching while stuck starts the new tab right under the switch, however short it is.
+  // Switching while stuck starts the new tab right under the switch, however short it is: the page
+  // keeps just enough height for that.
   const select = (key: RecipeTabKey) => {
     if (key === selected) return;
-    const root = rootRef.current!;
     const past = scrolledPast();
 
-    root.style.minHeight = past > 0 ? `${root.offsetHeight - past}px` : "";
-    if (past > 0) scrollToRef.current = window.scrollY - past;
+    if (past > 0) {
+      rootRef.current!.style.minHeight = `calc(100lvh - ${switchTop()}px)`;
+      scrollToRef.current = window.scrollY - past;
+    }
     setPicked(key);
   };
   const { x, peek, handlers } = useTabSwipe({
@@ -100,6 +112,7 @@ export function RecipeTabs({
         </Tabs.ListContainer>
       </div>
       <div
+        ref={panelsRef}
         className="-mx-4 touch-pan-y touch-pinch-zoom overflow-x-clip px-4"
         {...handlers}
       >
