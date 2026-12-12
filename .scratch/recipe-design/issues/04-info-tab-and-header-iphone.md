@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Header: categories and tags are gone, matching allergies stay as warning pills.
 - [x] The five groups read the shared model from ticket 01, with no visibility rule of their own.
@@ -21,3 +21,5 @@
 - A shared link now shows no author beside its source, as ticket 01 asked.
 - Simulator: iPhone and Duo (closed, open) matched the mockups in light, dark, largest text and right to left. Long words break at the largest size, nothing is clipped.
 - Not mine, left as is: in right to left the Duo's side bar covers the page's edge (the library screen too). Ticket 08's three-cookbook cap is not built here.
+- Review: all five findings fixed. 1 shared hostname helper `3a4ee6bf4`; 2 shared field builder, both apps `1e12cafbf`; 3 stars named for VoiceOver (group label, plus a hint per star as iOS skips the group's) `0a3222031`; 4 logical `ms-auto` `5179c5e72`; 5 lone field takes the row `952b5cedd`.
+- The unfolded Duo's skeleton is still one column; ticket 05 takes it.
