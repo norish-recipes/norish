@@ -91,7 +91,7 @@ export function useTabSwipe({
   /** The tab drawn beside the selected one while it slides, and what the UI thread last asked for. */
   const [neighbour, setNeighbour] = useState<RecipeTabKey | null>(null);
   const asked = useSharedValue<RecipeTabKey | null>(null);
-  const { scrollBack, reserve, reserved, setHeight } = useStuckSwitch({
+  const { isStuck, scrollBack, reserve, reserved, setHeight } = useStuckSwitch({
     selected,
     sliding: neighbour !== null,
     past,
@@ -134,21 +134,17 @@ export function useTabSwipe({
     if (neighbour === null) stack();
   }, [neighbour, selected]);
 
-  const peek = (key: RecipeTabKey) => {
-    setNeighbour(key);
-    reserve();
-  };
   /** `left` is the tab that slides away, none when nothing slides. */
-  const arrive = (key: RecipeTabKey, left: RecipeTabKey | null) => {
+  const arrive = (key: RecipeTabKey, left: RecipeTabKey | null, stuck: boolean) => {
     setNeighbour(left);
-    reserve();
+    if (stuck) reserve();
     onSelect(key);
   };
   /** Switches without sliding. */
   const switchTo = (key: RecipeTabKey) => {
     "worklet";
     restOn(key, scrollBack());
-    scheduleOnRN(arrive, key, null);
+    scheduleOnRN(arrive, key, null, isStuck());
   };
 
   /** Draws the content for a finger at `offset`, and the tab that uncovers beside it. */
@@ -160,7 +156,7 @@ export function useTabSwipe({
     slide.set(swipeDrawn(offset, place));
     if (!key || key === asked.get()) return;
     asked.set(key);
-    scheduleOnRN(peek, key);
+    scheduleOnRN(setNeighbour, key);
   };
 
   const first = keys[0] === selected;
@@ -229,7 +225,7 @@ export function useTabSwipe({
       if (key) {
         placed.set({ ...placed.get(), at: key, lift: -scrollBack() });
         asked.set(left);
-        scheduleOnRN(arrive, key, left);
+        scheduleOnRN(arrive, key, left, isStuck());
       }
       slide.set(
         settleTo(tabDistance(end, left, places), { reduceMotion, velocity }, (finished) => {

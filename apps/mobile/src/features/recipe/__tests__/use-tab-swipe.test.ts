@@ -72,6 +72,12 @@ function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {})
 
     return { swipe, selected, fold };
   });
+  function place(key: RecipeTabKey) {
+    const { x, y } = panelOffset(key, result.current.swipe.places);
+
+    // A place at 0 can be worked out as -0.
+    return { x: x + 0, y: y + 0 };
+  }
   const pan = () =>
     result.current.swipe.panWhen(true) as unknown as Record<string, (event: object) => void>;
   const call = (name: string, event: object) => act(() => pan()[name]?.(event));
@@ -94,12 +100,8 @@ function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {})
     fold: (to: Arrangement) => act(() => result.current.fold(to)),
     selected: () => result.current.selected,
     neighbour: () => result.current.swipe.neighbour,
-    place(key: RecipeTabKey) {
-      const { x, y } = panelOffset(key, result.current.swipe.places);
-
-      // A place at 0 can be worked out as -0.
-      return { x: x + 0, y: y + 0 };
-    },
+    place,
+    keptHeight: () => result.current.swipe.least,
   };
 }
 
@@ -168,6 +170,24 @@ describe("useTabSwipe", () => {
 
     expect(tabs.selected()).toBe("info");
     expect(held.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { where: "at the page's top", scrolled: 0, kept: undefined },
+    { where: "short of where the switch sticks", scrolled: STUCK_AT - 2, kept: undefined },
+    { where: "right where the switch sticks", scrolled: STUCK_AT, kept: 500 },
+    { where: "there, as iOS rounds it to a pixel", scrolled: STUCK_AT - 0.3, kept: 500 },
+    { where: "further than that", scrolled: STUCK_AT + 200, kept: 500 },
+  ])("keeps $kept of height for a tab switched to $where", ({ scrolled, kept }) => {
+    const tapped = mount("steps", { scrolled });
+    const swiped = mount("steps", { scrolled });
+
+    tapped.tap("info");
+    swiped.drag(-10, -200);
+    expect(swiped.keptHeight()).toBeUndefined();
+    swiped.release(-200);
+
+    expect([tapped.keptHeight(), swiped.keptHeight()]).toEqual([kept, kept]);
   });
 
   it("keeps a tab caught while it settles under the finger", () => {

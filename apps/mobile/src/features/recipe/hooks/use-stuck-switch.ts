@@ -17,12 +17,22 @@ export type TabPage = {
   color: string;
 };
 
-/** Whether a tab `height` tall can lose the `least` height kept for it without the page moving, with
- * the page scrolled `past` where the switch sticks. A height not yet measured never can. */
-export function canLoseReserve(height: number | undefined, least: number, past: number) {
+/** How far short of sticking a switch still counts as stuck: iOS rounds where the page stops. */
+const ROUNDING = 1;
+
+/** Whether a tab `height` tall can lose the `least` height kept for it without the page moving: it is
+ * scrolled no further than where the tab lets it end, or to its top. An unmeasured height never can. */
+export function canLoseReserve({
+  height,
+  least,
+  past,
+  stuckAt,
+}: {
+  height: number | undefined;
+} & Record<"least" | "past" | "stuckAt", number>) {
   "worklet";
 
-  return !!height && past <= height - least;
+  return !!height && past <= Math.max(height - least, -stuckAt);
 }
 
 /** The page around a switch that sticks: it goes back to where the switch sticks, and the selected tab
@@ -63,13 +73,24 @@ export function useStuckSwitch({
     () =>
       reserved &&
       !sliding &&
-      canLoseReserve(selected && heights.get()[selected], least, past.get()),
+      canLoseReserve({
+        height: selected && heights.get()[selected],
+        least,
+        past: past.get(),
+        stuckAt: stuckAt.get(),
+      }),
     (free, was) => {
       if (free && !was) scheduleOnRN(setReserved, false);
     }
   );
 
   return {
+    /** Whether the switch sticks. */
+    isStuck: () => {
+      "worklet";
+
+      return past.get() > -ROUNDING;
+    },
     scrollBack,
     /** Keeps the selected tab's `least` height from the next render on. */
     reserve: () => setReserved(true),
