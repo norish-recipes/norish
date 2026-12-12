@@ -44,7 +44,9 @@ export default function ClassificationCard({
         ]}
       />
       <Fields
-        fields={[fields.includes("tags") && { label: tForm("tags"), value: infoTags(recipe).join(", ") }]}
+        fields={[
+          fields.includes("tags") && { label: tForm("tags"), value: infoTags(recipe).join(", ") },
+        ]}
       />
     </FieldsCard>
   );
