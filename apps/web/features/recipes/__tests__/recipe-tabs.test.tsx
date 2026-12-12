@@ -26,7 +26,10 @@ function Section({ name }: { name: string }) {
 
 const draw = (content: Parameters<typeof recipeTabs>[1]) =>
   render(
-    <RecipeTabs renderSection={(name) => <Section name={name} />} tabs={recipeTabs([], content)} />
+    <RecipeTabs
+      renderSection={({ name }) => <Section name={name} />}
+      tabs={recipeTabs([], content)}
+    />
   );
 
 const tabs = () => screen.queryAllByRole("tab").map((tab) => tab.textContent);
@@ -74,7 +77,7 @@ describe("RecipeTabs", () => {
 
     view.rerender(
       <RecipeTabs
-        renderSection={(name) => <Section name={name} />}
+        renderSection={({ name }) => <Section name={name} />}
         tabs={recipeTabs([], { content: { ingredients: true, steps: true } })}
       />
     );

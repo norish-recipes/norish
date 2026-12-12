@@ -20,7 +20,9 @@ vi.mock("@/features/recipes/components/read-only/readonly-recipe-sections", () =
 }));
 vi.mock("@/features/recipes/components/share/shared-recipe-section", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  SharedRecipeSection: ({ name }: { name: string }) => <p data-testid="section">{name}</p>,
+  SharedRecipeSection: ({ section }: { section: { name: string } }) => (
+    <p data-testid="section">{section.name}</p>
+  ),
 }));
 vi.mock("@/features/recipes/lib/share-page-store", () => ({
   useSharedRecipe: () => ({
@@ -59,26 +61,26 @@ describe("a shared recipe page", () => {
   it("on a phone, leaves out the Nutrition the reader hid, calories included", () => {
     renderShared("phone", ["nutrition"]);
 
-    expect(drawn()).toEqual(["ingredients", "steps", "notes", "source"]);
+    expect(drawn()).toEqual(["ingredients", "steps", "notes", "credits"]);
     expect(screen.queryByText("calories")).not.toBeInTheDocument();
   });
 
   it("on a phone, draws Nutrition and calories for a reader who hid nothing", () => {
     renderShared("phone", []);
 
-    expect(drawn()).toEqual(["ingredients", "steps", "notes", "nutrition", "source"]);
+    expect(drawn()).toEqual(["ingredients", "steps", "notes", "nutrition", "credits"]);
     expect(screen.getByText("calories")).toBeInTheDocument();
   });
 
   it("on a desktop, leaves out the Nutrition the reader hid", () => {
     renderShared("desktop", ["nutrition"]);
 
-    expect(drawn()).toEqual(["ingredients", "steps", "notes", "source"]);
+    expect(drawn()).toEqual(["ingredients", "steps", "notes", "credits"]);
   });
 
   it("on a desktop, draws Nutrition for a reader who hid nothing", () => {
     renderShared("desktop", []);
 
-    expect(drawn()).toEqual(["ingredients", "steps", "notes", "nutrition", "source"]);
+    expect(drawn()).toEqual(["ingredients", "steps", "notes", "nutrition", "credits"]);
   });
 });

@@ -128,9 +128,10 @@ test("a phone switches tabs, and returns to a switch it had scrolled past", asyn
   await expect.poll(switchTop).toBeGreaterThanOrEqual(0);
   await expect.poll(switchTop).toBeLessThan(60);
 
-  for (const name of ["Notes", "Nutrition", "Source"]) {
+  for (const name of ["Notes", "Nutrition"]) {
     await expect(heading(page, name)).toBeVisible();
   }
+  await expect(page.getByTestId("credits-card").filter({ visible: true })).toBeVisible();
 
   await tab(page, "Ingredients").click();
   await expect(
@@ -245,6 +246,10 @@ test("a shared link takes the tabs, without a rating or cookbooks", async ({ bro
     await expect(heading(page, "Notes")).toBeVisible();
     await expect(ratingOf(page)).toHaveCount(0);
     await expect(page.getByTestId("cookbooks-card")).toHaveCount(0);
+    await expect(page.getByTestId("origin-card")).toHaveCount(0);
+    // The source stays; who added the recipe and when doesn't.
+    await expect(page.getByRole("link", { name: /example\.com/ })).toBeVisible();
+    await expect(page.getByText(/^Added by/)).toHaveCount(0);
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(tab(page, "Steps").filter({ visible: true })).toBeVisible();
@@ -257,7 +262,9 @@ test("a shared link takes the tabs, without a rating or cookbooks", async ({ bro
   }
 });
 
-test("the rating card in Info rates, and nothing of it stays in the header", async ({ page }) => {
+test("the rating under the notes rates, and nothing of it stays in the header", async ({
+  page,
+}) => {
   await page.setViewportSize(PHONE);
   await page.goto(`/recipes/${recipeId}`);
   await expect(page.locator("header").getByRole("button", { name: /^Rate / })).toHaveCount(0);

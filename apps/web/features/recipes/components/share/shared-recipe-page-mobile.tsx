@@ -62,7 +62,7 @@ export function SharedRecipePageMobile({
 
         <RecipeTabs
           scrollBack
-          renderSection={(name) => <SharedRecipeSection kind="phone" name={name} />}
+          renderSection={(section) => <SharedRecipeSection kind="phone" section={section} />}
           tabs={tabs}
         />
 

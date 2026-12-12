@@ -1,51 +1,94 @@
+/** A card's place on the page; Info has five: notes, nutrition, classification, origin, credits. */
 export type RecipeSection =
+  "ingredients" | "steps" | "notes" | "nutrition" | "classification" | "origin" | "credits";
+
+/** One part of a section, shown or not on its own. */
+export type RecipeField =
   | "ingredients"
   | "steps"
   | "notes"
+  | "rating"
   | "nutrition"
-  | "provenance"
-  | "source"
+  | "categories"
+  | "cuisines"
+  | "tags"
+  | "country"
+  | "region"
+  | "provenanceNote"
+  | "author"
   | "cookbooks"
-  | "rating";
+  | "source";
 
 export type RecipeTabKey = "ingredients" | "steps" | "info";
 
-export type RecipeTab = { key: RecipeTabKey; sections: RecipeSection[] };
+export type RecipeTabSection = { name: RecipeSection; fields: RecipeField[] };
+
+export type RecipeTab = { key: RecipeTabKey; sections: RecipeTabSection[] };
+
+type Layout = readonly [RecipeSection, readonly RecipeField[]];
 
 /** Which tab holds what, in the order both apps draw it; the desktop draws ingredients apart. */
-const TABS: readonly { key: RecipeTabKey; sections: readonly RecipeSection[] }[] = [
-  { key: "ingredients", sections: ["ingredients"] },
-  { key: "steps", sections: ["steps"] },
-  { key: "info", sections: ["notes", "nutrition", "provenance", "source", "cookbooks", "rating"] },
+const TABS: readonly { key: RecipeTabKey; sections: readonly Layout[] }[] = [
+  { key: "ingredients", sections: [["ingredients", ["ingredients"]]] },
+  { key: "steps", sections: [["steps", ["steps"]]] },
+  {
+    key: "info",
+    sections: [
+      ["notes", ["notes", "rating"]],
+      ["nutrition", ["nutrition"]],
+      ["classification", ["categories", "cuisines", "tags"]],
+      ["origin", ["country", "region", "provenanceNote"]],
+      ["credits", ["author", "cookbooks", "source"]],
+    ],
+  },
 ];
 
-/** The sections a reader can hide; each is its own Hidden Item's name. */
-const HIDEABLE: readonly RecipeSection[] = [
-  "notes",
-  "nutrition",
-  "provenance",
-  "cookbooks",
+/** The Hidden Item that takes each field with it; a field not named here can't be hidden. */
+const HIDDEN_BY: Partial<Record<RecipeField, string>> = {
+  notes: "notes",
+  rating: "rating",
+  nutrition: "nutrition",
+  cuisines: "provenance",
+  country: "provenance",
+  region: "provenance",
+  provenanceNote: "provenance",
+  cookbooks: "cookbooks",
+};
+
+/** What a Share Link's reader has no business with. */
+const NOT_SHARED: readonly RecipeField[] = [
   "rating",
+  "cookbooks",
+  "cuisines",
+  "country",
+  "region",
+  "provenanceNote",
+  "author",
 ];
 
-/** What a Share Link's reader has no business with: they own no cookbooks and cannot rate. */
-const NOT_SHARED: readonly RecipeSection[] = ["cookbooks", "rating"];
-
-/** The recipe page's tabs, less the reader's Hidden Items and the sections `content` says have
- * nothing to show. A tab left with no section isn't drawn. */
+/** The recipe page's tabs, less the reader's Hidden Items and the fields `content` says have
+ * nothing to show. A section left with no field, or a tab with no section, isn't drawn. */
 export function recipeTabs(
   hiddenItems: readonly string[],
   {
     shared = false,
     content,
-  }: { shared?: boolean; content?: Partial<Record<RecipeSection, boolean>> } = {}
+  }: { shared?: boolean; content?: Partial<Record<RecipeField, boolean>> } = {}
 ): RecipeTab[] {
-  const draws = (section: RecipeSection) =>
-    !(HIDEABLE.includes(section) && hiddenItems.includes(section)) &&
-    !(shared && NOT_SHARED.includes(section)) &&
-    (content === undefined || content[section] === true);
+  const draws = (field: RecipeField) => {
+    const hiddenBy = HIDDEN_BY[field];
 
-  return TABS.map(({ key, sections }) => ({ key, sections: sections.filter(draws) })).filter(
-    (tab) => tab.sections.length > 0
-  );
+    return (
+      !(hiddenBy && hiddenItems.includes(hiddenBy)) &&
+      !(shared && NOT_SHARED.includes(field)) &&
+      (content === undefined || content[field] === true)
+    );
+  };
+
+  return TABS.map(({ key, sections }) => ({
+    key,
+    sections: sections
+      .map(([name, fields]) => ({ name, fields: fields.filter(draws) }))
+      .filter((section) => section.fields.length > 0),
+  })).filter((tab) => tab.sections.length > 0);
 }

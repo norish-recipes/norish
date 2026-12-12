@@ -4,7 +4,7 @@ import React, { useImperativeHandle, useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { RecipeSection } from "@norish/shared-react/recipes";
+import type { RecipeCard } from "../utils/recipe-cards";
 
 const held = vi.hoisted(() => ({
   hidden: [] as string[],
@@ -60,7 +60,7 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => {
   return { usePickedTab, useRecipeTabs, usePageSectionContent: () => held.content };
 });
 vi.mock("../components/recipe-sections", () => ({
-  RecipeSection: ({ name }: { name: RecipeSection }) => {
+  RecipeSection: ({ name }: { name: RecipeCard }) => {
     const [ticked, setTicked] = useState(false);
 
     return (
@@ -83,7 +83,9 @@ const ALL = {
   steps: true,
   notes: true,
   nutrition: true,
-  provenance: true,
+  categories: true,
+  tags: true,
+  country: true,
   source: true,
   cookbooks: true,
   rating: true,
@@ -178,6 +180,13 @@ describe("RecipeTabs", () => {
     expect(tabs()).toEqual(["ingredients", "info"]);
   });
 
+  it("makes no Info tab of categories and tags, which the header still draws", () => {
+    held.content = { ingredients: true, categories: true, tags: true };
+    draw();
+
+    expect(tabs()).toEqual([]);
+  });
+
   it("draws no switch with one tab left, only its card", () => {
     held.content = { ingredients: true };
     draw();
@@ -192,7 +201,7 @@ describe("RecipeTabs", () => {
     draw(true);
     fireEvent.click(screen.getByTestId("recipe-tab-info"));
 
-    expect(panel("info")).toEqual(["provenance", "source"]);
+    expect(panel("info")).toEqual(["source"]);
   });
 
   it("drops Ingredients from the switch when drawn apart, showing it beside Steps", () => {

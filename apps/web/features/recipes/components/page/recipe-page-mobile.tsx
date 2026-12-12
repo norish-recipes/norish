@@ -134,7 +134,7 @@ export default function RecipePageMobile({
 
         <RecipeTabs
           scrollBack
-          renderSection={(name) => <RecipeSection kind="phone" name={name} />}
+          renderSection={(section) => <RecipeSection kind="phone" section={section} />}
           tabs={tabs}
         />
       </div>

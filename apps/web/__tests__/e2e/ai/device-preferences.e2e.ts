@@ -94,7 +94,7 @@ test("Preferences takes the Nutrition card out of a recipe's Info tab, and puts 
   const openInfo = async () => {
     await page.goto(`/recipes/${id}`);
     await page.getByRole("tab", { name: "Info", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Source", exact: true })).toBeVisible();
+    await expect(page.getByTestId("credits-card").filter({ visible: true })).toBeVisible();
   };
 
   await toggleHidden(page, "Nutrition");

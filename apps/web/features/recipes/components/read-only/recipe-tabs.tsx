@@ -5,10 +5,10 @@ import { Fragment, useRef } from "react";
 import { Tabs } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import type { RecipeSection, RecipeTab, RecipeTabKey } from "@norish/shared-react/recipes";
+import type { RecipeTab, RecipeTabKey, RecipeTabSection } from "@norish/shared-react/recipes";
 import { usePickedTab } from "@norish/shared-react/recipes";
 
-type RenderSection = (section: RecipeSection) => ReactNode;
+type RenderSection = (section: RecipeTabSection) => ReactNode;
 
 /** The recipe's tabs. One tab draws no switch; panels stay mounted, so a ticked row or a done step
  * outlives a switch. `scrollBack` returns to the switch when it was scrolled past. */
@@ -66,7 +66,7 @@ export function RecipeTabs({
           id={key}
         >
           {sections.map((section) => (
-            <Fragment key={section}>{renderSection(section)}</Fragment>
+            <Fragment key={section.name}>{renderSection(section)}</Fragment>
           ))}
         </Tabs.Panel>
       ))}
@@ -96,14 +96,14 @@ export function RecipeColumns({
   renderSection: RenderSection;
   page: keyof typeof STICKY;
 }) {
-  const ingredients = tabs.some((tab) => tab.key === "ingredients");
+  const ingredients = tabs.find((tab) => tab.key === "ingredients")?.sections[0];
 
   return (
     <div className="grid gap-6 md:grid-cols-2" data-testid="recipe-columns">
       <div className="flex min-w-0 flex-col gap-6">
         {header}
         {ingredients && (
-          <div className={`flex flex-col ${STICKY[page]}`}>{renderSection("ingredients")}</div>
+          <div className={`flex flex-col ${STICKY[page]}`}>{renderSection(ingredients)}</div>
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-6">

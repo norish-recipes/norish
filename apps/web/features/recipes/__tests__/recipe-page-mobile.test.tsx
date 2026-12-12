@@ -235,9 +235,6 @@ const CARD_TITLES = {
   steps: "recipes.detail.steps",
   notes: "recipes.detail.notes",
   nutrition: "recipes.nutrition.title",
-  source: "recipes.detail.source",
-  cookbooks: "recipes.cookbooks.cardTitle",
-  rating: "recipes.detail.rating",
 } as const;
 
 /** Every card's heading, in the order the page draws it, tabs after one another. */
@@ -259,7 +256,7 @@ function cardCount(): number {
  * absence renders as a slimmer page rather than as an empty box.
  */
 describe("RecipePageMobile card body", () => {
-  it("draws the cards tab by tab, Info in its own order", () => {
+  it("draws the cards tab by tab, Info's groups in order", () => {
     renderPage();
 
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
@@ -272,21 +269,21 @@ describe("RecipePageMobile card body", () => {
       CARD_TITLES.steps,
       CARD_TITLES.notes,
       CARD_TITLES.nutrition,
-      "🇮🇹Italia",
-      CARD_TITLES.source,
-      CARD_TITLES.cookbooks,
-      CARD_TITLES.rating,
     ]);
+    // Notes, nutrition, origin and credits; this recipe has nothing to classify.
+    expect(screen.getByTestId("recipe-rating")).toBeInTheDocument();
+    expect(screen.queryByTestId("classification-card")).not.toBeInTheDocument();
+    expect(cardCount()).toBe(6);
   });
 
   it("says nothing about cookbooks for a recipe that is in none", () => {
-    // The card states a fact. A recipe in no cookbook has no fact to state,
+    // The row states a fact. A recipe in no cookbook has no fact to state,
     // and filing is in the quick actions whether or not it is in one already.
     recipeCookbooks.current = [];
 
     renderPage();
 
-    expect(cardTitlesInOrder()).not.toContain(CARD_TITLES.cookbooks);
+    expect(screen.queryByTestId("cookbooks-card")).not.toBeInTheDocument();
 
     recipeCookbooks.current = [{ id: "cookbook-1", title: "Weeknights" }];
   });
@@ -297,14 +294,15 @@ describe("RecipePageMobile card body", () => {
     expect(screen.queryAllByRole("separator")).toHaveLength(0);
   });
 
-  it("draws the rating as Info's last card, and nothing of it in the header", () => {
+  it("draws the rating with the notes, and nothing of it in the header", () => {
     renderPage();
 
     const rating = screen.getByTestId("recipe-rating");
 
     expect(rating.closest("header")).toBeNull();
-    expect(rating.closest("[data-testid='section-card']")).not.toBeNull();
-    expect(cardTitlesInOrder().at(-1)).toBe(CARD_TITLES.rating);
+    expect(rating.closest("[data-testid='section-card']")).toContainElement(
+      card(CARD_TITLES.notes)
+    );
   });
 
   it("shows only ingredients, steps, cookbooks and rating for a recipe that stores nothing else", () => {
@@ -312,12 +310,10 @@ describe("RecipePageMobile card body", () => {
 
     renderPage();
 
-    expect(cardTitlesInOrder()).toEqual([
-      CARD_TITLES.ingredients,
-      CARD_TITLES.steps,
-      CARD_TITLES.cookbooks,
-      CARD_TITLES.rating,
-    ]);
+    expect(cardTitlesInOrder()).toEqual([CARD_TITLES.ingredients, CARD_TITLES.steps]);
+    expect(screen.getByTestId("recipe-rating")).toBeInTheDocument();
+    expect(screen.getByTestId("cookbooks-card")).toBeInTheDocument();
+    // Ingredients, steps, the rating's own card and the credits.
     expect(cardCount()).toBe(4);
   });
 
@@ -373,9 +369,10 @@ describe("RecipePageMobile sections", () => {
     renderPage();
 
     expect(card(CARD_TITLES.notes)).not.toBeInTheDocument();
-    for (const title of [CARD_TITLES.ingredients, CARD_TITLES.steps, CARD_TITLES.source]) {
+    for (const title of [CARD_TITLES.ingredients, CARD_TITLES.steps]) {
       expect(card(title)).toBeInTheDocument();
     }
+    expect(screen.getByRole("link", { name: /example\.test/ })).toBeInTheDocument();
   });
 });
 
@@ -399,7 +396,7 @@ describe("RecipePageMobile hidden items", () => {
 
     renderPage();
 
-    expect(cardTitlesInOrder()).toHaveLength(8);
+    expect(cardCount()).toBe(6);
   });
 
   it("drops the provenance card but keeps the origin flag beside the title", () => {
@@ -407,7 +404,7 @@ describe("RecipePageMobile hidden items", () => {
 
     renderPage();
 
-    expect(screen.queryByRole("heading", { name: /Italia/ })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("origin-card")).not.toBeInTheDocument();
     // The flag beside the recipe title is chrome, not Recipe Provenance.
     expect(screen.getByText("🇮🇹")).toBeInTheDocument();
   });

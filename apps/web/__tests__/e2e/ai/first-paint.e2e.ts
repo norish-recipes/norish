@@ -659,7 +659,7 @@ test("a Hidden Item stored for the phone is hidden only on a phone", async ({ br
         timeout: 15_000,
       });
       await openTab(page, "Info");
-      await expect(page.locator("h2:visible").filter({ hasText: "Source" })).toHaveCount(1);
+      await expect(page.getByTestId("credits-card").filter({ visible: true })).toHaveCount(1);
       await expect(page.locator("h2:visible").filter({ hasText: "Nutrition" })).toHaveCount(shown);
     } finally {
       await context.close();

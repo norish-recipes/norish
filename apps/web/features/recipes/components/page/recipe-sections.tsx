@@ -1,16 +1,16 @@
 "use client";
 
 import AmountDisplayToggle from "@/features/recipes/components/read-only/amount-display-toggle";
+import ClassificationCard from "@/features/recipes/components/read-only/classification-card";
+import CreditsCard from "@/features/recipes/components/read-only/credits-card";
 import {
   IngredientControls,
   IngredientsCard,
   StepsCard,
 } from "@/features/recipes/components/read-only/section-frame";
-import SourceCard from "@/features/recipes/components/read-only/source-card";
 
-import type { RecipeSection as RecipeSectionName, RecipeTab } from "@norish/shared-react/recipes";
+import type { RecipeField, RecipeTab, RecipeTabSection } from "@norish/shared-react/recipes";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
-import { useRights } from "@norish/shared-react/reader";
 import {
   useLoadedPageRecipe,
   usePageSectionContent,
@@ -18,13 +18,12 @@ import {
 } from "@norish/shared-react/recipes";
 
 import AddToGroceries from "./add-to-groceries-button";
-import CookbooksCard from "./cookbooks-card";
+import CookbooksRow from "./cookbooks-row";
 import IngredientsList from "./ingredient-list";
 import IngredientsOptionsMenu from "./ingredients-options-menu";
 import NotesCard from "./notes-card";
 import NutritionCard from "./nutrition-card";
 import ProvenanceCard from "./provenance-card";
-import RatingCard from "./rating-card";
 import ServingsControl from "./servings-control";
 import StepsList from "./steps-list";
 import SystemConvertMenu from "./system-convert-menu";
@@ -36,24 +35,24 @@ export function usePageRecipeTabs(): RecipeTab[] {
 
 /** The app's page draws its sections here; one with nothing to show renders null, so it leaves no
  * card, heading or gap. */
-export function RecipeSection({ name, kind }: { name: RecipeSectionName; kind: DeviceKind }) {
+export function RecipeSection({ section, kind }: { section: RecipeTabSection; kind: DeviceKind }) {
+  const { name, fields } = section;
+
   switch (name) {
     case "ingredients":
       return <PageIngredientsCard kind={kind} />;
     case "steps":
       return <PageStepsCard />;
     case "notes":
-      return <NotesCard />;
-    case "cookbooks":
-      return <PageCookbooksCard />;
+      return <NotesCard fields={fields} />;
     case "nutrition":
       return <NutritionCard />;
-    case "provenance":
-      return <ProvenanceCard />;
-    case "source":
-      return <PageSourceCard />;
-    case "rating":
-      return <PageRatingCard />;
+    case "classification":
+      return <PageClassificationCard fields={fields} />;
+    case "origin":
+      return <ProvenanceCard fields={fields} />;
+    case "credits":
+      return <PageCreditsCard fields={fields} />;
   }
 }
 
@@ -94,18 +93,16 @@ function PageStepsCard() {
   );
 }
 
-function PageCookbooksCard() {
-  const { canUse } = useRights().of(useLoadedPageRecipe());
-
-  return canUse ? <CookbooksCard /> : null;
+function PageClassificationCard({ fields }: { fields: RecipeField[] }) {
+  return <ClassificationCard fields={fields} recipe={useLoadedPageRecipe()} />;
 }
 
-function PageRatingCard() {
-  const { canUse } = useRights().of(useLoadedPageRecipe());
-
-  return canUse ? <RatingCard /> : null;
-}
-
-function PageSourceCard() {
-  return <SourceCard recipe={useLoadedPageRecipe()} />;
+function PageCreditsCard({ fields }: { fields: RecipeField[] }) {
+  return (
+    <CreditsCard
+      cookbooks={fields.includes("cookbooks") ? <CookbooksRow /> : null}
+      fields={fields}
+      recipe={useLoadedPageRecipe()}
+    />
+  );
 }

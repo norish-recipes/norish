@@ -1,90 +1,57 @@
 "use client";
 
 import OriginFlag from "@/components/recipes/origin-flag";
-import { ClampedText } from "@/features/recipes/components/read-only/clamped-text";
+import { Fields, FieldsCard } from "@/features/recipes/components/read-only/fields-card";
 import { SectionFrame } from "@/features/recipes/components/read-only/section-frame";
-import { Chip, Skeleton } from "@heroui/react";
+import { Skeleton } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { hasProvenance, usePageEnrichment, usePageRecipe } from "@norish/shared-react/recipes";
+import type { RecipeField } from "@norish/shared-react/recipes";
+import { useLoadedPageRecipe, usePageEnrichment } from "@norish/shared-react/recipes";
 import { countryEndonym } from "@norish/shared/lib/recipe-provenance";
 
 /**
- * Recipe Provenance on the recipe page.
- *
- * The country is the card's own title, shown as its stored written name — the
- * name the inference wrote in the recipe's language, or the one a manual pick
- * stored in the editor's own words — so it reads in step with the note beside
- * it. Rows with a code but no stored name fall back to the endonym derived
- * from the code, converging as runs happen. The reader's-language name stays
- * on the flag's tooltip. Until there is a country — while a run is in flight,
- * or for a recipe that only has a region or a note — the card falls back to
- * naming itself. The region and the note are shown exactly as stored, because
- * they are recipe content in the recipe's own language and are never
- * translated.
- *
- * The section is absent entirely when there is nothing to show and nothing in
- * flight, so a recipe that will never have provenance shows nothing at all.
- * Asking for a run lives in the actions menu, alongside every other kind.
+ * Where the dish comes from. The country reads as its stored written name, else the code's endonym;
+ * that, the region and the note are recipe content and are never translated.
  */
-export default function ProvenanceCard() {
-  const recipe = usePageRecipe();
+export default function ProvenanceCard({ fields }: { fields: readonly RecipeField[] }) {
+  const recipe = useLoadedPageRecipe();
   const enrichment = usePageEnrichment();
   const locale = useLocale();
   const t = useTranslations("recipes.provenance");
-  const isInferring = enrichment.isBusy("recipe-provenance");
+  const tForm = useTranslations("recipes.form");
 
-  if (!recipe || !hasProvenance(recipe, isInferring)) return null;
-
-  const country = isInferring
-    ? null
-    : (recipe.originCountryName ?? countryEndonym(recipe.originCountry, locale));
-
-  return (
-    <SectionFrame
-      title={
-        <>
-          {!isInferring && <OriginFlag originCountry={recipe.originCountry} />}
-          {country ?? t("title")}
-        </>
-      }
-    >
-      {isInferring ? (
+  if (enrichment.isBusy("recipe-provenance")) {
+    return (
+      <SectionFrame testId="origin-card" title={t("title")}>
         <div className="space-y-2">
           <Skeleton className="h-6 w-40 rounded-md" />
           <Skeleton className="h-4 w-full rounded-md" />
           <Skeleton className="h-4 w-3/4 rounded-md" />
         </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          {recipe.provenanceNote && (
-            <ClampedText
-              className="text-base leading-relaxed"
-              clampClass="line-clamp-3"
-              toggleClassName="text-muted -ms-2"
-            >
-              {recipe.provenanceNote}
-            </ClampedText>
-          )}
-          {recipe.originRegion && (
-            <div className="flex items-baseline gap-2">
-              <span className="text-muted text-sm">{t("region")}</span>
-              <span className="text-base">{recipe.originRegion}</span>
-            </div>
-          )}
-          {recipe.cuisines.length > 0 && (
-            <div className="flex flex-wrap items-baseline gap-2">
-              <span className="text-muted text-sm">{t("cuisines")}</span>
-              {recipe.cuisines.map((cuisine) => (
-                <Chip key={cuisine.id} size="sm" variant="tertiary">
-                  {/* A canonical identifier: shown verbatim in every locale. */}
-                  {cuisine.name}
-                </Chip>
-              ))}
-            </div>
-          )}
-        </div>
+      </SectionFrame>
+    );
+  }
+
+  return (
+    <FieldsCard testId="origin-card">
+      <Fields
+        fields={[
+          fields.includes("country") && {
+            label: tForm("originCountry"),
+            value: (
+              <>
+                <OriginFlag className="me-1.5" originCountry={recipe.originCountry} />
+                {recipe.originCountryName ?? countryEndonym(recipe.originCountry, locale)}
+              </>
+            ),
+          },
+          fields.includes("region") && { label: t("region"), value: recipe.originRegion },
+        ]}
+      />
+      {fields.includes("provenanceNote") && (
+        <p className="text-muted py-3 text-base leading-relaxed">{recipe.provenanceNote}</p>
       )}
-    </SectionFrame>
+    </FieldsCard>
   );
 }

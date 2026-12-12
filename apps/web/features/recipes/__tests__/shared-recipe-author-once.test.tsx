@@ -19,14 +19,11 @@ vi.mock("@/features/recipes/components/media/media-carousel", () => ({
 vi.mock("@/components/shared/smart-markdown-renderer", () => ({
   default: ({ text }: { text: string }) => <p>{text}</p>,
 }));
-vi.mock("@/features/recipes/components/read-only/source-card", () => ({
-  default: () => <div data-testid="added-by" />,
-}));
 vi.mock("@/features/recipes/lib/share-page-store", () => ({
   useSharedRecipe: () => ({
     name: "Soup",
     description: null,
-    url: null,
+    url: "https://example.test/soup",
     author: { id: "u1", name: "Maria", image: null },
     categories: [],
     tags: [],
@@ -41,14 +38,16 @@ vi.mock("@/features/recipes/lib/share-page-store", () => ({
 }));
 
 describe("a shared recipe's author on the desktop page", () => {
-  it("shows once, in the Source section, not on the photo too", () => {
-    const { container } = renderWithDevicePreferences(<SharedRecipePageDesktop actions={null} />, {
+  it("is shown neither on the photo nor in Info", () => {
+    renderWithDevicePreferences(<SharedRecipePageDesktop actions={null} />, {
       kind: "desktop",
       forVisit: true,
       values: { hiddenItems: [] },
     });
 
-    expect(screen.getAllByTestId("added-by")).toHaveLength(1);
-    expect(container.querySelector(".top-4.left-4")).toBeNull();
+    expect(screen.getByText("example.test")).toBeInTheDocument();
+    expect(screen.queryByText("Maria")).not.toBeInTheDocument();
+    expect(screen.queryByText("addedBy")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Maria" })).not.toBeInTheDocument();
   });
 });

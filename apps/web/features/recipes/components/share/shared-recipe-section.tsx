@@ -1,12 +1,13 @@
 "use client";
 
+import ClassificationCard from "@/features/recipes/components/read-only/classification-card";
+import CreditsCard from "@/features/recipes/components/read-only/credits-card";
 import { ReadonlyNutritionCard } from "@/features/recipes/components/read-only/readonly-nutrition";
 import { NotesTextCard } from "@/features/recipes/components/read-only/section-cards";
 import { IngredientsCard, StepsCard } from "@/features/recipes/components/read-only/section-frame";
-import SourceCard from "@/features/recipes/components/read-only/source-card";
 import { useSharedRecipe } from "@/features/recipes/lib/share-page-store";
 
-import type { RecipeSection as RecipeSectionName, RecipeTab } from "@norish/shared-react/recipes";
+import type { RecipeField, RecipeTab, RecipeTabSection } from "@norish/shared-react/recipes";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
 import { nutritionValues, recipeSectionContent, useRecipeTabs } from "@norish/shared-react/recipes";
 
@@ -14,7 +15,7 @@ import { ShareRecipeControls } from "./share-recipe-controls";
 import { ShareRecipeIngredients } from "./share-recipe-ingredients";
 import { ShareRecipeSteps } from "./share-recipe-steps";
 
-/** The tabs of a shared recipe. A link carries no cookbooks or provenance. */
+/** The tabs of a shared recipe. A link shows no rating, cookbooks, provenance or author. */
 export function useSharedRecipeTabs(): RecipeTab[] {
   const recipe = useSharedRecipe();
 
@@ -24,9 +25,17 @@ export function useSharedRecipeTabs(): RecipeTab[] {
   });
 }
 
-/** A share link's sections: no rating, cookbooks or provenance, and the shared recipe is what it
- * reads. One with nothing to show renders null. */
-export function SharedRecipeSection({ name, kind }: { name: RecipeSectionName; kind: DeviceKind }) {
+/** A share link's sections, read from the shared recipe: no origin card. One with nothing to show
+ * renders null. */
+export function SharedRecipeSection({
+  section,
+  kind,
+}: {
+  section: RecipeTabSection;
+  kind: DeviceKind;
+}) {
+  const { name, fields } = section;
+
   switch (name) {
     case "ingredients":
       return <SharedIngredientsCard kind={kind} />;
@@ -36,11 +45,11 @@ export function SharedRecipeSection({ name, kind }: { name: RecipeSectionName; k
       return <SharedNotesCard />;
     case "nutrition":
       return <SharedNutritionCard />;
-    case "source":
-      return <SharedSourceCard />;
-    case "cookbooks":
-    case "provenance":
-    case "rating":
+    case "classification":
+      return <SharedClassificationCard fields={fields} />;
+    case "credits":
+      return <SharedCreditsCard fields={fields} />;
+    case "origin":
       return null;
   }
 }
@@ -79,6 +88,10 @@ function SharedNutritionCard() {
   return <ReadonlyNutritionCard recipe={useSharedRecipe()} />;
 }
 
-function SharedSourceCard() {
-  return <SourceCard recipe={useSharedRecipe()} />;
+function SharedClassificationCard({ fields }: { fields: RecipeField[] }) {
+  return <ClassificationCard fields={fields} recipe={useSharedRecipe()} />;
+}
+
+function SharedCreditsCard({ fields }: { fields: RecipeField[] }) {
+  return <CreditsCard fields={fields} recipe={useSharedRecipe()} />;
 }

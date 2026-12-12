@@ -73,8 +73,6 @@ export { useSharedViewQuery } from "./use-shared-view-query";
 export { useWorkedOutNutrition } from "./use-worked-out-nutrition";
 export {
   hasNutrition,
-  hasProvenance,
-  hasSource,
   recipeSectionContent,
   usePageSectionContent,
 } from "./use-page-section-content";
@@ -228,6 +226,13 @@ export {
 export { drawnSegments, splitLabelMargins } from "./split-bar";
 export { fittedNameCount, stepLineWidth } from "./fitted-line";
 export { ratingSummary } from "./rating-summary";
-export { recipeTabs, type RecipeSection, type RecipeTab, type RecipeTabKey } from "./recipe-tabs";
+export {
+  recipeTabs,
+  type RecipeField,
+  type RecipeSection,
+  type RecipeTab,
+  type RecipeTabKey,
+  type RecipeTabSection,
+} from "./recipe-tabs";
 export { useRecipeTabs } from "./use-recipe-tabs";
 export { usePickedTab } from "./use-picked-tab";

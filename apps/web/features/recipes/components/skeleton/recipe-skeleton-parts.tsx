@@ -138,10 +138,9 @@ export function SkeletonSection({
       );
     case "notes":
     case "nutrition":
-    case "provenance":
-    case "source":
-    case "cookbooks":
-    case "rating":
+    case "classification":
+    case "origin":
+    case "credits":
       return null;
   }
 }

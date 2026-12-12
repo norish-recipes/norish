@@ -12,7 +12,8 @@ export function SectionFrame({
   testId,
   part,
 }: {
-  title: ReactNode;
+  /** Absent for a card that needs none. */
+  title?: ReactNode;
   action?: ReactNode;
   children?: ReactNode;
   testId?: string;
@@ -22,10 +23,12 @@ export function SectionFrame({
   return (
     <Card className="rounded-2xl" data-skeleton-part={part} data-testid={testId}>
       <Card.Content className="flex flex-col gap-3 p-5 text-start md:p-6">
-        <div className="flex min-h-9 items-center justify-between gap-3">
-          <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold">{title}</h2>
-          {action}
-        </div>
+        {title ? (
+          <div className="flex min-h-9 items-center justify-between gap-3">
+            <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold">{title}</h2>
+            {action}
+          </div>
+        ) : null}
         {children}
       </Card.Content>
     </Card>

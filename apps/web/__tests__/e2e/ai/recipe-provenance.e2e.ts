@@ -109,6 +109,9 @@ async function importAndOpen(name: string, directives: unknown[]): Promise<void>
   await openRecipe(name);
 }
 
+/** The Info tab's Country and Region card, in the layout the window shows. */
+const originCard = () => page.getByTestId("origin-card").filter({ visible: true });
+
 /** Poll the open recipe page until the assertion holds, reloading each attempt. */
 async function eventuallyOnRecipe(assertion: () => Promise<void>): Promise<void> {
   await expect(async () => {
@@ -132,7 +135,7 @@ test("an import enters automatic provenance inference and the result is stored a
   ]);
 
   await eventuallyOnRecipe(async () => {
-    // The card titles itself with the stored written name, in the language the
+    // The country reads as the stored written name, in the language the
     // inference wrote the note in.
     await expect(page.getByText("Italia").first()).toBeVisible({ timeout: 3_000 });
     await expect(page.getByText("Lazio").first()).toBeVisible({ timeout: 3_000 });
@@ -153,7 +156,7 @@ test("an import enters automatic provenance inference and the result is stored a
   expect(stored.cuisines).toEqual(["Italian"]);
 });
 
-test("the provenance heading speaks the recipe's language, not the country's or the reader's", async () => {
+test("the provenance country speaks the recipe's language, not the country's or the reader's", async () => {
   await setAutomaticEnrichment(stack, { recipeProvenance: true });
 
   // A Dutch recipe about a Turkish dish: the model writes the note in Dutch
@@ -171,9 +174,7 @@ test("the provenance heading speaks the recipe's language, not the country's or 
   ]);
 
   await eventuallyOnRecipe(async () => {
-    await expect(page.getByRole("heading", { name: "Turkije", level: 2 }).first()).toBeVisible({
-      timeout: 3_000,
-    });
+    await expect(originCard()).toContainText("Turkije", { timeout: 3_000 });
     await expect(page.getByText("Dit gerecht komt uit de Turkse keuken.").first()).toBeVisible({
       timeout: 3_000,
     });
@@ -312,7 +313,7 @@ test("an automatic failure is quiet and leaves the recipe untouched and unmarked
   await expect(page.getByText("Questa ricetta")).toHaveCount(0);
 });
 
-test("a genuinely unplaceable dish keeps an empty country, titled by the section itself", async () => {
+test("a genuinely unplaceable dish keeps an empty country and only its note", async () => {
   await setAutomaticEnrichment(stack, {});
 
   await importAndOpen("Unplaceable Fusion Bowl", [bareRecipe("Unplaceable Fusion Bowl")]);
@@ -333,11 +334,10 @@ test("a genuinely unplaceable dish keeps an empty country, titled by the section
   await page.keyboard.press("Escape");
 
   await eventuallyOnRecipe(async () => {
-    // No invented country: the section falls back to naming itself, and the
-    // note is stored intact rather than wiped with the empty fields.
-    await expect(page.getByRole("heading", { name: "Provenance", level: 2 }).first()).toBeVisible({
-      timeout: 3_000,
-    });
+    // No invented country: the empty fields drop out, and the note is stored
+    // intact rather than wiped with them.
+    await expect(originCard()).toBeVisible({ timeout: 3_000 });
+    await expect(originCard().getByRole("term")).toHaveCount(0);
     await expect(
       page.getByText("Dit gerecht is niet aan één land te koppelen.").first()
     ).toBeVisible({ timeout: 3_000 });
@@ -362,7 +362,7 @@ test("a rendered recipe updates in place when provenance arrives", async () => {
   await openTab(page, "Info");
 
   // Nothing stored and nothing running: the eventual provenance content is absent.
-  await expect(page.getByRole("heading", { name: "日本", exact: true, level: 2 })).toHaveCount(0);
+  await expect(originCard()).toHaveCount(0);
   await expect(page.getByText("Japanese", { exact: true })).toHaveCount(0);
 
   stack!.ai.control.succeedWith(
@@ -379,9 +379,7 @@ test("a rendered recipe updates in place when provenance arrives", async () => {
 
   // No reload: the canonical recipe update arrives over the existing realtime
   // connection and the open page re-renders.
-  await expect(page.getByRole("heading", { name: "日本", exact: true, level: 2 })).toBeVisible({
-    timeout: 60_000,
-  });
+  await expect(originCard()).toContainText("日本", { timeout: 60_000 });
   await expect(page.getByText("Japanese", { exact: true }).first()).toBeVisible({
     timeout: 15_000,
   });

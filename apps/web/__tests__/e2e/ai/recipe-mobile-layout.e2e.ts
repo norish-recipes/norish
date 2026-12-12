@@ -174,7 +174,7 @@ test("the Glance Bar answers above the fold and the cards follow cooking order",
   expect(barBox!.y + barBox!.height).toBeLessThan(PHONE_VIEWPORT.height);
 
   // Visible ones only: the hidden desktop tree has its own tabs. The recipe has no notes,
-  // provenance or cookbook, so Info draws none of those cards; the rating card comes last.
+  // provenance or cookbook, so Info draws the rating, nutrition, category and credits cards.
   await expect(page.getByRole("tab").filter({ visible: true })).toHaveText([
     "Ingredients",
     "Steps",
@@ -183,7 +183,10 @@ test("the Glance Bar answers above the fold and the cards follow cooking order",
   await expect(page.locator("h2:visible")).toHaveText(["Ingredients"]);
 
   await openTab(page, "Info");
-  await expect(page.locator("h2:visible")).toHaveText(["Nutrition", "Source", "Rating"]);
+  await expect(page.locator("h2:visible")).toHaveText(["Nutrition"]);
+  for (const card of ["rating-card", "classification-card", "credits-card"]) {
+    await expect(page.getByTestId(card).filter({ visible: true })).toBeVisible();
+  }
   await openTab(page, "Ingredients");
 });
 

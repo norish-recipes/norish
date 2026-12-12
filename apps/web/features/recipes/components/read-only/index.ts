@@ -7,5 +7,5 @@ export { ReadonlyRecipeMedia, ReadonlyRecipeNotes } from "./readonly-recipe-sect
 export { ReadonlyStepsList } from "./readonly-steps-list";
 export { default as RecipeHeader } from "./recipe-header";
 export { default as RecipePageTint } from "./recipe-page-tint";
-export { default as SourceCard } from "./source-card";
+export { default as CreditsCard } from "./credits-card";
 export { StepIngredientsLine } from "./step-ingredients-line";

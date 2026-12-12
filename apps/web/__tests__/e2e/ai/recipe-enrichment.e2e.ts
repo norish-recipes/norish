@@ -10,6 +10,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 
 import type { AIE2EStack } from "./fixture";
+import { openTab } from "../harness/recipes";
 import { expect, test } from "./fixture";
 import { submitPasteImport } from "./import-support";
 import {
@@ -143,6 +144,8 @@ async function createManuallyAndOpen(name: string): Promise<void> {
 async function eventuallyOnRecipe(assertion: () => Promise<void>): Promise<void> {
   await expect(async () => {
     await page.reload();
+    // Categories and tags sit in the Info tab.
+    await openTab(page, "Info");
     await assertion();
   }).toPass({ timeout: 60_000, intervals: [1_000, 2_000, 5_000] });
 }
@@ -251,6 +254,7 @@ test("auto-tagging appends without removing existing tags", async () => {
     { ...bareRecipe("Append Tags Stew"), keywords: ["supplied-tag"] },
   ]);
 
+  await openTab(page, "Info");
   await expect(page.getByText("supplied-tag").first()).toBeVisible({ timeout: 15_000 });
 
   stack!.ai.control.succeedWith({ tags: ["added-tag"] });
@@ -366,6 +370,7 @@ test("lifecycle state survives a page reload and reconnect", async () => {
     await context.setOffline(false);
     isOffline = false;
 
+    await openTab(page, "Info");
     await expect(async () => {
       await expect(page.getByText("Dinner").first()).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 30_000, intervals: [500, 1_000, 2_000] });

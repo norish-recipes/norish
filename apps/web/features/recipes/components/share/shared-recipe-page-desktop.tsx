@@ -18,7 +18,7 @@ export function SharedRecipePageDesktop({ actions }: { actions: ReactNode }) {
       <RecipeColumns
         header={<ShareRecipeHeader kind="desktop" />}
         media={<ReadonlyRecipeMedia rounded recipe={recipe} />}
-        renderSection={(name) => <SharedRecipeSection kind="desktop" name={name} />}
+        renderSection={(section) => <SharedRecipeSection kind="desktop" section={section} />}
         // A shared page has no navbar.
         page="shared"
         tabs={tabs}

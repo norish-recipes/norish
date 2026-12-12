@@ -82,7 +82,7 @@ export default function RecipeSkeletonMobile({ tabs, showFavorites, inApp }: Rec
         </div>
 
         <RecipeTabs
-          renderSection={(name) => <SkeletonSection inApp={inApp} kind="phone" name={name} />}
+          renderSection={({ name }) => <SkeletonSection inApp={inApp} kind="phone" name={name} />}
           tabs={tabs}
         />
       </div>

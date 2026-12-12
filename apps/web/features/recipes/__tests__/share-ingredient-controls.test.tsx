@@ -33,7 +33,9 @@ vi.mock("@/features/recipes/components/share/share-recipe-steps", () => ({
 }));
 
 const controls = (kind: "phone" | "desktop") => {
-  render(<SharedRecipeSection kind={kind} name="ingredients" />);
+  render(
+    <SharedRecipeSection kind={kind} section={{ name: "ingredients", fields: ["ingredients"] }} />
+  );
 
   return screen.getAllByRole("button").map((button) => button.textContent);
 };

@@ -168,7 +168,7 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => {
       steps: true,
       notes: true,
       nutrition: true,
-      provenance: true,
+      country: true,
       source: true,
       cookbooks: true,
       rating: true,
@@ -289,7 +289,7 @@ describe("SharedLinkScreen", () => {
     openTabs();
 
     // Ingredients comes after the other panels, in the column it keeps when the Duo unfolds.
-    expect(drawn()).toEqual(["steps", "notes", "nutrition", "provenance", "source", "ingredients"]);
+    expect(drawn()).toEqual(["steps", "notes", "nutrition", "source", "ingredients"]);
     expect(facts()).toContain("420");
   });
 
@@ -299,7 +299,7 @@ describe("SharedLinkScreen", () => {
     render(<SharedLinkScreen />);
     openTabs();
 
-    expect(drawn()).toEqual(["steps", "notes", "provenance", "source", "ingredients"]);
+    expect(drawn()).toEqual(["steps", "notes", "source", "ingredients"]);
     expect(facts()).not.toContain("420");
   });
 

@@ -92,7 +92,7 @@ export default function RecipePageDesktop({
             />
           </DoubleTapContainer>
         }
-        renderSection={(name) => <RecipeSection kind="desktop" name={name} />}
+        renderSection={(section) => <RecipeSection kind="desktop" section={section} />}
         // Under the fixed navbar, which ends 5rem down.
         page="app"
         tabs={tabs}

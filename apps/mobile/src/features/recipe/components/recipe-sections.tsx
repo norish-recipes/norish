@@ -1,7 +1,6 @@
 import React from "react";
 
-import type { RecipeSection as RecipeSectionName } from "@norish/shared-react/recipes";
-
+import type { RecipeCard } from "../utils/recipe-cards";
 import { CookbooksSection } from "./cookbooks-section";
 import { IngredientsSection } from "./ingredients-section";
 import { NotesSection } from "./notes-section";
@@ -11,9 +10,9 @@ import { RatingSection } from "./rating-section";
 import { SourceSection } from "./source-section";
 import { StepsSection } from "./steps-section";
 
-/** The one mapping from a Recipe Section name to its section. A section with nothing to show
- * renders null. */
-export function RecipeSection({ name }: { name: RecipeSectionName }) {
+/** The one mapping from a card's name to its section. A section with nothing to show renders
+ * null. */
+export function RecipeSection({ name }: { name: RecipeCard }) {
   switch (name) {
     case "ingredients":
       return <IngredientsSection />;

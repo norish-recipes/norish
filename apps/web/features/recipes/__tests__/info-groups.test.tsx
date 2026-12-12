@@ -1,0 +1,252 @@
+import { render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import "@testing-library/jest-dom";
+
+import { fakeProcedure } from "@/__tests__/helpers/trpc-fake";
+import {
+  RecipeSection,
+  usePageRecipeTabs,
+} from "@/features/recipes/components/page/recipe-sections";
+
+import type { RecipeEnrichmentKind } from "@norish/shared/lib/recipe-enrichment";
+
+import { onRecipePage } from "./recipe-page";
+
+const mocks = vi.hoisted(() => ({
+  hidden: [] as string[],
+  cookbooks: [] as { id: string; title: string }[],
+}));
+
+vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useWorkedOutNutrition: () => ({ nutrition: null, isLoading: false }),
+}));
+vi.mock("@norish/shared-react/trpc", async () =>
+  (await import("@/__tests__/helpers/trpc-fake")).mockTRPC()
+);
+vi.mock("@norish/shared-react/reader", async () =>
+  (await import("@/__tests__/helpers/reader-mock")).mockDevicePreferences(
+    () => ({ hiddenItems: mocks.hidden }),
+    { reader: () => ({ user: { id: "owner-1" } }) }
+  )
+);
+vi.mock("@/components/Panel/consumers/mini-cookbooks", () => ({ default: () => null }));
+vi.mock("@norish/ui/star-rating", () => ({
+  default: () => <button type="button">stars</button>,
+}));
+vi.mock("@/components/shared/smart-markdown-renderer", () => ({
+  default: ({ text }: { text: string }) => <p>{text}</p>,
+}));
+vi.mock("next-intl", () => ({
+  useLocale: () => "nl",
+  useFormatter: () => ({
+    list: (items: string[]) => items.join(", "),
+    number: String,
+    dateTime: () => "12 Dec 2026",
+  }),
+  useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
+}));
+
+const full = {
+  id: "recipe-1",
+  userId: "owner-1",
+  notes: "Serve immediately.",
+  categories: ["Dinner"],
+  tags: [{ name: "Quick" }, { name: "dinner" }],
+  cuisines: [{ id: "c1", name: "Italian", version: 1 }],
+  originCountry: "TR",
+  originCountryName: "Turkije",
+  originRegion: "Lazio",
+  provenanceNote: "Una classica ricetta.",
+  author: { id: "u1", name: "Nora", image: null, version: 1 },
+  createdAt: new Date("2026-12-12"),
+  url: "https://www.example.test/recipes/soup",
+  calories: 520,
+  fat: "18",
+  carbs: "60",
+  protein: "20",
+  recipeIngredients: [],
+  steps: [],
+};
+
+const bare = {
+  ...full,
+  notes: null,
+  categories: [],
+  tags: [],
+  cuisines: [],
+  originCountry: null,
+  originCountryName: null,
+  originRegion: null,
+  provenanceNote: null,
+  author: undefined,
+  url: null,
+  calories: null,
+  fat: null,
+  carbs: null,
+  protein: null,
+};
+
+/** Every Info section the page draws for `recipe`. */
+function Info() {
+  return usePageRecipeTabs()
+    .filter((tab) => tab.key === "info")
+    .flatMap((tab) => tab.sections)
+    .map((section) => <RecipeSection key={section.name} kind="phone" section={section} />);
+}
+
+function renderInfo(
+  recipe: { id: string; [field: string]: unknown },
+  enrichment: Partial<Record<RecipeEnrichmentKind, string>> = {}
+) {
+  const { wrapper, queryClient } = onRecipePage(recipe, { enrichment });
+
+  queryClient.setQueryData(
+    fakeProcedure("cookbooks.forRecipe").queryKey({ recipeId: recipe.id }),
+    mocks.cookbooks
+  );
+
+  return render(<Info />, { wrapper });
+}
+
+const card = (testId: string) => screen.queryByTestId(testId);
+const terms = (testId: string) =>
+  within(screen.getByTestId(testId))
+    .queryAllByRole("term")
+    .map((term) => term.textContent);
+
+beforeEach(() => {
+  mocks.hidden = [];
+  mocks.cookbooks = [{ id: "cb-1", title: "Weeknights" }];
+});
+
+describe("Info's groups", () => {
+  it("puts the rating under the notes, in one card", () => {
+    renderInfo(full);
+
+    const notes = screen.getByRole("heading", { name: "recipes.detail.notes" });
+
+    expect(screen.getByText("Serve immediately.")).toBeInTheDocument();
+    expect(card("rating-card")).not.toBeInTheDocument();
+    expect(notes.compareDocumentPosition(screen.getByTestId("recipe-rating"))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    expect(screen.queryByRole("heading", { name: "recipes.detail.rating" })).toBeNull();
+    expect(screen.getByRole("group", { name: "recipes.detail.rating" })).toBeInTheDocument();
+  });
+
+  it("gives the rating its own card without notes", () => {
+    renderInfo({ ...full, notes: null });
+
+    expect(card("rating-card")).toContainElement(screen.getByTestId("recipe-rating"));
+  });
+
+  it("pairs Categories and Cuisines above the tags, without repeating a category", () => {
+    renderInfo(full);
+
+    expect(terms("classification-card")).toEqual([
+      "recipes.editor.categories",
+      "recipes.provenance.cuisines",
+      "recipes.form.tags",
+    ]);
+    expect(screen.getByTestId("classification-card")).toHaveTextContent("Italian");
+    expect(screen.getByText("Quick")).toBeInTheDocument();
+    expect(screen.queryByText("Quick, dinner")).not.toBeInTheDocument();
+  });
+
+  it("names the country in the recipe's language, with its flag, region and note", () => {
+    renderInfo(full);
+
+    expect(terms("origin-card")).toEqual([
+      "recipes.form.originCountry",
+      "recipes.provenance.region",
+    ]);
+    expect(screen.getByTestId("origin-card")).toHaveTextContent("🇹🇷Turkije");
+    expect(screen.getByText("Una classica ricetta.")).toBeInTheDocument();
+  });
+
+  it("falls back to the endonym for a code with no written name", () => {
+    renderInfo({ ...full, originCountry: "IT", originCountryName: null });
+
+    expect(screen.getByTestId("origin-card")).toHaveTextContent("Italia");
+  });
+
+  it("draws the author with the date, the cookbooks and the source as three rows", () => {
+    renderInfo(full);
+
+    const credits = screen.getByTestId("credits-card");
+
+    expect(credits).toHaveTextContent("recipes.detail.addedBy");
+    expect(credits).toHaveTextContent("12 Dec 2026");
+    expect(within(credits).getByRole("link", { name: "Weeknights" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/cookbooks/cb-1")
+    );
+    const source = within(credits).getByRole("link", { name: /example\.test/ });
+
+    expect(source).toHaveAttribute("href", full.url);
+    expect(source).toHaveAttribute("target", "_blank");
+    expect(source).toHaveAttribute("rel", "noopener noreferrer");
+    expect(within(credits).getByTestId("file-into-cookbook")).toBeInTheDocument();
+  });
+
+  it("shows the stored string for a source that is no URL", () => {
+    renderInfo({ ...full, url: "grandma's notebook" });
+
+    expect(screen.getByRole("link", { name: /grandma's notebook/ })).toBeInTheDocument();
+  });
+
+  it("drops every empty field and card, a lone field taking the row", () => {
+    mocks.cookbooks = [];
+    renderInfo({ ...bare, originRegion: "Lazio" });
+
+    expect(card("classification-card")).not.toBeInTheDocument();
+    expect(terms("origin-card")).toEqual(["recipes.provenance.region"]);
+    expect(card("credits-card")).not.toBeInTheDocument();
+    expect(card("nutrition-card")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["notes", "recipes.detail.notes", "recipe-rating"],
+    ["rating", "recipe-rating", "recipes.detail.notes"],
+    ["nutrition", "nutrition-card", "classification-card"],
+    ["provenance", "origin-card", "credits-card"],
+    ["cookbooks", "cookbooks-card", "credits-card"],
+  ])("hides only its own part for the Hidden Item %s", (item, gone, kept) => {
+    mocks.hidden = [item];
+    renderInfo(full);
+
+    const find = (name: string) =>
+      name.startsWith("recipes.")
+        ? screen.queryByRole("heading", { name })
+        : screen.queryByTestId(name);
+
+    expect(find(gone)).not.toBeInTheDocument();
+    expect(find(kept)).toBeInTheDocument();
+  });
+
+  it("keeps cuisines with provenance: hiding it takes them too", () => {
+    mocks.hidden = ["provenance"];
+    renderInfo(full);
+
+    expect(terms("classification-card")).toEqual([
+      "recipes.editor.categories",
+      "recipes.form.tags",
+    ]);
+  });
+
+  it("stands a provenance run in for the whole group", () => {
+    renderInfo(full, { "recipe-provenance": "processing" });
+
+    expect(screen.getByRole("heading", { name: "recipes.provenance.title" })).toBeInTheDocument();
+    expect(screen.queryByText("Turkije")).not.toBeInTheDocument();
+    expect(screen.queryByText("Italian")).not.toBeInTheDocument();
+  });
+
+  it("keeps stored provenance after a run failed", () => {
+    renderInfo(full, { "recipe-provenance": "failed" });
+
+    expect(screen.getByTestId("origin-card")).toHaveTextContent("Turkije");
+  });
+});

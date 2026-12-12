@@ -3,7 +3,10 @@ import { render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
-vi.mock("@/features/recipes/components/read-only/source-card", () => ({ default: () => null }));
+vi.mock("@/features/recipes/components/read-only/classification-card", () => ({
+  default: () => null,
+}));
+vi.mock("@/features/recipes/components/read-only/credits-card", () => ({ default: () => null }));
 vi.mock("@/features/recipes/components/read-only/readonly-nutrition", () => ({
   ReadonlyNutritionCard: () => null,
 }));
@@ -26,8 +29,10 @@ vi.mock("@/features/recipes/components/share/share-recipe-steps", () => ({
 }));
 
 describe("a shared page's Recipe Section", () => {
-  it.each(["provenance", "cookbooks"] as const)("draws no %s: a link carries none", (name) => {
-    const { container } = render(<SharedRecipeSection kind="phone" name={name} />);
+  it("draws no origin card: a link carries no provenance", () => {
+    const { container } = render(
+      <SharedRecipeSection kind="phone" section={{ name: "origin", fields: ["country"] }} />
+    );
 
     expect(container).toBeEmptyDOMElement();
   });

@@ -1,9 +1,10 @@
 "use client";
 
 import type { WorkedOutNutrition } from "@norish/shared/lib/recipe-nutrition";
-import { hasSubstantiveProvenance } from "@norish/shared/lib/recipe-enrichment";
+import { tagsBesideCategories } from "@norish/shared/lib/helpers";
+import { normalizeOriginCountry } from "@norish/shared/lib/recipe-enrichment";
 
-import type { RecipeSection } from "./recipe-tabs";
+import type { RecipeField } from "./recipe-tabs";
 import type { NutritionFigures } from "./section-display";
 import { useDevicePreference, useRights } from "../reader";
 import { nutritionValues } from "./section-display";
@@ -25,27 +26,18 @@ export function hasNutrition(
   );
 }
 
-/** Something stored, or a run in flight; a quiet failure leaves whatever is stored. */
-export function hasProvenance(
-  recipe: Parameters<typeof hasSubstantiveProvenance>[0],
-  isInferring: boolean
-): boolean {
-  return isInferring || hasSubstantiveProvenance(recipe);
-}
-
-/** Where it came from or who added it. */
-export function hasSource(recipe: {
-  url: string | null;
-  author?: { name?: string | null } | null;
-}): boolean {
-  return Boolean(recipe.url || recipe.author?.name);
-}
-
-/** The sections whose content the recipe alone decides, for the page and a Share Link. */
+/** The fields the recipe alone decides, for the page and a Share Link. */
 export function recipeSectionContent(recipe: {
   recipeIngredients: readonly unknown[];
   steps?: readonly unknown[] | null;
   notes?: string | null;
+  categories: readonly string[];
+  tags: readonly { name: string }[];
+  cuisines?: readonly unknown[];
+  originCountry?: string | null;
+  originCountryName?: string | null;
+  originRegion?: string | null;
+  provenanceNote?: string | null;
   url: string | null;
   author?: { name?: string | null } | null;
 }) {
@@ -53,12 +45,25 @@ export function recipeSectionContent(recipe: {
     ingredients: recipe.recipeIngredients.length > 0,
     steps: Boolean(recipe.steps?.length),
     notes: Boolean(recipe.notes),
-    source: hasSource(recipe),
+    categories: recipe.categories.length > 0,
+    tags:
+      tagsBesideCategories(
+        recipe.tags.map((tag) => tag.name),
+        recipe.categories
+      ).length > 0,
+    cuisines: Boolean(recipe.cuisines?.length),
+    country: Boolean(
+      recipe.originCountryName?.trim() || normalizeOriginCountry(recipe.originCountry)
+    ),
+    region: Boolean(recipe.originRegion?.trim()),
+    provenanceNote: Boolean(recipe.provenanceNote?.trim()),
+    author: Boolean(recipe.author?.name),
+    source: Boolean(recipe.url),
   };
 }
 
-/** Which of the page recipe's sections have something to show, which is what its tabs draw. */
-export function usePageSectionContent(): Record<RecipeSection, boolean> {
+/** Which of the page recipe's fields have something to show, which is what its tabs draw. */
+export function usePageSectionContent(): Record<RecipeField, boolean> {
   const recipe = useLoadedPageRecipe();
   const enrichment = usePageEnrichment();
   const workedOut = useWorkedOutNutrition(recipe);
@@ -67,11 +72,13 @@ export function usePageSectionContent(): Record<RecipeSection, boolean> {
   const { cookbooks } = useRecipeCookbooksQuery(
     canUse && !hiddenItems.includes("cookbooks") ? recipe.id : null
   );
+  // A provenance run in flight replaces the group, so the origin card stands in for all of it.
+  const inferring = enrichment.isBusy("recipe-provenance");
 
   return {
     ...recipeSectionContent(recipe),
+    ...(inferring && { cuisines: false, country: true, region: true, provenanceNote: true }),
     nutrition: hasNutrition(recipe, workedOut, enrichment.isBusy("nutrition-estimation")),
-    provenance: hasProvenance(recipe, enrichment.isBusy("recipe-provenance")),
     cookbooks: canUse && cookbooks.length > 0,
     rating: canUse,
   };

@@ -39,7 +39,9 @@ vi.mock("@/features/recipes/components/page/recipe-sections", async () => {
 
   return {
     usePageRecipeTabs: () => recipeTabs(mocks.hidden),
-    RecipeSection: ({ name }: { name: string }) => <div data-testid="section">{name}</div>,
+    RecipeSection: ({ section }: { section: { name: string } }) => (
+      <div data-testid="section">{section.name}</div>
+    ),
   };
 });
 vi.mock("@/features/recipes/components/page/page-recipe-header", () => ({
@@ -86,7 +88,7 @@ describe("RecipePageDesktop", () => {
 
     expect(columnsOf(container, drawn)).toEqual([
       ["ingredients"],
-      ["steps", "notes", "nutrition", "provenance", "source", "cookbooks", "rating"],
+      ["steps", "notes", "nutrition", "classification", "origin", "credits"],
     ]);
   });
 
