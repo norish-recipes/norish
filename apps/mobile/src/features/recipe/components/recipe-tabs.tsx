@@ -14,7 +14,8 @@ import { useWindowLayout } from "@/lib/window-layout";
 import type { RecipeTab, RecipeTabKey } from "@norish/shared-react/recipes";
 import { usePageSectionContent, usePickedTab, useRecipeTabs } from "@norish/shared-react/recipes";
 
-import type { TabPage, TabSwipe } from "../hooks/use-tab-swipe";
+import type { TabPage } from "../hooks/use-stuck-switch";
+import type { TabSwipe } from "../hooks/use-tab-swipe";
 import { useFullPageBack } from "../hooks/use-full-page-back";
 import { panelOffset, useTabSwipe } from "../hooks/use-tab-swipe";
 import { RecipeSection } from "./recipe-sections";

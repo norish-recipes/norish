@@ -1,34 +1,16 @@
-import type Animated from "react-native-reanimated";
-import type { AnimatedRef, SharedValue } from "react-native-reanimated";
 import { useEffect, useRef, useState } from "react";
 import { I18nManager } from "react-native";
-import { usePanGesture } from "react-native-gesture-handler";
-import {
-  cancelAnimation,
-  scrollTo,
-  useAnimatedReaction,
-  useReducedMotion,
-  useSharedValue,
-} from "react-native-reanimated";
+import { cancelAnimation, useReducedMotion, useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { settleTo } from "@/lib/motion/settle-to";
 
 import type { RecipeTabKey } from "@norish/shared-react/recipes";
 import { SWIPE_SLOP, swipeDrawn, swipedTo, swipeNeighbour } from "@norish/shared-react/recipes";
 
+import { useStuckSwitch } from "./use-stuck-switch";
+
 /** A pan offset no finger reaches. */
 const NEVER = 10_000;
-
-/** The page the tabs sit in: its scroll view, what it keeps clear at its top (`header`) and its `end`,
- * its colour, and where the switch's column starts in it. */
-export type TabPage = {
-  scrollRef: AnimatedRef<Animated.ScrollView>;
-  scrolled: SharedValue<number>;
-  columnTop: SharedValue<number>;
-  header: number;
-  end: number;
-  color: string;
-};
 
 /** Where a tab's panel is drawn, off its own place: `x` of `slide` with `anchor` at 0 and the next tab
  * `step` further; every tab but the one `at` rest is moved down by `lift`. */
@@ -68,24 +50,15 @@ export function useTabSwipe({
   selected,
   width,
   travel,
-  least,
-  scrollRef,
-  scrolled,
-  stuckAt,
   onSelect,
+  ...page
 }: {
   keys: readonly RecipeTabKey[];
   selected: RecipeTabKey | undefined;
   width: number;
   travel: number;
-  /** The least height of the selected tab that lets the page rest with the switch stuck. */
-  least: number;
-  scrollRef: TabPage["scrollRef"];
-  scrolled: SharedValue<number>;
-  /** How far the page is scrolled once the switch sticks. */
-  stuckAt: SharedValue<number>;
   onSelect: (key: RecipeTabKey) => void;
-}) {
+} & Omit<Parameters<typeof useStuckSwitch>[0], "sliding">) {
   const reduceMotion = useReducedMotion();
   const rtl = I18nManager.isRTL;
   const step = rtl ? -travel : travel;
@@ -98,26 +71,28 @@ export function useTabSwipe({
   const held = useSharedValue(false);
   // Where the finger would have been at `slide` 0.
   const start = useSharedValue(0);
-  const heights = useSharedValue<Partial<Record<RecipeTabKey, number>>>({});
   // The tab last drawn beside the selected one, so it is asked for once.
   const peeked = useSharedValue<RecipeTabKey | undefined>(undefined);
   const [neighbour, setNeighbour] = useState<RecipeTabKey | null>(null);
-  // Whether the tab keeps its `least` height.
-  const [reserved, setReserved] = useState(false);
   // The last tab this hook asked for, which tells its own switches from any other's.
   const askedRef = useRef(selected);
   const swiping = neighbour !== null;
+  const { past, scrollBack, reserve, reserved, setHeight } = useStuckSwitch({
+    selected,
+    sliding: swiping,
+    ...page,
+  });
 
   const peek = (key: RecipeTabKey) => {
     setNeighbour(key);
-    setReserved(true);
+    reserve();
   };
   const rest = () => setNeighbour(null);
   /** `left` is the tab that slides away, none when nothing slides. */
   const arrive = (key: RecipeTabKey, left: RecipeTabKey | null) => {
     askedRef.current = key;
     setNeighbour(left);
-    setReserved(true);
+    reserve();
     onSelect(key);
   };
 
@@ -125,10 +100,7 @@ export function useTabSwipe({
    * tab that leaves moves up as far, in the same frame. */
   const turnTo = (key: RecipeTabKey) => {
     "worklet";
-    const past = Math.max(0, scrolled.get() - stuckAt.get());
-
-    if (past > 0) scrollTo(scrollRef, 0, stuckAt.get(), false);
-    lift.set(-past);
+    lift.set(-scrollBack());
     at.set(key);
   };
   /** Switches without sliding. */
@@ -173,18 +145,6 @@ export function useTabSwipe({
       scheduleOnRN(setNeighbour, null);
     });
   }, [selected, at, anchor, slide, goal, held]);
-
-  // The reserve goes once the page can lose it without moving.
-  useAnimatedReaction(
-    () => {
-      const height = selected && heights.get()[selected];
-
-      return reserved && !swiping && !!height && scrolled.get() - stuckAt.get() <= height - least;
-    },
-    (free, was) => {
-      if (free && !was) scheduleOnRN(setReserved, false);
-    }
-  );
 
   /** Draws the content for a finger at `offset`, and the tab that uncovers beside it. */
   const follow = (offset: number) => {
@@ -238,7 +198,7 @@ export function useTabSwipe({
 
       start.set(from === 0 ? 0 : from + Math.sign(from) * SWIPE_SLOP - event.translationX);
       anchor.set(at.get());
-      lift.set(Math.max(0, scrolled.get() - stuckAt.get()));
+      lift.set(past());
       beside.set(true);
       peeked.set(undefined);
       follow(start.get() + event.translationX);
@@ -291,14 +251,9 @@ export function useTabSwipe({
     panWhen: (swipes: boolean) => (swipes && keys.length > 1 ? pan : sideways),
     /** The tab drawn beside the selected one while it slides. */
     neighbour,
-    least: reserved ? least : undefined,
+    least: reserved,
     places: { keys, at, anchor, slide, lift, step, beside },
-    setHeight: (key: RecipeTabKey, height: number) =>
-      heights.modify((all) => {
-        "worklet";
-
-        return { ...all, [key]: height };
-      }),
+    setHeight,
     select: (key: RecipeTabKey) => {
       if (key !== selected) scheduleOnUI(turnStill, key);
     },
