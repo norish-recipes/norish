@@ -3,13 +3,14 @@ import React, { useRef, useState } from "react";
 import { View } from "react-native";
 import Animated, { useAnimatedRef, useScrollOffset, useSharedValue } from "react-native-reanimated";
 import { EmptyCard } from "@/components/empty-card";
+import { FoldColumns } from "@/components/fold-columns";
 import { ScreenHeader } from "@/components/screen-header";
 import { useResolvedColorScheme } from "@/hooks/use-resolved-color-scheme";
 import { useBackHeaderItem } from "@/lib/back-header-item";
 import { useHomeIndicator } from "@/lib/home-indicator";
 import { useText } from "@/lib/i18n/use-text";
 import { tabListBottomInset } from "@/lib/tab-bar-placement";
-import { useSideBar, useWindowLayout } from "@/lib/window-layout";
+import { useWindowLayout } from "@/lib/window-layout";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Skeleton, useThemeColor } from "heroui-native";
@@ -40,42 +41,41 @@ import { useRecipeHeaderItems } from "../hooks/use-recipe-menu";
 import { dishTint } from "../utils/dish-tint";
 import { heroItems } from "../utils/hero-items";
 
-/** Unfolded, where both columns start. */
-const DUO_TOP = 20;
-
 export function RecipeSkeleton() {
-  const { sideBar, unfolded, columns, recipeHero } = useWindowLayout();
-  const title = <Skeleton className="h-[38px] w-64 rounded-lg" />;
+  const { barRoom, unfolded, pinnedPane, recipeHero } = useWindowLayout();
+  const title = <Skeleton className="h-[38px] w-64 self-center rounded-lg" />;
   const facts = <Skeleton className="h-[52px] w-full rounded-full" />;
   const tabs = <Skeleton className="h-11 w-full rounded-full" />;
   const card = <Skeleton className="h-60 w-full rounded-3xl" />;
 
   if (unfolded) {
-    const { left, right } = columns;
-
     return (
-      <View className="bg-background flex-1 flex-row pt-5" testID="recipe-skeleton">
-        <View
+      <View
+        className="bg-background flex-1"
+        style={{ paddingTop: pinnedPane.top }}
+        testID="recipe-skeleton"
+      >
+        <FoldColumns
+          at={-barRoom.left}
           className="gap-4"
-          style={{ marginLeft: left.left, width: left.width }}
-          testID="recipe-skeleton-left"
-        >
-          <Skeleton
-            className="w-full rounded-3xl"
-            style={{ height: recipeHero(0, heroPhoto(true)) }}
-          />
-          {card}
-        </View>
-        <View
-          className="items-center gap-4"
-          style={{ marginLeft: right.left - left.left - left.width, width: right.width }}
-          testID="recipe-skeleton-right"
-        >
-          {title}
-          {facts}
-          {tabs}
-          {card}
-        </View>
+          left={
+            <>
+              <Skeleton
+                className="w-full rounded-3xl"
+                style={{ height: recipeHero(0, heroPhoto(true)) }}
+              />
+              {card}
+            </>
+          }
+          right={
+            <>
+              {title}
+              {facts}
+              {tabs}
+              {card}
+            </>
+          }
+        />
       </View>
     );
   }
@@ -83,7 +83,10 @@ export function RecipeSkeleton() {
   return (
     <View className="bg-background flex-1" testID="recipe-skeleton">
       <Skeleton className="w-full rounded-none" style={{ height: HERO_HEIGHT - HERO_OVERLAP }} />
-      <View className="items-center gap-4 px-5 pt-4" style={{ marginRight: sideBar }}>
+      <View
+        className="gap-4 pt-4"
+        style={{ paddingLeft: 20 + barRoom.left, paddingRight: 20 + barRoom.right }}
+      >
         {title}
         {facts}
         {tabs}
@@ -111,7 +114,8 @@ export function RecipePage({
 }) {
   const recipe = useLoadedPageRecipe();
   const homeIndicator = useHomeIndicator();
-  const { sideBar, unfolded, columns, recipeHero } = useWindowLayout();
+  const { barRoom, unfolded, columns, foldGutter, pinnedPane, recipeHero } = useWindowLayout();
+  const { left, right } = columns;
   const scheme = useResolvedColorScheme();
   const [colorMode] = useDevicePreference("recipePageColor");
   const { canUse } = useRights().of(recipe);
@@ -128,9 +132,10 @@ export function RecipePage({
   const contentRef = useRef<ComponentRef<typeof View>>(null);
   const pinnedRow = useSharedValue<PaneRow>({ top: 0, height: 0 });
   const [titleBlockHeight, setTitleBlockHeight] = useState(0);
-  const [rightColumnHeight, setRightColumnHeight] = useState(0);
   const heroHeight = recipeHero(titleBlockHeight, heroPhoto(heroItems(recipe).length > 0));
   const bottomInset = tabListBottomInset(homeIndicator);
+  // Closed, the photo runs edge to edge and what is under it keeps clear of the side bar.
+  const closedSides = { paddingLeft: 20 + barRoom.left, paddingRight: 20 + barRoom.right };
   const pageColor = tint?.page ?? background;
   const onDoubleTap = showFavorites ? () => toggleFavorite(recipe.id) : undefined;
 
@@ -164,8 +169,8 @@ export function RecipePage({
         style={{ backgroundColor: pageColor }}
         testID="recipe-screen"
       >
-        {/* One tree whichever way the Duo folds, so the page's state outlives a fold. Unfolded,
-            the right column is laid over the flow of the left one, which is photo then Ingredients. */}
+        {/* One tree whichever way the Duo folds, so the page's state outlives a fold. Unfolded it is
+            a row as tall as its taller column, and Ingredients step back under the photo. */}
         <View ref={contentRef} collapsable={false}>
           <RecipeTabs
             apart={unfolded}
@@ -173,41 +178,30 @@ export function RecipePage({
               <View
                 style={
                   unfolded
-                    ? { paddingTop: DUO_TOP, minHeight: DUO_TOP + rightColumnHeight }
+                    ? {
+                        flexDirection: "row",
+                        paddingTop: pinnedPane.top,
+                        paddingLeft: barRoom.left + left.left,
+                      }
                     : { paddingBottom: bottomInset }
                 }
               >
-                <View
-                  style={
-                    unfolded
-                      ? { marginLeft: columns.left.left, width: columns.left.width }
-                      : undefined
-                  }
-                >
+                <View style={unfolded ? { width: left.width } : undefined}>
                   <RecipeHero
-                    framed={unfolded ? columns.left : undefined}
+                    framed={unfolded ? left : undefined}
                     height={heroHeight}
                     pageColor={pageColor}
                     recipe={recipe}
                     onDoubleTap={onDoubleTap}
                   />
                 </View>
-                {/* Closed, the photo runs edge to edge and what is under it keeps clear of the side bar. */}
                 <View
                   className="gap-4"
                   style={
                     unfolded
-                      ? {
-                          position: "absolute",
-                          top: DUO_TOP,
-                          left: columns.right.left,
-                          width: columns.right.width,
-                          paddingBottom: bottomInset,
-                        }
-                      : { marginTop: -HERO_OVERLAP, paddingLeft: 20, paddingRight: 20 + sideBar }
+                      ? { marginLeft: foldGutter, width: right.width, paddingBottom: bottomInset }
+                      : { marginTop: -HERO_OVERLAP, ...closedSides }
                   }
-                  testID="recipe-title-column"
-                  onLayout={({ nativeEvent: { layout } }) => setRightColumnHeight(layout.height)}
                 >
                   <View
                     className="gap-4"
@@ -218,21 +212,19 @@ export function RecipePage({
                   </View>
                   {tabs}
                 </View>
-                {/* Unfolded it fills what the columns leave under the photo, so the pane can ride
-                    to the page's end. */}
+                {/* Unfolded it fills the row under the photo, so the pane can ride to the page's end. */}
                 <View
-                  className={ingredientsShown ? "mt-4" : "hidden"}
+                  className={ingredientsShown ? "" : "hidden"}
                   style={
                     unfolded
                       ? {
-                          flexGrow: 1,
-                          marginLeft: columns.left.left,
-                          width: columns.left.width,
+                          marginTop: heroHeight + 16,
+                          marginLeft: -(left.width + foldGutter + right.width),
+                          width: left.width,
                           paddingBottom: bottomInset,
                         }
-                      : { paddingLeft: 20, paddingRight: 20 + sideBar }
+                      : { marginTop: 16, ...closedSides }
                   }
-                  testID="recipe-pinned-row"
                   onLayout={({ nativeEvent: { layout } }) =>
                     pinnedRow.set({ top: layout.y, height: layout.height })
                   }
@@ -258,7 +250,7 @@ export function RecipeScreen() {
   const text = useText();
   const back = useBackHeaderItem("recipe-back", () => router.back());
   const { recipe, state, retry } = useRecipeQuery(id);
-  const sideBar = useSideBar();
+  const { barSide, sideBar } = useWindowLayout();
   const page =
     state === "not-found" ? (
       <RecipeNotFound />
@@ -300,7 +292,7 @@ export function RecipeScreen() {
     <>
       <ScreenHeader action left={[back]} right={state === "ready" ? undefined : []} />
       {state === "not-found" || state === "offline" || state === "failed" ? (
-        <View className="bg-background flex-1" style={{ paddingRight: sideBar }}>
+        <View className="bg-background flex-1" style={barSide.padding(sideBar)}>
           {page}
         </View>
       ) : (
