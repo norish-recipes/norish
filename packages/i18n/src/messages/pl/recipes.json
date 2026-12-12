@@ -61,8 +61,6 @@
     "showLess": "Pokaż mniej",
     "steps": "Kroki",
     "stepIngredients": "{count, plural, one {# składnik} few {# składniki} many {# składników} other {# składnika}}",
-    "stepOf": "z {total}",
-    "stepOfTotal": "Krok {number} z {total}",
     "ratingSummary": "<b>{average}</b> · {count, plural, one {# ocena} few {# oceny} many {# ocen} other {# oceny}}",
     "notes": "Notatki",
     "addToGroceries": "Dodaj do zakupów",

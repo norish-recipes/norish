@@ -133,7 +133,7 @@ describe("Recipe Timer ids on mobile", () => {
 
   it("exposes each step number once to accessibility", () => {
     render(<StepsSection />);
-    const shown = screen.getAllByText("1").filter((node) => !node.closest("[aria-hidden=true]"));
+    const shown = screen.getAllByText("1.").filter((node) => !node.closest("[aria-hidden=true]"));
 
     expect(shown).toHaveLength(1);
   });

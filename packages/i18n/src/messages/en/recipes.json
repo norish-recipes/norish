@@ -61,8 +61,6 @@
     "showLess": "Show less",
     "steps": "Steps",
     "stepIngredients": "{count, plural, one {# ingredient} other {# ingredients}}",
-    "stepOf": "of {total}",
-    "stepOfTotal": "Step {number} of {total}",
     "ratingSummary": "<b>{average}</b> · {count, plural, one {# rating} other {# ratings}}",
     "notes": "Notes",
     "addToGroceries": "Add to groceries",

@@ -1,15 +1,18 @@
 import type { ViewerStep } from "@/lib/tab-routes";
-import type { ComponentRef } from "react";
-import type { LayoutRectangle } from "react-native";
+import type { ComponentRef, ReactNode } from "react";
+import type { LayoutRectangle, TextProps } from "react-native";
 import React, { useRef, useState } from "react";
 import { I18nManager, Pressable, Text, View } from "react-native";
 import { ServerImage } from "@/components/server-image";
 import { lightImpact } from "@/lib/haptics";
-import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
 import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
-import { useLoadedPageRecipe, usePageIngredients } from "@norish/shared-react/recipes";
+import {
+  hasRowHairline,
+  useLoadedPageRecipe,
+  usePageIngredients,
+} from "@norish/shared-react/recipes";
 import { toggled } from "@norish/shared/lib/toggled";
 
 import { usePageRoutes } from "../hooks/use-page-routes";
@@ -65,12 +68,17 @@ export function StepText({
   size,
   className,
   disableLinks = false,
+  lead,
+  textProps,
 }: {
   text: string;
   stepIndex: number;
   size: "page" | "cook";
   className: string;
   disableLinks?: boolean;
+  /** Written at the start of the sentence, as part of it. */
+  lead?: ReactNode;
+  textProps?: TextProps;
 }) {
   const { matches, marked } = useStepTimers(text);
   const [frames, setFrames] = useState<ReadonlyMap<number, LayoutRectangle>>(() => new Map());
@@ -93,7 +101,12 @@ export function StepText({
   return (
     <View ref={containerRef} onLayout={() => setLayouts((count) => count + 1)}>
       {/* Written in the layout's direction, as the web's page is, whatever the step's language. */}
-      <Text className={className} style={{ writingDirection: I18nManager.isRTL ? "rtl" : "ltr" }}>
+      <Text
+        {...textProps}
+        className={className}
+        style={{ writingDirection: I18nManager.isRTL ? "rtl" : "ltr" }}
+      >
+        {lead}
         <InlineMarkdown
           disableLinks={disableLinks}
           renderTimer={(index) => {
@@ -132,24 +145,25 @@ export function StepText({
   );
 }
 
-/** The line box is taller than the numeral, or its top is cut off. */
-const NUMERAL = "text-[40px] leading-[48px] font-semibold tracking-tight tabular-nums";
-
-/** One step: its number over "of N", which ticks it off, then its text, Step Ingredients line
- * and photos. */
+/** One step, its number leading the sentence, which ticks it off; then its Step Ingredients
+ * line and photos. */
 function StepLine({
   step,
   number,
-  total,
   done,
+  hairline,
+  first,
+  last,
   lines,
   systemUsed,
   onToggle,
 }: {
   step: Step;
   number: number;
-  total: number;
   done: boolean;
+  hairline: boolean;
+  first: boolean;
+  last: boolean;
   lines: Line[];
   systemUsed: string;
   onToggle: (number: number) => void;
@@ -161,98 +175,83 @@ function StepLine({
   };
 
   return (
-    // Not one button, so VoiceOver reaches the step's timer chips; the number is the toggle.
+    // Not one button, so VoiceOver reaches the step's timer chips; the sentence is the toggle.
     <Pressable
       accessible={false}
-      className="py-3.5"
+      className={`${hairline ? "border-separator border-t" : ""} ${first ? "pt-2" : "pt-3.5"} ${last ? "" : "pb-3.5"}`}
       testID={`recipe-step-${number}`}
       onPress={toggle}
     >
-      <View className="gap-2.5">
-        <Pressable
-          accessibilityLabel={intl.formatMessage(
-            { id: "recipes.detail.stepOfTotal" },
-            { number, total }
-          )}
-          accessibilityRole="button"
-          accessibilityState={{ selected: done }}
-          className="flex-row items-baseline gap-1.5 self-start"
-          testID={`recipe-step-${number}-toggle`}
-          onPress={toggle}
-        >
-          <Text
-            className={`${NUMERAL} ${done ? "text-muted" : "text-accent-text"}`}
-            maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
-          >
-            {number}
-          </Text>
-          <Text
-            className="text-muted text-base font-medium"
-            maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
-          >
-            {intl.formatMessage({ id: "recipes.detail.stepOf" }, { total })}
-          </Text>
-        </Pressable>
+      {/* The app's muted ink reads as text, so a done step fades, as a ticked line does. */}
+      <View className={`gap-2.5 ${done ? "opacity-50" : ""}`}>
         <StepText
           // 28 pt lines leave room between timer chips that wrap onto lines of their own.
           className={`text-base leading-7 ${done ? "text-muted line-through" : "text-foreground"}`}
           disableLinks={done}
+          lead={
+            <Text
+              className={`font-semibold tabular-nums ${done ? "text-muted" : "text-accent-text"}`}
+            >{`${number}. `}</Text>
+          }
           size="page"
           stepIndex={number - 1}
           text={step.step}
+          textProps={{
+            accessibilityRole: "button",
+            accessibilityState: { selected: done },
+            suppressHighlighting: true,
+            testID: `recipe-step-${number}-toggle`,
+            onPress: toggle,
+          }}
         />
         {step.stepIngredients?.length ? (
-          <View className={done ? "opacity-50" : ""}>
-            <StepIngredientsLine
-              lines={lines}
-              refs={step.stepIngredients}
-              systemUsed={systemUsed}
-            />
-          </View>
+          <StepIngredientsLine lines={lines} refs={step.stepIngredients} systemUsed={systemUsed} />
         ) : null}
         {step.images && step.images.length > 0 ? (
-          <View className={done ? "opacity-50" : ""}>
-            <StepPhotos
-              images={step.images}
-              label={intl.formatMessage({ id: "recipes.detail.stepPhoto" })}
-              step={{ order: step.order }}
-            />
-          </View>
+          <StepPhotos
+            images={step.images}
+            label={intl.formatMessage({ id: "recipes.detail.stepPhoto" })}
+            step={{ order: step.order }}
+          />
         ) : null}
       </View>
     </Pressable>
   );
 }
 
-/** The Steps card: numbered steps set apart by space, each ticking off. */
+/** The Steps card: numbered steps parted by hairlines, each ticking off. */
 export function StepsSection() {
   const intl = useIntl();
   const recipe = useLoadedPageRecipe();
   const lines = usePageIngredients();
   const [done, setDone] = useState<ReadonlySet<number>>(() => new Set());
   const rows = stepRows(recipe.steps ?? [], recipe.systemUsed ?? "metric");
-  const total = rows.filter((row) => row.kind === "step").length;
   const toggle = (number: number) => setDone(toggled(done, number));
 
   if (rows.length === 0) return null;
 
   return (
-    <SectionCard testID="recipe-steps" title={intl.formatMessage({ id: "recipes.detail.steps" })}>
+    <SectionCard name={intl.formatMessage({ id: "recipes.detail.steps" })} testID="recipe-steps">
       <View>
-        {rows.map((row) =>
+        {rows.map((row, position) =>
           row.kind === "heading" ? (
-            <Text key={row.key} className="text-muted pt-4 pb-1 text-sm font-semibold">
+            <Text
+              key={row.key}
+              className={`text-muted pb-1 text-sm font-semibold ${position === 0 ? "pt-2" : "pt-4"}`}
+            >
               {row.text}
             </Text>
           ) : (
             <StepLine
               key={row.key}
               done={done.has(row.number)}
+              first={position === 0}
+              hairline={hasRowHairline(rows, position, ({ kind }) => kind === "heading")}
+              last={position === rows.length - 1}
               lines={lines}
               number={row.number}
               step={row.step}
               systemUsed={recipe.systemUsed ?? "metric"}
-              total={total}
               onToggle={toggle}
             />
           )

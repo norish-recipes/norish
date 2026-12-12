@@ -61,8 +61,6 @@
     "showLess": "Visa mindre",
     "steps": "Steg",
     "stepIngredients": "{count, plural, one {# ingrediens} other {# ingredienser}}",
-    "stepOf": "av {total}",
-    "stepOfTotal": "Steg {number} av {total}",
     "ratingSummary": "<b>{average}</b> · {count, plural, one {# betyg} other {# betyg}}",
     "notes": "Anteckningar",
     "addToGroceries": "Lägg till i inköpslistan",

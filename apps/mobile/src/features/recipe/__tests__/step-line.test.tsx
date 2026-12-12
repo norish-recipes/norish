@@ -53,14 +53,7 @@ vi.mock("@/lib/haptics", () => ({ lightImpact: () => {} }));
 vi.mock("expo-router", () => ({ useRouter: () => ({}) }));
 vi.mock("heroui-native", () => ({ useThemeColor: (colors: string[]) => colors }));
 vi.mock("react-intl", () => ({
-  useIntl: () => ({
-    locale: "en",
-    formatMessage: ({ id }: { id: string }, values?: { number?: number; total?: number }) => {
-      if (values?.number) return `Step ${values.number} of ${values.total}`;
-
-      return values?.total ? `of ${values.total}` : id;
-    },
-  }),
+  useIntl: () => ({ locale: "en", formatMessage: ({ id }: { id: string }) => id }),
 }));
 vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/shared-react/recipes")>()),
@@ -91,18 +84,32 @@ describe("a step on the page", () => {
     RECIPE.steps[0]!.stepIngredients = refsTo(0, 1, 2, 3);
   });
 
-  it("greys and strikes a done step, keeping its numeral", () => {
+  it("leads each sentence with its number, and greys and strikes a done step", () => {
     render(<StepsSection />);
-    const toggle = screen.getByTestId("recipe-step-1-toggle");
+    const sentence = screen.getByTestId("recipe-step-1-toggle");
 
-    expect(toggle.textContent).toBe("1of 2");
-    expect(toggle.getAttribute("aria-label")).toBe("Step 1 of 2");
+    expect(sentence.textContent).toBe("1. Whisk.");
+    fireEvent.click(sentence);
+
+    expect(sentence.getAttribute("aria-selected")).toBe("true");
+    expect(sentence.textContent).toBe("1. Whisk.");
+    expect(sentence.className).toContain("line-through");
+    expect(screen.getByText("1.").className).toContain("text-muted");
+  });
+
+  it("opens the step's lines with their amounts and nothing to tick, keeping the line", () => {
+    measure.width = 400;
+    render(<StepsSection />);
+    const toggle = screen.getByTestId("step-ingredients-toggle");
+    const closed = toggle.textContent;
+
     fireEvent.click(toggle);
 
-    expect(toggle.getAttribute("aria-selected")).toBe("true");
-    expect(toggle.textContent).toBe("1of 2");
-    expect(toggle.firstElementChild?.className).toContain("text-muted");
-    expect(screen.getByText("Whisk.").parentElement?.className).toContain("line-through");
+    expect(toggle.textContent).toBe(closed);
+    expect(screen.getByTestId("step-ingredients").textContent).toContain("1 tbsp sesame");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    // The step itself is not ticked off by opening its lines.
+    expect(screen.getByTestId("recipe-step-1-toggle").getAttribute("aria-selected")).toBe("false");
   });
 
   it.each([

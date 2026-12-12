@@ -165,6 +165,7 @@ export function StepIngredientsLine({
   const [muted] = useThemeColor(["muted"] as const);
   const [open, setOpen] = useState(false);
   const fold = useSharedValue(0);
+  const turn = useAnimatedStyle(() => ({ transform: [{ rotate: `${fold.get() * 180}deg` }] }));
   const items = stepIngredientItems(refs, lines, systemUsed).map((item) => ({
     ...item,
     foodId: item.named ? (item.line.ingredientId ?? null) : null,
@@ -194,7 +195,7 @@ export function StepIngredientsLine({
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
           // Held back, in its place, until the names are fitted.
-          className={`min-h-8 flex-row items-center gap-2 self-start ${open || measured ? "" : "opacity-0"}`}
+          className={`min-h-8 flex-row items-center gap-2 self-stretch ${open || measured ? "" : "opacity-0"}`}
           hitSlop={4}
           testID="step-ingredients-toggle"
           onPress={() => {
@@ -202,27 +203,34 @@ export function StepIngredientsLine({
             fold.set(timedTo(open ? 0 : 1, 200));
           }}
         >
-          <IngredientIconStack items={shown.filter((item) => item.named)} size={iconSize} />
-          <Text
-            className={`text-muted min-w-0 shrink ${text}`}
-            numberOfLines={1}
-            testID="step-ingredients-names"
-          >
-            {shown.length > 0 ? names.slice(0, shown.length).join(", ") : label}
-          </Text>
-          {more > 0 ? (
-            <Text className={`text-foreground font-semibold ${text}`}>{`+${more}`}</Text>
-          ) : null}
-          <Ionicons color={muted} name={open ? "chevron-up" : "chevron-down"} size={16} />
+          <View className="min-w-0 flex-1 flex-row items-center gap-2">
+            <IngredientIconStack items={shown.filter((item) => item.named)} size={iconSize} />
+            <Text
+              className={`text-muted min-w-0 shrink ${text}`}
+              numberOfLines={1}
+              testID="step-ingredients-names"
+            >
+              {shown.length > 0 ? names.slice(0, shown.length).join(", ") : label}
+            </Text>
+            {more > 0 ? (
+              <Text className={`text-foreground font-semibold ${text}`}>{`+${more}`}</Text>
+            ) : null}
+          </View>
+          <Animated.View style={turn}>
+            <Ionicons color={muted} name="chevron-down" size={CHEVRON} />
+          </Animated.View>
         </Pressable>
         <Fold open={open} progress={fold}>
-          <View className="pt-1">
-            {items.map((item) => {
+          <View className="border-separator border-t">
+            {items.map((item, index) => {
               const amount = item.amount != null ? formatAmount(item.amount, mode, item.unit) : "";
               const unit = item.unit ? formatUnitOnly(item.unit, item.amount) : "";
 
               return (
-                <View key={item.ingredientOrder} className="flex-row items-center gap-2.5 py-1">
+                <View
+                  key={item.ingredientOrder}
+                  className={`flex-row items-center gap-2.5 py-2 ${index > 0 ? "border-separator border-t" : ""}`}
+                >
                   {item.named ? (
                     <IngredientIcon
                       icon={item.icon}
@@ -233,7 +241,9 @@ export function StepIngredientsLine({
                   <Text
                     className={`text-foreground min-w-0 shrink ${large ? "text-lg" : "text-base"}`}
                   >
-                    {amount ? <Text className="font-bold">{`${amount} `}</Text> : null}
+                    {amount ? (
+                      <Text className="text-accent-text font-bold">{`${amount} `}</Text>
+                    ) : null}
                     {unit ? <Text className="text-accent-text font-bold">{`${unit} `}</Text> : null}
                     {plainText(item.name)}
                   </Text>
