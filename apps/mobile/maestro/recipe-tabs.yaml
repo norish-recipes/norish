@@ -5,7 +5,7 @@ appId: dev.norish.app
 - runFlow:
     file: subflows/start.yaml
     env:
-      RECIPES: '[{"name": "Tabbed Soup", "key": "soup", "ingredients": ["200 g flour"], "steps": ["Chop the onions.", "Serve warm."], "notes": "Freezes well.", "tags": ["quick"], "categories": ["Dinner"]}]'
+      RECIPES: '[{"name": "Tabbed Soup", "key": "soup", "ingredients": ["200 g flour"], "steps": ["Chop the onions.", "Serve warm."], "uses": [[0], []], "notes": "Freezes well.", "tags": ["quick"], "categories": ["Dinner"]}]'
 - extendedWaitUntil:
     visible:
       id: recipe-card-${output.soup}
@@ -16,8 +16,14 @@ appId: dev.norish.app
     visible:
       id: recipe-tabs
     timeout: 20000
+# No card title: the servings stepper and the options button lead the lines.
+- assertVisible:
+    id: recipe-servings-value
+- assertVisible:
+    id: recipe-ingredient-options
 - assertVisible:
     id: recipe-ingredient-0
+- assertVisible: Add to groceries
 - assertNotVisible:
     id: recipe-step-1
 - assertNotVisible:
@@ -34,6 +40,10 @@ appId: dev.norish.app
 - assertVisible:
     id: recipe-step-1-toggle
     selected: true
+# The step's ingredient line folds its lines open, with their amounts.
+- tapOn:
+    id: step-ingredients-toggle
+- assertVisible: 200 grams flour
 - tapOn:
     id: recipe-tab-info
 - scrollUntilVisible:
@@ -69,7 +79,7 @@ appId: dev.norish.app
     element:
       id: recipe-credits
 - assertVisible: .*Added by.*
-# The done step is still done after the switch.
+# The done step is still done, and its lines still open, after the switch.
 - scrollUntilVisible:
     element:
       id: recipe-tab-steps
@@ -79,3 +89,4 @@ appId: dev.norish.app
 - assertVisible:
     id: recipe-step-1-toggle
     selected: true
+- assertVisible: 200 grams flour

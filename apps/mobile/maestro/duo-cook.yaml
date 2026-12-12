@@ -32,6 +32,11 @@ appId: dev.norish.app
       - assertVisible:
           id: step-ingredients
       - tapOn:
+          id: step-ingredients-toggle
+      - assertVisible: 2 onions
+      - tapOn:
+          id: step-ingredients-toggle
+      - tapOn:
           id: cook-view-toggle
       - extendedWaitUntil:
           visible:

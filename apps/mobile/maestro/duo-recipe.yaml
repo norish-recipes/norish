@@ -1,4 +1,4 @@
-# The recipe page on the iPhone Duo: closed, Info clears the glass Cook and the steps scroll;
+# The recipe page on the iPhone Duo: closed, Info and the last step clear the glass Cook;
 # unfolded (only where Maestro's taps land), the steps scroll with the ingredients in view.
 appId: dev.norish.app
 ---
@@ -30,19 +30,31 @@ appId: dev.norish.app
           id: cook-mode
       - tapOn:
           id: recipe-tab-steps
-      - scrollUntilVisible:
-          element:
-            id: recipe-step-5-toggle
+      # The page ends clear of the glass Cook: the last step takes the tap.
+      - scroll
+      - scroll
+      - tapOn:
+          id: recipe-step-6-toggle
       - assertVisible:
-          id: recipe-step-5-toggle
+          id: recipe-step-6-toggle
+          selected: true
+      - assertNotVisible:
+          id: cook-mode
 - runFlow:
     when:
       visible:
         id: recipe-pinned-pane
     commands:
-      - scrollUntilVisible:
-          element:
-            id: recipe-step-5-toggle
+      # The right column scrolls to its end with the ingredients still in view.
+      - scroll
+      - scroll
+      - tapOn:
+          id: recipe-step-6-toggle
+      - assertVisible:
+          id: recipe-step-6-toggle
+          selected: true
+      - assertNotVisible:
+          id: cook-mode
       - assertVisible:
           id: recipe-ingredient-0
       - scrollUntilVisible:
