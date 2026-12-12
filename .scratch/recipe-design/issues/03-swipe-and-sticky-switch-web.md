@@ -20,3 +20,18 @@
 - A flick or 35% of the width switches. Starts within 24px of the screen's edge are the browser's. The switch sticks 0.5rem below the safe area, 6rem on desktop, 1rem on a shared desktop link.
 - The scrolling ingredient rows repeat `touch-action`, as a scroll container cuts it off. Pointer capture past 10px keeps a drag from pressing buttons.
 - The E2E spec passes (51/51, three repeats), including the automated part of the last box. Open: the mobile Safari check by hand, with the safe-area cover, which Chromium draws at 0px.
+
+### Review
+
+1. Fast flick presses and throws: fixed in f612cbbc8. A drag of 10 to 15px also ticked its row, since Chromium still calls that a tap; fixed there too.
+2. Tab changed from outside mid-drag: fixed in f612cbbc8.
+3. Second finger: not a bug, motion's `addPointerEvent` drops non-primary touches. The rewrite in f612cbbc8 follows one pointer id itself; tests for a second finger and a pinch in 34c905e12.
+4. Blank tail on a shorter tab: fixed in 9eb9c2b77. It reserves one viewport less the switch's place, until the page can lose it without moving.
+5. Page loaded scrolled: not a bug, motion's `scrollInfo` ends its setup with `frame.read(listener, false, true)`, which reports the position on mount. The new test passed on the old code too (34c905e12).
+6. Skeleton switch: held, it stuck at 1rem where the app's page sticks at 6rem. Fixed in 5088f747e: the skeleton now sticks as its page does, ingredients included.
+7. Settle decision untested: pure `swipedTo` in f612cbbc8, unit tests in e7060978f.
+8. Missing E2E cases: added in 34c905e12.
+9. Assertions on slots and transforms: fixed in 4f932c4e4.
+10. Sleeps: the remaining ones only pace synthetic touches, now named constants, in 4f932c4e4.
+11. Magic numbers: named in f612cbbc8 and 4f932c4e4.
+12. Duplicated E2E helpers: one each in 4f932c4e4.
