@@ -43,3 +43,14 @@
 - Folding shut in the middle of a swipe is covered by unit tests only, as no simulator tool can swipe and fold at once unfolded. Unfolding mid-swipe was checked by hand.
 - Decided, not changed: the settle rule stays shared with the web, and the two open boxes wait for a real phone.
 - Not from this ticket: in forced right to left, unfolding a running app blows iOS's Search button up over the page. The build before these fixes does it too.
+
+### Review, second round
+
+1. The height kept for a short tab: `5d5499f40`. It is taken only while the switch sticks, and goes once the page is no longer scrolled past the tab's end or is at its top. A drag no longer takes it, so unfolded a longer tab was cut off while it slid in beside a short one: `2d1bd7a94`.
+2. It held: a tap on a tab further away during a swipe blanked the tabs until the next render. The tab being left now stays in its place until then: `22ac8cfbd`.
+3. It held: a sliver of the leaving tab showed at the top under the side bar. The strip still starts at the photo's end, as a higher start would cut into the photo at rest. The switch's own ground now reaches under the side bar: `9496ac742`.
+4. One `past` for how far the page is past the switch: `6d8075181`.
+5. The page margin comes from `useWindowLayout()`: `daee0293d`.
+6. The Duo flow's header is two lines: `e461a0906`.
+
+- **Open:** with the page partly scrolled and the switch not stuck yet, a switch to a tab too short to fill the page moves it down (about 60 pt unfolded), as no height is kept there.
