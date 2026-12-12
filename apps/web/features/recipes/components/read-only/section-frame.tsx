@@ -97,7 +97,11 @@ export function IngredientsCard({
           <h2 className="sr-only">{t("ingredients")}</h2>
           {controls}
         </div>
-        <div className="min-h-0 overflow-y-auto" data-slot="ingredients-rows">
+        {/* A scroll container cuts off the swipe area's touch-action, so it says it again. */}
+        <div
+          className="min-h-0 touch-pan-y touch-pinch-zoom overflow-y-auto"
+          data-slot="ingredients-rows"
+        >
           {children}
         </div>
         {footer}

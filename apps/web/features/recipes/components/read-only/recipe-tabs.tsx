@@ -1,13 +1,16 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Fragment, useLayoutEffect, useRef } from "react";
 import { Tabs } from "@heroui/react";
-import { useMotionValueEvent, useScroll } from "motion/react";
+import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import { useTranslations } from "next-intl";
 
 import type { RecipeTab, RecipeTabKey, RecipeTabSection } from "@norish/shared-react/recipes";
 import { usePickedTab } from "@norish/shared-react/recipes";
+
+import type { PeekedPanel } from "./use-tab-swipe";
+import { useTabSwipe } from "./use-tab-swipe";
 
 type RenderSection = (section: RecipeTabSection) => ReactNode;
 
@@ -19,8 +22,8 @@ const SWITCH_TOP = {
   shared: "[--switch-top:1rem]",
 };
 
-/** The recipe's tabs. One tab draws no switch; panels stay mounted, so a ticked row or a done step
- * outlives a switch. */
+/** The recipe's tabs, which a touch swipe also switches. One tab draws no switch; panels stay
+ * mounted, so a ticked row or a done step outlives a switch. */
 export function RecipeTabs({
   tabs,
   renderSection,
@@ -51,26 +54,34 @@ export function RecipeTabs({
 
   useMotionValueEvent(scrollY, "change", markStuck);
 
-  const arrival = useRef<(() => void) | null>(null);
+  const arrivalRef = useRef<(() => void) | null>(null);
 
   useLayoutEffect(() => {
-    arrival.current?.();
-    arrival.current = null;
+    arrivalRef.current?.();
+    arrivalRef.current = null;
   }, [selected]);
 
   // Switching while stuck starts the new tab right under the switch, however short it is.
-  const select = (key: RecipeTabKey) => {
+  const select = (key: RecipeTabKey, onArrive?: () => void) => {
     const root = rootRef.current!;
     const past = tabs.length < 2 ? 0 : scrolledPast();
 
     root.style.minHeight = past > 0 ? `${root.offsetHeight - past}px` : "";
     const top = window.scrollY - past;
 
-    arrival.current = () => {
+    arrivalRef.current = () => {
       if (past > 0) window.scrollTo({ top, behavior: "instant" });
+      onArrive?.();
     };
     setPicked(key);
   };
+  const { x, peek, handlers } = useTabSwipe({
+    keys: tabs.map((tab) => tab.key),
+    selected,
+    select,
+    scrolledPast,
+  });
+
   if (!selected) return null;
 
   return (
@@ -96,21 +107,38 @@ export function RecipeTabs({
           </Tabs.List>
         </Tabs.ListContainer>
       </div>
-      {tabs.map(({ key, sections }) => (
-        <Tabs.Panel
-          key={key}
-          shouldForceMount
-          className="flex flex-col gap-4 p-0 data-[inert]:hidden"
-          id={key}
-        >
-          {sections.map((section) => (
-            <Fragment key={section.name}>{renderSection(section)}</Fragment>
+      <motion.div
+        className="-mx-4 touch-pan-y touch-pinch-zoom overflow-x-clip px-4"
+        data-slot="tab-panels"
+        {...handlers}
+      >
+        <motion.div className="relative" style={{ x }}>
+          {tabs.map(({ key, sections }) => (
+            <Tabs.Panel
+              key={key}
+              shouldForceMount
+              className="flex flex-col gap-4 p-0 data-[inert]:hidden"
+              id={key}
+              style={peek?.key === key ? peekStyle(peek) : undefined}
+            >
+              {sections.map((section) => (
+                <Fragment key={section.name}>{renderSection(section)}</Fragment>
+              ))}
+            </Tabs.Panel>
           ))}
-        </Tabs.Panel>
-      ))}
+        </motion.div>
+      </motion.div>
     </Tabs>
   );
 }
+
+const peekStyle = ({ top, offset }: PeekedPanel): CSSProperties => ({
+  display: "flex",
+  position: "absolute",
+  insetInline: 0,
+  top,
+  transform: `translateX(${offset}px)`,
+});
 
 /** Where the desktop ingredients stick: under the app's navbar, at a shared page's top, or not. */
 const STICKY = {

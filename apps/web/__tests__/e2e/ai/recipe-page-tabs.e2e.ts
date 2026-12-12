@@ -74,6 +74,7 @@ const linked = {
 let stack: AIE2EStack;
 let recipeId: string;
 let stepless: string;
+let linkedId: string;
 
 async function seed(name: string, steps: number): Promise<string> {
   const id = await callTrpc<string>(
@@ -102,6 +103,13 @@ test.beforeAll(async ({ aiStack }) => {
   stack = aiStack;
   recipeId = await seed("Tabbed Stew", 12);
   stepless = await seed("Stepless Stew", 0);
+  linkedId = await callTrpc<string>(stack.baseURL, stack.ownerCookies, "recipes.create", linked);
+  await waitForRecipe(
+    stack.baseURL,
+    stack.ownerCookies,
+    linkedId,
+    (stored) => stored.recipeIngredients.length === LINKED.length
+  );
 });
 
 test("a phone switches tabs, and keeps the switch in view", async ({ page }) => {
@@ -298,16 +306,8 @@ test("a tapped step is struck through and greyed until it is tapped again", asyn
 });
 
 test("a step's line names what fits whole, and follows a resize", async ({ page }) => {
-  const id = await callTrpc<string>(stack.baseURL, stack.ownerCookies, "recipes.create", linked);
-
-  await waitForRecipe(
-    stack.baseURL,
-    stack.ownerCookies,
-    id,
-    (stored) => stored.recipeIngredients.length === LINKED.length
-  );
   await page.setViewportSize(PHONE);
-  await page.goto(`/recipes/${id}`);
+  await page.goto(`/recipes/${linkedId}`);
   await tab(page, "Steps").click();
 
   const line = page.locator('[data-slot="step-ingredients"]').filter({ visible: true });
@@ -333,4 +333,246 @@ test("a step's line names what fits whole, and follows a resize", async ({ page 
   await page.setViewportSize({ width: 740, height: 844 });
   await expect.poll(hidden).toBeLessThan(onPhone);
   expect(await truncated()).toBe(false);
+});
+
+type Point = { x: number; y: number };
+
+/** A finger from `from` to `to` through the browser's own gesture handling. `slow` lets go at rest,
+ * and `midway` looks while the finger is still down. */
+async function swipe(
+  page: Page,
+  from: Point,
+  to: Point,
+  { slow = false, midway }: { slow?: boolean; midway?: () => Promise<void> } = {}
+) {
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", point?: Point) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: point ? [point] : [] });
+
+  await touch("touchStart", from);
+  for (let step = 1; step <= 10; step++) {
+    await touch("touchMove", {
+      x: from.x + ((to.x - from.x) * step) / 10,
+      y: from.y + ((to.y - from.y) * step) / 10,
+    });
+    await page.waitForTimeout(slow ? 40 : 10);
+  }
+  await midway?.();
+  if (slow) {
+    await page.waitForTimeout(150);
+    await touch("touchMove", to);
+  }
+  await touch("touchEnd");
+  await cdp.detach();
+}
+
+// By slot: the neighbour beside the selected panel is inert, so no role finds it.
+const panel = (page: Page) => page.locator('[data-slot="tabs-panel"]').filter({ visible: true });
+const selected = (page: Page, name: string) =>
+  expect(tab(page, name)).toHaveAttribute("aria-selected", "true");
+/** The panels have come to rest: one of them, where it belongs. */
+async function settled(page: Page) {
+  await expect(panel(page)).toHaveCount(1);
+  await expect
+    .poll(() => panel(page).evaluate((node) => getComputedStyle(node.parentElement!).transform))
+    .toBe("none");
+}
+const sideways = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+// Two ends of a swipe: from the right side to the left one is the next tab.
+const RIGHT_SIDE = { x: 320, y: 600 };
+const LEFT_SIDE = { x: 60, y: 600 };
+
+test.describe("by touch", () => {
+  test.use({ viewport: PHONE, hasTouch: true });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto(`/recipes/${recipeId}`);
+    await selected(page, "Ingredients");
+    await expect(cardOf(page, "ingredients-card")).toBeVisible();
+  });
+
+  test("a swipe goes to the neighbouring tab, and a short slow drag springs back", async ({
+    page,
+  }) => {
+    await swipe(page, RIGHT_SIDE, LEFT_SIDE, {
+      midway: async () => {
+        // The neighbour is beside it, and nothing makes the page scroll sideways.
+        await expect(panel(page)).toHaveCount(2);
+        expect(await sideways(page)).toBeLessThanOrEqual(0);
+      },
+    });
+    await selected(page, "Steps");
+    await settled(page);
+    await swipe(page, LEFT_SIDE, RIGHT_SIDE);
+    await selected(page, "Ingredients");
+    await settled(page);
+
+    await swipe(page, RIGHT_SIDE, { x: 250, y: 600 }, { slow: true });
+    await settled(page);
+    await selected(page, "Ingredients");
+    // Nothing before the first tab.
+    await swipe(page, LEFT_SIDE, RIGHT_SIDE);
+    await settled(page);
+    await selected(page, "Ingredients");
+  });
+
+  test("right to left mirrors the swipe", async ({ page }) => {
+    await page.evaluate(() => (document.documentElement.dir = "rtl"));
+    await swipe(page, LEFT_SIDE, RIGHT_SIDE);
+    await selected(page, "Steps");
+    await settled(page);
+    await swipe(page, RIGHT_SIDE, LEFT_SIDE);
+    await selected(page, "Ingredients");
+  });
+
+  test("with reduced motion a swipe switches without sliding", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await swipe(page, RIGHT_SIDE, LEFT_SIDE, {
+      midway: () => expect(panel(page)).toHaveCount(1),
+    });
+    await selected(page, "Steps");
+  });
+
+  test("a vertical scroll never switches", async ({ page }) => {
+    await swipe(page, { x: 250, y: 700 }, { x: 170, y: 300 });
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+    await settled(page);
+    await selected(page, "Ingredients");
+  });
+
+  test("a drag that starts on an ingredient row doesn't tick it", async ({ page }) => {
+    // Nor does it press a button it started on.
+    const card = cardOf(page, "ingredients-card");
+    // The units' plural forms arrive after the first draw.
+    await expect(card).toContainText("grams");
+    const amounts = (await card.textContent())!;
+    const more = page.getByRole("button", { name: "More servings" }).filter({ visible: true });
+    const button = (await more.boundingBox())!;
+    const onButton = { x: button.x + 2, y: button.y + button.height / 2 };
+
+    await swipe(page, onButton, { x: onButton.x + 25, y: onButton.y }, { slow: true });
+    await settled(page);
+    await expect(card).toHaveText(amounts);
+
+    const row = page.getByText("Spice 3", { exact: true }).filter({ visible: true });
+    await row.scrollIntoViewIfNeeded();
+    const box = (await row.boundingBox())!;
+    const from = { x: box.x + 10, y: box.y + box.height / 2 };
+    const checkbox = page
+      .getByRole("checkbox", { name: "Spice 3", exact: true })
+      .filter({ visible: true });
+
+    // A drag that stays on the row, then one that switches.
+    await swipe(page, from, { x: from.x + 40, y: from.y }, { slow: true });
+    await settled(page);
+    await expect(checkbox).not.toBeChecked();
+    await swipe(page, { x: 300, y: from.y }, { x: 80, y: from.y });
+    await selected(page, "Steps");
+    await settled(page);
+    await swipe(page, LEFT_SIDE, RIGHT_SIDE);
+    await selected(page, "Ingredients");
+    await expect(checkbox).not.toBeChecked();
+  });
+
+  test("a swipe that starts on a step's ingredient line switches without opening it", async ({
+    page,
+  }) => {
+    await page.goto(`/recipes/${linkedId}`);
+    await tab(page, "Steps").click();
+
+    const names = page.locator('[data-slot="step-ingredient-names"]').filter({ visible: true });
+    const box = (await names.boundingBox())!;
+    const y = box.y + box.height / 2;
+
+    await swipe(page, { x: box.x + 10, y }, { x: box.x + 220, y });
+    await selected(page, "Ingredients");
+    await settled(page);
+    await tab(page, "Steps").click();
+    const line = page.locator('[data-slot="step-ingredients"]').filter({ visible: true });
+
+    await expect(line.getByRole("listitem")).toHaveCount(0);
+  });
+
+  test("switching while the switch is stuck starts the new tab right under it", async ({
+    page,
+  }) => {
+    const list = page.getByRole("tablist");
+    const gap = async () => {
+      const [above, below] = [(await list.boundingBox())!, (await panel(page).boundingBox())!];
+
+      return Math.round(below.y - (above.y + above.height));
+    };
+    const atRest = await gap();
+    const stuckTop = async () => (await list.boundingBox())!.y;
+    const toBottom = () => page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
+    for (const name of ["Steps", "Info"]) {
+      await toBottom();
+      await expect.poll(stuckTop).toBeLessThan(60);
+      // Info is far shorter than the steps.
+      await swipe(page, RIGHT_SIDE, LEFT_SIDE);
+      await selected(page, name);
+      await settled(page);
+      expect(await stuckTop()).toBeGreaterThanOrEqual(0);
+      expect(await stuckTop()).toBeLessThan(60);
+      expect(await gap()).toBe(atRest);
+    }
+
+    await tab(page, "Steps").click();
+    await toBottom();
+    await tab(page, "Ingredients").click();
+    await expect.poll(stuckTop).toBeLessThan(60);
+    expect(await gap()).toBe(atRest);
+  });
+});
+
+test("a mouse drag doesn't swipe, and still selects text", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto(`/recipes/${recipeId}`);
+  await tab(page, "Info").click();
+
+  const text = page.getByText("Better the next day.").filter({ visible: true });
+  const box = (await text.boundingBox())!;
+
+  await page.mouse.move(box.x + 120, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 2, box.y + box.height / 2, { steps: 10 });
+  await page.mouse.up();
+
+  await selected(page, "Info");
+  expect(await page.evaluate(() => String(window.getSelection()))).not.toBe("");
+});
+
+test("a shared link and a touch tablet's right column swipe too", async ({ browser }) => {
+  const { url } = await callTrpc<{ url: string }>(
+    stack.baseURL,
+    stack.ownerCookies,
+    "shareLinks.create",
+    { target: { kind: "recipe", id: recipeId } }
+  );
+  const context = await browser.newContext({
+    baseURL: stack.baseURL,
+    viewport: PHONE,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+
+  try {
+    await page.goto(url);
+    await expect(cardOf(page, "ingredients-card")).toBeVisible();
+    await swipe(page, RIGHT_SIDE, LEFT_SIDE);
+    await selected(page, "Steps");
+
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto(url);
+    await expect(cardOf(page, "steps-card")).toBeVisible();
+    const box = (await panel(page).boundingBox())!;
+    const y = box.y + 40;
+
+    await swipe(page, { x: box.x + box.width - 30, y }, { x: box.x + 30, y });
+    await selected(page, "Info");
+  } finally {
+    await context.close();
+  }
 });
