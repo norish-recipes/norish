@@ -98,6 +98,7 @@ function CookbooksRow() {
             </View>
           </View>
           <PillButton
+            centred={!stacked}
             label={intl.formatMessage({ id: "recipes.cookbooks.manage" })}
             testID="recipe-manage-cookbooks"
             onPress={() =>
