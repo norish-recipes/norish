@@ -14,7 +14,7 @@ const press = ({ children, testID, onPress }: Props) => (
   </button>
 );
 
-const held = vi.hoisted(() => ({ readOnly: false, add: vi.fn() }));
+const held = vi.hoisted(() => ({ readOnly: false, add: vi.fn(), push: vi.fn() }));
 const lines = ["# Marinade", "lime juice"].map((ingredientName, order) => ({
   order,
   systemUsed: "metric",
@@ -52,7 +52,7 @@ vi.mock("@/hooks/use-card-actions", () => ({
 vi.mock("@/lib/haptics", () => ({ lightImpact: () => {} }));
 vi.mock("@/lib/motion/fade-to", () => ({ useFadeTo: () => ({}) }));
 vi.mock("@/lib/text-scale", () => ({ DISPLAY_TEXT_SCALE: 1, PILL_TEXT_SCALE: 1 }));
-vi.mock("expo-router", () => ({ useRouter: () => ({}) }));
+vi.mock("expo-router", () => ({ useRouter: () => ({ push: held.push }) }));
 vi.mock("heroui-native", () => ({ Button: Object.assign(press, { Label: host }) }));
 vi.mock("react-intl", () => ({
   useIntl: () => ({ locale: "en", formatMessage: ({ id }: { id: string }) => id }),
@@ -74,7 +74,7 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
   useSystemConversion: () => ({ isAvailable: false }),
   useUnitFormatter: () => ({ formatUnitOnly: String }),
 }));
-vi.mock("../hooks/use-page-routes", () => ({ usePageRoutes: () => ({}) }));
+vi.mock("../hooks/use-page-routes", () => ({ usePageRoutes: () => ({ servings: "/servings" }) }));
 vi.mock("../components/inline-markdown", () => ({
   InlineMarkdown: ({ text }: { text: string }) => <span>{text}</span>,
 }));
@@ -101,6 +101,14 @@ describe("the Ingredients card", () => {
 
     expect(stepper.compareDocumentPosition(options)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.getByTestId("recipe-servings-value").textContent).toBe("4");
+  });
+
+  it("opens the Servings sheet from the number", () => {
+    render(<IngredientsSection />);
+
+    fireEvent.click(screen.getByTestId("recipe-servings-value"));
+
+    expect(held.push).toHaveBeenCalledWith("/servings");
   });
 
   it("adds to groceries from the end of the card, unless the reader may only read", () => {
