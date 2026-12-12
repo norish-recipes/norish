@@ -27,7 +27,6 @@ vi.mock("react-native-reanimated", async () => {
     ...mock,
     scrollTo: held.scrollTo,
     useReducedMotion: () => held.reduceMotion,
-    useSharedValue: <T>(value: T) => useState(() => mock.useSharedValue(value))[0],
   };
 });
 vi.mock("react-native-gesture-handler", () => import("../../../../__tests__/mocks/tab-pan"));

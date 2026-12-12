@@ -60,8 +60,6 @@ vi.mock("react-native-reanimated", async () => {
       Text: () => null,
     },
     useAnimatedStyle: <T,>(style: () => T) => style(),
-    // One box per component, as Reanimated keeps it across renders.
-    useSharedValue: <T,>(value: T) => React.useState(() => mock.useSharedValue(value))[0],
     // As Reanimated does: the reaction runs when what it watches changes, with the value before.
     useAnimatedReaction: <T,>(prepare: () => T, react: (now: T, was: T | null) => void) => {
       const was = React.useRef<T | null>(null);

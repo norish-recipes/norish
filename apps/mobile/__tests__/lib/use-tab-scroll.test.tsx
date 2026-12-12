@@ -9,15 +9,13 @@ vi.mock("react-native", () => ({
   useWindowDimensions: () => ({ width: 402, height: 874 }),
 }));
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => insets }));
-// The scroll handler runs as plain JS; shared values live across renders.
+// The scroll handler runs as plain JS.
 vi.mock("react-native-reanimated", async () => {
   const reanimated = await import("../mocks/reanimated");
-  const { useState } = await import("react");
 
   return {
     ...reanimated,
     useAnimatedScrollHandler: (handler: unknown) => handler,
-    useSharedValue: <T,>(value: T) => useState(() => reanimated.useSharedValue(value))[0],
     // Read on demand, as the UI thread recomputes it when an input changes.
     useDerivedValue: <T,>(compute: () => T) => ({
       get: compute,

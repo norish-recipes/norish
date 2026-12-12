@@ -1,7 +1,7 @@
 // The react-native-reanimated surface the app's component tests render through: `vi.mock` it
 // with `() => import(".../__tests__/mocks/reanimated")`. Animations are inert; interpolate is real.
 import type { ReactNode } from "react";
-import React from "react";
+import React, { useState } from "react";
 
 const host = ({
   testID,
@@ -42,7 +42,7 @@ export const LinearTransition = animation;
 export const ZoomIn = animation;
 export const ZoomOut = animation;
 export const useReducedMotion = () => false;
-export const useSharedValue = sharedValue;
+export const useSharedValue = <T,>(value: T) => useState(() => sharedValue(value))[0];
 export const useDerivedValue = <T,>(compute: () => T) => sharedValue(compute());
 export const useAnimatedStyle = () => ({});
 export const useAnimatedReaction = () => {};

@@ -36,14 +36,7 @@ vi.mock("react-native", () => ({
     );
   },
 }));
-vi.mock("react-native-reanimated", async () => {
-  const mock = await import("../../../../__tests__/mocks/reanimated");
-
-  return {
-    ...mock,
-    useSharedValue: <T,>(value: T) => useState(() => mock.useSharedValue(value))[0],
-  };
-});
+vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
 vi.mock("react-native-gesture-handler", async () => ({
   ...(await import("../../../../__tests__/mocks/tab-pan")),
   GestureDetector: ({ gesture, children }: { gesture: Pan; children: ReactNode }) => (
