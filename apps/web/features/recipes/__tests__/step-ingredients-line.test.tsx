@@ -97,5 +97,13 @@ describe("opening a step's line", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(toggle.textContent).toBe(closed);
     expect(screen.getAllByRole("listitem")).toHaveLength(LINES.length);
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("shows no lines while it is closed", () => {
+    render(line);
+
+    expect(screen.getByRole("button")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("list")).toBeNull();
   });
 });

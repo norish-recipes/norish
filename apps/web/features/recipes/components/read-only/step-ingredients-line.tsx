@@ -182,7 +182,7 @@ function CollapsedLine({ items }: { items: StepItem[] }) {
   const { more } = collapsedStepIngredients(items, count);
 
   return (
-    <span ref={line} className="relative flex min-w-0 items-center gap-2 overflow-hidden">
+    <span ref={line} className="relative flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
       {showIngredientIcons && (
         <span className="flex shrink-0 empty:hidden" data-fit-stack>
           <IconStack count={count} items={named} />
@@ -243,10 +243,10 @@ function StepIngredientsLineContent({
     ) : null;
 
   return (
-    <div className="@container text-sm" data-slot="step-ingredients">
+    <div className="text-sm" data-slot="step-ingredients">
       <button
         aria-expanded={open}
-        className="text-muted hover:text-foreground focus-visible:ring-focus flex min-h-8 max-w-full items-center gap-2 rounded-sm text-start transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        className="text-muted hover:text-foreground focus-visible:ring-focus flex min-h-8 w-full items-center gap-2 rounded-sm text-start transition-colors focus-visible:ring-2 focus-visible:outline-none"
         type="button"
         onClick={(event) => {
           // The step row toggles done on a click; this one only opens the lines.
@@ -269,17 +269,17 @@ function StepIngredientsLineContent({
             initial={{ height: 0, opacity: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
           >
-            <ul className="mt-1 grid grid-cols-1 gap-x-5 @md:grid-cols-2">
+            <ul className="border-border divide-border mt-1 divide-y border-t">
               {resolved.map((item) => {
                 const amount =
                   item.amount != null ? formatAmount(item.amount, mode, item.unit) : "";
                 const unit = item.unit ? formatUnitOnly(item.unit, item.amount) : "";
 
                 return (
-                  <li key={item.ingredientOrder} className="flex min-w-0 items-center gap-2.5 py-1">
+                  <li key={item.ingredientOrder} className="flex min-w-0 items-center gap-2.5 py-2">
                     {icon(item, "line", "md:size-6")}
                     <span className="min-w-0 text-base">
-                      {amount && <span className="font-bold">{amount}</span>}
+                      {amount && <span className="text-accent font-bold">{amount}</span>}
                       {amount && " "}
                       {unit && <span className="text-accent font-bold">{unit}</span>}
                       {unit && " "}

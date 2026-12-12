@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Image from "next/image";
 import SmartMarkdownRenderer from "@/components/shared/smart-markdown-renderer";
 import ImageLightbox from "@/features/recipes/components/media/image-lightbox";
-import { useTranslations } from "next-intl";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { StepIngredientRefLike } from "@norish/shared/lib/step-ingredients";
@@ -110,8 +109,8 @@ export function ReadonlyStepsList({
             const headingText = s.step.trim().replace(/^#+\s*/, "");
 
             return (
-              <li key={s.order} className="list-none">
-                <h3 className="text-muted pt-4 pb-1 text-sm font-semibold">{headingText}</h3>
+              <li key={s.order} className="list-none pt-4 first:pt-0">
+                <h3 className="text-muted pb-1 text-sm font-semibold">{headingText}</h3>
               </li>
             );
           }
@@ -127,9 +126,10 @@ export function ReadonlyStepsList({
               isDone={done.has(i)}
               recipeId={recipeId}
               recipeName={recipeName}
+              // A hairline parts two steps; none touches a heading.
+              ruled={i > 0 && !isHeading(filteredSteps[i - 1]!)}
               step={s}
               stepNumber={stepNumbers[i] ?? 0}
-              stepTotal={stepNumbers.at(-1) ?? 0}
               systemUsed={systemUsed}
               token={instruction.token}
               units={units}
@@ -159,7 +159,7 @@ function StepLine({
   step,
   index,
   stepNumber,
-  stepTotal,
+  ruled,
   isDone,
   interactive,
   enableTimers,
@@ -176,7 +176,7 @@ function StepLine({
   step: StepLike;
   index: number;
   stepNumber: number;
-  stepTotal: number;
+  ruled: boolean;
   isDone: boolean;
   interactive: boolean;
   enableTimers: boolean;
@@ -195,7 +195,6 @@ function StepLine({
   ) => void;
 }) {
   const stepImages = step.images || [];
-  const t = useTranslations("recipes.detail");
 
   const onKeyToggle = (e: React.KeyboardEvent) => {
     // A key pressed on a control inside the step (a timer, an image) is that
@@ -213,10 +212,10 @@ function StepLine({
   const done = interactive && isDone;
 
   return (
-    <li>
+    <li className={ruled ? "border-border border-t" : undefined}>
       <div
         aria-pressed={interactive ? isDone : undefined}
-        className={`flex flex-col gap-2.5 py-3.5 select-none ${
+        className={`flex flex-col gap-2.5 py-3.5 select-none [li:first-child>&]:pt-0 [li:last-child>&]:pb-0 ${
           interactive
             ? "focus-visible:ring-focus cursor-pointer rounded-sm focus-visible:ring-2 focus-visible:outline-none"
             : ""
@@ -226,25 +225,17 @@ function StepLine({
         onClick={() => onToggle(index)}
         onKeyDown={onKeyToggle}
       >
-        <p className="flex items-baseline gap-1.5">
-          <span
-            className={`text-4xl leading-none font-semibold tracking-tight tabular-nums motion-safe:transition-colors motion-safe:duration-200 ${
-              done ? "text-muted" : "text-accent"
-            }`}
-            data-slot="step-number"
-          >
-            {stepNumber}
-          </span>
-          <span className="text-muted text-base font-medium">
-            {t("stepOf", { total: stepTotal })}
-          </span>
-        </p>
-
         <div
           className={`text-base leading-7 motion-safe:transition-colors motion-safe:duration-200 ${
             done ? "text-muted line-through" : "text-foreground"
           }`}
         >
+          <span
+            className={`font-semibold tabular-nums ${done ? "text-muted" : "text-accent"}`}
+            data-slot="step-number"
+          >
+            {stepNumber}.
+          </span>{" "}
           {interactive && !isDone && enableTimers ? (
             InstructionComponent ? (
               <InstructionComponent
