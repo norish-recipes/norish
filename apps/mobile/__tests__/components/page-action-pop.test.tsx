@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 /** The Duo's page action on the library while a recipe is pushed over it and popped again. */
-import type { ReactNode } from "react";
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
