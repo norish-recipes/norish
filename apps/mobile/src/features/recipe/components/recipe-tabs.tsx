@@ -92,7 +92,7 @@ export function RecipeTabs({
   arrange: (tabs: ReactNode, ingredients: ReactNode, place: PanelPlace) => ReactNode;
 }) {
   const text = useText();
-  const { tabSwitch, tabSwipe, pageMargin } = useWindowLayout();
+  const { tabSwitch, tabSwipe, pageMargin, barRoom } = useWindowLayout();
   const all = useRecipeTabs({ shared, content: usePageSectionContent() });
   const tabs = all.filter((tab) => !apart || tab.key !== "ingredients");
   // The pick spans every tab, so Ingredients picked closed is picked again after an unfold.
@@ -162,15 +162,16 @@ export function RecipeTabs({
             style={switchStyle}
             onLayout={({ nativeEvent: { layout } }) => switchTop.set(layout.y)}
           >
-            {/* The page's colour behind a stuck switch, up to the screen's top. */}
+            {/* The page's colour behind a stuck switch, up to the screen's top and, closed, its sides:
+                a tab that slides away there goes behind it. */}
             <Animated.View
               className="absolute -bottom-2"
               style={[
                 groundStyle,
                 {
                   top: -stick - GROUND_FADE,
-                  left: -pageMargin,
-                  right: -pageMargin,
+                  left: -pageMargin - (apart ? 0 : barRoom.left),
+                  right: -pageMargin - (apart ? 0 : barRoom.right),
                   backgroundColor: color,
                 },
               ]}
