@@ -14,7 +14,7 @@
 - [x] Folding and unfolding keeps the servings, ticks, done steps, open lines and selected tab.
 - [x] Nothing sits under the side bar or the Cook button at the end of the page, in both Duo states.
 - [x] The skeleton matches the page, also unfolded, where it is still one column today (carried over from ticket 04's review).
-- [ ] **Tests:** component tests for step rows, the step line and the controls. `recipe-tabs.yaml`, `recipe-controls.yaml`, `duo-recipe.yaml` and `duo-cook.yaml` follow and pass on the simulator.
+- [x] **Tests:** component tests for step rows, the step line and the controls. `recipe-tabs.yaml`, `recipe-controls.yaml`, `duo-recipe.yaml` and `duo-cook.yaml` follow and pass on the simulator (unfolded Maestro branches unrun, walked by hand).
 
 ## Comments
 
@@ -22,3 +22,14 @@
 - Duo: the title column is laid absolutely over the right half of the one tree, and the columns view takes its height as `minHeight`. The row hairline rule is now shared with the web (`hasRowHairline`).
 - Tests box open: all four flows pass, the Duo ones closed only. Unfolded, Maestro's taps miss and it fails at sign-in, so the unfolded branches are unrun; that state was walked with agent-device.
 - Seen, not from this ticket: at the largest text size the timer pill and cook mode's header clip, and the amount column squeezes ingredient names.
+- Review:
+  1. The unfolded columns are flow layout in one tree, with no measured height: f4156dbfe.
+  2. The column top and fold gutter come from `window-layout.ts`: f4156dbfe, 8e55ad43f.
+  3. Held: in right to left pages ran under the side bar and the pill sat far from Search. Fixed in `window-layout.ts` for every page: 8e55ad43f.
+  4. Style assertions are gone from the step line and fold tests: 8c075bb2a, f4156dbfe.
+  5. The step line, card name and timer tests now test what they claim: 8c075bb2a, d75e2fd44.
+  6. The servings bar uses `SectionCard`'s header: d75e2fd44.
+  7. The row hairline is one helper on the iPhone: 21a17543a.
+  8. Not a defect: icons show in the rows and in the step line, closed and opened. Foods without a catalogue icon keep an empty slot.
+  - Found on the way: `duo-cook.yaml` could tap a second Cook on the library sliding out underneath: 76880b8a5.
+  - Decided, not changed: the stepper shows the figure only; a done step fades as well as being struck through; the hairline rule in `packages/shared-react` stays; the unfolded Maestro branches stay unrun.
