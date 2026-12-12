@@ -53,4 +53,4 @@
 5. The page margin comes from `useWindowLayout()`: `daee0293d`.
 6. The Duo flow's header is two lines: `e461a0906`.
 
-- **Open:** with the page partly scrolled and the switch not stuck yet, a switch to a tab too short to fill the page moves it down (about 60 pt unfolded), as no height is kept there.
+- Decided: a switch never moves the page, stuck or not. A tab too short for where the page rests keeps exactly the height that takes, until the page is scrolled back up far enough; at the top it keeps none. This replaces the rule in point 1: `dfa760c66`.
