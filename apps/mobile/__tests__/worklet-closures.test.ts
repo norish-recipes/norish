@@ -9,6 +9,7 @@ const files = readdirSync(src, { recursive: true, encoding: "utf8" })
   .filter(
     (file) => /\.tsx?$/.test(file) && readFileSync(join(src, file), "utf8").includes('"worklet"')
   )
+  .concat("../../../packages/shared-react/src/recipes/tab-swipe.ts")
   .sort();
 
 /** Its gesture runs on the JS thread (`runOnJS`), where an outlined function is callable. */

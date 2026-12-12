@@ -32,7 +32,7 @@ const GLASS_ACTION = ACTION_PILL.bottom + ACTION_PILL.height + 8;
 const SIDE_BAR_ITEM_TOP = { closed: 174, unfolded: 124 };
 /** A glass Close button's size. */
 const CLOSE_SIZE = 40;
-/** The recipe page's tab switch and the gap over it, under the title block. */
+/** The recipe page's tab switch, and the gap over and under it. */
 const TAB_SWITCH = { height: 44, gap: 16 };
 /** Unfolded, the recipe photo's height in its column. */
 const FRAMED_HERO = 272;
@@ -112,6 +112,9 @@ export function windowLayout(
       top: bottom + SCOPE.chip + 2 * SCOPE.padding,
     };
   };
+
+  // Beside a side bar no floating button is above the page, so the switch sticks at the page's margin.
+  const switchStick = (header: number) => (sideBar > 0 ? PAGE_MARGIN : header);
 
   return {
     width,
@@ -194,6 +197,21 @@ export function windowLayout(
         ? Math.min(fitted + photo.overlap, photo.full)
         : photo.full;
     },
+    /** The recipe page's tab switch: where it sticks, from the screen's top, under floating buttons that
+     * reach `header`; and the least height of a tab that ends `end` over the screen's bottom there. */
+    tabSwitch: {
+      ...TAB_SWITCH,
+      stick: switchStick,
+      tabLeast: (header: number, end: number) =>
+        height - switchStick(header) - TAB_SWITCH.height - TAB_SWITCH.gap - end,
+    },
+    /** A swipe between the recipe page's tabs: their `width`, and the `travel` to the one beside it,
+     * which waits past the screen's side, or unfolded past the column's margins. */
+    tabSwipe: unfolded
+      ? { width: columns.right.width, travel: columns.right.width + 2 * PAGE_MARGIN }
+      : { width: width - sideBar - 2 * PAGE_MARGIN, travel: width },
+    /** What a page or column keeps on its sides. */
+    pageMargin: PAGE_MARGIN,
     /** How far a page with 20 pt sides reaches out, so unfolded it ends at the side bar. */
     endBleed,
     /** What a list running under the side bar pads there, so its rows end where a padded page's do. */

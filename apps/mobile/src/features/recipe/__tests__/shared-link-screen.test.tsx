@@ -36,11 +36,15 @@ vi.mock("@/lib/window-layout", async () =>
   (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [402, 874, 0])
 );
 vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
+vi.mock("react-native-gesture-handler", () => import("../../../../__tests__/mocks/tab-pan"));
+vi.mock("react-native-worklets", () => import("../../../../__tests__/mocks/tab-pan"));
+vi.mock("../hooks/use-full-page-back", () => ({ useFullPageBack: () => {} }));
 vi.mock("../components/pinned-pane", () => ({
   PinnedPane: ({ children }: { children?: ReactNode }) => children,
 }));
 vi.mock("../components/ingredients-section", () => ({ IngredientsSection: () => null }));
 vi.mock("react-native", () => ({
+  I18nManager: { isRTL: false },
   View: ({ children, testID }: { children?: ReactNode; testID?: string }) => (
     <div data-testid={testID}>{children}</div>
   ),
@@ -151,12 +155,10 @@ const recipe = {
   totalMinutes: null,
 };
 vi.mock("@norish/shared-react/recipes", async (importOriginal) => {
-  const { formatServings, recipeCardFacts, recipeTimes, usePickedTab, useRecipeTabs } =
-    await importOriginal<typeof import("@norish/shared-react/recipes")>();
+  const real = await importOriginal<typeof import("@norish/shared-react/recipes")>();
 
   return {
-    usePickedTab,
-    useRecipeTabs,
+    ...real,
     // All has something to show, cookbooks and rating too: leaving them out is the link's doing.
     usePageSectionContent: () => ({
       ingredients: true,
@@ -168,9 +170,6 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => {
       cookbooks: true,
       rating: true,
     }),
-    formatServings,
-    recipeCardFacts,
-    recipeTimes,
     ShownPageRecipe: ({ link, children }: { link: unknown; children?: ReactNode }) => (
       held.shown(link),
       children

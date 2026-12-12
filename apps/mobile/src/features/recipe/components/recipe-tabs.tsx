@@ -1,51 +1,161 @@
-import type { ComponentRef, ReactNode } from "react";
-import React, { useRef, useState } from "react";
+import type { ReactNode } from "react";
+import React, { useState } from "react";
 import { View } from "react-native";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+} from "react-native-reanimated";
 import { Segmented } from "@/components/segmented";
 import { useText } from "@/lib/i18n/use-text";
+import { useWindowLayout } from "@/lib/window-layout";
 
-import type { RecipeTab } from "@norish/shared-react/recipes";
+import type { RecipeTab, RecipeTabKey } from "@norish/shared-react/recipes";
 import { usePageSectionContent, usePickedTab, useRecipeTabs } from "@norish/shared-react/recipes";
 
+import type { TabPage, TabSwipe } from "../hooks/use-tab-swipe";
+import { useFullPageBack } from "../hooks/use-full-page-back";
+import { panelOffset, useTabSwipe } from "../hooks/use-tab-swipe";
 import { RecipeSection } from "./recipe-sections";
 import { TabShownContext } from "./tab-shown";
 
-/** The page's tabs, less Ingredients when drawn `apart`; a panel mounts when first shown and stays.
- * `arrange` places the switch with the panels (null when none) and the Ingredients panel. */
+/** Over how much scrolling the switch's ground fades in, solid once the switch sticks. */
+const GROUND_FADE = 12;
+
+/** Where a tab's panel is: in the page's flow, beside the one in flow while they slide, or not drawn. */
+export type PanelPlace = "flow" | "beside" | "hidden";
+
+// In flow it grows with the page, so a card pinned in it stays within what takes a touch.
+const PLACES = { flow: "grow", beside: "absolute inset-x-0 top-0", hidden: "hidden" } as const;
+
+/** One tab's panel, which a horizontal drag on it swipes unless it stands `apart`. */
+function TabPanel({
+  tab: { key },
+  place,
+  apart,
+  swipe,
+  children,
+}: {
+  tab: RecipeTab;
+  place: PanelPlace;
+  apart: boolean;
+  swipe: TabSwipe;
+  children: ReactNode;
+}) {
+  const { keys, at, anchor, slide, lift, step, beside } = swipe.places;
+  const pan = usePanGesture(swipe.panWhen(!apart));
+  const style = useAnimatedStyle(() => {
+    const { x, y } = panelOffset(key, {
+      keys,
+      at: at.get(),
+      anchor: anchor.get(),
+      slide: slide.get(),
+      lift: lift.get(),
+      step,
+      beside: beside.get(),
+    });
+
+    return { transform: [{ translateX: x }, { translateY: y }] };
+  });
+
+  return (
+    <View
+      accessibilityElementsHidden={place === "beside"}
+      className={PLACES[place]}
+      collapsable={false}
+      testID={`recipe-panel-${key}`}
+    >
+      <GestureDetector gesture={pan}>
+        <Animated.View
+          className="grow"
+          style={[style, place === "flow" && !apart ? { minHeight: swipe.least } : undefined]}
+        >
+          <View
+            className={apart ? "grow gap-4" : "gap-4"}
+            onLayout={({ nativeEvent: { layout } }) => swipe.setHeight(key, layout.height)}
+          >
+            {children}
+          </View>
+        </Animated.View>
+      </GestureDetector>
+    </View>
+  );
+}
+
+/** The page's tabs, less Ingredients when drawn `apart`: a panel mounts when first shown and stays.
+ * `arrange` places the switch with the panels (null when none) and the Ingredients panel, whose card
+ * `frame` wraps. */
 export function RecipeTabs({
   shared,
   apart = false,
-  onSwitch,
+  page,
+  frame,
   arrange,
 }: {
   shared: boolean;
   apart?: boolean;
-  onSwitch: (switchView: ComponentRef<typeof View>) => void;
-  arrange: (tabs: ReactNode, ingredients: ReactNode, ingredientsShown: boolean) => ReactNode;
+  page: TabPage;
+  frame?: (ingredients: ReactNode) => ReactNode;
+  arrange: (tabs: ReactNode, ingredients: ReactNode, place: PanelPlace) => ReactNode;
 }) {
   const text = useText();
+  const { tabSwitch, tabSwipe, pageMargin } = useWindowLayout();
   const all = useRecipeTabs({ shared, content: usePageSectionContent() });
   const tabs = all.filter((tab) => !apart || tab.key !== "ingredients");
   // The pick spans every tab, so Ingredients picked closed is picked again after an unfold.
   const [picked, setPicked] = usePickedTab(all);
   const selected = tabs.some(({ key }) => key === picked) ? picked : tabs[0]?.key;
   const others = all.filter(({ key }) => key !== "ingredients");
-  const switchRef = useRef<ComponentRef<typeof View>>(null);
-  const shows = (key: string) => key === selected || (apart && key === "ingredients");
+  const { scrolled, columnTop, header, end, color } = page;
+  const stick = tabSwitch.stick(header);
+  // Unknown until laid out, and until then the switch is never past its place.
+  const switchTop = useSharedValue(Infinity);
+  const stuckAt = useDerivedValue(() => columnTop.get() + switchTop.get() - stick);
+  const swipe = useTabSwipe({
+    keys: tabs.map(({ key }) => key),
+    selected,
+    ...tabSwipe,
+    least: tabSwitch.tabLeast(header, end),
+    scrollRef: page.scrollRef,
+    scrolled,
+    stuckAt,
+    onSelect: setPicked,
+  });
+  const switchStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: Math.max(0, scrolled.get() - stuckAt.get()) }],
+  }));
+  const groundStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(Math.max(0, 1 + (scrolled.get() - stuckAt.get()) / GROUND_FADE), 1),
+  }));
+  const placeOf = (key: RecipeTabKey): PanelPlace =>
+    key === selected || (apart && key === "ingredients")
+      ? "flow"
+      : key === swipe.neighbour
+        ? "beside"
+        : "hidden";
   // Every tab that has been shown; its panel stays mounted.
   const [visited, setVisited] = useState<readonly string[]>([]);
-  const fresh = all.filter(({ key }) => shows(key) && !visited.includes(key));
+  const fresh = all.filter(({ key }) => placeOf(key) !== "hidden" && !visited.includes(key));
+
+  useFullPageBack(tabs[0]?.key === selected);
 
   if (fresh.length > 0) setVisited([...visited, ...fresh.map(({ key }) => key)]);
 
-  const panel = ({ key, sections }: RecipeTab) => (
-    <View key={key} className={shows(key) ? "gap-4" : "hidden"} testID={`recipe-panel-${key}`}>
-      <TabShownContext value={shows(key)}>
-        {visited.includes(key)
-          ? sections.map((section) => <RecipeSection key={section.name} section={section} />)
-          : null}
+  const cardsOf = ({ sections }: RecipeTab) =>
+    sections.map((section) => <RecipeSection key={section.name} section={section} />);
+  const panel = (tab: RecipeTab, around?: (cards: ReactNode) => ReactNode) => (
+    <TabPanel
+      key={tab.key}
+      apart={apart && tab.key === "ingredients"}
+      place={placeOf(tab.key)}
+      swipe={swipe}
+      tab={tab}
+    >
+      <TabShownContext value={placeOf(tab.key) !== "hidden"}>
+        {visited.includes(tab.key) ? (around ? around(cardsOf(tab)) : cardsOf(tab)) : null}
       </TabShownContext>
-    </View>
+    </TabPanel>
   );
   const ingredients = all.find(({ key }) => key === "ingredients");
 
@@ -53,7 +163,25 @@ export function RecipeTabs({
     others.length > 0 ? (
       <>
         {tabs.length > 1 ? (
-          <View ref={switchRef} collapsable={false}>
+          <Animated.View
+            className="z-10"
+            collapsable={false}
+            style={switchStyle}
+            onLayout={({ nativeEvent: { layout } }) => switchTop.set(layout.y)}
+          >
+            {/* The page's colour behind a stuck switch, up to the screen's top. */}
+            <Animated.View
+              className="absolute -bottom-2"
+              style={[
+                groundStyle,
+                {
+                  top: -stick - GROUND_FADE,
+                  left: -pageMargin,
+                  right: -pageMargin,
+                  backgroundColor: color,
+                },
+              ]}
+            />
             <Segmented
               segments={tabs.map(({ key }) => ({
                 value: key,
@@ -63,17 +191,31 @@ export function RecipeTabs({
               tabsLabel={text("recipes.detail.sections")}
               testID="recipe-tabs"
               value={selected}
-              onChange={(key) => {
-                setPicked(key);
-                if (switchRef.current) onSwitch(switchRef.current);
-              }}
+              onChange={swipe.select}
             />
-          </View>
+          </Animated.View>
         ) : null}
-        {others.map(panel)}
+        {/* Unfolded the panels slide within their column, clear of the ingredients beside it. */}
+        <View
+          collapsable={false}
+          style={
+            apart
+              ? {
+                  flexGrow: 1,
+                  overflow: "hidden",
+                  marginHorizontal: -pageMargin,
+                  paddingHorizontal: pageMargin,
+                  marginBottom: -end,
+                  paddingBottom: end,
+                }
+              : undefined
+          }
+        >
+          <View collapsable={false}>{others.map((tab) => panel(tab))}</View>
+        </View>
       </>
     ) : null,
-    ingredients ? panel(ingredients) : null,
-    ingredients !== undefined && shows("ingredients")
+    ingredients ? panel(ingredients, frame) : null,
+    ingredients ? placeOf("ingredients") : "hidden"
   );
 }

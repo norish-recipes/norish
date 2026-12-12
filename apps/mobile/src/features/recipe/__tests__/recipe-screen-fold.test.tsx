@@ -99,6 +99,9 @@ vi.mock("@/lib/window-layout", async () =>
   )
 );
 vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
+vi.mock("react-native-gesture-handler", () => import("../../../../__tests__/mocks/tab-pan"));
+vi.mock("react-native-worklets", () => import("../../../../__tests__/mocks/tab-pan"));
+vi.mock("../hooks/use-full-page-back", () => ({ useFullPageBack: () => {} }));
 vi.mock("../components/recipe-hero", () => ({
   HERO_HEIGHT: 430,
   HERO_OVERLAP: 48,

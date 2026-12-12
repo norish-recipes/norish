@@ -1,5 +1,4 @@
-import type { ComponentRef } from "react";
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import { View } from "react-native";
 import Animated, { useAnimatedRef, useScrollOffset, useSharedValue } from "react-native-reanimated";
 import { EmptyCard } from "@/components/empty-card";
@@ -115,7 +114,8 @@ export function RecipePage({
 }) {
   const recipe = useLoadedPageRecipe();
   const homeIndicator = useHomeIndicator();
-  const { barRoom, unfolded, columns, foldGutter, pinnedPane, recipeHero } = useWindowLayout();
+  const { barRoom, unfolded, columns, foldGutter, pinnedPane, recipeHero, tabSwitch } =
+    useWindowLayout();
   const { left, right } = columns;
   const scheme = useResolvedColorScheme();
   const [colorMode] = useDevicePreference("recipePageColor");
@@ -130,7 +130,7 @@ export function RecipePage({
   const headerHeight = useHeaderHeight();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrolled = useScrollOffset(scrollRef);
-  const contentRef = useRef<ComponentRef<typeof View>>(null);
+  const columnTop = useSharedValue(0);
   const pinnedRow = useSharedValue<PaneRow>({ top: 0, height: 0 });
   const [titleBlockHeight, setTitleBlockHeight] = useState(0);
   const heroHeight = recipeHero(titleBlockHeight, heroPhoto(heroItems(recipe).length > 0));
@@ -140,15 +140,9 @@ export function RecipePage({
   const pageColor = tint?.page ?? background;
   const onDoubleTap = showFavorites ? () => toggleFavorite(recipe.id) : undefined;
 
-  // Switching from below the switch brings it back to the top, under the header.
-  const scrollBack = (switchView: ComponentRef<typeof View>) => {
-    if (!contentRef.current) return;
-    switchView.measureLayout(contentRef.current, (_x, y) => {
-      const top = y - headerHeight;
-
-      if (scrolled.get() > top) scrollRef.current?.scrollTo({ y: top, animated: false });
-    });
-  };
+  // Closed, where the tabs start under the title block: the one sliding in beside them lies there.
+  const tabsTop =
+    heroHeight - HERO_OVERLAP + titleBlockHeight + tabSwitch.height + 2 * tabSwitch.gap;
 
   return (
     <TintContext value={tint}>
@@ -172,10 +166,10 @@ export function RecipePage({
       >
         {/* One tree whichever way the Duo folds, so the page's state outlives a fold. Unfolded it is
             a row as tall as its taller column, and Ingredients step back under the photo. */}
-        <View ref={contentRef} collapsable={false}>
+        <View collapsable={false}>
           <RecipeTabs
             apart={unfolded}
-            arrange={(tabs, ingredients, ingredientsShown) => (
+            arrange={(tabs, ingredients, place) => (
               <View
                 style={
                   unfolded
@@ -196,13 +190,16 @@ export function RecipePage({
                     onDoubleTap={onDoubleTap}
                   />
                 </View>
+                {/* Over the closed page's ingredients, for the switch that sticks there. */}
                 <View
-                  className="gap-4"
+                  className="z-10 gap-4"
+                  pointerEvents="box-none"
                   style={
                     unfolded
                       ? { marginLeft: foldGutter, width: right.width, paddingBottom: bottomInset }
                       : { marginTop: -HERO_OVERLAP, ...closedSides }
                   }
+                  onLayout={({ nativeEvent: { layout } }) => columnTop.set(layout.y)}
                 >
                   <View
                     className="gap-4"
@@ -215,7 +212,8 @@ export function RecipePage({
                 </View>
                 {/* Unfolded it fills the row under the photo, so the pane can ride to the page's end. */}
                 <View
-                  className={ingredientsShown ? "" : "hidden"}
+                  className={place === "hidden" ? "hidden" : ""}
+                  collapsable={false}
                   style={
                     unfolded
                       ? {
@@ -224,20 +222,32 @@ export function RecipePage({
                           width: left.width,
                           paddingBottom: bottomInset,
                         }
-                      : { marginTop: 16, ...closedSides }
+                      : place === "beside"
+                        ? { position: "absolute", top: tabsTop, left: 0, right: 0, ...closedSides }
+                        : { marginTop: tabs ? 0 : 16, ...closedSides }
                   }
                   onLayout={({ nativeEvent: { layout } }) =>
                     pinnedRow.set({ top: layout.y, height: layout.height })
                   }
                 >
-                  <PinnedPane pinned={unfolded} row={pinnedRow} scrolled={scrolled}>
-                    {ingredients}
-                  </PinnedPane>
+                  {ingredients}
                 </View>
               </View>
             )}
+            frame={(card) => (
+              <PinnedPane pinned={unfolded} row={pinnedRow} scrolled={scrolled}>
+                {card}
+              </PinnedPane>
+            )}
+            page={{
+              scrollRef,
+              scrolled,
+              columnTop,
+              header: headerHeight,
+              end: bottomInset,
+              color: pageColor,
+            }}
             shared={shared}
-            onSwitch={scrollBack}
           />
         </View>
       </Animated.ScrollView>

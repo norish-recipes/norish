@@ -19,7 +19,12 @@ const host = ({
 // Layout animation builders chain (`FadeIn.duration(200).reduceMotion(...)`) to the same inert one.
 const animation: object = new Proxy(() => animation, { get: () => () => animation });
 const sharedValue = <T,>(value: T) => {
-  const box = { value, get: () => box.value, set: (next: T) => void (box.value = next) };
+  const box = {
+    value,
+    get: () => box.value,
+    set: (next: T) => void (box.value = next),
+    modify: (change: (current: T) => T) => void (box.value = change(box.value)),
+  };
 
   return box;
 };
@@ -48,6 +53,7 @@ export const withTiming = (value: number) => value;
 export const withSequence = (...values: number[]) => values[values.length - 1];
 export const withDelay = (_delay: number, value: number) => value;
 export const cancelAnimation = () => {};
+export const scrollTo = () => {};
 export const useAnimatedScrollHandler = () => undefined;
 export const Easing = {
   bezierFn: () => (t: number) => t,
