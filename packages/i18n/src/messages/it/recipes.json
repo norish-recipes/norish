@@ -460,6 +460,7 @@
     "showMore": "Mostra altri",
     "willBeCreated": "Verrà creato al salvataggio",
     "manage": "Gestisci",
+    "more": "{count, plural, one {+# altro} other {+# altri}}",
     "addRecipes": "Aggiungi ricette",
     "addRecipesTitle": "Aggiungi ricette a {title}",
     "searchRecipes": "Cerca ricette",

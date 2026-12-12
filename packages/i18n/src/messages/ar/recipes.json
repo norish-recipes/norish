@@ -460,6 +460,7 @@
     "showMore": "عرض المزيد",
     "willBeCreated": "سيُنشأ عند الحفظ",
     "manage": "إدارة",
+    "more": "{count, plural, zero {+# أخرى} one {+# آخر} two {+# آخران} few {+# أخرى} many {+# آخر} other {+# آخر}}",
     "addRecipes": "إضافة وصفات",
     "addRecipesTitle": "إضافة وصفات إلى {title}",
     "searchRecipes": "البحث عن وصفات",

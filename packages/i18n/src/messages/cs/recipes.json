@@ -460,6 +460,7 @@
     "showMore": "Zobrazit více",
     "willBeCreated": "Vytvoří se po uložení",
     "manage": "Spravovat",
+    "more": "{count, plural, one {+# další} few {+# další} many {+# dalšího} other {+# dalších}}",
     "addRecipes": "Přidat recepty",
     "addRecipesTitle": "Přidat recepty do {title}",
     "searchRecipes": "Hledat recepty",

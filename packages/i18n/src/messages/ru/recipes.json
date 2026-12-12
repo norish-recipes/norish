@@ -460,6 +460,7 @@
     "showMore": "Показать ещё",
     "willBeCreated": "Будет создана при сохранении",
     "manage": "Управлять",
+    "more": "+{count} ещё",
     "addRecipes": "Добавить рецепты",
     "addRecipesTitle": "Добавить рецепты в «{title}»",
     "searchRecipes": "Поиск рецептов",

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { CookbookIconSolid } from "@/components/cookbooks/cookbook-icon";
 import MiniCookbooks from "@/components/Panel/consumers/mini-cookbooks";
@@ -9,15 +9,20 @@ import { withOrigin } from "@/lib/back-destination";
 import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import { useLoadedPageRecipe, useRecipeCookbooksQuery } from "@norish/shared-react/recipes";
+import {
+  useLoadedPageRecipe,
+  useRecipeCookbooksQuery,
+  useShownCookbooks,
+} from "@norish/shared-react/recipes";
 
-/** The cookbooks a recipe is in, each opening its page, with Manage at the row's end. */
+/** The cookbooks a recipe is in, a line each opening its page, with Manage at the row's end. */
 export default function CookbooksRow() {
   const recipe = useLoadedPageRecipe();
   const t = useTranslations("recipes.cookbooks");
   const tActions = useTranslations("recipes.actions");
   const [panelOpen, setPanelOpen] = useState(false);
   const { cookbooks } = useRecipeCookbooksQuery(recipe.id);
+  const { shown, more, showAll } = useShownCookbooks(cookbooks);
 
   if (cookbooks.length === 0) return null;
 
@@ -43,10 +48,9 @@ export default function CookbooksRow() {
         }
       >
         <p className="text-muted text-sm">{tActions("cookbooks")}</p>
-        <p className="text-base font-semibold break-words">
-          {cookbooks.map((cookbook, index) => (
-            <Fragment key={cookbook.id}>
-              {index > 0 && ", "}
+        <ul className="text-base font-semibold">
+          {shown.map((cookbook) => (
+            <li key={cookbook.id} className="truncate">
               <Link
                 className="text-foreground no-underline hover:underline"
                 data-cookbook-link={cookbook.title}
@@ -54,9 +58,14 @@ export default function CookbooksRow() {
               >
                 {cookbook.title}
               </Link>
-            </Fragment>
+            </li>
           ))}
-        </p>
+        </ul>
+        {more > 0 && (
+          <Button className="text-accent -ms-3" size="sm" variant="ghost" onPress={showAll}>
+            {t("more", { count: more })}
+          </Button>
+        )}
       </CreditRow>
 
       <MiniCookbooks open={panelOpen} recipeIds={[recipe.id]} onOpenChange={setPanelOpen} />

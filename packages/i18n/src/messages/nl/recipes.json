@@ -460,6 +460,7 @@
     "showMore": "Meer tonen",
     "willBeCreated": "Wordt aangemaakt bij opslaan",
     "manage": "Beheren",
+    "more": "+{count} meer",
     "addRecipes": "Recepten toevoegen",
     "addRecipesTitle": "Recepten toevoegen aan {title}",
     "searchRecipes": "Recepten zoeken",

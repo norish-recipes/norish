@@ -460,6 +460,7 @@
     "showMore": "Afficher plus",
     "willBeCreated": "Sera créé à l’enregistrement",
     "manage": "Gérer",
+    "more": "+{count} de plus",
     "addRecipes": "Ajouter des recettes",
     "addRecipesTitle": "Ajouter des recettes à {title}",
     "searchRecipes": "Rechercher des recettes",

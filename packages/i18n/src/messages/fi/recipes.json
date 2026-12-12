@@ -460,6 +460,7 @@
     "showMore": "Näytä lisää",
     "willBeCreated": "Luodaan kun tallennat",
     "manage": "Hallinnoi",
+    "more": "{count, plural, one {+# muu} other {+# muuta}}",
     "addRecipes": "Lisää reseptejä",
     "addRecipesTitle": "Lisää reseptejä keittokirjaan {title}",
     "searchRecipes": "Hae reseptejä",

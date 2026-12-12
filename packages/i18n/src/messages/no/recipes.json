@@ -460,6 +460,7 @@
     "showMore": "Vis flere",
     "willBeCreated": "Opprettes når du lagrer",
     "manage": "Administrer",
+    "more": "+{count} til",
     "addRecipes": "Legg til oppskrifter",
     "addRecipesTitle": "Legg oppskrifter til {title}",
     "searchRecipes": "Søk oppskrifter",

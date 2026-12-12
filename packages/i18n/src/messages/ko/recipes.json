@@ -460,6 +460,7 @@
     "showMore": "더 보기",
     "willBeCreated": "저장하면 만들어집니다",
     "manage": "관리",
+    "more": "+{count}개 더 보기",
     "addRecipes": "레시피 추가",
     "addRecipesTitle": "{title}에 레시피 추가",
     "searchRecipes": "레시피 검색",

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
@@ -45,7 +45,8 @@ vi.mock("next-intl", () => ({
     number: String,
     dateTime: () => "12 Dec 2026",
   }),
-  useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
+  useTranslations: (namespace: string) => (key: string, values?: { count?: number }) =>
+    values?.count === undefined ? `${namespace}.${key}` : `${namespace}.${key}:${values.count}`,
 }));
 
 const full = {
@@ -195,6 +196,34 @@ describe("Info's groups", () => {
     expect(source).toHaveAttribute("target", "_blank");
     expect(source).toHaveAttribute("rel", "noopener noreferrer");
     expect(within(credits).getByTestId("file-into-cookbook")).toBeInTheDocument();
+  });
+
+  it.each([
+    [2, null],
+    [3, null],
+    [5, "recipes.cookbooks.more:2"],
+  ])("names at most three of %i cookbooks, the rest behind +N more", (count, more) => {
+    mocks.cookbooks = Array.from({ length: count }, (_, index) => ({
+      id: `cb-${index + 1}`,
+      title: `Book ${index + 1}`,
+    }));
+    renderInfo(full);
+
+    const row = within(screen.getByTestId("cookbooks-row"));
+
+    expect(row.getAllByRole("link", { name: /^Book / })).toHaveLength(Math.min(count, 3));
+    expect(row.queryByRole("button", { name: /more/ })?.textContent ?? null).toBe(more);
+    if (!more) return;
+
+    fireEvent.click(row.getByRole("button", { name: more }));
+
+    expect(row.getAllByRole("link", { name: /^Book / })).toHaveLength(count);
+    expect(row.queryByRole("button", { name: more })).not.toBeInTheDocument();
+    expect(row.getByRole("link", { name: "Book 5" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/cookbooks/cb-5")
+    );
+    expect(row.getByTestId("file-into-cookbook")).toBeInTheDocument();
   });
 
   it("shows the stored string for a source that is no URL", () => {

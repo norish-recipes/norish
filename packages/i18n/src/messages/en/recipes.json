@@ -460,6 +460,7 @@
     "showMore": "Show more",
     "willBeCreated": "Will be created when you save",
     "manage": "Manage",
+    "more": "+{count} more",
     "addRecipes": "Add recipes",
     "addRecipesTitle": "Add recipes to {title}",
     "searchRecipes": "Search recipes",

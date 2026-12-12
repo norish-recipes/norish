@@ -70,6 +70,7 @@ export { useShareLink, useShareLinkUrl } from "./use-share-link";
 export { useSharePublicConfigQuery } from "./use-share-public-config-query";
 export { useSharedCopy, type CopySource, type SharedCopy } from "./use-shared-copy";
 export { useSharedViewQuery } from "./use-shared-view-query";
+export { useShownCookbooks } from "./use-shown-cookbooks";
 export { useWorkedOutNutrition } from "./use-worked-out-nutrition";
 export {
   hasNutrition,

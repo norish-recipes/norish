@@ -11,7 +11,11 @@ import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
 import type { RecipeField } from "@norish/shared-react/recipes";
-import { useLoadedPageRecipe, useRecipeCookbooksQuery } from "@norish/shared-react/recipes";
+import {
+  useLoadedPageRecipe,
+  useRecipeCookbooksQuery,
+  useShownCookbooks,
+} from "@norish/shared-react/recipes";
 import { urlHost } from "@norish/shared/lib/url-host";
 
 import { FieldsCard } from "./fields-card";
@@ -54,12 +58,13 @@ function CreditRow({
 /** Past iOS's largest non-accessibility text size Manage goes under the cookbooks' names. */
 const LARGE_TEXT = 1.4;
 
-/** The cookbooks the recipe is in, each opening its page, with Manage at the row's end. */
+/** The cookbooks the recipe is in, a line each opening its page, with Manage at the row's end. */
 function CookbooksRow() {
   const intl = useIntl();
   const router = useRouter();
   const recipe = useLoadedPageRecipe();
   const { cookbooks } = useRecipeCookbooksQuery(recipe.id);
+  const { shown, more, showAll } = useShownCookbooks(cookbooks);
   const stacked = useWindowDimensions().fontScale > LARGE_TEXT;
 
   return (
@@ -70,19 +75,26 @@ function CookbooksRow() {
             <Text className="text-muted text-sm">
               {intl.formatMessage({ id: "recipes.actions.cookbooks" })}
             </Text>
-            <View className="flex-row flex-wrap gap-x-1.5">
-              {cookbooks.map((cookbook, index) => (
+            <View className="items-start gap-1">
+              {shown.map((cookbook) => (
                 <Pressable
                   key={cookbook.id}
                   accessibilityRole="link"
-                  hitSlop={6}
+                  hitSlop={2}
                   onPress={() => router.push(cookbookRoute(cookbook.id))}
                 >
-                  <Text className="text-foreground text-base font-semibold">
-                    {index < cookbooks.length - 1 ? `${cookbook.title},` : cookbook.title}
+                  <Text className="text-foreground text-base font-semibold" numberOfLines={1}>
+                    {cookbook.title}
                   </Text>
                 </Pressable>
               ))}
+              {more > 0 && (
+                <Pressable accessibilityRole="button" hitSlop={8} onPress={showAll}>
+                  <Text className="text-accent text-base font-medium">
+                    {intl.formatMessage({ id: "recipes.cookbooks.more" }, { count: more })}
+                  </Text>
+                </Pressable>
+              )}
             </View>
           </View>
           <PillButton

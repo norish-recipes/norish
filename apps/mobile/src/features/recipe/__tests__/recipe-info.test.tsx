@@ -31,8 +31,11 @@ vi.mock("react-native", () => ({
 vi.mock("react-intl", () => ({
   useIntl: () => ({
     locale: "en",
-    formatMessage: ({ id }: { id: string }, values?: { name?: string }) =>
-      values?.name ? `${id}:${values.name}` : id,
+    formatMessage: ({ id }: { id: string }, values?: { name?: string; count?: number }) => {
+      const value = values?.name ?? values?.count;
+
+      return value === undefined ? id : `${id}:${value}`;
+    },
     formatDate: () => "12 Dec 2026",
     formatNumber: String,
   }),
@@ -183,6 +186,29 @@ describe("the recipe's Info tab", () => {
     });
     fireEvent.click(screen.getByTestId("recipe-source"));
     expect(held.opened).toHaveBeenCalledWith(FULL.url);
+  });
+
+  it.each([
+    [2, null],
+    [3, null],
+    [5, "recipes.cookbooks.more:2"],
+  ])("names at most three of %i cookbooks, the rest behind +N more", (count, more) => {
+    held.cookbooks = Array.from({ length: count }, (_, index) => ({
+      id: `b${index + 1}`,
+      title: `Book ${index + 1}`,
+    }));
+    drawInfo();
+
+    expect(screen.getAllByText(/^Book /)).toHaveLength(Math.min(count, 3));
+    expect(screen.queryByText(/^recipes\.cookbooks\.more/)?.textContent ?? null).toBe(more);
+    if (!more) return;
+
+    fireEvent.click(screen.getByText(more));
+
+    expect(screen.getAllByText(/^Book /)).toHaveLength(count);
+    expect(screen.queryByText(more)).toBeNull();
+    fireEvent.click(screen.getByText("Book 5"));
+    expect(held.pushed).toHaveBeenLastCalledWith("/cookbooks/b5");
   });
 
   it("draws only what a sparse recipe has", () => {
