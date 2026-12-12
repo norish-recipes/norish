@@ -4,7 +4,7 @@
 
 **Blocked by:** None, can start immediately
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Neither card has a title; both keep a name for VoiceOver. Stepper left, options button right. Tapping the number still opens the Servings sheet.
 - [x] Amount and unit in the accent colour, group headings in the accent colour with no hairline directly above them, Add to groceries as a text button.
@@ -38,3 +38,5 @@
   2. Window layout mocks are built from the real rules: f430a7e4d.
   3. Each page declares its own Duo action, so the library no longer shows Cook after leaving a recipe: 34340f080.
   - Open: `calendar-drag.yaml` fails on the closed Duo and passes on the iPhone 18 Pro. The sign-in screen unfolded in landscape is unseen, as the simulator stopped rotating.
+- Review, third round: clean apart from an unused import in a test, removed. Rejected: the drag overlay test reads positions from the rendered tree, since where the dragged card sits is what it has to check.
+- Open: `calendar-drag.yaml` fails on the closed Duo (passes on the iPhone); a drag by hand there is checked at the start of ticket 06. Sign-in in right to left was not seen unfolded in landscape, because the simulator stopped rotating. In right to left the library heading draws its letters reversed, as before this ticket.
