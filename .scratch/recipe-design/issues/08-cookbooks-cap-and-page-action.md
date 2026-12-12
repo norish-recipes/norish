@@ -4,7 +4,7 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Cookbooks row, web and iPhone: at most three cookbooks, each name on its own line, cut off with an ellipsis when it is too long.
 - [x] A recipe in more than three shows "+N more" under them. Pressing it shows the rest in place, each name still opening its cookbook. Manage stays at the end of the row.
@@ -20,3 +20,5 @@
 - Cause: the Duo draws its own pill, and `GlassSurface`'s SwiftUI `Host` stayed out of the home-indicator safe area, painting 38 of 48 pt. `ignoreSafeArea="all"` fixes every glass surface; the pill's side padding is now symmetric. The iPhone's system accessory was already level.
 - The E2E specs and Maestro flows needed no change (none files a recipe in more than one cookbook). `duo-bar-items` passed.
 - Left: in right to left the Duo pill sits about 80 pt from Search instead of 12. The old build does the same (the side-bar RTL issue ticket 04 noted); height and centring are correct there.
+- Review (standards: none; spec: 4). Fixed: Danish "+N mere" is now "+N flere". Rejected: resetting the opened state inside the hook, since both recipe screens are keyed on the recipe; a width cap on the Duo pill for long labels at the largest text size, which is as before and reads fine for "Add recipe". The glass change was walked through every caller and moves nothing.
+- Open for Mike: at the largest text size the closed Duo's Recipes page clips its title and the meal chips, as before this ticket.
