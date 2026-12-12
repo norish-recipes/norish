@@ -1,8 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Fragment, useRef } from "react";
+import { Fragment, useLayoutEffect, useRef } from "react";
 import { Tabs } from "@heroui/react";
+import { useMotionValueEvent, useScroll } from "motion/react";
 import { useTranslations } from "next-intl";
 
 import type { RecipeTab, RecipeTabKey, RecipeTabSection } from "@norish/shared-react/recipes";
@@ -10,41 +11,78 @@ import { usePickedTab } from "@norish/shared-react/recipes";
 
 type RenderSection = (section: RecipeTabSection) => ReactNode;
 
+/** Where the switch sticks: at the phone's safe area, or where the desktop ingredients do. The page
+ * colour above it covers what scrolls past, only while it is stuck. */
+const SWITCH_TOP = {
+  phone: "[--switch-top:calc(env(safe-area-inset-top)+0.5rem)]",
+  app: "[--switch-top:6rem]",
+  shared: "[--switch-top:1rem]",
+};
+
 /** The recipe's tabs. One tab draws no switch; panels stay mounted, so a ticked row or a done step
- * outlives a switch. `scrollBack` returns to the switch when it was scrolled past. */
+ * outlives a switch. */
 export function RecipeTabs({
   tabs,
   renderSection,
-  scrollBack = false,
+  page = "phone",
 }: {
   tabs: RecipeTab[];
   renderSection: RenderSection;
-  scrollBack?: boolean;
+  page?: keyof typeof SWITCH_TOP;
 }) {
   const t = useTranslations("recipes.detail");
   const [selected, setPicked] = usePickedTab(tabs);
+  const rootRef = useRef<HTMLDivElement>(null);
   const switchRef = useRef<HTMLDivElement>(null);
+  const { scrollY } = useScroll();
 
-  if (!selected) return null;
+  const scrolledPast = () => {
+    const element = switchRef.current!;
 
-  const select = (key: RecipeTabKey) => {
-    setPicked(key);
-    const element = switchRef.current;
-
-    if (scrollBack && element && element.getBoundingClientRect().top < 0) {
-      element.scrollIntoView({ block: "start" });
+    return (
+      parseFloat(getComputedStyle(element).top) - rootRef.current!.getBoundingClientRect().top || 0
+    );
+  };
+  const markStuck = () => {
+    if (switchRef.current) {
+      switchRef.current.toggleAttribute("data-stuck", scrolledPast() >= -0.5);
     }
   };
 
+  useMotionValueEvent(scrollY, "change", markStuck);
+
+  const arrival = useRef<(() => void) | null>(null);
+
+  useLayoutEffect(() => {
+    arrival.current?.();
+    arrival.current = null;
+  }, [selected]);
+
+  // Switching while stuck starts the new tab right under the switch, however short it is.
+  const select = (key: RecipeTabKey) => {
+    const root = rootRef.current!;
+    const past = tabs.length < 2 ? 0 : scrolledPast();
+
+    root.style.minHeight = past > 0 ? `${root.offsetHeight - past}px` : "";
+    const top = window.scrollY - past;
+
+    arrival.current = () => {
+      if (past > 0) window.scrollTo({ top, behavior: "instant" });
+    };
+    setPicked(key);
+  };
+  if (!selected) return null;
+
   return (
     <Tabs
+      ref={rootRef}
       className="w-full gap-3"
       selectedKey={selected}
       onSelectionChange={(key) => select(key as RecipeTabKey)}
     >
       <div
         ref={switchRef}
-        className="scroll-mt-[calc(env(safe-area-inset-top)+0.5rem)]"
+        className={`bg-background before:bg-background sticky top-(--switch-top) z-20 -mx-4 px-4 before:absolute before:inset-x-0 before:bottom-full before:hidden before:h-(--switch-top) data-stuck:before:block ${SWITCH_TOP[page]}`}
         hidden={tabs.length < 2}
       >
         <Tabs.ListContainer>
@@ -109,6 +147,7 @@ export function RecipeColumns({
       <div className="flex min-w-0 flex-col gap-6">
         {media}
         <RecipeTabs
+          page={page === "static" ? "shared" : page}
           renderSection={renderSection}
           tabs={tabs.filter((tab) => tab.key !== "ingredients")}
         />

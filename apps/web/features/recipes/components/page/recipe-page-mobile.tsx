@@ -133,7 +133,6 @@ export default function RecipePageMobile({
         <PageRecipeHeader kind="phone" showCalories={showNutrition} />
 
         <RecipeTabs
-          scrollBack
           renderSection={(section) => <RecipeSection kind="phone" section={section} />}
           tabs={tabs}
         />

@@ -104,7 +104,7 @@ test.beforeAll(async ({ aiStack }) => {
   stepless = await seed("Stepless Stew", 0);
 });
 
-test("a phone switches tabs, and returns to a switch it had scrolled past", async ({ page }) => {
+test("a phone switches tabs, and keeps the switch in view", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await page.goto(`/recipes/${recipeId}`);
 
@@ -123,9 +123,9 @@ test("a phone switches tabs, and returns to a switch it had scrolled past", asyn
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const switchTop = () => tab(page, "Info").evaluate((node) => node.getBoundingClientRect().top);
 
-  expect(await switchTop()).toBeLessThan(0);
-  // A click would scroll the tab into view first, which is what is under test.
-  await tab(page, "Info").dispatchEvent("click");
+  await expect.poll(switchTop).toBeGreaterThanOrEqual(0);
+  expect(await switchTop()).toBeLessThan(60);
+  await tab(page, "Info").click();
   await expect.poll(switchTop).toBeGreaterThanOrEqual(0);
   await expect.poll(switchTop).toBeLessThan(60);
 
