@@ -5,6 +5,7 @@ import type { Browser, BrowserContextOptions, Locator, Page } from "@playwright/
 import type { Point } from "../harness/pointer";
 import type { AIE2EStack } from "./fixture";
 import { waitForRecipe } from "../harness/recipes";
+import { settled } from "../harness/settled";
 import { callTrpc } from "../harness/trpc";
 import { expect, test } from "./fixture";
 
@@ -400,6 +401,18 @@ async function swipe(
   await release();
 }
 
+/** A flick that is over before the page draws another frame. */
+async function flick(page: Page, from: Point, to: Point) {
+  const { send, release } = await touches(page);
+
+  await Promise.all([
+    send("touchStart", { ...from, id: 1 }),
+    send("touchMove", { ...to, id: 1 }),
+    send("touchEnd"),
+  ]);
+  await release();
+}
+
 /** Each tab with a card only it shows. */
 const CARDS = { Ingredients: "ingredients-card", Steps: "steps-card", Info: "credits-card" };
 
@@ -560,6 +573,186 @@ test.describe("by touch", () => {
     await tab(page, "Ingredients").click();
     await expectStuck(page);
     expect(await gap("Ingredients")).toBe(atRest);
+  });
+
+  test("a short tab keeps no more empty page than the stuck switch needs", async ({ page }) => {
+    const pageHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
+    const left = () =>
+      page.evaluate(
+        () => document.documentElement.scrollHeight - window.innerHeight - window.scrollY
+      );
+
+    await tab(page, "Info").click();
+    await settledOn(page, "Info");
+    const ownHeight = await pageHeight();
+
+    // Just far enough down the steps for the switch to stick.
+    await tab(page, "Steps").click();
+    const past = await switchTop(page);
+
+    await page.evaluate((top) => window.scrollTo(0, top), past);
+    await expectStuck(page);
+    await tab(page, "Info").click();
+    await settledOn(page, "Info");
+    await expectStuck(page);
+    // What is left to scroll is the page's own room for the dock.
+    expect(await left()).toBeLessThan(200);
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(pageHeight).toBe(ownHeight);
+  });
+
+  test("a flick faster than a frame doesn't press what it started on", async ({ page }) => {
+    const errors: Error[] = [];
+
+    page.on("pageerror", (error) => errors.push(error));
+    const tick = tickOf(page, "Spice 3");
+
+    await tick.scrollIntoViewIfNeeded();
+    const row = (await page
+      .getByText("Spice 3", { exact: true })
+      .filter({ visible: true })
+      .boundingBox())!;
+    const y = row.y + row.height / 2;
+
+    // From the tick itself, then across the row to the next tab.
+    await flick(page, { x: 48, y }, { x: 170, y });
+    await settledOn(page, "Ingredients");
+    await expect(tick).not.toBeChecked();
+    await flick(page, { x: 300, y }, { x: 120, y });
+    await settledOn(page, "Steps");
+    await tab(page, "Ingredients").click();
+    await expect(tick).not.toBeChecked();
+    expect(errors).toEqual([]);
+  });
+
+  test("the shortest drag doesn't tick the row it started on", async ({ page }) => {
+    const row = page.getByText("Spice 3", { exact: true }).filter({ visible: true });
+
+    await row.scrollIntoViewIfNeeded();
+    const box = (await row.boundingBox())!;
+    const from = { x: box.x + 10, y: box.y + box.height / 2 };
+
+    await swipe(page, from, { x: from.x + 12, y: from.y }, { slow: true });
+    await settledOn(page, "Ingredients");
+    await expect(tickOf(page, "Spice 3")).not.toBeChecked();
+    // A tap on the same spot still ticks it.
+    await page.touchscreen.tap(from.x, from.y);
+    await expect(tickOf(page, "Spice 3")).toBeChecked();
+  });
+
+  test("a tab picked while another finger drags ends the drag", async ({ page }) => {
+    const { send, release } = await touches(page);
+    const info = (await tab(page, "Info").boundingBox())!;
+    const tap = { x: info.x + info.width / 2, y: info.y + info.height / 2, id: 2 };
+    const drag = (x: number) => ({ x, y: 600, id: 1 });
+
+    await send("touchStart", drag(320));
+    for (const x of [300, 260, 220]) await send("touchMove", drag(x));
+    await expect.poll(() => leftOf(panel(page, "Ingredients"))).toBeLessThan(GUTTER);
+    await send("touchStart", drag(220), tap);
+    await send("touchEnd", tap);
+    await settledOn(page, "Info");
+
+    // The finger that is still down moves nothing, and lets go of nothing.
+    for (const x of [180, 120]) await send("touchMove", drag(x));
+    await settledOn(page, "Info");
+    await send("touchEnd");
+    await settledOn(page, "Info");
+    await release();
+    await swipe(page, LEFT_SIDE, RIGHT_SIDE);
+    await settledOn(page, "Steps");
+  });
+
+  test("a second finger neither moves nor ends a swipe", async ({ page }) => {
+    const { send, release } = await touches(page);
+    const first = { x: 220, y: 600, id: 1 };
+    const ingredients = () => leftOf(panel(page, "Ingredients"));
+
+    await send("touchStart", { ...first, x: 320 });
+    for (const x of [300, 260, 220]) await send("touchMove", { ...first, x });
+    await expect.poll(ingredients).toBeLessThan(GUTTER);
+    const dragged = await settled(page, ingredients);
+
+    const second = { x: 300, y: 500, id: 2 };
+
+    await send("touchStart", first, { ...second, x: 100 });
+    for (const x of [130, 200, 300]) await send("touchMove", first, { ...second, x });
+    expect(await settled(page, ingredients)).toBe(dragged);
+    await send("touchEnd", second);
+    expect(await settled(page, ingredients)).toBe(dragged);
+
+    for (const x of [160, 100]) await send("touchMove", { ...first, x });
+    await send("touchEnd");
+    await settledOn(page, "Steps");
+    await release();
+  });
+
+  test("a pinch zooms and leaves the tab alone", async ({ page }) => {
+    const cdp = await page.context().newCDPSession(page);
+
+    await cdp.send("Input.synthesizePinchGesture", {
+      x: 190,
+      y: 600,
+      scaleFactor: 2,
+      gestureSourceType: "touch",
+    });
+    const zoomed = await page.evaluate(() => {
+      const { scale, offsetLeft } = window.visualViewport!;
+
+      return { scale, offsetLeft };
+    });
+
+    expect(zoomed.scale).toBeGreaterThan(1.5);
+    await settledOn(page, "Ingredients", Math.round(GUTTER - zoomed.offsetLeft));
+  });
+
+  test("what scrolls sideways keeps its own drag", async ({ page }) => {
+    const row = page
+      .getByRole("listitem")
+      .filter({ hasText: "Spice 3", visible: true })
+      .filter({ has: page.getByRole("checkbox", { name: "Spice 3", exact: true }) });
+
+    // Nothing in a seeded recipe is this wide, so one row is made to be.
+    await row.evaluate((node) => {
+      node.style.overflowX = "auto";
+      (node.firstElementChild as HTMLElement).style.width = "900px";
+    });
+    await row.scrollIntoViewIfNeeded();
+    const box = (await row.boundingBox())!;
+    const y = box.y + box.height / 2;
+
+    await swipe(
+      page,
+      { x: 300, y },
+      { x: 80, y },
+      { midway: () => settledOn(page, "Ingredients") }
+    );
+    await settledOn(page, "Ingredients");
+    expect(await row.evaluate((node) => node.scrollLeft)).toBeGreaterThan(100);
+  });
+
+  test("a touch that starts at the screen's edge is the browser's", async ({ page }) => {
+    await swipe(page, { x: PHONE.width - 10, y: 600 }, LEFT_SIDE, {
+      midway: () => settledOn(page, "Ingredients"),
+    });
+    await settledOn(page, "Ingredients");
+    await tab(page, "Steps").click();
+    await swipe(page, { x: 10, y: 600 }, RIGHT_SIDE, { midway: () => settledOn(page, "Steps") });
+    await settledOn(page, "Steps");
+  });
+
+  test("a page that loads already scrolled hides what is above the switch", async ({ page }) => {
+    const coveredBySwitch = () =>
+      page.evaluate(
+        () => !!document.elementFromPoint(100, 3)?.querySelector(":scope [role=tablist]")
+      );
+
+    await toBottom(page);
+    await expect.poll(coveredBySwitch).toBe(true);
+    await page.reload();
+    await expectStuck(page);
+    await expect.poll(coveredBySwitch).toBe(true);
   });
 });
 
