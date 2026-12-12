@@ -6,18 +6,12 @@ import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { animate, useMotionValue } from "motion/react";
 
 import type { RecipeTabKey } from "@norish/shared-react/recipes";
+import { SWIPE_SLOP, swipeDrawn, swipedTo, swipeNeighbour } from "@norish/shared-react/recipes";
 
 /** The room between a panel and its neighbour, matching the gap between cards. */
 const GAP = 16;
-/** How much of its width a slow drag has to cover, or how fast a flick has to be. */
-const SWITCH_SHARE = 0.35;
-const FLICK = 400;
-/** How much of a drag past the first or last tab the content gives. */
-const END_GIVE = 0.2;
 /** The browser's own back and forward swipes start this close to the screen's edge. */
 const EDGE = 24;
-/** A finger that moved less than this is still a tap. */
-const SLOP = 10;
 /** A finger's speed is read over its last moments; a flick shorter than a frame counts as one. */
 const SPEED_WINDOW_MS = 100;
 const FRAME_MS = 16;
@@ -57,30 +51,6 @@ function letGo(touch: Touch | null): boolean {
   if (touch.area.hasPointerCapture(touch.id)) touch.area.releasePointerCapture(touch.id);
 
   return touch.dragged;
-}
-
-type Place = { keys: RecipeTabKey[]; selected: RecipeTabKey | undefined; rtl: boolean };
-
-/** The tab a drag of `offset` uncovers, if there is one on that side. */
-function neighbourOf(offset: number, { keys, selected, rtl }: Place) {
-  const side: 1 | -1 = offset < 0 ? 1 : -1;
-  // Right to left, the next tab is the one on the left.
-  const index = keys.indexOf(selected!) + ((side === 1) !== rtl ? 1 : -1);
-
-  return { side, key: keys[index] };
-}
-
-/** The tab a swipe ends on: the neighbour after a flick or a long enough drag, or none. */
-export function swipedTo({
-  offset,
-  velocity,
-  width,
-  ...place
-}: Place & { offset: number; velocity: number; width: number }): RecipeTabKey | undefined {
-  const flicked = Math.abs(velocity) > FLICK && velocity * offset > 0;
-  const far = Math.abs(offset) > width * SWITCH_SHARE;
-
-  return Math.abs(offset) > SLOP && (flicked || far) ? neighbourOf(offset, place).key : undefined;
 }
 
 /** Pixels per second over the finger's last moments. */
@@ -184,7 +154,7 @@ export function useTabSwipe({
     if (!touch.dragged) {
       const down = Math.abs(event.clientY - touch.y);
 
-      if (Math.max(Math.abs(offset), down) <= SLOP) return;
+      if (Math.max(Math.abs(offset), down) <= SWIPE_SLOP) return;
       if (down >= Math.abs(offset) || scrollsSideways(touch.target, area)) {
         letGo(touch);
 
@@ -200,11 +170,11 @@ export function useTabSwipe({
     moments.push({ x: event.clientX, time: event.timeStamp });
     if (reduceMotion) return;
 
-    const { side, key } = neighbourOf(offset, { keys, selected, rtl: touch.rtl });
-    // Less the slop, so the content doesn't jump to the finger as the drag starts.
-    const drawn = -side * Math.max(0, Math.abs(offset) - SLOP);
+    const place = { keys, selected, rtl: touch.rtl };
+    const key = swipeNeighbour(offset, place);
+    const side = offset < 0 ? 1 : -1;
 
-    x.set(key ? drawn : drawn * END_GIVE);
+    x.set(swipeDrawn(offset, place));
     setPeek(key ? { key, side, top: touch.past, offset: side * (area.clientWidth - GAP) } : null);
   };
 

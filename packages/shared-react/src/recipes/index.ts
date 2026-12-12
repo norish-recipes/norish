@@ -236,6 +236,7 @@ export {
   type RecipeTabKey,
   type RecipeTabSection,
 } from "./recipe-tabs";
+export { SWIPE_SLOP, swipedTo, swipeDrawn, swipeNeighbour } from "./tab-swipe";
 export { useRecipeTabs } from "./use-recipe-tabs";
 export { usePickedTab } from "./use-picked-tab";
 export { hasRowHairline } from "./row-hairline";

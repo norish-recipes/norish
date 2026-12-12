@@ -1,5 +1,6 @@
-import { swipedTo } from "@/features/recipes/components/read-only/use-tab-swipe";
 import { describe, expect, it } from "vitest";
+
+import { swipeDrawn, swipedTo } from "../tab-swipe";
 
 const drag = {
   keys: ["ingredients", "steps", "info"] as const,
@@ -46,5 +47,20 @@ describe("where a swipe ends", () => {
     expect(to({ keys, offset: -200 })).toBe("info");
     expect(to({ keys, offset: 200 })).toBeUndefined();
     expect(to({ keys, selected: "info", offset: 200 })).toBe("steps");
+  });
+});
+
+describe("how far the content follows a swipe", () => {
+  const drawn = (offset: number, change: Partial<typeof drag> | { selected: "info" } = {}) =>
+    swipeDrawn(offset, { ...drag, ...change });
+
+  it("follows the finger from where the drag started", () => {
+    expect([drawn(-11), drawn(-60), drawn(60)]).toEqual([-1, -50, 50]);
+  });
+
+  it("gives a fifth past the last tab, in both directions of reading", () => {
+    expect(drawn(-60, { selected: "info" })).toBe(-10);
+    expect(drawn(60, { selected: "info" })).toBe(50);
+    expect(swipeDrawn(60, { ...drag, selected: "info", rtl: true })).toBe(10);
   });
 });
