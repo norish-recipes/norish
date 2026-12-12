@@ -44,8 +44,9 @@ export function RecipeTabs({
 
   const switchTop = () => parseFloat(getComputedStyle(switchRef.current!).top) || 0;
   const scrolledPast = () => switchTop() - rootRef.current!.getBoundingClientRect().top;
+  const isStuck = () => scrolledPast() >= -STUCK_TOLERANCE;
 
-  // The reserve under a short tab goes once the page can lose it without moving.
+  // A stuck switch takes the reserve, and it goes once the page can lose it without moving.
   const releaseReserve = () => {
     const filled = panelsRef.current!.getBoundingClientRect().bottom >= window.innerHeight;
 
@@ -54,16 +55,18 @@ export function RecipeTabs({
 
   useMotionValueEvent(scrollY, "change", () => {
     if (!switchRef.current) return;
-    switchRef.current.toggleAttribute("data-stuck", scrolledPast() >= -STUCK_TOLERANCE);
+    switchRef.current.toggleAttribute("data-stuck", isStuck());
     releaseReserve();
   });
 
   const scrollToRef = useRef<number | null>(null);
 
   useLayoutEffect(() => {
-    if (scrollToRef.current === null) return;
-    window.scrollTo({ top: scrollToRef.current, behavior: "instant" });
-    scrollToRef.current = null;
+    if (!selected) return;
+    if (scrollToRef.current !== null) {
+      window.scrollTo({ top: scrollToRef.current, behavior: "instant" });
+      scrollToRef.current = null;
+    }
     releaseReserve();
   }, [selected]);
 
@@ -71,11 +74,9 @@ export function RecipeTabs({
   // keeps just enough height for that.
   const select = (key: RecipeTabKey) => {
     if (key === selected) return;
-    const past = scrolledPast();
-
-    if (past > 0) {
+    if (isStuck()) {
       rootRef.current!.style.minHeight = `calc(100lvh - ${switchTop()}px)`;
-      scrollToRef.current = window.scrollY - past;
+      scrollToRef.current = window.scrollY - scrolledPast();
     }
     setPicked(key);
   };
