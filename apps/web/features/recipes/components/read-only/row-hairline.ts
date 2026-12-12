@@ -1,3 +1,5 @@
-/** The class that parts a row from the one above it; no hairline directly touches a group heading. */
+import { hasRowHairline } from "@norish/shared-react/recipes";
+
+/** The class that parts a row from the one above it. */
 export const rowHairline = <T>(rows: T[], index: number, isHeading: (row: T) => boolean) =>
-  index > 0 && !isHeading(rows[index - 1]!) ? "border-border border-t" : undefined;
+  hasRowHairline(rows, index, isHeading) ? "border-border border-t" : undefined;
