@@ -21,3 +21,13 @@
 - No new strings: every label exists in all 19 locales. The rating summary keeps "4.5 · 4 ratings" rather than the drawing's two lines.
 - Sections carry their `fields`; the iPhone maps them back to its old cards (`utils/recipe-cards.ts`) and leaves categories and tags out of Info until ticket 04.
 - The iPhone's shared link still prints an author beside a source, as before; ticket 04 should drop it. The E2E specs are updated and typechecked, not run.
+
+### Review
+
+1. Roadmap clause in `recipe-cards.ts`: fixed in 0a5eccec6.
+2. Unused `CreditsCard` re-export: fixed in 331b48da2.
+3. Stale cookbooks and origin card names: fixed in 987e62b0d.
+4. Credit row layout written three times: fixed in 6eb5d961f, typed in 45142749f.
+5. Tag list decided twice: fixed in 18073ad96, formatted in 9fb807944.
+6. Lost provenance cases: covered in fafcc31b6.
+7. Blank country name: fixed in 7d9ed122e. The iPhone's editor row now shows the endonym, not the code, when no name is stored.
