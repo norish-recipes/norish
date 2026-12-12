@@ -38,7 +38,7 @@ function RatingRow({ recipeId }: { recipeId: string }) {
         onChange={(next) => rateRecipe(recipeId, next)}
       />
       {summary ? (
-        <Text className="text-muted ml-auto text-sm" testID="recipe-rating-summary">
+        <Text className="text-muted ms-auto text-sm" testID="recipe-rating-summary">
           {intl.formatMessage(
             { id: "recipes.detail.ratingSummary" },
             {
