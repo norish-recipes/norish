@@ -6,10 +6,13 @@
 
 **Status:** ready-for-agent
 
-- [ ] The "Recipe page" section of the 0.29.0 release note describes the page as it ships, measured against the last release. English only. It mentions swiping.
-- [ ] The docs pages that describe the recipe page's tabs, header tags, rating, provenance or step ingredients are right again.
-- [ ] CONTEXT.md is checked: Hidden Item, Glance Bar and Recipe Provenance still say where things are. Others' uncommitted edits in that file stay as they are.
+- [x] The "Recipe page" section of the 0.29.0 release note describes the page as it ships, measured against the last release. English only. It mentions swiping.
+- [x] The docs pages that describe the recipe page's tabs, header tags, rating, provenance or step ingredients are right again.
+- [x] CONTEXT.md is checked: Hidden Item, Glance Bar and Recipe Provenance still say where things are. Others' uncommitted edits in that file stay as they are.
 - [ ] Every image that shows the recipe page is retaken: docs, README and landing. Phone images come from the real iOS app on the simulator, with English recipes.
-- [ ] The line about docs and images still open in `.scratch/recipe-page-tabs/issues/07-*.md` is closed with a pointer here.
+- [x] The line about docs and images still open in `.scratch/recipe-page-tabs/issues/07-*.md` is closed with a pointer here.
 
 ## Comments
+
+- Updated `apps/docs/docs/recipes/creating-and-editing.md` and the 0.29.0 recipe page release note.
+- Image captures remain for the image pass; the asset and embed inventory is in `.scratch/recipe-design/images-to-retake.md`.
