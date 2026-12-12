@@ -21,6 +21,8 @@ const SWITCH_TOP = {
   app: "[--switch-top:6rem]",
   shared: "[--switch-top:1rem]",
 };
+/** A scroll position is rounded, so a stuck switch can be this far from its place. */
+const STUCK_TOLERANCE = 0.5;
 
 /** The recipe's tabs, which a touch swipe also switches. One tab draws no switch; panels stay
  * mounted, so a ticked row or a done step outlives a switch. */
@@ -39,40 +41,30 @@ export function RecipeTabs({
   const switchRef = useRef<HTMLDivElement>(null);
   const { scrollY } = useScroll();
 
-  const scrolledPast = () => {
-    const element = switchRef.current!;
+  const switchTop = () => parseFloat(getComputedStyle(switchRef.current!).top) || 0;
+  const scrolledPast = () => switchTop() - rootRef.current!.getBoundingClientRect().top;
 
-    return (
-      parseFloat(getComputedStyle(element).top) - rootRef.current!.getBoundingClientRect().top || 0
-    );
-  };
-  const markStuck = () => {
-    if (switchRef.current) {
-      switchRef.current.toggleAttribute("data-stuck", scrolledPast() >= -0.5);
-    }
-  };
+  useMotionValueEvent(scrollY, "change", () => {
+    if (!switchRef.current) return;
+    switchRef.current.toggleAttribute("data-stuck", scrolledPast() >= -STUCK_TOLERANCE);
+  });
 
-  useMotionValueEvent(scrollY, "change", markStuck);
-
-  const arrivalRef = useRef<(() => void) | null>(null);
+  const scrollToRef = useRef<number | null>(null);
 
   useLayoutEffect(() => {
-    arrivalRef.current?.();
-    arrivalRef.current = null;
+    if (scrollToRef.current === null) return;
+    window.scrollTo({ top: scrollToRef.current, behavior: "instant" });
+    scrollToRef.current = null;
   }, [selected]);
 
   // Switching while stuck starts the new tab right under the switch, however short it is.
-  const select = (key: RecipeTabKey, onArrive?: () => void) => {
+  const select = (key: RecipeTabKey) => {
+    if (key === selected) return;
     const root = rootRef.current!;
-    const past = tabs.length < 2 ? 0 : scrolledPast();
+    const past = scrolledPast();
 
     root.style.minHeight = past > 0 ? `${root.offsetHeight - past}px` : "";
-    const top = window.scrollY - past;
-
-    arrivalRef.current = () => {
-      if (past > 0) window.scrollTo({ top, behavior: "instant" });
-      onArrive?.();
-    };
+    if (past > 0) scrollToRef.current = window.scrollY - past;
     setPicked(key);
   };
   const { x, peek, handlers } = useTabSwipe({
@@ -107,9 +99,8 @@ export function RecipeTabs({
           </Tabs.List>
         </Tabs.ListContainer>
       </div>
-      <motion.div
+      <div
         className="-mx-4 touch-pan-y touch-pinch-zoom overflow-x-clip px-4"
-        data-slot="tab-panels"
         {...handlers}
       >
         <motion.div className="relative" style={{ x }}>
@@ -127,7 +118,7 @@ export function RecipeTabs({
             </Tabs.Panel>
           ))}
         </motion.div>
-      </motion.div>
+      </div>
     </Tabs>
   );
 }
