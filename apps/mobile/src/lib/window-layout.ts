@@ -206,10 +206,10 @@ export function windowLayout(
         height - switchStick(header) - TAB_SWITCH.height - TAB_SWITCH.gap - end,
     },
     /** A swipe between the recipe page's tabs: their `width`, and the `travel` to the one beside it,
-     * which waits past the screen's side, or unfolded past the column's margins. */
+     * which waits past the screen's side or the side bar's, or unfolded past the column's margins. */
     tabSwipe: unfolded
       ? { width: columns.right.width, travel: columns.right.width + 2 * PAGE_MARGIN }
-      : { width: width - sideBar - 2 * PAGE_MARGIN, travel: width },
+      : { width: width - sideBar - 2 * PAGE_MARGIN, travel: width - sideBar },
     /** What a page or column keeps on its sides. */
     pageMargin: PAGE_MARGIN,
     /** How far a page with 20 pt sides reaches out, so unfolded it ends at the side bar. */

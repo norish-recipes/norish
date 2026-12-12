@@ -114,8 +114,17 @@ export function RecipePage({
 }) {
   const recipe = useLoadedPageRecipe();
   const homeIndicator = useHomeIndicator();
-  const { barRoom, unfolded, columns, foldGutter, pinnedPane, recipeHero, tabSwitch } =
-    useWindowLayout();
+  const {
+    barRoom,
+    barSide,
+    sideBar,
+    unfolded,
+    columns,
+    foldGutter,
+    pinnedPane,
+    recipeHero,
+    tabSwitch,
+  } = useWindowLayout();
   const { left, right } = columns;
   const scheme = useResolvedColorScheme();
   const [colorMode] = useDevicePreference("recipePageColor");
@@ -136,7 +145,8 @@ export function RecipePage({
   const heroHeight = recipeHero(titleBlockHeight, heroPhoto(heroItems(recipe).length > 0));
   const bottomInset = tabListBottomInset(homeIndicator);
   // Closed, the photo runs edge to edge and what is under it keeps clear of the side bar.
-  const closedSides = { paddingLeft: 20 + barRoom.left, paddingRight: 20 + barRoom.right };
+  const closedSides = { left: 20 + barRoom.left, right: 20 + barRoom.right };
+  const closedPadding = { paddingLeft: closedSides.left, paddingRight: closedSides.right };
   const pageColor = tint?.page ?? background;
   const onDoubleTap = showFavorites ? () => toggleFavorite(recipe.id) : undefined;
 
@@ -197,7 +207,7 @@ export function RecipePage({
                   style={
                     unfolded
                       ? { marginLeft: foldGutter, width: right.width, paddingBottom: bottomInset }
-                      : { marginTop: -HERO_OVERLAP, ...closedSides }
+                      : { marginTop: -HERO_OVERLAP, ...closedPadding }
                   }
                   onLayout={({ nativeEvent: { layout } }) => columnTop.set(layout.y)}
                 >
@@ -223,8 +233,8 @@ export function RecipePage({
                           paddingBottom: bottomInset,
                         }
                       : place === "beside"
-                        ? { position: "absolute", top: tabsTop, left: 0, right: 0, ...closedSides }
-                        : { marginTop: tabs ? 0 : 16, ...closedSides }
+                        ? { position: "absolute", top: tabsTop, ...closedSides }
+                        : { marginTop: tabs ? 0 : tabSwitch.gap, ...closedPadding }
                   }
                   onLayout={({ nativeEvent: { layout } }) =>
                     pinnedRow.set({ top: layout.y, height: layout.height })
@@ -232,6 +242,19 @@ export function RecipePage({
                 >
                   {ingredients}
                 </View>
+                {/* The page's colour under the closed side bar, which a sliding tab goes behind. */}
+                {sideBar > 0 && !unfolded ? (
+                  <View
+                    className="absolute bottom-0 z-20"
+                    pointerEvents="none"
+                    style={{
+                      top: heroHeight,
+                      width: sideBar,
+                      backgroundColor: pageColor,
+                      ...barSide.place(0),
+                    }}
+                  />
+                ) : null}
               </View>
             )}
             frame={(card) => (

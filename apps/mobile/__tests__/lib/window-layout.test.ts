@@ -294,9 +294,9 @@ describe("the recipe page's tab switch and its swipe", () => {
     expect(stick(116) + height + gap + tabLeast(116, 100) + 100).toBe(874);
   });
 
-  it("keeps the next tab off the screen closed, and past its column's margins unfolded", () => {
+  it("keeps the next tab off the screen or under the side bar closed, and past its column's margins unfolded", () => {
     expect(windowLayout(402, 874, 0).tabSwipe).toEqual({ width: 362, travel: 402 });
-    expect(windowLayout(466, 678, 84).tabSwipe).toEqual({ width: 342, travel: 466 });
+    expect(windowLayout(466, 678, 84).tabSwipe).toEqual({ width: 342, travel: 382 });
     const { tabSwipe, columns } = windowLayout(951, 669, 84);
 
     expect(tabSwipe).toEqual({ width: columns.right.width, travel: columns.right.width + 40 });

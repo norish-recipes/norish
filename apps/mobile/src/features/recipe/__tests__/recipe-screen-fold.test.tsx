@@ -208,6 +208,7 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => {
   };
 });
 
+const { dragFrom } = await import("../../../../__tests__/mocks/tab-pan");
 const { RecipePage } = await import("../screens/recipe-screen");
 
 const page = () => (
@@ -220,6 +221,27 @@ const page = () => (
 const press = (testID: string) => fireEvent.click(screen.getByTestId(testID));
 const state = (testID: string, name: string) =>
   screen.getByTestId(testID).getAttribute(`aria-${name}`);
+
+/** What lies between a panel and the page's sides: an absolute box ignores its parent's padding. */
+function sides(panel: Element) {
+  const total = { left: 0, right: 0 };
+  let absolute = false;
+
+  for (let box: Element | null = panel; box instanceof HTMLElement; box = box.parentElement) {
+    const { style } = box;
+
+    for (const [side, padding] of [
+      ["left", "paddingLeft"],
+      ["right", "paddingRight"],
+    ] as const) {
+      if (!absolute && box !== panel) total[side] += parseFloat(style[padding]) || 0;
+      total[side] += parseFloat(style[side]) || 0;
+    }
+    absolute = style.position === "absolute" || box.classList.contains("absolute");
+  }
+
+  return total;
+}
 
 describe("RecipePage on the Duo", () => {
   beforeEach(() => {
@@ -275,5 +297,17 @@ describe("RecipePage on the Duo", () => {
 
     layOut(900);
     expect(container.innerHTML).toBe(first);
+  });
+
+  it("slides the closed page's Ingredients in as wide as they are at rest, clear of the side bar", () => {
+    render(page());
+    const panel = screen.getByTestId("recipe-panel-ingredients");
+    const rest = sides(panel);
+
+    expect(rest).toEqual({ left: 20, right: 104 });
+    press("recipe-tab-steps");
+    dragFrom(screen.getByTestId("recipe-step-1-toggle"), 20, 120);
+
+    expect(sides(panel)).toEqual(rest);
   });
 });
