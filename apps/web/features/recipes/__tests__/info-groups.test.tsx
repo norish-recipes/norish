@@ -242,17 +242,40 @@ describe("Info's groups", () => {
     ]);
   });
 
-  it("stands a provenance run in for the whole group", () => {
-    renderInfo(full, { "recipe-provenance": "processing" });
+  it.each(["queued", "processing"])(
+    "stands a %s provenance run in for the whole group",
+    (state) => {
+      renderInfo(full, { "recipe-provenance": state });
 
-    expect(screen.getByRole("heading", { name: "recipes.provenance.title" })).toBeInTheDocument();
-    expect(screen.queryByText("Turkije")).not.toBeInTheDocument();
-    expect(screen.queryByText("Italian")).not.toBeInTheDocument();
-  });
+      expect(screen.getByRole("heading", { name: "recipes.provenance.title" })).toBeInTheDocument();
+      expect(screen.queryByText("Turkije")).not.toBeInTheDocument();
+      expect(screen.queryByText("Italian")).not.toBeInTheDocument();
+    }
+  );
 
   it("keeps stored provenance after a run failed", () => {
     renderInfo(full, { "recipe-provenance": "failed" });
 
     expect(screen.getByTestId("origin-card")).toHaveTextContent("Turkije");
+  });
+
+  it("leaves a bare recipe without an origin card after a failed run", () => {
+    renderInfo(bare, { "recipe-provenance": "failed" });
+
+    expect(card("origin-card")).not.toBeInTheDocument();
+  });
+
+  it("shows a provenance note on its own", () => {
+    renderInfo({ ...bare, provenanceNote: "Belongs to no one country." });
+
+    expect(screen.getByTestId("origin-card")).toHaveTextContent("Belongs to no one country.");
+    expect(terms("origin-card")).toEqual([]);
+  });
+
+  it("shows cuisines alone in the classification card, with no origin card", () => {
+    renderInfo({ ...bare, cuisines: full.cuisines });
+
+    expect(terms("classification-card")).toEqual(["recipes.provenance.cuisines"]);
+    expect(card("origin-card")).not.toBeInTheDocument();
   });
 });
