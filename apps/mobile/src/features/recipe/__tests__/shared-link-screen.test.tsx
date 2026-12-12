@@ -203,7 +203,7 @@ vi.mock("../components/recipe-hero", () => ({
   RecipeHero: () => null,
 }));
 vi.mock("../components/recipe-sections", () => ({
-  RecipeSection: ({ name }: { name: string }) => {
+  RecipeSection: ({ section: { name } }: { section: { name: string } }) => {
     const [amounts, setAmounts] = useDevicePreference("amountDisplay");
 
     return name === "ingredients" ? (
@@ -289,7 +289,7 @@ describe("SharedLinkScreen", () => {
     openTabs();
 
     // Ingredients comes after the other panels, in the column it keeps when the Duo unfolds.
-    expect(drawn()).toEqual(["steps", "notes", "nutrition", "source", "ingredients"]);
+    expect(drawn()).toEqual(["steps", "notes", "nutrition", "credits", "ingredients"]);
     expect(facts()).toContain("420");
   });
 
@@ -299,7 +299,7 @@ describe("SharedLinkScreen", () => {
     render(<SharedLinkScreen />);
     openTabs();
 
-    expect(drawn()).toEqual(["steps", "notes", "source", "ingredients"]);
+    expect(drawn()).toEqual(["steps", "notes", "credits", "ingredients"]);
     expect(facts()).not.toContain("420");
   });
 

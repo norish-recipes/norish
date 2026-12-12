@@ -49,6 +49,7 @@ export function RecipeSkeleton() {
       <View className="items-center gap-3 px-5 pt-4" style={{ marginRight: sideBar }}>
         <Skeleton className="h-[38px] w-64 rounded-lg" />
         <Skeleton className="h-[52px] w-full rounded-full" />
+        <Skeleton className="h-11 w-full rounded-full" />
         <Skeleton className="h-60 w-full rounded-3xl" />
       </View>
     </View>

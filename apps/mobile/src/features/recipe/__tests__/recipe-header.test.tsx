@@ -25,7 +25,7 @@ vi.mock("react-intl", () => ({
   }),
 }));
 vi.mock("@norish/shared-react/reader", () => ({
-  useActiveAllergies: () => ({ allergies: [] }),
+  useActiveAllergies: () => ({ allergies: held.allergies }),
   useHiddenItemVisibility: () => ({ showNutrition: true }),
   useRights: () => ({ of: () => ({ sharedFrom: null }) }),
 }));
@@ -36,6 +36,7 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
 }));
 vi.mock("../components/clamped-text", () => ({ ClampedText: () => null }));
 
+const held = vi.hoisted(() => ({ allergies: [] as string[] }));
 const { RecipeHeader } = await import("../components/recipe-header");
 
 const recipe = (times: Partial<FullRecipeDTO>) =>
@@ -53,6 +54,22 @@ const recipe = (times: Partial<FullRecipeDTO>) =>
   }) as unknown as FullRecipeDTO;
 
 describe("RecipeHeader", () => {
+  it("warns of the reader's allergies and leaves categories and tags to Info", () => {
+    held.allergies = ["peanuts"];
+    render(
+      <RecipeHeader
+        recipe={recipe({
+          categories: ["Dinner"],
+          tags: [{ name: "Peanuts" }, { name: "quick" }],
+        } as Partial<FullRecipeDTO>)}
+      />
+    );
+    held.allergies = [];
+
+    expect(screen.getByTestId("recipe-allergies").textContent).toBe("Peanuts");
+    expect(document.body.textContent).not.toMatch(/Dinner|quick/);
+  });
+
   it("splits prep and cook into the time bar under the total", () => {
     render(<RecipeHeader recipe={recipe({ prepMinutes: 10, cookMinutes: 20 })} />);
 

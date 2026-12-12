@@ -3,7 +3,6 @@ import { Text, View } from "react-native";
 import { AnimatedNumber } from "@/components/animated-number";
 import { SharedFromMark } from "@/components/household-mark";
 import { Ionicons } from "@/components/icon";
-import { useCategoryLabel } from "@/hooks/use-category-label";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { plainText } from "@/lib/plain-text";
 import { DISPLAY_TEXT_SCALE, PILL_TEXT_SCALE } from "@/lib/text-scale";
@@ -24,7 +23,7 @@ import {
   usePageServings,
   useWorkedOutNutrition,
 } from "@norish/shared-react/recipes";
-import { formatMinutesHM, isAllergenTag, tagsBesideCategories } from "@norish/shared/lib/helpers";
+import { formatMinutesHM, isAllergenTag } from "@norish/shared/lib/helpers";
 import { countryFlagEmoji } from "@norish/shared/lib/recipe-provenance";
 
 import { ClampedText } from "./clamped-text";
@@ -100,9 +99,8 @@ function TimeBar({ parts }: { parts: TimePart[] }) {
   );
 }
 
-/** The title block: flag and name, description, glance bar, time bar and tags. */
+/** The title block: flag and name, description, allergy warnings, glance bar and time bar. */
 export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
-  const categoryLabel = useCategoryLabel();
   const servings = usePageServings();
   const { allergies } = useActiveAllergies();
   const { showNutrition } = useHiddenItemVisibility();
@@ -110,10 +108,7 @@ export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
   const calories = useTokenColor("nutrition-calories");
   const facts = recipeCardFacts(recipe, allergies);
   const kcal = recipe.calories ?? workedOut?.perServing?.calories ?? null;
-  const categories = recipe.categories.map(categoryLabel);
-  const plainTags = facts.tagNames.filter((tag) => !isAllergenTag(tag, facts.allergySet));
   const allergens = facts.tagNames.filter((tag) => isAllergenTag(tag, facts.allergySet));
-  const shown = [...categories, ...tagsBesideCategories(plainTags, recipe.categories)].join(", ");
   const { sharedFrom } = useRights().of(recipe);
   const flag = countryFlagEmoji(recipe.originCountry);
   const { totalMinutes, parts } = recipeTimes(recipe);
@@ -164,6 +159,18 @@ export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
           text={plainText(recipe.description)}
         />
       ) : null}
+      {allergens.length > 0 ? (
+        <View
+          className="flex-row flex-wrap items-center justify-center gap-1.5"
+          testID="recipe-allergies"
+        >
+          {allergens.map((tag) => (
+            <View key={tag} className="bg-warning rounded-full px-2.5 py-0.5">
+              <Text className="text-warning-foreground text-[13px] font-medium">{tag}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       {glance.length > 0 ? (
         <View
           className="bg-surface mt-1 min-h-[52px] flex-row items-center self-stretch rounded-full"
@@ -178,19 +185,6 @@ export function RecipeHeader({ recipe }: { recipe: FullRecipeDTO }) {
         </View>
       ) : null}
       <TimeBar parts={parts} />
-      {allergens.length > 0 || shown ? (
-        <View
-          className="flex-row flex-wrap items-center justify-center gap-1.5"
-          testID="recipe-tags"
-        >
-          {allergens.map((tag) => (
-            <View key={tag} className="bg-warning rounded-full px-2.5 py-0.5">
-              <Text className="text-warning-foreground text-[13px] font-medium">{tag}</Text>
-            </View>
-          ))}
-          {shown ? <Text className="text-muted text-center text-sm leading-5">{shown}</Text> : null}
-        </View>
-      ) : null}
     </View>
   );
 }

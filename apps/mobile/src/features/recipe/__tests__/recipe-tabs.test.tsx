@@ -4,8 +4,6 @@ import React, { useImperativeHandle, useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { RecipeCard } from "../utils/recipe-cards";
-
 const held = vi.hoisted(() => ({
   hidden: [] as string[],
   content: {} as Partial<Record<string, boolean>>,
@@ -60,7 +58,7 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => {
   return { usePickedTab, useRecipeTabs, usePageSectionContent: () => held.content };
 });
 vi.mock("../components/recipe-sections", () => ({
-  RecipeSection: ({ name }: { name: RecipeCard }) => {
+  RecipeSection: ({ section: { name } }: { section: { name: string } }) => {
     const [ticked, setTicked] = useState(false);
 
     return (
@@ -132,14 +130,7 @@ describe("RecipeTabs", () => {
     expect([panel("steps"), panel("info")]).toEqual([[], []]);
 
     fireEvent.click(screen.getByTestId("recipe-tab-info"));
-    expect(panel("info")).toEqual([
-      "notes",
-      "nutrition",
-      "provenance",
-      "source",
-      "cookbooks",
-      "rating",
-    ]);
+    expect(panel("info")).toEqual(["notes", "nutrition", "classification", "origin", "credits"]);
     expect(panel("steps")).toEqual([]);
 
     fireEvent.click(screen.getByText("notes"));
@@ -180,11 +171,12 @@ describe("RecipeTabs", () => {
     expect(tabs()).toEqual(["ingredients", "info"]);
   });
 
-  it("makes no Info tab of categories and tags, which the header still draws", () => {
+  it("gives a recipe with only categories and tags an Info tab", () => {
     held.content = { ingredients: true, categories: true, tags: true };
     draw();
+    fireEvent.click(screen.getByTestId("recipe-tab-info"));
 
-    expect(tabs()).toEqual([]);
+    expect(panel("info")).toEqual(["classification"]);
   });
 
   it("draws no switch with one tab left, only its card", () => {
@@ -201,7 +193,7 @@ describe("RecipeTabs", () => {
     draw(true);
     fireEvent.click(screen.getByTestId("recipe-tab-info"));
 
-    expect(panel("info")).toEqual(["source"]);
+    expect(panel("info")).toEqual(["classification", "credits"]);
   });
 
   it("drops Ingredients from the switch when drawn apart, showing it beside Steps", () => {

@@ -7,7 +7,6 @@ import { useText } from "@/lib/i18n/use-text";
 import type { RecipeTab } from "@norish/shared-react/recipes";
 import { usePageSectionContent, usePickedTab, useRecipeTabs } from "@norish/shared-react/recipes";
 
-import { recipeCards } from "../utils/recipe-cards";
 import { RecipeSection } from "./recipe-sections";
 import { TabShownContext } from "./tab-shown";
 
@@ -25,9 +24,7 @@ export function RecipeTabs({
   arrange: (tabs: ReactNode, ingredients: ReactNode, ingredientsShown: boolean) => ReactNode;
 }) {
   const text = useText();
-  // The iPhone's header still draws categories and tags, so they make no Info tab.
-  const content = { ...usePageSectionContent(), categories: false, tags: false };
-  const all = useRecipeTabs({ shared, content });
+  const all = useRecipeTabs({ shared, content: usePageSectionContent() });
   const tabs = all.filter((tab) => !apart || tab.key !== "ingredients");
   // The pick spans every tab, so Ingredients picked closed is picked again after an unfold.
   const [picked, setPicked] = usePickedTab(all);
@@ -45,9 +42,7 @@ export function RecipeTabs({
     <View key={key} className={shows(key) ? "gap-4" : "hidden"} testID={`recipe-panel-${key}`}>
       <TabShownContext value={shows(key)}>
         {visited.includes(key)
-          ? recipeCards(sections.flatMap(({ fields }) => fields)).map((name) => (
-              <RecipeSection key={name} name={name} />
-            ))
+          ? sections.map((section) => <RecipeSection key={section.name} section={section} />)
           : null}
       </TabShownContext>
     </View>
