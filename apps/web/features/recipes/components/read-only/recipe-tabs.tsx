@@ -140,11 +140,10 @@ const peekStyle = ({ top, offset }: PeekedPanel): CSSProperties => ({
   transform: `translateX(${offset}px)`,
 });
 
-/** Where the desktop ingredients stick: under the app's navbar, at a shared page's top, or not. */
+/** Where the desktop ingredients stick: under the app's navbar, or at a shared page's top. */
 const STICKY = {
   app: "sticky top-24 max-h-[calc(100dvh-7rem)]",
   shared: "sticky top-4 max-h-[calc(100dvh-2rem)]",
-  static: "",
 };
 
 /** The desktop's two equal columns: the header and the sticky ingredients, then the photo and the
@@ -175,7 +174,7 @@ export function RecipeColumns({
       <div className="flex min-w-0 flex-col gap-6">
         {media}
         <RecipeTabs
-          page={page === "static" ? "shared" : page}
+          page={page}
           renderSection={renderSection}
           tabs={tabs.filter((tab) => tab.key !== "ingredients")}
         />

@@ -45,7 +45,7 @@ export default function RecipeSkeletonDesktop({ tabs, showFavorites, inApp }: Re
           </div>
         }
         renderSection={({ name }) => <SkeletonSection inApp={inApp} kind="desktop" name={name} />}
-        page="static"
+        page={inApp ? "app" : "shared"}
         tabs={tabs}
       />
     </div>
