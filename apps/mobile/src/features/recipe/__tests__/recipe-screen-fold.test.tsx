@@ -103,7 +103,7 @@ vi.mock("../components/tint", () => ({
 }));
 vi.mock("../utils/dish-tint", () => ({ dishTint: () => null }));
 
-const { RecipePage } = await import("../screens/recipe-screen");
+const { RecipePage, RecipeSkeleton } = await import("../screens/recipe-screen");
 
 describe("RecipePage on the Duo", () => {
   beforeEach(() => {
@@ -130,10 +130,28 @@ describe("RecipePage on the Duo", () => {
     expect(screen.getByTestId("recipe-pinned-row").style.paddingBottom).toBe("100px");
   });
 
-  it("closed, leaves no gap for a tab column with nothing in it", () => {
-    held.tabs = false;
+  it("unfolded, sets the title column beside the photo's, both starting at the top", () => {
+    held.unfolded = true;
     render(<RecipePage />);
 
-    expect(screen.getByTestId("recipe-pinned-row").firstElementChild?.className).toBe("hidden");
+    const { style } = screen.getByTestId("recipe-title-column");
+
+    expect([style.position, style.top, style.left, style.width]).toEqual([
+      "absolute",
+      "20px",
+      "495px",
+      "372px",
+    ]);
+  });
+
+  it("waits for the recipe in two columns unfolded, and in one folded", () => {
+    const skeleton = render(<RecipeSkeleton />);
+
+    expect(screen.queryByTestId("recipe-skeleton-left")).toBeNull();
+    held.unfolded = true;
+    skeleton.rerender(<RecipeSkeleton />);
+
+    expect(screen.getByTestId("recipe-skeleton-left").style.width).toBe("435px");
+    expect(screen.getByTestId("recipe-skeleton-right").style.width).toBe("372px");
   });
 });
