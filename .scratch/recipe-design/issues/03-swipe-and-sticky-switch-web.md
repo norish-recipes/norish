@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A touch swipe on the tab's content goes to the neighbouring tab, with the content following the finger and the neighbour beside it. A short slow drag springs back, and the ends stop softly.
 - [x] A vertical scroll never switches. A drag never ticks, opens or presses what it started on. Elements that scroll sideways keep their own drag.
@@ -37,3 +37,4 @@
 12. Duplicated E2E helpers: one each in 4f932c4e4.
 13. Reserve and "stuck" disagree: held, a switch exactly at its sticking place reserved nothing and jumped 299px. Fixed in 3ca6960c3, test in 6a03b674f.
 14. A drag that ends without pointerup or pointercancel: held, the panels stayed half dragged. Fixed in cfe7fb800, tests for a lost capture and a hidden page in 6a03b674f.
+- Gatekeeper: closed with the Tests box open on one point only, the mobile Safari check by hand; it runs in the simulator pass at the end of the set.
