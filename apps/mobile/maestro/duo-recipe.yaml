@@ -1,6 +1,5 @@
-# The recipe page on the iPhone Duo: closed, Info and the last step clear the glass Cook, and swipes
-# go between the tabs and back to the Library;
-# unfolded (only where Maestro's taps land), the steps scroll and swipe with the ingredients in view.
+# The recipe page on the iPhone Duo: closed, the tabs' ends clear the glass Cook and swipes end at the
+# Library; unfolded (only where Maestro's taps land), steps swipe with the ingredients in view.
 appId: dev.norish.app
 ---
 - runFlow:
