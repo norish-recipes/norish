@@ -21,7 +21,6 @@ type HeaderRecipe = Parameters<typeof RecipeHeader>[0]["recipe"];
 const baseRecipe = (): HeaderRecipe => ({
   name: "Cacio e Pepe",
   description: "A Roman classic.",
-  categories: ["Dinner"],
   tags: [],
   totalMinutes: 45,
   servings: 2,
@@ -104,7 +103,25 @@ describe("RecipeHeader", () => {
     expect(screen.getByText("A Roman classic.").closest(".line-clamp-4")).toBeNull();
   });
 
-  it("reads title, description, glance bar, then the filing line", () => {
+  it("reads title, description, the reader's allergies, then the glance bar", () => {
+    render(
+      <RecipeHeader
+        kind="phone"
+        allergies={["Nuts"]}
+        allergySet={new Set(["nuts"])}
+        recipe={{ ...baseRecipe(), tags: [{ name: "Quick" }, { name: "Nuts" }] }}
+      />
+    );
+    const description = screen.getByText("A Roman classic.");
+    const pill = screen.getByText("Nuts");
+
+    expect(description.compareDocumentPosition(pill)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(pill.compareDocumentPosition(screen.getByTestId("glance-bar"))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+
+  it("shows only the allergy tags, as warning pills; the rest sit in Info", () => {
     render(
       <RecipeHeader
         kind="phone"
@@ -114,61 +131,12 @@ describe("RecipeHeader", () => {
       />
     );
 
-    const order = [
-      screen.getByRole("heading", { name: /Cacio e Pepe/ }),
-      screen.getByText("A Roman classic."),
-      screen.getByText(TOTAL_TIME),
-      screen.getByText(/Quick/),
-    ];
-
-    for (let i = 0; i < order.length - 1; i++) {
-      expect(
-        order[i]!.compareDocumentPosition(order[i + 1]!) & Node.DOCUMENT_POSITION_FOLLOWING
-      ).toBeTruthy();
-    }
-  });
-
-  it("files categories and tags on one quiet line rather than a wall of chips", () => {
-    render(
-      <RecipeHeader
-        kind="phone"
-        recipe={{ ...baseRecipe(), tags: [{ name: "Quick" }, { name: "Weeknight" }] }}
-      />
-    );
-
-    expect(screen.getByText("recipes.form.category.dinner, Quick, Weeknight")).toBeInTheDocument();
-  });
-
-  it("names a Category once when a tag repeats it, whatever language labels the Category", () => {
-    render(
-      <RecipeHeader
-        kind="phone"
-        recipe={{ ...baseRecipe(), tags: [{ name: "dinner" }, { name: "Quick" }] }}
-      />
-    );
-
-    expect(screen.getByText("recipes.form.category.dinner, Quick")).toBeInTheDocument();
-  });
-
-  it("keeps allergen tags at the front of that line, and marked", () => {
-    render(
-      <RecipeHeader
-        kind="phone"
-        allergies={["Nuts"]}
-        allergySet={new Set(["nuts"])}
-        recipe={{ ...baseRecipe(), tags: [{ name: "Quick" }, { name: "Nuts" }] }}
-      />
-    );
-
-    const line = screen.getByText(/Quick/).textContent ?? "";
-
-    // A warning that reads like the rest of the list is not a warning: it
-    // leads the line and it keeps its fill.
-    expect(line.indexOf("Nuts")).toBeLessThan(line.indexOf("Quick"));
+    expect(screen.getAllByRole("listitem").map((pill) => pill.textContent)).toEqual(["Nuts"]);
     expect(screen.getByText("Nuts").className).toContain("bg-warning");
+    expect(screen.queryByText(/Quick/)).not.toBeInTheDocument();
   });
 
-  it("names neither the author nor a source — both belong to the Source card", () => {
+  it("names neither the author nor a source, which sit in Info", () => {
     render(<RecipeHeader kind="phone" recipe={baseRecipe()} />);
 
     expect(screen.queryByRole("link")).not.toBeInTheDocument();

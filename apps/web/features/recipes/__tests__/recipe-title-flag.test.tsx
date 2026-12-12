@@ -29,7 +29,6 @@ const RECIPE = {
   name: "Spaghetti Carbonara",
   description: null,
   url: null,
-  categories: [] as never[],
   prepMinutes: null,
   cookMinutes: null,
   totalMinutes: null,

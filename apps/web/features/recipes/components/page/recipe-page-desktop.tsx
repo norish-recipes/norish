@@ -6,6 +6,7 @@ import HeartButton from "@/components/shared/heart-button";
 import { SharedFromChip } from "@/components/shared/household-mark";
 import { ReadonlyRecipeMedia } from "@/features/recipes/components/read-only";
 import { RecipeColumns } from "@/features/recipes/components/read-only/recipe-tabs";
+import { RECIPE_HERO_CHROME_BUTTON_CLASS } from "@/features/recipes/lib/recipe-layout-constants";
 import { useBackDestination } from "@/hooks/use-back-destination";
 import { ArrowLeftIcon } from "@heroicons/react/16/solid";
 
@@ -42,26 +43,11 @@ export default function RecipePageDesktop({
   const handleToggleFavorite = () => toggleFavorite(recipe.id);
 
   return (
-    <div className="hidden flex-col space-y-6 px-6 pb-10 md:flex">
-      {/* Back link */}
-      <div className="w-fit">
-        <BackLink
-          className="text-muted hover:text-foreground flex items-center gap-1 text-base no-underline"
-          href={back.href}
-        >
-          <ArrowLeftIcon className="h-4 w-4" />
-          {back.label}
-        </BackLink>
-      </div>
-
+    <div className="hidden flex-col px-6 pb-10 md:flex">
       <RecipeColumns
         header={
           <div className="space-y-5">
-            <PageRecipeHeader
-              actions={<ActionsMenu id={recipe.id} onPrint={onPrint} />}
-              kind="desktop"
-              showCalories={visibility.showNutrition}
-            />
+            <PageRecipeHeader kind="desktop" showCalories={visibility.showNutrition} />
             <CookingMode fullWidth />
           </div>
         }
@@ -77,17 +63,33 @@ export default function RecipePageDesktop({
               className="h-[clamp(360px,42vw,520px)] rounded-2xl"
               mediaClassName="min-h-0"
               recipe={recipe}
+              topLeftContent={
+                <BackLink
+                  aria-label={back.label}
+                  className={`${RECIPE_HERO_CHROME_BUTTON_CLASS} no-underline`}
+                  href={back.href}
+                >
+                  <ArrowLeftIcon className="size-5" />
+                </BackLink>
+              }
               topRightContent={
-                sharedFrom ? (
-                  <SharedFromChip household={sharedFrom} />
-                ) : showFavorites ? (
-                  <HeartButton
-                    showBackground
-                    isFavorite={isFavorite}
-                    size="lg"
-                    onToggle={handleToggleFavorite}
+                <>
+                  {sharedFrom && <SharedFromChip household={sharedFrom} />}
+                  {showFavorites && (
+                    <HeartButton
+                      showBackground
+                      className={RECIPE_HERO_CHROME_BUTTON_CLASS}
+                      isFavorite={isFavorite}
+                      size="lg"
+                      onToggle={handleToggleFavorite}
+                    />
+                  )}
+                  <ActionsMenu
+                    buttonClassName={RECIPE_HERO_CHROME_BUTTON_CLASS}
+                    id={recipe.id}
+                    onPrint={onPrint}
                   />
-                ) : null
+                </>
               }
             />
           </DoubleTapContainer>

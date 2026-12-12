@@ -1,4 +1,5 @@
 import { RecipeColumns } from "@/features/recipes/components/read-only/recipe-tabs";
+import { RECIPE_HERO_CHROME_BUTTON_CLASS } from "@/features/recipes/lib/recipe-layout-constants";
 import { ArrowLeftIcon, HeartIcon } from "@heroicons/react/16/solid";
 import { EllipsisHorizontalIcon } from "@heroicons/react/24/outline";
 import { Skeleton } from "@heroui/react";
@@ -10,38 +11,36 @@ import { CookButtonPlaceholder, SkeletonSection } from "./recipe-skeleton-parts"
  * {@link RecipeSkeleton} decides the parts. */
 export default function RecipeSkeletonDesktop({ tabs, showFavorites, inApp }: RecipeSkeletonParts) {
   return (
-    <div className={`hidden flex-col space-y-6 px-6 pb-10 md:flex ${inApp ? "" : "pt-6"}`}>
-      {inApp && (
-        <div className="text-muted flex h-6 w-fit items-center gap-1">
-          <ArrowLeftIcon className="h-4 w-4" />
-          <Skeleton className="h-4 w-28 rounded-md" />
-        </div>
-      )}
-
+    <div className={`hidden flex-col px-6 pb-10 md:flex ${inApp ? "" : "pt-6"}`}>
       <RecipeColumns
         header={
           <div className="space-y-5">
-            <div className="flex items-start justify-between gap-4">
-              <Skeleton className="h-10 w-3/4 rounded-lg" />
-              {inApp && (
-                <span className="text-muted flex size-8 shrink-0 items-center justify-center">
-                  <EllipsisHorizontalIcon className="h-5 w-5" />
-                </span>
-              )}
-            </div>
+            <Skeleton className="h-10 w-3/4 rounded-lg" />
             {inApp && <CookButtonPlaceholder />}
           </div>
         }
         media={
           <div className="relative">
             <Skeleton className="h-[clamp(360px,42vw,520px)] w-full rounded-2xl" />
-            {showFavorites && (
-              <span
-                className="bg-surface text-muted absolute end-4 top-4 flex size-10 items-center justify-center rounded-full shadow-md"
-                data-skeleton-part="favorite"
-              >
-                <HeartIcon className="size-5" />
-              </span>
+            {inApp && (
+              <>
+                <span className={`absolute start-4 top-4 ${RECIPE_HERO_CHROME_BUTTON_CLASS}`}>
+                  <ArrowLeftIcon />
+                </span>
+                <div className="absolute end-4 top-4 flex gap-2">
+                  {showFavorites && (
+                    <span
+                      className={`${RECIPE_HERO_CHROME_BUTTON_CLASS} text-muted`}
+                      data-skeleton-part="favorite"
+                    >
+                      <HeartIcon />
+                    </span>
+                  )}
+                  <span className={RECIPE_HERO_CHROME_BUTTON_CLASS}>
+                    <EllipsisHorizontalIcon className="text-muted" />
+                  </span>
+                </div>
+              </>
             )}
           </div>
         }

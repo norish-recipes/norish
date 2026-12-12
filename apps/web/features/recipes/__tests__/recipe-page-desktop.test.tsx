@@ -47,19 +47,32 @@ vi.mock("@/features/recipes/components/page/recipe-sections", async () => {
 vi.mock("@/features/recipes/components/page/page-recipe-header", () => ({
   default: () => <div data-testid="summary" />,
 }));
-vi.mock("@/features/recipes/components/page/actions-menu", () => ({ default: () => null }));
+vi.mock("@/features/recipes/components/page/actions-menu", () => ({
+  default: () => <button type="button">menu</button>,
+}));
 vi.mock("@/features/recipes/components/page/cooking-mode/cooking-mode", () => ({
   default: () => null,
 }));
 vi.mock("@/features/recipes/components/read-only", () => ({
-  ReadonlyRecipeMedia: ({ topLeftContent }: { topLeftContent?: React.ReactNode }) => (
-    <div data-testid="media">{topLeftContent}</div>
+  ReadonlyRecipeMedia: ({
+    topLeftContent,
+    topRightContent,
+  }: {
+    topLeftContent?: React.ReactNode;
+    topRightContent?: React.ReactNode;
+  }) => (
+    <div data-testid="media">
+      {topLeftContent}
+      {topRightContent}
+    </div>
   ),
 }));
 vi.mock("@/components/shared/double-tap-container", () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
-vi.mock("@/components/shared/heart-button", () => ({ default: () => null }));
+vi.mock("@/components/shared/heart-button", () => ({
+  default: () => <button type="button">favorite</button>,
+}));
 vi.mock("@/components/shared/action-button", () => ({ ActionButton: () => null }));
 
 const recipe = { id: "r1", name: "Soup", servings: 2, recipeIngredients: [], steps: [] };
@@ -92,13 +105,25 @@ describe("RecipePageDesktop", () => {
     ]);
   });
 
-  it("leaves the author to the Source section, not the photo", () => {
+  it("puts back, favourite and the menu on the photo, with no back link above it", () => {
+    render(<RecipePageDesktop libraryType="all" onPrint={() => {}} />, {
+      wrapper: onRecipePage(recipe).wrapper,
+    });
+    const media = screen.getByTestId("media");
+
+    expect(media).toContainElement(screen.getByRole("link", { name: "Back" }));
+    expect(media).toContainElement(screen.getByRole("button", { name: "favorite" }));
+    expect(media).toContainElement(screen.getByRole("button", { name: "menu" }));
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+  });
+
+  it("leaves the author to Info, not the photo", () => {
     render(<RecipePageDesktop libraryType="all" onPrint={() => {}} />, {
       wrapper: onRecipePage({ ...recipe, author: { id: "u1", name: "Maria", image: null } })
         .wrapper,
     });
 
-    expect(screen.getByTestId("media")).toBeEmptyDOMElement();
+    expect(screen.getByTestId("media")).not.toHaveTextContent("Maria");
   });
 
   it("keeps the summary and the image at the head of their columns", () => {

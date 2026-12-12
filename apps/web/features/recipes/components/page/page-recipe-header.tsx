@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import RecipeHeader from "@/features/recipes/components/read-only/recipe-header";
 
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
@@ -15,11 +14,9 @@ import {
 export default function PageRecipeHeader({
   kind,
   showCalories,
-  actions,
 }: {
   kind: DeviceKind;
   showCalories: boolean;
-  actions?: ReactNode;
 }) {
   const recipe = useLoadedPageRecipe();
   const servings = usePageServings();
@@ -28,7 +25,6 @@ export default function PageRecipeHeader({
 
   return (
     <RecipeHeader
-      actions={actions}
       allergies={allergies}
       allergySet={allergySet}
       kind={kind}

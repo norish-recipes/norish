@@ -1,14 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { Fragment } from "react";
 import OriginFlag from "@/components/recipes/origin-flag";
 import SmartMarkdownRenderer from "@/components/shared/smart-markdown-renderer";
-import { useCategoryLabel } from "@/lib/category-display";
-import { ClockIcon, FireIcon, TagIcon, UserGroupIcon } from "@heroicons/react/16/solid";
+import { ClockIcon, FireIcon, UserGroupIcon } from "@heroicons/react/16/solid";
 import { useTranslations } from "next-intl";
 
-import type { RecipeCategory } from "@norish/shared/contracts";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
 import { recipeTimes } from "@norish/shared-react/recipes";
 import {
@@ -16,7 +13,6 @@ import {
   isAllergenTag,
   NO_ALLERGIES,
   sortTagsWithAllergyPriority,
-  tagsBesideCategories,
 } from "@norish/shared/lib/helpers";
 
 import { ClampedText } from "./clamped-text";
@@ -27,7 +23,6 @@ type RecipeTagLike = { name: string };
 type RecipeHeaderRecipeLike = {
   name: string;
   description: string | null;
-  categories: RecipeCategory[];
   tags: RecipeTagLike[];
   prepMinutes?: number | null;
   cookMinutes?: number | null;
@@ -42,8 +37,6 @@ type RecipeHeaderProps = {
   recipe: RecipeHeaderRecipeLike;
   /** The phone centres it under the photo; the desktop sets it left, beside the photo. */
   kind: DeviceKind;
-  /** Beside the title on the desktop. */
-  actions?: ReactNode;
   allergies?: string[];
   allergySet?: ReadonlySet<string>;
   /** False when the reader hid Nutrition Information, so the bar does not restate it. */
@@ -83,51 +76,36 @@ function GlanceBar({ entries }: { entries: GlanceEntry[] }) {
   );
 }
 
-/** Categories and tags as one quiet line; allergen tags lead it, filled, so they still read as
- * a warning. */
-function TagLine({
-  categories,
+/** The reader's allergies among the recipe's tags, as warning pills; the rest sit in Info. */
+function AllergyPills({
   tags,
   allergies,
   allergySet,
+  className,
 }: {
-  categories: RecipeCategory[];
+  className: string;
   tags: RecipeTagLike[];
   allergies: string[];
   allergySet: ReadonlySet<string>;
 }) {
   const tForm = useTranslations("recipes.form");
-  const categoryLabel = useCategoryLabel();
+  const allergens = sortTagsWithAllergyPriority(tags, allergies).filter((tag) =>
+    isAllergenTag(tag.name, allergySet)
+  );
 
-  const sorted = sortTagsWithAllergyPriority(tags, allergies);
-  const allergens = sorted.filter((tag) => isAllergenTag(tag.name, allergySet));
-  const plain = [
-    ...categories.map(categoryLabel),
-    ...tagsBesideCategories(
-      sorted.filter((tag) => !isAllergenTag(tag.name, allergySet)).map((tag) => tag.name),
-      categories
-    ),
-  ];
+  if (allergens.length === 0) return null;
 
-  if (allergens.length === 0 && plain.length === 0) return null;
-
-  // Inline flow, so the icon wraps with the list instead of standing on a line of its own.
   return (
-    <p className="text-muted text-xs leading-relaxed">
-      <TagIcon aria-hidden className="me-1.5 inline size-3.5 -translate-y-px" />
-      <span className="sr-only">{tForm("tags")}</span>
-
+    <ul aria-label={tForm("tags")} className={`flex flex-wrap gap-1.5 ${className}`}>
       {allergens.map((tag) => (
-        <span
+        <li
           key={tag.name}
-          className="bg-warning text-warning-foreground me-1.5 rounded-full px-2 py-0.5 font-medium"
+          className="bg-warning text-warning-foreground rounded-full px-2 py-0.5 text-xs font-medium"
         >
           {tag.name}
-        </span>
+        </li>
       ))}
-
-      {plain.join(", ")}
-    </p>
+    </ul>
   );
 }
 
@@ -156,11 +134,10 @@ function RecipeDescription({ text, desktop }: { text: string; desktop: boolean }
 }
 
 /** The recipe header on the page ground, shared by the recipe and share pages. Who added the
- * recipe sits in the Source card instead. */
+ * recipe sits in Info instead. */
 export default function RecipeHeader({
   recipe,
   kind,
-  actions,
   allergies = [],
   allergySet = NO_ALLERGIES,
   showCalories = true,
@@ -207,28 +184,23 @@ export default function RecipeHeader({
 
   return (
     <header className={`space-y-4 ${desktop ? "text-start" : "text-center"}`}>
-      <div className="flex items-start gap-4">
-        <h1
-          className={`min-w-0 flex-1 leading-tight font-bold text-balance ${desktop ? "text-4xl" : "text-3xl"}`}
-        >
-          <OriginFlag className="me-2" originCountry={recipe.originCountry} />
-          {recipe.name}
-        </h1>
-        {actions && <div className="shrink-0">{actions}</div>}
-      </div>
+      <h1 className={`leading-tight font-bold text-balance ${desktop ? "text-4xl" : "text-3xl"}`}>
+        <OriginFlag className="me-2" originCountry={recipe.originCountry} />
+        {recipe.name}
+      </h1>
 
       {recipe.description && <RecipeDescription desktop={desktop} text={recipe.description} />}
+
+      <AllergyPills
+        allergies={allergies}
+        allergySet={allergySet}
+        className={desktop ? "justify-start" : "justify-center"}
+        tags={recipe.tags}
+      />
 
       <GlanceBar entries={entries} />
 
       <RecipeTimes parts={parts} />
-
-      <TagLine
-        allergies={allergies}
-        allergySet={allergySet}
-        categories={recipe.categories}
-        tags={recipe.tags}
-      />
     </header>
   );
 }
