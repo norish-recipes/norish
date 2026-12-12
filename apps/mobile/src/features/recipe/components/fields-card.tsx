@@ -38,7 +38,7 @@ function Fields({ fields }: { fields: Field[] }) {
           accessible
           className={`py-3 ${stacked ? "" : "min-w-0 flex-1"} ${
             index === 0
-              ? stacked
+              ? stacked || fields.length === 1
                 ? ""
                 : "pe-4"
               : stacked
