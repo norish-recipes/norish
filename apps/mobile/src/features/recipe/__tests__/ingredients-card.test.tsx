@@ -26,9 +26,19 @@ const lines = ["# Marinade", "lime juice"].map((ingredientName, order) => ({
 }));
 
 vi.mock("react-native", () => ({
-  View: host,
-  Text: ({ children, accessibilityRole }: Props & { accessibilityRole?: "header" }) =>
-    accessibilityRole === "header" ? <h2>{children}</h2> : <span>{children}</span>,
+  View: ({
+    accessibilityLabel,
+    accessibilityRole,
+    ...props
+  }: Props & { accessibilityLabel?: string; accessibilityRole?: "header" }) =>
+    accessibilityRole === "header" ? (
+      <div aria-label={accessibilityLabel} aria-level={2} role="heading">
+        {props.children}
+      </div>
+    ) : (
+      host(props)
+    ),
+  Text: host,
   Pressable: press,
 }));
 vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
@@ -90,8 +100,8 @@ describe("the Ingredients card", () => {
   it("shows no title, and keeps its name for VoiceOver", () => {
     render(<IngredientsSection />);
 
-    expect(screen.getByRole("heading").textContent).toBe("recipes.detail.ingredients");
-    expect(screen.getAllByText("recipes.detail.ingredients")).toHaveLength(1);
+    expect(screen.getByRole("heading", { name: "recipes.detail.ingredients" })).toBeTruthy();
+    expect(screen.queryByText("recipes.detail.ingredients")).toBeNull();
   });
 
   it("opens with the servings stepper, then the options button", () => {

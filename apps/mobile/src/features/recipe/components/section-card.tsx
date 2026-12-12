@@ -3,17 +3,20 @@ import React from "react";
 import { Text, View } from "react-native";
 import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
 
-/** One section's plain card: a title with room for a control beside it, then its content. */
+/** One section's plain card: a title or a control with room for another beside it, then its content. */
 export function SectionCard({
   title,
   name,
+  left,
   right,
   children,
   testID,
 }: {
   /** What VoiceOver calls a card that draws no title. */
   name?: string;
-  title?: ReactNode;
+  title?: string;
+  /** A control in the title's place. */
+  left?: ReactNode;
   right?: ReactNode;
   children?: ReactNode;
   testID?: string;
@@ -24,17 +27,17 @@ export function SectionCard({
       testID={testID}
     >
       {name ? (
-        // Drawn clear rather than hidden: VoiceOver skips a view with no opacity.
-        <Text
+        // A point to land on: VoiceOver skips a view with no size.
+        <View
+          accessible
+          accessibilityLabel={name}
           accessibilityRole="header"
-          className="absolute size-px overflow-hidden text-transparent"
-        >
-          {name}
-        </Text>
+          className="absolute size-px"
+        />
       ) : null}
-      {title || right ? (
+      {title || left || right ? (
         <View className="min-h-[52px] flex-row flex-wrap items-center justify-between gap-2">
-          {typeof title === "string" ? (
+          {title ? (
             <Text
               accessibilityRole="header"
               maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
@@ -43,7 +46,8 @@ export function SectionCard({
               {title}
             </Text>
           ) : (
-            title
+            // An empty view keeps a lone control at the far end.
+            (left ?? <View />)
           )}
           {right}
         </View>

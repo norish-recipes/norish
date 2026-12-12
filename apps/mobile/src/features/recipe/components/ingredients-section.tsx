@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable } from "react-native";
 import { AnimatedNumber } from "@/components/animated-number";
 import { IconMenu } from "@/components/icon-menu";
 import { IngredientIconSlots } from "@/components/ingredient-icon";
@@ -127,13 +127,11 @@ export function IngredientsSection() {
   return (
     <IngredientIconSlots rows={rows}>
       <SectionCard
+        left={recipe.servings ? <ServingsControl /> : null}
         name={intl.formatMessage({ id: "recipes.detail.ingredients" })}
+        right={<OptionsMenu />}
         testID="recipe-ingredients"
       >
-        <View className="min-h-[52px] flex-row flex-wrap items-center justify-between gap-2">
-          {recipe.servings ? <ServingsControl /> : <View />}
-          <OptionsMenu />
-        </View>
         <IngredientLines checked={checked} rows={rows} onToggle={toggle} />
         {readOnly ? null : (
           <Button
