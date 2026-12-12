@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import UserAvatar from "@/components/shared/user-avatar";
 import { ArrowTopRightOnSquareIcon, GlobeAltIcon } from "@heroicons/react/16/solid";
 import { useFormatter, useTranslations } from "next-intl";
@@ -33,6 +33,24 @@ export function CreditDisc({ children }: { children: ReactNode }) {
   );
 }
 
+/** One credit: a picture or disc, its text, and an optional end piece. A `href` makes it a link. */
+export function CreditRow({
+  lead,
+  end,
+  children,
+  ...props
+}: ComponentProps<"a"> & { lead: ReactNode; end?: ReactNode; "data-testid"?: string }) {
+  const Row = props.href ? "a" : "div";
+
+  return (
+    <Row {...props} className="text-foreground flex min-h-14 items-center gap-3 py-2 no-underline">
+      {lead}
+      <div className="min-w-0 flex-1">{children}</div>
+      {end}
+    </Row>
+  );
+}
+
 /** Who added the recipe, its cookbooks and where it came from, as rows of one card. */
 export default function CreditsCard({
   recipe,
@@ -51,36 +69,34 @@ export default function CreditsCard({
   return (
     <FieldsCard testId="credits-card">
       {fields.includes("author") && author?.name && (
-        <div className="flex min-h-14 items-center gap-3 py-2">
-          <UserAvatar image={author.image} name={author.name} size="xs" userId={author.id} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-base">{t("addedBy", { name: author.name })}</p>
-            {createdAt && (
-              <p className="text-muted text-sm">
-                {format.dateTime(new Date(createdAt), { dateStyle: "medium" })}
-              </p>
-            )}
-          </div>
-        </div>
+        <CreditRow
+          lead={<UserAvatar image={author.image} name={author.name} size="xs" userId={author.id} />}
+        >
+          <p className="truncate text-base">{t("addedBy", { name: author.name })}</p>
+          {createdAt && (
+            <p className="text-muted text-sm">
+              {format.dateTime(new Date(createdAt), { dateStyle: "medium" })}
+            </p>
+          )}
+        </CreditRow>
       )}
       {cookbooks}
       {fields.includes("source") && url && (
-        <a
-          className="text-foreground flex min-h-14 items-center gap-3 py-2 no-underline"
+        <CreditRow
+          end={<ArrowTopRightOnSquareIcon aria-hidden className="text-muted size-4 shrink-0" />}
           href={url}
+          lead={
+            <CreditDisc>
+              <GlobeAltIcon aria-hidden className="size-4" />
+            </CreditDisc>
+          }
           rel="noopener noreferrer"
           target="_blank"
           title={t("viewOriginal")}
         >
-          <CreditDisc>
-            <GlobeAltIcon aria-hidden className="size-4" />
-          </CreditDisc>
-          <span className="min-w-0 flex-1">
-            <span className="text-muted block text-sm">{t("source")}</span>
-            <span className="block truncate text-base font-semibold">{sourceLabel(url)}</span>
-          </span>
-          <ArrowTopRightOnSquareIcon aria-hidden className="text-muted size-4 shrink-0" />
-        </a>
+          <p className="text-muted text-sm">{t("source")}</p>
+          <p className="truncate text-base font-semibold">{sourceLabel(url)}</p>
+        </CreditRow>
       )}
     </FieldsCard>
   );
