@@ -10,6 +10,7 @@ import type { StepIngredientRefLike } from "@norish/shared/lib/step-ingredients"
 import { addBasePath } from "@norish/shared/lib/base-path";
 import { toggled } from "@norish/shared/lib/toggled";
 
+import { rowHairline } from "./row-hairline";
 import { SmartInstruction } from "./smart-instruction";
 import { StepIngredientsLine } from "./step-ingredients-line";
 
@@ -126,8 +127,7 @@ export function ReadonlyStepsList({
               isDone={done.has(i)}
               recipeId={recipeId}
               recipeName={recipeName}
-              // A hairline parts two steps; none touches a heading.
-              ruled={i > 0 && !isHeading(filteredSteps[i - 1]!)}
+              hairline={rowHairline(filteredSteps, i, isHeading)}
               step={s}
               stepNumber={stepNumbers[i] ?? 0}
               systemUsed={systemUsed}
@@ -155,7 +155,7 @@ function StepLine({
   step,
   index,
   stepNumber,
-  ruled,
+  hairline,
   isDone,
   interactive,
   enableTimers,
@@ -172,7 +172,7 @@ function StepLine({
   step: StepLike;
   index: number;
   stepNumber: number;
-  ruled: boolean;
+  hairline: string | undefined;
   isDone: boolean;
   interactive: boolean;
   enableTimers: boolean;
@@ -208,7 +208,7 @@ function StepLine({
   const done = interactive && isDone;
 
   return (
-    <li className={ruled ? "border-border border-t" : undefined}>
+    <li className={hairline}>
       <div
         aria-pressed={interactive ? isDone : undefined}
         className={`flex flex-col gap-2.5 py-3.5 select-none [li:first-child>&]:pt-0 [li:last-child>&]:pb-0 ${

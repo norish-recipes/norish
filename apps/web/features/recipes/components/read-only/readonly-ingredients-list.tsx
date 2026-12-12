@@ -19,6 +19,7 @@ import { toggled } from "@norish/shared/lib/toggled";
 import { createUnitFormatter } from "@norish/shared/lib/unit-localization";
 
 import { AnimatedNumber } from "./animated-number";
+import { rowHairline } from "./row-hairline";
 
 type IngredientLike = {
   ingredientName: string;
@@ -106,8 +107,7 @@ function ReadonlyIngredientsListContent({
             size={sizeOfLine(it.ingredientName, sizeRules)}
             interactive={interactive}
             isChecked={checked.has(idx)}
-            // A hairline parts two rows; none touches a group heading.
-            ruled={idx > 0 && !isHeading(rows[idx - 1]!)}
+            hairline={rowHairline(rows, idx, isHeading)}
             unit={it.unit ? formatUnitOnly(it.unit, pluralAmount(it)) : ""}
             onToggle={toggle}
           />
@@ -129,7 +129,7 @@ function IngredientLine({
   idx,
   isChecked,
   interactive,
-  ruled,
+  hairline,
   onToggle,
 }: {
   ingredientName: string;
@@ -141,7 +141,7 @@ function IngredientLine({
   idx: number;
   isChecked: boolean;
   interactive: boolean;
-  ruled: boolean;
+  hairline: string | undefined;
   onToggle: (idx: number) => void;
 }) {
   const onKeyToggle = (e: React.KeyboardEvent) => {
@@ -171,7 +171,7 @@ function IngredientLine({
   const amountClass = `font-bold ${done ? "text-muted" : "text-accent"}`;
 
   return (
-    <li className={ruled ? "border-border border-t" : undefined}>
+    <li className={hairline}>
       <div
         aria-pressed={interactive ? isChecked : undefined}
         className={`flex items-center gap-2.5 py-2.5 ${
