@@ -9,12 +9,32 @@ type Props = {
   accessibilityState?: { checked?: boolean };
   testID?: string;
   onPress?: () => void;
+  accessibilityRole?: string;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
 };
 
 vi.mock("react-native", () => ({
-  View: ({ children }: Props) => <div>{children}</div>,
-  Pressable: ({ children, accessibilityState, testID, onPress }: Props) => (
-    <button aria-checked={accessibilityState?.checked} data-testid={testID} onClick={onPress}>
+  View: ({ children, accessibilityRole, accessibilityLabel }: Props) => (
+    <div aria-label={accessibilityLabel} role={accessibilityRole}>
+      {children}
+    </div>
+  ),
+  Pressable: ({
+    children,
+    accessibilityState,
+    accessibilityLabel,
+    accessibilityHint,
+    testID,
+    onPress,
+  }: Props) => (
+    <button
+      aria-checked={accessibilityState?.checked}
+      aria-description={accessibilityHint}
+      aria-label={accessibilityLabel}
+      data-testid={testID}
+      onClick={onPress}
+    >
       {children}
     </button>
   ),
@@ -47,6 +67,17 @@ describe("StarRating", () => {
     expect(screen.getByTestId("rate-3").getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByTestId("rate-3"));
     expect(onChange).toHaveBeenCalledWith(null);
+  });
+
+  it("names the group, and each star says the name after its own label", () => {
+    render(
+      <StarRating label="Rating" labelFor={String} testID="rate" value={null} onChange={vi.fn()} />
+    );
+
+    expect(screen.getByRole("radiogroup", { name: "Rating" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "3" }).getAttribute("aria-description")).toBe(
+      "Rating"
+    );
   });
 
   it("moves to another star without clearing", () => {

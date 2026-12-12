@@ -27,11 +27,11 @@ function RatingRow({ recipeId }: { recipeId: string }) {
 
   return (
     <View
-      accessibilityLabel={intl.formatMessage({ id: "recipes.detail.rating" })}
       className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3"
       testID="recipe-rating"
     >
       <StarRating
+        label={intl.formatMessage({ id: "recipes.detail.rating" })}
         labelFor={(count) => intl.formatMessage({ id: "recipes.detail.rateStars" }, { count })}
         testID="recipe-rate"
         value={userRating}

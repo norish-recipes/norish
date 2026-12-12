@@ -50,15 +50,18 @@ function Star({ filled, motion }: { filled: boolean; motion: StarMotion | null }
   );
 }
 
-/** Five stars picking `value`; tapping the picked star clears it. Star n's testID is `${testID}-n`, and `labelFor(n)` what VoiceOver reads. */
+/** Five stars picking `value`; tapping the picked star clears it. Star n's testID is `${testID}-n`, and `labelFor(n)` what VoiceOver reads.
+ * iOS skips a group's own name, so each star also says `label` as its hint. */
 export function StarRating({
   value,
   testID,
+  label,
   labelFor,
   onChange,
 }: {
   value: number | null;
   testID: string;
+  label?: string;
   labelFor: (star: number) => string;
   onChange: (next: number | null) => void;
 }) {
@@ -71,10 +74,11 @@ export function StarRating({
   if (live !== tap) setTap(live);
 
   return (
-    <View accessibilityRole="radiogroup" className="flex-row gap-2">
+    <View accessibilityLabel={label} accessibilityRole="radiogroup" className="flex-row gap-2">
       {[1, 2, 3, 4, 5].map((star) => (
         <Pressable
           key={star}
+          accessibilityHint={label}
           accessibilityLabel={labelFor(star)}
           accessibilityRole="radio"
           accessibilityState={{ checked: value === star }}
