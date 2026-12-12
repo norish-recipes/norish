@@ -54,6 +54,8 @@ const STUCK_AT = 300;
 
 function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {}) {
   const value = (at: number) => ({ get: () => at }) as never;
+  /** Where the panels lay as a tab was asked for, before the render that shows it. */
+  let asTheTabChanged: Partial<Record<RecipeTabKey, { x: number; y: number }>> = {};
   const { result } = renderHook(() => {
     const [picked, setPicked] = useState<RecipeTabKey>(first);
     const [{ keys, travel }, fold] = useState(arrangement);
@@ -67,7 +69,10 @@ function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {})
       scrollRef: "page" as never,
       past: value(scrolled - STUCK_AT),
       stuckAt: value(STUCK_AT),
-      onSelect: setPicked,
+      onSelect: (key) => {
+        asTheTabChanged = Object.fromEntries(keys.map((each) => [each, place(each)]));
+        setPicked(key);
+      },
     });
 
     return { swipe, selected, fold };
@@ -101,6 +106,7 @@ function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {})
     selected: () => result.current.selected,
     neighbour: () => result.current.swipe.neighbour,
     place,
+    asTheTabChanged: () => asTheTabChanged,
     keptHeight: () => result.current.swipe.least,
   };
 }
@@ -271,6 +277,26 @@ describe("useTabSwipe", () => {
     expect([tabs.selected(), tabs.neighbour()]).toEqual(["info", null]);
     for (const key of CLOSED.keys) expect(tabs.place(key)).toEqual({ x: 0, y: 0 });
   });
+
+  it.each([
+    { tapped: "info", inPlace: "ingredients", away: "steps" },
+    { tapped: "steps", inPlace: "steps", away: "ingredients" },
+  ] as const)(
+    "shows one tab at rest until a tap on $tapped mid-swipe is drawn",
+    ({ tapped, inPlace, away }) => {
+      const tabs = mount("ingredients", { scrolled: STUCK_AT + 100 });
+
+      tabs.drag(-10, -200);
+      tabs.tap(tapped);
+
+      const before = tabs.asTheTabChanged();
+
+      expect(before[tapped]).toEqual({ x: 0, y: 0 });
+      // The page went back 100 to where the switch sticks, and a tab left behind with it.
+      expect(before[inPlace]).toEqual({ x: 0, y: inPlace === tapped ? 0 : -100 });
+      expect(Math.abs(before[away]!.x)).toBe(TRAVEL);
+    }
+  );
 
   it("slides only the right column's tabs unfolded, never Ingredients beside them", () => {
     const tabs = mount("steps", { arrangement: UNFOLDED });

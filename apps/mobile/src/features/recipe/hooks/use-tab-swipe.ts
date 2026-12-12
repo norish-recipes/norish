@@ -14,13 +14,15 @@ import { useStuckSwitch } from "./use-stuck-switch";
 export const OUT_OF_REACH = 10_000;
 
 /** Where the panels are drawn. `at` is the tab at rest, or the one a swipe starts from or ends on. While
- * `beside`, `slide` moves them all, `anchor` at 0; every tab but `at` lies `lift` lower. */
+ * `beside`, `slide` moves them all but `kept`, `anchor` at 0; every tab but `at` lies `lift` lower. */
 type Placed = {
   arrangement: string;
   at: RecipeTabKey | undefined;
   anchor: RecipeTabKey | undefined;
   lift: number;
   beside: boolean;
+  /** The tab still drawn in its own place until the next render shows `at`. */
+  kept?: RecipeTabKey;
 };
 type Places = {
   keys: readonly RecipeTabKey[];
@@ -43,13 +45,13 @@ function tabDistance(
 /** How far a tab's panel is drawn from its own place. One that isn't among the tabs stays there. */
 export function panelOffset(key: RecipeTabKey, places: Places) {
   "worklet";
-  const { at, anchor, lift, beside } = places.placed.get();
+  const { at, anchor, lift, beside, kept } = places.placed.get();
   const slide = places.slide.get();
 
   if (!places.keys.includes(key)) return { x: 0, y: 0 };
 
   return {
-    x: beside ? slide + tabDistance(anchor, key, places) : 0,
+    x: beside && key !== kept ? slide + tabDistance(anchor, key, places) : 0,
     y: key === at ? 0 : lift,
   };
 }
@@ -104,8 +106,18 @@ export function useTabSwipe({
     "worklet";
     held.set(false);
     slide.set(0);
+    const { at } = placed.get();
+    const drawn = key === at || key === asked.get();
+
     // A neighbour that is still drawn waits beside the tab until it is hidden.
-    placed.set({ arrangement, at: key, anchor: key, lift: -by, beside: asked.get() !== null });
+    placed.set({
+      arrangement,
+      at: key,
+      anchor: key,
+      lift: -by,
+      beside: asked.get() !== null,
+      kept: drawn ? undefined : at,
+    });
     asked.set(null);
     scheduleOnRN(setNeighbour, null);
   };
