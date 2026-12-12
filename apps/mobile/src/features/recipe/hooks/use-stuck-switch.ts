@@ -17,13 +17,10 @@ export type TabPage = {
   color: string;
 };
 
-/** How far short of sticking a switch still counts as stuck: iOS rounds where the page stops. */
-const ROUNDING = 1;
-
-/** Whether a tab `height` tall can lose the `least` height kept for it without the page moving: it is
- * scrolled no further than where the tab lets it end, or to its top. An unmeasured height never can. */
-export function canLoseReserve({
-  height,
+/** Where the page has to be able to rest, as `past`, so that showing a tab `height` tall doesn't move it:
+ * where it is, or where the switch sticks. Undefined at the page's top and when the tab is tall enough. */
+export function restToKeep({
+  height = 0,
   least,
   past,
   stuckAt,
@@ -31,12 +28,39 @@ export function canLoseReserve({
   height: number | undefined;
 } & Record<"least" | "past" | "stuckAt", number>) {
   "worklet";
+  const rest = Math.min(past, 0);
 
-  return !!height && past <= Math.max(height - least, -stuckAt);
+  return past > -stuckAt && height < least + rest ? rest : undefined;
 }
 
-/** The page around a switch that sticks: it goes back to where the switch sticks, and the selected tab
- * keeps its `least` height until the page can rest there without. */
+/** The rest to keep for a tab, with the page where it is now. The shared values come in as an object:
+ * a reaction follows those in its own closure, not those a worklet it calls holds. */
+function restFor(
+  key: RecipeTabKey,
+  {
+    heights,
+    least,
+    past,
+    stuckAt,
+  }: {
+    heights: SharedValue<Partial<Record<RecipeTabKey, number>>>;
+    least: number;
+    past: SharedValue<number>;
+    stuckAt: SharedValue<number>;
+  }
+) {
+  "worklet";
+
+  return restToKeep({
+    height: heights.get()[key],
+    least,
+    past: past.get(),
+    stuckAt: stuckAt.get(),
+  });
+}
+
+/** The page around a switch that sticks: it goes back to where the switch sticks, and a tab too short
+ * for where the page rests keeps the height that takes until the page is scrolled back up. */
 export function useStuckSwitch({
   selected,
   sliding,
@@ -57,7 +81,8 @@ export function useStuckSwitch({
   stuckAt: SharedValue<number>;
 }) {
   const heights = useSharedValue<Partial<Record<RecipeTabKey, number>>>({});
-  const [reserved, setReserved] = useState(false);
+  const resting = { heights, least, past, stuckAt };
+  const [kept, setKept] = useState<number>();
 
   /** Scrolls the page back to where the switch sticks; returns how far that was. */
   const scrollBack = () => {
@@ -70,31 +95,22 @@ export function useStuckSwitch({
   };
 
   useAnimatedReaction(
-    () =>
-      reserved &&
-      !sliding &&
-      canLoseReserve({
-        height: selected && heights.get()[selected],
-        least,
-        past: past.get(),
-        stuckAt: stuckAt.get(),
-      }),
+    () => kept !== undefined && !sliding && (!selected || restFor(selected, resting) === undefined),
     (free, was) => {
-      if (free && !was) scheduleOnRN(setReserved, false);
+      if (free && !was) scheduleOnRN(setKept, undefined);
     }
   );
 
   return {
-    /** Whether the switch sticks. */
-    isStuck: () => {
+    scrollBack,
+    restFor: (key: RecipeTabKey) => {
       "worklet";
 
-      return past.get() > -ROUNDING;
+      return restFor(key, resting);
     },
-    scrollBack,
-    /** Keeps the selected tab's `least` height from the next render on. */
-    reserve: () => setReserved(true),
-    reserved: reserved ? least : undefined,
+    /** Keeps the selected tab tall enough for this rest from the next render on. */
+    keepRest: setKept,
+    keptHeight: kept === undefined ? undefined : least + kept,
     setHeight: (key: RecipeTabKey, height: number) =>
       heights.modify((all) => {
         "worklet";

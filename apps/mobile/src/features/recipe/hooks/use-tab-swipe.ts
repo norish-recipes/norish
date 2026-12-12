@@ -93,7 +93,7 @@ export function useTabSwipe({
   /** The tab drawn beside the selected one while it slides, and what the UI thread last asked for. */
   const [neighbour, setNeighbour] = useState<RecipeTabKey | null>(null);
   const asked = useSharedValue<RecipeTabKey | null>(null);
-  const { isStuck, scrollBack, reserve, reserved, setHeight } = useStuckSwitch({
+  const { scrollBack, restFor, keepRest, keptHeight, setHeight } = useStuckSwitch({
     selected,
     sliding: neighbour !== null,
     past,
@@ -146,17 +146,17 @@ export function useTabSwipe({
     if (neighbour === null) stack();
   }, [neighbour, selected]);
 
-  /** `left` is the tab that slides away, none when nothing slides. */
-  const arrive = (key: RecipeTabKey, left: RecipeTabKey | null, stuck: boolean) => {
+  /** `left` is the tab that slides away, none when nothing slides; `rest` is what `restFor` gave. */
+  const arrive = (key: RecipeTabKey, left: RecipeTabKey | null, rest: number | undefined) => {
     setNeighbour(left);
-    if (stuck) reserve();
+    keepRest(rest);
     onSelect(key);
   };
   /** Switches without sliding. */
   const switchTo = (key: RecipeTabKey) => {
     "worklet";
     restOn(key, scrollBack());
-    scheduleOnRN(arrive, key, null, isStuck());
+    scheduleOnRN(arrive, key, null, restFor(key));
   };
 
   /** Draws the content for a finger at `offset`, and the tab that uncovers beside it. */
@@ -237,7 +237,7 @@ export function useTabSwipe({
       if (key) {
         placed.set({ ...placed.get(), at: key, lift: -scrollBack() });
         asked.set(left);
-        scheduleOnRN(arrive, key, left, isStuck());
+        scheduleOnRN(arrive, key, left, restFor(key));
       }
       slide.set(
         settleTo(tabDistance(end, left, places), { reduceMotion, velocity }, (finished) => {
@@ -253,7 +253,7 @@ export function useTabSwipe({
     panWhen: (swipes: boolean) => (swipes && keys.length > 1 ? pan : sideways),
     neighbour,
     places,
-    least: reserved,
+    least: keptHeight,
     setHeight,
     select: (key: RecipeTabKey) => {
       if (key !== selected) scheduleOnUI(switchTo, key);

@@ -103,6 +103,7 @@ function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {})
     },
     tap: (key: RecipeTabKey) => act(() => result.current.swipe.select(key)),
     fold: (to: Arrangement) => act(() => result.current.fold(to)),
+    measure: (key: RecipeTabKey, height: number) => result.current.swipe.setHeight(key, height),
     selected: () => result.current.selected,
     neighbour: () => result.current.swipe.neighbour,
     place,
@@ -179,21 +180,42 @@ describe("useTabSwipe", () => {
   });
 
   it.each([
-    { where: "at the page's top", scrolled: 0, kept: undefined },
-    { where: "short of where the switch sticks", scrolled: STUCK_AT - 2, kept: undefined },
-    { where: "right where the switch sticks", scrolled: STUCK_AT, kept: 500 },
-    { where: "there, as iOS rounds it to a pixel", scrolled: STUCK_AT - 0.3, kept: 500 },
-    { where: "further than that", scrolled: STUCK_AT + 200, kept: 500 },
-  ])("keeps $kept of height for a tab switched to $where", ({ scrolled, kept }) => {
+    { where: "at the page's top", scrolled: 0, height: 100, kept: undefined },
+    { where: "partly scrolled", scrolled: STUCK_AT - 60, height: 100, kept: 440 },
+    {
+      where: "partly scrolled, long enough",
+      scrolled: STUCK_AT - 60,
+      height: 440,
+      kept: undefined,
+    },
+    { where: "partly scrolled, unmeasured", scrolled: STUCK_AT - 60, height: 0, kept: 440 },
+    { where: "right where the switch sticks", scrolled: STUCK_AT, height: 100, kept: 500 },
+    { where: "further than that", scrolled: STUCK_AT + 200, height: 100, kept: 500 },
+    { where: "further, long enough", scrolled: STUCK_AT + 200, height: 700, kept: undefined },
+  ])("keeps $kept of height for a tab switched to $where", ({ scrolled, height, kept }) => {
     const tapped = mount("steps", { scrolled });
     const swiped = mount("steps", { scrolled });
 
+    tapped.measure("info", height);
+    swiped.measure("info", height);
     tapped.tap("info");
     swiped.drag(-10, -200);
     expect(swiped.keptHeight()).toBeUndefined();
     swiped.release(-200);
 
     expect([tapped.keptHeight(), swiped.keptHeight()]).toEqual([kept, kept]);
+  });
+
+  it("drops the height kept for a short tab on a switch to a longer one", () => {
+    const tabs = mount("steps", { scrolled: STUCK_AT - 60 });
+
+    tabs.measure("steps", 900);
+    tabs.measure("info", 100);
+    tabs.tap("info");
+    expect(tabs.keptHeight()).toBe(440);
+
+    tabs.tap("steps");
+    expect(tabs.keptHeight()).toBeUndefined();
   });
 
   it("keeps a tab caught while it settles under the finger", () => {

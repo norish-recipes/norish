@@ -6,26 +6,43 @@ vi.mock("react-native", () => ({ I18nManager: { isRTL: false } }));
 vi.mock("react-native-safe-area-context", () => ({}));
 
 const { windowLayout } = await import("@/lib/window-layout");
-const { canLoseReserve } = await import("../hooks/use-stuck-switch");
+const { restToKeep } = await import("../hooks/use-stuck-switch");
 
 describe("the height kept for a tab", () => {
   const LEAST = 500;
   const STUCK_AT = 400;
 
   it.each([
-    { tab: "tall enough to fill the page", height: 500, past: 0, goes: true },
-    { tab: "shorter, with the switch stuck", height: 300, past: 0, goes: false },
-    { tab: "shorter, not scrolled back far enough", height: 300, past: -199, goes: false },
-    { tab: "shorter, scrolled back as far as it is short", height: 300, past: -200, goes: true },
-    { tab: "taller, scrolled further than it reaches", height: 700, past: 201, goes: false },
-    { tab: "taller, scrolled to its end", height: 700, past: 200, goes: true },
-    { tab: "shorter than the page's top, just under it", height: 50, past: -399, goes: false },
-    { tab: "shorter than the page's top, at it", height: 50, past: -STUCK_AT, goes: true },
-    { tab: "shorter than the page's top, pulled past it", height: 50, past: -430, goes: true },
-    { tab: "not measured yet", height: undefined, past: -1000, goes: false },
-    { tab: "just shown, measured at 0", height: 0, past: -1000, goes: false },
-  ])("goes: $goes, for a tab $tab", ({ height, past, goes }) => {
-    expect(canLoseReserve({ height, least: LEAST, past, stuckAt: STUCK_AT })).toBe(goes);
+    { page: "partly scrolled, on a shorter tab", height: 300, past: -60, kept: 440 },
+    { page: "partly scrolled, on one just too short", height: 439, past: -60, kept: 440 },
+    { page: "partly scrolled, on one that just reaches", height: 440, past: -60, kept: undefined },
+    { page: "partly scrolled, on a longer tab", height: 700, past: -60, kept: undefined },
+    { page: "stuck, on a shorter tab", height: 300, past: 0, kept: 500 },
+    { page: "further than that, on a shorter tab", height: 300, past: 250, kept: 500 },
+    { page: "stuck, on a longer tab", height: 500, past: 0, kept: undefined },
+    { page: "not scrolled back far enough", height: 300, past: -199, kept: 301 },
+    { page: "scrolled back as far as the tab is short", height: 300, past: -200, kept: undefined },
+    { page: "just under its top, on a tiny tab", height: 50, past: -399, kept: 101 },
+    { page: "at its top, on a tiny tab", height: 50, past: -STUCK_AT, kept: undefined },
+    { page: "pulled past its top, on a tiny tab", height: 50, past: -430, kept: undefined },
+    { page: "partly scrolled, on an unmeasured tab", height: undefined, past: -60, kept: 440 },
+    { page: "partly scrolled, on a tab measured at 0", height: 0, past: -60, kept: 440 },
+    {
+      page: "at its top, on an unmeasured tab",
+      height: undefined,
+      past: -STUCK_AT,
+      kept: undefined,
+    },
+  ])("is $kept with the page $page", ({ height, past, kept }) => {
+    const rest = restToKeep({ height, least: LEAST, past, stuckAt: STUCK_AT });
+
+    expect(rest === undefined ? undefined : LEAST + rest).toBe(kept);
+  });
+
+  it("is none before the switch is laid out", () => {
+    const tab = { height: undefined, least: LEAST };
+
+    expect(restToKeep({ ...tab, past: -Infinity, stuckAt: Infinity })).toBeUndefined();
   });
 
   it("goes for a short tab at the top of the unfolded Duo's page", () => {
@@ -34,7 +51,7 @@ describe("the height kept for a tab", () => {
     const stuckAt = 176 - stick(0);
     const tab = { height: 120, least, stuckAt };
 
-    expect(canLoseReserve({ ...tab, past: 0 })).toBe(false);
-    expect(canLoseReserve({ ...tab, past: -stuckAt })).toBe(true);
+    expect(restToKeep({ ...tab, past: 0 })).toBe(0);
+    expect(restToKeep({ ...tab, past: -stuckAt })).toBeUndefined();
   });
 });
