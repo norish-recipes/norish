@@ -1,0 +1,17 @@
+# 08: Three cookbooks at most, and the page action beside search
+
+**What to build:** two things Mike asked for on 2026-12-12 after trying the build on a phone. The Cookbooks row in the Info tab shows three cookbooks at most, on the web and the iPhone. On the iPhone, a page's action button ("Add recipe" on Recipes, and the same button on every other page) lines up with the search button beside it. See the spec, "Cookbooks row, long lists".
+
+**Blocked by:** 04
+
+**Status:** ready-for-agent
+
+- [ ] Cookbooks row, web and iPhone: at most three cookbooks, each name on its own line, cut off with an ellipsis when it is too long.
+- [ ] A recipe in more than three shows "+N more" under them. Pressing it shows the rest in place, each name still opening its cookbook. Manage stays at the end of the row.
+- [ ] The count of three is decided once in `packages/shared-react`, and both apps read it.
+- [ ] The new string is in all 19 locales, with the plural forms each language needs.
+- [ ] iPhone page action: the button is as tall as the search button beside it and sits on the same line, on every page that has one, on the iPhone and the Duo in both states.
+- [ ] iPhone page action: its icon and label are centred in the button, also at the largest text size and in right to left.
+- [ ] **Tests:** a component test per app for a recipe in two, three and five cookbooks, and the E2E or Maestro flow that reads the cookbooks row follows. The page action is checked on the simulator, with screenshots.
+
+## Comments

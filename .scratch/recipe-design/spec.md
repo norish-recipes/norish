@@ -89,6 +89,7 @@ Cook mode changes only through the ingredient rows and the step ingredient line 
 - **Duo:** the columns and measures stay in `window-layout.ts`. The page stays one tree, so a fold keeps servings, ticks, open lines and the selected tab.
 - **Author photo, iPhone:** the existing `user-avatar.tsx`.
 - **Cookbooks row:** each name opens its cookbook, as today, and Manage stays at the end of the row. The mockup doesn't draw Manage, but the handoff keeps the existing actions.
+- **Cookbooks row, long lists:** at most three cookbooks show, each name on one line and cut off with an ellipsis when it is too long. A recipe in more shows "+N more" under them, which opens the rest in place. The count of three is decided once in `packages/shared-react`, for both apps.
 - **Source icon:** today's globe. The mockup's site icon would need Norish to fetch and store one per site.
 - New strings go into all 19 locales.
 

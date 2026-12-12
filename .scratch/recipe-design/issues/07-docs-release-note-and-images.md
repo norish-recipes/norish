@@ -2,7 +2,7 @@
 
 **What to build:** everything written or pictured about the recipe page matches the new one. Follow `docs/agents/feature-docs.md`.
 
-**Blocked by:** 03, 06
+**Blocked by:** 03, 06, 08
 
 **Status:** ready-for-agent
 
