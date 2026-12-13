@@ -32,6 +32,7 @@ const reader = vi.hoisted(() => ({
 
 vi.mock("../../reader", async (importOriginal) => ({
   ...(await importOriginal<object>()),
+  useToday: () => "2026-12-13",
   useHiddenItemVisibility: () => visibility,
   usePermissions: <T,>(select: (permissions: { householdId: string | null }) => T) =>
     select({ householdId: reader.householdId }),
@@ -56,6 +57,17 @@ describe("the library never paints unfiltered", () => {
         isLoading: false,
       } as never);
   });
+
+  it.each([true, false])(
+    "dates only the Ingredients at home query (enabled %s)",
+    (showPantryOnly) => {
+      renderList({ ...DEFAULT_PERSISTED_RECIPE_FILTERS, showPantryOnly });
+      const filters = vi.mocked(useLibraryQuery).mock.lastCall?.[0];
+
+      if (showPantryOnly) expect(filters).toHaveProperty("today", "2026-12-13");
+      else expect(filters).not.toHaveProperty("today");
+    }
+  );
 
   it("holds the loading presentation until the stored filters are applied", () => {
     const { result } = renderList(undefined);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import { keepPreviousData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 import type { RecipeDashboardDTO } from "@norish/shared/contracts";
 import { byNextCursor, cookbookRecipesInput } from "@norish/shared/contracts/list-queries";
@@ -9,6 +9,7 @@ import { byNextCursor, cookbookRecipesInput } from "@norish/shared/contracts/lis
 import type { RecipeFilters } from "./use-recipes-query";
 import { useSlowLoad } from "../slow-load";
 import { useTRPC } from "../trpc";
+import { useListPages } from "./use-list-pages";
 
 type InfiniteMemberPages = {
   pages: { recipes: RecipeDashboardDTO[]; total: number; nextCursor: number | null }[];
@@ -79,10 +80,9 @@ export function useCookbookRecipesQuery(
     isPlaceholderData,
     hasNextPage,
     fetchNextPage,
-  } = useInfiniteQuery({
+  } = useListPages({
     ...infiniteQueryOptions,
     enabled: enabled && Boolean(cookbookId),
-    placeholderData: keepPreviousData,
   });
   const slow = useSlowLoad(isPlaceholderData && isFetching);
 

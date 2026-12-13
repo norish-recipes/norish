@@ -2,7 +2,7 @@
 
 import type { QueryKey } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { hashKey, keepPreviousData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { hashKey, useQueryClient } from "@tanstack/react-query";
 
 import type { LibraryItemDTO, LibraryTypeFilter } from "@norish/shared/contracts";
 import { byNextCursor, libraryListInput } from "@norish/shared/contracts/list-queries";
@@ -11,6 +11,7 @@ import type { RecipeFilters } from "./use-recipes-query";
 import { useConnectivity } from "../offline/react";
 import { useSlowLoad } from "../slow-load";
 import { useTRPC } from "../trpc";
+import { useListPages } from "./use-list-pages";
 
 type LibraryFilters = RecipeFilters & {
   type?: LibraryTypeFilter;
@@ -68,10 +69,9 @@ export function useLibraryQuery(
     isPlaceholderData,
     hasNextPage,
     fetchNextPage,
-  } = useInfiniteQuery({
+  } = useListPages({
     ...infiniteQueryOptions,
     enabled,
-    placeholderData: keepPreviousData,
   });
   // The old rows stay while the next read runs; only a slow one brings the skeleton back.
   const slow = useSlowLoad(isPlaceholderData && isFetching);
