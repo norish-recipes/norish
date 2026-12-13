@@ -54,3 +54,15 @@
 6. The Duo flow's header is two lines: `e461a0906`.
 
 - Decided: a switch never moves the page, stuck or not. A tab too short for where the page rests keeps exactly the height that takes, until the page is scrolled back up far enough; at the top it keeps none. This replaces the rule in point 1: `dfa760c66`.
+
+### Review, third round
+
+The height kept for a short tab is one number now, decided by `keptTabHeight` in `@norish/shared-react/recipes` for both apps: `dcb753b2d`. It only goes down, except on a switch.
+
+1. A blank tail after scrolling partway back up: `9b146e1f7`.
+2. A stale height after a fold or an unfold: `9b146e1f7`. It never grows on an unfold, so a page that rested on it can move to the tab's own end.
+3. Web, partly scrolled, pulled back by a shorter tab: `36cd314a5`.
+4. The release is tested on the function: `dcb753b2d`, and through the hook: `9b146e1f7`.
+5. `useStuckSwitch` is `useKeptTabHeight`, and the test with the unnamed numbers is gone: `9b146e1f7`.
+
+- Found on the way: a reload of a scrolled page landed where its skeleton ended, in about a third of the E2E runs, also before this round: `909587951`.
