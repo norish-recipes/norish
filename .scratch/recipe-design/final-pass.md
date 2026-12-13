@@ -42,3 +42,8 @@ One reviewer read the device pass fixes. The kept height, the Search inset and t
 - **The recipe's scroll view now drives the tab bar's minimising:** rejected. The bar minimised on a scrolled recipe before the fix too, as the earlier screenshots show.
 - **The photo carousel also claims the status bar tap:** rejected. The tap scrolls a recipe with a photo to the top on the simulator.
 - **The edge effect test read only the top edge:** fixed; it reads all three.
+
+## Owner's round, 2026-12-13
+
+- **Add to groceries is the filled button again, at the end of the card:** web `e825506e7`, iPhone `76cf260eb`.
+- **The tab switch scrolls away with the page:** web `c90c6eb41`, iPhone `8a4bbcca6`, its Duo flow `a9c625657`, names `cba1396c2`.

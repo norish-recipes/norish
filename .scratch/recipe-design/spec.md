@@ -19,7 +19,7 @@ The recipe page got its tabs in this release, but how it reads was never settled
   - A vertical scroll that has started is never taken over. A drag never also ticks, opens or presses what it started on.
   - The photo isn't part of the swipe area, as it has its own gallery.
   - Right to left mirrors it. With Reduce Motion a swipe switches without sliding.
-- **The switch stays in view.** Once it reaches the top it sticks there, on the page colour: below the menu bar on desktop, below the floating buttons on the iPhone. Switching while it is stuck starts the new tab at its top. This reverses the 2026-12-10 decision not to stick.
+- **The switch scrolls away with the page**, and a swipe from below it goes back to it, under the menu bar or the floating buttons, with the new tab at its top (2026-12-13).
 - Tapping the switch stays immediate. The tab still isn't stored, and each recipe opens on its first tab.
 
 ### Header
@@ -36,7 +36,7 @@ The recipe page got its tabs in this release, but how it reads was never settled
 - Controls on top. Phones, both Duo states and narrow cards: the servings stepper left, one options button right. Wide cards: ½ and the measurement system left, the stepper far right. The existing container rule decides which.
 - A row is today's row: tick, icon, then amount, unit and name as one line of text. Amount and unit are both in the accent colour. The second line in the mockup is sample data: a recipe stores no separate note, and nothing guesses one.
 - Group headings are in the accent colour. Hairlines sit between rows, none directly above a heading.
-- Add to groceries is a quiet text button at the end of the card.
+- Add to groceries is the filled button it was before the redesign, at the end of the card (2026-12-13).
 
 ### Steps
 
@@ -67,7 +67,7 @@ Cook mode changes only through the ingredient rows and the step ingredient line 
 ## User Stories
 
 1. As a cook holding a phone, I want to swipe from the ingredients to the steps, so that I don't reach for the switch.
-2. As a cook halfway down the steps, I want the switch still on screen, so that I can check the ingredients without scrolling back.
+2. As a cook halfway down the steps, I want to swipe to the ingredients and start at their top, so that I can check them without scrolling back.
 3. As a cook, I want each step to read as one piece of text.
 4. As a cook, I want to see which ingredients a step uses and open the amounts right there.
 5. As a reader, I want the title and the key facts without a wall of tags above the recipe.
@@ -85,7 +85,7 @@ Cook mode changes only through the ingredient rows and the step ingredient line 
 - **Swipe against the system's back gesture.** Since iOS 26 a swipe to the right anywhere on a page goes back, and react-native-screens leaves that on by default. On the first tab that stays. On any other tab the page sets the stack's `fullScreenGestureEnabled: false`, so the swipe goes to the previous tab; swiping from the screen's edge always goes back.
 - **Swipe, web:** pointer events limited to touch with `touch-action: pan-y`, through the installed `motion`. An element that scrolls sideways itself keeps its own drag. The browser's edge swipe stays the browser's.
 - **Panels stay mounted**, so ticks, done steps and open step lines outlive a switch, as today.
-- **Sticky switch:** CSS on the web, opaque (ADR-0020). On the iPhone the technique of `PinnedPane` fits, since the switch is nested too deep for `stickyHeaderIndices`.
+- **Going back to the switch:** its place under the top is a `scroll-margin-top` on the web and `tabSwitch.top` in `window-layout.ts` on the iPhone. A tab too short for that place is kept tall enough by `keptTabHeight`.
 - **Duo:** the columns and measures stay in `window-layout.ts`. The page stays one tree, so a fold keeps servings, ticks, open lines and the selected tab.
 - **Author photo, iPhone:** the existing `user-avatar.tsx`.
 - **Cookbooks row:** each name opens its cookbook, as today, and Manage stays at the end of the row. The mockup doesn't draw Manage, but the handoff keeps the existing actions.
@@ -98,7 +98,7 @@ Cook mode changes only through the ingredient rows and the step ingredient line 
 Test what a reader sees and does, not classes or component structure.
 
 - **Unit (`shared-react`):** which groups and fields Info holds for a full recipe, a sparse one, each Hidden Item, a shared link, and tags only.
-- **Web E2E:** extend `recipe-page-tabs.e2e.ts` with touch: a swipe switches both ways, a vertical scroll doesn't, a drag on a row doesn't tick it, and the switch is still in view after scrolling. `recipe-mobile-layout`, `shared-recipes` and `recipe-provenance` follow the new places.
+- **Web E2E:** extend `recipe-page-tabs.e2e.ts` with touch: a swipe switches both ways, a vertical scroll doesn't, a drag on a row doesn't tick it, the switch leaves with the page, and a swipe from there goes back to it. `recipe-mobile-layout`, `shared-recipes` and `recipe-provenance` follow the new places.
 - **Web and native component tests:** header, step rows, step ingredient line, Info groups.
 - **Maestro:** `recipe-tabs.yaml` swipes to Steps and back, and back to the Library from the first tab. `duo-recipe.yaml` swipes in the right column.
 - **By hand on the simulator:** the swipe against scrolling and the back gesture, Reduce Motion, large text, dark mode, right to left, Duo closed, unfolded and folding mid-page.
