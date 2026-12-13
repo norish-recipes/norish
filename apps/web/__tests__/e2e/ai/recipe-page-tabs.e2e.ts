@@ -854,6 +854,57 @@ test.describe("by touch", () => {
   });
 });
 
+for (const [screen, viewport] of Object.entries({
+  phone: { width: 430, height: 932 },
+  desktop: { width: 1440, height: 1300 },
+})) {
+  test(`on a ${screen} a switch to a shorter tab never moves a partly scrolled page`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto(`/recipes/${recipeId}`);
+    await tab(page, "Info").click();
+    await expect(cardOf(page, "credits-card")).toBeVisible();
+
+    const scrollY = () => settled(page, () => page.evaluate(() => window.scrollY));
+    const scrollTo = async (top: number) => {
+      await page.evaluate((to) => window.scrollTo(0, to), top);
+
+      return scrollY();
+    };
+    // How far Info scrolls on its own, and where the switch would stick.
+    const ownEnd = await scrollTo(100_000);
+    const top = await scrollTo(0);
+    const stick = await page
+      .getByRole("tablist")
+      .evaluate((node) => parseFloat(getComputedStyle(node.closest(".sticky")!).top));
+    const stuckAt = (await switchTop(page)) - stick;
+    const from = Math.round((ownEnd + stuckAt) / 2);
+
+    expect(top).toBe(0);
+    expect(from).toBeGreaterThan(ownEnd + 20);
+    expect(from).toBeLessThan(stuckAt - 20);
+
+    await tab(page, "Steps").click();
+    expect(await scrollTo(from)).toBe(from);
+    const before = await switchTop(page);
+
+    await tab(page, "Info").click();
+    await expect(cardOf(page, "credits-card")).toBeVisible();
+    expect(await scrollY()).toBe(from);
+    expect(await switchTop(page)).toBeCloseTo(before, 0);
+    expect(await scrollTo(100_000)).toBeLessThanOrEqual(from + 1);
+
+    // Every bit scrolled back up is gone from the page's end.
+    for (const up of [Math.round((from + ownEnd) / 2), ownEnd + 5]) {
+      expect(await scrollTo(up)).toBe(up);
+      expect(await scrollTo(100_000)).toBeLessThanOrEqual(up + 1);
+    }
+    await scrollTo(0);
+    expect(await scrollTo(100_000)).toBe(ownEnd);
+  });
+}
+
 test("a mouse drag doesn't swipe, and still selects text", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await page.goto(`/recipes/${recipeId}`);

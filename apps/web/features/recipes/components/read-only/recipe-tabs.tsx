@@ -1,13 +1,13 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
-import { Fragment, useLayoutEffect, useRef } from "react";
+import { Fragment, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import { Tabs } from "@heroui/react";
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import { useTranslations } from "next-intl";
 
 import type { RecipeTab, RecipeTabKey, RecipeTabSection } from "@norish/shared-react/recipes";
-import { usePickedTab } from "@norish/shared-react/recipes";
+import { keptTabHeight, usePickedTab } from "@norish/shared-react/recipes";
 
 import type { PeekedPanel } from "./use-tab-swipe";
 import { useTabSwipe } from "./use-tab-swipe";
@@ -40,44 +40,75 @@ export function RecipeTabs({
   const rootRef = useRef<HTMLDivElement>(null);
   const switchRef = useRef<HTMLDivElement>(null);
   const panelsRef = useRef<HTMLDivElement>(null);
+  const windowRef = useRef<HTMLDivElement>(null);
   const { scrollY } = useScroll();
 
   const switchTop = () => parseFloat(getComputedStyle(switchRef.current!).top) || 0;
   const scrolledPast = () => switchTop() - rootRef.current!.getBoundingClientRect().top;
   const isStuck = () => scrolledPast() >= -STUCK_TOLERANCE;
 
-  // A stuck switch takes the reserve, and it goes once the page can lose it without moving.
-  const releaseReserve = () => {
-    const filled = panelsRef.current!.getBoundingClientRect().bottom >= window.innerHeight;
+  /** Keeps the height `keptTabHeight` gives. Left out, `kept` is as on a switch. */
+  const keepHeight = ({ scrolled, kept }: { scrolled: number; kept?: number }) => {
+    const root = rootRef.current!;
+    const { top, bottom } = root.getBoundingClientRect();
+    const underTabs = document.documentElement.getBoundingClientRect().bottom - bottom;
+    const height = keptTabHeight({
+      kept,
+      scrolled,
+      stuckAt: window.scrollY - scrolledPast(),
+      room: windowRef.current!.offsetHeight - switchTop() - underTabs,
+      height: panelsRef.current!.getBoundingClientRect().bottom - top,
+    });
 
-    if (filled || window.scrollY <= 0) rootRef.current!.style.minHeight = "";
+    root.style.minHeight = height > 0 ? `${height}px` : "";
+  };
+  const lowerKeptHeight = () => {
+    const kept = parseFloat(rootRef.current!.style.minHeight);
+
+    if (kept > 0) keepHeight({ scrolled: window.scrollY, kept });
   };
 
   useMotionValueEvent(scrollY, "change", () => {
     if (!switchRef.current) return;
     switchRef.current.toggleAttribute("data-stuck", isStuck());
-    releaseReserve();
+    lowerKeptHeight();
   });
+
+  const onResize = useEffectEvent(lowerKeptHeight);
+  const drawn = selected !== undefined;
+
+  // The selected tab's own height, or the window's.
+  useEffect(() => {
+    if (!drawn) return;
+    const observer = new ResizeObserver(() => onResize());
+
+    observer.observe(panelsRef.current!);
+    observer.observe(windowRef.current!);
+
+    return () => observer.disconnect();
+  }, [drawn]);
 
   const scrollToRef = useRef<number | null>(null);
 
+  const onTabDrawn = useEffectEvent(() => {
+    const scrolled = scrollToRef.current;
+
+    if (scrolled === null) return lowerKeptHeight();
+    scrollToRef.current = null;
+    keepHeight({ scrolled });
+    window.scrollTo({ top: scrolled, behavior: "instant" });
+  });
+
   useLayoutEffect(() => {
-    if (!selected) return;
-    if (scrollToRef.current !== null) {
-      window.scrollTo({ top: scrollToRef.current, behavior: "instant" });
-      scrollToRef.current = null;
-    }
-    releaseReserve();
+    if (selected) onTabDrawn();
   }, [selected]);
 
-  // Switching while stuck starts the new tab right under the switch, however short it is: the page
-  // keeps just enough height for that.
+  // A switch leaves the page where it is, or starts the new tab right under a stuck switch. Until
+  // that tab is drawn the tabs fill the window, so the page can't slip.
   const select = (key: RecipeTabKey) => {
     if (key === selected) return;
-    if (isStuck()) {
-      rootRef.current!.style.minHeight = `calc(100lvh - ${switchTop()}px)`;
-      scrollToRef.current = window.scrollY - scrolledPast();
-    }
+    scrollToRef.current = window.scrollY - Math.max(0, scrolledPast());
+    rootRef.current!.style.minHeight = `calc(100lvh - ${switchTop()}px)`;
     setPicked(key);
   };
   const { x, peek, handlers } = useTabSwipe({
@@ -96,6 +127,8 @@ export function RecipeTabs({
       selectedKey={selected}
       onSelectionChange={(key) => select(key as RecipeTabKey)}
     >
+      {/* As tall as the window, also while a phone's browser bars take some of it. */}
+      <div ref={windowRef} aria-hidden className="invisible fixed h-lvh" />
       <div
         ref={switchRef}
         className={`bg-background before:bg-background sticky top-(--switch-top) z-20 -mx-4 px-4 before:absolute before:inset-x-0 before:bottom-full before:hidden before:h-(--switch-top) data-stuck:before:block ${SWITCH_TOP[page]}`}
