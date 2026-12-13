@@ -4,6 +4,7 @@ import * as Notifications from "expo-notifications";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { planPantryNotifications } from "@norish/shared/lib/pantry-notifications";
 
+import { cancelNotifications } from "./cancel-notifications";
 import { serialQueue } from "./serial-queue";
 
 const log = createClientLogger("pantry-notifications");
@@ -20,7 +21,9 @@ export function expiryMessage(intl: IntlShape, names: string[]) {
     { foods, count: names.length }
   );
 
-  return sentence.charAt(0).toLocaleUpperCase(intl.locale) + sentence.slice(1);
+  const [first = ""] = sentence;
+
+  return first.toLocaleUpperCase(intl.locale) + sentence.slice(first.length);
 }
 
 type Stock = {
@@ -67,20 +70,5 @@ export function syncPantryNotifications(stock: Stock | null) {
 
 /** Clear former households even when the new Pantry cannot be read. Sign-out keeps none. */
 export function clearPantryNotificationsExcept(household?: string) {
-  const remove = (id: string) =>
-    isPantryReminder(id) && !(household && id.startsWith(`${PREFIX}${household}@`));
-
-  return run(async () => {
-    const pending = await Notifications.getAllScheduledNotificationsAsync();
-
-    for (const { identifier } of pending) {
-      if (remove(identifier)) await Notifications.cancelScheduledNotificationAsync(identifier);
-    }
-    const presented = await Notifications.getPresentedNotificationsAsync();
-
-    for (const { request } of presented) {
-      if (remove(request.identifier))
-        await Notifications.dismissNotificationAsync(request.identifier);
-    }
-  });
+  return run(() => cancelNotifications(PREFIX, household && `${PREFIX}${household}@`));
 }

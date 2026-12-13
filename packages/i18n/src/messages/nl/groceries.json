@@ -87,7 +87,7 @@
   },
   "pantry": {
     "expiryReminders": "Meldingen over houdbaarheid",
-    "expiryTomorrow": "{foods} {count, plural, =1 {is} other {zijn}} nog tot morgen houdbaar",
+    "expiryTomorrow": "{count, plural, =1 {Nog tot morgen houdbaar: {foods}} other {{foods} zijn nog tot morgen houdbaar}}",
     "empty": "Nog niets in je voorraadkast",
     "unavailable": "Je voorraadkast kon niet worden gelezen. Er is niets veranderd; probeer het opnieuw als je weer online bent.",
     "fieldLabel": "Zoek of voeg een product toe",

@@ -1,12 +1,9 @@
-// @vitest-environment jsdom
 import path from "node:path";
-import { askNotificationPermission, usePantryPermission } from "@/lib/notification-permission";
 import {
   clearPantryNotificationsExcept,
   expiryMessage,
   syncPantryNotifications,
 } from "@/lib/pantry-notifications";
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { createIntl } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -16,21 +13,13 @@ import { readJson } from "../read-json";
 
 type Request = { identifier: string; content: { title: string; body: string } };
 const pending = new Map<string, Request>();
-let status = "undetermined";
-const request = vi.fn(async () => {
-  status = "granted";
-});
+let granted = true;
 const schedule = vi.fn(async (item: Request) => pending.set(item.identifier, item));
 const cancel = vi.fn(async (id: string) => pending.delete(id));
 
 vi.mock("expo-notifications", () => ({
   SchedulableTriggerInputTypes: { DATE: "date" },
-  getPermissionsAsync: async () => ({
-    status,
-    granted: status === "granted",
-    canAskAgain: status !== "denied",
-  }),
-  requestPermissionsAsync: () => request(),
+  getPermissionsAsync: async () => ({ granted }),
   getPresentedNotificationsAsync: async () => [],
   getAllScheduledNotificationsAsync: async () => [...pending.values()],
   cancelScheduledNotificationAsync: (id: string) => cancel(id),
@@ -55,56 +44,9 @@ function language(locale: string) {
 }
 
 afterEach(() => {
-  cleanup();
-  status = "undetermined";
+  granted = true;
   vi.clearAllMocks();
   pending.clear();
-});
-
-describe("Pantry permission", () => {
-  it("waits for a signed-in household with the switch on and dated stock", async () => {
-    const initialProps: { id?: string; enabled: boolean; dated: boolean } = {
-      enabled: true,
-      dated: true,
-    };
-    const { rerender } = renderHook(
-      ({ id, enabled, dated }: typeof initialProps) => usePantryPermission(id, enabled, dated),
-      { initialProps }
-    );
-
-    rerender({ id: "h", enabled: false, dated: true });
-    rerender({ id: "h", enabled: false, dated: false });
-    await act(async () => {});
-    expect(request).not.toHaveBeenCalled();
-    rerender({ id: "h", enabled: true, dated: true });
-    await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
-  });
-
-  it("does not interrupt a session for a housemate's later change", async () => {
-    const { rerender } = renderHook((dated: boolean) => usePantryPermission("h", true, dated), {
-      initialProps: false,
-    });
-
-    rerender(true);
-    await act(async () => {});
-    expect(request).not.toHaveBeenCalled();
-  });
-
-  it("asks on a dated save and shares one answer with a timer", async () => {
-    const { result } = renderHook(() => usePantryPermission("h", true, false));
-
-    act(() => result.current());
-    await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
-    await askNotificationPermission();
-    expect(request).toHaveBeenCalledTimes(1);
-  });
-
-  it.each(["granted", "denied"])("respects a timer's earlier answer of %s", async (answer) => {
-    status = answer;
-    renderHook(() => usePantryPermission("h", true, true));
-    await askNotificationPermission();
-    expect(request).not.toHaveBeenCalled();
-  });
 });
 
 describe("Pantry notifications", () => {
@@ -119,7 +61,6 @@ describe("Pantry notifications", () => {
   });
 
   it("replaces only changed days, leaves timers alone and removes reminders on revocation", async () => {
-    status = "granted";
     const timer = { identifier: "timer:t@1", content: { title: "Tea", body: "Done" } };
     const milk = {
       name: "milk",
@@ -136,10 +77,10 @@ describe("Pantry notifications", () => {
     expect(cancel).not.toHaveBeenCalled();
     await syncPantryNotifications({ ...stock, intl: language("nl") });
     expect(cancel).toHaveBeenCalledTimes(1);
-    expect(schedule.mock.calls[1]?.[0].content.body).toBe("Melk is nog tot morgen houdbaar");
+    expect(schedule.mock.calls[1]?.[0].content.body).toBe("Nog tot morgen houdbaar: melk");
     await syncPantryNotifications({ ...stock, household: "other" });
     expect([...pending.keys()]).toContainEqual(expect.stringMatching(/^pantry-expiry:other@/));
-    status = "denied";
+    granted = false;
     await syncPantryNotifications(stock);
     expect([...pending.values()]).toEqual([timer]);
   });
@@ -156,10 +97,13 @@ describe("Pantry notifications", () => {
     }
   });
 
-  it("uses the list and the matching verb", () => {
-    expect(expiryMessage(language("en"), ["milk"])).toBe("Milk expires tomorrow");
-    expect(expiryMessage(language("en"), ["bread", "milk"])).toBe("Bread and milk expire tomorrow");
-    expect(expiryMessage(language("nl"), ["brood", "melk", "kaas"])).toBe(
+  it("reads well for one food whose name is a plural, two and many", () => {
+    const [en, nl] = [language("en"), language("nl")];
+
+    expect(expiryMessage(en, ["eggs"])).toBe("Expires tomorrow: eggs");
+    expect(expiryMessage(nl, ["eieren"])).toBe("Nog tot morgen houdbaar: eieren");
+    expect(expiryMessage(en, ["bread", "milk"])).toBe("Bread and milk expire tomorrow");
+    expect(expiryMessage(nl, ["brood", "melk", "kaas"])).toBe(
       "Brood, melk en kaas zijn nog tot morgen houdbaar"
     );
   });

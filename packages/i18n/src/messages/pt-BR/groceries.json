@@ -87,7 +87,7 @@
   },
   "pantry": {
     "expiryReminders": "Avisos de vencimento",
-    "expiryTomorrow": "{foods} {count, plural, =1 {vence} other {vencem}} amanhã",
+    "expiryTomorrow": "{count, plural, =1 {Vencimento amanhã: {foods}} other {{foods} vencem amanhã}}",
     "empty": "Nada na sua despensa ainda",
     "unavailable": "Não foi possível ler sua despensa. Nada mudou; tente de novo quando estiver online.",
     "fieldLabel": "Buscar ou adicionar um alimento",
