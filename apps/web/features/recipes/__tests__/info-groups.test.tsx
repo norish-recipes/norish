@@ -123,6 +123,38 @@ beforeEach(() => {
 });
 
 describe("Info's groups", () => {
+  const sourceRow = () => screen.getByRole("link", { name: "recipes.detail.source example.test" });
+  const siteIcon = "/site-icons/soup.webp";
+
+  it("replaces the globe only once the site's icon has loaded", () => {
+    renderInfo({ ...full, siteIcon });
+    const row = within(sourceRow());
+    const image = row.getByAltText("");
+
+    expect(image).toHaveAttribute("src", siteIcon);
+    expect(image).not.toBeVisible();
+    expect(row.getByTestId("source-globe")).toBeVisible();
+    fireEvent.load(image);
+    expect(image).toBeVisible();
+    expect(row.queryByTestId("source-globe")).toBeNull();
+    expect(sourceRow()).toHaveAttribute("href", full.url);
+  });
+
+  it("keeps the globe when the site's icon fails", () => {
+    renderInfo({ ...full, siteIcon });
+    const row = within(sourceRow());
+
+    fireEvent.error(row.getByAltText(""));
+    expect(row.getByTestId("source-globe")).toBeVisible();
+    expect(sourceRow().querySelector("img")).toBeNull();
+  });
+
+  it("shows the globe without requesting an image for a site with no icon", () => {
+    renderInfo({ ...full, siteIcon: null });
+    expect(within(sourceRow()).getByTestId("source-globe")).toBeVisible();
+    expect(sourceRow().querySelector("img")).toBeNull();
+  });
+
   it("puts the rating under the notes, in one card", () => {
     renderInfo(full);
 

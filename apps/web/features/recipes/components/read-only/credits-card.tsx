@@ -6,21 +6,38 @@ import { ArrowTopRightOnSquareIcon, GlobeAltIcon } from "@heroicons/react/16/sol
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { RecipeField } from "@norish/shared-react/recipes";
-import { creditValues } from "@norish/shared-react/recipes";
+import { creditValues, useCreditImage } from "@norish/shared-react/recipes";
+import { addBasePath } from "@norish/shared/lib/base-path";
 
 import { FieldsCard } from "./fields-card";
 
 type CreditedRecipe = {
   url: string | null;
+  siteIcon: string | null;
   author?: { id?: string; name?: string | null; image?: string | null } | null;
   createdAt?: Date | string;
 };
 
-/** The round disc a row without a picture leads with. */
-export function CreditDisc({ children }: { children: ReactNode }) {
+/** A credit's picture, with its glyph as the fallback. */
+export function CreditDisc({ children, image }: { children: ReactNode; image?: string | null }) {
+  const { path, loaded, onLoad, onError } = useCreditImage(image);
+
   return (
-    <span className="bg-surface-secondary text-muted flex size-8 shrink-0 items-center justify-center rounded-full">
-      {children}
+    <span
+      aria-hidden
+      className="bg-surface-secondary text-muted flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full"
+    >
+      {path && (
+        <img
+          alt=""
+          className="size-full bg-white"
+          hidden={!loaded}
+          src={addBasePath(path)}
+          onError={onError}
+          onLoad={onLoad}
+        />
+      )}
+      {!loaded && children}
     </span>
   );
 }
@@ -79,8 +96,8 @@ export default function CreditsCard({
           end={<ArrowTopRightOnSquareIcon aria-hidden className="text-muted size-4 shrink-0" />}
           href={source.url}
           lead={
-            <CreditDisc>
-              <GlobeAltIcon aria-hidden className="size-4" />
+            <CreditDisc key={source.icon} image={source.icon}>
+              <GlobeAltIcon aria-hidden className="size-4" data-testid="source-globe" />
             </CreditDisc>
           }
           rel="noopener noreferrer"
