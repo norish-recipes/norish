@@ -43,35 +43,46 @@ export function RecipeTabs({
   const windowRef = useRef<HTMLDivElement>(null);
   const { scrollY } = useScroll();
 
-  const switchTop = () => parseFloat(getComputedStyle(switchRef.current!).top) || 0;
-  const scrolledPast = () => switchTop() - rootRef.current!.getBoundingClientRect().top;
-  const isStuck = () => scrolledPast() >= -STUCK_TOLERANCE;
+  const measure = () => {
+    const { top, bottom } = rootRef.current!.getBoundingClientRect();
+    const switchTop = parseFloat(getComputedStyle(switchRef.current!).top) || 0;
 
-  /** Keeps the height `keptTabHeight` gives. Left out, `kept` is as on a switch. */
-  const keepHeight = ({ scrolled, kept }: { scrolled: number; kept?: number }) => {
-    const root = rootRef.current!;
-    const { top, bottom } = root.getBoundingClientRect();
-    const underTabs = document.documentElement.getBoundingClientRect().bottom - bottom;
-    const height = keptTabHeight({
+    return { top, bottom, switchTop, past: switchTop - top, scrolled: window.scrollY };
+  };
+  const scrolledPast = () => measure().past;
+
+  /** What `keptTabHeight` gives for a page at `scrolled`. Left out, `kept` is as on a switch. */
+  const heightFor = (
+    at: ReturnType<typeof measure>,
+    { scrolled, kept }: { scrolled: number; kept?: number }
+  ) => {
+    const underTabs = document.documentElement.getBoundingClientRect().bottom - at.bottom;
+
+    return keptTabHeight({
       kept,
       scrolled,
-      stuckAt: window.scrollY - scrolledPast(),
-      room: windowRef.current!.offsetHeight - switchTop() - underTabs,
-      height: panelsRef.current!.getBoundingClientRect().bottom - top,
+      stuckAt: at.scrolled - at.past,
+      room: windowRef.current!.offsetHeight - at.switchTop - underTabs,
+      height: panelsRef.current!.getBoundingClientRect().bottom - at.top,
     });
-
-    root.style.minHeight = height > 0 ? `${height}px` : "";
   };
-  const lowerKeptHeight = () => {
+  const keepHeight = (height: number) => {
+    rootRef.current!.style.minHeight = height > 0 ? `${height}px` : "";
+  };
+  /** Lowers the height kept now to what the page still needs. */
+  const lowerKeptHeight = (at = measure()) => {
     const kept = parseFloat(rootRef.current!.style.minHeight);
 
-    if (kept > 0) keepHeight({ scrolled: window.scrollY, kept });
+    if (kept > 0) keepHeight(heightFor(at, { scrolled: at.scrolled, kept }));
   };
 
   useMotionValueEvent(scrollY, "change", () => {
     if (!switchRef.current) return;
-    switchRef.current.toggleAttribute("data-stuck", isStuck());
-    lowerKeptHeight();
+    const at = measure();
+
+    // Every read comes before both writes, so a scroll lays the page out once.
+    lowerKeptHeight(at);
+    switchRef.current.toggleAttribute("data-stuck", at.past >= -STUCK_TOLERANCE);
   });
 
   const onResize = useEffectEvent(lowerKeptHeight);
@@ -95,7 +106,7 @@ export function RecipeTabs({
 
     if (scrolled === null) return lowerKeptHeight();
     scrollToRef.current = null;
-    keepHeight({ scrolled });
+    keepHeight(heightFor(measure(), { scrolled }));
     window.scrollTo({ top: scrolled, behavior: "instant" });
   });
 
@@ -107,8 +118,10 @@ export function RecipeTabs({
   // that tab is drawn the tabs fill the window, so the page can't slip.
   const select = (key: RecipeTabKey) => {
     if (key === selected) return;
-    scrollToRef.current = window.scrollY - Math.max(0, scrolledPast());
-    rootRef.current!.style.minHeight = `calc(100lvh - ${switchTop()}px)`;
+    const { past, scrolled, switchTop } = measure();
+
+    scrollToRef.current = scrolled - Math.max(0, past);
+    rootRef.current!.style.minHeight = `calc(100lvh - ${switchTop}px)`;
     setPicked(key);
   };
   const { x, peek, handlers } = useTabSwipe({
