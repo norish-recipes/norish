@@ -139,6 +139,26 @@ describe("usePantryField", () => {
     expect(result.current).toMatchObject({ draft: "10000000 on", amount: 10_000_000 });
   });
 
+  it("refuses a name longer than an entry holds, clearing nothing", () => {
+    const result = field([]);
+    const long = "a".repeat(101);
+
+    act(() => result.current.setDraft(`2 ${long}`));
+    expect(result.current.canAdd).toBe(false);
+    let added = true;
+
+    act(() => {
+      added = result.current.keep(result.current.typed);
+    });
+
+    expect(added).toBe(false);
+    expect(mutations.add).not.toHaveBeenCalled();
+    expect(result.current.draft).toBe(`2 ${long}`);
+
+    act(() => result.current.setDraft("a".repeat(100)));
+    expect(result.current.canAdd).toBe(true);
+  });
+
   it("adds a suggested food plain, whatever the draft says", () => {
     const result = field([]);
     const food = { ingredientId: "i-onion", name: "onion", localeNames: { nl: "ui" } };
