@@ -4,11 +4,21 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
-import { afterAll, assert, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  assert,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
-import { getSiteIconAddress } from "@norish/db/repositories/site-icons";
+import { claimSiteIcon, getSiteIconAddress } from "@norish/db/repositories/site-icons";
 import { iconFileName } from "@norish/shared-server/media/ingredient-icon";
 import {
   declaredIcon,
@@ -22,6 +32,10 @@ const config = vi.hoisted(() => ({ allowPrivateAddresses: true }));
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   getPageRenderersConfig: async () => config,
 }));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const home = "https://food.test/en/";
 const svg = Buffer.from(
@@ -79,6 +93,38 @@ it("rasterises SVG and reads only PNG entries from an ICO", async () => {
   expect(await makeSiteIcon(Buffer.from("not an image"))).toBeNull();
 });
 
+describe("site responses", () => {
+  it.each([new TypeError("fetch failed"), new DOMException("Timed out", "TimeoutError")])(
+    "reports an unavailable site on %s",
+    async (error) => {
+      vi.stubGlobal("fetch", async () => {
+        throw error;
+      });
+      expect(await downloadSiteIcon(home)).toBe("unavailable");
+    }
+  );
+
+  it("reports a missing icon only when all requests answered", async () => {
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 404 }));
+    expect(await downloadSiteIcon(home)).toBe("missing");
+    vi.stubGlobal(
+      "fetch",
+      async (url: string) =>
+        new Response(null, { status: url.endsWith("/favicon.ico") ? 503 : 404 })
+    );
+    expect(await downloadSiteIcon(home)).toBe("unavailable");
+  });
+
+  it("keeps a successful fallback despite an earlier server error", async () => {
+    vi.stubGlobal("fetch", async (url: string) =>
+      url.endsWith("/apple-touch-icon.png")
+        ? new Response(svg.toString())
+        : new Response(null, { status: 500 })
+    );
+    expect(await downloadSiteIcon(home)).toBeInstanceOf(Buffer);
+  });
+});
+
 describe("visiting a site", () => {
   const base = new RepositoryTestBase("test_fetch_site_icon");
   const originalDir = SERVER_CONFIG.UPLOADS_DIR;
@@ -123,9 +169,22 @@ describe("visiting a site", () => {
     await base.teardown();
   });
 
+  it("retries network failures the next day and leaves clean misses alone", async () => {
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("fetch failed");
+    });
+    await fetchMissingSiteIcon("https://offline.test");
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 404 }));
+    await fetchMissingSiteIcon("https://empty.test");
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60_000);
+
+    expect(await claimSiteIcon("offline.test", tomorrow)).toBe(true);
+    expect(await claimSiteIcon("empty.test", tomorrow)).toBe(false);
+  });
+
   it("refuses a private address before it reaches the site", async () => {
     config.allowPrivateAddresses = false;
-    expect(await downloadSiteIcon(origin)).toBeNull();
+    expect(await downloadSiteIcon(origin)).toBe("unavailable");
     expect(visits).toEqual([]);
   });
 

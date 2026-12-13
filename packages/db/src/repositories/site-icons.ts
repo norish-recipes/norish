@@ -1,11 +1,21 @@
-import { and, eq, gt, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lte, not, or } from "drizzle-orm";
 
 import { db } from "@norish/db/drizzle";
 import { recipes, siteIcons } from "@norish/db/schema";
 import { urlHost } from "@norish/shared/lib/url-host";
 
-function retryBefore(now: Date) {
-  return new Date(now.getTime() - 30 * 24 * 60 * 60_000);
+const RETRY_AFTER_FAILURE_MS = 24 * 60 * 60_000;
+const RETRY_AFTER_MISS_MS = 30 * RETRY_AFTER_FAILURE_MS;
+
+function siteIconDue(now: Date) {
+  return and(
+    isNull(siteIcons.file),
+    lte(siteIcons.triedAt, new Date(now.getTime() - RETRY_AFTER_FAILURE_MS)),
+    or(
+      eq(siteIcons.confirmedMissing, false),
+      lte(siteIcons.triedAt, new Date(now.getTime() - RETRY_AFTER_MISS_MS))
+    )
+  );
 }
 
 function siteOrigin(url: string | null) {
@@ -29,34 +39,37 @@ export async function recipeSitesDue(recipeId?: string, now = new Date()): Promi
   }
 
   if (!sites.size) return [];
+  const due = siteIconDue(now);
   const known = await db
     .select({ host: siteIcons.host })
     .from(siteIcons)
-    .where(
-      and(
-        recipeId ? inArray(siteIcons.host, [...sites.keys()]) : undefined,
-        or(isNotNull(siteIcons.file), gt(siteIcons.triedAt, retryBefore(now)))
-      )
-    );
+    .where(and(recipeId ? inArray(siteIcons.host, [...sites.keys()]) : undefined, due && not(due)));
 
   for (const { host } of known) sites.delete(host);
 
   return [...sites.values()];
 }
 
-/** Claim before fetching so two workers cannot visit the same site. A miss needs no further write. */
+/** An interrupted claim gets the short retry window even when the previous visit was a miss. */
 export async function claimSiteIcon(host: string, triedAt = new Date()): Promise<boolean> {
   const claimed = await db
     .insert(siteIcons)
     .values({ host, triedAt })
     .onConflictDoUpdate({
       target: siteIcons.host,
-      set: { triedAt },
-      setWhere: and(isNull(siteIcons.file), lte(siteIcons.triedAt, retryBefore(triedAt))),
+      set: { triedAt, confirmedMissing: false },
+      setWhere: siteIconDue(triedAt),
     })
     .returning({ host: siteIcons.host });
 
   return claimed.length > 0;
+}
+
+export async function confirmMissingSiteIcon(host: string, triedAt: Date): Promise<void> {
+  await db
+    .update(siteIcons)
+    .set({ confirmedMissing: true })
+    .where(and(eq(siteIcons.host, host), eq(siteIcons.triedAt, triedAt)));
 }
 
 export async function saveSiteIcon(host: string, file: string): Promise<void> {

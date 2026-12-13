@@ -1,7 +1,11 @@
 import { load } from "cheerio";
 import sharp from "sharp";
 
-import { claimSiteIcon, saveSiteIcon } from "@norish/db/repositories/site-icons";
+import {
+  claimSiteIcon,
+  confirmMissingSiteIcon,
+  saveSiteIcon,
+} from "@norish/db/repositories/site-icons";
 import { getPageRenderersConfig } from "@norish/shared-server/config/server-config-loader";
 import { guardedFetch } from "@norish/shared-server/private-addresses";
 import { urlHost } from "@norish/shared/lib/url-host";
@@ -99,8 +103,15 @@ export async function makeSiteIcon(bytes: Buffer): Promise<Buffer | null> {
       .resize(ICON_SIZE, ICON_SIZE, { fit: "contain", background: "transparent" })
       .webp()
       .toBuffer();
-  } catch {
-    return null;
+  } catch (error) {
+    // A site may return an HTML error page with a successful status.
+    if (
+      error instanceof Error &&
+      error.message === "Input buffer contains unsupported image format"
+    ) {
+      return null;
+    }
+    throw error;
   }
 }
 
@@ -113,7 +124,10 @@ async function readPage(url: string, signal: AbortSignal, allowPrivate: boolean)
 
     if (!response.ok) {
       await response.body?.cancel();
-      if (!location || ![301, 302, 303, 307, 308].includes(response.status)) return null;
+      if (response.status >= 400 && response.status < 500) return null;
+      if (!location || ![301, 302, 303, 307, 308].includes(response.status)) {
+        throw new Error("Could not read the site's response");
+      }
       address = webAddress(location, address);
       continue;
     }
@@ -137,14 +151,17 @@ async function readPage(url: string, signal: AbortSignal, allowPrivate: boolean)
     }
   }
 
-  return null;
+  throw new Error("Could not follow the site's redirect");
 }
 
-export async function downloadSiteIcon(origin: string): Promise<Buffer | null> {
+type SiteIconResult = Buffer | "missing" | "unavailable";
+
+export async function downloadSiteIcon(origin: string): Promise<SiteIconResult> {
   const { allowPrivateAddresses } = await getPageRenderersConfig();
   const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
-  const read = (url: string) => readPage(url, signal, allowPrivateAddresses).catch(() => null);
-  const home = await read(origin);
+  const read = (url: string) => readPage(url, signal, allowPrivateAddresses);
+  const home = await read(origin).catch(() => undefined);
+  let unavailable = home === undefined;
   const declared = home && declaredIcon(home.bytes.toString(), home.address);
   const base = home?.address ?? origin;
   const candidates = new Set([
@@ -154,21 +171,28 @@ export async function downloadSiteIcon(origin: string): Promise<Buffer | null> {
   ]);
 
   for (const url of candidates) {
-    if (!url || signal.aborted) continue;
-    const response = await read(url);
-    const icon = response && (await makeSiteIcon(response.bytes));
+    if (!url) continue;
+    if (signal.aborted) return "unavailable";
+    try {
+      const response = await read(url);
+      const icon = response && (await makeSiteIcon(response.bytes));
 
-    if (icon) return icon;
+      if (icon) return icon;
+    } catch {
+      unavailable = true;
+    }
   }
 
-  return null;
+  return unavailable ? "unavailable" : "missing";
 }
 
 export async function fetchMissingSiteIcon(origin: string): Promise<void> {
   const host = urlHost(origin);
+  const triedAt = new Date();
 
-  if (!(await claimSiteIcon(host))) return;
+  if (!(await claimSiteIcon(host, triedAt))) return;
   const icon = await downloadSiteIcon(origin);
 
-  if (icon) await saveSiteIcon(host, await storeIcon(siteIconsDir(), icon));
+  if (icon === "missing") await confirmMissingSiteIcon(host, triedAt);
+  else if (Buffer.isBuffer(icon)) await saveSiteIcon(host, await storeIcon(siteIconsDir(), icon));
 }

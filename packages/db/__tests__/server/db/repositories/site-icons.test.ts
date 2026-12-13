@@ -5,6 +5,7 @@ import { getRecipeFull } from "@norish/db/repositories/recipes";
 import { getPublicRecipeView } from "@norish/db/repositories/share-links";
 import {
   claimSiteIcon,
+  confirmMissingSiteIcon,
   getSiteIconAddress,
   recipeSitesDue,
   saveSiteIcon,
@@ -29,6 +30,7 @@ describe("site icons", () => {
     const recipe = await createTestRecipe(user.id, { url: "https://www.miss.test/soup" });
 
     expect(await claimSiteIcon(host, first)).toBe(true);
+    await confirmMissingSiteIcon(host, first);
     expect(await getSiteIconAddress(recipe.url)).toBeNull();
     const early = new Date(due.getTime() - 1);
 
@@ -38,6 +40,20 @@ describe("site icons", () => {
     const claims = await Promise.all([claimSiteIcon(host, due), claimSiteIcon(host, due)]);
 
     expect(claims.sort()).toEqual([false, true]);
+    expect(await claimSiteIcon(host, new Date("2026-04-01T00:00:00Z"))).toBe(true);
+  });
+
+  it("releases an unresolved claim after exactly one day", async () => {
+    const user = await createTestUser();
+    const recipe = await createTestRecipe(user.id, { url: "https://offline.test/loaf" });
+    const tomorrow = new Date("2026-03-02T00:00:00Z");
+    const early = new Date(tomorrow.getTime() - 1);
+
+    expect(await claimSiteIcon("offline.test", first)).toBe(true);
+    expect(await recipeSitesDue(recipe.id, early)).toEqual([]);
+    expect(await claimSiteIcon("offline.test", early)).toBe(false);
+    expect(await recipeSitesDue(recipe.id, tomorrow)).toEqual(["https://offline.test"]);
+    expect(await claimSiteIcon("offline.test", tomorrow)).toBe(true);
   });
 
   it("gives full and shared readers the same local address only once the icon exists", async () => {

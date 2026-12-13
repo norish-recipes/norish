@@ -1,0 +1,1 @@
+ALTER TABLE "site_icons" ADD COLUMN "confirmed_missing" boolean DEFAULT false NOT NULL;

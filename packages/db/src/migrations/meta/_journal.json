@@ -736,6 +736,13 @@
       "when": 1797156930195,
       "tag": "0104_site_icons",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1797159876985,
+      "tag": "0105_site_icon_confirmed_missing",
+      "breakpoints": true
     }
   ]
 }
