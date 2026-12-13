@@ -242,6 +242,35 @@ describe("pantry folding across moves", () => {
         .where(eq(pantryIngredients.ingredientId, t3.ingredientId));
 
       expect(remaining?.id).toBe(keptId);
+
+      // Both run-out, target unknown amount + source known -> keeps target id and adopts known amount.
+      const t4 = await mintTestFood(householdId, "oats");
+      const s4 = await mintTestFood(householdId, "haver");
+      const unknownTargetId = await seedEntry({
+        ingredientId: t4.ingredientId,
+        ingredientAliasId: t4.aliasId,
+        runOut: true,
+      });
+
+      await seedEntry({
+        ingredientId: s4.ingredientId,
+        ingredientAliasId: s4.aliasId,
+        amount: 2,
+        unit: "L",
+        runOut: true,
+      });
+      await getTestDb().transaction((tx) =>
+        mergeCatalogueIngredients(tx, s4.ingredientId, t4.ingredientId)
+      );
+      expect(await entriesFor(householdId, t4.ingredientId)).toEqual([
+        { amount: 2, unit: "L", expiryDate: null, runOut: true },
+      ]);
+      const [adopted] = await getTestDb()
+        .select({ id: pantryIngredients.id })
+        .from(pantryIngredients)
+        .where(eq(pantryIngredients.ingredientId, t4.ingredientId));
+
+      expect(adopted?.id).toBe(unknownTargetId);
     });
   });
 
@@ -348,6 +377,73 @@ describe("pantry folding across moves", () => {
         { amount: 500, unit: "g", expiryDate: "2026-12-22", runOut: false },
       ]);
     });
+
+    it("keeps target id and known amount when both sides have run out on a spelling move", async () => {
+      const source = await mintTestFood(householdId, "dairy-out");
+      const targetUnknown = await mintTestFood(householdId, "milk-out");
+      const targetKnown = await mintTestFood(householdId, "cream-out");
+      const milkAlias = await addTestSpelling(source.ingredientId, "whole milk");
+      const creamAlias = await addTestSpelling(source.ingredientId, "whipping cream");
+
+      const unknownTargetId = await seedEntry({
+        ingredientId: targetUnknown.ingredientId,
+        ingredientAliasId: targetUnknown.aliasId,
+        runOut: true,
+      });
+
+      await seedEntry({
+        ingredientId: source.ingredientId,
+        ingredientAliasId: milkAlias,
+        amount: 2,
+        unit: "L",
+        runOut: true,
+      });
+
+      const knownTargetId = await seedEntry({
+        ingredientId: targetKnown.ingredientId,
+        ingredientAliasId: targetKnown.aliasId,
+        amount: 500,
+        unit: "ml",
+        runOut: true,
+      });
+
+      await seedEntry({
+        ingredientId: source.ingredientId,
+        ingredientAliasId: creamAlias,
+        amount: 250,
+        unit: "ml",
+        runOut: true,
+      });
+
+      await getTestDb().transaction(async (tx) => {
+        await lockFoods(tx, [
+          source.ingredientId,
+          targetUnknown.ingredientId,
+          targetKnown.ingredientId,
+        ]);
+        await moveCatalogueAlias(tx, milkAlias, targetUnknown.ingredientId);
+        await moveCatalogueAlias(tx, creamAlias, targetKnown.ingredientId);
+      });
+
+      expect(await entriesFor(householdId, targetUnknown.ingredientId)).toEqual([
+        { amount: 2, unit: "L", expiryDate: null, runOut: true },
+      ]);
+      expect(await entriesFor(householdId, targetKnown.ingredientId)).toEqual([
+        { amount: 500, unit: "ml", expiryDate: null, runOut: true },
+      ]);
+
+      const [keptUnknown] = await getTestDb()
+        .select({ id: pantryIngredients.id })
+        .from(pantryIngredients)
+        .where(eq(pantryIngredients.ingredientId, targetUnknown.ingredientId));
+      const [keptKnown] = await getTestDb()
+        .select({ id: pantryIngredients.id })
+        .from(pantryIngredients)
+        .where(eq(pantryIngredients.ingredientId, targetKnown.ingredientId));
+
+      expect(keptUnknown?.id).toBe(unknownTargetId);
+      expect(keptKnown?.id).toBe(knownTargetId);
+    });
   });
 
   describe("splitting a food", () => {
@@ -450,6 +546,64 @@ describe("pantry folding across moves", () => {
       expect(await entriesFor(householdId, vinegar.ingredientId)).toEqual([
         { amount: 500, unit: "ml", expiryDate: null, runOut: true },
       ]);
+    });
+
+    it("keeps target id and known amount when splitting a run-out food into run-out parts", async () => {
+      const combined = await mintTestFood(householdId, "herbs and spices");
+      const herbs = await mintTestFood(householdId, "herbs");
+      const spices = await mintTestFood(householdId, "spices");
+
+      await seedEntry({
+        ingredientId: combined.ingredientId,
+        ingredientAliasId: combined.aliasId,
+        amount: 2,
+        unit: "L",
+        runOut: true,
+      });
+      const herbsId = await seedEntry({
+        ingredientId: herbs.ingredientId,
+        ingredientAliasId: herbs.aliasId,
+        runOut: true,
+      });
+      const spicesId = await seedEntry({
+        ingredientId: spices.ingredientId,
+        ingredientAliasId: spices.aliasId,
+        amount: 100,
+        unit: "g",
+        runOut: true,
+      });
+
+      await getTestDb().transaction(async (tx) => {
+        await lockFoods(tx, [combined.ingredientId, herbs.ingredientId, spices.ingredientId]);
+        await splitCatalogueIngredient(
+          tx,
+          combined.ingredientId,
+          [
+            { ingredientId: herbs.ingredientId, aliasId: herbs.aliasId, text: "herbs" },
+            { ingredientId: spices.ingredientId, aliasId: spices.aliasId, text: "spices" },
+          ],
+          "together"
+        );
+      });
+
+      expect(await entriesFor(householdId, herbs.ingredientId)).toEqual([
+        { amount: 2, unit: "L", expiryDate: null, runOut: true },
+      ]);
+      expect(await entriesFor(householdId, spices.ingredientId)).toEqual([
+        { amount: 100, unit: "g", expiryDate: null, runOut: true },
+      ]);
+
+      const [keptHerbs] = await getTestDb()
+        .select({ id: pantryIngredients.id })
+        .from(pantryIngredients)
+        .where(eq(pantryIngredients.ingredientId, herbs.ingredientId));
+      const [keptSpices] = await getTestDb()
+        .select({ id: pantryIngredients.id })
+        .from(pantryIngredients)
+        .where(eq(pantryIngredients.ingredientId, spices.ingredientId));
+
+      expect(keptHerbs?.id).toBe(herbsId);
+      expect(keptSpices?.id).toBe(spicesId);
     });
   });
 
@@ -665,6 +819,62 @@ describe("pantry folding across moves", () => {
       expect(await entriesFor(householdId, butter.ingredientId)).toEqual([
         { amount: 250, unit: "g", expiryDate: "2026-12-25", runOut: false },
       ]);
+    });
+
+    it("keeps target id and known amount when both sides have run out during the upgrade", async () => {
+      const milk = await mintTestFood(householdId, "upgrade-milk");
+      const oldMilk = await legacyIngredient("old upgrade-milk");
+      const milkTargetId = await seedEntry({
+        ingredientId: milk.ingredientId,
+        ingredientAliasId: milk.aliasId,
+        runOut: true,
+      });
+      const oldMilkId = await seedEntry({
+        ingredientId: oldMilk,
+        ingredientAliasId: null,
+        amount: 2,
+        unit: "L",
+        runOut: true,
+      });
+
+      await setPantryIngredientFood(oldMilkId, milk);
+      expect(await entriesFor(householdId, milk.ingredientId)).toEqual([
+        { amount: 2, unit: "L", expiryDate: null, runOut: true },
+      ]);
+
+      const [keptMilk] = await getTestDb()
+        .select({ id: pantryIngredients.id })
+        .from(pantryIngredients)
+        .where(eq(pantryIngredients.ingredientId, milk.ingredientId));
+
+      expect(keptMilk?.id).toBe(milkTargetId);
+
+      const eggs = await mintTestFood(householdId, "upgrade-eggs");
+      const oldEggs = await legacyIngredient("old upgrade-eggs");
+      const eggsTargetId = await seedEntry({
+        ingredientId: eggs.ingredientId,
+        ingredientAliasId: eggs.aliasId,
+        amount: 6,
+        runOut: true,
+      });
+      const oldEggsId = await seedEntry({
+        ingredientId: oldEggs,
+        ingredientAliasId: null,
+        amount: 12,
+        runOut: true,
+      });
+
+      await setPantryIngredientFood(oldEggsId, eggs);
+      expect(await entriesFor(householdId, eggs.ingredientId)).toEqual([
+        { amount: 6, unit: null, expiryDate: null, runOut: true },
+      ]);
+
+      const [keptEggs] = await getTestDb()
+        .select({ id: pantryIngredients.id })
+        .from(pantryIngredients)
+        .where(eq(pantryIngredients.ingredientId, eggs.ingredientId));
+
+      expect(keptEggs?.id).toBe(eggsTargetId);
     });
   });
 
