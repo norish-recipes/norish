@@ -1,6 +1,8 @@
 import type { Locator } from "@playwright/test";
 
 import { BUILT_BASE_PATH } from "../harness/build";
+import { createRecipe, openTab, waitForRecipe } from "../harness/recipes";
+import { serveSites } from "../harness/site-icons";
 import { AVATAR, expect, GROCERY_NAME, OWNER, RECIPE_ID, RECIPE_NAME, test } from "./fixture";
 
 test.describe.configure({ mode: "serial" });
@@ -48,6 +50,33 @@ test("serves every surface, its assets and its media under the base path", async
   await page.getByRole("tab", { name: "Household" }).click();
   await expect(page).toHaveURL(at("/settings/household"));
   await expect(page.getByRole("heading", { name: "Join household", exact: true })).toBeVisible();
+});
+
+test("shows a source site's icon under the base path", async ({
+  basePath: { at, baseURL, cookies, page },
+}) => {
+  const sites = await serveSites();
+
+  try {
+    const id = await createRecipe(baseURL, cookies, "Prefixed Soup", ["prefixed tomato"], {
+      steps: [{ order: 0, step: "Simmer.", systemUsed: "metric" }],
+      url: sites.withIcon,
+    });
+    const { siteIcon } = await waitForRecipe(baseURL, cookies, id, (recipe) => !!recipe.siteIcon);
+
+    await page.goto(at(`/recipes/${id}`));
+    await openTab(page, "Info");
+
+    const image = page
+      .getByRole("link", { name: "Source localhost", exact: true })
+      .filter({ visible: true })
+      .locator("img");
+
+    await expect(image).toHaveJSProperty("src", `${baseURL}${siteIcon}`);
+    await expectLoaded(image);
+  } finally {
+    await sites.close();
+  }
 });
 
 test("serves a manifest that starts and scopes at the base path", async ({
