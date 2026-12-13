@@ -81,7 +81,8 @@
       overflow: auto;
     }
     .screen {
-      --paper: #f8f3e7;
+      --paper: #f7f5ef;
+      --line: #e4e1d9;
       --ink: #1d201e;
       --quiet: #69675f;
       --wash: #ede8df;
@@ -90,7 +91,7 @@
       --soft: #e7f0e8;
       --red: #b92742;
       --gold: #955407;
-      --glass: #fffaf0dc;
+      --glass: #fffefa;
       color: var(--ink);
       background: var(--paper);
       height: 708px;
@@ -107,6 +108,7 @@
     }
     .dark {
       --paper: #171917;
+      --line: #393d37;
       --ink: #f7f5ee;
       --quiet: #b9b9af;
       --wash: #353730;
@@ -115,7 +117,7 @@
       --soft: #304638;
       --red: #ff98a2;
       --gold: #fbc581;
-      --glass: #262820de;
+      --glass: #262820;
       color-scheme: dark;
     }
     .phone {
@@ -148,16 +150,14 @@
     nav,
     .glass,
     .native .search {
-      box-shadow:
-        0 2px 6px #30240e13,
-        0 0 0 1px #544c3510;
+      border: 1px solid var(--line);
     }
     nav {
       padding: 8px 12px;
       border-radius: 40px;
       justify-content: space-between;
       font-size: 14px;
-      box-shadow: 0 6px 16px #3927061c;
+
       margin: 0 -7px 27px;
     }
     nav img {
@@ -220,9 +220,13 @@
       border-radius: 28px;
       white-space: nowrap;
     }
+    .native .switch b {
+      background: var(--card-bg);
+      color: var(--green);
+    }
     .native .switch {
-      background: var(--glass);
-      box-shadow: 0 0 0 1px #655b4120;
+      background: var(--wash);
+      border: 1px solid var(--line);
       margin-bottom: 16px;
     }
     .native .switch > * {
@@ -302,7 +306,7 @@
     #foods {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(182px, 1fr));
-      gap: 14px;
+      gap: 12px;
     }
     .phone #foods {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -311,123 +315,122 @@
     .tile {
       position: relative;
       display: flex;
-      flex-direction: column;
       min-width: 0;
       background: var(--card-bg);
-      border-radius: 20px;
-      box-shadow: 0 2px 6px #352a0a08;
-      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 13px;
     }
     .tile .open {
-      display: flex;
       flex: 1;
-      flex-direction: column;
-      align-items: start;
-      justify-content: start;
-      padding: 15px 16px;
-      gap: 0;
-      border-radius: inherit;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr auto;
+      gap: 4px;
+      padding: 16px;
       text-align: left;
-      background: radial-gradient(
-        ellipse at 10% 0%,
-        color-mix(in srgb, var(--tint) 17%, transparent),
-        transparent 68%
-      );
+      border-radius: inherit;
     }
-    .tile .food {
-      font-size: 45px;
-      line-height: 1.15;
-      width: auto;
-      margin-bottom: 12px;
-      filter: drop-shadow(0 3px 3px #24140014);
+    .tile .open:hover {
+      box-shadow: none;
+      filter: none;
+      background: color-mix(in srgb, var(--wash) 32%, transparent);
     }
     .tile strong {
-      font-size: 18px;
-      letter-spacing: -0.35px;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
       overflow-wrap: anywhere;
-      max-width: 100%;
+      padding-right: 25px;
     }
     .tile .sub {
       font-size: 14px;
-      min-height: 21px;
+      align-self: start;
       overflow-wrap: anywhere;
-      max-width: 100%;
+      margin: 0;
     }
-    .tile .stamp {
-      margin-top: 9px;
+    .tile .sub:empty,
+    .stamp:empty {
+      display: none;
+    }
+    .tile .stamp:not(:empty) {
+      grid-row: 3;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 13px;
       font-size: 13px;
-      font-weight: 450;
       color: var(--quiet);
+      font-weight: 400;
+    }
+    .tile .stamp svg {
+      width: 15px;
+      height: 15px;
     }
     .stamp b {
-      padding: 4px 8px;
-      display: inline-block;
-      border-radius: 8px;
-    }
-    .stamp .gold {
-      background: color-mix(in srgb, #ffb331 18%, transparent);
-    }
-    .stamp .red {
-      background: color-mix(in srgb, #f54c5e 12%, transparent);
+      font-weight: 550;
     }
     .tile .corner {
       position: absolute;
-      right: 11px;
-      top: 11px;
+      right: 6px;
+      top: 7px;
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      background: transparent;
+      color: var(--quiet);
     }
-    .tile .round {
-      background: color-mix(in srgb, var(--wash) 72%, transparent);
+    .tile button.corner:hover {
+      color: var(--green);
+      background: var(--soft);
+      box-shadow: none;
     }
-    .tile .mark {
-      font-size: 11px;
-      top: 14px;
+    .tile .checked {
+      color: var(--green);
     }
     .tile .restock {
       position: absolute;
-      bottom: 10px;
-      right: 10px;
-      background: var(--soft);
+      bottom: 7px;
+      right: 7px;
       color: var(--green);
       font-size: 13px;
-      padding: 6px 10px;
-    }
-    @media (max-width: 350px) {
-      .phone .tile .mark {
-        position: static;
-        align-self: start;
-        margin: 0 0 10px 10px;
-      }
-      .phone .tile .restock {
-        position: static;
-        align-self: start;
-        margin: 0 0 10px 10px;
-      }
-      .phone .tile .stamp b {
-        padding: 3px;
-      }
+      padding: 9px;
+      font-weight: 600;
     }
     .phone .tile .open {
-      padding: 12px;
-    }
-    .phone .tile .food {
-      font-size: 37px;
+      padding: 13px 11px;
     }
     .phone .tile strong {
-      font-size: 16px;
+      font-size: 15px;
+      padding-right: 22px;
     }
-    .phone .tile .stamp,
-    .phone .tile .sub {
+    .phone .tile .stamp {
       font-size: 12px;
+      gap: 4px;
     }
-    .phone .tile .mark {
-      font-size: 10px;
-      padding-inline: 5px;
-      right: 5px;
+    .phone .tile .sub {
+      font-size: 13px;
+    }
+    .phone .tile .corner {
+      top: 3px;
+      right: 0;
     }
     .phone .tile .restock {
+      bottom: 4px;
+      right: 2px;
       font-size: 12px;
-      padding: 5px 7px;
-      right: 6px;
+    }
+    .phone .tile .stamp svg {
+      display: none;
+    }
+    @media (max-width: 350px) {
+      .phone .tile.out .open {
+        padding-bottom: 42px;
+      }
+      .phone .tile .restock {
+        left: 2px;
+        right: auto;
+      }
     }
     .phone .find button {
       padding-inline: 13px;
@@ -486,10 +489,6 @@
     .out {
       color: var(--quiet);
     }
-    .out .food {
-      filter: grayscale(1);
-      opacity: 0.65;
-    }
     .red {
       color: var(--red);
     }
@@ -509,8 +508,7 @@
     }
     .glass {
       background: var(--glass);
-      backdrop-filter: blur(16px);
-      border: 1px solid #ffffff50;
+      border: 1px solid var(--line);
       border-radius: 35px;
     }
     .dock {
@@ -572,7 +570,6 @@
       overflow: auto;
       padding: 10px 18px 20px;
       border-radius: 24px 24px 0 0;
-      box-shadow: 0 -5px 32px #0001;
     }
     .native .sheet {
       background: var(--paper);
@@ -673,6 +670,7 @@
     const $ = (id) => document.getElementById(id);
     const paths = {
       cart: "M2 4h3l3 12h11l3-9H6 M10 20h.1 M18 20h.1",
+      inCart: "M2 4h3l3 12h11l2-7 M10 20h.1 M18 20h.1 M10 7l3 3 6-7",
       search: "M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0M16 16l6 6",
       box: "M3 4h18v5H3zM5 9v11h14V9M10 13h4",
       list: "M5 4h14v17H5zM9 3h6v3H9zM8 13l3 3 5-6",
@@ -764,28 +762,23 @@
 
       return [escapeText(qty), date(day)].filter(Boolean).join(" · ");
     }
-    const tints = {
-      "🥚": "#efab52",
-      "🍅": "#fc7358",
-      "🧀": "#ffba21",
-      "🥑": "#9dca48",
-      "🧈": "#ffc12e",
-      "🍎": "#fc7358",
-      "🍌": "#ffd548",
-      "🥕": "#fb922c",
-      "🍞": "#cc8d3e",
-    };
     function tile(f, i) {
       const first = f.entries[0];
       const extra = f.entries.length - 1;
-      const summary = [escapeText(quantity(first)), extra ? "+" + extra + " more" : ""]
+      const summary = [
+        escapeText(quantity(first)),
+        extra ? "+" + extra + " more" : "",
+        f.cart ? '<span class="green">In groceries</span>' : "",
+      ]
         .filter(Boolean)
         .join(" · ");
       const name = escapeText(f.name);
-      const content = `<span class="food">${f.emoji}</span><strong>${name}</strong><span class="sub">${summary}</span><span class="stamp">${f.out ? "Run out" : date(first.day)}</span>`;
-      return `<article class="tile ${f.out ? "out" : ""}" style="--tint:${tints[f.emoji] || "#aaa995"}">
-      ${button(content, `openFood(${i})`, "open", name)}
-      ${f.cart ? '<span class="corner mark">✓ In groceries</span>' : button(icon("cart"), `foods[${i}].cart=true;draw()`, "corner round", "Add " + name + " to groceries")}
+      const expiry = first.day ? icon("calendar") + date(first.day) : "";
+      const status = f.out ? "Run out" : expiry;
+      const content = `<strong>${name}</strong><span class="sub">${summary}</span><span class="stamp">${status}</span>`;
+      return `<article class="tile ${f.out ? "out" : ""}">
+      ${button(content, `openFood(${i})`, "open", f.cart ? name + ", In groceries" : name)}
+      ${f.cart ? '<span class="corner checked" aria-hidden="true" style="pointer-events:none">' + icon("inCart") + "</span>" : button(icon("cart"), `foods[${i}].cart=true;draw()`, "corner round", "Add " + name + " to groceries")}
       ${f.out ? button("Restock", `openFood(${i},true)`, "restock") : ""}</article>`;
     }
     function openFood(i, restock = false) {
@@ -826,20 +819,7 @@
       const entry = readFields();
       let food = foods.find((f) => f.name.toLowerCase() === name.toLowerCase());
       if (!food) {
-        const emoji =
-          initial.find((f) => f.name.toLowerCase() === name.toLowerCase())?.emoji ||
-          {
-            __proto__: null,
-            bread: "🍞",
-            orange: "🍊",
-            flour: "🌾",
-            cheese: "🧀",
-            yogurt: "🥣",
-            banana: "🍌",
-            apple: "🍎",
-          }[name.toLowerCase()] ||
-          "🥫";
-        food = { name, emoji, entries: [] };
+        food = { name, entries: [] };
         foods.push(food);
       }
       if (food.out) food.entries = [];
@@ -904,7 +884,7 @@
           ? `<div class="entry flex"><b class="grow">${["Run out", escapeText(quantity(f.entries[0]))].filter(Boolean).join(" · ")}</b>${button("Restock", "draft.out=false;editing=0;draw()")}</div>`
           : entries;
       return panel(
-        f.emoji + " " + escapeText(f.name),
+        escapeText(f.name),
         body +
           `
  ${!remove && f.entries.every((e) => e.gone) ? "<small>Saving will mark this food as run out.</small>" : ""}
