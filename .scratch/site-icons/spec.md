@@ -1,6 +1,6 @@
 # Site icons
 
-Status: ready-for-agent
+Status: done
 
 Asked for by Mike on 2026-12-13. Target Version: 0.29.0. The recipe page's Source row shows the site's own icon where it shows a globe today, as the recipe page canvas drew it (`.scratch/recipe-design/spec.md` left it out of scope). The tickets are in `issues/`.
 
