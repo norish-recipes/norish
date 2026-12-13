@@ -16,7 +16,7 @@ On desktop, ingredients sit beside the steps and stay in view as you scroll. The
 
 ![The recipe page on desktop, with ingredients beside the photo and steps](/img/screenshots/recipe-page-desktop.png)
 
-On a phone, use the **Ingredients**, **Steps** and **Info** tabs on the web or in the iPhone app. Swipe between tabs on a touch screen. The switch stays in view as you scroll. On the unfolded iPhone Duo, ingredients sit beside the steps and Info.
+On a phone, use the **Ingredients**, **Steps** and **Info** tabs on the web or in the iPhone app. Swipe between tabs on a touch screen. On the unfolded iPhone Duo, ingredients sit beside the steps and Info.
 
 ![The recipe page on iPhone, with the Ingredients, Steps and Info tabs](/img/screenshots/mobile-recipe-tabs.png)
 
