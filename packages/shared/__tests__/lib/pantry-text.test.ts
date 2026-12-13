@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import defaultUnits from "@norish/config/units.default.json";
+import { parseGroceryLine } from "@norish/shared/lib/ingredient-line";
 import { readPantryText } from "@norish/shared/lib/pantry-text";
 
 const units = defaultUnits as UnitsMap;
@@ -62,12 +63,9 @@ describe("readPantryText", () => {
     "bread 18-12",
     "bread 18/12",
     "bread friday",
-    "18-12-2026 bread",
-    "bread 18-12-2026 sliced",
     "bread18-12-2026",
     "18-12",
     "7-up",
-    "7up",
   ])("keeps %s in the name", (text) => {
     expect(read(text)).toEqual(plain(text));
   });
@@ -86,5 +84,94 @@ describe("readPantryText", () => {
     expect(read("500g flour")).toMatchObject({ name: "flour", amount: 500, unit: "gram" });
     // As the column holds it.
     expect(read("1/3 lemon").amount).toBe(0.333);
+  });
+
+  // Each text with the word that is taken out of it: the rest reads as the grocery field reads it.
+  it.each([
+    ["31-02-2026 1,000 g rice", "31-02-2026", "nl"],
+    ["31-02-2026 2-3 apples", "31-02-2026", "nl"],
+    ["2 31-02-2026 kg rice", "31-02-2026", "nl"],
+    ["18-12-2026 bread", "18-12-2026", "en"],
+    ["bread 18-12-2026 sliced", "18-12-2026", "nl"],
+    ["2 cans 18-12-26 tomatoes", "18-12-26", "nl"],
+    ["milk 18-12/26", "18-12/26", "nl"],
+    ["milk 18-12.26", "18-12.26", "nl"],
+    ["milk 2026-12/18", "2026-12/18", "nl"],
+    ["2 l milk 12/18", "12/18", "en"],
+    ["milk 3/2", "3/2", "nl"],
+    ["milk 18-12", "18-12", "nl"],
+    ["milk 12.18", "12.18", "ko"],
+    ["500 g flour 29-02", "29-02", "nl"],
+  ])("takes %s apart around %s", (text, word, locale) => {
+    const rest = parseGroceryLine(
+      text
+        .split(" ")
+        .filter((part) => part !== word)
+        .join(" "),
+      units
+    )!;
+    const expected = { name: `${rest.name} ${word}`, amount: rest.amount, unit: rest.unit };
+
+    expect(read(text, locale)).toEqual({ ...expected, expiryDate: null });
+    expect(
+      read(
+        `${text} ${locale === "en" ? "12-18-2026" : locale === "ko" ? "2026-12-18" : "18-12-2026"}`,
+        locale
+      )
+    ).toEqual({ ...expected, expiryDate: "2026-12-18" });
+  });
+
+  it("reads 1000 g beside a date that does not exist", () => {
+    expect(read("31-02-2026 1,000 g rice")).toMatchObject({ amount: 1000, unit: "gram" });
+    expect(read("2 31-02-2026 kg rice")).toMatchObject({
+      name: "rice 31-02-2026",
+      amount: 2,
+      unit: "kilogram",
+    });
+  });
+
+  // Nothing is taken out of these: the parser reads them whole.
+  it.each([
+    ["coke 0.5", "nl"],
+    ["coke 0.5", "en"],
+    ["milk 18-12", "en"],
+    ["milk 12/18", "nl"],
+    ["1/2 lemon", "nl"],
+    ["2-3 apples", "nl"],
+    ["1-1/2 lemons", "nl"],
+    ["1.5-2 kg potatoes", "nl"],
+    ["2kg rice 2kg", "nl"],
+    ["2x eggs 2x", "nl"],
+    ["norishheldword", "nl"],
+    ["7up", "nl"],
+    ["1,5 kg rijst", "nl"],
+  ])("reads %s (%s) as the grocery field does", (text, locale) => {
+    const line = parseGroceryLine(text, units)!;
+    const expected = { name: line.name, amount: line.amount, unit: line.unit };
+
+    expect(read(text, locale)).toEqual({ ...expected, expiryDate: null });
+    expect(read(`${text} ${locale === "en" ? "12-18-2026" : "18-12-2026"}`, locale)).toEqual({
+      ...expected,
+      expiryDate: "2026-12-18",
+    });
+  });
+
+  it("is the text where nothing is left to read beside the date-like words", () => {
+    expect(read("31-02-2026")).toEqual(plain("31-02-2026"));
+    expect(read("31-02-2026 18-12-26")).toEqual(plain("31-02-2026 18-12-26"));
+    expect(read("31-02-2026 18-12-2026")).toEqual({
+      ...plain("31-02-2026"),
+      expiryDate: "2026-12-18",
+    });
+    expect(read("norishheldword 18-12-2026").name).toBe("norishheldword");
+  });
+
+  it("asks Intl for a locale's date order once", () => {
+    const format = vi.spyOn(Intl, "DateTimeFormat");
+
+    for (const text of ["bread 18-12-2026", "bread 18-12", "bread 1-1-2027"]) read(text, "de-AT");
+
+    expect(format).toHaveBeenCalledTimes(1);
+    format.mockRestore();
   });
 });

@@ -3,23 +3,28 @@ import { parseGroceryLine } from "@norish/shared/lib/ingredient-line";
 import { DateStringSchema } from "@norish/shared/lib/validation/schemas";
 
 import type { PantryStock } from "./pantry";
+import { roundPantryAmount } from "./pantry";
 
 /** What the Pantry's field says: a food, and what its text says of the entry. */
 export type PantryReading = PantryStock & { name: string };
 
+type DatePart = "year" | "month" | "day";
+
 const DATE_AT_END = /(?<=^|\s)(\d+)([-/.])(\d+)\2(\d+)$/;
-// Three numbers written as a date is, anywhere in a word; the parser would take them apart.
-const DATE_LIKE = /\d{1,4}(?:([-/.])\d{1,2}\1\d{1,4}|[-/.]\d{1,2}[-/.]\d{4})/;
-// "18-12" at the end: a day and month, where a rising pair is a range and "1/2" a fraction.
-const DAY_AND_MONTH = /^(\d+)[-/](\d+)$/;
-const HELD = "norishheldword";
+// A word holding three numbers written as a date, real or not. The year has two or four digits,
+// so "1-1/2" and "1.5-2" stay amounts.
+const DATE_LIKE =
+  /(?<![\d./-])(?:\d{1,2}[-/.]\d{1,2}[-/.](?:\d{4}|\d{2})|\d{4}[-/.]\d{1,2}[-/.]\d{1,2})(?![./-]?\d)/;
+const PAIR = /^(\d+)[-/.](\d+)$/;
 
-/** A full date at the very end of the text, in the order `locale` writes one, as `YYYY-MM-DD`. */
-function takeDateOffEnd(text: string, locale: string) {
-  const match = DATE_AT_END.exec(text);
+const orders = new Map<string, DatePart[]>();
 
-  if (match) {
-    const order = new Intl.DateTimeFormat(locale, {
+/** The order `locale` writes a date's parts in. */
+function dateOrder(locale: string): DatePart[] {
+  let order = orders.get(locale);
+
+  if (!order) {
+    order = new Intl.DateTimeFormat(locale, {
       timeZone: "UTC",
       year: "numeric",
       month: "2-digit",
@@ -28,43 +33,66 @@ function takeDateOffEnd(text: string, locale: string) {
       .formatToParts(0)
       .map((part) => part.type)
       .filter((type) => type === "year" || type === "month" || type === "day");
-    const written = [match[1]!, match[3]!, match[4]!];
-    const part = (type: "year" | "month" | "day") => written[order.indexOf(type)]!;
-    const [year, month, day] = [part("year"), part("month"), part("day")];
-    const date = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+    orders.set(locale, order);
+  }
 
-    if (year.length === 4 && DateStringSchema.safeParse(date).success) {
-      return { rest: text.slice(0, match.index).trimEnd(), expiryDate: date };
-    }
+  return order;
+}
+
+/** The written numbers as `YYYY-MM-DD`, or null where that is no date. */
+function isoDate(year: string, month: string, day: string): string | null {
+  const date = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+
+  return year.length === 4 && DateStringSchema.safeParse(date).success ? date : null;
+}
+
+/** A full date at the very end of the text, in the order `locale` writes one. */
+function takeDateOffEnd(text: string, locale: string) {
+  const match = DATE_AT_END.exec(text);
+
+  if (match) {
+    const order = dateOrder(locale);
+    const written = [match[1]!, match[3]!, match[4]!];
+    const part = (type: DatePart) => written[order.indexOf(type)]!;
+    const expiryDate = isoDate(part("year"), part("month"), part("day"));
+
+    if (expiryDate) return { rest: text.slice(0, match.index).trimEnd(), expiryDate };
   }
 
   return { rest: text, expiryDate: null };
 }
 
-/** An ordinary line's parse, with what only looks like a date left in the name as written. */
-function readLine(text: string, units: UnitsMap) {
-  const held: string[] = [];
+/** "18-12" in Dutch, "12/18" in US English: a real day and month without a year. */
+function isDayAndMonth(word: string, locale: string): boolean {
+  const match = PAIR.exec(word);
+
+  if (!match) return false;
+  const [first, second] = dateOrder(locale).filter((type) => type !== "year");
+  const written = { [first!]: match[1]!, [second!]: match[2]! };
+
+  // A leap year, so 29 February counts.
+  return isoDate("2000", written.month!, written.day!) !== null;
+}
+
+/** An ordinary line's parse of all but the words that look like a date, which end its name. */
+function readLine(text: string, locale: string, units: UnitsMap) {
   const words = text.split(/\s+/);
-  const shielded = words.map((word, at) => {
-    const pair = at > 0 && at === words.length - 1 ? DAY_AND_MONTH.exec(word) : null;
+  const kept: string[] = [];
+  const taken: string[] = [];
 
-    if (!DATE_LIKE.test(word) && !(pair && Number(pair[1]) > Number(pair[2]))) return word;
-    held.push(word);
+  words.forEach((word, at) => {
+    const last = at > 0 && at === words.length - 1;
 
-    return HELD;
+    (DATE_LIKE.test(word) || (last && isDayAndMonth(word, locale)) ? taken : kept).push(word);
   });
-  const line = parseGroceryLine(shielded.join(" "), units);
-  const name = line?.name.replaceAll(HELD, () => held.shift()!) ?? "";
-  // The parser cuts "7-up" into an amount and keeps the word too: then it was never an amount.
-  const cut =
-    line?.amount != null && /^\d\S*\p{L}/u.test(words[0]!) && name.split(" ").includes(words[0]!);
 
-  if (!line || cut) return { name: text, amount: null, unit: null };
+  const line = parseGroceryLine(kept.join(" "), units);
+
+  if (!line) return { name: text, amount: null, unit: null };
 
   return {
-    name,
-    // As the amount column holds it.
-    amount: line.amount === null ? null : Math.round(line.amount * 1000) / 1000,
+    name: [line.name, ...taken].filter(Boolean).join(" "),
+    amount: line.amount === null ? null : roundPantryAmount(line.amount),
     unit: line.unit,
   };
 }
@@ -73,5 +101,5 @@ function readLine(text: string, units: UnitsMap) {
 export function readPantryText(text: string, locale: string, units: UnitsMap): PantryReading {
   const { rest, expiryDate } = takeDateOffEnd(text.trim(), locale);
 
-  return { ...readLine(rest, units), expiryDate };
+  return { ...readLine(rest, locale, units), expiryDate };
 }
