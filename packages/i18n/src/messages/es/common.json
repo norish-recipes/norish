@@ -84,9 +84,9 @@
   },
   "slots": {
     "breakfast": "Desayuno",
-    "lunch": "Comida",
+    "lunch": "Almuerzo",
     "dinner": "Cena",
-    "snack": "Tentempié",
+    "snack": "Merienda",
     "chooseSlot": "Elige franja"
   },
   "connection": {
