@@ -115,8 +115,8 @@ export function RecipeTabs({
   const top = tabSwitch.top(header);
   // Unknown until laid out, and until then the switch is never past its place.
   const switchTop = useSharedValue(Infinity);
-  const stuckAt = useDerivedValue(() => columnTop.get() + switchTop.get() - top);
-  const past = useDerivedValue(() => scrolled.get() - stuckAt.get());
+  const switchAt = useDerivedValue(() => columnTop.get() + switchTop.get() - top);
+  const past = useDerivedValue(() => scrolled.get() - switchAt.get());
   const swipe = useTabSwipe({
     keys: tabs.map(({ key }) => key),
     selected,
@@ -125,7 +125,7 @@ export function RecipeTabs({
     scrolled,
     scrollRef: page.scrollRef,
     past,
-    stuckAt,
+    switchAt,
     onSelect: setPicked,
   });
   const placeOf = (key: RecipeTabKey): PanelPlace =>

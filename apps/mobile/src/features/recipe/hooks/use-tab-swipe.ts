@@ -75,7 +75,7 @@ export function useTabSwipe({
   travel: number;
   onSelect: (key: RecipeTabKey) => void;
   scrollRef: AnimatedRef<Animated.ScrollView>;
-  /** How far the page is scrolled past where the switch sticks, below 0 short of it. */
+  /** How far the page is scrolled past the switch at its place, below 0 short of it. */
   past: SharedValue<number>;
 } & Omit<Parameters<typeof useKeptTabHeight>[0], "placed" | "neighbour">) {
   const reduceMotion = useReducedMotion();
@@ -105,13 +105,13 @@ export function useTabSwipe({
     ...page,
   });
 
-  /** Scrolls the page back to where the switch sticks; returns how far that was. It goes before
+  /** Scrolls the page back to the switch; returns how far that was. It goes before
    * `keepForSwitch`: the scroll is told at once, and a tall tab still selected drops the kept height. */
   const scrollBack = () => {
     "worklet";
     const by = Math.max(0, past.get());
 
-    if (by > 0) scrollTo(scrollRef, 0, page.stuckAt.get(), false);
+    if (by > 0) scrollTo(scrollRef, 0, page.switchAt.get(), false);
 
     return by;
   };

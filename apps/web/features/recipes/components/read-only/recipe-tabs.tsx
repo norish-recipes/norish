@@ -59,7 +59,7 @@ export function RecipeTabs({
     return keptTabHeight({
       kept,
       scrolled,
-      stuckAt: at.scrolled - at.past,
+      switchAt: at.scrolled - at.past,
       room: windowRef.current!.offsetHeight - at.switchTop - underTabs,
       height: panelsRef.current!.getBoundingClientRect().bottom - at.top,
     });

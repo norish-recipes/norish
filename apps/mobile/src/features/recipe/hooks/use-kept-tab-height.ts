@@ -32,18 +32,18 @@ export function useKeptTabHeight({
   placed,
   room,
   scrolled,
-  stuckAt,
+  switchAt,
 }: {
   /** The tab the last render shows, and the one it draws beside it. */
   selected: RecipeTabKey | undefined;
   neighbour: RecipeTabKey | null;
   /** `at` is the tab switched to, which a render shows a little later. */
   placed: Limits["placed"];
-  /** The height that fills the window under a stuck switch. */
+  /** The height that fills the window under the switch at that place. */
   room: number;
   scrolled: SharedValue<number>;
-  /** How far the page is scrolled once the switch sticks. */
-  stuckAt: SharedValue<number>;
+  /** How far the page is scrolled with the switch at its place under the top. */
+  switchAt: SharedValue<number>;
 }) {
   const contentsRef = useRef<Partial<Record<RecipeTabKey, Content | null>>>({});
   /** The drawn tabs' own heights. A hidden tab has none, as it can change before it is drawn again. */
@@ -79,7 +79,7 @@ export function useKeptTabHeight({
       return keptTabHeight({
         kept: kept.get(),
         scrolled: scrolled.get(),
-        stuckAt: stuckAt.get(),
+        switchAt: switchAt.get(),
         room,
         // Until the tab switched to is drawn, the page has to hold still for both.
         height: Math.min(own[selected!] ?? 0, own[at!] ?? 0),
@@ -104,7 +104,7 @@ export function useKeptTabHeight({
       if (selected && placed.get().at === selected) left.set({ key: selected, limit: kept.get() });
       const height = keptTabHeight({
         scrolled: scrolled.get(),
-        stuckAt: stuckAt.get(),
+        switchAt: switchAt.get(),
         room,
         height: undefined,
       });

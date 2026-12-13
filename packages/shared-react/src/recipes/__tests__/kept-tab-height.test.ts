@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { keptTabHeight } from "../kept-tab-height";
 
 const ROOM = 500;
-const STUCK_AT = 400;
+const SWITCH_AT = 400;
 const SHORT = 100;
 const LONG = 900;
-const page = { room: ROOM, stuckAt: STUCK_AT };
+const page = { room: ROOM, switchAt: SWITCH_AT };
 
 describe("keptTabHeight", () => {
   it.each([
@@ -19,16 +19,16 @@ describe("keptTabHeight", () => {
     { where: "partly scrolled, to an unmeasured tab", scrolled: 340, height: undefined, kept: 440 },
     { where: "scrolled less than the tab is short", scrolled: 20, height: SHORT, kept: 120 },
     { where: "scrolled no further than the tab reaches", scrolled: 100, height: 200, kept: 0 },
-    { where: "stuck", scrolled: STUCK_AT, height: SHORT, kept: ROOM },
-    { where: "stuck, to a longer tab", scrolled: STUCK_AT, height: LONG, kept: 0 },
-    { where: "far past where it sticks", scrolled: 2000, height: SHORT, kept: ROOM },
+    { where: "at the switch", scrolled: SWITCH_AT, height: SHORT, kept: ROOM },
+    { where: "at the switch, to a longer tab", scrolled: SWITCH_AT, height: LONG, kept: 0 },
+    { where: "far past the switch", scrolled: 2000, height: SHORT, kept: ROOM },
     { where: "scrolled by a fraction", scrolled: 340.3, height: SHORT, kept: 441 },
   ])("keeps $kept on a switch $where", ({ scrolled, height, kept }) => {
     expect(keptTabHeight({ ...page, scrolled, height })).toBe(kept);
   });
 
   it("keeps nothing before the switch is laid out", () => {
-    const unlaid = { room: ROOM, stuckAt: Infinity, height: undefined };
+    const unlaid = { room: ROOM, switchAt: Infinity, height: undefined };
 
     expect(keptTabHeight({ ...unlaid, scrolled: 50 })).toBe(0);
   });
@@ -36,7 +36,7 @@ describe("keptTabHeight", () => {
   /** What is kept after each step that follows a switch `from` there to a short tab. */
   const after = (
     from: number,
-    steps: { scrolled?: number; height?: number; room?: number; stuckAt?: number }[]
+    steps: { scrolled?: number; height?: number; room?: number; switchAt?: number }[]
   ) => {
     let now = { ...page, scrolled: from, height: SHORT as number };
     let kept = keptTabHeight(now);
@@ -52,7 +52,7 @@ describe("keptTabHeight", () => {
   it("follows the page back up, leaving nothing below it to scroll into", () => {
     const scrolls = [400, 399, 300, 100, 1, 0].map((scrolled) => ({ scrolled }));
 
-    expect(after(STUCK_AT, scrolls)).toEqual([500, 499, 400, 200, 101, 0]);
+    expect(after(SWITCH_AT, scrolls)).toEqual([500, 499, 400, 200, 101, 0]);
   });
 
   it("never grows as the page scrolls down again", () => {
@@ -68,8 +68,8 @@ describe("keptTabHeight", () => {
   });
 
   it("goes down to what the page needs after a fold, and never up after an unfold", () => {
-    const closed = { room: 480, stuckAt: 500 };
-    const unfolded = { room: 510, stuckAt: 150 };
+    const closed = { room: 480, switchAt: 500 };
+    const unfolded = { room: 510, switchAt: 150 };
 
     expect(after(340, [closed, unfolded])).toEqual([320, 320]);
     expect(after(340, [unfolded])).toEqual([440]);
