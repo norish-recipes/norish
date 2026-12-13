@@ -89,7 +89,7 @@ const REFUSAL_STATUSES = new Set([401, 403, 429]);
 /** "ah.nl refused the request (HTTP 403)" for a refusal status, otherwise null. */
 function refusalMessage(url: string, status: number | null): string | null {
   return status !== null && REFUSAL_STATUSES.has(status)
-    ? `${urlHost(url)} refused the request (HTTP ${status})`
+    ? `${URL.canParse(url) ? urlHost(url) : "The site"} refused the request (HTTP ${status})`
     : null;
 }
 
