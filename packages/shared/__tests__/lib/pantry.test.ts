@@ -543,12 +543,26 @@ describe("foldPantryEntries", () => {
     });
   });
 
-  it("keeps one run-out entry when both sides have run out, preferring target", () => {
+  it("keeps one run-out entry when both sides have run out, keeping target id and known amount", () => {
     const tOut = entry("t1", { amount: 1, unit: "L", runOut: true });
     const iOut = entry("i1", { amount: 2, unit: "L", runOut: true });
+    const tUnknown = entry("t2", { amount: null, unit: null, runOut: true });
 
     expect(foldPantryEntries([tOut], [iOut])).toEqual({
       updated: [],
+      keptIncoming: [],
+      deleteTargetIds: [],
+      deleteIncomingIds: ["i1"],
+    });
+
+    expect(foldPantryEntries([tUnknown], [iOut])).toEqual({
+      updated: [
+        {
+          id: "t2",
+          source: "target",
+          fields: { amount: 2, unit: "L", expiryDate: null, runOut: true },
+        },
+      ],
       keptIncoming: [],
       deleteTargetIds: [],
       deleteIncomingIds: ["i1"],

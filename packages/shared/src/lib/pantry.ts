@@ -444,16 +444,27 @@ export function foldPantryEntries(
   if (active.length === 0) {
     const [kept, ...rest] = runOuts;
 
-    if (kept?.source === "incoming") {
-      keptIncoming.push({
-        id: kept.entry.id,
-        fields: {
-          amount: kept.entry.amount,
-          unit: normalizePantryUnit(kept.entry.unit),
-          expiryDate: null,
-          runOut: true,
-        },
-      });
+    if (kept) {
+      const remembered =
+        kept.entry.amount !== null
+          ? kept.entry
+          : (rest.find(({ entry }) => entry.amount !== null)?.entry ?? kept.entry);
+      const fields: PantryEntryFields = {
+        amount: remembered.amount,
+        unit: normalizePantryUnit(remembered.unit),
+        expiryDate: null,
+        runOut: true,
+      };
+      const changed =
+        fields.amount !== kept.entry.amount ||
+        fields.unit !== kept.entry.unit ||
+        fields.expiryDate !== kept.entry.expiryDate;
+
+      if (changed) {
+        updated.push({ id: kept.entry.id, fields, source: kept.source });
+      } else if (kept.source === "incoming") {
+        keptIncoming.push({ id: kept.entry.id, fields });
+      }
     }
     for (const extra of rest) drop(extra);
 
