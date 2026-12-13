@@ -7,6 +7,7 @@ const pantry = vi.hoisted(() => ({
   isRead: true,
 }));
 const kept = vi.hoisted(() => [] as unknown[]);
+const keptPlain = vi.hoisted(() => [] as unknown[]);
 const catalogue = vi.hoisted(() => ({ searching: false, loading: false, canAdd: false }));
 const suggestions = vi.hoisted(() => [
   { ingredientId: "i-garlic", name: "Garlic", localeNames: {}, recipeCount: 3 },
@@ -133,6 +134,7 @@ vi.mock("@norish/shared-react/groceries", async () => {
         typed: draft.trim(),
         canAdd: catalogue.canAdd,
         keep: (food: unknown) => kept.push(food),
+        keepPlain: (food: unknown) => keptPlain.push(food),
       };
     },
     usePantryQuery: () => pantry,
@@ -146,6 +148,7 @@ describe("Add to pantry's From your recipes", () => {
   beforeEach(() => {
     pantry.isRead = true;
     kept.length = 0;
+    keptPlain.length = 0;
     catalogue.searching = false;
     catalogue.loading = false;
     catalogue.canAdd = false;
@@ -160,11 +163,12 @@ describe("Add to pantry's From your recipes", () => {
     expect(screen.queryByText("groceries.pantry.inRecipes 3")).not.toBeNull();
   });
 
-  it("keeps a suggested food on a tap", () => {
+  it("keeps a suggested food plain on a tap", () => {
     render(<PantryAddScreen />);
     fireEvent.click(screen.getByTestId("pantry-match-i-garlic"));
 
-    expect(kept).toEqual([{ ingredientId: "i-garlic", name: "Garlic", localeNames: {} }]);
+    expect(keptPlain).toEqual([{ ingredientId: "i-garlic", name: "Garlic", localeNames: {} }]);
+    expect(kept).toEqual([]);
   });
 
   it("replaces the suggestions with the matches once something is typed", () => {
@@ -174,6 +178,15 @@ describe("Add to pantry's From your recipes", () => {
     expect(screen.queryByText("Garlic")).toBeNull();
     expect(screen.queryByText("groceries.pantry.fromYourRecipes")).toBeNull();
     expect(screen.queryByText("Olive oil")).not.toBeNull();
+  });
+
+  it("keeps a found food with what the text says", () => {
+    render(<PantryAddScreen />);
+    fireEvent.change(screen.getByTestId("pantry-add-field"), { target: { value: "oil" } });
+    fireEvent.click(screen.getByTestId("pantry-match-i-olive-oil"));
+
+    expect(kept).toEqual([{ ingredientId: "i-olive-oil", name: "Olive oil", localeNames: {} }]);
+    expect(keptPlain).toEqual([]);
   });
 
   it("suggests nothing until the Pantry is read", () => {

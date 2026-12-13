@@ -30,7 +30,11 @@ export function PantryAddScreen() {
   const intl = useIntl();
   const rules = useSpellingRules();
   const { items, isRead } = usePantryQuery();
-  const { draft, setDraft, typed, canAdd, keep } = useKeepingField(items, intl.locale, rules);
+  const { draft, setDraft, typed, canAdd, keep, keepPlain } = useKeepingField(
+    items,
+    intl.locale,
+    rules
+  );
   const { matches, searching, loading } = usePantryCatalogue(
     typed,
     intl.locale,
@@ -105,7 +109,7 @@ export function PantryAddScreen() {
           keyExtractor={(row) => row.key}
           renderItem={({ item }) => (
             <Animated.View entering={typed === "" ? undefined : SPRING_FADE_IN}>
-              <PantryAddRowView row={item} onKeep={keep} />
+              <PantryAddRowView row={item} onKeep={fromYourRecipes ? keepPlain : keep} />
             </Animated.View>
           )}
           testID="pantry-add-list"

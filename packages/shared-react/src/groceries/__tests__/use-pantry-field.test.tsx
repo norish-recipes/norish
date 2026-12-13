@@ -2,6 +2,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pantryStock } from "@norish/shared/lib/pantry";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import { usePantryField } from "../use-pantry-field";
@@ -29,7 +30,6 @@ vi.mock("../use-groceries-mutations", () => ({
 }));
 
 const SALT = createMockPantryIngredient({ id: "p-salt", ingredientId: "i-salt", name: "Salt" });
-const NOTHING = { amount: null, unit: null, expiryDate: null };
 
 function field(items = [SALT], locale = "nl") {
   return renderHook(() => usePantryField(items, locale, BASE_SPELLING_RULES)).result;
@@ -57,7 +57,7 @@ describe("usePantryField", () => {
     act(() => result.current.setDraft("pepper"));
     act(() => result.current.keep("pepper"));
 
-    expect(mutations.add).toHaveBeenCalledWith("pepper", "pepper", NOTHING);
+    expect(mutations.add).toHaveBeenCalledWith("pepper", "pepper", pantryStock({}));
     expect(result.current.draft).toBe("");
   });
 
@@ -67,7 +67,7 @@ describe("usePantryField", () => {
 
     act(() => result.current.keep(food));
 
-    expect(mutations.add).toHaveBeenCalledWith(food, "ui", NOTHING);
+    expect(mutations.add).toHaveBeenCalledWith(food, "ui", pantryStock({}));
   });
 
   it("follows the text until a field is changed, which then keeps its value", () => {
@@ -102,7 +102,7 @@ describe("usePantryField", () => {
       unit: null,
       expiryDate: "2026-12-18",
     });
-    expect(result.current).toMatchObject({ draft: "", typed: "", ...NOTHING });
+    expect(result.current).toMatchObject({ draft: "", typed: "", ...pantryStock({}) });
 
     act(() => result.current.setDraft("4 eggs"));
     expect(result.current).toMatchObject({ amount: 4 });
@@ -121,6 +121,33 @@ describe("usePantryField", () => {
       unit: null,
       expiryDate: "2026-12-18",
     });
+  });
+
+  it("keeps nothing and clears nothing while the column can't hold the amount", () => {
+    const result = field([]);
+    const food = { ingredientId: "i-onion", name: "onion", localeNames: { nl: "ui" } };
+
+    act(() => result.current.setDraft("10000000 on"));
+    let added = true;
+
+    act(() => {
+      added = result.current.keep(food);
+    });
+
+    expect(added).toBe(false);
+    expect(mutations.add).not.toHaveBeenCalled();
+    expect(result.current).toMatchObject({ draft: "10000000 on", amount: 10_000_000 });
+  });
+
+  it("adds a suggested food plain, whatever the draft says", () => {
+    const result = field([]);
+    const food = { ingredientId: "i-onion", name: "onion", localeNames: { nl: "ui" } };
+
+    act(() => result.current.setDraft("10000000 cans on 18-12-2026"));
+    act(() => result.current.keepPlain(food));
+
+    expect(mutations.add).toHaveBeenCalledWith(food, "ui", pantryStock({}));
+    expect(result.current.draft).toBe("");
   });
 
   it("adds a kept food again only with an amount or a date", () => {

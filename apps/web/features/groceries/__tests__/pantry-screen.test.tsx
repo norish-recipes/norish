@@ -10,6 +10,7 @@ import { act, fireEvent, render as renderUi, screen } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { iconIds } from "@norish/shared/lib/ingredient-icon-ids";
+import { pantryStock } from "@norish/shared/lib/pantry";
 
 import "@testing-library/jest-dom";
 
@@ -29,7 +30,6 @@ let groceries: Partial<GroceryDto>[] = [];
 let suggestions: PantrySuggestionDto[] = [];
 let pantry = { isLoading: false, isUnavailable: false };
 let viewerLocale = "en";
-const NOTHING = { amount: null, unit: null, expiryDate: null };
 let offline = false;
 // The icons the surface read, by Ingredient.
 let icons: Record<string, string | null> = {};
@@ -226,8 +226,29 @@ describe("PantryScreen", () => {
     expect(addPantryIngredient).toHaveBeenCalledWith(
       expect.objectContaining({ ingredientId: "i-garlic", name: "garlic" }),
       "garlic",
-      NOTHING
+      pantryStock({})
     );
+  });
+
+  it("adds a From your recipes food plain, whatever the field says of an entry", async () => {
+    suggestions = [{ ingredientId: "i-garlic", name: "garlic", localeNames: {}, recipeCount: 3 }];
+    render(<PantryScreen />);
+    fireEvent.change(screen.getByTestId("pantry-name"), {
+      target: { value: "2 flour 18-12-2026" },
+    });
+    // Folded, since the Pantry already holds something.
+    fireEvent.click(screen.getByRole("button", { name: "fromYourRecipes" }));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "addFood garlic" }));
+    });
+
+    expect(addPantryIngredient).toHaveBeenCalledWith(
+      expect.objectContaining({ ingredientId: "i-garlic" }),
+      "garlic",
+      pantryStock({})
+    );
+    expect(screen.getByTestId("pantry-name")).toHaveValue("");
   });
 
   it("folds From your recipes away when the Pantry already holds something", () => {
@@ -263,7 +284,7 @@ describe("PantryScreen", () => {
     await act(async () => {
       fireEvent.keyDown(field, { key: "Enter" });
     });
-    expect(addPantryIngredient).toHaveBeenCalledWith("Flour", "Flour", NOTHING);
+    expect(addPantryIngredient).toHaveBeenCalledWith("Flour", "Flour", pantryStock({}));
     expect(field).toHaveValue("");
 
     await act(async () => {

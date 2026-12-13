@@ -3,6 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const keep = vi.hoisted(() => vi.fn());
+const keepPlain = vi.hoisted(() => vi.fn());
 const successNotification = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/haptics", () => ({ successNotification }));
@@ -23,7 +24,14 @@ vi.mock("@norish/shared-react/ingredients", () => ({
 }));
 vi.mock("@norish/shared-react/groceries", () => ({
   useOnTheList: () => [],
-  usePantryField: () => ({ draft: "oil", setDraft: vi.fn(), typed: "oil", canAdd: true, keep }),
+  usePantryField: () => ({
+    draft: "oil",
+    setDraft: vi.fn(),
+    typed: "oil",
+    canAdd: true,
+    keep,
+    keepPlain,
+  }),
   usePantryQuery: () => ({ items: [], isRead: true, isUnavailable: false }),
   usePantrySuggestions: () => ({ suggestions: [] }),
   usePutOnTheList: () => ({ put: vi.fn() }),
@@ -39,12 +47,13 @@ describe("the Pantry field", () => {
     expect(keep).not.toHaveBeenCalled();
   });
 
-  it("keeps a suggested food from its row", () => {
+  it("keeps a suggested food plain from its row", () => {
     const { result } = renderHook(() => usePantryScreen());
 
     act(() => result.current.actions.keep({ ingredientId: "i1", name: "Olives" }));
 
-    expect(keep).toHaveBeenCalledWith({ ingredientId: "i1", name: "Olives" });
+    expect(keepPlain).toHaveBeenCalledWith({ ingredientId: "i1", name: "Olives" });
+    expect(keep).not.toHaveBeenCalled();
     expect(successNotification).toHaveBeenCalledOnce();
   });
 });

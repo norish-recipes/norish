@@ -5,7 +5,7 @@ import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { usePantryField } from "@norish/shared-react/groceries";
 
-/** The Pantry field whose `keep` gives the success haptic: the one way a food is kept on mobile. */
+/** The Pantry field whose `keep` and `keepPlain` give the success haptic when they add a food. */
 export function useKeepingField(
   items: readonly PantryIngredientDto[],
   locale: string,
@@ -16,7 +16,10 @@ export function useKeepingField(
   return {
     ...field,
     keep: (food: string | PickedFood) => {
-      field.keep(food);
+      if (field.keep(food)) successNotification();
+    },
+    keepPlain: (food: string | PickedFood) => {
+      field.keepPlain(food);
       successNotification();
     },
   };

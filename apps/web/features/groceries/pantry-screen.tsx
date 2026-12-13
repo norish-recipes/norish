@@ -52,7 +52,8 @@ export function PantryScreen() {
 
   useIngredientIcons(items.map((item) => item.ingredientId));
   const { put: putOnTheList } = usePutOnTheList(locale);
-  const { draft, setDraft, typed, canAdd, keep: keepFood } = usePantryField(items, locale, rules);
+  const field = usePantryField(items, locale, rules);
+  const { draft, setDraft, typed, canAdd } = field;
   const [openId, setOpenId] = useState<string | null>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
   const openItem = items.find((item) => item.id === openId) ?? null;
@@ -71,11 +72,12 @@ export function PantryScreen() {
     );
   }
 
-  const keep = (food: Parameters<typeof keepFood>[0]) => {
-    keepFood(food);
-    // The field is where the next food goes, however the last one was added.
+  // The field is where the next food goes, however the last one was added.
+  const thenFocus = (add: typeof field.keepPlain) => (food: Parameters<typeof add>[0]) => {
+    add(food);
     fieldRef.current?.focus();
   };
+  const keep = thenFocus(field.keep);
   const kept = searchPantry(items, typed, locale, rules);
   const addTyped = () => {
     if (canAdd) keep(typed);
@@ -228,7 +230,7 @@ export function PantryScreen() {
         </section>
       ) : null}
 
-      <FromYourRecipes items={items} onKeep={keep} />
+      <FromYourRecipes items={items} onKeep={thenFocus(field.keepPlain)} />
 
       <PantryFoodPanel item={openItem} open={openId !== null} onClose={() => setOpenId(null)} />
     </div>
