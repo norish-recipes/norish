@@ -1,8 +1,8 @@
 # Recipe page redesign
 
-Status: ready-for-agent
+Status: done
 
-Settled on 2026-12-12. Target Version: 0.29.0. The design is the canvas page "Recipe page · clickable" on https://claude.ai/artifact/RJNyPvg7SfpBPbnUFavA4G#page-proto: five devices to try, and every tab at full length. `README.md` beside this file is the handoff it came from; where it calls something a proposal, this spec decides. This spec replaces what `.scratch/recipe-page-tabs/` says about the same parts of the page. The tickets are in `issues/`.
+Settled on 2026-12-12. Target Version: 0.29.0. The design is the canvas page "Recipe page · clickable" on https://claude.ai/artifact/RJNyPvg7SfpBPbnUFavA4G#page-proto: five devices to try, and every tab at full length. This spec replaces what `.scratch/recipe-page-tabs/` says about the same parts of the page. The tickets are in `issues/`.
 
 **Not pixel perfect.** The app's own components and tokens win on sizes, spacing, type and colour. The canvas is a prototype: its layout, grouping and order are decided, its motion and interactions are sketches. Build those to the standard of the rest of the app. Steak Bowls is sample data.
 
