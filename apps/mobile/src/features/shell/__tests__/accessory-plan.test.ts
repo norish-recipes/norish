@@ -21,10 +21,13 @@ const holds = (
   editableCookbook: string | null = null,
   groceries: GroceriesSection = "list"
 ) => {
-  const plan = accessoryPlan({ path, recipeId }, hasTimers, lens, editableCookbook, groceries);
+  const screen = recipeId ? { path, recipe: { id: recipeId } } : { path };
+  const plan = accessoryPlan(screen, hasTimers, lens, editableCookbook, groceries);
 
   return { add: plan.add?.testID, capsule: plan.capsule };
 };
+
+const shown = (id: string) => ({ id, recipe: { id } });
 
 describe("accessoryPlan", () => {
   it("holds the tab's add action alone while no timer exists", () => {
@@ -76,11 +79,9 @@ describe("accessoryPlan", () => {
       add: "cook-recipe",
       capsule: true,
     });
-    expect(accessoryPlan({ path: "/recipe/abc", recipeId: "abc" }, false, "all").add).toMatchObject(
-      {
-        route: { pathname: "/recipe/[id]/cook", params: { id: "abc" } },
-      }
-    );
+    expect(
+      accessoryPlan({ path: "/recipe/abc", recipe: { id: "abc" } }, false, "all").add
+    ).toMatchObject({ route: { pathname: "/recipe/[id]/cook", params: { id: "abc" } } });
   });
 });
 
@@ -142,21 +143,39 @@ describe("accessoryPlan on a cookbook", () => {
 
 describe("accessoryScreen", () => {
   it("is the recipe's once its page is shown with that recipe", () => {
-    expect(accessoryScreen("/recipe/abc", "abc", "/", "abc")).toEqual({
+    expect(accessoryScreen("/recipe/abc", "abc", "/", shown("abc"))).toEqual({
       path: "/recipe/abc",
-      recipeId: "abc",
+      recipe: { id: "abc" },
     });
-    expect(accessoryScreen("/recipe/abc/share", "abc", "/", "abc")).toEqual({
+    expect(accessoryScreen("/recipe/abc/share", "abc", "/", shown("abc"))).toEqual({
       path: "/recipe/abc/share",
-      recipeId: "abc",
+      recipe: { id: "abc" },
     });
   });
 
-  it("keeps the screen below while the page is sliding in, loading or missing", () => {
+  it.each([
+    { from: "the library", below: "/" },
+    { from: "a cookbook", below: "/cookbook/c1" },
+    { from: "Groceries", below: "/groceries" },
+    { from: "Search", below: "/search", search: true },
+  ])("adds nothing while a recipe opened from $from is loading or missing", (opened) => {
+    const screen = accessoryScreen(
+      "/recipe/abc",
+      "abc",
+      opened.below,
+      { id: "abc", recipe: null },
+      opened.search
+    );
+
+    expect(accessoryPlan(screen, false, "all", "c1")).toEqual({ add: null, capsule: false });
+    expect(accessoryPlan(screen, true, "all", "c1")).toEqual({ add: null, capsule: true });
+  });
+
+  it("keeps the screen below until the page starts to slide in", () => {
     expect(accessoryScreen("/recipe/abc", "abc", "/cookbook/c1", null)).toEqual({
       path: "/cookbook/c1",
     });
-    expect(accessoryScreen("/recipe/abc", "abc", "/", "other")).toEqual({ path: "/" });
+    expect(accessoryScreen("/recipe/abc", "abc", "/", shown("other"))).toEqual({ path: "/" });
   });
 
   it("keeps the Recipes tab's own action under a recipe opened from another tab", () => {
@@ -167,7 +186,9 @@ describe("accessoryScreen", () => {
   });
 
   it("passes every other path through", () => {
-    expect(accessoryScreen("/groceries", undefined, "/", "abc")).toEqual({ path: "/groceries" });
+    expect(accessoryScreen("/groceries", undefined, "/", shown("abc"))).toEqual({
+      path: "/groceries",
+    });
   });
 });
 
@@ -180,7 +201,12 @@ describe("accessoryPlan under a root sheet", () => {
     shownRecipe: string | null = null
   ) => {
     const page = tabPage(sheet, false, lastTabPage);
-    const screen = accessoryScreen(page, recipeIdOf(page), "/", shownRecipe);
+    const screen = accessoryScreen(
+      page,
+      recipeIdOf(page),
+      "/",
+      shownRecipe === null ? null : shown(shownRecipe)
+    );
 
     return accessoryPlan(screen, true, "all", null, groceries).add?.testID;
   };
@@ -228,7 +254,7 @@ describe("the accessory in Search's stack", () => {
   });
 
   it("holds Cook on a shown recipe, as in the Recipes tab", () => {
-    const screen = accessoryScreen("/recipe/r1", "r1", "/search", "r1", true);
+    const screen = accessoryScreen("/recipe/r1", "r1", "/search", shown("r1"), true);
 
     expect(accessoryPlan(screen, true, "all")).toMatchObject({
       add: { testID: "cook-recipe" },
@@ -236,7 +262,7 @@ describe("the accessory in Search's stack", () => {
     });
   });
 
-  it("does not fall back to Add recipe while the recipe loads", () => {
+  it("does not fall back to Add recipe before the recipe slides in", () => {
     const screen = accessoryScreen("/recipe/r1", "r1", "/search", null, true);
 
     expect(screen).toEqual({ path: "/search", search: true });

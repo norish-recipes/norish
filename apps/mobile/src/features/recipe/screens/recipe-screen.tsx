@@ -8,7 +8,7 @@ import { useResolvedColorScheme } from "@/hooks/use-resolved-color-scheme";
 import { useBackHeaderItem } from "@/lib/back-header-item";
 import { useHomeIndicator } from "@/lib/home-indicator";
 import { useText } from "@/lib/i18n/use-text";
-import { cookAction } from "@/lib/page-action";
+import { recipeAction } from "@/lib/page-action";
 import { tabListBottomInset } from "@/lib/tab-bar-placement";
 import { useWindowLayout } from "@/lib/window-layout";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -326,7 +326,7 @@ export function RecipeScreen() {
   return (
     <>
       <ScreenHeader
-        action={recipe ? cookAction(recipe.id) : null}
+        action={recipeAction(recipe)}
         left={[back]}
         right={state === "ready" ? undefined : []}
       />

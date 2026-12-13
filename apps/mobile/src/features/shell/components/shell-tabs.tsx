@@ -55,12 +55,11 @@ export function ShellTabs() {
   const lens = useLibraryLens();
   const groceries = useGroceriesSection();
   const { recipe } = useRecipeQuery(shown);
-  // A loading or missing recipe keeps the last other screen's action.
   const screen = accessoryScreen(
     page,
     recipeId,
     lastNonRecipePath,
-    recipe ? shown : null,
+    shown === null ? null : { id: shown, recipe },
     inSearch
   );
   const { cookbook } = useCookbookQuery(cookbookIdOf(screen.path) ?? "");

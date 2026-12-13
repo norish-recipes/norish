@@ -30,7 +30,7 @@ vi.mock("expo-router", () => ({
   },
 }));
 
-const { cookAction } = await import("@/lib/page-action");
+const { recipeAction } = await import("@/lib/page-action");
 const { ScreenHeader } = await import("@/components/screen-header");
 
 const item = (label: string): HeaderItem => ({ type: "button", label, onPress: () => {} });
@@ -77,7 +77,7 @@ describe("ScreenHeader", () => {
     expect(queryByText("recipes.detail.cook")).toBeNull();
     expect(held.timersOpened).toBe(onTimers);
 
-    rerender(<ScreenHeader action={cookAction("r1")} right={[]} />);
+    rerender(<ScreenHeader action={recipeAction({ id: "r1" })} right={[]} />);
     expect(queryByText("recipes.detail.cook")).not.toBeNull();
   });
 });

@@ -67,10 +67,11 @@ export const addRecipesAction = (cookbookId: string): PageAction => ({
   route: { pathname: TAB_ROUTES.recipes.cookbookAddRecipes, params: { cookbookId } },
 });
 
-/** A recipe page's. */
-export const cookAction = (recipeId: string): PageAction => ({
-  icon: "play-circle-outline",
-  labelId: "recipes.detail.cook",
-  testID: "cook-recipe",
-  route: cookModeRoute(recipeId),
-});
+/** A recipe page's: none while its recipe is loading or missing. */
+export const recipeAction = (recipe: { id: string } | null): PageAction | null =>
+  recipe && {
+    icon: "play-circle-outline",
+    labelId: "recipes.detail.cook",
+    testID: "cook-recipe",
+    route: cookModeRoute(recipe.id),
+  };
