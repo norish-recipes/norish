@@ -1,6 +1,6 @@
 /** The Pantry's events over the cached list: each lands once, in whatever order it arrives. */
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import { createTestQueryClient, createTestWrapper } from "@norish/shared-react/platform/testing";
@@ -44,26 +44,67 @@ const added = { event: "added", payload: { item: MILK } };
 const updated = { event: "updated", payload: { item: MORE } };
 const removed = { event: "removed", payload: { itemId: "milk" } };
 
-describe("usePantrySubscription", () => {
-  const queryClient = { current: createTestQueryClient() };
+/** Every order of `events`. */
+const ordersOf = <T>(events: T[]): T[][] =>
+  events.length === 0
+    ? [[]]
+    : events.flatMap((event, index) =>
+        ordersOf(events.filter((_, at) => at !== index)).map((rest) => [event, ...rest])
+      );
+/** Every order of `events`, each delivered once or twice. */
+const deliveries = <T>(events: T[]) =>
+  events
+    .reduce<T[][]>(
+      (sets, event) =>
+        sets.flatMap((set) => [
+          [...set, event],
+          [...set, event, event],
+        ]),
+      [[]]
+    )
+    .flatMap(ordersOf);
 
-  beforeEach(() => {
-    queryClient.current = createTestQueryClient();
-    queryClient.current.setQueryData(PANTRY_KEY, []);
-    renderHook(() => usePantrySubscription(), { wrapper: createTestWrapper(queryClient.current) });
+describe("usePantrySubscription", () => {
+  const render = (held: PantryIngredientDto[] | undefined) => {
+    const queryClient = createTestQueryClient();
+
+    if (held) queryClient.setQueryData(PANTRY_KEY, held);
+    renderHook(() => usePantrySubscription(), { wrapper: createTestWrapper(queryClient) });
+
+    return queryClient;
+  };
+  const land = (
+    events: Array<{ event: string; payload: unknown }>,
+    held: PantryIngredientDto[] | undefined = []
+  ) => {
+    const queryClient = render(held);
+
+    act(() => events.forEach(({ event, payload }) => deliver[event]!(payload)));
+
+    return queryClient.getQueryData<PantryIngredientDto[]>(PANTRY_KEY);
+  };
+
+  it("ends on the newest entry, however its add and update arrive", () => {
+    for (const events of deliveries([added, updated])) expect(land(events)).toEqual([MORE]);
   });
 
-  it.each([
-    ["an add twice", [added, added], [MILK]],
-    ["an update twice", [added, updated, updated], [MORE]],
-    ["an add after its update", [added, updated, added], [MORE]],
-    ["an add and an update after the removal", [added, removed, added, updated], []],
-    ["a removal before its add", [removed, added], []],
-  ])("%s changes nothing more", (_, events, left) => {
-    act(() => {
-      for (const { event, payload } of events) deliver[event]!(payload);
-    });
+  it("ends without a removed entry, however its events arrive", () => {
+    for (const events of deliveries([added, updated, removed])) expect(land(events)).toEqual([]);
+  });
 
-    expect(queryClient.current.getQueryData<PantryIngredientDto[]>(PANTRY_KEY)).toEqual(left);
+  it.each([added, updated, removed])("leaves a Pantry never read unread on $event", (event) => {
+    const queryClient = render(undefined);
+
+    act(() => deliver[event.event]!(event.payload));
+    expect(queryClient.getQueryState(PANTRY_KEY)?.data).toBeUndefined();
+  });
+
+  it("updates an entry a read brought back after its removal", () => {
+    const queryClient = render([]);
+
+    act(() => deliver.removed!(removed.payload));
+    queryClient.setQueryData(PANTRY_KEY, [MILK]);
+    act(() => deliver.updated!(updated.payload));
+    expect(queryClient.getQueryData(PANTRY_KEY)).toEqual([MORE]);
   });
 });

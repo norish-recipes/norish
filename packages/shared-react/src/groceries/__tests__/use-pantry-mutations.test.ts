@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import {
   isUnsyncedPantryItem,
-  mergePantryAdded,
+  mergePantryEntry,
   usePantryMutations,
 } from "@norish/shared-react/groceries";
 import {
@@ -12,9 +12,14 @@ import {
   createTestWrapper,
   fakePlatformAdapter,
 } from "@norish/shared-react/platform/testing";
+import { PANTRY_AMOUNT_MAX } from "@norish/shared/lib/pantry";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
+import { householdQueryKey } from "../../offline/household";
+import { readUnderWay } from "../../offline/testing";
 import { READER as MEMBER } from "../../reader/__tests__/test-utils";
+import { goneEntriesOf } from "../pantry-merge";
+import { fakePantryServer } from "./fake-pantry-server";
 import { createMockPantryIngredient } from "./test-utils";
 
 /** The Pantry list's key, as the mocked `pantry.list` gives it. */
@@ -98,6 +103,7 @@ describe("usePantryMutations", () => {
     });
     // The household already kept salt: the server answers with that item's id.
     await act(async () => first.resolve("kept-salt"));
+    await vi.waitFor(() => expect(sent.add).toHaveBeenCalledTimes(2));
     await act(async () => second.resolve((sent.add.mock.calls[1]![0] as { id: string }).id));
     await settled();
 
@@ -118,8 +124,9 @@ describe("usePantryMutations", () => {
 
     act(() => void result.current.addPantryIngredient("Salt"));
     act(() => void result.current.addPantryIngredient("Pepper"));
-    await vi.waitFor(() => expect(sent.add).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(sent.add).toHaveBeenCalledOnce());
     await act(async () => first.resolve((sent.add.mock.calls[0]![0] as { id: string }).id));
+    await vi.waitFor(() => expect(sent.add).toHaveBeenCalledTimes(2));
     await act(async () => second.resolve((sent.add.mock.calls[1]![0] as { id: string }).id));
     await settled();
 
@@ -156,7 +163,7 @@ describe("usePantryMutations", () => {
     await settled();
 
     const held = queryClient.getQueryData<PantryIngredientDto[]>(PANTRY_KEY)!;
-    const echoed = mergePantryAdded(held, { ...held[0]! });
+    const echoed = mergePantryEntry(held, { ...held[0]! });
 
     expect(echoed).toBe(held);
   });
@@ -204,7 +211,7 @@ describe("usePantryMutations", () => {
       severity: "danger",
       title: "groceries.panel.keepFailed",
     });
-    expect(queryClient.getQueryState(PANTRY_KEY)?.isInvalidated).toBe(true);
+    expect(rows()).toEqual([]);
   });
 
   it("says nothing of an add Queued in the Outbox", async () => {
@@ -220,21 +227,6 @@ describe("usePantryMutations", () => {
     });
 
     expect(platform.toast.show).not.toHaveBeenCalled();
-  });
-
-  it("reads the Pantry again when the earlier of two removals that overlap fails", async () => {
-    queryClient.setQueryData(PANTRY_KEY, [SALT]);
-    const { result } = render();
-    const first = answerLater(sent.remove);
-    const second = answerLater(sent.remove);
-
-    act(() => result.current.removePantryFood("salt"));
-    act(() => result.current.removePantryFood("pepper"));
-    await act(async () => second.resolve(undefined));
-    await act(async () => first.reject(new Error("Version conflict")));
-    await settled();
-
-    expect(queryClient.getQueryState(PANTRY_KEY)?.isInvalidated).toBe(true);
   });
 
   describe("folding as the server will", () => {
@@ -380,11 +372,267 @@ describe("usePantryMutations", () => {
       queryClient.setQueryData(PANTRY_KEY, [milk(), SALT, later]);
       const { result } = render();
 
-      sent.remove.mockResolvedValueOnce("later");
+      sent.remove.mockResolvedValueOnce({ success: true, stale: false, id: null });
       act(() => result.current.removePantryFood("later"));
       expect(rows()).toEqual([SALT]);
       await settled();
-      expect(sent.remove.mock.calls[0]![0]).toEqual({ id: "later" });
+      expect(sent.remove.mock.calls[0]![0]).toEqual({
+        id: "later",
+        seen: [
+          { id: "milk", version: 4 },
+          { id: "later", version: 1 },
+        ],
+        tentative: false,
+      });
+    });
+
+    it("keeps a removed entry off the list when an earlier write's echo lands after it", () => {
+      queryClient.setQueryData(PANTRY_KEY, [milk()]);
+      const { result } = render();
+
+      answerLater(sent.remove);
+      act(() => result.current.removePantryFood("milk"));
+      expect(mergePantryEntry(rows(), milk({ version: 5 }), goneEntriesOf(queryClient))).toEqual(
+        []
+      );
+    });
+
+    it("lets an update bring back an entry whose removal was refused", async () => {
+      queryClient.setQueryData(PANTRY_KEY, [milk()]);
+      const platform = fakePlatformAdapter();
+      const { result } = renderHook(() => usePantryMutations(), {
+        wrapper: createTestWrapper(queryClient, platform),
+      });
+
+      sent.remove.mockResolvedValue({ success: false, stale: true, id: null });
+      act(() => result.current.removePantryFood("milk"));
+      await vi.waitFor(() => expect(platform.showError).toHaveBeenCalled());
+      const restocked = milk({ amount: 2, version: 5 });
+
+      expect(mergePantryEntry(rows(), restocked, goneEntriesOf(queryClient))).toEqual([restocked]);
+    });
+
+    it("sends nothing for an entry already gone", () => {
+      queryClient.setQueryData(PANTRY_KEY, [SALT]);
+      const { result } = render();
+
+      act(() => result.current.removePantryFood("milk"));
+      expect(sent.remove).not.toHaveBeenCalled();
+    });
+
+    it("refuses what folds into more than an entry holds, sending nothing", async () => {
+      const held = [milk({ amount: PANTRY_AMOUNT_MAX }), { ...later, amount: PANTRY_AMOUNT_MAX }];
+
+      queryClient.setQueryData(PANTRY_KEY, held);
+      const platform = fakePlatformAdapter();
+      const { result } = renderHook(() => usePantryMutations(), {
+        wrapper: createTestWrapper(queryClient, platform),
+      });
+
+      await expect(
+        act(() => result.current.addPantryIngredient(PICKED_MILK, "milk", FRIDAY))
+      ).resolves.toBeNull();
+      expect(platform.toast.show).toHaveBeenCalledTimes(1);
+      act(() => result.current.editPantryIngredient("later", { expiryDate: "2026-12-18" }));
+      expect(platform.showError).toHaveBeenCalledTimes(1);
+      expect(rows()).toBe(held);
+      expect(sent.add).not.toHaveBeenCalled();
+      expect(sent.edit).not.toHaveBeenCalled();
+    });
+
+    it("leaves a Pantry not read yet to its first read", async () => {
+      const land = readUnderWay(queryClient, PANTRY_KEY, [SALT]);
+      const { result } = render();
+
+      sent.add.mockImplementationOnce((input: { id: string }) => input.id);
+      await act(() => result.current.addPantryIngredient("bread"));
+      expect(queryClient.getQueryData(PANTRY_KEY)).toBeUndefined();
+      await land();
+      expect(rows()).toEqual([SALT]);
+    });
+
+    describe("one at a time", () => {
+      /** Every procedure answered by `server`, whose answer to the next add waits for the test. */
+      const answerFrom = (server: ReturnType<typeof fakePantryServer>) => {
+        const gate = Promise.withResolvers<void>();
+
+        sent.add.mockImplementation((input) => server.add(input));
+        sent.add.mockImplementationOnce((input) => gate.promise.then(() => server.add(input)));
+        sent.edit.mockImplementation((input) => server.edit(input));
+        sent.markUsedUp.mockImplementation((input) => server.markUsedUp(input));
+        sent.remove.mockImplementation((input) => server.remove(input));
+
+        return gate.resolve;
+      };
+      const stockOf = (held: readonly PantryIngredientDto[]) =>
+        held.map(({ id, amount, expiryDate, runOut, version }) => ({
+          id,
+          amount,
+          expiryDate,
+          runOut,
+          version,
+        }));
+
+      it.each<[string, PantryIngredientDto[]]>([
+        ["added", []],
+        ["restocked", [milk({ runOut: true, expiryDate: null })]],
+      ])("edits a food just %s after its add, keeping the date", async (_, held) => {
+        queryClient.setQueryData(PANTRY_KEY, held);
+        const server = fakePantryServer(held);
+        const answer = answerFrom(server);
+        const { result } = renderMember();
+
+        act(() => void result.current.addPantryIngredient(PICKED_MILK, "milk", { amount: 2 }));
+        act(() => result.current.editPantryIngredient(rows()[0]!.id, { expiryDate: "2026-12-24" }));
+        expect(sent.edit).not.toHaveBeenCalled();
+        await act(async () => answer());
+        await settled();
+
+        expect(server.rows()).toMatchObject([{ amount: 2, expiryDate: "2026-12-24" }]);
+        expect(stockOf(rows())).toEqual(stockOf(server.rows()));
+        expect(isInvalidated()).toBe(false);
+      });
+
+      it.each<[string, (m: ReturnType<typeof usePantryMutations>, id: string) => void]>([
+        ["an edit", (m, id) => m.editPantryIngredient(id, { amount: 9 })],
+        ["a use-up", (m, id) => m.markPantryIngredientUsedUp(id)],
+        ["a removal", (m, id) => m.removePantryFood(id)],
+      ])("%s of an add the server folded elsewhere is refused, and said so", async (_, write) => {
+        queryClient.setQueryData(PANTRY_KEY, [milk()]);
+        const server = fakePantryServer([milk()], { halfvolle: "i-milk" });
+        const answer = answerFrom(server);
+        const platform = fakePlatformAdapter();
+        const { result } = renderHook(() => usePantryMutations(), {
+          wrapper: createTestWrapper(queryClient, platform),
+        });
+
+        act(() => void result.current.addPantryIngredient("halfvolle", "halfvolle", FRIDAY));
+        act(() => write(result.current, rows().at(-1)!.id));
+        await act(async () => answer());
+        await settled();
+
+        expect(server.rows()).toEqual([milk({ amount: 3, version: 5 })]);
+        expect(platform.showError).toHaveBeenCalledWith(
+          "common.changedElsewhere.title",
+          expect.any(String)
+        );
+        expect(isInvalidated()).toBe(true);
+      });
+
+      it.each<[string, object]>([
+        ["folded", { amount: 2 }],
+        ["left unchanged", {}],
+      ])("keeps the server's own row of an add shown as %s", async (_, stock) => {
+        const bread = createMockPantryIngredient({
+          id: "bread",
+          ingredientId: "i-bread",
+          name: "bread",
+          amount: 1,
+        });
+
+        queryClient.setQueryData(PANTRY_KEY, [bread]);
+        // A housemate threw the bread away: the server makes a row of its own.
+        const server = fakePantryServer([]);
+        const answer = answerFrom(server);
+        const { result } = render();
+
+        act(() => void result.current.addPantryIngredient("bread", "bread", stock));
+        await vi.waitFor(() => expect(sent.add).toHaveBeenCalled());
+        const [{ id }] = sent.add.mock.calls[0] as [{ id: string }];
+
+        // It is announced before the add is answered.
+        queryClient.setQueryData<PantryIngredientDto[]>(PANTRY_KEY, (prev) => [
+          ...prev!,
+          { ...bread, id },
+        ]);
+        await act(async () => answer());
+        await settled();
+
+        expect(server.rows().map((row) => row.id)).toEqual([id]);
+        expect(rows().map((row) => row.id)).toContain(id);
+        expect(isInvalidated()).toBe(true);
+      });
+    });
+
+    describe("a refused write", () => {
+      const refuse = (send: typeof sent.add) => send.mockRejectedValueOnce(new Error("forbidden"));
+      const queue = (send: typeof sent.add) =>
+        send.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+      it.each<[string, () => unknown, (m: ReturnType<typeof usePantryMutations>) => unknown]>([
+        ["add", () => refuse(sent.add), (m) => m.addPantryIngredient(PICKED_MILK, "milk", FRIDAY)],
+        [
+          "edit that folds",
+          () => refuse(sent.edit),
+          (m) => m.editPantryIngredient("milk", { expiryDate: "2026-12-22" }),
+        ],
+        ["use-up", () => refuse(sent.markUsedUp), (m) => m.markPantryIngredientUsedUp("milk")],
+        ["removal", () => refuse(sent.remove), (m) => m.removePantryFood("milk")],
+      ])("takes back a refused %s, and keeps what is Queued", async (_, refused, write) => {
+        queryClient.setQueryData(PANTRY_KEY, [milk(), SALT, later]);
+        const { result } = render();
+
+        queue(sent.edit);
+        act(() => result.current.editPantryIngredient("salt", { amount: 3 }));
+        await settled();
+        const shown = rows();
+
+        refused();
+        await act(async () => {
+          await write(result.current);
+        });
+        await settled();
+
+        expect(rows()).toEqual(shown);
+        expect(rows()).toMatchObject([{ id: "milk" }, { id: "salt", amount: 3 }, { id: "later" }]);
+        expect(isInvalidated()).toBe(false);
+      });
+
+      it("reads the Pantry again when a later write built on the refused one", async () => {
+        queryClient.setQueryData(PANTRY_KEY, [milk()]);
+        const { result } = render();
+
+        refuse(sent.edit);
+        sent.add.mockResolvedValueOnce("milk");
+        act(() => result.current.editPantryIngredient("milk", { amount: 8 }));
+        act(() => void result.current.addPantryIngredient(PICKED_MILK, "milk", FRIDAY));
+        await settled();
+
+        expect(isInvalidated()).toBe(true);
+      });
+
+      it("keeps a housemate's change made meanwhile", async () => {
+        queryClient.setQueryData(PANTRY_KEY, [milk(), later]);
+        const { result } = render();
+        const answer = answerLater(sent.edit);
+
+        act(() => result.current.editPantryIngredient("milk", { amount: 8 }));
+        queryClient.setQueryData<PantryIngredientDto[]>(PANTRY_KEY, (prev) =>
+          prev!.map((row) => (row.id === "later" ? { ...row, amount: 7 } : row))
+        );
+        await act(async () => answer.reject(new Error("forbidden")));
+        await settled();
+
+        expect(rows()).toEqual([milk(), { ...later, amount: 7 }]);
+      });
+
+      it("puts nothing back once the reader changed household", async () => {
+        const setHousehold = (id: string) =>
+          queryClient.setQueryData<unknown>(householdQueryKey(), { household: { id } });
+
+        setHousehold("h1");
+        queryClient.setQueryData(PANTRY_KEY, [milk()]);
+        const { result } = render();
+        const answer = answerLater(sent.remove);
+
+        act(() => result.current.removePantryFood("milk"));
+        setHousehold("h2");
+        queryClient.setQueryData(PANTRY_KEY, [SALT]);
+        await act(async () => answer.reject(new Error("other household")));
+        await settled();
+
+        expect(rows()).toEqual([SALT]);
+      });
     });
   });
 });

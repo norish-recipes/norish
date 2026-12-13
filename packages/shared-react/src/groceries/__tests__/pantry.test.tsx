@@ -9,9 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import {
-  mergePantryAdded,
+  mergePantryEntry,
   mergePantryRemoved,
-  mergePantryUpdated,
   usePantryQuery,
 } from "@norish/shared-react/groceries";
 import { pantryIngredientFor } from "@norish/shared/lib/pantry";
@@ -61,18 +60,18 @@ function StatusProbe() {
   );
 }
 
-describe("mergePantryAdded / mergePantryUpdated / mergePantryRemoved", () => {
+describe("mergePantryEntry / mergePantryRemoved", () => {
   it("adds an item once, however often it is announced", () => {
-    const once = mergePantryAdded([], OLIVE);
+    const once = mergePantryEntry([], OLIVE);
 
     expect(once).toEqual([OLIVE]);
-    expect(mergePantryAdded(once, OLIVE)).toBe(once);
-    expect(mergePantryAdded(once, SALT)).toEqual([OLIVE, SALT]);
+    expect(mergePantryEntry(once, OLIVE)).toBe(once);
+    expect(mergePantryEntry(once, SALT)).toEqual([OLIVE, SALT]);
   });
 
   it("lets the announced row replace the tentative one it echoes", () => {
     const tentative = { ...OLIVE, userId: "", ingredientId: "" };
-    const merged = mergePantryAdded([tentative], OLIVE);
+    const merged = mergePantryEntry([tentative], OLIVE);
 
     expect(merged).toEqual([OLIVE]);
   });
@@ -80,18 +79,21 @@ describe("mergePantryAdded / mergePantryUpdated / mergePantryRemoved", () => {
   it("takes an update once, and keeps it when an older one or the add comes after it", () => {
     const newer = { ...OLIVE, amount: 3, version: 3 };
     const older = { ...OLIVE, amount: 2, version: 2 };
-    const once = mergePantryUpdated([OLIVE, SALT], newer);
+    const once = mergePantryEntry([OLIVE, SALT], newer);
 
     expect(once).toEqual([newer, SALT]);
-    expect(mergePantryUpdated(once, { ...newer })).toBe(once);
-    expect(mergePantryUpdated(once, older)).toBe(once);
-    expect(mergePantryAdded(once, OLIVE)).toBe(once);
+    expect(mergePantryEntry(once, { ...newer })).toBe(once);
+    expect(mergePantryEntry(once, older)).toBe(once);
+    expect(mergePantryEntry(once, OLIVE)).toBe(once);
   });
 
-  it("leaves out an update of an entry not held", () => {
+  it("leaves out an entry that is gone, unless a read brought it back", () => {
+    const gone = new Map([["olive", true]]);
+    const newer = { ...OLIVE, version: 2 };
     const held = [SALT];
 
-    expect(mergePantryUpdated(held, OLIVE)).toBe(held);
+    expect(mergePantryEntry(held, OLIVE, gone)).toBe(held);
+    expect(mergePantryEntry([OLIVE], newer, gone)).toEqual([newer]);
   });
 
   it("removes by id, and removing what is gone changes nothing", () => {

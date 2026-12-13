@@ -42,6 +42,7 @@ const SCOPED_WRITES = [
   "stores.update",
   "stores.delete",
   "stores.reorder",
+  "pantry.add",
   "pantry.edit",
   "pantry.markUsedUp",
   "pantry.remove",

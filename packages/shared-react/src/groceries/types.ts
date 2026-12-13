@@ -10,7 +10,7 @@ import type {
 } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import type { LocaleNames } from "@norish/shared/lib/ingredient-names";
-import type { PantryEntryEdit } from "@norish/shared/lib/pantry";
+import type { PantryEntryEdit, PantryStock } from "@norish/shared/lib/pantry";
 
 type RecipeInfo = {
   recipeId: string;
@@ -156,14 +156,14 @@ export type PantryMutationsResult = {
   addPantryIngredient: (
     food: string | PickedFood,
     shownAs?: string,
-    entry?: PantryEntryEdit
+    stock?: Partial<PantryStock>
   ) => Promise<string | null>;
   /** Change an entry; what the edit leaves out stays as it is. */
-  editPantryIngredient: (id: string, edit: PantryEntryEdit) => void;
+  editPantryIngredient: (entryId: string, edit: PantryEntryEdit) => void;
   /** Use up an entry, or throw an expired one away: a food's last one stays as run out. */
-  markPantryIngredientUsedUp: (id: string) => void;
+  markPantryIngredientUsedUp: (entryId: string) => void;
   /** Take the food of an entry out of the Pantry, with every entry of it. */
-  removePantryFood: (id: string) => void;
+  removePantryFood: (entryId: string) => void;
   isAdding: boolean;
   isRemoving: boolean;
 };

@@ -1,21 +1,19 @@
-/**
- * Pantry writes made offline, replayed in order against a server with the repository's rules: the
- * folding rule, a bump per change, and a write at another version answering stale. Each write is
- * Queued by the real Outbox link, so it is stored as the app stores it.
- */
+/** Pantry writes made offline, Queued by the real Outbox link as the app stores them, then replayed
+ * in order against a server that folds and answers as the router does. */
 import { act, renderHook } from "@testing-library/react";
+import { TRPCClientError } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
-import type { PantryEntryEdit, PantryEntryFields } from "@norish/shared/lib/pantry";
+import type { PantryStock } from "@norish/shared/lib/pantry";
+import type { AppRouter } from "@norish/trpc/client";
 import { usePantryMutations } from "@norish/shared-react/groceries";
 import {
   createTestQueryClient,
   createTestWrapper,
   fakePlatformAdapter,
 } from "@norish/shared-react/platform/testing";
-import { foldPantryAdd, foldPantryEdit, foldPantryUseUp } from "@norish/shared/lib/pantry";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import type { OutboxEntry } from "../../offline/outbox-types";
@@ -24,10 +22,10 @@ import { createOutboxStore } from "../../offline/outbox-store";
 import { runReplayPass } from "../../offline/replay";
 import { replayOutboxEntry } from "../../offline/replay-client";
 import { createMemoryStorage } from "../../offline/testing/memory-storage";
+import { fakePantryServer } from "./fake-pantry-server";
 import { createMockPantryIngredient } from "./test-utils";
 
 const PANTRY_KEY = vi.hoisted(() => ["pantry", "list"]);
-const TODAY = "2026-12-13";
 const OWNER = "u1";
 const sends = vi.hoisted(() => ({
   add: vi.fn(),
@@ -57,6 +55,7 @@ vi.mock("../../trpc", () => {
 });
 
 type M = ReturnType<typeof usePantryMutations>;
+type Step = (m: M, rows: PantryIngredientDto[]) => unknown;
 
 const MILK = createMockPantryIngredient({
   id: "milk",
@@ -66,79 +65,20 @@ const MILK = createMockPantryIngredient({
   unit: "liter",
   expiryDate: "2026-12-18",
 });
+const LATER = { ...MILK, id: "later", expiryDate: "2026-12-22" };
 const PICKED_MILK = { ingredientId: "i-milk", name: "milk" };
 const FRIDAY = { amount: 2, unit: "liter", expiryDate: "2026-12-18" };
-
-/** One food's entries, kept by the rules the repository writes by. */
-function serverOf(rows: PantryIngredientDto[]) {
-  const db = new Map(rows.map((row) => [row.id, { ...row }]));
-  const save = (id: string, fields: PantryEntryFields) => {
-    const row = db.get(id)!;
-
-    db.set(id, { ...row, ...fields, version: row.version + 1 });
-  };
-  const all = () => [...db.values()];
-  const stale = (id: string, version: number) => db.get(id)?.version !== version;
-  const client = {
-    pantry: {
-      add: {
-        mutate: async ({
-          id,
-          amount = null,
-          unit = null,
-          expiryDate = null,
-        }: PantryEntryEdit & { id: string }) => {
-          const plan = foldPantryAdd(all(), { id, amount, unit, expiryDate }, TODAY);
-
-          if (plan.action === "insert") db.set(id, { ...MILK, ...plan.fields, id, version: 1 });
-          if (plan.action === "update") save(plan.entryId, plan.fields);
-
-          return plan.entryId;
-        },
-      },
-      edit: {
-        mutate: async ({
-          id,
-          version,
-          ...edit
-        }: PantryEntryEdit & { id: string; version: number }) => {
-          if (stale(id, version)) return { success: true, stale: true, id: null };
-          const plan = foldPantryEdit(all(), id, edit);
-
-          if (plan.action === "update") {
-            if (plan.removeId) db.delete(plan.removeId);
-            save(plan.entryId, plan.fields);
-          }
-
-          return { success: true, stale: false, id };
-        },
-      },
-      markUsedUp: {
-        mutate: async ({ id, version }: { id: string; version: number }) => {
-          const plan = foldPantryUseUp(all(), id);
-
-          if (plan.action === "noop") return { success: true, stale: false, id: null };
-          if (stale(id, version)) return { success: true, stale: true, id: null };
-          if (plan.action === "delete") db.delete(id);
-          else save(id, plan.fields);
-
-          return { success: true, stale: false, id };
-        },
-      },
-    },
-  };
-
-  return { all, save, client };
-}
+/** "halfvolle" is milk, which only the server knows. */
+const SPELLINGS = { halfvolle: "i-milk" };
 
 describe("Pantry writes made offline, replayed", () => {
   const store = createOutboxStore(createMemoryStorage().outbox);
-  const link = createOutboxLink({
+  const link = createOutboxLink<AppRouter>({
     store,
     owner: () => OWNER,
     household: () => "h1",
     replayHeaderValue: "test-outbox",
-  })({} as never);
+  })({});
 
   beforeEach(async () => {
     for (const entry of await store.loadAll()) await store.remove(entry.seq);
@@ -149,18 +89,28 @@ describe("Pantry writes made offline, replayed", () => {
         (input: unknown) =>
           new Promise<never>((_, reject) =>
             link({
-              op: { id: 1, type: "mutation", path: `pantry.${path}`, input, context: {} },
+              op: {
+                id: 1,
+                type: "mutation",
+                path: `pantry.${path}`,
+                input,
+                context: {},
+                signal: null,
+              },
               next: () =>
-                observable((observer) => observer.error(new TypeError("Failed to fetch"))),
-            } as never).subscribe({ error: reject })
+                observable((observer) =>
+                  observer.error(TRPCClientError.from(new TypeError("Failed to fetch")))
+                ),
+            }).subscribe({ error: reject })
           )
       );
     }
   });
 
   /** Makes the writes offline over `held`; answers what the screen then shows. */
-  async function offline(held: PantryIngredientDto[], steps: Array<(m: M) => unknown>) {
+  async function offline(held: PantryIngredientDto[], steps: Step[]) {
     const queryClient = createTestQueryClient();
+    const rows = () => queryClient.getQueryData<PantryIngredientDto[]>(PANTRY_KEY)!;
 
     queryClient.setQueryData(PANTRY_KEY, held);
     const { result } = renderHook(() => usePantryMutations(), {
@@ -169,43 +119,77 @@ describe("Pantry writes made offline, replayed", () => {
 
     for (const step of steps) {
       await act(async () => {
-        await step(result.current);
+        await step(result.current, rows());
         await vi.waitFor(() => expect(queryClient.isMutating()).toBe(0));
       });
     }
 
-    return queryClient.getQueryData<PantryIngredientDto[]>(PANTRY_KEY)!;
+    return rows();
   }
 
-  const replay = (client: ReturnType<typeof serverOf>["client"]) =>
-    runReplayPass({
+  const replay = ({ add, edit, markUsedUp, remove }: ReturnType<typeof fakePantryServer>) => {
+    const client = {
+      pantry: {
+        add: { mutate: add },
+        edit: { mutate: edit },
+        markUsedUp: { mutate: markUsedUp },
+        remove: { mutate: remove },
+      },
+    };
+
+    return runReplayPass({
       store,
       ownerId: OWNER,
       householdId: "h1",
       submit: (entry: OutboxEntry) => replayOutboxEntry(client, entry, "test-outbox"),
     });
+  };
 
-  const add = (entry?: PantryEntryEdit) => (m: M) =>
-    m.addPantryIngredient(PICKED_MILK, "milk", entry);
-  const edit = (change: PantryEntryEdit) => (m: M) => m.editPantryIngredient("milk", change);
-  const usedUp = (m: M) => m.markPantryIngredientUsedUp("milk");
+  const add =
+    (stock?: Partial<PantryStock>): Step =>
+    (m) =>
+      m.addPantryIngredient(PICKED_MILK, "milk", stock);
+  const typed =
+    (name: string, stock?: Partial<PantryStock>): Step =>
+    (m) =>
+      m.addPantryIngredient(name, name, stock);
+  const edit =
+    (change: Partial<PantryStock>): Step =>
+    (m) =>
+      m.editPantryIngredient("milk", change);
+  const usedUp: Step = (m) => m.markPantryIngredientUsedUp("milk");
+  const remove: Step = (m) => m.removePantryFood("milk");
+  // The last row: the one just added, under its tentative id.
+  const editLast =
+    (change: Partial<PantryStock>): Step =>
+    (m, rows) =>
+      m.editPantryIngredient(rows.at(-1)!.id, change);
+  const usedUpLast: Step = (m, rows) => m.markPantryIngredientUsedUp(rows.at(-1)!.id);
+  const removeLast: Step = (m, rows) => m.removePantryFood(rows.at(-1)!.id);
 
-  it.each<[string, PantryIngredientDto[], Array<(m: M) => unknown>]>([
+  it.each<[string, PantryIngredientDto[], Step[]]>([
     ["two adds in a row of a new food", [], [add(FRIDAY), add(FRIDAY)]],
     ["a folded add, then an edit", [MILK], [add(FRIDAY), edit({ amount: 8 })]],
     ["two edits", [MILK], [edit({ amount: 8 }), edit({ unit: null })]],
+    ["an edit that folds", [LATER, MILK], [edit({ expiryDate: LATER.expiryDate })]],
     ["used up, then restocked", [MILK], [usedUp, add(FRIDAY)]],
     ["restocked, then used up", [{ ...MILK, runOut: true, expiryDate: null }], [add(), usedUp]],
+    ["one of two used up", [MILK, LATER], [usedUp]],
+    ["a removed food", [MILK, LATER], [remove]],
+    ["edited, then removed", [MILK, LATER], [edit({ amount: 8 }), remove]],
+    ["added, edited, used up", [], [add(FRIDAY), editLast({ amount: 8 }), usedUpLast]],
+    ["added, then removed", [], [typed("bread", FRIDAY), removeLast]],
+    ["added, removed, added", [], [typed("bread"), removeLast, typed("bread", FRIDAY)]],
   ])("%s: the server ends up with what the screen showed", async (_, held, steps) => {
     const shown = await offline(held, steps);
-    const server = serverOf(held);
+    const server = fakePantryServer(held);
 
-    await expect(replay(server.client)).resolves.toMatchObject({
+    await expect(replay(server)).resolves.toMatchObject({
       removed: steps.length,
       parked: 0,
       conflicted: [],
     });
-    const stock = (rows: PantryIngredientDto[]) =>
+    const stock = (rows: readonly PantryIngredientDto[]) =>
       rows.map(({ id, amount, unit, expiryDate, runOut, version }) => ({
         id,
         amount,
@@ -215,23 +199,68 @@ describe("Pantry writes made offline, replayed", () => {
         version,
       }));
 
-    expect(stock(server.all())).toEqual(stock(shown));
+    expect(stock(server.rows())).toEqual(stock(shown));
   });
 
-  it.each([
+  it.each<[string, string, Step]>([
     ["an edit", "pantry.edit", edit({ amount: 8 })],
     ["a use-up", "pantry.markUsedUp", usedUp],
+    ["a removal", "pantry.remove", remove],
   ])("%s of an entry a housemate changed is parked as Conflicted", async (_, path, write) => {
     await offline([MILK], [write]);
-    const server = serverOf([MILK]);
+    const server = fakePantryServer([MILK]);
 
-    server.save("milk", { ...MILK, amount: 5 });
+    server.change("milk", { amount: 5 });
 
-    await expect(replay(server.client)).resolves.toMatchObject({
+    await expect(replay(server)).resolves.toMatchObject({
       removed: 0,
       conflicted: [expect.objectContaining({ path, entityId: "milk" })],
     });
     expect((await store.forOwner(OWNER)).map((entry) => entry.status)).toEqual(["conflicted"]);
-    expect(server.all()).toEqual([{ ...MILK, amount: 5, version: 2 }]);
+    expect(server.rows()).toEqual([{ ...MILK, amount: 5, version: 2 }]);
+  });
+
+  it("a removal of a food a housemate restocked under its id is parked as Conflicted", async () => {
+    const ranOut = { ...MILK, runOut: true, expiryDate: null };
+
+    await offline([ranOut], [remove]);
+    const server = fakePantryServer([ranOut]);
+
+    await server.add({ id: "theirs", ingredientId: "i-milk", ...FRIDAY, amount: 4 });
+    await expect(replay(server)).resolves.toMatchObject({ removed: 0, parked: 1 });
+    expect(server.rows()).toMatchObject([{ id: "milk", amount: 4, runOut: false }]);
+  });
+
+  it.each<[string, Step]>([
+    ["an edit", edit({ amount: 8 })],
+    ["a use-up", usedUp],
+  ])("%s of an entry that folded away is parked as Conflicted", async (_, write) => {
+    await offline([MILK, LATER], [write]);
+    const server = fakePantryServer([MILK, LATER]);
+
+    await server.edit({ id: "milk", version: 1, expiryDate: LATER.expiryDate });
+    await expect(replay(server)).resolves.toMatchObject({ removed: 0, parked: 1 });
+    expect(server.rows()).toMatchObject([{ id: "later", amount: 2 }]);
+  });
+
+  it("a removal of a food already gone is done", async () => {
+    await offline([MILK], [remove]);
+
+    await expect(replay(fakePantryServer([]))).resolves.toMatchObject({ removed: 1, parked: 0 });
+  });
+
+  it.each<[string, Step]>([
+    ["an edit", editLast({ amount: 8 })],
+    ["a use-up", usedUpLast],
+    ["a removal", removeLast],
+  ])("%s of an add the server folded elsewhere is parked, changing no entry", async (_, write) => {
+    await offline([MILK], [typed("halfvolle", FRIDAY), write]);
+    const server = fakePantryServer([MILK], SPELLINGS);
+
+    await expect(replay(server)).resolves.toMatchObject({
+      removed: 1,
+      conflicted: [expect.anything()],
+    });
+    expect(server.rows()).toEqual([{ ...MILK, amount: 3, version: 2 }]);
   });
 });
