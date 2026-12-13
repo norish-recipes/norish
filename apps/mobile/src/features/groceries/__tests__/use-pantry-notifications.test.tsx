@@ -4,10 +4,12 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { usePantryMutations } from "@norish/shared-react/groceries";
 import {
   DEVICE_PREFERENCE_DEFAULTS,
   deviceBlocks,
 } from "@norish/shared/contracts/zod/device-preferences";
+import { addDays, dateKey } from "@norish/shared/lib/helpers";
 
 import { fakeServer, keyOf } from "../../../../__tests__/mocks/fake-server";
 
@@ -46,11 +48,11 @@ const { usePantryNotifications } = await import("../hooks/use-pantry-notificatio
 const PANTRY = keyOf("pantry.list");
 const HOUSEHOLD = keyOf("households.get");
 const PREFERENCES = keyOf("user.getDevicePreferences");
-const food = (name: string) => ({
+const food = (name: string, expiryDate: string | null = "2099-12-18") => ({
   id: name,
   name,
   localeNames: {},
-  expiryDate: "2099-12-18",
+  expiryDate,
   runOut: false,
 });
 const inHousehold = (id: string) => ({ household: { id, users: [] }, currentUserId: "u" });
@@ -62,11 +64,24 @@ const messages = {
 };
 
 describe("usePantryNotifications", () => {
-  const server = { household: () => inHousehold("h1"), pantry: () => [food("milk")], notify: true };
+  const server = {
+    household: () => inHousehold("h1"),
+    pantry: () => [food("milk")],
+    notify: true,
+    // Last to answer, so what runs before the switch is known shows.
+    switchAfter: () => new Promise<void>((resolve) => setTimeout(resolve, 10)),
+  };
+  const { switchAfter } = server;
   let app: ReturnType<typeof fakeServer>;
 
   function render() {
-    return renderHook(() => usePantryNotifications(), {
+    const useSignedIn = () => {
+      usePantryNotifications();
+
+      return usePantryMutations();
+    };
+
+    return renderHook(useSignedIn, {
       wrapper: ({ children }: { children: ReactNode }) => (
         <app.Providers>
           <IntlProvider locale="en" messages={messages}>
@@ -91,13 +106,13 @@ describe("usePantryNotifications", () => {
       household: () => inHousehold("h1"),
       pantry: () => [food("milk")],
       notify: true,
+      switchAfter,
     });
     app = fakeServer({
       "households.get": () => server.household(),
       "pantry.list": () => server.pantry(),
-      // Last to answer, so what runs before the switch is known shows.
-      "user.getDevicePreferences": () =>
-        new Promise((resolve) => setTimeout(() => resolve(notifying(server.notify)), 10)),
+      "pantry.add": (input) => (input as { id: string }).id,
+      "user.getDevicePreferences": () => server.switchAfter().then(() => notifying(server.notify)),
     });
   });
   afterEach(() => {
@@ -147,6 +162,71 @@ describe("usePantryNotifications", () => {
     expect(planned()).toEqual([]);
     act(() => native.foreground.forEach((listener) => listener("active")));
     await waitFor(() => expect(planned()).toEqual([["h1", "Milk"]]));
+  });
+
+  it("asks when a dated entry is saved on the phone, and not for an undated one", async () => {
+    native.granted = false;
+    server.pantry = () => [food("milk", null)];
+    const { result } = render();
+
+    await settle();
+    await act(async () => void (await result.current.addPantryIngredient("salt")));
+    await settle();
+    expect(asked).not.toHaveBeenCalled();
+
+    const dated = { expiryDate: "2099-12-18" };
+
+    await act(async () => void (await result.current.addPantryIngredient("bread", "bread", dated)));
+    await waitFor(() => expect(asked).toHaveBeenCalled());
+  });
+
+  it("leaves what is scheduled alone until the switch is read", async () => {
+    const identifier = "pantry-expiry:h1@1";
+
+    native.pending.set(identifier, { identifier });
+    const read = Promise.withResolvers<void>();
+
+    server.switchAfter = () => read.promise;
+    render();
+    await settle();
+    expect([...native.pending.keys()]).toEqual([identifier]);
+
+    server.notify = false;
+    read.resolve();
+    await waitFor(() => expect(native.pending.size).toBe(0));
+  });
+
+  it("plans again once the permission is given", async () => {
+    native.granted = false;
+    asked.mockImplementationOnce(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      native.granted = true;
+    });
+    render();
+
+    await waitFor(() => expect(planned()).toEqual([["h1", "Milk"]]));
+  });
+
+  it("plans again on a new day, the 31st day with one gone by", async () => {
+    const start = new Date(2099, 11, 15, 12);
+
+    // The library's `waitFor` polls on the interval faked here; `vi.waitFor` does not.
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"], now: start });
+    try {
+      server.pantry = () =>
+        Array.from({ length: 31 }, (_, day) =>
+          food(`food ${day}`, dateKey(addDays(start, day + 2)))
+        );
+      render();
+      await vi.waitFor(() => expect(planned()).toHaveLength(30));
+      expect(planned()).not.toContainEqual(["h1", "Food 30"]);
+
+      vi.setSystemTime(addDays(start, 1, 12));
+      act(() => void vi.advanceTimersByTime(60_000));
+      await vi.waitFor(() => expect(planned()).toContainEqual(["h1", "Food 30"]));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("plans and asks nothing while signed out", async () => {

@@ -14,6 +14,13 @@ import {
 import { fakeServer } from "../../../../__tests__/mocks/fake-server";
 
 const pending = vi.hoisted(() => new Map<string, { identifier: string }>());
+const platform = vi.hoisted(() => ({ supported: true }));
+
+vi.mock("@/lib/preferences/pantry-notifications", () => ({
+  get supportsPantryNotifications() {
+    return platform.supported;
+  },
+}));
 
 vi.mock("expo-haptics", () => ({ impactAsync: vi.fn(), ImpactFeedbackStyle: {} }));
 vi.mock("react-native", () => ({
@@ -72,7 +79,26 @@ function SignedIn() {
 }
 
 describe("the Pantry notifications' switch", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    platform.supported = true;
+  });
+
+  it("is not shown where the app sends none", () => {
+    platform.supported = false;
+    const { Providers } = fakeServer({});
+
+    render(
+      <Providers>
+        <IntlProvider locale="en" onError={() => {}}>
+          <PreferencesForm />
+        </IntlProvider>
+      </Providers>
+    );
+    expect(
+      screen.queryByRole("switch", { name: "groceries.pantry.expiryNotifications" })
+    ).toBeNull();
+  });
 
   it("is on by default, and off it stores the choice and cancels the notifications", async () => {
     let phone = DEVICE_PREFERENCE_DEFAULTS;

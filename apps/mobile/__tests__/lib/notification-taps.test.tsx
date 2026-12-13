@@ -95,6 +95,18 @@ describe("useNotificationTaps", () => {
     expect(dismissAll).not.toHaveBeenCalled();
   });
 
+  it("opens a replayed launch tap's Pantry once, and dismisses nothing for it", async () => {
+    const sheet = renderHook(() => useMarkSheetOpen());
+
+    launch = response("pantry-expiry:h@4", {});
+    renderHook(() => useNotificationTaps());
+    listener?.(launch);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
+    expect(dismissAll).not.toHaveBeenCalled();
+    sheet.unmount();
+  });
+
   it("dismisses an open sheet before the Pantry opens, and leaves one to a timer's push", async () => {
     const sheet = renderHook(() => useMarkSheetOpen());
 
