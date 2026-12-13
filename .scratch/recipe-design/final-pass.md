@@ -47,3 +47,7 @@ One reviewer read the device pass fixes. The kept height, the Search inset and t
 
 - **Add to groceries is the filled button again, at the end of the card:** web `e825506e7`, iPhone `76cf260eb`.
 - **The tab switch scrolls away with the page:** web `c90c6eb41`, iPhone `8a4bbcca6`, its Duo flow `a9c625657`, names `cba1396c2`.
+
+One reviewer read the round. Remnants of sticking, the kept behaviour on both apps, the desktop footer, the skeleton and the shared link were clean. One finding:
+
+- **The iPhone's tests pass with the text button back:** rejected. The button and icon are mocked there, so the only assertion open is on a variant or class name, which says nothing a reader sees. The look was checked by hand on the iPhone and both Duo postures; the web's is in its E2E.
