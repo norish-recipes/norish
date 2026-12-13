@@ -217,9 +217,9 @@
     "addCategory": "Añadir categoría",
     "category": {
       "breakfast": "Desayuno",
-      "lunch": "Comida",
+      "lunch": "Almuerzo",
       "dinner": "Cena",
-      "snack": "Tentempié"
+      "snack": "Merienda"
     },
     "calories": "Calorías",
     "fat": "Grasas (g)",
