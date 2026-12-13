@@ -14,10 +14,7 @@ import type { RecipeField } from "@norish/shared-react/recipes";
 import { useLoadedPageRecipe, usePageEnrichment } from "@norish/shared-react/recipes";
 import { originCountryLabel } from "@norish/shared/lib/recipe-provenance";
 
-/**
- * Where the dish comes from. The country reads as its stored written name, else the code's endonym;
- * that, the region and the note are recipe content and are never translated.
- */
+/** Where the dish comes from, in the recipe's own words, which are never translated. */
 export default function OriginCard({ fields }: { fields: readonly RecipeField[] }) {
   const recipe = useLoadedPageRecipe();
   const enrichment = usePageEnrichment();
