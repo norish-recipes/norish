@@ -1,5 +1,6 @@
 import { resetAuthClientStorage } from "@/lib/auth/auth-client";
 import { clearCalendarWidgets } from "@/lib/calendar-widgets";
+import { endPantryNotifications } from "@/lib/pantry-notifications";
 import { resetSearchSession } from "@/lib/search-session";
 import { endRecipeTimers } from "@/lib/timer-notifications";
 import { closeMobileTrpcConnections } from "@/lib/trpc/trpc-provider";
@@ -38,8 +39,12 @@ export async function endSession(
     log.warn({ error }, "Failed to reset auth client storage during sign out");
   }
 
-  // Neither rejects: a failed end is logged and the next session's syncs still run.
-  await Promise.all([endRecipeTimers(), clearCalendarWidgets(widgetSignIn)]);
+  // A failed end is logged and the next session's syncs still run.
+  await Promise.all([
+    endRecipeTimers(),
+    endPantryNotifications(),
+    clearCalendarWidgets(widgetSignIn),
+  ]);
 }
 
 async function signOutRemotely(authClient: SignOutClient): Promise<void> {

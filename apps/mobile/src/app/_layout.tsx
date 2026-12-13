@@ -18,6 +18,7 @@ import { SheetTouchShield } from "@/components/sheet-touch-shield";
 import { LaunchVersionCheck } from "@/features/auth/components/launch-version-check";
 import { StorageUnavailableScreen } from "@/features/auth/screens/storage-unavailable-screen";
 import { useCalendarWidgets } from "@/features/calendar/hooks/use-calendar-widgets";
+import { usePantryNotifications } from "@/features/groceries/hooks/use-pantry-notifications";
 import { useRecipeTimers } from "@/features/recipe/hooks/use-recipe-timers";
 import { useShareInbox } from "@/features/recipes/hooks/use-share-inbox";
 import { useSignOutBeforeServerChange } from "@/hooks/use-change-server-address";
@@ -264,6 +265,7 @@ function AuthenticatedEffects() {
   useRatingsSubscription();
   useCookbooksSubscription();
   usePantrySubscription();
+  usePantryNotifications();
   useCalendarSubscription();
   useSharedPlanSubscription();
   // The Home Screen widgets show only what the app hands them while it runs.

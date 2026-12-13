@@ -50,7 +50,7 @@ export function useDeviceKind(): DeviceKind {
 
 type SetDevicePreference<V> = (next: V | ((prev: V) => V)) => void;
 
-type DevicePreferenceState<V> = readonly [V, SetDevicePreference<V>];
+type DevicePreferenceState<V> = readonly [V, SetDevicePreference<V>, isRead: boolean];
 
 /**
  * Writes Device Preferences for one Device Kind: one at a time, and through the Outbox while Offline.
@@ -103,13 +103,15 @@ export function useDevicePreference<K extends keyof DevicePreferences>(
   const visit = use(ForVisitContext);
   const mutationKey = trpc.user.setDevicePreferences.mutationKey();
 
-  const { data: stored = DEVICE_PREFERENCE_DEFAULTS[key] } = useQuery({
+  const { data } = useQuery({
     ...trpc.user.getDevicePreferences.queryOptions(),
     select: (blocks) => blocks[kind][key],
     enabled: !visit,
     // Leaf components read it on every row: the seed, the Warm Set and the writes keep it current.
     refetchOnMount: false,
   });
+
+  const stored = data ?? DEVICE_PREFERENCE_DEFAULTS[key];
 
   // A copy saved before this page loaded is read again: it can beat the seed when this device's
   // clock runs fast. Offline that read fails and the copy stays.
@@ -154,5 +156,5 @@ export function useDevicePreference<K extends keyof DevicePreferences>(
     else mutate(write);
   };
 
-  return [value, setValue] as const;
+  return [value, setValue, data !== undefined] as const;
 }

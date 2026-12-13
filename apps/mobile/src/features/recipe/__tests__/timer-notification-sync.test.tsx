@@ -65,6 +65,7 @@ describe("useRecipeTimers' notifications", () => {
   afterEach(cleanup);
 
   it("schedules a running timer's notification when the app returns after a grant in Settings", async () => {
+    native.pending.add("pantry-expiry:h@1");
     renderHook(() => useRecipeTimers());
     act(() => {
       useTimerStore
@@ -80,6 +81,7 @@ describe("useRecipeTimers' notifications", () => {
     act(() => native.appState.forEach((listener) => listener("active")));
 
     await waitFor(() => expect(native.schedule).toHaveBeenCalledTimes(1));
+    expect(native.pending.has("pantry-expiry:h@1")).toBe(true);
   });
 
   it("leaves nothing scheduled when the session ends during a sync", async () => {

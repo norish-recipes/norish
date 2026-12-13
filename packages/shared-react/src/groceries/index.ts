@@ -61,6 +61,7 @@ export type { GroceryLineControls } from "./use-grocery-lines";
 export { useGroceryLines } from "./use-grocery-lines";
 export { useLinesToBuy } from "./use-lines-to-buy";
 export { useParsedGroceryName } from "./use-parsed-grocery-name";
+export { usePantryDateSaved } from "./use-pantry-date-saved";
 export { usePantryField } from "./use-pantry-field";
 export { usePantryMutations } from "./use-pantry-mutations";
 export { usePantryFoodDraft } from "./use-pantry-food-draft";

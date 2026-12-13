@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
+import { useGroceriesSection } from "@/lib/groceries-section";
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
+const navigate = vi.fn();
 let launch: unknown = null;
 let listener: ((response: unknown) => void) | null = null;
 const scheduled = vi.hoisted(() => new Set<string>());
 const presented = vi.hoisted(() => new Set<string>());
 
 vi.mock("react-native", () => ({ AppState: { addEventListener: () => ({ remove: () => {} }) } }));
-vi.mock("expo-router", () => ({ useRouter: () => ({ push }) }));
+vi.mock("expo-router", () => ({ useRouter: () => ({ push, navigate }) }));
 vi.mock("expo-haptics", () => ({}));
 vi.mock("react-intl", () => ({ useIntl: () => ({ formatMessage: () => "" }) }));
 vi.mock("@norish/shared-react/config", () => ({ useTimersEnabledQuery: () => ({}) }));
@@ -58,6 +60,7 @@ const cook = (id: string, step: string) => ({
 describe("useTimerNotificationTaps", () => {
   beforeEach(() => {
     push.mockClear();
+    navigate.mockClear();
     launch = null;
     listener = null;
   });
@@ -69,6 +72,19 @@ describe("useTimerNotificationTaps", () => {
 
     expect(push).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledWith(cook("r", "2"), { withAnchor: true });
+  });
+
+  it("opens the Pantry once on launch and again on a different tap", () => {
+    launch = response("pantry-expiry:h@1", {});
+    renderHook(() => useTimerNotificationTaps());
+    listener?.(launch);
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith("/groceries");
+    expect(renderHook(() => useGroceriesSection()).result.current).toBe("pantry");
+    listener?.(response("pantry-expiry:h@2", {}));
+    expect(navigate).toHaveBeenCalledTimes(2);
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("opens on a tap while running and ignores other notifications and actions", async () => {
@@ -85,8 +101,8 @@ describe("useTimerNotificationTaps", () => {
     useTimerStore
       .getState()
       .addTimer({ id: "r-s0-0", recipeId: "r", label: "Step 1", durationMs: 60_000 });
-    scheduled.add("timer:r-s0-0@5").add("other");
-    presented.add("timer:r-s1-0@4").add("other");
+    scheduled.add("pantry-expiry:h@1").add("timer:r-s0-0@5").add("other");
+    presented.add("pantry-expiry:h@2").add("timer:r-s1-0@4").add("other");
     launch = response("timer:r-s1-0@4", { recipeId: "r", step: 1 });
 
     await endSession({ signOut: async () => {} }, "everywhere", "Sign in");

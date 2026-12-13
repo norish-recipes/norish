@@ -6,6 +6,10 @@ const closeMobileTrpcConnections = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/trpc/trpc-provider", () => ({ closeMobileTrpcConnections }));
 vi.mock("@/lib/auth/auth-client", () => ({ resetAuthClientStorage }));
+vi.mock("expo-notifications", () => ({
+  getAllScheduledNotificationsAsync: async () => [],
+  getPresentedNotificationsAsync: async () => [],
+}));
 vi.mock("@/lib/timer-notifications", () => ({
   endRecipeTimers: async () => void order.push("timers ended"),
 }));
