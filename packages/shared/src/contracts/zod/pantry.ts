@@ -21,11 +21,7 @@ export const PantryIngredientNameSchema = z
   .max(PANTRY_INGREDIENT_NAME_MAX_LENGTH)
   .refine((name) => foldName(name) !== "", "Pantry ingredient name is required");
 
-/**
- * A Pantry entry as the household reads it: the Ingredient it points at, its
- * optional amount, unit and Expiry Date, and whether it has run out. `name` is
- * the Ingredient's name, read with it, so a screen needs no second round trip.
- */
+/** A Pantry entry as read: its food, name, optional amount, unit, Expiry Date, and run-out flag. */
 export const PantryIngredientSelectSchema = createSelectSchema(pantryIngredients)
   .omit({ createdAt: true, updatedAt: true, ingredientAliasId: true, householdId: true })
   .extend({

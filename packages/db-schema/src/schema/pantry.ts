@@ -5,13 +5,8 @@ import { households } from "./households";
 import { ingredientAliases, ingredients } from "./ingredients";
 import { mutableRowColumns } from "./shared";
 
-/**
- * A Pantry Ingredient: one entry of a food the household keeps at home, optionally
- * with an amount, unit and Expiry Date, or a single run-out entry remembering its
- * last amount. A food may have several entries per household, folded by date and
- * unit (ADR-0036); it holds the Ingredient Alias the typed text resolved to and
- * that alias's Ingredient (ADR-0037).
- */
+/** One Pantry entry per food, Expiry Date and unit, or a single run-out entry (ADR-0036);
+ * points at the resolved Ingredient Alias and its Ingredient (ADR-0037). */
 export const pantryIngredients = pgTable(
   "pantry_ingredients",
   {
