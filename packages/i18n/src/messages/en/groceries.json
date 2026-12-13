@@ -86,6 +86,8 @@
     "aisleDuplicate": "This store already has an aisle with that name"
   },
   "pantry": {
+    "expiryReminders": "Pantry expiry reminders",
+    "expiryTomorrow": "{foods} {count, plural, =1 {expires} other {expire}} tomorrow",
     "empty": "Nothing in your pantry yet",
     "unavailable": "Your pantry could not be read. Nothing has changed; try again when you are back online.",
     "fieldLabel": "Find or add a food",

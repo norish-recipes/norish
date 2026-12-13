@@ -86,6 +86,8 @@
     "aisleDuplicate": "Ce magasin a déjà un rayon portant ce nom"
   },
   "pantry": {
+    "expiryReminders": "Rappels de péremption",
+    "expiryTomorrow": "{foods} {count, plural, =1 {expire} other {expirent}} demain",
     "empty": "Rien dans votre garde-manger pour l'instant",
     "unavailable": "Votre garde-manger n'a pas pu être lu. Rien n'a changé ; réessayez une fois de retour en ligne.",
     "fieldLabel": "Chercher ou ajouter un aliment",

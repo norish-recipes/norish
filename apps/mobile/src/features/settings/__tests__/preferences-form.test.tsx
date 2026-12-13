@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 type Children = { children?: ReactNode };
 
+vi.mock("expo-haptics", () => ({}));
+vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
 vi.mock("@/components/checkmark", () => ({ Checkmark: () => null }));
 vi.mock("@/lib/i18n/use-text", () => ({ useText: () => (id: string) => id }));
 vi.mock("@/lib/i18n/mobile-i18n-context", () => ({
@@ -43,6 +45,7 @@ describe("Preferences", () => {
       .getAllByTestId(/^settings-preferences-hidden-/)
       .map((row) => row.dataset.testid?.slice("settings-preferences-hidden-".length));
 
+    expect(screen.getByTestId("settings-preferences-expiry")).toBeTruthy();
     expect(hidden).toEqual([...HIDDEN_ITEMS]);
     expect(screen.getByTestId("settings-preferences-page-color")).toBeTruthy();
   });

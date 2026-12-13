@@ -86,6 +86,8 @@
     "aisleDuplicate": "Esta loja já tem um corredor com esse nome"
   },
   "pantry": {
+    "expiryReminders": "Avisos de vencimento",
+    "expiryTomorrow": "{foods} {count, plural, =1 {vence} other {vencem}} amanhã",
     "empty": "Nada na sua despensa ainda",
     "unavailable": "Não foi possível ler sua despensa. Nada mudou; tente de novo quando estiver online.",
     "fieldLabel": "Buscar ou adicionar um alimento",

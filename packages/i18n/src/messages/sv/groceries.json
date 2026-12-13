@@ -86,6 +86,8 @@
     "aisleDuplicate": "Den här butiken har redan en avdelning med det namnet"
   },
   "pantry": {
+    "expiryReminders": "Påminnelser om utgångsdatum",
+    "expiryTomorrow": "{foods} går ut i morgon",
     "empty": "Skafferiet är tomt än så länge",
     "unavailable": "Det gick inte att läsa ditt skafferi. Inget har ändrats. Försök igen när du är online.",
     "fieldLabel": "Sök efter eller lägg till ett livsmedel",

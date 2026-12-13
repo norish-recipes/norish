@@ -86,6 +86,8 @@
     "aisleDuplicate": "Questo negozio ha già una corsia con quel nome"
   },
   "pantry": {
+    "expiryReminders": "Promemoria di scadenza",
+    "expiryTomorrow": "{foods} {count, plural, =1 {scade} other {scadono}} domani",
     "empty": "Ancora niente nella dispensa",
     "unavailable": "Impossibile leggere la dispensa. Non è cambiato nulla; riprova quando torni online.",
     "fieldLabel": "Cerca o aggiungi un alimento",

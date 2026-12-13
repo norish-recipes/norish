@@ -86,6 +86,8 @@
     "aisleDuplicate": "이 매장에는 이미 같은 이름의 통로가 있습니다"
   },
   "pantry": {
+    "expiryReminders": "소비기한 알림",
+    "expiryTomorrow": "내일 소비기한이 끝나는 식품은 {foods}입니다",
     "empty": "팬트리가 비어 있습니다",
     "unavailable": "팬트리를 불러오지 못했습니다. 변경된 내용은 없습니다. 다시 온라인이 되면 시도해 주세요.",
     "fieldLabel": "식품 찾기 또는 추가",
