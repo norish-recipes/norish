@@ -365,12 +365,11 @@
       margin-top: 2px;
     }
     .phone .tile .identity {
-      grid-template-columns: minmax(0, 1fr);
-      justify-items: start;
-      gap: 7px;
+      grid-template-columns: 21px minmax(0, 1fr);
+      gap: 6px;
     }
-    .phone .tile strong {
-      padding-right: 0;
+    .phone .tile .food {
+      font-size: 19px;
     }
     .tile .sub:empty,
     .stamp:empty {
@@ -427,9 +426,10 @@
       padding: 13px 11px;
     }
     .phone .tile strong {
-      font-size: 15px;
+      font-size: 14px;
+      padding-right: 23px;
     }
-    .phone .tile .stamp {
+    .phone .tile .stamp:not(:empty) {
       font-size: 12px;
       gap: 4px;
     }
@@ -446,7 +446,8 @@
       font-size: 12px;
     }
     .phone .tile .stamp svg {
-      display: none;
+      width: 13px;
+      height: 13px;
     }
     @media (max-width: 350px) {
       .phone .tile.out .open {
