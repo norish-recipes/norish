@@ -5,6 +5,7 @@ import { dateInTimeZone } from "@norish/shared/lib/reader-today";
 import { createRecipe, waitForRecipe } from "../harness/recipes";
 import { callTrpc } from "../harness/trpc";
 import { expect, test } from "./fixture";
+import { toggleFilter } from "./pantry-support";
 
 test("Ingredients at home puts an expiring food ahead of a fully stocked recipe", async ({
   aiStack,
@@ -39,11 +40,7 @@ test("Ingredients at home puts an expiring food ahead of a fully stocked recipe"
     await callTrpc(baseURL, ownerCookies, "pantry.add", { id: flour, name: "rye flour" });
 
     await page.goto("/");
-    await page.getByRole("button", { name: "Filters" }).click();
-    const filters = page.getByRole("dialog", { name: "Filters" });
-
-    await filters.getByRole("button", { name: "Ingredients at home" }).click();
-    await filters.getByRole("button", { name: "Apply" }).click();
+    await toggleFilter(page, "Ingredients at home");
 
     const cards = page
       .locator("[data-recipe-card]")

@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import type { GroceryDto } from "@norish/shared/contracts/dto/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts/dto/pantry";
 import {
@@ -64,4 +66,14 @@ export async function readPantryNames(stack: AIE2EStack): Promise<string[]> {
 /** The grocery names on the household's list. */
 export async function readGroceryNames(stack: AIE2EStack): Promise<string[]> {
   return (await readGroceries(stack)).map((grocery) => grocery.name);
+}
+
+export async function toggleFilter(page: Page, button: "Ingredients at home" | "Reset") {
+  await page.getByRole("button", { name: "Filters" }).click();
+
+  const filters = page.getByRole("dialog", { name: "Filters" });
+
+  await filters.getByRole("button", { name: button }).click();
+
+  if (button !== "Reset") await filters.getByRole("button", { name: "Apply" }).click();
 }

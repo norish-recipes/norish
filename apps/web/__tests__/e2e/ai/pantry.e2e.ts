@@ -18,7 +18,12 @@ import { callTrpc } from "../harness/trpc";
 import { seedRecipe } from "./cookbooks-support";
 import { expect, test } from "./fixture";
 import { resetCatalogueScenario } from "./ingredient-catalogue-support";
-import { readGroceries, readPantryNames, seedStorePreference } from "./pantry-support";
+import {
+  readGroceries,
+  readPantryNames,
+  seedStorePreference,
+  toggleFilter,
+} from "./pantry-support";
 
 test.describe.configure({ mode: "serial" });
 
@@ -132,20 +137,10 @@ test("the field narrows the kept foods, adds a catalogue food as picked, and add
 });
 
 test("the Library's pantry filter lists the recipes by how much is at home", async () => {
-  async function toggleFilter(button: "Ingredients at home" | "Reset") {
-    await page.getByRole("button", { name: "Filters" }).click();
-
-    const filters = page.getByRole("dialog", { name: "Filters" });
-
-    await filters.getByRole("button", { name: button }).click();
-
-    if (button !== "Reset") await filters.getByRole("button", { name: "Apply" }).click();
-  }
-
   const card = (name: string) => page.locator("[data-recipe-card]").filter({ hasText: name });
 
   await page.goto("/");
-  await toggleFilter("Ingredients at home");
+  await toggleFilter(page, "Ingredients at home");
 
   // Garlic and olive oil are kept, chicken breast is not; the heading names no food.
   await expect(card("Pantry pasta")).toContainText("100% of the ingredients at home");
@@ -158,7 +153,7 @@ test("the Library's pantry filter lists the recipes by how much is at home", asy
   );
 
   // The filter is stored; the later tests read the whole Library.
-  await toggleFilter("Reset");
+  await toggleFilter(page, "Reset");
   await expect(card(RECIPE)).not.toContainText("of the ingredients at home");
   // The next test starts where the one before this left off.
   await openPantry();
