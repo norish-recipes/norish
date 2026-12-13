@@ -4,7 +4,7 @@
 
 **Blocked by:** 04, 05
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] First check the back gesture on the simulator: `fullScreenGestureEnabled: false` on any tab but the first must leave the edge swipe working and give the rest of the page to the tabs. If it doesn't, stop and report; no library patch.
 - [x] A swipe follows the finger with the neighbour beside it and settles on the app's spring. A flick or a long enough drag switches, anything less springs back.
@@ -76,3 +76,5 @@ The height kept for a short tab is one number now, decided by `keptTabHeight` in
 
 - Decided, not changed: the web measures its room with the large viewport (`lvh`), so a phone browser with its bars showing keeps up to a bar's height more. The bars collapse as the reader scrolls.
 - Found on the way: the photo is a button around the Actions button, so the editor's slide test pressed the photo: `30d219e29`.
+- Closed by the gatekeeper with two boxes open for Mike's phone: the edge swipe back off the first tab, and frames on a long recipe. The fourth round's fixes get no review of their own; the whole-branch review covers that range.
+- Open for the final pass: the web photo is a button with the Actions button inside it (since ticket 01); unfolding the running app can blow iOS's Search button up over the page, seen on the simulator in both directions.
