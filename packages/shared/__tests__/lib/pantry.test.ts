@@ -10,6 +10,7 @@ import {
   foldPantryUseUp,
   groceriesOnTheList,
   isPantryEntryExpired,
+  keptIngredientFor,
   pantryIngredientFor,
   searchPantry,
   shownSuggestions,
@@ -47,27 +48,49 @@ const pantry = [
 describe("pantryIngredientFor", () => {
   const text = (ingredientName: string | null) => ({ ingredientName });
 
+  it("keeps unavailable foods but only shops around stock good today", () => {
+    const expired = { ...item("Salt", "salt"), expiryDate: "2026-12-12" };
+    const empty = { ...item("Oil", "oil"), runOut: true };
+    const fresh = { ...expired, expiryDate: "2026-12-13" };
+    const line = { ingredientId: "i-oil", alternativeIds: ["i-salt"] };
+
+    expect(keptIngredientFor([expired], line)).toBe(expired);
+    expect(keptIngredientFor([empty], line)).toBe(empty);
+    expect(uncoveredSuggestions([expired, empty], [expired, empty])).toEqual([]);
+    expect(pantryIngredientFor("2026-12-13", [expired, empty], line)).toBeNull();
+    expect(pantryIngredientFor("2026-12-13", [expired, fresh], line)).toBe(fresh);
+    expect(pantryIngredientFor("2026-12-14", [fresh], line)).toBeNull();
+  });
+
   it("covers a line of the same Ingredient, whatever either is spelled", () => {
     expect(
-      pantryIngredientFor(pantry, { ingredientId: "i-olive oil", ingredientName: "EVOO, cold" })
-        ?.name
+      pantryIngredientFor("2026-12-13", pantry, {
+        ingredientId: "i-olive oil",
+        ingredientName: "EVOO, cold",
+      })?.name
     ).toBe("Olive Oil");
   });
 
   it("covers a line for a food the Pantry Ingredient is a kind of, never the reverse", () => {
     const red = item("red onion", "red onion", ["i-onion", "i-allium"]);
 
-    expect(pantryIngredientFor([red], { ingredientId: "i-onion" })?.name).toBe("red onion");
-    expect(pantryIngredientFor([red], { ingredientId: "i-allium" })?.name).toBe("red onion");
+    expect(pantryIngredientFor("2026-12-13", [red], { ingredientId: "i-onion" })?.name).toBe(
+      "red onion"
+    );
+    expect(pantryIngredientFor("2026-12-13", [red], { ingredientId: "i-allium" })?.name).toBe(
+      "red onion"
+    );
     expect(
-      pantryIngredientFor([item("onion", "onion", ["i-allium"])], { ingredientId: "i-red onion" })
+      pantryIngredientFor("2026-12-13", [item("onion", "onion", ["i-allium"])], {
+        ingredientId: "i-red onion",
+      })
     ).toBeNull();
   });
 
   it("never covers a line of another Ingredient, even one spelled alike", () => {
-    expect(pantryIngredientFor(pantry, { ingredientId: "i-other", ingredientName: "salt" })).toBe(
-      null
-    );
+    expect(
+      pantryIngredientFor("2026-12-13", pantry, { ingredientId: "i-other", ingredientName: "salt" })
+    ).toBe(null);
   });
 
   it("covers a line by name while the Pantry Ingredient itself is not resolved yet", () => {
@@ -75,20 +98,27 @@ describe("pantryIngredientFor", () => {
     const offline = { ...item("Oat milk", "oat milk"), ingredientId: "" };
 
     expect(
-      pantryIngredientFor([offline], { ingredientId: "i-oat", ingredientName: "Oat Milk" })
+      pantryIngredientFor("2026-12-13", [offline], {
+        ingredientId: "i-oat",
+        ingredientName: "Oat Milk",
+      })
     ).toBe(offline);
   });
 
   it("matches a text nothing has resolved on its folded name", () => {
-    expect(pantryIngredientFor(pantry, text("olive oil"))?.name).toBe("Olive Oil");
-    expect(pantryIngredientFor(pantry, text("  OLIVE  OIL! "))?.name).toBe("Olive Oil");
-    expect(pantryIngredientFor(pantry, text("creme fraîche"))?.name).toBe("Crème fraîche");
+    expect(pantryIngredientFor("2026-12-13", pantry, text("olive oil"))?.name).toBe("Olive Oil");
+    expect(pantryIngredientFor("2026-12-13", pantry, text("  OLIVE  OIL! "))?.name).toBe(
+      "Olive Oil"
+    );
+    expect(pantryIngredientFor("2026-12-13", pantry, text("creme fraîche"))?.name).toBe(
+      "Crème fraîche"
+    );
   });
 
   it("never matches a text on part of a name", () => {
-    expect(pantryIngredientFor(pantry, text("extra virgin olive oil"))).toBeNull();
-    expect(pantryIngredientFor(pantry, text("salted butter"))).toBeNull();
-    expect(pantryIngredientFor(pantry, text("sea salt"))).toBeNull();
+    expect(pantryIngredientFor("2026-12-13", pantry, text("extra virgin olive oil"))).toBeNull();
+    expect(pantryIngredientFor("2026-12-13", pantry, text("salted butter"))).toBeNull();
+    expect(pantryIngredientFor("2026-12-13", pantry, text("sea salt"))).toBeNull();
   });
 
   it("covers an or line where any of its foods is kept, and an and line food by food", () => {
@@ -117,21 +147,20 @@ describe("pantryIngredientFor", () => {
       },
     ]);
 
-    expect(butterOrOil.map((line) => pantryIngredientFor(pantry, line)?.name)).toEqual([
-      "Olive Oil",
-    ]);
-    expect(pantryIngredientFor([item("lard", "lard")], butterOrOil[0]!)).toBeNull();
-    expect(saltAndPepper.map((line) => pantryIngredientFor(pantry, line)?.name ?? null)).toEqual([
-      "Salt",
-      null,
-    ]);
+    expect(
+      butterOrOil.map((line) => pantryIngredientFor("2026-12-13", pantry, line)?.name)
+    ).toEqual(["Olive Oil"]);
+    expect(pantryIngredientFor("2026-12-13", [item("lard", "lard")], butterOrOil[0]!)).toBeNull();
+    expect(
+      saltAndPepper.map((line) => pantryIngredientFor("2026-12-13", pantry, line)?.name ?? null)
+    ).toEqual(["Salt", null]);
   });
 
   it("is null for nothing at all", () => {
-    expect(pantryIngredientFor(pantry, text(""))).toBeNull();
-    expect(pantryIngredientFor(pantry, text("   "))).toBeNull();
-    expect(pantryIngredientFor(pantry, text(null))).toBeNull();
-    expect(pantryIngredientFor([], text("salt"))).toBeNull();
+    expect(pantryIngredientFor("2026-12-13", pantry, text(""))).toBeNull();
+    expect(pantryIngredientFor("2026-12-13", pantry, text("   "))).toBeNull();
+    expect(pantryIngredientFor("2026-12-13", pantry, text(null))).toBeNull();
+    expect(pantryIngredientFor("2026-12-13", [], text("salt"))).toBeNull();
   });
 });
 
@@ -191,7 +220,9 @@ describe("groceriesOnTheList", () => {
     // ...and kept red onions are not on the list for an "onions" grocery,
     // though they would cover a recipe's onions.
     expect(groceriesOnTheList([grocery("onions", "i-onion")], redOnions)).toEqual([]);
-    expect(pantryIngredientFor([redOnions], { ingredientId: "i-onion" })).toBe(redOnions);
+    expect(pantryIngredientFor("2026-12-13", [redOnions], { ingredientId: "i-onion" })).toBe(
+      redOnions
+    );
   });
 
   it("matches a grocery nothing has resolved yet on its food key", () => {

@@ -374,7 +374,8 @@ describe("spelling keys", () => {
 
   it.each(SPELLING_CASES)("offline, a Pantry %j covers a line %j: %s", (pantry, line, covered) => {
     expect(
-      pantryIngredientFor([unsynced(pantry)], { ingredientName: line }, phrases) !== null
+      pantryIngredientFor("2026-12-13", [unsynced(pantry)], { ingredientName: line }, phrases) !==
+        null
     ).toBe(covered);
   });
 });

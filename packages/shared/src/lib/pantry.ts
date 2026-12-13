@@ -11,40 +11,48 @@ import {
 } from "@norish/shared/lib/spelling-keys";
 import { foldUnitWord } from "@norish/shared/lib/unit-localization";
 
-/**
- * The Pantry Ingredient that covers a line, or null where the household has
- * none. The one rule for "is this in the pantry", asked by the add-to-groceries
- * panel and by the Pantry panel's own duplicate check alike (ADR-0037): a line
- * the resolver has seen is covered by a Pantry Ingredient of the same
- * Ingredient, whatever either is spelled — "onions" covers "onions, diced" —
- * or of a food it is a kind of: "red onion" covers "onion", never the reverse.
- * A text nothing has resolved yet (typed or edited on this screen, or added
- * to the Pantry offline) is matched on the keys the resolver's first two
- * rungs use (`sameFood`, with the units map and the ingredient words)
- * against the Ingredient's name or its name in a language, so "onions,
- * diced", "salt to taste" and "uien" are covered offline as they will be
- * once synced, and on nothing looser: "salt" never covers "salted butter",
- * because Norish never guesses from words. A line of alternatives (`foodsToBuy`)
- * is covered by any of its foods.
- */
-export function pantryIngredientFor(
+type PantryLine = {
+  ingredientId?: string | null;
+  ingredientName?: string | null;
+  alternativeIds?: readonly string[];
+};
+
+// A kind of any alternative covers the line. Unresolved text uses spelling alone.
+function matchingEntry(
   items: readonly PantryIngredientDto[],
-  line: {
-    ingredientId?: string | null;
-    ingredientName?: string | null;
-    alternativeIds?: readonly string[];
-  },
-  rules: SpellingRules = BASE_SPELLING_RULES
+  line: PantryLine,
+  rules: SpellingRules,
+  today?: string
 ): PantryIngredientDto | null {
   const ids = line.ingredientId ? [line.ingredientId, ...(line.alternativeIds ?? [])] : [];
 
   return (
     items.find(
       (item) =>
-        isEntryOfFood(item, { ids, text: line.ingredientName }, rules) ||
-        ids.some((id) => item.ancestorIds.includes(id))
+        (today === undefined || (!item.runOut && !isPantryEntryExpired(item, today))) &&
+        (isEntryOfFood(item, { ids, text: line.ingredientName }, rules) ||
+          ids.some((id) => item.ancestorIds.includes(id)))
     ) ?? null
   );
+}
+
+/** Stock that can cover a recipe line on the reader's date. */
+export function pantryIngredientFor(
+  today: string,
+  items: readonly PantryIngredientDto[],
+  line: PantryLine,
+  rules: SpellingRules = BASE_SPELLING_RULES
+) {
+  return matchingEntry(items, line, rules, today);
+}
+
+/** Suggestions exclude even expired and run-out foods. */
+export function keptIngredientFor(
+  items: readonly PantryIngredientDto[],
+  line: PantryLine,
+  rules: SpellingRules = BASE_SPELLING_RULES
+) {
+  return matchingEntry(items, line, rules);
 }
 
 /** Whether a Pantry entry is of one of these Ingredients, never a kind of it. One added offline has
@@ -157,7 +165,7 @@ export function searchPantry(
     (item) =>
       words.length === 0 ||
       hasNameContaining(item, words) ||
-      pantryIngredientFor([item], { ingredientName: text }, rules) !== null
+      keptIngredientFor([item], { ingredientName: text }, rules) !== null
   );
 }
 
@@ -182,7 +190,7 @@ export function uncoveredSuggestions<T extends { ingredientId: string; name: str
 ): T[] {
   return suggestions.filter(
     (food) =>
-      pantryIngredientFor(
+      keptIngredientFor(
         items,
         { ingredientId: food.ingredientId, ingredientName: food.name },
         rules

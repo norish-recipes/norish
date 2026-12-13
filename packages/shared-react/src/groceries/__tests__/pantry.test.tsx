@@ -44,7 +44,8 @@ function Probe({ name }: { name: string }) {
 
   return (
     <span data-testid="pantry">
-      {pantryIngredientFor(items, { ingredientName: name })?.name ?? "not in the pantry"}
+      {pantryIngredientFor("2026-12-13", items, { ingredientName: name })?.name ??
+        "not in the pantry"}
     </span>
   );
 }

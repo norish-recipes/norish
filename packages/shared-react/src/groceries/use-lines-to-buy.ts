@@ -6,6 +6,7 @@ import { pantryIngredientFor } from "@norish/shared/lib/pantry";
 
 import { useSpellingRules } from "../config";
 import { toastFailure, usePlatform } from "../platform";
+import { useToday } from "../reader/use-today";
 import { useGroceriesMutations } from "./use-groceries-mutations";
 import { usePantryMutations } from "./use-pantry-mutations";
 import { usePantryQuery } from "./use-pantry-query";
@@ -26,6 +27,7 @@ export function useLinesToBuy<T extends ScaledFood>(
   const { addPantryIngredient } = usePantryMutations();
   // A line whose food the Pantry holds is shown apart and left off the list unless ticked; a line
   // edited here is only text, so it is matched by its name.
+  const today = useToday();
   const pantry = usePantryQuery();
   const rules = useSpellingRules();
   // One add per opened sheet: a second tap before the sheet closes must not mint the lines again.
@@ -37,6 +39,7 @@ export function useLinesToBuy<T extends ScaledFood>(
     const edited = editedIngredients[item.id]?.name;
 
     return pantryIngredientFor(
+      today,
       pantry.items,
       edited === undefined ? item : { ingredientName: edited },
       rules

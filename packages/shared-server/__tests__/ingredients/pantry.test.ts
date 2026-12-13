@@ -78,7 +78,9 @@ describe("the Pantry through aliases", () => {
 
     const [line] = await recipeLines("onions, diced");
 
-    expect(pantryIngredientFor(await pantry(), line!)).toMatchObject({ name: "onions" });
+    expect(pantryIngredientFor("2026-12-13", await pantry(), line!)).toMatchObject({
+      name: "onions",
+    });
   });
 
   it("never covers a different food that merely shares a word", async () => {
@@ -91,7 +93,7 @@ describe("the Pantry through aliases", () => {
 
     const [line] = await recipeLines("salted butter");
 
-    expect(pantryIngredientFor(await pantry(), line!)).toBeNull();
+    expect(pantryIngredientFor("2026-12-13", await pantry(), line!)).toBeNull();
   });
 
   it("refuses a second spelling of an Ingredient the household already has", async () => {

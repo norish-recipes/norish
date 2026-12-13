@@ -91,7 +91,13 @@ describe("Parent Ingredients", () => {
       today: "2026-12-13",
     });
 
-    return pantryIngredientFor(await listPantryIngredientsByHousehold(householdId), line) !== null;
+    return (
+      pantryIngredientFor(
+        "2026-12-13",
+        await listPantryIngredientsByHousehold(householdId),
+        line
+      ) !== null
+    );
   }
 
   it("answers every ancestor of an Ingredient, nearest first", async () => {
@@ -109,6 +115,7 @@ describe("Parent Ingredients", () => {
     await expect(pantryCovers("red onion", onion)).resolves.toBe(true);
     await expect(
       pantryIngredientFor(
+        "2026-12-13",
         await listPantryIngredientsByHousehold(testHouseholdOf(actor.userId)),
         allium
       )
