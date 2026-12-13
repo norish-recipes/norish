@@ -103,14 +103,19 @@ const ratingOf = (page: Page) => page.getByRole("group", { name: "Rating", exact
 const tickOf = (page: Page, name: string) =>
   page.getByRole("checkbox", { name, exact: true }).filter({ visible: true });
 
-/** The switch counts as stuck on a phone while it starts above this. */
-const STUCK_ABOVE = 60;
+/** How far under the window's top a page goes back to the switch. */
+const SWITCH_PLACE = { phone: 8, desktop: 96 };
 const switchTop = async (page: Page) => (await page.getByRole("tablist").boundingBox())!.y;
 
-async function expectStuck(page: Page) {
-  await expect.poll(() => switchTop(page)).toBeLessThan(STUCK_ABOVE);
-  expect(await switchTop(page)).toBeGreaterThanOrEqual(0);
+/** The page is back at the switch; a scroll position is rounded, so a pixel either way. */
+async function expectAtSwitch(page: Page) {
+  const off = async () => Math.abs((await switchTop(page)) - SWITCH_PLACE.phone);
+
+  await expect.poll(off).toBeLessThanOrEqual(1);
 }
+
+const expectSwitchGone = (page: Page) =>
+  expect(page.getByRole("tablist")).not.toBeInViewport();
 
 const toBottom = (page: Page) =>
   page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -147,7 +152,7 @@ test.beforeAll(async ({ aiStack }) => {
   );
 });
 
-test("a phone switches tabs, and keeps the switch in view", async ({ page }) => {
+test("a phone switches tabs, and the switch scrolls away with the page", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await page.goto(`/recipes/${recipeId}`);
 
@@ -164,9 +169,10 @@ test("a phone switches tabs, and keeps the switch in view", async ({ page }) => 
   await expect(cardOf(page, "ingredients-card")).toHaveCount(0);
 
   await toBottom(page);
-  await expectStuck(page);
+  await expectSwitchGone(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.getByRole("tablist")).toBeInViewport();
   await tab(page, "Info").click();
-  await expectStuck(page);
 
   for (const name of ["Notes", "Nutrition"]) {
     await expect(heading(page, name)).toBeVisible();
@@ -201,6 +207,7 @@ test("on a desktop the ingredients stay in view while the steps scroll", async (
   await page.mouse.wheel(0, 300);
 
   await expect.poll(async () => Math.round((await card.boundingBox())!.y)).toBe(96);
+  await expectSwitchGone(page);
   await expect(add).toBeInViewport();
 
   // Too tall for a short window: the rows scroll, the controls and the button stay.
@@ -562,34 +569,33 @@ test.describe("by touch", () => {
   };
   const pageHeight = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight);
 
-  test("switching while the switch is stuck starts the new tab right under it", async ({
+  test("a swipe from down a tab goes back to the switch, the new tab at its top", async ({
     page,
   }) => {
     const atRest = await gap(page, "Ingredients");
-
-    for (const name of ["Steps", "Info"] as const) {
+    const swipeTo = async (name: TabName, from: Point, to: Point) => {
       await toBottom(page);
-      await expectStuck(page);
-      // Info is far shorter than the steps.
-      await swipe(page, RIGHT_SIDE, LEFT_SIDE);
+      await expectSwitchGone(page);
+      await swipe(page, from, to);
       await settledOn(page, name);
-      await expectStuck(page);
+      await expectAtSwitch(page);
       expect(await gap(page, name)).toBe(atRest);
-    }
+    };
 
-    await tab(page, "Steps").click();
-    await toBottom(page);
-    await tab(page, "Ingredients").click();
-    await expectStuck(page);
-    expect(await gap(page, "Ingredients")).toBe(atRest);
+    await swipeTo("Steps", RIGHT_SIDE, LEFT_SIDE);
+    // Info is far shorter than the steps.
+    await swipeTo("Info", RIGHT_SIDE, LEFT_SIDE);
+    await swipe(page, LEFT_SIDE, RIGHT_SIDE);
+    await settledOn(page, "Steps");
+    await swipeTo("Ingredients", LEFT_SIDE, RIGHT_SIDE);
   });
 
-  test("a stuck switch stays put between long and short tabs, until the page scrolls up", async ({
+  test("the switch stays put between long and short tabs, until the page scrolls up", async ({
     page,
   }) => {
     // Tall enough that Info can't fill the screen under the switch on its own.
     await page.setViewportSize({ ...PHONE, height: 1180 });
-    // On a whole pixel, scrolling puts the switch's place exactly where it sticks.
+    // On a whole pixel, scrolling puts the switch's place exactly where the page goes back to.
     const offPixel = (await settled(page, () => switchTop(page))) % 1;
 
     await page.evaluate((by) => (document.body.style.paddingTop = `${by}px`), 1 - offPixel);
@@ -605,20 +611,21 @@ test.describe("by touch", () => {
 
     await tab(page, "Steps").click();
     await toBottom(page);
-    await expectStuck(page);
-    const stuckAt = await switchTop(page);
+    await swipe(page, RIGHT_SIDE, LEFT_SIDE);
+    await settledOn(page, "Info");
+    await expectAtSwitch(page);
+    const place = await settled(page, () => switchTop(page));
     const switchTo = async (name: TabName) => {
       await tab(page, name).click();
       await settledOn(page, name);
-      expect(await settled(page, () => switchTop(page))).toBeCloseTo(stuckAt, 0);
+      expect(await settled(page, () => switchTop(page))).toBeCloseTo(place, 0);
       expect(await gap(page, name)).toBe(atRest);
     };
 
-    await switchTo("Info");
     const start = await page.evaluate(() => window.scrollY);
 
     await switchTo("Steps");
-    // Down the steps and back to their start, where the switch only just sticks.
+    // Down the steps and back to their start, where the switch is at its place again.
     await scrollTo(start + 300);
     await scrollTo(start);
     await switchTo("Info");
@@ -627,10 +634,10 @@ test.describe("by touch", () => {
 
     await scrollTo(0);
     await expect.poll(() => pageHeight(page)).toBe(ownHeight);
-    expect(await switchTop(page)).toBeGreaterThan(STUCK_ABOVE);
+    expect(await switchTop(page)).toBeGreaterThan(place + 50);
   });
 
-  test("a short tab keeps no more empty page than the stuck switch needs", async ({ page }) => {
+  test("a short tab keeps no more empty page than its switch at the top needs", async ({ page }) => {
     const left = () =>
       page.evaluate(
         () => document.documentElement.scrollHeight - window.innerHeight - window.scrollY
@@ -640,15 +647,14 @@ test.describe("by touch", () => {
     await settledOn(page, "Info");
     const ownHeight = await pageHeight(page);
 
-    // Just far enough down the steps for the switch to stick.
+    // Just far enough down the steps for the switch to reach the window's top.
     await tab(page, "Steps").click();
     const past = await switchTop(page);
 
     await page.evaluate((top) => window.scrollTo(0, top), past);
-    await expectStuck(page);
     await tab(page, "Info").click();
     await settledOn(page, "Info");
-    await expectStuck(page);
+    await expectAtSwitch(page);
     // What is left to scroll is the page's own room for the dock.
     expect(await left()).toBeLessThan(200);
 
@@ -845,25 +851,12 @@ test.describe("by touch", () => {
     await swipe(page, { x: 10, y: 600 }, RIGHT_SIDE, { midway: () => settledOn(page, "Steps") });
     await settledOn(page, "Steps");
   });
-
-  test("a page that loads already scrolled hides what is above the switch", async ({ page }) => {
-    const coveredBySwitch = () =>
-      page.evaluate(
-        () => !!document.elementFromPoint(100, 3)?.querySelector(":scope [role=tablist]")
-      );
-
-    await toBottom(page);
-    await expect.poll(coveredBySwitch).toBe(true);
-    await page.reload();
-    await expectStuck(page);
-    await expect.poll(coveredBySwitch).toBe(true);
-  });
 });
 
-for (const [screen, viewport] of Object.entries({
-  phone: { width: 430, height: 932 },
-  desktop: { width: 1440, height: 1300 },
-})) {
+for (const [screen, viewport] of [
+  ["phone", { width: 430, height: 932 }],
+  ["desktop", { width: 1440, height: 1300 }],
+] as const) {
   test(`on a ${screen} a switch to a shorter tab never moves a partly scrolled page`, async ({
     page,
   }) => {
@@ -878,18 +871,15 @@ for (const [screen, viewport] of Object.entries({
 
       return scrollY();
     };
-    // How far Info scrolls on its own, and where the switch would stick.
+    // How far Info scrolls on its own, and where a switch would go back to.
     const ownEnd = await scrollTo(100_000);
     const top = await scrollTo(0);
-    const stick = await page
-      .getByRole("tablist")
-      .evaluate((node) => parseFloat(getComputedStyle(node.closest(".sticky")!).top));
-    const stuckAt = (await switchTop(page)) - stick;
-    const from = Math.round((ownEnd + stuckAt) / 2);
+    const atSwitch = (await switchTop(page)) - SWITCH_PLACE[screen];
+    const from = Math.round((ownEnd + atSwitch) / 2);
 
     expect(top).toBe(0);
     expect(from).toBeGreaterThan(ownEnd + 20);
-    expect(from).toBeLessThan(stuckAt - 20);
+    expect(from).toBeLessThan(atSwitch - 20);
 
     await tab(page, "Steps").click();
     expect(await scrollTo(from)).toBe(from);
@@ -935,7 +925,12 @@ test("a shared link and a touch tablet's right column swipe too", async ({ brows
     await page.goto(url);
     await expect(cardOf(page, "ingredients-card")).toBeVisible();
     await swipe(page, RIGHT_SIDE, LEFT_SIDE);
-    await selected(page, "Steps");
+    await settledOn(page, "Steps");
+    await toBottom(page);
+    await expectSwitchGone(page);
+    await swipe(page, RIGHT_SIDE, LEFT_SIDE);
+    await selected(page, "Info");
+    await expectAtSwitch(page);
 
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto(url);
