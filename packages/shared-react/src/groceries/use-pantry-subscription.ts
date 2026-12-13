@@ -6,7 +6,6 @@ import type { PantryRealtime } from "@norish/shared/contracts/realtime/pantry";
 import type { PantryData } from "./types";
 import { editCachedReads } from "../offline/write-over-read";
 import { useKeepsCurrent, useRealtimeSubscription } from "../realtime";
-import { onceWritesSettle, rereadInWindow } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
 import { goneEntriesOf, mergePantryEntry, mergePantryRemoved } from "./pantry-merge";
 
@@ -45,17 +44,14 @@ export function usePantrySubscription() {
   const edit = (change: (held: PantryData) => PantryData) =>
     editCachedReads<PantryData>(queryClient, { queryKey, exact: true }, change);
   const onEntry = ({ item }: Payload<"added">) => {
-    const gone = goneEntriesOf(queryClient);
-    const merge = () => edit((held) => mergePantryEntry(held, item, gone));
-    const held = queryClient.getQueryData<PantryData>(queryKey);
+    // A live write may have taken an entry the screen lacks off it: the read once it settles says.
+    const writing = queryClient.isMutating({ mutationKey: trpc.pantry.pathKey() }) > 0;
 
-    // A write here may have taken an entry the screen lacks off it: once it settles, the read says.
-    if (held && !gone.has(item.id) && !held.some((row) => row.id === item.id)) {
-      onceWritesSettle(queryClient, (waited) => {
-        if (waited) rereadInWindow(queryClient, [queryKey]);
-        else merge();
-      });
-    } else merge();
+    edit((held) =>
+      writing && !held.some((row) => row.id === item.id)
+        ? held
+        : mergePantryEntry(held, item, goneEntriesOf(queryClient))
+    );
     invalidateCovered();
   };
 

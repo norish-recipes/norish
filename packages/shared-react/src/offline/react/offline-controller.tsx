@@ -53,7 +53,15 @@ export function OfflineController({
           queryClient
             .query({ ...trpc.households.get.queryOptions(), staleTime: 0 })
             .then(householdIdOf),
-        refetchActiveQueries: () => queryClient.refetchQueries({ type: "active" }),
+        // A Pantry not on screen still shows what its Queued writes did: it is read once shown.
+        refetchActiveQueries: () => {
+          void queryClient.invalidateQueries({
+            queryKey: trpc.pantry.list.queryKey(),
+            refetchType: "none",
+          });
+
+          return queryClient.refetchQueries({ type: "active" });
+        },
         topUp: warmSet.topUp,
       }),
     [engine, getSessionUserId, queryClient, transport, trpc, warmSet]

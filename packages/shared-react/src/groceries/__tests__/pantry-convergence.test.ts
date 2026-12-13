@@ -1,5 +1,7 @@
 /** The Pantry's writes and events together over the app's own engine, where a server that folds as
  * the router does answers, refuses or is out of reach: the screen ends on what the server holds. */
+import type { inferRouterInputs } from "@trpc/server";
+import { createElement } from "react";
 import { QueryObserver } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import { TRPCClientError } from "@trpc/client";
@@ -7,21 +9,25 @@ import { observable } from "@trpc/server/observable";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
+import type { AppRouter } from "@norish/trpc/client";
 import { createTestWrapper, fakePlatformAdapter } from "@norish/shared-react/platform/testing";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import type { OfflineEngine } from "../../offline/engine";
+import type { Recovery } from "../../offline/recovery";
 import { createOfflineEngine } from "../../offline/engine";
 import { householdQueryKey } from "../../offline/household";
-import { runReplayPass } from "../../offline/replay";
-import { replayOutboxEntry } from "../../offline/replay-client";
+import { OfflineController } from "../../offline/react/offline-controller";
+import { useRecovery } from "../../offline/react/recovery-context";
 import { createMemoryStorage } from "../../offline/testing/memory-storage";
 import { usePantryMutations } from "../use-pantry-mutations";
 import { usePantrySubscription } from "../use-pantry-subscription";
 import { fakePantryServer } from "./fake-pantry-server";
 import { createMockPantryIngredient } from "./test-utils";
 
+type Inputs = inferRouterInputs<AppRouter>["pantry"];
 type Path = "add" | "edit" | "markUsedUp" | "remove";
+type Procedures = { [P in Path]: (input: Inputs[P]) => Promise<unknown> };
 
 const PANTRY_KEY = vi.hoisted(() => ["pantry", "list"]);
 const events = vi.hoisted(() => ({}) as Record<string, (payload: unknown) => void>);
@@ -31,6 +37,8 @@ const sends = vi.hoisted(() => ({
   markUsedUp: vi.fn(),
   remove: vi.fn(),
 }));
+/** The raw client Replay sends through: the server itself. */
+const transport = vi.hoisted(() => ({ current: {} }));
 
 vi.mock("../../config", () => ({ useSpellingRules: () => BASE_SPELLING_RULES }));
 vi.mock("../../reader/use-today", () => ({ useToday: () => "2026-12-13" }));
@@ -41,8 +49,12 @@ vi.mock("../../realtime", () => ({
   },
 }));
 vi.mock("../../trpc", () => {
-  const procedure = (mutationFn: (input: unknown) => unknown) => ({
-    mutationOptions: (options?: object) => ({ ...options, mutationFn }),
+  const procedure = (name: Path) => ({
+    mutationOptions: (options?: object) => ({
+      ...options,
+      mutationKey: [["pantry", name]],
+      mutationFn: sends[name],
+    }),
   });
   const path = (key: string) => ({
     pathKey: () => [key],
@@ -50,14 +62,24 @@ vi.mock("../../trpc", () => {
   });
 
   return {
+    useTRPCClient: () => transport.current,
     useTRPC: () => ({
+      households: {
+        get: {
+          queryOptions: () => ({
+            queryKey: householdQueryKey(),
+            queryFn: async () => ({ household: { id: "h1" } }),
+          }),
+        },
+      },
       pantry: {
+        pathKey: () => [["pantry"]],
         list: { queryKey: () => PANTRY_KEY },
         suggestions: { queryKey: () => ["pantry", "suggestions"] },
-        add: procedure(sends.add),
-        edit: procedure(sends.edit),
-        markUsedUp: procedure(sends.markUsedUp),
-        remove: procedure(sends.remove),
+        add: procedure("add"),
+        edit: procedure("edit"),
+        markUsedUp: procedure("markUsedUp"),
+        remove: procedure("remove"),
         onAdded: "added",
         onUpdated: "updated",
         onRemoved: "removed",
@@ -93,15 +115,16 @@ describe("the Pantry's writes and events together", () => {
   let engine: OfflineEngine;
   let server: ReturnType<typeof fakePantryServer>;
   let online: boolean;
-  /** What answers the next sends of a procedure, in order, before the server itself does. */
-  let answers: Record<Path, Array<(input: unknown) => Promise<unknown>>>;
+  let recovery: Recovery;
+  /** What the next sends of a procedure wait for, in order, before the server has them. */
+  let gates: Record<Path, Promise<void>[]>;
   let unsubscribe: () => void;
 
   afterEach(() => unsubscribe());
 
   beforeEach(async () => {
     online = true;
-    answers = { add: [], edit: [], markUsedUp: [], remove: [] };
+    gates = { add: [], edit: [], markUsedUp: [], remove: [] };
     engine = createOfflineEngine({
       storage: createMemoryStorage(),
       replayHeaderValue: "test-outbox",
@@ -113,10 +136,10 @@ describe("the Pantry's writes and events together", () => {
     await engine.cache.reconcileIdentity({ sessionUserId: "u1", isOffline: false });
     const link = engine.outboxLink({});
 
-    for (const path of Object.keys(sends) as Path[]) {
+    const route = <P extends Path>(path: P) => {
       sends[path].mockReset();
       sends[path].mockImplementation(
-        (input: unknown) =>
+        (input: Inputs[P]) =>
           new Promise((resolve, reject) =>
             link({
               op: {
@@ -129,14 +152,17 @@ describe("the Pantry's writes and events together", () => {
               },
               next: () =>
                 observable((observer) => {
-                  const answer =
-                    answers[path].shift() ??
-                    (online ? server[path] : () => Promise.reject(unreachable()));
+                  const procedures: Procedures = server;
+                  const gate =
+                    gates[path].shift() ??
+                    (online ? Promise.resolve() : Promise.reject(unreachable()));
 
-                  void answer(input as never).then(
-                    (data) => observer.next({ result: { type: "data", data } }),
-                    (error) => observer.error(error)
-                  );
+                  void gate
+                    .then(() => procedures[path](input))
+                    .then(
+                      (data) => observer.next({ result: { type: "data", data } }),
+                      (error) => observer.error(error)
+                    );
                 }),
             }).subscribe({
               next: ({ result }) => resolve("data" in result ? result.data : undefined),
@@ -144,31 +170,78 @@ describe("the Pantry's writes and events together", () => {
             })
           )
       );
-    }
+    };
+
+    route("add");
+    route("edit");
+    route("markUsedUp");
+    route("remove");
   });
 
   const rows = () => engine.queryClient.getQueryData<PantryIngredientDto[]>(PANTRY_KEY)!;
   const row = (id: string) => rows().find((held) => held.id === id);
   const reads = vi.fn();
 
-  async function open(held: PantryIngredientDto[]) {
-    server = fakePantryServer(held);
-    engine.queryClient.setQueryData(PANTRY_KEY, held);
-    reads.mockReset();
-    reads.mockImplementation(async () => server.rows());
+  /** A screen that shows the Pantry. */
+  function watch() {
     unsubscribe = new QueryObserver(engine.queryClient, {
       queryKey: PANTRY_KEY,
       queryFn: reads,
       staleTime: Infinity,
     }).subscribe(() => undefined);
+  }
+
+  async function open(held: PantryIngredientDto[] | undefined) {
+    server = fakePantryServer(held ?? []);
+    transport.current = {
+      pantry: {
+        add: { mutate: server.add },
+        edit: { mutate: server.edit },
+        markUsedUp: { mutate: server.markUsedUp },
+        remove: { mutate: server.remove },
+      },
+    };
+    engine.queryClient.setQueryData(PANTRY_KEY, held);
+    reads.mockReset();
+    reads.mockImplementation(async () => server.rows());
+    const controlled = {
+      ...engine,
+      createWarmSet: () => ({ topUp: async () => "complete" as const, inspect: vi.fn() }),
+    };
+    const connectivity = {
+      isLive: true,
+      isOffline: false,
+      probeNow: () => undefined,
+      subscribeLiveProbes: () => () => undefined,
+    };
+    const getSessionUserId = async () => "u1";
+    const Providers = createTestWrapper(engine.queryClient, fakePlatformAdapter());
     const { result } = renderHook(
       () => {
+        recovery = useRecovery();
         usePantrySubscription();
 
         return usePantryMutations();
       },
-      { wrapper: createTestWrapper(engine.queryClient, fakePlatformAdapter()) }
+      {
+        wrapper: ({ children }) =>
+          createElement(
+            Providers,
+            null,
+            createElement(OfflineController, {
+              engine: controlled,
+              getSessionUserId,
+              sessionUserId: "u1",
+              connectivity,
+              wsStatus: "connected",
+              children,
+            })
+          ),
+      }
     );
+
+    await act(() => vi.waitFor(() => expect(recovery.isSyncing()).toBe(false)));
+    if (held) watch();
 
     return result.current;
   }
@@ -177,9 +250,7 @@ describe("the Pantry's writes and events together", () => {
   function hold(path: Path) {
     const gate = Promise.withResolvers<void>();
 
-    // A write Queued behind another is never sent, so nothing hears its failure.
-    gate.promise.catch(() => undefined);
-    answers[path].push((input) => gate.promise.then(() => server[path](input as never)));
+    gates[path].push(gate.promise);
 
     return {
       answer: () => act(async () => gate.resolve()),
@@ -193,28 +264,22 @@ describe("the Pantry's writes and events together", () => {
     await vi.waitFor(() => expect(engine.queryClient.isMutating()).toBe(0));
     await tick();
   };
+  /** Holds the next read of the Pantry, which answers with what the server holds now. */
+  function holdRead() {
+    const gate = Promise.withResolvers<void>();
+    const held = server.rows();
+
+    reads.mockImplementationOnce(() => gate.promise.then(() => held));
+
+    return () => act(async () => gate.resolve());
+  }
+  const entries = () => engine.outbox.forOwner("u1");
   const queued = () => engine.outbox.forOwner("u1", "pending");
-  const replay = () =>
-    act(() =>
-      runReplayPass({
-        store: engine.outbox,
-        ownerId: "u1",
-        householdId: "h1",
-        submit: (entry) =>
-          replayOutboxEntry(
-            {
-              pantry: {
-                add: { mutate: server.add },
-                edit: { mutate: server.edit },
-                markUsedUp: { mutate: server.markUsedUp },
-                remove: { mutate: server.remove },
-              },
-            },
-            entry,
-            "test-outbox"
-          ),
-      })
-    );
+  /** A Live verdict drains the queue, as the apps' Recovery does. */
+  const recover = async () => {
+    await act(() => recovery.recover("queued"));
+    await settled();
+  };
 
   it.each(["fails", "is stale"])(
     "an edit that %s lets no late update bring back what a later write is removing",
@@ -322,7 +387,7 @@ describe("the Pantry's writes and events together", () => {
     expect(rows()).toEqual([]);
   });
 
-  it("a housemate's update of an entry Queued as removed is shown once that is refused", async () => {
+  it("a housemate's update of an entry Queued as removed is shown, and its removal refused", async () => {
     const pantry = await open([MILK]);
 
     online = false;
@@ -331,16 +396,15 @@ describe("the Pantry's writes and events together", () => {
     online = true;
     server.change("milk", { amount: 5 });
     await deliver("updated", "milk");
-    await tick();
-    expect(rows()).toEqual([]);
     expect(reads).not.toHaveBeenCalled();
 
-    await expect(replay()).resolves.toMatchObject({ removed: 0, parked: 1 });
-    await vi.waitFor(() => expect(rows()).toEqual(server.rows()));
+    await recover();
+    expect(await entries()).toMatchObject([{ status: "conflicted" }]);
+    expect(rows()).toEqual(server.rows());
     expect(row("milk")?.amount).toBe(5);
   });
 
-  it("a failed write's reread waits for the write Queued after it", async () => {
+  it("a write that fails before one is Queued is read again once that is sent", async () => {
     const pantry = await open([MILK, SALT]);
     const edit = hold("edit");
 
@@ -354,32 +418,64 @@ describe("the Pantry's writes and events together", () => {
     expect(reads).not.toHaveBeenCalled();
 
     online = true;
-    await replay();
-    await settled();
+    await recover();
     expect(rows()).toEqual(server.rows());
     expect(rows()).toMatchObject([{ amount: 1 }, { amount: 3 }]);
   });
 
-  it("no write erases one still Queued, live ones failing or not", async () => {
+  it.each(["on screen", "not on screen"])(
+    "with the Pantry %s, Queued writes stand unread until the queue drains",
+    async (where) => {
+      const pantry = await open([MILK, SALT]);
+      const queuedAtRead: number[] = [];
+
+      reads.mockImplementation(async () => {
+        queuedAtRead.push((await queued()).length);
+
+        return server.rows();
+      });
+      online = false;
+      act(() => pantry.editPantryIngredient("salt", { amount: 3 }));
+      await settled();
+      online = true;
+      // Back online, this one waits behind the salt; a housemate's write then beats it.
+      act(() => pantry.editPantryIngredient("milk", { amount: 8 }));
+      await settled();
+      server.change("milk", { amount: 5 });
+      expect(await queued()).toHaveLength(2);
+      expect(rows()).toMatchObject([{ amount: 8 }, { amount: 3 }]);
+      expect(reads).not.toHaveBeenCalled();
+
+      if (where === "not on screen") unsubscribe();
+      await recover();
+      if (where === "not on screen") {
+        expect(reads).not.toHaveBeenCalled();
+        watch();
+        await settled();
+      }
+      expect(await entries()).toMatchObject([{ status: "conflicted" }]);
+      expect(rows()).toEqual(server.rows());
+      expect(rows()).toMatchObject([{ amount: 5 }, { amount: 3 }]);
+      expect(new Set(queuedAtRead)).toEqual(new Set([0]));
+    }
+  );
+
+  it("a Pantry not on screen is read again after Queued writes none of which was refused", async () => {
     const pantry = await open([MILK, SALT]);
 
     online = false;
     act(() => pantry.editPantryIngredient("salt", { amount: 3 }));
     await settled();
     online = true;
-    const failed = hold("edit");
-
-    act(() => pantry.editPantryIngredient("milk", { amount: 8 }));
-    act(() => pantry.editPantryIngredient("milk", { amount: 9 }));
-    await failed.fail();
+    unsubscribe();
+    server.change("milk", { amount: 5 });
+    await recover();
+    expect(await entries()).toEqual([]);
+    watch();
     await settled();
-    expect(row("salt")?.amount).toBe(3);
-    expect(reads).not.toHaveBeenCalled();
 
-    await replay();
-    await settled();
     expect(rows()).toEqual(server.rows());
-    expect(row("salt")?.amount).toBe(3);
+    expect(rows()).toMatchObject([{ amount: 5 }, { amount: 3 }]);
   });
 
   it("a restock made live waits for the use-up Queued before it", async () => {
@@ -395,7 +491,8 @@ describe("the Pantry's writes and events together", () => {
     await settled();
     expect(server.rows()).toEqual([MILK]);
 
-    await expect(replay()).resolves.toMatchObject({ removed: 2, parked: 0 });
+    await recover();
+    expect(await entries()).toEqual([]);
     expect(server.rows()).toMatchObject([{ id: "milk", amount: 2, runOut: false }]);
   });
 
@@ -415,8 +512,105 @@ describe("the Pantry's writes and events together", () => {
     await settled();
     expect(await queued()).toHaveLength(2);
 
-    await expect(replay()).resolves.toMatchObject({ removed: 2, parked: 0 });
+    await recover();
+    expect(await entries()).toEqual([]);
     expect(server.rows()).toMatchObject(left);
     expect(server.rows()).toHaveLength(left.length);
+  });
+
+  it("a read begun before the last write settled is not the final state", async () => {
+    const pantry = await open([MILK, SALT]);
+    const milkEdit = hold("edit");
+    const saltEdit = hold("edit");
+
+    act(() => pantry.editPantryIngredient("milk", { amount: 8 }));
+    act(() => pantry.editPantryIngredient("salt", { amount: 3 }));
+    await milkEdit.fail();
+    // A window focus, or Recovery, reads the Pantry before the salt is stored.
+    const answerRead = holdRead();
+
+    act(() => void engine.queryClient.refetchQueries({ queryKey: PANTRY_KEY }));
+    await saltEdit.answer();
+    await answerRead();
+    await settled();
+
+    expect(rows()).toEqual(server.rows());
+    expect(rows()).toMatchObject([{ amount: 1 }, { amount: 3 }]);
+  });
+
+  it("a write during the read a failed one led to neither loses its change nor that read", async () => {
+    const pantry = await open([MILK, SALT]);
+    const milkEdit = hold("edit");
+    const saltEdit = hold("edit");
+
+    unsubscribe();
+    act(() => pantry.editPantryIngredient("milk", { amount: 8 }));
+    await milkEdit.fail();
+    await settled();
+    expect(reads).not.toHaveBeenCalled();
+
+    const answerRead = holdRead();
+
+    watch();
+    expect(reads).toHaveBeenCalledOnce();
+    act(() => pantry.editPantryIngredient("salt", { amount: 3 }));
+    await answerRead();
+    expect(row("salt")?.amount).toBe(3);
+    await saltEdit.answer();
+    await settled();
+
+    expect(rows()).toEqual(server.rows());
+    expect(rows()).toMatchObject([{ amount: 1 }, { amount: 3 }]);
+  });
+
+  it("a write made while the one before it is read again keeps its change", async () => {
+    const pantry = await open([MILK, SALT]);
+
+    await act(async () => void server.edit({ id: "milk", version: 1, amount: 2 }));
+    const answerRead = holdRead();
+
+    act(() => pantry.editPantryIngredient("salt", { amount: 2 }));
+    await vi.waitFor(() => expect(reads).toHaveBeenCalledOnce());
+    const second = hold("edit");
+
+    act(() => pantry.editPantryIngredient("salt", { amount: 3 }));
+    await answerRead();
+    expect(row("salt")?.amount).toBe(3);
+    await second.answer();
+    await settled();
+
+    expect(reads).toHaveBeenCalledTimes(2);
+    expect(rows()).toEqual(server.rows());
+    expect(rows()).toMatchObject([{ amount: 2 }, { amount: 3 }]);
+  });
+
+  it("a first read begun before an add was stored is not the final state", async () => {
+    const pantry = await open(undefined);
+    const answerRead = holdRead();
+
+    watch();
+    await act(async () => void (await pantry.addPantryIngredient(PICKED_MILK, "milk")));
+    await answerRead();
+    await settled();
+
+    expect(rows()).toMatchObject([{ name: "milk" }]);
+    expect(rows()).toEqual(server.rows());
+  });
+
+  it("a read left running off screen is not the final state", async () => {
+    const pantry = await open([SALT]);
+    const edit = hold("edit");
+    const answerRead = holdRead();
+
+    act(() => pantry.editPantryIngredient("salt", { amount: 3 }));
+    act(() => void engine.queryClient.refetchQueries({ queryKey: PANTRY_KEY }));
+    unsubscribe();
+    await edit.answer();
+    await answerRead();
+    watch();
+    await settled();
+
+    expect(rows()).toMatchObject([{ amount: 3 }]);
+    expect(rows()).toEqual(server.rows());
   });
 });

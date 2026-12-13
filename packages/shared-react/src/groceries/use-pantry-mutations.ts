@@ -1,5 +1,5 @@
 import type { inferRouterInputs } from "@trpc/server";
-import { partialMatchKey, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryEntryEdit, PantryStock } from "@norish/shared/lib/pantry";
@@ -15,7 +15,6 @@ import { editCachedReads, writeOverRead } from "../offline/write-over-read";
 import { toastFailure, usePlatform } from "../platform/platform";
 import { useStaleRefusal } from "../platform/stale-write";
 import { useToday } from "../reader/use-today";
-import { rereadOnceWritesSettle } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
 import { projectedMutation } from "../trpc/projected-mutation";
 import {
@@ -29,10 +28,8 @@ import {
 
 type PantryInputs = inferRouterInputs<AppRouter>["pantry"];
 
-/** A write's input, and the entry it was shown to end up in: null where none is left. */
-type Write<Input> = { payload: Input; shown: Pick<PantryWritten, "entryId"> };
 /** An add, and the name its failure's toast shows. */
-type Add = Write<PantryInputs["add"]> & { shownAs?: string };
+type Add = { payload: PantryInputs["add"]; shownAs?: string };
 
 const CONTEXT = "pantry-mutations";
 
@@ -46,10 +43,6 @@ export function usePantryMutations(): PantryMutationsResult {
 
   const pantryKey = trpc.pantry.list.queryKey();
 
-  // The one way back from a write that failed, was refused or ended up elsewhere than shown. Not
-  // before the other writes settle: a read now could miss one and drop what it shows.
-  const reread = () =>
-    rereadOnceWritesSettle(queryClient, (query) => partialMatchKey(query.queryKey, pantryKey));
   const held = () => queryClient.getQueryData<PantryData>(pantryKey) ?? [];
   const heldEntry = (entryId: string) => held().find((row) => row.id === entryId);
 
@@ -80,6 +73,14 @@ export function usePantryMutations(): PantryMutationsResult {
       })
     );
   const writeFailed = (error: unknown) => showError(error, CONTEXT);
+  // However the last live write settles, the Pantry is read after it; Recovery reads after Queued ones.
+  const onSettled = (_data: unknown, error: unknown) => {
+    if (error && shouldPreserveOptimisticUpdate(error)) return;
+    if (queryClient.isMutating({ mutationKey: trpc.pantry.pathKey() }) > 1) return;
+    // A first read, or one off screen, is not cancelled by the invalidation and would clear it.
+    void queryClient.cancelQueries({ queryKey: pantryKey });
+    void queryClient.invalidateQueries({ queryKey: pantryKey });
+  };
 
   // Every write goes one at a time, in the order made: each is sent at the version the one before
   // it bumped in the cache, so one sent ahead would be refused as stale, or name an entry not there.
@@ -89,29 +90,34 @@ export function usePantryMutations(): PantryMutationsResult {
   const addOptions = {
     ...projectedMutation(trpc.pantry.add.mutationOptions(), ({ payload }: Add) => payload),
     scope,
-    onSuccess: (answeredId: string, { shown }: Add) => {
-      if (answeredId !== shown.entryId) return reread();
-      const userId = session.user?.id;
+    onSuccess: (answeredId: string, { payload: { id } }: Add) => {
+      const userId = session.user?.id ?? "";
 
-      if (!userId) return;
-      // Answered, the row is the member's: it opens without waiting for its echo.
+      // The tentative row is the entry answered, or one too many where that is held; and the
+      // member's, so it opens without waiting for its echo.
       editCachedReads<PantryData>(queryClient, { queryKey: pantryKey, exact: true }, (rows) =>
-        rows.map((row) =>
-          row.id === answeredId && isUnsyncedPantryItem(row) ? { ...row, userId } : row
-        )
+        rows
+          .filter(
+            (row) =>
+              row.id !== id || !rows.some((other) => other !== row && other.id === answeredId)
+          )
+          .map((row) =>
+            isUnsyncedPantryItem(row) && (row.id === id || row.id === answeredId)
+              ? { ...row, id: answeredId, userId }
+              : row
+          )
       );
     },
     onError: (error: unknown, { shownAs }: Add) => {
-      if (shouldPreserveOptimisticUpdate(error)) return;
-      reread();
-      addFailed(error, shownAs);
+      if (!shouldPreserveOptimisticUpdate(error)) addFailed(error, shownAs);
     },
+    onSettled,
   };
   const versioned = {
     scope,
     onSuccess: (
       { stale, id }: { stale: boolean; id: string | null },
-      { payload, shown }: Write<{ id: string; seen?: ReadonlyArray<{ id: string }> }>
+      payload: { id: string; seen?: ReadonlyArray<{ id: string }> }
     ) => {
       if (stale) refuseStale(CONTEXT);
       // Ended up elsewhere, or nowhere: the entry is gone, and an echo still on its way stays out.
@@ -119,35 +125,15 @@ export function usePantryMutations(): PantryMutationsResult {
         for (const entry of [payload, ...(payload.seen ?? [])])
           goneEntriesOf(queryClient).add(entry.id);
       }
-      if (stale || id !== shown.entryId) reread();
     },
     onError: (error: unknown) => {
-      if (shouldPreserveOptimisticUpdate(error)) return;
-      reread();
-      writeFailed(error);
+      if (!shouldPreserveOptimisticUpdate(error)) writeFailed(error);
     },
+    onSettled,
   };
-  const editOptions = {
-    ...projectedMutation(
-      trpc.pantry.edit.mutationOptions(),
-      ({ payload }: Write<PantryInputs["edit"]>) => payload
-    ),
-    ...versioned,
-  };
-  const usedUpOptions = {
-    ...projectedMutation(
-      trpc.pantry.markUsedUp.mutationOptions(),
-      ({ payload }: Write<PantryInputs["markUsedUp"]>) => payload
-    ),
-    ...versioned,
-  };
-  const removeOptions = {
-    ...projectedMutation(
-      trpc.pantry.remove.mutationOptions(),
-      ({ payload }: Write<PantryInputs["remove"]>) => payload
-    ),
-    ...versioned,
-  };
+  const editOptions = trpc.pantry.edit.mutationOptions(versioned);
+  const usedUpOptions = trpc.pantry.markUsedUp.mutationOptions(versioned);
+  const removeOptions = trpc.pantry.remove.mutationOptions(versioned);
   const addMutation = useMutation(addOptions);
   const { mutateAsync: mutateAdd } = addMutation;
   const { mutate: mutateEdit } = useMutation(editOptions);
@@ -195,7 +181,7 @@ export function usePantryMutations(): PantryMutationsResult {
     if (!shown) return null;
 
     // Queued for Replay, the add stands where it is shown.
-    return mutateAdd({ payload, shown, shownAs }).catch((error: unknown) =>
+    return mutateAdd({ payload, shownAs }).catch((error: unknown) =>
       shouldPreserveOptimisticUpdate(error) ? shown.entryId : null
     );
   };
@@ -204,14 +190,14 @@ export function usePantryMutations(): PantryMutationsResult {
     const entry = heldEntry(entryId);
     const shown = entry && show((rows) => editPantryEntry(rows, entry, edit, rules), writeFailed);
 
-    if (shown) mutateEdit({ payload: { id: entryId, version: entry.version, ...edit }, shown });
+    if (shown) mutateEdit({ id: entryId, version: entry.version, ...edit });
   };
 
   const markPantryIngredientUsedUp = (entryId: string) => {
     const entry = heldEntry(entryId);
     const shown = entry && show((rows) => pantryEntryUsedUp(rows, entry, rules), writeFailed);
 
-    if (shown) mutateUsedUp({ payload: { id: entryId, version: entry.version }, shown });
+    if (shown) mutateUsedUp({ id: entryId, version: entry.version });
   };
 
   const removePantryFood = (entryId: string) => {
@@ -226,13 +212,10 @@ export function usePantryMutations(): PantryMutationsResult {
 
     if (!shown) return;
     mutateRemove({
-      payload: {
-        id: entryId,
-        // Refused where the food is no longer as shown, such as restocked by a housemate.
-        seen: entries.map(({ id, version }) => ({ id, version })),
-        tentative: entries.some(isUnsyncedPantryItem),
-      },
-      shown,
+      id: entryId,
+      // Refused where the food is no longer as shown, such as restocked by a housemate.
+      seen: entries.map(({ id, version }) => ({ id, version })),
+      tentative: entries.some(isUnsyncedPantryItem),
     });
   };
 

@@ -37,18 +37,23 @@ vi.mock("../../reader/use-today", () => ({ useToday: () => "2026-12-13" }));
 
 vi.mock("../../trpc", () => {
   /** A procedure's mutation options as tRPC builds them: the caller's own, and its send. */
-  const procedure = (mutationFn: (input: unknown) => unknown) => ({
-    mutationOptions: (options?: object) => ({ ...options, mutationFn }),
+  const procedure = (name: keyof typeof sent) => ({
+    mutationOptions: (options?: object) => ({
+      ...options,
+      mutationKey: [["pantry", name]],
+      mutationFn: sent[name],
+    }),
   });
 
   return {
     useTRPC: () => ({
       pantry: {
+        pathKey: () => [["pantry"]],
         list: { queryKey: () => PANTRY_KEY },
-        add: procedure(sent.add),
-        edit: procedure(sent.edit),
-        markUsedUp: procedure(sent.markUsedUp),
-        remove: procedure(sent.remove),
+        add: procedure("add"),
+        edit: procedure("edit"),
+        markUsedUp: procedure("markUsedUp"),
+        remove: procedure("remove"),
       },
     }),
   };
@@ -107,8 +112,11 @@ describe("usePantryMutations", () => {
     await settled();
 
     expect(answers).toEqual(["salt kept-salt", expect.stringMatching(/^pepper /)]);
-    // Both stay until the Pantry is read again, which says which item the salt is.
-    expect(rows().map((row) => row.name)).toEqual(["Salt", "Pepper"]);
+    // The folded add settles on the server's id straight away, before the Pantry is read again.
+    expect(rows().map(({ id, name }) => ({ id, name }))).toEqual([
+      { id: "kept-salt", name: "Salt" },
+      { id: expect.any(String), name: "Pepper" },
+    ]);
     expect(queryClient.getQueryState(PANTRY_KEY)?.isInvalidated).toBe(true);
   });
 
@@ -129,7 +137,7 @@ describe("usePantryMutations", () => {
     expect(
       queryClient.getQueryData<PantryIngredientDto[]>(PANTRY_KEY)?.map((row) => row.name)
     ).toEqual(["Salt", "Pepper"]);
-    expect(queryClient.getQueryState(PANTRY_KEY)?.isInvalidated).toBe(false);
+    expect(queryClient.getQueryState(PANTRY_KEY)?.isInvalidated).toBe(true);
   });
 
   it("marks an answered add synced as the member, so it opens without its echo", async () => {
@@ -257,7 +265,7 @@ describe("usePantryMutations", () => {
       expect(id).toBe("milk");
       expect(sent.add.mock.calls[0]![0]).toMatchObject({ ingredientId: "i-milk", ...FRIDAY });
       expect(rows()).toEqual([milk({ amount: 3, version: 5 })]);
-      expect(isInvalidated()).toBe(false);
+      expect(isInvalidated()).toBe(true);
     });
 
     it("folds two typed adds in a row into one entry, whose versions match the server's", async () => {
@@ -274,7 +282,7 @@ describe("usePantryMutations", () => {
       await act(async () => answers.forEach((answer) => answer.resolve(id)));
       await settled();
       expect(rows()).toMatchObject([{ id, amount: 3, version: 2 }]);
-      expect(isInvalidated()).toBe(false);
+      expect(isInvalidated()).toBe(true);
     });
 
     it("restocks a run-out food under its id", () => {
@@ -298,6 +306,7 @@ describe("usePantryMutations", () => {
       });
       await settled();
 
+      expect(rows()).toEqual([milk()]);
       expect(isInvalidated()).toBe(true);
     });
 
@@ -315,7 +324,7 @@ describe("usePantryMutations", () => {
         { id: "milk", version: 4, amount: 5 },
         { id: "later", version: 1, expiryDate: "2026-12-18" },
       ]);
-      expect(isInvalidated()).toBe(false);
+      expect(isInvalidated()).toBe(true);
     });
 
     it("uses up an entry of several, then leaves the last as run out", async () => {
@@ -334,7 +343,7 @@ describe("usePantryMutations", () => {
         { id: "milk", version: 4 },
         { id: "later", version: 1 },
       ]);
-      expect(isInvalidated()).toBe(false);
+      expect(isInvalidated()).toBe(true);
     });
 
     it.each([
@@ -412,12 +421,16 @@ describe("usePantryMutations", () => {
     it("leaves a Pantry not read yet to its first read", async () => {
       const land = readUnderWay(queryClient, PANTRY_KEY, [SALT]);
       const { result } = render();
+      const answer = answerLater(sent.add);
 
-      sent.add.mockImplementationOnce((input: { id: string }) => input.id);
-      await act(() => result.current.addPantryIngredient("bread"));
+      act(() => void result.current.addPantryIngredient("bread"));
       expect(queryClient.getQueryData(PANTRY_KEY)).toBeUndefined();
       await land();
       expect(rows()).toEqual([SALT]);
+      // Begun before the bread was stored, so it is read again.
+      await act(async () => answer.resolve("bread"));
+      await settled();
+      expect(isInvalidated()).toBe(true);
     });
 
     describe("one at a time", () => {
@@ -459,7 +472,7 @@ describe("usePantryMutations", () => {
 
         expect(server.rows()).toMatchObject([{ amount: 2, expiryDate: "2026-12-24" }]);
         expect(stockOf(rows())).toEqual(stockOf(server.rows()));
-        expect(isInvalidated()).toBe(false);
+        expect(isInvalidated()).toBe(true);
       });
 
       it.each<[string, (m: ReturnType<typeof usePantryMutations>, id: string) => void]>([

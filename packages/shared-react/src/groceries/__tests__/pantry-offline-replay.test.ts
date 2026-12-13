@@ -37,18 +37,23 @@ const sends = vi.hoisted(() => ({
 vi.mock("../../config", () => ({ useSpellingRules: () => BASE_SPELLING_RULES }));
 vi.mock("../../reader/use-today", () => ({ useToday: () => "2026-12-13" }));
 vi.mock("../../trpc", () => {
-  const procedure = (mutationFn: (input: unknown) => unknown) => ({
-    mutationOptions: (options?: object) => ({ ...options, mutationFn }),
+  const procedure = (name: keyof typeof sends) => ({
+    mutationOptions: (options?: object) => ({
+      ...options,
+      mutationKey: [["pantry", name]],
+      mutationFn: sends[name],
+    }),
   });
 
   return {
     useTRPC: () => ({
       pantry: {
+        pathKey: () => [["pantry"]],
         list: { queryKey: () => PANTRY_KEY },
-        add: procedure(sends.add),
-        edit: procedure(sends.edit),
-        markUsedUp: procedure(sends.markUsedUp),
-        remove: procedure(sends.remove),
+        add: procedure("add"),
+        edit: procedure("edit"),
+        markUsedUp: procedure("markUsedUp"),
+        remove: procedure("remove"),
       },
     }),
   };

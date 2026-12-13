@@ -26,6 +26,7 @@ vi.mock("../../trpc", () => {
   return {
     useTRPC: () => ({
       pantry: {
+        pathKey: () => [["pantry"]],
         list: { queryKey: () => PANTRY_KEY },
         suggestions: { queryKey: () => ["pantry", "suggestions"] },
         onAdded: "added",
