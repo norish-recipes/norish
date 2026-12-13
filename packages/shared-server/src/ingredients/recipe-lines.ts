@@ -27,9 +27,10 @@ import { distinctFoods, joinOf } from "@norish/shared/lib/line-foods";
 import type { ResolveActor } from "./resolver";
 import { cleanIngredientText, resolveLineFoods, resolveParts, writeResolved } from "./resolver";
 
+type SourceListener = (recipeId: string) => Promise<void>;
+
 const log = createLogger("recipe-sources");
 const sourceListener = Symbol.for("norish:recipe-source-written");
-type SourceListener = (recipeId: string) => Promise<void>;
 const listeners = globalThis as { [sourceListener]?: SourceListener };
 
 /** The queue listens for committed sources across imports, copies and edits. */

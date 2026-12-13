@@ -48,6 +48,7 @@ export async function startWorkers(): Promise<void> {
 
   const queues = await initializeQueues();
 
+  onRecipeSourceWritten((id) => queueSiteIcons(queues.siteIcons, id));
   startRecipeImportWorker();
   startImageImportWorker();
   startPasteImportWorker();
@@ -66,7 +67,6 @@ export async function startWorkers(): Promise<void> {
   startScheduledTasksWorker();
   startStoreLookupWorker();
   startSiteIconsWorker();
-  onRecipeSourceWritten((id) => queueSiteIcons(queues.siteIcons, id));
 
   // What an administrator lets AI do to a food someone's action mints, in the background.
   onIngredientsMinted(queueAfterMint);
