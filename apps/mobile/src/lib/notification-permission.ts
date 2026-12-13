@@ -8,6 +8,7 @@ import { serialQueue } from "./serial-queue";
 
 const log = createClientLogger("notifications");
 const answers = createMark(0);
+
 export const useNotificationAnswers = answers.use;
 
 // A timer and the Pantry can both be ready to ask before iOS has answered either.
@@ -38,16 +39,16 @@ export function usePantryPermission(
   dated: boolean | undefined
 ) {
   const [savedFor, setSavedFor] = useState<string>();
-  const launch = useRef<{ household: string; dated: boolean } | null>(null);
+  const launchRef = useRef<{ household: string; dated: boolean } | null>(null);
 
   useEffect(() => {
     if (!enabled || !household) return;
-    if (dated !== undefined && launch.current?.household !== household) {
-      launch.current = { household, dated };
+    if (dated !== undefined && launchRef.current?.household !== household) {
+      launchRef.current = { household, dated };
     }
     if (
       savedFor !== household &&
-      !(launch.current?.household === household && launch.current.dated)
+      !(launchRef.current?.household === household && launchRef.current.dated)
     )
       return;
     let active = true;

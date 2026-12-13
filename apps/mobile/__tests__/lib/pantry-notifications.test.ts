@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import path from "node:path";
 import { askNotificationPermission, usePantryPermission } from "@/lib/notification-permission";
-import { expiryMessage, syncPantryNotifications } from "@/lib/pantry-notifications";
+import {
+  clearPantryNotificationsExcept,
+  expiryMessage,
+  syncPantryNotifications,
+} from "@/lib/pantry-notifications";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { createIntl } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -27,6 +31,7 @@ vi.mock("expo-notifications", () => ({
     canAskAgain: status !== "denied",
   }),
   requestPermissionsAsync: () => request(),
+  getPresentedNotificationsAsync: async () => [],
   getAllScheduledNotificationsAsync: async () => [...pending.values()],
   cancelScheduledNotificationAsync: (id: string) => cancel(id),
   scheduleNotificationAsync: (item: Request) => schedule(item),
@@ -103,6 +108,16 @@ describe("Pantry permission", () => {
 });
 
 describe("Pantry notifications", () => {
+  it("clears the former household before the new Pantry is available", async () => {
+    const keep = ["timer:t@1", "pantry-expiry:current@1"];
+
+    for (const identifier of [...keep, "pantry-expiry:former@1"]) {
+      pending.set(identifier, { identifier, content: { title: "", body: "" } });
+    }
+    await clearPantryNotificationsExcept("current");
+    expect([...pending.keys()]).toEqual(keep);
+  });
+
   it("replaces only changed days, leaves timers alone and removes reminders on revocation", async () => {
     status = "granted";
     const timer = { identifier: "timer:t@1", content: { title: "Tea", body: "Done" } };

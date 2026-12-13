@@ -10,6 +10,7 @@ const log = createClientLogger("pantry-notifications");
 const { run } = serialQueue((error) => log.warn({ error }, "Could not sync Pantry reminders"));
 
 const PREFIX = "pantry-expiry:";
+
 export const isPantryReminder = (id: string) => id.startsWith(PREFIX);
 
 export function expiryMessage(intl: IntlShape, names: string[]) {
@@ -64,14 +65,21 @@ export function syncPantryNotifications(stock: Stock | null) {
   });
 }
 
-export function endPantryNotifications() {
-  void syncPantryNotifications(null);
+/** Clear former households even when the new Pantry cannot be read. Sign-out keeps none. */
+export function clearPantryNotificationsExcept(household?: string) {
+  const remove = (id: string) =>
+    isPantryReminder(id) && !(household && id.startsWith(`${PREFIX}${household}@`));
 
   return run(async () => {
+    const pending = await Notifications.getAllScheduledNotificationsAsync();
+
+    for (const { identifier } of pending) {
+      if (remove(identifier)) await Notifications.cancelScheduledNotificationAsync(identifier);
+    }
     const presented = await Notifications.getPresentedNotificationsAsync();
 
     for (const { request } of presented) {
-      if (isPantryReminder(request.identifier))
+      if (remove(request.identifier))
         await Notifications.dismissNotificationAsync(request.identifier);
     }
   });

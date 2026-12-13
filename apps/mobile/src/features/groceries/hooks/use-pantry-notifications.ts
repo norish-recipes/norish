@@ -1,7 +1,10 @@
 import { useEffect, useEffectEvent } from "react";
 import { AppState } from "react-native";
 import { useNotificationAnswers, usePantryPermission } from "@/lib/notification-permission";
-import { endPantryNotifications, syncPantryNotifications } from "@/lib/pantry-notifications";
+import {
+  clearPantryNotificationsExcept,
+  syncPantryNotifications,
+} from "@/lib/pantry-notifications";
 import { PANTRY_REMINDERS, supportsPantryReminders } from "@/lib/preferences/pantry-reminders";
 import { useIntl } from "react-intl";
 
@@ -31,15 +34,11 @@ export function usePantryNotifications() {
     else if (isRead) void syncPantryNotifications({ household: id, entries: items, intl });
   });
 
-  useEffect(() => sync(), [enabled, preferencesRead, id, items, isRead, intl, answered, today]);
-
   useEffect(() => {
-    if (!supportsPantryReminders || !id) return;
-
-    return () => {
-      void endPantryNotifications();
-    };
+    if (supportsPantryReminders && id) void clearPantryNotificationsExcept(id);
   }, [id]);
+
+  useEffect(() => sync(), [enabled, preferencesRead, id, items, isRead, intl, answered, today]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
