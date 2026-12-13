@@ -66,3 +66,13 @@ The height kept for a short tab is one number now, decided by `keptTabHeight` in
 5. `useStuckSwitch` is `useKeptTabHeight`, and the test with the unnamed numbers is gone: `9b146e1f7`.
 
 - Found on the way: a reload of a scrolled page landed where its skeleton ended, in about a third of the E2E runs, also before this round: `909587951`.
+
+### Review, fourth round
+
+1. A height thrown away when a swipe showed its tab: `677aff1ee`. Every render now measures the drawn tabs, as iOS sends no layout event for a tab that comes back at the height it had.
+2. A render for every point of scroll while a height is kept: `e3d6e7858`. A switch's render sets the height, the UI thread lowers it, and one render clears it.
+3. Web, the page laid out more than once per scroll event: `6ccde9b4e`.
+4. Web, a reader pulled back to the remembered place: `595adbef9`. It still holds through the skeleton's swap, and only the reader's own scroll ends it, told by position.
+
+- Decided, not changed: the web measures its room with the large viewport (`lvh`), so a phone browser with its bars showing keeps up to a bar's height more. The bars collapse as the reader scrolls.
+- Found on the way: the photo is a button around the Actions button, so the editor's slide test pressed the photo: `30d219e29`.
