@@ -26,7 +26,7 @@ import { useServerVideoPlayer } from "../hooks/use-server-video-player";
 import { heroItems } from "../utils/hero-items";
 import { pageAt } from "../utils/viewer-pages";
 
-export const HERO_HEIGHT = 430;
+const HERO_HEIGHT = 430;
 /** The title's overlap of an unframed photo. */
 export const HERO_OVERLAP = 48;
 /** A recipe with no photo draws an empty box this much shorter. */

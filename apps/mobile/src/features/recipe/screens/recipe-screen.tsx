@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { View } from "react-native";
 import Animated, { useAnimatedRef, useScrollOffset, useSharedValue } from "react-native-reanimated";
 import { EmptyCard } from "@/components/empty-card";
@@ -33,18 +33,28 @@ import type { PaneRow } from "../components/pinned-pane";
 import { PrefetchIngredientIcons } from "../components/ingredient-icon-prefetch";
 import { PinnedPane } from "../components/pinned-pane";
 import { RecipeHeader } from "../components/recipe-header";
-import { HERO_HEIGHT, HERO_OVERLAP, heroPhoto, RecipeHero } from "../components/recipe-hero";
+import { HERO_OVERLAP, RecipeHero } from "../components/recipe-hero";
 import { RecipeNotFound } from "../components/recipe-not-found";
 import { RecipeTabs } from "../components/recipe-tabs";
 import { TintContext } from "../components/tint";
+import { useHeroHeight } from "../hooks/use-hero-height";
 import { useRecipeHeaderItems } from "../hooks/use-recipe-menu";
 import { dishTint } from "../utils/dish-tint";
 import { heroItems } from "../utils/hero-items";
 
 export function RecipeSkeleton() {
-  const { barRoom, unfolded, pageMargin, pinnedPane, recipeHero } = useWindowLayout();
-  const title = <Skeleton className="h-[38px] w-64 self-center rounded-lg" />;
-  const facts = <Skeleton className="h-[52px] w-full rounded-full" />;
+  const { barRoom, unfolded, pageMargin, pinnedPane } = useWindowLayout();
+  const { heroHeight, titleBlock } = useHeroHeight(true);
+  const title = (
+    <View className="items-center gap-3.5 pt-1" {...titleBlock}>
+      <Skeleton className="h-[38px] w-64 rounded-lg" />
+      <View className="h-[46px] justify-evenly self-stretch">
+        <Skeleton className="h-4 w-full rounded-lg" />
+        <Skeleton className="h-4 w-48 self-center rounded-lg" />
+      </View>
+      <Skeleton className="mt-1 h-[52px] w-full rounded-full" />
+    </View>
+  );
   const tabs = <Skeleton className="h-11 w-full rounded-full" />;
   const card = <Skeleton className="h-60 w-full rounded-3xl" />;
 
@@ -60,17 +70,13 @@ export function RecipeSkeleton() {
           className="gap-4"
           left={
             <>
-              <Skeleton
-                className="w-full rounded-3xl"
-                style={{ height: recipeHero(0, heroPhoto(true)) }}
-              />
+              <Skeleton className="w-full rounded-3xl" style={{ height: heroHeight }} />
               {card}
             </>
           }
           right={
             <>
               {title}
-              {facts}
               {tabs}
               {card}
             </>
@@ -82,13 +88,12 @@ export function RecipeSkeleton() {
 
   return (
     <View className="bg-background flex-1" testID="recipe-skeleton">
-      <Skeleton className="w-full rounded-none" style={{ height: HERO_HEIGHT - HERO_OVERLAP }} />
+      <Skeleton className="w-full rounded-none" style={{ height: heroHeight - HERO_OVERLAP }} />
       <View
-        className="gap-4 pt-4"
+        className="gap-4"
         style={{ paddingLeft: pageMargin + barRoom.left, paddingRight: pageMargin + barRoom.right }}
       >
         {title}
-        {facts}
         {tabs}
         {card}
       </View>
@@ -122,7 +127,6 @@ export function RecipePage({
     columns,
     foldGutter,
     pinnedPane,
-    recipeHero,
     tabSwitch,
     pageMargin,
   } = useWindowLayout();
@@ -142,8 +146,7 @@ export function RecipePage({
   const scrolled = useScrollOffset(scrollRef);
   const columnTop = useSharedValue(0);
   const pinnedRow = useSharedValue<PaneRow>({ top: 0, height: 0 });
-  const [titleBlockHeight, setTitleBlockHeight] = useState(0);
-  const heroHeight = recipeHero(titleBlockHeight, heroPhoto(heroItems(recipe).length > 0));
+  const { heroHeight, titleBlockHeight, titleBlock } = useHeroHeight(heroItems(recipe).length > 0);
   const bottomInset = tabListBottomInset(homeIndicator);
   // Closed, the photo runs edge to edge and what is under it keeps clear of the side bar.
   const closedSides = { left: pageMargin + barRoom.left, right: pageMargin + barRoom.right };
@@ -212,10 +215,7 @@ export function RecipePage({
                   }
                   onLayout={({ nativeEvent: { layout } }) => columnTop.set(layout.y)}
                 >
-                  <View
-                    className="gap-4"
-                    onLayout={({ nativeEvent: { layout } }) => setTitleBlockHeight(layout.height)}
-                  >
+                  <View className="gap-4" {...titleBlock}>
                     {heading}
                     <RecipeHeader recipe={recipe} />
                   </View>

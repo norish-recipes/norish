@@ -103,10 +103,9 @@ vi.mock("react-native-gesture-handler", () => import("../../../../__tests__/mock
 vi.mock("react-native-worklets", () => import("../../../../__tests__/mocks/tab-pan"));
 vi.mock("../hooks/use-full-page-back", () => ({ useFullPageBack: () => {} }));
 vi.mock("../components/recipe-hero", () => ({
-  HERO_HEIGHT: 430,
   HERO_OVERLAP: 48,
   heroPhoto: () => ({ full: 430, overlap: 48, least: 276 }),
-  RecipeHero: () => null,
+  RecipeHero: ({ height }: { height: number }) => <div data-testid="hero" style={{ height }} />,
 }));
 vi.mock("../components/recipe-header", () => ({ RecipeHeader: () => null }));
 vi.mock("../components/recipe-sections", async () => {
@@ -174,7 +173,10 @@ vi.mock("@/lib/motion/fade-to", () => ({ useFadeTo: () => ({}) }));
 vi.mock("@/lib/tab-bar-placement", () => ({ tabListBottomInset: () => 100 }));
 vi.mock("expo-router", () => ({ useLocalSearchParams: () => ({}), useRouter: () => ({}) }));
 vi.mock("expo-router/react-navigation", () => ({ useHeaderHeight: () => 0 }));
-vi.mock("heroui-native", () => ({ Skeleton: () => null, useThemeColor: (n: string[]) => n }));
+vi.mock("heroui-native", () => ({
+  Skeleton: ({ style }: Props) => <div data-testid="bone" style={style} />,
+  useThemeColor: (n: string[]) => n,
+}));
 vi.mock("react-intl", () => ({
   useIntl: () => ({ locale: "en", formatMessage: ({ id }: { id: string }) => id }),
 }));
@@ -209,7 +211,7 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => {
 });
 
 const { dragFrom } = await import("../../../../__tests__/mocks/tab-pan");
-const { RecipePage } = await import("../screens/recipe-screen");
+const { RecipePage, RecipeSkeleton } = await import("../screens/recipe-screen");
 
 const page = () => (
   <RecipePageProvider recipeId="recipe-1">
@@ -221,6 +223,12 @@ const page = () => (
 const press = (testID: string) => fireEvent.click(screen.getByTestId(testID));
 const state = (testID: string, name: string) =>
   screen.getByTestId(testID).getAttribute(`aria-${name}`);
+
+/** Has every view laid out `height` tall. */
+function layOut(height: number) {
+  held.height = height;
+  act(() => held.layouts.forEach((report) => report()));
+}
 
 /** What lies between a panel and the page's sides: an absolute box ignores its parent's padding. */
 function sides(panel: Element) {
@@ -283,12 +291,30 @@ describe("RecipePage on the Duo", () => {
     }
   });
 
-  it("draws the unfolded page at its size at once: no measured height changes it", () => {
-    const layOut = (height: number) => {
-      held.height = height;
-      act(() => held.layouts.forEach((report) => report()));
-    };
+  it.each([
+    { unfolded: false, block: 200 },
+    { unfolded: true, block: 200 },
+  ])(
+    "draws the skeleton's photo as tall as the page's, unfolded: $unfolded",
+    ({ unfolded, block }) => {
+      held.unfolded = unfolded;
+      const skeleton = render(<RecipeSkeleton />);
 
+      layOut(block);
+      const bone = parseFloat(screen.getAllByTestId("bone")[0]!.style.height);
+
+      skeleton.unmount();
+      render(page());
+      layOut(block);
+      const photo = parseFloat(screen.getByTestId("hero").style.height);
+
+      // Closed, the title block covers the photo's last 48 points, which the skeleton leaves out.
+      expect(bone).toBe(unfolded ? photo : photo - 48);
+      expect(photo).toBeLessThan(430);
+    }
+  );
+
+  it("draws the unfolded page at its size at once: no measured height changes it", () => {
     held.unfolded = true;
     const { container } = render(page());
 

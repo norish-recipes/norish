@@ -191,7 +191,6 @@ vi.mock("../components/screen-keep-awake", () => ({ ScreenKeepAwake: () => null 
 vi.mock("../hooks/use-recipe-menu", () => ({ useRecipeHeaderItems: () => [] }));
 vi.mock("../components/ingredient-icon-prefetch", () => ({ PrefetchIngredientIcons: () => null }));
 vi.mock("../components/recipe-hero", () => ({
-  HERO_HEIGHT: 0,
   HERO_OVERLAP: 0,
   heroPhoto: () => ({ full: 0, overlap: 0, least: 0 }),
   RecipeHero: () => null,

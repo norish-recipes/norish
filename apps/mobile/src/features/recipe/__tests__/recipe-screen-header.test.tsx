@@ -61,7 +61,6 @@ vi.mock("../components/ingredient-icon-prefetch", () => ({ PrefetchIngredientIco
 vi.mock("../components/recipe-tabs", () => ({ RecipeTabs: () => null }));
 vi.mock("../components/recipe-header", () => ({ RecipeHeader: () => null }));
 vi.mock("../components/recipe-hero", () => ({
-  HERO_HEIGHT: 0,
   HERO_OVERLAP: 0,
   heroPhoto: () => ({ full: 0, overlap: 0, least: 0 }),
   RecipeHero: () => null,
