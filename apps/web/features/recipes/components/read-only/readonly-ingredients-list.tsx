@@ -141,7 +141,7 @@ function IngredientLine({
   idx: number;
   isChecked: boolean;
   interactive: boolean;
-  hairline: string | undefined;
+  hairline: string;
   onToggle: (idx: number) => void;
 }) {
   const onKeyToggle = (e: React.KeyboardEvent) => {

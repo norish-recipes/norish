@@ -15,6 +15,9 @@ export type IngredientRow<T extends Ingredient> =
   | { kind: "heading"; key: number; text: string; foodId?: undefined }
   | { kind: "line"; key: number; index: number; line: T; foodId: string | null };
 
+/** Whether a row of either list titles the rows under it. */
+export const isHeadingRow = (row: { kind: string }) => row.kind === "heading";
+
 /** The recipe's lines in its own measurement system, in order; headings carry no index. A line's
  * `foodId` is the Ingredient its icon shows, none where the text names no food. */
 export function ingredientRows<T extends Ingredient>(

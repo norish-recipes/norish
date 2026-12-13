@@ -14,7 +14,7 @@ import { toggled } from "@norish/shared/lib/toggled";
 import { usePageRoutes } from "../hooks/use-page-routes";
 import { useStepTimers } from "../hooks/use-step-timers";
 import { imageItems } from "../utils/hero-items";
-import { stepRows } from "../utils/recipe-rows";
+import { isHeadingRow, stepRows } from "../utils/recipe-rows";
 import { rowHairline } from "../utils/row-hairline";
 import { InlineMarkdown } from "./inline-markdown";
 import { SectionCard } from "./section-card";
@@ -244,7 +244,7 @@ export function StepsSection() {
               key={row.key}
               done={done.has(row.number)}
               first={position === 0}
-              hairline={rowHairline(rows, position)}
+              hairline={rowHairline(rows, position, isHeadingRow)}
               last={position === rows.length - 1}
               lines={lines}
               number={row.number}

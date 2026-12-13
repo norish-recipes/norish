@@ -18,7 +18,7 @@ import {
 import { formatLineAmount, pluralAmount } from "@norish/shared/lib/format-amount";
 import { sizeOfLine } from "@norish/shared/lib/spelling-keys";
 
-import { ingredientRows } from "../utils/recipe-rows";
+import { ingredientRows, isHeadingRow } from "../utils/recipe-rows";
 import { rowHairline } from "../utils/row-hairline";
 import { InlineMarkdown } from "./inline-markdown";
 
@@ -132,7 +132,7 @@ export function IngredientLines({
             amount={formatLineAmount(row.line.amount, row.line.amountMax, mode, row.line.unit)}
             checked={checked.has(row.index)}
             foodId={row.foodId}
-            hairline={rowHairline(rows, position)}
+            hairline={rowHairline(rows, position, isHeadingRow)}
             icon={row.icon}
             index={row.index}
             large={large}

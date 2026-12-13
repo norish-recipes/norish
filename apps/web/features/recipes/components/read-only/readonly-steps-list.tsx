@@ -172,7 +172,7 @@ function StepLine({
   step: StepLike;
   index: number;
   stepNumber: number;
-  hairline: string | undefined;
+  hairline: string;
   isDone: boolean;
   interactive: boolean;
   enableTimers: boolean;
