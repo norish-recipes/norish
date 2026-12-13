@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Norish · Pantry expiry</title>
+  <style>
+    body {
+      font: 14px/1.35 var(--font-sans, system-ui);
+      margin: 0;
+      color: var(--foreground, #262722);
+    }
+    main {
+      max-width: 1000px;
+      margin: auto;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      border: 0;
+      background: none;
+      min-width: 0;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button,
+    .flex,
+    nav,
+    header,
+    footer,
+    .row,
+    .pill,
+    .tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    button,
+    .pill {
+      justify-content: center;
+      padding: 8px 13px;
+      border-radius: 30px;
+      font-weight: 550;
+    }
+    button:hover {
+      filter: brightness(0.93);
+      box-shadow: inset 0 0 0 1px currentColor;
+    }
+    button:disabled {
+      opacity: 0.42;
+      pointer-events: none;
+    }
+    .tools {
+      flex-wrap: wrap;
+      margin: 8px 0 12px;
+      font-size: 13px;
+      gap: 4px;
+    }
+    .tools button,
+    .tools select {
+      border: 1px solid var(--border, #ddd);
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+    .tools [aria-pressed="true"] {
+      background: var(--foreground, #262722);
+      color: var(--background, white);
+    }
+    .grow {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+    }
+    #stage {
+      overflow: auto;
+    }
+    .screen {
+      --paper: #f8f3e7;
+      --ink: #1d201e;
+      --quiet: #69675f;
+      --wash: #ede8df;
+      --card-bg: #fff;
+      --green: #29653c;
+      --soft: #e7f0e8;
+      --red: #b92742;
+      --gold: #955407;
+      --glass: #fffaf0dc;
+      color: var(--ink);
+      background: var(--paper);
+      height: 708px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      font:
+        15px/1.35 -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+      margin: auto;
+      min-width: 680px;
+    }
+    .dark {
+      --paper: #171917;
+      --ink: #f7f5ee;
+      --quiet: #b9b9af;
+      --wash: #353730;
+      --card-bg: #252824;
+      --green: #a5dbac;
+      --soft: #304638;
+      --red: #ff98a2;
+      --gold: #fbc581;
+      --glass: #262820de;
+      color-scheme: dark;
+    }
+    .phone {
+      min-width: 0;
+      max-width: 396px;
+      height: 790px;
+      border-radius: 32px;
+    }
+    .duo {
+      max-width: 900px;
+      height: 612px;
+      padding-right: 64px;
+    }
+    .scroll {
+      height: 100%;
+      overflow: auto;
+      scrollbar-width: thin;
+      padding: 15px 22px 150px;
+    }
+    .phone .scroll {
+      padding: 14px 16px 140px;
+    }
+    nav,
+    .card,
+    .sheet,
+    .switch b,
+    .native .search {
+      background: var(--card-bg);
+    }
+    nav,
+    .glass,
+    .native .search {
+      box-shadow:
+        0 2px 6px #30240e13,
+        0 0 0 1px #544c3510;
+    }
+    nav {
+      padding: 8px 12px;
+      border-radius: 40px;
+      justify-content: space-between;
+      font-size: 14px;
+      box-shadow: 0 6px 16px #3927061c;
+      margin: 0 -7px 27px;
+    }
+    nav img {
+      width: 96px;
+      height: 26px;
+    }
+    .dark nav img {
+      filter: brightness(2.5);
+    }
+    .avatar,
+    .round {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex: none;
+      padding: 0;
+      background: var(--wash);
+    }
+    .avatar {
+      background: #f9df97;
+      color: #3a321d;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    header {
+      margin: 8px 0 16px;
+      justify-content: space-between;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 25px;
+      letter-spacing: -0.7px;
+    }
+    .native h1 {
+      font-size: 31px;
+    }
+    h2 {
+      font-size: 19px;
+    }
+    .switch {
+      background: var(--wash);
+      padding: 3px;
+      border-radius: 32px;
+      display: flex;
+      font-size: 13px;
+    }
+    .switch > * {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 28px;
+      white-space: nowrap;
+    }
+    .native .switch {
+      background: var(--glass);
+      box-shadow: 0 0 0 1px #655b4120;
+      margin-bottom: 16px;
+    }
+    .native .switch > * {
+      padding: 10px 18px;
+      font-size: 14px;
+    }
+    .duo .switch {
+      margin: 0 0 0 auto;
+      width: 300px;
+    }
+    svg {
+      width: 19px;
+      height: 19px;
+      flex: none;
+      vertical-align: middle;
+    }
+    .search,
+    .field input {
+      background: var(--wash);
+      border-radius: 13px;
+      padding: 0 12px;
+      height: 44px;
+      width: 100%;
+    }
+    .search {
+      color: var(--quiet);
+      margin-bottom: 14px;
+    }
+    .native .search {
+      border-radius: 30px;
+      height: 46px;
+    }
+    .search input {
+      color: var(--ink);
+      width: 100%;
+      height: 100%;
+    }
+    input::placeholder {
+      color: var(--quiet);
+    }
+    .card {
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .native .card {
+      border-radius: 20px;
+    }
+    .row {
+      min-height: 53px;
+      padding: 6px 12px;
+      border-bottom: 1px solid var(--wash);
+    }
+    .row:last-child {
+      border: 0;
+    }
+    .row button.grow {
+      padding: 4px 0;
+      justify-content: start;
+      border-radius: 8px;
+    }
+    .food {
+      font-size: 23px;
+      width: 32px;
+      text-align: center;
+      flex: none;
+    }
+    small,
+    .sub {
+      display: block;
+      color: var(--quiet);
+      font-size: 13px;
+      font-weight: 400;
+      margin-top: 2px;
+    }
+    .out {
+      color: var(--quiet);
+    }
+    .out .food {
+      filter: grayscale(1);
+      opacity: 0.65;
+    }
+    .red {
+      color: var(--red);
+    }
+    .gold {
+      color: var(--gold);
+    }
+    .green {
+      color: var(--green);
+    }
+    .mark {
+      font-size: 12px;
+      padding: 5px 8px;
+      white-space: nowrap;
+      border-radius: 18px;
+      color: var(--green);
+      background: var(--soft);
+    }
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      border: 1px solid #ffffff50;
+      border-radius: 35px;
+    }
+    .dock {
+      position: absolute;
+      bottom: 15px;
+      left: 16px;
+      right: 16px;
+    }
+    .dock .pill {
+      flex: 1;
+      justify-content: space-around;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .dock span {
+      text-align: center;
+    }
+    .dock svg {
+      display: block;
+      margin: auto;
+      width: 23px;
+      height: 23px;
+    }
+    .dock button {
+      width: 100%;
+      height: 46px;
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+    aside {
+      position: absolute;
+      right: 12px;
+      bottom: 16px;
+      display: grid;
+      gap: 18px;
+    }
+    aside .glass {
+      display: grid;
+      gap: 18px;
+      padding: 12px;
+    }
+    .duoAdd {
+      position: absolute;
+      right: 70px;
+      bottom: 16px;
+      padding: 14px 22px;
+    }
+    .shade {
+      position: absolute;
+      inset: 0;
+      background: #100f0c77;
+      display: flex;
+      align-items: end;
+      justify-content: center;
+    }
+    .sheet {
+      width: min(100%, 472px);
+      max-height: 94%;
+      overflow: auto;
+      padding: 10px 18px 20px;
+      border-radius: 24px 24px 0 0;
+      box-shadow: 0 -5px 32px #0001;
+    }
+    .native .sheet {
+      background: var(--paper);
+    }
+    .sheet:before {
+      content: "";
+      display: block;
+      width: 40px;
+      height: 5px;
+      background: var(--wash);
+      border-radius: 10px;
+      margin: auto;
+    }
+    .entry {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--wash);
+    }
+    .entry .flex {
+      flex-wrap: wrap;
+    }
+    .entry button,
+    footer button,
+    .quiet {
+      background: var(--wash);
+      font-size: 14px;
+    }
+    .field {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr 1.85fr;
+      gap: 6px;
+      margin: 12px 0;
+      font-size: 13px;
+    }
+    .field label {
+      min-width: 0;
+    }
+    .field input {
+      display: block;
+      padding: 0 8px;
+      font-size: 14px;
+      margin-top: 5px;
+    }
+    footer {
+      justify-content: end;
+      margin-top: 16px;
+    }
+    .screen .primary {
+      background: #2c683e;
+      color: white;
+      min-width: 100px;
+    }
+    .section {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      font-weight: 650;
+      margin: 20px 4px 8px;
+    }
+    .recipe {
+      max-width: 310px;
+    }
+    .recipe img {
+      display: block;
+      width: 100%;
+      height: 178px;
+      object-fit: cover;
+    }
+    .recipe > div {
+      padding: 15px;
+      display: grid;
+      gap: 10px;
+    }
+    .note {
+      font-size: 13px;
+      line-height: 1.55;
+      margin: 10px 0;
+      color: var(--muted-foreground, #777);
+    }
+    .status {
+      font-size: 13px;
+      font-weight: 650;
+      justify-content: space-between;
+      padding: 2px 14px 10px;
+    }
+    input[type="checkbox"] {
+      accent-color: var(--green);
+      width: 19px;
+      height: 19px;
+    }
+  </style>
+  <main>
+    <div class="tools" id="devices"></div>
+    <div class="tools" id="views"></div>
+    <div id="stage"></div>
+    <p class="note" id="hint"></p>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const paths = {
+      cart: "M2 4h3l3 12h11l3-9H6 M10 20h.1 M18 20h.1",
+      search: "M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0M16 16l6 6",
+      box: "M3 4h18v5H3zM5 9v11h14V9M10 13h4",
+      list: "M5 4h14v17H5zM9 3h6v3H9zM8 13l3 3 5-6",
+      home: "M2 11l10-9 10 9M5 9v12h5v-7h4v7h5V9",
+      calendar: "M3 5h18v16H3zM3 10h18M8 3v4M16 3v4",
+      plus: "M12 5v14M5 12h14",
+      close: "M6 6l12 12M6 18L18 6",
+      edit: "M4 16L17 3l4 4L8 20l-5 1zM14 6l4 4",
+      clock: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2",
+    };
+    const icon = (k) =>
+      `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`;
+    const devices = ["Desktop", "Web phone", "iPhone", "Duo unfolded"];
+    const views = ["List", "Opened food", "Run out", "Adding", "Add to groceries", "Library"];
+    let device = window.innerWidth < 680 ? 2 : 0,
+      view = 0,
+      dark = false,
+      compact = false,
+      separate = false,
+      reason = true,
+      opened = 2,
+      draft,
+      editing = -1,
+      remove = false;
+    // Sunday 13 December 2026. Each entry pairs the displayed quantity with a December day.
+    const foods = [
+      ["🥛", "Milk", [["1 L"]], true],
+      ["🥚", "Eggs", [["6", 11]]],
+      ["🍅", "Tomatoes", [["250 g", 14], ["4", 18], ["2"]]],
+      ["🧀", "Mozzarella", [["125 g", 15]]],
+      ["🥑", "Avocado", [["2", 17]]],
+      ["🧈", "Butter", [["200 g", 21]]],
+      ["🍎", "Apples", [["5"]]],
+      ...[
+        "🍌 Bananas",
+        "🫘 Beans",
+        "🌶️ Black pepper",
+        "🥕 Carrots",
+        "🍫 Chocolate",
+        "🥥 Coconut milk",
+        "☕ Coffee",
+        "🌽 Corn",
+        "🥒 Cucumber",
+        "🧄 Garlic",
+        "🍯 Honey",
+        "🍋 Lemons",
+        "🫒 Olive oil",
+        "🧅 Onions",
+        "🍝 Pasta",
+        "🥔 Potatoes",
+        "🍚 Rice",
+        "🧂 Salt",
+        "🥬 Spinach",
+        "🍓 Strawberries",
+      ].map((s) => [s.split(" ")[0], s.slice(s.indexOf(" ") + 1), [[""]]]),
+    ].map(([emoji, name, entries, out = false]) => ({
+      emoji,
+      name,
+      entries,
+      out,
+      cart: name === "Avocado",
+    }));
+    const escapeText = (value) =>
+      String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
+    const button = (text, action, style = "", label = "") =>
+      `<button class="${style}" onclick="${action}" aria-label="${label || text.replace(/<[^>]*>/g, "")}">${text}</button>`;
+    function date(day) {
+      if (!day) return "";
+      if (day < 13) return `<b class="red">Expired ${day} Dec</b>`;
+      if (day <= 15)
+        return `<b class="gold">Expires ${["today", "tomorrow", "15 Dec"][day - 13]}</b>`;
+      return "Expires " + day + " Dec";
+    }
+    function detail([qty, day]) {
+      return [escapeText(qty), date(day)].filter(Boolean).join(" · ");
+    }
+    function row(f, i) {
+      const lines = f.out
+        ? ["Run out", escapeText(f.entries[0][0])].filter(Boolean).join(" · ")
+        : compact
+          ? detail(f.entries[0]) +
+            (f.entries.length > 1 ? " · +" + (f.entries.length - 1) + " more" : "")
+          : f.entries.map(detail).join("<br>");
+      return `<div class="row ${f.out ? "out" : ""}">${button(`<span class="food">${f.emoji}</span><span>${f.name}<span class="sub">${lines}</span></span>`, `openFood(${i})`, "grow", f.name)}${f.out ? button("Restock", `openFood(${i},true)`, "mark") : ""}${f.cart ? '<span class="mark">✓ In groceries</span>' : button(icon("cart"), `foods[${i}].cart=true;draw()`, "round", "Add " + f.name + " to groceries")}</div>`;
+    }
+    function openFood(i, restock = false) {
+      opened = i;
+      draft = structuredClone(foods[i]);
+      editing = restock ? 0 : -1;
+      remove = false;
+      view = draft.out ? 2 : 1;
+      if (restock) draft.out = false;
+      draw();
+    }
+    function example(i) {
+      if ([1, 2, 4, 5].includes(i)) foods.splice(0, foods.length, ...structuredClone(initial));
+      go(i);
+    }
+    function go(i) {
+      if (i === 1 || i === 2) return openFood(i === 1 ? 2 : 0);
+      view = i;
+      draw();
+    }
+    function fields([quantity, day], onchange = "") {
+      const [amount, ...unit] = quantity.split(" ");
+      return `<div class="field">${["Amount", "Unit", "Expiry date"].map((name, i) => `<label>${name}<input placeholder="Optional" value="${escapeText([amount, unit.join(" "), day ? day + " Dec 2026" : ""][i])}" oninput="${onchange}"></label>`).join("")}</div>`;
+    }
+    function readFields() {
+      const [amount, unit, date] = Array.from(
+        document.querySelectorAll(".field input"),
+        (el) => el.value
+      );
+      return [[amount, unit].filter(Boolean).join(" "), parseInt(date) || undefined];
+    }
+    function editEntry() {
+      draft.entries[editing] = readFields();
+    }
+    function addBread() {
+      const entry = readFields();
+      const bread = foods.find((f) => f.name === "Bread");
+      if (bread) {
+        bread.entries = [entry];
+        bread.out = false;
+      } else foods.push({ name: "Bread", emoji: "🍞", entries: [entry] });
+      sortFoods();
+      go(0);
+    }
+    function save() {
+      if (remove) foods.splice(opened, 1);
+      else {
+        const remaining = draft.entries.filter((e) => !e[2]);
+        if (!remaining.length) {
+          draft.out = true;
+          draft.entries = [[draft.entries.at(-1)[0]]];
+        } else draft.entries = remaining.sort((a, b) => (a[1] || 99) - (b[1] || 99));
+        foods[opened] = draft;
+      }
+      sortFoods();
+      go(0);
+    }
+    function sortFoods() {
+      foods.sort(
+        (a, b) =>
+          Number(b.out) - Number(a.out) ||
+          (a.entries[0][1] || 99) - (b.entries[0][1] || 99) ||
+          a.name.localeCompare(b.name)
+      );
+    }
+    function panel(title, content) {
+      return `<div class="shade" onclick="if(event.target===this)go(0)"><section class="sheet"><header><h2>${title}</h2>${button(icon("close"), "go(0)", "round", "Close")}</header>${content}</section></div>`;
+    }
+    function foodPanel() {
+      const f = draft;
+      const entries = f.entries
+        .map((entry, i) => {
+          const [, day, gone] = entry;
+          const action = day && day < 13 ? "Thrown away" : "Used up";
+          if (gone)
+            return `<div class="entry flex"><s class="grow">${detail(entry)}</s>${action}${button("Undo", `draft.entries[${i}][2]=false;draw()`)}</div>`;
+          if (editing === i) return fields(entry, "editEntry()");
+          return `<div class="entry"><div class="flex"><div class="grow">${detail(entry) || "In your pantry"}</div>${button(icon("edit"), `editing=${i};draw()`, "round", "Edit entry " + (i + 1))}${button(action, `draft.entries[${i}][2]=true;draw()`)}</div></div>`;
+        })
+        .join("");
+      const body = remove
+        ? `<p>Remove ${f.name.toLowerCase()} and all its entries when you save?</p>`
+        : f.out
+          ? `<div class="entry flex"><b class="grow">Run out · ${escapeText(f.entries[0][0])}</b>${button("Restock", "draft.out=false;editing=0;draw()")}</div>`
+          : entries;
+      return panel(
+        f.emoji + " " + f.name,
+        body +
+          `
+ ${!remove && f.entries.every((e) => e[2]) ? "<small>Saving will mark this food as run out.</small>" : ""}
+ <div class="entry flex"><span class="grow">${f.cart ? "In groceries" : "Not in groceries"}</span>${button(f.cart ? "Remove" : "Add to groceries", "draft.cart=!draft.cart;draw()", f.cart ? "red" : "green")}</div>
+ <footer>${button(remove ? "Undo" : "Remove from pantry", "remove=!remove;draw()", "red")}<div class="grow"></div>${button("✓ Save", "save()", "primary")}</footer>`
+      );
+    }
+    const search = (adding = false) =>
+      `<div class="search flex">${icon("search")}<input aria-label="Find a food" placeholder="${device >= 2 || separate ? "Find a food in your pantry" : "Find or add a food, e.g. olive oil"}" value="${adding ? "2 loaves bread 18-12-2026" : ""}" oninput="${adding ? "prefill(this.value)" : "filterFoods(this.value)"}">${device < 2 && !separate && !adding ? button(icon("plus"), "go(3)", "round", "Add to pantry") : ""}</div>`;
+    function filterFoods(value) {
+      if (device < 2 && !separate && /^2 loaves bread 18-12-2026$/i.test(value)) {
+        go(3);
+        return;
+      }
+
+      document
+        .querySelectorAll("#foods .row")
+        .forEach(
+          (el, i) =>
+            (el.style.display = foods[i].name.toLowerCase().includes(value.toLowerCase())
+              ? ""
+              : "none")
+        );
+    }
+    // Only the illustrated bread example is wired up. The apps will use the shared parser.
+    function prefill(text) {
+      const match = text.match(/^(?:(\d+) )?(?:(loaves|kg|g) )?bread(?: (\d\d)-12-2026)?$/i);
+      document
+        .querySelectorAll(".field input")
+        .forEach(
+          (el, i) =>
+            (el.value = match?.[i + 1] ? (i === 2 ? match[3] + " Dec 2026" : match[i + 1]) : "")
+        );
+    }
+    function addForm() {
+      return (
+        search(true) +
+        fields(["2 loaves", 18]) +
+        '<div class="section">Add a food</div><div class="card"><div class="row"><span class="food">🍞</span><b class="grow">Bread</b>' +
+        button("＋ Add to pantry", "addBread()", "primary") +
+        "</div></div>"
+      );
+    }
+    function groceryPanel() {
+      return panel(
+        "Add to groceries",
+        `<p>Tomato & mozzarella salad</p><div class="entry flex"><b class="grow">Servings</b> −　 2　 ＋ </div>
+ <div class="section">To buy</div><div class="card"><label class="row"><input type="checkbox" checked>🌿　Fresh basil</label></div>
+ <div class="section">In your pantry</div><div class="card">
+ ${[
+   [2, "300 g tomatoes"],
+   [3, "1 ball mozzarella"],
+ ]
+   .map(
+     ([i, name]) =>
+       `<label class="row"><input type="checkbox"><span class="food">${foods[i].emoji}</span><span>${name}<small>${foods[i].entries.map(detail).join("<br>")}</small></span></label>`
+   )
+   .join("")}</div>
+ <footer>${button("Add", "go(0)", "primary")}</footer>`
+      );
+    }
+    function library() {
+      return `<div class="flex" style="margin-bottom:16px"><span class="pill mark">✓ Ingredients at home</span></div>
+ <article class="card recipe"><img src="../../apps/web/public/brand/sign-in/tomatoes-bocconcini.webp" alt="Tomatoes and mozzarella"><div><h2>Tomato & mozzarella salad</h2><span class="sub">15 min　 ·　 2 servings</span>${reason ? `<span class="gold flex">${icon("clock")} Tomatoes expire tomorrow</span>` : ""}${button("Add to groceries", "go(4)", "quiet")}</div></article>`;
+    }
+    function draw() {
+      const native = device >= 2,
+        phone = device === 1 || device === 2,
+        duo = device === 3,
+        recipes = view >= 4,
+        inline = !native && !separate && view === 3;
+      const toggle = (label, key, selected) =>
+        `<button aria-pressed="${selected}" onclick="${key}=!${key};draw()">${label}</button>`;
+      const tabs = (items, key, selected) =>
+        items
+          .map(
+            (s, i) =>
+              `<button aria-pressed="${i === selected}" onclick="${key === "device" ? "device=" + i + ";draw()" : "example(" + i + ")"}">${s}</button>`
+          )
+          .join("");
+      $("devices").innerHTML =
+        tabs(devices, "device", device) +
+        '<span class="grow"></span>' +
+        toggle("Dark", "dark", dark) +
+        button("Reset", "resetCanvas()");
+      $("views").innerHTML = tabs(views, "view", view);
+      const choices =
+        view === 0
+          ? toggle("Compact rows", "compact", compact)
+          : view === 3 && !native
+            ? toggle("Separate web sheet", "separate", separate)
+            : view === 5
+              ? toggle("Show expiry reason", "reason", reason)
+              : "";
+      $("views").innerHTML += choices;
+      const sw = recipes
+        ? ""
+        : `<div class="switch"><span>${icon("list")}${native ? "Groceries" : "List"}</span><b>${icon("box")} Pantry</b></div>`;
+      const avatar = '<div class="avatar">AE</div>';
+      const top = native
+        ? phone
+          ? '<div class="status flex"><span>9:41</span><span>▴▴▴　◒　▰</span></div>'
+          : ""
+        : `<nav><img src="../../apps/web/public/logo.svg" alt="Norish">${phone ? "" : `<div><span class="${recipes ? "green" : ""}">Recipes</span>　　 <b class="${recipes ? "" : "green"}">Groceries</b>　　 Calendar</div>`}${avatar}</nav>`;
+      const title = `<header><h1>${recipes ? "Your library" : "Pantry"}</h1>${phone && native ? "" : sw}${native ? avatar : ""}</header>${phone && native ? sw : ""}`;
+      const list = inline
+        ? addForm()
+        : `${search()}${!native && separate ? button("＋ Add to pantry", "go(3)", "primary") : ""}<div class="card" id="foods">${foods.map(row).join("")}</div><div class="section">›　 From your recipes</div>`;
+      const add = button("⊕　Add to pantry", "go(3)", "glass green" + (duo ? " duoAdd" : ""));
+      const navIcons = ["home", "cart", "calendar"]
+        .map(
+          (name, i) =>
+            `<span class="${i === Number(!recipes) ? "green" : ""}">${icon(name)}${duo ? "" : ["Recipes", "Groceries", "Calendar"][i]}</span>`
+        )
+        .join("");
+      const dock = duo
+        ? `<aside><div class="glass">${navIcons}</div><div class="glass">${icon("search")}</div></aside>${recipes ? "" : add}`
+        : phone
+          ? `<div class="dock">${native && !recipes ? add : ""}<div class="flex"><div class="pill glass">${navIcons}${native ? "<span>⚙<br>Settings</span>" : ""}</div><div class="pill glass" style="flex:none;padding:15px">${icon("search")}</div></div></div>`
+          : "";
+      const overlay =
+        view === 1 || view === 2
+          ? foodPanel()
+          : view === 3 && !inline
+            ? panel("Add to pantry", addForm())
+            : view === 4
+              ? groceryPanel()
+              : "";
+      $("stage").innerHTML =
+        `<section class="screen ${phone ? "phone" : ""} ${native ? "native" : ""} ${duo ? "duo" : ""} ${dark ? "dark" : ""}"><div class="scroll" ${overlay ? "inert" : ""}>${top}${title}${recipes ? library() : list}</div>${dock}${overlay}</section>`;
+      $("hint").textContent =
+        [
+          "13 Dec 2026 · Open a food to edit it. The cart adds it immediately. Try Compact rows to show only the earliest entry.",
+          "Edits, Used up and Thrown away wait for Save. Close to discard. Open Eggs on the list to try the last expired entry.",
+          "Restock starts with the last amount. Add to groceries uses that amount too. Removing the food drops all entries on Save.",
+          native
+            ? "The page filters. Add to pantry opens this sheet."
+            : "Compare one field with a separate sheet. The bread example fills all three optional fields.",
+          "Recipe amounts stay on the first line. Each amount at home has its own date below.",
+          "With Ingredients at home active, compare the first card with and without a reason.",
+        ][view] + "  ·  Sample data only. Scene shortcuts reload the examples.";
+    }
+    const initial = structuredClone(foods);
+    function resetCanvas() {
+      compact = false;
+      separate = false;
+      reason = true;
+      foods.splice(0, foods.length, ...structuredClone(initial));
+      go(0);
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") go(0);
+    });
+    draw();
+  </script>
+</html>
