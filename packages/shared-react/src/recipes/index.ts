@@ -237,6 +237,7 @@ export {
   type RecipeTabSection,
 } from "./recipe-tabs";
 export { SWIPE_SLOP, swipedTo, swipeDrawn, swipeNeighbour } from "./tab-swipe";
+export { keptTabHeight } from "./kept-tab-height";
 export { useRecipeTabs } from "./use-recipe-tabs";
 export { usePickedTab } from "./use-picked-tab";
 export { hasRowHairline } from "./row-hairline";
