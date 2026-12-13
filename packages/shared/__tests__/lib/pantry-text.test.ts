@@ -62,7 +62,6 @@ describe("readPantryText", () => {
     "bread 18-12",
     "bread 18/12",
     "bread friday",
-    "bread18-12-2026",
     "18-12",
     "7-up",
   ])("keeps %s in the name", (text) => {
@@ -147,6 +146,10 @@ describe("readPantryText", () => {
     ["norishheldword", "nl"],
     ["7up", "nl"],
     ["1,5 kg rijst", "nl"],
+    ["2kg(26-1-2) rice", "nl"],
+    ["(18-12-2026)", "nl"],
+    ["abc18-12-2026", "nl"],
+    ["bread18-12-2026", "nl"],
   ])("reads %s (%s) as the grocery field does", (text, locale) => {
     const line = parseGroceryLine(text, units)!;
     const expected = { name: line.name, amount: line.amount, unit: line.unit };
