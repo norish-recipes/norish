@@ -195,17 +195,19 @@ function writesCommaDecimals(lines: readonly string[]): boolean {
 /** A grocery as text reads it: one amount, a range's upper one. */
 export type GroceryLine = Omit<IngredientLine, "amountMax">;
 
-/** A leading number as "%", hyphened to words ("7-up cola") or in a text of one glued word ("7up"),
- * never a multiplier sign's ("2x"). Captures the words after it. */
-const GLUED_NUMBER = /^\d+(?:[.,]\d+)?(?:%|(?:-|(?!x(?!\p{L}))(?=\S+$))(\p{L}[^,;:()]*))/iu;
+/** A leading number glued to what follows, directly, by a hyphen or as "%" ("7up", "7-up"), never
+ * a multiplier sign's ("2x eggs"). Captures the hyphen and the words after it. */
+const GLUED_NUMBER = /^\d+(?:[.,]\d+)?(?!x(?!\p{L}))(?:%|(-?)(\p{L}[^,;:()]*))/iu;
 
-/** Whether a text with no unit read is a name that starts with a number ("7-up"): the number is
- * glued to words that are no unit or size ("1.5-liter soda", "2-large eggs"). */
+/** Whether a text with no unit read is a name that starts with a number: "100% juice", one hyphened
+ * to words that are no unit or size ("7-up cola"), or a text of one such glued word ("7up"). */
 function opensWithGluedName(text: string, units: UnitsMap): boolean {
   const glued = GLUED_NUMBER.exec(text);
+
+  if (!glued || (glued[1] === "" && /\s/.test(text))) return false;
   const sizes = sizesOutside(units).map((size) => [size, size] as const);
 
-  return !!glued && !unitsAtFront(glued[1] ?? "", units, sizes).words;
+  return !unitsAtFront(glued[2] ?? "", units, sizes).words;
 }
 
 /** One line of text as a grocery: a recipe line's parse, but its name is never a heading and a
