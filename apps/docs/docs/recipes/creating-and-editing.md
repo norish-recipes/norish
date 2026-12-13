@@ -20,7 +20,7 @@ On a phone, use the **Ingredients**, **Steps** and **Info** tabs on the web or i
 
 ![The recipe page on iPhone, with the Ingredients, Steps and Info tabs](/img/screenshots/mobile-recipe-tabs.png)
 
-**Info** holds notes and your rating, nutrition, categories, cuisines and tags, origin, and the added by, cookbooks and source rows when available. Your stars appear beside the average rating and count. Tap a star to rate the recipe. The Cookbooks row shows three cookbooks; tap **+N more** to show the rest. A tab with nothing to show is left out.
+**Info** holds notes and your rating, nutrition, categories, cuisines and tags, origin, and the added by, cookbooks and source rows when available. The Source row shows the site's icon, which the server fetches automatically. Your stars appear beside the average rating and count. Tap a star to rate the recipe. The Cookbooks row shows three cookbooks; tap **+N more** to show the rest. A tab with nothing to show is left out.
 
 In **Steps**, tap the ingredient line under a step to see its amounts.
 
