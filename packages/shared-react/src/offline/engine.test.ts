@@ -165,16 +165,17 @@ describe("createOfflineEngine", () => {
       "groceries.toggle",
       "stores.update",
       "stores.reorder",
-      "pantry.edit",
-      "pantry.markUsedUp",
-      "pantry.remove",
-      "pantry.add",
       "calendar.moveItem",
       "user.setDevicePreferences",
       "user.updatePreferences",
       "user.updateName",
       "user.uploadAvatar",
       "user.deleteAvatar",
+      // Sent, and so timed, once the gate has read what is pending.
+      "pantry.edit",
+      "pantry.markUsedUp",
+      "pantry.remove",
+      "pantry.add",
     ]);
   });
 

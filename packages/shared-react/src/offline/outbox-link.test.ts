@@ -598,6 +598,60 @@ describe("createOutboxLink: a whole edit waits behind its pending save", () => {
   });
 });
 
+describe("createOutboxLink: ordered writes", () => {
+  const onConflict = vi.fn();
+
+  /** A link over its own store, which answers a send `stale` or fails it as out of reach. */
+  function ordered() {
+    const store = createOutboxStore(createMemoryStorage().outbox);
+    const link = createOutboxLink({
+      store,
+      owner,
+      household: () => "h1",
+      replayHeaderValue: REPLAY_HEADER_VALUE,
+      orderedWrites: new Set(["pantry.add", "pantry.edit"]),
+      onConflict,
+    })({} as never);
+    const send = (path: string, online: boolean, headers = {}) =>
+      new Promise<unknown>((resolve) =>
+        link({
+          op: { ...mutationOp({ path }), context: { headers } },
+          next: online
+            ? succeedWith({ result: { data: { stale: true } } })
+            : errorWith(new TypeError("Failed to fetch")),
+        } as never).subscribe({ next: () => resolve("sent"), error: resolve })
+      );
+    const paths = async () => (await store.loadAll()).map((entry) => entry.path);
+
+    return { store, send, paths };
+  }
+
+  it("stores one behind any pending one of them, in the order made", async () => {
+    const { send, paths } = ordered();
+
+    await send("pantry.edit", false);
+    expect(isQueuedOutboxSignal(await send("pantry.add", true))).toBe(true);
+    // No other procedure waits, and a replayed one is what the rest wait for.
+    expect(await send("groceries.toggle", true)).toBe("sent");
+    expect(await send("pantry.edit", true, { [OUTBOX_REPLAY_HEADER]: REPLAY_HEADER_VALUE })).toBe(
+      "sent"
+    );
+    expect(await paths()).toEqual(["pantry.edit", "pantry.add"]);
+  });
+
+  it("sends one live behind a Parked one or another procedure's, its refusal left to its caller", async () => {
+    const { store, send, paths } = ordered();
+
+    await send("pantry.edit", false);
+    await send("groceries.toggle", false);
+    await store.park((await store.loadAll())[0]!.seq, "conflict");
+
+    expect(await send("pantry.add", true)).toBe("sent");
+    expect(await paths()).toEqual(["pantry.edit", "groceries.toggle"]);
+    expect(onConflict).not.toHaveBeenCalled();
+  });
+});
+
 describe("createOutboxLink: a send with no answer", () => {
   beforeEach(() => {
     enqueue.mockClear();
