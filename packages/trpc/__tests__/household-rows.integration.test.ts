@@ -163,7 +163,9 @@ describe("household rows through their routers", () => {
 
     expect((await mine.list()).map((row) => row.id)).toEqual([item.id]);
     expect(await theirs.list()).toEqual([]);
-    await expect(theirs.remove({ id: item.id })).rejects.toMatchObject(NOT_FOUND);
+    for (const seen of [undefined, [{ id: item.id, version: 1 }]]) {
+      await expect(theirs.remove({ id: item.id, seen })).rejects.toMatchObject(NOT_FOUND);
+    }
     await expect(theirs.markUsedUp({ id: item.id, version: 1 })).rejects.toMatchObject(NOT_FOUND);
     await expect(theirs.edit({ id: item.id, version: 1, amount: 9 })).rejects.toMatchObject(
       NOT_FOUND
@@ -178,7 +180,11 @@ describe("household rows through their routers", () => {
       stale: true,
     });
     expect(await mine.list()).toMatchObject([{ id: item.id, amount: 2, version: 2 }]);
-    await expect(mine.remove({ id: item.id })).resolves.toBe(item.id);
+    const removed = { success: true, stale: false, id: null };
+
+    // The 0.28 app names an entry and nothing more; one gone already is done.
+    await expect(mine.remove({ id: item.id })).resolves.toEqual(removed);
+    await expect(mine.remove({ id: item.id })).resolves.toEqual(removed);
     expect(await mine.list()).toEqual([]);
   });
 

@@ -87,4 +87,8 @@ export const PantrySuggestionSchema = z.object({
 /** Taking a food out of the Pantry, named by any one of its entries. */
 export const PantryIngredientRemoveSchema = z.object({
   id: z.uuid(),
+  /** Every entry the member saw: any other now refuses the write as stale. The 0.28 app sends none. */
+  seen: z.array(PantryIngredientUseUpSchema).optional(),
+  /** An add of it was unanswered: an entry not there then was folded into another, not removed. */
+  tentative: z.boolean().optional(),
 });

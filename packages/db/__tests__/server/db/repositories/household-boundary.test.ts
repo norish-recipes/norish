@@ -166,7 +166,7 @@ describe("the household boundary", () => {
     const food = (await mintTestFood(testHouseholdOf(aUser), "melk")).ingredientId;
     const item = await addTestPantryIngredient(aUser, { ingredientId: food });
 
-    expect(await removePantryFood(item.id, b)).toEqual([]);
+    await expect(removePantryFood(item.id, b)).rejects.toThrow(ForeignHouseholdReferenceError);
     expect(
       await getTestDb().select().from(pantryIngredients).where(eq(pantryIngredients.id, item.id))
     ).toHaveLength(1);
