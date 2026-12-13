@@ -42,6 +42,7 @@ import { useRecipeHeaderItems } from "../hooks/use-recipe-menu";
 import { dishTint } from "../utils/dish-tint";
 import { heroItems } from "../utils/hero-items";
 
+/** The page before its recipe is read, with the title block of one that has a description and times. */
 export function RecipeSkeleton() {
   const { barRoom, unfolded, pageMargin, pinnedPane } = useWindowLayout();
   const { heroHeight, titleBlock } = useHeroHeight(true);
@@ -53,6 +54,13 @@ export function RecipeSkeleton() {
         <Skeleton className="h-4 w-48 self-center rounded-lg" />
       </View>
       <Skeleton className="mt-1 h-[52px] w-full rounded-full" />
+      <View className="h-[37px] justify-between self-stretch px-1.5">
+        <Skeleton className="h-2 w-full rounded-full" />
+        <View className="flex-row justify-between">
+          <Skeleton className="h-4 w-20 rounded-lg" />
+          <Skeleton className="h-4 w-20 rounded-lg" />
+        </View>
+      </View>
     </View>
   );
   const tabs = <Skeleton className="h-11 w-full rounded-full" />;
