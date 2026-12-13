@@ -3,7 +3,7 @@ import z from "zod";
 
 import { pantryIngredients } from "@norish/db-schema/schema";
 import { foldName } from "@norish/shared/lib/fold-name";
-import { PANTRY_AMOUNT_MAX } from "@norish/shared/lib/pantry";
+import { PANTRY_AMOUNT_MAX, PANTRY_AMOUNT_MIN } from "@norish/shared/lib/pantry";
 import { DateStringSchema } from "@norish/shared/lib/validation/schemas";
 
 import { clientMintedId } from "./common";
@@ -41,7 +41,7 @@ export const PantryIngredientSelectSchema = createSelectSchema(pantryIngredients
 
 /** What an entry may say beside its food, within what its amount column holds. */
 const PantryStockSchema = z.object({
-  amount: z.number().min(0.001).max(PANTRY_AMOUNT_MAX).nullable().optional(),
+  amount: z.number().min(PANTRY_AMOUNT_MIN).max(PANTRY_AMOUNT_MAX).nullable().optional(),
   unit: z.string().max(100).nullable().optional(),
   expiryDate: DateStringSchema.nullable().optional(),
 });

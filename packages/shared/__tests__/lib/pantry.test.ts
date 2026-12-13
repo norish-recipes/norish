@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryFoldEntry } from "@norish/shared/lib/pantry";
+import { PantryIngredientAddSchema } from "@norish/shared/contracts/zod/pantry";
 import { foodsToBuy } from "@norish/shared/lib/line-foods";
 import {
   foldPantryAdd,
@@ -11,7 +12,9 @@ import {
   groceriesOnTheList,
   isPantryEntryExpired,
   keptIngredientFor,
+  PANTRY_AMOUNT_MIN,
   pantryIngredientFor,
+  roundPantryAmount,
   searchPantry,
   shownSuggestions,
   sortPantryIngredients,
@@ -627,5 +630,18 @@ describe("foldPantryEntries", () => {
       deleteTargetIds: [],
       deleteIncomingIds: ["i2"],
     });
+  });
+});
+
+describe("a Pantry amount", () => {
+  it("is held to three decimals, from the column's least", () => {
+    expect(roundPantryAmount(1 / 3)).toBe(0.333);
+    expect(PANTRY_AMOUNT_MIN).toBe(0.001);
+    const add = (amount: number) =>
+      PantryIngredientAddSchema.safeParse({ id: crypto.randomUUID(), name: "salt", amount })
+        .success;
+
+    expect(add(PANTRY_AMOUNT_MIN)).toBe(true);
+    expect(add(PANTRY_AMOUNT_MIN / 2)).toBe(false);
   });
 });

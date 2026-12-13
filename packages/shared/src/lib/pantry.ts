@@ -212,8 +212,14 @@ export function uncoveredSuggestions<T extends { ingredientId: string; name: str
   );
 }
 
-/** The most an amount column holds. */
+/** The least and the most an amount column holds. */
+export const PANTRY_AMOUNT_MIN = 0.001;
 export const PANTRY_AMOUNT_MAX = 9_999_999.999;
+
+/** An amount to the column's 3 decimal places. */
+export function roundPantryAmount(amount: number): number {
+  return Math.round(amount * 1000) / 1000;
+}
 
 /** What a member may say of an entry beside its food. */
 export interface PantryStock {
@@ -311,7 +317,7 @@ export class PantryAmountTooLargeError extends Error {
 /** Two known amounts add up (to the column's 3 decimal places); one known amount beats an unknown one. */
 function combinePantryAmounts(a: number | null, b: number | null): number | null {
   if (a === null || b === null) return a ?? b;
-  const sum = Math.round((a + b) * 1000) / 1000;
+  const sum = roundPantryAmount(a + b);
 
   if (sum > PANTRY_AMOUNT_MAX) throw new PantryAmountTooLargeError();
 
