@@ -245,5 +245,6 @@ export {
   originValues,
   type LabelledField,
 } from "./info-fields";
+export { useCreditImage } from "./use-credit-image";
 export { usePickedTab } from "./use-picked-tab";
 export { hasRowHairline } from "./row-hairline";

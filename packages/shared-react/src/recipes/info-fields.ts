@@ -56,10 +56,15 @@ export function originValues(
 /** Who and what the credits card names, null where `fields` leaves one out. */
 export function creditValues<Author extends { name?: string | null }>(
   fields: Shown,
-  { author, url }: { author?: Author | null; url: string | null }
+  {
+    author,
+    url,
+    siteIcon,
+  }: { author?: Author | null; url: string | null; siteIcon?: string | null }
 ) {
   return {
     author: fields.includes("author") && author?.name ? { ...author, name: author.name } : null,
-    source: fields.includes("source") && url ? { url, host: urlHost(url) } : null,
+    source:
+      fields.includes("source") && url ? { url, host: urlHost(url), icon: siteIcon ?? null } : null,
   };
 }

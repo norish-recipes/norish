@@ -66,19 +66,26 @@ describe("creditValues", () => {
     url: "https://www.example.com/soup",
   };
 
-  it("names the author and the source's host", () => {
-    expect(creditValues(["author", "source"], recipe)).toEqual({
-      author: { id: "u1", name: "Nora", image: null },
-      source: { url: "https://www.example.com/soup", host: "example.com" },
-    });
-  });
+  it.each(["/site-icons/soup.webp", null, undefined])(
+    "pairs the host with its icon (%s)",
+    (siteIcon) => {
+      expect(creditValues(["author", "source"], { ...recipe, siteIcon })).toEqual({
+        author: { id: "u1", name: "Nora", image: null },
+        source: {
+          url: "https://www.example.com/soup",
+          host: "example.com",
+          icon: siteIcon ?? null,
+        },
+      });
+    }
+  );
 
   it.each([
     { why: "hidden fields", fields: [], from: recipe },
     {
       why: "a nameless author and no source",
       fields: ["author", "source"] as const,
-      from: { author: { name: null }, url: null },
+      from: { author: { name: null }, url: null, siteIcon: "/site-icons/soup.webp" },
     },
   ])("gives nothing for $why", ({ fields, from }) => {
     expect(creditValues(fields, from)).toEqual({ author: null, source: null });
