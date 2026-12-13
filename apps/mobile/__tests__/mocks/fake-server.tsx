@@ -13,9 +13,6 @@ const { TRPCProviderWrapper } = createTRPCProviderBundle({
   enableLoggerLink: false,
 });
 
-/** The key tRPC gives a read without input. */
-export const keyOf = (path: string) => [path.split("."), { type: "query" }];
-
 /** The app's real providers over a server that answers each procedure by its path; one that
  * throws, or is missing, fails. */
 export function fakeServer(answers: Record<string, (input: unknown) => unknown>) {

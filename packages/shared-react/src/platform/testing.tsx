@@ -12,6 +12,8 @@ import type { PlatformAdapter } from "./platform";
 import { createTRPCClientLinks } from "../trpc/trpc-links";
 import { PlatformProvider } from "./platform";
 
+export { keyOf } from "../trpc/testing";
+
 /** A test's platform: spies for toasts, navigation, errors and sign-out's steps, a storage that holds nothing. */
 export function fakePlatformAdapter(
   deviceKind: DeviceKind = "phone",

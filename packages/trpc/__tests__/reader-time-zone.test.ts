@@ -1,5 +1,7 @@
 // @vitest-environment node
 /** The reader's time zone as a request's context reads it, from a browser's or the app's Cookie. */
+import { IncomingMessage } from "node:http";
+import { Socket } from "node:net";
 import { describe, expect, it, vi } from "vitest";
 
 import { dateKey } from "@norish/shared/lib/helpers";
@@ -14,11 +16,10 @@ const SESSION = "better-auth.session_token=one";
 
 async function zonesOf(cookie?: string) {
   const http = await createHttpContextFromHeaders(new Headers(cookie ? { cookie } : {}), null);
-  const ws = await createWsContext({
-    req: { headers: { cookie }, socket: { remoteAddress: "127.0.0.1" } },
-    res: {},
-    info: {},
-  } as never);
+  const req = new IncomingMessage(new Socket());
+
+  req.headers.cookie = cookie;
+  const ws = await createWsContext({ req });
 
   return [http.readerTimeZone, ws.readerTimeZone];
 }

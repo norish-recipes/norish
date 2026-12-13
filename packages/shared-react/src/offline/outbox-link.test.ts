@@ -1,4 +1,5 @@
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
+import { TRPCClientError } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -611,15 +612,17 @@ describe("createOutboxLink: ordered writes", () => {
       replayHeaderValue: REPLAY_HEADER_VALUE,
       orderedWrites: new Set(["pantry.add", "pantry.edit"]),
       onConflict,
-    })({} as never);
+    })({});
     const send = (path: string, online: boolean, headers = {}) =>
       new Promise<unknown>((resolve) =>
         link({
-          op: { ...mutationOp({ path }), context: { headers } },
-          next: online
-            ? succeedWith({ result: { data: { stale: true } } })
-            : errorWith(new TypeError("Failed to fetch")),
-        } as never).subscribe({ next: () => resolve("sent"), error: resolve })
+          op: { ...mutationOp({ path }), id: 1, signal: null, context: { headers } },
+          next: () =>
+            observable((observer) => {
+              if (online) observer.next({ result: { data: { stale: true } } });
+              else observer.error(TRPCClientError.from(new TypeError("Failed to fetch")));
+            }),
+        }).subscribe({ next: () => resolve("sent"), error: resolve })
       );
     const paths = async () => (await store.loadAll()).map((entry) => entry.path);
 

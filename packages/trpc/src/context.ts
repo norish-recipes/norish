@@ -152,7 +152,9 @@ export async function createContext(opts: FetchCreateContextFnOptions): Promise<
  * verified again here. Only subscriptions travel over the socket, so there is
  * no operationId.
  */
-export async function createWsContext(opts: CreateWSSContextFnOptions): Promise<Context> {
+export async function createWsContext(
+  opts: Pick<CreateWSSContextFnOptions, "req">
+): Promise<Context> {
   const { req } = opts;
   const headers = new Headers();
 

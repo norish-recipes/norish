@@ -5,13 +5,14 @@ import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { usePantryMutations } from "@norish/shared-react/groceries";
+import { keyOf } from "@norish/shared-react/platform/testing";
 import {
   DEVICE_PREFERENCE_DEFAULTS,
   deviceBlocks,
 } from "@norish/shared/contracts/zod/device-preferences";
 import { addDays, dateKey } from "@norish/shared/lib/helpers";
 
-import { fakeServer, keyOf } from "../../../../__tests__/mocks/fake-server";
+import { fakeServer } from "../../../../__tests__/mocks/fake-server";
 
 type Request = { identifier: string; content: { title: string; body: string } };
 
