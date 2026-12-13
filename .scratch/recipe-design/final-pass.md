@@ -36,3 +36,9 @@ The same reviewer confirmed that one tap on a recipe photo or video waits 250 ms
 - **A tap on a stuck tab jumped back to the photo (iPhone):** two causes. On the Duo the switch sticks in the top strip, where iOS takes any tap as "scroll to the top"; the recipe page no longer answers that tap there, and still does on other iPhones: `a4579aa7e`. And since `7625b3a22` a switch from further down a tall tab to a short one lost the height kept for it, on every iPhone: `6dab9331c`.
 - **Blurred photo top on reopening:** fixed in `72864c366`. The page asked for iOS's `soft` edge effect, which hazes at rest, and React Native reuses scroll views with the last page's effect still on; `PhotoPageMarker` now names iOS's own effect on the page's scroll view. It is one view more, so an unused wrapper went: XCTest reads no tree deeper than 60 views.
 - **A loaded recipe from Search 116 pt too low:** fixed in `f25e40ff3`. The Search tab lacked `disableAutomaticContentInsets`, which Recipes had, so iOS insetted the page under the header. `recipe-reopen.yaml` fails without it. Both were so at `690c1dd7d`.
+
+One reviewer read the device pass fixes. The kept height, the Search inset and the removed wrapper were clean. Three findings:
+
+- **The recipe's scroll view now drives the tab bar's minimising:** rejected. The bar minimised on a scrolled recipe before the fix too, as the earlier screenshots show.
+- **The photo carousel also claims the status bar tap:** rejected. The tap scrolls a recipe with a photo to the top on the simulator.
+- **The edge effect test read only the top edge:** fixed; it reads all three.
