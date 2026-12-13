@@ -33,13 +33,28 @@ export async function waitFor<T>(found: () => Promise<T | undefined>, what: stri
   }
 }
 
+/** Waits until each waiter made its one deadlock check: in a cycle closed later, the next to wait loses. */
+export async function waitOutDeadlockChecks(): Promise<void> {
+  await waitFor(async () => {
+    const { rows } = await getTestDb().execute(
+      sql`SELECT 1 FROM pg_locks JOIN pg_stat_activity USING (pid)
+          WHERE pg_stat_activity.datname = current_database() AND NOT granted
+            AND (waitstart IS NULL OR clock_timestamp() - waitstart
+              < current_setting('deadlock_timeout')::interval + interval '200ms')`
+    );
+
+    return rows.length === 0 || undefined;
+  }, "the deadlock checks to pass");
+}
+
 /**
  * The test's own transaction takes a lock with `hold` while `ops` start in order, each
- * confirmed waiting behind the holder or an op before it; then it releases.
+ * confirmed waiting behind the holder or an op before it; then it releases, after `beforeRelease`.
  */
 export async function raceBehind(
   hold: (tx: TestTransaction) => Promise<unknown>,
-  ops: Array<() => Promise<unknown>>
+  ops: Array<() => Promise<unknown>>,
+  beforeRelease?: () => Promise<unknown>
 ): Promise<PromiseSettledResult<unknown>[]> {
   const started: Promise<unknown>[] = [];
   let settledRuns: PromiseSettledResult<unknown>[] = [];
@@ -71,6 +86,7 @@ export async function raceBehind(
 
         queue.push(waiter);
       }
+      await beforeRelease?.();
     });
   } finally {
     // Started ops finish before the next test, whether or not the race held.

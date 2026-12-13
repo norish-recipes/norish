@@ -3,7 +3,7 @@
  * Catalogue moves racing Pantry adds and a household join, against a real database: a move holds
  * the ingredient tree, an add shares it, so neither ever loses a deadlock (`lockTree`).
  */
-import { setTimeout as sleep } from "node:timers/promises";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { CatalogueActor } from "@norish/shared-server/ingredients/catalogue";
@@ -17,14 +17,12 @@ import {
   setTestIngredients,
   testHouseholdOf,
 } from "@norish/db/__tests__/helpers/db-test-helpers";
+import { raceBehind, waitOutDeadlockChecks } from "@norish/db/__tests__/helpers/lock-race";
 import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
-import { isStaleIngredientReference } from "@norish/db/repositories/constraint-violation";
 import { joinHousehold } from "@norish/db/repositories/households";
 import { listAIChanges } from "@norish/db/repositories/ingredient-ai-changes";
-import {
-  addPantryIngredients,
-  listPantryIngredientsByHousehold,
-} from "@norish/db/repositories/pantry";
+import { addPantryIngredients } from "@norish/db/repositories/pantry";
+import { ingredients } from "@norish/db/schema";
 import {
   mergeByAI,
   parentByAI,
@@ -35,9 +33,6 @@ import { moveAlias } from "@norish/shared-server/ingredients/catalogue";
 import { cleanUpCatalogueOnFirstStart } from "@norish/shared-server/ingredients/seed/first-start-cleanup";
 
 type Food = Awaited<ReturnType<typeof mintTestFood>>;
-
-const ROUNDS = 20;
-const ADDS = 8;
 
 describe("Pantry races", () => {
   const testBase = new RepositoryTestBase("test_pantry_races");
@@ -52,10 +47,6 @@ describe("Pantry races", () => {
     const [user] = await testBase.beforeEachTest();
 
     actor = { userId: user.id, householdId: testHouseholdOf(user.id), isServerAdmin: false };
-    // A warmed pool, so the first round's transactions already overlap.
-    await Promise.all(
-      Array.from({ length: ADDS + 1 }, () => listPantryIngredientsByHousehold(actor.householdId))
-    );
   });
 
   afterAll(async () => {
@@ -90,16 +81,26 @@ describe("Pantry races", () => {
     await nameInATestRecipe(actor.userId, food.aliasId, "line");
   }
 
-  /** The move and adds started a millisecond apart, so some land on each of the move's steps. */
-  async function raceAdds<T>(round: number, move: () => Promise<T>, ...foods: Food[]): Promise<T> {
-    const [moved] = await Promise.all([
-      move(),
-      ...Array.from({ length: ADDS }, (_, index) =>
-        sleep(index + (round % 4)).then(() => add(...foods))
-      ),
-    ]);
+  /**
+   * Stops `move` inside its transaction at `food`, which the test shares as an added entry does,
+   * until `write` waits too; answers the move's result, throwing what either threw.
+   */
+  async function raceMove(
+    food: Food,
+    move: () => Promise<unknown>,
+    write: () => Promise<unknown>,
+    beforeRelease?: () => Promise<unknown>
+  ): Promise<unknown> {
+    const settled = await raceBehind(
+      (tx) =>
+        tx.select().from(ingredients).where(eq(ingredients.id, food.ingredientId)).for("key share"),
+      [move, write],
+      beforeRelease
+    );
 
-    return moved;
+    for (const run of settled) if (run.status === "rejected") throw run.reason;
+
+    return (settled[0] as PromiseFulfilledResult<unknown>).value;
   }
 
   async function changeOf(food: Food): Promise<string> {
@@ -109,63 +110,65 @@ describe("Pantry races", () => {
   }
 
   it("never deadlocks when undoing AI's parent races an add of the food and its former parent", async () => {
-    for (let round = 0; round < ROUNDS; round++) {
-      const [former, food] = await twoFoods(`parent ${round}`);
-      const answer = await mintTestFood(actor.householdId, `answer ${round}`);
+    const [former, food] = await twoFoods("parent");
+    const answer = await mintTestFood(actor.householdId, "answer");
 
-      await openToAI(food, former.ingredientId);
-      await parentByAI(food.ingredientId, answer.ingredientId, true);
-      const changeId = await changeOf(food);
+    await openToAI(food, former.ingredientId);
+    await parentByAI(food.ingredientId, answer.ingredientId, true);
+    const changeId = await changeOf(food);
 
-      await raceAdds(round, () => undoAIChange(actor, changeId), former, food);
-      expect((await readTestIngredient(food.ingredientId))?.parentId).toBe(former.ingredientId);
-    }
+    await raceMove(
+      former,
+      () => undoAIChange(actor, changeId),
+      () => add(former, food)
+    );
+    expect((await readTestIngredient(food.ingredientId))?.parentId).toBe(former.ingredientId);
   });
 
   it("never deadlocks when undoing AI's merge races an add of the food and the parent", async () => {
-    for (let round = 0; round < ROUNDS; round++) {
-      const [parent, target] = await twoFoods(`merge ${round}`);
-      const source = await mintTestFood(actor.householdId, `source ${round}`);
+    const [parent, target] = await twoFoods("merge");
+    const source = await mintTestFood(actor.householdId, "source");
 
-      await openToAI(source, parent.ingredientId);
-      await mergeByAI(source.ingredientId, target.ingredientId, true);
-      const changeId = await changeOf(target);
+    await openToAI(source, parent.ingredientId);
+    await mergeByAI(source.ingredientId, target.ingredientId, true);
+    const changeId = await changeOf(target);
 
-      await raceAdds(round, () => undoAIChange(actor, changeId), parent, target);
-    }
+    await raceMove(
+      parent,
+      () => undoAIChange(actor, changeId),
+      () => add(parent, target)
+    );
   });
 
   it("never deadlocks when moving a spelling to the food named for it races an add of both", async () => {
-    for (let round = 0; round < ROUNDS; round++) {
-      const [named, source] = await twoFoods(`spelling ${round}`);
+    const [named, source] = await twoFoods("spelling");
 
-      await setTestIngredients(named.ingredientId, { name: `named ${round}` });
-      const spellingId = await addTestSpelling(source.ingredientId, `named ${round}`, {
-        householdId: actor.householdId,
-      });
+    await setTestIngredients(named.ingredientId, { name: "named" });
+    const spellingId = await addTestSpelling(source.ingredientId, "named", {
+      householdId: actor.householdId,
+    });
 
-      // A person asks for a new food, so one of that name refuses the move once it is locked.
-      const refusal = await raceAdds(
-        round,
-        () => moveAlias(actor, spellingId, null).catch((error: unknown) => error),
-        named,
-        source
-      );
+    // A person asks for a new food, so one of that name refuses the move once it is locked.
+    const refusal = await raceMove(
+      named,
+      () => moveAlias(actor, spellingId, null).catch((error: unknown) => error),
+      () => add(named, source)
+    );
 
-      expect(refusal).toMatchObject({ refusal: "name-taken" });
-    }
+    expect(refusal).toMatchObject({ refusal: "name-taken" });
   });
 
   it("never deadlocks when a split of a food in the Pantry races a join", async () => {
-    for (let round = 0; round < ROUNDS; round++) {
-      const joined = await mintTestFood(actor.householdId, `salt and pepper ${round}`);
-      const salt = await mintTestFood(actor.householdId, `salt ${round}`);
-      const pepper = await mintTestFood(actor.householdId, `pepper ${round}`);
-      const joiner = (await createTestUser())!;
+    const joined = await mintTestFood(actor.householdId, "salt and pepper");
+    const salt = await mintTestFood(actor.householdId, "salt");
+    const pepper = await mintTestFood(actor.householdId, "pepper");
+    const joiner = (await createTestUser())!;
 
-      await openToAI(joined);
-      await add(joined);
-      const [split] = await Promise.all([
+    await openToAI(joined);
+    await add(joined);
+    const split = await raceMove(
+      salt,
+      () =>
         splitByAI(
           joined.ingredientId,
           [
@@ -174,40 +177,25 @@ describe("Pantry races", () => {
           ],
           "together"
         ),
-        sleep(round % 14).then(() => joinHousehold(joiner.id, { householdId: actor.householdId })),
-      ]);
+      () => joinHousehold(joiner.id, { householdId: actor.householdId }),
+      // A join that loses a deadlock tries again, hiding it; the split does not.
+      waitOutDeadlockChecks
+    );
 
-      expect(split).toBe("applied");
-    }
+    expect(split).toBe("applied");
   });
 
-  it("never deadlocks when the first-start cleanup's merges race adds of their targets", async () => {
-    for (let round = 0; round < 3; round++) {
-      const foods: Food[] = [];
+  it("never deadlocks when the first-start cleanup's merges race an add of their targets", async () => {
+    const first = await mintTestFood(actor.householdId, "food a");
+    const second = await mintTestFood(actor.householdId, "food b");
 
-      // Each "food ((ontdooid))" has only its dirty spelling, so it merges into the clean-named food.
-      for (let index = 0; index < 20; index++) {
-        const name = `food${"abc"[round]}${String.fromCharCode(97 + index)}`;
+    // Each has only its dirty spelling, so the cleanup merges it into the clean-named food, in turn.
+    await mintTestFood(actor.householdId, "food a ((ontdooid))");
+    await mintTestFood(actor.householdId, "food b ((ontdooid))");
+    await clearTestSeedState();
 
-        foods.push(await mintTestFood(actor.householdId, name));
-        await mintTestFood(actor.householdId, `${name} ((ontdooid))`);
-      }
-      await clearTestSeedState();
-      let cleaning = true;
-      const cleanup = cleanUpCatalogueOnFirstStart().finally(() => (cleaning = false));
-      const adding = Array.from({ length: ADDS }, async (_, adder) => {
-        for (let turn = adder; cleaning; turn++) {
-          const pair = [foods[turn % 20]!, foods[(turn * 7 + 3) % 20]!];
+    const outcome = await raceMove(second, cleanUpCatalogueOnFirstStart, () => add(second, first));
 
-          // The cleanup's last step deletes foods nothing names; an add after that finds none.
-          await add(...pair).catch((error: unknown) => {
-            if (!isStaleIngredientReference(error)) throw error;
-          });
-        }
-      });
-      const [outcome] = await Promise.all([cleanup, ...adding]);
-
-      expect(outcome?.removed).toBe(20);
-    }
+    expect(outcome).toMatchObject({ removed: 2 });
   });
 });
