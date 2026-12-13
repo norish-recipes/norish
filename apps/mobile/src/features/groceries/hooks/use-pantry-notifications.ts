@@ -1,24 +1,37 @@
-import { useEffect, useEffectEvent } from "react";
-import { AppState } from "react-native";
-import { useNotificationAnswers, usePantryPermission } from "@/lib/notification-permission";
+import { useEffect, useEffectEvent, useState } from "react";
+import { useForeground } from "@/hooks/use-foreground";
+import { useNotificationAnswers } from "@/lib/notification-permission";
 import {
   clearPantryNotificationsExcept,
   syncPantryNotifications,
 } from "@/lib/pantry-notifications";
-import { PANTRY_REMINDERS, supportsPantryReminders } from "@/lib/preferences/pantry-reminders";
+import { supportsPantryReminders } from "@/lib/preferences/pantry-reminders";
 import { useIntl } from "react-intl";
 
 import { usePantryDateSaved, usePantryQuery } from "@norish/shared-react/groceries";
 import { useDevicePreference, useHousehold, useToday } from "@norish/shared-react/reader";
 import { hasDatedStock } from "@norish/shared/lib/pantry-notifications";
 
+import { usePantryPermission } from "./use-pantry-permission";
+
+/** The Pantry, unread until it is the current household's: a change of household leaves the former
+ * one's list in the cache until the Offline Cache empties it. */
+function useOwnPantry(household: string | undefined) {
+  const { items, isRead, isFetching } = usePantryQuery();
+  const [listOf, setListOf] = useState<string>();
+
+  if (household && listOf !== household && (!isRead || !listOf)) setListOf(household);
+
+  return { items, isFetching, isRead: isRead && listOf === household };
+}
+
 /** Mounted only in the signed-in shell, alongside the Pantry subscription. */
 export function usePantryNotifications() {
   const { household } = useHousehold();
   const id = household?.id;
-  const { items, isRead, isFetching } = usePantryQuery();
-  const [hidden, , preferencesRead] = useDevicePreference("hiddenItems");
-  const enabled = supportsPantryReminders && preferencesRead && !hidden.includes(PANTRY_REMINDERS);
+  const { items, isRead, isFetching } = useOwnPantry(id);
+  const [reminded, , preferencesRead] = useDevicePreference("pantryExpiryReminders");
+  const enabled = supportsPantryReminders && preferencesRead && reminded;
   const intl = useIntl();
   const today = useToday();
   const answered = useNotificationAnswers();
@@ -28,23 +41,21 @@ export function usePantryNotifications() {
 
   usePantryDateSaved(onSave);
 
-  const sync = useEffectEvent(() => {
+  const sync = () => {
     if (!supportsPantryReminders || !preferencesRead || !id) return;
     if (!enabled) void syncPantryNotifications(null);
     else if (isRead) void syncPantryNotifications({ household: id, entries: items, intl });
-  });
+  };
+  const syncOnChange = useEffectEvent(sync);
 
   useEffect(() => {
     if (supportsPantryReminders && id) void clearPantryNotificationsExcept(id);
   }, [id]);
 
-  useEffect(() => sync(), [enabled, preferencesRead, id, items, isRead, intl, answered, today]);
+  useEffect(
+    () => syncOnChange(),
+    [enabled, preferencesRead, id, items, isRead, intl, answered, today]
+  );
 
-  useEffect(() => {
-    const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") sync();
-    });
-
-    return () => subscription.remove();
-  }, []);
+  useForeground(sync);
 }

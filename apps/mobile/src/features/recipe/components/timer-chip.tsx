@@ -5,6 +5,7 @@ import { ActionSheetIOS, Pressable, Text, useWindowDimensions, View } from "reac
 import { Ionicons } from "@/components/icon";
 import { TimerRing } from "@/components/timer-ring";
 import { mediumImpact } from "@/lib/haptics";
+import { askNotificationPermission } from "@/lib/notification-permission";
 import { PILL_TEXT_SCALE } from "@/lib/text-scale";
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
@@ -14,7 +15,6 @@ import { useLoadedPageRecipe } from "@norish/shared-react/recipes";
 import { recipeTimerId, useTimerStore } from "@norish/shared-react/recipes/timers";
 import { formatTimerMs } from "@norish/shared/lib/helpers";
 
-import { askTimerNotifications } from "../hooks/use-recipe-timers";
 import { toggleTimer } from "../utils/toggle-timer";
 import { TabShownContext } from "./tab-shown";
 import { useTint } from "./tint";
@@ -62,7 +62,7 @@ function useChipTimer({ match, index, stepIndex }: ChipProps) {
       });
     }
     toggleTimer(id, timer?.status === "running");
-    if (!timer) void askTimerNotifications();
+    if (!timer) void askNotificationPermission();
   };
 
   const longPress = () => {

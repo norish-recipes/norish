@@ -38,6 +38,7 @@ import {
   AppearancePreferenceProvider,
   useAppearancePreference,
 } from "@/lib/preferences/appearance-preference-context";
+import { useNotificationTaps } from "@/lib/notification-taps";
 import { useOpenHeldLink } from "@/lib/redirect-link";
 import { TrpcProvider } from "@/lib/trpc/trpc-provider";
 import { useSideBarScreens, WindowInsetsProvider } from "@/lib/window-layout";
@@ -259,8 +260,9 @@ function AuthenticatedEffects() {
   useRecipeOutcomesSubscription();
   // What the Share Extension saved while the server was unreachable.
   useShareInbox();
-  // Recipe Timers outlive the screen that started them: they tick, notify and open from here.
+  // Recipe Timers outlive the screen that started them: they tick and notify from here.
   useRecipeTimers();
+  useNotificationTaps();
   useRecipeListSubscription();
   useRatingsSubscription();
   useCookbooksSubscription();

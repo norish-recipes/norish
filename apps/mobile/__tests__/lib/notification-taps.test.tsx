@@ -1,20 +1,27 @@
 // @vitest-environment jsdom
 import { useGroceriesSection } from "@/lib/groceries-section";
-import { renderHook } from "@testing-library/react";
+import { useMarkSheetOpen } from "@/lib/tab-bar-visibility";
+import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
 const navigate = vi.fn();
+const dismissAll = vi.fn();
 let launch: unknown = null;
 let listener: ((response: unknown) => void) | null = null;
 const scheduled = vi.hoisted(() => new Set<string>());
 const presented = vi.hoisted(() => new Set<string>());
 
-vi.mock("react-native", () => ({ AppState: { addEventListener: () => ({ remove: () => {} }) } }));
-vi.mock("expo-router", () => ({ useRouter: () => ({ push, navigate }) }));
-vi.mock("expo-haptics", () => ({}));
-vi.mock("react-intl", () => ({ useIntl: () => ({ formatMessage: () => "" }) }));
-vi.mock("@norish/shared-react/config", () => ({ useTimersEnabledQuery: () => ({}) }));
+// One router, as the app's: a new one each render would subscribe again.
+const router = { push, navigate };
+
+vi.mock("expo-router", () => ({
+  router: { dismissAll: () => dismissAll() },
+  useRouter: () => router,
+  useIsFocused: () => true,
+  useNavigation: () => ({ addListener: () => () => {} }),
+}));
+vi.mock("@/lib/network/server-address", () => ({ subscribeServerAddressChange: () => () => {} }));
 const activity = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("@/lib/timer-activity", () => ({ syncTimerActivity: activity }));
 vi.mock("expo-linking", () => ({
@@ -23,7 +30,6 @@ vi.mock("expo-linking", () => ({
 }));
 vi.mock("expo-notifications", () => ({
   DEFAULT_ACTION_IDENTIFIER: "default",
-  setNotificationHandler: vi.fn(),
   getLastNotificationResponse: () => launch,
   clearLastNotificationResponse: () => (launch = null),
   getAllScheduledNotificationsAsync: async () =>
@@ -43,7 +49,7 @@ vi.mock("@/lib/trpc/trpc-provider", () => ({ closeMobileTrpcConnections: vi.fn()
 vi.mock("@/lib/auth/auth-client", () => ({ resetAuthClientStorage: vi.fn() }));
 
 // Loaded before any test: transforming this graph under a busy run can outlast a test's timeout.
-const { useTimerNotificationTaps } = await import("../hooks/use-recipe-timers");
+const { useNotificationTaps } = await import("@/lib/notification-taps");
 const { useTimerStore } = await import("@norish/shared-react/recipes/timers");
 const { endSession } = await import("@/lib/auth/end-session");
 
@@ -57,38 +63,55 @@ const cook = (id: string, step: string) => ({
   params: { id, step },
 });
 
-describe("useTimerNotificationTaps", () => {
+describe("useNotificationTaps", () => {
   beforeEach(() => {
     push.mockClear();
     navigate.mockClear();
+    dismissAll.mockClear();
     launch = null;
     listener = null;
   });
 
   it("opens cook mode on the timer's step from a cold start, once though the launch tap is replayed", async () => {
     launch = response("timer:r-s2-0@1", { recipeId: "r", step: 2 });
-    renderHook(() => useTimerNotificationTaps());
+    renderHook(() => useNotificationTaps());
     listener?.(launch);
 
     expect(push).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledWith(cook("r", "2"), { withAnchor: true });
   });
 
-  it("opens the Pantry once on launch and again on a different tap", () => {
+  it("opens the Pantry once on launch and again on a different tap", async () => {
     launch = response("pantry-expiry:h@1", {});
-    renderHook(() => useTimerNotificationTaps());
+    renderHook(() => useNotificationTaps());
     listener?.(launch);
 
-    expect(navigate).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
     expect(navigate).toHaveBeenCalledWith("/groceries");
     expect(renderHook(() => useGroceriesSection()).result.current).toBe("pantry");
     listener?.(response("pantry-expiry:h@2", {}));
-    expect(navigate).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(2));
     expect(push).not.toHaveBeenCalled();
+    expect(dismissAll).not.toHaveBeenCalled();
+  });
+
+  it("dismisses an open sheet before the Pantry opens, and leaves one to a timer's push", async () => {
+    const sheet = renderHook(() => useMarkSheetOpen());
+
+    renderHook(() => useNotificationTaps());
+    listener?.(response("timer:r-s0-0@9", { recipeId: "r", step: 0 }));
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(dismissAll).not.toHaveBeenCalled();
+
+    listener?.(response("pantry-expiry:h@3", {}));
+    expect(dismissAll).toHaveBeenCalledTimes(1);
+    expect(navigate).not.toHaveBeenCalled();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/groceries"));
+    sheet.unmount();
   });
 
   it("opens on a tap while running and ignores other notifications and actions", async () => {
-    renderHook(() => useTimerNotificationTaps());
+    renderHook(() => useNotificationTaps());
     listener?.(response("other", { kind: "something-else" }));
     listener?.(response("timer:r-s0-0@2", { recipeId: "r", step: 0 }, "dismiss"));
     listener?.(response("timer:r-s0-0@3", { recipeId: "r", step: 0 }));
@@ -106,7 +129,7 @@ describe("useTimerNotificationTaps", () => {
     launch = response("timer:r-s1-0@4", { recipeId: "r", step: 1 });
 
     await endSession({ signOut: async () => {} }, "everywhere", "Sign in");
-    renderHook(() => useTimerNotificationTaps());
+    renderHook(() => useNotificationTaps());
 
     expect(push).not.toHaveBeenCalled();
     expect(useTimerStore.getState().timers).toEqual([]);

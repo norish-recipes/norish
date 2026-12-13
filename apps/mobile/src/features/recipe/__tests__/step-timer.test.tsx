@@ -87,7 +87,7 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => ({
 vi.mock("../components/step-ingredients-line", () => ({ StepIngredientsLine: () => null }));
 vi.mock("../components/tint", () => ({ useTint: () => null }));
 vi.mock("../hooks/use-page-routes", () => ({ usePageRoutes: () => ({}) }));
-vi.mock("../hooks/use-recipe-timers", () => ({ askTimerNotifications: async () => {} }));
+vi.mock("@/lib/notification-permission", () => ({ askNotificationPermission: async () => {} }));
 
 const { StepsSection } = await import("../components/steps-section");
 const { useTimerStore } = await import("@norish/shared-react/recipes/timers");

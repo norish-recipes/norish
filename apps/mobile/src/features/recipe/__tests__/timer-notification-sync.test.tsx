@@ -25,7 +25,6 @@ vi.mock("react-native", () => ({
     },
   },
 }));
-vi.mock("expo-router", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("expo-haptics", () => ({}));
 vi.mock("react-intl", () => ({ useIntl: () => ({ formatMessage: () => "Timer complete!" }) }));
 vi.mock("@norish/shared-react/config", () => ({
@@ -40,8 +39,6 @@ vi.mock("expo-linking", () => ({
 vi.mock("expo-notifications", () => ({
   SchedulableTriggerInputTypes: { DATE: "date" },
   setNotificationHandler: vi.fn(),
-  getLastNotificationResponse: () => null,
-  addNotificationResponseReceivedListener: () => ({ remove: () => {} }),
   clearLastNotificationResponse: () => {},
   getAllScheduledNotificationsAsync: async () =>
     [...native.pending].map((identifier) => ({ identifier })),

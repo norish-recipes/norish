@@ -58,7 +58,7 @@ vi.mock("react-intl", () => ({
 vi.mock("@norish/shared-react/recipes", () => ({
   useLoadedPageRecipe: () => ({ id: "r", name: "Stew" }),
 }));
-vi.mock("../hooks/use-recipe-timers", () => ({ askTimerNotifications: async () => {} }));
+vi.mock("@/lib/notification-permission", () => ({ askNotificationPermission: async () => {} }));
 vi.mock("@/components/timer-ring", () => ({ TimerRing: () => null }));
 vi.mock("../components/tint", () => ({ useTint: () => null }));
 
