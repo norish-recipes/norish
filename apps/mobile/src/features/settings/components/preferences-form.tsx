@@ -3,7 +3,7 @@ import { Checkmark } from "@/components/checkmark";
 import { Switch } from "@/components/switch";
 import { useMobileLocaleSettings } from "@/lib/i18n/mobile-i18n-context";
 import { useText } from "@/lib/i18n/use-text";
-import { PANTRY_REMINDERS, supportsPantryReminders } from "@/lib/preferences/pantry-reminders";
+import { supportsPantryReminders } from "@/lib/preferences/pantry-reminders";
 
 import { useTimersEnabledQuery } from "@norish/shared-react/config";
 import {
@@ -42,6 +42,7 @@ export function PreferencesForm() {
   const [today, setToday] = useDevicePreference("todaySectionVisibility");
   const [pageColor, setPageColor] = useDevicePreference("recipePageColor");
   const [unitStyle, setUnitStyle] = useDevicePreference("unitStyle");
+  const [reminded, setReminded] = useDevicePreference("pantryExpiryReminders");
   const [hidden, setHidden] = useDevicePreference("hiddenItems");
   const text = useText();
   const reminders = text("groceries.pantry.expiryReminders");
@@ -91,15 +92,9 @@ export function PreferencesForm() {
             trailing={
               <Switch
                 accessibilityLabel={reminders}
-                isSelected={!hidden.includes(PANTRY_REMINDERS)}
+                isSelected={reminded}
                 testID="settings-preferences-expiry-switch"
-                onSelectedChange={settingsWrite((enabled: boolean) =>
-                  setHidden((stored) =>
-                    enabled
-                      ? stored.filter((name) => name !== PANTRY_REMINDERS)
-                      : [...stored, PANTRY_REMINDERS]
-                  )
-                )}
+                onSelectedChange={settingsWrite(setReminded)}
               />
             }
           />
