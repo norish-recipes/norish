@@ -39,14 +39,24 @@ export function pantryIngredientFor(
   const ids = line.ingredientId ? [line.ingredientId, ...(line.alternativeIds ?? [])] : [];
 
   return (
-    items.find((item) =>
-      // A Pantry Ingredient added offline has no Ingredient until it syncs,
-      // and meanwhile is matched on its name like any unresolved text.
-      ids.length > 0 && item.ingredientId
-        ? ids.some((id) => item.ingredientId === id || item.ancestorIds.includes(id))
-        : textNamesFood(line.ingredientName, item, rules)
+    items.find(
+      (item) =>
+        isEntryOfFood(item, { ids, text: line.ingredientName }, rules) ||
+        ids.some((id) => item.ancestorIds.includes(id))
     ) ?? null
   );
+}
+
+/** Whether a Pantry entry is of one of these Ingredients, never a kind of it. One added offline has
+ * no Ingredient until it syncs, and is matched on its name meanwhile, as a text without one is. */
+export function isEntryOfFood(
+  entry: Pick<PantryIngredientDto, "ingredientId" | "name" | "localeNames">,
+  food: { ids: readonly string[]; text: string | null | undefined },
+  rules: SpellingRules = BASE_SPELLING_RULES
+): boolean {
+  return food.ids.length > 0 && entry.ingredientId
+    ? food.ids.includes(entry.ingredientId)
+    : textNamesFood(food.text, entry, rules);
 }
 
 /** Whether `text` names `food` by spelling alone, the rule `pantryIngredientFor` uses for text:
