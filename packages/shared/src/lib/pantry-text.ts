@@ -6,14 +6,16 @@ import type { PantryStock } from "./pantry";
 import { roundPantryAmount } from "./pantry";
 
 /** What the Pantry's field says: a food, and what its text says of the entry. */
-export type PantryReading = PantryStock & { name: string };
+type PantryReading = PantryStock & { name: string };
 
 type DatePart = "year" | "month" | "day";
 
-const DATE_AT_END = /(?<=^|\s)(\d+)([-/.])(\d+)\2(\d+)$/;
+/** Three numbers joined by one separator, at the end of a text. */
+const THREE_NUMBERS = String.raw`(\d+)([-/.])(\d+)\2(\d+)$`;
+const DATE_AT_END = new RegExp(String.raw`(?<=^|\s)${THREE_NUMBERS}`);
 // A word ending in three numbers joined by one separator, a date or not, alone or after a letter.
 // Mixed separators ("10-1/2", "1-2.25") stay amounts.
-const DATE_LIKE = /(?<=^|\p{L})\d+([-/.])\d+\1\d+$/u;
+const DATE_LIKE = new RegExp(String.raw`(?<=^|\p{L})${THREE_NUMBERS}`, "u");
 const PAIR = /^(\d+)[-/.](\d+)$/;
 
 const orders = new Map<string, DatePart[]>();

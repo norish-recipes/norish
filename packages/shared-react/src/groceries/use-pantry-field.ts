@@ -6,6 +6,7 @@ import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import {
+  isPlainPantryAdd,
   PANTRY_AMOUNT_MAX,
   PANTRY_AMOUNT_MIN,
   pantryIngredientFor,
@@ -32,25 +33,27 @@ export function usePantryField(
   const [draft, setDraft] = useState("");
   const [changed, setChanged] = useState<Partial<PantryStock>>({});
   const { name: typed, ...read } = readPantryText(draft, locale, units);
-  const { amount, unit, expiryDate } = { ...read, ...changed };
+  const stock: PantryStock = { ...read, ...changed };
+  const { amount, unit, expiryDate } = stock;
   const holdable = amount === null || (amount >= PANTRY_AMOUNT_MIN && amount <= PANTRY_AMOUNT_MAX);
   // A typed name the entry can't hold; a picked food sends its id, not its name.
   const fits = (food: string | PickedFood) =>
     typeof food !== "string" || food.trim().length <= PANTRY_INGREDIENT_NAME_MAX_LENGTH;
   // A food still at home can be added again only as an entry of its own.
-  const plain = amount === null && expiryDate === null;
   const canAdd =
     foodKey(typed, rules) !== "" &&
     holdable &&
     fits(typed) &&
-    !(plain && pantryIngredientFor(today, items, { ingredientName: typed }, rules));
+    !(
+      isPlainPantryAdd(stock) && pantryIngredientFor(today, items, { ingredientName: typed }, rules)
+    );
 
-  const setStock = (stock: Partial<PantryStock>) => setChanged((held) => ({ ...held, ...stock }));
+  const setStock = (given: Partial<PantryStock>) => setChanged((held) => ({ ...held, ...given }));
 
-  const add = (food: string | PickedFood, stock: PantryStock) => {
+  const add = (food: string | PickedFood, given: PantryStock) => {
     const name = typeof food === "string" ? food : ingredientDisplayName(food, locale);
 
-    void addPantryIngredient(food, name, stock);
+    void addPantryIngredient(food, name, given);
     setDraft("");
     setChanged({});
   };
@@ -59,7 +62,7 @@ export function usePantryField(
   const keep = (food: string | PickedFood) => {
     const held = holdable && fits(food);
 
-    if (held) add(food, pantryStock({ amount, unit, expiryDate }));
+    if (held) add(food, stock);
 
     return held;
   };

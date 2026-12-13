@@ -17,6 +17,13 @@ describe("Pantry notifications", () => {
     ]);
   });
 
+  it("plans nothing for an entry cached by 0.28, which has no date field", () => {
+    const entries = JSON.parse('[{ "name": "milk", "localeNames": {} }]');
+
+    expect(hasDatedStock(entries, "2026-12-13")).toBe(false);
+    expect(planPantryNotifications(entries, morning - 1, "nl")).toEqual([]);
+  });
+
   it("still asks for dated stock after nine but never schedules a late one", () => {
     expect(hasDatedStock([milk], "2026-12-14")).toBe(true);
     expect(planPantryNotifications([milk], morning + 1, "en")).toEqual([]);

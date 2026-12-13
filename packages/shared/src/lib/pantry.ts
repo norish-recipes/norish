@@ -250,7 +250,7 @@ export interface PantryFoldEntry extends PantryEntryFields {
 }
 
 /** One entry being added to a food. */
-export interface PantryEntryInput extends PantryStock {
+interface PantryEntryInput extends PantryStock {
   id: string;
 }
 
@@ -272,13 +272,13 @@ export type PantryUseUpPlan =
   | { action: "delete"; entryId: string }
   | { action: "runOut"; entryId: string; fields: PantryEntryFields };
 
-export interface PantryFoldedUpdate {
+interface PantryFoldedUpdate {
   id: string;
   fields: PantryEntryFields;
   source: "target" | "incoming";
 }
 
-export interface PantryFoldPlan {
+interface PantryFoldPlan {
   /** Target or incoming entries whose fields changed by folding. */
   updated: PantryFoldedUpdate[];
   /** Incoming entries that stay entries of their own at the destination. */
@@ -329,6 +329,11 @@ export function isPantryEntryExpired(
   return !entry.runOut && entry.expiryDate !== null && entry.expiryDate < today;
 }
 
+/** Whether an add names the food and nothing more: no entry of its own where one is at home. */
+export function isPlainPantryAdd({ amount, expiryDate }: PantryStock): boolean {
+  return amount === null && expiryDate === null;
+}
+
 /** Fold one new entry into a food's existing entries (ADR-0036). */
 export function foldPantryAdd(
   existing: readonly PantryFoldEntry[],
@@ -356,10 +361,8 @@ export function foldPantryAdd(
     };
   }
 
-  const isPlain = fields.amount === null && fields.expiryDate === null;
-
   // A plain add of a food with an unexpired active entry changes nothing.
-  if (isPlain) {
+  if (isPlainPantryAdd(fields)) {
     const unexpired = existing.filter((entry) => isInPantry(entry, today));
 
     if (unexpired.length > 0) {

@@ -147,7 +147,7 @@ const pantryFoldColumns = {
 };
 
 /** One Pantry row as moves and folding read it. */
-export interface PantryMoveRow {
+interface PantryMoveRow {
   id: string;
   householdId: string;
   userId: string | null;
@@ -343,7 +343,7 @@ export async function addPantryIngredients(
 }
 
 /** Result of editing one Pantry entry; `removedId` is set when the edit folded into a sibling. */
-export interface PantryEdited {
+interface PantryEdited {
   item: PantryIngredientDto;
   removedId: string | null;
 }
@@ -392,7 +392,7 @@ export async function editPantryIngredient(
 }
 
 /** Outcome of using up (or throwing away) one Pantry entry. */
-export type PantryUsedUp =
+type PantryUsedUp =
   | { action: "stale" }
   | { action: "noop" }
   | { action: "deleted"; removedId: string }
@@ -438,7 +438,7 @@ export async function useUpPantryIngredient(
 
 /** A food's entries as a member saw them, left out where the client did not say; `tentative` where
  * an add of it was still unanswered. */
-export interface PantryFoodSeen {
+interface PantryFoodSeen {
   entries?: ReadonlyArray<{ id: string; version: number }>;
   tentative?: boolean;
 }
