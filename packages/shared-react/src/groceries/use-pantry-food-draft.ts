@@ -21,7 +21,7 @@ export function usePantryFoodDraft(food: PantryIngredientDto, locale: string) {
   const loaded = useLinesOnTheList(food);
   const groceriesKnown = loaded !== null;
   const lines = loaded ?? [];
-  const { removePantryIngredient } = usePantryMutations();
+  const { removePantryFood } = usePantryMutations();
   const deleteGrocery = useDeleteGrocery();
   const { put } = usePutOnTheList(locale);
   const [draft, setDraft] = useState<Draft>(() => cleanDraft(food.id));
@@ -37,7 +37,7 @@ export function usePantryFoodDraft(food: PantryIngredientDto, locale: string) {
   const save = () => {
     if (applied.current === draft) return;
     applied.current = draft;
-    if (draft.removeFromPantry) removePantryIngredient(food.id);
+    if (draft.removeFromPantry) removePantryFood(food.id);
     if (!groceriesKnown) return;
     if (!inGroceries) deleteGrocery(lines);
     if (inGroceries && !onList) put(food);

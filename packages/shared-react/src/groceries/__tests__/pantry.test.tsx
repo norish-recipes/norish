@@ -11,6 +11,7 @@ import type { PantryIngredientDto } from "@norish/shared/contracts";
 import {
   mergePantryAdded,
   mergePantryRemoved,
+  mergePantryUpdated,
   usePantryQuery,
 } from "@norish/shared-react/groceries";
 import { pantryIngredientFor } from "@norish/shared/lib/pantry";
@@ -60,7 +61,7 @@ function StatusProbe() {
   );
 }
 
-describe("mergePantryAdded / mergePantryRemoved", () => {
+describe("mergePantryAdded / mergePantryUpdated / mergePantryRemoved", () => {
   it("adds an item once, however often it is announced", () => {
     const once = mergePantryAdded([], OLIVE);
 
@@ -74,6 +75,23 @@ describe("mergePantryAdded / mergePantryRemoved", () => {
     const merged = mergePantryAdded([tentative], OLIVE);
 
     expect(merged).toEqual([OLIVE]);
+  });
+
+  it("takes an update once, and keeps it when an older one or the add comes after it", () => {
+    const newer = { ...OLIVE, amount: 3, version: 3 };
+    const older = { ...OLIVE, amount: 2, version: 2 };
+    const once = mergePantryUpdated([OLIVE, SALT], newer);
+
+    expect(once).toEqual([newer, SALT]);
+    expect(mergePantryUpdated(once, { ...newer })).toBe(once);
+    expect(mergePantryUpdated(once, older)).toBe(once);
+    expect(mergePantryAdded(once, OLIVE)).toBe(once);
+  });
+
+  it("leaves out an update of an entry not held", () => {
+    const held = [SALT];
+
+    expect(mergePantryUpdated(held, OLIVE)).toBe(held);
   });
 
   it("removes by id, and removing what is gone changes nothing", () => {

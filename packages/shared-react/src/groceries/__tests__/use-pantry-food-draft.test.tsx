@@ -33,7 +33,7 @@ vi.mock("../use-groceries-query", () => ({
       : null,
 }));
 vi.mock("../use-pantry-mutations", () => ({
-  usePantryMutations: () => ({ removePantryIngredient: mocks.removePantry }),
+  usePantryMutations: () => ({ removePantryFood: mocks.removePantry }),
 }));
 vi.mock("../use-groceries-mutations", () => ({
   useGroceriesMutations: () => ({
