@@ -22,16 +22,14 @@ export const PantryIngredientNameSchema = z
   .refine((name) => foldName(name) !== "", "Pantry ingredient name is required");
 
 /**
- * A Pantry Ingredient as the household reads it. The row holds only the
- * Ingredient it points at, through the alias the typed text resolved to;
- * `name` is the Ingredient's name, read with it, so a screen has what it
- * needs without a second round trip. The
- * alias stays on the server: "in the pantry" is a question about the
- * Ingredient.
+ * A Pantry entry as the household reads it: the Ingredient it points at, its
+ * optional amount, unit and Expiry Date, and whether it has run out. `name` is
+ * the Ingredient's name, read with it, so a screen needs no second round trip.
  */
 export const PantryIngredientSelectSchema = createSelectSchema(pantryIngredients)
   .omit({ createdAt: true, updatedAt: true, ingredientAliasId: true, householdId: true })
   .extend({
+    amount: z.coerce.number().nullable(),
     name: z.string(),
     /**
      * The Ingredient's ancestors, nearest first: a Pantry Ingredient covers a

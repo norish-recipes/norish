@@ -60,6 +60,10 @@ function selectPantry(tx: Db = db) {
       householdId: pantryIngredients.householdId,
       userId: pantryIngredients.userId,
       ingredientId: pantryIngredients.ingredientId,
+      amount: pantryIngredients.amount,
+      unit: pantryIngredients.unit,
+      expiryDate: pantryIngredients.expiryDate,
+      runOut: pantryIngredients.runOut,
       version: pantryIngredients.version,
       name: ingredients.name,
       ancestorIds: sql<string[]>`(
