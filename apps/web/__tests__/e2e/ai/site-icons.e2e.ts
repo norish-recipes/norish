@@ -5,6 +5,9 @@ import { serveSites } from "../harness/site-icons";
 import { callTrpc } from "../harness/trpc";
 import { expect, test } from "./fixture";
 
+// Without a step the desktop page has no tab switch for openTab.
+const steps = [{ order: 0, step: "Simmer.", systemUsed: "metric" }];
+
 async function sourceRow(page: Page, url: string, host: string) {
   await page.goto(url);
   await openTab(page, "Info");
@@ -28,7 +31,6 @@ test("the Source row shows the site's icon to the owner and a visitor, or the gl
   page,
 }) => {
   const sites = await serveSites();
-  const steps = [{ order: 0, step: "Simmer.", systemUsed: "metric" }];
   const visitor = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
 
   try {
@@ -66,6 +68,48 @@ test("the Source row shows the site's icon to the owner and a visitor, or the gl
     await expect(row.locator("img")).toHaveCount(0);
   } finally {
     await visitor.close();
+    await sites.close();
+  }
+});
+
+test("the globe stays when the site's icon fails before the page hydrates", async ({
+  aiStack: { baseURL, ownerCookies },
+  page,
+}) => {
+  const sites = await serveSites();
+
+  try {
+    const id = await createRecipe(baseURL, ownerCookies, "Leek soup", ["leek"], {
+      steps,
+      url: sites.withIcon,
+    });
+    const { siteIcon } = await waitForRecipe(
+      baseURL,
+      ownerCookies,
+      id,
+      (recipe) => !!recipe.siteIcon
+    );
+    let iconAnswered = () => {};
+    const iconFailed = new Promise<void>((resolve) => (iconAnswered = resolve));
+
+    await page.route("**/site-icons/*", async (route) => {
+      await route.fulfill({ status: 404 });
+      iconAnswered();
+    });
+    // Scripts wait for the 404, so the image has always failed before React hydrates.
+    await page.route("**/_next/static/**/*.js", async (route) => {
+      await iconFailed;
+      await route.continue();
+    });
+
+    const navigation = page.waitForResponse((response) => response.request().isNavigationRequest());
+    const row = await sourceRow(page, `/recipes/${id}`, "localhost");
+
+    // Only an image the server drew can fail before hydration.
+    expect(await (await navigation).text()).toContain(`src="${siteIcon}"`);
+    await expect(row.locator("img")).toHaveCount(0);
+    await expect(row.getByTestId("source-globe")).toBeVisible();
+  } finally {
     await sites.close();
   }
 });
