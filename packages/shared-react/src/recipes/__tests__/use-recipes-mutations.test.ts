@@ -231,6 +231,7 @@ describe("useRecipesMutations", () => {
       cuisines: [],
       originalSystem: null,
       dishColor: null,
+      siteIcon: null,
       servings: 1,
       prepMinutes: null,
       cookMinutes: null,
@@ -264,6 +265,18 @@ describe("useRecipesMutations", () => {
 
       return queryClient.getQueryData<FullRecipeDTO>(detailKey("recipe-1"));
     }
+
+    it("clears the previous site's icon while a changed address is being saved", async () => {
+      const updated = await update(
+        {
+          url: "https://food.test/a",
+          siteIcon: "/site-icons/0123456789abcdef0123456789abcdef.webp",
+        },
+        { url: "https://other.test/b" }
+      );
+
+      expect(updated?.siteIcon).toBeNull();
+    });
 
     it("shows a changed measurement system at once", async () => {
       expect(await update({}, { systemUsed: "metric" })).toMatchObject({ systemUsed: "metric" });

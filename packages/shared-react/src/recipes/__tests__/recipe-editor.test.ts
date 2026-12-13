@@ -71,6 +71,7 @@ const stored: FullRecipeDTO = {
   originRegion: null,
   provenanceNote: null,
   dishColor: null,
+  siteIcon: null,
   cuisines: [],
   createdAt: at,
   updatedAt: at,

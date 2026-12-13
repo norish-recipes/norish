@@ -55,6 +55,7 @@ const baseRecipe: FullRecipeDTO = {
   originRegion: "Lazio",
   provenanceNote: "A Roman classic.",
   dishColor: null,
+  siteIcon: null,
   cuisines: [{ id: "id-italian", name: "Italian", version: 1 }],
   createdAt: new Date("2026-05-01T10:00:00.000Z"),
   updatedAt: new Date("2026-05-01T10:00:00.000Z"),

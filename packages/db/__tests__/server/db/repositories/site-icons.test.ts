@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { getRecipeFull } from "@norish/db/repositories/recipes";
+import { getPublicRecipeView } from "@norish/db/repositories/share-links";
 import {
   claimSiteIcon,
   getSiteIconAddress,
@@ -36,6 +38,21 @@ describe("site icons", () => {
     const claims = await Promise.all([claimSiteIcon(host, due), claimSiteIcon(host, due)]);
 
     expect(claims.sort()).toEqual([false, true]);
+  });
+
+  it("gives full and shared readers the same local address only once the icon exists", async () => {
+    const user = await createTestUser();
+    const recipe = await createTestRecipe(user.id, { url: "https://www.bread.test/rye" });
+    const read = () =>
+      Promise.all([
+        getRecipeFull(recipe.id),
+        getPublicRecipeView(recipe.id, "/share/loaf", async () => new Map()),
+      ]);
+
+    await claimSiteIcon("bread.test");
+    for (const view of await read()) expect(view?.siteIcon).toBeNull();
+    await saveSiteIcon("bread.test", file);
+    for (const view of await read()) expect(view?.siteIcon).toBe(`/site-icons/${file}`);
   });
 
   it("queues one origin per site, ignores non-web sources and never refreshes a hit", async () => {

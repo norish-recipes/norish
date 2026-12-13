@@ -521,6 +521,13 @@
                       "minimum": -2147483648,
                       "maximum": 2147483647
                     },
+                    "siteIcon": {
+                      "default": null,
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "recipeIngredients": {
                       "type": "array",
                       "items": {
@@ -974,6 +981,7 @@
                     "createdAt",
                     "updatedAt",
                     "version",
+                    "siteIcon",
                     "recipeIngredients",
                     "steps",
                     "tags",
@@ -1713,6 +1721,13 @@
                               "minimum": -2147483648,
                               "maximum": 2147483647
                             },
+                            "siteIcon": {
+                              "default": null,
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
                             "recipeIngredients": {
                               "type": "array",
                               "items": {
@@ -2166,6 +2181,7 @@
                             "createdAt",
                             "updatedAt",
                             "version",
+                            "siteIcon",
                             "recipeIngredients",
                             "steps",
                             "tags",

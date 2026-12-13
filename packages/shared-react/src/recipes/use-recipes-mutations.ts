@@ -143,6 +143,7 @@ function createOptimisticFullRecipe(
     description: input.description ?? null,
     notes: input.notes ?? null,
     url: input.url ?? null,
+    siteIcon: null,
     servings: input.servings ?? 1,
     prepMinutes: input.prepMinutes ?? null,
     cookMinutes: input.cookMinutes ?? null,
@@ -433,6 +434,8 @@ export function useRecipesMutations(onError?: RecipesMutationErrorHandler): Reci
             return {
               ...previous,
               ...data,
+              siteIcon:
+                data.url !== undefined && data.url !== previous.url ? null : previous.siteIcon,
               recipeIngredients: data.recipeIngredients
                 ? optimisticIngredients(data.recipeIngredients, previous.systemUsed)
                 : previous.recipeIngredients,

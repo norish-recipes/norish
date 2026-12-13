@@ -21,6 +21,7 @@ export function sharedRecipeAsPage(view: PublicRecipeViewDTO, id: string): FullR
     name: view.name,
     description: view.description,
     url: view.url,
+    siteIcon: view.siteIcon,
     servings: view.servings,
     prepMinutes: view.prepMinutes,
     cookMinutes: view.cookMinutes,

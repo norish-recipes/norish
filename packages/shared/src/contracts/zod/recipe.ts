@@ -144,6 +144,7 @@ export const RecipeNutritionEstimateSchema = z.object({
 });
 
 export const FullRecipeSchema = RecipeSelectBaseSchema.extend({
+  siteIcon: z.string().nullable().default(null),
   recipeIngredients: z.array(RecipeIngredientsWithIdSchema),
   steps: z.array(StepOutputSchema).default([]),
   tags: z.array(TagSummarySchema).default([]),

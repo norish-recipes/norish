@@ -27,7 +27,8 @@ const view: PublicRecipeViewDTO = {
   name: "Tagine",
   description: null,
   notes: "Shown",
-  url: null,
+  url: "https://food.test/tagine",
+  siteIcon: "/site-icons/0123456789abcdef0123456789abcdef.webp",
   dishColor: null,
   servings: 2,
   prepMinutes: null,
@@ -97,7 +98,11 @@ describe("a recipe shown from a Share Link", () => {
       true
     );
 
-    expect(result.current.recipe).toMatchObject({ name: "Tagine", notes: "Shown" });
+    expect(result.current.recipe).toMatchObject({
+      name: "Tagine",
+      notes: "Shown",
+      siteIcon: view.siteIcon,
+    });
     expect(result.current.lines.map((line) => line.ingredientName)).toEqual(["Lamb"]);
     expect(result.current.page.link).toEqual(LINK);
     expect(queryClient.getQueryCache().find({ queryKey: [["recipes", "get"]] })).toBeUndefined();

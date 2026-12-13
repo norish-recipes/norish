@@ -114,6 +114,7 @@ import {
 } from "./saved-copies";
 import { getRecipePermissionPolicy } from "./server-config";
 import { deletePlannedItemShareLinks } from "./share-link-helpers";
+import { getSiteIconAddress } from "./site-icons";
 import {
   createManyRecipeStepsTx,
   loadIngredientLineIdsByOrderTx,
@@ -1461,10 +1462,13 @@ export async function getRecipeFull(id: string): Promise<FullRecipeDTO | null> {
   if (!full) return null;
 
   // The language model's share of the lines a worked-out total leaves out (ADR-0039).
-  const [nutritionEstimate] = await db
-    .select({ lines: recipeNutritionEstimates.lines })
-    .from(recipeNutritionEstimates)
-    .where(eq(recipeNutritionEstimates.recipeId, id));
+  const [[nutritionEstimate], siteIcon] = await Promise.all([
+    db
+      .select({ lines: recipeNutritionEstimates.lines })
+      .from(recipeNutritionEstimates)
+      .where(eq(recipeNutritionEstimates.recipeId, id)),
+    getSiteIconAddress(full.url),
+  ]);
 
   // fetch author if exists
   let author:
@@ -1487,6 +1491,7 @@ export async function getRecipeFull(id: string): Promise<FullRecipeDTO | null> {
     description: full.description ?? null,
     notes: full.notes ?? null,
     url: full.url ?? null,
+    siteIcon,
     dishColor: full.dishColor ?? null,
     servings: full.servings ?? 1,
     prepMinutes: full.prepMinutes ?? null,
