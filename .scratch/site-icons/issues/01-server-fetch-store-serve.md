@@ -20,3 +20,14 @@
 - The guarded requests share 10 seconds, with up to three redirects and 1 MiB per response. Scalable icons (`sizes="any"`) rank first, then the largest declared square that fits. The decoder allows 16,777,216 input pixels and three seconds. The output is a 64 × 64 WebP under `uploads/site-icons`, named with the first 32 hex digits of its SHA-256.
 - Both the full recipe and the public view return `siteIcon: string | null`. A hit is `/site-icons/<hash>.webp`, public and immutable for one year. The shared page adapter carries the field through. A read before the job finishes gets null. A later read picks up the icon.
 - All six gates exited 0 on `780df7506`. One isolated production boot backfilled a pre-existing recipe from a loopback fixture. Full and shared reads agreed, and a signed-out GET returned the WebP with HTTP 200 and immutable caching.
+
+### 2026-12-13
+
+- A. fixed in `b74cff232`. Unfinished or failed visits retry after one day, confirmed misses after 30 days. A stored icon never expires.
+- B. fixed in `e72cea1ff`. Read the first MiB of a large home page and keep the size limit for icon files.
+- C. fixed in `d74f0f1ff`. Try HTTPS first. Only an HTTP source can fall back to HTTP when HTTPS is unreachable.
+- D. fixed in `e9c57fad2`. Cover private and excessive redirects, link schemes and placement, invalid ICO ranges and oversized SVGs.
+- E. fixed in `4095f0f1e`. Narrow link attributes, test server addresses and image results before use.
+- F. fixed in `4ffafa52d`. Move the source listener into recipes and keep both write paths connected.
+- G. fixed in `4095f0f1e` and `b74cff232`. Name the image, timeout, batch and retry limits.
+- Sweep reads every recipe address each run: rejected, a few milliseconds in a background job; narrowing needs the host stored on the recipe or hand-written SQL.
