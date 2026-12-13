@@ -7,9 +7,22 @@ import type { RecipeTabKey } from "@norish/shared-react/recipes";
 import { keptTabHeight } from "@norish/shared-react/recipes";
 
 type Content = { getBoundingClientRect: () => { height: number } };
+type Limits = {
+  placed: Pick<SharedValue<{ at: RecipeTabKey | undefined }>, "get">;
+  kept: Pick<SharedValue<number>, "get">;
+  room: number;
+};
 
-/** The height the tabs are kept at by `keptTabHeight`. The UI thread works it out and a render draws
- * it, as it has to appear together with the tab that needs it. */
+/** How much of the height a render keeps a tab at still counts. Only the tab at rest is lowered, so
+ * the next one has all of its height in the very frame that first draws it. */
+export function keptLimit(key: RecipeTabKey, { placed, kept, room }: Limits) {
+  "worklet";
+
+  return key === placed.get().at ? kept.get() : Math.ceil(room);
+}
+
+/** The height the tabs are kept at by `keptTabHeight`. A switch's render draws it, together with the
+ * tab that needs it; from there the UI thread lowers it through `keptLimit`. */
 export function useKeptTabHeight({
   selected,
   neighbour,
@@ -22,7 +35,7 @@ export function useKeptTabHeight({
   selected: RecipeTabKey | undefined;
   neighbour: RecipeTabKey | null;
   /** `at` is the tab switched to, which a render shows a little later. */
-  placed: Pick<SharedValue<{ at: RecipeTabKey | undefined }>, "get">;
+  placed: Limits["placed"];
   /** The height that fills the window under a stuck switch. */
   room: number;
   scrolled: SharedValue<number>;
@@ -62,12 +75,13 @@ export function useKeptTabHeight({
     (height) => {
       if (height === kept.get()) return;
       kept.set(height);
-      scheduleOnRN(setKeptHeight, height);
+      if (height === 0) scheduleOnRN(setKeptHeight, 0);
     }
   );
 
   return {
     keptHeight,
+    limits: { placed, kept, room },
     /** Draws what `keepForSwitch` gave, from the render that shows its tab. */
     setKeptHeight,
     /** Works out what a switch needs, for a tab of any height: the old one is still drawn. */

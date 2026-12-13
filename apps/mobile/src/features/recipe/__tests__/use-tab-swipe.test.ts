@@ -49,6 +49,7 @@ vi.mock("@/lib/motion/settle-to", () => ({
   },
 }));
 
+const { keptLimit } = await import("../hooks/use-kept-tab-height");
 const { OUT_OF_REACH, panelOffset, useTabSwipe } = await import("../hooks/use-tab-swipe");
 
 const TRAVEL = 402;
@@ -61,9 +62,11 @@ function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {})
   let top = scrolled;
   /** How tall each tab's content is, drawn or not. */
   const contents: Partial<Record<RecipeTabKey, number>> = {};
+  let renders = 0;
   /** Where the panels lay as a tab was asked for, before the render that shows it. */
   let asTheTabChanged: Partial<Record<RecipeTabKey, { x: number; y: number }>> = {};
   const { result, rerender } = renderHook(() => {
+    renders += 1;
     const [picked, setPicked] = useState<RecipeTabKey>(first);
     const [{ keys, travel, room = 500, stuckAt = STUCK_AT }, fold] = useState(arrangement);
     const selected = keys.includes(picked) ? picked : keys[0]!;
@@ -133,7 +136,15 @@ function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {})
     neighbour: () => result.current.swipe.neighbour,
     place,
     asTheTabChanged: () => asTheTabChanged,
-    keptHeight: () => result.current.swipe.keptHeight,
+    /** The height the selected tab is drawn at, at least. */
+    keptHeight() {
+      const { selected, swipe } = result.current;
+
+      return Math.min(swipe.keptHeight, keptLimit(selected, swipe.limits));
+    },
+    /** The least height a switch's render gives, before the UI thread lowers it. */
+    drawnHeight: () => result.current.swipe.keptHeight,
+    renders: () => renders,
   };
 }
 
@@ -257,6 +268,33 @@ describe("useTabSwipe", () => {
     });
 
     expect(kept).toEqual([500, 400, 250, 250, 0]);
+  });
+
+  it("lowers it without a render, and has one draw none once nothing is kept", () => {
+    const tabs = mount("steps", { scrolled: STUCK_AT });
+
+    tabs.tap("info");
+    const before = tabs.renders();
+
+    // Each scroll is the one render this test makes itself.
+    for (const scrolled of [STUCK_AT - 50, STUCK_AT - 100, STUCK_AT - 150]) tabs.scroll(scrolled);
+    expect([tabs.renders() - before, tabs.drawnHeight(), tabs.keptHeight()]).toEqual([3, 500, 350]);
+
+    tabs.scroll(0);
+    expect(tabs.drawnHeight()).toBe(0);
+  });
+
+  it("draws all of a switch's height at once, however far the last one was lowered", () => {
+    const tabs = mount("steps", { scrolled: STUCK_AT });
+
+    tabs.tap("info");
+    tabs.scroll(STUCK_AT - 200);
+    tabs.tap("steps");
+
+    const { limits } = tabs.result.current.swipe;
+
+    expect(tabs.keptHeight()).toBe(300);
+    expect(keptLimit("info", limits)).toBeGreaterThanOrEqual(500);
   });
 
   it("lowers it to what a fold's window and page need", () => {

@@ -17,6 +17,7 @@ import { usePageSectionContent, usePickedTab, useRecipeTabs } from "@norish/shar
 
 import type { TabSwipe } from "../hooks/use-tab-swipe";
 import { useFullPageBack } from "../hooks/use-full-page-back";
+import { keptLimit } from "../hooks/use-kept-tab-height";
 import { panelOffset, useTabSwipe } from "../hooks/use-tab-swipe";
 import { RecipeSection } from "./recipe-sections";
 import { TabShownContext } from "./tab-shown";
@@ -55,13 +56,14 @@ function TabPanel({
   swipe: TabSwipe;
   children: ReactNode;
 }) {
-  const { places, keptHeight } = swipe;
+  const { places, keptHeight, limits } = swipe;
   const pan = usePanGesture(swipe.panWhen(!apart));
   const style = useAnimatedStyle(() => {
     const { x, y } = panelOffset(key, places);
 
     return { transform: [{ translateX: x }, { translateY: y }] };
   });
+  const limitStyle = useAnimatedStyle(() => ({ maxHeight: keptLimit(key, limits) }));
 
   return (
     <View
@@ -71,18 +73,19 @@ function TabPanel({
       testID={`recipe-panel-${key}`}
     >
       <GestureDetector gesture={pan}>
-        <Animated.View
-          className="grow"
-          style={[style, place === "flow" && !apart ? { minHeight: keptHeight } : undefined]}
-        >
+        <Animated.View className="grow flex-row" style={style}>
           <View
             ref={(view) => swipe.setContent(key, view)}
-            className={apart ? "grow gap-4" : "gap-4"}
+            className={apart ? "flex-1 gap-4" : "flex-1 gap-4 self-start"}
             collapsable={false}
             onLayout={({ nativeEvent: { layout } }) => swipe.setHeight(key, layout.height)}
           >
             {children}
           </View>
+          {/* Takes no width, and holds the tab at the height kept for it. */}
+          <Animated.View
+            style={[{ height: place === "flow" && !apart ? keptHeight : 0 }, limitStyle]}
+          />
         </Animated.View>
       </GestureDetector>
     </View>
