@@ -103,8 +103,9 @@ describe("Pantry notifications", () => {
     expect(expiryMessage(en, ["eggs"])).toBe("Expires tomorrow: eggs");
     expect(expiryMessage(nl, ["eieren"])).toBe("Nog tot morgen houdbaar: eieren");
     expect(expiryMessage(en, ["bread", "milk"])).toBe("Bread and milk expire tomorrow");
+    expect(expiryMessage(nl, ["ijs", "eieren"])).toBe("Nog tot morgen houdbaar: ijs en eieren");
     expect(expiryMessage(nl, ["brood", "melk", "kaas"])).toBe(
-      "Brood, melk en kaas zijn nog tot morgen houdbaar"
+      "Nog tot morgen houdbaar: brood, melk en kaas"
     );
   });
 });
