@@ -28,8 +28,6 @@ import {
   REALTIME_LAGGED,
 } from "@norish/shared/contracts/realtime/envelope";
 
-import { queuedWritesOf } from "../offline/queued-writes";
-
 /** The server ended the subscription because it could not continue in order. */
 export function isRealtimeLagged(err: unknown): boolean {
   return err instanceof TRPCClientError && err.message === REALTIME_LAGGED;
@@ -108,8 +106,7 @@ export function rereadInWindow(queryClient: QueryClient, queryKeys: QueryKey[]):
 }
 
 /**
- * Rereads the matching reads once no write is live or Queued, after any matching read in flight
- * settles.
+ * Rereads the matching reads once no write is pending, after any matching read in flight settles.
  */
 export function rereadOnceWritesSettle(
   queryClient: QueryClient,
@@ -131,14 +128,14 @@ export function rereadOnceWritesSettle(
 }
 
 /**
- * Invalidates the matching reads once no write is live or Queued. A write's `cancelQueries`
- * reverts a read to its fetch-start state and nothing refetches it, so a reverted one goes again.
+ * Invalidates the matching reads once no write is pending. A write's `cancelQueries` reverts a
+ * read to its fetch-start state and nothing refetches it, so a reverted one goes again.
  */
 function invalidateOnceWritesSettle(
   queryClient: QueryClient,
   predicate: (query: Query) => boolean
 ): void {
-  onceWritesSettle(queryClient, () => {
+  afterWrites(queryClient, () => {
     const due = queryClient.getQueryCache().findAll({ predicate });
     // A next-page fetch keeps the other pages as they were: replace it, never join it.
     const cancelRefetch = due.some((query) => query.state.fetchMeta?.fetchMore);
@@ -155,30 +152,14 @@ function invalidateOnceWritesSettle(
   });
 }
 
-/**
- * Runs `run` once no write is live or Queued, telling it whether it waited. A Queued write has
- * failed its mutation, so the Outbox is asked too; a Parked one has given up and holds nothing.
- */
-export function onceWritesSettle(queryClient: QueryClient, run: (waited: boolean) => void): void {
-  const queued = queuedWritesOf(queryClient);
-  let asked = 0;
-  const ask = async () => {
-    const turn = ++asked;
-
+/** Runs `run` once no write is pending. An Outbox write fails its mutation, so it never counts. */
+function afterWrites(queryClient: QueryClient, run: () => void): void {
+  if (queryClient.isMutating() === 0) return run();
+  const stop = queryClient.getMutationCache().subscribe(() => {
     if (queryClient.isMutating() > 0) return;
-    // An Outbox that can't be read holds nothing back: it takes no write either.
-    if (queued && (await queued.any().catch(() => false))) return;
-    // Only the last ask counts: a write may have started, or been Queued, since this one read.
-    if (turn !== asked || queryClient.isMutating() > 0) return;
-    stops.forEach((stop) => stop());
-    run(turn > 1);
-  };
-  const stops = [
-    queryClient.getMutationCache().subscribe(() => void ask()),
-    queued?.subscribe(() => void ask()) ?? (() => undefined),
-  ];
-
-  void ask();
+    stop();
+    run();
+  });
 }
 
 /**

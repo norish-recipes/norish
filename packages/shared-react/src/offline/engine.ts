@@ -20,7 +20,6 @@ import { createCacheManager } from "./cache-manager";
 import { createOutboxLink } from "./outbox-link";
 import { createOutboxStore } from "./outbox-store";
 import { probeBackendReachable } from "./probe";
-import { setQueuedWrites } from "./queued-writes";
 import { createRecovery } from "./recovery";
 import { replayOutboxEntry } from "./replay-client";
 import { discardAllEntries, requeueParkedEntries } from "./status-actions";
@@ -122,15 +121,6 @@ export function createOfflineEngine(options: OfflineEngineOptions): OfflineEngin
   const outbox = createOutboxStore(storage.outbox);
   // The latest Recovery, which tells the reader of a refused save.
   let recovery: Recovery | null = null;
-
-  setQueuedWrites(cache.queryClient, {
-    any: async () => {
-      const owner = cache.owner();
-
-      return !!owner && (await outbox.forOwner(owner, "pending")).length > 0;
-    },
-    subscribe: outbox.subscribe,
-  });
 
   return {
     queryClient: cache.queryClient,

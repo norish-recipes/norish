@@ -6,7 +6,6 @@ import { isQueuedOutboxSignal } from "@norish/shared/lib/trpc-errors";
 import type { LockManagerLike } from "./leader";
 import type { OutboxEntry } from "./outbox-types";
 import type { OfflineStorage } from "./storage";
-import { onceWritesSettle } from "../realtime/use-realtime-subscription";
 import { createOfflineEngine } from "./engine";
 import { householdQueryKey } from "./household";
 import { MUTATION_SEND_TIMEOUT_MS } from "./outbox-link";
@@ -107,22 +106,6 @@ describe("createOfflineEngine", () => {
 
     expect(isQueuedOutboxSignal(error)).toBe(true);
     expect((await engine.outbox.forOwner("u1")).map((entry) => entry.entityId)).toEqual(["g1"]);
-  });
-
-  it("holds a reread while a write of the owner's is Queued, not while one is Parked", async () => {
-    const engine = engineOver();
-    const run = vi.fn();
-
-    await engine.cache.reconcileIdentity({ sessionUserId: "u1", isOffline: false });
-    await mutateUnreachable(engine, { id: "g1" });
-    onceWritesSettle(engine.queryClient, run);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(run).not.toHaveBeenCalled();
-
-    const [entry] = await engine.outbox.forOwner("u1");
-
-    await engine.outbox.park(entry!.seq, "conflict");
-    await vi.waitFor(() => expect(run).toHaveBeenCalledExactlyOnceWith(true));
   });
 
   it("times out every write that shares a scope, and no other mutation", async () => {
