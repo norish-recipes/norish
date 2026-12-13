@@ -47,7 +47,7 @@ export type Context = {
   writeHousehold?: string | null;
   /** The client's IP through `TRUSTED_PROXIES`, what a Demo Instance counts by. */
   clientIp?: string | null;
-  /** The reader's IANA time zone from the `norish-tz` cookie (HTTP only). */
+  /** The reader's IANA time zone from the `norish-tz` cookie, which the mobile app sends too. */
   readerTimeZone?: string;
 };
 
@@ -169,5 +169,6 @@ export async function createWsContext(opts: CreateWSSContextFnOptions): Promise<
     household: null,
     connectionId: req.connectionId ?? null,
     clientIp: clientIpOf(headers),
+    readerTimeZone: timeZoneFromCookieHeader(req.headers.cookie ?? null),
   };
 }

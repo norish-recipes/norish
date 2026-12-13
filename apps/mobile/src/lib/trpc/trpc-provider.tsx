@@ -10,6 +10,7 @@ import type { AppRouter } from "@norish/trpc/client";
 import { expireSession } from "@norish/shared-react/reader";
 import { createTRPCProviderBundle } from "@norish/shared-react/trpc";
 import { createClientLogger } from "@norish/shared/lib/logger";
+import { TIME_ZONE_COOKIE } from "@norish/shared/lib/reader-today";
 
 const log = createClientLogger("mobile-trpc");
 
@@ -23,6 +24,15 @@ export async function closeMobileTrpcConnections(): Promise<void> {
   const clients = Array.from(mobileWebSocketClients);
 
   await Promise.all(clients.map(async (client) => client.close().catch(() => null)));
+}
+
+/** The session's cookie plus the device's time zone, read per request: the server reads the
+ * reader's date from it, as it does from a browser's cookie. */
+function trpcHeaders(): { Cookie: string } {
+  const { Cookie: session } = authHeaders();
+  const zone = `${TIME_ZONE_COOKIE}=${Intl.DateTimeFormat().resolvedOptions().timeZone}`;
+
+  return { Cookie: session ? `${session}; ${zone}` : zone };
 }
 
 type HeaderCapableWebSocket = typeof WebSocket & {
@@ -42,16 +52,8 @@ function createMobileWebSocket(): typeof WebSocket | undefined {
 
   return class MobileWebSocketWithHeaders extends NativeWebSocket {
     constructor(url: string | URL, protocols?: string | string[]) {
-      const headers = authHeaders();
-
-      if (Object.keys(headers).length === 0) {
-        super(url, protocols);
-
-        return;
-      }
-
       try {
-        super(url, protocols, { headers });
+        super(url, protocols, { headers: trpcHeaders() });
       } catch {
         super(url, protocols);
       }
@@ -63,7 +65,7 @@ const { TRPCProviderWrapper } = createTRPCProviderBundle({
   logger: log,
   getBaseUrl: getServerAddress,
   getWsUrl: () => getBackendWsUrl(getServerAddress()),
-  getHeaders: authHeaders,
+  getHeaders: trpcHeaders,
   // The session is the Cookie header; with credentials, iOS joins its own jar's cookies onto it.
   credentials: "omit",
   getWebSocketImpl: createMobileWebSocket,

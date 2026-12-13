@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * A session a Master Key rotation ended, as mobile's tRPC client hears it: a request answered 401
- * or the realtime socket closed with 4401 runs Session Expiry, which leaves for sign-in.
+ * Mobile's tRPC client: a 401 or a socket closed with 4401 (a Master Key rotation) runs Session
+ * Expiry, and every request and socket carries the device's time zone.
  */
 import type { TRPCLink } from "@trpc/client";
 import type { ReactNode } from "react";
@@ -16,16 +16,19 @@ import { useTRPCClient } from "@norish/shared-react/trpc";
 
 // The realtime client's close handler, so a test closes the socket as the server does.
 const socketCloses = vi.hoisted(() => [] as ((cause: unknown) => void)[]);
+const socketClasses = vi.hoisted(() => [] as (typeof WebSocket)[]);
+const session = vi.hoisted(() => ({ headers: {} as { Cookie?: string } }));
 
 vi.mock("@trpc/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@trpc/client")>()),
-  createWSClient: (options: { onClose: (cause: unknown) => void }) => {
+  createWSClient: (options: { onClose: (cause: unknown) => void; WebSocket: typeof WebSocket }) => {
     socketCloses.push(options.onClose);
+    socketClasses.push(options.WebSocket);
 
     return { close: async () => undefined };
   },
 }));
-vi.mock("@/lib/auth/auth-headers", () => ({ authHeaders: () => ({}) }));
+vi.mock("@/lib/auth/auth-headers", () => ({ authHeaders: () => session.headers }));
 vi.mock("@/lib/network/server-address", () => ({ getServerAddress: () => "https://norish.test" }));
 
 const { TrpcProvider } = await import("@/lib/trpc/trpc-provider");
@@ -77,7 +80,63 @@ async function expectSignInShowingNothing(platform: ReturnType<typeof fakePlatfo
 }
 
 afterEach(() => {
+  session.headers = {};
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("the device's time zone", () => {
+  function deviceIn(timeZone: string) {
+    const options = Intl.DateTimeFormat().resolvedOptions();
+
+    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
+      ...options,
+      timeZone,
+    });
+  }
+
+  it("goes behind the session on every request, following the device", async () => {
+    const sent = vi.fn(async (_url: unknown, _init?: RequestInit) =>
+      Response.json([{ result: { data: { json: null } } }])
+    );
+
+    vi.stubGlobal("fetch", sent);
+    session.headers = { Cookie: "session=1" };
+    const { result } = signedIn();
+
+    for (const zone of ["Pacific/Auckland", "Europe/Amsterdam"]) {
+      deviceIn(zone);
+      await result.current.user.get.query();
+      expect(new Headers(sent.mock.lastCall?.[1]?.headers).get("cookie")).toBe(
+        `session=1; norish-tz=${zone}`
+      );
+    }
+  });
+
+  it("goes on the WebSocket's upgrade, with or without a session", () => {
+    const opened: unknown[] = [];
+
+    vi.stubGlobal(
+      "WebSocket",
+      class {
+        constructor(_url: string, _protocols: unknown, options: unknown) {
+          opened.push(options);
+        }
+      }
+    );
+    signedIn();
+    const Socket = socketClasses.at(-1)!;
+
+    deviceIn("Pacific/Auckland");
+    new Socket("wss://norish.test/trpc");
+    session.headers = { Cookie: "session=1" };
+    new Socket("wss://norish.test/trpc");
+
+    expect(opened).toEqual([
+      { headers: { Cookie: "norish-tz=Pacific/Auckland" } },
+      { headers: { Cookie: "session=1; norish-tz=Pacific/Auckland" } },
+    ]);
+  });
 });
 
 describe("a session a Master Key rotation ended", () => {
