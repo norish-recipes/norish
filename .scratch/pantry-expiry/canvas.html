@@ -324,8 +324,8 @@
       flex: 1;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto 1fr auto;
-      gap: 4px;
+      grid-template-rows: 1fr auto;
+      gap: 0;
       padding: 16px;
       text-align: left;
       border-radius: inherit;
@@ -335,10 +335,15 @@
       filter: none;
       background: color-mix(in srgb, var(--wash) 32%, transparent);
     }
-    .tile strong {
-      display: flex;
+    .tile .identity {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+      align-self: start;
+    }
+    .tile strong {
+      display: block;
       font-size: 17px;
       font-weight: 600;
       letter-spacing: -0.3px;
@@ -346,38 +351,39 @@
       padding-right: 25px;
     }
     .tile .food {
-      width: 25px;
-      font-size: 22px;
+      width: auto;
+      font-size: 25px;
       line-height: 1.15;
     }
     .tile.out .food {
       filter: grayscale(1);
     }
-    .phone .tile strong {
-      flex-direction: column;
-      align-items: start;
-      padding-right: 0;
-      gap: 7px;
-    }
-    .phone .tile .food {
-      font-size: 25px;
-    }
     .tile .sub {
       font-size: 14px;
-      align-self: start;
+      font-variant-numeric: tabular-nums;
       overflow-wrap: anywhere;
-      margin: 0;
+      margin-top: 2px;
+    }
+    .phone .tile .identity {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+      gap: 7px;
+    }
+    .phone .tile strong {
+      padding-right: 0;
     }
     .tile .sub:empty,
     .stamp:empty {
       display: none;
     }
     .tile .stamp:not(:empty) {
-      grid-row: 3;
+      grid-row: 2;
       display: flex;
       align-items: center;
       gap: 6px;
-      margin-top: 13px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--wash);
       font-size: 13px;
       color: var(--quiet);
       font-weight: 400;
@@ -794,7 +800,7 @@
       const name = escapeText(f.name);
       const expiry = first.day ? icon("calendar") + date(first.day) : "";
       const status = f.out ? "Run out" : expiry;
-      const content = `<strong><span class="food" aria-hidden="true">${f.emoji}</span>${name}</strong><span class="sub">${summary}</span><span class="stamp">${status}</span>`;
+      const content = `<span class="identity"><span class="food" aria-hidden="true">${f.emoji}</span><span><strong>${name}</strong><span class="sub">${summary}</span></span></span><span class="stamp">${status}</span>`;
       return `<article class="tile ${f.out ? "out" : ""}">
       ${button(content, `openFood(${i})`, "open", f.cart ? name + ", In groceries" : name)}
       ${f.cart ? '<span class="corner checked" aria-hidden="true" style="pointer-events:none">' + icon("inCart") + "</span>" : button(icon("cart"), `foods[${i}].cart=true;draw()`, "corner round", "Add " + name + " to groceries")}
