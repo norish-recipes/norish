@@ -8,7 +8,7 @@ import type { Browser, BrowserContext, Page } from "@playwright/test";
 import type { AIE2EStack } from "./fixture";
 import { userIdOf } from "../harness/accounts";
 import { signedInContext, signIn } from "../harness/auth";
-import { seedRecipe, waitForRecipe } from "../harness/recipes";
+import { openTab, seedRecipe, waitForRecipe } from "../harness/recipes";
 import { callTrpc } from "../harness/trpc";
 import { expect, MEMBER, OWNER, test } from "./fixture";
 
@@ -31,8 +31,10 @@ function card(page: Page, name: string) {
 
 /** The recipe's Info tab, where its Categories are, names this one. */
 async function expectCategory(page: Page, name: string) {
-  await page.getByRole("tab", { name: "Info", exact: true }).click();
-  await expect(page.getByTestId("classification-card").getByText(name)).toBeVisible();
+  await openTab(page, "Info");
+  await expect(
+    page.getByTestId("classification-card").getByText(name).filter({ visible: true })
+  ).toBeVisible();
 }
 
 /** The Filters panel's Category chips, opened from the Library. */
