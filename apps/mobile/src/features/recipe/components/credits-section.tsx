@@ -3,6 +3,7 @@ import React from "react";
 import { Linking, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@/components/icon";
 import { PillButton } from "@/components/pill-button";
+import { ServerImage } from "@/components/server-image";
 import { UserAvatar } from "@/components/user-avatar";
 import { useServerImage } from "@/lib/network/server-url";
 import { cookbookRoute } from "@/lib/tab-routes";
@@ -13,6 +14,7 @@ import { useIntl } from "react-intl";
 import type { RecipeField } from "@norish/shared-react/recipes";
 import {
   creditValues,
+  useCreditImage,
   useLoadedPageRecipe,
   useRecipeCookbooksQuery,
   useShownCookbooks,
@@ -21,17 +23,35 @@ import {
 import { FieldsCard } from "./fields-card";
 import { useTint } from "./tint";
 
-/** The round disc a row without a picture leads with. */
-function CreditDisc({ icon }: { icon: ComponentProps<typeof Ionicons>["name"] }) {
+/** A credit's picture, with its glyph as the fallback. */
+function CreditDisc({
+  icon,
+  image,
+}: {
+  icon: ComponentProps<typeof Ionicons>["name"];
+  image?: string | null;
+}) {
+  const { path, loaded, onLoad, onError } = useCreditImage(image);
   const [muted] = useThemeColor(["muted"] as const);
   const tint = useTint();
 
   return (
     <View
-      className="bg-default size-8 items-center justify-center rounded-full"
+      className="bg-default size-8 items-center justify-center overflow-hidden rounded-full"
       style={tint ? { backgroundColor: tint.soft } : undefined}
     >
-      <Ionicons color={muted} name={icon} size={16} />
+      {path && (
+        <ServerImage
+          accessibilityElementsHidden
+          accessible={false}
+          className="absolute inset-0 size-full bg-white"
+          path={path}
+          style={{ opacity: loaded ? 1 : 0 }}
+          onError={onError}
+          onLoad={onLoad}
+        />
+      )}
+      {!loaded && <Ionicons color={muted} name={icon} size={16} />}
     </View>
   );
 }
@@ -150,7 +170,7 @@ export function CreditsSection({ fields }: { fields: readonly RecipeField[] }) {
         >
           <CreditRow
             end={<Ionicons color={muted} name="open-outline" size={16} />}
-            lead={<CreditDisc icon="globe-outline" />}
+            lead={<CreditDisc key={source.icon} icon="globe-outline" image={source.icon} />}
           >
             <Text className="text-muted text-sm">
               {intl.formatMessage({ id: "recipes.detail.source" })}

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Props = { children?: ReactNode; testID?: string; onPress?: () => void };
@@ -42,7 +42,23 @@ vi.mock("react-intl", () => ({
 }));
 vi.mock("expo-router", () => ({ useRouter: () => ({ push: held.pushed }) }));
 vi.mock("heroui-native", () => ({ useThemeColor: (names: string[]) => names }));
-vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
+vi.mock("@expo/vector-icons/Ionicons", () => ({
+  default: ({ name }: { name: string }) => <i aria-hidden data-testid={name} />,
+}));
+vi.mock("uniwind", () => ({ withUniwind: (component: unknown) => component }));
+vi.mock("expo-image", () => ({
+  Image: ({
+    source,
+    style,
+    onLoad,
+    onError,
+  }: {
+    source: { uri: string };
+    style: React.CSSProperties;
+    onLoad: () => void;
+    onError: () => void;
+  }) => <img alt="" src={source.uri} style={style} onLoad={onLoad} onError={onError} />,
+}));
 vi.mock("@/components/pill-button", () => ({
   PillButton: ({ label, testID, onPress }: Props & { label: string }) => (
     <button data-testid={testID} type="button" onClick={onPress}>
@@ -60,8 +76,9 @@ vi.mock("@/components/star-rating", () => ({
     <button data-testid="stars" type="button" onClick={() => onChange(4)} />
   ),
 }));
-vi.mock("@/lib/network/server-url", () => ({
-  useServerImage: () => (path: string) => ({ uri: `server${path}` }),
+vi.mock("@/lib/auth/auth-headers", () => ({ authHeaders: () => ({}) }));
+vi.mock("@/lib/network/server-address", () => ({
+  ServerAddressContext: React.createContext("https://norish.test"),
 }));
 vi.mock("@/lib/tab-routes", () => ({ cookbookRoute: (id: string) => `/cookbooks/${id}` }));
 vi.mock("@/hooks/use-category-label", () => ({ useCategoryLabel: () => String }));
@@ -155,6 +172,42 @@ describe("the recipe's Info tab", () => {
     expect(screen.getByTestId("recipe-source").textContent).toContain("example.com");
   });
 
+  const sourceRow = () => within(screen.getByTestId("recipe-source"));
+  const siteIcon = "/site-icons/soup.webp";
+
+  it("keeps the globe until the site's icon loads", () => {
+    held.recipe.siteIcon = siteIcon;
+    drawInfo();
+    const row = sourceRow();
+    const image = row.getByAltText("");
+
+    expect(image.getAttribute("src")).toBe(`https://norish.test${siteIcon}`);
+    expect(image.style.opacity).toBe("0");
+    expect(row.getByTestId("globe-outline")).toBeTruthy();
+    fireEvent.load(image);
+    expect(image.style.opacity).toBe("1");
+    expect(row.queryByTestId("globe-outline")).toBeNull();
+    expect(row.getByText("example.com")).toBeTruthy();
+  });
+
+  it("keeps the globe if the site's icon fails", () => {
+    held.recipe.siteIcon = siteIcon;
+    drawInfo();
+    const row = sourceRow();
+
+    fireEvent.error(row.getByAltText(""));
+    expect(row.getByTestId("globe-outline")).toBeTruthy();
+    expect(row.queryByAltText("")).toBeNull();
+  });
+
+  it("shows the globe alone for a site without an icon", () => {
+    held.recipe.siteIcon = null;
+    drawInfo();
+
+    expect(sourceRow().getByTestId("globe-outline")).toBeTruthy();
+    expect(sourceRow().queryByAltText("")).toBeNull();
+  });
+
   it("rates from the notes card", () => {
     drawInfo();
     fireEvent.click(screen.getByTestId("stars"));
@@ -167,7 +220,7 @@ describe("the recipe's Info tab", () => {
     held.recipe = { ...FULL, author: { name: "Sam", image: "/avatars/sam" } };
     const view = drawInfo();
 
-    expect(screen.getByTestId("avatar").textContent).toBe("server/avatars/sam");
+    expect(screen.getByTestId("avatar").textContent).toBe("https://norish.test/avatars/sam");
     view.unmount();
     held.recipe = { ...FULL };
     drawInfo();
