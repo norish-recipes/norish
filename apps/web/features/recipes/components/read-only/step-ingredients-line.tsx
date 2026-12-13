@@ -41,6 +41,7 @@ type StepIngredientsLineProps = {
   systemUsed: string;
   /** Public surfaces pass their shared unit config; private ones omit it. */
   units?: UnitsMap;
+  className?: string;
 };
 
 type StepIngredientsLineContentProps = Omit<StepIngredientsLineProps, "units"> & {
@@ -224,6 +225,7 @@ function StepIngredientsLineContent({
   ingredients,
   systemUsed,
   formatUnitOnly,
+  className = "",
 }: StepIngredientsLineContentProps) {
   const { mode } = useAmountDisplayPreference();
   const reduceMotion = usePrefersReducedMotion();
@@ -243,7 +245,7 @@ function StepIngredientsLineContent({
     ) : null;
 
   return (
-    <div className="text-sm" data-slot="step-ingredients">
+    <div className={`text-sm ${className}`} data-slot="step-ingredients">
       <button
         aria-expanded={open}
         className="text-muted hover:text-foreground focus-visible:ring-focus flex min-h-8 w-full items-center gap-2 rounded-sm text-start transition-colors focus-visible:ring-2 focus-visible:outline-none"

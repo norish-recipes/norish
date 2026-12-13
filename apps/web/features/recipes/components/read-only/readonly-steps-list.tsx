@@ -254,15 +254,14 @@ function StepLine({
           )}
         </div>
 
-        {(step.stepIngredients?.length ?? 0) > 0 && (
-          <div className={done ? "opacity-50" : undefined}>
-            <StepIngredientsLine
-              ingredients={ingredients}
-              refs={step.stepIngredients ?? []}
-              systemUsed={systemUsed}
-              units={units}
-            />
-          </div>
+        {step.stepIngredients && step.stepIngredients.length > 0 && (
+          <StepIngredientsLine
+            className={done ? "opacity-50" : ""}
+            ingredients={ingredients}
+            refs={step.stepIngredients}
+            systemUsed={systemUsed}
+            units={units}
+          />
         )}
 
         {stepImages.length > 0 && (

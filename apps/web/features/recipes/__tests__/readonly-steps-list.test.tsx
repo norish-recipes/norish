@@ -109,6 +109,22 @@ describe("Step Ingredients under steps", () => {
     expect(screen.queryByText(/water|flour|salt/)).not.toBeInTheDocument();
   });
 
+  it("leaves no gap under a step whose references match no line", () => {
+    renderSteps([
+      {
+        step: "Stir.",
+        systemUsed: "metric",
+        order: 0,
+        stepIngredients: [{ ingredientOrder: 9, share: 1, order: 0 }],
+      },
+    ]);
+
+    expect(screen.getByText("Stir.").closest("li")?.firstElementChild).toHaveTextContent(
+      /^1\. Stir\.$/
+    );
+    expect(screen.getByText("Stir.").closest("li")?.firstElementChild?.childElementCount).toBe(1);
+  });
+
   it("follows an edit to the line's amount without the reference changing", () => {
     const steps = [
       {
