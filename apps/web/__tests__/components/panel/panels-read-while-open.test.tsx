@@ -163,6 +163,9 @@ describe.each(PANELS)("$name", ({ panel, reads, subscriptions, event }) => {
       recipeSharers: [],
     });
 
+    // An event changes a Pantry that was read; one still unread gets it from its first read.
+    queryClient.setQueryData(key("pantry.list"), []);
+
     act(() => deliver(event.path, event.payload));
 
     expect(touched(queryClient, event.read, event.marker)).toBe(true);
