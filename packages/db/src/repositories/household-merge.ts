@@ -17,7 +17,7 @@ import {
 
 import { mergeHouseholdCatalogueTx } from "./household-catalogue";
 import { mergeHouseholdEntriesTx } from "./list-entries";
-import { lockPantryFoods, movePantryRowsByConditionTx } from "./pantry";
+import { movePantryRowsByConditionTx } from "./pantry";
 
 const qb = new QueryBuilder();
 
@@ -34,15 +34,6 @@ export async function mergeHouseholdRowsTx(
   from: string,
   into: string
 ): Promise<void> {
-  const fromPantryFoods = await tx
-    .selectDistinct({ ingredientId: pantryIngredients.ingredientId })
-    .from(pantryIngredients)
-    .where(eq(pantryIngredients.householdId, from));
-
-  await lockPantryFoods(
-    tx,
-    fromPantryFoods.map((row) => row.ingredientId)
-  );
   await movePantryRowsByConditionTx(tx, eq(pantryIngredients.householdId, from), (row) => ({
     householdId: into,
     ingredientId: row.ingredientId,

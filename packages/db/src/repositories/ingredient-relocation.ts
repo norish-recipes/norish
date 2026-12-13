@@ -5,7 +5,7 @@ import { QueryBuilder } from "drizzle-orm/pg-core";
 
 import type { Db, DbTransaction } from "@norish/db/drizzle";
 import type { LineJoin } from "@norish/shared/lib/line-foods";
-import { db, holdLock } from "@norish/db/drizzle";
+import { db } from "@norish/db/drizzle";
 import {
   aisleLinks,
   groceries,
@@ -27,10 +27,10 @@ import { inCatalogue, ownBeforeSeed } from "./household-scope";
 import { moveMergedAIChanges } from "./ingredient-ai-changes";
 import { rowsNaming, spellingsSeenBy } from "./ingredient-catalogue";
 import { ancestryCte } from "./ingredient-kinds";
+import { lockTree } from "./ingredient-tree-lock";
 import { writeRecipeLineFoodsTx } from "./ingredients";
 import {
   copyPantryRowsIntoFoodTx,
-  lockPantryFoods,
   movePantryRowsByConditionTx,
   readPantryMoveRowsTx,
 } from "./pantry";
@@ -101,16 +101,9 @@ async function repointKeyed(
   await tx.update(table).set({ ingredientId: targetId }).where(which);
 }
 
-/**
- * Serialise changes to the tree of parents: two changes that are each acyclic can close a cycle
- * together. Released with the transaction.
- */
-export async function lockTree(tx: DbTransaction): Promise<void> {
-  await holdLock(tx, "ingredient-tree");
-}
-
-/** Lock Ingredients for an edit, in id order so two edits over the same pair never deadlock. */
+/** Lock Ingredients for an edit, under the tree lock; how many of `ids` are there. */
 export async function lockIngredients(tx: DbTransaction, ids: readonly string[]): Promise<number> {
+  await lockTree(tx);
   const rows = await tx
     .select({ id: ingredients.id })
     .from(ingredients)
@@ -121,10 +114,8 @@ export async function lockIngredients(tx: DbTransaction, ids: readonly string[])
   return rows.length;
 }
 
-/** Take the tree lock, then the foods' rows; false where one of `ids` is gone. */
+/** `lockIngredients`, false where one of `ids` is gone. */
 export async function lockFoods(tx: DbTransaction, ids: readonly string[]): Promise<boolean> {
-  await lockTree(tx);
-
   return (await lockIngredients(tx, ids)) === new Set(ids).size;
 }
 
@@ -232,8 +223,6 @@ export async function mergeLockedFoods(
     .where(eq(ingredients.parentId, sourceId));
   await moveMergedAIChanges(tx, sourceId, targetId);
 
-  // Under the add's `pantry:<ingredient>` locks, so Pantry writes on either food wait for the move.
-  await lockPantryFoods(tx, [sourceId, targetId]);
   await movePantryRowsByConditionTx(tx, eq(pantryIngredients.ingredientId, sourceId), (row) => ({
     householdId: row.householdId,
     ingredientId: targetId,
@@ -317,7 +306,7 @@ export function sameFoodName(name: AnyPgColumn, other: AnyPgColumn | string): SQ
 
 /**
  * The household's (else the seed's; null: the seed's alone) food that goes by `name` in any case,
- * other than `exceptId`, locked.
+ * other than `exceptId`, locked under the tree lock.
  */
 export async function lockIngredientNamed(
   tx: DbTransaction,
@@ -325,6 +314,7 @@ export async function lockIngredientNamed(
   name: string,
   exceptId?: string
 ): Promise<string | null> {
+  await lockTree(tx);
   const [row] = await tx
     .select({ id: ingredients.id })
     .from(ingredients)
@@ -351,12 +341,6 @@ export async function moveCatalogueAlias(
   aliasId: string,
   targetId: string
 ): Promise<void> {
-  const [alias] = await tx
-    .select({ ingredientId: ingredientAliases.ingredientId })
-    .from(ingredientAliases)
-    .where(eq(ingredientAliases.id, aliasId));
-
-  await lockPantryFoods(tx, alias ? [alias.ingredientId, targetId] : [targetId]);
   await tx
     .update(ingredientAliases)
     .set({ ingredientId: targetId, updatedAt: new Date() })
@@ -462,7 +446,6 @@ export async function splitCatalogueIngredient(
     );
   }
 
-  await lockPantryFoods(tx, [sourceId, ...parts.map((part) => part.ingredientId)]);
   const keepers = await readPantryMoveRowsTx(tx, eq(pantryIngredients.ingredientId, sourceId));
 
   for (const householdId of new Set(keepers.map((keeper) => keeper.householdId))) {

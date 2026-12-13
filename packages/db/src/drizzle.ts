@@ -52,6 +52,11 @@ export async function holdLock(tx: DbTransaction, key: string): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${key}::text))`);
 }
 
+/** Hold `key` as `holdLock` does, but beside other sharers: only a `holdLock` of it waits. */
+export async function shareLock(tx: DbTransaction, key: string): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock_shared(hashtext(${key}::text))`);
+}
+
 /**
  * Reset the database connection pool
  * This is primarily for testing - allows switching databases at runtime

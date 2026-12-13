@@ -49,9 +49,9 @@ import {
   closesCycle,
   fitsInCatalogueOf,
   lockFoods,
-  lockTree,
   moveCatalogueAlias,
 } from "./ingredient-relocation";
+import { lockTree } from "./ingredient-tree-lock";
 
 /**
  * The catalogue seed's writes (ADR-0038): seeded Ingredients, aliases and parents are upserted, and

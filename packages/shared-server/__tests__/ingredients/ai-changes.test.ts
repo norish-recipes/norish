@@ -35,8 +35,9 @@ import {
 import { findIngredientByAliasId } from "@norish/db/repositories/ingredient-aliases";
 import { setIngredientIcon } from "@norish/db/repositories/ingredient-icons";
 import { listJunkFolds } from "@norish/db/repositories/ingredient-junk-pile";
-import { findIngredientAncestors, lockTree } from "@norish/db/repositories/ingredient-relocation";
+import { findIngredientAncestors } from "@norish/db/repositories/ingredient-relocation";
 import { insertSeededIngredient } from "@norish/db/repositories/ingredient-seed";
+import { lockTree } from "@norish/db/repositories/ingredient-tree-lock";
 import { markAIChangesCleared } from "@norish/db/repositories/users";
 import { isAIEnabled } from "@norish/shared-server/config/server-config-loader";
 import {

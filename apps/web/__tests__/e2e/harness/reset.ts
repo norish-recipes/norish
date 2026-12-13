@@ -3,7 +3,7 @@ import { deleteGroceryByIds, listGroceriesByHousehold } from "@norish/db/reposit
 import { getHouseholdIdForUser } from "@norish/db/repositories/households";
 import { deleteCatalogueIngredient } from "@norish/db/repositories/ingredient-catalogue";
 import { listIconCatalogue } from "@norish/db/repositories/ingredient-icons";
-import { lockTree } from "@norish/db/repositories/ingredient-relocation";
+import { lockTree } from "@norish/db/repositories/ingredient-tree-lock";
 import { deleteRecipeById, getAllRecipesForEnrichment } from "@norish/db/repositories/recipes";
 import {
   deleteRecurringGroceryByIds,

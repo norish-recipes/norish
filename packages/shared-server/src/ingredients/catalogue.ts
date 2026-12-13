@@ -49,11 +49,11 @@ import {
   lockFoods,
   lockIngredientNamed,
   lockIngredients,
-  lockTree,
   mergeCatalogueIngredients,
   moveCatalogueAlias,
   setCatalogueIngredientParent,
 } from "@norish/db/repositories/ingredient-relocation";
+import { lockTree } from "@norish/db/repositories/ingredient-tree-lock";
 import { claimOwnIcon } from "@norish/shared-server/media/ingredient-icon";
 import { isFlagReason } from "@norish/shared/contracts/ingredient-catalogue";
 import { catalogueLanguagesFor, chooseLocaleNames } from "@norish/shared/lib/ingredient-names";
@@ -272,13 +272,17 @@ export interface CatalogueEdit {
 }
 
 /**
- * Run an edit in one transaction, so a refusal anywhere undoes it all; once committed, the
- * Ingredients it changed are announced.
+ * Run an edit in one transaction under the tree lock, so nothing it checks moves meanwhile and a
+ * refusal anywhere undoes it all; once committed, the Ingredients it changed are announced.
  */
 export async function inEdit<T extends CatalogueEdit>(
   run: (tx: DbTransaction) => Promise<T>
 ): Promise<T> {
-  const edit = await withTransaction(run);
+  const edit = await withTransaction(async (tx) => {
+    await lockTree(tx);
+
+    return await run(tx);
+  });
 
   if (edit.changed.length > 0) await ingredientChanges().changed(edit.changed, edit.audience);
 
@@ -505,8 +509,6 @@ async function setParentIn(
   ingredientId: string,
   parentId: string | null
 ): Promise<CatalogueEdit> {
-  // The tree lock before the checks, so no join or leave moves the foods after them.
-  await lockTree(tx);
   const householdId = await assertMayEditIngredient(tx, actor, ingredientId);
   const ids = parentId ? [ingredientId, parentId] : [ingredientId];
 
@@ -618,8 +620,6 @@ export async function mergeIngredients(
   if (sourceId === targetId) throw new CatalogueEditError("same-ingredient");
 
   return await inEdit(async (tx) => {
-    // The tree lock before the checks, as `moveAlias` takes it.
-    await lockTree(tx);
     const householdId = await assertMayEditIngredient(tx, actor, sourceId);
 
     await assertMayEditIngredient(tx, actor, targetId);
@@ -645,10 +645,6 @@ export async function moveAlias(
   targetId: string | null
 ): Promise<CatalogueEdit & { ingredientId: string }> {
   return await inEdit(async (tx) => {
-    // The tree lock before the alias read, as every move and merge takes it first:
-    // the alias is then still where it was read.
-    await lockTree(tx);
-
     const alias = await assertMayEdit(
       actor,
       await findCatalogueAliasOwner(tx, actor.householdId, aliasId)
@@ -744,12 +740,6 @@ async function removeAliasIn(
   // The Ingredient is locked, not only the alias: two members removing its
   // last two spellings at once must not both find a sibling left.
   if ((await lockIngredients(tx, [alias.ingredientId])) < 1) {
-    throw new CatalogueEditError("not-found");
-  }
-  // Read again under the food's lock: a join or leave may have moved the spelling since.
-  const locked = await findCatalogueAliasOwner(tx, actor.householdId, aliasId);
-
-  if (locked?.householdId !== alias.householdId || locked.ingredientId !== alias.ingredientId) {
     throw new CatalogueEditError("not-found");
   }
   if ((await countAliasesOf(tx, alias.ingredientId, alias.householdId)) <= 1) {

@@ -28,10 +28,10 @@ import {
 import {
   countAliasesOf,
   lockFoods,
-  lockTree,
   mergeCatalogueIngredients,
   splitCatalogueIngredient,
 } from "@norish/db/repositories/ingredient-relocation";
+import { lockTree } from "@norish/db/repositories/ingredient-tree-lock";
 import { lineNamesNoFood } from "@norish/shared/lib/ingredient-text";
 import { ingredientAliasFold, withoutStrayMarks } from "@norish/shared/lib/spelling-keys";
 

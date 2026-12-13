@@ -23,8 +23,8 @@ import {
 import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { deleteCatalogueIngredient } from "@norish/db/repositories/ingredient-catalogue";
 import { listIconCatalogue, setIngredientIcon } from "@norish/db/repositories/ingredient-icons";
-import { lockTree } from "@norish/db/repositories/ingredient-relocation";
 import { insertSeededIngredient } from "@norish/db/repositories/ingredient-seed";
+import { lockTree } from "@norish/db/repositories/ingredient-tree-lock";
 import {
   CatalogueEditError,
   mergeIngredients,

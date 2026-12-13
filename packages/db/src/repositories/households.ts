@@ -39,6 +39,7 @@ import {
 import { mergeHouseholdTx } from "./household-merge";
 import { removeHouseholdSharesTx } from "./household-shares";
 import { listHouseholdIconFiles } from "./ingredient-icons";
+import { lockTree } from "./ingredient-tree-lock";
 import { carryRecipeEntriesTx } from "./list-entries";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 import { turnPlannedRecipesIntoNotes } from "./planned-items";
@@ -221,6 +222,7 @@ export async function moveToHouseholdOfOne(
   { version, removedBy }: { version?: number; removedBy?: string } = {}
 ): Promise<MovedOutcome> {
   return await lockedTransaction(async (tx) => {
+    await lockTree(tx);
     const [household] = await lockHouseholds(tx, [householdId]);
 
     if (!household) return staleOutcome();
@@ -298,6 +300,7 @@ async function joinOnce(
   return await retryWhileMoved(
     { refused: "shared" } as const,
     async (tx) => {
+      await lockTree(tx);
       const current = await householdIdIn(tx, userId);
 
       if (!current) throw new Error("Account has no household");
@@ -580,6 +583,7 @@ export interface AccountDeletion {
  * member's household along; plans of its recipes become notes before they cascade away. */
 export async function deleteAccount(userId: string): Promise<AccountDeletion> {
   const deletion = await retryWhileMoved(MOVED, async (tx) => {
+    await lockTree(tx);
     const household = await lockHouseholdOf(tx, userId);
 
     if (household === MOVED) return MOVED;

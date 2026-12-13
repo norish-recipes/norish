@@ -56,7 +56,6 @@ import {
   insertCatalogueIngredient,
   lockFoods,
   lockIngredients,
-  lockTree,
   mergeCatalogueIngredients,
   moveCatalogueAlias,
   setCatalogueIngredientParent,
@@ -540,9 +539,8 @@ export async function listAIChangesFor(actor: CatalogueActor): Promise<AIChangeI
   });
 }
 
-/** The change, locked after the tree lock as every catalogue edit takes them, if the actor may act on it. */
+/** The change, locked under `inEdit`'s tree lock, if the actor may act on it. */
 async function lockChangeFor(tx: DbTransaction, actor: CatalogueActor, changeId: string) {
-  await lockTree(tx);
   const change = await lockAIChange(tx, actor, changeId);
 
   if (!change) throw new CatalogueEditError("not-found");

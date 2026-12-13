@@ -32,6 +32,7 @@ import { entryFold } from "@norish/shared/lib/fold-name";
 import { sharesCopied } from "@norish/shared/lib/recipe-nutrition";
 
 import { assertOwnReferences } from "./household-rows";
+import { lockTree } from "./ingredient-tree-lock";
 import {
   findFoldedTwinTx,
   householdTwinFoldsTx,
@@ -42,7 +43,7 @@ import {
   setEntryFoldTx,
   takeOverHouseholdTwinsTx,
 } from "./list-entries";
-import { lockPantryWriteTx, movePantryRowsTx, readPantryMoveRowsTx } from "./pantry";
+import { movePantryRowsTx, readPantryMoveRowsTx } from "./pantry";
 
 /** What the boot upgrades from older releases (startup/upgrades) read and write. */
 
@@ -169,60 +170,30 @@ export async function listPantryIngredientsWithoutSpelling(): Promise<
     .where(isNull(pantryIngredients.ingredientAliasId));
 }
 
-const PANTRY_UPGRADE_MOVED = Symbol("pantry-upgrade-moved");
-const PANTRY_UPGRADE_ATTEMPTS = 5;
-
 /**
  * Point a Pantry Ingredient at its food, folding it into any entries the household already holds
- * for that food (ADR-0036).
+ * for that food (ADR-0036). A move, so it holds the tree lock.
  */
 export async function setPantryIngredientFood(id: string, food: IngredientRef): Promise<void> {
-  for (let attempt = 1; ; attempt++) {
-    const result = await db.transaction(async (tx) => {
-      const [initial] = await tx
-        .select({
-          householdId: pantryIngredients.householdId,
-          ingredientId: pantryIngredients.ingredientId,
-        })
-        .from(pantryIngredients)
-        .where(and(eq(pantryIngredients.id, id), isNull(pantryIngredients.ingredientAliasId)));
+  await db.transaction(async (tx) => {
+    await lockTree(tx);
+    const rows = await readPantryMoveRowsTx(
+      tx,
+      and(eq(pantryIngredients.id, id), isNull(pantryIngredients.ingredientAliasId))
+    );
 
-      if (!initial) return "done";
-
-      await lockPantryWriteTx(tx, initial.householdId, [initial.ingredientId, food.ingredientId]);
-
-      const rows = await readPantryMoveRowsTx(
-        tx,
-        and(eq(pantryIngredients.id, id), isNull(pantryIngredients.ingredientAliasId))
-      );
-
-      if (rows.length === 0) return "done";
-      if (
-        rows[0]!.householdId !== initial.householdId ||
-        rows[0]!.ingredientId !== initial.ingredientId
-      ) {
-        return PANTRY_UPGRADE_MOVED;
-      }
-
-      await assertOwnReferences(
-        rows[0]!.householdId,
-        { ingredientIds: [food.ingredientId], ingredientAliasIds: [food.aliasId] },
-        tx
-      );
-      await movePantryRowsTx(tx, rows, (row) => ({
-        householdId: row.householdId,
-        ingredientId: food.ingredientId,
-        ingredientAliasId: food.aliasId,
-      }));
-
-      return "done";
-    });
-
-    if (result !== PANTRY_UPGRADE_MOVED) return;
-    if (attempt >= PANTRY_UPGRADE_ATTEMPTS) {
-      throw new Error("Pantry entry kept moving while upgrading");
-    }
-  }
+    if (!rows[0]) return;
+    await assertOwnReferences(
+      rows[0].householdId,
+      { ingredientIds: [food.ingredientId], ingredientAliasIds: [food.aliasId] },
+      tx
+    );
+    await movePantryRowsTx(tx, rows, (row) => ({
+      householdId: row.householdId,
+      ingredientId: food.ingredientId,
+      ingredientAliasId: food.aliasId,
+    }));
+  });
 }
 
 /** Every grocery and recurring grocery name with the Ingredient it names, by household. */

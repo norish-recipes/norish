@@ -41,7 +41,6 @@ const relocation = vi.hoisted(() => ({
   lockIngredientNamed: vi.fn(async () => null),
   lockFoods: vi.fn(async () => true),
   lockIngredients: vi.fn(async (_tx: unknown, ids: readonly string[]) => ids.length),
-  lockTree: vi.fn(),
   mergeCatalogueIngredients: vi.fn(),
   moveCatalogueAlias: vi.fn(),
   setCatalogueIngredientParent: vi.fn(async () => true),
@@ -98,6 +97,7 @@ vi.mock("@norish/shared-server/ingredients/icons", async (original) => ({
 vi.mock("@norish/queue/valkey/bullmq", () => ({ getBullClient: vi.fn() }));
 vi.mock("@norish/db/repositories/ingredient-catalogue", () => catalogue);
 vi.mock("@norish/db/repositories/ingredient-relocation", () => relocation);
+vi.mock("@norish/db/repositories/ingredient-tree-lock", () => ({ lockTree: vi.fn() }));
 vi.mock("@norish/db/repositories/ingredient-cleanup", () => cleanup);
 vi.mock("@norish/db/repositories/ingredient-aliases", () => aliases);
 vi.mock("@norish/db/repositories/ingredient-junk-pile", () => junkPile);
