@@ -93,6 +93,38 @@ it("rasterises SVG and reads only PNG entries from an ICO", async () => {
   expect(await makeSiteIcon(Buffer.from("not an image"))).toBeNull();
 });
 
+describe("choosing an origin", () => {
+  it("finds the HTTPS icon for an HTTP recipe", async () => {
+    vi.stubGlobal("fetch", async (url: string) =>
+      url === "https://food.test/favicon.ico"
+        ? new Response(svg.toString())
+        : new Response(null, { status: 404 })
+    );
+    expect(await downloadSiteIcon("http://food.test")).toBeInstanceOf(Buffer);
+  });
+
+  it("uses an HTTP-only site only for an HTTP recipe", async () => {
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url.startsWith("https:")) throw new TypeError("Connection refused");
+
+      return url.endsWith("/favicon.ico")
+        ? new Response(svg.toString())
+        : new Response(null, { status: 404 });
+    });
+    expect(await downloadSiteIcon("http://food.test")).toBeInstanceOf(Buffer);
+    expect(await downloadSiteIcon("https://food.test")).toBe("unavailable");
+  });
+
+  it.each([404, 503])("stays on HTTPS when the site answered %i", async (status) => {
+    vi.stubGlobal("fetch", async (url: string) =>
+      url.startsWith("https:") ? new Response(null, { status }) : new Response(svg.toString())
+    );
+    expect(await downloadSiteIcon("http://food.test")).toBe(
+      status === 404 ? "missing" : "unavailable"
+    );
+  });
+});
+
 describe("site responses", () => {
   it.each([new TypeError("fetch failed"), new DOMException("Timed out", "TimeoutError")])(
     "reports an unavailable site on %s",

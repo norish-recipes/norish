@@ -17,6 +17,7 @@ const MAX_REDIRECTS = 3;
 const MAX_INPUT_PIXELS = 4096 * 4096;
 const DECODE_TIMEOUT_SECONDS = 3;
 const FETCH_TIMEOUT_MS = 10_000;
+const HTTPS_PROBE_MS = FETCH_TIMEOUT_MS / 2;
 const PNG = Buffer.from("89504e470d0a1a0a", "hex");
 
 function webAddress(href: string, base: string): string | null {
@@ -124,14 +125,20 @@ async function readPage(
   let address: string | null = url;
 
   for (let hop = 0; address && hop <= MAX_REDIRECTS; hop++) {
-    const response = await guardedFetch(address, { signal, redirect: "manual" }, allowPrivate);
+    const response = await guardedFetch(
+      address,
+      { signal, redirect: "manual" },
+      allowPrivate
+    ).catch(() => null);
+
+    if (!response) return hop === 0 ? "unreachable" : "unavailable";
     const location = response.headers.get("location");
 
     if (!response.ok) {
       await response.body?.cancel();
       if (response.status >= 400 && response.status < 500) return null;
       if (!location || ![301, 302, 303, 307, 308].includes(response.status)) {
-        throw new Error("Could not read the site's response");
+        return "unavailable";
       }
       address = webAddress(location, address);
       continue;
@@ -164,7 +171,7 @@ async function readPage(
     }
   }
 
-  throw new Error("Could not follow the site's redirect");
+  return "unavailable";
 }
 
 type SiteIconResult = Buffer | "missing" | "unavailable";
@@ -172,10 +179,24 @@ type SiteIconResult = Buffer | "missing" | "unavailable";
 export async function downloadSiteIcon(origin: string): Promise<SiteIconResult> {
   const { allowPrivateAddresses } = await getPageRenderersConfig();
   const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
-  const home = await readPage(origin, signal, allowPrivateAddresses, "home").catch(() => undefined);
-  let unavailable = home === undefined;
+  const secure = new URL(origin);
+  const canFallback = secure.protocol === "http:";
+
+  secure.protocol = "https:";
+  const readHome = (url: string, timeout: AbortSignal) =>
+    readPage(url, timeout, allowPrivateAddresses, "home").catch(() => "unavailable");
+  let base = secure.origin;
+  let page = await readHome(base, canFallback ? AbortSignal.timeout(HTTPS_PROBE_MS) : signal);
+
+  if (page === "unreachable" && canFallback) {
+    base = origin;
+    page = await readHome(base, signal);
+  }
+  let unavailable = typeof page === "string";
+  const home = typeof page === "string" ? null : page;
   const declared = home && declaredIcon(home.bytes.toString(), home.address);
-  const base = home?.address ?? origin;
+
+  base = home?.address ?? base;
   const candidates = new Set([
     declared,
     new URL("/apple-touch-icon.png", base).href,
@@ -187,6 +208,11 @@ export async function downloadSiteIcon(origin: string): Promise<SiteIconResult> 
     if (signal.aborted) return "unavailable";
     try {
       const response = await readPage(url, signal, allowPrivateAddresses, "icon");
+
+      if (typeof response === "string") {
+        unavailable = true;
+        continue;
+      }
       const icon = response && (await makeSiteIcon(response.bytes));
 
       if (icon) return icon;
