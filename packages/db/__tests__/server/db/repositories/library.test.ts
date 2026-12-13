@@ -435,7 +435,7 @@ describe("the Library union", () => {
       for (const sortBeatsRank of [false, true]) {
         const result = await listLibrary(viewer(ownerId), {
           ...base,
-          pantryOnly: true,
+          pantryDate: "2026-12-13",
           sortMode: "titleAsc",
           sortBeatsRank,
         });
@@ -460,7 +460,7 @@ describe("the Library union", () => {
         { categories: ["Dinner"] as const },
         { tags: ["vegetarian"] },
         { favoritesOnly: true },
-        { pantryOnly: true },
+        { pantryDate: "2026-12-13" },
       ]) {
         const result = await listLibrary(viewer(ownerId), { ...base, ...params });
 
@@ -525,9 +525,15 @@ describe("the Library union", () => {
         }))
       );
 
-      async function recipe(name: string, lines: Array<[string[], "together" | "alternatives"?]>) {
-        const made = await createTestRecipe(ownerId, { name });
+      const book = await createCookbook({ userId: ownerId, title: "At home" });
 
+      async function recipe(name: string, lines: Array<[string[], "together" | "alternatives"?]>) {
+        const made = await createTestRecipe(ownerId, {
+          name,
+          createdAt: new Date("2026-01-01T12:00:00Z"),
+        });
+
+        await addRecipeToCookbook(book.id, made.id);
         await insertTestRecipeLine({ recipeId: made.id, name: "# For the pan" });
 
         for (const [foods, joined] of lines) {
@@ -536,18 +542,20 @@ describe("the Library union", () => {
             foods.map((name) => food[name]!.aliasId)
           );
         }
+
+        return made.id;
       }
 
       // Red onion covers onion; a line of alternatives needs any one of them.
       await recipe("Covered", [[["onion"]], [["butter", "olive oil"], "alternatives"]]);
-      await recipe("Missing salt", [[["onion"]], [["salt"]]]);
+      const missing = await recipe("Missing garlic", [[["onion"]], [["black garlic"]]]);
       await recipe("Needs both", [[["olive oil", "salt"], "together"]]);
       // Garlic never covers a kind of it.
       await recipe("Wrong kind", [[["black garlic"]]]);
       await recipe("Names no food", []);
 
       const household = viewer(ownerId);
-      const result = await listLibrary(household, { ...base, pantryOnly: true });
+      const result = await listLibrary(household, { ...base, pantryDate: "2026-12-13" });
       const coverage = result.items.map((item) =>
         item.kind === "recipe" ? [item.recipe.name, item.recipe.pantryCoverage] : []
       );
@@ -555,7 +563,7 @@ describe("the Library union", () => {
       // Nothing at home, or no food named, leaves a recipe out.
       expect(coverage).toEqual([
         ["Covered", 1],
-        ["Missing salt", 0.5],
+        ["Missing garlic", 0.5],
       ]);
       expect(result.total).toBe(2);
 
@@ -572,12 +580,68 @@ describe("the Library union", () => {
         undefined,
         undefined,
         undefined,
-        { pantryOnly: true }
+        { pantryDate: "2026-12-13", cookbookId: book.id }
       );
 
       expect(members.recipes.map((recipe) => [recipe.name, recipe.pantryCoverage])).toEqual(
         coverage
       );
+
+      await recipe("Today", [[["butter", "salt"], "alternatives"], [["black garlic"]]]);
+      const tied = await recipe("Second onion", [[["onion"]], [["black garlic"]]]);
+      await recipe("Expired", [[["garlic"]]]);
+      await recipe("Empty", [[["black garlic"]]]);
+      await recipe("Two lines", [[["onion"]], [["onion"]], [["garlic"]]]);
+      await db
+        .update(pantryIngredients)
+        .set({ expiryDate: "2026-12-12" })
+        .where(eq(pantryIngredients.ingredientId, food.garlic!.ingredientId));
+      async function stock(name: string, expiryDate: string | null, runOut = false) {
+        await db.insert(pantryIngredients).values({
+          householdId: household.householdId,
+          userId: ownerId,
+          ingredientId: food[name]!.ingredientId,
+          ingredientAliasId: food[name]!.aliasId,
+          expiryDate,
+          runOut,
+        });
+      }
+      await stock("red onion", "2026-12-16");
+      await stock("red onion", "2026-12-17");
+      await stock("butter", "2026-12-13");
+      await stock("salt", "2026-12-20");
+      await stock("black garlic", null, true);
+
+      // Two identical scores, shares and dates straddle the second page boundary.
+      const tie =
+        missing < tied ? ["Missing garlic", "Second onion"] : ["Second onion", "Missing garlic"];
+      const expected = ["Covered", "Two lines", "Today", ...tie, "Needs both"];
+      const pages: string[] = [];
+      const memberPages: string[] = [];
+      for (const offset of [0, 2, 4]) {
+        const filter = { pantryDate: "2026-12-13" };
+        const page = await listLibrary(household, { ...base, ...filter, limit: 2, offset });
+        const membersPage = await listRecipes(
+          household,
+          2,
+          offset,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { ...filter, cookbookId: book.id }
+        );
+        expect(page.total).toBe(expected.length);
+        expect(membersPage.total).toBe(expected.length);
+        pages.push(...titles(page.items));
+        memberPages.push(...membersPage.recipes.map((row) => row.name));
+      }
+      expect(pages).toEqual(expected);
+      expect(memberPages).toEqual(expected);
     });
   });
 

@@ -14,6 +14,7 @@ import {
   usePermissions,
   withoutHiddenFilters,
 } from "../reader";
+import { useToday } from "../reader/use-today";
 import { useLibraryFilters } from "./library-filters-store";
 import { useCookbookRecipesQuery } from "./use-cookbook-recipes-query";
 import { useFavoritesMutation } from "./use-favorites-mutation";
@@ -42,13 +43,14 @@ export function useAppliedLibraryFilters() {
 
 /** The Library's filters, as a list query takes them, and whether the stored ones are applied. */
 export function useLibraryQueryFilters(override?: CanonicalRecipeFilters) {
+  const today = useToday();
   const applied = useAppliedLibraryFilters();
   const visibility = useHiddenItemVisibility();
   const choosable = useChoosableFrom();
   const filters = override ? withoutHiddenFilters(choosable(override), visibility) : applied;
   const isHydrated = useLibraryFilters((state) => state.hydrated);
 
-  return { filters, queryFilters: toRecipesQueryFilters(filters), isHydrated };
+  return { filters, queryFilters: toRecipesQueryFilters(filters, today), isHydrated };
 }
 
 /** Whether the first read under the stored filters is over. The rows held before it were read

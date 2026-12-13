@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { readReaderToday } from "@/lib/reader-today-server";
 import { RECIPE_FILTERS_COOKIE, recipeFiltersFromCookie } from "@/lib/recipe-filters-cookie";
 import { readRequestProfile } from "@/lib/request-profile";
 
@@ -30,8 +31,11 @@ export async function readRecipeQueryFilters() {
   ]);
   const visibility = hiddenItemVisibility(deviceBlocks(preferences)[kind].hiddenItems);
 
-  return (
-    filters &&
-    toRecipesQueryFilters(withoutHiddenFilters(canonicalRecipeFilters(filters), visibility))
+  if (!filters) return undefined;
+  const applied = withoutHiddenFilters(canonicalRecipeFilters(filters), visibility);
+
+  return toRecipesQueryFilters(
+    applied,
+    applied.showPantryOnly ? await readReaderToday() : undefined
   );
 }

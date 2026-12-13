@@ -175,7 +175,11 @@ describe("lines read through the reader's catalogue", () => {
     const viewer = { userId: reader, householdId: testHouseholdOf(reader) };
     const before = await countTestCatalogueRows();
     const lineReadings = await lineReadingsOf(viewer.householdId, { of: "visible" });
-    const library = await listLibrary(viewer, { limit: 10, pantryOnly: true, lineReadings });
+    const library = await listLibrary(viewer, {
+      limit: 10,
+      pantryDate: "2026-12-13",
+      lineReadings,
+    });
     const members = await listRecipes(
       viewer,
       10,
@@ -188,7 +192,7 @@ describe("lines read through the reader's catalogue", () => {
       undefined,
       undefined,
       undefined,
-      { pantryOnly: true, lineReadings }
+      { pantryDate: "2026-12-13", lineReadings }
     );
 
     expect(
@@ -196,7 +200,9 @@ describe("lines read through the reader's catalogue", () => {
     ).toEqual([0.5]);
     expect(members.recipes.map((one) => one.pantryCoverage)).toEqual([0.5]);
     // Read as stored, the other household's food is in no Pantry of the reader's.
-    await expect(listLibrary(viewer, { limit: 10, pantryOnly: true })).resolves.toMatchObject({
+    await expect(
+      listLibrary(viewer, { limit: 10, pantryDate: "2026-12-13" })
+    ).resolves.toMatchObject({
       total: 0,
     });
     await expect(countTestCatalogueRows()).resolves.toEqual(before);
@@ -269,7 +275,7 @@ describe("lines read through the reader's catalogue", () => {
     const viewer = { userId: reader, householdId: household };
     const library = await listLibrary(viewer, {
       limit: 10,
-      pantryOnly: true,
+      pantryDate: "2026-12-13",
       lineReadings: readings,
     });
 

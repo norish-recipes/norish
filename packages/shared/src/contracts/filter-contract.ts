@@ -203,7 +203,7 @@ export function hasAppliedRecipeFilters(filters: CanonicalRecipeFilters): boolea
   );
 }
 
-export function toRecipesQueryFilters(filters: CanonicalRecipeFilters) {
+export function toRecipesQueryFilters(filters: CanonicalRecipeFilters, today?: string) {
   return {
     search: filters.rawInput.trim() || undefined,
     searchFields: filters.searchFields,
@@ -221,6 +221,7 @@ export function toRecipesQueryFilters(filters: CanonicalRecipeFilters) {
     // is correct. The older recipe list ignores the field.
     favoritesOnly: filters.showFavoritesOnly,
     pantryOnly: filters.showPantryOnly,
+    ...(filters.showPantryOnly && today ? { today } : {}),
   };
 }
 

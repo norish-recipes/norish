@@ -17,7 +17,7 @@ export {
   type MemberAction,
 } from "./household-rules";
 export { everySecondUntil, noTick, nowToTheSecond } from "./join-code-clock";
-export { useToday } from "./use-today";
+export { ReaderTodayContext, useToday } from "./use-today";
 export { useHiddenItemVisibility } from "./use-hidden-item-visibility";
 export { useActiveAllergies } from "./use-active-allergies";
 export { changesAllergies } from "./allergy-set";

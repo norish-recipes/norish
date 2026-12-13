@@ -727,7 +727,7 @@ export async function listPantrySuggestions(householdId: string): Promise<Pantry
   const covered = db
     .$with("covered_foods", { coveredId: sql<string>`covered_id`.as("covered_id") })
     .as(
-      sql`with recursive ${coveredCte(householdId)} select ingredient_id as covered_id from covered`
+      sql`with recursive ${coveredCte(householdId, "kept")} select ingredient_id as covered_id from covered`
     );
   const used = db.$with("used").as(
     db

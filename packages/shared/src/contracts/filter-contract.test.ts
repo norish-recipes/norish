@@ -10,8 +10,28 @@ import {
   toggleSearchFieldIn,
   toRecipesQueryFilters,
 } from "./filter-contract";
+import { cookbookRecipesInput, libraryListInput } from "./list-queries";
 
 describe("recipe filter contract", () => {
+  it("keys only Ingredients at home by the reader's day on both lists", () => {
+    for (const pantryOnly of [true, false]) {
+      const filters = { ...DEFAULT_RECIPE_FILTERS, showPantryOnly: pantryOnly };
+      const today = toRecipesQueryFilters(filters, "2026-12-13");
+      const tomorrow = toRecipesQueryFilters(filters, "2026-12-14");
+      for (const input of [
+        libraryListInput,
+        (value: typeof today) => cookbookRecipesInput("book", value),
+      ]) {
+        if (pantryOnly) {
+          expect(input(today)).toHaveProperty("today", "2026-12-13");
+          expect(input(tomorrow)).toHaveProperty("today", "2026-12-14");
+        } else {
+          expect(input(today)).not.toHaveProperty("today");
+          expect(input(today)).toEqual(input(tomorrow));
+        }
+      }
+    }
+  });
   it("keeps deterministic defaults and query serialization", () => {
     const queryFilters = toRecipesQueryFilters(DEFAULT_RECIPE_FILTERS);
 

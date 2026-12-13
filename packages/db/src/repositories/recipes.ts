@@ -748,8 +748,8 @@ export async function listRecipes(
   options?: {
     cookbookId?: string;
     favoritesOnly?: boolean;
-    pantryOnly?: boolean;
-    /** With `pantryOnly`, the lines read through the reader's catalogue (`lineReadingsOf`). */
+    pantryDate?: string;
+    /** With `pantryDate`, the lines read through the reader's catalogue (`lineReadingsOf`). */
     lineReadings?: LineReadings;
     /** Only what the reader may use, as a picker that plans or files offers: no shared recipe. */
     usable?: boolean;
@@ -788,13 +788,12 @@ export async function listRecipes(
     );
   }
 
-  // Members with something at home, most complete first, as the Library orders them.
-  const pantryCoverage = options?.pantryOnly
-    ? pantryCoverageSql(ctx.householdId, options.lineReadings)
+  const pantryCoverage = options?.pantryDate
+    ? pantryCoverageSql(ctx.householdId, options.pantryDate, options.lineReadings)
     : undefined;
 
   if (pantryCoverage) {
-    whereConditions.push(sql`${pantryCoverage} > 0`);
+    whereConditions.push(sql`${pantryCoverage.share} > 0`);
   }
 
   if (options?.cookbookId) {
@@ -858,9 +857,10 @@ export async function listRecipes(
 
   // When searching, order by relevance rank first (descending), then by the selected sort
   const orderBy = [
-    ...(pantryCoverage ? [desc(pantryCoverage)] : []),
+    ...(pantryCoverage ? [desc(pantryCoverage.score), desc(pantryCoverage.share)] : []),
     ...(searchRank ? [desc(searchRank)] : []),
     ...(baseOrderBy ? [baseOrderBy] : []),
+    ...(pantryCoverage ? [asc(recipes.id)] : []),
   ];
 
   const [rows, totalCount] = await Promise.all([
@@ -870,7 +870,7 @@ export async function listRecipes(
         // The resolved primary: the first gallery image.
         image: PRIMARY_IMAGE_SQL.as("image"),
         categories: RECIPE_CATEGORY_NAMES_SQL.as("categories"),
-        pantryCoverage: (pantryCoverage ?? sql<null>`NULL::real`).as("pantry_coverage"),
+        pantryCoverage: (pantryCoverage?.share ?? sql<null>`NULL::real`).as("pantry_coverage"),
       },
       with: DASHBOARD_WITH,
       where: whereClause,

@@ -24,6 +24,7 @@ function listQueryInput(
     maxCookingTime,
     favoritesOnly = false,
     pantryOnly = false,
+    today,
   }: ListQueryFilters,
   limit: number
 ) {
@@ -39,6 +40,7 @@ function listQueryInput(
     maxCookingTime,
     favoritesOnly,
     pantryOnly,
+    ...(pantryOnly && today ? { today } : {}),
   };
 }
 

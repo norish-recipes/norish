@@ -86,8 +86,8 @@ export type LibraryListParams = {
   maxCookingTime?: number;
   categories?: RecipeCategory[];
   favoritesOnly?: boolean;
-  pantryOnly?: boolean;
-  /** With `pantryOnly`, the lines read through the reader's catalogue (`lineReadingsOf`). */
+  pantryDate?: string;
+  /** With `pantryDate`, the lines read through the reader's catalogue (`lineReadingsOf`). */
   lineReadings?: LineReadings;
   type?: LibraryTypeFilter;
   /** An explicit sort orders a search too; only `none` still ranks. */
@@ -126,6 +126,7 @@ type LibraryFields = {
   createdAt: SQL.Aliased<string>;
   pinned: SQL.Aliased<number>;
   rank: SQL.Aliased<number>;
+  pantryScore: SQL.Aliased<number>;
   pantryCoverage: SQL.Aliased<number | null>;
 };
 
@@ -147,7 +148,7 @@ function hasRecipeOnlyFilter(params: LibraryListParams): boolean {
     (params.tags?.length ?? 0) > 0 ||
     (params.ingredientIds?.length ?? 0) > 0 ||
     params.favoritesOnly === true ||
-    params.pantryOnly === true
+    params.pantryDate !== undefined
   );
 }
 
@@ -187,7 +188,7 @@ export async function listLibrary(
     maxCookingTime,
     categories,
     favoritesOnly,
-    pantryOnly,
+    pantryDate,
     type = "all",
     from,
     sortBeatsRank = false,
@@ -209,9 +210,8 @@ export async function listLibrary(
   }
 
   const branches: LibraryBranch[] = [];
-  // Recipes with something at home, most complete first (#679).
-  const pantryCoverage = pantryOnly
-    ? pantryCoverageSql(ctx.householdId, params.lineReadings)
+  const pantryCoverage = pantryDate
+    ? pantryCoverageSql(ctx.householdId, pantryDate, params.lineReadings)
     : undefined;
 
   if (includeRecipes) {
@@ -297,7 +297,8 @@ export async function listLibrary(
           createdAt: sql<string>`${recipes.createdAt}`.as("created_at"),
           pinned: sql<number>`0`.as("pinned"),
           rank: sql<number>`${searchSql ? searchSql.rank : sql`0::real`}`.as("rank"),
-          pantryCoverage: sql<number | null>`${pantryCoverage ?? sql`NULL::real`}`.as(
+          pantryScore: sql<number>`${pantryCoverage?.score ?? sql`0`}`.as("pantry_score"),
+          pantryCoverage: sql<number | null>`${pantryCoverage?.share ?? sql`NULL::real`}`.as(
             "pantry_coverage"
           ),
         },
@@ -324,6 +325,7 @@ export async function listLibrary(
           createdAt: sql<string>`${cookbooks.createdAt}`.as("created_at"),
           pinned: sql<number>`${search ? sql`1` : sql`0`}`.as("pinned"),
           rank: sql<number>`0::real`.as("rank"),
+          pantryScore: sql<number>`0`.as("pantry_score"),
           pantryCoverage: sql<number | null>`NULL::real`.as("pantry_coverage"),
         },
         cookbooks,
@@ -348,7 +350,7 @@ export async function listLibrary(
       .from(library)
       .where(where)
       .orderBy(
-        ...(pantryCoverage ? [desc(library.pantryCoverage)] : []),
+        ...(pantryCoverage ? [desc(library.pantryScore), desc(library.pantryCoverage)] : []),
         ...(relevanceFirst ? [desc(library.pinned), desc(library.rank)] : []),
         baseOrder,
         asc(library.id)
