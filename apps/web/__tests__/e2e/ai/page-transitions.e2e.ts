@@ -190,7 +190,7 @@ test("moving from a recipe to its editor slides the page", async ({ page }) => {
   );
   await page.goto(`/recipes/${id}`);
   await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "Actions", exact: true }).click();
+  await page.getByRole("button", { name: "Actions" }).click();
   await page.getByRole("menuitem", { name: "Edit" }).click();
   await expect(page.getByRole("menu")).toHaveCount(0);
   menuGone();

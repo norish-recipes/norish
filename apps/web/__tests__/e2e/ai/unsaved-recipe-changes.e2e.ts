@@ -30,7 +30,7 @@ function nameField() {
 /** Open the editor from the recipe page, the way a reader does, and change the name. */
 async function editTheName() {
   await page.goto(`/recipes/${recipeId}`);
-  await page.getByRole("button", { name: "Actions" }).first().click();
+  await page.getByRole("button", { name: "Actions" }).click();
   await page.getByRole("menuitem", { name: "Edit" }).click();
   await expect(page).toHaveURL(new RegExp(`/recipes/edit/${recipeId}$`));
   await expect(nameField()).toHaveValue(NAME);

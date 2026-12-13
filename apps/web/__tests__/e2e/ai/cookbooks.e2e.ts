@@ -94,7 +94,7 @@ async function closePanel() {
  * cookbook, so the quick actions are the door that is always there.
  */
 async function openMembershipPanel() {
-  await page.getByRole("button", { name: "Actions", exact: true }).first().click();
+  await page.getByRole("button", { name: "Actions" }).click();
   await page.getByRole("button", { name: "Cookbooks", exact: true }).click();
 }
 
