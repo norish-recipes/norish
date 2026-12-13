@@ -100,8 +100,8 @@ describe("the Pantry through aliases", () => {
       name: "onions (red)",
     });
 
-    expect(first).toMatchObject([{ created: true }]);
-    expect(second).toEqual([{ item: first[0]!.item, created: false }]);
+    expect(first).toMatchObject([{ created: true, updated: false }]);
+    expect(second).toEqual([{ item: first[0]!.item, created: false, updated: false }]);
     expect(await listPantryIngredientsByHousehold(householdId)).toHaveLength(1);
   });
 
@@ -154,7 +154,7 @@ describe("the Pantry through aliases", () => {
     });
 
     expect(first).toMatchObject([{ item: { ingredientId: line!.ingredientId }, created: true }]);
-    expect(again).toEqual([{ item: first[0]!.item, created: false }]);
+    expect(again).toEqual([{ item: first[0]!.item, created: false, updated: false }]);
     await expect(
       addPickedToPantry(crypto.randomUUID(), {
         userId,

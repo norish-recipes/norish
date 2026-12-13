@@ -11,10 +11,13 @@ import { deleteAccount } from "@norish/db/repositories/households";
 import {
   addPantryIngredients,
   deletePantryIngredient,
+  editPantryIngredient,
   findPantryIngredientInHousehold,
   listPantryIngredientsByHousehold,
   listPantrySuggestions,
   ownPantryIngredientExists,
+  removePantryFood,
+  useUpPantryIngredient,
 } from "@norish/db/repositories/pantry";
 import { ingredients, pantryIngredients, recipes } from "@norish/db/schema";
 
@@ -34,16 +37,37 @@ import { RepositoryTestBase } from "../../../helpers/repository-test-base";
 
 const OLIVE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const SALT = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const THIRD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const TODAY = "2026-12-13";
 
 /** Add what a member typed, resolved first as the procedure does. */
-async function add(id: string, input: { userId: string; name: string }) {
+async function add(
+  id: string,
+  input: {
+    userId: string;
+    name: string;
+    amount?: number | null;
+    unit?: string | null;
+    expiryDate?: string | null;
+    today?: string;
+  }
+) {
   const [resolved] = await resolveIngredients([input.name], {
     userId: input.userId,
     householdId: testHouseholdOf(input.userId),
   });
   const [added] = await addPantryIngredients(
-    [{ id, ingredientAliasId: resolved!.aliasId, ingredientId: resolved!.ingredientId }],
-    { userId: input.userId, householdId: testHouseholdOf(input.userId) }
+    [
+      {
+        id,
+        ingredientAliasId: resolved!.aliasId,
+        ingredientId: resolved!.ingredientId,
+        amount: input.amount,
+        unit: input.unit,
+        expiryDate: input.expiryDate,
+      },
+    ],
+    { userId: input.userId, householdId: testHouseholdOf(input.userId), today: input.today }
   );
 
   return added!;
@@ -119,7 +143,7 @@ describe("pantry ingredients", () => {
       name: "olive  oil!",
     });
 
-    expect(again).toEqual({ item: held, created: false });
+    expect(again).toEqual({ item: held, created: false, updated: false });
     await expect(listPantryIngredientsByHousehold(testHouseholdOf(userId))).resolves.toHaveLength(
       1
     );
@@ -350,6 +374,308 @@ describe("pantry ingredients", () => {
         .where(eq(ingredients.id, red.ingredientId));
 
       expect(await offered(userId)).toEqual([["rice", 1]]);
+    });
+  });
+
+  describe("entries and folding", () => {
+    it("holds several entries per food across dates and units, and folds matching slots", async () => {
+      const householdId = testHouseholdOf(userId);
+      const first = await add(OLIVE, {
+        userId,
+        name: "bread",
+        amount: 2,
+        unit: "loaf",
+        expiryDate: "2026-12-18",
+        today: TODAY,
+      });
+      const folded = await add(SALT, {
+        userId,
+        name: "bread",
+        amount: 1,
+        unit: "Loaf",
+        expiryDate: "2026-12-18",
+        today: TODAY,
+      });
+      const later = await add(THIRD, {
+        userId,
+        name: "bread",
+        amount: 1,
+        unit: "loaf",
+        expiryDate: "2026-12-22",
+        today: TODAY,
+      });
+
+      expect(first).toMatchObject({
+        created: true,
+        updated: false,
+        item: { id: OLIVE, amount: 2, unit: "loaf", expiryDate: "2026-12-18", runOut: false },
+      });
+      expect(folded).toMatchObject({
+        created: false,
+        updated: true,
+        item: {
+          id: OLIVE,
+          amount: 3,
+          unit: "loaf",
+          expiryDate: "2026-12-18",
+          runOut: false,
+          version: 2,
+        },
+      });
+      expect(later).toMatchObject({
+        created: true,
+        updated: false,
+        item: { id: THIRD, amount: 1, unit: "loaf", expiryDate: "2026-12-22", runOut: false },
+      });
+
+      // A plain add on an unexpired dated food changes nothing.
+      const plain = await add(crypto.randomUUID(), { userId, name: "bread", today: TODAY });
+
+      expect(plain).toMatchObject({ created: false, updated: false, item: { id: OLIVE } });
+      expect(await listPantryIngredientsByHousehold(householdId)).toHaveLength(2);
+    });
+
+    it("adds a plain entry beside an expired one, and lets an amount upgrade a plain entry", async () => {
+      const householdId = testHouseholdOf(userId);
+
+      await add(OLIVE, {
+        userId,
+        name: "bread",
+        amount: 1,
+        unit: "loaf",
+        expiryDate: "2026-12-10",
+        today: TODAY,
+      });
+      const plain = await add(SALT, { userId, name: "bread", today: TODAY });
+
+      expect(plain).toMatchObject({
+        created: true,
+        updated: false,
+        item: { id: SALT, amount: null, unit: null, expiryDate: null, runOut: false },
+      });
+
+      // "2 bread" on top of plain "bread" gives that entry the amount 2 instead of a third row.
+      const counted = await add(THIRD, { userId, name: "bread", amount: 2, today: TODAY });
+
+      expect(counted).toMatchObject({
+        created: false,
+        updated: true,
+        item: { id: SALT, amount: 2, unit: null, expiryDate: null, version: 2 },
+      });
+      expect(await listPantryIngredientsByHousehold(householdId)).toHaveLength(2);
+    });
+
+    it("sums two concurrent amounted adds of the same slot into one entry", async () => {
+      const housemate = await createTestUser();
+
+      await joinTestHousehold(housemate.id, userId);
+
+      const householdId = testHouseholdOf(userId);
+      const [bread] = await resolveIngredients(["bread"], { userId, householdId });
+
+      // Warm two pool connections so both transactions start together and race on lockPantryFood.
+      await Promise.all([
+        listPantryIngredientsByHousehold(householdId),
+        listPantryIngredientsByHousehold(householdId),
+      ]);
+
+      const [[mine], [theirs]] = await Promise.all([
+        addPantryIngredients(
+          [
+            {
+              id: OLIVE,
+              ingredientAliasId: bread!.aliasId,
+              ingredientId: bread!.ingredientId,
+              amount: 2,
+              unit: "loaf",
+              expiryDate: "2026-12-18",
+            },
+          ],
+          { userId, householdId, today: TODAY }
+        ),
+        addPantryIngredients(
+          [
+            {
+              id: SALT,
+              ingredientAliasId: bread!.aliasId,
+              ingredientId: bread!.ingredientId,
+              amount: 1,
+              unit: "loaf",
+              expiryDate: "2026-12-18",
+            },
+          ],
+          { userId: housemate.id, householdId, today: TODAY }
+        ),
+      ]);
+
+      expect([mine!.created, theirs!.created].sort()).toEqual([false, true]);
+      expect([mine!.updated, theirs!.updated].sort()).toEqual([false, true]);
+      expect(mine!.item.id).toBe(theirs!.item.id);
+
+      const rows = await listPantryIngredientsByHousehold(householdId);
+
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        amount: 3,
+        unit: "loaf",
+        expiryDate: "2026-12-18",
+        runOut: false,
+        version: 2,
+      });
+    });
+
+    it("edits an entry, refuses stale versions, and folds colliding edits into their sibling", async () => {
+      const householdId = testHouseholdOf(userId);
+      const stranger = await createTestUser();
+
+      await add(OLIVE, {
+        userId,
+        name: "bread",
+        amount: 2,
+        unit: "loaf",
+        expiryDate: "2026-12-18",
+        today: TODAY,
+      });
+      await add(SALT, {
+        userId,
+        name: "bread",
+        amount: 1,
+        unit: "loaf",
+        expiryDate: "2026-12-22",
+        today: TODAY,
+      });
+
+      // Another household cannot edit it.
+      expect(
+        await editPantryIngredient(OLIVE, testHouseholdOf(stranger.id), { amount: 5 }, 1)
+      ).toEqual({ applied: false, stale: true, value: undefined });
+
+      // Normal in-place edit increments version.
+      const edited = await editPantryIngredient(OLIVE, householdId, { amount: 3 }, 1);
+
+      expect(edited).toMatchObject({
+        applied: true,
+        stale: false,
+        value: { removedId: null, item: { id: OLIVE, amount: 3, version: 2 } },
+      });
+
+      // Replaying an edit with the old version is refused as stale.
+      expect(await editPantryIngredient(OLIVE, householdId, { amount: 9 }, 1)).toEqual({
+        applied: false,
+        stale: true,
+        value: undefined,
+      });
+
+      // Editing the second entry onto the first's date folds them together and deletes the second.
+      const folded = await editPantryIngredient(SALT, householdId, { expiryDate: "2026-12-18" }, 1);
+
+      expect(folded).toMatchObject({
+        applied: true,
+        stale: false,
+        value: {
+          removedId: SALT,
+          item: { id: OLIVE, amount: 4, unit: "loaf", expiryDate: "2026-12-18", version: 3 },
+        },
+      });
+      expect(await listPantryIngredientsByHousehold(householdId)).toHaveLength(1);
+    });
+
+    it("uses up entries, turns the last into a run-out entry, and restocks under its id", async () => {
+      const householdId = testHouseholdOf(userId);
+
+      await add(OLIVE, {
+        userId,
+        name: "milk",
+        amount: 1,
+        unit: "L",
+        expiryDate: "2026-12-18",
+        today: TODAY,
+      });
+      await add(SALT, {
+        userId,
+        name: "milk",
+        amount: 2,
+        unit: "L",
+        expiryDate: "2026-12-20",
+        today: TODAY,
+      });
+
+      // First use-up deletes the entry because another remains.
+      expect(await useUpPantryIngredient(OLIVE, householdId)).toEqual({
+        action: "deleted",
+        removedId: OLIVE,
+      });
+
+      // Second use-up turns the last entry into a run-out entry keeping amount and unit, clearing date.
+      const ranOut = await useUpPantryIngredient(SALT, householdId);
+
+      expect(ranOut).toMatchObject({
+        action: "runOut",
+        item: {
+          id: SALT,
+          amount: 2,
+          unit: "L",
+          expiryDate: null,
+          runOut: true,
+          version: 2,
+        },
+      });
+
+      // Using up an already run-out entry is a no-op.
+      expect(await useUpPantryIngredient(SALT, householdId)).toEqual({ action: "noop" });
+
+      // Restocking reuses the run-out entry's id and replaces its old amount.
+      const restocked = await add(THIRD, {
+        userId,
+        name: "milk",
+        amount: 1,
+        unit: "L",
+        expiryDate: "2026-12-25",
+        today: TODAY,
+      });
+
+      expect(restocked).toMatchObject({
+        created: false,
+        updated: true,
+        item: {
+          id: SALT,
+          amount: 1,
+          unit: "L",
+          expiryDate: "2026-12-25",
+          runOut: false,
+          version: 3,
+        },
+      });
+      expect(await listPantryIngredientsByHousehold(householdId)).toHaveLength(1);
+    });
+
+    it("removes all entries of a food in the household without touching other foods", async () => {
+      const householdId = testHouseholdOf(userId);
+      const { item: bread } = await add(OLIVE, {
+        userId,
+        name: "bread",
+        amount: 1,
+        unit: "loaf",
+        expiryDate: "2026-12-18",
+        today: TODAY,
+      });
+
+      await add(SALT, {
+        userId,
+        name: "bread",
+        amount: 1,
+        unit: "loaf",
+        expiryDate: "2026-12-22",
+        today: TODAY,
+      });
+      await add(THIRD, { userId, name: "salt", today: TODAY });
+
+      const removedIds = await removePantryFood(bread.ingredientId, householdId);
+
+      expect(removedIds.sort()).toEqual([OLIVE, SALT].sort());
+      expect((await listPantryIngredientsByHousehold(householdId)).map((row) => row.id)).toEqual([
+        THIRD,
+      ]);
     });
   });
 });
