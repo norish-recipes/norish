@@ -50,7 +50,7 @@ async function expectSiteIcon(page: Page, url: string, icon: string) {
   const image = row.locator("img");
 
   await expect(image).toBeVisible();
-  await expect(image).toHaveAttribute("src", icon);
+  await expect(image).toHaveJSProperty("src", new URL(icon, page.url()).href);
   await expect(image).toHaveJSProperty("naturalWidth", 64);
   await expect(row.getByTestId("source-globe")).toHaveCount(0);
 }

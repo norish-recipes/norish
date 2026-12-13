@@ -1,6 +1,7 @@
 "use client";
 
 import type { ComponentProps, ElementType, ReactNode } from "react";
+import Image from "next/image";
 import UserAvatar from "@/components/shared/user-avatar";
 import { ArrowTopRightOnSquareIcon, GlobeAltIcon } from "@heroicons/react/16/solid";
 import { useFormatter, useTranslations } from "next-intl";
@@ -28,11 +29,15 @@ export function CreditDisc({ children, image }: { children: ReactNode; image?: s
       className="bg-surface-secondary text-muted flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full"
     >
       {path && (
-        <img
+        <Image
+          unoptimized
           alt=""
           className="size-full bg-white"
+          height={32}
           hidden={!loaded}
+          loading="eager"
           src={addBasePath(path)}
+          width={32}
           onError={onError}
           onLoad={onLoad}
         />

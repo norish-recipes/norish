@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
@@ -126,18 +126,32 @@ describe("Info's groups", () => {
   const sourceRow = () => screen.getByRole("link", { name: "recipes.detail.source example.test" });
   const siteIcon = "/site-icons/soup.webp";
 
-  it("replaces the globe only once the site's icon has loaded", () => {
+  it("replaces the globe only once the site's icon has loaded", async () => {
     renderInfo({ ...full, siteIcon });
     const row = within(sourceRow());
     const image = row.getByAltText("");
 
-    expect(image).toHaveAttribute("src", siteIcon);
+    expect(image).toHaveProperty("src", new URL(siteIcon, location.href).href);
     expect(image).not.toBeVisible();
     expect(row.getByTestId("source-globe")).toBeVisible();
     fireEvent.load(image);
-    expect(image).toBeVisible();
+    await waitFor(() => expect(image).toBeVisible());
     expect(row.queryByTestId("source-globe")).toBeNull();
     expect(sourceRow()).toHaveAttribute("href", full.url);
+  });
+
+  it("shows an icon that finished loading before React attached the load handler", async () => {
+    const complete = vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+
+    try {
+      renderInfo({ ...full, siteIcon });
+      const row = within(sourceRow());
+
+      await waitFor(() => expect(row.getByAltText("")).toBeVisible());
+      expect(row.queryByTestId("source-globe")).toBeNull();
+    } finally {
+      complete.mockRestore();
+    }
   });
 
   it("keeps the globe when the site's icon fails", () => {
