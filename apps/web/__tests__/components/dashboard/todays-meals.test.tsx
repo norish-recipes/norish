@@ -34,22 +34,20 @@ const setVisibilityMock = vi.fn();
 let visibilityMock: TodaySectionVisibility = "always";
 let readerTodayMock: string | undefined;
 
-vi.mock("@/components/reader-today", () => ({
-  useReaderToday: () => readerTodayMock ?? dateKey(new Date()),
-}));
-
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: pushMock,
   }),
 }));
 
-vi.mock("@norish/shared-react/reader", async () =>
-  (await import("../../helpers/reader-mock")).mockDevicePreferences(
-    () => ({ todaySectionVisibility: visibilityMock }),
-    { set: (_key, next) => setVisibilityMock(next) }
-  )
-);
+vi.mock("@norish/shared-react/reader", async () => ({
+  ...(await (
+    await import("../../helpers/reader-mock")
+  ).mockDevicePreferences(() => ({ todaySectionVisibility: visibilityMock }), {
+    set: (_key, next) => setVisibilityMock(next),
+  })),
+  useToday: () => readerTodayMock ?? dateKey(new Date()),
+}));
 
 vi.mock("next-intl", () => ({
   useLocale: () => "en",

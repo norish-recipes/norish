@@ -2,7 +2,6 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import MiniRecipes from "@/components/Panel/consumers/mini-recipes";
-import { useReaderToday } from "@/components/reader-today";
 import TodaysMealsSkeleton from "@/components/skeleton/todays-meals-skeleton";
 import { ScrollShadow } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -15,6 +14,7 @@ import {
   nextMealSlot,
   slotTranslationKeys,
 } from "@norish/shared-react/calendar/todays-meals";
+import { useToday } from "@norish/shared-react/reader";
 
 import TodayMealSlotCard from "./today-meal-slot-card";
 
@@ -26,7 +26,7 @@ export default function TodaysMealsContent({ visibility }: TodaysMealsContentPro
   const locale = useLocale();
   const tCalendar = useTranslations("calendar");
   const tSlots = useTranslations("common.slots");
-  const todayKey = useReaderToday();
+  const todayKey = useToday();
   const { todayDate, itemsBySlot, visibleSlots, isLoading } = useTodaysMeals(todayKey, visibility);
   const [planningSlot, setPlanningSlot] = useState<Slot | undefined>(undefined);
   const [planningOpen, setPlanningOpen] = useState(false);

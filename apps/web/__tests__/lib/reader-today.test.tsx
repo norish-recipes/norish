@@ -1,10 +1,11 @@
-import { ReaderTodayProvider, useReaderToday } from "@/components/reader-today";
+import { ReaderTodayProvider } from "@/components/reader-today";
 import { dateInTimeZone } from "@/lib/reader-today";
 import { act } from "@testing-library/react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { useToday } from "@norish/shared-react/reader";
 import { dateKey } from "@norish/shared/lib/helpers";
 
 // 23:30 UTC: already the next day east of Greenwich, still this one west of it.
@@ -24,10 +25,10 @@ describe("dateInTimeZone", () => {
 });
 
 function Today() {
-  return <>{useReaderToday()}</>;
+  return <>{useToday()}</>;
 }
 
-describe("useReaderToday", () => {
+describe("useToday", () => {
   it("renders the server's date on the server", () => {
     expect(
       renderToString(

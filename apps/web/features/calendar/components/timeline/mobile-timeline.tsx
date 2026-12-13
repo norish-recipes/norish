@@ -4,7 +4,6 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { settleLanding } from "@/components/calendar/land-on-day";
 import { PlannedItemContent } from "@/components/calendar/planned-item-content";
 import { TimelineDaySection } from "@/components/calendar/timeline-day-section";
-import { useReaderToday } from "@/components/reader-today";
 import { CalendarSkeletonMobile } from "@/features/calendar/components/skeleton/calendar-skeleton";
 import { useCalendarDnd } from "@/features/calendar/hooks/use-calendar-dnd";
 import { useTimelineScroll } from "@/features/calendar/hooks/use-timeline-scroll";
@@ -23,6 +22,7 @@ import { useWindowSize } from "usehooks-ts";
 import type { CalendarEntry } from "@norish/shared-react/calendar";
 import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
 import { useCalendarRangeQuery, usePlanRights, usePlanSwitch } from "@norish/shared-react/calendar";
+import { useToday } from "@norish/shared-react/reader";
 import { dateKey } from "@norish/shared/lib/helpers";
 
 import { TimelineScrollToToday } from "./timeline-scroll-to-today";
@@ -69,7 +69,7 @@ export function MobileTimeline({
   );
 
   // Today tracking
-  const todayKey = useReaderToday();
+  const todayKey = useToday();
   const todayIndex = dayKeys.indexOf(todayKey);
   const landingIndex = dayKeys.indexOf(landOn ?? todayKey);
 

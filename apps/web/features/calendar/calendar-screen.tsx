@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import MiniRecipes from "@/components/Panel/consumers/mini-recipes";
-import { useReaderToday } from "@/components/reader-today";
 import ShareLinkPanel from "@/components/share-link-panel";
 import { PlanToggle } from "@/features/calendar/components/header/plan-toggle";
 import { EditNotePanel } from "@/features/calendar/components/panels/edit-note-panel";
@@ -17,6 +16,7 @@ import {
   useCalendarSubscription,
   usePlannedRecipe,
 } from "@norish/shared-react/calendar";
+import { useToday } from "@norish/shared-react/reader";
 import { useShareLinkSubscription } from "@norish/shared-react/recipes";
 import { parseDateKey } from "@norish/shared/lib/helpers";
 
@@ -164,7 +164,7 @@ function CalendarScreenContent({ day }: { day?: string }) {
 /** The calendar, opening on today, or on the weeks around `day` (`YYYY-MM-DD`). */
 export function CalendarScreen({ day }: { day?: string }) {
   // The server's reading of today while hydrating, so the range asked for is the seeded one.
-  const today = useReaderToday();
+  const today = useToday();
 
   useCalendarSubscription();
 
