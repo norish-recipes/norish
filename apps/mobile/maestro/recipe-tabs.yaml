@@ -26,7 +26,22 @@ appId: dev.norish.app
     id: recipe-ingredient-options
 - assertVisible:
     id: recipe-ingredient-0
-- assertVisible: Add to groceries
+# Add to groceries ends the card; centred, as the floating Cook button covers the page's foot.
+- scrollUntilVisible:
+    element:
+      id: recipe-add-to-groceries
+    centerElement: true
+- tapOn:
+    id: recipe-add-to-groceries
+- extendedWaitUntil:
+    visible:
+      id: add-to-groceries-sheet
+    timeout: 20000
+- tapOn: Close
+- extendedWaitUntil:
+    notVisible:
+      id: add-to-groceries-sheet
+    timeout: 20000
 - assertNotVisible:
     id: recipe-step-1
 - assertNotVisible:

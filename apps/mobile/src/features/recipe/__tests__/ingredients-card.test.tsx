@@ -63,7 +63,10 @@ vi.mock("@/lib/haptics", () => ({ lightImpact: () => {} }));
 vi.mock("@/lib/motion/fade-to", () => ({ useFadeTo: () => ({}) }));
 vi.mock("@/lib/text-scale", () => ({ DISPLAY_TEXT_SCALE: 1, PILL_TEXT_SCALE: 1 }));
 vi.mock("expo-router", () => ({ useRouter: () => ({ push: held.push }) }));
-vi.mock("heroui-native", () => ({ Button: Object.assign(press, { Label: host }) }));
+vi.mock("heroui-native", () => ({
+  Button: Object.assign(press, { Label: host }),
+  useThemeColor: (names: string[]) => names,
+}));
 vi.mock("react-intl", () => ({
   useIntl: () => ({ locale: "en", formatMessage: ({ id }: { id: string }) => id }),
 }));

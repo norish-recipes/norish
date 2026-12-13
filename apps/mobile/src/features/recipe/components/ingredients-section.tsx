@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Pressable } from "react-native";
 import { AnimatedNumber } from "@/components/animated-number";
+import { Ionicons } from "@/components/icon";
 import { IconMenu } from "@/components/icon-menu";
 import { IngredientIconSlots } from "@/components/ingredient-icon";
 import { useServingsStepper } from "@/components/servings-stepper";
@@ -8,7 +9,7 @@ import { Stepper } from "@/components/stepper";
 import { useCardActions } from "@/hooks/use-card-actions";
 import { PILL_TEXT_SCALE } from "@/lib/text-scale";
 import { useRouter } from "expo-router";
-import { Button } from "heroui-native";
+import { Button, useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
 import { useRights } from "@norish/shared-react/reader";
@@ -117,6 +118,7 @@ export function IngredientsSection() {
   const { readOnly } = useRights().of(recipe);
   const iconOf = usePageIconOf();
   const [checked, setChecked] = useState<ReadonlySet<number>>(() => new Set());
+  const [accentForeground] = useThemeColor(["accent-foreground"] as const);
   const rows = ingredientRows(display, recipe.systemUsed).map((row) =>
     row.kind === "line" ? { ...row, icon: iconOf(row.line) } : row
   );
@@ -135,15 +137,13 @@ export function IngredientsSection() {
         <IngredientLines checked={checked} rows={rows} onToggle={toggle} />
         {readOnly ? null : (
           <Button
-            className="mt-1 self-center"
+            className="mt-3 rounded-full"
             testID="recipe-add-to-groceries"
-            variant="ghost"
+            variant="primary"
             onPress={() => actions.addToGroceries(recipe, servings)}
           >
-            <Button.Label
-              className="text-accent-text font-semibold"
-              maxFontSizeMultiplier={PILL_TEXT_SCALE}
-            >
+            <Ionicons color={accentForeground} name="bag-outline" size={18} />
+            <Button.Label maxFontSizeMultiplier={PILL_TEXT_SCALE}>
               {intl.formatMessage({ id: "recipes.detail.addToGroceries" })}
             </Button.Label>
           </Button>
