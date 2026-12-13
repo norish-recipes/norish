@@ -5,6 +5,7 @@ import { runningTimers, useTimerStore } from "@norish/shared-react/recipes/timer
 import { createClientLogger } from "@norish/shared/lib/logger";
 
 import type { TimerStrings } from "./timer-activity-state";
+import { cancelNotifications } from "./cancel-notifications";
 import { serialQueue } from "./serial-queue";
 import { syncTimerActivity } from "./timer-activity";
 import { timerActivityPlan } from "./timer-activity-state";
@@ -12,6 +13,8 @@ import { timerActivityPlan } from "./timer-activity-state";
 const log = createClientLogger("recipe-timers");
 
 const PREFIX = "timer:";
+
+export const isTimerNotification = (id: string) => id.startsWith(PREFIX);
 
 /** A finished timer's notification this close to its end is firing now, so it is left alone. */
 const FIRING_GRACE_MS = 2000;
@@ -111,22 +114,6 @@ export function endRecipeTimers(): Promise<void> {
   Notifications.clearLastNotificationResponse();
 
   return queue(async () => {
-    await Promise.all([cancelTimerNotifications(), syncTimerActivity({ kind: "end" })]);
+    await Promise.all([cancelNotifications(PREFIX), syncTimerActivity({ kind: "end" })]);
   });
-}
-
-async function cancelTimerNotifications(): Promise<void> {
-  const [scheduled, presented] = await Promise.all([
-    Notifications.getAllScheduledNotificationsAsync(),
-    Notifications.getPresentedNotificationsAsync(),
-  ]);
-
-  await Promise.all([
-    ...scheduled
-      .filter(({ identifier }) => identifier.startsWith(PREFIX))
-      .map(({ identifier }) => Notifications.cancelScheduledNotificationAsync(identifier)),
-    ...presented
-      .filter(({ request }) => request.identifier.startsWith(PREFIX))
-      .map(({ request }) => Notifications.dismissNotificationAsync(request.identifier)),
-  ]);
 }
