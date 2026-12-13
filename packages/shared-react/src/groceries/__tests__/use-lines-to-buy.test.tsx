@@ -14,6 +14,7 @@ import {
 } from "@norish/shared-react/platform/testing";
 import { foodsToBuy } from "@norish/shared/lib/line-foods";
 
+import { useGroceryLines } from "../use-grocery-lines";
 import { useLinesToBuy } from "../use-lines-to-buy";
 import { createMockPantryIngredient } from "./test-utils";
 
@@ -30,6 +31,9 @@ vi.mock("../../config", async () => {
 
   return { useSpellingRules: () => spellingRules(units as UnitsMap) };
 });
+vi.mock("../use-groceries-query", () => ({
+  useOnTheList: () => ["p-olive oil", "p-chicken breast"],
+}));
 vi.mock("../use-groceries-mutations", () => ({
   useGroceriesMutations: () => ({ createGroceriesFromData: state.create }),
 }));
@@ -69,6 +73,24 @@ describe("useLinesToBuy", () => {
     state.keep = vi.fn(async () => "kept");
     state.lines = [line("l-oil", "olive oil", 2), line("l-chicken", "chicken breast", 500)];
     state.pantry = [kept("olive oil")];
+  });
+
+  it("ticks expired and run-out foods to buy and marks those already in groceries", () => {
+    state.pantry = [
+      { ...kept("olive oil"), runOut: true },
+      { ...kept("chicken breast"), expiryDate: "2000-01-01" },
+    ];
+    const lines = foodsToBuy(state.lines).map((food) => ({ ...food, amount: food.amount ?? null }));
+    const { result } = renderHook(() => useGroceryLines(lines, {}), {
+      wrapper: createTestWrapper(createTestQueryClient()),
+    });
+
+    expect(result.current.toBuy).toEqual(lines);
+    for (const food of lines) {
+      expect(result.current.controls.isSelected(food.id)).toBe(true);
+      expect(result.current.controls.isOnTheList(food)).toBe(true);
+      expect(result.current.controls.canKeep(food)).toBe(false);
+    }
   });
 
   it("splits the lines by whether the Pantry holds them", () => {

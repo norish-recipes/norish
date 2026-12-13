@@ -21,7 +21,8 @@ vi.mock("@/components/side-bar-items", () => ({
 }));
 vi.mock("react-native", () => ({
   Text: () => null,
-  View: () => null,
+  View: ({ children }: { children: ReactNode }) => <>{children}</>,
+  Pressable: () => null,
 }));
 vi.mock("react-intl", () => ({
   useIntl: () => ({ formatMessage: ({ id }: { id: string }) => id, locale: "en" }),
@@ -53,9 +54,12 @@ vi.mock("@/components/sheet", async () => {
     ),
   };
 });
-vi.mock("../components/grocery-line-row", () => ({
-  GroceryLineRow: () => null,
-  GroceryLineRowSkeleton: () => null,
+vi.mock("@/components/amount-name", () => ({ amountNameLabel: () => "", AmountName: () => null }));
+vi.mock("@/components/tick", () => ({ Tick: () => null }));
+vi.mock("@/components/icon-button", () => ({ IconButton: () => <span>keep</span> }));
+vi.mock("@/components/slice-row", () => ({ SliceHairline: () => null }));
+vi.mock("@/components/on-the-list-chip", () => ({
+  OnTheListChip: ({ testID }: { testID: string }) => <span data-testid={testID} />,
 }));
 vi.mock("../components/grocery-lines-section", () => ({
   GroceryLinesSection: ({
@@ -90,7 +94,7 @@ vi.mock("@norish/shared-react/groceries", () => ({
       toggleSection: state.toggleSection,
       canKeep: () => false,
       isSelected: () => false,
-      isOnTheList: () => false,
+      isOnTheList: (item: { id: string }) => item.id === "a",
       keep: vi.fn(),
       toggle: vi.fn(),
     },
@@ -120,6 +124,12 @@ describe("Add to groceries", () => {
     state.inPantry = [{ id: "p" }];
     state.selected = 1;
     state.pantrySelected = 0;
+  });
+
+  it("marks a kept food already in groceries even in the section to buy", () => {
+    render(<AddToGroceriesScreen />);
+    expect(screen.getByTestId("grocery-line-a-on-the-list")).toBeTruthy();
+    expect(screen.queryByText("keep")).toBeNull();
   });
 
   it("selects all per section, each acting on its own lines", () => {

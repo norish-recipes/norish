@@ -22,18 +22,22 @@ function matchingEntry(
   items: readonly PantryIngredientDto[],
   line: PantryLine,
   rules: SpellingRules,
-  today?: string
+  accepts: (entry: PantryIngredientDto) => boolean
 ): PantryIngredientDto | null {
   const ids = line.ingredientId ? [line.ingredientId, ...(line.alternativeIds ?? [])] : [];
 
   return (
     items.find(
       (item) =>
-        (today === undefined || (!item.runOut && !isPantryEntryExpired(item, today))) &&
+        accepts(item) &&
         (isEntryOfFood(item, { ids, text: line.ingredientName }, rules) ||
           ids.some((id) => item.ancestorIds.includes(id)))
     ) ?? null
   );
+}
+
+function isInPantry(entry: Pick<PantryEntryFields, "runOut" | "expiryDate">, today: string) {
+  return !entry.runOut && !isPantryEntryExpired(entry, today);
 }
 
 /** Stock that can cover a recipe line on the reader's date. */
@@ -43,7 +47,7 @@ export function pantryIngredientFor(
   line: PantryLine,
   rules: SpellingRules = BASE_SPELLING_RULES
 ) {
-  return matchingEntry(items, line, rules, today);
+  return matchingEntry(items, line, rules, (entry) => isInPantry(entry, today));
 }
 
 /** Suggestions exclude even expired and run-out foods. */
@@ -52,7 +56,7 @@ export function keptIngredientFor(
   line: PantryLine,
   rules: SpellingRules = BASE_SPELLING_RULES
 ) {
-  return matchingEntry(items, line, rules);
+  return matchingEntry(items, line, rules, () => true);
 }
 
 /** Whether a Pantry entry is of one of these Ingredients, never a kind of it. One added offline has
@@ -343,7 +347,7 @@ export function foldPantryAdd(
 
   // A plain add of a food with an unexpired active entry changes nothing.
   if (isPlain) {
-    const unexpired = active.filter((entry) => !isPantryEntryExpired(entry, today));
+    const unexpired = existing.filter((entry) => isInPantry(entry, today));
 
     if (unexpired.length > 0) {
       const exact = unexpired.find((entry) => sameSlot(entry, fields));

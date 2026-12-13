@@ -86,6 +86,17 @@ describe("useAddAtOnce", () => {
     ];
   });
 
+  it("buys expired and run-out foods at once", async () => {
+    state.pantry = [
+      { ...kept("olive oil"), runOut: true },
+      { ...kept("salt"), expiryDate: "2000-01-01" },
+    ];
+    await act(async () => {
+      run();
+    });
+    expect(addedNames()).toEqual(["olive oil", "chicken breast", "salt"]);
+  });
+
   it("adds what is to buy, then closes", async () => {
     let view!: ReturnType<typeof run>;
 
