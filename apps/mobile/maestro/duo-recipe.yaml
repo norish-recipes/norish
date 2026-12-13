@@ -59,6 +59,19 @@ appId: dev.norish.app
             id: recipe-tab-steps
             selected: true
           timeout: 5000
+      # Still stuck, where iOS takes a tap as scroll to the top, taps on tabs in a row and one right
+      # above them never bring the title back.
+      - tapOn:
+          id: recipe-tab-info
+      - tapOn:
+          id: recipe-tab-steps
+      - assertVisible:
+          id: recipe-tab-steps
+          selected: true
+      - tapOn:
+          point: 40%,1%
+      - assertNotVisible:
+          id: recipe-name
       - swipe:
           from:
             id: recipe-step-1-toggle

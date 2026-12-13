@@ -80,6 +80,17 @@ appId: dev.norish.app
     element:
       id: recipe-credits
 - assertVisible: .*Added by.*
+# With the switch stuck, taps on tabs in a row never bring the title back.
+- scroll
+- tapOn:
+    id: recipe-tab-ingredients
+- tapOn:
+    id: recipe-tab-info
+- assertVisible:
+    id: recipe-tab-info
+    selected: true
+- assertNotVisible:
+    id: recipe-name
 # The done step is still done, and its lines still open, after the switch.
 - scrollUntilVisible:
     element:
