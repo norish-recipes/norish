@@ -33,6 +33,7 @@ import type { MutationOutcome } from "./mutation-outcomes";
 import { assertOwnReferences, householdRow, householdRows, ownRowIds } from "./household-rows";
 import { inCatalogue } from "./household-scope";
 import { findLocaleNames } from "./ingredient-aliases";
+import { KIND_DEPTH_MAX } from "./ingredient-kinds";
 import { shareTree } from "./ingredient-tree-lock";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 import { coveredCte } from "./pantry-coverage";
@@ -90,7 +91,7 @@ function selectPantry(tx: Db = db) {
           union all
           select ${walkParent.parentId}, up.depth + 1 from up
           join ${ingredients} as ${walkParent} on ${walkParent.id} = up.ancestor
-          where ${walkParent.parentId} is not null and up.depth < 32
+          where ${walkParent.parentId} is not null and up.depth < ${KIND_DEPTH_MAX}
         )
         select coalesce(array_agg(ancestor::text order by depth), '{}'::text[]) from up
       )`,
@@ -723,12 +724,7 @@ const PantrySuggestionsSchema = z.array(PantrySuggestionSchema);
  * of it) is left out.
  */
 export async function listPantrySuggestions(householdId: string): Promise<PantrySuggestionDto[]> {
-  // No recursive CTE in the builder: the Pantry's walk is SQL over the schema inside a `$with`.
-  const covered = db
-    .$with("covered_foods", { coveredId: sql<string>`covered_id`.as("covered_id") })
-    .as(
-      sql`with recursive ${coveredCte(householdId, "kept")} select ingredient_id as covered_id from covered`
-    );
+  const covered = coveredCte(householdId, "kept");
   const used = db.$with("used").as(
     db
       .select({

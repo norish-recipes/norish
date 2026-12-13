@@ -130,11 +130,17 @@ type LibraryFields = {
   pantryCoverage: SQL.Aliased<number | null>;
 };
 
-function libraryBranch(fields: LibraryFields, table: PgTable, conditions: SQL[]) {
-  return qb
-    .select(fields)
-    .from(table)
-    .where(and(...conditions));
+function libraryBranch(
+  fields: LibraryFields,
+  table: PgTable,
+  conditions: SQL[],
+  coverage?: ReturnType<typeof pantryCoverageSql>["coverage"]
+) {
+  const branch = qb.select(fields).from(table).$dynamic();
+
+  if (coverage) branch.crossJoinLateral(coverage);
+
+  return branch.where(and(...conditions));
 }
 
 type LibraryBranch = ReturnType<typeof libraryBranch>;
@@ -297,13 +303,14 @@ export async function listLibrary(
           createdAt: sql<string>`${recipes.createdAt}`.as("created_at"),
           pinned: sql<number>`0`.as("pinned"),
           rank: sql<number>`${searchSql ? searchSql.rank : sql`0::real`}`.as("rank"),
-          pantryScore: sql<number>`${pantryCoverage?.score ?? sql`0`}`.as("pantry_score"),
-          pantryCoverage: sql<number | null>`${pantryCoverage?.share ?? sql`NULL::real`}`.as(
-            "pantry_coverage"
-          ),
+          pantryScore: sql<number>`${pantryCoverage?.coverage.score ?? sql`0`}`.as("pantry_score"),
+          pantryCoverage: sql<
+            number | null
+          >`${pantryCoverage?.coverage.share ?? sql`NULL::real`}`.as("pantry_coverage"),
         },
         recipes,
-        conditions
+        conditions,
+        pantryCoverage?.coverage
       )
     );
   }
@@ -343,9 +350,9 @@ export async function listLibrary(
   const relevanceFirst = Boolean(search) && !(sortBeatsRank && sortMode !== "none");
   const where = pantryCoverage ? gt(library.pantryCoverage, 0) : undefined;
 
+  const source = pantryCoverage ? db.with(pantryCoverage.scores, library) : db.with(library);
   const [page, [totalRow]] = await Promise.all([
-    db
-      .with(library)
+    source
       .select({ kind: library.kind, id: library.id, pantryCoverage: library.pantryCoverage })
       .from(library)
       .where(where)
@@ -357,7 +364,7 @@ export async function listLibrary(
       )
       .limit(limit)
       .offset(offset),
-    db.with(library).select({ total: count() }).from(library).where(where),
+    source.select({ total: count() }).from(library).where(where),
   ]);
   const total = totalRow?.total ?? 0;
 

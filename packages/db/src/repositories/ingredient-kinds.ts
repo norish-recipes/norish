@@ -7,7 +7,7 @@ import { ingredientAliases, ingredients, recipeIngredientFoods } from "../schema
 import { uuidListSql } from "./raw-sql";
 
 /** How deep a walk down Parent Ingredient goes; a cycle in the data ends here. */
-const KIND_DEPTH_MAX = 32;
+export const KIND_DEPTH_MAX = 32;
 
 /** How deep a walk up Parent Ingredient goes: a guard, since the tree has no cycle to loop on. */
 const LINEAGE_DEPTH_MAX = 64;

@@ -4,9 +4,11 @@ import {
   and,
   asc,
   avg,
+  count,
   desc,
   eq,
   exists,
+  gt,
   ilike,
   inArray,
   isNull,
@@ -792,10 +794,6 @@ export async function listRecipes(
     ? pantryCoverageSql(ctx.householdId, options.pantryDate, options.lineReadings)
     : undefined;
 
-  if (pantryCoverage) {
-    whereConditions.push(sql`${pantryCoverage.share} > 0`);
-  }
-
   if (options?.cookbookId) {
     whereConditions.push(
       exists(
@@ -857,11 +855,36 @@ export async function listRecipes(
 
   // When searching, order by relevance rank first (descending), then by the selected sort
   const orderBy = [
-    ...(pantryCoverage ? [desc(pantryCoverage.score), desc(pantryCoverage.share)] : []),
     ...(searchRank ? [desc(searchRank)] : []),
     ...(baseOrderBy ? [baseOrderBy] : []),
-    ...(pantryCoverage ? [asc(recipes.id)] : []),
   ];
+
+  if (pantryCoverage) {
+    const { scores, coverage } = pantryCoverage;
+    const source = db.with(scores);
+    const where = and(whereClause, gt(coverage.share, 0));
+    const [page, [total]] = await Promise.all([
+      source
+        .select({ id: recipes.id, share: coverage.share })
+        .from(recipes)
+        .crossJoinLateral(coverage)
+        .where(where)
+        .orderBy(desc(coverage.score), desc(coverage.share), ...orderBy, asc(recipes.id))
+        .limit(limit)
+        .offset(offset),
+      source.select({ count: count() }).from(recipes).crossJoinLateral(coverage).where(where),
+    ]);
+    const shares = new Map(page.map((row) => [row.id, row.share]));
+    const cards = await listDashboardRecipesByIds(
+      page.map((row) => row.id),
+      ctx
+    );
+
+    return {
+      recipes: cards.map((card) => ({ ...card, pantryCoverage: shares.get(card.id) ?? 0 })),
+      total: total?.count ?? 0,
+    };
+  }
 
   const [rows, totalCount] = await Promise.all([
     db.query.recipes.findMany({
@@ -870,7 +893,6 @@ export async function listRecipes(
         // The resolved primary: the first gallery image.
         image: PRIMARY_IMAGE_SQL.as("image"),
         categories: RECIPE_CATEGORY_NAMES_SQL.as("categories"),
-        pantryCoverage: (pantryCoverage?.share ?? sql<null>`NULL::real`).as("pantry_coverage"),
       },
       with: DASHBOARD_WITH,
       where: whereClause,

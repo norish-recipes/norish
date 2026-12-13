@@ -345,6 +345,15 @@ describe("pantry ingredients", () => {
       expect(await offered(userId)).toEqual([["basil", 1]]);
     });
 
+    it("does not suggest expired or run-out foods", async () => {
+      await recipe(userId, ["olive oil", "salt", "rice"]);
+      await add(OLIVE, { userId, name: "olive oil", expiryDate: "2026-12-12" });
+      await add(SALT, { userId, name: "salt" });
+      await useUpPantryIngredient(SALT, testHouseholdOf(userId));
+
+      expect(await offered(userId)).toEqual([["rice", 1]]);
+    });
+
     it("leaves out what the Pantry covers: the same food, or a food a kept kind of it is", async () => {
       await recipe(userId, ["onion", "olive oil", "rice"]);
       await add(OLIVE, { userId, name: "olive oil" });

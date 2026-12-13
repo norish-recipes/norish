@@ -587,6 +587,8 @@ describe("the Library union", () => {
         coverage
       );
 
+      await recipe("Together", [[["butter", "onion"], "together"]]);
+      await recipe("Missing partner", [[["butter", "garlic"], "together"]]);
       await recipe("Today", [[["butter", "salt"], "alternatives"], [["black garlic"]]]);
       const tied = await recipe("Second onion", [[["onion"]], [["black garlic"]]]);
       await recipe("Expired", [[["garlic"]]]);
@@ -612,18 +614,19 @@ describe("the Library union", () => {
       await stock("salt", "2026-12-20");
       await stock("black garlic", null, true);
 
-      // Two identical scores, shares and dates straddle the second page boundary.
+      // The recipes tied on score, share and date straddle a page boundary.
+      const limit = 5;
       const tie =
         missing < tied ? ["Missing garlic", "Second onion"] : ["Second onion", "Missing garlic"];
-      const expected = ["Covered", "Two lines", "Today", ...tie, "Needs both"];
+      const expected = ["Covered", "Two lines", "Together", "Today", ...tie, "Needs both"];
       const pages: string[] = [];
       const memberPages: string[] = [];
-      for (const offset of [0, 2, 4]) {
+      for (let offset = 0; offset < expected.length; offset += limit) {
         const filter = { pantryDate: "2026-12-13" };
-        const page = await listLibrary(household, { ...base, ...filter, limit: 2, offset });
+        const page = await listLibrary(household, { ...base, ...filter, limit, offset });
         const membersPage = await listRecipes(
           household,
-          2,
+          limit,
           offset,
           undefined,
           undefined,
