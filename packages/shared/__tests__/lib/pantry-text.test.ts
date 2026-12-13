@@ -57,7 +57,6 @@ describe("readPantryText", () => {
     "bread 18-13-2026",
     "bread 18-12-0000",
     "bread 18-12-26",
-    "bread 18-12/2026",
     "bread 8/1.2027",
     "bread 18-12-2026.",
     "bread 18-12",
@@ -94,9 +93,6 @@ describe("readPantryText", () => {
     ["18-12-2026 bread", "18-12-2026", "en"],
     ["bread 18-12-2026 sliced", "18-12-2026", "nl"],
     ["2 cans 18-12-26 tomatoes", "18-12-26", "nl"],
-    ["milk 18-12/26", "18-12/26", "nl"],
-    ["milk 18-12.26", "18-12.26", "nl"],
-    ["milk 2026-12/18", "2026-12/18", "nl"],
     ["2 l milk 12/18", "12/18", "en"],
     ["milk 3/2", "3/2", "nl"],
     ["milk 18-12", "18-12", "nl"],
@@ -132,6 +128,12 @@ describe("readPantryText", () => {
 
   // Nothing is taken out of these: the parser reads them whole.
   it.each([
+    ["milk 18-12/26", "nl"],
+    ["milk 2026-12/18", "nl"],
+    ["1-2.25 kg rice", "nl"],
+    ["10-1/2 kg rice", "nl"],
+    ["2  kg   brown   rice", "nl"],
+    ["7-up  cola", "nl"],
     ["coke 0.5", "nl"],
     ["coke 0.5", "en"],
     ["milk 18-12", "en"],
@@ -155,6 +157,21 @@ describe("readPantryText", () => {
       expiryDate: "2026-12-18",
     });
   });
+
+  it.each(["sv", "ko"])("takes a two-digit year-first date out of the line in %s", (locale) => {
+    expect(read("26-1-2 milk", locale)).toEqual(plain("milk 26-1-2"));
+  });
+
+  it.each(["31-02-2026", "18-12-26", "26-1-2", "1.2.3", "1/22/333"])(
+    "takes %s for a date written wrong",
+    (word) => {
+      expect(read(`${word} 2 kg rice`)).toMatchObject({
+        name: `rice ${word}`,
+        amount: 2,
+        unit: "kilogram",
+      });
+    }
+  );
 
   it("is the text where nothing is left to read beside the date-like words", () => {
     expect(read("31-02-2026")).toEqual(plain("31-02-2026"));

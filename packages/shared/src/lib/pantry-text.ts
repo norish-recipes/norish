@@ -11,10 +11,9 @@ export type PantryReading = PantryStock & { name: string };
 type DatePart = "year" | "month" | "day";
 
 const DATE_AT_END = /(?<=^|\s)(\d+)([-/.])(\d+)\2(\d+)$/;
-// A word holding three numbers written as a date, real or not. The year has two or four digits,
-// so "1-1/2" and "1.5-2" stay amounts.
-const DATE_LIKE =
-  /(?<![\d./-])(?:\d{1,2}[-/.]\d{1,2}[-/.](?:\d{4}|\d{2})|\d{4}[-/.]\d{1,2}[-/.]\d{1,2})(?![./-]?\d)/;
+// A word holding three numbers joined by one separator, a date or not. Mixed separators ("10-1/2",
+// "1-2.25") stay amounts.
+const DATE_LIKE = /(?<![\d./-])\d+([-/.])\d+\1\d+(?![./-]?\d)/;
 const PAIR = /^(\d+)[-/.](\d+)$/;
 
 const orders = new Map<string, DatePart[]>();
@@ -86,7 +85,8 @@ function readLine(text: string, locale: string, units: UnitsMap) {
     (DATE_LIKE.test(word) || (last && isDayAndMonth(word, locale)) ? taken : kept).push(word);
   });
 
-  const line = parseGroceryLine(kept.join(" "), units);
+  // With nothing taken out the text goes as typed, its spacing too.
+  const line = parseGroceryLine(taken.length ? kept.join(" ") : text, units);
 
   if (!line) return { name: text, amount: null, unit: null };
 
