@@ -6,6 +6,7 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { isStaleIngredientReference } from "@norish/db/repositories/constraint-violation";
 import { getHouseholdIdForUser, joinHousehold } from "@norish/db/repositories/households";
 import {
   lockFoods,
@@ -13,11 +14,17 @@ import {
   moveCatalogueAlias,
   splitCatalogueIngredient,
 } from "@norish/db/repositories/ingredient-relocation";
+import {
+  addPantryIngredients,
+  editPantryIngredient,
+  listPantryIngredientsByHousehold,
+} from "@norish/db/repositories/pantry";
 import { setPantryIngredientFood } from "@norish/db/repositories/upgrades";
 import { ingredients, pantryIngredients } from "@norish/db/schema";
 
 import {
   addTestSpelling,
+  createTestIngredient,
   createTestUser,
   getTestDb,
   mintTestFood,
@@ -658,6 +665,263 @@ describe("pantry folding across moves", () => {
       expect(await entriesFor(householdId, butter.ingredientId)).toEqual([
         { amount: 250, unit: "g", expiryDate: "2026-12-25", runOut: false },
       ]);
+    });
+  });
+
+  describe("concurrency races", () => {
+    const TODAY = "2026-12-13";
+
+    async function warmPool(connections = 3): Promise<void> {
+      await Promise.all(
+        Array.from({ length: connections }, () => listPantryIngredientsByHousehold(householdId))
+      );
+    }
+
+    it("never deadlocks when a food merge races an add of the source food", async () => {
+      await warmPool(3);
+
+      for (let i = 0; i < 20; i++) {
+        const target = await mintTestFood(householdId, `merge-src-target-${i}`);
+        const source = await mintTestFood(householdId, `merge-src-source-${i}`);
+
+        await seedEntry({
+          ingredientId: target.ingredientId,
+          ingredientAliasId: target.aliasId,
+          amount: 1,
+          unit: "loaf",
+          expiryDate: "2026-12-18",
+        });
+
+        const [mergeResult, addResult] = await Promise.allSettled([
+          getTestDb().transaction((tx) =>
+            mergeCatalogueIngredients(tx, source.ingredientId, target.ingredientId)
+          ),
+          addPantryIngredients(
+            [
+              {
+                id: crypto.randomUUID(),
+                ingredientAliasId: source.aliasId,
+                ingredientId: source.ingredientId,
+                amount: 2,
+                unit: "loaf",
+                expiryDate: "2026-12-18",
+              },
+            ],
+            { userId, householdId, today: TODAY }
+          ),
+        ]);
+
+        expect(mergeResult.status).toBe("fulfilled");
+        if (addResult.status === "rejected") {
+          expect(isStaleIngredientReference(addResult.reason)).toBe(true);
+          expect(await entriesFor(householdId, target.ingredientId)).toEqual([
+            { amount: 1, unit: "loaf", expiryDate: "2026-12-18", runOut: false },
+          ]);
+        } else {
+          expect(await entriesFor(householdId, target.ingredientId)).toEqual([
+            { amount: 3, unit: "loaf", expiryDate: "2026-12-18", runOut: false },
+          ]);
+        }
+      }
+    });
+
+    it("never deadlocks when a food merge races an add of the target food", async () => {
+      await warmPool(3);
+
+      for (let i = 0; i < 20; i++) {
+        const target = await mintTestFood(householdId, `merge-tgt-target-${i}`);
+        const source = await mintTestFood(householdId, `merge-tgt-source-${i}`);
+
+        await seedEntry({
+          ingredientId: source.ingredientId,
+          ingredientAliasId: source.aliasId,
+          amount: 1,
+          unit: "loaf",
+          expiryDate: "2026-12-18",
+        });
+
+        await Promise.all([
+          getTestDb().transaction((tx) =>
+            mergeCatalogueIngredients(tx, source.ingredientId, target.ingredientId)
+          ),
+          addPantryIngredients(
+            [
+              {
+                id: crypto.randomUUID(),
+                ingredientAliasId: target.aliasId,
+                ingredientId: target.ingredientId,
+                amount: 2,
+                unit: "loaf",
+                expiryDate: "2026-12-18",
+              },
+            ],
+            { userId, householdId, today: TODAY }
+          ),
+        ]);
+
+        expect(await entriesFor(householdId, target.ingredientId)).toEqual([
+          { amount: 3, unit: "loaf", expiryDate: "2026-12-18", runOut: false },
+        ]);
+      }
+    });
+
+    it("never deadlocks when a household join races a two-food add", async () => {
+      await warmPool(4);
+      const seededA = (await createTestIngredient({ name: "race-seed-a" }))!;
+      const seededB = (await createTestIngredient({ name: "race-seed-b" }))!;
+      const [lowSeed, highSeed] =
+        seededA.id < seededB.id ? [seededA, seededB] : [seededB, seededA];
+      const bystander = await createTestUser();
+      const bystanderHouseholdId = (await getHouseholdIdForUser(bystander.id))!;
+
+      for (let i = 0; i < 15; i++) {
+        const joiner = await createTestUser();
+        const joinerHouseholdId = (await getHouseholdIdForUser(joiner.id))!;
+        const hostFood1 = await mintTestFood(householdId, `join-race-1-${i}`);
+        const joinerFood1 = await mintTestFood(joinerHouseholdId, `join-race-1-${i}`);
+        const hostFood2 = await mintTestFood(householdId, `join-race-2-${i}`);
+        const joinerFood2 = await mintTestFood(joinerHouseholdId, `join-race-2-${i}`);
+
+        // Joiner has pantry entries on both merging foods and both shared seeded foods.
+        await seedEntry({
+          householdId: joinerHouseholdId,
+          userId: joiner.id,
+          ingredientId: joinerFood1.ingredientId,
+          ingredientAliasId: joinerFood1.aliasId,
+          amount: 1,
+          unit: "g",
+          expiryDate: "2026-12-18",
+        });
+        await seedEntry({
+          householdId: joinerHouseholdId,
+          userId: joiner.id,
+          ingredientId: joinerFood2.ingredientId,
+          ingredientAliasId: joinerFood2.aliasId,
+          amount: 1,
+          unit: "g",
+          expiryDate: "2026-12-18",
+        });
+        await seedEntry({
+          householdId: joinerHouseholdId,
+          userId: joiner.id,
+          ingredientId: lowSeed.id,
+          amount: 1,
+          unit: "g",
+          expiryDate: "2026-12-18",
+        });
+        await seedEntry({
+          householdId: joinerHouseholdId,
+          userId: joiner.id,
+          ingredientId: highSeed.id,
+          amount: 1,
+          unit: "g",
+          expiryDate: "2026-12-18",
+        });
+
+        await Promise.all([
+          joinHousehold(joiner.id, { householdId }),
+          addPantryIngredients(
+            [
+              {
+                id: crypto.randomUUID(),
+                ingredientAliasId: hostFood2.aliasId,
+                ingredientId: hostFood2.ingredientId,
+                amount: 2,
+                unit: "g",
+                expiryDate: "2026-12-18",
+              },
+              {
+                id: crypto.randomUUID(),
+                ingredientAliasId: hostFood1.aliasId,
+                ingredientId: hostFood1.ingredientId,
+                amount: 2,
+                unit: "g",
+                expiryDate: "2026-12-18",
+              },
+            ],
+            { userId, householdId, today: TODAY }
+          ),
+          addPantryIngredients(
+            [
+              {
+                id: crypto.randomUUID(),
+                ingredientAliasId: null,
+                ingredientId: highSeed.id,
+                amount: 1,
+                unit: "g",
+                expiryDate: "2026-12-20",
+              },
+              {
+                id: crypto.randomUUID(),
+                ingredientAliasId: null,
+                ingredientId: lowSeed.id,
+                amount: 1,
+                unit: "g",
+                expiryDate: "2026-12-20",
+              },
+            ],
+            { userId: bystander.id, householdId: bystanderHouseholdId, today: TODAY }
+          ),
+        ]);
+
+        expect(await entriesFor(householdId, hostFood1.ingredientId)).toEqual([
+          { amount: 3, unit: "g", expiryDate: "2026-12-18", runOut: false },
+        ]);
+        expect(await entriesFor(householdId, hostFood2.ingredientId)).toEqual([
+          { amount: 3, unit: "g", expiryDate: "2026-12-18", runOut: false },
+        ]);
+      }
+    });
+
+    it("never deadlocks when an entry edit races a food merge and two-food add", async () => {
+      await warmPool(4);
+
+      for (let i = 0; i < 15; i++) {
+        const f1 = await mintTestFood(householdId, `edit-race-a-${i}`);
+        const f2 = await mintTestFood(householdId, `edit-race-b-${i}`);
+        const [target, source] = f1.ingredientId < f2.ingredientId ? [f1, f2] : [f2, f1];
+        const entryId = await seedEntry({
+          ingredientId: source.ingredientId,
+          ingredientAliasId: source.aliasId,
+          amount: 1,
+          unit: "loaf",
+          expiryDate: "2026-12-18",
+        });
+
+        const [mergeResult, editResult, addResult] = await Promise.allSettled([
+          getTestDb().transaction((tx) =>
+            mergeCatalogueIngredients(tx, source.ingredientId, target.ingredientId)
+          ),
+          editPantryIngredient(entryId, householdId, { amount: 4 }),
+          addPantryIngredients(
+            [
+              {
+                id: crypto.randomUUID(),
+                ingredientAliasId: target.aliasId,
+                ingredientId: target.ingredientId,
+                amount: 2,
+                unit: "loaf",
+                expiryDate: "2026-12-22",
+              },
+              {
+                id: crypto.randomUUID(),
+                ingredientAliasId: source.aliasId,
+                ingredientId: source.ingredientId,
+                amount: 1,
+                unit: "loaf",
+                expiryDate: "2026-12-24",
+              },
+            ],
+            { userId, householdId, today: TODAY }
+          ),
+        ]);
+
+        expect(mergeResult.status).toBe("fulfilled");
+        expect(editResult.status).toBe("fulfilled");
+        if (addResult.status === "rejected") {
+          expect(isStaleIngredientReference(addResult.reason)).toBe(true);
+        }
+      }
     });
   });
 });

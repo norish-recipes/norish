@@ -16,6 +16,7 @@ import {
   ingredientNutritionCorrections,
   ingredientNutritionEstimates,
   ingredients,
+  pantryIngredients,
   recipeIngredientFoods,
   recipeIngredients,
   recipes,
@@ -32,6 +33,7 @@ import {
   sameFoodName,
 } from "./ingredient-relocation";
 import { lockUntilSettled } from "./lock-until-settled";
+import { lockPantryFoods } from "./pantry";
 import { defaultOf } from "./raw-sql";
 import { rekeyNutritionSharesTx } from "./recipe-enrichment";
 
@@ -374,6 +376,18 @@ export async function mergeHouseholdCatalogueTx(
     targets,
     new Set([...targets.keys(), ...sharedSpellings.map((row) => row.id)])
   );
+
+  const fromPantryFoods = await tx
+    .selectDistinct({ ingredientId: pantryIngredients.ingredientId })
+    .from(pantryIngredients)
+    .where(eq(pantryIngredients.householdId, from));
+
+  // Lock every Pantry food this household merge touches in one sorted call before pair merges.
+  await lockPantryFoods(tx, [
+    ...targets.keys(),
+    ...targets.values(),
+    ...fromPantryFoods.map((row) => row.ingredientId),
+  ]);
 
   await keepWhatTargetsLackTx(tx, targets);
   await fillCorrectionsTx(tx, from, into, targets);

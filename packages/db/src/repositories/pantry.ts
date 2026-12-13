@@ -8,6 +8,7 @@ import type { PantryIngredientDto, PantrySuggestionDto } from "@norish/shared/co
 import type { PantryEntryEdit, PantryFoldEntry } from "@norish/shared/lib/pantry";
 import { db, holdLock } from "@norish/db/drizzle";
 import {
+  households,
   ingredientAliases,
   ingredients,
   pantryIngredients,
@@ -25,6 +26,7 @@ import {
 } from "@norish/shared/lib/pantry";
 
 import type { MutationOutcome } from "./mutation-outcomes";
+import { isAnyOf } from "./array-params";
 import { assertOwnReferences, householdRow, ownRowIds } from "./household-rows";
 import { inCatalogue } from "./household-scope";
 import { findLocaleNames } from "./ingredient-aliases";
@@ -131,21 +133,48 @@ export async function findPantryIngredientInHousehold(
   );
 }
 
-/** Lock an Ingredient's Pantry rows until the transaction ends: another add or merge of it waits. */
+/** Lock an Ingredient's Pantry rows until the transaction ends; follow `lockPantryWriteTx` order. */
 export async function lockPantryFood(tx: DbTransaction, ingredientId: string): Promise<void> {
   await holdLock(tx, `pantry:${ingredientId}`);
 }
 
-/** Lock every distinct Ingredient in one sorted order so concurrent writes wait instead of deadlocking. */
+/**
+ * Lock Pantry foods in ascending id order in one call; callers hold `households` and `ingredients`
+ * locks first (global order: households -> ingredient-tree -> ingredients -> pantry:<food>).
+ */
 export async function lockPantryFoods(
   tx: DbTransaction,
   ingredientIds: readonly string[]
 ): Promise<void> {
-  const sorted = [...new Set(ingredientIds)].sort((a, b) => a.localeCompare(b));
+  const sorted = [...new Set(ingredientIds)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
   for (const ingredientId of sorted) {
     await lockPantryFood(tx, ingredientId);
   }
+}
+
+/** Lock the household (`FOR KEY SHARE`), foods (`FOR KEY SHARE`), then `pantry:<food>` in order. */
+export async function lockPantryWriteTx(
+  tx: DbTransaction,
+  householdId: string,
+  ingredientIds: readonly string[]
+): Promise<void> {
+  await tx
+    .select({ id: households.id })
+    .from(households)
+    .where(eq(households.id, householdId))
+    .for("key share");
+  const ids = [...new Set(ingredientIds)];
+
+  if (ids.length > 0) {
+    await tx
+      .select({ id: ingredients.id })
+      .from(ingredients)
+      .where(isAnyOf(ingredients.id, ids, "uuid"))
+      .orderBy(asc(ingredients.id))
+      .for("key share");
+  }
+  await lockPantryFoods(tx, ids);
 }
 
 const pantryFoldColumns = {
@@ -216,28 +245,57 @@ async function readPantryFoodEntriesTx(
   return rows.map(toFoldEntry);
 }
 
-/** Lock the food an entry belongs to, re-checking if a merge moved it while we waited. */
-async function lockPantryEntryFoodTx(
-  tx: DbTransaction,
+const ENTRY_MOVED = Symbol("pantry-entry-moved");
+const ENTRY_LOCK_ATTEMPTS = 5;
+
+/** Run `work` with the entry's household and food locked; retries in a fresh tx if a move ran first. */
+async function withLockedPantryEntry<T>(
   householdId: string,
-  id: string
-): Promise<{ ingredientId: string; version: number } | null> {
-  const locked = new Set<string>();
+  id: string,
+  work: (tx: DbTransaction, entry: { ingredientId: string; version: number } | null) => Promise<T>
+): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    const result = await db.transaction(async (tx) => {
+      await tx
+        .select({ id: households.id })
+        .from(households)
+        .where(eq(households.id, householdId))
+        .for("key share");
+      const [initial] = await tx
+        .select({
+          ingredientId: pantryIngredients.ingredientId,
+          version: pantryIngredients.version,
+        })
+        .from(pantryIngredients)
+        .where(householdRow(pantryIngredients, householdId, id));
 
-  for (;;) {
-    const [row] = await tx
-      .select({
-        ingredientId: pantryIngredients.ingredientId,
-        version: pantryIngredients.version,
-      })
-      .from(pantryIngredients)
-      .where(householdRow(pantryIngredients, householdId, id));
+      if (!initial) return await work(tx, null);
 
-    if (!row) return null;
-    if (locked.has(row.ingredientId)) return row;
+      await tx
+        .select({ id: ingredients.id })
+        .from(ingredients)
+        .where(eq(ingredients.id, initial.ingredientId))
+        .for("key share");
+      await lockPantryFood(tx, initial.ingredientId);
 
-    await lockPantryFood(tx, row.ingredientId);
-    locked.add(row.ingredientId);
+      const [settled] = await tx
+        .select({
+          ingredientId: pantryIngredients.ingredientId,
+          version: pantryIngredients.version,
+        })
+        .from(pantryIngredients)
+        .where(householdRow(pantryIngredients, householdId, id));
+
+      if (!settled) return await work(tx, null);
+      if (settled.ingredientId !== initial.ingredientId) return ENTRY_MOVED;
+
+      return await work(tx, settled);
+    });
+
+    if (result !== ENTRY_MOVED) return result;
+    if (attempt >= ENTRY_LOCK_ATTEMPTS) {
+      throw new Error("Pantry entry kept moving while it was locked");
+    }
   }
 }
 
@@ -258,19 +316,18 @@ export interface PantryAdded {
   updated: boolean;
 }
 
-/**
- * Put entries in the Pantry by the folding rule, all or none.
- * Each Ingredient is locked (`lockPantryFood`) in one order, so concurrent adds wait, not deadlock.
- */
+/** Put entries in the Pantry by the folding rule, all or none, under `lockPantryWriteTx`. */
 export async function addPantryIngredients(
   items: PantryAddInput[],
   owner: { userId: string; householdId: string; today?: string }
 ): Promise<PantryAdded[]> {
+  if (items.length === 0) return [];
   const today = owner.today ?? dateKey(new Date());
 
   return await db.transaction(async (tx) => {
     const foods = [...new Set(items.map((item) => item.ingredientId))];
 
+    await lockPantryWriteTx(tx, owner.householdId, foods);
     await assertOwnReferences(
       owner.householdId,
       {
@@ -279,8 +336,6 @@ export async function addPantryIngredients(
       },
       tx
     );
-
-    await lockPantryFoods(tx, foods);
 
     const added: PantryAdded[] = [];
 
@@ -376,9 +431,7 @@ export async function editPantryIngredient(
   edit: PantryEntryEdit,
   version?: number
 ): Promise<MutationOutcome<PantryEdited>> {
-  return await db.transaction(async (tx) => {
-    const locked = await lockPantryEntryFoodTx(tx, householdId, id);
-
+  return await withLockedPantryEntry(householdId, id, async (tx, locked) => {
     if (!locked || (version !== undefined && locked.version !== version)) {
       return staleOutcome();
     }
@@ -432,9 +485,7 @@ export async function useUpPantryIngredient(
   id: string,
   householdId: string
 ): Promise<PantryUsedUp> {
-  return await db.transaction(async (tx) => {
-    const locked = await lockPantryEntryFoodTx(tx, householdId, id);
-
+  return await withLockedPantryEntry(householdId, id, async (tx, locked) => {
     if (!locked) return { action: "noop" };
 
     const entries = await readPantryFoodEntriesTx(tx, householdId, locked.ingredientId);
@@ -470,13 +521,13 @@ export async function useUpPantryIngredient(
   });
 }
 
-/** Remove a food from the Pantry under `lockPantryFood`: all of its entries in the household go. */
+/** Remove a food from the Pantry under `lockPantryWriteTx`: all of its entries in the household go. */
 export async function removePantryFood(
   ingredientId: string,
   householdId: string
 ): Promise<string[]> {
   return await db.transaction(async (tx) => {
-    await lockPantryFood(tx, ingredientId);
+    await lockPantryWriteTx(tx, householdId, [ingredientId]);
     const deleted = await tx
       .delete(pantryIngredients)
       .where(
@@ -732,9 +783,7 @@ export async function ownPantryIngredientExists(householdId: string, id: string)
  * it is not the household's to delete.
  */
 export async function deletePantryIngredient(id: string, householdId: string): Promise<boolean> {
-  return await db.transaction(async (tx) => {
-    const locked = await lockPantryEntryFoodTx(tx, householdId, id);
-
+  return await withLockedPantryEntry(householdId, id, async (tx, locked) => {
     if (!locked) return false;
 
     const deleted = await tx
