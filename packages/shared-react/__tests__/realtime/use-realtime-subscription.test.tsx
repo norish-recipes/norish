@@ -24,8 +24,10 @@ import {
 } from "@norish/shared/contracts/realtime/envelope";
 
 import type { RealtimeSubscriptionHandlers } from "../../src/realtime/use-realtime-subscription";
+import { setQueuedWrites } from "../../src/offline/queued-writes";
 import {
   isRealtimeLagged,
+  onceWritesSettle,
   rereadOnceWritesSettle,
   useRealtimeSubscription,
 } from "../../src/realtime/use-realtime-subscription";
@@ -205,6 +207,87 @@ describe("isRealtimeLagged", () => {
     expect(isRealtimeLagged(new TRPCClientError("UNAUTHORIZED"))).toBe(false);
     expect(isRealtimeLagged(new Error(REALTIME_LAGGED))).toBe(false);
     expect(isRealtimeLagged(null)).toBe(false);
+  });
+});
+
+describe("a reread beside the Outbox", () => {
+  /** An Outbox whose every read of its queue waits for the test. */
+  function outbox() {
+    const asks: Array<(any: boolean) => Promise<void>> = [];
+    const listeners = new Set<() => void>();
+
+    setQueuedWrites(queryClient, {
+      any: () =>
+        new Promise((resolve) => asks.push((any) => act(async () => resolve(any)))),
+      subscribe: (listener) => {
+        listeners.add(listener);
+
+        return () => listeners.delete(listener);
+      },
+    });
+
+    return {
+      asks,
+      listeners,
+      changed: () => listeners.forEach((listener) => listener()),
+    };
+  }
+  const rereadGroceries = () =>
+    rereadOnceWritesSettle(queryClient, (query) => query.queryKey === GROCERIES);
+
+  it("waits for what is Queued, then rereads and stops listening", async () => {
+    const { asks, changed, listeners } = outbox();
+
+    seed(GROCERIES);
+    rereadGroceries();
+    await asks[0]!(true);
+    expect(isReread(GROCERIES)).toBe(false);
+
+    changed();
+    await asks[1]!(false);
+    expect(isReread(GROCERIES)).toBe(true);
+    expect(listeners.size).toBe(0);
+  });
+
+  it("trusts no answer read before the queue changed again", async () => {
+    const { asks, changed } = outbox();
+
+    seed(GROCERIES);
+    rereadGroceries();
+    changed();
+    await asks[0]!(false);
+    expect(isReread(GROCERIES)).toBe(false);
+    await asks[1]!(false);
+    expect(isReread(GROCERIES)).toBe(true);
+  });
+
+  it("waits for a write that started while the queue was read", async () => {
+    const { asks } = outbox();
+    const write = Promise.withResolvers<void>();
+
+    seed(GROCERIES);
+    rereadGroceries();
+    void new MutationObserver(queryClient, { mutationFn: () => write.promise }).mutate();
+    await asks[0]!(false);
+    expect(isReread(GROCERIES)).toBe(false);
+
+    await act(async () => write.resolve());
+    for (const answer of asks.slice(1)) await answer(false);
+    expect(isReread(GROCERIES)).toBe(true);
+  });
+
+  it("says whether it waited", async () => {
+    const { asks, changed } = outbox();
+    const waits: boolean[] = [];
+
+    onceWritesSettle(queryClient, (waited) => waits.push(waited));
+    await asks[0]!(false);
+    onceWritesSettle(queryClient, (waited) => waits.push(waited));
+    await asks[1]!(true);
+    changed();
+    await asks[2]!(false);
+
+    expect(waits).toEqual([false, true]);
   });
 });
 
