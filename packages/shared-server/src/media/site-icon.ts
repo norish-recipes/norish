@@ -10,6 +10,9 @@ import { ICON_SIZE, siteIconsDir, storeIcon } from "./icon-file";
 
 const MAX_BYTES = 1024 * 1024;
 const MAX_REDIRECTS = 3;
+const MAX_INPUT_PIXELS = 4096 * 4096;
+const DECODE_TIMEOUT_SECONDS = 3;
+const FETCH_TIMEOUT_MS = 10_000;
 const PNG = Buffer.from("89504e470d0a1a0a", "hex");
 
 function webAddress(href: string, base: string): string | null {
@@ -41,12 +44,14 @@ export function declaredIcon(html: string, page: string): string | null {
   let largest = -1;
 
   for (const link of $("link[rel][href]")) {
-    const rel = link.attribs.rel!.toLowerCase().split(/\s+/);
+    const { rel, href, sizes } = link.attribs;
 
-    if (!rel.includes("icon") && !rel.includes("apple-touch-icon")) continue;
-    const href = link.attribs.href!.trim();
-    const url = href && webAddress(href, base);
-    const size = declaredSize(link.attribs.sizes ?? "");
+    if (!rel || !href?.trim()) continue;
+    const tokens = rel.toLowerCase().split(/\s+/);
+
+    if (!tokens.includes("icon") && !tokens.includes("apple-touch-icon")) continue;
+    const url = webAddress(href.trim(), base);
+    const size = declaredSize(sizes ?? "");
 
     if (url && size > largest) {
       largest = size;
@@ -89,8 +94,8 @@ export async function makeSiteIcon(bytes: Buffer): Promise<Buffer | null> {
 
   if (!image?.length) return null;
   try {
-    return await sharp(image, { limitInputPixels: 4096 * 4096 })
-      .timeout({ seconds: 3 })
+    return await sharp(image, { limitInputPixels: MAX_INPUT_PIXELS })
+      .timeout({ seconds: DECODE_TIMEOUT_SECONDS })
       .resize(ICON_SIZE, ICON_SIZE, { fit: "contain", background: "transparent" })
       .webp()
       .toBuffer();
@@ -137,7 +142,7 @@ async function readPage(url: string, signal: AbortSignal, allowPrivate: boolean)
 
 export async function downloadSiteIcon(origin: string): Promise<Buffer | null> {
   const { allowPrivateAddresses } = await getPageRenderersConfig();
-  const signal = AbortSignal.timeout(10_000);
+  const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
   const read = (url: string) => readPage(url, signal, allowPrivateAddresses).catch(() => null);
   const home = await read(origin);
   const declared = home && declaredIcon(home.bytes.toString(), home.address);

@@ -3,9 +3,8 @@ import fs from "node:fs/promises";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import type { AddressInfo } from "node:net";
 import sharp from "sharp";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, assert, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
@@ -72,7 +71,8 @@ it("rasterises SVG and reads only PNG entries from an ICO", async () => {
   const png = await sharp(svg).png().toBuffer();
   const icon = await makeSiteIcon(svg);
 
-  expect(await sharp(icon!).metadata()).toMatchObject({ format: "webp", width: 64, height: 64 });
+  assert(icon);
+  expect(await sharp(icon).metadata()).toMatchObject({ format: "webp", width: 64, height: 64 });
   expect(await makeSiteIcon(ico(png))).toEqual(await makeSiteIcon(png));
   expect(await makeSiteIcon(ico(svg))).toBeNull();
   expect(await makeSiteIcon(ico(png).subarray(0, 21))).toBeNull();
@@ -86,7 +86,7 @@ describe("visiting a site", () => {
   const pages = new Map<string, Buffer | string>();
   let origin: string;
   const server = http.createServer((request, response) => {
-    const url = request.url!;
+    const url = request.url ?? "/";
 
     visits.push(url);
     const body = pages.get(url);
@@ -100,7 +100,10 @@ describe("visiting a site", () => {
     await base.setup();
     SERVER_CONFIG.UPLOADS_DIR = await fs.mkdtemp(path.join(os.tmpdir(), "site-icons-"));
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-    origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const address = server.address();
+
+    if (!address || typeof address === "string") throw new Error("Missing test server address");
+    origin = `http://127.0.0.1:${address.port}`;
   });
 
   beforeEach(() => {
@@ -144,11 +147,14 @@ describe("visiting a site", () => {
     await Promise.all([fetchMissingSiteIcon(origin), fetchMissingSiteIcon(origin)]);
     await fetchMissingSiteIcon(origin);
     expect(visits).toEqual(["/", "/redirect", "/images/logo.svg"]);
-    const file = iconFileName((await makeSiteIcon(svg))!);
+    const icon = await makeSiteIcon(svg);
+
+    assert(icon);
+    const file = iconFileName(icon);
 
     expect(await getSiteIconAddress(origin)).toBe(`/site-icons/${file}`);
     expect(await fs.readFile(path.join(SERVER_CONFIG.UPLOADS_DIR, "site-icons", file))).toEqual(
-      await makeSiteIcon(svg)
+      icon
     );
   });
 });
