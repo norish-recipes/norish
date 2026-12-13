@@ -8,9 +8,11 @@ import { expect, test } from "./fixture";
 
 /** Two hosts on one loopback server. Only localhost declares a site icon. */
 async function serveSites() {
+  const requests: string[] = [];
   const server = createServer((request, response) => {
     const hasIcon = request.headers.host?.startsWith("localhost:");
 
+    requests.push(`${request.headers.host?.split(":")[0]}${request.url}`);
     if (request.url === "/") {
       const link = hasIcon ? '<link rel="icon" href="/soup.svg">' : "";
 
@@ -32,6 +34,7 @@ async function serveSites() {
   const { port } = server.address() as AddressInfo;
 
   return {
+    requests,
     withIcon: `http://localhost:${port}/soup`,
     withoutIcon: `http://127.0.0.1:${port}/soup`,
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
@@ -90,6 +93,9 @@ test("the Source row shows the site's icon to the owner and a visitor, or the gl
       steps,
       url: sites.withoutIcon,
     });
+
+    // The last place the worker looks: until then the globe says nothing about the site.
+    await expect.poll(() => sites.requests, { timeout: 30_000 }).toContain("127.0.0.1/favicon.ico");
     const row = await sourceRow(page, `/recipes/${plain}`, "127.0.0.1");
 
     await expect(row.getByTestId("source-globe")).toBeVisible();
