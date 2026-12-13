@@ -5,7 +5,11 @@ import z from "zod";
 
 import type { Db, DbTransaction } from "@norish/db/drizzle";
 import type { PantryIngredientDto, PantrySuggestionDto } from "@norish/shared/contracts";
-import type { PantryEntryEdit, PantryFoldEntry } from "@norish/shared/lib/pantry";
+import type {
+  PantryEntryEdit,
+  PantryEntryFields,
+  PantryFoldEntry,
+} from "@norish/shared/lib/pantry";
 import { db, holdLock } from "@norish/db/drizzle";
 import {
   households,
@@ -152,17 +156,21 @@ export async function lockPantryFoods(
   }
 }
 
+async function holdHouseholdShareTx(tx: DbTransaction, householdId: string): Promise<void> {
+  await tx
+    .select({ id: households.id })
+    .from(households)
+    .where(eq(households.id, householdId))
+    .for("key share");
+}
+
 /** Lock the household (`FOR KEY SHARE`), foods (`FOR KEY SHARE`), then `pantry:<food>` in order. */
 export async function lockPantryWriteTx(
   tx: DbTransaction,
   householdId: string,
   ingredientIds: readonly string[]
 ): Promise<void> {
-  await tx
-    .select({ id: households.id })
-    .from(households)
-    .where(eq(households.id, householdId))
-    .for("key share");
+  await holdHouseholdShareTx(tx, householdId);
   const ids = [...new Set(ingredientIds)];
 
   if (ids.length > 0) {
@@ -201,8 +209,21 @@ export interface PantryMoveRow {
   runOut: boolean;
 }
 
-const toNumeric = (amount: number | null): string | null =>
+const formatNumericAmount = (amount: number | null): string | null =>
   amount === null ? null : String(amount);
+
+const entryFieldsColumns = (fields: PantryEntryFields) => ({
+  amount: formatNumericAmount(fields.amount),
+  unit: fields.unit,
+  expiryDate: fields.expiryDate,
+  runOut: fields.runOut,
+});
+
+const entryUpdateSet = (fields: PantryEntryFields) => ({
+  ...entryFieldsColumns(fields),
+  version: sql`${pantryIngredients.version} + 1`,
+  updatedAt: new Date(),
+});
 
 const toFoldEntry = (row: {
   id: string;
@@ -224,22 +245,13 @@ async function readPantryFoodEntriesTx(
   householdId: string,
   ingredientId: string
 ): Promise<PantryFoldEntry[]> {
-  const rows = await tx
-    .select({
-      id: pantryIngredients.id,
-      amount: pantryIngredients.amount,
-      unit: pantryIngredients.unit,
-      expiryDate: pantryIngredients.expiryDate,
-      runOut: pantryIngredients.runOut,
-    })
-    .from(pantryIngredients)
-    .where(
-      and(
-        eq(pantryIngredients.householdId, householdId),
-        eq(pantryIngredients.ingredientId, ingredientId)
-      )
+  const rows = await readPantryMoveRowsTx(
+    tx,
+    and(
+      eq(pantryIngredients.householdId, householdId),
+      eq(pantryIngredients.ingredientId, ingredientId)
     )
-    .orderBy(asc(pantryIngredients.createdAt), asc(pantryIngredients.id));
+  );
 
   return rows.map(toFoldEntry);
 }
@@ -253,20 +265,22 @@ async function withLockedPantryEntry<T>(
   id: string,
   work: (tx: DbTransaction, entry: { ingredientId: string; version: number } | null) => Promise<T>
 ): Promise<T> {
+  const readEntry = async (tx: DbTransaction) => {
+    const [row] = await tx
+      .select({
+        ingredientId: pantryIngredients.ingredientId,
+        version: pantryIngredients.version,
+      })
+      .from(pantryIngredients)
+      .where(householdRow(pantryIngredients, householdId, id));
+
+    return row ?? null;
+  };
+
   for (let attempt = 1; ; attempt++) {
     const result = await db.transaction(async (tx) => {
-      await tx
-        .select({ id: households.id })
-        .from(households)
-        .where(eq(households.id, householdId))
-        .for("key share");
-      const [initial] = await tx
-        .select({
-          ingredientId: pantryIngredients.ingredientId,
-          version: pantryIngredients.version,
-        })
-        .from(pantryIngredients)
-        .where(householdRow(pantryIngredients, householdId, id));
+      await holdHouseholdShareTx(tx, householdId);
+      const initial = await readEntry(tx);
 
       if (!initial) return await work(tx, null);
 
@@ -277,13 +291,7 @@ async function withLockedPantryEntry<T>(
         .for("key share");
       await lockPantryFood(tx, initial.ingredientId);
 
-      const [settled] = await tx
-        .select({
-          ingredientId: pantryIngredients.ingredientId,
-          version: pantryIngredients.version,
-        })
-        .from(pantryIngredients)
-        .where(householdRow(pantryIngredients, householdId, id));
+      const settled = await readEntry(tx);
 
       if (!settled) return await work(tx, null);
       if (settled.ingredientId !== initial.ingredientId) return ENTRY_MOVED;
@@ -372,14 +380,7 @@ export async function addPantryIngredients(
         }
         await tx
           .update(pantryIngredients)
-          .set({
-            amount: toNumeric(plan.fields.amount),
-            unit: plan.fields.unit,
-            expiryDate: plan.fields.expiryDate,
-            runOut: plan.fields.runOut,
-            version: sql`${pantryIngredients.version} + 1`,
-            updatedAt: new Date(),
-          })
+          .set(entryUpdateSet(plan.fields))
           .where(householdRow(pantryIngredients, owner.householdId, plan.entryId));
 
         const item = await findPantryIngredient(plan.entryId, owner.householdId, tx);
@@ -397,10 +398,7 @@ export async function addPantryIngredients(
           userId: owner.userId,
           ingredientId: input.ingredientId,
           ingredientAliasId: input.ingredientAliasId,
-          amount: toNumeric(plan.fields.amount),
-          unit: plan.fields.unit,
-          expiryDate: plan.fields.expiryDate,
-          runOut: plan.fields.runOut,
+          ...entryFieldsColumns(plan.fields),
         })
         .returning({ id: pantryIngredients.id });
       const item = row && (await findPantryIngredient(row.id, owner.householdId, tx));
@@ -448,14 +446,7 @@ export async function editPantryIngredient(
       }
       await tx
         .update(pantryIngredients)
-        .set({
-          amount: toNumeric(plan.fields.amount),
-          unit: plan.fields.unit,
-          expiryDate: plan.fields.expiryDate,
-          runOut: plan.fields.runOut,
-          version: sql`${pantryIngredients.version} + 1`,
-          updatedAt: new Date(),
-        })
+        .set(entryUpdateSet(plan.fields))
         .where(householdRow(pantryIngredients, householdId, plan.entryId));
     }
 
@@ -502,14 +493,7 @@ export async function useUpPantryIngredient(
 
     await tx
       .update(pantryIngredients)
-      .set({
-        amount: toNumeric(plan.fields.amount),
-        unit: plan.fields.unit,
-        expiryDate: plan.fields.expiryDate,
-        runOut: plan.fields.runOut,
-        version: sql`${pantryIngredients.version} + 1`,
-        updatedAt: new Date(),
-      })
+      .set(entryUpdateSet(plan.fields))
       .where(householdRow(pantryIngredients, householdId, plan.entryId));
 
     const item = await findPantryIngredient(plan.entryId, householdId, tx);
@@ -553,18 +537,36 @@ export async function readPantryMoveRowsTx(
     .orderBy(asc(pantryIngredients.createdAt), asc(pantryIngredients.id));
 }
 
-/**
- * Move Pantry rows to each row's destination `(householdId, ingredientId)`, folding into whatever
- * entries the destination already holds (ADR-0036). Caller holds `lockPantryFoods` on all involved foods.
- */
-export async function movePantryRowsTx(
+interface PantryDestination {
+  householdId: string;
+  ingredientId: string;
+  ingredientAliasId?: string | null;
+}
+
+const destinationColumns = (dest: PantryDestination) => ({
+  householdId: dest.householdId,
+  ingredientId: dest.ingredientId,
+  ...(dest.ingredientAliasId !== undefined ? { ingredientAliasId: dest.ingredientAliasId } : {}),
+});
+
+const copiedEntryInsertRow = (
+  source: PantryMoveRow,
+  dest: PantryDestination,
+  fields: PantryEntryFields
+): typeof pantryIngredients.$inferInsert => ({
+  householdId: dest.householdId,
+  userId: source.userId,
+  ingredientId: dest.ingredientId,
+  ingredientAliasId: dest.ingredientAliasId ?? null,
+  ...entryFieldsColumns(fields),
+});
+
+/** Group incoming rows by destination, fold into existing target rows, and move or copy survivors. */
+async function foldPantryGroupsTx(
   tx: DbTransaction,
   incomingRows: readonly PantryMoveRow[],
-  destination: (row: PantryMoveRow) => {
-    householdId: string;
-    ingredientId: string;
-    ingredientAliasId?: string | null;
-  }
+  destination: (row: PantryMoveRow) => PantryDestination,
+  mode: "move" | "copy"
 ): Promise<void> {
   if (incomingRows.length === 0) return;
 
@@ -593,174 +595,102 @@ export async function movePantryRowsTx(
   for (const { destHouseholdId, destIngredientId, rows } of groups.values()) {
     const incomingIds = rows.map((row) => row.id);
     const rowById = new Map(rows.map((row) => [row.id, row]));
-    const targetRows = await tx
-      .select(pantryFoldColumns)
-      .from(pantryIngredients)
-      .where(
-        and(
-          eq(pantryIngredients.householdId, destHouseholdId),
-          eq(pantryIngredients.ingredientId, destIngredientId),
-          notInArray(pantryIngredients.id, incomingIds)
-        )
+    const targetRows = await readPantryMoveRowsTx(
+      tx,
+      and(
+        eq(pantryIngredients.householdId, destHouseholdId),
+        eq(pantryIngredients.ingredientId, destIngredientId),
+        mode === "move" ? notInArray(pantryIngredients.id, incomingIds) : undefined
       )
-      .orderBy(asc(pantryIngredients.createdAt), asc(pantryIngredients.id));
+    );
 
     const plan = foldPantryEntries(targetRows.map(toFoldEntry), rows.map(toFoldEntry));
-    const toDelete = [...plan.deleteTargetIds, ...plan.deleteIncomingIds];
+    const toDelete =
+      mode === "move" ? [...plan.deleteTargetIds, ...plan.deleteIncomingIds] : plan.deleteTargetIds;
 
     if (toDelete.length > 0) {
       await tx.delete(pantryIngredients).where(inArray(pantryIngredients.id, toDelete));
     }
 
-    for (const update of plan.updated) {
-      const dest = update.source === "incoming" ? destination(rowById.get(update.id)!) : null;
+    const incomingUpdated = plan.updated.filter((update) => update.source === "incoming");
 
+    for (const update of plan.updated) {
+      if (update.source !== "target") continue;
       await tx
         .update(pantryIngredients)
-        .set({
-          ...(dest
-            ? {
-                householdId: dest.householdId,
-                ingredientId: dest.ingredientId,
-                ...(dest.ingredientAliasId !== undefined
-                  ? { ingredientAliasId: dest.ingredientAliasId }
-                  : {}),
-              }
-            : {}),
-          amount: toNumeric(update.fields.amount),
-          unit: update.fields.unit,
-          expiryDate: update.fields.expiryDate,
-          runOut: update.fields.runOut,
-          version: sql`${pantryIngredients.version} + 1`,
-          updatedAt: new Date(),
-        })
+        .set(entryUpdateSet(update.fields))
         .where(eq(pantryIngredients.id, update.id));
     }
 
-    for (const kept of plan.keptIncoming) {
-      const dest = destination(rowById.get(kept.id)!);
+    if (mode === "move") {
+      for (const update of incomingUpdated) {
+        const dest = destination(rowById.get(update.id)!);
 
-      await tx
-        .update(pantryIngredients)
-        .set({
-          householdId: dest.householdId,
-          ingredientId: dest.ingredientId,
-          ...(dest.ingredientAliasId !== undefined
-            ? { ingredientAliasId: dest.ingredientAliasId }
-            : {}),
-          unit: kept.fields.unit,
-          expiryDate: kept.fields.expiryDate,
-          runOut: kept.fields.runOut,
-        })
-        .where(eq(pantryIngredients.id, kept.id));
+        await tx
+          .update(pantryIngredients)
+          .set({ ...destinationColumns(dest), ...entryUpdateSet(update.fields) })
+          .where(eq(pantryIngredients.id, update.id));
+      }
+
+      for (const kept of plan.keptIncoming) {
+        const dest = destination(rowById.get(kept.id)!);
+
+        await tx
+          .update(pantryIngredients)
+          .set({ ...destinationColumns(dest), ...entryFieldsColumns(kept.fields) })
+          .where(eq(pantryIngredients.id, kept.id));
+      }
+      continue;
+    }
+
+    const toInsert = [...incomingUpdated, ...plan.keptIncoming].map((entry) => {
+      const source = rowById.get(entry.id)!;
+
+      return copiedEntryInsertRow(source, destination(source), entry.fields);
+    });
+
+    if (toInsert.length > 0) {
+      await tx.insert(pantryIngredients).values(toInsert);
     }
   }
+}
+
+/** Move Pantry rows to their destination, folding into existing entries (ADR-0036). */
+export async function movePantryRowsTx(
+  tx: DbTransaction,
+  incomingRows: readonly PantryMoveRow[],
+  destination: (row: PantryMoveRow) => PantryDestination
+): Promise<void> {
+  await foldPantryGroupsTx(tx, incomingRows, destination, "move");
 }
 
 /** Read rows matching `where` and move them by `destination`, folding at the destination. */
 export async function movePantryRowsByConditionTx(
   tx: DbTransaction,
   where: SQL | undefined,
-  destination: (row: PantryMoveRow) => {
-    householdId: string;
-    ingredientId: string;
-    ingredientAliasId?: string | null;
-  }
+  destination: (row: PantryMoveRow) => PantryDestination
 ): Promise<void> {
   const rows = await readPantryMoveRowsTx(tx, where);
 
   await movePantryRowsTx(tx, rows, destination);
 }
 
-/**
- * Copy Pantry rows from a split food into one target food, folding per household into whatever
- * entries that food already holds (ADR-0036). Caller holds `lockPantryFood` on `target.ingredientId`.
- */
+/** Copy Pantry rows from a split food into one target food, folding per household (ADR-0036). */
 export async function copyPantryRowsIntoFoodTx(
   tx: DbTransaction,
   sourceRows: readonly PantryMoveRow[],
   target: { ingredientId: string; ingredientAliasId: string | null }
 ): Promise<void> {
-  if (sourceRows.length === 0) return;
-
-  const byHousehold = new Map<string, PantryMoveRow[]>();
-
-  for (const row of sourceRows) {
-    const list = byHousehold.get(row.householdId) ?? [];
-
-    list.push(row);
-    byHousehold.set(row.householdId, list);
-  }
-
-  for (const [householdId, rows] of byHousehold) {
-    const rowById = new Map(rows.map((row) => [row.id, row]));
-    const targetRows = await tx
-      .select(pantryFoldColumns)
-      .from(pantryIngredients)
-      .where(
-        and(
-          eq(pantryIngredients.householdId, householdId),
-          eq(pantryIngredients.ingredientId, target.ingredientId)
-        )
-      )
-      .orderBy(asc(pantryIngredients.createdAt), asc(pantryIngredients.id));
-
-    const plan = foldPantryEntries(targetRows.map(toFoldEntry), rows.map(toFoldEntry));
-
-    if (plan.deleteTargetIds.length > 0) {
-      await tx.delete(pantryIngredients).where(inArray(pantryIngredients.id, plan.deleteTargetIds));
-    }
-
-    const toInsert: Array<typeof pantryIngredients.$inferInsert> = [];
-
-    for (const update of plan.updated) {
-      if (update.source === "target") {
-        await tx
-          .update(pantryIngredients)
-          .set({
-            amount: toNumeric(update.fields.amount),
-            unit: update.fields.unit,
-            expiryDate: update.fields.expiryDate,
-            runOut: update.fields.runOut,
-            version: sql`${pantryIngredients.version} + 1`,
-            updatedAt: new Date(),
-          })
-          .where(eq(pantryIngredients.id, update.id));
-      } else {
-        const source = rowById.get(update.id)!;
-
-        toInsert.push({
-          householdId,
-          userId: source.userId,
-          ingredientId: target.ingredientId,
-          ingredientAliasId: target.ingredientAliasId,
-          amount: toNumeric(update.fields.amount),
-          unit: update.fields.unit,
-          expiryDate: update.fields.expiryDate,
-          runOut: update.fields.runOut,
-        });
-      }
-    }
-
-    for (const kept of plan.keptIncoming) {
-      const source = rowById.get(kept.id)!;
-
-      toInsert.push({
-        householdId,
-        userId: source.userId,
-        ingredientId: target.ingredientId,
-        ingredientAliasId: target.ingredientAliasId,
-        amount: toNumeric(kept.fields.amount),
-        unit: kept.fields.unit,
-        expiryDate: kept.fields.expiryDate,
-        runOut: kept.fields.runOut,
-      });
-    }
-
-    if (toInsert.length > 0) {
-      await tx.insert(pantryIngredients).values(toInsert);
-    }
-  }
+  await foldPantryGroupsTx(
+    tx,
+    sourceRows,
+    (row) => ({
+      householdId: row.householdId,
+      ingredientId: target.ingredientId,
+      ingredientAliasId: target.ingredientAliasId,
+    }),
+    "copy"
+  );
 }
 
 /** One of the household's Pantry Ingredients with its name. */
