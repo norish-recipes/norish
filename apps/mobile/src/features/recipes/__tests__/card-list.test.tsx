@@ -12,6 +12,7 @@ const renders = vi.hoisted(() => [] as string[]);
 // Each programmatic scroll's offset.
 const scrolls = vi.hoisted(() => [] as number[]);
 
+const minimisedReads = vi.hoisted(() => ({ count: 0 }));
 const duo = vi.hoisted(() => ({ unfolded: false }));
 
 vi.mock("react-native-safe-area-context", () => ({}));
@@ -64,7 +65,13 @@ vi.mock("@/components/tab-list-marker", () => ({
 vi.mock("@/components/tab-root-header", () => ({ SCROLLED_PAST: 40 }));
 vi.mock("@/lib/open-row", () => ({ closeOpenRow: () => {} }));
 vi.mock("@/lib/tab-bar-placement", () => ({ tabListBottomInset: () => 0 }));
-vi.mock("@/lib/tab-accessory-placement", () => ({ useTabBarMinimised: () => false }));
+vi.mock("@/lib/tab-accessory-placement", () => ({
+  useTabBarMinimised: () => {
+    minimisedReads.count += 1;
+
+    return false;
+  },
+}));
 
 const { CardList } = await import("@/features/recipes/components/card-list");
 
@@ -105,6 +112,7 @@ describe("CardList", () => {
     renders.length = 0;
     drawn.cards.length = 0;
     scrolls.length = 0;
+    minimisedReads.count = 0;
     duo.unfolded = false;
   });
 
@@ -147,5 +155,11 @@ describe("CardList", () => {
     rerender(list("grid"));
 
     expect(renders).toEqual(["2", "clear", "1", "clear", "2"]);
+  });
+
+  it("does not subscribe the list to tab-bar minimisation while not loading another page", () => {
+    render(list("grid"));
+
+    expect(minimisedReads.count).toBe(0);
   });
 });

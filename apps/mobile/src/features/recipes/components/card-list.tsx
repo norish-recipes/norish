@@ -47,6 +47,20 @@ function TabScrollView({ ref, ...props }: ScrollViewProps & { ref?: Ref<Animated
   return refs?.marked ? <TabListMarker>{scroller}</TabListMarker> : scroller;
 }
 
+/** The load-more spinner centred between the last card and the accessory, expanded or inline. */
+function LoadMoreFooter({ homeIndicator }: { homeIndicator: number }) {
+  const minimised = useTabBarMinimised();
+
+  return (
+    <View style={{ height: LOAD_MORE_FOOTER_HEIGHT }}>
+      {/* From the last card down to the accessory's top, over the end padding below the strip. */}
+      <View className="absolute inset-x-0" style={loadMoreFooterBox(homeIndicator, minimised)}>
+        <Loader centred />
+      </View>
+    </View>
+  );
+}
+
 /**
  * The Library's cards in one recycling list for both views, so `header` keeps its state and only the
  * cards on screen are mounted; `empty` shows when there is no card. A deleted card plays its own
@@ -94,7 +108,6 @@ export function CardList<Row>({
 }) {
   const { offset, barBottom } = scroll;
   const homeIndicator = useHomeIndicator();
-  const minimised = useTabBarMinimised();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrolled = useScrollOffset(scrollRef);
   const [refs] = useState(() => ({ animated: scrollRef, marked: insets === "automatic" }));
@@ -152,17 +165,7 @@ export function CardList<Row>({
           ref={listRef}
           ListEmptyComponent={empty}
           ListFooterComponent={
-            isFetchingNextPage ? (
-              <View style={{ height: LOAD_MORE_FOOTER_HEIGHT }}>
-                {/* From the last card down to the accessory's top, over the end padding below the strip. */}
-                <View
-                  className="absolute inset-x-0"
-                  style={loadMoreFooterBox(homeIndicator, minimised)}
-                >
-                  <Loader centred />
-                </View>
-              </View>
-            ) : undefined
+            isFetchingNextPage ? <LoadMoreFooter homeIndicator={homeIndicator} /> : undefined
           }
           ListHeaderComponent={header}
           contentContainerStyle={{

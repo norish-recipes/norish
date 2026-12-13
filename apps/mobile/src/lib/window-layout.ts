@@ -1,12 +1,8 @@
 import type { ReactNode } from "react";
 import type { EdgeInsets, Rect } from "react-native-safe-area-context";
-import { createContext, createElement, use } from "react";
+import { createContext, createElement, use, useMemo } from "react";
 import { I18nManager, useWindowDimensions } from "react-native";
-import {
-  SafeAreaProvider,
-  useSafeAreaFrame,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import * as SafeArea from "react-native-safe-area-context";
 
 /** An unfolded page's margin, and the gutter on the fold. */
 const PAGE_MARGIN = 20;
@@ -257,11 +253,15 @@ export function useWindowLayout() {
   return windowLayout(width, height, useSideBar(), fontScale, I18nManager.isRTL);
 }
 
+const ZERO_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 const WindowAreaContext = createContext<{ insets: EdgeInsets; frame: Rect } | null>(null);
+const InsetsContext = "SafeAreaInsetsContext" in SafeArea ? SafeArea.SafeAreaInsetsContext : null;
 
 /** Hands the root provider's insets and frame, the window's, to every screen under it. */
 export function WindowInsetsProvider({ children }: { children: ReactNode }) {
-  const value = { insets: useSafeAreaInsets(), frame: useSafeAreaFrame() };
+  const insets = SafeArea.useSafeAreaInsets();
+  const frame = SafeArea.useSafeAreaFrame();
+  const value = useMemo(() => ({ insets, frame }), [insets, frame]);
 
   return createElement(WindowAreaContext, { value }, children);
 }
@@ -269,16 +269,26 @@ export function WindowInsetsProvider({ children }: { children: ReactNode }) {
 /** A full-screen modal's window, measured in it: UIKit stops laying out the views the modal covers,
  * so the root's frame keeps its size from before a fold until the modal closes. */
 export function FullScreenWindow({ children }: { children: ReactNode }) {
-  return createElement(SafeAreaProvider, null, createElement(WindowInsetsProvider, null, children));
+  return createElement(
+    SafeArea.SafeAreaProvider,
+    null,
+    createElement(WindowInsetsProvider, null, children)
+  );
 }
 
-/** The window's safe area. A native tab's own provider adds its bar, and UIKit leaves it unmeasured
- * while the tab is off screen, so it keeps the insets from before a turn or a fold until shown. */
-export function useWindowInsets() {
-  const nearest = useSafeAreaInsets();
+/** The window's safe area. A native tab's own provider changes as the tab bar minimises and stays
+ * stale while off screen; reading `WindowAreaContext` first avoids subscribing to it. */
+export const useWindowInsets: () => EdgeInsets = InsetsContext
+  ? function useWindowInsets() {
+      const area = use(WindowAreaContext);
 
-  return use(WindowAreaContext)?.insets ?? nearest;
-}
+      return area ? area.insets : (use(InsetsContext) ?? ZERO_INSETS);
+    }
+  : function useWindowInsets() {
+      const nearest = SafeArea.useSafeAreaInsets();
+
+      return use(WindowAreaContext)?.insets ?? nearest;
+    };
 
 /** The window's size, from the event that brings its insets: iOS's own size lands a render sooner. */
 export function useWindowSize() {

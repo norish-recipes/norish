@@ -12,6 +12,7 @@ export function createMark<T>(initial: T) {
   };
 
   const set = (next: T) => {
+    if (Object.is(value, next)) return;
     value = next;
     listeners.forEach((listener) => listener());
   };

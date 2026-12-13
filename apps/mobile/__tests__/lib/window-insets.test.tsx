@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
-import React, { createContext, use } from "react";
-import { renderHook } from "@testing-library/react";
+import React, { createContext, memo, use } from "react";
+import { render, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 type Insets = { top: number; right: number; bottom: number; left: number };
@@ -17,6 +17,7 @@ vi.mock("react-native", () => ({
   useWindowDimensions: () => dimensions,
 }));
 vi.mock("react-native-safe-area-context", () => ({
+  SafeAreaInsetsContext: Nearest,
   useSafeAreaInsets: () => use(Nearest),
   useSafeAreaFrame: () => use(NearestFrame),
 }));
@@ -70,5 +71,32 @@ describe("useWindowInsets", () => {
       unfolded: false,
       barHeight: 0,
     });
+  });
+
+  it("does not re-render when the tab's own safe-area provider changes on scroll", () => {
+    let draws = 0;
+    const Reader = memo(function Reader() {
+      draws += 1;
+      useWindowInsets();
+      useWindowLayout();
+
+      return null;
+    });
+    const tree = (tabInsets: Insets) => (
+      <Nearest value={WINDOW}>
+        <WindowInsetsProvider>
+          <Nearest value={tabInsets}>
+            <Reader />
+          </Nearest>
+        </WindowInsetsProvider>
+      </Nearest>
+    );
+
+    const { rerender } = render(tree({ top: 59, right: 0, bottom: 139, left: 0 }));
+
+    rerender(tree({ top: 59, right: 0, bottom: 76, left: 0 }));
+    rerender(tree({ top: 59, right: 0, bottom: 139, left: 0 }));
+
+    expect(draws).toBe(1);
   });
 });
