@@ -105,7 +105,8 @@ export function useDevicePreference<K extends keyof DevicePreferences>(
 
   const { data } = useQuery({
     ...trpc.user.getDevicePreferences.queryOptions(),
-    select: (blocks) => blocks[kind][key],
+    // An older server leaves out a choice it does not know.
+    select: (blocks) => blocks[kind][key] ?? DEVICE_PREFERENCE_DEFAULTS[key],
     enabled: !visit,
     // Leaf components read it on every row: the seed, the Warm Set and the writes keep it current.
     refetchOnMount: false,

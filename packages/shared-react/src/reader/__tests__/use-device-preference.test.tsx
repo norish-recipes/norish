@@ -199,6 +199,31 @@ describe("useDevicePreference", () => {
     });
   });
 
+  it("reads an older server's missing choice as its default, and puts a refused change back", async () => {
+    const { pantryExpiryReminders: _unknown, ...older } = DEVICE_PREFERENCE_DEFAULTS;
+    let remind!: (next: boolean) => void;
+
+    function Reminders() {
+      const [reminded, setReminded, isRead] = useDevicePreference("pantryExpiryReminders");
+
+      remind = setReminded;
+
+      return <span data-testid="reminded">{`${reminded}:${isRead}`}</span>;
+    }
+
+    server.read.mockReturnValue({ phone: older, desktop: older });
+    renderProbe({ children: <Reminders /> });
+    expect(screen.getByTestId("reminded").textContent).toBe("true:false");
+    await waitFor(() => expect(screen.getByTestId("reminded").textContent).toBe("true:true"));
+
+    const refuse = holdRefusal();
+
+    act(() => remind(false));
+    await waitFor(() => expect(screen.getByTestId("reminded").textContent).toBe("false:true"));
+    await refuse();
+    await waitFor(() => expect(screen.getByTestId("reminded").textContent).toBe("true:true"));
+  });
+
   it("keeps the server's choice over an older copy restored after it", async () => {
     hydrate(queryClient, copyOf({ phone: { groceryViewMode: "recipe" } }));
     renderProbe();

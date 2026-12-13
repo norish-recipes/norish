@@ -77,6 +77,11 @@ describe("user preferences", () => {
     });
   });
 
+  it("reminds of what expires until it is turned off, also for a block stored before the choice", () => {
+    expect(phoneBlock({ groceryViewMode: "recipe" })?.pantryExpiryReminders).toBe(true);
+    expect(phoneBlock({ pantryExpiryReminders: false })?.pantryExpiryReminders).toBe(false);
+  });
+
   it("keeps Hidden Items the reader's version does not know, so writing the list back drops none", () => {
     expect(phoneBlock({ hiddenItems: ["rating", "fromANewerVersion"] })).toMatchObject({
       hiddenItems: ["rating", "fromANewerVersion"],
@@ -111,6 +116,7 @@ describe("user preferences", () => {
     expect(write({ groceryViewMode: "recipe", groceryGroupSimilar: false })).toBe(true);
     expect(write({ groceryViewMode: "aisle" })).toBe(false);
     expect(write({ groceryGroupSimilar: "false" })).toBe(false);
+    expect(write({ pantryExpiryReminders: false })).toBe(true);
     expect(write({ somethingElse: true })).toBe(false);
     expect(
       write({ amountDisplay: "decimal", todaySectionVisibility: "planned", recipeViewMode: "list" })
