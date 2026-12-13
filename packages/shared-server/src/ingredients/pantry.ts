@@ -11,7 +11,7 @@ import { resolveIngredients, typedParts, writeResolved } from "./resolver";
  */
 export async function addToPantry(
   id: string,
-  input: { userId: string; householdId: string; name: string }
+  input: { userId: string; householdId: string; name: string; today: string }
 ): Promise<PantryAdded[]> {
   const typed: { id?: string; name: string } = { id, name: input.name };
   const [parts = [typed]] = await typedParts(input.householdId, [typed], { alternatives: "each" });
@@ -50,7 +50,13 @@ export async function addToPantry(
  */
 export async function addPickedToPantry(
   id: string,
-  input: { userId: string; householdId: string; ingredientId: string; recipeIngredientId?: string }
+  input: {
+    userId: string;
+    householdId: string;
+    ingredientId: string;
+    recipeIngredientId?: string;
+    today: string;
+  }
 ): Promise<PantryAdded[]> {
   const lineIds = input.recipeIngredientId ? [input.recipeIngredientId] : [];
   const [read, stored] = await Promise.all([

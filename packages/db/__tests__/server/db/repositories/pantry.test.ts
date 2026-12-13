@@ -67,7 +67,11 @@ async function add(
         expiryDate: input.expiryDate,
       },
     ],
-    { userId: input.userId, householdId: testHouseholdOf(input.userId), today: input.today }
+    {
+      userId: input.userId,
+      householdId: testHouseholdOf(input.userId),
+      today: input.today ?? TODAY,
+    }
   );
 
   return added!;
@@ -202,7 +206,7 @@ describe("pantry ingredients", () => {
           { id: OLIVE, ingredientAliasId: olive!.aliasId, ingredientId: olive!.ingredientId },
           { id: SALT, ingredientAliasId: null, ingredientId: crypto.randomUUID() },
         ],
-        { userId, householdId: testHouseholdOf(userId) }
+        { userId, householdId: testHouseholdOf(userId), today: TODAY }
       )
     ).rejects.toThrow();
     await expect(listPantryIngredientsByHousehold(testHouseholdOf(userId))).resolves.toEqual([]);

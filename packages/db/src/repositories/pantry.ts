@@ -17,7 +17,6 @@ import {
   recipes,
 } from "@norish/db/schema";
 import { PantryIngredientSelectSchema, PantrySuggestionSchema } from "@norish/shared/contracts/zod";
-import { dateKey } from "@norish/shared/lib/helpers";
 import {
   foldPantryAdd,
   foldPantryEdit,
@@ -319,10 +318,10 @@ export interface PantryAdded {
 /** Put entries in the Pantry by the folding rule, all or none, under `lockPantryWriteTx`. */
 export async function addPantryIngredients(
   items: PantryAddInput[],
-  owner: { userId: string; householdId: string; today?: string }
+  owner: { userId: string; householdId: string; today: string }
 ): Promise<PantryAdded[]> {
   if (items.length === 0) return [];
-  const today = owner.today ?? dateKey(new Date());
+  const { today } = owner;
 
   return await db.transaction(async (tx) => {
     const foods = [...new Set(items.map((item) => item.ingredientId))];

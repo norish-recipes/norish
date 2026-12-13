@@ -6,6 +6,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { dateInTimeZone } from "@norish/shared/lib/reader-today";
+
 import { pantryProcedures } from "../../src/routers/pantry/pantry";
 import {
   createMockAuthedContext,
@@ -74,6 +76,7 @@ describe("the Pantry", () => {
       userId: ctx.user.id,
       householdId: ctx.householdId,
       name: "Olive Oil",
+      today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
     });
     expect(pantry.publish).toHaveBeenCalledWith(
       "added",
@@ -123,6 +126,7 @@ describe("the Pantry", () => {
       userId: ctx.user.id,
       householdId: ctx.householdId,
       ingredientId: ONION,
+      today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
     });
     expect(pantry.publish).toHaveBeenCalledWith(
       "added",
@@ -166,6 +170,28 @@ describe("the Pantry", () => {
   it("refuses a name that folds to nothing", async () => {
     await expect(caller.add({ name: "!?" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect(addToPantry).not.toHaveBeenCalled();
+  });
+
+  it("passes the reader's date from their time zone when adding to the Pantry", async () => {
+    vi.useFakeTimers();
+    try {
+      const now = new Date("2026-10-16T22:30:00Z");
+
+      vi.setSystemTime(now);
+      const zonedCaller = pantryProcedures.createCaller(
+        createMockCallerContext({ ...ctx, readerTimeZone: "Europe/Amsterdam" })
+      );
+
+      await zonedCaller.add({ id: OLIVE, name: "Olive Oil" });
+      expect(addToPantry).toHaveBeenCalledWith(OLIVE, {
+        userId: ctx.user.id,
+        householdId: ctx.householdId,
+        name: "Olive Oil",
+        today: dateInTimeZone(now, "Europe/Amsterdam"),
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("removes an item and tells the household which", async () => {

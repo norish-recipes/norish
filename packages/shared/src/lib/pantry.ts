@@ -420,7 +420,8 @@ export function foldPantryUseUp(
   };
 }
 
-/** Fold incoming entries into target entries for one food: active beats run-out, same date and unit combine. */
+/** Fold entries across moves without a reader's `today`: active (expired or not) beats run-out,
+ * matching `(expiryDate, unit)` slots combine, and two run-out sides keep any known amount. */
 export function foldPantryEntries(
   target: readonly PantryFoldEntry[],
   incoming: readonly PantryFoldEntry[]

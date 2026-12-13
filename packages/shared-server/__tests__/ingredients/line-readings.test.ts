@@ -227,7 +227,7 @@ describe("lines read through the reader's catalogue", () => {
     );
 
     // The add sheet sends each food it shows, read through or as stored, or the line as written.
-    const actor = { userId: reader, householdId: household };
+    const actor = { userId: reader, householdId: household, today: "2026-12-13" };
     const added = async (sent: Array<{ ingredientName: string; lineId?: string }>) => {
       const parts = (
         await groceryParts(
@@ -284,7 +284,7 @@ describe("lines read through the reader's catalogue", () => {
     const {
       lines: [uiLine, tomatenLine],
     } = await recipe(author, ["ui", "GR CHERRYTOMATEN"]);
-    const actor = { userId: reader, householdId: household };
+    const actor = { userId: reader, householdId: household, today: "2026-12-13" };
     // The sheet could not read the lines, so it keeps the stored foods.
     const kept = async (line: typeof uiLine) =>
       (
@@ -328,7 +328,7 @@ describe("lines read through the reader's catalogue", () => {
     } = await recipe(author, ["uien en knoflook"]);
     const hidden = line!.id!;
     const missing = crypto.randomUUID();
-    const actor = { userId: reader, householdId: household };
+    const actor = { userId: reader, householdId: household, today: "2026-12-13" };
     const answers = async (lineId: string) => {
       const items = [
         { name: "uien en knoflook", recipeIngredientId: lineId },
@@ -381,7 +381,7 @@ describe("lines read through the reader's catalogue", () => {
     const chips = foodsToBuy([line!]);
 
     expect(chips.map((chip) => chip.ingredientId)).toEqual([ui.ingredientId, knoflook!.id]);
-    const actor = { userId: reader, householdId: household };
+    const actor = { userId: reader, householdId: household, today: "2026-12-13" };
     const parts = (
       await groceryParts(
         household,

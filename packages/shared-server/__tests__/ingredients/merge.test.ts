@@ -242,11 +242,13 @@ describe("merging Ingredients and moving aliases", () => {
         userId: actor.userId,
         householdId: testHouseholdOf(actor.userId),
         name: "onion",
+        today: "2026-12-13",
       });
       await addToPantry(crypto.randomUUID(), {
         userId: actor.userId,
         householdId: testHouseholdOf(actor.userId),
         name: "uien",
+        today: "2026-12-13",
       });
 
       await mergeIngredients(actor, uien.ingredientId, onion.ingredientId);
@@ -267,11 +269,13 @@ describe("merging Ingredients and moving aliases", () => {
         userId: actor.userId,
         householdId: testHouseholdOf(actor.userId),
         name: "onion",
+        today: "2026-12-13",
       });
       await addToPantry(crypto.randomUUID(), {
         userId: housemate.id,
         householdId: testHouseholdOf(actor.userId),
         name: "uien",
+        today: "2026-12-13",
       });
 
       await mergeIngredients(actor, uien.ingredientId, onion.ingredientId);
@@ -393,11 +397,13 @@ describe("merging Ingredients and moving aliases", () => {
         userId: actor.userId,
         householdId: testHouseholdOf(actor.userId),
         name: "onion",
+        today: "2026-12-13",
       });
       await addToPantry(crypto.randomUUID(), {
         userId: actor.userId,
         householdId: testHouseholdOf(actor.userId),
         name: "ui",
+        today: "2026-12-13",
       });
       const [ui] = await resolveIngredients(["ui"], actor);
 

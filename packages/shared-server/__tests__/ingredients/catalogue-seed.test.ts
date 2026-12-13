@@ -680,7 +680,12 @@ describe("the ingredient catalogue seed", () => {
       await applySeedFile(excerpt);
       const householdId = testHouseholdOf(actor.userId);
 
-      await addToPantry(crypto.randomUUID(), { userId: actor.userId, householdId, name: "uien" });
+      await addToPantry(crypto.randomUUID(), {
+        userId: actor.userId,
+        householdId,
+        name: "uien",
+        today: "2026-12-13",
+      });
 
       const [item] = await listPantryIngredientsByHousehold(householdId);
 

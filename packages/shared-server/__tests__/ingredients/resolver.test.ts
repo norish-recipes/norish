@@ -327,7 +327,7 @@ describe("ingredient resolver", () => {
               ingredientId: resolved.ingredientId,
             },
           ],
-          { userId, householdId: testHouseholdOf(userId) }
+          { userId, householdId: testHouseholdOf(userId), today: "2026-12-13" }
         );
       }
     );

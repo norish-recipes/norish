@@ -66,11 +66,14 @@ describe("the Pantry through aliases", () => {
     return listPantryIngredientsByHousehold(testHouseholdOf(userId));
   }
 
+  const TODAY = "2026-12-13";
+
   it("covers a recipe line that names the same Ingredient with its preparation", async () => {
     await addToPantry(crypto.randomUUID(), {
       userId,
       householdId: testHouseholdOf(userId),
       name: "onions",
+      today: TODAY,
     });
 
     const [line] = await recipeLines("onions, diced");
@@ -83,6 +86,7 @@ describe("the Pantry through aliases", () => {
       userId,
       householdId: testHouseholdOf(userId),
       name: "salt",
+      today: TODAY,
     });
 
     const [line] = await recipeLines("salted butter");
@@ -93,11 +97,17 @@ describe("the Pantry through aliases", () => {
   it("refuses a second spelling of an Ingredient the household already has", async () => {
     const housemate = await createTestUser();
     const householdId = await joinTestHousehold(housemate.id, userId);
-    const first = await addToPantry(crypto.randomUUID(), { userId, householdId, name: "Onions" });
+    const first = await addToPantry(crypto.randomUUID(), {
+      userId,
+      householdId,
+      name: "Onions",
+      today: TODAY,
+    });
     const second = await addToPantry(crypto.randomUUID(), {
       userId: housemate.id,
       householdId,
       name: "onions (red)",
+      today: TODAY,
     });
 
     expect(first).toMatchObject([{ created: true, updated: false }]);
@@ -108,7 +118,12 @@ describe("the Pantry through aliases", () => {
   it("refuses a typed text that names no food, and adds nothing", async () => {
     for (const name of ["($0.02)", "200g"]) {
       await expect(
-        addToPantry(crypto.randomUUID(), { userId, householdId: testHouseholdOf(userId), name })
+        addToPantry(crypto.randomUUID(), {
+          userId,
+          householdId: testHouseholdOf(userId),
+          name,
+          today: TODAY,
+        })
       ).resolves.toEqual([]);
     }
     expect(await listPantryIngredientsByHousehold(testHouseholdOf(userId))).toEqual([]);
@@ -121,6 +136,7 @@ describe("the Pantry through aliases", () => {
       userId,
       householdId: testHouseholdOf(userId),
       name: "zout en peper",
+      today: TODAY,
     });
 
     expect(added).toMatchObject([
@@ -132,6 +148,7 @@ describe("the Pantry through aliases", () => {
         userId,
         householdId: testHouseholdOf(userId),
         name: "boter of olie",
+        today: TODAY,
       })
     ).resolves.toMatchObject([
       { item: { ingredientId: boter!.ingredientId }, created: true },
@@ -146,11 +163,13 @@ describe("the Pantry through aliases", () => {
       userId,
       householdId: testHouseholdOf(userId),
       ingredientId: line!.ingredientId!,
+      today: TODAY,
     });
     const again = await addPickedToPantry(crypto.randomUUID(), {
       userId,
       householdId: testHouseholdOf(userId),
       ingredientId: line!.ingredientId!,
+      today: TODAY,
     });
 
     expect(first).toMatchObject([{ item: { ingredientId: line!.ingredientId }, created: true }]);
@@ -160,6 +179,7 @@ describe("the Pantry through aliases", () => {
         userId,
         householdId: testHouseholdOf(userId),
         ingredientId: crypto.randomUUID(),
+        today: TODAY,
       })
     ).resolves.toEqual([]);
   });

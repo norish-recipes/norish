@@ -345,6 +345,7 @@ describe("the household boundary", () => {
         addPantryIngredients([{ id: crypto.randomUUID(), ...food }], {
           userId: bUser,
           householdId: b,
+          today: "2026-12-13",
         })
       ).rejects.toThrow(ForeignHouseholdReferenceError);
     }

@@ -10,6 +10,7 @@ import { readSessionPrincipal, verifySessionPrincipal } from "@norish/auth/sessi
 import { getHouseholdForUser } from "@norish/db";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { isOperationId } from "@norish/shared/lib/operation-helpers";
+import { timeZoneFromCookieHeader } from "@norish/shared/lib/reader-today";
 import { HOUSEHOLD_HEADER } from "@norish/shared/lib/trpc-errors";
 
 /**
@@ -46,6 +47,8 @@ export type Context = {
   writeHousehold?: string | null;
   /** The client's IP through `TRUSTED_PROXIES`, what a Demo Instance counts by. */
   clientIp?: string | null;
+  /** The reader's IANA time zone from the `norish-tz` cookie (HTTP only). */
+  readerTimeZone?: string;
 };
 
 export async function createHttpContextFromHeaders(
@@ -54,6 +57,7 @@ export async function createHttpContextFromHeaders(
 ): Promise<Context> {
   const writeHousehold = headers.get(HOUSEHOLD_HEADER);
   const clientIp = clientIpOf(headers);
+  const readerTimeZone = timeZoneFromCookieHeader(headers.get("cookie"));
   const anonymous: Context = {
     user: null,
     household: null,
@@ -61,6 +65,7 @@ export async function createHttpContextFromHeaders(
     operationId,
     writeHousehold,
     clientIp,
+    readerTimeZone,
   };
 
   try {
@@ -101,7 +106,15 @@ export async function createHttpContextFromHeaders(
         }
       : null;
 
-    return { user, household, connectionId: null, operationId, writeHousehold, clientIp };
+    return {
+      user,
+      household,
+      connectionId: null,
+      operationId,
+      writeHousehold,
+      clientIp,
+      readerTimeZone,
+    };
   } catch (error) {
     // "Slow down" must not read as "your key was revoked" (#670).
     if (apiKeyRetryAfter(error)) {

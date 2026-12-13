@@ -888,7 +888,7 @@ export async function addTestPantryIngredient(
         ingredientAliasId: food.ingredientAliasId ?? null,
       },
     ],
-    { userId, householdId: await householdIdOf(userId) }
+    { userId, householdId: await householdIdOf(userId), today: "2026-12-13" }
   );
 
   return added!.item;
