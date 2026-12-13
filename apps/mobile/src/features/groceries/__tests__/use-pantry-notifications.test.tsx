@@ -98,7 +98,14 @@ describe("usePantryNotifications", () => {
       /^pantry-expiry:(.*)@/.exec(item.identifier)?.[1],
       (item as Request).content.body,
     ]);
-  const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  /** Runs what is due after an answer: renders, effects and the promises here, none of them timed. */
+  const turns = async () => {
+    for (let turn = 0; turn < 3; turn++) await act(() => new Promise((next) => setTimeout(next)));
+  };
+  const settle = async () => {
+    await waitFor(() => expect(app.queryClient.isFetching()).toBe(0));
+    await turns();
+  };
   const set = (key: readonly unknown[], data: unknown) =>
     act(async () => void app.queryClient.setQueryData(key, data));
 
@@ -189,7 +196,8 @@ describe("usePantryNotifications", () => {
 
     server.switchAfter = () => read.promise;
     render();
-    await settle();
+    await waitFor(() => expect(app.queryClient.getQueryData(PANTRY)).toBeDefined());
+    await turns();
     expect([...native.pending.keys()]).toEqual([identifier]);
 
     server.notify = false;
