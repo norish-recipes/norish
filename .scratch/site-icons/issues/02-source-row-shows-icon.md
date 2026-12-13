@@ -18,3 +18,11 @@
 - The first three browser runs caught a WebP that finished loading before hydration. Next Image handles that case with eager loading and the original WebP. A unit test covers an already complete image.
 - The browser fixture creates recipes through tRPC with two loopback hosts. The worker reads a declared SVG from one site and stores the WebP. The other site has no icon. All three repeats passed without retries on the signed-in desktop and signed-out phone Share Link. All six root checks exited 0 on `99d104914`.
 - On iPhone 17 and the closed iPhone Duo, the transparent tomato icon and the globe occupied the same space in light and dark. The Duo showed the cached icon after relaunch with the server stopped. Screenshots are in the site-icons scratchpad.
+
+2026-12-13, review findings:
+
+- Non-null assertions in the E2E test: fixed in d17f91754.
+- Web icon that failed before hydration showed as loaded: fixed in be27ecbea. The load handler counts an image with no pixels as failed.
+- "Site without an icon" check passed before the worker visited it: fixed in 376617677. The fixture server records requests and the test waits for `/favicon.ico`.
+- Missing unit tests (icon change, late error, iPhone shared link): fixed in 2f6435ddc. Added on both apps.
+- No base path coverage: fixed in 42757c28c. The base-path project now loads the icon signed in under `/norish`, with the fixture site moved to `harness/site-icons.ts`.
