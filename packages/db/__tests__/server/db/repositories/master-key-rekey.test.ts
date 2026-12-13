@@ -538,6 +538,7 @@ const PLAIN_COLUMNS: Record<string, string[]> = {
   // Sessions and verifications are deleted, not re-keyed.
   session: ["id", "token", "ipAddress", "userAgent"],
   site_auth_tokens: ["domain", "account", "name"],
+  site_icons: ["host", "file"],
   step_images: ["image"],
   steps: ["step"],
   store_product_links: ["suggestion"],
