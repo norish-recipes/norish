@@ -127,7 +127,12 @@ describe("RecipeScreen's header", () => {
     render(<RecipeScreen />);
     const marker = screen.getByTestId("recipe-screen").parentElement;
 
-    expect(JSON.parse(marker?.dataset.edges ?? "{}")).toMatchObject({ top: "automatic" });
+    // The hidden sides are what make iOS apply the edges at all: the top alone is its default.
+    expect(JSON.parse(marker?.dataset.edges ?? "{}")).toEqual({
+      left: "hidden",
+      right: "hidden",
+      top: "automatic",
+    });
     expect(held.options.filter((each) => each.scrollEdgeEffects)).toEqual([]);
   });
 });
