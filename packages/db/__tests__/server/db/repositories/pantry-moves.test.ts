@@ -979,8 +979,7 @@ describe("pantry folding across moves", () => {
       await warmPool(4);
       const seededA = (await createTestIngredient({ name: "race-seed-a" }))!;
       const seededB = (await createTestIngredient({ name: "race-seed-b" }))!;
-      const [lowSeed, highSeed] =
-        seededA.id < seededB.id ? [seededA, seededB] : [seededB, seededA];
+      const [lowSeed, highSeed] = seededA.id < seededB.id ? [seededA, seededB] : [seededB, seededA];
       const bystander = await createTestUser();
       const bystanderHouseholdId = (await getHouseholdIdForUser(bystander.id))!;
 
