@@ -67,9 +67,6 @@ vi.mock("@/features/recipes/components/read-only", () => ({
     </div>
   ),
 }));
-vi.mock("@/components/shared/double-tap-container", () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
 vi.mock("@/components/shared/heart-button", () => ({
   default: () => <button type="button">favorite</button>,
 }));

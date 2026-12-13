@@ -1,7 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import NextImage from "next/image";
+import DoubleTapContainer from "@/components/shared/double-tap-container";
 import { FallbackPlaceholder, useImageErrors } from "@/components/shared/fallback-image";
 import { Carousel, useCarousel } from "@/features/recipes/components/carousel";
 import { useTranslations } from "next-intl";
@@ -74,6 +76,8 @@ export function buildMediaItems(recipe: RecipeMedia): MediaItem[] {
 }
 interface MediaCarouselProps {
   items: MediaItem[];
+  /** Makes each picture and video answer a double tap, which then waits before opening on one. */
+  onDoubleTap?: () => void;
   onImageClick?: (index: number) => void;
   onActiveItemChange?: (item: MediaItem, index: number) => void;
   onActiveVideoControlsVisibilityChange?: (visible: boolean) => void;
@@ -89,10 +93,58 @@ interface MediaCarouselProps {
   rounded?: boolean;
 }
 
+/** A picture that opens on a tap. */
+function Picture({
+  src,
+  alt,
+  onOpen,
+  onDoubleTap,
+  onError,
+}: {
+  src: string;
+  alt: string;
+  onOpen: () => void;
+  onDoubleTap?: () => void;
+  onError: () => void;
+}) {
+  return (
+    <DoubleTapContainer
+      className="group h-full w-full cursor-pointer"
+      doubleTapEnabled={onDoubleTap !== undefined}
+      onDoubleTap={() => onDoubleTap?.()}
+      onSingleTap={onOpen}
+    >
+      <NextImage
+        fill
+        alt={alt}
+        className="object-cover transition-transform duration-500 group-hover:scale-105"
+        sizes="(min-width: 1024px) 60vw, (min-width: 768px) 50vw, 100vw"
+        src={addBasePath(src)}
+        onError={onError}
+      />
+    </DoubleTapContainer>
+  );
+}
+
+/** What stands where a picture can't: nothing to open, but still a place to double tap. */
+function NoPicture({ onDoubleTap, children }: { onDoubleTap?: () => void; children: ReactNode }) {
+  if (!onDoubleTap) return children;
+
+  return (
+    <DoubleTapContainer
+      className="flex h-full w-full items-center justify-center"
+      onDoubleTap={onDoubleTap}
+    >
+      {children}
+    </DoubleTapContainer>
+  );
+}
+
 type MediaCarouselSlidesProps = {
   handleImageError: (src: string) => void;
   hasError: (src: string) => boolean;
   mediaBoxClassName: string;
+  onDoubleTap?: () => void;
   onActiveItemChange?: (item: MediaItem, index: number) => void;
   onActiveVideoControlsVisibilityChange?: (visible: boolean) => void;
   onActiveVideoFullscreenChange?: (enterFullscreen: (() => void) | null) => void;
@@ -104,6 +156,7 @@ function MediaCarouselSlides({
   handleImageError,
   hasError,
   mediaBoxClassName,
+  onDoubleTap,
   onActiveItemChange,
   onActiveVideoControlsVisibilityChange,
   onActiveVideoFullscreenChange,
@@ -150,6 +203,7 @@ function MediaCarouselSlides({
                 duration={item.duration}
                 poster={item.thumbnail ? addBasePath(item.thumbnail) : undefined}
                 src={addBasePath(item.src)}
+                onDoubleTap={onDoubleTap}
                 onControlsVisibilityChange={
                   index === safeIndex ? onActiveVideoControlsVisibilityChange : undefined
                 }
@@ -158,29 +212,17 @@ function MediaCarouselSlides({
                 }
               />
             ) : hasError(item.src) ? (
-              <FallbackPlaceholder />
+              <NoPicture onDoubleTap={onDoubleTap}>
+                <FallbackPlaceholder />
+              </NoPicture>
             ) : (
-              <div
-                className="group relative h-full w-full cursor-pointer"
-                role="button"
-                tabIndex={0}
-                onClick={() => onImageClick(item, index)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onImageClick(item, index);
-                  }
-                }}
-              >
-                <NextImage
-                  fill
-                  alt={`Recipe media ${index + 1}`}
-                  className="object-cover transition-transform duration-500 group-hover:scale-105"
-                  sizes="(min-width: 1024px) 60vw, (min-width: 768px) 50vw, 100vw"
-                  src={addBasePath(item.src)}
-                  onError={() => handleImageError(item.src)}
-                />
-              </div>
+              <Picture
+                alt={`Recipe media ${index + 1}`}
+                src={item.src}
+                onDoubleTap={onDoubleTap}
+                onError={() => handleImageError(item.src)}
+                onOpen={() => onImageClick(item, index)}
+              />
             )}
           </div>
         </Carousel.Item>
@@ -191,6 +233,7 @@ function MediaCarouselSlides({
 
 export default function MediaCarousel({
   items,
+  onDoubleTap,
   onImageClick,
   onActiveItemChange,
   onActiveVideoControlsVisibilityChange,
@@ -281,7 +324,9 @@ export default function MediaCarousel({
       <div
         className={`bg-surface-tertiary relative w-full overflow-hidden ${roundedClass} ${aspectRatioClass} ${className} flex items-center justify-center`}
       >
-        <span className="text-muted font-medium">{t("noMediaAvailable")}</span>
+        <NoPicture onDoubleTap={onDoubleTap}>
+          <span className="text-muted font-medium">{t("noMediaAvailable")}</span>
+        </NoPicture>
       </div>
     );
   }
@@ -303,33 +348,22 @@ export default function MediaCarousel({
               duration={item.duration}
               poster={item.thumbnail ? addBasePath(item.thumbnail) : undefined}
               src={addBasePath(item.src)}
+              onDoubleTap={onDoubleTap}
               onControlsVisibilityChange={onActiveVideoControlsVisibilityChange}
               onFullscreenAvailabilityChange={onActiveVideoFullscreenChange}
             />
           ) : hasError(item.src) ? (
-            <FallbackPlaceholder />
+            <NoPicture onDoubleTap={onDoubleTap}>
+              <FallbackPlaceholder />
+            </NoPicture>
           ) : (
-            <div
-              className="group relative h-full w-full cursor-pointer"
-              role="button"
-              tabIndex={0}
-              onClick={() => openLightboxForItem(item, 0)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  openLightboxForItem(item, 0);
-                }
-              }}
-            >
-              <NextImage
-                fill
-                alt={t("recipeImage")}
-                className="object-cover transition-transform duration-500 group-hover:scale-105"
-                sizes="(min-width: 1024px) 60vw, (min-width: 768px) 50vw, 100vw"
-                src={addBasePath(item.src)}
-                onError={() => handleImageError(item.src)}
-              />
-            </div>
+            <Picture
+              alt={t("recipeImage")}
+              src={item.src}
+              onDoubleTap={onDoubleTap}
+              onError={() => handleImageError(item.src)}
+              onOpen={() => openLightboxForItem(item, 0)}
+            />
           )}
         </div>
         <ImageLightbox
@@ -351,6 +385,7 @@ export default function MediaCarousel({
           hasError={hasError}
           mediaBoxClassName={mediaBoxClassName}
           sortedItems={sortedItems}
+          onDoubleTap={onDoubleTap}
           onActiveItemChange={onActiveItemChange}
           onActiveVideoControlsVisibilityChange={onActiveVideoControlsVisibilityChange}
           onActiveVideoFullscreenChange={onActiveVideoFullscreenChange}

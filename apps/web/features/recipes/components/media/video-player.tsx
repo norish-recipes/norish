@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import DoubleTapContainer from "@/components/shared/double-tap-container";
 import {
   ArrowsPointingInIcon,
   ArrowsPointingOutIcon,
@@ -26,6 +27,8 @@ interface VideoPlayerProps {
   duration?: number | null;
   poster?: string;
   className?: string;
+  /** Makes the picture answer a double tap; one tap then plays or pauses after a short wait. */
+  onDoubleTap?: () => void;
   onControlsVisibilityChange?: (visible: boolean) => void;
   /**
    * Hands the surrounding page a way into this video's fullscreen, or `null`
@@ -41,6 +44,7 @@ export default function VideoPlayer({
   duration,
   poster,
   className = "",
+  onDoubleTap,
   onControlsVisibilityChange,
   onFullscreenAvailabilityChange,
 }: VideoPlayerProps) {
@@ -275,8 +279,7 @@ export default function VideoPlayer({
       }
     }
   };
-  const togglePlay = (e?: React.MouseEvent) => {
-    e?.stopPropagation();
+  const togglePlay = () => {
     if (videoRef.current) {
       if (isPlaying) {
         videoRef.current.pause();
@@ -313,11 +316,6 @@ export default function VideoPlayer({
       touchControlsHideTimerRef.current = null;
     }, 2500);
   };
-
-  // Tap to play/pause
-  const handleTap = (_e: React.MouseEvent | React.TouchEvent) => {
-    togglePlay();
-  };
   const areControlsVisible = showControls || !isPlaying;
 
   /**
@@ -346,47 +344,45 @@ export default function VideoPlayer({
     <div
       ref={containerRef}
       className={containerClassName}
-      role="button"
-      tabIndex={0}
-      onClick={handleTap}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          togglePlay();
-        }
-      }}
       onMouseEnter={() => setShowControls(true)}
       onMouseLeave={() => setShowControls(false)}
       onTouchStart={handleTouchStart}
     >
-      <video
-        ref={videoRef}
-        loop
-        playsInline
-        className={`h-full w-full ${isFullscreen ? "object-contain" : "object-cover"}`}
-        muted={isMuted}
-        poster={poster}
-        src={src}
-        onDurationChange={(e) => setVideoDuration(e.currentTarget.duration)}
-        onLoadedData={handleLoadedData}
-        onPlaying={() => setIsLoading(false)}
-        onTimeUpdate={handleTimeUpdate}
-        onWaiting={() => setIsLoading(true)}
+      <DoubleTapContainer
+        className="h-full w-full"
+        doubleTapEnabled={onDoubleTap !== undefined}
+        onDoubleTap={() => onDoubleTap?.()}
+        onSingleTap={togglePlay}
       >
-        <track
-          default={false}
-          kind="captions"
-          label="English"
-          src="data:text/vtt;base64,V0VCVlRVCg=="
-        />
-      </video>
+        <video
+          ref={videoRef}
+          loop
+          playsInline
+          className={`h-full w-full ${isFullscreen ? "object-contain" : "object-cover"}`}
+          muted={isMuted}
+          poster={poster}
+          src={src}
+          onDurationChange={(e) => setVideoDuration(e.currentTarget.duration)}
+          onLoadedData={handleLoadedData}
+          onPlaying={() => setIsLoading(false)}
+          onTimeUpdate={handleTimeUpdate}
+          onWaiting={() => setIsLoading(true)}
+        >
+          <track
+            default={false}
+            kind="captions"
+            label="English"
+            src="data:text/vtt;base64,V0VCVlRVCg=="
+          />
+        </video>
 
-      {/* Loading Skeleton */}
-      {isLoading && (
-        <div className="absolute inset-0">
-          <VideoPlayerSkeleton className="h-full rounded-none" />
-        </div>
-      )}
+        {/* Loading Skeleton */}
+        {isLoading && (
+          <div className="absolute inset-0">
+            <VideoPlayerSkeleton className="h-full rounded-none" />
+          </div>
+        )}
+      </DoubleTapContainer>
 
       {/* Controls Overlay */}
       <AnimatePresence>

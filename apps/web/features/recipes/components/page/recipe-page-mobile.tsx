@@ -1,5 +1,4 @@
 import { BackLink } from "@/components/page-transition";
-import DoubleTapContainer from "@/components/shared/double-tap-container";
 import HeartButton from "@/components/shared/heart-button";
 import { SharedFromChip } from "@/components/shared/household-mark";
 import { ReadonlyRecipeMedia } from "@/features/recipes/components/read-only";
@@ -63,53 +62,46 @@ export default function RecipePageMobile({
             continuing the picture instead of sitting on a lid dropped over
             it. Drawn over the media rather than as a lightened image, so a
             video and a carousel fade the same way a still does. */}
-        <DoubleTapContainer
-          className="h-full w-full"
-          doubleTapEnabled={showFavorites}
-          onDoubleTap={() => {
-            if (showFavorites) handleToggleFavorite();
-          }}
-        >
-          {/* Chrome floats on the photo as real objects — surface, border and
+        {/* Chrome floats on the photo as real objects — surface, border and
               shadow — so the content below can start with the recipe rather
               than with navigation (ADR-0020). */}
-          <ReadonlyRecipeMedia
-            aspectRatio="4/3"
-            chromeClassName={RECIPE_HERO_CHROME_OFFSET_CLASS}
-            className="h-full rounded-none shadow-none"
-            expandControlSlot="topLeft"
-            recipe={recipe}
-            rounded={false}
-            topLeftContent={
-              <BackLink
-                aria-label={back.label}
-                className={`${RECIPE_HERO_CHROME_BUTTON_CLASS} no-underline`}
-                href={back.href}
-              >
-                <ArrowLeftIcon className="size-5" />
-              </BackLink>
-            }
-            topRightContent={
-              <>
-                {sharedFrom && <SharedFromChip household={sharedFrom} />}
-                {showFavorites && (
-                  <HeartButton
-                    showBackground
-                    className={RECIPE_HERO_CHROME_BUTTON_CLASS}
-                    isFavorite={isFavorite}
-                    size="lg"
-                    onToggle={handleToggleFavorite}
-                  />
-                )}
-                <ActionsMenu
-                  buttonClassName={RECIPE_HERO_CHROME_BUTTON_CLASS}
-                  id={recipe.id}
-                  onPrint={onPrint}
+        <ReadonlyRecipeMedia
+          aspectRatio="4/3"
+          chromeClassName={RECIPE_HERO_CHROME_OFFSET_CLASS}
+          className="h-full rounded-none shadow-none"
+          expandControlSlot="topLeft"
+          recipe={recipe}
+          onDoubleTap={showFavorites ? handleToggleFavorite : undefined}
+          rounded={false}
+          topLeftContent={
+            <BackLink
+              aria-label={back.label}
+              className={`${RECIPE_HERO_CHROME_BUTTON_CLASS} no-underline`}
+              href={back.href}
+            >
+              <ArrowLeftIcon className="size-5" />
+            </BackLink>
+          }
+          topRightContent={
+            <>
+              {sharedFrom && <SharedFromChip household={sharedFrom} />}
+              {showFavorites && (
+                <HeartButton
+                  showBackground
+                  className={RECIPE_HERO_CHROME_BUTTON_CLASS}
+                  isFavorite={isFavorite}
+                  size="lg"
+                  onToggle={handleToggleFavorite}
                 />
-              </>
-            }
-          />
-        </DoubleTapContainer>
+              )}
+              <ActionsMenu
+                buttonClassName={RECIPE_HERO_CHROME_BUTTON_CLASS}
+                id={recipe.id}
+                onPrint={onPrint}
+              />
+            </>
+          }
+        />
 
         <div
           aria-hidden

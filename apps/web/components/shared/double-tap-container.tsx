@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { HeartIcon } from "@heroicons/react/16/solid";
 import { AnimatePresence, motion } from "motion/react";
 
 type DoubleTapContainerProps = {
-  children: React.ReactNode;
+  /** What the button draws. It holds no control: one over it is drawn beside it. */
+  children?: React.ReactNode;
   onDoubleTap: () => void;
   onSingleTap?: () => void;
   doubleTapEnabled?: boolean;
@@ -14,6 +15,11 @@ type DoubleTapContainerProps = {
   debounceMs?: number;
 };
 
+/** Whether a press landed on this button, not on a control or a panel React nests in it. */
+const isOwnPress = ({ target, currentTarget }: React.SyntheticEvent) =>
+  (target as Element).closest("a, button, input, textarea, [tabindex]") === currentTarget;
+
+/** A button that tells one press from two, with a heart over it after two. */
 export default function DoubleTapContainer({
   children,
   onDoubleTap,
@@ -27,61 +33,58 @@ export default function DoubleTapContainer({
   const clickCountRef = useRef(0);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleClick = useCallback(
-    (e: React.MouseEvent) => {
-      // A modified click belongs to the browser: it opens the link around this in a new tab.
-      if (disabled || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const handlePress = (e: React.MouseEvent | React.KeyboardEvent) => {
+    // A modified press belongs to the browser: it opens the link around this in a new tab.
+    if (disabled || !isOwnPress(e) || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
-      if (!doubleTapEnabled) {
-        onSingleTap?.();
+    if (!doubleTapEnabled) {
+      onSingleTap?.();
 
-        return;
-      }
+      return;
+    }
 
-      clickCountRef.current += 1;
+    clickCountRef.current += 1;
 
-      if (clickCountRef.current === 1) {
-        // First click - wait to see if there's a second
-        timeoutRef.current = setTimeout(() => {
-          if (clickCountRef.current === 1) {
-            // Single click confirmed
-            onSingleTap?.();
-          }
-          clickCountRef.current = 0;
-        }, debounceMs);
-      } else if (clickCountRef.current === 2) {
-        // Double click detected
-        e.preventDefault();
-        e.stopPropagation();
-
-        if (timeoutRef.current) {
-          clearTimeout(timeoutRef.current);
-          timeoutRef.current = null;
+    if (clickCountRef.current === 1) {
+      // First click - wait to see if there's a second
+      timeoutRef.current = setTimeout(() => {
+        if (clickCountRef.current === 1) {
+          // Single click confirmed
+          onSingleTap?.();
         }
-
-        // Show heart animation
-        setShowHeart(true);
-        onDoubleTap();
-
-        // Hide heart after animation
-        setTimeout(() => setShowHeart(false), 900);
-
         clickCountRef.current = 0;
+      }, debounceMs);
+    } else if (clickCountRef.current === 2) {
+      // Double click detected
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
       }
-    },
-    [disabled, onDoubleTap, onSingleTap, debounceMs, doubleTapEnabled]
-  );
+
+      // Show heart animation
+      setShowHeart(true);
+      onDoubleTap();
+
+      // Hide heart after animation
+      setTimeout(() => setShowHeart(false), 900);
+
+      clickCountRef.current = 0;
+    }
+  };
 
   return (
     <div
       className={`relative select-none ${className}`}
       role="button"
       tabIndex={disabled ? -1 : 0}
-      onClick={handleClick}
+      onClick={handlePress}
       onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
+        if (isOwnPress(e) && (e.key === "Enter" || e.key === " ")) {
           e.preventDefault();
-          handleClick(e as unknown as React.MouseEvent);
+          handlePress(e);
         }
       }}
     >

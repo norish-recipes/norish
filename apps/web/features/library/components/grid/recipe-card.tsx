@@ -438,17 +438,17 @@ function RecipeCardComponent({
                   if (isPlainClick(e)) e.stopPropagation();
                 }}
               >
-                <DoubleTapContainer
-                  className="bg-surface-secondary relative h-full w-[112px] shrink-0 cursor-pointer overflow-hidden"
-                  disabled={open}
-                  doubleTapEnabled={showFavorites}
-                  onDoubleTap={() => {
-                    if (showFavorites) handleToggleFavorite();
-                  }}
-                  onSingleTap={handleNavigate}
-                >
-                  {recipeImage("h-8 w-8")}
-                  {sharedMark}
+                <div className="relative h-full w-[112px]">
+                  <DoubleTapContainer
+                    className="bg-surface-secondary h-full w-full cursor-pointer overflow-hidden"
+                    disabled={open}
+                    doubleTapEnabled={showFavorites}
+                    onDoubleTap={handleToggleFavorite}
+                    onSingleTap={handleNavigate}
+                  >
+                    {recipeImage("h-8 w-8")}
+                    {sharedMark}
+                  </DoubleTapContainer>
                   {showFavorites && (
                     <div className="pointer-events-auto absolute top-2 left-2 z-20">
                       <HeartButton
@@ -460,7 +460,7 @@ function RecipeCardComponent({
                       />
                     </div>
                   )}
-                </DoubleTapContainer>
+                </div>
               </div>
 
               <Card.Content className="relative flex h-full min-w-0 flex-1 flex-col justify-center py-3 pr-4 pl-4 md:pr-12">
@@ -514,18 +514,19 @@ function RecipeCardComponent({
             className="border-border bg-surface shadow-surface relative h-full w-full gap-0 overflow-hidden rounded-3xl border p-0 focus-visible:outline-none"
             variant="default"
           >
-            <DoubleTapContainer
-              className="relative h-40 w-full shrink-0 cursor-pointer overflow-hidden sm:h-[236px]"
-              disabled={open}
-              doubleTapEnabled={showFavorites}
-              onDoubleTap={() => {
-                if (showFavorites) handleToggleFavorite();
-              }}
-              onSingleTap={handleNavigate}
-            >
-              <div className="absolute inset-0 z-0">
-                {recipeImage("h-12 w-12", "group-hover/row:scale-110")}
-              </div>
+            <div className="relative h-40 w-full shrink-0 overflow-hidden sm:h-[236px]">
+              <DoubleTapContainer
+                className="h-full w-full cursor-pointer"
+                disabled={open}
+                doubleTapEnabled={showFavorites}
+                onDoubleTap={handleToggleFavorite}
+                onSingleTap={handleNavigate}
+              >
+                <div className="absolute inset-0 z-0">
+                  {recipeImage("h-12 w-12", "group-hover/row:scale-110")}
+                </div>
+                {sharedMark}
+              </DoubleTapContainer>
 
               <RecipeMetadata
                 isFavorite={recipeIsFavorite}
@@ -540,10 +541,9 @@ function RecipeCardComponent({
                 }
                 onToggleFavorite={showFavorites ? handleToggleFavorite : undefined}
               />
-              {sharedMark}
 
               {allTags.length > 0 && <RecipeTags allergies={allergies} tags={allTags} />}
-            </DoubleTapContainer>
+            </div>
 
             <Card.Content
               className="flex h-[124px] cursor-pointer flex-col overflow-hidden px-3 pt-2.5 pb-3 sm:h-[140px] sm:px-4 sm:pt-3"

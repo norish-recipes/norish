@@ -9,7 +9,7 @@
  * and then assert what the player does with it.
  */
 import type { ReactNode } from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
@@ -261,5 +261,25 @@ describe("the sound the reader chose", () => {
     });
 
     expect(video.muted).toBe(false);
+  });
+});
+
+describe("a double tap on a recipe video", () => {
+  it("is the page's on the picture, and never on the player's own controls", async () => {
+    const onDoubleTap = vi.fn();
+
+    render(<VideoPlayer src="/recipes/r1/demo.mp4" onDoubleTap={onDoubleTap} />);
+    const mute = screen.getByRole("button", { name: "unmute" });
+
+    fireEvent.click(mute);
+    fireEvent.click(mute);
+    expect(onDoubleTap).not.toHaveBeenCalled();
+
+    const video = document.querySelector("video")!;
+
+    fireEvent.click(video);
+    fireEvent.click(video);
+    expect(onDoubleTap).toHaveBeenCalledOnce();
+    expect(video.play).not.toHaveBeenCalled();
   });
 });

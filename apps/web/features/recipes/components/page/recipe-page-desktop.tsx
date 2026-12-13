@@ -1,7 +1,6 @@
 "use client";
 
 import { BackLink } from "@/components/page-transition";
-import DoubleTapContainer from "@/components/shared/double-tap-container";
 import HeartButton from "@/components/shared/heart-button";
 import { SharedFromChip } from "@/components/shared/household-mark";
 import { ReadonlyRecipeMedia } from "@/features/recipes/components/read-only";
@@ -52,47 +51,40 @@ export default function RecipePageDesktop({
           </div>
         }
         media={
-          <DoubleTapContainer
-            className="overflow-hidden rounded-2xl"
-            doubleTapEnabled={showFavorites}
-            onDoubleTap={() => {
-              if (showFavorites) handleToggleFavorite();
-            }}
-          >
-            <ReadonlyRecipeMedia
-              className="h-[clamp(360px,42vw,520px)] rounded-2xl"
-              mediaClassName="min-h-0"
-              recipe={recipe}
-              topLeftContent={
-                <BackLink
-                  aria-label={back.label}
-                  className={`${RECIPE_HERO_CHROME_BUTTON_CLASS} no-underline`}
-                  href={back.href}
-                >
-                  <ArrowLeftIcon className="size-5" />
-                </BackLink>
-              }
-              topRightContent={
-                <>
-                  {sharedFrom && <SharedFromChip household={sharedFrom} />}
-                  {showFavorites && (
-                    <HeartButton
-                      showBackground
-                      className={RECIPE_HERO_CHROME_BUTTON_CLASS}
-                      isFavorite={isFavorite}
-                      size="lg"
-                      onToggle={handleToggleFavorite}
-                    />
-                  )}
-                  <ActionsMenu
-                    buttonClassName={RECIPE_HERO_CHROME_BUTTON_CLASS}
-                    id={recipe.id}
-                    onPrint={onPrint}
+          <ReadonlyRecipeMedia
+            className="h-[clamp(360px,42vw,520px)] rounded-2xl"
+            mediaClassName="min-h-0"
+            recipe={recipe}
+            onDoubleTap={showFavorites ? handleToggleFavorite : undefined}
+            topLeftContent={
+              <BackLink
+                aria-label={back.label}
+                className={`${RECIPE_HERO_CHROME_BUTTON_CLASS} no-underline`}
+                href={back.href}
+              >
+                <ArrowLeftIcon className="size-5" />
+              </BackLink>
+            }
+            topRightContent={
+              <>
+                {sharedFrom && <SharedFromChip household={sharedFrom} />}
+                {showFavorites && (
+                  <HeartButton
+                    showBackground
+                    className={RECIPE_HERO_CHROME_BUTTON_CLASS}
+                    isFavorite={isFavorite}
+                    size="lg"
+                    onToggle={handleToggleFavorite}
                   />
-                </>
-              }
-            />
-          </DoubleTapContainer>
+                )}
+                <ActionsMenu
+                  buttonClassName={RECIPE_HERO_CHROME_BUTTON_CLASS}
+                  id={recipe.id}
+                  onPrint={onPrint}
+                />
+              </>
+            }
+          />
         }
         renderSection={(section) => <RecipeSection kind="desktop" section={section} />}
         // Under the fixed navbar, which ends 5rem down.

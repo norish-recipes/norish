@@ -25,6 +25,8 @@ type ReadonlyRecipeMediaProps = {
   className?: string;
   mediaClassName?: string;
   rounded?: boolean;
+  /** What a double tap on the photo does. */
+  onDoubleTap?: () => void;
   /**
    * Carried by every control floating on the photo, so a page that has to
    * clear a status bar moves the whole row by one amount rather than each
@@ -63,6 +65,7 @@ export function ReadonlyRecipeMedia({
   className = "",
   mediaClassName = "",
   rounded = false,
+  onDoubleTap,
   chromeClassName = "",
   expandControlSlot,
   topLeftContent,
@@ -110,6 +113,7 @@ export function ReadonlyRecipeMedia({
       className={`h-full w-full ${mediaClassName}`}
       items={mediaItems}
       rounded={rounded}
+      onDoubleTap={onDoubleTap}
       onActiveVideoFullscreenChange={
         expandControlSlot ? handleActiveVideoFullscreenChange : undefined
       }

@@ -177,9 +177,6 @@ vi.mock("@/features/recipes/components/read-only/readonly-recipe-sections", () =
   ),
   ReadonlyRecipeNotes: () => <div data-testid="recipe-notes" />,
 }));
-vi.mock("@/components/shared/double-tap-container", () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
 vi.mock("@/components/shared/heart-button", () => ({
   default: () => <div data-testid="heart-button" />,
 }));

@@ -4,13 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom";
 
 import RecipePageDesktop from "@/features/recipes/components/page/recipe-page-desktop";
-import RecipePageMobile from "@/features/recipes/components/page/recipe-page-mobile";
 
 import { onRecipePage } from "./recipe-page";
-
-const userPreferencesState = {
-  hidden: ["favorites"] as string[],
-};
 
 vi.mock("next-intl", () => ({
   useFormatter: () => ({ list: (items: string[]) => items.join(", ") }),
@@ -24,9 +19,7 @@ vi.mock("next/link", () => ({
 
 vi.mock("@norish/shared-react/reader", async () =>
   (await import("@/__tests__/helpers/reader-mock")).mockDevicePreferences(
-    () => ({
-      hiddenItems: userPreferencesState.hidden,
-    }),
+    () => ({ hiddenItems: [] }),
     {
       reader: () => ({ user: { id: "owner-1" } }),
     }
@@ -69,18 +62,6 @@ vi.mock("@norish/shared-react/trpc", async () =>
 // of which these tests set up — the cards under test are what they are about.
 vi.mock("@/hooks/use-back-destination", () => ({
   useBackDestination: () => ({ href: "/", label: "Back to library" }),
-}));
-
-vi.mock("@/components/shared/double-tap-container", () => ({
-  default: ({ children, disabled, doubleTapEnabled }: any) => (
-    <div
-      data-disabled={String(Boolean(disabled))}
-      data-doubletap-enabled={String(doubleTapEnabled !== false)}
-      data-testid="double-tap-container"
-    >
-      {children}
-    </div>
-  ),
 }));
 
 vi.mock("@/components/shared/heart-button", () => ({
@@ -141,32 +122,6 @@ vi.mock("@/features/recipes/components/page/wake-lock-toggle", () => ({
 function renderOnPage(ui: React.ReactElement, recipe: object = stubRecipe) {
   return render(ui, { wrapper: onRecipePage({ ...recipe, id: "r1" }).wrapper });
 }
-
-describe("recipe pages favorite visibility", () => {
-  it("keeps tap interactions enabled on desktop when favorites are hidden", () => {
-    userPreferencesState.hidden = ["favorites"];
-
-    renderOnPage(<RecipePageDesktop libraryType="all" onPrint={() => {}} />);
-
-    expect(screen.getByTestId("double-tap-container")).toHaveAttribute("data-disabled", "false");
-    expect(screen.getByTestId("double-tap-container")).toHaveAttribute(
-      "data-doubletap-enabled",
-      "false"
-    );
-  });
-
-  it("keeps tap interactions enabled on mobile when favorites are hidden", () => {
-    userPreferencesState.hidden = ["favorites"];
-
-    renderOnPage(<RecipePageMobile libraryType="all" onPrint={() => {}} />);
-
-    expect(screen.getByTestId("double-tap-container")).toHaveAttribute("data-disabled", "false");
-    expect(screen.getByTestId("double-tap-container")).toHaveAttribute(
-      "data-doubletap-enabled",
-      "false"
-    );
-  });
-});
 
 describe("recipe page servings", () => {
   it("leaves a recipe without servings out of the ingredients header on desktop", () => {
