@@ -29,6 +29,7 @@ let groceries: Partial<GroceryDto>[] = [];
 let suggestions: PantrySuggestionDto[] = [];
 let pantry = { isLoading: false, isUnavailable: false };
 let viewerLocale = "en";
+const NOTHING = { amount: null, unit: null, expiryDate: null };
 let offline = false;
 // The icons the surface read, by Ingredient.
 let icons: Record<string, string | null> = {};
@@ -37,7 +38,10 @@ vi.mock("@norish/shared-react/config", async () => {
   const { spellingRules } = await import("@norish/shared/lib/spelling-keys");
   const units = (await import("@norish/config/units.default.json")).default;
 
-  return { useSpellingRules: () => spellingRules(units as UnitsMap) };
+  return {
+    useSpellingRules: () => spellingRules(units as UnitsMap),
+    useUnitsQuery: () => ({ units }),
+  };
 });
 // The shared hooks run for real over these mutations.
 vi.mock("../../../../../packages/shared-react/src/groceries/use-pantry-mutations", () => ({
@@ -221,7 +225,8 @@ describe("PantryScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "addFood garlic" }));
     expect(addPantryIngredient).toHaveBeenCalledWith(
       expect.objectContaining({ ingredientId: "i-garlic", name: "garlic" }),
-      "garlic"
+      "garlic",
+      NOTHING
     );
   });
 
@@ -258,7 +263,7 @@ describe("PantryScreen", () => {
     await act(async () => {
       fireEvent.keyDown(field, { key: "Enter" });
     });
-    expect(addPantryIngredient).toHaveBeenCalledWith("Flour", "Flour");
+    expect(addPantryIngredient).toHaveBeenCalledWith("Flour", "Flour", NOTHING);
     expect(field).toHaveValue("");
 
     await act(async () => {

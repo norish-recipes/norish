@@ -31,7 +31,7 @@ export function usePantryScreen() {
   const [startedEmpty, setStartedEmpty] = useState<boolean | null>(null);
   const [folded, setFolded] = useState<boolean | null>(null);
   const [showAll, setShowAll] = useState(false);
-  const kept = searchPantry(items, draft, intl.locale, rules);
+  const kept = searchPantry(items, typed, intl.locale, rules);
 
   // "From your recipes" opens when the Pantry was empty as it was first read.
   if (startedEmpty === null && isRead) setStartedEmpty(items.length === 0);

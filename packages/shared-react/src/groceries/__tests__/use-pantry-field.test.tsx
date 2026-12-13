@@ -13,6 +13,12 @@ const mutations = vi.hoisted(() => ({
   create: vi.fn(),
 }));
 
+vi.mock("../../config", async () => {
+  const { default: units } = await import("@norish/config/units.default.json");
+
+  return { useUnitsQuery: () => ({ units }) };
+});
+vi.mock("../../reader/use-today", () => ({ useToday: () => "2026-12-13" }));
 vi.mock("../use-pantry-mutations", () => ({
   usePantryMutations: () => ({ addPantryIngredient: mutations.add }),
 }));
@@ -23,6 +29,11 @@ vi.mock("../use-groceries-mutations", () => ({
 }));
 
 const SALT = createMockPantryIngredient({ id: "p-salt", ingredientId: "i-salt", name: "Salt" });
+const NOTHING = { amount: null, unit: null, expiryDate: null };
+
+function field(items = [SALT], locale = "nl") {
+  return renderHook(() => usePantryField(items, locale, BASE_SPELLING_RULES)).result;
+}
 
 describe("usePantryField", () => {
   beforeEach(() => {
@@ -46,7 +57,7 @@ describe("usePantryField", () => {
     act(() => result.current.setDraft("pepper"));
     act(() => result.current.keep("pepper"));
 
-    expect(mutations.add).toHaveBeenCalledWith("pepper", "pepper");
+    expect(mutations.add).toHaveBeenCalledWith("pepper", "pepper", NOTHING);
     expect(result.current.draft).toBe("");
   });
 
@@ -56,7 +67,91 @@ describe("usePantryField", () => {
 
     act(() => result.current.keep(food));
 
-    expect(mutations.add).toHaveBeenCalledWith(food, "ui");
+    expect(mutations.add).toHaveBeenCalledWith(food, "ui", NOTHING);
+  });
+
+  it("follows the text until a field is changed, which then keeps its value", () => {
+    const result = field([]);
+
+    act(() => result.current.setDraft("2 cans tomatoes 18-12-2026"));
+    expect(result.current).toMatchObject({
+      typed: "tomatoes",
+      amount: 2,
+      unit: "can",
+      expiryDate: "2026-12-18",
+    });
+    act(() => result.current.setStock({ amount: 5 }));
+    act(() => result.current.setDraft("3 cans tomatoes 19-12-2026"));
+    expect(result.current).toMatchObject({ amount: 5, unit: "can", expiryDate: "2026-12-19" });
+
+    // Cleared by hand is changed too.
+    act(() => result.current.setStock({ expiryDate: null }));
+    act(() => result.current.setDraft("tomatoes 20-12-2026"));
+    expect(result.current).toMatchObject({ amount: 5, unit: null, expiryDate: null });
+  });
+
+  it("adds the name left with the fields, and starts again", () => {
+    const result = field([]);
+
+    act(() => result.current.setDraft("2 cans salt and pepper 18-12-2026"));
+    act(() => result.current.setStock({ unit: " " }));
+    act(() => result.current.keep(result.current.typed));
+
+    expect(mutations.add).toHaveBeenCalledWith("salt and pepper", "salt and pepper", {
+      amount: 2,
+      unit: null,
+      expiryDate: "2026-12-18",
+    });
+    expect(result.current).toMatchObject({ draft: "", typed: "", ...NOTHING });
+
+    act(() => result.current.setDraft("4 eggs"));
+    expect(result.current).toMatchObject({ amount: 4 });
+  });
+
+  it("gives a picked food the fields too", () => {
+    const result = field([]);
+    const food = { ingredientId: "i-onion", name: "onion", localeNames: { nl: "ui" } };
+
+    act(() => result.current.setDraft("2 on 18-12-2026"));
+    expect(result.current.typed).toBe("on");
+    act(() => result.current.keep(food));
+
+    expect(mutations.add).toHaveBeenCalledWith(food, "ui", {
+      amount: 2,
+      unit: null,
+      expiryDate: "2026-12-18",
+    });
+  });
+
+  it("adds a kept food again only with an amount or a date", () => {
+    const result = field();
+
+    for (const [text, canAdd] of [
+      ["salt", false],
+      ["2 salt", true],
+      ["salt 18-12-2026", true],
+      ["18-12-2026", false],
+      ["0.0001 salt", false],
+      ["99999999999 salt", false],
+    ] as const) {
+      act(() => result.current.setDraft(text));
+      expect(result.current.canAdd, text).toBe(canAdd);
+    }
+    act(() => result.current.setDraft("salt"));
+    // A unit alone is still a plain add.
+    act(() => result.current.setStock({ unit: "gram" }));
+    expect(result.current.canAdd).toBe(false);
+    act(() => result.current.setStock({ amount: 1 }));
+    expect(result.current.canAdd).toBe(true);
+  });
+
+  it("adds a plain name of a food run out or expired", () => {
+    for (const gone of [{ runOut: true }, { expiryDate: "2026-12-12" }]) {
+      const result = field([{ ...SALT, ...gone }]);
+
+      act(() => result.current.setDraft("salt"));
+      expect(result.current.canAdd).toBe(true);
+    }
   });
 });
 

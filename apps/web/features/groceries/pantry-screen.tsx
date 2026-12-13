@@ -76,7 +76,7 @@ export function PantryScreen() {
     // The field is where the next food goes, however the last one was added.
     fieldRef.current?.focus();
   };
-  const kept = searchPantry(items, draft, locale, rules);
+  const kept = searchPantry(items, typed, locale, rules);
   const addTyped = () => {
     if (canAdd) keep(typed);
   };
