@@ -631,6 +631,8 @@ function parseLine(
 ): Ingredient[] {
   // Normalize comma decimals to periods (European format => US format)
   const normalizedLine = withDecimalPoints(text).replace(SLASH_NUMBERS, slashRange);
+
+  if (NUMBERED_NAME.test(normalizedLine)) return [asWritten(text)];
   const collapsed = withMultiWordUnitCollapsed(normalizedLine, multiWordUnits, flatUnits);
 
   // Parse with flattened units
@@ -642,6 +644,9 @@ function parseLine(
 
   return restored.map((ingredient) => withEveryWord(ingredient, normalizedLine, text));
 }
+
+/** A number a hyphen glues to a word opens a name ("7-up"), not an amount. */
+const NUMBERED_NAME = /^\d+-\p{L}/u;
 
 /** What may follow an amount and open the rest of a line: a letter, "(" or a multiplier sign. */
 const NAME_START = "\\p{L}(×";

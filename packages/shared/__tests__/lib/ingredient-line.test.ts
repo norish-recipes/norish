@@ -987,3 +987,25 @@ describe("the parser's own sizes", () => {
     );
   });
 });
+
+describe("a number a hyphen glues to a name", () => {
+  it.each([
+    ["7-up", null, "7-up"],
+    ["7-Up cola", null, "7-Up cola"],
+    ["7-up 2", 2, "7-up"],
+    ["2 7-up", 2, "7-up"],
+  ])("reads %s with %s of it", (text, amount, name) => {
+    expect(parseGroceryLine(text, units)).toEqual({ amount, unit: null, name });
+    expect(parseIngredientLine(text, units)).toMatchObject({ amount, name });
+  });
+
+  it.each([
+    ["2-3 apples", 3, null, "apples"],
+    ["1-2 el olie", 2, "tablespoon", "olie"],
+    ["2kg rice", 2, "kilogram", "rice"],
+    ["2x eggs", 2, null, "eggs"],
+    ["1/2 lemon", 0.5, null, "lemon"],
+  ])("still reads %s as an amount", (text, amount, unit, name) => {
+    expect(parseGroceryLine(text, units)).toEqual({ amount, unit, name });
+  });
+});
