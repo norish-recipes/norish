@@ -90,7 +90,7 @@ function CookbooksRow() {
               ))}
               {more > 0 && (
                 <Pressable accessibilityRole="button" hitSlop={8} onPress={showAll}>
-                  <Text className="text-accent text-base font-medium">
+                  <Text className="text-accent-text text-base font-medium">
                     {intl.formatMessage({ id: "recipes.cookbooks.more" }, { count: more })}
                   </Text>
                 </Pressable>
