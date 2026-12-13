@@ -6,7 +6,7 @@ appId: dev.norish.app
 - runFlow:
     file: subflows/start.yaml
     env:
-      RECIPES: '[{"name": "Tabbed Soup", "key": "soup", "ingredients": ["200 g flour"], "steps": ["Chop the onions.", "Serve warm."], "uses": [[0], []], "notes": "Freezes well.", "tags": ["quick"], "categories": ["Dinner"]}]'
+      RECIPES: '[{"name": "Tabbed Soup with Roasted Peppers and Beans", "key": "soup", "calories": 420, "ingredients": ["200 g flour"], "steps": ["Chop the onions.", "Serve warm."], "uses": [[0], []], "notes": "Freezes well.", "tags": ["quick"], "categories": ["Dinner"]}]'
 - extendedWaitUntil:
     visible:
       id: recipe-card-${output.soup}
@@ -17,6 +17,8 @@ appId: dev.norish.app
     visible:
       id: recipe-tabs
     timeout: 20000
+- assertVisible:
+    id: recipe-photo-empty
 # No card title: the servings stepper and the options button lead the lines.
 - assertVisible:
     id: recipe-servings-value
@@ -80,7 +82,7 @@ appId: dev.norish.app
     element:
       id: recipe-credits
 - assertVisible: .*Added by.*
-# With the switch stuck, taps on tabs in a row never bring the title back.
+# With the switch stuck, taps on tabs in a row, a short one first, never bring the photo's box back.
 - scroll
 - tapOn:
     id: recipe-tab-ingredients
@@ -90,7 +92,7 @@ appId: dev.norish.app
     id: recipe-tab-info
     selected: true
 - assertNotVisible:
-    id: recipe-name
+    id: recipe-photo-empty
 # The done step is still done, and its lines still open, after the switch.
 - scrollUntilVisible:
     element:
