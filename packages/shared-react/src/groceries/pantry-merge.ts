@@ -19,15 +19,12 @@ import {
 import type { PantryData } from "./types";
 import { olderThanHeld } from "../offline/version-order";
 
-/** Entry ids gone from a Pantry: true once the server said so, false where only a write here did. */
-type GoneEntries = Map<string, boolean>;
+/** Per cache, the entry ids the server said are gone. A removal carries no version and arrives on a
+ * subscription of its own, so without these an add landing after it would bring the entry back. */
+const goneEntries = new WeakMap<QueryClient, Set<string>>();
 
-/** Per cache. A removal carries no version and arrives on a subscription of its own, so without
- * these an add or update landing after it would bring the entry back. */
-const goneEntries = new WeakMap<QueryClient, GoneEntries>();
-
-export function goneEntriesOf(queryClient: QueryClient): GoneEntries {
-  const gone = goneEntries.get(queryClient) ?? new Map<string, boolean>();
+export function goneEntriesOf(queryClient: QueryClient): Set<string> {
+  const gone = goneEntries.get(queryClient) ?? new Set<string>();
 
   goneEntries.set(queryClient, gone);
 
@@ -41,7 +38,7 @@ export function goneEntriesOf(queryClient: QueryClient): GoneEntries {
 export function mergePantryEntry(
   prev: PantryData,
   item: PantryIngredientDto,
-  gone: ReadonlyMap<string, boolean> = new Map()
+  gone: ReadonlySet<string> = new Set()
 ): PantryData {
   if (!prev.some((held) => held.id === item.id)) return gone.has(item.id) ? prev : [...prev, item];
 
@@ -143,33 +140,4 @@ export function pantryEntryUsedUp(
   rules: SpellingRules
 ): PantryWritten {
   return applyPlan(prev, entry, foldPantryUseUp(entriesOfFood(prev, entry, rules), entry.id));
-}
-
-/**
- * `held` with one write's changes taken back, entry by entry, so the writes Queued before it and
- * what the server sent since stay. Not `whole` where an entry it changed has changed again.
- */
-export function takeBackPantryWrite(
-  held: PantryData,
-  write: { before: PantryData; after: PantryData },
-  gone: ReadonlyMap<string, boolean>
-): { rows: PantryData; whole: boolean } {
-  const byId = (rows: PantryData) => new Map(rows.map((row) => [row.id, row]));
-  const [was, wrote, now] = [byId(write.before), byId(write.after), byId(held)];
-  let whole = true;
-  // In the order from before the write: the folding rule takes a food's first entry.
-  const rows = [...new Set([...was.keys(), ...now.keys()])].flatMap((id) => {
-    const row = now.get(id);
-
-    if (was.get(id) === wrote.get(id)) return row ?? [];
-    if (row !== wrote.get(id) || gone.get(id)) {
-      whole = false;
-
-      return row ?? [];
-    }
-
-    return was.get(id) ?? [];
-  });
-
-  return { rows, whole };
 }

@@ -88,7 +88,7 @@ describe("mergePantryEntry / mergePantryRemoved", () => {
   });
 
   it("leaves out an entry that is gone, unless a read brought it back", () => {
-    const gone = new Map([["olive", true]]);
+    const gone = new Set(["olive"]);
     const newer = { ...OLIVE, version: 2 };
     const held = [SALT];
 

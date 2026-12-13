@@ -7,16 +7,11 @@ import type { AppRouter } from "@norish/trpc/client";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
 import { pantryStock } from "@norish/shared/lib/pantry";
 
-import type { HouseholdMark } from "../offline/optimistic-updates";
 import type { PantryWritten } from "./pantry-merge";
 import type { PantryData, PantryMutationsResult, PickedFood } from "./types";
 import { useSpellingRules } from "../config";
-import {
-  markHousehold,
-  mayRestore,
-  shouldPreserveOptimisticUpdate,
-} from "../offline/optimistic-updates";
-import { writeOverRead } from "../offline/write-over-read";
+import { shouldPreserveOptimisticUpdate } from "../offline/optimistic-updates";
+import { editCachedReads, writeOverRead } from "../offline/write-over-read";
 import { toastFailure, usePlatform } from "../platform/platform";
 import { useStaleRefusal } from "../platform/stale-write";
 import { useToday } from "../reader/use-today";
@@ -29,16 +24,13 @@ import {
   entriesOfFood,
   goneEntriesOf,
   isUnsyncedPantryItem,
-  mergePantryRemoved,
   pantryEntryUsedUp,
-  takeBackPantryWrite,
 } from "./pantry-merge";
 
 type PantryInputs = inferRouterInputs<AppRouter>["pantry"];
 
-/** What a write showed: the entry it ended up in, null where none is left, and the Pantry around it. */
-type Shown = HouseholdMark & { entryId: string | null; before: PantryData; after: PantryData };
-type Write<Input> = { payload: Input; shown: Shown };
+/** A write's input, and the entry it was shown to end up in: null where none is left. */
+type Write<Input> = { payload: Input; shown: Pick<PantryWritten, "entryId"> };
 /** An add, and the name its failure's toast shows. */
 type Add = Write<PantryInputs["add"]> & { shownAs?: string };
 
@@ -54,7 +46,8 @@ export function usePantryMutations(): PantryMutationsResult {
 
   const pantryKey = trpc.pantry.list.queryKey();
 
-  // Not before the other writes on their way: a read now could miss one and drop what it shows.
+  // The one way back from a write that failed, was refused or ended up elsewhere than shown. Not
+  // before the other writes settle: a read now could miss one and drop what it shows.
   const reread = () =>
     rereadOnceWritesSettle(queryClient, (query) => partialMatchKey(query.queryKey, pantryKey));
   const held = () => queryClient.getQueryData<PantryData>(pantryKey) ?? [];
@@ -64,42 +57,18 @@ export function usePantryMutations(): PantryMutationsResult {
   const show = (
     change: (rows: PantryData) => PantryWritten,
     refused: (error: unknown) => void
-  ): Shown | null => {
-    const before = held();
-    let written: PantryWritten;
-
+  ): PantryWritten | null => {
     try {
-      written = change(before);
+      const written = change(held());
+
+      writeOverRead(queryClient, pantryKey, (prev) => prev && written.rows);
+
+      return written;
     } catch (error) {
       refused(error);
 
       return null;
     }
-    writeOverRead(queryClient, pantryKey, (prev) => prev && written.rows);
-    const after = held();
-    const gone = goneEntriesOf(queryClient);
-
-    // An earlier write's echo, landing on the way to this one's answer, brings none of them back.
-    for (const { id } of before) {
-      if (!gone.has(id) && !after.some((row) => row.id === id)) gone.set(id, false);
-    }
-
-    return { entryId: written.entryId, before, after, ...markHousehold(queryClient) };
-  };
-  /** A refused write took nothing away: what comes of those entries is shown again. */
-  const unmark = ({ before }: Shown) => {
-    const gone = goneEntriesOf(queryClient);
-
-    for (const { id } of before) if (gone.get(id) === false) gone.delete(id);
-  };
-  /** Takes back what a refused write showed. A read instead would drop what Queued writes show. */
-  const takeBack = (shown: Shown) => {
-    if (!mayRestore(queryClient, shown)) return;
-    unmark(shown);
-    const { rows, whole } = takeBackPantryWrite(held(), shown, goneEntriesOf(queryClient));
-
-    writeOverRead(queryClient, pantryKey, (prev) => prev && rows);
-    if (!whole) reread();
   };
   const addFailed = (error: unknown, shownAs?: string) =>
     toastFailure(toast, error, () =>
@@ -120,50 +89,41 @@ export function usePantryMutations(): PantryMutationsResult {
   const addOptions = {
     ...projectedMutation(trpc.pantry.add.mutationOptions(), ({ payload }: Add) => payload),
     scope,
-    onSuccess: (answeredId: string, { payload: { id }, shown: { entryId } }: Add) => {
+    onSuccess: (answeredId: string, { shown }: Add) => {
+      if (answeredId !== shown.entryId) return reread();
       const userId = session.user?.id;
-      // Folded into an entry not guessed here, the tentative row is that entry, or one too many.
-      const settled = (rows: PantryData) => {
-        if (!id || answeredId === entryId || answeredId === id) return rows;
 
-        return rows.some((row) => row.id === answeredId)
-          ? mergePantryRemoved(rows, id)
-          : rows.map((row) => (row.id === id ? { ...row, id: answeredId } : row));
-      };
-
+      if (!userId) return;
       // Answered, the row is the member's: it opens without waiting for its echo.
-      queryClient.setQueryData<PantryData>(
-        pantryKey,
-        (prev) =>
-          prev &&
-          settled(prev).map((row) =>
-            userId && row.id === answeredId && isUnsyncedPantryItem(row) ? { ...row, userId } : row
-          )
+      editCachedReads<PantryData>(queryClient, { queryKey: pantryKey, exact: true }, (rows) =>
+        rows.map((row) =>
+          row.id === answeredId && isUnsyncedPantryItem(row) ? { ...row, userId } : row
+        )
       );
-      if (answeredId !== entryId) reread();
     },
-    onError: (error: unknown, { shown, shownAs }: Add) => {
+    onError: (error: unknown, { shownAs }: Add) => {
       if (shouldPreserveOptimisticUpdate(error)) return;
-      takeBack(shown);
+      reread();
       addFailed(error, shownAs);
     },
   };
   const versioned = {
     scope,
-    // A refused write, or one that ended up in another entry than shown, leaves the cache wrong.
     onSuccess: (
       { stale, id }: { stale: boolean; id: string | null },
-      { shown }: { shown: Shown }
+      { payload, shown }: Write<{ id: string; seen?: ReadonlyArray<{ id: string }> }>
     ) => {
-      if (stale) {
-        unmark(shown);
-        refuseStale(CONTEXT);
+      if (stale) refuseStale(CONTEXT);
+      // Ended up elsewhere, or nowhere: the entry is gone, and an echo still on its way stays out.
+      else if (id !== payload.id) {
+        for (const entry of [payload, ...(payload.seen ?? [])])
+          goneEntriesOf(queryClient).add(entry.id);
       }
       if (stale || id !== shown.entryId) reread();
     },
-    onError: (error: unknown, { shown }: { shown: Shown }) => {
+    onError: (error: unknown) => {
       if (shouldPreserveOptimisticUpdate(error)) return;
-      takeBack(shown);
+      reread();
       writeFailed(error);
     },
   };
