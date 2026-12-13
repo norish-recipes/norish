@@ -288,6 +288,15 @@ describe("the recipe page's tab switch and its swipe", () => {
     expect(windowLayout(951, 669, 84).tabSwitch.stick(0)).toBe(20);
   });
 
+  it("sticks under iOS's tap to scroll to the top only beside a side bar", () => {
+    expect(windowLayout(402, 874, 0).tabSwitch.underTopTap).toBe(false);
+    expect(windowLayout(669, 951, 0).tabSwitch.underTopTap).toBe(false);
+    for (const rtl of [false, true]) {
+      expect(windowLayout(466, 678, 84, 1, rtl).tabSwitch.underTopTap).toBe(true);
+      expect(windowLayout(951, 669, 84, 1, rtl).tabSwitch.underTopTap).toBe(true);
+    }
+  });
+
   it("keeps the shortest tab tall enough to end at the screen's bottom with the switch stuck", () => {
     const { stick, height, gap, tabLeast } = windowLayout(402, 874, 0).tabSwitch;
 

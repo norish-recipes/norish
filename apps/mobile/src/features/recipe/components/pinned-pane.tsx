@@ -46,6 +46,8 @@ export function PinnedPane({
         bounces={false}
         className="rounded-3xl"
         scrollEnabled={pinned}
+        // Pinned it lies beside the tab switch, whose taps iOS would take for it.
+        scrollsToTop={false}
         showsVerticalScrollIndicator={false}
         style={pinned ? { maxHeight: pinnedPane.maxHeight } : undefined}
         testID={pinned ? "recipe-pinned-pane" : undefined}

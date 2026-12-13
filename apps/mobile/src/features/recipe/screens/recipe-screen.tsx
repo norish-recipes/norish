@@ -182,6 +182,8 @@ export function RecipePage({
       <Animated.ScrollView
         ref={scrollRef}
         contentInsetAdjustmentBehavior="never"
+        // Else a tap on a tab of the stuck switch also takes the page back to its photo.
+        scrollsToTop={!tabSwitch.underTopTap}
         showsVerticalScrollIndicator={false}
         style={{ backgroundColor: pageColor }}
         testID="recipe-screen"

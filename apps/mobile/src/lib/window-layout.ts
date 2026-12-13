@@ -202,6 +202,8 @@ export function windowLayout(
     tabSwitch: {
       ...TAB_SWITCH,
       stick: switchStick,
+      /** Whether it sticks in the top strip where iOS takes any tap as "scroll to the top". */
+      underTopTap: sideBar > 0,
       tabLeast: (header: number, end: number) =>
         height - switchStick(header) - TAB_SWITCH.height - TAB_SWITCH.gap - end,
     },
