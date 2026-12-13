@@ -9,12 +9,42 @@ const listRows = new Map<string, VirtualItem[]>();
 // Where the navigation in flight should land and which way it slides in, set by its link.
 let arrival: { path: string; top: number; back: boolean } | null = null;
 
+/** Where a page was as it unloaded, for its reload. */
+const UNLOADED_AT_KEY = "norish.unloaded-at";
+
 const READER_INPUT = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
 
 if (typeof window !== "undefined") {
   addEventListener("scroll", () => scrollTops.set(stripBasePath(location.pathname), scrollY), {
     passive: true,
   });
+  addEventListener("pagehide", () => {
+    const unloaded = { path: stripBasePath(location.pathname), top: scrollY };
+
+    try {
+      sessionStorage.setItem(UNLOADED_AT_KEY, JSON.stringify(unloaded));
+    } catch {
+      // Without storage the browser's own restoring is all a reload gets.
+    }
+  });
+  arrival = reloadArrival();
+}
+
+// The browser restores a reload's scroll once, which its skeleton is often too short for.
+function reloadArrival(): typeof arrival {
+  const [entry] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+
+  if (entry?.type !== "reload") return null;
+  try {
+    const unloaded = JSON.parse(sessionStorage.getItem(UNLOADED_AT_KEY) ?? "null") as {
+      path: string;
+      top: number;
+    } | null;
+
+    return unloaded && unloaded.top > 0 ? { ...unloaded, back: false } : null;
+  } catch {
+    return null;
+  }
 }
 
 const pathOf = (href: string) => new URL(href, location.href).pathname;

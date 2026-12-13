@@ -41,6 +41,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  sessionStorage.clear();
   document.documentElement.style.overflowAnchor = "";
 });
 
@@ -69,6 +71,31 @@ describe("scroll memory", () => {
 
     dispatchEvent(new Event("wheel"));
     expect(document.documentElement.style.overflowAnchor).toBe("");
+  });
+
+  it.each([
+    { navigation: "reload", path: "/recipes/r1", lands: 458 },
+    { navigation: "navigate", path: "/recipes/r1", lands: 149 },
+    { navigation: "reload", path: "/recipes/r2", lands: 149 },
+  ])("lands a $navigation of $path at $lands", async ({ navigation, path, lands }) => {
+    await loadScrollMemory();
+    history.pushState(null, "", "/recipes/r1");
+    resizePage(1000);
+    scrollWindow(458);
+    dispatchEvent(new Event("pagehide"));
+
+    vi.spyOn(performance, "getEntriesByType").mockReturnValue([
+      { type: navigation } as unknown as PerformanceEntry,
+    ]);
+    const memory = await loadScrollMemory();
+
+    // The browser restores what the skeleton has room for, then the page replaces it.
+    history.pushState(null, "", path);
+    resizePage(149);
+    memory.scrollOnArrival(path);
+    resizePage(1000);
+
+    expect(scrollY).toBe(lands);
   });
 
   it("leaves a page that arrives at its top to scroll itself", async () => {
