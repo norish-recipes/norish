@@ -86,7 +86,7 @@
     "aisleDuplicate": "Deze winkel heeft al een gangpad met die naam"
   },
   "pantry": {
-    "expiryReminders": "Meldingen over houdbaarheid",
+    "expiryNotifications": "Meldingen over houdbaarheid",
     "expiryTomorrow": "{count, plural, =1 {Nog tot morgen houdbaar: {foods}} other {{foods} zijn nog tot morgen houdbaar}}",
     "empty": "Nog niets in je voorraadkast",
     "unavailable": "Je voorraadkast kon niet worden gelezen. Er is niets veranderd; probeer het opnieuw als je weer online bent.",

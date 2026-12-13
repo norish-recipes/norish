@@ -6,7 +6,7 @@ import { hasDatedStock, planPantryNotifications } from "../../src/lib/pantry-not
 const milk = { name: "milk", localeNames: { nl: "melk" }, expiryDate: "2026-12-14", runOut: false };
 const morning = new Date(2026, 11, 13, 9).getTime();
 
-describe("Pantry reminders", () => {
+describe("Pantry notifications", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("names each food once in the reader's language, even across units", () => {
@@ -17,7 +17,7 @@ describe("Pantry reminders", () => {
     ]);
   });
 
-  it("still asks for dated stock after nine but never schedules a late reminder", () => {
+  it("still asks for dated stock after nine but never schedules a late one", () => {
     expect(hasDatedStock([milk], "2026-12-14")).toBe(true);
     expect(planPantryNotifications([milk], morning + 1, "en")).toEqual([]);
   });

@@ -3,7 +3,7 @@ import { Checkmark } from "@/components/checkmark";
 import { Switch } from "@/components/switch";
 import { useMobileLocaleSettings } from "@/lib/i18n/mobile-i18n-context";
 import { useText } from "@/lib/i18n/use-text";
-import { supportsPantryReminders } from "@/lib/preferences/pantry-reminders";
+import { supportsPantryNotifications } from "@/lib/preferences/pantry-notifications";
 
 import { useTimersEnabledQuery } from "@norish/shared-react/config";
 import {
@@ -42,10 +42,10 @@ export function PreferencesForm() {
   const [today, setToday] = useDevicePreference("todaySectionVisibility");
   const [pageColor, setPageColor] = useDevicePreference("recipePageColor");
   const [unitStyle, setUnitStyle] = useDevicePreference("unitStyle");
-  const [reminded, setReminded] = useDevicePreference("pantryExpiryReminders");
+  const [notified, setNotified] = useDevicePreference("pantryExpiryNotifications");
   const [hidden, setHidden] = useDevicePreference("hiddenItems");
   const text = useText();
-  const reminders = text("groceries.pantry.expiryReminders");
+  const notifications = text("groceries.pantry.expiryNotifications");
   const offered = offeredHiddenItems(globalEnabled);
 
   return (
@@ -84,17 +84,17 @@ export function PreferencesForm() {
         />
       </SettingsGroup>
       <SettingsGroup title={text("settings.mobile.phonesGroup")}>
-        {supportsPantryReminders && (
+        {supportsPantryNotifications && (
           <SettingsRow
             write
             testID="settings-preferences-expiry"
-            title={reminders}
+            title={notifications}
             trailing={
               <Switch
-                accessibilityLabel={reminders}
-                isSelected={reminded}
+                accessibilityLabel={notifications}
+                isSelected={notified}
                 testID="settings-preferences-expiry-switch"
-                onSelectedChange={settingsWrite(setReminded)}
+                onSelectedChange={settingsWrite(setNotified)}
               />
             }
           />

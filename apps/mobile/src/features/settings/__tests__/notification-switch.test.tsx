@@ -71,10 +71,10 @@ function SignedIn() {
   return <PreferencesForm />;
 }
 
-describe("the Pantry reminders' switch", () => {
+describe("the Pantry notifications' switch", () => {
   afterEach(cleanup);
 
-  it("is on by default, and off it stores the choice and cancels the reminders", async () => {
+  it("is on by default, and off it stores the choice and cancels the notifications", async () => {
     let phone = DEVICE_PREFERENCE_DEFAULTS;
     const write = vi.fn((input: unknown) => {
       phone = { ...phone, ...(input as { preferences: DevicePreferencesUpdate }).preferences };
@@ -96,7 +96,7 @@ describe("the Pantry reminders' switch", () => {
         </IntlProvider>
       </Providers>
     );
-    const toggle = screen.getByRole("switch", { name: "groceries.pantry.expiryReminders" });
+    const toggle = screen.getByRole("switch", { name: "groceries.pantry.expiryNotifications" });
 
     expect(toggle.getAttribute("aria-checked")).toBe("true");
     await waitFor(() => expect(pending.size).toBe(1));
@@ -106,11 +106,11 @@ describe("the Pantry reminders' switch", () => {
     await waitFor(() => expect(pending.size).toBe(0));
     expect(write).toHaveBeenCalledExactlyOnceWith({
       kind: "phone",
-      preferences: { pantryExpiryReminders: false },
+      preferences: { pantryExpiryNotifications: false },
     });
 
     fireEvent.click(toggle);
     await waitFor(() => expect(pending.size).toBe(1));
-    expect(phone.pantryExpiryReminders).toBe(true);
+    expect(phone.pantryExpiryNotifications).toBe(true);
   });
 });

@@ -5,7 +5,7 @@ import {
   clearPantryNotificationsExcept,
   syncPantryNotifications,
 } from "@/lib/pantry-notifications";
-import { supportsPantryReminders } from "@/lib/preferences/pantry-reminders";
+import { supportsPantryNotifications } from "@/lib/preferences/pantry-notifications";
 import { useIntl } from "react-intl";
 
 import { usePantryDateSaved, usePantryQuery } from "@norish/shared-react/groceries";
@@ -30,8 +30,8 @@ export function usePantryNotifications() {
   const { household } = useHousehold();
   const id = household?.id;
   const { items, isRead, isFetching } = useOwnPantry(id);
-  const [reminded, , preferencesRead] = useDevicePreference("pantryExpiryReminders");
-  const enabled = supportsPantryReminders && preferencesRead && reminded;
+  const [notified, , preferencesRead] = useDevicePreference("pantryExpiryNotifications");
+  const enabled = supportsPantryNotifications && preferencesRead && notified;
   const intl = useIntl();
   const today = useToday();
   const answered = useNotificationAnswers();
@@ -42,14 +42,14 @@ export function usePantryNotifications() {
   usePantryDateSaved(onSave);
 
   const sync = () => {
-    if (!supportsPantryReminders || !preferencesRead || !id) return;
+    if (!supportsPantryNotifications || !preferencesRead || !id) return;
     if (!enabled) void syncPantryNotifications(null);
     else if (isRead) void syncPantryNotifications({ household: id, entries: items, intl });
   };
   const syncOnChange = useEffectEvent(sync);
 
   useEffect(() => {
-    if (supportsPantryReminders && id) void clearPantryNotificationsExcept(id);
+    if (supportsPantryNotifications && id) void clearPantryNotificationsExcept(id);
   }, [id]);
 
   useEffect(

@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import * as Notifications from "expo-notifications";
 import { useRouter } from "expo-router";
 
-import { isPantryReminder } from "./pantry-notifications";
+import { isPantryNotification } from "./pantry-notifications";
 import { redirectLink } from "./redirect-link";
 import { cookModeRoute, TAB_ROUTES } from "./tab-routes";
 import { isTimerNotification } from "./timer-notifications";
@@ -10,8 +10,8 @@ import { isTimerNotification } from "./timer-notifications";
 // The last tap opened: only the launch tap is replayed, so one id is all a repeat can be.
 let lastOpened: string | null = null;
 
-/** A tapped notification opens its page, from a cold start too: a timer's cook mode on its step, a
- * reminder's Pantry. */
+/** A tapped notification opens its page, from a cold start too: a timer's cook mode on its step, an
+ * expiry's Pantry. */
 export function useNotificationTaps() {
   const router = useRouter();
 
@@ -25,7 +25,7 @@ export function useNotificationTaps() {
         response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER
       )
         return;
-      if (isPantryReminder(identifier)) {
+      if (isPantryNotification(identifier)) {
         lastOpened = identifier;
         // As the Pantry's link opens: an open sheet leaves first, and Groceries shows the Pantry.
         void redirectLink({ path: "/groceries/pantry", initial }).then(() =>

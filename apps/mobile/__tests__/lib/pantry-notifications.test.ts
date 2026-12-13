@@ -60,7 +60,7 @@ describe("Pantry notifications", () => {
     expect([...pending.keys()]).toEqual(keep);
   });
 
-  it("replaces only changed days, leaves timers alone and removes reminders on revocation", async () => {
+  it("replaces only changed days, leaves timers alone and removes its own on revocation", async () => {
     const timer = { identifier: "timer:t@1", content: { title: "Tea", body: "Done" } };
     const milk = {
       name: "milk",

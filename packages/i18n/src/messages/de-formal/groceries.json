@@ -86,7 +86,7 @@
     "aisleDuplicate": "Dieses Geschäft hat bereits einen Gang mit diesem Namen"
   },
   "pantry": {
-    "expiryReminders": "Erinnerungen zur Haltbarkeit",
+    "expiryNotifications": "Erinnerungen zur Haltbarkeit",
     "expiryTomorrow": "{count, plural, =1 {Bis morgen haltbar: {foods}} other {{foods} sind bis morgen haltbar}}",
     "empty": "Noch nichts in Ihrer Vorratskammer",
     "unavailable": "Ihre Vorratskammer konnte nicht gelesen werden. Es hat sich nichts geändert; versuchen Sie es erneut, wenn Sie wieder online sind.",

@@ -86,7 +86,7 @@
     "aisleDuplicate": "Denne butikken har allerede en gang med det navnet"
   },
   "pantry": {
-    "expiryReminders": "Påminnelser om utløpsdatoer",
+    "expiryNotifications": "Påminnelser om utløpsdatoer",
     "expiryTomorrow": "{foods} går ut på dato i morgen",
     "empty": "Ingenting i spiskammeret ennå",
     "unavailable": "Spiskammeret kunne ikke leses. Ingenting er endret; prøv igjen når du er tilkoblet.",

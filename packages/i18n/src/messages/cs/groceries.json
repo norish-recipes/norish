@@ -86,7 +86,7 @@
     "aisleDuplicate": "Tento obchod už má uličku s tímto jménem"
   },
   "pantry": {
-    "expiryReminders": "Upozornění na konec trvanlivosti",
+    "expiryNotifications": "Upozornění na konec trvanlivosti",
     "expiryTomorrow": "Zítra končí trvanlivost: {foods}",
     "empty": "Ve spíži ještě nic není",
     "unavailable": "Spíž se nepodařilo načíst. Nic se nezměnilo. Zkuste to znovu po připojení.",

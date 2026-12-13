@@ -8,11 +8,11 @@ import { cancelNotifications } from "./cancel-notifications";
 import { serialQueue } from "./serial-queue";
 
 const log = createClientLogger("pantry-notifications");
-const { run } = serialQueue((error) => log.warn({ error }, "Could not sync Pantry reminders"));
+const { run } = serialQueue((error) => log.warn({ error }, "Could not sync Pantry notifications"));
 
 const PREFIX = "pantry-expiry:";
 
-export const isPantryReminder = (id: string) => id.startsWith(PREFIX);
+export const isPantryNotification = (id: string) => id.startsWith(PREFIX);
 
 export function expiryMessage(intl: IntlShape, names: string[]) {
   const foods = intl.formatList(names, { type: "conjunction" });
@@ -50,7 +50,7 @@ export function syncPantryNotifications(stock: Stock | null) {
     const missing = new Map(planned.map((request) => [request.identifier, request]));
 
     for (const { identifier, content } of pending) {
-      if (!isPantryReminder(identifier)) continue;
+      if (!isPantryNotification(identifier)) continue;
       const wanted = missing.get(identifier);
 
       if (

@@ -6,14 +6,14 @@ import { isPantryEntryExpired } from "./pantry";
 
 type Entry = FoodName & Pick<PantryEntryFields, "expiryDate" | "runOut">;
 
-/** The permission prompt still applies when today's reminder time has passed. */
+/** The permission prompt still applies when today's notification time has passed. */
 export function hasDatedStock(entries: readonly Entry[], today: string) {
   return entries.some(
     (entry) => entry.expiryDate && !entry.runOut && !isPantryEntryExpired(entry, today)
   );
 }
 
-/** The next 30 mornings with a reminder, leaving the other notification slots for timers. */
+/** The next 30 mornings with a notification, leaving the other slots for timers. */
 export function planPantryNotifications(entries: readonly Entry[], now: number, locale: string) {
   const days = new Map<number, Set<string>>();
   const today = dateKey(new Date(now));

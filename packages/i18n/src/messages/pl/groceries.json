@@ -86,7 +86,7 @@
     "aisleDuplicate": "Ten sklep ma już alejkę o tej nazwie"
   },
   "pantry": {
-    "expiryReminders": "Przypomnienia o terminie ważności",
+    "expiryNotifications": "Przypomnienia o terminie ważności",
     "expiryTomorrow": "Jutro mija termin ważności: {foods}",
     "empty": "W spiżarni nie ma jeszcze niczego",
     "unavailable": "Nie udało się odczytać spiżarni. Nic się nie zmieniło; spróbuj ponownie po powrocie do sieci.",

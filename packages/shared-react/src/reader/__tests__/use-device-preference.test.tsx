@@ -200,28 +200,28 @@ describe("useDevicePreference", () => {
   });
 
   it("reads an older server's missing choice as its default, and puts a refused change back", async () => {
-    const { pantryExpiryReminders: _unknown, ...older } = DEVICE_PREFERENCE_DEFAULTS;
-    let remind!: (next: boolean) => void;
+    const { pantryExpiryNotifications: _unknown, ...older } = DEVICE_PREFERENCE_DEFAULTS;
+    let notify!: (next: boolean) => void;
 
-    function Reminders() {
-      const [reminded, setReminded, isRead] = useDevicePreference("pantryExpiryReminders");
+    function Notifications() {
+      const [notified, setNotified, isRead] = useDevicePreference("pantryExpiryNotifications");
 
-      remind = setReminded;
+      notify = setNotified;
 
-      return <span data-testid="reminded">{`${reminded}:${isRead}`}</span>;
+      return <span data-testid="notified">{`${notified}:${isRead}`}</span>;
     }
 
     server.read.mockReturnValue({ phone: older, desktop: older });
-    renderProbe({ children: <Reminders /> });
-    expect(screen.getByTestId("reminded").textContent).toBe("true:false");
-    await waitFor(() => expect(screen.getByTestId("reminded").textContent).toBe("true:true"));
+    renderProbe({ children: <Notifications /> });
+    expect(screen.getByTestId("notified").textContent).toBe("true:false");
+    await waitFor(() => expect(screen.getByTestId("notified").textContent).toBe("true:true"));
 
     const refuse = holdRefusal();
 
-    act(() => remind(false));
-    await waitFor(() => expect(screen.getByTestId("reminded").textContent).toBe("false:true"));
+    act(() => notify(false));
+    await waitFor(() => expect(screen.getByTestId("notified").textContent).toBe("false:true"));
     await refuse();
-    await waitFor(() => expect(screen.getByTestId("reminded").textContent).toBe("true:true"));
+    await waitFor(() => expect(screen.getByTestId("notified").textContent).toBe("true:true"));
   });
 
   it("keeps the server's choice over an older copy restored after it", async () => {

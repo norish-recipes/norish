@@ -54,15 +54,15 @@ const food = (name: string) => ({
   runOut: false,
 });
 const inHousehold = (id: string) => ({ household: { id, users: [] }, currentUserId: "u" });
-const reminding = (pantryExpiryReminders: boolean) =>
-  deviceBlocks({ phone: { ...DEVICE_PREFERENCE_DEFAULTS, pantryExpiryReminders } });
+const notifying = (pantryExpiryNotifications: boolean) =>
+  deviceBlocks({ phone: { ...DEVICE_PREFERENCE_DEFAULTS, pantryExpiryNotifications } });
 const messages = {
   "groceries.page.pantry": "Pantry",
   "groceries.pantry.expiryTomorrow": "{foods}",
 };
 
 describe("usePantryNotifications", () => {
-  const server = { household: () => inHousehold("h1"), pantry: () => [food("milk")], remind: true };
+  const server = { household: () => inHousehold("h1"), pantry: () => [food("milk")], notify: true };
   let app: ReturnType<typeof fakeServer>;
 
   function render() {
@@ -76,7 +76,7 @@ describe("usePantryNotifications", () => {
       ),
     });
   }
-  /** Each pending reminder's household and text. */
+  /** Each pending notification's household and text. */
   const planned = () =>
     [...native.pending.values()].map((item) => [
       /^pantry-expiry:(.*)@/.exec(item.identifier)?.[1],
@@ -90,14 +90,14 @@ describe("usePantryNotifications", () => {
     Object.assign(server, {
       household: () => inHousehold("h1"),
       pantry: () => [food("milk")],
-      remind: true,
+      notify: true,
     });
     app = fakeServer({
       "households.get": () => server.household(),
       "pantry.list": () => server.pantry(),
       // Last to answer, so what runs before the switch is known shows.
       "user.getDevicePreferences": () =>
-        new Promise((resolve) => setTimeout(() => resolve(reminding(server.remind)), 10)),
+        new Promise((resolve) => setTimeout(() => resolve(notifying(server.notify)), 10)),
     });
   });
   afterEach(() => {
@@ -119,19 +119,19 @@ describe("usePantryNotifications", () => {
 
   it("cancels with the switch off, plans again with it on, and asks only with it on", async () => {
     native.granted = false;
-    server.remind = false;
+    server.notify = false;
     render();
     await settle();
     expect(asked).not.toHaveBeenCalled();
 
-    await set(PREFERENCES, reminding(true));
+    await set(PREFERENCES, notifying(true));
     await waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
     native.granted = true;
-    await set(PREFERENCES, reminding(false));
+    await set(PREFERENCES, notifying(false));
     await settle();
-    await set(PREFERENCES, reminding(true));
+    await set(PREFERENCES, notifying(true));
     await waitFor(() => expect(planned()).toEqual([["h1", "Milk"]]));
-    await set(PREFERENCES, reminding(false));
+    await set(PREFERENCES, notifying(false));
     await waitFor(() => expect(planned()).toEqual([]));
   });
 
