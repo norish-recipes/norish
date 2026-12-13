@@ -1,7 +1,10 @@
+import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { LocaleNames } from "@norish/shared/lib/ingredient-names";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { foldName, nameWords } from "@norish/shared/lib/fold-name";
+import { normalizeUnitForGrouping } from "@norish/shared/lib/grocery-grouping";
+import { storedUnit } from "@norish/shared/lib/ingredient-line";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import {
   BASE_SPELLING_RULES,
@@ -9,7 +12,6 @@ import {
   notedParts,
   sameFood,
 } from "@norish/shared/lib/spelling-keys";
-import { foldUnitWord } from "@norish/shared/lib/unit-localization";
 
 type PantryLine = {
   ingredientId?: string | null;
@@ -287,24 +289,16 @@ export interface PantryFoldPlan {
   deleteIncomingIds: string[];
 }
 
-/** Trims a Pantry entry's unit, collapsing blank text to null. */
-export function normalizePantryUnit(unit: string | null | undefined): string | null {
-  const trimmed = unit?.trim();
-
-  return trimmed ? trimmed : null;
-}
-
-function pantryUnitKey(unit: string | null | undefined): string {
-  const normalized = normalizePantryUnit(unit);
-
-  return normalized ? foldUnitWord(normalized) : "";
+/** What a member said of an entry as it is stored, its unit by the map's id as a Grocery's is. */
+export function withStoredUnit<S extends Partial<PantryStock>>(stock: S, units: UnitsMap): S {
+  return stock.unit == null ? stock : { ...stock, unit: storedUnit(stock.unit.trim(), units) };
 }
 
 function sameSlot(
   a: Pick<PantryEntryFields, "expiryDate" | "unit">,
   b: Pick<PantryEntryFields, "expiryDate" | "unit">
 ): boolean {
-  return a.expiryDate === b.expiryDate && pantryUnitKey(a.unit) === pantryUnitKey(b.unit);
+  return a.expiryDate === b.expiryDate && normalizeUnitForGrouping(a.unit) === normalizeUnitForGrouping(b.unit);
 }
 
 /** Two entries would fold into more than an entry can hold. */
@@ -340,7 +334,7 @@ export function foldPantryAdd(
 ): PantryAddPlan {
   const fields: PantryEntryFields = {
     amount: incoming.amount,
-    unit: normalizePantryUnit(incoming.unit),
+    unit: incoming.unit,
     expiryDate: incoming.expiryDate,
     runOut: false,
   };
@@ -409,7 +403,7 @@ export function foldPantryEdit(
 
   const next: PantryEntryFields = {
     amount: edit.amount !== undefined ? edit.amount : target.amount,
-    unit: edit.unit !== undefined ? normalizePantryUnit(edit.unit) : target.unit,
+    unit: edit.unit !== undefined ? edit.unit : target.unit,
     expiryDate: target.runOut
       ? null
       : edit.expiryDate !== undefined
@@ -509,7 +503,7 @@ export function foldPantryEntries(
           : (rest.find(({ entry }) => entry.amount !== null)?.entry ?? kept.entry);
       const fields: PantryEntryFields = {
         amount: remembered.amount,
-        unit: normalizePantryUnit(remembered.unit),
+        unit: remembered.unit,
         expiryDate: null,
         runOut: true,
       };
@@ -544,11 +538,11 @@ export function foldPantryEntries(
   for (const item of active) {
     const fields: PantryEntryFields = {
       amount: item.entry.amount,
-      unit: normalizePantryUnit(item.entry.unit),
+      unit: item.entry.unit,
       expiryDate: item.entry.expiryDate,
       runOut: false,
     };
-    const key = `${fields.expiryDate ?? ""}\0${pantryUnitKey(fields.unit)}`;
+    const key = `${fields.expiryDate ?? ""}\0${normalizeUnitForGrouping(fields.unit)}`;
     const held = slots.get(key);
 
     if (!held) {

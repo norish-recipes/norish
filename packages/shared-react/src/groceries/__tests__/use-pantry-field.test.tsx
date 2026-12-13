@@ -94,12 +94,12 @@ describe("usePantryField", () => {
     const result = field([]);
 
     act(() => result.current.setDraft("2 cans salt and pepper 18-12-2026"));
-    act(() => result.current.setStock({ unit: " " }));
+    act(() => result.current.setStock({ unit: "bag" }));
     act(() => result.current.keep(result.current.typed));
 
     expect(mutations.add).toHaveBeenCalledWith("salt and pepper", "salt and pepper", {
       amount: 2,
-      unit: null,
+      unit: "bag",
       expiryDate: "2026-12-18",
     });
     expect(result.current).toMatchObject({ draft: "", typed: "", ...pantryStock({}) });

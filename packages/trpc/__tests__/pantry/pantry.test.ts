@@ -32,6 +32,7 @@ const pantryRepository = vi.hoisted(() => ({
 vi.mock("@norish/db/repositories/pantry", () => pantryRepository);
 // Resolving the typed name is the resolver's; what is pinned here is the procedure.
 vi.mock("@norish/shared-server/ingredients/pantry", () => ({ addToPantry, addPickedToPantry }));
+vi.mock("@norish/shared-server/config/server-config-loader", () => import("../mocks/config"));
 vi.mock("@norish/auth/permissions", () => import("../mocks/permissions"));
 vi.mock("@norish/shared-server/realtime/pantry", () => import("../mocks/realtime/pantry"));
 vi.mock("@norish/shared-server/logger", () => ({

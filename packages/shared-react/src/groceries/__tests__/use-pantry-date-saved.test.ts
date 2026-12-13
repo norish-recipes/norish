@@ -10,7 +10,10 @@ import { keyOf, resetTRPCFake, serveTRPC } from "../../trpc/testing";
 import { createMockPantryIngredient } from "./test-utils";
 
 vi.mock("../../trpc", async () => (await import("../../trpc/testing")).mockTRPC());
-vi.mock("../../config", () => ({ useSpellingRules: () => BASE_SPELLING_RULES }));
+vi.mock("../../config", () => ({
+  useSpellingRules: () => BASE_SPELLING_RULES,
+  useUnitsQuery: () => ({ units: {} }),
+}));
 
 const MILK = createMockPantryIngredient({ id: "milk", name: "milk" });
 const DATED = { expiryDate: "2099-12-18" };

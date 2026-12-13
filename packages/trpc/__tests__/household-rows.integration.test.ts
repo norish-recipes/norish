@@ -204,6 +204,21 @@ describe("household rows through their routers", () => {
     expect(await mine.list()).toMatchObject([{ amount: 9_999_999 }, { amount: 9_999_999 }]);
   });
 
+  it("pantry: stores a unit by its id, so one typed two ways adds up", async () => {
+    const { ingredientId } = await helpers.mintTestFood(helpers.testHouseholdOf(admin.id), "rijst");
+    const mine = await as(routers.pantry, admin);
+
+    const id = await mine.add({ ingredientId, amount: 1, unit: "kg" });
+
+    await expect(mine.add({ ingredientId, amount: 2, unit: "kilogram" })).resolves.toBe(id);
+    expect(await mine.list()).toMatchObject([{ id, amount: 3, unit: "kilogram", version: 2 }]);
+
+    await mine.edit({ id, version: 2, unit: "gr" });
+    expect(await mine.list()).toMatchObject([{ id, amount: 3, unit: "gram" }]);
+    await mine.edit({ id, version: 3, unit: "Trossen" });
+    expect(await mine.list()).toMatchObject([{ id, unit: "Trossen" }]);
+  });
+
   it("plan: a housemate's entry is the household's, another household cannot delete it", async () => {
     const entry = await repositories.planned.createPlannedItem({
       householdId: helpers.testHouseholdOf(admin.id),

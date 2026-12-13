@@ -34,7 +34,10 @@ const sends = vi.hoisted(() => ({
   remove: vi.fn(),
 }));
 
-vi.mock("../../config", () => ({ useSpellingRules: () => BASE_SPELLING_RULES }));
+vi.mock("../../config", () => ({
+  useSpellingRules: () => BASE_SPELLING_RULES,
+  useUnitsQuery: () => ({ units: {} }),
+}));
 vi.mock("../../reader/use-today", () => ({ useToday: () => "2026-12-13" }));
 vi.mock("../../trpc", () => {
   const procedure = (name: keyof typeof sends) => ({

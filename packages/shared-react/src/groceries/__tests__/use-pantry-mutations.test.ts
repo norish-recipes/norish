@@ -32,7 +32,11 @@ const sent = vi.hoisted(() => ({
   remove: vi.fn(),
 }));
 
-vi.mock("../../config", () => ({ useSpellingRules: () => BASE_SPELLING_RULES }));
+vi.mock("../../config", async () => {
+  const { default: units } = await import("@norish/config/units.default.json");
+
+  return { useSpellingRules: () => BASE_SPELLING_RULES, useUnitsQuery: () => ({ units }) };
+});
 vi.mock("../../reader/use-today", () => ({ useToday: () => "2026-12-13" }));
 
 vi.mock("../../trpc", () => {
@@ -266,6 +270,27 @@ describe("usePantryMutations", () => {
       expect(sent.add.mock.calls[0]![0]).toMatchObject({ ingredientId: "i-milk", ...FRIDAY });
       expect(rows()).toEqual([milk({ amount: 3, version: 5 })]);
       expect(isInvalidated()).toBe(true);
+    });
+
+    it("writes a unit by its id, so one typed two ways is one entry", async () => {
+      queryClient.setQueryData(PANTRY_KEY, []);
+      const { result } = render();
+
+      answerLater(sent.add);
+      act(() => void result.current.addPantryIngredient("rice", "rice", { amount: 1, unit: "kg" }));
+      act(
+        () =>
+          void result.current.addPantryIngredient("rice", "rice", { amount: 2, unit: "kilogram" })
+      );
+
+      expect(rows()).toMatchObject([{ name: "rice", amount: 3, unit: "kilogram" }]);
+      await vi.waitFor(() => expect(sent.add).toHaveBeenCalledOnce());
+      expect(sent.add.mock.calls[0]![0]).toMatchObject({ amount: 1, unit: "kilogram" });
+
+      act(() => result.current.editPantryIngredient(rows()[0]!.id, { unit: " g " }));
+      expect(rows()).toMatchObject([{ amount: 3, unit: "gram" }]);
+      act(() => result.current.editPantryIngredient(rows()[0]!.id, { unit: " " }));
+      expect(rows()).toMatchObject([{ amount: 3, unit: null }]);
     });
 
     it("folds two typed adds in a row into one entry, whose versions match the server's", async () => {

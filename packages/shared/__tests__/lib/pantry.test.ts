@@ -326,9 +326,9 @@ describe("isPantryEntryExpired", () => {
 });
 
 describe("foldPantryAdd", () => {
-  it("inserts a new entry when the food has none, trimming blank units to null", () => {
+  it("inserts a new entry when the food has none", () => {
     expect(
-      foldPantryAdd([], { id: "e1", amount: 2, unit: "  ", expiryDate: "2026-12-18" }, TODAY)
+      foldPantryAdd([], { id: "e1", amount: 2, unit: null, expiryDate: "2026-12-18" }, TODAY)
     ).toEqual({
       action: "insert",
       entryId: "e1",

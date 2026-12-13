@@ -6,7 +6,6 @@ import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import {
-  normalizePantryUnit,
   PANTRY_AMOUNT_MAX,
   PANTRY_AMOUNT_MIN,
   pantryIngredientFor,
@@ -61,7 +60,7 @@ export function usePantryField(
   const keep = (food: string | PickedFood) => {
     const held = holdable && fits(food);
 
-    if (held) add(food, pantryStock({ amount, unit: normalizePantryUnit(unit), expiryDate }));
+    if (held) add(food, pantryStock({ amount, unit, expiryDate }));
 
     return held;
   };

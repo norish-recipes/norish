@@ -5,11 +5,11 @@ import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryEntryEdit, PantryStock } from "@norish/shared/lib/pantry";
 import type { AppRouter } from "@norish/trpc/client";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
-import { pantryStock } from "@norish/shared/lib/pantry";
+import { pantryStock, withStoredUnit } from "@norish/shared/lib/pantry";
 
 import type { PantryWritten } from "./pantry-merge";
 import type { PantryData, PantryMutationsResult, PickedFood } from "./types";
-import { useSpellingRules } from "../config";
+import { useSpellingRules, useUnitsQuery } from "../config";
 import { shouldPreserveOptimisticUpdate } from "../offline/optimistic-updates";
 import { editCachedReads, writeOverRead } from "../offline/write-over-read";
 import { toastFailure, usePlatform } from "../platform/platform";
@@ -39,6 +39,7 @@ export function usePantryMutations(): PantryMutationsResult {
   const { session, showError, toast } = usePlatform();
   const refuseStale = useStaleRefusal();
   const rules = useSpellingRules();
+  const { units } = useUnitsQuery();
   const today = useToday();
 
   const pantryKey = trpc.pantry.list.queryKey();
@@ -151,7 +152,7 @@ export function usePantryMutations(): PantryMutationsResult {
     const id = createClientId();
     const picked = typeof food === "string" ? null : food;
     const name = typeof food === "string" ? food.trim() : food.name;
-    const stock = pantryStock(given);
+    const stock = withStoredUnit(pantryStock(given), units);
     const payload = picked
       ? {
           id,
@@ -186,7 +187,8 @@ export function usePantryMutations(): PantryMutationsResult {
     );
   };
 
-  const editPantryIngredient = (entryId: string, edit: PantryEntryEdit) => {
+  const editPantryIngredient = (entryId: string, given: PantryEntryEdit) => {
+    const edit = withStoredUnit(given, units);
     const entry = heldEntry(entryId);
     const shown = entry && show((rows) => editPantryEntry(rows, entry, edit, rules), writeFailed);
 

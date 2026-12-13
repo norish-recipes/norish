@@ -40,7 +40,10 @@ const sends = vi.hoisted(() => ({
 /** The raw client Replay sends through: the server itself. */
 const transport = vi.hoisted(() => ({ current: {} }));
 
-vi.mock("../../config", () => ({ useSpellingRules: () => BASE_SPELLING_RULES }));
+vi.mock("../../config", () => ({
+  useSpellingRules: () => BASE_SPELLING_RULES,
+  useUnitsQuery: () => ({ units: {} }),
+}));
 vi.mock("../../reader/use-today", () => ({ useToday: () => "2026-12-13" }));
 vi.mock("../../realtime", () => ({
   useKeepsCurrent: () => undefined,

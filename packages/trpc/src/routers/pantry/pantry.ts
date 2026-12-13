@@ -8,6 +8,7 @@ import {
   removePantryFood,
   useUpPantryIngredient,
 } from "@norish/db/repositories/pantry";
+import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { addPickedToPantry, addToPantry } from "@norish/shared-server/ingredients/pantry";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { pantry } from "@norish/shared-server/realtime/pantry";
@@ -17,7 +18,7 @@ import {
   PantryIngredientRemoveSchema,
   PantryIngredientUseUpSchema,
 } from "@norish/shared/contracts/zod";
-import { pantryStock } from "@norish/shared/lib/pantry";
+import { pantryStock, withStoredUnit } from "@norish/shared/lib/pantry";
 import { readerToday } from "@norish/shared/lib/reader-today";
 
 import { authedProcedure } from "../../middleware";
@@ -43,7 +44,7 @@ const add = authedProcedure.input(PantryIngredientAddSchema).mutation(async ({ c
     userId: ctx.user.id,
     householdId: ctx.householdId,
     today: readerToday(ctx.readerTimeZone),
-    stock: pantryStock(input),
+    stock: withStoredUnit(pantryStock(input), await getUnits()),
   };
   const items =
     "ingredientId" in input
@@ -81,7 +82,12 @@ function publishRemoved(householdId: string, itemId: string): void {
 /** Change an entry's amount, unit or Expiry Date, folding it into one it then matches. */
 const edit = authedProcedure.input(PantryIngredientEditSchema).mutation(async ({ ctx, input }) => {
   const { id, version, ...stock } = input;
-  const outcome = await editPantryIngredient(id, ctx.householdId, stock, version);
+  const outcome = await editPantryIngredient(
+    id,
+    ctx.householdId,
+    withStoredUnit(stock, await getUnits()),
+    version
+  );
 
   if (!outcome.applied) {
     log.info(
