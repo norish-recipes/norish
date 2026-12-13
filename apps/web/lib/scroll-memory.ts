@@ -7,7 +7,7 @@ const scrollTops = new Map<string, number>();
 // A virtual list's measured rows by list key, so a revisit lays out at the remembered height.
 const listRows = new Map<string, VirtualItem[]>();
 // Where the navigation in flight should land and which way it slides in, set by its link.
-let arrival: { path: string; top: number; back: boolean } | null = null;
+let arrival: { path: string; top: number; back: boolean; reload?: boolean } | null = null;
 
 /** Where a page was as it unloaded, for its reload. */
 const UNLOADED_AT_KEY = "norish.unloaded-at";
@@ -41,7 +41,7 @@ function reloadArrival(): typeof arrival {
       top: number;
     } | null;
 
-    return unloaded && unloaded.top > 0 ? { ...unloaded, back: false } : null;
+    return unloaded && unloaded.top > 0 ? { ...unloaded, back: false, reload: true } : null;
   } catch {
     return null;
   }
@@ -85,30 +85,47 @@ export function scrollOnArrival(pathname: string): (() => void) | undefined {
 
   arrival = null;
   if (target?.path !== pathname) return;
+  // A reload the browser hasn't restored is at the top; anywhere else but the place, or as near it
+  // as the page goes, the reader scrolled before the page came alive.
+  if (target.reload && scrollY > 0 && !isAt(target.top) && !isAt(scrollEnd())) return;
 
   return scrollWhenReachable(target.top);
 }
+
+/** The furthest the page can scroll now. */
+const scrollEnd = () =>
+  document.documentElement.scrollHeight - document.documentElement.clientHeight;
+// A scroll position is rounded, and the end's parts are too.
+const isAt = (top: number) => Math.abs(scrollY - top) <= 1;
 
 // A page can arrive as its loading.tsx skeleton, whose heights are not the page's: it scrolls down
 // to the place whenever the page grows, with anchoring off, until the reader scrolls themselves.
 function scrollWhenReachable(top: number) {
   const root = document.documentElement;
-  const reach = () => {
-    if (scrollY < top - 1) scrollTo(0, top);
-  };
 
   scrollTo(0, top);
   if (top === 0) return;
 
-  const observer = new ResizeObserver(reach);
+  let end = scrollEnd();
+  const observer = new ResizeObserver(() => {
+    if (scrollY < top - 1) scrollTo(0, top);
+    end = scrollEnd();
+  });
+  // A scroll to the place or to the page's end is ours or the browser's. The end is also the last
+  // one seen, as the page can grow before the event comes.
+  const onScroll = () => {
+    if (!isAt(top) && !isAt(end) && !isAt(scrollEnd())) stop();
+  };
   const stop = () => {
     observer.disconnect();
     root.style.overflowAnchor = "";
+    removeEventListener("scroll", onScroll);
     for (const type of READER_INPUT) removeEventListener(type, stop);
   };
 
   root.style.overflowAnchor = "none";
   observer.observe(document.body);
+  addEventListener("scroll", onScroll, { passive: true });
   for (const type of READER_INPUT) addEventListener(type, stop, { passive: true });
 
   return stop;

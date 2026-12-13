@@ -14,6 +14,30 @@ function resizePage(max: number) {
   resized?.();
 }
 
+/** A scroll nothing but its event tells of, as by the native scrollbar or the browser itself. */
+function scrollTold(top: number) {
+  scrollWindow(top);
+  dispatchEvent(new Event("scroll"));
+}
+
+/** Reloads /recipes/r1, left at 458, with room on its skeleton to scroll to `room`. */
+async function reloadAt458(room: number) {
+  await loadScrollMemory();
+  history.pushState(null, "", "/recipes/r1");
+  resizePage(1000);
+  scrollWindow(458);
+  dispatchEvent(new Event("pagehide"));
+  vi.spyOn(performance, "getEntriesByType").mockReturnValue([
+    { type: "reload" } as unknown as PerformanceEntry,
+  ]);
+  const memory = await loadScrollMemory();
+
+  resizePage(0);
+  resizePage(room);
+
+  return memory;
+}
+
 async function loadScrollMemory() {
   vi.resetModules();
 
@@ -24,6 +48,10 @@ beforeEach(() => {
   maxScroll = 0;
   resized = undefined;
   scrollWindow(0);
+  vi.spyOn(document.documentElement, "scrollHeight", "get").mockImplementation(
+    () => 800 + maxScroll
+  );
+  vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(800);
   vi.stubGlobal("scrollTo", (_x: number, top: number) => scrollWindow(top));
   vi.stubGlobal(
     "ResizeObserver",
@@ -40,6 +68,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Ends what a test left restoring.
+  dispatchEvent(new Event("wheel"));
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   sessionStorage.clear();
@@ -96,6 +126,56 @@ describe("scroll memory", () => {
     resizePage(1000);
 
     expect(scrollY).toBe(lands);
+  });
+
+  it.each([
+    { when: "before the place is reached", room: 300, to: 120 },
+    { when: "after it is reached", room: 600, to: 120 },
+    { when: "past it", room: 600, to: 550 },
+  ])("leaves a reader who drags the scrollbar $when where they are", async ({ room, to }) => {
+    const memory = await reloadAt458(room);
+
+    memory.scrollOnArrival("/recipes/r1");
+    scrollTold(to);
+    expect(document.documentElement.style.overflowAnchor).toBe("");
+
+    resizePage(1000);
+    expect(scrollY).toBe(to);
+  });
+
+  it("leaves a reader who scrolled a reloaded page before it came alive where they are", async () => {
+    const memory = await reloadAt458(600);
+
+    scrollWindow(120);
+    memory.scrollOnArrival("/recipes/r1");
+    resizePage(1000);
+
+    expect(scrollY).toBe(120);
+  });
+
+  it("lands a reload that the browser had already taken as far as its skeleton goes", async () => {
+    const memory = await reloadAt458(149);
+
+    scrollWindow(149);
+    memory.scrollOnArrival("/recipes/r1");
+    resizePage(1000);
+
+    expect(scrollY).toBe(458);
+  });
+
+  it("holds the place through the browser's own scrolls: there, or as far as the page goes", async () => {
+    const memory = await reloadAt458(600);
+
+    memory.scrollOnArrival("/recipes/r1");
+    scrollTold(458);
+    resizePage(149);
+    scrollTold(149);
+    // The page can have grown by the time the event of a scroll before that comes.
+    maxScroll = 300;
+    dispatchEvent(new Event("scroll"));
+    resizePage(1000);
+
+    expect(scrollY).toBe(458);
   });
 
   it("leaves a page that arrives at its top to scroll itself", async () => {
