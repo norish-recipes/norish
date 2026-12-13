@@ -1,12 +1,46 @@
-import type { InfiniteData, QueryKey, UseInfiniteQueryOptions } from "@tanstack/react-query";
-import { hashKey, keepPreviousData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import type {
+  InfiniteData,
+  QueryClient,
+  QueryKey,
+  UseInfiniteQueryOptions,
+} from "@tanstack/react-query";
+import { hashKey, useInfiniteQuery, useQueries, useQueryClient } from "@tanstack/react-query";
 
 function datedList([path, options, ...scope]: QueryKey) {
   const details = options as { input?: { today?: string } } | undefined;
+  const day = details?.input?.today;
 
-  if (!details?.input?.today) return undefined;
+  if (!day) return undefined;
 
-  return hashKey([path, { ...details, input: { ...details.input, today: undefined } }, ...scope]);
+  return {
+    day,
+    list: hashKey([path, { ...details, input: { ...details.input, today: undefined } }, ...scope]),
+  };
+}
+
+function heldKey(client: QueryClient, key: QueryKey) {
+  const current = datedList(key);
+
+  if (!current) return undefined;
+
+  let latest: QueryKey | undefined;
+  let latestDay = "";
+
+  for (const query of client.getQueryCache().findAll({ queryKey: [key[0]] })) {
+    if (query.state.data === undefined) continue;
+    const candidate = datedList(query.queryKey);
+
+    if (
+      candidate?.list === current.list &&
+      candidate.day < current.day &&
+      candidate.day > latestDay
+    ) {
+      latest = query.queryKey;
+      latestDay = candidate.day;
+    }
+  }
+
+  return latest;
 }
 
 /** A dated list can use another day's answer from this reader's cache until its own arrives. */
@@ -15,41 +49,30 @@ export function useListPages<Page, QueryError, Key extends QueryKey, Cursor>(
 ) {
   const client = useQueryClient();
   const key = options.queryKey;
-  const list = datedList(key);
-  const current = hashKey(key);
-
-  function lastRead() {
-    if (!list) return undefined;
-    const latest = client
-      .getQueryCache()
-      .findAll({
-        queryKey: [key[0]],
-        predicate: (query) =>
-          query.state.data !== undefined &&
-          query.queryHash !== current &&
-          datedList(query.queryKey) === list,
-      })
-      .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0];
-
-    return latest?.state.data as InfiniteData<Page, Cursor> | undefined;
-  }
-
+  const today = datedList(key)?.day;
   const query = useInfiniteQuery({
     ...options,
-    placeholderData: list ? lastRead : keepPreviousData,
-  });
+    placeholderData: (previous, source) => {
+      const day = source && datedList(source.queryKey)?.day;
 
-  // TanStack drops placeholders on error. Keep a matching day visible even if the read failed.
+      return day && today && day !== today ? undefined : previous;
+    },
+  });
+  const held = query.data === undefined ? heldKey(client, key) : undefined;
+  const [cached] = useQueries<{ queryFnData: InfiniteData<Page> }[]>({
+    queries: held ? [{ queryKey: held, enabled: false }] : [],
+  });
+  const data = query.data ?? cached?.data;
+
   return {
     dataUpdatedAt: query.dataUpdatedAt,
     error: query.error,
-    isLoading: query.isLoading,
+    isLoading: query.isLoading && data === undefined,
     isFetching: query.isFetching,
     isFetchingNextPage: query.isFetchingNextPage,
     hasNextPage: query.hasNextPage,
     fetchNextPage: query.fetchNextPage,
-    data: query.data ?? (query.isError ? lastRead() : undefined),
-    // A matching day is already filtered, so it can pass the first-read gate.
-    isPlaceholderData: !list && query.isPlaceholderData,
+    data,
+    isPlaceholderData: query.isPlaceholderData,
   };
 }

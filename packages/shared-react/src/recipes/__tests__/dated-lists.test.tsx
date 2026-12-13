@@ -101,3 +101,68 @@ it.each([true, false])(
     else expect(result.current.queryKey[1]).not.toHaveProperty("input.today");
   }
 );
+
+function library() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const listKey = (filters: typeof today) => key(["library", "list"], libraryListInput(filters));
+  const cache = (filters: typeof today, ...ids: string[]) =>
+    client.setQueryData(
+      listKey(filters),
+      { pages: ids.map(page), pageParams: ids.map((_, index) => index) },
+      { updatedAt: 1 }
+    );
+  const open = (initialProps = today) =>
+    renderHook((filters) => useLibraryQuery(filters, { enabled: false }), {
+      initialProps,
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+
+  return { cache, open };
+}
+
+it("keeps previous rows as placeholders when enabling the filter and changing search", () => {
+  const { cache, open } = library();
+  const off = { ...today, pantryOnly: false };
+  const search = { ...today, search: "soups" };
+  cache(off, "unfiltered");
+  cache({ ...search, today: yesterday.today }, "held");
+  const { result, rerender } = open(off);
+  rerender(today);
+  expect(result.current).toMatchObject({ items: [{ id: "unfiltered" }], isPlaceholderData: true });
+  act(() => {
+    cache(today, "filtered");
+  });
+  rerender(today);
+  rerender(search);
+  expect(result.current).toMatchObject({ items: [{ id: "filtered" }], isPlaceholderData: true });
+});
+
+it("holds the latest earlier day when cache writes tie", () => {
+  const { cache, open } = library();
+  const older = { ...today, today: "2026-12-11" };
+  cache(older, "older", "second page");
+  cache(yesterday, "latest");
+  cache({ ...today, today: "2026-12-14" }, "future");
+  const { result, rerender } = open(older);
+  rerender(today);
+  expect(result.current).toMatchObject({ items: [{ id: "latest" }], isPlaceholderData: false });
+});
+
+it("reflects removals from the held cookbook without paging into today", async () => {
+  const client = new QueryClient();
+  client.setQueryData(key(["cookbooks", "recipes"], cookbookRecipesInput("a", yesterday)), {
+    pages: [{ ...page("removed"), nextCursor: 1 }],
+    pageParams: [0],
+  });
+  const { result } = renderHook(() => useCookbookRecipesQuery("a", today, { enabled: false }), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+  expect(result.current.recipes).toEqual([{ id: "removed" }]);
+  expect(result.current.hasMore).toBe(false);
+  act(() => result.current.removeMember("removed"));
+  await waitFor(() => expect(result.current.recipes).toEqual([]));
+});
