@@ -143,6 +143,7 @@ const LIBRARY_SUBSCRIPTIONS = [
   "cookbooks.onMembershipChanged",
   "cookbooks.onDeleted",
   "pantry.onAdded",
+  "pantry.onUpdated",
   "pantry.onRemoved",
   "ratings.onRatingUpdated",
   "ratings.onRatingFailed",

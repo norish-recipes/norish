@@ -1,7 +1,7 @@
 /**
- * Pantry realtime catalogue. A Pantry is the household's, so both events are
- * household-scoped. Both are merged by id on arrival, so the actor's own echo
- * and a replay off the Resume Buffer are no-ops.
+ * Pantry realtime catalogue. A Pantry is the household's, so every event is
+ * household-scoped. All are merged by id and version on arrival, so the actor's own
+ * echo and a replay off the Resume Buffer are no-ops.
  */
 
 import { z } from "zod";
@@ -11,9 +11,11 @@ import { PantryIngredientSelectSchema } from "@norish/shared/contracts/zod/pantr
 import { defineRealtimeCatalogue } from "./catalogue";
 
 export const pantryRealtime = defineRealtimeCatalogue("pantry", {
-  /** A name put in the Pantry; merged by id. */
+  /** An entry new to the Pantry; merged by id and version. */
   added: { scope: "household", payload: z.object({ item: PantryIngredientSelectSchema }) },
-  /** A name taken out of the Pantry; filtered by id. */
+  /** An entry changed: added to, edited, run out or restocked; merged by id and version. */
+  updated: { scope: "household", payload: z.object({ item: PantryIngredientSelectSchema }) },
+  /** An entry gone from the Pantry; filtered by id. */
   removed: { scope: "household", payload: z.object({ itemId: z.string() }) },
 });
 

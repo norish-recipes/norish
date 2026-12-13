@@ -15,7 +15,7 @@ import {
   updateGroceries,
 } from "@norish/db/repositories/groceries";
 import { ForeignHouseholdReferenceError } from "@norish/db/repositories/household-rows";
-import { addPantryIngredients, deletePantryIngredient } from "@norish/db/repositories/pantry";
+import { addPantryIngredients, removePantryFood } from "@norish/db/repositories/pantry";
 import {
   createPlannedItem,
   deletePlannedItem,
@@ -166,7 +166,7 @@ describe("the household boundary", () => {
     const food = (await mintTestFood(testHouseholdOf(aUser), "melk")).ingredientId;
     const item = await addTestPantryIngredient(aUser, { ingredientId: food });
 
-    expect(await deletePantryIngredient(item.id, b)).toBe(false);
+    expect(await removePantryFood(item.id, b)).toEqual([]);
     expect(
       await getTestDb().select().from(pantryIngredients).where(eq(pantryIngredients.id, item.id))
     ).toHaveLength(1);

@@ -22,7 +22,9 @@ const { addToPantry, addPickedToPantry } = vi.hoisted(() => ({
   addPickedToPantry: vi.fn(),
 }));
 const pantryRepository = vi.hoisted(() => ({
-  deletePantryIngredient: vi.fn(),
+  editPantryIngredient: vi.fn(),
+  useUpPantryIngredient: vi.fn(),
+  removePantryFood: vi.fn(),
   ownPantryIngredientExists: vi.fn(),
   listPantryIngredientsByHousehold: vi.fn(),
   listPantrySuggestions: vi.fn(),
@@ -59,7 +61,7 @@ describe("the Pantry", () => {
       },
     ]);
     pantryRepository.ownPantryIngredientExists.mockResolvedValue(true);
-    pantryRepository.deletePantryIngredient.mockResolvedValue(true);
+    pantryRepository.removePantryFood.mockResolvedValue([OLIVE]);
   });
 
   it("reads the whole household's Pantry", async () => {
@@ -194,10 +196,159 @@ describe("the Pantry", () => {
     }
   });
 
+  it("keeps the amount, unit and date of an add, and answers and announces the entry it folded into", async () => {
+    const item = { id: EXISTING, amount: 3, version: 2 };
+
+    addPickedToPantry.mockResolvedValue([{ item, created: false, updated: true }]);
+
+    await expect(
+      caller.add({
+        id: OLIVE,
+        ingredientId: ONION,
+        amount: 1,
+        unit: "L",
+        expiryDate: "2026-12-18",
+      })
+    ).resolves.toBe(EXISTING);
+    expect(addPickedToPantry).toHaveBeenCalledWith(
+      OLIVE,
+      expect.objectContaining({ amount: 1, unit: "L", expiryDate: "2026-12-18" })
+    );
+    expect(pantry.publish).toHaveBeenCalledTimes(1);
+    expect(pantry.publish).toHaveBeenCalledWith(
+      "updated",
+      { item },
+      { householdId: ctx.householdId }
+    );
+  });
+
+  it.each([
+    ["no amount at all", { amount: 0 }],
+    ["more than the column holds", { amount: 10_000_000 }],
+    ["a date that does not exist", { expiryDate: "2026-02-30" }],
+  ])("refuses an add with %s", async (_, fields) => {
+    await expect(caller.add({ id: OLIVE, name: "Milk", ...fields })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    expect(addToPantry).not.toHaveBeenCalled();
+  });
+
+  describe("edit", () => {
+    const answerEdit = (id: string, version: number, removedId: string | null = null) => {
+      const item = { id, version };
+
+      pantryRepository.editPantryIngredient.mockResolvedValue({
+        applied: true,
+        stale: false,
+        value: { item, removedId },
+      });
+
+      return item;
+    };
+
+    it("changes an entry at the version seen and announces it", async () => {
+      const item = answerEdit(OLIVE, 4);
+
+      await expect(
+        caller.edit({ id: OLIVE, version: 3, amount: 2, expiryDate: null })
+      ).resolves.toEqual({ success: true, stale: false, id: OLIVE });
+      expect(pantryRepository.editPantryIngredient).toHaveBeenCalledWith(
+        OLIVE,
+        ctx.householdId,
+        { amount: 2, expiryDate: null },
+        3
+      );
+      expect(pantry.publish.mock.calls).toEqual([
+        ["updated", { item }, { householdId: ctx.householdId }],
+      ]);
+    });
+
+    it("announces both entries of an edit that folded, and answers the one left", async () => {
+      const item = answerEdit(EXISTING, 2, OLIVE);
+
+      await expect(
+        caller.edit({ id: OLIVE, version: 1, expiryDate: "2026-12-18" })
+      ).resolves.toEqual({ success: true, stale: false, id: EXISTING });
+      expect(pantry.publish.mock.calls).toEqual([
+        ["updated", { item }, { householdId: ctx.householdId }],
+        ["removed", { itemId: OLIVE }, { householdId: ctx.householdId }],
+      ]);
+    });
+
+    it("announces nothing for an edit that changed nothing", async () => {
+      answerEdit(OLIVE, 3);
+
+      await caller.edit({ id: OLIVE, version: 3, amount: 2 });
+      expect(pantry.publish).not.toHaveBeenCalled();
+    });
+
+    it("answers stale for a version that moved on, or an entry that is gone", async () => {
+      pantryRepository.editPantryIngredient.mockResolvedValue({ applied: false, stale: true });
+      const stale = { success: true, stale: true, id: null };
+
+      await expect(caller.edit({ id: OLIVE, version: 1, amount: 2 })).resolves.toEqual(stale);
+      pantryRepository.ownPantryIngredientExists.mockResolvedValue(false);
+      await expect(caller.edit({ id: OLIVE, version: 1, amount: 2 })).resolves.toEqual(stale);
+      expect(pantryRepository.editPantryIngredient).toHaveBeenCalledTimes(1);
+      expect(pantry.publish).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("markUsedUp", () => {
+    const usedUp = () => caller.markUsedUp({ id: OLIVE, version: 3 });
+
+    it("announces an entry of several as gone", async () => {
+      pantryRepository.useUpPantryIngredient.mockResolvedValue({
+        action: "deleted",
+        removedId: OLIVE,
+      });
+
+      await expect(usedUp()).resolves.toEqual({ success: true, stale: false, id: null });
+      expect(pantryRepository.useUpPantryIngredient).toHaveBeenCalledWith(
+        OLIVE,
+        ctx.householdId,
+        3
+      );
+      expect(pantry.publish.mock.calls).toEqual([
+        ["removed", { itemId: OLIVE }, { householdId: ctx.householdId }],
+      ]);
+    });
+
+    it("announces a food's last entry as run out", async () => {
+      const item = { id: OLIVE, runOut: true };
+
+      pantryRepository.useUpPantryIngredient.mockResolvedValue({ action: "runOut", item });
+
+      await expect(usedUp()).resolves.toEqual({ success: true, stale: false, id: OLIVE });
+      expect(pantry.publish.mock.calls).toEqual([
+        ["updated", { item }, { householdId: ctx.householdId }],
+      ]);
+    });
+
+    it("answers stale for a version that moved on, and is done for an entry already gone", async () => {
+      pantryRepository.useUpPantryIngredient.mockResolvedValue({ action: "stale" });
+      await expect(usedUp()).resolves.toEqual({ success: true, stale: true, id: null });
+
+      pantryRepository.ownPantryIngredientExists.mockResolvedValue(false);
+      await expect(usedUp()).resolves.toEqual({ success: true, stale: false, id: null });
+      expect(pantry.publish).not.toHaveBeenCalled();
+    });
+  });
+
+  it("announces every entry of a removed food", async () => {
+    pantryRepository.removePantryFood.mockResolvedValue([OLIVE, EXISTING]);
+
+    await caller.remove({ id: OLIVE });
+    expect(pantry.publish.mock.calls.map(([event, payload]) => [event, payload])).toEqual([
+      ["removed", { itemId: OLIVE }],
+      ["removed", { itemId: EXISTING }],
+    ]);
+  });
+
   it("removes an item and tells the household which", async () => {
     await expect(caller.remove({ id: OLIVE })).resolves.toBe(OLIVE);
 
-    expect(pantryRepository.deletePantryIngredient).toHaveBeenCalledWith(OLIVE, ctx.householdId);
+    expect(pantryRepository.removePantryFood).toHaveBeenCalledWith(OLIVE, ctx.householdId);
     expect(pantry.publish).toHaveBeenCalledWith(
       "removed",
       { itemId: OLIVE },
@@ -206,7 +357,7 @@ describe("the Pantry", () => {
   });
 
   it("announces nothing for an item already gone", async () => {
-    pantryRepository.deletePantryIngredient.mockResolvedValue(false);
+    pantryRepository.removePantryFood.mockResolvedValue([]);
 
     await caller.remove({ id: OLIVE });
     expect(pantry.publish).not.toHaveBeenCalled();
@@ -215,7 +366,7 @@ describe("the Pantry", () => {
   it("refuses to remove an item that does not exist", async () => {
     pantryRepository.ownPantryIngredientExists.mockResolvedValue(false);
     await expect(caller.remove({ id: OLIVE })).rejects.toMatchObject({ code: "NOT_FOUND" });
-    expect(pantryRepository.deletePantryIngredient).not.toHaveBeenCalled();
+    expect(pantryRepository.removePantryFood).not.toHaveBeenCalled();
     expect(pantry.publish).not.toHaveBeenCalled();
   });
 });

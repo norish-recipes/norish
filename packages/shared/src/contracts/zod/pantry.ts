@@ -4,6 +4,7 @@ import z from "zod";
 import { pantryIngredients } from "@norish/db-schema/schema";
 import { foldName } from "@norish/shared/lib/fold-name";
 
+import { DateStringSchema } from "../../lib/validation/schemas";
 import { clientMintedId } from "./common";
 
 /** A Pantry Ingredient name is at most this long; the field that takes one stops there too. */
@@ -37,16 +38,38 @@ export const PantryIngredientSelectSchema = createSelectSchema(pantryIngredients
     localeNames: z.record(z.string(), z.string()),
   });
 
+/** What an entry may say beside its food, within what its amount column holds. */
+const PantryEntryEditSchema = z.object({
+  amount: z.number().min(0.001).max(9_999_999.999).nullable().optional(),
+  unit: z.string().max(100).nullable().optional(),
+  expiryDate: DateStringSchema.nullable().optional(),
+});
+
 /**
  * Adding to the Pantry: a client-minted id (ADR-0003) and either a name the
  * member typed, which the server resolves, or the food they picked, which it
  * keeps as picked.
  */
 export const PantryIngredientAddSchema = z.union([
-  z.object({ id: clientMintedId, name: PantryIngredientNameSchema }),
+  PantryEntryEditSchema.extend({ id: clientMintedId, name: PantryIngredientNameSchema }),
   // Picked off a recipe line, the line too: another household's food is read as the line reads.
-  z.object({ id: clientMintedId, ingredientId: z.uuid(), recipeIngredientId: z.uuid().optional() }),
+  PantryEntryEditSchema.extend({
+    id: clientMintedId,
+    ingredientId: z.uuid(),
+    recipeIngredientId: z.uuid().optional(),
+  }),
 ]);
+
+/** One entry at the version the member saw: a later one refuses the write as stale (ADR-0004). */
+export const PantryIngredientUseUpSchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().positive(),
+});
+
+/** An edit of one entry; what it leaves out stays as it is. */
+export const PantryIngredientEditSchema = PantryEntryEditSchema.extend(
+  PantryIngredientUseUpSchema.shape
+);
 
 /**
  * A food the household's own recipes use and its Pantry does not cover,
@@ -60,6 +83,7 @@ export const PantrySuggestionSchema = z.object({
   recipeCount: z.number().int().positive(),
 });
 
+/** Taking a food out of the Pantry, named by any one of its entries. */
 export const PantryIngredientRemoveSchema = z.object({
   id: z.uuid(),
 });

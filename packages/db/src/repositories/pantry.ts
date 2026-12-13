@@ -390,17 +390,19 @@ export async function editPantryIngredient(
 
 /** Outcome of using up (or throwing away) one Pantry entry. */
 export type PantryUsedUp =
+  | { action: "stale" }
   | { action: "noop" }
   | { action: "deleted"; removedId: string }
   | { action: "runOut"; item: PantryIngredientDto };
 
 /**
  * Use up one Pantry entry under `lockPantryFoods`: removes it when another active entry remains,
- * or turns it into the food's run-out entry when it was the last.
+ * or turns it into the food's run-out entry when it was the last. Stale when `version` moved on.
  */
 export async function useUpPantryIngredient(
   id: string,
-  householdId: string
+  householdId: string,
+  version?: number
 ): Promise<PantryUsedUp> {
   return await withLockedPantryEntry(householdId, id, async (tx, locked) => {
     if (!locked) return { action: "noop" };
@@ -408,7 +410,9 @@ export async function useUpPantryIngredient(
     const entries = await readPantryFoodEntriesTx(tx, householdId, locked.ingredientId);
     const plan = foldPantryUseUp(entries, id);
 
+    // Run out already, the entry is what this asks for, whoever did it.
     if (plan.action === "noop") return { action: "noop" };
+    if (version !== undefined && locked.version !== version) return { action: "stale" };
 
     if (plan.action === "delete") {
       await tx
@@ -431,19 +435,20 @@ export async function useUpPantryIngredient(
   });
 }
 
-/** Remove a food from the Pantry under `lockPantryFoods`: all of its entries in the household go. */
-export async function removePantryFood(
-  ingredientId: string,
-  householdId: string
-): Promise<string[]> {
-  return await db.transaction(async (tx) => {
-    await lockPantryFoods(tx, [ingredientId]);
+/**
+ * Remove the food of entry `id` from the Pantry under `lockPantryFoods`: all its entries in the
+ * household go, the Ingredient stays. The ids gone, none where the entry was.
+ */
+export async function removePantryFood(id: string, householdId: string): Promise<string[]> {
+  return await withLockedPantryEntry(householdId, id, async (tx, locked) => {
+    if (!locked) return [];
+
     const deleted = await tx
       .delete(pantryIngredients)
       .where(
         and(
           eq(pantryIngredients.householdId, householdId),
-          eq(pantryIngredients.ingredientId, ingredientId)
+          eq(pantryIngredients.ingredientId, locked.ingredientId)
         )
       )
       .returning({ id: pantryIngredients.id });
@@ -632,23 +637,6 @@ async function findPantryIngredient(
 /** Whether the household's Pantry Ingredient exists; another household's is refused. */
 export async function ownPantryIngredientExists(householdId: string, id: string): Promise<boolean> {
   return (await ownRowIds(pantryIngredients, householdId, [id])).size > 0;
-}
-
-/**
- * Take one entry out of the Pantry under `lockPantryFoods`. The Ingredient stays:
- * it is not the household's to delete.
- */
-export async function deletePantryIngredient(id: string, householdId: string): Promise<boolean> {
-  return await withLockedPantryEntry(householdId, id, async (tx, locked) => {
-    if (!locked) return false;
-
-    const deleted = await tx
-      .delete(pantryIngredients)
-      .where(householdRow(pantryIngredients, householdId, id))
-      .returning({ id: pantryIngredients.id });
-
-    return deleted.length > 0;
-  });
 }
 
 /**

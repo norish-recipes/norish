@@ -1,17 +1,21 @@
 import type { PantryAdded } from "@norish/db/repositories/pantry";
+import type { PantryEntryEdit } from "@norish/shared/lib/pantry";
 import { findRecipeLineAliases } from "@norish/db/repositories/ingredient-aliases";
 import { addPantryIngredients, findIngredientOwnSpelling } from "@norish/db/repositories/pantry";
 
 import { chipFood, readLines } from "./line-readings";
 import { resolveIngredients, typedParts, writeResolved } from "./resolver";
 
+const entryOf = ({ amount, unit, expiryDate }: PantryEntryEdit) => ({ amount, unit, expiryDate });
+
 /**
  * Put what a member typed in the Pantry, resolved like a recipe line: each food its words join
- * (`typedParts`), alternatives too, all or none. A food the household has answers `created: false`.
+ * (`typedParts`), alternatives too, all or none, each with the amount, unit and Expiry Date given.
+ * An entry folded into one the household has answers `created: false`.
  */
 export async function addToPantry(
   id: string,
-  input: { userId: string; householdId: string; name: string; today: string }
+  input: { userId: string; householdId: string; name: string; today: string } & PantryEntryEdit
 ): Promise<PantryAdded[]> {
   const typed: { id?: string; name: string } = { id, name: input.name };
   const [parts = [typed]] = await typedParts(input.householdId, [typed], { alternatives: "each" });
@@ -33,6 +37,7 @@ export async function addToPantry(
                   id: part.id ?? crypto.randomUUID(),
                   ingredientAliasId: food.aliasId,
                   ingredientId: food.ingredientId,
+                  ...entryOf(input),
                 },
               ]
             : [];
@@ -56,7 +61,7 @@ export async function addPickedToPantry(
     ingredientId: string;
     recipeIngredientId?: string;
     today: string;
-  }
+  } & PantryEntryEdit
 ): Promise<PantryAdded[]> {
   const lineIds = input.recipeIngredientId ? [input.recipeIngredientId] : [];
   const [read, stored] = await Promise.all([
@@ -69,12 +74,21 @@ export async function addPickedToPantry(
   if (line && chip) {
     return chip.food
       ? await addPantryIngredients(
-          [{ id, ingredientAliasId: chip.food.aliasId, ingredientId: chip.food.ingredientId }],
+          [
+            {
+              id,
+              ingredientAliasId: chip.food.aliasId,
+              ingredientId: chip.food.ingredientId,
+              ...entryOf(input),
+            },
+          ],
           input
         )
       : await addToPantry(id, { ...input, name: line.meaning });
   }
   const spelling = await findIngredientOwnSpelling(input.householdId, input.ingredientId);
 
-  return spelling ? await addPantryIngredients([{ id, ...spelling }], input) : [];
+  return spelling
+    ? await addPantryIngredients([{ id, ...spelling, ...entryOf(input) }], input)
+    : [];
 }

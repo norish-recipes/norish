@@ -157,6 +157,28 @@ describe("the Pantry through aliases", () => {
     expect(await pantry()).toHaveLength(4);
   });
 
+  it("gives each food a text names the amount, unit and date", async () => {
+    const [, peper] = await recipeLines("zout", "peper");
+    const actor = { userId, householdId: testHouseholdOf(userId), today: TODAY };
+    const entry = { amount: 2, unit: "jar", expiryDate: "2026-12-20" };
+
+    await expect(
+      addToPantry(crypto.randomUUID(), { ...actor, ...entry, name: "zout en peper" })
+    ).resolves.toMatchObject([
+      { item: { name: "zout", ...entry }, created: true },
+      { item: { name: "peper", ...entry }, created: true },
+    ]);
+    await expect(
+      addPickedToPantry(crypto.randomUUID(), {
+        ...actor,
+        ...entry,
+        ingredientId: peper!.ingredientId!,
+      })
+    ).resolves.toMatchObject([
+      { item: { name: "peper", ...entry, amount: 4 }, created: false, updated: true },
+    ]);
+  });
+
   it("keeps a picked food as picked, once per household", async () => {
     const [line] = await recipeLines("onions, diced");
     const first = await addPickedToPantry(crypto.randomUUID(), {

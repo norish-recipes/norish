@@ -155,7 +155,7 @@ describe("household rows through their routers", () => {
     ]);
   });
 
-  it("pantry: a housemate's item is the household's, another household cannot remove it", async () => {
+  it("pantry: a housemate's item is the household's, another household cannot touch it", async () => {
     const food = await helpers.mintTestFood(helpers.testHouseholdOf(admin.id), "olijfolie");
     const item = await helpers.addTestPantryIngredient(housemate.id, food);
     const mine = await as(routers.pantry, admin);
@@ -164,6 +164,20 @@ describe("household rows through their routers", () => {
     expect((await mine.list()).map((row) => row.id)).toEqual([item.id]);
     expect(await theirs.list()).toEqual([]);
     await expect(theirs.remove({ id: item.id })).rejects.toMatchObject(NOT_FOUND);
+    await expect(theirs.markUsedUp({ id: item.id, version: 1 })).rejects.toMatchObject(NOT_FOUND);
+    await expect(theirs.edit({ id: item.id, version: 1, amount: 9 })).rejects.toMatchObject(
+      NOT_FOUND
+    );
+    expect(await mine.list()).toMatchObject([{ id: item.id, amount: null, runOut: false }]);
+    await expect(mine.edit({ id: item.id, version: 1, amount: 2 })).resolves.toEqual({
+      success: true,
+      stale: false,
+      id: item.id,
+    });
+    await expect(mine.edit({ id: item.id, version: 1, amount: 9 })).resolves.toMatchObject({
+      stale: true,
+    });
+    expect(await mine.list()).toMatchObject([{ id: item.id, amount: 2, version: 2 }]);
     await expect(mine.remove({ id: item.id })).resolves.toBe(item.id);
     expect(await mine.list()).toEqual([]);
   });

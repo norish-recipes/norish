@@ -10,7 +10,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { deleteAccount } from "@norish/db/repositories/households";
 import {
   addPantryIngredients,
-  deletePantryIngredient,
   editPantryIngredient,
   listPantryIngredientsByHousehold,
   listPantrySuggestions,
@@ -230,11 +229,11 @@ describe("pantry ingredients", () => {
     );
   });
 
-  it("removes an item, and says so only the first time", async () => {
+  it("removes a food, and says so only the first time", async () => {
     await add(OLIVE, { userId, name: "Olive Oil" });
 
-    await expect(deletePantryIngredient(OLIVE, testHouseholdOf(userId))).resolves.toBe(true);
-    await expect(deletePantryIngredient(OLIVE, testHouseholdOf(userId))).resolves.toBe(false);
+    await expect(removePantryFood(OLIVE, testHouseholdOf(userId))).resolves.toEqual([OLIVE]);
+    await expect(removePantryFood(OLIVE, testHouseholdOf(userId))).resolves.toEqual([]);
     await expect(ownPantryIngredientExists(testHouseholdOf(userId), OLIVE)).resolves.toBe(false);
     await expect(listPantryIngredientsByHousehold(testHouseholdOf(userId))).resolves.toEqual([]);
   });
@@ -584,6 +583,9 @@ describe("pantry ingredients", () => {
         today: TODAY,
       });
 
+      // At another version than the entry's, it changes nothing.
+      expect(await useUpPantryIngredient(OLIVE, householdId, 9)).toEqual({ action: "stale" });
+
       // First use-up deletes the entry because another remains.
       expect(await useUpPantryIngredient(OLIVE, householdId)).toEqual({
         action: "deleted",
@@ -605,8 +607,8 @@ describe("pantry ingredients", () => {
         },
       });
 
-      // Using up an already run-out entry is a no-op.
-      expect(await useUpPantryIngredient(SALT, householdId)).toEqual({ action: "noop" });
+      // Using up an already run-out entry is a no-op, at whatever version it was seen.
+      expect(await useUpPantryIngredient(SALT, householdId, 1)).toEqual({ action: "noop" });
 
       // Restocking reuses the run-out entry's id and replaces its old amount.
       const restocked = await add(THIRD, {
@@ -635,7 +637,8 @@ describe("pantry ingredients", () => {
 
     it("removes all entries of a food in the household without touching other foods", async () => {
       const householdId = testHouseholdOf(userId);
-      const { item: bread } = await add(OLIVE, {
+
+      await add(OLIVE, {
         userId,
         name: "bread",
         amount: 1,
@@ -654,7 +657,7 @@ describe("pantry ingredients", () => {
       });
       await add(THIRD, { userId, name: "salt", today: TODAY });
 
-      const removedIds = await removePantryFood(bread.ingredientId, householdId);
+      const removedIds = await removePantryFood(SALT, householdId);
 
       expect(removedIds.sort()).toEqual([OLIVE, SALT].sort());
       expect((await listPantryIngredientsByHousehold(householdId)).map((row) => row.id)).toEqual([
