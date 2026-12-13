@@ -76,14 +76,15 @@ test("the Source row shows the site's icon to the owner and a visitor, or the gl
       (recipe) => !!recipe.siteIcon
     );
 
+    if (!siteIcon) throw new Error("The recipe has no site icon");
     expect(siteIcon).toMatch(/^\/site-icons\/[a-f0-9]{32}\.webp$/);
-    await expectSiteIcon(page, `/recipes/${id}`, siteIcon!);
+    await expectSiteIcon(page, `/recipes/${id}`, siteIcon);
 
     const { url } = await callTrpc<{ url: string }>(baseURL, ownerCookies, "shareLinks.create", {
       target: { kind: "recipe", id },
     });
 
-    await expectSiteIcon(await visitor.newPage(), url, siteIcon!);
+    await expectSiteIcon(await visitor.newPage(), url, siteIcon);
 
     const plain = await createRecipe(baseURL, ownerCookies, "Onion soup", ["onion"], {
       steps,
