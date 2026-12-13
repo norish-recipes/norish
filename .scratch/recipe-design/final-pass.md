@@ -18,3 +18,15 @@ The findings of the final review of `690c1dd7d..HEAD`, and what came of each.
 ## Search button on the Duo
 
 Still there. Unfolding the running app on the Recipes tab, with no recipe opened, blew the button up over the page in 2 of about 12 tries, both soon after a fresh launch. Nothing in this branch's shell diff touches the native tab bar's button, and `.scratch/ios-duo/spec.md` recorded the same thing on 2026-12-10, before this branch's range. The older build was not rebuilt to compare.
+
+## Review of the fixes
+
+One reviewer read `8977f570e..e2106ca00`. Five findings:
+
+- **A refusal for an unreadable address lost "The site":** fixed in `cc05e4401`.
+- **A library card is a link that holds the photo's button and the heart:** left. It was so before this branch (`690c1dd7d`), and changing it redraws how a library card takes presses. For Mike.
+- **Scroll restore can pull back a scroll that comes with a DOM change before the reader has touched the page:** left. It lasts one frame, ends at the first scroll with no change beside it, and the resize hold already did the same.
+- **A quick A, B, A switch leaves a stale left tab (iPhone):** left. It caps nothing: the shown tab is read first and the next switch overwrites it.
+- **The step gap test counts elements:** left. An empty gap has no text or role to assert, and the count is what fails when the wrapper comes back.
+
+The same reviewer confirmed that one tap on a recipe photo or video waits 250 ms only where the reader can favourite.
