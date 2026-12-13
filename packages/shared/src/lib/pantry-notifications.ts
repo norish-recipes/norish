@@ -1,6 +1,6 @@
 import type { FoodName } from "./ingredient-names";
 import type { PantryEntryFields } from "./pantry";
-import { dateKey, parseDateKey } from "./helpers";
+import { addDays, dateKey, parseDateKey } from "./helpers";
 import { ingredientDisplayName } from "./ingredient-names";
 import { isPantryEntryExpired } from "./pantry";
 
@@ -20,10 +20,7 @@ export function planPantryNotifications(entries: readonly Entry[], now: number, 
 
   for (const entry of entries) {
     if (!entry.expiryDate || entry.runOut || isPantryEntryExpired(entry, today)) continue;
-    const morning = parseDateKey(entry.expiryDate);
-
-    morning.setDate(morning.getDate() - 1);
-    const at = morning.setHours(9, 0, 0, 0);
+    const at = addDays(parseDateKey(entry.expiryDate), -1, 9).getTime();
 
     if (at <= now) continue;
     const foods = days.get(at) ?? new Set<string>();

@@ -22,6 +22,10 @@ describe("Pantry reminders", () => {
     expect(planPantryNotifications([milk], morning + 1, "en")).toEqual([]);
   });
 
+  it("plans nothing for a morning that is exactly nine now", () => {
+    expect(planPantryNotifications([milk], morning, "en")).toEqual([]);
+  });
+
   it("ignores expired, undated and run-out entries", () => {
     const entries = [
       { ...milk, expiryDate: "2026-12-12" },
@@ -46,10 +50,12 @@ describe("Pantry reminders", () => {
   });
 
   it.each([
-    [2, 29, 23],
-    [9, 25, 25],
-  ])("keeps local nine across a clock change in month %i", (month, day, hours) => {
-    vi.stubEnv("TZ", "Europe/Amsterdam");
+    ["Europe/Amsterdam", 2, 29, 23],
+    ["Europe/Amsterdam", 9, 25, 25],
+    ["America/New_York", 2, 8, 23],
+    ["America/New_York", 10, 1, 25],
+  ])("keeps local nine across %s's clock change in month %i", (zone, month, day, hours) => {
+    vi.stubEnv("TZ", zone);
     const expiry = new Date(2026, month, day, 9);
     const at = new Date(2026, month, day - 1, 9).getTime();
 
