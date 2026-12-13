@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RecipeTabKey } from "@norish/shared-react/recipes";
 import { SWIPE_SLOP } from "@norish/shared-react/recipes";
 
-type Arrangement = { keys: RecipeTabKey[]; travel: number };
+type Arrangement = { keys: RecipeTabKey[]; travel: number; room?: number; stuckAt?: number };
 
 const held = vi.hoisted(() => ({
   rtl: false,
@@ -27,9 +27,13 @@ vi.mock("react-native", () => ({
 }));
 vi.mock("react-native-reanimated", async () => {
   const mock = await import("../../../../__tests__/mocks/reanimated");
+  const { useEffect } = await import("react");
 
   return {
     ...mock,
+    // Shared values tell nobody of a change here, so a reaction runs after every render.
+    useAnimatedReaction: <T>(prepare: () => T, react: (next: T, last: T | null) => void) =>
+      useEffect(() => react(prepare(), null)),
     scrollTo: held.scrollTo,
     useReducedMotion: () => held.reduceMotion,
   };
@@ -53,22 +57,24 @@ const UNFOLDED: Arrangement = { keys: ["steps", "info"], travel: 435 };
 const STUCK_AT = 300;
 
 function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {}) {
-  const value = (at: number) => ({ get: () => at }) as never;
+  const value = (read: () => number) => ({ get: read }) as never;
+  let top = scrolled;
   /** Where the panels lay as a tab was asked for, before the render that shows it. */
   let asTheTabChanged: Partial<Record<RecipeTabKey, { x: number; y: number }>> = {};
-  const { result } = renderHook(() => {
+  const { result, rerender } = renderHook(() => {
     const [picked, setPicked] = useState<RecipeTabKey>(first);
-    const [{ keys, travel }, fold] = useState(arrangement);
+    const [{ keys, travel, room = 500, stuckAt = STUCK_AT }, fold] = useState(arrangement);
     const selected = keys.includes(picked) ? picked : keys[0]!;
     const swipe = useTabSwipe({
       keys,
       selected,
       width: 362,
       travel,
-      least: 500,
+      room,
       scrollRef: "page" as never,
-      past: value(scrolled - STUCK_AT),
-      stuckAt: value(STUCK_AT),
+      scrolled: value(() => top),
+      past: value(() => top - stuckAt),
+      stuckAt: value(() => stuckAt),
       onSelect: (key) => {
         asTheTabChanged = Object.fromEntries(keys.map((each) => [each, place(each)]));
         setPicked(key);
@@ -103,12 +109,19 @@ function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {})
     },
     tap: (key: RecipeTabKey) => act(() => result.current.swipe.select(key)),
     fold: (to: Arrangement) => act(() => result.current.fold(to)),
-    measure: (key: RecipeTabKey, height: number) => result.current.swipe.setHeight(key, height),
+    scroll(to: number) {
+      top = to;
+      rerender();
+    },
+    measure(key: RecipeTabKey, height: number) {
+      result.current.swipe.setHeight(key, height);
+      rerender();
+    },
     selected: () => result.current.selected,
     neighbour: () => result.current.swipe.neighbour,
     place,
     asTheTabChanged: () => asTheTabChanged,
-    keptHeight: () => result.current.swipe.least,
+    keptHeight: () => result.current.swipe.keptHeight,
   };
 }
 
@@ -180,42 +193,66 @@ describe("useTabSwipe", () => {
   });
 
   it.each([
-    { where: "at the page's top", scrolled: 0, height: 100, kept: undefined },
+    { where: "at the page's top", scrolled: 0, height: 100, kept: 0 },
     { where: "partly scrolled", scrolled: STUCK_AT - 60, height: 100, kept: 440 },
-    {
-      where: "partly scrolled, long enough",
-      scrolled: STUCK_AT - 60,
-      height: 440,
-      kept: undefined,
-    },
-    { where: "partly scrolled, unmeasured", scrolled: STUCK_AT - 60, height: 0, kept: 440 },
+    { where: "partly scrolled, long enough", scrolled: STUCK_AT - 60, height: 440, kept: 0 },
     { where: "right where the switch sticks", scrolled: STUCK_AT, height: 100, kept: 500 },
     { where: "further than that", scrolled: STUCK_AT + 200, height: 100, kept: 500 },
-    { where: "further, long enough", scrolled: STUCK_AT + 200, height: 700, kept: undefined },
+    { where: "further, long enough", scrolled: STUCK_AT + 200, height: 700, kept: 0 },
   ])("keeps $kept of height for a tab switched to $where", ({ scrolled, height, kept }) => {
     const tapped = mount("steps", { scrolled });
     const swiped = mount("steps", { scrolled });
 
-    tapped.measure("info", height);
-    swiped.measure("info", height);
     tapped.tap("info");
     swiped.drag(-10, -200);
-    expect(swiped.keptHeight()).toBeUndefined();
+    expect(swiped.keptHeight()).toBe(0);
     swiped.release(-200);
+    tapped.measure("info", height);
+    swiped.measure("info", height);
 
     expect([tapped.keptHeight(), swiped.keptHeight()]).toEqual([kept, kept]);
   });
 
-  it("drops the height kept for a short tab on a switch to a longer one", () => {
+  it("holds the page still until the tab switched to is laid out, whatever it measured before", () => {
     const tabs = mount("steps", { scrolled: STUCK_AT - 60 });
 
     tabs.measure("steps", 900);
-    tabs.measure("info", 100);
+    tabs.measure("info", 600);
     tabs.tap("info");
     expect(tabs.keptHeight()).toBe(440);
 
+    tabs.measure("info", 100);
     tabs.tap("steps");
-    expect(tabs.keptHeight()).toBeUndefined();
+    expect(tabs.keptHeight()).toBe(440);
+
+    tabs.measure("steps", 900);
+    expect(tabs.keptHeight()).toBe(0);
+  });
+
+  it("lowers the height kept for a short tab as the page scrolls back up, never raising it", () => {
+    const tabs = mount("steps", { scrolled: STUCK_AT });
+
+    tabs.measure("steps", 900);
+    tabs.tap("info");
+    tabs.measure("info", 100);
+    const kept = [STUCK_AT, STUCK_AT - 100, STUCK_AT - 250, STUCK_AT - 50, 0].map((scrolled) => {
+      tabs.scroll(scrolled);
+
+      return tabs.keptHeight();
+    });
+
+    expect(kept).toEqual([500, 400, 250, 250, 0]);
+  });
+
+  it("lowers it to what a fold's window and page need", () => {
+    const tabs = mount("steps", { scrolled: STUCK_AT - 60, arrangement: UNFOLDED });
+
+    tabs.tap("info");
+    tabs.measure("info", 100);
+    expect(tabs.keptHeight()).toBe(440);
+
+    tabs.fold({ ...CLOSED, room: 480, stuckAt: STUCK_AT + 100 });
+    expect(tabs.keptHeight()).toBe(320);
   });
 
   it("keeps a tab caught while it settles under the finger", () => {

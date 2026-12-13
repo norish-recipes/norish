@@ -1,14 +1,15 @@
-import type { SharedValue } from "react-native-reanimated";
+import type Animated from "react-native-reanimated";
+import type { AnimatedRef, SharedValue } from "react-native-reanimated";
 import { useEffect, useEffectEvent, useState } from "react";
 import { I18nManager } from "react-native";
-import { useReducedMotion, useSharedValue } from "react-native-reanimated";
+import { scrollTo, useReducedMotion, useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { settleTo } from "@/lib/motion/settle-to";
 
 import type { RecipeTabKey } from "@norish/shared-react/recipes";
 import { SWIPE_SLOP, swipeDrawn, swipedTo, swipeNeighbour } from "@norish/shared-react/recipes";
 
-import { useStuckSwitch } from "./use-stuck-switch";
+import { useKeptTabHeight } from "./use-kept-tab-height";
 
 /** A pan offset no finger reaches, for the side a drag may go without starting or failing the pan. */
 export const OUT_OF_REACH = 10_000;
@@ -64,6 +65,7 @@ export function useTabSwipe({
   width,
   travel,
   onSelect,
+  scrollRef,
   past,
   ...page
 }: {
@@ -72,7 +74,10 @@ export function useTabSwipe({
   width: number;
   travel: number;
   onSelect: (key: RecipeTabKey) => void;
-} & Omit<Parameters<typeof useStuckSwitch>[0], "sliding">) {
+  scrollRef: AnimatedRef<Animated.ScrollView>;
+  /** How far the page is scrolled past where the switch sticks, below 0 short of it. */
+  past: SharedValue<number>;
+} & Omit<Parameters<typeof useKeptTabHeight>[0], "placed">) {
   const reduceMotion = useReducedMotion();
   const rtl = I18nManager.isRTL;
   const step = rtl ? -travel : travel;
@@ -93,12 +98,21 @@ export function useTabSwipe({
   /** The tab drawn beside the selected one while it slides, and what the UI thread last asked for. */
   const [neighbour, setNeighbour] = useState<RecipeTabKey | null>(null);
   const asked = useSharedValue<RecipeTabKey | null>(null);
-  const { scrollBack, restFor, keepRest, keptHeight, setHeight } = useStuckSwitch({
+  const { keptHeight, setKeptHeight, keepFor, setHeight } = useKeptTabHeight({
     selected,
-    sliding: neighbour !== null,
-    past,
+    placed,
     ...page,
   });
+
+  /** Scrolls the page back to where the switch sticks; returns how far that was. */
+  const scrollBack = () => {
+    "worklet";
+    const by = Math.max(0, past.get());
+
+    if (by > 0) scrollTo(scrollRef, 0, page.stuckAt.get(), false);
+
+    return by;
+  };
 
   /** The one way a swipe ends, finished or overtaken: `key` rests in its own place. The tab it leaves
    * is drawn until the next render, so it moves up with a page scrolled back `by`. */
@@ -146,17 +160,17 @@ export function useTabSwipe({
     if (neighbour === null) stack();
   }, [neighbour, selected]);
 
-  /** `left` is the tab that slides away, none when nothing slides; `rest` is what `restFor` gave. */
-  const arrive = (key: RecipeTabKey, left: RecipeTabKey | null, rest: number | undefined) => {
+  /** `left` is the tab that slides away, none when nothing slides; `kept` is what `keepFor` gave. */
+  const arrive = (key: RecipeTabKey, left: RecipeTabKey | null, kept: number) => {
     setNeighbour(left);
-    keepRest(rest);
+    setKeptHeight(kept);
     onSelect(key);
   };
   /** Switches without sliding. */
   const switchTo = (key: RecipeTabKey) => {
     "worklet";
     restOn(key, scrollBack());
-    scheduleOnRN(arrive, key, null, restFor(key));
+    scheduleOnRN(arrive, key, null, keepFor(key));
   };
 
   /** Draws the content for a finger at `offset`, and the tab that uncovers beside it. */
@@ -237,7 +251,7 @@ export function useTabSwipe({
       if (key) {
         placed.set({ ...placed.get(), at: key, lift: -scrollBack() });
         asked.set(left);
-        scheduleOnRN(arrive, key, left, restFor(key));
+        scheduleOnRN(arrive, key, left, keepFor(key));
       }
       slide.set(
         settleTo(tabDistance(end, left, places), { reduceMotion, velocity }, (finished) => {
@@ -253,7 +267,7 @@ export function useTabSwipe({
     panWhen: (swipes: boolean) => (swipes && keys.length > 1 ? pan : sideways),
     neighbour,
     places,
-    least: keptHeight,
+    keptHeight,
     setHeight,
     select: (key: RecipeTabKey) => {
       if (key !== selected) scheduleOnUI(switchTo, key);

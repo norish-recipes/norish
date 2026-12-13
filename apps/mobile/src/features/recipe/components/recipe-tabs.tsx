@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { AnimatedRef, SharedValue } from "react-native-reanimated";
 import React, { useState } from "react";
 import { View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
@@ -14,7 +15,6 @@ import { useWindowLayout } from "@/lib/window-layout";
 import type { RecipeTab, RecipeTabKey } from "@norish/shared-react/recipes";
 import { usePageSectionContent, usePickedTab, useRecipeTabs } from "@norish/shared-react/recipes";
 
-import type { TabPage } from "../hooks/use-stuck-switch";
 import type { TabSwipe } from "../hooks/use-tab-swipe";
 import { useFullPageBack } from "../hooks/use-full-page-back";
 import { panelOffset, useTabSwipe } from "../hooks/use-tab-swipe";
@@ -23,6 +23,17 @@ import { TabShownContext } from "./tab-shown";
 
 /** Over how much scrolling the switch's ground fades in, solid once the switch sticks. */
 const GROUND_FADE = 12;
+
+/** The page the tabs sit in: its scroll view, what it keeps clear at its top (`header`) and its `end`,
+ * its colour, and where the switch's column starts in it. */
+export type TabPage = {
+  scrollRef: AnimatedRef<Animated.ScrollView>;
+  scrolled: SharedValue<number>;
+  columnTop: SharedValue<number>;
+  header: number;
+  end: number;
+  color: string;
+};
 
 /** Where a tab's panel is: in the page's flow, beside the one in flow while they slide, or not drawn. */
 export type PanelPlace = "flow" | "beside" | "hidden";
@@ -44,7 +55,7 @@ function TabPanel({
   swipe: TabSwipe;
   children: ReactNode;
 }) {
-  const { places } = swipe;
+  const { places, keptHeight } = swipe;
   const pan = usePanGesture(swipe.panWhen(!apart));
   const style = useAnimatedStyle(() => {
     const { x, y } = panelOffset(key, places);
@@ -62,7 +73,7 @@ function TabPanel({
       <GestureDetector gesture={pan}>
         <Animated.View
           className="grow"
-          style={[style, place === "flow" && !apart ? { minHeight: swipe.least } : undefined]}
+          style={[style, place === "flow" && !apart ? { minHeight: keptHeight } : undefined]}
         >
           <View
             className={apart ? "grow gap-4" : "gap-4"}
@@ -109,7 +120,8 @@ export function RecipeTabs({
     keys: tabs.map(({ key }) => key),
     selected,
     ...tabSwipe,
-    least: tabSwitch.tabLeast(header, end),
+    room: tabSwitch.tabLeast(header, end),
+    scrolled,
     scrollRef: page.scrollRef,
     past,
     stuckAt,

@@ -4,7 +4,7 @@ import React, { useImperativeHandle, useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { TabPage } from "../hooks/use-stuck-switch";
+import type { TabPage } from "../components/recipe-tabs";
 
 const held = vi.hoisted(() => ({
   hidden: [] as string[],
