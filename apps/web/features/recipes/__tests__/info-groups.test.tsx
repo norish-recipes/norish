@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
@@ -108,7 +108,16 @@ function renderInfo(
     mocks.cookbooks
   );
 
-  return render(<Info />, { wrapper });
+  return {
+    ...render(<Info />, { wrapper }),
+    change: (fields: object) =>
+      act(() => {
+        queryClient.setQueryData(fakeProcedure("recipes.get").queryKey({ id: recipe.id }), {
+          ...recipe,
+          ...fields,
+        });
+      }),
+  };
 }
 
 const card = (testId: string) => screen.queryByTestId(testId);
@@ -174,6 +183,45 @@ describe("Info's groups", () => {
     fireEvent.error(row.getByAltText(""));
     expect(row.getByTestId("source-globe")).toBeVisible();
     expect(sourceRow().querySelector("img")).toBeNull();
+  });
+
+  it("brings the globe back if a loaded icon errors", async () => {
+    renderInfo({ ...full, siteIcon });
+    const row = within(sourceRow());
+    const image = row.getByAltText("");
+
+    iconWidth(64);
+    fireEvent.load(image);
+    await waitFor(() => expect(image).toBeVisible());
+    fireEvent.error(image);
+    expect(row.getByTestId("source-globe")).toBeVisible();
+    expect(sourceRow().querySelector("img")).toBeNull();
+  });
+
+  it.each([
+    ["another icon", "/site-icons/bread.webp"],
+    ["no icon", null],
+  ])("shows the globe again when a loaded icon gives way to %s", async (_, next) => {
+    const view = renderInfo({ ...full, siteIcon });
+    const row = within(sourceRow());
+
+    iconWidth(64);
+    fireEvent.load(row.getByAltText(""));
+    await waitFor(() => expect(row.getByAltText("")).toBeVisible());
+    view.change({ siteIcon: next });
+    await waitFor(() => expect(row.getByTestId("source-globe")).toBeVisible());
+    if (!next) {
+      expect(sourceRow().querySelector("img")).toBeNull();
+
+      return;
+    }
+    const image = row.getByAltText("");
+
+    expect(image).not.toBeVisible();
+    fireEvent.load(image);
+    await waitFor(() => expect(image).toBeVisible());
+    expect(image).toHaveProperty("src", new URL(next, location.href).href);
+    expect(row.queryByTestId("source-globe")).toBeNull();
   });
 
   it("shows the globe without requesting an image for a site with no icon", () => {

@@ -131,13 +131,17 @@ function drawInfo({ hidden = [] as string[], shared = false } = {}) {
   };
   const info = recipeTabs(hidden, { shared, content }).find(({ key }) => key === "info");
 
-  return render(
+  // A new element each time, so a redraw reads what the recipe holds by then.
+  const page = () => (
     <>
       {info?.sections.map((section) => (
         <RecipeSection key={section.name} section={section} />
       ))}
     </>
   );
+  const view = render(page());
+
+  return { ...view, redraw: () => view.rerender(page()) };
 }
 
 const seen = () => document.body.textContent;
@@ -198,6 +202,44 @@ describe("the recipe's Info tab", () => {
     fireEvent.error(row.getByAltText(""));
     expect(row.getByTestId("globe-outline")).toBeTruthy();
     expect(row.queryByAltText("")).toBeNull();
+  });
+
+  it("brings the globe back if a loaded icon errors", () => {
+    held.recipe.siteIcon = siteIcon;
+    drawInfo();
+    const row = sourceRow();
+    const image = row.getByAltText("");
+
+    fireEvent.load(image);
+    fireEvent.error(image);
+    expect(row.getByTestId("globe-outline")).toBeTruthy();
+    expect(row.queryByAltText("")).toBeNull();
+  });
+
+  it.each([
+    ["another icon", "/site-icons/bread.webp"],
+    ["no icon", null],
+  ])("shows the globe again when a loaded icon gives way to %s", (_, next) => {
+    held.recipe.siteIcon = siteIcon;
+    const view = drawInfo();
+    const row = sourceRow();
+
+    fireEvent.load(row.getByAltText(""));
+    held.recipe = { ...FULL, siteIcon: next };
+    view.redraw();
+    expect(row.getByTestId("globe-outline")).toBeTruthy();
+    if (!next) {
+      expect(row.queryByAltText("")).toBeNull();
+
+      return;
+    }
+    const image = row.getByAltText("");
+
+    expect(image.style.opacity).toBe("0");
+    fireEvent.load(image);
+    expect(image.style.opacity).toBe("1");
+    expect(image.getAttribute("src")).toBe(`https://norish.test${next}`);
+    expect(row.queryByTestId("globe-outline")).toBeNull();
   });
 
   it("shows the globe alone for a site without an icon", () => {
@@ -305,8 +347,14 @@ describe("the recipe's Info tab", () => {
   });
 
   it("gives a shared link no rating, cookbooks, provenance, author or date", () => {
+    held.recipe.siteIcon = siteIcon;
     drawInfo({ shared: true });
+    const image = sourceRow().getByAltText("");
 
+    fireEvent.load(image);
+    expect(image.getAttribute("src")).toBe(`https://norish.test${siteIcon}`);
+    expect(image.style.opacity).toBe("1");
+    expect(sourceRow().queryByTestId("globe-outline")).toBeNull();
     expect(screen.getByTestId("recipe-notes")).toBeTruthy();
     expect(screen.getByTestId("recipe-classification").textContent).toContain("quick");
     expect(screen.getByTestId("recipe-source")).toBeTruthy();
