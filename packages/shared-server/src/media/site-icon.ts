@@ -115,7 +115,12 @@ export async function makeSiteIcon(bytes: Buffer): Promise<Buffer | null> {
   }
 }
 
-async function readPage(url: string, signal: AbortSignal, allowPrivate: boolean) {
+async function readPage(
+  url: string,
+  signal: AbortSignal,
+  allowPrivate: boolean,
+  kind: "home" | "icon"
+) {
   let address: string | null = url;
 
   for (let hop = 0; address && hop <= MAX_REDIRECTS; hop++) {
@@ -141,13 +146,21 @@ async function readPage(url: string, signal: AbortSignal, allowPrivate: boolean)
       const { done, value } = await reader.read();
 
       if (done) return { address, bytes: Buffer.concat(chunks, length) };
-      length += value.length;
-      if (length > MAX_BYTES) {
+      const remaining = MAX_BYTES - length;
+
+      if (kind === "home" && value.length >= remaining) {
+        chunks.push(value.subarray(0, remaining));
+        await reader.cancel();
+
+        return { address, bytes: Buffer.concat(chunks, MAX_BYTES) };
+      }
+      if (value.length > remaining) {
         await reader.cancel();
 
         return null;
       }
       chunks.push(value);
+      length += value.length;
     }
   }
 
@@ -159,8 +172,7 @@ type SiteIconResult = Buffer | "missing" | "unavailable";
 export async function downloadSiteIcon(origin: string): Promise<SiteIconResult> {
   const { allowPrivateAddresses } = await getPageRenderersConfig();
   const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
-  const read = (url: string) => readPage(url, signal, allowPrivateAddresses);
-  const home = await read(origin).catch(() => undefined);
+  const home = await readPage(origin, signal, allowPrivateAddresses, "home").catch(() => undefined);
   let unavailable = home === undefined;
   const declared = home && declaredIcon(home.bytes.toString(), home.address);
   const base = home?.address ?? origin;
@@ -174,7 +186,7 @@ export async function downloadSiteIcon(origin: string): Promise<SiteIconResult> 
     if (!url) continue;
     if (signal.aborted) return "unavailable";
     try {
-      const response = await read(url);
+      const response = await readPage(url, signal, allowPrivateAddresses, "icon");
       const icon = response && (await makeSiteIcon(response.bytes));
 
       if (icon) return icon;

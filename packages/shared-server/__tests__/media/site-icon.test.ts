@@ -188,6 +188,14 @@ describe("visiting a site", () => {
     expect(visits).toEqual([]);
   });
 
+  it("reads a declared icon from the head of a page longer than one MiB", async () => {
+    pages.set(
+      "/",
+      '<head><link rel="icon" href="/images/logo.svg"></head>' + " ".repeat(1024 * 1024)
+    );
+    expect(await downloadSiteIcon(origin)).toEqual(await makeSiteIcon(svg));
+  });
+
   it("falls back in order when the declared image is oversized and the touch icon unreadable", async () => {
     pages.set("/images/logo.svg", Buffer.concat([svg, Buffer.alloc(1024 * 1024, 32)]));
     pages.set("/apple-touch-icon.png", "missing");
