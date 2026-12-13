@@ -74,6 +74,20 @@ describe("usePutOnTheList", () => {
     expect(mutations.create).toHaveBeenCalledWith([{ name: "ui", amount: null, unit: null }]);
   });
 
+  it("carries a run-out food's last amount and unit, and none of a food still at home", () => {
+    mutations.create.mockResolvedValue(["g1"]);
+    const { result } = renderHook(() => usePutOnTheList("en"));
+    const milk = createMockPantryIngredient({ name: "milk", amount: 2, unit: "liter" });
+
+    result.current.put({ ...milk, runOut: true });
+    result.current.put(milk);
+
+    expect(mutations.create.mock.calls).toEqual([
+      [[{ name: "milk", amount: 2, unit: "liter" }]],
+      [[{ name: "milk", amount: null, unit: null }]],
+    ]);
+  });
+
   it("swallows a failed create, which says so itself", async () => {
     mutations.create.mockRejectedValue(new Error("offline refused"));
     const { result } = renderHook(() => usePutOnTheList("en"));
