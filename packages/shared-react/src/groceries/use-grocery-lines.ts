@@ -25,10 +25,8 @@ export function useGroceryLines<T extends ScaledFood>(
   lines: T[],
   editedIngredients: Record<string, EditedIngredient>
 ) {
-  const { pantry, keptFor, keepLine, toBuy, inPantry, addLines, isAdding } = useLinesToBuy(
-    lines,
-    editedIngredients
-  );
+  const { pantry, keptFor, isOnTheList, keepLine, toBuy, inPantry, addLines, isAdding } =
+    useLinesToBuy(lines, editedIngredients);
   const onTheList = useOnTheList(pantry.items);
   const { selectedCount, inPantrySelectedCount, isSelected, toggleSelect, toggleSection } =
     useLineSelection({
@@ -41,11 +39,7 @@ export function useGroceryLines<T extends ScaledFood>(
   const controls: GroceryLineControls<T> = {
     isSelected,
     canKeep: (item) => keptFor(item) === null,
-    isOnTheList: (item) => {
-      const kept = keptFor(item);
-
-      return kept !== null && onTheList.includes(kept.id);
-    },
+    isOnTheList: (item) => isOnTheList(item, onTheList),
     keep: keepLine,
     toggle: toggleSelect,
     toggleSection,

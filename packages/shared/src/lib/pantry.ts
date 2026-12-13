@@ -59,6 +59,16 @@ export function keptIngredientFor(
   return matchingEntry(items, line, rules, () => true);
 }
 
+/** Any kept kind or alternative on the grocery list marks the recipe line. */
+export function isLineOnTheList(
+  items: readonly PantryIngredientDto[],
+  line: PantryLine,
+  onTheList: readonly string[],
+  rules: SpellingRules = BASE_SPELLING_RULES
+) {
+  return matchingEntry(items, line, rules, (entry) => onTheList.includes(entry.id)) !== null;
+}
+
 /** Whether a Pantry entry is of one of these Ingredients, never a kind of it. One added offline has
  * no Ingredient until it syncs, and is matched on its name meanwhile, as a text without one is. */
 export function isEntryOfFood(

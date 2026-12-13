@@ -32,7 +32,7 @@ vi.mock("../../config", async () => {
   return { useSpellingRules: () => spellingRules(units as UnitsMap) };
 });
 vi.mock("../use-groceries-query", () => ({
-  useOnTheList: () => ["p-olive oil", "p-chicken breast"],
+  useOnTheList: () => ["p-olive oil", "p-chicken breast", "p-yellow onion"],
 }));
 vi.mock("../use-groceries-mutations", () => ({
   useGroceriesMutations: () => ({ createGroceriesFromData: state.create }),
@@ -91,6 +91,22 @@ describe("useLinesToBuy", () => {
       expect(result.current.controls.isOnTheList(food)).toBe(true);
       expect(result.current.controls.canKeep(food)).toBe(false);
     }
+  });
+
+  it("marks onion when only the second matching kind is in groceries", () => {
+    state.pantry = [
+      { ...kept("red onion"), ancestorIds: ["i-onion"], runOut: true },
+      { ...kept("yellow onion"), ancestorIds: ["i-onion"] },
+    ];
+    const lines = foodsToBuy([line("l-onion", "onion", 1)]).map((food) => ({
+      ...food,
+      amount: food.amount ?? null,
+    }));
+    const { result } = renderHook(() => useGroceryLines(lines, {}), {
+      wrapper: createTestWrapper(createTestQueryClient()),
+    });
+
+    expect(result.current.controls.isOnTheList(lines[0]!)).toBe(true);
   });
 
   it("splits the lines by whether the Pantry holds them", () => {
