@@ -16,6 +16,7 @@ export const SCHEDULED_TASKS = [
   "video-temp-cleanup",
   "ingredient-catalogue-refresh",
   "ingredient-sweep",
+  "site-icon-lookup",
 ] as const;
 
 export type ScheduledTaskType = (typeof SCHEDULED_TASKS)[number];

@@ -75,6 +75,15 @@ export async function initializeScheduledJobs(queue: Queue<ScheduledTaskJobData>
     );
   }
 
+  // Discover existing recipes on upgrade and retry missed sites on later scheduled runs.
+  await queue.add(
+    "site-icon-lookup",
+    { taskType: "site-icon-lookup" },
+    {
+      deduplication: { id: "boot-site-icon-lookup" },
+    }
+  );
+
   // The first boot seeds the catalogue before the server starts; every boot
   // still asks once here, so a seed that failed at boot is retried without
   // waiting for the nightly run. The fetch is conditional, so asking about a seed

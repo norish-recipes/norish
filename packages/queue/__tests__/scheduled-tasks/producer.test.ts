@@ -84,20 +84,6 @@ describe("initializeScheduledJobs", () => {
     }
   });
 
-  it("asks for the ingredient catalogue at once, so a new instance does not wait for midnight", async () => {
-    const queue = fakeQueue([]);
-
-    await initializeScheduledJobs(queue);
-
-    expect(vi.mocked(queue.add).mock.calls).toEqual([
-      [
-        "ingredient-catalogue-refresh",
-        { taskType: "ingredient-catalogue-refresh" },
-        { deduplication: { id: "boot-ingredient-catalogue-refresh" } },
-      ],
-    ]);
-  });
-
   it("clears out a task type the code no longer has", async () => {
     const stranded = fakeJob("price-refresh-sweep");
     const kept = fakeJob("media-cleanup");

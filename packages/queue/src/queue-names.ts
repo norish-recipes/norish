@@ -17,6 +17,7 @@ export const QUEUE_NAMES = {
   RECIPE_PROVENANCE: "recipe-provenance",
   INGREDIENT_LINKING: "ingredient-linking",
   IMAGE_GENERATION: "image-generation",
+  SITE_ICONS: "site-icons",
   STORE_LOOKUP: "store-lookup",
   INGREDIENT_REVIEW: "ingredient-review",
   INGREDIENT_ICONS: "ingredient-icons",

@@ -43,6 +43,13 @@ it("registers one scheduler per task at midnight, and a second boot adds none", 
     expect(scheduler.template?.data).toEqual({ taskType: scheduler.key });
   }
 
+  const waiting = await queue.getWaiting();
+
+  expect(waiting.map((job) => job.data.taskType).sort()).toEqual([
+    "ingredient-catalogue-refresh",
+    "site-icon-lookup",
+  ]);
+
   // Each scheduler holds its next run, once.
   const delayed = await queue.getJobs(["delayed"]);
 

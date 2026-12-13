@@ -18,6 +18,7 @@ import { recipeHouseholdId } from "@norish/db/repositories/list-entries";
 import { createRecipeWithRefs, updateRecipeWithRefs } from "@norish/db/repositories/recipes";
 import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { withUsableRecipeLinks } from "@norish/shared-server/ingredients/recipe-links";
+import { createLogger } from "@norish/shared-server/logger";
 import { announceRecipeListsChanged } from "@norish/shared-server/realtime/list-changes";
 import { withSizeInName } from "@norish/shared/lib/ingredient-line";
 import { lineNamesNoFood } from "@norish/shared/lib/ingredient-text";
@@ -25,6 +26,22 @@ import { distinctFoods, joinOf } from "@norish/shared/lib/line-foods";
 
 import type { ResolveActor } from "./resolver";
 import { cleanIngredientText, resolveLineFoods, resolveParts, writeResolved } from "./resolver";
+
+const log = createLogger("recipe-sources");
+const sourceListener = Symbol.for("norish:recipe-source-written");
+type SourceListener = (recipeId: string) => Promise<void>;
+const listeners = globalThis as { [sourceListener]?: SourceListener };
+
+/** The queue listens for committed sources across imports, copies and edits. */
+export function onRecipeSourceWritten(listener: SourceListener | undefined): void {
+  listeners[sourceListener] = listener;
+}
+
+function announceSource(recipeId: string): void {
+  void listeners[sourceListener]?.(recipeId).catch((err: unknown) => {
+    log.warn({ err, recipeId }, "Could not queue site icon");
+  });
+}
 
 interface RecipeLineInput {
   /** The stored line this one saves over, if any. */
@@ -173,7 +190,10 @@ export function createResolvedRecipe(
       createRecipeWithRefs(recipeId, userId, resolved, options.entryOptions, options.copy)
   ).then(async (created) => {
     // Its Tags, Cuisines and Categories may be new entries, and count one recipe more.
-    if (created?.status === "inserted") await announceRecipeListsChanged(created.recipeId);
+    if (created?.status === "inserted") {
+      if (payload.url) announceSource(created.recipeId);
+      await announceRecipeListsChanged(created.recipeId);
+    }
 
     return created;
   });
@@ -200,7 +220,10 @@ export function updateResolvedRecipe(
     },
     (resolved) => updateRecipeWithRefs(recipeId, userId, resolved, version, entryOptions)
   ).then(async (updated) => {
-    if (updated.applied) await announceRecipeListsChanged(recipeId);
+    if (updated.applied) {
+      if (payload.url) announceSource(recipeId);
+      await announceRecipeListsChanged(recipeId);
+    }
 
     return updated;
   });

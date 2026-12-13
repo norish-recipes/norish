@@ -22,6 +22,7 @@ import type {
   PasteImportJobData,
   RecipeEnrichmentJobData,
   RecipeImportJobData,
+  SiteIconJobData,
   StoreLookupJobData,
 } from "@norish/queue/contracts/job-types";
 import { DEFAULT_JOB_RETENTION, ServerConfigKeys } from "@norish/config/zod/server-config";
@@ -66,6 +67,7 @@ interface QueueRegistry {
   imageGeneration: Queue<RecipeEnrichmentJobData>;
   caldavSync: Queue<CaldavSyncJobData>;
   scheduledTasks: Queue<ScheduledTaskJobData>;
+  siteIcons: Queue<SiteIconJobData>;
   storeLookup: Queue<StoreLookupJobData>;
   ingredientReview: Queue<IngredientReviewJobData>;
   ingredientIcons: Queue<IngredientIconsJobData>;
@@ -91,6 +93,7 @@ const QUEUE_KEYS: Record<keyof QueueRegistry, QueueName> = {
   imageGeneration: QUEUE_NAMES.IMAGE_GENERATION,
   caldavSync: QUEUE_NAMES.CALDAV_SYNC,
   scheduledTasks: QUEUE_NAMES.SCHEDULED_TASKS,
+  siteIcons: QUEUE_NAMES.SITE_ICONS,
   storeLookup: QUEUE_NAMES.STORE_LOOKUP,
   ingredientReview: QUEUE_NAMES.INGREDIENT_REVIEW,
   ingredientIcons: QUEUE_NAMES.INGREDIENT_ICONS,

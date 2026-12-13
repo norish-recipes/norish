@@ -70,6 +70,7 @@ export const JOB_PIPELINES: Record<QueueName, string[]> = {
   // CalDAV runs either a sync or a delete flow; no fixed sequence
   [QUEUE_NAMES.CALDAV_SYNC]: [],
   [QUEUE_NAMES.SCHEDULED_TASKS]: ["running"],
+  [QUEUE_NAMES.SITE_ICONS]: ["running"],
   [QUEUE_NAMES.STORE_LOOKUP]: ["searching", "reading-product", "saving-link"],
   // One step per food, "asking-ai:3/12", each carrying what came of it.
   [QUEUE_NAMES.INGREDIENT_REVIEW]: ["asking-ai"],

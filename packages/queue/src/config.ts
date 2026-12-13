@@ -154,6 +154,13 @@ export const QUEUE_SETTINGS: Record<QueueName, QueueSettings> = {
     stalledInterval: 60_000,
     hangingThresholdMs: 15 * 60_000,
   },
+  [QUEUE_NAMES.SITE_ICONS]: {
+    jobOptions: { attempts: 1 },
+    concurrency: 2,
+    stalledInterval: 60_000,
+    hangingThresholdMs: 60_000,
+    withoutOperationContext: true,
+  },
   [QUEUE_NAMES.STORE_LOOKUP]: {
     // A shop that is down is down; a lookup that failed is retried once and
     // then left alone, because the grocery it was for is unpriced rather than

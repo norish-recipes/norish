@@ -15,6 +15,8 @@ import type { ScheduledTaskJobData } from "./tasks";
 import { createWorker } from "../create-worker";
 import { reportStep } from "../job-steps";
 import { QUEUE_NAMES } from "../queue-names";
+import { getQueues } from "../registry";
+import { queueSiteIcons } from "../site-icons/producer";
 
 const log = createLogger("worker:scheduled-tasks");
 
@@ -91,6 +93,11 @@ async function processScheduledTask(job: Job<ScheduledTaskJobData>): Promise<voi
       // A first seed that arrived after the upgrade (an offline first boot):
       // what was minted without it is looked at again against it.
       if (result === "applied") await recheckUndecidedMintsOnRungChange();
+      break;
+    }
+
+    case "site-icon-lookup": {
+      await queueSiteIcons(getQueues().siteIcons);
       break;
     }
 

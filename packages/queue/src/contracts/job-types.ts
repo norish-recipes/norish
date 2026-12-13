@@ -129,6 +129,10 @@ export type StoreLookupJobData =
     }
   | { kind: "refresh"; storeId: string; productIds: string[] };
 
+export interface SiteIconJobData {
+  origin: string;
+}
+
 /** Drawing these foods' Ingredient Icons, for a mint's pass or Fill gaps, a step per food. */
 export interface IngredientIconsJobData {
   /** The foods, by id and by name, so the job monitor reads "uien" rather than an id. */
