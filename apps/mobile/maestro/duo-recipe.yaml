@@ -40,7 +40,9 @@ appId: dev.norish.app
           selected: true
       - assertNotVisible:
           id: cook-mode
-      # Swiped to from the steps' end, with the switch stuck, each tab starts at its top.
+      # The switch is gone with the page; swiped to from the steps' end, each tab starts under it.
+      - assertNotVisible:
+          id: recipe-tabs
       - swipe:
           from:
             id: recipe-step-6-toggle
@@ -59,8 +61,8 @@ appId: dev.norish.app
             id: recipe-tab-steps
             selected: true
           timeout: 5000
-      # Still stuck, where iOS takes a tap as scroll to the top, taps on tabs in a row and one right
-      # above them never bring the title back.
+      # Up there iOS takes a tap as scroll to the top, yet taps on tabs in a row and one right above
+      # them never bring the title back.
       - tapOn:
           id: recipe-tab-info
       - tapOn:
@@ -108,14 +110,12 @@ appId: dev.norish.app
           id: cook-mode
       - assertVisible:
           id: recipe-ingredient-0
-      - scrollUntilVisible:
-          element:
-            id: recipe-tab-info
-          direction: UP
+      - assertNotVisible:
+          id: recipe-tabs
       # Swipes in the right column go between its two tabs, beside the ingredients.
       - swipe:
           from:
-            id: recipe-step-1-toggle
+            id: recipe-step-6-toggle
           direction: LEFT
       - extendedWaitUntil:
           visible:

@@ -1,12 +1,12 @@
 # The recipe page's tabs: it opens on Ingredients with no rating in the header, marks a step done,
 # which outlives a switch, and keeps the grouped cards, notes and rating first, under Info. A swipe
-# goes between the tabs, and from the first one back to the Library.
+# goes between the tabs, also from far down one, and from the first one back to the Library.
 appId: dev.norish.app
 ---
 - runFlow:
     file: subflows/start.yaml
     env:
-      RECIPES: '[{"name": "Tabbed Soup with Roasted Peppers and Beans", "key": "soup", "calories": 420, "ingredients": ["200 g flour"], "steps": ["Chop the onions.", "Serve warm."], "uses": [[0], []], "notes": "Freezes well.", "tags": ["quick"], "categories": ["Dinner"]}]'
+      RECIPES: '[{"name": "Tabbed Soup with Roasted Peppers and Beans", "key": "soup", "calories": 420, "ingredients": ["200 g flour"], "steps": ["Chop the onions.", "Serve warm.", "Stir the pot slowly and taste it again, round 3, then leave it to simmer.", "Stir the pot slowly and taste it again, round 4, then leave it to simmer.", "Stir the pot slowly and taste it again, round 5, then leave it to simmer.", "Stir the pot slowly and taste it again, round 6, then leave it to simmer.", "Stir the pot slowly and taste it again, round 7, then leave it to simmer.", "Stir the pot slowly and taste it again, round 8, then leave it to simmer.", "Stir the pot slowly and taste it again, round 9, then leave it to simmer.", "Stir the pot slowly and taste it again, round 10, then leave it to simmer."], "uses": [[0], []], "notes": "Freezes well.", "tags": ["quick"], "categories": ["Dinner"]}]'
 - extendedWaitUntil:
     visible:
       id: recipe-card-${output.soup}
@@ -26,28 +26,15 @@ appId: dev.norish.app
     id: recipe-ingredient-options
 - assertVisible:
     id: recipe-ingredient-0
-# Add to groceries ends the card; centred, as the floating Cook button covers the page's foot.
-- scrollUntilVisible:
-    element:
-      id: recipe-add-to-groceries
-    centerElement: true
-- tapOn:
-    id: recipe-add-to-groceries
-- extendedWaitUntil:
-    visible:
-      id: add-to-groceries-sheet
-    timeout: 20000
-- tapOn: Close
-- extendedWaitUntil:
-    notVisible:
-      id: add-to-groceries-sheet
-    timeout: 20000
 - assertNotVisible:
     id: recipe-step-1
 - assertNotVisible:
     id: recipe-rate-4
+# At the page's top a tap on a tab leaves the page where it is.
 - tapOn:
     id: recipe-tab-steps
+- assertVisible:
+    id: recipe-photo-empty
 - assertNotVisible:
     id: recipe-ingredient-0
 - scrollUntilVisible:
@@ -97,17 +84,6 @@ appId: dev.norish.app
     element:
       id: recipe-credits
 - assertVisible: .*Added by.*
-# With the switch stuck, taps on tabs in a row, a short one first, never bring the photo's box back.
-- scroll
-- tapOn:
-    id: recipe-tab-ingredients
-- tapOn:
-    id: recipe-tab-info
-- assertVisible:
-    id: recipe-tab-info
-    selected: true
-- assertNotVisible:
-    id: recipe-photo-empty
 # The done step is still done, and its lines still open, after the switch.
 - scrollUntilVisible:
     element:
@@ -119,6 +95,35 @@ appId: dev.norish.app
     id: recipe-step-1-toggle
     selected: true
 - assertVisible: 200 grams flour
+# The switch scrolls away with the page, and a swipe from there goes back to it.
+- scroll
+- scroll
+- assertNotVisible:
+    id: recipe-tabs
+- swipe:
+    start: 80%, 50%
+    end: 15%, 50%
+- extendedWaitUntil:
+    visible:
+      id: recipe-tab-info
+      selected: true
+    timeout: 5000
+- assertVisible:
+    id: recipe-notes
+- assertNotVisible:
+    id: recipe-photo-empty
+# There taps on tabs in a row, a short one first, never bring the photo's box back.
+- tapOn:
+    id: recipe-tab-ingredients
+- tapOn:
+    id: recipe-tab-info
+- assertVisible:
+    id: recipe-tab-info
+    selected: true
+- assertNotVisible:
+    id: recipe-photo-empty
+- tapOn:
+    id: recipe-tab-steps
 # Swipes that start on a row change the tab and press nothing.
 - swipe:
     from:
@@ -153,6 +158,22 @@ appId: dev.norish.app
 - assertVisible:
     id: recipe-ingredient-0
     checked: false
+# Add to groceries ends the card; centred, as the floating Cook button covers the page's foot.
+- scrollUntilVisible:
+    element:
+      id: recipe-add-to-groceries
+    centerElement: true
+- tapOn:
+    id: recipe-add-to-groceries
+- extendedWaitUntil:
+    visible:
+      id: add-to-groceries-sheet
+    timeout: 20000
+- tapOn: Close
+- extendedWaitUntil:
+    notVisible:
+      id: add-to-groceries-sheet
+    timeout: 20000
 # On the first tab it goes back. iOS's own gesture springs back from a swipe that starts mid-row.
 - swipe:
     start: 10%, 60%

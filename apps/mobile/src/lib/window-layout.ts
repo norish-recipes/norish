@@ -113,8 +113,8 @@ export function windowLayout(
     };
   };
 
-  // Beside a side bar no floating button is above the page, so the switch sticks at the page's margin.
-  const switchStick = (header: number) => (sideBar > 0 ? PAGE_MARGIN : header);
+  // Beside a side bar no floating button is above the page, so the switch goes to the page's margin.
+  const switchTop = (header: number) => (sideBar > 0 ? PAGE_MARGIN : header);
 
   return {
     width,
@@ -197,15 +197,15 @@ export function windowLayout(
         ? Math.min(fitted + photo.overlap, photo.full)
         : photo.full;
     },
-    /** The recipe page's tab switch: where it sticks, from the screen's top, under floating buttons that
-     * reach `header`; and the least height of a tab that ends `end` over the screen's bottom there. */
+    /** The recipe page's tab switch: how far under the screen's top a swipe from below brings it, under
+     * floating buttons that reach `header`; and the least height of a tab that then ends `end` over the bottom. */
     tabSwitch: {
       ...TAB_SWITCH,
-      stick: switchStick,
-      /** Whether it sticks in the top strip where iOS takes any tap as "scroll to the top". */
+      top: switchTop,
+      /** Whether that is in the top strip where iOS takes any tap as "scroll to the top". */
       underTopTap: sideBar > 0,
       tabLeast: (header: number, end: number) =>
-        height - switchStick(header) - TAB_SWITCH.height - TAB_SWITCH.gap - end,
+        height - switchTop(header) - TAB_SWITCH.height - TAB_SWITCH.gap - end,
     },
     /** A swipe between the recipe page's tabs: their `width`, and the `travel` to the one beside it,
      * which waits past the screen's side or the side bar's, or unfolded past the column's margins. */

@@ -282,13 +282,13 @@ describe("windowLayout().recipeHero", () => {
 });
 
 describe("the recipe page's tab switch and its swipe", () => {
-  it("sticks under an iPhone's floating buttons, and at the page's top beside a side bar", () => {
-    expect(windowLayout(402, 874, 0).tabSwitch.stick(116)).toBe(116);
-    expect(windowLayout(466, 678, 84).tabSwitch.stick(0)).toBe(20);
-    expect(windowLayout(951, 669, 84).tabSwitch.stick(0)).toBe(20);
+  it("comes back under an iPhone's floating buttons, and at the page's top beside a side bar", () => {
+    expect(windowLayout(402, 874, 0).tabSwitch.top(116)).toBe(116);
+    expect(windowLayout(466, 678, 84).tabSwitch.top(0)).toBe(20);
+    expect(windowLayout(951, 669, 84).tabSwitch.top(0)).toBe(20);
   });
 
-  it("sticks under iOS's tap to scroll to the top only beside a side bar", () => {
+  it("comes back under iOS's tap to scroll to the top only beside a side bar", () => {
     expect(windowLayout(402, 874, 0).tabSwitch.underTopTap).toBe(false);
     expect(windowLayout(669, 951, 0).tabSwitch.underTopTap).toBe(false);
     for (const rtl of [false, true]) {
@@ -297,10 +297,10 @@ describe("the recipe page's tab switch and its swipe", () => {
     }
   });
 
-  it("keeps the shortest tab tall enough to end at the screen's bottom with the switch stuck", () => {
-    const { stick, height, gap, tabLeast } = windowLayout(402, 874, 0).tabSwitch;
+  it("keeps the shortest tab tall enough to end at the screen's bottom with the switch at its top", () => {
+    const { top, height, gap, tabLeast } = windowLayout(402, 874, 0).tabSwitch;
 
-    expect(stick(116) + height + gap + tabLeast(116, 100) + 100).toBe(874);
+    expect(top(116) + height + gap + tabLeast(116, 100) + 100).toBe(874);
   });
 
   it("keeps the next tab off the screen or under the side bar closed, and past its column's margins unfolded", () => {

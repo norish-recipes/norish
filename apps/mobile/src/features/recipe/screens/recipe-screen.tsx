@@ -183,7 +183,7 @@ export function RecipePage({
         <Animated.ScrollView
           ref={scrollRef}
           contentInsetAdjustmentBehavior="never"
-          // Else a tap on a tab of the stuck switch also takes the page back to its photo.
+          // Else a tap on a tab in the top strip also takes the page back to its photo.
           scrollsToTop={!tabSwitch.underTopTap}
           showsVerticalScrollIndicator={false}
           style={{ backgroundColor: pageColor }}
@@ -214,10 +214,8 @@ export function RecipePage({
                     onDoubleTap={onDoubleTap}
                   />
                 </View>
-                {/* Over the closed page's ingredients, for the switch that sticks there. */}
                 <View
-                  className="z-10 gap-4"
-                  pointerEvents="box-none"
+                  className="gap-4"
                   style={
                     unfolded
                       ? { marginLeft: foldGutter, width: right.width, paddingBottom: bottomInset }
@@ -279,7 +277,6 @@ export function RecipePage({
               columnTop,
               header: headerHeight,
               end: bottomInset,
-              color: pageColor,
             }}
             shared={shared}
           />

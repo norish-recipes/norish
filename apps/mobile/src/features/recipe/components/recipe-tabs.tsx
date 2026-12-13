@@ -22,18 +22,14 @@ import { panelOffset, useTabSwipe } from "../hooks/use-tab-swipe";
 import { RecipeSection } from "./recipe-sections";
 import { TabShownContext } from "./tab-shown";
 
-/** Over how much scrolling the switch's ground fades in, solid once the switch sticks. */
-const GROUND_FADE = 12;
-
 /** The page the tabs sit in: its scroll view, what it keeps clear at its top (`header`) and its `end`,
- * its colour, and where the switch's column starts in it. */
+ * and where the switch's column starts in it. */
 export type TabPage = {
   scrollRef: AnimatedRef<Animated.ScrollView>;
   scrolled: SharedValue<number>;
   columnTop: SharedValue<number>;
   header: number;
   end: number;
-  color: string;
 };
 
 /** Where a tab's panel is: in the page's flow, beside the one in flow while they slide, or not drawn. */
@@ -108,18 +104,18 @@ export function RecipeTabs({
   arrange: (tabs: ReactNode, ingredients: ReactNode, place: PanelPlace) => ReactNode;
 }) {
   const text = useText();
-  const { tabSwitch, tabSwipe, pageMargin, barRoom, height } = useWindowLayout();
+  const { tabSwitch, tabSwipe, pageMargin, height } = useWindowLayout();
   const all = useRecipeTabs({ shared, content: usePageSectionContent() });
   const tabs = all.filter((tab) => !apart || tab.key !== "ingredients");
   // The pick spans every tab, so Ingredients picked closed is picked again after an unfold.
   const [picked, setPicked] = usePickedTab(all);
   const selected = tabs.some(({ key }) => key === picked) ? picked : tabs[0]?.key;
   const others = all.filter(({ key }) => key !== "ingredients");
-  const { scrolled, columnTop, header, end, color } = page;
-  const stick = tabSwitch.stick(header);
+  const { scrolled, columnTop, header, end } = page;
+  const top = tabSwitch.top(header);
   // Unknown until laid out, and until then the switch is never past its place.
   const switchTop = useSharedValue(Infinity);
-  const stuckAt = useDerivedValue(() => columnTop.get() + switchTop.get() - stick);
+  const stuckAt = useDerivedValue(() => columnTop.get() + switchTop.get() - top);
   const past = useDerivedValue(() => scrolled.get() - stuckAt.get());
   const swipe = useTabSwipe({
     keys: tabs.map(({ key }) => key),
@@ -132,12 +128,6 @@ export function RecipeTabs({
     stuckAt,
     onSelect: setPicked,
   });
-  const switchStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: Math.max(0, past.get()) }],
-  }));
-  const groundStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(Math.max(0, 1 + past.get() / GROUND_FADE), 1),
-  }));
   const placeOf = (key: RecipeTabKey): PanelPlace =>
     key === selected || (apart && key === "ingredients")
       ? "flow"
@@ -173,26 +163,10 @@ export function RecipeTabs({
     others.length > 0 ? (
       <>
         {tabs.length > 1 ? (
-          <Animated.View
-            className="z-10"
+          <View
             collapsable={false}
-            style={switchStyle}
             onLayout={({ nativeEvent: { layout } }) => switchTop.set(layout.y)}
           >
-            {/* The page's colour behind a stuck switch, up to the screen's top and, closed, its sides:
-                a tab that slides away there goes behind it. */}
-            <Animated.View
-              className="absolute -bottom-2"
-              style={[
-                groundStyle,
-                {
-                  top: -stick - GROUND_FADE,
-                  left: -pageMargin - (apart ? 0 : barRoom.left),
-                  right: -pageMargin - (apart ? 0 : barRoom.right),
-                  backgroundColor: color,
-                },
-              ]}
-            />
             <Segmented
               segments={tabs.map(({ key }) => ({
                 value: key,
@@ -204,7 +178,7 @@ export function RecipeTabs({
               value={selected}
               onChange={swipe.select}
             />
-          </Animated.View>
+          </View>
         ) : null}
         {/* Unfolded the panels slide within their column, clear of the ingredients beside it, and as
             far down as the window, past the end of a column shorter than the tab sliding in. */}
