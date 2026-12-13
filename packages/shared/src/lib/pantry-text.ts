@@ -11,9 +11,9 @@ export type PantryReading = PantryStock & { name: string };
 type DatePart = "year" | "month" | "day";
 
 const DATE_AT_END = /(?<=^|\s)(\d+)([-/.])(\d+)\2(\d+)$/;
-// A word that is three numbers joined by one separator, a date or not. Mixed separators ("10-1/2",
-// "1-2.25") stay amounts.
-const DATE_LIKE = /^\d+([-/.])\d+\1\d+$/;
+// A word ending in three numbers joined by one separator, a date or not, alone or after a letter.
+// Mixed separators ("10-1/2", "1-2.25") stay amounts.
+const DATE_LIKE = /(?<=^|\p{L})\d+([-/.])\d+\1\d+$/u;
 const PAIR = /^(\d+)[-/.](\d+)$/;
 
 const orders = new Map<string, DatePart[]>();

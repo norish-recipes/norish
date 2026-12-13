@@ -148,8 +148,8 @@ describe("readPantryText", () => {
     ["1,5 kg rijst", "nl"],
     ["2kg(26-1-2) rice", "nl"],
     ["(18-12-2026)", "nl"],
-    ["abc18-12-2026", "nl"],
-    ["bread18-12-2026", "nl"],
+    ["1-2-3-4", "nl"],
+    ["1.2.3.4", "nl"],
   ])("reads %s (%s) as the grocery field does", (text, locale) => {
     const line = parseGroceryLine(text, units)!;
     const expected = { name: line.name, amount: line.amount, unit: line.unit };
@@ -158,6 +158,16 @@ describe("readPantryText", () => {
     expect(read(`${text} ${locale === "en" ? "12-18-2026" : "18-12-2026"}`, locale)).toEqual({
       ...expected,
       expiryDate: "2026-12-18",
+    });
+  });
+
+  it("keeps a word ending in three numbers in the name, a date or not", () => {
+    expect(read("bread18-12-2026")).toEqual(plain("bread18-12-2026"));
+    expect(read("abc18-12-2026")).toEqual(plain("abc18-12-2026"));
+    // The rest is "2 kg", which the parser reads as 2 of "kg".
+    expect(read("2 kg bread18-12-2026")).toEqual({
+      ...plain("kg bread18-12-2026"),
+      amount: 2,
     });
   });
 
