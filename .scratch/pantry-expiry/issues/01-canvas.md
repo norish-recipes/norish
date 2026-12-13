@@ -16,4 +16,4 @@
 
 ## Comments
 
-- 2026-12-13: [First design pass](../canvas.html). Compare the full and compact rows on List, the combined field and separate sheet on Adding (web), and the expiry reason on Library. The list cart acts immediately. Changes inside a food wait for Save. These are proposals pending Mike’s picks.
+- 2026-12-13: Mike prefers a card grid and found adding confusing in the first pass. The [revised canvas](../canvas.html) shows the earliest entry on each card. Open the card for all entries. The proposed search field only filters. Add to pantry opens a blank sheet on both platforms. Awaiting feedback on the revised design.
