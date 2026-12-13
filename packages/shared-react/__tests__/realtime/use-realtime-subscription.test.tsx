@@ -217,8 +217,7 @@ describe("a reread beside the Outbox", () => {
     const listeners = new Set<() => void>();
 
     setQueuedWrites(queryClient, {
-      any: () =>
-        new Promise((resolve) => asks.push((any) => act(async () => resolve(any)))),
+      any: () => new Promise((resolve) => asks.push((any) => act(async () => resolve(any)))),
       subscribe: (listener) => {
         listeners.add(listener);
 
