@@ -30,3 +30,8 @@ One reviewer read `8977f570e..e2106ca00`. Five findings:
 - **The step gap test counts elements:** left. An empty gap has no text or role to assert, and the count is what fails when the wrapper comes back.
 
 The same reviewer confirmed that one tap on a recipe photo or video waits 250 ms only where the reader can favourite.
+
+## Device pass
+
+- **A tap on a stuck tab jumped back to the photo (iPhone):** two causes. On the Duo the switch sticks in the top strip, where iOS takes any tap as "scroll to the top"; the recipe page no longer answers that tap there, and still does on other iPhones: `a4579aa7e`. And since `7625b3a22` a switch from further down a tall tab to a short one lost the height kept for it, on every iPhone: `6dab9331c`.
+- **Blurred photo top on reopening (iPhone, not the Duo):** left, it was so before this branch. It is iOS's soft scroll edge effect (`scrollEdgeEffects` in `recipe-screen.tsx`, unchanged since `690c1dd7d`), which blurs the photo at rest whenever the recipe is already loaded; only a first opening, through the skeleton, escapes it. Also left: a recipe opened from Search, once loaded, starts 116 pt too low.
