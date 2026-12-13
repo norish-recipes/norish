@@ -60,6 +60,14 @@ describe("editedIngredientOf", () => {
     });
   });
 
+  it("reads an amount glued to the name", () => {
+    expect(edit("6eggs, beaten", { amount: 2, unit: null, ingredientName: "eggs" })).toEqual({
+      amount: 6,
+      unit: null,
+      name: "eggs, beaten",
+    });
+  });
+
   it("stores the unit id for a word in any language", () => {
     expect(edit("2 EL Öl")).toEqual({ amount: 2, unit: "tablespoon", name: "Öl" });
   });

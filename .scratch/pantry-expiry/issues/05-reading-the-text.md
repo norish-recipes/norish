@@ -18,8 +18,10 @@
 - `readPantryText` (`@norish/shared/lib/pantry-text`). `usePantryField` gives `typed` (the name left), `amount`, `unit`, `expiryDate` and `setStock`; both Pantry screens narrow the list on `typed`.
 - A word ending in three numbers joined by one separator, alone or after a letter ("31-02-2026", "bread18-12-2026"),
   or a yearless pair at the end, stays in the name. Mixed separators and other glued dates are the parser's.
-- Typed "7up", "7-up", "100% juice" are names; a number glued to a unit or size the map knows is its
-  amount ("2kg", "2-large eggs"), as is an edited line's own unit ("2zak"). Recipe lines: unchanged.
+- Typed "7up", "7-up cola", "100% juice" are names: a text of one glued word, a number hyphened to
+  words, or "%". A number glued to a unit or size the map knows ("2kg rice", "2-large eggs"), to an
+  edited line's own unit ("2zak") or to a word with more after it ("6eggs, beaten", and so "3in1
+  coffee" as 3 of "in1 coffee") is an amount. Recipe lines: unchanged.
 - A name over 100 characters, typed or kept, disables add and clears nothing.
 - "Food still at home" means not expired and not run out: a plain name of either can be added again. Amounts round to 3 decimals; one the column can't hold disables add.
 - "From your recipes" rows add the food plain (`keepPlain`): no amount, unit or date.
