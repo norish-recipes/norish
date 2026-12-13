@@ -728,6 +728,13 @@ describe("pantry ingredients", () => {
       expect(
         await removePantryFood(SALT, householdId, { ...seen([SALT, 1]), tentative: true })
       ).toMatchObject(stale);
+      expect(await removePantryFood(SALT, householdId, { tentative: true })).toMatchObject(stale);
+      // One that is there goes, with nothing said of what was seen.
+      await add(SALT, { userId, name: "milk", ...FRIDAY });
+      expect(await removePantryFood(SALT, householdId, { tentative: true })).toMatchObject({
+        applied: true,
+        value: [SALT],
+      });
     });
 
     it("refuses an add or an edit that folds into more than an entry holds", async () => {

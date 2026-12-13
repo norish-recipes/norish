@@ -94,10 +94,10 @@ export function fakePantryServer(
         return tentative || seen?.some((held) => find(held.id)) ? refusedStale : stored(null);
       }
       const current = ofFood(entry.ingredientId);
-      const asSeen = (held: PantryIngredientDto) =>
-        seen?.some(({ id: seenId, version }) => seenId === held.id && version === held.version);
+      const versions = new Map(seen?.map((held) => [held.id, held.version]));
+      const asSeen = (held: PantryIngredientDto) => versions.get(held.id) === held.version;
 
-      if (seen && (seen.length !== current.length || !current.every(asSeen))) return refusedStale;
+      if (seen && (versions.size !== current.length || !current.every(asSeen))) return refusedStale;
       drop(current.map((row) => row.id));
 
       return stored(null);

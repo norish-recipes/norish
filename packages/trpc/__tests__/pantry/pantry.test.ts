@@ -372,12 +372,24 @@ describe("the Pantry", () => {
 
     // As the 0.28 app sends it, with nothing seen.
     await caller.remove({ id: OLIVE });
-    expect(pantryRepository.removePantryFood).toHaveBeenCalledWith(
-      OLIVE,
-      ctx.householdId,
-      undefined
-    );
+    expect(pantryRepository.removePantryFood).toHaveBeenCalledWith(OLIVE, ctx.householdId, {});
     expect(pantry.publish).not.toHaveBeenCalled();
+  });
+
+  it("passes on that an add was unanswered when no entry was named as seen", async () => {
+    await caller.remove({ id: OLIVE, tentative: true });
+    expect(pantryRepository.removePantryFood).toHaveBeenCalledWith(OLIVE, ctx.householdId, {
+      tentative: true,
+    });
+  });
+
+  it("refuses a removal that names an entry it saw twice", async () => {
+    const entry = { id: OLIVE, version: 1 };
+
+    await expect(caller.remove({ id: OLIVE, seen: [entry, entry] })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    expect(pantryRepository.removePantryFood).not.toHaveBeenCalled();
   });
 
   it("answers stale for a food that changed since it was seen", async () => {

@@ -131,11 +131,7 @@ const markUsedUp = authedProcedure
 const remove = authedProcedure
   .input(PantryIngredientRemoveSchema)
   .mutation(async ({ ctx, input: { id, seen, tentative } }) => {
-    const outcome = await removePantryFood(
-      id,
-      ctx.householdId,
-      seen && { entries: seen, tentative }
-    );
+    const outcome = await removePantryFood(id, ctx.householdId, { entries: seen, tentative });
 
     if (!outcome.applied) {
       log.info({ userId: ctx.user.id, pantryIngredientId: id }, "Ignoring stale Pantry removal");

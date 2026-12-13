@@ -438,9 +438,10 @@ export async function useUpPantryIngredient(
   });
 }
 
-/** A food's entries as a member saw them; `tentative` where an add of it was still unanswered. */
+/** A food's entries as a member saw them, left out where the client did not say; `tentative` where
+ * an add of it was still unanswered. */
 export interface PantryFoodSeen {
-  entries: ReadonlyArray<{ id: string; version: number }>;
+  entries?: ReadonlyArray<{ id: string; version: number }>;
   tentative?: boolean;
 }
 
@@ -455,7 +456,7 @@ export async function removePantryFood(
   seen?: PantryFoodSeen
 ): Promise<MutationOutcome<string[]>> {
   return await withLockedPantryEntry(householdId, entryId, async (tx, locked) => {
-    const seenVersions = new Map(seen?.entries.map((entry) => [entry.id, entry.version]));
+    const seenVersions = new Map(seen?.entries?.map((entry) => [entry.id, entry.version]));
     const versionsWhere = (where: SQL | undefined) =>
       tx
         .select({ id: pantryIngredients.id, version: pantryIngredients.version })
@@ -475,7 +476,7 @@ export async function removePantryFood(
 
     const food = entriesOf(householdId, locked.ingredientId);
 
-    if (seen) {
+    if (seen?.entries) {
       const current = await versionsWhere(food);
 
       if (

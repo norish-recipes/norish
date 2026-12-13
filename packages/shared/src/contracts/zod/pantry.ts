@@ -87,8 +87,14 @@ export const PantrySuggestionSchema = z.object({
 /** Taking a food out of the Pantry, named by any one of its entries. */
 export const PantryIngredientRemoveSchema = z.object({
   id: z.uuid(),
-  /** Every entry the member saw: any other now refuses the write as stale. The 0.28 app sends none. */
-  seen: z.array(PantryIngredientUseUpSchema).optional(),
+  /** Every entry the member saw, once: any other now is refused as stale. The 0.28 app sends none. */
+  seen: z
+    .array(PantryIngredientUseUpSchema)
+    .refine(
+      (seen) => new Set(seen.map(({ id }) => id)).size === seen.length,
+      "Names an entry twice"
+    )
+    .optional(),
   /** An add of it was unanswered: an entry not there then was folded into another, not removed. */
   tentative: z.boolean().optional(),
 });
