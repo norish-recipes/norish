@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
 
@@ -126,6 +126,14 @@ describe("Info's groups", () => {
   const sourceRow = () => screen.getByRole("link", { name: "recipes.detail.source example.test" });
   const siteIcon = "/site-icons/soup.webp";
 
+  // jsdom never decodes, so each test says how wide the icon it loads is.
+  const iconWidth = (width: number) =>
+    vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(width);
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("replaces the globe only once the site's icon has loaded", async () => {
     renderInfo({ ...full, siteIcon });
     const row = within(sourceRow());
@@ -134,23 +142,28 @@ describe("Info's groups", () => {
     expect(image).toHaveProperty("src", new URL(siteIcon, location.href).href);
     expect(image).not.toBeVisible();
     expect(row.getByTestId("source-globe")).toBeVisible();
+    iconWidth(64);
     fireEvent.load(image);
     await waitFor(() => expect(image).toBeVisible());
     expect(row.queryByTestId("source-globe")).toBeNull();
     expect(sourceRow()).toHaveAttribute("href", full.url);
   });
 
-  it("shows an icon that finished loading before React attached the load handler", async () => {
-    const complete = vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+  it.each([
+    ["shows an icon that finished loading", 64],
+    ["keeps the globe for an icon that failed", 0],
+  ])("%s before React attached the load handler", async (_, width) => {
+    vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+    iconWidth(width);
+    renderInfo({ ...full, siteIcon });
+    const row = within(sourceRow());
 
-    try {
-      renderInfo({ ...full, siteIcon });
-      const row = within(sourceRow());
-
+    if (width) {
       await waitFor(() => expect(row.getByAltText("")).toBeVisible());
       expect(row.queryByTestId("source-globe")).toBeNull();
-    } finally {
-      complete.mockRestore();
+    } else {
+      await waitFor(() => expect(sourceRow().querySelector("img")).toBeNull());
+      expect(row.getByTestId("source-globe")).toBeVisible();
     }
   });
 

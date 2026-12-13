@@ -39,7 +39,8 @@ export function CreditDisc({ children, image }: { children: ReactNode; image?: s
           src={addBasePath(path)}
           width={32}
           onError={onError}
-          onLoad={onLoad}
+          // Next also reports a request that failed before hydration as loaded.
+          onLoad={(event) => (event.currentTarget.naturalWidth > 0 ? onLoad() : onError())}
         />
       )}
       {!loaded && children}
