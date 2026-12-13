@@ -28,7 +28,12 @@ import { moveMergedAIChanges } from "./ingredient-ai-changes";
 import { rowsNaming, spellingsSeenBy } from "./ingredient-catalogue";
 import { ancestryCte } from "./ingredient-kinds";
 import { writeRecipeLineFoodsTx } from "./ingredients";
-import { lockPantryFood } from "./pantry";
+import {
+  copyPantryRowsIntoFoodTx,
+  lockPantryFoods,
+  movePantryRowsByConditionTx,
+  readPantryMoveRowsTx,
+} from "./pantry";
 import { rekeyNutritionSharesTx } from "./recipe-enrichment";
 
 const qb = new QueryBuilder();
@@ -64,15 +69,13 @@ export async function fitsInCatalogueOf(
 
 /**
  * Rows holding a fact about an Ingredient, unique on it plus one column: a Product and Aisle Link
- * per Store; a store preference, correction and Pantry row per household.
+ * per Store; a store preference and nutrition correction per household.
  */
-const PANTRY_KEYED = { table: pantryIngredients, key: pantryIngredients.householdId } as const;
 const KEYED_BY_INGREDIENT = [
   { table: storeProductLinks, key: storeProductLinks.storeId },
   { table: aisleLinks, key: aisleLinks.storeId },
   { table: ingredientStorePreferences, key: ingredientStorePreferences.householdId },
   { table: ingredientNutritionCorrections, key: ingredientNutritionCorrections.householdId },
-  PANTRY_KEYED,
 ] as const;
 
 /**
@@ -229,8 +232,12 @@ export async function mergeLockedFoods(
     .where(eq(ingredients.parentId, sourceId));
   await moveMergedAIChanges(tx, sourceId, targetId);
 
-  // Under the add's `pantry:<ingredient>` lock, so a Pantry add of the target waits for the move.
-  await lockPantryFood(tx, targetId);
+  // Under the add's `pantry:<ingredient>` locks, so Pantry writes on either food wait for the move.
+  await lockPantryFoods(tx, [sourceId, targetId]);
+  await movePantryRowsByConditionTx(tx, eq(pantryIngredients.ingredientId, sourceId), (row) => ({
+    householdId: row.householdId,
+    ingredientId: targetId,
+  }));
   for (const keyed of KEYED_BY_INGREDIENT) {
     await repointKeyed(tx, keyed, eq(keyed.table.ingredientId, sourceId), targetId);
   }
@@ -344,12 +351,24 @@ export async function moveCatalogueAlias(
   aliasId: string,
   targetId: string
 ): Promise<void> {
+  const [alias] = await tx
+    .select({ ingredientId: ingredientAliases.ingredientId })
+    .from(ingredientAliases)
+    .where(eq(ingredientAliases.id, aliasId));
+
+  await lockPantryFoods(tx, alias ? [alias.ingredientId, targetId] : [targetId]);
   await tx
     .update(ingredientAliases)
     .set({ ingredientId: targetId, updatedAt: new Date() })
     .where(eq(ingredientAliases.id, aliasId));
-  await lockPantryFood(tx, targetId);
-  await repointKeyed(tx, PANTRY_KEYED, eq(pantryIngredients.ingredientAliasId, aliasId), targetId);
+  await movePantryRowsByConditionTx(
+    tx,
+    and(
+      eq(pantryIngredients.ingredientAliasId, aliasId),
+      ne(pantryIngredients.ingredientId, targetId)
+    ),
+    (row) => ({ householdId: row.householdId, ingredientId: targetId })
+  );
   for (const table of [groceries, recurringGroceries]) {
     await tx
       .update(table)
@@ -443,27 +462,17 @@ export async function splitCatalogueIngredient(
     );
   }
 
-  const keepers = await tx
-    .select({ householdId: pantryIngredients.householdId, userId: pantryIngredients.userId })
-    .from(pantryIngredients)
-    .where(eq(pantryIngredients.ingredientId, sourceId));
+  await lockPantryFoods(tx, [sourceId, ...parts.map((part) => part.ingredientId)]);
+  const keepers = await readPantryMoveRowsTx(tx, eq(pantryIngredients.ingredientId, sourceId));
 
   for (const householdId of new Set(keepers.map((keeper) => keeper.householdId))) {
     await assertOwnReferences(householdId, partFoods(parts), tx);
   }
   for (const part of keepers.length > 0 ? parts : []) {
-    await lockPantryFood(tx, part.ingredientId);
-    await tx
-      .insert(pantryIngredients)
-      .values(
-        keepers.map(({ householdId, userId }) => ({
-          householdId,
-          userId,
-          ingredientId: part.ingredientId,
-          ingredientAliasId: part.aliasId,
-        }))
-      )
-      .onConflictDoNothing();
+    await copyPantryRowsIntoFoodTx(tx, keepers, {
+      ingredientId: part.ingredientId,
+      ingredientAliasId: part.aliasId,
+    });
   }
   await tx.delete(ingredients).where(eq(ingredients.id, sourceId));
 }

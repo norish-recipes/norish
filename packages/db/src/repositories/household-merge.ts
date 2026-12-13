@@ -17,6 +17,7 @@ import {
 
 import { mergeHouseholdCatalogueTx } from "./household-catalogue";
 import { mergeHouseholdEntriesTx } from "./list-entries";
+import { lockPantryFoods, movePantryRowsByConditionTx } from "./pantry";
 
 const qb = new QueryBuilder();
 
@@ -25,18 +26,28 @@ const MOVED_WHOLE = [groceries, archivedGroceries, recurringGroceries, plannedIt
 
 /** One per household and food: where both hold one, the joined household's stays, as its members
  * set it and see it; the joiner's goes. */
-const ONE_PER_FOOD = [
-  pantryIngredients,
-  ingredientNutritionCorrections,
-  ingredientStorePreferences,
-] as const;
+const ONE_PER_FOOD = [ingredientNutritionCorrections, ingredientStorePreferences] as const;
 
-/** Moves the household-owned rows of `from` into `into`; set-based, so any number moves at once. */
+/** Moves the household-owned rows of `from` into `into`; Pantry entries fold by date and unit. */
 export async function mergeHouseholdRowsTx(
   tx: DbTransaction,
   from: string,
   into: string
 ): Promise<void> {
+  const fromPantryFoods = await tx
+    .selectDistinct({ ingredientId: pantryIngredients.ingredientId })
+    .from(pantryIngredients)
+    .where(eq(pantryIngredients.householdId, from));
+
+  await lockPantryFoods(
+    tx,
+    fromPantryFoods.map((row) => row.ingredientId)
+  );
+  await movePantryRowsByConditionTx(tx, eq(pantryIngredients.householdId, from), (row) => ({
+    householdId: into,
+    ingredientId: row.ingredientId,
+  }));
+
   for (const table of ONE_PER_FOOD) {
     // The inner `table` is the joined household's rows.
     await tx
