@@ -3,9 +3,10 @@
  * Every move of a food or household folds Pantry entries instead of dropping rows (ADR-0036):
  * merging foods, moving a spelling, splitting a food, merging households, and the pre-0.25 upgrade.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { holdLock } from "@norish/db/drizzle";
 import { isStaleIngredientReference } from "@norish/db/repositories/constraint-violation";
 import { getHouseholdIdForUser, joinHousehold } from "@norish/db/repositories/households";
 import {
@@ -14,13 +15,9 @@ import {
   moveCatalogueAlias,
   splitCatalogueIngredient,
 } from "@norish/db/repositories/ingredient-relocation";
-import {
-  addPantryIngredients,
-  editPantryIngredient,
-  listPantryIngredientsByHousehold,
-} from "@norish/db/repositories/pantry";
+import { addPantryIngredients, editPantryIngredient } from "@norish/db/repositories/pantry";
 import { setPantryIngredientFood } from "@norish/db/repositories/upgrades";
-import { ingredients, pantryIngredients } from "@norish/db/schema";
+import { households, ingredients, pantryIngredients } from "@norish/db/schema";
 
 import {
   addTestSpelling,
@@ -30,7 +27,10 @@ import {
   mintTestFood,
   testHouseholdOf,
 } from "../../../helpers/db-test-helpers";
+import { raceBehind } from "../../../helpers/lock-race";
 import { RepositoryTestBase } from "../../../helpers/repository-test-base";
+
+type Food = Awaited<ReturnType<typeof mintTestFood>>;
 
 interface EntrySnapshot {
   amount: number | null;
@@ -879,257 +879,202 @@ describe("pantry folding across moves", () => {
   });
 
   describe("concurrency races", () => {
-    const TODAY = "2026-12-13";
+    type Hold = Parameters<typeof raceBehind>[0];
 
-    async function warmPool(connections = 3): Promise<void> {
-      await Promise.all(
-        Array.from({ length: connections }, () => listPantryIngredientsByHousehold(householdId))
+    const ORDERS = ["move first", "write first"] as const;
+
+    /** Stops a merge after its tree lock; a Pantry write passes it. */
+    const holdFoods =
+      (...ids: string[]): Hold =>
+      (tx) =>
+        tx
+          .select({ id: ingredients.id })
+          .from(ingredients)
+          .where(inArray(ingredients.id, ids))
+          .for("key share");
+
+    /** Stops a Pantry write of any of these foods after its tree lock; a move passes it. */
+    const holdPantryFoods =
+      (...ids: string[]): Hold =>
+      async (tx) => {
+        for (const id of ids) await holdLock(tx, `pantry:${id}`);
+      };
+
+    const merge = (source: Food, target: Food) => () =>
+      getTestDb().transaction((tx) =>
+        mergeCatalogueIngredients(tx, source.ingredientId, target.ingredientId)
       );
+
+    const add =
+      (
+        entries: Array<{
+          food: { ingredientId: string; aliasId: string | null };
+          amount: number;
+          unit: string;
+          expiryDate: string;
+        }>,
+        owner = { userId, householdId }
+      ) =>
+      () =>
+        addPantryIngredients(
+          entries.map(({ food, ...entry }) => ({
+            id: crypto.randomUUID(),
+            ingredientAliasId: food.aliasId,
+            ingredientId: food.ingredientId,
+            ...entry,
+          })),
+          { ...owner, today: "2026-12-13" }
+        );
+
+    function expectStale(run: PromiseSettledResult<unknown> | undefined) {
+      expect(run?.status).toBe("rejected");
+      expect(isStaleIngredientReference((run as PromiseRejectedResult).reason)).toBe(true);
     }
 
-    it("never deadlocks when a food merge races an add of the source food", async () => {
-      await warmPool(3);
+    it.each(ORDERS)("a food merge races an add of the source food: %s", async (order) => {
+      const target = await mintTestFood(householdId, "bread");
+      const source = await mintTestFood(householdId, "brood");
+      const loaf = { unit: "loaf", expiryDate: "2026-12-18" };
 
-      for (let i = 0; i < 20; i++) {
-        const target = await mintTestFood(householdId, `merge-src-target-${i}`);
-        const source = await mintTestFood(householdId, `merge-src-source-${i}`);
+      await seedEntry({ ...loaf, ingredientId: target.ingredientId, amount: 1 });
+      const move = merge(source, target);
+      const write = add([{ ...loaf, food: source, amount: 2 }]);
 
-        await seedEntry({
-          ingredientId: target.ingredientId,
-          ingredientAliasId: target.aliasId,
-          amount: 1,
-          unit: "loaf",
-          expiryDate: "2026-12-18",
-        });
+      if (order === "move first") {
+        const [moved, written] = await raceBehind(
+          holdFoods(source.ingredientId, target.ingredientId),
+          [move, write]
+        );
 
-        const [mergeResult, addResult] = await Promise.allSettled([
-          getTestDb().transaction((tx) =>
-            mergeCatalogueIngredients(tx, source.ingredientId, target.ingredientId)
-          ),
-          addPantryIngredients(
-            [
-              {
-                id: crypto.randomUUID(),
-                ingredientAliasId: source.aliasId,
-                ingredientId: source.ingredientId,
-                amount: 2,
-                unit: "loaf",
-                expiryDate: "2026-12-18",
-              },
-            ],
-            { userId, householdId, today: TODAY }
-          ),
-        ]);
+        expect(moved).toEqual({ status: "fulfilled", value: true });
+        expectStale(written);
+      } else {
+        const settled = await raceBehind(holdPantryFoods(source.ingredientId), [write, move]);
 
-        expect(mergeResult.status).toBe("fulfilled");
-        if (addResult.status === "rejected") {
-          expect(isStaleIngredientReference(addResult.reason)).toBe(true);
-          expect(await entriesFor(householdId, target.ingredientId)).toEqual([
-            { amount: 1, unit: "loaf", expiryDate: "2026-12-18", runOut: false },
-          ]);
-        } else {
-          expect(await entriesFor(householdId, target.ingredientId)).toEqual([
-            { amount: 3, unit: "loaf", expiryDate: "2026-12-18", runOut: false },
-          ]);
-        }
+        expect(settled.map((run) => run.status)).toEqual(["fulfilled", "fulfilled"]);
       }
+      expect(await entriesFor(householdId, target.ingredientId)).toEqual([
+        { ...loaf, amount: order === "move first" ? 1 : 3, runOut: false },
+      ]);
     });
 
-    it("never deadlocks when a food merge races an add of the target food", async () => {
-      await warmPool(3);
+    it.each(ORDERS)("a food merge races an add of the target food: %s", async (order) => {
+      const target = await mintTestFood(householdId, "bread");
+      const source = await mintTestFood(householdId, "brood");
+      const loaf = { unit: "loaf", expiryDate: "2026-12-18" };
 
-      for (let i = 0; i < 20; i++) {
-        const target = await mintTestFood(householdId, `merge-tgt-target-${i}`);
-        const source = await mintTestFood(householdId, `merge-tgt-source-${i}`);
+      await seedEntry({ ...loaf, ingredientId: source.ingredientId, amount: 1 });
+      const move = merge(source, target);
+      const write = add([{ ...loaf, food: target, amount: 2 }]);
+      const settled =
+        order === "move first"
+          ? await raceBehind(holdFoods(source.ingredientId, target.ingredientId), [move, write])
+          : await raceBehind(holdPantryFoods(target.ingredientId), [write, move]);
 
-        await seedEntry({
-          ingredientId: source.ingredientId,
-          ingredientAliasId: source.aliasId,
-          amount: 1,
-          unit: "loaf",
-          expiryDate: "2026-12-18",
-        });
-
-        await Promise.all([
-          getTestDb().transaction((tx) =>
-            mergeCatalogueIngredients(tx, source.ingredientId, target.ingredientId)
-          ),
-          addPantryIngredients(
-            [
-              {
-                id: crypto.randomUUID(),
-                ingredientAliasId: target.aliasId,
-                ingredientId: target.ingredientId,
-                amount: 2,
-                unit: "loaf",
-                expiryDate: "2026-12-18",
-              },
-            ],
-            { userId, householdId, today: TODAY }
-          ),
-        ]);
-
-        expect(await entriesFor(householdId, target.ingredientId)).toEqual([
-          { amount: 3, unit: "loaf", expiryDate: "2026-12-18", runOut: false },
-        ]);
-      }
+      expect(settled.map((run) => run.status)).toEqual(["fulfilled", "fulfilled"]);
+      expect(await entriesFor(householdId, target.ingredientId)).toEqual([
+        { ...loaf, amount: 3, runOut: false },
+      ]);
     });
 
-    it("never deadlocks when a household join races a two-food add", async () => {
-      await warmPool(4);
-      const seededA = (await createTestIngredient({ name: "race-seed-a" }))!;
-      const seededB = (await createTestIngredient({ name: "race-seed-b" }))!;
-      const [lowSeed, highSeed] = seededA.id < seededB.id ? [seededA, seededB] : [seededB, seededA];
+    it.each(ORDERS)("a household join races two-food adds: %s", async (order) => {
+      const joiner = await createTestUser();
       const bystander = await createTestUser();
-      const bystanderHouseholdId = (await getHouseholdIdForUser(bystander.id))!;
+      const from = testHouseholdOf(joiner.id);
+      const bystanderHouseholdId = testHouseholdOf(bystander.id);
+      const grams = { unit: "g", expiryDate: "2026-12-18" };
+      const bread = await mintTestFood(householdId, "bread");
+      const milk = await mintTestFood(householdId, "milk");
+      const seeded = (
+        await Promise.all(["seeded a", "seeded b"].map((name) => createTestIngredient({ name })))
+      ).map((food) => ({ ingredientId: food!.id, aliasId: null }));
+      const joinerFoods = [await mintTestFood(from, "bread"), await mintTestFood(from, "milk")];
 
-      for (let i = 0; i < 15; i++) {
-        const joiner = await createTestUser();
-        const joinerHouseholdId = (await getHouseholdIdForUser(joiner.id))!;
-        const hostFood1 = await mintTestFood(householdId, `join-race-1-${i}`);
-        const joinerFood1 = await mintTestFood(joinerHouseholdId, `join-race-1-${i}`);
-        const hostFood2 = await mintTestFood(householdId, `join-race-2-${i}`);
-        const joinerFood2 = await mintTestFood(joinerHouseholdId, `join-race-2-${i}`);
+      // The joiner keeps both foods that merge by name and both shared seeded ones.
+      await Promise.all(
+        [...joinerFoods, ...seeded].map(({ ingredientId }) =>
+          seedEntry({ ...grams, householdId: from, userId: joiner.id, ingredientId, amount: 1 })
+        )
+      );
 
-        // Joiner has pantry entries on both merging foods and both shared seeded foods.
-        await seedEntry({
-          householdId: joinerHouseholdId,
-          userId: joiner.id,
-          ingredientId: joinerFood1.ingredientId,
-          ingredientAliasId: joinerFood1.aliasId,
-          amount: 1,
-          unit: "g",
-          expiryDate: "2026-12-18",
-        });
-        await seedEntry({
-          householdId: joinerHouseholdId,
-          userId: joiner.id,
-          ingredientId: joinerFood2.ingredientId,
-          ingredientAliasId: joinerFood2.aliasId,
-          amount: 1,
-          unit: "g",
-          expiryDate: "2026-12-18",
-        });
-        await seedEntry({
-          householdId: joinerHouseholdId,
-          userId: joiner.id,
-          ingredientId: lowSeed.id,
-          amount: 1,
-          unit: "g",
-          expiryDate: "2026-12-18",
-        });
-        await seedEntry({
-          householdId: joinerHouseholdId,
-          userId: joiner.id,
-          ingredientId: highSeed.id,
-          amount: 1,
-          unit: "g",
-          expiryDate: "2026-12-18",
-        });
+      const join = () => joinHousehold(joiner.id, { householdId });
+      const writes = [
+        add([milk, bread].map((food) => ({ ...grams, food, amount: 2 }))),
+        add(
+          seeded.map((food) => ({ ...grams, food, amount: 5 })),
+          { userId: bystander.id, householdId: bystanderHouseholdId }
+        ),
+      ];
+      const settled =
+        order === "move first"
+          ? await raceBehind(
+              (tx) =>
+                tx
+                  .select({ id: households.id })
+                  .from(households)
+                  .where(eq(households.id, householdId))
+                  .for("key share"),
+              [join, ...writes]
+            )
+          : await raceBehind(holdPantryFoods(bread.ingredientId, seeded[0]!.ingredientId), [
+              ...writes,
+              join,
+            ]);
 
-        await Promise.all([
-          joinHousehold(joiner.id, { householdId }),
-          addPantryIngredients(
-            [
-              {
-                id: crypto.randomUUID(),
-                ingredientAliasId: hostFood2.aliasId,
-                ingredientId: hostFood2.ingredientId,
-                amount: 2,
-                unit: "g",
-                expiryDate: "2026-12-18",
-              },
-              {
-                id: crypto.randomUUID(),
-                ingredientAliasId: hostFood1.aliasId,
-                ingredientId: hostFood1.ingredientId,
-                amount: 2,
-                unit: "g",
-                expiryDate: "2026-12-18",
-              },
-            ],
-            { userId, householdId, today: TODAY }
-          ),
-          addPantryIngredients(
-            [
-              {
-                id: crypto.randomUUID(),
-                ingredientAliasId: null,
-                ingredientId: highSeed.id,
-                amount: 1,
-                unit: "g",
-                expiryDate: "2026-12-20",
-              },
-              {
-                id: crypto.randomUUID(),
-                ingredientAliasId: null,
-                ingredientId: lowSeed.id,
-                amount: 1,
-                unit: "g",
-                expiryDate: "2026-12-20",
-              },
-            ],
-            { userId: bystander.id, householdId: bystanderHouseholdId, today: TODAY }
-          ),
+      expect(settled.map((run) => run.status)).toEqual(["fulfilled", "fulfilled", "fulfilled"]);
+      expect(await getHouseholdIdForUser(joiner.id)).toBe(householdId);
+      for (const { ingredientId } of [bread, milk]) {
+        expect(await entriesFor(householdId, ingredientId)).toEqual([
+          { ...grams, amount: 3, runOut: false },
         ]);
-
-        expect(await entriesFor(householdId, hostFood1.ingredientId)).toEqual([
-          { amount: 3, unit: "g", expiryDate: "2026-12-18", runOut: false },
+      }
+      for (const { ingredientId } of seeded) {
+        expect(await entriesFor(householdId, ingredientId)).toEqual([
+          { ...grams, amount: 1, runOut: false },
         ]);
-        expect(await entriesFor(householdId, hostFood2.ingredientId)).toEqual([
-          { amount: 3, unit: "g", expiryDate: "2026-12-18", runOut: false },
+        expect(await entriesFor(bystanderHouseholdId, ingredientId)).toEqual([
+          { ...grams, amount: 5, runOut: false },
         ]);
       }
     });
 
-    it("never deadlocks when an entry edit races a food merge and two-food add", async () => {
-      await warmPool(4);
+    it.each(ORDERS)("a food merge races an entry edit and a two-food add: %s", async (order) => {
+      const target = await mintTestFood(householdId, "bread");
+      const source = await mintTestFood(householdId, "brood");
+      const entryId = await seedEntry({
+        ingredientId: source.ingredientId,
+        ingredientAliasId: source.aliasId,
+        amount: 1,
+        unit: "loaf",
+        expiryDate: "2026-12-18",
+      });
+      const move = merge(source, target);
+      const edit = () => editPantryIngredient(entryId, householdId, { amount: 4 });
+      const write = add([
+        { food: target, amount: 2, unit: "loaf", expiryDate: "2026-12-22" },
+        { food: source, amount: 1, unit: "loaf", expiryDate: "2026-12-24" },
+      ]);
+      const edited = { amount: 4, unit: "loaf", expiryDate: "2026-12-18", runOut: false };
 
-      for (let i = 0; i < 15; i++) {
-        const f1 = await mintTestFood(householdId, `edit-race-a-${i}`);
-        const f2 = await mintTestFood(householdId, `edit-race-b-${i}`);
-        const [target, source] = f1.ingredientId < f2.ingredientId ? [f1, f2] : [f2, f1];
-        const entryId = await seedEntry({
-          ingredientId: source.ingredientId,
-          ingredientAliasId: source.aliasId,
-          amount: 1,
-          unit: "loaf",
-          expiryDate: "2026-12-18",
-        });
+      if (order === "move first") {
+        const [moved, changed, written] = await raceBehind(
+          holdFoods(source.ingredientId, target.ingredientId),
+          [move, edit, write]
+        );
 
-        const [mergeResult, editResult, addResult] = await Promise.allSettled([
-          getTestDb().transaction((tx) =>
-            mergeCatalogueIngredients(tx, source.ingredientId, target.ingredientId)
-          ),
-          editPantryIngredient(entryId, householdId, { amount: 4 }),
-          addPantryIngredients(
-            [
-              {
-                id: crypto.randomUUID(),
-                ingredientAliasId: target.aliasId,
-                ingredientId: target.ingredientId,
-                amount: 2,
-                unit: "loaf",
-                expiryDate: "2026-12-22",
-              },
-              {
-                id: crypto.randomUUID(),
-                ingredientAliasId: source.aliasId,
-                ingredientId: source.ingredientId,
-                amount: 1,
-                unit: "loaf",
-                expiryDate: "2026-12-24",
-              },
-            ],
-            { userId, householdId, today: TODAY }
-          ),
+        expect(moved).toEqual({ status: "fulfilled", value: true });
+        expect(changed).toMatchObject({ status: "fulfilled", value: { applied: true } });
+        expectStale(written);
+        expect(await entriesFor(householdId, target.ingredientId)).toEqual([edited]);
+      } else {
+        const settled = await raceBehind(holdPantryFoods(source.ingredientId), [edit, write, move]);
+
+        expect(settled.map((run) => run.status)).toEqual(["fulfilled", "fulfilled", "fulfilled"]);
+        expect(await entriesFor(householdId, target.ingredientId)).toEqual([
+          edited,
+          { amount: 2, unit: "loaf", expiryDate: "2026-12-22", runOut: false },
+          { amount: 1, unit: "loaf", expiryDate: "2026-12-24", runOut: false },
         ]);
-
-        expect(mergeResult.status).toBe("fulfilled");
-        expect(editResult.status).toBe("fulfilled");
-        if (addResult.status === "rejected") {
-          expect(isStaleIngredientReference(addResult.reason)).toBe(true);
-        }
       }
     });
   });
