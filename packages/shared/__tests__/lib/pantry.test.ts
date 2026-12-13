@@ -320,6 +320,9 @@ describe("foldPantryAdd", () => {
         TODAY
       )
     ).toEqual({ action: "noop", entryId: "today" });
+    expect(
+      foldPantryAdd([dated], { id: "new", amount: null, unit: "loaf", expiryDate: null }, TODAY)
+    ).toEqual({ action: "noop", entryId: "dated" });
   });
 
   it("inserts a plain entry when the only existing entry has expired", () => {

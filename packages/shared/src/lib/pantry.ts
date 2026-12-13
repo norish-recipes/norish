@@ -302,7 +302,7 @@ export function foldPantryAdd(
     };
   }
 
-  const isPlain = fields.amount === null && fields.unit === null && fields.expiryDate === null;
+  const isPlain = fields.amount === null && fields.expiryDate === null;
 
   // A plain add of a food with an unexpired active entry changes nothing.
   if (isPlain) {
