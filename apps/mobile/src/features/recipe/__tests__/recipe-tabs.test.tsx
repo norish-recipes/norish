@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
-import React, { useImperativeHandle, useState } from "react";
+import React, { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -17,24 +17,21 @@ type Props = {
   testID?: string;
   className?: string;
   accessibilityElementsHidden?: boolean;
-  ref?: React.Ref<unknown>;
+  ref?: React.Ref<HTMLDivElement>;
 };
 
 vi.mock("react-native", () => ({
   I18nManager: { isRTL: false },
-  View: ({ children, testID, className, accessibilityElementsHidden, ref }: Props) => {
-    useImperativeHandle(ref, () => testID ?? "switch", [testID]);
-
-    return (
-      <div
-        aria-hidden={accessibilityElementsHidden}
-        data-testid={testID}
-        hidden={className === "hidden"}
-      >
-        {children}
-      </div>
-    );
-  },
+  View: ({ children, testID, className, accessibilityElementsHidden, ref }: Props) => (
+    <div
+      ref={ref}
+      aria-hidden={accessibilityElementsHidden}
+      data-testid={testID}
+      hidden={className === "hidden"}
+    >
+      {children}
+    </div>
+  ),
 }));
 vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
 vi.mock("react-native-gesture-handler", () => import("../../../../__tests__/mocks/tab-pan"));

@@ -77,7 +77,7 @@ export function useTabSwipe({
   scrollRef: AnimatedRef<Animated.ScrollView>;
   /** How far the page is scrolled past where the switch sticks, below 0 short of it. */
   past: SharedValue<number>;
-} & Omit<Parameters<typeof useKeptTabHeight>[0], "placed">) {
+} & Omit<Parameters<typeof useKeptTabHeight>[0], "placed" | "neighbour">) {
   const reduceMotion = useReducedMotion();
   const rtl = I18nManager.isRTL;
   const step = rtl ? -travel : travel;
@@ -98,8 +98,9 @@ export function useTabSwipe({
   /** The tab drawn beside the selected one while it slides, and what the UI thread last asked for. */
   const [neighbour, setNeighbour] = useState<RecipeTabKey | null>(null);
   const asked = useSharedValue<RecipeTabKey | null>(null);
-  const { keptHeight, setKeptHeight, keepFor, setHeight } = useKeptTabHeight({
+  const { setKeptHeight, keepForSwitch, ...keeping } = useKeptTabHeight({
     selected,
+    neighbour,
     placed,
     ...page,
   });
@@ -160,7 +161,7 @@ export function useTabSwipe({
     if (neighbour === null) stack();
   }, [neighbour, selected]);
 
-  /** `left` is the tab that slides away, none when nothing slides; `kept` is what `keepFor` gave. */
+  /** `left` is the tab that slides away, none when nothing slides; `kept` is what `keepForSwitch` gave. */
   const arrive = (key: RecipeTabKey, left: RecipeTabKey | null, kept: number) => {
     setNeighbour(left);
     setKeptHeight(kept);
@@ -170,7 +171,7 @@ export function useTabSwipe({
   const switchTo = (key: RecipeTabKey) => {
     "worklet";
     restOn(key, scrollBack());
-    scheduleOnRN(arrive, key, null, keepFor(key));
+    scheduleOnRN(arrive, key, null, keepForSwitch());
   };
 
   /** Draws the content for a finger at `offset`, and the tab that uncovers beside it. */
@@ -251,7 +252,7 @@ export function useTabSwipe({
       if (key) {
         placed.set({ ...placed.get(), at: key, lift: -scrollBack() });
         asked.set(left);
-        scheduleOnRN(arrive, key, left, keepFor(key));
+        scheduleOnRN(arrive, key, left, keepForSwitch());
       }
       slide.set(
         settleTo(tabDistance(end, left, places), { reduceMotion, velocity }, (finished) => {
@@ -267,8 +268,7 @@ export function useTabSwipe({
     panWhen: (swipes: boolean) => (swipes && keys.length > 1 ? pan : sideways),
     neighbour,
     places,
-    keptHeight,
-    setHeight,
+    ...keeping,
     select: (key: RecipeTabKey) => {
       if (key !== selected) scheduleOnUI(switchTo, key);
     },

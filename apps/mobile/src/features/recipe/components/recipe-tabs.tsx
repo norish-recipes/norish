@@ -76,7 +76,9 @@ function TabPanel({
           style={[style, place === "flow" && !apart ? { minHeight: keptHeight } : undefined]}
         >
           <View
+            ref={(view) => swipe.setContent(key, view)}
             className={apart ? "grow gap-4" : "gap-4"}
+            collapsable={false}
             onLayout={({ nativeEvent: { layout } }) => swipe.setHeight(key, layout.height)}
           >
             {children}

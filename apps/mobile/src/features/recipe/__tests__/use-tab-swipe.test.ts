@@ -59,6 +59,8 @@ const STUCK_AT = 300;
 function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {}) {
   const value = (read: () => number) => ({ get: read }) as never;
   let top = scrolled;
+  /** How tall each tab's content is, drawn or not. */
+  const contents: Partial<Record<RecipeTabKey, number>> = {};
   /** Where the panels lay as a tab was asked for, before the render that shows it. */
   let asTheTabChanged: Partial<Record<RecipeTabKey, { x: number; y: number }>> = {};
   const { result, rerender } = renderHook(() => {
@@ -83,6 +85,11 @@ function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {})
 
     return { swipe, selected, fold };
   });
+  for (const key of CLOSED.keys) {
+    result.current.swipe.setContent(key, {
+      getBoundingClientRect: () => ({ height: contents[key] ?? 0 }),
+    });
+  }
   function place(key: RecipeTabKey) {
     const { x, y } = panelOffset(key, result.current.swipe.places);
 
@@ -113,8 +120,13 @@ function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {})
       top = to;
       rerender();
     },
-    measure(key: RecipeTabKey, height: number) {
-      result.current.swipe.setHeight(key, height);
+    /** Only a drawn tab whose height changed gets a layout event. */
+    layOut(key: RecipeTabKey, height: number) {
+      const { selected, swipe } = result.current;
+      const changed = contents[key] !== height;
+
+      contents[key] = height;
+      if (changed && [selected, swipe.neighbour].includes(key)) swipe.setHeight(key, height);
       rerender();
     },
     selected: () => result.current.selected,
@@ -206,35 +218,38 @@ describe("useTabSwipe", () => {
     tapped.tap("info");
     swiped.drag(-10, -200);
     expect(swiped.keptHeight()).toBe(0);
+    // Already drawn beside the other tab, it is laid out before the release and not again after.
+    swiped.layOut("info", height);
     swiped.release(-200);
-    tapped.measure("info", height);
-    swiped.measure("info", height);
+    tapped.layOut("info", height);
 
     expect([tapped.keptHeight(), swiped.keptHeight()]).toEqual([kept, kept]);
   });
 
-  it("holds the page still until the tab switched to is laid out, whatever it measured before", () => {
+  it("goes by the height a tab comes back at, whatever it was before it was hidden", () => {
     const tabs = mount("steps", { scrolled: STUCK_AT - 60 });
 
-    tabs.measure("steps", 900);
-    tabs.measure("info", 600);
+    tabs.layOut("steps", 900);
+    tabs.layOut("info", 600);
+    tabs.tap("info");
+    expect(tabs.keptHeight()).toBe(0);
+
+    tabs.tap("steps");
+    tabs.layOut("info", 100);
     tabs.tap("info");
     expect(tabs.keptHeight()).toBe(440);
 
-    tabs.measure("info", 100);
+    // Steps comes back unchanged, which no layout event tells.
     tabs.tap("steps");
-    expect(tabs.keptHeight()).toBe(440);
-
-    tabs.measure("steps", 900);
     expect(tabs.keptHeight()).toBe(0);
   });
 
   it("lowers the height kept for a short tab as the page scrolls back up, never raising it", () => {
     const tabs = mount("steps", { scrolled: STUCK_AT });
 
-    tabs.measure("steps", 900);
+    tabs.layOut("steps", 900);
     tabs.tap("info");
-    tabs.measure("info", 100);
+    tabs.layOut("info", 100);
     const kept = [STUCK_AT, STUCK_AT - 100, STUCK_AT - 250, STUCK_AT - 50, 0].map((scrolled) => {
       tabs.scroll(scrolled);
 
@@ -248,7 +263,7 @@ describe("useTabSwipe", () => {
     const tabs = mount("steps", { scrolled: STUCK_AT - 60, arrangement: UNFOLDED });
 
     tabs.tap("info");
-    tabs.measure("info", 100);
+    tabs.layOut("info", 100);
     expect(tabs.keptHeight()).toBe(440);
 
     tabs.fold({ ...CLOSED, room: 480, stuckAt: STUCK_AT + 100 });
