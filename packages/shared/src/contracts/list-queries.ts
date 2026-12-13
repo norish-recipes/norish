@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { toRecipesQueryFilters } from "./filter-contract";
+import { pantryQueryFields } from "./filter-contract";
 
 /** Filters as the list queries take them: toRecipesQueryFilters' answer, or any part of it. */
 export type ListQueryFilters = Partial<ReturnType<typeof toRecipesQueryFilters>> & {
@@ -39,8 +40,7 @@ function listQueryInput(
     minRating,
     maxCookingTime,
     favoritesOnly,
-    pantryOnly,
-    ...(pantryOnly && today ? { today } : {}),
+    ...pantryQueryFields(pantryOnly, today),
   };
 }
 

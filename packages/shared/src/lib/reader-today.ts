@@ -48,3 +48,8 @@ function formatterFor(timeZone: string | undefined): Intl.DateTimeFormat | null 
     return null;
   }
 }
+
+/** Older clients omit the day, so use the reader's time zone when available. */
+export function readerToday(timeZone: string | undefined, today?: string): string {
+  return today ?? dateInTimeZone(new Date(), timeZone);
+}

@@ -98,10 +98,13 @@ export const CookbookForRecipeInputSchema = z.object({
   recipeId: z.uuid(),
 });
 
-const PantryOnlySchema = z
-  .boolean()
-  .default(false)
-  .describe("Recipes with ingredients at home, ordered by expiry score and then share.");
+const pantryFields = {
+  today: DateStringSchema.optional(),
+  pantryOnly: z
+    .boolean()
+    .default(false)
+    .describe("Recipes with ingredients at home, ordered by expiry score and then share."),
+};
 
 /**
  * A cookbook's members, read through the recipe list's own input so the page
@@ -113,8 +116,7 @@ export const CookbookRecipesInputSchema = RecipeListInputSchema.extend({
     .boolean()
     .default(false)
     .describe("Restrict to the caller's favourites, as the Library's own list does."),
-  pantryOnly: PantryOnlySchema,
-  today: DateStringSchema.optional(),
+  ...pantryFields,
 });
 
 export const CookbookUpdateInputSchema = z
@@ -229,8 +231,7 @@ export const LibraryListInputSchema = RecipeListInputSchema.extend({
     .boolean()
     .default(false)
     .describe("Restrict to the caller's favourites. Recipes only."),
-  pantryOnly: PantryOnlySchema,
-  today: DateStringSchema.optional(),
+  ...pantryFields,
   ingredientIds: z
     .array(z.uuid())
     .max(MAX_FILTER_INGREDIENTS)

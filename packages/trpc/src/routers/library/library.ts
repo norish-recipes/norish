@@ -12,7 +12,7 @@ import {
   LibrarySuggestionsInputSchema,
   LibrarySuggestionsSchema,
 } from "@norish/shared/contracts/zod";
-import { dateInTimeZone } from "@norish/shared/lib/reader-today";
+import { readerToday } from "@norish/shared/lib/reader-today";
 
 import { authedProcedure, viewerOf } from "../../middleware";
 import { router } from "../../trpc";
@@ -43,9 +43,7 @@ const list = authedProcedure
       maxCookingTime: input.maxCookingTime,
       categories: input.categories,
       favoritesOnly: input.favoritesOnly,
-      pantryDate: input.pantryOnly
-        ? (input.today ?? dateInTimeZone(new Date(), ctx.readerTimeZone))
-        : undefined,
+      pantryDate: input.pantryOnly ? readerToday(ctx.readerTimeZone, input.today) : undefined,
       lineReadings: input.pantryOnly
         ? await lineReadingsOf(ctx.householdId, { of: "visible" })
         : undefined,

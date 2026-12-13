@@ -18,7 +18,7 @@ import {
   PantryIngredientUseUpSchema,
 } from "@norish/shared/contracts/zod";
 import { pantryStock } from "@norish/shared/lib/pantry";
-import { dateInTimeZone } from "@norish/shared/lib/reader-today";
+import { readerToday } from "@norish/shared/lib/reader-today";
 
 import { authedProcedure } from "../../middleware";
 import { router } from "../../trpc";
@@ -42,7 +42,7 @@ const add = authedProcedure.input(PantryIngredientAddSchema).mutation(async ({ c
   const entry = {
     userId: ctx.user.id,
     householdId: ctx.householdId,
-    today: dateInTimeZone(new Date(), ctx.readerTimeZone),
+    today: readerToday(ctx.readerTimeZone),
     stock: pantryStock(input),
   };
   const items =

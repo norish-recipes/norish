@@ -203,6 +203,10 @@ export function hasAppliedRecipeFilters(filters: CanonicalRecipeFilters): boolea
   );
 }
 
+export function pantryQueryFields(pantryOnly: boolean, today?: string) {
+  return { pantryOnly, ...(pantryOnly && today ? { today } : {}) };
+}
+
 export function toRecipesQueryFilters(filters: CanonicalRecipeFilters, today?: string) {
   return {
     search: filters.rawInput.trim() || undefined,
@@ -220,8 +224,7 @@ export function toRecipesQueryFilters(filters: CanonicalRecipeFilters, today?: s
     // Recipe-only, and honoured by the Library union in SQL so a page of it
     // is correct. The older recipe list ignores the field.
     favoritesOnly: filters.showFavoritesOnly,
-    pantryOnly: filters.showPantryOnly,
-    ...(filters.showPantryOnly && today ? { today } : {}),
+    ...pantryQueryFields(filters.showPantryOnly, today),
   };
 }
 
