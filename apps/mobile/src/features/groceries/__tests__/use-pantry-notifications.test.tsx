@@ -37,7 +37,8 @@ vi.mock("expo-notifications", () => ({
   getPresentedNotificationsAsync: async () => [],
   getAllScheduledNotificationsAsync: async () => [...native.pending.values()],
   cancelScheduledNotificationAsync: async (id: string) => void native.pending.delete(id),
-  scheduleNotificationAsync: async (item: Request) => void native.pending.set(item.identifier, item),
+  scheduleNotificationAsync: async (item: Request) =>
+    void native.pending.set(item.identifier, item),
 }));
 
 const { usePantryNotifications } = await import("../hooks/use-pantry-notifications");

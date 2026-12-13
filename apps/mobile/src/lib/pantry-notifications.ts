@@ -20,7 +20,6 @@ export function expiryMessage(intl: IntlShape, names: string[]) {
     { id: "groceries.pantry.expiryTomorrow" },
     { foods, count: names.length }
   );
-
   const [first = ""] = sentence;
 
   return first.toLocaleUpperCase(intl.locale) + sentence.slice(first.length);

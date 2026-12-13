@@ -33,12 +33,12 @@ import { LocaleSaveScope } from "@/lib/i18n/locale-save-scope";
 import { MobileIntlFallbackProvider } from "@/lib/i18n/mobile-i18n-context";
 import { timedTo } from "@/lib/motion/timed";
 import { ServerAddressContext } from "@/lib/network/server-address";
+import { useNotificationTaps } from "@/lib/notification-taps";
 import { ConnectivityProvider, OfflineController, offlineEngine } from "@/lib/offline/engine";
 import {
   AppearancePreferenceProvider,
   useAppearancePreference,
 } from "@/lib/preferences/appearance-preference-context";
-import { useNotificationTaps } from "@/lib/notification-taps";
 import { useOpenHeldLink } from "@/lib/redirect-link";
 import { TrpcProvider } from "@/lib/trpc/trpc-provider";
 import { useSideBarScreens, WindowInsetsProvider } from "@/lib/window-layout";
