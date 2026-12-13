@@ -105,7 +105,8 @@ export function useTabSwipe({
     ...page,
   });
 
-  /** Scrolls the page back to where the switch sticks; returns how far that was. */
+  /** Scrolls the page back to where the switch sticks; returns how far that was. It goes before
+   * `keepForSwitch`: the scroll is told at once, and a tall tab still selected drops the kept height. */
   const scrollBack = () => {
     "worklet";
     const by = Math.max(0, past.get());
@@ -170,9 +171,10 @@ export function useTabSwipe({
   /** Switches without sliding. */
   const switchTo = (key: RecipeTabKey) => {
     "worklet";
+    const by = scrollBack();
     const kept = keepForSwitch();
 
-    restOn(key, scrollBack());
+    restOn(key, by);
     scheduleOnRN(arrive, key, null, kept);
   };
 
@@ -252,9 +254,10 @@ export function useTabSwipe({
       const end = key ?? left;
 
       if (key) {
+        const by = scrollBack();
         const kept = keepForSwitch();
 
-        placed.set({ ...placed.get(), at: key, lift: -scrollBack() });
+        placed.set({ ...placed.get(), at: key, lift: -by });
         asked.set(left);
         scheduleOnRN(arrive, key, left, kept);
       }

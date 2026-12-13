@@ -15,6 +15,8 @@ const held = vi.hoisted(() => ({
   caught: null as number | null,
   /** Ends the settling slide, once it is where it goes. */
   land: null as (() => void) | null,
+  /** The last render's reaction, which a scroll runs at once. */
+  react: () => {},
   scrollTo: vi.fn(),
 }));
 
@@ -32,8 +34,10 @@ vi.mock("react-native-reanimated", async () => {
   return {
     ...mock,
     // Shared values tell nobody of a change here, so a reaction runs after every render.
-    useAnimatedReaction: <T>(prepare: () => T, react: (next: T, last: T | null) => void) =>
-      useEffect(() => react(prepare(), null)),
+    useAnimatedReaction: <T>(prepare: () => T, react: (next: T, last: T | null) => void) => {
+      held.react = () => react(prepare(), null);
+      useEffect(() => held.react());
+    },
     scrollTo: held.scrollTo,
     useReducedMotion: () => held.reduceMotion,
   };
@@ -156,7 +160,7 @@ function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {})
 describe("useTabSwipe", () => {
   beforeEach(() => {
     Object.assign(held, { rtl: false, reduceMotion: false, caught: null, land: null });
-    held.scrollTo.mockClear();
+    held.scrollTo.mockReset();
   });
 
   it("moves the tab with the finger, the neighbour beside it, and springs back from a short drag", () => {
@@ -301,6 +305,26 @@ describe("useTabSwipe", () => {
     expect(tabs.keptHeight()).toBe(300);
     expect(keptLimit("info", limits)).toBeGreaterThanOrEqual(500);
   });
+
+  it.each(["tapped", "swiped"])(
+    "keeps the height of a short tab %s to from further down a tall one",
+    (how) => {
+      const tabs = mount("steps", { scrolled: STUCK_AT + 200 });
+
+      // The page reports its scroll back before the switch is done.
+      held.scrollTo.mockImplementation(() => held.react());
+      tabs.layOut("steps", 900);
+      if (how === "tapped") tabs.tap("info");
+      else {
+        tabs.drag(-10, -200);
+        tabs.layOut("info", 100);
+        tabs.release(-200);
+      }
+      tabs.layOut("info", 100);
+
+      expect([tabs.selected(), tabs.keptHeight()]).toEqual(["info", 500]);
+    }
+  );
 
   it.each(["tapped", "swiped"])(
     "keeps the tab it leaves as low as it was until the one %s to is drawn",
