@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 
 import { cookbookRecipesInput, libraryListInput } from "@norish/shared/contracts/list-queries";
 
@@ -29,9 +29,20 @@ vi.mock("../../trpc", () => ({
   }),
 }));
 
-const page = (id: string) => ({ items: [{ id }], recipes: [{ id }], total: 1, nextCursor: null });
+const page = (id: string) => ({
+  items: [{ id }],
+  recipes: [{ id }],
+  total: 1,
+  nextCursor: null as number | null,
+});
 const yesterday = { pantryOnly: true, today: "2026-12-12", search: "soup" };
 const today = { ...yesterday, today: "2026-12-13" };
+
+afterEach(() => {
+  cleanup();
+  read.mockReset();
+  onlineManager.setOnline(true);
+});
 
 function useMembers(filters: typeof today) {
   return useCookbookRecipesQuery("a", filters);
@@ -105,24 +116,25 @@ it.each([true, false])(
 function library() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const listKey = (filters: typeof today) => key(["library", "list"], libraryListInput(filters));
-  const cache = (filters: typeof today, ...ids: string[]) =>
+  const cachePages = (filters: typeof today, ...pages: ReturnType<typeof page>[]) =>
     client.setQueryData(
       listKey(filters),
-      { pages: ids.map(page), pageParams: ids.map((_, index) => index) },
+      { pages, pageParams: pages.map((_, index) => index) },
       { updatedAt: 1 }
     );
-  const open = (initialProps = today) =>
-    renderHook((filters) => useLibraryQuery(filters, { enabled: false }), {
+  const cache = (filters: typeof today, ...ids: string[]) => cachePages(filters, ...ids.map(page));
+  const open = (initialProps = today, enabled = false) =>
+    renderHook((filters) => useLibraryQuery(filters, { enabled }), {
       initialProps,
       wrapper: ({ children }: { children: ReactNode }) => (
         <QueryClientProvider client={client}>{children}</QueryClientProvider>
       ),
     });
 
-  return { cache, open };
+  return { client, listKey, cache, cachePages, open };
 }
 
-it("keeps previous rows as placeholders when enabling the filter and changing search", () => {
+it("keeps previous rows as placeholders until the new list has a held day or an answer", () => {
   const { cache, open } = library();
   const off = { ...today, pantryOnly: false };
   const search = { ...today, search: "soups" };
@@ -136,7 +148,95 @@ it("keeps previous rows as placeholders when enabling the filter and changing se
   });
   rerender(today);
   rerender(search);
-  expect(result.current).toMatchObject({ items: [{ id: "filtered" }], isPlaceholderData: true });
+  expect(result.current).toMatchObject({ items: [{ id: "held" }], isPlaceholderData: false });
+});
+
+it.each([
+  { network: "offline", openedOn: yesterday },
+  { network: "offline", openedOn: today },
+  { network: "pending", openedOn: yesterday },
+  { network: "pending", openedOn: today },
+])(
+  "keeps the held day's rows across a search change ($network, opened on $openedOn.today)",
+  ({ network, openedOn }) => {
+    onlineManager.setOnline(network !== "offline");
+    read.mockReturnValue(new Promise(() => undefined));
+    const { cache, open } = library();
+    cache(yesterday, "held");
+    const { result, rerender } = open(openedOn, true);
+    rerender(today);
+    expect(result.current).toMatchObject({ items: [{ id: "held" }], isPlaceholderData: false });
+    rerender({ ...today, search: "soups" });
+    expect(result.current).toMatchObject({
+      items: [{ id: "held" }],
+      isPlaceholderData: true,
+      isLoading: false,
+    });
+  }
+);
+
+it("shows the held day over unrelated previous rows when the filter turns on offline", () => {
+  onlineManager.setOnline(false);
+  const { cache, open } = library();
+  const off = { ...today, pantryOnly: false };
+  cache(off, "unfiltered");
+  cache(yesterday, "held");
+  const { result, rerender } = open(off, true);
+  rerender(today);
+  expect(result.current).toMatchObject({ items: [{ id: "held" }], isPlaceholderData: false });
+  rerender({ ...today, search: "soups" });
+  expect(result.current).toMatchObject({ items: [{ id: "held" }], isPlaceholderData: true });
+  rerender(off);
+  expect(result.current).toMatchObject({ items: [{ id: "unfiltered" }], isPlaceholderData: false });
+});
+
+it("finds a held day that lands in the cache while today's read waits", () => {
+  onlineManager.setOnline(false);
+  const { cache, open } = library();
+  const { result, rerender } = open(today, true);
+  cache(yesterday, "held");
+  rerender(today);
+  expect(result.current.items).toEqual([{ id: "held" }]);
+});
+
+const more = (id: string) => ({ ...page(id), nextCursor: 1 });
+const empty = { ...page("none"), items: [], total: 0 };
+const pending = () => new Promise(() => undefined);
+
+it.each([
+  { state: "answered with rows", answer: () => more("fresh"), held: true, shows: "fresh" },
+  { state: "answered empty", answer: () => empty, held: true, shows: undefined },
+  { state: "pending with a held day", answer: pending, held: true, shows: "held" },
+  {
+    state: "failed with a held day",
+    answer: () => Promise.reject(new Error("down")),
+    held: true,
+    status: "error",
+    shows: "held",
+  },
+  { state: "pending with previous rows", answer: pending, previous: true, shows: "previous" },
+  { state: "pending with nothing cached", answer: pending, shows: undefined, isLoading: true },
+])("shows today, else the held day, else the previous rows: $state", async (row) => {
+  const { answer, held, previous, shows, isLoading = false } = row;
+  const { client, cachePages, listKey, open } = library();
+  const off = { ...today, pantryOnly: false };
+  if (held) cachePages(yesterday, more("held"));
+  if (previous) cachePages(off, more("previous"));
+  read.mockImplementation(answer);
+  const { result, rerender } = open(previous ? off : today, true);
+  rerender(today);
+  if (answer !== pending)
+    await waitFor(() =>
+      expect(client.getQueryState(listKey(today))?.status).toBe(row.status ?? "success")
+    );
+  await waitFor(() =>
+    expect(result.current).toMatchObject({
+      items: shows ? [{ id: shows }] : [],
+      isPlaceholderData: previous ?? false,
+      hasMore: shows === "fresh",
+      isLoading,
+    })
+  );
 });
 
 it("holds the latest earlier day when cache writes tie", () => {

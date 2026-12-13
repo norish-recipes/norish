@@ -4,7 +4,7 @@ import type {
   QueryKey,
   UseInfiniteQueryOptions,
 } from "@tanstack/react-query";
-import { hashKey, useInfiniteQuery, useQueries, useQueryClient } from "@tanstack/react-query";
+import { hashKey, keepPreviousData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 
 function datedList([path, options, ...scope]: QueryKey) {
   const details = options as { input?: { today?: string } } | undefined;
@@ -43,36 +43,33 @@ function heldKey(client: QueryClient, key: QueryKey) {
   return latest;
 }
 
-/** A dated list can use another day's answer from this reader's cache until its own arrives. */
+/** Shows this list's own answer, else the latest earlier day of it in the cache, else the rows
+ * shown before: one observer reads the list, the other follows whichever key is on screen. */
 export function useListPages<Page, QueryError, Key extends QueryKey, Cursor>(
   options: UseInfiniteQueryOptions<Page, QueryError, InfiniteData<Page>, Key, Cursor>
 ) {
-  const client = useQueryClient();
-  const key = options.queryKey;
-  const today = datedList(key)?.day;
-  const query = useInfiniteQuery({
-    ...options,
-    placeholderData: (previous, source) => {
-      const day = source && datedList(source.queryKey)?.day;
+  // The compiler would keep the first held key found; the cache can gain one later.
+  "use no memo";
 
-      return day && today && day !== today ? undefined : previous;
-    },
+  const client = useQueryClient();
+  const query = useInfiniteQuery(options);
+  const held = query.data === undefined ? heldKey(client, options.queryKey) : undefined;
+  const shown = useInfiniteQuery({
+    ...options,
+    queryKey: (held ?? options.queryKey) as Key,
+    enabled: false,
+    placeholderData: keepPreviousData,
   });
-  const held = query.data === undefined ? heldKey(client, key) : undefined;
-  const [cached] = useQueries<{ queryFnData: InfiniteData<Page> }[]>({
-    queries: held ? [{ queryKey: held, enabled: false }] : [],
-  });
-  const data = query.data ?? cached?.data;
 
   return {
     dataUpdatedAt: query.dataUpdatedAt,
     error: query.error,
-    isLoading: query.isLoading && data === undefined,
+    isLoading: query.isLoading && shown.data === undefined,
     isFetching: query.isFetching,
     isFetchingNextPage: query.isFetchingNextPage,
     hasNextPage: query.hasNextPage,
     fetchNextPage: query.fetchNextPage,
-    data,
-    isPlaceholderData: query.isPlaceholderData,
+    data: shown.data,
+    isPlaceholderData: shown.isPlaceholderData,
   };
 }
