@@ -988,24 +988,47 @@ describe("the parser's own sizes", () => {
   });
 });
 
-describe("a number a hyphen glues to a name", () => {
+describe("a number glued to a word", () => {
   it.each([
-    ["7-up", null, "7-up"],
-    ["7-Up cola", null, "7-Up cola"],
-    ["7-up 2", 2, "7-up"],
-    ["2 7-up", 2, "7-up"],
-  ])("reads %s with %s of it", (text, amount, name) => {
-    expect(parseGroceryLine(text, units)).toEqual({ amount, unit: null, name });
-    expect(parseIngredientLine(text, units)).toMatchObject({ amount, name });
+    ["2-pound chicken", 2],
+    ["400-g can tomatoes", 400],
+    ["1-inch piece ginger", 1],
+  ])("still scales the recipe line %s", (text, amount) => {
+    expect(parseIngredientLine(text, units)?.amount).toBe(amount);
   });
 
   it.each([
+    "7up",
+    "7-up",
+    "7-Up cola",
+    "3in1 coffee",
+    "100% juice",
+    "2-persoons lasagne",
+    "2-pound chicken",
+    "7-up 2",
+  ])("is the typed name %s", (text) => {
+    expect(parseGroceryLine(text, units)).toEqual({ amount: null, unit: null, name: text });
+  });
+
+  it.each([
+    ["2kg rice", 2, "kilogram", "rice"],
+    ["500g bloem", 500, "gram", "bloem"],
+    ["1,5l melk", 1.5, "liter", "melk"],
+    ["2dl room", 2, "deciliter", "room"],
+    ["2x eggs", 2, null, "eggs"],
+    ["2X eggs", 2, null, "eggs"],
+    ["2× eggs", 2, null, "eggs"],
+    ["2 x eggs", 2, null, "eggs"],
     ["2-3 apples", 3, null, "apples"],
     ["1-2 el olie", 2, "tablespoon", "olie"],
-    ["2kg rice", 2, "kilogram", "rice"],
-    ["2x eggs", 2, null, "eggs"],
     ["1/2 lemon", 0.5, null, "lemon"],
-  ])("still reads %s as an amount", (text, amount, unit, name) => {
+    ["1½ lemon", 1.5, null, "lemon"],
+    ["2 loaves bread", 2, null, "loaves bread"],
+    ["5 spice powder", 5, null, "spice powder"],
+    ["7 up", 7, null, "up"],
+    ["2 7-up", 2, null, "7-up"],
+    ["2large eggs", 2, null, "large eggs"],
+  ])("leaves the typed line %s as it was", (text, amount, unit, name) => {
     expect(parseGroceryLine(text, units)).toEqual({ amount, unit, name });
   });
 });

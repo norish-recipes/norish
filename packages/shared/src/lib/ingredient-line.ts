@@ -195,13 +195,23 @@ function writesCommaDecimals(lines: readonly string[]): boolean {
 /** A grocery as text reads it: one amount, a range's upper one. */
 export type GroceryLine = Omit<IngredientLine, "amountMax">;
 
+/** A leading number glued to what follows, directly, by a hyphen or as "%" ("7up", "7-up"), never
+ * a multiplier sign's ("2x eggs"). Captures a word glued directly: a size there is no name. */
+const GLUED_NUMBER = /^\d+(?:[.,]\d+)?(?!x(?!\p{L}))(?:%|-\p{L}|(\p{L}+))/iu;
+
 /** One line of text as a grocery: a recipe line's parse, but its name is never a heading and a
- * range buys its upper amount. */
+ * range buys its upper amount. A glued number with no unit read from it is the name ("7up"). */
 export function parseGroceryLine(text: string, units: UnitsMap): GroceryLine | null {
   const [parsed] = parseTexts([text], units);
 
   if (!parsed) return null;
   const { amount, amountMax, unit } = toLine(parsed, units);
+
+  const glued = unit === null ? GLUED_NUMBER.exec(parsed.text) : null;
+
+  if (glued && !isSizeWord(glued[1] ?? "", units)) {
+    return { amount: null, unit: null, name: parsed.text };
+  }
 
   return { amount: amountMax ?? amount, unit, name: parsed.description };
 }
@@ -631,8 +641,6 @@ function parseLine(
 ): Ingredient[] {
   // Normalize comma decimals to periods (European format => US format)
   const normalizedLine = withDecimalPoints(text).replace(SLASH_NUMBERS, slashRange);
-
-  if (NUMBERED_NAME.test(normalizedLine)) return [asWritten(text)];
   const collapsed = withMultiWordUnitCollapsed(normalizedLine, multiWordUnits, flatUnits);
 
   // Parse with flattened units
@@ -644,9 +652,6 @@ function parseLine(
 
   return restored.map((ingredient) => withEveryWord(ingredient, normalizedLine, text));
 }
-
-/** A number a hyphen glues to a word opens a name ("7-up"), not an amount. */
-const NUMBERED_NAME = /^\d+-\p{L}/u;
 
 /** What may follow an amount and open the rest of a line: a letter, "(" or a multiplier sign. */
 const NAME_START = "\\p{L}(×";
