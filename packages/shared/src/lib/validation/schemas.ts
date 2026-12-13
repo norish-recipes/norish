@@ -10,8 +10,10 @@ export const UUIDSchema = z.uuid("Invalid UUID format");
  */
 export const UserIdSchema = z.string().min(1, "User ID is required").max(64, "User ID too long");
 
-/** A real calendar date as `YYYY-MM-DD`: `2026-13-01` and `2026-02-30` are not. */
-export const DateStringSchema = z.iso.date("Not a real date (expected YYYY-MM-DD)");
+/** A real calendar date as `YYYY-MM-DD`, as Postgres takes it: `2026-02-30` is not, nor is year 0. */
+export const DateStringSchema = z.iso
+  .date("Not a real date (expected YYYY-MM-DD)")
+  .refine((date) => !date.startsWith("0000"), "Not a real date (expected YYYY-MM-DD)");
 
 /**
  * URL validation with max length
