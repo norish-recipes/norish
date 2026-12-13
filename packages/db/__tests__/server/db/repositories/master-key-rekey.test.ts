@@ -514,6 +514,7 @@ const PLAIN_COLUMNS: Record<string, string[]> = {
   ingredients: ["name", "flag_reason", "off_id", "nutrition_codes", "icon"],
   nutrition_foods: ["dataset", "code", "name", "extras", "ndb"],
   nutrition_rules: ["off_id", "kind", "food"],
+  pantry_ingredients: ["unit"],
   parked_name_keyed_links: ["kind", "link"],
   planned_items: ["title"],
   recipe_images: ["image"],
