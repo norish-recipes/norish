@@ -196,24 +196,22 @@ function writesCommaDecimals(lines: readonly string[]): boolean {
 export type GroceryLine = Omit<IngredientLine, "amountMax">;
 
 /** A leading number glued to what follows, directly, by a hyphen or as "%" ("7up", "7-up"), never
- * a multiplier sign's ("2x eggs"). Captures a word glued directly: a size there is no name. */
-const GLUED_NUMBER = /^\d+(?:[.,]\d+)?(?!x(?!\p{L}))(?:%|-\p{L}|(\p{L}+))/iu;
+ * a multiplier sign's ("2x eggs"). Captures the words after it. */
+const GLUED_NUMBER = /^\d+(?:[.,]\d+)?(?!x(?!\p{L}))(?:%|-?(\p{L}[^,;:()]*))/iu;
+
+/** Whether a text with no unit read is a name that starts with a number ("7up"): the number is
+ * glued to words that are no unit or size ("1.5-liter soda", "2large eggs"). */
+function opensWithGluedName(text: string, units: UnitsMap): boolean {
+  const glued = GLUED_NUMBER.exec(text);
+  const sizes = sizesOutside(units).map((size) => [size, size] as const);
+
+  return !!glued && !unitsAtFront(glued[1] ?? "", units, sizes).words;
+}
 
 /** One line of text as a grocery: a recipe line's parse, but its name is never a heading and a
- * range buys its upper amount. A glued number with no unit read from it is the name ("7up"). */
+ * range buys its upper amount. A name that starts with a number is kept whole ("7up"). */
 export function parseGroceryLine(text: string, units: UnitsMap): GroceryLine | null {
-  const [parsed] = parseTexts([text], units);
-
-  if (!parsed) return null;
-  const { amount, amountMax, unit } = toLine(parsed, units);
-
-  const glued = unit === null ? GLUED_NUMBER.exec(parsed.text) : null;
-
-  if (glued && !isSizeWord(glued[1] ?? "", units)) {
-    return { amount: null, unit: null, name: parsed.text };
-  }
-
-  return { amount: amountMax ?? amount, unit, name: parsed.description };
+  return parseEditedGroceryLine(text, undefined, units);
 }
 
 /** Text edited from `line`: where the parse finds no unit and the name opens with the line's unit,
@@ -223,14 +221,21 @@ export function parseEditedGroceryLine(
   line: { unit: string | null; name: string | null } | undefined,
   units: UnitsMap
 ): GroceryLine | null {
-  const parsed = parseGroceryLine(text, units);
+  const [parsed] = parseTexts([text], units);
 
-  if (!parsed || parsed.unit != null) return parsed;
-  const kept = keptUnit(parsed.name, line?.unit, units);
+  if (!parsed) return null;
+  const { amount: lower, amountMax, unit } = toLine(parsed, units);
+  const amount = amountMax ?? lower;
+  const name = parsed.description;
 
-  return kept
-    ? { ...parsed, unit: kept.unit, name: kept.rest || line?.name || parsed.name }
-    : parsed;
+  if (unit != null) return { amount, unit, name };
+  const kept = keptUnit(name, line?.unit, units);
+
+  if (kept) return { amount, unit: kept.unit, name: kept.rest || line?.name || name };
+
+  return opensWithGluedName(parsed.text, units)
+    ? { amount: null, unit, name: parsed.text }
+    : { amount, unit, name };
 }
 
 /** An edited row's stored unit, where its unit-less text opens with that unit as its id, any

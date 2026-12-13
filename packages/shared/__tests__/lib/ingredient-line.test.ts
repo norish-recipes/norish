@@ -1004,7 +1004,7 @@ describe("a number glued to a word", () => {
     "3in1 coffee",
     "100% juice",
     "2-persoons lasagne",
-    "2-pound chicken",
+    "3cdas azúcar",
     "7-up 2",
   ])("is the typed name %s", (text) => {
     expect(parseGroceryLine(text, units)).toEqual({ amount: null, unit: null, name: text });
@@ -1028,7 +1028,24 @@ describe("a number glued to a word", () => {
     ["7 up", 7, null, "up"],
     ["2 7-up", 2, null, "7-up"],
     ["2large eggs", 2, null, "large eggs"],
+    ["2large, brown eggs", 2, null, "large, brown eggs"],
+    ["2-large eggs", 2, null, "-large eggs"],
+    ["1.5-liter soda", 1.5, null, "-liter soda"],
+    ["2-pound chicken", 2, null, "-pound chicken"],
+    ["8-fluid ounce cream", 8, null, "-fluid ounce cream"],
   ])("leaves the typed line %s as it was", (text, amount, unit, name) => {
     expect(parseGroceryLine(text, units)).toEqual({ amount, unit, name });
+  });
+
+  it("is the amount of an edited line's own unit, one the map does not know too", () => {
+    const line = { unit: "zak", name: "rijst" };
+    const { bag: _bag, ...withoutBag } = units;
+
+    expect(parseEditedGroceryLine("2zak rijst", line, withoutBag)).toEqual({ ...line, amount: 2 });
+    expect(parseEditedGroceryLine("7up", line, withoutBag)).toEqual({
+      amount: null,
+      unit: null,
+      name: "7up",
+    });
   });
 });
