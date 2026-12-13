@@ -5,7 +5,7 @@ appId: dev.norish.app
 - runFlow:
     file: subflows/start.yaml
     env:
-      RECIPES: '[{"name": "Folded Stew", "key": "stew", "calories": 420, "tags": ["easy", "one-pot", "winter"], "categories": ["Dinner"], "ingredients": ["2 onions", "3 carrots", "500 g beef", "1 l stock", "2 tbsp flour"], "steps": ["Chop the onions and the carrots into even pieces.", "Brown the beef in batches over a high heat.", "Stir in the flour and cook it for a minute.", "Pour in the stock and bring it to a simmer.", "Cover and simmer gently until the beef is tender.", "Season and rest it before serving."]}]'
+      RECIPES: '[{"name": "Folded Stew", "key": "stew", "calories": 420, "tags": ["easy", "one-pot", "winter"], "categories": ["Dinner"], "ingredients": ["2 onions", "3 carrots", "500 g beef", "1 l stock", "2 tbsp flour"], "steps": ["Chop the onions and the carrots into even pieces. Keep an eye on the pot and stir it every few minutes, so that nothing catches at the bottom.", "Brown the beef in batches over a high heat. Keep an eye on the pot and stir it every few minutes, so that nothing catches at the bottom.", "Stir in the flour and cook it for a minute. Keep an eye on the pot and stir it every few minutes, so that nothing catches at the bottom.", "Pour in the stock and bring it to a simmer. Keep an eye on the pot and stir it every few minutes, so that nothing catches at the bottom.", "Cover and simmer gently until the beef is tender. Keep an eye on the pot and stir it every few minutes, so that nothing catches at the bottom.", "Season and rest it before serving. Keep an eye on the pot and stir it every few minutes, so that nothing catches at the bottom."]}]'
 - extendedWaitUntil:
     visible:
       id: recipe-card-${output.stew}
