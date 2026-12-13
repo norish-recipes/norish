@@ -1,3 +1,5 @@
+import { urlHost } from "@norish/shared/lib/url-host";
+
 /**
  * Pacing store visits. Norish must never hammer somebody else's supermarket
  * on a household's behalf, so visits to one host are strung out one after
@@ -30,11 +32,7 @@ function sleep(ms: number): Promise<void> {
  * another, back to back.
  */
 export function visitKey(url: string): string {
-  try {
-    return new URL(url).hostname.toLowerCase().replace(/^www\./, "");
-  } catch {
-    return url;
-  }
+  return urlHost(url);
 }
 
 /**

@@ -34,6 +34,7 @@ import {
 } from "@norish/shared/contracts/zod";
 import { orderBySuggestion } from "@norish/shared/lib/product-link";
 import { resolveSearchAddress } from "@norish/shared/lib/search-address";
+import { urlHost } from "@norish/shared/lib/url-host";
 
 import { authedProcedure } from "../../middleware";
 import { router } from "../../trpc";
@@ -153,11 +154,9 @@ const searchShop = authedProcedure
 
 function hostOf(address: string | null | undefined): string | null {
   if (!address) return null;
-  try {
-    return new URL(resolveSearchAddress(address, "term")).hostname.replace(/^www\./, "");
-  } catch {
-    return null;
-  }
+  const url = resolveSearchAddress(address, "term");
+
+  return URL.canParse(url) ? urlHost(url) : null;
 }
 
 /**

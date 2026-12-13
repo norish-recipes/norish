@@ -29,6 +29,7 @@ import {
 import { ErrorWithDetail } from "@norish/shared/lib/error-extensions";
 import { hasRecipeName, hasSteps, isVideoUrl } from "@norish/shared/lib/helpers";
 import { isHeadingText } from "@norish/shared/lib/ingredient-text";
+import { urlHost } from "@norish/shared/lib/url-host";
 
 export interface ParseRecipeResult {
   recipe: FullRecipeInsertDTO;
@@ -85,19 +86,10 @@ const PLAIN_FETCH_USER_AGENT = "Norish";
 /** Statuses that mean the site turned the request away rather than failed to serve it. */
 const REFUSAL_STATUSES = new Set([401, 403, 429]);
 
-/** The site as a person would name it: `ah.nl` for `https://www.ah.nl/...`. */
-function siteName(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return "The site";
-  }
-}
-
 /** "ah.nl refused the request (HTTP 403)" for a refusal status, otherwise null. */
 function refusalMessage(url: string, status: number | null): string | null {
   return status !== null && REFUSAL_STATUSES.has(status)
-    ? `${siteName(url)} refused the request (HTTP ${status})`
+    ? `${urlHost(url)} refused the request (HTTP ${status})`
     : null;
 }
 
