@@ -191,7 +191,7 @@ test("on a desktop the ingredients stay in view while the steps scroll", async (
   await page.goto(`/recipes/${recipeId}`);
 
   const card = page.getByTestId("ingredients-card").filter({ visible: true });
-  const add = card.getByRole("button", { name: "Add to groceries" });
+  const add = card.getByRole("button", { name: "Add", exact: true });
 
   await expect(tab(page, "Steps")).toHaveAttribute("aria-selected", "true");
   await expect(tab(page, "Ingredients")).toHaveCount(0);
@@ -210,6 +210,12 @@ test("on a desktop the ingredients stay in view while the steps scroll", async (
   const rows = card.locator('[data-slot="ingredients-rows"]');
 
   expect(await rows.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+
+  // A filled button as wide as the rows.
+  await expect(add).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  expect((await add.boundingBox())!.width).toBeCloseTo((await rows.boundingBox())!.width, 0);
+  await add.click();
+  await expect(page.getByRole("dialog", { name: "Add to Groceries" })).toBeVisible();
 });
 
 /** Two of the card's controls on one line, `start` before `end`, nothing wider than the window. */

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button, Card } from "@heroui/react";
+import { Card } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
@@ -107,17 +107,6 @@ export function IngredientsCard({
         {footer}
       </Card.Content>
     </Card>
-  );
-}
-
-/** The quiet text button at the end of the ingredients card; its skeleton draws it inert. */
-export function AddToGroceriesTextButton({ onPress }: { onPress?: () => void }) {
-  const t = useTranslations("recipes.detail");
-
-  return (
-    <Button className="text-accent self-center font-semibold" variant="ghost" onPress={onPress}>
-      {t("addToGroceries")}
-    </Button>
   );
 }
 

@@ -89,7 +89,7 @@ test("under view Everyone another household's recipe is used through the reader'
     const page = await context.newPage();
 
     await page.goto(`/recipes/${recipeId}`);
-    await page.getByRole("button", { name: "Add to groceries" }).first().click();
+    await page.getByRole("button", { name: "Add", exact: true }).first().click();
     const panel = page.getByRole("dialog", { name: "Add to Groceries" });
 
     await expect(

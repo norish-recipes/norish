@@ -1,7 +1,7 @@
 "use client";
 
+import { ActionButton } from "@/components/shared/action-button";
 import {
-  AddToGroceriesTextButton,
   IngredientControls,
   IngredientsCard,
   StepsCard,
@@ -70,9 +70,13 @@ export function CookButtonPlaceholder({ className }: { className?: string }) {
 }
 
 export function AddToGroceriesPlaceholder() {
+  const tActions = useTranslations("common.actions");
+
   return (
-    <div inert className="flex justify-center">
-      <AddToGroceriesTextButton />
+    <div inert>
+      <ActionButton fullWidth action="add">
+        {tActions("add")}
+      </ActionButton>
     </div>
   );
 }
