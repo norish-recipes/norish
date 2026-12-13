@@ -40,7 +40,7 @@ export const PantryIngredientSelectSchema = createSelectSchema(pantryIngredients
   });
 
 /** What an entry may say beside its food, within what its amount column holds. */
-const PantryEntryEditSchema = z.object({
+const PantryStockSchema = z.object({
   amount: z.number().min(0.001).max(PANTRY_AMOUNT_MAX).nullable().optional(),
   unit: z.string().max(100).nullable().optional(),
   expiryDate: DateStringSchema.nullable().optional(),
@@ -52,9 +52,9 @@ const PantryEntryEditSchema = z.object({
  * keeps as picked.
  */
 export const PantryIngredientAddSchema = z.union([
-  PantryEntryEditSchema.extend({ id: clientMintedId, name: PantryIngredientNameSchema }),
+  PantryStockSchema.extend({ id: clientMintedId, name: PantryIngredientNameSchema }),
   // Picked off a recipe line, the line too: another household's food is read as the line reads.
-  PantryEntryEditSchema.extend({
+  PantryStockSchema.extend({
     id: clientMintedId,
     ingredientId: z.uuid(),
     recipeIngredientId: z.uuid().optional(),
@@ -68,7 +68,7 @@ export const PantryIngredientUseUpSchema = z.object({
 });
 
 /** An edit of one entry; what it leaves out stays as it is. */
-export const PantryIngredientEditSchema = PantryEntryEditSchema.extend(
+export const PantryIngredientEditSchema = PantryStockSchema.extend(
   PantryIngredientUseUpSchema.shape
 );
 

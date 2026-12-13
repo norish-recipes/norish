@@ -9,6 +9,7 @@ import type {
   PantryEntryEdit,
   PantryEntryFields,
   PantryFoldEntry,
+  PantryStock,
 } from "@norish/shared/lib/pantry";
 import { db, holdLock } from "@norish/db/drizzle";
 import {
@@ -25,6 +26,7 @@ import {
   foldPantryEdit,
   foldPantryEntries,
   foldPantryUseUp,
+  pantryStock,
 } from "@norish/shared/lib/pantry";
 
 import type { MutationOutcome } from "./mutation-outcomes";
@@ -234,13 +236,17 @@ async function withLockedPantryEntry<T>(
 }
 
 /** One entry to add to the Pantry. */
-export interface PantryAddInput {
+export interface PantryAddInput extends Partial<PantryStock> {
   id: string;
   ingredientAliasId: string | null;
   ingredientId: string;
-  amount?: number | null;
-  unit?: string | null;
-  expiryDate?: string | null;
+}
+
+/** The member adding to their household's Pantry, on their own calendar's date. */
+export interface PantryAdder {
+  userId: string;
+  householdId: string;
+  today: string;
 }
 
 /** A Pantry entry put in, and whether it created a row, folded into an existing one, or left it untouched. */
@@ -253,7 +259,7 @@ export interface PantryAdded {
 /** Put entries in the Pantry by the folding rule, all or none, under `lockPantryFoods`. */
 export async function addPantryIngredients(
   items: PantryAddInput[],
-  owner: { userId: string; householdId: string; today: string }
+  owner: PantryAdder
 ): Promise<PantryAdded[]> {
   if (items.length === 0) return [];
   const { today } = owner;
@@ -275,16 +281,7 @@ export async function addPantryIngredients(
 
     for (const input of items) {
       const existing = await readPantryFoodEntriesTx(tx, owner.householdId, input.ingredientId);
-      const plan = foldPantryAdd(
-        existing,
-        {
-          id: input.id,
-          amount: input.amount ?? null,
-          unit: input.unit ?? null,
-          expiryDate: input.expiryDate ?? null,
-        },
-        today
-      );
+      const plan = foldPantryAdd(existing, { id: input.id, ...pantryStock(input) }, today);
 
       if (plan.action === "noop") {
         const held = await findPantryIngredient(plan.entryId, owner.householdId, tx);

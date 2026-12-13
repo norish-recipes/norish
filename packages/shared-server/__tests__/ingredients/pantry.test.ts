@@ -163,7 +163,7 @@ describe("the Pantry through aliases", () => {
     const entry = { amount: 2, unit: "jar", expiryDate: "2026-12-20" };
 
     await expect(
-      addToPantry(crypto.randomUUID(), { ...actor, ...entry, name: "zout en peper" })
+      addToPantry(crypto.randomUUID(), { ...actor, stock: entry, name: "zout en peper" })
     ).resolves.toMatchObject([
       { item: { name: "zout", ...entry }, created: true },
       { item: { name: "peper", ...entry }, created: true },
@@ -171,7 +171,7 @@ describe("the Pantry through aliases", () => {
     await expect(
       addPickedToPantry(crypto.randomUUID(), {
         ...actor,
-        ...entry,
+        stock: entry,
         ingredientId: peper!.ingredientId!,
       })
     ).resolves.toMatchObject([

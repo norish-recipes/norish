@@ -43,6 +43,7 @@ vi.mock("@norish/shared-server/logger", () => ({
 const OLIVE = "11111111-1111-4111-8111-111111111111";
 const EXISTING = "22222222-2222-4222-8222-222222222222";
 const ONION = "33333333-3333-4333-8333-333333333333";
+const NO_STOCK = { amount: null, unit: null, expiryDate: null };
 
 describe("the Pantry", () => {
   const ctx = createMockAuthedContext(createMockUser(), createMockHousehold());
@@ -79,6 +80,7 @@ describe("the Pantry", () => {
       householdId: ctx.householdId,
       name: "Olive Oil",
       today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      stock: NO_STOCK,
     });
     expect(pantry.publish).toHaveBeenCalledWith(
       "added",
@@ -129,6 +131,7 @@ describe("the Pantry", () => {
       householdId: ctx.householdId,
       ingredientId: ONION,
       today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      stock: NO_STOCK,
     });
     expect(pantry.publish).toHaveBeenCalledWith(
       "added",
@@ -190,6 +193,7 @@ describe("the Pantry", () => {
         householdId: ctx.householdId,
         name: "Olive Oil",
         today: dateInTimeZone(now, "Europe/Amsterdam"),
+        stock: NO_STOCK,
       });
     } finally {
       vi.useRealTimers();
@@ -212,7 +216,7 @@ describe("the Pantry", () => {
     ).resolves.toBe(EXISTING);
     expect(addPickedToPantry).toHaveBeenCalledWith(
       OLIVE,
-      expect.objectContaining({ amount: 1, unit: "L", expiryDate: "2026-12-18" })
+      expect.objectContaining({ stock: { amount: 1, unit: "L", expiryDate: "2026-12-18" } })
     );
     expect(pantry.publish).toHaveBeenCalledTimes(1);
     expect(pantry.publish).toHaveBeenCalledWith(

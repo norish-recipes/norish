@@ -18,6 +18,7 @@ import {
   PantryIngredientRemoveSchema,
   PantryIngredientUseUpSchema,
 } from "@norish/shared/contracts/zod";
+import { pantryStock } from "@norish/shared/lib/pantry";
 import { dateInTimeZone } from "@norish/shared/lib/reader-today";
 
 import { authedProcedure } from "../../middleware";
@@ -39,22 +40,20 @@ const suggestions = authedProcedure.query(async ({ ctx }): Promise<PantrySuggest
  */
 const add = authedProcedure.input(PantryIngredientAddSchema).mutation(async ({ ctx, input }) => {
   const id = input.id ?? crypto.randomUUID();
-  const actor = {
+  const entry = {
     userId: ctx.user.id,
     householdId: ctx.householdId,
     today: dateInTimeZone(new Date(), ctx.readerTimeZone),
+    stock: pantryStock(input),
   };
-  const { amount, unit, expiryDate } = input;
-  const entry = { amount, unit, expiryDate };
   const items =
     "ingredientId" in input
       ? await addPickedToPantry(id, {
-          ...actor,
           ...entry,
           ingredientId: input.ingredientId,
           recipeIngredientId: input.recipeIngredientId,
         })
-      : await addToPantry(id, { ...actor, ...entry, name: input.name });
+      : await addToPantry(id, { ...entry, name: input.name });
   const [first] = items;
 
   if (!first) {

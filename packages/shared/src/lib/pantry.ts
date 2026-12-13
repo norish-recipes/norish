@@ -193,12 +193,25 @@ export function uncoveredSuggestions<T extends { ingredientId: string; name: str
 /** The most an amount column holds. */
 export const PANTRY_AMOUNT_MAX = 9_999_999.999;
 
-/** The stock fields of one Pantry entry. */
-export interface PantryEntryFields {
+/** What a member may say of an entry beside its food. */
+export interface PantryStock {
   amount: number | null;
   unit: string | null;
   expiryDate: string | null;
+}
+
+/** The stock fields of one Pantry entry. */
+export interface PantryEntryFields extends PantryStock {
   runOut: boolean;
+}
+
+/** What was given of an entry's stock, null for the rest. */
+export function pantryStock({
+  amount = null,
+  unit = null,
+  expiryDate = null,
+}: Partial<PantryStock>): PantryStock {
+  return { amount, unit, expiryDate };
 }
 
 /** One stored entry of a food, as the folding rule reads it. */
@@ -207,19 +220,12 @@ export interface PantryFoldEntry extends PantryEntryFields {
 }
 
 /** One entry being added to a food. */
-export interface PantryEntryInput {
+export interface PantryEntryInput extends PantryStock {
   id: string;
-  amount: number | null;
-  unit: string | null;
-  expiryDate: string | null;
 }
 
-/** Partial edit to one entry's stock fields. */
-export interface PantryEntryEdit {
-  amount?: number | null;
-  unit?: string | null;
-  expiryDate?: string | null;
-}
+/** An edit of one entry's stock: what it leaves out stays as it is. */
+export type PantryEntryEdit = Partial<PantryStock>;
 
 export type PantryAddPlan =
   | { action: "noop"; entryId: string }
