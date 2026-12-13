@@ -1,0 +1,55 @@
+# A recipe's photo starts at the screen's top, behind Back, however it is opened: the first time,
+# again once it is loaded, and from Search.
+appId: dev.norish.app
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      RECIPES: '[{"name": "Reopened Soup", "key": "soup", "ingredients": ["200 g flour"], "steps": ["Serve warm."]}]'
+- extendedWaitUntil:
+    visible:
+      id: recipe-card-${output.soup}
+    timeout: 20000
+- repeat:
+    times: 2
+    commands:
+      - tapOn:
+          id: recipe-card-${output.soup}
+      - extendedWaitUntil:
+          visible:
+            id: recipe-name
+            text: Reopened Soup
+          timeout: 20000
+      - assertVisible:
+          id: recipe-photo-empty
+          above: Back
+      - tapOn: Back
+      - extendedWaitUntil:
+          visible:
+            id: recipe-card-${output.soup}
+          timeout: 10000
+- tapOn: Search
+- extendedWaitUntil:
+    visible:
+      id: search-screen
+    timeout: 10000
+- inputText: reopened
+- extendedWaitUntil:
+    visible:
+      id: search-for-row
+    timeout: 10000
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: recipe-card-${output.soup}
+    timeout: 20000
+- tapOn:
+    id: recipe-card-${output.soup}
+- extendedWaitUntil:
+    visible:
+      id: recipe-name
+      text: Reopened Soup
+    timeout: 20000
+- assertVisible:
+    id: recipe-photo-empty
+    above: Back
